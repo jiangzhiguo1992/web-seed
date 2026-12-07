@@ -7,19 +7,18 @@ do_not:
 info:
   name: dictionary_create
   summary: "新建字典弹窗"
-  presentation: dialog
-  params: {}
+  params:
+    default: []
   returns:
     default:
       - {id: id, type: _types.customs.id, required: true, description: "新建字典节点 ID"}
       - {id: code, type: _types.basics.string, required: false, description: "新建字典编码"}
-  refs:
+  routes:
     inbound:
-      - {from: feature.pages.dictionary_list.actions.open_create}
-    outbound:
-      - {to: feature.pages.dictionary_list.actions.open_create, value: default}
+      - { from: feature.pages.dictionary_list.actions.open_create, value: default }
+    outbound: []
   topics: []
-  init: []
+  inits: []
 ui:
   header: []
   footer: []
@@ -33,21 +32,21 @@ ui:
         - bind: form
           type: _types.structures.object
           fields:
-            - {name: parent_id, type: _types.customs.id, nullable: true, edit: true, label: "父节点 ID", widget: integer}
-            - {name: code, type: _types.basics.string, nullable: true, edit: true, label: "字典编码", widget: string, minLength: 1, maxLength: 64}
-            - {name: name, type: _types.basics.string, nullable: false, edit: true, label: "展示名", widget: string, minLength: 1, maxLength: 100}
-            - {name: color, type: _types.basics.string, nullable: true, edit: true, label: "展示颜色", widget: color}
-            - {name: sort, type: _types.basics.integer.32, nullable: false, edit: true, label: "排序", widget: integer}
-            - {name: remark, type: _types.basics.string, nullable: true, edit: true, label: "备注", widget: textarea, maxLength: 500}
-            - {name: extra, type: _types.basics.json, nullable: true, edit: true, label: "扩展元数据", widget: textarea}
+            - {description: "父节点 ID", name: parent_id, type: _types.customs.id, nullable: true, edit: true}
+            - {description: "字典编码", name: code, type: _types.basics.string, nullable: true, edit: true}
+            - {description: "展示名", name: name, type: _types.basics.string, nullable: false, edit: true}
+            - {description: "展示颜色", name: color, type: _types.basics.string, nullable: true, edit: true}
+            - {description: "排序", name: sort, type: _types.basics.integer.32, nullable: false, edit: true}
+            - {description: "备注", name: remark, type: _types.basics.string, nullable: true, edit: true}
+            - {description: "扩展元数据", name: extra, type: _types.basics.json, nullable: true, edit: true}
       triggers:
-        - {"on": submit, action: feature.pages.dictionary_create.actions.submit, summary: "创建字典"}
+        - {event: click, action: feature.pages.dictionary_create.actions.submit, summary: "创建字典"}
 sources:
   form:
     actions:
       - {action: feature.pages.dictionary_create.actions.submit, from: params}
-    widgets: [create_form]
-receivers: {}
+    widgets:
+      - ui.body.create_form
 actions:
   submit:
     summary: "创建字典"
@@ -67,30 +66,40 @@ actions:
       - id: call
         kind: operations
         summary: "调用创建接口"
-        operation: feature.flows.dictionary.operations.create
         input:
-          - {id: parent_id, value: form.parent_id, type: _types.customs.id, optional: true}
-          - {id: code, value: form.code, type: _types.basics.string, required: true}
-          - {id: name, value: form.name, type: _types.basics.string, required: true}
-          - {id: color, value: form.color, type: _types.basics.string, optional: true}
-          - {id: sort, value: form.sort, type: _types.basics.integer.32, required: true}
-          - {id: remark, value: form.remark, type: _types.basics.string, optional: true}
-          - {id: extra, value: form.extra, type: _types.basics.json, optional: true}
+          - {id: parent_id, value: form.parent_id, description: "输入 parent_id"}
+          - {id: code, value: form.code, description: "输入 code"}
+          - {id: name, value: form.name, description: "输入 name"}
+          - {id: color, value: form.color, description: "输入 color"}
+          - {id: sort, value: form.sort, description: "输入 sort"}
+          - {id: remark, value: form.remark, description: "输入 remark"}
+          - {id: extra, value: form.extra, description: "输入 extra"}
         output:
-          - {id: dictionary, type: data.entities.dictionary, description: "新建字典节点"}
+          - {id: dictionary, type: data.entities.dictionary, nullable: false, description: "新建字典节点"}
         errors:
-          - {error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, show: field, field: code}
-          - {error: platform.errors.dictionary.errors.DICTIONARY_INVALID, show: field, field: name}
-          - {error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, show: field, field: parent_id}
+          - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
+            show: field
+            description: "字段 code"
+            sources: [self]
+          - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+            show: field
+            description: "字段 name"
+            sources: [self]
+          - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+            show: field
+            description: "字段 parent_id"
+            sources: [self]
+        operation: feature.flows.dictionary.operations.create
         goto: close
       - id: close
         kind: views
         summary: "关闭创建弹窗"
-        views: {kind: close_page}
         input:
-          - {id: id, value: step.call.output.dictionary.id, type: _types.customs.id, required: true}
-          - {id: code, value: form.code, type: _types.basics.string, optional: true}
+          - {id: id, value: step.call.output.dictionary.id, description: "输入 id"}
+          - {id: code, value: form.code, description: "输入 code"}
         output:
-          - {id: id, type: _types.customs.id}
-          - {id: code, type: _types.basics.string}
+          - {id: id, type: _types.customs.id, nullable: false}
+          - {id: code, type: _types.basics.string, nullable: false}
+        errors: []
+        views: {kind: close_page}
         goto: $end

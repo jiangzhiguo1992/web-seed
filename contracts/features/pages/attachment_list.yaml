@@ -11,19 +11,20 @@ info:
     default:
       - {id: id, type: _types.customs.id, required: true, description: "所属账号 ID"}
   returns: {}
-  refs:
+  routes:
     inbound:
       - {from: feature.pages.attachment_detail.actions.delete, value: default}
     outbound: []
   topics: []
-  init: [feature.pages.attachment_list.actions.load_list]
+  inits:
+    - feature.pages.attachment_list.actions.load_list
 ui:
   header:
     - id: upload_btn
       summary: "上传附件"
       widget: _widgets.action.button.variants.primary
       triggers:
-        - {"on": click, action: feature.pages.attachment_list.actions.open_upload, summary: "上传附件"}
+        - {event: click, action: feature.pages.attachment_list.actions.open_upload, summary: "上传附件"}
   footer:
     - id: pager
       summary: "分页器：pager"
@@ -32,7 +33,7 @@ ui:
         - bind: list
           type: cap.services.attachment.schemas.AttachmentPage
           fields:
-            - {name: items, type: data.entities.attachment, nullable: true, edit: false}
+            - {description: "items", name: items, type: data.entities.attachment, nullable: true, edit: false}
   nav: []
   aside: []
   body:
@@ -43,20 +44,21 @@ ui:
         - bind: list
           type: cap.services.attachment.schemas.AttachmentPage
           fields:
-            - {name: original_name, type: _types.basics.string, nullable: true, edit: false, label: "原始文件名", render: text}
-            - {name: content_type, type: _types.basics.string, nullable: true, edit: false, label: "MIME 类型", render: code}
-            - {name: size_bytes, type: _types.basics.string, nullable: true, edit: false, label: "大小（字节）", render: text}
-            - {name: status, type: data.enums.system.enums.attachment_status, nullable: true, edit: false, label: "状态", render: badge}
-            - {name: visibility, type: data.enums.system.enums.attachment_visibility, nullable: true, edit: false, label: "访问级别", render: badge}
-            - {name: created_at, type: _types.basics.string, nullable: true, edit: false, label: "创建时间", render: relative_time}
+            - {description: "原始文件名", name: original_name, type: _types.basics.string, nullable: true, edit: false}
+            - {description: "MIME 类型", name: content_type, type: _types.basics.string, nullable: true, edit: false}
+            - {description: "大小（字节）", name: size_bytes, type: _types.basics.byte_size, nullable: true, edit: false}
+            - {description: "状态", name: status, type: data.enums.system.enums.attachment_status, nullable: true, edit: false}
+            - {description: "访问级别", name: visibility, type: data.enums.system.enums.attachment_visibility, nullable: true, edit: false}
+            - {description: "创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false}
       triggers:
-        - {"on": row_click, action: feature.pages.attachment_list.actions.delete, summary: "删除"}
+        - {event: row_click, action: feature.pages.attachment_list.actions.delete, summary: "删除"}
 sources:
   list:
     actions:
       - {action: feature.pages.attachment_list.actions.load_list, from: returns, field: page}
-    widgets: [pager, attachment_table]
-receivers: {}
+    widgets:
+      - ui.footer.pager
+      - ui.body.attachment_table
 actions:
   load_list:
     summary: "加载附件列表"
@@ -67,15 +69,16 @@ actions:
       - id: load
         kind: operations
         summary: "加载附件列表"
-        operation: feature.flows.attachment.operations.list
         input:
-          - {id: owner_table_name, value: query.owner_table_name, type: _types.basics.string, required: true, default: account}
-          - {id: owner_id, value: route.params.id, type: _types.customs.id, required: true}
-          - {id: purpose, value: query.purpose, type: _types.basics.string, optional: true}
-          - {id: offset, value: query.offset, type: _types.basics.integer.32, default: 0}
-          - {id: limit, value: query.limit, type: _types.basics.integer.32, default: 20}
+          - {id: owner_table_name, value: query.owner_table_name, description: "输入 owner_table_name", default: account}
+          - {id: owner_id, value: route.params.id, description: "输入 owner_id"}
+          - {id: purpose, value: query.purpose, description: "输入 purpose"}
+          - {id: offset, value: query.offset, description: "输入 offset", default: 0}
+          - {id: limit, value: query.limit, description: "输入 limit", default: 20}
         output:
-          - {id: page, type: cap.services.attachment.schemas.AttachmentPage}
+          - {id: page, type: cap.services.attachment.schemas.AttachmentPage, nullable: false}
+        errors: []
+        operation: feature.flows.attachment.operations.list
         goto: $end
   open_upload:
     summary: "上传附件"
@@ -85,6 +88,9 @@ actions:
       - id: open
         kind: views
         summary: "打开上传弹窗"
+        input: []
+        output: []
+        errors: []
         views: {kind: open_page, target: feature.pages.attachment_upload}
         goto: $end
   delete:
@@ -95,15 +101,25 @@ actions:
       - id: call
         kind: operations
         summary: "调用删除接口"
-        operation: feature.flows.attachment.operations.delete
         input:
-          - {id: id, value: row.id, type: _types.customs.id, required: true}
+          - {id: id, value: row.id, description: "输入 id"}
+        output: []
         errors:
-          - {error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: toast}
-          - {error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: toast}
+          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+            show: toast
+            description: "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
+            sources: [self]
+          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+            show: toast
+            description: "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
+            sources: [self]
+        operation: feature.flows.attachment.operations.delete
         goto: refresh
       - id: refresh
         kind: views
         summary: "刷新附件列表"
+        input: []
+        output: []
+        errors: []
         views: {kind: refresh, target: list}
         goto: $end

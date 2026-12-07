@@ -326,8 +326,6 @@ func Build(root string) (*Doc, error) {
 							trigger.Effects = append(trigger.Effects, Effect{Effect: "close_page"})
 						case "refresh":
 							trigger.Effects = append(trigger.Effects, Effect{Effect: "refresh", Sources: []string{stringValue(view["target"])}})
-						case "set_state":
-							trigger.Effects = append(trigger.Effects, Effect{Effect: "set_state", Widget: stringValue(view["target"]), State: stringValue(view["state"])})
 						}
 					}
 					kind.Triggers = append(kind.Triggers, trigger)

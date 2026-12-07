@@ -1,0 +1,77 @@
+# 全局 topic 注册契约；页面只引用 topic，不定义 topic 的发布者/订阅者。
+
+id: meta.feature.topics
+title: "全局 topic 注册"
+targets:
+  dir: "contracts/features"
+  glob: "topics.yaml"
+  id: "feature.topics"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: feature.topics
+    description: "契约 ID"
+
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+
+  - name: topics
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    min_items: 1
+    unique_key: id
+    description: "项目内全部 topic 的注册表"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "业务 topic 名；全局唯一" }
+      - { name: summary, type: _types.basics.string, required: true, description: "topic 的业务说明" }
+      - name: payload
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        unique_key: id
+        description: "广播载荷签名；允许为空列表"
+        item_fields:
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "载荷字段名" }
+          - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "载荷字段类型" }
+          - { name: required, type: _types.basics.boolean, required: true, description: "载荷字段是否必填" }
+          - { name: description, type: _types.basics.string, required: true, description: "载荷字段说明" }
+      - name: publishers
+        type: _types.structures.list<_types.basics.string>
+        required: true
+        unique: true
+        min_items: 1
+        pattern: '^(feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*)$'
+        description: "发送该 topic 的页面动作或 flow operation；必须与 broadcasts 步骤双向一致"
+      - name: subscribers
+        type: _types.structures.list<_types.basics.string>
+        required: true
+        unique: true
+        min_items: 1
+        pattern: '^(feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*)$'
+        description: "消费该 topic 的页面动作或 flow operation；页面动作必须与 info.topics.consumer 双向一致"
+
+rules:
+  - { id: topic-structure, text: "topics.id 全局唯一；payload 字段名唯一；publishers/subscribers 不得为空且引用必须存在；页面 broadcasts 步骤的 topic 必须注册；页面 info.topics 的 id 必须注册；页面 info.topics.consumer 必须出现在对应 topic 的 subscribers 中；topic 的每个页面订阅者必须出现在对应页面的 info.topics 中；topic 的每个页面发布者必须出现在对应页面动作的 broadcasts 步骤中", implemented_by: [ topic-structure ] }

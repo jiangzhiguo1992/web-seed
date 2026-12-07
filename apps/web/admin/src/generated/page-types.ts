@@ -3,17 +3,14 @@
 export type PageStepInput = {
   id: string
   value: string
-  type?: string
-  enum?: unknown
-  required?: boolean
-  optional?: boolean
+  description: string
   default?: unknown
-  secret?: boolean
 }
 
 export type PageStepOutput = {
   id: string
   type?: string
+  nullable: boolean
 }
 
 export type PageStepWhen = {
@@ -23,20 +20,21 @@ export type PageStepWhen = {
 }
 
 export type PageStepViews = {
-  kind: 'navigate' | 'open_page' | 'close_page' | 'refresh' | 'set_state'
+  kind: 'navigate' | 'open_page' | 'close_page' | 'refresh'
   target?: string
-  state?: string
+  presentation?: 'dialog' | 'drawer'
 }
 
 export type PageError = {
   error: string
   show: string
-  field?: string
+  description: string
+  sources: readonly string[]
 }
 
 export type PageStep = {
   id: string
-  kind: 'operations' | 'broadcasts' | 'views' | 'when'
+  kind: 'operations' | 'broadcasts' | 'views' | 'when' | 'content_provider'
   summary: string
   operation?: string
   broadcast?: string
@@ -60,6 +58,11 @@ export type PageWidgetLifecycle = {
   destroyed?: string
 }
 
+export type PageTopic = {
+  id: string
+  consumer: string
+}
+
 export type PageSourceAction = {
   action: string
   from: 'params' | 'returns'
@@ -71,32 +74,20 @@ export type PageSource = {
   widgets: readonly string[]
 }
 
-export type PageReceiver = {
-  emittedBy: readonly string[]
-  actions: readonly string[]
-}
-
 export type PageOperationBinding = {
   http?: string
   returns?: readonly string[]
   permissions?: readonly string[]
 }
 
-export type PageCopy = {
-  title: string
-  description: string
-}
-
 export type PageWidgetStateEffect = {
-  visible?: boolean
-  disabled?: boolean
-  copy?: PageCopy
+  onChanged: Readonly<Record<string, readonly string[]>>
+  description?: Readonly<Record<string, string>>
 }
 
 export type PageWidgetState = {
   initial: string
-  onChanged: Readonly<Record<string, readonly string[]>>
-  effects?: Readonly<Record<string, PageWidgetStateEffect>>
+  effects: PageWidgetStateEffect
 }
 
 export type PageReturn = {
@@ -107,12 +98,10 @@ export type PageReturn = {
 
 export type PageMeta = {
   id: string
-  presentation: string
-  init: readonly string[]
+  inits: readonly string[]
   returns?: Readonly<Record<string, readonly PageReturn[]>>
   sources?: Readonly<Record<string, PageSource>>
-  topics?: readonly string[]
-  receivers?: Readonly<Record<string, PageReceiver>>
+  topics?: readonly PageTopic[]
   operations?: Readonly<Record<string, PageOperationBinding>>
   widgetStates?: Readonly<Record<string, Readonly<Record<string, PageWidgetState>>>>
   widgetVisibility?: Readonly<Record<string, string>>

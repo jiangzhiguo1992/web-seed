@@ -380,24 +380,6 @@ func TestWidgetVariantEffectMustBeKnown(t *testing.T) {
 	}
 }
 
-func TestCheckStylesFieldControlCoverage(t *testing.T) {
-	root, _ := styleTestRoot(t)
-	mutateWidgets(t, root, "    applies_to: [ text, string, integer, email, password, number, tel, url, date, datetime-local, time, search ]\n", "    applies_to: [ string, integer, email, password, number, tel, url, date, datetime-local, time, search ]\n")
-	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, `"text" has no control mapping`) {
-		t.Fatalf("missing field control not reported:\n%s", errs)
-	}
-}
-
-func TestCheckStylesFieldRenderCoverage(t *testing.T) {
-	root, _ := styleTestRoot(t)
-	mutateWidgets(t, root, "  badge:\n    $description: \"状态徽标；独立展示组件。\"", "  badgex:\n    $description: \"状态徽标；独立展示组件。\"")
-	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, `"badge"`) {
-		t.Fatalf("missing field render not reported:\n%s", errs)
-	}
-}
-
 func TestCheckStylesPartSelector(t *testing.T) {
 	root, _ := styleTestRoot(t)
 	mutateWidgets(t, root, `selector: '[data-part="row"]'`, `selector: '[data-part="row"] { color: red }'`)

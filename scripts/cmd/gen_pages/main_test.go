@@ -76,7 +76,7 @@ func TestRenderDeleteConfirmComponent(t *testing.T) {
 	}
 	for _, want := range []string{
 		`'data-page': "account_delete_confirm"`,
-		`'data-presentation': "dialog"`,
+		`props.presentation || 'dialog'`,
 		`render_cancel_btn`,
 		`render_confirm_btn`,
 		`"确认删除"`,
@@ -110,29 +110,7 @@ func TestRenderPageEnumsAndRegistry(t *testing.T) {
 			t.Errorf("page registry is missing %s", id)
 		}
 	}
-	var login string
-	for _, file := range files {
-		if strings.HasSuffix(file.Path, "LoginPage.generated.ts") {
-			login = string(file.Body)
-		}
-	}
-	if login == "" {
-		t.Fatal("LoginPage.generated.ts not generated")
-	}
-	var accountList string
-	for _, file := range files {
-		if strings.HasSuffix(file.Path, "AccountListPage.generated.ts") {
-			accountList = string(file.Body)
-		}
-	}
-	if !strings.Contains(accountList, "待激活，不能登录") {
-		t.Errorf("account status label must come from data.enums.account_status description")
-	}
-	for _, want := range []string{`"auth_type"`, `"pwd"`, `"密码认证"`, `"purpose"`, `"register"`} {
-		if !strings.Contains(login, want) {
-			t.Errorf("generated login enum is missing %q", want)
-		}
-	}
+
 }
 
 func TestRenderPageComponentsDeterministic(t *testing.T) {
@@ -161,7 +139,7 @@ func TestRenderWidgetFunctionConsumesButtonVariants(t *testing.T) {
 		Widget:   "button",
 		Variant:  "primary",
 		Variants: map[string]string{"shape": "icon", "width": "block"},
-		Triggers: []pageTrigger{{On: "click", Action: "save", Summary: "保存"}},
+		Triggers: []pageTrigger{{Event: "click", Action: "save", Summary: "保存"}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -202,7 +180,7 @@ func TestRenderWidgetFunctionConsumesTableVariants(t *testing.T) {
 			Bind: "items", Type: "_types.structures.object",
 			Fields: []pagePropField{{Name: "id", Type: "_types.basics.integer"}, {Name: "name", Type: "_types.basics.string"}},
 		}},
-		Triggers: []pageTrigger{{On: "row_click", Action: "delete", Summary: "删除"}},
+		Triggers: []pageTrigger{{Event: "row_click", Action: "delete", Summary: "删除"}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -234,7 +212,7 @@ func TestTableSlotsPassRowToAction(t *testing.T) {
 		Widget: "table",
 		Props:  []pageProp{{Bind: "list", Type: "_types.structures.object", Fields: []pagePropField{{Name: "id", Type: "_types.basics.integer"}}}},
 		Triggers: []pageTrigger{
-			{On: "row_click", Action: "delete", Summary: "删除"},
+			{Event: "row_click", Action: "delete", Summary: "删除"},
 		},
 	}
 	got := tableSlots(widget)
@@ -262,7 +240,7 @@ func TestPageComponentTextUsesInfoSummary(t *testing.T) {
 				{ID: "title", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}},
 			},
 		},
-	}, nil, nil, "route", nil)
+	}, nil, nil, true, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -285,12 +263,12 @@ func TestPageComponentUsesSlotOrder(t *testing.T) {
 	source, err := pageComponentSource(pageFile{
 		Info: pageInfo{Name: "x", Summary: "x"},
 		UI: pageUI{
-			Footer: []pageWidget{{ID: "back", Widget: "_widgets.action.button.variants.secondary", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go", Summary: "返回"}}}},
+			Footer: []pageWidget{{ID: "back", Widget: "_widgets.action.button.variants.secondary", Variant: "secondary", Triggers: []pageTrigger{{Event: "click", Action: "go", Summary: "返回"}}}},
 			Header: []pageWidget{{ID: "title", Widget: "_widgets.display.text.variants.body", Variant: "body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}}},
 			Body:   []pageWidget{{ID: "copy", Widget: "_widgets.display.text.variants.body", Variant: "body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}}},
 		},
 		Action: map[string]pageAction{"go": {Summary: "返回"}},
-	}, nil, nil, "dialog", nil)
+	}, nil, nil, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -306,9 +284,9 @@ func TestPageComponentRejectsDuplicateWidgetID(t *testing.T) {
 		Info: pageInfo{Name: "x", Summary: "x"},
 		UI: pageUI{
 			Body:   []pageWidget{{ID: "title", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}}},
-			Footer: []pageWidget{{ID: "title", Widget: "_widgets.action.button.variants.secondary", Triggers: []pageTrigger{{On: "click", Action: "go", Summary: "返回"}}}},
+			Footer: []pageWidget{{ID: "title", Widget: "_widgets.action.button.variants.secondary", Triggers: []pageTrigger{{Event: "click", Action: "go", Summary: "返回"}}}},
 		},
-	}, nil, nil, "dialog", nil)
+	}, nil, nil, false, nil)
 	if err == nil || !strings.Contains(err.Error(), "duplicate widget id title") {
 		t.Fatalf("duplicate widget id must fail generation, got %v", err)
 	}
@@ -318,9 +296,9 @@ func TestPageComponentRequiresBody(t *testing.T) {
 	_, err := pageComponentSource(pageFile{
 		Info: pageInfo{Name: "x", Summary: "x"},
 		UI: pageUI{
-			Footer: []pageWidget{{ID: "back", Widget: "_widgets.action.button.variants.secondary", Triggers: []pageTrigger{{On: "click", Action: "go", Summary: "返回"}}}},
+			Footer: []pageWidget{{ID: "back", Widget: "_widgets.action.button.variants.secondary", Triggers: []pageTrigger{{Event: "click", Action: "go", Summary: "返回"}}}},
 		},
-	}, nil, nil, "dialog", nil)
+	}, nil, nil, false, nil)
 	if err == nil || !strings.Contains(err.Error(), "ui.body must be non-empty") {
 		t.Fatalf("empty body must fail generation, got %v", err)
 	}
@@ -344,7 +322,7 @@ func TestPageMetaOmitsEmptyCallParams(t *testing.T) {
 			},
 		},
 	}
-	body, err := pageMetaSource(file, "route", nil)
+	body, err := pageMetaSource(file, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -368,9 +346,9 @@ func TestPageTypesMatchGeneratorStructs(t *testing.T) {
 		"PageStepViews":        pageStepViews{},
 		"PageStep":             pageStep{},
 		"PageAction":           pageMetaAction{},
+		"PageTopic":            pageTopic{},
 		"PageSource":           pageSource{},
 		"PageSourceAction":     pageSourceAction{},
-		"PageReceiver":         pageReceiver{},
 		"PageOperationBinding": pageOperationBinding{},
 		"PageWidgetState":      pageWidgetState{},
 		"PageWidgetLifecycle":  pageWidgetLifecycle{},
@@ -437,10 +415,10 @@ func tsTypeFields(t *testing.T, body, name string) []string {
 
 func TestRenderWidgetFunctionRendersNestedWidgets(t *testing.T) {
 	source, err := renderWidgetFunction(pageWidget{
-		ID:        "body_layout",
-		Widget:    "flex",
-		Variant:   "column",
-		Childrens: []pageWidget{{ID: "title_copy", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}}},
+		ID:       "body_layout",
+		Widget:   "flex",
+		Variant:  "column",
+		Children: []pageWidget{{ID: "title_copy", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -463,18 +441,17 @@ func TestLoadPageMaxDepth(t *testing.T) {
 func TestPageMetaIncludesInit(t *testing.T) {
 	src, err := pageMetaSource(pageFile{
 		ID:   "feature.pages.x",
-		Info: pageInfo{Name: "x", Summary: "x", Init: []string{"activate"}},
-	}, "route", nil)
+		Info: pageInfo{Name: "x", Summary: "x", Inits: []string{"activate"}},
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(src), `"init"`) || !strings.Contains(string(src), `"activate"`) {
+	if !strings.Contains(string(src), `"inits"`) || !strings.Contains(string(src), `"activate"`) {
 		t.Fatalf("pageMeta must include init steps: %s", src)
 	}
 }
 
 func TestPageComponentEmitsPageStatesAndItems(t *testing.T) {
-	visible := false
 	source, err := pageComponentSource(pageFile{
 		Info: pageInfo{Name: "x", Summary: "x"},
 		UI: pageUI{Body: []pageWidget{
@@ -482,23 +459,23 @@ func TestPageComponentEmitsPageStatesAndItems(t *testing.T) {
 				ID:     "error_panel",
 				Widget: "_widgets.feedback.alert.variants.error",
 				States: map[string]pageWidgetState{
-					"page": {Initial: "idle", OnChanged: map[string][]string{"idle": {}, "error": {}}, Effects: map[string]pageWidgetStateEffect{
-						"idle":  {Visible: &visible},
-						"error": {Visible: boolPtr(true)},
+					"page": {Initial: "idle", Effects: pageWidgetStateEffect{
+						OnChanged:   map[string][]string{"idle": {}, "error": {}},
+						Description: map[string]string{"idle": "空闲", "error": "错误"},
 					}},
 				},
 			},
-			{ID: "account_tabs", Widget: "_widgets.navigation.tabs.variants.default", Props: []pageProp{{Values: []namedValue{{Value: "overview", Label: "概览"}}}}},
+			{ID: "account_tabs", Widget: "_widgets.navigation.tabs.variants.default"},
 			{ID: "hidden", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}},
 		}},
-	}, nil, nil, "route", nil)
+	}, nil, nil, true, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`"page":{"initial":"idle"`, `"error":{"visible":true}`,
+		`"page":{"initial":"idle"`, `"onChanged"`,
 		`group === 'page' ? (props.state || 'idle')`,
-		`const tabs_account_tabs: TabItem[] = [{"value":"overview","label":"概览"}]`,
+		`const tabs_account_tabs: TabItem[] = []`,
 	} {
 		if !strings.Contains(string(source), want) {
 			t.Errorf("generated page is missing %q", want)

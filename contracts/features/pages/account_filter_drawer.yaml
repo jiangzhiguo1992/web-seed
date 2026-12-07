@@ -7,16 +7,17 @@ do_not:
 info:
   name: account_filter_drawer
   summary: "账号筛选抽屉"
-  presentation: drawer
-  params: {}
-  returns: {}
-  refs:
+  params:
+    default: []
+  returns:
+    default: []
+  routes:
     inbound:
-      - {from: feature.pages.account_list.actions.open_filters_drawer}
+      - { from: feature.pages.account_list.actions.open_filters_drawer, value: default }
     outbound:
-      - {to: feature.pages.account_list.actions.open_filters_drawer}
+      - { to: feature.pages.account_list.actions.open_filters_drawer, value: default }
   topics: []
-  init: []
+  inits: []
 ui:
   header: []
   footer:
@@ -24,12 +25,12 @@ ui:
       summary: "取消"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {"on": click, action: feature.pages.account_filter_drawer.actions.cancel, summary: "取消"}
+        - {event: click, action: feature.pages.account_filter_drawer.actions.cancel, summary: "取消"}
     - id: apply_btn
       summary: "应用筛选"
       widget: _widgets.action.button.variants.primary
       triggers:
-        - {"on": click, action: feature.pages.account_filter_drawer.actions.apply, summary: "应用筛选"}
+        - {event: click, action: feature.pages.account_filter_drawer.actions.apply, summary: "应用筛选"}
   nav: []
   aside: []
   body:
@@ -40,9 +41,8 @@ ui:
         - bind: info
           type: _types.structures.object
           fields:
-            - {name: summary, type: _types.basics.string, nullable: true, edit: false}
+            - {description: "summary", name: summary, type: _types.basics.string, nullable: true, edit: false}
 sources: {}
-receivers: {}
 actions:
   cancel:
     summary: "取消筛选"
@@ -52,6 +52,9 @@ actions:
       - id: close
         kind: views
         summary: "关闭筛选抽屉"
+        input: []
+        output: []
+        errors: []
         views: {kind: close_page}
         goto: $end
   apply:
@@ -62,5 +65,8 @@ actions:
       - id: close
         kind: views
         summary: "关闭筛选抽屉"
+        input: []
+        output: []
+        errors: []
         views: {kind: close_page}
         goto: $end

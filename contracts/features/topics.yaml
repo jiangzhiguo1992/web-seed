@@ -1,0 +1,13 @@
+id: feature.topics
+summary: "全局 topic 注册"
+schema_version: 1
+stability: draft
+do_not: ["topic 的发布者与订阅者只在本文件注册，页面不得重复定义订阅关系", "页面 info.topics 只引用 topic 并声明本地 consumer，不得在这里维护全局订阅表"]
+
+topics:
+  - id: account_deleted
+    summary: "account_deleted 业务广播"
+    payload:
+      - {id: id, type: _types.customs.id, required: true, description: "account_deleted 载荷字段 id"}
+    publishers: [feature.pages.account_delete_confirm.actions.confirm]
+    subscribers: [feature.pages.account_detail.actions.refresh_after_delete]

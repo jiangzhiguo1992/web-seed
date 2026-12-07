@@ -4,17 +4,17 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "code": { label: "编码", render: "code", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "color": { label: "颜色", render: "text", widget: "color", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "created_at": { label: "创建时间", render: "relative_time", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "extra": { label: "扩展元数据", render: "text", widget: "textarea", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "items": { label: "items", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "name": { label: "名称", render: "text", widget: "string", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "parent_id": { label: "父节点 ID", render: "code", widget: "integer", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "remark": { label: "备注", render: "text", widget: "textarea", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "sort": { label: "排序", render: "text", widget: "integer", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "status": { label: "状态", render: "badge", widget: "select", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"enabled","label":"启用；可选择"},{"value":"disabled","label":"停用；不可选择"},{"value":"deleted","label":"已软删；终态，不再读取"}] },
+const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string }> = {
+  "code": { label: "编码", render: "text", widget: "string", required: false, autocomplete: "" },
+  "color": { label: "颜色", render: "text", widget: "string", required: false, autocomplete: "" },
+  "created_at": { label: "创建时间", render: "text", widget: "string", required: false, autocomplete: "" },
+  "extra": { label: "扩展元数据", render: "text", widget: "string", required: false, autocomplete: "" },
+  "items": { label: "items", render: "text", widget: "string", required: false, autocomplete: "" },
+  "name": { label: "名称", render: "text", widget: "string", required: true, autocomplete: "" },
+  "parent_id": { label: "父节点 ID", render: "text", widget: "string", required: false, autocomplete: "" },
+  "remark": { label: "备注", render: "text", widget: "string", required: false, autocomplete: "" },
+  "sort": { label: "排序", render: "text", widget: "string", required: false, autocomplete: "" },
+  "status": { label: "状态", render: "text", widget: "string", required: false, autocomplete: "" },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -25,7 +25,7 @@ const copyTexts: Record<string, string> = {
   "summary": "字典详情页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
@@ -43,8 +43,7 @@ const columns_children_table: TableColumn[] = [
 ]
 export const pageMeta = {
   "id": "feature.pages.dictionary_detail",
-  "presentation": "route",
-  "init": [
+  "inits": [
     "load_detail",
     "load_children"
   ],
@@ -58,8 +57,8 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "children_pager",
-        "children_table"
+        "ui.footer.children_pager",
+        "ui.body.children_table"
       ]
     },
     "detail": {
@@ -71,10 +70,10 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "detail_widget",
-        "update_form",
-        "move_form",
-        "status_form"
+        "ui.body.detail_widget",
+        "ui.body.update_form",
+        "ui.body.move_form",
+        "ui.body.status_form"
       ]
     },
     "form": {
@@ -86,7 +85,7 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "update_form"
+        "ui.body.update_form"
       ]
     }
   },
@@ -157,18 +156,25 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             }
           ],
           "errors": [
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN",
-              "show": "inline"
+              "show": "inline",
+              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "navigate"
@@ -205,26 +211,26 @@ export const pageMeta = {
             {
               "id": "parent_id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 parent_id"
             },
             {
               "id": "offset",
               "value": "query.offset",
-              "type": "_types.basics.integer.32",
+              "description": "输入 offset",
               "default": 0
             },
             {
               "id": "limit",
               "value": "query.limit",
-              "type": "_types.basics.integer.32",
+              "description": "输入 limit",
               "default": 20
             }
           ],
           "output": [
             {
               "id": "page",
-              "type": "cap.services.dictionary.schemas.DictionaryPage"
+              "type": "cap.services.dictionary.schemas.DictionaryPage",
+              "nullable": false
             }
           ],
           "goto": "$end"
@@ -251,14 +257,14 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             }
           ],
           "output": [
             {
               "id": "dictionary",
-              "type": "data.entities.dictionary"
+              "type": "data.entities.dictionary",
+              "nullable": false
             }
           ],
           "goto": "$end"
@@ -285,31 +291,37 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             },
             {
               "id": "parent_id",
               "value": "form.parent_id",
-              "type": "_types.customs.id",
-              "optional": true
+              "description": "输入 parent_id"
             }
           ],
           "output": [
             {
               "id": "dictionary",
-              "type": "data.entities.dictionary"
+              "type": "data.entities.dictionary",
+              "nullable": false
             }
           ],
           "errors": [
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID",
               "show": "field",
-              "field": "parent_id"
+              "description": "字段 parent_id",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "refresh_detail"
@@ -356,30 +368,37 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             },
             {
               "id": "status",
               "value": "form.status",
-              "type": "data.enums.system.enums.dictionary_status",
-              "required": true
+              "description": "输入 status"
             }
           ],
           "output": [
             {
               "id": "dictionary",
-              "type": "data.entities.dictionary"
+              "type": "data.entities.dictionary",
+              "nullable": false
             }
           ],
           "errors": [
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION",
-              "show": "inline"
+              "show": "inline",
+              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "refresh_detail"
@@ -426,55 +445,57 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             },
             {
               "id": "name",
               "value": "form.name",
-              "type": "_types.basics.string",
-              "required": true
+              "description": "输入 name"
             },
             {
               "id": "color",
               "value": "form.color",
-              "type": "_types.basics.string",
-              "optional": true
+              "description": "输入 color"
             },
             {
               "id": "sort",
               "value": "form.sort",
-              "type": "_types.basics.integer.32",
-              "required": true
+              "description": "输入 sort"
             },
             {
               "id": "remark",
               "value": "form.remark",
-              "type": "_types.basics.string",
-              "optional": true
+              "description": "输入 remark"
             },
             {
               "id": "extra",
               "value": "form.extra",
-              "type": "_types.basics.json",
-              "optional": true
+              "description": "输入 extra"
             }
           ],
           "output": [
             {
               "id": "dictionary",
-              "type": "data.entities.dictionary"
+              "type": "data.entities.dictionary",
+              "nullable": false
             }
           ],
           "errors": [
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_INVALID",
               "show": "field",
-              "field": "name"
+              "description": "字段 name",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "refresh_detail"
@@ -514,6 +535,7 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
+    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -531,34 +553,28 @@ export default defineComponent({
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
       const testId = `page.${PAGE_NAME}.field.${name}`
       if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })
-      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField, 'data-testid': testId }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
-      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value, 'data-testid': testId })
-      const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'
+      const type = spec?.widget === 'password' ? 'password' : 'text'
       const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField, 'data-testid': testId }
       if (spec?.required) attrs.required = true
-      if (spec?.minLength) attrs.minlength = spec.minLength
-      if (spec?.maxLength) attrs.maxlength = spec.maxLength
       if (spec?.autocomplete) attrs.autocomplete = spec.autocomplete
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const stateEffect = (id: string) => {
-      if (widgetVisible[id] === false) return null
+    const stateDescription = (id: string) => {
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.effects[current]
-        if (effect) return effect
+        const text = state.effects.description?.[current]
+        if (text) return text
       }
-      return null
+      return ''
     }
     const stateCopy = (id: string, field: string, fallback: string) => {
-      const copy = stateEffect(id)?.copy as Record<string, string> | undefined
-      return copy?.[field] ?? copyTexts[fallback] ?? ''
+      const copy = stateDescription(id)
+      return copy || copyTexts[fallback] || ''
     }
     const isVisible = (id: string) => {
       const guard = widgetVisibility[id]
-      if (guard && props.guards[guard] === false) return false
-      return stateEffect(id)?.visible !== false
+      return !guard || props.guards[guard] !== false
     }
     const isEnabled = (id: string, on: string) => {
       const guard = widgetEnable[`${id}.${on}`]

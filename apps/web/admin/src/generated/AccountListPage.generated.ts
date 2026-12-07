@@ -4,16 +4,16 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "created_at": { label: "created_at", render: "relative_time", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "items": { label: "items", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "nickname": { label: "nickname", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "number": { label: "number", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "status": { label: "状态", render: "text", widget: "select", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"pending","label":"待激活，不能登录"},{"value":"active","label":"正常，可登录"},{"value":"suspended","label":"已封禁，不能登录"},{"value":"deleted","label":"已软删，终态；与 deleted_at 同步"}] },
+const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string }> = {
+  "created_at": { label: "created_at", render: "text", widget: "string", required: false, autocomplete: "" },
+  "items": { label: "items", render: "text", widget: "string", required: false, autocomplete: "" },
+  "nickname": { label: "nickname", render: "text", widget: "string", required: false, autocomplete: "" },
+  "number": { label: "number", render: "text", widget: "string", required: false, autocomplete: "" },
+  "status": { label: "状态", render: "text", widget: "string", required: false, autocomplete: "" },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
-  { name: "status", label: "状态", options: [{"value":"pending","label":"待激活，不能登录"},{"value":"active","label":"正常，可登录"},{"value":"suspended","label":"已封禁，不能登录"},{"value":"deleted","label":"已软删，终态；与 deleted_at 同步"}] },
+  { name: "status", label: "状态", options: [] },
 ]
 
 const copyTexts: Record<string, string> = {
@@ -21,7 +21,7 @@ const copyTexts: Record<string, string> = {
   "summary": "账号列表页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
@@ -40,8 +40,7 @@ const columns_account_table: TableColumn[] = [
 ]
 export const pageMeta = {
   "id": "feature.pages.account_list",
-  "presentation": "route",
-  "init": [
+  "inits": [
     "load_list"
   ],
   "sources": {
@@ -53,7 +52,7 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "filters"
+        "ui.header.filters"
       ]
     },
     "list": {
@@ -65,8 +64,8 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "pager",
-        "account_table"
+        "ui.footer.pager",
+        "ui.body.account_table"
       ]
     }
   },
@@ -109,7 +108,7 @@ export const pageMeta = {
             {
               "id": "status",
               "value": "row.status",
-              "type": "_types.basics.string"
+              "description": "输入 status"
             }
           ],
           "when": [
@@ -130,22 +129,33 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "row.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             }
           ],
           "errors": [
             {
               "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-              "show": "toast"
+              "show": "toast",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-              "show": "toast"
+              "show": "toast",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
-              "show": "toast"
+              "show": "toast",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"
@@ -181,22 +191,33 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "row.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             }
           ],
           "errors": [
             {
               "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-              "show": "toast"
+              "show": "toast",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-              "show": "toast"
+              "show": "toast",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
-              "show": "toast"
+              "show": "toast",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"
@@ -223,26 +244,26 @@ export const pageMeta = {
             {
               "id": "status",
               "value": "form.status",
-              "enum": "cap.lifecycles.account.states.values",
-              "optional": true
+              "description": "输入 status"
             },
             {
               "id": "offset",
               "value": "query.offset",
-              "type": "_types.basics.integer.32",
+              "description": "输入 offset",
               "default": 0
             },
             {
               "id": "limit",
               "value": "query.limit",
-              "type": "_types.basics.integer.32",
+              "description": "输入 limit",
               "default": 20
             }
           ],
           "output": [
             {
               "id": "page",
-              "type": "cap.services.account.schemas.AccountPage"
+              "type": "cap.services.account.schemas.AccountPage",
+              "nullable": false
             }
           ],
           "goto": "$end"
@@ -259,7 +280,8 @@ export const pageMeta = {
           "summary": "打开筛选抽屉",
           "views": {
             "kind": "open_page",
-            "target": "feature.pages.account_filter_drawer"
+            "target": "feature.pages.account_filter_drawer",
+            "presentation": "drawer"
           },
           "goto": "$end"
         }
@@ -278,6 +300,7 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
+    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -295,34 +318,28 @@ export default defineComponent({
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
       const testId = `page.${PAGE_NAME}.field.${name}`
       if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })
-      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField, 'data-testid': testId }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
-      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value, 'data-testid': testId })
-      const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'
+      const type = spec?.widget === 'password' ? 'password' : 'text'
       const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField, 'data-testid': testId }
       if (spec?.required) attrs.required = true
-      if (spec?.minLength) attrs.minlength = spec.minLength
-      if (spec?.maxLength) attrs.maxlength = spec.maxLength
       if (spec?.autocomplete) attrs.autocomplete = spec.autocomplete
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const stateEffect = (id: string) => {
-      if (widgetVisible[id] === false) return null
+    const stateDescription = (id: string) => {
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.effects[current]
-        if (effect) return effect
+        const text = state.effects.description?.[current]
+        if (text) return text
       }
-      return null
+      return ''
     }
     const stateCopy = (id: string, field: string, fallback: string) => {
-      const copy = stateEffect(id)?.copy as Record<string, string> | undefined
-      return copy?.[field] ?? copyTexts[fallback] ?? ''
+      const copy = stateDescription(id)
+      return copy || copyTexts[fallback] || ''
     }
     const isVisible = (id: string) => {
       const guard = widgetVisibility[id]
-      if (guard && props.guards[guard] === false) return false
-      return stateEffect(id)?.visible !== false
+      return !guard || props.guards[guard] !== false
     }
     const isEnabled = (id: string, on: string) => {
       const guard = widgetEnable[`${id}.${on}`]

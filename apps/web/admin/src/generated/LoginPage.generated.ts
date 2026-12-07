@@ -4,13 +4,13 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "account_id": { label: "账号 ID", render: "text", widget: "integer", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "auth_type": { label: "认证方式", render: "text", widget: "select", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"pwd","label":"密码认证"},{"value":"phone","label":"手机号认证"},{"value":"email","label":"邮箱认证"}] },
-  "code": { label: "验证码", render: "text", widget: "string", required: true, minLength: 0, maxLength: 6, autocomplete: "one-time-code", options: [] },
-  "identifier": { label: "账号标识", render: "text", widget: "string", required: true, minLength: 0, maxLength: 254, autocomplete: "username", options: [] },
-  "password": { label: "密码", render: "text", widget: "password", required: true, minLength: 12, maxLength: 0, autocomplete: "current-password", options: [] },
-  "purpose": { label: "验证用途", render: "text", widget: "select", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"register","label":"注册"},{"value":"login","label":"登录"},{"value":"reset_password","label":"重置密码"},{"value":"bind_phone","label":"绑定手机号"},{"value":"bind_email","label":"绑定邮箱"},{"value":"unbind_phone","label":"解绑手机号"},{"value":"unbind_email","label":"解绑邮箱"},{"value":"change_phone","label":"换绑手机号"},{"value":"change_email","label":"换绑邮箱"},{"value":"delete_account","label":"注销账号"}] },
+const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string }> = {
+  "account_id": { label: "账号 ID", render: "text", widget: "string", required: false, autocomplete: "" },
+  "auth_type": { label: "认证方式", render: "text", widget: "string", required: true, autocomplete: "" },
+  "code": { label: "验证码", render: "text", widget: "password", required: true, autocomplete: "one-time-code" },
+  "identifier": { label: "账号标识", render: "text", widget: "string", required: true, autocomplete: "username" },
+  "password": { label: "密码", render: "text", widget: "password", required: true, autocomplete: "current-password" },
+  "purpose": { label: "验证用途", render: "text", widget: "string", required: true, autocomplete: "" },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -21,7 +21,7 @@ const copyTexts: Record<string, string> = {
   "summary": "登录页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
@@ -33,8 +33,7 @@ const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> 
 
 export const pageMeta = {
   "id": "feature.pages.login",
-  "presentation": "route",
-  "init": [],
+  "inits": [],
   "sources": {
     "form": {
       "actions": [
@@ -44,7 +43,7 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "password_form"
+        "ui.body.password_form"
       ]
     },
     "verify_code_form": {
@@ -55,7 +54,7 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "code_form"
+        "ui.body.code_form"
       ]
     }
   },
@@ -100,53 +99,63 @@ export const pageMeta = {
             {
               "id": "auth_type",
               "value": "form.auth_type",
-              "type": "data.enums.account.enums.auth_type",
-              "required": true
+              "description": "输入 auth_type"
             },
             {
               "id": "target",
               "value": "form.identifier",
-              "type": "_types.customs.verification_target",
-              "required": true
+              "description": "输入 target"
             },
             {
               "id": "purpose",
               "value": "form.purpose",
-              "type": "data.enums.account.enums.verification_purpose",
-              "required": true
+              "description": "输入 purpose"
             },
             {
               "id": "account_id",
               "value": "form.account_id",
-              "type": "_types.customs.id",
-              "optional": true
+              "description": "输入 account_id"
             }
           ],
           "output": [
             {
               "id": "verification",
-              "type": "cap.services.verification.schemas.VerificationSent"
+              "type": "cap.services.verification.schemas.VerificationSent",
+              "nullable": false
             }
           ],
           "errors": [
             {
               "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
               "show": "field",
-              "field": "identifier"
+              "description": "字段 identifier",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
               "show": "field",
-              "field": "identifier"
+              "description": "字段 identifier",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
-              "show": "inline"
+              "show": "inline",
+              "description": "错误 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
               "show": "field",
-              "field": "identifier"
+              "description": "字段 identifier",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"
@@ -173,50 +182,63 @@ export const pageMeta = {
             {
               "id": "auth_type",
               "value": "form.auth_type",
-              "type": "data.enums.account.enums.auth_type",
-              "required": true
+              "description": "输入 auth_type"
             },
             {
               "id": "identifier",
               "value": "form.identifier",
-              "type": "_types.customs.auth_identifier",
-              "required": true
+              "description": "输入 identifier"
             },
             {
               "id": "password",
               "value": "form.password",
-              "type": "_types.basics.string",
-              "required": true,
-              "secret": true
+              "description": "输入 password"
             },
             {
               "id": "device_id",
               "value": "device.id",
-              "type": "_types.customs.device_id"
+              "description": "输入 device_id"
             }
           ],
           "output": [
             {
               "id": "result",
-              "type": "cap.services.auth.schemas.AuthResult"
+              "type": "cap.services.auth.schemas.AuthResult",
+              "nullable": false
             }
           ],
           "errors": [
             {
               "error": "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS",
-              "show": "inline"
+              "show": "inline",
+              "description": "错误 platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-              "show": "inline"
+              "show": "inline",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_SUSPENDED",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.auth.errors.AUTH_LOCKED",
-              "show": "inline"
+              "show": "inline",
+              "description": "错误 platform.errors.auth.errors.AUTH_LOCKED",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
-              "show": "inline"
+              "show": "inline",
+              "description": "错误 platform.errors.token.errors.AUTH_TOKEN_INVALID",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "navigate"
@@ -253,53 +275,60 @@ export const pageMeta = {
             {
               "id": "auth_type",
               "value": "form.auth_type",
-              "type": "data.enums.account.enums.auth_type",
-              "required": true
+              "description": "输入 auth_type"
             },
             {
               "id": "target",
               "value": "form.identifier",
-              "type": "_types.customs.verification_target",
-              "required": true
+              "description": "输入 target"
             },
             {
               "id": "purpose",
               "value": "form.purpose",
-              "type": "data.enums.account.enums.verification_purpose",
-              "required": true
+              "description": "输入 purpose"
             },
             {
               "id": "code",
               "value": "form.code",
-              "type": "_types.customs.verification_code",
-              "required": true,
-              "secret": true
+              "description": "输入 code"
             },
             {
               "id": "account_id",
               "value": "form.account_id",
-              "type": "_types.customs.id",
-              "optional": true
+              "description": "输入 account_id"
             }
           ],
           "output": [
             {
               "id": "result",
-              "type": "cap.services.verification.schemas.VerificationResult"
+              "type": "cap.services.verification.schemas.VerificationResult",
+              "nullable": false
             }
           ],
           "errors": [
             {
               "error": "platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED",
-              "show": "inline"
+              "show": "inline",
+              "description": "错误 platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
-              "show": "inline"
+              "show": "inline",
+              "description": "错误 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED",
-              "show": "inline"
+              "show": "inline",
+              "description": "错误 platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"
@@ -319,6 +348,7 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
+    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -336,34 +366,28 @@ export default defineComponent({
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
       const testId = `page.${PAGE_NAME}.field.${name}`
       if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })
-      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField, 'data-testid': testId }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
-      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value, 'data-testid': testId })
-      const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'
+      const type = spec?.widget === 'password' ? 'password' : 'text'
       const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField, 'data-testid': testId }
       if (spec?.required) attrs.required = true
-      if (spec?.minLength) attrs.minlength = spec.minLength
-      if (spec?.maxLength) attrs.maxlength = spec.maxLength
       if (spec?.autocomplete) attrs.autocomplete = spec.autocomplete
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const stateEffect = (id: string) => {
-      if (widgetVisible[id] === false) return null
+    const stateDescription = (id: string) => {
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.effects[current]
-        if (effect) return effect
+        const text = state.effects.description?.[current]
+        if (text) return text
       }
-      return null
+      return ''
     }
     const stateCopy = (id: string, field: string, fallback: string) => {
-      const copy = stateEffect(id)?.copy as Record<string, string> | undefined
-      return copy?.[field] ?? copyTexts[fallback] ?? ''
+      const copy = stateDescription(id)
+      return copy || copyTexts[fallback] || ''
     }
     const isVisible = (id: string) => {
       const guard = widgetVisibility[id]
-      if (guard && props.guards[guard] === false) return false
-      return stateEffect(id)?.visible !== false
+      return !guard || props.guards[guard] !== false
     }
     const isEnabled = (id: string, on: string) => {
       const guard = widgetEnable[`${id}.${on}`]

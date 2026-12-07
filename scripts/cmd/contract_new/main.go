@@ -133,7 +133,7 @@ func main() {
 		if err != nil {
 			fail(err)
 		}
-		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; choose presentation route/dialog/drawer; route presentation requires feature.routes.routes.<name>; bind ui.sources/actions/triggers/ui.slots; register in contracts/index.yaml; make contract-check")
+		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; mount via feature.routes or open_page; caller chooses presentation; bind ui.sources/actions/triggers/children; register in contracts/index.yaml; make contract-check")
 
 	case "cap.lifecycles":
 		b, err := contractspec.RenderLifecycle(schema, *name, *module, *summary)

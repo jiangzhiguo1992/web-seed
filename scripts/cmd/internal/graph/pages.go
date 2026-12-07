@@ -1,4 +1,4 @@
-// pages.go 生成 feature.pages 的 info.refs 跨页引用索引。
+// pages.go 生成 feature.pages 的 info.routes 跨页引用索引。
 //
 // 入边来自 actions.steps 的 navigate/open_page，出边来自 close_page 的 returns；
 // 手写内容由 gen-graph 覆盖，checker 与 gen-graph -check 负责双向对账。
@@ -14,7 +14,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// PageRef 是 info.refs 的一条引用；Target 是页面动作 ID，Value 是 params/returns 签名 key。
+// PageRef 是 info.routes 的一条引用；Target 是页面动作 ID，Value 是 params/returns 签名 key。
 type PageRef struct {
 	Target string
 	Value  string
@@ -26,7 +26,7 @@ type PageRefs struct {
 	Outbound []PageRef
 }
 
-// computePageRefs 扫描 routes 与 pages，计算 info.refs。
+// computePageRefs 扫描 routes 与 pages，计算 info.routes。
 func computePageRefs(root string) (map[string]PageRefs, map[string]string, error) {
 	pageTarget, err := resolveTarget(root, "feature.pages")
 	if err != nil {
@@ -129,7 +129,7 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 		}
 	}
 
-	// 出边只记录本页 returns 返回给哪些宿主动作；宿主动作来自入边。
+	// 出边只记录宿主动作 open_page 的 output 能匹配的本页 returns 签名。
 	for _, page := range pages {
 		actions, _ := asMap(page.doc["actions"])
 		hosts := map[string]bool{}
@@ -151,9 +151,33 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 				if viewKind, _ := view["kind"].(string); viewKind != "close_page" {
 					continue
 				}
-				returns := pageReturnSignature(page.doc, stepOutputIDs(step))
 				for host := range hosts {
-					addOutbound(page.id, host, returns)
+					hostPageID := strings.SplitN(host, ".actions.", 2)[0]
+					hostPage := pages[hostPageID]
+					if hostPage == nil {
+						continue
+					}
+					hostAction := hostPage.doc["actions"].(map[string]any)
+					actionName := host[strings.Index(host, ".actions.")+len(".actions."):]
+					hostActionDoc, _ := asMap(hostAction[actionName])
+					for _, rawHostStep := range asList(hostActionDoc["steps"]) {
+						hostStep, _ := asMap(rawHostStep)
+						hostView, _ := asMap(hostStep["views"])
+						if kind, _ := hostStep["kind"].(string); kind != "views" {
+							continue
+						}
+						if viewKind, _ := hostView["kind"].(string); viewKind != "open_page" {
+							continue
+						}
+						if target, _ := hostView["target"].(string); target != page.id {
+							continue
+						}
+						returns := pageReturnSignature(page.doc, stepOutputIDs(hostStep))
+						if returns == "" {
+							continue
+						}
+						addOutbound(page.id, host, returns)
+					}
 				}
 			}
 		}
@@ -220,19 +244,16 @@ func pageRefsValue(doc map[string]any) (PageRefs, bool) {
 	if !ok {
 		return PageRefs{}, false
 	}
-	raw, ok := info["refs"]
+	raw, ok := info["routes"]
 	if !ok {
 		return PageRefs{}, false
 	}
 	refsMap, _ := asMap(raw)
-	parse := func(key string) []PageRef {
+	parse := func(key, refKey string) []PageRef {
 		var out []PageRef
 		for _, item := range asList(refsMap[key]) {
 			m, _ := asMap(item)
-			target, _ := m["from"].(string)
-			if target == "" {
-				target, _ = m["to"].(string)
-			}
+			target, _ := m[refKey].(string)
 			value, _ := m["value"].(string)
 			if target != "" {
 				out = append(out, PageRef{Target: target, Value: value})
@@ -240,7 +261,7 @@ func pageRefsValue(doc map[string]any) (PageRefs, bool) {
 		}
 		return out
 	}
-	return PageRefs{Inbound: parse("inbound"), Outbound: parse("outbound")}, true
+	return PageRefs{Inbound: parse("inbound", "from"), Outbound: parse("outbound", "to")}, true
 }
 
 func syncPageRefsFile(path string, refs PageRefs) (bool, error) {
@@ -276,7 +297,7 @@ func applyPageRefs(src []byte, refs PageRefs) ([]byte, error) {
 		return nil, fmt.Errorf("missing info mapping")
 	}
 	lines := strings.Split(strings.TrimSuffix(string(src), "\n"), "\n")
-	start, end, found := mappingKeyRange(info, "refs", infoEnd)
+	start, end, found := mappingKeyRange(info, "routes", infoEnd)
 	block := renderPageRefsBlock(refs)
 	if found {
 		return replaceLines(lines, start, end, block), nil
@@ -292,7 +313,7 @@ func applyPageRefs(src []byte, refs PageRefs) ([]byte, error) {
 }
 
 func renderPageRefsBlock(refs PageRefs) []string {
-	lines := []string{"  refs:"}
+	lines := []string{"  routes:"}
 	lines = append(lines, renderPageRefList("    inbound", "from", refs.Inbound)...)
 	lines = append(lines, renderPageRefList("    outbound", "to", refs.Outbound)...)
 	return lines
@@ -354,6 +375,14 @@ func pageReturnSignature(doc map[string]any, ids []string) string {
 // signatureByKeys 返回唯一包含全部 id 的签名 key；0 或 1 个签名时直接使用。
 func signatureByKeys(signatures map[string]any, ids []string) string {
 	if len(signatures) == 0 {
+		return ""
+	}
+	if len(ids) == 0 {
+		for key, raw := range signatures {
+			if len(asList(raw)) == 0 {
+				return key
+			}
+		}
 		return ""
 	}
 	have := map[string]bool{}

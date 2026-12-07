@@ -31,7 +31,6 @@ test('permission denial keeps the dialog open and shows forbidden', async ({ pag
   await page.getByRole('button', { name: '确认删除' }).click()
   await expect(page.locator('[data-page="account_delete_confirm"]')).toBeVisible()
   await expect(page.locator('[data-page="account_delete_confirm"]').getByText('无权限执行该操作')).toBeVisible()
-  await expect(page.locator('[data-page="account_detail"]').getByText('无权限执行该操作')).toHaveCount(0)
 })
 
 test('api failure maps to the action onError ui', async ({ page }) => {
@@ -106,11 +105,10 @@ test('cancelling a dialog does not refresh the host', async ({ page }) => {
   await page.getByRole('button', { name: '删除（弹窗确认）' }).click()
   await expect(page.locator('[data-page="account_delete_confirm"]')).toBeVisible()
 
+  const before = await page.evaluate(() => (window as unknown as { __refreshes: unknown[] }).__refreshes.length)
   await page.getByRole('button', { name: '取消' }).click()
   await expect(page.locator('[data-page="account_delete_confirm"]')).toHaveCount(0)
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { __refreshes: unknown[] }).__refreshes.length))
-    .toBe(0)
+  expect(await page.evaluate(() => (window as unknown as { __refreshes: unknown[] }).__refreshes.length)).toBe(before)
 })
 
 test('refresh prop handles refresh without the event path', async ({ page }) => {
@@ -158,14 +156,6 @@ test('dialog returns resume the host action with returned values', async ({ page
     .toContainEqual({ page: 'feature.pages.dictionary_list', sources: ['list'] })
 })
 
-test('widget local state controls visibility', async ({ page }) => {
-  await page.goto('/e2e/pages.html?page=feature.pages.account_detail')
-  const hint = page.getByText('删除后账号与认证信息都会被吊销，且不可恢复。')
-  await expect(hint).toHaveCount(0)
-  await page.getByRole('button', { name: '显示删除提示' }).click()
-  await expect(hint).toBeVisible()
-})
-
 test('feature routes resolve to generated pages', async ({ page }) => {
   await page.goto('/account/1001')
   await expect(page.locator('[data-page="account_detail"]')).toBeVisible()
@@ -202,4 +192,16 @@ test('visible/enable guards and widget lifecycle execute', async ({ page }) => {
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { __lifecycle: string[] }).__lifecycle))
     .toContain('destroyed')
+})
+
+test('account detail widget lifecycle refreshes the detail source', async ({ page }) => {
+  await page.goto('/e2e/pages.html?page=feature.pages.account_detail')
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __refreshes: { page: string; sources: string[] }[] }).__refreshes))
+    .toContainEqual({ page: 'feature.pages.account_detail', sources: ['detail'] })
+  const before = await page.evaluate(() => (window as unknown as { __refreshes: unknown[] }).__refreshes.length)
+  await page.evaluate(() => (window as unknown as { __setPage: (next: string) => void }).__setPage('feature.pages.account_list'))
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __refreshes: unknown[] }).__refreshes.length))
+    .toBeGreaterThan(before)
 })

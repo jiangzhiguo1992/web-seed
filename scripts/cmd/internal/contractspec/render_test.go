@@ -501,12 +501,12 @@ func TestRenderPage(t *testing.T) {
 	if info["name"] != "note_list" || info["summary"] != "备注列表页" {
 		t.Fatalf("info = %#v, want note_list/备注列表页", info)
 	}
-	refs, _ := info["refs"].(map[string]any)
+	refs, _ := info["routes"].(map[string]any)
 	if _, ok := refs["inbound"].([]any); !ok {
-		t.Fatalf("info.refs.inbound missing: %#v", info["refs"])
+		t.Fatalf("info.routes.inbound missing: %#v", info["refs"])
 	}
 	if _, ok := refs["outbound"].([]any); !ok {
-		t.Fatalf("info.refs.outbound missing: %#v", info["refs"])
+		t.Fatalf("info.routes.outbound missing: %#v", info["refs"])
 	}
 	if params, ok := info["params"].(map[string]any); !ok || len(params) != 0 {
 		t.Fatalf("info.params must be an empty map: %#v", info["params"])
@@ -514,8 +514,8 @@ func TestRenderPage(t *testing.T) {
 	if returns, ok := info["returns"].(map[string]any); !ok || len(returns) != 0 {
 		t.Fatalf("info.returns must be an empty map: %#v", info["returns"])
 	}
-	if init, ok := info["init"].([]any); !ok || len(init) != 0 {
-		t.Fatalf("info.init must be an empty list: %#v", info["init"])
+	if inits, ok := info["inits"].([]any); !ok || len(inits) != 0 {
+		t.Fatalf("info.inits must be an empty list: %#v", info["inits"])
 	}
 	for _, legacy := range []string{"page", "route", "layout", "regions", "style"} {
 		if _, ok := doc[legacy]; ok {
@@ -599,7 +599,7 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 			if info["name"] != "probe_"+preset || info["summary"] != "probe" {
 				t.Fatalf("preset %s: info = %#v", preset, info)
 			}
-			for _, key := range []string{"params", "returns", "refs", "init"} {
+			for _, key := range []string{"params", "returns", "routes", "inits"} {
 				if _, ok := info[key]; !ok {
 					t.Fatalf("preset %s: info.%s missing: %#v", preset, key, info)
 				}

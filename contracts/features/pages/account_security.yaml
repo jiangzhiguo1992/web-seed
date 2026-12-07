@@ -12,11 +12,12 @@ info:
     default:
       - {id: id, type: _types.customs.id, required: true, description: "账号 ID"}
   returns: {}
-  refs:
+  routes:
     inbound: []
     outbound: []
   topics: []
-  init: [feature.pages.account_security.actions.load_account]
+  inits:
+    - feature.pages.account_security.actions.load_account
 ui:
   header:
     - id: account_info
@@ -26,8 +27,8 @@ ui:
         - bind: account
           type: data.entities.account
           fields:
-            - {name: number, type: _types.basics.string, nullable: true, edit: false, render: code}
-            - {name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false, enum: cap.lifecycles.account.states.values, render: badge}
+            - {description: "number", name: number, type: _types.basics.string, nullable: true, edit: false}
+            - {description: "status", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false}
   footer: []
   nav: []
   aside: []
@@ -39,11 +40,11 @@ ui:
         - bind: form
           type: _types.structures.object
           fields:
-            - {name: action, type: data.enums.account.enums.auth_password_action, nullable: false, edit: true, widget: hidden}
-            - {name: username, type: _types.customs.auth_username, nullable: true, edit: true, label: "用户名", widget: string}
-            - {name: password, type: _types.basics.string, nullable: true, edit: true, label: "密码", widget: password, autocomplete: new-password, secret: true, minLength: 12}
+            - {description: "action", name: action, type: data.enums.account.enums.auth_password_action, nullable: false, edit: true}
+            - {description: "用户名", name: username, type: _types.customs.auth_username, nullable: true, edit: true}
+            - {description: "密码", name: password, type: _types.basics.string, nullable: true, edit: true, autocomplete: new-password, secret: true}
       triggers:
-        - {"on": submit, action: feature.pages.account_security.actions.bind_password, summary: "设置密码"}
+        - {event: click, action: feature.pages.account_security.actions.bind_password, summary: "设置密码"}
     - id: phone_form
       summary: "绑定手机号"
       widget: _widgets.input.form.variants.default
@@ -51,11 +52,11 @@ ui:
         - bind: bind_phone_form
           type: _types.structures.object
           fields:
-            - {name: action, type: data.enums.account.enums.auth_bind_action, nullable: false, edit: true, widget: hidden}
-            - {name: code, type: _types.customs.phone_code, nullable: true, edit: true, label: "验证码", widget: string, autocomplete: one-time-code, maxLength: 6}
-            - {name: phone, type: _types.customs.phone_number, nullable: true, edit: true, label: "手机号", widget: tel}
+            - {description: "action", name: action, type: data.enums.account.enums.auth_bind_action, nullable: false, edit: true}
+            - {description: "验证码", name: code, type: _types.customs.phone_code, nullable: true, edit: true, autocomplete: one-time-code}
+            - {description: "手机号", name: phone, type: _types.customs.phone_number, nullable: true, edit: true}
       triggers:
-        - {"on": submit, action: feature.pages.account_security.actions.bind_phone, summary: "绑定手机号"}
+        - {event: click, action: feature.pages.account_security.actions.bind_phone, summary: "绑定手机号"}
     - id: email_form
       summary: "绑定邮箱"
       widget: _widgets.input.form.variants.default
@@ -63,29 +64,32 @@ ui:
         - bind: bind_email_form
           type: _types.structures.object
           fields:
-            - {name: action, type: data.enums.account.enums.auth_bind_action, nullable: false, edit: true, widget: hidden}
-            - {name: username, type: _types.customs.email_username, nullable: true, edit: true, label: "用户名", widget: string}
-            - {name: email, type: _types.customs.email_domain, nullable: true, edit: true, label: "邮箱", widget: email}
+            - {description: "action", name: action, type: data.enums.account.enums.auth_bind_action, nullable: false, edit: true}
+            - {description: "用户名", name: username, type: _types.customs.email_username, nullable: true, edit: true}
+            - {description: "邮箱", name: email, type: _types.customs.email_domain, nullable: true, edit: true}
       triggers:
-        - {"on": submit, action: feature.pages.account_security.actions.bind_email, summary: "绑定邮箱"}
+        - {event: click, action: feature.pages.account_security.actions.bind_email, summary: "绑定邮箱"}
 sources:
   account:
     actions:
       - {action: feature.pages.account_security.actions.load_account, from: returns, field: account}
-    widgets: [account_info]
+    widgets:
+      - ui.header.account_info
   form:
     actions:
       - {action: feature.pages.account_security.actions.bind_password, from: params}
-    widgets: [password_form]
+    widgets:
+      - ui.body.password_form
   bind_phone_form:
     actions:
       - {action: feature.pages.account_security.actions.bind_phone, from: params}
-    widgets: [phone_form]
+    widgets:
+      - ui.body.phone_form
   bind_email_form:
     actions:
       - {action: feature.pages.account_security.actions.bind_email, from: params}
-    widgets: [email_form]
-receivers: {}
+    widgets:
+      - ui.body.email_form
 actions:
   load_account:
     summary: "加载账号"
@@ -96,11 +100,12 @@ actions:
       - id: load
         kind: operations
         summary: "加载账号"
-        operation: feature.flows.account.operations.view
         input:
-          - {id: id, value: route.params.id, type: _types.customs.id, required: true}
+          - {id: id, value: route.params.id, description: "输入 id"}
         output:
-          - {id: account, type: data.entities.account}
+          - {id: account, type: data.entities.account, nullable: false}
+        errors: []
+        operation: feature.flows.account.operations.view
         goto: $end
   bind_password:
     summary: "设置密码"
@@ -114,19 +119,31 @@ actions:
       - id: call
         kind: operations
         summary: "调用密码绑定接口"
-        operation: feature.flows.auth.operations.bind_password
         input:
-          - {id: account_id, value: route.params.id, type: _types.customs.id, required: true}
-          - {id: action, value: form.action, type: data.enums.account.enums.auth_password_action, required: true}
-          - {id: username, value: form.username, type: _types.customs.auth_username, optional: true}
-          - {id: password, value: form.password, type: _types.basics.string, optional: true, secret: true}
+          - {id: account_id, value: route.params.id, description: "输入 account_id"}
+          - {id: action, value: form.action, description: "输入 action"}
+          - {id: username, value: form.username, description: "输入 username"}
+          - {id: password, value: form.password, description: "输入 password"}
         output:
-          - {id: binding, type: cap.services.auth.schemas.AuthBinding, description: "绑定结果"}
+          - {id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "绑定结果"}
         errors:
-          - {error: platform.errors.account.errors.ACCOUNT_SUSPENDED, show: alert}
-          - {error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: alert}
-          - {error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD, show: field, field: password}
-          - {error: platform.errors.auth.errors.AUTH_USERNAME_TAKEN, show: field, field: username}
+          - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+            show: alert
+            description: "错误 platform.errors.account.errors.ACCOUNT_SUSPENDED"
+            sources: [self]
+          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            show: alert
+            description: "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
+            sources: [self]
+          - error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD
+            show: field
+            description: "字段 password"
+            sources: [self]
+          - error: platform.errors.auth.errors.AUTH_USERNAME_TAKEN
+            show: field
+            description: "字段 username"
+            sources: [self]
+        operation: feature.flows.auth.operations.bind_password
         goto: $end
   bind_phone:
     summary: "绑定手机号"
@@ -140,19 +157,31 @@ actions:
       - id: call
         kind: operations
         summary: "调用手机号绑定接口"
-        operation: feature.flows.auth.operations.bind_phone
         input:
-          - {id: account_id, value: route.params.id, type: _types.customs.id, required: true}
-          - {id: action, value: form.action, type: data.enums.account.enums.auth_bind_action, required: true}
-          - {id: code, value: form.code, type: _types.customs.phone_code, optional: true}
-          - {id: number, value: form.phone, type: _types.customs.phone_number, optional: true}
+          - {id: account_id, value: route.params.id, description: "输入 account_id"}
+          - {id: action, value: form.action, description: "输入 action"}
+          - {id: code, value: form.code, description: "输入 code"}
+          - {id: number, value: form.phone, description: "输入 number"}
         output:
-          - {id: binding, type: cap.services.auth.schemas.AuthBinding, description: "绑定结果"}
+          - {id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "绑定结果"}
         errors:
-          - {error: platform.errors.account.errors.ACCOUNT_SUSPENDED, show: alert}
-          - {error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: alert}
-          - {error: platform.errors.auth.errors.AUTH_PHONE_TAKEN, show: field, field: phone}
-          - {error: platform.errors.auth.errors.AUTH_PHONE_INVALID, show: field, field: phone}
+          - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+            show: alert
+            description: "错误 platform.errors.account.errors.ACCOUNT_SUSPENDED"
+            sources: [self]
+          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            show: alert
+            description: "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
+            sources: [self]
+          - error: platform.errors.auth.errors.AUTH_PHONE_TAKEN
+            show: field
+            description: "字段 phone"
+            sources: [self]
+          - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
+            show: field
+            description: "字段 phone"
+            sources: [self]
+        operation: feature.flows.auth.operations.bind_phone
         goto: $end
   bind_email:
     summary: "绑定邮箱"
@@ -166,17 +195,29 @@ actions:
       - id: call
         kind: operations
         summary: "调用邮箱绑定接口"
-        operation: feature.flows.auth.operations.bind_email
         input:
-          - {id: account_id, value: route.params.id, type: _types.customs.id, required: true}
-          - {id: action, value: form.action, type: data.enums.account.enums.auth_bind_action, required: true}
-          - {id: username, value: form.username, type: _types.customs.email_username, optional: true}
-          - {id: domain, value: form.email, type: _types.customs.email_domain, optional: true}
+          - {id: account_id, value: route.params.id, description: "输入 account_id"}
+          - {id: action, value: form.action, description: "输入 action"}
+          - {id: username, value: form.username, description: "输入 username"}
+          - {id: domain, value: form.email, description: "输入 domain"}
         output:
-          - {id: binding, type: cap.services.auth.schemas.AuthBinding, description: "绑定结果"}
+          - {id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "绑定结果"}
         errors:
-          - {error: platform.errors.account.errors.ACCOUNT_SUSPENDED, show: alert}
-          - {error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: alert}
-          - {error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, show: field, field: email}
-          - {error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN, show: field, field: email}
+          - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+            show: alert
+            description: "错误 platform.errors.account.errors.ACCOUNT_SUSPENDED"
+            sources: [self]
+          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            show: alert
+            description: "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
+            sources: [self]
+          - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+            show: field
+            description: "字段 email"
+            sources: [self]
+          - error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN
+            show: field
+            description: "字段 email"
+            sources: [self]
+        operation: feature.flows.auth.operations.bind_email
         goto: $end

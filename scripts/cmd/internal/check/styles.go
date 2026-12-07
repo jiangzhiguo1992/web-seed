@@ -1402,47 +1402,49 @@ func hasNonMetaKeys(m map[string]any) bool {
 	return false
 }
 
-// pageFieldWidgetEnum 从 feature.pages 的字段树提取 ui.fields[].widget 枚举。
+// pageFieldWidgetEnum 返回 _widgets 字段控件声明的 applies_to 合集。
 func (c *Checker) pageFieldWidgetEnum() ([]string, bool) {
-	return c.pageFieldEnum("widget")
+	return c.widgetFieldEnum("field_control")
 }
 
-// pageFieldRenderEnum 从 feature.pages 的字段树提取 ui.fields[].render 枚举。
+// pageFieldRenderEnum 返回 _widgets 字段展示条目的名称。
 func (c *Checker) pageFieldRenderEnum() ([]string, bool) {
-	return c.pageFieldEnum("render")
+	return c.widgetFieldEnum("field_render")
 }
 
-// pageFieldEnum 从 feature.pages 的字段树提取指定字段名的枚举。
-func (c *Checker) pageFieldEnum(name string) ([]string, bool) {
-	schema, err := c.loadSchemaByType("feature.pages")
+func (c *Checker) widgetFieldEnum(placement string) ([]string, bool) {
+	doc, err := loadYAML(filepath.Join(c.root, "contracts/_meta/_widgets.yaml"))
 	if err != nil {
-		c.rulef("style-coverage", "load feature.pages schema: %v", err)
+		c.rulef("style-coverage", "load _widgets: %v", err)
 		return nil, false
 	}
-	var found [][]string
-	var walk func([]Field)
-	walk = func(fields []Field) {
-		for _, field := range fields {
-			if field.Name == name && len(field.Enum) > 0 {
-				values := make([]string, 0, len(field.Enum))
-				for _, item := range field.Enum {
-					values = append(values, fmt.Sprint(item))
-				}
-				found = append(found, values)
+	seen := map[string]bool{}
+	for _, group := range doc {
+		groupMap, _ := asMap(group)
+		for name, raw := range groupMap {
+			if strings.HasPrefix(name, "$") {
+				continue
 			}
-			walk(field.Fields)
-			walk(field.ItemFields)
+			node, _ := asMap(raw)
+			placements := stringList(node["placements"])
+			if !containsString(placements, placement) {
+				continue
+			}
+			if placement == "field_render" {
+				seen[name] = true
+				continue
+			}
+			for _, applies := range stringList(node["applies_to"]) {
+				seen[applies] = true
+			}
 		}
 	}
-	walk(schema.Fields)
-	for _, fields := range schema.Nodes {
-		walk(fields)
+	out := make([]string, 0, len(seen))
+	for name := range seen {
+		out = append(out, name)
 	}
-	if len(found) != 1 {
-		c.rulef("style-coverage", "feature.pages: expected exactly one %s enum, found %d", name, len(found))
-		return nil, false
-	}
-	return found[0], true
+	sort.Strings(out)
+	return out, len(out) > 0
 }
 
 func styleStringList(raw any) ([]string, bool) {

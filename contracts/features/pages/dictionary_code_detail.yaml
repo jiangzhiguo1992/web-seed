@@ -11,11 +11,12 @@ info:
     default:
       - {id: code, type: _types.basics.string, required: true, description: "字典编码"}
   returns: {}
-  refs:
+  routes:
     inbound: []
     outbound: []
   topics: []
-  init: [feature.pages.dictionary_code_detail.actions.load_detail]
+  inits:
+    - feature.pages.dictionary_code_detail.actions.load_detail
 ui:
   header: []
   footer: []
@@ -29,19 +30,19 @@ ui:
         - bind: detail
           type: data.entities.dictionary
           fields:
-            - {name: code, type: _types.basics.string, nullable: true, edit: false, label: "编码", render: code}
-            - {name: name, type: _types.basics.string, nullable: true, edit: false, label: "名称", render: text}
-            - {name: status, type: data.enums.system.enums.dictionary_status, nullable: true, edit: false, label: "状态", render: badge}
-            - {name: color, type: _types.basics.string, nullable: true, edit: false, label: "颜色", render: text}
-            - {name: sort, type: _types.basics.string, nullable: true, edit: false, label: "排序", render: text}
-            - {name: remark, type: _types.basics.string, nullable: true, edit: false, label: "备注", render: text}
-            - {name: created_at, type: _types.basics.string, nullable: true, edit: false, label: "创建时间", render: relative_time}
+            - {description: "编码", name: code, type: _types.basics.string, nullable: true, edit: false}
+            - {description: "名称", name: name, type: _types.basics.string, nullable: true, edit: false}
+            - {description: "状态", name: status, type: data.enums.system.enums.dictionary_status, nullable: true, edit: false}
+            - {description: "颜色", name: color, type: _types.basics.string, nullable: true, edit: false}
+            - {description: "排序", name: sort, type: _types.basics.integer.32, nullable: true, edit: false}
+            - {description: "备注", name: remark, type: _types.basics.string, nullable: true, edit: false}
+            - {description: "创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false}
 sources:
   detail:
     actions:
       - {action: feature.pages.dictionary_code_detail.actions.load_detail, from: returns, field: dictionary}
-    widgets: [detail_widget]
-receivers: {}
+    widgets:
+      - ui.body.detail_widget
 actions:
   load_detail:
     summary: "加载字典详情"
@@ -52,9 +53,10 @@ actions:
       - id: load
         kind: operations
         summary: "加载字典详情"
-        operation: feature.flows.dictionary.operations.get_by_code
         input:
-          - {id: code, value: route.params.code, type: _types.basics.string, required: true}
+          - {id: code, value: route.params.code, description: "输入 code"}
         output:
-          - {id: dictionary, type: data.entities.dictionary}
+          - {id: dictionary, type: data.entities.dictionary, nullable: false}
+        errors: []
+        operation: feature.flows.dictionary.operations.get_by_code
         goto: $end

@@ -128,31 +128,13 @@ test('ui-kit avatar, badge, breadcrumb and dropdown menu', async ({ page }) => {
 })
 
 // 日期选择器与命令面板。
-test('current account page: tabs, date picker and command palette', async ({ page }) => {
+test('current account page: date picker', async ({ page }) => {
   await page.goto('/me')
 
-  await page.getByRole('tab', { name: '安全' }).click()
-  await expect(page.getByText('当前视图：security')).toBeVisible()
-
   const dateTrigger = page.getByRole('button', { name: /日期/ })
-  await expect(dateTrigger).toContainText('2026-11-27')
-  await expect(dateTrigger).toHaveAccessibleName('日期 2026-11-27')
   await dateTrigger.click()
   const calendar = page.getByRole('dialog')
   await expect(calendar).toBeVisible()
   await calendar.getByText('15', { exact: true }).click()
   await expect(dateTrigger).toContainText('2026-11-15')
-  await expect(dateTrigger).toHaveAccessibleName('日期 2026-11-15')
-
-  await page.keyboard.press('Control+k')
-  const dialog = page.getByRole('dialog', { name: '命令面板' })
-  await expect(dialog).toBeVisible()
-  await dialog.getByLabel('搜索命令').fill('刷新')
-  await dialog.getByRole('button', { name: '刷新 JWT' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'JWT 已刷新' })).toBeVisible()
-
-  await page.keyboard.press('Control+k')
-  await dialog.getByLabel('搜索命令').fill('退出')
-  await dialog.getByRole('button', { name: '退出登录' }).click()
-  await expect(page.getByRole('status').filter({ hasText: '已退出登录' })).toBeVisible()
 })

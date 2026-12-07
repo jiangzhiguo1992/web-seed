@@ -480,3 +480,84 @@ func sortedSetKeys(m map[string]bool) []string {
 	sort.Strings(out)
 	return out
 }
+
+// collectTypeFieldTypes 收集类型字段名 → 值类型；与 collectTypeFields 的遍历保持一致。
+func (c *Checker) collectTypeFieldTypes(typ string, out map[string]string, seen map[string]bool) {
+	typ = strings.TrimPrefix(normalizeContractType(typ), "*")
+	for strings.HasPrefix(typ, "List<") && strings.HasSuffix(typ, ">") {
+		typ = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(typ, "List<"), ">"))
+	}
+	if strings.HasPrefix(typ, "Map<") && strings.HasSuffix(typ, ">") {
+		inner := strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(typ, "Map<"), ">"))
+		if idx := strings.LastIndex(inner, ","); idx >= 0 {
+			typ = strings.TrimSpace(inner[idx+1:])
+		}
+	}
+	if typ == "" || seen[typ] {
+		return
+	}
+	seen[typ] = true
+	if strings.HasPrefix(typ, "data.entities.") {
+		entity := c.entities[typ]
+		if entity == nil {
+			return
+		}
+		for _, field := range entity.Fields {
+			name := field.JSONName
+			if name == "" {
+				name = snakeCase(field.Name)
+			}
+			if _, exists := out[name]; !exists {
+				if field.HasType && field.Type != "" {
+					out[name] = field.Type
+				} else {
+					out[name] = ""
+				}
+			}
+			if field.IsRelation && field.Type != "" {
+				c.collectTypeFieldTypes(field.Type, out, seen)
+			}
+		}
+		return
+	}
+	if strings.HasPrefix(typ, "cap.services.") && strings.Contains(typ, ".schemas.") {
+		def := c.methodTypeDefs[typ]
+		if def == nil {
+			return
+		}
+		for _, raw := range asList(def["properties"]) {
+			prop, _ := asMap(raw)
+			name, _ := prop["id"].(string)
+			if name == "" {
+				continue
+			}
+			if _, exists := out[name]; !exists {
+				out[name] = ""
+			}
+			schema, _ := asMap(prop["schema"])
+			if schema == nil {
+				continue
+			}
+			if t, _ := schema["type"].(string); t != "" {
+				if out[name] == "" {
+					out[name] = t
+				}
+				c.collectTypeFieldTypes(t, out, seen)
+			}
+			if r, _ := schema["ref"].(string); r != "" {
+				if out[name] == "" {
+					out[name] = r
+				}
+				c.collectTypeFieldTypes(r, out, seen)
+			}
+			if items, _ := asMap(schema["items"]); items != nil {
+				if t, _ := items["type"].(string); t != "" {
+					c.collectTypeFieldTypes(t, out, seen)
+				}
+				if r, _ := items["ref"].(string); r != "" {
+					c.collectTypeFieldTypes(r, out, seen)
+				}
+			}
+		}
+	}
+}

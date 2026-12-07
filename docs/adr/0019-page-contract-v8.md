@@ -1,6 +1,6 @@
 # 0019. 页面契约 v8：sources/actions 双向引用与 props 化 widget
 
-- 状态：accepted
+- 状态：superseded by 0020
 - 日期：2026-12-05
 - 替代：0018 中 `sources.data/fields/filters`、`widget.binds/items/widgets`、`views.type` 与动作名引用
 

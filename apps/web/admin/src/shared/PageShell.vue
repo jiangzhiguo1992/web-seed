@@ -69,6 +69,7 @@ const pageStates = ref<Record<string, string>>({})
 const localStates = ref<Record<string, Record<string, string>>>({})
 const guardStates = ref<Record<string, Record<string, boolean>>>({})
 const dialogPage = ref<string | null>(null)
+const dialogPresentation = ref<'dialog' | 'drawer'>('dialog')
 const loaded = shallowRef<Record<string, LoadedPage>>({})
 const pending = new Map<string, Promise<void>>()
 
@@ -115,7 +116,7 @@ async function dispatchStateChange(page: string, widget: string | undefined, gro
       ? { [widget]: entry.meta.widgetStates[widget] }
       : entry.meta.widgetStates
     for (const states of Object.values(groups ?? {})) {
-      for (const ref of states?.[group]?.onChanged?.[value] ?? []) {
+      for (const ref of states?.[group]?.effects?.onChanged?.[value] ?? []) {
         await runAction(entry, actionNameFromRef(ref))
       }
     }
@@ -155,7 +156,7 @@ async function ensureLoaded(page: string | null) {
   }
   const meta = (loaded.value[page] as LoadedPage | undefined)?.meta
   if (!meta || !loaded.value[page]) return
-  for (const name of meta.init ?? []) {
+  for (const name of meta.inits ?? []) {
     await runAction(loaded.value[page], name)
   }
   await evaluateGuards(page)
@@ -265,6 +266,7 @@ function closeDialog(refresh: boolean, returns?: Record<string, unknown>) {
   const hostPage = pending?.pageID ?? currentPage.value
   void runLifecycle(closed, 'destroyed')
   dialogPage.value = null
+  dialogPresentation.value = 'dialog'
   dialogData.value = {}
   if (closed) setState(closed, 'idle')
   if (refresh) {
@@ -290,6 +292,7 @@ function switchPage(page: string, mode: 'push' | 'replace' | 'none', params?: Re
   void runLifecycle(currentPage.value, 'destroyed')
   currentPage.value = page
   dialogPage.value = null
+  dialogPresentation.value = 'dialog'
   dialogData.value = {}
   hostData.value = params ? { route: { params } } : {}
   const path = routeID ? routePath(routeID, params) : pagePath(page)
@@ -301,8 +304,9 @@ function navigateTo(page: string, params?: Record<string, unknown>, routeID?: st
   switchPage(page, 'push', params, routeID)
 }
 
-function openDialog(page: string, params?: Record<string, unknown>) {
+function openDialog(page: string, params?: Record<string, unknown>, presentation: 'dialog' | 'drawer' = 'dialog') {
   dialogData.value = params ? { route: { params } } : {}
+  dialogPresentation.value = presentation
   setState(page, 'idle')
   dialogPage.value = page
 }
@@ -490,9 +494,9 @@ async function dispatchTopic(topic: string, payload: Record<string, unknown>) {
   try {
     for (const target of [entry.value, dialogEntry.value]) {
       if (!target) continue
-      const receiver = target.meta.receivers?.[topic]
-      for (const action of receiver?.actions ?? []) {
-        await runAction(target, action, undefined, undefined, payload)
+      for (const ref of target.meta.topics ?? []) {
+        if (ref.id !== topic) continue
+        await runAction(target, ref.consumer, undefined, undefined, payload)
       }
     }
   } finally {
@@ -583,7 +587,7 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
           const target = routes[view.target]
           if (target) navigateTo(target, values, view.target)
         } else if (view.kind === 'open_page' && view.target) {
-          openDialog(view.target, values)
+          openDialog(view.target, values, view.presentation === 'drawer' ? 'drawer' : 'dialog')
           if (step.output && step.output.length > 0) {
             pendingOpen = { source, action, pageID, name, index: index + 1, outputs, stepID: step.id }
             return
@@ -592,12 +596,7 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
           closeDialog(didCall || Boolean(step.output && step.output.length > 0), step.output && step.output.length > 0 ? values : undefined)
         } else if (view.kind === 'refresh' && view.target) {
           refreshSources.push(view.target)
-        } else if (view.kind === 'set_state' && view.target && view.state) {
-          const [group, value] = view.state.split('.')
-          if (group && value) {
-            setLocalState(pageID, `${view.target}.${group}`, value)
-            void dispatchStateChange(pageID, view.target, group, value)
-          }
+
         }
       }
       index = nextIndex(step, values, index, indexByID)
@@ -632,7 +631,7 @@ const onDialogField = (name: string, value: unknown) => onField(name, value, dia
 <template>
   <component :is="entry.component" v-if="entry" :data="hostData" :state="stateFor(currentPage)" :local-state="localStateFor(currentPage)" :guards="guardsFor(currentPage)" @action="onHostAction" @field="onHostField" />
   <div v-if="dialogEntry" class="ui-dialog-overlay" @click.self="closeDialog(false)">
-    <component :is="dialogEntry.component" :data="dialogData" :state="stateFor(dialogPage)" :local-state="localStateFor(dialogPage)" :guards="guardsFor(dialogPage)" @action="onDialogAction" @field="onDialogField" />
+    <component :is="dialogEntry.component" :data="dialogData" :state="stateFor(dialogPage)" :local-state="localStateFor(dialogPage)" :guards="guardsFor(dialogPage)" :presentation="dialogPresentation" @action="onDialogAction" @field="onDialogField" />
   </div>
   <Toast />
 </template>

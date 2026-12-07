@@ -22,12 +22,13 @@
 | `cap.events.yaml` | 异步 topic（publish/subscribe）与 crons/dispatches |
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定 |
-| `_widgets.yaml` | 前端 widget 与字段配方契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个条目同时承载结构（`props` 的 name/kind/required、`triggers` 的触发通道、`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。每个条目用 `placements` 声明使用面（仅 `page`）；页面 widget 条目新增 `props`/`triggers`；字段控件/展示条目的 `applies_to` 保持原样；嵌套只允许 `container: flex` + `childrens`，slot composition 不进入 widget 词汇。页面只能从这里声明的 props/triggers/variants 中选择，引用必须写成 `_widgets.<group>.<widget>.variants.<variant>...`；越界直接报错。 |
+| `_widgets.yaml` | 前端 widget 与字段配方契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个条目同时承载结构（`props` 的 name/kind/required、`triggers` 的触发通道、`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。每个条目用 `placements` 声明使用面（仅 `page`）；页面 widget 条目新增 `props`/`triggers`；字段控件/展示条目的 `applies_to` 保持原样；嵌套只允许 `container: [{id, layout}]` + `children`，两者必须一一对应；slot composition 不进入 widget 词汇。页面只能从这里声明的 props/triggers/variants 中选择，引用必须写成 `_widgets.<group>.<widget>.variants.<variant>...`；越界直接报错。 |
 | `_styles.yaml` | 前端全局样式契约：内部原始值（`primitives`）、语义角色（`semantics`）、品牌配色（`brands`）、主题（`themes`）、配方属性词汇（`vocabularies`）与无障碍；`primitives`/`semantics` 可被 `_widgets` 的组件/字段配方引用；`themes` 只做解析上下文；外部实现只能引用 `semantics` 与 `ui-*`。组件与字段配方全部在 `_widgets.yaml` |
 | `scenario.tables.yaml` | 数据层验收：query 入参 → 返回 → 表数据变化 |
 | `scenario.protocols.http.yaml` | 协议层验收：operation → 请求/响应 → 表数据变化，并引用 tables 场景 |
 | `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/sources → 表数据，并引用 protocols 场景 |
-| `feature.pages.yaml` | 页面契约：info（名称、标题、presentation、入参/出参、refs、topics、init）、sources（具名来源 → actions/widgets）、五槽位 ui（header/footer/nav/aside/body）、widget props/triggers/states/container/childrens、receivers、actions.params/returns/steps（operations/broadcasts/views/when）；widget 递归节点定义在 `nodes.page_widget` |
+| `feature.topics.yaml` | 全局 topic 注册：payload、publishers、subscribers；页面 `info.topics` 只引用并声明 consumer |
+| `feature.pages.yaml` | 页面契约：info（名称、标题、入参/出参、routes、topics、inits）、sources（具名来源 → actions/widgets）、五槽位 ui（header/footer/nav/aside/body）、widget props/triggers/states/container/children、actions.params/returns/steps（operations/broadcasts/views/when/content_provider）；widget 递归节点定义在 `nodes.page_widget` |
 | `feature.routes.yaml` | 路由与菜单；route/page/permission/layout 引用 |
 | `feature.flows.yaml` | 用户功能流程：多条 pipelines 路径、operation 的 input/output/steps（每步 rules、when/goto）、分层规则；页面通过 actions.steps[kind=operations] 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
 | `platform.modules.yaml` | 模块注册表（owner_module 来源） |

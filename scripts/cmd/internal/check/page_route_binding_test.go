@@ -57,7 +57,7 @@ not_found: { page: feature.pages.p1 }
 	c.loadPageIndex()
 	c.checkPageRouteMounts()
 	c.resolvePageContext()
-	if !c.pages["feature.pages.p1"].IsRoute || c.pages["feature.pages.p1"].Presentation != "page" {
+	if !c.pages["feature.pages.p1"].IsRoute {
 		t.Fatalf("not_found page must be a route page: %#v", c.pages["feature.pages.p1"])
 	}
 }

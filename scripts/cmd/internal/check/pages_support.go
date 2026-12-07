@@ -114,3 +114,41 @@ func (c *Checker) pageSourceFieldSensitivity(key string, pi *pageInfo) map[strin
 	}
 	return out
 }
+
+// pageSourceFieldTypes 返回 source 字段名 → 字段声明的值类型。
+func (c *Checker) pageSourceFieldTypes(key string, pi *pageInfo) map[string]string {
+	out := map[string]string{}
+	source, ok := pi.Sources[key]
+	if !ok {
+		return out
+	}
+	for _, binding := range source.Actions {
+		_, actionName, ok := splitPageAction(binding.Action)
+		if !ok {
+			continue
+		}
+		action, ok := pi.Actions[actionName]
+		if !ok {
+			continue
+		}
+		switch binding.From {
+		case "returns":
+			if ret := actionReturnByID(action, binding.Field); ret != nil {
+				fields := map[string]string{}
+				c.collectTypeFieldTypes(ret.Type, fields, map[string]bool{})
+				for name, typ := range fields {
+					if existing, ok := out[name]; !ok || existing == "" {
+						out[name] = typ
+					}
+				}
+			}
+		case "params":
+			for _, param := range action.Params {
+				if binding.Field == "" || binding.Field == param.ID {
+					out[param.ID] = param.Type
+				}
+			}
+		}
+	}
+	return out
+}

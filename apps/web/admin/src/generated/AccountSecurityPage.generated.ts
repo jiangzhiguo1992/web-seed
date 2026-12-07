@@ -4,15 +4,15 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "action": { label: "action", render: "text", widget: "hidden", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "code": { label: "验证码", render: "text", widget: "string", required: false, minLength: 0, maxLength: 6, autocomplete: "one-time-code", options: [] },
-  "email": { label: "邮箱", render: "text", widget: "email", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "number": { label: "number", render: "code", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "password": { label: "密码", render: "text", widget: "password", required: false, minLength: 12, maxLength: 0, autocomplete: "new-password", options: [] },
-  "phone": { label: "手机号", render: "text", widget: "tel", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "status": { label: "status", render: "badge", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"pending","label":"待激活，不能登录"},{"value":"active","label":"正常，可登录"},{"value":"suspended","label":"已封禁，不能登录"},{"value":"deleted","label":"已软删，终态；与 deleted_at 同步"}] },
-  "username": { label: "用户名", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string }> = {
+  "action": { label: "action", render: "text", widget: "string", required: true, autocomplete: "" },
+  "code": { label: "验证码", render: "text", widget: "string", required: false, autocomplete: "one-time-code" },
+  "email": { label: "邮箱", render: "text", widget: "string", required: false, autocomplete: "" },
+  "number": { label: "number", render: "text", widget: "string", required: false, autocomplete: "" },
+  "password": { label: "密码", render: "text", widget: "password", required: false, autocomplete: "new-password" },
+  "phone": { label: "手机号", render: "text", widget: "string", required: false, autocomplete: "" },
+  "status": { label: "status", render: "text", widget: "string", required: false, autocomplete: "" },
+  "username": { label: "用户名", render: "text", widget: "string", required: false, autocomplete: "" },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -23,7 +23,7 @@ const copyTexts: Record<string, string> = {
   "summary": "账号认证安全页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
@@ -35,8 +35,7 @@ const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> 
 
 export const pageMeta = {
   "id": "feature.pages.account_security",
-  "presentation": "route",
-  "init": [
+  "inits": [
     "load_account"
   ],
   "sources": {
@@ -49,7 +48,7 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "account_info"
+        "ui.header.account_info"
       ]
     },
     "bind_email_form": {
@@ -60,7 +59,7 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "email_form"
+        "ui.body.email_form"
       ]
     },
     "bind_phone_form": {
@@ -71,7 +70,7 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "phone_form"
+        "ui.body.phone_form"
       ]
     },
     "form": {
@@ -82,7 +81,7 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "password_form"
+        "ui.body.password_form"
       ]
     }
   },
@@ -145,52 +144,63 @@ export const pageMeta = {
             {
               "id": "account_id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 account_id"
             },
             {
               "id": "action",
               "value": "form.action",
-              "type": "data.enums.account.enums.auth_bind_action",
-              "required": true
+              "description": "输入 action"
             },
             {
               "id": "username",
               "value": "form.username",
-              "type": "_types.customs.email_username",
-              "optional": true
+              "description": "输入 username"
             },
             {
               "id": "domain",
               "value": "form.email",
-              "type": "_types.customs.email_domain",
-              "optional": true
+              "description": "输入 domain"
             }
           ],
           "output": [
             {
               "id": "binding",
-              "type": "cap.services.auth.schemas.AuthBinding"
+              "type": "cap.services.auth.schemas.AuthBinding",
+              "nullable": false
             }
           ],
           "errors": [
             {
               "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_SUSPENDED",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
               "show": "field",
-              "field": "email"
+              "description": "字段 email",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.auth.errors.AUTH_EMAIL_TAKEN",
               "show": "field",
-              "field": "email"
+              "description": "字段 email",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"
@@ -217,53 +227,63 @@ export const pageMeta = {
             {
               "id": "account_id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 account_id"
             },
             {
               "id": "action",
               "value": "form.action",
-              "type": "data.enums.account.enums.auth_password_action",
-              "required": true
+              "description": "输入 action"
             },
             {
               "id": "username",
               "value": "form.username",
-              "type": "_types.customs.auth_username",
-              "optional": true
+              "description": "输入 username"
             },
             {
               "id": "password",
               "value": "form.password",
-              "type": "_types.basics.string",
-              "optional": true,
-              "secret": true
+              "description": "输入 password"
             }
           ],
           "output": [
             {
               "id": "binding",
-              "type": "cap.services.auth.schemas.AuthBinding"
+              "type": "cap.services.auth.schemas.AuthBinding",
+              "nullable": false
             }
           ],
           "errors": [
             {
               "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_SUSPENDED",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.auth.errors.AUTH_WEAK_PASSWORD",
               "show": "field",
-              "field": "password"
+              "description": "字段 password",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.auth.errors.AUTH_USERNAME_TAKEN",
               "show": "field",
-              "field": "username"
+              "description": "字段 username",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"
@@ -290,52 +310,63 @@ export const pageMeta = {
             {
               "id": "account_id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 account_id"
             },
             {
               "id": "action",
               "value": "form.action",
-              "type": "data.enums.account.enums.auth_bind_action",
-              "required": true
+              "description": "输入 action"
             },
             {
               "id": "code",
               "value": "form.code",
-              "type": "_types.customs.phone_code",
-              "optional": true
+              "description": "输入 code"
             },
             {
               "id": "number",
               "value": "form.phone",
-              "type": "_types.customs.phone_number",
-              "optional": true
+              "description": "输入 number"
             }
           ],
           "output": [
             {
               "id": "binding",
-              "type": "cap.services.auth.schemas.AuthBinding"
+              "type": "cap.services.auth.schemas.AuthBinding",
+              "nullable": false
             }
           ],
           "errors": [
             {
               "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_SUSPENDED",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.auth.errors.AUTH_PHONE_TAKEN",
               "show": "field",
-              "field": "phone"
+              "description": "字段 phone",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
               "show": "field",
-              "field": "phone"
+              "description": "字段 phone",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"
@@ -362,14 +393,14 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             }
           ],
           "output": [
             {
               "id": "account",
-              "type": "data.entities.account"
+              "type": "data.entities.account",
+              "nullable": false
             }
           ],
           "goto": "$end"
@@ -389,6 +420,7 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
+    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -406,34 +438,28 @@ export default defineComponent({
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
       const testId = `page.${PAGE_NAME}.field.${name}`
       if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })
-      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField, 'data-testid': testId }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
-      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value, 'data-testid': testId })
-      const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'
+      const type = spec?.widget === 'password' ? 'password' : 'text'
       const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField, 'data-testid': testId }
       if (spec?.required) attrs.required = true
-      if (spec?.minLength) attrs.minlength = spec.minLength
-      if (spec?.maxLength) attrs.maxlength = spec.maxLength
       if (spec?.autocomplete) attrs.autocomplete = spec.autocomplete
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const stateEffect = (id: string) => {
-      if (widgetVisible[id] === false) return null
+    const stateDescription = (id: string) => {
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.effects[current]
-        if (effect) return effect
+        const text = state.effects.description?.[current]
+        if (text) return text
       }
-      return null
+      return ''
     }
     const stateCopy = (id: string, field: string, fallback: string) => {
-      const copy = stateEffect(id)?.copy as Record<string, string> | undefined
-      return copy?.[field] ?? copyTexts[fallback] ?? ''
+      const copy = stateDescription(id)
+      return copy || copyTexts[fallback] || ''
     }
     const isVisible = (id: string) => {
       const guard = widgetVisibility[id]
-      if (guard && props.guards[guard] === false) return false
-      return stateEffect(id)?.visible !== false
+      return !guard || props.guards[guard] !== false
     }
     const isEnabled = (id: string, on: string) => {
       const guard = widgetEnable[`${id}.${on}`]

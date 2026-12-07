@@ -11,11 +11,12 @@ info:
   summary: "当前账号页"
   params: {}
   returns: {}
-  refs:
+  routes:
     inbound: []
     outbound: []
   topics: []
-  init: [feature.pages.current_account.actions.load_current]
+  inits:
+    - feature.pages.current_account.actions.load_current
 ui:
   header: []
   footer:
@@ -23,17 +24,17 @@ ui:
       summary: "刷新 JWT"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {"on": click, action: feature.pages.current_account.actions.refresh, summary: "刷新 JWT"}
+        - {event: click, action: feature.pages.current_account.actions.refresh, summary: "刷新 JWT"}
     - id: logout_btn
       summary: "退出登录"
       widget: _widgets.action.button.variants.danger
       triggers:
-        - {"on": click, action: feature.pages.current_account.actions.logout, summary: "退出登录"}
+        - {event: click, action: feature.pages.current_account.actions.logout, summary: "退出登录"}
     - id: login_btn
       summary: "返回登录"
       widget: _widgets.action.button.variants.ghost
       triggers:
-        - {"on": click, action: feature.pages.current_account.actions.back_to_login, summary: "返回登录"}
+        - {event: click, action: feature.pages.current_account.actions.back_to_login, summary: "返回登录"}
   nav: []
   aside: []
   body:
@@ -44,30 +45,16 @@ ui:
         - bind: current
           type: data.entities.account
           fields:
-            - {name: number, type: _types.basics.string, nullable: true, edit: false, render: code}
-            - {name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false, enum: cap.lifecycles.account.states.values, render: badge}
-    - id: account_tabs
-      summary: "标签页：account_tabs"
-      widget: _widgets.navigation.tabs.variants.default
-      props:
-        - values:
-            - {value: overview, label: "概览"}
-            - {value: security, label: "安全"}
+            - {description: "number", name: number, type: _types.basics.string, nullable: true, edit: false}
+            - {description: "status", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false}
     - {id: account_since, summary: "日期选择：account_since", widget: _widgets.input.date_picker.variants.default}
     - {id: profile_progress, summary: "进度：profile_progress", widget: _widgets.feedback.progress.variants.default}
-    - id: account_commands
-      summary: "命令面板：account_commands"
-      widget: _widgets.navigation.command_palette.variants.default
-      props:
-        - values:
-            - {value: refresh, label: "刷新 JWT", keywords: token}
-            - {value: logout, label: "退出登录", keywords: auth}
 sources:
   current:
     actions:
       - {action: feature.pages.current_account.actions.load_current, from: returns, field: account}
-    widgets: [account_info]
-receivers: {}
+    widgets:
+      - ui.body.account_info
 actions:
   load_current:
     summary: "加载当前账号"
@@ -78,9 +65,11 @@ actions:
       - id: load
         kind: operations
         summary: "加载当前账号"
-        operation: feature.flows.auth.operations.profile
+        input: []
         output:
-          - {id: account, type: data.entities.account}
+          - {id: account, type: data.entities.account, nullable: false}
+        errors: []
+        operation: feature.flows.auth.operations.profile
         goto: $end
   refresh:
     summary: "刷新 JWT"
@@ -91,14 +80,20 @@ actions:
       - id: call
         kind: operations
         summary: "调用刷新令牌接口"
-        operation: feature.flows.auth.operations.refresh
         input:
-          - {id: refresh_token, value: auth.refresh_token, type: _types.basics.string, required: true}
+          - {id: refresh_token, value: auth.refresh_token, description: "输入 refresh_token"}
         output:
-          - {id: result, type: cap.services.token.schemas.RefreshResult, description: "刷新后的令牌"}
+          - {id: result, type: cap.services.token.schemas.RefreshResult, nullable: false, description: "刷新后的令牌"}
         errors:
-          - {error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED, show: toast}
-          - {error: platform.errors.token.errors.AUTH_TOKEN_INVALID, show: toast}
+          - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
+            show: toast
+            description: "错误 platform.errors.token.errors.AUTH_TOKEN_EXPIRED"
+            sources: [self]
+          - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+            show: toast
+            description: "错误 platform.errors.token.errors.AUTH_TOKEN_INVALID"
+            sources: [self]
+        operation: feature.flows.auth.operations.refresh
         goto: $end
   logout:
     summary: "退出登录"
@@ -108,15 +103,22 @@ actions:
       - id: call
         kind: operations
         summary: "调用退出接口"
-        operation: feature.flows.auth.operations.logout
         input:
-          - {id: refresh_token, value: auth.refresh_token, type: _types.basics.string, required: true}
+          - {id: refresh_token, value: auth.refresh_token, description: "输入 refresh_token"}
+        output: []
         errors:
-          - {error: platform.errors.token.errors.AUTH_TOKEN_INVALID, show: toast}
+          - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+            show: toast
+            description: "错误 platform.errors.token.errors.AUTH_TOKEN_INVALID"
+            sources: [self]
+        operation: feature.flows.auth.operations.logout
         goto: navigate
       - id: navigate
         kind: views
         summary: "返回登录页"
+        input: []
+        output: []
+        errors: []
         views: {kind: navigate, target: feature.routes.routes.login}
         goto: $end
   back_to_login:
@@ -127,5 +129,8 @@ actions:
       - id: navigate
         kind: views
         summary: "返回登录页"
+        input: []
+        output: []
+        errors: []
         views: {kind: navigate, target: feature.routes.routes.login}
         goto: $end

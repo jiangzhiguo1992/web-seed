@@ -4,15 +4,14 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "created_at": { label: "created_at", render: "relative_time", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "nickname": { label: "nickname", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "number": { label: "number", render: "heading", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "reason": { label: "封禁原因", render: "text", widget: "textarea", required: true, minLength: 0, maxLength: 200, autocomplete: "", options: [] },
-  "status": { label: "status", render: "badge", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"pending","label":"待激活，不能登录"},{"value":"active","label":"正常，可登录"},{"value":"suspended","label":"已封禁，不能登录"},{"value":"deleted","label":"已软删，终态；与 deleted_at 同步"}] },
-  "summary": { label: "summary", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "updated_at": { label: "updated_at", render: "relative_time", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "user_id": { label: "user_id", render: "code", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string }> = {
+  "created_at": { label: "created_at", render: "text", widget: "string", required: false, autocomplete: "" },
+  "nickname": { label: "nickname", render: "text", widget: "string", required: false, autocomplete: "" },
+  "number": { label: "number", render: "text", widget: "string", required: false, autocomplete: "" },
+  "reason": { label: "封禁原因", render: "text", widget: "string", required: true, autocomplete: "" },
+  "status": { label: "status", render: "text", widget: "string", required: false, autocomplete: "" },
+  "updated_at": { label: "updated_at", render: "text", widget: "string", required: false, autocomplete: "" },
+  "user_id": { label: "user_id", render: "text", widget: "string", required: false, autocomplete: "" },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -23,11 +22,10 @@ const copyTexts: Record<string, string> = {
   "summary": "账号详情页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
-  "detail_error": {"page":{"initial":"idle","onChanged":{"error":[],"forbidden":[],"idle":[],"loading":[]},"effects":{"error":{"visible":true},"forbidden":{"visible":false},"idle":{"visible":false},"loading":{"visible":false}}}},
-  "detail_forbidden": {"page":{"initial":"idle","onChanged":{"error":[],"forbidden":[],"idle":[],"loading":[]},"effects":{"error":{"visible":false},"forbidden":{"visible":true},"idle":{"visible":false},"loading":{"visible":false}}}},
-  "hint_copy": {"delete_hint":{"initial":"hidden","onChanged":{"hidden":[],"shown":[]},"effects":{"hidden":{"visible":false},"shown":{"visible":true,"copy":{"title":"删除后账号与认证信息都会被吊销，且不可恢复。","description":""}}}}},
-  "loading_skeleton": {"page":{"initial":"idle","onChanged":{"error":[],"forbidden":[],"idle":[],"loading":[]},"effects":{"error":{"visible":false},"forbidden":{"visible":false},"idle":{"visible":false},"loading":{"visible":true}}}},
+const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
+  "detail_error": {"page":{"initial":"idle","effects":{"onChanged":{"error":[],"forbidden":[],"idle":[],"loading":[]}}}},
+  "detail_forbidden": {"page":{"initial":"idle","effects":{"onChanged":{"error":[],"forbidden":[],"idle":[],"loading":[]}}}},
+  "loading_skeleton": {"page":{"initial":"idle","effects":{"onChanged":{"error":[],"forbidden":[],"idle":[],"loading":[]}}}},
 }
 
 const widgetVisible: Record<string, boolean> = {
@@ -35,12 +33,11 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {"detail_fields":{"created":"feature.pages.account_detail.actions.lifecycle_created","destroyed":"feature.pages.account_detail.actions.lifecycle_destroyed"}}
 
 export const pageMeta = {
   "id": "feature.pages.account_detail",
-  "presentation": "route",
-  "init": [
+  "inits": [
     "load_detail"
   ],
   "sources": {
@@ -53,10 +50,10 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "number_title",
-        "status_badge",
-        "detail_fields",
-        "edit_form"
+        "ui.header.number_title",
+        "ui.header.status_badge",
+        "ui.body.detail_fields",
+        "ui.body.edit_form"
       ]
     },
     "form": {
@@ -67,20 +64,16 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "suspend_form"
+        "ui.body.suspend_form"
       ]
     }
   },
-  "receivers": {
-    "account_deleted": {
-      "emittedBy": [
-        "feature.pages.account_delete_confirm.actions.confirm"
-      ],
-      "actions": [
-        "refresh_after_delete"
-      ]
+  "topics": [
+    {
+      "id": "account_deleted",
+      "consumer": "feature.pages.account_detail.actions.refresh_after_delete"
     }
-  },
+  ],
   "operations": {
     "feature.flows.account.operations.activate": {
       "http": "cap.protocols.http.account.paths./admin/{id}/activate.post",
@@ -129,24 +122,12 @@ export const pageMeta = {
     "detail_error": {
       "page": {
         "initial": "idle",
-        "onChanged": {
-          "error": [],
-          "forbidden": [],
-          "idle": [],
-          "loading": []
-        },
         "effects": {
-          "error": {
-            "visible": true
-          },
-          "forbidden": {
-            "visible": false
-          },
-          "idle": {
-            "visible": false
-          },
-          "loading": {
-            "visible": false
+          "onChanged": {
+            "error": [],
+            "forbidden": [],
+            "idle": [],
+            "loading": []
           }
         }
       }
@@ -154,45 +135,12 @@ export const pageMeta = {
     "detail_forbidden": {
       "page": {
         "initial": "idle",
-        "onChanged": {
-          "error": [],
-          "forbidden": [],
-          "idle": [],
-          "loading": []
-        },
         "effects": {
-          "error": {
-            "visible": false
-          },
-          "forbidden": {
-            "visible": true
-          },
-          "idle": {
-            "visible": false
-          },
-          "loading": {
-            "visible": false
-          }
-        }
-      }
-    },
-    "hint_copy": {
-      "delete_hint": {
-        "initial": "hidden",
-        "onChanged": {
-          "hidden": [],
-          "shown": []
-        },
-        "effects": {
-          "hidden": {
-            "visible": false
-          },
-          "shown": {
-            "visible": true,
-            "copy": {
-              "title": "删除后账号与认证信息都会被吊销，且不可恢复。",
-              "description": ""
-            }
+          "onChanged": {
+            "error": [],
+            "forbidden": [],
+            "idle": [],
+            "loading": []
           }
         }
       }
@@ -200,27 +148,21 @@ export const pageMeta = {
     "loading_skeleton": {
       "page": {
         "initial": "idle",
-        "onChanged": {
-          "error": [],
-          "forbidden": [],
-          "idle": [],
-          "loading": []
-        },
         "effects": {
-          "error": {
-            "visible": false
-          },
-          "forbidden": {
-            "visible": false
-          },
-          "idle": {
-            "visible": false
-          },
-          "loading": {
-            "visible": true
+          "onChanged": {
+            "error": [],
+            "forbidden": [],
+            "idle": [],
+            "loading": []
           }
         }
       }
+    }
+  },
+  "widgetLifecycle": {
+    "detail_fields": {
+      "created": "feature.pages.account_detail.actions.lifecycle_created",
+      "destroyed": "feature.pages.account_detail.actions.lifecycle_destroyed"
     }
   },
   "actions": [
@@ -244,28 +186,40 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             }
           ],
           "output": [
             {
               "id": "account",
-              "type": "data.entities.account"
+              "type": "data.entities.account",
+              "nullable": false
             }
           ],
           "errors": [
             {
               "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
-              "show": "toast"
+              "show": "toast",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"
@@ -285,22 +239,33 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             }
           ],
           "errors": [
             {
               "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
-              "show": "toast"
+              "show": "toast",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "navigate"
@@ -337,37 +302,79 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             },
             {
               "id": "nickname",
               "value": "form.nickname",
-              "type": "_types.customs.account_nickname",
-              "required": true
+              "description": "输入 nickname"
             }
           ],
           "output": [
             {
               "id": "account",
-              "type": "data.entities.account"
+              "type": "data.entities.account",
+              "nullable": false
             }
           ],
           "errors": [
             {
               "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID",
               "show": "field",
-              "field": "nickname"
+              "description": "字段 nickname",
+              "sources": [
+                "self"
+              ]
             }
           ],
+          "goto": "$end"
+        }
+      ]
+    },
+    {
+      "name": "lifecycle_created",
+      "summary": "详情创建后刷新 detail",
+      "steps": [
+        {
+          "id": "refresh",
+          "kind": "views",
+          "summary": "详情创建后刷新 detail",
+          "views": {
+            "kind": "refresh",
+            "target": "detail"
+          },
+          "goto": "$end"
+        }
+      ]
+    },
+    {
+      "name": "lifecycle_destroyed",
+      "summary": "详情销毁前刷新 detail",
+      "steps": [
+        {
+          "id": "refresh",
+          "kind": "views",
+          "summary": "详情销毁前刷新 detail",
+          "views": {
+            "kind": "refresh",
+            "target": "detail"
+          },
           "goto": "$end"
         }
       ]
@@ -392,14 +399,14 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             }
           ],
           "output": [
             {
               "id": "account",
-              "type": "data.entities.account"
+              "type": "data.entities.account",
+              "nullable": false
             }
           ],
           "goto": "$end"
@@ -422,8 +429,7 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             }
           ],
           "goto": "$end"
@@ -441,23 +447,6 @@ export const pageMeta = {
           "views": {
             "kind": "refresh",
             "target": "detail"
-          },
-          "goto": "$end"
-        }
-      ]
-    },
-    {
-      "name": "show_hint",
-      "summary": "显示删除提示",
-      "steps": [
-        {
-          "id": "show",
-          "kind": "views",
-          "summary": "展开删除提示",
-          "views": {
-            "kind": "set_state",
-            "target": "hint_copy",
-            "state": "delete_hint.shown"
           },
           "goto": "$end"
         }
@@ -483,34 +472,45 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             },
             {
               "id": "reason",
               "value": "form.reason",
-              "type": "_types.customs.account_suspend_reason",
-              "required": true
+              "description": "输入 reason"
             }
           ],
           "output": [
             {
               "id": "account",
-              "type": "data.entities.account"
+              "type": "data.entities.account",
+              "nullable": false
             }
           ],
           "errors": [
             {
               "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
-              "show": "toast"
+              "show": "toast",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"
@@ -530,6 +530,7 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
+    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -547,34 +548,28 @@ export default defineComponent({
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
       const testId = `page.${PAGE_NAME}.field.${name}`
       if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })
-      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField, 'data-testid': testId }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
-      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value, 'data-testid': testId })
-      const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'
+      const type = spec?.widget === 'password' ? 'password' : 'text'
       const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField, 'data-testid': testId }
       if (spec?.required) attrs.required = true
-      if (spec?.minLength) attrs.minlength = spec.minLength
-      if (spec?.maxLength) attrs.maxlength = spec.maxLength
       if (spec?.autocomplete) attrs.autocomplete = spec.autocomplete
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const stateEffect = (id: string) => {
-      if (widgetVisible[id] === false) return null
+    const stateDescription = (id: string) => {
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.effects[current]
-        if (effect) return effect
+        const text = state.effects.description?.[current]
+        if (text) return text
       }
-      return null
+      return ''
     }
     const stateCopy = (id: string, field: string, fallback: string) => {
-      const copy = stateEffect(id)?.copy as Record<string, string> | undefined
-      return copy?.[field] ?? copyTexts[fallback] ?? ''
+      const copy = stateDescription(id)
+      return copy || copyTexts[fallback] || ''
     }
     const isVisible = (id: string) => {
       const guard = widgetVisibility[id]
-      if (guard && props.guards[guard] === false) return false
-      return stateEffect(id)?.visible !== false
+      return !guard || props.guards[guard] !== false
     }
     const isEnabled = (id: string, on: string) => {
       const guard = widgetEnable[`${id}.${on}`]
@@ -601,8 +596,6 @@ export default defineComponent({
     const render_detail_fields = () => isVisible("detail_fields") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "nickname" }, [h('span', { class: 'ui-text-label' }, fieldLabel("nickname")), fieldRender("nickname") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("nickname", "detail"))) : h('div', { class: `ui-render-${fieldRender("nickname")}` }, String(fieldValue("nickname", "detail")))]),h('div', { key: "user_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("user_id")), fieldRender("user_id") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("user_id", "detail"))) : h('div', { class: `ui-render-${fieldRender("user_id")}` }, String(fieldValue("user_id", "detail")))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldRender("created_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("created_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("created_at")}` }, String(fieldValue("created_at", "detail")))]),h('div', { key: "updated_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("updated_at")), fieldRender("updated_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("updated_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("updated_at")}` }, String(fieldValue("updated_at", "detail")))]),]) : null
     const render_detail_forbidden = () => isVisible("detail_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_edit_form = () => isVisible("edit_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_detail.actions.edit") } }, [fieldBlock("nickname"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("edit_form", 'submit'), 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.edit" }, () => '提交')]) : null
-    const render_hint_btn = () => isVisible("hint_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.show_hint", disabled: !isEnabled("hint_btn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.show_hint") }, () => "显示删除提示") : null
-    const render_hint_copy = () => isVisible("hint_copy") ? h('p', { class: "ui-text--body" }, stateCopy("hint_copy", 'title', "summary")) : null
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--detail" }) : null
     const render_number_title = () => isVisible("number_title") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number", "detail")))]) : null
     const render_status_badge = () => isVisible("status_badge") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "detail")))]) : null
@@ -616,10 +609,8 @@ export default defineComponent({
         h('div', { 'data-testid': "page.account_detail.element.activate_btn" }, [render_activate_btn()]),
         h('div', { 'data-testid': "page.account_detail.element.delete_btn" }, [render_delete_btn()]),
         h('div', { 'data-testid': "page.account_detail.element.delete_confirm_btn" }, [render_delete_confirm_btn()]),
-        h('div', { 'data-testid': "page.account_detail.element.hint_btn" }, [render_hint_btn()]),
       ]),
       h('section', { 'data-region': "body" }, [
-        h('div', { 'data-testid': "page.account_detail.element.hint_copy" }, [render_hint_copy()]),
         h('div', { 'data-testid': "page.account_detail.element.detail_error" }, [render_detail_error()]),
         h('div', { 'data-testid': "page.account_detail.element.detail_forbidden" }, [render_detail_forbidden()]),
         h('div', { 'data-testid': "page.account_detail.element.loading_skeleton" }, [render_loading_skeleton()]),

@@ -4,17 +4,17 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "content_type": { label: "MIME 类型", render: "code", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "created_at": { label: "创建时间", render: "relative_time", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "expires_at": { label: "过期时间", render: "relative_time", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "original_name": { label: "原始文件名", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "owner_id": { label: "所有者 ID", render: "code", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "sha256": { label: "SHA-256", render: "code", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "size_bytes": { label: "大小（字节）", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "status": { label: "状态", render: "badge", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "url": { label: "下载地址", render: "link", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "visibility": { label: "访问级别", render: "badge", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string }> = {
+  "content_type": { label: "MIME 类型", render: "text", widget: "string", required: false, autocomplete: "" },
+  "created_at": { label: "创建时间", render: "text", widget: "string", required: false, autocomplete: "" },
+  "expires_at": { label: "过期时间", render: "text", widget: "string", required: false, autocomplete: "" },
+  "original_name": { label: "原始文件名", render: "text", widget: "string", required: false, autocomplete: "" },
+  "owner_id": { label: "所有者 ID", render: "text", widget: "string", required: false, autocomplete: "" },
+  "sha256": { label: "SHA-256", render: "text", widget: "string", required: false, autocomplete: "" },
+  "size_bytes": { label: "大小（字节）", render: "text", widget: "string", required: false, autocomplete: "" },
+  "status": { label: "状态", render: "text", widget: "string", required: false, autocomplete: "" },
+  "url": { label: "下载地址", render: "text", widget: "string", required: false, autocomplete: "" },
+  "visibility": { label: "访问级别", render: "text", widget: "string", required: false, autocomplete: "" },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -25,7 +25,7 @@ const copyTexts: Record<string, string> = {
   "summary": "附件详情页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
@@ -37,8 +37,7 @@ const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> 
 
 export const pageMeta = {
   "id": "feature.pages.attachment_detail",
-  "presentation": "route",
-  "init": [
+  "inits": [
     "load_detail",
     "load_download"
   ],
@@ -52,7 +51,7 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "detail_widget"
+        "ui.body.detail_widget"
       ]
     },
     "download": {
@@ -64,7 +63,7 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "download_widget"
+        "ui.body.download_widget"
       ]
     }
   },
@@ -133,28 +132,40 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             }
           ],
           "output": [
             {
               "id": "attachment",
-              "type": "data.entities.attachment"
+              "type": "data.entities.attachment",
+              "nullable": false
             }
           ],
           "errors": [
             {
               "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
-              "show": "inline"
+              "show": "inline",
+              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.attachment.errors.ATTACHMENT_INVALID",
-              "show": "inline"
+              "show": "inline",
+              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_INVALID",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "refresh_detail"
@@ -194,18 +205,25 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             }
           ],
           "errors": [
             {
               "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
-              "show": "inline"
+              "show": "inline",
+              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "navigate"
@@ -222,8 +240,7 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "page.detail.owner_id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             }
           ],
           "goto": "$end"
@@ -250,24 +267,32 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             }
           ],
           "output": [
             {
               "id": "attachment",
-              "type": "data.entities.attachment"
+              "type": "data.entities.attachment",
+              "nullable": false
             }
           ],
           "errors": [
             {
               "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-              "show": "alert"
+              "show": "alert",
+              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
-              "show": "inline"
+              "show": "inline",
+              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "refresh_detail"
@@ -314,14 +339,14 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             }
           ],
           "output": [
             {
               "id": "attachment",
-              "type": "data.entities.attachment"
+              "type": "data.entities.attachment",
+              "nullable": false
             }
           ],
           "goto": "$end"
@@ -348,14 +373,14 @@ export const pageMeta = {
             {
               "id": "id",
               "value": "route.params.id",
-              "type": "_types.customs.id",
-              "required": true
+              "description": "输入 id"
             }
           ],
           "output": [
             {
               "id": "signed",
-              "type": "cap.services.attachment.schemas.SignedURL"
+              "type": "cap.services.attachment.schemas.SignedURL",
+              "nullable": false
             }
           ],
           "goto": "$end"
@@ -375,6 +400,7 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
+    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -392,34 +418,28 @@ export default defineComponent({
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
       const testId = `page.${PAGE_NAME}.field.${name}`
       if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })
-      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField, 'data-testid': testId }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
-      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value, 'data-testid': testId })
-      const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'
+      const type = spec?.widget === 'password' ? 'password' : 'text'
       const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField, 'data-testid': testId }
       if (spec?.required) attrs.required = true
-      if (spec?.minLength) attrs.minlength = spec.minLength
-      if (spec?.maxLength) attrs.maxlength = spec.maxLength
       if (spec?.autocomplete) attrs.autocomplete = spec.autocomplete
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const stateEffect = (id: string) => {
-      if (widgetVisible[id] === false) return null
+    const stateDescription = (id: string) => {
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.effects[current]
-        if (effect) return effect
+        const text = state.effects.description?.[current]
+        if (text) return text
       }
-      return null
+      return ''
     }
     const stateCopy = (id: string, field: string, fallback: string) => {
-      const copy = stateEffect(id)?.copy as Record<string, string> | undefined
-      return copy?.[field] ?? copyTexts[fallback] ?? ''
+      const copy = stateDescription(id)
+      return copy || copyTexts[fallback] || ''
     }
     const isVisible = (id: string) => {
       const guard = widgetVisibility[id]
-      if (guard && props.guards[guard] === false) return false
-      return stateEffect(id)?.visible !== false
+      return !guard || props.guards[guard] !== false
     }
     const isEnabled = (id: string, on: string) => {
       const guard = widgetEnable[`${id}.${on}`]

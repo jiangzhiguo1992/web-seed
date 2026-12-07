@@ -19,28 +19,37 @@ import (
 var pageSlotOrder = []string{"header", "footer", "nav", "aside", "body"}
 
 type pageFile struct {
-	ID        string                  `yaml:"id"`
-	Summary   string                  `yaml:"summary"`
-	Info      pageInfo                `yaml:"info"`
-	Sources   pageSources             `yaml:"sources"`
-	Receivers map[string]pageReceiver `yaml:"receivers"`
-	UI        pageUI                  `yaml:"ui"`
-	Action    map[string]pageAction   `yaml:"actions"`
-}
-
-type pageReceiver struct {
-	EmittedBy []string `yaml:"emitted_by" json:"emittedBy"`
-	Actions   []string `yaml:"actions" json:"actions"`
+	ID      string                `yaml:"id"`
+	Summary string                `yaml:"summary"`
+	Info    pageInfo              `yaml:"info"`
+	Sources pageSources           `yaml:"sources"`
+	UI      pageUI                `yaml:"ui"`
+	Action  map[string]pageAction `yaml:"actions"`
 }
 
 type pageInfo struct {
-	Name         string                  `yaml:"name"`
-	Summary      string                  `yaml:"summary"`
-	Presentation string                  `yaml:"presentation"`
-	Params       map[string][]pageParam  `yaml:"params"`
-	Returns      map[string][]pageReturn `yaml:"returns"`
-	Topics       []string                `yaml:"topics"`
-	Init         []string                `yaml:"init"`
+	Name    string                  `yaml:"name"`
+	Summary string                  `yaml:"summary"`
+	Params  map[string][]pageParam  `yaml:"params"`
+	Returns map[string][]pageReturn `yaml:"returns"`
+	Routes  pageRoutes              `yaml:"routes"`
+	Topics  []pageTopic             `yaml:"topics"`
+	Inits   []string                `yaml:"inits"`
+}
+
+type pageRoute struct {
+	Action string `yaml:"action" json:"action"`
+	Value  string `yaml:"value" json:"value"`
+}
+
+type pageRoutes struct {
+	Inbound  []pageRoute `yaml:"inbound" json:"inbound"`
+	Outbound []pageRoute `yaml:"outbound" json:"outbound"`
+}
+
+type pageTopic struct {
+	ID       string `yaml:"id" json:"id"`
+	Consumer string `yaml:"consumer" json:"consumer"`
 }
 
 type pageParam struct {
@@ -92,15 +101,13 @@ type pageSourceAction struct {
 }
 
 type pageWidgetState struct {
-	Initial   string                           `yaml:"initial" json:"initial"`
-	OnChanged map[string][]string              `yaml:"on_changed" json:"onChanged"`
-	Effects   map[string]pageWidgetStateEffect `yaml:"effects" json:"effects"`
+	Initial string                `yaml:"initial" json:"initial"`
+	Effects pageWidgetStateEffect `yaml:"effects" json:"effects"`
 }
 
 type pageWidgetStateEffect struct {
-	Visible  *bool     `yaml:"visible" json:"visible,omitempty"`
-	Disabled *bool     `yaml:"disabled" json:"disabled,omitempty"`
-	Copy     *pageCopy `yaml:"copy" json:"copy,omitempty"`
+	OnChanged   map[string][]string `yaml:"on_changed" json:"onChanged"`
+	Description map[string]string   `yaml:"description" json:"description,omitempty"`
 }
 
 type pageWidgetWhen struct {
@@ -112,24 +119,18 @@ type pageProp struct {
 	Bind   string          `yaml:"bind"`
 	Type   string          `yaml:"type"`
 	Fields []pagePropField `yaml:"fields"`
-	Values []namedValue    `yaml:"values"`
 }
 
 type pagePropField struct {
+	Description  string `yaml:"description" json:"description"`
 	Name         string `yaml:"name" json:"name"`
 	Type         string `yaml:"type" json:"type"`
 	Nullable     bool   `yaml:"nullable" json:"nullable"`
 	Default      any    `yaml:"default" json:"default,omitempty"`
 	Expr         string `yaml:"expr" json:"expr,omitempty"`
 	Edit         bool   `yaml:"edit" json:"edit"`
-	Label        string `yaml:"label" json:"label,omitempty"`
-	Widget       string `yaml:"widget" json:"widget,omitempty"`
-	Enum         string `yaml:"enum" json:"enum,omitempty"`
-	Render       string `yaml:"render" json:"render,omitempty"`
 	Autocomplete string `yaml:"autocomplete" json:"autocomplete,omitempty"`
 	Secret       bool   `yaml:"secret" json:"secret,omitempty"`
-	MinLength    int    `yaml:"minLength" json:"minLength,omitempty"`
-	MaxLength    int    `yaml:"maxLength" json:"maxLength,omitempty"`
 }
 
 type pageWidget struct {
@@ -147,12 +148,17 @@ type pageWidget struct {
 	Props       []pageProp                 `yaml:"props"`
 	Triggers    []pageTrigger              `yaml:"triggers"`
 	States      map[string]pageWidgetState `yaml:"states"`
-	Container   string                     `yaml:"container"`
-	Childrens   []pageWidget               `yaml:"childrens"`
+	Container   []pageContainer            `yaml:"container"`
+	Children    []pageWidget               `yaml:"children"`
+}
+
+type pageContainer struct {
+	ID     string `yaml:"id" json:"id"`
+	Layout string `yaml:"layout" json:"layout"`
 }
 
 type pageTrigger struct {
-	On      string `yaml:"on"`
+	Event   string `yaml:"event"`
 	Action  string `yaml:"action"`
 	Enable  string `yaml:"enable"`
 	Summary string `yaml:"summary"`
@@ -180,25 +186,22 @@ type pageStep struct {
 }
 
 type pageStepViews struct {
-	Kind   string `yaml:"kind" json:"kind"`
-	Target string `yaml:"target" json:"target,omitempty"`
-	State  string `yaml:"state" json:"state,omitempty"`
+	Kind         string `yaml:"kind" json:"kind"`
+	Target       string `yaml:"target" json:"target,omitempty"`
+	Presentation string `yaml:"presentation" json:"presentation,omitempty"`
 }
 
 type pageStepInput struct {
-	ID       string `yaml:"id" json:"id"`
-	Value    string `yaml:"value" json:"value"`
-	Type     string `yaml:"type" json:"type,omitempty"`
-	Enum     any    `yaml:"enum" json:"enum,omitempty"`
-	Required bool   `yaml:"required" json:"required,omitempty"`
-	Optional bool   `yaml:"optional" json:"optional,omitempty"`
-	Default  any    `yaml:"default" json:"default,omitempty"`
-	Secret   bool   `yaml:"secret" json:"secret,omitempty"`
+	ID          string `yaml:"id" json:"id"`
+	Value       string `yaml:"value" json:"value"`
+	Description string `yaml:"description" json:"description"`
+	Default     any    `yaml:"default" json:"default,omitempty"`
 }
 
 type pageStepOutput struct {
-	ID   string `yaml:"id" json:"id"`
-	Type string `yaml:"type" json:"type,omitempty"`
+	ID       string `yaml:"id" json:"id"`
+	Type     string `yaml:"type" json:"type,omitempty"`
+	Nullable bool   `yaml:"nullable" json:"nullable"`
 }
 
 type pageWhenBranch struct {
@@ -208,9 +211,10 @@ type pageWhenBranch struct {
 }
 
 type pageError struct {
-	Error string `yaml:"error" json:"error"`
-	Show  string `yaml:"show" json:"show"`
-	Field string `yaml:"field" json:"field,omitempty"`
+	Error       string   `yaml:"error" json:"error"`
+	Show        string   `yaml:"show" json:"show"`
+	Description string   `yaml:"description" json:"description"`
+	Sources     []string `yaml:"sources" json:"sources"`
 }
 
 type pageFilter struct {

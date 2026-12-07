@@ -1,6 +1,6 @@
 # 前端 Widget 契约：按 page/layout/navigation/input/display/feedback/action 一级分组。
-# 页面只选择 widget / props / triggers / variant / variants，不写样式值；页面引用使用 `_widgets.<group>.<widget>.variants.<variant>...`，嵌套关系只允许通过 flex 的 widgets 声明。
-# 页面的 presentation 在 _meta/feature.pages.yaml；全局样式词汇在 _meta/_styles.yaml。
+# 页面只选择 widget / props / triggers / variant / variants，不写样式值；页面引用使用 `_widgets.<group>.<widget>.variants.<variant>...`，嵌套关系只允许通过 container + children 声明。
+# 页面通过 open_page 的 presentation 选择 dialog/drawer；全局样式词汇在 _meta/_styles.yaml。
 # 字段控件与字段展示也是本文件的一等条目：用 placements 声明使用面
 # （page / field_control / field_render）；字段条目不参与页面放置。
 # 本文件不声明组件 composition；页面 widget 通过 feature.pages.ui 槽位放置，flex 容器可用 widgets 声明子项。
@@ -16,7 +16,7 @@ styles: contracts/_meta/_styles.yaml
 summary: "前端 widget 契约：按 page/layout/navigation/input/display/feedback/action 一级分组，页面条目承载 props/triggers/variant 结构与视觉配方（base/parts/sizes 等）。"
 
 page:
-  $description: "页面容器组；presentation 在 _meta/feature.pages.yaml，页面骨架见 ui 五槽位"
+  $description: "页面容器组；页面骨架见 ui 五槽位，open_page 决定弹窗形态"
   page:
     $description: "页面容器：默认背景、正文颜色与字体。"
     placements: [ page ]
@@ -819,8 +819,8 @@ input:
     interactive: false
     props:
       $description: "form 的实例属性白名单；页面只能使用这里声明的属性。"
-      fields: { kind: field_list, required: true, description: "表单字段列表；顺序由页面声明，集合必须与 sources.fields[].bind.to 一致" }
-    triggers: [ submit ]
+      fields: { kind: field_list, required: true, description: "表单字段列表；顺序由页面声明，集合必须与 sources 的来源字段一致" }
+    triggers: [ submit, click ]
     base:
       $description: "form 配方的基础属性；所有变体共享。"
       display: grid

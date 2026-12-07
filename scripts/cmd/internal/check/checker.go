@@ -119,6 +119,8 @@ type Checker struct {
 	flowOperationInputs      map[string]map[string]map[string]bool
 	pageActionOwners         map[string]string
 	pages                    map[string]*pageInfo
+	topicRegistry            map[string]*topicInfo
+	topicsLoaded             bool
 	widgetRegistry           map[string]widgetSpec
 	widgetGroup              map[string]string
 	widgetMembers            map[string][]string
@@ -247,6 +249,7 @@ func (c *Checker) run() {
 	c.checkConfigEnv()
 	c.checkWebDeps()
 	c.checkFeaturePages()
+	c.checkFeatureTopics()
 	c.checkStyles()
 	c.checkFeatureFlows()
 	c.checkFeatureDataBoundary()

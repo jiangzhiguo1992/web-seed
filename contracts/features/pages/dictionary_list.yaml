@@ -7,26 +7,28 @@ do_not:
 info:
   name: dictionary_list
   summary: "字典列表页"
-  params: {}
+  params:
+    default: []
   returns: {}
-  refs:
+  routes:
     inbound:
-      - {from: feature.pages.dictionary_detail.actions.delete}
+      - {from: feature.pages.dictionary_detail.actions.delete, value: default}
     outbound: []
   topics: []
-  init: [feature.pages.dictionary_list.actions.load_list]
+  inits:
+    - feature.pages.dictionary_list.actions.load_list
 ui:
   header:
     - id: create_btn
       summary: "新建字典"
       widget: _widgets.action.button.variants.primary
       triggers:
-        - {"on": click, action: feature.pages.dictionary_list.actions.open_create, summary: "新建字典"}
+        - {event: click, action: feature.pages.dictionary_list.actions.open_create, summary: "新建字典"}
     - id: import_btn
       summary: "批量导入"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {"on": click, action: feature.pages.dictionary_list.actions.open_import, summary: "批量导入"}
+        - {event: click, action: feature.pages.dictionary_list.actions.open_import, summary: "批量导入"}
   footer:
     - id: pager
       summary: "分页器：pager"
@@ -35,7 +37,7 @@ ui:
         - bind: list
           type: cap.services.dictionary.schemas.DictionaryPage
           fields:
-            - {name: items, type: data.entities.dictionary, nullable: true, edit: false}
+            - {description: "items", name: items, type: data.entities.dictionary, nullable: true, edit: false}
   nav: []
   aside: []
   body:
@@ -46,17 +48,18 @@ ui:
         - bind: list
           type: cap.services.dictionary.schemas.DictionaryPage
           fields:
-            - {name: code, type: _types.basics.string, nullable: true, edit: false, label: "编码", render: code}
-            - {name: name, type: _types.basics.string, nullable: true, edit: false, label: "名称", render: text}
-            - {name: status, type: data.enums.system.enums.dictionary_status, nullable: true, edit: false, label: "状态", render: badge}
-            - {name: sort, type: _types.basics.string, nullable: true, edit: false, label: "排序", render: text}
-            - {name: created_at, type: _types.basics.string, nullable: true, edit: false, label: "创建时间", render: relative_time}
+            - {description: "编码", name: code, type: _types.basics.string, nullable: true, edit: false}
+            - {description: "名称", name: name, type: _types.basics.string, nullable: true, edit: false}
+            - {description: "状态", name: status, type: data.enums.system.enums.dictionary_status, nullable: true, edit: false}
+            - {description: "排序", name: sort, type: _types.basics.integer.32, nullable: true, edit: false}
+            - {description: "创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false}
 sources:
   list:
     actions:
       - {action: feature.pages.dictionary_list.actions.load_list, from: returns, field: page}
-    widgets: [pager, dictionary_table]
-receivers: {}
+    widgets:
+      - ui.footer.pager
+      - ui.body.dictionary_table
 actions:
   load_list:
     summary: "加载字典列表"
@@ -67,12 +70,13 @@ actions:
       - id: load
         kind: operations
         summary: "加载字典列表"
-        operation: feature.flows.dictionary.operations.list
         input:
-          - {id: offset, value: query.offset, type: _types.basics.integer.32, default: 0}
-          - {id: limit, value: query.limit, type: _types.basics.integer.32, default: 20}
+          - {id: offset, value: query.offset, description: "输入 offset", default: 0}
+          - {id: limit, value: query.limit, description: "输入 limit", default: 20}
         output:
-          - {id: page, type: cap.services.dictionary.schemas.DictionaryPage}
+          - {id: page, type: cap.services.dictionary.schemas.DictionaryPage, nullable: false}
+        errors: []
+        operation: feature.flows.dictionary.operations.list
         goto: $end
   open_create:
     summary: "新建字典"
@@ -82,6 +86,9 @@ actions:
       - id: open
         kind: views
         summary: "打开新建字典弹窗"
+        input: []
+        output: []
+        errors: []
         views: {kind: open_page, target: feature.pages.dictionary_create}
         goto: $end
   open_import:
@@ -92,5 +99,8 @@ actions:
       - id: open
         kind: views
         summary: "打开批量导入弹窗"
+        input: []
+        output: []
+        errors: []
         views: {kind: open_page, target: feature.pages.dictionary_import}
         goto: $end

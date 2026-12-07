@@ -157,11 +157,11 @@ info:
   summary: "x"
   params: {}
   returns: {}
-  refs:
+  routes:
     inbound: []
     outbound: []
   topics: []
-  init:
+  inits:
     - feature.pages.scaffold.actions.load
 ui:
   header: []
@@ -176,14 +176,13 @@ ui:
         - bind: detail
           type: _types.structures.object
           fields:
-            - { name: input, type: cap.services.scaffold.schemas.GetInput, nullable: true, edit: false }
+            - { description: "输入", name: input, type: cap.services.scaffold.schemas.GetInput, nullable: true, edit: false }
 
 sources:
   detail:
     actions:
       - { action: feature.pages.scaffold.actions.load, from: params, field: input }
-    widgets: [detail_widget]
-receivers: {}
+    widgets: [ui.body.detail_widget]
 actions:
   load:
     summary: "加载"
@@ -194,9 +193,11 @@ actions:
       - id: load
         kind: operations
         summary: "加载"
-        operation: feature.flows.scaffold.operations.example
         input:
-          - { id: input, value: params.input, type: cap.services.scaffold.schemas.GetInput, required: true }
+          - { id: input, value: params.input, description: "输入" }
+        output: []
+        errors: []
+        operation: feature.flows.scaffold.operations.example
         goto: $end
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
@@ -314,11 +315,11 @@ info:
   summary: "x"
   params: {}
   returns: {}
-  refs:
+  routes:
     inbound: []
     outbound: []
   topics: []
-  init:
+  inits:
     - feature.pages.scaffold.actions.load
 ui:
   header: []
@@ -333,14 +334,13 @@ ui:
         - bind: detail
           type: _types.structures.object
           fields:
-            - { name: input, type: cap.services.scaffold.schemas.GetInput, nullable: true, edit: false }
+            - { description: "输入", name: input, type: cap.services.scaffold.schemas.GetInput, nullable: true, edit: false }
 
 sources:
   detail:
     actions:
       - { action: feature.pages.scaffold.actions.load, from: params, field: input }
-    widgets: [detail_widget]
-receivers: {}
+    widgets: [ui.body.detail_widget]
 actions:
   load:
     summary: "加载"
@@ -351,9 +351,11 @@ actions:
       - id: load
         kind: operations
         summary: "加载"
-        operation: feature.flows.scaffold.operations.example
         input:
-          - { id: input, value: params.input, type: cap.services.scaffold.schemas.GetInput, required: true }
+          - { id: input, value: params.input, description: "输入" }
+        output: []
+        errors: []
+        operation: feature.flows.scaffold.operations.example
         goto: $end
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {

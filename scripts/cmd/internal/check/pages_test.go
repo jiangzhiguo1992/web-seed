@@ -98,23 +98,8 @@ actions:
 	c := &Checker{}
 	c.checkPageActionSteps("x.yaml", pi)
 	mustContainRule(t, c.errs, "page-topics")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "is not declared in info.topics") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "is not declared in feature.topics") {
 		t.Fatalf("undeclared broadcast not reported: %v", c.errs)
-	}
-}
-
-func TestPageTopicGlobalRequiresReceiverAndSender(t *testing.T) {
-	c := &Checker{pages: map[string]*pageInfo{
-		"feature.pages.dialog": {
-			ID:             "feature.pages.dialog",
-			Topics:         map[string]bool{"account_deleted": true},
-			TopicPublishes: map[string][]pageTopicEmit{"account_deleted": {{Page: "feature.pages.dialog", Action: "confirm", Step: "notify"}}},
-		},
-	}}
-	c.checkTopicGlobal()
-	mustContainRule(t, c.errs, "page-topics")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "has no receivers") {
-		t.Fatalf("missing receiver not reported: %v", c.errs)
 	}
 }
 
@@ -126,20 +111,21 @@ ui:
     - id: body_layout
       widget: _widgets.layout.flex.variants.column
       container: flex
-      childrens:
+      children:
         - id: inner_layout
           widget: _widgets.layout.flex.variants.row
           container: flex
-          childrens:
+          children:
             - id: title_copy
               widget: _widgets.display.text.variants.body
               states:
                 panel:
                   initial: hidden
-                  on_changed: {hidden: [], shown: []}
-                  effects: {hidden: {}, shown: {visible: true}}
+                  effects:
+                    on_changed: {hidden: [], shown: []}
+                    description: {hidden: "隐藏", shown: "显示"}
               triggers:
-                - {on: click, action: open, summary: "打开"}
+                - {event: click, action: open, summary: "打开"}
 `))
 	if len(pi.WidgetOrder) != 3 || pi.WidgetOrder[0] != "body_layout" || pi.WidgetOrder[1] != "inner_layout" || pi.WidgetOrder[2] != "title_copy" {
 		t.Fatalf("nested widgets were not flattened: %v", pi.WidgetOrder)
@@ -154,8 +140,8 @@ ui:
 	if !ok {
 		t.Fatalf("nested states not parsed: %#v", pi.Widgets["title_copy"].States)
 	}
-	if effect, ok := state.Effects["shown"]; !ok || effect.Visible == nil || !*effect.Visible {
-		t.Fatalf("state effects not parsed: %#v", state.Effects)
+	if _, ok := state.OnChanged["shown"]; !ok {
+		t.Fatalf("state effects not parsed: %#v", state.OnChanged)
 	}
 }
 
@@ -163,7 +149,7 @@ func TestBuildPageInfoStopsAtWidgetDepthLimit(t *testing.T) {
 	leaf := map[string]any{"id": "leaf", "widget": "_widgets.display.text.variants.body"}
 	child := leaf
 	for i := 0; i < pageMaxWidgetDepth+10; i++ {
-		child = map[string]any{"id": fmt.Sprintf("flex_%d", i), "widget": "_widgets.layout.flex.variants.column", "container": "flex", "childrens": []any{child}}
+		child = map[string]any{"id": fmt.Sprintf("flex_%d", i), "widget": "_widgets.layout.flex.variants.column", "container": []any{}, "children": []any{child}}
 	}
 	pi := buildPageInfo("feature.pages.x", map[string]any{
 		"info": map[string]any{"name": "x", "summary": "x"},
@@ -175,28 +161,6 @@ func TestBuildPageInfoStopsAtWidgetDepthLimit(t *testing.T) {
 	if len(pi.WidgetOrder) > pageMaxWidgetDepth {
 		t.Fatalf("deep widget tree was not truncated: %d", len(pi.WidgetOrder))
 	}
-}
-
-func TestPageSetStateValidatesDeclaredValue(t *testing.T) {
-	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
-info: {name: x, summary: x}
-ui:
-  body:
-    - id: hint
-      widget: _widgets.display.text.variants.body
-      states:
-        panel:
-          initial: hidden
-          on_changed: {hidden: [], shown: []}
-actions:
-  show:
-    summary: "show"
-    steps:
-      - {id: set, kind: views, summary: "show", views: {kind: set_state, target: hint, state: panel.missing}, goto: $end}
-`))
-	c := &Checker{}
-	c.checkPageActionSteps("x.yaml", pi)
-	mustContainRule(t, c.errs, "page-action-steps")
 }
 
 func TestPageStructureRejectsEmptyBody(t *testing.T) {
@@ -218,27 +182,9 @@ actions:
 	mustContainRule(t, c.errs, "page-protocol")
 }
 
-func TestPageFieldLimitsRejectInvertedRange(t *testing.T) {
-	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
-info: {name: x, summary: x}
-ui:
-  body:
-    - id: title
-      widget: _widgets.display.text.variants.body
-      props:
-        - bind: info
-          type: _types.structures.object
-          fields:
-            - {name: summary, type: _types.basics.string, nullable: false, edit: false, minLength: 10, maxLength: 5}
-`))
-	c := &Checker{}
-	c.checkWidgetProps("x.yaml", "ui.title", pi.Widgets["title"], pi)
-	mustContainRule(t, c.errs, "page-limits")
-}
-
 func TestPageRefsRejectUnknownSourcePage(t *testing.T) {
-	pi := buildPageInfo("feature.pages.x", map[string]any{"info": map[string]any{"refs": map[string]any{
-		"inbound":  []any{map[string]any{"from": "feature.pages.missing.actions.open"}},
+	pi := buildPageInfo("feature.pages.x", map[string]any{"info": map[string]any{"routes": map[string]any{
+		"inbound":  []any{map[string]any{"from": "feature.pages.missing.actions.open", "value": "default"}},
 		"outbound": []any{},
 	}}})
 	c := &Checker{pages: map[string]*pageInfo{"feature.pages.x": pi}}
@@ -351,12 +297,12 @@ actions:
         summary: "call"
         operation: feature.flows.x.operations.get
         errors:
-          - {error: platform.errors.common.errors.X, show: field, field: ghost}
+          - {error: platform.errors.common.errors.X, show: field, description: "", sources: [self]}
 `))
 	c := &Checker{}
 	c.checkPageBinds("x.yaml", map[string]any{}, pi)
 	mustContainRule(t, c.errs, "page-field-refs")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "field ghost is not declared") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "requires description") {
 		t.Fatalf("unknown error field not reported: %v", c.errs)
 	}
 }
@@ -474,22 +420,26 @@ sources:
   detail:
     actions:
       - {action: feature.pages.x.actions.load, from: returns, field: account}
-    widgets: [detail]
+    widgets: [ui.body.layout.children.detail]
 actions:
   load:
     summary: "load"
     params: []
     returns: [{id: account, type: data.entities.account, description: "x"}]
     steps:
-      - {id: call, kind: operations, summary: "call", operation: feature.flows.x.operations.get, output: [{id: account, type: data.entities.account}], goto: $end}
+      - {id: call, kind: operations, summary: "call", operation: feature.flows.x.operations.get, input: [], output: [{id: account, type: data.entities.account, nullable: false}], errors: [], goto: $end}
 ui:
   body:
-    - id: detail
-      widget: _widgets.display.detail.variants.default
-      props:
-        - bind: detail
-          type: data.entities.account
-          fields: [{name: id, type: _types.basics.string, nullable: true, edit: false}]
+    - id: layout
+      widget: _widgets.layout.flex.variants.column
+      container: [{id: detail, layout: "x"}]
+      children:
+        - id: detail
+          widget: _widgets.display.detail.variants.default
+          props:
+            - bind: detail
+              type: data.entities.account
+              fields: [{name: id, type: _types.basics.string, nullable: true, edit: false}]
 `))
 	c := &Checker{}
 	c.checkPageSources("x.yaml", pi)
@@ -534,4 +484,87 @@ ui:
 	if !strings.Contains(strings.Join(c.errs, "\n"), "does not list") {
 		t.Fatalf("unlisted widget not reported: %v", c.errs)
 	}
+}
+
+func TestPageRoutesRequireExactInputSignature(t *testing.T) {
+	target := buildPageInfo("feature.pages.target", buildTestPage(t, `
+info:
+  name: target
+  summary: "target"
+  params:
+    default:
+      - {id: id, type: _types.customs.id, required: true, description: "id"}
+ui:
+  body:
+    - {id: title, widget: _widgets.display.text.variants.body, props: [{bind: info, type: _types.structures.object, fields: [{description: "标题", name: summary, type: _types.basics.string, nullable: false, edit: false}]}]}
+`))
+	source := buildPageInfo("feature.pages.source", buildTestPage(t, `
+info: {name: source, summary: "source"}
+ui:
+  body:
+    - {id: open, widget: _widgets.action.button.variants.primary, triggers: [{event: click, action: feature.pages.source.actions.open, summary: "open"}]}
+actions:
+  open:
+    summary: "open"
+    params: []
+    returns: []
+    steps:
+      - id: open
+        kind: views
+        summary: "open"
+        input: [{id: id, value: route.params.id, description: "id"}, {id: extra, value: query.extra, description: "extra"}]
+        output: []
+        errors: []
+        views: {kind: open_page, target: feature.pages.target}
+        goto: $end
+`))
+	target.InfoDoc["routes"] = map[string]any{"inbound": []any{map[string]any{"from": "feature.pages.source.actions.open", "value": "default"}}, "outbound": []any{}}
+	c := &Checker{pages: map[string]*pageInfo{
+		"feature.pages.target": target,
+		"feature.pages.source": source,
+	}}
+	c.checkPageRefs("x.yaml", target)
+	mustContainRule(t, c.errs, "page-refs")
+}
+
+func TestPageRoutesRequireExactOutputSignature(t *testing.T) {
+	dialog := buildPageInfo("feature.pages.dialog", buildTestPage(t, `
+info:
+  name: dialog
+  summary: "dialog"
+  params: {default: []}
+  returns:
+    default:
+      - {id: id, type: _types.customs.id, required: true, description: "id"}
+ui:
+  body:
+    - {id: title, widget: _widgets.display.text.variants.body, props: [{bind: info, type: _types.structures.object, fields: [{description: "标题", name: summary, type: _types.basics.string, nullable: false, edit: false}]}]}
+`))
+	host := buildPageInfo("feature.pages.host", buildTestPage(t, `
+info: {name: host, summary: "host"}
+ui:
+  body:
+    - {id: open, widget: _widgets.action.button.variants.primary, triggers: [{event: click, action: feature.pages.host.actions.open, summary: "open"}]}
+actions:
+  open:
+    summary: "open"
+    params: []
+    returns: []
+    steps:
+      - id: open
+        kind: views
+        summary: "open"
+        input: []
+        output: [{id: id, type: _types.customs.id, nullable: false}, {id: extra, type: _types.basics.string, nullable: true}]
+        errors: []
+        views: {kind: open_page, target: feature.pages.dialog}
+        goto: $end
+`))
+	dialog.InfoDoc["routes"] = map[string]any{"inbound": []any{}, "outbound": []any{map[string]any{"to": "feature.pages.host.actions.open", "value": "default"}}}
+	c := &Checker{pages: map[string]*pageInfo{
+		"feature.pages.dialog": dialog,
+		"feature.pages.host":   host,
+	}}
+	c.checkPageRefs("x.yaml", dialog)
+	mustContainRule(t, c.errs, "page-refs")
 }

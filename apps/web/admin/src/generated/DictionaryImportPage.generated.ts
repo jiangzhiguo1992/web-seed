@@ -4,8 +4,8 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "input": { label: "导入内容", render: "text", widget: "textarea", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string }> = {
+  "input": { label: "导入内容", render: "text", widget: "string", required: true, autocomplete: "" },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -16,7 +16,7 @@ const copyTexts: Record<string, string> = {
   "summary": "批量导入字典弹窗",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
@@ -28,8 +28,10 @@ const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> 
 
 export const pageMeta = {
   "id": "feature.pages.dictionary_import",
-  "presentation": "dialog",
-  "init": [],
+  "inits": [],
+  "returns": {
+    "default": []
+  },
   "sources": {
     "form": {
       "actions": [
@@ -39,7 +41,7 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "import_form"
+        "ui.body.import_form"
       ]
     }
   },
@@ -75,28 +77,40 @@ export const pageMeta = {
             {
               "id": "input",
               "value": "form.input",
-              "type": "cap.services.dictionary.schemas.DictionaryImportInput",
-              "required": true
+              "description": "输入 input"
             }
           ],
           "output": [
             {
               "id": "result",
-              "type": "cap.services.dictionary.schemas.ImportResult"
+              "type": "cap.services.dictionary.schemas.ImportResult",
+              "nullable": false
             }
           ],
           "errors": [
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN",
-              "show": "inline"
+              "show": "inline",
+              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_INVALID",
-              "show": "inline"
+              "show": "inline",
+              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_INVALID",
+              "sources": [
+                "self"
+              ]
             },
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID",
-              "show": "inline"
+              "show": "inline",
+              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "close"
@@ -125,6 +139,7 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
+    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -142,34 +157,28 @@ export default defineComponent({
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
       const testId = `page.${PAGE_NAME}.field.${name}`
       if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })
-      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField, 'data-testid': testId }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
-      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value, 'data-testid': testId })
-      const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'
+      const type = spec?.widget === 'password' ? 'password' : 'text'
       const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField, 'data-testid': testId }
       if (spec?.required) attrs.required = true
-      if (spec?.minLength) attrs.minlength = spec.minLength
-      if (spec?.maxLength) attrs.maxlength = spec.maxLength
       if (spec?.autocomplete) attrs.autocomplete = spec.autocomplete
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const stateEffect = (id: string) => {
-      if (widgetVisible[id] === false) return null
+    const stateDescription = (id: string) => {
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.effects[current]
-        if (effect) return effect
+        const text = state.effects.description?.[current]
+        if (text) return text
       }
-      return null
+      return ''
     }
     const stateCopy = (id: string, field: string, fallback: string) => {
-      const copy = stateEffect(id)?.copy as Record<string, string> | undefined
-      return copy?.[field] ?? copyTexts[fallback] ?? ''
+      const copy = stateDescription(id)
+      return copy || copyTexts[fallback] || ''
     }
     const isVisible = (id: string) => {
       const guard = widgetVisibility[id]
-      if (guard && props.guards[guard] === false) return false
-      return stateEffect(id)?.visible !== false
+      return !guard || props.guards[guard] !== false
     }
     const isEnabled = (id: string, on: string) => {
       const guard = widgetEnable[`${id}.${on}`]
@@ -190,7 +199,7 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     const render_import_form = () => isVisible("import_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_import.actions.submit") } }, [fieldBlock("input"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("import_form", 'submit'), 'data-testid': "page.dictionary_import.action.feature.pages.dictionary_import.actions.submit" }, () => '提交')]) : null
-    return () => h("div", { class: "ui-dialog", 'data-page': "dictionary_import", 'data-presentation': "dialog", 'data-testid': "page.dictionary_import" }, [
+    return () => h("div", { class: `ui-${props.presentation || 'dialog'}`, 'data-page': "dictionary_import", 'data-presentation': props.presentation || 'dialog', 'data-testid': "page.dictionary_import" }, [
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.dictionary_import.element.import_form" }, [render_import_form()]),
       ]),

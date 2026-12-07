@@ -140,7 +140,6 @@ var knownRuleIDs = map[string]bool{
 	"page-field-refs":             true,
 	"page-field-sensitivity":      true,
 	"page-lifecycle":              true,
-	"page-limits":                 true,
 	"page-params":                 true,
 	"page-protocol":               true,
 	"page-refs":                   true,
@@ -308,5 +307,6 @@ var knownRuleIDs = map[string]bool{
 	"table-scenario-refs":         true,
 	"table-scenario-returns":      true,
 	"table-scenario-structure":    true,
+	"topic-structure":             true,
 	"versioning-refs":             true,
 }

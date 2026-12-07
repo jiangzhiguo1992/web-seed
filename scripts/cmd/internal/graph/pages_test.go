@@ -33,15 +33,15 @@ routes:
 info:
   name: host
   summary: "x"
-  params: {}
+  params: { default: [] }
   returns: {}
-  refs: { inbound: [], outbound: [] }
-  init: []
+  routes: { inbound: [], outbound: [] }
+  inits: []
 actions:
   open:
     summary: "open"
     steps:
-      - { id: open, kind: views, summary: "open", views: { kind: open_page, target: feature.pages.dialog }, goto: $end }
+      - { id: open, kind: views, summary: "open", views: { kind: open_page, target: feature.pages.dialog }, output: [ { id: id, type: _types.customs.id, nullable: false } ], goto: $end }
   back:
     summary: "back"
     steps:
@@ -51,12 +51,12 @@ actions:
 info:
   name: dialog
   summary: "x"
-  params: {}
+  params: { default: [] }
   returns:
     default:
       - { id: id, type: _types.customs.id, required: true, description: "x" }
-  refs: { inbound: [], outbound: [] }
-  init: []
+  routes: { inbound: [], outbound: [] }
+  inits: []
 actions:
   save:
     summary: "save"
@@ -79,7 +79,7 @@ actions:
 		t.Fatalf("host outbound = %v", formatPageRefs(host.Outbound))
 	}
 	dialog := refs["feature.pages.dialog"]
-	if !samePageRefs(dialog.Inbound, []PageRef{{Target: "feature.pages.host.actions.open", Value: ""}}) {
+	if !samePageRefs(dialog.Inbound, []PageRef{{Target: "feature.pages.host.actions.open", Value: "default"}}) {
 		t.Fatalf("dialog inbound = %v", formatPageRefs(dialog.Inbound))
 	}
 	if !samePageRefs(dialog.Outbound, []PageRef{{Target: "feature.pages.host.actions.open", Value: "default"}}) {
@@ -109,7 +109,7 @@ ui:
   summary: "x"
   params: {}
   returns: {}
-  refs:
+  routes:
     inbound:
       - { from: feature.pages.host.actions.open, value: default }
     outbound:

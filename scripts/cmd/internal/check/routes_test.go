@@ -564,7 +564,7 @@ func TestOpenPageClosure(t *testing.T) {
 func TestOpenPageDialogEffects(t *testing.T) {
 	c := &Checker{
 		pages: map[string]*pageInfo{
-			"feature.pages.dialog": {ID: "feature.pages.dialog", Presentation: "dialog"},
+			"feature.pages.dialog": {ID: "feature.pages.dialog"},
 		},
 	}
 	host := map[string]any{
