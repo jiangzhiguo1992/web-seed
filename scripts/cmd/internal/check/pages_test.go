@@ -378,7 +378,7 @@ actions:
   close:
     summary: "close"
     steps:
-      - {id: close, kind: views, summary: "close", views: {kind: close_page}, goto: $end}
+      - {id: close, kind: views, summary: "close", views: {kind: close_self}, goto: $end}
 `))
 	action := pi.Actions["close"]
 	c := &Checker{}

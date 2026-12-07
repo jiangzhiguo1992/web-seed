@@ -1,6 +1,6 @@
 // pages.go 生成 feature.pages 的 info.routes 跨页引用索引。
 //
-// 入边来自 actions.steps 的 navigate/open_page（具体到 step），出边只来自 close_page；
+// 入边来自 actions.steps 的 navigate/open_page（具体到 step），出边只来自 close_self；
 // 手写内容由 gen-graph 覆盖，checker 与 gen-graph -check 负责双向对账。
 package graph
 
@@ -134,7 +134,7 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 		}
 	}
 
-	// 出边只记录 close_page：关闭本页并返回上一页，不包含 navigate。
+	// 出边只记录 close_self：关闭本页并返回上一页，不包含 navigate/close_page。
 	for _, page := range pages {
 		actions, _ := asMap(page.doc["actions"])
 		for actionName, rawAction := range actions {
@@ -146,7 +146,7 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 					continue
 				}
 				view, _ := asMap(step["views"])
-				if viewKind, _ := view["kind"].(string); viewKind != "close_page" {
+				if viewKind, _ := view["kind"].(string); viewKind != "close_self" {
 					continue
 				}
 				stepID, _ := step["id"].(string)

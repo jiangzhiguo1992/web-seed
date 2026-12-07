@@ -91,7 +91,7 @@ type pageStepInput struct {
 	Default     any
 }
 
-// pageStepOutput 是 operations/close_page 步骤暴露的一条产出。
+// pageStepOutput 是 operations/close_self 步骤暴露的一条产出。
 type pageStepOutput struct {
 	ID       string
 	Type     string
@@ -768,7 +768,7 @@ func (c *Checker) checkFeaturePages() {
 	c.checkOpenPageClosure()
 }
 
-// checkIndexPageRefs 校验唯一 index 页面：inbound/outbound 必须成对，且 index 页不能再声明 close_page。
+// checkIndexPageRefs 校验唯一 index 页面：inbound/outbound 必须成对，且 index 页不能再声明 close_self。
 func (c *Checker) checkIndexPageRefs() {
 	var indexIn, indexOut []string
 	for id, pi := range c.pages {
@@ -792,8 +792,8 @@ func (c *Checker) checkIndexPageRefs() {
 	}
 	for _, action := range c.pages[indexIn[0]].Actions {
 		for _, step := range action.Steps {
-			if step.Kind == "views" && step.Views.Kind == "close_page" {
-				c.rulef("page-refs", "%s: index page must not declare close_page", indexIn[0])
+			if step.Kind == "views" && step.Views.Kind == "close_self" {
+				c.rulef("page-refs", "%s: index page must not declare close_self", indexIn[0])
 			}
 		}
 	}
@@ -2231,14 +2231,14 @@ func (c *Checker) checkPagePageParams(rel string, doc map[string]any, pi *pageIn
 	}
 	for key := range pi.Returns {
 		if !pi.ReturnsUsed[key] {
-			c.rulef("page-returns", "%s: info.returns.%s is not produced by any close_page", rel, key)
+			c.rulef("page-returns", "%s: info.returns.%s is not produced by any close_self", rel, key)
 		}
 	}
 	if len(pi.Returns) > 0 {
 		produced := map[string]bool{}
 		for _, action := range pi.Actions {
 			for _, step := range action.Steps {
-				if step.Kind != "views" || step.Views.Kind != "close_page" {
+				if step.Kind != "views" || step.Views.Kind != "close_self" {
 					continue
 				}
 				for _, output := range step.Output {
@@ -2249,14 +2249,14 @@ func (c *Checker) checkPagePageParams(rel string, doc map[string]any, pi *pageIn
 		for _, signature := range pi.Returns {
 			for name := range signature {
 				if !produced[name] {
-					c.rulef("page-returns", "%s: return %s is not produced by any close_page output", rel, name)
+					c.rulef("page-returns", "%s: return %s is not produced by any close_self output", rel, name)
 				}
 			}
 		}
 	}
 }
 
-// checkPageRefs 校验 info.routes：inbound 是进入 step 或 * / index，outbound 是 close_page step 或 index。
+// checkPageRefs 校验 info.routes：inbound 是进入 step 或 * / index，outbound 是 close_self step 或 index。
 func (c *Checker) checkPageRefs(rel string, pi *pageInfo) {
 	routes, _ := asMap(pi.InfoDoc["routes"])
 	for _, raw := range asList(routes["inbound"]) {
@@ -2335,8 +2335,12 @@ func (c *Checker) checkPageRefs(rel string, pi *pageInfo) {
 			}
 		}
 	}
+	outboundRefs := map[string]bool{}
 	for _, raw := range asList(routes["outbound"]) {
 		ref, _ := asMap(raw)
+		if action := stringValue(ref["action"]); action != "" && action != "index" {
+			outboundRefs[action] = true
+		}
 		actionRef := stringValue(ref["action"])
 		value := stringValue(ref["value"])
 		if actionRef == "" {
@@ -2374,8 +2378,8 @@ func (c *Checker) checkPageRefs(rel string, pi *pageInfo) {
 			c.rulef("page-refs", "%s: outbound step %s does not exist", rel, actionRef)
 			continue
 		}
-		if step.Kind != "views" || step.Views.Kind != "close_page" {
-			c.rulef("page-refs", "%s: outbound step %s must be kind=views close_page", rel, actionRef)
+		if step.Kind != "views" || step.Views.Kind != "close_self" {
+			c.rulef("page-refs", "%s: outbound step %s must be kind=views close_self", rel, actionRef)
 			continue
 		}
 		if value == "" {
@@ -2395,6 +2399,17 @@ func (c *Checker) checkPageRefs(rel string, pi *pageInfo) {
 		for _, output := range step.Output {
 			if ret, ok := pi.Returns[value][output.ID]; ok && output.Type != "" && ret.Type != "" && !c.pageTypeCompatible(output.Type, ret.Type) {
 				c.rulef("page-refs", "%s: outbound step %s output %s type %s does not match returns %s type %s", rel, actionRef, output.ID, output.Type, value, ret.Type)
+			}
+		}
+	}
+	for actionName, action := range pi.Actions {
+		for _, step := range action.Steps {
+			if step.Kind != "views" || step.Views.Kind != "close_self" {
+				continue
+			}
+			ref := pi.ID + ".actions." + actionName + ".steps." + step.ID
+			if !outboundRefs[ref] {
+				c.rulef("page-refs", "%s: close_self step %s must be listed in info.routes.outbound", rel, ref)
 			}
 		}
 	}
@@ -2814,11 +2829,11 @@ func (c *Checker) checkPageViewStep(where string, step pageStepInfo, pi *pageInf
 	if len(step.Errors) > 0 {
 		c.rulef("page-lifecycle", "%s: views step must not declare errors", where)
 	}
-	allowedInput := step.Views.Kind == "navigate" || step.Views.Kind == "open_page" || step.Views.Kind == "close_page"
+	allowedInput := step.Views.Kind == "navigate" || step.Views.Kind == "open_page" || step.Views.Kind == "close_self"
 	if len(step.Input) > 0 && !allowedInput {
 		c.rulef("page-action-steps", "%s: views kind %s must not declare input", where, step.Views.Kind)
 	}
-	allowedOutput := step.Views.Kind == "open_page" || step.Views.Kind == "close_page"
+	allowedOutput := step.Views.Kind == "open_page" || step.Views.Kind == "close_self"
 	if len(step.Output) > 0 && !allowedOutput {
 		c.rulef("page-action-steps", "%s: views kind %s must not declare output", where, step.Views.Kind)
 	}
@@ -2849,11 +2864,26 @@ func (c *Checker) checkPageViewStep(where string, step pageStepInfo, pi *pageInf
 		}
 		c.checkStepTargetParams(where, step, target, pi, actionName, steps, from)
 		c.checkStepReturnsByOutputs(where, target, step.Output, step.Input, false, nil, "", steps, from)
-	case "close_page":
+	case "close_self":
 		if view.Target != "" {
-			c.rulef("page-action-effects", "%s: views.close_page must not declare target", where)
+			c.rulef("page-action-effects", "%s: views.close_self must not declare target", where)
 		}
 		c.checkStepReturnsByOutputs(where, pi, step.Output, step.Input, true, pi, actionName, steps, from)
+	case "close_page":
+		if view.Target == "" {
+			c.rulef("page-action-effects", "%s: views.close_page requires target page", where)
+			break
+		}
+		if view.Target == pi.ID {
+			c.rulef("page-action-effects", "%s: views.close_page must not target the current page; use close_self", where)
+			break
+		}
+		target := c.pages[view.Target]
+		if target == nil {
+			c.rulef("page-action-effects", "%s: unknown page %s", where, view.Target)
+		} else if target.IsRoute {
+			c.rulef("page-action-effects", "%s: views.close_page target %s must not be route-mounted", where, view.Target)
+		}
 	case "refresh":
 		if view.Target == "" {
 			c.rulef("page-action-effects", "%s: views.refresh requires target source", where)
@@ -2978,12 +3008,12 @@ func (c *Checker) checkStepReturnsByOutputs(where string, target *pageInfo, outp
 		for _, input := range inputs {
 			ret, ok := returns[input.ID]
 			if !ok {
-				c.rulef("page-returns", "%s: close_page input %s is not a return of %s for %s", where, input.ID, target.ID, key)
+				c.rulef("page-returns", "%s: close_self input %s is not a return of %s for %s", where, input.ID, target.ID, key)
 				continue
 			}
 			if source != nil && ret.Type != "" {
 				if typ := c.pageStepInputType(input, source, actionName, steps, from); typ != "" && !c.pageTypeCompatible(typ, ret.Type) {
-					c.rulef("page-returns", "%s: close_page input %s type %s does not match return type %s", where, input.ID, typ, ret.Type)
+					c.rulef("page-returns", "%s: close_self input %s type %s does not match return type %s", where, input.ID, typ, ret.Type)
 				}
 			}
 		}
@@ -3304,7 +3334,7 @@ func (c *Checker) resolvePageContext() {
 	}
 }
 
-// resolvePageStep 为 views.navigate/open_page/close_page 选择签名并记录 usage。
+// resolvePageStep 为 views.navigate/open_page/close_self 选择签名并记录 usage。
 func (c *Checker) resolvePageStep(pi *pageInfo, step *pageStepInfo) {
 	if step.Kind != "views" {
 		return
@@ -3335,7 +3365,7 @@ func (c *Checker) resolvePageStep(pi *pageInfo, step *pageStepInfo) {
 				target.ReturnsUsed[key] = true
 			}
 		}
-	case "close_page":
+	case "close_self":
 		if key, ok := selectPageReturnSignature(pi, step.Output); ok && key != "" {
 			pi.ReturnsUsed[key] = true
 		}

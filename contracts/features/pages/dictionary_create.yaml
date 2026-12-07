@@ -103,5 +103,5 @@ actions:
           - {id: id, type: _types.customs.id, nullable: false}
           - {id: code, type: _types.basics.string, nullable: false}
         errors: []
-        views: {kind: close_page}
+        views: {kind: close_self}
         goto: $end

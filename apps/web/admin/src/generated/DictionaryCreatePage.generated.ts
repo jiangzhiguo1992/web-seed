@@ -227,7 +227,7 @@ export const pageMeta = {
           "kind": "views",
           "summary": "关闭创建弹窗",
           "views": {
-            "kind": "close_page"
+            "kind": "close_self"
           },
           "input": [
             {

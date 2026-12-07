@@ -102,5 +102,5 @@ actions:
         input: []
         output: []
         errors: []
-        views: {kind: close_page}
+        views: {kind: close_self}
         goto: $end

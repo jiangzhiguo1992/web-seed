@@ -76,7 +76,7 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回上一页",
           "views": {
-            "kind": "close_page"
+            "kind": "close_self"
           },
           "goto": "$end"
         }

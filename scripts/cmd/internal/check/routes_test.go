@@ -83,7 +83,7 @@ func TestPageActionEffects(t *testing.T) {
 					map[string]any{"id": "nav", "kind": "views", "summary": "nav", "views": map[string]any{"kind": "navigate", "target": "feature.routes.web-admin.missing"}, "goto": "$end"},
 					map[string]any{"id": "open", "kind": "views", "summary": "open", "views": map[string]any{"kind": "open_page", "target": "feature.pages.missing"}, "goto": "$end"},
 					map[string]any{"id": "refresh", "kind": "views", "summary": "refresh", "views": map[string]any{"kind": "refresh", "target": "missing"}, "goto": "$end"},
-					map[string]any{"id": "close", "kind": "views", "summary": "close", "views": map[string]any{"kind": "close_page"}, "goto": "$end"},
+					map[string]any{"id": "close", "kind": "views", "summary": "close", "views": map[string]any{"kind": "close_self"}, "goto": "$end"},
 				},
 			},
 		},
@@ -593,13 +593,13 @@ func TestOpenPageDialogEffects(t *testing.T) {
 	dialog := map[string]any{
 		"info": map[string]any{"name": "dialog", "summary": "dialog"},
 		"actions": map[string]any{
-			"cancel": map[string]any{"steps": []any{map[string]any{"id": "close", "kind": "views", "summary": "close", "views": map[string]any{"kind": "close_page"}, "goto": "$end"}}},
+			"cancel": map[string]any{"steps": []any{map[string]any{"id": "close", "kind": "views", "summary": "close", "views": map[string]any{"kind": "close_self"}, "goto": "$end"}}},
 		},
 	}
 	c.errs = nil
 	pi := buildPageInfo("feature.pages.dialog", dialog)
 	c.checkPageActionSteps("dialog.yaml", pi)
 	if len(c.errs) != 0 {
-		t.Fatalf("valid close_page reported: %v", c.errs)
+		t.Fatalf("valid close_self reported: %v", c.errs)
 	}
 }

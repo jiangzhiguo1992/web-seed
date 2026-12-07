@@ -55,7 +55,7 @@ func TestPageOutboundMustPointToCloseStep(t *testing.T) {
 		},
 		Actions: map[string]pageActionInfo{
 			"save": {Steps: []pageStepInfo{{
-				ID: "close", Kind: "views", Views: pageStepView{Kind: "close_page"},
+				ID: "close", Kind: "views", Views: pageStepView{Kind: "close_self"},
 				Output: []pageStepOutput{{ID: "id", Type: "_types.customs.id"}},
 			}}},
 		},
@@ -75,7 +75,7 @@ func TestPageOutboundMustPointToCloseStep(t *testing.T) {
 	}}}
 	c.errs = nil
 	c.checkPageRefs("dialog.yaml", pi)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must be kind=views close_page") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must be kind=views close_self") {
 		t.Fatalf("non-close outbound not reported: %v", c.errs)
 	}
 }
@@ -165,7 +165,7 @@ func TestPageOutboundRejectsNavigate(t *testing.T) {
 	}}
 	c := &Checker{pages: map[string]*pageInfo{pi.ID: pi, host.ID: host}}
 	c.checkPageRefs("source.yaml", pi)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must be kind=views close_page") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must be kind=views close_self") {
 		t.Fatalf("navigate outbound not reported: %v", c.errs)
 	}
 }
@@ -206,5 +206,31 @@ func TestPageIndexRefsMustPair(t *testing.T) {
 	c.checkIndexPageRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "index must be declared exactly once") {
 		t.Fatalf("duplicate index not reported: %v", c.errs)
+	}
+}
+
+func TestPageCloseSelfMustBeOutbound(t *testing.T) {
+	pi := &pageInfo{
+		ID:            "feature.pages.dialog",
+		Params:        map[string]map[string]string{"default": {}},
+		ParamRequired: map[string]map[string]bool{"default": {}},
+		Returns:       map[string]map[string]pageReturnInfo{},
+		InfoDoc: map[string]any{
+			"routes": map[string]any{
+				"inbound":  []any{map[string]any{"action": "feature.pages.host.actions.open.steps.open", "value": "default"}},
+				"outbound": []any{},
+			},
+		},
+		Actions: map[string]pageActionInfo{
+			"cancel": {Steps: []pageStepInfo{{ID: "close", Kind: "views", Views: pageStepView{Kind: "close_self"}}}},
+		},
+	}
+	host := &pageInfo{ID: "feature.pages.host", Actions: map[string]pageActionInfo{
+		"open": {Steps: []pageStepInfo{{ID: "open", Kind: "views", Views: pageStepView{Kind: "open_page", Target: pi.ID}}}},
+	}}
+	c := &Checker{pages: map[string]*pageInfo{pi.ID: pi, host.ID: host}}
+	c.checkPageRefs("dialog.yaml", pi)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "close_self step feature.pages.dialog.actions.cancel.steps.close must be listed") {
+		t.Fatalf("missing close_self outbound not reported: %v", c.errs)
 	}
 }

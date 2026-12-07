@@ -240,7 +240,7 @@ export const pageMeta = {
           "kind": "views",
           "summary": "关闭上传弹窗",
           "views": {
-            "kind": "close_page"
+            "kind": "close_self"
           },
           "goto": "$end"
         }

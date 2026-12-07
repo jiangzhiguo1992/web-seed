@@ -78,6 +78,6 @@ make test-e2e
 ## 3. 当前覆盖与缺口
 
 - 已覆盖账号详情/列表的 update/activate/suspend/delete、新建账号。
-- dialog/drawer 的 `open_page` → `close_page` 返回链（含多返回值、可选返回值、取消）由 `apps/web/admin/e2e/page-runtime.spec.ts` 覆盖；`scenario.pages` 的 `dialog` step 已支持宿主打开弹窗后填写并执行弹窗动作，返回链效果通过 `then` 的 route/state/db/sources 断言。
+- dialog/drawer 的 `open_page` → `close_self` 返回链（含多返回值、可选返回值、取消）由 `apps/web/admin/e2e/page-runtime.spec.ts` 覆盖；`scenario.pages` 的 `dialog` step 已支持宿主打开弹窗后填写并执行弹窗动作，返回链效果通过 `then` 的 route/state/db/sources 断言。
 - 认证页（login / account_security / current_account）暂未覆盖：密码哈希、JWT、验证码等是非确定值；需要先给 `then.db` 增加 `ignore_columns` 或正则断言，不能靠猜哈希/令牌。
 - 页面实现前 runner 只验证配置与清单，不启动浏览器；页面落地后设置 `E2E_PAGES_READY=1` 即开始真实回归。

@@ -323,8 +323,8 @@ func Build(root string) (*Doc, error) {
 							trigger.Effects = append(trigger.Effects, Effect{Effect: "navigate", Route: stringValue(view["target"])})
 						case "open_page":
 							trigger.Effects = append(trigger.Effects, Effect{Effect: "open_page", Page: stringValue(view["target"])})
-						case "close_page":
-							trigger.Effects = append(trigger.Effects, Effect{Effect: "close_page"})
+						case "close_self":
+							trigger.Effects = append(trigger.Effects, Effect{Effect: "close_self"})
 						case "refresh":
 							trigger.Effects = append(trigger.Effects, Effect{Effect: "refresh", Sources: []string{stringValue(view["target"])}})
 						}

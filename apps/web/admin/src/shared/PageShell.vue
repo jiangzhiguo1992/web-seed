@@ -553,12 +553,14 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
             pendingOpen = { source, action, pageID, name, index: index + 1, outputs, stepID: step.id }
             return
           }
-        } else if (view.kind === 'close_page') {
+        } else if (view.kind === 'close_self') {
           if (dialogPage.value) {
             closeDialog(didCall || Boolean(step.output && step.output.length > 0), step.output && step.output.length > 0 ? values : undefined)
           } else {
             window.history.back()
           }
+        } else if (view.kind === 'close_page' && view.target === dialogPage.value) {
+          closeDialog(didCall || Boolean(step.output && step.output.length > 0), step.output && step.output.length > 0 ? values : undefined)
         } else if (view.kind === 'refresh' && view.target) {
           refreshSources.push(view.target)
 

@@ -1351,7 +1351,7 @@ export type PageStepWhen = {
 }
 
 export type PageStepViews = {
-  kind: 'navigate' | 'open_page' | 'close_page' | 'refresh' | 'other'
+  kind: 'navigate' | 'open_page' | 'close_page' | 'close_self' | 'refresh' | 'other'
   target?: string
   description?: string
 }

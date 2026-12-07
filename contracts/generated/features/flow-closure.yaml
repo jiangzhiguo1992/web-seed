@@ -850,7 +850,7 @@ flows:
                   - name: id
                     from: route.params.id
             effects:
-              - effect: close_page
+              - effect: close_self
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 ui: alert
@@ -1394,7 +1394,7 @@ flows:
                   - name: visibility
                     from: form.visibility
             effects:
-              - effect: close_page
+              - effect: close_self
             on_error:
               - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
                 ui: field
@@ -5227,7 +5227,7 @@ flows:
                   - name: sort
                     from: form.sort
             effects:
-              - effect: close_page
+              - effect: close_self
             on_error:
               - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
                 ui: field
@@ -5876,7 +5876,7 @@ flows:
                   - name: input
                     from: form.input
             effects:
-              - effect: close_page
+              - effect: close_self
             on_error:
               - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
                 ui: inline

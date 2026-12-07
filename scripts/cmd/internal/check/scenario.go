@@ -654,7 +654,7 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			if len(effectiveAction.Steps) > 0 {
 				hasClose := false
 				for _, stepInfo := range effectiveAction.Steps {
-					if stepInfo.Kind == "views" && stepInfo.Views.Kind == "close_page" {
+					if stepInfo.Kind == "views" && stepInfo.Views.Kind == "close_self" {
 						hasClose = true
 					}
 				}

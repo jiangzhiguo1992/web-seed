@@ -118,9 +118,9 @@ actions:
 
 ### 3.1 info：身份、签名、路由引用、topic 与初始化
 
-- `info.name` 必须等于文件 stem。`info.params` / `info.returns` 是按业务场景分组的 KV；params 项为 `{id, type, required, description}`；route 页 params 签名必须恰好一个且参数集合等于路由 `:param`，route 页不得声明 returns；非 route 页由 `close_page` 的 `step.output` 唯一匹配 returns 签名。
+- `info.name` 必须等于文件 stem。`info.params` / `info.returns` 是按业务场景分组的 KV；params 项为 `{id, type, required, description}`；route 页 params 签名必须恰好一个且参数集合等于路由 `:param`，route 页不得声明 returns；非 route 页由 `close_self` 的 `step.output` 唯一匹配 returns 签名。
 - `info.clients` 非空，每个值必须是 `project.yaml` 中 `kind: web` 且 `routes: feature.routes` 的应用；route 挂载的 client 必须出现在页面 clients 中。
-- `info.routes` 是 `gen-graph` 写回的两张表：`inbound[{action,value}]` 与 `outbound[{action,value}]`，禁止手写漂移。inbound 的 `action` 是进入本页的 step 完整 ID（具体到 steps），`value` 是本页 params 签名 key；固定值 `*` 只用于 not_found（任意入口），固定值 `index` 表示根页面。outbound 的 `action` 是本页 `close_page` step（关闭页面并返回上一页），`value` 是本页 returns 签名 key；固定值 `index` 表示根页面无法退出。navigate 到下一个页面不算 outbound。两张表都至少一条；checker 校验对应 `step.input/output` 与签名完全一致。
+- `info.routes` 是 `gen-graph` 写回的两张表：`inbound[{action,value}]` 与 `outbound[{action,value}]`，禁止手写漂移。inbound 的 `action` 是进入本页的 step 完整 ID（具体到 steps），`value` 是本页 params 签名 key；固定值 `*` 只用于 not_found（任意入口），固定值 `index` 表示根页面。outbound 的 `action` 是本页 `close_self` step（关闭本页并返回上一页），`value` 是本页 returns 签名 key；固定值 `index` 表示根页面无法退出。navigate 到下一个页面不算 outbound。两张表都至少一条；checker 校验对应 `step.input/output` 与签名完全一致。
 - `info.topics` 只引用 `topics.yaml` 的 topic 并声明本页 consumer 动作；`topics.yaml` 的 publishers/subscribers 具体到动作 step，checker 双向核对。
 - `info.inits` 是挂载时按顺序执行的本页动作完整 ID 列表；每个 init 动作必须声明 `info.params` 并集的全部参数（类型与 required 对齐），且不得再被 trigger、topic 或生命周期钩子绑定。没有初始化动作时写 `inits: []`。
 
@@ -145,7 +145,7 @@ actions:
 - `steps[].kind` 封闭为 `operations | broadcasts | views | when | content_provider`；每步必须有 `goto`，只能指向本动作更靠后的 step 或 `$end`；步骤 id 在动作内唯一。
 - 每步必须声明 `input/output/errors`。`input[]` = `{id, value, description, default?}`，`value` 只能引用 `params/form/route.params/row/query/device/user/page/auth/topic` 或前序 `step.<id>.output.<name>`；`output[]` = `{id, type, nullable, description?}`。
 - `operations` 必须且只能声明 `operation`；`input` 的 id 必须等于 operation 参数并覆盖 required，`output` 必须是 operation returns 子集。
-- `broadcasts` 必须声明全局 `topics.yaml` 中的 topic，`input` 是广播载荷；`views` 的 `kind` 封闭为 `navigate | open_page | close_page | refresh | other`，`target` 按 kind 解释：navigate=route ID、open_page=page ID、refresh=source key，close_page/other 省略；`other` 必须写 `description`；`open_page` 不声明 presentation；非 route 页统一以 dialog 打开。
+- `broadcasts` 必须声明全局 `topics.yaml` 中的 topic，`input` 是广播载荷；`views` 的 `kind` 封闭为 `navigate | open_page | close_page | close_self | refresh | other`，`target` 按 kind 解释：navigate=route ID、open_page=page ID、close_page=要关闭的 page ID、refresh=source key，close_self/other 省略；`other` 必须写 `description`；`open_page` 不声明 presentation；非 route 页统一以 dialog 打开。
 - `when` 分支只有 `input/expr/goto`；表达式只引用本步 `input.<name>`、字面量与比较/布尔运算符。
 - `content_provider` 用于本地文件/摄像头等设备侧数据获取，获取逻辑只写在 `summary`；不得声明 operation/broadcast/views/when。
 - 错误映射写在 `steps[].errors`：`{error, show, description, sources}`，`show` 为 `inline|toast|field|alert|page`，`sources` 非空且为 `self` 或已存在的 flow operation；operations 的错误必须精确覆盖 operation 的全部 step errors（每个错误都要给出 show）。

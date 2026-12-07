@@ -132,7 +132,7 @@ export const pageMeta = {
           "kind": "views",
           "summary": "关闭导入弹窗",
           "views": {
-            "kind": "close_page"
+            "kind": "close_self"
           },
           "goto": "$end"
         }

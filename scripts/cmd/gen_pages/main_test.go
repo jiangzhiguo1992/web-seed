@@ -81,7 +81,7 @@ func TestRenderDeleteConfirmComponent(t *testing.T) {
 		`render_confirm_btn`,
 		`"确认删除"`,
 		`"kind": "views"`,
-		`"kind": "close_page"`,
+		`"kind": "close_self"`,
 		`ACCOUNT_NOT_FOUND`,
 	} {
 		if !strings.Contains(body, want) {

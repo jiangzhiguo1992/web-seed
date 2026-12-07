@@ -515,7 +515,7 @@ func pageScaffold(preset, name string) (*pageScaffoldContent, error) {
 		add("footer", pageWidgetScaffold{ID: "cancel_btn", Summary: "关闭", Widget: "_widgets.action.button.variants.secondary", Triggers: []pageTriggerScaffold{{Event: "click", Action: actionID("cancel"), Summary: "关闭"}}})
 		c.Actions["cancel"] = pageActionScaffold{
 			Summary: "关闭", Params: []pageParamScaffold{}, Returns: []pageReturnScaffold{},
-			Steps: []pageStepScaffold{{ID: "close", Kind: "views", Summary: "关闭页面", Input: []pageStepInputScaffold{}, Output: []pageStepOutputScaffold{}, Errors: []pageErrorScaffold{}, Views: &pageStepViewsScaffold{Kind: "close_page"}, Goto: "$end"}},
+			Steps: []pageStepScaffold{{ID: "close", Kind: "views", Summary: "关闭页面", Input: []pageStepInputScaffold{}, Output: []pageStepOutputScaffold{}, Errors: []pageErrorScaffold{}, Views: &pageStepViewsScaffold{Kind: "close_self"}, Goto: "$end"}},
 		}
 	case "empty":
 		title()

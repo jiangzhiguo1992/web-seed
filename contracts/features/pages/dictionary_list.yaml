@@ -140,7 +140,7 @@ actions:
         input: []
         output: []
         errors: []
-        views: {kind: close_page}
+        views: {kind: close_self}
         goto: $end
   open_code:
     summary: "查看编码详情"

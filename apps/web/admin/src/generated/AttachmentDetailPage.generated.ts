@@ -130,7 +130,7 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回附件列表",
           "views": {
-            "kind": "close_page"
+            "kind": "close_self"
           },
           "goto": "$end"
         }

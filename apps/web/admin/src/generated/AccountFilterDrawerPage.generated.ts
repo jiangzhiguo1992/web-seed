@@ -45,7 +45,7 @@ export const pageMeta = {
           "kind": "views",
           "summary": "关闭筛选抽屉",
           "views": {
-            "kind": "close_page"
+            "kind": "close_self"
           },
           "goto": "$end"
         }
@@ -60,7 +60,7 @@ export const pageMeta = {
           "kind": "views",
           "summary": "关闭筛选抽屉",
           "views": {
-            "kind": "close_page"
+            "kind": "close_self"
           },
           "goto": "$end"
         }
