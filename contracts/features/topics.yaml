@@ -9,5 +9,7 @@ broadcasts:
     summary: "account_deleted 业务广播"
     payload:
       - { id: id, type: _types.customs.id, required: true, description: "account_deleted 载荷字段 id" }
-    publishers: [ feature.pages.account_delete_confirm.actions.confirm.steps.notify ]
-    subscribers: [ feature.pages.account_detail.actions.refresh_after_delete.steps.refresh ]
+    publishers:
+      - feature.pages.account_delete_confirm.actions.confirm.steps.notify
+    subscribers:
+      - feature.pages.account_detail.actions.refresh_after_delete.steps.refresh

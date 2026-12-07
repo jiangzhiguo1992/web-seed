@@ -106,6 +106,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.login
+
   - id: verify_code
     summary: "校验验证码"
     params:
@@ -188,6 +189,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.login
+
   - id: login
     summary: "登录"
     params:
@@ -259,6 +261,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.login
+
   - id: profile
     summary: "读取当前账号"
     params:
@@ -283,6 +286,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.current_account
+
   - id: refresh
     summary: "刷新 JWT"
     params:
@@ -319,6 +323,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.current_account
+
   - id: bind_password
     summary: "绑定或修改密码"
     params:
@@ -386,6 +391,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.account_security
+
   - id: bind_phone
     summary: "绑定或换绑手机号"
     params:
@@ -452,6 +458,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.account_security
+
   - id: bind_email
     summary: "绑定或换绑邮箱"
     params:
@@ -519,6 +526,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.account_security
+
   - id: logout
     summary: "退出登录"
     params:
@@ -540,6 +548,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.current_account
+
 rules:
   - id: verification_one_time
     summary: "验证码只能消费一次"

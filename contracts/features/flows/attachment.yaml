@@ -65,6 +65,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.attachment_list
+
   - id: get
     summary: "查看附件元数据"
     params:
@@ -98,6 +99,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.attachment_detail
+
   - id: create_upload
     summary: "创建上传票据"
     params:
@@ -175,6 +177,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.attachment_upload
+
   - id: complete
     summary: "完成上传"
     params:
@@ -210,6 +213,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.attachment_detail
+
   - id: download
     summary: "获取下载签名"
     params:
@@ -244,6 +248,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.attachment_detail
+
   - id: delete
     summary: "软删附件"
     params:
@@ -277,6 +282,7 @@ operations:
     implemented_by:
       - feature.pages.attachment_detail
       - feature.pages.attachment_list
+
   - id: fail
     summary: "标记上传失败"
     params:
@@ -311,6 +317,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.attachment_detail
+
 rules:
   - id: owner_table_format
     summary: "owner_table_name 只允许物理表名格式"

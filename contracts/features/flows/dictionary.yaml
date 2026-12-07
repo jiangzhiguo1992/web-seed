@@ -59,6 +59,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.dictionary_list
+
   - id: children
     summary: "列出字典子节点"
     params:
@@ -97,6 +98,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.dictionary_detail
+
   - id: get
     summary: "按 ID 查看字典"
     params:
@@ -130,6 +132,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.dictionary_detail
+
   - id: get_by_code
     summary: "按 code 查看字典"
     params:
@@ -163,6 +166,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.dictionary_code_detail
+
   - id: create
     summary: "创建字典"
     params:
@@ -229,6 +233,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.dictionary_create
+
   - id: update
     summary: "更新字典"
     params:
@@ -291,6 +296,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.dictionary_detail
+
   - id: move
     summary: "移动字典节点"
     params:
@@ -328,6 +334,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.dictionary_detail
+
   - id: set_status
     summary: "启停字典"
     params:
@@ -365,6 +372,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.dictionary_detail
+
   - id: delete
     summary: "软删字典"
     params:
@@ -397,6 +405,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.dictionary_detail
+
   - id: import
     summary: "批量导入字典"
     params:
@@ -433,6 +442,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.dictionary_import
+
 rules:
   - id: code_format
     summary: "code 只允许小写字母、数字和下划线，且以字母开头"

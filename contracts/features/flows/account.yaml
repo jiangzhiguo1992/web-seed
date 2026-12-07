@@ -63,6 +63,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.account_list
+
   - id: create
     summary: "创建账号"
     params:
@@ -143,6 +144,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.account_create
+
   - id: view
     summary: "查看账号详情"
     params:
@@ -190,6 +192,7 @@ operations:
     implemented_by:
       - feature.pages.account_detail
       - feature.pages.account_security
+
   - id: update
     summary: "更新账号资料"
     params:
@@ -260,6 +263,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.account_detail
+
   - id: activate
     summary: "激活或解封账号"
     params:
@@ -309,6 +313,7 @@ operations:
     implemented_by:
       - feature.pages.account_detail
       - feature.pages.account_list
+
   - id: suspend
     summary: "封禁账号"
     params:
@@ -359,6 +364,7 @@ operations:
         goto: $end
     implemented_by:
       - feature.pages.account_detail
+
   - id: delete
     summary: "软删账号"
     params:
@@ -398,6 +404,7 @@ operations:
       - feature.pages.account_delete_confirm
       - feature.pages.account_detail
       - feature.pages.account_list
+
 rules:
   - id: number_format
     summary: "账号编号只允许字母、数字、下划线和短横线，长度 4–64"
