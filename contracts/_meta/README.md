@@ -174,6 +174,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 - `rule_ids_gen.go` 由 `make gen-rule-ids` 从 `rulef("...")` 生成；独立二进制也带完整映射。
 - `docs/contracts/generated/rule-tests.md` 由 `make gen-rule-tests` 生成，`refs` 为 0 表示该规则只有实现、没有测试直接断言；`make gen-check` 会阻止映射表过期，并按 `-max-zero` 阈值阻止新增未覆盖规则。
 - `rules` 只允许出现在 `_meta`（`features/flows` 等领域规则集除外）；`do_not` 只允许出现在具体契约。
+- 生成物中的 YAML（OpenAPI 与 scenarios）按语义比较，忽略空白、键顺序与 flow/block 排版；TS/Go/SQL 仍按字节比较。
 - `generated: true` 字段必须同时 `write: forbidden`；由 `make gen-graph` 写入，checker 对账。
   `generated` 字段的 `min_items` 与手写字段一样生效；只有 `contract-new` 的骨架在生成阶段放宽（`relaxGeneratedFields`），入库实例不再豁免。`stability` 只表示定型状态，不豁免任何校验。
   新增 `constraints[]` / `validation[]` / `indexes[]` 项时必须先写 `used_by: []`（`contract-new` 骨架已带）；`gen-graph` 只写值、不补字段，字段完全缺失会先报 `schema.required`。

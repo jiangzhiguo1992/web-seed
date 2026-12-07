@@ -70,14 +70,14 @@ fields:
       - { name: table, type: _types.basics.string, required: false, description: "普通条目指向的 data.tables 权威物理表；归档条目禁止写" }
       - { name: archive_of, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*$', description: "归档源表；归档表名是 tables.<engine> 的 key，与 table 二选一" }
       - { name: description, type: _types.basics.string, required: true, description: "条目说明" }
-      - { name: retention, type: _types.basics.boolean, required: false, default: false, description: "是否开启保留" }
-      - { name: unit, type: _types.basics.string, required: false, enum: [ minutes, hours, days ], description: "保留时长单位" }
-      - { name: ttl, type: _types.basics.integer.32, required: false, min: 1, description: "过期时长" }
       - { name: promotable, type: _types.basics.boolean, required: false, default: false, description: "归档能否回迁" }
       - { name: on_conflict, type: _types.basics.string, required: false, enum: [ skip, overwrite, error ], description: "回迁冲突策略" }
       - { name: age_by, type: _types.basics.string, required: false, enum: [ created_at, updated_at ], description: "数据年龄列" }
       - { name: after_unit, type: _types.basics.string, required: false, enum: [ minutes, hours, days ], description: "归档阈值单位" }
       - { name: after, type: _types.basics.integer.32, required: false, min: 1, description: "归档阈值" }
+      - { name: retention, type: _types.basics.boolean, required: false, default: false, description: "是否开启保留" }
+      - { name: unit, type: _types.basics.string, required: false, enum: [ minutes, hours, days ], description: "保留时长单位" }
+      - { name: ttl, type: _types.basics.integer.32, required: false, min: 1, description: "过期时长" }
 
   - name: caches
     type: _types.structures.map<_types.structures.map<_types.structures.object>>

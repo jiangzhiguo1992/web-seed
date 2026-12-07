@@ -16,6 +16,7 @@ import (
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/yamlcmp"
 	"gopkg.in/yaml.v3"
 )
 
@@ -61,7 +62,7 @@ func main() {
 				}
 				os.Exit(1)
 			}
-			if !bytes.Equal(got, out) {
+			if !yamlcmp.Equal(got, out) {
 				fmt.Fprintf(os.Stderr, "gen-openapi: %s is not up to date; run make gen-openapi\n", target)
 				os.Exit(1)
 			}

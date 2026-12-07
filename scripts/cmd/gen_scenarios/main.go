@@ -19,6 +19,7 @@ import (
 	"strings"
 
 	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/yamlcmp"
 	"gopkg.in/yaml.v3"
 )
 
@@ -80,7 +81,7 @@ func main() {
 			if err != nil {
 				fail(fmt.Errorf("%s: %w (run make gen-scenarios)", target.path, err))
 			}
-			if !bytes.Equal(got, target.body) {
+			if !yamlcmp.Equal(got, target.body) {
 				fail(fmt.Errorf("%s is not up to date; run make gen-scenarios", target.path))
 			}
 		}
