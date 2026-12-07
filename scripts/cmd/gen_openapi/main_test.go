@@ -275,7 +275,7 @@ apps:
 mount:
   api_version: v1
   path: /
-  audience: [admin]
+  clients: [admin]
 paths:
   /x:
     get:
@@ -358,7 +358,7 @@ apps:
 mount:
   api_version: v1
   path: /
-  audience: [admin]
+  clients: [admin]
 paths:
   /x:
     get:
@@ -498,7 +498,7 @@ apps:
 mount:
   api_version: `+item.version+`
   path: /
-  audience: [admin]
+  clients: [admin]
 paths:
   /`+item.name+`:
     get:
@@ -556,7 +556,7 @@ apps:
 mount:
   api_version: v1
   path: /
-  audience: [admin]
+  clients: [admin]
 paths:
   /x:
     get:
@@ -616,7 +616,7 @@ apps:
 mount:
   api_version: v1
   path: /
-  audience: [admin]
+  clients: [admin]
 paths:
   /x:
     post:
@@ -680,7 +680,7 @@ apps:
 mount:
   api_version: v1
   path: /
-  audience: [admin]
+  clients: [admin]
 paths:
   /x:
     post:
@@ -759,7 +759,7 @@ apps:
 mount:
   api_version: v1
   path: /
-  audience: [admin]
+  clients: [admin]
 paths:
   /a:
     get:
@@ -780,7 +780,7 @@ errors:
 mount:
   api_version: v1
   path: /
-  audience: [admin]
+  clients: [admin]
 paths:
   /b:
     get:
@@ -867,7 +867,7 @@ apps:
 mount:
   api_version: v1
   path: /
-  audience: [admin]
+  clients: [admin]
 paths:
   /a:
     get:
@@ -956,7 +956,7 @@ apps:
 mount:
   api_version: v1
   path: /
-  audience: [admin]
+  clients: [admin]
 paths:
   /a:
     post:
@@ -1018,7 +1018,7 @@ apps:
 mount:
   api_version: v1
   path: /
-  audience: [admin]
+  clients: [admin]
 paths:
   /admin:
     get:
@@ -1033,7 +1033,7 @@ paths:
 mount:
   api_version: v1
   path: /
-  audience: [user]
+  clients: [user]
 paths:
   /user:
     get:

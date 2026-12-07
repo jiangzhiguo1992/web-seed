@@ -109,7 +109,7 @@ func build(root string) (map[string][]byte, error) {
 		id, _ := doc["id"].(string)
 		if id != "" {
 			mount := openapispec.CollectHTTPMount(doc)
-			fileAudienceByID[id] = mount.Audience
+			fileAudienceByID[id] = mount.Clients
 			fileVersionByID[id] = mount.APIVersion
 			fileStabilityByID[id], _ = doc["stability"].(string)
 			if err := openapispec.NormalizeHTTPDocument(doc, httpTypeResolver(customTypeIdx), false, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes}); err != nil {
@@ -805,7 +805,7 @@ func loadEventPayloads(root string, customTypes map[string]contractspec.CustomVa
 			}
 			name, _ := topic["name"].(string)
 			publish := asMap(topic["publish"])
-			payload := asMap(publish["payload"])
+			payload := eventPayloadSchema(publish["payload"])
 			if name == "" || payload == nil {
 				continue
 			}
@@ -824,6 +824,30 @@ func loadEventPayloads(root string, customTypes map[string]contractspec.CustomVa
 		}
 	}
 	return out, nil
+}
+
+// eventPayloadSchema 把 cap.events topic 的 payload 字段列表归一化为 object schema。
+// dispatch payload 仍是 _types.schemas.* 对象，原样返回。
+func eventPayloadSchema(raw any) map[string]any {
+	if node, ok := raw.(map[string]any); ok {
+		return node
+	}
+	var properties []any
+	for _, rawField := range asList(raw) {
+		field := asMap(rawField)
+		if field == nil {
+			continue
+		}
+		prop := map[string]any{"id": field["id"], "description": field["description"]}
+		if required, ok := field["required"]; ok {
+			prop["required"] = required
+		}
+		if typ, ok := field["type"].(string); ok && typ != "" {
+			prop["schema"] = map[string]any{"type": typ}
+		}
+		properties = append(properties, prop)
+	}
+	return map[string]any{"kind": "_types.schemas.object", "properties": properties}
 }
 
 func renderSchemaNode(node map[string]any, customTypes map[string]contractspec.CustomValueType, enums map[string][]any, known map[string]bool, kinds map[string]contractspec.SchemaKind) (map[string]any, error) {

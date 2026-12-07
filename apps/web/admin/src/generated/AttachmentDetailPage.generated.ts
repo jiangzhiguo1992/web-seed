@@ -247,7 +247,7 @@ export const pageMeta = {
           "summary": "返回附件列表",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.routes.attachment_list"
+            "target": "feature.routes.web-admin.attachment_list"
           },
           "input": [
             {
@@ -336,6 +336,14 @@ export const pageMeta = {
     {
       "name": "load_detail",
       "summary": "加载附件详情",
+      "params": [
+        {
+          "id": "id",
+          "type": "_types.customs.id",
+          "nullable": false,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "attachment",
@@ -353,7 +361,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "params.id",
               "description": "输入 id"
             }
           ],
@@ -364,6 +372,16 @@ export const pageMeta = {
               "nullable": false
             }
           ],
+          "errors": [
+            {
+              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "show": "alert",
+              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
+            }
+          ],
           "goto": "$end"
         }
       ]
@@ -371,6 +389,14 @@ export const pageMeta = {
     {
       "name": "load_download",
       "summary": "加载下载地址",
+      "params": [
+        {
+          "id": "id",
+          "type": "_types.customs.id",
+          "nullable": false,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "signed",
@@ -388,7 +414,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "params.id",
               "description": "输入 id"
             }
           ],
@@ -397,6 +423,24 @@ export const pageMeta = {
               "id": "signed",
               "type": "cap.services.attachment.schemas.SignedURL",
               "nullable": false
+            }
+          ],
+          "errors": [
+            {
+              "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "show": "toast",
+              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "show": "alert",
+              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"

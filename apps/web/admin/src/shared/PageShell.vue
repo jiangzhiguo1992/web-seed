@@ -381,6 +381,11 @@ function resolveFrom(from: string, page: string | null): unknown {
     const params = (local?.params as Record<string, unknown> | undefined) ?? props.routeParams
     return readPath(params, key.slice('params.'.length))
   }
+  if (scope === 'params') {
+    const local = dataFor(page).route as Record<string, unknown> | undefined
+    const params = (local?.params as Record<string, unknown> | undefined) ?? props.routeParams
+    return readPath(params, key)
+  }
   return readPath(contextValue(scope, page), key)
 }
 

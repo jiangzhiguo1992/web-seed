@@ -155,6 +155,7 @@ do_not: []
 info:
   name: scaffold
   summary: "x"
+  clients: [web-admin]
   params: {}
   returns: {}
   routes:
@@ -313,6 +314,7 @@ do_not: []
 info:
   name: scaffold
   summary: "x"
+  clients: [web-admin]
   params: {}
   returns: {}
   routes:
@@ -433,7 +435,7 @@ do_not:
 mount:
   api_version: v1
   path: /scaffold
-  audience: [ admin ]
+  clients: [ admin ]
 paths:
   /admin:
     get:
@@ -473,7 +475,7 @@ paths:
 	}
 	replaceFile("contracts/project.yaml", "      - cap.protocols.http.account", "      - cap.protocols.http.account\n      - cap.protocols.http.scaffold")
 	replaceFile("contracts/platform/security/access.yaml", "bindings:\n", "bindings:\n  - { target: cap.services.scaffold.services.get, audit: true }\n")
-	replaceFile("contracts/features/routes.yaml", "\nredirects:", "\n  - id: scaffold\n    path: /scaffold\n    name: scaffold\n    page: feature.pages.scaffold\n    layout: default\n    permission: null\n\nredirects:")
+	replaceFile("contracts/features/routes.yaml", "web-admin:\n", "web-admin:\n  - {id: scaffold, path: /scaffold, page: feature.pages.scaffold}\n")
 
 	indexPath := filepath.Join(tmp, "contracts/index.yaml")
 	indexBytes, err := os.ReadFile(indexPath)
@@ -629,7 +631,7 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 	var unexpected []string
 	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}) {
 		// 骨架故意保留 TODO capability/operation 占位；跨引用解析留给人工替换。
-		if strings.Contains(err, "unknown capability") || strings.Contains(err, "unknown operation") || strings.Contains(err, "unknown flow operation") || strings.Contains(err, "unknown route feature.routes.routes.todo") || strings.Contains(err, "has no http operation") || strings.Contains(err, "route page must be mounted") || strings.Contains(err, "non-route page must be opened") ||
+		if strings.Contains(err, "unknown capability") || strings.Contains(err, "unknown operation") || strings.Contains(err, "unknown flow operation") || strings.Contains(err, "unknown route feature.routes.web-admin.todo") || strings.Contains(err, "has no http operation") || strings.Contains(err, "route page must be mounted") || strings.Contains(err, "non-route page must be opened") ||
 			strings.Contains(err, "is not returned by cap.services.todo") || strings.Contains(err, "is not returned by") ||
 			strings.Contains(err, "is not consumed by any call step") ||
 			strings.Contains(err, "is not consumed by any ui.fields[].bind.read") {

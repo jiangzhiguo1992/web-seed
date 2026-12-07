@@ -1,6 +1,75 @@
 package check
 
-import "sort"
+import (
+	"path/filepath"
+	"sort"
+)
+
+// loadPageIndex 解析全部页面为索引；幂等，供 flows/scenario/routes 复用。
+func (c *Checker) loadPageIndex() map[string]*pageInfo {
+	if c.pages != nil {
+		return c.pages
+	}
+	c.pages = map[string]*pageInfo{}
+	schema, err := c.loadSchemaByType("feature.pages")
+	if err != nil {
+		return c.pages
+	}
+	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
+		doc, err := loadYAML(file)
+		if err != nil {
+			continue
+		}
+		id, _ := doc["id"].(string)
+		if id == "" {
+			continue
+		}
+		c.pages[id] = buildPageInfo(id, doc)
+	}
+	return c.pages
+}
+
+// routeEntry 是 feature.routes 中一个 client 下的一条路由。
+type routeEntry struct {
+	Client string
+	Item   map[string]any
+}
+
+// rootMapEntries 返回 root_map 字段展开在文档顶层的键值；值按字段的 list 类型校验。
+func rootMapEntries(doc map[string]any, fields []Field) map[string][]any {
+	known := map[string]bool{}
+	for _, f := range fields {
+		if !f.RootMap {
+			known[f.Name] = true
+		}
+	}
+	out := map[string][]any{}
+	for key, raw := range doc {
+		if known[key] {
+			continue
+		}
+		out[key] = asList(raw)
+	}
+	return out
+}
+
+// webRouteClients 读取 project.yaml 中 kind=web 且 routes=feature.routes 的应用。
+func (c *Checker) webRouteClients() map[string]bool {
+	doc, err := loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
+	if err != nil {
+		return nil
+	}
+	out := map[string]bool{}
+	for name, raw := range asMapValue(doc["apps"]) {
+		app, _ := asMap(raw)
+		kind, _ := app["kind"].(string)
+		routes, _ := app["routes"].(string)
+		if kind == "web" && routes == "feature.routes" {
+			out[name] = true
+		}
+	}
+	return out
+}
 
 // pageActionOperationIDs 返回动作引用的 flow operation 去重列表。
 func (c *Checker) pageActionOperationIDs(pi *pageInfo, action pageActionInfo) []string {

@@ -7,13 +7,14 @@ do_not:
 info:
   name: attachment_list
   summary: "附件列表页"
+  clients: [web-admin]
   params:
     default:
       - {id: id, type: _types.customs.id, required: true, description: "所属账号 ID"}
   returns: {}
   routes:
     inbound:
-      - {from: feature.pages.attachment_detail.actions.delete, value: default}
+      - {action: feature.pages.attachment_detail.actions.delete, value: default}
     outbound: []
   topics: []
   inits:
@@ -62,7 +63,8 @@ sources:
 actions:
   load_list:
     summary: "加载附件列表"
-    params: []
+    params:
+      - {id: id, type: _types.customs.id, nullable: false, description: "页面参数 id"}
     returns:
       - {id: page, type: cap.services.attachment.schemas.AttachmentPage, value: step.load.output.page, nullable: false, description: "动作产出 page"}
     steps:
@@ -71,7 +73,7 @@ actions:
         summary: "加载附件列表"
         input:
           - {id: owner_table_name, value: query.owner_table_name, description: "输入 owner_table_name", default: account}
-          - {id: owner_id, value: route.params.id, description: "输入 owner_id"}
+          - {id: owner_id, value: params.id, description: "输入 owner_id"}
           - {id: purpose, value: query.purpose, description: "输入 purpose"}
           - {id: offset, value: query.offset, description: "输入 offset", default: 0}
           - {id: limit, value: query.limit, description: "输入 limit", default: 20}

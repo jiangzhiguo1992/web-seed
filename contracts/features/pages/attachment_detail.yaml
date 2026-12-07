@@ -7,6 +7,7 @@ do_not:
 info:
   name: attachment_detail
   summary: "附件详情页"
+  clients: [web-admin]
   params:
     default:
       - {id: id, type: _types.customs.id, required: true, description: "附件 ID"}
@@ -77,7 +78,8 @@ sources:
 actions:
   load_detail:
     summary: "加载附件详情"
-    params: []
+    params:
+      - {id: id, type: _types.customs.id, nullable: false, description: "页面参数 id"}
     returns:
       - {id: attachment, type: data.entities.attachment, value: step.load.output.attachment, nullable: false, description: "动作产出 attachment"}
     steps:
@@ -85,15 +87,20 @@ actions:
         kind: operations
         summary: "加载附件详情"
         input:
-          - {id: id, value: route.params.id, description: "输入 id"}
+          - {id: id, value: params.id, description: "输入 id"}
         output:
           - {id: attachment, type: data.entities.attachment, nullable: false}
-        errors: []
+        errors:
+          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+            show: alert
+            description: "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
+            sources: [self]
         operation: feature.flows.attachment.operations.get
         goto: $end
   load_download:
     summary: "加载下载地址"
-    params: []
+    params:
+      - {id: id, type: _types.customs.id, nullable: false, description: "页面参数 id"}
     returns:
       - {id: signed, type: cap.services.attachment.schemas.SignedURL, value: step.load.output.signed, nullable: false, description: "动作产出 signed"}
     steps:
@@ -101,10 +108,18 @@ actions:
         kind: operations
         summary: "加载下载地址"
         input:
-          - {id: id, value: route.params.id, description: "输入 id"}
+          - {id: id, value: params.id, description: "输入 id"}
         output:
           - {id: signed, type: cap.services.attachment.schemas.SignedURL, nullable: false}
-        errors: []
+        errors:
+          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+            show: toast
+            description: "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
+            sources: [self]
+          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+            show: alert
+            description: "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
+            sources: [self]
         operation: feature.flows.attachment.operations.download
         goto: $end
   complete:
@@ -220,5 +235,5 @@ actions:
           - {id: id, value: page.detail.owner_id, description: "输入 id"}
         output: []
         errors: []
-        views: {kind: navigate, target: feature.routes.routes.attachment_list}
+        views: {kind: navigate, target: feature.routes.web-admin.attachment_list}
         goto: $end

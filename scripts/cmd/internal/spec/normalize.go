@@ -71,7 +71,7 @@ func CollectHTTPOperationMeta(doc map[string]any) map[string]HTTPOperationMeta {
 type HTTPMount struct {
 	APIVersion string
 	Path       string
-	Audience   []string
+	Clients    []string
 }
 
 // CollectHTTPMount 在 NormalizeHTTPDocument 之前读取 mount。
@@ -83,9 +83,9 @@ func CollectHTTPMount(doc map[string]any) HTTPMount {
 	out := HTTPMount{}
 	out.APIVersion, _ = mount["api_version"].(string)
 	out.Path, _ = mount["path"].(string)
-	for _, raw := range asList(mount["audience"]) {
+	for _, raw := range asList(mount["clients"]) {
 		if value, ok := raw.(string); ok {
-			out.Audience = append(out.Audience, value)
+			out.Clients = append(out.Clients, value)
 		}
 	}
 	return out

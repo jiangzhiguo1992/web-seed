@@ -7,12 +7,13 @@ do_not:
 info:
   name: dictionary_list
   summary: "字典列表页"
+  clients: [web-admin]
   params:
     default: []
   returns: {}
   routes:
     inbound:
-      - {from: feature.pages.dictionary_detail.actions.delete, value: default}
+      - {action: feature.pages.dictionary_detail.actions.delete, value: default}
     outbound: []
   topics: []
   inits:

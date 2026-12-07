@@ -9,13 +9,14 @@ do_not:
 info:
   name: account_detail
   summary: "账号详情页"
+  clients: [web-admin]
   params:
     default:
       - {id: id, type: _types.customs.id, required: true, description: "账号 ID"}
   returns: {}
   routes:
     inbound:
-      - {from: feature.pages.account_create.actions.submit, value: default}
+      - {action: feature.pages.account_create.actions.submit, value: default}
     outbound: []
   topics:
     - {id: account_deleted, consumer: feature.pages.account_detail.actions.refresh_after_delete}
@@ -62,39 +63,12 @@ ui:
     - id: detail_error
       summary: "提示：detail_error"
       widget: _widgets.feedback.alert.variants.error
-      states:
-        page:
-          initial: idle
-          effects:
-            on_changed:
-              idle: []
-              loading: []
-              error: []
-              forbidden: []
     - id: detail_forbidden
       summary: "提示：detail_forbidden"
       widget: _widgets.feedback.alert.variants.forbidden
-      states:
-        page:
-          initial: idle
-          effects:
-            on_changed:
-              idle: []
-              loading: []
-              error: []
-              forbidden: []
     - id: loading_skeleton
       summary: "骨架屏：loading_skeleton"
       widget: _widgets.feedback.skeleton.variants.detail
-      states:
-        page:
-          initial: idle
-          effects:
-            on_changed:
-              idle: []
-              loading: []
-              error: []
-              forbidden: []
     - id: detail_fields
       summary: "详情展示：detail_fields"
       widget: _widgets.display.detail.variants.default
@@ -147,7 +121,8 @@ sources:
 actions:
   load_detail:
     summary: "加载账号详情"
-    params: []
+    params:
+      - {id: id, type: _types.customs.id, nullable: false, description: "页面参数 id"}
     returns:
       - {id: account, type: data.entities.account, value: step.load.output.account, nullable: false, description: "动作产出 account"}
     steps:
@@ -155,10 +130,18 @@ actions:
         kind: operations
         summary: "加载账号详情"
         input:
-          - {id: id, value: route.params.id, description: "输入 id"}
+          - {id: id, value: params.id, description: "输入 id"}
         output:
           - {id: account, type: data.entities.account, nullable: false}
-        errors: []
+        errors:
+          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            show: alert
+            description: "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND"
+            sources: [self]
+          - error: platform.errors.common.errors.COMMON_FORBIDDEN
+            show: alert
+            description: "错误 platform.errors.common.errors.COMMON_FORBIDDEN"
+            sources: [self]
         operation: feature.flows.account.operations.view
         goto: $end
   edit:
@@ -188,6 +171,10 @@ actions:
           - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             show: field
             description: "字段 nickname"
+            sources: [self]
+          - error: platform.errors.common.errors.COMMON_FORBIDDEN
+            show: alert
+            description: "错误 platform.errors.common.errors.COMMON_FORBIDDEN"
             sources: [self]
         operation: feature.flows.account.operations.update
         goto: $end
@@ -300,6 +287,10 @@ actions:
             show: alert
             description: "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
             sources: [self]
+          - error: platform.errors.common.errors.COMMON_INTERNAL
+            show: alert
+            description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
+            sources: [self]
         operation: feature.flows.account.operations.delete
         goto: navigate
       - id: navigate
@@ -308,7 +299,7 @@ actions:
         input: []
         output: []
         errors: []
-        views: {kind: navigate, target: feature.routes.routes.account_list}
+        views: {kind: navigate, target: feature.routes.web-admin.account_list}
         goto: $end
   lifecycle_created:
     summary: "详情创建后刷新 detail"

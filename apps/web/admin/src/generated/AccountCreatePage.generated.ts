@@ -157,7 +157,7 @@ export const pageMeta = {
           "summary": "进入账号详情",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.routes.account_detail"
+            "target": "feature.routes.web-admin.account_detail"
           },
           "input": [
             {

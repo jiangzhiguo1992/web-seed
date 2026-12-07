@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 // 组件层验收：Table 渲染语义表格；Dialog 由 Reka UI 管理打开/关闭与焦点返回。
 test('ui-kit table and dialog', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/e2e/ui.html')
 
   const table = page.getByRole('table', { name: '账号列表' })
   await expect(table).toBeVisible()
@@ -24,7 +24,7 @@ test('ui-kit table and dialog', async ({ page }) => {
 
 // Select / Tabs / Toast：验证 Reka UI 行为与契约视觉的组合。
 test('ui-kit select, tabs and toast', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/e2e/ui.html')
 
   const select = page.getByRole('combobox', { name: '角色' })
   await select.click()
@@ -39,7 +39,7 @@ test('ui-kit select, tabs and toast', async ({ page }) => {
 })
 
 test('ui-kit data grid selection', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/e2e/ui.html')
 
   const grid = page.getByRole('grid', { name: '可选账号' })
   await expect(grid).toBeVisible()
@@ -53,7 +53,7 @@ test('ui-kit data grid selection', async ({ page }) => {
 })
 
 test('ui-kit data grid keyboard and range selection', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/e2e/ui.html')
 
   const grid = page.getByRole('grid', { name: '可选账号' })
   await grid.locator('tbody tr').first().focus()
@@ -72,7 +72,7 @@ test('ui-kit data grid keyboard and range selection', async ({ page }) => {
 })
 
 test('ui-kit toast pauses while hovered', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/e2e/ui.html')
   await page.getByRole('button', { name: '显示提示' }).click()
 
   const status = page.getByRole('status').filter({ hasText: '已保存' })
@@ -87,7 +87,7 @@ test('ui-kit toast pauses while hovered', async ({ page }) => {
 
 // 基础样式组件：Tooltip / Popover / Drawer / Switch / Progress / Spinner。
 test('ui-kit tooltip, popover, drawer, switch, progress, spinner', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/e2e/ui.html')
 
   await page.getByRole('button', { name: '悬停提示' }).hover()
   await expect(page.getByRole('tooltip')).toContainText('工具提示内容')
@@ -117,7 +117,7 @@ test('ui-kit tooltip, popover, drawer, switch, progress, spinner', async ({ page
 
 // 基础展示组件：Avatar / Badge / Breadcrumb / DropdownMenu。
 test('ui-kit avatar, badge, breadcrumb and dropdown menu', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/e2e/ui.html')
 
   await expect(page.getByRole('navigation', { name: '面包屑' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: '面包屑' }).getByText('账号')).toBeVisible()

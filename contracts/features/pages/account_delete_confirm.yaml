@@ -8,6 +8,7 @@ do_not:
 info:
   name: account_delete_confirm
   summary: "删除账号确认弹窗"
+  clients: [web-admin]
   params:
     default:
       - {id: id, type: _types.customs.id, required: true, description: "账号 ID"}
@@ -15,9 +16,10 @@ info:
     default: []
   routes:
     inbound:
-      - { from: feature.pages.account_detail.actions.open_delete_confirm, value: default }
+      - {action: feature.pages.account_detail.actions.open_delete_confirm, value: default}
     outbound:
-      - { to: feature.pages.account_detail.actions.open_delete_confirm, value: default }
+      - {action: feature.pages.account_delete_confirm.actions.cancel.steps.close, value: default}
+      - {action: feature.pages.account_delete_confirm.actions.confirm.steps.close, value: default}
   topics: []
   inits: []
 ui:
@@ -55,27 +57,9 @@ ui:
     - id: dialog_error
       summary: "提示：dialog_error"
       widget: _widgets.feedback.alert.variants.error
-      states:
-        page:
-          initial: idle
-          effects:
-            on_changed:
-              idle: []
-              loading: []
-              error: []
-              forbidden: []
     - id: dialog_forbidden
       summary: "提示：dialog_forbidden"
       widget: _widgets.feedback.alert.variants.forbidden
-      states:
-        page:
-          initial: idle
-          effects:
-            on_changed:
-              idle: []
-              loading: []
-              error: []
-              forbidden: []
 sources: {}
 actions:
   cancel:
@@ -114,6 +98,10 @@ actions:
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             show: alert
             description: "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
+            sources: [self]
+          - error: platform.errors.common.errors.COMMON_INTERNAL
+            show: alert
+            description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
             sources: [self]
         operation: feature.flows.account.operations.delete
         goto: notify

@@ -7,15 +7,16 @@ do_not:
 info:
   name: attachment_upload
   summary: "附件上传弹窗"
+  clients: [web-admin]
   params:
     default: []
   returns:
     default: []
   routes:
     inbound:
-      - { from: feature.pages.attachment_list.actions.open_upload, value: default }
+      - {action: feature.pages.attachment_list.actions.open_upload, value: default}
     outbound:
-      - { to: feature.pages.attachment_list.actions.open_upload, value: default }
+      - {action: feature.pages.attachment_upload.actions.submit.steps.close, value: default}
   topics: []
   inits: []
 ui:

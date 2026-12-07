@@ -75,11 +75,11 @@ actions:
   go:
     summary: "go"
     steps:
-      - {id: nav, kind: views, summary: "nav", views: {kind: navigate, target: feature.routes.routes.detail}, goto: $end}
+      - {id: nav, kind: views, summary: "nav", views: {kind: navigate, target: feature.routes.web-admin.detail}, goto: $end}
 `))
 	c := &Checker{
 		pages:           map[string]*pageInfo{"feature.pages.detail": target},
-		pageRouteByPage: map[string]string{"feature.pages.detail": "feature.routes.routes.detail"},
+		pageRouteByPage: map[string]string{"feature.pages.detail": "feature.routes.web-admin.detail"},
 	}
 	c.checkPageActionSteps("x.yaml", pi)
 	mustContainRule(t, c.errs, "page-action-effects")
@@ -111,20 +111,14 @@ ui:
   body:
     - id: body_layout
       widget: _widgets.layout.flex.variants.column
-      container: flex
+      container: {scroll: none, overflow: clip, stretch: false, items: [{id: inner_layout, layout: row}]}
       children:
         - id: inner_layout
           widget: _widgets.layout.flex.variants.row
-          container: flex
+          container: {scroll: none, overflow: clip, stretch: false, items: [{id: title_copy, layout: fill}]}
           children:
             - id: title_copy
               widget: _widgets.display.text.variants.body
-              states:
-                panel:
-                  initial: hidden
-                  effects:
-                    on_changed: {hidden: [], shown: []}
-                    description: {hidden: "隐藏", shown: "显示"}
               triggers:
                 - {event: click, action: open, summary: "打开"}
 `))
@@ -137,12 +131,8 @@ ui:
 	if len(pi.Widgets["title_copy"].Triggers) != 1 {
 		t.Fatalf("nested trigger not parsed: %#v", pi.Widgets["title_copy"])
 	}
-	state, ok := pi.Widgets["title_copy"].States["panel"]
-	if !ok {
-		t.Fatalf("nested states not parsed: %#v", pi.Widgets["title_copy"].States)
-	}
-	if _, ok := state.OnChanged["shown"]; !ok {
-		t.Fatalf("state effects not parsed: %#v", state.OnChanged)
+	if pi.Widgets["body_layout"].Container == nil || pi.Widgets["inner_layout"].Container == nil {
+		t.Fatal("nested container not parsed")
 	}
 }
 
@@ -273,7 +263,7 @@ actions:
   go:
     summary: "go"
     steps:
-      - {id: nav, kind: views, summary: "nav", views: {kind: navigate, target: feature.routes.routes.x}, goto: $end}
+      - {id: nav, kind: views, summary: "nav", views: {kind: navigate, target: feature.routes.web-admin.x}, goto: $end}
 `))
 	c := &Checker{}
 	c.checkPageWidgets("x.yaml", nil, pi)
@@ -427,7 +417,7 @@ ui:
   body:
     - id: layout
       widget: _widgets.layout.flex.variants.column
-      container: [{id: detail, layout: "x"}]
+      container: {scroll: none, overflow: clip, stretch: false, items: [{id: detail, layout: "x"}]}
       children:
         - id: detail
           widget: _widgets.display.detail.variants.default

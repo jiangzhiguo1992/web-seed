@@ -142,6 +142,14 @@ export const pageMeta = {
     {
       "name": "load_list",
       "summary": "加载附件列表",
+      "params": [
+        {
+          "id": "id",
+          "type": "_types.customs.id",
+          "nullable": false,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "page",
@@ -165,7 +173,7 @@ export const pageMeta = {
             },
             {
               "id": "owner_id",
-              "value": "route.params.id",
+              "value": "params.id",
               "description": "输入 owner_id"
             },
             {

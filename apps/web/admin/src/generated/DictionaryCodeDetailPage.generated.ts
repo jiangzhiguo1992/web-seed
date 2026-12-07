@@ -78,6 +78,14 @@ export const pageMeta = {
     {
       "name": "load_detail",
       "summary": "加载字典详情",
+      "params": [
+        {
+          "id": "code",
+          "type": "_types.basics.string",
+          "nullable": false,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "dictionary",
@@ -95,7 +103,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "code",
-              "value": "route.params.code",
+              "value": "params.code",
               "description": "输入 code"
             }
           ],
@@ -104,6 +112,16 @@ export const pageMeta = {
               "id": "dictionary",
               "type": "data.entities.dictionary",
               "nullable": false
+            }
+          ],
+          "errors": [
+            {
+              "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "show": "alert",
+              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"

@@ -20,8 +20,6 @@ const copyTexts: Record<string, string> = {
 }
 
 const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
-  "dialog_error": {"page":{"initial":"idle","effects":{"onChanged":{"error":[],"forbidden":[],"idle":[],"loading":[]}}}},
-  "dialog_forbidden": {"page":{"initial":"idle","effects":{"onChanged":{"error":[],"forbidden":[],"idle":[],"loading":[]}}}},
 }
 
 const widgetVisible: Record<string, boolean> = {
@@ -52,34 +50,6 @@ export const pageMeta = {
       "permissions": [
         "platform.security.permissions.permissions.account_delete"
       ]
-    }
-  },
-  "widgetStates": {
-    "dialog_error": {
-      "page": {
-        "initial": "idle",
-        "effects": {
-          "onChanged": {
-            "error": [],
-            "forbidden": [],
-            "idle": [],
-            "loading": []
-          }
-        }
-      }
-    },
-    "dialog_forbidden": {
-      "page": {
-        "initial": "idle",
-        "effects": {
-          "onChanged": {
-            "error": [],
-            "forbidden": [],
-            "idle": [],
-            "loading": []
-          }
-        }
-      }
     }
   },
   "actions": [
@@ -135,6 +105,14 @@ export const pageMeta = {
               "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
               "show": "alert",
               "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.common.errors.COMMON_INTERNAL",
+              "show": "alert",
+              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
               "sources": [
                 "self"
               ]

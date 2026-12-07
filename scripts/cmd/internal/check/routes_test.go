@@ -12,49 +12,44 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-page: account_list
-presentation: route
+info:
+  name: account_list
+  summary: "x"
+  clients: [web-admin]
+  params: {}
+  returns: {}
+  routes: {inbound: [], outbound: []}
+  topics: []
+  inits: []
 `)
 	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-app: web/admin
-layout: { default: default, auth: blank }
-routes:
-  - id: feature.routes.routes.account_list
-    path: /account
-    name: account-list
-    page: feature.pages.account_list
-    layout: default
-    permission: platform.security.permissions.missing
-    meta: { public: true }
-  - id: feature.routes.routes.missing
-    path: /missing
-    name: missing
-    page: feature.pages.missing
-    layout: default
 redirects:
   - { from: /, to: /account }
-not_found: { page: feature.pages.missing, layout: default }
+not_found: feature.pages.missing
+web-admin:
+  - {id: account_list, path: /account, page: feature.pages.account_list}
+  - {id: missing, path: /missing, page: feature.pages.missing}
+web-other:
+  - {id: orphan, path: /orphan, page: feature.pages.missing}
+`)
+	writeCapFile(t, root, "contracts/project.yaml", `apps:
+  web-admin: { kind: web, routes: feature.routes }
 `)
 	copyMeta(t, root, "feature.routes")
 	copyMeta(t, root, "feature.pages")
-	writeCapFile(t, root, "contracts/platform/security/permissions.yaml", `id: platform.security.permissions
-summary: "x"
-schema_version: 1
-stability: draft
-do_not: []
-permissions: []
-`)
-	writeCapFile(t, root, "contracts/index.yaml", `entries:
-  - { id: feature.routes, consumers: [ web/other ] }
-`)
 	c := &Checker{root: root}
 	c.checkFeatureRoutes()
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"unknown permission", "public route must not declare permission", "app web/admin is not in contracts/index.yaml", "unknown page feature.pages.missing", "unknown not_found page", "[route-structure]", "[route-redirect]"} {
+	for _, want := range []string{
+		"client web-other must be a project.yaml web app",
+		"unknown page feature.pages.missing",
+		"unknown not_found page feature.pages.missing",
+		"[route-structure]", "[route-redirect]",
+	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
@@ -85,7 +80,7 @@ func TestPageActionEffects(t *testing.T) {
 		"actions": map[string]any{
 			"go": map[string]any{
 				"steps": []any{
-					map[string]any{"id": "nav", "kind": "views", "summary": "nav", "views": map[string]any{"kind": "navigate", "target": "feature.routes.routes.missing"}, "goto": "$end"},
+					map[string]any{"id": "nav", "kind": "views", "summary": "nav", "views": map[string]any{"kind": "navigate", "target": "feature.routes.web-admin.missing"}, "goto": "$end"},
 					map[string]any{"id": "open", "kind": "views", "summary": "open", "views": map[string]any{"kind": "open_page", "target": "feature.pages.missing"}, "goto": "$end"},
 					map[string]any{"id": "refresh", "kind": "views", "summary": "refresh", "views": map[string]any{"kind": "refresh", "target": "missing"}, "goto": "$end"},
 					map[string]any{"id": "close", "kind": "views", "summary": "close", "views": map[string]any{"kind": "close_page"}, "goto": "$end"},

@@ -189,6 +189,14 @@ export const pageMeta = {
               "sources": [
                 "self"
               ]
+            },
+            {
+              "error": "platform.errors.common.errors.COMMON_INTERNAL",
+              "show": "alert",
+              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"
@@ -293,6 +301,22 @@ export const pageMeta = {
               "sources": [
                 "self"
               ]
+            },
+            {
+              "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
+              "show": "field",
+              "description": "错误 platform.errors.auth.errors.AUTH_EMAIL_INVALID",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.common.errors.COMMON_INTERNAL",
+              "show": "alert",
+              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "navigate"
@@ -303,7 +327,7 @@ export const pageMeta = {
           "summary": "进入账号列表",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.routes.account_list"
+            "target": "feature.routes.web-admin.account_list"
           },
           "goto": "$end"
         }
@@ -413,6 +437,46 @@ export const pageMeta = {
               "error": "platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED",
               "show": "inline",
               "description": "错误 platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "show": "toast",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
+              "show": "field",
+              "description": "错误 platform.errors.auth.errors.AUTH_EMAIL_INVALID",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
+              "show": "field",
+              "description": "错误 platform.errors.auth.errors.AUTH_PHONE_INVALID",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.common.errors.COMMON_INTERNAL",
+              "show": "alert",
+              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
+              "show": "field",
+              "description": "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
               "sources": [
                 "self"
               ]

@@ -278,6 +278,9 @@ type Field struct {
 	NodeFields []Field `yaml:"-"`
 	// Unordered 标记运行时注入的字段（如类型族参数），不参与模板顺序校验。
 	Unordered bool `yaml:"-"`
+	// RootMap 标记“键直接展开在文档顶层”的 map 字段：字段名不是 YAML 键，
+	// 顶层未声明的键按 KeyPatterns 校验，值按该字段的 Type/ItemFields 校验。
+	RootMap bool `yaml:"root_map"`
 }
 
 // LoadSchemaByType 在 contracts/_meta/*.yaml 中按 id=meta.<type> 查找 meta。

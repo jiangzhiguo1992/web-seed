@@ -8,14 +8,15 @@ do_not:
 info:
   name: account_list
   summary: "账号列表页"
+  clients: [web-admin]
   params:
     default: []
   returns: {}
   routes:
     inbound:
-      - {from: feature.pages.account_detail.actions.delete, value: default}
-      - {from: feature.pages.login.actions.submit, value: default}
-      - {from: feature.pages.not_found.actions.back_home, value: default}
+      - {action: feature.pages.account_detail.actions.delete, value: default}
+      - {action: feature.pages.login.actions.submit, value: default}
+      - {action: feature.pages.not_found.actions.back_home, value: default}
     outbound: []
   topics: []
   inits:
@@ -122,7 +123,7 @@ actions:
         input: []
         output: []
         errors: []
-        views: {kind: navigate, target: feature.routes.routes.account_create}
+        views: {kind: navigate, target: feature.routes.web-admin.account_create}
         goto: $end
   activate:
     summary: "激活账号"
@@ -183,6 +184,10 @@ actions:
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             show: toast
             description: "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
+            sources: [self]
+          - error: platform.errors.common.errors.COMMON_INTERNAL
+            show: alert
+            description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
             sources: [self]
         operation: feature.flows.account.operations.delete
         goto: $end

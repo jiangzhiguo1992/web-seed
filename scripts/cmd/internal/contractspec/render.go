@@ -977,19 +977,21 @@ type eventSubscribeScaffold struct {
 }
 
 type eventPublishScaffold struct {
-	Payload   eventPayloadScaffold `yaml:"payload"`
-	EmittedBy []string             `yaml:"emitted_by"`
+	Payload   []eventPayloadFieldScaffold `yaml:"payload"`
+	EmittedBy []string                    `yaml:"emitted_by"`
 }
 
-type eventPayloadScaffold struct {
-	Kind       string                    `yaml:"kind"`
-	Properties []servicePropertyScaffold `yaml:"properties"`
+type eventPayloadFieldScaffold struct {
+	ID          string `yaml:"id"`
+	Type        string `yaml:"type"`
+	Required    bool   `yaml:"required"`
+	Description string `yaml:"description"`
 }
 
 type httpMountScaffold struct {
 	APIVersion string   `yaml:"api_version"`
 	Path       string   `yaml:"path"`
-	Audience   []string `yaml:"audience"`
+	Clients    []string `yaml:"clients"`
 }
 
 type httpResponseScaffold struct {
@@ -1355,15 +1357,12 @@ func RenderEvents(s *Schema, name, module, summary string) ([]byte, error) {
 			Summary:    "TODO: 主题说明",
 			Idempotent: false,
 			Publish: eventPublishScaffold{
-				Payload: eventPayloadScaffold{
-					Kind: "_types.schemas.object",
-					Properties: []servicePropertyScaffold{{
-						Name:        "id",
-						Schema:      serviceSchemaScaffold{Type: "_types.customs.id"},
-						Required:    true,
-						Description: "TODO: id 说明",
-					}},
-				},
+				Payload: []eventPayloadFieldScaffold{{
+					ID:          "id",
+					Type:        "_types.customs.id",
+					Required:    true,
+					Description: "TODO: id 说明",
+				}},
 				EmittedBy: []string{},
 			},
 			Subscribe: []eventSubscribeScaffold{{
@@ -1449,7 +1448,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		Stability:     scaffoldStability,
 		DoNot:         []string{},
 		OwnerModule:   module,
-		Mount:         httpMountScaffold{APIVersion: "v1", Path: "/", Audience: []string{"admin"}},
+		Mount:         httpMountScaffold{APIVersion: "v1", Path: "/", Clients: []string{"admin"}},
 		Paths:         map[string]any{path: map[string]any{httpMethod: op}},
 	}
 	b, err := marshal2(doc)

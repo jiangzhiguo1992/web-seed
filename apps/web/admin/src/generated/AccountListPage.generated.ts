@@ -178,7 +178,7 @@ export const pageMeta = {
           "summary": "进入新建账号页",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.routes.account_create"
+            "target": "feature.routes.web-admin.account_create"
           },
           "goto": "$end"
         }
@@ -221,6 +221,14 @@ export const pageMeta = {
               "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
               "show": "toast",
               "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.common.errors.COMMON_INTERNAL",
+              "show": "alert",
+              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
               "sources": [
                 "self"
               ]

@@ -21,6 +21,7 @@ type pageFileScaffold struct {
 type pageInfoScaffold struct {
 	Name    string              `yaml:"name"`
 	Summary string              `yaml:"summary"`
+	Clients []string            `yaml:"clients"`
 	Params  map[string][]any    `yaml:"params"`
 	Returns map[string][]any    `yaml:"returns"`
 	Routes  pageRoutesScaffold  `yaml:"routes"`
@@ -125,17 +126,16 @@ type pageWhenBranchScaffold struct {
 }
 
 type pageWidgetScaffold struct {
-	ID          string                       `yaml:"id"`
-	Summary     string                       `yaml:"summary"`
-	Widget      string                       `yaml:"widget"`
-	Visible     string                       `yaml:"visible,omitempty"`
-	OnCreated   string                       `yaml:"on_created,omitempty"`
-	OnDestroyed string                       `yaml:"on_destroyed,omitempty"`
-	Props       []pagePropScaffold           `yaml:"props,omitempty"`
-	Triggers    []pageTriggerScaffold        `yaml:"triggers,omitempty"`
-	States      map[string]pageStateScaffold `yaml:"states,omitempty"`
-	Container   []pageContainerScaffold      `yaml:"container,omitempty"`
-	Children    []pageWidgetScaffold         `yaml:"children,omitempty"`
+	ID          string                 `yaml:"id"`
+	Summary     string                 `yaml:"summary"`
+	Widget      string                 `yaml:"widget"`
+	Visible     string                 `yaml:"visible,omitempty"`
+	OnCreated   string                 `yaml:"on_created,omitempty"`
+	OnDestroyed string                 `yaml:"on_destroyed,omitempty"`
+	Props       []pagePropScaffold     `yaml:"props,omitempty"`
+	Triggers    []pageTriggerScaffold  `yaml:"triggers,omitempty"`
+	Container   *pageContainerScaffold `yaml:"container,omitempty"`
+	Children    []pageWidgetScaffold   `yaml:"children,omitempty"`
 }
 
 type pagePropScaffold struct {
@@ -154,17 +154,14 @@ type pagePropFieldScaffold struct {
 	Secret       bool   `yaml:"secret,omitempty"`
 }
 
-type pageStateScaffold struct {
-	Initial string                   `yaml:"initial"`
-	Effects pageStateEffectsScaffold `yaml:"effects"`
-}
-
-type pageStateEffectsScaffold struct {
-	OnChanged   map[string][]string `yaml:"on_changed"`
-	Description map[string]string   `yaml:"description,omitempty"`
-}
-
 type pageContainerScaffold struct {
+	Scroll   string                      `yaml:"scroll"`
+	Overflow string                      `yaml:"overflow"`
+	Stretch  bool                        `yaml:"stretch"`
+	Items    []pageContainerItemScaffold `yaml:"items"`
+}
+
+type pageContainerItemScaffold struct {
 	ID     string `yaml:"id"`
 	Layout string `yaml:"layout"`
 }
@@ -194,7 +191,7 @@ func validatePageScaffoldInput(s *Schema, name, summary string) error {
 		return err
 	}
 	if err := requireSupportedAt(s, []string{"info"}, map[string]bool{
-		"name": true, "summary": true, "params": true, "returns": true,
+		"name": true, "summary": true, "clients": true, "params": true, "returns": true,
 		"routes": true, "topics": true, "inits": true,
 	}, "feature.pages.info"); err != nil {
 		return err
@@ -222,7 +219,7 @@ func validatePageScaffoldInput(s *Schema, name, summary string) error {
 	if err := requireSupportedAt(s, []string{"ui", "header"}, map[string]bool{
 		"id": true, "summary": true, "widget": true, "visible": true,
 		"on_created": true, "on_destroyed": true, "props": true,
-		"triggers": true, "states": true, "container": true, "children": true,
+		"triggers": true, "container": true, "children": true,
 	}, "feature.pages.ui.header"); err != nil {
 		return err
 	}
@@ -240,16 +237,6 @@ func validatePageScaffoldInput(s *Schema, name, summary string) error {
 	if err := requireSupportedAt(s, []string{"ui", "header", "triggers"}, map[string]bool{
 		"event": true, "action": true, "enable": true, "summary": true,
 	}, "feature.pages.ui.triggers"); err != nil {
-		return err
-	}
-	if err := requireSupportedAt(s, []string{"ui", "header", "states"}, map[string]bool{
-		"initial": true, "effects": true,
-	}, "feature.pages.ui.states"); err != nil {
-		return err
-	}
-	if err := requireSupportedAt(s, []string{"ui", "header", "states", "effects"}, map[string]bool{
-		"on_changed": true, "description": true,
-	}, "feature.pages.ui.states.effects"); err != nil {
 		return err
 	}
 	if err := requireSupportedAt(s, []string{"sources"}, map[string]bool{
@@ -349,6 +336,7 @@ func RenderPagePreset(s *Schema, preset, name, summary string) ([]byte, error) {
 		Info: pageInfoScaffold{
 			Name:    name,
 			Summary: summary,
+			Clients: []string{"web-admin"},
 			Params:  map[string][]any{},
 			Returns: map[string][]any{},
 			Routes:  pageRoutesScaffold{Inbound: []any{}, Outbound: []any{}},
@@ -484,7 +472,7 @@ func pageScaffold(preset, name string) (*pageScaffoldContent, error) {
 		add("header", pageWidgetScaffold{ID: "create_btn", Summary: "新建", Widget: "_widgets.action.button.variants.primary", Triggers: []pageTriggerScaffold{{Event: "click", Action: actionID("create"), Summary: "新建"}}})
 		body(pageWidgetScaffold{ID: "data_table", Summary: "列表", Widget: "_widgets.display.table.variants.default", Props: bindSource("items", "_types.structures.object", readField("id"))})
 		add("footer", pageWidgetScaffold{ID: "pager", Summary: "分页", Widget: "_widgets.navigation.pagination.variants.default", Props: bindSource("items", "_types.structures.object", readField("id"))})
-		c.Actions["create"] = navAction("新建", "feature.routes.routes.todo")
+		c.Actions["create"] = navAction("新建", "feature.routes.web-admin.todo")
 		load("items", "ui.body.data_table", "id")
 		entry := c.Sources["items"]
 		entry.Widgets = append(entry.Widgets, "ui.footer.pager")

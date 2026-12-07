@@ -11,6 +11,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
 )
@@ -147,11 +148,18 @@ type pageWidget struct {
 	Props       []pageProp                 `yaml:"props"`
 	Triggers    []pageTrigger              `yaml:"triggers"`
 	States      map[string]pageWidgetState `yaml:"states"`
-	Container   []pageContainer            `yaml:"container"`
+	Container   *pageContainer             `yaml:"container"`
 	Children    []pageWidget               `yaml:"children"`
 }
 
 type pageContainer struct {
+	Scroll   string              `yaml:"scroll" json:"scroll"`
+	Overflow string              `yaml:"overflow" json:"overflow"`
+	Stretch  bool                `yaml:"stretch" json:"stretch"`
+	Items    []pageContainerItem `yaml:"items" json:"items"`
+}
+
+type pageContainerItem struct {
 	ID     string `yaml:"id" json:"id"`
 	Layout string `yaml:"layout" json:"layout"`
 }
@@ -185,8 +193,9 @@ type pageStep struct {
 }
 
 type pageStepViews struct {
-	Kind   string `yaml:"kind" json:"kind"`
-	Target string `yaml:"target" json:"target,omitempty"`
+	Kind        string `yaml:"kind" json:"kind"`
+	Target      string `yaml:"target" json:"target,omitempty"`
+	Description string `yaml:"description" json:"description,omitempty"`
 }
 
 type pageStepInput struct {
@@ -233,22 +242,42 @@ func loadPageRoutes(root string) (map[string]pageRouteInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	var doc struct {
-		Routes []struct {
-			ID   string `yaml:"id"`
-			Path string `yaml:"path"`
-			Page string `yaml:"page"`
-		} `yaml:"routes"`
-	}
+	var doc map[string]any
 	if err := yaml.Unmarshal(raw, &doc); err != nil {
 		return nil, err
 	}
-	out := map[string]pageRouteInfo{}
-	for _, route := range doc.Routes {
-		if route.ID == "" || route.Page == "" {
-			continue
+	known := map[string]bool{
+		"id": true, "summary": true, "schema_version": true, "stability": true,
+		"do_not": true, "redirects": true, "not_found": true,
+	}
+	if schema, _, err := contractspec.LoadSchemaByType(root, "feature.routes"); err == nil {
+		known = map[string]bool{}
+		for _, f := range schema.Fields {
+			if !f.RootMap {
+				known[f.Name] = true
+			}
 		}
-		out[route.Page] = pageRouteInfo{ID: "feature.routes.routes." + route.ID, Path: route.Path}
+	}
+	clients := make([]string, 0, len(doc))
+	for key := range doc {
+		if !known[key] {
+			clients = append(clients, key)
+		}
+	}
+	sort.Strings(clients)
+	out := map[string]pageRouteInfo{}
+	for _, client := range clients {
+		list, _ := doc[client].([]any)
+		for _, rawRoute := range list {
+			route, _ := rawRoute.(map[string]any)
+			id, _ := route["id"].(string)
+			page, _ := route["page"].(string)
+			path, _ := route["path"].(string)
+			if id == "" || page == "" {
+				continue
+			}
+			out[page] = pageRouteInfo{ID: "feature.routes." + client + "." + id, Path: path}
+		}
 	}
 	return out, nil
 }

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 
 // 契约生成的 computed-style/class 断言：生成组件与最终 DOM 必须一致。
 test('generated structural widgets render the contract shape', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/e2e/ui.html')
   const flexCases = [
     { id: 'flex-row', direction: 'row' },
     { id: 'flex-column', direction: 'column' },

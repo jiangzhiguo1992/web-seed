@@ -17,7 +17,7 @@ func httpDoc(operation map[string]any) map[string]any {
 		}
 	}
 	return map[string]any{
-		"mount": map[string]any{"api_version": "v1", "path": "/", "audience": []any{"admin"}},
+		"mount": map[string]any{"api_version": "v1", "path": "/", "clients": []any{"admin"}},
 		"paths": map[string]any{
 			"/x": map[string]any{"post": operation},
 		},
@@ -218,7 +218,7 @@ func TestNormalizeHTTPDocumentQueryRequiredDefaultsTrue(t *testing.T) {
 func TestNormalizeHTTPDocumentAllowsOptionalContentType(t *testing.T) {
 	doc := map[string]any{
 		"id":    "cap.protocols.http.x",
-		"mount": map[string]any{"api_version": "v1", "path": "/", "audience": []any{"admin"}},
+		"mount": map[string]any{"api_version": "v1", "path": "/", "clients": []any{"admin"}},
 		"paths": map[string]any{
 			"/x": map[string]any{"post": map[string]any{
 				"id":      "cap.protocols.http.x.post",
@@ -242,7 +242,7 @@ func TestNormalizeHTTPDocumentAllowsOptionalContentType(t *testing.T) {
 func TestNormalizeHTTPDocumentRejectsLegacySchemaField(t *testing.T) {
 	doc := map[string]any{
 		"id":    "cap.protocols.http.x",
-		"mount": map[string]any{"api_version": "v1", "path": "/", "audience": []any{"admin"}},
+		"mount": map[string]any{"api_version": "v1", "path": "/", "clients": []any{"admin"}},
 		"paths": map[string]any{
 			"/x": map[string]any{"post": map[string]any{
 				"id":      "cap.protocols.http.x.post",
@@ -487,7 +487,7 @@ func TestNormalizeHTTPDocumentRejectsEmptyCodes(t *testing.T) {
 func TestCollectHTTPOperationMeta(t *testing.T) {
 	doc := map[string]any{
 		"id":    "cap.protocols.http.x",
-		"mount": map[string]any{"api_version": "v1", "path": "/", "audience": []any{"admin"}},
+		"mount": map[string]any{"api_version": "v1", "path": "/", "clients": []any{"admin"}},
 		"paths": map[string]any{
 			"/x": map[string]any{
 				"get": map[string]any{

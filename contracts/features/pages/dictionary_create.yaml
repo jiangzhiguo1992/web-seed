@@ -7,6 +7,7 @@ do_not:
 info:
   name: dictionary_create
   summary: "新建字典弹窗"
+  clients: [web-admin]
   params:
     default: []
   returns:
@@ -15,8 +16,9 @@ info:
       - {id: code, type: _types.basics.string, required: true, description: "新建字典编码"}
   routes:
     inbound:
-      - { from: feature.pages.dictionary_list.actions.open_create, value: default }
-    outbound: []
+      - {action: feature.pages.dictionary_list.actions.open_create, value: default}
+    outbound:
+      - {action: feature.pages.dictionary_create.actions.submit.steps.close, value: default}
   topics: []
   inits: []
 ui:

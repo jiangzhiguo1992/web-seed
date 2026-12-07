@@ -7,15 +7,17 @@ do_not:
 info:
   name: account_filter_drawer
   summary: "账号筛选抽屉"
+  clients: [web-admin]
   params:
     default: []
   returns:
     default: []
   routes:
     inbound:
-      - { from: feature.pages.account_list.actions.open_filters_drawer, value: default }
+      - {action: feature.pages.account_list.actions.open_filters_drawer, value: default}
     outbound:
-      - { to: feature.pages.account_list.actions.open_filters_drawer, value: default }
+      - {action: feature.pages.account_filter_drawer.actions.cancel.steps.close, value: default}
+      - {action: feature.pages.account_filter_drawer.actions.apply.steps.close, value: default}
   topics: []
   inits: []
 ui:

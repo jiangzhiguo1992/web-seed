@@ -73,22 +73,35 @@ export function loadPageManifest(): PageScenarioManifest {
   return parse(fs.readFileSync(file, 'utf8')) as PageScenarioManifest
 }
 
-export function loadRoutes(): Record<string, string> {
+const routeMetaKeys = new Set(['id', 'summary', 'schema_version', 'stability', 'do_not', 'redirects', 'not_found'])
+
+function routeClients(): Array<[string, Array<{ id: string; path: string; page: string }>]> {
   const file = path.join(repoRoot, 'contracts/features/routes.yaml')
-  const doc = parse(fs.readFileSync(file, 'utf8')) as { routes: Array<{ id: string; path: string; page: string }> }
+  const doc = parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>
+  const out: Array<[string, Array<{ id: string; path: string; page: string }>]> = []
+  for (const [client, routes] of Object.entries(doc)) {
+    if (routeMetaKeys.has(client) || !Array.isArray(routes)) continue
+    out.push([client, routes as Array<{ id: string; path: string; page: string }>])
+  }
+  return out
+}
+
+export function loadRoutes(): Record<string, string> {
   const out: Record<string, string> = {}
-  for (const route of doc.routes) {
-    out[`feature.routes.routes.${route.id}`] = route.path
+  for (const [client, routes] of routeClients()) {
+    for (const route of routes) {
+      out[`feature.routes.${client}.${route.id}`] = route.path
+    }
   }
   return out
 }
 
 export function loadPageRoutes(): Record<string, string> {
-  const file = path.join(repoRoot, 'contracts/features/routes.yaml')
-  const doc = parse(fs.readFileSync(file, 'utf8')) as { routes: Array<{ id: string; path: string; page: string }> }
   const out: Record<string, string> = {}
-  for (const route of doc.routes) {
-    out[route.page] = `feature.routes.routes.${route.id}`
+  for (const [client, routes] of routeClients()) {
+    for (const route of routes) {
+      out[route.page] = `feature.routes.${client}.${route.id}`
+    }
   }
   return out
 }

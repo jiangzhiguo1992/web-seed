@@ -2,6 +2,7 @@
 package check
 
 import (
+	"fmt"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -148,6 +149,7 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 			emitters := []any(nil)
 			if publish != nil {
 				emitters = asList(publish["emitted_by"])
+				c.checkEventPayloadTypes(rel, id, publish["payload"])
 			}
 			for _, rawSvc := range emitters {
 				svc, _ := rawSvc.(string)
@@ -172,7 +174,7 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 				}
 				svc, _ := sub["service"].(string)
 				if publish != nil {
-					c.checkPayloadConsumer(rel, subName, publish["payload"], svc, serviceMeta, false)
+					c.checkPayloadConsumer(rel, subName, topicPayloadFields(publish["payload"]), svc, serviceMeta, false)
 				}
 				itemID := subID
 				if itemID == "" {
@@ -230,7 +232,7 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 				}
 			}
 			svc, _ := item["service"].(string)
-			c.checkPayloadConsumer(rel, name, item["payload"], svc, serviceMeta, true)
+			c.checkPayloadConsumer(rel, name, eventPayloadFields(item["payload"]), svc, serviceMeta, true)
 			itemID := id
 			if itemID == "" {
 				itemID = contractid.EventDispatchID(fileID, name)
@@ -301,16 +303,62 @@ func validCronField(field string, min, max int) bool {
 	return true
 }
 
+// topicPayloadFields 把 cap.events topic 的 payload 字段列表解析为字段表。
+// topic payload 与 feature.topics.payload 同形，没有 nullable；required 必须显式声明。
+func topicPayloadFields(raw any) map[string]eventField {
+	out := map[string]eventField{}
+	for _, rawField := range asList(raw) {
+		field, _ := asMap(rawField)
+		name := stringValue(field["id"])
+		if name == "" {
+			continue
+		}
+		required, _ := field["required"].(bool)
+		out[name] = eventField{typ: payloadPropertyType(map[string]any{"type": field["type"]}), required: required}
+	}
+	return out
+}
+
+// checkEventPayloadTypes 校验 topic payload 字段的类型引用真实存在。
+func (c *Checker) checkEventPayloadTypes(rel, topic string, raw any) {
+	for _, rawField := range asList(raw) {
+		field, _ := asMap(rawField)
+		typ := stringValue(field["type"])
+		if typ == "" {
+			continue
+		}
+		where := fmt.Sprintf("%s: topic %s payload field %s", rel, topic, stringValue(field["id"]))
+		switch {
+		case typ == "error":
+		case strings.HasPrefix(typ, "data.enums."):
+			if !c.enumDeclared(typ) {
+				c.rulef("service-ref", "%s: unknown enum %s", where, typ)
+			}
+		case strings.HasPrefix(typ, "data.entities."):
+			if c.entities[typ] == nil {
+				c.rulef("service-ref", "%s: unknown entity %s", where, typ)
+			}
+		case strings.HasPrefix(typ, "cap.services.") && strings.Contains(typ, ".schemas."):
+			if c.methodTypeDefs[typ] == nil {
+				c.rulef("service-ref", "%s: unknown schema %s", where, typ)
+			}
+		default:
+			if _, err := parseTypeExpr(typ, c.valueTypes); err != nil {
+				c.rulef("service-ref", "%s: unknown value type %s", where, typ)
+			}
+		}
+	}
+}
+
 // checkPayloadConsumer 校验 payload 与消费者 service 参数；
 // exact=true（dispatch）要求字段完全一致，false（topic subscribe）允许 payload 多出字段。
-func (c *Checker) checkPayloadConsumer(rel, name string, payload any, svc string, services map[string]serviceMeta, exact bool) {
+func (c *Checker) checkPayloadConsumer(rel, name string, fields map[string]eventField, svc string, services map[string]serviceMeta, exact bool) {
 	meta, ok := services[svc]
 	if !ok || meta.params == nil {
 		return
 	}
-	fields := eventPayloadFields(payload)
 	if !exact && len(fields) == 0 {
-		return // payload 是实体引用等非内联 object 时无法静态展开字段
+		return
 	}
 	for field, f := range fields {
 		if !meta.params[field] {
@@ -322,7 +370,7 @@ func (c *Checker) checkPayloadConsumer(rel, name string, payload any, svc string
 		if f.required != meta.requiredParams[field] {
 			c.rulef("event-structure", "%s.%s: payload field %s required=%t but consumer param required=%t", rel, name, field, f.required, meta.requiredParams[field])
 		}
-		if f.nullable != meta.paramNullable[field] {
+		if exact && f.nullable != meta.paramNullable[field] {
 			c.rulef("event-structure", "%s.%s: payload field %s nullable=%t but consumer param nullable=%t", rel, name, field, f.nullable, meta.paramNullable[field])
 		}
 		want := normalizeContractType(meta.paramDecls[field])

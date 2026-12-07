@@ -413,8 +413,8 @@ func validateFieldTypes(fields []Field, vt ValueTypes, bootstrap bool) error {
 		if (typ == "map<object>" || typ == "map<list<object>>" || typ == "list<map<object>>") && len(f.ItemFields) == 0 {
 			return fmt.Errorf("field %s: %s requires item_fields", f.Name, f.Type)
 		}
-		if len(f.KeyPatterns) > 0 && !strings.Contains(typ, "map") {
-			return fmt.Errorf("field %s: key_patterns requires map", f.Name)
+		if len(f.KeyPatterns) > 0 && !strings.Contains(typ, "map") && !f.RootMap {
+			return fmt.Errorf("field %s: key_patterns requires map or root_map", f.Name)
 		}
 		if f.Soft && typ != "any" && typ != "string" {
 			return fmt.Errorf("field %s: soft requires type: any or string", f.Name)
@@ -694,15 +694,36 @@ func validateFieldMarkers(fields []Field) error {
 
 func (c *Checker) validateDoc(doc map[string]any, fields []Field, path string) {
 	known := map[string]bool{}
-	for _, f := range fields {
-		known[f.Name] = true
-	}
-	for k := range doc {
-		if !known[k] {
-			c.rulef("schema.unknown-field", "%s: unknown field %q", path, k)
+	var rootMap *Field
+	for i := range fields {
+		if fields[i].RootMap {
+			rootMap = &fields[i]
+			continue
 		}
+		known[fields[i].Name] = true
+	}
+	rootEntries := 0
+	for k, v := range doc {
+		if known[k] {
+			continue
+		}
+		if rootMap == nil {
+			c.rulef("schema.unknown-field", "%s: unknown field %q", path, k)
+			continue
+		}
+		if !matchKeyPatterns(k, rootMap.KeyPatterns) {
+			c.rulef("schema.pattern", "%s.%s: map key %q does not match %s", path, k, k, strings.Join(rootMap.KeyPatterns, " | "))
+		}
+		c.validateValue(v, *rootMap, path+"."+k)
+		rootEntries++
 	}
 	for _, f := range fields {
+		if f.RootMap {
+			if f.Required && rootEntries == 0 {
+				c.rulef("schema.required", "%s: missing required field %q", path, f.Name)
+			}
+			continue
+		}
 		v, ok := doc[f.Name]
 		if !ok || v == nil {
 			if f.Required {

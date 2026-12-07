@@ -9,7 +9,7 @@
 
 | 文件 | 内容 | 产物 |
 |---|---|---|
-| `routes.yaml` | 路由、菜单、布局、页面级权限 | Vue Router 配置、菜单数据 |
+| `routes.yaml` | 按 client 分组的静态路由、redirects 与 not_found | Vue Router 配置、菜单数据 |
 | `pages/<page>.yaml` | `info`（名称/标题/入参/出参/路由引用/topic 引用/初始化动作）、`sources`（具名来源 → actions/widgets）、`ui`（五槽位 widget）、`actions.steps`（交互与协议）；全局 topic 注册在 `topics.yaml` | 页面骨架、query 类型、表单校验、testid |
 | `topics.yaml` | 全局 topic 注册：payload、publishers、subscribers | topic 静态校验、页面 topic 双向核对 |
 | `flows/<flow>.yaml` | 多条 `pipelines` 路径、业务 `operations`、operation 的 `params/returns/steps`、内嵌软规则 | 动作编排、错误清单、调用闭包 |
@@ -21,7 +21,7 @@
 ```
 pages.actions[].steps[kind=operations].operation ─> flows.operations
 pages.actions[].steps[kind=operations] ─> cap.protocols.http + cap.services（经 flow operation 解析）
-pages.info.inits / ui.*.triggers / states.effects.on_changed ─> pages.actions
+pages.info.inits / ui.*.triggers / 生命周期钩子 ─> pages.actions
 widget.props.bind ─────────────────> pages.sources.<key>
 pages.sources.<key>.actions[].action ─> pages.actions → feature.flows operations
 pages.sources.<key>.widgets ──────> ui 完整路径（含父级 children）
@@ -59,6 +59,7 @@ do_not: []
 info:
   name: login
   summary: "登录页"
+  clients: [web-admin]
   params: { default: [] }
   returns: {}
   routes: { inbound: [], outbound: [] }
@@ -111,16 +112,17 @@ actions:
         input: []
         output: []
         errors: []
-        views: {kind: navigate, target: feature.routes.routes.account_list}
+        views: {kind: navigate, target: feature.routes.web-admin.account_list}
         goto: $end
 ```
 
 ### 3.1 info：身份、签名、路由引用、topic 与初始化
 
 - `info.name` 必须等于文件 stem。`info.params` / `info.returns` 是按业务场景分组的 KV；params 项为 `{id, type, required, description}`；route 页 params 签名必须恰好一个且参数集合等于路由 `:param`，route 页不得声明 returns；非 route 页由 `close_page` 的 `step.output` 唯一匹配 returns 签名。
-- `info.routes` 是 `gen-graph` 写回的两张表：`inbound[{from,value}]` 与 `outbound[{to,value}]`，禁止手写漂移。`from`/`to` 是具体页面动作完整 ID，`value` 是 params/returns 签名 key；checker 双向校验该动作的 `step.input/output` 与签名完全一致。
-- `info.topics` 只引用 `topics.yaml` 的 topic 并声明本页 consumer（动作或 flow operation）；全局 publishers/subscribers 不在页面重复维护。
-- `info.inits` 是挂载时按顺序执行的本页动作完整 ID 列表；动作必须属于本页，且不得再被 trigger、topic、生命周期钩子或状态切换绑定。没有初始化动作时写 `inits: []`。
+- `info.clients` 非空，每个值必须是 `project.yaml` 中 `kind: web` 且 `routes: feature.routes` 的应用；route 挂载的 client 必须出现在页面 clients 中。
+- `info.routes` 是 `gen-graph` 写回的两张表：`inbound[{action,value}]` 与 `outbound[{action,value}]`，禁止手写漂移。inbound 的 `action` 是进入本页的页面动作完整 ID；outbound 的 `action` 是本页执行 `close_page` 的动作 step 完整 ID；`value` 是 params/returns 签名 key，checker 校验对应 `step.input/output` 与签名完全一致。
+- `info.topics` 只引用 `topics.yaml` 的 topic 并声明本页 consumer 动作；`topics.yaml` 的 publishers/subscribers 具体到动作 step，checker 双向核对。
+- `info.inits` 是挂载时按顺序执行的本页动作完整 ID 列表；每个 init 动作必须声明 `info.params` 并集的全部参数（类型与 required 对齐），且不得再被 trigger、topic 或生命周期钩子绑定。没有初始化动作时写 `inits: []`。
 
 ### 3.2 sources：具名数据源
 
@@ -131,23 +133,22 @@ actions:
 ### 3.3 ui：五槽位与 widget
 
 - `ui` 固定五个槽位 `header/footer/nav/aside/body`，全部必填；只有 `body` 必须非空。渲染顺序固定为 `header → footer → nav → aside → body`。
-- widget 字段顺序为 `id → summary → widget → animation → visible → on_created → on_destroyed → props → triggers → states → container → children`。
+- widget 字段顺序为 `id → summary → widget → visible → on_created → on_destroyed → props → triggers → container → children`。
 - `widget` 必须是 `_widgets.<group>.<widget>.variants.<variant>` 完整引用；变体必须由 `_widgets.yaml` 声明，同一轴只能选一个变体。
 - `props` 是 list：每条 `bind + type + fields`。`fields[]` 必填 `description/name/type/nullable`，可选 `default/expr/edit/autocomplete/secret`；`edit` 缺省 false。没有 `values`、`label`、`widget`、`enum`、`render`、`minLength`、`maxLength`。
 - `triggers[]` = `{event, action, enable?, summary}`；`event` 是物理交互（`click/double_click/long_press/drag/scroll/row_click`），由目标 widget 在 `_widgets` 声明；`action`/`enable` 是动作完整 ID。`enable` 动作必须声明 boolean `enabled` returns，`visible` 动作必须声明 boolean `visible` returns。
-- `container` 是 list，每项 `{id, layout}`，必须与 `children` 一一对应；`container` 与 `children` 必须成对出现。`layout` 是软约束，不参与生成。
-- `states.<group>` = `{initial, effects}`；`effects.on_changed` 是状态值 → 切换时触发的本页动作完整 ID 列表；`effects.description` 是状态值 → 业务说明，是软约束，不参与生成。`initial` 必须在 `on_changed` 中。
+- `container` 是对象 `{scroll, overflow, stretch, items}`：`scroll` 为 `none/vertical/horizontal/both`，`overflow` 为 `clip/visible`，`stretch` 为 boolean；`items[]` = `{id, layout}`，`layout` 必填，items 必须与 `children` 一一对应；`container` 与 `children` 必须成对出现。
 
 ### 3.4 页面动作与 steps
 
-- 动作字段为 `summary/params/returns/steps`；`params/returns` 必须显式声明，可为空列表。`params[]` = `{id, type, nullable, default?, description}`，`nullable` 必填，省略 `default` 表示必填；`returns[]` = `{id, type, value, nullable, description}`，`value` 必须指向本动作前序 `step.<id>.output.<name>`。每个动作必须被恰好一个 trigger、`info.inits`、topic consumer、生命周期钩子或状态切换绑定，或被 visible/enable 守卫引用。
+- 动作字段为 `summary/params/returns/steps`；`params/returns` 必须显式声明，可为空列表。`params[]` = `{id, type, nullable, default?, description}`，`nullable` 必填，省略 `default` 表示必填；`returns[]` = `{id, type, value, nullable, description}`，`value` 必须指向本动作前序 `step.<id>.output.<name>`。每个动作必须被恰好一个 trigger、`info.inits`、topic consumer 或生命周期钩子绑定，或被 visible/enable 守卫引用。
 - `steps[].kind` 封闭为 `operations | broadcasts | views | when | content_provider`；每步必须有 `goto`，只能指向本动作更靠后的 step 或 `$end`；步骤 id 在动作内唯一。
 - 每步必须声明 `input/output/errors`。`input[]` = `{id, value, description, default?}`，`value` 只能引用 `params/form/route.params/row/query/device/user/page/auth/topic` 或前序 `step.<id>.output.<name>`；`output[]` = `{id, type, nullable, description?}`。
 - `operations` 必须且只能声明 `operation`；`input` 的 id 必须等于 operation 参数并覆盖 required，`output` 必须是 operation returns 子集。
-- `broadcasts` 必须声明全局 `topics.yaml` 中的 topic，`input` 是广播载荷；`views` 的 `kind` 封闭为 `navigate | open_page | close_page | refresh`，`target` 按 kind 解释：navigate=route ID、open_page=page ID、refresh=source key，close_page 省略；`open_page` 不声明 presentation；非 route 页统一以 dialog 打开。
+- `broadcasts` 必须声明全局 `topics.yaml` 中的 topic，`input` 是广播载荷；`views` 的 `kind` 封闭为 `navigate | open_page | close_page | refresh | other`，`target` 按 kind 解释：navigate=route ID、open_page=page ID、refresh=source key，close_page/other 省略；`other` 必须写 `description`；`open_page` 不声明 presentation；非 route 页统一以 dialog 打开。
 - `when` 分支只有 `input/expr/goto`；表达式只引用本步 `input.<name>`、字面量与比较/布尔运算符。
 - `content_provider` 用于本地文件/摄像头等设备侧数据获取，获取逻辑只写在 `summary`；不得声明 operation/broadcast/views/when。
-- 错误映射写在 `steps[].errors`：`{error, show, description, sources}`，`show` 为 `inline|toast|field|alert|page`，`sources` 非空且为 `self` 或已存在的 flow operation；operations 的错误必须属于 operation 错误闭包。
+- 错误映射写在 `steps[].errors`：`{error, show, description, sources}`，`show` 为 `inline|toast|field|alert|page`，`sources` 非空且为 `self` 或已存在的 flow operation；operations 的错误必须精确覆盖 operation 的全部 step errors（每个错误都要给出 show）。
 
 ## 4. flow：pipelines + operations + rules + steps
 

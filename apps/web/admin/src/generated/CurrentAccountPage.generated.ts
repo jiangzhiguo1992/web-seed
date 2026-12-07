@@ -77,7 +77,7 @@ export const pageMeta = {
           "summary": "返回登录页",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.routes.login"
+            "target": "feature.routes.web-admin.login"
           },
           "goto": "$end"
         }
@@ -105,6 +105,24 @@ export const pageMeta = {
               "id": "account",
               "type": "data.entities.account",
               "nullable": false
+            }
+          ],
+          "errors": [
+            {
+              "error": "platform.errors.token.errors.AUTH_TOKEN_EXPIRED",
+              "show": "alert",
+              "description": "错误 platform.errors.token.errors.AUTH_TOKEN_EXPIRED",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
+              "show": "alert",
+              "description": "错误 platform.errors.token.errors.AUTH_TOKEN_INVALID",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"
@@ -145,7 +163,7 @@ export const pageMeta = {
           "summary": "返回登录页",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.routes.login"
+            "target": "feature.routes.web-admin.login"
           },
           "goto": "$end"
         }
@@ -195,6 +213,14 @@ export const pageMeta = {
               "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
               "show": "toast",
               "description": "错误 platform.errors.token.errors.AUTH_TOKEN_INVALID",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.common.errors.COMMON_INTERNAL",
+              "show": "alert",
+              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
               "sources": [
                 "self"
               ]

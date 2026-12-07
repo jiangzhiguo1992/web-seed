@@ -8,8 +8,9 @@ import (
 func TestPageRouteMounts(t *testing.T) {
 	root := t.TempDir()
 	copyMeta(t, root, "feature.pages")
+	copyMeta(t, root, "feature.routes")
 	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
-routes:
+web-admin:
   - { id: r1, page: feature.pages.p1 }
   - { id: r2, page: feature.pages.p2 }
   - { id: r3, page: feature.pages.p2 }
@@ -31,16 +32,17 @@ routes:
 func TestPageRouteMountsRejectsNotFoundMount(t *testing.T) {
 	root := t.TempDir()
 	copyMeta(t, root, "feature.pages")
+	copyMeta(t, root, "feature.routes")
 	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
-routes:
+not_found: feature.pages.p1
+web-admin:
   - { id: r1, page: feature.pages.p1 }
-not_found: { page: feature.pages.p1 }
 `)
 	writeCapFile(t, root, "contracts/features/pages/p1.yaml", "id: feature.pages.p1\ninfo:\n  name: p1\n  summary: \"x\"\n")
 	c := &Checker{root: root}
 	c.checkPageRouteMounts()
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "route feature.routes.routes.r1 must not mount not_found page feature.pages.p1") {
+	if !strings.Contains(errs, "route feature.routes.web-admin.r1 must not mount not_found page feature.pages.p1") {
 		t.Fatalf("not_found route mount not reported:\n%s", errs)
 	}
 	mustContainRule(t, c.errs, "route-structure")
@@ -49,8 +51,9 @@ not_found: { page: feature.pages.p1 }
 func TestResolvePageContextMarksNotFoundRoute(t *testing.T) {
 	root := t.TempDir()
 	copyMeta(t, root, "feature.pages")
+	copyMeta(t, root, "feature.routes")
 	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
-not_found: { page: feature.pages.p1 }
+not_found: feature.pages.p1
 `)
 	writeCapFile(t, root, "contracts/features/pages/p1.yaml", "id: feature.pages.p1\ninfo:\n  name: p1\n  summary: \"x\"\n")
 	c := &Checker{root: root}

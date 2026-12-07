@@ -52,8 +52,9 @@ var widgetVariantKeyConsumers = map[string]string{
 
 // pageStepView 是 kind=views 的界面效果；kind 决定 target/state 的语义。
 type pageStepView struct {
-	Kind   string
-	Target string
+	Kind        string
+	Target      string
+	Description string
 }
 
 // pageActionParam 是动作入参签名的一项。
@@ -175,13 +176,6 @@ type pageSourceInfo struct {
 	Widgets []string
 }
 
-// pageWidgetState 是 widget 自己的一个状态组。
-type pageWidgetState struct {
-	Initial     string
-	OnChanged   map[string][]string
-	Description map[string]string
-}
-
 // pageTrigger 是 widget 实例上的一条触发绑定。
 type pageTrigger struct {
 	Event   string
@@ -199,11 +193,10 @@ type pageWidgetInfo struct {
 	Variants    map[string]string
 	Props       []pageProp
 	Triggers    []pageTrigger
-	States      map[string]pageWidgetState
 	Visible     string
 	OnCreated   string
 	OnDestroyed string
-	Containers  []pageContainer
+	Container   *pageContainer
 	ChildIDs    []string
 	// Fields 是 props fields 的字段名，按声明顺序。
 	Fields []string
@@ -213,6 +206,13 @@ type pageWidgetInfo struct {
 }
 
 type pageContainer struct {
+	Scroll   string
+	Overflow string
+	Stretch  bool
+	Items    []pageContainerItem
+}
+
+type pageContainerItem struct {
 	ID     string
 	Layout string
 }
@@ -255,6 +255,7 @@ type pageInfo struct {
 	ID                  string
 	Name                string
 	Summary             string
+	Clients             []string
 	IsRoute             bool
 	InfoDoc             map[string]any
 	WidgetDepthExceeded bool
@@ -754,6 +755,7 @@ func (c *Checker) checkFeaturePages() {
 		if pi == nil {
 			continue
 		}
+		c.checkPageClients(rel, pi)
 		c.checkPagePageParams(rel, doc, pi)
 		c.checkPageRefs(rel, pi)
 		c.checkPageWidgets(rel, doc, pi)
@@ -865,7 +867,6 @@ func parsePageWidgetInfo(item map[string]any) pageWidgetInfo {
 		Ref:      stringValue(item["widget"]),
 		Widget:   stringValue(item["widget"]),
 		Variants: map[string]string{},
-		States:   map[string]pageWidgetState{},
 	}
 	if group, name, variants, ok := splitWidgetRef(w.Widget); ok {
 		w.Group = group
@@ -894,35 +895,23 @@ func parsePageWidgetInfo(item map[string]any) pageWidgetInfo {
 			w.Source = parsed.Bind
 		}
 	}
-	for key, rawState := range asMapValue(item["states"]) {
-		state, _ := asMap(rawState)
-		if state == nil {
-			continue
-		}
-		effects, _ := asMap(state["effects"])
-		onChanged := map[string][]string{}
-		description := map[string]string{}
-		for name, rawActions := range asMapValue(effects["on_changed"]) {
-			onChanged[name] = stringList(rawActions)
-		}
-		for name, rawText := range asMapValue(effects["description"]) {
-			description[name] = stringValue(rawText)
-		}
-		w.States[key] = pageWidgetState{
-			Initial:     stringValue(state["initial"]),
-			OnChanged:   onChanged,
-			Description: description,
-		}
-	}
 	w.Visible = stringValue(item["visible"])
 	w.OnCreated = stringValue(item["on_created"])
 	w.OnDestroyed = stringValue(item["on_destroyed"])
-	for _, rawContainer := range asList(item["container"]) {
-		entry, _ := asMap(rawContainer)
-		if entry == nil {
-			continue
+	if container, ok := asMap(item["container"]); ok {
+		parsed := &pageContainer{
+			Scroll:   stringValue(container["scroll"]),
+			Overflow: stringValue(container["overflow"]),
+			Stretch:  boolValue(container["stretch"]),
 		}
-		w.Containers = append(w.Containers, pageContainer{ID: stringValue(entry["id"]), Layout: stringValue(entry["layout"])})
+		for _, rawItem := range asList(container["items"]) {
+			entry, _ := asMap(rawItem)
+			if entry == nil {
+				continue
+			}
+			parsed.Items = append(parsed.Items, pageContainerItem{ID: stringValue(entry["id"]), Layout: stringValue(entry["layout"])})
+		}
+		w.Container = parsed
 	}
 	for _, rawTrigger := range asList(item["triggers"]) {
 		trigger, _ := asMap(rawTrigger)
@@ -1009,6 +998,7 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 	}
 	pi.Name = stringValue(infoDoc["name"])
 	pi.Summary = stringValue(infoDoc["summary"])
+	pi.Clients = stringList(infoDoc["clients"])
 	for signature, raw := range asMapValue(infoDoc["params"]) {
 		params := map[string]string{}
 		required := map[string]bool{}
@@ -1145,8 +1135,9 @@ func parsePageStep(raw any) pageStepInfo {
 	}
 	if views, ok := asMap(item["views"]); ok {
 		step.Views = pageStepView{
-			Kind:   stringValue(views["kind"]),
-			Target: stringValue(views["target"]),
+			Kind:        stringValue(views["kind"]),
+			Target:      stringValue(views["target"]),
+			Description: stringValue(views["description"]),
 		}
 	}
 	for _, rawInput := range asList(item["input"]) {
@@ -1202,25 +1193,12 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 		seenWidget[id] = true
 	}
 	actionBind := map[string]int{}
-	stateBind := map[string]int{}
 	lifecycleBind := map[string]int{}
 	guarded := map[string]bool{}
 	rowContextActions := map[string]bool{}
 	paginationCount := 0
 
-	initActions := map[string]bool{}
-	for _, ref := range pi.InitRefs {
-		pageID, name, ok := splitPageAction(ref)
-		if !ok || pageID != pi.ID {
-			c.rulef("page-structure", "%s: info.inits %s must be a full action ID of this page", rel, ref)
-			continue
-		}
-		if _, ok := pi.Actions[name]; !ok {
-			c.rulef("page-structure", "%s: info.inits action %s is not declared", rel, name)
-			continue
-		}
-		initActions[name] = true
-	}
+	initActions := c.checkPageInits(rel, pi)
 	topicActions := map[string]string{}
 	for _, topic := range pi.Topics {
 		pageID, action, ok := splitPageAction(topic.Consumer)
@@ -1237,8 +1215,12 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 			c.rulef("page-topics", "%s: topic %s is not declared in feature.topics", rel, topic.ID)
 			continue
 		}
-		if !containsString(registered.Subscribers, topic.Consumer) {
-			c.rulef("page-topics", "%s: topic %s consumer %s is not in subscribers", rel, topic.ID, topic.Consumer)
+		expected := pi.ID + ".actions." + action
+		if step := topicConsumerStep(pi.Actions[action]); step != "" {
+			expected += ".steps." + step
+		}
+		if !containsString(registered.Subscribers, expected) {
+			c.rulef("page-topics", "%s: topic %s subscriber must be %s", rel, topic.ID, expected)
 		}
 		topicActions[action] = topic.ID
 	}
@@ -1261,14 +1243,17 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 				c.rulef("page-renderer", "%s: widget %s is not a renderable page widget", where, name)
 			}
 		}
-		if w.Nested != (len(w.Containers) > 0) {
+		if w.Nested != (w.Container != nil) {
 			c.rulef("page-structure", "%s: widget %s must declare container and children together", where, id)
 		}
-		if len(w.Containers) > 0 {
+		if w.Container != nil {
 			seen := map[string]bool{}
-			for _, entry := range w.Containers {
+			for _, entry := range w.Container.Items {
 				if entry.ID == "" {
-					c.rulef("page-structure", "%s: widget %s container entries require id", where, id)
+					c.rulef("page-structure", "%s: widget %s container items require id", where, id)
+				}
+				if entry.Layout == "" {
+					c.rulef("page-structure", "%s: widget %s container item %s requires layout", where, id, entry.ID)
 				}
 				if seen[entry.ID] {
 					c.rulef("page-structure", "%s: widget %s container repeats %s", where, id, entry.ID)
@@ -1290,24 +1275,6 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 				}
 				if !found {
 					c.rulef("page-structure", "%s: widget %s container lists unknown child %s", where, id, childID)
-				}
-			}
-		}
-		for stateName, state := range w.States {
-			if _, ok := state.OnChanged[state.Initial]; !ok {
-				c.rulef("page-structure", "%s: widget %s.states.%s.initial %s is not in on_changed", where, id, stateName, state.Initial)
-			}
-			for value := range state.Description {
-				if _, ok := state.OnChanged[value]; !ok {
-					c.rulef("page-structure", "%s: widget %s.states.%s.effects.description.%s is not in on_changed", where, id, stateName, value)
-				}
-			}
-			for value, actions := range state.OnChanged {
-				for _, actionRef := range actions {
-					c.checkPageActionRef(rel, fmt.Sprintf("%s.states.%s.%s", where, stateName, value), actionRef, pi)
-					if pageID, action, ok := splitPageAction(actionRef); ok && pageID == pi.ID {
-						stateBind[action]++
-					}
 				}
 			}
 		}
@@ -1411,7 +1378,6 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 		triggerBound := actionBind[name]
 		initBound := initActions[name]
 		topicBound := topicActions[name] != ""
-		stateTransition := stateBind[name]
 		lifecycle := lifecycleBind[name]
 		bindings := 0
 		if triggerBound > 1 {
@@ -1426,22 +1392,16 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 		if topicBound {
 			bindings++
 		}
-		if stateTransition > 1 {
-			c.rulef("page-widget-binding", "%s: action %s must be bound by at most one state transition, got %d", rel, name, stateTransition)
-		}
 		if lifecycle > 1 {
 			c.rulef("page-widget-binding", "%s: action %s must be bound by at most one lifecycle hook, got %d", rel, name, lifecycle)
-		}
-		if stateTransition > 0 {
-			bindings++
 		}
 		if lifecycle > 0 {
 			bindings++
 		}
 		if bindings == 0 && !guarded[name] {
-			c.rulef("page-widget-binding", "%s: action %s must be bound by exactly one trigger, info.inits, topic consumer, lifecycle hook or state transition, or referenced by visible/enable", rel, name)
+			c.rulef("page-widget-binding", "%s: action %s must be bound by exactly one trigger, info.inits, topic consumer or lifecycle hook, or referenced by visible/enable", rel, name)
 		} else if bindings > 1 {
-			c.rulef("page-widget-binding", "%s: action %s is bound by more than one trigger/inits/topic/lifecycle/state transition", rel, name)
+			c.rulef("page-widget-binding", "%s: action %s is bound by more than one trigger/inits/topic/lifecycle", rel, name)
 		}
 		c.checkActionParamsConsumed(rel, name, pi.Actions[name], pi)
 	}
@@ -1468,6 +1428,50 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 		}
 	}
 	c.checkPageSources(rel, pi)
+}
+
+// checkPageInits 校验 info.inits 是完整动作引用，且 init 动作声明了全部页面参数。
+// 返回被 inits 绑定的动作名集合。
+func (c *Checker) checkPageInits(rel string, pi *pageInfo) map[string]bool {
+	initActions := map[string]bool{}
+	pageParams := map[string]string{}
+	pageParamRequired := map[string]bool{}
+	for signature, params := range pi.Params {
+		for name, typ := range params {
+			if _, exists := pageParams[name]; !exists {
+				pageParams[name] = typ
+				pageParamRequired[name] = pi.ParamRequired[signature][name]
+			}
+		}
+	}
+	for _, ref := range pi.InitRefs {
+		pageID, name, ok := splitPageAction(ref)
+		if !ok || pageID != pi.ID {
+			c.rulef("page-structure", "%s: info.inits %s must be a full action ID of this page", rel, ref)
+			continue
+		}
+		action, ok := pi.Actions[name]
+		if !ok {
+			c.rulef("page-structure", "%s: info.inits action %s is not declared", rel, name)
+			continue
+		}
+		initActions[name] = true
+		where := fmt.Sprintf("%s.info.inits.%s", rel, name)
+		for param, typ := range pageParams {
+			declared := actionParamByID(action, param)
+			if declared == nil {
+				c.rulef("page-structure", "%s: init action must declare page param %s", where, param)
+				continue
+			}
+			if typ != "" && declared.Type != "" && !c.pageTypeCompatible(declared.Type, typ) {
+				c.rulef("page-structure", "%s: param %s type %s does not match page param type %s", where, param, declared.Type, typ)
+			}
+			if pageParamRequired[param] && !declared.Required {
+				c.rulef("page-structure", "%s: param %s must be required because the page param is required", where, param)
+			}
+		}
+	}
+	return initActions
 }
 
 // checkPageActionRef 校验动作引用属于本页且动作存在。
@@ -2117,6 +2121,19 @@ func (c *Checker) checkPageBinds(rel string, _ map[string]any, pi *pageInfo) {
 	}
 }
 
+// checkPageClients 校验页面归属的 client 都是 project.yaml 的 web 路由应用。
+func (c *Checker) checkPageClients(rel string, pi *pageInfo) {
+	webClients := c.webRouteClients()
+	if len(webClients) == 0 {
+		return
+	}
+	for _, client := range pi.Clients {
+		if !webClients[client] {
+			c.rulef("page-structure", "%s: client %s must be a project.yaml web app with routes=feature.routes", rel, client)
+		}
+	}
+}
+
 // checkPagePageParams 校验 route 页 params 与路由参数一致，非 route 页签名必须被实际使用。
 func (c *Checker) checkPagePageParams(rel string, doc map[string]any, pi *pageInfo) {
 	info, _ := asMap(doc["info"])
@@ -2212,10 +2229,10 @@ func (c *Checker) checkPageRefs(rel string, pi *pageInfo) {
 	routes, _ := asMap(pi.InfoDoc["routes"])
 	for _, raw := range asList(routes["inbound"]) {
 		ref, _ := asMap(raw)
-		actionRef := stringValue(ref["from"])
+		actionRef := stringValue(ref["action"])
 		value := stringValue(ref["value"])
 		if actionRef == "" || value == "" {
-			c.rulef("page-refs", "%s: routes.inbound requires non-empty from and value", rel)
+			c.rulef("page-refs", "%s: routes.inbound requires non-empty action and value", rel)
 			continue
 		}
 		if _, ok := pi.Params[value]; !ok {
@@ -2260,51 +2277,53 @@ func (c *Checker) checkPageRefs(rel string, pi *pageInfo) {
 	}
 	for _, raw := range asList(routes["outbound"]) {
 		ref, _ := asMap(raw)
-		actionRef := stringValue(ref["to"])
+		actionRef := stringValue(ref["action"])
 		value := stringValue(ref["value"])
 		if actionRef == "" || value == "" {
-			c.rulef("page-refs", "%s: routes.outbound requires non-empty to and value", rel)
+			c.rulef("page-refs", "%s: routes.outbound requires non-empty action and value", rel)
 			continue
 		}
 		if _, ok := pi.Returns[value]; !ok {
 			c.rulef("page-refs", "%s: routes.outbound value %s is not a returns key", rel, value)
 			continue
 		}
-		toPage, toAction, ok := splitPageAction(actionRef)
+		pageID, actionName, stepID, ok := splitPageActionStep(actionRef)
 		if !ok {
-			c.rulef("page-refs", "%s: outbound action %s is not <page>.actions.<action>", rel, actionRef)
+			c.rulef("page-refs", "%s: outbound action %s is not <page>.actions.<action>.steps.<step>", rel, actionRef)
 			continue
 		}
-		target := c.pages[toPage]
-		if target == nil {
-			c.rulef("page-refs", "%s: outbound action page %s does not exist", rel, toPage)
+		if pageID != pi.ID {
+			c.rulef("page-refs", "%s: outbound action %s must close this page", rel, actionRef)
 			continue
 		}
-		action, ok := target.Actions[toAction]
+		action, ok := pi.Actions[actionName]
 		if !ok {
 			c.rulef("page-refs", "%s: outbound action %s does not exist", rel, actionRef)
 			continue
 		}
-		hosted := false
-		matched := false
-		for _, step := range action.Steps {
-			if step.Kind != "views" || step.Views.Kind != "open_page" || step.Views.Target != pi.ID {
-				continue
-			}
-			hosted = true
-			if sameKeySet(stepOutputIDs(step.Output), returnKeys(pi.Returns[value])) {
-				matched = true
-				for _, output := range step.Output {
-					if ret, ok := pi.Returns[value][output.ID]; ok && output.Type != "" && ret.Type != "" && !c.pageTypeCompatible(output.Type, ret.Type) {
-						c.rulef("page-refs", "%s: outbound action %s output %s type %s does not match returns %s type %s", rel, actionRef, output.ID, output.Type, value, ret.Type)
-					}
-				}
+		var step *pageStepInfo
+		for i := range action.Steps {
+			if action.Steps[i].ID == stepID {
+				step = &action.Steps[i]
+				break
 			}
 		}
-		if !hosted {
-			c.rulef("page-refs", "%s: outbound action %s does not open this page", rel, actionRef)
-		} else if !matched {
-			c.rulef("page-refs", "%s: outbound action %s step.output does not match returns.%s", rel, actionRef, value)
+		if step == nil {
+			c.rulef("page-refs", "%s: outbound step %s does not exist", rel, actionRef)
+			continue
+		}
+		if step.Kind != "views" || step.Views.Kind != "close_page" {
+			c.rulef("page-refs", "%s: outbound step %s must be kind=views close_page", rel, actionRef)
+			continue
+		}
+		if !sameKeySet(stepOutputIDs(step.Output), returnKeys(pi.Returns[value])) {
+			c.rulef("page-refs", "%s: outbound step %s output does not match returns.%s", rel, actionRef, value)
+			continue
+		}
+		for _, output := range step.Output {
+			if ret, ok := pi.Returns[value][output.ID]; ok && output.Type != "" && ret.Type != "" && !c.pageTypeCompatible(output.Type, ret.Type) {
+				c.rulef("page-refs", "%s: outbound step %s output %s type %s does not match returns %s type %s", rel, actionRef, output.ID, output.Type, value, ret.Type)
+			}
 		}
 	}
 }
@@ -2366,6 +2385,19 @@ func splitPageAction(ref string) (pageID, action string, ok bool) {
 	return pageID, action, true
 }
 
+// splitPageActionStep 拆分 feature.pages.<page>.actions.<action>.steps.<step>。
+func splitPageActionStep(ref string) (pageID, action, step string, ok bool) {
+	pageID, tail, ok := splitPageAction(ref)
+	if !ok {
+		return "", "", "", false
+	}
+	parts := strings.Split(tail, ".steps.")
+	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
+		return "", "", "", false
+	}
+	return pageID, parts[0], parts[1], true
+}
+
 // featureRoutesDoc 读取 feature.routes 实例；路径来自 _meta targets，夹具缺 meta 时回退到规范路径。
 func (c *Checker) featureRoutesDoc() (map[string]any, string, error) {
 	rel := filepath.Join("contracts/features", "routes.yaml")
@@ -2382,13 +2414,35 @@ func (c *Checker) pageRoutePath(pageID string) string {
 	if err != nil {
 		return ""
 	}
-	for _, raw := range asList(doc["routes"]) {
-		item, _ := asMap(raw)
-		if stringValue(item["page"]) == pageID {
-			return stringValue(item["path"])
+	for _, entry := range c.routeEntries(doc) {
+		if stringValue(entry.Item["page"]) == pageID {
+			return stringValue(entry.Item["path"])
 		}
 	}
 	return ""
+}
+
+// routeEntries 展平 feature.routes 各 client 下的路由条目；client 顺序固定。
+func (c *Checker) routeEntries(doc map[string]any) []routeEntry {
+	schema, err := c.loadSchemaByType("feature.routes")
+	if err != nil {
+		return nil
+	}
+	entries := rootMapEntries(doc, schema.Fields)
+	clients := make([]string, 0, len(entries))
+	for client := range entries {
+		clients = append(clients, client)
+	}
+	sort.Strings(clients)
+	var out []routeEntry
+	for _, client := range clients {
+		for _, raw := range entries[client] {
+			if item, _ := asMap(raw); item != nil {
+				out = append(out, routeEntry{Client: client, Item: item})
+			}
+		}
+	}
+	return out
 }
 
 // checkPageActionSteps 校验 actions.steps 的结构、控制流与输入引用。
@@ -2608,7 +2662,9 @@ func (c *Checker) checkPageOperationsStep(where string, step pageStepInfo, pi *p
 			c.rulef("page-protocol", "%s: output %s type %s does not match return type %s", where, output.ID, output.Type, typ)
 		}
 	}
+	declaredErrors := map[string]bool{}
 	for _, entry := range step.Errors {
+		declaredErrors[entry.Code] = true
 		if !op.Errors[entry.Code] {
 			c.rulef("page-lifecycle", "%s: error %s is not in operation %s error closure", where, entry.Code, operation)
 		}
@@ -2627,6 +2683,16 @@ func (c *Checker) checkPageOperationsStep(where string, step pageStepInfo, pi *p
 			}
 		}
 	}
+	missing := make([]string, 0, len(op.Errors))
+	for code := range op.Errors {
+		if !declaredErrors[code] {
+			missing = append(missing, code)
+		}
+	}
+	sort.Strings(missing)
+	for _, code := range missing {
+		c.rulef("page-lifecycle", "%s: error %s from operation %s is not mapped by this step", where, code, operation)
+	}
 }
 
 // checkPageBroadcastStep 校验 kind=broadcasts 的频道与载荷。
@@ -2642,8 +2708,8 @@ func (c *Checker) checkPageBroadcastStep(where string, step pageStepInfo, pi *pa
 		c.rulef("page-topics", "%s: broadcast %q is not declared in feature.topics", where, step.Broadcast)
 		return
 	}
-	if ref := pi.ID + ".actions." + actionName; !containsString(topic.Publishers, ref) {
-		c.rulef("page-topics", "%s: broadcast action %s is not in topic publishers", where, ref)
+	if ref := pi.ID + ".actions." + actionName + ".steps." + step.ID; !containsString(topic.Publishers, ref) {
+		c.rulef("page-topics", "%s: broadcast step %s is not in topic publishers", where, ref)
 	}
 	provided := map[string]bool{}
 	for _, input := range step.Input {
@@ -2725,6 +2791,13 @@ func (c *Checker) checkPageViewStep(where string, step pageStepInfo, pi *pageInf
 		}
 		if _, ok := pi.Sources[view.Target]; !ok {
 			c.rulef("page-action-effects", "%s: unknown source %s", where, view.Target)
+		}
+	case "other":
+		if strings.TrimSpace(view.Description) == "" {
+			c.rulef("page-action-steps", "%s: views.kind other requires description", where)
+		}
+		if view.Target != "" {
+			c.rulef("page-action-steps", "%s: views.kind other must not declare target", where)
 		}
 	default:
 		c.rulef("page-action-effects", "%s: unknown views.kind %s", where, view.Kind)
@@ -2977,12 +3050,11 @@ func (c *Checker) pageForRoute(routeID string) *pageInfo {
 	if err != nil {
 		return nil
 	}
-	for _, raw := range asList(doc["routes"]) {
-		item, _ := asMap(raw)
-		if contractid.RouteID(stringValue(item["id"])) != routeID {
+	for _, entry := range c.routeEntries(doc) {
+		if contractid.RouteID(entry.Client, stringValue(entry.Item["id"])) != routeID {
 			continue
 		}
-		return c.pages[stringValue(item["page"])]
+		return c.pages[stringValue(entry.Item["page"])]
 	}
 	return nil
 }
@@ -3061,38 +3133,13 @@ func boolValue(raw any) bool {
 	return value
 }
 
-// loadPageIndex 解析全部页面为索引；幂等，供 flows/scenario 复用。
-func (c *Checker) loadPageIndex() map[string]*pageInfo {
-	if c.pages != nil {
-		return c.pages
-	}
-	c.pages = map[string]*pageInfo{}
-	schema, err := c.loadSchemaByType("feature.pages")
-	if err != nil {
-		return c.pages
-	}
-	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
-		doc, err := loadYAML(file)
-		if err != nil {
-			continue
-		}
-		id, _ := doc["id"].(string)
-		if id == "" {
-			continue
-		}
-		c.pages[id] = buildPageInfo(id, doc)
-	}
-	return c.pages
-}
-
-// notFoundPageID 返回 feature.routes 的 not_found.page；该页面是唯一允许 route 为空的路由页。
+// notFoundPageID 返回 feature.routes 的 not_found 页面 ID；该页面是唯一允许 route 为空的路由页。
 func (c *Checker) notFoundPageID() string {
 	doc, _, err := c.featureRoutesDoc()
 	if err != nil {
 		return ""
 	}
-	notFound, _ := asMap(doc["not_found"])
-	return stringValue(notFound["page"])
+	return stringValue(doc["not_found"])
 }
 
 // checkOpenPageClosure 要求每个非路由页面至少被一个 open_page 打开。
@@ -3143,14 +3190,13 @@ func (c *Checker) checkPageRouteMounts() {
 	c.pageRouteByPage = map[string]string{}
 	notFound := c.notFoundPageID()
 	mounts := map[string][]string{}
-	for _, raw := range asList(routesDoc["routes"]) {
-		item, _ := asMap(raw)
-		id, _ := item["id"].(string)
-		page, _ := item["page"].(string)
+	for _, entry := range c.routeEntries(routesDoc) {
+		id, _ := entry.Item["id"].(string)
+		page, _ := entry.Item["page"].(string)
 		if id == "" || page == "" {
 			continue
 		}
-		route := contractid.RouteID(id)
+		route := contractid.RouteID(entry.Client, id)
 		if page == notFound {
 			c.rulef("route-structure", "%s: route %s must not mount not_found page %s", routesRel, route, page)
 			continue

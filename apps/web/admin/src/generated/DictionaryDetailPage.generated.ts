@@ -197,7 +197,7 @@ export const pageMeta = {
           "summary": "返回字典列表",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.routes.dictionary_list"
+            "target": "feature.routes.web-admin.dictionary_list"
           },
           "goto": "$end"
         }
@@ -206,6 +206,14 @@ export const pageMeta = {
     {
       "name": "load_children",
       "summary": "加载子节点",
+      "params": [
+        {
+          "id": "id",
+          "type": "_types.customs.id",
+          "nullable": false,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "page",
@@ -223,7 +231,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "parent_id",
-              "value": "route.params.id",
+              "value": "params.id",
               "description": "输入 parent_id"
             },
             {
@@ -253,6 +261,14 @@ export const pageMeta = {
     {
       "name": "load_detail",
       "summary": "加载字典详情",
+      "params": [
+        {
+          "id": "id",
+          "type": "_types.customs.id",
+          "nullable": false,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "dictionary",
@@ -270,7 +286,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "params.id",
               "description": "输入 id"
             }
           ],
@@ -279,6 +295,16 @@ export const pageMeta = {
               "id": "dictionary",
               "type": "data.entities.dictionary",
               "nullable": false
+            }
+          ],
+          "errors": [
+            {
+              "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "show": "alert",
+              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"

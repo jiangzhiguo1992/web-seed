@@ -26,9 +26,6 @@ const copyTexts: Record<string, string> = {
 }
 
 const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
-  "detail_error": {"page":{"initial":"idle","effects":{"onChanged":{"error":[],"forbidden":[],"idle":[],"loading":[]}}}},
-  "detail_forbidden": {"page":{"initial":"idle","effects":{"onChanged":{"error":[],"forbidden":[],"idle":[],"loading":[]}}}},
-  "loading_skeleton": {"page":{"initial":"idle","effects":{"onChanged":{"error":[],"forbidden":[],"idle":[],"loading":[]}}}},
 }
 
 const widgetVisible: Record<string, boolean> = {
@@ -128,47 +125,6 @@ export const pageMeta = {
       "permissions": [
         "platform.security.permissions.permissions.account_read"
       ]
-    }
-  },
-  "widgetStates": {
-    "detail_error": {
-      "page": {
-        "initial": "idle",
-        "effects": {
-          "onChanged": {
-            "error": [],
-            "forbidden": [],
-            "idle": [],
-            "loading": []
-          }
-        }
-      }
-    },
-    "detail_forbidden": {
-      "page": {
-        "initial": "idle",
-        "effects": {
-          "onChanged": {
-            "error": [],
-            "forbidden": [],
-            "idle": [],
-            "loading": []
-          }
-        }
-      }
-    },
-    "loading_skeleton": {
-      "page": {
-        "initial": "idle",
-        "effects": {
-          "onChanged": {
-            "error": [],
-            "forbidden": [],
-            "idle": [],
-            "loading": []
-          }
-        }
-      }
     }
   },
   "widgetLifecycle": {
@@ -279,6 +235,14 @@ export const pageMeta = {
               "sources": [
                 "self"
               ]
+            },
+            {
+              "error": "platform.errors.common.errors.COMMON_INTERNAL",
+              "show": "alert",
+              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "navigate"
@@ -289,7 +253,7 @@ export const pageMeta = {
           "summary": "返回账号列表",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.routes.account_list"
+            "target": "feature.routes.web-admin.account_list"
           },
           "goto": "$end"
         }
@@ -363,6 +327,14 @@ export const pageMeta = {
               "sources": [
                 "self"
               ]
+            },
+            {
+              "error": "platform.errors.common.errors.COMMON_FORBIDDEN",
+              "show": "alert",
+              "description": "错误 platform.errors.common.errors.COMMON_FORBIDDEN",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"
@@ -404,6 +376,14 @@ export const pageMeta = {
     {
       "name": "load_detail",
       "summary": "加载账号详情",
+      "params": [
+        {
+          "id": "id",
+          "type": "_types.customs.id",
+          "nullable": false,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "account",
@@ -421,7 +401,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "params.id",
               "description": "输入 id"
             }
           ],
@@ -430,6 +410,24 @@ export const pageMeta = {
               "id": "account",
               "type": "data.entities.account",
               "nullable": false
+            }
+          ],
+          "errors": [
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "show": "alert",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.common.errors.COMMON_FORBIDDEN",
+              "show": "alert",
+              "description": "错误 platform.errors.common.errors.COMMON_FORBIDDEN",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"

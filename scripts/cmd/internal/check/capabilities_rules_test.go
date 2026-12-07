@@ -128,7 +128,7 @@ func TestServiceOutputCoversReturns(t *testing.T) {
 func writeCapFile(t *testing.T, root, rel, body string) {
 	t.Helper()
 	if strings.Contains(body, "\npaths:") && !strings.Contains(body, "\nmount:") {
-		body = strings.Replace(body, "\npaths:", "\nmount:\n  api_version: v1\n  path: /\n  audience: [admin]\n\npaths:", 1)
+		body = strings.Replace(body, "\npaths:", "\nmount:\n  api_version: v1\n  path: /\n  clients: [admin]\n\npaths:", 1)
 	}
 	p := filepath.Join(root, rel)
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
@@ -1015,7 +1015,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /, audience: [admin] }
+mount: { api_version: v1, path: /, clients: [admin] }
 paths:
   /x:
     get:
@@ -1446,7 +1446,7 @@ topics:
     idempotent: false
     publish:
       payload:
-        type: data.entities.account
+        - { id: account, type: data.entities.account, required: true, description: "account" }
       emitted_by: [cap.services.x.services.create]
     subscribe:
       - id: consume
@@ -1488,9 +1488,7 @@ topics:
     idempotent: false
     publish:
       payload:
-        kind: _types.schemas.object
-        properties:
-          - { id: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
+        - { id: id, type: _types.basics.integer, required: true, description: "id" }
       emitted_by: [cap.services.x.services.emit]
     subscribe:
       - id: consume
@@ -1555,10 +1553,8 @@ topics:
     idempotent: false
     publish:
       payload:
-        kind: _types.schemas.object
-        properties:
-          - { id: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
-          - { id: extra, schema: { type: _types.basics.string }, description: "payload 可多出未被消费的字段" }
+        - { id: id, type: _types.basics.integer, required: true, description: "id" }
+        - { id: extra, type: _types.basics.string, required: false, description: "payload 可多出未被消费的字段" }
       emitted_by: [ cap.services.x.services.emit ]
     subscribe:
       - id: consume
@@ -1616,7 +1612,8 @@ topics:
     summary: "x"
     idempotent: false
     publish:
-      payload: { type: data.entities.account }
+      payload:
+        - { id: account, type: data.entities.account, required: true, description: "account" }
       emitted_by: [ cap.services.x.services.emit ]
     subscribe:
       - id: consume
@@ -1626,9 +1623,9 @@ topics:
 	services := map[string]serviceMeta{
 		"cap.services.x.services.emit": {module: "x"},
 		"cap.services.x.services.get": {
-			module: "x", params: map[string]bool{"ctx": true, "id": true},
-			requiredParams: map[string]bool{"id": true},
-			paramDecls:     map[string]string{"id": "_types.basics.integer"},
+			module: "x", params: map[string]bool{"ctx": true, "account": true},
+			requiredParams: map[string]bool{"account": true},
+			paramDecls:     map[string]string{"account": "data.entities.account"},
 		},
 	}
 	c := &Checker{root: root, entities: map[string]*entityInfo{"data.entities.account": {}}}
@@ -1744,7 +1741,8 @@ topics:
     summary: "x"
     idempotent: false
     publish:
-      payload: { type: _types.basics.integer }
+      payload:
+        - { id: value, type: _types.basics.integer, required: true, description: "value" }
       emitted_by: [cap.services.x.services.get]
     subscribe:
       - id: consume
@@ -1784,7 +1782,8 @@ topics:
     summary: "x"
     idempotent: false
     publish:
-      payload: { type: _types.basics.integer }
+      payload:
+        - { id: value, type: _types.basics.integer, required: true, description: "value" }
       emitted_by: [cap.services.x.services.get]
 crons:
   - id: created
@@ -1810,7 +1809,8 @@ topics:
     summary: "x"
     idempotent: false
     publish:
-      payload: { type: _types.basics.integer }
+      payload:
+        - { id: value, type: _types.basics.integer, required: true, description: "value" }
       emitted_by: []
 `)
 	c.errs = nil
@@ -2907,7 +2907,7 @@ do_not: []
 mount:
   api_version: v1
   path: /
-  audience: [admin]
+  clients: [admin]
 paths:
   /ok:
     get:
@@ -2984,7 +2984,7 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /, audience: [admin] }
+mount: { api_version: v1, path: /, clients: [admin] }
 paths:
   /x:
     get:
@@ -3009,8 +3009,8 @@ paths:
 func TestHTTPMountOrder(t *testing.T) {
 	c := &Checker{}
 	audiences := map[string]bool{"admin": true}
-	c.checkHTTPMount("x.yaml", openapispec.HTTPMount{APIVersion: "v1", Path: "/admin/account", Audience: []string{"admin"}}, audiences)
-	c.checkHTTPMount("x.yaml", openapispec.HTTPMount{APIVersion: "v1", Path: "/v1/account", Audience: []string{"admin"}}, audiences)
+	c.checkHTTPMount("x.yaml", openapispec.HTTPMount{APIVersion: "v1", Path: "/admin/account", Clients: []string{"admin"}}, audiences)
+	c.checkHTTPMount("x.yaml", openapispec.HTTPMount{APIVersion: "v1", Path: "/v1/account", Clients: []string{"admin"}}, audiences)
 	got := strings.Join(c.errs, "\n")
 	if !strings.Contains(got, "[http-mount]") || !strings.Contains(got, "must be the common resource prefix") {
 		t.Fatalf("audience-first mount not reported: %v", c.errs)
@@ -3035,7 +3035,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /, audience: [admin] }
+mount: { api_version: v1, path: /, clients: [admin] }
 paths:
   /x:
     post:
@@ -3080,7 +3080,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /, audience: [admin] }
+mount: { api_version: v1, path: /, clients: [admin] }
 paths:
   /x:
     post:
@@ -3125,7 +3125,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /, audience: [admin] }
+mount: { api_version: v1, path: /, clients: [admin] }
 paths:
   /x:
     post:
@@ -3163,7 +3163,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /, audience: [admin] }
+mount: { api_version: v1, path: /, clients: [admin] }
 paths:
   /x:
     get:
@@ -3200,7 +3200,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /, audience: [admin] }
+mount: { api_version: v1, path: /, clients: [admin] }
 paths:
   /x:
     post:
@@ -3242,7 +3242,7 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /x, audience: [admin] }
+mount: { api_version: v1, path: /x, clients: [admin] }
 paths:
   /a:
     get:
@@ -3503,7 +3503,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /x, audience: [admin] }
+mount: { api_version: v1, path: /x, clients: [admin] }
 paths:
   /items:
     get:
@@ -3543,7 +3543,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /, audience: [admin] }
+mount: { api_version: v1, path: /, clients: [admin] }
 paths:
   /x:
     post:

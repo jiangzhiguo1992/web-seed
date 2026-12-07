@@ -38,8 +38,13 @@ func (c *Checker) checkNodeOrder(n *yaml.Node, fields []Field, rel, path string,
 	}
 	pos := make(map[string]int, len(fields))
 	byName := make(map[string]Field, len(fields))
+	rootIdx, rootField := -1, Field{}
 	for i, f := range fields {
 		if f.Unordered {
+			continue
+		}
+		if f.RootMap {
+			rootIdx, rootField = i, f
 			continue
 		}
 		pos[f.Name] = i
@@ -48,7 +53,11 @@ func (c *Checker) checkNodeOrder(n *yaml.Node, fields []Field, rel, path string,
 	last, lastKey := -1, ""
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		key := n.Content[i].Value
-		if idx, ok := pos[key]; ok {
+		idx, ok := pos[key]
+		if !ok && rootIdx >= 0 {
+			idx, ok = rootIdx, true
+		}
+		if ok {
 			if idx < last {
 				rule := rules.nested
 				if path == "" {
@@ -63,6 +72,15 @@ func (c *Checker) checkNodeOrder(n *yaml.Node, fields []Field, rel, path string,
 		}
 		f, ok := byName[key]
 		if !ok {
+			if rootIdx >= 0 && key != "" {
+				if value := n.Content[i+1]; value.Kind == yaml.SequenceNode {
+					for _, item := range value.Content {
+						if item.Kind == yaml.MappingNode {
+							c.checkNodeOrder(item, rootField.ItemFields, rel, joinPath(path, key)+"[]", rules)
+						}
+					}
+				}
+			}
 			continue
 		}
 		value := n.Content[i+1]

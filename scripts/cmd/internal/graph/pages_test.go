@@ -26,7 +26,7 @@ targets:
   id: feature.pages.<file>
 `)
 	writeGraphFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
-routes:
+web-admin:
   - { id: host, page: feature.pages.host }
 `)
 	writeGraphFile(t, root, "contracts/features/pages/host.yaml", `id: feature.pages.host
@@ -82,7 +82,7 @@ actions:
 	if !samePageRefs(dialog.Inbound, []PageRef{{Target: "feature.pages.host.actions.open", Value: "default"}}) {
 		t.Fatalf("dialog inbound = %v", formatPageRefs(dialog.Inbound))
 	}
-	if !samePageRefs(dialog.Outbound, []PageRef{{Target: "feature.pages.host.actions.open", Value: "default"}}) {
+	if !samePageRefs(dialog.Outbound, []PageRef{{Target: "feature.pages.dialog.actions.save.steps.close", Value: "default"}}) {
 		t.Fatalf("dialog outbound = %v", formatPageRefs(dialog.Outbound))
 	}
 }
@@ -99,7 +99,7 @@ ui:
 `)
 	out, err := applyPageRefs(src, PageRefs{
 		Inbound:  []PageRef{{Target: "feature.pages.host.actions.open", Value: "default"}},
-		Outbound: []PageRef{{Target: "feature.pages.dialog.actions.save", Value: "default"}},
+		Outbound: []PageRef{{Target: "feature.pages.dialog.actions.save.steps.close", Value: "default"}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -111,9 +111,9 @@ ui:
   returns: {}
   routes:
     inbound:
-      - { from: feature.pages.host.actions.open, value: default }
+      - { action: feature.pages.host.actions.open, value: default }
     outbound:
-      - { to: feature.pages.dialog.actions.save, value: default }
+      - { action: feature.pages.dialog.actions.save.steps.close, value: default }
 
 ui:
   body: []

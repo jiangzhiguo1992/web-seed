@@ -234,6 +234,30 @@ export const pageMeta = {
               "sources": [
                 "self"
               ]
+            },
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "show": "toast",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.common.errors.COMMON_INTERNAL",
+              "show": "alert",
+              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
+              "show": "field",
+              "description": "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"
@@ -335,6 +359,38 @@ export const pageMeta = {
               "error": "platform.errors.auth.errors.AUTH_USERNAME_TAKEN",
               "show": "field",
               "description": "字段 username",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "show": "toast",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS",
+              "show": "field",
+              "description": "错误 platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.common.errors.COMMON_INTERNAL",
+              "show": "alert",
+              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
+              "show": "field",
+              "description": "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
               "sources": [
                 "self"
               ]
@@ -442,6 +498,30 @@ export const pageMeta = {
               "sources": [
                 "self"
               ]
+            },
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "show": "toast",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.common.errors.COMMON_INTERNAL",
+              "show": "alert",
+              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
+              "show": "field",
+              "description": "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"
@@ -451,6 +531,14 @@ export const pageMeta = {
     {
       "name": "load_account",
       "summary": "加载账号",
+      "params": [
+        {
+          "id": "id",
+          "type": "_types.customs.id",
+          "nullable": false,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "account",
@@ -468,7 +556,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "params.id",
               "description": "输入 id"
             }
           ],
@@ -477,6 +565,24 @@ export const pageMeta = {
               "id": "account",
               "type": "data.entities.account",
               "nullable": false
+            }
+          ],
+          "errors": [
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "show": "alert",
+              "description": "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "sources": [
+                "self"
+              ]
+            },
+            {
+              "error": "platform.errors.common.errors.COMMON_FORBIDDEN",
+              "show": "alert",
+              "description": "错误 platform.errors.common.errors.COMMON_FORBIDDEN",
+              "sources": [
+                "self"
+              ]
             }
           ],
           "goto": "$end"

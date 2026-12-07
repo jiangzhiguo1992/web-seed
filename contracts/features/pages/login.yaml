@@ -7,13 +7,14 @@ do_not:
 info:
   name: login
   summary: "登录页"
+  clients: [web-admin]
   params:
     default: []
   returns: {}
   routes:
     inbound:
-      - {from: feature.pages.current_account.actions.back_to_login, value: default}
-      - {from: feature.pages.current_account.actions.logout, value: default}
+      - {action: feature.pages.current_account.actions.back_to_login, value: default}
+      - {action: feature.pages.current_account.actions.logout, value: default}
     outbound: []
   topics: []
   inits: []
@@ -102,6 +103,14 @@ actions:
             show: inline
             description: "错误 platform.errors.token.errors.AUTH_TOKEN_INVALID"
             sources: [self]
+          - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+            show: field
+            description: "错误 platform.errors.auth.errors.AUTH_EMAIL_INVALID"
+            sources: [self]
+          - error: platform.errors.common.errors.COMMON_INTERNAL
+            show: alert
+            description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
+            sources: [self]
         operation: feature.flows.auth.operations.login
         goto: navigate
       - id: navigate
@@ -110,7 +119,7 @@ actions:
         input: []
         output: []
         errors: []
-        views: {kind: navigate, target: feature.routes.routes.account_list}
+        views: {kind: navigate, target: feature.routes.web-admin.account_list}
         goto: $end
   send_code:
     summary: "发送验证码"
@@ -149,6 +158,10 @@ actions:
             show: field
             description: "字段 identifier"
             sources: [self]
+          - error: platform.errors.common.errors.COMMON_INTERNAL
+            show: alert
+            description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
+            sources: [self]
         operation: feature.flows.auth.operations.send_code
         goto: $end
   verify_code:
@@ -185,6 +198,26 @@ actions:
           - error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
             show: inline
             description: "错误 platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED"
+            sources: [self]
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            show: toast
+            description: "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
+            sources: [self]
+          - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+            show: field
+            description: "错误 platform.errors.auth.errors.AUTH_EMAIL_INVALID"
+            sources: [self]
+          - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
+            show: field
+            description: "错误 platform.errors.auth.errors.AUTH_PHONE_INVALID"
+            sources: [self]
+          - error: platform.errors.common.errors.COMMON_INTERNAL
+            show: alert
+            description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
+            sources: [self]
+          - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+            show: field
+            description: "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
             sources: [self]
         operation: feature.flows.auth.operations.verify_code
         goto: $end

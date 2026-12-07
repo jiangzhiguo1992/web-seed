@@ -537,7 +537,7 @@ func widgetSpec() []byte {
 	b.WriteString("import { expect, test } from '@playwright/test'\n\n")
 	b.WriteString("// 契约生成的 computed-style/class 断言：生成组件与最终 DOM 必须一致。\n")
 	b.WriteString("test('generated structural widgets render the contract shape', async ({ page }) => {\n")
-	b.WriteString("  await page.goto('/')\n")
+	b.WriteString("  await page.goto('/e2e/ui.html')\n")
 	b.WriteString("  const flexCases = [\n")
 	b.WriteString("    { id: 'flex-row', direction: 'row' },\n")
 	b.WriteString("    { id: 'flex-column', direction: 'column' },\n")

@@ -7,6 +7,7 @@ do_not:
 info:
   name: dictionary_detail
   summary: "字典详情页"
+  clients: [web-admin]
   params:
     default:
       - {id: id, type: _types.customs.id, required: true, description: "字典节点 ID"}
@@ -123,7 +124,8 @@ sources:
 actions:
   load_detail:
     summary: "加载字典详情"
-    params: []
+    params:
+      - {id: id, type: _types.customs.id, nullable: false, description: "页面参数 id"}
     returns:
       - {id: dictionary, type: data.entities.dictionary, value: step.load.output.dictionary, nullable: false, description: "动作产出 dictionary"}
     steps:
@@ -131,15 +133,20 @@ actions:
         kind: operations
         summary: "加载字典详情"
         input:
-          - {id: id, value: route.params.id, description: "输入 id"}
+          - {id: id, value: params.id, description: "输入 id"}
         output:
           - {id: dictionary, type: data.entities.dictionary, nullable: false}
-        errors: []
+        errors:
+          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            show: alert
+            description: "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
+            sources: [self]
         operation: feature.flows.dictionary.operations.get
         goto: $end
   load_children:
     summary: "加载子节点"
-    params: []
+    params:
+      - {id: id, type: _types.customs.id, nullable: false, description: "页面参数 id"}
     returns:
       - {id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: step.load.output.page, nullable: false, description: "动作产出 page"}
     steps:
@@ -147,7 +154,7 @@ actions:
         kind: operations
         summary: "加载子节点"
         input:
-          - {id: parent_id, value: route.params.id, description: "输入 parent_id"}
+          - {id: parent_id, value: params.id, description: "输入 parent_id"}
           - {id: offset, value: query.offset, description: "输入 offset", default: 0}
           - {id: limit, value: query.limit, description: "输入 limit", default: 20}
         output:
@@ -317,5 +324,5 @@ actions:
         input: []
         output: []
         errors: []
-        views: {kind: navigate, target: feature.routes.routes.dictionary_list}
+        views: {kind: navigate, target: feature.routes.web-admin.dictionary_list}
         goto: $end

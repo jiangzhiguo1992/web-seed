@@ -428,11 +428,11 @@ func TestFeatureRoutesPathPattern(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	routes, ok := FindField(s.Fields, "routes")
-	if !ok {
-		t.Fatal("routes field missing")
+	clients, ok := FindField(s.Fields, "clients")
+	if !ok || !clients.RootMap {
+		t.Fatal("root_map clients field missing")
 	}
-	path, ok := FindField(routes.ItemFields, "path")
+	path, ok := FindField(clients.ItemFields, "path")
 	if !ok || path.Pattern == "" {
 		t.Fatal("path pattern missing")
 	}

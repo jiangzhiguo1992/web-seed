@@ -99,7 +99,7 @@ targets: [opencode, claude, cursor]
 - `_styles` 的 `parts.selector` 对已实现组件必须使用 `[data-part=...]`，ui-kit 组件输出对应 `data-part`，由 `TestStylePartsBindDOM` 校验。
 - `_widgets` 条目字段按使用面分节：page 条目支持 `base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`/`variants`；`field_control` 条目支持 `base`/`focus`/`disabled`/`states`/`parts`/`applies_to`；`field_render` 条目只支持 `base`；`checker` 会拒绝生成器不消费的字段，`focus`/`disabled`/`loading` 在没有 variant 时也会被拒绝。
 - 页面骨架由 `feature.pages.ui` 的五个槽位表达；槽位固定、body 非空、widget ID 全页唯一，不参与样式生成。
-- `_widgets` 不声明槽位；页面 widget 是五个槽位的顶层实例，`container: [{id, layout}]` + `children` 可以嵌套子 widget（两者一一对应），其余 widget 不得嵌套。ui-kit 组件的 variant/size 联合类型与 `_widgets` 的变体/recipe sizes 由 `TestUIKitVariantUnionsMatchContract` 对账。
+- `_widgets` 不声明槽位；页面 widget 是五个槽位的顶层实例，`container: {scroll, overflow, stretch, items: [{id, layout}]}` + `children` 可以嵌套子 widget（items 与 children 一一对应），其余 widget 不得嵌套。ui-kit 组件的 variant/size 联合类型与 `_widgets` 的变体/recipe sizes 由 `TestUIKitVariantUnionsMatchContract` 对账。
 - 多轴 widget 的 `variant` 只选主轴，其余轴写在 `variants`；主轴由 `default` 变体所在 `axis` 决定。`checkWidgetVariantSelection` 拒绝轴错位。
 - `field_styles`/`commons` 已移除；字段控件在 `_widgets.input.*`，用 `placements: [field_control]` + `applies_to` 表达映射，`hidden` 不进入映射；字段展示在 `_widgets.display.*`，用 `placements: [field_render]`。
 - 不含 `page` placement 的条目不是页面 widget：`page-widget-shape` 拒绝把它们放进 `ui` 槽位。

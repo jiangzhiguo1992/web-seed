@@ -12,6 +12,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
 // PageRef 是 info.routes 的一条引用；Target 是页面动作 ID，Value 是 params/returns 签名 key。
@@ -41,14 +43,13 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 	if err != nil {
 		return nil, nil, err
 	}
-	for _, raw := range asList(routes["routes"]) {
-		route, _ := asMap(raw)
-		id, _ := route["id"].(string)
-		page, _ := route["page"].(string)
+	for _, route := range routeItemsWithClient(root, routes) {
+		id, _ := route.Item["id"].(string)
+		page, _ := route.Item["page"].(string)
 		if id == "" || page == "" {
 			continue
 		}
-		routeToPage["feature.routes.routes."+id] = page
+		routeToPage["feature.routes."+route.Client+"."+id] = page
 	}
 
 	type pageDoc struct {
@@ -129,56 +130,29 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 		}
 	}
 
-	// 出边只记录宿主动作 open_page 的 output 能匹配的本页 returns 签名。
+	// 出边记录本页所有 close_page step 及其 returns 签名；宿主动作由入边描述。
 	for _, page := range pages {
 		actions, _ := asMap(page.doc["actions"])
-		hosts := map[string]bool{}
-		if set := sets[page.id]; set != nil {
-			for key := range set.inbound {
-				if parts := strings.SplitN(key, "\x00", 2); len(parts) > 0 && parts[0] != "" {
-					hosts[parts[0]] = true
-				}
-			}
-		}
-		for _, rawAction := range actions {
+		for actionName, rawAction := range actions {
 			action, _ := asMap(rawAction)
 			for _, rawStep := range asList(action["steps"]) {
 				step, _ := asMap(rawStep)
-				view, _ := asMap(step["views"])
 				if kind, _ := step["kind"].(string); kind != "views" {
 					continue
 				}
+				view, _ := asMap(step["views"])
 				if viewKind, _ := view["kind"].(string); viewKind != "close_page" {
 					continue
 				}
-				for host := range hosts {
-					hostPageID := strings.SplitN(host, ".actions.", 2)[0]
-					hostPage := pages[hostPageID]
-					if hostPage == nil {
-						continue
-					}
-					hostAction := hostPage.doc["actions"].(map[string]any)
-					actionName := host[strings.Index(host, ".actions.")+len(".actions."):]
-					hostActionDoc, _ := asMap(hostAction[actionName])
-					for _, rawHostStep := range asList(hostActionDoc["steps"]) {
-						hostStep, _ := asMap(rawHostStep)
-						hostView, _ := asMap(hostStep["views"])
-						if kind, _ := hostStep["kind"].(string); kind != "views" {
-							continue
-						}
-						if viewKind, _ := hostView["kind"].(string); viewKind != "open_page" {
-							continue
-						}
-						if target, _ := hostView["target"].(string); target != page.id {
-							continue
-						}
-						returns := pageReturnSignature(page.doc, stepOutputIDs(hostStep))
-						if returns == "" {
-							continue
-						}
-						addOutbound(page.id, host, returns)
-					}
+				stepID, _ := step["id"].(string)
+				if stepID == "" {
+					continue
 				}
+				returns := pageReturnSignature(page.doc, stepOutputIDs(step))
+				if returns == "" {
+					continue
+				}
+				addOutbound(page.id, page.id+".actions."+actionName+".steps."+stepID, returns)
 			}
 		}
 	}
@@ -239,6 +213,43 @@ func formatPageRefs(refs []PageRef) string {
 	return "[" + strings.Join(out, ", ") + "]"
 }
 
+type graphRouteEntry struct {
+	Client string
+	Item   map[string]any
+}
+
+// routeItemsWithClient 展平 feature.routes 顶层 client 键下的路由条目；client 顺序固定。
+func routeItemsWithClient(root string, doc map[string]any) []graphRouteEntry {
+	known := map[string]bool{
+		"id": true, "summary": true, "schema_version": true, "stability": true,
+		"do_not": true, "redirects": true, "not_found": true,
+	}
+	if schema, _, err := contractspec.LoadSchemaByType(root, "feature.routes"); err == nil {
+		known = map[string]bool{}
+		for _, f := range schema.Fields {
+			if !f.RootMap {
+				known[f.Name] = true
+			}
+		}
+	}
+	keys := make([]string, 0, len(doc))
+	for key := range doc {
+		if !known[key] {
+			keys = append(keys, key)
+		}
+	}
+	sort.Strings(keys)
+	var out []graphRouteEntry
+	for _, key := range keys {
+		for _, raw := range asList(doc[key]) {
+			if item, _ := asMap(raw); item != nil {
+				out = append(out, graphRouteEntry{Client: key, Item: item})
+			}
+		}
+	}
+	return out
+}
+
 func pageRefsValue(doc map[string]any) (PageRefs, bool) {
 	info, ok := asMap(doc["info"])
 	if !ok {
@@ -261,7 +272,7 @@ func pageRefsValue(doc map[string]any) (PageRefs, bool) {
 		}
 		return out
 	}
-	return PageRefs{Inbound: parse("inbound", "from"), Outbound: parse("outbound", "to")}, true
+	return PageRefs{Inbound: parse("inbound", "action"), Outbound: parse("outbound", "action")}, true
 }
 
 func syncPageRefsFile(path string, refs PageRefs) (bool, error) {
@@ -314,8 +325,8 @@ func applyPageRefs(src []byte, refs PageRefs) ([]byte, error) {
 
 func renderPageRefsBlock(refs PageRefs) []string {
 	lines := []string{"  routes:"}
-	lines = append(lines, renderPageRefList("    inbound", "from", refs.Inbound)...)
-	lines = append(lines, renderPageRefList("    outbound", "to", refs.Outbound)...)
+	lines = append(lines, renderPageRefList("    inbound", "action", refs.Inbound)...)
+	lines = append(lines, renderPageRefList("    outbound", "action", refs.Outbound)...)
 	return lines
 }
 

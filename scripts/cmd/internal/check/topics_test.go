@@ -28,7 +28,7 @@ func TestTopicParticipantsBidirectional(t *testing.T) {
 	page := &pageInfo{
 		ID: "feature.pages.x",
 		Actions: map[string]pageActionInfo{
-			"publish": {Steps: []pageStepInfo{{ID: "open", Kind: "views"}}},
+			"publish": {Steps: []pageStepInfo{{ID: "send", Kind: "views"}}},
 			"consume": {Steps: []pageStepInfo{{ID: "load", Kind: "views"}}},
 		},
 	}
@@ -38,15 +38,15 @@ func TestTopicParticipantsBidirectional(t *testing.T) {
 		topicRegistry: map[string]*topicInfo{
 			"t": {
 				ID:          "t",
-				Publishers:  []string{"feature.pages.x.actions.publish"},
-				Subscribers: []string{"feature.pages.x.actions.consume"},
+				Publishers:  []string{"feature.pages.x.actions.publish.steps.send"},
+				Subscribers: []string{"feature.pages.x.actions.consume.steps.load"},
 			},
 		},
 	}
 	c.checkTopicParticipants("topics.yaml")
 	mustContainRule(t, c.errs, "topic-structure")
 	joined := strings.Join(c.errs, "\n")
-	if !strings.Contains(joined, "has no broadcasts step") || !strings.Contains(joined, "missing from page info.topics") {
+	if !strings.Contains(joined, "must be a broadcasts step") || !strings.Contains(joined, "missing from page info.topics") {
 		t.Fatalf("missing reverse checks: %v", c.errs)
 	}
 }

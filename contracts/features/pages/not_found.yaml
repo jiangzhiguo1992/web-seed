@@ -7,6 +7,7 @@ do_not:
 info:
   name: not_found
   summary: "404 页"
+  clients: [web-admin]
   params: {}
   returns: {}
   routes:
@@ -29,7 +30,11 @@ ui:
       summary: "布局容器：body_layout"
       widget: _widgets.layout.flex.variants.column
       container:
-        - {id: title_copy, layout: 按父级布局排列}
+        scroll: none
+        overflow: clip
+        stretch: false
+        items:
+          - {id: title_copy, layout: 按父级布局排列}
       children:
         - id: title_copy
           summary: "文案：title_copy"
@@ -52,5 +57,5 @@ actions:
         input: []
         output: []
         errors: []
-        views: {kind: navigate, target: feature.routes.routes.account_list}
+        views: {kind: navigate, target: feature.routes.web-admin.account_list}
         goto: $end

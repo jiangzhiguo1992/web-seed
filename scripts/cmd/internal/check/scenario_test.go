@@ -222,9 +222,9 @@ func TestPageScenarioRules(t *testing.T) {
 		tableColumns: map[string]map[string]columnMeta{
 			"data.tables.x": {"id": {}, "name": {}},
 		},
-		routeIDSet:      map[string]bool{"feature.routes.routes.x": true},
-		routePaths:      map[string]string{"feature.routes.routes.x": "/x/:id"},
-		pageRouteByPage: map[string]string{"feature.pages.x": "feature.routes.routes.x"},
+		routeIDSet:      map[string]bool{"feature.routes.web-admin.x": true},
+		routePaths:      map[string]string{"feature.routes.web-admin.x": "/x/:id"},
+		pageRouteByPage: map[string]string{"feature.pages.x": "feature.routes.web-admin.x"},
 		permissionSet:   map[string]bool{"platform.security.permissions.x": true},
 		eventPayloads:   map[string]map[string]eventField{"cap.events.x.topics.created": {}},
 	}
@@ -244,7 +244,7 @@ func TestPageScenarioRules(t *testing.T) {
 			"path_params": map[string]any{},
 			"row":         map[string]any{"table": "missing", "key": map[string]any{"id": 1}},
 			"then": map[string]any{
-				"route":   "feature.routes.routes.missing",
+				"route":   "feature.routes.web-admin.missing",
 				"state":   "missing",
 				"visible": []any{"missing"},
 				"hidden":  []any{"missing"},
@@ -294,9 +294,9 @@ func TestPageScenarioProtocolsOptionalWithoutCalls(t *testing.T) {
 			"feature.flows.x": {"go": {}},
 		},
 		pages:           map[string]*pageInfo{"feature.pages.x": page},
-		routeIDSet:      map[string]bool{"feature.routes.routes.x": true},
-		routePaths:      map[string]string{"feature.routes.routes.x": "/x"},
-		pageRouteByPage: map[string]string{"feature.pages.x": "feature.routes.routes.x"},
+		routeIDSet:      map[string]bool{"feature.routes.web-admin.x": true},
+		routePaths:      map[string]string{"feature.routes.web-admin.x": "/x"},
+		pageRouteByPage: map[string]string{"feature.pages.x": "feature.routes.web-admin.x"},
 		permissionSet:   map[string]bool{},
 	}
 	c.checkPageScenarioItem("where", map[string]any{

@@ -7,6 +7,7 @@ do_not:
 info:
   name: current_account
   summary: "当前账号页"
+  clients: [web-admin]
   params: {}
   returns: {}
   routes:
@@ -66,7 +67,15 @@ actions:
         input: []
         output:
           - {id: account, type: data.entities.account, nullable: false}
-        errors: []
+        errors:
+          - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
+            show: alert
+            description: "错误 platform.errors.token.errors.AUTH_TOKEN_EXPIRED"
+            sources: [self]
+          - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+            show: alert
+            description: "错误 platform.errors.token.errors.AUTH_TOKEN_INVALID"
+            sources: [self]
         operation: feature.flows.auth.operations.profile
         goto: $end
   refresh:
@@ -90,6 +99,10 @@ actions:
           - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
             show: toast
             description: "错误 platform.errors.token.errors.AUTH_TOKEN_INVALID"
+            sources: [self]
+          - error: platform.errors.common.errors.COMMON_INTERNAL
+            show: alert
+            description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
             sources: [self]
         operation: feature.flows.auth.operations.refresh
         goto: $end
@@ -117,7 +130,7 @@ actions:
         input: []
         output: []
         errors: []
-        views: {kind: navigate, target: feature.routes.routes.login}
+        views: {kind: navigate, target: feature.routes.web-admin.login}
         goto: $end
   back_to_login:
     summary: "返回登录"
@@ -130,5 +143,5 @@ actions:
         input: []
         output: []
         errors: []
-        views: {kind: navigate, target: feature.routes.routes.login}
+        views: {kind: navigate, target: feature.routes.web-admin.login}
         goto: $end

@@ -687,7 +687,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				httpVersions[fileID] = mount.APIVersion
 				declaredHTTP[fileID] = true
 				seenAudience[fileID] = map[string]bool{}
-				for _, audience := range mount.Audience {
+				for _, audience := range mount.Clients {
 					seenAudience[fileID][audience] = true
 				}
 			}
@@ -842,7 +842,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		contractid.NormalizeHTTPDoc(doc)
 		opMeta := openapispec.CollectHTTPOperationMeta(doc)
 		mount := openapispec.CollectHTTPMount(doc)
-		fileAudience := mount.Audience
+		fileAudience := mount.Clients
 		fileStability, _ := doc["stability"].(string)
 		rawOps := rawHTTPOps(doc, mount, policy, fileStability)
 		rawByID := map[string]rawHTTPOperation{}
@@ -1685,7 +1685,7 @@ func (c *Checker) checkHTTPMount(rel string, mount openapispec.HTTPMount, audien
 			break
 		}
 	}
-	for _, audience := range mount.Audience {
+	for _, audience := range mount.Clients {
 		if !audiences[audience] {
 			c.rulef("http-audience", "%s: mount.audience %s is not declared in platform.http_conventions.audiences", rel, audience)
 		}

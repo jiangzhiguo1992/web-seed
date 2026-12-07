@@ -8,6 +8,7 @@ do_not:
 info:
   name: account_security
   summary: "账号认证安全页"
+  clients: [web-admin]
   params:
     default:
       - {id: id, type: _types.customs.id, required: true, description: "账号 ID"}
@@ -93,7 +94,8 @@ sources:
 actions:
   load_account:
     summary: "加载账号"
-    params: []
+    params:
+      - {id: id, type: _types.customs.id, nullable: false, description: "页面参数 id"}
     returns:
       - {id: account, type: data.entities.account, value: step.load.output.account, nullable: false, description: "动作产出 account"}
     steps:
@@ -101,10 +103,18 @@ actions:
         kind: operations
         summary: "加载账号"
         input:
-          - {id: id, value: route.params.id, description: "输入 id"}
+          - {id: id, value: params.id, description: "输入 id"}
         output:
           - {id: account, type: data.entities.account, nullable: false}
-        errors: []
+        errors:
+          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            show: alert
+            description: "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND"
+            sources: [self]
+          - error: platform.errors.common.errors.COMMON_FORBIDDEN
+            show: alert
+            description: "错误 platform.errors.common.errors.COMMON_FORBIDDEN"
+            sources: [self]
         operation: feature.flows.account.operations.view
         goto: $end
   bind_password:
@@ -142,6 +152,22 @@ actions:
           - error: platform.errors.auth.errors.AUTH_USERNAME_TAKEN
             show: field
             description: "字段 username"
+            sources: [self]
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            show: toast
+            description: "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
+            sources: [self]
+          - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+            show: field
+            description: "错误 platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS"
+            sources: [self]
+          - error: platform.errors.common.errors.COMMON_INTERNAL
+            show: alert
+            description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
+            sources: [self]
+          - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+            show: field
+            description: "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
             sources: [self]
         operation: feature.flows.auth.operations.bind_password
         goto: $end
@@ -181,6 +207,18 @@ actions:
             show: field
             description: "字段 phone"
             sources: [self]
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            show: toast
+            description: "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
+            sources: [self]
+          - error: platform.errors.common.errors.COMMON_INTERNAL
+            show: alert
+            description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
+            sources: [self]
+          - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+            show: field
+            description: "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
+            sources: [self]
         operation: feature.flows.auth.operations.bind_phone
         goto: $end
   bind_email:
@@ -218,6 +256,18 @@ actions:
           - error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN
             show: field
             description: "字段 email"
+            sources: [self]
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            show: toast
+            description: "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
+            sources: [self]
+          - error: platform.errors.common.errors.COMMON_INTERNAL
+            show: alert
+            description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
+            sources: [self]
+          - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+            show: field
+            description: "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
             sources: [self]
         operation: feature.flows.auth.operations.bind_email
         goto: $end

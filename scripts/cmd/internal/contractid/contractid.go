@@ -112,8 +112,8 @@ func PermissionID(id string) string {
 // RoleID 是角色 ID：platform.security.roles.roles.<id>。
 func RoleID(id string) string { return PathID("platform.security.roles", "roles", id) }
 
-// RouteID 是路由 ID：feature.routes.routes.<id>。
-func RouteID(id string) string { return PathID("feature.routes", "routes", id) }
+// RouteID 是路由 ID：feature.routes.<client>.<id>。
+func RouteID(client, id string) string { return PathID("feature.routes", client, id) }
 
 // ScenarioID 是验收场景 ID：<file>.scenarios.<id>。
 func ScenarioID(fileID, id string) string { return PathID(fileID, "scenarios", id) }
