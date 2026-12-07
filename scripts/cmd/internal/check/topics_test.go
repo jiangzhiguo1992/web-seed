@@ -62,7 +62,7 @@ func TestTopicPayloadCoversBroadcastInput(t *testing.T) {
 		ID: "broadcast", Kind: "broadcasts", Broadcast: "t",
 		Input: []pageStepInput{{ID: "other", Value: "params.id"}},
 	}
-	c.checkPageBroadcastStep("x.yaml", step, &pageInfo{Sources: map[string]pageSourceInfo{}}, "broadcast")
+	c.checkPageBroadcastStep("x.yaml", step, &pageInfo{Sources: map[string]pageSourceInfo{}}, "broadcast", nil, 0)
 	mustContainRule(t, c.errs, "page-topics")
 	joined := strings.Join(c.errs, "\n")
 	if !strings.Contains(joined, "is not in payload") || !strings.Contains(joined, "missing required payload") {

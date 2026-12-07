@@ -212,7 +212,7 @@
 | feature.pages | page-widget-registry | page-widget-registry | 1 | 0 | 0 |
 | feature.pages | page-renderer | page-renderer | 1 | 0 | 0 |
 | feature.pages | page-widget-ref | page-widget-ref | 1 | 0 | 0 |
-| feature.pages | page-widget-shape | page-widget-shape, schema.unique | 1 | 0 | 0 |
+| feature.pages | page-widget-shape | page-widget-shape, schema.unique | 2 | 0 | 0 |
 | feature.pages | page-widget-binds | page-widget-binds | 3 | 0 | 0 |
 | feature.pages | page-widget-binding | page-widget-binding | 1 | 0 | 0 |
 | feature.pages | page-field-binding | page-field-binding | 1 | 0 | 0 |

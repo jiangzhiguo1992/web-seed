@@ -403,10 +403,16 @@ func (c *Checker) resolveTypeFieldNullable(typ, name string) (bool, bool) {
 	typ = strings.TrimPrefix(strings.TrimSpace(typ), "*")
 	if entity := c.entities[typ]; entity != nil {
 		if f := findEntityField(entity, name); f != nil {
+			if f.HasNullable {
+				return f.Nullable, true
+			}
 			return strings.HasPrefix(strings.TrimSpace(f.Type), "*"), true
 		}
 		for i := range entity.Fields {
 			if entity.Fields[i].JSONName == name {
+				if entity.Fields[i].HasNullable {
+					return entity.Fields[i].Nullable, true
+				}
 				return strings.HasPrefix(strings.TrimSpace(entity.Fields[i].Type), "*"), true
 			}
 		}

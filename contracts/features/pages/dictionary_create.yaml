@@ -12,7 +12,7 @@ info:
   returns:
     default:
       - {id: id, type: _types.customs.id, required: true, description: "新建字典节点 ID"}
-      - {id: code, type: _types.basics.string, required: false, description: "新建字典编码"}
+      - {id: code, type: _types.basics.string, required: true, description: "新建字典编码"}
   routes:
     inbound:
       - { from: feature.pages.dictionary_list.actions.open_create, value: default }
@@ -33,7 +33,7 @@ ui:
           type: _types.structures.object
           fields:
             - {description: "父节点 ID", name: parent_id, type: _types.customs.id, nullable: true, edit: true}
-            - {description: "字典编码", name: code, type: _types.basics.string, nullable: true, edit: true}
+            - {description: "字典编码", name: code, type: _types.basics.string, nullable: false, edit: true}
             - {description: "展示名", name: name, type: _types.basics.string, nullable: false, edit: true}
             - {description: "展示颜色", name: color, type: _types.basics.string, nullable: true, edit: true}
             - {description: "排序", name: sort, type: _types.basics.integer.32, nullable: false, edit: true}
@@ -52,7 +52,7 @@ actions:
     summary: "创建字典"
     params:
       - {id: parent_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 parent_id"}
-      - {id: code, type: _types.basics.string, nullable: true, default: null, description: "表单字段 code"}
+      - {id: code, type: _types.basics.string, nullable: false, description: "表单字段 code"}
       - {id: name, type: _types.basics.string, nullable: false, description: "表单字段 name"}
       - {id: color, type: _types.basics.string, nullable: true, default: null, description: "表单字段 color"}
       - {id: sort, type: _types.basics.integer.32, nullable: false, description: "表单字段 sort"}

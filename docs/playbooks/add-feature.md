@@ -216,10 +216,10 @@ operations:
       - id: call
         summary: "..."
         kind: backend
-        protocols: cap.protocols.http.<...>
         input: [ { id: ..., value: params.<...>, description: "..." } ]
         output: [ { id: ..., type: cap.services.<...>.schemas.<Type>, nullable: false, description: "..." } ]
         errors: [ ]
+        protocols: cap.protocols.http.<...>
         rules:
           - { rule: feature.flows.<feature>.rules.<rule>, implemented_by: cap.services.<...> }
     implemented_by: [ feature.pages.<page> ]   # gen-graph 写回；每个 operation 至少一个页面

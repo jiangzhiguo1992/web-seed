@@ -203,6 +203,7 @@ func (c *Checker) checkCapabilities() {
 	c.methodReturns = map[string]map[string]returnType{}
 	c.serviceRules = map[string]map[string]bool{}
 	c.serviceRequiredParams = map[string]map[string]bool{}
+	c.serviceParamNullable = map[string]map[string]bool{}
 	c.serviceParamDecls = map[string]map[string]string{}
 	c.serviceQueries = map[string]map[string]bool{}
 	for _, file := range serviceFiles {
@@ -334,6 +335,7 @@ func (c *Checker) checkCapabilities() {
 			}
 			c.methodReturns[id] = returns
 			c.serviceRequiredParams[id] = requiredParams
+			c.serviceParamNullable[id] = paramNullable
 			c.serviceParamDecls[id] = paramDecls
 			serviceMetaByID[id] = serviceMeta{module: module, visibility: visibility, txMode: txMode, params: params, requiredParams: requiredParams, paramTypes: paramTypes, paramDecls: paramDecls, paramNullable: paramNullable, typeSchemas: typeSchemas, errors: errs, returns: returns}
 			stepQueries := map[string]bool{}

@@ -144,3 +144,39 @@ func (c *Checker) pageSourceFieldTypes(key string, pi *pageInfo) map[string]stri
 	}
 	return out
 }
+
+// pageSourceFieldNullable 返回 source 字段名 → 是否可空；无法静态解析的字段不出现。
+func (c *Checker) pageSourceFieldNullable(key string, pi *pageInfo) map[string]bool {
+	out := map[string]bool{}
+	source, ok := pi.Sources[key]
+	if !ok {
+		return out
+	}
+	for _, binding := range source.Actions {
+		_, actionName, ok := splitPageAction(binding.Action)
+		if !ok {
+			continue
+		}
+		action, ok := pi.Actions[actionName]
+		if !ok {
+			continue
+		}
+		switch binding.From {
+		case "returns":
+			if ret := actionReturnByID(action, binding.Field); ret != nil {
+				for name := range c.pageSourceFieldTypes(key, pi) {
+					if nullable, known := c.resolveTypeFieldNullable(ret.Type, name); known {
+						out[name] = nullable
+					}
+				}
+			}
+		case "params":
+			for _, param := range action.Params {
+				if binding.Field == "" || binding.Field == param.ID {
+					out[param.ID] = param.Nullable
+				}
+			}
+		}
+	}
+	return out
+}

@@ -19,6 +19,13 @@ var (
 )
 
 // flowStep 是 operation 内的一个业务步骤。
+type flowRuleDecl struct {
+	rel      string
+	fileID   string
+	rules    map[string]bool
+	ruleDocs map[string]map[string]any
+}
+
 type flowStep struct {
 	ID       string
 	Kind     string
@@ -79,7 +86,7 @@ func (c *Checker) checkFeatureFlows() {
 	ruleOperations := map[string][]string{}
 	usedRules := map[string]bool{}
 	flowRuleIDs := map[string]bool{}
-	protocolOwner := map[string][2]string{}
+	var ruleDecls []flowRuleDecl
 	stepErrorUsers := map[string]map[string]bool{}
 
 	// 预扫描全部流程规则 ID，使 step.rules 可以跨流程引用。
@@ -114,7 +121,6 @@ func (c *Checker) checkFeatureFlows() {
 		}
 		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		contractid.NormalizeFlowRules(doc, stem)
-		rulePrefix := contractid.FlowRuleID(stem, "") + "."
 		if fileID == "" {
 			continue
 		}
@@ -131,12 +137,6 @@ func (c *Checker) checkFeatureFlows() {
 			id, _ := item["id"].(string)
 			if id == "" {
 				continue
-			}
-			if !strings.HasPrefix(id, rulePrefix) {
-				c.rulef("flow-refs", "%s: rule %s must be prefixed with %s", rel, id, rulePrefix)
-			}
-			if prev := ruleOwners[id]; prev != "" && prev != rel {
-				c.rulef("flow-refs", "%s: rule %s already declared in %s", rel, id, prev)
 			}
 			ruleOwners[id] = rel
 			rules[id] = true
@@ -194,6 +194,7 @@ func (c *Checker) checkFeatureFlows() {
 
 			paramTypes := map[string]string{}
 			paramRequired := map[string]bool{}
+			paramNullable := map[string]bool{}
 			for _, rawIn := range asList(item["params"]) {
 				in, _ := asMap(rawIn)
 				name := stringValue(in["id"])
@@ -203,7 +204,11 @@ func (c *Checker) checkFeatureFlows() {
 				paramTypes[name] = stringValue(in["type"])
 				_, hasDefault := in["default"]
 				paramRequired[name] = !hasDefault
+				paramNullable[name] = boolValue(in["nullable"]) || (hasDefault && in["default"] == nil)
 				c.checkDefaultType(fmt.Sprintf("%s.params.%s", where, name), in["default"], stringValue(in["type"]))
+				if hasDefault {
+					c.checkDefaultNullable(fmt.Sprintf("%s.params.%s", where, name), in["default"], paramNullable[name])
+				}
 			}
 
 			protocols := map[string]bool{}
@@ -215,7 +220,6 @@ func (c *Checker) checkFeatureFlows() {
 						continue
 					}
 					protocols[opID] = true
-					protocolOwner[opID] = [2]string{fileID, operationID}
 				}
 			}
 			if len(protocols) == 0 {
@@ -224,7 +228,7 @@ func (c *Checker) checkFeatureFlows() {
 			c.flowOperationProtocols[fileID][operationID] = protocols
 			closure := c.serviceClosure(protocols)
 			c.checkFlowOperationIO(where, item, closure)
-			c.checkFlowStepIO(where, item, paramTypes, paramRequired, steps, closure)
+			c.checkFlowStepIO(where, item, paramTypes, paramRequired, paramNullable, steps, closure)
 			c.checkFlowOperationRules(where, steps, closure, flowRuleIDs)
 			c.checkFlowOperationUsedBy(where, item, operationConsumers[operationKey], protocols)
 			c.checkFlowOperationErrors(where, fileID, operationID, steps, closure, stepErrorUsers)
@@ -267,7 +271,10 @@ func (c *Checker) checkFeatureFlows() {
 				c.rulef("flow-structure", "%s: operation %s is missing from every pipelines path", rel, operationID)
 			}
 		}
-		c.checkFlowRuleUsedBy(rel, fileID, rules, ruleDocs, ruleOperations)
+		ruleDecls = append(ruleDecls, flowRuleDecl{rel: rel, fileID: fileID, rules: rules, ruleDocs: ruleDocs})
+	}
+	for _, decl := range ruleDecls {
+		c.checkFlowRuleUsedBy(decl.rel, decl.fileID, decl.rules, decl.ruleDocs, ruleOperations)
 	}
 	c.checkFlowRuleUsage(ruleOwners, usedRules)
 
@@ -377,6 +384,9 @@ func (c *Checker) parseFlowSteps(where string, operation map[string]any) []flowS
 			if len(asList(item["output"])) > 0 {
 				c.rulef("flow-step-when", "%s.steps.%s: when step must not declare output", where, id)
 			}
+			if len(asList(item["errors"])) > 0 {
+				c.rulef("flow-step-when", "%s.steps.%s: when step must not declare errors", where, id)
+			}
 			if len(step.When) == 0 {
 				c.rulef("flow-step-when", "%s.steps.%s: when step requires when branches", where, id)
 			}
@@ -425,6 +435,32 @@ func (c *Checker) parseFlowSteps(where string, operation map[string]any) []flowS
 }
 
 // serviceInputFieldRequired 返回 service 顶层参数或 input 对象字段的 required。
+// serviceInputFieldNullable 返回 service 入参字段的 nullable；字段不在该 service 时 known=false。
+func (c *Checker) serviceInputFieldNullable(serviceID, field string) (bool, bool) {
+	if nullable, ok := c.serviceParamNullable[serviceID][field]; ok {
+		return nullable, true
+	}
+	decls := make([]string, 0, len(c.serviceParamDecls[serviceID]))
+	for _, typ := range c.serviceParamDecls[serviceID] {
+		decls = append(decls, typ)
+	}
+	sort.Strings(decls)
+	for _, typ := range decls {
+		def := c.methodTypeDefs[typ]
+		if def == nil {
+			continue
+		}
+		for _, raw := range asList(def["properties"]) {
+			prop, _ := asMap(raw)
+			if stringValue(prop["id"]) != field {
+				continue
+			}
+			return boolValue(prop["nullable"]), true
+		}
+	}
+	return false, false
+}
+
 func (c *Checker) serviceInputFieldRequired(serviceID, field string) (bool, bool) {
 	if c.serviceRequiredParams[serviceID] != nil && c.serviceRequiredParams[serviceID][field] {
 		if typ := c.serviceParamDecls[serviceID][field]; typ != "" {
@@ -442,7 +478,12 @@ func (c *Checker) serviceInputFieldRequired(serviceID, field string) (bool, bool
 		_ = typ
 		return false, true
 	}
+	decls := make([]string, 0, len(c.serviceParamDecls[serviceID]))
 	for _, typ := range c.serviceParamDecls[serviceID] {
+		decls = append(decls, typ)
+	}
+	sort.Strings(decls)
+	for _, typ := range decls {
 		def := c.methodTypeDefs[typ]
 		if def == nil {
 			continue
@@ -460,14 +501,17 @@ func (c *Checker) serviceInputFieldRequired(serviceID, field string) (bool, bool
 }
 
 // checkFlowStepIO 校验 step 的输入来源、输出消费与 operation 的最终产出。
-func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramTypes map[string]string, paramRequired map[string]bool, steps []flowStep, closure map[string]bool) {
+func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramTypes map[string]string, paramRequired map[string]bool, paramNullable map[string]bool, steps []flowStep, closure map[string]bool) {
 	stepIndex := map[string]int{}
 	stepOutputs := map[string]map[string]string{}
+	stepNullable := map[string]map[string]bool{}
 	for i, step := range steps {
 		stepIndex[step.ID] = i
 		stepOutputs[step.ID] = map[string]string{}
+		stepNullable[step.ID] = map[string]bool{}
 		for _, out := range step.Output {
 			stepOutputs[step.ID][out.ID] = out.Type
+			stepNullable[step.ID][out.ID] = out.Nullable
 		}
 	}
 
@@ -519,6 +563,9 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 			if typ != "" && sourceType != "" && !c.pageTypeCompatible(typ, sourceType) {
 				c.rulef("flow-step-io", "%s: return %s type %s does not match value %s type %s", where, name, typ, value, sourceType)
 			}
+			if paramNullable[root] && !boolValue(o["nullable"]) {
+				c.rulef("flow-step-io", "%s: return %s is not nullable but value is nullable", where, name)
+			}
 			continue
 		}
 		ref, ok := parseFlowStepValue(value)
@@ -545,6 +592,9 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 		}
 		if typ != "" && sourceType != "" && !c.pageTypeCompatible(typ, sourceType) {
 			c.rulef("flow-step-io", "%s: return %s type %s does not match value %s type %s", where, name, typ, value, sourceType)
+		}
+		if sourceNullable, _ := c.flowRefOutputNullable(ref, stepNullable); sourceNullable && !boolValue(o["nullable"]) {
+			c.rulef("flow-step-io", "%s: return %s is not nullable but value is nullable", where, name)
 		}
 	}
 	if errCount > 1 {
@@ -646,6 +696,9 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 					if required != opRequired {
 						c.rulef("flow-step-io", "%s.steps.%s: input %s is required=%v in operation but required=%v in %s", where, step.ID, in.ID, opRequired, required, op.Service)
 					}
+				}
+				if nullable, ok := c.serviceInputFieldNullable(op.Service, in.ID); ok && paramNullable[root] && !nullable {
+					c.rulef("flow-step-io", "%s.steps.%s: input %s is nullable in operation but not in %s", where, step.ID, in.ID, op.Service)
 				}
 			}
 		}
@@ -813,8 +866,18 @@ func (c *Checker) pageOperationConsumers() map[string][]string {
 
 // checkFlowOperationUsedBy 校验 operation.implemented_by 与页面消费者一致。
 func (c *Checker) checkFlowOperationUsedBy(where string, operation map[string]any, want []string, protocols map[string]bool) {
-	if len(want) == 0 {
-		// 单元夹具可能不渲染页面；没有页面消费者时回退到 HTTP used_by。
+	hasOperationSteps := false
+	for _, page := range c.pages {
+		for _, action := range page.Actions {
+			for _, step := range action.Steps {
+				if step.Kind == "operations" {
+					hasOperationSteps = true
+				}
+			}
+		}
+	}
+	if len(want) == 0 && !hasOperationSteps {
+		// 单元夹具可能不渲染页面；没有 operations 步骤时回退到 HTTP used_by。
 		seen := map[string]bool{}
 		for protocol := range protocols {
 			if op, ok := c.httpOps[protocol]; ok {
@@ -844,6 +907,9 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 	}
 	got := map[string]bool{}
 	for _, step := range steps {
+		if step.Kind == "when" {
+			continue
+		}
 		stepID := flowID + ".operations." + operationID + ".steps." + step.ID
 		declared := map[string]map[string]bool{}
 		for _, err := range step.Errors {
@@ -1040,6 +1106,15 @@ func (c *Checker) checkFlowRuleUsedBy(rel, fileID string, rules map[string]bool,
 	}
 }
 
+func sortedServiceIDs(closure map[string]bool) []string {
+	out := make([]string, 0, len(closure))
+	for svc := range closure {
+		out = append(out, svc)
+	}
+	sort.Strings(out)
+	return out
+}
+
 // serviceClosure 返回 operation api 直接或间接调用的 service 集合。
 func (c *Checker) serviceClosure(apis map[string]bool) map[string]bool {
 	out := map[string]bool{}
@@ -1208,10 +1283,29 @@ func (c *Checker) flowRefOutputType(ref flowStepRef, stepOutputs map[string]map[
 	return typ, ok
 }
 
+// flowRefOutputNullable 返回 step/service 输出声明的 nullable。
+func (c *Checker) flowRefOutputNullable(ref flowStepRef, stepNullable map[string]map[string]bool) (bool, bool) {
+	if ref.service != "" {
+		stepID := ref.service + ".steps." + ref.step
+		rt, ok := c.serviceStepReturns[stepID][ref.out]
+		if !ok {
+			return false, false
+		}
+		return rt.nullable, true
+	}
+	nullable, ok := stepNullable[ref.step][ref.out]
+	return nullable, ok
+}
+
 // splitFlowRoot 拆 input 路径的根名与剩余字段。
 func splitFlowRoot(path string) (string, string) {
-	if idx := strings.IndexByte(path, '.'); idx >= 0 {
-		return path[:idx], path[idx+1:]
+	dot := strings.IndexByte(path, '.')
+	bracket := strings.IndexByte(path, '[')
+	if bracket >= 0 && (dot < 0 || bracket < dot) {
+		return path[:bracket], path[bracket:]
+	}
+	if dot >= 0 {
+		return path[:dot], path[dot+1:]
 	}
 	return path, ""
 }
@@ -1232,15 +1326,21 @@ func equalStrings(a, b []string) bool {
 func (c *Checker) checkFlowOperationIO(where string, operation map[string]any, closure map[string]bool) {
 	paramTypes := map[string]string{}
 	returnFields := map[string]string{}
-	returnNames := map[string]bool{}
+	returnTypes := map[string]string{}
+	services := make([]string, 0, len(closure))
 	for svc := range closure {
+		services = append(services, svc)
+	}
+	sort.Strings(services)
+	for _, svc := range services {
 		for name, typ := range c.pageParamTypes[svc] {
 			paramTypes[name] = typ
 		}
-		returnNames["err"] = true
 		for name, rt := range c.methodReturns[svc] {
-			returnNames[name] = true
-			c.collectTypeFields(rt.typ, returnFields, map[string]bool{})
+			if name != "err" {
+				returnTypes[name] = rt.typ
+			}
+			c.collectTypeFieldTypes(rt.typ, returnFields, map[string]bool{})
 		}
 	}
 	seen := map[string]bool{}
@@ -1274,10 +1374,12 @@ func (c *Checker) checkFlowOperationIO(where string, operation map[string]any, c
 			c.rulef("flow-operation-io", "%s: duplicate return name %s", where, name)
 		}
 		seen[name] = true
-		typ, ok := returnFields[name]
-		if !ok && returnNames[name] {
-			ok = true
-			typ = ""
+		if name == "err" {
+			continue
+		}
+		typ, ok := returnTypes[name]
+		if !ok {
+			typ, ok = returnFields[name]
 		}
 		if !ok {
 			c.rulef("flow-operation-io", "%s: return %s is not a return name or returned field of any service in the operation call chain", where, name)

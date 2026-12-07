@@ -80,6 +80,7 @@ type Checker struct {
 	serviceStepRules         map[string]map[string]bool
 	serviceStepErrors        map[string]map[string]bool
 	serviceRequiredParams    map[string]map[string]bool
+	serviceParamNullable     map[string]map[string]bool
 	serviceParamDecls        map[string]map[string]string
 	serviceStepIDs           map[string]bool
 	serviceStepReturns       map[string]map[string]returnType

@@ -133,6 +133,7 @@ type pagePropField struct {
 	Type         string
 	Nullable     bool
 	Default      any
+	HasDefault   bool
 	Expr         string
 	Edit         bool
 	Autocomplete string
@@ -716,6 +717,7 @@ type pageFlowOp struct {
 	ID            string
 	Params        map[string]string
 	ParamRequired map[string]bool
+	ParamNullable map[string]bool
 	Returns       map[string]string
 	Fields        map[string]string // 返回类型的扁平字段 → sensitivity
 	Errors        map[string]bool
@@ -801,6 +803,7 @@ func (c *Checker) loadPageFlowOps() map[string]pageFlowOp {
 				ID:            opID,
 				Params:        map[string]string{},
 				ParamRequired: map[string]bool{},
+				ParamNullable: map[string]bool{},
 				Returns:       map[string]string{},
 				Fields:        map[string]string{},
 				Errors:        map[string]bool{},
@@ -816,6 +819,7 @@ func (c *Checker) loadPageFlowOps() map[string]pageFlowOp {
 				// feature.flows 没有 required 字段；default 省略才表示必填。
 				_, hasDefault := param["default"]
 				op.ParamRequired[name] = !hasDefault
+				op.ParamNullable[name] = boolValue(param["nullable"]) || (hasDefault && param["default"] == nil)
 			}
 			for _, rawReturn := range asList(item["returns"]) {
 				ret, _ := asMap(rawReturn)
@@ -835,7 +839,7 @@ func (c *Checker) loadPageFlowOps() map[string]pageFlowOp {
 			}
 			for _, rawStep := range asList(item["steps"]) {
 				step, _ := asMap(rawStep)
-				if protocol := stringValue(step["protocols"]); protocol != "" {
+				if protocol := stringValue(step["protocols"]); protocol != "" && !containsString(op.Protocols, protocol) {
 					op.Protocols = append(op.Protocols, protocol)
 				}
 				for _, rawErr := range asList(step["errors"]) {
@@ -859,12 +863,14 @@ func parsePagePropFields(raw any) []pagePropField {
 		if field == nil {
 			continue
 		}
+		_, hasDefault := field["default"]
 		out = append(out, pagePropField{
 			Description:  stringValue(field["description"]),
 			Name:         stringValue(field["name"]),
 			Type:         stringValue(field["type"]),
 			Nullable:     boolValue(field["nullable"]),
 			Default:      field["default"],
+			HasDefault:   hasDefault,
 			Expr:         stringValue(field["expr"]),
 			Edit:         boolValue(field["edit"]),
 			Autocomplete: stringValue(field["autocomplete"]),
@@ -1264,6 +1270,14 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 			c.rulef("page-topics", "%s: topic %s consumer action %s is not declared", rel, topic.ID, action)
 			continue
 		}
+		registered := c.loadTopics()[topic.ID]
+		if registered == nil {
+			c.rulef("page-topics", "%s: topic %s is not declared in feature.topics", rel, topic.ID)
+			continue
+		}
+		if !containsString(registered.Subscribers, topic.Consumer) {
+			c.rulef("page-topics", "%s: topic %s consumer %s is not in subscribers", rel, topic.ID, topic.Consumer)
+		}
 		topicActions[action] = topic.ID
 	}
 
@@ -1291,8 +1305,8 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 		if len(w.Containers) > 0 {
 			seen := map[string]bool{}
 			for _, entry := range w.Containers {
-				if entry.ID == "" || entry.Layout == "" {
-					c.rulef("page-structure", "%s: widget %s container entries require id and layout", where, id)
+				if entry.ID == "" {
+					c.rulef("page-structure", "%s: widget %s container entries require id", where, id)
 				}
 				if seen[entry.ID] {
 					c.rulef("page-structure", "%s: widget %s container repeats %s", where, id, entry.ID)
@@ -1337,7 +1351,7 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 		}
 		if w.Visible != "" {
 			c.checkPageGuard(rel, where+".visible", w.Visible, "visible", pi)
-			if _, action, ok := splitPageAction(w.Visible); ok {
+			if pageID, action, ok := splitPageAction(w.Visible); ok && pageID == pi.ID {
 				guarded[action] = true
 			}
 		}
@@ -1378,7 +1392,7 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 			}
 			if trigger.Enable != "" {
 				c.checkPageGuard(rel, where+".trigger."+trigger.Event+".enable", trigger.Enable, "enabled", pi)
-				if _, enabledAction, ok := splitPageAction(trigger.Enable); ok {
+				if pageID, enabledAction, ok := splitPageAction(trigger.Enable); ok && pageID == pi.ID {
 					guarded[enabledAction] = true
 				}
 			}
@@ -1450,6 +1464,12 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 		if topicBound {
 			bindings++
 		}
+		if stateTransition > 1 {
+			c.rulef("page-widget-binding", "%s: action %s must be bound by at most one state transition, got %d", rel, name, stateTransition)
+		}
+		if lifecycle > 1 {
+			c.rulef("page-widget-binding", "%s: action %s must be bound by at most one lifecycle hook, got %d", rel, name, lifecycle)
+		}
 		if stateTransition > 0 {
 			bindings++
 		}
@@ -1467,7 +1487,7 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 		c.rulef("page-widget-shape", "%s: at most one pagination widget is supported, got %d", rel, paginationCount)
 	}
 	for name, action := range pi.Actions {
-		for param := range sourceLeafSet(action, "form") {
+		for param := range sourceRootSet(action, "form") {
 			if !pi.FormFields[param] {
 				c.rulef("page-field-refs", "%s: action %s reads form.%s but no editable props field declares it", rel, name, param)
 			}
@@ -1522,6 +1542,7 @@ func (c *Checker) checkPageGuard(rel, where, ref, returnID string, pi *pageInfo)
 // checkWidgetProps 校验 widget props 的结构、来源、字段与敏感级别。
 func (c *Checker) checkWidgetProps(rel, where string, w pageWidgetInfo, pi *pageInfo) {
 	seenBinds := map[string]bool{}
+	seenFields := map[string]bool{}
 	for i, prop := range w.Props {
 		if prop.Bind == "" {
 			c.rulef("page-widget-shape", "%s: props[%d] must declare bind", where, i)
@@ -1530,6 +1551,8 @@ func (c *Checker) checkWidgetProps(rel, where string, w pageWidgetInfo, pi *page
 		if prop.Bind == "info" {
 			if prop.Type == "" {
 				c.rulef("page-widget-binds", "%s: props[%d] bind info requires type", where, i)
+			} else if !c.pageTypeCompatible(prop.Type, "_types.structures.object") {
+				c.rulef("page-widget-binds", "%s: props[%d] info type %s must be object", where, i, prop.Type)
 			}
 			for _, field := range prop.Fields {
 				if field.Name != "name" && field.Name != "summary" {
@@ -1566,11 +1589,16 @@ func (c *Checker) checkWidgetProps(rel, where string, w pageWidgetInfo, pi *page
 		}
 		allowed := c.pageSourceFieldSensitivity(prop.Bind, pi)
 		types := c.pageSourceFieldTypes(prop.Bind, pi)
+		nullables := c.pageSourceFieldNullable(prop.Bind, pi)
 		for j, field := range prop.Fields {
 			if field.Name == "" || field.Type == "" {
 				c.rulef("page-widget-binds", "%s: props[%d].fields[%d] requires name and type", where, i, j)
 				continue
 			}
+			if seenFields[field.Name] {
+				c.rulef("page-widget-shape", "%s: props field %s is declared more than once in this widget", where, field.Name)
+			}
+			seenFields[field.Name] = true
 			pi.FieldUsed[field.Name] = true
 			if field.Edit {
 				pi.FormFields[field.Name] = true
@@ -1581,7 +1609,13 @@ func (c *Checker) checkWidgetProps(rel, where string, w pageWidgetInfo, pi *page
 			} else if expected := strings.TrimPrefix(types[field.Name], "*"); expected != "" && field.Type != "" && !c.pageTypeCompatible(field.Type, expected) {
 				c.rulef("page-widget-binds", "%s: props field %s type %s does not match source field type %s", where, field.Name, field.Type, expected)
 			}
+			if nullable, known := nullables[field.Name]; known && nullable && !field.Nullable {
+				c.rulef("page-widget-binds", "%s: props field %s is not nullable but source field is nullable", where, field.Name)
+			}
 			c.checkDefaultType(where+"."+field.Name, field.Default, field.Type)
+			if field.HasDefault {
+				c.checkDefaultNullable(where+"."+field.Name, field.Default, field.Nullable)
+			}
 			if sensitivity == sensitivitySecret {
 				if !field.Secret {
 					c.rulef("page-field-sensitivity", "%s: secret field %s must declare secret: true", where, field.Name)
@@ -1622,7 +1656,13 @@ func (c *Checker) pageSourceRootType(key string, pi *pageInfo) string {
 				typ = ret.Type
 			}
 		case "params":
-			typ = "_types.structures.object"
+			if binding.Field != "" {
+				if param := actionParamByID(action, binding.Field); param != nil {
+					typ = param.Type
+				}
+			} else {
+				typ = "_types.structures.object"
+			}
 		}
 		if typ == "" {
 			continue
@@ -1638,11 +1678,11 @@ func (c *Checker) pageSourceRootType(key string, pi *pageInfo) string {
 }
 
 // checkPageStepInputDefault 校验 step.input.default 与可解析的来源类型兼容。
-func (c *Checker) checkPageStepInputDefault(where string, in pageStepInput, pi *pageInfo, actionName string) {
+func (c *Checker) checkPageStepInputDefault(where string, in pageStepInput, pi *pageInfo, actionName string, steps []pageStepInfo, from int) {
 	if in.Default == nil || in.Value == "" {
 		return
 	}
-	if typ := c.pageStepInputType(in, pi, actionName); typ != "" {
+	if typ := c.pageStepInputType(in, pi, actionName, steps, from); typ != "" {
 		c.checkDefaultType(where+"."+in.ID, in.Default, typ)
 	}
 }
@@ -1699,7 +1739,7 @@ func (c *Checker) checkPageStepInputSource(where string, in pageStepInput, pi *p
 }
 
 // pageStepInputType 解析 step.input.value 的来源类型；无法静态解析时返回空串。
-func (c *Checker) pageStepInputType(in pageStepInput, pi *pageInfo, actionName string) string {
+func (c *Checker) pageStepInputType(in pageStepInput, pi *pageInfo, actionName string, steps []pageStepInfo, from int) string {
 	switch {
 	case strings.HasPrefix(in.Value, "params."):
 		name := strings.TrimPrefix(in.Value, "params.")
@@ -1716,8 +1756,44 @@ func (c *Checker) pageStepInputType(in pageStepInput, pi *pageInfo, actionName s
 		if strings.HasPrefix(in.Value, "row.") {
 			prefix = "row."
 		}
-		if field, ok := pi.Fields[strings.TrimPrefix(in.Value, prefix)]; ok {
+		name := strings.TrimPrefix(in.Value, prefix)
+		if i := strings.IndexByte(name, '.'); i >= 0 {
+			name = name[:i]
+		}
+		if prefix == "form." {
+			if param := actionParamByID(pi.Actions[actionName], name); param != nil {
+				return param.Type
+			}
+		}
+		if field, ok := pi.Fields[name]; ok {
 			return field.Type
+		}
+	case strings.HasPrefix(in.Value, "step."):
+		parts := strings.Split(strings.TrimPrefix(in.Value, "step."), ".")
+		if len(parts) < 3 || parts[1] != "output" {
+			return ""
+		}
+		producer := -1
+		for i, step := range steps {
+			if step.ID == parts[0] {
+				producer = i
+				break
+			}
+		}
+		if producer < 0 || producer >= from {
+			return ""
+		}
+		for _, out := range steps[producer].Output {
+			if out.ID != parts[2] {
+				continue
+			}
+			if len(parts) == 3 {
+				return out.Type
+			}
+			if resolved, err := c.flowPathType(out.Type, strings.Join(parts[3:], ".")); err == nil {
+				return resolved
+			}
+			return ""
 		}
 	case strings.HasPrefix(in.Value, "route.params."):
 		name := strings.TrimPrefix(in.Value, "route.params.")
@@ -1743,6 +1819,52 @@ func (c *Checker) pageStepInputType(in pageStepInput, pi *pageInfo, actionName s
 	return ""
 }
 
+// pageStepInputNullable 解析 step.input 来源的 nullable；未知来源返回 known=false。
+func (c *Checker) pageStepInputNullable(in pageStepInput, pi *pageInfo, actionName string, steps []pageStepInfo, from int) (bool, bool) {
+	switch {
+	case strings.HasPrefix(in.Value, "params."):
+		root := strings.TrimPrefix(in.Value, "params.")
+		if i := strings.IndexAny(root, ".["); i >= 0 {
+			root = root[:i]
+		}
+		if param := actionParamByID(pi.Actions[actionName], root); param != nil {
+			return param.Nullable, true
+		}
+	case strings.HasPrefix(in.Value, "form."):
+		root := strings.TrimPrefix(in.Value, "form.")
+		if i := strings.IndexByte(root, '.'); i >= 0 {
+			root = root[:i]
+		}
+		if param := actionParamByID(pi.Actions[actionName], root); param != nil {
+			return param.Nullable, true
+		}
+		if field, ok := pi.Fields[root]; ok {
+			return field.Nullable, true
+		}
+	case strings.HasPrefix(in.Value, "step."):
+		parts := strings.Split(strings.TrimPrefix(in.Value, "step."), ".")
+		if len(parts) < 3 || parts[1] != "output" {
+			return false, false
+		}
+		producer := -1
+		for i, step := range steps {
+			if step.ID == parts[0] {
+				producer = i
+				break
+			}
+		}
+		if producer < 0 || producer >= from {
+			return false, false
+		}
+		for _, out := range steps[producer].Output {
+			if out.ID == parts[2] {
+				return out.Nullable, true
+			}
+		}
+	}
+	return false, false
+}
+
 // checkActionParamsConsumed 校验动作参数被 source[from=params] 或 step.input 消费。
 func (c *Checker) checkActionParamsConsumed(rel, name string, action pageActionInfo, pi *pageInfo) {
 	for _, param := range action.Params {
@@ -1761,7 +1883,8 @@ func (c *Checker) checkActionParamsConsumed(rel, name string, action pageActionI
 		if !consumed {
 			for _, step := range action.Steps {
 				for _, input := range step.Input {
-					if input.Value == "form."+param.ID || input.Value == "params."+param.ID {
+					if input.Value == "form."+param.ID || strings.HasPrefix(input.Value, "form."+param.ID+".") ||
+						input.Value == "params."+param.ID || strings.HasPrefix(input.Value, "params."+param.ID+".") {
 						consumed = true
 					}
 				}
@@ -1800,9 +1923,20 @@ func actionReturnDeclared(action pageActionInfo, id string) bool {
 
 // actionReturnProduced 判断动作的某个 return 是否由 step.output 产生。
 func actionReturnProduced(action pageActionInfo, id string) bool {
+	ret := actionReturnByID(action, id)
+	if ret == nil || ret.Value == "" {
+		return false
+	}
+	parts := strings.Split(strings.TrimPrefix(ret.Value, "step."), ".")
+	if len(parts) < 3 || parts[1] != "output" {
+		return false
+	}
 	for _, step := range action.Steps {
+		if step.ID != parts[0] {
+			continue
+		}
 		for _, output := range step.Output {
-			if output.ID == id {
+			if output.ID == parts[2] {
 				return true
 			}
 		}
@@ -2062,10 +2196,14 @@ func (c *Checker) checkPagePageParams(rel string, doc map[string]any, pi *pageIn
 			c.rulef("page-structure", "%s: route page with path parameters must declare exactly one info.params signature", rel)
 			return
 		}
-		for _, params := range pi.Params {
+		for key, params := range pi.Params {
 			for name := range expected {
 				if _, ok := params[name]; !ok {
 					c.rulef("page-structure", "%s: info.params missing parameter %s", rel, name)
+					continue
+				}
+				if !pi.ParamRequired[key][name] {
+					c.rulef("page-structure", "%s: route parameter %s must be required", rel, name)
 				}
 			}
 			for name := range params {
@@ -2302,6 +2440,9 @@ func (c *Checker) checkPageActionSteps(rel string, pi *pageInfo) {
 			}
 			seen[param.ID] = true
 			c.checkDefaultType(fmt.Sprintf("%s.actions.%s.params.%s", rel, name, param.ID), param.Default, param.Type)
+			if !param.Required {
+				c.checkDefaultNullable(fmt.Sprintf("%s.actions.%s.params.%s", rel, name, param.ID), param.Default, param.Nullable)
+			}
 		}
 		if len(action.Steps) == 0 {
 			c.rulef("page-action-steps", "%s: actions.%s.steps must not be empty", rel, name)
@@ -2353,8 +2494,14 @@ func (c *Checker) checkPageActionReturns(rel, name string, action pageActionInfo
 				continue
 			}
 			found = true
-			if ret.Type != "" && out.Type != "" && !c.pageTypeCompatible(ret.Type, out.Type) {
-				c.rulef("page-returns", "%s: return %s type %s does not match step output %s type %s", where, ret.ID, ret.Type, parts[2], out.Type)
+			outType := out.Type
+			if len(parts) > 3 {
+				if resolved, err := c.flowPathType(out.Type, strings.Join(parts[3:], ".")); err == nil {
+					outType = resolved
+				}
+			}
+			if ret.Type != "" && outType != "" && !c.pageTypeCompatible(ret.Type, outType) {
+				c.rulef("page-returns", "%s: return %s type %s does not match step output %s type %s", where, ret.ID, ret.Type, parts[2], outType)
 			}
 		}
 		if !found {
@@ -2385,11 +2532,11 @@ func (c *Checker) checkPageStepList(rel, prefix string, steps []pageStepInfo, pi
 		}
 		switch step.Kind {
 		case "operations":
-			c.checkPageOperationsStep(where, step, pi, actionName)
+			c.checkPageOperationsStep(where, step, pi, actionName, steps, i)
 		case "broadcasts":
-			c.checkPageBroadcastStep(where, step, pi, actionName)
+			c.checkPageBroadcastStep(where, step, pi, actionName, steps, i)
 		case "views":
-			c.checkPageViewStep(where, step, pi)
+			c.checkPageViewStep(where, step, pi, actionName, steps, i)
 		case "when":
 			c.checkPageWhenStep(where, step, index, i)
 		case "content_provider":
@@ -2431,14 +2578,14 @@ func (c *Checker) checkPageStepList(rel, prefix string, steps []pageStepInfo, pi
 				}
 			}
 			c.checkPageStepInputSource(where, in, pi, actionName)
-			c.checkPageStepInputDefault(where, in, pi, actionName)
+			c.checkPageStepInputDefault(where, in, pi, actionName, steps, i)
 		}
 	}
 	c.checkStepReachability(rel, prefix, steps, index)
 }
 
 // checkPageOperationsStep 校验 kind=operations 的 operation/source、input/output/errors。
-func (c *Checker) checkPageOperationsStep(where string, step pageStepInfo, pi *pageInfo, actionName string) {
+func (c *Checker) checkPageOperationsStep(where string, step pageStepInfo, pi *pageInfo, actionName string, steps []pageStepInfo, from int) {
 	if step.Views.Kind != "" || step.Broadcast != "" || len(step.When) > 0 {
 		c.rulef("page-action-steps", "%s: operations step must not declare views/broadcast/when", where)
 	}
@@ -2461,8 +2608,11 @@ func (c *Checker) checkPageOperationsStep(where string, step pageStepInfo, pi *p
 			c.rulef("page-params", "%s: input %s is not a parameter of %s", where, input.ID, operation)
 			continue
 		}
-		if sourceType := c.pageStepInputType(input, pi, actionName); sourceType != "" && paramType != "" && !c.pageTypeCompatible(sourceType, paramType) {
+		if sourceType := c.pageStepInputType(input, pi, actionName, steps, from); sourceType != "" && paramType != "" && !c.pageTypeCompatible(sourceType, paramType) {
 			c.rulef("page-params", "%s: input %s type %s does not match operation param %s type %s", where, input.ID, sourceType, input.ID, paramType)
+		}
+		if nullable, known := c.pageStepInputNullable(input, pi, actionName, steps, from); known && nullable && !op.ParamNullable[input.ID] {
+			c.rulef("page-params", "%s: input %s source is nullable but operation param is not", where, input.ID)
 		}
 	}
 	for name, required := range op.ParamRequired {
@@ -2516,7 +2666,7 @@ func (c *Checker) checkPageOperationsStep(where string, step pageStepInfo, pi *p
 }
 
 // checkPageBroadcastStep 校验 kind=broadcasts 的频道与载荷。
-func (c *Checker) checkPageBroadcastStep(where string, step pageStepInfo, pi *pageInfo, actionName string) {
+func (c *Checker) checkPageBroadcastStep(where string, step pageStepInfo, pi *pageInfo, actionName string, steps []pageStepInfo, from int) {
 	if step.Operation != "" || step.Views.Kind != "" || len(step.When) > 0 {
 		c.rulef("page-action-steps", "%s: broadcasts step must not declare operation/views/when", where)
 	}
@@ -2528,6 +2678,9 @@ func (c *Checker) checkPageBroadcastStep(where string, step pageStepInfo, pi *pa
 		c.rulef("page-topics", "%s: broadcast %q is not declared in feature.topics", where, step.Broadcast)
 		return
 	}
+	if ref := pi.ID + ".actions." + actionName; !containsString(topic.Publishers, ref) {
+		c.rulef("page-topics", "%s: broadcast action %s is not in topic publishers", where, ref)
+	}
 	provided := map[string]bool{}
 	for _, input := range step.Input {
 		provided[input.ID] = true
@@ -2536,7 +2689,7 @@ func (c *Checker) checkPageBroadcastStep(where string, step pageStepInfo, pi *pa
 			c.rulef("page-topics", "%s: broadcast %s input %s is not in payload", where, step.Broadcast, input.ID)
 			continue
 		}
-		if typ := c.pageStepInputType(input, pi, actionName); typ != "" && payloadType != "" && !c.pageTypeCompatible(typ, payloadType) {
+		if typ := c.pageStepInputType(input, pi, actionName, steps, from); typ != "" && payloadType != "" && !c.pageTypeCompatible(typ, payloadType) {
 			c.rulef("page-topics", "%s: broadcast %s input %s type %s does not match payload %s type %s", where, step.Broadcast, input.ID, typ, input.ID, payloadType)
 		}
 	}
@@ -2548,7 +2701,7 @@ func (c *Checker) checkPageBroadcastStep(where string, step pageStepInfo, pi *pa
 }
 
 // checkPageViewStep 校验 kind=views 的 type 与配套字段。
-func (c *Checker) checkPageViewStep(where string, step pageStepInfo, pi *pageInfo) {
+func (c *Checker) checkPageViewStep(where string, step pageStepInfo, pi *pageInfo, actionName string, steps []pageStepInfo, from int) {
 	if step.Operation != "" || step.Broadcast != "" || len(step.When) > 0 {
 		c.rulef("page-action-steps", "%s: views step must not declare operation/broadcast/when", where)
 	}
@@ -2578,7 +2731,7 @@ func (c *Checker) checkPageViewStep(where string, step pageStepInfo, pi *pageInf
 		if target == nil {
 			c.rulef("page-action-effects", "%s: unknown route %s", where, view.Target)
 		}
-		c.checkStepTargetParams(where, step, target)
+		c.checkStepTargetParams(where, step, target, pi, actionName, steps, from)
 	case "open_page":
 		if view.Target == "" {
 			c.rulef("page-action-effects", "%s: views.open_page requires target page", where)
@@ -2592,8 +2745,8 @@ func (c *Checker) checkPageViewStep(where string, step pageStepInfo, pi *pageInf
 		if target.IsRoute {
 			c.rulef("page-container", "%s: open_page target %s must not be route-mounted", where, view.Target)
 		}
-		c.checkStepTargetParams(where, step, target)
-		c.checkStepReturnsByOutputs(where, target, step.Output, step.Input, false)
+		c.checkStepTargetParams(where, step, target, pi, actionName, steps, from)
+		c.checkStepReturnsByOutputs(where, target, step.Output, step.Input, false, nil, "", steps, from)
 	case "close_page":
 		if pi.IsRoute {
 			c.rulef("page-container", "%s: close_page is only allowed in non-route pages", where)
@@ -2601,7 +2754,7 @@ func (c *Checker) checkPageViewStep(where string, step pageStepInfo, pi *pageInf
 		if view.Target != "" {
 			c.rulef("page-action-effects", "%s: views.close_page must not declare target", where)
 		}
-		c.checkStepReturnsByOutputs(where, pi, step.Output, step.Input, true)
+		c.checkStepReturnsByOutputs(where, pi, step.Output, step.Input, true, pi, actionName, steps, from)
 	case "refresh":
 		if view.Target == "" {
 			c.rulef("page-action-effects", "%s: views.refresh requires target source", where)
@@ -2687,7 +2840,7 @@ func (c *Checker) checkPageActionFlow(rel string, pi *pageInfo) {
 }
 
 // checkStepReturnsByOutputs 校验 output 命中目标页 returns 签名，并覆盖 required returns。
-func (c *Checker) checkStepReturnsByOutputs(where string, target *pageInfo, outputs []pageStepOutput, inputs []pageStepInput, requireInputs bool) {
+func (c *Checker) checkStepReturnsByOutputs(where string, target *pageInfo, outputs []pageStepOutput, inputs []pageStepInput, requireInputs bool, source *pageInfo, actionName string, steps []pageStepInfo, from int) {
 	if target == nil {
 		return
 	}
@@ -2717,8 +2870,15 @@ func (c *Checker) checkStepReturnsByOutputs(where string, target *pageInfo, outp
 	}
 	if requireInputs {
 		for _, input := range inputs {
-			if _, ok := returns[input.ID]; !ok {
+			ret, ok := returns[input.ID]
+			if !ok {
 				c.rulef("page-returns", "%s: close_page input %s is not a return of %s for %s", where, input.ID, target.ID, key)
+				continue
+			}
+			if source != nil && ret.Type != "" {
+				if typ := c.pageStepInputType(input, source, actionName, steps, from); typ != "" && !c.pageTypeCompatible(typ, ret.Type) {
+					c.rulef("page-returns", "%s: close_page input %s type %s does not match return type %s", where, input.ID, typ, ret.Type)
+				}
 			}
 		}
 	}
@@ -2746,7 +2906,7 @@ func (c *Checker) checkStepReturnsByOutputs(where string, target *pageInfo, outp
 }
 
 // checkStepTargetParams 校验导航/打开页面的 step.input 命中目标页 params 签名并覆盖必填参数。
-func (c *Checker) checkStepTargetParams(where string, step pageStepInfo, target *pageInfo) {
+func (c *Checker) checkStepTargetParams(where string, step pageStepInfo, target *pageInfo, source *pageInfo, actionName string, steps []pageStepInfo, from int) {
 	if target == nil {
 		return
 	}
@@ -2762,8 +2922,15 @@ func (c *Checker) checkStepTargetParams(where string, step pageStepInfo, target 
 	provided := map[string]bool{}
 	for _, input := range step.Input {
 		provided[input.ID] = true
-		if _, ok := target.Params[key][input.ID]; !ok {
+		targetType, ok := target.Params[key][input.ID]
+		if !ok {
 			c.rulef("page-action-effects", "%s: input %s is not a parameter of %s for %s", where, input.ID, target.ID, key)
+			continue
+		}
+		if source != nil {
+			if typ := c.pageStepInputType(input, source, actionName, steps, from); typ != "" && targetType != "" && !c.pageTypeCompatible(typ, targetType) {
+				c.rulef("page-action-effects", "%s: input %s type %s does not match target param %s type %s", where, input.ID, typ, input.ID, targetType)
+			}
 		}
 	}
 	for name, isRequired := range required {
@@ -2915,7 +3082,7 @@ func actionConsumesFormField(pi *pageInfo, field string) bool {
 	for _, action := range pi.Actions {
 		for _, step := range action.Steps {
 			for _, input := range step.Input {
-				if input.Value == "form."+field {
+				if input.Value == "form."+field || strings.HasPrefix(input.Value, "form."+field+".") {
 					return true
 				}
 			}

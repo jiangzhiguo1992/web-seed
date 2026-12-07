@@ -75,7 +75,7 @@ ui:
             - {description: "排序", name: sort, type: _types.basics.integer.32, nullable: false, edit: true}
             - {description: "备注", name: remark, type: _types.basics.string, nullable: true, edit: true}
         - bind: form
-          type: _types.structures.object
+          type: _types.basics.json
           fields:
             - {description: "扩展元数据", name: extra, type: _types.basics.json, nullable: true, edit: true}
       triggers:

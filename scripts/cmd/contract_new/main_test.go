@@ -174,7 +174,7 @@ ui:
       widget: _widgets.display.detail.variants.default
       props:
         - bind: detail
-          type: _types.structures.object
+          type: cap.services.scaffold.schemas.GetInput
           fields:
             - { description: "输入", name: input, type: cap.services.scaffold.schemas.GetInput, nullable: true, edit: false }
 
@@ -332,7 +332,7 @@ ui:
       widget: _widgets.display.detail.variants.default
       props:
         - bind: detail
-          type: _types.structures.object
+          type: cap.services.scaffold.schemas.GetInput
           fields:
             - { description: "输入", name: input, type: cap.services.scaffold.schemas.GetInput, nullable: true, edit: false }
 

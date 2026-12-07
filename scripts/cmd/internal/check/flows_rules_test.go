@@ -26,12 +26,12 @@ operations:
       - id: create
         summary: "x"
         kind: backend
-        protocols: cap.protocols.http.x.paths./x.post
         input:
           - { id: id, value: params.id, description: "x" }
         output:
           - { id: result, type: _types.basics.string, nullable: false, description: "x" }
         errors: []
+        protocols: cap.protocols.http.x.paths./x.post
         rules:
           - { rule: feature.flows.x.rules.r1, implemented_by: [ cap.services.x.services.create.steps.create ] }
         goto: $end
@@ -280,11 +280,11 @@ operations:
       - id: create
         summary: "x"
         kind: backend
-        protocols: cap.protocols.http.x.paths./x.post
         input:
           - { id: name, value: params.name, description: "x" }
         output: []
         errors: []
+        protocols: cap.protocols.http.x.paths./x.post
         rules:
           - { rule: feature.flows.x.rules.r2, implemented_by: [ cap.services.x.services.create.steps.create ] }
         goto: $end
@@ -656,5 +656,41 @@ func TestFlowGotoUnreachableStep(t *testing.T) {
 	joined := strings.Join(c.errs, "\n")
 	if !strings.Contains(joined, "b is unreachable") {
 		t.Fatalf("missing unreachable error: %v", c.errs)
+	}
+}
+
+func TestSplitFlowRootIndex(t *testing.T) {
+	root, rest := splitFlowRoot("ids[0].name")
+	if root != "ids" || rest != "[0].name" {
+		t.Fatalf("splitFlowRoot(ids[0].name) = %q, %q", root, rest)
+	}
+}
+
+func TestFlowParamDefaultNullRequiresNullable(t *testing.T) {
+	c := &Checker{}
+	c.checkDefaultNullable("x.params.p", nil, false)
+	mustContainRule(t, c.errs, "schema.type")
+}
+
+func TestFlowReturnTypeUsesFieldTypes(t *testing.T) {
+	c := &Checker{
+		entities: map[string]*entityInfo{
+			"data.entities.x": {Fields: []entityFieldInfo{{JSONName: "name", Type: "_types.basics.string", Sensitivity: "pii"}}},
+		},
+		methodReturns: map[string]map[string]returnType{
+			"cap.services.x.services.get": {"result": {typ: "data.entities.x"}},
+		},
+		pageParamTypes: map[string]map[string]string{"cap.services.x.services.get": {}},
+	}
+	op := map[string]any{
+		"params": []any{},
+		"returns": []any{
+			map[string]any{"id": "name", "type": "_types.basics.string"},
+			map[string]any{"id": "err", "type": "error", "value": "*"},
+		},
+	}
+	c.checkFlowOperationIO("x", op, map[string]bool{"cap.services.x.services.get": true})
+	if len(c.errs) != 0 {
+		t.Fatalf("field type should be used, not sensitivity: %v", c.errs)
 	}
 }

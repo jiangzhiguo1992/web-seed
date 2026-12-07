@@ -605,6 +605,13 @@ func valueCompatible(expr typeExpr, v any, vt ValueTypes) bool {
 }
 
 // checkDefaultType 校验实例里的 default 与其声明类型兼容；无法静态落型的引用跳过。
+// checkDefaultNullable 拒绝 default: null 搭配 nullable: false 的矛盾声明。
+func (c *Checker) checkDefaultNullable(path string, value any, nullable bool) {
+	if value == nil && !nullable {
+		c.rulef("schema.type", "%s: default null requires nullable: true", path)
+	}
+}
+
 func (c *Checker) checkDefaultType(path string, value any, typeRef string) {
 	if value == nil {
 		return

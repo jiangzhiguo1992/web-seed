@@ -5,7 +5,7 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string }> = {
-  "code": { label: "字典编码", render: "text", widget: "string", required: false, autocomplete: "" },
+  "code": { label: "字典编码", render: "text", widget: "string", required: true, autocomplete: "" },
   "color": { label: "展示颜色", render: "text", widget: "string", required: false, autocomplete: "" },
   "extra": { label: "扩展元数据", render: "text", widget: "string", required: false, autocomplete: "" },
   "name": { label: "展示名", render: "text", widget: "string", required: true, autocomplete: "" },
@@ -45,7 +45,7 @@ export const pageMeta = {
       {
         "id": "code",
         "type": "_types.basics.string",
-        "required": false
+        "required": true
       }
     ]
   },

@@ -314,7 +314,7 @@ actions:
   load:
     summary: "load"
     params: []
-    returns: [{id: page, type: data.entities.x, description: "x"}]
+    returns: [{id: page, type: data.entities.x, value: step.load.output.page, description: "x"}]
     steps:
       - {id: load, kind: when, summary: "load", input: [{id: x, value: params.x}], when: [{input: x, expr: "input.x != ''", goto: $end}], goto: $end}
 ui:
@@ -420,7 +420,7 @@ actions:
   load:
     summary: "load"
     params: []
-    returns: [{id: account, type: data.entities.account, description: "x"}]
+    returns: [{id: account, type: data.entities.account, value: step.call.output.account, description: "x"}]
     steps:
       - {id: call, kind: operations, summary: "call", operation: feature.flows.x.operations.get, input: [], output: [{id: account, type: data.entities.account, nullable: false}], errors: [], goto: $end}
 ui:
@@ -455,7 +455,7 @@ actions:
   load:
     summary: "load"
     params: []
-    returns: [{id: account, type: data.entities.account, description: "x"}]
+    returns: [{id: account, type: data.entities.account, value: step.call.output.account, description: "x"}]
     steps:
       - {id: call, kind: operations, summary: "call", operation: feature.flows.x.operations.get, output: [{id: account, type: data.entities.account}], goto: $end}
 ui:
@@ -609,7 +609,7 @@ func TestClosePageInputMustBeReturn(t *testing.T) {
 	}
 	c := &Checker{}
 	c.checkStepReturnsByOutputs("x.yaml", target, []pageStepOutput{{ID: "id", Type: "_types.customs.id"}},
-		[]pageStepInput{{ID: "other", Value: "params.other"}}, true)
+		[]pageStepInput{{ID: "other", Value: "params.other"}}, true, nil, "", nil, 0)
 	mustContainRule(t, c.errs, "page-returns")
 }
 
@@ -663,7 +663,7 @@ func TestPageTopicPayloadTypeMismatch(t *testing.T) {
 		topicRegistry: map[string]*topicInfo{"t": {ID: "t", Payload: map[string]string{"id": "_types.basics.string"}, PayloadRequired: map[string]bool{"id": true}}},
 	}
 	step := pageStepInfo{ID: "broadcast", Kind: "broadcasts", Broadcast: "t", Input: []pageStepInput{{ID: "id", Value: "params.id"}}}
-	c.checkPageBroadcastStep("x.yaml", step, pi, "broadcast")
+	c.checkPageBroadcastStep("x.yaml", step, pi, "broadcast", nil, 0)
 	joined := strings.Join(c.errs, "\n")
 	if !strings.Contains(joined, "does not match payload id type") {
 		t.Fatalf("missing type mismatch: %v", c.errs)
@@ -717,7 +717,7 @@ func TestPageOperationInputTypeMismatch(t *testing.T) {
 		ID: "call", Kind: "operations", Operation: "feature.flows.x.operations.go",
 		Input: []pageStepInput{{ID: "id", Value: "params.id"}},
 	}
-	c.checkPageOperationsStep("x.yaml", step, pi, "submit")
+	c.checkPageOperationsStep("x.yaml", step, pi, "submit", nil, 0)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "does not match operation param id type") {
 		t.Fatalf("missing type mismatch: %v", c.errs)
 	}
@@ -735,7 +735,7 @@ func TestPageOperationMissingRequiredInput(t *testing.T) {
 		},
 	}
 	step := pageStepInfo{ID: "call", Kind: "operations", Operation: "feature.flows.x.operations.go"}
-	c.checkPageOperationsStep("x.yaml", step, &pageInfo{Actions: map[string]pageActionInfo{}}, "submit")
+	c.checkPageOperationsStep("x.yaml", step, &pageInfo{Actions: map[string]pageActionInfo{}}, "submit", nil, 0)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "missing required input id") {
 		t.Fatalf("missing required input error: %v", c.errs)
 	}
@@ -750,7 +750,7 @@ func TestPageTopicInputDefaultType(t *testing.T) {
 		topicRegistry: map[string]*topicInfo{"t": {ID: "t", Payload: map[string]string{"id": "_types.basics.integer.32"}}},
 	}
 	in := pageStepInput{ID: "id", Value: "topic.id", Default: "x"}
-	c.checkPageStepInputDefault("x.yaml", in, pi, "listen")
+	c.checkPageStepInputDefault("x.yaml", in, pi, "listen", nil, 0)
 	mustContainRule(t, c.errs, "schema.type")
 }
 
@@ -766,7 +766,7 @@ func TestPageOperationOptionalInput(t *testing.T) {
 		},
 	}
 	step := pageStepInfo{ID: "call", Kind: "operations", Operation: "feature.flows.x.operations.go"}
-	c.checkPageOperationsStep("x.yaml", step, &pageInfo{Actions: map[string]pageActionInfo{}}, "submit")
+	c.checkPageOperationsStep("x.yaml", step, &pageInfo{Actions: map[string]pageActionInfo{}}, "submit", nil, 0)
 	if len(c.errs) != 0 {
 		t.Fatalf("optional input reported required: %v", c.errs)
 	}
@@ -810,5 +810,77 @@ func TestPageWidgetSummaryRequired(t *testing.T) {
 	joined := strings.Join(c.errs, "\n")
 	if !strings.Contains(joined, "ui.body[0]") || !strings.Contains(joined, `missing required field "summary"`) || !strings.Contains(joined, "schema.required") {
 		t.Fatalf("missing widget summary required error: %v", c.errs)
+	}
+}
+
+func TestActionReturnProducedUsesValue(t *testing.T) {
+	action := pageActionInfo{
+		Returns: []pageActionReturn{{ID: "view", Value: "step.call.output.account"}},
+		Steps:   []pageStepInfo{{ID: "call", Output: []pageStepOutput{{ID: "account"}}}},
+	}
+	if !actionReturnProduced(action, "view") {
+		t.Fatal("return value should resolve to step output")
+	}
+	action.Returns = []pageActionReturn{{ID: "account", Value: "step.call.output.missing"}}
+	if actionReturnProduced(action, "account") {
+		t.Fatal("return id must not be used as output name")
+	}
+}
+
+func TestPageSourceRootTypeUsesParamField(t *testing.T) {
+	pi := &pageInfo{
+		Sources: map[string]pageSourceInfo{
+			"form": {Actions: []pageSourceAction{{Action: "feature.pages.x.actions.update", From: "params", Field: "extra"}}},
+		},
+		Actions: map[string]pageActionInfo{
+			"update": {Params: []pageActionParam{{ID: "extra", Type: "_types.basics.json"}}},
+		},
+	}
+	if got := (&Checker{}).pageSourceRootType("form", pi); got != "_types.basics.json" {
+		t.Fatalf("source root type = %q, want json", got)
+	}
+}
+
+func TestPageStepInputTypeResolvesStepOutput(t *testing.T) {
+	pi := &pageInfo{Actions: map[string]pageActionInfo{"submit": {}}}
+	steps := []pageStepInfo{{ID: "call", Output: []pageStepOutput{{ID: "id", Type: "_types.customs.id"}}}}
+	in := pageStepInput{ID: "id", Value: "step.call.output.id"}
+	if got := (&Checker{}).pageStepInputType(in, pi, "submit", steps, 1); got != "_types.customs.id" {
+		t.Fatalf("step input type = %q", got)
+	}
+	if got := (&Checker{}).pageStepInputType(in, pi, "submit", steps, 0); got != "" {
+		t.Fatalf("same-step output should not resolve, got %q", got)
+	}
+}
+
+func TestPageWidgetPropsFieldDuplicateAcrossProps(t *testing.T) {
+	pi := &pageInfo{
+		Sources: map[string]pageSourceInfo{
+			"detail": {Actions: []pageSourceAction{{Action: "feature.pages.x.actions.load", From: "returns", Field: "page"}}},
+		},
+		Actions: map[string]pageActionInfo{
+			"load": {Returns: []pageActionReturn{{ID: "page", Type: "data.entities.x"}}},
+		},
+		FieldUsed:  map[string]bool{},
+		FormFields: map[string]bool{},
+	}
+	w := pageWidgetInfo{
+		ID: "x",
+		Props: []pageProp{
+			{Bind: "detail", Type: "data.entities.x", Fields: []pagePropField{{Name: "id", Type: "_types.basics.string"}}},
+			{Bind: "detail", Type: "data.entities.x", Fields: []pagePropField{{Name: "id", Type: "_types.basics.string"}}},
+		},
+	}
+	c := &Checker{}
+	c.checkWidgetProps("x.yaml", "ui.body.x", w, pi)
+	mustContainRule(t, c.errs, "page-widget-shape")
+}
+
+func TestResolveTypeFieldNullableUsesExplicitNullable(t *testing.T) {
+	c := &Checker{entities: map[string]*entityInfo{
+		"data.entities.x": {Fields: []entityFieldInfo{{Name: "note", Type: "_types.basics.string", Nullable: true, HasNullable: true}}},
+	}}
+	if nullable, known := c.resolveTypeFieldNullable("data.entities.x", "note"); !known || !nullable {
+		t.Fatalf("explicit nullable not used: nullable=%v known=%v", nullable, known)
 	}
 }

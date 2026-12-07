@@ -28,7 +28,7 @@ operations:
     summary: "发送验证码"
     params:
       - { id: auth_type, type: data.enums.account.enums.auth_type, description: "认证方式" }
-      - { id: account_id, type: _types.customs.id, default: null, description: "目标账号 ID" }
+      - { id: account_id, type: _types.customs.id, nullable: true, default: null, description: "目标账号 ID" }
       - { id: target, type: _types.basics.string, description: "目标手机号或邮箱" }
       - { id: purpose, type: data.enums.account.enums.verification_purpose, description: "验证用途" }
     returns:
@@ -88,7 +88,6 @@ operations:
       - id: send
         summary: "创建并发送验证体"
         kind: backend
-        protocols: cap.protocols.http.auth.paths./verification/send.post
         input:
           - { id: auth_type, value: params.auth_type, description: "认证方式" }
           - { id: account_id, value: params.account_id, description: "目标账号 ID" }
@@ -102,6 +101,7 @@ operations:
           - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.verification.services.send.steps.deny_send_failed, cap.services.verification.services.send.steps.resolve_auth_id ] }
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.services.verification.services.send.steps.check_account, cap.services.verification.services.send.steps.create, cap.services.verification.services.send.steps.deny_stale, cap.services.verification.services.send.steps.mark_failed, cap.services.verification.services.send.steps.mark_sent, cap.services.verification.services.send.steps.resolve_auth_id ] }
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.send.steps.create, cap.services.verification.services.send.steps.normalize_target, cap.services.verification.services.send.steps.resolve_auth_id, cap.services.verification.services.send.steps.resolve_target ] }
+        protocols: cap.protocols.http.auth.paths./verification/send.post
         rules:
           - { rule: feature.flows.auth.rules.verification_target_normalization, implemented_by: [ cap.services.verification.services.send.steps.normalize_target, cap.services.verification.services.send.steps.resolve_auth_id ] }
         goto: $end
@@ -111,7 +111,7 @@ operations:
     summary: "校验验证码"
     params:
       - { id: auth_type, type: data.enums.account.enums.auth_type, description: "认证方式" }
-      - { id: account_id, type: _types.customs.id, default: null, description: "目标账号 ID" }
+      - { id: account_id, type: _types.customs.id, nullable: true, default: null, description: "目标账号 ID" }
       - { id: target, type: _types.basics.string, description: "目标手机号或邮箱" }
       - { id: purpose, type: data.enums.account.enums.verification_purpose, description: "验证用途" }
       - { id: code, type: _types.basics.string, description: "验证码" }
@@ -163,7 +163,6 @@ operations:
       - id: verify
         summary: "消费验证码并记录动作"
         kind: backend
-        protocols: cap.protocols.http.auth.paths./verification/verify.post
         input:
           - { id: auth_type, value: params.auth_type, description: "认证方式" }
           - { id: account_id, value: params.account_id, description: "目标账号 ID" }
@@ -181,6 +180,7 @@ operations:
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED, sources: [ cap.services.verification.services.verify.steps.check, cap.services.verification.services.verify.steps.deny_expired ] }
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.apply_phone_verified, cap.services.verification.services.verify.steps.check, cap.services.verification.services.verify.steps.check_account, cap.services.verification.services.verify.steps.consume, cap.services.verification.services.verify.steps.deny_invalid, cap.services.verification.services.verify.steps.record_done ] }
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.verify.steps.normalize_target, cap.services.verification.services.verify.steps.resolve_auth_id, cap.services.verification.services.verify.steps.resolve_target ] }
+        protocols: cap.protocols.http.auth.paths./verification/verify.post
         rules:
           - { rule: feature.flows.auth.rules.verification_success_sets_verified, implemented_by: [ cap.services.verification.services.verify.steps.status_verified ] }
           - { rule: feature.flows.auth.rules.verification_action_recorded, implemented_by: [ cap.services.verification.services.verify.steps.record_done ] }
@@ -194,9 +194,9 @@ operations:
     params:
       - { id: auth_type, type: data.enums.account.enums.auth_type, description: "认证方式" }
       - { id: identifier, type: _types.basics.string, description: "账号标识" }
-      - { id: password, type: _types.basics.string, default: null, description: "密码" }
-      - { id: code, type: _types.basics.string, default: null, description: "验证码" }
-      - { id: device_id, type: _types.basics.string, default: null, description: "设备标识" }
+      - { id: password, type: _types.basics.string, nullable: true, default: null, description: "密码" }
+      - { id: code, type: _types.basics.string, nullable: true, default: null, description: "验证码" }
+      - { id: device_id, type: _types.basics.string, nullable: true, default: null, description: "设备标识" }
     returns:
       - { id: result, type: cap.services.auth.schemas.AuthResult, value: step.login.output.result, nullable: false, description: "登录结果" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -239,7 +239,6 @@ operations:
       - id: login
         summary: "校验凭据并签发令牌"
         kind: backend
-        protocols: cap.protocols.http.auth.paths./login.post
         input:
           - { id: auth_type, value: params.auth_type, description: "认证方式" }
           - { id: identifier, value: params.identifier, description: "账号标识" }
@@ -255,6 +254,7 @@ operations:
           - { error: platform.errors.auth.errors.AUTH_LOCKED, sources: [ cap.services.auth.services.login.steps.check, cap.services.auth.services.login.steps.record_login_failure, cap.services.auth.services.login.steps.reject, cap.services.auth.services.record_login_failure.steps.lock_until ] }
           - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.auth.services.login.steps.pwd_failure_id, cap.services.auth.services.login.steps.record_login_failure, cap.services.auth.services.login.steps.record_login_success, cap.services.auth.services.record_login_failure.steps.record_auth_pwd_login_failure, cap.services.auth.services.record_login_success.steps.record_auth_pwd_login_success, cap.services.auth.services.record_login_success.steps.reset_id ] }
           - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, sources: [ cap.services.auth.services.login.steps.issue_tokens, cap.services.token.services.issue.steps.check_account, cap.services.token.services.issue.steps.create_token ] }
+        protocols: cap.protocols.http.auth.paths./login.post
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, implemented_by: [ cap.services.token.services.issue.steps.check_account, cap.services.token.services.issue.steps.create_token ] }
         goto: $end
@@ -271,7 +271,6 @@ operations:
       - id: verify
         summary: "校验令牌并读取账号"
         kind: backend
-        protocols: cap.protocols.http.auth.paths./me.get
         input:
           - { id: access_token, value: params.access_token, description: "访问令牌" }
         output:
@@ -279,6 +278,7 @@ operations:
         errors:
           - { error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED, sources: [ cap.services.token.services.verify.steps.verify ] }
           - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, sources: [ cap.services.token.services.verify.steps.verify ] }
+        protocols: cap.protocols.http.auth.paths./me.get
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, implemented_by: [ cap.services.token.services.verify.steps.verify ] }
         goto: $end
@@ -306,7 +306,6 @@ operations:
       - id: refresh
         summary: "轮换令牌并检测复用"
         kind: backend
-        protocols: cap.protocols.http.auth.paths./refresh.post
         input:
           - { id: refresh_token, value: params.refresh_token, description: "刷新令牌" }
         output:
@@ -315,6 +314,7 @@ operations:
           - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.token.services.refresh.steps.revoke_reuse, cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
           - { error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED, sources: [ cap.services.token.services.refresh.steps.validate ] }
           - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, sources: [ cap.services.token.services.refresh.steps.check_account, cap.services.token.services.refresh.steps.create_token, cap.services.token.services.refresh.steps.reject_reuse, cap.services.token.services.refresh.steps.revoke_token, cap.services.token.services.refresh.steps.validate ] }
+        protocols: cap.protocols.http.auth.paths./refresh.post
         rules:
           - { rule: feature.flows.auth.rules.refresh_reuse_detection, implemented_by: [ cap.services.token.services.refresh.steps.reject_reuse ] }
         goto: $end
@@ -325,8 +325,8 @@ operations:
     params:
       - { id: account_id, type: _types.customs.id, description: "账号 ID" }
       - { id: action, type: _types.basics.string, description: "绑定动作" }
-      - { id: username, type: _types.basics.string, default: null, description: "登录用户名" }
-      - { id: password, type: _types.basics.string, default: null, description: "新密码" }
+      - { id: username, type: _types.basics.string, nullable: true, default: null, description: "登录用户名" }
+      - { id: password, type: _types.basics.string, nullable: true, default: null, description: "新密码" }
     returns:
       - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, nullable: false, description: "密码绑定结果" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -365,7 +365,6 @@ operations:
       - id: bind
         summary: "写入密码绑定并作废旧验证体"
         kind: backend
-        protocols: cap.protocols.http.auth.paths./bind/password.post
         input:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
           - { id: action, value: params.action, description: "绑定动作" }
@@ -382,6 +381,7 @@ operations:
           - { error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD, sources: [ cap.services.auth.services.bind_password.steps.check_password_create, cap.services.auth.services.bind_password.steps.check_password_update ] }
           - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.auth.services.bind_password.steps.revoke_tokens, cap.services.auth.services.bind_password.steps.revoke_verifications, cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account, cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.auth.services.bind_password.steps.revoke_verifications, cap.services.verification.services.revoke_by_auth.steps.guard ] }
+        protocols: cap.protocols.http.auth.paths./bind/password.post
         rules:
           - { rule: feature.flows.auth.rules.verification_auth_change, implemented_by: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
         goto: $end
@@ -392,8 +392,8 @@ operations:
     params:
       - { id: account_id, type: _types.customs.id, description: "账号 ID" }
       - { id: action, type: _types.basics.string, description: "绑定动作" }
-      - { id: code, type: _types.basics.string, default: null, description: "验证码" }
-      - { id: number, type: _types.basics.string, default: null, description: "手机号" }
+      - { id: code, type: _types.basics.string, nullable: true, default: null, description: "验证码" }
+      - { id: number, type: _types.basics.string, nullable: true, default: null, description: "手机号" }
     returns:
       - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, nullable: false, description: "手机号绑定结果" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -432,7 +432,6 @@ operations:
       - id: bind
         summary: "写入手机号绑定"
         kind: backend
-        protocols: cap.protocols.http.auth.paths./bind/phone.post
         input:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
           - { id: action, value: params.action, description: "绑定动作" }
@@ -448,6 +447,7 @@ operations:
           - { error: platform.errors.auth.errors.AUTH_PHONE_TAKEN, sources: [ cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.replace_create ] }
           - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.auth.services.bind_phone.steps.replace_revoke, cap.services.auth.services.bind_phone.steps.revoke_tokens, cap.services.auth.services.bind_phone.steps.revoke_verifications, cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account, cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.auth.services.bind_phone.steps.replace_revoke, cap.services.auth.services.bind_phone.steps.revoke_verifications, cap.services.verification.services.revoke_by_auth.steps.guard ] }
+        protocols: cap.protocols.http.auth.paths./bind/phone.post
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, implemented_by: [ cap.services.auth.services.bind_phone.steps.check_account, cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.disable_phone_status, cap.services.auth.services.bind_phone.steps.enable_phone_status, cap.services.auth.services.bind_phone.steps.replace_create ] }
         goto: $end
@@ -458,8 +458,8 @@ operations:
     params:
       - { id: account_id, type: _types.customs.id, description: "账号 ID" }
       - { id: action, type: _types.basics.string, description: "绑定动作" }
-      - { id: username, type: _types.basics.string, default: null, description: "邮箱用户名" }
-      - { id: domain, type: _types.basics.string, default: null, description: "邮箱域名" }
+      - { id: username, type: _types.basics.string, nullable: true, default: null, description: "邮箱用户名" }
+      - { id: domain, type: _types.basics.string, nullable: true, default: null, description: "邮箱域名" }
     returns:
       - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, nullable: false, description: "邮箱绑定结果" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -499,7 +499,6 @@ operations:
       - id: bind
         summary: "写入邮箱绑定"
         kind: backend
-        protocols: cap.protocols.http.auth.paths./bind/email.post
         input:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
           - { id: action, value: params.action, description: "绑定动作" }
@@ -515,6 +514,7 @@ operations:
           - { error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN, sources: [ cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.replace_create ] }
           - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.auth.services.bind_email.steps.replace_revoke, cap.services.auth.services.bind_email.steps.revoke_tokens, cap.services.auth.services.bind_email.steps.revoke_verifications, cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account, cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.auth.services.bind_email.steps.replace_revoke, cap.services.auth.services.bind_email.steps.revoke_verifications, cap.services.verification.services.revoke_by_auth.steps.guard ] }
+        protocols: cap.protocols.http.auth.paths./bind/email.post
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, implemented_by: [ cap.services.auth.services.bind_email.steps.check_account, cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.disable_email_status, cap.services.auth.services.bind_email.steps.enable_email_status, cap.services.auth.services.bind_email.steps.replace_create ] }
         goto: $end
@@ -530,12 +530,12 @@ operations:
       - id: logout
         summary: "吊销刷新令牌"
         kind: backend
-        protocols: cap.protocols.http.auth.paths./logout.post
         input:
           - { id: refresh_token, value: params.refresh_token, description: "刷新令牌" }
         output: [ ]
         errors:
           - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, sources: [ cap.services.token.services.logout.steps.revoke_token, cap.services.token.services.logout.steps.validate ] }
+        protocols: cap.protocols.http.auth.paths./logout.post
         rules:
           - { rule: feature.flows.auth.rules.logout_revokes_refresh, implemented_by: [ cap.services.token.services.logout.steps.validate ] }
         goto: $end

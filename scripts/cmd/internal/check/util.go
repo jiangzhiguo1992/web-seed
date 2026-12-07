@@ -353,6 +353,26 @@ func sourceLeafSet(action pageActionInfo, prefix string) map[string]bool {
 	return out
 }
 
+// sourceRootSet 返回 step.input.value 中 prefix.<root>[.<path>] 的根名集合。
+func sourceRootSet(action pageActionInfo, prefix string) map[string]bool {
+	out := map[string]bool{}
+	for _, step := range action.Steps {
+		for _, input := range step.Input {
+			if !strings.HasPrefix(input.Value, prefix+".") {
+				continue
+			}
+			rest := strings.TrimPrefix(input.Value, prefix+".")
+			if idx := strings.IndexByte(rest, '.'); idx >= 0 {
+				rest = rest[:idx]
+			}
+			if rest != "" {
+				out[rest] = true
+			}
+		}
+	}
+	return out
+}
+
 // pathTemplateParams 返回 /x/{id} 或 /x/:id 中的参数名集合。
 func pathTemplateParams(path string) map[string]bool {
 	out := map[string]bool{}

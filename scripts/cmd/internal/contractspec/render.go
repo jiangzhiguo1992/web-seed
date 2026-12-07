@@ -876,10 +876,10 @@ type flowStepScaffold struct {
 	ID       string                      `yaml:"id"`
 	Summary  string                      `yaml:"summary"`
 	Kind     string                      `yaml:"kind"`
-	Protocol string                      `yaml:"protocols,omitempty"`
 	Input    []flowStepInputScaffold     `yaml:"input"`
 	Output   []flowStepOutputScaffold    `yaml:"output"`
 	Errors   []string                    `yaml:"errors"`
+	Protocol string                      `yaml:"protocols,omitempty"`
 	When     []flowWhenScaffold          `yaml:"when,omitempty"`
 	Rules    []flowOperationRuleScaffold `yaml:"rules"`
 	Goto     string                      `yaml:"goto"`
