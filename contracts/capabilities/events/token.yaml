@@ -16,12 +16,10 @@ topics:
     idempotent: true
     publish:
       payload:
-        kind: _types.schemas.object
-        properties:
-          - { id: token_id, schema: { type: _types.customs.id }, required: true, description: "令牌 ID" }
-          - { id: account_id, schema: { type: _types.customs.id }, required: true, description: "账号 ID" }
-          - { id: account, schema: { type: data.entities.account }, required: true, description: "账号实体" }
-          - { id: issued_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "签发时间" }
+        - { id: token_id, type: _types.customs.id, required: true, description: "令牌 ID" }
+        - { id: account_id, type: _types.customs.id, required: true, description: "账号 ID" }
+        - { id: account, type: data.entities.account, required: true, description: "账号实体" }
+        - { id: issued_at, type: _types.basics.timestamp.long, required: true, description: "签发时间" }
       emitted_by:
         - cap.services.token.services.issue
     subscribe:
