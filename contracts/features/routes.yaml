@@ -14,14 +14,14 @@ redirects:
 not_found: feature.pages.not_found
 
 web-admin:
-  - {id: account_list, path: /account, page: feature.pages.account_list}
-  - {id: account_create, path: /account/new, page: feature.pages.account_create}
-  - {id: account_detail, path: /account/:id, page: feature.pages.account_detail}
-  - {id: account_security, path: /account/:id/security, page: feature.pages.account_security}
-  - {id: login, path: /login, page: feature.pages.login}
-  - {id: current_account, path: /me, page: feature.pages.current_account}
-  - {id: dictionary_list, path: /dictionary, page: feature.pages.dictionary_list}
-  - {id: dictionary_detail, path: /dictionary/:id, page: feature.pages.dictionary_detail}
-  - {id: dictionary_code_detail, path: /dictionary/code/:code, page: feature.pages.dictionary_code_detail}
-  - {id: attachment_list, path: /account/:id/attachments, page: feature.pages.attachment_list}
-  - {id: attachment_detail, path: /attachment/:id, page: feature.pages.attachment_detail}
+  - { id: account_list, path: /account, page: feature.pages.account_list }
+  - { id: account_create, path: /account/new, page: feature.pages.account_create }
+  - { id: account_detail, path: /account/:id, page: feature.pages.account_detail }
+  - { id: account_security, path: /account/:id/security, page: feature.pages.account_security }
+  - { id: login, path: /login, page: feature.pages.login }
+  - { id: current_account, path: /me, page: feature.pages.current_account }
+  - { id: dictionary_list, path: /dictionary, page: feature.pages.dictionary_list }
+  - { id: dictionary_detail, path: /dictionary/:id, page: feature.pages.dictionary_detail }
+  - { id: dictionary_code_detail, path: /dictionary/code/:code, page: feature.pages.dictionary_code_detail }
+  - { id: attachment_list, path: /account/:id/attachments, page: feature.pages.attachment_list }
+  - { id: attachment_detail, path: /attachment/:id, page: feature.pages.attachment_detail }

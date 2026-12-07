@@ -8,10 +8,10 @@ do_not:
 info:
   name: account_list
   summary: "账号列表页"
-  clients: [web-admin]
+  clients: [ web-admin ]
   params:
-    default: []
-  returns: {}
+    default: [ ]
+  returns: { }
   routes:
     inbound:
       - { action: feature.pages.account_detail.actions.delete.steps.navigate, value: default }
@@ -20,7 +20,7 @@ info:
       - { action: index }
     outbound:
       - { action: index }
-  topics: []
+  topics: [ ]
   inits:
     - feature.pages.account_list.actions.load_list
 ui:
@@ -32,17 +32,17 @@ ui:
         - bind: filters
           type: _types.structures.object
           fields:
-            - {description: "状态", name: status, type: _types.basics.string, nullable: true, edit: true}
+            - { description: "状态", name: status, type: _types.basics.string, nullable: true, edit: true }
     - id: filter_drawer_btn
       summary: "筛选（抽屉）"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {event: click, action: feature.pages.account_list.actions.open_filters_drawer, summary: "筛选（抽屉）"}
+        - { event: click, action: feature.pages.account_list.actions.open_filters_drawer, summary: "筛选（抽屉）" }
     - id: create_btn
       summary: "新建账号"
       widget: _widgets.action.button.variants.primary
       triggers:
-        - {event: click, action: feature.pages.account_list.actions.create, summary: "新建账号"}
+        - { event: click, action: feature.pages.account_list.actions.create, summary: "新建账号" }
   footer:
     - id: pager
       summary: "分页器：pager"
@@ -51,19 +51,19 @@ ui:
         - bind: list
           type: cap.services.account.schemas.AccountPage
           fields:
-            - {description: "items", name: items, type: data.entities.account, nullable: true, edit: false}
+            - { description: "items", name: items, type: data.entities.account, nullable: true, edit: false }
   nav:
     - id: dictionary_nav
       summary: "字典管理"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {event: click, action: feature.pages.account_list.actions.open_dictionary, summary: "字典管理"}
+        - { event: click, action: feature.pages.account_list.actions.open_dictionary, summary: "字典管理" }
     - id: current_account_nav
       summary: "当前账号"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {event: click, action: feature.pages.account_list.actions.open_current_account, summary: "当前账号"}
-  aside: []
+        - { event: click, action: feature.pages.account_list.actions.open_current_account, summary: "当前账号" }
+  aside: [ ]
   body:
     - id: account_table
       summary: "数据表格：account_table"
@@ -72,22 +72,22 @@ ui:
         - bind: list
           type: cap.services.account.schemas.AccountPage
           fields:
-            - {description: "number", name: number, type: _types.basics.string, nullable: true, edit: false}
-            - {description: "nickname", name: nickname, type: _types.basics.string, nullable: true, edit: false}
-            - {description: "status", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false}
-            - {description: "created_at", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false}
+            - { description: "number", name: number, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "nickname", name: nickname, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "status", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false }
+            - { description: "created_at", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
       triggers:
-        - {event: row_click, action: feature.pages.account_list.actions.activate, summary: "激活"}
-        - {event: row_click, action: feature.pages.account_list.actions.delete, summary: "删除"}
+        - { event: row_click, action: feature.pages.account_list.actions.activate, summary: "激活" }
+        - { event: row_click, action: feature.pages.account_list.actions.delete, summary: "删除" }
 sources:
   filters:
     actions:
-      - {action: feature.pages.account_list.actions.load_list, from: params}
+      - { action: feature.pages.account_list.actions.load_list, from: params }
     widgets:
       - ui.header.filters
   list:
     actions:
-      - {action: feature.pages.account_list.actions.load_list, from: returns, field: page}
+      - { action: feature.pages.account_list.actions.load_list, from: returns, field: page }
     widgets:
       - ui.footer.pager
       - ui.body.account_table
@@ -95,137 +95,137 @@ actions:
   load_list:
     summary: "加载账号列表"
     params:
-      - {id: status, type: _types.basics.string, nullable: true, default: null, description: "状态筛选"}
+      - { id: status, type: _types.basics.string, nullable: true, default: null, description: "状态筛选" }
     returns:
-      - {id: page, type: cap.services.account.schemas.AccountPage, value: step.load.output.page, nullable: false, description: "动作产出 page"}
+      - { id: page, type: cap.services.account.schemas.AccountPage, value: step.load.output.page, nullable: false, description: "动作产出 page" }
     steps:
       - id: load
         kind: operations
         summary: "加载账号列表"
         input:
-          - {id: status, value: form.status, description: "输入 status"}
-          - {id: offset, value: query.offset, description: "输入 offset", default: 0}
-          - {id: limit, value: query.limit, description: "输入 limit", default: 20}
+          - { id: status, value: form.status, description: "输入 status" }
+          - { id: offset, value: query.offset, description: "输入 offset", default: 0 }
+          - { id: limit, value: query.limit, description: "输入 limit", default: 20 }
         output:
-          - {id: page, type: cap.services.account.schemas.AccountPage, nullable: false}
-        errors: []
+          - { id: page, type: cap.services.account.schemas.AccountPage, nullable: false }
+        errors: [ ]
         operation: feature.flows.account.operations.browse
         goto: $end
   open_filters_drawer:
     summary: "打开筛选抽屉"
-    params: []
-    returns: []
+    params: [ ]
+    returns: [ ]
     steps:
       - id: open
         kind: views
         summary: "打开筛选抽屉"
-        input: []
-        output: []
-        errors: []
-        views: {kind: open_page, target: feature.pages.account_filter_drawer}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: open_page, target: feature.pages.account_filter_drawer }
         goto: $end
   create:
     summary: "新建账号"
-    params: []
-    returns: []
+    params: [ ]
+    returns: [ ]
     steps:
       - id: navigate
         kind: views
         summary: "进入新建账号页"
-        input: []
-        output: []
-        errors: []
-        views: {kind: navigate, target: feature.routes.web-admin.account_create}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: navigate, target: feature.routes.web-admin.account_create }
         goto: $end
   activate:
     summary: "激活账号"
-    params: []
-    returns: []
+    params: [ ]
+    returns: [ ]
     steps:
       - id: check
         kind: when
         summary: "仅待激活账号执行激活"
         input:
-          - {id: status, value: row.status, description: "输入 status"}
-        output: []
-        errors: []
+          - { id: status, value: row.status, description: "输入 status" }
+        output: [ ]
+        errors: [ ]
         when:
-          - {input: status, expr: input.status != "pending", goto: $end}
+          - { input: status, expr: input.status != "pending", goto: $end }
         goto: call
       - id: call
         kind: operations
         summary: "调用激活接口"
         input:
-          - {id: id, value: row.id, description: "输入 id"}
-        output: []
+          - { id: id, value: row.id, description: "输入 id" }
+        output: [ ]
         errors:
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
             show: toast
             description: "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             show: toast
             description: "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             show: toast
             description: "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
-            sources: [self]
+            sources: [ self ]
         operation: feature.flows.account.operations.activate
         goto: $end
   delete:
     summary: "删除账号"
-    params: []
-    returns: []
+    params: [ ]
+    returns: [ ]
     steps:
       - id: call
         kind: operations
         summary: "调用删除接口"
         input:
-          - {id: id, value: row.id, description: "输入 id"}
-        output: []
+          - { id: id, value: row.id, description: "输入 id" }
+        output: [ ]
         errors:
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
             show: toast
             description: "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             show: toast
             description: "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             show: toast
             description: "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.common.errors.COMMON_INTERNAL
             show: alert
             description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
-            sources: [self]
+            sources: [ self ]
         operation: feature.flows.account.operations.delete
         goto: $end
   open_dictionary:
     summary: "进入字典管理"
-    params: []
-    returns: []
+    params: [ ]
+    returns: [ ]
     steps:
       - id: navigate
         kind: views
         summary: "进入字典管理"
-        input: []
-        output: []
-        errors: []
-        views: {kind: navigate, target: feature.routes.web-admin.dictionary_list}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: navigate, target: feature.routes.web-admin.dictionary_list }
         goto: $end
   open_current_account:
     summary: "进入当前账号"
-    params: []
-    returns: []
+    params: [ ]
+    returns: [ ]
     steps:
       - id: navigate
         kind: views
         summary: "进入当前账号"
-        input: []
-        output: []
-        errors: []
-        views: {kind: navigate, target: feature.routes.web-admin.current_account}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: navigate, target: feature.routes.web-admin.current_account }
         goto: $end

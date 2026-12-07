@@ -7,28 +7,28 @@ do_not:
 info:
   name: login
   summary: "登录页"
-  clients: [web-admin]
+  clients: [ web-admin ]
   params:
-    default: []
-  returns: {}
+    default: [ ]
+  returns: { }
   routes:
     inbound:
       - { action: feature.pages.current_account.actions.back_to_login.steps.navigate, value: default }
       - { action: feature.pages.current_account.actions.logout.steps.navigate, value: default }
     outbound:
       - { action: feature.pages.login.actions.back.steps.close }
-  topics: []
-  inits: []
+  topics: [ ]
+  inits: [ ]
 ui:
-  header: []
+  header: [ ]
   footer:
     - id: back_btn
       summary: "返回上一页"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {event: click, action: feature.pages.login.actions.back, summary: "返回上一页"}
-  nav: []
-  aside: []
+        - { event: click, action: feature.pages.login.actions.back, summary: "返回上一页" }
+  nav: [ ]
+  aside: [ ]
   body:
     - id: password_form
       summary: "登录"
@@ -37,11 +37,11 @@ ui:
         - bind: form
           type: _types.structures.object
           fields:
-            - {description: "认证方式", name: auth_type, type: data.enums.account.enums.auth_type, nullable: false, edit: true}
-            - {description: "账号标识", name: identifier, type: _types.customs.auth_identifier, nullable: false, edit: true, autocomplete: username}
-            - {description: "密码", name: password, type: _types.basics.string, nullable: false, edit: true, autocomplete: current-password, secret: true}
+            - { description: "认证方式", name: auth_type, type: data.enums.account.enums.auth_type, nullable: false, edit: true }
+            - { description: "账号标识", name: identifier, type: _types.customs.auth_identifier, nullable: false, edit: true, autocomplete: username }
+            - { description: "密码", name: password, type: _types.basics.string, nullable: false, edit: true, autocomplete: current-password, secret: true }
       triggers:
-        - {event: click, action: feature.pages.login.actions.submit, summary: "登录"}
+        - { event: click, action: feature.pages.login.actions.submit, summary: "登录" }
     - id: code_form
       summary: "校验验证码"
       widget: _widgets.input.form.variants.default
@@ -49,194 +49,194 @@ ui:
         - bind: verify_code_form
           type: _types.structures.object
           fields:
-            - {description: "认证方式", name: auth_type, type: data.enums.account.enums.auth_type, nullable: false, edit: true}
-            - {description: "账号标识", name: identifier, type: _types.customs.verification_target, nullable: false, edit: true, autocomplete: username}
-            - {description: "验证用途", name: purpose, type: data.enums.account.enums.verification_purpose, nullable: false, edit: true}
-            - {description: "账号 ID", name: account_id, type: _types.customs.id, nullable: true, edit: true}
-            - {description: "验证码", name: code, type: _types.customs.verification_code, nullable: false, edit: true, autocomplete: one-time-code, secret: true}
+            - { description: "认证方式", name: auth_type, type: data.enums.account.enums.auth_type, nullable: false, edit: true }
+            - { description: "账号标识", name: identifier, type: _types.customs.verification_target, nullable: false, edit: true, autocomplete: username }
+            - { description: "验证用途", name: purpose, type: data.enums.account.enums.verification_purpose, nullable: false, edit: true }
+            - { description: "账号 ID", name: account_id, type: _types.customs.id, nullable: true, edit: true }
+            - { description: "验证码", name: code, type: _types.customs.verification_code, nullable: false, edit: true, autocomplete: one-time-code, secret: true }
       triggers:
-        - {event: click, action: feature.pages.login.actions.verify_code, summary: "校验验证码"}
+        - { event: click, action: feature.pages.login.actions.verify_code, summary: "校验验证码" }
     - id: send_code_btn
       summary: "发送验证码按钮"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {event: click, action: feature.pages.login.actions.send_code, summary: "发送验证码"}
+        - { event: click, action: feature.pages.login.actions.send_code, summary: "发送验证码" }
 sources:
   form:
     actions:
-      - {action: feature.pages.login.actions.submit, from: params}
+      - { action: feature.pages.login.actions.submit, from: params }
     widgets:
       - ui.body.password_form
   verify_code_form:
     actions:
-      - {action: feature.pages.login.actions.verify_code, from: params}
+      - { action: feature.pages.login.actions.verify_code, from: params }
     widgets:
       - ui.body.code_form
 actions:
   submit:
     summary: "登录"
     params:
-      - {id: auth_type, type: data.enums.account.enums.auth_type, nullable: false, description: "表单字段 auth_type"}
-      - {id: identifier, type: _types.customs.auth_identifier, nullable: false, description: "表单字段 identifier"}
-      - {id: password, type: _types.basics.string, nullable: false, description: "表单字段 password"}
+      - { id: auth_type, type: data.enums.account.enums.auth_type, nullable: false, description: "表单字段 auth_type" }
+      - { id: identifier, type: _types.customs.auth_identifier, nullable: false, description: "表单字段 identifier" }
+      - { id: password, type: _types.basics.string, nullable: false, description: "表单字段 password" }
     returns:
-      - {id: result, type: cap.services.auth.schemas.AuthResult, value: step.call.output.result, nullable: false, description: "动作产出 result"}
+      - { id: result, type: cap.services.auth.schemas.AuthResult, value: step.call.output.result, nullable: false, description: "动作产出 result" }
     steps:
       - id: call
         kind: operations
         summary: "调用登录接口"
         input:
-          - {id: auth_type, value: form.auth_type, description: "输入 auth_type"}
-          - {id: identifier, value: form.identifier, description: "输入 identifier"}
-          - {id: password, value: form.password, description: "输入 password"}
-          - {id: device_id, value: device.id, description: "输入 device_id"}
+          - { id: auth_type, value: form.auth_type, description: "输入 auth_type" }
+          - { id: identifier, value: form.identifier, description: "输入 identifier" }
+          - { id: password, value: form.password, description: "输入 password" }
+          - { id: device_id, value: device.id, description: "输入 device_id" }
         output:
-          - {id: result, type: cap.services.auth.schemas.AuthResult, nullable: false, description: "登录结果"}
+          - { id: result, type: cap.services.auth.schemas.AuthResult, nullable: false, description: "登录结果" }
         errors:
           - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
             show: inline
             description: "错误 platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
             show: inline
             description: "错误 platform.errors.account.errors.ACCOUNT_SUSPENDED"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.auth.errors.AUTH_LOCKED
             show: inline
             description: "错误 platform.errors.auth.errors.AUTH_LOCKED"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
             show: inline
             description: "错误 platform.errors.token.errors.AUTH_TOKEN_INVALID"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
             show: field
             description: "错误 platform.errors.auth.errors.AUTH_EMAIL_INVALID"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.common.errors.COMMON_INTERNAL
             show: alert
             description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
-            sources: [self]
+            sources: [ self ]
         operation: feature.flows.auth.operations.login
         goto: navigate
       - id: navigate
         kind: views
         summary: "进入账号列表"
-        input: []
-        output: []
-        errors: []
-        views: {kind: navigate, target: feature.routes.web-admin.account_list}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: navigate, target: feature.routes.web-admin.account_list }
         goto: $end
   send_code:
     summary: "发送验证码"
     params:
-      - {id: auth_type, type: data.enums.account.enums.auth_type, nullable: false, description: "表单字段 auth_type"}
-      - {id: identifier, type: _types.customs.verification_target, nullable: false, description: "表单字段 identifier"}
-      - {id: purpose, type: data.enums.account.enums.verification_purpose, nullable: false, description: "表单字段 purpose"}
-      - {id: account_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 account_id"}
+      - { id: auth_type, type: data.enums.account.enums.auth_type, nullable: false, description: "表单字段 auth_type" }
+      - { id: identifier, type: _types.customs.verification_target, nullable: false, description: "表单字段 identifier" }
+      - { id: purpose, type: data.enums.account.enums.verification_purpose, nullable: false, description: "表单字段 purpose" }
+      - { id: account_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 account_id" }
     returns:
-      - {id: verification, type: cap.services.verification.schemas.VerificationSent, value: step.call.output.verification, nullable: false, description: "动作产出 verification"}
+      - { id: verification, type: cap.services.verification.schemas.VerificationSent, value: step.call.output.verification, nullable: false, description: "动作产出 verification" }
     steps:
       - id: call
         kind: operations
         summary: "调用发送验证码接口"
         input:
-          - {id: auth_type, value: form.auth_type, description: "输入 auth_type"}
-          - {id: target, value: form.identifier, description: "输入 target"}
-          - {id: purpose, value: form.purpose, description: "输入 purpose"}
-          - {id: account_id, value: form.account_id, description: "输入 account_id"}
+          - { id: auth_type, value: form.auth_type, description: "输入 auth_type" }
+          - { id: target, value: form.identifier, description: "输入 target" }
+          - { id: purpose, value: form.purpose, description: "输入 purpose" }
+          - { id: account_id, value: form.account_id, description: "输入 account_id" }
         output:
-          - {id: verification, type: cap.services.verification.schemas.VerificationSent, nullable: false, description: "验证码票据"}
+          - { id: verification, type: cap.services.verification.schemas.VerificationSent, nullable: false, description: "验证码票据" }
         errors:
           - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
             show: field
             description: "字段 identifier"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
             show: field
             description: "字段 identifier"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
             show: inline
             description: "错误 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
             show: field
             description: "字段 identifier"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.common.errors.COMMON_INTERNAL
             show: alert
             description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
-            sources: [self]
+            sources: [ self ]
         operation: feature.flows.auth.operations.send_code
         goto: $end
   verify_code:
     summary: "校验验证码"
     params:
-      - {id: auth_type, type: data.enums.account.enums.auth_type, nullable: false, description: "表单字段 auth_type"}
-      - {id: identifier, type: _types.customs.verification_target, nullable: false, description: "表单字段 identifier"}
-      - {id: purpose, type: data.enums.account.enums.verification_purpose, nullable: false, description: "表单字段 purpose"}
-      - {id: code, type: _types.customs.verification_code, nullable: false, description: "表单字段 code"}
-      - {id: account_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 account_id"}
+      - { id: auth_type, type: data.enums.account.enums.auth_type, nullable: false, description: "表单字段 auth_type" }
+      - { id: identifier, type: _types.customs.verification_target, nullable: false, description: "表单字段 identifier" }
+      - { id: purpose, type: data.enums.account.enums.verification_purpose, nullable: false, description: "表单字段 purpose" }
+      - { id: code, type: _types.customs.verification_code, nullable: false, description: "表单字段 code" }
+      - { id: account_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 account_id" }
     returns:
-      - {id: result, type: cap.services.verification.schemas.VerificationResult, value: step.call.output.result, nullable: false, description: "动作产出 result"}
+      - { id: result, type: cap.services.verification.schemas.VerificationResult, value: step.call.output.result, nullable: false, description: "动作产出 result" }
     steps:
       - id: call
         kind: operations
         summary: "调用校验验证码接口"
         input:
-          - {id: auth_type, value: form.auth_type, description: "输入 auth_type"}
-          - {id: target, value: form.identifier, description: "输入 target"}
-          - {id: purpose, value: form.purpose, description: "输入 purpose"}
-          - {id: code, value: form.code, description: "输入 code"}
-          - {id: account_id, value: form.account_id, description: "输入 account_id"}
+          - { id: auth_type, value: form.auth_type, description: "输入 auth_type" }
+          - { id: target, value: form.identifier, description: "输入 target" }
+          - { id: purpose, value: form.purpose, description: "输入 purpose" }
+          - { id: code, value: form.code, description: "输入 code" }
+          - { id: account_id, value: form.account_id, description: "输入 account_id" }
         output:
-          - {id: result, type: cap.services.verification.schemas.VerificationResult, nullable: false, description: "校验结果"}
+          - { id: result, type: cap.services.verification.schemas.VerificationResult, nullable: false, description: "校验结果" }
         errors:
           - error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
             show: inline
             description: "错误 platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
             show: inline
             description: "错误 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
             show: inline
             description: "错误 platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             show: toast
             description: "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
             show: field
             description: "错误 platform.errors.auth.errors.AUTH_EMAIL_INVALID"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
             show: field
             description: "错误 platform.errors.auth.errors.AUTH_PHONE_INVALID"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.common.errors.COMMON_INTERNAL
             show: alert
             description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
             show: field
             description: "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
-            sources: [self]
+            sources: [ self ]
         operation: feature.flows.auth.operations.verify_code
         goto: $end
   back:
     summary: "返回上一页"
-    params: []
-    returns: []
+    params: [ ]
+    returns: [ ]
     steps:
       - id: close
         kind: views
         summary: "返回上一页"
-        input: []
-        output: []
-        errors: []
-        views: {kind: close_self}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: close_self }
         goto: $end

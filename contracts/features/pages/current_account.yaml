@@ -7,43 +7,43 @@ do_not:
 info:
   name: current_account
   summary: "当前账号页"
-  clients: [web-admin]
+  clients: [ web-admin ]
   params:
-    default: []
-  returns: {}
+    default: [ ]
+  returns: { }
   routes:
     inbound:
       - { action: feature.pages.account_list.actions.open_current_account.steps.navigate, value: default }
     outbound:
       - { action: feature.pages.current_account.actions.back.steps.close }
-  topics: []
+  topics: [ ]
   inits:
     - feature.pages.current_account.actions.load_current
 ui:
-  header: []
+  header: [ ]
   footer:
     - id: refresh_btn
       summary: "刷新 JWT"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {event: click, action: feature.pages.current_account.actions.refresh, summary: "刷新 JWT"}
+        - { event: click, action: feature.pages.current_account.actions.refresh, summary: "刷新 JWT" }
     - id: back_btn
       summary: "返回上一页"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {event: click, action: feature.pages.current_account.actions.back, summary: "返回上一页"}
+        - { event: click, action: feature.pages.current_account.actions.back, summary: "返回上一页" }
     - id: logout_btn
       summary: "退出登录"
       widget: _widgets.action.button.variants.danger
       triggers:
-        - {event: click, action: feature.pages.current_account.actions.logout, summary: "退出登录"}
+        - { event: click, action: feature.pages.current_account.actions.logout, summary: "退出登录" }
     - id: login_btn
       summary: "返回登录"
       widget: _widgets.action.button.variants.ghost
       triggers:
-        - {event: click, action: feature.pages.current_account.actions.back_to_login, summary: "返回登录"}
-  nav: []
-  aside: []
+        - { event: click, action: feature.pages.current_account.actions.back_to_login, summary: "返回登录" }
+  nav: [ ]
+  aside: [ ]
   body:
     - id: account_info
       summary: "详情展示：account_info"
@@ -52,117 +52,117 @@ ui:
         - bind: current
           type: data.entities.account
           fields:
-            - {description: "number", name: number, type: _types.basics.string, nullable: true, edit: false}
-            - {description: "status", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false}
-    - {id: account_since, summary: "日期选择：account_since", widget: _widgets.input.date_picker.variants.default}
-    - {id: profile_progress, summary: "进度：profile_progress", widget: _widgets.feedback.progress.variants.default}
+            - { description: "number", name: number, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "status", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false }
+    - { id: account_since, summary: "日期选择：account_since", widget: _widgets.input.date_picker.variants.default }
+    - { id: profile_progress, summary: "进度：profile_progress", widget: _widgets.feedback.progress.variants.default }
 sources:
   current:
     actions:
-      - {action: feature.pages.current_account.actions.load_current, from: returns, field: account}
+      - { action: feature.pages.current_account.actions.load_current, from: returns, field: account }
     widgets:
       - ui.body.account_info
 actions:
   load_current:
     summary: "加载当前账号"
-    params: []
+    params: [ ]
     returns:
-      - {id: account, type: data.entities.account, value: step.load.output.account, nullable: false, description: "动作产出 account"}
+      - { id: account, type: data.entities.account, value: step.load.output.account, nullable: false, description: "动作产出 account" }
     steps:
       - id: load
         kind: operations
         summary: "加载当前账号"
-        input: []
+        input: [ ]
         output:
-          - {id: account, type: data.entities.account, nullable: false}
+          - { id: account, type: data.entities.account, nullable: false }
         errors:
           - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
             show: alert
             description: "错误 platform.errors.token.errors.AUTH_TOKEN_EXPIRED"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
             show: alert
             description: "错误 platform.errors.token.errors.AUTH_TOKEN_INVALID"
-            sources: [self]
+            sources: [ self ]
         operation: feature.flows.auth.operations.profile
         goto: $end
   refresh:
     summary: "刷新 JWT"
-    params: []
+    params: [ ]
     returns:
-      - {id: result, type: cap.services.token.schemas.RefreshResult, value: step.call.output.result, nullable: false, description: "动作产出 result"}
+      - { id: result, type: cap.services.token.schemas.RefreshResult, value: step.call.output.result, nullable: false, description: "动作产出 result" }
     steps:
       - id: call
         kind: operations
         summary: "调用刷新令牌接口"
         input:
-          - {id: refresh_token, value: auth.refresh_token, description: "输入 refresh_token"}
+          - { id: refresh_token, value: auth.refresh_token, description: "输入 refresh_token" }
         output:
-          - {id: result, type: cap.services.token.schemas.RefreshResult, nullable: false, description: "刷新后的令牌"}
+          - { id: result, type: cap.services.token.schemas.RefreshResult, nullable: false, description: "刷新后的令牌" }
         errors:
           - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
             show: toast
             description: "错误 platform.errors.token.errors.AUTH_TOKEN_EXPIRED"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
             show: toast
             description: "错误 platform.errors.token.errors.AUTH_TOKEN_INVALID"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.common.errors.COMMON_INTERNAL
             show: alert
             description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
-            sources: [self]
+            sources: [ self ]
         operation: feature.flows.auth.operations.refresh
         goto: $end
   logout:
     summary: "退出登录"
-    params: []
-    returns: []
+    params: [ ]
+    returns: [ ]
     steps:
       - id: call
         kind: operations
         summary: "调用退出接口"
         input:
-          - {id: refresh_token, value: auth.refresh_token, description: "输入 refresh_token"}
-        output: []
+          - { id: refresh_token, value: auth.refresh_token, description: "输入 refresh_token" }
+        output: [ ]
         errors:
           - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
             show: toast
             description: "错误 platform.errors.token.errors.AUTH_TOKEN_INVALID"
-            sources: [self]
+            sources: [ self ]
         operation: feature.flows.auth.operations.logout
         goto: navigate
       - id: navigate
         kind: views
         summary: "返回登录页"
-        input: []
-        output: []
-        errors: []
-        views: {kind: navigate, target: feature.routes.web-admin.login}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: navigate, target: feature.routes.web-admin.login }
         goto: $end
   back_to_login:
     summary: "返回登录"
-    params: []
-    returns: []
+    params: [ ]
+    returns: [ ]
     steps:
       - id: navigate
         kind: views
         summary: "返回登录页"
-        input: []
-        output: []
-        errors: []
-        views: {kind: navigate, target: feature.routes.web-admin.login}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: navigate, target: feature.routes.web-admin.login }
         goto: $end
   back:
     summary: "返回上一页"
-    params: []
-    returns: []
+    params: [ ]
+    returns: [ ]
     steps:
       - id: close
         kind: views
         summary: "返回上一页"
-        input: []
-        output: []
-        errors: []
-        views: {kind: close_self}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: close_self }
         goto: $end

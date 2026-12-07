@@ -7,45 +7,45 @@ do_not:
 info:
   name: attachment_detail
   summary: "附件详情页"
-  clients: [web-admin]
+  clients: [ web-admin ]
   params:
     default:
-      - {id: id, type: _types.customs.id, required: true, description: "附件 ID"}
-  returns: {}
+      - { id: id, type: _types.customs.id, required: true, description: "附件 ID" }
+  returns: { }
   routes:
     inbound:
       - { action: feature.pages.attachment_list.actions.open_detail.steps.navigate, value: default }
     outbound:
       - { action: feature.pages.attachment_detail.actions.back.steps.close }
-  topics: []
+  topics: [ ]
   inits:
     - feature.pages.attachment_detail.actions.load_detail
     - feature.pages.attachment_detail.actions.load_download
 ui:
-  header: []
+  header: [ ]
   footer:
     - id: complete_btn
       summary: "完成上传"
       widget: _widgets.action.button.variants.primary
       triggers:
-        - {event: click, action: feature.pages.attachment_detail.actions.complete, summary: "完成上传"}
+        - { event: click, action: feature.pages.attachment_detail.actions.complete, summary: "完成上传" }
     - id: fail_btn
       summary: "标记失败"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {event: click, action: feature.pages.attachment_detail.actions.fail, summary: "标记失败"}
+        - { event: click, action: feature.pages.attachment_detail.actions.fail, summary: "标记失败" }
     - id: back_btn
       summary: "返回附件列表"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {event: click, action: feature.pages.attachment_detail.actions.back, summary: "返回附件列表"}
+        - { event: click, action: feature.pages.attachment_detail.actions.back, summary: "返回附件列表" }
     - id: delete_btn
       summary: "删除"
       widget: _widgets.action.button.variants.danger
       triggers:
-        - {event: click, action: feature.pages.attachment_detail.actions.delete, summary: "删除"}
-  nav: []
-  aside: []
+        - { event: click, action: feature.pages.attachment_detail.actions.delete, summary: "删除" }
+  nav: [ ]
+  aside: [ ]
   body:
     - id: detail_widget
       summary: "详情展示：detail_widget"
@@ -54,14 +54,14 @@ ui:
         - bind: detail
           type: data.entities.attachment
           fields:
-            - {description: "原始文件名", name: original_name, type: _types.basics.string, nullable: true, edit: false}
-            - {description: "MIME 类型", name: content_type, type: _types.basics.string, nullable: true, edit: false}
-            - {description: "大小（字节）", name: size_bytes, type: _types.basics.byte_size, nullable: true, edit: false}
-            - {description: "状态", name: status, type: data.enums.system.enums.attachment_status, nullable: true, edit: false}
-            - {description: "访问级别", name: visibility, type: data.enums.system.enums.attachment_visibility, nullable: true, edit: false}
-            - {description: "SHA-256", name: sha256, type: _types.basics.string, nullable: true, edit: false}
-            - {description: "创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false}
-            - {description: "所有者 ID", name: owner_id, type: _types.basics.id, nullable: true, edit: false}
+            - { description: "原始文件名", name: original_name, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "MIME 类型", name: content_type, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "大小（字节）", name: size_bytes, type: _types.basics.byte_size, nullable: true, edit: false }
+            - { description: "状态", name: status, type: data.enums.system.enums.attachment_status, nullable: true, edit: false }
+            - { description: "访问级别", name: visibility, type: data.enums.system.enums.attachment_visibility, nullable: true, edit: false }
+            - { description: "SHA-256", name: sha256, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
+            - { description: "所有者 ID", name: owner_id, type: _types.basics.id, nullable: true, edit: false }
     - id: download_widget
       summary: "详情展示：download_widget"
       widget: _widgets.display.detail.variants.default
@@ -69,191 +69,191 @@ ui:
         - bind: download
           type: cap.services.attachment.schemas.SignedURL
           fields:
-            - {description: "下载地址", name: url, type: _types.basics.string, nullable: true, edit: false}
-            - {description: "过期时间", name: expires_at, type: _types.basics.timestamp.long, nullable: true, edit: false}
+            - { description: "下载地址", name: url, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "过期时间", name: expires_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
 sources:
   detail:
     actions:
-      - {action: feature.pages.attachment_detail.actions.load_detail, from: returns, field: attachment}
+      - { action: feature.pages.attachment_detail.actions.load_detail, from: returns, field: attachment }
     widgets:
       - ui.body.detail_widget
   download:
     actions:
-      - {action: feature.pages.attachment_detail.actions.load_download, from: returns, field: signed}
+      - { action: feature.pages.attachment_detail.actions.load_download, from: returns, field: signed }
     widgets:
       - ui.body.download_widget
 actions:
   load_detail:
     summary: "加载附件详情"
     params:
-      - {id: id, type: _types.customs.id, nullable: false, description: "页面参数 id"}
+      - { id: id, type: _types.customs.id, nullable: false, description: "页面参数 id" }
     returns:
-      - {id: attachment, type: data.entities.attachment, value: step.load.output.attachment, nullable: false, description: "动作产出 attachment"}
+      - { id: attachment, type: data.entities.attachment, value: step.load.output.attachment, nullable: false, description: "动作产出 attachment" }
     steps:
       - id: load
         kind: operations
         summary: "加载附件详情"
         input:
-          - {id: id, value: params.id, description: "输入 id"}
+          - { id: id, value: params.id, description: "输入 id" }
         output:
-          - {id: attachment, type: data.entities.attachment, nullable: false}
+          - { id: attachment, type: data.entities.attachment, nullable: false }
         errors:
           - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
             show: alert
             description: "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
-            sources: [self]
+            sources: [ self ]
         operation: feature.flows.attachment.operations.get
         goto: $end
   load_download:
     summary: "加载下载地址"
     params:
-      - {id: id, type: _types.customs.id, nullable: false, description: "页面参数 id"}
+      - { id: id, type: _types.customs.id, nullable: false, description: "页面参数 id" }
     returns:
-      - {id: signed, type: cap.services.attachment.schemas.SignedURL, value: step.load.output.signed, nullable: false, description: "动作产出 signed"}
+      - { id: signed, type: cap.services.attachment.schemas.SignedURL, value: step.load.output.signed, nullable: false, description: "动作产出 signed" }
     steps:
       - id: load
         kind: operations
         summary: "加载下载地址"
         input:
-          - {id: id, value: params.id, description: "输入 id"}
+          - { id: id, value: params.id, description: "输入 id" }
         output:
-          - {id: signed, type: cap.services.attachment.schemas.SignedURL, nullable: false}
+          - { id: signed, type: cap.services.attachment.schemas.SignedURL, nullable: false }
         errors:
           - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
             show: toast
             description: "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
             show: alert
             description: "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
-            sources: [self]
+            sources: [ self ]
         operation: feature.flows.attachment.operations.download
         goto: $end
   complete:
     summary: "完成上传"
-    params: []
+    params: [ ]
     returns:
-      - {id: attachment, type: data.entities.attachment, value: step.call.output.attachment, nullable: false, description: "动作产出 attachment"}
+      - { id: attachment, type: data.entities.attachment, value: step.call.output.attachment, nullable: false, description: "动作产出 attachment" }
     steps:
       - id: call
         kind: operations
         summary: "调用完成上传接口"
         input:
-          - {id: id, value: route.params.id, description: "输入 id"}
+          - { id: id, value: route.params.id, description: "输入 id" }
         output:
-          - {id: attachment, type: data.entities.attachment, nullable: false, description: "完成后的附件"}
+          - { id: attachment, type: data.entities.attachment, nullable: false, description: "完成后的附件" }
         errors:
           - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
             show: alert
             description: "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
             show: inline
             description: "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
             show: inline
             description: "错误 platform.errors.attachment.errors.ATTACHMENT_INVALID"
-            sources: [self]
+            sources: [ self ]
         operation: feature.flows.attachment.operations.complete
         goto: refresh_detail
       - id: refresh_detail
         kind: views
         summary: "刷新附件与下载地址"
-        input: []
-        output: []
-        errors: []
-        views: {kind: refresh, target: detail}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: refresh, target: detail }
         goto: refresh_download
       - id: refresh_download
         kind: views
         summary: "刷新附件与下载地址"
-        input: []
-        output: []
-        errors: []
-        views: {kind: refresh, target: download}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: refresh, target: download }
         goto: $end
   fail:
     summary: "标记失败"
-    params: []
+    params: [ ]
     returns:
-      - {id: attachment, type: data.entities.attachment, value: step.call.output.attachment, nullable: false, description: "动作产出 attachment"}
+      - { id: attachment, type: data.entities.attachment, value: step.call.output.attachment, nullable: false, description: "动作产出 attachment" }
     steps:
       - id: call
         kind: operations
         summary: "调用失败标记接口"
         input:
-          - {id: id, value: route.params.id, description: "输入 id"}
+          - { id: id, value: route.params.id, description: "输入 id" }
         output:
-          - {id: attachment, type: data.entities.attachment, nullable: false, description: "标记失败后的附件"}
+          - { id: attachment, type: data.entities.attachment, nullable: false, description: "标记失败后的附件" }
         errors:
           - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
             show: alert
             description: "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
             show: inline
             description: "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
-            sources: [self]
+            sources: [ self ]
         operation: feature.flows.attachment.operations.fail
         goto: refresh_detail
       - id: refresh_detail
         kind: views
         summary: "刷新附件与下载地址"
-        input: []
-        output: []
-        errors: []
-        views: {kind: refresh, target: detail}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: refresh, target: detail }
         goto: refresh_download
       - id: refresh_download
         kind: views
         summary: "刷新附件与下载地址"
-        input: []
-        output: []
-        errors: []
-        views: {kind: refresh, target: download}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: refresh, target: download }
         goto: $end
   delete:
     summary: "删除附件"
-    params: []
-    returns: []
+    params: [ ]
+    returns: [ ]
     steps:
       - id: call
         kind: operations
         summary: "调用删除接口"
         input:
-          - {id: id, value: route.params.id, description: "输入 id"}
-        output: []
+          - { id: id, value: route.params.id, description: "输入 id" }
+        output: [ ]
         errors:
           - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
             show: alert
             description: "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
             show: inline
             description: "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
-            sources: [self]
+            sources: [ self ]
         operation: feature.flows.attachment.operations.delete
         goto: navigate
       - id: navigate
         kind: views
         summary: "返回附件列表"
         input:
-          - {id: id, value: page.detail.owner_id, description: "输入 id"}
-        output: []
-        errors: []
-        views: {kind: navigate, target: feature.routes.web-admin.attachment_list}
+          - { id: id, value: page.detail.owner_id, description: "输入 id" }
+        output: [ ]
+        errors: [ ]
+        views: { kind: navigate, target: feature.routes.web-admin.attachment_list }
         goto: $end
   back:
     summary: "返回附件列表"
-    params: []
-    returns: []
+    params: [ ]
+    returns: [ ]
     steps:
       - id: close
         kind: views
         summary: "返回附件列表"
-        input: []
-        output: []
-        errors: []
-        views: {kind: close_self}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: close_self }
         goto: $end

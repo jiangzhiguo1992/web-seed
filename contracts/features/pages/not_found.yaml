@@ -7,32 +7,32 @@ do_not:
 info:
   name: not_found
   summary: "404 页"
-  clients: [web-admin]
+  clients: [ web-admin ]
   params:
-    default: []
-  returns: {}
+    default: [ ]
+  returns: { }
   routes:
     inbound:
       - { action: "*" }
     outbound:
       - { action: feature.pages.not_found.actions.back.steps.close }
-  topics: []
-  inits: []
+  topics: [ ]
+  inits: [ ]
 ui:
-  header: []
+  header: [ ]
   footer:
     - id: back_home_btn
       summary: "返回首页"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {event: click, action: feature.pages.not_found.actions.back_home, summary: "返回首页"}
+        - { event: click, action: feature.pages.not_found.actions.back_home, summary: "返回首页" }
     - id: back_btn
       summary: "返回上一页"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {event: click, action: feature.pages.not_found.actions.back, summary: "返回上一页"}
-  nav: []
-  aside: []
+        - { event: click, action: feature.pages.not_found.actions.back, summary: "返回上一页" }
+  nav: [ ]
+  aside: [ ]
   body:
     - id: body_layout
       summary: "布局容器：body_layout"
@@ -42,7 +42,7 @@ ui:
         overflow: clip
         stretch: false
         items:
-          - {id: title_copy, layout: 按父级布局排列}
+          - { id: title_copy, layout: 按父级布局排列 }
       children:
         - id: title_copy
           summary: "文案：title_copy"
@@ -51,32 +51,32 @@ ui:
             - bind: info
               type: _types.structures.object
               fields:
-                - {description: "summary", name: summary, type: _types.basics.string, nullable: true, edit: false}
-sources: {}
+                - { description: "summary", name: summary, type: _types.basics.string, nullable: true, edit: false }
+sources: { }
 actions:
   back_home:
     summary: "返回首页"
-    params: []
-    returns: []
+    params: [ ]
+    returns: [ ]
     steps:
       - id: navigate
         kind: views
         summary: "返回账号列表"
-        input: []
-        output: []
-        errors: []
-        views: {kind: navigate, target: feature.routes.web-admin.account_list}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: navigate, target: feature.routes.web-admin.account_list }
         goto: $end
   back:
     summary: "返回上一页"
-    params: []
-    returns: []
+    params: [ ]
+    returns: [ ]
     steps:
       - id: close
         kind: views
         summary: "返回上一页"
-        input: []
-        output: []
-        errors: []
-        views: {kind: close_self}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: close_self }
         goto: $end

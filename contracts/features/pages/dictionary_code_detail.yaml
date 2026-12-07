@@ -7,29 +7,29 @@ do_not:
 info:
   name: dictionary_code_detail
   summary: "字典编码详情页"
-  clients: [web-admin]
+  clients: [ web-admin ]
   params:
     default:
-      - {id: code, type: _types.basics.string, required: true, description: "字典编码"}
-  returns: {}
+      - { id: code, type: _types.basics.string, required: true, description: "字典编码" }
+  returns: { }
   routes:
     inbound:
       - { action: feature.pages.dictionary_list.actions.open_code.steps.navigate, value: default }
     outbound:
       - { action: feature.pages.dictionary_code_detail.actions.back.steps.close }
-  topics: []
+  topics: [ ]
   inits:
     - feature.pages.dictionary_code_detail.actions.load_detail
 ui:
-  header: []
+  header: [ ]
   footer:
     - id: back_btn
       summary: "返回字典列表"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {event: click, action: feature.pages.dictionary_code_detail.actions.back, summary: "返回字典列表"}
-  nav: []
-  aside: []
+        - { event: click, action: feature.pages.dictionary_code_detail.actions.back, summary: "返回字典列表" }
+  nav: [ ]
+  aside: [ ]
   body:
     - id: detail_widget
       summary: "详情展示：detail_widget"
@@ -38,51 +38,51 @@ ui:
         - bind: detail
           type: data.entities.dictionary
           fields:
-            - {description: "编码", name: code, type: _types.basics.string, nullable: true, edit: false}
-            - {description: "名称", name: name, type: _types.basics.string, nullable: true, edit: false}
-            - {description: "状态", name: status, type: data.enums.system.enums.dictionary_status, nullable: true, edit: false}
-            - {description: "颜色", name: color, type: _types.basics.string, nullable: true, edit: false}
-            - {description: "排序", name: sort, type: _types.basics.integer.32, nullable: true, edit: false}
-            - {description: "备注", name: remark, type: _types.basics.string, nullable: true, edit: false}
-            - {description: "创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false}
+            - { description: "编码", name: code, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "名称", name: name, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "状态", name: status, type: data.enums.system.enums.dictionary_status, nullable: true, edit: false }
+            - { description: "颜色", name: color, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "排序", name: sort, type: _types.basics.integer.32, nullable: true, edit: false }
+            - { description: "备注", name: remark, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
 sources:
   detail:
     actions:
-      - {action: feature.pages.dictionary_code_detail.actions.load_detail, from: returns, field: dictionary}
+      - { action: feature.pages.dictionary_code_detail.actions.load_detail, from: returns, field: dictionary }
     widgets:
       - ui.body.detail_widget
 actions:
   load_detail:
     summary: "加载字典详情"
     params:
-      - {id: code, type: _types.basics.string, nullable: false, description: "页面参数 code"}
+      - { id: code, type: _types.basics.string, nullable: false, description: "页面参数 code" }
     returns:
-      - {id: dictionary, type: data.entities.dictionary, value: step.load.output.dictionary, nullable: false, description: "动作产出 dictionary"}
+      - { id: dictionary, type: data.entities.dictionary, value: step.load.output.dictionary, nullable: false, description: "动作产出 dictionary" }
     steps:
       - id: load
         kind: operations
         summary: "加载字典详情"
         input:
-          - {id: code, value: params.code, description: "输入 code"}
+          - { id: code, value: params.code, description: "输入 code" }
         output:
-          - {id: dictionary, type: data.entities.dictionary, nullable: false}
+          - { id: dictionary, type: data.entities.dictionary, nullable: false }
         errors:
           - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
             show: alert
             description: "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
-            sources: [self]
+            sources: [ self ]
         operation: feature.flows.dictionary.operations.get_by_code
         goto: $end
   back:
     summary: "返回字典列表"
-    params: []
-    returns: []
+    params: [ ]
+    returns: [ ]
     steps:
       - id: close
         kind: views
         summary: "返回字典列表"
-        input: []
-        output: []
-        errors: []
-        views: {kind: close_self}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: close_self }
         goto: $end

@@ -7,23 +7,23 @@ do_not:
 info:
   name: dictionary_import
   summary: "批量导入字典弹窗"
-  clients: [web-admin]
+  clients: [ web-admin ]
   params:
-    default: []
+    default: [ ]
   returns:
-    default: []
+    default: [ ]
   routes:
     inbound:
       - { action: feature.pages.dictionary_list.actions.open_import.steps.open, value: default }
     outbound:
       - { action: feature.pages.dictionary_import.actions.submit.steps.close, value: default }
-  topics: []
-  inits: []
+  topics: [ ]
+  inits: [ ]
 ui:
-  header: []
-  footer: []
-  nav: []
-  aside: []
+  header: [ ]
+  footer: [ ]
+  nav: [ ]
+  aside: [ ]
   body:
     - id: import_form
       summary: "批量导入字典"
@@ -32,50 +32,50 @@ ui:
         - bind: form
           type: _types.structures.object
           fields:
-            - {description: "导入内容", name: input, type: cap.services.dictionary.schemas.DictionaryImportInput, nullable: false, edit: true}
+            - { description: "导入内容", name: input, type: cap.services.dictionary.schemas.DictionaryImportInput, nullable: false, edit: true }
       triggers:
-        - {event: click, action: feature.pages.dictionary_import.actions.submit, summary: "批量导入字典"}
+        - { event: click, action: feature.pages.dictionary_import.actions.submit, summary: "批量导入字典" }
 sources:
   form:
     actions:
-      - {action: feature.pages.dictionary_import.actions.submit, from: params}
+      - { action: feature.pages.dictionary_import.actions.submit, from: params }
     widgets:
       - ui.body.import_form
 actions:
   submit:
     summary: "批量导入字典"
     params:
-      - {id: input, type: cap.services.dictionary.schemas.DictionaryImportInput, nullable: false, description: "表单字段 input"}
+      - { id: input, type: cap.services.dictionary.schemas.DictionaryImportInput, nullable: false, description: "表单字段 input" }
     returns:
-      - {id: result, type: cap.services.dictionary.schemas.ImportResult, value: step.call.output.result, nullable: false, description: "动作产出 result"}
+      - { id: result, type: cap.services.dictionary.schemas.ImportResult, value: step.call.output.result, nullable: false, description: "动作产出 result" }
     steps:
       - id: call
         kind: operations
         summary: "调用导入接口"
         input:
-          - {id: input, value: form.input, description: "输入 input"}
+          - { id: input, value: form.input, description: "输入 input" }
         output:
-          - {id: result, type: cap.services.dictionary.schemas.ImportResult, nullable: false, description: "导入结果"}
+          - { id: result, type: cap.services.dictionary.schemas.ImportResult, nullable: false, description: "导入结果" }
         errors:
           - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
             show: inline
             description: "错误 platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
             show: inline
             description: "错误 platform.errors.dictionary.errors.DICTIONARY_INVALID"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
             show: inline
             description: "错误 platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID"
-            sources: [self]
+            sources: [ self ]
         operation: feature.flows.dictionary.operations.import
         goto: close
       - id: close
         kind: views
         summary: "关闭导入弹窗"
-        input: []
-        output: []
-        errors: []
-        views: {kind: close_self}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: close_self }
         goto: $end

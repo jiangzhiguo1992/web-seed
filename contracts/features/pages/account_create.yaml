@@ -8,27 +8,27 @@ do_not:
 info:
   name: account_create
   summary: "新建账号页"
-  clients: [web-admin]
+  clients: [ web-admin ]
   params:
-    default: []
-  returns: {}
+    default: [ ]
+  returns: { }
   routes:
     inbound:
       - { action: feature.pages.account_list.actions.create.steps.navigate, value: default }
     outbound:
       - { action: feature.pages.account_create.actions.back.steps.close }
-  topics: []
-  inits: []
+  topics: [ ]
+  inits: [ ]
 ui:
-  header: []
+  header: [ ]
   footer:
     - id: back_btn
       summary: "返回账号列表"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {event: click, action: feature.pages.account_create.actions.back, summary: "返回账号列表"}
-  nav: []
-  aside: []
+        - { event: click, action: feature.pages.account_create.actions.back, summary: "返回账号列表" }
+  nav: [ ]
+  aside: [ ]
   body:
     - id: create_form
       summary: "创建账号"
@@ -37,70 +37,70 @@ ui:
         - bind: form
           type: _types.structures.object
           fields:
-            - {description: "账号编号", name: number, type: _types.customs.account_number, nullable: false, edit: true}
-            - {description: "昵称", name: nickname, type: _types.customs.account_nickname, nullable: false, edit: true}
-            - {description: "关联用户", name: user_id, type: _types.customs.id, nullable: true, edit: true}
+            - { description: "账号编号", name: number, type: _types.customs.account_number, nullable: false, edit: true }
+            - { description: "昵称", name: nickname, type: _types.customs.account_nickname, nullable: false, edit: true }
+            - { description: "关联用户", name: user_id, type: _types.customs.id, nullable: true, edit: true }
       triggers:
-        - {event: click, action: feature.pages.account_create.actions.submit, summary: "创建账号"}
+        - { event: click, action: feature.pages.account_create.actions.submit, summary: "创建账号" }
 sources:
   form:
     actions:
-      - {action: feature.pages.account_create.actions.submit, from: params}
+      - { action: feature.pages.account_create.actions.submit, from: params }
     widgets:
       - ui.body.create_form
 actions:
   submit:
     summary: "创建账号"
     params:
-      - {id: number, type: _types.customs.account_number, nullable: false, description: "表单字段 number"}
-      - {id: nickname, type: _types.customs.account_nickname, nullable: false, description: "表单字段 nickname"}
-      - {id: user_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 user_id"}
+      - { id: number, type: _types.customs.account_number, nullable: false, description: "表单字段 number" }
+      - { id: nickname, type: _types.customs.account_nickname, nullable: false, description: "表单字段 nickname" }
+      - { id: user_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 user_id" }
     returns:
-      - {id: account, type: data.entities.account, value: step.call.output.account, nullable: false, description: "动作产出 account"}
+      - { id: account, type: data.entities.account, value: step.call.output.account, nullable: false, description: "动作产出 account" }
     steps:
       - id: call
         kind: operations
         summary: "调用创建接口"
         input:
-          - {id: number, value: form.number, description: "输入 number"}
-          - {id: nickname, value: form.nickname, description: "输入 nickname"}
-          - {id: user_id, value: form.user_id, description: "输入 user_id"}
+          - { id: number, value: form.number, description: "输入 number" }
+          - { id: nickname, value: form.nickname, description: "输入 nickname" }
+          - { id: user_id, value: form.user_id, description: "输入 user_id" }
         output:
-          - {id: account, type: data.entities.account, nullable: false, description: "创建后的账号"}
+          - { id: account, type: data.entities.account, nullable: false, description: "创建后的账号" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
             show: field
             description: "字段 number"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
             show: field
             description: "字段 number"
-            sources: [self]
+            sources: [ self ]
           - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             show: field
             description: "字段 nickname"
-            sources: [self]
+            sources: [ self ]
         operation: feature.flows.account.operations.create
         goto: navigate
       - id: navigate
         kind: views
         summary: "进入账号详情"
         input:
-          - {id: id, value: step.call.output.account.id, description: "输入 id"}
-        output: []
-        errors: []
-        views: {kind: navigate, target: feature.routes.web-admin.account_detail}
+          - { id: id, value: step.call.output.account.id, description: "输入 id" }
+        output: [ ]
+        errors: [ ]
+        views: { kind: navigate, target: feature.routes.web-admin.account_detail }
         goto: $end
   back:
     summary: "返回账号列表"
-    params: []
-    returns: []
+    params: [ ]
+    returns: [ ]
     steps:
       - id: close
         kind: views
         summary: "返回账号列表"
-        input: []
-        output: []
-        errors: []
-        views: {kind: close_self}
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: close_self }
         goto: $end
