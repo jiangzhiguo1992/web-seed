@@ -1,5 +1,4 @@
 # 附件功能流程：上传、完成、下载、删除与失败收口。
-# 本流程没有页面入口，operation 由 protocol 直接驱动。
 
 id: feature.flows.attachment
 summary: "附件功能流程"

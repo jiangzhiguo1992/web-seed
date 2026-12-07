@@ -1,4 +1,4 @@
-# 路由契约；page/layout/permission 与 redirects 由 checker 与 gen_pages 校验。
+# 路由契约：client 分组、静态重定向与 404 页面；权限在 access/page guard，布局在 page ui。
 
 id: meta.feature.routes
 title: "路由"
@@ -37,6 +37,7 @@ fields:
     type: _types.structures.set<_types.basics.string>
     required: true
     unique: true
+    min_items: 1
     description: "实例级负向约束"
 
   - name: redirects
@@ -67,5 +68,5 @@ fields:
       - { name: page, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "页面 ID" }
 
 rules:
-  - { id: route-structure, text: "client 必须存在于 project.yaml 且 kind=web、routes=feature.routes；每个 client 至少一个路由；route 全限定 ID 为 feature.routes.<client>.<id>，route id/path 全局唯一；page 必须存在；page.info.clients 必须包含挂载它的 client；route 不得指向 not_found 页面", implemented_by: [ route-structure ] }
-  - { id: route-redirect, text: "redirects 是静态路径；from 唯一且不得与路由 path 冲突；to 必须解析到路由 path 或另一条 redirect 且无环；not_found 必须存在且不得被任何 client 路由挂载", implemented_by: [ route-redirect, schema.unique ] }
+  - { id: route-structure, text: "client 必须存在于 project.yaml 且 kind=web、routes=feature.routes；每个 client 至少一个路由；route 全限定 ID 为 feature.routes.<client>.<id>，route id/path 全局唯一且匹配形状不得冲突；path 内不得重复参数；page 必须存在；page.info.clients 必须包含挂载它的 client；route 不得指向 not_found 页面", implemented_by: [ route-structure, schema.range ] }
+  - { id: route-redirect, text: "redirects 是静态路径；from 不得与路由 path 冲突；to 必须解析到路由 path 或另一条 redirect 且无环；not_found 必须存在且不得被任何 client 路由挂载", implemented_by: [ route-redirect ] }

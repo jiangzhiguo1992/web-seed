@@ -11,6 +11,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
@@ -220,15 +221,19 @@ type pageRouteInfo struct {
 	Path string
 }
 
-// loadPageRoutes 返回 page ID -> route；feature.routes 是唯一挂载源。
-func loadPageRoutes(root string) (map[string]pageRouteInfo, error) {
-	raw, err := os.ReadFile(filepath.Join(root, "contracts/features/routes.yaml"))
+// loadPageRoutes 返回 page ID -> route 与声明的 not_found 页面；feature.routes 是唯一挂载源。
+func loadPageRoutes(root string) (map[string]pageRouteInfo, string, error) {
+	routesPath := filepath.Join(root, "contracts/features/routes.yaml")
+	if schema, _, err := contractspec.LoadSchemaByType(root, "feature.routes"); err == nil {
+		routesPath = filepath.Join(root, schema.Targets.Dir, schema.Targets.Glob)
+	}
+	raw, err := os.ReadFile(routesPath)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	var doc map[string]any
 	if err := yaml.Unmarshal(raw, &doc); err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	known := map[string]bool{
 		"id": true, "summary": true, "schema_version": true, "stability": true,
@@ -260,10 +265,11 @@ func loadPageRoutes(root string) (map[string]pageRouteInfo, error) {
 			if id == "" || page == "" {
 				continue
 			}
-			out[page] = pageRouteInfo{ID: "feature.routes." + client + "." + id, Path: path}
+			out[page] = pageRouteInfo{ID: contractid.RouteID(client, id), Path: path}
 		}
 	}
-	return out, nil
+	notFound, _ := doc["not_found"].(string)
+	return out, notFound, nil
 }
 
 func main() {

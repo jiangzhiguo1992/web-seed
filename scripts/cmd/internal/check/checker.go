@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
@@ -434,20 +435,36 @@ func loadSchema(path string) (*Schema, error) {
 }
 
 // validateSchemaMeta 校验 _meta 字段规范自身，避免拼写/类型错误把硬约束降级为无效文本。
+// nodes 与 fields 共用同一套字段树校验，避免递归节点成为未校验的旁路。
 func validateSchemaMeta(s *Schema, path string) error {
-	if err := validateFieldTypes(s.Fields, s.ValueTypes, false); err != nil {
+	if err := validateFieldSpec(s.Fields, s.ValueTypes, "fields"); err != nil {
 		return fmt.Errorf("%s: %w", path, err)
 	}
-	if err := validateFieldMarkers(s.Fields); err != nil {
-		return fmt.Errorf("%s: %w", path, err)
+	nodeNames := make([]string, 0, len(s.Nodes))
+	for name := range s.Nodes {
+		nodeNames = append(nodeNames, name)
 	}
-	if err := validateMetaFields(s.Fields, "fields"); err != nil {
-		return fmt.Errorf("%s: %w", path, err)
-	}
-	if err := validateSchemaDefaults(s.Fields); err != nil {
-		return fmt.Errorf("%s: %w", path, err)
+	sort.Strings(nodeNames)
+	for _, name := range nodeNames {
+		if err := validateFieldSpec(s.Nodes[name], s.ValueTypes, "nodes."+name); err != nil {
+			return fmt.Errorf("%s: %w", path, err)
+		}
 	}
 	return nil
+}
+
+// validateFieldSpec 校验一棵字段树：类型、生成标记、字段名/说明与可选布尔默认值。
+func validateFieldSpec(fields []Field, vt ValueTypes, where string) error {
+	if err := validateFieldTypes(fields, vt, false); err != nil {
+		return err
+	}
+	if err := validateFieldMarkers(fields); err != nil {
+		return err
+	}
+	if err := validateMetaFields(fields, where); err != nil {
+		return err
+	}
+	return validateSchemaDefaults(fields)
 }
 
 func loadYAML(path string) (map[string]any, error) {

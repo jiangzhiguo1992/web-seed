@@ -203,11 +203,12 @@ func (c *Checker) checkFeatureFlows() {
 				}
 				paramTypes[name] = stringValue(in["type"])
 				_, hasDefault := in["default"]
+				declaredNullable := boolValue(in["nullable"])
 				paramRequired[name] = !hasDefault
-				paramNullable[name] = boolValue(in["nullable"]) || (hasDefault && in["default"] == nil)
+				paramNullable[name] = declaredNullable
 				c.checkDefaultType(fmt.Sprintf("%s.params.%s", where, name), in["default"], stringValue(in["type"]))
 				if hasDefault {
-					c.checkDefaultNullable(fmt.Sprintf("%s.params.%s", where, name), in["default"], paramNullable[name])
+					c.checkDefaultNullable(fmt.Sprintf("%s.params.%s", where, name), in["default"], declaredNullable)
 				}
 			}
 
@@ -550,7 +551,6 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 				c.rulef("flow-step-io", "%s: return %s references unknown param %s", where, name, root)
 				continue
 			}
-			consumedInputs[root] = true
 			sourceType := rootType
 			if rest != "" {
 				resolved, err := c.flowPathType(rootType, rest)
@@ -571,6 +571,10 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 		ref, ok := parseFlowStepValue(value)
 		if !ok {
 			c.rulef("flow-step-io", "%s: return %s value %s is not a step/param reference", where, name, value)
+			continue
+		}
+		if ref.service != "" && !closure[ref.service] {
+			c.rulef("flow-step-io", "%s: return %s references service %s outside operation closure", where, name, ref.service)
 			continue
 		}
 		rootType, ok := c.flowRefOutputType(ref, stepOutputs)
@@ -651,6 +655,10 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 				ref, ok := parseFlowStepValue(in.Value)
 				if !ok {
 					c.rulef("flow-step-io", "%s.steps.%s: input %s value %s is not a service step reference", where, step.ID, in.ID, in.Value)
+					continue
+				}
+				if ref.service != "" && !closure[ref.service] {
+					c.rulef("flow-step-io", "%s.steps.%s: input %s references service %s outside operation closure", where, step.ID, in.ID, ref.service)
 					continue
 				}
 				rootType, ok := c.flowRefOutputType(ref, stepOutputs)
@@ -1106,15 +1114,6 @@ func (c *Checker) checkFlowRuleUsedBy(rel, fileID string, rules map[string]bool,
 	}
 }
 
-func sortedServiceIDs(closure map[string]bool) []string {
-	out := make([]string, 0, len(closure))
-	for svc := range closure {
-		out = append(out, svc)
-	}
-	sort.Strings(out)
-	return out
-}
-
 // serviceClosure 返回 operation api 直接或间接调用的 service 集合。
 func (c *Checker) serviceClosure(apis map[string]bool) map[string]bool {
 	out := map[string]bool{}
@@ -1310,18 +1309,6 @@ func splitFlowRoot(path string) (string, string) {
 	return path, ""
 }
 
-func equalStrings(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
-}
-
 func sortedTypeKeys(m map[string]string) []string {
 	out := make([]string, 0, len(m))
 	for k := range m {
@@ -1427,15 +1414,6 @@ func (c *Checker) checkFlowOperationIO(where string, operation map[string]any, c
 			c.rulef("flow-operation-io", "%s: return %s type %s does not match service type %s", where, name, declared, typ)
 		}
 	}
-}
-
-// splitFlowOperation 把 feature.flows.<flow>.operations.<operation> 拆成 flow 与 operation。
-func splitFlowOperation(owner string) (string, string) {
-	idx := strings.LastIndex(owner, ".operations.")
-	if idx < 0 {
-		return owner, ""
-	}
-	return owner[:idx], owner[idx+len(".operations."):]
 }
 
 // checkFeatureDataBoundary 强制只有 scenarios 可以引用 data 持久化对象。

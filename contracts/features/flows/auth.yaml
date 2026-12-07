@@ -1,5 +1,4 @@
 # 认证功能流程：验证体一次性消费、过期、尝试上限、重发、绑定与令牌。
-# 页面入口由 pages.actions[].steps[kind=operations] 反向认领，本文件不再手写 ui。
 
 id: feature.flows.auth
 summary: "认证功能流程"

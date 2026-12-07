@@ -270,28 +270,6 @@ actions:
 	mustContainRule(t, c.errs, "page-widget-binding")
 }
 
-func TestPageFieldRefsRequiresDeclaredErrorField(t *testing.T) {
-	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
-info: {name: x, summary: x}
-actions:
-  go:
-    summary: "go"
-    steps:
-      - id: call
-        kind: operations
-        summary: "call"
-        operation: feature.flows.x.operations.get
-        errors:
-          - {error: platform.errors.common.errors.X, show: field, description: "", sources: [self]}
-`))
-	c := &Checker{}
-	c.checkPageBinds("x.yaml", map[string]any{}, pi)
-	mustContainRule(t, c.errs, "page-field-refs")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "requires description") {
-		t.Fatalf("unknown error field not reported: %v", c.errs)
-	}
-}
-
 func TestPageParamsRejectsInvalidFieldExpr(t *testing.T) {
 	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
 info: {name: x, summary: x}

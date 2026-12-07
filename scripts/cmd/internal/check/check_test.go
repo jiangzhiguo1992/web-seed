@@ -87,6 +87,17 @@ func TestValidateFieldTypes(t *testing.T) {
 	}
 }
 
+func TestDefaultEnumValueMustExist(t *testing.T) {
+	c := &Checker{enumValues: map[string]map[string]bool{"data.enums.x": {"a": true}}}
+	c.checkDefaultType("x", "b", "data.enums.x")
+	mustContainRule(t, c.errs, "schema.type")
+	c.errs = nil
+	c.checkDefaultType("x", "a", "data.enums.x")
+	if len(c.errs) != 0 {
+		t.Fatalf("valid enum default reported: %v", c.errs)
+	}
+}
+
 func TestFieldOrderUsesTemplate(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, "contracts/data/enums/account.yaml")
@@ -2656,6 +2667,46 @@ func TestMetaRuleTextMustBeTrimmedAndUnique(t *testing.T) {
 	}
 	if !strings.Contains(errs, "duplicates rule text") {
 		t.Fatalf("duplicate rule text not reported: %v", c.errs)
+	}
+}
+
+func TestMetaNodeFieldsUseFieldSpecValidation(t *testing.T) {
+	base := Field{Name: "id", Type: "_types.basics.string", Required: true, Description: "x"}
+	cases := []struct {
+		name  string
+		nodes map[string][]Field
+		want  string
+	}{
+		{
+			name: "duplicate-name",
+			nodes: map[string][]Field{"n": {
+				{Name: "id", Type: "_types.basics.string", Required: false, Description: "x"},
+				{Name: "id", Type: "_types.basics.string", Required: false, Description: "x"},
+			}},
+			want: "duplicate field",
+		},
+		{
+			name: "empty-description",
+			nodes: map[string][]Field{"n": {
+				{Name: "x", Type: "_types.basics.string", Required: false, Description: " "},
+			}},
+			want: "description must not be empty",
+		},
+		{
+			name: "generated-without-write",
+			nodes: map[string][]Field{"n": {
+				{Name: "x", Type: "_types.basics.string", Required: false, Generated: true, Description: "x"},
+			}},
+			want: "generated fields must set write",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := validateSchemaMeta(&Schema{Fields: []Field{base}, Nodes: tc.nodes, ValueTypes: testValueTypes()}, "meta.x")
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("want %q, got %v", tc.want, err)
+			}
+		})
 	}
 }
 

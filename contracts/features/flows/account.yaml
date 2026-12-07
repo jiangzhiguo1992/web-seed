@@ -1,5 +1,4 @@
 # 账号功能流程：账号的查看、创建、资料更新、状态转换与软删。
-# 页面入口由 pages.actions[].steps[kind=operations] 反向认领，本文件不再手写 ui。
 
 id: feature.flows.account
 summary: "账号功能流程"

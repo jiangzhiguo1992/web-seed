@@ -1,5 +1,4 @@
-# 页面契约：info 声明身份/签名/路由/topic/初始化，ui 声明骨架，sources 绑定数据，actions 编排交互。
-# widget 只能引用 _widgets.<group>.<widget>.variants.<variant>...；页面只通过 feature.flows operation 触达后端。
+# 页面契约：info 身份/签名/路由/topic/初始化，ui 骨架，sources 数据绑定，actions 交互编排；widget 引用 _widgets 变体，后端只经 feature.flows operation。
 
 id: meta.feature.pages
 title: "页面契约"
@@ -38,6 +37,7 @@ fields:
     type: _types.structures.set<_types.basics.string>
     required: true
     unique: true
+    min_items: 1
     description: "实例级负向约束"
 
   - name: info
@@ -88,7 +88,7 @@ fields:
             description: "入边：进入本页的 step 引用，或固定值 *（任意入口，如 404）/ index（根页面）"
             item_fields:
               - { name: action, type: _types.basics.string, required: true, pattern: '^(\*|index|feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "来源 step ID，或固定值 * / index" }
-              - { name: value, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "本页 params 签名 key；step 引用时必填" }
+              - { name: value, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "本页 params 签名 key；目标页声明 params 时必填" }
           - name: outbound
             type: _types.structures.list<_types.structures.object>
             required: true
@@ -333,7 +333,7 @@ nodes:
       description: "嵌套子 widget 列表；声明时必须同时声明 container"
 
 rules:
-  - { id: page-structure, text: "id 必须由 targets 派生；info.name 必须等于文件 stem；info.clients 非空且每个 client 是 project.yaml 中 kind=web、routes=feature.routes 的 app；info.params 名称唯一；route 页 info.params 至多一个签名；带 :param 的路由必须恰好一个签名且参数集合等于路由 :param 集合；inits 项必须是本页动作的完整 ID、存在且不重复；inits 动作必须声明 info.params 并集的全部参数且类型/required 对齐；ui 固定 header/footer/nav/aside/body 五槽位且只有 body 非空；渲染顺序固定为 header/footer/nav/aside/body；widget id 全页唯一；container 与 children 成对出现且 items 与 children 一一对应；嵌套深度不得超过脚本上限", implemented_by: [ page-structure, schema.unique ] }
+  - { id: page-structure, text: "id 必须由 targets 派生；info.name 必须等于文件 stem；info.clients 非空且每个 client 是 project.yaml 中 kind=web、routes=feature.routes 的 app；info.params 名称唯一；route 页 info.params 至多一个签名；带 :param 的路由必须恰好一个签名且参数集合等于路由 :param 集合；inits 项必须是本页动作的完整 ID、存在且不重复；inits 动作必须声明 info.params 并集的全部参数且类型/required 对齐；ui 固定 header/footer/nav/aside/body 五槽位且只有 body 必须非空；widget id 全页唯一；container 与 children 成对出现且 items 与 children 一一对应；嵌套深度不得超过脚本上限", implemented_by: [ page-structure, schema.unique, schema.range ] }
   - { id: page-container, text: "route 页由 feature.routes 唯一挂载（not_found 例外）；非 route 页必须被至少一个 views.open_page 打开；close_self 在 route 页表示浏览器返回上一页，在非 route 页表示关闭弹窗；close_page 必须声明目标页面；index 页不得声明 close_self；route 页不得被 open_page 打开；open_page 的 target 必须是未被 route 挂载的页面", implemented_by: [ page-container ] }
   - { id: page-widget-registry, text: "每个 widget 必须在 _widgets.yaml 的固定一级分组中恰好注册一次，placements 非空且取 page/field_control/field_render 之一；条目字段必须被对应 placements 的生成器分节支持；widget/variant/part 的 key 顺序固定；focus/disabled/loading 共享块必须至少有一个 variant；variants 的 key 是页面可选名，value 必须有 $description；placements 含 page 的非 page widget 的 variants 必须含 default；effect 只能是 style 或 behavior；axis 省略按 style，default 所在轴是主轴；behavior 变体只能用于已登记组件行为（chart/empty_state）", implemented_by: [ page-widget-registry ] }
   - { id: page-renderer, text: "页面实例只能使用 gen_pages 可渲染的 widget；容器（page/dialog/drawer）不得作为页面实例；每个页面 widget 必须有 render function", implemented_by: [ page-renderer ] }
@@ -344,12 +344,12 @@ rules:
   - { id: page-field-binding, text: "每个 actions.params 必须被 sources[from=params] 或 step.input params.<name> 消费；每个 source 必须至少有一个 action 绑定且被至少一个 widget 绑定；每个 sources.actions 的 action 必须属于本页", implemented_by: [ page-field-binding ] }
   - { id: page-action-flow, text: "actions.steps 通过 kind=operations 引用 operation；每个被页面引用的 operation 必须把本页写入 implemented_by；页面在 implemented_by 中出现的每个 operation 必须被某个 operations 步骤引用", implemented_by: [ page-action-flow ] }
   - { id: page-action-steps, text: "actions.steps 非空且 step id 在列表内唯一；kind 只能是 operations/broadcasts/views/when/content_provider；operations 必须声明 operation；goto 必填且只能指向本动作更靠后的 step 或 $end；每个 step 必须从第一个 step 可达；when 只允许 kind=when 且必须有非空 branch，branch 必须 input/expr/goto 且 input 在本步 input 中声明并被该分支 expr 引用，每个 input 必须被至少一个分支引用；step.input.value 只能引用 params/form/route.params/row/query/device/user/page/auth/topic 或前序 step 输出，params/route.params/topic 的根引用必须存在；broadcasts 不得声明 output/errors；views 只有 open_page/close_self 可声明 output 且不得声明 errors；kind=other 必须声明 description 且不得声明 target/output/errors；when 不得声明 output/errors；content_provider 不得声明 errors；各 kind 的专属字段必须与 kind 配套且互斥", implemented_by: [ page-action-steps ] }
-  - { id: page-returns, text: "route 页不得声明 info.returns；info.returns 名称唯一；open_page/close_self 的 output 必须命中目标页/本页对应 returns 签名且类型兼容，签名由 output id 唯一匹配；目标页的 required returns 必须出现在 open_page 的 output 中；非 route 页的每个 return 至少被一个 close_self output 产生；close_self 的 input id 必须命中本页 returns；actions.returns 的 value 必须指向本动作前序 step output，nullable 必填且必须覆盖可空的 step output，类型必须兼容", implemented_by: [ page-returns ] }
+  - { id: page-returns, text: "route 页不得声明 info.returns；info.returns 名称唯一；open_page 声明 output 时必须命中目标页 returns 签名，未声明 output 表示忽略返回值；close_self 的 output 必须命中本页 returns 签名并覆盖 required 项；非 route 页的每个 return 至少被一个 close_self output 产生；close_self 的 input id 必须命中本页 returns；actions.returns 的 value 必须指向本动作前序 step output，nullable 必填且必须覆盖可空的 step output，类型必须兼容", implemented_by: [ page-returns ] }
   - { id: page-topics, text: "info.topics 的 id 必须存在于 feature.topics；info.topics.consumer 唯一且必须是本页动作，consumer 的 topic 入口 step 必须与 feature.topics.subscribers 双向一致；broadcasts 步骤的 topic 必须存在于 feature.topics，该 step 必须出现在 publishers 中，input 必须命中 topic payload 且类型兼容，并覆盖 required", implemented_by: [ page-topics, schema.unique ] }
   - { id: page-action-effects, text: "views.navigate 的 target 必须是已存在的 route；refresh 的 target 必须是本页 sources key；navigate/open_page 的 input 必须覆盖目标页对应 params 签名的必填项，签名由 input id 唯一匹配", implemented_by: [ page-action-effects ] }
   - { id: page-params, text: "actions.params 名称唯一；actions.steps[].input 的 key 必须是 flow operation 参数且来源类型兼容，来源 nullable 不得放宽 operation 参数，operation 必填参数不得缺失（access_token 由 auth 注入，不需声明）；props.fields[].expr 必须是合法表达式且 field.<name> 引用同 widget 的字段", implemented_by: [ page-params ] }
   - { id: page-protocol, text: "actions.steps[].operation 必须是存在的 feature.flows operation；output 必须是 operation returns 的子集且类型兼容；页面引用的 operation 必须有且只有一个 HTTP protocol", implemented_by: [ page-protocol ] }
-  - { id: page-refs, text: "info.routes.inbound 至少一条：action 是实际打开/跳转到本页的 step（具体到 steps），value 命中本页 params key 且 step.input id/type 与 params[value] 完全一致；固定值 * 只允许 not_found，表示任意入口；固定值 index 表示根页面。info.routes.outbound 至少一条：action 是本页 close_self step（关闭本页并返回上一页），value 命中本页 returns key 且 step.output id/type 与 returns[value] 一致；每个 close_self step 必须出现在 outbound；固定值 index 表示根页面无法退出。inbound/outbound 的 step 引用 value 必填，固定值不得带 value", implemented_by: [ page-refs ] }
-  - { id: page-lifecycle, text: "actions.steps[].errors 的 error 必须是存在的 platform.errors.*；kind=operations 的 errors 必须精确覆盖该 operation 全部 step errors 的错误闭包，每个错误都要给出 show；errors.sources 必须非空且 self 或存在的 flow operation；kind=broadcasts/views/when/content_provider 的 errors 必须为空", implemented_by: [ page-lifecycle ] }
-  - { id: page-field-refs, text: "form.* 参数必须对应本页 edit=true 的 props field，且每个 edit=true 的 form field 必须被至少一个 step 输入消费；row.* 参数必须来自 table 的 row_click trigger；actions.*.errors 的 show=field 必须配合 errors.description 说明字段", implemented_by: [ page-field-refs ] }
+  - { id: page-refs, text: "info.routes.inbound 至少一条且精确覆盖全部打开/跳转到本页的 step（具体到 steps）：action 是实际 step，value 是本页 params 签名 key，step.input 必须命中该签名并覆盖 required 项；固定值 * 只允许声明的 not_found 页且恰好一条，表示任意入口；固定值 index 表示根页面且必须等于 \"/\" redirect 的目标路由。info.routes.outbound 至少一条：action 是本页 close_self step（关闭本页并返回上一页），value 命中本页 returns key 且 step.output 命中 returns[value]；每个 close_self step 必须出现在 outbound；固定值 index 表示根页面无法退出。目标页无 params 时 step 引用的 value 省略；其余 step 引用 value 必填，固定值不得带 value；同一 action+value 不得重复", implemented_by: [ page-refs ] }
+  - { id: page-lifecycle, text: "actions.steps[].errors 的 error 必须是存在的 platform.errors.*；kind=operations 的 errors 必须精确覆盖该 operation 全部 step errors 的错误闭包，每个错误都要给出 show；errors.sources 必须非空且为 self 或本步调用的 operation；kind=broadcasts/views/when/content_provider 的 errors 必须为空", implemented_by: [ page-lifecycle ] }
+  - { id: page-field-refs, text: "form.* 参数必须对应本页 edit=true 的 props field，且每个 edit=true 的 form field 必须被至少一个 step 输入消费；row.* 参数必须来自 table 的 row_click trigger", implemented_by: [ page-field-refs ] }
   - { id: page-field-sensitivity, text: "解析到 data.entities.* 的 secret 字段时，props.fields 必须声明 secret: true 且 edit: true（仅允许作为输入）；secret 字段不得出现在 edit=false 的 props field 中", implemented_by: [ page-field-sensitivity ] }

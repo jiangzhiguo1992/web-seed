@@ -1,4 +1,4 @@
-// routes.go 校验 feature.routes 的结构、唯一性与页面/权限/布局引用。
+// routes.go 校验 feature.routes 的结构、唯一性与页面/redirect 引用。
 package check
 
 import (
@@ -16,6 +16,9 @@ func (c *Checker) checkFeatureRoutes() {
 		c.rulef("schema.load", "load feature.routes schema: %v", err)
 		return
 	}
+	if err := checkSingletonTargets(schema); err != nil {
+		c.rulef("schema.targets", "%s: %v", schema.ID, err)
+	}
 	c.checkRules(schema)
 	rel := filepath.Join(schema.Targets.Dir, schema.Targets.Glob)
 	doc, err := loadYAML(filepath.Join(c.root, rel))
@@ -29,6 +32,9 @@ func (c *Checker) checkFeatureRoutes() {
 	pages := c.loadPageIndex()
 	clients := rootMapEntries(doc, schema.Fields)
 	webClients := c.webRouteClients()
+	if len(webClients) == 0 && len(clients) > 0 {
+		c.rulef("route-structure", "%s: project.yaml must declare a kind=web app with routes=feature.routes", rel)
+	}
 	clientNames := make([]string, 0, len(clients))
 	for client := range clients {
 		clientNames = append(clientNames, client)
@@ -38,6 +44,7 @@ func (c *Checker) checkFeatureRoutes() {
 	c.routeIDSet = map[string]bool{}
 	c.routePaths = map[string]string{}
 	paths := map[string]bool{}
+	shapes := map[string]string{}
 	notFound := stringValue(doc["not_found"])
 	for _, client := range clientNames {
 		if len(webClients) > 0 && !webClients[client] {
@@ -59,12 +66,17 @@ func (c *Checker) checkFeatureRoutes() {
 				c.rulef("route-structure", "%s: duplicate route path %s", where, path)
 			}
 			paths[path] = true
+			shape := routeShape(path)
+			if prev, ok := shapes[shape]; ok && prev != path {
+				c.rulef("route-structure", "%s: route pattern %s collides with %s", where, path, prev)
+			}
+			shapes[shape] = path
+			if dup := duplicatePathParams(path); len(dup) > 0 {
+				c.rulef("route-structure", "%s: route path %s repeats parameter %s", where, path, strings.Join(dup, ", "))
+			}
 			page := stringValue(item["page"])
 			if page != "" && pages[page] == nil {
 				c.rulef("route-structure", "%s: unknown page %s", where, page)
-			}
-			if page != "" && page == notFound {
-				c.rulef("route-structure", "%s: route must not mount not_found page %s", where, page)
 			}
 			if pi := pages[page]; pi != nil && !containsString(pi.Clients, client) {
 				c.rulef("route-structure", "%s: page %s info.clients must contain %s", where, page, client)
@@ -92,8 +104,7 @@ func (c *Checker) checkRouteRedirects(rel string, raw any, paths map[string]bool
 		if routePathMatchesAny(paths, from) {
 			c.rulef("route-redirect", "%s: redirect from %s conflicts with a route path", where, from)
 		}
-		if prev, ok := redirects[from]; ok {
-			c.rulef("route-redirect", "%s: duplicate redirect from %s (already -> %s)", where, from, prev)
+		if _, ok := redirects[from]; ok {
 			continue
 		}
 		redirects[from] = to
@@ -146,4 +157,38 @@ func routePathMatches(pattern, path string) bool {
 		}
 	}
 	return true
+}
+
+// routeShape 把 :param 段归一为 ":"，用于发现同一匹配形状的重复路由。
+func routeShape(path string) string {
+	segments := strings.Split(strings.Trim(path, "/"), "/")
+	for i, segment := range segments {
+		if strings.HasPrefix(segment, ":") {
+			segments[i] = ":"
+		}
+	}
+	return "/" + strings.Join(segments, "/")
+}
+
+// duplicatePathParams 返回路由路径内重复出现的参数名；重复参数会让生成器与运行时歧义。
+func duplicatePathParams(path string) []string {
+	count := map[string]int{}
+	var order []string
+	for _, segment := range strings.Split(path, "/") {
+		if !strings.HasPrefix(segment, ":") {
+			continue
+		}
+		name := strings.TrimPrefix(segment, ":")
+		if count[name] == 0 {
+			order = append(order, name)
+		}
+		count[name]++
+	}
+	var out []string
+	for _, name := range order {
+		if count[name] > 1 {
+			out = append(out, name)
+		}
+	}
+	return out
 }

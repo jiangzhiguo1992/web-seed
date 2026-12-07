@@ -35,15 +35,15 @@ export const pageRoutes = {
 } as const
 
 export const pageRoutePaths = {
+  "feature.routes.web-admin.account_security": "/account/:id/security",
+  "feature.routes.web-admin.attachment_list": "/account/:id/attachments",
+  "feature.routes.web-admin.dictionary_code_detail": "/dictionary/code/:code",
   "feature.routes.web-admin.account_create": "/account/new",
   "feature.routes.web-admin.account_detail": "/account/:id",
-  "feature.routes.web-admin.account_list": "/account",
-  "feature.routes.web-admin.account_security": "/account/:id/security",
   "feature.routes.web-admin.attachment_detail": "/attachment/:id",
-  "feature.routes.web-admin.attachment_list": "/account/:id/attachments",
-  "feature.routes.web-admin.current_account": "/me",
-  "feature.routes.web-admin.dictionary_code_detail": "/dictionary/code/:code",
   "feature.routes.web-admin.dictionary_detail": "/dictionary/:id",
+  "feature.routes.web-admin.account_list": "/account",
+  "feature.routes.web-admin.current_account": "/me",
   "feature.routes.web-admin.dictionary_list": "/dictionary",
   "feature.routes.web-admin.login": "/login",
 } as const

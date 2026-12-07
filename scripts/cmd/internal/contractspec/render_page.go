@@ -239,6 +239,23 @@ func validatePageScaffoldInput(s *Schema, name, summary string) error {
 	}, "feature.pages.ui.triggers"); err != nil {
 		return err
 	}
+	if err := requireSupportedAt(s, []string{"ui", "header", "container"}, map[string]bool{
+		"scroll": true, "overflow": true, "stretch": true, "items": true,
+	}, "feature.pages.ui.container"); err != nil {
+		return err
+	}
+	if err := requireSupportedAt(s, []string{"ui", "header", "container", "items"}, map[string]bool{
+		"id": true, "layout": true,
+	}, "feature.pages.ui.container.items"); err != nil {
+		return err
+	}
+	if err := requireSupportedAt(s, []string{"ui", "header", "children"}, map[string]bool{
+		"id": true, "summary": true, "widget": true, "visible": true,
+		"on_created": true, "on_destroyed": true, "props": true,
+		"triggers": true, "container": true, "children": true,
+	}, "feature.pages.ui.children"); err != nil {
+		return err
+	}
 	if err := requireSupportedAt(s, []string{"sources"}, map[string]bool{
 		"actions": true, "widgets": true,
 	}, "feature.pages.sources"); err != nil {

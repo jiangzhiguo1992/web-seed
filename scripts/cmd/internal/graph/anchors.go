@@ -1,7 +1,8 @@
 // anchors.go 从 service steps 反向生成 rules/lifecycles/events 的实现锚点。
 //
-// 生成物：feature.flows.rules[].implemented_by、cap.lifecycles 的 create.services/destroy.services/
-// transitions[].implemented_by、cap.events.topics[].emitted_by / consumers。
+// 生成物：feature.flows 的 operations[].implemented_by / steps[].rules[].implemented_by / rules[].used_by、
+// cap.services.services[].used_by、cap.lifecycles 的 create.services/destroy.services/transitions[].implemented_by、
+// cap.events 的 publish.emitted_by / dispatches[].emitted_by、platform.errors.errors[].used_by。
 // checker 负责结构，gen-graph 负责一致性。
 package graph
 
@@ -1499,81 +1500,6 @@ func renderFlowList(values []string) string {
 	return "[ " + strings.Join(values, ", ") + " ]"
 }
 
-// expandInlineStepRules 把 `rules: [ { rule: ..., implemented_by: [] } ]` 展开为 block 列表。
-func expandInlineStepRules(line string) ([]string, error) {
-	body := strings.TrimSpace(strings.TrimPrefix(line, "        rules:"))
-	if !strings.HasPrefix(body, "[") || !strings.HasSuffix(body, "]") {
-		return nil, fmt.Errorf("unsupported rules syntax")
-	}
-	items := splitFlowList(body[1 : len(body)-1])
-	if len(items) == 0 {
-		return nil, fmt.Errorf("empty rules list")
-	}
-	out := []string{"        rules:"}
-	for _, raw := range items {
-		item := strings.TrimSpace(raw)
-		if !strings.HasPrefix(item, "{") || !strings.HasSuffix(item, "}") {
-			return nil, fmt.Errorf("rule item must be a flow mapping")
-		}
-		ruleID := ""
-		impl := "[]"
-		for _, entry := range flowEntries(item[1 : len(item)-1]) {
-			switch flowScalar(entry.key) {
-			case "rule":
-				ruleID = flowScalar(entry.value)
-			case "implemented_by":
-				impl = strings.TrimSpace(entry.value)
-			}
-		}
-		if ruleID == "" {
-			return nil, fmt.Errorf("rule item missing rule")
-		}
-		out = append(out,
-			"          - rule: "+ruleID,
-			"            implemented_by: "+renderImplementedByValue(impl),
-		)
-	}
-	return out, nil
-}
-
-func renderImplementedByValue(raw string) string {
-	raw = strings.TrimSpace(raw)
-	if raw == "" || raw == "[]" {
-		return "[]"
-	}
-	if strings.HasPrefix(raw, "[") {
-		return raw
-	}
-	return "[ " + raw + " ]"
-}
-
-// splitFlowList 按顶层逗号切分 flow 列表内容，忽略嵌套 [] / {} 与引号内的逗号。
-func splitFlowList(body string) []string {
-	var out []string
-	start, depth := 0, 0
-	var quote byte
-	for i := 0; i < len(body); i++ {
-		c := body[i]
-		switch {
-		case quote != 0:
-			if c == quote {
-				quote = 0
-			}
-		case c == '"' || c == '\'':
-			quote = c
-		case c == '[' || c == '{':
-			depth++
-		case c == ']' || c == '}':
-			depth--
-		case c == ',' && depth == 0:
-			out = append(out, body[start:i])
-			start = i + 1
-		}
-	}
-	out = append(out, body[start:])
-	return out
-}
-
 // syncStepRuleField 写回 operations[].steps[].rules[] 的 implemented_by 列表。
 func syncStepRuleField(path, operationID, stepID, ruleID string, implementedBy []string) (bool, error) {
 	b, err := os.ReadFile(path)
@@ -1665,9 +1591,14 @@ func syncStepRuleField(path, operationID, stepID, ruleID string, implementedBy [
 }
 
 // pageOperationConsumers 返回 flow operation → 引用它的页面集合。
+// 页面目录优先取 feature.pages targets；测试夹具没有 _meta 时回退到规范路径。
 func pageOperationConsumers(root string) map[string][]string {
+	dir, pattern := "contracts/features/pages", "*.yaml"
+	if target, err := resolveTarget(root, "feature.pages"); err == nil {
+		dir, pattern = target.dir, target.glob
+	}
 	out := map[string][]string{}
-	files, _ := filepath.Glob(filepath.Join(root, "contracts/features/pages/*.yaml"))
+	files := glob(root, filepath.Join(dir, pattern))
 	for _, file := range files {
 		doc, err := loadYAML(file)
 		if err != nil {

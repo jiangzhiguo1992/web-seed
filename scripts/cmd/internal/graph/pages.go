@@ -162,8 +162,8 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 		addInbound(index, "index", "")
 		addOutbound(index, "index", "")
 	}
-	if pages["feature.pages.not_found"] != nil {
-		addInbound("feature.pages.not_found", "*", "")
+	if notFound, _ := routes["not_found"].(string); notFound != "" && pages[notFound] != nil {
+		addInbound(notFound, "*", "")
 	}
 
 	out := map[string]PageRefs{}

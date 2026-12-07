@@ -151,7 +151,7 @@ func TestScaffoldGenGraphSmoke(t *testing.T) {
 summary: "x"
 schema_version: 1
 stability: draft
-do_not: []
+do_not: ["page"]
 info:
   name: scaffold
   summary: "x"
@@ -310,7 +310,7 @@ func TestScaffoldCheckRun(t *testing.T) {
 summary: "x"
 schema_version: 1
 stability: draft
-do_not: []
+do_not: ["page"]
 info:
   name: scaffold
   summary: "x"
@@ -369,7 +369,7 @@ summary: "脚手架服务"
 owner_module: account
 schema_version: 1
 stability: draft
-do_not: []
+do_not: ["service"]
 schemas:
   GetInput:
     kind: _types.schemas.object

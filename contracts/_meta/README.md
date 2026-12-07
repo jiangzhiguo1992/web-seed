@@ -140,7 +140,6 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | `make gen-async` | 把 `contracts/capabilities/events/*.yaml` 投影为 `contracts/generated/async/manifest.yaml`（worker 重试/并发/调度策略） |
 | `make gen-styles` | `contracts/_meta/_styles.yaml` + `_widgets.yaml` 的组件配方 → `theme.css` / `design-system.json` / 样式指南 / 单文件预览 |
 | `make gen-styles-check` | 校验样式生成物是否最新（CI `gen-check` 的一环） |
-| `make test-rules` | 运行 `feature.flows` 的 policy 行为断言骨架（`go test -tags rules`） |
 | `make test-acceptance` | 用真实 PG + 运行中的 API 执行 `scenario.protocols.http`（需 `ACCEPTANCE_*` 环境） |
 | `make test-e2e` | 用 Playwright 执行 `scenario.pages`（需 `E2E_PAGES_READY=1`） |
 | `make gen-scenarios-strict` | 严格检查全部 query / operation / 页面动作都有正反场景（当前覆盖目标） |
@@ -174,7 +173,6 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
   `[rule-id]`；反向检查所有非 `schema.*` 输出都必须被某条规则声明。
 - `rule_ids_gen.go` 由 `make gen-rule-ids` 从 `rulef("...")` 生成；独立二进制也带完整映射。
 - `docs/contracts/generated/rule-tests.md` 由 `make gen-rule-tests` 生成，`refs` 为 0 表示该规则只有实现、没有测试直接断言；`make gen-check` 会阻止映射表过期，并按 `-max-zero` 阈值阻止新增未覆盖规则。
-- `feature.flows` 的 policy 规则在 `scripts/cmd/internal/check/rules_policy_test.go`（`make test-rules`）自动登记，并校验 `implemented_by` 与 `decision`（`when` 可解析；effect/service/entity/field/error 合法；非 call 目标直接引用实体字段）；业务行为断言由实现层补充。
 - `rules` 只允许出现在 `_meta`（`features/flows` 等领域规则集除外）；`do_not` 只允许出现在具体契约。
 - `generated: true` 字段必须同时 `write: forbidden`；由 `make gen-graph` 写入，checker 对账。
   `generated` 字段的 `min_items` 与手写字段一样生效；只有 `contract-new` 的骨架在生成阶段放宽（`relaxGeneratedFields`），入库实例不再豁免。`stability` 只表示定型状态，不豁免任何校验。

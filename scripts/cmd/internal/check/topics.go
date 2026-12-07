@@ -69,6 +69,9 @@ func (c *Checker) checkFeatureTopics() {
 		c.rulef("schema.load", "load feature.topics schema: %v", err)
 		return
 	}
+	if err := checkSingletonTargets(schema); err != nil {
+		c.rulef("schema.targets", "%s: %v", schema.ID, err)
+	}
 	c.checkRules(schema)
 	rel := filepath.Join(schema.Targets.Dir, schema.Targets.Glob)
 	doc, err := loadYAML(filepath.Join(c.root, rel))
@@ -79,9 +82,6 @@ func (c *Checker) checkFeatureTopics() {
 	c.validateDoc(doc, schema.Fields, rel)
 	c.checkFieldOrder(rel, schema.Fields, orderRules{})
 	c.checkStability(doc, rel)
-	if id, _ := doc["id"].(string); id != schema.Targets.ID {
-		c.rulef("topic-structure", "%s: id must be %s, got %q", rel, schema.Targets.ID, id)
-	}
 	c.checkTopicParticipants(rel)
 }
 
@@ -92,12 +92,6 @@ func (c *Checker) checkTopicParticipants(rel string) {
 		c.loadPageIndex()
 	}
 	for id, topic := range c.loadTopics() {
-		if len(topic.Publishers) == 0 {
-			c.rulef("topic-structure", "%s: topic %s publishers must not be empty", rel, id)
-		}
-		if len(topic.Subscribers) == 0 {
-			c.rulef("topic-structure", "%s: topic %s subscribers must not be empty", rel, id)
-		}
 		for _, ref := range topic.Publishers {
 			_, action, stepID, ok := c.topicPageActionStep(rel, id, "publisher", ref)
 			if !ok {

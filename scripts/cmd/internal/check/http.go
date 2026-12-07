@@ -80,7 +80,11 @@ func (c *Checker) loadAPIApps() map[string]apiApp {
 func (c *Checker) pageServices() map[string]map[string]bool {
 	// flow operation → HTTP protocols。
 	operationProtocols := map[string][]string{}
-	for _, file := range glob(c.root, "contracts/features/flows/*.yaml") {
+	schema, err := c.loadSchemaByType("feature.flows")
+	if err != nil {
+		return map[string]map[string]bool{}
+	}
+	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
 		doc, err := loadYAML(file)
 		if err != nil {
 			continue

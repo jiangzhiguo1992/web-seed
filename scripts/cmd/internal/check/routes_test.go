@@ -26,13 +26,16 @@ info:
 summary: "x"
 schema_version: 1
 stability: draft
-do_not: []
+do_not: ["x"]
 redirects:
   - { from: /, to: /account }
 not_found: feature.pages.missing
 web-admin:
   - {id: account_list, path: /account, page: feature.pages.account_list}
   - {id: missing, path: /missing, page: feature.pages.missing}
+  - {id: shape_a, path: /account/:id, page: feature.pages.account_list}
+  - {id: shape_b, path: /account/:name, page: feature.pages.account_list}
+  - {id: repeated, path: /repeated/:id/:id, page: feature.pages.account_list}
 web-other:
   - {id: orphan, path: /orphan, page: feature.pages.missing}
 `)
@@ -48,11 +51,34 @@ web-other:
 		"client web-other must be a project.yaml web app",
 		"unknown page feature.pages.missing",
 		"unknown not_found page feature.pages.missing",
+		"route pattern /account/:name collides with /account/:id",
+		"route path /repeated/:id/:id repeats parameter id",
 		"[route-structure]", "[route-redirect]",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
+	}
+}
+
+func TestFeatureRoutesRequiresWebClient(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: ["x"]
+redirects: []
+not_found: feature.pages.missing
+web-admin:
+  - {id: account, path: /account, page: feature.pages.account}
+`)
+	writeCapFile(t, root, "contracts/project.yaml", "apps: {}\n")
+	copyMeta(t, root, "feature.routes")
+	c := &Checker{root: root}
+	c.checkFeatureRoutes()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "project.yaml must declare a kind=web app") {
+		t.Fatalf("missing web client not reported: %v", c.errs)
 	}
 }
 

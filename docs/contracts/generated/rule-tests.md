@@ -193,12 +193,12 @@
 | data.tables | default-vs-default-sql | default-vs-default-sql | 1 | 0 | 0 |
 | data.tables | physical-primary-key | physical-primary-key | 1 | 0 | 0 |
 | data.tables | do-not-specific | do-not-specific | 1 | 0 | 0 |
-| feature.flows | flow-structure | flow-structure, schema.unique | 0 | 0 | 0 |
+| feature.flows | flow-structure | flow-structure, schema.unique, schema.range | 0 | 0 | 0 |
 | feature.flows | flow-operation-steps | flow-operation-steps | 0 | 0 | 0 |
-| feature.flows | flow-step-io | flow-step-io | 2 | 0 | 0 |
+| feature.flows | flow-step-io | flow-step-io | 3 | 0 | 0 |
 | feature.flows | flow-step-when | flow-step-when | 1 | 0 | 0 |
 | feature.flows | flow-step-goto | flow-step-goto | 1 | 0 | 0 |
-| feature.flows | flow-operation-io | flow-operation-io | 1 | 0 | 0 |
+| feature.flows | flow-operation-io | flow-operation-io, schema.type | 1 | 0 | 0 |
 | feature.flows | flow-operation-rules | flow-operation-rules | 0 | 0 | 0 |
 | feature.flows | flow-operation-rule-anchor | flow-operation-rule-anchor | 2 | 0 | 0 |
 | feature.flows | flow-rule-usage | flow-rule-usage | 1 | 0 | 0 |
@@ -207,7 +207,7 @@
 | feature.flows | flow-step-errors | flow-step-errors | 3 | 0 | 0 |
 | feature.flows | flow-refs | flow-refs | 0 | 0 | 0 |
 | feature.flows | flow-data-boundary | flow-data-boundary | 0 | 0 | 0 |
-| feature.pages | page-structure | page-structure, schema.unique | 1 | 0 | 0 |
+| feature.pages | page-structure | page-structure, schema.unique, schema.range | 1 | 0 | 0 |
 | feature.pages | page-container | page-container | 1 | 0 | 0 |
 | feature.pages | page-widget-registry | page-widget-registry | 1 | 0 | 0 |
 | feature.pages | page-renderer | page-renderer | 1 | 0 | 0 |
@@ -227,9 +227,9 @@
 | feature.pages | page-lifecycle | page-lifecycle | 1 | 0 | 0 |
 | feature.pages | page-field-refs | page-field-refs | 1 | 0 | 0 |
 | feature.pages | page-field-sensitivity | page-field-sensitivity | 1 | 0 | 0 |
-| feature.routes | route-structure | route-structure | 2 | 0 | 0 |
-| feature.routes | route-redirect | route-redirect, schema.unique | 1 | 0 | 0 |
-| feature.topics | topic-structure | topic-structure | 2 | 0 | 0 |
+| feature.routes | route-structure | route-structure, schema.range | 2 | 0 | 0 |
+| feature.routes | route-redirect | route-redirect | 1 | 0 | 0 |
+| feature.topics | topic-structure | topic-structure, schema.range, schema.pattern | 2 | 0 | 0 |
 | platform.architecture.go_arch | architecture-refs | architecture-refs | 1 | 0 | 0 |
 | platform.environments | environment-shape | environment-shape | 1 | 0 | 0 |
 | platform.errors | error-file-placement | error-file-placement | 1 | 0 | 0 |

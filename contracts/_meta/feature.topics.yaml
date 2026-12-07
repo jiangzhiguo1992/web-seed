@@ -37,6 +37,7 @@ fields:
     type: _types.structures.set<_types.basics.string>
     required: true
     unique: true
+    min_items: 1
     description: "实例级负向约束"
 
   - name: broadcasts
@@ -74,4 +75,4 @@ fields:
         description: "消费该 topic 的页面动作步骤；必须指向 info.topics.consumer 动作中读取 topic.* 的首个 step，没有 topic.* 输入时指向首 step"
 
 rules:
-  - { id: topic-structure, text: "broadcasts 非空；publishers/subscribers 必须定位到页面动作 step；publishers 的 step 必须 kind=broadcasts 且 broadcast 等于本 topic；subscribers 的 step 必须属于页面 info.topics.consumer 动作，并等于该动作消费 topic 的入口 step；页面 broadcasts 步骤的 topic 必须注册且 step 进入 publishers；页面 info.topics 的 id 必须注册且 consumer 的入口 step 进入 subscribers", implemented_by: [ topic-structure ] }
+  - { id: topic-structure, text: "broadcasts 非空；publishers/subscribers 必须定位到页面动作 step；publishers 的 step 必须 kind=broadcasts 且 broadcast 等于本 topic；subscribers 的 step 必须属于页面 info.topics.consumer 动作，并等于该动作消费 topic 的入口 step；页面 broadcasts 步骤的 topic 必须注册且 step 进入 publishers；页面 info.topics 的 id 必须注册且 consumer 的入口 step 进入 subscribers", implemented_by: [ topic-structure, schema.range, schema.pattern ] }

@@ -11,7 +11,7 @@ summary: "x"
 owner_module: x
 schema_version: 1
 stability: draft
-do_not: []
+do_not: ["x"]
 pipelines:
   - { id: main, summary: "x", path: [ create ] }
 operations:
@@ -256,7 +256,7 @@ summary: "x"
 owner_module: x
 schema_version: 1
 stability: draft
-do_not: []
+do_not: ["x"]
 pipelines:
   - { id: main, summary: "x", path: [ create ] }
 operations:
@@ -667,9 +667,22 @@ func TestSplitFlowRootIndex(t *testing.T) {
 }
 
 func TestFlowParamDefaultNullRequiresNullable(t *testing.T) {
-	c := &Checker{}
-	c.checkDefaultNullable("x.params.p", nil, false)
+	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
+	reloadFlow(t, c, mustReplace(t, validFlowYAML(),
+		`{ id: id, type: _types.customs.id, description: "x" }`,
+		`{ id: id, type: _types.customs.id, nullable: false, default: null, description: "x" }`))
 	mustContainRule(t, c.errs, "schema.type")
+}
+
+func TestFlowServiceRefMustBeInOperationClosure(t *testing.T) {
+	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
+	c.serviceStepReturns = map[string]map[string]returnType{
+		"cap.services.other.services.get": {"result": {typ: "_types.basics.string"}},
+	}
+	reloadFlow(t, c, mustReplace(t, validFlowYAML(),
+		"value: step.create.output.result",
+		"value: cap.services.other.services.get.steps.fetch.output.result"))
+	mustContainRule(t, c.errs, "flow-step-io")
 }
 
 func TestFlowReturnTypeUsesFieldTypes(t *testing.T) {

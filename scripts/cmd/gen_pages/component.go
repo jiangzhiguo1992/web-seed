@@ -14,6 +14,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
 )
 
@@ -40,11 +41,14 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 		return nil, err
 	}
 	dir := filepath.Join(root, "contracts/features/pages")
+	if schema, _, err := contractspec.LoadSchemaByType(root, "feature.pages"); err == nil {
+		dir = filepath.Join(root, schema.Targets.Dir)
+	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
 	}
-	routes, err := loadPageRoutes(root)
+	routes, notFound, err := loadPageRoutes(root)
 	if err != nil {
 		return nil, err
 	}
@@ -70,7 +74,7 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 	var out []pageComponentFile
 	for _, file := range pages {
 		route := routes[file.ID]
-		isRoute := route.ID != "" || file.Info.Name == "not_found"
+		isRoute := route.ID != "" || file.ID == notFound
 		body, err := pageComponentSource(file, enums, axes, isRoute, operations, maxDepth)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file.Info.Name, err)
@@ -1272,8 +1276,20 @@ func renderPageRegistry(files []pageComponentFile) pageComponentFile {
 		fmt.Fprintf(&b, "  %s: %s,\n", jsString(file.RouteID), jsString(file.PageID))
 	}
 	b.WriteString("} as const\n")
+	routes := append([]pageComponentFile(nil), files...)
+	sort.SliceStable(routes, func(i, j int) bool {
+		si, ti := routeSpecificity(routes[i].RoutePath)
+		sj, tj := routeSpecificity(routes[j].RoutePath)
+		if si != sj {
+			return si > sj
+		}
+		if ti != tj {
+			return ti > tj
+		}
+		return routes[i].RouteID < routes[j].RouteID
+	})
 	b.WriteString("\nexport const pageRoutePaths = {\n")
-	for _, file := range sorted {
+	for _, file := range routes {
 		if file.RouteID == "" || file.RoutePath == "" {
 			continue
 		}
@@ -1286,6 +1302,20 @@ func renderPageRegistry(files []pageComponentFile) pageComponentFile {
 	}
 }
 
+// routeSpecificity 返回路由的静态段数与总段数；静态段多的路由先匹配，避免被 :param 遮蔽。
+func routeSpecificity(path string) (static, total int) {
+	segments := strings.Split(strings.Trim(path, "/"), "/")
+	if len(segments) == 1 && segments[0] == "" {
+		return 0, 0
+	}
+	for _, segment := range segments {
+		if segment != "" && !strings.HasPrefix(segment, ":") {
+			static++
+		}
+	}
+	return static, len(segments)
+}
+
 type pageRedirect struct {
 	From string `yaml:"from"`
 	To   string `yaml:"to"`
@@ -1293,7 +1323,11 @@ type pageRedirect struct {
 
 // loadPageRedirects 读取 feature.routes 的重定向列表；顺序即契约声明顺序。
 func loadPageRedirects(root string) ([]pageRedirect, error) {
-	raw, err := os.ReadFile(filepath.Join(root, "contracts/features/routes.yaml"))
+	routesPath := filepath.Join(root, "contracts/features/routes.yaml")
+	if schema, _, err := contractspec.LoadSchemaByType(root, "feature.routes"); err == nil {
+		routesPath = filepath.Join(root, schema.Targets.Dir, schema.Targets.Glob)
+	}
+	raw, err := os.ReadFile(routesPath)
 	if err != nil {
 		return nil, err
 	}

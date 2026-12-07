@@ -616,6 +616,17 @@ func (c *Checker) checkDefaultType(path string, value any, typeRef string) {
 	if value == nil {
 		return
 	}
+	if strings.HasPrefix(typeRef, "data.enums.") {
+		s, ok := value.(string)
+		if !ok {
+			c.rulef("schema.type", "%s: default %v is not a string for %s", path, value, typeRef)
+			return
+		}
+		if values := c.enumValues[typeRef]; values != nil && !values[s] {
+			c.rulef("schema.type", "%s: default %q is not a value of %s", path, s, typeRef)
+		}
+		return
+	}
 	expr, err := parseTypeExpr(typeRef, c.valueTypes)
 	if err != nil {
 		return

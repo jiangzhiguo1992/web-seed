@@ -1,5 +1,4 @@
 # 字典功能流程：查看、创建、更新、移动、启停、删除与批量导入。
-# 本流程没有页面入口，operation 由 protocol 直接驱动。
 
 id: feature.flows.dictionary
 summary: "字典功能流程"
