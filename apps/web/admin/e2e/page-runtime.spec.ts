@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test'
 
+test('root path redirects to account list', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('[data-page="account_list"]')).toBeVisible()
+})
+
 test('dialog page opens and closes through open_page/close_page', async ({ page }) => {
   await page.goto('/pages/account_detail')
   await expect(page.locator('[data-page="account_detail"]')).toBeVisible()

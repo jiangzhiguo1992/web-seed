@@ -813,6 +813,7 @@ func (c *Checker) loadPageFlowOps() map[string]pageFlowOp {
 					continue
 				}
 				op.Params[name] = stringValue(param["type"])
+				// feature.flows 没有 required 字段；default 省略才表示必填。
 				_, hasDefault := param["default"]
 				op.ParamRequired[name] = !hasDefault
 			}

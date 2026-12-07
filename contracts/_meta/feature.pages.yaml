@@ -262,7 +262,7 @@ fields:
 nodes:
   page_widget:
     - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "widget 实例 ID；本页唯一，供布局、场景与 testid 定位" }
-    - { name: summary, type: _types.basics.string, required: false, description: "实例用途说明" }
+    - { name: summary, type: _types.basics.string, required: true, description: "实例用途说明" }
     - { name: widget, type: _types.basics.string, required: true, pattern: '^_widgets\.(page|layout|navigation|input|display|feedback|action)\.[a-z][a-z0-9_]*\.variants\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$', description: "widget 完整引用：_widgets.<group>.<widget>.variants.<variant>[.<variant>...]；变体必须由 _widgets.yaml 声明" }
     - { name: visible, type: _types.basics.string, required: false, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "可见性守卫动作 ID；动作必须声明名为 visible 的 boolean returns，省略表示静态可见" }
     - name: on_created

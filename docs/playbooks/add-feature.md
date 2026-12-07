@@ -169,7 +169,7 @@ dialog/drawer 打开与返回：
 - `info.topics` 只引用全局 `topics.yaml` 并声明本页 consumer；publishers/subscribers 在 `topics.yaml` 维护，checker 双向核对；broadcasts 的 input 必须命中 topic payload 且类型兼容，并覆盖 required。
 - `ui` 固定为 `header`/`footer`/`nav`/`aside`/`body` 五个槽位且全部必填；只有 `body` 必须非空；工具条放在 `header`（`section` 的 `toolbar` 变体）。
 - 槽位内是扁平、有序的 widget 实例列表；容器用 `container: [{id, layout}]` + `children` 嵌套子 widget，两者必须一一对应；`layout` 是软约束；嵌套深度上限写死在脚本中（当前 100）。
-- widget 实例 ID 全页唯一；`widget` 必须是 `_widgets.<group>.<widget>.variants.<variant>[.<variant>...]` 完整引用，变体必须由 `_widgets.yaml` 声明；未注册或缺失变体直接报错。
+- widget 实例必须声明 `summary`；实例 ID 全页唯一；`widget` 必须是 `_widgets.<group>.<widget>.variants.<variant>[.<variant>...]` 完整引用，变体必须由 `_widgets.yaml` 声明；未注册或缺失变体直接报错。
 - `props` 是 list：每条必须是 `bind + type + fields`；没有 `values`。`fields[]` 必填 `description/name/type/nullable`，可选 `default/expr/edit/autocomplete/secret`；`edit` 缺省 false。
 - `props.fields[].edit=true` 的字段可作为 `form.<field>` 输入；display widget 不得绑定 `secret` 字段；同一 widget 内字段名唯一。
 - `triggers` 的 `event` 只允许 `click/double_click/long_press/drag/scroll/row_click`，且必须由目标 widget 声明；`action` 是本页动作完整 ID，`enable` 是启用性守卫动作完整 ID；一个 action 必须被恰好一个 trigger、topic、`info.inits`、生命周期钩子或状态切换绑定，或被 `visible`/`enable` 守卫引用；触发点的 `summary` 是按钮文案/无障碍标签。

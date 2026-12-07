@@ -2,6 +2,7 @@ package check
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -768,5 +769,46 @@ func TestPageOperationOptionalInput(t *testing.T) {
 	c.checkPageOperationsStep("x.yaml", step, &pageInfo{Actions: map[string]pageActionInfo{}}, "submit")
 	if len(c.errs) != 0 {
 		t.Fatalf("optional input reported required: %v", c.errs)
+	}
+}
+
+func TestLoadPageFlowOpsParamRequired(t *testing.T) {
+	root, err := filepath.Abs("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &Checker{root: root}
+	ops := c.loadPageFlowOps()
+	op, ok := ops["feature.flows.account.operations.create"]
+	if !ok {
+		t.Fatal("account create operation not loaded")
+	}
+	if !op.ParamRequired["number"] {
+		t.Errorf("number should be required when default is absent")
+	}
+	if op.ParamRequired["user_id"] {
+		t.Errorf("user_id should be optional because default: null is declared")
+	}
+}
+
+func TestPageWidgetSummaryRequired(t *testing.T) {
+	root, err := filepath.Abs("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &Checker{root: root}
+	schema, err := c.loadSchemaByType("feature.pages")
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := map[string]any{
+		"id": "feature.pages.x", "summary": "x", "schema_version": 1, "stability": "draft", "do_not": []any{},
+		"info": map[string]any{"name": "x", "summary": "x", "params": map[string]any{}, "returns": map[string]any{}, "routes": map[string]any{"inbound": []any{}, "outbound": []any{}}, "topics": []any{}, "inits": []any{}},
+		"ui":   map[string]any{"body": []any{map[string]any{"id": "x", "widget": "_widgets.display.text.variants.body"}}},
+	}
+	c.validateDoc(doc, schema.Fields, "x.yaml")
+	joined := strings.Join(c.errs, "\n")
+	if !strings.Contains(joined, "ui.body[0]") || !strings.Contains(joined, `missing required field "summary"`) || !strings.Contains(joined, "schema.required") {
+		t.Fatalf("missing widget summary required error: %v", c.errs)
 	}
 }
