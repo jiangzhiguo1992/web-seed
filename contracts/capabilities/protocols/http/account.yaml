@@ -31,9 +31,7 @@ paths:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "成功"
-          body:
-            kind: json
-            type: cap.services.account.schemas.AccountPage
+          body: { kind: json, type: cap.services.account.schemas.AccountPage }
       used_by:
         - feature.pages.account_list
 
@@ -45,19 +43,14 @@ paths:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
           - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
           - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body:
-          kind: json
-          type: cap.services.account.schemas.CreateAccountInput
-          to: params.input
+        body: { kind: json, type: cap.services.account.schemas.CreateAccountInput, to: params.input }
       response:
         201:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
             - { name: Location, required: false, type: _types.basics.string, description: "新账号资源地址" }
           msg: "已创建"
-          body:
-            kind: json
-            type: data.entities.account
+          body: { kind: json, type: data.entities.account }
         409:
           msg: "状态冲突"
           errors:
@@ -85,9 +78,7 @@ paths:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "成功"
-          body:
-            kind: json
-            type: data.entities.account
+          body: { kind: json, type: data.entities.account }
         404:
           msg: "资源不存在"
           errors:
@@ -106,18 +97,13 @@ paths:
           - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
         path:
           - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
-        body:
-          kind: json
-          type: cap.services.account.schemas.UpdateAccountInput
-          to: params.input
+        body: { kind: json, type: cap.services.account.schemas.UpdateAccountInput, to: params.input }
       response:
         200:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "成功"
-          body:
-            kind: json
-            type: data.entities.account
+          body: { kind: json, type: data.entities.account }
         404:
           msg: "资源不存在"
           errors:
@@ -174,9 +160,7 @@ paths:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "成功"
-          body:
-            kind: json
-            type: data.entities.account
+          body: { kind: json, type: data.entities.account }
         404:
           msg: "资源不存在"
           errors:
@@ -201,18 +185,13 @@ paths:
           - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
         path:
           - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
-        body:
-          kind: json
-          type: cap.services.account.schemas.SuspendAccountInput
-          to: params.input
+        body: { kind: json, type: cap.services.account.schemas.SuspendAccountInput, to: params.input }
       response:
         200:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "成功"
-          body:
-            kind: json
-            type: data.entities.account
+          body: { kind: json, type: data.entities.account }
         404:
           msg: "资源不存在"
           errors:

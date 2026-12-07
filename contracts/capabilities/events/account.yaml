@@ -17,7 +17,8 @@ dispatches:
         - { id: account_id, schema: { type: _types.customs.id }, required: true, description: "账号 ID" }
         - { id: deleted_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "软删时间" }
     service: cap.services.account.services.notify_deleted
-    emitted_by: [ cap.services.account.services.delete ]
+    emitted_by:
+      - cap.services.account.services.delete
     timeout: 1h
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
     concurrency: { key: account_notify_deleted, ttl: 5m }

@@ -23,18 +23,13 @@ paths:
         headers:
           - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
           - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body:
-          kind: json
-          type: cap.services.auth.schemas.LoginInput
-          to: params.input
+        body: { kind: json, type: cap.services.auth.schemas.LoginInput, to: params.input }
       response:
         200:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "登录成功"
-          body:
-            kind: json
-            type: cap.services.auth.schemas.AuthResult
+          body: { kind: json, type: cap.services.auth.schemas.AuthResult }
         401:
           msg: "未认证"
           errors:
@@ -63,18 +58,13 @@ paths:
         headers:
           - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
           - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body:
-          kind: json
-          type: cap.services.verification.schemas.SendVerificationInput
-          to: params.input
+        body: { kind: json, type: cap.services.verification.schemas.SendVerificationInput, to: params.input }
       response:
         202:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "已受理"
-          body:
-            kind: json
-            type: cap.services.verification.schemas.VerificationSent
+          body: { kind: json, type: cap.services.verification.schemas.VerificationSent }
         422:
           msg: "语义校验失败"
           errors:
@@ -93,18 +83,13 @@ paths:
         headers:
           - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
           - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body:
-          kind: json
-          type: cap.services.verification.schemas.VerifyCodeInput
-          to: params.input
+        body: { kind: json, type: cap.services.verification.schemas.VerifyCodeInput, to: params.input }
       response:
         200:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "校验成功"
-          body:
-            kind: json
-            type: cap.services.verification.schemas.VerificationResult
+          body: { kind: json, type: cap.services.verification.schemas.VerificationResult }
         409:
           msg: "状态冲突"
           errors:
@@ -132,18 +117,13 @@ paths:
         headers:
           - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
           - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body:
-          kind: json
-          type: cap.services.token.schemas.RefreshInput
-          to: params.input
+        body: { kind: json, type: cap.services.token.schemas.RefreshInput, to: params.input }
       response:
         200:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "成功"
-          body:
-            kind: json
-            type: cap.services.token.schemas.RefreshResult
+          body: { kind: json, type: cap.services.token.schemas.RefreshResult }
         401:
           msg: "未认证"
           errors:
@@ -160,10 +140,7 @@ paths:
         headers:
           - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
           - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body:
-          kind: json
-          type: cap.services.token.schemas.RefreshInput
-          to: params.input
+        body: { kind: json, type: cap.services.token.schemas.RefreshInput, to: params.input }
       response:
         204:
           msg: "已吊销"
@@ -183,18 +160,13 @@ paths:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
           - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
           - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body:
-          kind: json
-          type: cap.services.auth.schemas.BindPasswordInput
-          to: params.input
+        body: { kind: json, type: cap.services.auth.schemas.BindPasswordInput, to: params.input }
       response:
         200:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "成功"
-          body:
-            kind: json
-            type: cap.services.auth.schemas.AuthBinding
+          body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
         401:
           msg: "未认证"
           errors:
@@ -226,18 +198,13 @@ paths:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
           - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
           - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body:
-          kind: json
-          type: cap.services.auth.schemas.BindPhoneInput
-          to: params.input
+        body: { kind: json, type: cap.services.auth.schemas.BindPhoneInput, to: params.input }
       response:
         200:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "成功"
-          body:
-            kind: json
-            type: cap.services.auth.schemas.AuthBinding
+          body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
         403:
           msg: "无权限"
           errors:
@@ -265,18 +232,13 @@ paths:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
           - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
           - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body:
-          kind: json
-          type: cap.services.auth.schemas.BindEmailInput
-          to: params.input
+        body: { kind: json, type: cap.services.auth.schemas.BindEmailInput, to: params.input }
       response:
         200:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "成功"
-          body:
-            kind: json
-            type: cap.services.auth.schemas.AuthBinding
+          body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
         403:
           msg: "无权限"
           errors:
@@ -308,9 +270,7 @@ paths:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "成功"
-          body:
-            kind: json
-            type: data.entities.account
+          body: { kind: json, type: data.entities.account }
         401:
           msg: "未认证"
           errors:

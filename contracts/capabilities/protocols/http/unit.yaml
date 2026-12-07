@@ -32,9 +32,7 @@ paths:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "成功"
-          body:
-            kind: json
-            type: cap.services.unit.schemas.UnitPage
+          body: { kind: json, type: cap.services.unit.schemas.UnitPage }
       used_by: [ ]
 
   /admin/{code}:
@@ -52,9 +50,7 @@ paths:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "成功"
-          body:
-            kind: json
-            type: data.entities.unit
+          body: { kind: json, type: data.entities.unit }
         404:
           msg: "计量单位不存在"
           errors:
@@ -79,7 +75,5 @@ paths:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "成功"
-          body:
-            kind: json
-            type: cap.services.unit.schemas.UnitPage
+          body: { kind: json, type: cap.services.unit.schemas.UnitPage }
       used_by: [ ]

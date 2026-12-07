@@ -34,9 +34,7 @@ paths:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "成功"
-          body:
-            kind: json
-            type: cap.services.attachment.schemas.AttachmentPage
+          body: { kind: json, type: cap.services.attachment.schemas.AttachmentPage }
       used_by:
         - feature.pages.attachment_list
 
@@ -48,18 +46,13 @@ paths:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
           - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
           - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body:
-          kind: json
-          type: cap.services.attachment.schemas.CreateUploadInput
-          to: params.input
+        body: { kind: json, type: cap.services.attachment.schemas.CreateUploadInput, to: params.input }
       response:
         201:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "已创建"
-          body:
-            kind: json
-            type: cap.services.attachment.schemas.UploadTicket
+          body: { kind: json, type: cap.services.attachment.schemas.UploadTicket }
         409:
           msg: "状态冲突"
           errors:
@@ -87,9 +80,7 @@ paths:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "成功"
-          body:
-            kind: json
-            type: data.entities.attachment
+          body: { kind: json, type: data.entities.attachment }
         404:
           msg: "资源不存在"
           errors:
@@ -136,9 +127,7 @@ paths:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "成功"
-          body:
-            kind: json
-            type: data.entities.attachment
+          body: { kind: json, type: data.entities.attachment }
         404:
           msg: "资源不存在"
           errors:
@@ -169,9 +158,7 @@ paths:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "成功"
-          body:
-            kind: json
-            type: cap.services.attachment.schemas.SignedURL
+          body: { kind: json, type: cap.services.attachment.schemas.SignedURL }
         404:
           msg: "资源不存在"
           errors:
@@ -198,9 +185,7 @@ paths:
           headers:
             - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
           msg: "已标记失败"
-          body:
-            kind: json
-            type: data.entities.attachment
+          body: { kind: json, type: data.entities.attachment }
         404:
           msg: "附件不存在"
           errors:
