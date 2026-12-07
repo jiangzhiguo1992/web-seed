@@ -14,10 +14,14 @@ info:
   returns: {}
   routes:
     inbound:
-      - {action: feature.pages.account_detail.actions.delete, value: default}
-      - {action: feature.pages.login.actions.submit, value: default}
-      - {action: feature.pages.not_found.actions.back_home, value: default}
-    outbound: []
+      - { action: feature.pages.account_detail.actions.delete, value: default }
+      - { action: feature.pages.dictionary_list.actions.back_home, value: default }
+      - { action: feature.pages.login.actions.submit, value: default }
+      - { action: feature.pages.not_found.actions.back_home, value: default }
+    outbound:
+      - { action: feature.pages.account_list.actions.create.steps.navigate, value: default }
+      - { action: feature.pages.account_list.actions.open_current_account.steps.navigate, value: default }
+      - { action: feature.pages.account_list.actions.open_dictionary.steps.navigate, value: default }
   topics: []
   inits:
     - feature.pages.account_list.actions.load_list
@@ -50,7 +54,17 @@ ui:
           type: cap.services.account.schemas.AccountPage
           fields:
             - {description: "items", name: items, type: data.entities.account, nullable: true, edit: false}
-  nav: []
+  nav:
+    - id: dictionary_nav
+      summary: "字典管理"
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - {event: click, action: feature.pages.account_list.actions.open_dictionary, summary: "字典管理"}
+    - id: current_account_nav
+      summary: "当前账号"
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - {event: click, action: feature.pages.account_list.actions.open_current_account, summary: "当前账号"}
   aside: []
   body:
     - id: account_table
@@ -190,4 +204,30 @@ actions:
             description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
             sources: [self]
         operation: feature.flows.account.operations.delete
+        goto: $end
+  open_dictionary:
+    summary: "进入字典管理"
+    params: []
+    returns: []
+    steps:
+      - id: navigate
+        kind: views
+        summary: "进入字典管理"
+        input: []
+        output: []
+        errors: []
+        views: {kind: navigate, target: feature.routes.web-admin.dictionary_list}
+        goto: $end
+  open_current_account:
+    summary: "进入当前账号"
+    params: []
+    returns: []
+    steps:
+      - id: navigate
+        kind: views
+        summary: "进入当前账号"
+        input: []
+        output: []
+        errors: []
+        views: {kind: navigate, target: feature.routes.web-admin.current_account}
         goto: $end

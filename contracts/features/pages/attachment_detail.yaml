@@ -13,8 +13,11 @@ info:
       - {id: id, type: _types.customs.id, required: true, description: "附件 ID"}
   returns: {}
   routes:
-    inbound: []
-    outbound: []
+    inbound:
+      - { action: feature.pages.attachment_list.actions.open_detail, value: default }
+    outbound:
+      - { action: feature.pages.attachment_detail.actions.back.steps.navigate, value: default }
+      - { action: feature.pages.attachment_detail.actions.delete.steps.navigate, value: default }
   topics: []
   inits:
     - feature.pages.attachment_detail.actions.load_detail
@@ -32,6 +35,11 @@ ui:
       widget: _widgets.action.button.variants.secondary
       triggers:
         - {event: click, action: feature.pages.attachment_detail.actions.fail, summary: "标记失败"}
+    - id: back_btn
+      summary: "返回附件列表"
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - {event: click, action: feature.pages.attachment_detail.actions.back, summary: "返回附件列表"}
     - id: delete_btn
       summary: "删除"
       widget: _widgets.action.button.variants.danger
@@ -228,6 +236,20 @@ actions:
             sources: [self]
         operation: feature.flows.attachment.operations.delete
         goto: navigate
+      - id: navigate
+        kind: views
+        summary: "返回附件列表"
+        input:
+          - {id: id, value: page.detail.owner_id, description: "输入 id"}
+        output: []
+        errors: []
+        views: {kind: navigate, target: feature.routes.web-admin.attachment_list}
+        goto: $end
+  back:
+    summary: "返回附件列表"
+    params: []
+    returns: []
+    steps:
       - id: navigate
         kind: views
         summary: "返回附件列表"

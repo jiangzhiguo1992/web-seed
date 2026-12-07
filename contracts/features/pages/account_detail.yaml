@@ -16,8 +16,13 @@ info:
   returns: {}
   routes:
     inbound:
-      - {action: feature.pages.account_create.actions.submit, value: default}
-    outbound: []
+      - { action: feature.pages.account_create.actions.submit, value: default }
+      - { action: feature.pages.account_security.actions.back, value: default }
+      - { action: feature.pages.attachment_list.actions.back, value: default }
+    outbound:
+      - { action: feature.pages.account_detail.actions.delete.steps.navigate, value: default }
+      - { action: feature.pages.account_detail.actions.open_attachments.steps.navigate, value: default }
+      - { action: feature.pages.account_detail.actions.open_security.steps.navigate, value: default }
   topics:
     - {id: account_deleted, consumer: feature.pages.account_detail.actions.refresh_after_delete}
   inits:
@@ -41,6 +46,16 @@ ui:
           type: data.entities.account
           fields:
             - {description: "status", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false}
+    - id: security_btn
+      summary: "账号安全"
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - {event: click, action: feature.pages.account_detail.actions.open_security, summary: "账号安全"}
+    - id: attachments_btn
+      summary: "附件"
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - {event: click, action: feature.pages.account_detail.actions.open_attachments, summary: "附件"}
   footer:
     - id: activate_btn
       summary: "激活"
@@ -326,4 +341,32 @@ actions:
         output: []
         errors: []
         views: {kind: refresh, target: detail}
+        goto: $end
+  open_security:
+    summary: "进入账号安全"
+    params: []
+    returns: []
+    steps:
+      - id: navigate
+        kind: views
+        summary: "进入账号安全"
+        input:
+          - {id: id, value: route.params.id, description: "输入 id"}
+        output: []
+        errors: []
+        views: {kind: navigate, target: feature.routes.web-admin.account_security}
+        goto: $end
+  open_attachments:
+    summary: "进入附件列表"
+    params: []
+    returns: []
+    steps:
+      - id: navigate
+        kind: views
+        summary: "进入附件列表"
+        input:
+          - {id: id, value: route.params.id, description: "输入 id"}
+        output: []
+        errors: []
+        views: {kind: navigate, target: feature.routes.web-admin.attachment_list}
         goto: $end

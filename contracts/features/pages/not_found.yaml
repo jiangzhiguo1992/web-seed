@@ -8,11 +8,13 @@ info:
   name: not_found
   summary: "404 页"
   clients: [web-admin]
-  params: {}
+  params:
+    default: []
   returns: {}
   routes:
     inbound: []
-    outbound: []
+    outbound:
+      - { action: feature.pages.not_found.actions.back_home.steps.navigate, value: default }
   topics: []
   inits: []
 ui:

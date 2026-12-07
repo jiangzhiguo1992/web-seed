@@ -14,8 +14,10 @@ info:
       - {id: id, type: _types.customs.id, required: true, description: "账号 ID"}
   returns: {}
   routes:
-    inbound: []
-    outbound: []
+    inbound:
+      - { action: feature.pages.account_detail.actions.open_security, value: default }
+    outbound:
+      - { action: feature.pages.account_security.actions.back.steps.navigate, value: default }
   topics: []
   inits:
     - feature.pages.account_security.actions.load_account
@@ -30,7 +32,12 @@ ui:
           fields:
             - {description: "number", name: number, type: _types.basics.string, nullable: true, edit: false}
             - {description: "status", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false}
-  footer: []
+  footer:
+    - id: back_btn
+      summary: "返回账号详情"
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - {event: click, action: feature.pages.account_security.actions.back, summary: "返回账号详情"}
   nav: []
   aside: []
   body:
@@ -270,4 +277,18 @@ actions:
             description: "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
             sources: [self]
         operation: feature.flows.auth.operations.bind_email
+        goto: $end
+  back:
+    summary: "返回账号详情"
+    params: []
+    returns: []
+    steps:
+      - id: navigate
+        kind: views
+        summary: "返回账号详情"
+        input:
+          - {id: id, value: route.params.id, description: "输入 id"}
+        output: []
+        errors: []
+        views: {kind: navigate, target: feature.routes.web-admin.account_detail}
         goto: $end

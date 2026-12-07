@@ -79,22 +79,23 @@ fields:
         required: true
         generated: true
         write: forbidden
-        description: "跨页路由引用；inbound.action 是进入本页的页面动作，outbound.action 是关闭本页的动作 step，value 是 params/returns 的签名 key；由 gen-graph 写回"
+        description: "跨页路由引用；inbound.action 是进入本页的页面动作，outbound.action 是退出本页的 step，value 是 params/returns 的签名 key；由 gen-graph 写回"
         fields:
           - name: inbound
             type: _types.structures.list<_types.structures.object>
             required: true
-            description: "入边：哪些页面动作以哪个 params 签名进入本页"
+            description: "入边：哪些页面动作以哪个 params 签名进入本页；每个页面至少一条，not_found 例外"
             item_fields:
               - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "来源页面动作 ID" }
               - { name: value, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "本页 params 签名 key；必须存在" }
           - name: outbound
             type: _types.structures.list<_types.structures.object>
             required: true
-            description: "出边：本页哪个 close_page 动作 step 以哪个 returns 签名关闭本页"
+            min_items: 1
+            description: "出边：本页哪些 step 退出或关闭页面；navigate 用目标页 params 签名，close_page 用本页 returns 签名"
             item_fields:
-              - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "关闭本页的 close_page 动作 step ID" }
-              - { name: value, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "本页 returns 签名 key；必须存在" }
+              - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "退出或关闭本页的 step ID" }
+              - { name: value, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "navigate 为目标页 params 签名 key；close_page 为本页 returns 签名 key" }
       - name: topics
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -347,7 +348,7 @@ rules:
   - { id: page-action-effects, text: "views.navigate 的 target 必须是已存在的 route；refresh 的 target 必须是本页 sources key；navigate/open_page 的 input 必须覆盖目标页对应 params 签名的必填项，签名由 input id 唯一匹配", implemented_by: [ page-action-effects ] }
   - { id: page-params, text: "actions.params 名称唯一；actions.steps[].input 的 key 必须是 flow operation 参数且来源类型兼容，来源 nullable 不得放宽 operation 参数，operation 必填参数不得缺失（access_token 由 auth 注入，不需声明）；props.fields[].expr 必须是合法表达式且 field.<name> 引用同 widget 的字段", implemented_by: [ page-params ] }
   - { id: page-protocol, text: "actions.steps[].operation 必须是存在的 feature.flows operation；output 必须是 operation returns 的子集且类型兼容；页面引用的 operation 必须有且只有一个 HTTP protocol", implemented_by: [ page-protocol ] }
-  - { id: page-refs, text: "info.routes.inbound.action 必须是实际打开/跳转到本页的页面动作，value 必须命中本页 params key，且该动作的 step.input id 集合必须与 params[value] 完全一致；info.routes.outbound.action 必须是本页 close_page 动作 step，value 必须命中本页 returns key，且该 step.output id/type 必须与 returns[value] 完全一致；inbound/outbound 的 action 与 value 不得为空", implemented_by: [ page-refs ] }
+  - { id: page-refs, text: "info.routes.inbound.action 必须是实际打开/跳转到本页的页面动作，value 必须命中本页 params key，且该动作的 step.input id/type 必须与 params[value] 完全一致；非 not_found 页面 inbound 至少一条；info.routes.outbound.action 必须是本页退出 step：navigate 时 value 命中目标页 params key 且 step.input id/type 与目标 params[value] 一致，close_page 时 value 命中本页 returns key 且 step.output id/type 与 returns[value] 一致；inbound/outbound 的 action 与 value 不得为空", implemented_by: [ page-refs ] }
   - { id: page-lifecycle, text: "actions.steps[].errors 的 error 必须是存在的 platform.errors.*；kind=operations 的 errors 必须精确覆盖该 operation 全部 step errors 的错误闭包，每个错误都要给出 show；errors.sources 必须非空且 self 或存在的 flow operation；kind=broadcasts/views/when/content_provider 的 errors 必须为空", implemented_by: [ page-lifecycle ] }
   - { id: page-field-refs, text: "form.* 参数必须对应本页 edit=true 的 props field，且每个 edit=true 的 form field 必须被至少一个 step 输入消费；row.* 参数必须来自 table 的 row_click trigger；actions.*.errors 的 show=field 必须配合 errors.description 说明字段", implemented_by: [ page-field-refs ] }
   - { id: page-field-sensitivity, text: "解析到 data.entities.* 的 secret 字段时，props.fields 必须声明 secret: true 且 edit: true（仅允许作为输入）；secret 字段不得出现在 edit=false 的 props field 中", implemented_by: [ page-field-sensitivity ] }

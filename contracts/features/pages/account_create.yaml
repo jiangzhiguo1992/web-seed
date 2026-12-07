@@ -14,8 +14,9 @@ info:
   returns: {}
   routes:
     inbound:
-      - {action: feature.pages.account_list.actions.create, value: default}
-    outbound: []
+      - { action: feature.pages.account_list.actions.create, value: default }
+    outbound:
+      - { action: feature.pages.account_create.actions.submit.steps.navigate, value: default }
   topics: []
   inits: []
 ui:

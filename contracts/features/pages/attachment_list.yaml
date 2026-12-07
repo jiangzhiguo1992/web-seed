@@ -14,8 +14,12 @@ info:
   returns: {}
   routes:
     inbound:
-      - {action: feature.pages.attachment_detail.actions.delete, value: default}
-    outbound: []
+      - { action: feature.pages.account_detail.actions.open_attachments, value: default }
+      - { action: feature.pages.attachment_detail.actions.back, value: default }
+      - { action: feature.pages.attachment_detail.actions.delete, value: default }
+    outbound:
+      - { action: feature.pages.attachment_list.actions.back.steps.navigate, value: default }
+      - { action: feature.pages.attachment_list.actions.open_detail.steps.navigate, value: default }
   topics: []
   inits:
     - feature.pages.attachment_list.actions.load_list
@@ -26,6 +30,11 @@ ui:
       widget: _widgets.action.button.variants.primary
       triggers:
         - {event: click, action: feature.pages.attachment_list.actions.open_upload, summary: "上传附件"}
+    - id: back_btn
+      summary: "返回账号详情"
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - {event: click, action: feature.pages.attachment_list.actions.back, summary: "返回账号详情"}
   footer:
     - id: pager
       summary: "分页器：pager"
@@ -52,6 +61,7 @@ ui:
             - {description: "访问级别", name: visibility, type: data.enums.system.enums.attachment_visibility, nullable: true, edit: false}
             - {description: "创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false}
       triggers:
+        - {event: row_click, action: feature.pages.attachment_list.actions.open_detail, summary: "查看详情"}
         - {event: row_click, action: feature.pages.attachment_list.actions.delete, summary: "删除"}
 sources:
   list:
@@ -124,4 +134,32 @@ actions:
         output: []
         errors: []
         views: {kind: refresh, target: list}
+        goto: $end
+  open_detail:
+    summary: "查看附件详情"
+    params: []
+    returns: []
+    steps:
+      - id: navigate
+        kind: views
+        summary: "进入附件详情"
+        input:
+          - {id: id, value: row.id, description: "输入 id"}
+        output: []
+        errors: []
+        views: {kind: navigate, target: feature.routes.web-admin.attachment_detail}
+        goto: $end
+  back:
+    summary: "返回账号详情"
+    params: []
+    returns: []
+    steps:
+      - id: navigate
+        kind: views
+        summary: "返回账号详情"
+        input:
+          - {id: id, value: route.params.id, description: "输入 id"}
+        output: []
+        errors: []
+        views: {kind: navigate, target: feature.routes.web-admin.account_detail}
         goto: $end

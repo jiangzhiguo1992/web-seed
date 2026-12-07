@@ -13,8 +13,10 @@ info:
       - {id: id, type: _types.customs.id, required: true, description: "字典节点 ID"}
   returns: {}
   routes:
-    inbound: []
-    outbound: []
+    inbound:
+      - { action: feature.pages.dictionary_list.actions.open_detail, value: default }
+    outbound:
+      - { action: feature.pages.dictionary_detail.actions.delete.steps.navigate, value: default }
   topics: []
   inits:
     - feature.pages.dictionary_detail.actions.load_detail

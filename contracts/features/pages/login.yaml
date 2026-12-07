@@ -13,9 +13,10 @@ info:
   returns: {}
   routes:
     inbound:
-      - {action: feature.pages.current_account.actions.back_to_login, value: default}
-      - {action: feature.pages.current_account.actions.logout, value: default}
-    outbound: []
+      - { action: feature.pages.current_account.actions.back_to_login, value: default }
+      - { action: feature.pages.current_account.actions.logout, value: default }
+    outbound:
+      - { action: feature.pages.login.actions.submit.steps.navigate, value: default }
   topics: []
   inits: []
 ui:

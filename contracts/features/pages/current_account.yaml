@@ -8,11 +8,15 @@ info:
   name: current_account
   summary: "当前账号页"
   clients: [web-admin]
-  params: {}
+  params:
+    default: []
   returns: {}
   routes:
-    inbound: []
-    outbound: []
+    inbound:
+      - { action: feature.pages.account_list.actions.open_current_account, value: default }
+    outbound:
+      - { action: feature.pages.current_account.actions.back_to_login.steps.navigate, value: default }
+      - { action: feature.pages.current_account.actions.logout.steps.navigate, value: default }
   topics: []
   inits:
     - feature.pages.current_account.actions.load_current
