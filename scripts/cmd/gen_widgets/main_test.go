@@ -13,8 +13,8 @@ func TestRenderWidgets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(files) != 6 {
-		t.Fatalf("generated %d files, want 6", len(files))
+	if len(files) != 7 {
+		t.Fatalf("generated %d files, want 7", len(files))
 	}
 	flex := string(files[0].Body)
 	for _, want := range []string{"export type FlexDirection =", "export const FlexRow =", "export const FlexWidget ="} {
@@ -43,6 +43,12 @@ func TestRenderWidgets(t *testing.T) {
 	if strings.Contains(flex, "direction?:") {
 		t.Error("generated flex components must not expose a direction prop")
 	}
+	renderers := string(files[4].Body)
+	for _, want := range []string{"export const widgetRenderers =", "button: ButtonWidget", "detail: GenericWidget", "page: GenericWidget", "export const GenericWidget"} {
+		if !strings.Contains(renderers, want) {
+			t.Errorf("generated renderers.ts is missing %q", want)
+		}
+	}
 	second, err := render(root)
 	if err != nil {
 		t.Fatal(err)
@@ -50,6 +56,35 @@ func TestRenderWidgets(t *testing.T) {
 	for i := range files {
 		if !bytes.Equal(files[i].Body, second[i].Body) {
 			t.Fatalf("gen_widgets output %d is not deterministic", i)
+		}
+	}
+}
+
+func TestVariantComponentsComeFromContract(t *testing.T) {
+	doc, err := loadWidgets(filepath.Join("..", "..", "..", "contracts/_meta/_widgets.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"flex", "button", "table", "drawer"} {
+		widget, ok := findWidget(doc, name)
+		if !ok {
+			t.Fatalf("widget %s is missing", name)
+		}
+		if len(widget.Renders.Variants) == 0 {
+			t.Fatalf("widget %s has no renders.variants", name)
+		}
+	}
+}
+
+func TestFlexComponentUsesVariantComponents(t *testing.T) {
+	body := string(flexComponent(
+		[]string{"default", "row", "column", "col"},
+		[]string{"start", "center"},
+		map[string]string{"default": "RowX", "row": "RowX", "column": "ColumnX", "col": "ColX"},
+	))
+	for _, want := range []string{"export const RowX", "export const ColumnX", "export const ColX", "default: RowX", "column: ColumnX"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("flex output missing %q:\n%s", want, body)
 		}
 	}
 }

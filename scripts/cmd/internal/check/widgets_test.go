@@ -16,6 +16,8 @@ page:
   $description: "页面类型"
   page:
     $description: "页面根"
+    renders:
+      component: PageWidget
     placements: [page]
     interactive: false
     base:
@@ -24,6 +26,8 @@ layout:
   $description: "布局容器"
   section:
     $description: "区块"
+    renders:
+      component: SectionWidget
     placements: [page]
     variants:
       default:
@@ -31,6 +35,8 @@ layout:
         properties: { }
   flex:
     $description: "一维排列"
+    renders:
+      component: FlexWidget
     placements: [page]
     variants:
       default:
@@ -40,6 +46,8 @@ navigation:
   $description: "导航元素"
   breadcrumb:
     $description: "面包屑"
+    renders:
+      component: Breadcrumb
     placements: [page]
     variants:
       default:
@@ -49,6 +57,8 @@ input:
   $description: "输入元素"
   form:
     $description: "表单"
+    renders:
+      component: FormWidget
     placements: [page]
     variants:
       default:
@@ -58,6 +68,8 @@ display:
   $description: "数据展示元素"
   table:
     $description: "表格"
+    renders:
+      component: TableWidget
     placements: [page]
     variants:
       default:
@@ -67,6 +79,8 @@ feedback:
   $description: "反馈与浮层"
   alert:
     $description: "内联提示"
+    renders:
+      component: AlertWidget
     placements: [page]
     variants:
       default:
@@ -76,6 +90,8 @@ action:
   $description: "操作元素"
   button:
     $description: "按钮"
+    renders:
+      component: ButtonWidget
     placements: [page]
     variants:
       default:
@@ -302,6 +318,8 @@ func TestWidgetRegistryDuplicateWidgetAcrossGroups(t *testing.T) {
 func TestWidgetBehaviorVariantMustBeBackedByComponent(t *testing.T) {
 	old := `  button:
     $description: "按钮"
+    renders:
+      component: ButtonWidget
     placements: [page]
     variants:
       default:
@@ -343,12 +361,31 @@ func TestWidgetVariantsRejectEmptyValue(t *testing.T) {
 	}
 }
 
+func TestWidgetRendererMustBeExported(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, "component: ButtonWidget", "component: MissingWidget", 1)
+	root := t.TempDir()
+	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", body)
+	writeCapFile(t, root, "contracts/_meta/_styles.yaml", "id: meta.styles\n")
+	writeCapFile(t, root, "apps/web/packages/ui-kit/src/index.ts", "export const ExistingWidget = 1\n")
+	c := &Checker{root: root}
+	c.loadWidgetRegistry()
+	c.checkWidgetRenderers()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[page-widget-renderer]") || !strings.Contains(errs, `renders.component "MissingWidget" is not exported`) {
+		t.Fatalf("unknown renderer not reported:\n%s", errs)
+	}
+}
+
 func TestWidgetRegistryRejectsKeyNotSupportedByPlacements(t *testing.T) {
 	body := strings.Replace(widgetRegistryFixture, `  table:
     $description: "表格"
+    renders:
+      component: TableWidget
     placements: [page]
 `, `  table:
     $description: "表格"
+    renders:
+      component: TableWidget
     placements: [page]
     applies_to: [text]
 `, 1)
@@ -363,6 +400,8 @@ func TestWidgetRegistryRejectsKeyNotSupportedByPlacements(t *testing.T) {
 func TestWidgetRegistryRejectsControlOnlyVariants(t *testing.T) {
 	body := strings.Replace(widgetRegistryFixture, `  form:
     $description: "表单"
+    renders:
+      component: FormWidget
     placements: [page]
     variants:
       default:
@@ -370,6 +409,8 @@ func TestWidgetRegistryRejectsControlOnlyVariants(t *testing.T) {
         properties: { }
 `, `  form:
     $description: "表单"
+    renders:
+      component: FormWidget
     placements: [field_control]
     applies_to: [text]
     required_states: [hover]
@@ -390,9 +431,13 @@ func TestWidgetRegistryRejectsControlOnlyVariants(t *testing.T) {
 func TestWidgetRegistryRejectsRenderOnlySizes(t *testing.T) {
 	body := strings.Replace(widgetRegistryFixture, `  table:
     $description: "表格"
+    renders:
+      component: TableWidget
     placements: [page]
 `, `  table:
     $description: "表格"
+    renders:
+      component: TableWidget
     placements: [field_render]
     sizes:
       sm: { $description: "小", width: "{primitives.size.full}" }
@@ -408,8 +453,12 @@ func TestWidgetRegistryRejectsRenderOnlySizes(t *testing.T) {
 func TestWidgetRegistryKeyOrder(t *testing.T) {
 	body := strings.Replace(widgetRegistryFixture, `  section:
     $description: "区块"
+    renders:
+      component: SectionWidget
     placements: [page]
 `, `  section:
+    renders:
+      component: SectionWidget
     placements: [page]
     $description: "区块"
 `, 1)

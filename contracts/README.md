@@ -111,6 +111,7 @@ contracts/
 ├── features/                 # ③ 功能契约（面向用户）
 │   ├── routes.yaml           #   路由、菜单、布局
 │   ├── pages/<page>.yaml     #   页面：info、ui（widget/字段）、sources、actions
+│   ├── widgets.yaml          #   全局 widget 使用注册（页面引用 → widget/pages/variants）
 │   └── flows/<flow>.yaml     #   多条 pipelines + operation 的 input/output/steps（每步 rules） + 分层规则
 │
 ├── scenarios/                # ④ 验收证据（query / HTTP / 页面三层）

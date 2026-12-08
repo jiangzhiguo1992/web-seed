@@ -1820,6 +1820,7 @@
       "url": "widgets.input.input"
     },
     "renders": {
+      "badge": "widgets.display.badge",
       "boolean": "widgets.display.boolean",
       "date": "widgets.display.date",
       "text": "widgets.display.text"
@@ -2997,6 +2998,23 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "component": "ButtonWidget",
+          "props": {
+            "icon": "slot:default",
+            "label": "slot:default",
+            "size": "size"
+          },
+          "slots": [
+            "default"
+          ],
+          "variants": {
+            "default:block": "BlockButton",
+            "default:default": "TextButton",
+            "icon:block": "IconBlockButton",
+            "icon:default": "IconButton"
+          }
+        },
         "required_states": [
           "hover",
           "active",
@@ -3259,6 +3277,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "variants": {
           "attached": {
             "$description": "无间距的拼接按钮组。",
@@ -3311,6 +3337,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "button"
+        },
         "variants": {
           "default": {
             "$description": "默认切换按钮。",
@@ -3368,6 +3402,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "variants": {
           "default": {
             "$description": "连续面板。",
@@ -3419,6 +3461,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "component": "Avatar",
+          "props": {
+            "alt": "alt",
+            "fallback": "fallback",
+            "src": "src"
+          }
+        },
         "sizes": {
           "lg": {
             "$description": "大号。",
@@ -3459,8 +3509,19 @@
         },
         "interactive": false,
         "placements": [
-          "page"
+          "page",
+          "field_render"
         ],
+        "renders": {
+          "component": "Badge",
+          "props": {
+            "field": "slot:default",
+            "text": "slot:default"
+          },
+          "slots": [
+            "default"
+          ]
+        },
         "variants": {
           "accent": {
             "$description": "点缀色徽标；用于非状态强调。",
@@ -3529,7 +3590,15 @@
         },
         "placements": [
           "field_render"
-        ]
+        ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "span"
+        }
       },
       "carousel": {
         "$description": "轮播。",
@@ -3549,6 +3618,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "variants": {
           "default": {
             "$description": "水平滑动。",
@@ -3577,6 +3654,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "component": "Chart",
+          "props": {
+            "series": "series",
+            "source": "series",
+            "x": "labels"
+          }
+        },
         "sizes": {
           "$description": "图表高度档位；sm 用于仪表盘小卡，md 为默认，lg 用于主视图。",
           "fill": {
@@ -3613,7 +3698,15 @@
         },
         "placements": [
           "field_render"
-        ]
+        ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "span"
+        }
       },
       "detail": {
         "$description": "详情字段组。",
@@ -3628,6 +3721,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "variants": {
           "$description": "detail 配方的变体集合。",
           "card": {
@@ -3742,6 +3843,25 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "component": "TableWidget",
+          "props": {
+            "caption": "caption",
+            "density": "density",
+            "empty_text": "emptyText",
+            "fields": "columns",
+            "row_key": "rowKey",
+            "source": "rows"
+          },
+          "slots": [
+            "*"
+          ],
+          "variants": {
+            "default": "TableDefault",
+            "list": "TableList",
+            "tree": "TableTree"
+          }
+        },
         "required_states": [
           "hover",
           "focus-visible"
@@ -3789,6 +3909,14 @@
           "page",
           "field_render"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "p"
+        },
         "variants": {
           "body": {
             "$description": "页面正文；带测量宽度与正文字号。",
@@ -3831,6 +3959,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "ol"
+        },
         "variants": {
           "alternate": {
             "$description": "交错时间线。",
@@ -3869,6 +4005,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "variants": {
           "$description": "alert 配方的变体集合。",
           "default": {
@@ -3964,6 +4108,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "component": "Dialog",
+          "slots": [
+            "default",
+            "footer",
+            "trigger"
+          ]
+        },
         "variants": {
           "$description": "dialog 配方的变体集合。",
           "alert": {
@@ -4013,6 +4165,23 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "component": "DrawerWidget",
+          "props": {
+            "body": "slot:default",
+            "title": "title",
+            "trigger_label": "triggerLabel"
+          },
+          "slots": [
+            "*"
+          ],
+          "variants": {
+            "bottom": "DrawerBottom",
+            "default": "DrawerDefault",
+            "left": "DrawerLeft",
+            "right": "DrawerRight"
+          }
+        },
         "variants": {
           "bottom": {
             "$description": "底部抽屉。",
@@ -4076,6 +4245,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "variants": {
           "$description": "empty_state 配方的变体集合。",
           "default": {
@@ -4132,6 +4309,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "variants": {
           "default": {
             "$description": "默认悬停卡片。",
@@ -4160,6 +4345,13 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "component": "Popover",
+          "slots": [
+            "default",
+            "trigger"
+          ]
+        },
         "variants": {
           "confirm": {
             "$description": "确认气泡；带操作按钮的小浮层。",
@@ -4187,6 +4379,13 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "component": "Progress",
+          "props": {
+            "value": "value",
+            "variant": "variant"
+          }
+        },
         "variants": {
           "danger": {
             "$description": "失败进度。",
@@ -4219,6 +4418,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "variants": {
           "$description": "skeleton 配方的变体集合。",
           "button": {
@@ -4272,6 +4479,9 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "component": "Spinner"
+        },
         "sizes": {
           "lg": {
             "$description": "大号。",
@@ -4320,6 +4530,9 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "component": "Toast"
+        },
         "variants": {
           "$description": "toast 配方的变体集合。",
           "default": {
@@ -4384,6 +4597,12 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "component": "Tooltip",
+          "slots": [
+            "default"
+          ]
+        },
         "variants": {
           "default": {
             "$description": "默认工具提示。",
@@ -4425,6 +4644,14 @@
         "placements": [
           "field_control"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "input"
+        },
         "required_states": [
           "hover",
           "focus-visible",
@@ -4497,6 +4724,14 @@
         "placements": [
           "field_control"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "input"
+        },
         "required_states": [
           "hover",
           "focus-visible",
@@ -4576,6 +4811,14 @@
         "placements": [
           "field_control"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "required_states": [
           "hover",
           "focus-visible",
@@ -4650,6 +4893,13 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "component": "DatePicker",
+          "props": {
+            "max": "max",
+            "min": "min"
+          }
+        },
         "variants": {
           "calendar": {
             "$description": "内联日历；直接展示月视图。",
@@ -4685,6 +4935,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "variants": {
           "$description": "field 配方的变体集合。",
           "default": {
@@ -4715,6 +4973,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "variants": {
           "$description": "filters 配方的变体集合。",
           "default": {
@@ -4735,6 +5001,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "form"
+        },
         "variants": {
           "$description": "form 配方的变体集合。",
           "default": {
@@ -4812,6 +5086,14 @@
         "placements": [
           "field_control"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "input"
+        },
         "required_states": [
           "hover",
           "focus-visible",
@@ -4903,6 +5185,14 @@
         "placements": [
           "field_control"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "required_states": [
           "hover",
           "focus-visible",
@@ -4945,6 +5235,14 @@
         "placements": [
           "field_control"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "input"
+        },
         "required_states": [
           "hover",
           "focus-visible",
@@ -4987,6 +5285,14 @@
         "placements": [
           "field_control"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "required_states": [
           "hover",
           "focus-visible",
@@ -5047,6 +5353,13 @@
         "placements": [
           "field_control"
         ],
+        "renders": {
+          "component": "Select",
+          "props": {
+            "modelValue": "modelValue",
+            "options": "options"
+          }
+        },
         "required_states": [
           "hover",
           "focus-visible",
@@ -5087,6 +5400,14 @@
         "placements": [
           "field_control"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "input"
+        },
         "required_states": [
           "hover",
           "focus-visible",
@@ -5135,6 +5456,9 @@
           "page",
           "field_control"
         ],
+        "renders": {
+          "component": "Switch"
+        },
         "required_states": [
           "hover",
           "focus-visible",
@@ -5208,6 +5532,14 @@
         "placements": [
           "field_control"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "textarea"
+        },
         "required_states": [
           "hover",
           "focus-visible",
@@ -5264,6 +5596,14 @@
         "placements": [
           "field_control"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "required_states": [
           "hover",
           "focus-visible",
@@ -5306,6 +5646,14 @@
         "placements": [
           "field_control"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "required_states": [
           "hover",
           "focus-visible",
@@ -5344,6 +5692,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "variants": {
           "dashed": {
             "$description": "虚线分隔线。",
@@ -5381,6 +5737,18 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "component": "FlexWidget",
+          "slots": [
+            "default"
+          ],
+          "variants": {
+            "col": "FlexCol",
+            "column": "FlexColumn",
+            "default": "FlexRow",
+            "row": "FlexRow"
+          }
+        },
         "variants": {
           "$description": "flex 配方的变体集合。",
           "between": {
@@ -5469,6 +5837,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "responsive": {
           "lg": {
             "grid-columns": "3"
@@ -5521,6 +5897,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "section"
+        },
         "variants": {
           "$description": "section 配方的变体集合。",
           "aside": {
@@ -5607,6 +5991,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        },
         "variants": {
           "default": {
             "$description": "水平分栏。",
@@ -5660,6 +6052,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "nav"
+        },
         "variants": {
           "default": {
             "$description": "垂直锚点导航。",
@@ -5711,6 +6111,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "button"
+        },
         "variants": {
           "circle": {
             "$description": "圆形返回顶部按钮。",
@@ -5775,6 +6183,12 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "component": "Breadcrumb",
+          "props": {
+            "items": "items"
+          }
+        },
         "variants": {
           "default": {
             "$description": "默认面包屑。",
@@ -5848,6 +6262,12 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "component": "CommandPalette",
+          "props": {
+            "commands": "items"
+          }
+        },
         "variants": {
           "default": {
             "$description": "默认命令面板。",
@@ -5907,6 +6327,16 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "component": "DropdownMenu",
+          "props": {
+            "items": "items",
+            "label": "label"
+          },
+          "slots": [
+            "trigger"
+          ]
+        },
         "variants": {
           "default": {
             "$description": "默认下拉菜单。",
@@ -5979,6 +6409,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "nav"
+        },
         "required_states": [
           "hover",
           "focus-visible",
@@ -6017,6 +6455,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "nav"
+        },
         "variants": {
           "default": {
             "$description": "默认顶部导航栏。",
@@ -6040,6 +6486,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "header"
+        },
         "variants": {
           "default": {
             "$description": "默认页头。",
@@ -6107,6 +6561,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "nav"
+        },
         "required_states": [
           "hover",
           "focus-visible",
@@ -6140,6 +6602,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "aside"
+        },
         "variants": {
           "default": {
             "$description": "默认侧边菜单栏。",
@@ -6181,6 +6651,14 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "ol"
+        },
         "variants": {
           "default": {
             "$description": "水平步骤条。",
@@ -6258,6 +6736,12 @@
         "placements": [
           "page"
         ],
+        "renders": {
+          "component": "Tabs",
+          "props": {
+            "tabs": "tabs"
+          }
+        },
         "variants": {
           "default": {
             "$description": "底线指示。",
@@ -6320,7 +6804,15 @@
         "interactive": false,
         "placements": [
           "page"
-        ]
+        ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "div"
+        }
       }
     }
   }

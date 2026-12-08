@@ -12,6 +12,7 @@
 | `routes.yaml` | 按 client 分组的静态路由、redirects 与 not_found | Vue Router 配置、菜单数据 |
 | `pages/<page>.yaml` | `info`（名称/入参/出参/路由引用/topic 引用/初始化动作），标题在顶层 `summary`、`sources`（具名来源 → actions/widgets）、`ui`（五槽位 widget）、`actions.steps`（交互与协议）；全局 topic 注册在 `topics.yaml` | 页面骨架、query 类型、表单校验、testid |
 | `topics.yaml` | 全局 topic 注册：payload、publishers、subscribers | topic 静态校验、页面 topic 双向核对 |
+| `widgets.yaml` | 全局 widget 使用注册：由 `make gen-widget-usage` 生成，按 `_widgets` 的组/条目全量镜像 `renders/placements/variants`，汇总 `used_variants/pages`，并登记 ui-kit `components`（kind/path/used_by） | widget 使用静态校验、页面 `ui` 双向核对、组件清单 |
 | `flows/<flow>.yaml` | `info`（clients/pages/protocols/pipelines）与业务 `operations`、operation 的 `params/returns/steps`、内嵌软规则 | 动作编排、错误清单、调用闭包 |
 
 **规则不单独成目录**：规则内嵌在 `flows/*.yaml` 的 `rules:`，是 `id + summary + used_by` 的软约束索引；`summary` 是面向人和 AI 的业务语义，不参与结构校验。硬约束由 `steps[].errors`、`cap.services` steps 与 scenario 承载。`cap.services` 通过 service step 的 `rules` 引用 `feature.flows.<flow>.rules.<rule>`；规则与 operation 的 `used_by` 由 `gen-graph` 写回。
@@ -27,6 +28,8 @@ pages.sources.<key>.actions[].action ─> pages.actions → feature.flows operat
 pages.sources.<key>.widgets ──────> ui 完整路径（含父级 children）
 pages.info.routes ────────────────> 由 gen-graph 从 routes / views.kind / broadcasts 推导（写回、禁手写）
 pages.info.topics.consumer / actions.steps.broadcasts ─> topics.yaml.publishers/subscribers
+pages.ui.widget ────────────────────────────────> widgets.yaml.widgets[group][widget].pages/used_variants
+_widgets.<group>.<widget>.renders ─────────────> widgets.yaml.widgets[group][widget].renders
 flows.operations[].steps[].rules[].rule ───> flows.rules
 flows.operations[].steps[].rules[].implemented_by ─> [cap.services.<file>.services.<service>.steps.<step>, ...]（backend step，全部直接实现步，gen-graph 写回）
 flows.operations[].steps[].rules[].implemented_by ─> [self]（本地 frontend step）或 callee step（调用其他 operation）
@@ -133,7 +136,7 @@ actions:
 
 - `ui` 固定五个槽位 `header/footer/nav/aside/body`，全部必填；只有 `body` 必须非空。渲染顺序固定为 `header → footer → nav → aside → body`。
 - widget 字段顺序为 `id → summary → widget → visible → on_created → on_destroyed → on_refreshed → props → triggers → container → children`。
-- `widget` 必须是 `_widgets.<group>.<widget>.variants.<variant>` 完整引用；变体必须由 `_widgets.yaml` 声明，同一轴只能选一个变体。
+- `widget` 必须是 `_widgets.<group>.<widget>.variants.<variant>` 完整引用；变体必须由 `_widgets.yaml` 声明，同一轴只能选一个变体。`widgets.yaml` 由 `make gen-widget-usage` 生成，按 `_widgets` 的组/条目全量镜像 `renders/placements/variants`，汇总 `used_variants` 与 `pages`，并用 `components` 登记 ui-kit 全部 SFC/generated 组件（kind/path/used_by）；未被页面使用的条目也必须列出，两项为空。
 - `props` 是 list：每条 `bind + type + fields`。`fields[]` 必填 `description/name/type/nullable`，可选 `default/expr/edit/autocomplete/secret`；`edit` 缺省 false。没有 `values`、`label`、`widget`、`enum`、`render`、`minLength`、`maxLength`。
 - `triggers[]` = `{event, action, enable?, summary}`；`event` 是物理交互（`click/double_click/long_press/drag/scroll/row_click`），由目标 widget 在 `_widgets` 声明；`action`/`enable` 是动作完整 ID。`enable` 动作必须声明 boolean `enabled` returns，`visible` 动作必须声明 boolean `visible` returns。
 - `container` 是对象 `{scroll, overflow, stretch, items}`：`scroll` 为 `none/vertical/horizontal/both`，`overflow` 为 `clip/visible`，`stretch` 为 boolean；`items[]` = `{id, layout}`，`layout` 必填，items 必须与 `children` 一一对应；`container` 与 `children` 必须成对出现。`gen_pages` 把 `scroll`/`overflow`/`stretch` 渲染为内联样式，`layout` 渲染为子项 `data-layout`。

@@ -39,9 +39,12 @@ var sharedFiles = map[string]bool{
 	"styles.go":      true,
 	"sensitivity.go": true, "storage.go": true, "tables.go": true,
 	"targets.go": true, "typevocab.go": true, "util.go": true, "validate.go": true, "when.go": true,
-	"step_fields.go":   true,
-	"widget_order.go":  true,
-	"pages_support.go": true, "topics.go": true, "clients.go": true, "flow_ops.go": true,
+	"step_fields.go":      true,
+	"widget_order.go":     true,
+	"widget_usage.go":     true,
+	"widget_interface.go": true,
+	"widget_renderers.go": true,
+	"pages_support.go":    true, "topics.go": true, "clients.go": true, "flow_ops.go": true,
 }
 
 // TestCheckerFilesAreClassified 防止新增 checker 文件绕过领域归属。

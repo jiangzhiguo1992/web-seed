@@ -314,13 +314,13 @@ func TestThemeJSONSections(t *testing.T) {
 		t.Errorf("fields.controls[text] = %v", controlsMapping["text"])
 	}
 	rendersMapping, _ := fields["renders"].(map[string]any)
-	for _, name := range []string{"text", "boolean", "date"} {
+	for _, name := range []string{"text", "badge", "boolean", "date"} {
 		if rendersMapping[name] != "widgets.display."+name {
 			t.Errorf("fields.renders[%s] = %v", name, rendersMapping[name])
 		}
 	}
-	if len(rendersMapping) != 3 {
-		t.Errorf("fields.renders must contain text/boolean/date, got %v", rendersMapping)
+	if len(rendersMapping) != 4 {
+		t.Errorf("fields.renders must contain text/badge/boolean/date, got %v", rendersMapping)
 	}
 	if _, ok := payload["field_mapping"]; ok {
 		t.Error("field_mapping must be merged into fields")

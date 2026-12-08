@@ -14,6 +14,115 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// addPageWidgetUsage 把新页面用到的 widget 合并进临时仓库的 features/widgets.yaml，
+// 模拟开发者新增页面后同步全局使用注册表的动作。只改 Node，保留原有引号与排版。
+func addPageWidgetUsage(t *testing.T, root string, page []byte) {
+	t.Helper()
+	var pageDoc map[string]any
+	if err := yaml.Unmarshal(page, &pageDoc); err != nil {
+		t.Fatalf("parse page scaffold: %v", err)
+	}
+	pageID, _ := pageDoc["id"].(string)
+	if pageID == "" {
+		t.Fatal("page scaffold has no id")
+	}
+	ui, _ := pageDoc["ui"].(map[string]any)
+	refs := map[string]map[string]bool{}
+	var walk func([]any)
+	walk = func(items []any) {
+		for _, raw := range items {
+			item, _ := raw.(map[string]any)
+			if item == nil {
+				continue
+			}
+			ref, _ := item["widget"].(string)
+			parts := strings.Split(ref, ".")
+			if len(parts) >= 5 && parts[0] == "_widgets" {
+				key := parts[1] + "." + parts[2]
+				if refs[key] == nil {
+					refs[key] = map[string]bool{}
+				}
+				for _, variant := range parts[4:] {
+					refs[key][variant] = true
+				}
+			}
+			children, _ := item["children"].([]any)
+			walk(children)
+		}
+	}
+	for _, slot := range []string{"header", "footer", "nav", "aside", "body"} {
+		items, _ := ui[slot].([]any)
+		walk(items)
+	}
+
+	path := filepath.Join(root, "contracts/features/widgets.yaml")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read widgets.yaml: %v", err)
+	}
+	var doc yaml.Node
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		t.Fatalf("parse widgets.yaml: %v", err)
+	}
+	widgetsNode := yamlMappingValue(&doc, "widgets")
+	for key, variants := range refs {
+		group, widget, ok := strings.Cut(key, ".")
+		if !ok {
+			t.Fatalf("bad widget key %s", key)
+		}
+		groupNode := yamlMappingValue(widgetsNode, group)
+		widgetNode := yamlMappingValue(groupNode, widget)
+		if widgetNode == nil {
+			t.Fatalf("widgets.yaml is missing %s", key)
+		}
+		appendYAMLString(yamlMappingValue(widgetNode, "pages"), pageID)
+		usedNode := yamlMappingValue(widgetNode, "used_variants")
+		for variant := range variants {
+			appendYAMLString(usedNode, variant)
+		}
+	}
+	out, err := yaml.Marshal(&doc)
+	if err != nil {
+		t.Fatalf("marshal widgets.yaml: %v", err)
+	}
+	if err := os.WriteFile(path, out, 0o644); err != nil {
+		t.Fatalf("write widgets.yaml: %v", err)
+	}
+}
+
+func yamlMappingValue(node *yaml.Node, key string) *yaml.Node {
+	if node == nil {
+		return nil
+	}
+	if node.Kind == yaml.DocumentNode {
+		if len(node.Content) == 0 {
+			return nil
+		}
+		node = node.Content[0]
+	}
+	if node.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		if node.Content[i].Value == key {
+			return node.Content[i+1]
+		}
+	}
+	return nil
+}
+
+func appendYAMLString(seq *yaml.Node, value string) {
+	if seq == nil || seq.Kind != yaml.SequenceNode {
+		return
+	}
+	for _, item := range seq.Content {
+		if item.Value == value {
+			return
+		}
+	}
+	seq.Content = append(seq.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: value})
+}
+
 func tableSchemaForTest() *contractspec.Schema {
 	return &contractspec.Schema{Contract: "data.tables",
 		Targets: contractspec.Targets{Dir: "contracts/data/tables", Glob: "*.yaml", ID: "data.tables.<file>"},
@@ -208,6 +317,7 @@ actions:
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	addPageWidgetUsage(t, tmp, []byte(page))
 
 	snap, err := graph.Compute(tmp)
 	if err != nil {
@@ -370,6 +480,7 @@ actions:
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	addPageWidgetUsage(t, tmp, []byte(page))
 
 	service := `id: cap.services.scaffold
 summary: "脚手架服务"
@@ -563,6 +674,7 @@ func TestFeaturePageScaffoldCheck(t *testing.T) {
 	if err := os.WriteFile(pagePath, page, 0o644); err != nil {
 		t.Fatal(err)
 	}
+	addPageWidgetUsage(t, tmp, page)
 
 	indexPath := filepath.Join(tmp, "contracts/index.yaml")
 	indexBytes, err := os.ReadFile(indexPath)
@@ -634,6 +746,7 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 		if err := os.WriteFile(path, b, 0o644); err != nil {
 			t.Fatal(err)
 		}
+		addPageWidgetUsage(t, tmp, b)
 		id := schema.Targets.FileID(tc.name + ".yaml")
 		entries += fmt.Sprintf("  - { id: %s, path: features/pages/%s.yaml, summary: \"临时页面\", consumers: [web/admin], enforcement: review-only, stability: draft }\n", id, tc.name)
 	}

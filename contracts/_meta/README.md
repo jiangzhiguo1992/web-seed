@@ -22,12 +22,13 @@
 | `cap.events.yaml` | 异步 topic（publish/subscribe）与 crons/dispatches |
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定 |
-| `_widgets.yaml` | 前端 widget 与字段配方契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个条目同时承载结构（`props` 的 name/kind/required、`triggers` 的触发通道、`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。每个条目用 `placements` 声明使用面（仅 `page`）；页面 widget 条目新增 `props`/`triggers`；字段控件/展示条目的 `applies_to` 保持原样；嵌套只允许 `container: {scroll, overflow, stretch, items: [{id, layout}]}` + `children`，items 与 children 必须一一对应；slot composition 不进入 widget 词汇。页面只能从这里声明的 props/triggers/variants 中选择，引用必须写成 `_widgets.<group>.<widget>.variants.<variant>...`；越界直接报错。 |
+| `_widgets.yaml` | 前端 widget 与字段配方契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个条目必须声明 `renders`：`component`（Vue 组件名）、`props`（页面属性 → 组件 prop/slot 映射）、`slots`、结构性 `variants`；`GenericWidget` 用 `tag` + `attrs: true`，`gen_widgets` 据此生成 `widgetRenderers`/`widgetTags` 与结构组件；条目同时承载结构（`props` 的 name/kind/required、`triggers` 的触发通道、`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。每个条目用 `placements` 声明使用面（`page`/`field_control`/`field_render`）；页面 widget 条目新增 `props`/`triggers`；字段控件/展示条目的 `applies_to` 同时被 `gen_styles` 与 `gen_pages` 消费；嵌套只允许 `container: {scroll, overflow, stretch, items: [{id, layout}]}` + `children`，items 与 children 必须一一对应；slot composition 不进入 widget 词汇。页面只能从这里声明的 props/triggers/variants 中选择，引用必须写成 `_widgets.<group>.<widget>.variants.<variant>...`；越界直接报错。`renders` 由 `gen_widgets` 生成 `widgetRenderers`/`widgetTags` 注册表，`gen_pages` 按该注册表与标签渲染。 |
 | `_styles.yaml` | 前端全局样式契约：内部原始值（`primitives`）、语义角色（`semantics`）、品牌配色（`brands`）、主题（`themes`）、配方属性词汇（`vocabularies`）与无障碍；`primitives`/`semantics` 可被 `_widgets` 的组件/字段配方引用；`themes` 只做解析上下文；外部实现只能引用 `semantics` 与 `ui-*`。组件与字段配方全部在 `_widgets.yaml` |
 | `scenario.tables.yaml` | 数据层验收：query 入参 → 返回 → 表数据变化 |
 | `scenario.protocols.http.yaml` | 协议层验收：operation → 请求/响应 → 表数据变化，并引用 tables 场景 |
 | `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/sources → 表数据，并引用 protocols 场景 |
 | `feature.topics.yaml` | 全局 topic 注册：payload、publishers、subscribers；页面 `info.topics` 只引用并声明 consumer |
+| `feature.widgets.yaml` | 全局 widget 使用注册：由 `make gen-widget-usage` 从 `_widgets` + 页面 `ui` 生成；按组/条目全量镜像 `renders/placements/variants` 并汇总 `used_variants/pages`；`components` 登记 ui-kit 全部 SFC/generated 组件及 `used_by` |
 | `feature.pages.yaml` | 页面契约：info（名称、标题、clients、入参/出参、routes、topics、inits）、sources（具名来源 → actions/widgets）、五槽位 ui（header/footer/nav/aside/body）、widget props/triggers/container/children、actions.params/returns/steps（operations/actions/broadcasts/views/when/providers）；widget 递归节点定义在 `nodes.page_widget` |
 | `feature.routes.yaml` | 路由；顶层按 client 分组，route/page 引用 |
 | `feature.flows.yaml` | 用户功能流程：多条 pipelines 路径、operation 的 input/output/steps（每步 rules、when/goto）、分层规则；页面通过 actions.steps[kind=operations] 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
@@ -130,7 +131,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | `make contract-check` | 结构 / ID / 约束 / 索引 / 引用 / owner / 数据流 / 类型级规则 / service.used_by 与 gates[].implemented_by 对账 / 样式（基础值 / 语义颜色 / 品牌配色 / 属性词汇 / 引用 / 主题 / 配方 / 覆盖率 / 对比度） |
 | `make audit-types` | 审计全部契约 `type` 键：`_types.*` / 外部引用 / 显式例外，输出计数并以非零退出码报告裸类型 |
 | `make audit-meta-text` | 审计 `_meta` 规则文本中的字段路径与已移除词汇；只做提示，不进入 CI 闸门 |
-| `make check-index` | 校验 index 全类型登记及 renderer/targets ID 一致 |
+| `make check-index` | 校验 index 全类型登记及组件/targets ID 一致 |
 | `make gen-model` | 生成 Go 模型（`apps/api/internal/generated/model`）与 TS 模型（`apps/web/packages/api-client/src/generated/model.ts`） |
 | `make gen` | 生成 DDL / OpenAPI（HTTP + `cap.events` payload components）/ Go/TS 模型 / 错误文档 / 场景 / 样式 |
 | `make gen-check` | 校验全部生成物最新 |

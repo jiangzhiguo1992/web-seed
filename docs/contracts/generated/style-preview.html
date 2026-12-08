@@ -2881,6 +2881,17 @@
     letter-spacing: var(--tracking-normal);
     line-height: var(--leading-heading);
   }
+  .ui-render-badge {
+    align-items: center;
+    background-color: var(--color-surface-subtle);
+    display: inline-flex;
+    font-size: var(--primitive-font-size-xs);
+    font-weight: var(--primitive-font-weight-medium);
+    color: var(--color-text-default);
+    padding-inline: var(--primitive-space-2);
+    padding-block: var(--primitive-space-1);
+    border-radius: var(--primitive-radius-full);
+  }
   .ui-render-boolean {
     align-items: center;
     display: inline-flex;
@@ -5129,6 +5140,7 @@
 <label class="ui-field ui-field--inline"><input class="ui-radio" type="radio" name="r" checked><span class="ui-text-label">单选框</span></label>
 </div></section>
 <section class="preview-section"><h2 class="ui-text-heading-2">字段渲染</h2><div class="row">
+<span class="ui-render-badge">badge</span>
 <span class="ui-render-boolean">是</span>
 <span class="ui-render-date">2026-11-27</span>
 <span class="ui-render-text">文本</span>

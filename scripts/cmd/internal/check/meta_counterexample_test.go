@@ -15,7 +15,7 @@ func TestMetaCounterexampleMatrix(t *testing.T) {
 	types := []string{
 		"data.tables", "data.enums", "data.entities", "data.queries", "data.storage",
 		"cap.services", "cap.events", "cap.lifecycles", "cap.protocols.http",
-		"feature.flows", "feature.pages", "feature.routes", "feature.topics",
+		"feature.flows", "feature.pages", "feature.routes", "feature.topics", "feature.widgets",
 		"project",
 	}
 	for _, typ := range types {
@@ -80,7 +80,7 @@ func TestMetaNestedCounterexampleMatrix(t *testing.T) {
 	types := []string{
 		"data.tables", "data.enums", "data.entities", "data.queries", "data.storage",
 		"cap.services", "cap.events", "cap.lifecycles", "cap.protocols.http",
-		"feature.flows", "feature.pages", "feature.routes", "feature.topics",
+		"feature.flows", "feature.pages", "feature.routes", "feature.topics", "feature.widgets",
 		"project",
 	}
 	for _, typ := range types {

@@ -124,17 +124,13 @@ func TestStyleRegistryCoversCommonControls(t *testing.T) {
 		}
 	}
 	renders := doc.FieldRenders()
-	for _, name := range []string{"text", "boolean", "date"} {
+	for _, name := range []string{"text", "badge", "boolean", "date"} {
 		if _, ok := renders[name]; !ok {
 			t.Errorf("_widgets.display.%s render is missing", name)
 		}
 	}
-	for name := range renders {
-		switch name {
-		case "text", "boolean", "date":
-		default:
-			t.Errorf("_widgets.display.%s must not be a field render", name)
-		}
+	if len(renders) != 4 {
+		t.Errorf("field renders = %v, want text/badge/boolean/date", renders)
 	}
 	for _, name := range []string{"display", "heading-1", "body", "body-sm", "label", "caption", "code", "button"} {
 		if _, ok := doc.Typography[name]; !ok {
@@ -663,6 +659,11 @@ func TestPageWidgetSharedBlockRequiresVariant(t *testing.T) {
 	root, _ := styleTestRoot(t)
 	mutateWidgets(t, root, `  page:
     $description: "页面容器：默认背景、正文颜色与字体。"
+    renders:
+      component: GenericWidget
+      tag: div
+      attrs: true
+      slots: [ default ]
     placements: [ page ]
     interactive: false
     base:`, `  page:
@@ -682,6 +683,11 @@ func TestRenderOnlyWidgetRejectsVariants(t *testing.T) {
 	root, _ := styleTestRoot(t)
 	mutateWidgets(t, root, `  text:
     $description: "默认文本；页面正文与字段展示共用。"
+    renders:
+      component: GenericWidget
+      tag: p
+      attrs: true
+      slots: [ default ]
     placements: [ page, field_render ]`, `  text:
     $description: "默认文本；页面正文与字段展示共用。"
     placements: [field_render]`)

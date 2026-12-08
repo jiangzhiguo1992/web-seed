@@ -127,6 +127,7 @@ type pagePropField struct {
 	Secret       bool   `yaml:"secret" json:"secret,omitempty"`
 	Render       string `yaml:"-" json:"-"`
 	Enum         string `yaml:"-" json:"-"`
+	Control      string `yaml:"-" json:"-"`
 }
 
 type pageWidget struct {

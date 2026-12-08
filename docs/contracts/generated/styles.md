@@ -637,7 +637,7 @@
 | `navigation` | `anchor` | page | false | default, horizontal |  |  | item |
 | `display` | `avatar` | page | false | default | lg, md, sm |  | image |
 | `navigation` | `back_top` | page | true | circle, default |  |  |  |
-| `display` | `badge` | page | false | accent, danger, default, info, primary, secondary, success, warning |  |  |  |
+| `display` | `badge` | page, field_render | false | accent, danger, default, info, primary, secondary, success, warning |  |  |  |
 | `display` | `boolean` | field_render | false |  |  |  |  |
 | `navigation` | `breadcrumb` | page | false | default |  |  | item |
 | `action` | `button` | page | true | accent, block, danger, default, ghost, icon, link, primary, secondary, support | lg, md, sm, xl | hover, active, focus-visible, disabled, loading |  |
@@ -757,6 +757,7 @@
 
 | field_render 条目 | 属性 |
 |---|---|
+| `badge` | align-items=center; background={semantics.color.surface.subtle}; display=inline-flex; font-size={primitives.font.size.xs}; font-weight={primitives.font.weight.medium}; foreground={semantics.color.text.default}; padding-x={primitives.space.2}; padding-y={primitives.space.1}; radius={primitives.radius.full} |
 | `boolean` | align-items=center; display=inline-flex; font-size={primitives.font.size.sm}; foreground={semantics.color.text.default}; gap={primitives.space.1} |
 | `date` | font-size={primitives.font.size.xs}; foreground={semantics.color.text.muted} |
 | `text` | font-size={primitives.font.size.sm}; foreground={semantics.color.text.default} |

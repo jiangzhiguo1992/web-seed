@@ -52,7 +52,7 @@ var aliasRoots = map[string]bool{
 	"then": true, "widget": true, "entity": true, "brand": true, "theme": true,
 	"protocols": true, "components": true, "body": true, "header": true, "response": true,
 	"request": true, "status": true, "content": true, "schema": true, "http_conventions": true,
-	"basics": true, "customs": true, "structures": true, "schemas": true,
+	"basics": true, "customs": true, "structures": true, "schemas": true, "renders": true,
 }
 
 var specKeys = map[string]bool{

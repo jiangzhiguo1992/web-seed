@@ -5,7 +5,7 @@ APP_API := apps/api
 
 .PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools lint-web-styles lint-web-boundaries typecheck \
         gen gen-openapi gen-db gen-db-check gen-api-client gen-api-client-check gen-openapi-types gen-openapi-types-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-check gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-async gen-async-check gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
-        gen-rule-ids check-rule-ids gen-flow-closure gen-flow-closure-check gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check coverage-api audit-types audit-meta-text dev api-dev web-dev compose-up compose-down doctor derive derive-smoke check-docs check-index
+        gen-rule-ids check-rule-ids gen-flow-closure gen-flow-closure-check gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check coverage-api audit-types audit-meta-text dev api-dev web-dev compose-up compose-down doctor derive derive-smoke check-docs check-index
 
 help: ## 显示可用目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -55,7 +55,9 @@ lint-web-boundaries: ## 页面不得绕过生成页面直接使用 ui-kit/class/
 typecheck: ## 前端类型检查
 	pnpm -C apps/web -r --if-present typecheck
 
-gen: contract-check ## 重新生成契约产物
+gen: ## 重新生成契约产物
+	$(MAKE) gen-widget-usage
+	$(MAKE) contract-check
 	@echo "gen: 生成契约产物"
 	$(MAKE) gen-graph
 	$(MAKE) gen-model
@@ -93,7 +95,14 @@ gen-check: ## 校验全部生成物最新
 	$(MAKE) gen-check-core
 	$(MAKE) gen-rule-tests-check
 
+gen-widget-usage: ## _widgets + 页面 ui → contracts/features/widgets.yaml
+	cd scripts/cmd && go run ./gen_widget_usage -root "$(CURDIR)"
+
+gen-widget-usage-check: ## 校验全局 widget 使用注册是否最新
+	cd scripts/cmd && go run ./gen_widget_usage -root "$(CURDIR)" -check
+
 gen-check-core: ## 校验除规则测试映射外的生成物
+	$(MAKE) gen-widget-usage-check
 	$(MAKE) gen-graph-check
 	$(MAKE) gen-model-check
 	$(MAKE) gen-errors-check

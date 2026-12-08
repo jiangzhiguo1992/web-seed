@@ -264,6 +264,7 @@ func (c *Checker) run() {
 	c.checkConfigEnv()
 	c.checkWebDeps()
 	c.checkFeaturePages()
+	c.checkFeatureWidgets()
 	c.checkFeatureTopics()
 	c.checkStyles()
 	c.checkFeatureFlows()

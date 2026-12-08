@@ -162,6 +162,7 @@ var knownRuleIDs = map[string]bool{
 	"page-widget-binds":           true,
 	"page-widget-ref":             true,
 	"page-widget-registry":        true,
+	"page-widget-renderer":        true,
 	"page-widget-shape":           true,
 	"permission-code-shape":       true,
 	"physical-name-unique":        true,
@@ -317,4 +318,8 @@ var knownRuleIDs = map[string]bool{
 	"table-scenario-structure":    true,
 	"topic-structure":             true,
 	"versioning-refs":             true,
+	"widget-component-registry":   true,
+	"widget-registry-mirror":      true,
+	"widget-render-interface":     true,
+	"widget-usage-coverage":       true,
 }

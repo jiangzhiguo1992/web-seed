@@ -2881,6 +2881,17 @@
     letter-spacing: var(--tracking-normal);
     line-height: var(--leading-heading);
   }
+  .ui-render-badge {
+    align-items: center;
+    background-color: var(--color-surface-subtle);
+    display: inline-flex;
+    font-size: var(--primitive-font-size-xs);
+    font-weight: var(--primitive-font-weight-medium);
+    color: var(--color-text-default);
+    padding-inline: var(--primitive-space-2);
+    padding-block: var(--primitive-space-1);
+    border-radius: var(--primitive-radius-full);
+  }
   .ui-render-boolean {
     align-items: center;
     display: inline-flex;

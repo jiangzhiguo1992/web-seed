@@ -252,7 +252,7 @@ func TestRenderWidgetFunctionConsumesFlexVariants(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`h(FlexWidget, { variant: "row", align: "between", wrap: true })`} {
+	for _, want := range []string{`renderWidget('flex', { variant: "row", align: "between", wrap: true })`} {
 		if !strings.Contains(source, want) {
 			t.Errorf("generated flex is missing %q: %s", want, source)
 		}
@@ -355,7 +355,7 @@ func TestPageComponentTextUsesInfoSummary(t *testing.T) {
 				{ID: "title", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}},
 			},
 		},
-	}, nil, nil, true, nil)
+	}, nil, nil, nil, true, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -383,7 +383,7 @@ func TestPageComponentUsesSlotOrder(t *testing.T) {
 			Body:   []pageWidget{{ID: "copy", Widget: "_widgets.display.text.variants.body", Variant: "body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}}},
 		},
 		Action: map[string]pageAction{"go": {Summary: "返回"}},
-	}, nil, nil, false, nil)
+	}, nil, nil, nil, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -401,7 +401,7 @@ func TestPageComponentRejectsDuplicateWidgetID(t *testing.T) {
 			Body:   []pageWidget{{ID: "title", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}}},
 			Footer: []pageWidget{{ID: "title", Widget: "_widgets.action.button.variants.secondary", Triggers: []pageTrigger{{Event: "click", Action: "go", Summary: "返回"}}}},
 		},
-	}, nil, nil, false, nil)
+	}, nil, nil, nil, false, nil)
 	if err == nil || !strings.Contains(err.Error(), "duplicate widget id title") {
 		t.Fatalf("duplicate widget id must fail generation, got %v", err)
 	}
@@ -413,7 +413,7 @@ func TestPageComponentRequiresBody(t *testing.T) {
 		UI: pageUI{
 			Footer: []pageWidget{{ID: "back", Widget: "_widgets.action.button.variants.secondary", Triggers: []pageTrigger{{Event: "click", Action: "go", Summary: "返回"}}}},
 		},
-	}, nil, nil, false, nil)
+	}, nil, nil, nil, false, nil)
 	if err == nil || !strings.Contains(err.Error(), "ui.body must be non-empty") {
 		t.Fatalf("empty body must fail generation, got %v", err)
 	}
@@ -605,7 +605,7 @@ func TestPageComponentEmitsItemsWithoutWidgetStates(t *testing.T) {
 			{ID: "account_tabs", Widget: "_widgets.navigation.tabs.variants.default"},
 			{ID: "hidden", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}},
 		}},
-	}, nil, nil, true, nil)
+	}, nil, nil, nil, true, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -660,7 +660,7 @@ func TestFormWidgetFiltersNonEditableFields(t *testing.T) {
 			Triggers: []pageTrigger{{Event: "click", Action: "feature.pages.x.actions.submit", Summary: "submit"}},
 		}}},
 		Action: map[string]pageAction{"submit": {Summary: "submit", Steps: []pageStep{{ID: "call", Kind: "when", Summary: "x", Goto: "$end"}}}},
-	}, nil, nil, false, nil)
+	}, nil, nil, nil, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -670,5 +670,32 @@ func TestFormWidgetFiltersNonEditableFields(t *testing.T) {
 	}
 	if strings.Contains(got, `fieldBlock("readonly")`) {
 		t.Fatalf("form rendered non-editable field: %s", got)
+	}
+}
+
+func TestFieldControlWidgetUsesAppliesToKinds(t *testing.T) {
+	controls := map[string]string{
+		"text": "input", "string": "input", "select": "select", "switch": "switch",
+		"password": "input", "otp": "otp", "date": "input", "number": "input", "email": "input", "tel": "input",
+	}
+	cases := []struct {
+		field pagePropField
+		want  string
+	}{
+		{pagePropField{Type: "data.enums.account.enums.account_status"}, "select"},
+		{pagePropField{Type: "_types.basics.boolean"}, "switch"},
+		{pagePropField{Type: "_types.basics.string", Secret: true}, "password"},
+		{pagePropField{Type: "_types.basics.string", Autocomplete: "one-time-code", Secret: true}, "password"},
+		{pagePropField{Type: "_types.basics.string", Autocomplete: "one-time-code"}, "otp"},
+		{pagePropField{Name: "email", Type: "_types.basics.string"}, "email"},
+		{pagePropField{Name: "phone", Type: "_types.basics.string"}, "tel"},
+		{pagePropField{Type: "_types.basics.timestamp.long"}, "date"},
+		{pagePropField{Type: "_types.basics.integer.32"}, "number"},
+		{pagePropField{Type: "_types.basics.string"}, "text"},
+	}
+	for _, tc := range cases {
+		if got := fieldControlWidget(tc.field, controls); got != tc.want {
+			t.Errorf("fieldControlWidget(%+v) = %q, want %q", tc.field, got, tc.want)
+		}
 	}
 }

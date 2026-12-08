@@ -6,6 +6,7 @@ package styles
 // focus/disabled/loading 只在 variant 循环内生成，所以 checker 还要求条目至少有一个 variant。
 var widgetPageFields = map[string]bool{
 	"$description":    true,
+	"renders":         true,
 	"placements":      true,
 	"interactive":     true,
 	"props":           true,
@@ -25,6 +26,7 @@ var widgetPageFields = map[string]bool{
 // 对应 gen_styles 的 controls 循环：base/focus/disabled/states/parts；不渲染 variants。
 var widgetControlFields = map[string]bool{
 	"$description":    true,
+	"renders":         true,
 	"placements":      true,
 	"applies_to":      true,
 	"interactive":     true,
@@ -40,6 +42,7 @@ var widgetControlFields = map[string]bool{
 // 对应 gen_styles 的 renders 循环：只渲染 base。
 var widgetRenderFields = map[string]bool{
 	"$description": true,
+	"renders":      true,
 	"placements":   true,
 	"base":         true,
 }

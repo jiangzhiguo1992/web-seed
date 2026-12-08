@@ -11,24 +11,24 @@ import (
 // 顺序漂移会让 diff 噪音变大并掩盖真正的语义改动。
 var (
 	pageWidgetKeyOrder = map[string]int{
-		"$description": 0, "placements": 1, "interactive": 2, "props": 3,
-		"triggers": 4, "required_states": 5, "base": 6, "focus": 7,
-		"disabled": 8, "loading": 9, "sizes": 10, "responsive": 11,
-		"parts": 12, "variants": 13,
+		"$description": 0, "renders": 1, "placements": 2, "interactive": 3, "props": 4,
+		"triggers": 5, "required_states": 6, "base": 7, "focus": 8,
+		"disabled": 9, "loading": 10, "sizes": 11, "responsive": 12,
+		"parts": 13, "variants": 14,
 	}
 	controlWidgetKeyOrder = map[string]int{
-		"$description": 0, "placements": 1, "applies_to": 2, "interactive": 3,
-		"base": 4, "focus": 5, "disabled": 6, "required_states": 7,
-		"states": 8, "parts": 9, "variants": 10,
+		"$description": 0, "renders": 1, "placements": 2, "applies_to": 3, "interactive": 4,
+		"base": 5, "focus": 6, "disabled": 7, "required_states": 8,
+		"states": 9, "parts": 10, "variants": 11,
 	}
 	renderWidgetKeyOrder = map[string]int{
-		"$description": 0, "placements": 1, "base": 2,
+		"$description": 0, "renders": 1, "placements": 2, "base": 3,
 	}
 	mixedWidgetKeyOrder = map[string]int{
-		"$description": 0, "placements": 1, "applies_to": 2, "interactive": 3,
-		"props": 4, "triggers": 5, "base": 6, "focus": 7, "disabled": 8,
-		"required_states": 9, "loading": 10, "sizes": 11, "responsive": 12,
-		"states": 13, "parts": 14, "variants": 15,
+		"$description": 0, "renders": 1, "placements": 2, "applies_to": 3, "interactive": 4,
+		"props": 5, "triggers": 6, "base": 7, "focus": 8, "disabled": 9,
+		"required_states": 10, "loading": 11, "sizes": 12, "responsive": 13,
+		"states": 14, "parts": 15, "variants": 16,
 	}
 	variantKeyOrder = map[string]int{
 		"$description": 0, "effect": 1, "axis": 2, "properties": 3, "states": 4,

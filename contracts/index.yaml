@@ -146,6 +146,7 @@ entries:
   # ---------- features ----------
   - { id: feature.routes, path: features/routes.yaml, summary: "路由", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.topics, path: features/topics.yaml, summary: "全局 topic 注册", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: feature.widgets, path: features/widgets.yaml, summary: "全局 widget 使用注册", consumers: [ web/admin ], enforcement: generated+tested, stability: draft }
   - { id: feature.flows.account, path: features/flows/account.yaml, summary: "账号功能流程：列表、创建、编辑、状态转换与删除", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
   - { id: feature.flows.auth, path: features/flows/auth.yaml, summary: "认证功能流程：登录、验证码、绑定与令牌刷新", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
   - { id: feature.flows.dictionary, path: features/flows/dictionary.yaml, summary: "字典业务规则流程：列表、创建、更新、移动、启停、删除与导入", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
@@ -269,6 +270,7 @@ enforcement_gates:
     project: [ make gen-openapi ]
     platform.errors: [ make gen-errors ]
     platform.http_conventions: [ make gen-openapi ]
+    feature.widgets: [ make gen-widget-usage ]
   tested:
     data.tables: [ scripts/cmd/internal/check/check_test.go ]
     data.entities: [ scripts/cmd/internal/check/entities_test.go ]
@@ -280,6 +282,7 @@ enforcement_gates:
     cap.lifecycles: [ scripts/cmd/internal/check/capabilities_rules_test.go, scripts/cmd/internal/check/check_test.go ]
     cap.protocols.http: [ scripts/cmd/internal/check/capabilities_rules_test.go ]
     feature.pages: [ scripts/cmd/internal/check/pages_test.go ]
+    feature.widgets: [ scripts/cmd/internal/check/widget_usage_test.go ]
     feature.topics: [ scripts/cmd/internal/check/topics_test.go ]
     feature.routes: [ scripts/cmd/internal/check/routes_test.go ]
     feature.flows: [ scripts/cmd/internal/check/flows_rules_test.go ]

@@ -21,6 +21,18 @@ import (
 // widgetIdentifierRe 与 feature.pages 的 widget/variant/state 标识符约束保持一致。
 var widgetIdentifierRe = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
+// rendererNameRe 约束 _widgets.renders.component 为 PascalCase Vue 组件名。
+var rendererNameRe = regexp.MustCompile(`^[A-Z][A-Za-z0-9_]*$`)
+
+// variantComponentKeyRe 约束 renders.variants 的 key 为单轴值或 `shape:width` 组合。
+var variantComponentKeyRe = regexp.MustCompile(`^[a-z][a-z0-9_]*(:[a-z][a-z0-9_]*)*$`)
+
+// renderPropKeyRe 约束 renders.props 的 key（允许生成器使用的 camelCase）。
+var renderPropKeyRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*$`)
+
+// renderPropTargetRe 约束 renders.props 的目标为组件 prop 或 slot:name。
+var renderPropTargetRe = regexp.MustCompile(`^(?:slot:)?[A-Za-z_][A-Za-z0-9_]*$`)
+
 // widgetGroupOrder 是注册表的固定分组顺序；文档与测试以此为唯一组清单。
 var widgetGroupOrder = []string{"page", "layout", "navigation", "input", "display", "feedback", "action"}
 
@@ -426,6 +438,112 @@ var widgetPropKinds = map[string]bool{
 	"command_list": true,
 }
 
+// widgetRenders 描述 widget 的渲染契约；所有 render 相关字段只在这里。
+type widgetRenders struct {
+	Component string
+	Tag       string
+	Attrs     bool
+	Props     map[string]string
+	Slots     []string
+	Variants  map[string]string
+}
+
+// parseWidgetRenders 解析 renders 块。
+func parseWidgetRenders(c *Checker, widget string, raw any) widgetRenders {
+	out := widgetRenders{Props: map[string]string{}, Variants: map[string]string{}}
+	node, ok := asMap(raw)
+	if !ok {
+		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s renders must be a mapping", widget)
+		return out
+	}
+	for key := range node {
+		switch key {
+		case "component", "tag", "attrs", "props", "slots", "variants":
+		default:
+			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s renders.%s has no consumer", widget, key)
+		}
+	}
+	out.Component = stringValue(node["component"])
+	if out.Component == "" {
+		c.rulef("page-widget-renderer", "contracts/_meta/_widgets.yaml: widget %s renders.component is required", widget)
+	} else if !rendererNameRe.MatchString(out.Component) {
+		c.rulef("page-widget-renderer", "contracts/_meta/_widgets.yaml: widget %s renders.component %q must match ^[A-Z][A-Za-z0-9_]*$", widget, out.Component)
+	}
+	out.Tag = stringValue(node["tag"])
+	out.Attrs, _ = node["attrs"].(bool)
+	if out.Component == "GenericWidget" {
+		if out.Tag == "" {
+			c.rulef("page-widget-renderer", "contracts/_meta/_widgets.yaml: widget %s renders.component GenericWidget requires renders.tag", widget)
+		}
+		if !out.Attrs {
+			c.rulef("page-widget-renderer", "contracts/_meta/_widgets.yaml: widget %s renders.component GenericWidget requires renders.attrs: true", widget)
+		}
+	} else {
+		if out.Tag != "" {
+			c.rulef("page-widget-renderer", "contracts/_meta/_widgets.yaml: widget %s renders.tag is only valid for GenericWidget", widget)
+		}
+		if out.Attrs {
+			c.rulef("page-widget-renderer", "contracts/_meta/_widgets.yaml: widget %s renders.attrs is only valid for GenericWidget", widget)
+		}
+	}
+	props, _ := asMap(node["props"])
+	for key, rawTarget := range props {
+		if strings.HasPrefix(key, "$") {
+			continue
+		}
+		if !renderPropKeyRe.MatchString(key) {
+			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s renders.props key %q must be a prop name", widget, key)
+		}
+		target := stringValue(rawTarget)
+		if !renderPropTargetRe.MatchString(target) {
+			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s renders.props.%s target %q must be a prop name or slot:name", widget, key, target)
+			continue
+		}
+		out.Props[key] = target
+	}
+	for _, rawSlot := range stringList(node["slots"]) {
+		if rawSlot == "*" {
+			out.Slots = append(out.Slots, rawSlot)
+			continue
+		}
+		if !widgetIdentifierRe.MatchString(rawSlot) {
+			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s renders.slots %q must match ^[a-z][a-z0-9_]*$ or *", widget, rawSlot)
+			continue
+		}
+		out.Slots = append(out.Slots, rawSlot)
+	}
+	out.Variants = parseVariantComponents(c, widget, node["variants"])
+	return out
+}
+
+// parseVariantComponents 解析结构性 variant → Vue 组件映射。
+func parseVariantComponents(c *Checker, widget string, raw any) map[string]string {
+	out := map[string]string{}
+	if raw == nil {
+		return out
+	}
+	node, ok := asMap(raw)
+	if !ok {
+		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s renders.variants must be a mapping", widget)
+		return out
+	}
+	for key, value := range node {
+		if strings.HasPrefix(key, "$") {
+			continue
+		}
+		if !variantComponentKeyRe.MatchString(key) {
+			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s renders.variants key %q is invalid", widget, key)
+		}
+		component := stringValue(value)
+		if !rendererNameRe.MatchString(component) {
+			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s renders.variants %s must be a PascalCase component, got %q", widget, key, component)
+			continue
+		}
+		out[key] = component
+	}
+	return out
+}
+
 // parseWidgetProps 解析 _widgets 条目里的 props 白名单；注册表继续保留 props 词汇。
 func parseWidgetProps(c *Checker, widget string, raw any) map[string]widgetPropSpec {
 	out := map[string]widgetPropSpec{}
@@ -504,6 +622,7 @@ func parseWidgetTriggers(c *Checker, widget string, raw any) map[string]bool {
 // widgetSpec 是 _widgets.yaml 的一个 widget 条目；结构、属性、触发与视觉同条目。
 type widgetSpec struct {
 	Description  string
+	Renders      widgetRenders
 	Page         bool
 	FieldControl bool
 	FieldRender  bool
@@ -586,6 +705,7 @@ func (c *Checker) loadWidgetRegistry() {
 			}
 			spec := widgetSpec{
 				Description: desc,
+				Renders:     parseWidgetRenders(c, name, node["renders"]),
 				Props:       parseWidgetProps(c, name, node["props"]),
 				Triggers:    parseWidgetTriggers(c, name, node["triggers"]),
 			}
@@ -664,6 +784,9 @@ func (c *Checker) loadWidgetRegistry() {
 			if name == "page" && len(spec.Variants) > 0 {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: page widget must not declare variants")
 			}
+			if spec.Renders.Component == "" {
+				c.rulef("page-widget-renderer", "contracts/_meta/_widgets.yaml: widget %s missing renders.component", name)
+			}
 			c.widgetRegistry[name] = spec
 		}
 	}
@@ -672,6 +795,23 @@ func (c *Checker) loadWidgetRegistry() {
 			continue
 		}
 		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: unknown group %s", key)
+	}
+	rendererOwners := map[string]string{}
+	rendererWidgets := make([]string, 0, len(c.widgetRegistry))
+	for name := range c.widgetRegistry {
+		rendererWidgets = append(rendererWidgets, name)
+	}
+	sort.Strings(rendererWidgets)
+	for _, name := range rendererWidgets {
+		renderer := c.widgetRegistry[name].Renders.Component
+		if renderer == "" || renderer == "GenericWidget" {
+			continue
+		}
+		if prev, ok := rendererOwners[renderer]; ok {
+			c.rulef("page-widget-renderer", "contracts/_meta/_widgets.yaml: renders.component %q is already used by widget %s", renderer, prev)
+			continue
+		}
+		rendererOwners[renderer] = name
 	}
 	for _, name := range widgetGroupOrder {
 		if !seenGroups[name] {
@@ -737,6 +877,7 @@ func (c *Checker) checkFeaturePages() {
 	if c.widgetRegistryErr {
 		return
 	}
+	c.checkWidgetRenderers()
 	c.pageFlowOps = c.loadPageFlowOps()
 	c.pageParamTypes = c.buildPageParamTypes()
 	c.pageTypeFamilies = c.loadPageTypeFamilies()
