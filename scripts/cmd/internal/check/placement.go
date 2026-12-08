@@ -60,6 +60,9 @@ func (c *Checker) checkFieldPlacement() {
 			c.rulef("schema.list-style", "%s: enums[].used_by must be block style (one item per line)", rel)
 		}
 		if strings.HasPrefix(rel, "contracts/_meta/") {
+			if n := metaHeaderLines(b); n != 1 {
+				c.rulef("schema.meta-header", "%s: file header must be exactly one comment line, got %d", rel, n)
+			}
 			if nodeHasKey(&doc, "do_not") {
 				c.rulef("schema.meta-placement", "%s: _meta must not declare do_not; put instance negatives in concrete contracts", rel)
 			}
@@ -69,6 +72,25 @@ func (c *Checker) checkFieldPlacement() {
 			c.rulef("schema.meta-placement", "%s: concrete contract must not declare top-level rules; type rules belong in _meta", rel)
 		}
 	}
+}
+
+// metaHeaderLines 统计 YAML 文件头注释行数：跳过开头空行，遇到非注释行即停止。
+func metaHeaderLines(b []byte) int {
+	count := 0
+	for _, line := range strings.Split(string(b), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" {
+			if count == 0 {
+				continue
+			}
+			break
+		}
+		if !strings.HasPrefix(trimmed, "#") {
+			break
+		}
+		count++
+	}
+	return count
 }
 
 // doNotViolation 是 do_not 中一条不合规的项：Empty 表示空白项，否则 Text 表示未提及任何具体标识。

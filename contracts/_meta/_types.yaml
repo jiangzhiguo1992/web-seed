@@ -1,4 +1,4 @@
-# 类型元层：类型族、容器、schema 节点；项目自定义类型在 contracts/data/types.yaml 的 customs，命名空间 _types.customs。
+# 类型元层：类型族、容器、schema 节点；自定义类型见 contracts/data/types.yaml。
 
 id: meta.types
 title: "统一类型注册表"

@@ -69,6 +69,18 @@ type flowOperationRule struct {
 }
 
 // checkFeatureFlows 校验流程结构，并建立 scenario 校验所需的 flow 索引。
+// flowStepKindFields 是流程 step 的 kind→专属字段；公共字段由 checkStepKindFields 统一放行。
+var flowStepKindFields = map[string][]string{
+	"frontend": {"operation"},
+	"backend":  {"protocol"},
+	"when":     {"when"},
+}
+
+var flowStepCommonFields = map[string]bool{
+	"id": true, "summary": true, "kind": true, "input": true,
+	"output": true, "errors": true, "rules": true, "goto": true,
+}
+
 func (c *Checker) checkFeatureFlows() {
 	schema, err := c.loadSchemaByType("feature.flows")
 	if err != nil {
@@ -77,6 +89,15 @@ func (c *Checker) checkFeatureFlows() {
 	}
 	c.checkTargets(schema)
 	c.checkRules(schema)
+	if operations, ok := contractspec.FindField(schema.Fields, "operations"); ok {
+		if steps, ok := contractspec.FindField(operations.ItemFields, "steps"); ok {
+			c.checkStepKindFields("feature.flows", steps, flowStepCommonFields, flowStepKindFields)
+		} else {
+			c.rulef("schema.types", "feature.flows: operations.item_fields.steps is missing")
+		}
+	} else {
+		c.rulef("schema.types", "feature.flows: fields.operations is missing")
+	}
 	c.flowIDs = map[string]bool{}
 	c.flowOperations = map[string]map[string]bool{}
 	c.flowOperationRules = map[string]map[string]map[string]bool{}
@@ -576,8 +597,7 @@ func (c *Checker) serviceInputFieldRequired(serviceID, field string) (bool, bool
 		}
 		return true, true
 	}
-	if typ, ok := c.serviceParamDecls[serviceID][field]; ok {
-		_ = typ
+	if _, ok := c.serviceParamDecls[serviceID][field]; ok {
 		return false, true
 	}
 	decls := make([]string, 0, len(c.serviceParamDecls[serviceID]))
@@ -756,31 +776,6 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 					}
 					sourceType = resolved
 				}
-			case strings.HasPrefix(in.Value, "step."):
-				ref, ok := parseFlowStepValue(in.Value)
-				if !ok {
-					c.rulef("flow-step-io", "%s.steps.%s: input %s value %s is not a step reference", where, step.ID, in.ID, in.Value)
-					continue
-				}
-				if stepIndex[ref.step] >= i {
-					c.rulef("flow-step-io", "%s.steps.%s: input %s must reference an earlier step", where, step.ID, in.ID)
-					continue
-				}
-				rootType, ok := c.flowRefOutputType(ref, stepOutputs)
-				if !ok {
-					c.rulef("flow-step-io", "%s.steps.%s: input %s references unknown step output %s", where, step.ID, in.ID, in.Value)
-					continue
-				}
-				consumedOutputs[ref.step+"."+ref.out] = true
-				sourceType = rootType
-				if ref.path != "" {
-					resolved, err := c.flowPathType(rootType, ref.path)
-					if err != nil {
-						c.rulef("flow-step-io", "%s.steps.%s: input %s value %s: %v", where, step.ID, in.ID, in.Value, err)
-						continue
-					}
-					sourceType = resolved
-				}
 			case strings.HasPrefix(in.Value, "feature.flows."):
 				ref, ok := parseFlowStepValue(in.Value)
 				if !ok || ref.flow != whereFlowID(where) {
@@ -889,6 +884,9 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 			}
 			if out.Type != "" && ret.typ != "" && !c.pageTypeCompatible(out.Type, ret.typ) {
 				c.rulef("flow-step-io", "%s.steps.%s: output %s type %s does not match service return %s", where, step.ID, out.ID, out.Type, ret.typ)
+			}
+			if out.Nullable && !ret.nullable {
+				c.rulef("flow-step-io", "%s.steps.%s: output %s must not widen non-null service return to nullable", where, step.ID, out.ID)
 			}
 		}
 	}
@@ -1300,7 +1298,7 @@ func (c *Checker) flowPathType(rootType, path string) (string, error) {
 			name = name[:idx]
 			hasIndex = true
 		}
-		next, ok := c.resolveTypeField(typ, name, whenFormula{}, "", "flow")
+		next, ok := c.resolveTypeField(typ, name)
 		if !ok {
 			return "", fmt.Errorf("unknown field %s of %s", name, typ)
 		}

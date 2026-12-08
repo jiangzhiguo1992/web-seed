@@ -39,12 +39,6 @@ func (c *Checker) loadClients() map[string]clientInfo {
 	return c.clients
 }
 
-// hasClient 判断 client 是否存在。
-func (c *Checker) hasClient(name string) bool {
-	_, ok := c.loadClients()[name]
-	return ok
-}
-
 // apiClients 返回全部 kind=api 的 client。
 func (c *Checker) apiClients() map[string]bool {
 	out := map[string]bool{}

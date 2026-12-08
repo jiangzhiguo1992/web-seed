@@ -1,5 +1,4 @@
 # 数据层验收：从 data.queries 出发，固定输入、期望返回与表数据差异。
-# 这是页面/协议场景的下层证据，不依赖页面、HTTP 或 flow。
 
 id: meta.scenario.tables
 title: "数据层验收场景"
@@ -85,7 +84,7 @@ fields:
               - { name: unchanged, type: _types.basics.string, required: true, enum: [ strict ], description: "全库未声明变化必须为零" }
 
 rules:
-  - { id: table-scenario-structure, text: "id 必须由 targets 派生；场景 name 在文件内唯一；必须声明 dimension/query/given/input/expect；then.db.unchanged 必须为 strict", implemented_by: [ table-scenario-structure ] }
+  - { id: table-scenario-structure, text: "id 必须由 targets 派生；场景 name 在文件内唯一；必须声明 dimension/query/given/input/expect；expect.db.unchanged 必须为 strict", implemented_by: [ table-scenario-structure ] }
   - { id: table-scenario-refs, text: "query 必须存在；input 的 key 必须是 query 参数（ctx 除外），必填参数不得缺失；expect.returns 的 key 必须是 query returns 名；expect.error 必须是 query.errors 中的错误码", implemented_by: [ table-scenario-refs ] }
   - { id: table-scenario-db, text: "given.db 与 expect.db 的表必须属于 query 读取/写入的表；added/changed/removed 只能出现在 query 的写表；给定与期望必须覆盖 query 的全部读表；读 query 的 added/changed/removed 必须为空；ignore_columns 只允许本场景写表上的 secret 列，expected 行不得包含被忽略列", implemented_by: [ table-scenario-db ] }
   - { id: table-scenario-dimension, text: "dimension=positive 时 expect.error 必须省略；dimension=negative 时 expect.error 必填，且 expect.db.added/changed/removed 必须为空", implemented_by: [ table-scenario-dimension ] }

@@ -71,51 +71,26 @@ type typeShape struct {
 	array bool
 }
 
-// stepQueryItems 返回 step 声明的 query 项；仅 kind=query 使用单值 query。
+// stepQueryItems 返回 step 声明的 query 项；query 是单值字符串 ID。
 func stepQueryItems(step map[string]any) []any {
-	items := []any{}
 	if qid, _ := step["query"].(string); qid != "" {
-		items = append(items, map[string]any{"ref": qid})
-	} else if q, ok := asMap(step["query"]); ok && q != nil {
-		items = append(items, q)
+		return []any{map[string]any{"ref": qid}}
 	}
-	return items
+	return nil
 }
 
-// stepServiceItems 返回 step 声明的 service 项：kind=service 用单值 service，logic 用 services 列表。
+// stepServiceItems 返回 step 声明的 service 项；service 是单值字符串 ID。
 func stepServiceItems(step map[string]any) []any {
-	items := []any{}
 	if ref, _ := step["service"].(string); ref != "" {
-		items = append(items, map[string]any{"ref": ref})
-	} else if s, ok := asMap(step["service"]); ok && s != nil {
-		items = append(items, s)
+		return []any{map[string]any{"ref": ref}}
 	}
-	return append(items, asList(step["services"])...)
+	return nil
 }
 
 // eventField 是事件 payload 字段的静态类型与必填性。
 type eventField struct {
 	typ      string
 	required bool
-	nullable bool
-}
-
-// payloadPropertyType 取属性 schema 的静态类型；object/array 内联值域不参与类型断言。
-func payloadPropertyType(raw any) string {
-	node, ok := asMap(raw)
-	if !ok {
-		return ""
-	}
-	typ, _ := node["type"].(string)
-	if strings.HasPrefix(typ, "data.") || (strings.HasPrefix(typ, "cap.services.") && strings.Contains(typ, ".schemas.")) {
-		return typ
-	}
-	typ = normalizeTypeExpr(typ)
-	switch typ {
-	case "object", "array", "map", "":
-		return ""
-	}
-	return typ
 }
 
 func (c *Checker) checkCapabilities() {
@@ -150,7 +125,8 @@ func (c *Checker) checkCapabilities() {
 		c.rulef("schema.load", "load cap.protocols.http schema: %v", err)
 		return
 	}
-	for _, s := range []*Schema{serviceSchema, ruleSchema, lifecycleSchema, eventSchema, httpSchema} {
+	// feature.flows 的 rules/targets 由 checkFeatureFlows 统一校验，避免重复执行。
+	for _, s := range []*Schema{serviceSchema, lifecycleSchema, eventSchema, httpSchema} {
 		c.checkRules(s)
 		c.checkTargets(s)
 	}
@@ -605,90 +581,4 @@ func (c *Checker) checkCapabilities() {
 	c.checkHTTPBindings(httpSchema, serviceMetaByID, typeNames, jobServices)
 	c.checkAccessTargets()
 	c.checkServiceUsedBy()
-}
-
-func computeServiceErrorClosure(serviceFiles []string, queries map[string]*queryInfo) map[string]map[string]bool {
-	type sources struct {
-		direct   map[string]bool
-		children map[string]bool
-	}
-	byService := map[string]*sources{}
-	for _, file := range serviceFiles {
-		doc, err := loadYAML(file)
-		if err != nil {
-			continue
-		}
-		fileID, _ := doc["id"].(string)
-		for _, raw := range asList(doc["services"]) {
-			item, _ := asMap(raw)
-			name, _ := item["id"].(string)
-			if name == "" {
-				continue
-			}
-			id := contractid.ServiceID(fileID, name)
-			src := &sources{direct: map[string]bool{}, children: map[string]bool{}}
-			for _, rawStep := range asList(item["steps"]) {
-				step, _ := asMap(rawStep)
-				kind, _ := step["kind"].(string)
-				switch kind {
-				case "query":
-					for _, rawQ := range stepQueryItems(step) {
-						qo, _ := asMap(rawQ)
-						qid, _ := qo["ref"].(string)
-						if q, ok := queries[qid]; ok {
-							for _, code := range q.Errors {
-								src.direct[code] = true
-							}
-						}
-					}
-					for _, item := range stepErrors(step["errors"]) {
-						src.direct[item.Code] = true
-					}
-				case "service":
-					for _, item := range stepErrors(step["errors"]) {
-						src.direct[item.Code] = true
-					}
-					for _, rawS := range stepServiceItems(step) {
-						so, _ := asMap(rawS)
-						if ref, _ := so["ref"].(string); ref != "" {
-							src.children[ref] = true
-						}
-					}
-				default:
-					for _, item := range stepErrors(step["errors"]) {
-						src.direct[item.Code] = true
-					}
-				}
-			}
-			byService[id] = src
-		}
-	}
-	out := map[string]map[string]bool{}
-	var walk func(string, map[string]bool) map[string]bool
-	walk = func(id string, stack map[string]bool) map[string]bool {
-		if cached, ok := out[id]; ok {
-			return cached
-		}
-		src := byService[id]
-		if src == nil || stack[id] {
-			return map[string]bool{}
-		}
-		stack[id] = true
-		errs := map[string]bool{}
-		for code := range src.direct {
-			errs[code] = true
-		}
-		for child := range src.children {
-			for code := range walk(child, stack) {
-				errs[code] = true
-			}
-		}
-		delete(stack, id)
-		out[id] = errs
-		return errs
-	}
-	for id := range byService {
-		walk(id, map[string]bool{})
-	}
-	return out
 }

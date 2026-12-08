@@ -424,8 +424,8 @@ func renderPageRefsBlock(refs PageRefs) []string {
 	lines := []string{"  routes:"}
 	lines = append(lines, renderPageRefList("    entry", "action", refs.Entry)...)
 	lines = append(lines, renderPageRefList("    exit", "action", refs.Exit)...)
-	lines = append(lines, renderPageRefList("    nav", "action", refs.Nav)...)
-	lines = append(lines, renderPageRefList("    overlay", "action", refs.Overlay)...)
+	lines = append(lines, renderPageRefList("    nav", "target", refs.Nav)...)
+	lines = append(lines, renderPageRefList("    overlay", "target", refs.Overlay)...)
 	return lines
 }
 

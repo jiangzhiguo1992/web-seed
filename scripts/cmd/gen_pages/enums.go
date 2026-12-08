@@ -98,17 +98,6 @@ func enumOptions(values []any) []pageEnumOption {
 	return out
 }
 
-func resolveEnumOptions(enums map[string][]pageEnumOption, ref string) ([]pageEnumOption, error) {
-	if ref == "" {
-		return []pageEnumOption{}, nil
-	}
-	options, ok := enums[ref]
-	if !ok {
-		return nil, fmt.Errorf("enum %s is not declared", ref)
-	}
-	return options, nil
-}
-
 func glob(root, pattern string) []string {
 	matches, err := filepath.Glob(filepath.Join(root, pattern))
 	if err != nil {

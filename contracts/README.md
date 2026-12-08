@@ -110,7 +110,7 @@ contracts/
 │
 ├── features/                 # ③ 功能契约（面向用户）
 │   ├── routes.yaml           #   路由、菜单、布局
-│   ├── pages/<page>.yaml     #   页面：presentation、ui（widget/字段/状态）、actions
+│   ├── pages/<page>.yaml     #   页面：info、ui（widget/字段）、sources、actions
 │   └── flows/<flow>.yaml     #   多条 pipelines + operation 的 input/output/steps（每步 rules） + 分层规则
 │
 ├── scenarios/                # ④ 验收证据（query / HTTP / 页面三层）
@@ -206,7 +206,7 @@ feature ──> capabilities ──> data
 
 | 边 | 写在 | 字段 |
 |---|---|---|
-| feature → capabilities | 页面契约 | `capability`（service）；页面动作的 `available_when`（lifecycle 动作） |
+| feature → capabilities | 页面契约 | `actions.steps[].operation`（flow operation）；`visible` / `enable` 守卫动作 |
 | capabilities/protocols → capabilities/services | protocol operation | `service` |
 | capabilities/services → capabilities/services | service steps | `kind: service` + `service` |
 | capabilities/services → features/flows | service steps | `kind: logic/when` + `rules` |
@@ -341,7 +341,7 @@ table:
 - 类型由文件级 ID 推导（`data.tables.account` → `data.tables`；`data.enums` 等按完整 ID 匹配 `_meta/<type>.yaml`；`data.storage` 是单文件契约，字段树见 `_meta/data.storage.yaml`，由 `storage-*` 规则校验；`data.tables.base` / `data.entities.base` 由 checker 固定识别），实例文件无需声明 `type`
 - 生效元数据 = `_meta/<type>.yaml` + 继承的 `_base` 字段 + 文件字段覆盖
 - **通用约束不要复制到每个文件**：复制即漂移
-- **不写 `refs`**：依赖关系由图校验器从 `ref` / `capability` / `use` / `emits` / `column` / `target` 等结构化字段自动推导
+- **不写 `refs`**：依赖关系由脚本从 `service` / `operation` / `protocol` / `query` / `tables` / `columns` / `source` / `target` / `lifecycles` / `events` 等结构化字段自动推导
 
 ### 4.2 拆分与行数
 

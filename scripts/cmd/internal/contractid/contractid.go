@@ -406,21 +406,6 @@ func asList(raw any) []any {
 	return items
 }
 
-// FlowStepID 是流程步骤 ID：feature.flows.<stem>.operations.<op>.steps.<step>。
-func FlowStepID(flowID, operation, step string) string {
-	return PathID(PathID(flowID, "operations", operation), "steps", step)
-}
-
-// PageActionID 是页面动作 ID：feature.pages.<page>.actions.<action>。
-func PageActionID(pageID, action string) string {
-	return PathID(pageID, "actions", action)
-}
-
-// PageActionStepID 是页面动作步骤 ID：feature.pages.<page>.actions.<action>.steps.<step>。
-func PageActionStepID(pageID, action, step string) string {
-	return PathID(PageActionID(pageID, action), "steps", step)
-}
-
 // TopicBroadcastID 是页面广播 topic 全限定 ID：feature.topics.broadcasts.<id>。
 func TopicBroadcastID(topic string) string {
 	return PathID("feature.topics", "broadcasts", topic)
@@ -458,36 +443,6 @@ func SplitPageActionStepID(ref string) (pageID, action, step string, ok bool) {
 		return "", "", "", false
 	}
 	return "feature.pages." + page, act, step, true
-}
-
-// SplitRouteID 拆 feature.routes.<client>.<id>。
-func SplitRouteID(ref string) (client, id string, ok bool) {
-	rest, ok := strings.CutPrefix(ref, "feature.routes.")
-	if !ok {
-		return "", "", false
-	}
-	client, id, ok = strings.Cut(rest, ".")
-	if !ok || client == "" || id == "" || strings.Contains(id, ".") {
-		return "", "", false
-	}
-	return client, id, true
-}
-
-// SplitProtocolOperationID 拆 cap.protocols.<proto>.<file>.<tail>。
-func SplitProtocolOperationID(ref string) (proto, fileID, tail string, ok bool) {
-	rest, ok := strings.CutPrefix(ref, "cap.protocols.")
-	if !ok {
-		return "", "", "", false
-	}
-	proto, tail, ok = strings.Cut(rest, ".")
-	if !ok || proto == "" {
-		return "", "", "", false
-	}
-	file, tail, ok := strings.Cut(tail, ".")
-	if !ok || file == "" || tail == "" {
-		return "", "", "", false
-	}
-	return proto, "cap.protocols." + proto + "." + file, tail, true
 }
 
 // SplitProtocolResponseID 拆操作 ID + .response.<status>。

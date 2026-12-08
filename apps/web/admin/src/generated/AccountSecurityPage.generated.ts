@@ -4,15 +4,23 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "action": { label: "密码认证操作类型：创建、修改、启用或停用", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
-  "code": { label: "收到的短信验证码", render: "text", widget: "string", required: false, autocomplete: "one-time-code", edit: true, default: null },
-  "email": { label: "待绑定的邮箱地址", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
-  "number": { label: "账号永久编号", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "password": { label: "新的登录密码", render: "text", widget: "password", required: false, autocomplete: "new-password", edit: true, default: null },
-  "phone": { label: "待绑定的手机号", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
-  "status": { label: "账号当前生命周期状态", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "username": { label: "登录用户名", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+const pageLocale = "zh-CN"
+const pageTimeZone = "UTC"
+
+const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
+  "action": { label: "密码认证操作类型：创建、修改、启用或停用", render: "badge", enum: "data.enums.account.enums.auth_password_action", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "code": { label: "收到的短信验证码", render: "text", enum: "", widget: "string", required: false, autocomplete: "one-time-code", edit: true, default: null },
+  "email": { label: "待绑定的邮箱地址", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+  "number": { label: "账号永久编号", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "password": { label: "新的登录密码", render: "text", enum: "", widget: "password", required: false, autocomplete: "new-password", edit: true, default: null },
+  "phone": { label: "待绑定的手机号", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+  "status": { label: "账号当前生命周期状态", render: "badge", enum: "data.enums.account.enums.account_status", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "username": { label: "登录用户名", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+}
+
+const enumLabels: Record<string, Record<string, string>> = {
+  "data.enums.account.enums.account_status": { "pending": "待激活，不能登录", "active": "正常，可登录", "suspended": "已封禁，不能登录", "deleted": "已软删，终态；与 deleted_at 同步", },
+  "data.enums.account.enums.auth_password_action": { "create": "创建密码", "update": "修改密码", "enable": "启用密码", "disable": "停用密码", },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
@@ -641,6 +649,26 @@ export default defineComponent({
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
+    const enumLabel = (name: string, value: unknown) => {
+      const labels = enumLabels[fieldSpecs[name]?.enum || ''] || {}
+      return labels[String(value)] ?? String(value)
+    }
+    const formatDate = (value: unknown) => {
+      if (value === null || value === undefined || String(value).trim() === '') return '—'
+      const numeric = typeof value === 'number' ? value : Number(value)
+      const date = Number.isFinite(numeric) ? new Date(Math.abs(numeric) < 1e12 ? numeric * 1000 : numeric) : new Date(String(value))
+      if (Number.isNaN(date.getTime())) return String(value)
+      return date.toLocaleString("zh-CN", { hour12: false, timeZone: "UTC" })
+    }
+    const fieldDisplay = (name: string, value: unknown) => {
+      if (value === null || value === undefined || value === '—') return '—'
+      switch (fieldRender(name)) {
+        case 'badge': return h(Badge, { variant: 'primary' }, () => enumLabel(name, value))
+        case 'boolean': return h('span', { class: 'ui-render-boolean' }, String(value) === 'true' || value === true ? '是' : '否')
+        case 'date': return h('span', { class: 'ui-render-date' }, formatDate(value))
+        default: return h('div', { class: 'ui-render-text' }, String(value))
+      }
+    }
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? spec?.default ?? '')
@@ -676,7 +704,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_account_info = () => isVisible("account_info") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldRender("number") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("number", "account"))) : h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number", "account")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "account"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "account")))]),]) : null
+    const render_account_info = () => isVisible("account_info") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "account"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "account"))]),]) : null
     const render_back_btn = () => isVisible("back_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_security.action.feature.pages.account_security.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.account_security.actions.back") }, () => "返回账号详情") : null
     const render_email_form = () => isVisible("email_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions.bind_email") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("email"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("email_form", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions.bind_email" }, () => '提交')]) : null
     const render_password_form = () => isVisible("password_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions.bind_password") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("password"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("password_form", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions.bind_password" }, () => '提交')]) : null

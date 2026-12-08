@@ -3,6 +3,7 @@ package graph
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -84,6 +85,22 @@ actions:
 	}
 	if !samePageRefs(dialog.Exit, []PageRef{{Target: "feature.pages.dialog.actions.save.steps.close", Value: "default"}}) {
 		t.Fatalf("dialog outbound = %v", formatPageRefs(dialog.Exit))
+	}
+}
+
+func TestRenderPageRefsNavUsesActionTargetOrder(t *testing.T) {
+	lines := renderPageRefsBlock(PageRefs{
+		Nav:     []PageRef{{Target: "feature.routes.web-admin.host", Value: "feature.pages.host.actions.open.steps.go"}},
+		Overlay: []PageRef{{Target: "feature.pages.dialog", Value: "feature.pages.host.actions.open.steps.open"}},
+	})
+	got := strings.Join(lines, "\n")
+	for _, want := range []string{
+		"- { action: feature.pages.host.actions.open.steps.go, target: feature.routes.web-admin.host }",
+		"- { action: feature.pages.host.actions.open.steps.open, target: feature.pages.dialog }",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
 	}
 }
 

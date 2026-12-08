@@ -625,17 +625,6 @@ func lowerCamel(s string) string {
 	return strings.Join(parts, "")
 }
 
-// ServiceInterfaceName 按 owner_module + file 派生 Go interface 名：
-// owner 与 file 相同（account/account）时折叠为 AccountService，否则为 AccountAuthService。
-func ServiceInterfaceName(ownerModule, file string) string {
-	owner := pascal(ownerModule)
-	stem := pascal(file)
-	if strings.EqualFold(owner, stem) {
-		return owner + "Service"
-	}
-	return owner + stem + "Service"
-}
-
 func pascal(s string) string {
 	parts := strings.Split(s, "_")
 	for i, p := range parts {

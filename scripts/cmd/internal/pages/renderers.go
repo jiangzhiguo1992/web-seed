@@ -1,6 +1,9 @@
 // Package pages 共享 gen_pages 的页面渲染能力清单，避免生成器与 checker 各维护一份。
 package pages
 
+// MaxWidgetDepth 是页面 widget 树的最大深度；checker 与 gen_pages 共用。
+const MaxWidgetDepth = 100
+
 // Renderable 是 gen_pages 当前能生成 render function 的页面 widget。
 // 新增 renderer 时同时更新这里；页面契约在生成页里使用未列出的 widget 会被 checker 拒绝。
 var Renderable = map[string]bool{

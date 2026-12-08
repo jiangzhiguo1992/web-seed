@@ -4,14 +4,21 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "code": { label: "字典项唯一编码", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "color": { label: "字典项展示颜色", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "created_at": { label: "字典项创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "name": { label: "字典项展示名称", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "remark": { label: "字典项业务备注", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "sort": { label: "同级字典项排序值", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "字典项启停状态", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+const pageLocale = "zh-CN"
+const pageTimeZone = "UTC"
+
+const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
+  "code": { label: "字典项唯一编码", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "color": { label: "字典项展示颜色", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "created_at": { label: "字典项创建时间", render: "date", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "name": { label: "字典项展示名称", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "remark": { label: "字典项业务备注", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "sort": { label: "同级字典项排序值", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "字典项启停状态", render: "badge", enum: "data.enums.system.enums.dictionary_status", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+}
+
+const enumLabels: Record<string, Record<string, string>> = {
+  "data.enums.system.enums.dictionary_status": { "enabled": "启用；可选择", "disabled": "停用；不可选择", "deleted": "已软删；终态，不再读取", },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
@@ -163,6 +170,26 @@ export default defineComponent({
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
+    const enumLabel = (name: string, value: unknown) => {
+      const labels = enumLabels[fieldSpecs[name]?.enum || ''] || {}
+      return labels[String(value)] ?? String(value)
+    }
+    const formatDate = (value: unknown) => {
+      if (value === null || value === undefined || String(value).trim() === '') return '—'
+      const numeric = typeof value === 'number' ? value : Number(value)
+      const date = Number.isFinite(numeric) ? new Date(Math.abs(numeric) < 1e12 ? numeric * 1000 : numeric) : new Date(String(value))
+      if (Number.isNaN(date.getTime())) return String(value)
+      return date.toLocaleString("zh-CN", { hour12: false, timeZone: "UTC" })
+    }
+    const fieldDisplay = (name: string, value: unknown) => {
+      if (value === null || value === undefined || value === '—') return '—'
+      switch (fieldRender(name)) {
+        case 'badge': return h(Badge, { variant: 'primary' }, () => enumLabel(name, value))
+        case 'boolean': return h('span', { class: 'ui-render-boolean' }, String(value) === 'true' || value === true ? '是' : '否')
+        case 'date': return h('span', { class: 'ui-render-date' }, formatDate(value))
+        default: return h('div', { class: 'ui-render-text' }, String(value))
+      }
+    }
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? spec?.default ?? '')
@@ -199,7 +226,7 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     const render_back_btn = () => isVisible("back_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_code_detail.action.feature.pages.dictionary_code_detail.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_code_detail.actions.back") }, () => "返回字典列表") : null
-    const render_detail_widget = () => isVisible("detail_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "code" }, [h('span', { class: 'ui-text-label' }, fieldLabel("code")), fieldRender("code") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("code", "detail"))) : h('div', { class: `ui-render-${fieldRender("code")}` }, String(fieldValue("code", "detail")))]),h('div', { key: "name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("name")), fieldRender("name") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("name", "detail"))) : h('div', { class: `ui-render-${fieldRender("name")}` }, String(fieldValue("name", "detail")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "detail"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "detail")))]),h('div', { key: "color" }, [h('span', { class: 'ui-text-label' }, fieldLabel("color")), fieldRender("color") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("color", "detail"))) : h('div', { class: `ui-render-${fieldRender("color")}` }, String(fieldValue("color", "detail")))]),h('div', { key: "sort" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sort")), fieldRender("sort") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("sort", "detail"))) : h('div', { class: `ui-render-${fieldRender("sort")}` }, String(fieldValue("sort", "detail")))]),h('div', { key: "remark" }, [h('span', { class: 'ui-text-label' }, fieldLabel("remark")), fieldRender("remark") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("remark", "detail"))) : h('div', { class: `ui-render-${fieldRender("remark")}` }, String(fieldValue("remark", "detail")))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldRender("created_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("created_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("created_at")}` }, String(fieldValue("created_at", "detail")))]),]) : null
+    const render_detail_widget = () => isVisible("detail_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "code" }, [h('span', { class: 'ui-text-label' }, fieldLabel("code")), fieldDisplay("code", fieldValue("code", "detail"))]),h('div', { key: "name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("name")), fieldDisplay("name", fieldValue("name", "detail"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]),h('div', { key: "color" }, [h('span', { class: 'ui-text-label' }, fieldLabel("color")), fieldDisplay("color", fieldValue("color", "detail"))]),h('div', { key: "sort" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sort")), fieldDisplay("sort", fieldValue("sort", "detail"))]),h('div', { key: "remark" }, [h('span', { class: 'ui-text-label' }, fieldLabel("remark")), fieldDisplay("remark", fieldValue("remark", "detail"))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldDisplay("created_at", fieldValue("created_at", "detail"))]),]) : null
     return () => h("main", { class: "ui-page", 'data-page': "dictionary_code_detail", 'data-presentation': "route", 'data-testid': "page.dictionary_code_detail" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.dictionary_code_detail.element.back_btn" }, [render_back_btn()]),

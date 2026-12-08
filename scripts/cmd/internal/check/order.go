@@ -111,6 +111,18 @@ func (c *Checker) checkNodeOrder(n *yaml.Node, fields []Field, rel, path string,
 					}
 				}
 			}
+		case value.Kind == yaml.MappingNode && typ == "map<map<object>>":
+			for j := 0; j+1 < len(value.Content); j += 2 {
+				group := value.Content[j+1]
+				if group.Kind != yaml.MappingNode {
+					continue
+				}
+				for k := 0; k+1 < len(group.Content); k += 2 {
+					if item := group.Content[k+1]; item.Kind == yaml.MappingNode {
+						c.checkNodeOrder(item, f.ItemFields, rel, childPath+"."+value.Content[j].Value+"."+group.Content[k].Value, rules)
+					}
+				}
+			}
 		case value.Kind == yaml.MappingNode && len(f.NodeFields) > 0:
 			c.checkNodeOrder(value, f.NodeFields, rel, childPath, rules)
 		case value.Kind == yaml.MappingNode && len(f.ItemFields) > 0:

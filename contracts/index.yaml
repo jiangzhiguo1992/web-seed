@@ -14,13 +14,13 @@ read_order:
 groups:
   data:
     description: "tables 物理结构，entities 读模型，queries 装载桥，storage 表级约束。"
-    layers: [ tables, entities, queries, storage, policy ]
+    layers: [ tables, entities, queries, storage ]
   capabilities:
     description: "services / lifecycles / events / protocols。"
     layers: [ http, services, lifecycles, events ]
   features:
     description: "路由、页面、流程（含业务规则）。"
-    layers: [ routes, pages, flows, styles ]
+    layers: [ routes, pages, flows ]
   scenarios:
     description: "三层验收场景：query、HTTP 协议与页面动作。"
     layers: [ tables, protocols, pages ]
@@ -233,12 +233,12 @@ entries:
 global_notes:
   - "业务错误按状态写在 response.<status>.errors；COMMON_* 与 400/401/403/429/500/503 基线由 platform/http_conventions 管理，不在 operation 重复"
   - "data.entities 是读模型：字段必须投影回列，多表合成只读，JOIN 条件在 query；统计结果用 query.returns"
-  - "data.entities 的字段名与表列名可能不同：entity 用 source.column 指明来源；method 返回 entity，不重复列映射"
-  - "领域事件由 cap.events 的 topics[].publish.emitted_by 与 topics[].subscribe 声明；service step 用 events 引用事件、用 dispatch 投递命令，不写 emits/event"
-  - "services.steps 只能引用 data.queries / cap.services / cap.lifecycles / feature.flows / cap.events；不得引用 data.tables 或 business.*"
+  - "data.entities 的字段名与表列名可能不同：entity 用 source.column 指明来源；query / service 返回 entity，不重复列映射"
+  - "领域事件由 cap.events 的 topics[].publish.emitted_by 与 topics[].subscribe 声明；service step 用 events 引用 topic 或 dispatch，不写 emits/event"
+  - "service step 只能引用 data.queries / cap.services / cap.lifecycles / feature.flows / cap.events；通过 rules 引用流程规则，不得引用 data.tables 或 business.*"
   - "类型规则在 _meta/<type>.yaml 的 rules，通用指导在 <group>/README.md 或 <type>/_base.yaml，实例约束在正文 do_not"
   - "table.queries / model.queries / query.used_by / enums[].used_by 由 make gen-graph 写回，不要手改；CI 用 make gen-graph-check 校验漂移"
-  - "http operation 的 used_by 是可选校验字段：省略表示 API-only；存在时必须精确等于页面引用，不得用豁免清单"
+  - "http operation 的 used_by 必填；API-only 写空列表，非空时必须精确等于页面引用的 flow step"
   - "引擎分组与表级物理事实（tables.<engine>/caches/retention）只在 data/storage.yaml 声明；冗余列表直接写在 columns[].redundancy"
 
 # 白名单：允许没有入边的根契约

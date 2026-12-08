@@ -4,12 +4,19 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "created_at": { label: "账号创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "items": { label: "当前页账号记录", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "nickname": { label: "账号昵称", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "number": { label: "账号永久编号", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "按账号生命周期状态筛选", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+const pageLocale = "zh-CN"
+const pageTimeZone = "UTC"
+
+const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
+  "created_at": { label: "账号创建时间", render: "date", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "items": { label: "当前页账号记录", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "nickname": { label: "账号昵称", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "number": { label: "账号永久编号", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "按账号生命周期状态筛选", render: "badge", enum: "data.enums.account.enums.account_status", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+}
+
+const enumLabels: Record<string, Record<string, string>> = {
+  "data.enums.account.enums.account_status": { "pending": "待激活，不能登录", "active": "正常，可登录", "suspended": "已封禁，不能登录", "deleted": "已软删，终态；与 deleted_at 同步", },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
@@ -378,6 +385,26 @@ export default defineComponent({
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
+    const enumLabel = (name: string, value: unknown) => {
+      const labels = enumLabels[fieldSpecs[name]?.enum || ''] || {}
+      return labels[String(value)] ?? String(value)
+    }
+    const formatDate = (value: unknown) => {
+      if (value === null || value === undefined || String(value).trim() === '') return '—'
+      const numeric = typeof value === 'number' ? value : Number(value)
+      const date = Number.isFinite(numeric) ? new Date(Math.abs(numeric) < 1e12 ? numeric * 1000 : numeric) : new Date(String(value))
+      if (Number.isNaN(date.getTime())) return String(value)
+      return date.toLocaleString("zh-CN", { hour12: false, timeZone: "UTC" })
+    }
+    const fieldDisplay = (name: string, value: unknown) => {
+      if (value === null || value === undefined || value === '—') return '—'
+      switch (fieldRender(name)) {
+        case 'badge': return h(Badge, { variant: 'primary' }, () => enumLabel(name, value))
+        case 'boolean': return h('span', { class: 'ui-render-boolean' }, String(value) === 'true' || value === true ? '是' : '否')
+        case 'date': return h('span', { class: 'ui-render-date' }, formatDate(value))
+        default: return h('div', { class: 'ui-render-text' }, String(value))
+      }
+    }
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? spec?.default ?? '')
@@ -413,7 +440,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_account_table = () => isVisible("account_table") ? h(TableWidget, { columns: columns_account_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.account_list.row.account_table" }, { 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions.activate", disabled: !isEnabled("account_table", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions.activate", undefined, row) }, () => "激活"), h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions.delete", disabled: !isEnabled("account_table", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions.delete", undefined, row) }, () => "删除")]) }) : null
+    const render_account_table = () => isVisible("account_table") ? h(TableWidget, { columns: columns_account_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.account_list.row.account_table" }, { 'cell-status': ({ value }: { value: unknown }) => fieldDisplay("status", value), 'cell-created_at': ({ value }: { value: unknown }) => fieldDisplay("created_at", value), 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions.activate", disabled: !isEnabled("account_table", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions.activate", undefined, row) }, () => "激活"), h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions.delete", disabled: !isEnabled("account_table", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions.delete", undefined, row) }, () => "删除")]) }) : null
     const render_create_btn = () => isVisible("create_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions.create", disabled: !isEnabled("create_btn", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions.create") }, () => "新建账号") : null
     const render_current_account_nav = () => isVisible("current_account_nav") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions.open_current_account", disabled: !isEnabled("current_account_nav", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions.open_current_account") }, () => "当前账号") : null
     const render_dictionary_nav = () => isVisible("dictionary_nav") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions.open_dictionary", disabled: !isEnabled("dictionary_nav", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions.open_dictionary") }, () => "字典管理") : null

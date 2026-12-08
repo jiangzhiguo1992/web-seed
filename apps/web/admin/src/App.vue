@@ -138,7 +138,7 @@ const chartSeries: ChartSeries[] = [
         caption="账号列表"
       >
         <template #cell-status="{ value }">
-          <span class="ui-render-badge">{{ value }}</span>
+          <span class="ui-badge">{{ value }}</span>
         </template>
       </Table>
     </section>
@@ -156,7 +156,7 @@ const chartSeries: ChartSeries[] = [
         caption="可选账号"
       >
         <template #cell-status="{ value }">
-          <span class="ui-render-badge">{{ value }}</span>
+          <span class="ui-badge">{{ value }}</span>
         </template>
       </DataGrid>
       <p class="ui-text-body-sm text-text-muted mt-2">已选择 {{ selected.length }} 项</p>

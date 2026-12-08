@@ -55,21 +55,21 @@
 | cap.protocols.http | http-errors | http-errors | 2 | 1 | 0 |
 | cap.services | service-used-by | service-used-by | 1 | 1 | 0 |
 | cap.services | service-id | service-id | 1 | 1 | 0 |
-| cap.services | service-signature | service-signature | 2 | 1 | 0 |
+| cap.services | service-signature | service-signature, service-output-value | 2 | 1 | 0 |
 | cap.services | service-unique | service-unique | 2 | 2 | 0 |
 | cap.services | service-schema | service-schema | 1 | 1 | 0 |
-| cap.services | service-ref | service-ref | 4 | 1 | 0 |
+| cap.services | service-ref | service-ref, entity-validation-ref | 4 | 1 | 0 |
 | cap.services | service-owner-write | service-owner-write | 1 | 1 | 0 |
-| cap.services | service-errors | service-errors | 1 | 0 | 0 |
+| cap.services | service-errors | service-errors | 2 | 0 | 0 |
 | cap.services | service-rule-closure | service-rule-closure | 1 | 1 | 0 |
-| cap.services | service-visibility | service-visibility | 1 | 1 | 0 |
+| cap.services | service-visibility | service-visibility, async-service | 1 | 1 | 0 |
 | cap.services | service-page-schema | service-page-schema | 1 | 0 | 0 |
 | cap.services | service-step-fields | service-step-fields | 0 | 1 | 0 |
 | cap.services | service-step-target | service-step-target | 0 | 1 | 0 |
 | cap.services | service-step-shape | service-step-shape | 0 | 1 | 0 |
 | cap.services | service-when-shape | service-when-shape | 3 | 0 | 0 |
 | cap.services | service-when-refs | service-when-refs | 3 | 0 | 0 |
-| cap.services | service-when-types | service-when-types | 4 | 1 | 0 |
+| cap.services | service-when-types | service-when-types, service-when-shape | 4 | 1 | 0 |
 | cap.services | service-goto | service-goto | 3 | 0 | 0 |
 | cap.services | service-cycle | service-cycle | 3 | 1 | 0 |
 | cap.services | service-input-format | service-input-format | 2 | 0 | 0 |
@@ -83,7 +83,7 @@
 | cap.services | service-param-default | service-param-default | 0 | 1 | 0 |
 | cap.services | service-output | service-output, service-output-type, service-output-nullable | 1 | 0 | 0 |
 | cap.services | service-output-value | service-output-value | 1 | 0 | 0 |
-| cap.services | service-chain | service-chain | 4 | 0 | 0 |
+| cap.services | service-chain | service-chain, service-merge | 4 | 0 | 0 |
 | cap.services | service-merge | service-merge | 12 | 0 | 0 |
 | cap.services | service-transaction | service-transaction | 3 | 0 | 0 |
 | data.entities | entity-base-file | entity-base-file | 1 | 1 | 0 |
@@ -254,7 +254,6 @@
 | platform.security.auth_policy | auth-policy-audience | auth-policy-audience | 1 | 0 | 0 |
 | platform.security.auth_policy | auth-policy-storage | auth-policy-storage | 1 | 0 | 0 |
 | platform.security.auth_policy | auth-policy-mfa | auth-policy-mfa | 1 | 0 | 0 |
-| platform.security.auth_policy | auth-policy-password | auth-policy-password | 1 | 0 | 0 |
 | platform.security.auth_policy | auth-policy-hardening | auth-policy-hardening | 1 | 0 | 0 |
 | platform.security.permissions | permission-code-shape | permission-code-shape | 1 | 0 | 0 |
 | platform.security.roles | role-inheritance | role-inheritance | 1 | 0 | 0 |

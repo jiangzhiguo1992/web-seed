@@ -4,17 +4,25 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "content_type": { label: "浏览器上报的 MIME 类型", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "created_at": { label: "附件创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "expires_at": { label: "下载地址失效时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "original_name": { label: "上传时的原始文件名", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "owner_id": { label: "附件归属的业务对象标识", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "sha256": { label: "文件内容摘要，用于完整性校验", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "size_bytes": { label: "文件字节大小", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "附件生命周期状态：上传中、可用、失败或已删除", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "url": { label: "带签名的临时下载地址", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "visibility": { label: "附件访问级别：私有或公开", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+const pageLocale = "zh-CN"
+const pageTimeZone = "UTC"
+
+const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
+  "content_type": { label: "浏览器上报的 MIME 类型", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "created_at": { label: "附件创建时间", render: "date", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "expires_at": { label: "下载地址失效时间", render: "date", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "original_name": { label: "上传时的原始文件名", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "owner_id": { label: "附件归属的业务对象标识", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "sha256": { label: "文件内容摘要，用于完整性校验", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "size_bytes": { label: "文件字节大小", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "附件生命周期状态：上传中、可用、失败或已删除", render: "badge", enum: "data.enums.system.enums.attachment_status", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "url": { label: "带签名的临时下载地址", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "visibility": { label: "附件访问级别：私有或公开", render: "badge", enum: "data.enums.system.enums.attachment_visibility", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+}
+
+const enumLabels: Record<string, Record<string, string>> = {
+  "data.enums.system.enums.attachment_status": { "uploading": "上传中；对象尚未可用", "available": "可用；已完成上传", "deleted": "已软删；终态", "failure": "上传失败；需新建附件重新上传", },
+  "data.enums.system.enums.attachment_visibility": { "private": "私有；只能通过签名 URL 访问", "public": "公开；可直接访问", },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
@@ -491,6 +499,26 @@ export default defineComponent({
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
+    const enumLabel = (name: string, value: unknown) => {
+      const labels = enumLabels[fieldSpecs[name]?.enum || ''] || {}
+      return labels[String(value)] ?? String(value)
+    }
+    const formatDate = (value: unknown) => {
+      if (value === null || value === undefined || String(value).trim() === '') return '—'
+      const numeric = typeof value === 'number' ? value : Number(value)
+      const date = Number.isFinite(numeric) ? new Date(Math.abs(numeric) < 1e12 ? numeric * 1000 : numeric) : new Date(String(value))
+      if (Number.isNaN(date.getTime())) return String(value)
+      return date.toLocaleString("zh-CN", { hour12: false, timeZone: "UTC" })
+    }
+    const fieldDisplay = (name: string, value: unknown) => {
+      if (value === null || value === undefined || value === '—') return '—'
+      switch (fieldRender(name)) {
+        case 'badge': return h(Badge, { variant: 'primary' }, () => enumLabel(name, value))
+        case 'boolean': return h('span', { class: 'ui-render-boolean' }, String(value) === 'true' || value === true ? '是' : '否')
+        case 'date': return h('span', { class: 'ui-render-date' }, formatDate(value))
+        default: return h('div', { class: 'ui-render-text' }, String(value))
+      }
+    }
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? spec?.default ?? '')
@@ -529,8 +557,8 @@ export default defineComponent({
     const render_back_btn = () => isVisible("back_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.back") }, () => "返回附件列表") : null
     const render_complete_btn = () => isVisible("complete_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.complete", disabled: !isEnabled("complete_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.complete") }, () => "完成上传") : null
     const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.delete", disabled: !isEnabled("delete_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.delete") }, () => "删除") : null
-    const render_detail_widget = () => isVisible("detail_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "original_name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("original_name")), fieldRender("original_name") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("original_name", "detail"))) : h('div', { class: `ui-render-${fieldRender("original_name")}` }, String(fieldValue("original_name", "detail")))]),h('div', { key: "content_type" }, [h('span', { class: 'ui-text-label' }, fieldLabel("content_type")), fieldRender("content_type") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("content_type", "detail"))) : h('div', { class: `ui-render-${fieldRender("content_type")}` }, String(fieldValue("content_type", "detail")))]),h('div', { key: "size_bytes" }, [h('span', { class: 'ui-text-label' }, fieldLabel("size_bytes")), fieldRender("size_bytes") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("size_bytes", "detail"))) : h('div', { class: `ui-render-${fieldRender("size_bytes")}` }, String(fieldValue("size_bytes", "detail")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "detail"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "detail")))]),h('div', { key: "visibility" }, [h('span', { class: 'ui-text-label' }, fieldLabel("visibility")), fieldRender("visibility") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("visibility", "detail"))) : h('div', { class: `ui-render-${fieldRender("visibility")}` }, String(fieldValue("visibility", "detail")))]),h('div', { key: "sha256" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sha256")), fieldRender("sha256") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("sha256", "detail"))) : h('div', { class: `ui-render-${fieldRender("sha256")}` }, String(fieldValue("sha256", "detail")))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldRender("created_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("created_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("created_at")}` }, String(fieldValue("created_at", "detail")))]),h('div', { key: "owner_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("owner_id")), fieldRender("owner_id") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("owner_id", "detail"))) : h('div', { class: `ui-render-${fieldRender("owner_id")}` }, String(fieldValue("owner_id", "detail")))]),]) : null
-    const render_download_widget = () => isVisible("download_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "url" }, [h('span', { class: 'ui-text-label' }, fieldLabel("url")), fieldRender("url") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("url", "download"))) : h('div', { class: `ui-render-${fieldRender("url")}` }, String(fieldValue("url", "download")))]),h('div', { key: "expires_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("expires_at")), fieldRender("expires_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("expires_at", "download"))) : h('div', { class: `ui-render-${fieldRender("expires_at")}` }, String(fieldValue("expires_at", "download")))]),]) : null
+    const render_detail_widget = () => isVisible("detail_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "original_name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("original_name")), fieldDisplay("original_name", fieldValue("original_name", "detail"))]),h('div', { key: "content_type" }, [h('span', { class: 'ui-text-label' }, fieldLabel("content_type")), fieldDisplay("content_type", fieldValue("content_type", "detail"))]),h('div', { key: "size_bytes" }, [h('span', { class: 'ui-text-label' }, fieldLabel("size_bytes")), fieldDisplay("size_bytes", fieldValue("size_bytes", "detail"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]),h('div', { key: "visibility" }, [h('span', { class: 'ui-text-label' }, fieldLabel("visibility")), fieldDisplay("visibility", fieldValue("visibility", "detail"))]),h('div', { key: "sha256" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sha256")), fieldDisplay("sha256", fieldValue("sha256", "detail"))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldDisplay("created_at", fieldValue("created_at", "detail"))]),h('div', { key: "owner_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("owner_id")), fieldDisplay("owner_id", fieldValue("owner_id", "detail"))]),]) : null
+    const render_download_widget = () => isVisible("download_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "url" }, [h('span', { class: 'ui-text-label' }, fieldLabel("url")), fieldDisplay("url", fieldValue("url", "download"))]),h('div', { key: "expires_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("expires_at")), fieldDisplay("expires_at", fieldValue("expires_at", "download"))]),]) : null
     const render_fail_btn = () => isVisible("fail_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.fail", disabled: !isEnabled("fail_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.fail") }, () => "标记失败") : null
     return () => h("main", { class: "ui-page", 'data-page': "attachment_detail", 'data-presentation': "route", 'data-testid': "page.attachment_detail" }, [
       h('section', { 'data-region': "footer" }, [

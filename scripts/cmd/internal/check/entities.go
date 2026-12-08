@@ -384,11 +384,16 @@ func (c *Checker) applyEntityFieldDefaults(e *entityInfo) {
 		}
 		if !f.HasType {
 			typ := c.resolvedColumnTypeName(meta.typ)
-			family := normalizeContractType(typ)
-			if meta.primaryKey && family == "integer" {
+			family := c.valueType(typ)
+			switch {
+			case meta.primaryKey && family == "integer":
 				typ = "_types.customs.id"
-			} else if _, _, ok := contractspec.SplitBasicsRef(typ); !ok {
+			case strings.HasPrefix(typ, "_types.customs.") || strings.HasPrefix(typ, "_types.basics."):
+				// 已具体化，保留 variant 与自定义类型名。
+			case family != "":
 				typ = "_types.basics." + family
+			default:
+				typ = "_types.basics." + normalizeContractType(typ)
 			}
 			if meta.nullable && !f.HasNullable {
 				typ = "*" + typ
@@ -860,12 +865,8 @@ func (c *Checker) checkScalarField(e *entityInfo, f entityFieldInfo, where strin
 			if pointer != meta.nullable {
 				c.rulef("entity-field-type", "%s: pointer type %q must match column nullable=%v", where, f.Type, meta.nullable)
 			}
-			if meta.sensitivity != "" && normalizeSensitivity(meta.sensitivity) != sensitivityPublic {
-				if !f.HasSensitivity {
-					c.rulef("entity-field-sensitive", "%s: sensitivity %s must be declared", where, normalizeSensitivity(meta.sensitivity))
-				} else if normalizeSensitivity(f.Sensitivity) != normalizeSensitivity(meta.sensitivity) {
-					c.rulef("entity-field-sensitive", "%s: sensitivity %s must equal source column %s", where, normalizeSensitivity(f.Sensitivity), normalizeSensitivity(meta.sensitivity))
-				}
+			if f.HasSensitivity && sensitivityRank(f.Sensitivity) < sensitivityRank(meta.sensitivity) {
+				c.rulef("entity-field-sensitive", "%s: sensitivity %s must not be lower than source column %s", where, normalizeSensitivity(f.Sensitivity), normalizeSensitivity(meta.sensitivity))
 			}
 		}
 	}
@@ -1048,6 +1049,7 @@ func (c *Checker) checkRelationThrough(r *entityFieldInfo, where string) {
 		c.rulef("entity-relation-via", "%s: source.join.through requires table/from/to", where)
 		return
 	}
+	r.ThroughTable = c.resolveTableID(r.ThroughTable)
 	if c.tableColumns[r.ThroughTable] == nil {
 		c.rulef("entity-relation-via", "%s: through table %s not found", where, r.ThroughTable)
 		return

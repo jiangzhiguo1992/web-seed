@@ -2,7 +2,6 @@ package check
 
 import (
 	"path/filepath"
-	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
@@ -178,22 +177,6 @@ func (c *Checker) topicPageActionStep(rel, topicID, role, ref string) (*pageInfo
 	return page, action, stepID, true
 }
 
-// topicConsumerStep 返回页面动作消费 topic 的入口 step：
-// 优先第一个读取 topic.* 的 step，否则为第一个 step。
-func topicConsumerStep(action pageActionInfo) string {
-	for _, step := range action.Steps {
-		for _, input := range step.Input {
-			if strings.HasPrefix(input.Value, "topic.") {
-				return step.ID
-			}
-		}
-	}
-	if len(action.Steps) > 0 {
-		return action.Steps[0].ID
-	}
-	return ""
-}
-
 // pageActionStep 按 ID 查找动作 step。
 func pageActionStep(action pageActionInfo, id string) *pageStepInfo {
 	for i := range action.Steps {
@@ -202,13 +185,4 @@ func pageActionStep(action pageActionInfo, id string) *pageStepInfo {
 		}
 	}
 	return nil
-}
-
-func pageActionConsumesTopic(pi *pageInfo, action string) bool {
-	for _, ref := range pi.Topics {
-		if _, name, ok := splitPageAction(ref.Consumer); ok && name == action {
-			return true
-		}
-	}
-	return false
 }

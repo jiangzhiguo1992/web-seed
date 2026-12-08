@@ -199,7 +199,7 @@ func realClassVocabulary(t *testing.T) *classVocabulary {
 }
 
 func TestScanAllowsContractClassesAndVariants(t *testing.T) {
-	issues := scanFile("a.vue", "a.vue", `<template><div class="ui-flex ui-flex--column ui-button--md ui-text-body-sm ui-render-badge ui-table--md">x</div></template>`, nil, realClassVocabulary(t))
+	issues := scanFile("a.vue", "a.vue", `<template><div class="ui-flex ui-flex--column ui-button--md ui-text-body-sm ui-render-text ui-table--md">x</div></template>`, nil, realClassVocabulary(t))
 	if len(issues) != 0 {
 		t.Fatalf("unexpected issues: %+v", issues)
 	}

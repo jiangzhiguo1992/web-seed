@@ -4,9 +4,16 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "number": { label: "当前账号的永久编号", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "当前账号生命周期状态", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+const pageLocale = "zh-CN"
+const pageTimeZone = "UTC"
+
+const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
+  "number": { label: "当前账号的永久编号", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "当前账号生命周期状态", render: "badge", enum: "data.enums.account.enums.account_status", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+}
+
+const enumLabels: Record<string, Record<string, string>> = {
+  "data.enums.account.enums.account_status": { "pending": "待激活，不能登录", "active": "正常，可登录", "suspended": "已封禁，不能登录", "deleted": "已软删，终态；与 deleted_at 同步", },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
@@ -295,6 +302,26 @@ export default defineComponent({
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
+    const enumLabel = (name: string, value: unknown) => {
+      const labels = enumLabels[fieldSpecs[name]?.enum || ''] || {}
+      return labels[String(value)] ?? String(value)
+    }
+    const formatDate = (value: unknown) => {
+      if (value === null || value === undefined || String(value).trim() === '') return '—'
+      const numeric = typeof value === 'number' ? value : Number(value)
+      const date = Number.isFinite(numeric) ? new Date(Math.abs(numeric) < 1e12 ? numeric * 1000 : numeric) : new Date(String(value))
+      if (Number.isNaN(date.getTime())) return String(value)
+      return date.toLocaleString("zh-CN", { hour12: false, timeZone: "UTC" })
+    }
+    const fieldDisplay = (name: string, value: unknown) => {
+      if (value === null || value === undefined || value === '—') return '—'
+      switch (fieldRender(name)) {
+        case 'badge': return h(Badge, { variant: 'primary' }, () => enumLabel(name, value))
+        case 'boolean': return h('span', { class: 'ui-render-boolean' }, String(value) === 'true' || value === true ? '是' : '否')
+        case 'date': return h('span', { class: 'ui-render-date' }, formatDate(value))
+        default: return h('div', { class: 'ui-render-text' }, String(value))
+      }
+    }
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? spec?.default ?? '')
@@ -331,7 +358,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_account_info = () => isVisible("account_info") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldRender("number") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("number", "current"))) : h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number", "current")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "current"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "current")))]),]) : null
+    const render_account_info = () => isVisible("account_info") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "current"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "current"))]),]) : null
     const render_account_since = () => isVisible("account_since") ? h(DatePicker, { modelValue: date_account_since.value, 'onUpdate:modelValue': (value: string) => { date_account_since.value = value }, label: '日期', min: "", max: "" }) : null
     const render_back_btn = () => isVisible("back_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions.back") }, () => "返回上一页") : null
     const render_login_btn = () => isVisible("login_btn") ? h(ButtonWidget, { intent: "ghost", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions.back_to_login", disabled: !isEnabled("login_btn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions.back_to_login") }, () => "返回登录") : null

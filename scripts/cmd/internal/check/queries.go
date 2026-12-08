@@ -422,8 +422,8 @@ func (c *Checker) checkQueryPagination(q *queryInfo) {
 }
 
 func (c *Checker) checkPaginationParam(name string, p queryParam, where string) {
-	if normalizeContractType(p.Type) != "integer" {
-		c.rulef("query-pagination", "%s: %s must have an integer type (_types.basics.integer.32)", where, name)
+	if bits, ok := c.typeIntegerBits(p.Type); !ok || bits != 32 {
+		c.rulef("query-pagination", "%s: %s must have an integer.32 type", where, name)
 	}
 	if !p.Nullable {
 		c.rulef("query-pagination", "%s: %s must set nullable:true", where, name)
@@ -461,8 +461,8 @@ func (c *Checker) checkQueryParams(q *queryInfo) {
 			if i != 0 {
 				c.rulef("query-params", "%s: ctx must be the first param", pw)
 			}
-			if p.Column != "" || p.HasExpr || p.HasDefault || p.Nullable {
-				c.rulef("query-params", "%s: ctx must not bind column/expr/default/nullable", pw)
+			if p.Column != "" || p.HasExpr || p.HasDefault || p.Nullable || p.HasFields {
+				c.rulef("query-params", "%s: ctx must not bind column/expr/default/nullable or declare fields", pw)
 			}
 			continue
 		}
@@ -726,8 +726,8 @@ func (c *Checker) checkQueryReturns(q *queryInfo) {
 			if i != len(q.Returns)-1 {
 				c.rulef("query-returns", "%s: kind=error must be the last return item", rw)
 			}
-			if r.List || r.Type != "" || r.Entity != "" || len(r.Columns) > 0 || r.Nullable {
-				c.rulef("query-returns", "%s: kind=error forbids list/type/entity/columns/nullable", rw)
+			if r.List || r.Type != "" || len(r.Columns) > 0 || r.Nullable {
+				c.rulef("query-returns", "%s: kind=error forbids list/type/columns/nullable", rw)
 			}
 			continue
 		}
@@ -762,8 +762,8 @@ func (c *Checker) checkQueryReturns(q *queryInfo) {
 				c.rulef("query-returns", "%s: kind=columns requires columns", rw)
 				continue
 			}
-			if r.Entity != "" || r.Type != "" {
-				c.rulef("query-returns", "%s: kind=columns forbids entity/type", rw)
+			if r.Type != "" {
+				c.rulef("query-returns", "%s: kind=columns forbids type", rw)
 			}
 			c.checkColumnProjection(rw, q, r.Columns)
 		case "scalar":
@@ -771,15 +771,15 @@ func (c *Checker) checkQueryReturns(q *queryInfo) {
 				c.rulef("query-returns", "%s: kind=scalar requires type", rw)
 				continue
 			}
-			if r.Entity != "" || len(r.Columns) > 0 {
-				c.rulef("query-returns", "%s: kind=scalar forbids entity/columns", rw)
+			if len(r.Columns) > 0 {
+				c.rulef("query-returns", "%s: kind=scalar forbids columns", rw)
 			}
 			if !c.scalarReturnType(r.Type) {
 				c.rulef("query-returns", "%s: unsupported scalar type %s", rw, r.Type)
 			}
 		case "affected_rows":
-			if r.Entity != "" || r.Type != "" || len(r.Columns) > 0 {
-				c.rulef("query-shape", "%s: affected_rows forbids entity/type/columns", rw)
+			if r.Type != "" || len(r.Columns) > 0 {
+				c.rulef("query-shape", "%s: affected_rows forbids type/columns", rw)
 			}
 			if r.Nullable {
 				c.rulef("query-shape", "%s: affected_rows forbids nullable", rw)

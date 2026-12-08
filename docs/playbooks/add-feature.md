@@ -340,7 +340,7 @@ make gen-check
 
 ## 5. 实现
 
-- 页面只能通过生成的 API client 调用 `steps[].capability`；禁止直接写 URL 或引用 `data.*`。
+- 页面只能通过生成的 API client 调用 `steps[].operation`；禁止直接写 URL 或引用 `data.*`。
 - 错误码、字段、枚举、权限必须来自契约；不要自造字符串。
 - actions 的 loading/error 与 steps 按 `features/pages` 实现；每个 operations step 必须为该 operation 的全部错误给出 show 映射；页面不再声明 `states`、`views.state` 或静态 `visible/disabled/copy`。
 - 生成页优先按 `feature.routes` 的 path 挂载（`:param` 自动解析为页面 `info.params`）；`/pages/<page>` 保留为调试入口。`PageShell` 消费 `pageMeta.actions[].steps` 的 operations/actions/broadcasts/views/when/providers、`pageMeta.inits`、`pageMeta.topics` 与生命周期钩子，以及触发点携带的 confirm 文案。

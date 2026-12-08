@@ -274,7 +274,6 @@ func (c *Checker) checkStorageCaches(doc map[string]any, entries map[string]*sto
 			continue
 		}
 		seen := map[string]bool{}
-		seenPrefix := map[string]bool{}
 		for _, cacheKey := range sortedAnyKeys(list) {
 			where := fmt.Sprintf("%s: caches.%s.%s", rel, engine, cacheKey)
 			entry, ok := asMap(list[cacheKey])
@@ -288,15 +287,8 @@ func (c *Checker) checkStorageCaches(doc map[string]any, entries map[string]*sto
 				}
 			}
 			prefix := cacheKey
-			if !match(`^[a-z][a-z0-9_:-]*$`, prefix) {
-				c.rulef("storage-cache-prefix", "%s: key %q must match ^[a-z][a-z0-9_:-]*$", where, prefix)
-			} else if seenPrefix[prefix] {
-				c.rulef("storage-cache-prefix", "%s: key %q duplicates within engine %s", where, prefix, engine)
-			} else {
-				seenPrefix[prefix] = true
-				if project := c.projectName(); project != "" && !strings.HasPrefix(prefix, project+":") && !strings.HasPrefix(prefix, project+"-") {
-					c.rulef("storage-cache-prefix", "%s: key %q must start with %q or %q", where, prefix, project+":", project+"-")
-				}
+			if project := c.projectName(); project != "" && !strings.HasPrefix(prefix, project+":") && !strings.HasPrefix(prefix, project+"-") {
+				c.rulef("storage-cache-prefix", "%s: key %q must start with %q or %q", where, prefix, project+":", project+"-")
 			}
 			id, _ := entry["cache_of"].(string)
 			if id == "" {

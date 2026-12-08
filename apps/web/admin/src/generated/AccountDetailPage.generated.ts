@@ -4,14 +4,21 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "created_at": { label: "账号创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "nickname": { label: "账号对外展示的昵称", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "number": { label: "账号的永久业务编号，用于检索与审计", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "reason": { label: "封禁账号的业务原因，便于审计追溯", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
-  "status": { label: "账号当前生命周期状态：待激活、正常、封禁或已删除", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "updated_at": { label: "账号资料最近更新时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "user_id": { label: "账号关联的用户标识", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+const pageLocale = "zh-CN"
+const pageTimeZone = "UTC"
+
+const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
+  "created_at": { label: "账号创建时间", render: "date", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "nickname": { label: "账号对外展示的昵称", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "number": { label: "账号的永久业务编号，用于检索与审计", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "reason": { label: "封禁账号的业务原因，便于审计追溯", render: "text", enum: "", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "status": { label: "账号当前生命周期状态：待激活、正常、封禁或已删除", render: "badge", enum: "data.enums.account.enums.account_status", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "updated_at": { label: "账号资料最近更新时间", render: "date", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "user_id": { label: "账号关联的用户标识", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+}
+
+const enumLabels: Record<string, Record<string, string>> = {
+  "data.enums.account.enums.account_status": { "pending": "待激活，不能登录", "active": "正常，可登录", "suspended": "已封禁，不能登录", "deleted": "已软删，终态；与 deleted_at 同步", },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
@@ -676,6 +683,26 @@ export default defineComponent({
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
+    const enumLabel = (name: string, value: unknown) => {
+      const labels = enumLabels[fieldSpecs[name]?.enum || ''] || {}
+      return labels[String(value)] ?? String(value)
+    }
+    const formatDate = (value: unknown) => {
+      if (value === null || value === undefined || String(value).trim() === '') return '—'
+      const numeric = typeof value === 'number' ? value : Number(value)
+      const date = Number.isFinite(numeric) ? new Date(Math.abs(numeric) < 1e12 ? numeric * 1000 : numeric) : new Date(String(value))
+      if (Number.isNaN(date.getTime())) return String(value)
+      return date.toLocaleString("zh-CN", { hour12: false, timeZone: "UTC" })
+    }
+    const fieldDisplay = (name: string, value: unknown) => {
+      if (value === null || value === undefined || value === '—') return '—'
+      switch (fieldRender(name)) {
+        case 'badge': return h(Badge, { variant: 'primary' }, () => enumLabel(name, value))
+        case 'boolean': return h('span', { class: 'ui-render-boolean' }, String(value) === 'true' || value === true ? '是' : '否')
+        case 'date': return h('span', { class: 'ui-render-date' }, formatDate(value))
+        default: return h('div', { class: 'ui-render-text' }, String(value))
+      }
+    }
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? spec?.default ?? '')
@@ -717,13 +744,13 @@ export default defineComponent({
     const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.delete", disabled: !isEnabled("delete_btn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.delete") }, () => "删除") : null
     const render_delete_confirm_btn = () => isVisible("delete_confirm_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.open_delete_confirm", disabled: !isEnabled("delete_confirm_btn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.open_delete_confirm") }, () => "删除（弹窗确认）") : null
     const render_detail_error = () => isVisible("detail_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
-    const render_detail_fields = () => isVisible("detail_fields") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "nickname" }, [h('span', { class: 'ui-text-label' }, fieldLabel("nickname")), fieldRender("nickname") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("nickname", "detail"))) : h('div', { class: `ui-render-${fieldRender("nickname")}` }, String(fieldValue("nickname", "detail")))]),h('div', { key: "user_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("user_id")), fieldRender("user_id") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("user_id", "detail"))) : h('div', { class: `ui-render-${fieldRender("user_id")}` }, String(fieldValue("user_id", "detail")))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldRender("created_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("created_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("created_at")}` }, String(fieldValue("created_at", "detail")))]),h('div', { key: "updated_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("updated_at")), fieldRender("updated_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("updated_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("updated_at")}` }, String(fieldValue("updated_at", "detail")))]),]) : null
+    const render_detail_fields = () => isVisible("detail_fields") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "nickname" }, [h('span', { class: 'ui-text-label' }, fieldLabel("nickname")), fieldDisplay("nickname", fieldValue("nickname", "detail"))]),h('div', { key: "user_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("user_id")), fieldDisplay("user_id", fieldValue("user_id", "detail"))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldDisplay("created_at", fieldValue("created_at", "detail"))]),h('div', { key: "updated_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("updated_at")), fieldDisplay("updated_at", fieldValue("updated_at", "detail"))]),]) : null
     const render_detail_forbidden = () => isVisible("detail_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_edit_form = () => isVisible("edit_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_detail.actions.edit") } }, [fieldBlock("nickname"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("edit_form", 'submit'), 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.edit" }, () => '提交')]) : null
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--detail" }) : null
-    const render_number_title = () => isVisible("number_title") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number", "detail")))]) : null
+    const render_number_title = () => isVisible("number_title") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "detail"))]) : null
     const render_security_btn = () => isVisible("security_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.open_security", disabled: !isEnabled("security_btn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.open_security") }, () => "账号安全") : null
-    const render_status_badge = () => isVisible("status_badge") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "detail")))]) : null
+    const render_status_badge = () => isVisible("status_badge") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]) : null
     const render_suspend_form = () => isVisible("suspend_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_detail.actions.suspend") } }, [fieldBlock("reason"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("suspend_form", 'submit'), 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.suspend" }, () => '提交')]) : null
     return () => h("main", { class: "ui-page", 'data-page': "account_detail", 'data-presentation': "route", 'data-testid': "page.account_detail" }, [
       h('section', { 'data-region': "header" }, [

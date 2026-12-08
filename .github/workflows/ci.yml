@@ -112,6 +112,24 @@ jobs:
         run: time make check-index
       - run: make gen-check-core
 
+  derive-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: scripts/cmd/go.mod
+          cache-dependency-path: scripts/cmd/go.sum
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: apps/web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - run: make derive-smoke
+
   contract-compat:
     runs-on: ubuntu-latest
     steps:

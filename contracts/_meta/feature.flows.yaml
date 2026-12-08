@@ -1,4 +1,4 @@
-# 用户功能流程：pipelines 编排 operation，operations 声明入参/出参/分层步骤，页面 action 反向认领。
+# 用户功能流程：pipelines 编排 operation；页面 action 反向认领。
 
 id: meta.feature.flows
 title: "用户功能流程契约"
@@ -137,9 +137,9 @@ fields:
             min_items: 1
             description: "kind=when 的条件分支；按列表顺序匹配，expr 首次为真的分支生效；step.goto 是无分支命中时的落点"
             item_fields:
-              - { name: input, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "条件主体" }
+              - { name: input, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "条件主体" }
               - { name: expr, type: _types.basics.string, required: true, description: "布尔表达式；只能引用本步 input.<name>[.<field>]、字面量与 == != > >= < <= && || !" }
-              - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-z0-9_]*)$', description: "条件成立时的跳转目标；$end 直接结束" }
+              - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-zA-Z0-9_]*)$', description: "条件成立时的跳转目标；$end 直接结束" }
           - name: rules
             type: _types.structures.list<_types.structures.object>
             required: true
@@ -167,7 +167,7 @@ rules:
   - { id: flow-info, text: "info.clients 必须等于本流程全部 step.protocol 的 mount.clients，且各 protocol 的 client 集合必须一致；info.pages 必须等于直接引用本流程 operation 的页面 ID 集合；info.protocols 必须等于全部 step.protocol 的并集；三项均双向校验，防悬空与遗漏", implemented_by: [ flow-info ] }
   - { id: flow-operation-steps, text: "每个 operation 至少一个 step；step id 在 operation 内唯一；kind 只能是 frontend/backend/when；frontend step id 必须是 camelCase，backend/when step id 必须是 snake_case；backend step 至多声明一个 protocol，operation 可声明统一 protocol；frontend/when 不得声明 protocol；when 不得声明 operation；operation 是单个 flow operation ID 且只允许 frontend；step 的 operation 与 protocol 互斥；每个 step 必须有非空 rules", implemented_by: [ flow-operation-steps ] }
   - { id: flow-step-io, text: "每个 step 必须声明 input/output/errors/goto（input/output/errors 可为空列表，goto 必填）；step.input.value 只能是 params.<path>、本流程前序 step 输出或 service step 输出（均须全限定），支持 [index]，引用必须存在且类型兼容；每个 step output 必须被后续 step input 或 returns.value 消费；每个 operation.params 必须被至少一个 step input 消费；带 protocol 的 step input/output 必须与 protocol 暴露的参数和成功响应字段逐项一致，禁止数据转换漂移；operation returns 每项必须有 value 与 nullable；nullable 描述成功路径，错误路径由 err 表达，最后一项必须是 {id: err, type: error, value: \"*\"} 且只能出现一次", implemented_by: [ flow-step-io, flow-step-protocol ] }
-  - { id: flow-step-protocol, text: "backend step 的 input id 必须精确覆盖目标 protocol 暴露的全部必填参数且不得多余，类型族与 integer 位宽一致；output id 必须对应 protocol 成功响应体字段或 service 返回名，type/nullable 一致；protocol operation 必须存在；同一 service 不得被多个 operation 绑定", implemented_by: [ flow-step-protocol ] }
+  - { id: flow-step-protocol, text: "backend step 的 input id 必须精确覆盖目标 protocol 暴露的全部必填参数且不得多余，类型族与 integer 位宽一致；output id 必须对应 service 具名返回，type 一致且 nullable 不得放宽（非空返回不得声明为可空）；protocol operation 必须存在；同一 service 不得被多个 operation 绑定", implemented_by: [ flow-step-protocol ] }
   - { id: flow-step-operation, text: "kind=frontend 声明 operation 时，被调用 operation 必须存在且不得形成调用环；step input 必须覆盖被调用 operation 的必填 params 且类型一致，output 必须是被调用 operation returns 的子集且 type/nullable 一致；被调用 operation 的全部 errors 与 rules 必须带入本 step", implemented_by: [ flow-step-operation ] }
   - { id: flow-step-when, text: "when 只允许 kind=when 且必须有非空 when 分支；每个分支必须有 input/expr/goto；when.input 必须在本步 input 中声明；expr 只能引用本步 input.<name>[.<field>]、字面量与 == != > >= < <= && || !，引用的每个 input 都必须在本步声明；每个 input 必须被至少一个分支引用；kind=when 不得声明 protocol/operation 与 errors，output 必须为空", implemented_by: [ flow-step-when ] }
   - { id: flow-step-goto, text: "goto 必填；除 $end 外只能指向本 operation 内更靠后的 step，保证控制流无环；第一个 step 必须能经 goto 到达所有 step，不得有不可达 step", implemented_by: [ flow-step-goto ] }

@@ -4,17 +4,24 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "code": { label: "字典节点唯一编码", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "color": { label: "字典节点展示颜色", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "created_at": { label: "字典节点创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "extra": { label: "扩展元数据", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
-  "items": { label: "当前页子节点", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "name": { label: "字典节点展示名称", render: "text", widget: "string", required: true, autocomplete: "", edit: false, default: null },
-  "parent_id": { label: "父节点标识，空表示根节点", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "remark": { label: "字典节点业务备注", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "sort": { label: "同级字典节点排序值", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "字典节点启停状态", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+const pageLocale = "zh-CN"
+const pageTimeZone = "UTC"
+
+const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
+  "code": { label: "字典节点唯一编码", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "color": { label: "字典节点展示颜色", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "created_at": { label: "字典节点创建时间", render: "date", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "extra": { label: "扩展元数据", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+  "items": { label: "当前页子节点", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "name": { label: "字典节点展示名称", render: "text", enum: "", widget: "string", required: true, autocomplete: "", edit: false, default: null },
+  "parent_id": { label: "父节点标识，空表示根节点", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "remark": { label: "字典节点业务备注", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "sort": { label: "同级字典节点排序值", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "字典节点启停状态", render: "badge", enum: "data.enums.system.enums.dictionary_status", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+}
+
+const enumLabels: Record<string, Record<string, string>> = {
+  "data.enums.system.enums.dictionary_status": { "enabled": "启用；可选择", "disabled": "停用；不可选择", "deleted": "已软删；终态，不再读取", },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
@@ -672,6 +679,26 @@ export default defineComponent({
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
+    const enumLabel = (name: string, value: unknown) => {
+      const labels = enumLabels[fieldSpecs[name]?.enum || ''] || {}
+      return labels[String(value)] ?? String(value)
+    }
+    const formatDate = (value: unknown) => {
+      if (value === null || value === undefined || String(value).trim() === '') return '—'
+      const numeric = typeof value === 'number' ? value : Number(value)
+      const date = Number.isFinite(numeric) ? new Date(Math.abs(numeric) < 1e12 ? numeric * 1000 : numeric) : new Date(String(value))
+      if (Number.isNaN(date.getTime())) return String(value)
+      return date.toLocaleString("zh-CN", { hour12: false, timeZone: "UTC" })
+    }
+    const fieldDisplay = (name: string, value: unknown) => {
+      if (value === null || value === undefined || value === '—') return '—'
+      switch (fieldRender(name)) {
+        case 'badge': return h(Badge, { variant: 'primary' }, () => enumLabel(name, value))
+        case 'boolean': return h('span', { class: 'ui-render-boolean' }, String(value) === 'true' || value === true ? '是' : '否')
+        case 'date': return h('span', { class: 'ui-render-date' }, formatDate(value))
+        default: return h('div', { class: 'ui-render-text' }, String(value))
+      }
+    }
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? spec?.default ?? '')
@@ -709,9 +736,9 @@ export default defineComponent({
 
     const render_back_btn = () => isVisible("back_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_detail.actions.back") }, () => "返回字典列表") : null
     const render_children_pager = () => isVisible("children_pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["children"]) ? (props.data["children"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
-    const render_children_table = () => isVisible("children_table") ? h(TableWidget, { columns: columns_children_table, rows: (Array.isArray(props.data["children"]) ? (props.data["children"] as TableRow[]) : ((props.data["children"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.dictionary_detail.row.children_table" }) : null
+    const render_children_table = () => isVisible("children_table") ? h(TableWidget, { columns: columns_children_table, rows: (Array.isArray(props.data["children"]) ? (props.data["children"] as TableRow[]) : ((props.data["children"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.dictionary_detail.row.children_table" }, { 'cell-status': ({ value }: { value: unknown }) => fieldDisplay("status", value) }) : null
     const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions.delete", disabled: !isEnabled("delete_btn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_detail.actions.delete") }, () => "删除") : null
-    const render_detail_widget = () => isVisible("detail_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "code" }, [h('span', { class: 'ui-text-label' }, fieldLabel("code")), fieldRender("code") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("code", "detail"))) : h('div', { class: `ui-render-${fieldRender("code")}` }, String(fieldValue("code", "detail")))]),h('div', { key: "name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("name")), fieldRender("name") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("name", "detail"))) : h('div', { class: `ui-render-${fieldRender("name")}` }, String(fieldValue("name", "detail")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "detail"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "detail")))]),h('div', { key: "color" }, [h('span', { class: 'ui-text-label' }, fieldLabel("color")), fieldRender("color") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("color", "detail"))) : h('div', { class: `ui-render-${fieldRender("color")}` }, String(fieldValue("color", "detail")))]),h('div', { key: "sort" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sort")), fieldRender("sort") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("sort", "detail"))) : h('div', { class: `ui-render-${fieldRender("sort")}` }, String(fieldValue("sort", "detail")))]),h('div', { key: "remark" }, [h('span', { class: 'ui-text-label' }, fieldLabel("remark")), fieldRender("remark") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("remark", "detail"))) : h('div', { class: `ui-render-${fieldRender("remark")}` }, String(fieldValue("remark", "detail")))]),h('div', { key: "parent_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("parent_id")), fieldRender("parent_id") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("parent_id", "detail"))) : h('div', { class: `ui-render-${fieldRender("parent_id")}` }, String(fieldValue("parent_id", "detail")))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldRender("created_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("created_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("created_at")}` }, String(fieldValue("created_at", "detail")))]),]) : null
+    const render_detail_widget = () => isVisible("detail_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "code" }, [h('span', { class: 'ui-text-label' }, fieldLabel("code")), fieldDisplay("code", fieldValue("code", "detail"))]),h('div', { key: "name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("name")), fieldDisplay("name", fieldValue("name", "detail"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]),h('div', { key: "color" }, [h('span', { class: 'ui-text-label' }, fieldLabel("color")), fieldDisplay("color", fieldValue("color", "detail"))]),h('div', { key: "sort" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sort")), fieldDisplay("sort", fieldValue("sort", "detail"))]),h('div', { key: "remark" }, [h('span', { class: 'ui-text-label' }, fieldLabel("remark")), fieldDisplay("remark", fieldValue("remark", "detail"))]),h('div', { key: "parent_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("parent_id")), fieldDisplay("parent_id", fieldValue("parent_id", "detail"))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldDisplay("created_at", fieldValue("created_at", "detail"))]),]) : null
     const render_move_form = () => isVisible("move_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_detail.actions.move") } }, [fieldBlock("parent_id"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("move_form", 'submit'), 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions.move" }, () => '提交')]) : null
     const render_status_form = () => isVisible("status_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_detail.actions.set_status") } }, [fieldBlock("status"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("status_form", 'submit'), 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions.set_status" }, () => '提交')]) : null
     const render_update_form = () => isVisible("update_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_detail.actions.update") } }, [fieldBlock("name"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("extra"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("update_form", 'submit'), 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions.update" }, () => '提交')]) : null

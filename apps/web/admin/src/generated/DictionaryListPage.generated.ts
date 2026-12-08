@@ -4,13 +4,20 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "code": { label: "字典节点唯一编码", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "created_at": { label: "字典节点创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "items": { label: "当前页字典节点", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "name": { label: "字典节点展示名称", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "sort": { label: "同级字典节点排序值", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "字典节点启停状态", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+const pageLocale = "zh-CN"
+const pageTimeZone = "UTC"
+
+const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
+  "code": { label: "字典节点唯一编码", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "created_at": { label: "字典节点创建时间", render: "date", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "items": { label: "当前页字典节点", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "name": { label: "字典节点展示名称", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "sort": { label: "同级字典节点排序值", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "字典节点启停状态", render: "badge", enum: "data.enums.system.enums.dictionary_status", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+}
+
+const enumLabels: Record<string, Record<string, string>> = {
+  "data.enums.system.enums.dictionary_status": { "enabled": "启用；可选择", "disabled": "停用；不可选择", "deleted": "已软删；终态，不再读取", },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
@@ -248,6 +255,26 @@ export default defineComponent({
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
+    const enumLabel = (name: string, value: unknown) => {
+      const labels = enumLabels[fieldSpecs[name]?.enum || ''] || {}
+      return labels[String(value)] ?? String(value)
+    }
+    const formatDate = (value: unknown) => {
+      if (value === null || value === undefined || String(value).trim() === '') return '—'
+      const numeric = typeof value === 'number' ? value : Number(value)
+      const date = Number.isFinite(numeric) ? new Date(Math.abs(numeric) < 1e12 ? numeric * 1000 : numeric) : new Date(String(value))
+      if (Number.isNaN(date.getTime())) return String(value)
+      return date.toLocaleString("zh-CN", { hour12: false, timeZone: "UTC" })
+    }
+    const fieldDisplay = (name: string, value: unknown) => {
+      if (value === null || value === undefined || value === '—') return '—'
+      switch (fieldRender(name)) {
+        case 'badge': return h(Badge, { variant: 'primary' }, () => enumLabel(name, value))
+        case 'boolean': return h('span', { class: 'ui-render-boolean' }, String(value) === 'true' || value === true ? '是' : '否')
+        case 'date': return h('span', { class: 'ui-render-date' }, formatDate(value))
+        default: return h('div', { class: 'ui-render-text' }, String(value))
+      }
+    }
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? spec?.default ?? '')
@@ -285,7 +312,7 @@ export default defineComponent({
 
     const render_back_btn = () => isVisible("back_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.back_home", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions.back_home") }, () => "返回账号列表") : null
     const render_create_btn = () => isVisible("create_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.open_create", disabled: !isEnabled("create_btn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions.open_create") }, () => "新建字典") : null
-    const render_dictionary_table = () => isVisible("dictionary_table") ? h(TableWidget, { columns: columns_dictionary_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.dictionary_list.row.dictionary_table" }, { 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.open_detail", disabled: !isEnabled("dictionary_table", 'row_click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions.open_detail", undefined, row) }, () => "查看字典"), h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.open_code", disabled: !isEnabled("dictionary_table", 'row_click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions.open_code", undefined, row) }, () => "查看编码")]) }) : null
+    const render_dictionary_table = () => isVisible("dictionary_table") ? h(TableWidget, { columns: columns_dictionary_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.dictionary_list.row.dictionary_table" }, { 'cell-status': ({ value }: { value: unknown }) => fieldDisplay("status", value), 'cell-created_at': ({ value }: { value: unknown }) => fieldDisplay("created_at", value), 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.open_detail", disabled: !isEnabled("dictionary_table", 'row_click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions.open_detail", undefined, row) }, () => "查看字典"), h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.open_code", disabled: !isEnabled("dictionary_table", 'row_click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions.open_code", undefined, row) }, () => "查看编码")]) }) : null
     const render_import_btn = () => isVisible("import_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.open_import", disabled: !isEnabled("import_btn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions.open_import") }, () => "批量导入") : null
     const render_pager = () => isVisible("pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
     return () => h("main", { class: "ui-page", 'data-page': "dictionary_list", 'data-presentation': "route", 'data-testid': "page.dictionary_list" }, [

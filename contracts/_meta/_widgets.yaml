@@ -1,15 +1,4 @@
-# 前端 Widget 契约：按 page/layout/navigation/input/display/feedback/action 一级分组。
-# 页面只选择 widget / props / triggers / variant / variants，不写样式值；页面引用使用 `_widgets.<group>.<widget>.variants.<variant>...`，嵌套关系只允许通过 container + children 声明。
-# 页面通过 open_page 的 presentation 选择 dialog/drawer；全局样式词汇在 _meta/_styles.yaml。
-# 字段控件与字段展示也是本文件的一等条目：用 placements 声明使用面
-# （page / field_control / field_render）；字段条目不参与页面放置。
-# 本文件不声明组件 composition；页面 widget 通过 feature.pages.ui 槽位放置，flex 容器可用 widgets 声明子项。
-#
-# variant 条目字段顺序：$description -> effect -> axis -> properties -> states。
-# widget 条目字段顺序：$description -> placements -> interactive -> props -> triggers -> required_states -> base -> focus -> disabled -> loading -> sizes -> responsive -> parts -> variants。
-# field_control 条目字段顺序：$description -> placements -> applies_to -> interactive -> base -> focus -> disabled -> required_states -> states -> parts -> variants。
-# field_render 条目字段顺序：$description -> placements -> base。
-# part 条目字段顺序：$description -> selector -> base -> sizes -> states。
+# 前端 widget 契约：一级分组 page/layout/navigation/input/display/feedback/action；页面只选 widget 与 variant。
 
 id: meta.widgets
 styles: contracts/_meta/_styles.yaml
@@ -812,14 +801,14 @@ navigation:
             background: "{semantics.color.surface.selected}"
 
 input:
-  $description: "输入元素：表单、字段容器、筛选、日期选择与字段控件；placements 含 field_control 的条目映射 sources.fields[].widget，不参与页面放置。"
+  $description: "输入元素：表单、字段容器、筛选、日期选择与字段控件；placements 含 field_control 的条目是字段控件的样式配方，不参与页面放置。"
   form:
     $description: "表单容器；字段由共享 controls 渲染。"
     placements: [ page ]
     interactive: false
     props:
       $description: "form 的实例属性白名单；页面只能使用这里声明的属性。"
-      fields: { kind: field_list, required: true, description: "表单字段列表；顺序由页面声明，集合必须与 sources 的来源字段一致" }
+      fields: { kind: field_list, required: true, description: "表单字段列表；顺序由页面声明，集合必须与 sources 绑定的动作参数一致" }
     triggers: [ submit, click ]
     base:
       $description: "form 配方的基础属性；所有变体共享。"
@@ -1485,7 +1474,7 @@ input:
         border-color: "{semantics.color.border.danger}"
 
 display:
-  $description: "数据展示元素：表格（list 变体即列表视图）、时间线、详情（Descriptions 与 stat=Statistic）、折叠面板、轮播、静态文案、头像、状态徽标（Tag）与字段展示模式；placements 含 field_render 的条目映射 sources.fields[].render，不参与页面放置。"
+  $description: "数据展示元素：表格（list 变体即列表视图）、时间线、详情（Descriptions 与 stat=Statistic）、折叠面板、轮播、静态文案、头像与状态徽标（Tag）；field_render 只保留 text / boolean / date 三个基础配方，enum 用 badge 组件展示。"
   table:
     $description: "数据表格。"
     placements: [ page ]
@@ -1493,7 +1482,7 @@ display:
     props:
       $description: "table 的实例属性白名单；页面只能使用这里声明的属性。"
       source: { kind: source, required: true, description: "表格数据来源" }
-      fields: { kind: field_list, required: true, description: "表格列字段；顺序由页面声明，集合必须与 sources.fields[].bind.to 一致" }
+      fields: { kind: field_list, required: true, description: "表格列字段；顺序由页面声明，集合必须与页面 props.fields 对应" }
       density: { kind: string, required: false, description: "表格密度" }
       caption: { kind: string, required: false, description: "表格标题" }
       empty_text: { kind: string, required: false, description: "空态文案" }
@@ -1591,7 +1580,7 @@ display:
     props:
       $description: "timeline 的实例属性白名单；页面只能使用这里声明的属性。"
       source: { kind: source, required: true, description: "时间线数据来源" }
-      fields: { kind: field_list, required: true, description: "时间线字段；第一个字段作为主文案；集合必须与 sources.fields[].bind.to 一致" }
+      fields: { kind: field_list, required: true, description: "时间线字段；第一个字段作为主文案；集合必须与页面 props.fields 对应" }
     base:
       $description: "timeline 配方的基础属性；所有变体共享。"
       display: block
@@ -1619,7 +1608,7 @@ display:
     props:
       $description: "detail 的实例属性白名单；页面只能使用这里声明的属性。"
       source: { kind: source, required: true, description: "详情数据来源" }
-      fields: { kind: field_list, required: true, description: "详情字段；集合必须与 sources.fields[].bind.to 一致" }
+      fields: { kind: field_list, required: true, description: "详情字段；集合必须与页面 props.fields 对应" }
     base:
       $description: "detail 配方的基础属性；所有变体共享。"
       display: grid
@@ -1842,7 +1831,7 @@ display:
           foreground: "{semantics.color.text.muted}"
   badge:
     $description: "状态徽标；独立展示组件。"
-    placements: [ page, field_render ]
+    placements: [ page ]
     interactive: false
     props:
       $description: "badge 的实例属性白名单；页面只能使用这里声明的属性。"
@@ -1898,53 +1887,6 @@ display:
         properties:
           background: "{semantics.color.badge.accent.bg}"
           foreground: "{semantics.color.badge.accent.fg}"
-
-  code:
-    $description: "行内代码。"
-    placements: [ field_render ]
-    base:
-      $description: "code 展示模式的基础属性。"
-      display: inline-block
-      padding-x: "{primitives.space.1}"
-      padding-y: "{primitives.space.0}"
-      radius: "{primitives.radius.xs}"
-      background: "{semantics.color.surface.subtle}"
-      foreground: "{semantics.color.text.default}"
-      font-family: "{primitives.font.family.mono}"
-      font-size: "{primitives.font.size.sm}"
-      user-select: all
-  heading:
-    $description: "字段作为小标题。"
-    placements: [ field_render ]
-    base:
-      $description: "heading 展示模式的基础属性。"
-      foreground: "{semantics.color.text.default}"
-      font-size: "{primitives.font.size.xl}"
-      line-height: "{primitives.font.leading.snug}"
-      font-weight: "{primitives.font.weight.semibold}"
-  relative_time:
-    $description: "相对时间。"
-    placements: [ field_render ]
-    base:
-      $description: "relative_time 展示模式的基础属性。"
-      foreground: "{semantics.color.text.muted}"
-      font-size: "{primitives.font.size.xs}"
-  link:
-    $description: "链接。"
-    placements: [ field_render ]
-    base:
-      $description: "link 展示模式的基础属性。"
-      foreground: "{semantics.color.text.link}"
-      font-size: "{primitives.font.size.sm}"
-      text-decoration: underline
-      cursor: pointer
-  date:
-    $description: "日期。"
-    placements: [ field_render ]
-    base:
-      $description: "date 展示模式的基础属性。"
-      foreground: "{semantics.color.text.muted}"
-      font-size: "{primitives.font.size.xs}"
   boolean:
     $description: "布尔值。"
     placements: [ field_render ]
@@ -1955,17 +1897,13 @@ display:
       gap: "{primitives.space.1}"
       foreground: "{semantics.color.text.default}"
       font-size: "{primitives.font.size.sm}"
-  image:
-    $description: "图片缩略图。"
+  date:
+    $description: "日期时间。"
     placements: [ field_render ]
     base:
-      $description: "image 展示模式的基础属性。"
-      display: inline-block
-      width: "{primitives.size.avatar.lg}"
-      height: "{primitives.size.avatar.lg}"
-      radius: "{primitives.radius.md}"
-      object-fit: cover
-      overflow: hidden
+      $description: "date 展示模式的基础属性。"
+      foreground: "{semantics.color.text.muted}"
+      font-size: "{primitives.font.size.xs}"
 
 feedback:
   $description: "反馈与浮层：提示、加载态、进度、对话框、抽屉、浮层与悬停卡片"
@@ -2660,7 +2598,7 @@ action:
           padding-y: "{primitives.space.1}"
           radius: "{primitives.radius.lg}"
   toggle:
-    $description: "切换按钮。仅页面放置，不作为 sources.fields[].widget。"
+    $description: "切换按钮。仅页面放置，不作为字段控件。"
     placements: [ page ]
     interactive: true
     props:

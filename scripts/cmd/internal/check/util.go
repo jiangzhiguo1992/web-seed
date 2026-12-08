@@ -332,47 +332,6 @@ func normalizeYAMLKeys(v any) any {
 	return v
 }
 
-// sourceLeafSet 返回页面动作 calls 中来自 prefix.* 的叶子参数名。
-// 页面契约与场景契约共用，放在共享文件避免领域文件互相调用。
-func sourceLeafSet(action pageActionInfo, prefix string) map[string]bool {
-	out := map[string]bool{}
-	for _, step := range action.Steps {
-		for _, input := range step.Input {
-			if !strings.HasPrefix(input.Value, prefix+".") {
-				continue
-			}
-			rest := strings.TrimPrefix(input.Value, prefix+".")
-			if idx := strings.LastIndex(rest, "."); idx >= 0 {
-				rest = rest[idx+1:]
-			}
-			if rest != "" {
-				out[rest] = true
-			}
-		}
-	}
-	return out
-}
-
-// sourceRootSet 返回 step.input.value 中 prefix.<root>[.<path>] 的根名集合。
-func sourceRootSet(action pageActionInfo, prefix string) map[string]bool {
-	out := map[string]bool{}
-	for _, step := range action.Steps {
-		for _, input := range step.Input {
-			if !strings.HasPrefix(input.Value, prefix+".") {
-				continue
-			}
-			rest := strings.TrimPrefix(input.Value, prefix+".")
-			if idx := strings.IndexByte(rest, '.'); idx >= 0 {
-				rest = rest[:idx]
-			}
-			if rest != "" {
-				out[rest] = true
-			}
-		}
-	}
-	return out
-}
-
 // pathTemplateParams 返回 /x/{id} 或 /x/:id 中的参数名集合。
 func pathTemplateParams(path string) map[string]bool {
 	out := map[string]bool{}
@@ -383,15 +342,6 @@ func pathTemplateParams(path string) map[string]bool {
 		if strings.HasPrefix(segment, ":") && len(segment) > 1 {
 			out[segment[1:]] = true
 		}
-	}
-	return out
-}
-
-// serviceResponseFields 展开 service 返回类型中的字段名与敏感级别。
-func (c *Checker) serviceResponseFields(serviceID string) map[string]string {
-	out := map[string]string{}
-	for _, rt := range c.methodReturns[serviceID] {
-		c.collectTypeFields(rt.typ, out, map[string]bool{})
 	}
 	return out
 }
@@ -460,15 +410,6 @@ func (c *Checker) collectTypeFields(typ string, out map[string]string, seen map[
 			}
 		}
 	}
-}
-
-func containsStringValue(values []string, value string) bool {
-	for _, v := range values {
-		if v == value {
-			return true
-		}
-	}
-	return false
 }
 
 func setOf(values []string) map[string]bool {

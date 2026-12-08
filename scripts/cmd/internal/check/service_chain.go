@@ -28,7 +28,12 @@ func (c *Checker) checkServiceParamExpr(v any, doc map[string]any, stepIndex, al
 			c.rulef("service-input-format", "%s: step %s input %q is not a valid step reference", rel, stepID, expr)
 			return
 		}
-		_ = service
+		if fileID, svc, _, ok := contractid.SplitServiceStep(stepID); ok {
+			if want := contractid.ServiceID(fileID, svc); service != "" && service != want {
+				c.rulef("service-input-ref", "%s: step %s input references %s outside current service %s", rel, stepID, service, want)
+				return
+			}
+		}
 		idx, exists := stepIndex[ref]
 		if !exists {
 			c.rulef("service-input-order", "%s: step %s input references step %s that is not an earlier step", rel, stepID, ref)
@@ -44,7 +49,7 @@ func (c *Checker) checkServiceParamExpr(v any, doc map[string]any, stepIndex, al
 			return
 		}
 		target, _ := asMap(steps[idx])
-		if err := c.checkStepOutputPath(target, stepOutputs[idx], path, whenFormula{}, ref); err != nil {
+		if err := c.checkStepOutputPath(target, stepOutputs[idx], path); err != nil {
 			c.rulef("service-input-ref", "%s: step %s input references %s: %v", rel, stepID, expr, err)
 		}
 	default:
@@ -320,7 +325,7 @@ func (c *Checker) inputValueType(value string, tc stepTypeContext) (string, erro
 			return "", fmt.Errorf("step %s is not an earlier step", ref)
 		}
 		target, _ := asMap(tc.steps[idx])
-		return c.stepOutputPathType(target, tc.stepOutputs[idx], path, whenFormula{}, ref)
+		return c.stepOutputPathType(target, tc.stepOutputs[idx], path)
 	default:
 		return "", fmt.Errorf("value must be params.<path> or <service>.services.<id>.steps.<id>.output.<path>")
 	}
@@ -383,7 +388,7 @@ func (c *Checker) walkNullableType(typ string, curNullable bool, segs []whenPath
 			return false, false
 		}
 		curNullable = nullable
-		next, ok := c.resolveTypeField(base, seg.name, whenFormula{}, "", "")
+		next, ok := c.resolveTypeField(base, seg.name)
 		if !ok {
 			return false, false
 		}
@@ -603,7 +608,7 @@ func (c *Checker) checkQueryInput(input map[string]any, q *queryInfo, qid, rel, 
 			continue // 路径错误由 checkServiceParamExpr 报出
 		}
 		p := byName[name]
-		sourceNode, hasSourceNode := c.inputPathSchema(tc.doc, value)
+		sourceNode, hasSourceNode := c.inputPathSchema(tc, value)
 		if p.Type != "" && !isBatchObjectParam(p.Type) && !c.serviceTypesCompatible(src, p.Type) {
 			c.rulef("service-input-type", "%s: step %s query %s input %s type %s is not compatible with %s", rel, stepID, qid, name, src, p.Type)
 		}

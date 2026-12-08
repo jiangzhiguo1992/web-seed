@@ -118,7 +118,7 @@ func (c *Checker) checkCapabilityWrites(tableIDs map[string]string) {
 		module, _ := doc["owner_module"].(string)
 		for _, raw := range asList(doc["services"]) {
 			item, _ := asMap(raw)
-			name, _ := item["name"].(string)
+			name, _ := item["id"].(string)
 			for _, rawStep := range asList(item["steps"]) {
 				step, _ := asMap(rawStep)
 				var qids []string

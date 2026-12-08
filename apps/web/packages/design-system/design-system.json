@@ -1820,14 +1820,8 @@
       "url": "widgets.input.input"
     },
     "renders": {
-      "badge": "widgets.display.badge",
       "boolean": "widgets.display.boolean",
-      "code": "widgets.display.code",
       "date": "widgets.display.date",
-      "heading": "widgets.display.heading",
-      "image": "widgets.display.image",
-      "link": "widgets.display.link",
-      "relative_time": "widgets.display.relative_time",
       "text": "widgets.display.text"
     }
   },
@@ -3290,7 +3284,7 @@
         }
       },
       "toggle": {
-        "$description": "切换按钮。仅页面放置，不作为 sources.fields[].widget。",
+        "$description": "切换按钮。仅页面放置，不作为字段控件。",
         "base": {
           "$description": "toggle 配方的基础属性；所有变体共享。",
           "align-items": "center",
@@ -3465,8 +3459,7 @@
         },
         "interactive": false,
         "placements": [
-          "page",
-          "field_render"
+          "page"
         ],
         "variants": {
           "accent": {
@@ -3611,26 +3604,8 @@
         },
         "variants": {}
       },
-      "code": {
-        "$description": "行内代码。",
-        "base": {
-          "$description": "code 展示模式的基础属性。",
-          "background": "{semantics.color.surface.subtle}",
-          "display": "inline-block",
-          "font-family": "{primitives.font.family.mono}",
-          "font-size": "{primitives.font.size.sm}",
-          "foreground": "{semantics.color.text.default}",
-          "padding-x": "{primitives.space.1}",
-          "padding-y": "{primitives.space.0}",
-          "radius": "{primitives.radius.xs}",
-          "user-select": "all"
-        },
-        "placements": [
-          "field_render"
-        ]
-      },
       "date": {
-        "$description": "日期。",
+        "$description": "日期时间。",
         "base": {
           "$description": "date 展示模式的基础属性。",
           "font-size": "{primitives.font.size.xs}",
@@ -3690,58 +3665,6 @@
             }
           }
         }
-      },
-      "heading": {
-        "$description": "字段作为小标题。",
-        "base": {
-          "$description": "heading 展示模式的基础属性。",
-          "font-size": "{primitives.font.size.xl}",
-          "font-weight": "{primitives.font.weight.semibold}",
-          "foreground": "{semantics.color.text.default}",
-          "line-height": "{primitives.font.leading.snug}"
-        },
-        "placements": [
-          "field_render"
-        ]
-      },
-      "image": {
-        "$description": "图片缩略图。",
-        "base": {
-          "$description": "image 展示模式的基础属性。",
-          "display": "inline-block",
-          "height": "{primitives.size.avatar.lg}",
-          "object-fit": "cover",
-          "overflow": "hidden",
-          "radius": "{primitives.radius.md}",
-          "width": "{primitives.size.avatar.lg}"
-        },
-        "placements": [
-          "field_render"
-        ]
-      },
-      "link": {
-        "$description": "链接。",
-        "base": {
-          "$description": "link 展示模式的基础属性。",
-          "cursor": "pointer",
-          "font-size": "{primitives.font.size.sm}",
-          "foreground": "{semantics.color.text.link}",
-          "text-decoration": "underline"
-        },
-        "placements": [
-          "field_render"
-        ]
-      },
-      "relative_time": {
-        "$description": "相对时间。",
-        "base": {
-          "$description": "relative_time 展示模式的基础属性。",
-          "font-size": "{primitives.font.size.xs}",
-          "foreground": "{semantics.color.text.muted}"
-        },
-        "placements": [
-          "field_render"
-        ]
       },
       "table": {
         "$description": "数据表格。",

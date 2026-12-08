@@ -32,6 +32,26 @@ func styleTestRoot(t *testing.T) (string, string) {
 	return root, string(b)
 }
 
+func TestStyleControlAppliesToUnique(t *testing.T) {
+	root, _ := styleTestRoot(t)
+	path := filepath.Join(root, "contracts/_meta/_widgets.yaml")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mutated := strings.Replace(string(b), "applies_to: [ otp ]", "applies_to: [ text ]", 1)
+	if mutated == string(b) {
+		t.Fatal("fixture drift: applies_to otp not found")
+	}
+	if err := os.WriteFile(path, []byte(mutated), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, `applies_to "text" is already claimed by`) {
+		t.Fatalf("duplicate applies_to not reported: %s", errs)
+	}
+}
+
 func runStyleCheck(t *testing.T, root string) string {
 	t.Helper()
 	c := &Checker{root: root}
@@ -104,9 +124,16 @@ func TestStyleRegistryCoversCommonControls(t *testing.T) {
 		}
 	}
 	renders := doc.FieldRenders()
-	for _, name := range []string{"text", "badge", "code", "heading", "relative_time", "link", "date", "boolean", "image"} {
+	for _, name := range []string{"text", "boolean", "date"} {
 		if _, ok := renders[name]; !ok {
 			t.Errorf("_widgets.display.%s render is missing", name)
+		}
+	}
+	for name := range renders {
+		switch name {
+		case "text", "boolean", "date":
+		default:
+			t.Errorf("_widgets.display.%s must not be a field render", name)
 		}
 	}
 	for _, name := range []string{"display", "heading-1", "body", "body-sm", "label", "caption", "code", "button"} {
@@ -651,19 +678,15 @@ func TestPageWidgetSharedBlockRequiresVariant(t *testing.T) {
 	}
 }
 
-func TestRenderOnlyWidgetRejectsPageField(t *testing.T) {
+func TestRenderOnlyWidgetRejectsVariants(t *testing.T) {
 	root, _ := styleTestRoot(t)
-	mutateWidgets(t, root, `  code:
-    $description: "行内代码。"
-    placements: [ field_render ]
-    base:`, `  code:
-    $description: "行内代码。"
-    placements: [field_render]
-    variants:
-      default: { $description: "默认", properties: { } }
-    base:`)
+	mutateWidgets(t, root, `  text:
+    $description: "默认文本；页面正文与字段展示共用。"
+    placements: [ page, field_render ]`, `  text:
+    $description: "默认文本；页面正文与字段展示共用。"
+    placements: [field_render]`)
 	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, `widget code key "variants" is not supported for placements [field_render]`) {
+	if !strings.Contains(errs, `widget text key "variants" is not supported for placements [field_render]`) {
 		t.Fatalf("render-only variants not reported:\n%s", errs)
 	}
 }

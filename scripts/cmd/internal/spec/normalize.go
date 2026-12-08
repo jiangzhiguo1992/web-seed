@@ -6,7 +6,6 @@ package spec
 import (
 	"fmt"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
-	"sort"
 	"strconv"
 	"strings"
 )
@@ -981,15 +980,6 @@ func applyHTTPScalarParams(out map[string]any, node map[string]any) {
 			out["default"] = value
 		}
 	}
-}
-
-func sortedKeys(m map[string]any) []string {
-	out := make([]string, 0, len(m))
-	for key := range m {
-		out = append(out, key)
-	}
-	sort.Strings(out)
-	return out
 }
 
 func toInt(v any) (int, bool) {

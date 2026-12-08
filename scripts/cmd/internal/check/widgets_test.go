@@ -107,6 +107,15 @@ func TestWidgetRegistryGroups(t *testing.T) {
 
 }
 
+func TestWidgetRegistryStylesPath(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, "styles: contracts/_meta/_styles.yaml", "styles: contracts/project.yaml", 1)
+	c := widgetTestRoot(t, body)
+	c.loadWidgetRegistry()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "styles must be contracts/_meta/_styles.yaml") {
+		t.Fatalf("wrong styles path not reported: %v", c.errs)
+	}
+}
+
 func TestWidgetRegistryCoversCommonElements(t *testing.T) {
 	c := &Checker{root: filepath.Join("..", "..", "..", "..")}
 	c.loadWidgetRegistry()

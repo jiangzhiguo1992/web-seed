@@ -3,7 +3,6 @@ package check
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 )
 
@@ -51,7 +50,7 @@ func (c *Checker) inputPathType(doc map[string]any, field string) (string, error
 		if strings.HasPrefix(typ, "List<") && strings.HasSuffix(typ, ">") {
 			return "", fmt.Errorf("list input requires index before %s", seg.name)
 		}
-		next, ok := c.resolveTypeField(typ, seg.name, whenFormula{}, "", prefix)
+		next, ok := c.resolveTypeField(typ, seg.name)
 		if !ok {
 			return "", fmt.Errorf("unknown field %s of %s", seg.name, typ)
 		}
@@ -67,12 +66,12 @@ func (c *Checker) inputPathType(doc map[string]any, field string) (string, error
 	return typ, nil
 }
 
-func (c *Checker) checkStepOutputPath(step map[string]any, output map[string]returnType, path string, formula whenFormula, stepRef string) error {
-	_, err := c.stepOutputPathType(step, output, path, formula, stepRef)
+func (c *Checker) checkStepOutputPath(step map[string]any, output map[string]returnType, path string) error {
+	_, err := c.stepOutputPathType(step, output, path)
 	return err
 }
 
-func (c *Checker) stepOutputPathType(step map[string]any, output map[string]returnType, path string, formula whenFormula, stepRef string) (string, error) {
+func (c *Checker) stepOutputPathType(step map[string]any, output map[string]returnType, path string) (string, error) {
 	segs, err := parseWhenPath(path)
 	if err != nil {
 		return "", err
@@ -94,7 +93,7 @@ func (c *Checker) stepOutputPathType(step map[string]any, output map[string]retu
 		if strings.HasPrefix(typ, "List<") && strings.HasSuffix(typ, ">") {
 			return "", fmt.Errorf("list output requires index before %s", seg.name)
 		}
-		next, ok := c.resolveTypeField(typ, seg.name, formula, stepRef, prefix)
+		next, ok := c.resolveTypeField(typ, seg.name)
 		if !ok {
 			return "", fmt.Errorf("unknown field %s of %s", seg.name, typ)
 		}
@@ -120,11 +119,11 @@ func indexWhenType(typ string) (string, error) {
 	return strings.TrimPrefix(inner, "*"), nil
 }
 
-func (c *Checker) resolveTypeField(typ, name string, formula whenFormula, stepRef, prefix string) (string, bool) {
-	return c.resolveTypeFieldDepth(typ, name, map[string]bool{}, formula, stepRef, prefix)
+func (c *Checker) resolveTypeField(typ, name string) (string, bool) {
+	return c.resolveTypeFieldDepth(typ, name, map[string]bool{})
 }
 
-func (c *Checker) resolveTypeFieldDepth(typ, name string, seen map[string]bool, formula whenFormula, stepRef, prefix string) (string, bool) {
+func (c *Checker) resolveTypeFieldDepth(typ, name string, seen map[string]bool) (string, bool) {
 	if resolved, ok := resolveTypeRef(typ); ok {
 		typ = resolved
 	}
@@ -140,10 +139,10 @@ func (c *Checker) resolveTypeFieldDepth(typ, name string, seen map[string]bool, 
 	if def == nil {
 		return "", false
 	}
-	return c.resolveSchemaField(def, name, seen, formula, stepRef, prefix)
+	return c.resolveSchemaField(def, name, seen)
 }
 
-func (c *Checker) resolveSchemaField(schema map[string]any, name string, seen map[string]bool, formula whenFormula, stepRef, prefix string) (string, bool) {
+func (c *Checker) resolveSchemaField(schema map[string]any, name string, seen map[string]bool) (string, bool) {
 	if props, ok := asMap(schema["properties"]); ok {
 		if raw, exists := props[name]; exists {
 			if prop, ok := schemaFromAny(raw); ok {
@@ -167,7 +166,7 @@ func (c *Checker) resolveSchemaField(schema map[string]any, name string, seen ma
 		var got string
 		for _, raw := range branches {
 			branch, _ := asMap(raw)
-			typ, ok := c.resolveSchemaField(branch, name, seen, formula, stepRef, prefix)
+			typ, ok := c.resolveSchemaField(branch, name, seen)
 			if !ok {
 				continue
 			}
@@ -187,22 +186,12 @@ func (c *Checker) resolveSchemaField(schema map[string]any, name string, seen ma
 				if !c.validDiscriminator(branches, discSchema, seen) {
 					return "", false
 				}
-				if formula.impossible || len(formula.clauses) > 0 {
-					if _, hasMapping := asMap(discSchema["mapping"]); !hasMapping {
-						return c.resolveVariantField(branches, name, seen, formula, stepRef, prefix)
-					}
-					selected, ok := c.selectDiscriminatorBranches(branches, discSchema, formula, stepRef, prefix)
-					if !ok {
-						return "", false
-					}
-					return c.resolveSelectedBranches(selected, name, seen, formula, stepRef, prefix)
-				}
-				return c.resolveVariantField(branches, name, seen, formula, stepRef, prefix)
+				return c.resolveVariantField(branches, name, seen)
 			}
 			var got string
 			for _, raw := range branches {
 				branch, _ := asMap(raw)
-				typ, ok := c.resolveSchemaField(branch, name, seen, formula, stepRef, prefix)
+				typ, ok := c.resolveSchemaField(branch, name, seen)
 				if !ok {
 					return "", false
 				}
@@ -219,7 +208,7 @@ func (c *Checker) resolveSchemaField(schema map[string]any, name string, seen ma
 	}
 	if ref, _ := schema["$ref"].(string); ref != "" {
 		if typ, ok := resolveTypeRef(ref); ok {
-			return c.resolveTypeFieldDepth(typ, name, seen, formula, stepRef, prefix)
+			return c.resolveTypeFieldDepth(typ, name, seen)
 		}
 	}
 	return "", false
@@ -234,7 +223,7 @@ func (c *Checker) validDiscriminator(branches []any, disc map[string]any, seen m
 	var got string
 	for _, raw := range branches {
 		branch, _ := asMap(raw)
-		typ, ok := c.resolveSchemaField(branch, prop, seen, whenFormula{}, "", "")
+		typ, ok := c.resolveSchemaField(branch, prop, seen)
 		if !ok {
 			return false
 		}
@@ -271,12 +260,12 @@ func (c *Checker) validDiscriminator(branches []any, disc map[string]any, seen m
 
 // resolveVariantField 在 discriminator 下允许分支特有字段：
 // 只在一个分支存在即返回；多个分支都有时必须类型一致。
-func (c *Checker) resolveVariantField(branches []any, name string, seen map[string]bool, formula whenFormula, stepRef, prefix string) (string, bool) {
+func (c *Checker) resolveVariantField(branches []any, name string, seen map[string]bool) (string, bool) {
 	var got string
 	found := false
 	for _, raw := range branches {
 		branch, _ := asMap(raw)
-		typ, ok := c.resolveSchemaField(branch, name, seen, formula, stepRef, prefix)
+		typ, ok := c.resolveSchemaField(branch, name, seen)
 		if !ok {
 			continue
 		}
@@ -290,217 +279,6 @@ func (c *Checker) resolveVariantField(branches []any, name string, seen map[stri
 		return got, true
 	}
 	return "", false
-}
-
-// selectDiscriminatorBranches 按完整 when clause 选择 oneOf/anyOf 分支：
-// clause 中同一 step 的判别路径必须匹配候选值，其他路径若能在分支 const/enum 中求值也一并校验。
-func (c *Checker) selectDiscriminatorBranches(branches []any, disc map[string]any, formula whenFormula, stepRef, prefix string) ([]map[string]any, bool) {
-	if formula.impossible {
-		return nil, false
-	}
-	mapping, _ := asMap(disc["mapping"])
-	if mapping == nil {
-		return nil, false
-	}
-	prop, _ := disc["propertyName"].(string)
-	var out []map[string]any
-	seen := map[string]bool{}
-	for value, rawRef := range mapping {
-		ref, _ := rawRef.(string)
-		name, ok := resolveTypeRef(ref)
-		if !ok {
-			return nil, false
-		}
-		var branch map[string]any
-		for _, raw := range branches {
-			b, _ := asMap(raw)
-			if branchName, ok := branchTypeName(b); ok && branchName == name {
-				branch = c.branchSchema(b)
-				break
-			}
-		}
-		if branch == nil {
-			return nil, false
-		}
-		if !c.formulaAllows(formula, stepRef, prefix, prop, value, branch) {
-			continue
-		}
-		if !seen[name] {
-			seen[name] = true
-			out = append(out, branch)
-		}
-	}
-	if len(out) == 0 {
-		return nil, false
-	}
-	return out, true
-}
-
-func (c *Checker) resolveSelectedBranches(branches []map[string]any, name string, seen map[string]bool, formula whenFormula, stepRef, prefix string) (string, bool) {
-	var got string
-	for _, branch := range branches {
-		typ, ok := c.resolveSchemaField(branch, name, seen, formula, stepRef, prefix)
-		if !ok {
-			return "", false
-		}
-		if got == "" {
-			got = typ
-		} else if got != typ {
-			return "", false
-		}
-	}
-	if got == "" {
-		return "", false
-	}
-	return got, true
-}
-
-// formulaAllows 判断 clause 是否可能容纳该分支：不同 step 的条件视为未知，不否决。
-func (c *Checker) formulaAllows(f whenFormula, stepRef, prefix, discProp, value string, branch map[string]any) bool {
-	if f.impossible {
-		return false
-	}
-	if len(f.clauses) == 0 {
-		return true
-	}
-	discPath := discProp
-	if prefix != "" {
-		discPath = prefix + "." + discProp
-	}
-	for _, clause := range f.clauses {
-		ok := true
-		for key, sel := range clause {
-			if key.step == "input" {
-				if key.path == discPath || key.path == discProp {
-					if !sel.matches(value) {
-						ok = false
-						break
-					}
-				}
-				continue
-			}
-			if key.step != stepRef {
-				continue
-			}
-			if key.path == discPath || key.path == discProp {
-				if !sel.matches(value) {
-					ok = false
-					break
-				}
-				continue
-			}
-			constVals, found := c.branchConstValues(branch, key.path)
-			if !found && prefix != "" {
-				if field := strings.TrimPrefix(key.path, prefix+"."); field != key.path {
-					constVals, found = c.branchConstValues(branch, field)
-				}
-			}
-			if found {
-				possible := false
-				for _, constVal := range constVals {
-					if sel.matches(constVal) {
-						possible = true
-						break
-					}
-				}
-				if !possible {
-					ok = false
-					break
-				}
-			}
-		}
-		if ok {
-			return true
-		}
-	}
-	return false
-}
-
-func (c *Checker) branchConstValues(branch map[string]any, field string) ([]string, bool) {
-	schemas := c.propertySchemas(c.branchSchema(branch), strings.Split(field, "."), 0)
-	if len(schemas) == 0 {
-		return nil, false
-	}
-	var vals []string
-	for _, schema := range schemas {
-		vs, ok := constValues(schema)
-		if !ok {
-			// 任一可能 schema 没有常量，整个字段视为未知，避免错误排除分支。
-			return nil, false
-		}
-		vals = append(vals, vs...)
-	}
-	if len(vals) == 0 {
-		return nil, false
-	}
-	return vals, true
-}
-
-// propertySchemas 返回字段路径可能命中的 schema 集合：
-// properties / $ref / allOf / oneOf / anyOf / 数组元素都按并集处理。
-func (c *Checker) propertySchemas(schema map[string]any, parts []string, depth int) []map[string]any {
-	if depth > 32 {
-		return nil
-	}
-	if len(parts) == 0 {
-		return []map[string]any{schema}
-	}
-	schema = c.branchSchema(schema)
-	if isArraySchema(schema) {
-		var out []map[string]any
-		for _, elem := range c.arrayElementSchemas(schema, -1, false) {
-			out = append(out, c.propertySchemas(elem, parts, depth+1)...)
-		}
-		return out
-	}
-	name := parts[0]
-	var out []map[string]any
-	if idx := strings.IndexByte(name, '['); idx >= 0 {
-		base := name[:idx]
-		index, ok := parseArrayIndex(name[idx:])
-		if !ok {
-			return nil
-		}
-		for _, prop := range c.propertySchemas(schema, []string{base}, depth+1) {
-			for _, elem := range c.arrayElementSchemas(prop, index, true) {
-				out = append(out, c.propertySchemas(elem, parts[1:], depth+1)...)
-			}
-		}
-		return out
-	}
-	if props, ok := asMap(schema["properties"]); ok {
-		if raw, exists := props[name]; exists {
-			if prop, ok := schemaFromAny(raw); ok {
-				out = append(out, c.propertySchemas(prop, parts[1:], depth+1)...)
-			}
-		}
-	}
-	if branches, ok := asList2(schema["allOf"]); ok {
-		for _, raw := range branches {
-			branch, _ := asMap(raw)
-			out = append(out, c.propertySchemas(branch, parts, depth+1)...)
-		}
-	}
-	for _, key := range []string{"oneOf", "anyOf"} {
-		if branches, ok := asList2(schema[key]); ok {
-			for _, raw := range branches {
-				branch, _ := asMap(raw)
-				out = append(out, c.propertySchemas(branch, parts, depth+1)...)
-			}
-		}
-	}
-	return out
-}
-
-func parseArrayIndex(s string) (int, bool) {
-	if len(s) < 3 || s[0] != '[' || s[len(s)-1] != ']' {
-		return 0, false
-	}
-	n, err := strconv.Atoi(s[1 : len(s)-1])
-	if err != nil || n < 0 {
-		return 0, false
-	}
-	return n, true
 }
 
 func schemaFromAny(v any) (map[string]any, bool) {
@@ -582,26 +360,6 @@ func (c *Checker) arrayElementSchemas(schema map[string]any, index int, hasIndex
 		out = append(out, additional)
 	}
 	return out
-}
-
-func constValues(schema map[string]any) ([]string, bool) {
-	if v, ok := schema["const"]; ok {
-		if s, ok := whenLiteralString(v); ok {
-			return []string{s}, true
-		}
-	}
-	if enum, ok := asList2(schema["enum"]); ok {
-		var vals []string
-		for _, e := range enum {
-			if s, ok := whenLiteralString(e); ok {
-				vals = append(vals, s)
-			}
-		}
-		if len(vals) > 0 {
-			return vals, true
-		}
-	}
-	return nil, false
 }
 
 func (c *Checker) branchSchema(branch map[string]any) map[string]any {
@@ -827,9 +585,21 @@ func isBuiltinType(t string) bool {
 
 // collectRefs 递归收集 map/list 中的 $ref 字符串。
 
-// inputPathSchema 解析 params.<path> 指向的 schema 节点；用于批量参数的字段交叉校验。
-// 只解析 object 属性路径，索引/数组元素路径返回 false。
-func (c *Checker) inputPathSchema(doc map[string]any, field string) (map[string]any, bool) {
+// inputPathSchema 解析 input 值（params.<path> 或前序 step 输出）的静态类型节点；
+// 用于批量参数的字段交叉校验。索引/数组元素路径返回 false。
+func (c *Checker) inputPathSchema(tc stepTypeContext, field string) (map[string]any, bool) {
+	if strings.HasPrefix(field, "params.") {
+		return c.paramPathSchema(tc.doc, field)
+	}
+	typ, err := c.inputValueType(field, tc)
+	if err != nil {
+		return nil, false
+	}
+	return c.typeNode(typ)
+}
+
+// paramPathSchema 解析 params.<path> 指向的 schema 节点；保留 inline object/array 结构。
+func (c *Checker) paramPathSchema(doc map[string]any, field string) (map[string]any, bool) {
 	path, ok := splitInputField(field)
 	if !ok {
 		return nil, false

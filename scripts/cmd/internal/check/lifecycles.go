@@ -101,16 +101,6 @@ func (c *Checker) lifecycleSubjects(raw any) []lifecycleSubject {
 }
 
 // lifecycleStateValues 读取 states.values；状态是字符串列表。
-func cloneStringSet(in map[string]bool) map[string]bool {
-	out := map[string]bool{}
-	for k, v := range in {
-		if v {
-			out[k] = true
-		}
-	}
-	return out
-}
-
 func lifecycleStateValues(raw any) []string {
 	var out []string
 	for _, item := range asList(raw) {

@@ -5,12 +5,45 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
 )
+
+func TestPageFieldRenderByType(t *testing.T) {
+	cases := map[string]string{
+		"data.enums.account.enums.account_status": "badge",
+		"_types.basics.boolean":                   "boolean",
+		"_types.basics.timestamp.long":            "date",
+		"_types.basics.date":                      "date",
+		"_types.basics.string":                    "text",
+		"_types.customs.id":                       "text",
+	}
+	for typ, want := range cases {
+		if got := pageFieldRender(typ); got != want {
+			t.Errorf("pageFieldRender(%q) = %q, want %q", typ, got, want)
+		}
+	}
+}
+
+func TestPageFieldEnum(t *testing.T) {
+	if got := pageFieldEnum("data.enums.account.enums.account_status"); got != "data.enums.account.enums.account_status" {
+		t.Errorf("enum ID = %q", got)
+	}
+	if got := pageFieldEnum("_types.basics.string"); got != "" {
+		t.Errorf("non-enum must return empty, got %q", got)
+	}
+}
+
+func TestLoadPageDisplayUsesProjectDefaults(t *testing.T) {
+	display := loadPageDisplay(filepath.Join("..", "..", ".."))
+	if display.Locale != "zh-CN" || display.TimeZone != "UTC" {
+		t.Fatalf("page display = %+v, want zh-CN/UTC", display)
+	}
+}
 
 func TestRenderCurrentAccountComponent(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
@@ -46,7 +79,11 @@ func TestRenderCurrentAccountComponent(t *testing.T) {
 		"render_refresh_btn",
 		"render_logout_btn",
 		"render_login_btn",
-		`fieldRender("status") === 'badge'`,
+		`class: 'ui-render-text'`,
+		`render: "badge"`,
+		`fieldDisplay(`,
+		`enumLabels: Record<string, Record<string, string>>`,
+		`"pending": "待激活，不能登录"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("generated component is missing %q", want)
@@ -72,6 +109,31 @@ func TestRenderPageRegistrySortsRoutesBySpecificity(t *testing.T) {
 	third := strings.Index(body, "feature.routes.web-admin.dynamic")
 	if first < 0 || second < 0 || third < 0 || !(first < second && second < third) {
 		t.Fatalf("route order must be deeper, static, dynamic:\n%s", body)
+	}
+}
+
+func TestRenderAccountListTypedCells(t *testing.T) {
+	files, err := renderPageComponents(filepath.Join("..", "..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var body string
+	for _, file := range files {
+		if strings.HasSuffix(file.Path, "AccountListPage.generated.ts") {
+			body = string(file.Body)
+		}
+	}
+	if body == "" {
+		t.Fatal("AccountListPage.generated.ts not generated")
+	}
+	for _, want := range []string{
+		`"status": { label: .*render: "badge"`,
+		`'cell-status'`,
+		`'cell-created_at'`,
+	} {
+		if !regexp.MustCompile(want).MatchString(body) {
+			t.Errorf("generated list page is missing %q", want)
+		}
 	}
 }
 
@@ -247,6 +309,29 @@ func TestTableSlotsPassRowToAction(t *testing.T) {
 	got := tableSlots(widget)
 	if !strings.Contains(got, `emit('action', "delete", undefined, row)`) {
 		t.Fatalf("row action must receive the current row: %s", got)
+	}
+}
+
+func TestTableSlotsRenderTypedCells(t *testing.T) {
+	got := tableSlots(pageWidget{
+		ID:     "table",
+		Widget: "table",
+		Props: []pageProp{{Bind: "list", Fields: []pagePropField{
+			{Name: "status", Type: "data.enums.account.enums.account_status"},
+			{Name: "created_at", Type: "_types.basics.timestamp.long"},
+			{Name: "name", Type: "_types.basics.string"},
+		}}},
+	})
+	for _, want := range []string{
+		`'cell-status': ({ value }: { value: unknown }) => fieldDisplay("status", value)`,
+		`'cell-created_at': ({ value }: { value: unknown }) => fieldDisplay("created_at", value)`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("table slots missing %q: %s", want, got)
+		}
+	}
+	if strings.Contains(got, `'cell-name'`) {
+		t.Errorf("text field must not get a custom cell slot: %s", got)
 	}
 }
 
@@ -532,8 +617,6 @@ func TestPageComponentEmitsItemsWithoutWidgetStates(t *testing.T) {
 		}
 	}
 }
-
-func boolPtr(value bool) *bool { return &value }
 
 func TestFieldExprsToJS(t *testing.T) {
 	if got := fieldExprsToJS("field.a + value", "total"); got != `values["a"] + values["total"]` {

@@ -106,7 +106,7 @@ func TestServiceOutputCoversReturns(t *testing.T) {
 					"kind":    "logic",
 					"summary": "x",
 					"rules":   []any{},
-					"errors":  []any{map[string]any{"error": "platform.errors.common.errors.COMMON_INTERNAL", "sources": "self"}},
+					"errors":  []any{map[string]any{"error": "platform.errors.common.errors.COMMON_INTERNAL", "sources": []any{"self"}}},
 					"output":  output,
 					"goto":    "$end",
 				},
@@ -184,7 +184,7 @@ services:
     visibility: public
     tx_mode: read_only
     steps:
-      - {id: call, kind: service, summary: "x", goto: "$end", service: {ref: cap.services.b.services.get}}
+      - {id: call, kind: service, summary: "x", goto: "$end", service: cap.services.b.services.get}
 `)
 	writeCapFile(t, root, "contracts/capabilities/services/b.yaml", `id: cap.services.b
 summary: "b"
@@ -198,7 +198,7 @@ services:
     visibility: public
     tx_mode: read_only
     steps:
-      - {id: call, kind: service, summary: "x", goto: "$end", service: {ref: cap.services.a.services.get}}
+      - {id: call, kind: service, summary: "x", goto: "$end", service: cap.services.a.services.get}
 `)
 
 	c := &Checker{root: root}
@@ -2176,7 +2176,7 @@ func TestQueryErrorPropagation(t *testing.T) {
 			"id": "run", "kind": "query", "summary": "x",
 			"query": "data.queries.x.queries.q",
 			"errors": []any{map[string]any{
-				"error": "platform.errors.common.errors.A", "sources": "data.queries.x.queries.q",
+				"error": "platform.errors.common.errors.A", "sources": []any{"data.queries.x.queries.q"},
 			}},
 		})
 		if errs := check(t, doc); len(errs) != 0 {
@@ -2197,8 +2197,8 @@ func TestQueryErrorPropagation(t *testing.T) {
 			"id": "run", "kind": "query", "summary": "x",
 			"query": "data.queries.x.queries.q",
 			"errors": []any{
-				map[string]any{"error": "platform.errors.common.errors.A", "sources": "data.queries.x.queries.q"},
-				map[string]any{"error": "platform.errors.common.errors.B", "sources": "self"},
+				map[string]any{"error": "platform.errors.common.errors.A", "sources": []any{"data.queries.x.queries.q"}},
+				map[string]any{"error": "platform.errors.common.errors.B", "sources": []any{"self"}},
 			},
 		})
 		if errs := check(t, doc); len(errs) != 0 {

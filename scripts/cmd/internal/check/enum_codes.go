@@ -10,6 +10,7 @@ import (
 )
 
 var enumCheckCompareRe = regexp.MustCompile(`(?i)\b([a-z_][a-z0-9_]*)\s*(not\s+in|in|=|<>|!=)\s*(\([^()]*\)|\d+)`)
+var enumCheckAnyRe = regexp.MustCompile(`(?i)\b([a-z_][a-z0-9_]*)\s*(=|<>|!=)\s*(any|all)\s*\(\s*array\s*\[([^\]]*)\]`)
 var enumCheckIntRe = regexp.MustCompile(`\d+`)
 
 // checkEnumCodeLiterals 检查每张表 CHECK 中枚举列的整数码。
@@ -28,22 +29,21 @@ func (c *Checker) checkEnumCodeLiterals() {
 			if !ok {
 				continue
 			}
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			expr, _ := m["expr"].(string)
 			if expr == "" {
 				continue
 			}
-			for _, match := range enumCheckCompareRe.FindAllStringSubmatch(expr, -1) {
-				col := strings.ToLower(match[1])
+			checkCodes := func(col, literals string) {
 				enumID, ok := cols[col]
 				if !ok {
-					continue
+					return
 				}
 				codes, ok := c.enumCodes[enumID]
 				if !ok {
-					continue
+					return
 				}
-				for _, lit := range enumCheckIntRe.FindAllString(match[3], -1) {
+				for _, lit := range enumCheckIntRe.FindAllString(literals, -1) {
 					n, err := strconv.Atoi(lit)
 					if err != nil {
 						continue
@@ -52,6 +52,12 @@ func (c *Checker) checkEnumCodeLiterals() {
 						c.rulef("enum-code-literal", "%s: constraint %s: %s value %d is not a code of %s", tableID, name, col, n, enumID)
 					}
 				}
+			}
+			for _, match := range enumCheckCompareRe.FindAllStringSubmatch(expr, -1) {
+				checkCodes(strings.ToLower(match[1]), match[3])
+			}
+			for _, match := range enumCheckAnyRe.FindAllStringSubmatch(expr, -1) {
+				checkCodes(strings.ToLower(match[1]), match[4])
 			}
 		}
 	}

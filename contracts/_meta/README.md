@@ -47,7 +47,7 @@
 
 **引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`_types.customs.<id>`、`_types.structures.<id>`、`_types.schemas.<id>`、`_types.basics.<name>`、`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.events.<file>.topics.<id>`、`cap.events.<file>.crons.<id>`、`cap.events.<file>.dispatches.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.operations.<id>`、`feature.routes.<client>.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<file>.errors.<CODE>`、`platform.security.permissions.permissions.<id>`、`platform.security.roles.roles.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`。
 
-所有 ID 的构造与拆解只在 `scripts/cmd/internal/contractid` 维护一份；字段能放哪些 ID、允许哪些格式，由 `_meta/<type>.yaml` 的 `pattern` / `enum` / `item_fields` 声明，checker 只读取这些约束并校验，不再在脚本里另写白名单或重复正则。
+所有 ID 的构造与拆解只在 `scripts/cmd/internal/contractid` 维护一份；字段能放哪些 ID、允许哪些格式，优先由 `_meta/<type>.yaml` 的 `pattern` / `enum` / `item_fields` 声明；checker 只保留 pattern 无法表达的存在性、跨契约语义与有限枚举白名单，新增白名单必须同时有代码↔模板对账测试。
 
 `scripts/contract/scaffold.sh`（`make contract-new`）与 `scripts/contract/validate.sh`
 （`make contract-check`）是薄适配器；`scripts/cmd/` 是独立 Go module，schema 解析与校验都在那里。
@@ -89,7 +89,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 `scalar`（`type` 指向 `_types.basics.*` 或 `_types.customs.*`）、
 `ref`（`type` 指向 entity / enum / 全限定本地 schema）。
 
-- `object.properties[]` 是槽位条目：`name` + `schema` + `required`/`nullable`/`read_only`/`write_only`/`default`/`description`；
+- `object.properties[]` 是槽位条目：`id` + `schema` + `required`/`nullable`/`read_only`/`write_only`/`default`/`description`；
 - 三个正交轴：`required` 管键是否存在，`nullable` 管值是否可为 null，`read_only`/`write_only` 管方向；
 - 槽位键出现在节点位置报 `schema.slot-position`；
 - `_types.yaml` 用 `schemas.<kind>.keys` 描述自身；判别键与结构键必须 `required: true`；
@@ -129,6 +129,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | `make gen-graph-check` | 只校验生成字段是否最新 |
 | `make contract-check` | 结构 / ID / 约束 / 索引 / 引用 / owner / 数据流 / 类型级规则 / service.used_by 与 gates[].implemented_by 对账 / 样式（基础值 / 语义颜色 / 品牌配色 / 属性词汇 / 引用 / 主题 / 配方 / 覆盖率 / 对比度） |
 | `make audit-types` | 审计全部契约 `type` 键：`_types.*` / 外部引用 / 显式例外，输出计数并以非零退出码报告裸类型 |
+| `make audit-meta-text` | 审计 `_meta` 规则文本中的字段路径与已移除词汇；只做提示，不进入 CI 闸门 |
 | `make check-index` | 校验 index 全类型登记及 renderer/targets ID 一致 |
 | `make gen-model` | 生成 Go 模型（`apps/api/internal/generated/model`）与 TS 模型（`apps/web/packages/api-client/src/generated/model.ts`） |
 | `make gen` | 生成 DDL / OpenAPI（HTTP + `cap.events` payload components）/ Go/TS 模型 / 错误文档 / 场景 / 样式 |
@@ -160,20 +161,22 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 
 - `_meta/<type>.yaml` 由 `KnownFields` 严格解析：拼错字段（如 `requred`）直接失败。
 - `_meta` 的 `pattern` / `key_patterns` 必须能编译且整体锚定（`^...$`），在加载期直接失败，避免退化为子串匹配；实例 schema 的 `key_patterns` 同样要求锚定。
-- 字段规范里的 `enum` / `const` / `default` / `examples` 值必须与字段类型兼容，并满足该字段的 `pattern` / `min_len` / `max_len` / `min` / `max`；`unique_key` 必须指向 string 字段；`unique` 只用于集合；`fields` 只用于 object。
+- 字段规范里的 `enum` / `const` / `default` / `examples` 值必须与字段类型兼容，并满足该字段的 `pattern` / `min_len` / `max_len` / `min` / `max`；`unique_key` 必须指向 string 字段；`unique` 只用于集合。
+- 嵌套键与类型严格配套：`_types.structures.object` 用 `fields` 或 `node_ref`，不得用 `item_fields`；`item_fields` / `node_ref` 只用于元素或值为 object 的 list/set/array/map；标量字段声明 `item_fields` / `node_ref` 直接报错。
 - `default` 对可选字段是语义默认值；对 `required: true` 字段是 `contract-new` 的骨架值（checker 仍要求实例显式声明，不会用 default 补值）。
 - 枚举兼容：`name` / `value` / `go_type` / `ts_type` / `code` 只能追加，不得删除或改名；`make contract-compat` 默认对比 `HEAD^1`，pre-commit 用 `make contract-compat-staged` 对比 index，CI 在完整历史 checkout 上执行。
 - 实例结构由 `fields` / `item_fields` 的 `required` / `type` / `enum` / `pattern` / `unique` /
   `unique_key` / `min` / `max` / `min_items` / `min_len` / `max_len` / `len` / `const` / `types` / `key_patterns` 校验；
-  `soft: true` 标记不做通用结构校验的 soft zone（领域规则仍可部分检查）。
+  `soft: true` 只放宽字段规范自身的值域（仅允许 `any`/`string`），不豁免实例的 `required` / `type` / `pattern` 校验。
 - 字段顺序以模板为准（`checkFieldOrder`）；新增字段只改 `_meta` 模板。
 - `contracts/**/*.yaml` 的文本字段必须双引号（`schema.quote`）；同一对象不得重复键。
-- `contracts/` 下所有 YAML（含 `_meta` 字段规范）的 `type` 值必须是 `_types.basics.*` / `_types.structures.*` 或已声明外部引用（`data.enums.*` / `data.entities.*` / `cap.services.*.schemas.*` / `data.tables.*.columns.*` / `context.Context` / `error` / `time.*`，其中 `context.Context` 与 `error` 只能裸值、不得指针或列表包装）；`_types.schemas.*` 只允许出现在字段规范的 `types` 节点种类列表里，不得作为 `type` 值。多变体 basics 族必须带具体 variant（缺 variant 报 `schema.type-concrete`）；单变体族必须裸写（带冗余 variant 也报 `schema.type-concrete`）；裸类型名报 `schema.type-vocabulary`，由 checker 扫描 `contracts/` 下全部 YAML；同一文件/路径已有更精确的领域错误时不重复报。`_meta` 顶层用 `contract`；`platform/http_conventions` 用 `json_type`，二者都不是 `type`，由专门规则校验。
+- `contracts/` 下所有 YAML（含 `_meta` 字段规范）的 `type` 值必须是 `_types.basics.*` / `_types.structures.*` 或已声明外部引用（`data.enums.*` / `data.entities.*` / `cap.services.*.schemas.*` / `data.tables.*.columns.*` / `context.Context` / `error` / `time.*`，其中 `context.Context` 与 `error` 只能裸值、不得指针或列表包装）；`_types.schemas.*` 只允许出现在字段规范的 `types` 节点种类列表里，不得作为 `type` 值。多变体 basics 族必须带具体 variant（缺 variant 报 `schema.type-concrete`）；单变体族必须裸写（带冗余 variant 也报 `schema.type-concrete`）；裸类型名报 `schema.type-vocabulary`，由 checker 扫描 `contracts/` 下全部 YAML；同一文件/路径已有更精确的领域错误时不重复报。`_meta` 顶层用 `id: meta.<type>`；`platform/http_conventions` 用 `json_type`，它不是 `type`，由专门规则校验。
 - 类型级 `rules` 的每条必须有 `implemented_by`，包含自身 ID，且每个 ID 都是 checker 实际输出的
   `[rule-id]`；反向检查所有非 `schema.*` 输出都必须被某条规则声明。
 - `rule_ids_gen.go` 由 `make gen-rule-ids` 从 `rulef("...")` 生成；独立二进制也带完整映射。
 - `docs/contracts/generated/rule-tests.md` 由 `make gen-rule-tests` 生成，`refs` 为 0 表示该规则只有实现、没有测试直接断言；`make gen-check` 会阻止映射表过期，并按 `-max-zero` 阈值阻止新增未覆盖规则。
-- `rules` 只允许出现在 `_meta`（`features/flows` 等领域规则集除外）；`do_not` 只允许出现在具体契约。
+- `rules` 只允许出现在 `_meta`（`features/flows`、`platform/architecture/go_arch`、`platform/observability/log_fields` 等领域规则集除外）；`do_not` 只允许出现在具体契约。规则 ID 全局唯一，跨类型重复声明直接报错。
+- `do_not` 是显式 soft zone：数据类契约额外要求每条提到本契约标识（`do-not-specific` 等），cap/feature 类只做跨文件去重，不强制 token；其标识常是嵌套的 service/topic/page/action，token 启发式会误伤，因此不升级为硬约束。
 - 生成物中的 YAML（OpenAPI 与 scenarios）按语义比较，忽略空白、键顺序与 flow/block 排版；TS/Go/SQL 仍按字节比较。
 - `generated: true` 字段必须同时 `write: forbidden`；由 `make gen-graph` 写入，checker 对账。
   `generated` 字段的 `min_items` 与手写字段一样生效；只有 `contract-new` 的骨架在生成阶段放宽（`relaxGeneratedFields`），入库实例不再豁免。`stability` 只表示定型状态，不豁免任何校验。
@@ -186,10 +189,10 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | 键 | 用途 |
 |---|---|
 | `description` | 字段的准确含义；软区标记也写在这里 |
-| `required` / `type` / `types` / `enum` / `pattern` / `key_patterns` / `root_map` / `const` / `unique` / `unique_key` / `min` / `max` / `min_items` / `max_items` / `min_len` / `max_len` / `len` | 结构约束；`types` 是 schema 节点种类列表（与 `type` 互斥），可整体写 `[ "*" ]`；`key_patterns` 约束 string map 键；`min_items`/`max_items` 约束 list/set/map 的元素数；`min_len`/`max_len` 只约束 string 长度；`len` 只约束 array |
-| `soft` | 无通用结构校验的 soft zone（领域规则仍可部分检查；只允许 `any`/`string`） |
-| `examples` | 骨架示例值；实体字段不支持 |
-| `fields` / `item_fields` | 嵌套对象 / 对象列表的字段树 |
+| `required` / `type` / `types` / `enum` / `pattern` / `key_patterns` / `root_map` / `const` / `unique` / `unique_key` / `min` / `max` / `min_items` / `max_items` / `min_len` / `max_len` / `len` | 结构约束；`types` 是 schema 节点种类白名单（可同时写 `type: _types.structures.map`；不能与其它 `type` 并用），可整体写 `[ "*" ]`；`key_patterns` 约束 string map 键；`min_items`/`max_items` 约束 list/set/map 的元素数；`min_len`/`max_len` 只约束 string 长度；`len` 只约束 array |
+| `soft` | 仅放宽字段规范值域（只允许 `any`/`string`），不豁免实例结构校验 |
+| `examples` | 骨架示例值；实体字段不支持；`types` 字段不得声明 `default`/`examples`/`fields`/`item_fields`/`node_ref`/`root_map` |
+| `fields` / `item_fields` | `fields` 用于 object；`item_fields` 用于元素或叶子值为 object 的 list/set/array/map |
 | `targets` | `dir`/`glob` 扫描路径；`id` 是 ID 模板（`<file>` → 文件 stem）；单文件契约用固定 ID；`naming` 是文件名规则；基类固定 `_base.yaml`，不在此声明 |
 | `generated` / `write` | 生成物标记；`write: forbidden` 表示禁止手改 |
 | `rules` | 本类型的专有规则；每条必须有 `implemented_by` |

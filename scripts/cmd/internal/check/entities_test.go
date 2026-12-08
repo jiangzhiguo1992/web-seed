@@ -1755,7 +1755,7 @@ func TestEntityFieldIntegerBits(t *testing.T) {
 	}
 }
 
-func TestEntityFieldSensitivityMustBeDeclared(t *testing.T) {
+func TestEntityFieldSensitivityInheritsAndMustNotBeLowered(t *testing.T) {
 	c := &Checker{
 		tableColumns: map[string]map[string]columnMeta{
 			"data.tables.x": {"nickname": {typ: "string", sensitivity: sensitivityPII}},
@@ -1765,7 +1765,16 @@ func TestEntityFieldSensitivityMustBeDeclared(t *testing.T) {
 	f := scalarField("Nickname", "string", "data.tables.x", "nickname")
 	e := &entityInfo{ID: "data.entities.x", Rel: "contracts/data/entities/x.yaml", Tables: []string{"data.tables.x"}, Primary: "data.tables.x", Fields: []entityFieldInfo{f}}
 	c.checkEntityFields(e)
+	if len(c.errs) != 0 {
+		t.Fatalf("omitted sensitivity must inherit source column: %v", c.errs)
+	}
+
+	c.errs = nil
+	f = scalarField("Nickname", "string", "data.tables.x", "nickname")
+	f.Sensitivity, f.HasSensitivity = sensitivityPublic, true
+	e.Fields = []entityFieldInfo{f}
+	c.checkEntityFields(e)
 	if !strings.Contains(entityErrs(c), "[entity-field-sensitive]") {
-		t.Fatalf("missing sensitivity declaration not reported: %v", c.errs)
+		t.Fatalf("lowered sensitivity not reported: %v", c.errs)
 	}
 }

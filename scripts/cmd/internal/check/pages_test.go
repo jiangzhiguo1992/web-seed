@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
 	"gopkg.in/yaml.v3"
 )
 
@@ -43,9 +44,11 @@ func TestPageActionStepsRejectsBackwardGoto(t *testing.T) {
 actions:
   go:
     summary: "go"
+    params:
+      - {id: x, type: _types.basics.boolean, nullable: false, description: "x"}
     steps:
-      - {id: first, kind: when, summary: "first", input: [{id: x, value: form.x}], when: [{input: x, expr: "input.x == true", goto: $end}], goto: second}
-      - {id: second, kind: when, summary: "second", input: [{id: x, value: form.x}], when: [{input: x, expr: "input.x == true", goto: $end}], goto: first}
+      - {id: first, kind: when, summary: "first", input: [{id: x, value: params.x}], when: [{input: x, expr: "input.x == true", goto: $end}], goto: second}
+      - {id: second, kind: when, summary: "second", input: [{id: x, value: params.x}], when: [{input: x, expr: "input.x == true", goto: $end}], goto: first}
 `))
 	c := &Checker{}
 	c.checkPageActionSteps("x.yaml", pi)
@@ -60,8 +63,10 @@ func TestPageActionStepsValidatesWhenExpr(t *testing.T) {
 actions:
   go:
     summary: "go"
+    params:
+      - {id: count, type: _types.basics.integer.32, nullable: false, description: "count"}
     steps:
-      - {id: branch, kind: when, summary: "branch", input: [{id: count, value: form.count}], when: [{input: count, expr: "input.count + 1", goto: $end}], goto: $end}
+      - {id: branch, kind: when, summary: "branch", input: [{id: count, value: params.count}], when: [{input: count, expr: "input.count + 1", goto: $end}], goto: $end}
 `))
 	c := &Checker{}
 	c.checkPageActionSteps("x.yaml", pi)
@@ -93,8 +98,10 @@ info:
 actions:
   go:
     summary: "go"
+    params:
+      - {id: id, type: _types.basics.string, nullable: false, description: "id"}
     steps:
-      - {id: notify, kind: broadcasts, summary: "notify", broadcast: feature.topics.broadcasts.missing, input: [{id: id, value: route.params.id}], goto: $end}
+      - {id: notify, kind: broadcasts, summary: "notify", broadcast: feature.topics.broadcasts.missing, input: [{id: id, value: params.id}], goto: $end}
 `))
 	c := &Checker{}
 	c.checkPageActionSteps("x.yaml", pi)
@@ -139,7 +146,7 @@ ui:
 func TestBuildPageInfoStopsAtWidgetDepthLimit(t *testing.T) {
 	leaf := map[string]any{"id": "leaf", "widget": "_widgets.display.text.variants.body"}
 	child := leaf
-	for i := 0; i < pageMaxWidgetDepth+10; i++ {
+	for i := 0; i < pages.MaxWidgetDepth+10; i++ {
 		child = map[string]any{"id": fmt.Sprintf("flex_%d", i), "widget": "_widgets.layout.flex.variants.column", "container": []any{}, "children": []any{child}}
 	}
 	pi := buildPageInfo("feature.pages.x", map[string]any{
@@ -149,7 +156,7 @@ func TestBuildPageInfoStopsAtWidgetDepthLimit(t *testing.T) {
 	if !pi.WidgetDepthExceeded {
 		t.Fatal("deep widget tree must mark WidgetDepthExceeded")
 	}
-	if len(pi.WidgetOrder) > pageMaxWidgetDepth {
+	if len(pi.WidgetOrder) > pages.MaxWidgetDepth {
 		t.Fatalf("deep widget tree was not truncated: %d", len(pi.WidgetOrder))
 	}
 }
@@ -221,10 +228,10 @@ actions:
 		c.checkPageActionSteps("x.yaml", pi)
 		return strings.Join(c.errs, "\n")
 	}
-	if got := check("        input:\n          - {id: id, value: route.params.id, type: _types.customs.id, required: true}\n        goto: $end"); strings.Contains(got, "missing required input access_token") {
+	if got := check("        input:\n          - {id: id, value: params.id, type: _types.customs.id, required: true}\n        goto: $end"); strings.Contains(got, "missing required input access_token") {
 		t.Fatalf("access_token should be auth-injected: %s", got)
 	}
-	if got := check("        input:\n          - {id: access_token, value: auth.access_token, type: _types.basics.string, required: true}\n        goto: $end"); !strings.Contains(got, "missing required input id") {
+	if got := check("        input:\n          - {id: access_token, value: params.access_token, type: _types.basics.string, required: true}\n        goto: $end"); !strings.Contains(got, "missing required input id") {
 		t.Fatalf("missing operation required param not reported: %s", got)
 	}
 }
@@ -469,13 +476,15 @@ ui:
 actions:
   open:
     summary: "open"
-    params: []
+    params:
+      - {id: id, type: _types.customs.id, nullable: false, description: "id"}
+      - {id: extra, type: _types.basics.string, nullable: true, description: "extra"}
     returns: []
     steps:
       - id: open
         kind: views
         summary: "open"
-        input: [{id: id, value: route.params.id, description: "id"}, {id: extra, value: query.extra, description: "extra"}]
+        input: [{id: id, value: params.id, description: "id"}, {id: extra, value: params.extra, description: "extra"}]
         output: []
         errors: []
         views: {kind: open_page, target: feature.pages.target}
@@ -595,22 +604,18 @@ func TestPageStructureRequiresWidgets(t *testing.T) {
 
 func TestPageStepInputSourceRoots(t *testing.T) {
 	pi := &pageInfo{
+		ID:      "feature.pages.x",
 		Actions: map[string]pageActionInfo{"submit": {}},
 		Params:  map[string]map[string]string{"default": {"id": "_types.basics.string"}},
-		Topics:  []pageTopicRef{{ID: "t", Consumer: "feature.pages.x.actions.listen"}},
 	}
-	c := &Checker{
-		topicsLoaded:  true,
-		topicRegistry: map[string]*topicInfo{"t": {ID: "t", Payload: map[string]string{"id": "_types.basics.string"}}},
-	}
+	c := &Checker{}
 	for _, tc := range []struct {
 		name  string
 		input pageStepInput
 		want  string
 	}{
 		{"missing params", pageStepInput{ID: "id", Value: "params.missing"}, "unknown action param missing"},
-		{"missing route param", pageStepInput{ID: "id", Value: "route.params.missing"}, "unknown route param missing"},
-		{"topic outside consumer", pageStepInput{ID: "id", Value: "topic.id"}, "outside a topic consumer action"},
+		{"missing page param", pageStepInput{ID: "id", Value: "feature.pages.x.info.params.default.missing"}, "unknown page param default.missing"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c.errs = nil
@@ -650,20 +655,6 @@ func TestPageWhenUndeclaredInputReportsOnce(t *testing.T) {
 	joined := strings.Join(c.errs, "\n")
 	if strings.Count(joined, "is not declared") != 1 {
 		t.Fatalf("want one undeclared error, got %v", c.errs)
-	}
-}
-
-func TestPageTopicInputUnknownPayload(t *testing.T) {
-	pi := &pageInfo{
-		Topics: []pageTopicRef{{ID: "t", Consumer: "feature.pages.x.actions.listen"}},
-	}
-	c := &Checker{
-		topicsLoaded:  true,
-		topicRegistry: map[string]*topicInfo{"t": {ID: "t", Payload: map[string]string{"id": "_types.basics.string"}}},
-	}
-	c.checkPageStepInputSource("x.yaml", pageStepInput{ID: "id", Value: "topic.missing"}, pi, "listen")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown topic payload missing") {
-		t.Fatalf("missing payload error: %v", c.errs)
 	}
 }
 
@@ -709,15 +700,15 @@ func TestPageOperationMissingRequiredInput(t *testing.T) {
 	}
 }
 
-func TestPageTopicInputDefaultType(t *testing.T) {
+func TestPageParamInputDefaultType(t *testing.T) {
 	pi := &pageInfo{
-		Topics: []pageTopicRef{{ID: "t", Consumer: "feature.pages.x.actions.listen"}},
+		ID: "feature.pages.x",
+		Actions: map[string]pageActionInfo{
+			"listen": {Params: []pageActionParam{{ID: "id", Type: "_types.basics.integer.32"}}},
+		},
 	}
-	c := &Checker{
-		topicsLoaded:  true,
-		topicRegistry: map[string]*topicInfo{"t": {ID: "t", Payload: map[string]string{"id": "_types.basics.integer.32"}}},
-	}
-	in := pageStepInput{ID: "id", Value: "topic.id", Default: "x"}
+	c := &Checker{}
+	in := pageStepInput{ID: "id", Value: "params.id", Default: "x"}
 	c.checkPageStepInputDefault("x.yaml", in, pi, "listen", nil, 0)
 	mustContainRule(t, c.errs, "schema.type")
 }

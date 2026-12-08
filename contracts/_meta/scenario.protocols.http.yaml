@@ -1,5 +1,4 @@
-# 协议层验收：从 cap.protocols.http 出发，不依赖页面与 flow；
-# 每个步骤固定 operation、入参、响应与持久数据差异，并可引用 tables 场景作为下层证据。
+# 协议层验收：从 cap.protocols.http 出发，固定 operation、入参、响应与持久数据差异。
 
 id: meta.scenario.protocols.http
 title: "HTTP 协议验收场景"

@@ -148,6 +148,10 @@ type Checker struct {
 	valueTypes               contractspec.ValueTypes
 	strictHTTP               bool
 	allowMissingRuleTests    bool
+	loadedMeta               map[string]bool
+	ruleOwner                map[string]string
+	stepQueryPattern         string
+	stepServicePattern       string
 }
 
 // Options 控制只在契约夹具中使用的校验豁免；生产 contract-check 使用零值。
@@ -280,6 +284,7 @@ func (c *Checker) run() {
 	c.checkIndex(tableIDs, enumSchema, entitySchema, querySchema)
 	c.checkReferences(tableIDs)
 	c.checkTypeVocabulary()
+	c.checkMetaRegistry()
 }
 
 // checkContractProseQuotes 强制 contracts 下文本字段使用双引号，
@@ -415,6 +420,16 @@ func (c *Checker) checkRuleList(rules []Rule, where string) {
 			c.rulef("schema.rules", "%s: duplicate rule id %q", where, r.ID)
 		}
 		seen[r.ID] = true
+		if r.ID != "" {
+			if c.ruleOwner == nil {
+				c.ruleOwner = map[string]string{}
+			}
+			if owner, ok := c.ruleOwner[r.ID]; ok && owner != where {
+				c.rulef("schema.rules", "%s: rule id %q is already declared by %s", where, r.ID, owner)
+			} else {
+				c.ruleOwner[r.ID] = where
+			}
+		}
 		if text != "" {
 			if seenText[text] {
 				c.rulef("schema.rules", "%s: rules[%d] duplicates rule text", where, i)
@@ -434,7 +449,46 @@ func (c *Checker) loadSchemaByType(typ string) (*Schema, error) {
 	if err := validateSchemaMeta(s, path); err != nil {
 		return nil, err
 	}
+	if c.loadedMeta == nil {
+		c.loadedMeta = map[string]bool{}
+	}
+	c.loadedMeta[typ] = true
 	return s, nil
+}
+
+// checkMetaRegistry 拒绝任何未被 checker 加载校验的 meta 类型文件；
+// 新增契约类型必须同时接入一个领域校验入口，不能只写字段规范。
+func (c *Checker) checkMetaRegistry() {
+	files, err := filepath.Glob(filepath.Join(c.root, "contracts/_meta/*.yaml"))
+	if err != nil {
+		c.rulef("schema.meta-registry", "scan _meta: %v", err)
+		return
+	}
+	for _, file := range files {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			c.rulef("schema.meta-registry", "%s: %v", relPath(c.root, file), err)
+			continue
+		}
+		var head struct {
+			ID string `yaml:"id"`
+		}
+		if err := yaml.Unmarshal(b, &head); err != nil {
+			c.rulef("schema.meta-registry", "%s: %v", relPath(c.root, file), err)
+			continue
+		}
+		if !strings.HasPrefix(head.ID, "meta.") {
+			c.rulef("schema.meta-registry", "%s: id must be meta.<type>, got %q", relPath(c.root, file), head.ID)
+			continue
+		}
+		typ, ok := contractspec.MetaTypeFromID(head.ID)
+		if !ok || contractspec.IsMetaVocabularyID(head.ID) {
+			continue
+		}
+		if !c.loadedMeta[typ] {
+			c.rulef("schema.meta-registry", "%s: meta type %q is not loaded by any checker", relPath(c.root, file), typ)
+		}
+	}
 }
 
 func loadSchema(path string) (*Schema, error) {

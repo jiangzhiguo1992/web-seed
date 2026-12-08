@@ -190,7 +190,8 @@ make build-web        # apps/web/admin/dist
 | `make doctor` | 编译、格式、文档、生成物健康检查 |
 | `make check-docs` | 校验文档关键路径与相对链接 |
 | `make compose-up` / `down` | 本地 PG |
-| `make derive` | 派生新项目（P7 实现，当前会失败） |
+| `make derive` | 派生新项目（读取 `contracts/project.yaml` 的 `derive` 区块） |
+| `make derive-smoke` | 派生烟雾测试（临时目录派生后跑 `contract-check` + `gen-check-core`） |
 
 ---
 
@@ -225,15 +226,22 @@ make build-web        # apps/web/admin/dist
 
 ## 7. 派生新项目
 
-`make derive` 尚未实现（P7）。当前手工步骤：
+派生入口：
+
+```bash
+make derive project=<name> module=<go module> scope=<npm scope> [display=<展示名>] [dry_run=1]
+```
 
 1. 复制仓库，删除 `.git` 后重新 `git init`
-2. 修改 `contracts/project.yaml`（项目名 / module / scope / 端口）——**唯一输入**
-3. 手工同步替换（`derive.sh` 落地前）：
-   - Go module：`github.com/yourorg/web-seed/apps/api` → 你的 module
-   - 前端 scope：`@webseed/*` → 你的 scope
-4. 删除示例契约与实现：`data/tables/{account,token,auth_pwd,auth_phone,auth_email,verification_body,verification_action}.yaml`、`data/entities/{account,token,auth_pwd,auth_phone,auth_email,verification_body,verification_action}.yaml`、`data/queries/{account,auth,token,verification}.yaml`、`capabilities/protocols/http/{account,auth}.yaml`、`capabilities/services/{account,auth,token,verification}.yaml`、`capabilities/{rules,states,events}/account*.yaml`、`features/{pages,flows}/account_*.yaml` 及对应代码
-5. 删除 `.opencode/opencode.json`（含本地 MCP 配置）
+2. 修改 `contracts/project.yaml` 的 `derive.go` / `derive.web` / `derive.replace` / `derive.delete_after_derive`——**唯一输入**
+3. 先预览：`make derive ... dry_run=1`
+4. 执行：`make derive ...`
+   - 替换 `derive.go.module`、`derive.web.package_scope`、项目名与展示名
+   - 追加执行 `derive.replace` 中的额外替换（`<your-module>` / `<your-scope>` / `<your-project>` 占位符会先解析）
+   - 删除 `derive.delete_after_derive` 列出的模板文件
+   - 写 `docs/DERIVED.md`，记录来源模板版本与派生参数
+   - 安全边界：跳过 `.env` / `.env.local` / `.env.*.local`、符号链接、硬链接及超过 16 MiB 的文件，避免改写仓库外文件或无界占用内存
+5. 删除示例契约与实现（未列入 `delete_after_derive`，按需手工清理）：`data/tables/{account,token,auth_pwd,auth_phone,auth_email,verification_body,verification_action}.yaml`、`data/entities/{account,token,auth_pwd,auth_phone,auth_email,verification_body,verification_action}.yaml`、`data/queries/{account,auth,token,verification}.yaml`、`capabilities/protocols/http/{account,auth}.yaml`、`capabilities/services/{account,auth,token,verification}.yaml`、`capabilities/{rules,states,events}/account*.yaml`、`features/{pages,flows}/account_*.yaml` 及对应代码
 6. 创建 `.env.local`，参考 `.env.example`（P2 生成）
 
 ---

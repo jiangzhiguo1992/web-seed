@@ -475,8 +475,3 @@ func (c *Checker) checkOperationErrorCoverage(op *rawFlowOp, ops map[string]*raw
 	}
 	return closure
 }
-
-// flowStepIDParts 拆 flow step 的三段；供 flow_ops 使用。
-func flowStepIDParts(ref string) (flowID, operation, step string, ok bool) {
-	return contractid.SplitFlowStepID(ref)
-}

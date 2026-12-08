@@ -80,9 +80,8 @@ make contract-impact id=<被修改的 ID>
 改的时候：
 
 - 引用写 **ID**，不写文件路径
-- 引用只写在结构化字段（`ref` / `refs` / `capability` / `use` / `emits` / `x-*`）
+- 引用只写在结构化字段（如 `service` / `operation` / `protocol` / `query` / `tables` / `columns` / `source` / `target` / `lifecycles` / `events`）
 - `features/pages/**` 与 `features/flows/**` **禁止**引用 `data.tables` / `data.queries` / `data.storage`；`scenarios/**` 允许引用 `data.*` 做持久化断言
-- 未实现的能力用 `planned:<id>`，落地后替换
 - 新契约文件必须同步 `contracts/index.yaml`
 
 ### 3.1 新建骨架
@@ -227,8 +226,8 @@ PR 描述模板已包含上述清单。
 | 先写代码后补契约 | 契约变成事后描述，必然漂移 | 先改契约 |
 | 手改 `generated/` | 下次生成被覆盖，且 CI 失败 | 改契约后重新生成 |
 | 手写 migrations | 与契约目标态不一致 | 改 `data/tables`，跑 `gen-db` |
-| 在页面契约里写 `data.*` | 前端绕过 API 语义 | 引用 `capability` |
-| 在注释里写契约 ID | 图校验无法检测，等于没写 | 写到 `ref` / `refs` 字段 |
+| 在页面契约里写 `data.*` | 前端绕过 API 语义 | 引用 `service` / `operation` |
+| 在注释里写契约 ID | 图校验无法检测，等于没写 | 写到 `service` / `operation` / `query` 等结构化字段 |
 | 一个 PR 只改契约 | CI 长期红，闸门失效 | 同一 PR 闭环 |
 | 删除契约文件不同步 index | 图校验报孤儿/悬空 | 同步 `index.yaml` |
 | 用 mock 验证契约一致性 | mock 永远符合契约，测不出漂移 | 真实 handler + `httptest` |

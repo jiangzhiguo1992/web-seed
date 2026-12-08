@@ -5,7 +5,7 @@ APP_API := apps/api
 
 .PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools lint-web-styles lint-web-boundaries typecheck \
         gen gen-openapi gen-db gen-db-check gen-api-client gen-api-client-check gen-openapi-types gen-openapi-types-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-check gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-async gen-async-check gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
-        gen-rule-ids check-rule-ids gen-flow-closure gen-flow-closure-check gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check coverage-api audit-types dev api-dev web-dev compose-up compose-down doctor derive check-docs check-index
+        gen-rule-ids check-rule-ids gen-flow-closure gen-flow-closure-check gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check coverage-api audit-types audit-meta-text dev api-dev web-dev compose-up compose-down doctor derive derive-smoke check-docs check-index
 
 help: ## 显示可用目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -202,6 +202,9 @@ contract-check: ## 校验契约结构、引用与 used_by（全部类型）
 audit-types: ## 审计契约 type 词汇（_types/外部引用/显式例外）
 	cd scripts/cmd && go run ./audit_types -root "$(CURDIR)"
 
+audit-meta-text: ## 审计 _meta 规则文本中的字段路径与已移除词汇
+	cd scripts/cmd && go run ./audit_meta_text -root "$(CURDIR)"
+
 check-index: ## 校验 _meta 全类型可渲染且 index 接受全部契约类型
 	cd scripts/cmd && go test ./internal/check -run '^TestIndexAcceptsAllContractTypes$$' -count=1
 
@@ -259,8 +262,11 @@ compose-down: ## 停止本地依赖
 doctor: ## 仓库健康检查
 	./scripts/doctor.sh
 
-derive: ## 从模板派生新项目（P7 实现）
-	./scripts/derive.sh
+derive: ## 从模板派生新项目（project= module= scope= [display=] [dry_run=1]）
+	./scripts/derive.sh -project="$(project)" -module="$(module)" -scope="$(scope)" $(if $(display),-display="$(display)") $(if $(filter 1 true yes,$(dry_run)),-dry-run)
+
+derive-smoke: ## 派生烟雾测试：临时目录 derive + contract-check + gen-check
+	./scripts/derive-smoke.sh
 
 check-docs: ## 检查文档关键路径
 	./scripts/check-docs.sh

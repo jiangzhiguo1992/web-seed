@@ -1,4 +1,4 @@
-# 路由契约：client 分组、静态重定向与 404 页面；权限在 access/page guard，布局在 page ui。
+# 路由：client 分组、静态重定向与 404 页面。
 
 id: meta.feature.routes
 title: "路由"

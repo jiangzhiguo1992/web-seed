@@ -302,18 +302,50 @@ func TestPageFieldRefsRequiresEditableField(t *testing.T) {
 info: {name: x, summary: x}
 ui:
   body:
-    - {id: panel, widget: _widgets.feedback.alert.variants.default}
+    - id: form
+      summary: "表单"
+      widget: _widgets.input.form.variants.default
+      props:
+        - bind: form
+          type: _types.structures.object
+          fields:
+            - {description: "邮箱", name: email, type: _types.basics.string, nullable: false, edit: true}
+      triggers:
+        - {event: click, action: feature.pages.x.actions.go, summary: "提交"}
+sources:
+  form:
+    actions:
+      - {action: feature.pages.x.actions.go, from: params}
+    widgets:
+      - ui.body.form
 actions:
   go:
     summary: "go"
     params:
       - {id: q, type: _types.basics.string, nullable: false, description: "q"}
     steps:
-      - {id: call, kind: operations, summary: "call", input: [{id: q, value: form.q, description: "q"}], output: [], errors: [], operation: feature.flows.x.operations.get, goto: $end}
+      - {id: call, kind: operations, summary: "call", input: [{id: q, value: params.q, description: "q"}], output: [], errors: [], operation: feature.flows.x.operations.get, goto: $end}
 `))
 	c := &Checker{}
 	c.checkPageWidgets("x.yaml", nil, pi)
 	mustContainRule(t, c.errs, "page-field-refs")
+}
+
+func TestActionConsumesFormFieldAcceptsParams(t *testing.T) {
+	for _, value := range []string{"params.email", "params.email.value"} {
+		pi := &pageInfo{Actions: map[string]pageActionInfo{
+			"submit": {Steps: []pageStepInfo{{Input: []pageStepInput{{Value: value}}}}},
+		}}
+		if !actionConsumesFormField(pi, "email") {
+			t.Fatalf("%q must consume form field email", value)
+		}
+	}
+	pi := &pageInfo{Actions: map[string]pageActionInfo{
+		"submit": {Steps: []pageStepInfo{{Input: []pageStepInput{{Value: "form.email"}}}}},
+	}}
+	if actionConsumesFormField(pi, "email") {
+		t.Fatal("form.email is not a step input source")
+	}
 }
 
 func TestPageInboundMustListAllNavigationSteps(t *testing.T) {

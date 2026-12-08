@@ -195,12 +195,14 @@ func (c *Checker) columnBits(table, col string) (int, bool) {
 			return 0, false
 		}
 		typ, _ := decl["type"].(string)
+		if class, name, ok := contractspec.SplitTypeRef(typ); ok && class == contractspec.TypeClassCustom {
+			if custom, ok := c.valueTypes.CustomTypes[name]; ok {
+				return c.typeIntegerBits(custom.Type)
+			}
+		}
 		family, variant, isBasics := contractspec.SplitBasicsRef(typ)
 		if isBasics {
 			typ = family
-		}
-		if custom, ok := c.valueTypes.CustomTypes[typ]; ok {
-			return c.typeIntegerBits(custom.Type)
 		}
 		if typ == "integer" {
 			if variant == "" {

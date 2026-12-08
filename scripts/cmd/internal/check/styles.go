@@ -66,13 +66,11 @@ func (c *Checker) checkStyles() {
 	c.checkStyleVocabulary(model)
 	c.checkStyleText(model)
 	c.checkStyleControls(model)
-	c.checkStyleFieldRenders(model)
 	c.checkStyleWidgets(model)
 	c.checkStyleThemes(model)
 	c.checkStyleSemantic(model)
 	c.checkStyleBrand(model)
 	c.checkStyleA11y(model)
-	c.checkStyleControlCoverage(model)
 	c.checkStyleRoleUsage(model)
 }
 
@@ -246,6 +244,7 @@ func (c *Checker) checkStyleControls(model *styles.Model) {
 		c.rulef("style-recipe", "_widgets.input: field controls must not be empty")
 		return
 	}
+	c.checkControlAppliesTo(controls)
 	for name, raw := range controls {
 		if strings.HasPrefix(name, "$") {
 			continue
@@ -272,39 +271,25 @@ func (c *Checker) checkStyleControls(model *styles.Model) {
 	}
 }
 
-// checkStyleFieldRenders 校验字段展示渲染模式，并与 feature.pages 的 render 枚举对账。
-func (c *Checker) checkStyleFieldRenders(model *styles.Model) {
-	renders := model.Doc.FieldRenders()
-	if len(renders) == 0 {
-		c.rulef("style-recipe", "_widgets.display: field renders must not be empty")
-		return
-	}
-	enums, ok := c.pageFieldRenderEnum()
-	if !ok {
-		return
-	}
-	for _, value := range enums {
-		if _, ok := renders[value]; !ok {
-			c.rulef("style-coverage", "renders is missing ui.fields[].render %q", value)
-		}
-	}
-	for name := range renders {
-		if strings.HasPrefix(name, "$") {
-			continue
-		}
-		found := false
-		for _, value := range enums {
-			if value == name {
-				found = true
-				break
+// checkControlAppliesTo 保证每个字段类型最多由一个 control 声明；
+// 重复声明会让 gen_styles 的 fieldMapping 依赖 map 遍历顺序，生成物不确定。
+func (c *Checker) checkControlAppliesTo(controls map[string]any) {
+	owners := map[string]string{}
+	for _, name := range sortedKeysOf(controls) {
+		node, _ := asMap(controls[name])
+		appliesTo, _ := styleStringList(node["applies_to"])
+		where := "contracts/_meta/_widgets.yaml: " + name
+		for _, field := range appliesTo {
+			if prev, ok := owners[field]; ok {
+				c.rulef("style-recipe", "%s: applies_to %q is already claimed by %s", where, field, prev)
+				continue
 			}
-		}
-		if !found {
-			c.rulef("style-coverage", "%s is not a ui.fields[].render enum value", name)
+			owners[field] = name
 		}
 	}
 }
 
+// checkStyleWidgets 校验 widget 条目的分组、字段与 key 顺序。
 func (c *Checker) checkStyleWidgets(model *styles.Model) {
 	if !c.widgetRegistryLoaded {
 		c.loadWidgetRegistry()
@@ -750,17 +735,6 @@ func (c *Checker) checkStyleProps(model *styles.Model, where string, props map[s
 			c.rulef("style-ref", "%s.%s: %v", where, key, err)
 		}
 	}
-}
-
-// nonMetaKeySet 提取映射中除 $description 之外的键。
-func nonMetaKeySet(m map[string]any) map[string]bool {
-	out := map[string]bool{}
-	for key := range m {
-		if !strings.HasPrefix(key, "$") {
-			out[key] = true
-		}
-	}
-	return out
 }
 
 func (c *Checker) checkStyleThemes(model *styles.Model) {
@@ -1317,56 +1291,6 @@ func widgetVariantBehavior(variants []widgetVariantSpec, name string) bool {
 }
 
 // checkStyleControlCoverage 校验 _widgets.input 字段控件与 feature.pages ui.fields[].widget 的映射。
-func (c *Checker) checkStyleControlCoverage(model *styles.Model) {
-	controls := model.Doc.FieldControls()
-	enums, ok := c.pageFieldWidgetEnum()
-	if !ok {
-		return
-	}
-	isEnum := func(value string) bool {
-		for _, candidate := range enums {
-			if candidate == value {
-				return true
-			}
-		}
-		return false
-	}
-	seenWidgetControl := map[string]string{}
-	for name, raw := range controls {
-		if strings.HasPrefix(name, "$") {
-			continue
-		}
-		node, _ := asMap(raw)
-		appliesTo, ok := styleStringList(node["applies_to"])
-		if !ok || len(appliesTo) == 0 {
-			c.rulef("style-coverage", "%s: missing applies_to", model.Doc.RecipePath(name))
-			continue
-		}
-		for _, widget := range appliesTo {
-			if widget == "hidden" {
-				c.rulef("style-coverage", "%s: hidden must not be mapped to a visual control", model.Doc.RecipePath(name))
-				continue
-			}
-			if previous, ok := seenWidgetControl[widget]; ok {
-				c.rulef("style-coverage", "ui.fields[].widget %q is mapped by both %q and %q", widget, previous, name)
-				continue
-			}
-			seenWidgetControl[widget] = name
-			if !isEnum(widget) {
-				c.rulef("style-coverage", "%s applies_to %q is not a ui.fields[].widget enum value", model.Doc.RecipePath(name), widget)
-			}
-		}
-	}
-	for _, value := range enums {
-		if value == "hidden" {
-			continue
-		}
-		if _, ok := seenWidgetControl[value]; !ok {
-			c.rulef("style-coverage", "ui.fields[].widget %q has no control mapping", value)
-		}
-	}
-}
-
 // checkStyleVariantEffects 校验变体的样式承载：properties 必须存在；非 default 的
 // style 变体必须至少声明一个属性或状态；behavior 变体由组件行为承载，不要求样式。
 func (c *Checker) checkStyleVariantEffects(where string, variants []widgetVariantSpec, recipes map[string]any) {
@@ -1403,50 +1327,7 @@ func hasNonMetaKeys(m map[string]any) bool {
 }
 
 // pageFieldWidgetEnum 返回 _widgets 字段控件声明的 applies_to 合集。
-func (c *Checker) pageFieldWidgetEnum() ([]string, bool) {
-	return c.widgetFieldEnum("field_control")
-}
-
 // pageFieldRenderEnum 返回 _widgets 字段展示条目的名称。
-func (c *Checker) pageFieldRenderEnum() ([]string, bool) {
-	return c.widgetFieldEnum("field_render")
-}
-
-func (c *Checker) widgetFieldEnum(placement string) ([]string, bool) {
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/_meta/_widgets.yaml"))
-	if err != nil {
-		c.rulef("style-coverage", "load _widgets: %v", err)
-		return nil, false
-	}
-	seen := map[string]bool{}
-	for _, group := range doc {
-		groupMap, _ := asMap(group)
-		for name, raw := range groupMap {
-			if strings.HasPrefix(name, "$") {
-				continue
-			}
-			node, _ := asMap(raw)
-			placements := stringList(node["placements"])
-			if !containsString(placements, placement) {
-				continue
-			}
-			if placement == "field_render" {
-				seen[name] = true
-				continue
-			}
-			for _, applies := range stringList(node["applies_to"]) {
-				seen[applies] = true
-			}
-		}
-	}
-	out := make([]string, 0, len(seen))
-	for name := range seen {
-		out = append(out, name)
-	}
-	sort.Strings(out)
-	return out, len(out) > 0
-}
-
 func styleStringList(raw any) ([]string, bool) {
 	list, ok := raw.([]any)
 	if !ok {

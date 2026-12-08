@@ -27,6 +27,9 @@ func (c *Checker) checkTargets(schema *Schema) {
 	if t.ID == "" || !strings.Contains(t.ID, "<file>") {
 		c.rulef("schema.targets", "%s: targets.id must contain <file>", where)
 	}
+	if _, err := filepath.Match(t.Glob, ""); err != nil {
+		c.rulef("schema.targets", "%s: targets.glob %q is invalid: %v", where, t.Glob, err)
+	}
 	if _, ok := targetNamingPatterns[t.Naming]; !ok {
 		c.rulef("schema.targets", "%s: targets.naming must be snake_case", where)
 	}

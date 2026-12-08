@@ -432,14 +432,6 @@ func loadIndex(root string) (*index, error) {
 	return idx, nil
 }
 
-func actionDoc(idx *index, pageID, action string) map[string]any {
-	page := idx.pages[pageID]
-	if page == nil {
-		return nil
-	}
-	return asMap(asMap(page["actions"])[action])
-}
-
 func serviceClosure(idx *index, apis []API) []Service {
 	roots := map[string]bool{}
 	for _, api := range apis {
@@ -584,22 +576,6 @@ func stepInputList(raw any) []Param {
 			Optional: boolValue(input["optional"]),
 			Type:     stringValue(input["type"]),
 			Default:  input["default"],
-		})
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
-	return out
-}
-
-func paramList(raw any) []Param {
-	var out []Param
-	for name, rawParam := range asMap(raw) {
-		param := asMap(rawParam)
-		out = append(out, Param{
-			Name:     name,
-			From:     stringValue(param["from"]),
-			Required: boolValue(param["required"]),
-			Optional: boolValue(param["optional"]),
-			Type:     stringValue(param["type"]),
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })

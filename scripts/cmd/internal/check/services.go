@@ -129,6 +129,12 @@ func (c *Checker) checkServiceStepFields(schema *Schema) {
 			want[name] = true
 		}
 	}
+	if query, ok := contractspec.FindField(steps.ItemFields, "query"); ok {
+		c.stepQueryPattern = query.Pattern
+	}
+	if service, ok := contractspec.FindField(steps.ItemFields, "service"); ok {
+		c.stepServicePattern = service.Pattern
+	}
 	got := fieldNameSet(steps.ItemFields)
 	for name := range want {
 		if !got[name] {
@@ -148,11 +154,6 @@ func (c *Checker) checkServiceStepFields(schema *Schema) {
 		}
 	}
 }
-
-const (
-	queryRefPattern   = `^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$`
-	serviceRefPattern = `^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$`
-)
 
 func (c *Checker) checkServiceDoc(doc map[string]any, rel string, schema *Schema, typeNames map[string]bool) {
 	c.nodeKinds = schema.NodeKinds
@@ -353,7 +354,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			qid, _ := step["query"].(string)
 			if qid == "" {
 				c.rulef("service-step-target", "%s: step %s kind=query requires query ref", rel, stepID)
-			} else if !match(queryRefPattern, qid) {
+			} else if c.stepQueryPattern != "" && !match(c.stepQueryPattern, qid) {
 				c.rulef("service-ref", "%s: step %s query ref %s does not match data.queries.<file>.queries.<id>", rel, stepID, qid)
 			} else if q, ok := c.queries[qid]; !ok {
 				c.rulef("service-ref", "%s: step %s unknown query %s", rel, stepID, qid)
@@ -372,7 +373,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			targetServiceRef = ref
 			if ref == "" {
 				c.rulef("service-step-target", "%s: step %s kind=service requires service ref", rel, stepID)
-			} else if !match(serviceRefPattern, ref) {
+			} else if c.stepServicePattern != "" && !match(c.stepServicePattern, ref) {
 				c.rulef("service-ref", "%s: step %s service ref %s does not match cap.services.<file>.services.<id>", rel, stepID, ref)
 			} else if target, ok := serviceMeta[ref]; !ok {
 				c.rulef("service-ref", "%s: step %s unknown service %s", rel, stepID, ref)
@@ -465,17 +466,19 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		}
 
 		declaredErrors := stepErrors(step["errors"])
-		for _, item := range declaredErrors {
-			if hasSelfSource(item.Sources) {
-				addExpected(item.Code, "self")
-			}
-		}
 		seenErrors := map[string]bool{}
+		declaredErrorSources := map[string]map[string]bool{}
 		for _, item := range declaredErrors {
 			if seenErrors[item.Code] {
 				c.rulef("service-unique", "%s: step %s duplicate error %s", rel, stepID, item.Code)
 			}
 			seenErrors[item.Code] = true
+			if declaredErrorSources[item.Code] == nil {
+				declaredErrorSources[item.Code] = map[string]bool{}
+			}
+			for _, source := range item.Sources {
+				declaredErrorSources[item.Code][source] = true
+			}
 			if !c.errorCodeDeclared(item.Code) {
 				c.rulef("service-ref", "%s: step %s unknown error %s", rel, stepID, item.Code)
 			}
@@ -498,6 +501,12 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		for _, code := range sortedKeysOf(expectedErrors) {
 			if !seenErrors[code] {
 				c.rulef("service-errors", "%s: step %s missing error %s from %v", rel, stepID, code, sortedKeys(expectedErrors[code]))
+				continue
+			}
+			for _, source := range sortedKeys(expectedErrors[code]) {
+				if !declaredErrorSources[code][source] {
+					c.rulef("service-errors", "%s: step %s error %s missing source %s", rel, stepID, code, source)
+				}
 			}
 		}
 
@@ -525,17 +534,19 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			}
 		}
 		declaredRules := stepRules(step["rules"])
-		for _, item := range declaredRules {
-			if hasSelfSource(item.Sources) {
-				addRuleSource(item.Rule, "self")
-			}
-		}
 		seenRules := map[string]bool{}
+		declaredRuleSources := map[string]map[string]bool{}
 		for _, item := range declaredRules {
 			if seenRules[item.Rule] {
 				c.rulef("service-unique", "%s: step %s duplicate rule %s", rel, stepID, item.Rule)
 			}
 			seenRules[item.Rule] = true
+			if declaredRuleSources[item.Rule] == nil {
+				declaredRuleSources[item.Rule] = map[string]bool{}
+			}
+			for _, source := range item.Sources {
+				declaredRuleSources[item.Rule][source] = true
+			}
 			if !ruleIDs[item.Rule] {
 				c.rulef("service-ref", "%s: step %s unknown rule %s", rel, stepID, item.Rule)
 			}
@@ -559,6 +570,12 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		for _, rule := range sortedKeysOf(expectedRules) {
 			if !seenRules[rule] {
 				c.rulef("service-rule-closure", "%s: step %s missing rule %s from %v", rel, stepID, rule, sortedKeys(expectedRules[rule]))
+				continue
+			}
+			for _, source := range sortedKeys(expectedRules[rule]) {
+				if !declaredRuleSources[rule][source] {
+					c.rulef("service-rule-closure", "%s: step %s rule %s missing source %s", rel, stepID, rule, source)
+				}
 			}
 		}
 
@@ -729,7 +746,7 @@ func (c *Checker) checkEventInput(input map[string]any, eventID, rel, stepID str
 		if field.typ != "" && !c.serviceTypesCompatible(src, field.typ) {
 			c.rulef("service-input-type", "%s: step %s event %s input %s type %s is not compatible with %s", rel, stepID, eventID, name, src, field.typ)
 		}
-		if nullable, known := c.inputValueNullable(value, tc); known && nullable && !field.nullable {
+		if nullable, known := c.inputValueNullable(value, tc); known && nullable {
 			c.rulef("service-input-nullable", "%s: step %s event %s input %s source is nullable but target payload field is not", rel, stepID, eventID, name)
 		}
 	}
@@ -758,41 +775,6 @@ func (c *Checker) checkGoto(rel, stepID, target string, allIndex map[string]int,
 	}
 }
 
-// checkStepWhen 校验 kind=when 的条件分支：input 引用本步 input，expr 只能引用本步 input。
-// stepTouchedLifecycles 返回 step 通过 query 表或 entity 输出触及的 lifecycle。
-func (c *Checker) stepTouchedLifecycles(step map[string]any) map[string]bool {
-	touched := map[string]bool{}
-	for _, raw := range stepQueryItems(step) {
-		qo, _ := asMap(raw)
-		qid, _ := qo["ref"].(string)
-		q := c.queries[qid]
-		if q == nil {
-			continue
-		}
-		for _, table := range q.Targets {
-			for lifecycleID, tables := range c.lifecycleSubjectTables {
-				if tables[table] {
-					touched[lifecycleID] = true
-				}
-			}
-		}
-	}
-	for _, raw := range asList(step["output"]) {
-		om, _ := asMap(raw)
-		typ, _ := om["type"].(string)
-		entityID, ok := entityRef(typ)
-		if !ok {
-			continue
-		}
-		for lifecycleID, entities := range c.lifecycleSubjectEntities {
-			if entities[entityID] {
-				touched[lifecycleID] = true
-			}
-		}
-	}
-	return touched
-}
-
 func setKeys(m map[string]bool) []string {
 	out := make([]string, 0, len(m))
 	for k, v := range m {
@@ -803,6 +785,7 @@ func setKeys(m map[string]bool) []string {
 	return out
 }
 
+// checkStepWhen 校验 kind=when 的条件分支：input 引用本步 input，expr 只能引用本步 input。
 func (c *Checker) checkStepWhen(step map[string]any, input map[string]any, kind string, tc stepTypeContext, rel, stepID string, allIndex map[string]int, pos int) {
 	whens := asList(step["when"])
 	if len(whens) == 0 {
@@ -903,7 +886,7 @@ func (c *Checker) whenInputFieldType(path string, input map[string]any, tc stepT
 		if strings.HasPrefix(base, "List<") {
 			return "", fmt.Errorf("input %s is a list; index it before .%s", prefix, seg)
 		}
-		next, ok := c.resolveTypeField(base, seg, whenFormula{}, "", prefix)
+		next, ok := c.resolveTypeField(base, seg)
 		if !ok {
 			return "", fmt.Errorf("unknown field %s of %s", seg, typ)
 		}

@@ -39,7 +39,9 @@ func TestThemeCSSRendersCompositeParts(t *testing.T) {
 		`.ui-table [data-part="row"][aria-selected="true"]`,
 		`.ui-pagination a[aria-selected="true"]`,
 		`.ui-dialog [data-part="footer"]`,
-		`.ui-render-badge`,
+		`.ui-render-text`,
+		`.ui-render-boolean`,
+		`.ui-render-date`,
 		`border-bottom-width: var(--primitive-border-width-1)`,
 		`border-bottom-color: var(--color-border-default)`,
 		`.ui-table--list`,
@@ -312,8 +314,13 @@ func TestThemeJSONSections(t *testing.T) {
 		t.Errorf("fields.controls[text] = %v", controlsMapping["text"])
 	}
 	rendersMapping, _ := fields["renders"].(map[string]any)
-	if rendersMapping["badge"] != "widgets.display.badge" {
-		t.Errorf("fields.renders[badge] = %v", rendersMapping["badge"])
+	for _, name := range []string{"text", "boolean", "date"} {
+		if rendersMapping[name] != "widgets.display."+name {
+			t.Errorf("fields.renders[%s] = %v", name, rendersMapping[name])
+		}
+	}
+	if len(rendersMapping) != 3 {
+		t.Errorf("fields.renders must contain text/boolean/date, got %v", rendersMapping)
 	}
 	if _, ok := payload["field_mapping"]; ok {
 		t.Error("field_mapping must be merged into fields")

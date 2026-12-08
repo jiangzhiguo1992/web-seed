@@ -3067,6 +3067,39 @@ func TestRulesShape(t *testing.T) {
 	}
 }
 
+func TestProjectSpecUnique(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "contracts/project.yaml")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	body := `apps:
+  a: { kind: api, description: "a", client: a, timeout_ms: 1, generated: { spec: generated/openapi/x.yaml } }
+  b: { kind: api, description: "b", client: b, timeout_ms: 1, generated: { spec: generated/openapi/x.yaml } }
+`
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := &Checker{root: root}
+	c.checkProjectApps()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "share generated.spec generated/openapi/x.yaml") {
+		t.Fatalf("duplicate generated.spec not reported: %v", c.errs)
+	}
+}
+
+func TestRuleIDsAreGlobal(t *testing.T) {
+	c := &Checker{}
+	c.checkRules(&Schema{ID: "meta.a", Rules: []Rule{
+		{ID: "base-file", Text: "a", ImplementedBy: []string{"base-file"}},
+	}})
+	c.checkRules(&Schema{ID: "meta.b", Rules: []Rule{
+		{ID: "base-file", Text: "b", ImplementedBy: []string{"base-file"}},
+	}})
+	if !strings.Contains(strings.Join(c.errs, "\n"), `rule id "base-file" is already declared by meta.a`) {
+		t.Fatalf("cross-type duplicate rule id not reported: %v", c.errs)
+	}
+}
+
 func TestBaseFileMustBeFixed(t *testing.T) {
 	c := &Checker{}
 	doc := map[string]any{
@@ -3603,16 +3636,10 @@ func TestQueryIndexRefs(t *testing.T) {
 	}
 
 	c = newChecker()
-	c.queries["data.queries.x.queries.q"].IndexRef = nil
-	c.checkQueryIndexRefs()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[query-index-ref]") {
-		t.Fatalf("missing index_ref must use query-index-ref: %v", c.errs)
-	}
-
-	c = newChecker()
 	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_missing", Columns: []string{"code"}}}
 	c.checkQueryIndexRefs()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "is not declared") {
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[query-index-ref]") || !strings.Contains(errs, "is not declared") {
 		t.Fatalf("unknown index ref not reported: %v", c.errs)
 	}
 
@@ -3646,14 +3673,6 @@ func TestQueryIndexRefs(t *testing.T) {
 	c.checkQueryIndexRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "leftmost prefix") {
 		t.Fatalf("columns longer than index not reported: %v", c.errs)
-	}
-
-	c = newChecker()
-	c.tableIndexes["data.tables.x"][0].usedBy = nil
-	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_expr", Columns: []string{"code"}}}
-	c.checkQueryIndexRefs()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "has no column list") {
-		t.Fatalf("pure expression index ref not reported: %v", c.errs)
 	}
 
 	c = newChecker()

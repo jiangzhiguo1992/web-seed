@@ -142,6 +142,7 @@ func (c *Checker) checkInheritance(docs []tableDoc, pattern *regexp.Regexp) (map
 		state[td.id] = 1
 		stack = append(stack, td.id)
 		for _, parent := range extendsList(td.doc) {
+			parent = c.resolveTableID(parent)
 			if parent == baseContractID {
 				continue
 			}
@@ -515,18 +516,8 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 		if t, _ := m["type"].(string); !isColumnType(t, schema.ValueTypes) {
 			c.rulef("column-type", "%s: columns[%d] (%s): unsupported type %q (type_families/_types.customs %v or data.tables.<t>.columns.<c>)", rel, i, name, t, valueTypeNames(schema.ValueTypes))
 		} else {
-			family := t
-			if class, name, ok := contractspec.SplitTypeRef(t); ok && class == contractspec.TypeClassCustom {
-				if custom, ok := schema.ValueTypes.CustomTypes[name]; ok {
-					if base, _, ok := custom.Basics(); ok {
-						family = base
-					}
-				}
-			} else if base, _, isBasics := contractspec.SplitBasicsRef(t); isBasics {
-				family = base
-			}
 			c.checkIntegerAutoIncrement(m, t, rel, i, name)
-			c.checkFamilyParams(m, family, rel, i, name, schema)
+			c.checkFamilyParams(m, t, rel, i, name, schema)
 		}
 	}
 	constraintNames := map[string]bool{}
@@ -993,6 +984,8 @@ func (c *Checker) checkIntegerAutoIncrement(m map[string]any, t, rel string, i i
 //   - default 的 YAML 类型、长度、范围必须与族定义兼容。
 func (c *Checker) checkFamilyParams(m map[string]any, t, rel string, i int, name string, schema *Schema) {
 	common := commonColumnFields(schema)
+	orig := t
+	t = contractspec.BareTypeName(t)
 	customType, isCustom := schema.ValueTypes.CustomTypes[t]
 	family := t
 	if isCustom {
@@ -1007,7 +1000,7 @@ func (c *Checker) checkFamilyParams(m map[string]any, t, rel string, i int, name
 		if common != nil {
 			for k := range m {
 				if !common[k] {
-					c.rulef("family-params", "%s: columns[%d] (%s): param %q not allowed for type %s", rel, i, name, k, t)
+					c.rulef("family-params", "%s: columns[%d] (%s): param %q not allowed for type %s", rel, i, name, k, orig)
 				}
 			}
 		}
@@ -1025,14 +1018,14 @@ func (c *Checker) checkFamilyParams(m map[string]any, t, rel string, i int, name
 	if common != nil {
 		for k := range m {
 			if !allowed[k] {
-				c.rulef("family-params", "%s: columns[%d] (%s): param %q not allowed for type %s", rel, i, name, k, t)
+				c.rulef("family-params", "%s: columns[%d] (%s): param %q not allowed for type %s", rel, i, name, k, orig)
 			}
 		}
 	}
 	for pk, def := range fam.Params {
 		v, present := m[pk]
 		if def.Required && !present && !isCustom {
-			c.rulef("family-params", "%s: columns[%d] (%s): missing required param %q for type %s", rel, i, name, pk, t)
+			c.rulef("family-params", "%s: columns[%d] (%s): missing required param %q for type %s", rel, i, name, pk, orig)
 			continue
 		}
 		if present {

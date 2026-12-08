@@ -289,17 +289,6 @@ forbidden_imports:
 
 func TestAuthPolicyRefs(t *testing.T) {
 	root := t.TempDir()
-	copyMeta(t, root, "feature.pages")
-	writeCapFile(t, root, "contracts/features/pages/login.yaml", `id: feature.pages.login
-summary: "x"
-schema_version: 1
-stability: draft
-do_not: []
-page: login
-route: null
-fields:
-  - { name: password, widget: string, minLength: 6 }
-`)
 	writeCapFile(t, root, "contracts/platform/clients.yaml", `clients:
   admin: { kind: api, app: admin }
 `)
@@ -316,7 +305,7 @@ mfa: { required_for_roles: [ghost] }
 	c := &Checker{root: root}
 	c.checkAuthPolicy()
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"[auth-policy-jwt]", "[auth-policy-audience]", "[auth-policy-password]", "[auth-policy-storage]", "[auth-policy-mfa]"} {
+	for _, want := range []string{"[auth-policy-jwt]", "[auth-policy-audience]", "[auth-policy-storage]", "[auth-policy-mfa]"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}

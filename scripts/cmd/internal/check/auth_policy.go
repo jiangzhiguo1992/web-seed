@@ -155,24 +155,6 @@ func (c *Checker) checkAuthPolicy() {
 			c.rulef("auth-policy-hardening", "%s: mfa.recovery_codes must be greater than 0", rel)
 		}
 	}
-	minLen, _ := toInt(password["min_length"])
-	if minLen > 0 {
-		for _, file := range c.featurePageFiles() {
-			page, err := loadYAML(file)
-			if err != nil {
-				continue
-			}
-			for i, raw := range asList(page["fields"]) {
-				field, _ := asMap(raw)
-				if name, _ := field["name"].(string); name != "password" {
-					continue
-				}
-				if n, ok := toInt(field["minLength"]); ok && n < minLen {
-					c.rulef("auth-policy-password", "%s: fields[%d].minLength %d is below auth_policy.password.min_length %d", relPath(c.root, file), i, n, minLen)
-				}
-			}
-		}
-	}
 	c.checkAuthMFA(rel, doc)
 }
 
@@ -192,14 +174,6 @@ func (c *Checker) checkAuthMFA(rel string, doc map[string]any) {
 			c.rulef("auth-policy-mfa", "%s: mfa.required_for_roles references unknown role %s", rel, code)
 		}
 	}
-}
-
-func (c *Checker) featurePageFiles() []string {
-	schema, err := c.loadSchemaByType("feature.pages")
-	if err != nil {
-		return nil
-	}
-	return glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob))
 }
 
 // checkAuthStorage 校验认证策略引用的表与列真实存在。

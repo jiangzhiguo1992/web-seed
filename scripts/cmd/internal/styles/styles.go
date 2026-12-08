@@ -29,24 +29,8 @@ const (
 	SectionRenders  = "widgets.display"
 )
 
-// Sections 返回所有可引用的样式区域。
-func Sections() []string {
-	return []string{SectionWidgets, SectionTexts, SectionControls, SectionRenders}
-}
-
 // RecipeID 拼接样式引用。
 func RecipeID(section, name string) string { return section + "." + name }
-
-// SplitRecipeID 把样式引用拆成区域与局部名；未知区域返回 ok=false。
-func SplitRecipeID(id string) (section, name string, ok bool) {
-	for _, candidate := range Sections() {
-		prefix := candidate + "."
-		if strings.HasPrefix(id, prefix) && len(id) > len(prefix) {
-			return candidate, strings.TrimPrefix(id, prefix), true
-		}
-	}
-	return "", "", false
-}
 
 // Doc 是 _styles.yaml 与 _widgets.yaml 一级分组的解析结果。
 type Doc struct {
@@ -160,7 +144,7 @@ func (d *Doc) PageWidgets() map[string]any {
 	return out
 }
 
-// FieldControls 返回可被 sources.fields[].widget 选择的字段控件。
+// FieldControls 返回 placements 含 field_control 的字段控件配方。
 func (d *Doc) FieldControls() map[string]any {
 	out := map[string]any{}
 	for group, items := range d.WidgetGroups() {
@@ -177,7 +161,7 @@ func (d *Doc) FieldControls() map[string]any {
 	return out
 }
 
-// FieldRenders 返回可被 sources.fields[].render 选择的字段展示配方。
+// FieldRenders 返回 placements 含 field_render 的字段展示配方。
 func (d *Doc) FieldRenders() map[string]any {
 	out := map[string]any{}
 	for group, items := range d.WidgetGroups() {
@@ -456,10 +440,6 @@ func mappingKeys(node *yaml.Node) []string {
 		keys = append(keys, name)
 	}
 	return keys
-}
-
-func sectionOrderFromNode(root *yaml.Node, section string) []string {
-	return mappingKeys(sectionNode(root, section))
 }
 
 var pathSegmentRe = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`)

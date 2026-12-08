@@ -637,7 +637,7 @@
 | `navigation` | `anchor` | page | false | default, horizontal |  |  | item |
 | `display` | `avatar` | page | false | default | lg, md, sm |  | image |
 | `navigation` | `back_top` | page | true | circle, default |  |  |  |
-| `display` | `badge` | page, field_render | false | accent, danger, default, info, primary, secondary, success, warning |  |  |  |
+| `display` | `badge` | page | false | accent, danger, default, info, primary, secondary, success, warning |  |  |  |
 | `display` | `boolean` | field_render | false |  |  |  |  |
 | `navigation` | `breadcrumb` | page | false | default |  |  | item |
 | `action` | `button` | page | true | accent, block, danger, default, ghost, icon, link, primary, secondary, support | lg, md, sm, xl | hover, active, focus-visible, disabled, loading |  |
@@ -645,7 +645,6 @@
 | `display` | `carousel` | page | false | default, fade |  |  |  |
 | `display` | `chart` | page | false | area, bar, default, line, pie | fill, lg, md, screen, sm |  |  |
 | `input` | `checkbox` | field_control | false |  |  | hover, focus-visible, disabled, checked |  |
-| `display` | `code` | field_render | false |  |  |  |  |
 | `input` | `color` | field_control | false |  |  | hover, focus-visible, disabled, invalid | panel |
 | `input` | `combobox` | field_control | false |  |  | hover, focus-visible, disabled, invalid | listbox |
 | `navigation` | `command_palette` | page | false | default |  |  | input, item |
@@ -662,11 +661,8 @@
 | `layout` | `flex` | page | false | between, center, col, column, default, end, row, start, wrap |  |  |  |
 | `input` | `form` | page | false | default, dialog, inline |  |  |  |
 | `layout` | `grid` | page | false | default, four, three, two |  |  |  |
-| `display` | `heading` | field_render | false |  |  |  |  |
 | `feedback` | `hover_card` | page | false | default |  |  |  |
-| `display` | `image` | field_render | false |  |  |  |  |
 | `input` | `input` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
-| `display` | `link` | field_render | false |  |  |  |  |
 | `navigation` | `menu` | page | true | default, horizontal |  | hover, focus-visible, selected | item, submenu |
 | `navigation` | `navbar` | page | false | default |  |  |  |
 | `input` | `otp` | field_control | false |  |  | hover, focus-visible, disabled, invalid | digit |
@@ -677,7 +673,6 @@
 | `feedback` | `progress` | page | false | danger, default, success |  |  |  |
 | `input` | `radio` | field_control | false |  |  | hover, focus-visible, disabled, checked |  |
 | `input` | `rate` | field_control | false |  |  | hover, focus-visible, disabled, selected |  |
-| `display` | `relative_time` | field_render | false |  |  |  |  |
 | `layout` | `section` | page | false | aside, card, default, footer, header, nav, toolbar |  |  |  |
 | `input` | `select` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
 | `navigation` | `sidebar` | page | false | default |  |  |  |
@@ -725,7 +720,7 @@
 
 ## 7. 输入控件映射
 
-| `sources.fields[].widget` | control |
+| field_control 条目 | control |
 |---|---|
 | `autocomplete` | `widgets.input.combobox` |
 | `cascader` | `widgets.input.select` |
@@ -760,16 +755,10 @@
 
 ## 8. 字段渲染
 
-| `sources.fields[].render` | 属性 |
+| field_render 条目 | 属性 |
 |---|---|
-| `badge` | align-items=center; background={semantics.color.surface.subtle}; display=inline-flex; font-size={primitives.font.size.xs}; font-weight={primitives.font.weight.medium}; foreground={semantics.color.text.default}; padding-x={primitives.space.2}; padding-y={primitives.space.1}; radius={primitives.radius.full} |
 | `boolean` | align-items=center; display=inline-flex; font-size={primitives.font.size.sm}; foreground={semantics.color.text.default}; gap={primitives.space.1} |
-| `code` | background={semantics.color.surface.subtle}; display=inline-block; font-family={primitives.font.family.mono}; font-size={primitives.font.size.sm}; foreground={semantics.color.text.default}; padding-x={primitives.space.1}; padding-y={primitives.space.0}; radius={primitives.radius.xs}; user-select=all |
 | `date` | font-size={primitives.font.size.xs}; foreground={semantics.color.text.muted} |
-| `heading` | font-size={primitives.font.size.xl}; font-weight={primitives.font.weight.semibold}; foreground={semantics.color.text.default}; line-height={primitives.font.leading.snug} |
-| `image` | display=inline-block; height={primitives.size.avatar.lg}; object-fit=cover; overflow=hidden; radius={primitives.radius.md}; width={primitives.size.avatar.lg} |
-| `link` | cursor=pointer; font-size={primitives.font.size.sm}; foreground={semantics.color.text.link}; text-decoration=underline |
-| `relative_time` | font-size={primitives.font.size.xs}; foreground={semantics.color.text.muted} |
 | `text` | font-size={primitives.font.size.sm}; foreground={semantics.color.text.default} |
 
 ## 9. 文本样式

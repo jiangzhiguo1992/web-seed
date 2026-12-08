@@ -11,6 +11,33 @@ import (
 
 // TestSchemaNodeOrderUsesKind 证明 schemas.* 的节点顺序按 _types.yaml 的 keys 校验。
 // schema 节点用 kind 判别，不再使用旧的 type: object/array/map 写法。
+func TestNestedMapEntryOrder(t *testing.T) {
+	dir := t.TempDir()
+	rel := "contracts/data/storage.yaml"
+	body := "tables:\n  postgres:\n    account: { description: \"账号\", table: data.tables.account }\n"
+	path := filepath.Join(dir, rel)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fields := []Field{{
+		Name: "tables",
+		Type: "_types.structures.map<_types.structures.map<_types.structures.object>>",
+		ItemFields: []Field{
+			{Name: "table", Type: "_types.basics.string"},
+			{Name: "description", Type: "_types.basics.string"},
+		},
+	}}
+	c := &Checker{root: dir}
+	c.checkFieldOrder(rel, fields, orderRules{})
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "[schema.field-order]") || !strings.Contains(got, "field table must come before description") {
+		t.Fatalf("nested map entry order not checked: %v", c.errs)
+	}
+}
+
 func TestSchemaNodeOrderUsesKind(t *testing.T) {
 	root, err := filepath.Abs("../../../..")
 	if err != nil {

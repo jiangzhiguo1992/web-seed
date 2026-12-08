@@ -2881,17 +2881,6 @@
     letter-spacing: var(--tracking-normal);
     line-height: var(--leading-heading);
   }
-  .ui-render-badge {
-    align-items: center;
-    background-color: var(--color-surface-subtle);
-    display: inline-flex;
-    font-size: var(--primitive-font-size-xs);
-    font-weight: var(--primitive-font-weight-medium);
-    color: var(--color-text-default);
-    padding-inline: var(--primitive-space-2);
-    padding-block: var(--primitive-space-1);
-    border-radius: var(--primitive-radius-full);
-  }
   .ui-render-boolean {
     align-items: center;
     display: inline-flex;
@@ -2899,42 +2888,7 @@
     color: var(--color-text-default);
     gap: var(--primitive-space-1);
   }
-  .ui-render-code {
-    background-color: var(--color-surface-subtle);
-    display: inline-block;
-    font-family: var(--primitive-font-family-mono);
-    font-size: var(--primitive-font-size-sm);
-    color: var(--color-text-default);
-    padding-inline: var(--primitive-space-1);
-    padding-block: var(--primitive-space-0);
-    border-radius: var(--primitive-radius-xs);
-    user-select: all;
-  }
   .ui-render-date {
-    font-size: var(--primitive-font-size-xs);
-    color: var(--color-text-muted);
-  }
-  .ui-render-heading {
-    font-size: var(--primitive-font-size-xl);
-    font-weight: var(--primitive-font-weight-semibold);
-    color: var(--color-text-default);
-    line-height: var(--primitive-font-leading-snug);
-  }
-  .ui-render-image {
-    display: inline-block;
-    height: var(--primitive-size-avatar-lg);
-    object-fit: cover;
-    overflow: hidden;
-    border-radius: var(--primitive-radius-md);
-    width: var(--primitive-size-avatar-lg);
-  }
-  .ui-render-link {
-    cursor: pointer;
-    font-size: var(--primitive-font-size-sm);
-    color: var(--color-text-link);
-    text-decoration: underline;
-  }
-  .ui-render-relative_time {
     font-size: var(--primitive-font-size-xs);
     color: var(--color-text-muted);
   }

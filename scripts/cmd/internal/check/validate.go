@@ -267,8 +267,10 @@ func validateFieldTypes(fields []Field, vt ValueTypes, bootstrap bool) error {
 			}
 			if f.Const != nil || len(f.Enum) > 0 || f.Pattern != "" || f.Min != nil || f.Max != nil ||
 				f.MinItems != nil || f.MaxItems != nil || f.MinLen != nil || f.MaxLen != nil || f.Len != nil ||
-				f.Unique || f.UniqueKey != "" || f.Soft {
-				return fmt.Errorf("field %s: types only accepts required/description/default/key_patterns", f.Name)
+				f.Unique || f.UniqueKey != "" || f.Soft || f.Default != nil || len(f.Examples) > 0 ||
+				len(f.Fields) > 0 || len(f.ItemFields) > 0 || f.NodeRef != "" || f.RootMap ||
+				f.Generated || f.Write != "" {
+				return fmt.Errorf("field %s: types only accepts required/description/key_patterns/type=map", f.Name)
 			}
 			seen := map[string]bool{}
 			for _, kind := range f.Types {
@@ -312,6 +314,13 @@ func validateFieldTypes(fields []Field, vt ValueTypes, bootstrap bool) error {
 								return fmt.Errorf("field %s: boolean unique_key is not allowed", f.Name)
 							}
 						}
+					}
+				case "object":
+					if len(f.ItemFields) > 0 {
+						return fmt.Errorf("field %s: object must use fields, not item_fields", f.Name)
+					}
+					if len(f.Fields) == 0 && len(f.NodeFields) == 0 && f.NodeRef == "" {
+						return fmt.Errorf("field %s: object requires fields or node_ref", f.Name)
 					}
 				}
 				if f.Len != nil && expr.Base != "array" {
@@ -367,8 +376,21 @@ func validateFieldTypes(fields []Field, vt ValueTypes, bootstrap bool) error {
 						return fmt.Errorf("field %s: item_fields only allowed when element is object", f.Name)
 					}
 				}
-				if expr.Base == "map" && len(expr.Args) == 2 && expr.Args[0].Base == "integer" && len(f.KeyPatterns) > 0 {
-					return fmt.Errorf("field %s: key_patterns only allowed for string map keys", f.Name)
+				if expr.Base == "map" && len(expr.Args) == 2 {
+					if containsObject(expr.Args[1]) && len(f.ItemFields) == 0 && len(f.NodeFields) == 0 && f.NodeRef == "" {
+						return fmt.Errorf("field %s: map value with object requires item_fields or node_ref", f.Name)
+					}
+					if !containsObject(expr.Args[1]) && (len(f.ItemFields) > 0 || f.NodeRef != "") {
+						return fmt.Errorf("field %s: item_fields only allowed when map value is object", f.Name)
+					}
+					if expr.Args[0].Base == "integer" && len(f.KeyPatterns) > 0 {
+						return fmt.Errorf("field %s: key_patterns only allowed for string map keys", f.Name)
+					}
+				}
+				if expr.Base != "object" && expr.Base != "list" && expr.Base != "set" && expr.Base != "array" && expr.Base != "map" {
+					if len(f.ItemFields) > 0 || f.NodeRef != "" {
+						return fmt.Errorf("field %s: item_fields/node_ref requires a container or object type", f.Name)
+					}
 				}
 				if f.MinLen != nil {
 					if n, ok := toInt(f.MinLen); !ok || n < 0 {
@@ -409,9 +431,6 @@ func validateFieldTypes(fields []Field, vt ValueTypes, bootstrap bool) error {
 			if !found {
 				return fmt.Errorf("field %s: unique_key %s not found in item_fields", f.Name, f.UniqueKey)
 			}
-		}
-		if (typ == "map<object>" || typ == "map<list<object>>" || typ == "list<map<object>>") && len(f.ItemFields) == 0 {
-			return fmt.Errorf("field %s: %s requires item_fields", f.Name, f.Type)
 		}
 		if len(f.KeyPatterns) > 0 && !strings.Contains(typ, "map") && !f.RootMap {
 			return fmt.Errorf("field %s: key_patterns requires map or root_map", f.Name)
@@ -459,6 +478,20 @@ func validateFieldConstraints(f Field, expr typeExpr, vt ValueTypes) error {
 	}
 	if len(f.Fields) > 0 && expr.Base != "object" {
 		return fmt.Errorf("field %s: fields is only allowed for object", f.Name)
+	}
+	if len(f.Enum) > 0 {
+		switch leaf.Base {
+		case "string", "integer", "number", "float", "decimal", "boolean":
+		default:
+			return fmt.Errorf("field %s: enum is only allowed for scalar types, got %s", f.Name, f.Type)
+		}
+	}
+	if f.Const != nil {
+		switch leaf.Base {
+		case "string", "integer", "number", "float", "decimal", "boolean", "any":
+		default:
+			return fmt.Errorf("field %s: const is only allowed for scalar types, got %s", f.Name, f.Type)
+		}
 	}
 	enumSeen := map[string]bool{}
 	for i, value := range f.Enum {
@@ -730,6 +763,7 @@ func (c *Checker) validateDoc(doc map[string]any, fields []Field, path string) {
 	}
 	for _, f := range fields {
 		if f.RootMap {
+			c.checkItemBounds(rootEntries, f, path)
 			if f.Required && rootEntries == 0 {
 				c.rulef("schema.required", "%s: missing required field %q", path, f.Name)
 			}
@@ -818,11 +852,15 @@ func (c *Checker) validateExpr(v any, f Field, expr typeExpr, path string) {
 		c.checkNumericEnum(fmt.Sprint(n), f, path)
 		c.checkFloatRange(n, f, path)
 	case "boolean":
-		if _, ok := v.(bool); !ok {
+		b, ok := v.(bool)
+		if !ok {
 			c.rulef("schema.type", "%s: must be boolean", path)
 			return
 		}
 		c.checkConst(v, f, path)
+		if len(f.Enum) > 0 && !inList(f.Enum, fmt.Sprint(b)) {
+			c.rulef("schema.enum", "%s: %v not in enum %v", path, b, f.Enum)
+		}
 	case "any":
 		c.checkConst(v, f, path)
 	case "object":
@@ -912,12 +950,10 @@ func (c *Checker) validateMap(v any, f Field, expr typeExpr, path string) {
 				c.rulef("schema.pattern", "%s.%s: map key %q does not match %s", path, k, k, strings.Join(f.KeyPatterns, " | "))
 			}
 		case "integer":
-			n, ok := toInt(k)
-			if !ok {
+			if _, ok := toInt(k); !ok {
 				c.rulef("schema.type", "%s.%s: map key must be integer", path, k)
 				continue
 			}
-			c.checkIntRange(n, f, path+"."+k)
 		default:
 			c.rulef("schema.type", "%s: unsupported map key type %q", path, keyExpr.Base)
 		}

@@ -61,6 +61,36 @@ func TestLengthKeysRequireLengthType(t *testing.T) {
 	}
 }
 
+func TestNestingKeysMatchType(t *testing.T) {
+	cases := []struct {
+		name  string
+		field Field
+		ok    bool
+	}{
+		{"object fields", Field{Name: "x", Type: "_types.structures.object", Fields: []Field{{Name: "a", Type: "_types.basics.string"}}}, true},
+		{"object node ref", Field{Name: "x", Type: "_types.structures.object", NodeRef: "n"}, true},
+		{"object item fields", Field{Name: "x", Type: "_types.structures.object", ItemFields: []Field{{Name: "a", Type: "_types.basics.string"}}}, false},
+		{"object empty", Field{Name: "x", Type: "_types.structures.object"}, false},
+		{"scalar item fields", Field{Name: "x", Type: "_types.basics.string", ItemFields: []Field{{Name: "a", Type: "_types.basics.string"}}}, false},
+		{"list object", Field{Name: "x", Type: "_types.structures.list<_types.structures.object>", ItemFields: []Field{{Name: "a", Type: "_types.basics.string"}}}, true},
+		{"list object missing item fields", Field{Name: "x", Type: "_types.structures.list<_types.structures.object>"}, false},
+		{"nested map object", Field{Name: "x", Type: "_types.structures.map<_types.structures.map<_types.structures.object>>", ItemFields: []Field{{Name: "a", Type: "_types.basics.string"}}}, true},
+		{"nested map object missing item fields", Field{Name: "x", Type: "_types.structures.map<_types.structures.map<_types.structures.object>>"}, false},
+		{"map scalar with item fields", Field{Name: "x", Type: "_types.structures.map<_types.basics.string>", ItemFields: []Field{{Name: "a", Type: "_types.basics.string"}}}, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := validateFieldTypes([]Field{tc.field}, ValueTypes{}, false)
+			if tc.ok && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if !tc.ok && err == nil {
+				t.Fatal("expected error")
+			}
+		})
+	}
+}
+
 func TestTableColumnNullableRequired(t *testing.T) {
 	root, err := filepath.Abs("../../../..")
 	if err != nil {

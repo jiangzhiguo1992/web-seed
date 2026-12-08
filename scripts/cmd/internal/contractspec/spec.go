@@ -692,8 +692,10 @@ func validateSchemaKeys(path, where string, keys []Field, keyTypes map[string]bo
 			}
 			if key.Const != nil || len(key.Enum) > 0 || key.Pattern != "" || key.Min != nil || key.Max != nil ||
 				key.MinItems != nil || key.MaxItems != nil || key.MinLen != nil || key.MaxLen != nil || key.Len != nil ||
-				key.Unique || key.UniqueKey != "" || key.Soft {
-				return fmt.Errorf("%s: %s key %s: types only accepts required/description/default/key_patterns", path, where, key.Name)
+				key.Unique || key.UniqueKey != "" || key.Soft || key.Default != nil || len(key.Examples) > 0 ||
+				len(key.Fields) > 0 || len(key.ItemFields) > 0 || key.NodeRef != "" || key.RootMap ||
+				key.Generated || key.Write != "" {
+				return fmt.Errorf("%s: %s key %s: types only accepts required/description/key_patterns/type=map", path, where, key.Name)
 			}
 			kindSeen := map[string]bool{}
 			for _, kind := range key.Types {

@@ -142,9 +142,6 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)
 			name, _ := item["name"].(string)
-			if id != "" && name != "" && id != contractid.EventTopicID(fileID, name) {
-				c.rulef("event-structure", "%s: topic id %s must be %s", rel, id, contractid.EventTopicID(fileID, name))
-			}
 			publish, _ := asMap(item["publish"])
 			emitters := []any(nil)
 			if publish != nil {
@@ -169,9 +166,6 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 					c.rulef("async-structure", "%s: duplicate subscribe name %s", rel, subName)
 				}
 				subNames[subName] = true
-				if subID != "" && fileID != "" && subID != contractid.EventSubscribeID(fileID, name, subName) {
-					c.rulef("async-structure", "%s.%s: subscribe id %q must be %s", rel, subName, subID, contractid.EventSubscribeID(fileID, name, subName))
-				}
 				svc, _ := sub["service"].(string)
 				if publish != nil {
 					c.checkPayloadConsumer(rel, subName, topicPayloadFields(publish["payload"]), svc, serviceMeta, false)
@@ -196,9 +190,6 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 			}
 			cronNames[name] = true
 			id, _ := item["id"].(string)
-			if id != "" && fileID != "" && id != contractid.EventCronID(fileID, name) {
-				c.rulef("async-structure", "%s.%s: cron id %q must be %s", rel, name, id, contractid.EventCronID(fileID, name))
-			}
 			if schedule, _ := item["schedule"].(string); !validCron(schedule) {
 				c.rulef("event-cron-schedule", "%s.%s: invalid cron schedule %q", rel, name, schedule)
 			}
@@ -311,7 +302,7 @@ func topicPayloadFields(raw any) map[string]eventField {
 			continue
 		}
 		required, _ := field["required"].(bool)
-		out[name] = eventField{typ: payloadPropertyType(map[string]any{"type": field["type"]}), required: required}
+		out[name] = eventField{typ: stringValue(field["type"]), required: required}
 	}
 	return out
 }
@@ -367,12 +358,10 @@ func (c *Checker) checkPayloadConsumer(rel, name string, fields map[string]event
 		if f.required != meta.requiredParams[field] {
 			c.rulef("event-structure", "%s.%s: payload field %s required=%t but consumer param required=%t", rel, name, field, f.required, meta.requiredParams[field])
 		}
-		if exact && f.nullable != meta.paramNullable[field] {
-			c.rulef("event-structure", "%s.%s: payload field %s nullable=%t but consumer param nullable=%t", rel, name, field, f.nullable, meta.paramNullable[field])
-		}
-		want := normalizeContractType(meta.paramDecls[field])
-		if f.typ != "" && want != "" && f.typ != want {
-			c.rulef("event-structure", "%s.%s: payload field %s type %s does not match consumer param type %s", rel, name, field, f.typ, want)
+		got := c.canonicalTypeRef(f.typ)
+		want := c.canonicalTypeRef(meta.paramDecls[field])
+		if got != "" && want != "" && got != want {
+			c.rulef("event-structure", "%s.%s: payload field %s type %s does not match consumer param type %s", rel, name, field, f.typ, meta.paramDecls[field])
 		}
 	}
 	for param := range meta.params {

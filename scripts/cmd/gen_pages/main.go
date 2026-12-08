@@ -27,6 +27,13 @@ type pageFile struct {
 	Sources pageSources           `yaml:"sources"`
 	UI      pageUI                `yaml:"ui"`
 	Action  map[string]pageAction `yaml:"actions"`
+	Display pageDisplay           `yaml:"-"`
+}
+
+// pageDisplay 是字段格式化使用的项目级 locale/timezone，来源是 contracts/project.yaml。
+type pageDisplay struct {
+	Locale   string
+	TimeZone string
 }
 
 type pageInfo struct {
@@ -118,6 +125,8 @@ type pagePropField struct {
 	Edit         bool   `yaml:"edit" json:"edit"`
 	Autocomplete string `yaml:"autocomplete" json:"autocomplete,omitempty"`
 	Secret       bool   `yaml:"secret" json:"secret,omitempty"`
+	Render       string `yaml:"-" json:"-"`
+	Enum         string `yaml:"-" json:"-"`
 }
 
 type pageWidget struct {
@@ -349,9 +358,4 @@ func reportCoverage(root string) error {
 		return fmt.Errorf("%d page widgets have no renderer or layout-managed classification", missing)
 	}
 	return nil
-}
-
-// yamlUnmarshal 保留给 component.go 使用，避免它直接依赖 yaml 包名。
-func yamlUnmarshal(raw []byte, out any) error {
-	return yaml.Unmarshal(raw, out)
 }

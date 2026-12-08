@@ -4,17 +4,24 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "content_type": { label: "MIME 类型", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
-  "original_name": { label: "原始文件名", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
-  "owner_id": { label: "所有者 ID", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
-  "owner_table_name": { label: "所有者表名", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
-  "purpose": { label: "用途", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
-  "replaces_id": { label: "替换附件 ID", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
-  "sha256": { label: "SHA-256", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
-  "size_bytes": { label: "大小（字节）", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
-  "sort": { label: "排序", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
-  "visibility": { label: "访问级别", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+const pageLocale = "zh-CN"
+const pageTimeZone = "UTC"
+
+const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
+  "content_type": { label: "MIME 类型", render: "text", enum: "", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "original_name": { label: "原始文件名", render: "text", enum: "", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "owner_id": { label: "所有者 ID", render: "text", enum: "", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "owner_table_name": { label: "所有者表名", render: "text", enum: "", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "purpose": { label: "用途", render: "text", enum: "", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "replaces_id": { label: "替换附件 ID", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+  "sha256": { label: "SHA-256", render: "text", enum: "", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+  "size_bytes": { label: "大小（字节）", render: "text", enum: "", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "sort": { label: "排序", render: "text", enum: "", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "visibility": { label: "访问级别", render: "badge", enum: "data.enums.system.enums.attachment_visibility", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+}
+
+const enumLabels: Record<string, Record<string, string>> = {
+  "data.enums.system.enums.attachment_visibility": { "private": "私有；只能通过签名 URL 访问", "public": "公开；可直接访问", },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
@@ -272,6 +279,26 @@ export default defineComponent({
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
+    const enumLabel = (name: string, value: unknown) => {
+      const labels = enumLabels[fieldSpecs[name]?.enum || ''] || {}
+      return labels[String(value)] ?? String(value)
+    }
+    const formatDate = (value: unknown) => {
+      if (value === null || value === undefined || String(value).trim() === '') return '—'
+      const numeric = typeof value === 'number' ? value : Number(value)
+      const date = Number.isFinite(numeric) ? new Date(Math.abs(numeric) < 1e12 ? numeric * 1000 : numeric) : new Date(String(value))
+      if (Number.isNaN(date.getTime())) return String(value)
+      return date.toLocaleString("zh-CN", { hour12: false, timeZone: "UTC" })
+    }
+    const fieldDisplay = (name: string, value: unknown) => {
+      if (value === null || value === undefined || value === '—') return '—'
+      switch (fieldRender(name)) {
+        case 'badge': return h(Badge, { variant: 'primary' }, () => enumLabel(name, value))
+        case 'boolean': return h('span', { class: 'ui-render-boolean' }, String(value) === 'true' || value === true ? '是' : '否')
+        case 'date': return h('span', { class: 'ui-render-date' }, formatDate(value))
+        default: return h('div', { class: 'ui-render-text' }, String(value))
+      }
+    }
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? spec?.default ?? '')

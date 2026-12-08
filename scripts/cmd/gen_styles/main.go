@@ -188,10 +188,6 @@ func localRecipes(m *styles.Model, section string) map[string]any {
 	return out
 }
 
-func sortedRecipeNames(m *styles.Model, kind string) []string {
-	return sortedKeys(localRecipes(m, kind))
-}
-
 func cleanRecipeMap(values map[string]any) map[string]any {
 	out := map[string]any{}
 	for name, raw := range values {
@@ -1159,7 +1155,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		}
 	}
 	b.WriteString("\n## 7. 输入控件映射\n\n")
-	b.WriteString("| `sources.fields[].widget` | control |\n|---|---|\n")
+	b.WriteString("| field_control 条目 | control |\n|---|---|\n")
 	mapping := fieldMapping(m)
 	for _, widget := range sortedStringKeys(mapping) {
 		control := mapping[widget]
@@ -1169,7 +1165,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		fmt.Fprintf(&b, "| `%s` | `%s` |\n", widget, control)
 	}
 	b.WriteString("\n## 8. 字段渲染\n\n")
-	b.WriteString("| `sources.fields[].render` | 属性 |\n|---|---|\n")
+	b.WriteString("| field_render 条目 | 属性 |\n|---|---|\n")
 	renders := localRecipes(m, styles.SectionRenders)
 	for _, name := range sortedKeys(renders) {
 		if strings.HasPrefix(name, "$") || !sel.render(name) {
@@ -1415,16 +1411,7 @@ func previewHTML(m *styles.Model, sel *selection) string {
 
 	// Field render modes.
 	b.WriteString("<section class=\"preview-section\"><h2 class=\"ui-text-heading-2\">字段渲染</h2><div class=\"row\">\n")
-	samples := map[string]string{
-		"text":          "文本",
-		"badge":         "启用",
-		"code":          "npm run build",
-		"heading":       "标题",
-		"relative_time": "3 分钟前",
-		"link":          "链接",
-		"date":          "2026-11-27",
-		"boolean":       "是",
-	}
+	samples := map[string]string{"text": "文本", "boolean": "是", "date": "2026-11-27"}
 	renders := localRecipes(m, styles.SectionRenders)
 	for _, name := range sortedKeys(renders) {
 		if strings.HasPrefix(name, "$") {
@@ -1434,14 +1421,7 @@ func previewHTML(m *styles.Model, sel *selection) string {
 		if label == "" {
 			label = name
 		}
-		switch name {
-		case "code":
-			fmt.Fprintf(&b, "<code class=\"ui-render-%s\">%s</code>\n", name, htmlEscape(label))
-		case "link":
-			fmt.Fprintf(&b, "<a class=\"ui-render-%s\" href=\"#\">%s</a>\n", name, htmlEscape(label))
-		default:
-			fmt.Fprintf(&b, "<span class=\"ui-render-%s\">%s</span>\n", name, htmlEscape(label))
-		}
+		fmt.Fprintf(&b, "<span class=\"ui-render-%s\">%s</span>\n", name, htmlEscape(label))
 	}
 	b.WriteString("</div></section>\n")
 
@@ -1535,16 +1515,16 @@ func previewHTML(m *styles.Model, sel *selection) string {
 	b.WriteString("<section class=\"preview-section\"><h2 class=\"ui-text-heading-2\">登录 / 详情 / 设置</h2>")
 	b.WriteString("<div class=\"row\" style=\"align-items: stretch;\">")
 	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 280px;\"><h3 class=\"ui-text-heading-3\">登录</h3><form class=\"ui-form ui-form--default\" style=\"margin-top: var(--primitive-space-4);\"><label class=\"ui-field ui-field--default\"><span class=\"ui-text-label\">邮箱</span><input class=\"ui-input\" type=\"email\" placeholder=\"you@example.com\"></label><label class=\"ui-field ui-field--default\"><span class=\"ui-text-label\">密码</span><input class=\"ui-input\" type=\"password\" placeholder=\"••••••••\"></label><label class=\"ui-field ui-field--inline\"><input class=\"ui-checkbox\" type=\"checkbox\"><span class=\"ui-text-label\">记住我</span></label><button class=\"ui-button ui-button--primary ui-button--md\" type=\"button\">登录</button></form><p class=\"ui-copy ui-copy--muted\" style=\"margin-top: var(--primitive-space-3);\">忘记密码？</p></div>\n")
-	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 280px;\"><h3 class=\"ui-text-heading-3\">账号详情</h3><div class=\"ui-detail ui-detail--default\" style=\"margin-top: var(--primitive-space-4);\"><div><span class=\"ui-text-label\">邮箱</span><div class=\"ui-text-body-sm\">admin@example.com</div></div><div><span class=\"ui-text-label\">角色</span><span class=\"ui-render-badge\">管理员</span></div><div><span class=\"ui-text-label\">最近登录</span><span class=\"ui-render-relative_time\">3 分钟前</span></div><div><span class=\"ui-text-label\">状态</span><span class=\"ui-render-badge\">启用</span></div></div><div class=\"row\" style=\"margin-top: var(--primitive-space-4);\"><button class=\"ui-button ui-button--primary ui-button--md\" type=\"button\">保存</button><button class=\"ui-button ui-button--secondary ui-button--md\" type=\"button\">取消</button></div></div>\n")
+	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 280px;\"><h3 class=\"ui-text-heading-3\">账号详情</h3><div class=\"ui-detail ui-detail--default\" style=\"margin-top: var(--primitive-space-4);\"><div><span class=\"ui-text-label\">邮箱</span><div class=\"ui-text-body-sm\">admin@example.com</div></div><div><span class=\"ui-text-label\">角色</span><span class=\"ui-badge\">管理员</span></div><div><span class=\"ui-text-label\">最近登录</span><span class=\"ui-text-caption\">3 分钟前</span></div><div><span class=\"ui-text-label\">状态</span><span class=\"ui-badge\">启用</span></div></div><div class=\"row\" style=\"margin-top: var(--primitive-space-4);\"><button class=\"ui-button ui-button--primary ui-button--md\" type=\"button\">保存</button><button class=\"ui-button ui-button--secondary ui-button--md\" type=\"button\">取消</button></div></div>\n")
 	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 280px;\"><h3 class=\"ui-text-heading-3\">通知设置</h3><form class=\"ui-form ui-form--default\" style=\"margin-top: var(--primitive-space-4);\"><label class=\"ui-field ui-field--inline\"><input class=\"ui-checkbox\" type=\"checkbox\" checked><span class=\"ui-text-label\">邮件通知</span></label><label class=\"ui-field ui-field--inline\"><input class=\"ui-checkbox\" type=\"checkbox\"><span class=\"ui-text-label\">桌面通知</span></label><label class=\"ui-field ui-field--default\"><span class=\"ui-text-label\">语言</span><select class=\"ui-select\"><option>简体中文</option><option>English</option></select></label><button class=\"ui-button ui-button--primary ui-button--md\" type=\"button\">保存设置</button></form></div>\n")
 	b.WriteString("</div></section>\n")
 
 	// Dashboard prototype: metric cards using color roles and text styles.
 	b.WriteString("<section class=\"preview-section\"><h2 class=\"ui-text-heading-2\">数据概览</h2><div class=\"row\" style=\"align-items: stretch;\">")
-	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 220px;\"><span class=\"ui-text-caption\" style=\"color: var(--color-text-muted);\">本月新增</span><strong class=\"ui-text-display\" style=\"display: block; margin-top: var(--primitive-space-2);\">1,284</strong><span class=\"ui-render-badge\" style=\"margin-top: var(--primitive-space-2);\">+12%</span></div>\n")
-	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 220px;\"><span class=\"ui-text-caption\" style=\"color: var(--color-text-muted);\">活跃账号</span><strong class=\"ui-text-display\" style=\"display: block; margin-top: var(--primitive-space-2);\">8,921</strong><span class=\"ui-render-badge\" style=\"margin-top: var(--primitive-space-2);\">+4.6%</span></div>\n")
-	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 220px;\"><span class=\"ui-text-caption\" style=\"color: var(--color-text-muted);\">待处理</span><strong class=\"ui-text-display\" style=\"display: block; margin-top: var(--primitive-space-2);\">36</strong><span class=\"ui-render-badge\" style=\"margin-top: var(--primitive-space-2);\">需关注</span></div>\n")
-	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 220px;\"><span class=\"ui-text-caption\" style=\"color: var(--color-text-muted);\">本月停用</span><strong class=\"ui-text-display\" style=\"display: block; margin-top: var(--primitive-space-2);\">12</strong><span class=\"ui-render-badge\" style=\"margin-top: var(--primitive-space-2);\">-2.1%</span></div>\n")
+	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 220px;\"><span class=\"ui-text-caption\" style=\"color: var(--color-text-muted);\">本月新增</span><strong class=\"ui-text-display\" style=\"display: block; margin-top: var(--primitive-space-2);\">1,284</strong><span class=\"ui-badge\" style=\"margin-top: var(--primitive-space-2);\">+12%</span></div>\n")
+	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 220px;\"><span class=\"ui-text-caption\" style=\"color: var(--color-text-muted);\">活跃账号</span><strong class=\"ui-text-display\" style=\"display: block; margin-top: var(--primitive-space-2);\">8,921</strong><span class=\"ui-badge\" style=\"margin-top: var(--primitive-space-2);\">+4.6%</span></div>\n")
+	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 220px;\"><span class=\"ui-text-caption\" style=\"color: var(--color-text-muted);\">待处理</span><strong class=\"ui-text-display\" style=\"display: block; margin-top: var(--primitive-space-2);\">36</strong><span class=\"ui-badge\" style=\"margin-top: var(--primitive-space-2);\">需关注</span></div>\n")
+	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 220px;\"><span class=\"ui-text-caption\" style=\"color: var(--color-text-muted);\">本月停用</span><strong class=\"ui-text-display\" style=\"display: block; margin-top: var(--primitive-space-2);\">12</strong><span class=\"ui-badge\" style=\"margin-top: var(--primitive-space-2);\">-2.1%</span></div>\n")
 	b.WriteString("</div></section>\n")
 
 	// State prototypes: validation / permission / empty.

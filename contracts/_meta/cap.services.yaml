@@ -81,7 +81,7 @@ fields:
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "返回名" }
           - { name: type, type: _types.basics.string, required: true, pattern: &service_return_type '^(\*?(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)|context\.Context|error|_types\.structures.list<(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)>)$', description: "返回值类型；允许的引用与层数见 service-param-type" }
-          - { name: value, type: _types.basics.string, required: true, pattern: '^(\*|(params|step|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*\.output)\.[a-z][a-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*)$', description: "返回值来源：params.<path> 或 step.<id>.<path>；err 固定写 *，表示错误可来自任意步骤" }
+          - { name: value, type: _types.basics.string, required: true, pattern: '^(\*|(params|step|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*\.output)\.[a-z][a-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*)$', description: "返回值来源：params.<path>、step.<id>.<path> 或 cap.services.<file>.services.<svc>.steps.<id>.output.<path>；err 固定写 *，表示错误可来自任意步骤" }
           - { name: nullable, type: _types.basics.boolean, required: false, default: false, description: "是否可空" }
           - { name: description, type: _types.basics.string, required: false, description: "返回值说明" }
 
@@ -101,7 +101,7 @@ fields:
             description: "本步读取的输入"
             item_fields:
               - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "输入名" }
-              - { name: value, type: _types.basics.string, required: true, pattern: '^(params|step|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*\.output)\.[a-z][a-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*$', description: "来源：params.<path> 或 step.<id>.<path>" }
+              - { name: value, type: _types.basics.string, required: true, pattern: '^(params|step|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*\.output)\.[a-z][a-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*$', description: "来源：params.<path>、step.<id>.<path> 或 cap.services.<file>.services.<svc>.steps.<id>.output.<path>" }
               - { name: description, type: _types.basics.string, required: true, description: "这项输入的业务含义" }
               - { name: default, type: _types.basics.any, required: false, description: "缺省值" }
 
@@ -154,36 +154,36 @@ fields:
       - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+|cap\.events\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*)$', description: "使用该 service 的 protocol operation / 异步任务 / service 调用项 ID；由 gen-graph 写入" }
 
 rules:
-  - { id: service-used-by, text: "service.used_by 必须等于引用该 service 的 http operation / 异步任务 / kind=service step 集合；由 gen-graph 写入，禁止手改", implemented_by: [ service-used-by ] }
+  - { id: service-used-by, text: "service.used_by 必须等于引用该 service 的 http operation / 异步任务 / 调用方 service 项 ID 集合；由 gen-graph 写入，禁止手改", implemented_by: [ service-used-by ] }
   - { id: service-id, text: "契约 ID 必须与 targets 派生一致，且全局唯一；service 项 ID 全局唯一", implemented_by: [ service-id ] }
-  - { id: service-signature, text: "params[0] 必须是 ctx context.Context；params/returns name 唯一；returns 最后一项必须是 {name: err, type: error, value: \"*\"} 且只能出现一次；err.value 固定为 *，非 err 不得写 *", implemented_by: [ service-signature ] }
-  - { id: service-unique, text: "service name、step.id、step 内 output/input/events/rules/errors 项、step.lifecycles 的同一 ref 均不得重复", implemented_by: [ service-unique ] }
+  - { id: service-signature, text: "params[0] 必须是 ctx context.Context；params/returns 的 id 唯一；returns 最后一项必须是 {id: err, type: error, value: \"*\"} 且只能出现一次；err.value 固定为 *，非 err 不得写 *", implemented_by: [ service-signature, service-output-value ] }
+  - { id: service-unique, text: "service id、step.id、step 内 output/input/events/rules/errors 项、step.lifecycles 的同一 ref 均不得重复", implemented_by: [ service-unique ] }
   - { id: service-schema, text: "schemas 名必须是 Go 标识符且全局唯一；schema 类型名在所有 service 文件中全局唯一", implemented_by: [ service-schema ] }
-  - { id: service-ref, text: "query / service / events / lifecycles / rules / validations 引用必须存在；params/returns/schemas 中的 data.enums.* / data.entities.* / 本地类型必须存在（语法由 service-param-type 校验）；events 每项必须指向 cap.events topics 或 dispatches", implemented_by: [ service-ref ] }
-  - { id: service-owner-write, text: "query 的写表必须属于 service 文件的 owner_module；跨模块写必须走 kind=service", implemented_by: [ service-owner-write ] }
-  - { id: service-errors, text: "step.errors 必须是 [{error, sources}]，sources 是非空列表；必须完整覆盖 query.errors（source=query ID）、kind=service 目标 service 的递归错误闭包（source=目标 service 中直接产生该错误的每个 step ID）、lifecycles 动作 requires[].on_violation（source=action ID）、validations 的 on_violation（source=validation ID）；本步自身产生的错误在列表中写 self，此时 kind=service 只允许目标闭包内的错误；events 不贡献同步错误；service 项不再声明 errors", implemented_by: [ service-errors ] }
-  - { id: service-rule-closure, text: "step.rules 必须是 [{rule, source}]，sources 是非空列表；必须完整覆盖 lifecycles 动作 requires[].rules（source=action ID）与 kind=service 目标 service 的递归规则闭包（source=目标 service 中直接携带该规则的每个 step ID）；本步自身规则在列表中写 self；可推导的规则不得写 self", implemented_by: [ service-rule-closure ] }
-  - { id: service-visibility, text: "cap.protocols.http.service 只能指向 visibility=public 且未被 `cap.events` 异步任务引用的 service；跨模块 kind=service 只能指向 visibility=public 的目标；internal 目标只能被同模块引用", implemented_by: [ service-visibility ] }
-  - { id: service-page-schema, text: "schema 名以 Page 结尾时，properties 必须含 required 的 items(_types.structures.array)、offset(_types.customs.page_offset)、limit(_types.customs.page_limit)、has_more(_types.basics.boolean)", implemented_by: [ service-page-schema ] }
-  - { id: service-step-fields, text: "每个 kind 只允许公共字段、数据流字段与自身专属字段：query→query、service→service、events→events、when→when；query/service 是单值字符串 ID；errors/lifecycles/validations/rules 是任意 kind 都可带的标记；input 项必须写 name 与 value，output 项必须写 name/type", implemented_by: [ service-step-fields ] }
+  - { id: service-ref, text: "query / service / events / lifecycles / rules / validations 引用必须存在；params/returns/schemas 中的 data.enums.* / data.entities.* / 本地类型必须存在（语法由 service-param-type 校验）；events 每项必须指向 cap.events topics 或 dispatches", implemented_by: [ service-ref, entity-validation-ref ] }
+  - { id: service-owner-write, text: "query 的写表必须属于 service 文件的 owner_module；跨模块写必须走 kind=service；returns affected_rows 的 query 必须有写表", implemented_by: [ service-owner-write ] }
+  - { id: service-errors, text: "step.errors 必须是 [{error, sources}]，sources 是非空列表；必须完整覆盖 query.errors（source=query ID）、kind=service 目标 service 的递归错误闭包（source=目标 service 中直接产生该错误的每个 step ID）、lifecycles 动作 requires[].on_violation（source=action ID）、validations 的 on_violation（source=validation ID）；本步自身产生且无法从 query/service/lifecycle/validation 推导的错误写 self；能推导的错误必须写精确来源；events 不贡献同步错误", implemented_by: [ service-errors ] }
+  - { id: service-rule-closure, text: "step.rules 必须是 [{rule, source}]，sources 是非空列表；必须完整覆盖 lifecycles 动作 requires[].rules（source=action ID）与 kind=service 目标 service 的递归规则闭包（source=目标 service 中直接携带该规则的每个 step ID）；本步自身规则只有在无法从 lifecycles/service 推导时才写 self；可推导的规则不得写 self", implemented_by: [ service-rule-closure ] }
+  - { id: service-visibility, text: "cap.protocols.http.service 只能指向 visibility=public 且未被 `cap.events` 异步任务引用的 service；跨模块 kind=service 只能指向 visibility=public 的目标；internal 目标只能被同模块引用", implemented_by: [ service-visibility, async-service ] }
+  - { id: service-page-schema, text: "schema 名以 Page 结尾时，properties 必须含 required 的 items(kind: _types.schemas.array)、offset(_types.customs.page_offset)、limit(_types.customs.page_limit)、has_more(_types.basics.boolean)", implemented_by: [ service-page-schema ] }
+  - { id: service-step-fields, text: "每个 kind 只允许公共字段、数据流字段与自身专属字段：query→query、service→service、events→events、when→when；query/service 是单值字符串 ID；errors/lifecycles/validations/rules 是任意 kind 都可带的标记；input 项必须写 id/value/description，output 项必须写 id/type", implemented_by: [ service-step-fields ] }
   - { id: service-step-target, text: "kind=query 必须有 query；kind=service 必须有 service；kind=events 必须有至少一个 events 项", implemented_by: [ service-step-target ] }
   - { id: service-step-shape, text: "kind=events/when 的 output 必须为空；kind=logic 必须有 rules（可为空列表）与 output+errors；kind=when 必须有 when；events 是字符串列表、rules 条目必须是对象并写 rule/source", implemented_by: [ service-step-shape ] }
   - { id: service-when-shape, text: "when 只允许 kind=when；每项必须有 input/expr/goto；expr 只能引用本步 input.<name>[.<field>]、字面量与 == != > >= < <= && || !", implemented_by: [ service-when-shape ] }
   - { id: service-when-refs, text: "when.input 必须是本步 input 中声明的名字且被该分支 expr 引用；本步每个 input 必须至少被一个分支引用", implemented_by: [ service-when-refs ] }
-  - { id: service-when-types, text: "引用的嵌套字段必须可按静态类型解析；字面量类型必须与字段静态类型兼容（boolean 用 true/false，integer 用整数，string 用字符串，data.enums.* 用枚举名）；list 字段不能比较", implemented_by: [ service-when-types ] }
+  - { id: service-when-types, text: "引用的嵌套字段必须可按静态类型解析；字面量类型必须与字段静态类型兼容（boolean 用 true/false，integer 用整数，string 用字符串，data.enums.* 用枚举名）；list 字段不能比较", implemented_by: [ service-when-types, service-when-shape ] }
   - { id: service-goto, text: "goto 必填；除 $end 外只能指向本 service 内更靠后的 step，保证控制流无环；$end 表示直接结束 service；第一个 step 必须能经 goto 到达所有 step，不得有不可达 step", implemented_by: [ service-goto ] }
   - { id: service-cycle, text: "kind=service 调用图必须无环", implemented_by: [ service-cycle ] }
-  - { id: service-input-format, text: "input.value 必须是 params.<path> 或 step.<id>.<path>，禁止内联表达式", implemented_by: [ service-input-format ] }
+  - { id: service-input-format, text: "input.value 必须是 params.<path>、step.<id>.<path> 或 cap.services.<file>.services.<svc>.steps.<id>.output.<path>；全限定形式必须指向当前 service；禁止内联表达式", implemented_by: [ service-input-format ] }
   - { id: service-input-ref, text: "引用的 params/step 字段必须存在且可按静态类型解析", implemented_by: [ service-input-ref ] }
   - { id: service-input-order, text: "step.<id> 引用必须位于当前 step 之前，且通过 goto 可达", implemented_by: [ service-input-order ] }
   - { id: service-input-type, text: "input 值的静态类型必须与目标参数/payload 字段兼容（指针/List 结构与目标一致，类型族归一后比较，枚举按 integer；integer 位宽必须一致，_types.customs.id=64；_types.structures.array 且元素为 cap.services.*.schemas.* 时可赋给 _types.structures.list<_types.structures.object> 批量参数，目标 fields 必须与源元素 schema 的字段名/类型/required 完全一致）", implemented_by: [ service-input-type ] }
-  - { id: service-param-type, text: "params/returns/schemas 的 type 语法：只允许 _types.basics.*、_types.structures.list<>、data.enums.*、data.entities.*、cap.services.*.schemas.*、context.Context、error、time.*；指针与 _types.structures.list<> 各最多一层；context.Context 与 error 只能裸写，不得指针或列表；data.tables.* 禁止", implemented_by: [ service-param-type ] }
+  - { id: service-param-type, text: "params/returns/schemas 的 type 语法：只允许 _types.basics.*、_types.customs.*、_types.structures.list<>、data.enums.*、data.entities.*、cap.services.*.schemas.*、context.Context、error、time.*；指针与 _types.structures.list<> 各最多一层；context.Context 与 error 只能裸写，不得指针或列表；data.tables.* 禁止", implemented_by: [ service-param-type ] }
   - { id: service-input-nullable, text: "可空的源不得赋给非 null 目标", implemented_by: [ service-input-nullable ] }
-  - { id: service-input-name, text: "query/service 的 input name 必须是目标参数名且不得多余；events 的 input name 必须是 payload 字段名且不得多余；query/service 不得传 ctx", implemented_by: [ service-input-name ] }
+  - { id: service-input-name, text: "query/service 的 input.id 必须是目标参数名且不得多余；events 的 input.id 必须是 payload 字段名且不得多余；query/service 不得传 ctx", implemented_by: [ service-input-name ] }
   - { id: service-input-required, text: "query/service 必填参数（ctx 除外）与 events 必填 payload 字段必须全部出现", implemented_by: [ service-input-required ] }
-  - { id: service-param-default, text: "params.default 只在 nullable:true 时允许；可判定时类型必须匹配", implemented_by: [ service-param-default ] }
-  - { id: service-output, text: "query/service 的 output 必须是目标 returns 的子集，name 必须存在且 type/nullable 严格一致；logic 的 output 是自身产出；source 为 step 时对应 output 视为已消费", implemented_by: [ service-output, service-output-type, service-output-nullable ] }
-  - { id: service-output-value, text: "returns 每个字段必须写 value：业务字段用 params.<path> 或前序 step.<id>.<path>，err 固定写 *；业务字段不得写 *", implemented_by: [ service-output-value ] }
-  - { id: service-chain, text: "每个显式 output（events 除外）必须被后续 step 的 input 引用或被 returns.value 引用；service 的每个非 ctx 参数必须被至少一个 step 的 input 值引用；kind=service 的目标 returns 不要求全部声明为 output，一旦声明 output 必须被消费；step input 中的 step.<id> 引用必须通过 goto 可达；returns.value 的引用必须能到达 $end", implemented_by: [ service-chain ] }
+  - { id: service-param-default, text: "params.default 只在 nullable:true 时允许；可判定的标量/数组外层类型必须匹配（枚举成员与数组元素交给生成器）", implemented_by: [ service-param-default ] }
+  - { id: service-output, text: "query/service 的 output 必须是目标 returns 的子集，id 必须存在且 type/nullable 严格一致；logic 的 output 是自身产出；source 为 step 时对应 output 视为已消费", implemented_by: [ service-output, service-output-type, service-output-nullable ] }
+  - { id: service-output-value, text: "returns 每个字段必须写 value：业务字段用 params.<path> 或前序 step 输出（全限定），err 固定写 *；业务字段不得写 *", implemented_by: [ service-output-value ] }
+  - { id: service-chain, text: "每个显式 output（events 除外）必须被后续 step 的 input 引用或被 returns.value 引用；service 的每个非 ctx 参数必须被至少一个 step 的 input 值引用；kind=service 的目标 returns 不要求全部声明为 output，一旦声明 output 必须被消费；step input 中的 step.<id> 引用必须通过 goto 可达；returns.value 的引用必须能到达 $end", implemented_by: [ service-chain, service-merge ] }
   - { id: service-merge, text: "step input 引用的前序 step 必须在所有到达消费点的路径上都已执行；若无法保证，同一消费点引用的未保证生产者必须两两互斥（互不可达），且所有到达消费点的路径必须恰好经过其中之一；returns.value 只要求来源能到达 $end", implemented_by: [ service-merge ] }
   - { id: service-transaction, text: "tx_mode=read_only 的 service 不得直接写表，也不得经 kind=service 间接调用会写表的 service；写操作必须声明 tx_mode=required 或 none；tx_mode≠none 的 service 不得调用 tx_mode=required 的 service（避免嵌套事务）", implemented_by: [ service-transaction ] }

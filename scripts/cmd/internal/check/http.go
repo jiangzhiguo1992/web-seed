@@ -78,98 +78,6 @@ func (c *Checker) loadAPIApps() map[string]apiApp {
 	return out
 }
 
-// pageServices 返回 service ID → 通过 flow operation 引用它的页面集合。
-func (c *Checker) pageServices() map[string]map[string]bool {
-	// flow operation → HTTP protocols。
-	operationProtocols := map[string][]string{}
-	schema, err := c.loadSchemaByType("feature.flows")
-	if err != nil {
-		return map[string]map[string]bool{}
-	}
-	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
-		doc, err := loadYAML(file)
-		if err != nil {
-			continue
-		}
-		flowID, _ := doc["id"].(string)
-		for _, raw := range asList(doc["operations"]) {
-			operation, _ := asMap(raw)
-			id, _ := operation["id"].(string)
-			if flowID == "" || id == "" {
-				continue
-			}
-			for _, rawStep := range asList(operation["steps"]) {
-				step, _ := asMap(rawStep)
-				protocol := stringValue(step["protocol"])
-				if protocol != "" {
-					operationProtocols[flowID+".operations."+id] = append(operationProtocols[flowID+".operations."+id], protocol)
-				}
-			}
-		}
-	}
-	// HTTP operation → service。
-	protocolService := map[string]string{}
-	for _, file := range glob(c.root, "contracts/capabilities/protocols/http/*.yaml") {
-		doc, err := loadYAML(file)
-		if err != nil {
-			continue
-		}
-		contractid.NormalizeHTTPDoc(doc)
-		for _, rawPath := range asMapValue(doc["paths"]) {
-			path, _ := asMap(rawPath)
-			for _, rawOp := range path {
-				op, _ := asMap(rawOp)
-				id, _ := op["id"].(string)
-				if id == "" {
-					id, _ = op["x-contract-id"].(string)
-				}
-				service, _ := op["service"].(string)
-				if service == "" {
-					service, _ = op["x-service"].(string)
-				}
-				if id != "" && service != "" {
-					protocolService[id] = service
-				}
-			}
-		}
-	}
-	out := map[string]map[string]bool{}
-	addOperation := func(pageID, operation string) {
-		for _, protocol := range operationProtocols[operation] {
-			service := protocolService[protocol]
-			if service == "" {
-				continue
-			}
-			if out[service] == nil {
-				out[service] = map[string]bool{}
-			}
-			out[service][pageID] = true
-		}
-	}
-	for _, file := range glob(c.root, "contracts/features/pages/*.yaml") {
-		doc, err := loadYAML(file)
-		if err != nil {
-			continue
-		}
-		pageID, _ := doc["id"].(string)
-		if pageID == "" {
-			continue
-		}
-		actions, _ := asMap(doc["actions"])
-		for _, raw := range actions {
-			item, _ := asMap(raw)
-			for _, rawStep := range asList(item["steps"]) {
-				step, _ := asMap(rawStep)
-				if stringValue(step["kind"]) != "operations" {
-					continue
-				}
-				addOperation(pageID, stringValue(step["operation"]))
-			}
-		}
-	}
-	return out
-}
-
 // validClients 返回 platform.clients 中声明的 api client 集合。
 func (c *Checker) validClients() map[string]bool {
 	return c.apiClients()
@@ -194,14 +102,21 @@ func (c *Checker) checkProjectApps() {
 		return
 	}
 	apps, _ := asMap(doc["apps"])
+	specOwner := map[string]string{}
 	for name, raw := range apps {
 		app, _ := asMap(raw)
 		if kind, _ := app["kind"].(string); kind != "api" {
 			continue
 		}
 		generated, _ := asMap(app["generated"])
-		if spec, _ := generated["spec"].(string); spec == "" {
+		spec, _ := generated["spec"].(string)
+		if spec == "" {
 			continue
+		}
+		if prev, ok := specOwner[spec]; ok {
+			c.rulef("schema.unique-names", "contracts/project.yaml: apps %s and %s share generated.spec %s", prev, name, spec)
+		} else {
+			specOwner[spec] = name
 		}
 		timeout, ok := toInt(app["timeout_ms"])
 		if !ok || timeout <= 0 {
@@ -708,6 +623,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		if seenClient[fileID] == nil {
 			seenClient[fileID] = map[string]bool{}
 		}
+		// 归一化会为直接类型引用补出 components.schemas，这里校验的是生成后的组件。
 		components, _ := asMap(doc["components"])
 		headers, _ := asMap(components["headers"])
 		for name := range headers {
@@ -830,7 +746,6 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			}
 		}
 	}
-	contractIDs := map[string]string{}
 	operationIDs := map[string]string{}
 	operations := map[string]string{}
 	exposedServices := map[string]bool{}
@@ -900,29 +815,12 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 					operations[path+"\x00"+method] = rel
 				}
 				opID, _ := op["operationId"].(string)
-				if opID == "" {
-					c.rulef("http-operation", "%s %s %s: operationId required", rel, method, path)
-				} else if prev, exists := operationIDs[opID]; exists {
+				if prev, exists := operationIDs[opID]; exists {
 					c.rulef("http-operation", "%s %s %s: duplicate operationId %s (also in %s)", rel, method, path, opID, prev)
 				} else {
 					operationIDs[opID] = rel
 				}
 				contractID, _ := op["x-contract-id"].(string)
-				switch {
-				case contractID == "":
-					c.rulef("http-operation", "%s %s %s: x-contract-id required", rel, method, path)
-				case !match(`^cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}-]+\.[a-z]+$`, contractID):
-					c.rulef("http-operation", "%s %s %s: x-contract-id %q must match cap.protocols.http.<file>.paths.<path>.<method>", rel, method, path, contractID)
-				default:
-					if prev, exists := contractIDs[contractID]; exists {
-						c.rulef("http-operation", "%s %s %s: duplicate x-contract-id %s (also in %s)", rel, method, path, contractID, prev)
-					} else {
-						contractIDs[contractID] = rel
-					}
-					if fileID != "" && !strings.HasPrefix(contractID, fileID+".") {
-						c.rulef("http-operation", "%s %s %s: x-contract-id %s must start with %s.", rel, method, path, contractID, fileID)
-					}
-				}
 				if raw, ok := op["x-timeout-ms"]; ok {
 					if n, ok := toInt(raw); !ok || n <= 0 {
 						c.rulef("http-operation", "%s %s %s: x-timeout-ms must be a positive integer", rel, method, path)
@@ -1291,7 +1189,7 @@ func httpBodyKindEnums(schema *Schema) (request, response []string) {
 	if !ok || len(paths.ItemFields) == 0 {
 		return nil, nil
 	}
-	op := paths.ItemFields[0].ItemFields
+	op := paths.ItemFields[0].Fields
 	kindEnum := func(body Field) []string {
 		kind, ok := contractspec.FindField(body.Fields, "kind")
 		if !ok {
