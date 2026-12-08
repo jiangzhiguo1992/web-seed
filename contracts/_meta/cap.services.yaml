@@ -128,15 +128,7 @@ fields:
           - { name: validations, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.entities\.[a-z][a-z0-9_]*\.validation\.[a-z][a-z0-9_]*$', description: "本步依赖的实体校验 ID；反向 entity.validation.used_by 按此字段写回" }
           - { name: query, type: _types.basics.string, required: false, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', description: "目标查询；参数由本步 input 按同名映射" }
           - { name: service, type: _types.basics.string, required: false, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "目标服务项；参数由本步 input 按同名映射" }
-
-          - name: events
-            type: _types.structures.list<_types.structures.object>
-            required: false
-            min_items: 1
-            unique_key: ref
-            description: "发射的事件；input 按所有事件 payload 并集映射"
-            item_fields:
-              - { name: ref, type: _types.basics.string, required: true, pattern: '^cap\.events\.[a-z][a-z0-9_]*\.(topics|dispatches)\.[a-z][a-z0-9_]*$', description: "目标事件 topic ID" }
+          - { name: events, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^cap\.events\.[a-z][a-z0-9_]*\.(topics|dispatches)\.[a-z][a-z0-9_]*$', description: "发射的事件 ID 列表；input 按所有事件 payload 并集映射；每项直接写全限定事件 ID" }
 
           - name: when
             type: _types.structures.list<_types.structures.object>
@@ -159,7 +151,7 @@ fields:
 
           - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-z0-9_]*)$', description: "唯一跳转目标；$end 结束 service" }
 
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}-]+\.[a-z]+|cap\.events\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*)$', description: "使用该 service 的 http operation / 异步任务 / service 调用项 ID；由 gen-graph 写入" }
+      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+|cap\.events\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*)$', description: "使用该 service 的 protocol operation / 异步任务 / service 调用项 ID；由 gen-graph 写入" }
 
 rules:
   - { id: service-used-by, text: "service.used_by 必须等于引用该 service 的 http operation / 异步任务 / kind=service step 集合；由 gen-graph 写入，禁止手改", implemented_by: [ service-used-by ] }
@@ -167,15 +159,15 @@ rules:
   - { id: service-signature, text: "params[0] 必须是 ctx context.Context；params/returns name 唯一；returns 最后一项必须是 {name: err, type: error, value: \"*\"} 且只能出现一次；err.value 固定为 *，非 err 不得写 *", implemented_by: [ service-signature ] }
   - { id: service-unique, text: "service name、step.id、step 内 output/input/events/rules/errors 项、step.lifecycles 的同一 ref 均不得重复", implemented_by: [ service-unique ] }
   - { id: service-schema, text: "schemas 名必须是 Go 标识符且全局唯一；schema 类型名在所有 service 文件中全局唯一", implemented_by: [ service-schema ] }
-  - { id: service-ref, text: "query / service / events[].ref / lifecycles / rules / validations 引用必须存在；params/returns/schemas 中的 data.enums.* / data.entities.* / 本地类型必须存在（语法由 service-param-type 校验）；events[].ref 必须指向 cap.events topics 或 dispatches", implemented_by: [ service-ref ] }
+  - { id: service-ref, text: "query / service / events / lifecycles / rules / validations 引用必须存在；params/returns/schemas 中的 data.enums.* / data.entities.* / 本地类型必须存在（语法由 service-param-type 校验）；events 每项必须指向 cap.events topics 或 dispatches", implemented_by: [ service-ref ] }
   - { id: service-owner-write, text: "query 的写表必须属于 service 文件的 owner_module；跨模块写必须走 kind=service", implemented_by: [ service-owner-write ] }
   - { id: service-errors, text: "step.errors 必须是 [{error, sources}]，sources 是非空列表；必须完整覆盖 query.errors（source=query ID）、kind=service 目标 service 的递归错误闭包（source=目标 service 中直接产生该错误的每个 step ID）、lifecycles 动作 requires[].on_violation（source=action ID）、validations 的 on_violation（source=validation ID）；本步自身产生的错误在列表中写 self，此时 kind=service 只允许目标闭包内的错误；events 不贡献同步错误；service 项不再声明 errors", implemented_by: [ service-errors ] }
   - { id: service-rule-closure, text: "step.rules 必须是 [{rule, source}]，sources 是非空列表；必须完整覆盖 lifecycles 动作 requires[].rules（source=action ID）与 kind=service 目标 service 的递归规则闭包（source=目标 service 中直接携带该规则的每个 step ID）；本步自身规则在列表中写 self；可推导的规则不得写 self", implemented_by: [ service-rule-closure ] }
   - { id: service-visibility, text: "cap.protocols.http.service 只能指向 visibility=public 且未被 `cap.events` 异步任务引用的 service；跨模块 kind=service 只能指向 visibility=public 的目标；internal 目标只能被同模块引用", implemented_by: [ service-visibility ] }
   - { id: service-page-schema, text: "schema 名以 Page 结尾时，properties 必须含 required 的 items(_types.structures.array)、offset(_types.customs.page_offset)、limit(_types.customs.page_limit)、has_more(_types.basics.boolean)", implemented_by: [ service-page-schema ] }
   - { id: service-step-fields, text: "每个 kind 只允许公共字段、数据流字段与自身专属字段：query→query、service→service、events→events、when→when；query/service 是单值字符串 ID；errors/lifecycles/validations/rules 是任意 kind 都可带的标记；input 项必须写 name 与 value，output 项必须写 name/type", implemented_by: [ service-step-fields ] }
-  - { id: service-step-target, text: "kind=query 必须有 query；kind=service 必须有 service；kind=events 必须有至少一个 events[].ref", implemented_by: [ service-step-target ] }
-  - { id: service-step-shape, text: "kind=events/when 的 output 必须为空；kind=logic 必须有 rules（可为空列表）与 output+errors；kind=when 必须有 when；events/rules 条目必须是对象，events 写 ref、rules 写 rule/source", implemented_by: [ service-step-shape ] }
+  - { id: service-step-target, text: "kind=query 必须有 query；kind=service 必须有 service；kind=events 必须有至少一个 events 项", implemented_by: [ service-step-target ] }
+  - { id: service-step-shape, text: "kind=events/when 的 output 必须为空；kind=logic 必须有 rules（可为空列表）与 output+errors；kind=when 必须有 when；events 是字符串列表、rules 条目必须是对象并写 rule/source", implemented_by: [ service-step-shape ] }
   - { id: service-when-shape, text: "when 只允许 kind=when；每项必须有 input/expr/goto；expr 只能引用本步 input.<name>[.<field>]、字面量与 == != > >= < <= && || !", implemented_by: [ service-when-shape ] }
   - { id: service-when-refs, text: "when.input 必须是本步 input 中声明的名字且被该分支 expr 引用；本步每个 input 必须至少被一个分支引用", implemented_by: [ service-when-refs ] }
   - { id: service-when-types, text: "引用的嵌套字段必须可按静态类型解析；字面量类型必须与字段静态类型兼容（boolean 用 true/false，integer 用整数，string 用字符串，data.enums.* 用枚举名）；list 字段不能比较", implemented_by: [ service-when-types ] }

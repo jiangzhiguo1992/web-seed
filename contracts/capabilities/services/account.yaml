@@ -346,7 +346,7 @@ services:
         output: [ ]
         errors: [ ]
         events:
-          - ref: cap.events.account.dispatches.notify_deleted
+          - cap.events.account.dispatches.notify_deleted
         rules: [ ]
         goto: $end
     used_by:

@@ -146,7 +146,7 @@ services:
         output: [ ]
         errors: [ ]
         events:
-          - ref: cap.events.token.topics.issued
+          - cap.events.token.topics.issued
         rules: [ ]
         goto: $end
     used_by:
