@@ -21,7 +21,7 @@ topics:
         - { id: account, type: data.entities.account, required: true, description: "账号实体" }
         - { id: issued_at, type: _types.basics.timestamp.long, required: true, description: "签发时间" }
       emitted_by:
-        - cap.services.token.services.issue
+        - cap.services.token.services.issue.steps.emit_issued
     subscribe:
       - id: record_issued
         summary: "消费 token.issued，记录签发审计"
