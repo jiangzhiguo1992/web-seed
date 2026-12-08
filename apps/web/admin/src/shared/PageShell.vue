@@ -558,18 +558,22 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
   }
   const indexByID = new Map<string, number>()
   action.steps.forEach((step, index) => indexByID.set(step.id, index))
-  const refreshSources: string[] = []
-  const refreshHooks: string[] = []
+  const refreshTargets: string[] = []
   const flushRefresh = async () => {
-    if (refreshHooks.length > 0) {
-      const hooks = [...new Set(refreshHooks)]
-      refreshHooks.length = 0
-      await Promise.all(hooks.map((ref) => runAction(source, ref)))
+    if (refreshTargets.length === 0) return
+    const targets = [...new Set(refreshTargets)]
+    refreshTargets.length = 0
+    if (props.refresh) {
+      const sources = [...new Set(targets
+        .map((target) => sourceKeyForWidget(pageID, target))
+        .filter((key): key is string => Boolean(key)))]
+      await requestRefresh(pageID, sources)
+      return
     }
-    if (refreshSources.length === 0) return
-    const sources = [...refreshSources]
-    refreshSources.length = 0
-    await requestRefresh(pageID, sources)
+    const hooks = targets
+      .map((target) => refreshRefForWidget(pageID, target))
+      .filter((ref): ref is string => Boolean(ref))
+    await Promise.all(hooks.map((ref) => runAction(source, ref)))
   }
   let didCall = false
   let index = startIndex
@@ -634,12 +638,7 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
         } else if (view.kind === 'close_page' && view.target === dialogPage.value) {
           closeDialog(didCall || Boolean(step.output && step.output.length > 0), step.output && step.output.length > 0 ? values : undefined)
         } else if (view.kind === 'refresh' && view.target) {
-          const hook = props.refresh ? undefined : refreshRefForWidget(pageID, view.target)
-          if (hook) {
-            refreshHooks.push(hook)
-          } else {
-            refreshSources.push(sourceKeyForWidget(pageID, view.target) ?? view.target)
-          }
+          refreshTargets.push(view.target)
         }
       }
       index = nextIndex(step, values, index, indexByID)

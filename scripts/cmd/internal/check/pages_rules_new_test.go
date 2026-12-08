@@ -144,6 +144,23 @@ func TestPageRefreshTargetRequiresOnRefreshed(t *testing.T) {
 	}
 }
 
+func TestPageRefreshTargetMustBeWidgetPath(t *testing.T) {
+	pi := buildPageInfo("feature.pages.x", map[string]any{
+		"ui": map[string]any{"body": []any{
+			map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "on_refreshed": "feature.pages.x.actions.load"},
+		}},
+	})
+	c := &Checker{pages: map[string]*pageInfo{pi.ID: pi}}
+	for _, target := range []string{"detail", "feature.routes.web-admin.account_list"} {
+		c.errs = nil
+		step := pageStepInfo{ID: "refresh", Kind: "views", Summary: "refresh", Views: pageStepView{Kind: "refresh", Target: target}, Goto: "$end"}
+		c.checkPageViewStep("x.yaml", step, pi, "act", []pageStepInfo{step}, 0)
+		if !strings.Contains(strings.Join(c.errs, "\n"), "must be a widget path from feature.pages") {
+			t.Fatalf("refresh target %s not reported: %v", target, c.errs)
+		}
+	}
+}
+
 func TestPageOnRefreshedReferenceSatisfiesActionUse(t *testing.T) {
 	const body = `
 ui:

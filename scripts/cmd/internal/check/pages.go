@@ -3089,21 +3089,19 @@ func (c *Checker) checkPageViewStep(where string, step pageStepInfo, pi *pageInf
 		}
 	case "refresh":
 		if view.Target == "" {
-			c.rulef("page-action-effects", "%s: views.refresh requires target source or widget path", where)
+			c.rulef("page-action-effects", "%s: views.refresh requires target widget path", where)
 			break
 		}
-		if strings.HasPrefix(view.Target, "feature.pages.") {
-			if !widgetPathInPage(pi, view.Target) {
-				c.rulef("page-action-effects", "%s: refresh widget %s must be a full path in this page from feature.pages", where, view.Target)
-				break
-			}
-			if pi.Widgets[pathWidgetID(view.Target)].OnRefreshed == "" {
-				c.rulef("page-action-effects", "%s: refresh target widget %s must declare on_refreshed", where, view.Target)
-			}
+		if !strings.HasPrefix(view.Target, "feature.pages.") {
+			c.rulef("page-action-effects", "%s: refresh target %s must be a widget path from feature.pages", where, view.Target)
 			break
 		}
-		if _, ok := pi.Sources[view.Target]; !ok {
-			c.rulef("page-action-effects", "%s: unknown source %s", where, view.Target)
+		if !widgetPathInPage(pi, view.Target) {
+			c.rulef("page-action-effects", "%s: refresh widget %s must be a full path in this page from feature.pages", where, view.Target)
+			break
+		}
+		if pi.Widgets[pathWidgetID(view.Target)].OnRefreshed == "" {
+			c.rulef("page-action-effects", "%s: refresh target widget %s must declare on_refreshed", where, view.Target)
 		}
 	case "other":
 		if strings.TrimSpace(view.Description) == "" {
