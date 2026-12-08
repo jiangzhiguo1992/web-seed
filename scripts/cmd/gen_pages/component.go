@@ -1569,7 +1569,7 @@ func loadFlowOperationBindings(root string) (map[string]pageOperationBinding, er
 					ID string `yaml:"id"`
 				} `yaml:"returns"`
 				Steps []struct {
-					Protocols string `yaml:"protocols"`
+					Protocol string `yaml:"protocol"`
 				} `yaml:"steps"`
 			} `yaml:"operations"`
 		}
@@ -1583,8 +1583,8 @@ func loadFlowOperationBindings(root string) (map[string]pageOperationBinding, er
 			binding := pageOperationBinding{}
 			protocols := map[string]bool{}
 			for _, step := range operation.Steps {
-				if step.Protocols != "" {
-					protocols[step.Protocols] = true
+				if step.Protocol != "" {
+					protocols[step.Protocol] = true
 				}
 			}
 			if len(protocols) == 1 {

@@ -30,8 +30,10 @@ type pageInfoScaffold struct {
 }
 
 type pageRoutesScaffold struct {
-	Inbound  []any `yaml:"inbound"`
-	Outbound []any `yaml:"outbound"`
+	Entry   []any `yaml:"entry"`
+	Exit    []any `yaml:"exit"`
+	Nav     []any `yaml:"nav"`
+	Overlay []any `yaml:"overlay"`
 }
 
 type pageTopicScaffold struct {
@@ -173,6 +175,37 @@ type pageTriggerScaffold struct {
 	Summary string `yaml:"summary"`
 }
 
+func pageRoutesFromActions(fileID string, actions map[string]pageActionScaffold) pageRoutesScaffold {
+	routes := pageRoutesScaffold{
+		Entry:   []any{},
+		Exit:    []any{},
+		Nav:     []any{},
+		Overlay: []any{},
+	}
+	hasExit := false
+	for name, action := range actions {
+		for _, step := range action.Steps {
+			if step.Views == nil {
+				continue
+			}
+			ref := fileID + ".actions." + name + ".steps." + step.ID
+			switch step.Views.Kind {
+			case "navigate":
+				routes.Nav = append(routes.Nav, map[string]any{"action": ref, "target": step.Views.Target})
+			case "open_page":
+				routes.Overlay = append(routes.Overlay, map[string]any{"action": ref, "target": step.Views.Target})
+			case "close_self":
+				if !hasExit {
+					routes.Exit = []any{}
+					hasExit = true
+				}
+				routes.Exit = append(routes.Exit, map[string]any{"action": ref})
+			}
+		}
+	}
+	return routes
+}
+
 // validatePageScaffoldInput 校验 feature.pages 模板与脚手架输入。
 func validatePageScaffoldInput(s *Schema, name, summary string) error {
 	if s == nil || s.Contract != "feature.pages" {
@@ -197,7 +230,7 @@ func validatePageScaffoldInput(s *Schema, name, summary string) error {
 		return err
 	}
 	if err := requireSupportedAt(s, []string{"info", "routes"}, map[string]bool{
-		"inbound": true, "outbound": true,
+		"entry": true, "exit": true, "nav": true, "overlay": true,
 	}, "feature.pages.info.routes"); err != nil {
 		return err
 	}
@@ -359,7 +392,7 @@ func RenderPagePreset(s *Schema, preset, name, summary string, clients ...string
 			Clients: clients,
 			Params:  map[string][]any{},
 			Returns: map[string][]any{},
-			Routes:  pageRoutesScaffold{Inbound: []any{}, Outbound: []any{}},
+			Routes:  pageRoutesFromActions(fileID, content.Actions),
 			Topics:  content.Topics,
 			Inits:   content.Inits,
 		},

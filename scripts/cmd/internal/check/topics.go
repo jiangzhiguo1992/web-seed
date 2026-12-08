@@ -3,6 +3,8 @@ package check
 import (
 	"path/filepath"
 	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
 // topicInfo 是 feature.topics 中一个 topic 的发布者/订阅者索引。
@@ -102,28 +104,55 @@ func (c *Checker) checkTopicParticipants(rel string) {
 				c.rulef("topic-structure", "%s: topic %s publisher %s references unknown step", rel, id, ref)
 				continue
 			}
-			if step.Kind != "broadcasts" || step.Broadcast != id {
+			if step.Kind != "broadcasts" || step.Broadcast != contractid.TopicBroadcastID(id) {
 				c.rulef("topic-structure", "%s: topic %s publisher %s must be a broadcasts step for %s", rel, id, ref, id)
 			}
 		}
 		for _, ref := range topic.Subscribers {
-			page, action, stepID, ok := c.topicPageActionStep(rel, id, "subscriber", ref)
+			pageID, actionName, ok := splitPageAction(ref)
 			if !ok {
+				c.rulef("topic-structure", "%s: topic %s subscriber %s must be a page action ID", rel, id, ref)
 				continue
 			}
-			pageID, actionName, _, _ := splitPageActionStep(ref)
+			page := c.pages[pageID]
+			if page == nil {
+				c.rulef("topic-structure", "%s: topic %s subscriber page %s does not exist", rel, id, pageID)
+				continue
+			}
+			action, ok := page.Actions[actionName]
+			if !ok {
+				c.rulef("topic-structure", "%s: topic %s subscriber action %s does not exist", rel, id, ref)
+				continue
+			}
+			params := map[string]bool{}
+			for _, param := range action.Params {
+				params[param.ID] = true
+				payloadType, ok := topic.Payload[param.ID]
+				if !ok {
+					c.rulef("topic-structure", "%s: topic %s subscriber %s param %s is not in payload", rel, id, ref, param.ID)
+					continue
+				}
+				if param.Type != "" && payloadType != "" && !c.pageTypeCompatible(param.Type, payloadType) {
+					c.rulef("topic-structure", "%s: topic %s subscriber %s param %s type %s does not match payload %s", rel, id, ref, param.ID, param.Type, payloadType)
+				}
+				if topic.PayloadRequired[param.ID] != param.Required {
+					c.rulef("topic-structure", "%s: topic %s subscriber %s param %s required=%t but payload required=%t", rel, id, ref, param.ID, param.Required, topic.PayloadRequired[param.ID])
+				}
+			}
+			for name := range topic.Payload {
+				if !params[name] {
+					c.rulef("topic-structure", "%s: topic %s subscriber %s is missing payload param %s", rel, id, ref, name)
+				}
+			}
 			consumed := false
 			for _, pageTopic := range page.Topics {
-				if pageTopic.ID == id && pageTopic.Consumer == pageID+".actions."+actionName {
+				if pageTopic.ID == id && pageTopic.Consumer == ref {
 					consumed = true
 					break
 				}
 			}
 			if !consumed {
 				c.rulef("topic-structure", "%s: topic %s subscriber %s is missing from page info.topics", rel, id, ref)
-			}
-			if expected := topicConsumerStep(action); expected != "" && stepID != expected {
-				c.rulef("topic-structure", "%s: topic %s subscriber %s must point to consumer step %s", rel, id, ref, expected)
 			}
 		}
 	}

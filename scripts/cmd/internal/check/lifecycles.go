@@ -145,7 +145,12 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 	}
 
 	ownerModule, _ := doc["owner_module"].(string)
-	statusEnum := ""
+	statusEnum, _ := doc["enums"].(string)
+	if statusEnum == "" {
+		c.rulef("lifecycle-subject", "%s: enums is required", rel)
+	} else if _, ok := enumTypeRef(statusEnum); !ok {
+		c.rulef("lifecycle-subject", "%s: enums %s must be data.enums.*", rel, statusEnum)
+	}
 	for _, subj := range c.lifecycleSubjects(doc["subjects"]) {
 		ent := c.entities[subj.Entity]
 		if ent == nil {
@@ -181,10 +186,8 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 		if ownerModule != "" && ent.OwnerModule != ownerModule {
 			c.rulef("lifecycle-subject", "%s: owner_module %q must equal subject %s owner_module %q", rel, ownerModule, subj.Entity, ent.OwnerModule)
 		}
-		if statusEnum == "" {
-			statusEnum = typ
-		} else if statusEnum != typ {
-			c.rulef("lifecycle-subject", "%s: subjects must share one status enum, got %s and %s", rel, statusEnum, typ)
+		if statusEnum != "" && typ != statusEnum {
+			c.rulef("lifecycle-subject", "%s: subject %s field %s type %s must equal lifecycle enums %s", rel, subj.Entity, subj.Field, typ, statusEnum)
 		}
 	}
 	enumValues := c.enumValues[statusEnum]

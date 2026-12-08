@@ -760,7 +760,7 @@ func loadFlowOperationServices(root string) map[string][]string {
 			seen := map[string]bool{}
 			for _, rawStep := range asList(operation["steps"]) {
 				step := asMap(rawStep)
-				service := protocolServices[stringValue(step["protocols"])]
+				service := protocolServices[stringValue(step["protocol"])]
 				if service != "" && !seen[service] {
 					seen[service] = true
 					out[flow+".operations."+id] = append(out[flow+".operations."+id], service)

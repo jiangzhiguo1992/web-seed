@@ -53,8 +53,10 @@ info:
       - {id: id, type: _types.customs.id, required: true, description: "..."}
   returns: {}                      # route 页必须为空；弹窗/抽屉由 close_self output 匹配
   routes:                          # 生成字段；不要手写，由 make gen-graph 写回
-    inbound: []
-    outbound: []
+    entry: []
+    exit: []
+    nav: []
+    overlay: []
   topics: []                       # 引用全局 topics.yaml；可为空
   inits:                           # 挂载时按顺序执行的本页动作完整 ID
     - feature.pages.<page>.actions.load_list
@@ -167,7 +169,7 @@ dialog/drawer 打开与返回：
 - `feature.routes.redirects` 必填且是静态路径映射（不支持 `:param`）；checker 校验 `from` 不与路由冲突、`to` 可解析到路由或另一条 redirect 且无环，`gen_pages` 生成 `page-redirects.ts` 供 `page-route` 使用。
 - `info.params` / `info.returns` 是按业务场景命名的 KV；route 页至多一个 params 签名，带 `:param` 时签名参数集合必须等于路由参数，returns 必须为空；签名由 `step.input` / `step.output` 的 id 唯一匹配。`info.params[]` 使用 `required`，`info.returns[]` 使用 `required`；route 参数必须 required。
 - `info.inits` 是本页动作**完整 ID** 列表；每个 init 动作必须声明 `info.params` 并集的全部参数（类型与 required 对齐）；动作仍然只能被 trigger、inits、topic 或生命周期钩子之一绑定。
-- `info.routes` 由 `make gen-graph` 写回：inbound 是进入本页的 step，outbound 是本页 `close_self`（关闭本页并返回上一页）的 step；navigate 到下一页面不计入 outbound。inbound 的 `value` 是本页 params 签名，outbound 的 `value` 是本页 returns 签名。固定值：inbound 可用 `*`（仅 not_found，任意入口）或 `index`（根页面），outbound 可用 `index`（根页面无法退出）。每个页面至少一条 inbound 和 outbound。
+- `info.routes` 由 `make gen-graph` 写回：entry 是进入本页的 step，exit 是本页 `close_self`（关闭本页并返回上一页）的 step，nav 是 `views.navigate` 及其 route，overlay 是 `views.open_page` 及其 page。entry 的 `value` 是本页 params 签名，exit 的 `value` 是本页 returns 签名。固定值：entry 可用 `*`（仅 not_found，任意入口）或 `index`（根页面），exit 可用 `index`（根页面无法退出）。每个页面至少一条 entry 和 exit。
 - `info.topics` 只引用全局 `topics.yaml` 并声明本页 consumer；`topics.yaml` 的 publishers/subscribers 具体到动作 step，checker 双向核对；broadcasts 的 input 必须命中 topic payload 且类型兼容，并覆盖 required。
 - `ui` 固定为 `header`/`footer`/`nav`/`aside`/`body` 五个槽位且全部必填；只有 `body` 必须非空；工具条放在 `header`（`section` 的 `toolbar` 变体）。
 - 槽位内是扁平、有序的 widget 实例列表；容器用 `container: {scroll, overflow, stretch, items: [{id, layout}]}` + `children` 嵌套子 widget，items 与 children 必须一一对应，`layout` 必填；`scroll`/`overflow` 是硬枚举，`gen_pages` 把它们渲染为容器内联样式；`items[].layout` 只写 `data-layout` 提示；嵌套深度上限写死在脚本中（当前 100）。
@@ -177,7 +179,7 @@ dialog/drawer 打开与返回：
 - `triggers` 的 `event` 只允许 `click/double_click/long_press/drag/scroll/row_click`，且必须由目标 widget 声明；`action` 是本页动作完整 ID，`enable` 是启用性守卫动作完整 ID；一个 action 必须被恰好一个 trigger、topic、`info.inits` 或生命周期钩子绑定，或被 `visible`/`enable` 守卫引用；触发点的 `summary` 是按钮文案/无障碍标签。
 - `sources` 是 map：key 是数据源名，值只有 `actions` 与 `widgets`。`from: returns` 取动作返回值展示，`field` 必填且必须由某个 `step.output` 产生；`from: params` 表示数据源作为动作入参。`widgets` 必须是完整 `ui.<slot>.<widget>[.children.<widget>...]` 路径，并与 `props.bind` 双向精确一致。
 - `actions` 字段为 `summary`/`params`/`returns`/`steps`；`params/returns` 可为空列表但必须显式声明。`params[]` = `{id, type, nullable, default?, description}`，`nullable` 必填，省略 `default` 表示必填。`nullable:true` 且省略 `default` 表示必填但可显式传 `null`；需要可省略时必须写 `default: null`。`returns[]` = `{id, type, value, nullable, description}`，`value` 必须指向本动作前序 `step.<id>.output.<name>`。
-- `actions.steps` 是权威形状；`kind` 只能是 `operations`/`broadcasts`/`views`/`when`/`content_provider`；每步必须声明 `input/output/errors`。`operations` 必须且只能声明 `operation`；`content_provider` 只用于设备/本地文件/摄像头等外部数据，获取逻辑写在 `summary`。
+- `actions.steps` 是权威形状；`kind` 只能是 `operations`/`actions`/`broadcasts`/`views`/`when`/`providers`；每步必须声明 `input/output/errors`。`operations` 必须且只能声明 `operation`；`providers` 只用于设备/本地文件/摄像头等外部数据，获取逻辑写在 `summary`。
 - `goto` 只能向后或 `$end`；每个 step 必须可达；`when` 的 `goto` 必填且只能向后；`step.<id>.output.<name>` 只能引用前序 step。
 - `views.kind` 只能是 `navigate/open_page/close_page/close_self/refresh/other`；`target` 按 kind 解释：navigate=route ID、open_page=page ID、close_page=要关闭的 page ID、refresh=source key；`close_self` 关闭本页；`other` 必须写 `description` 且不得声明 target；`views` 不声明 presentation，非 route 页统一以 dialog 打开。
 - widget 不再声明 `states`；页面状态由实现根据业务状态解释。
@@ -221,7 +223,7 @@ operations:
         input: [ { id: ..., value: params.<...>, description: "..." } ]
         output: [ { id: ..., type: cap.services.<...>.schemas.<Type>, nullable: false, description: "..." } ]
         errors: [ ]
-        protocols: cap.protocols.http.<...>
+        protocol: cap.protocols.http.<...>
         rules:
           - { rule: feature.flows.<feature>.rules.<rule>, implemented_by: cap.services.<...> }
     implemented_by: [ feature.pages.<page> ]   # gen-graph 写回；每个 operation 至少一个页面
@@ -336,7 +338,7 @@ make gen-check
 - 页面只能通过生成的 API client 调用 `steps[].capability`；禁止直接写 URL 或引用 `data.*`。
 - 错误码、字段、枚举、权限必须来自契约；不要自造字符串。
 - actions 的 loading/error 与 steps 按 `features/pages` 实现；每个 operations step 必须为该 operation 的全部错误给出 show 映射；页面不再声明 `states`、`views.state` 或静态 `visible/disabled/copy`。
-- 生成页优先按 `feature.routes` 的 path 挂载（`:param` 自动解析为 route.params）；`/pages/<page>` 保留为调试入口。`PageShell` 消费 `pageMeta.actions[].steps` 的 operations/broadcasts/views/when/content_provider、`pageMeta.inits`、`pageMeta.topics` 与生命周期钩子，以及触发点携带的 confirm 文案。
+- 生成页优先按 `feature.routes` 的 path 挂载（`:param` 自动解析为 route.params）；`/pages/<page>` 保留为调试入口。`PageShell` 消费 `pageMeta.actions[].steps` 的 operations/actions/broadcasts/views/when/providers、`pageMeta.inits`、`pageMeta.topics` 与生命周期钩子，以及触发点携带的 confirm 文案。
 - 页面场景由 Playwright runner 执行；元素定位使用槽位内 widget 的 `id`，实现侧映射为稳定 `data-testid`，禁止在契约里写 CSS 选择器。
 - 实现完成后按 `acceptance-protocols` / `acceptance-pages` 运行：`make test-acceptance`（需 `ACCEPTANCE_*`）与 `make test-e2e`（需 `E2E_PAGES_READY=1` + `ACCEPTANCE_DATABASE_URL`）。
 

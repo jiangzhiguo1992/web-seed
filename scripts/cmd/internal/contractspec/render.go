@@ -54,6 +54,7 @@ type constraintDef struct {
 type enumItemScaffold struct {
 	ID          string              `yaml:"id"`
 	Description string              `yaml:"description"`
+	Lifecycles  []string            `yaml:"lifecycles"`
 	GoType      string              `yaml:"go_type"`
 	TSType      string              `yaml:"ts_type"`
 	Values      []enumValueScaffold `yaml:"values"`
@@ -254,7 +255,7 @@ func RenderEnumItem(s *Schema, name, module string) ([]byte, error) {
 	target := filepath.Join(s.Targets.Dir, module+".yaml")
 	enumsField, _ := FindField(s.Fields, "enums")
 	if err := requireSupported(enumsField.ItemFields, map[string]bool{
-		"id": true, "description": true,
+		"id": true, "description": true, "lifecycles": true,
 		"go_type": true, "ts_type": true, "used_by": true, "values": true,
 	}, s.Contract+".enums"); err != nil {
 		return nil, err
@@ -267,6 +268,7 @@ func RenderEnumItem(s *Schema, name, module string) ([]byte, error) {
 	doc := enumItemScaffold{
 		ID:          name,
 		Description: "TODO: 枚举用途",
+		Lifecycles:  []string{},
 		GoType:      pc,
 		TSType:      pc,
 		Values:      []enumValueScaffold{{Value: name, Code: -1, Description: "TODO: 枚举值说明"}},
@@ -873,16 +875,17 @@ type flowOutputScaffold struct {
 }
 
 type flowStepScaffold struct {
-	ID       string                      `yaml:"id"`
-	Summary  string                      `yaml:"summary"`
-	Kind     string                      `yaml:"kind"`
-	Input    []flowStepInputScaffold     `yaml:"input"`
-	Output   []flowStepOutputScaffold    `yaml:"output"`
-	Errors   []string                    `yaml:"errors"`
-	Protocol string                      `yaml:"protocols,omitempty"`
-	When     []flowWhenScaffold          `yaml:"when,omitempty"`
-	Rules    []flowOperationRuleScaffold `yaml:"rules"`
-	Goto     string                      `yaml:"goto"`
+	ID        string                      `yaml:"id"`
+	Summary   string                      `yaml:"summary"`
+	Kind      string                      `yaml:"kind"`
+	Input     []flowStepInputScaffold     `yaml:"input"`
+	Output    []flowStepOutputScaffold    `yaml:"output"`
+	Errors    []string                    `yaml:"errors"`
+	Operation string                      `yaml:"operation,omitempty"`
+	Protocol  string                      `yaml:"protocol,omitempty"`
+	When      []flowWhenScaffold          `yaml:"when,omitempty"`
+	Rules     []flowOperationRuleScaffold `yaml:"rules"`
+	Goto      string                      `yaml:"goto"`
 }
 
 type flowWhenScaffold struct {
@@ -917,8 +920,9 @@ type lifecycleFileScaffold struct {
 	SchemaVersion int                        `yaml:"schema_version"`
 	Stability     string                     `yaml:"stability"`
 	DoNot         []string                   `yaml:"do_not"`
-	Subjects      []lifecycleSubjectScaffold `yaml:"subjects"`
+	Enums         string                     `yaml:"enums"`
 	States        lifecycleStatesScaffold    `yaml:"states"`
+	Subjects      []lifecycleSubjectScaffold `yaml:"subjects"`
 	Create        lifecycleActionScaffold    `yaml:"create"`
 	Gates         []lifecycleGateScaffold    `yaml:"gates,omitempty"`
 }
@@ -1182,7 +1186,7 @@ func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
 			}
 		}
 		if steps, ok := FindField(f.ItemFields, "steps"); ok {
-			if err := requireSupported(steps.ItemFields, map[string]bool{"id": true, "summary": true, "kind": true, "input": true, "output": true, "errors": true, "when": true, "rules": true, "protocols": true, "goto": true}, "feature.flows.operations.steps"); err != nil {
+			if err := requireSupported(steps.ItemFields, map[string]bool{"id": true, "summary": true, "kind": true, "input": true, "output": true, "errors": true, "operation": true, "protocol": true, "when": true, "rules": true, "goto": true}, "feature.flows.operations.steps"); err != nil {
 				return nil, err
 			}
 			if input, ok := FindField(steps.ItemFields, "input"); ok {
@@ -1229,19 +1233,25 @@ func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
 		Operations: []flowOperationScaffold{{
 			ID:      "example",
 			Summary: "TODO: 业务操作",
-			Params:  []flowInputScaffold{{Name: "input", Type: "cap.services." + name + ".schemas.GetInput", Description: "TODO: 入参说明"}},
+			Params: []flowInputScaffold{
+				{Name: "id", Type: "_types.customs.id", Description: "TODO: 主键"},
+				{Name: "input", Type: "cap.services." + name + ".schemas.GetInput", Description: "TODO: 入参说明"},
+			},
 			Returns: []flowOutputScaffold{
-				{Name: "value", Type: "cap.services." + name + ".schemas.GetOutput", Value: "step.example.output.value", Nullable: false, Description: "TODO: 出参说明"},
+				{Name: "value", Type: "cap.services." + name + ".schemas.GetOutput", Value: "feature.flows." + name + ".operations.example.steps.example.output.value", Nullable: false, Description: "TODO: 出参说明"},
 				{Name: "err", Type: "error", Value: "*", Nullable: false, Description: "失败时返回错误"},
 			},
 			Steps: []flowStepScaffold{{
-				ID:       "example",
-				Summary:  "TODO: 执行步骤",
-				Kind:     "backend",
-				Input:    []flowStepInputScaffold{{ID: "input", Value: "params.input", Description: "TODO: 输入来源"}},
+				ID:      "example",
+				Summary: "TODO: 执行步骤",
+				Kind:    "backend",
+				Input: []flowStepInputScaffold{
+					{ID: "id", Value: "params.id", Description: "TODO: 主键来源"},
+					{ID: "input", Value: "params.input", Description: "TODO: 输入来源"},
+				},
 				Output:   []flowStepOutputScaffold{{ID: "value", Type: "cap.services." + name + ".schemas.GetOutput", Nullable: false, Description: "TODO: 产出说明"}},
 				Errors:   []string{},
-				Rules:    []flowOperationRuleScaffold{{Rule: contractid.FlowRuleID(name, "example")}},
+				Rules:    []flowOperationRuleScaffold{{Rule: contractid.FlowRuleID(name, "example"), ImplementedBy: []string{"self"}}},
 				Protocol: contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "/"+name, "get"),
 				Goto:     "$end",
 			}},
@@ -1250,7 +1260,7 @@ func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
 		Rules: []flowRuleScaffold{{
 			ID:      "example",
 			Summary: "TODO: 规则说明",
-			UsedBy:  []string{contractid.FlowOperationID(name, "example")},
+			UsedBy:  []string{contractid.FlowOperationID(name, "example") + ".steps.example"},
 		}},
 	}
 	b, err := marshal2(doc)
@@ -1270,7 +1280,7 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 	}
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "owner_module": true, "schema_version": true,
-		"stability": true, "do_not": true, "subjects": true, "states": true,
+		"stability": true, "do_not": true, "enums": true, "states": true, "subjects": true,
 		"create": true, "destroy": true, "transitions": true, "gates": true,
 	}, "cap.lifecycles"); err != nil {
 		return nil, err
@@ -1301,6 +1311,7 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 		Stability:     scaffoldStability,
 		DoNot:         []string{"TODO: 实例级负向约束"},
 		OwnerModule:   module,
+		Enums:         contractid.PathID("data.enums", module) + ".enums.example",
 		Subjects:      []lifecycleSubjectScaffold{{Entity: contractid.PathID("data.entities", name), Field: "status"}},
 		States: lifecycleStatesScaffold{
 			Values:  []string{"active"},

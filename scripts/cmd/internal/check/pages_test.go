@@ -94,7 +94,7 @@ actions:
   go:
     summary: "go"
     steps:
-      - {id: notify, kind: broadcasts, summary: "notify", broadcast: missing, input: [{id: id, value: route.params.id}], goto: $end}
+      - {id: notify, kind: broadcasts, summary: "notify", broadcast: feature.topics.broadcasts.missing, input: [{id: id, value: route.params.id}], goto: $end}
 `))
 	c := &Checker{}
 	c.checkPageActionSteps("x.yaml", pi)
@@ -169,8 +169,8 @@ actions:
 
 func TestPageRefsRejectUnknownSourcePage(t *testing.T) {
 	pi := buildPageInfo("feature.pages.x", map[string]any{"info": map[string]any{"routes": map[string]any{
-		"inbound":  []any{map[string]any{"from": "feature.pages.missing.actions.open", "value": "default"}},
-		"outbound": []any{},
+		"entry": []any{map[string]any{"from": "feature.pages.missing.actions.open", "value": "default"}},
+		"exit":  []any{},
 	}}})
 	c := &Checker{pages: map[string]*pageInfo{"feature.pages.x": pi}}
 	c.checkPageRefs("x.yaml", pi)
@@ -388,7 +388,7 @@ actions:
   load:
     summary: "load"
     params: []
-    returns: [{id: account, type: data.entities.account, value: step.call.output.account, description: "x"}]
+    returns: [{id: account, type: data.entities.account, value: feature.pages.x.actions.submit.steps.call.output.account, description: "x"}]
     steps:
       - {id: call, kind: operations, summary: "call", operation: feature.flows.x.operations.get, input: [], output: [{id: account, type: data.entities.account, nullable: false}], errors: [], goto: $end}
 ui:
@@ -423,7 +423,7 @@ actions:
   load:
     summary: "load"
     params: []
-    returns: [{id: account, type: data.entities.account, value: step.call.output.account, description: "x"}]
+    returns: [{id: account, type: data.entities.account, value: feature.pages.x.actions.submit.steps.call.output.account, description: "x"}]
     steps:
       - {id: call, kind: operations, summary: "call", operation: feature.flows.x.operations.get, output: [{id: account, type: data.entities.account}], goto: $end}
 ui:
@@ -481,7 +481,7 @@ actions:
         views: {kind: open_page, target: feature.pages.target}
         goto: $end
 `))
-	target.InfoDoc["routes"] = map[string]any{"inbound": []any{map[string]any{"from": "feature.pages.source.actions.open", "value": "default"}}, "outbound": []any{}}
+	target.InfoDoc["routes"] = map[string]any{"entry": []any{map[string]any{"from": "feature.pages.source.actions.open", "value": "default"}}, "exit": []any{}}
 	c := &Checker{pages: map[string]*pageInfo{
 		"feature.pages.target": target,
 		"feature.pages.source": source,
@@ -523,7 +523,7 @@ actions:
         views: {kind: open_page, target: feature.pages.dialog}
         goto: $end
 `))
-	dialog.InfoDoc["routes"] = map[string]any{"inbound": []any{}, "outbound": []any{map[string]any{"to": "feature.pages.host.actions.open", "value": "default"}}}
+	dialog.InfoDoc["routes"] = map[string]any{"entry": []any{}, "exit": []any{map[string]any{"action": "feature.pages.host.actions.open.steps.open", "value": "default"}}, "nav": []any{}, "overlay": []any{}}
 	c := &Checker{pages: map[string]*pageInfo{
 		"feature.pages.dialog": dialog,
 		"feature.pages.host":   host,
@@ -539,19 +539,19 @@ actions:
     summary: "x"
     params: []
     returns:
-      - {id: account, type: data.entities.account, value: step.call.output.account, nullable: false, description: "x"}
+      - {id: account, type: data.entities.account, value: feature.pages.x.actions.submit.steps.call.output.account, nullable: false, description: "x"}
     steps:
-      - {id: call, kind: content_provider, summary: "x", input: [], output: [{id: account, type: data.entities.account, nullable: false}], errors: [], goto: $end}
+      - {id: call, kind: providers, summary: "x", input: [], output: [{id: account, type: data.entities.account, nullable: false}], errors: [], goto: $end}
 `))
 	c := &Checker{}
-	c.checkPageActionReturns("x.yaml", "submit", pi.Actions["submit"])
+	c.checkPageActionReturns("x.yaml", "submit", pi.Actions["submit"], pi)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid return reported: %v", c.errs)
 	}
 
-	pi.Actions["submit"].Returns[0].Value = "step.ghost.output.account"
+	pi.Actions["submit"].Returns[0].Value = "feature.pages.x.actions.submit.steps.ghost.output.account"
 	c.errs = nil
-	c.checkPageActionReturns("x.yaml", "submit", pi.Actions["submit"])
+	c.checkPageActionReturns("x.yaml", "submit", pi.Actions["submit"], pi)
 	mustContainRule(t, c.errs, "page-returns")
 }
 
@@ -628,9 +628,9 @@ func TestPageTopicPayloadTypeMismatch(t *testing.T) {
 	}
 	c := &Checker{
 		topicsLoaded:  true,
-		topicRegistry: map[string]*topicInfo{"t": {ID: "t", Payload: map[string]string{"id": "_types.basics.string"}, PayloadRequired: map[string]bool{"id": true}}},
+		topicRegistry: map[string]*topicInfo{"t": {ID: "t", Payload: map[string]string{"id": "_types.basics.string"}, PayloadRequired: map[string]bool{"id": true}, Publishers: []string{"feature.pages.x.actions.broadcast.steps.broadcast"}}},
 	}
-	step := pageStepInfo{ID: "broadcast", Kind: "broadcasts", Broadcast: "t", Input: []pageStepInput{{ID: "id", Value: "params.id"}}}
+	step := pageStepInfo{ID: "broadcast", Kind: "broadcasts", Broadcast: "feature.topics.broadcasts.t", Input: []pageStepInput{{ID: "id", Value: "params.id"}}}
 	c.checkPageBroadcastStep("x.yaml", step, pi, "broadcast", nil, 0)
 	joined := strings.Join(c.errs, "\n")
 	if !strings.Contains(joined, "does not match payload id type") {
@@ -771,7 +771,7 @@ func TestPageWidgetSummaryRequired(t *testing.T) {
 	}
 	doc := map[string]any{
 		"id": "feature.pages.x", "summary": "x", "schema_version": 1, "stability": "draft", "do_not": []any{},
-		"info": map[string]any{"name": "x", "summary": "x", "params": map[string]any{}, "returns": map[string]any{}, "routes": map[string]any{"inbound": []any{}, "outbound": []any{}}, "topics": []any{}, "inits": []any{}},
+		"info": map[string]any{"name": "x", "summary": "x", "params": map[string]any{}, "returns": map[string]any{}, "routes": map[string]any{"entry": []any{}, "exit": []any{}}, "topics": []any{}, "inits": []any{}},
 		"ui":   map[string]any{"body": []any{map[string]any{"id": "x", "widget": "_widgets.display.text.variants.body"}}},
 	}
 	c.validateDoc(doc, schema.Fields, "x.yaml")
@@ -783,13 +783,13 @@ func TestPageWidgetSummaryRequired(t *testing.T) {
 
 func TestActionReturnProducedUsesValue(t *testing.T) {
 	action := pageActionInfo{
-		Returns: []pageActionReturn{{ID: "view", Value: "step.call.output.account"}},
+		Returns: []pageActionReturn{{ID: "view", Value: "feature.pages.x.actions.submit.steps.call.output.account"}},
 		Steps:   []pageStepInfo{{ID: "call", Output: []pageStepOutput{{ID: "account"}}}},
 	}
 	if !actionReturnProduced(action, "view") {
 		t.Fatal("return value should resolve to step output")
 	}
-	action.Returns = []pageActionReturn{{ID: "account", Value: "step.call.output.missing"}}
+	action.Returns = []pageActionReturn{{ID: "account", Value: "feature.pages.x.actions.submit.steps.call.output.missing"}}
 	if actionReturnProduced(action, "account") {
 		t.Fatal("return id must not be used as output name")
 	}
@@ -810,9 +810,9 @@ func TestPageSourceRootTypeUsesParamField(t *testing.T) {
 }
 
 func TestPageStepInputTypeResolvesStepOutput(t *testing.T) {
-	pi := &pageInfo{Actions: map[string]pageActionInfo{"submit": {}}}
+	pi := &pageInfo{ID: "feature.pages.x", Actions: map[string]pageActionInfo{"submit": {}}}
 	steps := []pageStepInfo{{ID: "call", Output: []pageStepOutput{{ID: "id", Type: "_types.customs.id"}}}}
-	in := pageStepInput{ID: "id", Value: "step.call.output.id"}
+	in := pageStepInput{ID: "id", Value: "feature.pages.x.actions.submit.steps.call.output.id"}
 	if got := (&Checker{}).pageStepInputType(in, pi, "submit", steps, 1); got != "_types.customs.id" {
 		t.Fatalf("step input type = %q", got)
 	}
@@ -854,13 +854,33 @@ func TestResolveTypeFieldNullableUsesExplicitNullable(t *testing.T) {
 
 func TestPageReturnMustCoverNullableStepOutput(t *testing.T) {
 	action := pageActionInfo{
-		Returns: []pageActionReturn{{ID: "value", Type: "_types.basics.string", Value: "step.call.output.value", Nullable: false}},
+		Returns: []pageActionReturn{{ID: "value", Type: "_types.basics.string", Value: "feature.pages.x.actions.load.steps.call.output.value", Nullable: false}},
 		Steps: []pageStepInfo{{
 			ID:     "call",
 			Output: []pageStepOutput{{ID: "value", Type: "_types.basics.string", Nullable: true}},
 		}},
 	}
 	c := &Checker{}
-	c.checkPageActionReturns("x.yaml", "load", action)
+	c.checkPageActionReturns("x.yaml", "load", action, &pageInfo{ID: "feature.pages.x"})
 	mustContainRule(t, c.errs, "page-returns")
+}
+
+func TestPageCopyRejectsMechanicalSummary(t *testing.T) {
+	pi := &pageInfo{
+		ID:          "feature.pages.x",
+		WidgetOrder: []string{"w"},
+		Widgets: map[string]pageWidgetInfo{
+			"w": {ID: "w", Summary: "字段展示：w"},
+		},
+	}
+	c := &Checker{}
+	c.checkPageCopy("x.yaml", pi)
+	mustContainRule(t, c.errs, "page-copy")
+}
+
+func TestPageActionCallRequiresAction(t *testing.T) {
+	step := pageStepInfo{ID: "call", Kind: "actions"}
+	c := &Checker{}
+	c.checkPageActionCallStep("x.yaml", step, &pageInfo{ID: "feature.pages.x"}, "go", []pageStepInfo{step}, 0)
+	mustContainRule(t, c.errs, "page-action-call")
 }

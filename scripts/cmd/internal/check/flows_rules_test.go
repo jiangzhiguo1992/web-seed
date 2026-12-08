@@ -20,7 +20,7 @@ operations:
     params:
       - { id: id, type: _types.customs.id, description: "x" }
     returns:
-      - { id: result, type: _types.basics.string, value: step.create.output.result, nullable: false, description: "x" }
+      - { id: result, type: _types.basics.string, value: feature.flows.x.operations.create.steps.create.output.result, nullable: false, description: "x" }
       - { id: err, type: error, value: '*', nullable: false, description: "x" }
     steps:
       - id: create
@@ -31,15 +31,15 @@ operations:
         output:
           - { id: result, type: _types.basics.string, nullable: false, description: "x" }
         errors: []
-        protocols: cap.protocols.http.x.paths./x.post
+        protocol: cap.protocols.http.x.paths./x.post
         rules:
           - { rule: feature.flows.x.rules.r1, implemented_by: [ cap.services.x.services.create.steps.create ] }
         goto: $end
-    implemented_by: [ feature.pages.x ]
+    implemented_by: [ feature.pages.x.actions.submit.steps.call ]
 rules:
   - id: r1
     summary: "x"
-    used_by: [ feature.flows.x.operations.create ]
+    used_by: [ cap.services.x.services.create.steps.create, feature.flows.x.operations.create.steps.create ]
 `
 }
 
@@ -60,17 +60,17 @@ ui:
 actions:
   submit:
     summary: "提交"
-    operation: feature.flows.x.operations.create
+    params: []
+    returns: []
     steps:
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用创建接口"
-        capability: cap.services.x.services.create
-        operation: cap.protocols.http.x.paths./x.post
         input:
-          - { id: id, value: form.id, type: _types.customs.id, required: true }
+          - { id: id, value: form.id, description: "id" }
         output: [ ]
         errors: [ ]
+        operation: feature.flows.x.operations.create
         goto: $end
 `
 }
@@ -89,6 +89,7 @@ func newFlowChecker(t *testing.T, flow, page string) *Checker {
 			"cap.protocols.http.x.paths./x.post": {
 				Path: "/x", Method: "post", Service: "cap.services.x.services.create",
 				Statuses: map[int]bool{201: true},
+				Query:    map[string]bool{"id": true, "name": true},
 				UsedBy:   []string{"feature.pages.x"},
 			},
 		},
@@ -145,10 +146,10 @@ func TestFlowParamValueGrammar(t *testing.T) {
 
 func TestFlowOperationAndRuleUsedBy(t *testing.T) {
 	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
-	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "implemented_by: [ feature.pages.x ]", "implemented_by: [ feature.pages.other ]"))
+	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "implemented_by: [ feature.pages.x.actions.submit.steps.call ]", "implemented_by: [ feature.pages.other ]"))
 	mustContainRule(t, c.errs, "flow-operation-used-by")
 
-	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "used_by: [ feature.flows.x.operations.create ]", "used_by: [ feature.flows.x.operations.other ]"))
+	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "used_by: [ cap.services.x.services.create.steps.create, feature.flows.x.operations.create.steps.create ]", "used_by: [ feature.flows.x.operations.other ]"))
 	mustContainRule(t, c.errs, "flow-rule-anchor")
 }
 
@@ -284,18 +285,18 @@ operations:
           - { id: name, value: params.name, description: "x" }
         output: []
         errors: []
-        protocols: cap.protocols.http.x.paths./x.post
+        protocol: cap.protocols.http.x.paths./x.post
         rules:
           - { rule: feature.flows.x.rules.r2, implemented_by: [ cap.services.x.services.create.steps.create ] }
         goto: $end
-    implemented_by: [ feature.pages.x ]
+    implemented_by: [ feature.pages.x.actions.submit.steps.call ]
 rules:
   - id: r1
     summary: "x"
-    used_by: [ feature.flows.x.operations.create ]
+    used_by: [ feature.flows.x.operations.create.steps.validateForm ]
   - id: r2
     summary: "x"
-    used_by: [ feature.flows.x.operations.create ]
+    used_by: [ cap.services.x.services.create.steps.create, feature.flows.x.operations.create.steps.create ]
 `
 }
 
@@ -306,26 +307,17 @@ page: { name: x, presentation: route }
 actions:
   submit:
     summary: "提交"
-    operation: feature.flows.x.operations.create
+    params: []
+    returns: []
     steps:
-      - id: validate
-        kind: frontend
-        summary: "前端校验"
-        input:
-          - { id: name, value: form.name }
-        output: [ ]
-        errors: [ ]
-        rules: [ feature.flows.x.rules.r1 ]
-        goto: call
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用创建接口"
-        capability: cap.services.x.services.create
-        operation: cap.protocols.http.x.paths./x.post
         input:
-          - { id: name, value: form.name, type: _types.basics.string, required: true }
+          - { id: name, value: form.name, description: "name" }
         output: [ ]
         errors: [ ]
+        operation: feature.flows.x.operations.create
         goto: $end
 `
 }
@@ -353,7 +345,10 @@ func TestFlowFrontendRule(t *testing.T) {
 
 func TestFlowStepErrors(t *testing.T) {
 	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
-	c.serviceErrorClosure["cap.services.x.services.create"] = map[string]bool{"platform.errors.common.errors.COMMON_INTERNAL": true}
+	proto := "cap.protocols.http.x.paths./x.post"
+	op := c.httpOps[proto]
+	op.StatusErrors = map[int]map[string]bool{201: {"platform.errors.common.errors.COMMON_INTERNAL": true}}
+	c.httpOps[proto] = op
 	c.errCodeSet = map[string]bool{"COMMON_INTERNAL": true}
 	c.pages = nil
 	c.errs = nil
@@ -361,9 +356,11 @@ func TestFlowStepErrors(t *testing.T) {
 	mustContainRule(t, c.errs, "flow-step-errors")
 
 	c.errorUsedBy = map[string][]string{"platform.errors.common.errors.COMMON_INTERNAL": {"wrong"}}
-	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "        errors: []", "        errors: [ { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.protocols.http.x.paths./x.post } ]"))
+	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "        errors: []", "        errors: [ { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ 'cap.protocols.http.x.paths./x.post.response.201' ] } ]"))
 	c.errCodeSet = map[string]bool{"COMMON_INTERNAL": true}
-	c.serviceErrorClosure["cap.services.x.services.create"] = map[string]bool{"platform.errors.common.errors.COMMON_INTERNAL": true}
+	op = c.httpOps[proto]
+	op.StatusErrors = map[int]map[string]bool{201: {"platform.errors.common.errors.COMMON_INTERNAL": true}}
+	c.httpOps[proto] = op
 	c.errorUsedBy = map[string][]string{"platform.errors.common.errors.COMMON_INTERNAL": {"wrong"}}
 	c.errs = nil
 	c.pages = nil
@@ -505,13 +502,13 @@ func TestFlowFrontendErrorRequiresSource(t *testing.T) {
 		Errors: []flowStepError{{Code: "platform.errors.common.errors.COMMON_INTERNAL"}},
 	}}
 	c.checkFlowOperationErrors("contracts/features/flows/x.yaml", "feature.flows.x", "create", steps,
-		map[string]bool{"cap.services.x.services.create": true}, map[string]map[string]bool{})
+		map[string]bool{"cap.services.x.services.create": true}, map[string]map[string]bool{}, "cap.protocols.http.x.paths./x.post")
 	mustContainRule(t, c.errs, "flow-step-errors")
 
 	c.errs = nil
 	steps[0].Errors[0].Sources = []string{"self"}
 	c.checkFlowOperationErrors("contracts/features/flows/x.yaml", "feature.flows.x", "create", steps,
-		map[string]bool{"cap.services.x.services.create": true}, map[string]map[string]bool{})
+		map[string]bool{"cap.services.x.services.create": true}, map[string]map[string]bool{}, "cap.protocols.http.x.paths./x.post")
 	if len(c.errs) != 0 {
 		t.Fatalf("frontend self error rejected: %v", c.errs)
 	}
@@ -535,16 +532,8 @@ func TestFlowBackendProtocolSourceRedundant(t *testing.T) {
 		Errors:   []flowStepError{{Code: code, Sources: []string{protocol}}},
 	}}
 	c.checkFlowOperationErrors("contracts/features/flows/x.yaml", "feature.flows.x", "create", steps,
-		map[string]bool{"cap.services.x.services.create": true}, map[string]map[string]bool{})
-	found := false
-	for _, e := range c.errs {
-		if strings.Contains(e, "redundant") {
-			found = true
-		}
-	}
-	if !found {
-		t.Fatalf("errors = %v", c.errs)
-	}
+		map[string]bool{"cap.services.x.services.create": true}, map[string]map[string]bool{}, "cap.protocols.http.x.paths./x.post")
+	mustContainRule(t, c.errs, "flow-step-errors")
 }
 
 func TestFlowBackendProtocolOnlySourceAllowed(t *testing.T) {
@@ -560,12 +549,13 @@ func TestFlowBackendProtocolOnlySourceAllowed(t *testing.T) {
 		ID:       "create",
 		Kind:     "backend",
 		Protocol: protocol,
-		Errors:   []flowStepError{{Code: code, Sources: []string{protocol}}},
+		Errors:   []flowStepError{{Code: code, Sources: []string{protocol + ".response.201"}}},
 	}}
+	c.httpOps[protocol] = httpOpInfo{Service: "cap.services.x.services.create", Statuses: map[int]bool{201: true}, StatusErrors: map[int]map[string]bool{201: {code: true}}}
 	c.checkFlowOperationErrors("contracts/features/flows/x.yaml", "feature.flows.x", "create", steps,
-		map[string]bool{"cap.services.x.services.create": true}, map[string]map[string]bool{})
+		map[string]bool{"cap.services.x.services.create": true}, map[string]map[string]bool{}, "cap.protocols.http.x.paths./x.post")
 	if len(c.errs) != 0 {
-		t.Fatalf("protocol-only source rejected: %v", c.errs)
+		t.Fatalf("protocol response source rejected: %v", c.errs)
 	}
 }
 
@@ -580,7 +570,7 @@ func TestFlowBackendErrorRequiresSource(t *testing.T) {
 		Errors: []flowStepError{{Code: "platform.errors.common.errors.COMMON_INTERNAL"}},
 	}}
 	c.checkFlowOperationErrors("contracts/features/flows/x.yaml", "feature.flows.x", "create", steps,
-		map[string]bool{"cap.services.x.services.create": true}, map[string]map[string]bool{})
+		map[string]bool{"cap.services.x.services.create": true}, map[string]map[string]bool{}, "cap.protocols.http.x.paths./x.post")
 	mustContainRule(t, c.errs, "flow-step-errors")
 }
 
@@ -680,7 +670,7 @@ func TestFlowServiceRefMustBeInOperationClosure(t *testing.T) {
 		"cap.services.other.services.get": {"result": {typ: "_types.basics.string"}},
 	}
 	reloadFlow(t, c, mustReplace(t, validFlowYAML(),
-		"value: step.create.output.result",
+		"value: feature.flows.x.operations.create.steps.create.output.result",
 		"value: cap.services.other.services.get.steps.fetch.output.result"))
 	mustContainRule(t, c.errs, "flow-step-io")
 }
@@ -732,4 +722,36 @@ func TestFlowReturnMustCoverNullableStepOutput(t *testing.T) {
 	flow := mustReplace(t, validFlowYAML(), "output:\n          - { id: result, type: _types.basics.string, nullable: false", "output:\n          - { id: result, type: _types.basics.string, nullable: true")
 	c := newFlowChecker(t, flow, validFlowPageYAML())
 	mustContainRule(t, c.errs, "flow-step-io")
+}
+
+func TestFlowOperationCycle(t *testing.T) {
+	a := "feature.flows.x.operations.a"
+	b := "feature.flows.x.operations.b"
+	ops := map[string]*rawFlowOp{
+		a: {ID: a, Steps: []flowStep{{ID: "call_b", Kind: "frontend", Operation: b}}},
+		b: {ID: b, Steps: []flowStep{{ID: "call_a", Kind: "frontend", Operation: a}}},
+	}
+	c := &Checker{}
+	c.checkOperationCycles(ops)
+	mustContainRule(t, c.errs, "flow-step-operation")
+}
+
+func TestFlowFrontendErrorMustComeFromCallee(t *testing.T) {
+	calleeID := "feature.flows.x.operations.b"
+	callee := &rawFlowOp{ID: calleeID}
+	caller := &rawFlowOp{ID: "feature.flows.x.operations.a"}
+	step := flowStep{
+		ID: "call", Kind: "frontend", Operation: calleeID,
+		Errors: []flowStepError{{Code: "platform.errors.x.errors.E", Sources: []string{calleeID + ".steps.emit"}}},
+	}
+	c := &Checker{}
+	c.checkFrontendOperationStep("where", caller, step, map[string]*rawFlowOp{calleeID: callee})
+	mustContainRule(t, c.errs, "flow-step-operation")
+}
+
+func TestFlowMalformedStepSourceDoesNotPanic(t *testing.T) {
+	op := &rawFlowOp{ID: "feature.flows.x.operations.a"}
+	if got := (&Checker{}).flowStepSourceType(op, "feature.flows.x.operations.a.steps.call"); got != "" {
+		t.Fatalf("malformed source resolved to %q", got)
+	}
 }

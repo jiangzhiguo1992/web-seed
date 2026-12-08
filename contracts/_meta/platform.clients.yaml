@@ -1,0 +1,54 @@
+# 前端/API client 的唯一注册表；routes 顶层键、pages.info.clients、protocol mount.clients 都从这里取。
+
+id: meta.platform.clients
+title: "Client 注册表"
+targets:
+  dir: "contracts/platform"
+  glob: "clients.yaml"
+  id: "platform.clients"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: platform.clients
+    description: "契约 ID"
+
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+
+  - name: clients
+    type: _types.structures.map<_types.structures.object>
+    required: true
+    key_patterns: [ '^[a-z][a-z0-9-]*$' ]
+    min_items: 1
+    description: "client 名 → 定义；client 名是 routes 顶层键、pages.info.clients 与 protocol mount.clients 的唯一取值来源"
+    item_fields:
+      - { name: kind, type: _types.basics.string, required: true, enum: [ api, web ], description: "client 类型：api=协议调用端，web=前端应用" }
+      - { name: app, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9-]*$', description: "project.yaml 中对应的应用名；api client 对应 kind=api 应用，web client 对应 kind=web 应用" }
+      - { name: apis, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9-]*$', description: "web client 可调用的 api client 列表；api client 不写" }
+
+rules:
+  - { id: client-registry, text: "client 名唯一；api client 的 app 必须是 project.yaml 中 kind=api 且 client 等于本 client 的应用，web client 的 app 必须是 kind=web 且 routes=feature.routes 的应用；每个 api app 的 client 必须有一个 api client 条目，每个 web app 必须有一个 web client 条目；web client 的 apis 非空且每项是已声明的 api client；routes 顶层键、pages.info.clients、protocol mount.clients 只能引用本文件声明的 client", implemented_by: [ client-registry ] }
+  - { id: client-binding, text: "pages.info.clients 的每个 web client 必须在 routes 中有同名分组；routes 的每个 client 组必须至少被一个页面声明；flow operation step 调用 protocol 时，调用该 operation 的每个页面的 web client，其 apis 必须与 protocol mount.clients 有交集，禁止出现页面端无法调用的协议", implemented_by: [ client-binding ] }

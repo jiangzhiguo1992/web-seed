@@ -31,6 +31,8 @@ type httpOpInfo struct {
 	Query         map[string]bool
 	RequiredQuery map[string]bool
 	ResponseTypes map[int]string
+	MountClients  map[string]bool
+	StatusErrors  map[int]map[string]bool
 }
 
 // httpPolicy 是 platform/http_conventions.yaml 中与 HTTP 绑定相关的硬约束。
@@ -98,7 +100,8 @@ func (c *Checker) pageServices() map[string]map[string]bool {
 			}
 			for _, rawStep := range asList(operation["steps"]) {
 				step, _ := asMap(rawStep)
-				if protocol := stringValue(step["protocols"]); protocol != "" {
+				protocol := stringValue(step["protocol"])
+				if protocol != "" {
 					operationProtocols[flowID+".operations."+id] = append(operationProtocols[flowID+".operations."+id], protocol)
 				}
 			}
@@ -167,13 +170,9 @@ func (c *Checker) pageServices() map[string]map[string]bool {
 	return out
 }
 
-// validClients 把 policy 的 client 列表转成集合。
-func validClients(policy httpPolicy) map[string]bool {
-	out := map[string]bool{}
-	for _, value := range policy.Clients {
-		out[value] = true
-	}
-	return out
+// validClients 返回 platform.clients 中声明的 api client 集合。
+func (c *Checker) validClients() map[string]bool {
+	return c.apiClients()
 }
 
 // containsInt 判断状态码是否在列表中。
@@ -213,8 +212,8 @@ func (c *Checker) checkProjectApps() {
 			c.rulef("http-client", "contracts/project.yaml: app %s requires client", name)
 			continue
 		}
-		if policy, err := c.loadHTTPPolicy(); err == nil && !validClients(policy)[client] {
-			c.rulef("http-client", "contracts/project.yaml: app %s client %q is not declared in platform.http_conventions.clients", name, client)
+		if !c.validClients()[client] {
+			c.rulef("http-client", "contracts/project.yaml: app %s client %q is not declared in platform.clients", name, client)
 		}
 	}
 }
@@ -637,9 +636,9 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			}
 		}
 	}
-	clients := validClients(policy)
+	clients := c.validClients()
 	apiApps := c.loadAPIApps()
-	pagesByService := c.pageServices()
+	flowConsumers := c.flowStepConsumers()
 	seenClient := map[string]map[string]bool{}
 	httpVersions := map[string]string{}
 	declaredHTTP := map[string]bool{}
@@ -696,7 +695,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				}
 			}
 			for _, op := range rawOps {
-				c.httpOps[op.ID] = httpOpInfo{Path: op.Path, Method: op.Method, Service: op.Service, Statuses: op.Statuses, Query: op.Query, RequiredQuery: op.RequiredQuery, ResponseTypes: op.ResponseTypes}
+				c.httpOps[op.ID] = httpOpInfo{Path: op.Path, Method: op.Method, Service: op.Service, Statuses: op.Statuses, Query: op.Query, RequiredQuery: op.RequiredQuery, ResponseTypes: op.ResponseTypes, MountClients: op.MountClients}
 				c.addServiceUsedBy(op.Service, op.ID)
 			}
 			continue
@@ -944,7 +943,11 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				if serviceID != "" {
 					serviceOps[serviceID] = append(serviceOps[serviceID], method+" "+path)
 				}
-				info := httpOpInfo{Path: path, Method: method, Service: serviceID, Statuses: map[int]bool{}, Codes: map[string]bool{}, UsedBy: append([]string{}, meta.UsedBy...), Query: map[string]bool{}, RequiredQuery: map[string]bool{}, ResponseTypes: map[int]string{}}
+				opMountClients := map[string]bool{}
+				for _, client := range mount.Clients {
+					opMountClients[client] = true
+				}
+				info := httpOpInfo{Path: path, Method: method, Service: serviceID, Statuses: map[int]bool{}, Codes: map[string]bool{}, UsedBy: append([]string{}, meta.UsedBy...), Query: map[string]bool{}, RequiredQuery: map[string]bool{}, ResponseTypes: map[int]string{}, MountClients: opMountClients, StatusErrors: map[int]map[string]bool{}}
 				if raw, ok := rawByID[contractID]; ok {
 					if len(raw.ResponseTypes) > 0 {
 						info.ResponseTypes = raw.ResponseTypes
@@ -974,9 +977,13 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 					if n, err := strconv.Atoi(status); err == nil {
 						info.Statuses[n] = true
 						respMap, _ := asMap(rawResp)
+						if info.StatusErrors[n] == nil {
+							info.StatusErrors[n] = map[string]bool{}
+						}
 						for _, code := range asList(respMap["x-error-codes"]) {
 							if value, ok := code.(string); ok {
 								info.Codes[value] = true
+								info.StatusErrors[n][value] = true
 							}
 						}
 					}
@@ -1047,7 +1054,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				}
 				exposedServices[serviceRef] = true
 				if c.strictHTTP {
-					c.checkHTTPConsumer(rel, method, path, contractID, serviceRef, meta.UsedBy, pagesByService)
+					c.checkHTTPConsumer(rel, method, path, contractID, meta.UsedBy, flowConsumers[contractID])
 				}
 				c.checkHTTPErrors(rel, method, path, op, target, responses, policy, fileStability == "deprecated")
 				c.checkHTTPOperationSecurity(rel, method, path, op, httpSecuritySchemes, serviceRef)
@@ -1097,11 +1104,6 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				c.rulef("access-coverage", "service %s is exposed by http but has no platform.security.access binding", service)
 			}
 		}
-		for service, pages := range pagesByService {
-			if len(pages) > 0 && !exposedServices[service] {
-				c.rulef("http-consumer", "service %s is referenced by pages but has no http operation", service)
-			}
-		}
 	}
 }
 
@@ -1114,12 +1116,17 @@ type rawHTTPOperation struct {
 	Query         map[string]bool
 	RequiredQuery map[string]bool
 	ResponseTypes map[int]string
+	MountClients  map[string]bool
 }
 
 // rawHTTPOps 从源契约读取 operation 元数据；normalizer 失败时仍可用它登记
 // service/operation 的存在性，避免后续检查产生级联误报。
 func rawHTTPOps(doc map[string]any, mount openapispec.HTTPMount, policy httpPolicy, stability string) []rawHTTPOperation {
 	fileID, _ := doc["id"].(string)
+	mountClients := map[string]bool{}
+	for _, client := range mount.Clients {
+		mountClients[client] = true
+	}
 	paths, _ := asMap(doc["paths"])
 	var out []rawHTTPOperation
 	for path, rawPath := range paths {
@@ -1649,33 +1656,68 @@ func (c *Checker) checkHTTPClients(rel, method, path, contractID string, clients
 		}
 		seen[value] = true
 		if !valid[value] {
-			c.rulef("http-client", "%s %s %s: client %s is not declared in platform.http_conventions.clients", rel, method, path, value)
+			c.rulef("http-client", "%s %s %s: client %s is not declared in platform.clients", rel, method, path, value)
 		}
 	}
 }
 
-// checkHTTPConsumer 校验 operation 的页面消费者与 service 的双向引用。
-func (c *Checker) checkHTTPConsumer(rel, method, path, contractID, service string, usedBy []string, pagesByService map[string]map[string]bool) {
-	expected := pagesByService[service]
+// checkHTTPConsumer 校验 operation 的 flow step 消费者与 step.protocol 双向引用。
+func (c *Checker) checkHTTPConsumer(rel, method, path, contractID string, usedBy []string, expected map[string]bool) {
 	declared := map[string]bool{}
-	for _, page := range usedBy {
-		if declared[page] {
-			c.rulef("http-consumer", "%s %s %s: duplicate used_by %s", rel, method, path, page)
+	for _, step := range usedBy {
+		if declared[step] {
+			c.rulef("http-consumer", "%s %s %s: duplicate used_by %s", rel, method, path, step)
 			continue
 		}
-		declared[page] = true
-		if !expected[page] {
-			c.rulef("http-consumer", "%s %s %s: used_by %s does not reference service %s", rel, method, path, page, service)
+		declared[step] = true
+		if !expected[step] {
+			c.rulef("http-consumer", "%s %s %s: used_by %s does not declare protocol %s", rel, method, path, step, contractID)
 		}
 	}
-	if len(usedBy) == 0 && len(expected) == 0 {
-		return
-	}
-	for page := range expected {
-		if !declared[page] {
-			c.rulef("http-consumer", "%s %s %s: missing used_by %s (page references %s)", rel, method, path, page, service)
+	for step := range expected {
+		if !declared[step] {
+			c.rulef("http-consumer", "%s %s %s: missing used_by %s", rel, method, path, step)
 		}
 	}
+}
+
+// flowStepConsumers 返回 operation ID → 声明 step.protocol 的 flow step 集合。
+func (c *Checker) flowStepConsumers() map[string]map[string]bool {
+	out := map[string]map[string]bool{}
+	schema, err := c.loadSchemaByType("feature.flows")
+	if err != nil {
+		return out
+	}
+	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
+		doc, err := loadYAML(file)
+		if err != nil {
+			continue
+		}
+		fileID, _ := doc["id"].(string)
+		if fileID == "" {
+			continue
+		}
+		for _, rawOp := range asList(doc["operations"]) {
+			op, _ := asMap(rawOp)
+			opID, _ := op["id"].(string)
+			if opID == "" {
+				continue
+			}
+			for _, rawStep := range asList(op["steps"]) {
+				step, _ := asMap(rawStep)
+				protocol, _ := step["protocol"].(string)
+				stepID, _ := step["id"].(string)
+				if protocol == "" || stepID == "" {
+					continue
+				}
+				if out[protocol] == nil {
+					out[protocol] = map[string]bool{}
+				}
+				out[protocol][fileID+".operations."+opID+".steps."+stepID] = true
+			}
+		}
+	}
+	return out
 }
 
 // checkHTTPMount 校验文件级挂载的语义：版本前缀、资源前缀与调用端。
@@ -1691,7 +1733,7 @@ func (c *Checker) checkHTTPMount(rel string, mount openapispec.HTTPMount, client
 	}
 	for _, client := range mount.Clients {
 		if !clients[client] {
-			c.rulef("http-client", "%s: mount.clients %s is not declared in platform.http_conventions.clients", rel, client)
+			c.rulef("http-client", "%s: mount.clients %s is not declared in platform.clients", rel, client)
 		}
 	}
 }

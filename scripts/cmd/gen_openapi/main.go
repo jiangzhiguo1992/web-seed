@@ -167,7 +167,7 @@ func build(root string) (map[string][]byte, error) {
 			return nil, fmt.Errorf("app %s: client required for api apps", appName)
 		}
 		if !containsString(policy.Clients, app.Client) {
-			return nil, fmt.Errorf("app %s: client %q is not declared in platform.http_conventions.clients", appName, app.Client)
+			return nil, fmt.Errorf("app %s: client %q is not declared in platform.clients", appName, app.Client)
 		}
 		if app.TimeoutMS <= 0 {
 			return nil, fmt.Errorf("app %s: timeout_ms must be a positive integer", appName)

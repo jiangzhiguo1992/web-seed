@@ -45,10 +45,10 @@ func TestPageOutboundMustPointToCloseStep(t *testing.T) {
 		},
 		InfoDoc: map[string]any{
 			"routes": map[string]any{
-				"inbound": []any{
+				"entry": []any{
 					map[string]any{"action": "feature.pages.host.actions.open.steps.open", "value": "default"},
 				},
-				"outbound": []any{
+				"exit": []any{
 					map[string]any{"action": "feature.pages.dialog.actions.save.steps.close", "value": "default"},
 				},
 			},
@@ -144,10 +144,10 @@ func TestPageOutboundRejectsNavigate(t *testing.T) {
 		ParamRequired: map[string]map[string]bool{"default": {}},
 		InfoDoc: map[string]any{
 			"routes": map[string]any{
-				"inbound": []any{
+				"entry": []any{
 					map[string]any{"action": "feature.pages.host.actions.open.steps.open", "value": "default"},
 				},
-				"outbound": []any{
+				"exit": []any{
 					map[string]any{"action": "feature.pages.source.actions.go.steps.navigate", "value": "default"},
 				},
 			},
@@ -177,14 +177,14 @@ func TestPageWildcardInboundOnlyNotFound(t *testing.T) {
 		ParamRequired: map[string]map[string]bool{"default": {}},
 		InfoDoc: map[string]any{
 			"routes": map[string]any{
-				"inbound":  []any{map[string]any{"action": "*"}},
-				"outbound": []any{map[string]any{"action": "index"}},
+				"entry": []any{map[string]any{"action": "*"}},
+				"exit":  []any{map[string]any{"action": "index"}},
 			},
 		},
 	}
 	c := &Checker{pages: map[string]*pageInfo{pi.ID: pi}}
 	c.checkPageRefs("source.yaml", pi)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "inbound * is only allowed for the declared not_found page") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "entry * is only allowed for the declared not_found page") {
 		t.Fatalf("wildcard inbound not reported: %v", c.errs)
 	}
 }
@@ -214,7 +214,7 @@ func TestPageInboundMustListAllNavigationSteps(t *testing.T) {
 		Params:        map[string]map[string]string{"default": {}},
 		ParamRequired: map[string]map[string]bool{"default": {}},
 		InfoDoc: map[string]any{"routes": map[string]any{
-			"inbound": []any{}, "outbound": []any{},
+			"entry": []any{}, "exit": []any{},
 		}},
 	}
 	source := &pageInfo{
@@ -230,7 +230,7 @@ func TestPageInboundMustListAllNavigationSteps(t *testing.T) {
 		pageRouteByPage: map[string]string{target.ID: "feature.routes.web-admin.target"},
 	}
 	c.checkPageRefs("source.yaml", target)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "inbound is missing step") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "entry is missing step") {
 		t.Fatalf("missing inbound not reported: %v", c.errs)
 	}
 }
@@ -250,8 +250,8 @@ func TestPageInboundMayOmitOptionalParams(t *testing.T) {
 		},
 	}
 	target.InfoDoc = map[string]any{"routes": map[string]any{
-		"inbound":  []any{map[string]any{"action": source.ID + ".actions.open.steps.go", "value": "default"}},
-		"outbound": []any{},
+		"entry": []any{map[string]any{"action": source.ID + ".actions.open.steps.go", "value": "default"}},
+		"exit":  []any{},
 	}}
 	c := &Checker{
 		pages:           map[string]*pageInfo{target.ID: target, source.ID: source},
@@ -278,8 +278,8 @@ func TestPageOutboundMayOmitOptionalReturns(t *testing.T) {
 		},
 	}
 	pi.InfoDoc = map[string]any{"routes": map[string]any{
-		"inbound":  []any{},
-		"outbound": []any{map[string]any{"action": pi.ID + ".actions.close.steps.close", "value": "default"}},
+		"entry": []any{},
+		"exit":  []any{map[string]any{"action": pi.ID + ".actions.close.steps.close", "value": "default"}},
 	}}
 	c := &Checker{pages: map[string]*pageInfo{pi.ID: pi}}
 	c.checkPageRefs("target.yaml", pi)
@@ -301,7 +301,7 @@ func TestPageErrorSourceMustBeStepOperation(t *testing.T) {
 		Errors: []pageErrorInfo{{Code: "platform.errors.x.errors.E", Show: "toast", Sources: []string{"feature.flows.x.operations.b"}}},
 	}
 	c.checkPageOperationsStep("x.yaml", step, &pageInfo{ID: "feature.pages.x"}, "go", []pageStepInfo{step}, 0)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must be self or the step operation") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must be self or a flow step") {
 		t.Fatalf("foreign error source not reported: %v", c.errs)
 	}
 }
@@ -321,8 +321,8 @@ web-admin:
   - {id: account, path: /account, page: feature.pages.index}
 `)
 	pi := &pageInfo{ID: "feature.pages.index", InfoDoc: map[string]any{"routes": map[string]any{
-		"inbound":  []any{map[string]any{"action": "index"}},
-		"outbound": []any{map[string]any{"action": "index"}},
+		"entry": []any{map[string]any{"action": "index"}},
+		"exit":  []any{map[string]any{"action": "index"}},
 	}}}
 	c := &Checker{root: root, pages: map[string]*pageInfo{pi.ID: pi}}
 	c.checkIndexPageRefs()
@@ -334,14 +334,14 @@ web-admin:
 func TestPageIndexRefsMustPair(t *testing.T) {
 	index := &pageInfo{ID: "feature.pages.index", InfoDoc: map[string]any{
 		"routes": map[string]any{
-			"inbound":  []any{map[string]any{"action": "index"}},
-			"outbound": []any{map[string]any{"action": "index"}},
+			"entry": []any{map[string]any{"action": "index"}},
+			"exit":  []any{map[string]any{"action": "index"}},
 		},
 	}}
 	other := &pageInfo{ID: "feature.pages.other", InfoDoc: map[string]any{
 		"routes": map[string]any{
-			"inbound":  []any{map[string]any{"action": "index"}},
-			"outbound": []any{map[string]any{"action": "index"}},
+			"entry": []any{map[string]any{"action": "index"}},
+			"exit":  []any{map[string]any{"action": "index"}},
 		},
 	}}
 	c := &Checker{pages: map[string]*pageInfo{index.ID: index, other.ID: other}}
@@ -359,8 +359,8 @@ func TestPageCloseSelfMustBeOutbound(t *testing.T) {
 		Returns:       map[string]map[string]pageReturnInfo{},
 		InfoDoc: map[string]any{
 			"routes": map[string]any{
-				"inbound":  []any{map[string]any{"action": "feature.pages.host.actions.open.steps.open", "value": "default"}},
-				"outbound": []any{},
+				"entry": []any{map[string]any{"action": "feature.pages.host.actions.open.steps.open", "value": "default"}},
+				"exit":  []any{},
 			},
 		},
 		Actions: map[string]pageActionInfo{

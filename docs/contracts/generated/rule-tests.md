@@ -26,6 +26,7 @@
 | cap.lifecycles | lifecycle-structure | lifecycle-structure | 1 | 1 | 0 |
 | cap.lifecycles | lifecycle-exhaustive | lifecycle-exhaustive | 2 | 1 | 0 |
 | cap.lifecycles | lifecycle-subject | lifecycle-subject | 2 | 1 | 0 |
+| cap.lifecycles | lifecycle-enum-ref | lifecycle-enum-ref | 2 | 0 | 0 |
 | cap.lifecycles | lifecycle-dimension | lifecycle-dimension | 1 | 1 | 0 |
 | cap.lifecycles | lifecycle-enum-coverage | lifecycle-enum-coverage | 1 | 1 | 0 |
 | cap.lifecycles | lifecycle-requires | lifecycle-requires | 4 | 1 | 0 |
@@ -35,13 +36,13 @@
 | cap.protocols.http | http-status | http-status | 1 | 1 | 0 |
 | cap.protocols.http | http-shape | http-shape | 3 | 1 | 0 |
 | cap.protocols.http | http-body-types | http-body-types | 1 | 1 | 0 |
-| cap.protocols.http | http-version | http-version | 2 | 1 | 0 |
+| cap.protocols.http | http-version | http-version | 3 | 1 | 0 |
 | cap.protocols.http | http-app-included | http-app-included | 1 | 0 | 0 |
 | cap.protocols.http | http-mount | http-mount | 1 | 1 | 0 |
 | cap.protocols.http | http-path-params | http-path-params | 1 | 1 | 0 |
 | cap.protocols.http | http-operation | http-operation | 2 | 1 | 0 |
 | cap.protocols.http | http-default-errors | http-default-errors | 1 | 1 | 0 |
-| cap.protocols.http | http-client | http-client | 1 | 1 | 0 |
+| cap.protocols.http | http-client | http-client | 2 | 1 | 0 |
 | cap.protocols.http | http-consumer | http-consumer | 1 | 1 | 0 |
 | cap.protocols.http | http-components | http-components | 1 | 1 | 0 |
 | cap.protocols.http | http-shared | http-shared | 1 | 1 | 0 |
@@ -195,7 +196,9 @@
 | data.tables | do-not-specific | do-not-specific | 1 | 0 | 0 |
 | feature.flows | flow-structure | flow-structure, schema.unique, schema.range | 0 | 0 | 0 |
 | feature.flows | flow-operation-steps | flow-operation-steps | 0 | 0 | 0 |
-| feature.flows | flow-step-io | flow-step-io | 3 | 0 | 0 |
+| feature.flows | flow-step-io | flow-step-io, flow-step-protocol | 3 | 0 | 0 |
+| feature.flows | flow-step-protocol | flow-step-protocol | 0 | 0 | 0 |
+| feature.flows | flow-step-operation | flow-step-operation | 2 | 0 | 0 |
 | feature.flows | flow-step-when | flow-step-when | 1 | 0 | 0 |
 | feature.flows | flow-step-goto | flow-step-goto | 1 | 0 | 0 |
 | feature.flows | flow-operation-io | flow-operation-io, schema.type | 1 | 0 | 0 |
@@ -204,10 +207,11 @@
 | feature.flows | flow-rule-usage | flow-rule-usage | 1 | 0 | 0 |
 | feature.flows | flow-rule-anchor | flow-rule-anchor | 1 | 0 | 0 |
 | feature.flows | flow-operation-used-by | flow-operation-used-by | 1 | 0 | 0 |
-| feature.flows | flow-step-errors | flow-step-errors | 3 | 0 | 0 |
+| feature.flows | flow-step-errors | flow-step-errors | 4 | 0 | 0 |
 | feature.flows | flow-refs | flow-refs | 0 | 0 | 0 |
 | feature.flows | flow-data-boundary | flow-data-boundary | 0 | 0 | 0 |
 | feature.pages | page-structure | page-structure, schema.unique, schema.range | 1 | 0 | 0 |
+| feature.pages | page-copy | page-copy | 1 | 0 | 0 |
 | feature.pages | page-container | page-container | 1 | 0 | 0 |
 | feature.pages | page-widget-registry | page-widget-registry | 1 | 0 | 0 |
 | feature.pages | page-renderer | page-renderer | 1 | 0 | 0 |
@@ -218,6 +222,7 @@
 | feature.pages | page-field-binding | page-field-binding | 1 | 0 | 0 |
 | feature.pages | page-action-flow | page-action-flow | 1 | 0 | 0 |
 | feature.pages | page-action-steps | page-action-steps | 3 | 0 | 0 |
+| feature.pages | page-action-call | page-action-call | 1 | 0 | 0 |
 | feature.pages | page-returns | page-returns | 4 | 0 | 0 |
 | feature.pages | page-topics | page-topics, schema.unique | 2 | 0 | 0 |
 | feature.pages | page-action-effects | page-action-effects | 1 | 0 | 0 |
@@ -231,6 +236,8 @@
 | feature.routes | route-redirect | route-redirect | 1 | 0 | 0 |
 | feature.topics | topic-structure | topic-structure, schema.range, schema.pattern | 2 | 0 | 0 |
 | platform.architecture.go_arch | architecture-refs | architecture-refs | 1 | 0 | 0 |
+| platform.clients | client-registry | client-registry | 1 | 0 | 0 |
+| platform.clients | client-binding | client-binding | 1 | 0 | 0 |
 | platform.environments | environment-shape | environment-shape | 1 | 0 | 0 |
 | platform.errors | error-file-placement | error-file-placement | 1 | 0 | 0 |
 | platform.errors | error-naming | error-naming | 1 | 0 | 0 |
@@ -267,75 +274,75 @@
 | scenario.tables | table-scenario-db | table-scenario-db | 1 | 0 | 0 |
 | scenario.tables | table-scenario-dimension | table-scenario-dimension | 2 | 0 | 0 |
 | scenario.tables | table-scenario-returns | table-scenario-returns | 2 | 0 | 0 |
-| feature.flows | feature.flows.account.rules.number_format | feature.flows.account.operations.create | 0 | 0 | 3 |
-| feature.flows | feature.flows.account.rules.number_unique | feature.flows.account.operations.create | 0 | 0 | 2 |
-| feature.flows | feature.flows.account.rules.nickname_length | feature.flows.account.operations.create, feature.flows.account.operations.update | 0 | 0 | 5 |
-| feature.flows | feature.flows.account.rules.self_only | feature.flows.account.operations.update, feature.flows.account.operations.view | 0 | 0 | 1 |
-| feature.flows | feature.flows.account.rules.deleted_cannot_modify | feature.flows.account.operations.delete, feature.flows.account.operations.update | 0 | 0 | 6 |
-| feature.flows | feature.flows.account.rules.delete_revokes_auth | feature.flows.account.operations.delete | 0 | 0 | 4 |
-| feature.flows | feature.flows.account.rules.deleted_status_consistent | feature.flows.account.operations.delete | 0 | 0 | 4 |
-| feature.flows | feature.flows.account.rules.activate_requires_pending_or_suspended | feature.flows.account.operations.activate | 0 | 0 | 3 |
-| feature.flows | feature.flows.account.rules.suspend_requires_active | feature.flows.account.operations.suspend | 0 | 0 | 3 |
-| feature.flows | feature.flows.account.rules.visible_only | feature.flows.account.operations.browse | 0 | 0 | 0 |
-| feature.flows | feature.flows.account.rules.filter_format | feature.flows.account.operations.browse | 0 | 0 | 0 |
-| feature.flows | feature.flows.account.rules.user_id_optional | feature.flows.account.operations.create | 0 | 0 | 0 |
-| feature.flows | feature.flows.account.rules.account_id_format | feature.flows.account.operations.activate, feature.flows.account.operations.create, feature.flows.account.operations.delete, feature.flows.account.operations.suspend, feature.flows.account.operations.update, feature.flows.account.operations.view | 0 | 0 | 0 |
-| feature.flows | feature.flows.attachment.rules.owner_table_format | feature.flows.attachment.operations.create_upload | 0 | 0 | 0 |
-| feature.flows | feature.flows.attachment.rules.purpose_format | feature.flows.attachment.operations.create_upload | 0 | 0 | 0 |
-| feature.flows | feature.flows.attachment.rules.size_non_negative | feature.flows.attachment.operations.create_upload | 0 | 0 | 0 |
-| feature.flows | feature.flows.attachment.rules.sha256_format | feature.flows.attachment.operations.create_upload | 0 | 0 | 0 |
-| feature.flows | feature.flows.attachment.rules.visible_only | feature.flows.attachment.operations.delete, feature.flows.attachment.operations.get, feature.flows.attachment.operations.list | 0 | 0 | 0 |
-| feature.flows | feature.flows.attachment.rules.complete_requires_uploading | feature.flows.attachment.operations.complete | 0 | 0 | 0 |
-| feature.flows | feature.flows.attachment.rules.download_requires_available | feature.flows.attachment.operations.download | 0 | 0 | 0 |
-| feature.flows | feature.flows.attachment.rules.fail_requires_uploading | feature.flows.attachment.operations.fail | 0 | 0 | 0 |
-| feature.flows | feature.flows.attachment.rules.attachment_filter_format | feature.flows.attachment.operations.list | 0 | 0 | 0 |
-| feature.flows | feature.flows.attachment.rules.attachment_id_format | feature.flows.attachment.operations.complete, feature.flows.attachment.operations.delete, feature.flows.attachment.operations.download, feature.flows.attachment.operations.fail, feature.flows.attachment.operations.get | 0 | 0 | 0 |
-| feature.flows | feature.flows.attachment.rules.upload_metadata_format | feature.flows.attachment.operations.create_upload | 0 | 0 | 0 |
-| feature.flows | feature.flows.auth.rules.verification_one_time | feature.flows.auth.operations.verify_code | 0 | 0 | 2 |
-| feature.flows | feature.flows.auth.rules.verification_expiry | feature.flows.auth.operations.verify_code | 0 | 0 | 2 |
-| feature.flows | feature.flows.auth.rules.verification_attempts | feature.flows.auth.operations.verify_code | 0 | 0 | 3 |
-| feature.flows | feature.flows.auth.rules.verification_auth_binding | feature.flows.auth.operations.send_code, feature.flows.auth.operations.verify_code | 0 | 0 | 2 |
-| feature.flows | feature.flows.auth.rules.auth_login_requires_verified | feature.flows.auth.operations.login | 0 | 0 | 1 |
-| feature.flows | feature.flows.auth.rules.auth_login_rejects_pending_account | feature.flows.auth.operations.login | 0 | 0 | 1 |
-| feature.flows | feature.flows.auth.rules.auth_login_rejects_suspended_account | feature.flows.auth.operations.login | 0 | 0 | 1 |
-| feature.flows | feature.flows.auth.rules.auth_login_rejects_deleted_account | feature.flows.auth.operations.login | 0 | 0 | 1 |
-| feature.flows | feature.flows.auth.rules.auth_binding_rejects_suspended_account | feature.flows.auth.operations.bind_email, feature.flows.auth.operations.bind_password, feature.flows.auth.operations.bind_phone, feature.flows.auth.operations.verify_code | 0 | 0 | 12 |
-| feature.flows | feature.flows.auth.rules.auth_binding_rejects_deleted_account | feature.flows.account.operations.delete, feature.flows.auth.operations.bind_email, feature.flows.auth.operations.bind_password, feature.flows.auth.operations.bind_phone, feature.flows.auth.operations.verify_code | 0 | 0 | 11 |
-| feature.flows | feature.flows.auth.rules.auth_token_requires_active_account | feature.flows.auth.operations.login, feature.flows.auth.operations.profile, feature.flows.auth.operations.refresh | 0 | 0 | 1 |
-| feature.flows | feature.flows.auth.rules.refresh_reuse_detection | feature.flows.auth.operations.refresh | 0 | 0 | 0 |
-| feature.flows | feature.flows.auth.rules.verification_purpose_status | feature.flows.auth.operations.send_code, feature.flows.auth.operations.verify_code | 0 | 0 | 1 |
-| feature.flows | feature.flows.auth.rules.verification_auth_change | feature.flows.auth.operations.bind_email, feature.flows.auth.operations.bind_password, feature.flows.auth.operations.bind_phone | 0 | 0 | 4 |
-| feature.flows | feature.flows.auth.rules.verification_resend | feature.flows.auth.operations.send_code | 0 | 0 | 1 |
-| feature.flows | feature.flows.auth.rules.verification_target_normalization | feature.flows.auth.operations.send_code, feature.flows.auth.operations.verify_code | 0 | 0 | 1 |
-| feature.flows | feature.flows.auth.rules.verification_no_enumeration | feature.flows.auth.operations.send_code, feature.flows.auth.operations.verify_code | 0 | 0 | 3 |
-| feature.flows | feature.flows.auth.rules.verification_account_active | feature.flows.auth.operations.send_code, feature.flows.auth.operations.verify_code | 0 | 0 | 2 |
-| feature.flows | feature.flows.auth.rules.verification_register_account | feature.flows.auth.operations.send_code, feature.flows.auth.operations.verify_code | 0 | 0 | 1 |
-| feature.flows | feature.flows.auth.rules.verification_success_sets_verified | feature.flows.auth.operations.verify_code | 0 | 0 | 1 |
-| feature.flows | feature.flows.auth.rules.verification_action_recorded | feature.flows.auth.operations.verify_code | 0 | 0 | 4 |
-| feature.flows | feature.flows.auth.rules.verification_action_append_only | feature.flows.auth.operations.verify_code | 0 | 0 | 2 |
-| feature.flows | feature.flows.auth.rules.verification_consumed_consistent | feature.flows.auth.operations.verify_code | 0 | 0 | 1 |
-| feature.flows | feature.flows.auth.rules.login_lockout | feature.flows.auth.operations.login | 0 | 0 | 1 |
-| feature.flows | feature.flows.auth.rules.password_strength | feature.flows.auth.operations.bind_password | 0 | 0 | 4 |
-| feature.flows | feature.flows.auth.rules.logout_revokes_refresh | feature.flows.auth.operations.logout | 0 | 0 | 0 |
-| feature.flows | feature.flows.auth.rules.verification_target_format | feature.flows.auth.operations.send_code | 0 | 0 | 0 |
-| feature.flows | feature.flows.auth.rules.verification_code_format | feature.flows.auth.operations.verify_code | 0 | 0 | 0 |
-| feature.flows | feature.flows.auth.rules.login_form_required | feature.flows.auth.operations.login | 0 | 0 | 0 |
-| feature.flows | feature.flows.auth.rules.phone_format | feature.flows.auth.operations.bind_phone | 0 | 0 | 0 |
-| feature.flows | feature.flows.auth.rules.email_format | feature.flows.auth.operations.bind_email | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.code_format | feature.flows.dictionary.operations.create | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.name_length | feature.flows.dictionary.operations.create, feature.flows.dictionary.operations.update | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.color_format | feature.flows.dictionary.operations.create, feature.flows.dictionary.operations.update | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.visible_only | feature.flows.dictionary.operations.children, feature.flows.dictionary.operations.get, feature.flows.dictionary.operations.get_by_code, feature.flows.dictionary.operations.list | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.move_acyclic | feature.flows.dictionary.operations.move | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.status_transition | feature.flows.dictionary.operations.set_status | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.delete_has_children | feature.flows.dictionary.operations.delete | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.import_codes_unique | feature.flows.dictionary.operations.import | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.paging_format | feature.flows.dictionary.operations.list | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.children_input_format | feature.flows.dictionary.operations.children | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.dictionary_id_format | feature.flows.dictionary.operations.delete, feature.flows.dictionary.operations.get, feature.flows.dictionary.operations.update | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.dictionary_code_format | feature.flows.dictionary.operations.get_by_code | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.dictionary_input_format | feature.flows.dictionary.operations.create | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.dictionary_update_format | feature.flows.dictionary.operations.update | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.status_input_format | feature.flows.dictionary.operations.set_status | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.move_target_format | feature.flows.dictionary.operations.move | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.import_input_format | feature.flows.dictionary.operations.import | 0 | 0 | 0 |
+| feature.flows | feature.flows.account.rules.number_format | cap.services.account.services.create.steps.validate, feature.flows.account.operations.create.steps.create, feature.flows.account.operations.create.steps.validateForm | 0 | 0 | 3 |
+| feature.flows | feature.flows.account.rules.number_unique | cap.services.account.services.create.steps.check_unique, feature.flows.account.operations.create.steps.validate | 0 | 0 | 2 |
+| feature.flows | feature.flows.account.rules.nickname_length | cap.services.account.services.create.steps.validate, cap.services.account.services.update.steps.validate, feature.flows.account.operations.create.steps.validate, feature.flows.account.operations.create.steps.validateForm, feature.flows.account.operations.update.steps.validate, feature.flows.account.operations.update.steps.validateForm | 0 | 0 | 5 |
+| feature.flows | feature.flows.account.rules.self_only | cap.services.account.services.get.steps.load, cap.services.account.services.update.steps.validate, feature.flows.account.operations.update.steps.authorize, feature.flows.account.operations.update.steps.update, feature.flows.account.operations.view.steps.authorize, feature.flows.account.operations.view.steps.read | 0 | 0 | 1 |
+| feature.flows | feature.flows.account.rules.deleted_cannot_modify | cap.services.account.services.delete.steps.check, cap.services.account.services.update.steps.validate, feature.flows.account.operations.delete.steps.delete, feature.flows.account.operations.update.steps.authorize | 0 | 0 | 6 |
+| feature.flows | feature.flows.account.rules.delete_revokes_auth | cap.services.account.services.delete.steps.check, feature.flows.account.operations.delete.steps.delete | 0 | 0 | 4 |
+| feature.flows | feature.flows.account.rules.deleted_status_consistent | cap.services.account.services.delete.steps.check, feature.flows.account.operations.delete.steps.delete | 0 | 0 | 4 |
+| feature.flows | feature.flows.account.rules.activate_requires_pending_or_suspended | cap.services.account.services.activate.steps.check, feature.flows.account.operations.activate.steps.activate, feature.flows.account.operations.activate.steps.guard | 0 | 0 | 3 |
+| feature.flows | feature.flows.account.rules.suspend_requires_active | cap.services.account.services.suspend.steps.check, feature.flows.account.operations.suspend.steps.guard, feature.flows.account.operations.suspend.steps.suspend | 0 | 0 | 3 |
+| feature.flows | feature.flows.account.rules.visible_only | cap.services.account.services.list.steps.paginate, feature.flows.account.operations.browse.steps.list | 0 | 0 | 0 |
+| feature.flows | feature.flows.account.rules.filter_format | feature.flows.account.operations.browse.steps.validateFilters | 0 | 0 | 0 |
+| feature.flows | feature.flows.account.rules.user_id_optional | feature.flows.account.operations.create.steps.choose_user | 0 | 0 | 0 |
+| feature.flows | feature.flows.account.rules.account_id_format | feature.flows.account.operations.activate.steps.validateAccountId, feature.flows.account.operations.create.steps.validateUser, feature.flows.account.operations.delete.steps.validateAccountId, feature.flows.account.operations.suspend.steps.validateAccountId, feature.flows.account.operations.update.steps.validateForm, feature.flows.account.operations.view.steps.validateId | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.owner_table_format | cap.services.attachment.services.create_upload.steps.validate, feature.flows.attachment.operations.create_upload.steps.create, feature.flows.attachment.operations.create_upload.steps.validate | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.purpose_format | cap.services.attachment.services.create_upload.steps.validate, feature.flows.attachment.operations.create_upload.steps.validate | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.size_non_negative | cap.services.attachment.services.create_upload.steps.validate, feature.flows.attachment.operations.create_upload.steps.validate | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.sha256_format | cap.services.attachment.services.create_upload.steps.validate, feature.flows.attachment.operations.create_upload.steps.validate | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.visible_only | cap.services.attachment.services.delete.steps.check, cap.services.attachment.services.get.steps.check, cap.services.attachment.services.list.steps.paginate, feature.flows.attachment.operations.delete.steps.delete, feature.flows.attachment.operations.get.steps.get, feature.flows.attachment.operations.list.steps.list | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.complete_requires_uploading | cap.services.attachment.services.complete_upload.steps.check_status, feature.flows.attachment.operations.complete.steps.complete | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.download_requires_available | cap.services.attachment.services.get_download_url.steps.check_available, feature.flows.attachment.operations.download.steps.download | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.fail_requires_uploading | cap.services.attachment.services.fail_upload.steps.check_status, feature.flows.attachment.operations.fail.steps.fail | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.attachment_filter_format | feature.flows.attachment.operations.list.steps.validateAttachmentFilter | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.attachment_id_format | feature.flows.attachment.operations.complete.steps.validateAttachmentId, feature.flows.attachment.operations.delete.steps.validateAttachmentId, feature.flows.attachment.operations.download.steps.validateAttachmentId, feature.flows.attachment.operations.fail.steps.validateAttachmentId, feature.flows.attachment.operations.get.steps.validateAttachmentId | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.upload_metadata_format | feature.flows.attachment.operations.create_upload.steps.validateUploadMetadata | 0 | 0 | 0 |
+| feature.flows | feature.flows.auth.rules.verification_one_time | cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 2 |
+| feature.flows | feature.flows.auth.rules.verification_expiry | cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 2 |
+| feature.flows | feature.flows.auth.rules.verification_attempts | cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 3 |
+| feature.flows | feature.flows.auth.rules.verification_auth_binding | cap.services.verification.services.send.steps.resolve_auth_id, cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.send_code.steps.validate, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 2 |
+| feature.flows | feature.flows.auth.rules.auth_login_requires_verified | cap.services.auth.services.login.steps.check, feature.flows.auth.operations.login.steps.validate | 0 | 0 | 1 |
+| feature.flows | feature.flows.auth.rules.auth_login_rejects_pending_account | cap.services.auth.services.login.steps.check, feature.flows.auth.operations.login.steps.validate | 0 | 0 | 1 |
+| feature.flows | feature.flows.auth.rules.auth_login_rejects_suspended_account | cap.services.auth.services.login.steps.check, feature.flows.auth.operations.login.steps.validate | 0 | 0 | 1 |
+| feature.flows | feature.flows.auth.rules.auth_login_rejects_deleted_account | cap.services.auth.services.login.steps.check, feature.flows.auth.operations.login.steps.validate | 0 | 0 | 1 |
+| feature.flows | feature.flows.auth.rules.auth_binding_rejects_suspended_account | cap.services.auth.services.bind_email.steps.check_account, cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.disable_email_status, cap.services.auth.services.bind_email.steps.enable_email_status, cap.services.auth.services.bind_email.steps.replace_create, cap.services.auth.services.bind_password.steps.check_account, cap.services.auth.services.bind_password.steps.create_auth_pwd, cap.services.auth.services.bind_password.steps.disable_pwd_status, cap.services.auth.services.bind_password.steps.enable_pwd_status, cap.services.auth.services.bind_phone.steps.check_account, cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.disable_phone_status, cap.services.auth.services.bind_phone.steps.enable_phone_status, cap.services.auth.services.bind_phone.steps.replace_create, cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.apply_phone_verified, feature.flows.auth.operations.bind_email.steps.bind, feature.flows.auth.operations.bind_email.steps.validate, feature.flows.auth.operations.bind_password.steps.validate, feature.flows.auth.operations.bind_phone.steps.bind, feature.flows.auth.operations.bind_phone.steps.validate, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 12 |
+| feature.flows | feature.flows.auth.rules.auth_binding_rejects_deleted_account | cap.services.auth.services.bind_email.steps.check_account, cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.disable_email_status, cap.services.auth.services.bind_email.steps.enable_email_status, cap.services.auth.services.bind_email.steps.replace_create, cap.services.auth.services.bind_email.steps.replace_soft_delete, cap.services.auth.services.bind_password.steps.check_account, cap.services.auth.services.bind_password.steps.create_auth_pwd, cap.services.auth.services.bind_password.steps.disable_pwd_status, cap.services.auth.services.bind_password.steps.enable_pwd_status, cap.services.auth.services.bind_phone.steps.check_account, cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.disable_phone_status, cap.services.auth.services.bind_phone.steps.enable_phone_status, cap.services.auth.services.bind_phone.steps.replace_create, cap.services.auth.services.bind_phone.steps.replace_soft_delete, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account, cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.apply_phone_verified, feature.flows.account.operations.delete.steps.delete, feature.flows.auth.operations.bind_email.steps.validate, feature.flows.auth.operations.bind_password.steps.validate, feature.flows.auth.operations.bind_phone.steps.validate, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 11 |
+| feature.flows | feature.flows.auth.rules.auth_token_requires_active_account | cap.services.token.services.issue.steps.check_account, cap.services.token.services.issue.steps.create_token, cap.services.token.services.refresh.steps.check_account, cap.services.token.services.refresh.steps.create_token, cap.services.token.services.verify.steps.verify, feature.flows.auth.operations.login.steps.login, feature.flows.auth.operations.profile.steps.verify, feature.flows.auth.operations.refresh.steps.guard | 0 | 0 | 1 |
+| feature.flows | feature.flows.auth.rules.refresh_reuse_detection | cap.services.token.services.refresh.steps.reject_reuse, feature.flows.auth.operations.refresh.steps.refresh | 0 | 0 | 0 |
+| feature.flows | feature.flows.auth.rules.verification_purpose_status | cap.services.verification.services.send.steps.resolve_auth_id, cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.send_code.steps.validate, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 1 |
+| feature.flows | feature.flows.auth.rules.verification_auth_change | cap.services.verification.services.revoke_by_auth.steps.guard, feature.flows.auth.operations.bind_email.steps.validate, feature.flows.auth.operations.bind_password.steps.bind, feature.flows.auth.operations.bind_phone.steps.validate | 0 | 0 | 4 |
+| feature.flows | feature.flows.auth.rules.verification_resend | cap.services.verification.services.send.steps.resolve_auth_id, feature.flows.auth.operations.send_code.steps.validate | 0 | 0 | 1 |
+| feature.flows | feature.flows.auth.rules.verification_target_normalization | cap.services.verification.services.send.steps.normalize_target, cap.services.verification.services.send.steps.resolve_auth_id, cap.services.verification.services.verify.steps.resolve_auth_id, feature.flows.auth.operations.send_code.steps.normalize, feature.flows.auth.operations.send_code.steps.send, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 1 |
+| feature.flows | feature.flows.auth.rules.verification_no_enumeration | cap.services.verification.services.send.steps.resolve_auth_id, cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.send_code.steps.validate, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 3 |
+| feature.flows | feature.flows.auth.rules.verification_account_active | cap.services.verification.services.send.steps.check_account, cap.services.verification.services.send.steps.create, cap.services.verification.services.send.steps.mark_failed, cap.services.verification.services.send.steps.mark_sent, cap.services.verification.services.verify.steps.check_account, cap.services.verification.services.verify.steps.consume, feature.flows.auth.operations.send_code.steps.validate, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 2 |
+| feature.flows | feature.flows.auth.rules.verification_register_account | cap.services.verification.services.send.steps.resolve_auth_id, cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.send_code.steps.validate, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 1 |
+| feature.flows | feature.flows.auth.rules.verification_success_sets_verified | cap.services.verification.services.verify.steps.status_verified, feature.flows.auth.operations.verify_code.steps.verify | 0 | 0 | 1 |
+| feature.flows | feature.flows.auth.rules.verification_action_recorded | cap.services.verification.services.verify.steps.record_done, feature.flows.auth.operations.verify_code.steps.verify | 0 | 0 | 4 |
+| feature.flows | feature.flows.auth.rules.verification_action_append_only | cap.services.verification.services.verify.steps.record_done, feature.flows.auth.operations.verify_code.steps.verify | 0 | 0 | 2 |
+| feature.flows | feature.flows.auth.rules.verification_consumed_consistent | cap.services.verification.services.verify.steps.record_done, feature.flows.auth.operations.verify_code.steps.verify | 0 | 0 | 1 |
+| feature.flows | feature.flows.auth.rules.login_lockout | cap.services.auth.services.login.steps.check, cap.services.auth.services.record_login_failure.steps.lock_until, feature.flows.auth.operations.login.steps.validate | 0 | 0 | 1 |
+| feature.flows | feature.flows.auth.rules.password_strength | cap.services.auth.services.bind_password.steps.check_password_create, cap.services.auth.services.bind_password.steps.check_password_update, feature.flows.auth.operations.bind_password.steps.validate, feature.flows.auth.operations.bind_password.steps.validatePassword | 0 | 0 | 4 |
+| feature.flows | feature.flows.auth.rules.logout_revokes_refresh | cap.services.token.services.logout.steps.validate, feature.flows.auth.operations.logout.steps.logout | 0 | 0 | 0 |
+| feature.flows | feature.flows.auth.rules.verification_target_format | feature.flows.auth.operations.send_code.steps.validateTarget | 0 | 0 | 0 |
+| feature.flows | feature.flows.auth.rules.verification_code_format | feature.flows.auth.operations.verify_code.steps.validateCode | 0 | 0 | 0 |
+| feature.flows | feature.flows.auth.rules.login_form_required | feature.flows.auth.operations.login.steps.validateLoginForm | 0 | 0 | 0 |
+| feature.flows | feature.flows.auth.rules.phone_format | feature.flows.auth.operations.bind_phone.steps.validatePhone | 0 | 0 | 0 |
+| feature.flows | feature.flows.auth.rules.email_format | feature.flows.auth.operations.bind_email.steps.validateEmail | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.code_format | cap.services.dictionary.services.create.steps.validate, feature.flows.dictionary.operations.create.steps.create, feature.flows.dictionary.operations.create.steps.validate | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.name_length | cap.services.dictionary.services.create.steps.validate, cap.services.dictionary.services.update.steps.validate, feature.flows.dictionary.operations.create.steps.validate, feature.flows.dictionary.operations.update.steps.update, feature.flows.dictionary.operations.update.steps.validate | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.color_format | cap.services.dictionary.services.create.steps.validate, cap.services.dictionary.services.update.steps.validate, feature.flows.dictionary.operations.create.steps.validate, feature.flows.dictionary.operations.update.steps.validate | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.visible_only | cap.services.dictionary.services.get.steps.check, cap.services.dictionary.services.get_by_id.steps.check, cap.services.dictionary.services.list_children.steps.paginate, cap.services.dictionary.services.list_roots.steps.paginate, feature.flows.dictionary.operations.children.steps.children, feature.flows.dictionary.operations.get.steps.get, feature.flows.dictionary.operations.get_by_code.steps.get, feature.flows.dictionary.operations.list.steps.list | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.move_acyclic | cap.services.dictionary.services.move.steps.validate_cycle, feature.flows.dictionary.operations.move.steps.move | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.status_transition | cap.services.dictionary.services.set_status.steps.validate, feature.flows.dictionary.operations.set_status.steps.set_status | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.delete_has_children | cap.services.dictionary.services.delete.steps.check_children, feature.flows.dictionary.operations.delete.steps.delete | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.import_codes_unique | cap.services.dictionary.services.import.steps.validate_import, feature.flows.dictionary.operations.import.steps.import | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.paging_format | feature.flows.dictionary.operations.list.steps.validatePaging | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.children_input_format | feature.flows.dictionary.operations.children.steps.validateChildrenInput | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.dictionary_id_format | feature.flows.dictionary.operations.delete.steps.validateDictionaryId, feature.flows.dictionary.operations.get.steps.validateDictionaryId, feature.flows.dictionary.operations.update.steps.validateDictionaryInput | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.dictionary_code_format | feature.flows.dictionary.operations.get_by_code.steps.validateDictionaryCode | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.dictionary_input_format | feature.flows.dictionary.operations.create.steps.validateDictionaryInput | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.dictionary_update_format | feature.flows.dictionary.operations.update.steps.validateDictionaryInput | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.status_input_format | feature.flows.dictionary.operations.set_status.steps.validateStatus | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.move_target_format | feature.flows.dictionary.operations.move.steps.validateMoveTarget | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.import_input_format | feature.flows.dictionary.operations.import.steps.validateImportInput | 0 | 0 | 0 |

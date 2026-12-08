@@ -674,26 +674,16 @@ func (c *Checker) parseInputMap(v any, rel, stepID, where string) map[string]any
 
 // checkStepEvents 校验 kind=events 的唯一事件引用与 payload 映射。
 func (c *Checker) checkStepEvents(step map[string]any, input map[string]any, rel, stepID string, eventIDs map[string]bool, tc stepTypeContext) {
-	items, ok := asList2(step["events"])
-	if !ok {
+	refs := stringList(step["events"])
+	if len(refs) == 0 {
 		c.rulef("service-step-target", "%s: step %s kind=events requires events", rel, stepID)
 		return
 	}
-	if len(items) == 0 {
-		return // 空列表由 schema.min_items 报出
-	}
-	refs := make([]string, 0, len(items))
 	seen := map[string]bool{}
 	union := map[string]eventField{}
-	for _, raw := range items {
-		item, _ := asMap(raw)
-		if item == nil {
-			c.rulef("service-step-shape", "%s: step %s events item must be an object", rel, stepID)
-			continue
-		}
-		ref, _ := item["ref"].(string)
+	for _, ref := range refs {
 		if ref == "" {
-			c.rulef("service-step-shape", "%s: step %s events item requires ref", rel, stepID)
+			c.rulef("service-step-shape", "%s: step %s events item must be a non-empty event ID", rel, stepID)
 			continue
 		}
 		if seen[ref] {

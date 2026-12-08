@@ -18,7 +18,7 @@ info:
   clients: [web-admin]
   params: {}
   returns: {}
-  routes: {inbound: [], outbound: []}
+  routes: {entry: [], exit: [], nav: [], overlay: []}
   topics: []
   inits: []
 `)
@@ -27,20 +27,24 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: ["x"]
+not_found: feature.pages.missing
 redirects:
   - { from: /, to: /account }
-not_found: feature.pages.missing
 web-admin:
-  - {id: account_list, path: /account, page: feature.pages.account_list}
-  - {id: missing, path: /missing, page: feature.pages.missing}
-  - {id: shape_a, path: /account/:id, page: feature.pages.account_list}
-  - {id: shape_b, path: /account/:name, page: feature.pages.account_list}
-  - {id: repeated, path: /repeated/:id/:id, page: feature.pages.account_list}
+  - {title: "账号列表", id: account_list, path: /account, page: feature.pages.account_list}
+  - {title: "x", id: missing, path: /missing, page: feature.pages.missing}
+  - {title: "x", id: shape_a, path: /account/:id, page: feature.pages.account_list}
+  - {title: "x", id: shape_b, path: /account/:name, page: feature.pages.account_list}
+  - {title: "x", id: repeated, path: /repeated/:id/:id, page: feature.pages.account_list}
 web-other:
-  - {id: orphan, path: /orphan, page: feature.pages.missing}
+  - {title: "x", id: orphan, path: /orphan, page: feature.pages.missing}
 `)
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
   web-admin: { kind: web, routes: feature.routes }
+`)
+	writeCapFile(t, root, "contracts/platform/clients.yaml", `clients:
+  web-admin: { kind: web, app: web-admin }
+  web-other: { kind: web, app: web-other }
 `)
 	copyMeta(t, root, "feature.routes")
 	copyMeta(t, root, "feature.pages")
@@ -48,7 +52,7 @@ web-other:
 	c.checkFeatureRoutes()
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
-		"client web-other must be a project.yaml web app",
+		"client web-other must be a project.yaml web app with routes=feature.routes",
 		"unknown page feature.pages.missing",
 		"unknown not_found page feature.pages.missing",
 		"route pattern /account/:name collides with /account/:id",
@@ -296,7 +300,8 @@ route: null
 fields:
   - { name: password, widget: string, minLength: 6 }
 `)
-	writeCapFile(t, root, "contracts/platform/http_conventions.yaml", `clients: [admin]
+	writeCapFile(t, root, "contracts/platform/clients.yaml", `clients:
+  admin: { kind: api, app: admin }
 `)
 	writeCapFile(t, root, "contracts/platform/security/auth_policy.yaml", `token:
   persistence: data.tables.missing

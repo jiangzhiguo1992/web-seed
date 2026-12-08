@@ -41,7 +41,7 @@ var sharedFiles = map[string]bool{
 	"targets.go": true, "typevocab.go": true, "util.go": true, "validate.go": true, "when.go": true,
 	"step_fields.go":   true,
 	"widget_order.go":  true,
-	"pages_support.go": true, "topics.go": true,
+	"pages_support.go": true, "topics.go": true, "clients.go": true, "flow_ops.go": true,
 }
 
 // TestCheckerFilesAreClassified 防止新增 checker 文件绕过领域归属。

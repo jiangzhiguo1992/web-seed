@@ -502,11 +502,11 @@ func TestRenderPage(t *testing.T) {
 		t.Fatalf("info = %#v, want note_list/备注列表页", info)
 	}
 	refs, _ := info["routes"].(map[string]any)
-	if _, ok := refs["inbound"].([]any); !ok {
-		t.Fatalf("info.routes.inbound missing: %#v", info["refs"])
+	if _, ok := refs["entry"].([]any); !ok {
+		t.Fatalf("info.routes.entry missing: %#v", info["refs"])
 	}
-	if _, ok := refs["outbound"].([]any); !ok {
-		t.Fatalf("info.routes.outbound missing: %#v", info["refs"])
+	if _, ok := refs["exit"].([]any); !ok {
+		t.Fatalf("info.routes.exit missing: %#v", info["refs"])
 	}
 	if params, ok := info["params"].(map[string]any); !ok || len(params) != 0 {
 		t.Fatalf("info.params must be an empty map: %#v", info["params"])

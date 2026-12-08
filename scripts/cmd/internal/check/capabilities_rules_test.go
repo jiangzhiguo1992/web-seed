@@ -414,12 +414,13 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-subjects:
-  - { entity: data.entities.x, field: status }
+enums: data.enums.x.enums.x_status
 states:
   values: [pending, active, deleted]
   initial: pending
   final: [deleted]
+subjects:
+  - { entity: data.entities.x, field: status }
 create:
   requires: [ ]
   implemented_by: [cap.services.x.services.create.steps.create]
@@ -483,12 +484,13 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-subjects:
-  - { entity: data.entities.x, field: status }
+enums: data.enums.x.enums.x_status
 states:
   values: [active]
   initial: active
   final: [active]
+subjects:
+  - { entity: data.entities.x, field: status }
 create:
   requires: []
   implemented_by: []
@@ -820,7 +822,11 @@ shared:
 
 func TestProjectApps(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/http_conventions.yaml", `clients: [admin]`)
+	writeCapFile(t, root, "contracts/platform/clients.yaml", `clients:
+  admin: { kind: api, app: good }
+  user: { kind: api, app: user }
+  web-admin: { kind: web, app: web, apis: [admin] }
+`)
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
   good:
     kind: api
@@ -836,6 +842,11 @@ func TestProjectApps(t *testing.T) {
     client: admin
     timeout_ms: 0
     generated: { spec: generated/openapi/invalid.yaml }
+  user:
+    kind: api
+    client: user
+    timeout_ms: 5000
+    generated: { spec: generated/openapi/user.yaml }
   web:
     kind: web
     generated: { spec: ignored }
@@ -843,7 +854,7 @@ func TestProjectApps(t *testing.T) {
 	c := &Checker{root: root}
 	c.checkProjectApps()
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "app missing_client requires client") || !strings.Contains(got, "app invalid_timeout timeout_ms must be a positive integer") {
+	if !strings.Contains(got, "app missing_client requires client") || !strings.Contains(got, "app invalid_timeout timeout_ms must be a positive integer") || !strings.Contains(got, "[http-client]") || !strings.Contains(got, "[http-version]") {
 		t.Fatalf("project app errors not reported: %v", c.errs)
 	}
 	if strings.Contains(got, "app good") || strings.Contains(got, "app web") {
@@ -1096,12 +1107,13 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-subjects:
-  - { entity: data.entities.x, field: status }
+enums: data.enums.x.enums.x_status
 states:
   values: [pending, active, deleted]
   initial: pending
   final: [deleted]
+subjects:
+  - { entity: data.entities.x, field: status }
 create:
   requires: [ ]
   implemented_by: [cap.services.x.services.create.steps.create]
@@ -1189,12 +1201,13 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-subjects:
-  - { entity: data.entities.x, field: status }
+enums: data.enums.x.enums.x_status
 states:
   values: [pending, active]
   initial: pending
   final: [ ]
+subjects:
+  - { entity: data.entities.x, field: status }
 create:
   requires: [ ]
   implemented_by: [cap.services.x.services.create.steps.create]
@@ -1258,12 +1271,13 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-subjects:
-  - { entity: data.entities.x, field: status }
+enums: data.enums.x.enums.x_status
 states:
   values: [active]
   initial: active
   final: [active]
+subjects:
+  - { entity: data.entities.x, field: status }
 create:
   requires: [ ]
   implemented_by: [cap.services.x.services.create.steps.create]
@@ -1386,11 +1400,12 @@ owner_module: account
 schema_version: 1
 stability: draft
 do_not: []
-subjects:
-  - { entity: data.entities.account, field: status }
+enums: data.enums.x.enums.x_status
 states:
   values: [active]
   initial: active
+subjects:
+  - { entity: data.entities.account, field: status }
 `
 	}
 	writeCapFile(t, root, "contracts/capabilities/lifecycles/a.yaml", body("cap.lifecycles.a", "a"))
@@ -1649,9 +1664,7 @@ dispatches:
   - id: send
     summary: "x"
     payload:
-      kind: _types.schemas.object
-      properties:
-        - { id: order_id, schema: { type: _types.basics.integer }, required: true, description: "id" }
+      - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
     service: cap.services.x.services.send
     emitted_by: [ cap.services.x.services.issue ]
     delay: 30m
@@ -1712,7 +1725,7 @@ func TestCheckStepEventsAcceptsDispatch(t *testing.T) {
 	c := &Checker{eventPayloads: map[string]map[string]eventField{
 		"cap.events.x.topics.send": {"order_id": {typ: "_types.basics.integer", required: true}},
 	}}
-	step := map[string]any{"events": []any{map[string]any{"ref": "cap.events.x.topics.send"}}}
+	step := map[string]any{"events": []any{"cap.events.x.topics.send"}}
 	input := map[string]any{"order_id": "params.order_id"}
 	c.checkStepEvents(step, input, "x.yaml", "emit", map[string]bool{"cap.events.x.topics.send": true}, stepTypeContext{})
 	if len(c.errs) != 0 {
@@ -2955,7 +2968,6 @@ paths:
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
-		"does not reference service cap.services.x.services.get",
 		"[http-consumer]",
 		"[http-default-errors]",
 		"[http-retry-after]",
@@ -3634,8 +3646,7 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-subjects:
-  - { entity: data.entities.x, field: status }
+enums: data.enums.x.enums.x_status
 states:
   values: [pending, active]
   initial: pending

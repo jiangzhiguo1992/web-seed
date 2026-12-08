@@ -74,11 +74,12 @@ flows:
           - id: feature.flows.account.rules.filter_format
             summary: 状态筛选与分页参数必须合法
             used_by:
-              - feature.flows.account.operations.browse
+              - feature.flows.account.operations.browse.steps.validateFilters
           - id: feature.flows.account.rules.visible_only
             summary: 账号列表只返回未删除账号
             used_by:
-              - feature.flows.account.operations.browse
+              - cap.services.account.services.list.steps.paginate
+              - feature.flows.account.operations.browse.steps.list
         steps:
           - id: validateFilters
             kind: frontend
@@ -88,8 +89,7 @@ flows:
                   - self
           - id: list
             kind: backend
-            protocols:
-              - cap.protocols.http.account.paths./admin.get
+            protocol: cap.protocols.http.account.paths./admin.get
             rules:
               - rule: feature.flows.account.rules.visible_only
                 implemented_by:
@@ -113,11 +113,11 @@ flows:
               - effect: navigate
                 route: feature.routes.web-admin.account_detail
             on_error:
+              - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+                ui: field
               - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
                 ui: field
               - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
-                ui: field
-              - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
                 ui: field
         apis:
           - id: cap.protocols.http.account.paths./admin.post
@@ -188,29 +188,36 @@ flows:
           - id: feature.flows.account.rules.number_format
             summary: 账号编号只允许字母、数字、下划线和短横线，长度 4–64
             used_by:
-              - feature.flows.account.operations.create
+              - cap.services.account.services.create.steps.validate
+              - feature.flows.account.operations.create.steps.create
+              - feature.flows.account.operations.create.steps.validateForm
           - id: feature.flows.account.rules.nickname_length
             summary: 昵称长度 1–100
             used_by:
-              - feature.flows.account.operations.create
-              - feature.flows.account.operations.update
+              - cap.services.account.services.create.steps.validate
+              - cap.services.account.services.update.steps.validate
+              - feature.flows.account.operations.create.steps.validate
+              - feature.flows.account.operations.create.steps.validateForm
+              - feature.flows.account.operations.update.steps.validate
+              - feature.flows.account.operations.update.steps.validateForm
           - id: feature.flows.account.rules.user_id_optional
             summary: 关联用户 ID 可选；未提供时跳过用户校验
             used_by:
-              - feature.flows.account.operations.create
+              - feature.flows.account.operations.create.steps.choose_user
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
             used_by:
-              - feature.flows.account.operations.activate
-              - feature.flows.account.operations.create
-              - feature.flows.account.operations.delete
-              - feature.flows.account.operations.suspend
-              - feature.flows.account.operations.update
-              - feature.flows.account.operations.view
+              - feature.flows.account.operations.activate.steps.validateAccountId
+              - feature.flows.account.operations.create.steps.validateUser
+              - feature.flows.account.operations.delete.steps.validateAccountId
+              - feature.flows.account.operations.suspend.steps.validateAccountId
+              - feature.flows.account.operations.update.steps.validateForm
+              - feature.flows.account.operations.view.steps.validateId
           - id: feature.flows.account.rules.number_unique
             summary: 未删除账号内编号唯一
             used_by:
-              - feature.flows.account.operations.create
+              - cap.services.account.services.create.steps.check_unique
+              - feature.flows.account.operations.create.steps.validate
         steps:
           - id: validateForm
             kind: frontend
@@ -252,17 +259,16 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
                 sources:
-                  - cap.services.account.services.create.steps.validate
+                  - cap.protocols.http.account.paths./admin.post.response.422
               - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
                 sources:
-                  - cap.services.account.services.create.steps.validate
+                  - cap.protocols.http.account.paths./admin.post.response.422
               - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
                 sources:
-                  - cap.services.account.services.create.steps.check_unique
+                  - cap.protocols.http.account.paths./admin.post.response.409
           - id: create
             kind: backend
-            protocols:
-              - cap.protocols.http.account.paths./admin.post
+            protocol: cap.protocols.http.account.paths./admin.post
             rules:
               - rule: feature.flows.account.rules.number_format
                 implemented_by:
@@ -270,14 +276,13 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
                 sources:
-                  - cap.services.account.services.create.steps.validate
+                  - cap.protocols.http.account.paths./admin.post.response.422
               - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
                 sources:
-                  - cap.services.account.services.create.steps.validate
+                  - cap.protocols.http.account.paths./admin.post.response.422
               - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
                 sources:
-                  - cap.services.account.services.create.steps.check_unique
-                  - cap.services.account.services.create.steps.create_account
+                  - cap.protocols.http.account.paths./admin.post.response.409
       - id: view
         summary: 查看账号详情
         triggers:
@@ -342,17 +347,21 @@ flows:
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
             used_by:
-              - feature.flows.account.operations.activate
-              - feature.flows.account.operations.create
-              - feature.flows.account.operations.delete
-              - feature.flows.account.operations.suspend
-              - feature.flows.account.operations.update
-              - feature.flows.account.operations.view
+              - feature.flows.account.operations.activate.steps.validateAccountId
+              - feature.flows.account.operations.create.steps.validateUser
+              - feature.flows.account.operations.delete.steps.validateAccountId
+              - feature.flows.account.operations.suspend.steps.validateAccountId
+              - feature.flows.account.operations.update.steps.validateForm
+              - feature.flows.account.operations.view.steps.validateId
           - id: feature.flows.account.rules.self_only
             summary: 非管理员只能查看和修改自己的账号
             used_by:
-              - feature.flows.account.operations.update
-              - feature.flows.account.operations.view
+              - cap.services.account.services.get.steps.load
+              - cap.services.account.services.update.steps.validate
+              - feature.flows.account.operations.update.steps.authorize
+              - feature.flows.account.operations.update.steps.update
+              - feature.flows.account.operations.view.steps.authorize
+              - feature.flows.account.operations.view.steps.read
         steps:
           - id: validateId
             kind: frontend
@@ -362,8 +371,7 @@ flows:
                   - self
           - id: read
             kind: backend
-            protocols:
-              - cap.protocols.http.account.paths./admin/{id}.get
+            protocol: cap.protocols.http.account.paths./admin/{id}.get
             rules:
               - rule: feature.flows.account.rules.self_only
                 implemented_by:
@@ -371,10 +379,10 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 sources:
-                  - cap.services.account.services.get.steps.load
+                  - cap.protocols.http.account.paths./admin/{id}.get.response.404
               - error: platform.errors.common.errors.COMMON_FORBIDDEN
                 sources:
-                  - cap.services.account.services.get.steps.load
+                  - cap.protocols.http.account.paths./admin/{id}.get.response.403
           - id: authorize
             kind: backend
             rules:
@@ -384,10 +392,10 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 sources:
-                  - cap.services.account.services.get.steps.load
+                  - cap.protocols.http.account.paths./admin/{id}.get.response.404
               - error: platform.errors.common.errors.COMMON_FORBIDDEN
                 sources:
-                  - cap.services.account.services.get.steps.load
+                  - cap.protocols.http.account.paths./admin/{id}.get.response.403
       - id: update
         summary: 更新账号资料
         triggers:
@@ -402,12 +410,12 @@ flows:
                   - name: nickname
                     from: form.nickname
             on_error:
-              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
-                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: alert
               - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
                 ui: field
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                ui: alert
               - error: platform.errors.common.errors.COMMON_FORBIDDEN
                 ui: alert
         apis:
@@ -466,27 +474,37 @@ flows:
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
             used_by:
-              - feature.flows.account.operations.activate
-              - feature.flows.account.operations.create
-              - feature.flows.account.operations.delete
-              - feature.flows.account.operations.suspend
-              - feature.flows.account.operations.update
-              - feature.flows.account.operations.view
+              - feature.flows.account.operations.activate.steps.validateAccountId
+              - feature.flows.account.operations.create.steps.validateUser
+              - feature.flows.account.operations.delete.steps.validateAccountId
+              - feature.flows.account.operations.suspend.steps.validateAccountId
+              - feature.flows.account.operations.update.steps.validateForm
+              - feature.flows.account.operations.view.steps.validateId
           - id: feature.flows.account.rules.nickname_length
             summary: 昵称长度 1–100
             used_by:
-              - feature.flows.account.operations.create
-              - feature.flows.account.operations.update
+              - cap.services.account.services.create.steps.validate
+              - cap.services.account.services.update.steps.validate
+              - feature.flows.account.operations.create.steps.validate
+              - feature.flows.account.operations.create.steps.validateForm
+              - feature.flows.account.operations.update.steps.validate
+              - feature.flows.account.operations.update.steps.validateForm
           - id: feature.flows.account.rules.self_only
             summary: 非管理员只能查看和修改自己的账号
             used_by:
-              - feature.flows.account.operations.update
-              - feature.flows.account.operations.view
+              - cap.services.account.services.get.steps.load
+              - cap.services.account.services.update.steps.validate
+              - feature.flows.account.operations.update.steps.authorize
+              - feature.flows.account.operations.update.steps.update
+              - feature.flows.account.operations.view.steps.authorize
+              - feature.flows.account.operations.view.steps.read
           - id: feature.flows.account.rules.deleted_cannot_modify
             summary: 已软删账号不可修改、不可再次删除
             used_by:
-              - feature.flows.account.operations.delete
-              - feature.flows.account.operations.update
+              - cap.services.account.services.delete.steps.check
+              - cap.services.account.services.update.steps.validate
+              - feature.flows.account.operations.delete.steps.delete
+              - feature.flows.account.operations.update.steps.authorize
         steps:
           - id: validateForm
             kind: frontend
@@ -513,16 +531,16 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 sources:
-                  - cap.services.account.services.update.steps.validate
+                  - cap.protocols.http.account.paths./admin/{id}.patch.response.409
               - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
                 sources:
-                  - cap.services.account.services.update.steps.validate
+                  - cap.protocols.http.account.paths./admin/{id}.patch.response.422
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 sources:
-                  - cap.services.account.services.update.steps.validate
+                  - cap.protocols.http.account.paths./admin/{id}.patch.response.404
               - error: platform.errors.common.errors.COMMON_FORBIDDEN
                 sources:
-                  - cap.services.account.services.update.steps.validate
+                  - cap.protocols.http.account.paths./admin/{id}.patch.response.403
           - id: validate
             kind: backend
             rules:
@@ -532,20 +550,19 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 sources:
-                  - cap.services.account.services.update.steps.validate
+                  - cap.protocols.http.account.paths./admin/{id}.patch.response.409
               - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
                 sources:
-                  - cap.services.account.services.update.steps.validate
+                  - cap.protocols.http.account.paths./admin/{id}.patch.response.422
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 sources:
-                  - cap.services.account.services.update.steps.validate
+                  - cap.protocols.http.account.paths./admin/{id}.patch.response.404
               - error: platform.errors.common.errors.COMMON_FORBIDDEN
                 sources:
-                  - cap.services.account.services.update.steps.validate
+                  - cap.protocols.http.account.paths./admin/{id}.patch.response.403
           - id: update
             kind: backend
-            protocols:
-              - cap.protocols.http.account.paths./admin/{id}.patch
+            protocol: cap.protocols.http.account.paths./admin/{id}.patch
             rules:
               - rule: feature.flows.account.rules.self_only
                 implemented_by:
@@ -553,16 +570,16 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 sources:
-                  - cap.services.account.services.update.steps.validate
+                  - cap.protocols.http.account.paths./admin/{id}.patch.response.409
               - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
                 sources:
-                  - cap.services.account.services.update.steps.validate
+                  - cap.protocols.http.account.paths./admin/{id}.patch.response.422
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 sources:
-                  - cap.services.account.services.update.steps.validate
+                  - cap.protocols.http.account.paths./admin/{id}.patch.response.404
               - error: platform.errors.common.errors.COMMON_FORBIDDEN
                 sources:
-                  - cap.services.account.services.update.steps.validate
+                  - cap.protocols.http.account.paths./admin/{id}.patch.response.403
       - id: activate
         summary: 激活或解封账号
         triggers:
@@ -575,12 +592,12 @@ flows:
                   - name: id
                     from: route.params.id
             on_error:
-              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
-                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 ui: toast
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                ui: alert
           - page: feature.pages.account_list
             action: activate
             calls:
@@ -590,11 +607,11 @@ flows:
                   - name: id
                     from: row.id
             on_error:
-              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
-                ui: toast
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: toast
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                ui: toast
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 ui: toast
         apis:
           - id: cap.protocols.http.account.paths./admin/{id}/activate.post
@@ -656,16 +673,18 @@ flows:
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
             used_by:
-              - feature.flows.account.operations.activate
-              - feature.flows.account.operations.create
-              - feature.flows.account.operations.delete
-              - feature.flows.account.operations.suspend
-              - feature.flows.account.operations.update
-              - feature.flows.account.operations.view
+              - feature.flows.account.operations.activate.steps.validateAccountId
+              - feature.flows.account.operations.create.steps.validateUser
+              - feature.flows.account.operations.delete.steps.validateAccountId
+              - feature.flows.account.operations.suspend.steps.validateAccountId
+              - feature.flows.account.operations.update.steps.validateForm
+              - feature.flows.account.operations.view.steps.validateId
           - id: feature.flows.account.rules.activate_requires_pending_or_suspended
             summary: 只有 pending 或 suspended 账号可以激活
             used_by:
-              - feature.flows.account.operations.activate
+              - cap.services.account.services.activate.steps.check
+              - feature.flows.account.operations.activate.steps.activate
+              - feature.flows.account.operations.activate.steps.guard
         steps:
           - id: validateAccountId
             kind: frontend
@@ -682,17 +701,16 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 sources:
-                  - cap.services.account.services.activate.steps.check
+                  - cap.protocols.http.account.paths./admin/{id}/activate.post.response.409
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 sources:
-                  - cap.services.account.services.activate.steps.check
+                  - cap.protocols.http.account.paths./admin/{id}/activate.post.response.409
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 sources:
-                  - cap.services.account.services.activate.steps.check
+                  - cap.protocols.http.account.paths./admin/{id}/activate.post.response.404
           - id: activate
             kind: backend
-            protocols:
-              - cap.protocols.http.account.paths./admin/{id}/activate.post
+            protocol: cap.protocols.http.account.paths./admin/{id}/activate.post
             rules:
               - rule: feature.flows.account.rules.activate_requires_pending_or_suspended
                 implemented_by:
@@ -700,14 +718,13 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 sources:
-                  - cap.services.account.services.activate.steps.check
+                  - cap.protocols.http.account.paths./admin/{id}/activate.post.response.409
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 sources:
-                  - cap.services.account.services.activate.steps.check
-                  - cap.services.account.services.activate.steps.set_account_status
+                  - cap.protocols.http.account.paths./admin/{id}/activate.post.response.409
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 sources:
-                  - cap.services.account.services.activate.steps.check
+                  - cap.protocols.http.account.paths./admin/{id}/activate.post.response.404
       - id: suspend
         summary: 封禁账号
         triggers:
@@ -722,12 +739,12 @@ flows:
                   - name: reason
                     from: form.reason
             on_error:
-              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
-                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 ui: toast
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                ui: alert
         apis:
           - id: cap.protocols.http.account.paths./admin/{id}/suspend.post
             method: POST
@@ -786,16 +803,18 @@ flows:
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
             used_by:
-              - feature.flows.account.operations.activate
-              - feature.flows.account.operations.create
-              - feature.flows.account.operations.delete
-              - feature.flows.account.operations.suspend
-              - feature.flows.account.operations.update
-              - feature.flows.account.operations.view
+              - feature.flows.account.operations.activate.steps.validateAccountId
+              - feature.flows.account.operations.create.steps.validateUser
+              - feature.flows.account.operations.delete.steps.validateAccountId
+              - feature.flows.account.operations.suspend.steps.validateAccountId
+              - feature.flows.account.operations.update.steps.validateForm
+              - feature.flows.account.operations.view.steps.validateId
           - id: feature.flows.account.rules.suspend_requires_active
             summary: 只有 active 账号可以封禁
             used_by:
-              - feature.flows.account.operations.suspend
+              - cap.services.account.services.suspend.steps.check
+              - feature.flows.account.operations.suspend.steps.guard
+              - feature.flows.account.operations.suspend.steps.suspend
         steps:
           - id: validateAccountId
             kind: frontend
@@ -812,17 +831,16 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 sources:
-                  - cap.services.account.services.suspend.steps.check
+                  - cap.protocols.http.account.paths./admin/{id}/suspend.post.response.409
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 sources:
-                  - cap.services.account.services.suspend.steps.check
+                  - cap.protocols.http.account.paths./admin/{id}/suspend.post.response.409
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 sources:
-                  - cap.services.account.services.suspend.steps.check
+                  - cap.protocols.http.account.paths./admin/{id}/suspend.post.response.404
           - id: suspend
             kind: backend
-            protocols:
-              - cap.protocols.http.account.paths./admin/{id}/suspend.post
+            protocol: cap.protocols.http.account.paths./admin/{id}/suspend.post
             rules:
               - rule: feature.flows.account.rules.suspend_requires_active
                 implemented_by:
@@ -830,14 +848,13 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 sources:
-                  - cap.services.account.services.suspend.steps.check
+                  - cap.protocols.http.account.paths./admin/{id}/suspend.post.response.409
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 sources:
-                  - cap.services.account.services.suspend.steps.check
-                  - cap.services.account.services.suspend.steps.set_account_status
+                  - cap.protocols.http.account.paths./admin/{id}/suspend.post.response.409
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 sources:
-                  - cap.services.account.services.suspend.steps.check
+                  - cap.protocols.http.account.paths./admin/{id}/suspend.post.response.404
       - id: delete
         summary: 软删账号
         triggers:
@@ -852,11 +869,11 @@ flows:
             effects:
               - effect: close_self
             on_error:
-              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
-                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                ui: alert
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 ui: alert
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 ui: alert
@@ -872,11 +889,11 @@ flows:
               - effect: navigate
                 route: feature.routes.web-admin.account_list
             on_error:
+              - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 ui: toast
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
-                ui: alert
-              - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: alert
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 ui: alert
@@ -889,11 +906,11 @@ flows:
                   - name: id
                     from: row.id
             on_error:
-              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
-                ui: toast
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: toast
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                ui: toast
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 ui: toast
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 ui: alert
@@ -1124,33 +1141,58 @@ flows:
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
             used_by:
-              - feature.flows.account.operations.activate
-              - feature.flows.account.operations.create
-              - feature.flows.account.operations.delete
-              - feature.flows.account.operations.suspend
-              - feature.flows.account.operations.update
-              - feature.flows.account.operations.view
+              - feature.flows.account.operations.activate.steps.validateAccountId
+              - feature.flows.account.operations.create.steps.validateUser
+              - feature.flows.account.operations.delete.steps.validateAccountId
+              - feature.flows.account.operations.suspend.steps.validateAccountId
+              - feature.flows.account.operations.update.steps.validateForm
+              - feature.flows.account.operations.view.steps.validateId
           - id: feature.flows.account.rules.deleted_cannot_modify
             summary: 已软删账号不可修改、不可再次删除
             used_by:
-              - feature.flows.account.operations.delete
-              - feature.flows.account.operations.update
+              - cap.services.account.services.delete.steps.check
+              - cap.services.account.services.update.steps.validate
+              - feature.flows.account.operations.delete.steps.delete
+              - feature.flows.account.operations.update.steps.authorize
           - id: feature.flows.account.rules.delete_revokes_auth
             summary: 软删账号必须同时软删认证绑定并作废未消费验证体；已签发 JWT 由账号状态校验失效
             used_by:
-              - feature.flows.account.operations.delete
+              - cap.services.account.services.delete.steps.check
+              - feature.flows.account.operations.delete.steps.delete
           - id: feature.flows.account.rules.deleted_status_consistent
             summary: status=deleted 当且仅当 deleted_at 非空
             used_by:
-              - feature.flows.account.operations.delete
+              - cap.services.account.services.delete.steps.check
+              - feature.flows.account.operations.delete.steps.delete
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             summary: 已删除账号不可变更认证绑定
             used_by:
-              - feature.flows.account.operations.delete
-              - feature.flows.auth.operations.bind_email
-              - feature.flows.auth.operations.bind_password
-              - feature.flows.auth.operations.bind_phone
-              - feature.flows.auth.operations.verify_code
+              - cap.services.auth.services.bind_email.steps.check_account
+              - cap.services.auth.services.bind_email.steps.create_auth_email
+              - cap.services.auth.services.bind_email.steps.disable_email_status
+              - cap.services.auth.services.bind_email.steps.enable_email_status
+              - cap.services.auth.services.bind_email.steps.replace_create
+              - cap.services.auth.services.bind_email.steps.replace_soft_delete
+              - cap.services.auth.services.bind_password.steps.check_account
+              - cap.services.auth.services.bind_password.steps.create_auth_pwd
+              - cap.services.auth.services.bind_password.steps.disable_pwd_status
+              - cap.services.auth.services.bind_password.steps.enable_pwd_status
+              - cap.services.auth.services.bind_phone.steps.check_account
+              - cap.services.auth.services.bind_phone.steps.create_auth_phone
+              - cap.services.auth.services.bind_phone.steps.disable_phone_status
+              - cap.services.auth.services.bind_phone.steps.enable_phone_status
+              - cap.services.auth.services.bind_phone.steps.replace_create
+              - cap.services.auth.services.bind_phone.steps.replace_soft_delete
+              - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account
+              - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account
+              - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account
+              - cap.services.verification.services.verify.steps.apply_email_verified
+              - cap.services.verification.services.verify.steps.apply_phone_verified
+              - feature.flows.account.operations.delete.steps.delete
+              - feature.flows.auth.operations.bind_email.steps.validate
+              - feature.flows.auth.operations.bind_password.steps.validate
+              - feature.flows.auth.operations.bind_phone.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
         steps:
           - id: validateAccountId
             kind: frontend
@@ -1160,8 +1202,7 @@ flows:
                   - self
           - id: delete
             kind: backend
-            protocols:
-              - cap.protocols.http.account.paths./admin/{id}.delete
+            protocol: cap.protocols.http.account.paths./admin/{id}.delete
             rules:
               - rule: feature.flows.account.rules.deleted_cannot_modify
                 implemented_by:
@@ -1180,26 +1221,16 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 sources:
-                  - cap.services.account.services.delete.steps.check
-                  - cap.services.account.services.delete.steps.revoke_auth
-                  - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account
-                  - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account
-                  - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account
+                  - cap.protocols.http.account.paths./admin/{id}.delete.response.409
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 sources:
-                  - cap.services.account.services.delete.steps.check
-                  - cap.services.account.services.delete.steps.soft_delete_account
+                  - cap.protocols.http.account.paths./admin/{id}.delete.response.409
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 sources:
-                  - cap.services.account.services.delete.steps.check
+                  - cap.protocols.http.account.paths./admin/{id}.delete.response.404
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 sources:
-                  - cap.services.account.services.delete.steps.check
-                  - cap.services.account.services.delete.steps.revoke_auth
-                  - cap.services.auth.services.revoke_all_for_account.steps.revoke_tokens
-                  - cap.services.auth.services.revoke_all_for_account.steps.revoke_verifications
-                  - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
-                  - cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account
+                  - cap.protocols.http.account.paths./admin/{id}.delete.response.500
   - id: feature.flows.attachment
     summary: 附件功能流程
     pipelines:
@@ -1267,13 +1298,16 @@ flows:
           - id: feature.flows.attachment.rules.attachment_filter_format
             summary: 所有者与分页参数必须合法
             used_by:
-              - feature.flows.attachment.operations.list
+              - feature.flows.attachment.operations.list.steps.validateAttachmentFilter
           - id: feature.flows.attachment.rules.visible_only
             summary: 附件读取只返回未删除记录
             used_by:
-              - feature.flows.attachment.operations.delete
-              - feature.flows.attachment.operations.get
-              - feature.flows.attachment.operations.list
+              - cap.services.attachment.services.delete.steps.check
+              - cap.services.attachment.services.get.steps.check
+              - cap.services.attachment.services.list.steps.paginate
+              - feature.flows.attachment.operations.delete.steps.delete
+              - feature.flows.attachment.operations.get.steps.get
+              - feature.flows.attachment.operations.list.steps.list
         steps:
           - id: validateAttachmentFilter
             kind: frontend
@@ -1283,8 +1317,7 @@ flows:
                   - self
           - id: list
             kind: backend
-            protocols:
-              - cap.protocols.http.attachment.paths./admin.get
+            protocol: cap.protocols.http.attachment.paths./admin.get
             rules:
               - rule: feature.flows.attachment.rules.visible_only
                 implemented_by:
@@ -1334,17 +1367,20 @@ flows:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
             used_by:
-              - feature.flows.attachment.operations.complete
-              - feature.flows.attachment.operations.delete
-              - feature.flows.attachment.operations.download
-              - feature.flows.attachment.operations.fail
-              - feature.flows.attachment.operations.get
+              - feature.flows.attachment.operations.complete.steps.validateAttachmentId
+              - feature.flows.attachment.operations.delete.steps.validateAttachmentId
+              - feature.flows.attachment.operations.download.steps.validateAttachmentId
+              - feature.flows.attachment.operations.fail.steps.validateAttachmentId
+              - feature.flows.attachment.operations.get.steps.validateAttachmentId
           - id: feature.flows.attachment.rules.visible_only
             summary: 附件读取只返回未删除记录
             used_by:
-              - feature.flows.attachment.operations.delete
-              - feature.flows.attachment.operations.get
-              - feature.flows.attachment.operations.list
+              - cap.services.attachment.services.delete.steps.check
+              - cap.services.attachment.services.get.steps.check
+              - cap.services.attachment.services.list.steps.paginate
+              - feature.flows.attachment.operations.delete.steps.delete
+              - feature.flows.attachment.operations.get.steps.get
+              - feature.flows.attachment.operations.list.steps.list
         steps:
           - id: validateAttachmentId
             kind: frontend
@@ -1354,8 +1390,7 @@ flows:
                   - self
           - id: get
             kind: backend
-            protocols:
-              - cap.protocols.http.attachment.paths./admin/{id}.get
+            protocol: cap.protocols.http.attachment.paths./admin/{id}.get
             rules:
               - rule: feature.flows.attachment.rules.visible_only
                 implemented_by:
@@ -1363,7 +1398,7 @@ flows:
             errors:
               - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
                 sources:
-                  - cap.services.attachment.services.get.steps.check
+                  - cap.protocols.http.attachment.paths./admin/{id}.get.response.404
       - id: create_upload
         summary: 创建上传票据
         triggers:
@@ -1477,23 +1512,28 @@ flows:
           - id: feature.flows.attachment.rules.upload_metadata_format
             summary: 所有者表名、用途、文件名、MIME、大小与摘要必须合法
             used_by:
-              - feature.flows.attachment.operations.create_upload
+              - feature.flows.attachment.operations.create_upload.steps.validateUploadMetadata
           - id: feature.flows.attachment.rules.owner_table_format
             summary: owner_table_name 只允许物理表名格式
             used_by:
-              - feature.flows.attachment.operations.create_upload
+              - cap.services.attachment.services.create_upload.steps.validate
+              - feature.flows.attachment.operations.create_upload.steps.create
+              - feature.flows.attachment.operations.create_upload.steps.validate
           - id: feature.flows.attachment.rules.purpose_format
             summary: purpose 只允许小写字母、数字和下划线
             used_by:
-              - feature.flows.attachment.operations.create_upload
+              - cap.services.attachment.services.create_upload.steps.validate
+              - feature.flows.attachment.operations.create_upload.steps.validate
           - id: feature.flows.attachment.rules.size_non_negative
             summary: size_bytes 必须大于等于 0
             used_by:
-              - feature.flows.attachment.operations.create_upload
+              - cap.services.attachment.services.create_upload.steps.validate
+              - feature.flows.attachment.operations.create_upload.steps.validate
           - id: feature.flows.attachment.rules.sha256_format
             summary: sha256 为 64 位小写十六进制
             used_by:
-              - feature.flows.attachment.operations.create_upload
+              - cap.services.attachment.services.create_upload.steps.validate
+              - feature.flows.attachment.operations.create_upload.steps.validate
         steps:
           - id: validateUploadMetadata
             kind: frontend
@@ -1523,14 +1563,13 @@ flows:
             errors:
               - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
                 sources:
-                  - cap.services.attachment.services.create_upload.steps.validate
+                  - cap.protocols.http.attachment.paths./admin.post.response.422
               - error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
                 sources:
-                  - cap.services.attachment.services.create_upload.steps.validate
+                  - cap.protocols.http.attachment.paths./admin.post.response.409
           - id: create
             kind: backend
-            protocols:
-              - cap.protocols.http.attachment.paths./admin.post
+            protocol: cap.protocols.http.attachment.paths./admin.post
             rules:
               - rule: feature.flows.attachment.rules.owner_table_format
                 implemented_by:
@@ -1538,16 +1577,13 @@ flows:
             errors:
               - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
                 sources:
-                  - cap.services.attachment.services.create_upload.steps.create_attachment
-                  - cap.services.attachment.services.create_upload.steps.validate
+                  - cap.protocols.http.attachment.paths./admin.post.response.422
               - error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
                 sources:
-                  - cap.services.attachment.services.create_upload.steps.create_attachment
-                  - cap.services.attachment.services.create_upload.steps.validate
+                  - cap.protocols.http.attachment.paths./admin.post.response.409
               - error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
                 sources:
-                  - cap.services.attachment.services.create_upload.steps.create_attachment
-                  - cap.services.attachment.services.create_upload.steps.validate_owner
+                  - cap.protocols.http.attachment.paths./admin.post.response.422
       - id: complete
         summary: 完成上传
         triggers:
@@ -1567,12 +1603,12 @@ flows:
                 sources:
                   - download
             on_error:
-              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-                ui: alert
               - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
                 ui: inline
               - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
                 ui: inline
+              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                ui: alert
         apis:
           - id: cap.protocols.http.attachment.paths./admin/{id}/complete.post
             method: POST
@@ -1657,15 +1693,16 @@ flows:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
             used_by:
-              - feature.flows.attachment.operations.complete
-              - feature.flows.attachment.operations.delete
-              - feature.flows.attachment.operations.download
-              - feature.flows.attachment.operations.fail
-              - feature.flows.attachment.operations.get
+              - feature.flows.attachment.operations.complete.steps.validateAttachmentId
+              - feature.flows.attachment.operations.delete.steps.validateAttachmentId
+              - feature.flows.attachment.operations.download.steps.validateAttachmentId
+              - feature.flows.attachment.operations.fail.steps.validateAttachmentId
+              - feature.flows.attachment.operations.get.steps.validateAttachmentId
           - id: feature.flows.attachment.rules.complete_requires_uploading
             summary: 只有 uploading 状态的附件可以完成上传
             used_by:
-              - feature.flows.attachment.operations.complete
+              - cap.services.attachment.services.complete_upload.steps.check_status
+              - feature.flows.attachment.operations.complete.steps.complete
         steps:
           - id: validateAttachmentId
             kind: frontend
@@ -1675,8 +1712,7 @@ flows:
                   - self
           - id: complete
             kind: backend
-            protocols:
-              - cap.protocols.http.attachment.paths./admin/{id}/complete.post
+            protocol: cap.protocols.http.attachment.paths./admin/{id}/complete.post
             rules:
               - rule: feature.flows.attachment.rules.complete_requires_uploading
                 implemented_by:
@@ -1684,15 +1720,13 @@ flows:
             errors:
               - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
                 sources:
-                  - cap.services.attachment.services.complete_upload.steps.check_status
-                  - cap.services.attachment.services.complete_upload.steps.set_attachment_status
-                  - cap.services.attachment.services.complete_upload.steps.soft_delete_old
+                  - cap.protocols.http.attachment.paths./admin/{id}/complete.post.response.409
               - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
                 sources:
-                  - cap.services.attachment.services.complete_upload.steps.verify_object
+                  - cap.protocols.http.attachment.paths./admin/{id}/complete.post.response.422
               - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
                 sources:
-                  - cap.services.attachment.services.complete_upload.steps.check
+                  - cap.protocols.http.attachment.paths./admin/{id}/complete.post.response.404
       - id: download
         summary: 获取下载签名
         triggers:
@@ -1748,15 +1782,16 @@ flows:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
             used_by:
-              - feature.flows.attachment.operations.complete
-              - feature.flows.attachment.operations.delete
-              - feature.flows.attachment.operations.download
-              - feature.flows.attachment.operations.fail
-              - feature.flows.attachment.operations.get
+              - feature.flows.attachment.operations.complete.steps.validateAttachmentId
+              - feature.flows.attachment.operations.delete.steps.validateAttachmentId
+              - feature.flows.attachment.operations.download.steps.validateAttachmentId
+              - feature.flows.attachment.operations.fail.steps.validateAttachmentId
+              - feature.flows.attachment.operations.get.steps.validateAttachmentId
           - id: feature.flows.attachment.rules.download_requires_available
             summary: 只有 available 状态的附件可以签发下载 URL
             used_by:
-              - feature.flows.attachment.operations.download
+              - cap.services.attachment.services.get_download_url.steps.check_available
+              - feature.flows.attachment.operations.download.steps.download
         steps:
           - id: validateAttachmentId
             kind: frontend
@@ -1766,8 +1801,7 @@ flows:
                   - self
           - id: download
             kind: backend
-            protocols:
-              - cap.protocols.http.attachment.paths./admin/{id}/download.get
+            protocol: cap.protocols.http.attachment.paths./admin/{id}/download.get
             rules:
               - rule: feature.flows.attachment.rules.download_requires_available
                 implemented_by:
@@ -1775,10 +1809,10 @@ flows:
             errors:
               - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
                 sources:
-                  - cap.services.attachment.services.get_download_url.steps.check_available
+                  - cap.protocols.http.attachment.paths./admin/{id}/download.get.response.409
               - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
                 sources:
-                  - cap.services.attachment.services.get_download_url.steps.check
+                  - cap.protocols.http.attachment.paths./admin/{id}/download.get.response.404
       - id: delete
         summary: 软删附件
         triggers:
@@ -1794,10 +1828,10 @@ flows:
               - effect: navigate
                 route: feature.routes.web-admin.attachment_list
             on_error:
-              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-                ui: alert
               - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
                 ui: inline
+              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                ui: alert
           - page: feature.pages.attachment_list
             action: delete
             calls:
@@ -1811,9 +1845,9 @@ flows:
                 sources:
                   - list
             on_error:
-              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-                ui: toast
               - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+                ui: toast
+              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
                 ui: toast
         apis:
           - id: cap.protocols.http.attachment.paths./admin/{id}.delete
@@ -1866,17 +1900,20 @@ flows:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
             used_by:
-              - feature.flows.attachment.operations.complete
-              - feature.flows.attachment.operations.delete
-              - feature.flows.attachment.operations.download
-              - feature.flows.attachment.operations.fail
-              - feature.flows.attachment.operations.get
+              - feature.flows.attachment.operations.complete.steps.validateAttachmentId
+              - feature.flows.attachment.operations.delete.steps.validateAttachmentId
+              - feature.flows.attachment.operations.download.steps.validateAttachmentId
+              - feature.flows.attachment.operations.fail.steps.validateAttachmentId
+              - feature.flows.attachment.operations.get.steps.validateAttachmentId
           - id: feature.flows.attachment.rules.visible_only
             summary: 附件读取只返回未删除记录
             used_by:
-              - feature.flows.attachment.operations.delete
-              - feature.flows.attachment.operations.get
-              - feature.flows.attachment.operations.list
+              - cap.services.attachment.services.delete.steps.check
+              - cap.services.attachment.services.get.steps.check
+              - cap.services.attachment.services.list.steps.paginate
+              - feature.flows.attachment.operations.delete.steps.delete
+              - feature.flows.attachment.operations.get.steps.get
+              - feature.flows.attachment.operations.list.steps.list
         steps:
           - id: validateAttachmentId
             kind: frontend
@@ -1886,8 +1923,7 @@ flows:
                   - self
           - id: delete
             kind: backend
-            protocols:
-              - cap.protocols.http.attachment.paths./admin/{id}.delete
+            protocol: cap.protocols.http.attachment.paths./admin/{id}.delete
             rules:
               - rule: feature.flows.attachment.rules.visible_only
                 implemented_by:
@@ -1895,10 +1931,10 @@ flows:
             errors:
               - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
                 sources:
-                  - cap.services.attachment.services.delete.steps.soft_delete_attachment
+                  - cap.protocols.http.attachment.paths./admin/{id}.delete.response.409
               - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
                 sources:
-                  - cap.services.attachment.services.delete.steps.check
+                  - cap.protocols.http.attachment.paths./admin/{id}.delete.response.404
       - id: fail
         summary: 标记上传失败
         triggers:
@@ -1918,10 +1954,10 @@ flows:
                 sources:
                   - download
             on_error:
-              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-                ui: alert
               - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
                 ui: inline
+              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                ui: alert
         apis:
           - id: cap.protocols.http.attachment.paths./admin/{id}/fail.post
             method: POST
@@ -1980,15 +2016,16 @@ flows:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
             used_by:
-              - feature.flows.attachment.operations.complete
-              - feature.flows.attachment.operations.delete
-              - feature.flows.attachment.operations.download
-              - feature.flows.attachment.operations.fail
-              - feature.flows.attachment.operations.get
+              - feature.flows.attachment.operations.complete.steps.validateAttachmentId
+              - feature.flows.attachment.operations.delete.steps.validateAttachmentId
+              - feature.flows.attachment.operations.download.steps.validateAttachmentId
+              - feature.flows.attachment.operations.fail.steps.validateAttachmentId
+              - feature.flows.attachment.operations.get.steps.validateAttachmentId
           - id: feature.flows.attachment.rules.fail_requires_uploading
             summary: 只有 uploading 状态的附件可以标记上传失败
             used_by:
-              - feature.flows.attachment.operations.fail
+              - cap.services.attachment.services.fail_upload.steps.check_status
+              - feature.flows.attachment.operations.fail.steps.fail
         steps:
           - id: validateAttachmentId
             kind: frontend
@@ -1998,8 +2035,7 @@ flows:
                   - self
           - id: fail
             kind: backend
-            protocols:
-              - cap.protocols.http.attachment.paths./admin/{id}/fail.post
+            protocol: cap.protocols.http.attachment.paths./admin/{id}/fail.post
             rules:
               - rule: feature.flows.attachment.rules.fail_requires_uploading
                 implemented_by:
@@ -2007,11 +2043,10 @@ flows:
             errors:
               - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
                 sources:
-                  - cap.services.attachment.services.fail_upload.steps.check_status
-                  - cap.services.attachment.services.fail_upload.steps.set_attachment_status
+                  - cap.protocols.http.attachment.paths./admin/{id}/fail.post.response.409
               - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
                 sources:
-                  - cap.services.attachment.services.fail_upload.steps.check
+                  - cap.protocols.http.attachment.paths./admin/{id}/fail.post.response.404
   - id: feature.flows.auth
     summary: 认证功能流程
     pipelines:
@@ -2060,12 +2095,12 @@ flows:
                 ui: field
               - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
                 ui: field
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                ui: alert
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
                 ui: inline
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
                 ui: field
-              - error: platform.errors.common.errors.COMMON_INTERNAL
-                ui: alert
         apis:
           - id: cap.protocols.http.auth.paths./verification/send.post
             method: POST
@@ -2264,41 +2299,60 @@ flows:
           - id: feature.flows.auth.rules.verification_target_format
             summary: 验证目标必须符合 auth_type 对应的手机号或邮箱格式
             used_by:
-              - feature.flows.auth.operations.send_code
+              - feature.flows.auth.operations.send_code.steps.validateTarget
           - id: feature.flows.auth.rules.verification_target_normalization
             summary: target 用于解析 auth_id，写入前按 auth_type 归一化
             used_by:
-              - feature.flows.auth.operations.send_code
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.send.steps.normalize_target
+              - cap.services.verification.services.send.steps.resolve_auth_id
+              - cap.services.verification.services.verify.steps.resolve_auth_id
+              - feature.flows.auth.operations.send_code.steps.normalize
+              - feature.flows.auth.operations.send_code.steps.send
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_no_enumeration
             summary: 发送/校验失败不枚举账号或认证绑定是否存在
             used_by:
-              - feature.flows.auth.operations.send_code
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.send.steps.resolve_auth_id
+              - cap.services.verification.services.verify.steps.check
+              - feature.flows.auth.operations.send_code.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_register_account
             summary: 注册验证必须携带 pending account ID
             used_by:
-              - feature.flows.auth.operations.send_code
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.send.steps.resolve_auth_id
+              - cap.services.verification.services.verify.steps.check
+              - feature.flows.auth.operations.send_code.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_auth_binding
             summary: 验证体的 account_id 必须与 auth_id 所属账号一致
             used_by:
-              - feature.flows.auth.operations.send_code
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.send.steps.resolve_auth_id
+              - cap.services.verification.services.verify.steps.check
+              - feature.flows.auth.operations.send_code.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_purpose_status
             summary: 登录/重置/解绑/注销要求认证记录已验证；注册/绑定/换绑允许未认证
             used_by:
-              - feature.flows.auth.operations.send_code
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.send.steps.resolve_auth_id
+              - cap.services.verification.services.verify.steps.check
+              - feature.flows.auth.operations.send_code.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_resend
             summary: 重发前作废同一 auth_id+purpose 的旧验证码
             used_by:
-              - feature.flows.auth.operations.send_code
+              - cap.services.verification.services.send.steps.resolve_auth_id
+              - feature.flows.auth.operations.send_code.steps.validate
           - id: feature.flows.auth.rules.verification_account_active
             summary: 验证体必须绑定未删除且未封禁账号
             used_by:
-              - feature.flows.auth.operations.send_code
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.send.steps.check_account
+              - cap.services.verification.services.send.steps.create
+              - cap.services.verification.services.send.steps.mark_failed
+              - cap.services.verification.services.send.steps.mark_sent
+              - cap.services.verification.services.verify.steps.check_account
+              - cap.services.verification.services.verify.steps.consume
+              - feature.flows.auth.operations.send_code.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
         steps:
           - id: validateTarget
             kind: frontend
@@ -2326,13 +2380,13 @@ flows:
             errors:
               - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                 sources:
-                  - cap.services.verification.services.send.steps.normalize_target
+                  - cap.protocols.http.auth.paths./verification/send.post.response.422
               - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
                 sources:
-                  - cap.services.verification.services.send.steps.normalize_target
+                  - cap.protocols.http.auth.paths./verification/send.post.response.422
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
                 sources:
-                  - cap.services.verification.services.send.steps.normalize_target
+                  - cap.protocols.http.auth.paths./verification/send.post.response.422
           - id: validate
             kind: backend
             rules:
@@ -2360,18 +2414,16 @@ flows:
             errors:
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 sources:
-                  - cap.services.verification.services.send.steps.resolve_auth_id
+                  - cap.protocols.http.auth.paths./verification/send.post.response.500
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
                 sources:
-                  - cap.services.verification.services.send.steps.check_account
-                  - cap.services.verification.services.send.steps.resolve_auth_id
+                  - cap.protocols.http.auth.paths./verification/send.post.response.422
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
                 sources:
-                  - cap.services.verification.services.send.steps.resolve_auth_id
+                  - cap.protocols.http.auth.paths./verification/send.post.response.422
           - id: send
             kind: backend
-            protocols:
-              - cap.protocols.http.auth.paths./verification/send.post
+            protocol: cap.protocols.http.auth.paths./verification/send.post
             rules:
               - rule: feature.flows.auth.rules.verification_target_normalization
                 implemented_by:
@@ -2380,30 +2432,19 @@ flows:
             errors:
               - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                 sources:
-                  - cap.services.verification.services.send.steps.normalize_target
-                  - cap.services.verification.services.send.steps.resolve_target
+                  - cap.protocols.http.auth.paths./verification/send.post.response.422
               - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
                 sources:
-                  - cap.services.verification.services.send.steps.normalize_target
-                  - cap.services.verification.services.send.steps.resolve_target
+                  - cap.protocols.http.auth.paths./verification/send.post.response.422
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 sources:
-                  - cap.services.verification.services.send.steps.deny_send_failed
-                  - cap.services.verification.services.send.steps.resolve_auth_id
+                  - cap.protocols.http.auth.paths./verification/send.post.response.500
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
                 sources:
-                  - cap.services.verification.services.send.steps.check_account
-                  - cap.services.verification.services.send.steps.create
-                  - cap.services.verification.services.send.steps.deny_stale
-                  - cap.services.verification.services.send.steps.mark_failed
-                  - cap.services.verification.services.send.steps.mark_sent
-                  - cap.services.verification.services.send.steps.resolve_auth_id
+                  - cap.protocols.http.auth.paths./verification/send.post.response.422
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
                 sources:
-                  - cap.services.verification.services.send.steps.create
-                  - cap.services.verification.services.send.steps.normalize_target
-                  - cap.services.verification.services.send.steps.resolve_auth_id
-                  - cap.services.verification.services.send.steps.resolve_target
+                  - cap.protocols.http.auth.paths./verification/send.post.response.422
       - id: verify_code
         summary: 校验验证码
         triggers:
@@ -2424,12 +2465,6 @@ flows:
                   - name: target
                     from: form.identifier
             on_error:
-              - error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
-                ui: inline
-              - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
-                ui: inline
-              - error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
-                ui: inline
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 ui: toast
               - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
@@ -2438,6 +2473,12 @@ flows:
                 ui: field
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 ui: alert
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+                ui: inline
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
+                ui: inline
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                ui: inline
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
                 ui: field
         apis:
@@ -2726,80 +2767,144 @@ flows:
           - id: feature.flows.auth.rules.verification_code_format
             summary: 验证码必须是定长数字
             used_by:
-              - feature.flows.auth.operations.verify_code
+              - feature.flows.auth.operations.verify_code.steps.validateCode
           - id: feature.flows.auth.rules.auth_binding_rejects_suspended_account
             summary: 封禁账号不可变更认证绑定
             used_by:
-              - feature.flows.auth.operations.bind_email
-              - feature.flows.auth.operations.bind_password
-              - feature.flows.auth.operations.bind_phone
-              - feature.flows.auth.operations.verify_code
+              - cap.services.auth.services.bind_email.steps.check_account
+              - cap.services.auth.services.bind_email.steps.create_auth_email
+              - cap.services.auth.services.bind_email.steps.disable_email_status
+              - cap.services.auth.services.bind_email.steps.enable_email_status
+              - cap.services.auth.services.bind_email.steps.replace_create
+              - cap.services.auth.services.bind_password.steps.check_account
+              - cap.services.auth.services.bind_password.steps.create_auth_pwd
+              - cap.services.auth.services.bind_password.steps.disable_pwd_status
+              - cap.services.auth.services.bind_password.steps.enable_pwd_status
+              - cap.services.auth.services.bind_phone.steps.check_account
+              - cap.services.auth.services.bind_phone.steps.create_auth_phone
+              - cap.services.auth.services.bind_phone.steps.disable_phone_status
+              - cap.services.auth.services.bind_phone.steps.enable_phone_status
+              - cap.services.auth.services.bind_phone.steps.replace_create
+              - cap.services.verification.services.verify.steps.apply_email_verified
+              - cap.services.verification.services.verify.steps.apply_phone_verified
+              - feature.flows.auth.operations.bind_email.steps.bind
+              - feature.flows.auth.operations.bind_email.steps.validate
+              - feature.flows.auth.operations.bind_password.steps.validate
+              - feature.flows.auth.operations.bind_phone.steps.bind
+              - feature.flows.auth.operations.bind_phone.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             summary: 已删除账号不可变更认证绑定
             used_by:
-              - feature.flows.account.operations.delete
-              - feature.flows.auth.operations.bind_email
-              - feature.flows.auth.operations.bind_password
-              - feature.flows.auth.operations.bind_phone
-              - feature.flows.auth.operations.verify_code
+              - cap.services.auth.services.bind_email.steps.check_account
+              - cap.services.auth.services.bind_email.steps.create_auth_email
+              - cap.services.auth.services.bind_email.steps.disable_email_status
+              - cap.services.auth.services.bind_email.steps.enable_email_status
+              - cap.services.auth.services.bind_email.steps.replace_create
+              - cap.services.auth.services.bind_email.steps.replace_soft_delete
+              - cap.services.auth.services.bind_password.steps.check_account
+              - cap.services.auth.services.bind_password.steps.create_auth_pwd
+              - cap.services.auth.services.bind_password.steps.disable_pwd_status
+              - cap.services.auth.services.bind_password.steps.enable_pwd_status
+              - cap.services.auth.services.bind_phone.steps.check_account
+              - cap.services.auth.services.bind_phone.steps.create_auth_phone
+              - cap.services.auth.services.bind_phone.steps.disable_phone_status
+              - cap.services.auth.services.bind_phone.steps.enable_phone_status
+              - cap.services.auth.services.bind_phone.steps.replace_create
+              - cap.services.auth.services.bind_phone.steps.replace_soft_delete
+              - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account
+              - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account
+              - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account
+              - cap.services.verification.services.verify.steps.apply_email_verified
+              - cap.services.verification.services.verify.steps.apply_phone_verified
+              - feature.flows.account.operations.delete.steps.delete
+              - feature.flows.auth.operations.bind_email.steps.validate
+              - feature.flows.auth.operations.bind_password.steps.validate
+              - feature.flows.auth.operations.bind_phone.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_target_normalization
             summary: target 用于解析 auth_id，写入前按 auth_type 归一化
             used_by:
-              - feature.flows.auth.operations.send_code
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.send.steps.normalize_target
+              - cap.services.verification.services.send.steps.resolve_auth_id
+              - cap.services.verification.services.verify.steps.resolve_auth_id
+              - feature.flows.auth.operations.send_code.steps.normalize
+              - feature.flows.auth.operations.send_code.steps.send
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_one_time
             summary: 验证码只能消费一次
             used_by:
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.verify.steps.check
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_expiry
             summary: 过期验证码不可消费
             used_by:
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.verify.steps.check
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_attempts
             summary: 失败次数达到上限后作废验证码
             used_by:
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.verify.steps.check
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_auth_binding
             summary: 验证体的 account_id 必须与 auth_id 所属账号一致
             used_by:
-              - feature.flows.auth.operations.send_code
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.send.steps.resolve_auth_id
+              - cap.services.verification.services.verify.steps.check
+              - feature.flows.auth.operations.send_code.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_purpose_status
             summary: 登录/重置/解绑/注销要求认证记录已验证；注册/绑定/换绑允许未认证
             used_by:
-              - feature.flows.auth.operations.send_code
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.send.steps.resolve_auth_id
+              - cap.services.verification.services.verify.steps.check
+              - feature.flows.auth.operations.send_code.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_no_enumeration
             summary: 发送/校验失败不枚举账号或认证绑定是否存在
             used_by:
-              - feature.flows.auth.operations.send_code
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.send.steps.resolve_auth_id
+              - cap.services.verification.services.verify.steps.check
+              - feature.flows.auth.operations.send_code.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_register_account
             summary: 注册验证必须携带 pending account ID
             used_by:
-              - feature.flows.auth.operations.send_code
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.send.steps.resolve_auth_id
+              - cap.services.verification.services.verify.steps.check
+              - feature.flows.auth.operations.send_code.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_account_active
             summary: 验证体必须绑定未删除且未封禁账号
             used_by:
-              - feature.flows.auth.operations.send_code
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.send.steps.check_account
+              - cap.services.verification.services.send.steps.create
+              - cap.services.verification.services.send.steps.mark_failed
+              - cap.services.verification.services.send.steps.mark_sent
+              - cap.services.verification.services.verify.steps.check_account
+              - cap.services.verification.services.verify.steps.consume
+              - feature.flows.auth.operations.send_code.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_success_sets_verified
             summary: 验证成功后认证记录置为已认证
             used_by:
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.verify.steps.status_verified
+              - feature.flows.auth.operations.verify_code.steps.verify
           - id: feature.flows.auth.rules.verification_action_recorded
             summary: 校验必须追加动作日志
             used_by:
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.verify.steps.record_done
+              - feature.flows.auth.operations.verify_code.steps.verify
           - id: feature.flows.auth.rules.verification_action_append_only
             summary: 验证动作只追加，不更新
             used_by:
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.verify.steps.record_done
+              - feature.flows.auth.operations.verify_code.steps.verify
           - id: feature.flows.auth.rules.verification_consumed_consistent
             summary: consumed 状态当且仅当 consumed_at 非空
             used_by:
-              - feature.flows.auth.operations.verify_code
+              - cap.services.verification.services.verify.steps.record_done
+              - feature.flows.auth.operations.verify_code.steps.verify
         steps:
           - id: validateCode
             kind: frontend
@@ -2853,28 +2958,25 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 sources:
-                  - cap.services.verification.services.verify.steps.apply_email_verified
+                  - cap.protocols.http.auth.paths./verification/verify.post.response.409
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 sources:
-                  - cap.services.verification.services.verify.steps.apply_email_verified
+                  - cap.protocols.http.auth.paths./verification/verify.post.response.500
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
                 sources:
-                  - cap.services.verification.services.verify.steps.check
+                  - cap.protocols.http.auth.paths./verification/verify.post.response.423
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
                 sources:
-                  - cap.services.verification.services.verify.steps.check
+                  - cap.protocols.http.auth.paths./verification/verify.post.response.422
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
                 sources:
-                  - cap.services.verification.services.verify.steps.apply_email_verified
-                  - cap.services.verification.services.verify.steps.check
-                  - cap.services.verification.services.verify.steps.check_account
+                  - cap.protocols.http.auth.paths./verification/verify.post.response.422
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
                 sources:
-                  - cap.services.verification.services.verify.steps.resolve_auth_id
+                  - cap.protocols.http.auth.paths./verification/verify.post.response.422
           - id: verify
             kind: backend
-            protocols:
-              - cap.protocols.http.auth.paths./verification/verify.post
+            protocol: cap.protocols.http.auth.paths./verification/verify.post
             rules:
               - rule: feature.flows.auth.rules.verification_success_sets_verified
                 implemented_by:
@@ -2891,44 +2993,28 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 sources:
-                  - cap.services.verification.services.verify.steps.apply_email_verified
-                  - cap.services.verification.services.verify.steps.apply_phone_verified
+                  - cap.protocols.http.auth.paths./verification/verify.post.response.409
               - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                 sources:
-                  - cap.services.verification.services.verify.steps.normalize_target
-                  - cap.services.verification.services.verify.steps.resolve_target
+                  - cap.protocols.http.auth.paths./verification/verify.post.response.422
               - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
                 sources:
-                  - cap.services.verification.services.verify.steps.normalize_target
-                  - cap.services.verification.services.verify.steps.resolve_target
+                  - cap.protocols.http.auth.paths./verification/verify.post.response.422
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 sources:
-                  - cap.services.verification.services.verify.steps.apply_email_verified
-                  - cap.services.verification.services.verify.steps.apply_phone_verified
-                  - cap.services.verification.services.verify.steps.record_done
-                  - cap.services.verification.services.verify.steps.status_verified
+                  - cap.protocols.http.auth.paths./verification/verify.post.response.500
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
                 sources:
-                  - cap.services.verification.services.verify.steps.check
-                  - cap.services.verification.services.verify.steps.deny_attempts
+                  - cap.protocols.http.auth.paths./verification/verify.post.response.423
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
                 sources:
-                  - cap.services.verification.services.verify.steps.check
-                  - cap.services.verification.services.verify.steps.deny_expired
+                  - cap.protocols.http.auth.paths./verification/verify.post.response.422
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
                 sources:
-                  - cap.services.verification.services.verify.steps.apply_email_verified
-                  - cap.services.verification.services.verify.steps.apply_phone_verified
-                  - cap.services.verification.services.verify.steps.check
-                  - cap.services.verification.services.verify.steps.check_account
-                  - cap.services.verification.services.verify.steps.consume
-                  - cap.services.verification.services.verify.steps.deny_invalid
-                  - cap.services.verification.services.verify.steps.record_done
+                  - cap.protocols.http.auth.paths./verification/verify.post.response.422
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
                 sources:
-                  - cap.services.verification.services.verify.steps.normalize_target
-                  - cap.services.verification.services.verify.steps.resolve_auth_id
-                  - cap.services.verification.services.verify.steps.resolve_target
+                  - cap.protocols.http.auth.paths./verification/verify.post.response.422
       - id: login
         summary: 登录
         triggers:
@@ -2950,18 +3036,18 @@ flows:
               - effect: navigate
                 route: feature.routes.web-admin.account_list
             on_error:
-              - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
-                ui: inline
               - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
-                ui: inline
-              - error: platform.errors.auth.errors.AUTH_LOCKED
-                ui: inline
-              - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
                 ui: inline
               - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                 ui: field
+              - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+                ui: inline
+              - error: platform.errors.auth.errors.AUTH_LOCKED
+                ui: inline
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 ui: alert
+              - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                ui: inline
         apis:
           - id: cap.protocols.http.auth.paths./login.post
             method: POST
@@ -3220,33 +3306,44 @@ flows:
           - id: feature.flows.auth.rules.login_form_required
             summary: 密码登录必须有密码，验证码登录必须有验证码
             used_by:
-              - feature.flows.auth.operations.login
+              - feature.flows.auth.operations.login.steps.validateLoginForm
           - id: feature.flows.auth.rules.auth_login_requires_verified
             summary: 只有已验证且未停用的认证记录可以登录
             used_by:
-              - feature.flows.auth.operations.login
+              - cap.services.auth.services.login.steps.check
+              - feature.flows.auth.operations.login.steps.validate
           - id: feature.flows.auth.rules.auth_login_rejects_pending_account
             summary: 待激活账号不可登录
             used_by:
-              - feature.flows.auth.operations.login
+              - cap.services.auth.services.login.steps.check
+              - feature.flows.auth.operations.login.steps.validate
           - id: feature.flows.auth.rules.auth_login_rejects_suspended_account
             summary: 封禁账号不可登录
             used_by:
-              - feature.flows.auth.operations.login
+              - cap.services.auth.services.login.steps.check
+              - feature.flows.auth.operations.login.steps.validate
           - id: feature.flows.auth.rules.auth_login_rejects_deleted_account
             summary: 已删除账号不可登录
             used_by:
-              - feature.flows.auth.operations.login
+              - cap.services.auth.services.login.steps.check
+              - feature.flows.auth.operations.login.steps.validate
           - id: feature.flows.auth.rules.login_lockout
             summary: 连续登录失败达到阈值后锁定一段时间
             used_by:
-              - feature.flows.auth.operations.login
+              - cap.services.auth.services.login.steps.check
+              - cap.services.auth.services.record_login_failure.steps.lock_until
+              - feature.flows.auth.operations.login.steps.validate
           - id: feature.flows.auth.rules.auth_token_requires_active_account
             summary: 非 active 账号不可签发、刷新或使用 JWT
             used_by:
-              - feature.flows.auth.operations.login
-              - feature.flows.auth.operations.profile
-              - feature.flows.auth.operations.refresh
+              - cap.services.token.services.issue.steps.check_account
+              - cap.services.token.services.issue.steps.create_token
+              - cap.services.token.services.refresh.steps.check_account
+              - cap.services.token.services.refresh.steps.create_token
+              - cap.services.token.services.verify.steps.verify
+              - feature.flows.auth.operations.login.steps.login
+              - feature.flows.auth.operations.profile.steps.verify
+              - feature.flows.auth.operations.refresh.steps.guard
         steps:
           - id: validateLoginForm
             kind: frontend
@@ -3280,17 +3377,16 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
                 sources:
-                  - cap.services.auth.services.login.steps.check
+                  - cap.protocols.http.auth.paths./login.post.response.403
               - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
                 sources:
-                  - cap.services.auth.services.login.steps.check
+                  - cap.protocols.http.auth.paths./login.post.response.401
               - error: platform.errors.auth.errors.AUTH_LOCKED
                 sources:
-                  - cap.services.auth.services.login.steps.check
+                  - cap.protocols.http.auth.paths./login.post.response.423
           - id: login
             kind: backend
-            protocols:
-              - cap.protocols.http.auth.paths./login.post
+            protocol: cap.protocols.http.auth.paths./login.post
             rules:
               - rule: feature.flows.auth.rules.auth_token_requires_active_account
                 implemented_by:
@@ -3299,37 +3395,22 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
                 sources:
-                  - cap.services.auth.services.login.steps.check
-                  - cap.services.auth.services.login.steps.reject
+                  - cap.protocols.http.auth.paths./login.post.response.403
               - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                 sources:
-                  - cap.services.auth.services.login.steps.split_identifier
+                  - cap.protocols.http.auth.paths./login.post.response.422
               - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
                 sources:
-                  - cap.services.auth.services.login.steps.check
-                  - cap.services.auth.services.login.steps.load
-                  - cap.services.auth.services.login.steps.phone_code
-                  - cap.services.auth.services.login.steps.reject
-                  - cap.services.auth.services.login.steps.reject_type
+                  - cap.protocols.http.auth.paths./login.post.response.401
               - error: platform.errors.auth.errors.AUTH_LOCKED
                 sources:
-                  - cap.services.auth.services.login.steps.check
-                  - cap.services.auth.services.login.steps.record_login_failure
-                  - cap.services.auth.services.login.steps.reject
-                  - cap.services.auth.services.record_login_failure.steps.lock_until
+                  - cap.protocols.http.auth.paths./login.post.response.423
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 sources:
-                  - cap.services.auth.services.login.steps.pwd_failure_id
-                  - cap.services.auth.services.login.steps.record_login_failure
-                  - cap.services.auth.services.login.steps.record_login_success
-                  - cap.services.auth.services.record_login_failure.steps.record_auth_pwd_login_failure
-                  - cap.services.auth.services.record_login_success.steps.record_auth_pwd_login_success
-                  - cap.services.auth.services.record_login_success.steps.reset_id
+                  - cap.protocols.http.auth.paths./login.post.response.500
               - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
                 sources:
-                  - cap.services.auth.services.login.steps.issue_tokens
-                  - cap.services.token.services.issue.steps.check_account
-                  - cap.services.token.services.issue.steps.create_token
+                  - cap.protocols.http.auth.paths./login.post.response.401
       - id: profile
         summary: 读取当前账号
         triggers:
@@ -3381,14 +3462,18 @@ flows:
           - id: feature.flows.auth.rules.auth_token_requires_active_account
             summary: 非 active 账号不可签发、刷新或使用 JWT
             used_by:
-              - feature.flows.auth.operations.login
-              - feature.flows.auth.operations.profile
-              - feature.flows.auth.operations.refresh
+              - cap.services.token.services.issue.steps.check_account
+              - cap.services.token.services.issue.steps.create_token
+              - cap.services.token.services.refresh.steps.check_account
+              - cap.services.token.services.refresh.steps.create_token
+              - cap.services.token.services.verify.steps.verify
+              - feature.flows.auth.operations.login.steps.login
+              - feature.flows.auth.operations.profile.steps.verify
+              - feature.flows.auth.operations.refresh.steps.guard
         steps:
           - id: verify
             kind: backend
-            protocols:
-              - cap.protocols.http.auth.paths./me.get
+            protocol: cap.protocols.http.auth.paths./me.get
             rules:
               - rule: feature.flows.auth.rules.auth_token_requires_active_account
                 implemented_by:
@@ -3396,10 +3481,10 @@ flows:
             errors:
               - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
                 sources:
-                  - cap.services.token.services.verify.steps.verify
+                  - cap.protocols.http.auth.paths./me.get.response.401
               - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
                 sources:
-                  - cap.services.token.services.verify.steps.verify
+                  - cap.protocols.http.auth.paths./me.get.response.401
       - id: refresh
         summary: 刷新 JWT
         triggers:
@@ -3412,12 +3497,12 @@ flows:
                   - name: refresh_token
                     from: auth.refresh_token
             on_error:
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                ui: alert
               - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
                 ui: toast
               - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
                 ui: toast
-              - error: platform.errors.common.errors.COMMON_INTERNAL
-                ui: alert
         apis:
           - id: cap.protocols.http.auth.paths./refresh.post
             method: POST
@@ -3549,13 +3634,19 @@ flows:
           - id: feature.flows.auth.rules.auth_token_requires_active_account
             summary: 非 active 账号不可签发、刷新或使用 JWT
             used_by:
-              - feature.flows.auth.operations.login
-              - feature.flows.auth.operations.profile
-              - feature.flows.auth.operations.refresh
+              - cap.services.token.services.issue.steps.check_account
+              - cap.services.token.services.issue.steps.create_token
+              - cap.services.token.services.refresh.steps.check_account
+              - cap.services.token.services.refresh.steps.create_token
+              - cap.services.token.services.verify.steps.verify
+              - feature.flows.auth.operations.login.steps.login
+              - feature.flows.auth.operations.profile.steps.verify
+              - feature.flows.auth.operations.refresh.steps.guard
           - id: feature.flows.auth.rules.refresh_reuse_detection
             summary: 复用已吊销 refresh JWT 时吊销账号全部 token 记录
             used_by:
-              - feature.flows.auth.operations.refresh
+              - cap.services.token.services.refresh.steps.reject_reuse
+              - feature.flows.auth.operations.refresh.steps.refresh
         steps:
           - id: guard
             kind: backend
@@ -3567,11 +3658,10 @@ flows:
             errors:
               - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
                 sources:
-                  - cap.services.token.services.refresh.steps.check_account
+                  - cap.protocols.http.auth.paths./refresh.post.response.401
           - id: refresh
             kind: backend
-            protocols:
-              - cap.protocols.http.auth.paths./refresh.post
+            protocol: cap.protocols.http.auth.paths./refresh.post
             rules:
               - rule: feature.flows.auth.rules.refresh_reuse_detection
                 implemented_by:
@@ -3579,18 +3669,13 @@ flows:
             errors:
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 sources:
-                  - cap.services.token.services.refresh.steps.revoke_reuse
-                  - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
+                  - cap.protocols.http.auth.paths./refresh.post.response.500
               - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
                 sources:
-                  - cap.services.token.services.refresh.steps.validate
+                  - cap.protocols.http.auth.paths./refresh.post.response.401
               - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
                 sources:
-                  - cap.services.token.services.refresh.steps.check_account
-                  - cap.services.token.services.refresh.steps.create_token
-                  - cap.services.token.services.refresh.steps.reject_reuse
-                  - cap.services.token.services.refresh.steps.revoke_token
-                  - cap.services.token.services.refresh.steps.validate
+                  - cap.protocols.http.auth.paths./refresh.post.response.401
       - id: bind_password
         summary: 绑定或修改密码
         triggers:
@@ -3609,17 +3694,17 @@ flows:
                   - name: username
                     from: form.username
             on_error:
-              - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
-                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: alert
-              - error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD
+              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                ui: toast
+              - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+                ui: alert
+              - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
                 ui: field
               - error: platform.errors.auth.errors.AUTH_USERNAME_TAKEN
                 ui: field
-              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
-                ui: toast
-              - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+              - error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD
                 ui: field
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 ui: alert
@@ -3863,28 +3948,71 @@ flows:
           - id: feature.flows.auth.rules.password_strength
             summary: create 时用户名与密码必填；create/update 时密码必须满足 auth_policy.password
             used_by:
-              - feature.flows.auth.operations.bind_password
+              - cap.services.auth.services.bind_password.steps.check_password_create
+              - cap.services.auth.services.bind_password.steps.check_password_update
+              - feature.flows.auth.operations.bind_password.steps.validate
+              - feature.flows.auth.operations.bind_password.steps.validatePassword
           - id: feature.flows.auth.rules.auth_binding_rejects_suspended_account
             summary: 封禁账号不可变更认证绑定
             used_by:
-              - feature.flows.auth.operations.bind_email
-              - feature.flows.auth.operations.bind_password
-              - feature.flows.auth.operations.bind_phone
-              - feature.flows.auth.operations.verify_code
+              - cap.services.auth.services.bind_email.steps.check_account
+              - cap.services.auth.services.bind_email.steps.create_auth_email
+              - cap.services.auth.services.bind_email.steps.disable_email_status
+              - cap.services.auth.services.bind_email.steps.enable_email_status
+              - cap.services.auth.services.bind_email.steps.replace_create
+              - cap.services.auth.services.bind_password.steps.check_account
+              - cap.services.auth.services.bind_password.steps.create_auth_pwd
+              - cap.services.auth.services.bind_password.steps.disable_pwd_status
+              - cap.services.auth.services.bind_password.steps.enable_pwd_status
+              - cap.services.auth.services.bind_phone.steps.check_account
+              - cap.services.auth.services.bind_phone.steps.create_auth_phone
+              - cap.services.auth.services.bind_phone.steps.disable_phone_status
+              - cap.services.auth.services.bind_phone.steps.enable_phone_status
+              - cap.services.auth.services.bind_phone.steps.replace_create
+              - cap.services.verification.services.verify.steps.apply_email_verified
+              - cap.services.verification.services.verify.steps.apply_phone_verified
+              - feature.flows.auth.operations.bind_email.steps.bind
+              - feature.flows.auth.operations.bind_email.steps.validate
+              - feature.flows.auth.operations.bind_password.steps.validate
+              - feature.flows.auth.operations.bind_phone.steps.bind
+              - feature.flows.auth.operations.bind_phone.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             summary: 已删除账号不可变更认证绑定
             used_by:
-              - feature.flows.account.operations.delete
-              - feature.flows.auth.operations.bind_email
-              - feature.flows.auth.operations.bind_password
-              - feature.flows.auth.operations.bind_phone
-              - feature.flows.auth.operations.verify_code
+              - cap.services.auth.services.bind_email.steps.check_account
+              - cap.services.auth.services.bind_email.steps.create_auth_email
+              - cap.services.auth.services.bind_email.steps.disable_email_status
+              - cap.services.auth.services.bind_email.steps.enable_email_status
+              - cap.services.auth.services.bind_email.steps.replace_create
+              - cap.services.auth.services.bind_email.steps.replace_soft_delete
+              - cap.services.auth.services.bind_password.steps.check_account
+              - cap.services.auth.services.bind_password.steps.create_auth_pwd
+              - cap.services.auth.services.bind_password.steps.disable_pwd_status
+              - cap.services.auth.services.bind_password.steps.enable_pwd_status
+              - cap.services.auth.services.bind_phone.steps.check_account
+              - cap.services.auth.services.bind_phone.steps.create_auth_phone
+              - cap.services.auth.services.bind_phone.steps.disable_phone_status
+              - cap.services.auth.services.bind_phone.steps.enable_phone_status
+              - cap.services.auth.services.bind_phone.steps.replace_create
+              - cap.services.auth.services.bind_phone.steps.replace_soft_delete
+              - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account
+              - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account
+              - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account
+              - cap.services.verification.services.verify.steps.apply_email_verified
+              - cap.services.verification.services.verify.steps.apply_phone_verified
+              - feature.flows.account.operations.delete.steps.delete
+              - feature.flows.auth.operations.bind_email.steps.validate
+              - feature.flows.auth.operations.bind_password.steps.validate
+              - feature.flows.auth.operations.bind_phone.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_auth_change
             summary: 换绑/解绑/停用认证绑定时作废对应未消费验证体
             used_by:
-              - feature.flows.auth.operations.bind_email
-              - feature.flows.auth.operations.bind_password
-              - feature.flows.auth.operations.bind_phone
+              - cap.services.verification.services.revoke_by_auth.steps.guard
+              - feature.flows.auth.operations.bind_email.steps.validate
+              - feature.flows.auth.operations.bind_password.steps.bind
+              - feature.flows.auth.operations.bind_phone.steps.validate
         steps:
           - id: validatePassword
             kind: frontend
@@ -3921,17 +4049,16 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 sources:
-                  - cap.services.auth.services.bind_password.steps.check_account
+                  - cap.protocols.http.auth.paths./bind/password.post.response.409
               - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
                 sources:
-                  - cap.services.auth.services.bind_password.steps.check_account
+                  - cap.protocols.http.auth.paths./bind/password.post.response.403
               - error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD
                 sources:
-                  - cap.services.auth.services.bind_password.steps.check_password_create
+                  - cap.protocols.http.auth.paths./bind/password.post.response.422
           - id: bind
             kind: backend
-            protocols:
-              - cap.protocols.http.auth.paths./bind/password.post
+            protocol: cap.protocols.http.auth.paths./bind/password.post
             rules:
               - rule: feature.flows.auth.rules.verification_auth_change
                 implemented_by:
@@ -3939,36 +4066,28 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 sources:
-                  - cap.services.auth.services.bind_password.steps.check_account
+                  - cap.protocols.http.auth.paths./bind/password.post.response.409
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 sources:
-                  - cap.services.auth.services.bind_password.steps.create_auth_pwd
-                  - cap.services.auth.services.bind_password.steps.disable_pwd_status
-                  - cap.services.auth.services.bind_password.steps.enable_pwd_status
+                  - cap.protocols.http.auth.paths./bind/password.post.response.409
               - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
                 sources:
-                  - cap.services.auth.services.bind_password.steps.check_account
+                  - cap.protocols.http.auth.paths./bind/password.post.response.403
               - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
                 sources:
-                  - cap.services.auth.services.bind_password.steps.create_auth_pwd
-                  - cap.services.auth.services.bind_password.steps.create_username
+                  - cap.protocols.http.auth.paths./bind/password.post.response.401
               - error: platform.errors.auth.errors.AUTH_USERNAME_TAKEN
                 sources:
-                  - cap.services.auth.services.bind_password.steps.create_auth_pwd
+                  - cap.protocols.http.auth.paths./bind/password.post.response.409
               - error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD
                 sources:
-                  - cap.services.auth.services.bind_password.steps.check_password_create
-                  - cap.services.auth.services.bind_password.steps.check_password_update
+                  - cap.protocols.http.auth.paths./bind/password.post.response.422
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 sources:
-                  - cap.services.auth.services.bind_password.steps.revoke_tokens
-                  - cap.services.auth.services.bind_password.steps.revoke_verifications
-                  - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
-                  - cap.services.verification.services.revoke_by_auth.steps.guard
+                  - cap.protocols.http.auth.paths./bind/password.post.response.500
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
                 sources:
-                  - cap.services.auth.services.bind_password.steps.revoke_verifications
-                  - cap.services.verification.services.revoke_by_auth.steps.guard
+                  - cap.protocols.http.auth.paths./bind/password.post.response.422
       - id: bind_phone
         summary: 绑定或换绑手机号
         triggers:
@@ -3987,16 +4106,16 @@ flows:
                   - name: number
                     from: form.phone
             on_error:
-              - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
-                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: alert
-              - error: platform.errors.auth.errors.AUTH_PHONE_TAKEN
-                ui: field
-              - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
-                ui: field
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 ui: toast
+              - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+                ui: alert
+              - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
+                ui: field
+              - error: platform.errors.auth.errors.AUTH_PHONE_TAKEN
+                ui: field
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 ui: alert
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
@@ -4269,28 +4388,68 @@ flows:
           - id: feature.flows.auth.rules.phone_format
             summary: bind 时手机号必须为 E.164 格式
             used_by:
-              - feature.flows.auth.operations.bind_phone
+              - feature.flows.auth.operations.bind_phone.steps.validatePhone
           - id: feature.flows.auth.rules.auth_binding_rejects_suspended_account
             summary: 封禁账号不可变更认证绑定
             used_by:
-              - feature.flows.auth.operations.bind_email
-              - feature.flows.auth.operations.bind_password
-              - feature.flows.auth.operations.bind_phone
-              - feature.flows.auth.operations.verify_code
+              - cap.services.auth.services.bind_email.steps.check_account
+              - cap.services.auth.services.bind_email.steps.create_auth_email
+              - cap.services.auth.services.bind_email.steps.disable_email_status
+              - cap.services.auth.services.bind_email.steps.enable_email_status
+              - cap.services.auth.services.bind_email.steps.replace_create
+              - cap.services.auth.services.bind_password.steps.check_account
+              - cap.services.auth.services.bind_password.steps.create_auth_pwd
+              - cap.services.auth.services.bind_password.steps.disable_pwd_status
+              - cap.services.auth.services.bind_password.steps.enable_pwd_status
+              - cap.services.auth.services.bind_phone.steps.check_account
+              - cap.services.auth.services.bind_phone.steps.create_auth_phone
+              - cap.services.auth.services.bind_phone.steps.disable_phone_status
+              - cap.services.auth.services.bind_phone.steps.enable_phone_status
+              - cap.services.auth.services.bind_phone.steps.replace_create
+              - cap.services.verification.services.verify.steps.apply_email_verified
+              - cap.services.verification.services.verify.steps.apply_phone_verified
+              - feature.flows.auth.operations.bind_email.steps.bind
+              - feature.flows.auth.operations.bind_email.steps.validate
+              - feature.flows.auth.operations.bind_password.steps.validate
+              - feature.flows.auth.operations.bind_phone.steps.bind
+              - feature.flows.auth.operations.bind_phone.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             summary: 已删除账号不可变更认证绑定
             used_by:
-              - feature.flows.account.operations.delete
-              - feature.flows.auth.operations.bind_email
-              - feature.flows.auth.operations.bind_password
-              - feature.flows.auth.operations.bind_phone
-              - feature.flows.auth.operations.verify_code
+              - cap.services.auth.services.bind_email.steps.check_account
+              - cap.services.auth.services.bind_email.steps.create_auth_email
+              - cap.services.auth.services.bind_email.steps.disable_email_status
+              - cap.services.auth.services.bind_email.steps.enable_email_status
+              - cap.services.auth.services.bind_email.steps.replace_create
+              - cap.services.auth.services.bind_email.steps.replace_soft_delete
+              - cap.services.auth.services.bind_password.steps.check_account
+              - cap.services.auth.services.bind_password.steps.create_auth_pwd
+              - cap.services.auth.services.bind_password.steps.disable_pwd_status
+              - cap.services.auth.services.bind_password.steps.enable_pwd_status
+              - cap.services.auth.services.bind_phone.steps.check_account
+              - cap.services.auth.services.bind_phone.steps.create_auth_phone
+              - cap.services.auth.services.bind_phone.steps.disable_phone_status
+              - cap.services.auth.services.bind_phone.steps.enable_phone_status
+              - cap.services.auth.services.bind_phone.steps.replace_create
+              - cap.services.auth.services.bind_phone.steps.replace_soft_delete
+              - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account
+              - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account
+              - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account
+              - cap.services.verification.services.verify.steps.apply_email_verified
+              - cap.services.verification.services.verify.steps.apply_phone_verified
+              - feature.flows.account.operations.delete.steps.delete
+              - feature.flows.auth.operations.bind_email.steps.validate
+              - feature.flows.auth.operations.bind_password.steps.validate
+              - feature.flows.auth.operations.bind_phone.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_auth_change
             summary: 换绑/解绑/停用认证绑定时作废对应未消费验证体
             used_by:
-              - feature.flows.auth.operations.bind_email
-              - feature.flows.auth.operations.bind_password
-              - feature.flows.auth.operations.bind_phone
+              - cap.services.verification.services.revoke_by_auth.steps.guard
+              - feature.flows.auth.operations.bind_email.steps.validate
+              - feature.flows.auth.operations.bind_password.steps.bind
+              - feature.flows.auth.operations.bind_phone.steps.validate
         steps:
           - id: validatePhone
             kind: frontend
@@ -4326,20 +4485,19 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 sources:
-                  - cap.services.auth.services.bind_phone.steps.check_account
+                  - cap.protocols.http.auth.paths./bind/phone.post.response.409
               - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
                 sources:
-                  - cap.services.auth.services.bind_phone.steps.check_account
+                  - cap.protocols.http.auth.paths./bind/phone.post.response.403
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 sources:
-                  - cap.services.verification.services.revoke_by_auth.steps.guard
+                  - cap.protocols.http.auth.paths./bind/phone.post.response.500
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
                 sources:
-                  - cap.services.verification.services.revoke_by_auth.steps.guard
+                  - cap.protocols.http.auth.paths./bind/phone.post.response.422
           - id: bind
             kind: backend
-            protocols:
-              - cap.protocols.http.auth.paths./bind/phone.post
+            protocol: cap.protocols.http.auth.paths./bind/phone.post
             rules:
               - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
                 implemented_by:
@@ -4351,37 +4509,25 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 sources:
-                  - cap.services.auth.services.bind_phone.steps.check_account
-                  - cap.services.auth.services.bind_phone.steps.replace_soft_delete
+                  - cap.protocols.http.auth.paths./bind/phone.post.response.409
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 sources:
-                  - cap.services.auth.services.bind_phone.steps.create_auth_phone
-                  - cap.services.auth.services.bind_phone.steps.disable_phone_status
-                  - cap.services.auth.services.bind_phone.steps.enable_phone_status
-                  - cap.services.auth.services.bind_phone.steps.replace_create
+                  - cap.protocols.http.auth.paths./bind/phone.post.response.409
               - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
                 sources:
-                  - cap.services.auth.services.bind_phone.steps.check_account
+                  - cap.protocols.http.auth.paths./bind/phone.post.response.403
               - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
                 sources:
-                  - cap.services.auth.services.bind_phone.steps.create_phone
-                  - cap.services.auth.services.bind_phone.steps.replace_phone_target
+                  - cap.protocols.http.auth.paths./bind/phone.post.response.422
               - error: platform.errors.auth.errors.AUTH_PHONE_TAKEN
                 sources:
-                  - cap.services.auth.services.bind_phone.steps.create_auth_phone
-                  - cap.services.auth.services.bind_phone.steps.replace_create
+                  - cap.protocols.http.auth.paths./bind/phone.post.response.409
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 sources:
-                  - cap.services.auth.services.bind_phone.steps.replace_revoke
-                  - cap.services.auth.services.bind_phone.steps.revoke_tokens
-                  - cap.services.auth.services.bind_phone.steps.revoke_verifications
-                  - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
-                  - cap.services.verification.services.revoke_by_auth.steps.guard
+                  - cap.protocols.http.auth.paths./bind/phone.post.response.500
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
                 sources:
-                  - cap.services.auth.services.bind_phone.steps.replace_revoke
-                  - cap.services.auth.services.bind_phone.steps.revoke_verifications
-                  - cap.services.verification.services.revoke_by_auth.steps.guard
+                  - cap.protocols.http.auth.paths./bind/phone.post.response.422
       - id: bind_email
         summary: 绑定或换绑邮箱
         triggers:
@@ -4400,16 +4546,16 @@ flows:
                   - name: username
                     from: form.username
             on_error:
-              - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
-                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                ui: alert
+              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                ui: toast
+              - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
                 ui: alert
               - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                 ui: field
               - error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN
                 ui: field
-              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
-                ui: toast
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 ui: alert
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
@@ -4702,28 +4848,68 @@ flows:
           - id: feature.flows.auth.rules.email_format
             summary: bind 时邮箱本地部分与域名必须合法
             used_by:
-              - feature.flows.auth.operations.bind_email
+              - feature.flows.auth.operations.bind_email.steps.validateEmail
           - id: feature.flows.auth.rules.auth_binding_rejects_suspended_account
             summary: 封禁账号不可变更认证绑定
             used_by:
-              - feature.flows.auth.operations.bind_email
-              - feature.flows.auth.operations.bind_password
-              - feature.flows.auth.operations.bind_phone
-              - feature.flows.auth.operations.verify_code
+              - cap.services.auth.services.bind_email.steps.check_account
+              - cap.services.auth.services.bind_email.steps.create_auth_email
+              - cap.services.auth.services.bind_email.steps.disable_email_status
+              - cap.services.auth.services.bind_email.steps.enable_email_status
+              - cap.services.auth.services.bind_email.steps.replace_create
+              - cap.services.auth.services.bind_password.steps.check_account
+              - cap.services.auth.services.bind_password.steps.create_auth_pwd
+              - cap.services.auth.services.bind_password.steps.disable_pwd_status
+              - cap.services.auth.services.bind_password.steps.enable_pwd_status
+              - cap.services.auth.services.bind_phone.steps.check_account
+              - cap.services.auth.services.bind_phone.steps.create_auth_phone
+              - cap.services.auth.services.bind_phone.steps.disable_phone_status
+              - cap.services.auth.services.bind_phone.steps.enable_phone_status
+              - cap.services.auth.services.bind_phone.steps.replace_create
+              - cap.services.verification.services.verify.steps.apply_email_verified
+              - cap.services.verification.services.verify.steps.apply_phone_verified
+              - feature.flows.auth.operations.bind_email.steps.bind
+              - feature.flows.auth.operations.bind_email.steps.validate
+              - feature.flows.auth.operations.bind_password.steps.validate
+              - feature.flows.auth.operations.bind_phone.steps.bind
+              - feature.flows.auth.operations.bind_phone.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             summary: 已删除账号不可变更认证绑定
             used_by:
-              - feature.flows.account.operations.delete
-              - feature.flows.auth.operations.bind_email
-              - feature.flows.auth.operations.bind_password
-              - feature.flows.auth.operations.bind_phone
-              - feature.flows.auth.operations.verify_code
+              - cap.services.auth.services.bind_email.steps.check_account
+              - cap.services.auth.services.bind_email.steps.create_auth_email
+              - cap.services.auth.services.bind_email.steps.disable_email_status
+              - cap.services.auth.services.bind_email.steps.enable_email_status
+              - cap.services.auth.services.bind_email.steps.replace_create
+              - cap.services.auth.services.bind_email.steps.replace_soft_delete
+              - cap.services.auth.services.bind_password.steps.check_account
+              - cap.services.auth.services.bind_password.steps.create_auth_pwd
+              - cap.services.auth.services.bind_password.steps.disable_pwd_status
+              - cap.services.auth.services.bind_password.steps.enable_pwd_status
+              - cap.services.auth.services.bind_phone.steps.check_account
+              - cap.services.auth.services.bind_phone.steps.create_auth_phone
+              - cap.services.auth.services.bind_phone.steps.disable_phone_status
+              - cap.services.auth.services.bind_phone.steps.enable_phone_status
+              - cap.services.auth.services.bind_phone.steps.replace_create
+              - cap.services.auth.services.bind_phone.steps.replace_soft_delete
+              - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account
+              - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account
+              - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account
+              - cap.services.verification.services.verify.steps.apply_email_verified
+              - cap.services.verification.services.verify.steps.apply_phone_verified
+              - feature.flows.account.operations.delete.steps.delete
+              - feature.flows.auth.operations.bind_email.steps.validate
+              - feature.flows.auth.operations.bind_password.steps.validate
+              - feature.flows.auth.operations.bind_phone.steps.validate
+              - feature.flows.auth.operations.verify_code.steps.validate
           - id: feature.flows.auth.rules.verification_auth_change
             summary: 换绑/解绑/停用认证绑定时作废对应未消费验证体
             used_by:
-              - feature.flows.auth.operations.bind_email
-              - feature.flows.auth.operations.bind_password
-              - feature.flows.auth.operations.bind_phone
+              - cap.services.verification.services.revoke_by_auth.steps.guard
+              - feature.flows.auth.operations.bind_email.steps.validate
+              - feature.flows.auth.operations.bind_password.steps.bind
+              - feature.flows.auth.operations.bind_phone.steps.validate
         steps:
           - id: validateEmail
             kind: frontend
@@ -4759,20 +4945,19 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 sources:
-                  - cap.services.auth.services.bind_email.steps.check_account
+                  - cap.protocols.http.auth.paths./bind/email.post.response.409
               - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
                 sources:
-                  - cap.services.auth.services.bind_email.steps.check_account
+                  - cap.protocols.http.auth.paths./bind/email.post.response.403
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 sources:
-                  - cap.services.verification.services.revoke_by_auth.steps.guard
+                  - cap.protocols.http.auth.paths./bind/email.post.response.500
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
                 sources:
-                  - cap.services.verification.services.revoke_by_auth.steps.guard
+                  - cap.protocols.http.auth.paths./bind/email.post.response.422
           - id: bind
             kind: backend
-            protocols:
-              - cap.protocols.http.auth.paths./bind/email.post
+            protocol: cap.protocols.http.auth.paths./bind/email.post
             rules:
               - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
                 implemented_by:
@@ -4784,41 +4969,25 @@ flows:
             errors:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 sources:
-                  - cap.services.auth.services.bind_email.steps.check_account
-                  - cap.services.auth.services.bind_email.steps.replace_soft_delete
+                  - cap.protocols.http.auth.paths./bind/email.post.response.409
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 sources:
-                  - cap.services.auth.services.bind_email.steps.create_auth_email
-                  - cap.services.auth.services.bind_email.steps.disable_email_status
-                  - cap.services.auth.services.bind_email.steps.enable_email_status
-                  - cap.services.auth.services.bind_email.steps.replace_create
+                  - cap.protocols.http.auth.paths./bind/email.post.response.409
               - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
                 sources:
-                  - cap.services.auth.services.bind_email.steps.check_account
+                  - cap.protocols.http.auth.paths./bind/email.post.response.403
               - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                 sources:
-                  - cap.services.auth.services.bind_email.steps.create_auth_email
-                  - cap.services.auth.services.bind_email.steps.create_email_target
-                  - cap.services.auth.services.bind_email.steps.email_parts
-                  - cap.services.auth.services.bind_email.steps.replace_create
-                  - cap.services.auth.services.bind_email.steps.replace_email_parts
-                  - cap.services.auth.services.bind_email.steps.replace_email_target
+                  - cap.protocols.http.auth.paths./bind/email.post.response.422
               - error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN
                 sources:
-                  - cap.services.auth.services.bind_email.steps.create_auth_email
-                  - cap.services.auth.services.bind_email.steps.replace_create
+                  - cap.protocols.http.auth.paths./bind/email.post.response.409
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 sources:
-                  - cap.services.auth.services.bind_email.steps.replace_revoke
-                  - cap.services.auth.services.bind_email.steps.revoke_tokens
-                  - cap.services.auth.services.bind_email.steps.revoke_verifications
-                  - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
-                  - cap.services.verification.services.revoke_by_auth.steps.guard
+                  - cap.protocols.http.auth.paths./bind/email.post.response.500
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
                 sources:
-                  - cap.services.auth.services.bind_email.steps.replace_revoke
-                  - cap.services.auth.services.bind_email.steps.revoke_verifications
-                  - cap.services.verification.services.revoke_by_auth.steps.guard
+                  - cap.protocols.http.auth.paths./bind/email.post.response.422
       - id: logout
         summary: 退出登录
         triggers:
@@ -4886,12 +5055,12 @@ flows:
           - id: feature.flows.auth.rules.logout_revokes_refresh
             summary: 登出必须吊销刷新令牌
             used_by:
-              - feature.flows.auth.operations.logout
+              - cap.services.token.services.logout.steps.validate
+              - feature.flows.auth.operations.logout.steps.logout
         steps:
           - id: logout
             kind: backend
-            protocols:
-              - cap.protocols.http.auth.paths./logout.post
+            protocol: cap.protocols.http.auth.paths./logout.post
             rules:
               - rule: feature.flows.auth.rules.logout_revokes_refresh
                 implemented_by:
@@ -4899,8 +5068,7 @@ flows:
             errors:
               - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
                 sources:
-                  - cap.services.token.services.logout.steps.revoke_token
-                  - cap.services.token.services.logout.steps.validate
+                  - cap.protocols.http.auth.paths./logout.post.response.401
   - id: feature.flows.dictionary
     summary: 字典功能流程
     pipelines:
@@ -4969,14 +5137,18 @@ flows:
           - id: feature.flows.dictionary.rules.paging_format
             summary: 分页偏移与上限必须为非负整数
             used_by:
-              - feature.flows.dictionary.operations.list
+              - feature.flows.dictionary.operations.list.steps.validatePaging
           - id: feature.flows.dictionary.rules.visible_only
             summary: 字典读取只返回未删除记录
             used_by:
-              - feature.flows.dictionary.operations.children
-              - feature.flows.dictionary.operations.get
-              - feature.flows.dictionary.operations.get_by_code
-              - feature.flows.dictionary.operations.list
+              - cap.services.dictionary.services.get.steps.check
+              - cap.services.dictionary.services.get_by_id.steps.check
+              - cap.services.dictionary.services.list_children.steps.paginate
+              - cap.services.dictionary.services.list_roots.steps.paginate
+              - feature.flows.dictionary.operations.children.steps.children
+              - feature.flows.dictionary.operations.get.steps.get
+              - feature.flows.dictionary.operations.get_by_code.steps.get
+              - feature.flows.dictionary.operations.list.steps.list
         steps:
           - id: validatePaging
             kind: frontend
@@ -4986,8 +5158,7 @@ flows:
                   - self
           - id: list
             kind: backend
-            protocols:
-              - cap.protocols.http.dictionary.paths./admin.get
+            protocol: cap.protocols.http.dictionary.paths./admin.get
             rules:
               - rule: feature.flows.dictionary.rules.visible_only
                 implemented_by:
@@ -5034,14 +5205,18 @@ flows:
           - id: feature.flows.dictionary.rules.children_input_format
             summary: 父节点 ID 与分页参数必须合法
             used_by:
-              - feature.flows.dictionary.operations.children
+              - feature.flows.dictionary.operations.children.steps.validateChildrenInput
           - id: feature.flows.dictionary.rules.visible_only
             summary: 字典读取只返回未删除记录
             used_by:
-              - feature.flows.dictionary.operations.children
-              - feature.flows.dictionary.operations.get
-              - feature.flows.dictionary.operations.get_by_code
-              - feature.flows.dictionary.operations.list
+              - cap.services.dictionary.services.get.steps.check
+              - cap.services.dictionary.services.get_by_id.steps.check
+              - cap.services.dictionary.services.list_children.steps.paginate
+              - cap.services.dictionary.services.list_roots.steps.paginate
+              - feature.flows.dictionary.operations.children.steps.children
+              - feature.flows.dictionary.operations.get.steps.get
+              - feature.flows.dictionary.operations.get_by_code.steps.get
+              - feature.flows.dictionary.operations.list.steps.list
         steps:
           - id: validateChildrenInput
             kind: frontend
@@ -5051,8 +5226,7 @@ flows:
                   - self
           - id: children
             kind: backend
-            protocols:
-              - cap.protocols.http.dictionary.paths./admin/{id}/children.get
+            protocol: cap.protocols.http.dictionary.paths./admin/{id}/children.get
             rules:
               - rule: feature.flows.dictionary.rules.visible_only
                 implemented_by:
@@ -5102,16 +5276,20 @@ flows:
           - id: feature.flows.dictionary.rules.dictionary_id_format
             summary: 字典 ID 必须为正整数
             used_by:
-              - feature.flows.dictionary.operations.delete
-              - feature.flows.dictionary.operations.get
-              - feature.flows.dictionary.operations.update
+              - feature.flows.dictionary.operations.delete.steps.validateDictionaryId
+              - feature.flows.dictionary.operations.get.steps.validateDictionaryId
+              - feature.flows.dictionary.operations.update.steps.validateDictionaryInput
           - id: feature.flows.dictionary.rules.visible_only
             summary: 字典读取只返回未删除记录
             used_by:
-              - feature.flows.dictionary.operations.children
-              - feature.flows.dictionary.operations.get
-              - feature.flows.dictionary.operations.get_by_code
-              - feature.flows.dictionary.operations.list
+              - cap.services.dictionary.services.get.steps.check
+              - cap.services.dictionary.services.get_by_id.steps.check
+              - cap.services.dictionary.services.list_children.steps.paginate
+              - cap.services.dictionary.services.list_roots.steps.paginate
+              - feature.flows.dictionary.operations.children.steps.children
+              - feature.flows.dictionary.operations.get.steps.get
+              - feature.flows.dictionary.operations.get_by_code.steps.get
+              - feature.flows.dictionary.operations.list.steps.list
         steps:
           - id: validateDictionaryId
             kind: frontend
@@ -5121,8 +5299,7 @@ flows:
                   - self
           - id: get
             kind: backend
-            protocols:
-              - cap.protocols.http.dictionary.paths./admin/{id}.get
+            protocol: cap.protocols.http.dictionary.paths./admin/{id}.get
             rules:
               - rule: feature.flows.dictionary.rules.visible_only
                 implemented_by:
@@ -5130,7 +5307,7 @@ flows:
             errors:
               - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
                 sources:
-                  - cap.services.dictionary.services.get_by_id.steps.check
+                  - cap.protocols.http.dictionary.paths./admin/{id}.get.response.404
       - id: get_by_code
         summary: 按 code 查看字典
         triggers:
@@ -5176,14 +5353,18 @@ flows:
           - id: feature.flows.dictionary.rules.dictionary_code_format
             summary: 字典编码只允许字母、数字、下划线和短横线
             used_by:
-              - feature.flows.dictionary.operations.get_by_code
+              - feature.flows.dictionary.operations.get_by_code.steps.validateDictionaryCode
           - id: feature.flows.dictionary.rules.visible_only
             summary: 字典读取只返回未删除记录
             used_by:
-              - feature.flows.dictionary.operations.children
-              - feature.flows.dictionary.operations.get
-              - feature.flows.dictionary.operations.get_by_code
-              - feature.flows.dictionary.operations.list
+              - cap.services.dictionary.services.get.steps.check
+              - cap.services.dictionary.services.get_by_id.steps.check
+              - cap.services.dictionary.services.list_children.steps.paginate
+              - cap.services.dictionary.services.list_roots.steps.paginate
+              - feature.flows.dictionary.operations.children.steps.children
+              - feature.flows.dictionary.operations.get.steps.get
+              - feature.flows.dictionary.operations.get_by_code.steps.get
+              - feature.flows.dictionary.operations.list.steps.list
         steps:
           - id: validateDictionaryCode
             kind: frontend
@@ -5193,8 +5374,7 @@ flows:
                   - self
           - id: get
             kind: backend
-            protocols:
-              - cap.protocols.http.dictionary.paths./admin/code/{code}.get
+            protocol: cap.protocols.http.dictionary.paths./admin/code/{code}.get
             rules:
               - rule: feature.flows.dictionary.rules.visible_only
                 implemented_by:
@@ -5202,7 +5382,7 @@ flows:
             errors:
               - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
                 sources:
-                  - cap.services.dictionary.services.get.steps.check
+                  - cap.protocols.http.dictionary.paths./admin/code/{code}.get.response.404
       - id: create
         summary: 创建字典
         triggers:
@@ -5316,21 +5496,28 @@ flows:
           - id: feature.flows.dictionary.rules.dictionary_input_format
             summary: 字典编码、名称、颜色与排序必须合法
             used_by:
-              - feature.flows.dictionary.operations.create
+              - feature.flows.dictionary.operations.create.steps.validateDictionaryInput
           - id: feature.flows.dictionary.rules.code_format
             summary: code 只允许小写字母、数字和下划线，且以字母开头
             used_by:
-              - feature.flows.dictionary.operations.create
+              - cap.services.dictionary.services.create.steps.validate
+              - feature.flows.dictionary.operations.create.steps.create
+              - feature.flows.dictionary.operations.create.steps.validate
           - id: feature.flows.dictionary.rules.name_length
             summary: name 长度 1–100
             used_by:
-              - feature.flows.dictionary.operations.create
-              - feature.flows.dictionary.operations.update
+              - cap.services.dictionary.services.create.steps.validate
+              - cap.services.dictionary.services.update.steps.validate
+              - feature.flows.dictionary.operations.create.steps.validate
+              - feature.flows.dictionary.operations.update.steps.update
+              - feature.flows.dictionary.operations.update.steps.validate
           - id: feature.flows.dictionary.rules.color_format
             summary: 'color 为 #RRGGBB；为空表示使用默认样式'
             used_by:
-              - feature.flows.dictionary.operations.create
-              - feature.flows.dictionary.operations.update
+              - cap.services.dictionary.services.create.steps.validate
+              - cap.services.dictionary.services.update.steps.validate
+              - feature.flows.dictionary.operations.create.steps.validate
+              - feature.flows.dictionary.operations.update.steps.validate
         steps:
           - id: validateDictionaryInput
             kind: frontend
@@ -5357,11 +5544,10 @@ flows:
             errors:
               - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
                 sources:
-                  - cap.services.dictionary.services.create.steps.validate
+                  - cap.protocols.http.dictionary.paths./admin.post.response.422
           - id: create
             kind: backend
-            protocols:
-              - cap.protocols.http.dictionary.paths./admin.post
+            protocol: cap.protocols.http.dictionary.paths./admin.post
             rules:
               - rule: feature.flows.dictionary.rules.code_format
                 implemented_by:
@@ -5369,16 +5555,13 @@ flows:
             errors:
               - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
                 sources:
-                  - cap.services.dictionary.services.create.steps.check_code
-                  - cap.services.dictionary.services.create.steps.create_dictionary
+                  - cap.protocols.http.dictionary.paths./admin.post.response.409
               - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
                 sources:
-                  - cap.services.dictionary.services.create.steps.create_dictionary
-                  - cap.services.dictionary.services.create.steps.validate
+                  - cap.protocols.http.dictionary.paths./admin.post.response.422
               - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
                 sources:
-                  - cap.services.dictionary.services.create.steps.check_parent
-                  - cap.services.dictionary.services.create.steps.create_dictionary
+                  - cap.protocols.http.dictionary.paths./admin.post.response.422
       - id: update
         summary: 更新字典
         triggers:
@@ -5408,10 +5591,10 @@ flows:
                 sources:
                   - children
             on_error:
-              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-                ui: alert
               - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
                 ui: field
+              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                ui: alert
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/{id}.patch
             method: PATCH
@@ -5468,23 +5651,28 @@ flows:
           - id: feature.flows.dictionary.rules.dictionary_id_format
             summary: 字典 ID 必须为正整数
             used_by:
-              - feature.flows.dictionary.operations.delete
-              - feature.flows.dictionary.operations.get
-              - feature.flows.dictionary.operations.update
+              - feature.flows.dictionary.operations.delete.steps.validateDictionaryId
+              - feature.flows.dictionary.operations.get.steps.validateDictionaryId
+              - feature.flows.dictionary.operations.update.steps.validateDictionaryInput
           - id: feature.flows.dictionary.rules.dictionary_update_format
             summary: 字典名称、颜色与排序必须合法
             used_by:
-              - feature.flows.dictionary.operations.update
+              - feature.flows.dictionary.operations.update.steps.validateDictionaryInput
           - id: feature.flows.dictionary.rules.name_length
             summary: name 长度 1–100
             used_by:
-              - feature.flows.dictionary.operations.create
-              - feature.flows.dictionary.operations.update
+              - cap.services.dictionary.services.create.steps.validate
+              - cap.services.dictionary.services.update.steps.validate
+              - feature.flows.dictionary.operations.create.steps.validate
+              - feature.flows.dictionary.operations.update.steps.update
+              - feature.flows.dictionary.operations.update.steps.validate
           - id: feature.flows.dictionary.rules.color_format
             summary: 'color 为 #RRGGBB；为空表示使用默认样式'
             used_by:
-              - feature.flows.dictionary.operations.create
-              - feature.flows.dictionary.operations.update
+              - cap.services.dictionary.services.create.steps.validate
+              - cap.services.dictionary.services.update.steps.validate
+              - feature.flows.dictionary.operations.create.steps.validate
+              - feature.flows.dictionary.operations.update.steps.validate
         steps:
           - id: validateDictionaryInput
             kind: frontend
@@ -5511,11 +5699,10 @@ flows:
             errors:
               - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
                 sources:
-                  - cap.services.dictionary.services.update.steps.validate
+                  - cap.protocols.http.dictionary.paths./admin/{id}.patch.response.422
           - id: update
             kind: backend
-            protocols:
-              - cap.protocols.http.dictionary.paths./admin/{id}.patch
+            protocol: cap.protocols.http.dictionary.paths./admin/{id}.patch
             rules:
               - rule: feature.flows.dictionary.rules.name_length
                 implemented_by:
@@ -5523,11 +5710,10 @@ flows:
             errors:
               - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
                 sources:
-                  - cap.services.dictionary.services.update.steps.update_dictionary
-                  - cap.services.dictionary.services.update.steps.validate
+                  - cap.protocols.http.dictionary.paths./admin/{id}.patch.response.422
               - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
                 sources:
-                  - cap.services.dictionary.services.update.steps.check
+                  - cap.protocols.http.dictionary.paths./admin/{id}.patch.response.404
       - id: move
         summary: 移动字典节点
         triggers:
@@ -5612,11 +5798,12 @@ flows:
           - id: feature.flows.dictionary.rules.move_target_format
             summary: 字典 ID 与父节点 ID 必须合法
             used_by:
-              - feature.flows.dictionary.operations.move
+              - feature.flows.dictionary.operations.move.steps.validateMoveTarget
           - id: feature.flows.dictionary.rules.move_acyclic
             summary: 字典不能移动到自身或其后代节点
             used_by:
-              - feature.flows.dictionary.operations.move
+              - cap.services.dictionary.services.move.steps.validate_cycle
+              - feature.flows.dictionary.operations.move.steps.move
         steps:
           - id: validateMoveTarget
             kind: frontend
@@ -5626,8 +5813,7 @@ flows:
                   - self
           - id: move
             kind: backend
-            protocols:
-              - cap.protocols.http.dictionary.paths./admin/{id}/move.post
+            protocol: cap.protocols.http.dictionary.paths./admin/{id}/move.post
             rules:
               - rule: feature.flows.dictionary.rules.move_acyclic
                 implemented_by:
@@ -5635,12 +5821,10 @@ flows:
             errors:
               - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
                 sources:
-                  - cap.services.dictionary.services.move.steps.check
+                  - cap.protocols.http.dictionary.paths./admin/{id}/move.post.response.404
               - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
                 sources:
-                  - cap.services.dictionary.services.move.steps.check_parent
-                  - cap.services.dictionary.services.move.steps.move_dictionary
-                  - cap.services.dictionary.services.move.steps.validate_cycle
+                  - cap.protocols.http.dictionary.paths./admin/{id}/move.post.response.422
       - id: set_status
         summary: 启停字典
         triggers:
@@ -5662,10 +5846,10 @@ flows:
                 sources:
                   - children
             on_error:
-              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-                ui: alert
               - error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
                 ui: inline
+              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                ui: alert
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/{id}/status.post
             method: POST
@@ -5726,11 +5910,12 @@ flows:
           - id: feature.flows.dictionary.rules.status_input_format
             summary: 状态必须是已声明的字典状态
             used_by:
-              - feature.flows.dictionary.operations.set_status
+              - feature.flows.dictionary.operations.set_status.steps.validateStatus
           - id: feature.flows.dictionary.rules.status_transition
             summary: 字典状态必须发生实际变化
             used_by:
-              - feature.flows.dictionary.operations.set_status
+              - cap.services.dictionary.services.set_status.steps.validate
+              - feature.flows.dictionary.operations.set_status.steps.set_status
         steps:
           - id: validateStatus
             kind: frontend
@@ -5740,8 +5925,7 @@ flows:
                   - self
           - id: set_status
             kind: backend
-            protocols:
-              - cap.protocols.http.dictionary.paths./admin/{id}/status.post
+            protocol: cap.protocols.http.dictionary.paths./admin/{id}/status.post
             rules:
               - rule: feature.flows.dictionary.rules.status_transition
                 implemented_by:
@@ -5749,11 +5933,10 @@ flows:
             errors:
               - error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
                 sources:
-                  - cap.services.dictionary.services.set_status.steps.set_dictionary_status
-                  - cap.services.dictionary.services.set_status.steps.validate
+                  - cap.protocols.http.dictionary.paths./admin/{id}/status.post.response.409
               - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
                 sources:
-                  - cap.services.dictionary.services.set_status.steps.check
+                  - cap.protocols.http.dictionary.paths./admin/{id}/status.post.response.404
       - id: delete
         summary: 软删字典
         triggers:
@@ -5769,10 +5952,10 @@ flows:
               - effect: navigate
                 route: feature.routes.web-admin.dictionary_list
             on_error:
-              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-                ui: alert
               - error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
                 ui: inline
+              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                ui: alert
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/{id}.delete
             method: DELETE
@@ -5834,13 +6017,14 @@ flows:
           - id: feature.flows.dictionary.rules.dictionary_id_format
             summary: 字典 ID 必须为正整数
             used_by:
-              - feature.flows.dictionary.operations.delete
-              - feature.flows.dictionary.operations.get
-              - feature.flows.dictionary.operations.update
+              - feature.flows.dictionary.operations.delete.steps.validateDictionaryId
+              - feature.flows.dictionary.operations.get.steps.validateDictionaryId
+              - feature.flows.dictionary.operations.update.steps.validateDictionaryInput
           - id: feature.flows.dictionary.rules.delete_has_children
             summary: 存在子节点的字典不可删除
             used_by:
-              - feature.flows.dictionary.operations.delete
+              - cap.services.dictionary.services.delete.steps.check_children
+              - feature.flows.dictionary.operations.delete.steps.delete
         steps:
           - id: validateDictionaryId
             kind: frontend
@@ -5850,8 +6034,7 @@ flows:
                   - self
           - id: delete
             kind: backend
-            protocols:
-              - cap.protocols.http.dictionary.paths./admin/{id}.delete
+            protocol: cap.protocols.http.dictionary.paths./admin/{id}.delete
             rules:
               - rule: feature.flows.dictionary.rules.delete_has_children
                 implemented_by:
@@ -5859,11 +6042,10 @@ flows:
             errors:
               - error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
                 sources:
-                  - cap.services.dictionary.services.delete.steps.check_children
-                  - cap.services.dictionary.services.delete.steps.soft_delete_dictionary
+                  - cap.protocols.http.dictionary.paths./admin/{id}.delete.response.409
               - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
                 sources:
-                  - cap.services.dictionary.services.delete.steps.check
+                  - cap.protocols.http.dictionary.paths./admin/{id}.delete.response.404
       - id: import
         summary: 批量导入字典
         triggers:
@@ -5933,11 +6115,12 @@ flows:
           - id: feature.flows.dictionary.rules.import_input_format
             summary: 导入条目必须包含合法编码与名称
             used_by:
-              - feature.flows.dictionary.operations.import
+              - feature.flows.dictionary.operations.import.steps.validateImportInput
           - id: feature.flows.dictionary.rules.import_codes_unique
             summary: 批量导入的字典编码不可重复
             used_by:
-              - feature.flows.dictionary.operations.import
+              - cap.services.dictionary.services.import.steps.validate_import
+              - feature.flows.dictionary.operations.import.steps.import
         steps:
           - id: validateImportInput
             kind: frontend
@@ -5951,8 +6134,7 @@ flows:
                   - feature.flows.dictionary.rules.import_input_format
           - id: import
             kind: backend
-            protocols:
-              - cap.protocols.http.dictionary.paths./admin/import.post
+            protocol: cap.protocols.http.dictionary.paths./admin/import.post
             rules:
               - rule: feature.flows.dictionary.rules.import_codes_unique
                 implemented_by:
@@ -5960,11 +6142,10 @@ flows:
             errors:
               - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
                 sources:
-                  - cap.services.dictionary.services.import.steps.bulk_create_dictionaries
+                  - cap.protocols.http.dictionary.paths./admin/import.post.response.409
               - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
                 sources:
-                  - cap.services.dictionary.services.import.steps.bulk_create_dictionaries
-                  - cap.services.dictionary.services.import.steps.validate_import
+                  - cap.protocols.http.dictionary.paths./admin/import.post.response.422
               - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
                 sources:
-                  - cap.services.dictionary.services.import.steps.bulk_create_dictionaries
+                  - cap.protocols.http.dictionary.paths./admin/import.post.response.422

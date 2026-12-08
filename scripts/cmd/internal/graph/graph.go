@@ -47,7 +47,8 @@ type Snapshot struct {
 	Tables         map[string]TableUsedBy
 	Entities       map[string]EntityUsedBy
 	Queries        map[string][]string // query ID → service item IDs
-	Enums          map[string][]string // enum ID → entity/capability IDs
+	Enums          map[string][]string // enum ID → entity/capability/step IDs
+	EnumLifecycles map[string][]string // enum ID → lifecycle IDs
 	Validations    map[string][]string // validation ID → service item IDs
 	Constraints    map[string][]string // constraint ID → query IDs
 	TableSummaries map[string]string   // table ID → summary；storage 普通条目的 description
@@ -463,7 +464,7 @@ func (s *Snapshot) AddEnums(root string) error {
 	if err != nil {
 		return err
 	}
-	usedBy, err := check.EnumUsedBy(root)
+	usedBy, lifecycles, err := check.EnumRefs(root)
 	if err != nil {
 		return err
 	}
@@ -485,6 +486,7 @@ func (s *Snapshot) AddEnums(root string) error {
 		files[relFile] = ids
 	}
 	s.Enums = usedBy
+	s.EnumLifecycles = lifecycles
 	s.EnumFiles = files
 	return nil
 }
@@ -620,10 +622,12 @@ func (s *Snapshot) Write(root string) ([]string, error) {
 	for _, file := range sortedQueryFiles(s.EnumFiles) {
 		ids := s.EnumFiles[file]
 		usedBy := make([][]string, len(ids))
+		lifecycles := make([][]string, len(ids))
 		for i, id := range ids {
 			usedBy[i] = s.Enums[id]
+			lifecycles[i] = s.EnumLifecycles[id]
 		}
-		ok, err := syncEnumUsedByFile(filepath.Join(root, file), usedBy)
+		ok, err := syncEnumFieldsFile(filepath.Join(root, file), lifecycles, usedBy)
 		if err != nil {
 			return changed, err
 		}
@@ -771,6 +775,7 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 		}
 		ids := s.EnumFiles[file]
 		got := enumItemUsedBy(doc)
+		gotLifecycles := enumItemLifecycles(doc)
 		if len(got) != len(ids) {
 			drift = append(drift, fmt.Sprintf("%s: enum count changed, run make gen-graph", file))
 			continue
@@ -779,6 +784,9 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 			want := s.Enums[id]
 			if !sameSet(got[i], want) {
 				drift = append(drift, fmt.Sprintf("%s: %s.used_by must be %v, got %v", file, id, want, got[i]))
+			}
+			if wantLifecycles := s.EnumLifecycles[id]; !sameSet(gotLifecycles[i], wantLifecycles) {
+				drift = append(drift, fmt.Sprintf("%s: %s.lifecycles must be %v, got %v", file, id, wantLifecycles, gotLifecycles[i]))
 			}
 		}
 	}
@@ -790,9 +798,11 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 		}
 		want := s.Pages[id]
 		got, present := pageRefsValue(doc)
-		if !present || !samePageRefs(got.Inbound, want.Inbound) || !samePageRefs(got.Outbound, want.Outbound) {
-			drift = append(drift, fmt.Sprintf("%s: %s.refs must be inbound=%s outbound=%s, got inbound=%s outbound=%s; run make gen-graph",
-				file, id, formatPageRefs(want.Inbound), formatPageRefs(want.Outbound), formatPageRefs(got.Inbound), formatPageRefs(got.Outbound)))
+		if !present || !samePageRefs(got.Entry, want.Entry) || !samePageRefs(got.Exit, want.Exit) ||
+			!samePageRefs(got.Nav, want.Nav) || !samePageRefs(got.Overlay, want.Overlay) {
+			drift = append(drift, fmt.Sprintf("%s: %s.routes must be entry=%s exit=%s nav=%s overlay=%s, got entry=%s exit=%s nav=%s overlay=%s; run make gen-graph",
+				file, id, formatPageRefs(want.Entry), formatPageRefs(want.Exit), formatPageRefs(want.Nav), formatPageRefs(want.Overlay),
+				formatPageRefs(got.Entry), formatPageRefs(got.Exit), formatPageRefs(got.Nav), formatPageRefs(got.Overlay)))
 		}
 	}
 	if s.Anchors != nil {
@@ -941,7 +951,7 @@ func syncQueryUsedByFile(path string, usedBy [][]string) (bool, error) {
 	return true, writeAtomic(path, out)
 }
 
-func syncEnumUsedByFile(path string, usedBy [][]string) (bool, error) {
+func syncEnumFieldsFile(path string, lifecycles, usedBy [][]string) (bool, error) {
 	src, err := os.ReadFile(path)
 	if err != nil {
 		return false, err
@@ -951,10 +961,11 @@ func syncEnumUsedByFile(path string, usedBy [][]string) (bool, error) {
 		return false, fmt.Errorf("%s: %w", path, err)
 	}
 	got := enumItemUsedBy(doc)
+	gotLifecycles := enumItemLifecycles(doc)
 	if len(got) == len(usedBy) {
 		ok := true
 		for i := range got {
-			if !sameSet(got[i], usedBy[i]) {
+			if !sameSet(got[i], usedBy[i]) || !sameSet(gotLifecycles[i], lifecycles[i]) {
 				ok = false
 				break
 			}
@@ -965,7 +976,11 @@ func syncEnumUsedByFile(path string, usedBy [][]string) (bool, error) {
 	}
 	out := src
 	for i := len(usedBy) - 1; i >= 0; i-- {
-		out, err = applyListItemUsedBy(out, "enums", "values", i, usedBy[i])
+		out, err = applyListItemList(out, "enums", i, "lifecycles", "description", "    ", lifecycles[i])
+		if err != nil {
+			return false, fmt.Errorf("%s: %w", path, err)
+		}
+		out, err = applyListItemList(out, "enums", i, "used_by", "values", "    ", usedBy[i])
 		if err != nil {
 			return false, fmt.Errorf("%s: %w", path, err)
 		}
@@ -1030,6 +1045,15 @@ func enumItemUsedBy(doc map[string]any) [][]string {
 	return out
 }
 
+func enumItemLifecycles(doc map[string]any) [][]string {
+	var out [][]string
+	for _, raw := range asList(doc["enums"]) {
+		m, _ := asMap(raw)
+		out = append(out, stringList(m["lifecycles"]))
+	}
+	return out
+}
+
 // applyNestedList 在 parentKey 指向的 mapping 内替换或插入 childKey 列表。
 func applyNestedList(src []byte, parentKey, afterKey, childKey string, values []string) ([]byte, error) {
 	var doc yaml.Node
@@ -1054,7 +1078,12 @@ func applyNestedList(src []byte, parentKey, afterKey, childKey string, values []
 }
 
 // applyListItemUsedBy 在 parentKey[itemIndex] 的 item 内替换或插入 used_by。
+// applyListItemUsedBy 在 parentKey[itemIndex] 的 item 内替换或插入 used_by。
 func applyListItemUsedBy(src []byte, parentKey, afterKey string, itemIndex int, values []string) ([]byte, error) {
+	return applyListItemList(src, parentKey, itemIndex, "used_by", afterKey, "    ", values)
+}
+
+func applyListItemList(src []byte, parentKey string, itemIndex int, field, afterKey, indent string, values []string) ([]byte, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(src, &doc); err != nil {
 		return nil, err
@@ -1077,8 +1106,8 @@ func applyListItemUsedBy(src []byte, parentKey, afterKey string, itemIndex int, 
 			itemEnd = next
 		}
 	}
-	start, end, found := mappingKeyRange(item, "used_by", itemEnd)
-	block := renderListBlock("    ", "used_by", values)
+	start, end, found := mappingKeyRange(item, field, itemEnd)
+	block := renderListBlock(indent, field, values)
 	lines := strings.Split(strings.TrimSuffix(string(src), "\n"), "\n")
 	if found {
 		return replaceLines(lines, start, end, block), nil

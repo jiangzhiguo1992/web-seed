@@ -625,7 +625,6 @@ func TestServiceEventsStep(t *testing.T) {
 			"params": []any{
 				map[string]any{"id": "ctx", "type": "context.Context"},
 				map[string]any{"id": "id", "type": "integer"},
-				map[string]any{"id": "code", "type": "string"},
 			},
 			"returns": []any{},
 			"steps":   []any{step},
@@ -642,7 +641,7 @@ func TestServiceEventsStep(t *testing.T) {
 	if got := run(map[string]any{
 		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
 		"input":  []any{map[string]any{"id": "id", "value": "params.id", "description": "x"}},
-		"events": []any{map[string]any{"ref": "cap.events.x.topics.created"}},
+		"events": []any{"cap.events.x.topics.created"},
 	}, events, payloads); strings.Contains(got, "service-step-") || strings.Contains(got, "service-ref") {
 		t.Fatalf("valid events step reported: %s", got)
 	}
@@ -651,21 +650,21 @@ func TestServiceEventsStep(t *testing.T) {
 	}
 	if got := run(map[string]any{
 		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
-		"events": []any{map[string]any{"ref": "cap.events.x.topics.created"}},
+		"events": []any{"cap.events.x.topics.created"},
 		"output": []any{map[string]any{"id": "x", "type": "string", "description": "x"}},
 	}, events, payloads); !strings.Contains(got, "output must be empty") {
 		t.Fatalf("events step output not reported: %s", got)
 	}
 	if got := run(map[string]any{
 		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
-		"events": []any{map[string]any{"ref": "cap.events.x.topics.missing"}},
+		"events": []any{"cap.events.x.topics.missing"},
 	}, events, payloads); !strings.Contains(got, "unknown event") {
 		t.Fatalf("unknown event not reported: %s", got)
 	}
 	if got := run(map[string]any{
 		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
 		"input":  []any{map[string]any{"id": "nope", "value": "params.ctx", "description": "x"}},
-		"events": []any{map[string]any{"ref": "cap.events.x.topics.created"}},
+		"events": []any{"cap.events.x.topics.created"},
 	}, events, payloads); !strings.Contains(got, "is not a payload field of any event in this step") {
 		t.Fatalf("unknown payload field not reported: %s", got)
 	}
@@ -679,17 +678,16 @@ func TestServiceEventsStep(t *testing.T) {
 		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
 		"input": []any{
 			map[string]any{"id": "id", "value": "params.id", "description": "x"},
-			map[string]any{"id": "note", "value": "params.code", "description": "x"},
 		},
-		"events": []any{map[string]any{"ref": "cap.events.x.topics.created"}, map[string]any{"ref": "cap.events.x.topics.updated"}},
+		"events": []any{"cap.events.x.topics.created", "cap.events.x.topics.updated"},
 	}
 	if got := run(multi, multiEvents, multiPayloads); got != "" {
 		t.Fatalf("valid multi-event step reported: %s", got)
 	}
 	missing := map[string]any{
 		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
-		"input":  []any{map[string]any{"id": "note", "value": "params.code", "description": "x"}},
-		"events": []any{map[string]any{"ref": "cap.events.x.topics.created"}, map[string]any{"ref": "cap.events.x.topics.updated"}},
+		"input":  []any{},
+		"events": []any{"cap.events.x.topics.created", "cap.events.x.topics.updated"},
 	}
 	if got := run(missing, multiEvents, multiPayloads); !strings.Contains(got, "missing required payload field id") {
 		t.Fatalf("multi-event missing required not reported: %s", got)
@@ -697,7 +695,7 @@ func TestServiceEventsStep(t *testing.T) {
 	dup := map[string]any{
 		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
 		"input":  []any{map[string]any{"id": "id", "value": "params.id", "description": "x"}},
-		"events": []any{map[string]any{"ref": "cap.events.x.topics.created"}, map[string]any{"ref": "cap.events.x.topics.created"}},
+		"events": []any{"cap.events.x.topics.created", "cap.events.x.topics.created"},
 	}
 	if got := run(dup, multiEvents, multiPayloads); !strings.Contains(got, "duplicate event") {
 		t.Fatalf("duplicate event not reported: %s", got)

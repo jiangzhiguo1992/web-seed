@@ -3,6 +3,9 @@ package check
 import (
 	"path/filepath"
 	"sort"
+	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
 // loadPageIndex 解析全部页面为索引；幂等，供 flows/scenario/routes 复用。
@@ -49,24 +52,6 @@ func rootMapEntries(doc map[string]any, fields []Field) map[string][]any {
 			continue
 		}
 		out[key] = asList(raw)
-	}
-	return out
-}
-
-// webRouteClients 读取 project.yaml 中 kind=web 且 routes=feature.routes 的应用。
-func (c *Checker) webRouteClients() map[string]bool {
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
-	if err != nil {
-		return nil
-	}
-	out := map[string]bool{}
-	for name, raw := range asMapValue(doc["apps"]) {
-		app, _ := asMap(raw)
-		kind, _ := app["kind"].(string)
-		routes, _ := app["routes"].(string)
-		if kind == "web" && routes == "feature.routes" {
-			out[name] = true
-		}
 	}
 	return out
 }
@@ -248,4 +233,48 @@ func (c *Checker) pageSourceFieldNullable(key string, pi *pageInfo) map[string]b
 		}
 	}
 	return out
+}
+
+// splitPageStepOutput 拆 feature.pages.<page>.actions.<action>.steps.<step>.output.<name>[.<path>]。
+func splitPageStepOutput(value string) (pageID, action, step, out, path string, ok bool) {
+	const marker = ".output."
+	idx := strings.Index(value, marker)
+	if idx < 0 {
+		return "", "", "", "", "", false
+	}
+	pageID, action, step, ok = contractid.SplitPageActionStepID(value[:idx])
+	if !ok {
+		return "", "", "", "", "", false
+	}
+	rest := value[idx+len(marker):]
+	if rest == "" {
+		return "", "", "", "", "", false
+	}
+	if dot := strings.IndexAny(rest, ".["); dot >= 0 {
+		out, path = rest[:dot], rest[dot:]
+		if dot < len(rest) && rest[dot] == '.' {
+			path = rest[dot+1:]
+		}
+		return pageID, action, step, out, path, true
+	}
+	return pageID, action, step, rest, "", true
+}
+
+// pageStepOutputByRef 在指定页面动作中解析 step 输出；只允许当前动作的前序 step。
+func pageStepOutputByRef(pi *pageInfo, actionName string, value string, steps []pageStepInfo, from int) (pageStepOutput, string, bool) {
+	pageID, action, stepID, outID, path, ok := splitPageStepOutput(value)
+	if !ok || pageID != pi.ID || action != actionName {
+		return pageStepOutput{}, "", false
+	}
+	for i, step := range steps {
+		if step.ID != stepID || i >= from {
+			continue
+		}
+		for _, out := range step.Output {
+			if out.ID == outID {
+				return out, path, true
+			}
+		}
+	}
+	return pageStepOutput{}, "", false
 }

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
@@ -27,15 +28,16 @@ type flowRuleDecl struct {
 }
 
 type flowStep struct {
-	ID       string
-	Kind     string
-	Rules    []flowOperationRule
-	Protocol string
-	Input    []flowStepInput
-	Output   []flowStepOutput
-	Errors   []flowStepError
-	When     []flowStepWhen
-	Goto     string
+	ID        string
+	Kind      string
+	Rules     []flowOperationRule
+	Operation string
+	Protocol  string
+	Input     []flowStepInput
+	Output    []flowStepOutput
+	Errors    []flowStepError
+	When      []flowStepWhen
+	Goto      string
 }
 
 type flowStepWhen struct {
@@ -83,7 +85,7 @@ func (c *Checker) checkFeatureFlows() {
 	c.loadPageIndex()
 	operationConsumers := c.pageOperationConsumers()
 	ruleOwners := map[string]string{}
-	ruleOperations := map[string][]string{}
+	ruleSteps := map[string][]string{}
 	usedRules := map[string]bool{}
 	flowRuleIDs := map[string]bool{}
 	var ruleDecls []flowRuleDecl
@@ -184,8 +186,14 @@ func (c *Checker) checkFeatureFlows() {
 					if step.Kind != "frontend" && step.Kind != "when" {
 						backendRules[ruleID] = true
 					}
-					if !containsStringValue(ruleOperations[ruleID], operationKey) {
-						ruleOperations[ruleID] = append(ruleOperations[ruleID], operationKey)
+					flowStepID := fileID + ".operations." + operationID + ".steps." + step.ID
+					if !containsString(ruleSteps[ruleID], flowStepID) {
+						ruleSteps[ruleID] = append(ruleSteps[ruleID], flowStepID)
+					}
+					for _, source := range rule.ImplementedBy {
+						if source != "" && source != "self" && !containsString(ruleSteps[ruleID], source) {
+							ruleSteps[ruleID] = append(ruleSteps[ruleID], source)
+						}
 					}
 				}
 			}
@@ -232,7 +240,15 @@ func (c *Checker) checkFeatureFlows() {
 			c.checkFlowStepIO(where, item, paramTypes, paramRequired, paramNullable, steps, closure)
 			c.checkFlowOperationRules(where, steps, closure, flowRuleIDs)
 			c.checkFlowOperationUsedBy(where, item, operationConsumers[operationKey], protocols)
-			c.checkFlowOperationErrors(where, fileID, operationID, steps, closure, stepErrorUsers)
+			operationProtocol := ""
+			for stepID := range protocols {
+				if operationProtocol == "" {
+					operationProtocol = stepID
+				} else if operationProtocol != stepID {
+					operationProtocol = "\x00multi"
+				}
+			}
+			c.checkFlowOperationErrors(where, fileID, operationID, steps, closure, stepErrorUsers, operationProtocol)
 		}
 
 		pipelines := asList(doc["pipelines"])
@@ -275,15 +291,17 @@ func (c *Checker) checkFeatureFlows() {
 		ruleDecls = append(ruleDecls, flowRuleDecl{rel: rel, fileID: fileID, rules: rules, ruleDocs: ruleDocs})
 	}
 	for _, decl := range ruleDecls {
-		c.checkFlowRuleUsedBy(decl.rel, decl.fileID, decl.rules, decl.ruleDocs, ruleOperations)
+		c.checkFlowRuleUsedBy(decl.rel, decl.fileID, decl.rules, decl.ruleDocs, ruleSteps)
 	}
 	c.checkFlowRuleUsage(ruleOwners, usedRules)
 
 	c.checkFlowErrorUsedBy(stepErrorUsers)
+	c.checkFlowOperationCalls()
 }
 
 // parseFlowStepRules 解析 step.rules 的有序规则引用。
 func (c *Checker) parseFlowStepRules(where, stepID, kind string, step map[string]any) []flowOperationRule {
+	operation := stringValue(step["operation"])
 	var out []flowOperationRule
 	seen := map[string]bool{}
 	for _, raw := range asList(step["rules"]) {
@@ -299,12 +317,29 @@ func (c *Checker) parseFlowStepRules(where, stepID, kind string, step map[string
 		}
 		seen[ruleID] = true
 		rule := flowOperationRule{Rule: ruleID, ImplementedBy: sourceList(item["implemented_by"])}
-		if kind == "frontend" || kind == "when" {
+		switch {
+		case kind == "when":
 			if len(rule.ImplementedBy) != 1 || rule.ImplementedBy[0] != "self" {
-				c.rulef("flow-operation-rule-anchor", "%s.steps.%s: frontend rule %s implemented_by must be [ self ]", where, stepID, ruleID)
+				c.rulef("flow-operation-rule-anchor", "%s.steps.%s: when rule %s implemented_by must be [ self ]", where, stepID, ruleID)
 			}
 			rule.ImplementedBy = []string{"self"}
-		} else {
+		case kind == "frontend" && operation == "":
+			if len(rule.ImplementedBy) != 1 || rule.ImplementedBy[0] != "self" {
+				c.rulef("flow-operation-rule-anchor", "%s.steps.%s: local frontend rule %s implemented_by must be [ self ]", where, stepID, ruleID)
+			}
+			rule.ImplementedBy = []string{"self"}
+		case kind == "frontend":
+			if len(rule.ImplementedBy) == 0 {
+				c.rulef("flow-operation-rule-anchor", "%s.steps.%s: frontend operation rule %s requires non-empty implemented_by list", where, stepID, ruleID)
+			}
+			for _, source := range rule.ImplementedBy {
+				if source == "self" {
+					c.rulef("flow-operation-rule-anchor", "%s.steps.%s: frontend operation rule %s must list callee steps, not self", where, stepID, ruleID)
+				} else if _, _, _, ok := contractid.SplitFlowStepID(source); !ok {
+					c.rulef("flow-operation-rule-anchor", "%s.steps.%s: rule %s implemented_by %s must be a flow step ID", where, stepID, ruleID, source)
+				}
+			}
+		default:
 			if len(rule.ImplementedBy) == 0 {
 				c.rulef("flow-operation-rule-anchor", "%s.steps.%s: backend rule %s requires non-empty implemented_by list", where, stepID, ruleID)
 			}
@@ -354,11 +389,12 @@ func (c *Checker) parseFlowSteps(where string, operation map[string]any) []flowS
 			c.rulef("flow-operation-steps", "%s.steps.%s: kind must be frontend/backend/when", where, id)
 		}
 		step := flowStep{
-			ID:       id,
-			Kind:     kind,
-			Rules:    c.parseFlowStepRules(where, id, kind, item),
-			Protocol: stringValue(item["protocols"]),
-			Goto:     stringValue(item["goto"]),
+			ID:        id,
+			Kind:      kind,
+			Rules:     c.parseFlowStepRules(where, id, kind, item),
+			Operation: stringValue(item["operation"]),
+			Protocol:  stringValue(item["protocol"]),
+			Goto:      stringValue(item["goto"]),
 		}
 		for _, rawErr := range asList(item["errors"]) {
 			e, _ := asMap(rawErr)
@@ -375,12 +411,21 @@ func (c *Checker) parseFlowSteps(where string, operation map[string]any) []flowS
 				Goto:  stringValue(branch["goto"]),
 			})
 		}
+		if kind == "backend" && step.Operation != "" {
+			c.rulef("flow-operation-steps", "%s.steps.%s: backend step must not declare operation", where, id)
+		}
 		if kind == "frontend" && step.Protocol != "" {
-			c.rulef("flow-operation-steps", "%s.steps.%s: frontend step must not declare protocols", where, id)
+			c.rulef("flow-operation-steps", "%s.steps.%s: frontend step must not declare protocol", where, id)
+		}
+		if kind == "frontend" && step.Protocol != "" && step.Operation != "" {
+			c.rulef("flow-operation-steps", "%s.steps.%s: operation and protocol are mutually exclusive", where, id)
 		}
 		if kind == "when" {
 			if step.Protocol != "" {
-				c.rulef("flow-step-when", "%s.steps.%s: when step must not declare protocols", where, id)
+				c.rulef("flow-step-when", "%s.steps.%s: when step must not declare protocol", where, id)
+			}
+			if step.Operation != "" {
+				c.rulef("flow-step-when", "%s.steps.%s: when step must not declare operation", where, id)
 			}
 			if len(asList(item["output"])) > 0 {
 				c.rulef("flow-step-when", "%s.steps.%s: when step must not declare output", where, id)
@@ -568,6 +613,35 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 			}
 			continue
 		}
+		if strings.HasPrefix(value, "feature.flows.") {
+			ref, ok := parseFlowStepValue(value)
+			if !ok || ref.flow != whereFlowID(where) {
+				c.rulef("flow-step-io", "%s: return %s value %s must reference this operation's step output", where, name, value)
+				continue
+			}
+			rootType, ok := c.flowRefOutputType(ref, stepOutputs)
+			if !ok {
+				c.rulef("flow-step-io", "%s: return %s references unknown step output %s", where, name, value)
+				continue
+			}
+			consumedOutputs[ref.step+"."+ref.out] = true
+			sourceType := rootType
+			if ref.path != "" {
+				resolved, err := c.flowPathType(rootType, ref.path)
+				if err != nil {
+					c.rulef("flow-step-io", "%s: return %s value %s: %v", where, name, value, err)
+					continue
+				}
+				sourceType = resolved
+			}
+			if typ != "" && sourceType != "" && !c.pageTypeCompatible(typ, sourceType) {
+				c.rulef("flow-step-io", "%s: return %s type %s does not match value %s type %s", where, name, typ, value, sourceType)
+			}
+			if sourceNullable, _ := c.flowRefOutputNullable(ref, stepNullable); sourceNullable && !boolValue(o["nullable"]) {
+				c.rulef("flow-step-io", "%s: return %s is not nullable but value is nullable", where, name)
+			}
+			continue
+		}
 		ref, ok := parseFlowStepValue(value)
 		if !ok {
 			c.rulef("flow-step-io", "%s: return %s value %s is not a step/param reference", where, name, value)
@@ -651,6 +725,31 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 					}
 					sourceType = resolved
 				}
+			case strings.HasPrefix(in.Value, "feature.flows."):
+				ref, ok := parseFlowStepValue(in.Value)
+				if !ok || ref.flow != whereFlowID(where) {
+					c.rulef("flow-step-io", "%s.steps.%s: input %s value %s must reference this operation's earlier step output", where, step.ID, in.ID, in.Value)
+					continue
+				}
+				if stepIndex[ref.step] >= i {
+					c.rulef("flow-step-io", "%s.steps.%s: input %s must reference an earlier step", where, step.ID, in.ID)
+					continue
+				}
+				rootType, ok := c.flowRefOutputType(ref, stepOutputs)
+				if !ok {
+					c.rulef("flow-step-io", "%s.steps.%s: input %s references unknown step output %s", where, step.ID, in.ID, in.Value)
+					continue
+				}
+				consumedOutputs[ref.step+"."+ref.out] = true
+				sourceType = rootType
+				if ref.path != "" {
+					resolved, err := c.flowPathType(rootType, ref.path)
+					if err != nil {
+						c.rulef("flow-step-io", "%s.steps.%s: input %s value %s: %v", where, step.ID, in.ID, in.Value, err)
+						continue
+					}
+					sourceType = resolved
+				}
 			case strings.HasPrefix(in.Value, "cap.services."):
 				ref, ok := parseFlowStepValue(in.Value)
 				if !ok {
@@ -676,7 +775,7 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 					sourceType = resolved
 				}
 			default:
-				c.rulef("flow-step-io", "%s.steps.%s: input %s value must start with params., step. or cap.services.", where, step.ID, in.ID)
+				c.rulef("flow-step-io", "%s.steps.%s: input %s value must start with params., feature.flows. or cap.services.", where, step.ID, in.ID)
 				continue
 			}
 
@@ -847,22 +946,19 @@ func (c *Checker) ruleImplementationSources(ruleID string, closure map[string]bo
 	return out
 }
 
-// pageOperationConsumers 返回 flow operation → 引用它的页面集合。
+// pageOperationConsumers 返回 flow operation → 引用它的页面 action step 集合。
 func (c *Checker) pageOperationConsumers() map[string][]string {
 	out := map[string][]string{}
 	for pageID, page := range c.pages {
-		add := func(operation string) {
-			if operation == "" || containsString(out[operation], pageID) {
-				return
-			}
-			out[operation] = append(out[operation], pageID)
-		}
-		for _, action := range page.Actions {
+		for actionName, action := range page.Actions {
 			for _, step := range action.Steps {
-				if step.Kind != "operations" {
+				if step.Kind != "operations" || step.Operation == "" {
 					continue
 				}
-				add(step.Operation)
+				ref := pageID + ".actions." + actionName + ".steps." + step.ID
+				if !containsString(out[step.Operation], ref) {
+					out[step.Operation] = append(out[step.Operation], ref)
+				}
 			}
 		}
 	}
@@ -872,7 +968,7 @@ func (c *Checker) pageOperationConsumers() map[string][]string {
 	return out
 }
 
-// checkFlowOperationUsedBy 校验 operation.implemented_by 与页面消费者一致。
+// checkFlowOperationUsedBy 校验 operation.implemented_by 与页面 action step 消费者一致。
 func (c *Checker) checkFlowOperationUsedBy(where string, operation map[string]any, want []string, protocols map[string]bool) {
 	hasOperationSteps := false
 	for _, page := range c.pages {
@@ -885,14 +981,14 @@ func (c *Checker) checkFlowOperationUsedBy(where string, operation map[string]an
 		}
 	}
 	if len(want) == 0 && !hasOperationSteps {
-		// 单元夹具可能不渲染页面；没有 operations 步骤时回退到 HTTP used_by。
+		// 单元夹具可能不渲染页面；没有 operations 步骤时回退到 HTTP used_by 的 flow step。
 		seen := map[string]bool{}
 		for protocol := range protocols {
 			if op, ok := c.httpOps[protocol]; ok {
-				for _, page := range op.UsedBy {
-					if !seen[page] {
-						seen[page] = true
-						want = append(want, page)
+				for _, ref := range op.UsedBy {
+					if !seen[ref] {
+						seen[ref] = true
+						want = append(want, ref)
 					}
 				}
 			}
@@ -905,28 +1001,18 @@ func (c *Checker) checkFlowOperationUsedBy(where string, operation map[string]an
 	}
 }
 
-// checkFlowOperationErrors 校验每个 step 的错误来源与闭包，并建立错误反向索引。
-func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, steps []flowStep, closure map[string]bool, stepErrorUsers map[string]map[string]bool) {
-	operationErrors := map[string]bool{}
-	for svc := range closure {
-		for code := range c.serviceErrorClosure[svc] {
-			operationErrors[code] = true
-		}
-	}
-	got := map[string]bool{}
+// checkFlowOperationErrors 校验错误来源格式，并建立错误反向索引；闭包覆盖由 operation 调用后置校验完成。
+func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, steps []flowStep, closure map[string]bool, stepErrorUsers map[string]map[string]bool, operationProtocol string) {
+	_ = closure
 	for _, step := range steps {
 		if step.Kind == "when" {
 			continue
 		}
 		stepID := flowID + ".operations." + operationID + ".steps." + step.ID
-		declared := map[string]map[string]bool{}
 		for _, err := range step.Errors {
 			if err.Code == "" {
 				c.rulef("flow-step-errors", "%s.steps.%s: error is required", where, step.ID)
 				continue
-			}
-			if declared[err.Code] == nil {
-				declared[err.Code] = map[string]bool{}
 			}
 			if len(err.Sources) == 0 {
 				c.rulef("flow-step-errors", "%s.steps.%s: error %s requires non-empty source list", where, step.ID, err.Code)
@@ -935,126 +1021,83 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 			if !c.errorCodeDeclared(err.Code) {
 				c.rulef("flow-step-errors", "%s.steps.%s: unknown error %s", where, step.ID, err.Code)
 			}
-			for _, source := range err.Sources {
-				declared[err.Code][source] = true
-			}
-			got[err.Code] = true
 			if stepErrorUsers[err.Code] == nil {
 				stepErrorUsers[err.Code] = map[string]bool{}
 			}
 			stepErrorUsers[err.Code][stepID] = true
-		}
-		if step.Kind == "frontend" {
-			rules := map[string]bool{}
-			for _, rule := range step.Rules {
-				if rule.Rule != "" {
-					rules[rule.Rule] = true
-				}
+			proto := step.Protocol
+			if proto == "" {
+				proto = operationProtocol
 			}
-			for code, sources := range declared {
-				for source := range sources {
-					if source != "self" && !rules[source] {
-						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s is not self or a frontend rule ref of this step", where, step.ID, code, source)
+			for _, source := range err.Sources {
+				switch {
+				case source == "self":
+					if step.Kind != "frontend" {
+						c.rulef("flow-step-errors", "%s.steps.%s: backend error %s must use a protocol response source", where, step.ID, err.Code)
+					}
+				case strings.HasPrefix(source, "cap.protocols."):
+					opID, status, ok := contractid.SplitProtocolResponseID(source)
+					if !ok {
+						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s must end with .response.<status>", where, step.ID, err.Code, source)
+						continue
+					}
+					info, exists := c.httpOps[opID]
+					if !exists {
+						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s is not a known operation", where, step.ID, err.Code, opID)
+						continue
+					}
+					if proto == "" || proto == "\x00multi" || opID != proto {
+						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s must be the operation protocol %s", where, step.ID, err.Code, opID, proto)
+						continue
+					}
+					n, convErr := strconv.Atoi(status)
+					if convErr != nil || !info.Statuses[n] {
+						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s has unknown response status", where, step.ID, err.Code, source)
+						continue
+					}
+					if strings.HasPrefix(err.Code, "platform.errors.common.errors.") {
+						if !info.Statuses[n] {
+							c.rulef("flow-step-errors", "%s.steps.%s: baseline error %s status %d is not injected", where, step.ID, err.Code, n)
+						}
+					} else if !info.StatusErrors[n][err.Code] {
+						c.rulef("flow-step-errors", "%s.steps.%s: error %s is not declared in response %s", where, step.ID, err.Code, source)
+					}
+					if step.Kind == "frontend" {
+						c.rulef("flow-step-errors", "%s.steps.%s: frontend error %s must not use protocol response source", where, step.ID, err.Code)
+					}
+				case strings.HasPrefix(source, "feature.flows."):
+					if _, _, _, ok := contractid.SplitFlowStepID(source); !ok {
+						found := false
+						for _, rule := range step.Rules {
+							if rule.Rule == source {
+								found = true
+							}
+						}
+						if !found || step.Kind != "frontend" {
+							c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s must be a flow step ID or this step rule", where, step.ID, err.Code, source)
+						}
+						continue
+					}
+					if step.Kind != "frontend" || step.Operation == "" {
+						c.rulef("flow-step-errors", "%s.steps.%s: error %s flow source is only allowed on frontend operation calls", where, step.ID, err.Code)
+					}
+				default:
+					if step.Kind == "frontend" {
+						found := false
+						for _, rule := range step.Rules {
+							if rule.Rule == source {
+								found = true
+							}
+						}
+						if !found {
+							c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s is not self, a step rule, or a flow step", where, step.ID, err.Code, source)
+						}
+					} else {
+						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s must be a protocol response", where, step.ID, err.Code, source)
 					}
 				}
-				if len(sources) > 0 && !operationErrors[code] {
-					c.rulef("flow-step-errors", "%s.steps.%s: frontend error %s is not in operation service closure", where, step.ID, code)
-				}
-			}
-			continue
-		}
-
-		// 后端 step：来源只能是本步 protocol 或 implemented_by 的 service step，且必须覆盖来源闭包内全部错误。
-		carriers := map[string]map[string]bool{}
-		if step.Protocol != "" {
-			if op, ok := c.httpOps[step.Protocol]; ok {
-				carriers[step.Protocol] = c.serviceErrorClosure[op.Service]
-				protoClosure := c.serviceClosure(map[string]bool{step.Protocol: true})
-				for candidate, errs := range c.serviceStepErrors {
-					if protoClosure[serviceIDFromStepID(candidate)] {
-						carriers[candidate] = errs
-					}
-				}
 			}
 		}
-		for _, rule := range step.Rules {
-			for _, source := range rule.ImplementedBy {
-				if source == "" || source == "self" || carriers[source] != nil {
-					continue
-				}
-				if c.serviceStepErrors != nil && isServiceStepID(source) {
-					carriers[source] = c.serviceStepErrors[source]
-					continue
-				}
-				if svc := serviceIDFromStepID(source); svc != "" {
-					carriers[source] = c.serviceErrorClosure[svc]
-				}
-			}
-		}
-		expected := map[string]map[string]bool{}
-		for source, errors := range carriers {
-			// 无 protocol 的 step 以自身 errors.sources 为准，不继承 implemented_by 的全部错误。
-			if step.Protocol == "" {
-				break
-			}
-			// protocol 是粗粒度 carrier；有具体 step producer 时只要求 step。
-			if source == step.Protocol {
-				continue
-			}
-			for code := range errors {
-				if expected[code] == nil {
-					expected[code] = map[string]bool{}
-				}
-				expected[code][source] = true
-			}
-		}
-		if step.Protocol != "" {
-			for code := range carriers[step.Protocol] {
-				if len(expected[code]) == 0 {
-					expected[code] = map[string]bool{step.Protocol: true}
-				}
-			}
-		}
-		for code, sources := range declared {
-			for source := range sources {
-				if source == "self" {
-					c.rulef("flow-step-errors", "%s.steps.%s: backend error %s must use protocol or service step source", where, step.ID, code)
-					continue
-				}
-				if source == step.Protocol && len(expected[code]) > 0 && !expected[code][step.Protocol] {
-					c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s is redundant; list step producers %v", where, step.ID, code, source, sortedSetKeys(expected[code]))
-					continue
-				}
-				errors, ok := carriers[source]
-				if !ok {
-					c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s is not a carrier of this step", where, step.ID, code, source)
-					continue
-				}
-				if !errors[code] {
-					c.rulef("flow-step-errors", "%s.steps.%s: error %s is not in closure of source %s", where, step.ID, code, source)
-				}
-			}
-		}
-		for code, sources := range expected {
-			declaredSources := declared[code]
-			if len(declaredSources) == 0 {
-				c.rulef("flow-step-errors", "%s.steps.%s: missing error %s from %v", where, step.ID, code, sortedSetKeys(sources))
-				continue
-			}
-			var missing []string
-			for source := range sources {
-				if !declaredSources[source] {
-					missing = append(missing, source)
-				}
-			}
-			if len(missing) > 0 {
-				sort.Strings(missing)
-				c.rulef("flow-step-errors", "%s.steps.%s: error %s source list must include all producers; missing %v", where, step.ID, code, missing)
-			}
-		}
-	}
-	if !sameSet(got, operationErrors) {
-		c.rulef("flow-step-errors", "%s: step errors %v must equal service error closure %v", where, sortedSetKeys(got), sortedSetKeys(operationErrors))
 	}
 }
 
@@ -1098,18 +1141,18 @@ func (c *Checker) checkFlowRuleUsage(ruleOwners map[string]string, usedRules map
 	}
 }
 
-// checkFlowRuleUsedBy 校验 rules[].used_by 与引用该规则的 operation 集合一致。
-func (c *Checker) checkFlowRuleUsedBy(rel, fileID string, rules map[string]bool, ruleDocs map[string]map[string]any, ruleOperations map[string][]string) {
+// checkFlowRuleUsedBy 校验 rules[].used_by 与引用/实现该规则的 step 集合一致。
+func (c *Checker) checkFlowRuleUsedBy(rel, fileID string, rules map[string]bool, ruleDocs map[string]map[string]any, ruleSteps map[string][]string) {
 	for ruleID := range rules {
 		doc := ruleDocs[ruleID]
 		if doc == nil {
 			continue
 		}
 		got := stringList(doc["used_by"])
-		want := append([]string(nil), ruleOperations[ruleID]...)
+		want := append([]string(nil), ruleSteps[ruleID]...)
 		sort.Strings(want)
 		if !sameStringSet(got, want) {
-			c.rulef("flow-rule-anchor", "%s: rule %s used_by %v must equal operations %v", rel, ruleID, got, want)
+			c.rulef("flow-rule-anchor", "%s: rule %s used_by %v must equal steps %v", rel, ruleID, got, want)
 		}
 	}
 }
@@ -1218,14 +1261,39 @@ func (c *Checker) flowPathType(rootType, path string) (string, error) {
 }
 
 type flowStepRef struct {
+	flow    string
 	service string
 	step    string
 	out     string
 	path    string
 }
 
-// parseFlowStepValue 拆 step.<id>.output.<output>[.<path>]。
+// parseFlowStepValue 拆本流程 step 或完全限定 step 引用。
 func parseFlowStepValue(value string) (flowStepRef, bool) {
+	if rest, ok := strings.CutPrefix(value, "feature.flows."); ok {
+		idx := strings.Index(rest, ".steps.")
+		if idx < 0 {
+			return flowStepRef{}, false
+		}
+		prefix := rest[:idx]
+		parts := strings.Split(prefix, ".operations.")
+		if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
+			return flowStepRef{}, false
+		}
+		tail := rest[idx+len(".steps."):]
+		parts = strings.Split(tail, ".output.")
+		if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
+			return flowStepRef{}, false
+		}
+		out, path := parts[1], ""
+		if i := strings.IndexAny(out, ".["); i >= 0 {
+			out, path = out[:i], out[i:]
+			if strings.HasPrefix(path, ".") {
+				path = path[1:]
+			}
+		}
+		return flowStepRef{flow: "feature.flows." + strings.SplitN(prefix, ".operations.", 2)[0], step: parts[0], out: out, path: path}, true
+	}
 	if rest, ok := strings.CutPrefix(value, "cap.services."); ok {
 		service, tail, ok := strings.Cut(rest, ".steps.")
 		if !ok {
@@ -1297,6 +1365,20 @@ func (c *Checker) flowRefOutputNullable(ref flowStepRef, stepNullable map[string
 }
 
 // splitFlowRoot 拆 input 路径的根名与剩余字段。
+// whereFlowID 从 checker 的 where 路径还原 flow 契约 ID。
+func whereFlowID(where string) string {
+	idx := strings.Index(where, "/flows/")
+	if idx < 0 {
+		return ""
+	}
+	rest := where[idx+len("/flows/"):]
+	end := strings.Index(rest, ".yaml")
+	if end < 0 {
+		return ""
+	}
+	return "feature.flows." + rest[:end]
+}
+
 func splitFlowRoot(path string) (string, string) {
 	dot := strings.IndexByte(path, '.')
 	bracket := strings.IndexByte(path, '[')
@@ -1329,6 +1411,9 @@ func sortedReturnKeys(m map[string]returnType) []string {
 
 // checkFlowOperationIO 校验 operation.params/returns 与协议/服务签名一致。
 func (c *Checker) checkFlowOperationIO(where string, operation map[string]any, closure map[string]bool) {
+	if len(closure) == 0 {
+		return
+	}
 	paramTypes := map[string]string{}
 	returnFields := map[string]string{}
 	returnTypes := map[string]string{}

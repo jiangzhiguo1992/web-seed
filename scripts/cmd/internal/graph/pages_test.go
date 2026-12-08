@@ -72,18 +72,18 @@ actions:
 		t.Fatalf("missing page file: %v", files)
 	}
 	host := refs["feature.pages.host"]
-	if len(host.Inbound) != 0 {
-		t.Fatalf("host inbound = %v", formatPageRefs(host.Inbound))
+	if len(host.Entry) != 0 {
+		t.Fatalf("host inbound = %v", formatPageRefs(host.Entry))
 	}
-	if !samePageRefs(host.Outbound, []PageRef{{Target: "feature.pages.host.actions.back.steps.back"}}) {
-		t.Fatalf("host outbound = %v", formatPageRefs(host.Outbound))
+	if !samePageRefs(host.Exit, []PageRef{{Target: "feature.pages.host.actions.back.steps.back"}}) {
+		t.Fatalf("host outbound = %v", formatPageRefs(host.Exit))
 	}
 	dialog := refs["feature.pages.dialog"]
-	if !samePageRefs(dialog.Inbound, []PageRef{{Target: "feature.pages.host.actions.open.steps.open", Value: "default"}}) {
-		t.Fatalf("dialog inbound = %v", formatPageRefs(dialog.Inbound))
+	if !samePageRefs(dialog.Entry, []PageRef{{Target: "feature.pages.host.actions.open.steps.open", Value: "default"}}) {
+		t.Fatalf("dialog inbound = %v", formatPageRefs(dialog.Entry))
 	}
-	if !samePageRefs(dialog.Outbound, []PageRef{{Target: "feature.pages.dialog.actions.save.steps.close", Value: "default"}}) {
-		t.Fatalf("dialog outbound = %v", formatPageRefs(dialog.Outbound))
+	if !samePageRefs(dialog.Exit, []PageRef{{Target: "feature.pages.dialog.actions.save.steps.close", Value: "default"}}) {
+		t.Fatalf("dialog outbound = %v", formatPageRefs(dialog.Exit))
 	}
 }
 
@@ -98,8 +98,8 @@ ui:
   body: []
 `)
 	out, err := applyPageRefs(src, PageRefs{
-		Inbound:  []PageRef{{Target: "feature.pages.host.actions.open.steps.open", Value: "default"}},
-		Outbound: []PageRef{{Target: "feature.pages.dialog.actions.save.steps.close", Value: "default"}},
+		Entry: []PageRef{{Target: "feature.pages.host.actions.open.steps.open", Value: "default"}},
+		Exit:  []PageRef{{Target: "feature.pages.dialog.actions.save.steps.close", Value: "default"}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -110,10 +110,12 @@ ui:
   params: {}
   returns: {}
   routes:
-    inbound:
+    entry:
       - { action: feature.pages.host.actions.open.steps.open, value: default }
-    outbound:
+    exit:
       - { action: feature.pages.dialog.actions.save.steps.close, value: default }
+    nav: []
+    overlay: []
 
 ui:
   body: []

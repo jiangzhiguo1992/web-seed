@@ -172,9 +172,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				}
 				switch kind, _ := step["kind"].(string); kind {
 				case "events":
-					for _, rawEvent := range asList(step["events"]) {
-						ev, _ := asMap(rawEvent)
-						eventID, _ := ev["ref"].(string)
+					for _, eventID := range stringList(step["events"]) {
 						if eventID != "" {
 							a.addEvent(eventID, serviceID)
 						}
@@ -267,6 +265,51 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 
 	pageOperationPages := pageOperationConsumers(root)
 
+	type anchorFlowStep struct {
+		ID        string
+		Kind      string
+		Protocol  string
+		Operation string
+		Rules     []string
+	}
+	flowOps := map[string][]anchorFlowStep{}
+	flowOpOrder := map[string][]string{}
+	flowRulesByStep := map[string]map[string][]string{}
+	if flowTarget, err := resolveTarget(root, "feature.flows"); err == nil {
+		for _, f := range glob(root, filepath.Join(flowTarget.dir, flowTarget.glob)) {
+			doc, err := loadYAML(f)
+			if err != nil {
+				return nil, err
+			}
+			flowID, _ := doc["id"].(string)
+			for _, raw := range asList(doc["operations"]) {
+				operation, _ := asMap(raw)
+				operationID, _ := operation["id"].(string)
+				if flowID == "" || operationID == "" {
+					continue
+				}
+				opID := flowID + ".operations." + operationID
+				flowOpOrder[opID] = append(flowOpOrder[opID], operationID)
+				for _, rawStep := range asList(operation["steps"]) {
+					step, _ := asMap(rawStep)
+					stepID, _ := step["id"].(string)
+					entry := anchorFlowStep{ID: stepID, Kind: stringValue(step["kind"]), Protocol: stringValue(step["protocol"]), Operation: stringValue(step["operation"])}
+					for _, rawRule := range asList(step["rules"]) {
+						rule, _ := asMap(rawRule)
+						if ruleID := stringValue(rule["rule"]); ruleID != "" {
+							entry.Rules = append(entry.Rules, ruleID)
+							if flowRulesByStep[opID] == nil {
+								flowRulesByStep[opID] = map[string][]string{}
+							}
+							flowRulesByStep[opID][ruleID] = append(flowRulesByStep[opID][ruleID], opID+".steps."+stepID)
+						}
+					}
+					flowOps[opID] = append(flowOps[opID], entry)
+				}
+			}
+		}
+	}
+
 	// 登记文件归属，供 Write 定位。
 	ruleTarget, err := resolveTarget(root, "feature.flows")
 	if err == nil {
@@ -292,14 +335,13 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				}
 				fullOperationID := flowID + ".operations." + operationID
 				a.OperationFiles[relFile] = append(a.OperationFiles[relFile], operationID)
+				a.FlowOperationUsedBy[fullOperationID] = append(a.FlowOperationUsedBy[fullOperationID], pageOperationPages[fullOperationID]...)
 				roots := map[string]bool{}
-				for _, rawStep := range asList(operation["steps"]) {
-					step, _ := asMap(rawStep)
-					if opID := stringValue(step["protocols"]); opID != "" {
+				for _, step := range flowOps[fullOperationID] {
+					if opID := step.Protocol; opID != "" {
 						if svc := httpService[opID]; svc != "" {
 							roots[svc] = true
 						}
-						a.FlowOperationUsedBy[fullOperationID] = append(a.FlowOperationUsedBy[fullOperationID], pageOperationPages[fullOperationID]...)
 					}
 				}
 				closure := map[string]bool{}
@@ -326,16 +368,24 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 						if ruleID == "" {
 							continue
 						}
-						a.FlowRuleUsedBy[ruleID] = append(a.FlowRuleUsedBy[ruleID], fullOperationID)
+						flowStepID := fullOperationID + ".steps." + stepID
+						a.FlowRuleUsedBy[ruleID] = append(a.FlowRuleUsedBy[ruleID], flowStepID)
 						impl := []string{"self"}
-						if kind != "frontend" && kind != "when" {
+						if kind == "backend" {
 							impl = []string{}
 							for _, candidate := range a.Rules[ruleID] {
 								if closure[serviceIDFromStep(candidate)] {
 									impl = append(impl, candidate)
+									a.FlowRuleUsedBy[ruleID] = append(a.FlowRuleUsedBy[ruleID], candidate)
 								}
 							}
 							sort.Strings(impl)
+						}
+						if kind == "frontend" && stringValue(step["operation"]) != "" {
+							impl = flowRuleImplSteps(stringValue(step["operation"]), ruleID, flowRulesByStep, map[string]bool{})
+							for _, item := range impl {
+								a.FlowRuleUsedBy[ruleID] = append(a.FlowRuleUsedBy[ruleID], item)
+							}
 						}
 						a.OperationRuleFiles[relFile] = append(a.OperationRuleFiles[relFile], operationRuleAnchor{
 							Operation:     operationID,
@@ -1590,7 +1640,18 @@ func syncStepRuleField(path, operationID, stepID, ruleID string, implementedBy [
 	return false, fmt.Errorf("%s: operation %s step %s rule %s not found", path, operationID, stepID, ruleID)
 }
 
-// pageOperationConsumers 返回 flow operation → 引用它的页面集合。
+// flowRuleImplSteps 返回被调用 operation 中携带指定规则的 step，递归穿透 operation 调用。
+func flowRuleImplSteps(operationID, ruleID string, rulesByStep map[string]map[string][]string, seen map[string]bool) []string {
+	if seen[operationID] {
+		return nil
+	}
+	seen[operationID] = true
+	out := append([]string(nil), rulesByStep[operationID][ruleID]...)
+	sort.Strings(out)
+	return out
+}
+
+// pageOperationConsumers 返回 flow operation → 引用它的页面 action step 集合。
 // 页面目录优先取 feature.pages targets；测试夹具没有 _meta 时回退到规范路径。
 func pageOperationConsumers(root string) map[string][]string {
 	dir, pattern := "contracts/features/pages", "*.yaml"
@@ -1608,26 +1669,23 @@ func pageOperationConsumers(root string) map[string][]string {
 		if pageID == "" {
 			continue
 		}
-		add := func(operation string) {
-			if operation == "" {
-				return
-			}
-			for _, existing := range out[operation] {
-				if existing == pageID {
-					return
-				}
-			}
-			out[operation] = append(out[operation], pageID)
-		}
 		actions, _ := asMap(doc["actions"])
-		for _, raw := range actions {
+		for actionName, raw := range actions {
 			action, _ := asMap(raw)
 			for _, rawStep := range asList(action["steps"]) {
 				step, _ := asMap(rawStep)
 				if stringValue(step["kind"]) != "operations" {
 					continue
 				}
-				add(stringValue(step["operation"]))
+				operation := stringValue(step["operation"])
+				stepID := stringValue(step["id"])
+				if operation == "" || stepID == "" {
+					continue
+				}
+				ref := pageID + ".actions." + actionName + ".steps." + stepID
+				if !contains(out[operation], ref) {
+					out[operation] = append(out[operation], ref)
+				}
 			}
 		}
 	}

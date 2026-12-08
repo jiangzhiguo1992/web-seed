@@ -405,3 +405,96 @@ func asList(raw any) []any {
 	items, _ := raw.([]any)
 	return items
 }
+
+// FlowStepID 是流程步骤 ID：feature.flows.<stem>.operations.<op>.steps.<step>。
+func FlowStepID(flowID, operation, step string) string {
+	return PathID(PathID(flowID, "operations", operation), "steps", step)
+}
+
+// PageActionID 是页面动作 ID：feature.pages.<page>.actions.<action>。
+func PageActionID(pageID, action string) string {
+	return PathID(pageID, "actions", action)
+}
+
+// PageActionStepID 是页面动作步骤 ID：feature.pages.<page>.actions.<action>.steps.<step>。
+func PageActionStepID(pageID, action, step string) string {
+	return PathID(PageActionID(pageID, action), "steps", step)
+}
+
+// TopicBroadcastID 是页面广播 topic 全限定 ID：feature.topics.broadcasts.<id>。
+func TopicBroadcastID(topic string) string {
+	return PathID("feature.topics", "broadcasts", topic)
+}
+
+// SplitFlowStepID 拆 feature.flows.<stem>.operations.<op>.steps.<step>。
+func SplitFlowStepID(ref string) (flowID, operation, step string, ok bool) {
+	rest, ok := strings.CutPrefix(ref, "feature.flows.")
+	if !ok {
+		return "", "", "", false
+	}
+	flow, tail, ok := strings.Cut(rest, ".operations.")
+	if !ok || flow == "" {
+		return "", "", "", false
+	}
+	op, step, ok := strings.Cut(tail, ".steps.")
+	if !ok || op == "" || step == "" || strings.Contains(step, ".") {
+		return "", "", "", false
+	}
+	return "feature.flows." + flow, op, step, true
+}
+
+// SplitPageActionStepID 拆 feature.pages.<page>.actions.<action>.steps.<step>。
+func SplitPageActionStepID(ref string) (pageID, action, step string, ok bool) {
+	rest, ok := strings.CutPrefix(ref, "feature.pages.")
+	if !ok {
+		return "", "", "", false
+	}
+	page, tail, ok := strings.Cut(rest, ".actions.")
+	if !ok || page == "" {
+		return "", "", "", false
+	}
+	act, step, ok := strings.Cut(tail, ".steps.")
+	if !ok || act == "" || step == "" || strings.Contains(step, ".") {
+		return "", "", "", false
+	}
+	return "feature.pages." + page, act, step, true
+}
+
+// SplitRouteID 拆 feature.routes.<client>.<id>。
+func SplitRouteID(ref string) (client, id string, ok bool) {
+	rest, ok := strings.CutPrefix(ref, "feature.routes.")
+	if !ok {
+		return "", "", false
+	}
+	client, id, ok = strings.Cut(rest, ".")
+	if !ok || client == "" || id == "" || strings.Contains(id, ".") {
+		return "", "", false
+	}
+	return client, id, true
+}
+
+// SplitProtocolOperationID 拆 cap.protocols.<proto>.<file>.<tail>。
+func SplitProtocolOperationID(ref string) (proto, fileID, tail string, ok bool) {
+	rest, ok := strings.CutPrefix(ref, "cap.protocols.")
+	if !ok {
+		return "", "", "", false
+	}
+	proto, tail, ok = strings.Cut(rest, ".")
+	if !ok || proto == "" {
+		return "", "", "", false
+	}
+	file, tail, ok := strings.Cut(tail, ".")
+	if !ok || file == "" || tail == "" {
+		return "", "", "", false
+	}
+	return proto, "cap.protocols." + proto + "." + file, tail, true
+}
+
+// SplitProtocolResponseID 拆操作 ID + .response.<status>。
+func SplitProtocolResponseID(ref string) (opID, status string, ok bool) {
+	idx := strings.LastIndex(ref, ".response.")
+	if idx < 0 {
+		return "", "", false
+	}
+	return ref[:idx], ref[idx+len(".response."):], true
+}

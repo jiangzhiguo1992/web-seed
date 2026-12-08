@@ -39,14 +39,14 @@ func TestTopicParticipantsBidirectional(t *testing.T) {
 			"t": {
 				ID:          "t",
 				Publishers:  []string{"feature.pages.x.actions.publish.steps.send"},
-				Subscribers: []string{"feature.pages.x.actions.consume.steps.load"},
+				Subscribers: []string{"feature.pages.x.actions.consume", "feature.pages.x.actions.consume.steps.load"},
 			},
 		},
 	}
 	c.checkTopicParticipants("topics.yaml")
 	mustContainRule(t, c.errs, "topic-structure")
 	joined := strings.Join(c.errs, "\n")
-	if !strings.Contains(joined, "must be a broadcasts step") || !strings.Contains(joined, "missing from page info.topics") {
+	if !strings.Contains(joined, "must be a broadcasts step") || !strings.Contains(joined, "missing from page info.topics") || !strings.Contains(joined, "subscriber action feature.pages.x.actions.consume.steps.load does not exist") {
 		t.Fatalf("missing reverse checks: %v", c.errs)
 	}
 }
@@ -59,7 +59,7 @@ func TestTopicPayloadCoversBroadcastInput(t *testing.T) {
 		},
 	}
 	step := pageStepInfo{
-		ID: "broadcast", Kind: "broadcasts", Broadcast: "t",
+		ID: "broadcast", Kind: "broadcasts", Broadcast: "feature.topics.broadcasts.t",
 		Input: []pageStepInput{{ID: "other", Value: "params.id"}},
 	}
 	c.checkPageBroadcastStep("x.yaml", step, &pageInfo{Sources: map[string]pageSourceInfo{}}, "broadcast", nil, 0)

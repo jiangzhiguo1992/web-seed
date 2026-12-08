@@ -124,12 +124,6 @@ fields:
       - { name: secured, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "认证后注入" }
       - { name: body, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "带 body 时注入" }
       - { name: deprecated, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "弃用时注入" }
-  - name: clients
-    type: _types.structures.list<_types.basics.string>
-    required: true
-    min_items: 1
-    unique: true
-    description: "API client"
   - name: transport_headers
     type: _types.structures.list<_types.basics.string>
     required: true

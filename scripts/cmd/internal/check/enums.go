@@ -203,6 +203,7 @@ func (c *Checker) checkEnumTypeName(seen map[string]string, field string, i int,
 type enumUsage struct {
 	entities     map[string]bool
 	capabilities map[string]bool
+	lifecycles   map[string]bool
 }
 
 // enumUsages 扫描已解析的 entity 字段和 capability 中的 data.enums.* 引用。
@@ -266,6 +267,12 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 					add(enumID, owner)
 				})
 			}
+		case strings.HasPrefix(d.id, "cap.lifecycles."):
+			if enumID, ok := d.doc["enums"].(string); ok {
+				if _, valid := enumTypeRef(enumID); valid {
+					enumUsageFor(usages, enumID).lifecycles[d.id] = true
+				}
+			}
 		case strings.HasPrefix(d.id, "cap.events."):
 			for _, key := range []string{"topics", "crons", "dispatches"} {
 				for _, rawItem := range asList(d.doc[key]) {
@@ -287,7 +294,98 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 			})
 		}
 	}
+	c.collectFeatureEnumRefs(usages)
 	return usages
+}
+
+// collectFeatureEnumRefs 收集 flow step 与 page action step 的枚举类型引用。
+func (c *Checker) collectFeatureEnumRefs(usages map[string]*enumUsage) {
+	for _, candidate := range []struct {
+		typ     string
+		key     string
+		stepKey string
+	}{
+		{"feature.flows", "operations", "steps"},
+		{"feature.pages", "actions", "steps"},
+	} {
+		schema, err := c.loadSchemaByType(candidate.typ)
+		if err != nil {
+			continue
+		}
+		for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
+			doc, err := loadYAML(file)
+			if err != nil {
+				continue
+			}
+			fileID, _ := doc["id"].(string)
+			if fileID == "" {
+				continue
+			}
+			entries := map[string]any{}
+			if candidate.typ == "feature.flows" {
+				for _, raw := range asList(doc[candidate.key]) {
+					if item, ok := asMap(raw); ok {
+						if id := stringValue(item["id"]); id != "" {
+							entries[id] = item
+						}
+					}
+				}
+			} else {
+				entries = asMapValue(doc[candidate.key])
+			}
+			for name, raw := range entries {
+				item, _ := asMap(raw)
+				if item == nil {
+					continue
+				}
+				ownerID := fileID
+				if candidate.typ == "feature.flows" {
+					ownerID = fileID + ".operations." + name
+				} else {
+					ownerID = fileID + ".actions." + name
+				}
+				paramTypes := map[string]string{}
+				for _, rawParam := range asList(item["params"]) {
+					param, _ := asMap(rawParam)
+					if name := stringValue(param["id"]); name != "" {
+						paramTypes[name] = stringValue(param["type"])
+					}
+				}
+				for _, rawStep := range asList(item[candidate.stepKey]) {
+					step, _ := asMap(rawStep)
+					stepID, _ := step["id"].(string)
+					if stepID == "" {
+						continue
+					}
+					full := ownerID + ".steps." + stepID
+					addEnum := func(enumID string) {
+						enumUsageFor(usages, enumID).capabilities[full] = true
+					}
+					c.collectEnumRefs(step, addEnum)
+					for _, rawIn := range asList(step["input"]) {
+						in, _ := asMap(rawIn)
+						value := stringValue(in["value"])
+						prefix := ""
+						switch {
+						case strings.HasPrefix(value, "params."):
+							prefix = "params."
+						case strings.HasPrefix(value, "form."):
+							prefix = "form."
+						default:
+							continue
+						}
+						root := strings.TrimPrefix(value, prefix)
+						if idx := strings.IndexAny(root, ".["); idx >= 0 {
+							root = root[:idx]
+						}
+						if enumID, ok := enumTypeRef(paramTypes[root]); ok {
+							addEnum(enumID)
+						}
+					}
+				}
+			}
+		}
+	}
 }
 
 // collectServiceEnumRefs 收集一个 service 项的直接枚举引用，以及它引用的本地 schema 中的枚举引用。
@@ -475,7 +573,7 @@ func (c *Checker) collectHTTPEnumRefs(doc map[string]any, fileID string, service
 func enumUsageFor(usages map[string]*enumUsage, id string) *enumUsage {
 	u := usages[id]
 	if u == nil {
-		u = &enumUsage{entities: map[string]bool{}, capabilities: map[string]bool{}}
+		u = &enumUsage{entities: map[string]bool{}, capabilities: map[string]bool{}, lifecycles: map[string]bool{}}
 		usages[id] = u
 	}
 	return u
@@ -522,9 +620,9 @@ func enumTypeRef(typ string) (string, bool) {
 	return "", false
 }
 
-// EnumUsedBy 计算每个枚举 ID 的期望 used_by 集合，供 gen-graph 写回。
-// 过滤 enum-used-by 自身，避免生成前必须先手工对齐；其他契约错误仍然阻止生成。
-func EnumUsedBy(root string) (map[string][]string, error) {
+// EnumRefs 计算每个枚举 ID 的期望 used_by 与 lifecycles，供 gen-graph 写回。
+// 过滤生成字段漂移，避免生成前必须先手工对齐；其他契约错误仍然阻止生成。
+func EnumRefs(root string) (map[string][]string, map[string][]string, error) {
 	c := &Checker{root: root, strictHTTP: true}
 	c.run()
 	var others []string
@@ -535,9 +633,10 @@ func EnumUsedBy(root string) (map[string][]string, error) {
 		others = append(others, e)
 	}
 	if len(others) > 0 {
-		return nil, fmt.Errorf("contracts invalid: %s", strings.Join(others, "; "))
+		return nil, nil, fmt.Errorf("contracts invalid: %s", strings.Join(others, "; "))
 	}
 	out := map[string][]string{}
+	lifecycles := map[string][]string{}
 	for id, usage := range c.enumUsages() {
 		set := map[string]bool{}
 		for entityID := range usage.entities {
@@ -547,8 +646,9 @@ func EnumUsedBy(root string) (map[string][]string, error) {
 			set[capID] = true
 		}
 		out[id] = sortedKeys(set)
+		lifecycles[id] = sortedKeys(usage.lifecycles)
 	}
-	return out, nil
+	return out, lifecycles, nil
 }
 
 // isGeneratedDriftError 判断错误是否只是生成字段尚未写回；gen-graph 需要先写回再校验。
@@ -562,6 +662,7 @@ func isGeneratedDriftError(e string) bool {
 	}
 	for _, rule := range []string{
 		"[enum-used-by]",
+		"[lifecycle-enum-ref]",
 		"[entity-included-by]",
 		"[entity-used-by]",
 		"[entity-validation-used-by]",
@@ -615,6 +716,25 @@ func (c *Checker) checkEnumUsedBy(rel string, i int, id string, m map[string]any
 	}
 	if !sameSet(declared, expected) {
 		c.rulef("enum-used-by", "%s: enums[%d] (%s): used_by must be %v, got %v", rel, i, id, sortedKeys(expected), sortedKeys(declared))
+	}
+	checkEnumLifecycles(c, rel, i, id, m, usage)
+}
+
+// checkEnumLifecycles 双向核对枚举 lifecycles 与 cap.lifecycles.enums。
+func checkEnumLifecycles(c *Checker, rel string, i int, id string, m map[string]any, usage *enumUsage) {
+	raw, ok := m["lifecycles"]
+	if !ok {
+		return
+	}
+	expected := map[string]bool{}
+	if usage != nil {
+		for lifecycle := range usage.lifecycles {
+			expected[lifecycle] = true
+		}
+	}
+	declared := stringSet(asList(raw))
+	if !sameSet(declared, expected) {
+		c.rulef("lifecycle-enum-ref", "%s: enums[%d] (%s): lifecycles must be %v, got %v", rel, i, id, sortedKeys(expected), sortedKeys(declared))
 	}
 }
 

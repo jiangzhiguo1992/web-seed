@@ -69,8 +69,6 @@ error_responses:
   body: [ 413, 415 ]
   deprecated: [ 410 ]
 
-clients: [ admin, user ]
-
 transport_headers:
   - Connection
   - Content-Length

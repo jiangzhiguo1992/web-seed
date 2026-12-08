@@ -475,7 +475,7 @@ func TestSyncEnumUsedByFile(t *testing.T) {
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := syncEnumUsedByFile(path, [][]string{{"data.entities.a", "data.entities.b"}})
+	changed, err := syncEnumFieldsFile(path, [][]string{{}}, [][]string{{"data.entities.a", "data.entities.b"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -489,7 +489,7 @@ func TestSyncEnumUsedByFile(t *testing.T) {
 	if !strings.Contains(string(got), "used_by:\n      - data.entities.a\n      - data.entities.b") {
 		t.Fatalf("used_by not replaced:\n%s", got)
 	}
-	changed, err = syncEnumUsedByFile(path, [][]string{{"data.entities.a", "data.entities.b"}})
+	changed, err = syncEnumFieldsFile(path, [][]string{{}}, [][]string{{"data.entities.a", "data.entities.b"}})
 	if err != nil {
 		t.Fatal(err)
 	}

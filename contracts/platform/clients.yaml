@@ -1,0 +1,19 @@
+id: platform.clients
+summary: "前端与 API client 注册表"
+schema_version: 1
+stability: draft
+do_not:
+  - "client 名只增不改；重命名必须同步 routes、pages、protocol mount 与 project.yaml"
+  - "不要在 pages/routes/protocols 里另写 client 白名单"
+
+clients:
+  admin:
+    kind: api
+    app: admin
+  user:
+    kind: api
+    app: user
+  web-admin:
+    kind: web
+    app: web-admin
+    apis: [ admin ]

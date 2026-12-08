@@ -206,6 +206,7 @@ entries:
   - { id: platform.errors.dictionary, path: platform/errors/dictionary.yaml, summary: "字典错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.attachment, path: platform/errors/attachment.yaml, summary: "附件错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.system, path: platform/errors/system.yaml, summary: "系统基础资源错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: platform.clients, path: platform/clients.yaml, summary: "前端与 API client 注册表", consumers: [ api, web/admin, tools ], enforcement: tested, stability: draft }
   - { id: platform.http_conventions, path: platform/http_conventions.yaml, summary: "信封、分页、header、状态码与平台 HTTP 组件", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.quality, path: platform/quality.yaml, summary: "测试策略与门槛", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.config.env, path: platform/config/env.json, summary: "环境变量 schema", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }
@@ -276,7 +277,7 @@ enforcement_gates:
     data.storage: [ scripts/cmd/internal/check/rule_coverage_test.go ]
     cap.services: [ scripts/cmd/internal/check/capabilities_rules_test.go ]
     cap.events: [ scripts/cmd/internal/check/capabilities_rules_test.go ]
-    cap.lifecycles: [ scripts/cmd/internal/check/capabilities_rules_test.go ]
+    cap.lifecycles: [ scripts/cmd/internal/check/capabilities_rules_test.go, scripts/cmd/internal/check/check_test.go ]
     cap.protocols.http: [ scripts/cmd/internal/check/capabilities_rules_test.go ]
     feature.pages: [ scripts/cmd/internal/check/pages_test.go ]
     feature.topics: [ scripts/cmd/internal/check/topics_test.go ]
@@ -288,6 +289,7 @@ enforcement_gates:
     platform.environments: [ scripts/cmd/internal/check/routes_test.go ]
     platform.versioning: [ scripts/cmd/internal/check/routes_test.go ]
     platform.errors: [ scripts/cmd/internal/check/errors_test.go ]
+    platform.clients: [ scripts/cmd/internal/check/check_test.go ]
     platform.http_conventions: [ scripts/cmd/internal/check/capabilities_rules_test.go ]
     platform.quality: [ scripts/cmd/internal/check/routes_test.go ]
     platform.config.env: [ scripts/cmd/internal/check/routes_test.go ]

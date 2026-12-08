@@ -40,7 +40,7 @@ operations:
             implemented_by: [ cap.services.x.services.create.steps.validate ]
           - rule: feature.flows.y.rules.r2
             implemented_by: [ cap.services.x.services.create.steps.validate ]
-        protocols: cap.protocols.http.x.paths./x.post
+        protocol: cap.protocols.http.x.paths./x.post
 rules:
   - id: r1
     summary: "r1"
@@ -96,8 +96,7 @@ services:
         goto: emit
       - id: emit
         kind: events
-        events:
-          - ref: cap.events.x.topics.created
+        events: [ cap.events.x.topics.created ]
         goto: done
       - id: sub
         kind: service
@@ -189,8 +188,8 @@ queries:
 		t.Fatalf("steps = %+v", kind.Steps)
 	}
 	step := kind.Steps[0]
-	if len(step.Protocols) != 1 || step.Protocols[0] != "cap.protocols.http.x.paths./x.post" {
-		t.Fatalf("step protocols = %+v", step.Protocols)
+	if step.Protocol != "cap.protocols.http.x.paths./x.post" {
+		t.Fatalf("step protocol = %+v", step.Protocol)
 	}
 	if len(step.Rules) != 2 || len(step.Rules[0].ImplementedBy) != 1 || step.Rules[0].ImplementedBy[0] != "cap.services.x.services.create.steps.validate" {
 		t.Fatalf("step rules = %+v", step.Rules)

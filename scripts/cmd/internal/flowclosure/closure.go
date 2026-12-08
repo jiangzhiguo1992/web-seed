@@ -44,11 +44,11 @@ type Operation struct {
 }
 
 type Step struct {
-	ID        string      `yaml:"id"`
-	Kind      string      `yaml:"kind"`
-	Protocols []string    `yaml:"protocols,omitempty"`
-	Rules     []StepRule  `yaml:"rules,omitempty"`
-	Errors    []StepError `yaml:"errors,omitempty"`
+	ID       string      `yaml:"id"`
+	Kind     string      `yaml:"kind"`
+	Protocol string      `yaml:"protocol,omitempty"`
+	Rules    []StepRule  `yaml:"rules,omitempty"`
+	Errors   []StepError `yaml:"errors,omitempty"`
 }
 
 type StepRule struct {
@@ -214,9 +214,9 @@ func Build(root string) (*Doc, error) {
 			for _, rawStep := range asList(kindDoc["steps"]) {
 				stepDoc := asMap(rawStep)
 				step := Step{
-					ID:        stringValue(stepDoc["id"]),
-					Kind:      stringValue(stepDoc["kind"]),
-					Protocols: stringList(stepDoc["protocols"]),
+					ID:       stringValue(stepDoc["id"]),
+					Kind:     stringValue(stepDoc["kind"]),
+					Protocol: stringValue(stepDoc["protocol"]),
 				}
 				if step.ID == "" {
 					continue
@@ -242,17 +242,18 @@ func Build(root string) (*Doc, error) {
 				kind.Steps = append(kind.Steps, step)
 			}
 			apiSeen := map[string]bool{}
+			addAPI := func(opID string) {
+				if opID == "" || apiSeen[opID] {
+					return
+				}
+				apiSeen[opID] = true
+				if op, ok := idx.httpOps[opID]; ok {
+					kind.APIs = append(kind.APIs, op)
+				}
+			}
 			for _, rawStep := range asList(kindDoc["steps"]) {
 				step := asMap(rawStep)
-				if opID := stringValue(step["protocols"]); opID != "" {
-					if apiSeen[opID] {
-						continue
-					}
-					apiSeen[opID] = true
-					if op, ok := idx.httpOps[opID]; ok {
-						kind.APIs = append(kind.APIs, op)
-					}
-				}
+				addAPI(stringValue(step["protocol"]))
 			}
 			ruleSeen := map[string]bool{}
 			for _, rawStep := range asList(kindDoc["steps"]) {
@@ -516,9 +517,8 @@ func serviceClosure(idx *index, apis []API) []Service {
 			for _, ref := range stringList(step["services"]) {
 				svc.Calls = append(svc.Calls, ref)
 			}
-			for _, rawEvent := range asList(step["events"]) {
-				e := asMap(rawEvent)
-				if id := stringValue(e["ref"]); id != "" {
+			for _, id := range stringList(step["events"]) {
+				if id != "" {
 					eventSeen[id] = true
 				}
 			}

@@ -1770,6 +1770,7 @@ do_not:
 enums:
   - id: note_status
     description: "备注状态"
+    lifecycles: []
     go_type: NoteStatus
     ts_type: NoteStatus
     values:
@@ -4104,6 +4105,7 @@ do_not:
 enums:
   - id: note_status
     description: "备注状态"
+    lifecycles: []
     go_type: NoteStatus
     ts_type: NoteStatus
     values:
@@ -4264,4 +4266,47 @@ func TestOptionalBooleanMustDeclareDefault(t *testing.T) {
 	if err := validateSchemaDefaults([]Field{field}); err != nil {
 		t.Fatalf("optional boolean with default must pass: %v", err)
 	}
+}
+
+func TestPlatformClientsRegistry(t *testing.T) {
+	root, err := filepath.Abs("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	errs := Run(root)
+	for _, e := range errs {
+		if strings.Contains(e, "[client-registry]") || strings.Contains(e, "[client-binding]") {
+			t.Errorf("platform.clients rule failed: %s", e)
+		}
+	}
+}
+
+func TestClientRegistryRejectsDuplicateApp(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "contracts/project.yaml", `apps:
+  api_a: { kind: api, client: a }
+  api_b: { kind: api, client: b }
+`)
+	writeCapFile(t, root, "contracts/platform/clients.yaml", `clients:
+  a: { kind: api, app: api_a }
+  b: { kind: api, app: api_a }
+`)
+	c := &Checker{root: root}
+	c.checkClientRegistry()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "both map to app api_a") {
+		t.Fatalf("duplicate app not reported: %v", c.errs)
+	}
+}
+
+func TestEnumLifecycleBidirectionalMismatch(t *testing.T) {
+	c := &Checker{}
+	usage := &enumUsage{lifecycles: map[string]bool{"cap.lifecycles.a": true}}
+	doc := map[string]any{"lifecycles": []any{}}
+	checkEnumLifecycles(c, "x.yaml", 0, "data.enums.x.enums.e", doc, usage)
+	mustContainRule(t, c.errs, "lifecycle-enum-ref")
+
+	c.errs = nil
+	doc["lifecycles"] = []any{"cap.lifecycles.a", "cap.lifecycles.b"}
+	checkEnumLifecycles(c, "x.yaml", 0, "data.enums.x.enums.e", doc, usage)
+	mustContainRule(t, c.errs, "lifecycle-enum-ref")
 }

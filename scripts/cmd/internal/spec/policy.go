@@ -26,7 +26,7 @@ type HTTPPolicy struct {
 	Components       map[string]any
 }
 
-// LoadHTTPPolicy 读取 contracts/platform/http_conventions.yaml。
+// LoadHTTPPolicy 读取 contracts/platform/http_conventions.yaml；client 注册表在平台存在 platform/clients.yaml 时以其为准。
 func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 	path := filepath.Join(root, "contracts/platform/http_conventions.yaml")
 	b, err := os.ReadFile(path)
@@ -52,6 +52,11 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 	}
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		return HTTPPolicy{}, fmt.Errorf("%s: %w", path, err)
+	}
+	if clients, err := loadPlatformClients(root); err != nil {
+		return HTTPPolicy{}, err
+	} else if len(clients) > 0 {
+		doc.Clients = clients
 	}
 	seen := map[string]bool{}
 	for _, name := range doc.TransportHeaders {
@@ -140,4 +145,28 @@ func validHeaderToken(name string) bool {
 		}
 	}
 	return true
+}
+
+// loadPlatformClients 读取 contracts/platform/clients.yaml 的 client 名；文件缺失时返回 nil，兼容旧测试夹具直接读取 http_conventions.clients。
+func loadPlatformClients(root string) ([]string, error) {
+	path := filepath.Join(root, "contracts/platform/clients.yaml")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var doc struct {
+		Clients map[string]any `yaml:"clients"`
+	}
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	out := make([]string, 0, len(doc.Clients))
+	for name := range doc.Clients {
+		out = append(out, name)
+	}
+	sort.Strings(out)
+	return out, nil
 }

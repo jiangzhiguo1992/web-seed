@@ -213,18 +213,15 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 		dispatchNames := map[string]bool{}
 		for _, raw := range dispatches {
 			item, _ := asMap(raw)
-			name, _ := item["name"].(string)
+			name, _ := item["id"].(string)
 			if name == "" {
 				continue
 			}
 			if dispatchNames[name] {
-				c.rulef("async-structure", "%s: duplicate dispatch name %s", rel, name)
+				c.rulef("async-structure", "%s: duplicate dispatch id %s", rel, name)
 			}
 			dispatchNames[name] = true
-			id, _ := item["id"].(string)
-			if id != "" && fileID != "" && id != contractid.EventDispatchID(fileID, name) {
-				c.rulef("async-structure", "%s.%s: dispatch id %q must be %s", rel, name, id, contractid.EventDispatchID(fileID, name))
-			}
+			id := name
 			emitters := stringList(item["emitted_by"])
 			for _, emitter := range emitters {
 				if !serviceIDs[emitter] {
@@ -232,7 +229,7 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 				}
 			}
 			svc, _ := item["service"].(string)
-			c.checkPayloadConsumer(rel, name, eventPayloadFields(item["payload"]), svc, serviceMeta, true)
+			c.checkPayloadConsumer(rel, name, topicPayloadFields(item["payload"]), svc, serviceMeta, true)
 			itemID := id
 			if itemID == "" {
 				itemID = contractid.EventDispatchID(fileID, name)

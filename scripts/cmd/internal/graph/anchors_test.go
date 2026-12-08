@@ -44,7 +44,7 @@ services:
         lifecycles: [ cap.lifecycles.x.create ]
       - id: emit_created
         kind: events
-        events: [{ref: cap.events.x.topics.created}]
+        events: [ cap.events.x.topics.created ]
   - id: activate
     steps:
       - id: transition
@@ -55,7 +55,7 @@ services:
           - cap.lifecycles.x.gates.from_pending
       - id: emit_activated
         kind: events
-        events: [{ref: cap.events.x.topics.activated}]
+        events: [ cap.events.x.topics.activated ]
   - id: delete
     steps:
       - id: soft_delete
@@ -111,13 +111,13 @@ topics:
   - id: created
     summary: "x"
     publish:
-      payload: { type: _types.basics.integer }
+      payload: [ { id: value, type: _types.basics.integer, required: true, description: "x" } ]
       emitted_by: []
 
   - id: activated
     summary: "x"
     publish:
-      payload: { type: _types.basics.integer }
+      payload: [ { id: value, type: _types.basics.integer, required: true, description: "x" } ]
       emitted_by: []
 `)
 
@@ -148,7 +148,7 @@ topics:
 	}
 
 	checks := map[string]string{
-		"contracts/features/flows/x.yaml": "used_by: [ feature.flows.x.operations.create ]",
+		"contracts/features/flows/x.yaml": "used_by: [ feature.flows.x.operations.create.steps.create ]",
 	}
 	for file, want := range checks {
 		b, err := os.ReadFile(filepath.Join(root, file))

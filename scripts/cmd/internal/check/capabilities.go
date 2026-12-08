@@ -100,26 +100,6 @@ type eventField struct {
 	nullable bool
 }
 
-// eventPayloadFields 把 topic payload 的 object.properties 解析为字段表。
-func eventPayloadFields(raw any) map[string]eventField {
-	out := map[string]eventField{}
-	node, ok := asMap(raw)
-	if !ok {
-		return out
-	}
-	for _, rawProp := range asList(node["properties"]) {
-		prop, _ := asMap(rawProp)
-		name, _ := prop["id"].(string)
-		if name == "" {
-			continue
-		}
-		required, _ := prop["required"].(bool)
-		nullable, _ := prop["nullable"].(bool)
-		out[name] = eventField{typ: payloadPropertyType(prop["schema"]), required: required, nullable: nullable}
-	}
-	return out
-}
-
 // payloadPropertyType 取属性 schema 的静态类型；object/array 内联值域不参与类型断言。
 func payloadPropertyType(raw any) string {
 	node, ok := asMap(raw)
@@ -504,7 +484,7 @@ func (c *Checker) checkCapabilities() {
 			}
 			// 重复 ID 由 checkEventsDoc 的全局索引统一报出。
 			eventIDs[id] = true
-			c.eventPayloads[id] = eventPayloadFields(item["payload"])
+			c.eventPayloads[id] = topicPayloadFields(item["payload"])
 		}
 	}
 	c.lifecycleSubjectTables = map[string]map[string]bool{}

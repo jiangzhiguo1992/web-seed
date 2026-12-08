@@ -113,14 +113,7 @@ func (c *Checker) checkAuthPolicy() {
 	c.checkAuthStorage(rel, doc)
 	c.checkAuthSecretEnv(rel, doc)
 
-	clients := map[string]bool{}
-	if conventions, err := loadYAML(filepath.Join(c.root, "contracts/platform/http_conventions.yaml")); err == nil {
-		for _, raw := range asList(conventions["clients"]) {
-			if name, _ := raw.(string); name != "" {
-				clients[name] = true
-			}
-		}
-	}
+	clients := c.apiClients()
 	appClients := map[string]bool{}
 	for _, app := range c.loadAPIApps() {
 		if app.Client != "" {
@@ -135,7 +128,7 @@ func (c *Checker) checkAuthPolicy() {
 				continue
 			}
 			if len(clients) > 0 && !clients[audience] {
-				c.rulef("auth-policy-audience", "%s: token.%s.audience %s is not in platform.http_conventions.clients", rel, name, audience)
+				c.rulef("auth-policy-audience", "%s: token.%s.audience %s is not in platform.clients", rel, name, audience)
 			}
 			if len(appClients) > 0 && !appClients[audience] {
 				c.rulef("auth-policy-audience", "%s: token.%s.audience %s is not a project api app client", rel, name, audience)

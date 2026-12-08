@@ -13,6 +13,7 @@ var platformSingletonTypes = []string{
 	"project",
 	"platform.environments",
 	"platform.modules",
+	"platform.clients",
 	"platform.quality",
 	"platform.versioning",
 	"platform.observability.log_fields",

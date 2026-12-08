@@ -22,10 +22,12 @@ type PageRef struct {
 	Value  string
 }
 
-// PageRefs 是单个页面的入边/出边集合。
+// PageRefs 是单个页面的跨页关系集合。
 type PageRefs struct {
-	Inbound  []PageRef
-	Outbound []PageRef
+	Entry   []PageRef
+	Exit    []PageRef
+	Nav     []PageRef
+	Overlay []PageRef
 }
 
 // computePageRefs 扫描 routes 与 pages，计算 info.routes。
@@ -76,27 +78,39 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 	}
 
 	type pageSets struct {
-		inbound  map[string]bool
-		outbound map[string]bool
+		entry   map[string]bool
+		exit    map[string]bool
+		nav     map[string]bool
+		overlay map[string]bool
 	}
 	sets := map[string]*pageSets{}
 	setFor := func(id string) *pageSets {
 		if sets[id] == nil {
-			sets[id] = &pageSets{inbound: map[string]bool{}, outbound: map[string]bool{}}
+			sets[id] = &pageSets{entry: map[string]bool{}, exit: map[string]bool{}, nav: map[string]bool{}, overlay: map[string]bool{}}
 		}
 		return sets[id]
 	}
-	addInbound := func(target, from, value string) {
+	addEntry := func(target, from, value string) {
 		if target == "" || from == "" {
 			return
 		}
-		setFor(target).inbound[from+"\x00"+value] = true
+		setFor(target).entry[from+"\x00"+value] = true
 	}
-	addOutbound := func(from, action, value string) {
+	addExit := func(from, action, value string) {
 		if from == "" || action == "" {
 			return
 		}
-		setFor(from).outbound[action+"\x00"+value] = true
+		setFor(from).exit[action+"\x00"+value] = true
+	}
+	addEffect := func(from, action, target, kind string) {
+		if from == "" || action == "" || target == "" {
+			return
+		}
+		set := setFor(from).nav
+		if kind == "overlay" {
+			set = setFor(from).overlay
+		}
+		set[target+"\x00"+action] = true
 	}
 
 	for _, page := range pages {
@@ -117,7 +131,8 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 					if target := routeToPage[targetID]; target != "" {
 						if targetPage := pages[target]; targetPage != nil {
 							if stepID, _ := step["id"].(string); stepID != "" {
-								addInbound(target, from+".steps."+stepID, pageParamSignature(targetPage.doc, stepInputIDs(step)))
+								addEntry(target, from+".steps."+stepID, pageParamSignature(targetPage.doc, stepInputIDs(step)))
+								addEffect(page.id, from+".steps."+stepID, targetID, "nav")
 							}
 						}
 					}
@@ -125,7 +140,8 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 					if targetID != "" {
 						if targetPage := pages[targetID]; targetPage != nil {
 							if stepID, _ := step["id"].(string); stepID != "" {
-								addInbound(targetID, from+".steps."+stepID, pageParamSignature(targetPage.doc, stepInputIDs(step)))
+								addEntry(targetID, from+".steps."+stepID, pageParamSignature(targetPage.doc, stepInputIDs(step)))
+								addEffect(page.id, from+".steps."+stepID, targetID, "overlay")
 							}
 						}
 					}
@@ -153,30 +169,40 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 				if stepID == "" {
 					continue
 				}
-				addOutbound(page.id, from+".steps."+stepID, pageReturnSignature(page.doc, stepOutputIDs(step)))
+				addExit(page.id, from+".steps."+stepID, pageReturnSignature(page.doc, stepOutputIDs(step)))
 			}
 		}
 	}
 
 	if index := indexPageID(root, routes); index != "" && pages[index] != nil {
-		addInbound(index, "index", "")
-		addOutbound(index, "index", "")
+		addEntry(index, "index", "")
+		addExit(index, "index", "")
 	}
 	if notFound, _ := routes["not_found"].(string); notFound != "" && pages[notFound] != nil {
-		addInbound(notFound, "*", "")
+		addEntry(notFound, "*", "")
 	}
 
 	out := map[string]PageRefs{}
 	for id := range pages {
+		entry := pageRefsFromSet(setFor(id).entry)
+		exit := pageRefsFromSet(setFor(id).exit)
+		if pageDeclaresIndex(pages[id].doc, "entry") && !hasPageRef(entry, "index") {
+			entry = append(entry, PageRef{Target: "index"})
+		}
+		if pageDeclaresIndex(pages[id].doc, "exit") && !hasPageRef(exit, "index") {
+			exit = append(exit, PageRef{Target: "index"})
+		}
 		out[id] = PageRefs{
-			Inbound:  pageRefsFromSet(setFor(id).inbound),
-			Outbound: pageRefsFromSet(setFor(id).outbound),
+			Entry:   entry,
+			Exit:    exit,
+			Nav:     pageRefsFromSet(setFor(id).nav),
+			Overlay: pageRefsFromSet(setFor(id).overlay),
 		}
 	}
 	return out, files, nil
 }
 
-// indexPageID 从 routes.redirects 的 / 目标解析首页；首页 inbound/outbound 使用固定值 index。
+// indexPageID 从 routes.redirects 的 / 目标解析首页；首页 entry/exit 使用固定值 index。
 func indexPageID(root string, routes map[string]any) string {
 	targetPath := ""
 	for _, raw := range asList(routes["redirects"]) {
@@ -304,7 +330,44 @@ func pageRefsValue(doc map[string]any) (PageRefs, bool) {
 		}
 		return out
 	}
-	return PageRefs{Inbound: parse("inbound", "action"), Outbound: parse("outbound", "action")}, true
+	parseEffects := func(key string) []PageRef {
+		var out []PageRef
+		for _, item := range asList(refsMap[key]) {
+			m, _ := asMap(item)
+			target, _ := m["target"].(string)
+			action, _ := m["action"].(string)
+			if target != "" {
+				out = append(out, PageRef{Target: target, Value: action})
+			}
+		}
+		return out
+	}
+	return PageRefs{
+		Entry:   parse("entry", "action"),
+		Exit:    parse("exit", "action"),
+		Nav:     parseEffects("nav"),
+		Overlay: parseEffects("overlay"),
+	}, true
+}
+
+func pageDeclaresIndex(doc map[string]any, key string) bool {
+	routes, _ := doc["info"].(map[string]any)["routes"].(map[string]any)
+	for _, raw := range asList(routes[key]) {
+		item, _ := raw.(map[string]any)
+		if item != nil && item["action"] == "index" {
+			return true
+		}
+	}
+	return false
+}
+
+func hasPageRef(refs []PageRef, target string) bool {
+	for _, ref := range refs {
+		if ref.Target == target {
+			return true
+		}
+	}
+	return false
 }
 
 func syncPageRefsFile(path string, refs PageRefs) (bool, error) {
@@ -316,7 +379,9 @@ func syncPageRefsFile(path string, refs PageRefs) (bool, error) {
 	if err := yaml.Unmarshal(src, &doc); err != nil {
 		return false, fmt.Errorf("%s: %w", path, err)
 	}
-	if cur, ok := pageRefsValue(doc); ok && samePageRefs(cur.Inbound, refs.Inbound) && samePageRefs(cur.Outbound, refs.Outbound) {
+	if cur, ok := pageRefsValue(doc); ok &&
+		samePageRefs(cur.Entry, refs.Entry) && samePageRefs(cur.Exit, refs.Exit) &&
+		samePageRefs(cur.Nav, refs.Nav) && samePageRefs(cur.Overlay, refs.Overlay) {
 		return false, nil
 	}
 	out, err := applyPageRefs(src, refs)
@@ -357,8 +422,10 @@ func applyPageRefs(src []byte, refs PageRefs) ([]byte, error) {
 
 func renderPageRefsBlock(refs PageRefs) []string {
 	lines := []string{"  routes:"}
-	lines = append(lines, renderPageRefList("    inbound", "action", refs.Inbound)...)
-	lines = append(lines, renderPageRefList("    outbound", "action", refs.Outbound)...)
+	lines = append(lines, renderPageRefList("    entry", "action", refs.Entry)...)
+	lines = append(lines, renderPageRefList("    exit", "action", refs.Exit)...)
+	lines = append(lines, renderPageRefList("    nav", "action", refs.Nav)...)
+	lines = append(lines, renderPageRefList("    overlay", "action", refs.Overlay)...)
 	return lines
 }
 
@@ -375,6 +442,10 @@ func renderPageRefList(header, key string, refs []PageRef) []string {
 		target := ref.Target
 		if target == "*" {
 			target = `"*"`
+		}
+		if key == "target" {
+			lines = append(lines, fmt.Sprintf("      - { action: %s, target: %s }", ref.Value, target))
+			continue
 		}
 		lines = append(lines, fmt.Sprintf("      - { %s: %s%s }", key, target, value))
 	}

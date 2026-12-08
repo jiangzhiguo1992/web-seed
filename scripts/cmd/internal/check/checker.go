@@ -116,6 +116,17 @@ type Checker struct {
 	flowOperationRules       map[string]map[string]map[string]bool
 	flowOperationBackend     map[string]map[string]map[string]bool
 	flowOperationProtocols   map[string]map[string]map[string]bool
+	flowStepProtocol         map[string]string
+	flowOpParams             map[string]map[string]string
+	flowOpParamRequired      map[string]map[string]bool
+	flowOpParamNullable      map[string]map[string]bool
+	flowOpReturns            map[string]map[string]returnType
+	flowOpStepErrors         map[string]map[string]map[string]bool
+	flowOpErrorClosure       map[string]map[string]bool
+	flowOpStepRules          map[string]map[string]map[string]bool
+	flowOperationCallGraph   map[string]map[string]bool
+	protocolIDs              map[string]bool
+	clients                  map[string]clientInfo
 	pages                    map[string]*pageInfo
 	topicRegistry            map[string]*topicInfo
 	topicsLoaded             bool
@@ -171,6 +182,8 @@ func (c *Checker) run() {
 	c.checkDoNotDuplicates()
 	c.checkModules()
 	c.checkErrorFiles()
+	c.loadClients()
+	c.checkClientRegistry()
 	c.checkProjectApps()
 	c.checkPlatformContracts()
 	c.checkRoles()
@@ -250,6 +263,7 @@ func (c *Checker) run() {
 	c.checkFeatureTopics()
 	c.checkStyles()
 	c.checkFeatureFlows()
+	c.checkClientBindings()
 	c.checkFeatureDataBoundary()
 	c.checkScenarioContracts()
 	c.checkUndeclaredRuleIDs()
