@@ -95,10 +95,10 @@ gen-check: ## 校验全部生成物最新
 	$(MAKE) gen-check-core
 	$(MAKE) gen-rule-tests-check
 
-gen-widget-usage: ## _widgets + 页面 ui → contracts/features/widgets.yaml
+gen-widget-usage: ## 页面 ui → contracts/features/widgets.yaml 页面使用索引
 	cd scripts/cmd && go run ./gen_widget_usage -root "$(CURDIR)"
 
-gen-widget-usage-check: ## 校验全局 widget 使用注册是否最新
+gen-widget-usage-check: ## 校验页面 widget 使用索引是否最新
 	cd scripts/cmd && go run ./gen_widget_usage -root "$(CURDIR)" -check
 
 gen-check-core: ## 校验除规则测试映射外的生成物

@@ -28,11 +28,12 @@
 | `scenario.protocols.http.yaml` | 协议层验收：operation → 请求/响应 → 表数据变化，并引用 tables 场景 |
 | `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/sources → 表数据，并引用 protocols 场景 |
 | `feature.topics.yaml` | 全局 topic 注册：payload、publishers、subscribers；页面 `info.topics` 只引用并声明 consumer |
-| `feature.widgets.yaml` | 全局 widget 使用注册：由 `make gen-widget-usage` 从 `_widgets` + 页面 `ui` 生成；按组/条目全量镜像 `renders/placements/variants` 并汇总 `used_variants/pages`；`components` 登记 ui-kit 全部 SFC/generated 组件及 `used_by` |
+| `feature.widgets.yaml` | 页面 widget 使用注册：由 `make gen-widget-usage` 从页面 `ui` 生成；按 `_widgets` 全量列出 `group.widget → 完整 widget 路径 list`，未使用为空列表；widget 定义、renders、placements 与 variants 在 `_meta/_widgets.yaml`，不重复 |
 | `feature.pages.yaml` | 页面契约：info（名称、标题、clients、入参/出参、routes、topics、inits）、sources（具名来源 → actions/widgets）、五槽位 ui（header/footer/nav/aside/body）、widget props/triggers/container/children、actions.params/returns/steps（operations/actions/broadcasts/views/when/providers）；widget 递归节点定义在 `nodes.page_widget` |
 | `feature.routes.yaml` | 路由；顶层按 client 分组，route/page 引用 |
 | `feature.flows.yaml` | 用户功能流程：多条 pipelines 路径、operation 的 input/output/steps（每步 rules、when/goto）、分层规则；页面通过 actions.steps[kind=operations] 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
 | `platform.modules.yaml` | 模块注册表（owner_module 来源） |
+| `platform.components.yaml` | ui-kit 实际组件清单；与 ui-kit 导出精确一致 |
 | `platform.http_conventions.yaml` | HTTP 信封、分页、header、状态码与平台组件 |
 | `platform.errors.yaml` | 错误码文件（全局约定 + 分域错误 + 基础设施基线） |
 | `platform.security.permissions.yaml` | 权限点 |

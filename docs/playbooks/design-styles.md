@@ -138,7 +138,7 @@ make check-docs           # 文档链接
 - [ ] `make lint-web-styles` 通过（无裸色值、无任意 Tailwind 值、无未登记 `ui-*` 类、无裸布局方向/列数）
 - [ ] 每个 `_widgets.yaml` widget 只属于一个一级分组，分组名在固定集合内，且 `page` 属于 `page` 组
 - [ ] 每个 `_widgets.yaml` widget 条目有 `$description`/`renders`/`base`；renders.component 是 Vue 组件名并由 ui-kit 导出（GenericWidget 共享）；variant 的 effect/axis 合法，behavior 变体不声明 properties/states
-- [ ] `contracts/features/widgets.yaml` 全量镜像 `_widgets` 的组/条目，`pages`/`used_variants` 与页面 `ui` 双向一致
+- [ ] `contracts/features/widgets.yaml` 按 `_widgets` 全量列出 `group.widget → 完整 widget 路径 list`，不重复 `_widgets` 定义；路径与页面 `ui` 精确一致，未使用为空列表
 - [ ] 每个 variant 都有 `properties` 映射；非 default 的 style 变体至少有一个属性/状态；behavior 变体已显式标注
 - [ ] `apps/web` 中没有未登记的 `ui-*` 变体/尺寸类，也没有裸 `flex-col`/`grid-cols-2/3/4` 绕过 `flex`/`grid` 变体
 - [ ] 每个 part 有 `selector`，且 selector 不逃逸成全局选择器

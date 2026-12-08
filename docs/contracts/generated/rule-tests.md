@@ -216,6 +216,7 @@
 | feature.pages | page-container | page-container | 1 | 0 | 0 |
 | feature.pages | page-widget-registry | page-widget-registry | 1 | 0 | 0 |
 | feature.pages | page-widget-renderer | page-widget-renderer | 1 | 0 | 0 |
+| feature.pages | widget-render-interface | widget-render-interface | 3 | 0 | 0 |
 | feature.pages | page-renderer | page-renderer | 1 | 0 | 0 |
 | feature.pages | page-widget-ref | page-widget-ref | 1 | 0 | 0 |
 | feature.pages | page-widget-shape | page-widget-shape, schema.unique | 2 | 0 | 0 |
@@ -237,13 +238,11 @@
 | feature.routes | route-structure | route-structure, schema.range | 2 | 0 | 0 |
 | feature.routes | route-redirect | route-redirect | 1 | 0 | 0 |
 | feature.topics | topic-structure | topic-structure, schema.range, schema.pattern | 2 | 0 | 0 |
-| feature.widgets | widget-registry-mirror | widget-registry-mirror | 4 | 0 | 0 |
-| feature.widgets | widget-usage-coverage | widget-usage-coverage | 2 | 0 | 0 |
-| feature.widgets | widget-component-registry | widget-component-registry | 1 | 0 | 0 |
-| feature.widgets | widget-render-interface | widget-render-interface | 3 | 0 | 0 |
+| feature.widgets | widget-usage-coverage | widget-usage-coverage | 4 | 0 | 0 |
 | platform.architecture.go_arch | architecture-refs | architecture-refs | 1 | 0 | 0 |
 | platform.clients | client-registry | client-registry | 1 | 0 | 0 |
 | platform.clients | client-binding | client-binding | 1 | 0 | 0 |
+| platform.components | component-registry | component-registry | 2 | 0 | 0 |
 | platform.environments | environment-shape | environment-shape | 1 | 0 | 0 |
 | platform.errors | error-file-placement | error-file-placement | 1 | 0 | 0 |
 | platform.errors | error-naming | error-naming | 1 | 0 | 0 |

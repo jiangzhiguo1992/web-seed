@@ -5,34 +5,26 @@ import (
 	"testing"
 )
 
-func TestRenderIncludesRendersAndComponentRegistry(t *testing.T) {
+func TestRenderWritesAllWidgetsAndFullPaths(t *testing.T) {
 	groups := []groupDef{{
-		Name:        "layout",
-		Description: "布局容器",
-		Widgets: []widgetDef{{
-			Name:        "section",
-			Description: "区块",
-			Renders: rendersDef{
-				Component: "GenericWidget",
-				Tag:       "section",
-				Attrs:     true,
-				Slots:     []string{"default"},
-			},
-			Placements: []string{"page"},
-			Variants:   []string{"default"},
-		}},
+		Name:    "action",
+		Widgets: []widgetDef{{Name: "button"}, {Name: "toggle"}},
 	}}
-	used := map[string]*usage{"layout.section": {pages: map[string]bool{"feature.pages.home": true}, variants: map[string]bool{"default": true}}}
-	components := []componentDef{{Name: "GenericWidget", Kind: "generated", Path: "apps/web/packages/ui-kit/src/generated/renderers.ts", UsedBy: []string{"layout.section"}}}
-	body := string(render(groups, used, components))
+	used := map[string]*usage{
+		"action.button": {paths: map[string]bool{"feature.pages.account_list.ui.body.actions": true}},
+	}
+	body := string(render(groups, used))
 	for _, want := range []string{
-		"renders:\n        component: GenericWidget\n        tag: section\n        attrs: true\n        slots: [ default ]",
-		"components:\n  GenericWidget:\n    kind: generated",
-		"used_variants: [ default ]",
-		"pages:\n        - feature.pages.home",
+		"widgets:\n  action:\n    button:\n      - feature.pages.account_list.ui.body.actions",
+		"toggle: [ ]",
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("render output missing %q:\n%s", want, body)
+		}
+	}
+	for _, unwanted := range []string{"pages:", "renders:", "components:", "used_variants:"} {
+		if strings.Contains(body, unwanted) {
+			t.Fatalf("render output must not contain %q:\n%s", unwanted, body)
 		}
 	}
 }

@@ -24,10 +24,10 @@ func usageGroup(t *testing.T, doc map[string]any, group string) map[string]any {
 	return node
 }
 
-func usageWidget(t *testing.T, doc map[string]any, group, widget string) map[string]any {
+func usageWidget(t *testing.T, doc map[string]any, group, widget string) any {
 	t.Helper()
-	node, _ := asMap(usageGroup(t, doc, group)[widget])
-	if node == nil {
+	node, ok := usageGroup(t, doc, group)[widget]
+	if !ok {
 		t.Fatalf("widget %s.%s is missing", group, widget)
 	}
 	return node
@@ -45,88 +45,49 @@ func TestFeatureWidgetsContract(t *testing.T) {
 func TestWidgetUsageRegistryPageMismatch(t *testing.T) {
 	root := repoRoot(t)
 	doc := loadWidgetUsageDoc(t, root)
-	usageWidget(t, doc, "action", "button")["pages"] = []any{"feature.pages.missing"}
+	usageGroup(t, doc, "action")["button"] = []any{"feature.pages.account_list.ui.body.missing"}
 	c := &Checker{root: root}
 	c.checkWidgetUsageRegistry("widgets.yaml", doc)
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[widget-usage-coverage]") || !strings.Contains(errs, "pages registered") {
+	if !strings.Contains(errs, "[widget-usage-coverage]") || !strings.Contains(errs, "not a complete") {
 		t.Fatalf("page mismatch not reported:\n%s", errs)
-	}
-}
-
-func TestWidgetUsageRegistryVariantMismatch(t *testing.T) {
-	root := repoRoot(t)
-	doc := loadWidgetUsageDoc(t, root)
-	usageWidget(t, doc, "layout", "flex")["used_variants"] = []any{}
-	c := &Checker{root: root}
-	c.checkWidgetUsageRegistry("widgets.yaml", doc)
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[widget-usage-coverage]") || !strings.Contains(errs, "used_variants registered") {
-		t.Fatalf("used variant mismatch not reported:\n%s", errs)
-	}
-}
-
-func TestWidgetUsageRegistryRendererMismatch(t *testing.T) {
-	root := repoRoot(t)
-	doc := loadWidgetUsageDoc(t, root)
-	renders, _ := asMap(usageWidget(t, doc, "action", "button")["renders"])
-	renders["component"] = "Badge"
-	c := &Checker{root: root}
-	c.checkWidgetUsageRegistry("widgets.yaml", doc)
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[widget-registry-mirror]") || !strings.Contains(errs, "renders must equal") {
-		t.Fatalf("renders mismatch not reported:\n%s", errs)
 	}
 }
 
 func TestWidgetUsageRegistryMissingWidget(t *testing.T) {
 	root := repoRoot(t)
 	doc := loadWidgetUsageDoc(t, root)
-	delete(usageGroup(t, doc, "layout"), "grid")
+	delete(usageGroup(t, doc, "action"), "button")
 	c := &Checker{root: root}
 	c.checkWidgetUsageRegistry("widgets.yaml", doc)
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[widget-registry-mirror]") || !strings.Contains(errs, "group layout widgets are") {
+	if !strings.Contains(errs, "[widget-usage-coverage]") || !strings.Contains(errs, "has no entry") {
 		t.Fatalf("missing widget not reported:\n%s", errs)
 	}
 }
 
-func TestWidgetUsageRegistryGroupDescriptionMismatch(t *testing.T) {
+func TestWidgetUsageRegistryRejectsExtraField(t *testing.T) {
 	root := repoRoot(t)
 	doc := loadWidgetUsageDoc(t, root)
 	usageGroup(t, doc, "layout")["$description"] = "wrong"
 	c := &Checker{root: root}
 	c.checkWidgetUsageRegistry("widgets.yaml", doc)
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[widget-registry-mirror]") || !strings.Contains(errs, "group layout $description") {
-		t.Fatalf("group description mismatch not reported:\n%s", errs)
+	if !strings.Contains(errs, "[widget-usage-coverage]") || !strings.Contains(errs, "must not declare") {
+		t.Fatalf("extra field not reported:\n%s", errs)
 	}
 }
 
-func TestWidgetVariantComponentsMismatch(t *testing.T) {
+func TestWidgetUsageRegistryRejectsUnusedWidget(t *testing.T) {
 	root := repoRoot(t)
 	doc := loadWidgetUsageDoc(t, root)
-	renders, _ := asMap(usageWidget(t, doc, "layout", "flex")["renders"])
-	renders["variants"] = map[string]any{"default": "Wrong"}
+	group := usageGroup(t, doc, "layout")
+	group["grid"] = []any{"feature.pages.account_list.ui.footer.pager"}
 	c := &Checker{root: root}
 	c.checkWidgetUsageRegistry("widgets.yaml", doc)
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[widget-registry-mirror]") || !strings.Contains(errs, "renders must equal") {
-		t.Fatalf("renders variants mismatch not reported:\n%s", errs)
-	}
-}
-
-func TestWidgetComponentRegistryMissingRenderer(t *testing.T) {
-	root := repoRoot(t)
-	doc := loadWidgetUsageDoc(t, root)
-	components, _ := asMap(doc["components"])
-	delete(components, "ButtonWidget")
-	c := &Checker{root: root}
-	c.loadWidgetRegistry()
-	c.checkWidgetComponents("widgets.yaml", doc)
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[widget-component-registry]") || !strings.Contains(errs, "ButtonWidget") {
-		t.Fatalf("missing renderer not reported:\n%s", errs)
+	if !strings.Contains(errs, "[widget-usage-coverage]") || !strings.Contains(errs, "not used by any page") {
+		t.Fatalf("unused widget not reported:\n%s", errs)
 	}
 }
 

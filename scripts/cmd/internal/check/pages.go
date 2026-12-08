@@ -878,6 +878,7 @@ func (c *Checker) checkFeaturePages() {
 		return
 	}
 	c.checkWidgetRenderers()
+	c.checkWidgetRenders()
 	c.pageFlowOps = c.loadPageFlowOps()
 	c.pageParamTypes = c.buildPageParamTypes()
 	c.pageTypeFamilies = c.loadPageTypeFamilies()

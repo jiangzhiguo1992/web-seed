@@ -1,21 +1,12 @@
-// widget_usage.go 校验 feature.widgets：全量镜像 _widgets，并与页面实际引用双向一致。
+// widget_usage.go 校验 feature.widgets：只记录页面实际使用的 widget 与 pages。
 package check
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
-	"reflect"
-	"regexp"
 	"sort"
 	"strings"
 )
-
-// widgetUsageInfo 是单个 widget 的页面使用汇总。
-type widgetUsageInfo struct {
-	Pages    map[string]bool
-	Variants map[string]bool
-}
 
 func (c *Checker) checkFeatureWidgets() {
 	schema, err := c.loadSchemaByType("feature.widgets")
@@ -37,103 +28,9 @@ func (c *Checker) checkFeatureWidgets() {
 	c.checkFieldOrder(rel, schema.Fields, orderRules{})
 	c.checkStability(doc, rel)
 	c.checkWidgetUsageRegistry(rel, doc)
-	c.checkWidgetComponents(rel, doc)
-	c.checkWidgetRenders()
 }
 
-// checkWidgetComponents 校验 renders 的组件都能落到组件清单，且清单路径有效。
-func (c *Checker) checkWidgetComponents(rel string, doc map[string]any) {
-	if c.widgetRegistryErr {
-		return
-	}
-	components, _ := asMap(doc["components"])
-	if components == nil {
-		c.rulef("widget-component-registry", "%s: components must be a mapping", rel)
-		return
-	}
-	for name := range c.actualComponents() {
-		if _, ok := components[name]; !ok {
-			c.rulef("widget-component-registry", "%s: component %s is exported by ui-kit but not listed in components", rel, name)
-		}
-	}
-	for name, spec := range c.widgetRegistry {
-		if spec.Renders.Component != "" {
-			if _, ok := components[spec.Renders.Component]; !ok {
-				c.rulef("widget-component-registry", "%s: widget %s renders.component %q is not listed in components", rel, name, spec.Renders.Component)
-			}
-		}
-		for variant, component := range spec.Renders.Variants {
-			if _, ok := components[component]; !ok {
-				c.rulef("widget-component-registry", "%s: widget %s variant %s component %q is not listed in components", rel, name, variant, component)
-			}
-		}
-	}
-	names := make([]string, 0, len(components))
-	for name := range components {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	for _, name := range names {
-		entry, _ := asMap(components[name])
-		if entry == nil {
-			c.rulef("widget-component-registry", "%s: component %s must be a mapping", rel, name)
-			continue
-		}
-		kind := stringValue(entry["kind"])
-		if kind != "sfc" && kind != "generated" {
-			c.rulef("widget-component-registry", "%s: component %s kind must be sfc or generated", rel, name)
-		}
-		for key := range entry {
-			if key != "kind" && key != "path" && key != "used_by" {
-				c.rulef("widget-component-registry", "%s: component %s has unknown field %s", rel, name, key)
-			}
-		}
-		if _, ok := entry["used_by"]; !ok {
-			c.rulef("widget-component-registry", "%s: component %s missing used_by", rel, name)
-		}
-		path := stringValue(entry["path"])
-		if path == "" {
-			c.rulef("widget-component-registry", "%s: component %s missing path", rel, name)
-		} else if _, err := os.Stat(filepath.Join(c.root, "apps/web/packages/ui-kit/src")); err == nil {
-			if _, err := os.Stat(filepath.Join(c.root, path)); err != nil {
-				c.rulef("widget-component-registry", "%s: component %s path %s does not exist", rel, name, path)
-			}
-		}
-		for _, widget := range stringList(entry["used_by"]) {
-			group, widgetName, ok := strings.Cut(widget, ".")
-			if !ok || c.widgetGroup[widgetName] != group {
-				c.rulef("widget-component-registry", "%s: component %s used_by %q is not a _widgets entry", rel, name, widget)
-			}
-		}
-	}
-}
-
-// checkWidgetUsageRegistry 校验 widgets 分组与 _widgets 全量一致，并核对 pages/used_variants。
-// actualComponents 扫描 ui-kit 实际导出的组件名；repo 不存在时返回空集。
-func (c *Checker) actualComponents() map[string]bool {
-	out := map[string]bool{}
-	base := filepath.Join(c.root, "apps/web/packages/ui-kit/src")
-	if _, err := os.Stat(base); err != nil {
-		return out
-	}
-	files, _ := filepath.Glob(filepath.Join(base, "*.vue"))
-	for _, file := range files {
-		out[strings.TrimSuffix(filepath.Base(file), ".vue")] = true
-	}
-	exportRe := regexp.MustCompile(`export\s+const\s+([A-Z][A-Za-z0-9_]*)`)
-	generated, _ := filepath.Glob(filepath.Join(base, "generated/*.ts"))
-	for _, file := range generated {
-		raw, err := os.ReadFile(file)
-		if err != nil {
-			continue
-		}
-		for _, match := range exportRe.FindAllStringSubmatch(string(raw), -1) {
-			out[match[1]] = true
-		}
-	}
-	return out
-}
-
+// checkWidgetUsageRegistry 校验 widgets 列出全部 _widgets 条目，值为完整页面 widget 路径集合。
 func (c *Checker) checkWidgetUsageRegistry(rel string, doc map[string]any) {
 	c.loadWidgetRegistry()
 	if c.widgetRegistryErr {
@@ -145,10 +42,10 @@ func (c *Checker) checkWidgetUsageRegistry(rel string, doc map[string]any) {
 		return
 	}
 	pages := c.loadPageIndex()
-	actual := map[string]*widgetUsageInfo{}
+	actual := map[string]map[string]bool{}
 	for pageID, page := range pages {
-		for _, widgetID := range page.WidgetOrder {
-			widget := page.Widgets[widgetID]
+		for _, id := range page.WidgetOrder {
+			widget := page.Widgets[id]
 			if widget.Widget == "" {
 				continue
 			}
@@ -157,116 +54,134 @@ func (c *Checker) checkWidgetUsageRegistry(rel string, doc map[string]any) {
 				continue
 			}
 			key := group + "." + widget.Widget
-			entry := actual[key]
-			if entry == nil {
-				entry = &widgetUsageInfo{Pages: map[string]bool{}, Variants: map[string]bool{}}
-				actual[key] = entry
+			if actual[key] == nil {
+				actual[key] = map[string]bool{}
 			}
-			entry.Pages[pageID] = true
-			for _, variant := range widget.Variants {
-				entry.Variants[variant] = true
-			}
+			actual[key][pageID+"."+page.WidgetPaths[id]] = true
 		}
 	}
 
-	groups, _ := asMap(doc["widgets"])
-	if groups == nil {
-		c.rulef("widget-registry-mirror", "%s: widgets must be a group map", rel)
+	groups, ok := asMap(doc["widgets"])
+	if !ok {
+		c.rulef("widget-usage-coverage", "%s: widgets must be a mapping", rel)
 		return
 	}
 	knownGroups := map[string]bool{}
 	for _, group := range widgetGroupOrder {
 		knownGroups[group] = true
 	}
-	for group := range groups {
-		if !knownGroups[group] {
-			c.rulef("widget-registry-mirror", "%s: unknown widget group %q", rel, group)
+	for groupName := range groups {
+		if !knownGroups[groupName] {
+			c.rulef("widget-usage-coverage", "%s: unknown widget group %q", rel, groupName)
 		}
 	}
-	for _, group := range widgetGroupOrder {
-		rawGroup := widgetsDoc[group]
+	declared := map[string]map[string]bool{}
+	for _, groupName := range widgetGroupOrder {
+		rawGroup := widgetsDoc[groupName]
 		expectedGroup, _ := asMap(rawGroup)
-		actualGroup, ok := asMap(groups[group])
+		group, ok := asMap(groups[groupName])
 		if !ok {
-			c.rulef("widget-registry-mirror", "%s: missing widget group %s", rel, group)
+			c.rulef("widget-usage-coverage", "%s: missing widget group %s", rel, groupName)
 			continue
 		}
-		if expectedGroup == nil {
-			continue
-		}
-		if _, ok := actualGroup["$description"]; !ok {
-			c.rulef("widget-registry-mirror", "%s: group %s missing $description", rel, group)
-		}
-		if want := stringValue(expectedGroup["$description"]); want != "" && stringValue(actualGroup["$description"]) != want {
-			c.rulef("widget-registry-mirror", "%s: group %s $description must equal _widgets", rel, group)
+		for key := range group {
+			if strings.HasPrefix(key, "$") {
+				c.rulef("widget-usage-coverage", "%s: group %s must not declare %s", rel, groupName, key)
+			}
 		}
 		expectedWidgets := widgetGroupNames(expectedGroup)
-		actualWidgets := widgetGroupNames(actualGroup)
+		actualWidgets := widgetGroupNames(group)
 		if !sameStringSequence(expectedWidgets, actualWidgets) {
-			c.rulef("widget-registry-mirror", "%s: group %s widgets are [%s], want [%s]",
-				rel, group, strings.Join(actualWidgets, ", "), strings.Join(expectedWidgets, ", "))
+			c.rulef("widget-usage-coverage", "%s: group %s widgets are [%s], want [%s]",
+				rel, groupName, strings.Join(actualWidgets, ", "), strings.Join(expectedWidgets, ", "))
 		}
-		for _, widget := range expectedWidgets {
-			expected, _ := asMap(expectedGroup[widget])
-			entry, ok := asMap(actualGroup[widget])
-			if !ok || expected == nil {
-				c.rulef("widget-registry-mirror", "%s: group %s missing widget %s", rel, group, widget)
+		for _, widgetName := range expectedWidgets {
+			where := fmt.Sprintf("%s: %s.%s", rel, groupName, widgetName)
+			rawEntry, ok := group[widgetName]
+			if !ok {
+				c.rulef("widget-usage-coverage", "%s: missing widget", where)
 				continue
 			}
-			where := fmt.Sprintf("%s: %s.%s", rel, group, widget)
-			for _, field := range []string{"$description", "renders", "placements", "variants", "used_variants", "pages"} {
-				if _, ok := entry[field]; !ok {
-					c.rulef("widget-registry-mirror", "%s: missing %s", where, field)
+			paths, ok := rawEntry.([]any)
+			if !ok {
+				c.rulef("widget-usage-coverage", "%s: must be a list of full widget paths", where)
+				continue
+			}
+			key := groupName + "." + widgetName
+			if declared[key] != nil {
+				c.rulef("widget-usage-coverage", "%s: duplicate widget entry", where)
+			}
+			declared[key] = map[string]bool{}
+			for _, rawPath := range paths {
+				path := stringValue(rawPath)
+				if path == "" {
+					c.rulef("widget-usage-coverage", "%s: empty path", where)
+					continue
+				}
+				if declared[key][path] {
+					c.rulef("widget-usage-coverage", "%s: duplicate path %s", where, path)
+				}
+				declared[key][path] = true
+				pageID := path
+				if idx := strings.Index(path, ".ui."); idx > 0 {
+					pageID = path[:idx]
+				}
+				page := pages[pageID]
+				if page == nil || !widgetPathInPage(page, path) {
+					c.rulef("widget-usage-coverage", "%s: %s is not a complete page widget path", where, path)
+					continue
+				}
+				id := pathWidgetID(path)
+				widget := page.Widgets[id]
+				if widget.Group != groupName || widget.Widget != widgetName {
+					c.rulef("widget-usage-coverage", "%s: %s points to %s.%s", where, path, widget.Group, widget.Widget)
 				}
 			}
-			if want := stringValue(expected["$description"]); want != "" && stringValue(entry["$description"]) != want {
-				c.rulef("widget-registry-mirror", "%s: $description must equal _widgets", where)
+		}
+	}
+	for key, paths := range actual {
+		declaredPaths, ok := declared[key]
+		if !ok {
+			c.rulef("widget-usage-coverage", "%s: widget %s is used but has no entry", rel, key)
+			continue
+		}
+		if !sameSet(declaredPaths, paths) {
+			c.rulef("widget-usage-coverage", "%s: widget %s paths registered [%s] do not match actual [%s]",
+				rel, key, strings.Join(sortedSetKeys(declaredPaths), ", "), strings.Join(sortedSetKeys(paths), ", "))
+		}
+	}
+	for key, paths := range declared {
+		if len(paths) == 0 {
+			if actual[key] != nil {
+				c.rulef("widget-usage-coverage", "%s: widget %s is used but paths are empty", rel, key)
 			}
-			if !reflect.DeepEqual(entry["renders"], expected["renders"]) {
-				c.rulef("widget-registry-mirror", "%s: renders must equal _widgets", where)
-			}
-			if !sameSet(placementSet(entry["placements"]), placementSet(expected["placements"])) {
-				c.rulef("widget-registry-mirror", "%s: placements must equal _widgets", where)
-			}
-			declared := declaredVariantSet(expected)
-			if !sameSet(stringSetFromAny(entry["variants"]), declared) {
-				c.rulef("widget-registry-mirror", "%s: variants must equal _widgets", where)
-			}
-			for _, field := range []string{"variants", "used_variants", "pages"} {
-				if duplicate := duplicateString(asList(entry[field])); duplicate != "" {
-					c.rulef("widget-usage-coverage", "%s: %s contains duplicate %q", where, field, duplicate)
-				}
-			}
-			for _, variant := range stringList(entry["used_variants"]) {
-				if !declared[variant] {
-					c.rulef("widget-usage-coverage", "%s: used_variant %q is not declared by _widgets", where, variant)
-				}
-			}
-			for _, pageID := range stringList(entry["pages"]) {
-				if _, ok := pages[pageID]; !ok {
-					c.rulef("widget-usage-coverage", "%s: page %q does not exist", where, pageID)
-				}
-			}
-			used := actual[group+"."+widget]
-			wantPages := map[string]bool{}
-			wantVariants := map[string]bool{}
-			if used != nil {
-				wantPages = used.Pages
-				wantVariants = used.Variants
-			}
-			if !sameSet(stringSetFromAny(entry["pages"]), wantPages) {
-				c.rulef("widget-usage-coverage", "%s: pages registered [%s] do not match actual [%s]",
-					where, strings.Join(sortedSetKeys(stringSetFromAny(entry["pages"])), ", "), strings.Join(sortedSetKeys(wantPages), ", "))
-			}
-			if !sameSet(stringSetFromAny(entry["used_variants"]), wantVariants) {
-				c.rulef("widget-usage-coverage", "%s: used_variants registered [%s] do not match actual [%s]",
-					where, strings.Join(sortedSetKeys(stringSetFromAny(entry["used_variants"])), ", "), strings.Join(sortedSetKeys(wantVariants), ", "))
-			}
+			continue
+		}
+		if actual[key] == nil {
+			c.rulef("widget-usage-coverage", "%s: widget %s has paths but is not used by any page", rel, key)
 		}
 	}
 }
 
-// widgetGroupNames 返回分组下的 widget 名，按 YAML map 的稳定排序。
+func stringSetFromAny(raw any) map[string]bool {
+	out := map[string]bool{}
+	for _, item := range stringList(raw) {
+		out[item] = true
+	}
+	return out
+}
+
+func duplicateString(items []string) string {
+	seen := map[string]bool{}
+	for _, item := range items {
+		if seen[item] {
+			return item
+		}
+		seen[item] = true
+	}
+	return ""
+}
+
 func widgetGroupNames(group map[string]any) []string {
 	out := make([]string, 0, len(group))
 	for name := range group {
@@ -276,30 +191,6 @@ func widgetGroupNames(group map[string]any) []string {
 		out = append(out, name)
 	}
 	sort.Strings(out)
-	return out
-}
-
-func placementSet(raw any) map[string]bool {
-	return stringSetFromAny(raw)
-}
-
-func stringSetFromAny(raw any) map[string]bool {
-	out := map[string]bool{}
-	for _, item := range asList(raw) {
-		if value := stringValue(item); value != "" {
-			out[value] = true
-		}
-	}
-	return out
-}
-
-func declaredVariantSet(widget map[string]any) map[string]bool {
-	out := map[string]bool{}
-	for name := range asMapValue(widget["variants"]) {
-		if !strings.HasPrefix(name, "$") {
-			out[name] = true
-		}
-	}
 	return out
 }
 
@@ -313,19 +204,4 @@ func sameStringSequence(a, b []string) bool {
 		}
 	}
 	return true
-}
-
-func duplicateString(items []any) string {
-	seen := map[string]bool{}
-	for _, item := range items {
-		value := stringValue(item)
-		if value == "" {
-			continue
-		}
-		if seen[value] {
-			return value
-		}
-		seen[value] = true
-	}
-	return ""
 }

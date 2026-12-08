@@ -27,32 +27,29 @@ func addPageWidgetUsage(t *testing.T, root string, page []byte) {
 		t.Fatal("page scaffold has no id")
 	}
 	ui, _ := pageDoc["ui"].(map[string]any)
-	refs := map[string]map[string]bool{}
-	var walk func([]any)
-	walk = func(items []any) {
+	refs := map[string][]string{}
+	var walk func([]any, string)
+	walk = func(items []any, prefix string) {
 		for _, raw := range items {
 			item, _ := raw.(map[string]any)
 			if item == nil {
 				continue
 			}
+			id, _ := item["id"].(string)
+			path := prefix + "." + id
 			ref, _ := item["widget"].(string)
 			parts := strings.Split(ref, ".")
 			if len(parts) >= 5 && parts[0] == "_widgets" {
 				key := parts[1] + "." + parts[2]
-				if refs[key] == nil {
-					refs[key] = map[string]bool{}
-				}
-				for _, variant := range parts[4:] {
-					refs[key][variant] = true
-				}
+				refs[key] = append(refs[key], pageID+"."+path)
 			}
 			children, _ := item["children"].([]any)
-			walk(children)
+			walk(children, path+".children")
 		}
 	}
 	for _, slot := range []string{"header", "footer", "nav", "aside", "body"} {
 		items, _ := ui[slot].([]any)
-		walk(items)
+		walk(items, "ui."+slot)
 	}
 
 	path := filepath.Join(root, "contracts/features/widgets.yaml")
@@ -65,20 +62,23 @@ func addPageWidgetUsage(t *testing.T, root string, page []byte) {
 		t.Fatalf("parse widgets.yaml: %v", err)
 	}
 	widgetsNode := yamlMappingValue(&doc, "widgets")
-	for key, variants := range refs {
+	for key, paths := range refs {
 		group, widget, ok := strings.Cut(key, ".")
 		if !ok {
 			t.Fatalf("bad widget key %s", key)
 		}
 		groupNode := yamlMappingValue(widgetsNode, group)
+		if groupNode == nil {
+			groupNode = &yaml.Node{Kind: yaml.MappingNode}
+			widgetsNode.Content = append(widgetsNode.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: group}, groupNode)
+		}
 		widgetNode := yamlMappingValue(groupNode, widget)
 		if widgetNode == nil {
-			t.Fatalf("widgets.yaml is missing %s", key)
+			widgetNode = &yaml.Node{Kind: yaml.SequenceNode}
+			groupNode.Content = append(groupNode.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: widget}, widgetNode)
 		}
-		appendYAMLString(yamlMappingValue(widgetNode, "pages"), pageID)
-		usedNode := yamlMappingValue(widgetNode, "used_variants")
-		for variant := range variants {
-			appendYAMLString(usedNode, variant)
+		for _, widgetPath := range paths {
+			appendYAMLString(widgetNode, widgetPath)
 		}
 	}
 	out, err := yaml.Marshal(&doc)

@@ -20,6 +20,7 @@ var knownRuleIDs = map[string]bool{
 	"client-registry":             true,
 	"column-type":                 true,
 	"column-type-supported":       true,
+	"component-registry":          true,
 	"constraint-fields":           true,
 	"constraint-ref":              true,
 	"constraint-used-by":          true,
@@ -318,8 +319,6 @@ var knownRuleIDs = map[string]bool{
 	"table-scenario-structure":    true,
 	"topic-structure":             true,
 	"versioning-refs":             true,
-	"widget-component-registry":   true,
-	"widget-registry-mirror":      true,
 	"widget-render-interface":     true,
 	"widget-usage-coverage":       true,
 }

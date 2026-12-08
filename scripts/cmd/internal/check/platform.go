@@ -14,6 +14,7 @@ var platformSingletonTypes = []string{
 	"platform.environments",
 	"platform.modules",
 	"platform.clients",
+	"platform.components",
 	"platform.quality",
 	"platform.versioning",
 	"platform.observability.log_fields",
@@ -55,6 +56,9 @@ func (c *Checker) checkPlatformContracts() {
 		}
 		if typ == "platform.environments" {
 			c.checkEnvironmentShape(rel, doc)
+		}
+		if typ == "platform.components" {
+			c.checkPlatformComponents(rel, doc)
 		}
 	}
 }
