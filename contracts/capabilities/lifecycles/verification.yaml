@@ -11,7 +11,7 @@ do_not:
   - "验证码不匹配只递增 attempt_count，状态保持 sent；attempts_exceeded 不在 verify 事务内写 revoked"
   - "expired 由 cleanup 按 expire_at 写入；读取方仍应检查 expire_at"
 
-enums: data.enums.account.enums.verification_status
+enum: data.enums.account.enums.verification_status
 states:
   values: [ pending, sent, consumed, expired, revoked, failed ]
   initial: pending

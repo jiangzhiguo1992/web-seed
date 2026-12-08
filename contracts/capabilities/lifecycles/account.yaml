@@ -7,7 +7,7 @@ schema_version: 1
 stability: draft
 do_not: [ ]
 
-enums: data.enums.account.enums.account_status
+enum: data.enums.account.enums.account_status
 states:
   values: [ pending, active, suspended, deleted ]
   initial: pending

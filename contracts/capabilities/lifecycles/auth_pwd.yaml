@@ -8,7 +8,7 @@ stability: draft
 do_not:
   - "update 只改密码哈希，不改变 auth_status"
 
-enums: data.enums.account.enums.auth_status
+enum: data.enums.account.enums.auth_status
 states:
   values: [ verified, disabled ]
   initial: verified

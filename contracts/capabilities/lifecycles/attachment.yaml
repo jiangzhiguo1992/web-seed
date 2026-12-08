@@ -10,7 +10,7 @@ do_not:
   - "上传失败后只能软删并新建附件"
   - "对象存储里的物理对象不随数据库软删消失；清理由保留期任务负责"
 
-enums: data.enums.system.enums.attachment_status
+enum: data.enums.system.enums.attachment_status
 states:
   values: [ uploading, available, failure, deleted ]
   initial: uploading

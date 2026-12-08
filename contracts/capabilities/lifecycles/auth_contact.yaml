@@ -7,7 +7,7 @@ schema_version: 1
 stability: draft
 do_not: [ ]
 
-enums: data.enums.account.enums.auth_status
+enum: data.enums.account.enums.auth_status
 states:
   values: [ unverified, verified, disabled ]
   initial: unverified
