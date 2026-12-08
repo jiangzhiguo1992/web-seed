@@ -85,6 +85,7 @@ fields:
       - { name: nullable, type: _types.basics.boolean, required: false, default: false, description: "是否为指针" }
       - { name: json_name, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "JSON 字段名；省略时取 snake_case(id)" }
       - { name: description, type: _types.basics.string, required: true, description: "字段语义；不从列 comment 继承" }
+      - { name: sensitivity, type: _types.basics.string, required: false, enum: [ public, pii, secret ], description: "敏感级别" }
       - name: source
         type: _types.structures.object
         required: false
@@ -108,7 +109,6 @@ fields:
                   - { name: table, type: _types.basics.string, required: true, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "中间表 ID" }
                   - { name: from, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "中间表指向本端的列" }
                   - { name: to, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "中间表指向目标端的列" }
-      - { name: sensitivity, type: _types.basics.string, required: false, enum: [ public, pii, secret ], description: "敏感级别" }
 
   - name: validation
     type: _types.structures.list<_types.structures.object>
