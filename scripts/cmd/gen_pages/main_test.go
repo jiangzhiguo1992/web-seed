@@ -367,6 +367,32 @@ func TestPageMetaOmitsEmptyCallParams(t *testing.T) {
 	}
 }
 
+func TestPageMetaEmitsOnRefreshed(t *testing.T) {
+	file := pageFile{
+		ID:   "feature.pages.probe",
+		Info: pageInfo{Name: "probe", Summary: "probe"},
+		UI: pageUI{Body: []pageWidget{{
+			ID:          "detail",
+			Summary:     "detail",
+			Widget:      "_widgets.display.detail.variants.default",
+			OnRefreshed: "feature.pages.probe.actions.reload",
+		}}},
+		Action: map[string]pageAction{
+			"reload": {
+				Summary: "reload",
+				Steps:   []pageStep{{ID: "run", Kind: "providers", Summary: "reload", Goto: "$end"}},
+			},
+		},
+	}
+	body, err := pageMetaSource(file, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(body), `"refreshed": "feature.pages.probe.actions.reload"`) {
+		t.Fatalf("pageMeta missing refreshed lifecycle: %s", body)
+	}
+}
+
 func TestPageTypesMatchGeneratorStructs(t *testing.T) {
 	body := string(renderPageTypes().Body)
 	expected := map[string]any{

@@ -33,7 +33,7 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
 
 export const pageMeta = {
   "id": "feature.pages.attachment_upload",

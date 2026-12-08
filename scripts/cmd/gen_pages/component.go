@@ -477,8 +477,8 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 				enable[id+"."+trigger.Event] = trigger.Enable
 			}
 		}
-		if widget.OnCreated != "" || widget.OnDestroyed != "" {
-			lifecycle[id] = pageWidgetLifecycle{Created: widget.OnCreated, Destroyed: widget.OnDestroyed}
+		if widget.OnCreated != "" || widget.OnDestroyed != "" || widget.OnRefreshed != "" {
+			lifecycle[id] = pageWidgetLifecycle{Created: widget.OnCreated, Destroyed: widget.OnDestroyed, Refreshed: widget.OnRefreshed}
 		}
 	}
 	encodedVisibility, _ := json.Marshal(visibility)
@@ -486,7 +486,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	encodedLifecycle, _ := json.Marshal(lifecycle)
 	fmt.Fprintf(&b, "const widgetVisibility: Record<string, string> = %s\n", encodedVisibility)
 	fmt.Fprintf(&b, "const widgetEnable: Record<string, string> = %s\n", encodedEnable)
-	fmt.Fprintf(&b, "const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = %s\n\n", encodedLifecycle)
+	fmt.Fprintf(&b, "const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = %s\n\n", encodedLifecycle)
 
 	// 常量留在模块级；状态必须在 setup 内创建，避免引用未定义的 props。
 	var refs bytes.Buffer
@@ -1107,6 +1107,7 @@ type pageMetaAction struct {
 type pageWidgetLifecycle struct {
 	Created   string `json:"created,omitempty"`
 	Destroyed string `json:"destroyed,omitempty"`
+	Refreshed string `json:"refreshed,omitempty"`
 }
 
 type pageOperationBinding struct {
@@ -1203,8 +1204,8 @@ func pageMetaSource(file pageFile, operations map[string]pageOperationBinding) (
 				widgetEnable[id+"."+trigger.Event] = trigger.Enable
 			}
 		}
-		if widget.OnCreated != "" || widget.OnDestroyed != "" {
-			widgetLifecycle[id] = pageWidgetLifecycle{Created: widget.OnCreated, Destroyed: widget.OnDestroyed}
+		if widget.OnCreated != "" || widget.OnDestroyed != "" || widget.OnRefreshed != "" {
+			widgetLifecycle[id] = pageWidgetLifecycle{Created: widget.OnCreated, Destroyed: widget.OnDestroyed, Refreshed: widget.OnRefreshed}
 		}
 	}
 	usedOperations := map[string]pageOperationBinding{}
@@ -1431,6 +1432,7 @@ export type PageAction = {
 export type PageWidgetLifecycle = {
   created?: string
   destroyed?: string
+  refreshed?: string
 }
 
 export type PageTopic = {

@@ -30,7 +30,7 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {"attachment_table":{"refreshed":"feature.pages.attachment_list.actions.load_list"}}
 
 const columns_attachment_table: TableColumn[] = [
   { key: "original_name", label: fieldSpecs["original_name"]?.label || "original_name" },
@@ -85,6 +85,11 @@ export const pageMeta = {
       "permissions": [
         "platform.security.permissions.permissions.attachment_read"
       ]
+    }
+  },
+  "widgetLifecycle": {
+    "attachment_table": {
+      "refreshed": "feature.pages.attachment_list.actions.load_list"
     }
   },
   "actions": [

@@ -133,6 +133,7 @@ type pageWidgetScaffold struct {
 	Visible     string                 `yaml:"visible,omitempty"`
 	OnCreated   string                 `yaml:"on_created,omitempty"`
 	OnDestroyed string                 `yaml:"on_destroyed,omitempty"`
+	OnRefreshed string                 `yaml:"on_refreshed,omitempty"`
 	Props       []pagePropScaffold     `yaml:"props,omitempty"`
 	Triggers    []pageTriggerScaffold  `yaml:"triggers,omitempty"`
 	Container   *pageContainerScaffold `yaml:"container,omitempty"`
@@ -250,7 +251,7 @@ func validatePageScaffoldInput(s *Schema, name, summary string) error {
 	}
 	if err := requireSupportedAt(s, []string{"ui", "header"}, map[string]bool{
 		"id": true, "summary": true, "widget": true, "visible": true,
-		"on_created": true, "on_destroyed": true, "props": true,
+		"on_created": true, "on_destroyed": true, "on_refreshed": true, "props": true,
 		"triggers": true, "container": true, "children": true,
 	}, "feature.pages.ui.header"); err != nil {
 		return err
@@ -283,7 +284,7 @@ func validatePageScaffoldInput(s *Schema, name, summary string) error {
 	}
 	if err := requireSupportedAt(s, []string{"ui", "header", "children"}, map[string]bool{
 		"id": true, "summary": true, "widget": true, "visible": true,
-		"on_created": true, "on_destroyed": true, "props": true,
+		"on_created": true, "on_destroyed": true, "on_refreshed": true, "props": true,
 		"triggers": true, "container": true, "children": true,
 	}, "feature.pages.ui.children"); err != nil {
 		return err

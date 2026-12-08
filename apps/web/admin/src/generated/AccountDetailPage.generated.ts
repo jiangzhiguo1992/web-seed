@@ -30,7 +30,7 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {"detail_fields":{"created":"feature.pages.account_detail.actions.lifecycle_created","destroyed":"feature.pages.account_detail.actions.lifecycle_destroyed"}}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {"detail_fields":{"created":"feature.pages.account_detail.actions.lifecycle_created","destroyed":"feature.pages.account_detail.actions.lifecycle_destroyed","refreshed":"feature.pages.account_detail.actions.load_detail"}}
 
 export const pageMeta = {
   "id": "feature.pages.account_detail",
@@ -127,7 +127,8 @@ export const pageMeta = {
   "widgetLifecycle": {
     "detail_fields": {
       "created": "feature.pages.account_detail.actions.lifecycle_created",
-      "destroyed": "feature.pages.account_detail.actions.lifecycle_destroyed"
+      "destroyed": "feature.pages.account_detail.actions.lifecycle_destroyed",
+      "refreshed": "feature.pages.account_detail.actions.load_detail"
     }
   },
   "actions": [

@@ -198,6 +198,7 @@ type pageWidgetInfo struct {
 	Visible     string
 	OnCreated   string
 	OnDestroyed string
+	OnRefreshed string
 	Container   *pageContainer
 	ChildIDs    []string
 	// Fields 是 props fields 的字段名，按声明顺序。
@@ -959,6 +960,7 @@ func parsePageWidgetInfo(item map[string]any) pageWidgetInfo {
 	w.Visible = stringValue(item["visible"])
 	w.OnCreated = stringValue(item["on_created"])
 	w.OnDestroyed = stringValue(item["on_destroyed"])
+	w.OnRefreshed = stringValue(item["on_refreshed"])
 	if container, ok := asMap(item["container"]); ok {
 		parsed := &pageContainer{
 			Scroll:   stringValue(container["scroll"]),
@@ -1256,6 +1258,7 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 	actionBind := map[string]int{}
 	lifecycleBind := map[string]int{}
 	guarded := map[string]bool{}
+	refreshed := map[string]bool{}
 	rowContextActions := map[string]bool{}
 	paginationCount := 0
 
@@ -1343,18 +1346,25 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 			}
 		}
 		for _, entry := range []struct {
-			where string
-			ref   string
+			where   string
+			ref     string
+			binding bool
 		}{
-			{where + ".on_created", w.OnCreated},
-			{where + ".on_destroyed", w.OnDestroyed},
+			{where + ".on_created", w.OnCreated, true},
+			{where + ".on_destroyed", w.OnDestroyed, true},
+			{where + ".on_refreshed", w.OnRefreshed, false},
 		} {
 			if entry.ref == "" {
 				continue
 			}
-			c.checkPageActionRef(rel, entry.where, entry.ref, pi)
-			if pageID, action, ok := splitPageAction(entry.ref); ok && pageID == pi.ID {
+			action, ok := c.checkPageActionRef(rel, entry.where, entry.ref, pi)
+			if !ok {
+				continue
+			}
+			if entry.binding {
 				lifecycleBind[action]++
+			} else {
+				refreshed[action] = true
 			}
 		}
 		for _, trigger := range w.Triggers {
@@ -1452,8 +1462,8 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 		if lifecycle > 0 {
 			bindings++
 		}
-		if bindings == 0 && !guarded[name] {
-			c.rulef("page-widget-binding", "%s: action %s must be bound by exactly one trigger, info.inits, topic consumer or lifecycle hook, or referenced by visible/enable", rel, name)
+		if bindings == 0 && !guarded[name] && !refreshed[name] {
+			c.rulef("page-widget-binding", "%s: action %s must be bound by exactly one trigger, info.inits, topic consumer or on_created/on_destroyed hook, or referenced by visible/enable/on_refreshed", rel, name)
 		} else if bindings > 1 {
 			c.rulef("page-widget-binding", "%s: action %s is bound by more than one trigger/inits/topic/lifecycle", rel, name)
 		}
@@ -3085,6 +3095,10 @@ func (c *Checker) checkPageViewStep(where string, step pageStepInfo, pi *pageInf
 		if strings.HasPrefix(view.Target, "feature.pages.") {
 			if !widgetPathInPage(pi, view.Target) {
 				c.rulef("page-action-effects", "%s: refresh widget %s must be a full path in this page from feature.pages", where, view.Target)
+				break
+			}
+			if pi.Widgets[pathWidgetID(view.Target)].OnRefreshed == "" {
+				c.rulef("page-action-effects", "%s: refresh target widget %s must declare on_refreshed", where, view.Target)
 			}
 			break
 		}

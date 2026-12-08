@@ -26,7 +26,7 @@ test('confirm action runs calls and closes the dialog', async ({ page }) => {
   await expect(page.locator('[data-page="account_delete_confirm"]')).toHaveCount(0)
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { __refreshes: { page: string; sources: string[] }[] }).__refreshes))
-    .toContainEqual({ page: 'feature.pages.account_detail', sources: ['detail'] })
+    .toContainEqual({ page: 'feature.pages.account_detail', sources: ['detail', 'form'] })
 })
 
 test('permission denial keeps the dialog open and shows forbidden', async ({ page }) => {
@@ -83,13 +83,22 @@ test('form input feeds action params', async ({ page }) => {
   expect(page.url()).toContain('/account/')
 })
 
-test('refresh effect requests the current page sources', async ({ page }) => {
+test('refresh effect runs widget on_refreshed actions', async ({ page }) => {
   await page.goto('/e2e/pages.html?page=feature.pages.attachment_detail')
-  await page.getByRole('button', { name: '完成上传' }).click()
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { __refreshes: { page: string; sources: string[] }[] }).__refreshes))
-    .toEqual([{ page: 'feature.pages.attachment_detail', sources: ['detail', 'download'] }])
   await expect(page.getByText('刷新后的附件')).toBeVisible()
+  await page.evaluate(() => {
+    ;(window as unknown as { __calls: unknown[] }).__calls.length = 0
+  })
+  await page.getByRole('button', { name: '完成上传' }).click()
+  await expect(page.getByText('刷新后的附件')).toBeVisible()
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __calls: { operation: string }[] }).__calls
+      .map((call) => call.operation)
+      .filter((operation) => operation.endsWith('.get'))))
+    .toEqual([
+      'cap.protocols.http.attachment.paths./admin/{id}.get',
+      'cap.protocols.http.attachment.paths./admin/{id}/download.get',
+    ])
 })
 
 test('dismissing a dialog does not refresh the host', async ({ page }) => {
@@ -199,16 +208,17 @@ test('visible/enable guards and widget lifecycle execute', async ({ page }) => {
     .toContain('destroyed')
 })
 
-test('account detail widget lifecycle refreshes the detail source', async ({ page }) => {
+test('account detail widget lifecycle runs on_refreshed', async ({ page }) => {
+  const operation = 'cap.protocols.http.account.paths./admin/{id}.get'
+  const calls = () => page.evaluate(() => (window as unknown as { __calls: { operation: string }[] }).__calls.map((call) => call.operation))
   await page.goto('/e2e/pages.html?page=feature.pages.account_detail')
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { __refreshes: { page: string; sources: string[] }[] }).__refreshes))
-    .toContainEqual({ page: 'feature.pages.account_detail', sources: ['detail'] })
-  const before = await page.evaluate(() => (window as unknown as { __refreshes: unknown[] }).__refreshes.length)
+  await expect.poll(async () => (await calls()).filter((call) => call === operation).length).toBeGreaterThanOrEqual(2)
+
+  await page.evaluate(() => {
+    ;(window as unknown as { __calls: unknown[] }).__calls.length = 0
+  })
   await page.evaluate(() => (window as unknown as { __setPage: (next: string) => void }).__setPage('feature.pages.account_list'))
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { __refreshes: unknown[] }).__refreshes.length))
-    .toBeGreaterThan(before)
+  await expect.poll(async () => (await calls()).filter((call) => call === operation).length).toBeGreaterThan(0)
 })
 
 test('route close_self returns to the previous page', async ({ page }) => {

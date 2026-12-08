@@ -33,7 +33,7 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {"children_table":{"refreshed":"feature.pages.dictionary_detail.actions.load_children"},"detail_widget":{"refreshed":"feature.pages.dictionary_detail.actions.load_detail"}}
 
 const columns_children_table: TableColumn[] = [
   { key: "code", label: fieldSpecs["code"]?.label || "code" },
@@ -149,6 +149,14 @@ export const pageMeta = {
       "permissions": [
         "platform.security.permissions.permissions.dictionary_write"
       ]
+    }
+  },
+  "widgetLifecycle": {
+    "children_table": {
+      "refreshed": "feature.pages.dictionary_detail.actions.load_children"
+    },
+    "detail_widget": {
+      "refreshed": "feature.pages.dictionary_detail.actions.load_detail"
     }
   },
   "actions": [

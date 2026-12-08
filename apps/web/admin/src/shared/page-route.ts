@@ -86,5 +86,5 @@ export function routePath(routeID: string, params?: Record<string, unknown>): st
   }, path)
 }
 
-/** PageShell 的 refresh 事件契约：宿主按 page 与 sources 重新加载对应顶层 sources。 */
+/** PageShell 的 refresh 事件契约：宿主按 page 与 sources 重新加载对应顶层 sources；views.refresh 在未配置 refresh prop 时由目标 widget 的 on_refreshed 动作接管，不发事件。 */
 export type PageRefresh = { page: string; sources: string[] }

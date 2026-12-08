@@ -29,7 +29,7 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
 
 const columns_dictionary_table: TableColumn[] = [
   { key: "code", label: fieldSpecs["code"]?.label || "code" },

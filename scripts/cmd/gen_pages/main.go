@@ -131,6 +131,7 @@ type pageWidget struct {
 	Visible     string            `yaml:"visible"`
 	OnCreated   string            `yaml:"on_created"`
 	OnDestroyed string            `yaml:"on_destroyed"`
+	OnRefreshed string            `yaml:"on_refreshed"`
 	Props       []pageProp        `yaml:"props"`
 	Triggers    []pageTrigger     `yaml:"triggers"`
 	Container   *pageContainer    `yaml:"container"`

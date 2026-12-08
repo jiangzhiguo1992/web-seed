@@ -182,10 +182,10 @@ dialog/drawer 打开与返回：
 - `actions` 字段为 `summary`/`params`/`returns`/`steps`；`params/returns` 可为空列表但必须显式声明。`params[]` = `{id, type, nullable, default?, description}`，`nullable` 必填，省略 `default` 表示必填。`nullable:true` 且省略 `default` 表示必填但可显式传 `null`；需要可省略时必须写 `default: null`。`returns[]` = `{id, type, value, nullable, description}`，`value` 必须写全限定路径 `feature.pages.<page>.actions.<action>.steps.<step>.output.<name>`。
 - `actions.steps` 是权威形状；`kind` 只能是 `operations`/`actions`/`broadcasts`/`views`/`when`/`providers`；每步必须声明 `input/output/errors`。`operations` 必须且只能声明 `operation`；`providers` 只用于设备/本地文件/摄像头等外部数据，获取逻辑写在 `summary`。
 - `goto` 只能向后或 `$end`；每个 step 必须可达；`when` 的 `goto` 必填且只能向后；全限定 `feature.pages.<page>.actions.<action>.steps.<step>.output.<name>` 只能引用前序 step 或本页已加载 source。
-- `views.kind` 只能是 `navigate/open_page/close_page/close_self/refresh/other`；`target` 按 kind 解释：navigate=route ID、open_page=page ID、close_page=要关闭的 page ID、refresh=widget 全路径（从 `feature.pages.<page>.ui` 开始，含全部父节点；运行时映射到 source）；`close_self` 关闭本页；`other` 必须写 `description` 且不得声明 target；`views` 不声明 presentation，非 route 页统一以 dialog 打开。
+- `views.kind` 只能是 `navigate/open_page/close_page/close_self/refresh/other`；`target` 按 kind 解释：navigate=route ID、open_page=page ID、close_page=要关闭的 page ID、refresh=widget 全路径（从 `feature.pages.<page>.ui` 开始，含全部父节点；目标 widget 必须声明 `on_refreshed`，运行时执行该动作）；`close_self` 关闭本页；`other` 必须写 `description` 且不得声明 target；`views` 不声明 presentation，非 route 页统一以 dialog 打开。
 - widget 不再声明 `states`；页面状态由实现根据业务状态解释。
 - `errors` 写在 step 的 `errors`（`{error, show, description, sources}`，`show` 为 `inline|toast|field|alert|page`）；operations step 必须精确覆盖该 operation 全部 step errors，`sources` 非空且必须指向产生该错误的 flow/page step；页面不产错，禁止 `self`。
-- 运行时 `PageShell` 顺序执行 `steps`：`operations` 调 API client，`views.navigate` 切路由，`views.open_page` 开弹窗/抽屉，`views.close_self` 在非 route 页关闭弹窗/抽屉，在 route 页执行浏览器返回；`views.close_page` 关闭指定的其他页面，`views.refresh` 刷新当前页 source；`open_page` 带 `output` 会挂起宿主动作，`close_self` 返回值后从下一步恢复；弹窗关闭成功时刷新宿主的全部 sources，取消/遮罩关闭不刷新。`params.<field>` 来自当前动作入参（表单回写值或路由参数），全限定 `feature.pages.*` 路径按页面/动作/步骤解析。
+- 运行时 `PageShell` 顺序执行 `steps`：`operations` 调 API client，`views.navigate` 切路由，`views.open_page` 开弹窗/抽屉，`views.close_self` 在非 route 页关闭弹窗/抽屉，在 route 页执行浏览器返回；`views.close_page` 关闭指定的其他页面，`views.refresh` 执行目标 widget 的 `on_refreshed` 动作（宿主提供 refresh prop 时由宿主接管）；`open_page` 带 `output` 会挂起宿主动作，`close_self` 返回值后从下一步恢复；弹窗关闭成功时刷新宿主的全部 sources，取消/遮罩关闭不刷新。`params.<field>` 来自当前动作入参（表单回写值或路由参数），全限定 `feature.pages.*` 路径按页面/动作/步骤解析。
 
 ### 2.2 flow 结构
 

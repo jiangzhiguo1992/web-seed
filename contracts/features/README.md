@@ -132,7 +132,7 @@ actions:
 ### 3.3 ui：五槽位与 widget
 
 - `ui` 固定五个槽位 `header/footer/nav/aside/body`，全部必填；只有 `body` 必须非空。渲染顺序固定为 `header → footer → nav → aside → body`。
-- widget 字段顺序为 `id → summary → widget → visible → on_created → on_destroyed → props → triggers → container → children`。
+- widget 字段顺序为 `id → summary → widget → visible → on_created → on_destroyed → on_refreshed → props → triggers → container → children`。
 - `widget` 必须是 `_widgets.<group>.<widget>.variants.<variant>` 完整引用；变体必须由 `_widgets.yaml` 声明，同一轴只能选一个变体。
 - `props` 是 list：每条 `bind + type + fields`。`fields[]` 必填 `description/name/type/nullable`，可选 `default/expr/edit/autocomplete/secret`；`edit` 缺省 false。没有 `values`、`label`、`widget`、`enum`、`render`、`minLength`、`maxLength`。
 - `triggers[]` = `{event, action, enable?, summary}`；`event` 是物理交互（`click/double_click/long_press/drag/scroll/row_click`），由目标 widget 在 `_widgets` 声明；`action`/`enable` 是动作完整 ID。`enable` 动作必须声明 boolean `enabled` returns，`visible` 动作必须声明 boolean `visible` returns。
@@ -140,11 +140,11 @@ actions:
 
 ### 3.4 页面动作与 steps
 
-- 动作字段为 `summary/params/returns/steps`；`params/returns` 必须显式声明，可为空列表。`params[]` = `{id, type, nullable, default?, description}`，`nullable` 必填，省略 `default` 表示必填；`returns[]` = `{id, type, value, nullable, description}`，`value` 必须写全限定路径 `feature.pages.<page>.actions.<action>.steps.<step>.output.<name>`。每个动作必须被恰好一个 trigger、`info.inits`、topic consumer 或生命周期钩子绑定，或被 visible/enable 守卫引用。
+- 动作字段为 `summary/params/returns/steps`；`params/returns` 必须显式声明，可为空列表。`params[]` = `{id, type, nullable, default?, description}`，`nullable` 必填，省略 `default` 表示必填；`returns[]` = `{id, type, value, nullable, description}`，`value` 必须写全限定路径 `feature.pages.<page>.actions.<action>.steps.<step>.output.<name>`。每个动作必须被恰好一个 trigger、`info.inits`、topic consumer 或 on_created/on_destroyed 生命周期钩子绑定，或被 visible/enable/on_refreshed 引用。
 - `steps[].kind` 封闭为 `operations | actions | broadcasts | providers | views | when`；每步必须有 `goto`，只能指向本动作更靠后的 step 或 `$end`；步骤 id 在动作内唯一。
 - 每步必须声明 `input/output/errors`。`input[]` = `{id, value, description, default?}`，`value` 只能是 `params.<field>`、`feature.pages.<page>.info.params.<signature>.<field>` 或全限定 `feature.pages.<page>.actions.<action>.steps.<step>.output.<out>.<path>`（可读本页其他 action 的已加载 source）；`output[]` = `{id, type, nullable, description?}`。
 - `operations` 必须且只能声明 `operation`；`input` 的 id 必须等于 operation 参数并覆盖 required，`output` 必须是 operation returns 子集。
-- `broadcasts` 必须声明全局 `topics.yaml` 中的 topic，`input` 是广播载荷；`views` 的 `kind` 封闭为 `navigate | open_page | close_page | close_self | refresh | other`，`target` 按 kind 解释：navigate=route ID、open_page=page ID、close_page=要关闭的 page ID、refresh=widget 全路径（从 `feature.pages.<page>.ui` 开始，含全部父节点），close_self/other 省略；`other` 必须写 `description`；`open_page` 不声明 presentation；非 route 页统一以 dialog 打开。
+- `broadcasts` 必须声明全局 `topics.yaml` 中的 topic，`input` 是广播载荷；`views` 的 `kind` 封闭为 `navigate | open_page | close_page | close_self | refresh | other`，`target` 按 kind 解释：navigate=route ID、open_page=page ID、close_page=要关闭的 page ID、refresh=widget 全路径（从 `feature.pages.<page>.ui` 开始，含全部父节点，目标 widget 必须声明 `on_refreshed`），close_self/other 省略；`other` 必须写 `description`；`open_page` 不声明 presentation；非 route 页统一以 dialog 打开。
 - `when` 分支只有 `input/expr/goto`；表达式只引用本步 `input.<name>`、字面量与比较/布尔运算符。
 - `providers` 用于本地文件/摄像头等设备侧数据获取，获取逻辑只写在 `summary`；不得声明 operation/action/broadcast/views/when。
 - 错误映射写在 `steps[].errors`：`{error, show, description, sources}`，`show` 为 `inline|toast|field|alert|page`，`sources` 非空且必须指向产生该错误的 flow/page step；页面不产错，禁止 `self`；operations 的错误必须精确覆盖 operation 的全部 step errors（每个错误都要给出 show）。

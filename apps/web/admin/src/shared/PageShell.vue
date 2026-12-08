@@ -345,6 +345,15 @@ function sourceKeyForWidget(page: string | null, widget: string): string | undef
   return undefined
 }
 
+function refreshRefForWidget(page: string | null, widget: string): string | undefined {
+  const lifecycle = page ? (loaded.value[page] as LoadedPage | undefined)?.meta.widgetLifecycle : undefined
+  if (!lifecycle) return undefined
+  for (const [id, item] of Object.entries(lifecycle)) {
+    if (item.refreshed && (widget === id || widget.endsWith(`.${id}`))) return item.refreshed
+  }
+  return undefined
+}
+
 function resolvePageRef(from: string, page: string | null, outputs: Record<string, unknown>, actionName: string | undefined): unknown {
   const parts = from.split('.')
   if (parts.length < 3) return undefined
@@ -550,7 +559,13 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
   const indexByID = new Map<string, number>()
   action.steps.forEach((step, index) => indexByID.set(step.id, index))
   const refreshSources: string[] = []
+  const refreshHooks: string[] = []
   const flushRefresh = async () => {
+    if (refreshHooks.length > 0) {
+      const hooks = [...new Set(refreshHooks)]
+      refreshHooks.length = 0
+      await Promise.all(hooks.map((ref) => runAction(source, ref)))
+    }
     if (refreshSources.length === 0) return
     const sources = [...refreshSources]
     refreshSources.length = 0
@@ -619,8 +634,12 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
         } else if (view.kind === 'close_page' && view.target === dialogPage.value) {
           closeDialog(didCall || Boolean(step.output && step.output.length > 0), step.output && step.output.length > 0 ? values : undefined)
         } else if (view.kind === 'refresh' && view.target) {
-          refreshSources.push(sourceKeyForWidget(pageID, view.target) ?? view.target)
-
+          const hook = props.refresh ? undefined : refreshRefForWidget(pageID, view.target)
+          if (hook) {
+            refreshHooks.push(hook)
+          } else {
+            refreshSources.push(sourceKeyForWidget(pageID, view.target) ?? view.target)
+          }
         }
       }
       index = nextIndex(step, values, index, indexByID)

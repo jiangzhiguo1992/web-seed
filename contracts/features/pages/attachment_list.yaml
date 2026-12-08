@@ -53,6 +53,7 @@ ui:
     - id: attachment_table
       summary: "附件列表表格"
       widget: _widgets.display.table.variants.default
+      on_refreshed: feature.pages.attachment_list.actions.load_list
       props:
         - bind: list
           type: cap.services.attachment.schemas.AttachmentPage

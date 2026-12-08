@@ -33,7 +33,7 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {"detail_widget":{"refreshed":"feature.pages.attachment_detail.actions.load_detail"},"download_widget":{"refreshed":"feature.pages.attachment_detail.actions.load_download"}}
 
 export const pageMeta = {
   "id": "feature.pages.attachment_detail",
@@ -118,6 +118,14 @@ export const pageMeta = {
       "permissions": [
         "platform.security.permissions.permissions.attachment_read"
       ]
+    }
+  },
+  "widgetLifecycle": {
+    "detail_widget": {
+      "refreshed": "feature.pages.attachment_detail.actions.load_detail"
+    },
+    "download_widget": {
+      "refreshed": "feature.pages.attachment_detail.actions.load_download"
     }
   },
   "actions": [

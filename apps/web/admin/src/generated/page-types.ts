@@ -66,6 +66,7 @@ export type PageAction = {
 export type PageWidgetLifecycle = {
   created?: string
   destroyed?: string
+  refreshed?: string
 }
 
 export type PageTopic = {

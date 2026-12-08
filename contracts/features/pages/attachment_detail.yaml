@@ -54,6 +54,7 @@ ui:
     - id: detail_widget
       summary: "附件元数据详情"
       widget: _widgets.display.detail.variants.default
+      on_refreshed: feature.pages.attachment_detail.actions.load_detail
       props:
         - bind: detail
           type: data.entities.attachment
@@ -69,6 +70,7 @@ ui:
     - id: download_widget
       summary: "附件下载信息"
       widget: _widgets.display.detail.variants.default
+      on_refreshed: feature.pages.attachment_detail.actions.load_download
       props:
         - bind: download
           type: cap.services.attachment.schemas.SignedURL

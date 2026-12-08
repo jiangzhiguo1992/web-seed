@@ -52,6 +52,7 @@ ui:
     - id: detail_widget
       summary: "字典节点详情"
       widget: _widgets.display.detail.variants.default
+      on_refreshed: feature.pages.dictionary_detail.actions.load_detail
       props:
         - bind: detail
           type: data.entities.dictionary
@@ -67,6 +68,7 @@ ui:
     - id: children_table
       summary: "子字典节点表格"
       widget: _widgets.display.table.variants.default
+      on_refreshed: feature.pages.dictionary_detail.actions.load_children
       props:
         - bind: children
           type: cap.services.dictionary.schemas.DictionaryPage

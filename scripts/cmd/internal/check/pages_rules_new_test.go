@@ -120,6 +120,97 @@ func TestPageViewsOtherRequiresDescription(t *testing.T) {
 	}
 }
 
+func TestPageRefreshTargetRequiresOnRefreshed(t *testing.T) {
+	doc := map[string]any{
+		"ui": map[string]any{
+			"body": []any{
+				map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default"},
+			},
+		},
+	}
+	pi := buildPageInfo("feature.pages.x", doc)
+	step := pageStepInfo{ID: "refresh", Kind: "views", Summary: "refresh", Views: pageStepView{Kind: "refresh", Target: "feature.pages.x.ui.body.detail"}, Goto: "$end"}
+	c := &Checker{pages: map[string]*pageInfo{pi.ID: pi}}
+	c.checkPageViewStep("x.yaml", step, pi, "act", []pageStepInfo{step}, 0)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must declare on_refreshed") {
+		t.Fatalf("refresh target without on_refreshed not reported: %v", c.errs)
+	}
+
+	c.errs = nil
+	pi.Widgets["detail"] = pageWidgetInfo{ID: "detail", OnRefreshed: "feature.pages.x.actions.load"}
+	c.checkPageViewStep("x.yaml", step, pi, "act", []pageStepInfo{step}, 0)
+	if len(c.errs) != 0 {
+		t.Fatalf("valid on_refreshed reported: %v", c.errs)
+	}
+}
+
+func TestPageOnRefreshedReferenceSatisfiesActionUse(t *testing.T) {
+	const body = `
+ui:
+  body:
+    - id: detail
+      summary: "详情文案"
+      widget: _widgets.display.text.variants.body
+%s      props:
+        - bind: info
+          type: _types.structures.object
+          fields:
+            - { description: "页面名称", name: name, type: _types.basics.string, nullable: false }
+actions:
+  reload:
+    summary: "重新加载"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - { id: run, kind: providers, summary: "获取设备数据", input: [ ], output: [ ], errors: [ ], goto: $end }
+`
+	forbidden := "must be bound by exactly one trigger"
+	refreshedDoc := buildTestPage(t, strings.Replace(body, "%s", "      on_refreshed: feature.pages.x.actions.reload\n", 1))
+	pi := buildPageInfo("feature.pages.x", refreshedDoc)
+	c := &Checker{pages: map[string]*pageInfo{pi.ID: pi}}
+	c.checkPageWidgets("x.yaml", refreshedDoc, pi)
+	if strings.Contains(strings.Join(c.errs, "\n"), forbidden) {
+		t.Fatalf("on_refreshed reference must satisfy action use: %v", c.errs)
+	}
+
+	plainDoc := buildTestPage(t, strings.Replace(body, "%s", "", 1))
+	pi = buildPageInfo("feature.pages.x", plainDoc)
+	c = &Checker{pages: map[string]*pageInfo{pi.ID: pi}}
+	c.checkPageWidgets("x.yaml", plainDoc, pi)
+	if !strings.Contains(strings.Join(c.errs, "\n"), forbidden) {
+		t.Fatalf("unbound action not reported: %v", c.errs)
+	}
+}
+
+func TestPageOnRefreshedMustBeFullActionRef(t *testing.T) {
+	doc := buildTestPage(t, `
+ui:
+  body:
+    - id: detail
+      summary: "详情文案"
+      widget: _widgets.display.text.variants.body
+      on_refreshed: reload
+      props:
+        - bind: info
+          type: _types.structures.object
+          fields:
+            - { description: "页面名称", name: name, type: _types.basics.string, nullable: false }
+actions:
+  reload:
+    summary: "重新加载"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - { id: run, kind: providers, summary: "获取设备数据", input: [ ], output: [ ], errors: [ ], goto: $end }
+`)
+	pi := buildPageInfo("feature.pages.x", doc)
+	c := &Checker{pages: map[string]*pageInfo{pi.ID: pi}}
+	c.checkPageWidgets("x.yaml", doc, pi)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must be a full action ID of this page") {
+		t.Fatalf("bare on_refreshed ref not reported: %v", c.errs)
+	}
+}
+
 func TestPageOperationsErrorsMustCoverOperation(t *testing.T) {
 	op := "feature.flows.x.operations.op"
 	c := &Checker{
