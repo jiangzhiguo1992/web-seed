@@ -7,13 +7,14 @@ schema_version: 1
 stability: draft
 do_not: [ ]
 
-subjects:
-  - { entity: data.entities.auth_phone, field: status }
-  - { entity: data.entities.auth_email, field: status }
+enums: data.enums.account.enums.auth_status
 states:
   values: [ unverified, verified, disabled ]
   initial: unverified
   final: [ ]
+subjects:
+  - { entity: data.entities.auth_phone, field: status }
+  - { entity: data.entities.auth_email, field: status }
 
 create:
   requires:

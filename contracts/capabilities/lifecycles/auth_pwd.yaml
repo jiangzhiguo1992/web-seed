@@ -8,12 +8,13 @@ stability: draft
 do_not:
   - "update 只改密码哈希，不改变 auth_status"
 
-subjects:
-  - { entity: data.entities.auth_pwd, field: status }
+enums: data.enums.account.enums.auth_status
 states:
   values: [ verified, disabled ]
   initial: verified
   final: [ ]
+subjects:
+  - { entity: data.entities.auth_pwd, field: status }
 
 create:
   requires:

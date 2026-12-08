@@ -7,12 +7,13 @@ schema_version: 1
 stability: draft
 do_not: [ ]
 
-subjects:
-  - { entity: data.entities.account, field: status }
+enums: data.enums.account.enums.account_status
 states:
   values: [ pending, active, suspended, deleted ]
   initial: pending
   final: [ deleted ]
+subjects:
+  - { entity: data.entities.account, field: status }
 
 create:
   requires: [ ]

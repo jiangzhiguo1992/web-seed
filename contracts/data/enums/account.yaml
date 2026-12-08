@@ -10,6 +10,8 @@ do_not: [ ]
 enums:
   - id: account_status
     description: "账号状态"
+    lifecycles:
+      - cap.lifecycles.account
     go_type: AccountStatus
     ts_type: AccountStatus
     values:
@@ -25,9 +27,14 @@ enums:
       - cap.services.account.services.list
       - cap.services.account.services.suspend
       - data.entities.account
+      - feature.flows.account.operations.browse.steps.list
+      - feature.flows.account.operations.browse.steps.validateFilters
 
   - id: auth_status
     description: "认证记录状态"
+    lifecycles:
+      - cap.lifecycles.auth_contact
+      - cap.lifecycles.auth_pwd
     go_type: AuthStatus
     ts_type: AuthStatus
     values:
@@ -49,6 +56,8 @@ enums:
 
   - id: token_status
     description: "令牌状态"
+    lifecycles:
+      - cap.lifecycles.token
     go_type: TokenStatus
     ts_type: TokenStatus
     values:
@@ -62,6 +71,7 @@ enums:
 
   - id: token_revoke_reason
     description: "令牌吊销原因"
+    lifecycles: []
     go_type: TokenRevokeReason
     ts_type: TokenRevokeReason
     values:
@@ -81,6 +91,7 @@ enums:
 
   - id: auth_type
     description: "认证方式"
+    lifecycles: []
     go_type: AuthType
     ts_type: AuthType
     values:
@@ -102,9 +113,23 @@ enums:
       - cap.services.verification.services.send
       - cap.services.verification.services.verify
       - data.entities.verification_body
+      - feature.flows.auth.operations.login.steps.login
+      - feature.flows.auth.operations.login.steps.validate
+      - feature.flows.auth.operations.login.steps.validateLoginForm
+      - feature.flows.auth.operations.send_code.steps.normalize
+      - feature.flows.auth.operations.send_code.steps.send
+      - feature.flows.auth.operations.send_code.steps.validate
+      - feature.flows.auth.operations.send_code.steps.validateTarget
+      - feature.flows.auth.operations.verify_code.steps.validate
+      - feature.flows.auth.operations.verify_code.steps.verify
+      - feature.pages.login.actions.send_code.steps.call
+      - feature.pages.login.actions.submit.steps.call
+      - feature.pages.login.actions.verify_code.steps.call
 
   - id: verification_status
     description: "验证体状态"
+    lifecycles:
+      - cap.lifecycles.verification
     go_type: VerificationStatus
     ts_type: VerificationStatus
     values:
@@ -124,6 +149,7 @@ enums:
 
   - id: verification_purpose
     description: "验证用途"
+    lifecycles: []
     go_type: VerificationPurpose
     ts_type: VerificationPurpose
     values:
@@ -144,9 +170,16 @@ enums:
       - cap.services.verification.services.send
       - cap.services.verification.services.verify
       - data.entities.verification_body
+      - feature.flows.auth.operations.send_code.steps.send
+      - feature.flows.auth.operations.send_code.steps.validate
+      - feature.flows.auth.operations.verify_code.steps.validate
+      - feature.flows.auth.operations.verify_code.steps.verify
+      - feature.pages.login.actions.send_code.steps.call
+      - feature.pages.login.actions.verify_code.steps.call
 
   - id: verification_result
     description: "验证动作结果"
+    lifecycles: []
     go_type: VerificationResult
     ts_type: VerificationResult
     values:
@@ -162,6 +195,7 @@ enums:
 
   - id: auth_bind_action
     description: "认证绑定动作（手机/邮箱）"
+    lifecycles: []
     go_type: AuthBindAction
     ts_type: AuthBindAction
     values:
@@ -174,9 +208,12 @@ enums:
       - cap.protocols.http.auth.paths./bind/phone.post
       - cap.services.auth.services.bind_email
       - cap.services.auth.services.bind_phone
+      - feature.pages.account_security.actions.bind_email.steps.call
+      - feature.pages.account_security.actions.bind_phone.steps.call
 
   - id: auth_password_action
     description: "密码认证绑定动作"
+    lifecycles: []
     go_type: AuthPasswordAction
     ts_type: AuthPasswordAction
     values:
@@ -187,9 +224,11 @@ enums:
     used_by:
       - cap.protocols.http.auth.paths./bind/password.post
       - cap.services.auth.services.bind_password
+      - feature.pages.account_security.actions.bind_password.steps.call
 
   - id: login_failed_reason
     description: "登录失败原因"
+    lifecycles: []
     go_type: LoginFailedReason
     ts_type: LoginFailedReason
     values:

@@ -11,6 +11,8 @@ do_not:
 enums:
   - id: attachment_status
     description: "附件状态"
+    lifecycles:
+      - cap.lifecycles.attachment
     go_type: AttachmentStatus
     ts_type: AttachmentStatus
     values:
@@ -28,6 +30,7 @@ enums:
 
   - id: attachment_visibility
     description: "附件访问级别"
+    lifecycles: []
     go_type: AttachmentVisibility
     ts_type: AttachmentVisibility
     values:
@@ -37,9 +40,13 @@ enums:
       - cap.protocols.http.attachment.paths./admin.post
       - cap.services.attachment.services.create_upload
       - data.entities.attachment
+      - feature.flows.attachment.operations.create_upload.steps.create
+      - feature.pages.attachment_upload.actions.submit.steps.call
 
   - id: dictionary_status
     description: "字典状态"
+    lifecycles:
+      - cap.lifecycles.dictionary
     go_type: DictionaryStatus
     ts_type: DictionaryStatus
     values:
@@ -52,9 +59,13 @@ enums:
       - cap.services.dictionary.services.delete
       - cap.services.dictionary.services.set_status
       - data.entities.dictionary
+      - feature.flows.dictionary.operations.set_status.steps.set_status
+      - feature.flows.dictionary.operations.set_status.steps.validateStatus
+      - feature.pages.dictionary_detail.actions.set_status.steps.call
 
   - id: unit_status
     description: "计量单位状态"
+    lifecycles: []
     go_type: UnitStatus
     ts_type: UnitStatus
     values:

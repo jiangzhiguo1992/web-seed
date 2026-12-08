@@ -10,12 +10,13 @@ do_not:
   - "purge_expired 物理删除令牌，不属于状态转换"
   - "不要用 revoked 表示自然过期"
 
-subjects:
-  - { entity: data.entities.token, field: status }
+enums: data.enums.account.enums.token_status
 states:
   values: [ active, revoked, expired ]
   initial: active
   final: [ revoked, expired ]
+subjects:
+  - { entity: data.entities.token, field: status }
 
 create:
   requires:
