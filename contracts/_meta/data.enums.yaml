@@ -63,7 +63,7 @@ fields:
           - { name: value, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "对外字符串值" }
           - { name: code, type: _types.basics.integer.32, required: true, min: 0, max: 2147483647, description: "持久化整数码" }
           - { name: description, type: _types.basics.string, required: true, description: "枚举值说明" }
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(data\.entities\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*|cap\.events\.[a-z][a-z0-9_]*\.(topics|dispatches)\.[a-z][a-z0-9_]*|cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*|feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "使用该枚举的 entity / service / event / protocol operation / flow step / page action step；由 make gen-graph 写入" }
+      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(data\.entities\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*|cap\.events\.[a-z][a-z0-9_]*\.(topics|dispatches)\.[a-z][a-z0-9_]*|cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*|feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "使用该枚举的 entity / service / event / protocol operation / flow step / page action step；由 make gen-graph 写入" }
 
 rules:
   - { id: enum-key-order, text: "枚举集合字段顺序必须与 _meta/data.enums.yaml 的 fields 顺序一致；嵌套对象同序", implemented_by: [ enum-key-order ] }
@@ -71,6 +71,6 @@ rules:
   - { id: enum-values-unique, text: "同一枚举的 values 不得重复", implemented_by: [ enum-values-unique ] }
   - { id: enum-code-unique, text: "同一枚举的 code 不得重复", implemented_by: [ enum-code-unique ] }
   - { id: enum-type-unique, text: "go_type / ts_type 在全部枚举文件中不得重复", implemented_by: [ enum-type-unique ] }
-  - { id: enum-used-by, text: "used_by 必须等于 entity 字段与具体使用点的并集：service 项、event topic/subscribe/cron/dispatch、http operation、flow step、page action step；不统计物理表/query；由 make gen-graph 写入，禁止手改", implemented_by: [ enum-used-by ] }
+  - { id: enum-used-by, text: "used_by 必须等于 entity 字段与具体使用点的并集：service step、event topic/subscribe/cron/dispatch、http operation、flow step、page action step；不统计物理表/query；由 make gen-graph 写入，禁止手改", implemented_by: [ enum-used-by ] }
   - { id: enum-owner-module, text: "文件 stem 必须等于 owner_module；data.enums.<module> 的文件只能放该模块的枚举", implemented_by: [ enum-owner-module ] }
   - { id: enum-do-not-specific, text: "do_not 每条必须含文件 ID data.enums.<file>、枚举 name 或 go_type/ts_type；通用规则放组 README，禁止复制", implemented_by: [ enum-do-not-specific ] }

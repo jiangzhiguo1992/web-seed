@@ -21,11 +21,12 @@ enums:
       - { value: deleted, code: 2, description: "已软删；终态" }
       - { value: failure, code: 3, description: "上传失败；需新建附件重新上传" }
     used_by:
-      - cap.services.attachment.services.cleanup_stale_uploads
-      - cap.services.attachment.services.complete_upload
-      - cap.services.attachment.services.create_upload
-      - cap.services.attachment.services.delete
-      - cap.services.attachment.services.fail_upload
+      - cap.services.attachment.services.cleanup_stale_uploads.steps.status_deleted
+      - cap.services.attachment.services.complete_upload.steps.status_available
+      - cap.services.attachment.services.complete_upload.steps.status_deleted
+      - cap.services.attachment.services.create_upload.steps.status_uploading
+      - cap.services.attachment.services.delete.steps.status_deleted
+      - cap.services.attachment.services.fail_upload.steps.status_failed
       - data.entities.attachment
 
   - id: attachment_visibility
@@ -38,7 +39,11 @@ enums:
       - { value: public, code: 1, description: "公开；可直接访问" }
     used_by:
       - cap.protocols.http.attachment.paths./admin.post
-      - cap.services.attachment.services.create_upload
+      - cap.services.attachment.services.create_upload.steps.create_attachment
+      - cap.services.attachment.services.create_upload.steps.new_object_key
+      - cap.services.attachment.services.create_upload.steps.sign_upload
+      - cap.services.attachment.services.create_upload.steps.validate
+      - cap.services.attachment.services.create_upload.steps.validate_owner
       - data.entities.attachment
       - feature.flows.attachment.operations.create_upload.steps.create
       - feature.pages.attachment_upload.actions.submit.steps.call
@@ -55,9 +60,10 @@ enums:
       - { value: deleted, code: 2, description: "已软删；终态，不再读取" }
     used_by:
       - cap.protocols.http.dictionary.paths./admin/{id}/status.post
-      - cap.services.dictionary.services.create
-      - cap.services.dictionary.services.delete
-      - cap.services.dictionary.services.set_status
+      - cap.services.dictionary.services.create.steps.status_enabled
+      - cap.services.dictionary.services.delete.steps.status_deleted
+      - cap.services.dictionary.services.set_status.steps.set_dictionary_status
+      - cap.services.dictionary.services.set_status.steps.validate
       - data.entities.dictionary
       - feature.flows.dictionary.operations.set_status.steps.set_status
       - feature.flows.dictionary.operations.set_status.steps.validateStatus

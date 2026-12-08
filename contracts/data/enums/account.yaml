@@ -21,11 +21,11 @@ enums:
       - { value: deleted, code: 3, description: "已软删，终态；与 deleted_at 同步" }
     used_by:
       - cap.protocols.http.account.paths./admin.get
-      - cap.services.account.services.activate
-      - cap.services.account.services.create
-      - cap.services.account.services.delete
-      - cap.services.account.services.list
-      - cap.services.account.services.suspend
+      - cap.services.account.services.activate.steps.target_status
+      - cap.services.account.services.create.steps.status_pending
+      - cap.services.account.services.delete.steps.status_deleted
+      - cap.services.account.services.list.steps.list_accounts
+      - cap.services.account.services.suspend.steps.target_status
       - data.entities.account
       - feature.flows.account.operations.browse.steps.list
       - feature.flows.account.operations.browse.steps.validateFilters
@@ -45,11 +45,22 @@ enums:
       - cap.protocols.http.auth.paths./bind/email.post
       - cap.protocols.http.auth.paths./bind/password.post
       - cap.protocols.http.auth.paths./bind/phone.post
-      - cap.services.auth.services.bind_email
-      - cap.services.auth.services.bind_password
-      - cap.services.auth.services.bind_phone
-      - cap.services.auth.services.login
-      - cap.services.verification.services.verify
+      - cap.services.auth.services.bind_email.steps.create_status
+      - cap.services.auth.services.bind_email.steps.disable_status
+      - cap.services.auth.services.bind_email.steps.enable_status
+      - cap.services.auth.services.bind_email.steps.replace_status
+      - cap.services.auth.services.bind_email.steps.to_binding
+      - cap.services.auth.services.bind_password.steps.create_status
+      - cap.services.auth.services.bind_password.steps.disable_status
+      - cap.services.auth.services.bind_password.steps.enable_status
+      - cap.services.auth.services.bind_password.steps.to_binding
+      - cap.services.auth.services.bind_phone.steps.create_status
+      - cap.services.auth.services.bind_phone.steps.disable_status
+      - cap.services.auth.services.bind_phone.steps.enable_status
+      - cap.services.auth.services.bind_phone.steps.replace_status
+      - cap.services.auth.services.bind_phone.steps.to_binding
+      - cap.services.auth.services.login.steps.load
+      - cap.services.verification.services.verify.steps.status_verified
       - data.entities.auth_email
       - data.entities.auth_phone
       - data.entities.auth_pwd
@@ -65,8 +76,8 @@ enums:
       - { value: revoked, code: 1, description: "已吊销" }
       - { value: expired, code: 2, description: "已过期" }
     used_by:
-      - cap.services.token.services.expire
-      - cap.services.token.services.revoke_by_account
+      - cap.services.token.services.expire.steps.status_expired
+      - cap.services.token.services.revoke_by_account.steps.status_revoked
       - data.entities.token
 
   - id: token_revoke_reason
@@ -84,9 +95,9 @@ enums:
       - { value: email_change, code: 6, description: "邮箱变更" }
       - { value: account_revoked, code: 7, description: "账号级吊销" }
     used_by:
-      - cap.services.token.services.logout
-      - cap.services.token.services.refresh
-      - cap.services.token.services.revoke_by_account
+      - cap.services.token.services.logout.steps.reason
+      - cap.services.token.services.refresh.steps.reason
+      - cap.services.token.services.revoke_by_account.steps.reason
       - data.entities.token
 
   - id: auth_type
@@ -105,13 +116,38 @@ enums:
       - cap.protocols.http.auth.paths./login.post
       - cap.protocols.http.auth.paths./verification/send.post
       - cap.protocols.http.auth.paths./verification/verify.post
-      - cap.services.auth.services.bind_email
-      - cap.services.auth.services.bind_password
-      - cap.services.auth.services.bind_phone
-      - cap.services.auth.services.login
-      - cap.services.verification.services.revoke_by_auth
-      - cap.services.verification.services.send
-      - cap.services.verification.services.verify
+      - cap.services.auth.services.bind_email.steps.resolve
+      - cap.services.auth.services.bind_email.steps.to_binding
+      - cap.services.auth.services.bind_password.steps.resolve
+      - cap.services.auth.services.bind_password.steps.to_binding
+      - cap.services.auth.services.bind_phone.steps.resolve
+      - cap.services.auth.services.bind_phone.steps.to_binding
+      - cap.services.auth.services.login.steps.build_result
+      - cap.services.auth.services.login.steps.check
+      - cap.services.auth.services.login.steps.get_auth_phone_by_number
+      - cap.services.auth.services.login.steps.get_auth_pwd_by_username
+      - cap.services.auth.services.login.steps.issue_tokens
+      - cap.services.auth.services.login.steps.load
+      - cap.services.auth.services.login.steps.load_branch
+      - cap.services.auth.services.login.steps.phone_code
+      - cap.services.auth.services.login.steps.record_branch
+      - cap.services.auth.services.login.steps.split_identifier
+      - cap.services.verification.services.revoke_by_auth.steps.guard
+      - cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth
+      - cap.services.verification.services.send.steps.create
+      - cap.services.verification.services.send.steps.normalize_target
+      - cap.services.verification.services.send.steps.render_content
+      - cap.services.verification.services.send.steps.resolve_auth_id
+      - cap.services.verification.services.send.steps.resolve_target
+      - cap.services.verification.services.send.steps.revoke_old
+      - cap.services.verification.services.send.steps.send
+      - cap.services.verification.services.verify.steps.check
+      - cap.services.verification.services.verify.steps.dispatch
+      - cap.services.verification.services.verify.steps.input_hash
+      - cap.services.verification.services.verify.steps.load_verification
+      - cap.services.verification.services.verify.steps.normalize_target
+      - cap.services.verification.services.verify.steps.resolve_auth_id
+      - cap.services.verification.services.verify.steps.resolve_target
       - data.entities.verification_body
       - feature.flows.auth.operations.login.steps.login
       - feature.flows.auth.operations.login.steps.validate
@@ -140,11 +176,15 @@ enums:
       - { value: revoked, code: 4, description: "已作废，终态" }
       - { value: failed, code: 5, description: "发送失败，终态" }
     used_by:
-      - cap.services.verification.services.cleanup
-      - cap.services.verification.services.revoke_by_account
-      - cap.services.verification.services.revoke_by_auth
-      - cap.services.verification.services.send
-      - cap.services.verification.services.verify
+      - cap.services.verification.services.cleanup.steps.status_expired
+      - cap.services.verification.services.cleanup.steps.status_revoked
+      - cap.services.verification.services.revoke_by_account.steps.status_revoked
+      - cap.services.verification.services.revoke_by_auth.steps.status_revoked
+      - cap.services.verification.services.send.steps.status_failed
+      - cap.services.verification.services.send.steps.status_revoked
+      - cap.services.verification.services.send.steps.status_sent
+      - cap.services.verification.services.verify.steps.status_consumed
+      - cap.services.verification.services.verify.steps.status_sent
       - data.entities.verification_body
 
   - id: verification_purpose
@@ -166,9 +206,21 @@ enums:
     used_by:
       - cap.protocols.http.auth.paths./verification/send.post
       - cap.protocols.http.auth.paths./verification/verify.post
-      - cap.services.verification.services.revoke_by_auth
-      - cap.services.verification.services.send
-      - cap.services.verification.services.verify
+      - cap.services.verification.services.revoke_by_auth.steps.no_purpose
+      - cap.services.verification.services.send.steps.create
+      - cap.services.verification.services.send.steps.normalize_target
+      - cap.services.verification.services.send.steps.render_content
+      - cap.services.verification.services.send.steps.resolve_auth_id
+      - cap.services.verification.services.send.steps.resolve_target
+      - cap.services.verification.services.send.steps.revoke_old
+      - cap.services.verification.services.send.steps.send
+      - cap.services.verification.services.verify.steps.check
+      - cap.services.verification.services.verify.steps.dispatch
+      - cap.services.verification.services.verify.steps.input_hash
+      - cap.services.verification.services.verify.steps.load_verification
+      - cap.services.verification.services.verify.steps.normalize_target
+      - cap.services.verification.services.verify.steps.resolve_auth_id
+      - cap.services.verification.services.verify.steps.resolve_target
       - data.entities.verification_body
       - feature.flows.auth.operations.send_code.steps.send
       - feature.flows.auth.operations.send_code.steps.validate
@@ -189,8 +241,8 @@ enums:
       - { value: attempts_exceeded, code: 4, description: "失败次数超过上限" }
       - { value: invalid, code: 5, description: "验证体状态非法：已消费、已作废或已过期" }
     used_by:
-      - cap.services.verification.services.record_failure
-      - cap.services.verification.services.verify
+      - cap.services.verification.services.record_failure.steps.log
+      - cap.services.verification.services.verify.steps.check
       - data.entities.verification_action
 
   - id: auth_bind_action
@@ -206,8 +258,18 @@ enums:
     used_by:
       - cap.protocols.http.auth.paths./bind/email.post
       - cap.protocols.http.auth.paths./bind/phone.post
-      - cap.services.auth.services.bind_email
-      - cap.services.auth.services.bind_phone
+      - cap.services.auth.services.bind_email.steps.branch
+      - cap.services.auth.services.bind_email.steps.create_email_target
+      - cap.services.auth.services.bind_email.steps.merge_id
+      - cap.services.auth.services.bind_email.steps.replace_email_target
+      - cap.services.auth.services.bind_email.steps.resolve
+      - cap.services.auth.services.bind_email.steps.revoke_branch
+      - cap.services.auth.services.bind_phone.steps.branch
+      - cap.services.auth.services.bind_phone.steps.create_phone
+      - cap.services.auth.services.bind_phone.steps.merge_id
+      - cap.services.auth.services.bind_phone.steps.replace_phone_target
+      - cap.services.auth.services.bind_phone.steps.resolve
+      - cap.services.auth.services.bind_phone.steps.revoke_branch
       - feature.pages.account_security.actions.bind_email.steps.call
       - feature.pages.account_security.actions.bind_phone.steps.call
 
@@ -223,7 +285,14 @@ enums:
       - { value: disable, code: 3, description: "停用密码" }
     used_by:
       - cap.protocols.http.auth.paths./bind/password.post
-      - cap.services.auth.services.bind_password
+      - cap.services.auth.services.bind_password.steps.branch
+      - cap.services.auth.services.bind_password.steps.check_password_create
+      - cap.services.auth.services.bind_password.steps.check_password_update
+      - cap.services.auth.services.bind_password.steps.create_username
+      - cap.services.auth.services.bind_password.steps.hash_create
+      - cap.services.auth.services.bind_password.steps.hash_update
+      - cap.services.auth.services.bind_password.steps.resolve
+      - cap.services.auth.services.bind_password.steps.revoke_branch
       - feature.pages.account_security.actions.bind_password.steps.call
 
   - id: login_failed_reason
@@ -237,4 +306,4 @@ enums:
       - { value: suspended, code: 2, description: "账号封禁" }
       - { value: not_found, code: 3, description: "账号不存在" }
     used_by:
-      - cap.services.auth.services.login
+      - cap.services.auth.services.login.steps.check
