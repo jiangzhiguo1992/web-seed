@@ -33,7 +33,7 @@ paths:
           msg: "成功"
           body: { kind: json, type: cap.services.account.schemas.AccountPage }
       used_by:
-        - feature.pages.account_list
+        - feature.flows.account.operations.browse.steps.list
 
     post:
       summary: "创建账号"
@@ -61,7 +61,7 @@ paths:
             - platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             - platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
       used_by:
-        - feature.pages.account_create
+        - feature.flows.account.operations.create.steps.create
 
   /admin/{id}:
     get:
@@ -84,8 +84,7 @@ paths:
           errors:
             - platform.errors.account.errors.ACCOUNT_NOT_FOUND
       used_by:
-        - feature.pages.account_detail
-        - feature.pages.account_security
+        - feature.flows.account.operations.view.steps.read
 
     patch:
       summary: "更新账号资料"
@@ -117,7 +116,7 @@ paths:
           errors:
             - platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
       used_by:
-        - feature.pages.account_detail
+        - feature.flows.account.operations.update.steps.update
 
     delete:
       summary: "删除账号（软删）"
@@ -141,9 +140,7 @@ paths:
             - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
       used_by:
-        - feature.pages.account_list
-        - feature.pages.account_detail
-        - feature.pages.account_delete_confirm
+        - feature.flows.account.operations.delete.steps.delete
 
   /admin/{id}/activate:
     post:
@@ -171,8 +168,7 @@ paths:
             - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
       used_by:
-        - feature.pages.account_list
-        - feature.pages.account_detail
+        - feature.flows.account.operations.activate.steps.activate
 
   /admin/{id}/suspend:
     post:
@@ -202,4 +198,4 @@ paths:
             - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
       used_by:
-        - feature.pages.account_detail
+        - feature.flows.account.operations.suspend.steps.suspend

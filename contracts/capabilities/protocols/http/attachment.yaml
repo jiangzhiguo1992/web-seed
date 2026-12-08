@@ -36,7 +36,7 @@ paths:
           msg: "成功"
           body: { kind: json, type: cap.services.attachment.schemas.AttachmentPage }
       used_by:
-        - feature.pages.attachment_list
+        - feature.flows.attachment.operations.list.steps.list
 
     post:
       summary: "创建附件并返回预签名上传票据"
@@ -63,7 +63,7 @@ paths:
             - platform.errors.attachment.errors.ATTACHMENT_INVALID
             - platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
       used_by:
-        - feature.pages.attachment_upload
+        - feature.flows.attachment.operations.create_upload.steps.create
 
   /admin/{id}:
     get:
@@ -86,7 +86,7 @@ paths:
           errors:
             - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
       used_by:
-        - feature.pages.attachment_detail
+        - feature.flows.attachment.operations.get.steps.get
 
     delete:
       summary: "删除附件（软删）"
@@ -109,8 +109,7 @@ paths:
           errors:
             - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
       used_by:
-        - feature.pages.attachment_detail
-        - feature.pages.attachment_list
+        - feature.flows.attachment.operations.delete.steps.delete
 
   /admin/{id}/complete:
     post:
@@ -141,7 +140,7 @@ paths:
           errors:
             - platform.errors.attachment.errors.ATTACHMENT_INVALID
       used_by:
-        - feature.pages.attachment_detail
+        - feature.flows.attachment.operations.complete.steps.complete
 
   /admin/{id}/download:
     get:
@@ -168,7 +167,7 @@ paths:
           errors:
             - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
       used_by:
-        - feature.pages.attachment_detail
+        - feature.flows.attachment.operations.download.steps.download
 
   /admin/{id}/fail:
     post:
@@ -195,4 +194,4 @@ paths:
           errors:
             - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
       used_by:
-        - feature.pages.attachment_detail
+        - feature.flows.attachment.operations.fail.steps.fail

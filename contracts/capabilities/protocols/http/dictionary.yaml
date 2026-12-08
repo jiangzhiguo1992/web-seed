@@ -33,7 +33,7 @@ paths:
           msg: "成功"
           body: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage }
       used_by:
-        - feature.pages.dictionary_list
+        - feature.flows.dictionary.operations.list.steps.list
 
     post:
       summary: "创建字典"
@@ -61,7 +61,7 @@ paths:
             - platform.errors.dictionary.errors.DICTIONARY_INVALID
             - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
       used_by:
-        - feature.pages.dictionary_create
+        - feature.flows.dictionary.operations.create.steps.create
 
   /admin/import:
     post:
@@ -89,7 +89,7 @@ paths:
             - platform.errors.dictionary.errors.DICTIONARY_INVALID
             - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
       used_by:
-        - feature.pages.dictionary_import
+        - feature.flows.dictionary.operations.import.steps.import
 
   /admin/code/{code}:
     get:
@@ -112,7 +112,7 @@ paths:
           errors:
             - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
       used_by:
-        - feature.pages.dictionary_code_detail
+        - feature.flows.dictionary.operations.get_by_code.steps.get
 
   /admin/{id}:
     get:
@@ -135,7 +135,7 @@ paths:
           errors:
             - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
       used_by:
-        - feature.pages.dictionary_detail
+        - feature.flows.dictionary.operations.get.steps.get
 
     patch:
       summary: "更新字典"
@@ -163,7 +163,7 @@ paths:
           errors:
             - platform.errors.dictionary.errors.DICTIONARY_INVALID
       used_by:
-        - feature.pages.dictionary_detail
+        - feature.flows.dictionary.operations.update.steps.update
 
     delete:
       summary: "删除字典（软删）"
@@ -186,7 +186,7 @@ paths:
           errors:
             - platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
       used_by:
-        - feature.pages.dictionary_detail
+        - feature.flows.dictionary.operations.delete.steps.delete
 
   /admin/{id}/children:
     get:
@@ -208,7 +208,7 @@ paths:
           msg: "成功"
           body: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage }
       used_by:
-        - feature.pages.dictionary_detail
+        - feature.flows.dictionary.operations.children.steps.children
 
   /admin/{id}/status:
     post:
@@ -237,7 +237,7 @@ paths:
           errors:
             - platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
       used_by:
-        - feature.pages.dictionary_detail
+        - feature.flows.dictionary.operations.set_status.steps.set_status
 
   /admin/{id}/move:
     post:
@@ -266,4 +266,4 @@ paths:
           errors:
             - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
       used_by:
-        - feature.pages.dictionary_detail
+        - feature.flows.dictionary.operations.move.steps.move

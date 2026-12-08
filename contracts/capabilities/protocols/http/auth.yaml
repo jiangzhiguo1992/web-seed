@@ -48,7 +48,7 @@ paths:
           errors:
             - platform.errors.auth.errors.AUTH_LOCKED
       used_by:
-        - feature.pages.login
+        - feature.flows.auth.operations.login.steps.login
 
   /verification/send:
     post:
@@ -73,7 +73,7 @@ paths:
             - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
             - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
       used_by:
-        - feature.pages.login
+        - feature.flows.auth.operations.send_code.steps.send
 
   /verification/verify:
     post:
@@ -107,7 +107,7 @@ paths:
           errors:
             - platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
       used_by:
-        - feature.pages.login
+        - feature.flows.auth.operations.verify_code.steps.verify
 
   /refresh:
     post:
@@ -130,7 +130,7 @@ paths:
             - platform.errors.token.errors.AUTH_TOKEN_EXPIRED
             - platform.errors.token.errors.AUTH_TOKEN_INVALID
       used_by:
-        - feature.pages.current_account
+        - feature.flows.auth.operations.refresh.steps.refresh
 
   /logout:
     post:
@@ -149,7 +149,7 @@ paths:
           errors:
             - platform.errors.token.errors.AUTH_TOKEN_INVALID
       used_by:
-        - feature.pages.current_account
+        - feature.flows.auth.operations.logout.steps.logout
 
   /bind/password:
     post:
@@ -187,7 +187,7 @@ paths:
             - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
             - platform.errors.auth.errors.AUTH_WEAK_PASSWORD
       used_by:
-        - feature.pages.account_security
+        - feature.flows.auth.operations.bind_password.steps.bind
 
   /bind/phone:
     post:
@@ -221,7 +221,7 @@ paths:
             - platform.errors.auth.errors.AUTH_PHONE_INVALID
             - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
       used_by:
-        - feature.pages.account_security
+        - feature.flows.auth.operations.bind_phone.steps.bind
 
   /bind/email:
     post:
@@ -255,7 +255,7 @@ paths:
             - platform.errors.auth.errors.AUTH_EMAIL_INVALID
             - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
       used_by:
-        - feature.pages.account_security
+        - feature.flows.auth.operations.bind_email.steps.bind
 
   /me:
     get:
@@ -277,4 +277,4 @@ paths:
             - platform.errors.token.errors.AUTH_TOKEN_EXPIRED
             - platform.errors.token.errors.AUTH_TOKEN_INVALID
       used_by:
-        - feature.pages.current_account
+        - feature.flows.auth.operations.profile.steps.verify
