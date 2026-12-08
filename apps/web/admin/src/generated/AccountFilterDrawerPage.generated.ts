@@ -5,7 +5,7 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "summary": { label: "summary", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "summary": { label: "筛选抽屉标题文案", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {

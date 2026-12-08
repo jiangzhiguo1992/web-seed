@@ -138,7 +138,7 @@ export const pageMeta = {
         {
           "id": "ticket",
           "type": "cap.services.attachment.schemas.UploadTicket",
-          "value": "step.call.output.ticket",
+          "value": "feature.pages.attachment_upload.actions.submit.steps.call.output.ticket",
           "nullable": false
         }
       ],
@@ -213,15 +213,18 @@ export const pageMeta = {
               "show": "field",
               "description": "字段 original_name",
               "sources": [
-                "self"
+                "feature.flows.attachment.operations.create_upload.steps.validateUploadMetadata",
+                "feature.flows.attachment.operations.create_upload.steps.validate",
+                "feature.flows.attachment.operations.create_upload.steps.create"
               ]
             },
             {
               "error": "platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN",
               "show": "inline",
-              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN",
+              "description": "对象 key 已被占用",
               "sources": [
-                "self"
+                "feature.flows.attachment.operations.create_upload.steps.validate",
+                "feature.flows.attachment.operations.create_upload.steps.create"
               ]
             },
             {
@@ -229,7 +232,7 @@ export const pageMeta = {
               "show": "field",
               "description": "字段 owner_id",
               "sources": [
-                "self"
+                "feature.flows.attachment.operations.create_upload.steps.create"
               ]
             }
           ],

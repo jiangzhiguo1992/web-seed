@@ -101,7 +101,7 @@ export const pageMeta = {
         {
           "id": "account",
           "type": "data.entities.account",
-          "value": "step.call.output.account",
+          "value": "feature.pages.account_create.actions.submit.steps.call.output.account",
           "nullable": false
         }
       ],
@@ -137,11 +137,23 @@ export const pageMeta = {
           ],
           "errors": [
             {
+              "error": "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID",
+              "show": "field",
+              "description": "字段 nickname",
+              "sources": [
+                "feature.flows.account.operations.create.steps.validateForm",
+                "feature.flows.account.operations.create.steps.validate",
+                "feature.flows.account.operations.create.steps.create"
+              ]
+            },
+            {
               "error": "platform.errors.account.errors.ACCOUNT_NUMBER_INVALID",
               "show": "field",
               "description": "字段 number",
               "sources": [
-                "self"
+                "feature.flows.account.operations.create.steps.validateForm",
+                "feature.flows.account.operations.create.steps.validate",
+                "feature.flows.account.operations.create.steps.create"
               ]
             },
             {
@@ -149,15 +161,8 @@ export const pageMeta = {
               "show": "field",
               "description": "字段 number",
               "sources": [
-                "self"
-              ]
-            },
-            {
-              "error": "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID",
-              "show": "field",
-              "description": "字段 nickname",
-              "sources": [
-                "self"
+                "feature.flows.account.operations.create.steps.validate",
+                "feature.flows.account.operations.create.steps.create"
               ]
             }
           ],
@@ -174,7 +179,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "step.call.output.account.id",
+              "value": "feature.pages.account_create.actions.submit.steps.call.output.account.id",
               "description": "输入 id"
             }
           ],

@@ -5,13 +5,13 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "code": { label: "编码", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "color": { label: "颜色", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "created_at": { label: "创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "name": { label: "名称", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "remark": { label: "备注", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "sort": { label: "排序", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "状态", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "code": { label: "字典项唯一编码", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "color": { label: "字典项展示颜色", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "created_at": { label: "字典项创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "name": { label: "字典项展示名称", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "remark": { label: "字典项业务备注", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "sort": { label: "同级字典项排序值", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "字典项启停状态", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
@@ -102,7 +102,7 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
-          "value": "step.load.output.dictionary",
+          "value": "feature.pages.dictionary_code_detail.actions.load_detail.steps.load.output.dictionary",
           "nullable": false
         }
       ],
@@ -130,9 +130,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
               "show": "alert",
-              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "description": "字典不存在",
               "sources": [
-                "self"
+                "feature.flows.dictionary.operations.get_by_code.steps.get"
               ]
             }
           ],

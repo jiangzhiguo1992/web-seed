@@ -5,14 +5,14 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "action": { label: "action", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
-  "code": { label: "验证码", render: "text", widget: "string", required: false, autocomplete: "one-time-code", edit: true, default: null },
-  "email": { label: "邮箱", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
-  "number": { label: "number", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "password": { label: "密码", render: "text", widget: "password", required: false, autocomplete: "new-password", edit: true, default: null },
-  "phone": { label: "手机号", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
-  "status": { label: "status", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "username": { label: "用户名", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+  "action": { label: "密码认证操作类型：创建、修改、启用或停用", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "code": { label: "收到的短信验证码", render: "text", widget: "string", required: false, autocomplete: "one-time-code", edit: true, default: null },
+  "email": { label: "待绑定的邮箱地址", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+  "number": { label: "账号永久编号", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "password": { label: "新的登录密码", render: "text", widget: "password", required: false, autocomplete: "new-password", edit: true, default: null },
+  "phone": { label: "待绑定的手机号", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+  "status": { label: "账号当前生命周期状态", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "username": { label: "登录用户名", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
@@ -175,7 +175,7 @@ export const pageMeta = {
         {
           "id": "binding",
           "type": "cap.services.auth.schemas.AuthBinding",
-          "value": "step.call.output.binding",
+          "value": "feature.pages.account_security.actions.bind_email.steps.call.output.binding",
           "nullable": false
         }
       ],
@@ -216,19 +216,29 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+              "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
               "show": "alert",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_SUSPENDED",
+              "description": "账号已删除",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_email.steps.validate",
+                "feature.flows.auth.operations.bind_email.steps.bind"
               ]
             },
             {
-              "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-              "show": "alert",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "show": "toast",
+              "description": "当前状态不允许该操作",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_email.steps.bind"
+              ]
+            },
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+              "show": "alert",
+              "description": "账号已被封禁",
+              "sources": [
+                "feature.flows.auth.operations.bind_email.steps.validate",
+                "feature.flows.auth.operations.bind_email.steps.bind"
               ]
             },
             {
@@ -236,7 +246,8 @@ export const pageMeta = {
               "show": "field",
               "description": "字段 email",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_email.steps.validateEmail",
+                "feature.flows.auth.operations.bind_email.steps.bind"
               ]
             },
             {
@@ -244,31 +255,25 @@ export const pageMeta = {
               "show": "field",
               "description": "字段 email",
               "sources": [
-                "self"
-              ]
-            },
-            {
-              "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
-              "show": "toast",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
-              "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_email.steps.bind"
               ]
             },
             {
               "error": "platform.errors.common.errors.COMMON_INTERNAL",
               "show": "alert",
-              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
+              "description": "服务端错误",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_email.steps.validate",
+                "feature.flows.auth.operations.bind_email.steps.bind"
               ]
             },
             {
               "error": "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
               "show": "field",
-              "description": "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
+              "description": "验证目标格式不合法",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_email.steps.validate",
+                "feature.flows.auth.operations.bind_email.steps.bind"
               ]
             }
           ],
@@ -303,7 +308,7 @@ export const pageMeta = {
         {
           "id": "binding",
           "type": "cap.services.auth.schemas.AuthBinding",
-          "value": "step.call.output.binding",
+          "value": "feature.pages.account_security.actions.bind_password.steps.call.output.binding",
           "nullable": false
         }
       ],
@@ -344,27 +349,38 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-              "show": "alert",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_SUSPENDED",
-              "sources": [
-                "self"
-              ]
-            },
-            {
               "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
               "show": "alert",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "description": "账号已删除",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_password.steps.validate",
+                "feature.flows.auth.operations.bind_password.steps.bind"
               ]
             },
             {
-              "error": "platform.errors.auth.errors.AUTH_WEAK_PASSWORD",
-              "show": "field",
-              "description": "字段 password",
+              "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "show": "toast",
+              "description": "当前状态不允许该操作",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_password.steps.bind"
+              ]
+            },
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+              "show": "alert",
+              "description": "账号已被封禁",
+              "sources": [
+                "feature.flows.auth.operations.bind_password.steps.validate",
+                "feature.flows.auth.operations.bind_password.steps.bind"
+              ]
+            },
+            {
+              "error": "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS",
+              "show": "field",
+              "description": "账号标识或凭据不正确",
+              "sources": [
+                "feature.flows.auth.operations.bind_password.steps.validatePassword",
+                "feature.flows.auth.operations.bind_password.steps.bind"
               ]
             },
             {
@@ -372,39 +388,33 @@ export const pageMeta = {
               "show": "field",
               "description": "字段 username",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_password.steps.bind"
               ]
             },
             {
-              "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
-              "show": "toast",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
-              "sources": [
-                "self"
-              ]
-            },
-            {
-              "error": "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS",
+              "error": "platform.errors.auth.errors.AUTH_WEAK_PASSWORD",
               "show": "field",
-              "description": "错误 platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS",
+              "description": "字段 password",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_password.steps.validatePassword",
+                "feature.flows.auth.operations.bind_password.steps.validate",
+                "feature.flows.auth.operations.bind_password.steps.bind"
               ]
             },
             {
               "error": "platform.errors.common.errors.COMMON_INTERNAL",
               "show": "alert",
-              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
+              "description": "服务端错误",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_password.steps.bind"
               ]
             },
             {
               "error": "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
               "show": "field",
-              "description": "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
+              "description": "验证目标格式不合法",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_password.steps.bind"
               ]
             }
           ],
@@ -439,7 +449,7 @@ export const pageMeta = {
         {
           "id": "binding",
           "type": "cap.services.auth.schemas.AuthBinding",
-          "value": "step.call.output.binding",
+          "value": "feature.pages.account_security.actions.bind_phone.steps.call.output.binding",
           "nullable": false
         }
       ],
@@ -480,27 +490,29 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-              "show": "alert",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_SUSPENDED",
-              "sources": [
-                "self"
-              ]
-            },
-            {
               "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
               "show": "alert",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "description": "账号已删除",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_phone.steps.validate",
+                "feature.flows.auth.operations.bind_phone.steps.bind"
               ]
             },
             {
-              "error": "platform.errors.auth.errors.AUTH_PHONE_TAKEN",
-              "show": "field",
-              "description": "字段 phone",
+              "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "show": "toast",
+              "description": "当前状态不允许该操作",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_phone.steps.bind"
+              ]
+            },
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+              "show": "alert",
+              "description": "账号已被封禁",
+              "sources": [
+                "feature.flows.auth.operations.bind_phone.steps.validate",
+                "feature.flows.auth.operations.bind_phone.steps.bind"
               ]
             },
             {
@@ -508,31 +520,34 @@ export const pageMeta = {
               "show": "field",
               "description": "字段 phone",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_phone.steps.validatePhone",
+                "feature.flows.auth.operations.bind_phone.steps.bind"
               ]
             },
             {
-              "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
-              "show": "toast",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.auth.errors.AUTH_PHONE_TAKEN",
+              "show": "field",
+              "description": "字段 phone",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_phone.steps.bind"
               ]
             },
             {
               "error": "platform.errors.common.errors.COMMON_INTERNAL",
               "show": "alert",
-              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
+              "description": "服务端错误",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_phone.steps.validate",
+                "feature.flows.auth.operations.bind_phone.steps.bind"
               ]
             },
             {
               "error": "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
               "show": "field",
-              "description": "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
+              "description": "验证目标格式不合法",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.bind_phone.steps.validate",
+                "feature.flows.auth.operations.bind_phone.steps.bind"
               ]
             }
           ],
@@ -555,7 +570,7 @@ export const pageMeta = {
         {
           "id": "account",
           "type": "data.entities.account",
-          "value": "step.load.output.account",
+          "value": "feature.pages.account_security.actions.load_account.steps.load.output.account",
           "nullable": false
         }
       ],
@@ -583,17 +598,19 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
               "show": "alert",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "description": "账号不存在",
               "sources": [
-                "self"
+                "feature.flows.account.operations.view.steps.read",
+                "feature.flows.account.operations.view.steps.authorize"
               ]
             },
             {
               "error": "platform.errors.common.errors.COMMON_FORBIDDEN",
               "show": "alert",
-              "description": "错误 platform.errors.common.errors.COMMON_FORBIDDEN",
+              "description": "无权限",
               "sources": [
-                "self"
+                "feature.flows.account.operations.view.steps.read",
+                "feature.flows.account.operations.view.steps.authorize"
               ]
             }
           ],

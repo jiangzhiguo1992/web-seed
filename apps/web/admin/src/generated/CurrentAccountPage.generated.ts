@@ -5,8 +5,8 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "number": { label: "number", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "status", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "number": { label: "当前账号的永久编号", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "当前账号生命周期状态", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
@@ -105,7 +105,7 @@ export const pageMeta = {
         {
           "id": "account",
           "type": "data.entities.account",
-          "value": "step.load.output.account",
+          "value": "feature.pages.current_account.actions.load_current.steps.load.output.account",
           "nullable": false
         }
       ],
@@ -126,17 +126,17 @@ export const pageMeta = {
             {
               "error": "platform.errors.token.errors.AUTH_TOKEN_EXPIRED",
               "show": "alert",
-              "description": "错误 platform.errors.token.errors.AUTH_TOKEN_EXPIRED",
+              "description": "令牌已过期",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.profile.steps.verify"
               ]
             },
             {
               "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
               "show": "alert",
-              "description": "错误 platform.errors.token.errors.AUTH_TOKEN_INVALID",
+              "description": "令牌无效",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.profile.steps.verify"
               ]
             }
           ],
@@ -164,9 +164,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
               "show": "toast",
-              "description": "错误 platform.errors.token.errors.AUTH_TOKEN_INVALID",
+              "description": "令牌无效",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.logout.steps.logout"
               ]
             }
           ],
@@ -191,7 +191,7 @@ export const pageMeta = {
         {
           "id": "result",
           "type": "cap.services.token.schemas.RefreshResult",
-          "value": "step.call.output.result",
+          "value": "feature.pages.current_account.actions.refresh.steps.call.output.result",
           "nullable": false
         }
       ],
@@ -217,27 +217,28 @@ export const pageMeta = {
           ],
           "errors": [
             {
+              "error": "platform.errors.common.errors.COMMON_INTERNAL",
+              "show": "alert",
+              "description": "服务端错误",
+              "sources": [
+                "feature.flows.auth.operations.refresh.steps.refresh"
+              ]
+            },
+            {
               "error": "platform.errors.token.errors.AUTH_TOKEN_EXPIRED",
               "show": "toast",
-              "description": "错误 platform.errors.token.errors.AUTH_TOKEN_EXPIRED",
+              "description": "令牌已过期",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.refresh.steps.refresh"
               ]
             },
             {
               "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
               "show": "toast",
-              "description": "错误 platform.errors.token.errors.AUTH_TOKEN_INVALID",
+              "description": "令牌无效",
               "sources": [
-                "self"
-              ]
-            },
-            {
-              "error": "platform.errors.common.errors.COMMON_INTERNAL",
-              "show": "alert",
-              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
-              "sources": [
-                "self"
+                "feature.flows.auth.operations.refresh.steps.guard",
+                "feature.flows.auth.operations.refresh.steps.refresh"
               ]
             }
           ],

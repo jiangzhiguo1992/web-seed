@@ -128,19 +128,19 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
-          "value": "step.call.output.dictionary",
+          "value": "feature.pages.dictionary_create.actions.submit.steps.call.output.dictionary",
           "nullable": false
         },
         {
           "id": "id",
           "type": "_types.customs.id",
-          "value": "step.close.output.id",
+          "value": "feature.pages.dictionary_create.actions.submit.steps.close.output.id",
           "nullable": false
         },
         {
           "id": "code",
           "type": "_types.basics.string",
-          "value": "step.close.output.code",
+          "value": "feature.pages.dictionary_create.actions.submit.steps.close.output.code",
           "nullable": false
         }
       ],
@@ -200,7 +200,7 @@ export const pageMeta = {
               "show": "field",
               "description": "字段 code",
               "sources": [
-                "self"
+                "feature.flows.dictionary.operations.create.steps.create"
               ]
             },
             {
@@ -208,7 +208,9 @@ export const pageMeta = {
               "show": "field",
               "description": "字段 name",
               "sources": [
-                "self"
+                "feature.flows.dictionary.operations.create.steps.validateDictionaryInput",
+                "feature.flows.dictionary.operations.create.steps.validate",
+                "feature.flows.dictionary.operations.create.steps.create"
               ]
             },
             {
@@ -216,7 +218,7 @@ export const pageMeta = {
               "show": "field",
               "description": "字段 parent_id",
               "sources": [
-                "self"
+                "feature.flows.dictionary.operations.create.steps.create"
               ]
             }
           ],
@@ -232,7 +234,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "step.call.output.dictionary.id",
+              "value": "feature.pages.dictionary_create.actions.submit.steps.call.output.dictionary.id",
               "description": "输入 id"
             },
             {

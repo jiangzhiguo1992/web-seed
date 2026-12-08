@@ -5,18 +5,18 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "created_at": { label: "created_at", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "items": { label: "items", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "nickname": { label: "nickname", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "number": { label: "number", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "状态", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+  "created_at": { label: "账号创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "items": { label: "当前页账号记录", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "nickname": { label: "账号昵称", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "number": { label: "账号永久编号", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "按账号生命周期状态筛选", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
-  { name: "status", label: "状态", options: [] },
+  { name: "status", label: "按账号生命周期状态筛选", options: [] },
 ]
 
 const copyTexts: Record<string, string> = {
@@ -137,27 +137,30 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-              "show": "toast",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-              "sources": [
-                "self"
-              ]
-            },
-            {
               "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
               "show": "toast",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "description": "账号已删除",
               "sources": [
-                "self"
+                "feature.flows.account.operations.activate.steps.guard",
+                "feature.flows.account.operations.activate.steps.activate"
               ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
               "show": "toast",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "description": "当前状态不允许该操作",
               "sources": [
-                "self"
+                "feature.flows.account.operations.activate.steps.guard",
+                "feature.flows.account.operations.activate.steps.activate"
+              ]
+            },
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "show": "toast",
+              "description": "账号不存在",
+              "sources": [
+                "feature.flows.account.operations.activate.steps.guard",
+                "feature.flows.account.operations.activate.steps.activate"
               ]
             }
           ],
@@ -199,35 +202,35 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-              "show": "toast",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-              "sources": [
-                "self"
-              ]
-            },
-            {
               "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
               "show": "toast",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "description": "账号已删除",
               "sources": [
-                "self"
+                "feature.flows.account.operations.delete.steps.delete"
               ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
               "show": "toast",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "description": "当前状态不允许该操作",
               "sources": [
-                "self"
+                "feature.flows.account.operations.delete.steps.delete"
+              ]
+            },
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "show": "toast",
+              "description": "账号不存在",
+              "sources": [
+                "feature.flows.account.operations.delete.steps.delete"
               ]
             },
             {
               "error": "platform.errors.common.errors.COMMON_INTERNAL",
               "show": "alert",
-              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
+              "description": "服务端错误",
               "sources": [
-                "self"
+                "feature.flows.account.operations.delete.steps.delete"
               ]
             }
           ],
@@ -250,7 +253,7 @@ export const pageMeta = {
         {
           "id": "page",
           "type": "cap.services.account.schemas.AccountPage",
-          "value": "step.load.output.page",
+          "value": "feature.pages.account_list.actions.load_list.steps.load.output.page",
           "nullable": false
         }
       ],

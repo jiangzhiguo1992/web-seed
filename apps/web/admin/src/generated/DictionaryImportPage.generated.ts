@@ -75,7 +75,7 @@ export const pageMeta = {
         {
           "id": "result",
           "type": "cap.services.dictionary.schemas.ImportResult",
-          "value": "step.call.output.result",
+          "value": "feature.pages.dictionary_import.actions.submit.steps.call.output.result",
           "nullable": false
         }
       ],
@@ -103,25 +103,26 @@ export const pageMeta = {
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN",
               "show": "inline",
-              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN",
+              "description": "字典编码已被使用",
               "sources": [
-                "self"
+                "feature.flows.dictionary.operations.import.steps.import"
               ]
             },
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_INVALID",
               "show": "inline",
-              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_INVALID",
+              "description": "字典字段不合法",
               "sources": [
-                "self"
+                "feature.flows.dictionary.operations.import.steps.validateImportInput",
+                "feature.flows.dictionary.operations.import.steps.import"
               ]
             },
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID",
               "show": "inline",
-              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID",
+              "description": "父节点不存在或不可用",
               "sources": [
-                "self"
+                "feature.flows.dictionary.operations.import.steps.import"
               ]
             }
           ],

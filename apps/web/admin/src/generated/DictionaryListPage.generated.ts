@@ -5,12 +5,12 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "code": { label: "编码", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "created_at": { label: "创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "items": { label: "items", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "name": { label: "名称", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "sort": { label: "排序", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "状态", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "code": { label: "字典节点唯一编码", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "created_at": { label: "字典节点创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "items": { label: "当前页字典节点", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "name": { label: "字典节点展示名称", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "sort": { label: "同级字典节点排序值", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "字典节点启停状态", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
@@ -96,7 +96,7 @@ export const pageMeta = {
         {
           "id": "page",
           "type": "cap.services.dictionary.schemas.DictionaryPage",
-          "value": "step.load.output.page",
+          "value": "feature.pages.dictionary_list.actions.load_list.steps.load.output.page",
           "nullable": false
         }
       ],

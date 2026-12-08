@@ -130,7 +130,7 @@ export const pageMeta = {
         {
           "id": "verification",
           "type": "cap.services.verification.schemas.VerificationSent",
-          "value": "step.call.output.verification",
+          "value": "feature.pages.login.actions.send_code.steps.call.output.verification",
           "nullable": false
         }
       ],
@@ -175,7 +175,9 @@ export const pageMeta = {
               "show": "field",
               "description": "字段 identifier",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.send_code.steps.validateTarget",
+                "feature.flows.auth.operations.send_code.steps.normalize",
+                "feature.flows.auth.operations.send_code.steps.send"
               ]
             },
             {
@@ -183,15 +185,27 @@ export const pageMeta = {
               "show": "field",
               "description": "字段 identifier",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.send_code.steps.validateTarget",
+                "feature.flows.auth.operations.send_code.steps.normalize",
+                "feature.flows.auth.operations.send_code.steps.send"
+              ]
+            },
+            {
+              "error": "platform.errors.common.errors.COMMON_INTERNAL",
+              "show": "alert",
+              "description": "服务端错误",
+              "sources": [
+                "feature.flows.auth.operations.send_code.steps.validate",
+                "feature.flows.auth.operations.send_code.steps.send"
               ]
             },
             {
               "error": "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
               "show": "inline",
-              "description": "错误 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
+              "description": "验证码不正确",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.send_code.steps.validate",
+                "feature.flows.auth.operations.send_code.steps.send"
               ]
             },
             {
@@ -199,15 +213,10 @@ export const pageMeta = {
               "show": "field",
               "description": "字段 identifier",
               "sources": [
-                "self"
-              ]
-            },
-            {
-              "error": "platform.errors.common.errors.COMMON_INTERNAL",
-              "show": "alert",
-              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
-              "sources": [
-                "self"
+                "feature.flows.auth.operations.send_code.steps.validateTarget",
+                "feature.flows.auth.operations.send_code.steps.normalize",
+                "feature.flows.auth.operations.send_code.steps.validate",
+                "feature.flows.auth.operations.send_code.steps.send"
               ]
             }
           ],
@@ -242,7 +251,7 @@ export const pageMeta = {
         {
           "id": "result",
           "type": "cap.services.auth.schemas.AuthResult",
-          "value": "step.call.output.result",
+          "value": "feature.pages.login.actions.submit.steps.call.output.result",
           "nullable": false
         }
       ],
@@ -283,51 +292,55 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS",
-              "show": "inline",
-              "description": "错误 platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS",
-              "sources": [
-                "self"
-              ]
-            },
-            {
               "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
               "show": "inline",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_SUSPENDED",
+              "description": "账号已被封禁",
               "sources": [
-                "self"
-              ]
-            },
-            {
-              "error": "platform.errors.auth.errors.AUTH_LOCKED",
-              "show": "inline",
-              "description": "错误 platform.errors.auth.errors.AUTH_LOCKED",
-              "sources": [
-                "self"
-              ]
-            },
-            {
-              "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
-              "show": "inline",
-              "description": "错误 platform.errors.token.errors.AUTH_TOKEN_INVALID",
-              "sources": [
-                "self"
+                "feature.flows.auth.operations.login.steps.validate",
+                "feature.flows.auth.operations.login.steps.login"
               ]
             },
             {
               "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
               "show": "field",
-              "description": "错误 platform.errors.auth.errors.AUTH_EMAIL_INVALID",
+              "description": "邮箱格式不合法",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.login.steps.login"
+              ]
+            },
+            {
+              "error": "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS",
+              "show": "inline",
+              "description": "账号标识或凭据不正确",
+              "sources": [
+                "feature.flows.auth.operations.login.steps.validateLoginForm",
+                "feature.flows.auth.operations.login.steps.validate",
+                "feature.flows.auth.operations.login.steps.login"
+              ]
+            },
+            {
+              "error": "platform.errors.auth.errors.AUTH_LOCKED",
+              "show": "inline",
+              "description": "认证已锁定，请稍后再试",
+              "sources": [
+                "feature.flows.auth.operations.login.steps.validate",
+                "feature.flows.auth.operations.login.steps.login"
               ]
             },
             {
               "error": "platform.errors.common.errors.COMMON_INTERNAL",
               "show": "alert",
-              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
+              "description": "服务端错误",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.login.steps.login"
+              ]
+            },
+            {
+              "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
+              "show": "inline",
+              "description": "令牌无效",
+              "sources": [
+                "feature.flows.auth.operations.login.steps.login"
               ]
             }
           ],
@@ -384,7 +397,7 @@ export const pageMeta = {
         {
           "id": "result",
           "type": "cap.services.verification.schemas.VerificationResult",
-          "value": "step.call.output.result",
+          "value": "feature.pages.login.actions.verify_code.steps.call.output.result",
           "nullable": false
         }
       ],
@@ -430,67 +443,74 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED",
-              "show": "inline",
-              "description": "错误 platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED",
-              "sources": [
-                "self"
-              ]
-            },
-            {
-              "error": "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
-              "show": "inline",
-              "description": "错误 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
-              "sources": [
-                "self"
-              ]
-            },
-            {
-              "error": "platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED",
-              "show": "inline",
-              "description": "错误 platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED",
-              "sources": [
-                "self"
-              ]
-            },
-            {
               "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
               "show": "toast",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "description": "当前状态不允许该操作",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.verify_code.steps.validate",
+                "feature.flows.auth.operations.verify_code.steps.verify"
               ]
             },
             {
               "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
               "show": "field",
-              "description": "错误 platform.errors.auth.errors.AUTH_EMAIL_INVALID",
+              "description": "邮箱格式不合法",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.verify_code.steps.verify"
               ]
             },
             {
               "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
               "show": "field",
-              "description": "错误 platform.errors.auth.errors.AUTH_PHONE_INVALID",
+              "description": "手机号格式不合法",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.verify_code.steps.verify"
               ]
             },
             {
               "error": "platform.errors.common.errors.COMMON_INTERNAL",
               "show": "alert",
-              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
+              "description": "服务端错误",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.verify_code.steps.validate",
+                "feature.flows.auth.operations.verify_code.steps.verify"
+              ]
+            },
+            {
+              "error": "platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED",
+              "show": "inline",
+              "description": "验证码尝试次数过多",
+              "sources": [
+                "feature.flows.auth.operations.verify_code.steps.validate",
+                "feature.flows.auth.operations.verify_code.steps.verify"
+              ]
+            },
+            {
+              "error": "platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED",
+              "show": "inline",
+              "description": "验证码已过期",
+              "sources": [
+                "feature.flows.auth.operations.verify_code.steps.validate",
+                "feature.flows.auth.operations.verify_code.steps.verify"
+              ]
+            },
+            {
+              "error": "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
+              "show": "inline",
+              "description": "验证码不正确",
+              "sources": [
+                "feature.flows.auth.operations.verify_code.steps.validateCode",
+                "feature.flows.auth.operations.verify_code.steps.validate",
+                "feature.flows.auth.operations.verify_code.steps.verify"
               ]
             },
             {
               "error": "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
               "show": "field",
-              "description": "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
+              "description": "验证目标格式不合法",
               "sources": [
-                "self"
+                "feature.flows.auth.operations.verify_code.steps.validate",
+                "feature.flows.auth.operations.verify_code.steps.verify"
               ]
             }
           ],

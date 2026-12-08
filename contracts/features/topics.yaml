@@ -6,10 +6,10 @@ do_not: [ "topic 只在本文件注册；页面通过 broadcasts/info.topics 声
 
 broadcasts:
   - id: account_deleted
-    summary: "account_deleted 业务广播"
+    summary: "账号软删后通知相关页面刷新"
     payload:
-      - { id: id, type: _types.customs.id, required: true, description: "account_deleted 载荷字段 id" }
+      - { id: id, type: _types.customs.id, required: true, description: "被软删账号的标识" }
     publishers:
       - feature.pages.account_delete_confirm.actions.confirm.steps.notify
     subscribers:
-      - feature.pages.account_detail.actions.refresh_after_delete.steps.refresh
+      - feature.pages.account_detail.actions.refresh_after_delete

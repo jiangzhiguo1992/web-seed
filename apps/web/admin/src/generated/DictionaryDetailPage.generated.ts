@@ -5,16 +5,16 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "code": { label: "编码", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "color": { label: "颜色", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "created_at": { label: "创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "code": { label: "字典节点唯一编码", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "color": { label: "字典节点展示颜色", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "created_at": { label: "字典节点创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
   "extra": { label: "扩展元数据", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
-  "items": { label: "items", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "name": { label: "名称", render: "text", widget: "string", required: true, autocomplete: "", edit: false, default: null },
-  "parent_id": { label: "父节点 ID", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "remark": { label: "备注", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "sort": { label: "排序", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "状态", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "items": { label: "当前页子节点", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "name": { label: "字典节点展示名称", render: "text", widget: "string", required: true, autocomplete: "", edit: false, default: null },
+  "parent_id": { label: "父节点标识，空表示根节点", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "remark": { label: "字典节点业务备注", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "sort": { label: "同级字典节点排序值", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "字典节点启停状态", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
@@ -185,19 +185,19 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
-              "show": "alert",
-              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "error": "platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN",
+              "show": "inline",
+              "description": "字典存在子节点，不能删除",
               "sources": [
-                "self"
+                "feature.flows.dictionary.operations.delete.steps.delete"
               ]
             },
             {
-              "error": "platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN",
-              "show": "inline",
-              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN",
+              "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "show": "alert",
+              "description": "字典不存在",
               "sources": [
-                "self"
+                "feature.flows.dictionary.operations.delete.steps.delete"
               ]
             }
           ],
@@ -230,7 +230,7 @@ export const pageMeta = {
         {
           "id": "page",
           "type": "cap.services.dictionary.schemas.DictionaryPage",
-          "value": "step.load.output.page",
+          "value": "feature.pages.dictionary_detail.actions.load_children.steps.load.output.page",
           "nullable": false
         }
       ],
@@ -285,7 +285,7 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
-          "value": "step.load.output.dictionary",
+          "value": "feature.pages.dictionary_detail.actions.load_detail.steps.load.output.dictionary",
           "nullable": false
         }
       ],
@@ -313,9 +313,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
               "show": "alert",
-              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "description": "字典不存在",
               "sources": [
-                "self"
+                "feature.flows.dictionary.operations.get.steps.get"
               ]
             }
           ],
@@ -338,7 +338,7 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
-          "value": "step.call.output.dictionary",
+          "value": "feature.pages.dictionary_detail.actions.move.steps.call.output.dictionary",
           "nullable": false
         }
       ],
@@ -371,9 +371,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
               "show": "alert",
-              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "description": "字典不存在",
               "sources": [
-                "self"
+                "feature.flows.dictionary.operations.move.steps.move"
               ]
             },
             {
@@ -381,7 +381,7 @@ export const pageMeta = {
               "show": "field",
               "description": "字段 parent_id",
               "sources": [
-                "self"
+                "feature.flows.dictionary.operations.move.steps.move"
               ]
             }
           ],
@@ -424,7 +424,7 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
-          "value": "step.call.output.dictionary",
+          "value": "feature.pages.dictionary_detail.actions.set_status.steps.call.output.dictionary",
           "nullable": false
         }
       ],
@@ -455,19 +455,19 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
-              "show": "alert",
-              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "error": "platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION",
+              "show": "inline",
+              "description": "当前状态不允许该操作",
               "sources": [
-                "self"
+                "feature.flows.dictionary.operations.set_status.steps.set_status"
               ]
             },
             {
-              "error": "platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION",
-              "show": "inline",
-              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION",
+              "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "show": "alert",
+              "description": "字典不存在",
               "sources": [
-                "self"
+                "feature.flows.dictionary.operations.set_status.steps.set_status"
               ]
             }
           ],
@@ -534,7 +534,7 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
-          "value": "step.call.output.dictionary",
+          "value": "feature.pages.dictionary_detail.actions.update.steps.call.output.dictionary",
           "nullable": false
         }
       ],
@@ -585,19 +585,21 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
-              "show": "alert",
-              "description": "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
-              "sources": [
-                "self"
-              ]
-            },
-            {
               "error": "platform.errors.dictionary.errors.DICTIONARY_INVALID",
               "show": "field",
               "description": "字段 name",
               "sources": [
-                "self"
+                "feature.flows.dictionary.operations.update.steps.validateDictionaryInput",
+                "feature.flows.dictionary.operations.update.steps.validate",
+                "feature.flows.dictionary.operations.update.steps.update"
+              ]
+            },
+            {
+              "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "show": "alert",
+              "description": "字典不存在",
+              "sources": [
+                "feature.flows.dictionary.operations.update.steps.update"
               ]
             }
           ],

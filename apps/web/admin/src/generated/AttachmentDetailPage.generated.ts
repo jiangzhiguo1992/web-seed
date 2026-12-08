@@ -5,16 +5,16 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "content_type": { label: "MIME 类型", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "created_at": { label: "创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "expires_at": { label: "过期时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "original_name": { label: "原始文件名", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "owner_id": { label: "所有者 ID", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "sha256": { label: "SHA-256", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "size_bytes": { label: "大小（字节）", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "状态", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "url": { label: "下载地址", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "visibility": { label: "访问级别", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "content_type": { label: "浏览器上报的 MIME 类型", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "created_at": { label: "附件创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "expires_at": { label: "下载地址失效时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "original_name": { label: "上传时的原始文件名", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "owner_id": { label: "附件归属的业务对象标识", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "sha256": { label: "文件内容摘要，用于完整性校验", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "size_bytes": { label: "文件字节大小", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "附件生命周期状态：上传中、可用、失败或已删除", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "url": { label: "带签名的临时下载地址", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "visibility": { label: "附件访问级别：私有或公开", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
@@ -143,7 +143,7 @@ export const pageMeta = {
         {
           "id": "attachment",
           "type": "data.entities.attachment",
-          "value": "step.call.output.attachment",
+          "value": "feature.pages.attachment_detail.actions.complete.steps.call.output.attachment",
           "nullable": false
         }
       ],
@@ -169,27 +169,27 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-              "show": "alert",
-              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-              "sources": [
-                "self"
-              ]
-            },
-            {
               "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
               "show": "inline",
-              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "description": "当前状态不允许该操作",
               "sources": [
-                "self"
+                "feature.flows.attachment.operations.complete.steps.complete"
               ]
             },
             {
               "error": "platform.errors.attachment.errors.ATTACHMENT_INVALID",
               "show": "inline",
-              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_INVALID",
+              "description": "附件字段不合法",
               "sources": [
-                "self"
+                "feature.flows.attachment.operations.complete.steps.complete"
+              ]
+            },
+            {
+              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "show": "alert",
+              "description": "附件不存在",
+              "sources": [
+                "feature.flows.attachment.operations.complete.steps.complete"
               ]
             }
           ],
@@ -235,19 +235,19 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-              "show": "alert",
-              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "show": "inline",
+              "description": "当前状态不允许该操作",
               "sources": [
-                "self"
+                "feature.flows.attachment.operations.delete.steps.delete"
               ]
             },
             {
-              "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
-              "show": "inline",
-              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "show": "alert",
+              "description": "附件不存在",
               "sources": [
-                "self"
+                "feature.flows.attachment.operations.delete.steps.delete"
               ]
             }
           ],
@@ -279,7 +279,7 @@ export const pageMeta = {
         {
           "id": "attachment",
           "type": "data.entities.attachment",
-          "value": "step.call.output.attachment",
+          "value": "feature.pages.attachment_detail.actions.fail.steps.call.output.attachment",
           "nullable": false
         }
       ],
@@ -305,19 +305,19 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-              "show": "alert",
-              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "show": "inline",
+              "description": "当前状态不允许该操作",
               "sources": [
-                "self"
+                "feature.flows.attachment.operations.fail.steps.fail"
               ]
             },
             {
-              "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
-              "show": "inline",
-              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "show": "alert",
+              "description": "附件不存在",
               "sources": [
-                "self"
+                "feature.flows.attachment.operations.fail.steps.fail"
               ]
             }
           ],
@@ -360,7 +360,7 @@ export const pageMeta = {
         {
           "id": "attachment",
           "type": "data.entities.attachment",
-          "value": "step.load.output.attachment",
+          "value": "feature.pages.attachment_detail.actions.load_detail.steps.load.output.attachment",
           "nullable": false
         }
       ],
@@ -388,9 +388,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
               "show": "alert",
-              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "description": "附件不存在",
               "sources": [
-                "self"
+                "feature.flows.attachment.operations.get.steps.get"
               ]
             }
           ],
@@ -413,7 +413,7 @@ export const pageMeta = {
         {
           "id": "signed",
           "type": "cap.services.attachment.schemas.SignedURL",
-          "value": "step.load.output.signed",
+          "value": "feature.pages.attachment_detail.actions.load_download.steps.load.output.signed",
           "nullable": false
         }
       ],
@@ -441,17 +441,17 @@ export const pageMeta = {
             {
               "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
               "show": "toast",
-              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "description": "当前状态不允许该操作",
               "sources": [
-                "self"
+                "feature.flows.attachment.operations.download.steps.download"
               ]
             },
             {
               "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
               "show": "alert",
-              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "description": "附件不存在",
               "sources": [
-                "self"
+                "feature.flows.attachment.operations.download.steps.download"
               ]
             }
           ],

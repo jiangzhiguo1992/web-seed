@@ -5,13 +5,13 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "content_type": { label: "MIME 类型", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "created_at": { label: "创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "items": { label: "items", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "original_name": { label: "原始文件名", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "size_bytes": { label: "大小（字节）", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "状态", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
-  "visibility": { label: "访问级别", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "content_type": { label: "浏览器上报的 MIME 类型", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "created_at": { label: "附件创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "items": { label: "当前页附件记录", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "original_name": { label: "上传时的原始文件名", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "size_bytes": { label: "文件字节大小", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "附件生命周期状态：上传中、可用、失败或已删除", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "visibility": { label: "附件访问级别：私有或公开", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
@@ -121,19 +121,19 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
               "show": "toast",
-              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "description": "当前状态不允许该操作",
               "sources": [
-                "self"
+                "feature.flows.attachment.operations.delete.steps.delete"
               ]
             },
             {
-              "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
               "show": "toast",
-              "description": "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "description": "附件不存在",
               "sources": [
-                "self"
+                "feature.flows.attachment.operations.delete.steps.delete"
               ]
             }
           ],
@@ -166,7 +166,7 @@ export const pageMeta = {
         {
           "id": "page",
           "type": "cap.services.attachment.schemas.AttachmentPage",
-          "value": "step.load.output.page",
+          "value": "feature.pages.attachment_list.actions.load_list.steps.load.output.page",
           "nullable": false
         }
       ],

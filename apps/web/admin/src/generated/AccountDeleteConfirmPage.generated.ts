@@ -5,7 +5,7 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "summary": { label: "summary", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "summary": { label: "删除确认标题文案", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
 }
 
 const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
@@ -83,35 +83,35 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-              "show": "alert",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-              "sources": [
-                "self"
-              ]
-            },
-            {
               "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
               "show": "alert",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "description": "账号已删除",
               "sources": [
-                "self"
+                "feature.flows.account.operations.delete.steps.delete"
               ]
             },
             {
               "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
               "show": "alert",
-              "description": "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "description": "当前状态不允许该操作",
               "sources": [
-                "self"
+                "feature.flows.account.operations.delete.steps.delete"
+              ]
+            },
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "show": "alert",
+              "description": "账号不存在",
+              "sources": [
+                "feature.flows.account.operations.delete.steps.delete"
               ]
             },
             {
               "error": "platform.errors.common.errors.COMMON_INTERNAL",
               "show": "alert",
-              "description": "错误 platform.errors.common.errors.COMMON_INTERNAL",
+              "description": "服务端错误",
               "sources": [
-                "self"
+                "feature.flows.account.operations.delete.steps.delete"
               ]
             }
           ],
@@ -121,7 +121,7 @@ export const pageMeta = {
           "id": "notify",
           "kind": "broadcasts",
           "summary": "广播账号删除",
-          "broadcast": "account_deleted",
+          "broadcast": "feature.topics.broadcasts.account_deleted",
           "input": [
             {
               "id": "id",
