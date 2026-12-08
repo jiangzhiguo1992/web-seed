@@ -14,11 +14,13 @@ info:
   returns:
     default: [ ]
   routes:
-    inbound:
+    entry:
       - { action: feature.pages.account_list.actions.open_filters_drawer.steps.open, value: default }
-    outbound:
+    exit:
       - { action: feature.pages.account_filter_drawer.actions.apply.steps.close, value: default }
       - { action: feature.pages.account_filter_drawer.actions.cancel.steps.close, value: default }
+    nav: [ ]
+    overlay: [ ]
   topics: [ ]
   inits: [ ]
 
@@ -39,13 +41,13 @@ ui:
   aside: [ ]
   body:
     - id: title_copy
-      summary: "文案：title_copy"
+      summary: "筛选抽屉标题"
       widget: _widgets.display.text.variants.body
       props:
         - bind: info
           type: _types.structures.object
           fields:
-            - { description: "summary", name: summary, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "筛选抽屉标题文案", name: summary, type: _types.basics.string, nullable: true, edit: false }
 
 sources: { }
 

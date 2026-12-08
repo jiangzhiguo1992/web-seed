@@ -14,10 +14,13 @@ info:
       - { id: id, type: _types.customs.id, required: true, description: "字典节点 ID" }
   returns: { }
   routes:
-    inbound:
+    entry:
       - { action: feature.pages.dictionary_list.actions.open_detail.steps.navigate, value: default }
-    outbound:
+    exit:
       - { action: feature.pages.dictionary_detail.actions.back.steps.close }
+    nav:
+      - { action: feature.pages.dictionary_detail.actions.delete.steps.navigate, target: feature.routes.web-admin.dictionary_list }
+    overlay: [ ]
   topics: [ ]
   inits:
     - feature.pages.dictionary_detail.actions.load_detail
@@ -27,13 +30,13 @@ ui:
   header: [ ]
   footer:
     - id: children_pager
-      summary: "分页器：children_pager"
+      summary: "子节点分页导航"
       widget: _widgets.navigation.pagination.variants.default
       props:
         - bind: children
           type: cap.services.dictionary.schemas.DictionaryPage
           fields:
-            - { description: "items", name: items, type: data.entities.dictionary, nullable: true, edit: false }
+            - { description: "当前页子节点", name: items, type: data.entities.dictionary, nullable: true, edit: false }
     - id: back_btn
       summary: "返回字典列表"
       widget: _widgets.action.button.variants.secondary
@@ -48,31 +51,31 @@ ui:
   aside: [ ]
   body:
     - id: detail_widget
-      summary: "详情展示：detail_widget"
+      summary: "字典节点详情"
       widget: _widgets.display.detail.variants.default
       props:
         - bind: detail
           type: data.entities.dictionary
           fields:
-            - { description: "编码", name: code, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "名称", name: name, type: _types.basics.string, nullable: false, edit: false }
-            - { description: "状态", name: status, type: data.enums.system.enums.dictionary_status, nullable: true, edit: false }
-            - { description: "颜色", name: color, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "排序", name: sort, type: _types.basics.integer.32, nullable: true, edit: false }
-            - { description: "备注", name: remark, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "父节点 ID", name: parent_id, type: _types.basics.id, nullable: true, edit: false }
-            - { description: "创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
+            - { description: "字典节点唯一编码", name: code, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "字典节点展示名称", name: name, type: _types.basics.string, nullable: false, edit: false }
+            - { description: "字典节点启停状态", name: status, type: data.enums.system.enums.dictionary_status, nullable: true, edit: false }
+            - { description: "字典节点展示颜色", name: color, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "同级字典节点排序值", name: sort, type: _types.basics.integer.32, nullable: true, edit: false }
+            - { description: "字典节点业务备注", name: remark, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "父节点标识，空表示根节点", name: parent_id, type: _types.basics.id, nullable: true, edit: false }
+            - { description: "字典节点创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
     - id: children_table
-      summary: "数据表格：children_table"
+      summary: "子字典节点表格"
       widget: _widgets.display.table.variants.default
       props:
         - bind: children
           type: cap.services.dictionary.schemas.DictionaryPage
           fields:
-            - { description: "编码", name: code, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "名称", name: name, type: _types.basics.string, nullable: false, edit: false }
-            - { description: "状态", name: status, type: data.enums.system.enums.dictionary_status, nullable: true, edit: false }
-            - { description: "排序", name: sort, type: _types.basics.integer.32, nullable: true, edit: false }
+            - { description: "字典节点唯一编码", name: code, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "字典节点展示名称", name: name, type: _types.basics.string, nullable: false, edit: false }
+            - { description: "字典节点启停状态", name: status, type: data.enums.system.enums.dictionary_status, nullable: true, edit: false }
+            - { description: "同级字典节点排序值", name: sort, type: _types.basics.integer.32, nullable: true, edit: false }
     - id: update_form
       summary: "更新字典节点"
       widget: _widgets.input.form.variants.default
@@ -80,10 +83,10 @@ ui:
         - bind: detail
           type: data.entities.dictionary
           fields:
-            - { description: "名称", name: name, type: _types.basics.string, nullable: false, edit: true }
-            - { description: "颜色", name: color, type: _types.basics.string, nullable: true, edit: true }
-            - { description: "排序", name: sort, type: _types.basics.integer.32, nullable: false, edit: true }
-            - { description: "备注", name: remark, type: _types.basics.string, nullable: true, edit: true }
+            - { description: "字典节点展示名称", name: name, type: _types.basics.string, nullable: false, edit: true }
+            - { description: "字典节点展示颜色", name: color, type: _types.basics.string, nullable: true, edit: true }
+            - { description: "同级字典节点排序值", name: sort, type: _types.basics.integer.32, nullable: false, edit: true }
+            - { description: "字典节点业务备注", name: remark, type: _types.basics.string, nullable: true, edit: true }
         - bind: form
           type: _types.basics.json
           fields:
@@ -97,7 +100,7 @@ ui:
         - bind: detail
           type: data.entities.dictionary
           fields:
-            - { description: "父节点 ID", name: parent_id, type: _types.customs.id, nullable: true, edit: true }
+            - { description: "父节点标识，空表示根节点", name: parent_id, type: _types.customs.id, nullable: true, edit: true }
       triggers:
         - { event: click, action: feature.pages.dictionary_detail.actions.move, summary: "移动字典节点" }
     - id: status_form
@@ -107,7 +110,7 @@ ui:
         - bind: detail
           type: data.entities.dictionary
           fields:
-            - { description: "状态", name: status, type: data.enums.system.enums.dictionary_status, nullable: false, edit: true }
+            - { description: "字典节点启停状态", name: status, type: data.enums.system.enums.dictionary_status, nullable: false, edit: true }
       triggers:
         - { event: click, action: feature.pages.dictionary_detail.actions.set_status, summary: "切换字典状态" }
 
@@ -138,7 +141,7 @@ actions:
     params:
       - { id: id, type: _types.customs.id, nullable: false, description: "页面参数 id" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: step.load.output.dictionary, nullable: false, description: "动作产出 dictionary" }
+      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_detail.actions.load_detail.steps.load.output.dictionary, nullable: false, description: "动作产出 dictionary" }
     steps:
       - id: load
         kind: operations
@@ -148,10 +151,7 @@ actions:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false }
         errors:
-          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-            show: alert
-            description: "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
-            sources: [ self ]
+          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, show: alert, description: "字典不存在", sources: [ 'feature.flows.dictionary.operations.get.steps.get' ] }
         operation: feature.flows.dictionary.operations.get
         goto: $end
 
@@ -160,7 +160,7 @@ actions:
     params:
       - { id: id, type: _types.customs.id, nullable: false, description: "页面参数 id" }
     returns:
-      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: step.load.output.page, nullable: false, description: "动作产出 page" }
+      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: feature.pages.dictionary_detail.actions.load_children.steps.load.output.page, nullable: false, description: "动作产出 page" }
     steps:
       - id: load
         kind: operations
@@ -184,7 +184,7 @@ actions:
       - { id: remark, type: _types.basics.string, nullable: true, default: null, description: "表单字段 remark" }
       - { id: extra, type: _types.basics.json, nullable: true, default: null, description: "表单字段 extra" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: step.call.output.dictionary, nullable: false, description: "动作产出 dictionary" }
+      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_detail.actions.update.steps.call.output.dictionary, nullable: false, description: "动作产出 dictionary" }
     steps:
       - id: call
         kind: operations
@@ -199,14 +199,8 @@ actions:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "更新后的字典节点" }
         errors:
-          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-            show: alert
-            description: "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
-            sources: [ self ]
-          - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
-            show: field
-            description: "字段 name"
-            sources: [ self ]
+          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, show: field, description: "字段 name", sources: [ 'feature.flows.dictionary.operations.update.steps.validateDictionaryInput', 'feature.flows.dictionary.operations.update.steps.validate', 'feature.flows.dictionary.operations.update.steps.update' ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, show: alert, description: "字典不存在", sources: [ 'feature.flows.dictionary.operations.update.steps.update' ] }
         operation: feature.flows.dictionary.operations.update
         goto: refresh_detail
       - id: refresh_detail
@@ -231,7 +225,7 @@ actions:
     params:
       - { id: parent_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 parent_id" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: step.call.output.dictionary, nullable: false, description: "动作产出 dictionary" }
+      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_detail.actions.move.steps.call.output.dictionary, nullable: false, description: "动作产出 dictionary" }
     steps:
       - id: call
         kind: operations
@@ -242,14 +236,8 @@ actions:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "移动后的字典节点" }
         errors:
-          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-            show: alert
-            description: "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
-            sources: [ self ]
-          - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
-            show: field
-            description: "字段 parent_id"
-            sources: [ self ]
+          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, show: alert, description: "字典不存在", sources: [ 'feature.flows.dictionary.operations.move.steps.move' ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, show: field, description: "字段 parent_id", sources: [ 'feature.flows.dictionary.operations.move.steps.move' ] }
         operation: feature.flows.dictionary.operations.move
         goto: refresh_detail
       - id: refresh_detail
@@ -274,7 +262,7 @@ actions:
     params:
       - { id: status, type: data.enums.system.enums.dictionary_status, nullable: false, description: "表单字段 status" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: step.call.output.dictionary, nullable: false, description: "动作产出 dictionary" }
+      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_detail.actions.set_status.steps.call.output.dictionary, nullable: false, description: "动作产出 dictionary" }
     steps:
       - id: call
         kind: operations
@@ -285,14 +273,8 @@ actions:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "切换状态后的字典节点" }
         errors:
-          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-            show: alert
-            description: "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
-            sources: [ self ]
-          - error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
-            show: inline
-            description: "错误 platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION"
-            sources: [ self ]
+          - { error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION, show: inline, description: "当前状态不允许该操作", sources: [ 'feature.flows.dictionary.operations.set_status.steps.set_status' ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, show: alert, description: "字典不存在", sources: [ 'feature.flows.dictionary.operations.set_status.steps.set_status' ] }
         operation: feature.flows.dictionary.operations.set_status
         goto: refresh_detail
       - id: refresh_detail
@@ -324,14 +306,8 @@ actions:
           - { id: id, value: route.params.id, description: "输入 id" }
         output: [ ]
         errors:
-          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-            show: alert
-            description: "错误 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
-            sources: [ self ]
-          - error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
-            show: inline
-            description: "错误 platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN"
-            sources: [ self ]
+          - { error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN, show: inline, description: "字典存在子节点，不能删除", sources: [ 'feature.flows.dictionary.operations.delete.steps.delete' ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, show: alert, description: "字典不存在", sources: [ 'feature.flows.dictionary.operations.delete.steps.delete' ] }
         operation: feature.flows.dictionary.operations.delete
         goto: navigate
       - id: navigate

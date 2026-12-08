@@ -15,10 +15,12 @@ info:
       - { id: id, type: _types.customs.id, required: true, description: "账号 ID" }
   returns: { }
   routes:
-    inbound:
+    entry:
       - { action: feature.pages.account_detail.actions.open_security.steps.navigate, value: default }
-    outbound:
+    exit:
       - { action: feature.pages.account_security.actions.back.steps.close }
+    nav: [ ]
+    overlay: [ ]
   topics: [ ]
   inits:
     - feature.pages.account_security.actions.load_account
@@ -26,14 +28,14 @@ info:
 ui:
   header:
     - id: account_info
-      summary: "详情展示：account_info"
+      summary: "账号身份概览"
       widget: _widgets.display.detail.variants.default
       props:
         - bind: account
           type: data.entities.account
           fields:
-            - { description: "number", name: number, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "status", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false }
+            - { description: "账号永久编号", name: number, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "账号当前生命周期状态", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false }
   footer:
     - id: back_btn
       summary: "返回账号详情"
@@ -50,9 +52,9 @@ ui:
         - bind: form
           type: _types.structures.object
           fields:
-            - { description: "action", name: action, type: data.enums.account.enums.auth_password_action, nullable: false, edit: true }
-            - { description: "用户名", name: username, type: _types.customs.auth_username, nullable: true, edit: true }
-            - { description: "密码", name: password, type: _types.basics.string, nullable: true, edit: true, autocomplete: new-password, secret: true }
+            - { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.auth_password_action, nullable: false, edit: true }
+            - { description: "登录用户名", name: username, type: _types.customs.auth_username, nullable: true, edit: true }
+            - { description: "新的登录密码", name: password, type: _types.basics.string, nullable: true, edit: true, autocomplete: new-password, secret: true }
       triggers:
         - { event: click, action: feature.pages.account_security.actions.bind_password, summary: "设置密码" }
     - id: phone_form
@@ -62,9 +64,9 @@ ui:
         - bind: bind_phone_form
           type: _types.structures.object
           fields:
-            - { description: "action", name: action, type: data.enums.account.enums.auth_bind_action, nullable: false, edit: true }
-            - { description: "验证码", name: code, type: _types.customs.phone_code, nullable: true, edit: true, autocomplete: one-time-code }
-            - { description: "手机号", name: phone, type: _types.customs.phone_number, nullable: true, edit: true }
+            - { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.auth_bind_action, nullable: false, edit: true }
+            - { description: "收到的短信验证码", name: code, type: _types.customs.phone_code, nullable: true, edit: true, autocomplete: one-time-code }
+            - { description: "待绑定的手机号", name: phone, type: _types.customs.phone_number, nullable: true, edit: true }
       triggers:
         - { event: click, action: feature.pages.account_security.actions.bind_phone, summary: "绑定手机号" }
     - id: email_form
@@ -74,9 +76,9 @@ ui:
         - bind: bind_email_form
           type: _types.structures.object
           fields:
-            - { description: "action", name: action, type: data.enums.account.enums.auth_bind_action, nullable: false, edit: true }
-            - { description: "用户名", name: username, type: _types.customs.email_username, nullable: true, edit: true }
-            - { description: "邮箱", name: email, type: _types.customs.email_domain, nullable: true, edit: true }
+            - { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.auth_bind_action, nullable: false, edit: true }
+            - { description: "登录用户名", name: username, type: _types.customs.email_username, nullable: true, edit: true }
+            - { description: "待绑定的邮箱地址", name: email, type: _types.customs.email_domain, nullable: true, edit: true }
       triggers:
         - { event: click, action: feature.pages.account_security.actions.bind_email, summary: "绑定邮箱" }
 
@@ -108,7 +110,7 @@ actions:
     params:
       - { id: id, type: _types.customs.id, nullable: false, description: "页面参数 id" }
     returns:
-      - { id: account, type: data.entities.account, value: step.load.output.account, nullable: false, description: "动作产出 account" }
+      - { id: account, type: data.entities.account, value: feature.pages.account_security.actions.load_account.steps.load.output.account, nullable: false, description: "动作产出 account" }
     steps:
       - id: load
         kind: operations
@@ -118,14 +120,8 @@ actions:
         output:
           - { id: account, type: data.entities.account, nullable: false }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
-            show: alert
-            description: "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND"
-            sources: [ self ]
-          - error: platform.errors.common.errors.COMMON_FORBIDDEN
-            show: alert
-            description: "错误 platform.errors.common.errors.COMMON_FORBIDDEN"
-            sources: [ self ]
+          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: alert, description: "账号不存在", sources: [ 'feature.flows.account.operations.view.steps.read', 'feature.flows.account.operations.view.steps.authorize' ] }
+          - { error: platform.errors.common.errors.COMMON_FORBIDDEN, show: alert, description: "无权限", sources: [ 'feature.flows.account.operations.view.steps.read', 'feature.flows.account.operations.view.steps.authorize' ] }
         operation: feature.flows.account.operations.view
         goto: $end
 
@@ -136,7 +132,7 @@ actions:
       - { id: username, type: _types.customs.auth_username, nullable: true, default: null, description: "表单字段 username" }
       - { id: password, type: _types.basics.string, nullable: true, default: null, description: "表单字段 password" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.call.output.binding, nullable: false, description: "动作产出 binding" }
+      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: feature.pages.account_security.actions.bind_password.steps.call.output.binding, nullable: false, description: "动作产出 binding" }
     steps:
       - id: call
         kind: operations
@@ -149,38 +145,14 @@ actions:
         output:
           - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "绑定结果" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
-            show: alert
-            description: "错误 platform.errors.account.errors.ACCOUNT_SUSPENDED"
-            sources: [ self ]
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-            show: alert
-            description: "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
-            sources: [ self ]
-          - error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD
-            show: field
-            description: "字段 password"
-            sources: [ self ]
-          - error: platform.errors.auth.errors.AUTH_USERNAME_TAKEN
-            show: field
-            description: "字段 username"
-            sources: [ self ]
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
-            show: toast
-            description: "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
-            sources: [ self ]
-          - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
-            show: field
-            description: "错误 platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS"
-            sources: [ self ]
-          - error: platform.errors.common.errors.COMMON_INTERNAL
-            show: alert
-            description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
-            sources: [ self ]
-          - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
-            show: field
-            description: "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
-            sources: [ self ]
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: alert, description: "账号已删除", sources: [ 'feature.flows.auth.operations.bind_password.steps.validate', 'feature.flows.auth.operations.bind_password.steps.bind' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: toast, description: "当前状态不允许该操作", sources: [ 'feature.flows.auth.operations.bind_password.steps.bind' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, show: alert, description: "账号已被封禁", sources: [ 'feature.flows.auth.operations.bind_password.steps.validate', 'feature.flows.auth.operations.bind_password.steps.bind' ] }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, show: field, description: "账号标识或凭据不正确", sources: [ 'feature.flows.auth.operations.bind_password.steps.validatePassword', 'feature.flows.auth.operations.bind_password.steps.bind' ] }
+          - { error: platform.errors.auth.errors.AUTH_USERNAME_TAKEN, show: field, description: "字段 username", sources: [ 'feature.flows.auth.operations.bind_password.steps.bind' ] }
+          - { error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD, show: field, description: "字段 password", sources: [ 'feature.flows.auth.operations.bind_password.steps.validatePassword', 'feature.flows.auth.operations.bind_password.steps.validate', 'feature.flows.auth.operations.bind_password.steps.bind' ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, show: alert, description: "服务端错误", sources: [ 'feature.flows.auth.operations.bind_password.steps.bind' ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, show: field, description: "验证目标格式不合法", sources: [ 'feature.flows.auth.operations.bind_password.steps.bind' ] }
         operation: feature.flows.auth.operations.bind_password
         goto: $end
 
@@ -191,7 +163,7 @@ actions:
       - { id: code, type: _types.customs.phone_code, nullable: true, default: null, description: "表单字段 code" }
       - { id: phone, type: _types.customs.phone_number, nullable: true, default: null, description: "表单字段 phone" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.call.output.binding, nullable: false, description: "动作产出 binding" }
+      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: feature.pages.account_security.actions.bind_phone.steps.call.output.binding, nullable: false, description: "动作产出 binding" }
     steps:
       - id: call
         kind: operations
@@ -204,34 +176,13 @@ actions:
         output:
           - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "绑定结果" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
-            show: alert
-            description: "错误 platform.errors.account.errors.ACCOUNT_SUSPENDED"
-            sources: [ self ]
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-            show: alert
-            description: "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
-            sources: [ self ]
-          - error: platform.errors.auth.errors.AUTH_PHONE_TAKEN
-            show: field
-            description: "字段 phone"
-            sources: [ self ]
-          - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
-            show: field
-            description: "字段 phone"
-            sources: [ self ]
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
-            show: toast
-            description: "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
-            sources: [ self ]
-          - error: platform.errors.common.errors.COMMON_INTERNAL
-            show: alert
-            description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
-            sources: [ self ]
-          - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
-            show: field
-            description: "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
-            sources: [ self ]
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: alert, description: "账号已删除", sources: [ 'feature.flows.auth.operations.bind_phone.steps.validate', 'feature.flows.auth.operations.bind_phone.steps.bind' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: toast, description: "当前状态不允许该操作", sources: [ 'feature.flows.auth.operations.bind_phone.steps.bind' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, show: alert, description: "账号已被封禁", sources: [ 'feature.flows.auth.operations.bind_phone.steps.validate', 'feature.flows.auth.operations.bind_phone.steps.bind' ] }
+          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, show: field, description: "字段 phone", sources: [ 'feature.flows.auth.operations.bind_phone.steps.validatePhone', 'feature.flows.auth.operations.bind_phone.steps.bind' ] }
+          - { error: platform.errors.auth.errors.AUTH_PHONE_TAKEN, show: field, description: "字段 phone", sources: [ 'feature.flows.auth.operations.bind_phone.steps.bind' ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, show: alert, description: "服务端错误", sources: [ 'feature.flows.auth.operations.bind_phone.steps.validate', 'feature.flows.auth.operations.bind_phone.steps.bind' ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, show: field, description: "验证目标格式不合法", sources: [ 'feature.flows.auth.operations.bind_phone.steps.validate', 'feature.flows.auth.operations.bind_phone.steps.bind' ] }
         operation: feature.flows.auth.operations.bind_phone
         goto: $end
 
@@ -242,7 +193,7 @@ actions:
       - { id: username, type: _types.customs.email_username, nullable: true, default: null, description: "表单字段 username" }
       - { id: email, type: _types.customs.email_domain, nullable: true, default: null, description: "表单字段 email" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.call.output.binding, nullable: false, description: "动作产出 binding" }
+      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: feature.pages.account_security.actions.bind_email.steps.call.output.binding, nullable: false, description: "动作产出 binding" }
     steps:
       - id: call
         kind: operations
@@ -255,34 +206,13 @@ actions:
         output:
           - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "绑定结果" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
-            show: alert
-            description: "错误 platform.errors.account.errors.ACCOUNT_SUSPENDED"
-            sources: [ self ]
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-            show: alert
-            description: "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
-            sources: [ self ]
-          - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
-            show: field
-            description: "字段 email"
-            sources: [ self ]
-          - error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN
-            show: field
-            description: "字段 email"
-            sources: [ self ]
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
-            show: toast
-            description: "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
-            sources: [ self ]
-          - error: platform.errors.common.errors.COMMON_INTERNAL
-            show: alert
-            description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
-            sources: [ self ]
-          - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
-            show: field
-            description: "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
-            sources: [ self ]
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: alert, description: "账号已删除", sources: [ 'feature.flows.auth.operations.bind_email.steps.validate', 'feature.flows.auth.operations.bind_email.steps.bind' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: toast, description: "当前状态不允许该操作", sources: [ 'feature.flows.auth.operations.bind_email.steps.bind' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, show: alert, description: "账号已被封禁", sources: [ 'feature.flows.auth.operations.bind_email.steps.validate', 'feature.flows.auth.operations.bind_email.steps.bind' ] }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, show: field, description: "字段 email", sources: [ 'feature.flows.auth.operations.bind_email.steps.validateEmail', 'feature.flows.auth.operations.bind_email.steps.bind' ] }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN, show: field, description: "字段 email", sources: [ 'feature.flows.auth.operations.bind_email.steps.bind' ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, show: alert, description: "服务端错误", sources: [ 'feature.flows.auth.operations.bind_email.steps.validate', 'feature.flows.auth.operations.bind_email.steps.bind' ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, show: field, description: "验证目标格式不合法", sources: [ 'feature.flows.auth.operations.bind_email.steps.validate', 'feature.flows.auth.operations.bind_email.steps.bind' ] }
         operation: feature.flows.auth.operations.bind_email
         goto: $end
 

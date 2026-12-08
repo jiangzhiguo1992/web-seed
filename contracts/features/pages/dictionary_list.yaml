@@ -13,11 +13,17 @@ info:
     default: [ ]
   returns: { }
   routes:
-    inbound:
+    entry:
       - { action: feature.pages.account_list.actions.open_dictionary.steps.navigate, value: default }
       - { action: feature.pages.dictionary_detail.actions.delete.steps.navigate, value: default }
-    outbound:
+    exit:
       - { action: feature.pages.dictionary_list.actions.back_home.steps.close }
+    nav:
+      - { action: feature.pages.dictionary_list.actions.open_detail.steps.navigate, target: feature.routes.web-admin.dictionary_detail }
+      - { action: feature.pages.dictionary_list.actions.open_code.steps.navigate, target: feature.routes.web-admin.dictionary_code_detail }
+    overlay:
+      - { action: feature.pages.dictionary_list.actions.open_create.steps.open, target: feature.pages.dictionary_create }
+      - { action: feature.pages.dictionary_list.actions.open_import.steps.open, target: feature.pages.dictionary_import }
   topics: [ ]
   inits:
     - feature.pages.dictionary_list.actions.load_list
@@ -41,28 +47,28 @@ ui:
         - { event: click, action: feature.pages.dictionary_list.actions.back_home, summary: "返回账号列表" }
   footer:
     - id: pager
-      summary: "分页器：pager"
+      summary: "字典列表分页导航"
       widget: _widgets.navigation.pagination.variants.default
       props:
         - bind: list
           type: cap.services.dictionary.schemas.DictionaryPage
           fields:
-            - { description: "items", name: items, type: data.entities.dictionary, nullable: true, edit: false }
+            - { description: "当前页字典节点", name: items, type: data.entities.dictionary, nullable: true, edit: false }
   nav: [ ]
   aside: [ ]
   body:
     - id: dictionary_table
-      summary: "数据表格：dictionary_table"
+      summary: "字典节点表格"
       widget: _widgets.display.table.variants.default
       props:
         - bind: list
           type: cap.services.dictionary.schemas.DictionaryPage
           fields:
-            - { description: "编码", name: code, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "名称", name: name, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "状态", name: status, type: data.enums.system.enums.dictionary_status, nullable: true, edit: false }
-            - { description: "排序", name: sort, type: _types.basics.integer.32, nullable: true, edit: false }
-            - { description: "创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
+            - { description: "字典节点唯一编码", name: code, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "字典节点展示名称", name: name, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "字典节点启停状态", name: status, type: data.enums.system.enums.dictionary_status, nullable: true, edit: false }
+            - { description: "同级字典节点排序值", name: sort, type: _types.basics.integer.32, nullable: true, edit: false }
+            - { description: "字典节点创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
       triggers:
         - { event: row_click, action: feature.pages.dictionary_list.actions.open_detail, summary: "查看字典" }
         - { event: row_click, action: feature.pages.dictionary_list.actions.open_code, summary: "查看编码" }
@@ -80,7 +86,7 @@ actions:
     summary: "加载字典列表"
     params: [ ]
     returns:
-      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: step.load.output.page, nullable: false, description: "动作产出 page" }
+      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: feature.pages.dictionary_list.actions.load_list.steps.load.output.page, nullable: false, description: "动作产出 page" }
     steps:
       - id: load
         kind: operations

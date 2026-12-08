@@ -16,10 +16,12 @@ info:
       - { id: id, type: _types.customs.id, required: true, description: "新建字典节点 ID" }
       - { id: code, type: _types.basics.string, required: true, description: "新建字典编码" }
   routes:
-    inbound:
+    entry:
       - { action: feature.pages.dictionary_list.actions.open_create.steps.open, value: default }
-    outbound:
+    exit:
       - { action: feature.pages.dictionary_create.actions.submit.steps.close, value: default }
+    nav: [ ]
+    overlay: [ ]
   topics: [ ]
   inits: [ ]
 
@@ -65,9 +67,9 @@ actions:
       - { id: remark, type: _types.basics.string, nullable: true, default: null, description: "表单字段 remark" }
       - { id: extra, type: _types.basics.json, nullable: true, default: null, description: "表单字段 extra" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: step.call.output.dictionary, nullable: false, description: "动作产出 dictionary" }
-      - { id: id, type: _types.customs.id, value: step.close.output.id, nullable: false, description: "动作产出 id" }
-      - { id: code, type: _types.basics.string, value: step.close.output.code, nullable: false, description: "动作产出 code" }
+      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_create.actions.submit.steps.call.output.dictionary, nullable: false, description: "动作产出 dictionary" }
+      - { id: id, type: _types.customs.id, value: feature.pages.dictionary_create.actions.submit.steps.close.output.id, nullable: false, description: "动作产出 id" }
+      - { id: code, type: _types.basics.string, value: feature.pages.dictionary_create.actions.submit.steps.close.output.code, nullable: false, description: "动作产出 code" }
     steps:
       - id: call
         kind: operations
@@ -83,25 +85,16 @@ actions:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "新建字典节点" }
         errors:
-          - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
-            show: field
-            description: "字段 code"
-            sources: [ self ]
-          - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
-            show: field
-            description: "字段 name"
-            sources: [ self ]
-          - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
-            show: field
-            description: "字段 parent_id"
-            sources: [ self ]
+          - { error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, show: field, description: "字段 code", sources: [ 'feature.flows.dictionary.operations.create.steps.create' ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, show: field, description: "字段 name", sources: [ 'feature.flows.dictionary.operations.create.steps.validateDictionaryInput', 'feature.flows.dictionary.operations.create.steps.validate', 'feature.flows.dictionary.operations.create.steps.create' ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, show: field, description: "字段 parent_id", sources: [ 'feature.flows.dictionary.operations.create.steps.create' ] }
         operation: feature.flows.dictionary.operations.create
         goto: close
       - id: close
         kind: views
         summary: "关闭创建弹窗"
         input:
-          - { id: id, value: step.call.output.dictionary.id, description: "输入 id" }
+          - { id: id, value: feature.pages.dictionary_create.actions.submit.steps.call.output.dictionary.id, description: "输入 id" }
           - { id: code, value: form.code, description: "输入 code" }
         output:
           - { id: id, type: _types.customs.id, nullable: false }

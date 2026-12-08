@@ -14,10 +14,13 @@ info:
       - { id: id, type: _types.customs.id, required: true, description: "附件 ID" }
   returns: { }
   routes:
-    inbound:
+    entry:
       - { action: feature.pages.attachment_list.actions.open_detail.steps.navigate, value: default }
-    outbound:
+    exit:
       - { action: feature.pages.attachment_detail.actions.back.steps.close }
+    nav:
+      - { action: feature.pages.attachment_detail.actions.delete.steps.navigate, target: feature.routes.web-admin.attachment_list }
+    overlay: [ ]
   topics: [ ]
   inits:
     - feature.pages.attachment_detail.actions.load_detail
@@ -50,29 +53,29 @@ ui:
   aside: [ ]
   body:
     - id: detail_widget
-      summary: "详情展示：detail_widget"
+      summary: "附件元数据详情"
       widget: _widgets.display.detail.variants.default
       props:
         - bind: detail
           type: data.entities.attachment
           fields:
-            - { description: "原始文件名", name: original_name, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "MIME 类型", name: content_type, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "大小（字节）", name: size_bytes, type: _types.basics.byte_size, nullable: true, edit: false }
-            - { description: "状态", name: status, type: data.enums.system.enums.attachment_status, nullable: true, edit: false }
-            - { description: "访问级别", name: visibility, type: data.enums.system.enums.attachment_visibility, nullable: true, edit: false }
-            - { description: "SHA-256", name: sha256, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
-            - { description: "所有者 ID", name: owner_id, type: _types.basics.id, nullable: true, edit: false }
+            - { description: "上传时的原始文件名", name: original_name, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "浏览器上报的 MIME 类型", name: content_type, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "文件字节大小", name: size_bytes, type: _types.basics.byte_size, nullable: true, edit: false }
+            - { description: "附件生命周期状态：上传中、可用、失败或已删除", name: status, type: data.enums.system.enums.attachment_status, nullable: true, edit: false }
+            - { description: "附件访问级别：私有或公开", name: visibility, type: data.enums.system.enums.attachment_visibility, nullable: true, edit: false }
+            - { description: "文件内容摘要，用于完整性校验", name: sha256, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "附件创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
+            - { description: "附件归属的业务对象标识", name: owner_id, type: _types.basics.id, nullable: true, edit: false }
     - id: download_widget
-      summary: "详情展示：download_widget"
+      summary: "附件下载信息"
       widget: _widgets.display.detail.variants.default
       props:
         - bind: download
           type: cap.services.attachment.schemas.SignedURL
           fields:
-            - { description: "下载地址", name: url, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "过期时间", name: expires_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
+            - { description: "带签名的临时下载地址", name: url, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "下载地址失效时间", name: expires_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
 
 sources:
   detail:
@@ -92,7 +95,7 @@ actions:
     params:
       - { id: id, type: _types.customs.id, nullable: false, description: "页面参数 id" }
     returns:
-      - { id: attachment, type: data.entities.attachment, value: step.load.output.attachment, nullable: false, description: "动作产出 attachment" }
+      - { id: attachment, type: data.entities.attachment, value: feature.pages.attachment_detail.actions.load_detail.steps.load.output.attachment, nullable: false, description: "动作产出 attachment" }
     steps:
       - id: load
         kind: operations
@@ -102,10 +105,7 @@ actions:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false }
         errors:
-          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-            show: alert
-            description: "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
-            sources: [ self ]
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: alert, description: "附件不存在", sources: [ 'feature.flows.attachment.operations.get.steps.get' ] }
         operation: feature.flows.attachment.operations.get
         goto: $end
 
@@ -114,7 +114,7 @@ actions:
     params:
       - { id: id, type: _types.customs.id, nullable: false, description: "页面参数 id" }
     returns:
-      - { id: signed, type: cap.services.attachment.schemas.SignedURL, value: step.load.output.signed, nullable: false, description: "动作产出 signed" }
+      - { id: signed, type: cap.services.attachment.schemas.SignedURL, value: feature.pages.attachment_detail.actions.load_download.steps.load.output.signed, nullable: false, description: "动作产出 signed" }
     steps:
       - id: load
         kind: operations
@@ -124,14 +124,8 @@ actions:
         output:
           - { id: signed, type: cap.services.attachment.schemas.SignedURL, nullable: false }
         errors:
-          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
-            show: toast
-            description: "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
-            sources: [ self ]
-          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-            show: alert
-            description: "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
-            sources: [ self ]
+          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: toast, description: "当前状态不允许该操作", sources: [ 'feature.flows.attachment.operations.download.steps.download' ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: alert, description: "附件不存在", sources: [ 'feature.flows.attachment.operations.download.steps.download' ] }
         operation: feature.flows.attachment.operations.download
         goto: $end
 
@@ -139,7 +133,7 @@ actions:
     summary: "完成上传"
     params: [ ]
     returns:
-      - { id: attachment, type: data.entities.attachment, value: step.call.output.attachment, nullable: false, description: "动作产出 attachment" }
+      - { id: attachment, type: data.entities.attachment, value: feature.pages.attachment_detail.actions.complete.steps.call.output.attachment, nullable: false, description: "动作产出 attachment" }
     steps:
       - id: call
         kind: operations
@@ -149,18 +143,9 @@ actions:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "完成后的附件" }
         errors:
-          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-            show: alert
-            description: "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
-            sources: [ self ]
-          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
-            show: inline
-            description: "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
-            sources: [ self ]
-          - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
-            show: inline
-            description: "错误 platform.errors.attachment.errors.ATTACHMENT_INVALID"
-            sources: [ self ]
+          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: inline, description: "当前状态不允许该操作", sources: [ 'feature.flows.attachment.operations.complete.steps.complete' ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, show: inline, description: "附件字段不合法", sources: [ 'feature.flows.attachment.operations.complete.steps.complete' ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: alert, description: "附件不存在", sources: [ 'feature.flows.attachment.operations.complete.steps.complete' ] }
         operation: feature.flows.attachment.operations.complete
         goto: refresh_detail
       - id: refresh_detail
@@ -184,7 +169,7 @@ actions:
     summary: "标记失败"
     params: [ ]
     returns:
-      - { id: attachment, type: data.entities.attachment, value: step.call.output.attachment, nullable: false, description: "动作产出 attachment" }
+      - { id: attachment, type: data.entities.attachment, value: feature.pages.attachment_detail.actions.fail.steps.call.output.attachment, nullable: false, description: "动作产出 attachment" }
     steps:
       - id: call
         kind: operations
@@ -194,14 +179,8 @@ actions:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "标记失败后的附件" }
         errors:
-          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-            show: alert
-            description: "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
-            sources: [ self ]
-          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
-            show: inline
-            description: "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
-            sources: [ self ]
+          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: inline, description: "当前状态不允许该操作", sources: [ 'feature.flows.attachment.operations.fail.steps.fail' ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: alert, description: "附件不存在", sources: [ 'feature.flows.attachment.operations.fail.steps.fail' ] }
         operation: feature.flows.attachment.operations.fail
         goto: refresh_detail
       - id: refresh_detail
@@ -233,14 +212,8 @@ actions:
           - { id: id, value: route.params.id, description: "输入 id" }
         output: [ ]
         errors:
-          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-            show: alert
-            description: "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
-            sources: [ self ]
-          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
-            show: inline
-            description: "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
-            sources: [ self ]
+          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: inline, description: "当前状态不允许该操作", sources: [ 'feature.flows.attachment.operations.delete.steps.delete' ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: alert, description: "附件不存在", sources: [ 'feature.flows.attachment.operations.delete.steps.delete' ] }
         operation: feature.flows.attachment.operations.delete
         goto: navigate
       - id: navigate

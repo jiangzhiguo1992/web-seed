@@ -14,11 +14,15 @@ info:
       - { id: id, type: _types.customs.id, required: true, description: "所属账号 ID" }
   returns: { }
   routes:
-    inbound:
+    entry:
       - { action: feature.pages.account_detail.actions.open_attachments.steps.navigate, value: default }
       - { action: feature.pages.attachment_detail.actions.delete.steps.navigate, value: default }
-    outbound:
+    exit:
       - { action: feature.pages.attachment_list.actions.back.steps.close }
+    nav:
+      - { action: feature.pages.attachment_list.actions.open_detail.steps.navigate, target: feature.routes.web-admin.attachment_detail }
+    overlay:
+      - { action: feature.pages.attachment_list.actions.open_upload.steps.open, target: feature.pages.attachment_upload }
   topics: [ ]
   inits:
     - feature.pages.attachment_list.actions.load_list
@@ -37,29 +41,29 @@ ui:
         - { event: click, action: feature.pages.attachment_list.actions.back, summary: "返回账号详情" }
   footer:
     - id: pager
-      summary: "分页器：pager"
+      summary: "附件列表分页导航"
       widget: _widgets.navigation.pagination.variants.default
       props:
         - bind: list
           type: cap.services.attachment.schemas.AttachmentPage
           fields:
-            - { description: "items", name: items, type: data.entities.attachment, nullable: true, edit: false }
+            - { description: "当前页附件记录", name: items, type: data.entities.attachment, nullable: true, edit: false }
   nav: [ ]
   aside: [ ]
   body:
     - id: attachment_table
-      summary: "数据表格：attachment_table"
+      summary: "附件列表表格"
       widget: _widgets.display.table.variants.default
       props:
         - bind: list
           type: cap.services.attachment.schemas.AttachmentPage
           fields:
-            - { description: "原始文件名", name: original_name, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "MIME 类型", name: content_type, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "大小（字节）", name: size_bytes, type: _types.basics.byte_size, nullable: true, edit: false }
-            - { description: "状态", name: status, type: data.enums.system.enums.attachment_status, nullable: true, edit: false }
-            - { description: "访问级别", name: visibility, type: data.enums.system.enums.attachment_visibility, nullable: true, edit: false }
-            - { description: "创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
+            - { description: "上传时的原始文件名", name: original_name, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "浏览器上报的 MIME 类型", name: content_type, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "文件字节大小", name: size_bytes, type: _types.basics.byte_size, nullable: true, edit: false }
+            - { description: "附件生命周期状态：上传中、可用、失败或已删除", name: status, type: data.enums.system.enums.attachment_status, nullable: true, edit: false }
+            - { description: "附件访问级别：私有或公开", name: visibility, type: data.enums.system.enums.attachment_visibility, nullable: true, edit: false }
+            - { description: "附件创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
       triggers:
         - { event: row_click, action: feature.pages.attachment_list.actions.open_detail, summary: "查看详情" }
         - { event: row_click, action: feature.pages.attachment_list.actions.delete, summary: "删除" }
@@ -78,7 +82,7 @@ actions:
     params:
       - { id: id, type: _types.customs.id, nullable: false, description: "页面参数 id" }
     returns:
-      - { id: page, type: cap.services.attachment.schemas.AttachmentPage, value: step.load.output.page, nullable: false, description: "动作产出 page" }
+      - { id: page, type: cap.services.attachment.schemas.AttachmentPage, value: feature.pages.attachment_list.actions.load_list.steps.load.output.page, nullable: false, description: "动作产出 page" }
     steps:
       - id: load
         kind: operations
@@ -121,14 +125,8 @@ actions:
           - { id: id, value: row.id, description: "输入 id" }
         output: [ ]
         errors:
-          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-            show: toast
-            description: "错误 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
-            sources: [ self ]
-          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
-            show: toast
-            description: "错误 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
-            sources: [ self ]
+          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: toast, description: "当前状态不允许该操作", sources: [ 'feature.flows.attachment.operations.delete.steps.delete' ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: toast, description: "附件不存在", sources: [ 'feature.flows.attachment.operations.delete.steps.delete' ] }
         operation: feature.flows.attachment.operations.delete
         goto: refresh
       - id: refresh

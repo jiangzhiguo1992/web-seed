@@ -14,10 +14,12 @@ info:
   returns:
     default: [ ]
   routes:
-    inbound:
+    entry:
       - { action: feature.pages.attachment_list.actions.open_upload.steps.open, value: default }
-    outbound:
+    exit:
       - { action: feature.pages.attachment_upload.actions.submit.steps.close, value: default }
+    nav: [ ]
+    overlay: [ ]
   topics: [ ]
   inits: [ ]
 
@@ -69,7 +71,7 @@ actions:
       - { id: visibility, type: data.enums.system.enums.attachment_visibility, nullable: false, description: "表单字段 visibility" }
       - { id: replaces_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 replaces_id" }
     returns:
-      - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: step.call.output.ticket, nullable: false, description: "动作产出 ticket" }
+      - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: feature.pages.attachment_upload.actions.submit.steps.call.output.ticket, nullable: false, description: "动作产出 ticket" }
     steps:
       - id: call
         kind: operations
@@ -88,18 +90,9 @@ actions:
         output:
           - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, nullable: false, description: "上传票据" }
         errors:
-          - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
-            show: field
-            description: "字段 original_name"
-            sources: [ self ]
-          - error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
-            show: inline
-            description: "错误 platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN"
-            sources: [ self ]
-          - error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
-            show: field
-            description: "字段 owner_id"
-            sources: [ self ]
+          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, show: field, description: "字段 original_name", sources: [ 'feature.flows.attachment.operations.create_upload.steps.validateUploadMetadata', 'feature.flows.attachment.operations.create_upload.steps.validate', 'feature.flows.attachment.operations.create_upload.steps.create' ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, show: inline, description: "对象 key 已被占用", sources: [ 'feature.flows.attachment.operations.create_upload.steps.validate', 'feature.flows.attachment.operations.create_upload.steps.create' ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, show: field, description: "字段 owner_id", sources: [ 'feature.flows.attachment.operations.create_upload.steps.create' ] }
         operation: feature.flows.attachment.operations.create_upload
         goto: close
       - id: close

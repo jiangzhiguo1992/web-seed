@@ -14,10 +14,13 @@ info:
     default: [ ]
   returns: { }
   routes:
-    inbound:
+    entry:
       - { action: feature.pages.account_list.actions.create.steps.navigate, value: default }
-    outbound:
+    exit:
       - { action: feature.pages.account_create.actions.back.steps.close }
+    nav:
+      - { action: feature.pages.account_create.actions.submit.steps.navigate, target: feature.routes.web-admin.account_detail }
+    overlay: [ ]
   topics: [ ]
   inits: [ ]
 
@@ -60,7 +63,7 @@ actions:
       - { id: nickname, type: _types.customs.account_nickname, nullable: false, description: "表单字段 nickname" }
       - { id: user_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 user_id" }
     returns:
-      - { id: account, type: data.entities.account, value: step.call.output.account, nullable: false, description: "动作产出 account" }
+      - { id: account, type: data.entities.account, value: feature.pages.account_create.actions.submit.steps.call.output.account, nullable: false, description: "动作产出 account" }
     steps:
       - id: call
         kind: operations
@@ -72,25 +75,16 @@ actions:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "创建后的账号" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
-            show: field
-            description: "字段 number"
-            sources: [ self ]
-          - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
-            show: field
-            description: "字段 number"
-            sources: [ self ]
-          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
-            show: field
-            description: "字段 nickname"
-            sources: [ self ]
+          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, show: field, description: "字段 nickname", sources: [ 'feature.flows.account.operations.create.steps.validateForm', 'feature.flows.account.operations.create.steps.validate', 'feature.flows.account.operations.create.steps.create' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID, show: field, description: "字段 number", sources: [ 'feature.flows.account.operations.create.steps.validateForm', 'feature.flows.account.operations.create.steps.validate', 'feature.flows.account.operations.create.steps.create' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, show: field, description: "字段 number", sources: [ 'feature.flows.account.operations.create.steps.validate', 'feature.flows.account.operations.create.steps.create' ] }
         operation: feature.flows.account.operations.create
         goto: navigate
       - id: navigate
         kind: views
         summary: "进入账号详情"
         input:
-          - { id: id, value: step.call.output.account.id, description: "输入 id" }
+          - { id: id, value: feature.pages.account_create.actions.submit.steps.call.output.account.id, description: "输入 id" }
         output: [ ]
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.account_detail }

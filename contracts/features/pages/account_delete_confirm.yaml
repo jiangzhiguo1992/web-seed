@@ -16,11 +16,13 @@ info:
   returns:
     default: [ ]
   routes:
-    inbound:
+    entry:
       - { action: feature.pages.account_detail.actions.open_delete_confirm.steps.open, value: default }
-    outbound:
+    exit:
       - { action: feature.pages.account_delete_confirm.actions.cancel.steps.close, value: default }
       - { action: feature.pages.account_delete_confirm.actions.confirm.steps.close, value: default }
+    nav: [ ]
+    overlay: [ ]
   topics: [ ]
   inits: [ ]
 
@@ -41,26 +43,26 @@ ui:
   aside: [ ]
   body:
     - id: title_copy
-      summary: "文案：title_copy"
+      summary: "删除确认标题"
       widget: _widgets.display.text.variants.body
       props:
         - bind: info
           type: _types.structures.object
           fields:
-            - { description: "summary", name: summary, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "删除确认标题文案", name: summary, type: _types.basics.string, nullable: true, edit: false }
     - id: description_copy
-      summary: "文案：description_copy"
+      summary: "删除确认说明"
       widget: _widgets.display.text.variants.body
       props:
         - bind: info
           type: _types.structures.object
           fields:
-            - { description: "summary", name: summary, type: _types.basics.string, nullable: true, edit: false }
+            - { description: "删除确认说明文案", name: summary, type: _types.basics.string, nullable: true, edit: false }
     - id: dialog_error
-      summary: "提示：dialog_error"
+      summary: "删除失败提示"
       widget: _widgets.feedback.alert.variants.error
     - id: dialog_forbidden
-      summary: "提示：dialog_forbidden"
+      summary: "无权限删除提示"
       widget: _widgets.feedback.alert.variants.forbidden
 
 sources: { }
@@ -92,22 +94,10 @@ actions:
           - { id: id, value: route.params.id, description: "输入 id" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
-            show: alert
-            description: "错误 platform.errors.account.errors.ACCOUNT_NOT_FOUND"
-            sources: [ self ]
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-            show: alert
-            description: "错误 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
-            sources: [ self ]
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
-            show: alert
-            description: "错误 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
-            sources: [ self ]
-          - error: platform.errors.common.errors.COMMON_INTERNAL
-            show: alert
-            description: "错误 platform.errors.common.errors.COMMON_INTERNAL"
-            sources: [ self ]
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: alert, description: "账号已删除", sources: [ 'feature.flows.account.operations.delete.steps.delete' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: alert, description: "当前状态不允许该操作", sources: [ 'feature.flows.account.operations.delete.steps.delete' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: alert, description: "账号不存在", sources: [ 'feature.flows.account.operations.delete.steps.delete' ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, show: alert, description: "服务端错误", sources: [ 'feature.flows.account.operations.delete.steps.delete' ] }
         operation: feature.flows.account.operations.delete
         goto: notify
       - id: notify
@@ -117,7 +107,7 @@ actions:
           - { id: id, value: route.params.id, description: "输入 id" }
         output: [ ]
         errors: [ ]
-        broadcast: account_deleted
+        broadcast: feature.topics.broadcasts.account_deleted
         goto: close
       - id: close
         kind: views

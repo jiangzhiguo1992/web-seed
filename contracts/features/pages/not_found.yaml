@@ -13,10 +13,13 @@ info:
     default: [ ]
   returns: { }
   routes:
-    inbound:
+    entry:
       - { action: "*" }
-    outbound:
+    exit:
       - { action: feature.pages.not_found.actions.back.steps.close }
+    nav:
+      - { action: feature.pages.not_found.actions.back_home.steps.navigate, target: feature.routes.web-admin.account_list }
+    overlay: [ ]
   topics: [ ]
   inits: [ ]
 
@@ -37,7 +40,7 @@ ui:
   aside: [ ]
   body:
     - id: body_layout
-      summary: "布局容器：body_layout"
+      summary: "404 页面内容容器"
       widget: _widgets.layout.flex.variants.column
       container:
         scroll: none
@@ -47,13 +50,13 @@ ui:
           - { id: title_copy, layout: 按父级布局排列 }
       children:
         - id: title_copy
-          summary: "文案：title_copy"
+          summary: "404 提示标题"
           widget: _widgets.display.text.variants.body
           props:
             - bind: info
               type: _types.structures.object
               fields:
-                - { description: "summary", name: summary, type: _types.basics.string, nullable: true, edit: false }
+                - { description: "404 提示标题文案", name: summary, type: _types.basics.string, nullable: true, edit: false }
 
 sources: { }
 
