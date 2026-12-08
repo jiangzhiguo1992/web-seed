@@ -36,8 +36,8 @@ queries:
       - { index: data.tables.token.indexes.uq_token_access_hash, columns: [ access_token_hash ] }
       - { index: data.tables.token.indexes.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
     used_by:
-      - cap.services.token.services.issue
-      - cap.services.token.services.refresh
+      - cap.services.token.services.issue.steps.create_token
+      - cap.services.token.services.refresh.steps.create_token
 
   - id: get_token_by_refresh
     description: "按刷新令牌哈希读取令牌"
@@ -55,8 +55,8 @@ queries:
     index_ref:
       - { index: data.tables.token.indexes.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
     used_by:
-      - cap.services.token.services.logout
-      - cap.services.token.services.refresh
+      - cap.services.token.services.logout.steps.get_token_by_refresh
+      - cap.services.token.services.refresh.steps.load_old
 
   - id: get_token_by_access
     description: "按访问 JWT 哈希读取令牌记录"
@@ -76,7 +76,7 @@ queries:
     index_ref:
       - { index: data.tables.token.indexes.uq_token_access_hash, columns: [ access_token_hash ] }
     used_by:
-      - cap.services.token.services.verify
+      - cap.services.token.services.verify.steps.load_token
 
   - id: revoke_token
     description: "吊销单个令牌并记录原因"
@@ -103,8 +103,8 @@ queries:
     index_ref:
       - { index: data.tables.token.indexes.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
     used_by:
-      - cap.services.token.services.logout
-      - cap.services.token.services.refresh
+      - cap.services.token.services.logout.steps.revoke_token
+      - cap.services.token.services.refresh.steps.revoke_token
 
   - id: revoke_tokens_by_account
     description: "按账号批量吊销令牌"
@@ -129,7 +129,7 @@ queries:
     index_ref:
       - { index: data.tables.token.indexes.idx_token_account_status, columns: [ deleted_at, account_id, status ] }
     used_by:
-      - cap.services.token.services.revoke_by_account
+      - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
 
   - id: expire_tokens
     description: "把超过 refresh_expire_at 的活跃令牌置为 expired"
@@ -151,7 +151,7 @@ queries:
     index_ref:
       - { index: data.tables.token.indexes.idx_token_refresh_expire_at, columns: [ deleted_at, refresh_expire_at ] }
     used_by:
-      - cap.services.token.services.expire
+      - cap.services.token.services.expire.steps.expire_tokens
 
   - id: delete_expired_tokens
     description: "物理清理已过期的令牌"
@@ -169,4 +169,4 @@ queries:
     index_ref:
       - { index: data.tables.token.indexes.idx_token_refresh_expire_at, columns: [ deleted_at, refresh_expire_at ] }
     used_by:
-      - cap.services.token.services.purge_expired
+      - cap.services.token.services.purge_expired.steps.delete_expired_tokens

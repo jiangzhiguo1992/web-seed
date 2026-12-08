@@ -26,20 +26,20 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.services.activate
-      - cap.services.account.services.delete
-      - cap.services.account.services.get
-      - cap.services.account.services.suspend
-      - cap.services.account.services.update
-      - cap.services.auth.services.bind_email
-      - cap.services.auth.services.bind_password
-      - cap.services.auth.services.bind_phone
-      - cap.services.auth.services.login
-      - cap.services.token.services.issue
-      - cap.services.token.services.refresh
-      - cap.services.token.services.verify
-      - cap.services.verification.services.send
-      - cap.services.verification.services.verify
+      - cap.services.account.services.activate.steps.get_account
+      - cap.services.account.services.delete.steps.get_account
+      - cap.services.account.services.get.steps.get_account
+      - cap.services.account.services.suspend.steps.get_account
+      - cap.services.account.services.update.steps.get_account
+      - cap.services.auth.services.bind_email.steps.load_account
+      - cap.services.auth.services.bind_password.steps.load_account
+      - cap.services.auth.services.bind_phone.steps.load_account
+      - cap.services.auth.services.login.steps.load_account
+      - cap.services.token.services.issue.steps.load_account
+      - cap.services.token.services.refresh.steps.load_account
+      - cap.services.token.services.verify.steps.get_account
+      - cap.services.verification.services.send.steps.load_account
+      - cap.services.verification.services.verify.steps.load_account
 
   - id: exists_account_number
     description: "判断账号编号是否已被占用（含软删账号）"
@@ -55,7 +55,7 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.uq_account_number, columns: [ number ] }
     used_by:
-      - cap.services.account.services.create
+      - cap.services.account.services.create.steps.exists_account_number
 
   - id: list_accounts
     description: "按状态与归属筛选账号列表"
@@ -73,7 +73,7 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.idx_account_created_at_id, columns: [ deleted_at, created_at, id ] }
     used_by:
-      - cap.services.account.services.list
+      - cap.services.account.services.list.steps.list_accounts
 
   - id: create_account
     description: "创建账号并返回实体"
@@ -98,7 +98,7 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.uq_account_number, columns: [ number ] }
     used_by:
-      - cap.services.account.services.create
+      - cap.services.account.services.create.steps.create_account
 
   - id: update_account
     description: "更新账号昵称并返回更新后的实体"
@@ -117,7 +117,7 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.services.update
+      - cap.services.account.services.update.steps.update_account
 
   - id: set_account_status
     description: "设置账号状态并返回更新后的实体；用于激活与封禁"
@@ -139,8 +139,8 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.services.activate
-      - cap.services.account.services.suspend
+      - cap.services.account.services.activate.steps.set_account_status
+      - cap.services.account.services.suspend.steps.set_account_status
 
   - id: soft_delete_account
     description: "软删账号并同步 status 与 deleted_at"
@@ -162,4 +162,4 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.services.delete
+      - cap.services.account.services.delete.steps.soft_delete_account

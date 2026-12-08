@@ -30,7 +30,7 @@ queries:
     index_ref:
       - { index: data.tables.attachment.indexes.idx_attachment_owner, columns: [ deleted_at, owner_table_name, owner_id, purpose, sort, id ] }
     used_by:
-      - cap.services.attachment.services.list
+      - cap.services.attachment.services.list.steps.list_attachments
 
   - id: get_attachment
     description: "按 ID 读取附件"
@@ -46,11 +46,11 @@ queries:
     index_ref:
       - { index: data.tables.attachment.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.attachment.services.complete_upload
-      - cap.services.attachment.services.delete
-      - cap.services.attachment.services.fail_upload
-      - cap.services.attachment.services.get
-      - cap.services.attachment.services.get_download_url
+      - cap.services.attachment.services.complete_upload.steps.get_attachment
+      - cap.services.attachment.services.delete.steps.get_attachment
+      - cap.services.attachment.services.fail_upload.steps.get_attachment
+      - cap.services.attachment.services.get.steps.get_attachment
+      - cap.services.attachment.services.get_download_url.steps.get_attachment
 
   - id: create_attachment
     description: "创建附件元数据并返回实体；对象字节由客户端直传对象存储"
@@ -81,7 +81,7 @@ queries:
     index_ref:
       - { index: data.tables.attachment.indexes.uq_attachment_object_key, columns: [ object_key ] }
     used_by:
-      - cap.services.attachment.services.create_upload
+      - cap.services.attachment.services.create_upload.steps.create_attachment
 
   - id: set_attachment_status
     description: "设置附件状态并返回实体"
@@ -99,8 +99,8 @@ queries:
     index_ref:
       - { index: data.tables.attachment.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.attachment.services.complete_upload
-      - cap.services.attachment.services.fail_upload
+      - cap.services.attachment.services.complete_upload.steps.set_attachment_status
+      - cap.services.attachment.services.fail_upload.steps.set_attachment_status
 
   - id: soft_delete_attachment
     description: "软删附件并同步 status 与 deleted_at；id 为 null 时视为无替换目标"
@@ -118,8 +118,8 @@ queries:
     index_ref:
       - { index: data.tables.attachment.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.attachment.services.complete_upload
-      - cap.services.attachment.services.delete
+      - cap.services.attachment.services.complete_upload.steps.soft_delete_old
+      - cap.services.attachment.services.delete.steps.soft_delete_attachment
 
   - id: soft_delete_stale_uploads
     description: "软删超过 cutoff 仍停留在 uploading 的附件"
@@ -136,7 +136,7 @@ queries:
     index_ref:
       - { index: data.tables.attachment.indexes.idx_attachment_stale_upload, columns: [ status, created_at ] }
     used_by:
-      - cap.services.attachment.services.cleanup_stale_uploads
+      - cap.services.attachment.services.cleanup_stale_uploads.steps.soft_delete_stale
 
   - id: soft_delete_stale_failed_uploads
     description: "软删超过 cutoff 仍停留在 failure 的附件"
@@ -153,4 +153,4 @@ queries:
     index_ref:
       - { index: data.tables.attachment.indexes.idx_attachment_stale_upload, columns: [ status, created_at ] }
     used_by:
-      - cap.services.attachment.services.cleanup_stale_uploads
+      - cap.services.attachment.services.cleanup_stale_uploads.steps.soft_delete_failed

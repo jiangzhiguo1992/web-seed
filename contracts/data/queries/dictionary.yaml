@@ -28,7 +28,7 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
     used_by:
-      - cap.services.dictionary.services.list_roots
+      - cap.services.dictionary.services.list_roots.steps.list_root_dictionaries
 
   - id: list_dictionary_children
     description: "按父节点列出子节点并保持展示顺序"
@@ -46,7 +46,7 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
     used_by:
-      - cap.services.dictionary.services.list_children
+      - cap.services.dictionary.services.list_children.steps.list_dictionary_children
 
   - id: get_dictionary
     description: "按编码读取单个字典节点"
@@ -62,7 +62,7 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
-      - cap.services.dictionary.services.get
+      - cap.services.dictionary.services.get.steps.get_dictionary
 
   - id: get_dictionary_by_id
     description: "按 ID 读取字典节点；调用方判断 deleted_at"
@@ -78,12 +78,13 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.services.create
-      - cap.services.dictionary.services.delete
-      - cap.services.dictionary.services.get_by_id
-      - cap.services.dictionary.services.move
-      - cap.services.dictionary.services.set_status
-      - cap.services.dictionary.services.update
+      - cap.services.dictionary.services.create.steps.load_parent
+      - cap.services.dictionary.services.delete.steps.get_dictionary
+      - cap.services.dictionary.services.get_by_id.steps.get_dictionary
+      - cap.services.dictionary.services.move.steps.get_dictionary
+      - cap.services.dictionary.services.move.steps.load_parent
+      - cap.services.dictionary.services.set_status.steps.get_dictionary
+      - cap.services.dictionary.services.update.steps.get_dictionary
 
   - id: exists_dictionary_code
     description: "判断 code 是否已被占用（含软删行）"
@@ -99,7 +100,7 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
-      - cap.services.dictionary.services.create
+      - cap.services.dictionary.services.create.steps.exists_code
 
   - id: exists_dictionary_children
     description: "判断是否存在未软删子节点"
@@ -115,7 +116,7 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id ] }
     used_by:
-      - cap.services.dictionary.services.delete
+      - cap.services.dictionary.services.delete.steps.exists_children
 
   - id: create_dictionary
     description: "创建字典节点并返回实体"
@@ -142,7 +143,7 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
-      - cap.services.dictionary.services.create
+      - cap.services.dictionary.services.create.steps.create_dictionary
 
   - id: update_dictionary
     description: "更新字典展示字段并返回实体；code 不在此查询中修改"
@@ -164,7 +165,7 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.services.update
+      - cap.services.dictionary.services.update.steps.update_dictionary
 
   - id: set_dictionary_status
     description: "设置字典状态并返回实体"
@@ -182,7 +183,7 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.services.set_status
+      - cap.services.dictionary.services.set_status.steps.set_dictionary_status
 
   - id: soft_delete_dictionary
     description: "软删字典并同步 status 与 deleted_at"
@@ -200,7 +201,7 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.services.delete
+      - cap.services.dictionary.services.delete.steps.soft_delete_dictionary
 
   - id: move_dictionary
     description: "移动字典节点到新父节点；parent_id 为 null 表示移到顶级"
@@ -218,7 +219,7 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.services.move
+      - cap.services.dictionary.services.move.steps.move_dictionary
 
   - id: bulk_create_dictionaries
     description: "批量创建字典节点；items 是 {parent_id, code, name, color, sort, remark, extra} 的 JSON 数组"
@@ -246,4 +247,4 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
-      - cap.services.dictionary.services.import
+      - cap.services.dictionary.services.import.steps.bulk_create_dictionaries
