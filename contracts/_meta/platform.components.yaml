@@ -1,0 +1,49 @@
+# ui-kit 实际组件清单。
+
+id: meta.platform.components
+title: "ui-kit 组件清单"
+targets:
+  dir: "contracts/platform"
+  glob: "components.yaml"
+  id: "platform.components"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: platform.components
+    description: "契约 ID"
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+  - name: components
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    min_items: 1
+    unique_key: name
+    description: "ui-kit 实际导出的组件"
+    item_fields:
+      - { name: name, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9_]*$', description: "PascalCase 组件名" }
+      - { name: kind, type: _types.basics.string, required: true, enum: [ sfc, generated ], description: "sfc=src/*.vue；generated=src/generated/*.ts 导出" }
+      - { name: path, type: _types.basics.string, required: true, description: "仓库相对路径" }
+
+rules:
+  - { id: component-registry, text: "components 必须与 ui-kit 实际导出精确一致：src/*.vue 的文件名与 src/generated/*.ts 的 PascalCase export const；name 唯一且为 PascalCase；kind 与路径类型一致；path 必须存在；_widgets.renders.component 与 renders.variants 的组件必须已登记", implemented_by: [ component-registry ] }

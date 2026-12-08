@@ -1,0 +1,51 @@
+# ui-kit 实际组件清单。
+
+id: platform.components
+summary: "ui-kit 实际组件清单"
+schema_version: 1
+stability: draft
+do_not:
+  - "组件清单只登记 ui-kit 实际导出；新增/删除组件必须同步本文件"
+  - "组件 props/slots 由 _widgets.renders 与 checker 校验，不在本文件重复"
+
+components:
+  - { name: Avatar, kind: sfc, path: apps/web/packages/ui-kit/src/Avatar.vue }
+  - { name: Badge, kind: sfc, path: apps/web/packages/ui-kit/src/Badge.vue }
+  - { name: BlockButton, kind: generated, path: apps/web/packages/ui-kit/src/generated/button.ts }
+  - { name: Breadcrumb, kind: sfc, path: apps/web/packages/ui-kit/src/Breadcrumb.vue }
+  - { name: Button, kind: sfc, path: apps/web/packages/ui-kit/src/Button.vue }
+  - { name: ButtonWidget, kind: generated, path: apps/web/packages/ui-kit/src/generated/button.ts }
+  - { name: Chart, kind: sfc, path: apps/web/packages/ui-kit/src/Chart.vue }
+  - { name: CommandPalette, kind: sfc, path: apps/web/packages/ui-kit/src/CommandPalette.vue }
+  - { name: DataGrid, kind: sfc, path: apps/web/packages/ui-kit/src/DataGrid.vue }
+  - { name: DatePicker, kind: sfc, path: apps/web/packages/ui-kit/src/DatePicker.vue }
+  - { name: Dialog, kind: sfc, path: apps/web/packages/ui-kit/src/Dialog.vue }
+  - { name: Drawer, kind: sfc, path: apps/web/packages/ui-kit/src/Drawer.vue }
+  - { name: DrawerBottom, kind: generated, path: apps/web/packages/ui-kit/src/generated/panels.ts }
+  - { name: DrawerDefault, kind: generated, path: apps/web/packages/ui-kit/src/generated/panels.ts }
+  - { name: DrawerLeft, kind: generated, path: apps/web/packages/ui-kit/src/generated/panels.ts }
+  - { name: DrawerRight, kind: generated, path: apps/web/packages/ui-kit/src/generated/panels.ts }
+  - { name: DrawerWidget, kind: generated, path: apps/web/packages/ui-kit/src/generated/panels.ts }
+  - { name: DropdownMenu, kind: sfc, path: apps/web/packages/ui-kit/src/DropdownMenu.vue }
+  - { name: FlexCol, kind: generated, path: apps/web/packages/ui-kit/src/generated/flex.ts }
+  - { name: FlexColumn, kind: generated, path: apps/web/packages/ui-kit/src/generated/flex.ts }
+  - { name: FlexRow, kind: generated, path: apps/web/packages/ui-kit/src/generated/flex.ts }
+  - { name: FlexWidget, kind: generated, path: apps/web/packages/ui-kit/src/generated/flex.ts }
+  - { name: GenericWidget, kind: generated, path: apps/web/packages/ui-kit/src/generated/renderers.ts }
+  - { name: IconBlockButton, kind: generated, path: apps/web/packages/ui-kit/src/generated/button.ts }
+  - { name: IconButton, kind: generated, path: apps/web/packages/ui-kit/src/generated/button.ts }
+  - { name: Popover, kind: sfc, path: apps/web/packages/ui-kit/src/Popover.vue }
+  - { name: Progress, kind: sfc, path: apps/web/packages/ui-kit/src/Progress.vue }
+  - { name: Select, kind: sfc, path: apps/web/packages/ui-kit/src/Select.vue }
+  - { name: Spinner, kind: sfc, path: apps/web/packages/ui-kit/src/Spinner.vue }
+  - { name: Switch, kind: sfc, path: apps/web/packages/ui-kit/src/Switch.vue }
+  - { name: Table, kind: sfc, path: apps/web/packages/ui-kit/src/Table.vue }
+  - { name: TableCore, kind: sfc, path: apps/web/packages/ui-kit/src/TableCore.vue }
+  - { name: TableDefault, kind: generated, path: apps/web/packages/ui-kit/src/generated/table.ts }
+  - { name: TableList, kind: generated, path: apps/web/packages/ui-kit/src/generated/table.ts }
+  - { name: TableTree, kind: generated, path: apps/web/packages/ui-kit/src/generated/table.ts }
+  - { name: TableWidget, kind: generated, path: apps/web/packages/ui-kit/src/generated/table.ts }
+  - { name: Tabs, kind: sfc, path: apps/web/packages/ui-kit/src/Tabs.vue }
+  - { name: TextButton, kind: generated, path: apps/web/packages/ui-kit/src/generated/button.ts }
+  - { name: Toast, kind: sfc, path: apps/web/packages/ui-kit/src/Toast.vue }
+  - { name: Tooltip, kind: sfc, path: apps/web/packages/ui-kit/src/Tooltip.vue }
