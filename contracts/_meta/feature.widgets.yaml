@@ -1,0 +1,65 @@
+# 全局 widget 使用注册表；按 _widgets 的组/条目全量镜像，并汇总页面实际使用情况。
+
+id: meta.feature.widgets
+title: "全局 widget 使用注册"
+targets:
+  dir: "contracts/features"
+  glob: "widgets.yaml"
+  id: "feature.widgets"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: feature.widgets
+    description: "契约 ID"
+
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    min_items: 1
+    description: "实例级负向约束"
+
+  - name: widgets
+    type: _types.basics.any
+    required: true
+    description: "按 _widgets 一级分组组织；组内键必须与 _widgets 条目完全一致，条目承载 renders/placements/variants 与页面使用统计；结构由 widget-registry-mirror 规则逐项校验"
+
+  - name: components
+    type: _types.basics.any
+    required: true
+    description: "ui-kit 实际组件清单：每个 SFC/generated 导出组件的 kind/path/used_by；由 make gen-widget-usage 生成，widget-component-registry 校验"
+
+rules:
+  - id: widget-registry-mirror
+    text: "widgets 的组顺序、组 $description、条目顺序、条目 $description、renders、placements 与 variants 必须与 _meta/_widgets.yaml 完全一致；所有 widget 条目必须列出，包括未被页面使用的条目"
+    implemented_by: [ widget-registry-mirror ]
+  - id: widget-usage-coverage
+    text: "每个条目的 pages 必须等于实际引用该 widget 的页面集合，used_variants 必须等于实际选择过的变体集合；未使用条目两项为空列表；pages/used_variants 必须去重且可解析"
+    implemented_by: [ widget-usage-coverage ]
+  - id: widget-component-registry
+    text: "components 必须列出 ui-kit 全部 SFC 与 generated 导出组件；每个 widget renders.component 与 renders.variants 必须已在 components 登记；kind/path/used_by 必填，path 必须存在，used_by 必须指向 _widgets 条目"
+    implemented_by: [ widget-component-registry ]
+  - id: widget-render-interface
+    text: "每个 widget.props 必须由 renders.props 映射到组件 prop 或 slot；renders.props 的目标与 renders.slots 必须由 renders.component 的真实 props/slots 提供；GenericWidget 用 renders.attrs: true 接收 attrs"
+    implemented_by: [ widget-render-interface ]

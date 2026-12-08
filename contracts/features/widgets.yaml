@@ -1,0 +1,965 @@
+# 全局 widget 使用注册；由 make gen-widget-usage 从 _widgets + 页面 ui 生成。
+
+id: feature.widgets
+summary: "全局 widget 使用注册"
+schema_version: 1
+stability: draft
+do_not:
+  - "widget 定义、renders、placements 与 variants 只在 _meta/_widgets.yaml；本文件只做全量投影"
+  - "本文件由 make gen-widget-usage 生成；不要手改 pages/used_variants，改页面后重新生成"
+
+widgets:
+  page:
+    $description: "页面容器组；页面骨架见 ui 五槽位，open_page 决定弹窗形态"
+    page:
+      $description: "页面容器：默认背景、正文颜色与字体。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ ]
+      used_variants: [ ]
+      pages: [ ]
+
+  layout:
+    $description: "布局容器：区块、网格、一维排列、分隔线与分栏；只组织子 widget，不承载业务字段"
+    section:
+      $description: "区块容器；card/header/toolbar/aside/footer 是页面骨架的语义变体。"
+      renders:
+        component: GenericWidget
+        tag: section
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, card, header, toolbar, aside, nav, footer ]
+      used_variants: [ ]
+      pages: [ ]
+
+    grid:
+      $description: "网格容器；default 按容器宽度自适应列数，two/three/four 固定列数。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, two, three, four ]
+      used_variants: [ ]
+      pages: [ ]
+
+    flex:
+      $description: "一维排列容器；row/column 对应横向与纵向，col 是 column 的别名。"
+      renders:
+        component: FlexWidget
+        slots: [ default ]
+        variants:
+          col: FlexCol
+          column: FlexColumn
+          default: FlexRow
+          row: FlexRow
+      placements: [ page ]
+      variants: [ default, row, column, col, wrap, between, center, start, end ]
+      used_variants: [ column ]
+      pages:
+        - feature.pages.not_found
+
+    divider:
+      $description: "分隔线。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, vertical, dashed ]
+      used_variants: [ ]
+      pages: [ ]
+
+    splitter:
+      $description: "分栏布局。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, vertical ]
+      used_variants: [ ]
+      pages: [ ]
+
+  navigation:
+    $description: "导航元素：层级、页签、菜单、步骤与分页"
+    breadcrumb:
+      $description: "面包屑；层级导航。"
+      renders:
+        component: Breadcrumb
+        props:
+          items: "items"
+      placements: [ page ]
+      variants: [ default ]
+      used_variants: [ ]
+      pages: [ ]
+
+    navbar:
+      $description: "顶部导航栏；品牌、主导航与用户动作分区。"
+      renders:
+        component: GenericWidget
+        tag: nav
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default ]
+      used_variants: [ ]
+      pages: [ ]
+
+    sidebar:
+      $description: "侧边菜单栏；头部、导航与底部动作分区。"
+      renders:
+        component: GenericWidget
+        tag: aside
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default ]
+      used_variants: [ ]
+      pages: [ ]
+
+    menu:
+      $description: "导航菜单；default 为垂直菜单，horizontal 为水平菜单。"
+      renders:
+        component: GenericWidget
+        tag: nav
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, horizontal ]
+      used_variants: [ ]
+      pages: [ ]
+
+    page_header:
+      $description: "页头；面包屑、标题、说明与页面级动作分区。"
+      renders:
+        component: GenericWidget
+        tag: header
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default ]
+      used_variants: [ ]
+      pages: [ ]
+
+    tabs:
+      $description: "标签页；default 为底线指示，pills 为胶囊指示。"
+      renders:
+        component: Tabs
+        props:
+          tabs: "tabs"
+      placements: [ page ]
+      variants: [ default, pills ]
+      used_variants: [ ]
+      pages: [ ]
+
+    dropdown_menu:
+      $description: "下拉菜单；动作列表。"
+      renders:
+        component: DropdownMenu
+        props:
+          items: "items"
+          label: "label"
+        slots: [ trigger ]
+      placements: [ page ]
+      variants: [ default ]
+      used_variants: [ ]
+      pages: [ ]
+
+    command_palette:
+      $description: "命令面板；搜索并执行命令。"
+      renders:
+        component: CommandPalette
+        props:
+          commands: "items"
+      placements: [ page ]
+      variants: [ default ]
+      used_variants: [ ]
+      pages: [ ]
+
+    pagination:
+      $description: "分页器。"
+      renders:
+        component: GenericWidget
+        tag: nav
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default ]
+      used_variants: [ default ]
+      pages:
+        - feature.pages.account_list
+        - feature.pages.attachment_list
+        - feature.pages.dictionary_detail
+        - feature.pages.dictionary_list
+
+    steps:
+      $description: "步骤条。"
+      renders:
+        component: GenericWidget
+        tag: ol
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, vertical, dot ]
+      used_variants: [ ]
+      pages: [ ]
+
+    anchor:
+      $description: "锚点导航；跳转到当前页面的区块。"
+      renders:
+        component: GenericWidget
+        tag: nav
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, horizontal ]
+      used_variants: [ ]
+      pages: [ ]
+
+    back_top:
+      $description: "返回顶部；固定在右下角的滚动按钮。"
+      renders:
+        component: GenericWidget
+        tag: button
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, circle ]
+      used_variants: [ ]
+      pages: [ ]
+
+  input:
+    $description: "输入元素：表单、字段容器、筛选、日期选择与字段控件；placements 含 field_control 的条目是字段控件的样式配方，不参与页面放置。"
+    form:
+      $description: "表单容器；字段由共享 controls 渲染。"
+      renders:
+        component: GenericWidget
+        tag: form
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, inline, dialog ]
+      used_variants: [ default ]
+      pages:
+        - feature.pages.account_create
+        - feature.pages.account_detail
+        - feature.pages.account_security
+        - feature.pages.attachment_upload
+        - feature.pages.dictionary_create
+        - feature.pages.dictionary_detail
+        - feature.pages.dictionary_import
+        - feature.pages.login
+
+    field:
+      $description: "字段容器；标签、输入、提示与错误的排版。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, inline ]
+      used_variants: [ default ]
+      pages:
+        - feature.pages.account_detail
+
+    filters:
+      $description: "筛选条。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default ]
+      used_variants: [ default ]
+      pages:
+        - feature.pages.account_list
+
+    switch:
+      $description: "开关；两种互斥状态的切换控件，可作为页面控件或字段控件。"
+      renders:
+        component: Switch
+      placements: [ page, field_control ]
+      variants: [ default ]
+      used_variants: [ ]
+      pages: [ ]
+
+    date_picker:
+      $description: "日期选择器；按钮触发器 + 日历弹层。仅页面放置，字段日期使用 input。"
+      renders:
+        component: DatePicker
+        props:
+          max: "max"
+          min: "min"
+      placements: [ page ]
+      variants: [ default, calendar, range ]
+      used_variants: [ default ]
+      pages:
+        - feature.pages.current_account
+
+    input:
+      $description: "单行文本输入。"
+      renders:
+        component: GenericWidget
+        tag: input
+        attrs: true
+        slots: [ default ]
+      placements: [ field_control ]
+      variants: [ ]
+      used_variants: [ ]
+      pages: [ ]
+
+    textarea:
+      $description: "多行文本输入。"
+      renders:
+        component: GenericWidget
+        tag: textarea
+        attrs: true
+        slots: [ default ]
+      placements: [ field_control ]
+      variants: [ ]
+      used_variants: [ ]
+      pages: [ ]
+
+    select:
+      $description: "下拉选择。"
+      renders:
+        component: Select
+        props:
+          modelValue: "modelValue"
+          options: "options"
+      placements: [ field_control ]
+      variants: [ ]
+      used_variants: [ ]
+      pages: [ ]
+
+    combobox:
+      $description: "可搜索下拉/自动完成；输入框与弹出选项共用一个控件外观。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ field_control ]
+      variants: [ ]
+      used_variants: [ ]
+      pages: [ ]
+
+    color:
+      $description: "颜色选择器；以单个色块表达当前颜色。"
+      renders:
+        component: GenericWidget
+        tag: input
+        attrs: true
+        slots: [ default ]
+      placements: [ field_control ]
+      variants: [ ]
+      used_variants: [ ]
+      pages: [ ]
+
+    otp:
+      $description: "一次性验证码输入；分段数字框，容器负责布局，digit 负责单格。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ field_control ]
+      variants: [ ]
+      used_variants: [ ]
+      pages: [ ]
+
+    checkbox:
+      $description: "复选框。"
+      renders:
+        component: GenericWidget
+        tag: input
+        attrs: true
+        slots: [ default ]
+      placements: [ field_control ]
+      variants: [ ]
+      used_variants: [ ]
+      pages: [ ]
+
+    radio:
+      $description: "单选框。"
+      renders:
+        component: GenericWidget
+        tag: input
+        attrs: true
+        slots: [ default ]
+      placements: [ field_control ]
+      variants: [ ]
+      used_variants: [ ]
+      pages: [ ]
+
+    slider:
+      $description: "滑块。"
+      renders:
+        component: GenericWidget
+        tag: input
+        attrs: true
+        slots: [ default ]
+      placements: [ field_control ]
+      variants: [ ]
+      used_variants: [ ]
+      pages: [ ]
+
+    rate:
+      $description: "评分。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ field_control ]
+      variants: [ ]
+      used_variants: [ ]
+      pages: [ ]
+
+    transfer:
+      $description: "穿梭框。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ field_control ]
+      variants: [ ]
+      used_variants: [ ]
+      pages: [ ]
+
+    upload:
+      $description: "文件上传。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ field_control ]
+      variants: [ ]
+      used_variants: [ ]
+      pages: [ ]
+
+  display:
+    $description: "数据展示元素：表格（list 变体即列表视图）、时间线、详情（Descriptions 与 stat=Statistic）、折叠面板、轮播、静态文案、头像与状态徽标（Tag）；field_render 只保留 text / boolean / date 三个基础配方，enum 用 badge 组件展示。"
+    table:
+      $description: "数据表格。"
+      renders:
+        component: TableWidget
+        props:
+          caption: "caption"
+          density: "density"
+          empty_text: "emptyText"
+          fields: "columns"
+          row_key: "rowKey"
+          source: "rows"
+        slots: [ "*" ]
+        variants:
+          default: TableDefault
+          list: TableList
+          tree: TableTree
+      placements: [ page ]
+      variants: [ default, compact, list, tree ]
+      used_variants: [ default ]
+      pages:
+        - feature.pages.account_list
+        - feature.pages.attachment_list
+        - feature.pages.dictionary_detail
+        - feature.pages.dictionary_list
+
+    timeline:
+      $description: "时间线。"
+      renders:
+        component: GenericWidget
+        tag: ol
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, alternate ]
+      used_variants: [ ]
+      pages: [ ]
+
+    detail:
+      $description: "详情字段组。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, card, stat ]
+      used_variants: [ default ]
+      pages:
+        - feature.pages.account_detail
+        - feature.pages.account_security
+        - feature.pages.attachment_detail
+        - feature.pages.current_account
+        - feature.pages.dictionary_code_detail
+        - feature.pages.dictionary_detail
+
+    chart:
+      $description: "图表；variant 选择折线、柱状、面积或饼图。系列色是 8 色分类标度，series 最多 8 个；超过 8 个分类应聚合为“其他”或改用其他图表，不扩展为无限色板。"
+      renders:
+        component: Chart
+        props:
+          series: "series"
+          source: "series"
+          x: "labels"
+      placements: [ page ]
+      variants: [ default, line, bar, area, pie ]
+      used_variants: [ ]
+      pages: [ ]
+
+    accordion:
+      $description: "折叠面板。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, separated ]
+      used_variants: [ ]
+      pages: [ ]
+
+    carousel:
+      $description: "轮播。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, fade ]
+      used_variants: [ ]
+      pages: [ ]
+
+    avatar:
+      $description: "头像；图片或首字母占位。"
+      renders:
+        component: Avatar
+        props:
+          alt: "alt"
+          fallback: "fallback"
+          src: "src"
+      placements: [ page ]
+      variants: [ default ]
+      used_variants: [ ]
+      pages: [ ]
+
+    text:
+      $description: "默认文本；页面正文与字段展示共用。"
+      renders:
+        component: GenericWidget
+        tag: p
+        attrs: true
+        slots: [ default ]
+      placements: [ page, field_render ]
+      variants: [ default, body, body_muted ]
+      used_variants: [ body ]
+      pages:
+        - feature.pages.account_delete_confirm
+        - feature.pages.account_filter_drawer
+        - feature.pages.not_found
+
+    badge:
+      $description: "状态徽标；独立展示组件。"
+      renders:
+        component: Badge
+        props:
+          field: "slot:default"
+          text: "slot:default"
+        slots: [ default ]
+      placements: [ page, field_render ]
+      variants: [ default, success, warning, danger, info, primary, secondary, accent ]
+      used_variants: [ ]
+      pages: [ ]
+
+    boolean:
+      $description: "布尔值。"
+      renders:
+        component: GenericWidget
+        tag: span
+        attrs: true
+        slots: [ default ]
+      placements: [ field_render ]
+      variants: [ ]
+      used_variants: [ ]
+      pages: [ ]
+
+    date:
+      $description: "日期时间。"
+      renders:
+        component: GenericWidget
+        tag: span
+        attrs: true
+        slots: [ default ]
+      placements: [ field_render ]
+      variants: [ ]
+      used_variants: [ ]
+      pages: [ ]
+
+  feedback:
+    $description: "反馈与浮层：提示、加载态、进度、对话框、抽屉、浮层与悬停卡片"
+    alert:
+      $description: "内联提示。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, info, success, warning, error, forbidden ]
+      used_variants: [ error, forbidden ]
+      pages:
+        - feature.pages.account_delete_confirm
+        - feature.pages.account_detail
+
+    toast:
+      $description: "轻提示。"
+      renders:
+        component: Toast
+      placements: [ page ]
+      variants: [ default, info, success, warning, error ]
+      used_variants: [ ]
+      pages: [ ]
+
+    progress:
+      $description: "进度条；轨道与填充条。"
+      renders:
+        component: Progress
+        props:
+          value: "value"
+          variant: "variant"
+      placements: [ page ]
+      variants: [ default, success, danger ]
+      used_variants: [ default ]
+      pages:
+        - feature.pages.current_account
+
+    spinner:
+      $description: "加载指示器；尺寸由 sizes 选择。"
+      renders:
+        component: Spinner
+      placements: [ page ]
+      variants: [ default ]
+      used_variants: [ ]
+      pages: [ ]
+
+    skeleton:
+      $description: "骨架屏。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, table, detail, button ]
+      used_variants: [ detail ]
+      pages:
+        - feature.pages.account_detail
+
+    empty_state:
+      $description: "空态。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, not_found, success, error, forbidden ]
+      used_variants: [ ]
+      pages: [ ]
+
+    tooltip:
+      $description: "工具提示；短说明浮层。"
+      renders:
+        component: Tooltip
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default ]
+      used_variants: [ ]
+      pages: [ ]
+
+    popover:
+      $description: "浮层；可交互内容的锚点弹层。"
+      renders:
+        component: Popover
+        slots: [ default, trigger ]
+      placements: [ page ]
+      variants: [ default, confirm ]
+      used_variants: [ ]
+      pages: [ ]
+
+    hover_card:
+      $description: "悬停卡片。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default ]
+      used_variants: [ ]
+      pages: [ ]
+
+    dialog:
+      $description: "对话框容器。"
+      renders:
+        component: Dialog
+        slots: [ default, footer, trigger ]
+      placements: [ page ]
+      variants: [ default, modal, alert, confirm ]
+      used_variants: [ ]
+      pages: [ ]
+
+    drawer:
+      $description: "抽屉；从屏幕边缘滑入的侧面板。"
+      renders:
+        component: DrawerWidget
+        props:
+          body: "slot:default"
+          title: "title"
+          trigger_label: "triggerLabel"
+        slots: [ "*" ]
+        variants:
+          bottom: DrawerBottom
+          default: DrawerDefault
+          left: DrawerLeft
+          right: DrawerRight
+      placements: [ page ]
+      variants: [ default, left, right, bottom ]
+      used_variants: [ ]
+      pages: [ ]
+
+  action:
+    $description: "操作元素：按钮、按钮组与切换按钮"
+    button:
+      $description: "动作按钮；variant 决定语义层级，size 决定密度。"
+      renders:
+        component: ButtonWidget
+        props:
+          icon: "slot:default"
+          label: "slot:default"
+          size: "size"
+        slots: [ default ]
+        variants:
+          default:block: BlockButton
+          default:default: TextButton
+          icon:block: IconBlockButton
+          icon:default: IconButton
+      placements: [ page ]
+      variants: [ default, primary, secondary, support, accent, danger, ghost, link, icon, block ]
+      used_variants: [ danger, ghost, primary, secondary ]
+      pages:
+        - feature.pages.account_create
+        - feature.pages.account_delete_confirm
+        - feature.pages.account_detail
+        - feature.pages.account_filter_drawer
+        - feature.pages.account_list
+        - feature.pages.account_security
+        - feature.pages.attachment_detail
+        - feature.pages.attachment_list
+        - feature.pages.current_account
+        - feature.pages.dictionary_code_detail
+        - feature.pages.dictionary_detail
+        - feature.pages.dictionary_list
+        - feature.pages.login
+        - feature.pages.not_found
+
+    button_group:
+      $description: "按钮组。"
+      renders:
+        component: GenericWidget
+        tag: div
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, attached, segmented ]
+      used_variants: [ ]
+      pages: [ ]
+
+    toggle:
+      $description: "切换按钮。仅页面放置，不作为字段控件。"
+      renders:
+        component: GenericWidget
+        tag: button
+        attrs: true
+        slots: [ default ]
+      placements: [ page ]
+      variants: [ default, outline ]
+      used_variants: [ ]
+      pages: [ ]
+
+components:
+  Avatar:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/Avatar.vue
+    used_by: [ display.avatar ]
+  Badge:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/Badge.vue
+    used_by: [ display.badge ]
+  BlockButton:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/button.ts
+    used_by: [ action.button ]
+  Breadcrumb:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/Breadcrumb.vue
+    used_by: [ navigation.breadcrumb ]
+  Button:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/Button.vue
+    used_by: [ action.button ]
+  ButtonWidget:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/button.ts
+    used_by: [ action.button ]
+  Chart:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/Chart.vue
+    used_by: [ display.chart ]
+  CommandPalette:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/CommandPalette.vue
+    used_by: [ navigation.command_palette ]
+  DataGrid:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/DataGrid.vue
+    used_by: [ ]
+  DatePicker:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/DatePicker.vue
+    used_by: [ input.date_picker ]
+  Dialog:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/Dialog.vue
+    used_by: [ feedback.dialog ]
+  Drawer:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/Drawer.vue
+    used_by: [ feedback.drawer ]
+  DrawerBottom:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/panels.ts
+    used_by: [ feedback.drawer ]
+  DrawerDefault:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/panels.ts
+    used_by: [ feedback.drawer ]
+  DrawerLeft:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/panels.ts
+    used_by: [ feedback.drawer ]
+  DrawerRight:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/panels.ts
+    used_by: [ feedback.drawer ]
+  DrawerWidget:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/panels.ts
+    used_by: [ feedback.drawer ]
+  DropdownMenu:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/DropdownMenu.vue
+    used_by: [ navigation.dropdown_menu ]
+  FlexCol:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/flex.ts
+    used_by: [ layout.flex ]
+  FlexColumn:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/flex.ts
+    used_by: [ layout.flex ]
+  FlexRow:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/flex.ts
+    used_by: [ layout.flex ]
+  FlexWidget:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/flex.ts
+    used_by: [ layout.flex ]
+  GenericWidget:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/renderers.ts
+    used_by: [ action.button_group, action.toggle, display.accordion, display.boolean, display.carousel, display.date, display.detail, display.text, display.timeline, feedback.alert, feedback.empty_state, feedback.hover_card, feedback.skeleton, input.checkbox, input.color, input.combobox, input.field, input.filters, input.form, input.input, input.otp, input.radio, input.rate, input.slider, input.textarea, input.transfer, input.upload, layout.divider, layout.grid, layout.section, layout.splitter, navigation.anchor, navigation.back_top, navigation.menu, navigation.navbar, navigation.page_header, navigation.pagination, navigation.sidebar, navigation.steps, page.page ]
+  IconBlockButton:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/button.ts
+    used_by: [ action.button ]
+  IconButton:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/button.ts
+    used_by: [ action.button ]
+  Popover:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/Popover.vue
+    used_by: [ feedback.popover ]
+  Progress:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/Progress.vue
+    used_by: [ feedback.progress ]
+  Select:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/Select.vue
+    used_by: [ input.select ]
+  Spinner:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/Spinner.vue
+    used_by: [ feedback.spinner ]
+  Switch:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/Switch.vue
+    used_by: [ input.switch ]
+  Table:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/Table.vue
+    used_by: [ display.table ]
+  TableCore:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/TableCore.vue
+    used_by: [ display.table ]
+  TableDefault:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/table.ts
+    used_by: [ display.table ]
+  TableList:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/table.ts
+    used_by: [ display.table ]
+  TableTree:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/table.ts
+    used_by: [ display.table ]
+  TableWidget:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/table.ts
+    used_by: [ display.table ]
+  Tabs:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/Tabs.vue
+    used_by: [ navigation.tabs ]
+  TextButton:
+    kind: generated
+    path: apps/web/packages/ui-kit/src/generated/button.ts
+    used_by: [ action.button ]
+  Toast:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/Toast.vue
+    used_by: [ feedback.toast ]
+  Tooltip:
+    kind: sfc
+    path: apps/web/packages/ui-kit/src/Tooltip.vue
+    used_by: [ feedback.tooltip ]
