@@ -7,7 +7,6 @@ do_not:
 
 info:
   name: dictionary_list
-  summary: "字典列表页"
   clients: [ web-admin ]
   params:
     default: [ ]
@@ -84,7 +83,9 @@ sources:
 actions:
   load_list:
     summary: "加载字典列表"
-    params: [ ]
+    params:
+      - { id: offset, type: _types.customs.page_offset, nullable: false, default: 0, description: "分页偏移" }
+      - { id: limit, type: _types.customs.page_limit, nullable: false, default: 20, description: "分页上限" }
     returns:
       - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: feature.pages.dictionary_list.actions.load_list.steps.load.output.page, nullable: false, description: "动作产出 page" }
     steps:
@@ -92,8 +93,8 @@ actions:
         kind: operations
         summary: "加载字典列表"
         input:
-          - { id: offset, value: query.offset, description: "输入 offset", default: 0 }
-          - { id: limit, value: query.limit, description: "输入 limit", default: 20 }
+          - { id: offset, value: params.offset, description: "输入 offset", default: 0 }
+          - { id: limit, value: params.limit, description: "输入 limit", default: 20 }
         output:
           - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, nullable: false }
         errors: [ ]
@@ -137,7 +138,7 @@ actions:
         kind: views
         summary: "进入字典详情"
         input:
-          - { id: id, value: row.id, description: "输入 id" }
+          - { id: id, value: feature.pages.dictionary_list.actions.load_list.steps.load.output.page.items.id, description: "输入 id" }
         output: [ ]
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.dictionary_detail }
@@ -166,7 +167,7 @@ actions:
         kind: views
         summary: "进入编码详情"
         input:
-          - { id: code, value: row.code, description: "输入 code" }
+          - { id: code, value: feature.pages.dictionary_list.actions.load_list.steps.load.output.page.items.code, description: "输入 code" }
         output: [ ]
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.dictionary_code_detail }

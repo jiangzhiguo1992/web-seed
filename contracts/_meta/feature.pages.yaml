@@ -46,7 +46,6 @@ fields:
     description: "页面身份、入参/出参签名、跨页路由引用、topic 引用与初始化动作"
     fields:
       - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "页面名；必须等于文件 stem" }
-      - { name: summary, type: _types.basics.string, required: true, description: "页面标题；用于生成页面标题与文案" }
       - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9-]*$', description: "页面归属的前端 client；必须是 platform.clients 中 kind=web 且 project.yaml 对应 app 声明 routes=feature.routes 的 client" }
       - name: params
         type: _types.structures.map<_types.structures.list<_types.structures.object>>
@@ -219,7 +218,7 @@ fields:
             description: "步骤输入；operations 按 operation 参数名映射，actions 按被调用 action 参数名映射，broadcasts 传载荷，views 按目标页 params 或本页 returns 映射"
             item_fields:
               - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "输入名；operations/actions 必须等于目标参数，views 必须等于目标页签名项或本页 returns 项" }
-              - { name: value, type: _types.basics.string, required: true, pattern: '^(params\.[a-z][a-zA-Z0-9_]*(\.[a-z][a-zA-Z0-9_]*)*|feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*|(form|route\.params|row|query|device|user|page|auth|topic)\.[a-z][a-zA-Z0-9_.]*)$', description: "取值来源：动作参数/表单/路由/行/query/上下文/广播载荷，或前序 step 输出（全限定）" }
+              - { name: value, type: _types.basics.string, required: true, pattern: '^(params\.[a-z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)*|feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*|feature\.pages\.[a-z][a-z0-9_]*\.info\.params\.[a-z][a-z0-9_]*\.[a-z][a-zA-Z0-9_]*)$', description: "取值来源：当前动作 params，或本页 info.params / 前序 step 输出的全限定路径" }
               - { name: description, type: _types.basics.string, required: true, description: "输入的业务含义" }
               - { name: default, type: _types.basics.any, required: false, description: "默认值" }
           - name: output
@@ -241,7 +240,7 @@ fields:
               - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "错误码" }
               - { name: show, type: _types.basics.string, required: true, enum: [ inline, toast, field, alert, page ], description: "错误呈现方式" }
               - { name: description, type: _types.basics.string, required: true, description: "错误的业务说明" }
-              - { name: sources, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(self|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*|feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "错误来源：self、flow operation 的具体 step，或被调用页面 action 的具体 step" }
+              - { name: sources, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*|feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "错误来源：flow operation 的具体 step，或被调用页面 action 的具体 step" }
           - { name: action, type: _types.basics.string, required: false, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "kind=actions 调用的其他页面 action；必须存在于页面上，并带入其 params/returns/errors" }
           - { name: operation, type: _types.basics.string, required: false, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*$', description: "kind=operations 调用的 flow operation" }
           - { name: broadcast, type: _types.basics.string, required: false, pattern: '^feature\.topics\.broadcasts\.[a-z][a-z0-9_]*$', description: "kind=broadcasts 发送的全局 topic 全限定 ID；必须存在于 feature.topics.broadcasts" }
@@ -251,7 +250,7 @@ fields:
             description: "kind=views 的界面效果；kind 决定 target 的含义；kind=other 时用 description 表达未注册效果"
             fields:
               - { name: kind, type: _types.basics.string, required: true, enum: [ navigate, open_page, close_page, close_self, refresh, other ], description: "界面效果类型：close_self 关闭本页，close_page 关闭其他页面；other 表示尚未注册的界面效果" }
-              - { name: target, type: _types.basics.string, required: false, pattern: '^(feature\.routes\.[a-z][a-z0-9-]*\.[a-z][a-z0-9_]*|feature\.pages\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*|[a-z][a-z0-9_]*)$', description: "导航/打开/关闭的目标：navigate=route ID、open_page=page ID、close_page=page ID、refresh=source key 或 widget 全路径（从 feature.pages 开始，含全部父节点）；close_self/other 省略" }
+              - { name: target, type: _types.basics.string, required: false, pattern: '^(feature\.routes\.[a-z][a-z0-9-]*\.[a-z][a-z0-9_]*|feature\.pages\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*)$', description: "导航/打开/关闭的目标：navigate=route ID、open_page=page ID、close_page=page ID、refresh=widget 全路径（从 feature.pages 开始，含全部父节点）；close_self/other 省略" }
               - { name: description, type: _types.basics.string, required: false, min_len: 1, description: "kind=other 时必填，说明未注册效果的界面行为" }
           - name: when
             type: _types.structures.list<_types.structures.object>

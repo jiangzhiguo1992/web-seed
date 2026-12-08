@@ -7,7 +7,6 @@ do_not:
 
 info:
   name: dictionary_code_detail
-  summary: "字典编码详情页"
   clients: [ web-admin ]
   params:
     default:
@@ -73,7 +72,11 @@ actions:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, show: alert, description: "字典不存在", sources: [ 'feature.flows.dictionary.operations.get_by_code.steps.get' ] }
+          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            show: alert
+            description: "字典不存在"
+            sources:
+              - feature.flows.dictionary.operations.get_by_code.steps.get
         operation: feature.flows.dictionary.operations.get_by_code
         goto: $end
 

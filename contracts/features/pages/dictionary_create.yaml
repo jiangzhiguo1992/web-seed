@@ -7,7 +7,6 @@ do_not:
 
 info:
   name: dictionary_create
-  summary: "新建字典弹窗"
   clients: [ web-admin ]
   params:
     default: [ ]
@@ -75,19 +74,33 @@ actions:
         kind: operations
         summary: "调用创建接口"
         input:
-          - { id: parent_id, value: form.parent_id, description: "输入 parent_id" }
-          - { id: code, value: form.code, description: "输入 code" }
-          - { id: name, value: form.name, description: "输入 name" }
-          - { id: color, value: form.color, description: "输入 color" }
-          - { id: sort, value: form.sort, description: "输入 sort" }
-          - { id: remark, value: form.remark, description: "输入 remark" }
-          - { id: extra, value: form.extra, description: "输入 extra" }
+          - { id: parent_id, value: params.parent_id, description: "输入 parent_id" }
+          - { id: code, value: params.code, description: "输入 code" }
+          - { id: name, value: params.name, description: "输入 name" }
+          - { id: color, value: params.color, description: "输入 color" }
+          - { id: sort, value: params.sort, description: "输入 sort" }
+          - { id: remark, value: params.remark, description: "输入 remark" }
+          - { id: extra, value: params.extra, description: "输入 extra" }
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "新建字典节点" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, show: field, description: "字段 code", sources: [ 'feature.flows.dictionary.operations.create.steps.create' ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, show: field, description: "字段 name", sources: [ 'feature.flows.dictionary.operations.create.steps.validateDictionaryInput', 'feature.flows.dictionary.operations.create.steps.validate', 'feature.flows.dictionary.operations.create.steps.create' ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, show: field, description: "字段 parent_id", sources: [ 'feature.flows.dictionary.operations.create.steps.create' ] }
+          - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
+            show: field
+            description: "字典编码已被使用"
+            sources:
+              - feature.flows.dictionary.operations.create.steps.create
+          - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+            show: field
+            description: "字典字段不合法"
+            sources:
+              - feature.flows.dictionary.operations.create.steps.validateDictionaryInput
+              - feature.flows.dictionary.operations.create.steps.validate
+              - feature.flows.dictionary.operations.create.steps.create
+          - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+            show: field
+            description: "父节点不存在或不可用"
+            sources:
+              - feature.flows.dictionary.operations.create.steps.create
         operation: feature.flows.dictionary.operations.create
         goto: close
       - id: close
@@ -95,7 +108,7 @@ actions:
         summary: "关闭创建弹窗"
         input:
           - { id: id, value: feature.pages.dictionary_create.actions.submit.steps.call.output.dictionary.id, description: "输入 id" }
-          - { id: code, value: form.code, description: "输入 code" }
+          - { id: code, value: params.code, description: "输入 code" }
         output:
           - { id: id, type: _types.customs.id, nullable: false }
           - { id: code, type: _types.basics.string, nullable: false }

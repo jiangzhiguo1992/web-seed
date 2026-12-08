@@ -8,7 +8,6 @@ do_not:
 
 info:
   name: account_create
-  summary: "新建账号页"
   clients: [ web-admin ]
   params:
     default: [ ]
@@ -69,15 +68,32 @@ actions:
         kind: operations
         summary: "调用创建接口"
         input:
-          - { id: number, value: form.number, description: "输入 number" }
-          - { id: nickname, value: form.nickname, description: "输入 nickname" }
-          - { id: user_id, value: form.user_id, description: "输入 user_id" }
+          - { id: number, value: params.number, description: "输入 number" }
+          - { id: nickname, value: params.nickname, description: "输入 nickname" }
+          - { id: user_id, value: params.user_id, description: "输入 user_id" }
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "创建后的账号" }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, show: field, description: "字段 nickname", sources: [ 'feature.flows.account.operations.create.steps.validateForm', 'feature.flows.account.operations.create.steps.validate', 'feature.flows.account.operations.create.steps.create' ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID, show: field, description: "字段 number", sources: [ 'feature.flows.account.operations.create.steps.validateForm', 'feature.flows.account.operations.create.steps.validate', 'feature.flows.account.operations.create.steps.create' ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, show: field, description: "字段 number", sources: [ 'feature.flows.account.operations.create.steps.validate', 'feature.flows.account.operations.create.steps.create' ] }
+          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+            show: field
+            description: "昵称长度不合法"
+            sources:
+              - feature.flows.account.operations.create.steps.validateForm
+              - feature.flows.account.operations.create.steps.validate
+              - feature.flows.account.operations.create.steps.create
+          - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
+            show: field
+            description: "账号编号格式不合法"
+            sources:
+              - feature.flows.account.operations.create.steps.validateForm
+              - feature.flows.account.operations.create.steps.validate
+              - feature.flows.account.operations.create.steps.create
+          - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+            show: field
+            description: "账号编号已被使用"
+            sources:
+              - feature.flows.account.operations.create.steps.validate
+              - feature.flows.account.operations.create.steps.create
         operation: feature.flows.account.operations.create
         goto: navigate
       - id: navigate

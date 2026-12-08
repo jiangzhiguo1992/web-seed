@@ -7,7 +7,6 @@ do_not:
 
 info:
   name: account_filter_drawer
-  summary: "账号筛选抽屉"
   clients: [ web-admin ]
   params:
     default: [ ]

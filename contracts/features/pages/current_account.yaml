@@ -7,7 +7,6 @@ do_not:
 
 info:
   name: current_account
-  summary: "当前账号页"
   clients: [ web-admin ]
   params:
     default: [ ]
@@ -84,8 +83,16 @@ actions:
         output:
           - { id: account, type: data.entities.account, nullable: false }
         errors:
-          - { error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED, show: alert, description: "令牌已过期", sources: [ 'feature.flows.auth.operations.profile.steps.verify' ] }
-          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, show: alert, description: "令牌无效", sources: [ 'feature.flows.auth.operations.profile.steps.verify' ] }
+          - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
+            show: alert
+            description: "令牌已过期"
+            sources:
+              - feature.flows.auth.operations.profile.steps.verify
+          - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+            show: alert
+            description: "令牌无效"
+            sources:
+              - feature.flows.auth.operations.profile.steps.verify
         operation: feature.flows.auth.operations.profile
         goto: $end
 
@@ -95,17 +102,38 @@ actions:
     returns:
       - { id: result, type: cap.services.token.schemas.RefreshResult, value: feature.pages.current_account.actions.refresh.steps.call.output.result, nullable: false, description: "动作产出 result" }
     steps:
+      - id: read_session
+        kind: providers
+        summary: "读取本地会话中的刷新令牌"
+        input: [ ]
+        output:
+          - { id: refresh_token, type: _types.basics.string, nullable: false }
+        errors: [ ]
+        goto: call
       - id: call
         kind: operations
         summary: "调用刷新令牌接口"
         input:
-          - { id: refresh_token, value: auth.refresh_token, description: "输入 refresh_token" }
+          - { id: refresh_token, value: feature.pages.current_account.actions.refresh.steps.read_session.output.refresh_token, description: "输入 refresh_token" }
         output:
           - { id: result, type: cap.services.token.schemas.RefreshResult, nullable: false, description: "刷新后的令牌" }
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, show: alert, description: "服务端错误", sources: [ 'feature.flows.auth.operations.refresh.steps.refresh' ] }
-          - { error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED, show: toast, description: "令牌已过期", sources: [ 'feature.flows.auth.operations.refresh.steps.refresh' ] }
-          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, show: toast, description: "令牌无效", sources: [ 'feature.flows.auth.operations.refresh.steps.guard', 'feature.flows.auth.operations.refresh.steps.refresh' ] }
+          - error: platform.errors.common.errors.COMMON_INTERNAL
+            show: alert
+            description: "服务端错误"
+            sources:
+              - feature.flows.auth.operations.refresh.steps.refresh
+          - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
+            show: toast
+            description: "令牌已过期"
+            sources:
+              - feature.flows.auth.operations.refresh.steps.refresh
+          - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+            show: toast
+            description: "令牌无效"
+            sources:
+              - feature.flows.auth.operations.refresh.steps.guard
+              - feature.flows.auth.operations.refresh.steps.refresh
         operation: feature.flows.auth.operations.refresh
         goto: $end
 
@@ -114,14 +142,26 @@ actions:
     params: [ ]
     returns: [ ]
     steps:
+      - id: read_session
+        kind: providers
+        summary: "读取本地会话中的刷新令牌"
+        input: [ ]
+        output:
+          - { id: refresh_token, type: _types.basics.string, nullable: false }
+        errors: [ ]
+        goto: call
       - id: call
         kind: operations
         summary: "调用退出接口"
         input:
-          - { id: refresh_token, value: auth.refresh_token, description: "输入 refresh_token" }
+          - { id: refresh_token, value: feature.pages.current_account.actions.logout.steps.read_session.output.refresh_token, description: "输入 refresh_token" }
         output: [ ]
         errors:
-          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, show: toast, description: "令牌无效", sources: [ 'feature.flows.auth.operations.logout.steps.logout' ] }
+          - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+            show: toast
+            description: "令牌无效"
+            sources:
+              - feature.flows.auth.operations.logout.steps.logout
         operation: feature.flows.auth.operations.logout
         goto: navigate
       - id: navigate

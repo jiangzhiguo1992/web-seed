@@ -8,7 +8,6 @@ do_not:
 
 info:
   name: account_list
-  summary: "账号列表页"
   clients: [ web-admin ]
   params:
     default: [ ]
@@ -106,6 +105,8 @@ actions:
     summary: "加载账号列表"
     params:
       - { id: status, type: _types.basics.string, nullable: true, default: null, description: "状态筛选" }
+      - { id: offset, type: _types.customs.page_offset, nullable: false, default: 0, description: "分页偏移" }
+      - { id: limit, type: _types.customs.page_limit, nullable: false, default: 20, description: "分页上限" }
     returns:
       - { id: page, type: cap.services.account.schemas.AccountPage, value: feature.pages.account_list.actions.load_list.steps.load.output.page, nullable: false, description: "动作产出 page" }
     steps:
@@ -113,9 +114,9 @@ actions:
         kind: operations
         summary: "加载账号列表"
         input:
-          - { id: status, value: form.status, description: "输入 status" }
-          - { id: offset, value: query.offset, description: "输入 offset", default: 0 }
-          - { id: limit, value: query.limit, description: "输入 limit", default: 20 }
+          - { id: status, value: params.status, description: "输入 status" }
+          - { id: offset, value: params.offset, description: "输入 offset", default: 0 }
+          - { id: limit, value: params.limit, description: "输入 limit", default: 20 }
         output:
           - { id: page, type: cap.services.account.schemas.AccountPage, nullable: false }
         errors: [ ]
@@ -159,7 +160,7 @@ actions:
         kind: when
         summary: "仅待激活账号执行激活"
         input:
-          - { id: status, value: row.status, description: "输入 status" }
+          - { id: status, value: feature.pages.account_list.actions.load_list.steps.load.output.page.items.status, description: "输入 status" }
         output: [ ]
         errors: [ ]
         when:
@@ -169,12 +170,27 @@ actions:
         kind: operations
         summary: "调用激活接口"
         input:
-          - { id: id, value: row.id, description: "输入 id" }
+          - { id: id, value: feature.pages.account_list.actions.load_list.steps.load.output.page.items.id, description: "输入 id" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: toast, description: "账号已删除", sources: [ 'feature.flows.account.operations.activate.steps.guard', 'feature.flows.account.operations.activate.steps.activate' ] }
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: toast, description: "当前状态不允许该操作", sources: [ 'feature.flows.account.operations.activate.steps.guard', 'feature.flows.account.operations.activate.steps.activate' ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: toast, description: "账号不存在", sources: [ 'feature.flows.account.operations.activate.steps.guard', 'feature.flows.account.operations.activate.steps.activate' ] }
+          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            show: toast
+            description: "账号已删除"
+            sources:
+              - feature.flows.account.operations.activate.steps.guard
+              - feature.flows.account.operations.activate.steps.activate
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            show: toast
+            description: "当前状态不允许该操作"
+            sources:
+              - feature.flows.account.operations.activate.steps.guard
+              - feature.flows.account.operations.activate.steps.activate
+          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            show: toast
+            description: "账号不存在"
+            sources:
+              - feature.flows.account.operations.activate.steps.guard
+              - feature.flows.account.operations.activate.steps.activate
         operation: feature.flows.account.operations.activate
         goto: $end
 
@@ -187,13 +203,29 @@ actions:
         kind: operations
         summary: "调用删除接口"
         input:
-          - { id: id, value: row.id, description: "输入 id" }
+          - { id: id, value: feature.pages.account_list.actions.load_list.steps.load.output.page.items.id, description: "输入 id" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: toast, description: "账号已删除", sources: [ 'feature.flows.account.operations.delete.steps.delete' ] }
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: toast, description: "当前状态不允许该操作", sources: [ 'feature.flows.account.operations.delete.steps.delete' ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: toast, description: "账号不存在", sources: [ 'feature.flows.account.operations.delete.steps.delete' ] }
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, show: alert, description: "服务端错误", sources: [ 'feature.flows.account.operations.delete.steps.delete' ] }
+          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            show: toast
+            description: "账号已删除"
+            sources:
+              - feature.flows.account.operations.delete.steps.delete
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            show: toast
+            description: "当前状态不允许该操作"
+            sources:
+              - feature.flows.account.operations.delete.steps.delete
+          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            show: toast
+            description: "账号不存在"
+            sources:
+              - feature.flows.account.operations.delete.steps.delete
+          - error: platform.errors.common.errors.COMMON_INTERNAL
+            show: alert
+            description: "服务端错误"
+            sources:
+              - feature.flows.account.operations.delete.steps.delete
         operation: feature.flows.account.operations.delete
         goto: $end
 

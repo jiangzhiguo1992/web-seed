@@ -7,7 +7,6 @@ do_not:
 
 info:
   name: attachment_list
-  summary: "附件列表页"
   clients: [ web-admin ]
   params:
     default:
@@ -81,6 +80,10 @@ actions:
     summary: "加载附件列表"
     params:
       - { id: id, type: _types.customs.id, nullable: false, description: "页面参数 id" }
+      - { id: owner_table_name, type: _types.basics.string, nullable: false, default: account, description: "所属业务表" }
+      - { id: purpose, type: _types.basics.string, nullable: true, default: null, description: "附件用途" }
+      - { id: offset, type: _types.customs.page_offset, nullable: false, default: 0, description: "分页偏移" }
+      - { id: limit, type: _types.customs.page_limit, nullable: false, default: 20, description: "分页上限" }
     returns:
       - { id: page, type: cap.services.attachment.schemas.AttachmentPage, value: feature.pages.attachment_list.actions.load_list.steps.load.output.page, nullable: false, description: "动作产出 page" }
     steps:
@@ -88,11 +91,11 @@ actions:
         kind: operations
         summary: "加载附件列表"
         input:
-          - { id: owner_table_name, value: query.owner_table_name, description: "输入 owner_table_name", default: account }
+          - { id: owner_table_name, value: params.owner_table_name, description: "输入 owner_table_name", default: account }
           - { id: owner_id, value: params.id, description: "输入 owner_id" }
-          - { id: purpose, value: query.purpose, description: "输入 purpose" }
-          - { id: offset, value: query.offset, description: "输入 offset", default: 0 }
-          - { id: limit, value: query.limit, description: "输入 limit", default: 20 }
+          - { id: purpose, value: params.purpose, description: "输入 purpose" }
+          - { id: offset, value: params.offset, description: "输入 offset", default: 0 }
+          - { id: limit, value: params.limit, description: "输入 limit", default: 20 }
         output:
           - { id: page, type: cap.services.attachment.schemas.AttachmentPage, nullable: false }
         errors: [ ]
@@ -122,11 +125,19 @@ actions:
         kind: operations
         summary: "调用删除接口"
         input:
-          - { id: id, value: row.id, description: "输入 id" }
+          - { id: id, value: feature.pages.attachment_list.actions.load_list.steps.load.output.page.items.id, description: "输入 id" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: toast, description: "当前状态不允许该操作", sources: [ 'feature.flows.attachment.operations.delete.steps.delete' ] }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: toast, description: "附件不存在", sources: [ 'feature.flows.attachment.operations.delete.steps.delete' ] }
+          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+            show: toast
+            description: "当前状态不允许该操作"
+            sources:
+              - feature.flows.attachment.operations.delete.steps.delete
+          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+            show: toast
+            description: "附件不存在"
+            sources:
+              - feature.flows.attachment.operations.delete.steps.delete
         operation: feature.flows.attachment.operations.delete
         goto: refresh
       - id: refresh
@@ -135,7 +146,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: refresh, target: list }
+        views: { kind: refresh, target: feature.pages.attachment_list.ui.body.attachment_table }
         goto: $end
 
   open_detail:
@@ -147,7 +158,7 @@ actions:
         kind: views
         summary: "进入附件详情"
         input:
-          - { id: id, value: row.id, description: "输入 id" }
+          - { id: id, value: feature.pages.attachment_list.actions.load_list.steps.load.output.page.items.id, description: "输入 id" }
         output: [ ]
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.attachment_detail }

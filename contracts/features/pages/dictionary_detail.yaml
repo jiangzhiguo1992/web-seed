@@ -7,7 +7,6 @@ do_not:
 
 info:
   name: dictionary_detail
-  summary: "字典详情页"
   clients: [ web-admin ]
   params:
     default:
@@ -151,7 +150,11 @@ actions:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, show: alert, description: "字典不存在", sources: [ 'feature.flows.dictionary.operations.get.steps.get' ] }
+          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            show: alert
+            description: "字典不存在"
+            sources:
+              - feature.flows.dictionary.operations.get.steps.get
         operation: feature.flows.dictionary.operations.get
         goto: $end
 
@@ -159,6 +162,8 @@ actions:
     summary: "加载子节点"
     params:
       - { id: id, type: _types.customs.id, nullable: false, description: "页面参数 id" }
+      - { id: offset, type: _types.customs.page_offset, nullable: false, default: 0, description: "分页偏移" }
+      - { id: limit, type: _types.customs.page_limit, nullable: false, default: 20, description: "分页上限" }
     returns:
       - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: feature.pages.dictionary_detail.actions.load_children.steps.load.output.page, nullable: false, description: "动作产出 page" }
     steps:
@@ -167,8 +172,8 @@ actions:
         summary: "加载子节点"
         input:
           - { id: parent_id, value: params.id, description: "输入 parent_id" }
-          - { id: offset, value: query.offset, description: "输入 offset", default: 0 }
-          - { id: limit, value: query.limit, description: "输入 limit", default: 20 }
+          - { id: offset, value: params.offset, description: "输入 offset", default: 0 }
+          - { id: limit, value: params.limit, description: "输入 limit", default: 20 }
         output:
           - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, nullable: false }
         errors: [ ]
@@ -190,17 +195,27 @@ actions:
         kind: operations
         summary: "调用更新接口"
         input:
-          - { id: id, value: route.params.id, description: "输入 id" }
-          - { id: name, value: form.name, description: "输入 name" }
-          - { id: color, value: form.color, description: "输入 color" }
-          - { id: sort, value: form.sort, description: "输入 sort" }
-          - { id: remark, value: form.remark, description: "输入 remark" }
-          - { id: extra, value: form.extra, description: "输入 extra" }
+          - { id: id, value: feature.pages.dictionary_detail.info.params.default.id, description: "输入 id" }
+          - { id: name, value: params.name, description: "输入 name" }
+          - { id: color, value: params.color, description: "输入 color" }
+          - { id: sort, value: params.sort, description: "输入 sort" }
+          - { id: remark, value: params.remark, description: "输入 remark" }
+          - { id: extra, value: params.extra, description: "输入 extra" }
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "更新后的字典节点" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, show: field, description: "字段 name", sources: [ 'feature.flows.dictionary.operations.update.steps.validateDictionaryInput', 'feature.flows.dictionary.operations.update.steps.validate', 'feature.flows.dictionary.operations.update.steps.update' ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, show: alert, description: "字典不存在", sources: [ 'feature.flows.dictionary.operations.update.steps.update' ] }
+          - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+            show: field
+            description: "字典字段不合法"
+            sources:
+              - feature.flows.dictionary.operations.update.steps.validateDictionaryInput
+              - feature.flows.dictionary.operations.update.steps.validate
+              - feature.flows.dictionary.operations.update.steps.update
+          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            show: alert
+            description: "字典不存在"
+            sources:
+              - feature.flows.dictionary.operations.update.steps.update
         operation: feature.flows.dictionary.operations.update
         goto: refresh_detail
       - id: refresh_detail
@@ -209,7 +224,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: refresh, target: detail }
+        views: { kind: refresh, target: feature.pages.dictionary_detail.ui.body.detail_widget }
         goto: refresh_children
       - id: refresh_children
         kind: views
@@ -217,7 +232,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: refresh, target: children }
+        views: { kind: refresh, target: feature.pages.dictionary_detail.ui.body.children_table }
         goto: $end
 
   move:
@@ -231,13 +246,21 @@ actions:
         kind: operations
         summary: "调用移动接口"
         input:
-          - { id: id, value: route.params.id, description: "输入 id" }
-          - { id: parent_id, value: form.parent_id, description: "输入 parent_id" }
+          - { id: id, value: feature.pages.dictionary_detail.info.params.default.id, description: "输入 id" }
+          - { id: parent_id, value: params.parent_id, description: "输入 parent_id" }
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "移动后的字典节点" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, show: alert, description: "字典不存在", sources: [ 'feature.flows.dictionary.operations.move.steps.move' ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, show: field, description: "字段 parent_id", sources: [ 'feature.flows.dictionary.operations.move.steps.move' ] }
+          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            show: alert
+            description: "字典不存在"
+            sources:
+              - feature.flows.dictionary.operations.move.steps.move
+          - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+            show: field
+            description: "父节点不存在或不可用"
+            sources:
+              - feature.flows.dictionary.operations.move.steps.move
         operation: feature.flows.dictionary.operations.move
         goto: refresh_detail
       - id: refresh_detail
@@ -246,7 +269,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: refresh, target: detail }
+        views: { kind: refresh, target: feature.pages.dictionary_detail.ui.body.detail_widget }
         goto: refresh_children
       - id: refresh_children
         kind: views
@@ -254,7 +277,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: refresh, target: children }
+        views: { kind: refresh, target: feature.pages.dictionary_detail.ui.body.children_table }
         goto: $end
 
   set_status:
@@ -268,13 +291,21 @@ actions:
         kind: operations
         summary: "调用状态切换接口"
         input:
-          - { id: id, value: route.params.id, description: "输入 id" }
-          - { id: status, value: form.status, description: "输入 status" }
+          - { id: id, value: feature.pages.dictionary_detail.info.params.default.id, description: "输入 id" }
+          - { id: status, value: params.status, description: "输入 status" }
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "切换状态后的字典节点" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION, show: inline, description: "当前状态不允许该操作", sources: [ 'feature.flows.dictionary.operations.set_status.steps.set_status' ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, show: alert, description: "字典不存在", sources: [ 'feature.flows.dictionary.operations.set_status.steps.set_status' ] }
+          - error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
+            show: inline
+            description: "当前状态不允许该操作"
+            sources:
+              - feature.flows.dictionary.operations.set_status.steps.set_status
+          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            show: alert
+            description: "字典不存在"
+            sources:
+              - feature.flows.dictionary.operations.set_status.steps.set_status
         operation: feature.flows.dictionary.operations.set_status
         goto: refresh_detail
       - id: refresh_detail
@@ -283,7 +314,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: refresh, target: detail }
+        views: { kind: refresh, target: feature.pages.dictionary_detail.ui.body.detail_widget }
         goto: refresh_children
       - id: refresh_children
         kind: views
@@ -291,7 +322,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: refresh, target: children }
+        views: { kind: refresh, target: feature.pages.dictionary_detail.ui.body.children_table }
         goto: $end
 
   delete:
@@ -303,11 +334,19 @@ actions:
         kind: operations
         summary: "调用删除接口"
         input:
-          - { id: id, value: route.params.id, description: "输入 id" }
+          - { id: id, value: feature.pages.dictionary_detail.info.params.default.id, description: "输入 id" }
         output: [ ]
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN, show: inline, description: "字典存在子节点，不能删除", sources: [ 'feature.flows.dictionary.operations.delete.steps.delete' ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, show: alert, description: "字典不存在", sources: [ 'feature.flows.dictionary.operations.delete.steps.delete' ] }
+          - error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
+            show: inline
+            description: "字典存在子节点，不能删除"
+            sources:
+              - feature.flows.dictionary.operations.delete.steps.delete
+          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            show: alert
+            description: "字典不存在"
+            sources:
+              - feature.flows.dictionary.operations.delete.steps.delete
         operation: feature.flows.dictionary.operations.delete
         goto: navigate
       - id: navigate

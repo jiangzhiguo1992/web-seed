@@ -7,7 +7,6 @@ do_not:
 
 info:
   name: attachment_upload
-  summary: "附件上传弹窗"
   clients: [ web-admin ]
   params:
     default: [ ]
@@ -77,22 +76,37 @@ actions:
         kind: operations
         summary: "调用创建上传接口"
         input:
-          - { id: owner_table_name, value: form.owner_table_name, description: "输入 owner_table_name" }
-          - { id: owner_id, value: form.owner_id, description: "输入 owner_id" }
-          - { id: purpose, value: form.purpose, description: "输入 purpose" }
-          - { id: sort, value: form.sort, description: "输入 sort" }
-          - { id: original_name, value: form.original_name, description: "输入 original_name" }
-          - { id: content_type, value: form.content_type, description: "输入 content_type" }
-          - { id: size_bytes, value: form.size_bytes, description: "输入 size_bytes" }
-          - { id: sha256, value: form.sha256, description: "输入 sha256" }
-          - { id: visibility, value: form.visibility, description: "输入 visibility" }
-          - { id: replaces_id, value: form.replaces_id, description: "输入 replaces_id" }
+          - { id: owner_table_name, value: params.owner_table_name, description: "输入 owner_table_name" }
+          - { id: owner_id, value: params.owner_id, description: "输入 owner_id" }
+          - { id: purpose, value: params.purpose, description: "输入 purpose" }
+          - { id: sort, value: params.sort, description: "输入 sort" }
+          - { id: original_name, value: params.original_name, description: "输入 original_name" }
+          - { id: content_type, value: params.content_type, description: "输入 content_type" }
+          - { id: size_bytes, value: params.size_bytes, description: "输入 size_bytes" }
+          - { id: sha256, value: params.sha256, description: "输入 sha256" }
+          - { id: visibility, value: params.visibility, description: "输入 visibility" }
+          - { id: replaces_id, value: params.replaces_id, description: "输入 replaces_id" }
         output:
           - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, nullable: false, description: "上传票据" }
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, show: field, description: "字段 original_name", sources: [ 'feature.flows.attachment.operations.create_upload.steps.validateUploadMetadata', 'feature.flows.attachment.operations.create_upload.steps.validate', 'feature.flows.attachment.operations.create_upload.steps.create' ] }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, show: inline, description: "对象 key 已被占用", sources: [ 'feature.flows.attachment.operations.create_upload.steps.validate', 'feature.flows.attachment.operations.create_upload.steps.create' ] }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, show: field, description: "字段 owner_id", sources: [ 'feature.flows.attachment.operations.create_upload.steps.create' ] }
+          - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
+            show: field
+            description: "附件字段不合法"
+            sources:
+              - feature.flows.attachment.operations.create_upload.steps.validateUploadMetadata
+              - feature.flows.attachment.operations.create_upload.steps.validate
+              - feature.flows.attachment.operations.create_upload.steps.create
+          - error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
+            show: inline
+            description: "对象 key 已被占用"
+            sources:
+              - feature.flows.attachment.operations.create_upload.steps.validate
+              - feature.flows.attachment.operations.create_upload.steps.create
+          - error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
+            show: field
+            description: "附件所有者不存在或不可用"
+            sources:
+              - feature.flows.attachment.operations.create_upload.steps.create
         operation: feature.flows.attachment.operations.create_upload
         goto: close
       - id: close

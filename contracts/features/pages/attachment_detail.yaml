@@ -7,7 +7,6 @@ do_not:
 
 info:
   name: attachment_detail
-  summary: "附件详情页"
   clients: [ web-admin ]
   params:
     default:
@@ -105,7 +104,11 @@ actions:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false }
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: alert, description: "附件不存在", sources: [ 'feature.flows.attachment.operations.get.steps.get' ] }
+          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+            show: alert
+            description: "附件不存在"
+            sources:
+              - feature.flows.attachment.operations.get.steps.get
         operation: feature.flows.attachment.operations.get
         goto: $end
 
@@ -124,8 +127,16 @@ actions:
         output:
           - { id: signed, type: cap.services.attachment.schemas.SignedURL, nullable: false }
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: toast, description: "当前状态不允许该操作", sources: [ 'feature.flows.attachment.operations.download.steps.download' ] }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: alert, description: "附件不存在", sources: [ 'feature.flows.attachment.operations.download.steps.download' ] }
+          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+            show: toast
+            description: "当前状态不允许该操作"
+            sources:
+              - feature.flows.attachment.operations.download.steps.download
+          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+            show: alert
+            description: "附件不存在"
+            sources:
+              - feature.flows.attachment.operations.download.steps.download
         operation: feature.flows.attachment.operations.download
         goto: $end
 
@@ -139,13 +150,26 @@ actions:
         kind: operations
         summary: "调用完成上传接口"
         input:
-          - { id: id, value: route.params.id, description: "输入 id" }
+          - { id: id, value: feature.pages.attachment_detail.info.params.default.id, description: "输入 id" }
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "完成后的附件" }
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: inline, description: "当前状态不允许该操作", sources: [ 'feature.flows.attachment.operations.complete.steps.complete' ] }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, show: inline, description: "附件字段不合法", sources: [ 'feature.flows.attachment.operations.complete.steps.complete' ] }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: alert, description: "附件不存在", sources: [ 'feature.flows.attachment.operations.complete.steps.complete' ] }
+          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+            show: inline
+            description: "当前状态不允许该操作"
+            sources:
+              - feature.flows.attachment.operations.complete.steps.complete
+          - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
+            show: inline
+            description: "附件字段不合法"
+            sources:
+              - feature.flows.attachment.operations.complete.steps.complete
+          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+            show: alert
+            description: "附件不存在"
+            sources:
+              - feature.flows.attachment.operations.complete.steps.load
+              - feature.flows.attachment.operations.complete.steps.complete
         operation: feature.flows.attachment.operations.complete
         goto: refresh_detail
       - id: refresh_detail
@@ -154,7 +178,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: refresh, target: detail }
+        views: { kind: refresh, target: feature.pages.attachment_detail.ui.body.detail_widget }
         goto: refresh_download
       - id: refresh_download
         kind: views
@@ -162,7 +186,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: refresh, target: download }
+        views: { kind: refresh, target: feature.pages.attachment_detail.ui.body.download_widget }
         goto: $end
 
   fail:
@@ -175,12 +199,20 @@ actions:
         kind: operations
         summary: "调用失败标记接口"
         input:
-          - { id: id, value: route.params.id, description: "输入 id" }
+          - { id: id, value: feature.pages.attachment_detail.info.params.default.id, description: "输入 id" }
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "标记失败后的附件" }
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: inline, description: "当前状态不允许该操作", sources: [ 'feature.flows.attachment.operations.fail.steps.fail' ] }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: alert, description: "附件不存在", sources: [ 'feature.flows.attachment.operations.fail.steps.fail' ] }
+          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+            show: inline
+            description: "当前状态不允许该操作"
+            sources:
+              - feature.flows.attachment.operations.fail.steps.fail
+          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+            show: alert
+            description: "附件不存在"
+            sources:
+              - feature.flows.attachment.operations.fail.steps.fail
         operation: feature.flows.attachment.operations.fail
         goto: refresh_detail
       - id: refresh_detail
@@ -189,7 +221,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: refresh, target: detail }
+        views: { kind: refresh, target: feature.pages.attachment_detail.ui.body.detail_widget }
         goto: refresh_download
       - id: refresh_download
         kind: views
@@ -197,7 +229,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: refresh, target: download }
+        views: { kind: refresh, target: feature.pages.attachment_detail.ui.body.download_widget }
         goto: $end
 
   delete:
@@ -209,18 +241,26 @@ actions:
         kind: operations
         summary: "调用删除接口"
         input:
-          - { id: id, value: route.params.id, description: "输入 id" }
+          - { id: id, value: feature.pages.attachment_detail.info.params.default.id, description: "输入 id" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: inline, description: "当前状态不允许该操作", sources: [ 'feature.flows.attachment.operations.delete.steps.delete' ] }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: alert, description: "附件不存在", sources: [ 'feature.flows.attachment.operations.delete.steps.delete' ] }
+          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+            show: inline
+            description: "当前状态不允许该操作"
+            sources:
+              - feature.flows.attachment.operations.delete.steps.delete
+          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+            show: alert
+            description: "附件不存在"
+            sources:
+              - feature.flows.attachment.operations.delete.steps.delete
         operation: feature.flows.attachment.operations.delete
         goto: navigate
       - id: navigate
         kind: views
         summary: "返回附件列表"
         input:
-          - { id: id, value: page.detail.owner_id, description: "输入 id" }
+          - { id: id, value: feature.pages.attachment_detail.actions.load_detail.steps.load.output.attachment.owner_id, description: "输入 id" }
         output: [ ]
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.attachment_list }
