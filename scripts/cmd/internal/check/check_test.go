@@ -2073,9 +2073,14 @@ func TestEnumUsedByShape(t *testing.T) {
 		t.Fatalf("file-level service ID must not be accepted as used_by: %v", c.errs)
 	}
 	c.errs = nil
-	c.validateValue([]any{"cap.services.verification.services.verify"}, usedBy, "enums[].used_by")
+	c.validateValue([]any{"cap.services.verification.services.verify.steps.check"}, usedBy, "enums[].used_by")
 	if len(c.errs) != 0 {
-		t.Fatalf("specific service item rejected as used_by: %v", c.errs)
+		t.Fatalf("specific service step rejected as used_by: %v", c.errs)
+	}
+	c.errs = nil
+	c.validateValue([]any{"cap.services.verification.services.verify"}, usedBy, "enums[].used_by")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.pattern]") {
+		t.Fatalf("service item without step must not be accepted as used_by: %v", c.errs)
 	}
 }
 
@@ -4309,4 +4314,47 @@ func TestEnumLifecycleBidirectionalMismatch(t *testing.T) {
 	doc["lifecycles"] = []any{"cap.lifecycles.a", "cap.lifecycles.b"}
 	checkEnumLifecycles(c, "x.yaml", 0, "data.enums.x.enums.e", doc, usage)
 	mustContainRule(t, c.errs, "lifecycle-enum-ref")
+}
+
+func TestEnumUsagesRecordsLifecycleRef(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
+enum: data.enums.x.enums.status
+`)
+	usages := (&Checker{root: root}).enumUsages()
+	if !usages["data.enums.x.enums.status"].lifecycles["cap.lifecycles.x"] {
+		t.Fatalf("lifecycle enum ref not recorded: %#v", usages)
+	}
+}
+
+func TestEnumLifecycleEmptyFileReported(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
+enum: data.enums.x.enums.status
+`)
+	usage := (&Checker{root: root}).enumUsages()["data.enums.x.enums.status"]
+	c := &Checker{}
+	checkEnumLifecycles(c, "data/enums/x.yaml", 0, "data.enums.x.enums.status", map[string]any{"lifecycles": []any{}}, usage)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "lifecycles must be [cap.lifecycles.x]") {
+		t.Fatalf("empty lifecycles not reported: %v", c.errs)
+	}
+}
+
+func TestEnumLifecyclesMissingFieldRejected(t *testing.T) {
+	schema := loadEnumSchemaForTest(t)
+	enums, ok := contractspec.FindField(schema.Fields, "enums")
+	if !ok {
+		t.Fatal("enums field missing in meta")
+	}
+	item := map[string]any{
+		"id": "x_status", "description": "x",
+		"go_type": "XStatus", "ts_type": "XStatus",
+		"values":  []any{map[string]any{"value": "active", "code": 0, "description": "x"}},
+		"used_by": []any{"data.entities.x"},
+	}
+	c := &Checker{}
+	c.validateValue([]any{item}, enums, "enums")
+	if !strings.Contains(strings.Join(c.errs, "\n"), `missing required field "lifecycles"`) {
+		t.Fatalf("missing lifecycles not rejected: %v", c.errs)
+	}
 }

@@ -20,8 +20,12 @@ func TestBuildExpandsKindClosure(t *testing.T) {
 	}
 	write("contracts/features/flows/x.yaml", `id: feature.flows.x
 summary: "x"
-pipelines:
-  - { id: main, summary: "main", path: [ create ] }
+info:
+  clients: [ web ]
+  pages: [ feature.pages.x ]
+  protocols: [ cap.protocols.http.x.paths./x.post ]
+  pipelines:
+    - { id: main, summary: "main", path: [ create ] }
 operations:
   - id: create
     summary: "create"

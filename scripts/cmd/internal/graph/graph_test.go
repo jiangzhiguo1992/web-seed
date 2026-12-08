@@ -169,7 +169,7 @@ func TestCompute(t *testing.T) {
 	if got := snap.Entities["data.entities.e2"].IncludedBy; len(got) != 1 || got[0].Entity != "data.entities.e1" || got[0].Cardinality != "one_to_one" {
 		t.Fatalf("entity e2 included_by = %v", got)
 	}
-	if got := snap.Queries["data.queries.q.queries.get_a"]; len(got) != 1 || got[0] != "cap.services.x.services.get" {
+	if got := snap.Queries["data.queries.q.queries.get_a"]; len(got) != 1 || got[0] != "cap.services.x.services.get.steps.load" {
 		t.Fatalf("query get_a used_by = %v", got)
 	}
 }

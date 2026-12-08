@@ -42,13 +42,13 @@ flows:
                 operation: feature.flows.account.operations.browse
                 params:
                   - name: limit
-                    from: query.limit
+                    from: params.limit
                     default: 20
                   - name: offset
-                    from: query.offset
+                    from: params.offset
                     default: 0
                   - name: status
-                    from: form.status
+                    from: params.status
         apis:
           - id: cap.protocols.http.account.paths./admin.get
             method: GET
@@ -104,11 +104,11 @@ flows:
                 operation: feature.flows.account.operations.create
                 params:
                   - name: nickname
-                    from: form.nickname
+                    from: params.nickname
                   - name: number
-                    from: form.number
+                    from: params.number
                   - name: user_id
-                    from: form.user_id
+                    from: params.user_id
             effects:
               - effect: navigate
                 route: feature.routes.web-admin.account_detail
@@ -406,9 +406,9 @@ flows:
                 operation: feature.flows.account.operations.update
                 params:
                   - name: id
-                    from: route.params.id
+                    from: feature.pages.account_detail.info.params.default.id
                   - name: nickname
-                    from: form.nickname
+                    from: params.nickname
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: alert
@@ -590,7 +590,7 @@ flows:
                 operation: feature.flows.account.operations.activate
                 params:
                   - name: id
-                    from: route.params.id
+                    from: feature.pages.account_detail.info.params.default.id
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: alert
@@ -605,7 +605,7 @@ flows:
                 operation: feature.flows.account.operations.activate
                 params:
                   - name: id
-                    from: row.id
+                    from: feature.pages.account_list.actions.load_list.steps.load.output.page.items.id
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: toast
@@ -735,9 +735,9 @@ flows:
                 operation: feature.flows.account.operations.suspend
                 params:
                   - name: id
-                    from: route.params.id
+                    from: feature.pages.account_detail.info.params.default.id
                   - name: reason
-                    from: form.reason
+                    from: params.reason
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: alert
@@ -865,7 +865,7 @@ flows:
                 operation: feature.flows.account.operations.delete
                 params:
                   - name: id
-                    from: route.params.id
+                    from: feature.pages.account_delete_confirm.info.params.default.id
             effects:
               - effect: close_self
             on_error:
@@ -884,7 +884,7 @@ flows:
                 operation: feature.flows.account.operations.delete
                 params:
                   - name: id
-                    from: route.params.id
+                    from: feature.pages.account_detail.info.params.default.id
             effects:
               - effect: navigate
                 route: feature.routes.web-admin.account_list
@@ -904,7 +904,7 @@ flows:
                 operation: feature.flows.account.operations.delete
                 params:
                   - name: id
-                    from: row.id
+                    from: feature.pages.account_list.actions.load_list.steps.load.output.page.items.id
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: toast
@@ -1261,18 +1261,18 @@ flows:
                 operation: feature.flows.attachment.operations.list
                 params:
                   - name: limit
-                    from: query.limit
+                    from: params.limit
                     default: 20
                   - name: offset
-                    from: query.offset
+                    from: params.offset
                     default: 0
                   - name: owner_id
                     from: params.id
                   - name: owner_table_name
-                    from: query.owner_table_name
+                    from: params.owner_table_name
                     default: account
                   - name: purpose
-                    from: query.purpose
+                    from: params.purpose
         apis:
           - id: cap.protocols.http.attachment.paths./admin.get
             method: GET
@@ -1305,6 +1305,7 @@ flows:
               - cap.services.attachment.services.delete.steps.check
               - cap.services.attachment.services.get.steps.check
               - cap.services.attachment.services.list.steps.paginate
+              - feature.flows.attachment.operations.complete.steps.load
               - feature.flows.attachment.operations.delete.steps.delete
               - feature.flows.attachment.operations.get.steps.get
               - feature.flows.attachment.operations.list.steps.list
@@ -1367,6 +1368,7 @@ flows:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
             used_by:
+              - feature.flows.attachment.operations.complete.steps.load
               - feature.flows.attachment.operations.complete.steps.validateAttachmentId
               - feature.flows.attachment.operations.delete.steps.validateAttachmentId
               - feature.flows.attachment.operations.download.steps.validateAttachmentId
@@ -1378,6 +1380,7 @@ flows:
               - cap.services.attachment.services.delete.steps.check
               - cap.services.attachment.services.get.steps.check
               - cap.services.attachment.services.list.steps.paginate
+              - feature.flows.attachment.operations.complete.steps.load
               - feature.flows.attachment.operations.delete.steps.delete
               - feature.flows.attachment.operations.get.steps.get
               - feature.flows.attachment.operations.list.steps.list
@@ -1409,25 +1412,25 @@ flows:
                 operation: feature.flows.attachment.operations.create_upload
                 params:
                   - name: content_type
-                    from: form.content_type
+                    from: params.content_type
                   - name: original_name
-                    from: form.original_name
+                    from: params.original_name
                   - name: owner_id
-                    from: form.owner_id
+                    from: params.owner_id
                   - name: owner_table_name
-                    from: form.owner_table_name
+                    from: params.owner_table_name
                   - name: purpose
-                    from: form.purpose
+                    from: params.purpose
                   - name: replaces_id
-                    from: form.replaces_id
+                    from: params.replaces_id
                   - name: sha256
-                    from: form.sha256
+                    from: params.sha256
                   - name: size_bytes
-                    from: form.size_bytes
+                    from: params.size_bytes
                   - name: sort
-                    from: form.sort
+                    from: params.sort
                   - name: visibility
-                    from: form.visibility
+                    from: params.visibility
             effects:
               - effect: close_self
             on_error:
@@ -1594,14 +1597,14 @@ flows:
                 operation: feature.flows.attachment.operations.complete
                 params:
                   - name: id
-                    from: route.params.id
+                    from: feature.pages.attachment_detail.info.params.default.id
             effects:
               - effect: refresh
                 sources:
-                  - detail
+                  - feature.pages.attachment_detail.ui.body.detail_widget
               - effect: refresh
                 sources:
-                  - download
+                  - feature.pages.attachment_detail.ui.body.download_widget
             on_error:
               - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
                 ui: inline
@@ -1693,11 +1696,22 @@ flows:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
             used_by:
+              - feature.flows.attachment.operations.complete.steps.load
               - feature.flows.attachment.operations.complete.steps.validateAttachmentId
               - feature.flows.attachment.operations.delete.steps.validateAttachmentId
               - feature.flows.attachment.operations.download.steps.validateAttachmentId
               - feature.flows.attachment.operations.fail.steps.validateAttachmentId
               - feature.flows.attachment.operations.get.steps.validateAttachmentId
+          - id: feature.flows.attachment.rules.visible_only
+            summary: 附件读取只返回未删除记录
+            used_by:
+              - cap.services.attachment.services.delete.steps.check
+              - cap.services.attachment.services.get.steps.check
+              - cap.services.attachment.services.list.steps.paginate
+              - feature.flows.attachment.operations.complete.steps.load
+              - feature.flows.attachment.operations.delete.steps.delete
+              - feature.flows.attachment.operations.get.steps.get
+              - feature.flows.attachment.operations.list.steps.list
           - id: feature.flows.attachment.rules.complete_requires_uploading
             summary: 只有 uploading 状态的附件可以完成上传
             used_by:
@@ -1710,6 +1724,19 @@ flows:
               - rule: feature.flows.attachment.rules.attachment_id_format
                 implemented_by:
                   - self
+          - id: load
+            kind: frontend
+            rules:
+              - rule: feature.flows.attachment.rules.attachment_id_format
+                implemented_by:
+                  - feature.flows.attachment.operations.get.steps.validateAttachmentId
+              - rule: feature.flows.attachment.rules.visible_only
+                implemented_by:
+                  - feature.flows.attachment.operations.get.steps.get
+            errors:
+              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                sources:
+                  - feature.flows.attachment.operations.get.steps.get
           - id: complete
             kind: backend
             protocol: cap.protocols.http.attachment.paths./admin/{id}/complete.post
@@ -1782,6 +1809,7 @@ flows:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
             used_by:
+              - feature.flows.attachment.operations.complete.steps.load
               - feature.flows.attachment.operations.complete.steps.validateAttachmentId
               - feature.flows.attachment.operations.delete.steps.validateAttachmentId
               - feature.flows.attachment.operations.download.steps.validateAttachmentId
@@ -1823,7 +1851,7 @@ flows:
                 operation: feature.flows.attachment.operations.delete
                 params:
                   - name: id
-                    from: route.params.id
+                    from: feature.pages.attachment_detail.info.params.default.id
             effects:
               - effect: navigate
                 route: feature.routes.web-admin.attachment_list
@@ -1839,11 +1867,11 @@ flows:
                 operation: feature.flows.attachment.operations.delete
                 params:
                   - name: id
-                    from: row.id
+                    from: feature.pages.attachment_list.actions.load_list.steps.load.output.page.items.id
             effects:
               - effect: refresh
                 sources:
-                  - list
+                  - feature.pages.attachment_list.ui.body.attachment_table
             on_error:
               - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
                 ui: toast
@@ -1900,6 +1928,7 @@ flows:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
             used_by:
+              - feature.flows.attachment.operations.complete.steps.load
               - feature.flows.attachment.operations.complete.steps.validateAttachmentId
               - feature.flows.attachment.operations.delete.steps.validateAttachmentId
               - feature.flows.attachment.operations.download.steps.validateAttachmentId
@@ -1911,6 +1940,7 @@ flows:
               - cap.services.attachment.services.delete.steps.check
               - cap.services.attachment.services.get.steps.check
               - cap.services.attachment.services.list.steps.paginate
+              - feature.flows.attachment.operations.complete.steps.load
               - feature.flows.attachment.operations.delete.steps.delete
               - feature.flows.attachment.operations.get.steps.get
               - feature.flows.attachment.operations.list.steps.list
@@ -1945,14 +1975,14 @@ flows:
                 operation: feature.flows.attachment.operations.fail
                 params:
                   - name: id
-                    from: route.params.id
+                    from: feature.pages.attachment_detail.info.params.default.id
             effects:
               - effect: refresh
                 sources:
-                  - detail
+                  - feature.pages.attachment_detail.ui.body.detail_widget
               - effect: refresh
                 sources:
-                  - download
+                  - feature.pages.attachment_detail.ui.body.download_widget
             on_error:
               - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
                 ui: inline
@@ -2016,6 +2046,7 @@ flows:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
             used_by:
+              - feature.flows.attachment.operations.complete.steps.load
               - feature.flows.attachment.operations.complete.steps.validateAttachmentId
               - feature.flows.attachment.operations.delete.steps.validateAttachmentId
               - feature.flows.attachment.operations.download.steps.validateAttachmentId
@@ -2083,13 +2114,13 @@ flows:
                 operation: feature.flows.auth.operations.send_code
                 params:
                   - name: account_id
-                    from: form.account_id
+                    from: params.account_id
                   - name: auth_type
-                    from: form.auth_type
+                    from: params.auth_type
                   - name: purpose
-                    from: form.purpose
+                    from: params.purpose
                   - name: target
-                    from: form.identifier
+                    from: params.identifier
             on_error:
               - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                 ui: field
@@ -2455,15 +2486,15 @@ flows:
                 operation: feature.flows.auth.operations.verify_code
                 params:
                   - name: account_id
-                    from: form.account_id
+                    from: params.account_id
                   - name: auth_type
-                    from: form.auth_type
+                    from: params.auth_type
                   - name: code
-                    from: form.code
+                    from: params.code
                   - name: purpose
-                    from: form.purpose
+                    from: params.purpose
                   - name: target
-                    from: form.identifier
+                    from: params.identifier
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 ui: toast
@@ -3025,13 +3056,13 @@ flows:
                 operation: feature.flows.auth.operations.login
                 params:
                   - name: auth_type
-                    from: form.auth_type
+                    from: params.auth_type
                   - name: device_id
-                    from: device.id
+                    from: feature.pages.login.actions.submit.steps.read_device.output.device_id
                   - name: identifier
-                    from: form.identifier
+                    from: params.identifier
                   - name: password
-                    from: form.password
+                    from: params.password
             effects:
               - effect: navigate
                 route: feature.routes.web-admin.account_list
@@ -3495,7 +3526,7 @@ flows:
                 operation: feature.flows.auth.operations.refresh
                 params:
                   - name: refresh_token
-                    from: auth.refresh_token
+                    from: feature.pages.current_account.actions.refresh.steps.read_session.output.refresh_token
             on_error:
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 ui: alert
@@ -3686,13 +3717,13 @@ flows:
                 operation: feature.flows.auth.operations.bind_password
                 params:
                   - name: account_id
-                    from: route.params.id
+                    from: feature.pages.account_security.info.params.default.id
                   - name: action
-                    from: form.action
+                    from: params.action
                   - name: password
-                    from: form.password
+                    from: params.password
                   - name: username
-                    from: form.username
+                    from: params.username
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: alert
@@ -4098,13 +4129,13 @@ flows:
                 operation: feature.flows.auth.operations.bind_phone
                 params:
                   - name: account_id
-                    from: route.params.id
+                    from: feature.pages.account_security.info.params.default.id
                   - name: action
-                    from: form.action
+                    from: params.action
                   - name: code
-                    from: form.code
+                    from: params.code
                   - name: number
-                    from: form.phone
+                    from: params.phone
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: alert
@@ -4538,13 +4569,13 @@ flows:
                 operation: feature.flows.auth.operations.bind_email
                 params:
                   - name: account_id
-                    from: route.params.id
+                    from: feature.pages.account_security.info.params.default.id
                   - name: action
-                    from: form.action
+                    from: params.action
                   - name: domain
-                    from: form.email
+                    from: params.email
                   - name: username
-                    from: form.username
+                    from: params.username
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: alert
@@ -4998,7 +5029,7 @@ flows:
                 operation: feature.flows.auth.operations.logout
                 params:
                   - name: refresh_token
-                    from: auth.refresh_token
+                    from: feature.pages.current_account.actions.logout.steps.read_session.output.refresh_token
             effects:
               - effect: navigate
                 route: feature.routes.web-admin.login
@@ -5107,10 +5138,10 @@ flows:
                 operation: feature.flows.dictionary.operations.list
                 params:
                   - name: limit
-                    from: query.limit
+                    from: params.limit
                     default: 20
                   - name: offset
-                    from: query.offset
+                    from: params.offset
                     default: 0
         apis:
           - id: cap.protocols.http.dictionary.paths./admin.get
@@ -5173,10 +5204,10 @@ flows:
                 operation: feature.flows.dictionary.operations.children
                 params:
                   - name: limit
-                    from: query.limit
+                    from: params.limit
                     default: 20
                   - name: offset
-                    from: query.offset
+                    from: params.offset
                     default: 0
                   - name: parent_id
                     from: params.id
@@ -5393,19 +5424,19 @@ flows:
                 operation: feature.flows.dictionary.operations.create
                 params:
                   - name: code
-                    from: form.code
+                    from: params.code
                   - name: color
-                    from: form.color
+                    from: params.color
                   - name: extra
-                    from: form.extra
+                    from: params.extra
                   - name: name
-                    from: form.name
+                    from: params.name
                   - name: parent_id
-                    from: form.parent_id
+                    from: params.parent_id
                   - name: remark
-                    from: form.remark
+                    from: params.remark
                   - name: sort
-                    from: form.sort
+                    from: params.sort
             effects:
               - effect: close_self
             on_error:
@@ -5572,24 +5603,24 @@ flows:
                 operation: feature.flows.dictionary.operations.update
                 params:
                   - name: color
-                    from: form.color
+                    from: params.color
                   - name: extra
-                    from: form.extra
+                    from: params.extra
                   - name: id
-                    from: route.params.id
+                    from: feature.pages.dictionary_detail.info.params.default.id
                   - name: name
-                    from: form.name
+                    from: params.name
                   - name: remark
-                    from: form.remark
+                    from: params.remark
                   - name: sort
-                    from: form.sort
+                    from: params.sort
             effects:
               - effect: refresh
                 sources:
-                  - detail
+                  - feature.pages.dictionary_detail.ui.body.detail_widget
               - effect: refresh
                 sources:
-                  - children
+                  - feature.pages.dictionary_detail.ui.body.children_table
             on_error:
               - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
                 ui: field
@@ -5724,16 +5755,16 @@ flows:
                 operation: feature.flows.dictionary.operations.move
                 params:
                   - name: id
-                    from: route.params.id
+                    from: feature.pages.dictionary_detail.info.params.default.id
                   - name: parent_id
-                    from: form.parent_id
+                    from: params.parent_id
             effects:
               - effect: refresh
                 sources:
-                  - detail
+                  - feature.pages.dictionary_detail.ui.body.detail_widget
               - effect: refresh
                 sources:
-                  - children
+                  - feature.pages.dictionary_detail.ui.body.children_table
             on_error:
               - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
                 ui: alert
@@ -5835,16 +5866,16 @@ flows:
                 operation: feature.flows.dictionary.operations.set_status
                 params:
                   - name: id
-                    from: route.params.id
+                    from: feature.pages.dictionary_detail.info.params.default.id
                   - name: status
-                    from: form.status
+                    from: params.status
             effects:
               - effect: refresh
                 sources:
-                  - detail
+                  - feature.pages.dictionary_detail.ui.body.detail_widget
               - effect: refresh
                 sources:
-                  - children
+                  - feature.pages.dictionary_detail.ui.body.children_table
             on_error:
               - error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
                 ui: inline
@@ -5947,7 +5978,7 @@ flows:
                 operation: feature.flows.dictionary.operations.delete
                 params:
                   - name: id
-                    from: route.params.id
+                    from: feature.pages.dictionary_detail.info.params.default.id
             effects:
               - effect: navigate
                 route: feature.routes.web-admin.dictionary_list
@@ -6056,7 +6087,7 @@ flows:
                 operation: feature.flows.dictionary.operations.import
                 params:
                   - name: input
-                    from: form.input
+                    from: params.input
             effects:
               - effect: close_self
             on_error:

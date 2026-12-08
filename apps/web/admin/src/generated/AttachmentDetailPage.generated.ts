@@ -156,7 +156,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "feature.pages.attachment_detail.info.params.default.id",
               "description": "输入 id"
             }
           ],
@@ -189,6 +189,7 @@ export const pageMeta = {
               "show": "alert",
               "description": "附件不存在",
               "sources": [
+                "feature.flows.attachment.operations.complete.steps.load",
                 "feature.flows.attachment.operations.complete.steps.complete"
               ]
             }
@@ -201,7 +202,7 @@ export const pageMeta = {
           "summary": "刷新附件与下载地址",
           "views": {
             "kind": "refresh",
-            "target": "detail"
+            "target": "feature.pages.attachment_detail.ui.body.detail_widget"
           },
           "goto": "refresh_download"
         },
@@ -211,7 +212,7 @@ export const pageMeta = {
           "summary": "刷新附件与下载地址",
           "views": {
             "kind": "refresh",
-            "target": "download"
+            "target": "feature.pages.attachment_detail.ui.body.download_widget"
           },
           "goto": "$end"
         }
@@ -229,7 +230,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "feature.pages.attachment_detail.info.params.default.id",
               "description": "输入 id"
             }
           ],
@@ -264,7 +265,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "page.detail.owner_id",
+              "value": "feature.pages.attachment_detail.actions.load_detail.steps.load.output.attachment.owner_id",
               "description": "输入 id"
             }
           ],
@@ -292,7 +293,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "feature.pages.attachment_detail.info.params.default.id",
               "description": "输入 id"
             }
           ],
@@ -329,7 +330,7 @@ export const pageMeta = {
           "summary": "刷新附件与下载地址",
           "views": {
             "kind": "refresh",
-            "target": "detail"
+            "target": "feature.pages.attachment_detail.ui.body.detail_widget"
           },
           "goto": "refresh_download"
         },
@@ -339,7 +340,7 @@ export const pageMeta = {
           "summary": "刷新附件与下载地址",
           "views": {
             "kind": "refresh",
-            "target": "download"
+            "target": "feature.pages.attachment_detail.ui.body.download_widget"
           },
           "goto": "$end"
         }

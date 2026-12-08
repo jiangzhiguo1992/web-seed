@@ -728,14 +728,7 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			}
 		}
 		row, hasRow := asMap(step["row"])
-		rowParams := sourceLeafSet(action, "row")
-		if len(rowParams) > 0 && !hasRow {
-			c.rulef("page-scenario-refs", "%s: action %s reads row.* but step.row is missing", whereStep, actionName)
-		}
 		if hasRow {
-			if len(rowParams) == 0 {
-				c.rulef("page-scenario-refs", "%s: step.row is only allowed for actions reading row.*", whereStep)
-			}
 			tableID := stringValue(row["table"])
 			w, ok := page.Widgets[tableID]
 			if !ok || w.Widget != "table" {

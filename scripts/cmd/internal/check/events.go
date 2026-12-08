@@ -10,7 +10,7 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
-func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceMeta, serviceIDs map[string]bool) map[string]bool {
+func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceMeta, emitterIDs map[string]bool) map[string]bool {
 	files := glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob))
 
 	// pass 1：全局 ID 与 topic name 索引，topic/subscribe/cron/dispatch 共享 cap.events.* 空间。
@@ -153,7 +153,7 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 			}
 			for _, rawSvc := range emitters {
 				svc, _ := rawSvc.(string)
-				if !serviceIDs[svc] {
+				if !emitterIDs[svc] {
 					c.rulef("event-structure", "%s: topic %s unknown emitter %s", rel, id, svc)
 				}
 			}
@@ -224,7 +224,7 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 			id := name
 			emitters := stringList(item["emitted_by"])
 			for _, emitter := range emitters {
-				if !serviceIDs[emitter] {
+				if !emitterIDs[emitter] {
 					c.rulef("event-structure", "%s.%s: unknown dispatch emitter %s", rel, name, emitter)
 				}
 			}

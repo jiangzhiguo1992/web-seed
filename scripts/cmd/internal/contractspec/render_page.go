@@ -20,7 +20,6 @@ type pageFileScaffold struct {
 
 type pageInfoScaffold struct {
 	Name    string              `yaml:"name"`
-	Summary string              `yaml:"summary"`
 	Clients []string            `yaml:"clients"`
 	Params  map[string][]any    `yaml:"params"`
 	Returns map[string][]any    `yaml:"returns"`
@@ -388,7 +387,6 @@ func RenderPagePreset(s *Schema, preset, name, summary string, clients ...string
 		DoNot:         []string{fmt.Sprintf("TODO: %s 实例级负向约束", name)},
 		Info: pageInfoScaffold{
 			Name:    name,
-			Summary: summary,
 			Clients: clients,
 			Params:  map[string][]any{},
 			Returns: map[string][]any{},
@@ -506,7 +504,7 @@ func pageScaffold(preset, name string) (*pageScaffoldContent, error) {
 		branches := []pageWhenBranchScaffold{}
 		for _, field := range fields {
 			params = append(params, pageParamScaffold{ID: field, Type: "_types.basics.string", Nullable: false, Description: "TODO: 表单字段"})
-			inputs = append(inputs, pageStepInputScaffold{ID: field, Value: "form." + field, Description: "TODO: 表单字段"})
+			inputs = append(inputs, pageStepInputScaffold{ID: field, Value: "params." + field, Description: "TODO: 表单字段"})
 			branches = append(branches, pageWhenBranchScaffold{Input: field, Expr: "input." + field + " != ''", Goto: "$end"})
 		}
 		return pageActionScaffold{Summary: summary, Params: params, Returns: []pageReturnScaffold{}, Steps: []pageStepScaffold{

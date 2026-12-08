@@ -104,7 +104,7 @@
 | data.entities | entity-field-source | entity-field-source | 1 | 0 | 0 |
 | data.entities | entity-field-type | entity-field-type | 2 | 0 | 0 |
 | data.entities | entity-field-column | entity-field-column | 1 | 1 | 0 |
-| data.entities | entity-field-sensitive | entity-field-sensitive | 1 | 0 | 0 |
+| data.entities | entity-field-sensitive | entity-field-sensitive | 2 | 0 | 0 |
 | data.entities | entity-field-json-name | entity-field-json-name | 1 | 0 | 0 |
 | data.entities | entity-relation-type | entity-relation-type | 1 | 1 | 0 |
 | data.entities | entity-relation-target | entity-relation-target | 1 | 1 | 0 |
@@ -195,6 +195,7 @@
 | data.tables | physical-primary-key | physical-primary-key | 1 | 0 | 0 |
 | data.tables | do-not-specific | do-not-specific | 1 | 0 | 0 |
 | feature.flows | flow-structure | flow-structure, schema.unique, schema.range | 0 | 0 | 0 |
+| feature.flows | flow-info | flow-info | 3 | 0 | 0 |
 | feature.flows | flow-operation-steps | flow-operation-steps | 0 | 0 | 0 |
 | feature.flows | flow-step-io | flow-step-io, flow-step-protocol | 3 | 0 | 0 |
 | feature.flows | flow-step-protocol | flow-step-protocol | 0 | 0 | 0 |
@@ -291,12 +292,12 @@
 | feature.flows | feature.flows.attachment.rules.purpose_format | cap.services.attachment.services.create_upload.steps.validate, feature.flows.attachment.operations.create_upload.steps.validate | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.size_non_negative | cap.services.attachment.services.create_upload.steps.validate, feature.flows.attachment.operations.create_upload.steps.validate | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.sha256_format | cap.services.attachment.services.create_upload.steps.validate, feature.flows.attachment.operations.create_upload.steps.validate | 0 | 0 | 0 |
-| feature.flows | feature.flows.attachment.rules.visible_only | cap.services.attachment.services.delete.steps.check, cap.services.attachment.services.get.steps.check, cap.services.attachment.services.list.steps.paginate, feature.flows.attachment.operations.delete.steps.delete, feature.flows.attachment.operations.get.steps.get, feature.flows.attachment.operations.list.steps.list | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.visible_only | cap.services.attachment.services.delete.steps.check, cap.services.attachment.services.get.steps.check, cap.services.attachment.services.list.steps.paginate, feature.flows.attachment.operations.complete.steps.load, feature.flows.attachment.operations.delete.steps.delete, feature.flows.attachment.operations.get.steps.get, feature.flows.attachment.operations.list.steps.list | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.complete_requires_uploading | cap.services.attachment.services.complete_upload.steps.check_status, feature.flows.attachment.operations.complete.steps.complete | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.download_requires_available | cap.services.attachment.services.get_download_url.steps.check_available, feature.flows.attachment.operations.download.steps.download | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.fail_requires_uploading | cap.services.attachment.services.fail_upload.steps.check_status, feature.flows.attachment.operations.fail.steps.fail | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.attachment_filter_format | feature.flows.attachment.operations.list.steps.validateAttachmentFilter | 0 | 0 | 0 |
-| feature.flows | feature.flows.attachment.rules.attachment_id_format | feature.flows.attachment.operations.complete.steps.validateAttachmentId, feature.flows.attachment.operations.delete.steps.validateAttachmentId, feature.flows.attachment.operations.download.steps.validateAttachmentId, feature.flows.attachment.operations.fail.steps.validateAttachmentId, feature.flows.attachment.operations.get.steps.validateAttachmentId | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.attachment_id_format | feature.flows.attachment.operations.complete.steps.load, feature.flows.attachment.operations.complete.steps.validateAttachmentId, feature.flows.attachment.operations.delete.steps.validateAttachmentId, feature.flows.attachment.operations.download.steps.validateAttachmentId, feature.flows.attachment.operations.fail.steps.validateAttachmentId, feature.flows.attachment.operations.get.steps.validateAttachmentId | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.upload_metadata_format | feature.flows.attachment.operations.create_upload.steps.validateUploadMetadata | 0 | 0 | 0 |
 | feature.flows | feature.flows.auth.rules.verification_one_time | cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 2 |
 | feature.flows | feature.flows.auth.rules.verification_expiry | cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 2 |

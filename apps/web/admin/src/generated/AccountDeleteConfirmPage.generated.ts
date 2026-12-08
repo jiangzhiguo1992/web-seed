@@ -77,7 +77,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "feature.pages.account_delete_confirm.info.params.default.id",
               "description": "输入 id"
             }
           ],
@@ -125,7 +125,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "feature.pages.account_delete_confirm.info.params.default.id",
               "description": "输入 id"
             }
           ],

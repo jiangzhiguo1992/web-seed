@@ -115,7 +115,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "row.id",
+              "value": "feature.pages.attachment_list.actions.load_list.steps.load.output.page.items.id",
               "description": "输入 id"
             }
           ],
@@ -145,7 +145,7 @@ export const pageMeta = {
           "summary": "刷新附件列表",
           "views": {
             "kind": "refresh",
-            "target": "list"
+            "target": "feature.pages.attachment_list.ui.body.attachment_table"
           },
           "goto": "$end"
         }
@@ -159,6 +159,33 @@ export const pageMeta = {
           "id": "id",
           "type": "_types.customs.id",
           "nullable": false,
+          "required": false
+        },
+        {
+          "id": "owner_table_name",
+          "type": "_types.basics.string",
+          "nullable": false,
+          "default": "account",
+          "required": false
+        },
+        {
+          "id": "purpose",
+          "type": "_types.basics.string",
+          "nullable": true,
+          "required": false
+        },
+        {
+          "id": "offset",
+          "type": "_types.customs.page_offset",
+          "nullable": false,
+          "default": 0,
+          "required": false
+        },
+        {
+          "id": "limit",
+          "type": "_types.customs.page_limit",
+          "nullable": false,
+          "default": 20,
           "required": false
         }
       ],
@@ -179,7 +206,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "owner_table_name",
-              "value": "query.owner_table_name",
+              "value": "params.owner_table_name",
               "description": "输入 owner_table_name",
               "default": "account"
             },
@@ -190,18 +217,18 @@ export const pageMeta = {
             },
             {
               "id": "purpose",
-              "value": "query.purpose",
+              "value": "params.purpose",
               "description": "输入 purpose"
             },
             {
               "id": "offset",
-              "value": "query.offset",
+              "value": "params.offset",
               "description": "输入 offset",
               "default": 0
             },
             {
               "id": "limit",
-              "value": "query.limit",
+              "value": "params.limit",
               "description": "输入 limit",
               "default": 20
             }
@@ -232,7 +259,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "row.id",
+              "value": "feature.pages.attachment_list.actions.load_list.steps.load.output.page.items.id",
               "description": "输入 id"
             }
           ],

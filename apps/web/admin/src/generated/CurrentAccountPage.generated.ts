@@ -149,6 +149,19 @@ export const pageMeta = {
       "summary": "退出登录",
       "steps": [
         {
+          "id": "read_session",
+          "kind": "providers",
+          "summary": "读取本地会话中的刷新令牌",
+          "output": [
+            {
+              "id": "refresh_token",
+              "type": "_types.basics.string",
+              "nullable": false
+            }
+          ],
+          "goto": "call"
+        },
+        {
           "id": "call",
           "kind": "operations",
           "summary": "调用退出接口",
@@ -156,7 +169,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "refresh_token",
-              "value": "auth.refresh_token",
+              "value": "feature.pages.current_account.actions.logout.steps.read_session.output.refresh_token",
               "description": "输入 refresh_token"
             }
           ],
@@ -197,6 +210,19 @@ export const pageMeta = {
       ],
       "steps": [
         {
+          "id": "read_session",
+          "kind": "providers",
+          "summary": "读取本地会话中的刷新令牌",
+          "output": [
+            {
+              "id": "refresh_token",
+              "type": "_types.basics.string",
+              "nullable": false
+            }
+          ],
+          "goto": "call"
+        },
+        {
           "id": "call",
           "kind": "operations",
           "summary": "调用刷新令牌接口",
@@ -204,7 +230,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "refresh_token",
-              "value": "auth.refresh_token",
+              "value": "feature.pages.current_account.actions.refresh.steps.read_session.output.refresh_token",
               "description": "输入 refresh_token"
             }
           ],

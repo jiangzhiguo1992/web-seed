@@ -601,7 +601,7 @@ func (c *Checker) checkCapabilities() {
 		}
 		c.checkLifecycleDoc(doc, relPath(c.root, file), lifecycleSchema, stepIDs, stepLifecycle, c.lifecycleStates)
 	}
-	jobServices := c.checkEventsDoc(eventSchema, serviceMetaByID, serviceItemIDs)
+	jobServices := c.checkEventsDoc(eventSchema, serviceMetaByID, stepIDs)
 	c.checkHTTPBindings(httpSchema, serviceMetaByID, typeNames, jobServices)
 	c.checkAccessTargets()
 	c.checkServiceUsedBy()

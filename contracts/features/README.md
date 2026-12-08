@@ -10,9 +10,9 @@
 | 文件 | 内容 | 产物 |
 |---|---|---|
 | `routes.yaml` | 按 client 分组的静态路由、redirects 与 not_found | Vue Router 配置、菜单数据 |
-| `pages/<page>.yaml` | `info`（名称/标题/入参/出参/路由引用/topic 引用/初始化动作）、`sources`（具名来源 → actions/widgets）、`ui`（五槽位 widget）、`actions.steps`（交互与协议）；全局 topic 注册在 `topics.yaml` | 页面骨架、query 类型、表单校验、testid |
+| `pages/<page>.yaml` | `info`（名称/入参/出参/路由引用/topic 引用/初始化动作），标题在顶层 `summary`、`sources`（具名来源 → actions/widgets）、`ui`（五槽位 widget）、`actions.steps`（交互与协议）；全局 topic 注册在 `topics.yaml` | 页面骨架、query 类型、表单校验、testid |
 | `topics.yaml` | 全局 topic 注册：payload、publishers、subscribers | topic 静态校验、页面 topic 双向核对 |
-| `flows/<flow>.yaml` | 多条 `pipelines` 路径、业务 `operations`、operation 的 `params/returns/steps`、内嵌软规则 | 动作编排、错误清单、调用闭包 |
+| `flows/<flow>.yaml` | `info`（clients/pages/protocols/pipelines）与业务 `operations`、operation 的 `params/returns/steps`、内嵌软规则 | 动作编排、错误清单、调用闭包 |
 
 **规则不单独成目录**：规则内嵌在 `flows/*.yaml` 的 `rules:`，是 `id + summary + used_by` 的软约束索引；`summary` 是面向人和 AI 的业务语义，不参与结构校验。硬约束由 `steps[].errors`、`cap.services` steps 与 scenario 承载。`cap.services` 通过 service step 的 `rules` 引用 `feature.flows.<flow>.rules.<rule>`；规则与 operation 的 `used_by` 由 `gen-graph` 写回。
 
@@ -29,7 +29,7 @@ pages.info.routes ────────────────> 由 gen-grap
 pages.info.topics.consumer / actions.steps.broadcasts ─> topics.yaml.publishers/subscribers
 flows.operations[].steps[].rules[].rule ───> flows.rules
 flows.operations[].steps[].rules[].implemented_by ─> [cap.services.<file>.services.<service>.steps.<step>, ...]（backend step，全部直接实现步，gen-graph 写回）
-flows.operations[].steps[].rules[].implemented_by ─> [self]（frontend step，本地函数名由 operation + step 派生）
+flows.operations[].steps[].rules[].implemented_by ─> [self]（本地 frontend step）或 callee step（调用其他 operation）
 flows.operations[].steps[].protocols ───> cap.protocols.http
 flows.operations[].implemented_by ────> feature.pages（gen-graph 写回）
 flows.rules[].used_by ──────────────> flows.operations（gen-graph 写回）
@@ -58,7 +58,6 @@ stability: draft
 do_not: []
 info:
   name: login
-  summary: "登录页"
   clients: [web-admin]
   params: { default: [] }
   returns: {}
@@ -100,8 +99,8 @@ actions:
         kind: operations
         summary: "调用登录接口"
         input:
-          - {id: identifier, value: form.identifier, description: "账号标识"}
-          - {id: password, value: form.password, description: "密码"}
+          - {id: identifier, value: params.identifier, description: "账号标识"}
+          - {id: password, value: params.password, description: "密码"}
         output: []
         errors: []
         operation: feature.flows.auth.operations.login
@@ -141,22 +140,25 @@ actions:
 
 ### 3.4 页面动作与 steps
 
-- 动作字段为 `summary/params/returns/steps`；`params/returns` 必须显式声明，可为空列表。`params[]` = `{id, type, nullable, default?, description}`，`nullable` 必填，省略 `default` 表示必填；`returns[]` = `{id, type, value, nullable, description}`，`value` 必须指向本动作前序 `step.<id>.output.<name>`。每个动作必须被恰好一个 trigger、`info.inits`、topic consumer 或生命周期钩子绑定，或被 visible/enable 守卫引用。
+- 动作字段为 `summary/params/returns/steps`；`params/returns` 必须显式声明，可为空列表。`params[]` = `{id, type, nullable, default?, description}`，`nullable` 必填，省略 `default` 表示必填；`returns[]` = `{id, type, value, nullable, description}`，`value` 必须写全限定路径 `feature.pages.<page>.actions.<action>.steps.<step>.output.<name>`。每个动作必须被恰好一个 trigger、`info.inits`、topic consumer 或生命周期钩子绑定，或被 visible/enable 守卫引用。
 - `steps[].kind` 封闭为 `operations | actions | broadcasts | providers | views | when`；每步必须有 `goto`，只能指向本动作更靠后的 step 或 `$end`；步骤 id 在动作内唯一。
-- 每步必须声明 `input/output/errors`。`input[]` = `{id, value, description, default?}`，`value` 只能引用 `params/form/route.params/row/query/device/user/page/auth/topic` 或前序 `step.<id>.output.<name>`；`output[]` = `{id, type, nullable, description?}`。
+- 每步必须声明 `input/output/errors`。`input[]` = `{id, value, description, default?}`，`value` 只能是 `params.<field>`、`feature.pages.<page>.info.params.<signature>.<field>` 或全限定 `feature.pages.<page>.actions.<action>.steps.<step>.output.<out>.<path>`（可读本页其他 action 的已加载 source）；`output[]` = `{id, type, nullable, description?}`。
 - `operations` 必须且只能声明 `operation`；`input` 的 id 必须等于 operation 参数并覆盖 required，`output` 必须是 operation returns 子集。
-- `broadcasts` 必须声明全局 `topics.yaml` 中的 topic，`input` 是广播载荷；`views` 的 `kind` 封闭为 `navigate | open_page | close_page | close_self | refresh | other`，`target` 按 kind 解释：navigate=route ID、open_page=page ID、close_page=要关闭的 page ID、refresh=source key，close_self/other 省略；`other` 必须写 `description`；`open_page` 不声明 presentation；非 route 页统一以 dialog 打开。
+- `broadcasts` 必须声明全局 `topics.yaml` 中的 topic，`input` 是广播载荷；`views` 的 `kind` 封闭为 `navigate | open_page | close_page | close_self | refresh | other`，`target` 按 kind 解释：navigate=route ID、open_page=page ID、close_page=要关闭的 page ID、refresh=widget 全路径（从 `feature.pages.<page>.ui` 开始，含全部父节点），close_self/other 省略；`other` 必须写 `description`；`open_page` 不声明 presentation；非 route 页统一以 dialog 打开。
 - `when` 分支只有 `input/expr/goto`；表达式只引用本步 `input.<name>`、字面量与比较/布尔运算符。
 - `providers` 用于本地文件/摄像头等设备侧数据获取，获取逻辑只写在 `summary`；不得声明 operation/action/broadcast/views/when。
-- 错误映射写在 `steps[].errors`：`{error, show, description, sources}`，`show` 为 `inline|toast|field|alert|page`，`sources` 非空且为 `self` 或本步调用的 operation；operations 的错误必须精确覆盖 operation 的全部 step errors（每个错误都要给出 show）。
+- 错误映射写在 `steps[].errors`：`{error, show, description, sources}`，`show` 为 `inline|toast|field|alert|page`，`sources` 非空且必须指向产生该错误的 flow/page step；页面不产错，禁止 `self`；operations 的错误必须精确覆盖 operation 的全部 step errors（每个错误都要给出 show）。
 
 ## 4. flow：pipelines + operations + rules + steps
 
 ```yaml
 id: feature.flows.account
-
-pipelines:
-  - { id: lifecycle, summary: "主闭环", path: [ browse, create, view, update, activate, suspend, delete ] }
+info:
+  clients: [admin]
+  pages: [feature.pages.account_create, feature.pages.account_detail]
+  protocols: [cap.protocols.http.account.paths./admin.post]
+  pipelines:
+    - { id: lifecycle, summary: "主闭环", path: [ browse, create, view, update, activate, suspend, delete ] }
 
 operations:
   - id: create
@@ -184,7 +186,7 @@ operations:
           - { id: number, value: params.number, description: "账号编号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, sources: [ 'cap.protocols.http.account.paths./admin.post.response.409' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, sources: [ cap.protocols.http.account.paths./admin.post.response.409 ] }
         rules:
           - { rule: feature.flows.account.rules.number_unique, implemented_by: [ cap.services.account.services.create.steps.check_unique ] }
         goto: create
@@ -209,13 +211,13 @@ rules:
     used_by: [ feature.flows.account.operations.create.steps.validateForm ]
 ```
 
-- `pipelines` 是多条独立流水线；每条 `path` 是 operation 的有序序列，不表达分支。每个 operation 至少出现在一条路径中，路径内不得重复 operation。
+- `info.pipelines` 是多条独立流水线；每条 `path` 是 operation 的有序序列，不表达分支。每个 operation 至少出现在一条路径中，路径内不得重复 operation。
 - `operations[].params` 是业务入参，允许为空，项为 `{id, type, nullable?, default?, description}`，省略 `default` 表示必填，必须命中 operation 服务闭包内的参数或对象字段；页面动作的每个 call param 与 read source param 都必须是 `params` 中声明的名字。
 - `operations[].returns` 是业务出参，允许为空；每项必须有 `nullable`，除 `err` 外必须有 `value` 指向 `params.<path>` 或 `feature.flows.<flow>.operations.<op>.steps.<step>.output.<output>.<path>`；`err` 只能出现一次、type=error、`value: "*"`。
 - `operations[].steps` 是业务执行步骤：`kind=frontend` 是页面本地函数（id 用 camelCase，必须非空 rules，不得带 protocol）；`kind=backend` 是 service（id 用 snake_case，每步至多一个 `protocol`，也可在 operation 上声明统一 `protocol`）。
 - flow step 声明 `goto`，可用 `kind=when` 表达分支；`goto` 只能指向更靠后的 step 或 `$end`，分支表达式只引用本步 `input.<name>` 与字面量，checker 保证无环。
 - `kind=when` 属于前端控制流：它必须有非空 `rules`，且 `rules[].implemented_by` 固定为 `[ self ]`，不参与 service 闭包。
-- 每个 step 必须声明 `input/output`（可为空）；`output[]` = `{id, type, nullable, description?}`。`step.input.value` 只能是 `params.<path>` 或前序 `step.<id>.output.<output>.<path>`，支持 `[index]`；input 项可用 `default` 声明缺省值；每个 step output 必须被后续 step input 或 `returns.value` 消费；每个 `params` 必须被至少一个 step input 消费。
+- 每个 step 必须声明 `input/output`（可为空）；`output[]` = `{id, type, nullable, description?}`。`step.input.value` 只能是 `params.<path>` 或全限定 `feature.flows.<flow>.operations.<operation>.steps.<step>.output.<output>.<path>`，支持 `[index]`；input 项可用 `default` 声明缺省值；每个 step output 必须被后续 step input 或 `returns.value` 消费；每个 `params` 必须被至少一个 step input 消费。
 - 带 protocol 的 step：input/output 的 id 必须复用目标 service 的参数/返回名；input 必须覆盖 protocol 的必填 query 与目标 service 的必填参数；service 的 `input` 对象参数由同名 step input 组装，required 属性必须齐全；output 必须是目标 returns 的子集，type 同族兼容。
 - 每个 step 显式列出 `errors: [{ error, sources: [ ... ] }]`，sources 必填且非空列表：backend sources 必须是 `cap.protocols.<proto>...response.<status>`；flow 调用源的 sources 必须是被调 operation 的具体 step ID；frontend 本地错误的 source 是本步 rule ID 或 `self`。无 protocol 的 backend sources 是本步声明的直接实现 step，不要求列出 implemented_by 的全部错误。operation 内所有 step.errors 的并集必须覆盖 protocol 声明的错误；每个错误在该 status 下必须被 protocol 声明。
 - `steps[].rules` 必须有非空；允许跨 flow 引用已声明的 rules。backend step 的每条 rule 的 `implemented_by` 是必填的非空列表，由 `gen-graph` 写回 operation 闭包内该规则的全部直接实现 step ID；无 protocol 的 backend step 该列表只作完整实现展示，errors 仍以本步声明的 sources 为准。frontend step 的 `implemented_by` 固定为 `[ self ]`，本地函数名由 operation 名 + step 名派生。

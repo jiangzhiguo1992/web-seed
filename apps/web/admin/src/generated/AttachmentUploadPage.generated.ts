@@ -151,52 +151,52 @@ export const pageMeta = {
           "input": [
             {
               "id": "owner_table_name",
-              "value": "form.owner_table_name",
+              "value": "params.owner_table_name",
               "description": "输入 owner_table_name"
             },
             {
               "id": "owner_id",
-              "value": "form.owner_id",
+              "value": "params.owner_id",
               "description": "输入 owner_id"
             },
             {
               "id": "purpose",
-              "value": "form.purpose",
+              "value": "params.purpose",
               "description": "输入 purpose"
             },
             {
               "id": "sort",
-              "value": "form.sort",
+              "value": "params.sort",
               "description": "输入 sort"
             },
             {
               "id": "original_name",
-              "value": "form.original_name",
+              "value": "params.original_name",
               "description": "输入 original_name"
             },
             {
               "id": "content_type",
-              "value": "form.content_type",
+              "value": "params.content_type",
               "description": "输入 content_type"
             },
             {
               "id": "size_bytes",
-              "value": "form.size_bytes",
+              "value": "params.size_bytes",
               "description": "输入 size_bytes"
             },
             {
               "id": "sha256",
-              "value": "form.sha256",
+              "value": "params.sha256",
               "description": "输入 sha256"
             },
             {
               "id": "visibility",
-              "value": "form.visibility",
+              "value": "params.visibility",
               "description": "输入 visibility"
             },
             {
               "id": "replaces_id",
-              "value": "form.replaces_id",
+              "value": "params.replaces_id",
               "description": "输入 replaces_id"
             }
           ],
@@ -211,7 +211,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.attachment.errors.ATTACHMENT_INVALID",
               "show": "field",
-              "description": "字段 original_name",
+              "description": "附件字段不合法",
               "sources": [
                 "feature.flows.attachment.operations.create_upload.steps.validateUploadMetadata",
                 "feature.flows.attachment.operations.create_upload.steps.validate",
@@ -230,7 +230,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID",
               "show": "field",
-              "description": "字段 owner_id",
+              "description": "附件所有者不存在或不可用",
               "sources": [
                 "feature.flows.attachment.operations.create_upload.steps.create"
               ]

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -154,7 +155,6 @@ stability: draft
 do_not: ["page"]
 info:
   name: scaffold
-  summary: "x"
   clients: [web-admin]
   params: {}
   returns: {}
@@ -317,7 +317,6 @@ stability: draft
 do_not: ["page"]
 info:
   name: scaffold
-  summary: "x"
   clients: [web-admin]
   params: {}
   returns: {}
@@ -624,8 +623,11 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 			t.Fatalf("%s: %v", tc.preset, err)
 		}
 		info, _ := scaffold["info"].(map[string]any)
-		if info["name"] != tc.name || info["summary"] != "临时页面" {
-			t.Fatalf("%s: info = %#v", tc.preset, info)
+		if info["name"] != tc.name || scaffold["summary"] != "临时页面" {
+			t.Fatalf("%s: info = %#v summary = %#v", tc.preset, info, scaffold["summary"])
+		}
+		if _, ok := info["summary"]; ok {
+			t.Fatalf("%s: info.summary must not be emitted", tc.preset)
 		}
 		b = []byte(strings.ReplaceAll(string(b), "TODO", "说明"))
 		path := filepath.Join(tmp, "contracts/features/pages", tc.name+".yaml")
@@ -648,7 +650,7 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 	var unexpected []string
 	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}) {
 		// 骨架故意保留 TODO capability/operation 占位；跨引用解析留给人工替换。
-		if strings.Contains(err, "unknown capability") || strings.Contains(err, "unknown operation") || strings.Contains(err, "unknown flow operation") || strings.Contains(err, "unknown route feature.routes.web-admin.todo") || strings.Contains(err, "has no http operation") || strings.Contains(err, "route page must be mounted") || strings.Contains(err, "non-route page must be opened") ||
+		if strings.Contains(err, "unknown capability") || strings.Contains(err, "unknown operation") || strings.Contains(err, "unknown flow operation") || strings.Contains(err, "unknown route feature.routes.web-admin.todo") || strings.Contains(err, "is not a registered route") || strings.Contains(err, "has no http operation") || strings.Contains(err, "route page must be mounted") || strings.Contains(err, "non-route page must be opened") ||
 			strings.Contains(err, "routes.entry: 0 items < min_items 1") || strings.Contains(err, "routes.exit: 0 items < min_items 1") ||
 			strings.Contains(err, "must be listed in info.routes.exit") || strings.Contains(err, "must be listed in info.routes.nav") ||
 			strings.Contains(err, "is not returned by cap.services.todo") || strings.Contains(err, "is not returned by") ||
@@ -690,5 +692,117 @@ func TestScaffoldScriptUsesPresetFlag(t *testing.T) {
 	}
 	if !strings.Contains(string(makefile), `preset="$(preset)"`) {
 		t.Fatalf("Makefile must forward preset to scaffold.sh")
+	}
+}
+
+// TestGenGraphWritesLifecycleAndCheckerAccepts 验证枚举 lifecycles 的
+// gen-graph 写回能被 checker 重新读取并接受，防止生产端和校验端同时读错旧键。
+func TestGenGraphWritesLifecycleAndCheckerAccepts(t *testing.T) {
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmp := t.TempDir()
+	copyContracts(t, filepath.Join(root, "contracts"), filepath.Join(tmp, "contracts"))
+
+	enumPath := filepath.Join(tmp, "contracts/data/enums/account.yaml")
+	data, err := os.ReadFile(enumPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale := "    lifecycles:\n      - cap.lifecycles.account"
+	staleAuth := "    lifecycles:\n      - cap.lifecycles.auth_contact\n      - cap.lifecycles.auth_pwd"
+	for _, anchor := range []string{stale, staleAuth} {
+		if !strings.Contains(string(data), anchor) {
+			t.Fatalf("fixture anchor %q not found", anchor)
+		}
+	}
+	updated := strings.Replace(string(data), stale, "    lifecycles: []", 1)
+	updated = strings.Replace(updated, staleAuth, "    lifecycles: []", 1)
+	if err := os.WriteFile(enumPath, []byte(updated), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	systemEnumPath := filepath.Join(tmp, "contracts/data/enums/system.yaml")
+	systemData, err := os.ReadFile(systemEnumPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	staleAttachment := "    lifecycles:\n      - cap.lifecycles.attachment"
+	if !strings.Contains(string(systemData), staleAttachment) {
+		t.Fatalf("fixture anchor %q not found", staleAttachment)
+	}
+	if err := os.WriteFile(systemEnumPath, []byte(strings.Replace(string(systemData), staleAttachment, "    lifecycles: []", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	snap, err := graph.Compute(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := snap.AddEnums(tmp); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := snap.Write(tmp); err != nil {
+		t.Fatal(err)
+	}
+
+	data, err = os.ReadFile(enumPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"    lifecycles:\n      - cap.lifecycles.account",
+		"    lifecycles:\n      - cap.lifecycles.auth_contact\n      - cap.lifecycles.auth_pwd",
+	} {
+		if !strings.Contains(string(data), want) {
+			t.Fatalf("account enum lifecycle ref %q was not written back:\n%s", want, data)
+		}
+	}
+	systemData, err = os.ReadFile(systemEnumPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(systemData), "    lifecycles:\n      - cap.lifecycles.attachment") {
+		t.Fatalf("system enum lifecycle ref was not written back:\n%s", systemData)
+	}
+	if _, _, err := check.EnumRefs(tmp); err != nil {
+		t.Fatalf("checker rejected generated lifecycle refs: %v", err)
+	}
+	drift, err := snap.Check(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(drift) != 0 {
+		t.Fatalf("generated fields still drift after write:\n%s", strings.Join(drift, "\n"))
+	}
+
+	// 缺失与空数组必须区分：删除已生成的空 used_by / lifecycles 后 Check 必须报 drift。
+	commonPath := filepath.Join(tmp, "contracts/platform/errors/common.yaml")
+	commonData, err := os.ReadFile(commonPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(commonData), "used_by: []") {
+		t.Fatal("common error used_by anchor missing")
+	}
+	commonData = bytes.Replace(commonData, []byte(", used_by: []"), nil, 1)
+	if err := os.WriteFile(commonPath, commonData, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	data, err = os.ReadFile(enumPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data = bytes.Replace(data, []byte("    lifecycles:\n      - cap.lifecycles.account\n"), nil, 1)
+	if err := os.WriteFile(enumPath, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	drift, err = snap.Check(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(drift, "\n")
+	if !strings.Contains(joined, "lifecycles") || !strings.Contains(joined, "used_by") {
+		t.Fatalf("missing generated fields not reported:\n%s", joined)
 	}
 }

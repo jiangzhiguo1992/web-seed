@@ -151,7 +151,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "feature.pages.account_detail.info.params.default.id",
               "description": "输入 id"
             }
           ],
@@ -222,7 +222,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "feature.pages.account_detail.info.params.default.id",
               "description": "输入 id"
             }
           ],
@@ -302,12 +302,12 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "feature.pages.account_detail.info.params.default.id",
               "description": "输入 id"
             },
             {
               "id": "nickname",
-              "value": "form.nickname",
+              "value": "params.nickname",
               "description": "输入 nickname"
             }
           ],
@@ -332,7 +332,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID",
               "show": "field",
-              "description": "字段 nickname",
+              "description": "昵称长度不合法",
               "sources": [
                 "feature.flows.account.operations.update.steps.validateForm",
                 "feature.flows.account.operations.update.steps.authorize",
@@ -375,7 +375,7 @@ export const pageMeta = {
           "summary": "详情创建后刷新 detail",
           "views": {
             "kind": "refresh",
-            "target": "detail"
+            "target": "feature.pages.account_detail.ui.body.detail_fields"
           },
           "goto": "$end"
         }
@@ -391,7 +391,7 @@ export const pageMeta = {
           "summary": "详情销毁前刷新 detail",
           "views": {
             "kind": "refresh",
-            "target": "detail"
+            "target": "feature.pages.account_detail.ui.body.detail_fields"
           },
           "goto": "$end"
         }
@@ -475,7 +475,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "feature.pages.account_detail.info.params.default.id",
               "description": "输入 id"
             }
           ],
@@ -498,7 +498,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "feature.pages.account_detail.info.params.default.id",
               "description": "输入 id"
             }
           ],
@@ -521,7 +521,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "feature.pages.account_detail.info.params.default.id",
               "description": "输入 id"
             }
           ],
@@ -531,7 +531,7 @@ export const pageMeta = {
     },
     {
       "name": "refresh_after_delete",
-      "summary": "删除后刷新详情",
+      "summary": "删除后重新加载详情",
       "params": [
         {
           "id": "id",
@@ -542,13 +542,35 @@ export const pageMeta = {
       ],
       "steps": [
         {
-          "id": "refresh",
-          "kind": "views",
-          "summary": "刷新账号详情",
-          "views": {
-            "kind": "refresh",
-            "target": "detail"
-          },
+          "id": "call",
+          "kind": "actions",
+          "summary": "调用加载详情动作",
+          "action": "feature.pages.account_detail.actions.load_detail",
+          "input": [
+            {
+              "id": "id",
+              "value": "params.id",
+              "description": "账号 ID"
+            }
+          ],
+          "errors": [
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "show": "alert",
+              "description": "账号不存在",
+              "sources": [
+                "feature.pages.account_detail.actions.load_detail.steps.load"
+              ]
+            },
+            {
+              "error": "platform.errors.common.errors.COMMON_FORBIDDEN",
+              "show": "alert",
+              "description": "无权限查看账号",
+              "sources": [
+                "feature.pages.account_detail.actions.load_detail.steps.load"
+              ]
+            }
+          ],
           "goto": "$end"
         }
       ]
@@ -581,12 +603,12 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "feature.pages.account_detail.info.params.default.id",
               "description": "输入 id"
             },
             {
               "id": "reason",
-              "value": "form.reason",
+              "value": "params.reason",
               "description": "输入 reason"
             }
           ],

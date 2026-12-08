@@ -77,12 +77,12 @@ func TestEntityFieldProjectionRules(t *testing.T) {
 				scalarField("Opt", "*string", "data.tables.x", "opt"),
 				func() entityFieldInfo {
 					f := scalarField("Nickname", "string", "data.tables.x", "nickname")
-					f.Sensitivity = sensitivityPII
+					f.Sensitivity, f.HasSensitivity = sensitivityPII, true
 					return f
 				}(),
 				func() entityFieldInfo {
 					f := scalarField("secret", "string", "data.tables.x", "secret")
-					f.Sensitivity = sensitivitySecret
+					f.Sensitivity, f.HasSensitivity = sensitivitySecret, true
 					return f
 				}(),
 			},
@@ -1752,5 +1752,20 @@ func TestEntityFieldIntegerBits(t *testing.T) {
 	c.checkScalarField(e, scalarField("ID2", "_types.customs.id", "data.tables.x", "id"), "x.yaml: fields.ID2", map[string]string{})
 	if len(c.errs) != 0 {
 		t.Fatalf("id (integer.64) must match column id: %v", c.errs)
+	}
+}
+
+func TestEntityFieldSensitivityMustBeDeclared(t *testing.T) {
+	c := &Checker{
+		tableColumns: map[string]map[string]columnMeta{
+			"data.tables.x": {"nickname": {typ: "string", sensitivity: sensitivityPII}},
+		},
+		tableTypeFamilies: map[string]bool{"string": true},
+	}
+	f := scalarField("Nickname", "string", "data.tables.x", "nickname")
+	e := &entityInfo{ID: "data.entities.x", Rel: "contracts/data/entities/x.yaml", Tables: []string{"data.tables.x"}, Primary: "data.tables.x", Fields: []entityFieldInfo{f}}
+	c.checkEntityFields(e)
+	if !strings.Contains(entityErrs(c), "[entity-field-sensitive]") {
+		t.Fatalf("missing sensitivity declaration not reported: %v", c.errs)
 	}
 }

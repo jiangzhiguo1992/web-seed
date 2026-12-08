@@ -1399,11 +1399,7 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 			if len(w.Fields) == 0 {
 				c.rulef("page-widget-shape", "%s: table requires props fields", where)
 			}
-			for _, action := range w.triggerActions("row_click") {
-				if !actionHasSource(pi.Actions[action], "row") {
-					c.rulef("page-widget-shape", "%s: table action %s must read at least one row.* parameter", where, action)
-				}
-			}
+			_ = w.triggerActions("row_click")
 		case "detail", "timeline":
 			if len(w.Fields) == 0 {
 				c.rulef("page-widget-shape", "%s: %s requires props fields", where, w.Widget)
@@ -1472,13 +1468,7 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 				c.rulef("page-field-refs", "%s: action %s reads form.%s but no editable props field declares it", rel, name, param)
 			}
 		}
-		rowParams := sourceLeafSet(action, "row")
-		if len(rowParams) > 0 && !rowContextActions[name] {
-			c.rulef("page-field-refs", "%s: action %s reads row.* but has no table row_click trigger", rel, name)
-		}
-		if len(rowParams) == 0 && rowContextActions[name] {
-			c.rulef("page-field-refs", "%s: action %s has no row.* parameter but is bound to a table row_click trigger", rel, name)
-		}
+		_ = rowContextActions
 	}
 	for field := range pi.FormFields {
 		if !actionConsumesFormField(pi, field) {
@@ -1740,13 +1730,28 @@ func (c *Checker) checkPageStepInputSource(where string, in pageStepInput, pi *p
 			c.rulef("page-action-steps", "%s: input %s references unknown route param %s", where, in.ID, name)
 		}
 	case strings.HasPrefix(in.Value, "feature.pages."):
+		if pageID, sig, name, ok := splitPageInfoParam(in.Value); ok {
+			if pageID != pi.ID {
+				c.rulef("page-action-steps", "%s: input %s value %s must reference this page", where, in.ID, in.Value)
+				return
+			}
+			if _, ok := pi.Params[sig][name]; !ok {
+				c.rulef("page-action-steps", "%s: input %s references unknown page param %s.%s", where, in.ID, sig, name)
+			}
+			return
+		}
 		pageID, action, stepID, outID, _, ok := splitPageStepOutput(in.Value)
-		if !ok || pageID != pi.ID || action != actionName {
-			c.rulef("page-action-steps", "%s: input %s value %s must be a full path in this action", where, in.ID, in.Value)
+		if !ok || pageID != pi.ID {
+			c.rulef("page-action-steps", "%s: input %s value %s must be a full path in this page", where, in.ID, in.Value)
+			return
+		}
+		targetAction, ok := pi.Actions[action]
+		if !ok {
+			c.rulef("page-action-steps", "%s: input %s references unknown action %s", where, in.ID, action)
 			return
 		}
 		found := false
-		for _, step := range pi.Actions[actionName].Steps {
+		for _, step := range targetAction.Steps {
 			if step.ID != stepID {
 				continue
 			}
@@ -1812,6 +1817,9 @@ func (c *Checker) pageStepInputType(in pageStepInput, pi *pageInfo, actionName s
 			return field.Type
 		}
 	case strings.HasPrefix(in.Value, "feature.pages."):
+		if pageID, sig, name, ok := splitPageInfoParam(in.Value); ok && pageID == pi.ID {
+			return pi.Params[sig][name]
+		}
 		out, path, ok := pageStepOutputByRef(pi, actionName, in.Value, steps, from)
 		if !ok {
 			return ""
@@ -1869,6 +1877,9 @@ func (c *Checker) pageStepInputNullable(in pageStepInput, pi *pageInfo, actionNa
 			return field.Nullable, true
 		}
 	case strings.HasPrefix(in.Value, "feature.pages."):
+		if pageID, sig, name, ok := splitPageInfoParam(in.Value); ok && pageID == pi.ID {
+			return !pi.ParamRequired[sig][name], true
+		}
 		out, _, ok := pageStepOutputByRef(pi, actionName, in.Value, steps, from)
 		if ok {
 			return out.Nullable, true
@@ -1895,8 +1906,7 @@ func (c *Checker) checkActionParamsConsumed(rel, name string, action pageActionI
 		if !consumed {
 			for _, step := range action.Steps {
 				for _, input := range step.Input {
-					if input.Value == "form."+param.ID || strings.HasPrefix(input.Value, "form."+param.ID+".") ||
-						input.Value == "params."+param.ID || strings.HasPrefix(input.Value, "params."+param.ID+".") {
+					if input.Value == "params."+param.ID || strings.HasPrefix(input.Value, "params."+param.ID+".") {
 						consumed = true
 					}
 				}
@@ -2108,6 +2118,9 @@ func (c *Checker) checkPageSources(rel string, pi *pageInfo) {
 				}
 				if action.Field == "" {
 					for _, param := range pi.Actions[name].Params {
+						if !param.Required {
+							continue
+						}
 						if !boundFields[key][param.ID] {
 							c.rulef("page-widget-binds", "%s: source %s from=params must cover action param %s", rel, key, param.ID)
 						}
@@ -2126,6 +2139,9 @@ func (c *Checker) checkPageSources(rel string, pi *pageInfo) {
 }
 
 func pathWidgetID(path string) string {
+	if idx := strings.Index(path, ".ui."); idx >= 0 {
+		path = path[idx+1:]
+	}
 	parts := strings.Split(path, ".")
 	if len(parts) < 3 || parts[0] != "ui" {
 		return ""
@@ -2501,7 +2517,97 @@ func (c *Checker) checkPageRefs(rel string, pi *pageInfo) {
 			}
 		}
 	}
+	// 入边：任何页面的 nav 指向本页时，本页 entry 必须列出同一 action。
+	for _, other := range c.pages {
+		if other.ID == pi.ID {
+			continue
+		}
+		otherRoutes, _ := asMap(other.InfoDoc["routes"])
+		for _, rawNav := range asList(otherRoutes["nav"]) {
+			nav, _ := asMap(rawNav)
+			action := stringValue(nav["action"])
+			if action == "" {
+				continue
+			}
+			if targetPage := c.pageForRoute(stringValue(nav["target"])); targetPage != nil && targetPage.ID == pi.ID {
+				if !pageEntryHasAction(pi, action) {
+					c.rulef("page-refs", "%s: nav action %s from %s must list the same action in info.routes.entry", rel, action, other.ID)
+				}
+			}
+		}
+	}
+	// nav ↔ 目标页 entry 双向：A.nav 跳到 B，B.entry 必须列出同一 action；反向也成立。
+	navTargets := map[string]string{}
+	for _, raw := range asList(routes["nav"]) {
+		item, _ := asMap(raw)
+		action := stringValue(item["action"])
+		target := stringValue(item["target"])
+		if action == "" || target == "" {
+			continue
+		}
+		navTargets[action] = target
+		targetPage := c.pageForRoute(target)
+		if targetPage == nil {
+			c.rulef("page-refs", "%s: nav action %s target %s is not a registered route", rel, action, target)
+			continue
+		}
+		if targetPage.ID == pi.ID {
+			c.rulef("page-refs", "%s: nav action %s must not target the current page", rel, action)
+		}
+		if !pageEntryHasAction(targetPage, action) {
+			c.rulef("page-refs", "%s: nav action %s target page %s must list the same action in info.routes.entry", rel, action, targetPage.ID)
+		}
+	}
+	for _, raw := range asList(routes["entry"]) {
+		item, _ := asMap(raw)
+		action := stringValue(item["action"])
+		if action == "" || action == "*" || action == "index" {
+			continue
+		}
+		pageID, actionName, stepID, ok := splitPageActionStep(action)
+		if !ok {
+			continue
+		}
+		source := c.pages[pageID]
+		if source == nil {
+			continue
+		}
+		srcAction, ok := source.Actions[actionName]
+		if !ok {
+			continue
+		}
+		srcRoutes, _ := asMap(source.InfoDoc["routes"])
+		srcNav := map[string]string{}
+		for _, rawNav := range asList(srcRoutes["nav"]) {
+			nav, _ := asMap(rawNav)
+			if a := stringValue(nav["action"]); a != "" {
+				srcNav[a] = stringValue(nav["target"])
+			}
+		}
+		for _, step := range srcAction.Steps {
+			if step.ID != stepID || step.Kind != "views" || step.Views.Kind != "navigate" {
+				continue
+			}
+			if target := srcNav[action]; target == "" || target != step.Views.Target {
+				c.rulef("page-refs", "%s: entry action %s must have a matching nav entry in %s", rel, action, source.ID)
+			}
+			if targetPage := c.pageForRoute(step.Views.Target); targetPage == nil || targetPage.ID != pi.ID {
+				c.rulef("page-refs", "%s: entry action %s target route %s does not resolve to this page", rel, action, step.Views.Target)
+			}
+		}
+	}
 	c.checkPageNavOverlay(rel, pi, routes)
+}
+
+func pageEntryHasAction(pi *pageInfo, action string) bool {
+	routes, _ := asMap(pi.InfoDoc["routes"])
+	for _, raw := range asList(routes["entry"]) {
+		item, _ := asMap(raw)
+		if stringValue(item["action"]) == action {
+			return true
+		}
+	}
+	return false
 }
 
 // checkPageNavOverlay 校验 info.routes.nav / overlay 与本页 views 步骤双向一致。
@@ -2756,6 +2862,9 @@ func (c *Checker) checkPageStepList(rel, prefix string, steps []pageStepInfo, pi
 				continue
 			}
 			if strings.HasPrefix(in.Value, "feature.pages.") {
+				if _, _, _, ok := splitPageInfoParam(in.Value); ok {
+					continue
+				}
 				if _, _, ok := pageStepOutputByRef(pi, actionName, in.Value, steps, i); !ok {
 					c.rulef("page-action-steps", "%s: input %s references unknown or later step output %s", where, in.ID, in.Value)
 				}
@@ -2840,11 +2949,8 @@ func (c *Checker) checkPageOperationsStep(where string, step pageStepInfo, pi *p
 			c.rulef("page-lifecycle", "%s: error %s requires sources", where, entry.Code)
 		}
 		for _, source := range entry.Sources {
-			if source == "self" {
-				continue
-			}
 			if _, _, _, ok := contractid.SplitFlowStepID(source); !ok {
-				c.rulef("page-lifecycle", "%s: error %s source %s must be self or a flow step", where, entry.Code, source)
+				c.rulef("page-lifecycle", "%s: error %s source %s must be a flow step", where, entry.Code, source)
 				continue
 			}
 			if !op.ErrorSteps[entry.Code][source] {
@@ -2977,9 +3083,7 @@ func (c *Checker) checkPageViewStep(where string, step pageStepInfo, pi *pageInf
 			break
 		}
 		if strings.HasPrefix(view.Target, "feature.pages.") {
-			prefix := pi.ID + "."
-			path, ok := strings.CutPrefix(view.Target, prefix)
-			if !ok || !widgetPathInPage(pi, path) {
+			if !widgetPathInPage(pi, view.Target) {
 				c.rulef("page-action-effects", "%s: refresh widget %s must be a full path in this page from feature.pages", where, view.Target)
 			}
 			break
@@ -3340,7 +3444,7 @@ func actionConsumesFormField(pi *pageInfo, field string) bool {
 	for _, action := range pi.Actions {
 		for _, step := range action.Steps {
 			for _, input := range step.Input {
-				if input.Value == "form."+field || strings.HasPrefix(input.Value, "form."+field+".") {
+				if input.Value == "params."+field || strings.HasPrefix(input.Value, "params."+field+".") {
 					return true
 				}
 			}
@@ -3637,15 +3741,19 @@ func actionHasSource(action pageActionInfo, prefix string) bool {
 
 // widgetPathInPage 判断从 ui 开始的 widget 路径是否属于本页。
 func widgetPathInPage(pi *pageInfo, path string) bool {
+	if !strings.HasPrefix(path, pi.ID+".") {
+		return false
+	}
 	id := pathWidgetID(path)
 	if id == "" {
 		return false
 	}
+	path = strings.TrimPrefix(path, pi.ID+".")
 	return pi.WidgetPaths[id] == path
 }
 
 // pageActionErrors 汇总动作内每个错误码的声明来源 step。
-func pageActionErrors(action pageActionInfo) map[string]map[string]bool {
+func pageActionErrors(action pageActionInfo, actionID string) map[string]map[string]bool {
 	out := map[string]map[string]bool{}
 	for _, step := range action.Steps {
 		for _, entry := range step.Errors {
@@ -3655,9 +3763,7 @@ func pageActionErrors(action pageActionInfo) map[string]map[string]bool {
 			if out[entry.Code] == nil {
 				out[entry.Code] = map[string]bool{}
 			}
-			for _, source := range entry.Sources {
-				out[entry.Code][source] = true
-			}
+			out[entry.Code][actionID+".steps."+step.ID] = true
 		}
 	}
 	return out
@@ -3732,7 +3838,7 @@ func (c *Checker) checkPageActionCallStep(where string, step pageStepInfo, pi *p
 			c.rulef("page-action-call", "%s: output %s is not nullable but return %s is nullable", where, output.ID, output.ID)
 		}
 	}
-	expected := pageActionErrors(target)
+	expected := pageActionErrors(target, step.Action)
 	declared := map[string]bool{}
 	for _, entry := range step.Errors {
 		declared[entry.Code] = true
@@ -3746,9 +3852,6 @@ func (c *Checker) checkPageActionCallStep(where string, step pageStepInfo, pi *p
 			c.rulef("page-action-call", "%s: error %s requires sources", where, entry.Code)
 		}
 		for _, source := range entry.Sources {
-			if source == "self" {
-				continue
-			}
 			if !expected[entry.Code][source] {
 				c.rulef("page-action-call", "%s: error %s source %s does not produce the error in %s", where, entry.Code, source, step.Action)
 			}

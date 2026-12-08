@@ -251,7 +251,63 @@ func (c *Checker) checkFeatureFlows() {
 			c.checkFlowOperationErrors(where, fileID, operationID, steps, closure, stepErrorUsers, operationProtocol)
 		}
 
-		pipelines := asList(doc["pipelines"])
+		info, _ := asMap(doc["info"])
+		if info == nil {
+			c.rulef("flow-structure", "%s: info is required", rel)
+		}
+		fileProtocols := map[string]bool{}
+		for operationID := range operationIDs {
+			for protocol := range c.flowOperationProtocols[fileID][operationID] {
+				fileProtocols[protocol] = true
+			}
+		}
+		expectedPages := map[string]bool{}
+		for operation, consumers := range c.pageOperationConsumers() {
+			if !strings.HasPrefix(operation, fileID+".operations.") {
+				continue
+			}
+			for _, consumer := range consumers {
+				if pageID, _, _, ok := splitPageActionStep(consumer); ok {
+					expectedPages[pageID] = true
+				}
+			}
+		}
+		if info != nil {
+			declaredProtocols := stringSet(asList(info["protocols"]))
+			if !sameSet(declaredProtocols, fileProtocols) {
+				c.rulef("flow-info", "%s: info.protocols must be %v, got %v", rel, sortedKeys(fileProtocols), sortedKeys(declaredProtocols))
+			}
+			declaredPages := stringSet(asList(info["pages"]))
+			if !sameSet(declaredPages, expectedPages) {
+				c.rulef("flow-info", "%s: info.pages must be %v, got %v", rel, sortedKeys(expectedPages), sortedKeys(declaredPages))
+			}
+			expectedClients := map[string]bool{}
+			first := true
+			for _, protocol := range sortedKeys(fileProtocols) {
+				op, ok := c.httpOps[protocol]
+				if !ok {
+					continue
+				}
+				if first {
+					for client := range op.MountClients {
+						expectedClients[client] = true
+					}
+					first = false
+					continue
+				}
+				if !sameSet(expectedClients, op.MountClients) {
+					c.rulef("flow-info", "%s: protocol %s client set differs from other protocols in this flow", rel, protocol)
+				}
+			}
+			declaredClients := stringSet(asList(info["clients"]))
+			if !sameSet(declaredClients, expectedClients) {
+				c.rulef("flow-info", "%s: info.clients must be %v, got %v", rel, sortedKeys(expectedClients), sortedKeys(declaredClients))
+			}
+		}
+		pipelines := []any(nil)
+		if info != nil {
+			pipelines = asList(info["pipelines"])
+		}
 		pathIDs := map[string]bool{}
 		pathSignatures := map[string]bool{}
 		seenOperations := map[string]bool{}

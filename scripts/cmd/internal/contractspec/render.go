@@ -833,9 +833,16 @@ type flowFileScaffold struct {
 	SchemaVersion int                     `yaml:"schema_version"`
 	Stability     string                  `yaml:"stability"`
 	DoNot         []string                `yaml:"do_not"`
-	Pipelines     []pipelineScaffold      `yaml:"pipelines"`
+	Info          flowInfoScaffold        `yaml:"info"`
 	Operations    []flowOperationScaffold `yaml:"operations"`
 	Rules         []flowRuleScaffold      `yaml:"rules"`
+}
+
+type flowInfoScaffold struct {
+	Clients   []string           `yaml:"clients"`
+	Pages     []string           `yaml:"pages"`
+	Protocols []string           `yaml:"protocols"`
+	Pipelines []pipelineScaffold `yaml:"pipelines"`
 }
 
 type pipelineScaffold struct {
@@ -920,7 +927,7 @@ type lifecycleFileScaffold struct {
 	SchemaVersion int                        `yaml:"schema_version"`
 	Stability     string                     `yaml:"stability"`
 	DoNot         []string                   `yaml:"do_not"`
-	Enums         string                     `yaml:"enums"`
+	Enum          string                     `yaml:"enum"`
 	States        lifecycleStatesScaffold    `yaml:"states"`
 	Subjects      []lifecycleSubjectScaffold `yaml:"subjects"`
 	Create        lifecycleActionScaffold    `yaml:"create"`
@@ -1162,13 +1169,18 @@ func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
 	}
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "owner_module": true, "schema_version": true,
-		"stability": true, "do_not": true, "pipelines": true, "operations": true, "rules": true,
+		"stability": true, "do_not": true, "info": true, "operations": true, "rules": true,
 	}, "feature.flows"); err != nil {
 		return nil, err
 	}
-	if f, ok := FindField(s.Fields, "pipelines"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "summary": true, "path": true}, "feature.flows.pipelines"); err != nil {
+	if f, ok := FindField(s.Fields, "info"); ok {
+		if err := requireSupported(f.Fields, map[string]bool{"clients": true, "pages": true, "protocols": true, "pipelines": true}, "feature.flows.info"); err != nil {
 			return nil, err
+		}
+		if p, ok := FindField(f.Fields, "pipelines"); ok {
+			if err := requireSupported(p.ItemFields, map[string]bool{"id": true, "summary": true, "path": true}, "feature.flows.info.pipelines"); err != nil {
+				return nil, err
+			}
 		}
 	}
 	if f, ok := FindField(s.Fields, "operations"); ok {
@@ -1229,7 +1241,12 @@ func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
 		Stability:     scaffoldStability,
 		DoNot:         []string{"TODO: 流程级负向约束"},
 		OwnerModule:   module,
-		Pipelines:     []pipelineScaffold{{ID: "example", Summary: "TODO: 流水线", Path: []string{"example"}}},
+		Info: flowInfoScaffold{
+			Clients:   []string{"admin"},
+			Pages:     []string{"feature.pages." + name},
+			Protocols: []string{"cap.protocols.http." + name + ".paths./" + name + ".get"},
+			Pipelines: []pipelineScaffold{{ID: "example", Summary: "TODO: 流水线", Path: []string{"example"}}},
+		},
 		Operations: []flowOperationScaffold{{
 			ID:      "example",
 			Summary: "TODO: 业务操作",
@@ -1280,7 +1297,7 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 	}
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "owner_module": true, "schema_version": true,
-		"stability": true, "do_not": true, "enums": true, "states": true, "subjects": true,
+		"stability": true, "do_not": true, "enum": true, "states": true, "subjects": true,
 		"create": true, "destroy": true, "transitions": true, "gates": true,
 	}, "cap.lifecycles"); err != nil {
 		return nil, err
@@ -1311,7 +1328,7 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 		Stability:     scaffoldStability,
 		DoNot:         []string{"TODO: 实例级负向约束"},
 		OwnerModule:   module,
-		Enums:         contractid.PathID("data.enums", module) + ".enums.example",
+		Enum:          contractid.PathID("data.enums", module) + ".enums.example",
 		Subjects:      []lifecycleSubjectScaffold{{Entity: contractid.PathID("data.entities", name), Field: "status"}},
 		States: lifecycleStatesScaffold{
 			Values:  []string{"active"},

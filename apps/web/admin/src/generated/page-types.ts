@@ -34,9 +34,10 @@ export type PageError = {
 
 export type PageStep = {
   id: string
-  kind: 'operations' | 'broadcasts' | 'views' | 'when' | 'content_provider'
+  kind: 'operations' | 'actions' | 'broadcasts' | 'views' | 'when' | 'providers'
   summary: string
   operation?: string
+  action?: string
   broadcast?: string
   views?: PageStepViews
   input?: readonly PageStepInput[]

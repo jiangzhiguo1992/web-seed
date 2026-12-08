@@ -153,37 +153,37 @@ export const pageMeta = {
           "input": [
             {
               "id": "parent_id",
-              "value": "form.parent_id",
+              "value": "params.parent_id",
               "description": "输入 parent_id"
             },
             {
               "id": "code",
-              "value": "form.code",
+              "value": "params.code",
               "description": "输入 code"
             },
             {
               "id": "name",
-              "value": "form.name",
+              "value": "params.name",
               "description": "输入 name"
             },
             {
               "id": "color",
-              "value": "form.color",
+              "value": "params.color",
               "description": "输入 color"
             },
             {
               "id": "sort",
-              "value": "form.sort",
+              "value": "params.sort",
               "description": "输入 sort"
             },
             {
               "id": "remark",
-              "value": "form.remark",
+              "value": "params.remark",
               "description": "输入 remark"
             },
             {
               "id": "extra",
-              "value": "form.extra",
+              "value": "params.extra",
               "description": "输入 extra"
             }
           ],
@@ -198,7 +198,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN",
               "show": "field",
-              "description": "字段 code",
+              "description": "字典编码已被使用",
               "sources": [
                 "feature.flows.dictionary.operations.create.steps.create"
               ]
@@ -206,7 +206,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_INVALID",
               "show": "field",
-              "description": "字段 name",
+              "description": "字典字段不合法",
               "sources": [
                 "feature.flows.dictionary.operations.create.steps.validateDictionaryInput",
                 "feature.flows.dictionary.operations.create.steps.validate",
@@ -216,7 +216,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID",
               "show": "field",
-              "description": "字段 parent_id",
+              "description": "父节点不存在或不可用",
               "sources": [
                 "feature.flows.dictionary.operations.create.steps.create"
               ]
@@ -239,7 +239,7 @@ export const pageMeta = {
             },
             {
               "id": "code",
-              "value": "form.code",
+              "value": "params.code",
               "description": "输入 code"
             }
           ],

@@ -110,7 +110,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "status",
-              "value": "row.status",
+              "value": "feature.pages.account_list.actions.load_list.steps.load.output.page.items.status",
               "description": "输入 status"
             }
           ],
@@ -131,7 +131,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "row.id",
+              "value": "feature.pages.account_list.actions.load_list.steps.load.output.page.items.id",
               "description": "输入 id"
             }
           ],
@@ -196,7 +196,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "row.id",
+              "value": "feature.pages.account_list.actions.load_list.steps.load.output.page.items.id",
               "description": "输入 id"
             }
           ],
@@ -247,6 +247,20 @@ export const pageMeta = {
           "type": "_types.basics.string",
           "nullable": true,
           "required": false
+        },
+        {
+          "id": "offset",
+          "type": "_types.customs.page_offset",
+          "nullable": false,
+          "default": 0,
+          "required": false
+        },
+        {
+          "id": "limit",
+          "type": "_types.customs.page_limit",
+          "nullable": false,
+          "default": 20,
+          "required": false
         }
       ],
       "returns": [
@@ -266,18 +280,18 @@ export const pageMeta = {
           "input": [
             {
               "id": "status",
-              "value": "form.status",
+              "value": "params.status",
               "description": "输入 status"
             },
             {
               "id": "offset",
-              "value": "query.offset",
+              "value": "params.offset",
               "description": "输入 offset",
               "default": 0
             },
             {
               "id": "limit",
-              "value": "query.limit",
+              "value": "params.limit",
               "description": "输入 limit",
               "default": 20
             }

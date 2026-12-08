@@ -193,7 +193,7 @@ func Build(root string) (*Doc, error) {
 			continue
 		}
 		flow := Flow{ID: flowID, Summary: stringValue(flowDoc["summary"])}
-		for _, raw := range asList(flowDoc["pipelines"]) {
+		for _, raw := range asList(asMap(flowDoc["info"])["pipelines"]) {
 			item := asMap(raw)
 			if id := stringValue(item["id"]); id != "" {
 				flow.Pipelines = append(flow.Pipelines, Pipeline{ID: id, Summary: stringValue(item["summary"]), Path: stringList(item["path"])})

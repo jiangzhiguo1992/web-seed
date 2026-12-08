@@ -122,6 +122,7 @@ func (c *Checker) rawFlowOps() map[string]*rawFlowOp {
 						op.RuleSteps[ruleID] = map[string]bool{}
 					}
 					op.RuleSteps[ruleID][op.ID+".steps."+stepID] = true
+					step.Rules = append(step.Rules, flowOperationRule{Rule: ruleID, ImplementedBy: sourceList(rule["implemented_by"])})
 				}
 				op.Steps = append(op.Steps, step)
 			}

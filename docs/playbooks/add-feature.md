@@ -12,7 +12,7 @@ targets: [opencode, claude, cursor]
 ## 0. 硬前提
 
 1. **先读** `contracts/features/README.md`、`_meta/_widgets.yaml`、`_meta/feature.pages.yaml`、`_meta/feature.flows.yaml`、`_meta/scenario.{tables,protocols.http,pages}.yaml`、`contracts/features/routes.yaml`、`contracts/features/topics.yaml`。
-2. **一个业务主体一个 flow**：`features/flows/<feature>.yaml` 承载 pipelines、operations、rules 与 steps；规则不再单独建目录。
+2. **一个业务主体一个 flow**：`features/flows/<feature>.yaml` 承载 info（clients/pages/protocols/pipelines）、operations、rules 与 steps；规则不再单独建目录。
 3. **一个 PR 闭环**：契约 + 生成物 + 实现 + 测试；禁止先合契约后补实现。
 4. **一次最多改 5 个契约文件**；超过先拆功能。
 
@@ -24,7 +24,7 @@ grep -n "<关键词>" contracts/features/flows/*.yaml contracts/features/pages/*
 
 先回答：
 
-- 业务 operation 是什么？它出现在哪些 pipelines 路径中？
+- 业务 operation 是什么？它出现在哪些 `info.pipelines` 路径中？
 - 每个 operation 由哪些页面动作触发？动作调用哪些 protocol？
 - 页面由哪些 widget 组成？字段、状态、动作绑定在哪里？
 - 哪一层验收能证明这条链路：tables → protocols → pages？
@@ -44,9 +44,10 @@ grep -n "<关键词>" contracts/features/flows/*.yaml contracts/features/pages/*
 
 ```yaml
 id: feature.pages.<page>
+summary: "页面标题"
+stability: draft
 info:
   name: <page>                     # 必须等于文件 stem
-  summary: "页面标题"
   clients: [web-admin]             # 页面归属的 web 应用端；必须是 project.yaml 的 web app
   params:                          # 入参签名，按业务场景命名；只有一个时命名为 default
     default:
@@ -99,13 +100,13 @@ actions:
     summary: "加载列表"
     params: []
     returns:
-      - {id: page, type: _types.structures.object, value: step.call.output.page, nullable: false, description: "分页结果"}
+      - {id: page, type: _types.structures.object, value: feature.pages.<page>.actions.<action>.steps.call.output.page, nullable: false, description: "分页结果"}
     steps:
       - id: call
         kind: operations
         summary: "调用列表接口"
         input:
-          - {id: offset, value: query.offset, description: "分页偏移"}
+          - {id: offset, value: params.offset, description: "分页偏移"}
         output:
           - {id: page, type: _types.structures.object, nullable: false}
         errors: []
@@ -121,17 +122,17 @@ actions:
         kind: operations
         summary: "..."
         input:
-          - {id: nickname, value: form.nickname, description: "昵称"}
+          - {id: nickname, value: params.nickname, description: "昵称"}
         output: []
         errors:
-          - {error: platform.errors.<domain>.errors.<CODE>, show: field, description: "字段错误", sources: [self]}
+          - {error: platform.errors.<domain>.errors.<CODE>, show: field, description: "昵称不合法", sources: [feature.flows.<feature>.operations.<operation>.steps.validateForm]}
         operation: feature.flows.<feature>.operations.<operation>
         goto: navigate
       - id: navigate
         kind: views
         summary: "..."
         input:
-          - {id: id, value: step.call.output.id, description: "记录 ID"}
+          - {id: id, value: feature.pages.<page>.actions.<action>.steps.call.output.id, description: "记录 ID"}
         output: []
         errors: []
         views: {kind: navigate, target: feature.routes.web-admin.<page>}
@@ -146,7 +147,7 @@ dialog/drawer 打开与返回：
   kind: views
   summary: "打开创建弹窗"
   input:
-    - {id: id, value: route.params.id, description: "父节点 ID"}
+    - {id: id, value: feature.pages.<page>.info.params.default.id, description: "父节点 ID"}
   output: []
   errors: []
   views: {kind: open_page, target: feature.pages.dictionary_create}
@@ -175,29 +176,33 @@ dialog/drawer 打开与返回：
 - 槽位内是扁平、有序的 widget 实例列表；容器用 `container: {scroll, overflow, stretch, items: [{id, layout}]}` + `children` 嵌套子 widget，items 与 children 必须一一对应，`layout` 必填；`scroll`/`overflow` 是硬枚举，`gen_pages` 把它们渲染为容器内联样式；`items[].layout` 只写 `data-layout` 提示；嵌套深度上限写死在脚本中（当前 100）。
 - widget 实例必须声明 `summary`；实例 ID 全页唯一；`widget` 必须是 `_widgets.<group>.<widget>.variants.<variant>[.<variant>...]` 完整引用，变体必须由 `_widgets.yaml` 声明；未注册或缺失变体直接报错。
 - `props` 是 list：每条必须是 `bind + type + fields`；没有 `values`。`fields[]` 必填 `description/name/type/nullable`，可选 `default/expr/edit/autocomplete/secret`；`edit` 和 `secret` 缺省 false。`edit:true` 的字段才进入表单，`default` 会作为表单初值，`expr` 会在详情渲染时计算。
-- `props.fields[].edit=true` 的字段可作为 `form.<field>` 输入；display widget 不得绑定 `secret` 字段；同一 widget 内字段名唯一。
+- `props.fields[].edit=true` 的字段必须被动作 step 以 `params.<field>` 消费；display widget 不得绑定 `secret` 字段；同一 widget 内字段名唯一。
 - `triggers` 的 `event` 只允许 `click/double_click/long_press/drag/scroll/row_click`，且必须由目标 widget 声明；`action` 是本页动作完整 ID，`enable` 是启用性守卫动作完整 ID；一个 action 必须被恰好一个 trigger、topic、`info.inits` 或生命周期钩子绑定，或被 `visible`/`enable` 守卫引用；触发点的 `summary` 是按钮文案/无障碍标签。
 - `sources` 是 map：key 是数据源名，值只有 `actions` 与 `widgets`。`from: returns` 取动作返回值展示，`field` 必填且必须由某个 `step.output` 产生；`from: params` 表示数据源作为动作入参。`widgets` 必须是完整 `ui.<slot>.<widget>[.children.<widget>...]` 路径，并与 `props.bind` 双向精确一致。
-- `actions` 字段为 `summary`/`params`/`returns`/`steps`；`params/returns` 可为空列表但必须显式声明。`params[]` = `{id, type, nullable, default?, description}`，`nullable` 必填，省略 `default` 表示必填。`nullable:true` 且省略 `default` 表示必填但可显式传 `null`；需要可省略时必须写 `default: null`。`returns[]` = `{id, type, value, nullable, description}`，`value` 必须指向本动作前序 `step.<id>.output.<name>`。
+- `actions` 字段为 `summary`/`params`/`returns`/`steps`；`params/returns` 可为空列表但必须显式声明。`params[]` = `{id, type, nullable, default?, description}`，`nullable` 必填，省略 `default` 表示必填。`nullable:true` 且省略 `default` 表示必填但可显式传 `null`；需要可省略时必须写 `default: null`。`returns[]` = `{id, type, value, nullable, description}`，`value` 必须写全限定路径 `feature.pages.<page>.actions.<action>.steps.<step>.output.<name>`。
 - `actions.steps` 是权威形状；`kind` 只能是 `operations`/`actions`/`broadcasts`/`views`/`when`/`providers`；每步必须声明 `input/output/errors`。`operations` 必须且只能声明 `operation`；`providers` 只用于设备/本地文件/摄像头等外部数据，获取逻辑写在 `summary`。
-- `goto` 只能向后或 `$end`；每个 step 必须可达；`when` 的 `goto` 必填且只能向后；`step.<id>.output.<name>` 只能引用前序 step。
-- `views.kind` 只能是 `navigate/open_page/close_page/close_self/refresh/other`；`target` 按 kind 解释：navigate=route ID、open_page=page ID、close_page=要关闭的 page ID、refresh=source key；`close_self` 关闭本页；`other` 必须写 `description` 且不得声明 target；`views` 不声明 presentation，非 route 页统一以 dialog 打开。
+- `goto` 只能向后或 `$end`；每个 step 必须可达；`when` 的 `goto` 必填且只能向后；全限定 `feature.pages.<page>.actions.<action>.steps.<step>.output.<name>` 只能引用前序 step 或本页已加载 source。
+- `views.kind` 只能是 `navigate/open_page/close_page/close_self/refresh/other`；`target` 按 kind 解释：navigate=route ID、open_page=page ID、close_page=要关闭的 page ID、refresh=widget 全路径（从 `feature.pages.<page>.ui` 开始，含全部父节点；运行时映射到 source）；`close_self` 关闭本页；`other` 必须写 `description` 且不得声明 target；`views` 不声明 presentation，非 route 页统一以 dialog 打开。
 - widget 不再声明 `states`；页面状态由实现根据业务状态解释。
-- `errors` 写在 step 的 `errors`（`{error, show, description, sources}`，`show` 为 `inline|toast|field|alert|page`）；operations step 必须精确覆盖该 operation 全部 step errors，`sources` 非空且为 `self` 或已存在的 flow operation。
-- 运行时 `PageShell` 顺序执行 `steps`：`operations` 调 API client，`views.navigate` 切路由，`views.open_page` 开弹窗/抽屉，`views.close_self` 在非 route 页关闭弹窗/抽屉，在 route 页执行浏览器返回；`views.close_page` 关闭指定的其他页面，`views.refresh` 刷新当前页 source；`open_page` 带 `output` 会挂起宿主动作，`close_self` 返回值后从下一步恢复；弹窗关闭成功时刷新宿主的全部 sources，取消/遮罩关闭不刷新。`route.params.*` 来自页面路由参数。
+- `errors` 写在 step 的 `errors`（`{error, show, description, sources}`，`show` 为 `inline|toast|field|alert|page`）；operations step 必须精确覆盖该 operation 全部 step errors，`sources` 非空且必须指向产生该错误的 flow/page step；页面不产错，禁止 `self`。
+- 运行时 `PageShell` 顺序执行 `steps`：`operations` 调 API client，`views.navigate` 切路由，`views.open_page` 开弹窗/抽屉，`views.close_self` 在非 route 页关闭弹窗/抽屉，在 route 页执行浏览器返回；`views.close_page` 关闭指定的其他页面，`views.refresh` 刷新当前页 source；`open_page` 带 `output` 会挂起宿主动作，`close_self` 返回值后从下一步恢复；弹窗关闭成功时刷新宿主的全部 sources，取消/遮罩关闭不刷新。`params.<field>` 来自当前动作入参（表单回写值或路由参数），全限定 `feature.pages.*` 路径按页面/动作/步骤解析。
 
 ### 2.2 flow 结构
 
 ```yaml
 id: feature.flows.<feature>
-pipelines:
-  - { id: main, summary: "...", path: [ <operation>, <operation> ] }
+info:
+  clients: [admin]                 # 必须等于全部 protocol 的 mount.clients，且各 protocol 一致
+  pages: [feature.pages.<page>]    # 直接引用本 flow operation 的页面，双向校验
+  protocols: [cap.protocols.http.<domain>.paths.<path>.<method>]  # step.protocol 并集
+  pipelines:
+    - { id: main, summary: "...", path: [ <operation>, <operation> ] }
 operations:
   - id: <operation>
     summary: "..."
     params: [ { id: ..., type: ..., nullable: false, description: "..." } ]
     returns:
-      - { id: ..., type: ..., value: step.<step>.output.<output>, nullable: false, description: "..." }
+      - { id: ..., type: ..., value: feature.flows.<feature>.operations.<operation>.steps.<step>.output.<output>, nullable: false, description: "..." }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateForm
@@ -233,15 +238,15 @@ rules:
     used_by: [ feature.flows.<feature>.operations.<operation> ]   # gen-graph 写回
 ```
 
-- 每个 operation 至少出现在一条 pipelines path 中；路径内不得重复 operation。
-- operation 的协议集合由 `steps[].protocols` 并集派生；每个 step 必须有非空 rules。
+- 每个 operation 至少出现在一条 `info.pipelines` path 中；路径内不得重复 operation。
+- operation 的协议集合由 `steps[].protocol` 并集派生，并写回 `info.protocols`；每个 step 必须有非空 rules。
 - `params` 必须命中 operation 服务闭包的参数或对象字段；页面动作的每个 call param 与 read source param 都必须是 `params` 中声明的名字。
-- `returns` 每项必须有 `nullable`；除 `err` 外必须有 `value` 指向 `params.<path>` 或前序 `step.<id>.output.<output>.<path>`；页面动作 `returns` 的 `value` 必须指向前序 step output；`err` 只能出现一次，type=error，`value: "*"`。
-- 每个 step 必须声明 `input/output`（可为空）；`step.input.value` 只能是 `params.<path>` 或前序 `step.<id>.output.<output>.<path>`，支持 `[index]`；step output 必须被后续 step input 或 `returns.value` 消费；每个 `params` 必须被至少一个 step input 消费。
-- `kind=frontend` 的 step id 用 camelCase 本地函数名，必须非空 rules，不得带 protocol；每条 rule 禁止 `implemented_by`，本地函数名由 operation 名 + step 名派生。
-- `kind=backend` 用 snake_case，每步至多一个 protocol；每条 rule 的 `implemented_by` 是可选的 service ID（`make gen-graph` 从闭包写回一个）。
+- `returns` 每项必须有 `nullable`；除 `err` 外必须有 `value` 指向 `params.<path>` 或 `feature.flows.<feature>.operations.<operation>.steps.<step>.output.<output>.<path>`；页面动作 `returns` 的 `value` 必须指向前序 step output；`err` 只能出现一次，type=error，`value: "*"`。
+- 每个 step 必须声明 `input/output`（可为空）；`step.input.value` 只能是 `params.<path>` 或全限定 `feature.flows.<feature>.operations.<operation>.steps.<step>.output.<output>.<path>`，支持 `[index]`；step output 必须被后续 step input 或 `returns.value` 消费；每个 `params` 必须被至少一个 step input 消费。
+- `kind=frontend` 的 step id 用 camelCase 本地函数名，必须非空 rules，不得带 protocol；本地 frontend step 的 rule 写 `implemented_by: [ self ]`，调用其他 flow operation 时写 `implemented_by: [ <callee step> ]`。
+- `kind=backend` 用 snake_case，每步至多一个 `protocol`；每条 rule 的 `implemented_by` 是可选的 service step ID（`make gen-graph` 从闭包写回一个）。
 - 每个 step 显式列出单行 `errors: [{ error, sources }]`：backend sources 是 protocol 或 implemented_by service；frontend 自身抛出的错误可写 `sources: [self]`，也可引用 frontend rule；operation 内所有 step.errors 并集必须等于 operation 闭包内 service 错误闭包。
-- 带 protocol 的 step：input 必须覆盖目标 service 必填参数；service 的 `input` 对象参数由同名 step input 组装，required 属性必须齐全；output 必须是目标 returns 子集，type 同族兼容。
+- 带 `protocol` 的 step：input 必须覆盖目标 service 必填参数；service 的 `input` 对象参数由同名 step input 组装，required 属性必须齐全；output 必须是目标 returns 子集，type 同族兼容。
 - `rules` 只保留 `id/summary/used_by`；`summary` 是业务语义摘要，不参与结构校验。硬约束由 step.errors、service steps 与 scenario 承载。
 - `cap.services` 仍在 step 的 `rules` 里引用 `feature.flows.<feature>.rules.<rule>`；页面动作不再声明 `rules`/`available_when`，动作权限由 operation 的 `platform.security.access` 绑定决定。
 - `platform.errors.errors[].used_by` 由 `make gen-graph` 写回：列出返回该错误的 flow step，并与 step.errors 双向校验。
@@ -338,7 +343,7 @@ make gen-check
 - 页面只能通过生成的 API client 调用 `steps[].capability`；禁止直接写 URL 或引用 `data.*`。
 - 错误码、字段、枚举、权限必须来自契约；不要自造字符串。
 - actions 的 loading/error 与 steps 按 `features/pages` 实现；每个 operations step 必须为该 operation 的全部错误给出 show 映射；页面不再声明 `states`、`views.state` 或静态 `visible/disabled/copy`。
-- 生成页优先按 `feature.routes` 的 path 挂载（`:param` 自动解析为 route.params）；`/pages/<page>` 保留为调试入口。`PageShell` 消费 `pageMeta.actions[].steps` 的 operations/actions/broadcasts/views/when/providers、`pageMeta.inits`、`pageMeta.topics` 与生命周期钩子，以及触发点携带的 confirm 文案。
+- 生成页优先按 `feature.routes` 的 path 挂载（`:param` 自动解析为页面 `info.params`）；`/pages/<page>` 保留为调试入口。`PageShell` 消费 `pageMeta.actions[].steps` 的 operations/actions/broadcasts/views/when/providers、`pageMeta.inits`、`pageMeta.topics` 与生命周期钩子，以及触发点携带的 confirm 文案。
 - 页面场景由 Playwright runner 执行；元素定位使用槽位内 widget 的 `id`，实现侧映射为稳定 `data-testid`，禁止在契约里写 CSS 选择器。
 - 实现完成后按 `acceptance-protocols` / `acceptance-pages` 运行：`make test-acceptance`（需 `ACCEPTANCE_*`）与 `make test-e2e`（需 `E2E_PAGES_READY=1` + `ACCEPTANCE_DATABASE_URL`）。
 
@@ -347,7 +352,7 @@ make gen-check
 - [ ] `make contract-check` 通过
 - [ ] `make gen` 幂等，`make gen-check` 通过
 - [ ] `make test-tools` 通过
-- [ ] 每个 flow operation 至少出现在一条 pipelines path；每个 operation 的 steps 非空
+- [ ] 每个 flow operation 至少出现在一条 `info.pipelines` path；每个 operation 的 steps 非空
 - [ ] 每个 actions.steps[kind=operations] 都被 flow operation 认领，operation 集合完全一致
 - [ ] 每个页面 `ui.body` 非空，widget ID 全页唯一，字段 bind/source/状态/动作都被绑定
 - [ ] 使用 `info.topics` 时，每个 topic 已在 `topics.yaml` 注册；publishers 对应 `broadcasts` 步骤，subscribers 对应页面 consumer，接收动作未被 trigger/inits 重复绑定

@@ -150,3 +150,27 @@ func TestErrorLocalesMulti(t *testing.T) {
 		t.Fatalf("en missing key not reported: %v", c.errs)
 	}
 }
+
+func TestPlatformErrorUsedByRequired(t *testing.T) {
+	repoRoot, err := filepath.Abs("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, err := loadSchema(filepath.Join(repoRoot, "contracts/_meta/platform.errors.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := map[string]any{
+		"id": "platform.errors.x", "summary": "x", "schema_version": 1,
+		"stability": "draft", "do_not": []any{},
+		"errors": []any{map[string]any{
+			"id": "X", "biz_code": 1001, "status": 500, "retryable": true,
+			"i18n": "x", "message": "x",
+		}},
+	}
+	c := &Checker{}
+	c.validateDoc(doc, schema.Fields, "x.yaml")
+	if !strings.Contains(strings.Join(c.errs, "\n"), `missing required field "used_by"`) {
+		t.Fatalf("missing platform error used_by not rejected: %v", c.errs)
+	}
+}

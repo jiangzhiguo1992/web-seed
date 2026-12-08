@@ -248,6 +248,9 @@ func TestPageInboundMayOmitOptionalParams(t *testing.T) {
 				ID: "go", Kind: "views", Views: pageStepView{Kind: "navigate", Target: "feature.routes.web-admin.target"},
 			}}},
 		},
+		InfoDoc: map[string]any{"routes": map[string]any{
+			"nav": []any{map[string]any{"action": "feature.pages.source.actions.open.steps.go", "target": "feature.routes.web-admin.target"}},
+		}},
 	}
 	target.InfoDoc = map[string]any{"routes": map[string]any{
 		"entry": []any{map[string]any{"action": source.ID + ".actions.open.steps.go", "value": "default"}},
@@ -301,7 +304,7 @@ func TestPageErrorSourceMustBeStepOperation(t *testing.T) {
 		Errors: []pageErrorInfo{{Code: "platform.errors.x.errors.E", Show: "toast", Sources: []string{"feature.flows.x.operations.b"}}},
 	}
 	c.checkPageOperationsStep("x.yaml", step, &pageInfo{ID: "feature.pages.x"}, "go", []pageStepInfo{step}, 0)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must be self or a flow step") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must be a flow step") {
 		t.Fatalf("foreign error source not reported: %v", c.errs)
 	}
 }
@@ -374,5 +377,23 @@ func TestPageCloseSelfMustBeOutbound(t *testing.T) {
 	c.checkPageRefs("dialog.yaml", pi)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "close_self step feature.pages.dialog.actions.cancel.steps.close must be listed") {
 		t.Fatalf("missing close_self outbound not reported: %v", c.errs)
+	}
+}
+
+func TestPageNavRequiresTargetEntry(t *testing.T) {
+	target := &pageInfo{ID: "feature.pages.target", InfoDoc: map[string]any{"routes": map[string]any{"entry": []any{}, "exit": []any{}, "nav": []any{}, "overlay": []any{}}}}
+	source := &pageInfo{
+		ID: "feature.pages.source",
+		Actions: map[string]pageActionInfo{"open": {Steps: []pageStepInfo{{
+			ID: "go", Kind: "views", Views: pageStepView{Kind: "navigate", Target: "feature.routes.web-admin.target"},
+		}}}},
+		InfoDoc: map[string]any{"routes": map[string]any{
+			"nav": []any{map[string]any{"action": "feature.pages.source.actions.open.steps.go", "target": "feature.routes.web-admin.target"}},
+		}},
+	}
+	c := &Checker{pages: map[string]*pageInfo{target.ID: target, source.ID: source}, pageRouteByPage: map[string]string{target.ID: "feature.routes.web-admin.target"}}
+	c.checkPageRefs("target.yaml", target)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must list the same action") {
+		t.Fatalf("nav without target entry not reported: %v", c.errs)
 	}
 }

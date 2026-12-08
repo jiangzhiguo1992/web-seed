@@ -5,7 +5,7 @@ topics:
     name: token.issued
     idempotent: true
     emitted_by:
-      - cap.services.token.services.issue
+      - cap.services.token.services.issue.steps.emit_issued
     subscribers:
       - id: cap.events.token.topics.issued.subscribe.record_issued
         name: record_issued
@@ -71,7 +71,7 @@ dispatches:
     name: notify_deleted
     service: cap.services.account.services.notify_deleted
     emitted_by:
-      - cap.services.account.services.delete
+      - cap.services.account.services.delete.steps.notify_deleted
     timeout: 1h
     retry:
       max_attempts: 3

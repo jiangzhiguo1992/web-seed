@@ -450,7 +450,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	b.WriteString("]\n\n")
 	b.WriteString("const copyTexts: Record<string, string> = {\n")
 	fmt.Fprintf(&b, "  %s: %s,\n", jsString("name"), jsString(file.Info.Name))
-	fmt.Fprintf(&b, "  %s: %s,\n", jsString("summary"), jsString(file.Info.Summary))
+	fmt.Fprintf(&b, "  %s: %s,\n", jsString("summary"), jsString(file.Summary))
 	b.WriteString("}\n\n")
 	ids := make([]string, 0, len(widgets))
 	for id := range widgets {
@@ -1399,9 +1399,10 @@ export type PageError = {
 
 export type PageStep = {
   id: string
-  kind: 'operations' | 'broadcasts' | 'views' | 'when' | 'content_provider'
+  kind: 'operations' | 'actions' | 'broadcasts' | 'views' | 'when' | 'providers'
   summary: string
   operation?: string
+  action?: string
   broadcast?: string
   views?: PageStepViews
   input?: readonly PageStepInput[]

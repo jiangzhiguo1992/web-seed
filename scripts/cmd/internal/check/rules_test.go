@@ -200,7 +200,13 @@ services:
       - { id: filter, type: cap.services.x.schemas.Filter }
     returns:
       - { id: err, type: error }
-    steps: []
+    steps:
+      - id: load
+        summary: "x"
+        kind: logic
+        input:
+          - { id: filter, value: params.filter, description: "x" }
+        output: []
 `)
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
 summary: "x"
@@ -243,8 +249,8 @@ topics:
 	if u == nil {
 		t.Fatal("enum usage not recorded")
 	}
-	if !u.capabilities["cap.services.x.services.get"] {
-		t.Fatalf("service item usage missing: %v", u.capabilities)
+	if !u.capabilities["cap.services.x.services.get.steps.load"] {
+		t.Fatalf("service step usage missing: %v", u.capabilities)
 	}
 	if u.capabilities["cap.services.x"] {
 		t.Fatalf("file-level service usage must not be recorded: %v", u.capabilities)

@@ -79,7 +79,7 @@ fields:
       - { name: retryable, type: _types.basics.boolean, required: true, description: "是否可重试" }
       - { name: i18n, type: _types.basics.string, required: true, min_len: 1, description: "i18n key" }
       - { name: message, type: _types.basics.string, required: true, min_len: 1, description: "默认消息" }
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: false, unique: true, generated: true, write: forbidden, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "返回该错误的 flow step ID；由 gen-graph 写入，仅统计 feature.flows steps" }
+      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "返回该错误的 flow step ID；由 gen-graph 写入，仅统计 feature.flows steps" }
   - name: common_errors
     type: _types.structures.list<_types.basics.string>
     required: false

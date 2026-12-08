@@ -263,11 +263,20 @@ func splitPageStepOutput(value string) (pageID, action, step, out, path string, 
 // pageStepOutputByRef 在指定页面动作中解析 step 输出；只允许当前动作的前序 step。
 func pageStepOutputByRef(pi *pageInfo, actionName string, value string, steps []pageStepInfo, from int) (pageStepOutput, string, bool) {
 	pageID, action, stepID, outID, path, ok := splitPageStepOutput(value)
-	if !ok || pageID != pi.ID || action != actionName {
+	if !ok || pageID != pi.ID {
 		return pageStepOutput{}, "", false
 	}
-	for i, step := range steps {
-		if step.ID != stepID || i >= from {
+	search := steps
+	sameAction := action == actionName
+	if !sameAction {
+		act, ok := pi.Actions[action]
+		if !ok {
+			return pageStepOutput{}, "", false
+		}
+		search = act.Steps
+	}
+	for i, step := range search {
+		if step.ID != stepID || (sameAction && i >= from) {
 			continue
 		}
 		for _, out := range step.Output {
@@ -277,4 +286,13 @@ func pageStepOutputByRef(pi *pageInfo, actionName string, value string, steps []
 		}
 	}
 	return pageStepOutput{}, "", false
+}
+
+// splitPageInfoParam 解析 feature.pages.<page>.info.params.<signature>.<name>。
+func splitPageInfoParam(value string) (pageID, signature, name string, ok bool) {
+	parts := strings.Split(value, ".")
+	if len(parts) != 7 || parts[0] != "feature" || parts[1] != "pages" || parts[3] != "info" || parts[4] != "params" {
+		return "", "", "", false
+	}
+	return parts[0] + "." + parts[1] + "." + parts[2], parts[5], parts[6], true
 }

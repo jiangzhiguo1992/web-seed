@@ -113,13 +113,13 @@ func TestServiceOutputCoversReturns(t *testing.T) {
 			},
 		}
 	}
-	c.checkServiceItem(doc([]any{map[string]any{"id": "account", "type": "_types.basics.any"}}), "f", "cap.services.x.services.create", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	c.checkServiceItem(doc([]any{map[string]any{"id": "account", "type": "_types.basics.any"}}), "f", "cap.services.x.services.create.steps.emit", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 	if len(c.errs) != 0 {
 		t.Fatalf("covered output reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	c.checkServiceItem(doc([]any{}), "f", "cap.services.x.services.create", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	c.checkServiceItem(doc([]any{}), "f", "cap.services.x.services.create.steps.emit", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown step output account") {
 		t.Fatalf("missing return not reported: %v", c.errs)
 	}
@@ -414,7 +414,7 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-enums: data.enums.x.enums.x_status
+enum: data.enums.x.enums.x_status
 states:
   values: [pending, active, deleted]
   initial: pending
@@ -484,7 +484,7 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-enums: data.enums.x.enums.x_status
+enum: data.enums.x.enums.x_status
 states:
   values: [active]
   initial: active
@@ -1107,7 +1107,7 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-enums: data.enums.x.enums.x_status
+enum: data.enums.x.enums.x_status
 states:
   values: [pending, active, deleted]
   initial: pending
@@ -1201,7 +1201,7 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-enums: data.enums.x.enums.x_status
+enum: data.enums.x.enums.x_status
 states:
   values: [pending, active]
   initial: pending
@@ -1271,7 +1271,7 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-enums: data.enums.x.enums.x_status
+enum: data.enums.x.enums.x_status
 states:
   values: [active]
   initial: active
@@ -1400,7 +1400,7 @@ owner_module: account
 schema_version: 1
 stability: draft
 do_not: []
-enums: data.enums.x.enums.x_status
+enum: data.enums.x.enums.x_status
 states:
   values: [active]
   initial: active
@@ -1462,7 +1462,7 @@ topics:
     publish:
       payload:
         - { id: account, type: data.entities.account, required: true, description: "account" }
-      emitted_by: [cap.services.x.services.create]
+      emitted_by: [cap.services.x.services.create.steps.emit]
     subscribe:
       - id: consume
         summary: "x"
@@ -1474,14 +1474,14 @@ topics:
 		entities:       map[string]*entityInfo{"data.entities.account": {}},
 		methodTypeDefs: map[string]map[string]any{"AuthResult": {}},
 	}
-	c.checkEventsDoc(schema, map[string]serviceMeta{"cap.services.x.services.create": {module: "x"}}, map[string]bool{"cap.services.x.services.create": true})
+	c.checkEventsDoc(schema, map[string]serviceMeta{"cap.services.x.services.create": {module: "x"}}, map[string]bool{"cap.services.x.services.create.steps.emit": true})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid ref reported: %v", c.errs)
 	}
 
 	writeCapFile(t, root, rel, strings.Replace(valid, "data.entities.account", "data.entities.missing", 1))
 	c.errs = nil
-	c.checkEventsDoc(schema, map[string]serviceMeta{"cap.services.x.services.create": {module: "x"}}, map[string]bool{"cap.services.x.services.create": true})
+	c.checkEventsDoc(schema, map[string]serviceMeta{"cap.services.x.services.create": {module: "x"}}, map[string]bool{"cap.services.x.services.create.steps.emit": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[service-ref]") {
 		t.Fatalf("unknown ref not reported: %v", c.errs)
 	}
@@ -1504,7 +1504,7 @@ topics:
     publish:
       payload:
         - { id: id, type: _types.basics.integer, required: true, description: "id" }
-      emitted_by: [cap.services.x.services.emit]
+      emitted_by: [cap.services.x.services.emit.steps.emit]
     subscribe:
       - id: consume
         summary: "x"
@@ -1516,7 +1516,7 @@ topics:
 		"cap.services.x.services.emit": {module: "x"},
 		"cap.services.x.services.get":  {module: "x"},
 	}
-	serviceIDs := map[string]bool{"cap.services.x.services.emit": true}
+	serviceIDs := map[string]bool{"cap.services.x.services.emit.steps.emit": true}
 	c := &Checker{root: root}
 	asyncServices := c.checkEventsDoc(schema, services, serviceIDs)
 	if len(c.errs) != 0 {
@@ -1537,7 +1537,7 @@ topics:
 		t.Fatalf("cross-module service not reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, rel, strings.Replace(valid, "emitted_by: [cap.services.x.services.emit]", "emitted_by: [cap.services.x.services.missing]", 1))
+	writeCapFile(t, root, rel, strings.Replace(valid, "emitted_by: [cap.services.x.services.emit.steps.emit]", "emitted_by: [cap.services.x.services.missing.steps.emit]", 1))
 	c.errs = nil
 	c.checkEventsDoc(schema, services, serviceIDs)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[event-structure]") {
@@ -1570,7 +1570,7 @@ topics:
       payload:
         - { id: id, type: _types.basics.integer, required: true, description: "id" }
         - { id: extra, type: _types.basics.string, required: false, description: "payload 可多出未被消费的字段" }
-      emitted_by: [ cap.services.x.services.emit ]
+      emitted_by: [ cap.services.x.services.emit.steps.emit ]
     subscribe:
       - id: consume
         summary: "x"
@@ -1593,7 +1593,7 @@ topics:
 			paramDecls:     map[string]string{"id": "_types.basics.integer"},
 		},
 	}
-	serviceIDs := map[string]bool{"cap.services.x.services.emit": true}
+	serviceIDs := map[string]bool{"cap.services.x.services.emit.steps.emit": true}
 	c := &Checker{root: root}
 	c.checkEventsDoc(schema, services, serviceIDs)
 	if len(c.errs) != 0 {
@@ -1629,7 +1629,7 @@ topics:
     publish:
       payload:
         - { id: account, type: data.entities.account, required: true, description: "account" }
-      emitted_by: [ cap.services.x.services.emit ]
+      emitted_by: [ cap.services.x.services.emit.steps.emit ]
     subscribe:
       - id: consume
         summary: "x"
@@ -1644,7 +1644,7 @@ topics:
 		},
 	}
 	c := &Checker{root: root, entities: map[string]*entityInfo{"data.entities.account": {}}}
-	c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.emit": true})
+	c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.emit.steps.emit": true})
 	if len(c.errs) != 0 {
 		t.Fatalf("entity payload subscribe must not be statically field-matched: %v", c.errs)
 	}
@@ -1666,7 +1666,7 @@ dispatches:
     payload:
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
     service: cap.services.x.services.send
-    emitted_by: [ cap.services.x.services.issue ]
+    emitted_by: [ cap.services.x.services.issue.steps.emit ]
     delay: 30m
 `
 	writeCapFile(t, root, rel, valid)
@@ -1679,14 +1679,14 @@ dispatches:
 		"cap.services.x.services.issue": {module: "x"},
 	}
 	c := &Checker{root: root}
-	async := c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send": true, "cap.services.x.services.issue": true})
+	async := c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid dispatch reported: %v", c.errs)
 	}
 
 	c.errs = nil
 	writeCapFile(t, root, rel, strings.Replace(valid, "id: order_id", "id: missing", 1))
-	c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send": true, "cap.services.x.services.issue": true})
+	c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "has no consumer param") {
 		t.Fatalf("unknown payload field not reported: %v", c.errs)
 	}
@@ -1698,7 +1698,7 @@ dispatches:
 		paramDecls:     map[string]string{"order_id": "_types.basics.integer", "extra": "_types.basics.string"},
 	}
 	writeCapFile(t, root, rel, valid)
-	c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send": true, "cap.services.x.services.issue": true})
+	c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "consumer param extra has no payload field") {
 		t.Fatalf("extra consumer param not reported: %v", c.errs)
 	}
@@ -1707,8 +1707,8 @@ dispatches:
 	}
 
 	c.errs = nil
-	writeCapFile(t, root, rel, strings.Replace(valid, "emitted_by: [ cap.services.x.services.issue ]", "emitted_by: [ ]", 1))
-	async = c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send": true, "cap.services.x.services.issue": true})
+	writeCapFile(t, root, rel, strings.Replace(valid, "emitted_by: [ cap.services.x.services.issue.steps.emit ]", "emitted_by: [ ]", 1))
+	async = c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.generated-range]") {
 		t.Fatalf("empty dispatch emitted_by not reported: %v", c.errs)
 	}
@@ -1756,7 +1756,7 @@ topics:
     publish:
       payload:
         - { id: value, type: _types.basics.integer, required: true, description: "value" }
-      emitted_by: [cap.services.x.services.get]
+      emitted_by: [cap.services.x.services.get.steps.emit]
     subscribe:
       - id: consume
         summary: "x"
@@ -1764,7 +1764,7 @@ topics:
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{"cap.services.x.services.get": {module: "x"}}
-	serviceIDs := map[string]bool{"cap.services.x.services.get": true}
+	serviceIDs := map[string]bool{"cap.services.x.services.get.steps.emit": true}
 	c := &Checker{root: root}
 	c.checkEventsDoc(schema, services, serviceIDs)
 	if len(c.errs) != 0 {
@@ -1797,7 +1797,7 @@ topics:
     publish:
       payload:
         - { id: value, type: _types.basics.integer, required: true, description: "value" }
-      emitted_by: [cap.services.x.services.get]
+      emitted_by: [cap.services.x.services.get.steps.emit]
 crons:
   - id: created
     summary: "x"
@@ -1943,7 +1943,7 @@ paths:
 `)
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.get": {visibility: "public", paramTypes: map[string]bool{}},
+		"cap.services.x.services.get.steps.emit": {visibility: "public", paramTypes: map[string]bool{}},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
@@ -2161,7 +2161,7 @@ func TestQueryErrorPropagation(t *testing.T) {
 			errCodeSet: map[string]bool{"A": true, "B": true},
 			queries:    map[string]*queryInfo{"data.queries.x.queries.q": query},
 		}
-		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+		c.checkServiceItem(doc, "f", "cap.services.x.services.run.steps.emit", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		return c.errs
 	}
 	want := func(t *testing.T, errs []string, text string) {
@@ -3646,7 +3646,7 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-enums: data.enums.x.enums.x_status
+enum: data.enums.x.enums.x_status
 states:
   values: [pending, active]
   initial: pending

@@ -12,8 +12,12 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: ["x"]
-pipelines:
-  - { id: main, summary: "x", path: [ create ] }
+info:
+  clients: [ web ]
+  pages: [ feature.pages.x ]
+  protocols: [ cap.protocols.http.x.paths./x.post ]
+  pipelines:
+    - { id: main, summary: "x", path: [ create ] }
 operations:
   - id: create
     summary: "x"
@@ -88,9 +92,10 @@ func newFlowChecker(t *testing.T, flow, page string) *Checker {
 		httpOps: map[string]httpOpInfo{
 			"cap.protocols.http.x.paths./x.post": {
 				Path: "/x", Method: "post", Service: "cap.services.x.services.create",
-				Statuses: map[int]bool{201: true},
-				Query:    map[string]bool{"id": true, "name": true},
-				UsedBy:   []string{"feature.pages.x"},
+				Statuses:     map[int]bool{201: true},
+				Query:        map[string]bool{"id": true, "name": true},
+				UsedBy:       []string{"feature.pages.x"},
+				MountClients: map[string]bool{"web": true},
 			},
 		},
 		pageParamTypes: map[string]map[string]string{
@@ -258,8 +263,12 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: ["x"]
-pipelines:
-  - { id: main, summary: "x", path: [ create ] }
+info:
+  clients: [ web ]
+  pages: [ feature.pages.x ]
+  protocols: [ cap.protocols.http.x.paths./x.post ]
+  pipelines:
+    - { id: main, summary: "x", path: [ create ] }
 operations:
   - id: create
     summary: "x"
@@ -753,5 +762,32 @@ func TestFlowMalformedStepSourceDoesNotPanic(t *testing.T) {
 	op := &rawFlowOp{ID: "feature.flows.x.operations.a"}
 	if got := (&Checker{}).flowStepSourceType(op, "feature.flows.x.operations.a.steps.call"); got != "" {
 		t.Fatalf("malformed source resolved to %q", got)
+	}
+}
+
+func TestFlowInfoMismatch(t *testing.T) {
+	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
+	c.errs = nil
+	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "clients: [ web ]", "clients: [ other ]"))
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[flow-info]") {
+		t.Fatalf("info.clients mismatch not reported: %v", c.errs)
+	}
+}
+
+func TestFlowInfoPagesMismatch(t *testing.T) {
+	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
+	c.errs = nil
+	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "pages: [ feature.pages.x ]", "pages: [ feature.pages.y ]"))
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[flow-info]") {
+		t.Fatalf("info.pages mismatch not reported: %v", c.errs)
+	}
+}
+
+func TestFlowInfoProtocolsMismatch(t *testing.T) {
+	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
+	c.errs = nil
+	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "protocols: [ cap.protocols.http.x.paths./x.post ]", "protocols: [ cap.protocols.http.x.paths./y.post ]"))
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[flow-info]") {
+		t.Fatalf("info.protocols mismatch not reported: %v", c.errs)
 	}
 }

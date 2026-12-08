@@ -884,7 +884,6 @@ func (c *Checker) checkQueryUsedBy() {
 		for _, raw := range asList(doc["services"]) {
 			item, _ := asMap(raw)
 			name, _ := item["id"].(string)
-			serviceID := contractid.ServiceID(fileID, name)
 			for _, rawStep := range asList(item["steps"]) {
 				step, _ := asMap(rawStep)
 				var qids []string
@@ -899,7 +898,9 @@ func (c *Checker) checkQueryUsedBy() {
 					if expected[qid] == nil {
 						expected[qid] = map[string]bool{}
 					}
-					expected[qid][serviceID] = true
+					if stepID := stringValue(step["id"]); stepID != "" {
+						expected[qid][contractid.ServiceStepID(fileID, name, stepID)] = true
+					}
 				}
 			}
 		}

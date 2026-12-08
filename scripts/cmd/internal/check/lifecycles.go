@@ -145,11 +145,11 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 	}
 
 	ownerModule, _ := doc["owner_module"].(string)
-	statusEnum, _ := doc["enums"].(string)
+	statusEnum, _ := doc["enum"].(string)
 	if statusEnum == "" {
-		c.rulef("lifecycle-subject", "%s: enums is required", rel)
+		c.rulef("lifecycle-subject", "%s: enum is required", rel)
 	} else if _, ok := enumTypeRef(statusEnum); !ok {
-		c.rulef("lifecycle-subject", "%s: enums %s must be data.enums.*", rel, statusEnum)
+		c.rulef("lifecycle-subject", "%s: enum %s must be data.enums.*", rel, statusEnum)
 	}
 	for _, subj := range c.lifecycleSubjects(doc["subjects"]) {
 		ent := c.entities[subj.Entity]

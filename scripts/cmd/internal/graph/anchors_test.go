@@ -148,7 +148,7 @@ topics:
 	}
 
 	checks := map[string]string{
-		"contracts/features/flows/x.yaml": "used_by: [ feature.flows.x.operations.create.steps.create ]",
+		"contracts/features/flows/x.yaml": "used_by:\n      - feature.flows.x.operations.create.steps.create",
 	}
 	for file, want := range checks {
 		b, err := os.ReadFile(filepath.Join(root, file))
@@ -186,9 +186,9 @@ topics:
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"emitted_by:\n        - cap.services.x.services.create",
-		"emitted_by:\n        - cap.services.x.services.activate",
-		"emitted_by:\n        - cap.services.x.services.create\n\n  - id: activated",
+		"emitted_by:\n        - cap.services.x.services.create.steps.emit_created",
+		"emitted_by:\n        - cap.services.x.services.activate.steps.emit_activated",
+		"emitted_by:\n        - cap.services.x.services.create.steps.emit_created\n\n  - id: activated",
 	} {
 		if !strings.Contains(string(events), want) {
 			t.Fatalf("events missing %q:\n%s", want, events)

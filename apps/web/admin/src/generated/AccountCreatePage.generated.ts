@@ -114,17 +114,17 @@ export const pageMeta = {
           "input": [
             {
               "id": "number",
-              "value": "form.number",
+              "value": "params.number",
               "description": "输入 number"
             },
             {
               "id": "nickname",
-              "value": "form.nickname",
+              "value": "params.nickname",
               "description": "输入 nickname"
             },
             {
               "id": "user_id",
-              "value": "form.user_id",
+              "value": "params.user_id",
               "description": "输入 user_id"
             }
           ],
@@ -139,7 +139,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID",
               "show": "field",
-              "description": "字段 nickname",
+              "description": "昵称长度不合法",
               "sources": [
                 "feature.flows.account.operations.create.steps.validateForm",
                 "feature.flows.account.operations.create.steps.validate",
@@ -149,7 +149,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.ACCOUNT_NUMBER_INVALID",
               "show": "field",
-              "description": "字段 number",
+              "description": "账号编号格式不合法",
               "sources": [
                 "feature.flows.account.operations.create.steps.validateForm",
                 "feature.flows.account.operations.create.steps.validate",
@@ -159,7 +159,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN",
               "show": "field",
-              "description": "字段 number",
+              "description": "账号编号已被使用",
               "sources": [
                 "feature.flows.account.operations.create.steps.validate",
                 "feature.flows.account.operations.create.steps.create"

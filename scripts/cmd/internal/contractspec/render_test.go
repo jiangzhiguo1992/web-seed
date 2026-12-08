@@ -498,8 +498,8 @@ func TestRenderPage(t *testing.T) {
 		t.Fatalf("id = %v", doc["id"])
 	}
 	info, _ := doc["info"].(map[string]any)
-	if info["name"] != "note_list" || info["summary"] != "备注列表页" {
-		t.Fatalf("info = %#v, want note_list/备注列表页", info)
+	if info["name"] != "note_list" || doc["summary"] != "备注列表页" {
+		t.Fatalf("info = %#v summary = %#v, want note_list/备注列表页", info, doc["summary"])
 	}
 	refs, _ := info["routes"].(map[string]any)
 	if _, ok := refs["entry"].([]any); !ok {
@@ -596,8 +596,14 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 				}
 			}
 			info, _ := doc["info"].(map[string]any)
-			if info["name"] != "probe_"+preset || info["summary"] != "probe" {
+			if info["name"] != "probe_"+preset {
 				t.Fatalf("preset %s: info = %#v", preset, info)
+			}
+			if doc["summary"] != "probe" {
+				t.Fatalf("preset %s: summary = %#v", preset, doc["summary"])
+			}
+			if _, ok := info["summary"]; ok {
+				t.Fatalf("preset %s: info.summary must not be emitted", preset)
 			}
 			for _, key := range []string{"params", "returns", "routes", "inits"} {
 				if _, ok := info[key]; !ok {

@@ -860,8 +860,12 @@ func (c *Checker) checkScalarField(e *entityInfo, f entityFieldInfo, where strin
 			if pointer != meta.nullable {
 				c.rulef("entity-field-type", "%s: pointer type %q must match column nullable=%v", where, f.Type, meta.nullable)
 			}
-			if sensitivityRank(f.Sensitivity) < sensitivityRank(meta.sensitivity) {
-				c.rulef("entity-field-sensitive", "%s: sensitivity %s must not be lower than source column %s", where, normalizeSensitivity(f.Sensitivity), normalizeSensitivity(meta.sensitivity))
+			if meta.sensitivity != "" && normalizeSensitivity(meta.sensitivity) != sensitivityPublic {
+				if !f.HasSensitivity {
+					c.rulef("entity-field-sensitive", "%s: sensitivity %s must be declared", where, normalizeSensitivity(meta.sensitivity))
+				} else if normalizeSensitivity(f.Sensitivity) != normalizeSensitivity(meta.sensitivity) {
+					c.rulef("entity-field-sensitive", "%s: sensitivity %s must equal source column %s", where, normalizeSensitivity(f.Sensitivity), normalizeSensitivity(meta.sensitivity))
+				}
 			}
 		}
 	}

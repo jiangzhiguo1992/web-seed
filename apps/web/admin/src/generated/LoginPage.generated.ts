@@ -143,22 +143,22 @@ export const pageMeta = {
           "input": [
             {
               "id": "auth_type",
-              "value": "form.auth_type",
+              "value": "params.auth_type",
               "description": "输入 auth_type"
             },
             {
               "id": "target",
-              "value": "form.identifier",
+              "value": "params.identifier",
               "description": "输入 target"
             },
             {
               "id": "purpose",
-              "value": "form.purpose",
+              "value": "params.purpose",
               "description": "输入 purpose"
             },
             {
               "id": "account_id",
-              "value": "form.account_id",
+              "value": "params.account_id",
               "description": "输入 account_id"
             }
           ],
@@ -173,7 +173,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
               "show": "field",
-              "description": "字段 identifier",
+              "description": "邮箱格式不合法",
               "sources": [
                 "feature.flows.auth.operations.send_code.steps.validateTarget",
                 "feature.flows.auth.operations.send_code.steps.normalize",
@@ -183,7 +183,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
               "show": "field",
-              "description": "字段 identifier",
+              "description": "手机号格式不合法",
               "sources": [
                 "feature.flows.auth.operations.send_code.steps.validateTarget",
                 "feature.flows.auth.operations.send_code.steps.normalize",
@@ -211,7 +211,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
               "show": "field",
-              "description": "字段 identifier",
+              "description": "验证目标格式不合法",
               "sources": [
                 "feature.flows.auth.operations.send_code.steps.validateTarget",
                 "feature.flows.auth.operations.send_code.steps.normalize",
@@ -257,6 +257,19 @@ export const pageMeta = {
       ],
       "steps": [
         {
+          "id": "read_device",
+          "kind": "providers",
+          "summary": "读取当前设备标识",
+          "output": [
+            {
+              "id": "device_id",
+              "type": "_types.basics.string",
+              "nullable": false
+            }
+          ],
+          "goto": "call"
+        },
+        {
           "id": "call",
           "kind": "operations",
           "summary": "调用登录接口",
@@ -264,22 +277,22 @@ export const pageMeta = {
           "input": [
             {
               "id": "auth_type",
-              "value": "form.auth_type",
+              "value": "params.auth_type",
               "description": "输入 auth_type"
             },
             {
               "id": "identifier",
-              "value": "form.identifier",
+              "value": "params.identifier",
               "description": "输入 identifier"
             },
             {
               "id": "password",
-              "value": "form.password",
+              "value": "params.password",
               "description": "输入 password"
             },
             {
               "id": "device_id",
-              "value": "device.id",
+              "value": "feature.pages.login.actions.submit.steps.read_device.output.device_id",
               "description": "输入 device_id"
             }
           ],
@@ -410,27 +423,27 @@ export const pageMeta = {
           "input": [
             {
               "id": "auth_type",
-              "value": "form.auth_type",
+              "value": "params.auth_type",
               "description": "输入 auth_type"
             },
             {
               "id": "target",
-              "value": "form.identifier",
+              "value": "params.identifier",
               "description": "输入 target"
             },
             {
               "id": "purpose",
-              "value": "form.purpose",
+              "value": "params.purpose",
               "description": "输入 purpose"
             },
             {
               "id": "code",
-              "value": "form.code",
+              "value": "params.code",
               "description": "输入 code"
             },
             {
               "id": "account_id",
-              "value": "form.account_id",
+              "value": "params.account_id",
               "description": "输入 account_id"
             }
           ],

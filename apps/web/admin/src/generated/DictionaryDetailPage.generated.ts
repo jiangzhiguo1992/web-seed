@@ -179,7 +179,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "feature.pages.dictionary_detail.info.params.default.id",
               "description": "输入 id"
             }
           ],
@@ -224,6 +224,20 @@ export const pageMeta = {
           "type": "_types.customs.id",
           "nullable": false,
           "required": false
+        },
+        {
+          "id": "offset",
+          "type": "_types.customs.page_offset",
+          "nullable": false,
+          "default": 0,
+          "required": false
+        },
+        {
+          "id": "limit",
+          "type": "_types.customs.page_limit",
+          "nullable": false,
+          "default": 20,
+          "required": false
         }
       ],
       "returns": [
@@ -248,13 +262,13 @@ export const pageMeta = {
             },
             {
               "id": "offset",
-              "value": "query.offset",
+              "value": "params.offset",
               "description": "输入 offset",
               "default": 0
             },
             {
               "id": "limit",
-              "value": "query.limit",
+              "value": "params.limit",
               "description": "输入 limit",
               "default": 20
             }
@@ -351,12 +365,12 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "feature.pages.dictionary_detail.info.params.default.id",
               "description": "输入 id"
             },
             {
               "id": "parent_id",
-              "value": "form.parent_id",
+              "value": "params.parent_id",
               "description": "输入 parent_id"
             }
           ],
@@ -379,7 +393,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID",
               "show": "field",
-              "description": "字段 parent_id",
+              "description": "父节点不存在或不可用",
               "sources": [
                 "feature.flows.dictionary.operations.move.steps.move"
               ]
@@ -393,7 +407,7 @@ export const pageMeta = {
           "summary": "刷新字典与子节点",
           "views": {
             "kind": "refresh",
-            "target": "detail"
+            "target": "feature.pages.dictionary_detail.ui.body.detail_widget"
           },
           "goto": "refresh_children"
         },
@@ -403,7 +417,7 @@ export const pageMeta = {
           "summary": "刷新字典与子节点",
           "views": {
             "kind": "refresh",
-            "target": "children"
+            "target": "feature.pages.dictionary_detail.ui.body.children_table"
           },
           "goto": "$end"
         }
@@ -437,12 +451,12 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "feature.pages.dictionary_detail.info.params.default.id",
               "description": "输入 id"
             },
             {
               "id": "status",
-              "value": "form.status",
+              "value": "params.status",
               "description": "输入 status"
             }
           ],
@@ -479,7 +493,7 @@ export const pageMeta = {
           "summary": "刷新字典与子节点",
           "views": {
             "kind": "refresh",
-            "target": "detail"
+            "target": "feature.pages.dictionary_detail.ui.body.detail_widget"
           },
           "goto": "refresh_children"
         },
@@ -489,7 +503,7 @@ export const pageMeta = {
           "summary": "刷新字典与子节点",
           "views": {
             "kind": "refresh",
-            "target": "children"
+            "target": "feature.pages.dictionary_detail.ui.body.children_table"
           },
           "goto": "$end"
         }
@@ -547,32 +561,32 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "route.params.id",
+              "value": "feature.pages.dictionary_detail.info.params.default.id",
               "description": "输入 id"
             },
             {
               "id": "name",
-              "value": "form.name",
+              "value": "params.name",
               "description": "输入 name"
             },
             {
               "id": "color",
-              "value": "form.color",
+              "value": "params.color",
               "description": "输入 color"
             },
             {
               "id": "sort",
-              "value": "form.sort",
+              "value": "params.sort",
               "description": "输入 sort"
             },
             {
               "id": "remark",
-              "value": "form.remark",
+              "value": "params.remark",
               "description": "输入 remark"
             },
             {
               "id": "extra",
-              "value": "form.extra",
+              "value": "params.extra",
               "description": "输入 extra"
             }
           ],
@@ -587,7 +601,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.dictionary.errors.DICTIONARY_INVALID",
               "show": "field",
-              "description": "字段 name",
+              "description": "字典字段不合法",
               "sources": [
                 "feature.flows.dictionary.operations.update.steps.validateDictionaryInput",
                 "feature.flows.dictionary.operations.update.steps.validate",
@@ -611,7 +625,7 @@ export const pageMeta = {
           "summary": "刷新字典与子节点",
           "views": {
             "kind": "refresh",
-            "target": "detail"
+            "target": "feature.pages.dictionary_detail.ui.body.detail_widget"
           },
           "goto": "refresh_children"
         },
@@ -621,7 +635,7 @@ export const pageMeta = {
           "summary": "刷新字典与子节点",
           "views": {
             "kind": "refresh",
-            "target": "children"
+            "target": "feature.pages.dictionary_detail.ui.body.children_table"
           },
           "goto": "$end"
         }

@@ -92,6 +92,22 @@ export const pageMeta = {
     {
       "name": "load_list",
       "summary": "加载字典列表",
+      "params": [
+        {
+          "id": "offset",
+          "type": "_types.customs.page_offset",
+          "nullable": false,
+          "default": 0,
+          "required": false
+        },
+        {
+          "id": "limit",
+          "type": "_types.customs.page_limit",
+          "nullable": false,
+          "default": 20,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "page",
@@ -109,13 +125,13 @@ export const pageMeta = {
           "input": [
             {
               "id": "offset",
-              "value": "query.offset",
+              "value": "params.offset",
               "description": "输入 offset",
               "default": 0
             },
             {
               "id": "limit",
-              "value": "query.limit",
+              "value": "params.limit",
               "description": "输入 limit",
               "default": 20
             }
@@ -146,7 +162,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "code",
-              "value": "row.code",
+              "value": "feature.pages.dictionary_list.actions.load_list.steps.load.output.page.items.code",
               "description": "输入 code"
             }
           ],
@@ -185,7 +201,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "row.id",
+              "value": "feature.pages.dictionary_list.actions.load_list.steps.load.output.page.items.id",
               "description": "输入 id"
             }
           ],

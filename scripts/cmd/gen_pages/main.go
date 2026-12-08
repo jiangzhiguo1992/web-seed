@@ -168,6 +168,7 @@ type pageStep struct {
 	Kind      string           `yaml:"kind" json:"kind"`
 	Summary   string           `yaml:"summary" json:"summary"`
 	Operation string           `yaml:"operation" json:"operation,omitempty"`
+	Action    string           `yaml:"action" json:"action,omitempty"`
 	Broadcast string           `yaml:"broadcast" json:"broadcast,omitempty"`
 	Views     *pageStepViews   `yaml:"views" json:"views,omitempty"`
 	Input     []pageStepInput  `yaml:"input" json:"input,omitempty"`

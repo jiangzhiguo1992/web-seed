@@ -262,13 +262,45 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 				if name == "" {
 					continue
 				}
-				owner := contractid.ServiceID(d.id, name)
-				c.collectServiceEnumRefs(service, serviceSchemas, func(enumID string) {
-					add(enumID, owner)
-				})
+				paramTypes := map[string]string{}
+				for _, rawParam := range asList(service["params"]) {
+					param, _ := asMap(rawParam)
+					if id := stringValue(param["id"]); id != "" {
+						paramTypes[id] = stringValue(param["type"])
+					}
+				}
+				for _, rawStep := range asList(service["steps"]) {
+					step, _ := asMap(rawStep)
+					stepID := stringValue(step["id"])
+					if stepID == "" {
+						continue
+					}
+					owner := contractid.ServiceStepID(d.id, name, stepID)
+					c.collectServiceEnumRefs(step, serviceSchemas, func(enumID string) {
+						add(enumID, owner)
+					})
+					for _, rawIn := range asList(step["input"]) {
+						in, _ := asMap(rawIn)
+						value := stringValue(in["value"])
+						if !strings.HasPrefix(value, "params.") {
+							continue
+						}
+						root := strings.TrimPrefix(value, "params.")
+						if idx := strings.IndexAny(root, ".["); idx >= 0 {
+							root = root[:idx]
+						}
+						if enumID, ok := enumTypeRef(paramTypes[root]); ok {
+							add(enumID, owner)
+						} else if schemaID, ok := contractid.ServiceSchemaID(paramTypes[root]); ok {
+							if def := serviceSchemas[schemaID]; def != nil {
+								c.collectServiceEnumRefs(def, serviceSchemas, func(enumID string) { add(enumID, owner) })
+							}
+						}
+					}
+				}
 			}
 		case strings.HasPrefix(d.id, "cap.lifecycles."):
-			if enumID, ok := d.doc["enums"].(string); ok {
+			if enumID, ok := d.doc["enum"].(string); ok {
 				if _, valid := enumTypeRef(enumID); valid {
 					enumUsageFor(usages, enumID).lifecycles[d.id] = true
 				}

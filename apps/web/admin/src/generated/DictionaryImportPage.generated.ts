@@ -88,7 +88,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "input",
-              "value": "form.input",
+              "value": "params.input",
               "description": "输入 input"
             }
           ],

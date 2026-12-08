@@ -188,22 +188,22 @@ export const pageMeta = {
           "input": [
             {
               "id": "account_id",
-              "value": "route.params.id",
+              "value": "feature.pages.account_security.info.params.default.id",
               "description": "输入 account_id"
             },
             {
               "id": "action",
-              "value": "form.action",
+              "value": "params.action",
               "description": "输入 action"
             },
             {
               "id": "username",
-              "value": "form.username",
+              "value": "params.username",
               "description": "输入 username"
             },
             {
               "id": "domain",
-              "value": "form.email",
+              "value": "params.email",
               "description": "输入 domain"
             }
           ],
@@ -244,7 +244,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
               "show": "field",
-              "description": "字段 email",
+              "description": "邮箱格式不合法",
               "sources": [
                 "feature.flows.auth.operations.bind_email.steps.validateEmail",
                 "feature.flows.auth.operations.bind_email.steps.bind"
@@ -253,7 +253,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.auth.errors.AUTH_EMAIL_TAKEN",
               "show": "field",
-              "description": "字段 email",
+              "description": "邮箱已被绑定",
               "sources": [
                 "feature.flows.auth.operations.bind_email.steps.bind"
               ]
@@ -321,22 +321,22 @@ export const pageMeta = {
           "input": [
             {
               "id": "account_id",
-              "value": "route.params.id",
+              "value": "feature.pages.account_security.info.params.default.id",
               "description": "输入 account_id"
             },
             {
               "id": "action",
-              "value": "form.action",
+              "value": "params.action",
               "description": "输入 action"
             },
             {
               "id": "username",
-              "value": "form.username",
+              "value": "params.username",
               "description": "输入 username"
             },
             {
               "id": "password",
-              "value": "form.password",
+              "value": "params.password",
               "description": "输入 password"
             }
           ],
@@ -386,7 +386,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.auth.errors.AUTH_USERNAME_TAKEN",
               "show": "field",
-              "description": "字段 username",
+              "description": "登录名已被使用",
               "sources": [
                 "feature.flows.auth.operations.bind_password.steps.bind"
               ]
@@ -394,7 +394,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.auth.errors.AUTH_WEAK_PASSWORD",
               "show": "field",
-              "description": "字段 password",
+              "description": "密码强度不足",
               "sources": [
                 "feature.flows.auth.operations.bind_password.steps.validatePassword",
                 "feature.flows.auth.operations.bind_password.steps.validate",
@@ -462,22 +462,22 @@ export const pageMeta = {
           "input": [
             {
               "id": "account_id",
-              "value": "route.params.id",
+              "value": "feature.pages.account_security.info.params.default.id",
               "description": "输入 account_id"
             },
             {
               "id": "action",
-              "value": "form.action",
+              "value": "params.action",
               "description": "输入 action"
             },
             {
               "id": "code",
-              "value": "form.code",
+              "value": "params.code",
               "description": "输入 code"
             },
             {
               "id": "number",
-              "value": "form.phone",
+              "value": "params.phone",
               "description": "输入 number"
             }
           ],
@@ -518,7 +518,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
               "show": "field",
-              "description": "字段 phone",
+              "description": "手机号格式不合法",
               "sources": [
                 "feature.flows.auth.operations.bind_phone.steps.validatePhone",
                 "feature.flows.auth.operations.bind_phone.steps.bind"
@@ -527,7 +527,7 @@ export const pageMeta = {
             {
               "error": "platform.errors.auth.errors.AUTH_PHONE_TAKEN",
               "show": "field",
-              "description": "字段 phone",
+              "description": "手机号已被绑定",
               "sources": [
                 "feature.flows.auth.operations.bind_phone.steps.bind"
               ]

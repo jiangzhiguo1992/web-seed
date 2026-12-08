@@ -127,6 +127,9 @@ gen-model-check: ## 校验 Go/TS 模型是否为最新
 gen-graph-check: ## 校验 used_by 是否最新（CI）
 	cd scripts/cmd && go run ./gen_graph -root "$(CURDIR)" -check
 
+migrate-generated: ## 旧派生项目补齐缺失的空值生成字段（需再跑 make gen-graph）
+	cd scripts/cmd && go run ./migrate_generated -root "$(CURDIR)"
+
 gen-errors: ## platform/errors/*.yaml → docs/contracts/generated/errors.md
 	cd scripts/cmd && go run ./gen_errors -root "$(CURDIR)"
 

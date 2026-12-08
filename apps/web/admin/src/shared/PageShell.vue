@@ -204,7 +204,7 @@ async function loadSources(meta: PageMeta, sources: string[], page: string, repo
       task = (async () => {
         try {
           const operation = meta.operations?.[step.operation!]?.http ?? step.operation ?? ''
-          const value = await api.call(operation, resolveInputs(step.input, page, {}))
+          const value = await api.call(operation, resolveInputs(step.input, page, {}, action.name))
           setData(page, key, value)
         } catch {
           if (reportError) setState(page, 'error')
@@ -332,24 +332,72 @@ function contextValue(scope: string, page: string | null): unknown {
   return data[scope]
 }
 
-function resolveFrom(from: string, page: string | null): unknown {
+function pageRouteParams(page: string | null): Record<string, unknown> {
+  const local = dataFor(page).route as Record<string, unknown> | undefined
+  return (local?.params as Record<string, unknown> | undefined) ?? props.routeParams ?? {}
+}
+
+function sourceKeyForWidget(page: string | null, widget: string): string | undefined {
+  const meta = page ? (loaded.value[page] as LoadedPage | undefined)?.meta : undefined
+  for (const [key, source] of Object.entries(meta?.sources ?? {})) {
+    if (source.widgets?.some((item) => item === widget || widget.endsWith(`.${item}`))) return key
+  }
+  return undefined
+}
+
+function resolvePageRef(from: string, page: string | null, outputs: Record<string, unknown>, actionName: string | undefined): unknown {
+  const parts = from.split('.')
+  if (parts.length < 3) return undefined
+  const pageID = parts.slice(0, 3).join('.')
+  const rest = parts.slice(3)
+  if (pageID !== page) return undefined
+  if (rest[0] === 'info' && rest[1] === 'params') {
+    return readPath(pageRouteParams(page), rest.slice(3).join('.'))
+  }
+  if (rest[0] === 'actions') {
+    const action = rest[1]
+    const step = rest[3]
+    const out = rest[5]
+    const path = rest.slice(6).join('.')
+    if (action === actionName) {
+      return readPath(outputs[step], [out, path].filter(Boolean).join('.'))
+    }
+    const prior = actionOutputs.get(`${page}.actions.${action}`)
+    if (prior && step in prior) {
+      return readPath(prior[step], [out, path].filter(Boolean).join('.'))
+    }
+    const meta = page ? (loaded.value[page] as LoadedPage | undefined)?.meta : undefined
+    for (const [key, source] of Object.entries(meta?.sources ?? {})) {
+      for (const binding of source.actions) {
+        if (binding.from !== 'returns' || binding.field !== out) continue
+        if (actionNameFromRef(binding.action) !== action) continue
+        return readPath(dataFor(page)[key], path)
+      }
+    }
+  }
+  return undefined
+}
+
+function resolveFrom(from: string, page: string | null, outputs: Record<string, unknown>, actionName?: string): unknown {
+  if (from.startsWith('feature.pages.')) {
+    return resolvePageRef(from, page, outputs, actionName)
+  }
   const parts = from.split('.')
   const scope = parts[0]
   const key = parts.slice(1).join('.')
   if (scope === 'route' && key.startsWith('params.')) {
-    const local = dataFor(page).route as Record<string, unknown> | undefined
-    const params = (local?.params as Record<string, unknown> | undefined) ?? props.routeParams
-    return readPath(params, key.slice('params.'.length))
+    return readPath(pageRouteParams(page), key.slice('params.'.length))
   }
   if (scope === 'params') {
-    const local = dataFor(page).route as Record<string, unknown> | undefined
-    const params = (local?.params as Record<string, unknown> | undefined) ?? props.routeParams
-    return readPath(params, key)
+    const local = dataFor(page)
+    const root = key.split('.')[0]
+    if (root in local) return readPath(local[root], key.slice(root.length).replace(/^\./, ''))
+    return readPath(pageRouteParams(page), key)
   }
   return readPath(contextValue(scope, page), key)
 }
 
-function resolveInputs(inputs: readonly PageStepInput[] | undefined, page: string | null, outputs: Record<string, unknown>): Record<string, unknown> {
+function resolveInputs(inputs: readonly PageStepInput[] | undefined, page: string | null, outputs: Record<string, unknown>, actionName?: string): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   for (const input of inputs ?? []) {
     let value: unknown
@@ -360,7 +408,7 @@ function resolveInputs(inputs: readonly PageStepInput[] | undefined, page: strin
       const path = parts.slice(4).join('.')
       value = readPath(readPath(outputs[stepID], outputID), path)
     } else {
-      value = resolveFrom(input.value, page)
+      value = resolveFrom(input.value, page, outputs, actionName)
     }
     if ((value === undefined || value === null || value === '') && 'default' in input) value = input.default
     if (value !== undefined && value !== null && value !== '') out[input.id] = value
@@ -447,6 +495,7 @@ function handleError(step: PageStep, error: unknown, pageID: string | undefined)
 
 const dispatchingTopics = new Set<string>()
 const runningActions = new Set<string>()
+const actionOutputs = new Map<string, Record<string, unknown>>()
 const sourceLoads = new Map<string, Promise<void>>()
 
 async function dispatchTopic(topic: string, payload: Record<string, unknown>) {
@@ -514,7 +563,7 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
     while (index >= 0 && index < action.steps.length) {
       const step = action.steps[index]
       currentStep = step
-      const values = resolveInputs(step.input, pageID, outputs)
+      const values = resolveInputs(step.input, pageID, outputs, name)
       if (step.kind !== 'views' || step.views?.kind !== 'refresh') {
         await flushRefresh()
       }
@@ -540,6 +589,14 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
           }
           didCall = true
         }
+      } else if (step.kind === 'actions' && step.action) {
+        const childName = actionNameFromRef(step.action)
+        const child = meta.actions.find((item) => item.name === childName)
+        if (child) {
+          const result = await executeAction(source, child, pageID, childName, undefined, row, topicPayload, 0, outputs)
+          if (result) outputs[step.id] = result
+          didCall = true
+        }
       } else if (step.kind === 'broadcasts' && step.broadcast) {
         await dispatchTopic(step.broadcast, values)
       } else if (step.kind === 'views' && step.views) {
@@ -562,13 +619,14 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
         } else if (view.kind === 'close_page' && view.target === dialogPage.value) {
           closeDialog(didCall || Boolean(step.output && step.output.length > 0), step.output && step.output.length > 0 ? values : undefined)
         } else if (view.kind === 'refresh' && view.target) {
-          refreshSources.push(view.target)
+          refreshSources.push(sourceKeyForWidget(pageID, view.target) ?? view.target)
 
         }
       }
       index = nextIndex(step, values, index, indexByID)
     }
     await flushRefresh()
+    actionOutputs.set(`${pageID}.actions.${name}`, { ...outputs })
     const result: Record<string, unknown> = {}
     for (const ret of action.returns ?? []) {
       for (const step of action.steps) {

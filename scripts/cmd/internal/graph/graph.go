@@ -383,7 +383,6 @@ func Compute(root string) (*Snapshot, error) {
 			if name == "" {
 				continue
 			}
-			serviceID := contractid.ServiceID(fileID, name)
 			for _, rawStep := range asList(item["steps"]) {
 				step, _ := asMap(rawStep)
 				var qids []string
@@ -407,7 +406,9 @@ func Compute(root string) (*Snapshot, error) {
 					if queryServices[qid] == nil {
 						queryServices[qid] = map[string]bool{}
 					}
-					queryServices[qid][serviceID] = true
+					if stepID != "" {
+						queryServices[qid][contractid.ServiceStepID(fileID, name, stepID)] = true
+					}
 				}
 			}
 		}
@@ -776,6 +777,7 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 		ids := s.EnumFiles[file]
 		got := enumItemUsedBy(doc)
 		gotLifecycles := enumItemLifecycles(doc)
+		lifecyclePresent := enumItemLifecyclePresent(doc)
 		if len(got) != len(ids) {
 			drift = append(drift, fmt.Sprintf("%s: enum count changed, run make gen-graph", file))
 			continue
@@ -785,7 +787,7 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 			if !sameSet(got[i], want) {
 				drift = append(drift, fmt.Sprintf("%s: %s.used_by must be %v, got %v", file, id, want, got[i]))
 			}
-			if wantLifecycles := s.EnumLifecycles[id]; !sameSet(gotLifecycles[i], wantLifecycles) {
+			if wantLifecycles := s.EnumLifecycles[id]; !lifecyclePresent[i] || !sameSet(gotLifecycles[i], wantLifecycles) {
 				drift = append(drift, fmt.Sprintf("%s: %s.lifecycles must be %v, got %v", file, id, wantLifecycles, gotLifecycles[i]))
 			}
 		}
@@ -1050,6 +1052,16 @@ func enumItemLifecycles(doc map[string]any) [][]string {
 	for _, raw := range asList(doc["enums"]) {
 		m, _ := asMap(raw)
 		out = append(out, stringList(m["lifecycles"]))
+	}
+	return out
+}
+
+func enumItemLifecyclePresent(doc map[string]any) []bool {
+	var out []bool
+	for _, raw := range asList(doc["enums"]) {
+		m, _ := asMap(raw)
+		_, ok := m["lifecycles"]
+		out = append(out, ok)
 	}
 	return out
 }

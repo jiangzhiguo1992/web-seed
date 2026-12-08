@@ -884,3 +884,13 @@ func TestPageActionCallRequiresAction(t *testing.T) {
 	c.checkPageActionCallStep("x.yaml", step, &pageInfo{ID: "feature.pages.x"}, "go", []pageStepInfo{step}, 0)
 	mustContainRule(t, c.errs, "page-action-call")
 }
+
+func TestWidgetPathRequiresPagePrefix(t *testing.T) {
+	pi := &pageInfo{ID: "feature.pages.x", WidgetPaths: map[string]string{"detail": "ui.body.detail"}}
+	if !widgetPathInPage(pi, "feature.pages.x.ui.body.detail") {
+		t.Fatal("full widget path must be accepted")
+	}
+	if widgetPathInPage(pi, "ui.body.detail") || widgetPathInPage(pi, "detail") {
+		t.Fatal("short widget path must be rejected")
+	}
+}

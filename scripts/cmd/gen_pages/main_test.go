@@ -263,7 +263,8 @@ func TestRenderWidgetFunctionRejectsUnknownVariantAxis(t *testing.T) {
 
 func TestPageComponentTextUsesInfoSummary(t *testing.T) {
 	source, err := pageComponentSource(pageFile{
-		Info: pageInfo{Name: "not_found", Summary: "页面不存在"},
+		Summary: "页面不存在",
+		Info:    pageInfo{Name: "not_found"},
 		UI: pageUI{
 			Body: []pageWidget{
 				{ID: "title", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}},

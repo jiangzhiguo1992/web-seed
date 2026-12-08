@@ -174,7 +174,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				case "events":
 					for _, eventID := range stringList(step["events"]) {
 						if eventID != "" {
-							a.addEvent(eventID, serviceID)
+							a.addEvent(eventID, fullStepID)
 						}
 					}
 				case "service":
@@ -534,7 +534,7 @@ func (a *Anchors) Write(root string) ([]string, error) {
 		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, id := range a.RuleFiles[file] {
 			full := contractid.FlowRuleID(stem, id)
-			ok, err := syncItemField(filepath.Join(root, file), "rules", "id", id, "used_by", a.FlowRuleUsedBy[full])
+			ok, err := syncItemFieldBlock(filepath.Join(root, file), "rules", "id", id, "used_by", a.FlowRuleUsedBy[full])
 			if err != nil {
 				return changed, err
 			}
@@ -751,8 +751,9 @@ func (a *Anchors) Check(root string) ([]string, error) {
 				continue
 			}
 			full := contractid.ErrorID(fileID, id)
-			got := stringList(item["used_by"])
-			if !sameSet(got, a.ErrorUsedBy[full]) {
+			rawUsed, usedPresent := item["used_by"]
+			got := stringList(rawUsed)
+			if !usedPresent || !sameSet(got, a.ErrorUsedBy[full]) {
 				drift = append(drift, fmt.Sprintf("%s: %s.used_by must be %v, got %v", file, id, a.ErrorUsedBy[full], got))
 			}
 		}
@@ -1291,7 +1292,7 @@ func syncItemFieldBlock(path, listKey, itemKey, itemValue, field string, values 
 			rendered = append(rendered, "      - "+value)
 		}
 	}
-	if field == "used_by" && itemEnd < len(lines) {
+	if (field == "used_by" || field == "implemented_by") && itemEnd < len(lines) {
 		rendered = append(rendered, "")
 	}
 	fieldLine := -1
