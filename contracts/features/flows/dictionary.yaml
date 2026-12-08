@@ -9,19 +9,38 @@ do_not:
   - "字典只表达展示选项；不要在这里写业务分支规则"
   - "name 允许重复；只有 code 全局唯一且不可变"
 
-pipelines:
-  - id: browse
-    summary: "浏览根节点与子节点"
-    path: [ list, children, get_by_code ]
-  - id: manage
-    summary: "创建、更新、移动、启停与删除"
-    path: [ create, update, move, set_status, delete ]
-  - id: lookup
-    summary: "按 ID 或 code 查看"
-    path: [ get, get_by_code ]
-  - id: import_data
-    summary: "批量导入字典"
-    path: [ list, import ]
+info:
+  clients: [ admin ]
+  pages:
+    - feature.pages.dictionary_code_detail
+    - feature.pages.dictionary_create
+    - feature.pages.dictionary_detail
+    - feature.pages.dictionary_import
+    - feature.pages.dictionary_list
+  protocols:
+    - cap.protocols.http.dictionary.paths./admin.get
+    - cap.protocols.http.dictionary.paths./admin.post
+    - cap.protocols.http.dictionary.paths./admin/code/{code}.get
+    - cap.protocols.http.dictionary.paths./admin/import.post
+    - cap.protocols.http.dictionary.paths./admin/{id}.delete
+    - cap.protocols.http.dictionary.paths./admin/{id}.get
+    - cap.protocols.http.dictionary.paths./admin/{id}.patch
+    - cap.protocols.http.dictionary.paths./admin/{id}/children.get
+    - cap.protocols.http.dictionary.paths./admin/{id}/move.post
+    - cap.protocols.http.dictionary.paths./admin/{id}/status.post
+  pipelines:
+    - id: browse
+      summary: "浏览根节点与子节点"
+      path: [ list, children, get_by_code ]
+    - id: manage
+      summary: "创建、更新、移动、启停与删除"
+      path: [ create, update, move, set_status, delete ]
+    - id: lookup
+      summary: "按 ID 或 code 查看"
+      path: [ get, get_by_code ]
+    - id: import_data
+      summary: "批量导入字典"
+      path: [ list, import ]
 
 operations:
   - id: list
@@ -92,7 +111,7 @@ operations:
         output:
           - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, nullable: false, description: "子节点分页" }
         errors: [ ]
-        protocol: 'cap.protocols.http.dictionary.paths./admin/{id}/children.get'
+        protocol: cap.protocols.http.dictionary.paths./admin/{id}/children.get
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.list_children.steps.paginate ] }
         goto: $end
@@ -125,8 +144,10 @@ operations:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "字典详情" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, sources: [ 'cap.protocols.http.dictionary.paths./admin/{id}.get.response.404' ] }
-        protocol: 'cap.protocols.http.dictionary.paths./admin/{id}.get'
+          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            sources:
+              - cap.protocols.http.dictionary.paths./admin/{id}.get.response.404
+        protocol: cap.protocols.http.dictionary.paths./admin/{id}.get
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.get_by_id.steps.check ] }
         goto: $end
@@ -159,8 +180,10 @@ operations:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "字典详情" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, sources: [ 'cap.protocols.http.dictionary.paths./admin/code/{code}.get.response.404' ] }
-        protocol: 'cap.protocols.http.dictionary.paths./admin/code/{code}.get'
+          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            sources:
+              - cap.protocols.http.dictionary.paths./admin/code/{code}.get.response.404
+        protocol: cap.protocols.http.dictionary.paths./admin/code/{code}.get
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.get.steps.check ] }
         goto: $end
@@ -191,7 +214,9 @@ operations:
           - { id: sort, value: params.sort, description: "本地校验输入" }
         output: [ ]
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, sources: [ 'feature.flows.dictionary.rules.dictionary_input_format' ] }
+          - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+            sources:
+              - feature.flows.dictionary.rules.dictionary_input_format
         rules:
           - { rule: feature.flows.dictionary.rules.dictionary_input_format, implemented_by: [ self ] }
         goto: validate
@@ -204,7 +229,9 @@ operations:
           - { id: color, value: params.color, description: "颜色" }
         output: [ ]
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, sources: [ 'cap.protocols.http.dictionary.paths./admin.post.response.422' ] }
+          - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+            sources:
+              - cap.protocols.http.dictionary.paths./admin.post.response.422
         rules:
           - { rule: feature.flows.dictionary.rules.code_format, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
@@ -224,9 +251,15 @@ operations:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "创建后的字典" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, sources: [ 'cap.protocols.http.dictionary.paths./admin.post.response.409' ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, sources: [ 'cap.protocols.http.dictionary.paths./admin.post.response.422' ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, sources: [ 'cap.protocols.http.dictionary.paths./admin.post.response.422' ] }
+          - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
+            sources:
+              - cap.protocols.http.dictionary.paths./admin.post.response.409
+          - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+            sources:
+              - cap.protocols.http.dictionary.paths./admin.post.response.422
+          - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+            sources:
+              - cap.protocols.http.dictionary.paths./admin.post.response.422
         protocol: cap.protocols.http.dictionary.paths./admin.post
         rules:
           - { rule: feature.flows.dictionary.rules.code_format, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
@@ -257,7 +290,9 @@ operations:
           - { id: sort, value: params.sort, description: "本地校验输入" }
         output: [ ]
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, sources: [ 'feature.flows.dictionary.rules.dictionary_update_format' ] }
+          - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+            sources:
+              - feature.flows.dictionary.rules.dictionary_update_format
         rules:
           - { rule: feature.flows.dictionary.rules.dictionary_id_format, implemented_by: [ self ] }
           - { rule: feature.flows.dictionary.rules.dictionary_update_format, implemented_by: [ self ] }
@@ -270,7 +305,9 @@ operations:
           - { id: color, value: params.color, description: "颜色" }
         output: [ ]
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, sources: [ 'cap.protocols.http.dictionary.paths./admin/{id}.patch.response.422' ] }
+          - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+            sources:
+              - cap.protocols.http.dictionary.paths./admin/{id}.patch.response.422
         rules:
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
           - { rule: feature.flows.dictionary.rules.color_format, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
@@ -288,9 +325,13 @@ operations:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "更新后的字典" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, sources: [ 'cap.protocols.http.dictionary.paths./admin/{id}.patch.response.422' ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, sources: [ 'cap.protocols.http.dictionary.paths./admin/{id}.patch.response.404' ] }
-        protocol: 'cap.protocols.http.dictionary.paths./admin/{id}.patch'
+          - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+            sources:
+              - cap.protocols.http.dictionary.paths./admin/{id}.patch.response.422
+          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            sources:
+              - cap.protocols.http.dictionary.paths./admin/{id}.patch.response.404
+        protocol: cap.protocols.http.dictionary.paths./admin/{id}.patch
         rules:
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
         goto: $end
@@ -326,9 +367,13 @@ operations:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "移动后的字典" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, sources: [ 'cap.protocols.http.dictionary.paths./admin/{id}/move.post.response.404' ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, sources: [ 'cap.protocols.http.dictionary.paths./admin/{id}/move.post.response.422' ] }
-        protocol: 'cap.protocols.http.dictionary.paths./admin/{id}/move.post'
+          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            sources:
+              - cap.protocols.http.dictionary.paths./admin/{id}/move.post.response.404
+          - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+            sources:
+              - cap.protocols.http.dictionary.paths./admin/{id}/move.post.response.422
+        protocol: cap.protocols.http.dictionary.paths./admin/{id}/move.post
         rules:
           - { rule: feature.flows.dictionary.rules.move_acyclic, implemented_by: [ cap.services.dictionary.services.move.steps.validate_cycle ] }
         goto: $end
@@ -364,9 +409,13 @@ operations:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "启停后的字典" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION, sources: [ 'cap.protocols.http.dictionary.paths./admin/{id}/status.post.response.409' ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, sources: [ 'cap.protocols.http.dictionary.paths./admin/{id}/status.post.response.404' ] }
-        protocol: 'cap.protocols.http.dictionary.paths./admin/{id}/status.post'
+          - error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
+            sources:
+              - cap.protocols.http.dictionary.paths./admin/{id}/status.post.response.409
+          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            sources:
+              - cap.protocols.http.dictionary.paths./admin/{id}/status.post.response.404
+        protocol: cap.protocols.http.dictionary.paths./admin/{id}/status.post
         rules:
           - { rule: feature.flows.dictionary.rules.status_transition, implemented_by: [ cap.services.dictionary.services.set_status.steps.validate ] }
         goto: $end
@@ -397,9 +446,13 @@ operations:
           - { id: id, value: params.id, description: "字典 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN, sources: [ 'cap.protocols.http.dictionary.paths./admin/{id}.delete.response.409' ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, sources: [ 'cap.protocols.http.dictionary.paths./admin/{id}.delete.response.404' ] }
-        protocol: 'cap.protocols.http.dictionary.paths./admin/{id}.delete'
+          - error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
+            sources:
+              - cap.protocols.http.dictionary.paths./admin/{id}.delete.response.409
+          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            sources:
+              - cap.protocols.http.dictionary.paths./admin/{id}.delete.response.404
+        protocol: cap.protocols.http.dictionary.paths./admin/{id}.delete
         rules:
           - { rule: feature.flows.dictionary.rules.delete_has_children, implemented_by: [ cap.services.dictionary.services.delete.steps.check_children ] }
         goto: $end
@@ -421,7 +474,9 @@ operations:
           - { id: input, value: params.input, description: "本地校验输入" }
         output: [ ]
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, sources: [ 'feature.flows.dictionary.rules.import_input_format' ] }
+          - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+            sources:
+              - feature.flows.dictionary.rules.import_input_format
         rules:
           - { rule: feature.flows.dictionary.rules.import_input_format, implemented_by: [ self ] }
         goto: import
@@ -433,9 +488,15 @@ operations:
         output:
           - { id: result, type: cap.services.dictionary.schemas.ImportResult, nullable: false, description: "导入结果" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, sources: [ 'cap.protocols.http.dictionary.paths./admin/import.post.response.409' ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, sources: [ 'cap.protocols.http.dictionary.paths./admin/import.post.response.422' ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, sources: [ 'cap.protocols.http.dictionary.paths./admin/import.post.response.422' ] }
+          - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
+            sources:
+              - cap.protocols.http.dictionary.paths./admin/import.post.response.409
+          - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+            sources:
+              - cap.protocols.http.dictionary.paths./admin/import.post.response.422
+          - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+            sources:
+              - cap.protocols.http.dictionary.paths./admin/import.post.response.422
         protocol: cap.protocols.http.dictionary.paths./admin/import.post
         rules:
           - { rule: feature.flows.dictionary.rules.import_codes_unique, implemented_by: [ cap.services.dictionary.services.import.steps.validate_import ] }
@@ -446,52 +507,91 @@ operations:
 rules:
   - id: code_format
     summary: "code 只允许小写字母、数字和下划线，且以字母开头"
-    used_by: [ cap.services.dictionary.services.create.steps.validate, feature.flows.dictionary.operations.create.steps.create, feature.flows.dictionary.operations.create.steps.validate ]
+    used_by:
+      - cap.services.dictionary.services.create.steps.validate
+      - feature.flows.dictionary.operations.create.steps.create
+      - feature.flows.dictionary.operations.create.steps.validate
   - id: name_length
     summary: "name 长度 1–100"
-    used_by: [ cap.services.dictionary.services.create.steps.validate, cap.services.dictionary.services.update.steps.validate, feature.flows.dictionary.operations.create.steps.validate, feature.flows.dictionary.operations.update.steps.update, feature.flows.dictionary.operations.update.steps.validate ]
+    used_by:
+      - cap.services.dictionary.services.create.steps.validate
+      - cap.services.dictionary.services.update.steps.validate
+      - feature.flows.dictionary.operations.create.steps.validate
+      - feature.flows.dictionary.operations.update.steps.update
+      - feature.flows.dictionary.operations.update.steps.validate
   - id: color_format
     summary: "color 为 #RRGGBB；为空表示使用默认样式"
-    used_by: [ cap.services.dictionary.services.create.steps.validate, cap.services.dictionary.services.update.steps.validate, feature.flows.dictionary.operations.create.steps.validate, feature.flows.dictionary.operations.update.steps.validate ]
+    used_by:
+      - cap.services.dictionary.services.create.steps.validate
+      - cap.services.dictionary.services.update.steps.validate
+      - feature.flows.dictionary.operations.create.steps.validate
+      - feature.flows.dictionary.operations.update.steps.validate
   - id: visible_only
     summary: "字典读取只返回未删除记录"
-    used_by: [ cap.services.dictionary.services.get.steps.check, cap.services.dictionary.services.get_by_id.steps.check, cap.services.dictionary.services.list_children.steps.paginate, cap.services.dictionary.services.list_roots.steps.paginate, feature.flows.dictionary.operations.children.steps.children, feature.flows.dictionary.operations.get.steps.get, feature.flows.dictionary.operations.get_by_code.steps.get, feature.flows.dictionary.operations.list.steps.list ]
+    used_by:
+      - cap.services.dictionary.services.get.steps.check
+      - cap.services.dictionary.services.get_by_id.steps.check
+      - cap.services.dictionary.services.list_children.steps.paginate
+      - cap.services.dictionary.services.list_roots.steps.paginate
+      - feature.flows.dictionary.operations.children.steps.children
+      - feature.flows.dictionary.operations.get.steps.get
+      - feature.flows.dictionary.operations.get_by_code.steps.get
+      - feature.flows.dictionary.operations.list.steps.list
   - id: move_acyclic
     summary: "字典不能移动到自身或其后代节点"
-    used_by: [ cap.services.dictionary.services.move.steps.validate_cycle, feature.flows.dictionary.operations.move.steps.move ]
+    used_by:
+      - cap.services.dictionary.services.move.steps.validate_cycle
+      - feature.flows.dictionary.operations.move.steps.move
   - id: status_transition
     summary: "字典状态必须发生实际变化"
-    used_by: [ cap.services.dictionary.services.set_status.steps.validate, feature.flows.dictionary.operations.set_status.steps.set_status ]
+    used_by:
+      - cap.services.dictionary.services.set_status.steps.validate
+      - feature.flows.dictionary.operations.set_status.steps.set_status
   - id: delete_has_children
     summary: "存在子节点的字典不可删除"
-    used_by: [ cap.services.dictionary.services.delete.steps.check_children, feature.flows.dictionary.operations.delete.steps.delete ]
+    used_by:
+      - cap.services.dictionary.services.delete.steps.check_children
+      - feature.flows.dictionary.operations.delete.steps.delete
   - id: import_codes_unique
     summary: "批量导入的字典编码不可重复"
-    used_by: [ cap.services.dictionary.services.import.steps.validate_import, feature.flows.dictionary.operations.import.steps.import ]
+    used_by:
+      - cap.services.dictionary.services.import.steps.validate_import
+      - feature.flows.dictionary.operations.import.steps.import
   - id: paging_format
     summary: "分页偏移与上限必须为非负整数"
-    used_by: [ feature.flows.dictionary.operations.list.steps.validatePaging ]
+    used_by:
+      - feature.flows.dictionary.operations.list.steps.validatePaging
   - id: children_input_format
     summary: "父节点 ID 与分页参数必须合法"
-    used_by: [ feature.flows.dictionary.operations.children.steps.validateChildrenInput ]
+    used_by:
+      - feature.flows.dictionary.operations.children.steps.validateChildrenInput
   - id: dictionary_id_format
     summary: "字典 ID 必须为正整数"
-    used_by: [ feature.flows.dictionary.operations.delete.steps.validateDictionaryId, feature.flows.dictionary.operations.get.steps.validateDictionaryId, feature.flows.dictionary.operations.update.steps.validateDictionaryInput ]
+    used_by:
+      - feature.flows.dictionary.operations.delete.steps.validateDictionaryId
+      - feature.flows.dictionary.operations.get.steps.validateDictionaryId
+      - feature.flows.dictionary.operations.update.steps.validateDictionaryInput
   - id: dictionary_code_format
     summary: "字典编码只允许字母、数字、下划线和短横线"
-    used_by: [ feature.flows.dictionary.operations.get_by_code.steps.validateDictionaryCode ]
+    used_by:
+      - feature.flows.dictionary.operations.get_by_code.steps.validateDictionaryCode
   - id: dictionary_input_format
     summary: "字典编码、名称、颜色与排序必须合法"
-    used_by: [ feature.flows.dictionary.operations.create.steps.validateDictionaryInput ]
+    used_by:
+      - feature.flows.dictionary.operations.create.steps.validateDictionaryInput
   - id: dictionary_update_format
     summary: "字典名称、颜色与排序必须合法"
-    used_by: [ feature.flows.dictionary.operations.update.steps.validateDictionaryInput ]
+    used_by:
+      - feature.flows.dictionary.operations.update.steps.validateDictionaryInput
   - id: status_input_format
     summary: "状态必须是已声明的字典状态"
-    used_by: [ feature.flows.dictionary.operations.set_status.steps.validateStatus ]
+    used_by:
+      - feature.flows.dictionary.operations.set_status.steps.validateStatus
   - id: move_target_format
     summary: "字典 ID 与父节点 ID 必须合法"
-    used_by: [ feature.flows.dictionary.operations.move.steps.validateMoveTarget ]
+    used_by:
+      - feature.flows.dictionary.operations.move.steps.validateMoveTarget
   - id: import_input_format
     summary: "导入条目必须包含合法编码与名称"
-    used_by: [ feature.flows.dictionary.operations.import.steps.validateImportInput ]
+    used_by:
+      - feature.flows.dictionary.operations.import.steps.validateImportInput

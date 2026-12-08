@@ -46,15 +46,23 @@ fields:
     min_items: 1
     description: "实例级负向约束"
 
-  - name: pipelines
-    type: _types.structures.list<_types.structures.object>
+  - name: info
+    type: _types.structures.object
     required: true
-    min_items: 1
-    description: "多条流水线；每条 path 是 operation 的有序序列，表达一个可独立验收的闭环"
-    item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "流水线 ID；本流程内唯一" }
-      - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-      - { name: path, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "按顺序排列的 operation ID" }
+    description: "流程级索引：服务哪些 client、被哪些页面调用、调用哪些协议、包含哪些流水线；clients/pages/protocols 由脚本双向校验，pipelines 可手写"
+    fields:
+      - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9-]*$', description: "服务的前端/API client；必须等于本流程全部 protocol 的 mount.clients，且各 protocol 的 client 集合必须一致" }
+      - { name: pages, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "调用本流程 operation 的页面 ID；与页面 actions.steps.operation 双向校验" }
+      - { name: protocols, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+$', description: "本流程全部 step.protocol 的并集；与 steps.protocol 双向校验" }
+      - name: pipelines
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        min_items: 1
+        description: "业务流水线；每条 path 是 operation 的有序序列"
+        item_fields:
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "流水线 ID；本流程内唯一" }
+          - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
+          - { name: path, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "按顺序排列的 operation ID" }
 
   - name: operations
     type: _types.structures.list<_types.structures.object>
@@ -155,7 +163,8 @@ fields:
       - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "引用或实现该规则的全部 step ID（service step 与 flow step）；由 gen-graph 写入" }
 
 rules:
-  - { id: flow-structure, text: "operations 非空且 operation id 唯一；pipelines 非空且 pipelines id 唯一，path 序列唯一；每条路径的 operation 必须存在且不重复；每个 operation 必须至少出现在一条路径中", implemented_by: [ flow-structure, schema.unique, schema.range ] }
+  - { id: flow-structure, text: "info.pipelines 非空且 pipeline id 唯一，path 序列唯一；operations 非空且 operation id 唯一；每条路径的 operation 必须存在且不重复；每个 operation 必须至少出现在一条路径中", implemented_by: [ flow-structure, schema.unique, schema.range ] }
+  - { id: flow-info, text: "info.clients 必须等于本流程全部 step.protocol 的 mount.clients，且各 protocol 的 client 集合必须一致；info.pages 必须等于直接引用本流程 operation 的页面 ID 集合；info.protocols 必须等于全部 step.protocol 的并集；三项均双向校验，防悬空与遗漏", implemented_by: [ flow-info ] }
   - { id: flow-operation-steps, text: "每个 operation 至少一个 step；step id 在 operation 内唯一；kind 只能是 frontend/backend/when；frontend step id 必须是 camelCase，backend/when step id 必须是 snake_case；backend step 至多声明一个 protocol，operation 可声明统一 protocol；frontend/when 不得声明 protocol；when 不得声明 operation；operation 是单个 flow operation ID 且只允许 frontend；step 的 operation 与 protocol 互斥；每个 step 必须有非空 rules", implemented_by: [ flow-operation-steps ] }
   - { id: flow-step-io, text: "每个 step 必须声明 input/output/errors/goto（input/output/errors 可为空列表，goto 必填）；step.input.value 只能是 params.<path>、本流程前序 step 输出或 service step 输出（均须全限定），支持 [index]，引用必须存在且类型兼容；每个 step output 必须被后续 step input 或 returns.value 消费；每个 operation.params 必须被至少一个 step input 消费；带 protocol 的 step input/output 必须与 protocol 暴露的参数和成功响应字段逐项一致，禁止数据转换漂移；operation returns 每项必须有 value 与 nullable；nullable 描述成功路径，错误路径由 err 表达，最后一项必须是 {id: err, type: error, value: \"*\"} 且只能出现一次", implemented_by: [ flow-step-io, flow-step-protocol ] }
   - { id: flow-step-protocol, text: "backend step 的 input id 必须精确覆盖目标 protocol 暴露的全部必填参数且不得多余，类型族与 integer 位宽一致；output id 必须对应 protocol 成功响应体字段或 service 返回名，type/nullable 一致；protocol operation 必须存在；同一 service 不得被多个 operation 绑定", implemented_by: [ flow-step-protocol ] }
