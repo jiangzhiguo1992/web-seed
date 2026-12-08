@@ -106,8 +106,8 @@ columns:
   - id: replaces_id
     type: _types.customs.id
     nullable: true
-    references: { column: data.tables.attachment.columns.id, on_delete: no_action }
     comment: "被替换的旧附件 ID；用于更替链；旧行仍软删保留"
+    references: { column: data.tables.attachment.columns.id, on_delete: no_action }
 
 constraints: [ ]
 

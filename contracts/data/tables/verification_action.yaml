@@ -31,8 +31,8 @@ columns:
   - id: account_id
     type: _types.customs.id
     nullable: false
-    references: { column: data.tables.account.columns.id, on_delete: no_action }
     comment: "账号 ID 快照；账号硬删后保留；验证体清理后仍可按账号追溯；不作为冗余副本声明"
+    references: { column: data.tables.account.columns.id, on_delete: no_action }
 
   - id: result
     type: _types.basics.integer.32

@@ -38,8 +38,8 @@ columns:
   - id: account_id
     type: _types.customs.id
     nullable: false
-    references: { column: data.tables.account.columns.id, on_delete: cascade }
     comment: "账号 ID；验证体不早于 account 存在，不建数据库外键"
+    references: { column: data.tables.account.columns.id, on_delete: cascade }
 
   - id: auth_type
     type: _types.basics.integer.32

@@ -32,8 +32,8 @@ columns:
   - id: account_id
     type: _types.customs.id
     nullable: true
-    references: { column: data.tables.account.columns.id, on_delete: cascade }
     comment: "关联账号"
+    references: { column: data.tables.account.columns.id, on_delete: cascade }
 
   - id: username
     type: _types.customs.auth_username

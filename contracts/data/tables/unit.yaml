@@ -32,8 +32,8 @@ columns:
   - id: parent_id
     type: _types.customs.id
     nullable: true
-    references: { column: data.tables.unit.columns.id, on_delete: restrict }
     comment: "父单位；顶级为 NULL"
+    references: { column: data.tables.unit.columns.id, on_delete: restrict }
 
   - id: code
     type: _types.basics.string

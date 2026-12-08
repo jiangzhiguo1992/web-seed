@@ -48,10 +48,10 @@ columns:
   - id: user_id
     type: _types.customs.id
     nullable: true
+    comment: "关联用户 ID；不做数据库外键"
     redundancy:
       - { column: data.tables.account.columns.user_id, source: true }
       - { column: data.tables.token.columns.user_id, source: false }
-    comment: "关联用户 ID；不做数据库外键"
 
 constraints:
   - id: ck_account_deleted_consistent

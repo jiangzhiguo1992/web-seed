@@ -109,6 +109,7 @@ fields:
       - { name: default_sql, type: _types.basics.string, soft: true, required: false, description: "SQL 表达式默认值" }
       # 类型族参数由 _meta/_types.yaml 的 basics.params 注入
       - { name: sensitivity, type: _types.basics.string, required: false, enum: [ public, pii, secret ], default: public, description: "敏感级别" }
+      - { name: comment, type: _types.basics.string, required: false, max_len: 1024, description: "列 COMMENT" }
       - name: redundancy
         type: _types.structures.list<_types.structures.object>
         required: false
@@ -124,7 +125,6 @@ fields:
         fields:
           - { name: column, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "目标列" }
           - { name: on_delete, type: _types.basics.string, required: true, enum: [ cascade, restrict, set_null, no_action ], description: "硬删动作" }
-      - { name: comment, type: _types.basics.string, required: false, max_len: 1024, description: "列 COMMENT" }
 
   - name: constraints
     type: _types.structures.list<_types.structures.object>
