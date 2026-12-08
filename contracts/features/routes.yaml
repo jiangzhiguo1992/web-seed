@@ -14,14 +14,14 @@ redirects:
   - { from: /, to: /account }
 
 web-admin:
-  - { id: account_list, path: /account, page: feature.pages.account_list }
-  - { id: account_create, path: /account/new, page: feature.pages.account_create }
-  - { id: account_detail, path: /account/:id, page: feature.pages.account_detail }
-  - { id: account_security, path: /account/:id/security, page: feature.pages.account_security }
-  - { id: login, path: /login, page: feature.pages.login }
-  - { id: current_account, path: /me, page: feature.pages.current_account }
-  - { id: dictionary_list, path: /dictionary, page: feature.pages.dictionary_list }
-  - { id: dictionary_detail, path: /dictionary/:id, page: feature.pages.dictionary_detail }
-  - { id: dictionary_code_detail, path: /dictionary/code/:code, page: feature.pages.dictionary_code_detail }
-  - { id: attachment_list, path: /account/:id/attachments, page: feature.pages.attachment_list }
-  - { id: attachment_detail, path: /attachment/:id, page: feature.pages.attachment_detail }
+  - { title: "账号列表", id: account_list, path: /account, page: feature.pages.account_list }
+  - { title: "新建账号", id: account_create, path: /account/new, page: feature.pages.account_create }
+  - { title: "账号详情", id: account_detail, path: /account/:id, page: feature.pages.account_detail }
+  - { title: "账号安全", id: account_security, path: /account/:id/security, page: feature.pages.account_security }
+  - { title: "登录", id: login, path: /login, page: feature.pages.login }
+  - { title: "当前账号", id: current_account, path: /me, page: feature.pages.current_account }
+  - { title: "字典列表", id: dictionary_list, path: /dictionary, page: feature.pages.dictionary_list }
+  - { title: "字典详情", id: dictionary_detail, path: /dictionary/:id, page: feature.pages.dictionary_detail }
+  - { title: "字典编码详情", id: dictionary_code_detail, path: /dictionary/code/:code, page: feature.pages.dictionary_code_detail }
+  - { title: "附件列表", id: attachment_list, path: /account/:id/attachments, page: feature.pages.attachment_list }
+  - { title: "附件详情", id: attachment_detail, path: /attachment/:id, page: feature.pages.attachment_detail }
