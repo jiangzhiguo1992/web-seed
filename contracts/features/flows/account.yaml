@@ -32,7 +32,7 @@ operations:
       - { id: offset, type: _types.basics.integer.32, default: 0, description: "分页偏移" }
       - { id: limit, type: _types.basics.integer.32, default: 20, description: "分页大小" }
     returns:
-      - { id: page, type: cap.services.account.schemas.AccountPage, value: step.list.output.page, nullable: false, description: "账号分页结果" }
+      - { id: page, type: cap.services.account.schemas.AccountPage, value: feature.flows.account.operations.browse.steps.list.output.page, nullable: false, description: "账号分页结果" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateFilters
@@ -57,12 +57,12 @@ operations:
         output:
           - { id: page, type: cap.services.account.schemas.AccountPage, nullable: false, description: "账号分页结果" }
         errors: [ ]
-        protocols: cap.protocols.http.account.paths./admin.get
+        protocol: cap.protocols.http.account.paths./admin.get
         rules:
           - { rule: feature.flows.account.rules.visible_only, implemented_by: [ cap.services.account.services.list.steps.paginate ] }
         goto: $end
     implemented_by:
-      - feature.pages.account_list
+      - feature.pages.account_list.actions.load_list.steps.load
 
   - id: create
     summary: "创建账号"
@@ -71,7 +71,7 @@ operations:
       - { id: nickname, type: _types.customs.account_nickname, description: "账号昵称" }
       - { id: user_id, type: _types.customs.id, nullable: true, default: null, description: "关联用户 ID" }
     returns:
-      - { id: account, type: data.entities.account, value: step.create.output.account, nullable: false, description: "创建后的账号" }
+      - { id: account, type: data.entities.account, value: feature.flows.account.operations.create.steps.create.output.account, nullable: false, description: "创建后的账号" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateForm
@@ -82,8 +82,8 @@ operations:
           - { id: nickname, value: params.nickname, description: "账号昵称" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID, sources: [ feature.flows.account.rules.number_format ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, sources: [ feature.flows.account.rules.nickname_length ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID, sources: [ 'feature.flows.account.rules.number_format' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, sources: [ 'feature.flows.account.rules.nickname_length' ] }
         rules:
           - { rule: feature.flows.account.rules.number_format, implemented_by: [ self ] }
           - { rule: feature.flows.account.rules.nickname_length, implemented_by: [ self ] }
@@ -118,9 +118,9 @@ operations:
           - { id: nickname, value: params.nickname, description: "账号昵称" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, sources: [ cap.services.account.services.create.steps.validate ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID, sources: [ cap.services.account.services.create.steps.validate ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, sources: [ cap.services.account.services.create.steps.check_unique ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, sources: [ 'cap.protocols.http.account.paths./admin.post.response.422' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID, sources: [ 'cap.protocols.http.account.paths./admin.post.response.422' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, sources: [ 'cap.protocols.http.account.paths./admin.post.response.409' ] }
         rules:
           - { rule: feature.flows.account.rules.number_unique, implemented_by: [ cap.services.account.services.create.steps.check_unique ] }
           - { rule: feature.flows.account.rules.nickname_length, implemented_by: [ cap.services.account.services.create.steps.validate ] }
@@ -135,22 +135,22 @@ operations:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "创建后的账号" }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, sources: [ cap.services.account.services.create.steps.validate ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID, sources: [ cap.services.account.services.create.steps.validate ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, sources: [ cap.services.account.services.create.steps.check_unique, cap.services.account.services.create.steps.create_account ] }
-        protocols: cap.protocols.http.account.paths./admin.post
+          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, sources: [ 'cap.protocols.http.account.paths./admin.post.response.422' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID, sources: [ 'cap.protocols.http.account.paths./admin.post.response.422' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, sources: [ 'cap.protocols.http.account.paths./admin.post.response.409' ] }
+        protocol: cap.protocols.http.account.paths./admin.post
         rules:
           - { rule: feature.flows.account.rules.number_format, implemented_by: [ cap.services.account.services.create.steps.validate ] }
         goto: $end
     implemented_by:
-      - feature.pages.account_create
+      - feature.pages.account_create.actions.submit.steps.call
 
   - id: view
     summary: "查看账号详情"
     params:
       - { id: id, type: _types.customs.id, description: "账号 ID" }
     returns:
-      - { id: account, type: data.entities.account, value: step.read.output.account, nullable: false, description: "账号详情" }
+      - { id: account, type: data.entities.account, value: feature.flows.account.operations.view.steps.read.output.account, nullable: false, description: "账号详情" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateId
@@ -171,9 +171,9 @@ operations:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "账号详情" }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ cap.services.account.services.get.steps.load ] }
-          - { error: platform.errors.common.errors.COMMON_FORBIDDEN, sources: [ cap.services.account.services.get.steps.load ] }
-        protocols: cap.protocols.http.account.paths./admin/{id}.get
+          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ 'cap.protocols.http.account.paths./admin/{id}.get.response.404' ] }
+          - { error: platform.errors.common.errors.COMMON_FORBIDDEN, sources: [ 'cap.protocols.http.account.paths./admin/{id}.get.response.403' ] }
+        protocol: 'cap.protocols.http.account.paths./admin/{id}.get'
         rules:
           - { rule: feature.flows.account.rules.self_only, implemented_by: [ cap.services.account.services.get.steps.load ] }
         goto: authorize
@@ -181,17 +181,17 @@ operations:
         summary: "校验可见性"
         kind: backend
         input:
-          - { id: account, value: step.read.output.account, description: "待校验的账号" }
+          - { id: account, value: feature.flows.account.operations.view.steps.read.output.account, description: "待校验的账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ cap.services.account.services.get.steps.load ] }
-          - { error: platform.errors.common.errors.COMMON_FORBIDDEN, sources: [ cap.services.account.services.get.steps.load ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ 'cap.protocols.http.account.paths./admin/{id}.get.response.404' ] }
+          - { error: platform.errors.common.errors.COMMON_FORBIDDEN, sources: [ 'cap.protocols.http.account.paths./admin/{id}.get.response.403' ] }
         rules:
           - { rule: feature.flows.account.rules.self_only, implemented_by: [ cap.services.account.services.get.steps.load ] }
         goto: $end
     implemented_by:
-      - feature.pages.account_detail
-      - feature.pages.account_security
+      - feature.pages.account_detail.actions.load_detail.steps.load
+      - feature.pages.account_security.actions.load_account.steps.load
 
   - id: update
     summary: "更新账号资料"
@@ -199,7 +199,7 @@ operations:
       - { id: id, type: _types.customs.id, description: "账号 ID" }
       - { id: nickname, type: _types.customs.account_nickname, description: "新昵称" }
     returns:
-      - { id: account, type: data.entities.account, value: step.update.output.account, nullable: false, description: "更新后的账号" }
+      - { id: account, type: data.entities.account, value: feature.flows.account.operations.update.steps.update.output.account, nullable: false, description: "更新后的账号" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateForm
@@ -210,7 +210,7 @@ operations:
           - { id: nickname, value: params.nickname, description: "本地校验输入" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, sources: [ feature.flows.account.rules.nickname_length ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, sources: [ 'feature.flows.account.rules.nickname_length' ] }
         rules:
           - { rule: feature.flows.account.rules.account_id_format, implemented_by: [ self ] }
           - { rule: feature.flows.account.rules.nickname_length, implemented_by: [ self ] }
@@ -222,10 +222,10 @@ operations:
           - { id: id, value: params.id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.account.services.update.steps.validate ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, sources: [ cap.services.account.services.update.steps.validate ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ cap.services.account.services.update.steps.validate ] }
-          - { error: platform.errors.common.errors.COMMON_FORBIDDEN, sources: [ cap.services.account.services.update.steps.validate ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ 'cap.protocols.http.account.paths./admin/{id}.patch.response.409' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, sources: [ 'cap.protocols.http.account.paths./admin/{id}.patch.response.422' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ 'cap.protocols.http.account.paths./admin/{id}.patch.response.404' ] }
+          - { error: platform.errors.common.errors.COMMON_FORBIDDEN, sources: [ 'cap.protocols.http.account.paths./admin/{id}.patch.response.403' ] }
         rules:
           - { rule: feature.flows.account.rules.self_only, implemented_by: [ cap.services.account.services.update.steps.validate ] }
           - { rule: feature.flows.account.rules.deleted_cannot_modify, implemented_by: [ cap.services.account.services.update.steps.validate ] }
@@ -237,10 +237,10 @@ operations:
           - { id: nickname, value: params.nickname, description: "新昵称" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.account.services.update.steps.validate ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, sources: [ cap.services.account.services.update.steps.validate ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ cap.services.account.services.update.steps.validate ] }
-          - { error: platform.errors.common.errors.COMMON_FORBIDDEN, sources: [ cap.services.account.services.update.steps.validate ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ 'cap.protocols.http.account.paths./admin/{id}.patch.response.409' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, sources: [ 'cap.protocols.http.account.paths./admin/{id}.patch.response.422' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ 'cap.protocols.http.account.paths./admin/{id}.patch.response.404' ] }
+          - { error: platform.errors.common.errors.COMMON_FORBIDDEN, sources: [ 'cap.protocols.http.account.paths./admin/{id}.patch.response.403' ] }
         rules:
           - { rule: feature.flows.account.rules.nickname_length, implemented_by: [ cap.services.account.services.update.steps.validate ] }
         goto: update
@@ -253,23 +253,23 @@ operations:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "更新后的账号" }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.account.services.update.steps.validate ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, sources: [ cap.services.account.services.update.steps.validate ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ cap.services.account.services.update.steps.validate ] }
-          - { error: platform.errors.common.errors.COMMON_FORBIDDEN, sources: [ cap.services.account.services.update.steps.validate ] }
-        protocols: cap.protocols.http.account.paths./admin/{id}.patch
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ 'cap.protocols.http.account.paths./admin/{id}.patch.response.409' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, sources: [ 'cap.protocols.http.account.paths./admin/{id}.patch.response.422' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ 'cap.protocols.http.account.paths./admin/{id}.patch.response.404' ] }
+          - { error: platform.errors.common.errors.COMMON_FORBIDDEN, sources: [ 'cap.protocols.http.account.paths./admin/{id}.patch.response.403' ] }
+        protocol: 'cap.protocols.http.account.paths./admin/{id}.patch'
         rules:
           - { rule: feature.flows.account.rules.self_only, implemented_by: [ cap.services.account.services.update.steps.validate ] }
         goto: $end
     implemented_by:
-      - feature.pages.account_detail
+      - feature.pages.account_detail.actions.edit.steps.call
 
   - id: activate
     summary: "激活或解封账号"
     params:
       - { id: id, type: _types.customs.id, description: "账号 ID" }
     returns:
-      - { id: account, type: data.entities.account, value: step.activate.output.account, nullable: false, description: "激活后的账号" }
+      - { id: account, type: data.entities.account, value: feature.flows.account.operations.activate.steps.activate.output.account, nullable: false, description: "激活后的账号" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateAccountId
@@ -289,9 +289,9 @@ operations:
           - { id: id, value: params.id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.account.services.activate.steps.check ] }
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.services.account.services.activate.steps.check ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ cap.services.account.services.activate.steps.check ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ 'cap.protocols.http.account.paths./admin/{id}/activate.post.response.409' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ 'cap.protocols.http.account.paths./admin/{id}/activate.post.response.409' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ 'cap.protocols.http.account.paths./admin/{id}/activate.post.response.404' ] }
         rules:
           - { rule: feature.flows.account.rules.activate_requires_pending_or_suspended, implemented_by: [ cap.services.account.services.activate.steps.check ] }
         goto: activate
@@ -303,16 +303,16 @@ operations:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "激活后的账号" }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.account.services.activate.steps.check ] }
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.services.account.services.activate.steps.check, cap.services.account.services.activate.steps.set_account_status ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ cap.services.account.services.activate.steps.check ] }
-        protocols: cap.protocols.http.account.paths./admin/{id}/activate.post
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ 'cap.protocols.http.account.paths./admin/{id}/activate.post.response.409' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ 'cap.protocols.http.account.paths./admin/{id}/activate.post.response.409' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ 'cap.protocols.http.account.paths./admin/{id}/activate.post.response.404' ] }
+        protocol: 'cap.protocols.http.account.paths./admin/{id}/activate.post'
         rules:
           - { rule: feature.flows.account.rules.activate_requires_pending_or_suspended, implemented_by: [ cap.services.account.services.activate.steps.check ] }
         goto: $end
     implemented_by:
-      - feature.pages.account_detail
-      - feature.pages.account_list
+      - feature.pages.account_detail.actions.activate.steps.call
+      - feature.pages.account_list.actions.activate.steps.call
 
   - id: suspend
     summary: "封禁账号"
@@ -320,7 +320,7 @@ operations:
       - { id: id, type: _types.customs.id, description: "账号 ID" }
       - { id: reason, type: _types.customs.account_suspend_reason, description: "封禁原因" }
     returns:
-      - { id: account, type: data.entities.account, value: step.suspend.output.account, nullable: false, description: "封禁后的账号" }
+      - { id: account, type: data.entities.account, value: feature.flows.account.operations.suspend.steps.suspend.output.account, nullable: false, description: "封禁后的账号" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateAccountId
@@ -340,9 +340,9 @@ operations:
           - { id: id, value: params.id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.account.services.suspend.steps.check ] }
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.services.account.services.suspend.steps.check ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ cap.services.account.services.suspend.steps.check ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ 'cap.protocols.http.account.paths./admin/{id}/suspend.post.response.409' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ 'cap.protocols.http.account.paths./admin/{id}/suspend.post.response.409' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ 'cap.protocols.http.account.paths./admin/{id}/suspend.post.response.404' ] }
         rules:
           - { rule: feature.flows.account.rules.suspend_requires_active, implemented_by: [ cap.services.account.services.suspend.steps.check ] }
         goto: suspend
@@ -355,15 +355,15 @@ operations:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "封禁后的账号" }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.account.services.suspend.steps.check ] }
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.services.account.services.suspend.steps.check, cap.services.account.services.suspend.steps.set_account_status ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ cap.services.account.services.suspend.steps.check ] }
-        protocols: cap.protocols.http.account.paths./admin/{id}/suspend.post
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ 'cap.protocols.http.account.paths./admin/{id}/suspend.post.response.409' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ 'cap.protocols.http.account.paths./admin/{id}/suspend.post.response.409' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ 'cap.protocols.http.account.paths./admin/{id}/suspend.post.response.404' ] }
+        protocol: 'cap.protocols.http.account.paths./admin/{id}/suspend.post'
         rules:
           - { rule: feature.flows.account.rules.suspend_requires_active, implemented_by: [ cap.services.account.services.suspend.steps.check ] }
         goto: $end
     implemented_by:
-      - feature.pages.account_detail
+      - feature.pages.account_detail.actions.suspend.steps.call
 
   - id: delete
     summary: "软删账号"
@@ -389,11 +389,11 @@ operations:
           - { id: id, value: params.id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.account.services.delete.steps.check, cap.services.account.services.delete.steps.revoke_auth, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account ] }
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.services.account.services.delete.steps.check, cap.services.account.services.delete.steps.soft_delete_account ] }
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ cap.services.account.services.delete.steps.check ] }
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.account.services.delete.steps.check, cap.services.account.services.delete.steps.revoke_auth, cap.services.auth.services.revoke_all_for_account.steps.revoke_tokens, cap.services.auth.services.revoke_all_for_account.steps.revoke_verifications, cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account, cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account ] }
-        protocols: cap.protocols.http.account.paths./admin/{id}.delete
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ 'cap.protocols.http.account.paths./admin/{id}.delete.response.409' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ 'cap.protocols.http.account.paths./admin/{id}.delete.response.409' ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ 'cap.protocols.http.account.paths./admin/{id}.delete.response.404' ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ 'cap.protocols.http.account.paths./admin/{id}.delete.response.500' ] }
+        protocol: 'cap.protocols.http.account.paths./admin/{id}.delete'
         rules:
           - { rule: feature.flows.account.rules.deleted_cannot_modify, implemented_by: [ cap.services.account.services.delete.steps.check ] }
           - { rule: feature.flows.account.rules.delete_revokes_auth, implemented_by: [ cap.services.account.services.delete.steps.check ] }
@@ -401,47 +401,47 @@ operations:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, implemented_by: [ cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account ] }
         goto: $end
     implemented_by:
-      - feature.pages.account_delete_confirm
-      - feature.pages.account_detail
-      - feature.pages.account_list
+      - feature.pages.account_delete_confirm.actions.confirm.steps.call
+      - feature.pages.account_detail.actions.delete.steps.call
+      - feature.pages.account_list.actions.delete.steps.call
 
 rules:
   - id: number_format
     summary: "账号编号只允许字母、数字、下划线和短横线，长度 4–64"
-    used_by: [ feature.flows.account.operations.create ]
+    used_by: [ cap.services.account.services.create.steps.validate, feature.flows.account.operations.create.steps.create, feature.flows.account.operations.create.steps.validateForm ]
   - id: number_unique
     summary: "未删除账号内编号唯一"
-    used_by: [ feature.flows.account.operations.create ]
+    used_by: [ cap.services.account.services.create.steps.check_unique, feature.flows.account.operations.create.steps.validate ]
   - id: nickname_length
     summary: "昵称长度 1–100"
-    used_by: [ feature.flows.account.operations.create, feature.flows.account.operations.update ]
+    used_by: [ cap.services.account.services.create.steps.validate, cap.services.account.services.update.steps.validate, feature.flows.account.operations.create.steps.validate, feature.flows.account.operations.create.steps.validateForm, feature.flows.account.operations.update.steps.validate, feature.flows.account.operations.update.steps.validateForm ]
   - id: self_only
     summary: "非管理员只能查看和修改自己的账号"
-    used_by: [ feature.flows.account.operations.update, feature.flows.account.operations.view ]
+    used_by: [ cap.services.account.services.get.steps.load, cap.services.account.services.update.steps.validate, feature.flows.account.operations.update.steps.authorize, feature.flows.account.operations.update.steps.update, feature.flows.account.operations.view.steps.authorize, feature.flows.account.operations.view.steps.read ]
   - id: deleted_cannot_modify
     summary: "已软删账号不可修改、不可再次删除"
-    used_by: [ feature.flows.account.operations.delete, feature.flows.account.operations.update ]
+    used_by: [ cap.services.account.services.delete.steps.check, cap.services.account.services.update.steps.validate, feature.flows.account.operations.delete.steps.delete, feature.flows.account.operations.update.steps.authorize ]
   - id: delete_revokes_auth
     summary: "软删账号必须同时软删认证绑定并作废未消费验证体；已签发 JWT 由账号状态校验失效"
-    used_by: [ feature.flows.account.operations.delete ]
+    used_by: [ cap.services.account.services.delete.steps.check, feature.flows.account.operations.delete.steps.delete ]
   - id: deleted_status_consistent
     summary: "status=deleted 当且仅当 deleted_at 非空"
-    used_by: [ feature.flows.account.operations.delete ]
+    used_by: [ cap.services.account.services.delete.steps.check, feature.flows.account.operations.delete.steps.delete ]
   - id: activate_requires_pending_or_suspended
     summary: "只有 pending 或 suspended 账号可以激活"
-    used_by: [ feature.flows.account.operations.activate ]
+    used_by: [ cap.services.account.services.activate.steps.check, feature.flows.account.operations.activate.steps.activate, feature.flows.account.operations.activate.steps.guard ]
   - id: suspend_requires_active
     summary: "只有 active 账号可以封禁"
-    used_by: [ feature.flows.account.operations.suspend ]
+    used_by: [ cap.services.account.services.suspend.steps.check, feature.flows.account.operations.suspend.steps.guard, feature.flows.account.operations.suspend.steps.suspend ]
   - id: visible_only
     summary: "账号列表只返回未删除账号"
-    used_by: [ feature.flows.account.operations.browse ]
+    used_by: [ cap.services.account.services.list.steps.paginate, feature.flows.account.operations.browse.steps.list ]
   - id: filter_format
     summary: "状态筛选与分页参数必须合法"
-    used_by: [ feature.flows.account.operations.browse ]
+    used_by: [ feature.flows.account.operations.browse.steps.validateFilters ]
   - id: user_id_optional
     summary: "关联用户 ID 可选；未提供时跳过用户校验"
-    used_by: [ feature.flows.account.operations.create ]
+    used_by: [ feature.flows.account.operations.create.steps.choose_user ]
   - id: account_id_format
     summary: "账号 ID 必须为正整数"
-    used_by: [ feature.flows.account.operations.activate, feature.flows.account.operations.create, feature.flows.account.operations.delete, feature.flows.account.operations.suspend, feature.flows.account.operations.update, feature.flows.account.operations.view ]
+    used_by: [ feature.flows.account.operations.activate.steps.validateAccountId, feature.flows.account.operations.create.steps.validateUser, feature.flows.account.operations.delete.steps.validateAccountId, feature.flows.account.operations.suspend.steps.validateAccountId, feature.flows.account.operations.update.steps.validateForm, feature.flows.account.operations.view.steps.validateId ]

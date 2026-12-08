@@ -30,7 +30,7 @@ operations:
       - { id: offset, type: _types.basics.integer.32, default: 0, description: "分页偏移" }
       - { id: limit, type: _types.basics.integer.32, default: 20, description: "分页大小" }
     returns:
-      - { id: page, type: cap.services.attachment.schemas.AttachmentPage, value: step.list.output.page, nullable: false, description: "附件分页" }
+      - { id: page, type: cap.services.attachment.schemas.AttachmentPage, value: feature.flows.attachment.operations.list.steps.list.output.page, nullable: false, description: "附件分页" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateAttachmentFilter
@@ -59,19 +59,19 @@ operations:
         output:
           - { id: page, type: cap.services.attachment.schemas.AttachmentPage, nullable: false, description: "附件分页" }
         errors: [ ]
-        protocols: cap.protocols.http.attachment.paths./admin.get
+        protocol: cap.protocols.http.attachment.paths./admin.get
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.list.steps.paginate ] }
         goto: $end
     implemented_by:
-      - feature.pages.attachment_list
+      - feature.pages.attachment_list.actions.load_list.steps.load
 
   - id: get
     summary: "查看附件元数据"
     params:
       - { id: id, type: _types.customs.id, description: "附件 ID" }
     returns:
-      - { id: attachment, type: data.entities.attachment, value: step.get.output.attachment, nullable: false, description: "附件详情" }
+      - { id: attachment, type: data.entities.attachment, value: feature.flows.attachment.operations.get.steps.get.output.attachment, nullable: false, description: "附件详情" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateAttachmentId
@@ -92,13 +92,13 @@ operations:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "附件详情" }
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, sources: [ cap.services.attachment.services.get.steps.check ] }
-        protocols: cap.protocols.http.attachment.paths./admin/{id}.get
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, sources: [ 'cap.protocols.http.attachment.paths./admin/{id}.get.response.404' ] }
+        protocol: 'cap.protocols.http.attachment.paths./admin/{id}.get'
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.get.steps.check ] }
         goto: $end
     implemented_by:
-      - feature.pages.attachment_detail
+      - feature.pages.attachment_detail.actions.load_detail.steps.load
 
   - id: create_upload
     summary: "创建上传票据"
@@ -114,7 +114,7 @@ operations:
       - { id: visibility, type: data.enums.system.enums.attachment_visibility, description: "可见性" }
       - { id: replaces_id, type: _types.customs.id, nullable: true, default: null, description: "被替换附件 ID" }
     returns:
-      - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: step.create.output.ticket, nullable: false, description: "上传票据" }
+      - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: feature.flows.attachment.operations.create_upload.steps.create.output.ticket, nullable: false, description: "上传票据" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateUploadMetadata
@@ -129,7 +129,7 @@ operations:
           - { id: sha256, value: params.sha256, description: "本地校验输入" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, sources: [ feature.flows.attachment.rules.upload_metadata_format ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, sources: [ 'feature.flows.attachment.rules.upload_metadata_format' ] }
         rules:
           - { rule: feature.flows.attachment.rules.upload_metadata_format, implemented_by: [ self ] }
         goto: validate
@@ -143,8 +143,8 @@ operations:
           - { id: sha256, value: params.sha256, description: "内容哈希" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, sources: [ cap.services.attachment.services.create_upload.steps.validate ] }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, sources: [ cap.services.attachment.services.create_upload.steps.validate ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, sources: [ 'cap.protocols.http.attachment.paths./admin.post.response.422' ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, sources: [ 'cap.protocols.http.attachment.paths./admin.post.response.409' ] }
         rules:
           - { rule: feature.flows.attachment.rules.owner_table_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
           - { rule: feature.flows.attachment.rules.purpose_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
@@ -168,22 +168,22 @@ operations:
         output:
           - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, nullable: false, description: "上传票据" }
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, sources: [ cap.services.attachment.services.create_upload.steps.create_attachment, cap.services.attachment.services.create_upload.steps.validate ] }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, sources: [ cap.services.attachment.services.create_upload.steps.create_attachment, cap.services.attachment.services.create_upload.steps.validate ] }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, sources: [ cap.services.attachment.services.create_upload.steps.create_attachment, cap.services.attachment.services.create_upload.steps.validate_owner ] }
-        protocols: cap.protocols.http.attachment.paths./admin.post
+          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, sources: [ 'cap.protocols.http.attachment.paths./admin.post.response.422' ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, sources: [ 'cap.protocols.http.attachment.paths./admin.post.response.409' ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, sources: [ 'cap.protocols.http.attachment.paths./admin.post.response.422' ] }
+        protocol: cap.protocols.http.attachment.paths./admin.post
         rules:
           - { rule: feature.flows.attachment.rules.owner_table_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
         goto: $end
     implemented_by:
-      - feature.pages.attachment_upload
+      - feature.pages.attachment_upload.actions.submit.steps.call
 
   - id: complete
     summary: "完成上传"
     params:
       - { id: id, type: _types.customs.id, description: "附件 ID" }
     returns:
-      - { id: attachment, type: data.entities.attachment, value: step.complete.output.attachment, nullable: false, description: "完成后的附件" }
+      - { id: attachment, type: data.entities.attachment, value: feature.flows.attachment.operations.complete.steps.complete.output.attachment, nullable: false, description: "完成后的附件" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateAttachmentId
@@ -204,22 +204,22 @@ operations:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "完成后的附件" }
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, sources: [ cap.services.attachment.services.complete_upload.steps.check_status, cap.services.attachment.services.complete_upload.steps.set_attachment_status, cap.services.attachment.services.complete_upload.steps.soft_delete_old ] }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, sources: [ cap.services.attachment.services.complete_upload.steps.verify_object ] }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, sources: [ cap.services.attachment.services.complete_upload.steps.check ] }
-        protocols: cap.protocols.http.attachment.paths./admin/{id}/complete.post
+          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, sources: [ 'cap.protocols.http.attachment.paths./admin/{id}/complete.post.response.409' ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, sources: [ 'cap.protocols.http.attachment.paths./admin/{id}/complete.post.response.422' ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, sources: [ 'cap.protocols.http.attachment.paths./admin/{id}/complete.post.response.404' ] }
+        protocol: 'cap.protocols.http.attachment.paths./admin/{id}/complete.post'
         rules:
           - { rule: feature.flows.attachment.rules.complete_requires_uploading, implemented_by: [ cap.services.attachment.services.complete_upload.steps.check_status ] }
         goto: $end
     implemented_by:
-      - feature.pages.attachment_detail
+      - feature.pages.attachment_detail.actions.complete.steps.call
 
   - id: download
     summary: "获取下载签名"
     params:
       - { id: id, type: _types.customs.id, description: "附件 ID" }
     returns:
-      - { id: signed, type: cap.services.attachment.schemas.SignedURL, value: step.download.output.signed, nullable: false, description: "下载签名" }
+      - { id: signed, type: cap.services.attachment.schemas.SignedURL, value: feature.flows.attachment.operations.download.steps.download.output.signed, nullable: false, description: "下载签名" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateAttachmentId
@@ -240,14 +240,14 @@ operations:
         output:
           - { id: signed, type: cap.services.attachment.schemas.SignedURL, nullable: false, description: "下载签名" }
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, sources: [ cap.services.attachment.services.get_download_url.steps.check_available ] }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, sources: [ cap.services.attachment.services.get_download_url.steps.check ] }
-        protocols: cap.protocols.http.attachment.paths./admin/{id}/download.get
+          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, sources: [ 'cap.protocols.http.attachment.paths./admin/{id}/download.get.response.409' ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, sources: [ 'cap.protocols.http.attachment.paths./admin/{id}/download.get.response.404' ] }
+        protocol: 'cap.protocols.http.attachment.paths./admin/{id}/download.get'
         rules:
           - { rule: feature.flows.attachment.rules.download_requires_available, implemented_by: [ cap.services.attachment.services.get_download_url.steps.check_available ] }
         goto: $end
     implemented_by:
-      - feature.pages.attachment_detail
+      - feature.pages.attachment_detail.actions.load_download.steps.load
 
   - id: delete
     summary: "软删附件"
@@ -273,22 +273,22 @@ operations:
           - { id: id, value: params.id, description: "附件 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, sources: [ cap.services.attachment.services.delete.steps.soft_delete_attachment ] }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, sources: [ cap.services.attachment.services.delete.steps.check ] }
-        protocols: cap.protocols.http.attachment.paths./admin/{id}.delete
+          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, sources: [ 'cap.protocols.http.attachment.paths./admin/{id}.delete.response.409' ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, sources: [ 'cap.protocols.http.attachment.paths./admin/{id}.delete.response.404' ] }
+        protocol: 'cap.protocols.http.attachment.paths./admin/{id}.delete'
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.delete.steps.check ] }
         goto: $end
     implemented_by:
-      - feature.pages.attachment_detail
-      - feature.pages.attachment_list
+      - feature.pages.attachment_detail.actions.delete.steps.call
+      - feature.pages.attachment_list.actions.delete.steps.call
 
   - id: fail
     summary: "标记上传失败"
     params:
       - { id: id, type: _types.customs.id, description: "附件 ID" }
     returns:
-      - { id: attachment, type: data.entities.attachment, value: step.fail.output.attachment, nullable: false, description: "失败后的附件" }
+      - { id: attachment, type: data.entities.attachment, value: feature.flows.attachment.operations.fail.steps.fail.output.attachment, nullable: false, description: "失败后的附件" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateAttachmentId
@@ -309,46 +309,46 @@ operations:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "失败后的附件" }
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, sources: [ cap.services.attachment.services.fail_upload.steps.check_status, cap.services.attachment.services.fail_upload.steps.set_attachment_status ] }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, sources: [ cap.services.attachment.services.fail_upload.steps.check ] }
-        protocols: cap.protocols.http.attachment.paths./admin/{id}/fail.post
+          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, sources: [ 'cap.protocols.http.attachment.paths./admin/{id}/fail.post.response.409' ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, sources: [ 'cap.protocols.http.attachment.paths./admin/{id}/fail.post.response.404' ] }
+        protocol: 'cap.protocols.http.attachment.paths./admin/{id}/fail.post'
         rules:
           - { rule: feature.flows.attachment.rules.fail_requires_uploading, implemented_by: [ cap.services.attachment.services.fail_upload.steps.check_status ] }
         goto: $end
     implemented_by:
-      - feature.pages.attachment_detail
+      - feature.pages.attachment_detail.actions.fail.steps.call
 
 rules:
   - id: owner_table_format
     summary: "owner_table_name 只允许物理表名格式"
-    used_by: [ feature.flows.attachment.operations.create_upload ]
+    used_by: [ cap.services.attachment.services.create_upload.steps.validate, feature.flows.attachment.operations.create_upload.steps.create, feature.flows.attachment.operations.create_upload.steps.validate ]
   - id: purpose_format
     summary: "purpose 只允许小写字母、数字和下划线"
-    used_by: [ feature.flows.attachment.operations.create_upload ]
+    used_by: [ cap.services.attachment.services.create_upload.steps.validate, feature.flows.attachment.operations.create_upload.steps.validate ]
   - id: size_non_negative
     summary: "size_bytes 必须大于等于 0"
-    used_by: [ feature.flows.attachment.operations.create_upload ]
+    used_by: [ cap.services.attachment.services.create_upload.steps.validate, feature.flows.attachment.operations.create_upload.steps.validate ]
   - id: sha256_format
     summary: "sha256 为 64 位小写十六进制"
-    used_by: [ feature.flows.attachment.operations.create_upload ]
+    used_by: [ cap.services.attachment.services.create_upload.steps.validate, feature.flows.attachment.operations.create_upload.steps.validate ]
   - id: visible_only
     summary: "附件读取只返回未删除记录"
-    used_by: [ feature.flows.attachment.operations.delete, feature.flows.attachment.operations.get, feature.flows.attachment.operations.list ]
+    used_by: [ cap.services.attachment.services.delete.steps.check, cap.services.attachment.services.get.steps.check, cap.services.attachment.services.list.steps.paginate, feature.flows.attachment.operations.delete.steps.delete, feature.flows.attachment.operations.get.steps.get, feature.flows.attachment.operations.list.steps.list ]
   - id: complete_requires_uploading
     summary: "只有 uploading 状态的附件可以完成上传"
-    used_by: [ feature.flows.attachment.operations.complete ]
+    used_by: [ cap.services.attachment.services.complete_upload.steps.check_status, feature.flows.attachment.operations.complete.steps.complete ]
   - id: download_requires_available
     summary: "只有 available 状态的附件可以签发下载 URL"
-    used_by: [ feature.flows.attachment.operations.download ]
+    used_by: [ cap.services.attachment.services.get_download_url.steps.check_available, feature.flows.attachment.operations.download.steps.download ]
   - id: fail_requires_uploading
     summary: "只有 uploading 状态的附件可以标记上传失败"
-    used_by: [ feature.flows.attachment.operations.fail ]
+    used_by: [ cap.services.attachment.services.fail_upload.steps.check_status, feature.flows.attachment.operations.fail.steps.fail ]
   - id: attachment_filter_format
     summary: "所有者与分页参数必须合法"
-    used_by: [ feature.flows.attachment.operations.list ]
+    used_by: [ feature.flows.attachment.operations.list.steps.validateAttachmentFilter ]
   - id: attachment_id_format
     summary: "附件 ID 必须为正整数"
-    used_by: [ feature.flows.attachment.operations.complete, feature.flows.attachment.operations.delete, feature.flows.attachment.operations.download, feature.flows.attachment.operations.fail, feature.flows.attachment.operations.get ]
+    used_by: [ feature.flows.attachment.operations.complete.steps.validateAttachmentId, feature.flows.attachment.operations.delete.steps.validateAttachmentId, feature.flows.attachment.operations.download.steps.validateAttachmentId, feature.flows.attachment.operations.fail.steps.validateAttachmentId, feature.flows.attachment.operations.get.steps.validateAttachmentId ]
   - id: upload_metadata_format
     summary: "所有者表名、用途、文件名、MIME、大小与摘要必须合法"
-    used_by: [ feature.flows.attachment.operations.create_upload ]
+    used_by: [ feature.flows.attachment.operations.create_upload.steps.validateUploadMetadata ]
