@@ -4,8 +4,8 @@ SHELL := /bin/bash
 APP_API := apps/api
 
 .PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools lint-web-styles lint-web-boundaries typecheck \
-        gen gen-openapi gen-db gen-db-check gen-api-client gen-api-client-check gen-openapi-types gen-openapi-types-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-check gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-async gen-async-check gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
-        gen-rule-ids check-rule-ids gen-flow-closure gen-flow-closure-check gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check coverage-api audit-types audit-meta-text dev api-dev web-dev compose-up compose-down doctor derive derive-smoke check-docs check-index
+        gen gen-openapi gen-db gen-db-check gen-api-client gen-api-client-check gen-openapi-types gen-openapi-types-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
+        gen-rule-ids check-rule-ids gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check coverage-api audit-types audit-meta-text dev api-dev web-dev compose-up compose-down doctor derive derive-smoke check-docs check-index
 
 help: ## 显示可用目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -23,7 +23,7 @@ test: test-api test-tools ## 运行测试（API + 契约工具）
 test-api: ## Go 测试
 	cd $(APP_API) && go test ./...
 
-test-tools: ## 契约工具测试
+test-tools: gen-scenarios ## 契约工具测试
 	cd scripts/cmd && go test ./...
 
 test-race: ## Go 竞态测试
@@ -60,24 +60,18 @@ gen: ## 重新生成契约产物
 	$(MAKE) contract-check
 	@echo "gen: 生成契约产物"
 	$(MAKE) gen-graph
+	$(MAKE) gen-openapi-types SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-model
 	$(MAKE) gen-errors
-	$(MAKE) gen-db
-	$(MAKE) gen-openapi
-	$(MAKE) gen-api-client
-	$(MAKE) gen-openapi-types
-	$(MAKE) gen-scenarios
-	$(MAKE) gen-flow-closure
-	$(MAKE) gen-async
-	$(MAKE) gen-styles
-	$(MAKE) gen-pages
-	$(MAKE) gen-widgets
+	$(MAKE) gen-db SKIP_CONTRACT_CHECK=1
+	$(MAKE) gen-api-client SKIP_CONTRACT_CHECK=1
+	$(MAKE) gen-scenarios SKIP_CONTRACT_CHECK=1
+	$(MAKE) gen-styles SKIP_CONTRACT_CHECK=1
+	$(MAKE) gen-pages SKIP_CONTRACT_CHECK=1
+	$(MAKE) gen-widgets SKIP_CONTRACT_CHECK=1
 
-gen-openapi: contract-check ## 合并 protocols/http/* → contracts/generated/openapi
+gen-openapi: contract-check ## 合并 protocols/http/* → build/contracts/openapi
 	cd scripts/cmd && go run ./gen_openapi -root "$(CURDIR)"
-
-gen-openapi-check: ## 校验 OpenAPI spec 是否最新
-	cd scripts/cmd && go run ./gen_openapi -root "$(CURDIR)" -check
 
 gen-api-client: contract-check ## HTTP 契约 → 前端 operation 清单
 	cd scripts/cmd && go run ./gen_api_client -root "$(CURDIR)"
@@ -85,10 +79,10 @@ gen-api-client: contract-check ## HTTP 契约 → 前端 operation 清单
 gen-api-client-check: ## 校验前端 operation 清单是否最新
 	cd scripts/cmd && go run ./gen_api_client -root "$(CURDIR)" -check
 
-gen-openapi-types: contract-check ## OpenAPI spec → 前端 TypeScript 类型
+gen-openapi-types: gen-openapi ## OpenAPI spec → 前端 TypeScript 类型
 	cd scripts/cmd && go run ./gen_openapi_types -root "$(CURDIR)"
 
-gen-openapi-types-check: ## 校验前端 OpenAPI 类型是否最新
+gen-openapi-types-check: gen-openapi ## 校验前端 OpenAPI 类型是否最新
 	cd scripts/cmd && go run ./gen_openapi_types -root "$(CURDIR)" -check
 
 gen-check: ## 校验全部生成物最新
@@ -101,19 +95,17 @@ gen-widget-usage: ## 页面 ui → contracts/features/widgets.yaml 页面使用�
 gen-widget-usage-check: ## 校验页面 widget 使用索引是否最新
 	cd scripts/cmd && go run ./gen_widget_usage -root "$(CURDIR)" -check
 
-gen-check-core: ## 校验除规则测试映射外的生成物
+gen-check-core: ## 校验除规则测试映射外的生成物；OpenAPI/scenarios 重新生成
+	$(MAKE) contract-check
 	$(MAKE) gen-widget-usage-check
 	$(MAKE) gen-graph-check
+	$(MAKE) gen-openapi-types-check SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-model-check
 	$(MAKE) gen-errors-check
 	$(MAKE) gen-db-check
-	$(MAKE) gen-openapi-check
 	$(MAKE) gen-api-client-check
-	$(MAKE) gen-openapi-types-check
-	$(MAKE) gen-scenarios-check
-	$(MAKE) gen-flow-closure-check
-	$(MAKE) gen-async-check
-	$(MAKE) gen-styles-check
+	$(MAKE) gen-scenarios SKIP_CONTRACT_CHECK=1
+	$(MAKE) gen-styles-check SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-pages-check
 	$(MAKE) gen-pages-coverage
 	$(MAKE) gen-widgets-check
@@ -151,35 +143,20 @@ gen-rule-tests: ## 规则 → 测试映射（docs/contracts/generated/rule-tests
 gen-rule-tests-check: ## 校验规则测试映射是否最新（CI）
 	cd scripts/cmd && go run ./gen_rule_tests -root "$(CURDIR)" -check -max-zero 0
 
-gen-scenarios: contract-check ## 把 tables/协议/页面验收场景投影为 generated/scenarios
+gen-scenarios: contract-check ## 把 tables/协议/页面验收场景投影为 build/contracts/scenarios
 	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)"
 
-gen-scenarios-check: ## 校验验收场景清单是否最新
-	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -check
-
 gen-scenarios-strict: contract-check ## 严格校验全部 query/operation/页面动作都有正反场景（当前为覆盖目标）
-	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -check -strict
+	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -strict
 
 gen-scenarios-strict-tables: contract-check ## 严格校验每个 query 的正反与返回覆盖
-	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -check -strict-tables
+	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -strict-tables
 
 gen-scenarios-strict-protocols: contract-check ## 严格校验每个 operation/状态/错误码覆盖
-	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -check -strict-protocols
+	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -strict-protocols
 
 gen-scenarios-strict-pages: contract-check ## 严格校验每个页面动作覆盖
-	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -check -strict-pages
-
-gen-flow-closure: contract-check ## 把 feature.flows 的 kind 展开为调用闭包
-	cd scripts/cmd && go run ./gen_flow_closure -root "$(CURDIR)"
-
-gen-flow-closure-check: ## 校验 flow-closure 展开是否最新
-	cd scripts/cmd && go run ./gen_flow_closure -root "$(CURDIR)" -check
-
-gen-async: contract-check ## cap.events → contracts/generated/async/manifest.yaml
-	cd scripts/cmd && go run ./gen_async -root "$(CURDIR)"
-
-gen-async-check: ## 校验异步任务清单是否最新
-	cd scripts/cmd && go run ./gen_async -root "$(CURDIR)" -check
+	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -strict-pages
 
 gen-styles: contract-check ## _meta/_styles.yaml + _widgets.recipes → theme.css / design-system.json / styles.md / preview
 	cd scripts/cmd && go run ./gen_styles -root "$(CURDIR)"
@@ -205,8 +182,10 @@ gen-widgets-check: ## 校验结构性组件生成物是否最新
 contract-new: ## 生成契约骨架（data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|feature.flows|feature.pages|cap.events|cap.protocols.http）
 	@type="$(type)" name="$(name)" module="$(module)" summary="$(summary)" column_type="$(column_type)" table="$(table)" service="$(service)" path="$(path)" http_method="$(http_method)" preset="$(preset)" ./scripts/contract/scaffold.sh
 
+# gen / gen-check-core 先跑一次 contract-check；子目标带 SKIP_CONTRACT_CHECK=1，避免重复校验。
+# contract-check 只做结构与引用校验；OpenAPI 由 gen-openapi 构建校验。
 contract-check: ## 校验契约结构、引用与 used_by（全部类型）
-	@./scripts/contract/validate.sh
+	@if [ "$(SKIP_CONTRACT_CHECK)" = "1" ]; then echo "contract-check: skipped (already validated)"; else ./scripts/contract/validate.sh; fi
 
 audit-types: ## 审计契约 type 词汇（_types/外部引用/显式例外）
 	cd scripts/cmd && go run ./audit_types -root "$(CURDIR)"
@@ -231,7 +210,7 @@ contract-impact: ## 影响面分析：make contract-impact id=<id>（P2）
 	@echo "contract-impact: 尚未实现（P2）"
 	@exit 1
 
-contract-compat: ## 兼容检测：enum append-only（name/value/type/code，默认 HEAD^1）+ v2 spec 对比 v1
+contract-compat: ## 兼容检测：enum append-only（name/value/type/code，默认 HEAD^1）；CONTRACT_BASELINE_REF 时对比 OpenAPI
 	./scripts/contract/compat.sh
 
 contract-compat-staged: ## pre-commit：只对 index 中的 enum 做 append-only（基线 HEAD）
@@ -244,13 +223,13 @@ db-verify: ## 空库重放迁移并与契约目标态比对（P5）
 	@echo "db-verify: 尚未实现（P5）"
 	@exit 1
 
-test-acceptance: ## HTTP 验收（需 ACCEPTANCE_BASE_URL + ACCEPTANCE_DATABASE_URL；一次性 PG）
+test-acceptance: gen-scenarios ## HTTP 验收（需 ACCEPTANCE_BASE_URL + ACCEPTANCE_DATABASE_URL；一次性 PG）
 	cd scripts/cmd && go run ./acceptance_http -root "$(CURDIR)"
 
-test-acceptance-seed: ## 用真实 schema 验证生成场景的 given.db 可 seed（需 ACCEPTANCE_DATABASE_URL）
+test-acceptance-seed: gen-scenarios ## 用真实 schema 验证生成场景的 given.db 可 seed（需 ACCEPTANCE_DATABASE_URL）
 	cd scripts/cmd && go test ./internal/acceptance -run 'TestGenerated.*Seeds' -count=1
 
-test-e2e: ## Playwright 页面验收（需 E2E_PAGES_READY=1 + ACCEPTANCE_DATABASE_URL；可选 E2E_BASE_URL）
+test-e2e: gen-scenarios ## Playwright 页面验收（需 E2E_PAGES_READY=1 + ACCEPTANCE_DATABASE_URL；可选 E2E_BASE_URL）
 	@if [ "$$E2E_PAGES_READY" != "1" ] || [ -z "$$ACCEPTANCE_DATABASE_URL" ]; then echo "test-e2e: skipped（需 E2E_PAGES_READY=1 与 ACCEPTANCE_DATABASE_URL）"; else pnpm -C apps/web/admin test:e2e; fi
 
 dev: ## 本地开发说明（P3 串接）

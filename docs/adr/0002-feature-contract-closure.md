@@ -1,5 +1,7 @@
 # ADR 0002：feature 契约的闭环、页面元素与双类场景
 
+> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `build/contracts/`，`async/manifest.yaml` 与 `features/flow-closure.yaml` 已删除。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
+
 - 状态：已被 `docs/adr/0005-feature-contract-layers.md` 取代（journey/kind.ui/flat layout/双场景部分）
 - 日期：2026-11-26
 - 关联：`contracts/_meta/feature.flows.yaml`、`contracts/_meta/feature.pages.yaml`、`contracts/_meta/scenario.http.yaml`、`contracts/_meta/scenario.pages.yaml`、`contracts/features/**`、`docs/adr/0003-acceptance-runners.md`
@@ -64,7 +66,7 @@ kinds:
 - 每一步的 `then.db` 是该步骤造成的差异；`given.db` + 全部步骤必须覆盖该场景所有步骤 service 链涉及的表，`then.db` 只能写该步骤 service 的写表。
 - `then.unchanged: strict` 保持；页面断言只引用布局元素 ID、view_state key 和路由 ID，不写 CSS 选择器。
 - `verified_by` 现在可以指向 `scenario.http.*` 或 `scenario.pages.*`；规则页测也能验证业务规则。
-- `gen-scenarios` 生成两份清单：`contracts/generated/scenarios/http.yaml` 与 `pages.yaml`；旧 `manifest.yaml` 删除。
+- `gen-scenarios` 生成两份清单：`build/contracts/scenarios/http.yaml` 与 `pages.yaml`；旧 `manifest.yaml` 删除。
 
 ## 边界（明确不硬约束）
 

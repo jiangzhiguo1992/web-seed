@@ -304,10 +304,7 @@ func (c *Checker) checkContractProseQuotes() {
 			continue
 		}
 		c.checkDuplicateKeys(&doc, rel, "")
-		// 生成物不遵循手写契约的双引号风格；重复键仍需拒绝。
-		if !strings.HasPrefix(rel, "contracts/generated/") {
-			c.checkProseQuotes(&doc, rel)
-		}
+		c.checkProseQuotes(&doc, rel)
 	}
 }
 

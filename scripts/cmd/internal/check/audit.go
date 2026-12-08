@@ -14,12 +14,11 @@ import (
 // TypeAudit 是一次类型词汇审计的结果。
 type TypeAudit struct {
 	Total   int
-	Exempt  int
 	Values  map[string]int
 	Invalid []string
 }
 
-// AuditTypeVocabulary 扫描 contracts/ 下所有非生成 YAML 的 type 键。
+// AuditTypeVocabulary 扫描 contracts/ 下所有 YAML 的 type 键。
 // 它只做词汇校验，不检查 enum/entity/schema/column 是否存在，后者由 contract-check 负责。
 func AuditTypeVocabulary(root string) (*TypeAudit, error) {
 	shared, err := contractspec.LoadSharedTypes(filepath.Join(root, "contracts/_meta"))
@@ -48,10 +47,6 @@ func AuditTypeVocabulary(root string) (*TypeAudit, error) {
 			return nil
 		}
 		rel := relPath(root, path)
-		if typeVocabularyExempt(rel) {
-			report.Exempt++
-			return nil
-		}
 		doc, err := loadYAML(path)
 		if err != nil {
 			return fmt.Errorf("%s: %w", rel, err)

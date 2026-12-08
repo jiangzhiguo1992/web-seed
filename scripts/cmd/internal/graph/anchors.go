@@ -992,18 +992,7 @@ func syncNestedField(path, objectKey, field string, values []string) (bool, erro
 	for i := objStart + 1; i < end; i++ {
 		trim := strings.TrimSpace(lines[i])
 		if strings.HasPrefix(trim, field+":") {
-			j := i + 1
-			for j < end {
-				if strings.TrimSpace(lines[j]) == "" {
-					j++
-					continue
-				}
-				indent := len(lines[j]) - len(strings.TrimLeft(lines[j], " "))
-				if indent <= 2 {
-					break
-				}
-				j++
-			}
+			j := fieldBlockEnd(lines, i+1, end, 2)
 			if sameLines(lines[i:j], rendered) {
 				return false, nil
 			}
@@ -1016,7 +1005,7 @@ func syncNestedField(path, objectKey, field string, values []string) (bool, erro
 }
 
 // syncItemField 在 listKey 列表中找到 itemKey=itemValue 的块，
-// 替换或插入 field 行（flow list）。
+// 用块风格替换或插入 field 行。
 func syncItemField(path, listKey, itemKey, itemValue, field string, values []string) (bool, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -1062,28 +1051,19 @@ func syncItemField(path, listKey, itemKey, itemValue, field string, values []str
 			break
 		}
 	}
-	rendered := "    " + field + ": " + renderFlowList(values)
+	rendered := []string{"    " + field + ": []"}
+	if len(values) > 0 {
+		rendered = []string{"    " + field + ":"}
+		for _, value := range values {
+			rendered = append(rendered, "      - "+value)
+		}
+	}
 	if fieldLine >= 0 {
-		if lines[fieldLine] == rendered {
+		j := fieldBlockEnd(lines, fieldLine+1, itemEnd, 4)
+		if sameLines(lines[fieldLine:j], rendered) {
 			return false, nil
 		}
-		j := fieldLine + 1
-		for j < itemEnd {
-			if strings.TrimSpace(lines[j]) == "" {
-				j++
-				continue
-			}
-			indent := len(lines[j]) - len(strings.TrimLeft(lines[j], " "))
-			if indent <= 4 {
-				break
-			}
-			j++
-		}
-		if j > fieldLine+1 {
-			lines = append(lines[:fieldLine], append([]string{rendered}, lines[j:]...)...)
-		} else {
-			lines[fieldLine] = rendered
-		}
+		lines = append(lines[:fieldLine], append(rendered, lines[j:]...)...)
 	} else {
 		anchor := "summary:"
 		switch field {
@@ -1103,7 +1083,12 @@ func syncItemField(path, listKey, itemKey, itemValue, field string, values []str
 				}
 			}
 		}
-		lines = append(lines[:insert], append([]string{rendered}, lines[insert:]...)...)
+		if insert == itemEnd {
+			for insert > itemStart+1 && strings.TrimSpace(lines[insert-1]) == "" {
+				insert--
+			}
+		}
+		lines = append(lines[:insert], append(rendered, lines[insert:]...)...)
 	}
 	out := strings.Join(lines, "\n") + "\n"
 	if out == string(b) {
@@ -1113,7 +1098,7 @@ func syncItemField(path, listKey, itemKey, itemValue, field string, values []str
 }
 
 // syncItemNestedField 在 listKey 列表中找到 itemKey=itemValue 的块，
-// 在其 parentKey 子对象内设置 field 行（flow list）。
+// 在其 parentKey 子对象内用块风格设置 field 行。
 func syncItemNestedField(path, listKey, itemKey, itemValue, parentKey, field string, values []string) (bool, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -1188,24 +1173,17 @@ func syncItemNestedField(path, listKey, itemKey, itemValue, parentKey, field str
 		}
 	}
 	if fieldLine >= 0 {
-		j := fieldLine + 1
-		for j < parentEnd {
-			// 空行属于文件格式，不并入字段块，避免生成时吞掉用户保留的分隔行。
-			if strings.TrimSpace(lines[j]) == "" {
-				break
-			}
-			indent := len(lines[j]) - len(strings.TrimLeft(lines[j], " "))
-			if indent <= 6 {
-				break
-			}
-			j++
-		}
+		j := fieldBlockEnd(lines, fieldLine+1, parentEnd, 6)
 		if sameLines(lines[fieldLine:j], rendered) {
 			return false, nil
 		}
 		lines = append(lines[:fieldLine], append(rendered, lines[j:]...)...)
 	} else {
-		lines = append(lines[:parentEnd], append(rendered, lines[parentEnd:]...)...)
+		insert := parentEnd
+		for insert > parentStart+1 && strings.TrimSpace(lines[insert-1]) == "" {
+			insert--
+		}
+		lines = append(lines[:insert], append(rendered, lines[insert:]...)...)
 	}
 	out := strings.Join(lines, "\n") + "\n"
 	if out == string(b) {
@@ -1215,7 +1193,7 @@ func syncItemNestedField(path, listKey, itemKey, itemValue, parentKey, field str
 }
 
 // syncItemFieldBlock 在 listKey 列表中找到 itemKey=itemValue 的块，
-// 以块风格替换或插入字段（每项一行），用于 transitions[].implemented_by。
+// 以块风格替换或插入字段（每项一行），用于 used_by / implemented_by。
 func syncItemFieldBlock(path, listKey, itemKey, itemValue, field string, values []string) (bool, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -1292,9 +1270,6 @@ func syncItemFieldBlock(path, listKey, itemKey, itemValue, field string, values 
 			rendered = append(rendered, "      - "+value)
 		}
 	}
-	if (field == "used_by" || field == "implemented_by") && itemEnd < len(lines) {
-		rendered = append(rendered, "")
-	}
 	fieldLine := -1
 	for i := itemStart + 1; i < itemEnd; i++ {
 		if strings.HasPrefix(lines[i], "    "+field+":") {
@@ -1303,24 +1278,17 @@ func syncItemFieldBlock(path, listKey, itemKey, itemValue, field string, values 
 		}
 	}
 	if fieldLine >= 0 {
-		j := fieldLine + 1
-		for j < itemEnd {
-			if strings.TrimSpace(lines[j]) == "" {
-				j++
-				continue
-			}
-			indent := len(lines[j]) - len(strings.TrimLeft(lines[j], " "))
-			if indent <= 4 {
-				break
-			}
-			j++
-		}
+		j := fieldBlockEnd(lines, fieldLine+1, itemEnd, 4)
 		if sameLines(lines[fieldLine:j], rendered) {
 			return false, nil
 		}
 		lines = append(lines[:fieldLine], append(rendered, lines[j:]...)...)
 	} else {
-		lines = append(lines[:itemEnd], append(rendered, lines[itemEnd:]...)...)
+		insert := itemEnd
+		for insert > itemStart+1 && strings.TrimSpace(lines[insert-1]) == "" {
+			insert--
+		}
+		lines = append(lines[:insert], append(rendered, lines[insert:]...)...)
 	}
 	out := strings.Join(lines, "\n") + "\n"
 	if out == string(b) {
@@ -1530,6 +1498,32 @@ func flowScalar(s string) string {
 		}
 	}
 	return s
+}
+
+func fieldBlockEnd(lines []string, start, end, fieldIndent int) int {
+	j := start
+	for j < end {
+		if strings.TrimSpace(lines[j]) == "" {
+			k := j
+			for k < end && strings.TrimSpace(lines[k]) == "" {
+				k++
+			}
+			if k < end && lineIndent(lines[k]) > fieldIndent {
+				j = k
+				continue
+			}
+			break
+		}
+		if lineIndent(lines[j]) <= fieldIndent {
+			break
+		}
+		j++
+	}
+	return j
+}
+
+func lineIndent(s string) int {
+	return len(s) - len(strings.TrimLeft(s, " "))
 }
 
 func sameLines(a, b []string) bool {

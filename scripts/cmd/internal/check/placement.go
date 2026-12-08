@@ -23,9 +23,6 @@ var rulesAllowedFiles = map[string]bool{
 func (c *Checker) checkFieldPlacement() {
 	for _, file := range walkYAML(c.root, "contracts") {
 		rel := relPath(c.root, file)
-		if strings.HasPrefix(rel, "contracts/generated/") {
-			continue
-		}
 		b, err := os.ReadFile(file)
 		if err != nil {
 			c.rulef("schema.load", "%s: %v", rel, err)
@@ -133,7 +130,7 @@ func (c *Checker) checkDoNotDuplicates() {
 	seen := map[string]string{}
 	for _, file := range walkYAML(c.root, "contracts") {
 		rel := relPath(c.root, file)
-		if strings.HasPrefix(rel, "contracts/_meta/") || strings.HasPrefix(rel, "contracts/generated/") {
+		if strings.HasPrefix(rel, "contracts/_meta/") {
 			continue
 		}
 		if rel == baseEntityPath || rel == "contracts/data/tables/_base.yaml" {

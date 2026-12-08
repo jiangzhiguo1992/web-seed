@@ -69,7 +69,7 @@ export interface DBExpect {
 export const repoRoot = path.resolve(process.cwd(), '../../..')
 
 export function loadPageManifest(): PageScenarioManifest {
-  const file = path.join(repoRoot, 'contracts/generated/scenarios/pages.yaml')
+  const file = path.join(repoRoot, 'build/contracts/scenarios/pages.yaml')
   return parse(fs.readFileSync(file, 'utf8')) as PageScenarioManifest
 }
 

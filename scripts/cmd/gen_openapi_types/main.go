@@ -1,4 +1,4 @@
-// gen_openapi_types 把生成的 OpenAPI spec 编译成前端可用的 TypeScript 类型。
+// gen_openapi_types 读取 build/contracts/openapi/admin.yaml，编译成前端可用的 TypeScript 类型。
 // 只生成契约实际暴露的 schema 与 operation 请求/响应，不手写 API 形状。
 package main
 
@@ -6,13 +6,13 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
-	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"gopkg.in/yaml.v3"
 )
 
@@ -104,10 +104,14 @@ func main() {
 }
 
 func build(root string) ([]byte, error) {
-	raw, err := os.ReadFile(filepath.Join(root, "contracts/generated/openapi/admin.yaml"))
+	raw, err := os.ReadFile(filepath.Join(root, "build/contracts/openapi/admin.yaml"))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read build/contracts/openapi/admin.yaml (run make gen-openapi): %w", err)
 	}
+	return buildFromSpec(root, raw)
+}
+
+func buildFromSpec(root string, raw []byte) ([]byte, error) {
 	var doc spec
 	if err := yaml.Unmarshal(raw, &doc); err != nil {
 		return nil, err

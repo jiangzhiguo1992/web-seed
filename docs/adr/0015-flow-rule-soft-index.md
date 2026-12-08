@@ -1,5 +1,7 @@
 # ADR 0015：flow 的 params/returns、step errors 与软规则索引
 
+> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `build/contracts/`，`async/manifest.yaml` 与 `features/flow-closure.yaml` 已删除。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
+
 - 状态：已采纳
 - 日期：2026-12-02
 - 修订：`docs/adr/0014-flow-operation-rules.md` 的规则结构与 step 字段；`docs/adr/0005-feature-contract-layers.md` 的 `input/output` 命名
@@ -58,7 +60,7 @@ ADR 0014 把规则做成 `kind/constraint/invariant/policy` 的结构化 DSL，�
 
 - 删除 `scripts/cmd/internal/rulesdsl`、`-tags rules` 行为测试与 `flow-rule-structure/value/dsl/verified/target`、`policy-decision` checker 规则。
 - `gen-graph` 新增三类反向索引：flow rule.used_by、operation.implemented_by、error.used_by。
-- `flow-closure` 的 Rule 输出改为 `id/summary/used_by`。
+- `flow-closure`（已删除）的 Rule 输出曾改为 `id/summary/used_by`。
 - `gen-rule-tests` 不再统计 flow rule 的 kind/verified；软规则不参与零覆盖门禁。
 - `feature.pages` / `scenario.protocols.http` 的规则校验从 `layers` 改为 step kind。
 

@@ -320,9 +320,6 @@ func (c *Checker) checkIndex(tableIDs map[string]string, enumSchema, entitySchem
 			c.rulef("schema.unique", "%s: duplicate path %s (%s / %s)", rel, p, prev, id)
 		}
 		byPath[p] = id
-		if strings.HasPrefix(p, "generated/") {
-			continue
-		}
 		info, err := os.Stat(filepath.Join(c.root, "contracts", p))
 		if err != nil {
 			c.rulef("schema.ref", "%s: %s path missing %s", rel, id, p)
@@ -395,7 +392,7 @@ func (c *Checker) checkIndex(tableIDs map[string]string, enumSchema, entitySchem
 	// capabilities/features/platform 也必须登记：新增契约不得游离在 index 之外。
 	for _, file := range walkYAML(c.root, "contracts") {
 		rel := relPath(c.root, file)
-		if strings.HasPrefix(rel, "contracts/_meta/") || strings.HasPrefix(rel, "contracts/generated/") ||
+		if strings.HasPrefix(rel, "contracts/_meta/") ||
 			strings.HasPrefix(rel, "contracts/data/") || rel == "contracts/index.yaml" {
 			continue
 		}
@@ -453,9 +450,8 @@ func (c *Checker) checkEnforcementGates(rel string, entries []any, doc map[strin
 	for _, raw := range entries {
 		m, _ := asMap(raw)
 		id, _ := m["id"].(string)
-		path, _ := m["path"].(string)
 		enforcement, _ := m["enforcement"].(string)
-		if id == "" || strings.HasPrefix(path, "generated/") {
+		if id == "" {
 			continue
 		}
 		typ := contractTypeForID(id, types)

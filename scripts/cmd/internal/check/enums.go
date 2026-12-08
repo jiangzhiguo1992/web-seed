@@ -792,8 +792,7 @@ func (c *Checker) checkEnumRefs(tableIDs map[string]string, cols map[string]map[
 		rel := relPath(c.root, f)
 		if strings.HasPrefix(rel, "contracts/_meta/") ||
 			strings.HasPrefix(rel, c.tableDir()+"/") ||
-			strings.HasPrefix(rel, filepath.Dir(baseContractPath)+"/") ||
-			strings.HasPrefix(rel, "contracts/generated/") {
+			strings.HasPrefix(rel, filepath.Dir(baseContractPath)+"/") {
 			continue
 		}
 		doc, err := loadYAML(f)

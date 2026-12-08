@@ -1,5 +1,7 @@
 # ADR 0014：flow 的 operation 命名、step 规则组装与 step 数据流
 
+> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `build/contracts/`，`async/manifest.yaml` 与 `features/flow-closure.yaml` 已删除。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
+
 - 状态：已采纳；规则结构、step 字段与错误归属由 ADR 0015 修订
 - 日期：2026-12-02
 - 关联：`contracts/_meta/feature.flows.yaml`、`contracts/_meta/feature.pages.yaml`、`contracts/_meta/scenario.pages.yaml`、`contracts/features/**`、`docs/adr/0005-feature-contract-layers.md`
@@ -56,7 +58,7 @@ ADR 0005 决策 2 删除了 `kinds[].rules`，改为从 steps 并集派生。实
 - 两条现有规则缺口被 checker 强制暴露并修复；16 个原本没有业务规则的 query/operation 补上了可执行的 invariant。
 - flow 契约从“协议清单”变成“operation 的 step 数据流图 + 每步规则载体”；新增 operation 必须同时给出 input/output/每步 rules。
 - `gen-graph` 新增写回 `operations[].steps[].rules[].implemented_by` 的行级 writer。
-- `gen-flow-closure` 输出 `pipelines`/`operations`，规则按 step 并集输出。
+- `flow-closure`（已删除）曾输出 `pipelines`/`operations`，规则按 step 并集输出。
 - 文档与测试同步更新；历史 ADR 0002/0005 不重写，仅在 0005 状态行标注本次修订。
 
 ## 否决

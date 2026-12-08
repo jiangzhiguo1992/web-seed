@@ -32,7 +32,7 @@ apps:
   admin:
     kind: api
     client: admin
-    generated: { spec: generated/openapi/admin.yaml }
+    generated: { spec: openapi/admin.yaml }
     includes: []
 `)
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x

@@ -358,7 +358,6 @@ make gen-check
 - [ ] 使用 `info.topics` 时，每个 topic 已在 `topics.yaml` 注册；publishers 对应 `broadcasts` 步骤，subscribers 对应页面 consumer，接收动作未被 trigger/inits 重复绑定
 - [ ] 新增/修改的 query 有 tables 场景；协议层引用 tables；页面层引用 protocols
 - [ ] 正向与反向维度均有覆盖；negative 有明确错误码
-- [ ] `make gen-flow-closure-check` 通过；新增 operation 的调用闭包已更新
 - [ ] 能执行时，`make test-acceptance` / `make test-e2e` 通过；不能执行时已在 PR 说明原因
 - [ ] `contracts/index.yaml` 已同步新增/删除文件
 - [ ] 没有在 `features/pages` / `features/flows` 引用 `data.tables` / `data.queries` / `data.storage`

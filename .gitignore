@@ -96,3 +96,6 @@ tmp/
 temp/
 .cache/
 .playwright-mcp/
+
+# 构建产物（契约投影物等）
+/build/

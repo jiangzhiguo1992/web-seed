@@ -1,8 +1,10 @@
 # ADR 0003：契约驱动的 HTTP / 页面验收执行器
 
+> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `build/contracts/`，`async/manifest.yaml` 与 `features/flow-closure.yaml` 已删除。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
+
 - 状态：已采纳（runner 与单测已落地；真实执行依赖 API 实现与前端页面）
 - 日期：2026-11-26
-- 关联：`contracts/generated/scenarios/{protocols/http/manifest.yaml,pages.yaml}`、`scripts/cmd/acceptance_http`、`apps/web/admin/e2e`、`scripts/cmd/internal/acceptance`、`docs/playbooks/acceptance-{protocols,pages,tables}.md`、`docs/adr/0004-nondeterministic-column-assertions.md`
+- 关联：`build/contracts/scenarios/{protocols/http/manifest.yaml,pages.yaml}`、`scripts/cmd/acceptance_http`、`apps/web/admin/e2e`、`scripts/cmd/internal/acceptance`、`docs/playbooks/acceptance-{protocols,pages,tables}.md`、`docs/adr/0004-nondeterministic-column-assertions.md`
 
 ## 背景
 
@@ -10,7 +12,7 @@
 
 ## 决策 1：HTTP 验收在真实 PG + 真实 HTTP 边界执行
 
-- runner 读取 `contracts/generated/scenarios/protocols/http/manifest.yaml`，每个场景：
+- runner 读取 `build/contracts/scenarios/protocols/http/manifest.yaml`，每个场景：
   1. 重置一次性 PG schema，应用 `apps/api/schema.sql`；应用前把 `DEFAULT (now())` 固定为 `given.clock`，让数据库默认 `created_at/updated_at` 也具备确定性；
   2. 写入 `given.db`；
   3. 逐步发 HTTP 请求；
@@ -46,7 +48,7 @@
 
 ## 决策 3：runner 与生成物同源
 
-- HTTP runner 只读 `contracts/generated/scenarios/protocols/http/manifest.yaml`；页面 runner 只读 `pages.yaml`。
+- HTTP runner 只读 `build/contracts/scenarios/protocols/http/manifest.yaml`；页面 runner 只读 `pages.yaml`。
 - 清单中的 `actor`/`given`/`steps` 由 `gen_scenarios` 生成；`http` 段含 method/path/service，页面步骤含 `services`/`rules` 标注。
 - 生成器纳入 `make gen-check`；runner 不手写第二份场景。
 

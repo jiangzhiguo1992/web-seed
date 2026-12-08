@@ -28,7 +28,7 @@ func (c *Checker) checkModules() moduleSet {
 	}
 	for _, file := range walkYAML(c.root, "contracts") {
 		frel := relPath(c.root, file)
-		if strings.HasPrefix(frel, "contracts/_meta/") || strings.HasPrefix(frel, "contracts/generated/") {
+		if strings.HasPrefix(frel, "contracts/_meta/") {
 			continue
 		}
 		fdoc, err := loadYAML(file)

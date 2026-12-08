@@ -73,7 +73,7 @@ scenarios:
 
 ## 3. 覆盖矩阵
 
-`make gen-scenarios` 生成 `contracts/generated/scenarios/tables.yaml`，其中 `coverage` 列出每个 query：
+`make gen-scenarios` 生成 `build/contracts/scenarios/tables.yaml`，其中 `coverage` 列出每个 query：
 
 - `cases` / `positive` / `negative`；
 - query 声明的错误码、已覆盖错误码、缺失错误码。

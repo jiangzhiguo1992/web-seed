@@ -122,13 +122,14 @@ make gen
 按需单独执行：
 
 ```bash
-make gen-openapi   # capabilities/protocols/http/* + apps/* → generated/openapi/<app>.yaml
+make gen-openapi   # capabilities/protocols/http/* + apps/* → build/contracts/openapi/<app>.yaml
+make gen-scenarios # scenarios/{tables,protocols/http,pages} → build/contracts/scenarios/
 make gen-db        # data/tables/* → PostgreSQL schema.sql + migrations
 make gen-graph     # 结构化依赖 → used_by；graph/lineage 按需生成
 make gen-model     # data/entities + data/enums → Go/TS 模型
 ```
 
-> 生成物入库。**禁止手改** `contracts/generated/`、`apps/api/internal/generated/`、`apps/api/migrations/`。
+> **契约投影物不入库**：`contracts/` 只保留源；OpenAPI 与验收场景写入 gitignored 的 `build/contracts/`。其他生成物（`apps/api/internal/generated/`、`apps/api/migrations/`、前端 `generated/`）仍入库。**禁止手改任何生成物。**
 
 ---
 
@@ -152,14 +153,14 @@ make gen-model     # data/entities + data/enums → Go/TS 模型
 ```bash
 make contract-check          # 结构 / ID / 约束 / 索引 / used_by
 make contract-compat        # enum append-only（默认对比 HEAD^1）
-make gen && git diff --exit-code   # 生成物是否同步
+make gen-check              # 其余入库生成物是否同步；OpenAPI/scenarios 通过重新生成校验
 make test-api                # 路由集合比对 + 响应 schema 校验
 make test-web                # Playwright 组件验收（Table / Dialog）；无 chromium 时加 PLAYWRIGHT_CHANNEL=chrome
 ```
 
 任一失败都不允许提交。
 
-> `contract-graph` / `contract-impact` 尚未实现，命令会明确失败；`contract-compat` 已覆盖枚举名/value/go_type/ts_type/code 的 append-only 与 v2 OpenAPI 兼容；当前闸门是 `contract-check` 与 `gen-check`。
+> `contract-graph` / `contract-impact` 尚未实现，命令会明确失败；`contract-compat` 覆盖枚举名/value/go_type/ts_type/code 的 append-only；设置 `CONTRACT_BASELINE_REF` 时会读取基线 ref 的旧产物，或在临时 worktree 中重新生成基线 OpenAPI，再跑 oasdiff；当前闸门是 `contract-check` 与 `gen-check`。
 
 枚举类型改名的影响：
 

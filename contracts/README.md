@@ -29,7 +29,7 @@
 | 推论 | 具体含义 |
 |---|---|
 | 实现由契约生成 | 类型、常量、路由、生命周期、DDL 均从本目录产出 |
-| 生成物不可手改 | `**/generated/` 与 `apps/api/migrations/` 是产物；手改会被 CI 拦截 |
+| 生成物不可手改 | `**/generated/`、`build/contracts/` 与 `apps/api/migrations/` 是产物；手改会被 CI 拦截 |
 | 需求变更先改契约 | 禁止"先写代码后补契约" |
 | 契约不丢信息 | SQL 特性用结构化字段表达（归档条目、`columns` + `indexes[].expression` 混合表达式索引），禁止塞回原生 DDL |
 
@@ -53,7 +53,7 @@
 
 `generated+tested` 同时要求两组证据。`contracts/index.yaml` 的 `enforcement_gates` 是唯一登记处：
 按契约类型登记生成目标与测试文件，`contract-check` 校验目标/文件存在，并拒绝声明了
-`generated` / `tested` 却没有 gate 的条目。`generated/` 下的产物条目豁免。
+`generated` / `tested` 却没有 gate 的条目。
 
 `generated` 只给被现有 `make gen-*` 消费并产出受检产物的类型（DDL、OpenAPI、errors、
 scenarios、HTTP components）；只由 checker 校验、没有生成器消费的契约（queries、lifecycles、
@@ -128,13 +128,10 @@ contracts/
 │   ├── config/env.json  architecture/{go_arch.yaml,web_deps.json}
 │   ├── observability/{log_fields,metrics}.yaml
 │   └── security/{permissions,roles,auth_policy}.yaml
-│
-└── generated/                # 机器产物（见 4.7；禁止手改）
-    ├── openapi/*.yaml        #   各 app 的合并 OpenAPI spec
-    └── scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml} # 三层验收清单（runner 输入）
 ```
 
 人读视图（`lineage.md` / `data.md` / `errors.md` / `permissions.md`）在 `docs/contracts/generated/`。
+机器投影物（OpenAPI / 验收场景）由 `make gen-openapi` / `make gen-scenarios` 写入 `build/contracts/`，不入库；见 4.7。
 
 ### 2.1 组 README 索引
 
@@ -310,7 +307,7 @@ cap.lifecycles.account ─subjects(status)→ data.entities.account ─table→ 
 `index.yaml` 中的 `path` **相对 `contracts/` 目录**，例如 `data/tables/account.yaml`。
 生成器与校验器统一按此规则拼接，避免仓库绝对路径进入契约。
 
-`_meta/` 是契约字段规范与脚本入口，不登记 `index.yaml`；`generated/` 只放产物，也不登记为业务契约。
+`_meta/` 是契约字段规范与脚本入口，不登记 `index.yaml`；`build/contracts/` 是构建投影物，不在本目录，也不登记为业务契约。
 
 每个 entry 必填 `id` / `path` / `summary` / `consumers` / `enforcement` / `stability`：`path` 是相对 `contracts/` 的干净路径（禁止绝对路径、`..`、冒号与首尾空白），`consumers` 是非空去重标签列表（允许大小写；段内允许 `_`，段间允许 `-` / `/` / `.`，如 `api`、`web/admin`、`Web/Admin`），`enforcement` 只能是 generated / generated+tested / tested / review-only，`stability` 只能是 stable / draft / deprecated；顶层 `schema_version` 必须为 1；未知键与非法值由 `contract-check` 报 `schema.*`。
 
@@ -432,31 +429,28 @@ table:
 
 AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 
-### 4.7 机器产物（`contracts/generated/`）
+### 4.7 投影物（`build/contracts/`）
 
-`contracts/generated/` 只放机器生成物，禁止手改；人读视图在 `docs/contracts/generated/`。
+`contracts/` 只保留源。机器投影物写入仓库根 `build/contracts/`，该目录 gitignored，禁止手改；人读视图在 `docs/contracts/generated/`。
 
-| 产物 | 来源 | 用途 |
-|---|---|---|
-| `openapi/admin.yaml` | `capabilities/protocols/http/*.yaml` + `platform/http_conventions.yaml` 合并 | oapi-codegen / Swagger / `gen-client` 的输入 |
-| `scenarios/tables.yaml` | `scenarios/tables/*.yaml` 投影 | 数据层验收 runner 的输入（规划中） |
-| `scenarios/protocols/http/manifest.yaml` | `scenarios/protocols/http/*.yaml` 投影 | HTTP 协议验收 runner 的输入 |
-| `scenarios/pages.yaml` | `scenarios/pages/*.yaml` 投影 | Playwright runner 的输入 |
-| `features/flow-closure.yaml` | `features/flows/*.yaml` + pages/http/services/queries 展开 | AI 查看 operation 的完整调用闭包 |
-| `async/manifest.yaml` | `capabilities/events/*.yaml` 投影 | worker 重试、并发与调度策略的输入 |
+| 产物 | 来源 | 消费者 | 生成 |
+|---|---|---|---|
+| `openapi/admin.yaml` | `capabilities/protocols/http/*.yaml` + `platform/http_conventions.yaml` + services/entities/enums/errors/events | `gen_openapi_types`（读取 `build/contracts/openapi/admin.yaml`）、`contract-compat`（临时生成）、oapi-codegen、Swagger UI/Scalar | `make gen-openapi` |
+| `scenarios/tables.yaml` | `scenarios/tables/*.yaml` | table/seed 测试；独立 query runner（规划中） | `make gen-scenarios` |
+| `scenarios/protocols/http/manifest.yaml` | `scenarios/protocols/http/*.yaml` | `acceptance_http` | `make gen-scenarios` |
+| `scenarios/pages.yaml` | `scenarios/pages/*.yaml` | Playwright runner | `make gen-scenarios` |
 
-`db` 产物（`schema.sql`、`migrations/*.sql`）输出到 `apps/api/`，不在本目录。
+已删除的投影物：
 
-不再入库的产物：
+| 产物 | 原因 |
+|---|---|
+| `async/manifest.yaml` | 没有 worker 消费者；内容只是 ID/name/排序。worker 落地时再从 `cap.events` 生成。 |
+| `features/flow-closure.yaml` | 没有代码消费者；属于人读视图，按需生成，不入库。 |
 
-| 产物 | 去向 | 原因 |
-|---|---|---|
-| `graph.json` | 按需生成（临时目录 / CI） | 只有影响面分析需要时生成 |
-| `lineage.md` | `docs/contracts/generated/lineage.md` | 人读文档统一进 `docs/` |
-| `manifest.json` | 删除设计 | `index.yaml` + `project.yaml` 已覆盖，无消费者 |
-| `inbound.yaml` | 删除设计 | `used_by.*` / `table.entities` / `model.included_by` 已是反向索引 |
+`graph.json` 仍按需生成（临时目录 / CI）；`lineage.md` 等人读文档统一进 `docs/contracts/generated/`。
+`db` 产物（`schema.sql`、`migrations/*.sql`）输出到 `apps/api/`，不在 `contracts/`。
 
-`make gen` 是聚合入口；`make gen-graph` 写回全部生成字段（完整清单见 `_meta/README.md` 的命令表），不产出本目录文件。
+`make gen` 是聚合入口；`make gen-check` 对其余入库生成物做 diff 校验，OpenAPI/scenarios 通过重新生成校验。
 
 ---
 
@@ -476,8 +470,7 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 | db | DDL / migrations / sqlc 输入 | ✅ `schema.sql` + `0001_baseline.sql`；增量 diff ⬜ P5 |
 | openapi | 合并 spec 并展开 service schemas | ✅ |
 | model | `data.entities` / `data.enums` → Go/TS 模型 | ✅ |
-| scenarios | `scenarios/{tables,protocols/http,pages}/*.yaml` → 三层验收清单 | ✅ |
-| async | `cap.events` → worker 异步清单 | ✅ |
+| scenarios | `scenarios/{tables,protocols/http,pages}/*.yaml` → `build/contracts/scenarios/` 三层验收清单 | ✅ |
 | web | `features/routes.yaml` + `features/pages/*.yaml` → 前端代码 | ⬜ P2（暂不生成 apps 代码） |
 | features | 流程/规则到校验函数、类型 | ⬜ P2 |
 | platform | 配置校验、常量、CSS 变量 | ⬜ P2 |
@@ -560,9 +553,9 @@ data/storage.yaml ──> 按引擎分组的表条目 + 表级物理事实
 
 ## 8. 当前阶段
 
-契约与 `contract-check` 已可用；契约产物生成器已覆盖 graph/errors/db/openapi/model/scenarios/async，apps 代码生成待实现（逐项状态见 §5.1）。
+契约与 `contract-check` 已可用；契约产物生成器覆盖 graph/errors/db/openapi/model/scenarios，apps 代码生成待实现（逐项状态见 §5.1）。OpenAPI 与 scenarios 是 `build/contracts/` 下的构建产物，不入库。
 
 `generated` / `tested` 是当前值，不是目标值：没有 gate 的契约只能声明 `review-only`，否则
 `contract-check` 报 `schema.enforcement`。data 层的 enforcement 见 `contracts/index.yaml`，进度见 `docs/guides/architecture.md`；命令入口见 `data/README.md §7`。
 
-`_meta/<type>.yaml` 是字段规范，不是实例契约，不登记 `index.yaml`，也不进入 `generated/`。
+`_meta/<type>.yaml` 是字段规范，不是实例契约，不登记 `index.yaml`，也不产生投影物。

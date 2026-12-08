@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 契约校验入口：rule_ids 与 used_by 新鲜度 + 全部契约结构与引用校验。
-# 生成物（openapi/db/errors）由 make gen-check 单独校验。
+# 生成物（openapi/db/errors）由 make gen-check 单独校验；本脚本不构建 OpenAPI。
 
 set -euo pipefail
 

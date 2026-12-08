@@ -2,8 +2,8 @@
 
 > **字段命名铁律**：`type` 只承载数据类型（`_types.basics.*` / `_types.structures.*` / `data.*` / `context.Context` / `error` / `time.*`）；schema 结构节点用 `kind: _types.schemas.object|array|map` 判别，引用节点用 `type` 指向 entity/enum/本地 schema；`_meta/<type>.yaml` 的契约类型由 `id: meta.<type>` 派生，不再写 `contract`；`_widgets.yaml` / `_styles.yaml` 是元层词汇表，不写 `schema_version`；`platform/http_conventions` 的 OpenAPI 原生类型用 `json_type`，由生成器还原为 `type`。任何非数据类型的值都不得占用 `type`。
 > 本目录是**契约的单一源**：字段树、值域、类型级规则与校验入口。
-> 不是业务契约：不登记 `contracts/index.yaml`，不进入 `generated/`。
-> `contracts/generated/` 只放机器生成物；人读生成视图在 `docs/contracts/generated/`。
+> 不是业务契约：不登记 `contracts/index.yaml`，不产生投影物。
+> 机器投影物写入仓库根 `build/contracts/`（gitignored）；人读生成视图在 `docs/contracts/generated/`。`contracts/` 只保留源。
 
 ---
 
@@ -135,12 +135,10 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | `make check-index` | 校验 index 全类型登记及组件/targets ID 一致 |
 | `make gen-model` | 生成 Go 模型（`apps/api/internal/generated/model`）与 TS 模型（`apps/web/packages/api-client/src/generated/model.ts`） |
 | `make gen` | 生成 DDL / OpenAPI（HTTP + `cap.events` payload components）/ Go/TS 模型 / 错误文档 / 场景 / 样式 |
-| `make gen-check` | 校验全部生成物最新 |
+| `make gen-check` | 校验其余入库生成物最新；OpenAPI/scenarios 通过重新生成校验 |
 | `make gen-rule-ids` | 从 checker 的 `rulef("...")` 重新生成 `rule_ids_gen.go` |
 | `make gen-rule-tests` | 生成 `docs/contracts/generated/rule-tests.md`（规则 → `implemented_by` → 测试直接引用数） |
-| `make gen-scenarios` | 把 `contracts/scenarios/{tables,protocols/http,pages}/*.yaml` 投影为 `contracts/generated/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}` |
-| `make gen-flow-closure` | 把 `contracts/features/flows/*.yaml` 的 kind 展开为 `contracts/generated/features/flow-closure.yaml`，含 flow/service step 级 rules/errors、implemented_by 与 sources 列表 |
-| `make gen-async` | 把 `contracts/capabilities/events/*.yaml` 投影为 `contracts/generated/async/manifest.yaml`（worker 重试/并发/调度策略） |
+| `make gen-scenarios` | 把 `contracts/scenarios/{tables,protocols/http,pages}/*.yaml` 投影为 `build/contracts/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}` |
 | `make gen-styles` | `contracts/_meta/_styles.yaml` + `_widgets.yaml` 的组件配方 → `theme.css` / `design-system.json` / 样式指南 / 单文件预览 |
 | `make gen-styles-check` | 校验样式生成物是否最新（CI `gen-check` 的一环） |
 | `make test-acceptance` | 用真实 PG + 运行中的 API 执行 `scenario.protocols.http`（需 `ACCEPTANCE_*` 环境） |
@@ -155,7 +153,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 
 `contract-check` 已接入 `lefthook` pre-commit（`contracts/**/*.yaml`）与 CI；CI 额外运行 `make audit-types` 输出类型词汇报告。
 
-类型词汇审计只豁免 `contracts/generated`（机器生成产物）；其他目录一律按 `type` 只承载数据类型校验，没有可配置例外。
+`contracts/` 下所有 YAML 一律按 `type` 只承载数据类型校验，没有可配置例外；投影物不进入 `contracts/`。
 
 ---
 

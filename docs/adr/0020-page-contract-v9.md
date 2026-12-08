@@ -1,5 +1,7 @@
 # 0020. 页面契约 v9：info 收敛、routes/topics 硬引用与五槽位骨架
 
+> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `build/contracts/`，`async/manifest.yaml` 与 `features/flow-closure.yaml` 已删除。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
+
 - 状态：accepted
 - 日期：2026-12-07
 - 替代：0019 中 `info.presentation/refs/init/receivers`、`props.values`、`views.state`、`receivers` 与 `container: flex + childrens` 的建模
@@ -66,6 +68,6 @@ checker 双向核对页面 `broadcasts` 步骤、页面 `info.topics.consumer` �
 
 ## 影响
 
-- 页面契约、checker、gen_pages、gen_graph、gen_scenarios、flowclosure、PageShell、contract-new 脚手架与生成页面全部同步。
+- 页面契约、checker、gen_pages、gen_graph、gen_scenarios、PageShell、contract-new 脚手架与生成页面全部同步。
 - `account_detail` 的详情 widget 增加 `on_created/on_destroyed` 实例，分别通过 `views.refresh` 刷新 `detail`；Playwright 覆盖创建与销毁两个时机的刷新。
 - `PageShell` 非 route 页统一以 dialog 渲染；topic 消费改为读取 `info.topics`。

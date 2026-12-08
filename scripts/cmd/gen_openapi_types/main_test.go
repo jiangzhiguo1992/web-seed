@@ -4,10 +4,17 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/openapibuild"
 )
 
 func TestBuildTypesIncludeOperations(t *testing.T) {
-	body, err := build(filepath.Join("..", "..", ".."))
+	root := filepath.Join("..", "..", "..")
+	specs, err := openapibuild.Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := buildFromSpec(root, specs["openapi/admin.yaml"])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -22,5 +29,12 @@ func TestBuildTypesIncludeOperations(t *testing.T) {
 		if !strings.Contains(text, want) {
 			t.Errorf("openapi types are missing %q", want)
 		}
+	}
+}
+
+func TestBuildMissingProjection(t *testing.T) {
+	_, err := build(t.TempDir())
+	if err == nil || !strings.Contains(err.Error(), "make gen-openapi") {
+		t.Fatalf("missing projection error = %v", err)
 	}
 }

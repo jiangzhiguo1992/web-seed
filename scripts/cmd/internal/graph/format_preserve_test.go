@@ -1,0 +1,171 @@
+package graph
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestSyncItemFieldBlockPreservesBlankSeparator(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "x.yaml")
+	src := `rules:
+  - id: r1
+    summary: "first"
+    used_by:
+      - cap.services.x.steps.a
+
+  - id: r2
+    summary: "second"
+    used_by:
+      - cap.services.x.steps.b
+`
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"cap.services.x.steps.a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if changed {
+		t.Fatal("unchanged used_by must not rewrite the file")
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != src {
+		t.Fatalf("blank separator changed:\n%s", got)
+	}
+}
+
+func TestSyncItemFieldPreservesBlockListStyle(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "x.yaml")
+	src := `dispatches:
+  - id: d1
+    service: cap.services.x.services.notify
+    emitted_by:
+      - cap.services.x.steps.a
+    timeout: 1h
+`
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := syncItemField(path, "dispatches", "id", "d1", "emitted_by", []string{"cap.services.x.steps.a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if changed {
+		t.Fatal("unchanged emitted_by must not rewrite the file")
+	}
+
+	changed, err = syncItemField(path, "dispatches", "id", "d1", "emitted_by", []string{"cap.services.x.steps.a", "cap.services.x.steps.b"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !changed {
+		t.Fatal("changed emitted_by must rewrite the file")
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(got)
+	if !strings.Contains(text, "emitted_by:\n      - cap.services.x.steps.a\n      - cap.services.x.steps.b") {
+		t.Fatalf("emitted_by must stay block style:\n%s", text)
+	}
+	if strings.Contains(text, "emitted_by: [") {
+		t.Fatalf("emitted_by must not collapse to flow style:\n%s", text)
+	}
+}
+
+func TestSyncItemFieldBlockPreservesSiblingField(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "x.yaml")
+	src := `rules:
+  - id: r1
+    used_by:
+      - cap.services.x.steps.a
+    summary: "first"
+`
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"cap.services.x.steps.a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if changed {
+		t.Fatal("sibling field must not trigger a rewrite")
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != src {
+		t.Fatalf("sibling field changed:\n%s", got)
+	}
+}
+
+func TestSyncItemFieldBlockReplacesInternalBlankLine(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "x.yaml")
+	src := `rules:
+  - id: r1
+    used_by:
+      - cap.services.x.steps.a
+
+      - cap.services.x.steps.b
+  - id: r2
+    used_by:
+      - cap.services.x.steps.c
+`
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"cap.services.x.steps.a", "cap.services.x.steps.b"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !changed {
+		t.Fatal("internal blank line must be normalized")
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(string(got), "- cap.services.x.steps.b") != 1 {
+		t.Fatalf("duplicate list item after internal blank line:\n%s", got)
+	}
+}
+
+func TestSyncNestedFieldReplacesInternalBlankLine(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "x.yaml")
+	src := `create:
+  implemented_by:
+    - cap.services.x.steps.a
+
+    - cap.services.x.steps.b
+other: x
+`
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := syncNestedField(path, "create", "implemented_by", []string{"cap.services.x.steps.a", "cap.services.x.steps.b"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !changed {
+		t.Fatal("internal blank line must be normalized")
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(string(got), "- cap.services.x.steps.b") != 1 {
+		t.Fatalf("duplicate list item after internal blank line:\n%s", got)
+	}
+}

@@ -1328,6 +1328,7 @@ func TestIndexAcceptsAllContractTypes(t *testing.T) {
 		t.Fatal(err)
 	}
 	cases := scaffoldRenderCases()
+	dir := t.TempDir()
 	entries := make([]string, 0, len(cases))
 	for _, tc := range cases {
 		schema, _, err := contractspec.LoadSchemaByType(root, tc.typ)
@@ -1353,12 +1354,18 @@ func TestIndexAcceptsAllContractTypes(t *testing.T) {
 		} else if !strings.Contains(string(b), "data/enums/smoke.yaml") {
 			t.Fatalf("%s: enum item target missing:\n%s", tc.typ, b)
 		}
+		rel := fmt.Sprintf("data/smoke_%s.yaml", strings.ReplaceAll(tc.typ, ".", "_"))
 		entries = append(entries, fmt.Sprintf(
-			"  - { id: %s, path: generated/%s.yaml, summary: \"x\", consumers: [tools], enforcement: tested, stability: draft }\n",
-			id, strings.ReplaceAll(tc.typ, ".", "_"),
+			"  - { id: %s, path: %s, summary: \"x\", consumers: [tools], enforcement: tested, stability: draft }\n",
+			id, rel,
 		))
+		if err := os.MkdirAll(filepath.Join(dir, "contracts", filepath.Dir(rel)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "contracts", rel), []byte("stability: draft\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
-	dir := t.TempDir()
 	p := filepath.Join(dir, "contracts/index.yaml")
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		t.Fatal(err)
@@ -1401,9 +1408,9 @@ groups:
     description: ""
     layers: []
 entries:
-  - { id: Bad-ID, path: generated/x.yaml, enforcment: tested }
+  - { id: Bad-ID, path: data/x.yaml, enforcment: tested }
   - id: data.tables.x
-    path: generated/x.yaml
+    path: data/x.yaml
     summary: ""
     consumers: [tools, tools, ""]
     enforcement: sometimes
@@ -1432,13 +1439,26 @@ entries:
 		}
 	}
 
+	writeFile := func(rel, body string) {
+		t.Helper()
+		p := filepath.Join(root, "contracts", rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeFile("data/tables/x.yaml", "id: data.tables.x\nstability: stable\n")
+	writeFile("data/tables/verification_body.yaml", "id: data.tables.verification_body\n")
+
 	good := check(`
 schema_version: 1
 read_order: [docs/index.md]
 groups:
   data: { description: "x", layers: [tables] }
 entries:
-  - { id: data.tables.x, path: generated/x.yaml, summary: "x", consumers: [tools], enforcement: tested, stability: stable, common_mistakes: ["x"] }
+  - { id: data.tables.x, path: data/tables/x.yaml, summary: "x", consumers: [tools], enforcement: tested, stability: stable, common_mistakes: ["x"] }
 `)
 	if strings.TrimSpace(good) != "" {
 		t.Fatalf("valid index reported: %s", good)
@@ -1450,7 +1470,7 @@ schema_version: 1
 global_notes: ["x"]
 orphan_whitelist: [project]
 entries:
-  - { id: data.tables.verification_body, path: generated/x.yaml, summary: "x", consumers: [web/admin], enforcement: review-only, stability: deprecated }
+  - { id: data.tables.verification_body, path: data/tables/verification_body.yaml, summary: "x", consumers: [web/admin], enforcement: review-only, stability: deprecated }
 `)
 	if strings.TrimSpace(future) != "" {
 		t.Fatalf("future index entry reported: %s", future)
@@ -1481,16 +1501,16 @@ entries:
   - { id: data.tables.escape, path: ../escape.yaml, summary: "x", consumers: [web/user], enforcement: tested, stability: draft }
   - { id: data.tables.absolute, path: /tmp/x.yaml, summary: "x", consumers: [web/user], enforcement: tested, stability: draft }
   - { id: data.tables.dupsep, path: data//x.yaml, summary: "x", consumers: [web/user], enforcement: tested, stability: draft }
-  - { id: data.tables.space, path: "generated/x.yaml ", summary: "x", consumers: [web/user], enforcement: tested, stability: draft }
-  - { id: data.tables.colon, path: "generated/x:y.yaml", summary: "x", consumers: [web/user], enforcement: tested, stability: draft }
-  - { id: data.tables.users, path: generated/x.yaml, summary: "x", consumers: ["Web Admin"], enforcement: tested, stability: draft }
+  - { id: data.tables.space, path: "data/x.yaml ", summary: "x", consumers: [web/user], enforcement: tested, stability: draft }
+  - { id: data.tables.colon, path: "data/x:y.yaml", summary: "x", consumers: [web/user], enforcement: tested, stability: draft }
+  - { id: data.tables.users, path: data/x.yaml, summary: "x", consumers: ["Web Admin"], enforcement: tested, stability: draft }
 `)
 	for _, want := range []string{
 		"path must be a clean relative path, got \"../escape.yaml\"",
 		"path must be a clean relative path, got \"/tmp/x.yaml\"",
 		"path must be a clean relative path, got \"data//x.yaml\"",
-		"path must be a clean relative path, got \"generated/x.yaml \"",
-		"path must be a clean relative path, got \"generated/x:y.yaml\"",
+		"path must be a clean relative path, got \"data/x.yaml \"",
+		"path must be a clean relative path, got \"data/x:y.yaml\"",
 		`consumer "Web Admin" must match`,
 	} {
 		if !strings.Contains(bad, want) {
@@ -1498,10 +1518,16 @@ entries:
 		}
 	}
 
+	if err := os.MkdirAll(filepath.Join(root, "contracts/data/tables"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "contracts/data/tables/verification_body.yaml"), []byte("id: data.tables.verification_body\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	good := check(`
 schema_version: 1
 entries:
-  - { id: data.tables.verification_body, path: generated/openapi/admin.yaml, summary: "x", consumers: [web/user, api, worker, data-platform, web_admin, web.admin, Web/Admin, API], enforcement: review-only, stability: deprecated }
+  - { id: data.tables.verification_body, path: data/tables/verification_body.yaml, summary: "x", consumers: [web/user, api, worker, data-platform, web_admin, web.admin, Web/Admin, API], enforcement: review-only, stability: draft }
 `)
 	if strings.TrimSpace(good) != "" {
 		t.Fatalf("valid path/consumer reported: %s", good)
@@ -3074,15 +3100,15 @@ func TestProjectSpecUnique(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := `apps:
-  a: { kind: api, description: "a", client: a, timeout_ms: 1, generated: { spec: generated/openapi/x.yaml } }
-  b: { kind: api, description: "b", client: b, timeout_ms: 1, generated: { spec: generated/openapi/x.yaml } }
+  a: { kind: api, description: "a", client: a, timeout_ms: 1, generated: { spec: openapi/x.yaml } }
+  b: { kind: api, description: "b", client: b, timeout_ms: 1, generated: { spec: openapi/x.yaml } }
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	c := &Checker{root: root}
 	c.checkProjectApps()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "share generated.spec generated/openapi/x.yaml") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "share generated.spec openapi/x.yaml") {
 		t.Fatalf("duplicate generated.spec not reported: %v", c.errs)
 	}
 }

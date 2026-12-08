@@ -1,5 +1,7 @@
 # ADR 0005：feature 契约的分层、唯一权威与三层验收
 
+> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `build/contracts/`，`async/manifest.yaml` 与 `features/flow-closure.yaml` 已删除。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
+
 - 状态：已采纳；2026-12-01 决策 1 由 ADR 0013 修订（presentation/layout 两轴、移除 page 根与条件布局），2026-12-03 由 ADR 0016/0017 再次修订（删除 layout，改用 ui 五槽位 + actions.steps）；2026-12-02 决策 2 的 `kinds[].rules` 部分由 ADR 0014 修订（改为 `operations[].steps[].rules` 显式组装），`input/output` 与规则结构由 ADR 0015 修订
 - 日期：2026-11-27
 - 取代：`docs/adr/0002-feature-contract-closure.md` 中 journey / kind.ui / flat layout / 双场景的部分
@@ -29,7 +31,7 @@
 
 ## 决策 2：flow 由页面动作反向认领，steps 拥有协议与规则
 
-- 删除 `kinds[].ui`：页面动作的 `actions[].flow` 是 UI 入口的唯一源；flow-closure 反向展开。
+- 删除 `kinds[].ui`：页面动作的 `actions[].flow` 是 UI 入口的唯一源；flow-closure（已删除）曾反向展开。
 - 删除 `kinds[].api`：kind 的协议集合由 `kinds[].steps[].protocols` 并集派生。
 - 删除 `kinds[].rules`：kind 的规则集合由 `kinds[].steps[].rules` 并集派生。
 - `journeys` 改为多条路径，每条 `path` 是一个可独立验收的闭环；每个 kind 至少出现在一条路径中。
@@ -55,7 +57,7 @@ scenario.pages -> scenario.protocols.http -> scenario.tables -> data.queries
 ## 决策 4：生成与校验
 
 - `contract-check` 强制执行：widget 注册、树形包裹、动作/字段/数据/状态绑定、排版穷尽、flow I/O、steps 分层、三层场景引用与维度。
-- `gen-graph` 继续写回规则 `implemented_by`；`flow-closure` 从 pages/flows/steps 展开 kind 的 triggers/apis/services/rules。
+- `gen-graph` 继续写回规则 `implemented_by`；`flow-closure`（已删除）曾从 pages/flows/steps 展开 kind 的 triggers/apis/services/rules。
 - `gen-scenarios` 输出 `tables.yaml`、`protocols/http/manifest.yaml`、`pages.yaml` 与各自 coverage。
 - `gen-scenarios-strict` 是三层合并闸门；`-strict-tables` / `-strict-protocols` / `-strict-pages` 可分层执行，避免把 table 覆盖与协议/页面覆盖混为一个数字。table 层要求每个 query 有 positive、每个非 err 返回被断言、每个错误有 negative。
 

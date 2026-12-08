@@ -10,9 +10,6 @@ clients:
   admin:
     kind: api
     app: admin
-  user:
-    kind: api
-    app: user
   web-admin:
     kind: web
     app: web-admin

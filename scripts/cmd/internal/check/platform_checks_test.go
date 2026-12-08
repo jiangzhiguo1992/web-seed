@@ -150,7 +150,7 @@ authorization: { deny_by_default: false }
 func TestAuthPolicyProjectAudience(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
-  admin: { kind: api, client: admin, generated: { spec: generated/openapi/admin.yaml } }
+  admin: { kind: api, client: admin, generated: { spec: openapi/admin.yaml } }
 `)
 	writeCapFile(t, root, "contracts/platform/http_conventions.yaml", "clients: [admin]\n")
 	writeCapFile(t, root, "contracts/platform/security/auth_policy.yaml", `token:

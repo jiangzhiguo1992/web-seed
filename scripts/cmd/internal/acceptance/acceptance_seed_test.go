@@ -29,7 +29,10 @@ func TestGeneratedScenarioSeeds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := os.ReadFile(filepath.Join(root, "contracts/generated/scenarios/protocols/http/manifest.yaml"))
+	data, err := os.ReadFile(filepath.Join(root, "build/contracts/scenarios/protocols/http/manifest.yaml"))
+	if os.IsNotExist(err) {
+		t.Skip("build/contracts/scenarios missing; run make gen-scenarios")
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +74,10 @@ type tableManifest struct {
 
 func loadTableManifest(t *testing.T, root string) tableManifest {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join(root, "contracts/generated/scenarios/tables.yaml"))
+	data, err := os.ReadFile(filepath.Join(root, "build/contracts/scenarios/tables.yaml"))
+	if os.IsNotExist(err) {
+		t.Skip("build/contracts/scenarios missing; run make gen-scenarios")
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

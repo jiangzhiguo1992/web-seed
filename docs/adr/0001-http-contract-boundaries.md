@@ -1,5 +1,7 @@
 # ADR 0001：HTTP 契约的边界与验收模型
 
+> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `build/contracts/`，`async/manifest.yaml` 与 `features/flow-closure.yaml` 已删除；`project.yaml` 的 `user` app 已移除，模板默认只有 `admin`。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
+
 - 状态：已采纳（mount、错误模型、audience、consumer、多 app、模板封闭化、错误闭包、覆盖率报告已实现；acceptance runner 待实现）
 - 修订：文末「2026-11-23 决策修订」「2026-11-23 JWT 认证决策」「2026-11-25 `_types.customs.id` 决策」分别取代本文关于版本归属、`shared.yaml`、`_types.basics.any`、`request.idempotency`、旧认证方案以及 `_types.basics.positive_integer` 的结论。
 - 日期：2026-11-23
@@ -9,7 +11,7 @@
 
 > 2026-12-01 修订：`feature.pages.actions.effects` 已收敛为 `navigate`/`open_page`/`close_page`/`refresh`/`toast`，`close_and_redirect` 与 `open_dialog` 等已删除；详见 ADR 0013。
 >
-> 2026-11-27 修订：场景已拆为 `scenario.tables` / `scenario.protocols.http` / `scenario.pages` 三层，生成清单为 `contracts/generated/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}`。本文关于场景形状与单文件清单的描述已被 `docs/adr/0005-feature-contract-layers.md` 取代。
+> 2026-11-27 修订：场景已拆为 `scenario.tables` / `scenario.protocols.http` / `scenario.pages` 三层，生成清单为 `build/contracts/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}`。本文关于场景形状与单文件清单的描述已被 `docs/adr/0005-feature-contract-layers.md` 取代。
 
 ## 背景
 
@@ -98,10 +100,10 @@ paths:
 
 已知建模限制：同一 service 被多个 HTTP operation 绑定时，页面只能反查到 service，`used_by` 是两个 operation 的并集。当前没有这种绑定；`http-consumer` 现在直接拒绝同一 service 的多 operation 绑定，要求拆 service；若将来必须共享，再在页面 action 上增加显式 operation 字段。
 
-## 决策 5：验收场景源在 contracts，清单在 contracts/generated
+## 决策 5：验收场景源在 contracts，清单在 build/contracts
 
 - 源场景：`contracts/scenarios/protocols/http/<file>.yaml`（类型 `scenario.protocols.http`；ADR 记录时的路径为 `contracts/features/scenarios/...`）。
-- 生成清单：`contracts/generated/scenarios/{http,pages}.yaml`（`make gen-scenarios`），包含每个步骤解析后的 `method/path/service/有效状态码/codes`，供实现侧 runner 读取。
+- 生成清单：`build/contracts/scenarios/{http,pages}.yaml`（`make gen-scenarios`），包含每个步骤解析后的 `method/path/service/有效状态码/codes`，供实现侧 runner 读取。
 - 实现侧 runner 尚未实现：当前 `apps/api` 只有装配骨架，没有 handler/DB，无法在契约层伪造端到端执行。runner 落地时必须读生成清单，不得读源 YAML。
 - 不选 `scripts/`（工具不是真相）与 `apps/api/testdata`（实现拥有期望，测不出契约漂移）。
 
@@ -152,11 +154,11 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 - **`/admin/account` 顺序**：audience 在前会把部署/权限层级写进资源路径；统一资源在前。
 - **`unbound_operations` 豁免清单**：会掩盖页面缺口；已改为补页面并强制非空。
 - **测试数据放 `apps/api/testdata`**：实现拥有期望，契约漂移无法被发现。
-- **在 `apps` 下生成场景**：污染源码；生成清单放 `contracts/generated/scenarios/`。
+- **在 `apps` 下生成场景**：污染源码；生成清单放 `build/contracts/scenarios/`。
 
 ## 后续
 
-- 实现 `apps/api` 的 handler/DB 后，落地读 `contracts/generated/scenarios/http.yaml` 的 runner：真实 PG、独立 schema、整库 before/after 快照 diff、注入 clock/ID。
+- 实现 `apps/api` 的 handler/DB 后，落地读 `build/contracts/scenarios/http.yaml` 的 runner：真实 PG、独立 schema、整库 before/after 快照 diff、注入 clock/ID。
 - 为其余 13 个 operation 补场景与错误码场景；checker 增加全 operation/错误码/分支覆盖率。
 - 评估 502/504：属于网关层，当前不进入 per-op 基线；413/415 已由 `body` 基线覆盖，410 由 `deprecated` 基线覆盖。
 
@@ -210,7 +212,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 
 ## 当前覆盖率现状
 
-`contracts/generated/scenarios/protocols/http/manifest.yaml` 的 `coverage` 段由 `make gen-scenarios` 生成，列出每个 operation 的 `scenarios`、`success_statuses`、`missing_statuses`、每个错误码的 `covered`。当前 account 场景覆盖 create/activate/list/get，`go run ./gen_scenarios -strict` 仍会列出未覆盖 operation 与错误码缺口；这是真实信号，不是脚本失败。补齐场景的前提是先有 acceptance runner（真实 PG、整库 diff），否则只会得到“结构合法但语义空洞”的假覆盖。
+`build/contracts/scenarios/protocols/http/manifest.yaml` 的 `coverage` 段由 `make gen-scenarios` 生成，列出每个 operation 的 `scenarios`、`success_statuses`、`missing_statuses`、每个错误码的 `covered`。当前 account 场景覆盖 create/activate/list/get，`go run ./gen_scenarios -strict` 仍会列出未覆盖 operation 与错误码缺口；这是真实信号，不是脚本失败。补齐场景的前提是先有 acceptance runner（真实 PG、整库 diff），否则只会得到“结构合法但语义空洞”的假覆盖。
 
 ## 2026-11-23 硬化增量
 

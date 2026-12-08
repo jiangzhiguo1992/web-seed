@@ -215,7 +215,7 @@ func knownSchemaKind(name string) bool {
 	return false
 }
 
-// checkTypeVocabulary 扫描 contracts/ 下所有实例 YAML 的 type 键；只豁免 contracts/generated。
+// checkTypeVocabulary 扫描 contracts/ 下所有实例 YAML 的 type 键。
 func (c *Checker) checkTypeVocabulary() {
 	shared, err := contractspec.LoadSharedTypes(filepath.Join(c.root, "contracts", "_meta"))
 	if err != nil {
@@ -241,9 +241,6 @@ func (c *Checker) checkTypeVocabulary() {
 			return nil
 		}
 		rel := relPath(c.root, path)
-		if typeVocabularyExempt(rel) {
-			return nil
-		}
 		doc, err := loadYAML(path)
 		if err != nil {
 			return nil
@@ -251,10 +248,4 @@ func (c *Checker) checkTypeVocabulary() {
 		c.scanTypeRefs(doc, rel)
 		return nil
 	})
-}
-
-// typeVocabularyExempt 判断契约路径是否命中显式例外清单。
-func typeVocabularyExempt(rel string) bool {
-	rel = filepath.ToSlash(rel)
-	return strings.HasPrefix(rel, "contracts/generated/")
 }

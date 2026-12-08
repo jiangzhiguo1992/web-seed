@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 契约兼容性：enum append-only（枚举名/value/go_type/ts_type/code；默认 HEAD^1）；配置 CONTRACT_BASELINE_REF 时对比生成 OpenAPI；存在 v2 时检查 v2 不破坏 v1。
+# 契约兼容性：enum append-only（枚举名/value/go_type/ts_type/code；默认 HEAD^1）；配置 CONTRACT_BASELINE_REF 时对比生成 OpenAPI。
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -54,23 +54,58 @@ else
   echo "== enum append-only skipped (no HEAD^1; shallow checkout?) =="
 fi
 if [[ -n "$ref" ]]; then
-  for spec in contracts/generated/openapi/*.yaml; do
-    rel="${spec#./}"
-    if git cat-file -e "${ref}:${rel}" 2>/dev/null; then
-      echo "== ${rel} vs ${ref} =="
-      run breaking "${ref}:${rel}" "${rel}" --fail-on ERR || status=1
+  tmp="$(mktemp -d)"
+  cleanup() {
+    rc=$?
+    trap - EXIT
+    git worktree remove --force "$tmp/base" >/dev/null 2>&1 || { git worktree prune >/dev/null 2>&1 || true; }
+    rm -rf "$tmp" || true
+    exit "$rc"
+  }
+  trap cleanup EXIT
+  echo "== generate current OpenAPI projection =="
+  (cd scripts/cmd && go run ./gen_openapi -root ../.. -out "$tmp/head") || status=1
+  mkdir -p "$tmp/base-openapi"
+  baseline_has_out=0
+  if git show "${ref}:scripts/cmd/gen_openapi/main.go" 2>/dev/null | grep '"out"' >/dev/null; then
+    baseline_has_out=1
+  fi
+  baseline_generated=0
+  shopt -s nullglob
+  for spec in "$tmp/head"/openapi/*.yaml; do
+    name="$(basename "$spec")"
+    base="$tmp/base-openapi/$name"
+    # 旧基线把产物入库；新基线没有该文件，再从 worktree 重新生成。
+    if git cat-file -e "${ref}:contracts/generated/openapi/$name" 2>/dev/null; then
+      if ! git show "${ref}:contracts/generated/openapi/$name" > "$base"; then
+        status=1
+      fi
     else
-      echo "== ${rel}: new spec vs ${ref} =="
+      if [[ "$baseline_has_out" == "1" && "$baseline_generated" == "0" ]]; then
+        echo "== generate OpenAPI projection at ${ref} =="
+        if git worktree add --detach "$tmp/base" "$ref" >/dev/null 2>&1; then
+          (cd "$tmp/base/scripts/cmd" && go run ./gen_openapi -root "$tmp/base" -out "$tmp/base-out") || status=1
+        else
+          echo "== baseline ${ref}: cannot create worktree ==" >&2
+          status=1
+        fi
+        baseline_generated=1
+      elif [[ "$baseline_has_out" != "1" ]]; then
+        echo "== openapi/$name: baseline predates build output; skip comparison =="
+      fi
+      if [[ -f "$tmp/base-out/openapi/$name" ]]; then
+        cp "$tmp/base-out/openapi/$name" "$base"
+      fi
+    fi
+    if [[ -f "$base" ]]; then
+      echo "== openapi/$name vs ${ref} =="
+      run breaking "$base" "$spec" --fail-on ERR || status=1
+    else
+      echo "== openapi/$name: new spec vs ${ref} =="
     fi
   done
+  shopt -u nullglob
 else
   echo "== baseline skipped (set CONTRACT_BASELINE_REF=origin/main to compare) =="
-fi
-
-v1="contracts/generated/openapi/admin.yaml"
-v2="contracts/generated/openapi/admin_v2.yaml"
-if [[ -f "$v1" && -f "$v2" ]]; then
-  echo "== v2 compatibility: ${v2} vs ${v1} =="
-  run breaking "$v1" "$v2" --fail-on ERR || status=1
 fi
 exit "$status"

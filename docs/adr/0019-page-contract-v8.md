@@ -92,6 +92,6 @@ actions:
 
 ## 影响
 
-- 页面 YAML、`_meta/feature.pages.yaml`、`_meta/_widgets.yaml`、checker、`gen_pages`、`gen_graph`、`gen_scenarios`、`gen_flow_closure`、`contractspec` 脚手架、`PageShell`、17 个页面实例与生成物同步升级。
+- 页面 YAML、`_meta/feature.pages.yaml`、`_meta/_widgets.yaml`、checker、`gen_pages`、`gen_graph`、`gen_scenarios`、`contractspec` 脚手架、`PageShell`、17 个页面实例与生成物同步升级。
 - `PageShell` 的 source 加载改为“执行 source 绑定的动作 → 用 step.output 写回 source”，弹窗关闭成功时刷新宿主全部 sources，取消/遮罩关闭不刷新。
 - 生成物 `page-types.ts`、`pageMeta.sources`、`actions.steps.views` 形状同步变更。

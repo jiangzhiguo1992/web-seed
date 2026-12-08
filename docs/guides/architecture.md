@@ -95,7 +95,7 @@
 
 #### P2 契约生成链
 
-- [x] `capabilities/protocols/http/*.yaml` + `platform/http_conventions.components` → 合并为 `generated/openapi/admin.yaml`
+- [x] `capabilities/protocols/http/*.yaml` + `platform/http_conventions.components` → 合并为 `build/contracts/openapi/admin.yaml`
 - [ ] 合并 spec → Go server 类型（`oapi-codegen strict-server`）
 - [ ] 合并 spec → TS 类型（`openapi-typescript` + `openapi-fetch`）
 - [x] `data/tables/*.yaml` → PostgreSQL `schema.sql` + `migrations/0001_baseline.sql`（增量 diff 仍 P5）
@@ -219,35 +219,33 @@
 | `scenarios/` | 验收证据：query、HTTP 协议、页面动作三层场景 | `scenarios/**` |
 | `platform/` | 横切：环境、版本、错误、枚举、HTTP 约定、质量、配置、架构、设计、观测、埋点、安全 | `platform/**` |
 
-`index.yaml` 是契约地图，`generated/` 是产物。详见 [`contracts/README.md`](../../contracts/README.md)。
+`index.yaml` 是契约地图，`build/contracts/` 是契约投影物（gitignored）。详见 [`contracts/README.md`](../../contracts/README.md)。
 
 ### 2.3 生成链
 
 ```
 data/tables/*.yaml ──> gen-db ──> PostgreSQL schema.sql + migrations/*.sql
 
-capabilities/protocols/http/*.yaml + platform/http_conventions.components ──> gen-openapi ──> generated/openapi/admin.yaml
+capabilities/protocols/http/*.yaml + platform/http_conventions.components ──> gen-openapi ──> build/contracts/openapi/admin.yaml
 
 platform/errors/*.yaml ──> gen-errors ──> docs/contracts/generated/errors.md
 
 capabilities/services/*.yaml ──> (P2) Go interface / usecase / handler
-capabilities/events/*.yaml ──> gen-async ──> generated/async/manifest.yaml（worker 重试/并发/调度策略；runtime worker 仍为 P2）
 capabilities/events/*.yaml ──> (P2) topic 常量 / payload 类型 / worker 注册表
 data/queries/*.yaml ──> (P2) queries/*.sql ──> sqlc
 capabilities/{lifecycles,events}/** + features/flows/** ──> (P2) 生命周期 / 流程 / 常量 / 测试骨架；invariant.assert 与 policy.decision.when 已由 rulesdsl 执行
 features/routes.yaml + features/pages/*.yaml ──> (P2) 前端路由/页面骨架（暂不生成 apps 代码）
 features/flows/*.yaml invariant.assert 与 policy.decision.when ──> rulesdsl（checker 解析 + 测试执行）
-scenarios/{tables,protocols/http,pages}/*.yaml ──> gen-scenarios ──> generated/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}（三层验收 runner 输入）
-features/flows/*.yaml ──> gen-flow-closure ──> generated/features/flow-closure.yaml（operation → 页面动作 → service → step rules/errors/implemented_by/sources/queries/tables）
-generated/scenarios/protocols/http/manifest.yaml ──> acceptance_http（真实 PG + HTTP）
-generated/scenarios/pages.yaml ──> Playwright runner（testid + 真实 PG）
+scenarios/{tables,protocols/http,pages}/*.yaml ──> gen-scenarios ──> build/contracts/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}（三层验收 runner 输入）
+build/contracts/scenarios/protocols/http/manifest.yaml ──> acceptance_http（真实 PG + HTTP）
+build/contracts/scenarios/pages.yaml ──> Playwright runner（testid + 真实 PG）
 features/** ──> (P2) 业务 operation / 页面元素 / 类型 / 校验函数
 platform/** ──> (P2) 配置校验 / 常量 / CSS 变量
 
 结构化依赖 ──> 按需 graph + docs/contracts/generated/lineage.md
 ```
 
-生成物入库，CI 用 `make gen && git diff --exit-code` 保证同步。
+契约投影物（OpenAPI / 验收场景）写入 `build/contracts/`，gitignored，不入库；其余入库生成物由 `make gen-check` 做 diff 校验。
 
 ### 2.4 锚点机制
 
@@ -284,8 +282,7 @@ web-seed/
 │   ├── capabilities/                 #   services / lifecycles / events / protocols
 │   ├── features/                     #   routes / pages / flows
 │   ├── scenarios/                    #   tables / protocols / pages
-│   ├── platform/                     #   环境/版本/错误/枚举/HTTP/质量/配置/架构/设计/观测/埋点/安全
-│   └── generated/                    #   openapi/admin.yaml（机器产物）
+│   └── platform/                     #   环境/版本/错误/枚举/HTTP/质量/配置/架构/设计/观测/埋点/安全
 ├── docs/
 │   ├── index.md                      # 唯一地图（AI 入口）
 │   ├── adr/                          # 决策记录（含 Rejected alternatives）
@@ -361,10 +358,10 @@ apps:
   admin:
     kind: api
     includes: [cap.protocols.http.auth, cap.protocols.http.account]
-    generated: { spec: generated/openapi/admin.yaml }
+    generated: { spec: openapi/admin.yaml }
 ```
 
-生成器按该清单合并出 `generated/openapi/admin.yaml`，供 oapi-codegen 与文档站使用。
+生成器按该清单合并出 `build/contracts/openapi/admin.yaml`，供 oapi-codegen 与文档站使用。
 新增应用 = 在 `project.yaml` 加一段 + `composition/<app>/` + `cmd/<app>/`，业务模块与模块契约零改动。
 
 ### 4.5 多应用待决问题
@@ -395,7 +392,7 @@ apps:
 - `strict-server` 为默认：`StrictServerInterface` 返回 `XxxResponseObject`，响应形状由契约封闭，返回未声明类型会在运行时被拒
 - 请求校验单独挂 `OapiRequestValidatorWithOptions`（strict 只 decode，不校验 `minLength`/`format`）
 - 错误统一走 `StrictHTTPServerOptions` 的两个 handler，输出 `{code, message, data}` 信封
-- 生成物入库；CI 用 `make gen && git diff --exit-code` 保证同步
+- 生成物入库（契约投影物除外：OpenAPI/场景写入 `build/contracts/`，不入库）；CI 用 `make gen-check` 保证其余生成物同步
 - handler 落在 `composition/<app>/handlers/`，模块只提供 service——避免模块耦合 HTTP，也让多应用不同 spec 无需改模块
 
 ### 5.2 错误处理

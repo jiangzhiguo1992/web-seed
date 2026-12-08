@@ -87,7 +87,7 @@ ui:
 ```bash
 make contract-check
 make gen-pages-check
-make gen-scenarios-check
+make gen-scenarios
 make lint
 make test-web
 make gen-rule-ids

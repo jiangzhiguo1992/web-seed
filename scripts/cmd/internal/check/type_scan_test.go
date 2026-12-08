@@ -19,9 +19,6 @@ func TestContractTypeFieldsAreDataTypes(t *testing.T) {
 		}
 		rel, _ := filepath.Rel(root, path)
 		rel = filepath.ToSlash(rel)
-		if typeScanExempt(rel) {
-			return nil
-		}
 		b, err := os.ReadFile(path)
 		if err != nil {
 			return err
@@ -59,14 +56,6 @@ func TestContractTypeFieldsAreDataTypes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-}
-
-func typeScanExempt(rel string) bool {
-	switch {
-	case strings.HasPrefix(rel, "contracts/generated/"):
-		return true
-	}
-	return false
 }
 
 func isDataTypeRef(s string) bool {

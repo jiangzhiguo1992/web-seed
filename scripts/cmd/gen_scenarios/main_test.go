@@ -201,3 +201,29 @@ func TestCollectGapsByLayer(t *testing.T) {
 		})
 	}
 }
+
+func TestCleanStaleScenarios(t *testing.T) {
+	out := t.TempDir()
+	keepPath := filepath.Join(out, "pages.yaml")
+	stalePath := filepath.Join(out, "old.yaml")
+	subStalePath := filepath.Join(out, "protocols", "http", "old.yaml")
+	for _, p := range []string{keepPath, stalePath, subStalePath} {
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := cleanStaleScenarios(out, map[string]bool{keepPath: true}); err != nil {
+		t.Fatal(err)
+	}
+	for _, stale := range []string{stalePath, subStalePath} {
+		if _, err := os.Stat(stale); !os.IsNotExist(err) {
+			t.Fatalf("stale scenario not removed: %v", err)
+		}
+	}
+	if _, err := os.Stat(keepPath); err != nil {
+		t.Fatalf("kept scenario missing: %v", err)
+	}
+}

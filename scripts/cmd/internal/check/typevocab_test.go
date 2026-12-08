@@ -142,36 +142,6 @@ func TestTypeVocabularyCrossFileDuplicates(t *testing.T) {
 	}
 }
 
-func TestTypeVocabularyGeneratedExempt(t *testing.T) {
-	root := t.TempDir()
-	copyMeta(t, root, "cap.services")
-	for _, item := range []struct{ path, body string }{
-		{"contracts/capabilities/protocols/http/x.yaml", "type: object\n"},
-		{"contracts/generated/x.yaml", "type: object\n"},
-		{"contracts/platform/observability/y.yaml", "type: object\n"},
-	} {
-		dir := filepath.Dir(filepath.Join(root, item.path))
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(root, item.path), []byte(item.body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	c := &Checker{root: root}
-	c.checkTypeVocabulary()
-	joined := strings.Join(c.errs, "\n")
-	if !strings.Contains(joined, "protocols/http") {
-		t.Fatalf("protocols/http bare object not reported: %v", c.errs)
-	}
-	if strings.Contains(joined, "generated") {
-		t.Fatalf("generated exception reported: %v", c.errs)
-	}
-	if !strings.Contains(joined, "contracts/platform/observability/y.yaml") {
-		t.Fatalf("non-exempt bare object not reported: %v", c.errs)
-	}
-}
-
 func TestSchemaMapNode(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "cap.services")

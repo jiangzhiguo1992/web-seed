@@ -140,7 +140,7 @@ jobs:
         with:
           go-version-file: scripts/cmd/go.mod
           cache-dependency-path: scripts/cmd/go.sum
-      - name: v1→v2 compatibility
+      - name: enum append-only compatibility
         run: make contract-compat
 
   rule-tests:

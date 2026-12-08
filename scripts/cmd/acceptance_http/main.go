@@ -27,7 +27,7 @@ import (
 
 func main() {
 	root := flag.String("root", "../..", "repo root")
-	manifestPath := flag.String("manifest", "", "scenario manifest (default contracts/generated/scenarios/protocols/http/manifest.yaml)")
+	manifestPath := flag.String("manifest", "", "scenario manifest (default build/contracts/scenarios/protocols/http/manifest.yaml)")
 	baseURL := flag.String("base-url", "", "API base URL (env ACCEPTANCE_BASE_URL)")
 	databaseURL := flag.String("database-url", "", "disposable PostgreSQL URL (env ACCEPTANCE_DATABASE_URL)")
 	scenarioFilter := flag.String("scenario", "", "only run scenario ID")
@@ -41,7 +41,7 @@ func main() {
 		fail(err)
 	}
 	if *manifestPath == "" {
-		*manifestPath = filepath.Join(abs, "contracts/generated/scenarios/protocols/http/manifest.yaml")
+		*manifestPath = filepath.Join(abs, "build/contracts/scenarios/protocols/http/manifest.yaml")
 	}
 	if *baseURL == "" {
 		*baseURL = os.Getenv("ACCEPTANCE_BASE_URL")

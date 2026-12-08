@@ -31,17 +31,7 @@ apps:
       - cap.protocols.http.dictionary
       - cap.protocols.http.unit
     generated:
-      spec: generated/openapi/admin.yaml
-
-  user:
-    kind: api
-    description: "用户端 API"
-    client: user
-    timeout_ms: 5000
-    includes:
-      - cap.protocols.http.auth
-    generated:
-      spec: generated/openapi/user.yaml
+      spec: openapi/admin.yaml
 
   web-admin:
     kind: web

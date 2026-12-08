@@ -18,7 +18,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "audit-types: %v\n", err)
 		os.Exit(1)
 	}
-	fmt.Printf("audit-types: %d type keys, %d invalid, %d exempt files\n", report.Total, len(report.Invalid), report.Exempt)
+	fmt.Printf("audit-types: %d type keys, %d invalid\n", report.Total, len(report.Invalid))
 	values := make([]string, 0, len(report.Values))
 	for value := range report.Values {
 		values = append(values, value)

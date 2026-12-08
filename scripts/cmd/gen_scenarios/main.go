@@ -1,25 +1,26 @@
-// gen_scenarios 把 contracts/scenarios/{http,pages} 投影为验收清单。
+// gen_scenarios 把 contracts/scenarios/{tables,protocols/http,pages} 投影为验收清单。
+//
+// 输出是构建产物，写入 build/contracts/scenarios/，不入库；不提供 -check。
 //
 // 用法（在 scripts/cmd 下）：
 //
 //	go run ./gen_scenarios -root ../..
-//	go run ./gen_scenarios -root ../..
-//	go run ./gen_scenarios -root ../.. -check
+//	go run ./gen_scenarios -root ../.. -strict
 package main
 
 import (
 	"bytes"
 	"flag"
 	"fmt"
-	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
-	"github.com/yourorg/web-seed/scripts/cmd/internal/yamlcmp"
 	"gopkg.in/yaml.v3"
 )
 
@@ -38,7 +39,7 @@ type httpInfo struct {
 
 func main() {
 	root := flag.String("root", "../..", "repo root")
-	check := flag.Bool("check", false, "only verify manifests are up to date")
+	outDir := flag.String("out", "build/contracts/scenarios", "output directory, relative to repo root")
 	strict := flag.Bool("strict", false, "fail on any coverage gap across protocols, tables and pages")
 	strictProtocols := flag.Bool("strict-protocols", false, "fail on protocol coverage gaps")
 	strictTables := flag.Bool("strict-tables", false, "fail on table coverage gaps")
@@ -67,27 +68,19 @@ func main() {
 	if len(gaps) > 0 {
 		fail(fmt.Errorf("scenario coverage gaps:\n%s", strings.Join(gaps, "\n")))
 	}
+	out := *outDir
+	if !filepath.IsAbs(out) {
+		out = filepath.Join(abs, out)
+	}
 	targets := []struct {
 		path string
 		body []byte
 	}{
-		{filepath.Join(abs, "contracts/generated/scenarios/protocols/http/manifest.yaml"), protocolDoc},
-		{filepath.Join(abs, "contracts/generated/scenarios/tables.yaml"), tableDoc},
-		{filepath.Join(abs, "contracts/generated/scenarios/pages.yaml"), pageDoc},
+		{filepath.Join(out, "protocols/http/manifest.yaml"), protocolDoc},
+		{filepath.Join(out, "tables.yaml"), tableDoc},
+		{filepath.Join(out, "pages.yaml"), pageDoc},
 	}
-	if *check {
-		for _, target := range targets {
-			got, err := os.ReadFile(target.path)
-			if err != nil {
-				fail(fmt.Errorf("%s: %w (run make gen-scenarios)", target.path, err))
-			}
-			if !yamlcmp.Equal(got, target.body) {
-				fail(fmt.Errorf("%s is not up to date; run make gen-scenarios", target.path))
-			}
-		}
-		fmt.Println("scenarios: OK")
-		return
-	}
+	keep := make(map[string]bool, len(targets))
 	for _, target := range targets {
 		if err := os.MkdirAll(filepath.Dir(target.path), 0o755); err != nil {
 			fail(err)
@@ -95,20 +88,36 @@ func main() {
 		if err := os.WriteFile(target.path, target.body, 0o644); err != nil {
 			fail(err)
 		}
+		keep[target.path] = true
 		fmt.Println("generated", target.path)
 	}
-	// 旧版单文件清单已拆分；删除以免误导。
-	for _, legacy := range []string{
-		filepath.Join(abs, "contracts/generated/scenarios/manifest.yaml"),
-		filepath.Join(abs, "contracts/generated/scenarios/http.yaml"),
-	} {
-		if _, err := os.Stat(legacy); err == nil {
-			if err := os.Remove(legacy); err != nil {
-				fail(err)
-			}
-			fmt.Println("removed", legacy)
-		}
+	if err := cleanStaleScenarios(out, keep); err != nil {
+		fail(err)
 	}
+}
+
+// cleanStaleScenarios 删除 out 下不再生成的 YAML，避免改名后残留旧清单。
+func cleanStaleScenarios(out string, keep map[string]bool) error {
+	err := filepath.WalkDir(out, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			if os.IsNotExist(err) {
+				return nil
+			}
+			return err
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".yaml") || keep[path] {
+			return nil
+		}
+		if err := os.Remove(path); err != nil {
+			return err
+		}
+		fmt.Println("removed", path)
+		return nil
+	})
+	if err != nil && os.IsNotExist(err) {
+		return nil
+	}
+	return err
 }
 
 type httpStepEntry struct {

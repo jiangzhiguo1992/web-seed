@@ -40,7 +40,7 @@ go run ./acceptance_http -root ../.. \
 
 - `-dry-run`：只打印请求，不连 PG/API。
 - `-scenario scenario.protocols.http.account.create_success`：只跑一个场景。
-- `-manifest`：覆盖清单路径，默认 `contracts/generated/scenarios/protocols/http/manifest.yaml`。
+- `-manifest`：覆盖清单路径，默认 `build/contracts/scenarios/protocols/http/manifest.yaml`。
 - `-include-pending`：强制运行标记 `pending: true` 的结构性场景；默认跳过，避免未实现的请求体/前置数据被当成真实回归。
 - `-timeout`：整个验收运行超时，默认 `10m`。
 

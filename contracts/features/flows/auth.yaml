@@ -12,7 +12,7 @@ do_not:
   - "密码强度只由 password_strength 规则约束，不在 handler 手写"
 
 info:
-  clients: [ admin, user ]
+  clients: [ admin ]
   pages:
     - feature.pages.account_security
     - feature.pages.current_account

@@ -12,7 +12,7 @@ do_not:
 mount:
   api_version: v1
   path: /auth
-  clients: [ admin, user ]
+  clients: [ admin ]
 
 paths:
   /login:

@@ -824,7 +824,7 @@ func TestProjectApps(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/clients.yaml", `clients:
   admin: { kind: api, app: good }
-  user: { kind: api, app: user }
+  other: { kind: api, app: other }
   web-admin: { kind: web, app: web, apis: [admin] }
 `)
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
@@ -832,21 +832,26 @@ func TestProjectApps(t *testing.T) {
     kind: api
     client: admin
     timeout_ms: 5000
-    generated: { spec: generated/openapi/good.yaml }
+    generated: { spec: openapi/good.yaml }
   missing_client:
     kind: api
     timeout_ms: 5000
-    generated: { spec: generated/openapi/missing.yaml }
+    generated: { spec: openapi/missing.yaml }
   invalid_timeout:
     kind: api
     client: admin
     timeout_ms: 0
-    generated: { spec: generated/openapi/invalid.yaml }
-  user:
+    generated: { spec: openapi/invalid.yaml }
+  other:
     kind: api
-    client: user
+    client: other
     timeout_ms: 5000
-    generated: { spec: generated/openapi/user.yaml }
+    generated: { spec: openapi/other.yaml }
+  bad_spec:
+    kind: api
+    client: admin
+    timeout_ms: 5000
+    generated: { spec: apix/bad.yaml }
   web:
     kind: web
     generated: { spec: ignored }
@@ -854,7 +859,7 @@ func TestProjectApps(t *testing.T) {
 	c := &Checker{root: root}
 	c.checkProjectApps()
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "app missing_client requires client") || !strings.Contains(got, "app invalid_timeout timeout_ms must be a positive integer") || !strings.Contains(got, "[http-client]") || !strings.Contains(got, "[http-version]") {
+	if !strings.Contains(got, "app missing_client requires client") || !strings.Contains(got, "app invalid_timeout timeout_ms must be a positive integer") || !strings.Contains(got, "app bad_spec generated.spec must start with openapi/") || !strings.Contains(got, "[http-client]") || !strings.Contains(got, "[http-version]") {
 		t.Fatalf("project app errors not reported: %v", c.errs)
 	}
 	if strings.Contains(got, "app good") || strings.Contains(got, "app web") {
@@ -3034,7 +3039,7 @@ func TestHTTPMountOrder(t *testing.T) {
 
 func TestHTTPClientValue(t *testing.T) {
 	c := &Checker{}
-	c.checkHTTPClients("x.yaml", "get", "/x", "cap.protocols.http.x.get", []string{"user"}, map[string]bool{"admin": true})
+	c.checkHTTPClients("x.yaml", "get", "/x", "cap.protocols.http.x.get", []string{"other"}, map[string]bool{"admin": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[http-client]") {
 		t.Fatalf("unknown client not reported: %v", c.errs)
 	}

@@ -1,6 +1,7 @@
 // contract_check 是契约校验命令入口。
 //
-// 具体校验逻辑在 internal/check，命令层只负责 flag、root 和输出。
+// 结构校验在 internal/check；OpenAPI 投影由 gen_openapi 构建并校验（make gen / gen-check 覆盖）。
+// 命令层只负责 flag、root、输出与 contracts/generated 迁移拒绝。
 package main
 
 import (
@@ -8,11 +9,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/check"
-	"github.com/yourorg/web-seed/scripts/cmd/internal/spec"
-	"gopkg.in/yaml.v3"
 )
 
 func main() {
@@ -24,7 +22,7 @@ func main() {
 		os.Exit(1)
 	}
 	errs := check.Run(abs)
-	errs = append(errs, validateGeneratedSpecs(abs)...)
+	errs = append(errs, validateNoGeneratedDir(abs)...)
 	if len(errs) > 0 {
 		fmt.Fprintf(os.Stderr, "contract-check: FAILED (%d error(s))\n", len(errs))
 		for _, e := range errs {
@@ -35,50 +33,9 @@ func main() {
 	fmt.Println("contract-check: OK")
 }
 
-func validateGeneratedSpecs(root string) []string {
-	files, err := filepath.Glob(filepath.Join(root, "contracts/generated/openapi/*.yaml"))
-	if err != nil {
-		return []string{fmt.Sprintf("[schema.openapi] %v", err)}
+func validateNoGeneratedDir(root string) []string {
+	if _, err := os.Stat(filepath.Join(root, "contracts", "generated")); err == nil {
+		return []string{"[schema.generated-dir] contracts/generated must not exist; projections live in build/contracts/ (see docs/adr/0023-contract-projections-outside-contracts.md)"}
 	}
-	var errs []string
-	for _, file := range files {
-		rel := strings.TrimPrefix(file, root+string(filepath.Separator))
-		b, err := os.ReadFile(file)
-		if err != nil {
-			errs = append(errs, fmt.Sprintf("[schema.openapi] %s: %v", rel, err))
-			continue
-		}
-		var raw any
-		if err := yaml.Unmarshal(b, &raw); err != nil {
-			errs = append(errs, fmt.Sprintf("[schema.openapi] %s: %v", rel, err))
-			continue
-		}
-		doc, _ := normalizeKeys(raw).(map[string]any)
-		if err := spec.Validate(doc); err != nil {
-			errs = append(errs, fmt.Sprintf("[schema.openapi] %s: %v", rel, err))
-		}
-	}
-	return errs
-}
-
-func normalizeKeys(v any) any {
-	switch value := v.(type) {
-	case map[string]any:
-		for key, child := range value {
-			value[key] = normalizeKeys(child)
-		}
-		return value
-	case map[any]any:
-		out := map[string]any{}
-		for key, child := range value {
-			out[fmt.Sprint(key)] = normalizeKeys(child)
-		}
-		return out
-	case []any:
-		for i, child := range value {
-			value[i] = normalizeKeys(child)
-		}
-		return value
-	}
-	return v
+	return nil
 }

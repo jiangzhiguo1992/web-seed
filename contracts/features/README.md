@@ -43,7 +43,7 @@ scenario.pages[].steps[].page/action ────────> pages
 scenario.pages[].steps[].protocols ──────────> scenario.protocols.http
 ```
 
-- **页面动作是 UI 触发的唯一源**：flow 不手写 UI 入口；flow-closure 从 `pages.actions[].steps[kind=operations]` 反向展开，避免两张表互相漂移。
+- **页面动作是 UI 触发的唯一源**：flow 不手写 UI 入口；checker 按 `pages.actions[].steps[kind=operations]` 反向校验 operation 认领，避免两张表互相漂移。
 - **operation 的协议集合由 steps 派生**：`steps[].protocols` 的并集就是 operation 的协议集合。
 - **规则随 step 显式组装**：每个 step 必须有非空 rules；所有 step 的 rules 并集必须等于 operation 后端闭包规则与页面 frontend 规则的并集，双向检查。
 - **step 是数据流节点**：每个 step 的 input/output 必须成链，operation.returns 只能引用 step output；不允许悬空参数或返回值。
@@ -241,7 +241,7 @@ rules:
 ## 6. 不做的事
 
 - 不定义组件实现、样式、间距、颜色、像素坐标；只定义 widget 类型、事件、变体与排版区域。
-- 不复制 service 内部 query/table 链到 flow；flow 只引用 protocol、service 与规则，闭包由 checker 校验、由 flow-closure 展开（含 step 级 rules/errors/sources）。
+- 不复制 service 内部 query/table 链到 flow；flow 只引用 protocol、service 与规则，闭包由 checker 校验（含 step 级 rules/errors/sources）。
 - 不在 pages/flows 引用 `data.tables` / `data.queries` / `data.storage`；只有 `scenarios/**` 例外。
 - 不写不可执行的散文规则；policy/invariant 必须可执行或被行为断言覆盖。
 - 不手写 UI 入口；页面动作只通过 `actions[].steps[kind=operations]` 引用 flow operation。规则随 step 显式组装，operation 的协议集合由 steps 或 operation 的 `protocol` 派生。

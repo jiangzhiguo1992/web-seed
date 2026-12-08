@@ -113,6 +113,9 @@ func (c *Checker) checkProjectApps() {
 		if spec == "" {
 			continue
 		}
+		if !strings.HasPrefix(spec, "openapi/") {
+			c.rulef("schema.pattern", "contracts/project.yaml: app %s generated.spec must start with openapi/", name)
+		}
 		if prev, ok := specOwner[spec]; ok {
 			c.rulef("schema.unique-names", "contracts/project.yaml: apps %s and %s share generated.spec %s", prev, name, spec)
 		} else {

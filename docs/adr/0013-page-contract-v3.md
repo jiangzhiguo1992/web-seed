@@ -1,5 +1,7 @@
 # ADR 0013：页面契约 v3——presentation/layout 两轴、widget 实例绑定与页面联动
 
+> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `build/contracts/`，`async/manifest.yaml` 与 `features/flow-closure.yaml` 已删除。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
+
 - 状态：已采纳
 - 日期：2026-12-01
 - 修订：ADR 0005 决策 1（页面结构）、ADR 0008（render function 的输入形状）、ADR 0011（`_pages.yaml` 与 widget 注册表）
@@ -79,5 +81,5 @@
 
 - `make contract-check`：`page-presentation`/`page-layout`/`page-widget-registry`/`page-widget-props`/`page-widget-style`/`page-widget-binding`/`page-action-effects`/`page-protocol`。
 - `make test-tools`：`internal/check` 的 v3 页面、widget、flow 规则测试；`gen_pages` 的 generation 测试。
-- `make gen`：`contracts/generated/**`、`apps/web/admin/src/generated/*.generated.ts` 无 diff。
+- `make gen`：`build/contracts/**`、`apps/web/admin/src/generated/*.generated.ts` 无 diff。
 - `make gen-graph-check`：`implemented_by` 双向一致。
