@@ -38,11 +38,13 @@ fields:
   - id: Username
     json_name: username
     description: "登录名；唯一"
+    sensitivity: pii
     source: { column: data.tables.auth_pwd.columns.username }
 
   - id: passwordHash
     json_name: password_hash
     description: "口令哈希"
+    sensitivity: secret
     source: { column: data.tables.auth_pwd.columns.password_hash }
 
   - id: FailedLoginCount

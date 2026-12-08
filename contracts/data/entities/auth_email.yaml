@@ -38,6 +38,7 @@ fields:
   - id: Username
     json_name: username
     description: "邮箱 @ 前的本地部分"
+    sensitivity: pii
     source: { column: data.tables.auth_email.columns.username }
 
   - id: Domain

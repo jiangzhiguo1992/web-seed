@@ -48,6 +48,7 @@ fields:
   - id: Nickname
     json_name: nickname
     description: "昵称"
+    sensitivity: pii
     source: { column: data.tables.account.columns.nickname }
 
   - id: UserID

@@ -48,11 +48,13 @@ fields:
   - id: accessTokenHash
     json_name: access_token_hash
     description: "访问令牌哈希"
+    sensitivity: secret
     source: { column: data.tables.token.columns.access_token_hash }
 
   - id: refreshTokenHash
     json_name: refresh_token_hash
     description: "刷新令牌哈希"
+    sensitivity: secret
     source: { column: data.tables.token.columns.refresh_token_hash }
 
   - id: AccessExpireAt

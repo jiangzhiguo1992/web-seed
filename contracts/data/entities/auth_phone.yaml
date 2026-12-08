@@ -43,6 +43,7 @@ fields:
   - id: Number
     json_name: number
     description: "手机号"
+    sensitivity: pii
     source: { column: data.tables.auth_phone.columns.number }
 
   - id: Operator

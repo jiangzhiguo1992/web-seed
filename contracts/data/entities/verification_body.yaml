@@ -55,11 +55,13 @@ fields:
   - id: codeHash
     json_name: code_hash
     description: "验证码/令牌哈希；不存原文"
+    sensitivity: secret
     source: { column: data.tables.verification_body.columns.code_hash }
 
   - id: content
     json_name: content
     description: "发送正文快照；可能含验证码原文"
+    sensitivity: secret
     source: { column: data.tables.verification_body.columns.content }
 
   - id: SentAt
