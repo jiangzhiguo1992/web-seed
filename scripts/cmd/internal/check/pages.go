@@ -2248,10 +2248,10 @@ func piWidgetRef(id string, w pageWidgetInfo) string {
 	return ref
 }
 
-// checkPageClients 校验页面归属的 client 都是 active client。
+// checkPageClients 校验页面归属的 client 都是已登记 client。
 func (c *Checker) checkPageClients(rel string, pi *pageInfo) {
-	active := c.activeClients()
-	if len(active) == 0 {
+	registered := c.clientSet()
+	if len(registered) == 0 {
 		return
 	}
 	for _, ref := range pi.Clients {
@@ -2260,8 +2260,8 @@ func (c *Checker) checkPageClients(rel string, pi *pageInfo) {
 			c.rulef("page-structure", "%s: client %s must be a full platform.registry.clients.<name> ID", rel, ref)
 			continue
 		}
-		if !active[client] {
-			c.rulef("page-structure", "%s: client %s must be an active platform client", rel, ref)
+		if !registered[client] {
+			c.rulef("page-structure", "%s: client %s must be a registered platform client", rel, ref)
 		}
 	}
 }

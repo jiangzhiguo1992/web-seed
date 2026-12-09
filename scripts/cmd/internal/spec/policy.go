@@ -239,16 +239,7 @@ func validHeaderToken(name string) bool {
 	return true
 }
 
-// registryStatusActive 判断 client 是否进入 routes/pages/protocol 引用阶段。
-func registryStatusActive(status string) bool {
-	switch status {
-	case "developed", "testing", "tested", "preview", "released":
-		return true
-	}
-	return false
-}
-
-// loadPlatformClients 读取 contracts/platform/registry.yaml 中 active 的 client 名；
+// loadPlatformClients 读取 contracts/platform/registry.yaml 中全部 client 名；
 // 文件缺失时返回 nil，兼容旧测试夹具直接读取 http_conventions.clients。
 func loadPlatformClients(root string) ([]string, error) {
 	path := filepath.Join(root, "contracts/platform/registry.yaml")
@@ -260,18 +251,13 @@ func loadPlatformClients(root string) ([]string, error) {
 		return nil, err
 	}
 	var doc struct {
-		Clients map[string]struct {
-			Status string `yaml:"status"`
-		} `yaml:"clients"`
+		Clients map[string]struct{} `yaml:"clients"`
 	}
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	out := make([]string, 0, len(doc.Clients))
-	for name, item := range doc.Clients {
-		if !registryStatusActive(item.Status) {
-			continue
-		}
+	for name := range doc.Clients {
 		out = append(out, name)
 	}
 	sort.Strings(out)

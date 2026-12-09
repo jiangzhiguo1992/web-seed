@@ -52,7 +52,6 @@ web-other:
 	c.checkFeatureRoutes()
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
-		"client web-other must be an active platform client",
 		"unknown page feature.pages.missing",
 		"unknown not_found page feature.pages.missing",
 		"route pattern /account/:name collides with /account/:id",
@@ -81,7 +80,7 @@ admin:
 	copyMeta(t, root, "feature.routes")
 	c := &Checker{root: root}
 	c.checkFeatureRoutes()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "platform.registry.clients must declare an active client") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "platform.registry.clients must declare a client") {
 		t.Fatalf("missing web client not reported: %v", c.errs)
 	}
 }

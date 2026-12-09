@@ -106,7 +106,7 @@ func (c *Checker) scanPlacementDir(rel, appName, dir string, dirs map[string]pla
 	}
 }
 
-// checkPlacementModules 校验模块根目录：一级目录必须是已登记模块，active 模块目录必须存在。
+// checkPlacementModules 校验模块根目录：一级目录必须是已登记模块；status 只是进度元数据。
 func (c *Checker) checkPlacementModules(rel string, doc map[string]any) {
 	general, _ := asMap(doc["modules"])
 	root := stringValue(general["root"])
@@ -118,28 +118,15 @@ func (c *Checker) checkPlacementModules(rel string, doc map[string]any) {
 		return
 	}
 	modules, _ := loadYAML(filepath.Join(c.root, "contracts/platform/registry.yaml"))
-	statuses := map[string]string{}
-	hasActive := false
-	for name, raw := range asMapValue(modules["modules"]) {
-		item, _ := asMap(raw)
-		if name == "" {
-			continue
-		}
-		status := stringValue(item["status"])
-		if status == "" {
-			status = "planning"
-		}
-		statuses[name] = status
-		if registryStatusHasCode(status) {
-			hasActive = true
+	registered := map[string]bool{}
+	for name := range asMapValue(modules["modules"]) {
+		if name != "" {
+			registered[name] = true
 		}
 	}
 	info, err := os.Stat(filepath.Join(c.root, root))
 	rootExists := err == nil && info.IsDir()
 	if !rootExists {
-		if hasActive {
-			c.rulef("placement-registry", "%s: modules.root %s does not exist", rel, root)
-		}
 		return
 	}
 	entries, err := os.ReadDir(filepath.Join(c.root, root))
@@ -151,17 +138,8 @@ func (c *Checker) checkPlacementModules(rel string, doc map[string]any) {
 			continue
 		}
 		name := entry.Name()
-		if _, ok := statuses[name]; !ok {
+		if !registered[name] {
 			c.rulef("placement-registry", "%s: unregistered module dir %s/%s", rel, root, name)
-		}
-	}
-	for name, status := range statuses {
-		if !registryStatusHasCode(status) {
-			continue
-		}
-		info, err := os.Stat(filepath.Join(c.root, root, name))
-		if err != nil || !info.IsDir() {
-			c.rulef("placement-registry", "%s: module %s dir %s/%s does not exist", rel, name, root, name)
 		}
 	}
 }

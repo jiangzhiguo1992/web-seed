@@ -46,11 +46,11 @@ placement 只做**目录级**约束：
 
 - `scan: true` 目录下，新增子目录必须在 `dirs` 登记；文件不逐个登记。
 - `scan: false` 目录作为边界，停止递归（generated / shared / 非业务目录）。
-- `modules.root` 下的一级目录必须是 `platform.registry.modules` 中登记的模块；`developing` 及之后的模块必须有 `root/<name>` 目录，`planning` / `planned` 模块可缺省。
+- `modules.root` 下的一级目录必须是 `platform.registry.modules` 中登记的模块；模块目录存在性不按 status 推断；status 只是进度元数据。
 
 ### 3. 进度显式、与布局解耦
 
-`status` 是 registry 的属性，不从目录是否存在推断；placement 的 `developing` 及之后模块目录要求是进度属性的一个消费者，但 registry 不反向要求 `planning` / `planned` 条目枚举文件。
+`status` 是 registry 的属性，不从目录是否存在推断；placement 不再消费 status；registry 不要求 `planning` / `planned` 条目枚举文件。
 
 ### 4. 文件级清单不在契约层
 
@@ -80,9 +80,9 @@ placement 只做**目录级**约束：
 
 ## 二次增补（2026-12-09）
 
-- `clients.<client>` 删除 `apps` 与 `apis`：不再把 client 绑定到 `project.yaml` 应用，也不维护 web 端可调用的 API client 白名单。这两项对当前单一 developed 及之后 client 没有实际约束，且与 `project.yaml` 的应用拓扑重复。
-- `developed` 及之后的 client 成为 routes/pages/protocol 引用校验的唯一依据；`planning` / `planned` / `developing` client 不参与引用校验。
-- `client-registry` 规则与 `checkClientRegistry` 删除；`client-binding` 只保留 routes/pages 与 developed 及之后 client 的双向绑定。
+- `clients.<client>` 删除 `apps` 与 `apis`：不再把 client 绑定到 `project.yaml` 应用，也不维护 web 端可调用的 API client 白名单。这两项对当前单一 client 没有实际约束，且与 `project.yaml` 的应用拓扑重复。
+- 所有已登记 client 均可参与 routes/pages/protocol 引用校验，status 不作为引用依据。
+- `client-registry` 规则与 `checkClientRegistry` 删除；`client-binding` 只保留 routes/pages 与已登记 client 的双向绑定。
 - 代价：client 不再区分 api/web，也不再限制某个 web client 可调用哪些 api client；如果未来出现多 client 且需要区分，应新增独立字段而不是恢复 `apps`/`apis`。
 
 ## 三次增补（2026-12-09）
@@ -96,4 +96,4 @@ placement 只做**目录级**约束：
 - registry 内部矩阵 `clients.<client>.modules` / `modules.<module>.clients` 只写 name，不写全路径；其他契约仍使用 `platform.registry.clients.<name>` / `platform.registry.modules.<name>` 全路径。
 - 删除 `modules.<module>.optional`；模块删除由派生项目直接删除目录与契约完成，不再保留 optional 标记。
 - `status` 从 `active | planned` 扩展为 `planning | planned | developing | developed | testing | tested | preview | released`（规划中 / 规划完 / 开发中 / 开发完 / 测试中 / 测试完 / 预览版 / 正式版）。
-- `developed` 及之后参与 routes/pages/protocol 引用校验；`developing` 及之后要求模块代码目录存在。
+- status 只是进度元数据，不参与 routes/pages/protocol 引用校验，也不决定模块代码目录是否存在。

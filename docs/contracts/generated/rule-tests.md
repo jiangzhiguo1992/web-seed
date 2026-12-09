@@ -242,7 +242,7 @@
 | platform.architecture.components | component-registry | component-registry | 2 | 0 | 0 |
 | platform.architecture.go_arch | architecture-refs | architecture-refs | 1 | 0 | 0 |
 | platform.architecture.go_arch | architecture-module-deps | architecture-module-deps | 1 | 0 | 0 |
-| platform.architecture.placement | placement-registry | placement-registry | 7 | 0 | 0 |
+| platform.architecture.placement | placement-registry | placement-registry | 6 | 0 | 0 |
 | platform.environments | env-consumers | env-consumers | 2 | 0 | 0 |
 | platform.environments | environment-shape | environment-shape | 1 | 0 | 0 |
 | platform.errors | error-file-placement | error-file-placement | 1 | 0 | 0 |

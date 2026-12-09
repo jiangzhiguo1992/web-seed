@@ -61,11 +61,11 @@ platform/
 | `architecture/placement.yaml` | 代码落点：应用目录与目录级反向白名单 | tested（`placement-registry`） |
 | `quality/quality.yaml` | 覆盖率门槛、必测路径、CI jobs 与 gates | tested（`quality-refs` / `quality-ci`） |
 
-`platform/registry.yaml` 同时记录终端与模块；client 侧只记录身份、`status` 与 `modules` 归属，不再绑定 `project.yaml` 应用或 API client；应用拓扑由 `project.yaml` 独立维护。registry 内部的 `clients.*.modules` / `modules.*.clients` 使用 name；`status` 是 8 段生命周期（planning / planned / developing / developed / testing / tested / preview / released，对应规划中 / 规划完 / 开发中 / 开发完 / 测试中 / 测试完 / 预览版 / 正式版）；其他契约统一使用 `platform.registry.clients.<name>` / `platform.registry.modules.<name>` 全路径；`feature.routes` 顶层键保留 client 名，`pages` / `protocol` / `project` 使用全路径。
+`platform/registry.yaml` 同时记录终端与模块；client 侧只记录身份、`status` 与 `modules` 归属，不再绑定 `project.yaml` 应用或 API client；应用拓扑由 `project.yaml` 独立维护。registry 内部的 `clients.*.modules` / `modules.*.clients` 使用 name；`status` 是 8 段生命周期（planning / planned / developing / developed / testing / tested / preview / released，对应规划中 / 规划完 / 开发中 / 开发完 / 测试中 / 测试完 / 预览版 / 正式版），只是进度元数据，不参与引用或目录校验；其他契约统一使用 `platform.registry.clients.<name>` / `platform.registry.modules.<name>` 全路径；`feature.routes` 顶层键保留 client 名，`pages` / `protocol` / `project` 使用全路径。
 
 `clients.<client>.modules` 与 `modules.<module>.clients` 是同一张 client↔module 矩阵的两侧，必须双向一致；任一侧新增/删除引用都要同步另一侧，`contract-check` 报 `client-module-binding`。
 
-代码落点不在 registry：`architecture/placement.yaml` 按 `project.yaml` 的 app 声明代码目录，`dirs[].scan: true` 做目录级反向白名单（该目录下新增子目录必须登记，文件不逐个登记，`.gitkeep` / `.DS_Store` 等占位文件豁免）；`modules.root` 的一级目录必须是 `platform.registry.modules` 中登记的模块；`developing` 及之后的模块目录必须存在，`planning` / `planned` 可缺省。registry 只保留身份、模块归属与进度。
+代码落点不在 registry：`architecture/placement.yaml` 按 `project.yaml` 的 app 声明代码目录，`dirs[].scan: true` 做目录级反向白名单（该目录下新增子目录必须登记，文件不逐个登记，`.gitkeep` / `.DS_Store` 等占位文件豁免）；`modules.root` 的一级目录必须是 `platform.registry.modules` 中登记的模块；模块目录存在性不按 status 推断。registry 只保留身份、模块归属与进度。
 
 字段规范在 `contracts/_meta/platform.*.yaml`：目录移动只改 `targets.dir`，契约 ID 不随路径变化。
 设计样式不在 `platform/` 下：源在 `contracts/_meta/_styles.yaml`，生成物在 `apps/web/packages/design-system/` 与 `docs/contracts/generated/`。

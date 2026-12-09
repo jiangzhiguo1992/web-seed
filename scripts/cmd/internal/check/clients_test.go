@@ -23,16 +23,16 @@ func moduleRegistry(t *testing.T, root, body string) {
 	writeCapFile(t, root, "contracts/platform/registry.yaml", string(raw)+"\nmodules:\n"+body)
 }
 
-func TestActiveClientsExcludePlanning(t *testing.T) {
+func TestClientSetIncludesAllStatuses(t *testing.T) {
 	root := t.TempDir()
 	clientsFixture(t, root, `clients:
   admin: { status: preview, modules: [ account ] }
   user: { status: planning, modules: [ account ] }
 `, `apps: { }`)
 	c := &Checker{root: root}
-	active := c.activeClients()
-	if !active["admin"] || active["user"] {
-		t.Fatalf("active clients = %v, want only admin", active)
+	active := c.clientSet()
+	if !active["admin"] || !active["user"] {
+		t.Fatalf("registered clients = %v, want both", active)
 	}
 }
 

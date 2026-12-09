@@ -113,7 +113,7 @@ func (c *Checker) checkAuthPolicy() {
 	c.checkAuthStorage(rel, doc)
 	c.checkAuthSecretEnv(rel, doc)
 
-	clients := c.activeClients()
+	clients := c.clientSet()
 	appClients := map[string]bool{}
 	for _, app := range c.loadAPIApps() {
 		if name, ok := clientName(app.Client); ok {

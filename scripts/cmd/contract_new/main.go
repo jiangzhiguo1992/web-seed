@@ -130,7 +130,7 @@ func main() {
 		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; fill pipelines/operations/steps; reference rules from service steps then run make gen-graph; implemented_by/used_by are generated; register in contracts/index.yaml; make contract-check")
 
 	case "feature.pages":
-		clients, err := activeClients(abs)
+		clients, err := registryClients(abs)
 		if err != nil {
 			fail(err)
 		}
@@ -238,39 +238,25 @@ func loadTableContract(root string, schema *contractspec.Schema, table string) (
 	return doc.OwnerModule, doc.ID, nil
 }
 
-// registryStatusActive 判断 client 是否进入 routes/pages/protocol 引用阶段。
-func registryStatusActive(status string) bool {
-	switch status {
-	case "developed", "testing", "tested", "preview", "released":
-		return true
-	}
-	return false
-}
-
-// activeClients 返回 platform.registry.clients 中 active 的 client 名。
-func activeClients(root string) ([]string, error) {
+// registryClients 返回 platform.registry.clients 中全部 client 名。
+func registryClients(root string) ([]string, error) {
 	registry, err := os.ReadFile(filepath.Join(root, "contracts/platform/registry.yaml"))
 	if err != nil {
 		return nil, err
 	}
 	var doc struct {
-		Clients map[string]struct {
-			Status string `yaml:"status"`
-		} `yaml:"clients"`
+		Clients map[string]struct{} `yaml:"clients"`
 	}
 	if err := yaml.Unmarshal(registry, &doc); err != nil {
 		return nil, err
 	}
 	var clients []string
-	for name, item := range doc.Clients {
-		if !registryStatusActive(item.Status) {
-			continue
-		}
+	for name := range doc.Clients {
 		clients = append(clients, "platform.registry.clients."+name)
 	}
 	sort.Strings(clients)
 	if len(clients) == 0 {
-		return nil, fmt.Errorf("platform.registry.clients has no active client")
+		return nil, fmt.Errorf("platform.registry.clients has no client")
 	}
 	return clients, nil
 }

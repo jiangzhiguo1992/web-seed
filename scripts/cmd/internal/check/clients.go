@@ -28,25 +28,10 @@ func registryName(ref string) (string, bool) {
 	return ref, true
 }
 
-// registryStatusActive 判断 client 是否进入引用校验阶段（开发完及之后）。
-func registryStatusActive(status string) bool {
-	switch status {
-	case "developed", "testing", "tested", "preview", "released":
-		return true
-	}
-	return false
-}
-
-// registryStatusHasCode 判断 module 是否要求代码目录存在（开发中及之后）。
-func registryStatusHasCode(status string) bool {
-	return status == "developing" || registryStatusActive(status)
-}
-
 // clientInfo 是 platform.registry.clients 中的一个终端。
 type clientInfo struct {
 	Name    string
 	Modules []string
-	Status  string
 }
 
 // loadClients 读取 platform.registry.clients 的 clients；缺失时返回空表，由 schema.load 报错。
@@ -64,26 +49,19 @@ func (c *Checker) loadClients() map[string]clientInfo {
 		if item == nil {
 			continue
 		}
-		status := stringValue(item["status"])
-		if status == "" {
-			status = "planning"
-		}
 		c.clients[name] = clientInfo{
 			Name:    name,
 			Modules: stringList(item["modules"]),
-			Status:  status,
 		}
 	}
 	return c.clients
 }
 
-// activeClients 返回进入引用校验阶段的 client（开发完及之后）。
-func (c *Checker) activeClients() map[string]bool {
+// clientSet 返回全部已登记 client；status 只是进度元数据，不参与引用校验。
+func (c *Checker) clientSet() map[string]bool {
 	out := map[string]bool{}
-	for name, client := range c.loadClients() {
-		if registryStatusActive(client.Status) {
-			out[name] = true
-		}
+	for name := range c.loadClients() {
+		out[name] = true
 	}
 	return out
 }
@@ -145,7 +123,7 @@ func (c *Checker) checkClientModules() {
 
 // checkClientBindings 校验 routes / pages 的 client 双向绑定。
 func (c *Checker) checkClientBindings() {
-	active := c.activeClients()
+	registered := c.clientSet()
 	routes, _, err := c.featureRoutesDoc()
 	if err != nil {
 		return
@@ -154,8 +132,8 @@ func (c *Checker) checkClientBindings() {
 	routesClients := map[string]bool{}
 	for key := range rootMapEntries(routes, mustFields(c, "feature.routes")) {
 		routesClients[key] = true
-		if !active[key] {
-			c.rulef("client-binding", "%s: routes client %s must be an active platform client", routesRel, key)
+		if !registered[key] {
+			c.rulef("client-binding", "%s: routes client %s must be a registered platform client", routesRel, key)
 		}
 	}
 	pageClients := map[string]bool{}
@@ -167,8 +145,8 @@ func (c *Checker) checkClientBindings() {
 				continue
 			}
 			pageClients[client] = true
-			if !active[client] {
-				c.rulef("client-binding", "%s: info.clients %s is not an active platform client", pageID, ref)
+			if !registered[client] {
+				c.rulef("client-binding", "%s: info.clients %s is not a registered platform client", pageID, ref)
 			}
 		}
 	}

@@ -99,7 +99,7 @@ func TestPlacementScanFalseStopsRecursion(t *testing.T) {
 	}
 }
 
-func TestPlacementActiveModuleDirRequired(t *testing.T) {
+func TestPlacementModuleDirNotRequiredByStatus(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "apps/api/internal/modules/.gitkeep", "")
 	placementModules(t, root, `  account:
@@ -113,8 +113,8 @@ func TestPlacementActiveModuleDirRequired(t *testing.T) {
 `)
 	c := &Checker{root: root}
 	c.checkPlacement()
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[placement-registry]") || !strings.Contains(got, "module account dir apps/api/internal/modules/account does not exist") {
-		t.Fatalf("active module dir not required: %v", c.errs)
+	if len(c.errs) != 0 {
+		t.Fatalf("status must not require module dir: %v", c.errs)
 	}
 }
 

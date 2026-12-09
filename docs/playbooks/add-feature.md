@@ -48,7 +48,7 @@ summary: "页面标题"
 stability: draft
 info:
   name: <page>                     # 必须等于文件 stem
-  clients: [ platform.registry.clients.admin ]                 # 页面归属的 client；必须是 platform.registry.clients 中 developed 及之后状态的 client
+  clients: [ platform.registry.clients.admin ]                 # 页面归属的 client；必须是 platform.registry.clients 中已登记的 client
   params:                          # 入参签名，按业务场景命名；只有一个时命名为 default
     default:
       - {id: id, type: _types.customs.id, required: true, description: "..."}
@@ -166,7 +166,7 @@ dialog/drawer 打开与返回：
 ```
 
 - 页面只有 `info`（身份/签名/routes/topics/inits）、`sources`、`ui`、`actions`；没有 `presentation`、`refs`、`receivers`、`init`。
-- `feature.routes` 是唯一挂载源：顶层按 client 名分组（client 必须是 platform.registry.clients 中 developed 及之后状态的 client），`not_found` 是唯一不挂载的页面 ID；dialog/drawer 不得被 route 挂载，必须由 `open_page` 打开。非 route 页统一以 dialog 形态打开。
+- `feature.routes` 是唯一挂载源：顶层按 client 名分组（client 必须是 platform.registry.clients 中已登记的 client），`not_found` 是唯一不挂载的页面 ID；dialog/drawer 不得被 route 挂载，必须由 `open_page` 打开。非 route 页统一以 dialog 形态打开。
 - `feature.routes.redirects` 必填且是静态路径映射（不支持 `:param`）；checker 校验 `from` 不与路由冲突、`to` 可解析到路由或另一条 redirect 且无环，`gen_pages` 生成 `page-redirects.ts` 供 `page-route` 使用。
 - `info.params` / `info.returns` 是按业务场景命名的 KV；route 页至多一个 params 签名，带 `:param` 时签名参数集合必须等于路由参数，returns 必须为空；签名由 `step.input` / `step.output` 的 id 唯一匹配。`info.params[]` 使用 `required`，`info.returns[]` 使用 `required`；route 参数必须 required。
 - `info.inits` 是本页动作**完整 ID** 列表；每个 init 动作必须声明 `info.params` 并集的全部参数（类型与 required 对齐）；动作仍然只能被 trigger、inits、topic 或生命周期钩子之一绑定。

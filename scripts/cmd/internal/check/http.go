@@ -78,9 +78,9 @@ func (c *Checker) loadAPIApps() map[string]apiApp {
 	return out
 }
 
-// validClients 返回 platform.registry.clients 中 active 的 client 集合。
+// validClients 返回 platform.registry.clients 中全部已登记 client 集合。
 func (c *Checker) validClients() map[string]bool {
-	return c.activeClients()
+	return c.clientSet()
 }
 
 // containsInt 判断状态码是否在列表中。
