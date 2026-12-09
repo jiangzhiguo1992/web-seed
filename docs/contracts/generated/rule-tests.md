@@ -276,6 +276,9 @@
 | platform.quality | quality-ci | quality-ci | 1 | 0 | 0 |
 | platform.registry | client-module-binding | client-module-binding | 5 | 0 | 0 |
 | platform.registry | client-binding | client-binding | 1 | 0 | 0 |
+| platform.registry | client-inventory | client-inventory | 1 | 0 | 0 |
+| platform.registry | module-inventory | module-inventory | 1 | 0 | 0 |
+| platform.registry | owner-client | owner-client | 2 | 0 | 0 |
 | platform.runtime.backup | backup-refs | backup-refs | 1 | 0 | 0 |
 | platform.runtime.secrets | secrets-refs | secrets-refs | 2 | 0 | 0 |
 | platform.security.access | access-coverage | access-coverage | 1 | 1 | 0 |

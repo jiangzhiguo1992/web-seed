@@ -12,6 +12,7 @@ do_not:
 
 clients:
   admin:
+    summary: "管理端"
     status: preview
     modules:
       - system
@@ -19,37 +20,160 @@ clients:
       - stats
       - notice
       - account
+    pages:
+      - feature.pages.account_create
+      - feature.pages.account_delete_confirm
+      - feature.pages.account_detail
+      - feature.pages.account_filter_drawer
+      - feature.pages.account_list
+      - feature.pages.account_security
+      - feature.pages.attachment_detail
+      - feature.pages.attachment_list
+      - feature.pages.attachment_upload
+      - feature.pages.current_account
+      - feature.pages.dictionary_code_detail
+      - feature.pages.dictionary_create
+      - feature.pages.dictionary_detail
+      - feature.pages.dictionary_import
+      - feature.pages.dictionary_list
+      - feature.pages.login
+      - feature.pages.not_found
+    flows:
+      - feature.flows.account
+      - feature.flows.attachment
+      - feature.flows.auth
+      - feature.flows.dictionary
+    protocols:
+      http:
+        - cap.protocols.http.account
+        - cap.protocols.http.attachment
+        - cap.protocols.http.auth
+        - cap.protocols.http.dictionary
+        - cap.protocols.http.unit
   web:
+    summary: "用户 Web 端"
     status: planning
     modules:
       - common
       - notice
       - account
+    pages: [ ]
+    flows: [ ]
+    protocols: { }
   mobile:
+    summary: "移动端"
     status: planning
     modules:
       - common
       - notice
       - account
+    pages: [ ]
+    flows: [ ]
+    protocols: { }
 
 modules:
   system:
     summary: "系统级运行时与基础设施"
     status: planning
     clients: [ admin ]
+    protocols: { }
+    services: [ ]
+    lifecycles: [ ]
+    queries: [ ]
+    entities: [ ]
+    tables: [ ]
+    enums: [ ]
   common:
     summary: "通用业务与协议基线"
     status: planning
     clients: [ admin, web, mobile ]
+    protocols:
+      http:
+        - cap.protocols.http.attachment
+        - cap.protocols.http.dictionary
+        - cap.protocols.http.unit
+    services:
+      - cap.services.attachment
+      - cap.services.dictionary
+      - cap.services.unit
+    lifecycles:
+      - cap.lifecycles.attachment
+      - cap.lifecycles.dictionary
+    queries:
+      - data.queries.attachment
+      - data.queries.dictionary
+      - data.queries.unit
+    entities:
+      - data.entities.attachment
+      - data.entities.dictionary
+      - data.entities.unit
+    tables:
+      - data.tables.attachment
+      - data.tables.dictionary
+      - data.tables.unit
+    enums:
+      - data.enums.common
   stats:
     summary: "审计与统计"
     status: planning
     clients: [ admin ]
+    protocols: { }
+    services: [ ]
+    lifecycles: [ ]
+    queries: [ ]
+    entities: [ ]
+    tables: [ ]
+    enums: [ ]
   notice:
     summary: "通知"
     status: planning
     clients: [ admin, web, mobile ]
+    protocols: { }
+    services: [ ]
+    lifecycles: [ ]
+    queries: [ ]
+    entities: [ ]
+    tables: [ ]
+    enums: [ ]
   account:
     summary: "账号、认证、令牌与验证码"
     status: planning
     clients: [ admin, web, mobile ]
+    protocols:
+      http:
+        - cap.protocols.http.account
+        - cap.protocols.http.auth
+    services:
+      - cap.services.account
+      - cap.services.auth
+      - cap.services.token
+      - cap.services.verification
+    lifecycles:
+      - cap.lifecycles.account
+      - cap.lifecycles.auth_contact
+      - cap.lifecycles.auth_pwd
+      - cap.lifecycles.token
+      - cap.lifecycles.verification
+    queries:
+      - data.queries.account
+      - data.queries.auth
+      - data.queries.token
+      - data.queries.verification
+    entities:
+      - data.entities.account
+      - data.entities.auth_email
+      - data.entities.auth_phone
+      - data.entities.auth_pwd
+      - data.entities.token
+      - data.entities.verification_action
+      - data.entities.verification_body
+    tables:
+      - data.tables.account
+      - data.tables.auth_email
+      - data.tables.auth_phone
+      - data.tables.auth_pwd
+      - data.tables.token
+      - data.tables.verification_action
+      - data.tables.verification_body
+    enums:
+      - data.enums.account

@@ -10,7 +10,7 @@ import (
 func validFlowYAML() string {
 	return `id: feature.flows.x
 summary: "x"
-owner_module: platform.registry.modules.x
+owner_client: platform.registry.clients.web
 schema_version: 1
 stability: draft
 do_not: ["x"]
@@ -261,7 +261,7 @@ func TestFlowRuleUsageIsGlobal(t *testing.T) {
 func validFrontendFlowYAML() string {
 	return `id: feature.flows.x
 summary: "x"
-owner_module: platform.registry.modules.x
+owner_client: platform.registry.clients.web
 schema_version: 1
 stability: draft
 do_not: ["x"]

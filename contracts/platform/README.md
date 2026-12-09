@@ -37,7 +37,7 @@ platform/
 |---|---|---|
 | `protocol/http_conventions.yaml` | 信封、分页、header、状态码映射与平台 HTTP 组件 | generated+tested |
 | `protocol/versioning.yaml` | API 版本、契约版本、弃用窗口 | tested（`make contract-compat`） |
-| `registry.yaml` | 终端与模块注册表：clients + modules；`owner_module` 唯一来源；status 为 8 段生命周期 | tested（`client-module-binding` / `client-binding` / `schema.ref`） |
+| `registry.yaml` | 终端与模块注册表：clients + modules；`owner_module` / `owner_client` 唯一来源；status 为 8 段生命周期 | tested（`client-module-binding` / `client-binding` / `client-inventory` / `module-inventory` / `owner-client` / `schema.ref`） |
 | `architecture/components.yaml` | ui-kit 实际组件清单 | tested（`component-registry`） |
 
 | `runtime/environments.yaml` | 环境清单、域名、差异项、密钥来源 | tested（schema + environment-shape） |
@@ -61,9 +61,13 @@ platform/
 | `architecture/placement.yaml` | 代码落点：应用目录与目录级反向白名单 | tested（`placement-registry`） |
 | `quality/quality.yaml` | 覆盖率门槛、必测路径、CI jobs 与 gates | tested（`quality-refs` / `quality-ci`） |
 
-`platform/registry.yaml` 同时记录终端与模块；client 侧只记录身份、`status` 与 `modules` 归属，不再绑定 `project.yaml` 应用或 API client；应用拓扑由 `project.yaml` 独立维护。registry 内部的 `clients.*.modules` / `modules.*.clients` 使用 name；`status` 是 8 段生命周期（planning / planned / developing / developed / testing / tested / preview / released，对应规划中 / 规划完 / 开发中 / 开发完 / 测试中 / 测试完 / 预览版 / 正式版），只是进度元数据，不参与引用或目录校验；其他契约统一使用 `platform.registry.clients.<name>` / `platform.registry.modules.<name>` 全路径；`feature.routes` 顶层键保留 client 名，`pages` / `protocol` / `project` 使用全路径。
+`platform/registry.yaml` 同时记录终端与模块；client 侧记录 `summary`、`status`、`modules`，以及 `pages / flows / protocols` 的完整 ID 索引，不再绑定 `project.yaml` 应用或 API client；应用拓扑由 `project.yaml` 独立维护。module 侧记录 `summary`、`status`、`clients`，以及 `protocols / services / lifecycles / queries / entities / tables / enums` 的完整 ID 索引。registry 内部的 `clients.*.modules` / `modules.*.clients` 使用 name；`status` 是 8 段生命周期（planning / planned / developing / developed / testing / tested / preview / released，对应规划中 / 规划完 / 开发中 / 开发完 / 测试中 / 测试完 / 预览版 / 正式版），只是进度元数据，不参与引用或目录校验；其他契约统一使用 `platform.registry.clients.<name>` / `platform.registry.modules.<name>` 全路径；`feature.routes` 顶层键保留 client 名，`pages` / `protocol` / `project` 使用全路径。
 
 `clients.<client>.modules` 与 `modules.<module>.clients` 是同一张 client↔module 矩阵的两侧，必须双向一致；任一侧新增/删除引用都要同步另一侧，`contract-check` 报 `client-module-binding`。
+
+`clients.<client>.pages/flows/protocols` 与 `modules.<module>.protocols/services/lifecycles/queries/entities/tables/enums` 是契约归属索引：每个 ID 必须存在、owner 与归属一致、全仓恰好出现一次；反向也要求每个对应文件被登记。`clients` 索引按 `owner_client`，`modules` 索引按 `owner_module`；协议同时出现在两侧。`contract-check` 分别报 `client-inventory` / `module-inventory`。
+
+`feature.pages` / `feature.flows` / `cap.protocols.*` 的文件头必须写 `owner_client`，且必须属于文件的 `info.clients` / `mount.clients`；`contract-check` 报 `owner-client`。
 
 代码落点不在 registry：`architecture/placement.yaml` 按 `project.yaml` 的 app 声明代码目录，`dirs[].scan: true` 做目录级反向白名单（该目录下新增子目录必须登记，文件不逐个登记，`.gitkeep` / `.DS_Store` 等占位文件豁免）；`modules.root` 的一级目录必须是 `platform.registry.modules` 中登记的模块；模块目录存在性不按 status 推断。registry 只保留身份、模块归属与进度。
 

@@ -259,6 +259,7 @@ func TestScaffoldGenGraphSmoke(t *testing.T) {
 	}
 	page := `id: feature.pages.scaffold
 summary: "x"
+owner_client: platform.registry.clients.admin
 schema_version: 1
 stability: draft
 do_not: ["page"]
@@ -384,6 +385,57 @@ func copyContracts(t *testing.T, src, dst string) {
 	}
 }
 
+// addRegistryItem 在临时仓库的 registry 中向指定模块的列表追加 ID。
+func addRegistryItem(t *testing.T, root, module, field, id string) {
+	t.Helper()
+	path := filepath.Join(root, "contracts/platform/registry.yaml")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc yaml.Node
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	rootMap := doc.Content[0]
+	find := func(n *yaml.Node, key string) *yaml.Node {
+		for i := 0; i+1 < len(n.Content); i += 2 {
+			if n.Content[i].Value == key {
+				return n.Content[i+1]
+			}
+		}
+		return nil
+	}
+	mod := find(find(rootMap, "clients"), module)
+	if mod == nil {
+		mod = find(find(rootMap, "modules"), module)
+	}
+	if mod == nil {
+		t.Fatalf("registry owner %s missing", module)
+	}
+	parts := strings.Split(field, ".")
+	container := mod
+	for _, part := range parts {
+		next := find(container, part)
+		if next == nil {
+			key := &yaml.Node{Kind: yaml.ScalarNode, Value: part}
+			next = &yaml.Node{Kind: yaml.MappingNode}
+			container.Content = append(container.Content, key, next)
+		}
+		container = next
+	}
+	container.Kind = yaml.SequenceNode
+	container.Style = 0
+	container.Content = append(container.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: id})
+	out, err := yaml.Marshal(&doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, out, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // TestScaffoldCheckRun 验证 contract-new 产物在 service 引用后能通过完整 check.RunWithOptions。
 func TestScaffoldCheckRun(t *testing.T) {
 	root, err := filepath.Abs("../../..")
@@ -422,6 +474,7 @@ func TestScaffoldCheckRun(t *testing.T) {
 	}
 	page := `id: feature.pages.scaffold
 summary: "x"
+owner_client: platform.registry.clients.admin
 schema_version: 1
 stability: draft
 do_not: ["page"]
@@ -545,6 +598,7 @@ services:
 
 	httpContract := `id: cap.protocols.http.scaffold
 summary: "脚手架 HTTP 接口"
+owner_client: platform.registry.clients.admin
 owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
@@ -595,6 +649,18 @@ paths:
 	replaceFile("contracts/platform/security/access.yaml", "bindings:\n", "bindings:\n  - { target: cap.services.scaffold.services.get, audit: true }\n")
 	replaceFile("contracts/platform/security/audit.yaml", "service_events:\n", "service_events:\n  - { service: cap.services.scaffold.services.get, event: audit.scaffold.get }\n")
 	replaceFile("contracts/features/routes.yaml", "admin:\n", "admin:\n  - {title: \"脚手架\", id: scaffold, path: /scaffold, page: feature.pages.scaffold}\n")
+	for field, id := range map[string]string{
+		"pages": "feature.pages.scaffold", "flows": "feature.flows.scaffold",
+	} {
+		addRegistryItem(t, tmp, "admin", field, id)
+	}
+	addRegistryItem(t, tmp, "admin", "protocols.http", "cap.protocols.http.scaffold")
+	addRegistryItem(t, tmp, "account", "protocols.http", "cap.protocols.http.scaffold")
+	for field, id := range map[string]string{
+		"services": "cap.services.scaffold", "queries": "data.queries.scaffold",
+	} {
+		addRegistryItem(t, tmp, "account", field, id)
+	}
 
 	indexPath := filepath.Join(tmp, "contracts/index.yaml")
 	indexBytes, err := os.ReadFile(indexPath)
@@ -676,6 +742,7 @@ func TestFeaturePageScaffoldCheck(t *testing.T) {
 		t.Fatal(err)
 	}
 	addPageWidgetUsage(t, tmp, page)
+	addRegistryItem(t, tmp, "admin", "pages", "feature.pages.smoke_page")
 
 	indexPath := filepath.Join(tmp, "contracts/index.yaml")
 	indexBytes, err := os.ReadFile(indexPath)
@@ -749,6 +816,7 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 		}
 		addPageWidgetUsage(t, tmp, b)
 		id := schema.Targets.FileID(tc.name + ".yaml")
+		addRegistryItem(t, tmp, "admin", "pages", id)
 		entries += fmt.Sprintf("  - { id: %s, path: features/pages/%s.yaml, summary: \"临时页面\", consumers: [web/admin], enforcement: review-only, stability: draft }\n", id, tc.name)
 	}
 

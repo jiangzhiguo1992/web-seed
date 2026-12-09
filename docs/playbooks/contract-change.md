@@ -105,7 +105,7 @@ make contract-new type=feature.pages name=note_list summary="备注列表页" pr
 make contract-check
 ```
 
-校验结构、ID、字段顺序（以 `_meta/<type>.yaml` 的 `fields` / `item_fields` 为准）、`table.extends`、基类列、约束/索引命名与字段、`do_not` 具体性、`owner_module` 写归属、`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `enums[].used_by` / 生命周期动作、`gates[].implemented_by` 对账（以上为生成物）；`gates[].values` 声明独立前置检查允许的条件值，不与动作源状态绑定，以及手写的 query `constraints` / service step `validations` 前向引用。不通过不要进入生成。
+校验结构、ID、字段顺序（以 `_meta/<type>.yaml` 的 `fields` / `item_fields` 为准）、`table.extends`、基类列、约束/索引命名与字段、`do_not` 具体性、`owner_module` / `owner_client` 写归属与 registry 索引双向校验、`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `enums[].used_by` / 生命周期动作、`gates[].implemented_by` 对账（以上为生成物）；`gates[].values` 声明独立前置检查允许的条件值，不与动作源状态绑定，以及手写的 query `constraints` / service step `validations` 前向引用。不通过不要进入生成。
 
 修改 `rules` 的 `implemented_by` 后，运行 `make gen-rule-ids` 更新 `rule_ids_gen.go`；`make contract-check` 会拒绝过期的生成文件。
 

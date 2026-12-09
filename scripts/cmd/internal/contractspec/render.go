@@ -14,6 +14,14 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// OwnerClientRef 把 client 名规范为 platform.registry.clients.<name> 全路径 ID。
+func OwnerClientRef(name string) string {
+	if name == "" || strings.HasPrefix(name, "platform.registry.clients.") {
+		return name
+	}
+	return "platform.registry.clients." + name
+}
+
 // OwnerModuleRef 把模块名规范为 platform.registry.modules.<name> 全路径 ID。
 func OwnerModuleRef(name string) string {
 	if name == "" || strings.HasPrefix(name, "platform.registry.modules.") {
@@ -827,7 +835,7 @@ type methodArgScaffold struct {
 type flowFileScaffold struct {
 	ID            string                  `yaml:"id"`
 	Summary       string                  `yaml:"summary"`
-	OwnerModule   string                  `yaml:"owner_module"`
+	OwnerClient   string                  `yaml:"owner_client"`
 	SchemaVersion int                     `yaml:"schema_version"`
 	Stability     string                  `yaml:"stability"`
 	DoNot         []string                `yaml:"do_not"`
@@ -1033,6 +1041,7 @@ type httpOperationScaffold struct {
 type httpFileScaffold struct {
 	ID            string            `yaml:"id"`
 	Summary       string            `yaml:"summary"`
+	OwnerClient   string            `yaml:"owner_client"`
 	OwnerModule   string            `yaml:"owner_module"`
 	SchemaVersion int               `yaml:"schema_version"`
 	Stability     string            `yaml:"stability"`
@@ -1166,7 +1175,7 @@ func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
 		return nil, fmt.Errorf("RenderFlow: invalid name/module")
 	}
 	if err := requireSupported(s.Fields, map[string]bool{
-		"id": true, "summary": true, "owner_module": true, "schema_version": true,
+		"id": true, "summary": true, "owner_client": true, "schema_version": true,
 		"stability": true, "do_not": true, "info": true, "operations": true, "rules": true,
 	}, "feature.flows"); err != nil {
 		return nil, err
@@ -1238,7 +1247,7 @@ func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
 		Summary:       summary,
 		Stability:     scaffoldStability,
 		DoNot:         []string{"TODO: 流程级负向约束"},
-		OwnerModule:   OwnerModuleRef(module),
+		OwnerClient:   OwnerClientRef("admin"),
 		Info: flowInfoScaffold{
 			Clients:   []string{"platform.registry.clients.admin"},
 			Pages:     []string{"feature.pages." + name},
@@ -1416,7 +1425,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 	if strings.TrimSpace(summary) == "" {
 		return nil, fmt.Errorf("RenderHTTP: summary must not be empty")
 	}
-	if err := requireSupported(s.Fields, map[string]bool{"id": true, "summary": true, "owner_module": true, "schema_version": true, "stability": true, "do_not": true, "mount": true, "paths": true}, "cap.protocols.http"); err != nil {
+	if err := requireSupported(s.Fields, map[string]bool{"id": true, "summary": true, "owner_client": true, "owner_module": true, "schema_version": true, "stability": true, "do_not": true, "mount": true, "paths": true}, "cap.protocols.http"); err != nil {
 		return nil, err
 	}
 	if !strings.HasPrefix(service, "cap.services.") {
@@ -1471,6 +1480,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		SchemaVersion: intConst(s.Fields, "schema_version", 1),
 		ID:            fileID,
 		Summary:       summary,
+		OwnerClient:   OwnerClientRef("admin"),
 		Stability:     scaffoldStability,
 		DoNot:         []string{},
 		OwnerModule:   OwnerModuleRef(module),

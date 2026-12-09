@@ -9,6 +9,7 @@ import (
 type pageFileScaffold struct {
 	ID            string                        `yaml:"id"`
 	Summary       string                        `yaml:"summary"`
+	OwnerClient   string                        `yaml:"owner_client"`
 	SchemaVersion int                           `yaml:"schema_version"`
 	Stability     string                        `yaml:"stability"`
 	DoNot         []string                      `yaml:"do_not"`
@@ -218,7 +219,7 @@ func validatePageScaffoldInput(s *Schema, name, summary string) error {
 		return fmt.Errorf("RenderPage: summary must not be empty")
 	}
 	if err := requireSupported(s.Fields, map[string]bool{
-		"id": true, "summary": true, "schema_version": true, "stability": true,
+		"id": true, "summary": true, "owner_client": true, "schema_version": true, "stability": true,
 		"do_not": true, "info": true, "sources": true, "ui": true, "actions": true,
 	}, "feature.pages"); err != nil {
 		return err
@@ -390,6 +391,7 @@ func RenderPagePreset(s *Schema, preset, name, summary string, clients ...string
 		SchemaVersion: intConst(s.Fields, "schema_version", 1),
 		ID:            fileID,
 		Summary:       summary,
+		OwnerClient:   clients[0],
 		Stability:     scaffoldStability,
 		DoNot:         []string{fmt.Sprintf("TODO: %s 实例级负向约束", name)},
 		Info: pageInfoScaffold{

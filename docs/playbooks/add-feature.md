@@ -45,6 +45,7 @@ grep -n "<关键词>" contracts/features/flows/*.yaml contracts/features/pages/*
 ```yaml
 id: feature.pages.<page>
 summary: "页面标题"
+owner_client: platform.registry.clients.admin                 # 文件头归属 client；必须在 registry.clients 中登记
 stability: draft
 info:
   name: <page>                     # 必须等于文件 stem
@@ -191,6 +192,8 @@ dialog/drawer 打开与返回：
 
 ```yaml
 id: feature.flows.<feature>
+summary: "..."
+owner_client: platform.registry.clients.admin                 # 文件头归属 client；必须在 registry.clients 中登记
 info:
   clients: [ platform.registry.clients.admin ]                 # 必须等于全部 protocol 的 mount.clients，且各 protocol 一致
   pages: [feature.pages.<page>]    # 直接引用本 flow operation 的页面，双向校验
@@ -345,6 +348,9 @@ make gen-check
 - 错误码、字段、枚举、权限必须来自契约；不要自造字符串。
 - actions 的 loading/error 与 steps 按 `features/pages` 实现；每个 operations step 必须为该 operation 的全部错误给出 show 映射；页面不再声明 `states`、`views.state` 或静态 `visible/disabled/copy`。
 - 新增/调整 client↔module 归属时，同步 registry 内 `clients.<client>.modules` 与 `modules.<module>.clients` 两侧（name，不是全路径）；`contract-check` 报 `client-module-binding`。
+- 新增 page / flow / protocol 时，必须在对应 `clients.<client>` 的 `pages/flows/protocols` 中登记完整 ID；`client-inventory` 做双向校验，悬空或遗漏都会失败。
+- 新增 protocol / service / lifecycle / query / entity / table / enum 时，必须在对应 `modules.<module>` 的 `protocols/services/lifecycles/queries/entities/tables/enums` 中登记完整 ID；`module-inventory` 做双向校验，悬空或遗漏都会失败。协议同时登记到 client 与 module 两侧。
+- `feature.pages` / `feature.flows` / `cap.protocols.*` 文件头的 `owner_client` 必须是已登记 client，且属于该文件的 `info.clients` / `mount.clients`；`owner-client` 做硬校验。
 - 新增/移动代码目录时，同步 `platform.architecture.placement`：`apps.<app>.dirs` 登记目录，`modules.root` 的一级目录必须同步 `platform.registry.modules`；`scan: true` 目录由 `contract-check` 做目录级反向白名单，未登记的**子目录**直接失败（文件不逐个登记，`.gitkeep` / `.DS_Store` 等占位文件豁免）。
 - 生成页优先按 `feature.routes` 的 path 挂载（`:param` 自动解析为页面 `info.params`）；`/pages/<page>` 保留为调试入口。`PageShell` 消费 `pageMeta.actions[].steps` 的 operations/actions/broadcasts/views/when/providers、`pageMeta.inits`、`pageMeta.topics` 与生命周期钩子，以及触发点携带的 confirm 文案。
 - 页面场景由 Playwright runner 执行；元素定位使用槽位内 widget 的 `id`，实现侧映射为稳定 `data-testid`，禁止在契约里写 CSS 选择器。

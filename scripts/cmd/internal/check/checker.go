@@ -193,6 +193,8 @@ func (c *Checker) run() {
 	c.checkErrorFiles()
 	c.loadClients()
 	c.checkClientModules()
+	c.checkModuleInventory()
+	c.checkClientInventory()
 	c.checkProjectApps()
 	c.checkPlatformContracts()
 	c.checkRoles()
