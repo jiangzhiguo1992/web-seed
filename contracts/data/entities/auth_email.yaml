@@ -68,7 +68,7 @@ fields:
 validation:
   - id: domain_parts
     expr: "TLD == nil || Domain endsWith('.' + TLD)"
-    on_violation: platform.errors.AUTH_EMAIL_INVALID
+    on_violation: platform.errors.auth.AUTH_EMAIL_INVALID
     used_by:
       - cap.services.auth.services.bind_email.steps.email_parts
       - cap.services.auth.services.bind_email.steps.replace_email_parts

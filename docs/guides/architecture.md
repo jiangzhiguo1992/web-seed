@@ -228,7 +228,7 @@ data/tables/*.yaml ──> gen-db ──> PostgreSQL schema.sql + migrations/*.s
 
 capabilities/protocols/http/*.yaml + platform/protocol/http_conventions.components ──> gen-openapi ──> build/contracts/openapi/admin.yaml
 
-platform/errors/*.yaml ──> gen-errors ──> Go catalog / Web map / docs/contracts/generated/errors.md
+platform/errors/*.yaml + platform/protocol/http_conventions.error_codes + platform/i18n/*.yaml ──> gen-errors ──> Go catalog / Web map / docs/contracts/generated/errors.md
 
 capabilities/services/*.yaml ──> (P2) Go interface / usecase / handler
 capabilities/events/*.yaml ──> (P2) topic 常量 / payload 类型 / worker 注册表
@@ -398,7 +398,7 @@ apps:
 ### 5.2 错误处理
 
 - HTTP 层统一信封：成功 `{code: 0, msg: "ok", data: <resource>}`，错误 `{code: <biz_code>, msg, data: null}`；HTTP status 保留 4xx/5xx
-- `code` 取 `platform/errors/` 的整数 `biz_code`；成功码固定 0
+- `code` 取 `platform/protocol/http_conventions.error_codes` 的整数 `biz_code`；成功码固定 0
 - HTTP writer 只接受错误 code；wire 错误直接取 `status/biz_code/message`，internal 错误按 `maps_to` 输出并记录内部 code + cause
 - 认证使用 JWT：access/refresh 都通过响应体下发，客户端用 `Authorization: Bearer` 携带 access token；服务端不保存认证状态；token 表只存 JWT 哈希用于吊销/轮换/审计
 - 浏览器 JWT 存储：access JWT 只放内存；refresh JWT 放 `localStorage["web-seed.auth.refresh"]`（明确取舍，靠 CSP 降低 XSS）；登出时清空两者
@@ -448,7 +448,7 @@ src/
     ├── lib/         datetime / money / id / storage
     ├── composables/ usePermission / useQueryState
     ├── config/      运行时配置（zod 校验）
-    └── locales/     i18n 投影（源在 platform.i18n.strings）
+    └── locales/     i18n 投影（源在 platform.i18n）
 ```
 
 ### 6.2 约定

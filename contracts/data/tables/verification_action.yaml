@@ -71,25 +71,25 @@ columns:
 constraints:
   - id: ck_verification_action_result
     expr: "result IN (1, 2, 3, 4, 5)"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.COMMON_INTERNAL
     used_by:
       - data.queries.verification.queries.create_verification_action
 
   - id: ck_verification_action_input
     expr: "input_hash IS NOT NULL"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.COMMON_INTERNAL
     used_by:
       - data.queries.verification.queries.create_verification_action
 
   - id: ck_verification_action_status
     expr: "status = 0"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.COMMON_INTERNAL
     used_by:
       - data.queries.verification.queries.create_verification_action
 
   - id: ck_verification_action_no_soft_delete
     expr: "deleted_at IS NULL"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.COMMON_INTERNAL
     used_by:
       - data.queries.verification.queries.create_verification_action
 

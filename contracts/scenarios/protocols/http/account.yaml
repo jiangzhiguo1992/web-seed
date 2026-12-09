@@ -186,7 +186,7 @@ scenarios:
           path:
             id: 999
         then:
-          error: platform.errors.ACCOUNT_NOT_FOUND
+          error: platform.errors.account.ACCOUNT_NOT_FOUND
           response:
             status: 404
             body:
@@ -322,7 +322,7 @@ scenarios:
           body:
             reason: "spam"
         then:
-          error: platform.errors.ACCOUNT_ALREADY_DELETED
+          error: platform.errors.account.ACCOUNT_ALREADY_DELETED
           response:
             status: 409
             body:
@@ -387,7 +387,7 @@ scenarios:
           events:
             - cap.events.account.dispatches.notify_deleted
   - id: create_account_number_taken
-    summary: "cap.protocols.http.account.paths./admin.post 反向 platform.errors.ACCOUNT_NUMBER_TAKEN（结构性；runner 待实现）"
+    summary: "cap.protocols.http.account.paths./admin.post 反向 platform.errors.account.ACCOUNT_NUMBER_TAKEN（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -411,7 +411,7 @@ scenarios:
             nickname: "sample"
             user_id: "sample"
         then:
-          error: platform.errors.ACCOUNT_NUMBER_TAKEN
+          error: platform.errors.account.ACCOUNT_NUMBER_TAKEN
           response:
             status: 409
             body:
@@ -425,7 +425,7 @@ scenarios:
             unchanged: strict
 
   - id: create_account_nickname_invalid
-    summary: "cap.protocols.http.account.paths./admin.post 反向 platform.errors.ACCOUNT_NICKNAME_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.account.paths./admin.post 反向 platform.errors.account.ACCOUNT_NICKNAME_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -449,7 +449,7 @@ scenarios:
             nickname: ""
             user_id: "sample"
         then:
-          error: platform.errors.ACCOUNT_NICKNAME_INVALID
+          error: platform.errors.account.ACCOUNT_NICKNAME_INVALID
           response:
             status: 422
             body:
@@ -463,7 +463,7 @@ scenarios:
             unchanged: strict
 
   - id: create_account_number_invalid
-    summary: "cap.protocols.http.account.paths./admin.post 反向 platform.errors.ACCOUNT_NUMBER_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.account.paths./admin.post 反向 platform.errors.account.ACCOUNT_NUMBER_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -487,7 +487,7 @@ scenarios:
             nickname: "sample"
             user_id: "sample"
         then:
-          error: platform.errors.ACCOUNT_NUMBER_INVALID
+          error: platform.errors.account.ACCOUNT_NUMBER_INVALID
           response:
             status: 422
             body:
@@ -532,7 +532,7 @@ scenarios:
             unchanged: strict
 
   - id: update_account_not_found
-    summary: "cap.protocols.http.account.paths./admin/{id}.patch 反向 platform.errors.ACCOUNT_NOT_FOUND（结构性；runner 待实现）"
+    summary: "cap.protocols.http.account.paths./admin/{id}.patch 反向 platform.errors.account.ACCOUNT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -555,7 +555,7 @@ scenarios:
           body:
             nickname: "sample"
         then:
-          error: platform.errors.ACCOUNT_NOT_FOUND
+          error: platform.errors.account.ACCOUNT_NOT_FOUND
           response:
             status: 404
             body:
@@ -569,7 +569,7 @@ scenarios:
             unchanged: strict
 
   - id: update_account_already_deleted
-    summary: "cap.protocols.http.account.paths./admin/{id}.patch 反向 platform.errors.ACCOUNT_ALREADY_DELETED（结构性；runner 待实现）"
+    summary: "cap.protocols.http.account.paths./admin/{id}.patch 反向 platform.errors.account.ACCOUNT_ALREADY_DELETED（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -593,7 +593,7 @@ scenarios:
           body:
             nickname: "sample"
         then:
-          error: platform.errors.ACCOUNT_ALREADY_DELETED
+          error: platform.errors.account.ACCOUNT_ALREADY_DELETED
           response:
             status: 409
             body:
@@ -607,7 +607,7 @@ scenarios:
             unchanged: strict
 
   - id: update_account_nickname_invalid
-    summary: "cap.protocols.http.account.paths./admin/{id}.patch 反向 platform.errors.ACCOUNT_NICKNAME_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.account.paths./admin/{id}.patch 反向 platform.errors.account.ACCOUNT_NICKNAME_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -631,7 +631,7 @@ scenarios:
           body:
             nickname: ""
         then:
-          error: platform.errors.ACCOUNT_NICKNAME_INVALID
+          error: platform.errors.account.ACCOUNT_NICKNAME_INVALID
           response:
             status: 422
             body:
@@ -645,7 +645,7 @@ scenarios:
             unchanged: strict
 
   - id: delete_account_not_found
-    summary: "cap.protocols.http.account.paths./admin/{id}.delete 反向 platform.errors.ACCOUNT_NOT_FOUND（结构性；runner 待实现）"
+    summary: "cap.protocols.http.account.paths./admin/{id}.delete 反向 platform.errors.account.ACCOUNT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -676,7 +676,7 @@ scenarios:
           path:
             id: 1001
         then:
-          error: platform.errors.ACCOUNT_NOT_FOUND
+          error: platform.errors.account.ACCOUNT_NOT_FOUND
           response:
             status: 404
             body:
@@ -690,7 +690,7 @@ scenarios:
             unchanged: strict
 
   - id: delete_account_already_deleted
-    summary: "cap.protocols.http.account.paths./admin/{id}.delete 反向 platform.errors.ACCOUNT_ALREADY_DELETED（结构性；runner 待实现）"
+    summary: "cap.protocols.http.account.paths./admin/{id}.delete 反向 platform.errors.account.ACCOUNT_ALREADY_DELETED（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -722,7 +722,7 @@ scenarios:
           path:
             id: 1001
         then:
-          error: platform.errors.ACCOUNT_ALREADY_DELETED
+          error: platform.errors.account.ACCOUNT_ALREADY_DELETED
           response:
             status: 409
             body:
@@ -736,7 +736,7 @@ scenarios:
             unchanged: strict
 
   - id: delete_account_illegal_transition
-    summary: "cap.protocols.http.account.paths./admin/{id}.delete 反向 platform.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    summary: "cap.protocols.http.account.paths./admin/{id}.delete 反向 platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -768,7 +768,7 @@ scenarios:
           path:
             id: 1001
         then:
-          error: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+          error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
           response:
             status: 409
             body:
@@ -782,7 +782,7 @@ scenarios:
             unchanged: strict
 
   - id: activate_account_not_found
-    summary: "cap.protocols.http.account.paths./admin/{id}/activate.post 反向 platform.errors.ACCOUNT_NOT_FOUND（结构性；runner 待实现）"
+    summary: "cap.protocols.http.account.paths./admin/{id}/activate.post 反向 platform.errors.account.ACCOUNT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -803,7 +803,7 @@ scenarios:
           path:
             id: 1001
         then:
-          error: platform.errors.ACCOUNT_NOT_FOUND
+          error: platform.errors.account.ACCOUNT_NOT_FOUND
           response:
             status: 404
             body:
@@ -817,7 +817,7 @@ scenarios:
             unchanged: strict
 
   - id: activate_account_already_deleted
-    summary: "cap.protocols.http.account.paths./admin/{id}/activate.post 反向 platform.errors.ACCOUNT_ALREADY_DELETED（结构性；runner 待实现）"
+    summary: "cap.protocols.http.account.paths./admin/{id}/activate.post 反向 platform.errors.account.ACCOUNT_ALREADY_DELETED（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -839,7 +839,7 @@ scenarios:
           path:
             id: 1001
         then:
-          error: platform.errors.ACCOUNT_ALREADY_DELETED
+          error: platform.errors.account.ACCOUNT_ALREADY_DELETED
           response:
             status: 409
             body:
@@ -853,7 +853,7 @@ scenarios:
             unchanged: strict
 
   - id: activate_account_illegal_transition
-    summary: "cap.protocols.http.account.paths./admin/{id}/activate.post 反向 platform.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    summary: "cap.protocols.http.account.paths./admin/{id}/activate.post 反向 platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -875,7 +875,7 @@ scenarios:
           path:
             id: 1001
         then:
-          error: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+          error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
           response:
             status: 409
             body:
@@ -889,7 +889,7 @@ scenarios:
             unchanged: strict
 
   - id: suspend_account_not_found
-    summary: "cap.protocols.http.account.paths./admin/{id}/suspend.post 反向 platform.errors.ACCOUNT_NOT_FOUND（结构性；runner 待实现）"
+    summary: "cap.protocols.http.account.paths./admin/{id}/suspend.post 反向 platform.errors.account.ACCOUNT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -912,7 +912,7 @@ scenarios:
           body:
             reason: "sample"
         then:
-          error: platform.errors.ACCOUNT_NOT_FOUND
+          error: platform.errors.account.ACCOUNT_NOT_FOUND
           response:
             status: 404
             body:
@@ -926,7 +926,7 @@ scenarios:
             unchanged: strict
 
   - id: suspend_account_illegal_transition
-    summary: "cap.protocols.http.account.paths./admin/{id}/suspend.post 反向 platform.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    summary: "cap.protocols.http.account.paths./admin/{id}/suspend.post 反向 platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -950,7 +950,7 @@ scenarios:
           body:
             reason: "sample"
         then:
-          error: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+          error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
           response:
             status: 409
             body:

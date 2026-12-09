@@ -48,4 +48,4 @@ rate_limit_defaults:
   algorithm: sliding_window
   fail_open: false
   headers: [ Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset ]
-  error: platform.errors.COMMON_RATE_LIMITED
+  error: platform.errors.common.COMMON_RATE_LIMITED

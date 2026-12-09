@@ -195,7 +195,16 @@ entries:
   - { id: scenario.pages.auth, path: scenarios/pages/auth.yaml, summary: "认证页面验收场景", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
 
   # ---------- platform ----------
-  - { id: platform.i18n, path: platform/i18n/i18n.yaml, summary: "错误文案的 locale 目录与展示格式", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: platform.i18n.base, path: platform/i18n/_base.yaml, summary: "locale 策略与展示格式", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: platform.i18n.common, path: platform/i18n/common.yaml, summary: "通用错误文案", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: platform.i18n.account, path: platform/i18n/account.yaml, summary: "账号错误文案", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: platform.i18n.auth, path: platform/i18n/auth.yaml, summary: "认证错误文案", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: platform.i18n.system, path: platform/i18n/system.yaml, summary: "系统级运行时错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: platform.i18n.dictionary, path: platform/i18n/dictionary.yaml, summary: "字典基础数据错误文案", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: platform.i18n.attachment, path: platform/i18n/attachment.yaml, summary: "附件存储错误文案", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: platform.i18n.unit, path: platform/i18n/unit.yaml, summary: "计量单位错误文案", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: platform.i18n.audit, path: platform/i18n/audit.yaml, summary: "审计错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: platform.i18n.notification, path: platform/i18n/notification.yaml, summary: "通知错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
   - { id: platform.runtime.secrets, path: platform/runtime/secrets.yaml, summary: "密钥清单、轮换与消费方", consumers: [ api, ops ], enforcement: tested, stability: draft }
   - { id: platform.runtime.backup, path: platform/runtime/backup.yaml, summary: "备份目标、RPO/RTO 与恢复演练", consumers: [ ops ], enforcement: tested, stability: draft }
   - { id: platform.environments, path: platform/runtime/environments.yaml, summary: "环境清单与差异", consumers: [ ops, api, web/admin ], enforcement: tested, stability: draft }
@@ -204,10 +213,12 @@ entries:
   - { id: platform.errors.common, path: platform/errors/common.yaml, summary: "协议基线错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.account, path: platform/errors/account.yaml, summary: "账号错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.auth, path: platform/errors/auth.yaml, summary: "认证错误码（凭据、验证码与令牌）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: platform.errors.dictionary, path: platform/errors/dictionary.yaml, summary: "字典错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: platform.errors.attachment, path: platform/errors/attachment.yaml, summary: "附件错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: platform.errors.system, path: platform/errors/system.yaml, summary: "系统级运行时错误（INFRA_*）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
+  - { id: platform.errors.dictionary, path: platform/errors/dictionary.yaml, summary: "字典基础数据错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: platform.errors.attachment, path: platform/errors/attachment.yaml, summary: "附件存储错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.unit, path: platform/errors/unit.yaml, summary: "计量单位错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: platform.errors.infra, path: platform/errors/infra.yaml, summary: "运行时基础设施错误（仅后端）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
+  - { id: platform.errors.audit, path: platform/errors/audit.yaml, summary: "审计错误码（暂无）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
+  - { id: platform.errors.notification, path: platform/errors/notification.yaml, summary: "通知错误码（暂无）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
   - { id: platform.registry, path: platform/registry.yaml, summary: "终端与模块注册表", consumers: [ api, web/admin, worker, tools ], enforcement: tested, stability: draft }
   - { id: platform.architecture.components, path: platform/architecture/components.yaml, summary: "ui-kit 实际组件清单", consumers: [ web/admin, tools ], enforcement: tested, stability: draft }
   - { id: platform.http_conventions, path: platform/protocol/http_conventions.yaml, summary: "信封、分页、header、状态码与平台 HTTP 组件", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
@@ -268,7 +279,7 @@ enforcement_gates:
     scenario.pages: [ make gen-scenarios ]
     project: [ make gen-openapi ]
     platform.errors: [ make gen-errors ]
-    platform.http_conventions: [ make gen-openapi ]
+    platform.http_conventions: [ make gen-openapi, make gen-errors ]
     feature.widgets: [ make gen-widget-usage ]
   tested:
     platform.architecture.components: [ scripts/cmd/internal/check/platform_components_test.go ]

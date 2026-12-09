@@ -177,10 +177,7 @@ func buildProtocols(root string) ([]byte, []coverageEntry, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	biz, err := loadErrorBizCodes(root)
-	if err != nil {
-		return nil, nil, err
-	}
+	biz := loadErrorBizCodes(policy)
 	for code, status := range biz.status {
 		for id, info := range ops {
 			if !containsString(info.Codes, code) {
@@ -648,35 +645,13 @@ type errorBizCodes struct {
 	status map[string]int
 }
 
-func loadErrorBizCodes(root string) (errorBizCodes, error) {
+func loadErrorBizCodes(policy openapispec.HTTPPolicy) errorBizCodes {
 	out := errorBizCodes{code: map[string]int{}, status: map[string]int{}}
-	files, err := filepath.Glob(filepath.Join(root, "contracts/platform/errors/*.yaml"))
-	if err != nil {
-		return out, err
+	for id, mapping := range policy.ErrorCodes.Codes {
+		out.code[id] = mapping.BizCode
+		out.status[id] = mapping.Status
 	}
-	for _, file := range files {
-		if filepath.Base(file) == "_base.yaml" {
-			continue
-		}
-		doc, err := loadYAML(file)
-		if err != nil {
-			return out, err
-		}
-		for _, raw := range asList(doc["errors"]) {
-			item := asMap(raw)
-			code, _ := item["id"].(string)
-			if code == "" {
-				continue
-			}
-			if biz, ok := intValue(item["biz_code"]); ok {
-				out.code[code] = biz
-			}
-			if status, ok := intValue(item["status"]); ok {
-				out.status[code] = status
-			}
-		}
-	}
-	return out, nil
+	return out
 }
 
 func containsString(values []string, target string) bool {
@@ -838,10 +813,9 @@ func loadHTTPOps(root string, policy scenarioPolicy) (map[string]httpInfo, error
 					resp := asMap(rawResp)
 					for _, raw := range asList(resp["x-error-codes"]) {
 						code, _ := raw.(string)
-						short := strings.TrimPrefix(code, "platform.errors.")
-						if short != "" {
-							info.Codes = append(info.Codes, short)
-							info.CodeStatus[short] = n
+						if code != "" {
+							info.Codes = append(info.Codes, code)
+							info.CodeStatus[code] = n
 						}
 					}
 				}

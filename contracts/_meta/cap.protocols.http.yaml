@@ -147,7 +147,7 @@ fields:
                   - { name: description, type: _types.basics.string, required: true, description: "header 含义" }
                   - { name: multiple, type: _types.basics.boolean, required: false, default: false, description: "是否允许重复；如 Link" }
               - { name: msg, type: _types.basics.string, required: true, description: "响应默认消息" }
-              - { name: errors, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$', description: "业务错误 ID" }
+              - { name: errors, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$', description: "业务错误 ID" }
               - name: body
                 type: _types.structures.object
                 required: false

@@ -72,7 +72,7 @@ fields:
   - name: failure_error
     type: _types.basics.string
     required: true
-    pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$'
+    pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$'
     description: "失败时返回的协议错误"
   - name: redaction
     type: _types.structures.object

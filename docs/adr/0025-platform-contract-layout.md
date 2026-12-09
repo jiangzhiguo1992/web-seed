@@ -37,7 +37,7 @@ contracts/platform/
 ├── errors/                      # 错误词汇表（wire + internal）
 ├── security/                    # 权限、认证、入口、审计、会话
 ├── observability/               # 日志、指标、追踪、SLO
-├── i18n/i18n.yaml               # locale 与展示格式
+├── i18n/                        # _base.yaml + 按模块拆分的文案文件
 ├── architecture/
 ├── quality/quality.yaml         # 验证策略：覆盖率、必测项、CI jobs/gates
 ├── migrations/                  # 迁移策略（占位，契约待设计）
@@ -50,6 +50,7 @@ contracts/platform/
 - **registry**：新增 app / 模块 / 组件时一起改；三个文件都是"项目里有什么、谁拥有/消费"的注册表。不叫 `project`，避免与 `contracts/project.yaml` 混淆。
 - **runtime**：部署形态与环境变量变更时一起改；`environments.yaml` 与 `env.json` 必须同目录才能保证 `APP_ENV` 枚举与 environments 同步。
 - **errors**：失败语义变更时改；它同时服务 wire 与 internal，不属于单一协议，因此不放进 `protocol/`。
+  - 2026-12-09 更新：错误词汇仍留在 `errors/`；HTTP `biz_code/status` 与 `internal_fallback` 已迁入 `protocol/http_conventions.error_codes`。
 - **quality/quality.yaml**：验证策略是独立关注点，不属于 runtime，也不属于 environment；单文件先放独立目录，等真的拆 coverage/gates 再增文件。
 
 ## 身份与存储分离
@@ -66,7 +67,7 @@ contracts/platform/
 
 `contracts/_meta/` 保持扁平（`LoadSchemaByType` 只扫描 `contracts/_meta/*.yaml`）；不因为实例目录变化而重命名 meta 类型，也不把目录写进 ID。
 
-错误项的 ID 是例外：它从 `platform.errors.<file>.errors.<CODE>` 改为 `platform.errors.<CODE>`，因为旧 ID 把存储位置编码进了身份，与本节原则冲突；详见 ADR 0024。
+错误项的 ID 是 `platform.errors.<module>.<CODE>`：文件 stem 即模块，模块参与身份；`_base` 除外，非 `_base` 文件 stem 必须与 `platform.registry.modules` 一一对应；详见 ADR 0024。
 
 ## 后果
 

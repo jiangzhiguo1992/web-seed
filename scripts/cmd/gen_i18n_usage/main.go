@@ -1,4 +1,4 @@
-// gen_i18n_usage 扫描 contracts 中的 platform.i18n.strings.* 引用，
+// gen_i18n_usage 扫描 contracts 中的 platform.i18n.* 引用，
 // 写回 platform.i18n strings[].used_by（契约文件 ID + 次数）。
 //
 // 用法（在 scripts/cmd 下）：
@@ -44,7 +44,7 @@ func main() {
 		fail(err)
 	}
 	if changed {
-		fmt.Println("updated contracts/platform/i18n/i18n.yaml")
+		fmt.Println("updated contracts/platform/i18n/*.yaml")
 	} else {
 		fmt.Println("i18n usage: up to date")
 	}

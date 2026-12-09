@@ -62,18 +62,18 @@ actions:
         output:
           - { id: result, type: cap.services.dictionary.schemas.ImportResult, nullable: false, description: "导入结果" }
         errors:
-          - error: platform.errors.DICTIONARY_CODE_TAKEN
+          - error: platform.errors.dictionary.DICTIONARY_CODE_TAKEN
             show: inline
             description: "字典编码已被使用"
             sources:
               - feature.flows.dictionary.operations.import.steps.import
-          - error: platform.errors.DICTIONARY_INVALID
+          - error: platform.errors.dictionary.DICTIONARY_INVALID
             show: inline
             description: "字典字段不合法"
             sources:
               - feature.flows.dictionary.operations.import.steps.validateImportInput
               - feature.flows.dictionary.operations.import.steps.import
-          - error: platform.errors.DICTIONARY_PARENT_INVALID
+          - error: platform.errors.dictionary.DICTIONARY_PARENT_INVALID
             show: inline
             description: "父节点不存在或不可用"
             sources:

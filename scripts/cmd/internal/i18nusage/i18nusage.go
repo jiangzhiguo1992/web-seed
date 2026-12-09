@@ -1,5 +1,5 @@
-// Package i18nusage 扫描 contracts 中的 platform.i18n.strings.* 引用，
-// 计算每个文案的 used_by（契约文件 ID + 引用次数）。
+// Package i18nusage 扫描 contracts 中的 platform.i18n.* 引用，
+// 计算每个文案的 used_by（契约文件 ID + 引用次数），并读取按业务域拆分的文案目录。
 package i18nusage
 
 import (
@@ -20,11 +20,19 @@ type Ref struct {
 	Count int    `yaml:"count"`
 }
 
-var refRe = regexp.MustCompile(`platform\.i18n\.strings\.([a-z][a-z0-9_.]*)`)
+// Catalog 是 platform.i18n 的合并视图：locale 策略与全部文案。
+type Catalog struct {
+	DefaultLocale string
+	Locales       []string
+	Texts         map[string]map[string]string
+}
+
+var refRe = regexp.MustCompile(`platform\.i18n\.([a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*)`)
 
 // Scan 返回 string id -> 引用契约列表（按 id 排序）。
 func Scan(root string) (map[string][]Ref, error) {
 	raw := map[string]map[string]int{}
+	i18nDir := filepath.Join(root, "contracts/platform/i18n")
 	err := filepath.WalkDir(filepath.Join(root, "contracts"), func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -34,12 +42,12 @@ func Scan(root string) (map[string][]Ref, error) {
 			case "_meta", "generated":
 				return fs.SkipDir
 			}
+			if filepath.Clean(path) == filepath.Clean(i18nDir) {
+				return fs.SkipDir
+			}
 			return nil
 		}
 		if filepath.Ext(path) != ".yaml" {
-			return nil
-		}
-		if filepath.ToSlash(path) == filepath.ToSlash(filepath.Join(root, "contracts/platform/i18n/i18n.yaml")) {
 			return nil
 		}
 		b, err := os.ReadFile(path)
@@ -60,6 +68,7 @@ func Scan(root string) (map[string][]Ref, error) {
 				if key == "" {
 					continue
 				}
+				key = "platform.i18n." + key
 				if raw[key] == nil {
 					raw[key] = map[string]int{}
 				}
@@ -83,35 +92,115 @@ func Scan(root string) (map[string][]Ref, error) {
 	return out, nil
 }
 
-// Check 比较 contracts 中的实际引用与 i18n.yaml 的 used_by，返回漂移描述。
+// Load 读取 _base.yaml 的 locale 策略与全部业务文件的文案。
+func Load(root string) (Catalog, error) {
+	catalog := Catalog{Texts: map[string]map[string]string{}}
+	basePath := filepath.Join(root, "contracts/platform/i18n/_base.yaml")
+	b, err := os.ReadFile(basePath)
+	if os.IsNotExist(err) {
+		return catalog, nil
+	}
+	if err != nil {
+		return Catalog{}, err
+	}
+	var base struct {
+		DefaultLocale string   `yaml:"default_locale"`
+		Locales       []string `yaml:"locales"`
+	}
+	if err := yaml.Unmarshal(b, &base); err != nil {
+		return Catalog{}, fmt.Errorf("%s: %w", basePath, err)
+	}
+	catalog.DefaultLocale = base.DefaultLocale
+	catalog.Locales = base.Locales
+	files, err := StringFiles(root)
+	if err != nil {
+		return Catalog{}, err
+	}
+	for _, file := range files {
+		var doc struct {
+			Strings []struct {
+				ID    string `yaml:"id"`
+				Texts []struct {
+					Locale string `yaml:"locale"`
+					Text   string `yaml:"text"`
+				} `yaml:"texts"`
+			} `yaml:"strings"`
+		}
+		b, err := os.ReadFile(file)
+		if err != nil {
+			return Catalog{}, err
+		}
+		if err := yaml.Unmarshal(b, &doc); err != nil {
+			return Catalog{}, fmt.Errorf("%s: %w", file, err)
+		}
+		stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+		for _, item := range doc.Strings {
+			texts := map[string]string{}
+			for _, text := range item.Texts {
+				if text.Locale != "" {
+					texts[text.Locale] = text.Text
+				}
+			}
+			catalog.Texts["platform.i18n."+stem+"."+item.ID] = texts
+		}
+	}
+	return catalog, nil
+}
+
+// StringFiles 返回除 _base.yaml 外的文案文件。
+func StringFiles(root string) ([]string, error) {
+	files, err := filepath.Glob(filepath.Join(root, "contracts/platform/i18n/*.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(files))
+	for _, file := range files {
+		if filepath.Base(file) == "_base.yaml" {
+			continue
+		}
+		out = append(out, file)
+	}
+	sort.Strings(out)
+	return out, nil
+}
+
+// Check 比较 contracts 中的实际引用与各文案文件的 used_by，返回漂移描述。
 func Check(root string) ([]string, error) {
 	usage, err := Scan(root)
 	if err != nil {
 		return nil, err
 	}
-	var doc struct {
-		Strings []struct {
-			ID     string `yaml:"id"`
-			UsedBy []Ref  `yaml:"used_by"`
-		} `yaml:"strings"`
-	}
-	b, err := os.ReadFile(filepath.Join(root, "contracts/platform/i18n/i18n.yaml"))
+	files, err := StringFiles(root)
 	if err != nil {
-		return nil, err
-	}
-	if err := yaml.Unmarshal(b, &doc); err != nil {
 		return nil, err
 	}
 	var drift []string
 	seen := map[string]bool{}
-	for _, item := range doc.Strings {
-		seen[item.ID] = true
-		want := usage[item.ID]
-		if len(want) == 0 {
-			drift = append(drift, fmt.Sprintf("%s: has no references", item.ID))
+	for _, file := range files {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			return nil, err
 		}
-		if !sameRefs(item.UsedBy, want) {
-			drift = append(drift, fmt.Sprintf("%s: used_by must be %v, got %v", item.ID, want, item.UsedBy))
+		var doc struct {
+			Strings []struct {
+				ID     string `yaml:"id"`
+				UsedBy []Ref  `yaml:"used_by"`
+			} `yaml:"strings"`
+		}
+		if err := yaml.Unmarshal(b, &doc); err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
+		stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+		for _, item := range doc.Strings {
+			full := "platform.i18n." + stem + "." + item.ID
+			seen[full] = true
+			want := usage[full]
+			if len(want) == 0 {
+				drift = append(drift, fmt.Sprintf("%s: has no references", full))
+			}
+			if !sameRefs(item.UsedBy, want) {
+				drift = append(drift, fmt.Sprintf("%s: used_by must be %v, got %v", full, want, item.UsedBy))
+			}
 		}
 	}
 	for id := range usage {
@@ -123,13 +212,29 @@ func Check(root string) ([]string, error) {
 	return drift, nil
 }
 
-// Sync 把扫描结果写回 i18n.yaml 的 strings[].used_by；返回是否有改动。
+// Sync 把扫描结果写回各文案文件的 strings[].used_by；返回是否有改动。
 func Sync(root string) (bool, error) {
 	usage, err := Scan(root)
 	if err != nil {
 		return false, err
 	}
-	path := filepath.Join(root, "contracts/platform/i18n/i18n.yaml")
+	files, err := StringFiles(root)
+	if err != nil {
+		return false, err
+	}
+	changed := false
+	for _, file := range files {
+		ok, err := syncFile(file, usage)
+		if err != nil {
+			return false, err
+		}
+		changed = changed || ok
+	}
+	return changed, nil
+}
+
+// syncFile 更新单个文案文件的 used_by 块。
+func syncFile(path string, usage map[string][]Ref) (bool, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return false, err
@@ -137,6 +242,9 @@ func Sync(root string) (bool, error) {
 	lines := strings.Split(string(b), "\n")
 	start := -1
 	for i, line := range lines {
+		if line == "strings: []" {
+			return false, nil
+		}
 		if line == "strings:" {
 			start = i
 			break
@@ -145,6 +253,7 @@ func Sync(root string) (bool, error) {
 	if start < 0 {
 		return false, fmt.Errorf("%s: strings: not found", path)
 	}
+	stem := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 	type entry struct {
 		start int
 		id    string
@@ -166,9 +275,10 @@ func Sync(root string) (bool, error) {
 		for bodyEnd > e.start && strings.TrimSpace(lines[bodyEnd-1]) == "" {
 			bodyEnd--
 		}
-		refs := usage[e.id]
+		full := "platform.i18n." + stem + "." + e.id
+		refs := usage[full]
 		if len(refs) == 0 {
-			return false, fmt.Errorf("string %s has no references", e.id)
+			return false, fmt.Errorf("string %s has no references", full)
 		}
 		block := []string{"    used_by:"}
 		for _, ref := range refs {

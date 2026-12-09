@@ -3,6 +3,9 @@
 //   - apps/api/internal/generated/errors_gen.go
 //   - apps/web/admin/src/generated/errors.ts
 //
+// HTTP code 映射来自 contracts/platform/protocol/http_conventions.yaml，
+// 文案来自 contracts/platform/i18n/*.yaml。
+//
 // 用法（在 scripts/cmd 下）：
 //
 //	go run ./gen_errors -root ../..
@@ -19,31 +22,41 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
+	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 	"gopkg.in/yaml.v3"
 )
 
 type wireEntry struct {
-	Code      string `yaml:"id"`
-	BizCode   int    `yaml:"biz_code"`
-	Status    int    `yaml:"status"`
-	Retryable bool   `yaml:"retryable"`
-	I18n      string `yaml:"i18n"`
-	Message   string `yaml:"message"`
+	Module  string
+	Code    string
+	BizCode int
+	Status  int
+	I18n    string
+	Message string
 }
 
 type internalEntry struct {
-	Code      string `yaml:"id"`
-	Retryable bool   `yaml:"retryable"`
-	LogLevel  string `yaml:"log_level"`
-	Message   string `yaml:"message"`
-	MapsTo    string `yaml:"maps_to"`
+	Module   string
+	Code     string
+	LogLevel string
+	Message  string
+	MapsTo   string
+}
+
+type errorEntry struct {
+	Code     string `yaml:"id"`
+	Exposure string `yaml:"exposure"`
+	I18n     string `yaml:"i18n"`
+	LogLevel string `yaml:"log_level"`
+	Message  string `yaml:"message"`
+	MapsTo   string `yaml:"maps_to"`
 }
 
 type errorFile struct {
-	ID             string          `yaml:"id"`
-	Summary        string          `yaml:"summary"`
-	Errors         []wireEntry     `yaml:"errors"`
-	InternalErrors []internalEntry `yaml:"internal_errors"`
+	ID      string       `yaml:"id"`
+	Summary string       `yaml:"summary"`
+	Errors  []errorEntry `yaml:"errors"`
 }
 
 func main() {
@@ -89,6 +102,14 @@ func main() {
 }
 
 func load(root string) ([]wireEntry, []internalEntry, error) {
+	policy, err := openapispec.LoadHTTPPolicy(root)
+	if err != nil {
+		return nil, nil, err
+	}
+	catalog, err := i18nusage.Load(root)
+	if err != nil {
+		return nil, nil, err
+	}
 	dir := filepath.Join(root, "contracts/platform/errors")
 	files, err := filepath.Glob(filepath.Join(dir, "*.yaml"))
 	if err != nil {
@@ -112,6 +133,7 @@ func load(root string) ([]wireEntry, []internalEntry, error) {
 		if err := yaml.Unmarshal(b, &doc); err != nil {
 			return nil, nil, fmt.Errorf("%s: %w", file, err)
 		}
+		module := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
 		for _, entry := range doc.Errors {
 			if entry.Code == "" {
 				continue
@@ -120,17 +142,36 @@ func load(root string) ([]wireEntry, []internalEntry, error) {
 				return nil, nil, fmt.Errorf("%s: duplicate error code %s", file, entry.Code)
 			}
 			seen[entry.Code] = true
-			wire = append(wire, entry)
-		}
-		for _, entry := range doc.InternalErrors {
-			if entry.Code == "" {
-				continue
+			switch entry.Exposure {
+			case "wire":
+				full := contractid.ErrorID(module, entry.Code)
+				mapping, ok := policy.ErrorCodes.Codes[full]
+				if !ok {
+					return nil, nil, fmt.Errorf("%s: wire error %s has no error_codes.codes entry", file, full)
+				}
+				message := catalog.Texts[entry.I18n][catalog.DefaultLocale]
+				if message == "" {
+					return nil, nil, fmt.Errorf("%s: wire error %s i18n %s has no default-locale text", file, full, entry.I18n)
+				}
+				wire = append(wire, wireEntry{
+					Module:  module,
+					Code:    entry.Code,
+					BizCode: mapping.BizCode,
+					Status:  mapping.Status,
+					I18n:    entry.I18n,
+					Message: message,
+				})
+			case "internal":
+				internal = append(internal, internalEntry{
+					Module:   module,
+					Code:     entry.Code,
+					LogLevel: entry.LogLevel,
+					Message:  entry.Message,
+					MapsTo:   entry.MapsTo,
+				})
+			default:
+				return nil, nil, fmt.Errorf("%s: error %s has unknown exposure %q", file, entry.Code, entry.Exposure)
 			}
-			if seen[entry.Code] {
-				return nil, nil, fmt.Errorf("%s: duplicate error code %s", file, entry.Code)
-			}
-			seen[entry.Code] = true
-			internal = append(internal, entry)
 		}
 	}
 	sort.Slice(wire, func(i, j int) bool {
@@ -140,81 +181,33 @@ func load(root string) ([]wireEntry, []internalEntry, error) {
 		return wire[i].BizCode < wire[j].BizCode
 	})
 	sort.Slice(internal, func(i, j int) bool { return internal[i].Code < internal[j].Code })
-	messages, err := loadMessages(root)
-	if err != nil {
-		return nil, nil, err
-	}
-	for i := range wire {
-		short := strings.TrimPrefix(wire[i].I18n, "platform.i18n.strings.")
-		msg, ok := messages[short]
-		if !ok {
-			return nil, nil, fmt.Errorf("%s: i18n %s is missing from platform.i18n.strings", wire[i].Code, wire[i].I18n)
-		}
-		wire[i].I18n = short
-		wire[i].Message = msg
-	}
-
 	return wire, internal, nil
-}
-
-// loadMessages 读取 platform.i18n.strings 的默认 locale 文案。
-func loadMessages(root string) (map[string]string, error) {
-	b, err := os.ReadFile(filepath.Join(root, "contracts/platform/i18n/i18n.yaml"))
-	if err != nil {
-		return nil, err
-	}
-	var doc struct {
-		DefaultLocale string `yaml:"default_locale"`
-		Strings       []struct {
-			ID    string `yaml:"id"`
-			Texts []struct {
-				Locale string `yaml:"locale"`
-				Text   string `yaml:"text"`
-			} `yaml:"texts"`
-		} `yaml:"strings"`
-	}
-	if err := yaml.Unmarshal(b, &doc); err != nil {
-		return nil, err
-	}
-	defaultLocale := doc.DefaultLocale
-	if defaultLocale == "" {
-		defaultLocale = "zh-CN"
-	}
-	out := map[string]string{}
-	for _, item := range doc.Strings {
-		for _, text := range item.Texts {
-			if text.Locale == defaultLocale {
-				out[item.ID] = text.Text
-			}
-		}
-	}
-	return out, nil
 }
 
 func renderMarkdown(wire []wireEntry, internal []internalEntry) string {
 	var b strings.Builder
 	b.WriteString("# 错误码\n\n")
-	b.WriteString("> 本文件由 `contracts/platform/errors/*.yaml` 生成，禁止手改。生成命令：`make gen-errors`。\n\n")
+	b.WriteString("> 本文件由 `contracts/platform/errors/*.yaml` + `platform/protocol/http_conventions.yaml.error_codes` + `platform/i18n/*.yaml` 生成，禁止手改。生成命令：`make gen-errors`。\n\n")
 	b.WriteString("**ID**: `platform.errors`\n\n")
 	b.WriteString("## 协议可见错误\n\n")
-	b.WriteString("| code | biz_code | status | retryable | i18n | message |\n")
-	b.WriteString("|---|---|---|---|---|---|\n")
+	b.WriteString("| code | biz_code | status | i18n | message |\n")
+	b.WriteString("|---|---|---|---|---|\n")
 	for _, e := range wire {
-		fmt.Fprintf(&b, "| `%s` | %d | %d | %t | `%s` | %s |\n", contractid.ErrorID(e.Code), e.BizCode, e.Status, e.Retryable, e.I18n, escape(e.Message))
+		fmt.Fprintf(&b, "| `%s` | %d | %d | `%s` | %s |\n", contractid.ErrorID(e.Module, e.Code), e.BizCode, e.Status, e.I18n, escape(e.Message))
 	}
 	b.WriteString("\n## 仅后端错误\n\n")
 	b.WriteString("以下错误不会进入协议响应；边界按 `maps_to` 映射到协议基线，并记录内部 code 与 cause。\n\n")
-	b.WriteString("| code | retryable | log_level | maps_to | message |\n")
-	b.WriteString("|---|---|---|---|---|\n")
+	b.WriteString("| code | log_level | maps_to | message |\n")
+	b.WriteString("|---|---|---|---|\n")
 	for _, e := range internal {
-		fmt.Fprintf(&b, "| `%s` | %t | %s | `%s` | %s |\n", contractid.ErrorID(e.Code), e.Retryable, e.LogLevel, e.MapsTo, escape(e.Message))
+		fmt.Fprintf(&b, "| `%s` | %s | `%s` | %s |\n", contractid.ErrorID(e.Module, e.Code), e.LogLevel, e.MapsTo, escape(e.Message))
 	}
 	return b.String()
 }
 
 func renderGo(wire []wireEntry, internal []internalEntry) string {
 	var b strings.Builder
-	b.WriteString("// Code generated by gen-errors from contracts/platform/errors/*.yaml; DO NOT EDIT.\n")
+	b.WriteString("// Code generated by gen-errors from contracts/platform/errors/*.yaml and platform/protocol/http_conventions.yaml; DO NOT EDIT.\n")
 	b.WriteString("package generated\n\n")
 	b.WriteString("// ErrorClass 区分协议可见错误与仅后端错误。\n")
 	b.WriteString("type ErrorClass string\n\n")
@@ -227,7 +220,6 @@ func renderGo(wire []wireEntry, internal []internalEntry) string {
 	b.WriteString("\tClass     ErrorClass\n")
 	b.WriteString("\tBizCode   int\n")
 	b.WriteString("\tStatus    int\n")
-	b.WriteString("\tRetryable bool\n")
 	b.WriteString("\tI18n      string\n")
 	b.WriteString("\tMessage   string\n")
 	b.WriteString("\tMapsTo    string\n")
@@ -235,21 +227,21 @@ func renderGo(wire []wireEntry, internal []internalEntry) string {
 	b.WriteString("}\n\n")
 	b.WriteString("const (\n")
 	for _, e := range wire {
-		fmt.Fprintf(&b, "\t%s = %q\n", goName(e.Code), contractid.ErrorID(e.Code))
+		fmt.Fprintf(&b, "\t%s = %q\n", goName(e.Code), contractid.ErrorID(e.Module, e.Code))
 	}
 	for _, e := range internal {
-		fmt.Fprintf(&b, "\t%s = %q\n", goName(e.Code), contractid.ErrorID(e.Code))
+		fmt.Fprintf(&b, "\t%s = %q\n", goName(e.Code), contractid.ErrorID(e.Module, e.Code))
 	}
 	b.WriteString(")\n\n")
-	b.WriteString("// ErrorCatalog 以 platform.errors.<CODE> 为键索引完整错误目录。\n")
+	b.WriteString("// ErrorCatalog 以 platform.errors.<module>.<CODE> 为键索引完整错误目录。\n")
 	b.WriteString("var ErrorCatalog = map[string]ErrorCode{\n")
 	for _, e := range wire {
-		fmt.Fprintf(&b, "\t%s: {Class: ClassWire, BizCode: %d, Status: %d, Retryable: %t, I18n: %q, Message: %q},\n",
-			goName(e.Code), e.BizCode, e.Status, e.Retryable, e.I18n, e.Message)
+		fmt.Fprintf(&b, "\t%s: {Class: ClassWire, BizCode: %d, Status: %d, I18n: %q, Message: %q},\n",
+			goName(e.Code), e.BizCode, e.Status, e.I18n, e.Message)
 	}
 	for _, e := range internal {
-		fmt.Fprintf(&b, "\t%s: {Class: ClassInternal, Retryable: %t, Message: %q, MapsTo: %q, LogLevel: %q},\n",
-			goName(e.Code), e.Retryable, e.Message, e.MapsTo, e.LogLevel)
+		fmt.Fprintf(&b, "\t%s: {Class: ClassInternal, Message: %q, MapsTo: %q, LogLevel: %q},\n",
+			goName(e.Code), e.Message, e.MapsTo, e.LogLevel)
 	}
 	b.WriteString("}\n\n")
 	b.WriteString("// LookupError 返回错误目录项。\n")
@@ -266,24 +258,23 @@ func renderGo(wire []wireEntry, internal []internalEntry) string {
 
 func renderTS(wire []wireEntry) string {
 	var b strings.Builder
-	b.WriteString("// Code generated by gen-errors from contracts/platform/errors/*.yaml; DO NOT EDIT.\n\n")
+	b.WriteString("// Code generated by gen-errors from contracts/platform/errors/*.yaml and platform/protocol/http_conventions.yaml; DO NOT EDIT.\n\n")
 	b.WriteString("export type ApiError = {\n")
 	b.WriteString("  code: string\n")
 	b.WriteString("  bizCode: number\n")
 	b.WriteString("  i18n: string\n")
 	b.WriteString("  message: string\n")
-	b.WriteString("  retryable: boolean\n")
 	b.WriteString("}\n\n")
 	b.WriteString("export const apiErrorsByBizCode: Record<number, ApiError> = {\n")
 	for _, e := range wire {
-		fmt.Fprintf(&b, "  %d: { code: %q, bizCode: %d, i18n: %q, message: %q, retryable: %t },\n",
-			e.BizCode, contractid.ErrorID(e.Code), e.BizCode, e.I18n, e.Message, e.Retryable)
+		fmt.Fprintf(&b, "  %d: { code: %q, bizCode: %d, i18n: %q, message: %q },\n",
+			e.BizCode, contractid.ErrorID(e.Module, e.Code), e.BizCode, e.I18n, e.Message)
 	}
 	b.WriteString("}\n\n")
 	b.WriteString("export const apiErrorsByCode: Record<string, ApiError> = {\n")
 	for _, e := range wire {
-		fmt.Fprintf(&b, "  %q: { code: %q, bizCode: %d, i18n: %q, message: %q, retryable: %t },\n",
-			contractid.ErrorID(e.Code), contractid.ErrorID(e.Code), e.BizCode, e.I18n, e.Message, e.Retryable)
+		fmt.Fprintf(&b, "  %q: { code: %q, bizCode: %d, i18n: %q, message: %q },\n",
+			contractid.ErrorID(e.Module, e.Code), contractid.ErrorID(e.Module, e.Code), e.BizCode, e.I18n, e.Message)
 	}
 	b.WriteString("}\n\n")
 	b.WriteString("export function apiError(code: string | undefined): ApiError | undefined {\n")

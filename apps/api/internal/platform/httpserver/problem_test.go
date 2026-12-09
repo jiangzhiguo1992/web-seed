@@ -190,7 +190,7 @@ func TestProblemForCode(t *testing.T) {
 		{"wire", generated.AccountNotFound, 2001, 404, "", true},
 		{"common", generated.CommonUnauthorized, 1002, 401, "", true},
 		{"internal maps to unavailable", generated.InfraDbNotConfigured, 1010, http.StatusServiceUnavailable, generated.InfraDbNotConfigured, true},
-		{"unknown falls back", "platform.errors.NOT_REGISTERED", 1007, 500, "", false},
+		{"unknown falls back", "platform.errors.common.NOT_REGISTERED", 1007, 500, "", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

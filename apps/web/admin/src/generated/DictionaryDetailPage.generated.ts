@@ -240,7 +240,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.DICTIONARY_HAS_CHILDREN",
+              "error": "platform.errors.dictionary.DICTIONARY_HAS_CHILDREN",
               "show": "inline",
               "description": "字典存在子节点，不能删除",
               "sources": [
@@ -248,7 +248,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.DICTIONARY_NOT_FOUND",
+              "error": "platform.errors.dictionary.DICTIONARY_NOT_FOUND",
               "show": "alert",
               "description": "字典不存在",
               "sources": [
@@ -380,7 +380,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.DICTIONARY_NOT_FOUND",
+              "error": "platform.errors.dictionary.DICTIONARY_NOT_FOUND",
               "show": "alert",
               "description": "字典不存在",
               "sources": [
@@ -438,7 +438,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.DICTIONARY_NOT_FOUND",
+              "error": "platform.errors.dictionary.DICTIONARY_NOT_FOUND",
               "show": "alert",
               "description": "字典不存在",
               "sources": [
@@ -446,7 +446,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.DICTIONARY_PARENT_INVALID",
+              "error": "platform.errors.dictionary.DICTIONARY_PARENT_INVALID",
               "show": "field",
               "description": "父节点不存在或不可用",
               "sources": [
@@ -524,7 +524,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.DICTIONARY_ILLEGAL_TRANSITION",
+              "error": "platform.errors.dictionary.DICTIONARY_ILLEGAL_TRANSITION",
               "show": "inline",
               "description": "当前状态不允许该操作",
               "sources": [
@@ -532,7 +532,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.DICTIONARY_NOT_FOUND",
+              "error": "platform.errors.dictionary.DICTIONARY_NOT_FOUND",
               "show": "alert",
               "description": "字典不存在",
               "sources": [
@@ -654,7 +654,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.DICTIONARY_INVALID",
+              "error": "platform.errors.dictionary.DICTIONARY_INVALID",
               "show": "field",
               "description": "字典字段不合法",
               "sources": [
@@ -664,7 +664,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.DICTIONARY_NOT_FOUND",
+              "error": "platform.errors.dictionary.DICTIONARY_NOT_FOUND",
               "show": "alert",
               "description": "字典不存在",
               "sources": [

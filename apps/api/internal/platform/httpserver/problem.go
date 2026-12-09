@@ -13,7 +13,7 @@ import (
 // Problem 是 contracts/platform/protocol/http_conventions.yaml 的 ApiErrorResponse 实现。
 //
 // 错误信封固定为 {code, msg, data}；HTTP status 只写响应行，不进入 body。
-// 业务错误码映射表见 contracts/platform/errors/。
+// 业务错误码映射表见 contracts/platform/protocol/http_conventions.yaml 的 error_codes。
 type Problem struct {
 	Code    int    `json:"code"`
 	Message string `json:"msg"`

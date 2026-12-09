@@ -1,20 +1,19 @@
-# 账号域错误码；internal_errors 仅后端使用。
+# 账号错误码。
+
 id: platform.errors.account
 summary: "账号错误码"
+owner_module: account
 schema_version: 1
 stability: draft
 do_not:
   - "账号错误与认证错误分开，不要把认证失败塞进 ACCOUNT_*"
-module: account
 
 errors:
-  - { id: ACCOUNT_NOT_FOUND, biz_code: 2001, status: 404, retryable: false, i18n: platform.i18n.strings.account.not_found, used_by: [ "cap.protocols.http.account.paths./admin/{id}.delete", "cap.protocols.http.account.paths./admin/{id}.get", "cap.protocols.http.account.paths./admin/{id}.patch", "cap.protocols.http.account.paths./admin/{id}/activate.post", "cap.protocols.http.account.paths./admin/{id}/suspend.post" ] }
-  - { id: ACCOUNT_NUMBER_TAKEN, biz_code: 2002, status: 409, retryable: false, i18n: platform.i18n.strings.account.number_taken, used_by: [ cap.protocols.http.account.paths./admin.post ] }
-  - { id: ACCOUNT_NUMBER_INVALID, biz_code: 2003, status: 422, retryable: false, i18n: platform.i18n.strings.account.number_invalid, used_by: [ cap.protocols.http.account.paths./admin.post ] }
-  - { id: ACCOUNT_NICKNAME_INVALID, biz_code: 2004, status: 422, retryable: false, i18n: platform.i18n.strings.account.nickname_invalid, used_by: [ cap.protocols.http.account.paths./admin.post, "cap.protocols.http.account.paths./admin/{id}.patch" ] }
-  - { id: ACCOUNT_SUSPENDED, biz_code: 2005, status: 403, retryable: false, i18n: platform.i18n.strings.account.suspended, used_by: [ cap.protocols.http.auth.paths./bind/email.post, cap.protocols.http.auth.paths./bind/password.post, cap.protocols.http.auth.paths./bind/phone.post, cap.protocols.http.auth.paths./login.post ] }
-  - { id: ACCOUNT_ILLEGAL_TRANSITION, biz_code: 2006, status: 409, retryable: false, i18n: platform.i18n.strings.account.illegal_transition, used_by: [ "cap.protocols.http.account.paths./admin/{id}.delete", "cap.protocols.http.account.paths./admin/{id}/activate.post", "cap.protocols.http.account.paths./admin/{id}/suspend.post", cap.protocols.http.auth.paths./bind/email.post, cap.protocols.http.auth.paths./bind/password.post, cap.protocols.http.auth.paths./bind/phone.post, cap.protocols.http.auth.paths./verification/verify.post ] }
-  - { id: ACCOUNT_ALREADY_DELETED, biz_code: 2007, status: 409, retryable: false, i18n: platform.i18n.strings.account.already_deleted, used_by: [ "cap.protocols.http.account.paths./admin/{id}.delete", "cap.protocols.http.account.paths./admin/{id}.patch", "cap.protocols.http.account.paths./admin/{id}/activate.post", "cap.protocols.http.account.paths./admin/{id}/suspend.post", cap.protocols.http.auth.paths./bind/email.post, cap.protocols.http.auth.paths./bind/password.post, cap.protocols.http.auth.paths./bind/phone.post ] }
-
-internal_errors:
-  - { id: ACCOUNT_NOTIFIER_UNAVAILABLE, retryable: true, log_level: error, message: "Account deletion notifier unavailable", maps_to: platform.errors.COMMON_UNAVAILABLE }
+  - { id: ACCOUNT_NOT_FOUND, exposure: wire, i18n: platform.i18n.account.not_found, used_by: [ { id: "cap.protocols.http.account.paths./admin/{id}.delete", count: 1 }, { id: "cap.protocols.http.account.paths./admin/{id}.get", count: 1 }, { id: "cap.protocols.http.account.paths./admin/{id}.patch", count: 1 }, { id: "cap.protocols.http.account.paths./admin/{id}/activate.post", count: 1 }, { id: "cap.protocols.http.account.paths./admin/{id}/suspend.post", count: 1 } ] }
+  - { id: ACCOUNT_NUMBER_TAKEN, exposure: wire, i18n: platform.i18n.account.number_taken, used_by: [ { id: cap.protocols.http.account.paths./admin.post, count: 1 } ] }
+  - { id: ACCOUNT_NUMBER_INVALID, exposure: wire, i18n: platform.i18n.account.number_invalid, used_by: [ { id: cap.protocols.http.account.paths./admin.post, count: 1 } ] }
+  - { id: ACCOUNT_NICKNAME_INVALID, exposure: wire, i18n: platform.i18n.account.nickname_invalid, used_by: [ { id: cap.protocols.http.account.paths./admin.post, count: 1 }, { id: "cap.protocols.http.account.paths./admin/{id}.patch", count: 1 } ] }
+  - { id: ACCOUNT_SUSPENDED, exposure: wire, i18n: platform.i18n.account.suspended, used_by: [ { id: cap.protocols.http.auth.paths./bind/email.post, count: 1 }, { id: cap.protocols.http.auth.paths./bind/password.post, count: 1 }, { id: cap.protocols.http.auth.paths./bind/phone.post, count: 1 }, { id: cap.protocols.http.auth.paths./login.post, count: 1 } ] }
+  - { id: ACCOUNT_ILLEGAL_TRANSITION, exposure: wire, i18n: platform.i18n.account.illegal_transition, used_by: [ { id: "cap.protocols.http.account.paths./admin/{id}.delete", count: 1 }, { id: "cap.protocols.http.account.paths./admin/{id}/activate.post", count: 1 }, { id: "cap.protocols.http.account.paths./admin/{id}/suspend.post", count: 1 }, { id: cap.protocols.http.auth.paths./bind/email.post, count: 1 }, { id: cap.protocols.http.auth.paths./bind/password.post, count: 1 }, { id: cap.protocols.http.auth.paths./bind/phone.post, count: 1 }, { id: cap.protocols.http.auth.paths./verification/verify.post, count: 1 } ] }
+  - { id: ACCOUNT_ALREADY_DELETED, exposure: wire, i18n: platform.i18n.account.already_deleted, used_by: [ { id: "cap.protocols.http.account.paths./admin/{id}.delete", count: 1 }, { id: "cap.protocols.http.account.paths./admin/{id}.patch", count: 1 }, { id: "cap.protocols.http.account.paths./admin/{id}/activate.post", count: 1 }, { id: "cap.protocols.http.account.paths./admin/{id}/suspend.post", count: 1 }, { id: cap.protocols.http.auth.paths./bind/email.post, count: 1 }, { id: cap.protocols.http.auth.paths./bind/password.post, count: 1 }, { id: cap.protocols.http.auth.paths./bind/phone.post, count: 1 } ] }
+  - { id: ACCOUNT_NOTIFIER_UNAVAILABLE, exposure: internal, log_level: error, message: "Account deletion notifier unavailable", maps_to: platform.errors.common.COMMON_UNAVAILABLE }

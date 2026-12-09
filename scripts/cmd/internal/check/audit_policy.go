@@ -4,6 +4,8 @@ package check
 import (
 	"path/filepath"
 	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
 var auditRequiredRecordFields = []string{
@@ -73,7 +75,7 @@ func (c *Checker) checkAuditPolicy() {
 	}
 	failurePolicy, _ := doc["failure_policy"].(string)
 	failureError, _ := doc["failure_error"].(string)
-	code := strings.TrimPrefix(failureError, "platform.errors.")
+	_, code, _ := contractid.SplitError(failureError)
 	if failurePolicy == "fail_closed" && failureError != "" {
 		if code != "COMMON_AUDIT_FAILED" {
 			c.rulef("audit-policy", "%s: fail_closed must map to COMMON_AUDIT_FAILED", rel)

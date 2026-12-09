@@ -1,0 +1,11 @@
+# 系统级运行时错误文案（INFRA_* 仅后端，不进入 i18n）。
+
+id: platform.i18n.system
+summary: "系统级运行时错误文案（暂无）"
+owner_module: system
+schema_version: 1
+stability: draft
+do_not:
+  - "INFRA_* 是仅后端错误，不进入 i18n；本文件保持空"
+
+strings: []

@@ -72,7 +72,7 @@ actions:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false }
         errors:
-          - error: platform.errors.DICTIONARY_NOT_FOUND
+          - error: platform.errors.dictionary.DICTIONARY_NOT_FOUND
             show: alert
             description: "字典不存在"
             sources:

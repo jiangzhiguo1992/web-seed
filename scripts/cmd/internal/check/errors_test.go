@@ -5,7 +5,23 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
+	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 )
+
+func wireError(id, i18n string) map[string]any {
+	return map[string]any{
+		"id": id, "exposure": "wire", "i18n": i18n, "used_by": []any{},
+	}
+}
+
+func internalError(id, mapsTo string) map[string]any {
+	return map[string]any{
+		"id": id, "exposure": "internal",
+		"log_level": "error", "message": "x", "maps_to": mapsTo,
+	}
+}
 
 func TestErrorFilePlacement(t *testing.T) {
 	cases := []struct {
@@ -14,30 +30,70 @@ func TestErrorFilePlacement(t *testing.T) {
 		want       string
 	}{
 		{"base errors", "_base", map[string]any{"errors": []any{}}, "_base.yaml must not declare errors"},
-		{"base lists", "_base", map[string]any{"internal_errors": []any{}}, "_base.yaml must not declare internal_errors"},
-		{"domain naming", "token", map[string]any{"naming": map[string]any{}, "errors": []any{}}, "naming is only allowed in _base.yaml"},
-		{"domain common", "token", map[string]any{"common_errors": []any{}}, "common_errors is only allowed in _base.yaml"},
-		{"common internal", "common", map[string]any{"internal_errors": []any{}}, "common.yaml must not declare internal_errors"},
-		{"infra wire", "infra", map[string]any{"errors": []any{}}, "infra.yaml must not declare errors"},
+		{"base naming", "_base", map[string]any{}, "_base.yaml must declare naming"},
+		{"domain naming", "token", map[string]any{"naming": map[string]any{}, "owner_module": "auth", "errors": []any{wireError("AUTH_X", "platform.i18n.auth.x")}}, "naming is only allowed in _base.yaml"},
+		{"domain owner", "token", map[string]any{"errors": []any{wireError("TOKEN_X", "platform.i18n.auth.x")}}, "owner_module is required"},
+		{"common internal", "common", map[string]any{"owner_module": "common", "errors": []any{internalError("COMMON_X", "platform.errors.common.COMMON_INTERNAL")}}, "common.yaml only allows wire entries"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			c := &Checker{}
 			c.checkErrorFilePlacement(tc.stem+".yaml", tc.stem, tc.doc)
-			if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[error-file-placement]") || !strings.Contains(got, tc.want) {
+			if got := strings.Join(c.errs, "\n"); !strings.Contains(got, tc.want) {
 				t.Fatalf("want %q, got %v", tc.want, c.errs)
 			}
 		})
 	}
 	c := &Checker{}
-	c.checkErrorFilePlacement("token.yaml", "token", map[string]any{"module": "auth", "errors": []any{}})
+	c.checkErrorFilePlacement("token.yaml", "token", map[string]any{"owner_module": "auth", "errors": []any{wireError("TOKEN_X", "platform.i18n.auth.x")}})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid domain file reported: %v", c.errs)
 	}
 	c = &Checker{}
-	c.checkErrorFilePlacement("infra.yaml", "infra", map[string]any{"module": "system", "internal_errors": []any{}})
+	c.checkErrorFilePlacement("audit.yaml", "audit", map[string]any{"owner_module": "audit", "errors": []any{}})
 	if len(c.errs) != 0 {
-		t.Fatalf("valid infra file reported: %v", c.errs)
+		t.Fatalf("valid empty module file reported: %v", c.errs)
+	}
+	c = &Checker{}
+	c.checkErrorFilePlacement("token.yaml", "token", map[string]any{"naming": map[string]any{}, "owner_module": "auth", "errors": []any{wireError("TOKEN_X", "platform.i18n.auth.x")}})
+	mustContainRule(t, c.errs, "error-file-placement")
+}
+
+func writeErrorModules(t *testing.T, root string, modules ...string) {
+	t.Helper()
+	for _, module := range modules {
+		writeCapFile(t, root, "contracts/platform/errors/"+module+".yaml", `id: platform.errors.`+module+`
+summary: "x"
+owner_module: `+module+`
+schema_version: 1
+stability: stable
+do_not: []
+errors: []
+`)
+	}
+}
+
+func writeI18nModules(t *testing.T, root string, modules ...string) {
+	t.Helper()
+	writeCapFile(t, root, "contracts/platform/i18n/_base.yaml", `id: platform.i18n.base
+summary: "x"
+schema_version: 1
+stability: stable
+do_not: []
+default_locale: zh-CN
+locales: [ zh-CN ]
+fallback: zh-CN
+formats: []
+`)
+	for _, module := range modules {
+		writeCapFile(t, root, "contracts/platform/i18n/"+module+".yaml", `id: platform.i18n.`+module+`
+summary: "x"
+owner_module: `+module+`
+schema_version: 1
+stability: stable
+do_not: []
+strings: []
+`)
 	}
 }
 
@@ -50,35 +106,48 @@ schema_version: 1
 stability: stable
 do_not: []
 naming: {pattern: "<DOMAIN>_<REASON>", common_prefix: COMMON_}
-biz_code:
-  success_code: 0
-  ranges: {common: [1000, 1999], account: [2000, 2999]}
-mapping_rules:
-  - {status: 500, when: "x"}
-internal_fallback: platform.errors.COMMON_INTERNAL
 `)
 	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
 summary: "x"
 schema_version: 1
 stability: stable
 do_not: []
-module: common
+owner_module: common
 errors:
-  - { id: COMMON_INTERNAL, biz_code: 1001, status: 500, retryable: true, i18n: platform.i18n.strings.common.internal, used_by: [] }
-  - { id: COMMON_INTERNAL, biz_code: 1001, status: 500, retryable: true, i18n: platform.i18n.strings.common.internal, used_by: [] }
-  - { id: WRONG_INTERNAL, biz_code: 1002, status: 400, retryable: true, i18n: platform.i18n.strings.common.wrong_internal, used_by: [] }
+  - { id: COMMON_INTERNAL, exposure: wire, i18n: platform.i18n.common.internal, used_by: [] }
+  - { id: COMMON_INTERNAL, exposure: wire, i18n: platform.i18n.common.internal, used_by: [] }
+  - { id: WRONG_INTERNAL, exposure: wire, i18n: platform.i18n.common.wrong_internal, used_by: [] }
 `)
 	writeCapFile(t, root, "contracts/platform/errors/account.yaml", `id: platform.errors.account
 summary: "x"
 schema_version: 1
 stability: stable
 do_not: []
-module: account
+owner_module: account
 errors:
-  - { id: ACCOUNT_X, biz_code: 2001, status: 500, retryable: true, i18n: platform.i18n.strings.account.x, used_by: [] }
-internal_errors:
-  - { id: ACCOUNT_Y, retryable: true, log_level: error, message: "x", maps_to: platform.errors.COMMON_MISSING }
+  - { id: ACCOUNT_X, exposure: wire, i18n: platform.i18n.account.x, used_by: [] }
+  - { id: ACCOUNT_Y, exposure: internal, log_level: error, message: "x", maps_to: platform.errors.common.COMMON_MISSING }
 `)
+	writeErrorModules(t, root, "system", "audit", "notification")
+	writeCapFile(t, root, "contracts/platform/registry.yaml", `id: platform.registry
+modules:
+  common: { summary: "common" }
+  account: { summary: "account" }
+  system: { summary: "system" }
+  audit: { summary: "audit" }
+  notification: { summary: "notification" }
+`)
+	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", `envelope: { success_code: 0 }
+error_codes:
+  ranges: { common: [1000, 1999], account: [2000, 2999], system: [7000, 9999] }
+  mapping_rules:
+    - { status: 500, when: "internal" }
+  codes:
+    platform.errors.common.COMMON_INTERNAL: { biz_code: 1001, status: 500 }
+    platform.errors.account.ACCOUNT_X: { biz_code: 2001, status: 500 }
+  internal_fallback: platform.errors.common.COMMON_INTERNAL
+`)
+	writeI18nModules(t, root, "common", "account", "system", "audit", "notification")
 	c := &Checker{root: root}
 	c.checkErrorFiles()
 	got := strings.Join(c.errs, "\n")
@@ -86,8 +155,6 @@ internal_errors:
 		"duplicate \"COMMON_INTERNAL\"",
 		"[error-naming]",
 		"common error code must start with COMMON_",
-		"status 400 is not in mapping_rules",
-		"[error-domain-file]",
 		"[error-maps-to]",
 	} {
 		if !strings.Contains(got, want) {
@@ -96,21 +163,21 @@ internal_errors:
 	}
 }
 
-func TestErrorDomainFile(t *testing.T) {
+func TestErrorOwnerModule(t *testing.T) {
 	c := &Checker{}
-	c.checkErrorDomain("account.yaml", "account", "AUTH_TOKEN_INVALID")
-	mustContainRule(t, c.errs, "error-domain-file")
+	c.checkErrorOwnerModule("token.yaml", "ghost", moduleSet{"account": true})
+	mustContainRule(t, c.errs, "error-owner-module")
 	c.errs = nil
-	c.checkErrorDomain("account.yaml", "account", "NOUNDERSCORE")
-	mustContainRule(t, c.errs, "error-naming")
+	c.checkErrorFileRegistry(moduleSet{"account": true, "auth": true}, map[string]bool{"account": true})
+	mustContainRule(t, c.errs, "error-file-registry")
 }
 
 func TestErrorMapsTo(t *testing.T) {
 	c := &Checker{errCodeSet: map[string]bool{"COMMON_UNAVAILABLE": true, "ACCOUNT_NOT_FOUND": true}}
-	c.checkMapsTo("INFRA_X", "platform.errors.ACCOUNT_NOT_FOUND")
+	c.checkMapsTo("INFRA_X", "platform.errors.account.ACCOUNT_NOT_FOUND")
 	mustContainRule(t, c.errs, "error-maps-to")
 	c.errs = nil
-	c.checkMapsTo("INFRA_X", "platform.errors.COMMON_UNAVAILABLE")
+	c.checkMapsTo("INFRA_X", "platform.errors.common.COMMON_UNAVAILABLE")
 	if len(c.errs) != 0 {
 		t.Fatalf("valid maps_to reported: %v", c.errs)
 	}
@@ -118,7 +185,7 @@ func TestErrorMapsTo(t *testing.T) {
 
 func TestErrorExposure(t *testing.T) {
 	c := &Checker{internalErrSet: map[string]bool{"INFRA_X": true}, errCodeSet: map[string]bool{}}
-	c.checkQueryErrors(&queryInfo{File: "x.yaml", ID: "data.queries.x.queries.q", Errors: []string{"platform.errors.INFRA_X"}})
+	c.checkQueryErrors(&queryInfo{File: "x.yaml", ID: "data.queries.x.queries.q", Errors: []string{"platform.errors.system.INFRA_X"}})
 	mustContainRule(t, c.errs, "error-exposure")
 }
 
@@ -127,7 +194,10 @@ func TestErrorReachable(t *testing.T) {
 		errCodeSet:     map[string]bool{"ACCOUNT_X": true, "COMMON_INTERNAL": true},
 		internalErrSet: map[string]bool{},
 		httpOps:        map[string]httpOpInfo{},
-		errorUsedBy:    map[string][]string{},
+		errorUsedBy: map[string][]i18nusage.Ref{
+			"platform.errors.account.ACCOUNT_X":      {},
+			"platform.errors.common.COMMON_INTERNAL": {},
+		},
 	}
 	c.checkErrorUsedBy()
 	mustContainRule(t, c.errs, "error-reachable")
@@ -139,42 +209,118 @@ func TestErrorReachable(t *testing.T) {
 }
 
 func TestErrorUsedByOperations(t *testing.T) {
+	op := "cap.protocols.http.account.paths./x.get"
 	c := &Checker{
 		errCodeSet:  map[string]bool{"ACCOUNT_X": true},
-		httpOps:     map[string]httpOpInfo{"cap.protocols.http.account.paths./x.get": {StatusErrors: map[int]map[string]bool{500: {"platform.errors.ACCOUNT_X": true}}}},
-		errorUsedBy: map[string][]string{},
+		httpOps:     map[string]httpOpInfo{op: {StatusErrors: map[int]map[string]bool{500: {"platform.errors.account.ACCOUNT_X": true}}}},
+		errorUsedBy: map[string][]i18nusage.Ref{},
 	}
 	c.checkErrorUsedBy()
 	mustContainRule(t, c.errs, "error-used-by")
 	c.errs = nil
-	c.errorUsedBy = map[string][]string{"platform.errors.ACCOUNT_X": {"cap.protocols.http.account.paths./x.get"}}
+	c.errorUsedBy = map[string][]i18nusage.Ref{"platform.errors.account.ACCOUNT_X": {{ID: op, Count: 1}}}
 	c.checkErrorUsedBy()
 	if len(c.errs) != 0 {
 		t.Fatalf("valid used_by reported: %v", c.errs)
 	}
 }
 
+func TestErrorUsedByCount(t *testing.T) {
+	errID := "platform.errors.account.ACCOUNT_X"
+	op := "cap.protocols.http.account.paths./x.get"
+	c := &Checker{
+		errCodeSet: map[string]bool{"ACCOUNT_X": true},
+		httpOps: map[string]httpOpInfo{op: {StatusErrors: map[int]map[string]bool{
+			409: {errID: true},
+			422: {errID: true},
+		}}},
+		errorUsedBy: map[string][]i18nusage.Ref{errID: {{ID: op, Count: 2}}},
+	}
+	c.checkErrorUsedBy()
+	if len(c.errs) != 0 {
+		t.Fatalf("count 2 rejected: %v", c.errs)
+	}
+	c.errs = nil
+	c.errorUsedBy[errID] = []i18nusage.Ref{{ID: op, Count: 1}}
+	c.checkErrorUsedBy()
+	mustContainRule(t, c.errs, "error-used-by")
+}
+
+func TestErrorEntryVariant(t *testing.T) {
+	c := &Checker{}
+	c.checkErrorEntryVariant("x.yaml", 0, map[string]any{
+		"id": "X", "exposure": "wire", "i18n": "platform.i18n.account.x", "message": "x",
+	})
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "[error-entry-variant]") || !strings.Contains(got, "wire entry must not declare message") {
+		t.Fatalf("wire variant not reported: %v", c.errs)
+	}
+	c.errs = nil
+	c.checkErrorEntryVariant("x.yaml", 0, map[string]any{
+		"id": "Y", "exposure": "internal", "log_level": "error", "message": "x",
+		"maps_to": "platform.errors.common.COMMON_INTERNAL", "i18n": "platform.i18n.account.y",
+	})
+	mustContainRule(t, c.errs, "error-entry-variant")
+	c.errs = nil
+	c.checkErrorEntryVariant("x.yaml", 0, map[string]any{
+		"id": "Z", "exposure": "wire", "i18n": "platform.i18n.account.z", "used_by": []any{},
+	})
+	if len(c.errs) != 0 {
+		t.Fatalf("valid wire variant reported: %v", c.errs)
+	}
+}
+
+func TestErrorCodeMapping(t *testing.T) {
+	policy := openapispec.HTTPPolicy{
+		HasErrorCodes: true,
+		ErrorCodes: openapispec.ErrorCodePolicy{
+			Ranges:       map[string][2]int{"account": {2000, 2999}},
+			MappingRules: map[int]string{500: "internal"},
+			Codes:        map[string]openapispec.WireErrorCode{"platform.errors.account.ACCOUNT_X": {BizCode: 2001, Status: 500}},
+		},
+	}
+	c := &Checker{errCodeSet: map[string]bool{"ACCOUNT_X": true}, internalErrSet: map[string]bool{"ACCOUNT_Y": true}}
+	wire := map[string]string{"platform.errors.account.ACCOUNT_X": "account"}
+	c.checkErrorCodeMapping(policy, wire, nil)
+	if len(c.errs) != 0 {
+		t.Fatalf("valid mapping reported: %v", c.errs)
+	}
+	c.errs = nil
+	c.checkErrorCodeMapping(policy, map[string]string{"platform.errors.account.ACCOUNT_MISSING": "account"}, nil)
+	mustContainRule(t, c.errs, "error-code-mapping")
+
+	c.errs = nil
+	policy.ErrorCodes.Codes["platform.errors.account.ACCOUNT_X"] = openapispec.WireErrorCode{BizCode: 1999, Status: 500}
+	c.checkErrorCodeMapping(policy, wire, nil)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "biz_code 1999 must be in [2000, 2999]") {
+		t.Fatalf("range mismatch not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "error-code-mapping")
+
+	c.errs = nil
+	policy.ErrorCodes.Codes["platform.errors.account.ACCOUNT_Y"] = openapispec.WireErrorCode{BizCode: 2002, Status: 500}
+	c.checkErrorCodeMapping(policy, wire, map[string]string{"platform.errors.account.ACCOUNT_Y": "account"})
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "internal error must not have an error_codes.codes entry") {
+		t.Fatalf("internal mapping not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "error-code-mapping")
+}
+
 func TestErrorI18nDerivation(t *testing.T) {
 	c := &Checker{}
 	c.checkErrorI18n("token.yaml", 0, map[string]any{
-		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.auth.wrong",
+		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.auth.wrong",
 	}, "auth")
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[error-i18n-derivation]") || !strings.Contains(got, "platform.i18n.strings.auth.token_invalid") {
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[error-i18n-derivation]") || !strings.Contains(got, "platform.i18n.auth.token_invalid") {
 		t.Fatalf("i18n mismatch not reported: %v", c.errs)
 	}
 	c.errs = nil
 	c.checkErrorI18n("token.yaml", 0, map[string]any{
-		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.auth.token_invalid",
+		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.auth.token_invalid",
 	}, "auth")
 	if len(c.errs) != 0 {
 		t.Fatalf("valid i18n reported: %v", c.errs)
 	}
-}
-
-func TestErrorModule(t *testing.T) {
-	c := &Checker{}
-	c.checkErrorModule("token.yaml", "ghost", moduleSet{"account": true})
-	mustContainRule(t, c.errs, "error-module")
 }
 
 func TestErrorEntryNoCJK(t *testing.T) {
@@ -188,24 +334,19 @@ func TestErrorEntryNoCJK(t *testing.T) {
 
 func TestErrorI18nCatalog(t *testing.T) {
 	c := &Checker{}
-	c.checkErrorI18nCatalog("auth.yaml", 0, map[string]any{
-		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.auth.token_invalid",
-	}, map[string]map[string]string{}, []string{"zh-CN"})
+	ref := "platform.i18n.auth.token_invalid"
+	c.checkErrorI18nCatalog("auth.yaml", 0, map[string]any{"id": "AUTH_TOKEN_INVALID", "i18n": ref}, map[string]map[string]string{}, []string{"zh-CN"})
 	mustContainRule(t, c.errs, "error-i18n-catalog")
 
 	c.errs = nil
-	c.checkErrorI18nCatalog("auth.yaml", 0, map[string]any{
-		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.auth.token_invalid",
-	}, map[string]map[string]string{"auth.token_invalid": {"zh-CN": "x"}}, []string{"zh-CN", "en"})
+	c.checkErrorI18nCatalog("auth.yaml", 0, map[string]any{"id": "AUTH_TOKEN_INVALID", "i18n": ref}, map[string]map[string]string{ref: {"zh-CN": "x"}}, []string{"zh-CN", "en"})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "missing locale en") {
 		t.Fatalf("missing locale not reported: %v", c.errs)
 	}
 	mustContainRule(t, c.errs, "error-i18n-catalog")
 
 	c.errs = nil
-	c.checkErrorI18nCatalog("auth.yaml", 0, map[string]any{
-		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.auth.token_invalid",
-	}, map[string]map[string]string{"auth.token_invalid": {"zh-CN": "x", "en": "Invalid token"}}, []string{"zh-CN", "en"})
+	c.checkErrorI18nCatalog("auth.yaml", 0, map[string]any{"id": "AUTH_TOKEN_INVALID", "i18n": ref}, map[string]map[string]string{ref: {"zh-CN": "x", "en": "Invalid token"}}, []string{"zh-CN", "en"})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid catalog rejected: %v", c.errs)
 	}
@@ -215,18 +356,18 @@ func TestErrorLocale(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "Makefile", "x:\n\t@true\n")
 	writeCapFile(t, root, "contracts/project.yaml", "defaults: { locale: zh-CN }\n")
-	writeCapFile(t, root, "apps/web/admin/src/shared/locales/zh-CN.json", `{"auth":{"token_invalid":"wrong","extra":"y"}}`)
+	writeCapFile(t, root, "apps/web/admin/src/shared/locales/zh-CN.json", `{"platform.i18n.auth.token_invalid":"wrong","platform.i18n.auth.extra":"y"}`)
 	c := &Checker{root: root}
 	c.checkErrorLocales(map[string]map[string]string{
-		"auth.token_invalid": {"zh-CN": "x"},
-		"auth.missing":       {"zh-CN": "m"},
+		"platform.i18n.auth.token_invalid": {"zh-CN": "x"},
+		"platform.i18n.auth.missing":       {"zh-CN": "m"},
 	})
 	got := strings.Join(c.errs, "\n")
 	mustContainRule(t, c.errs, "error-i18n-locale")
 	for _, want := range []string{
-		"missing i18n key auth.missing",
-		"i18n message mismatch for auth.token_invalid",
-		"unknown i18n key auth.extra",
+		"missing i18n key platform.i18n.auth.missing",
+		"i18n message mismatch for platform.i18n.auth.token_invalid",
+		"unknown i18n key platform.i18n.auth.extra",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
@@ -235,7 +376,7 @@ func TestErrorLocale(t *testing.T) {
 
 	c.errs = nil
 	os.Remove(filepath.Join(root, "apps/web/admin/src/shared/locales/zh-CN.json"))
-	c.checkErrorLocales(map[string]map[string]string{"auth.token_invalid": {"zh-CN": "x"}})
+	c.checkErrorLocales(map[string]map[string]string{"platform.i18n.auth.token_invalid": {"zh-CN": "x"}})
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "locale catalog missing") {
 		t.Fatalf("missing catalog not reported: %v", c.errs)
 	}
@@ -245,42 +386,68 @@ func TestErrorLocalesMulti(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "Makefile", "x:\n\t@true\n")
 	writeCapFile(t, root, "contracts/project.yaml", "defaults: { locale: zh-CN, locales: [zh-CN, en] }\n")
-	writeCapFile(t, root, "apps/web/admin/src/shared/locales/zh-CN.json", `{"auth":{"token_invalid":"x"}}`)
-	writeCapFile(t, root, "apps/web/admin/src/shared/locales/en.json", `{"auth":{"token_invalid":"Invalid token"}}`)
+	writeCapFile(t, root, "apps/web/admin/src/shared/locales/zh-CN.json", `{"platform.i18n.auth.token_invalid":"x"}`)
+	writeCapFile(t, root, "apps/web/admin/src/shared/locales/en.json", `{"platform.i18n.auth.token_invalid":"Invalid token"}`)
 	c := &Checker{root: root}
-	c.checkErrorLocales(map[string]map[string]string{"auth.token_invalid": {"zh-CN": "x", "en": "Invalid token"}})
+	c.checkErrorLocales(map[string]map[string]string{"platform.i18n.auth.token_invalid": {"zh-CN": "x", "en": "Invalid token"}})
 	if len(c.errs) != 0 {
 		t.Fatalf("multi locale valid reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, "apps/web/admin/src/shared/locales/en.json", `{"auth":{}}`)
+	writeCapFile(t, root, "apps/web/admin/src/shared/locales/en.json", `{"platform.i18n.auth":{}}`)
 	c.errs = nil
-	c.checkErrorLocales(map[string]map[string]string{"auth.token_invalid": {"zh-CN": "x", "en": "Invalid token"}})
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "en.json: missing i18n key auth.token_invalid") {
+	c.checkErrorLocales(map[string]map[string]string{"platform.i18n.auth.token_invalid": {"zh-CN": "x", "en": "Invalid token"}})
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "en.json: missing i18n key platform.i18n.auth.token_invalid") {
 		t.Fatalf("en missing key not reported: %v", c.errs)
 	}
 }
 
 func TestPlatformErrorUsedByRequired(t *testing.T) {
-	repoRoot, err := filepath.Abs("../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	schema, err := loadSchema(filepath.Join(repoRoot, "contracts/_meta/platform.errors.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	doc := map[string]any{
-		"id": "platform.errors.x", "summary": "x", "schema_version": 1,
-		"stability": "draft", "do_not": []any{},
-		"errors": []any{map[string]any{
-			"id": "X", "biz_code": 1001, "status": 500, "retryable": true,
-			"i18n": "x",
-		}},
-	}
 	c := &Checker{}
-	c.validateDoc(doc, schema.Fields, "x.yaml")
-	if !strings.Contains(strings.Join(c.errs, "\n"), `missing required field "used_by"`) {
-		t.Fatalf("missing platform error used_by not rejected: %v", c.errs)
+	c.checkErrorEntryVariant("x.yaml", 0, map[string]any{
+		"id": "X", "exposure": "wire",
+		"i18n": "platform.i18n.account.x",
+	})
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "wire entry requires used_by") {
+		t.Fatalf("missing wire used_by not rejected: %v", c.errs)
 	}
+	mustContainRule(t, c.errs, "error-entry-variant")
+}
+
+func TestHTTPErrorCodes(t *testing.T) {
+	root := t.TempDir()
+	copyMeta(t, root, "platform.errors")
+	writeCapFile(t, root, "contracts/platform/errors/_base.yaml", `id: platform.errors.base
+summary: "x"
+schema_version: 1
+stability: stable
+do_not: []
+naming: { pattern: "<DOMAIN>_<REASON>", common_prefix: COMMON_ }
+`)
+	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
+summary: "x"
+schema_version: 1
+stability: stable
+do_not: []
+owner_module: common
+errors:
+  - { id: COMMON_INTERNAL, exposure: wire, i18n: platform.i18n.common.internal, used_by: [] }
+`)
+	writeCapFile(t, root, "contracts/platform/registry.yaml", `id: platform.registry
+modules:
+  common: { summary: "common" }
+`)
+	writeI18nModules(t, root, "common")
+	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", `envelope: { success_code: 0 }
+error_codes:
+  ranges: { common: [1000, 1999] }
+  mapping_rules:
+    - { status: 500, when: "internal" }
+  codes:
+    platform.errors.common.COMMON_INTERNAL: { biz_code: 1001, status: 409 }
+  internal_fallback: platform.errors.common.COMMON_INTERNAL
+`)
+	c := &Checker{root: root}
+	c.checkErrorFiles()
+	mustContainRule(t, c.errs, "http-error-codes")
 }

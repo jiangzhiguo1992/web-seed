@@ -219,7 +219,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.AUTH_EMAIL_INVALID",
+              "error": "platform.errors.auth.AUTH_EMAIL_INVALID",
               "show": "field",
               "description": "邮箱格式不合法",
               "sources": [
@@ -229,7 +229,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.AUTH_PHONE_INVALID",
+              "error": "platform.errors.auth.AUTH_PHONE_INVALID",
               "show": "field",
               "description": "手机号格式不合法",
               "sources": [
@@ -239,7 +239,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.COMMON_INTERNAL",
+              "error": "platform.errors.common.COMMON_INTERNAL",
               "show": "alert",
               "description": "服务端错误",
               "sources": [
@@ -248,7 +248,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.AUTH_VERIFICATION_INVALID",
+              "error": "platform.errors.auth.AUTH_VERIFICATION_INVALID",
               "show": "inline",
               "description": "验证码不正确",
               "sources": [
@@ -257,7 +257,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.AUTH_VERIFICATION_TARGET_INVALID",
+              "error": "platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID",
               "show": "field",
               "description": "验证目标格式不合法",
               "sources": [
@@ -353,7 +353,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.ACCOUNT_SUSPENDED",
+              "error": "platform.errors.account.ACCOUNT_SUSPENDED",
               "show": "inline",
               "description": "账号已被封禁",
               "sources": [
@@ -362,7 +362,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.AUTH_EMAIL_INVALID",
+              "error": "platform.errors.auth.AUTH_EMAIL_INVALID",
               "show": "field",
               "description": "邮箱格式不合法",
               "sources": [
@@ -370,7 +370,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.AUTH_INVALID_CREDENTIALS",
+              "error": "platform.errors.auth.AUTH_INVALID_CREDENTIALS",
               "show": "inline",
               "description": "账号标识或凭据不正确",
               "sources": [
@@ -380,7 +380,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.AUTH_LOCKED",
+              "error": "platform.errors.auth.AUTH_LOCKED",
               "show": "inline",
               "description": "认证已锁定，请稍后再试",
               "sources": [
@@ -389,7 +389,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.COMMON_INTERNAL",
+              "error": "platform.errors.common.COMMON_INTERNAL",
               "show": "alert",
               "description": "服务端错误",
               "sources": [
@@ -397,7 +397,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.AUTH_TOKEN_INVALID",
+              "error": "platform.errors.auth.AUTH_TOKEN_INVALID",
               "show": "inline",
               "description": "令牌无效",
               "sources": [
@@ -504,7 +504,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION",
               "show": "toast",
               "description": "当前状态不允许该操作",
               "sources": [
@@ -513,7 +513,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.AUTH_EMAIL_INVALID",
+              "error": "platform.errors.auth.AUTH_EMAIL_INVALID",
               "show": "field",
               "description": "邮箱格式不合法",
               "sources": [
@@ -521,7 +521,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.AUTH_PHONE_INVALID",
+              "error": "platform.errors.auth.AUTH_PHONE_INVALID",
               "show": "field",
               "description": "手机号格式不合法",
               "sources": [
@@ -529,7 +529,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.COMMON_INTERNAL",
+              "error": "platform.errors.common.COMMON_INTERNAL",
               "show": "alert",
               "description": "服务端错误",
               "sources": [
@@ -538,7 +538,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED",
+              "error": "platform.errors.auth.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED",
               "show": "inline",
               "description": "验证码尝试次数过多",
               "sources": [
@@ -547,7 +547,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.AUTH_VERIFICATION_EXPIRED",
+              "error": "platform.errors.auth.AUTH_VERIFICATION_EXPIRED",
               "show": "inline",
               "description": "验证码已过期",
               "sources": [
@@ -556,7 +556,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.AUTH_VERIFICATION_INVALID",
+              "error": "platform.errors.auth.AUTH_VERIFICATION_INVALID",
               "show": "inline",
               "description": "验证码不正确",
               "sources": [
@@ -566,7 +566,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.AUTH_VERIFICATION_TARGET_INVALID",
+              "error": "platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID",
               "show": "field",
               "description": "验证目标格式不合法",
               "sources": [

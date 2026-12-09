@@ -33,20 +33,20 @@ paths:
         401:
           msg: "未认证"
           errors:
-            - platform.errors.AUTH_INVALID_CREDENTIALS
-            - platform.errors.AUTH_TOKEN_INVALID
+            - platform.errors.auth.AUTH_INVALID_CREDENTIALS
+            - platform.errors.auth.AUTH_TOKEN_INVALID
         403:
           msg: "无权限"
           errors:
-            - platform.errors.ACCOUNT_SUSPENDED
+            - platform.errors.account.ACCOUNT_SUSPENDED
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.AUTH_EMAIL_INVALID
+            - platform.errors.auth.AUTH_EMAIL_INVALID
         423:
           msg: "认证锁定中，可稍后重试"
           errors:
-            - platform.errors.AUTH_LOCKED
+            - platform.errors.auth.AUTH_LOCKED
       used_by:
         - feature.flows.auth.operations.login.steps.login
 
@@ -68,10 +68,10 @@ paths:
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.AUTH_EMAIL_INVALID
-            - platform.errors.AUTH_PHONE_INVALID
-            - platform.errors.AUTH_VERIFICATION_INVALID
-            - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+            - platform.errors.auth.AUTH_EMAIL_INVALID
+            - platform.errors.auth.AUTH_PHONE_INVALID
+            - platform.errors.auth.AUTH_VERIFICATION_INVALID
+            - platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
       used_by:
         - feature.flows.auth.operations.send_code.steps.send
 
@@ -93,19 +93,19 @@ paths:
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+            - platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.AUTH_VERIFICATION_EXPIRED
-            - platform.errors.AUTH_VERIFICATION_INVALID
-            - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
-            - platform.errors.AUTH_PHONE_INVALID
-            - platform.errors.AUTH_EMAIL_INVALID
+            - platform.errors.auth.AUTH_VERIFICATION_EXPIRED
+            - platform.errors.auth.AUTH_VERIFICATION_INVALID
+            - platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
+            - platform.errors.auth.AUTH_PHONE_INVALID
+            - platform.errors.auth.AUTH_EMAIL_INVALID
         423:
           msg: "认证锁定中，可稍后重试"
           errors:
-            - platform.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+            - platform.errors.auth.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
       used_by:
         - feature.flows.auth.operations.verify_code.steps.verify
 
@@ -127,8 +127,8 @@ paths:
         401:
           msg: "未认证"
           errors:
-            - platform.errors.AUTH_TOKEN_EXPIRED
-            - platform.errors.AUTH_TOKEN_INVALID
+            - platform.errors.auth.AUTH_TOKEN_EXPIRED
+            - platform.errors.auth.AUTH_TOKEN_INVALID
       used_by:
         - feature.flows.auth.operations.refresh.steps.refresh
 
@@ -147,7 +147,7 @@ paths:
         401:
           msg: "未认证"
           errors:
-            - platform.errors.AUTH_TOKEN_INVALID
+            - platform.errors.auth.AUTH_TOKEN_INVALID
       used_by:
         - feature.flows.auth.operations.logout.steps.logout
 
@@ -170,22 +170,22 @@ paths:
         401:
           msg: "未认证"
           errors:
-            - platform.errors.AUTH_INVALID_CREDENTIALS
+            - platform.errors.auth.AUTH_INVALID_CREDENTIALS
         403:
           msg: "无权限"
           errors:
-            - platform.errors.ACCOUNT_SUSPENDED
+            - platform.errors.account.ACCOUNT_SUSPENDED
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
-            - platform.errors.ACCOUNT_ALREADY_DELETED
-            - platform.errors.AUTH_USERNAME_TAKEN
+            - platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+            - platform.errors.account.ACCOUNT_ALREADY_DELETED
+            - platform.errors.auth.AUTH_USERNAME_TAKEN
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
-            - platform.errors.AUTH_WEAK_PASSWORD
+            - platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
+            - platform.errors.auth.AUTH_WEAK_PASSWORD
       used_by:
         - feature.flows.auth.operations.bind_password.steps.bind
 
@@ -208,18 +208,18 @@ paths:
         403:
           msg: "无权限"
           errors:
-            - platform.errors.ACCOUNT_SUSPENDED
+            - platform.errors.account.ACCOUNT_SUSPENDED
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
-            - platform.errors.ACCOUNT_ALREADY_DELETED
-            - platform.errors.AUTH_PHONE_TAKEN
+            - platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+            - platform.errors.account.ACCOUNT_ALREADY_DELETED
+            - platform.errors.auth.AUTH_PHONE_TAKEN
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.AUTH_PHONE_INVALID
-            - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+            - platform.errors.auth.AUTH_PHONE_INVALID
+            - platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
       used_by:
         - feature.flows.auth.operations.bind_phone.steps.bind
 
@@ -242,18 +242,18 @@ paths:
         403:
           msg: "无权限"
           errors:
-            - platform.errors.ACCOUNT_SUSPENDED
+            - platform.errors.account.ACCOUNT_SUSPENDED
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
-            - platform.errors.ACCOUNT_ALREADY_DELETED
-            - platform.errors.AUTH_EMAIL_TAKEN
+            - platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+            - platform.errors.account.ACCOUNT_ALREADY_DELETED
+            - platform.errors.auth.AUTH_EMAIL_TAKEN
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.AUTH_EMAIL_INVALID
-            - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+            - platform.errors.auth.AUTH_EMAIL_INVALID
+            - platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
       used_by:
         - feature.flows.auth.operations.bind_email.steps.bind
 
@@ -274,7 +274,7 @@ paths:
         401:
           msg: "未认证"
           errors:
-            - platform.errors.AUTH_TOKEN_EXPIRED
-            - platform.errors.AUTH_TOKEN_INVALID
+            - platform.errors.auth.AUTH_TOKEN_EXPIRED
+            - platform.errors.auth.AUTH_TOKEN_INVALID
       used_by:
         - feature.flows.auth.operations.profile.steps.verify

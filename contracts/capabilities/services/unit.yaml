@@ -47,7 +47,7 @@ services:
           - { id: unit, value: cap.services.unit.services.get.steps.load.output.unit, description: "查询到的单位" }
         output: [ ]
         errors:
-          - { error: platform.errors.UNIT_NOT_FOUND, sources: [ self ] }
+          - { error: platform.errors.unit.UNIT_NOT_FOUND, sources: [ self ] }
         rules: [ ]
         goto: $end
     used_by:

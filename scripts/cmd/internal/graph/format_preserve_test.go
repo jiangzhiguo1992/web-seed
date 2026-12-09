@@ -109,6 +109,16 @@ func TestSyncItemFieldBlockPreservesSiblingField(t *testing.T) {
 	}
 }
 
+func TestYamlBlockScalarKeepsFlowPathsPlain(t *testing.T) {
+	path := "cap.protocols.http.account.paths./admin/{id}.get"
+	if got := yamlBlockScalar(path); got != path {
+		t.Fatalf("yamlBlockScalar(%q) = %q", path, got)
+	}
+	if got := yamlBlockScalar("{x}"); got != `"{x}"` {
+		t.Fatalf("yamlBlockScalar flow-start = %q", got)
+	}
+}
+
 func TestSyncItemFieldBlockReplacesInternalBlankLine(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "x.yaml")

@@ -1392,6 +1392,9 @@ func (c *Checker) errorCodes() map[string]bool {
 		}
 		for _, raw := range asList(doc["errors"]) {
 			if m, ok := asMap(raw); ok {
+				if exposure, _ := m["exposure"].(string); exposure != "wire" {
+					continue
+				}
 				if code, _ := m["id"].(string); code != "" {
 					c.errCodeSet[code] = true
 				}
@@ -1401,8 +1404,8 @@ func (c *Checker) errorCodes() map[string]bool {
 	return c.errCodeSet
 }
 
-// errorCodeDeclared 判断协议可见错误是否已声明；internal_errors 由 errorIsInternal 单独识别。
+// errorCodeDeclared 判断协议可见错误是否已声明；internal 条目由 errorIsInternal 单独识别。
 func (c *Checker) errorCodeDeclared(ref string) bool {
-	code, ok := contractid.SplitError(ref)
+	_, code, ok := contractid.SplitError(ref)
 	return ok && c.errorCodes()[code]
 }

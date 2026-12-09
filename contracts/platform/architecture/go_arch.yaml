@@ -48,6 +48,9 @@ module_dependencies:
   notification: [ platform, generated ]
   system: [ platform, generated ]
   common: [ platform, generated ]
+  dictionary: [ platform, generated ]
+  attachment: [ platform, generated ]
+  unit: [ platform, generated ]
 
 forbidden_imports:
   - { path: "net/http", in: [ modules ], reason: "模块不得感知 HTTP" }

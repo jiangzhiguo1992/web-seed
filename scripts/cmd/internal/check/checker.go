@@ -13,6 +13,7 @@ import (
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/stepclosure"
 	"gopkg.in/yaml.v3"
 )
@@ -106,7 +107,7 @@ type Checker struct {
 	serviceWrites            map[string]bool
 	httpOps                  map[string]httpOpInfo
 	ruleIDSet                map[string]bool
-	errorUsedBy              map[string][]string
+	errorUsedBy              map[string][]i18nusage.Ref
 	flowIDs                  map[string]bool
 	routeIDSet               map[string]bool
 	routePaths               map[string]string

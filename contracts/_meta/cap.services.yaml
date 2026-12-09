@@ -121,7 +121,7 @@ fields:
             unique_key: error
             description: "本步可产生的全部错误及直接来源；由 query / 子 service / lifecycle / validation 带出，不得遗漏"
             item_fields:
-              - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$', description: "错误 ID" }
+              - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$', description: "错误 ID" }
               - { name: sources, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(self|data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*|cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*)|data\.entities\.[a-z][a-z0-9_]*\.validation\.[a-z][a-z0-9_]*)$', description: "错误来源 ID 列表；子 service 必须精确到 step；本步自身产生时写 self" }
 
           - { name: lifecycles, type: _types.structures.list<_types.basics.string>, required: false, unique: true, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*|gates\.[a-z][a-z0-9_]*)$', description: "本步实现或检查的生命周期动作/门禁 ID" }

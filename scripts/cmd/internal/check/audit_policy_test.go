@@ -20,7 +20,7 @@ storage:
   mode: append_only
   retention_days: 365
 failure_policy: fail_closed
-failure_error: platform.errors.COMMON_AUDIT_FAILED
+failure_error: platform.errors.common.COMMON_AUDIT_FAILED
 redaction:
   forbidden: [ "password", "token", "authorization", "secret", "email", "phone" ]
 service_events:

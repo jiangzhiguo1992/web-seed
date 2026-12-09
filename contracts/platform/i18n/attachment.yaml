@@ -1,0 +1,45 @@
+# 附件存储错误文案。
+
+id: platform.i18n.attachment
+summary: "附件存储错误文案"
+owner_module: attachment
+schema_version: 1
+stability: draft
+do_not:
+  - "附件错误文案只描述对象存储与元数据"
+
+strings:
+  - id: illegal_transition
+    texts:
+      - { locale: zh-CN, text: "当前状态不允许该操作" }
+      - { locale: en, text: "Operation not allowed in current state" }
+    used_by:
+      - { id: platform.errors.attachment, count: 1 }
+
+  - id: invalid
+    texts:
+      - { locale: zh-CN, text: "附件字段不合法" }
+      - { locale: en, text: "Invalid attachment field" }
+    used_by:
+      - { id: platform.errors.attachment, count: 1 }
+
+  - id: not_found
+    texts:
+      - { locale: zh-CN, text: "附件不存在" }
+      - { locale: en, text: "Attachment not found" }
+    used_by:
+      - { id: platform.errors.attachment, count: 1 }
+
+  - id: object_key_taken
+    texts:
+      - { locale: zh-CN, text: "对象 key 已被占用" }
+      - { locale: en, text: "Object key already in use" }
+    used_by:
+      - { id: platform.errors.attachment, count: 1 }
+
+  - id: owner_invalid
+    texts:
+      - { locale: zh-CN, text: "附件所有者不存在或不可用" }
+      - { locale: en, text: "Attachment owner not found or unavailable" }
+    used_by:
+      - { id: platform.errors.attachment, count: 1 }

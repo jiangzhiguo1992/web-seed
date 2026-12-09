@@ -1,84 +1,106 @@
-// errors.go 校验 contracts/platform/errors 下的错误码文件与两个列表（errors / internal_errors）。
+// errors.go 校验 contracts/platform/errors 下的错误码文件与 protocol 的 code 映射。
 package check
 
 import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
+	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 )
 
 // checkErrorFilePlacement 约束字段只出现在固定文件：
-// _base 写全局约定；common 只写协议可见的错误；infrastructure 只写仅后端错误；其余域文件至少写一个列表。
+// _base 写全局命名；common 只能写 wire 条目；其余模块文件必须写 owner_module 与 errors。
 func (c *Checker) checkErrorFilePlacement(rel, stem string, doc map[string]any) {
 	has := func(key string) bool { _, ok := doc[key]; return ok }
-	baseKeys := []string{"naming", "biz_code", "mapping_rules", "internal_fallback"}
 	if stem == "_base" {
-		for _, key := range []string{"errors", "internal_errors", "common_errors"} {
-			if has(key) {
-				c.rulef("error-file-placement", "%s: _base.yaml must not declare %s", rel, key)
-			}
+		if has("errors") {
+			c.rulef("error-file-placement", "%s: _base.yaml must not declare errors", rel)
 		}
-		for _, key := range baseKeys {
-			if !has(key) {
-				c.rulef("schema.required", "%s: _base.yaml must declare %s", rel, key)
-			}
+		if !has("naming") {
+			c.rulef("schema.required", "%s: _base.yaml must declare naming", rel)
 		}
 		return
 	}
-	for _, key := range append(append([]string{}, baseKeys...), "common_errors") {
+	for _, key := range []string{"naming", "common_errors"} {
 		if has(key) {
 			c.rulef("error-file-placement", "%s: %s is only allowed in _base.yaml", rel, key)
 		}
 	}
-	if stem != "_base" && !has("module") {
-		c.rulef("schema.required", "%s: module is required", rel)
+	if !has("owner_module") {
+		c.rulef("schema.required", "%s: owner_module is required", rel)
 	}
-	switch stem {
-	case "common":
-		if !has("errors") {
-			c.rulef("schema.required", "%s: common.yaml must declare errors", rel)
-		}
-		if has("internal_errors") {
-			c.rulef("error-file-placement", "%s: common.yaml must not declare internal_errors", rel)
-		}
-	case "infra":
-		if !has("internal_errors") {
-			c.rulef("schema.required", "%s: infra.yaml must declare internal_errors", rel)
-		}
-		if has("errors") {
-			c.rulef("error-file-placement", "%s: infra.yaml must not declare errors", rel)
-		}
-	default:
-		if !has("errors") && !has("internal_errors") {
-			c.rulef("error-file-placement", "%s: domain file must declare errors and/or internal_errors", rel)
-		}
-	}
-}
-
-// checkErrorModule 校验错误文件的 module 已登记在 platform.registry.modules。
-func (c *Checker) checkErrorModule(rel, module string, modules moduleSet) {
-	if module != "" && !modules[module] {
-		c.rulef("error-module", "%s: module %s is not in platform.registry.modules", rel, module)
-	}
-}
-
-// checkErrorDomain 校验 code 的域前缀与文件 stem 一致，且形状为 <DOMAIN>_<REASON>。
-func (c *Checker) checkErrorDomain(rel, stem, code string) {
-	i := strings.IndexByte(code, '_')
-	if i <= 0 {
-		c.rulef("error-naming", "%s: error %s must be <DOMAIN>_<REASON>", rel, code)
+	if !has("errors") {
+		c.rulef("schema.required", "%s: errors is required", rel)
 		return
 	}
-	domain := strings.ToLower(code[:i])
-	if domain != stem {
-		c.rulef("error-domain-file", "%s: error %s must be defined in %s.yaml (domain %s)", rel, code, domain, domain)
+	entries := asList(doc["errors"])
+	if stem == "common" {
+		for i, raw := range entries {
+			m, _ := asMap(raw)
+			if exposure, _ := m["exposure"].(string); exposure != "wire" {
+				c.rulef("error-file-placement", "%s: errors[%d] (%s): common.yaml only allows wire entries", rel, i, m["id"])
+			}
+		}
 	}
 }
 
-// checkErrorEntryText 禁止错误条目的字段值出现 CJK 文本；文案只能走 i18n 引用。
+// checkErrorOwnerModule 校验错误文件的 owner_module 已登记。
+func (c *Checker) checkErrorOwnerModule(rel, owner string, modules moduleSet) {
+	if owner != "" && !modules[owner] {
+		c.rulef("error-owner-module", "%s: owner_module %s is not in platform.registry.modules", rel, owner)
+	}
+}
+
+// checkErrorFileRegistry 校验错误文件与 registry.modules 一一对应。
+func (c *Checker) checkErrorFileRegistry(modules moduleSet, fileSet map[string]bool) {
+	for module := range modules {
+		if !fileSet[module] {
+			c.rulef("error-file-registry", "contracts/platform/errors: missing %s.yaml for module %s", module, module)
+		}
+	}
+	for stem := range fileSet {
+		if !modules[stem] {
+			c.rulef("error-file-registry", "contracts/platform/errors/%s.yaml: file has no matching module in platform.registry.modules", stem)
+		}
+	}
+}
+
+// checkErrorEntryVariant 校验单列表的暴露面字段组合。
+func (c *Checker) checkErrorEntryVariant(rel string, i int, m map[string]any) {
+	has := func(key string) bool { _, ok := m[key]; return ok }
+	exposure, _ := m["exposure"].(string)
+	switch exposure {
+	case "wire":
+		for _, key := range []string{"i18n", "used_by"} {
+			if !has(key) {
+				c.rulef("error-entry-variant", "%s: errors[%d] (%s): wire entry requires %s", rel, i, m["id"], key)
+			}
+		}
+		for _, key := range []string{"log_level", "message", "maps_to"} {
+			if has(key) {
+				c.rulef("error-entry-variant", "%s: errors[%d] (%s): wire entry must not declare %s", rel, i, m["id"], key)
+			}
+		}
+	case "internal":
+		for _, key := range []string{"log_level", "message", "maps_to"} {
+			if !has(key) {
+				c.rulef("error-entry-variant", "%s: errors[%d] (%s): internal entry requires %s", rel, i, m["id"], key)
+			}
+		}
+		for _, key := range []string{"i18n", "used_by"} {
+			if has(key) {
+				c.rulef("error-entry-variant", "%s: errors[%d] (%s): internal entry must not declare %s", rel, i, m["id"], key)
+			}
+		}
+	}
+}
+
+// checkErrorEntryText 禁止错误条目的字段值出现 CJK 文本；wire 文案只能走 i18n 引用。
 func (c *Checker) checkErrorEntryText(rel, label string, i int, m map[string]any) {
 	for field, raw := range m {
 		value, ok := raw.(string)
@@ -98,7 +120,7 @@ func containsCJK(s string) bool {
 	return false
 }
 
-// checkErrorI18n 校验 wire 错误的 i18n 由错误码派生。
+// checkErrorI18n 校验 wire 错误的 i18n 由 module 与 code 派生。
 func (c *Checker) checkErrorI18n(rel string, i int, m map[string]any, module string) {
 	code, _ := m["id"].(string)
 	i18n, _ := m["i18n"].(string)
@@ -109,37 +131,10 @@ func (c *Checker) checkErrorI18n(rel string, i int, m map[string]any, module str
 	if module != "" && strings.HasPrefix(rest, module+".") {
 		rest = strings.TrimPrefix(rest, module+".")
 	}
-	want := "platform.i18n.strings." + module + "." + rest
+	want := "platform.i18n." + module + "." + rest
 	if i18n != want {
 		c.rulef("error-i18n-derivation", "%s: errors[%d] (%s): i18n must be %s, got %s", rel, i, code, want, i18n)
 	}
-}
-
-// loadI18nCatalog 读取 platform.i18n.strings，返回 id -> locale -> text 与 locale 列表。
-func loadI18nCatalog(root string) (map[string]map[string]string, []string, error) {
-	doc, err := loadYAML(filepath.Join(root, "contracts/platform/i18n/i18n.yaml"))
-	if err != nil {
-		return nil, nil, err
-	}
-	catalog := map[string]map[string]string{}
-	for _, raw := range asList(doc["strings"]) {
-		item, _ := asMap(raw)
-		id, _ := item["id"].(string)
-		if id == "" {
-			continue
-		}
-		texts := map[string]string{}
-		for _, rawText := range asList(item["texts"]) {
-			text, _ := asMap(rawText)
-			locale, _ := text["locale"].(string)
-			value, _ := text["text"].(string)
-			if locale != "" {
-				texts[locale] = value
-			}
-		}
-		catalog[id] = texts
-	}
-	return catalog, stringList(doc["locales"]), nil
 }
 
 // checkErrorI18nCatalog 校验 wire 错误引用的 i18n 条目存在，且文案覆盖全部 locale。
@@ -148,10 +143,9 @@ func (c *Checker) checkErrorI18nCatalog(rel string, i int, m map[string]any, cat
 	if ref == "" {
 		return
 	}
-	short := strings.TrimPrefix(ref, "platform.i18n.strings.")
-	texts, ok := catalog[short]
+	texts, ok := catalog[ref]
 	if !ok {
-		c.rulef("error-i18n-catalog", "%s: errors[%d] (%s): i18n %s is missing from platform.i18n.strings", rel, i, m["id"], ref)
+		c.rulef("error-i18n-catalog", "%s: errors[%d] (%s): i18n %s is missing from platform.i18n", rel, i, m["id"], ref)
 		return
 	}
 	for _, locale := range locales {
@@ -161,7 +155,7 @@ func (c *Checker) checkErrorI18nCatalog(rel string, i int, m map[string]any, cat
 	}
 }
 
-// checkErrorLocales 校验 platform.i18n.strings 在 locale JSON 中的值。
+// checkErrorLocales 校验 platform.i18n 在 locale JSON 中的值。
 func (c *Checker) checkErrorLocales(catalog map[string]map[string]string) {
 	expected := map[string]map[string]string{}
 	for key, texts := range catalog {
@@ -192,7 +186,7 @@ func (c *Checker) checkErrorLocales(catalog map[string]map[string]string) {
 	}
 }
 
-// checkErrorLocaleFile 校验单个 locale 文件的值等于 platform.i18n.strings。
+// checkErrorLocaleFile 校验单个 locale 文件的值等于 platform.i18n。
 func (c *Checker) checkErrorLocaleFile(locale string, expected map[string]map[string]string) {
 	path := filepath.Join(c.root, "apps/web/admin/src/shared/locales", locale+".json")
 	b, err := os.ReadFile(path)
@@ -246,7 +240,7 @@ func flattenLocale(v any, prefix string, out map[string]string) {
 	}
 }
 
-// checkErrorFiles 读取全部错误文件，建立 wire/internal 两个集合与传输映射索引。
+// checkErrorFiles 读取全部错误文件，建立 wire/internal 集合与传输映射索引。
 func (c *Checker) checkErrorFiles() {
 	files := glob(c.root, "contracts/platform/errors/*.yaml")
 	if len(files) == 0 {
@@ -267,52 +261,30 @@ func (c *Checker) checkErrorFiles() {
 	}
 	naming, _ := asMap(baseDoc["naming"])
 	commonPrefix, _ := naming["common_prefix"].(string)
-	mappingStatuses := map[int]bool{}
-	for _, raw := range asList(baseDoc["mapping_rules"]) {
-		item, _ := asMap(raw)
-		if status, ok := toInt(item["status"]); ok {
-			mappingStatuses[status] = true
-		}
+	policy, policyErr := openapispec.LoadHTTPPolicy(c.root)
+	if policyErr != nil {
+		c.rulef("http-error-codes", "contracts/platform/protocol/http_conventions.yaml: %v", policyErr)
 	}
-	bizDoc, _ := asMap(baseDoc["biz_code"])
-	bizSuccess, _ := toInt(bizDoc["success_code"])
-	bizRanges := map[string][2]int{}
-	ranges, _ := asMap(bizDoc["ranges"])
-	for stem, raw := range ranges {
-		bounds := asList(raw)
-		if len(bounds) != 2 {
-			c.rulef("schema.limit", "contracts/platform/errors/_base.yaml: biz_code.ranges.%s must be [min, max]", stem)
-			continue
-		}
-		min, okMin := toInt(bounds[0])
-		max, okMax := toInt(bounds[1])
-		if !okMin || !okMax || min <= bizSuccess || max < min {
-			c.rulef("schema.limit", "contracts/platform/errors/_base.yaml: biz_code.ranges.%s must be increasing integers above success code %d", stem, bizSuccess)
-			continue
-		}
-		bizRanges[stem] = [2]int{min, max}
+	catalog, err := i18nusage.Load(c.root)
+	if err != nil {
+		c.rulef("error-i18n-catalog", "contracts/platform/i18n: %v", err)
 	}
 
 	c.errCodeSet = map[string]bool{}
 	c.internalErrSet = map[string]bool{}
 	c.errorStatus = map[string]int{}
 	c.errorBizCode = map[string]int{}
-	c.errorUsedBy = map[string][]string{}
+	c.errorUsedBy = map[string][]i18nusage.Ref{}
 	c.errorMapsTo = map[string]string{}
 	modules, err := loadModuleNames(c.root)
 	if err != nil {
-		c.rulef("error-module", "contracts/platform/registry.yaml: %v", err)
+		c.rulef("error-file-registry", "contracts/platform/registry.yaml: %v", err)
 		modules = moduleSet{}
 	}
-	catalog, i18nLocales, err := loadI18nCatalog(c.root)
-	if err != nil {
-		c.rulef("error-i18n-catalog", "contracts/platform/i18n/i18n.yaml: %v", err)
-		catalog = map[string]map[string]string{}
-	}
 	seenCode := map[string]string{}
-	seenBiz := map[int]string{}
-	wireDomains := map[string]bool{}
 	fileSet := map[string]bool{}
+	wireErrors := map[string]string{}
+	internalErrors := map[string]string{}
 	for _, file := range files {
 		rel := relPath(c.root, file)
 		stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
@@ -337,77 +309,16 @@ func (c *Checker) checkErrorFiles() {
 		if stem == "_base" {
 			continue
 		}
-		module, _ := doc["module"].(string)
-		c.checkErrorModule(rel, module, modules)
+		owner, _ := doc["owner_module"].(string)
+		c.checkErrorOwnerModule(rel, owner, modules)
 		fileSet[stem] = true
-		wireErrors := asList(doc["errors"])
-		internalErrors := asList(doc["internal_errors"])
-		if _, ok := doc["errors"]; ok && len(wireErrors) == 0 {
-			c.rulef("schema.non-empty", "%s: errors must not be empty", rel)
-		}
-		if _, ok := doc["internal_errors"]; ok && len(internalErrors) == 0 {
-			c.rulef("schema.non-empty", "%s: internal_errors must not be empty", rel)
-		}
-		if len(wireErrors) > 0 {
-			domainRange, hasRange := bizRanges[stem]
-			wireDomains[stem] = true
-			for i, raw := range wireErrors {
-				m, _ := asMap(raw)
-				code, _ := m["id"].(string)
-				if code == "" {
-					continue
-				}
-				c.checkErrorDomain(rel, stem, code)
-				if prev, ok := seenCode[code]; ok {
-					if prev != rel {
-						c.rulef("schema.unique", "%s: duplicate error code %s (also in %s)", rel, code, prev)
-					}
-				} else {
-					seenCode[code] = rel
-				}
-				fullID := contractid.ErrorID(code)
-				c.errCodeSet[code] = true
-				c.errorUsedBy[fullID] = stringList(m["used_by"])
-				if status, ok := toInt(m["status"]); ok {
-					c.errorStatus[code] = status
-					if len(mappingStatuses) > 0 && !mappingStatuses[status] {
-						c.rulef("error-naming", "%s: errors[%d] (%s): status %d is not in mapping_rules", rel, i, code, status)
-					}
-				}
-				if stem == "common" && commonPrefix != "" && !strings.HasPrefix(code, commonPrefix) {
-					c.rulef("error-naming", "%s: errors[%d] (%s): common error code must start with %s", rel, i, code, commonPrefix)
-				}
-				c.checkErrorEntryText(rel, "errors", i, m)
-				c.checkErrorI18n(rel, i, m, module)
-				c.checkErrorI18nCatalog(rel, i, m, catalog, i18nLocales)
-				bizCode, hasBiz := toInt(m["biz_code"])
-				if !hasBiz {
-					continue
-				}
-				c.errorBizCode[code] = bizCode
-				switch {
-				case bizCode <= bizSuccess:
-					c.rulef("schema.limit", "%s: errors[%d] (%s): biz_code %d must be greater than success code %d", rel, i, code, bizCode, bizSuccess)
-				case !hasRange:
-					c.rulef("schema.ref", "%s: biz_code.ranges.%s is missing in _base.yaml", rel, stem)
-				case bizCode < domainRange[0] || bizCode > domainRange[1]:
-					c.rulef("error-naming", "%s: errors[%d] (%s): biz_code %d must be in [%d, %d] for domain %s", rel, i, code, bizCode, domainRange[0], domainRange[1], stem)
-				default:
-					if prev, ok := seenBiz[bizCode]; ok {
-						c.rulef("schema.unique", "%s: duplicate biz_code %d (also in %s)", rel, bizCode, prev)
-					} else {
-						seenBiz[bizCode] = rel
-					}
-				}
-			}
-		}
-		for i, raw := range internalErrors {
+		entries := asList(doc["errors"])
+		for i, raw := range entries {
 			m, _ := asMap(raw)
 			code, _ := m["id"].(string)
 			if code == "" {
 				continue
 			}
-			c.checkErrorDomain(rel, stem, code)
 			if prev, ok := seenCode[code]; ok {
 				if prev != rel {
 					c.rulef("schema.unique", "%s: duplicate error code %s (also in %s)", rel, code, prev)
@@ -415,22 +326,39 @@ func (c *Checker) checkErrorFiles() {
 			} else {
 				seenCode[code] = rel
 			}
-			c.internalErrSet[code] = true
-			mapsTo, _ := m["maps_to"].(string)
-			c.errorMapsTo[code] = mapsTo
-			c.checkErrorEntryText(rel, "internal_errors", i, m)
+			c.checkErrorEntryText(rel, "errors", i, m)
+			c.checkErrorEntryVariant(rel, i, m)
+			exposure, _ := m["exposure"].(string)
+			fullID := contractid.ErrorID(stem, code)
+			switch exposure {
+			case "wire":
+				c.errCodeSet[code] = true
+				wireErrors[fullID] = stem
+				c.errorUsedBy[fullID] = usedByRefs(m["used_by"])
+				c.checkErrorI18n(rel, i, m, stem)
+				c.checkErrorI18nCatalog(rel, i, m, catalog.Texts, catalog.Locales)
+				if stem == "common" && commonPrefix != "" && !strings.HasPrefix(code, commonPrefix) {
+					c.rulef("error-naming", "%s: errors[%d] (%s): common error code must start with %s", rel, i, code, commonPrefix)
+				}
+				if mapping, ok := policy.ErrorCodes.Codes[fullID]; ok {
+					c.errorStatus[code] = mapping.Status
+					c.errorBizCode[code] = mapping.BizCode
+				}
+			case "internal":
+				c.internalErrSet[code] = true
+				internalErrors[fullID] = stem
+				mapsTo, _ := m["maps_to"].(string)
+				c.errorMapsTo[code] = mapsTo
+			}
 		}
 	}
-	c.checkErrorLocales(catalog)
-	if bizSuccess != 0 {
-		c.rulef("schema.limit", "contracts/platform/errors/_base.yaml: biz_code.success_code must be 0")
+	c.checkErrorFileRegistry(modules, fileSet)
+	c.checkErrorCodeMapping(policy, wireErrors, internalErrors)
+	c.checkErrorLocales(catalog.Texts)
+	if policy.HasErrorCodes && policy.ErrorSuccessCode != 0 {
+		c.rulef("schema.limit", "contracts/platform/protocol/http_conventions.yaml: envelope.success_code must be 0")
 	}
-	for stem := range bizRanges {
-		if !wireDomains[stem] {
-			c.rulef("schema.ref", "contracts/platform/errors/_base.yaml: biz_code.ranges.%s has no wire errors", stem)
-		}
-	}
-	if fallback, _ := baseDoc["internal_fallback"].(string); fallback != "" {
+	if fallback := policy.ErrorCodes.InternalFallback; fallback != "" {
 		c.checkMapsTo("internal_fallback", fallback)
 	}
 	for code, target := range c.errorMapsTo {
@@ -438,35 +366,73 @@ func (c *Checker) checkErrorFiles() {
 	}
 }
 
-// checkMapsTo 校验内部错误的 maps_to 指向 common 域的协议错误。
-func (c *Checker) checkMapsTo(code, target string) {
-	short, ok := contractid.SplitError(target)
-	if !ok || !c.errCodeSet[short] || !strings.HasPrefix(short, "COMMON_") {
-		c.rulef("error-maps-to", "%s: maps_to %s must be a COMMON_* wire error", code, target)
+// checkErrorCodeMapping 校验 wire errors 与 protocol 的 code 映射一一对应。
+func (c *Checker) checkErrorCodeMapping(policy openapispec.HTTPPolicy, wireErrors, internalErrors map[string]string) {
+	if !policy.HasErrorCodes {
+		if len(wireErrors) > 0 {
+			c.rulef("error-code-mapping", "contracts/platform/protocol/http_conventions.yaml: error_codes is required")
+		}
+		return
+	}
+	wireModules := map[string]bool{}
+	for full, module := range wireErrors {
+		mapping, ok := policy.ErrorCodes.Codes[full]
+		if !ok {
+			c.rulef("error-code-mapping", "%s: wire error has no error_codes.codes entry", full)
+			continue
+		}
+		bounds, ok := policy.ErrorCodes.Ranges[module]
+		if !ok {
+			c.rulef("error-code-mapping", "%s: error_codes.ranges.%s is missing", full, module)
+			continue
+		}
+		if mapping.BizCode < bounds[0] || mapping.BizCode > bounds[1] {
+			c.rulef("error-code-mapping", "%s: biz_code %d must be in [%d, %d] for module %s", full, mapping.BizCode, bounds[0], bounds[1], module)
+		}
+		wireModules[module] = true
+	}
+	for full := range policy.ErrorCodes.Codes {
+		if _, ok := wireErrors[full]; !ok {
+			c.rulef("error-code-mapping", "%s: error_codes.codes must reference a wire error", full)
+		}
+	}
+	for full := range internalErrors {
+		if _, ok := policy.ErrorCodes.Codes[full]; ok {
+			c.rulef("error-code-mapping", "%s: internal error must not have an error_codes.codes entry", full)
+		}
+	}
+	for module := range policy.ErrorCodes.Ranges {
+		if !wireModules[module] {
+			c.rulef("schema.ref", "contracts/platform/protocol/http_conventions.yaml: error_codes.ranges.%s has no wire errors", module)
+		}
 	}
 }
 
-// checkErrorUsedBy 校验 errors[].used_by 等于返回该错误的 HTTP operation 集合，并检查可达性。
+// checkMapsTo 校验内部错误的 maps_to 指向 common 模块的协议错误。
+func (c *Checker) checkMapsTo(code, target string) {
+	_, short, ok := contractid.SplitError(target)
+	if !ok || !c.errCodeSet[short] || !strings.HasPrefix(short, "COMMON_") {
+		c.rulef("error-maps-to", "%s: maps_to %s must be a common-module COMMON_* wire error", code, target)
+	}
+}
+
+// checkErrorUsedBy 校验 errors[].used_by 等于返回该错误的 HTTP operation 集合与次数，并检查可达性。
 // 在 HTTP bindings 加载后调用。
 func (c *Checker) checkErrorUsedBy() {
-	expected := map[string]map[string]bool{}
+	expected := map[string]map[string]int{}
 	for opID, info := range c.httpOps {
 		for _, codes := range info.StatusErrors {
 			for full := range codes {
-				code, ok := contractid.SplitError(full)
-				if !ok || !c.errCodeSet[code] {
-					continue
-				}
 				if expected[full] == nil {
-					expected[full] = map[string]bool{}
+					expected[full] = map[string]int{}
 				}
-				expected[full][opID] = true
+				expected[full][opID]++
 			}
 		}
 	}
 	for full, got := range c.errorUsedBy {
-		want := sortedSetKeys(expected[full])
-		if !sameStringSet(got, want) {
+		want := refsFromCounts(expected[full])
+		if !sameUseRefs(got, want) {
 			c.rulef("error-used-by", "%s: used_by %v must equal HTTP operations %v", full, got, want)
 		}
 	}
@@ -475,18 +441,60 @@ func (c *Checker) checkErrorUsedBy() {
 			c.rulef("error-used-by", "%s: used_by is missing but an HTTP operation returns it", full)
 		}
 	}
-	for code := range c.errCodeSet {
-		if strings.HasPrefix(code, "COMMON_") {
+	for full := range c.errorUsedBy {
+		_, code, ok := contractid.SplitError(full)
+		if !ok || strings.HasPrefix(code, "COMMON_") {
 			continue
 		}
-		if len(expected[contractid.ErrorID(code)]) == 0 {
-			c.rulef("error-reachable", "%s: no HTTP operation returns this non-COMMON error", contractid.ErrorID(code))
+		if len(expected[full]) == 0 {
+			c.rulef("error-reachable", "%s: no HTTP operation returns this non-COMMON error", full)
 		}
 	}
 }
 
-// errorIsInternal 判断引用是否指向 internal_errors。
+// usedByRefs 读取 errors[].used_by 的 { id, count } 列表。
+func usedByRefs(raw any) []i18nusage.Ref {
+	out := []i18nusage.Ref{}
+	for _, item := range asList(raw) {
+		m, _ := asMap(item)
+		id, _ := m["id"].(string)
+		count, _ := toInt(m["count"])
+		if id != "" {
+			out = append(out, i18nusage.Ref{ID: id, Count: count})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
+// refsFromCounts 把 operation → 次数转成按 id 排序的 used_by 列表。
+func refsFromCounts(counts map[string]int) []i18nusage.Ref {
+	out := make([]i18nusage.Ref, 0, len(counts))
+	for id, count := range counts {
+		out = append(out, i18nusage.Ref{ID: id, Count: count})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
+func sameUseRefs(a, b []i18nusage.Ref) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	as := append([]i18nusage.Ref{}, a...)
+	bs := append([]i18nusage.Ref{}, b...)
+	sort.Slice(as, func(i, j int) bool { return as[i].ID < as[j].ID })
+	sort.Slice(bs, func(i, j int) bool { return bs[i].ID < bs[j].ID })
+	for i := range as {
+		if as[i] != bs[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// errorIsInternal 判断引用是否指向 internal 条目。
 func (c *Checker) errorIsInternal(ref string) bool {
-	code, ok := contractid.SplitError(ref)
+	_, code, ok := contractid.SplitError(ref)
 	return ok && c.internalErrSet[code]
 }

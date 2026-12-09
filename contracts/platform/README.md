@@ -20,11 +20,12 @@ platform/
 │   ├── env.json                # 环境变量 schema
 │   ├── backup.yaml             # 备份目标、RPO/RTO 与恢复演练
 │   └── secrets.yaml            # 密钥清单、轮换与消费方
-├── errors/                     # 错误词汇表：wire + internal
+├── errors/                     # 错误词汇表：wire + internal 条目
 ├── security/                   # 权限、角色、认证、入口、审计、会话
 ├── observability/              # 日志字段、指标、追踪、SLO
 ├── i18n/
-│   └── i18n.yaml               # locale、文案目录与展示格式
+│   ├── _base.yaml              # locale、回退与展示格式
+│   └── <module>.yaml           # 按模块拆分的文案目录
 ├── architecture/               # Go 分层、前端依赖方向、代码落点、ui-kit 组件清单
 ├── quality/
 │   └── quality.yaml            # 覆盖率门槛、必测项、CI gates
@@ -43,7 +44,7 @@ platform/
 | `runtime/env.json` | 环境变量 schema；`x-status` 区分 active/planned | tested（JSON Schema + 环境枚举 + env-consumers） |
 | `runtime/backup.yaml` | 备份目标、RPO/RTO 与恢复演练 | tested（`backup-refs`） |
 | `runtime/secrets.yaml` | 密钥清单、轮换与消费方 | tested（`secrets-refs`） |
-| `errors/` | 错误码：`errors` 协议可见，`internal_errors` 仅后端 | generated+tested |
+| `errors/` | 错误码：`errors[].exposure` 区分 wire / internal；code 映射在 `protocol/http_conventions.error_codes` | generated+tested |
 | `security/permissions.yaml` | 权限点 | tested |
 | `security/roles.yaml` | 角色 → 权限映射 | tested |
 | `security/auth_policy.yaml` | JWT、MFA、密码与存储策略 | tested |
@@ -54,7 +55,7 @@ platform/
 | `observability/metrics.yaml` | 指标名与标签 | tested（`metric-shape`） |
 | `observability/tracing.yaml` | 追踪传播、采样与 span 词汇 | tested（`tracing-refs`） |
 | `observability/slo.yaml` | SLO、错误预算与告警 | tested（`slo-refs`） |
-| `i18n/i18n.yaml` | 错误文案的 locale 目录与展示格式 | generated+tested（`i18n-refs` / `i18n-module` / `i18n-owner` / `i18n-catalog` / `i18n-used-by` / `i18n-formats`） |
+| `i18n/_base.yaml` + `i18n/<module>.yaml` | locale 策略与按模块拆分的错误文案 | generated+tested（`i18n-file-placement` / `i18n-file-registry` / `i18n-owner-module` / `i18n-refs` / `i18n-owner` / `i18n-catalog` / `i18n-used-by` / `i18n-formats`） |
 | `architecture/go_arch.yaml` | Go 分层与模块边界 | tested（`architecture-refs`） |
 | `architecture/web_deps.json` | 前端依赖方向 | tested |
 | `architecture/placement.yaml` | 代码落点：应用目录与目录级反向白名单 | tested（`placement-registry`） |
@@ -75,29 +76,33 @@ platform/
 
 | 维度 | 载体 |
 |---|---|
-| 身份 | `platform.errors.<CODE>` |
-| 归属 | 一个域一个文件；文件 stem = 域 = code 前缀 = biz_code 区间；`module` 决定 i18n 第一前缀 |
-| 暴露 | 同一文件内的 `errors` 与 `internal_errors` 两个列表 |
-| 传输映射 | `errors[]` 的 `status / biz_code`；`internal_errors[]` 的 `maps_to` |
+| 身份 | `platform.errors.<module>.<CODE>` |
+| 归属 | 一个模块一个文件；文件 stem = 模块 = code 归属；`owner_module` 必须在 `platform.registry.modules` |
+| 暴露 | `errors[].exposure: wire \| internal` |
+| 传输映射 | `platform.http_conventions.error_codes`：`codes.<module>.<CODE>` 的 `biz_code / status`；`internal_fallback` |
 | 呈现 | `feature.pages` 的 action step（`show / sources`） |
 
-- `errors[]` 是协议可见错误：必须能映射到 HTTP status + biz_code + i18n；`module` 必须在 `platform.registry.modules` 中登记；`used_by` 由 `make gen-graph` 写回返回它的 HTTP operation。
-- `internal_errors[]` 是仅后端错误：没有 status/biz_code，必须有 `log_level`、`message`（英文开发者文案，不进入 i18n）与 `maps_to`；禁止被 operation / flow / page / scenario 引用。
-- `maps_to` 只能指向 `COMMON_*`；业务错误翻译（唯一约束冲突 → 域错误）必须发生在 service 层。
-- 未声明的内部错误统一走 `_base.internal_fallback`。
-- `show` 是页面 step 的展示策略，不是错误属性；前端本地失败不属于 `platform.errors`，因此也不写入 `platform.i18n.strings`。
+- `errors[]` 是单列表；文件 stem 必须与 `platform.registry.modules` 一一对应（`_base` 除外），不能多也不能少；`errors[]` 可为空，空模块文件必须保留。
+- `exposure: wire` 的条目必须写 `i18n` 与 `used_by`，且禁止 `log_level/message/maps_to`；`i18n` 是 `platform.i18n.<module>.<business>` 全路径引用，由 code 派生；`used_by` 由 `make gen-graph` 写回返回它的 HTTP operation 与次数。
+- `exposure: internal` 的条目是仅后端错误：必须有 `log_level`、`message`（英文开发者文案，不进入 i18n）与 `maps_to`；禁止 `i18n/used_by`，也禁止被 operation / flow / page / scenario 引用。
+- `maps_to` 只能指向 `common` 模块的 `COMMON_*`；业务错误翻译（唯一约束冲突 → 域错误）必须发生在 service 层。
+- 未声明的内部错误统一走 `platform.http_conventions.error_codes.internal_fallback`。
+- 错误 code 全局唯一；`common` 文件的 wire code 必须以 `naming.common_prefix` 开头。
+- `show` 是页面 step 的展示策略，不是错误属性；前端本地失败不属于 `platform.errors`。
 
 详见 `docs/adr/0024-error-taxonomy.md`。
 
 ### 2.1 i18n 模型
 
-- `platform/i18n/i18n.yaml` 是 wire error 文案的单一源：`strings[].id` 是代码唯一引用键，形状为 `<module>.<business>`；第一段必须在 `platform.registry.modules` 的模块名；只有 `platform.errors.*` 契约可以引用这些 ID。`texts[]` 按 locale 保存文案，`params[]` 声明 `{param}` 占位符、`kind` 与默认 `format`。
+- `platform/i18n/` 与 `platform/errors/` 一一对应：`_base.yaml` 只放 `default_locale / locales / fallback / formats`；其余文件 stem 必须与 `platform.registry.modules` 一一对应（`_base` 除外），`owner_module` 必须登记。`dictionary` / `attachment` / `unit` 是独立通用模块；`system` 只承载 `INFRA_*` 等系统级运行时错误。
+- `strings[].id` 是文件内局部 key；代码只引用全路径 `platform.i18n.<module>.<id>`。同一文件内的全路径 ID 必须唯一；只有 `platform.errors.*` 契约可以引用这些 ID，且只能引用同名 `platform.errors.<module>`。
+- `texts[]` 按 locale 保存文案，`params[]` 声明 `{param}` 占位符、`kind` 与默认 `format`。
 - `locales` 是完整集合：每个 locale 都必须有全部文案和格式；`default_locale` 与 `fallback` 必须在 `locales`，且 `project.defaults.locale` 必须等于 `default_locale`。
-- 只有 wire error 文案进入 `strings`：`platform.errors` 只保留 code/status/biz_code 与 `i18n` 引用，不写 `message`；`internal_errors` 只写 `message`（英文开发者文案），不进入 i18n。
-- `strings[].used_by` 由 `make gen-i18n-usage` 扫描 `contracts/` 中的 `platform.i18n.strings.*` 引用写回，记录契约文件 ID 与引用次数；`min_items=1`，禁止孤儿文案。
-- `formats` 是命名注册表：每项 `name` + `kind` + `locales`。`kind: date/time/datetime` 用 `pattern`（封闭 token）；`kind: integer/decimal/number/percent` 用 `style/min_fraction_digits/max_fraction_digits/rounding/use_grouping/sign`；`kind: string/boolean` 不写规则字段。`kind` 的允许值与 `params[].kind` 共用同一枚举。当前预置 `date/date_long/time/time_seconds/datetime/datetime_seconds` 与 `integer/integer_rounded/decimal_2/decimal_2_optional/decimal_5/number/percent`。
-- `params[].kind` 与 `formats[].kind` 使用同一枚举：`string/boolean` 不声明 format；`integer/decimal/number/percent` 必须引用同 kind 的数字格式；`date/time/datetime` 必须引用同 kind 的时间格式。示例见 `common.payload_too_large` 的 `{max_kb}`。`timestamp.*` 是存储/传输类型，不进入 i18n。
-- 调用约定：`t(id, params?, formats?)`，`formats` 只能选 `formats` 注册的格式名；代码不得写用户可见字面量，也不得按 locale 分支。
+- wire error 文案全部进入 `strings`：`platform.errors` 的 wire 条目只保留 `i18n` 引用，不写 `message`；internal 条目只写 `message`（英文开发者文案），不进入 i18n。
+- `strings[].used_by` 由 `make gen-i18n-usage` 扫描 `contracts/` 中的 `platform.i18n.*` 全路径引用写回，记录错误契约文件 ID 与引用次数；`min_items=1`，禁止孤儿文案。
+- `formats` 是命名注册表：每项 `name` + `kind` + `locales`。`kind: date/time/datetime` 用 `pattern`（封闭 token）；`kind: integer/decimal/number/percent` 用 `style/min_fraction_digits/max_fraction_digits/rounding/use_grouping/sign`；`kind: string/boolean` 不写规则字段。`kind` 的允许值与 `params[].kind` 共用同一枚举。
+- `params[].kind` 与 `formats[].kind` 使用同一枚举：`string/boolean` 不声明 format；`integer/decimal/number/percent` 必须引用同 kind 的数字格式；`date/time/datetime` 必须引用同 kind 的时间格式。
+- 调用约定：`t(id, params?, formats?)`，`formats` 只能选 `formats` 注册的格式名；代码不得写用户可见字面量，也不得按 locale 分支。`apps/web/admin/src/shared/locales/<locale>.json` 是投影，key 为全路径 `platform.i18n.<module>.<id>`。
 
 ## 3. 硬规则
 

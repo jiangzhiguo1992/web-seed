@@ -1451,9 +1451,9 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 	}
 }
 
-// errorCodeName 取错误码短名；错误码必须是全限定 platform.errors.<file>.errors.<CODE>。
+// errorCodeName 取错误码短名；错误码必须是全限定 platform.errors.<module>.<CODE>。
 func errorCodeName(ref string) string {
-	if code, ok := contractid.SplitError(ref); ok {
+	if _, code, ok := contractid.SplitError(ref); ok {
 		return code
 	}
 	return ref

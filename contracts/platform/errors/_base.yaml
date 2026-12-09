@@ -1,4 +1,4 @@
-# 错误码全局约定；具体错误码按域放在同目录文件。
+# 错误码全局约定；具体错误码按模块放在同目录文件。
 
 id: platform.errors.base
 summary: "错误码全局约定"
@@ -10,34 +10,3 @@ do_not:
 naming:
   pattern: "<DOMAIN>_<REASON>"
   common_prefix: COMMON_
-
-# 响应信封 code 的整数业务码；0 保留给成功。
-# 每个 errors[] 项必须写 biz_code，且落在所属域的区间内、全局唯一。
-# internal_errors[] 没有 biz_code；未声明的内部错误统一走 internal_fallback。
-biz_code:
-  success_code: 0
-  ranges:
-    common: [ 1000, 1999 ]
-    account: [ 2000, 2999 ]
-    auth: [ 3000, 5999 ]
-    dictionary: [ 7000, 7999 ]
-    attachment: [ 8000, 8999 ]
-    unit: [ 9000, 9999 ]
-
-mapping_rules:
-  - { status: 400, when: "请求体/参数校验失败" }
-  - { status: 401, when: "缺失或无效凭据、令牌无效/过期" }
-  - { status: 403, when: "已认证但无权限，或账号被封禁" }
-  - { status: 404, when: "资源不存在或对当前用户不可见" }
-  - { status: 405, when: "HTTP 方法不允许" }
-  - { status: 409, when: "版本冲突、状态冲突、唯一约束" }
-  - { status: 410, when: "端点已移除" }
-  - { status: 413, when: "请求体超过上限" }
-  - { status: 415, when: "不支持的 Content-Type" }
-  - { status: 422, when: "语义校验失败（格式正确但业务不接受）" }
-  - { status: 423, when: "认证锁定中" }
-  - { status: 429, when: "触发限流" }
-  - { status: 500, when: "未预期错误，必须记日志并含 request_id" }
-  - { status: 503, when: "依赖暂不可用或循环预算耗尽，可稍后重试；建议带 Retry-After" }
-
-internal_fallback: platform.errors.COMMON_INTERNAL

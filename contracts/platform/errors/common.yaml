@@ -1,25 +1,25 @@
-# 协议基线错误码；由 HTTP 层按 status 注入。
+# 通用错误码。
+
 id: platform.errors.common
 summary: "通用错误码"
+owner_module: common
 schema_version: 1
 stability: draft
 do_not:
   - "通用错误码不绑定具体业务域"
 
-module: common
-
 errors:
-  - { id: COMMON_BAD_REQUEST, biz_code: 1001, status: 400, retryable: false, i18n: platform.i18n.strings.common.bad_request, used_by: [] }
-  - { id: COMMON_UNAUTHORIZED, biz_code: 1002, status: 401, retryable: false, i18n: platform.i18n.strings.common.unauthorized, used_by: [] }
-  - { id: COMMON_FORBIDDEN, biz_code: 1003, status: 403, retryable: false, i18n: platform.i18n.strings.common.forbidden, used_by: [] }
-  - { id: COMMON_NOT_FOUND, biz_code: 1004, status: 404, retryable: false, i18n: platform.i18n.strings.common.not_found, used_by: [] }
-  - { id: COMMON_CONFLICT, biz_code: 1005, status: 409, retryable: false, i18n: platform.i18n.strings.common.conflict, used_by: [] }
-  - { id: COMMON_RATE_LIMITED, biz_code: 1006, status: 429, retryable: true, i18n: platform.i18n.strings.common.rate_limited, used_by: [] }
-  - { id: COMMON_INTERNAL, biz_code: 1007, status: 500, retryable: true, i18n: platform.i18n.strings.common.internal, used_by: [] }
-  - { id: COMMON_AUDIT_FAILED, biz_code: 1008, status: 500, retryable: true, i18n: platform.i18n.strings.common.audit_failed, used_by: [] }
-  - { id: COMMON_LOOP_EXHAUSTED, biz_code: 1009, status: 503, retryable: true, i18n: platform.i18n.strings.common.loop_exhausted, used_by: [] }
-  - { id: COMMON_UNAVAILABLE, biz_code: 1010, status: 503, retryable: true, i18n: platform.i18n.strings.common.unavailable, used_by: [] }
-  - { id: COMMON_PAYLOAD_TOO_LARGE, biz_code: 1011, status: 413, retryable: false, i18n: platform.i18n.strings.common.payload_too_large, used_by: [] }
-  - { id: COMMON_UNSUPPORTED_MEDIA_TYPE, biz_code: 1012, status: 415, retryable: false, i18n: platform.i18n.strings.common.unsupported_media_type, used_by: [] }
-  - { id: COMMON_GONE, biz_code: 1013, status: 410, retryable: false, i18n: platform.i18n.strings.common.gone, used_by: [] }
-  - { id: COMMON_METHOD_NOT_ALLOWED, biz_code: 1014, status: 405, retryable: false, i18n: platform.i18n.strings.common.method_not_allowed, used_by: [] }
+  - { id: COMMON_BAD_REQUEST, exposure: wire, i18n: platform.i18n.common.bad_request, used_by: [] }
+  - { id: COMMON_UNAUTHORIZED, exposure: wire, i18n: platform.i18n.common.unauthorized, used_by: [] }
+  - { id: COMMON_FORBIDDEN, exposure: wire, i18n: platform.i18n.common.forbidden, used_by: [] }
+  - { id: COMMON_NOT_FOUND, exposure: wire, i18n: platform.i18n.common.not_found, used_by: [] }
+  - { id: COMMON_CONFLICT, exposure: wire, i18n: platform.i18n.common.conflict, used_by: [] }
+  - { id: COMMON_RATE_LIMITED, exposure: wire, i18n: platform.i18n.common.rate_limited, used_by: [] }
+  - { id: COMMON_INTERNAL, exposure: wire, i18n: platform.i18n.common.internal, used_by: [] }
+  - { id: COMMON_AUDIT_FAILED, exposure: wire, i18n: platform.i18n.common.audit_failed, used_by: [] }
+  - { id: COMMON_LOOP_EXHAUSTED, exposure: wire, i18n: platform.i18n.common.loop_exhausted, used_by: [] }
+  - { id: COMMON_UNAVAILABLE, exposure: wire, i18n: platform.i18n.common.unavailable, used_by: [] }
+  - { id: COMMON_PAYLOAD_TOO_LARGE, exposure: wire, i18n: platform.i18n.common.payload_too_large, used_by: [] }
+  - { id: COMMON_UNSUPPORTED_MEDIA_TYPE, exposure: wire, i18n: platform.i18n.common.unsupported_media_type, used_by: [] }
+  - { id: COMMON_GONE, exposure: wire, i18n: platform.i18n.common.gone, used_by: [] }
+  - { id: COMMON_METHOD_NOT_ALLOWED, exposure: wire, i18n: platform.i18n.common.method_not_allowed, used_by: [] }

@@ -17,7 +17,6 @@ var platformSingletonTypes = []string{
 	"platform.registry",
 	"platform.architecture.components",
 	"platform.quality",
-	"platform.i18n",
 	"platform.versioning",
 	"platform.observability.slo",
 	"platform.observability.tracing",

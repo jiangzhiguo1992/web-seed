@@ -1,27 +1,25 @@
-# 认证域错误码；凭据、绑定、验证码与令牌统一在 AUTH_* 前缀下。
+# 认证错误码（凭据、验证码与令牌）。
+
 id: platform.errors.auth
 summary: "认证错误码（凭据、验证码与令牌）"
+owner_module: auth
 schema_version: 1
 stability: draft
 do_not:
   - "认证错误码不要暴露账号是否存在"
-  - "验证码错误不要暴露验证码内容或目标原文"
-  - "令牌错误不要暴露令牌原文或 hash"
-
-module: auth
 
 errors:
-  - { id: AUTH_INVALID_CREDENTIALS, biz_code: 3001, status: 401, retryable: false, i18n: platform.i18n.strings.auth.invalid_credentials, used_by: [ cap.protocols.http.auth.paths./bind/password.post, cap.protocols.http.auth.paths./login.post ] }
-  - { id: AUTH_LOCKED, biz_code: 3002, status: 423, retryable: true, i18n: platform.i18n.strings.auth.locked, used_by: [ cap.protocols.http.auth.paths./login.post ] }
-  - { id: AUTH_USERNAME_TAKEN, biz_code: 3003, status: 409, retryable: false, i18n: platform.i18n.strings.auth.username_taken, used_by: [ cap.protocols.http.auth.paths./bind/password.post ] }
-  - { id: AUTH_PHONE_TAKEN, biz_code: 3004, status: 409, retryable: false, i18n: platform.i18n.strings.auth.phone_taken, used_by: [ cap.protocols.http.auth.paths./bind/phone.post ] }
-  - { id: AUTH_EMAIL_TAKEN, biz_code: 3005, status: 409, retryable: false, i18n: platform.i18n.strings.auth.email_taken, used_by: [ cap.protocols.http.auth.paths./bind/email.post ] }
-  - { id: AUTH_PHONE_INVALID, biz_code: 3006, status: 422, retryable: false, i18n: platform.i18n.strings.auth.phone_invalid, used_by: [ cap.protocols.http.auth.paths./bind/phone.post, cap.protocols.http.auth.paths./verification/send.post, cap.protocols.http.auth.paths./verification/verify.post ] }
-  - { id: AUTH_EMAIL_INVALID, biz_code: 3007, status: 422, retryable: false, i18n: platform.i18n.strings.auth.email_invalid, used_by: [ cap.protocols.http.auth.paths./bind/email.post, cap.protocols.http.auth.paths./login.post, cap.protocols.http.auth.paths./verification/send.post, cap.protocols.http.auth.paths./verification/verify.post ] }
-  - { id: AUTH_WEAK_PASSWORD, biz_code: 3008, status: 422, retryable: false, i18n: platform.i18n.strings.auth.weak_password, used_by: [ cap.protocols.http.auth.paths./bind/password.post ] }
-  - { id: AUTH_VERIFICATION_INVALID, biz_code: 4001, status: 422, retryable: false, i18n: platform.i18n.strings.auth.verification_invalid, used_by: [ cap.protocols.http.auth.paths./verification/send.post, cap.protocols.http.auth.paths./verification/verify.post ] }
-  - { id: AUTH_VERIFICATION_EXPIRED, biz_code: 4002, status: 422, retryable: false, i18n: platform.i18n.strings.auth.verification_expired, used_by: [ cap.protocols.http.auth.paths./verification/verify.post ] }
-  - { id: AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, biz_code: 4003, status: 423, retryable: true, i18n: platform.i18n.strings.auth.verification_attempts_exceeded, used_by: [ cap.protocols.http.auth.paths./verification/verify.post ] }
-  - { id: AUTH_VERIFICATION_TARGET_INVALID, biz_code: 4004, status: 422, retryable: false, i18n: platform.i18n.strings.auth.verification_target_invalid, used_by: [ cap.protocols.http.auth.paths./bind/email.post, cap.protocols.http.auth.paths./bind/password.post, cap.protocols.http.auth.paths./bind/phone.post, cap.protocols.http.auth.paths./verification/send.post, cap.protocols.http.auth.paths./verification/verify.post ] }
-  - { id: AUTH_TOKEN_INVALID, biz_code: 5001, status: 401, retryable: false, i18n: platform.i18n.strings.auth.token_invalid, used_by: [ cap.protocols.http.auth.paths./login.post, cap.protocols.http.auth.paths./logout.post, cap.protocols.http.auth.paths./me.get, cap.protocols.http.auth.paths./refresh.post ] }
-  - { id: AUTH_TOKEN_EXPIRED, biz_code: 5002, status: 401, retryable: true, i18n: platform.i18n.strings.auth.token_expired, used_by: [ cap.protocols.http.auth.paths./me.get, cap.protocols.http.auth.paths./refresh.post ] }
+  - { id: AUTH_INVALID_CREDENTIALS, exposure: wire, i18n: platform.i18n.auth.invalid_credentials, used_by: [ { id: cap.protocols.http.auth.paths./bind/password.post, count: 1 }, { id: cap.protocols.http.auth.paths./login.post, count: 1 } ] }
+  - { id: AUTH_LOCKED, exposure: wire, i18n: platform.i18n.auth.locked, used_by: [ { id: cap.protocols.http.auth.paths./login.post, count: 1 } ] }
+  - { id: AUTH_USERNAME_TAKEN, exposure: wire, i18n: platform.i18n.auth.username_taken, used_by: [ { id: cap.protocols.http.auth.paths./bind/password.post, count: 1 } ] }
+  - { id: AUTH_PHONE_TAKEN, exposure: wire, i18n: platform.i18n.auth.phone_taken, used_by: [ { id: cap.protocols.http.auth.paths./bind/phone.post, count: 1 } ] }
+  - { id: AUTH_EMAIL_TAKEN, exposure: wire, i18n: platform.i18n.auth.email_taken, used_by: [ { id: cap.protocols.http.auth.paths./bind/email.post, count: 1 } ] }
+  - { id: AUTH_PHONE_INVALID, exposure: wire, i18n: platform.i18n.auth.phone_invalid, used_by: [ { id: cap.protocols.http.auth.paths./bind/phone.post, count: 1 }, { id: cap.protocols.http.auth.paths./verification/send.post, count: 1 }, { id: cap.protocols.http.auth.paths./verification/verify.post, count: 1 } ] }
+  - { id: AUTH_EMAIL_INVALID, exposure: wire, i18n: platform.i18n.auth.email_invalid, used_by: [ { id: cap.protocols.http.auth.paths./bind/email.post, count: 1 }, { id: cap.protocols.http.auth.paths./login.post, count: 1 }, { id: cap.protocols.http.auth.paths./verification/send.post, count: 1 }, { id: cap.protocols.http.auth.paths./verification/verify.post, count: 1 } ] }
+  - { id: AUTH_WEAK_PASSWORD, exposure: wire, i18n: platform.i18n.auth.weak_password, used_by: [ { id: cap.protocols.http.auth.paths./bind/password.post, count: 1 } ] }
+  - { id: AUTH_VERIFICATION_INVALID, exposure: wire, i18n: platform.i18n.auth.verification_invalid, used_by: [ { id: cap.protocols.http.auth.paths./verification/send.post, count: 1 }, { id: cap.protocols.http.auth.paths./verification/verify.post, count: 1 } ] }
+  - { id: AUTH_VERIFICATION_EXPIRED, exposure: wire, i18n: platform.i18n.auth.verification_expired, used_by: [ { id: cap.protocols.http.auth.paths./verification/verify.post, count: 1 } ] }
+  - { id: AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, exposure: wire, i18n: platform.i18n.auth.verification_attempts_exceeded, used_by: [ { id: cap.protocols.http.auth.paths./verification/verify.post, count: 1 } ] }
+  - { id: AUTH_VERIFICATION_TARGET_INVALID, exposure: wire, i18n: platform.i18n.auth.verification_target_invalid, used_by: [ { id: cap.protocols.http.auth.paths./bind/email.post, count: 1 }, { id: cap.protocols.http.auth.paths./bind/password.post, count: 1 }, { id: cap.protocols.http.auth.paths./bind/phone.post, count: 1 }, { id: cap.protocols.http.auth.paths./verification/send.post, count: 1 }, { id: cap.protocols.http.auth.paths./verification/verify.post, count: 1 } ] }
+  - { id: AUTH_TOKEN_INVALID, exposure: wire, i18n: platform.i18n.auth.token_invalid, used_by: [ { id: cap.protocols.http.auth.paths./login.post, count: 1 }, { id: cap.protocols.http.auth.paths./logout.post, count: 1 }, { id: cap.protocols.http.auth.paths./me.get, count: 1 }, { id: cap.protocols.http.auth.paths./refresh.post, count: 1 } ] }
+  - { id: AUTH_TOKEN_EXPIRED, exposure: wire, i18n: platform.i18n.auth.token_expired, used_by: [ { id: cap.protocols.http.auth.paths./me.get, count: 1 }, { id: cap.protocols.http.auth.paths./refresh.post, count: 1 } ] }

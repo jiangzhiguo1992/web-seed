@@ -129,7 +129,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.ACCOUNT_ALREADY_DELETED",
+              "error": "platform.errors.account.ACCOUNT_ALREADY_DELETED",
               "show": "alert",
               "description": "账号已删除",
               "sources": [
@@ -137,7 +137,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION",
               "show": "alert",
               "description": "当前状态不允许该操作",
               "sources": [
@@ -145,7 +145,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.ACCOUNT_NOT_FOUND",
+              "error": "platform.errors.account.ACCOUNT_NOT_FOUND",
               "show": "alert",
               "description": "账号不存在",
               "sources": [
@@ -153,7 +153,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.COMMON_INTERNAL",
+              "error": "platform.errors.common.COMMON_INTERNAL",
               "show": "alert",
               "description": "服务端错误",
               "sources": [

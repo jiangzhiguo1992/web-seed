@@ -21,7 +21,7 @@ func TestStrictIDs(t *testing.T) {
 		EntityFieldID("data.entities.account", "number"):                    "data.entities.account.fields.number",
 		EntityValidationID("data.entities.account", "x"):                    "data.entities.account.validation.x",
 		EnumID("data.enums.account", "account_status"):                      "data.enums.account.enums.account_status",
-		ErrorID("ACCOUNT_NOT_FOUND"):                                        "platform.errors.ACCOUNT_NOT_FOUND",
+		ErrorID("account", "ACCOUNT_NOT_FOUND"):                             "platform.errors.account.ACCOUNT_NOT_FOUND",
 		PermissionID("account_read"):                                        "platform.security.permissions.permissions.account_read",
 		RoleID("admin"):                                                     "platform.security.roles.roles.admin",
 		RouteID("admin", "account_list"):                                    "feature.routes.admin.account_list",
@@ -109,7 +109,7 @@ func TestSplitIDs(t *testing.T) {
 		{"data.storage.tables.postgres.token", "storage-table", "postgres|token"},
 		{"data.storage.caches.redis.token", "storage-cache", "redis|token"},
 		{"data.enums.account.enums.account_status", "enum", "data.enums.account|account_status"},
-		{"platform.errors.ACCOUNT_NOT_FOUND", "error", "ACCOUNT_NOT_FOUND"},
+		{"platform.errors.account.ACCOUNT_NOT_FOUND", "error", "account|ACCOUNT_NOT_FOUND"},
 		{"data.queries.account.queries.get_account", "query", "data.queries.account|get_account"},
 		{"cap.lifecycles.account.transitions.activate", "lifecycle", "cap.lifecycles.account|transitions.activate"},
 	}
@@ -170,7 +170,9 @@ func TestSplitIDs(t *testing.T) {
 			a, b, ok = SplitEnum(tc.ref)
 			got = a + "|" + b
 		case "error":
-			got, ok = SplitError(tc.ref)
+			var a, b string
+			a, b, ok = SplitError(tc.ref)
+			got = a + "|" + b
 		case "query":
 			var a, b string
 			a, b, ok = SplitQueryItem(tc.ref)

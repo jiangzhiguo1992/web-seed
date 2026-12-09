@@ -1,0 +1,59 @@
+# 账号错误文案。
+
+id: platform.i18n.account
+summary: "账号错误文案"
+owner_module: account
+schema_version: 1
+stability: draft
+do_not:
+  - "账号错误文案与认证文案分开"
+
+strings:
+  - id: already_deleted
+    texts:
+      - { locale: zh-CN, text: "账号已删除" }
+      - { locale: en, text: "Account already deleted" }
+    used_by:
+      - { id: platform.errors.account, count: 1 }
+
+  - id: illegal_transition
+    texts:
+      - { locale: zh-CN, text: "当前状态不允许该操作" }
+      - { locale: en, text: "Operation not allowed in current state" }
+    used_by:
+      - { id: platform.errors.account, count: 1 }
+
+  - id: nickname_invalid
+    texts:
+      - { locale: zh-CN, text: "昵称长度不合法" }
+      - { locale: en, text: "Invalid nickname length" }
+    used_by:
+      - { id: platform.errors.account, count: 1 }
+
+  - id: not_found
+    texts:
+      - { locale: zh-CN, text: "账号不存在" }
+      - { locale: en, text: "Account not found" }
+    used_by:
+      - { id: platform.errors.account, count: 1 }
+
+  - id: number_invalid
+    texts:
+      - { locale: zh-CN, text: "账号编号格式不合法" }
+      - { locale: en, text: "Invalid account number" }
+    used_by:
+      - { id: platform.errors.account, count: 1 }
+
+  - id: number_taken
+    texts:
+      - { locale: zh-CN, text: "账号编号已被使用" }
+      - { locale: en, text: "Account number already in use" }
+    used_by:
+      - { id: platform.errors.account, count: 1 }
+
+  - id: suspended
+    texts:
+      - { locale: zh-CN, text: "账号已被封禁" }
+      - { locale: en, text: "Account suspended" }
+    used_by:
+      - { id: platform.errors.account, count: 1 }

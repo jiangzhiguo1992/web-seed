@@ -106,7 +106,7 @@ actions:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false }
         errors:
-          - error: platform.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.attachment.ATTACHMENT_NOT_FOUND
             show: alert
             description: "附件不存在"
             sources:
@@ -129,12 +129,12 @@ actions:
         output:
           - { id: signed, type: cap.services.attachment.schemas.SignedURL, nullable: false }
         errors:
-          - error: platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.attachment.ATTACHMENT_ILLEGAL_TRANSITION
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.attachment.operations.download.steps.download
-          - error: platform.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.attachment.ATTACHMENT_NOT_FOUND
             show: alert
             description: "附件不存在"
             sources:
@@ -156,17 +156,17 @@ actions:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "完成后的附件" }
         errors:
-          - error: platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.attachment.ATTACHMENT_ILLEGAL_TRANSITION
             show: inline
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.attachment.operations.complete.steps.complete
-          - error: platform.errors.ATTACHMENT_INVALID
+          - error: platform.errors.attachment.ATTACHMENT_INVALID
             show: inline
             description: "附件字段不合法"
             sources:
               - feature.flows.attachment.operations.complete.steps.complete
-          - error: platform.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.attachment.ATTACHMENT_NOT_FOUND
             show: alert
             description: "附件不存在"
             sources:
@@ -205,12 +205,12 @@ actions:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "标记失败后的附件" }
         errors:
-          - error: platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.attachment.ATTACHMENT_ILLEGAL_TRANSITION
             show: inline
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.attachment.operations.fail.steps.fail
-          - error: platform.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.attachment.ATTACHMENT_NOT_FOUND
             show: alert
             description: "附件不存在"
             sources:
@@ -246,12 +246,12 @@ actions:
           - { id: id, value: feature.pages.attachment_detail.info.params.default.id, description: "输入 id" }
         output: [ ]
         errors:
-          - error: platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.attachment.ATTACHMENT_ILLEGAL_TRANSITION
             show: inline
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.attachment.operations.delete.steps.delete
-          - error: platform.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.attachment.ATTACHMENT_NOT_FOUND
             show: alert
             description: "附件不存在"
             sources:

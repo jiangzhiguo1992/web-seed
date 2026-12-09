@@ -15,6 +15,7 @@ import (
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
 	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 	"gopkg.in/yaml.v3"
 )
@@ -75,11 +76,15 @@ func Build(root string) (map[string][]byte, error) {
 			byID[id] = doc
 		}
 	}
-	errorInfos, err := loadErrorInfo(root)
+	catalog, err := i18nusage.Load(root)
 	if err != nil {
 		return nil, err
 	}
-	commonByStatus, err := loadCommonErrors(root)
+	errorInfos, err := loadErrorInfo(root, policy, catalog)
+	if err != nil {
+		return nil, err
+	}
+	commonByStatus, err := loadCommonErrors(root, policy, catalog)
 	if err != nil {
 		return nil, err
 	}
@@ -378,7 +383,7 @@ func loadHTTPPolicy(root string) (httpPolicy, error) {
 }
 
 // loadCommonErrors 按状态聚合 COMMON_* 错误，供基线响应注入。
-func loadCommonErrors(root string) (map[int][]any, error) {
+func loadCommonErrors(root string, policy openapispec.HTTPPolicy, catalog i18nusage.Catalog) (map[int][]any, error) {
 	out := map[int][]any{}
 	files, err := globYAML(filepath.Join(root, "contracts/platform/errors"))
 	if os.IsNotExist(err) {
@@ -392,22 +397,23 @@ func loadCommonErrors(root string) (map[int][]any, error) {
 		if err != nil {
 			return nil, err
 		}
+		module := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
 		for _, raw := range asList(doc["errors"]) {
 			item := asMap(raw)
 			code, _ := item["id"].(string)
 			if !strings.HasPrefix(code, "COMMON_") {
 				continue
 			}
-			status, ok := toInt(item["status"])
-			biz, okBiz := toInt(item["biz_code"])
-			if !ok || !okBiz {
+			full := contractid.ErrorID(module, code)
+			mapping, ok := policy.ErrorCodes.Codes[full]
+			if !ok {
 				continue
 			}
-			message, _ := item["message"].(string)
-			out[status] = append(out[status], map[string]any{
-				"code":     code,
-				"biz_code": biz,
-				"msg":      message,
+			i18n, _ := item["i18n"].(string)
+			out[mapping.Status] = append(out[mapping.Status], map[string]any{
+				"code":     full,
+				"biz_code": mapping.BizCode,
+				"msg":      catalog.Texts[i18n][catalog.DefaultLocale],
 			})
 		}
 	}
@@ -438,7 +444,7 @@ type errorInfo struct {
 }
 
 // loadErrorInfo 建立 platform.errors.* → biz_code/message 索引。
-func loadErrorInfo(root string) (map[string]errorInfo, error) {
+func loadErrorInfo(root string, policy openapispec.HTTPPolicy, catalog i18nusage.Catalog) (map[string]errorInfo, error) {
 	out := map[string]errorInfo{}
 	files, err := globYAML(filepath.Join(root, "contracts/platform/errors"))
 	if os.IsNotExist(err) {
@@ -452,15 +458,23 @@ func loadErrorInfo(root string) (map[string]errorInfo, error) {
 		if err != nil {
 			return nil, err
 		}
+		module := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
 		for _, raw := range asList(doc["errors"]) {
 			item := asMap(raw)
 			code, _ := item["id"].(string)
-			biz, ok := toInt(item["biz_code"])
-			if code == "" || !ok {
+			if code == "" {
 				continue
 			}
-			message, _ := item["message"].(string)
-			out[contractid.ErrorID(code)] = errorInfo{BizCode: biz, Message: message}
+			if exposure, _ := item["exposure"].(string); exposure != "wire" {
+				continue
+			}
+			full := contractid.ErrorID(module, code)
+			mapping, ok := policy.ErrorCodes.Codes[full]
+			if !ok {
+				continue
+			}
+			i18n, _ := item["i18n"].(string)
+			out[full] = errorInfo{BizCode: mapping.BizCode, Message: catalog.Texts[i18n][catalog.DefaultLocale]}
 		}
 	}
 	return out, nil
@@ -479,9 +493,8 @@ func expandErrorCodes(resp map[string]any, raw any, infos map[string]errorInfo) 
 		if !ok {
 			return fmt.Errorf("x-error-codes references unknown %s", id)
 		}
-		code := strings.TrimPrefix(id, "platform.errors.")
 		out = append(out, map[string]any{
-			"code":     code,
+			"code":     id,
 			"biz_code": info.BizCode,
 			"msg":      info.Message,
 		})

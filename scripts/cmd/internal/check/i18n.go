@@ -1,4 +1,4 @@
-// i18n.go 校验 platform.i18n 的 locale 策略、命名格式注册表与文案目录。
+// i18n.go 校验 platform.i18n 的 locale 策略、命名格式注册表与按业务域拆分的文案目录。
 package check
 
 import (
@@ -22,33 +22,53 @@ var i18nPatternTokens = []string{
 }
 
 func (c *Checker) checkI18n() {
-	path := filepath.Join(c.root, "contracts/platform/i18n/i18n.yaml")
-	doc, err := loadYAML(path)
+	schema, err := c.loadSchemaByType("platform.i18n")
 	if err != nil {
+		c.rulef("schema.load", "load platform.i18n schema: %v", err)
 		return
 	}
-	rel := relPath(c.root, path)
+	c.checkRules(schema)
+	modules, err := loadModuleNames(c.root)
+	if err != nil {
+		c.rulef("i18n-file-registry", "contracts/platform/registry.yaml: %v", err)
+		modules = moduleSet{}
+	}
+	fileSet := map[string]bool{}
+
+	basePath := filepath.Join(c.root, "contracts/platform/i18n/_base.yaml")
+	baseDoc, err := loadYAML(basePath)
+	if err != nil {
+		c.rulef("schema.load", "contracts/platform/i18n/_base.yaml: %v", err)
+		return
+	}
+	baseRel := relPath(c.root, basePath)
+	c.validateDoc(baseDoc, schema.Fields, baseRel)
+	c.checkFieldOrder(baseRel, schema.Fields, orderRules{})
+	c.checkStability(baseDoc, baseRel)
+	c.checkI18nFilePlacement(baseRel, "_base", baseDoc)
+	if id, _ := baseDoc["id"].(string); id != "platform.i18n.base" {
+		c.rulef("schema.id-from-file", "%s: id must be platform.i18n.base, got %q", baseRel, id)
+	}
 
 	locales := map[string]bool{}
-	for _, raw := range asList(doc["locales"]) {
+	for _, raw := range asList(baseDoc["locales"]) {
 		if name, _ := raw.(string); name != "" {
 			locales[name] = true
 		}
 	}
-
-	defaultLocale, _ := doc["default_locale"].(string)
-	fallback, _ := doc["fallback"].(string)
+	defaultLocale, _ := baseDoc["default_locale"].(string)
+	fallback, _ := baseDoc["fallback"].(string)
 	if defaultLocale != "" && !locales[defaultLocale] {
-		c.rulef("i18n-refs", "%s: default_locale %s is not in locales", rel, defaultLocale)
+		c.rulef("i18n-refs", "%s: default_locale %s is not in locales", baseRel, defaultLocale)
 	}
 	if fallback != "" && !locales[fallback] {
-		c.rulef("i18n-refs", "%s: fallback %s is not in locales", rel, fallback)
+		c.rulef("i18n-refs", "%s: fallback %s is not in locales", baseRel, fallback)
 	}
 
 	if project, err := loadYAML(filepath.Join(c.root, "contracts/project.yaml")); err == nil {
 		defaults, _ := asMap(project["defaults"])
 		if projectLocale, _ := defaults["locale"].(string); projectLocale != "" && defaultLocale != "" && projectLocale != defaultLocale {
-			c.rulef("i18n-refs", "%s: project.defaults.locale %s must equal default_locale %s", rel, projectLocale, defaultLocale)
+			c.rulef("i18n-refs", "%s: project.defaults.locale %s must equal default_locale %s", baseRel, projectLocale, defaultLocale)
 		}
 		projectLocales := map[string]bool{}
 		for _, raw := range asList(defaults["locales"]) {
@@ -58,12 +78,12 @@ func (c *Checker) checkI18n() {
 		}
 		for name := range locales {
 			if !projectLocales[name] {
-				c.rulef("i18n-refs", "%s: locale %s is not in project.defaults.locales", rel, name)
+				c.rulef("i18n-refs", "%s: locale %s is not in project.defaults.locales", baseRel, name)
 			}
 		}
 		for name := range projectLocales {
 			if !locales[name] {
-				c.rulef("i18n-refs", "%s: project.defaults.locales %s is not in platform.i18n.locales", rel, name)
+				c.rulef("i18n-refs", "%s: project.defaults.locales %s is not in platform.i18n.locales", baseRel, name)
 			}
 		}
 	}
@@ -72,14 +92,109 @@ func (c *Checker) checkI18n() {
 		for name := range locales {
 			file := filepath.Join(c.root, "apps/web/admin/src/shared/locales", name+".json")
 			if _, err := os.Stat(file); err != nil {
-				c.rulef("i18n-refs", "%s: locale file %s is missing", rel, relPath(c.root, file))
+				c.rulef("i18n-refs", "%s: locale file %s is missing", baseRel, relPath(c.root, file))
 			}
 		}
 	}
 
-	formatKinds := c.checkI18nFormats(rel, doc, locales)
-	c.checkI18nStrings(rel, doc, locales, formatKinds)
-	c.checkI18nUsedBy(rel)
+	formatKinds := c.checkI18nFormats(baseRel, baseDoc, locales)
+	seen := map[string]bool{}
+	files := glob(c.root, "contracts/platform/i18n/*.yaml")
+	total := 0
+	for _, file := range files {
+		if filepath.Base(file) == "_base.yaml" {
+			continue
+		}
+		rel := relPath(c.root, file)
+		stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+		doc, err := loadYAML(file)
+		if err != nil {
+			c.rulef("schema.load", "%s: %v", rel, err)
+			continue
+		}
+		c.validateDoc(doc, schema.Fields, rel)
+		c.checkFieldOrder(rel, schema.Fields, orderRules{})
+		c.checkStability(doc, rel)
+		c.checkI18nFilePlacement(rel, stem, doc)
+		wantID := "platform.i18n." + stem
+		if id, _ := doc["id"].(string); id != wantID {
+			c.rulef("schema.id-from-file", "%s: id must be %s, got %q", rel, wantID, id)
+		}
+		owner, _ := doc["owner_module"].(string)
+		c.checkI18nOwnerModule(rel, owner, modules)
+		fileSet[stem] = true
+		total += c.checkI18nStrings(rel, stem, doc, locales, formatKinds, seen)
+	}
+	c.checkI18nFileRegistry(modules, fileSet)
+	if total == 0 {
+		c.rulef("schema.non-empty", "contracts/platform/i18n: no strings")
+	}
+	c.checkI18nUsedBy("contracts/platform/i18n")
+}
+
+// checkI18nFilePlacement 约束 _base 与业务文件的字段，并校验文案归属到同名错误模块。
+func (c *Checker) checkI18nFilePlacement(rel, stem string, doc map[string]any) {
+	has := func(key string) bool { _, ok := doc[key]; return ok }
+	if stem == "_base" {
+		for _, key := range []string{"owner_module", "strings"} {
+			if has(key) {
+				c.rulef("i18n-file-placement", "%s: _base.yaml must not declare %s", rel, key)
+			}
+		}
+		for _, key := range []string{"default_locale", "locales", "fallback", "formats"} {
+			if !has(key) {
+				c.rulef("schema.required", "%s: _base.yaml must declare %s", rel, key)
+			}
+		}
+		return
+	}
+	for _, key := range []string{"default_locale", "locales", "fallback", "formats"} {
+		if has(key) {
+			c.rulef("i18n-file-placement", "%s: %s is only allowed in _base.yaml", rel, key)
+		}
+	}
+	if !has("owner_module") {
+		c.rulef("schema.required", "%s: owner_module is required", rel)
+	}
+	if !has("strings") {
+		c.rulef("schema.required", "%s: strings is required", rel)
+		return
+	}
+	stringsList := asList(doc["strings"])
+	wantOwner := "platform.errors." + stem
+	for i, raw := range stringsList {
+		item, _ := asMap(raw)
+		refs := asList(item["used_by"])
+		if len(refs) != 1 {
+			c.rulef("i18n-file-placement", "%s: strings[%d] (%s): used_by must contain exactly %s", rel, i, item["id"], wantOwner)
+			continue
+		}
+		ref, _ := asMap(refs[0])
+		if owner, _ := ref["id"].(string); owner != wantOwner {
+			c.rulef("i18n-file-placement", "%s: strings[%d] (%s): owner must be %s, got %s", rel, i, item["id"], wantOwner, owner)
+		}
+	}
+}
+
+// checkI18nOwnerModule 校验文案文件的 owner_module 已登记。
+func (c *Checker) checkI18nOwnerModule(rel, owner string, modules moduleSet) {
+	if owner != "" && !modules[owner] {
+		c.rulef("i18n-owner-module", "%s: owner_module %s is not in platform.registry.modules", rel, owner)
+	}
+}
+
+// checkI18nFileRegistry 校验文案文件与 registry.modules 一一对应。
+func (c *Checker) checkI18nFileRegistry(modules moduleSet, fileSet map[string]bool) {
+	for module := range modules {
+		if !fileSet[module] {
+			c.rulef("i18n-file-registry", "contracts/platform/i18n: missing %s.yaml for module %s", module, module)
+		}
+	}
+	for stem := range fileSet {
+		if !modules[stem] {
+			c.rulef("i18n-file-registry", "contracts/platform/i18n/%s.yaml: file has no matching module in platform.registry.modules", stem)
+		}
+	}
 }
 
 // checkI18nFormats 校验命名格式注册表：name 唯一、kind 与规则匹配、覆盖 locales。
@@ -170,14 +285,9 @@ func (c *Checker) checkI18nFormats(rel string, doc map[string]any, locales map[s
 	return kinds
 }
 
-// checkI18nStrings 校验文案目录：id、locale 覆盖、占位符、类型与格式一致性。
-func (c *Checker) checkI18nStrings(rel string, doc map[string]any, locales map[string]bool, formatKinds map[string]string) {
-	modules, err := loadModuleNames(c.root)
-	if err != nil {
-		c.rulef("i18n-module", "%s: load platform.registry.modules: %v", rel, err)
-		modules = moduleSet{}
-	}
-	seen := map[string]bool{}
+// checkI18nStrings 校验文案目录：全路径 ID、locale 覆盖、占位符、类型与格式一致性；返回条目数。
+func (c *Checker) checkI18nStrings(rel, stem string, doc map[string]any, locales map[string]bool, formatKinds map[string]string, seen map[string]bool) int {
+	count := 0
 	for i, raw := range asList(doc["strings"]) {
 		item, _ := asMap(raw)
 		id, _ := item["id"].(string)
@@ -185,94 +295,96 @@ func (c *Checker) checkI18nStrings(rel string, doc map[string]any, locales map[s
 			c.rulef("i18n-catalog", "%s: strings[%d] requires id", rel, i)
 			continue
 		}
-		if seen[id] {
-			c.rulef("i18n-catalog", "%s: duplicate string id %s", rel, id)
+		count++
+		full := "platform.i18n." + stem + "." + id
+		if seen[full] {
+			c.rulef("i18n-catalog", "%s: duplicate string id %s", rel, full)
 		}
-		seen[id] = true
-		parts := strings.Split(id, ".")
-		if len(parts) < 2 {
-			c.rulef("i18n-module", "%s: string %s must be <module>.<business>", rel, id)
-		} else if !modules[parts[0]] {
-			c.rulef("i18n-module", "%s: string %s module %s is not in platform.registry.modules", rel, id, parts[0])
-		}
-		params := map[string]bool{}
-		for j, rawParam := range asList(item["params"]) {
-			param, _ := asMap(rawParam)
-			name, _ := param["name"].(string)
-			if name == "" {
-				c.rulef("i18n-catalog", "%s: strings[%d].params[%d] requires name", rel, i, j)
-				continue
-			}
-			if params[name] {
-				c.rulef("i18n-catalog", "%s: string %s duplicate param %s", rel, id, name)
-			}
-			params[name] = true
-			kind, _ := param["kind"].(string)
-			format, _ := param["format"].(string)
-			if kind == "string" || kind == "boolean" {
-				if format != "" {
-					c.rulef("i18n-catalog", "%s: string %s %s param %s must not declare format %s", rel, id, kind, name, format)
-				}
-				continue
-			}
-			if format == "" {
-				c.rulef("i18n-catalog", "%s: string %s %s param %s requires a format of kind %s", rel, id, kind, name, kind)
-				continue
-			}
-			formatKind, ok := formatKinds[format]
-			if !ok {
-				c.rulef("i18n-catalog", "%s: string %s param %s format %s is not in formats", rel, id, name, format)
-				continue
-			}
-			if formatKind != kind {
-				c.rulef("i18n-catalog", "%s: string %s %s param %s requires a format of kind %s, got %s (%s)", rel, id, kind, name, kind, format, formatKind)
-			}
-		}
+		seen[full] = true
+		c.checkI18nString(rel, i, item, locales, formatKinds)
+	}
+	return count
+}
 
-		texts := asList(item["texts"])
-		if len(texts) == 0 {
-			c.rulef("i18n-catalog", "%s: string %s requires texts", rel, id)
+func (c *Checker) checkI18nString(rel string, i int, item map[string]any, locales map[string]bool, formatKinds map[string]string) {
+	id, _ := item["id"].(string)
+	params := map[string]bool{}
+	for j, rawParam := range asList(item["params"]) {
+		param, _ := asMap(rawParam)
+		name, _ := param["name"].(string)
+		if name == "" {
+			c.rulef("i18n-catalog", "%s: strings[%d].params[%d] requires name", rel, i, j)
 			continue
 		}
-		seenLocales := map[string]bool{}
-		for j, rawText := range texts {
-			textItem, _ := asMap(rawText)
-			locale, _ := textItem["locale"].(string)
-			text, _ := textItem["text"].(string)
-			if locale == "" {
-				c.rulef("i18n-catalog", "%s: string %s texts[%d] requires locale", rel, id, j)
-				continue
+		if params[name] {
+			c.rulef("i18n-catalog", "%s: string %s duplicate param %s", rel, id, name)
+		}
+		params[name] = true
+		kind, _ := param["kind"].(string)
+		format, _ := param["format"].(string)
+		if kind == "string" || kind == "boolean" {
+			if format != "" {
+				c.rulef("i18n-catalog", "%s: string %s %s param %s must not declare format %s", rel, id, kind, name, format)
 			}
-			if !locales[locale] {
-				c.rulef("i18n-catalog", "%s: string %s locale %s is not in locales", rel, id, locale)
-			}
-			if seenLocales[locale] {
-				c.rulef("i18n-catalog", "%s: string %s duplicate locale %s", rel, id, locale)
-			}
-			seenLocales[locale] = true
-			if strings.TrimSpace(text) == "" {
-				c.rulef("i18n-catalog", "%s: string %s locale %s text must not be empty", rel, id, locale)
-				continue
-			}
-			placeholders := i18nPlaceholders(text)
-			for name := range placeholders {
-				if !params[name] {
-					c.rulef("i18n-catalog", "%s: string %s locale %s placeholder {%s} is not declared in params", rel, id, locale, name)
-				}
-			}
-			for name := range params {
-				if !placeholders[name] {
-					c.rulef("i18n-catalog", "%s: string %s locale %s must use placeholder {%s}", rel, id, locale, name)
-				}
-			}
-			if strings.ContainsAny(i18nPlaceholderRe.ReplaceAllString(text, ""), "{}") {
-				c.rulef("i18n-catalog", "%s: string %s locale %s has unbalanced placeholder braces", rel, id, locale)
+			continue
+		}
+		if format == "" {
+			c.rulef("i18n-catalog", "%s: string %s %s param %s requires a format of kind %s", rel, id, kind, name, kind)
+			continue
+		}
+		formatKind, ok := formatKinds[format]
+		if !ok {
+			c.rulef("i18n-catalog", "%s: string %s param %s format %s is not in formats", rel, id, name, format)
+			continue
+		}
+		if formatKind != kind {
+			c.rulef("i18n-catalog", "%s: string %s %s param %s requires a format of kind %s, got %s (%s)", rel, id, kind, name, kind, format, formatKind)
+		}
+	}
+
+	texts := asList(item["texts"])
+	if len(texts) == 0 {
+		c.rulef("i18n-catalog", "%s: string %s requires texts", rel, id)
+		return
+	}
+	seenLocales := map[string]bool{}
+	for j, rawText := range texts {
+		textItem, _ := asMap(rawText)
+		locale, _ := textItem["locale"].(string)
+		text, _ := textItem["text"].(string)
+		if locale == "" {
+			c.rulef("i18n-catalog", "%s: string %s texts[%d] requires locale", rel, id, j)
+			continue
+		}
+		if !locales[locale] {
+			c.rulef("i18n-catalog", "%s: string %s locale %s is not in locales", rel, id, locale)
+		}
+		if seenLocales[locale] {
+			c.rulef("i18n-catalog", "%s: string %s duplicate locale %s", rel, id, locale)
+		}
+		seenLocales[locale] = true
+		if strings.TrimSpace(text) == "" {
+			c.rulef("i18n-catalog", "%s: string %s locale %s text must not be empty", rel, id, locale)
+			continue
+		}
+		placeholders := i18nPlaceholders(text)
+		for name := range placeholders {
+			if !params[name] {
+				c.rulef("i18n-catalog", "%s: string %s locale %s placeholder {%s} is not declared in params", rel, id, locale, name)
 			}
 		}
-		for locale := range locales {
-			if !seenLocales[locale] {
-				c.rulef("i18n-catalog", "%s: string %s is missing locale %s", rel, id, locale)
+		for name := range params {
+			if !placeholders[name] {
+				c.rulef("i18n-catalog", "%s: string %s locale %s must use placeholder {%s}", rel, id, locale, name)
 			}
+		}
+		if strings.ContainsAny(i18nPlaceholderRe.ReplaceAllString(text, ""), "{}") {
+			c.rulef("i18n-catalog", "%s: string %s locale %s has unbalanced placeholder braces", rel, id, locale)
+		}
+	}
+	for locale := range locales {
+		if !seenLocales[locale] {
+			c.rulef("i18n-catalog", "%s: string %s is missing locale %s", rel, id, locale)
 		}
 	}
 }

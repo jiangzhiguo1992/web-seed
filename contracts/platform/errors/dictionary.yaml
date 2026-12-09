@@ -1,17 +1,17 @@
-# 字典域错误码。
+# 字典基础数据错误码。
+
 id: platform.errors.dictionary
-summary: "字典错误码"
+summary: "字典基础数据错误码"
+owner_module: dictionary
 schema_version: 1
 stability: draft
 do_not:
-  - "字典错误与账号/认证错误分开，不要把通用校验塞进 DICTIONARY_*"
-
-module: common
+  - "字典错误码只描述字典树与编码冲突"
 
 errors:
-  - { id: DICTIONARY_NOT_FOUND, biz_code: 7001, status: 404, retryable: false, i18n: platform.i18n.strings.common.dictionary.not_found, used_by: [ "cap.protocols.http.dictionary.paths./admin/code/{code}.get", "cap.protocols.http.dictionary.paths./admin/{id}.delete", "cap.protocols.http.dictionary.paths./admin/{id}.get", "cap.protocols.http.dictionary.paths./admin/{id}.patch", "cap.protocols.http.dictionary.paths./admin/{id}/move.post", "cap.protocols.http.dictionary.paths./admin/{id}/status.post" ] }
-  - { id: DICTIONARY_CODE_TAKEN, biz_code: 7002, status: 409, retryable: false, i18n: platform.i18n.strings.common.dictionary.code_taken, used_by: [ cap.protocols.http.dictionary.paths./admin.post, cap.protocols.http.dictionary.paths./admin/import.post ] }
-  - { id: DICTIONARY_INVALID, biz_code: 7003, status: 422, retryable: false, i18n: platform.i18n.strings.common.dictionary.invalid, used_by: [ cap.protocols.http.dictionary.paths./admin.post, cap.protocols.http.dictionary.paths./admin/import.post, "cap.protocols.http.dictionary.paths./admin/{id}.patch" ] }
-  - { id: DICTIONARY_PARENT_INVALID, biz_code: 7004, status: 422, retryable: false, i18n: platform.i18n.strings.common.dictionary.parent_invalid, used_by: [ cap.protocols.http.dictionary.paths./admin.post, cap.protocols.http.dictionary.paths./admin/import.post, "cap.protocols.http.dictionary.paths./admin/{id}/move.post" ] }
-  - { id: DICTIONARY_ILLEGAL_TRANSITION, biz_code: 7005, status: 409, retryable: false, i18n: platform.i18n.strings.common.dictionary.illegal_transition, used_by: [ "cap.protocols.http.dictionary.paths./admin/{id}/status.post" ] }
-  - { id: DICTIONARY_HAS_CHILDREN, biz_code: 7006, status: 409, retryable: false, i18n: platform.i18n.strings.common.dictionary.has_children, used_by: [ "cap.protocols.http.dictionary.paths./admin/{id}.delete" ] }
+  - { id: DICTIONARY_NOT_FOUND, exposure: wire, i18n: platform.i18n.dictionary.not_found, used_by: [ { id: "cap.protocols.http.dictionary.paths./admin/code/{code}.get", count: 1 }, { id: "cap.protocols.http.dictionary.paths./admin/{id}.delete", count: 1 }, { id: "cap.protocols.http.dictionary.paths./admin/{id}.get", count: 1 }, { id: "cap.protocols.http.dictionary.paths./admin/{id}.patch", count: 1 }, { id: "cap.protocols.http.dictionary.paths./admin/{id}/move.post", count: 1 }, { id: "cap.protocols.http.dictionary.paths./admin/{id}/status.post", count: 1 } ] }
+  - { id: DICTIONARY_CODE_TAKEN, exposure: wire, i18n: platform.i18n.dictionary.code_taken, used_by: [ { id: cap.protocols.http.dictionary.paths./admin.post, count: 1 }, { id: cap.protocols.http.dictionary.paths./admin/import.post, count: 1 } ] }
+  - { id: DICTIONARY_INVALID, exposure: wire, i18n: platform.i18n.dictionary.invalid, used_by: [ { id: cap.protocols.http.dictionary.paths./admin.post, count: 1 }, { id: cap.protocols.http.dictionary.paths./admin/import.post, count: 1 }, { id: "cap.protocols.http.dictionary.paths./admin/{id}.patch", count: 1 } ] }
+  - { id: DICTIONARY_PARENT_INVALID, exposure: wire, i18n: platform.i18n.dictionary.parent_invalid, used_by: [ { id: cap.protocols.http.dictionary.paths./admin.post, count: 1 }, { id: cap.protocols.http.dictionary.paths./admin/import.post, count: 1 }, { id: "cap.protocols.http.dictionary.paths./admin/{id}/move.post", count: 1 } ] }
+  - { id: DICTIONARY_ILLEGAL_TRANSITION, exposure: wire, i18n: platform.i18n.dictionary.illegal_transition, used_by: [ { id: "cap.protocols.http.dictionary.paths./admin/{id}/status.post", count: 1 } ] }
+  - { id: DICTIONARY_HAS_CHILDREN, exposure: wire, i18n: platform.i18n.dictionary.has_children, used_by: [ { id: "cap.protocols.http.dictionary.paths./admin/{id}.delete", count: 1 } ] }

@@ -5,7 +5,19 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
 )
+
+func TestMergeRefsSumsCounts(t *testing.T) {
+	refs := mergeRefs([]i18nusage.Ref{
+		{ID: "cap.protocols.http.x.paths./x.get", Count: 1},
+		{ID: "cap.protocols.http.x.paths./x.get", Count: 2},
+	})
+	if len(refs) != 1 || refs[0].Count != 3 {
+		t.Fatalf("mergeRefs = %v", refs)
+	}
+}
 
 func TestAnchorsWriteAndCheck(t *testing.T) {
 	root := t.TempDir()

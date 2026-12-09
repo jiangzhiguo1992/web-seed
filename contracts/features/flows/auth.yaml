@@ -58,13 +58,13 @@ operations:
           - { id: target, value: params.target, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.AUTH_PHONE_INVALID
+          - error: platform.errors.auth.AUTH_PHONE_INVALID
             sources:
               - feature.flows.auth.rules.verification_target_format
-          - error: platform.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.auth.AUTH_EMAIL_INVALID
             sources:
               - feature.flows.auth.rules.verification_target_format
-          - error: platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
             sources:
               - feature.flows.auth.rules.verification_target_format
         rules:
@@ -79,13 +79,13 @@ operations:
         output:
           - { id: target, type: _types.customs.verification_target, nullable: false, description: "归一化后的目标" }
         errors:
-          - error: platform.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.auth.AUTH_EMAIL_INVALID
             sources:
               - cap.protocols.http.auth.paths./verification/send.post.response.422
-          - error: platform.errors.AUTH_PHONE_INVALID
+          - error: platform.errors.auth.AUTH_PHONE_INVALID
             sources:
               - cap.protocols.http.auth.paths./verification/send.post.response.422
-          - error: platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
             sources:
               - cap.protocols.http.auth.paths./verification/send.post.response.422
         rules:
@@ -101,13 +101,13 @@ operations:
           - { id: purpose, value: params.purpose, description: "验证用途" }
         output: [ ]
         errors:
-          - error: platform.errors.COMMON_INTERNAL
+          - error: platform.errors.common.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./verification/send.post.response.500
-          - error: platform.errors.AUTH_VERIFICATION_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_INVALID
             sources:
               - cap.protocols.http.auth.paths./verification/send.post.response.422
-          - error: platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
             sources:
               - cap.protocols.http.auth.paths./verification/send.post.response.422
         rules:
@@ -129,19 +129,19 @@ operations:
         output:
           - { id: verification, type: cap.services.verification.schemas.VerificationSent, nullable: false, description: "验证体发送结果" }
         errors:
-          - error: platform.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.auth.AUTH_EMAIL_INVALID
             sources:
               - cap.protocols.http.auth.paths./verification/send.post.response.422
-          - error: platform.errors.AUTH_PHONE_INVALID
+          - error: platform.errors.auth.AUTH_PHONE_INVALID
             sources:
               - cap.protocols.http.auth.paths./verification/send.post.response.422
-          - error: platform.errors.COMMON_INTERNAL
+          - error: platform.errors.common.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./verification/send.post.response.500
-          - error: platform.errors.AUTH_VERIFICATION_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_INVALID
             sources:
               - cap.protocols.http.auth.paths./verification/send.post.response.422
-          - error: platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
             sources:
               - cap.protocols.http.auth.paths./verification/send.post.response.422
         protocol: cap.protocols.http.auth.paths./verification/send.post
@@ -170,7 +170,7 @@ operations:
           - { id: code, value: params.code, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.AUTH_VERIFICATION_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_INVALID
             sources:
               - feature.flows.auth.rules.verification_code_format
         rules:
@@ -187,22 +187,22 @@ operations:
           - { id: code, value: params.code, description: "验证码" }
         output: [ ]
         errors:
-          - error: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.409
-          - error: platform.errors.COMMON_INTERNAL
+          - error: platform.errors.common.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.500
-          - error: platform.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+          - error: platform.errors.auth.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.423
-          - error: platform.errors.AUTH_VERIFICATION_EXPIRED
+          - error: platform.errors.auth.AUTH_VERIFICATION_EXPIRED
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.422
-          - error: platform.errors.AUTH_VERIFICATION_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_INVALID
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.422
-          - error: platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.422
         rules:
@@ -230,28 +230,28 @@ operations:
         output:
           - { id: result, type: cap.services.verification.schemas.VerificationResult, nullable: false, description: "校验结果" }
         errors:
-          - error: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.409
-          - error: platform.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.auth.AUTH_EMAIL_INVALID
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.422
-          - error: platform.errors.AUTH_PHONE_INVALID
+          - error: platform.errors.auth.AUTH_PHONE_INVALID
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.422
-          - error: platform.errors.COMMON_INTERNAL
+          - error: platform.errors.common.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.500
-          - error: platform.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+          - error: platform.errors.auth.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.423
-          - error: platform.errors.AUTH_VERIFICATION_EXPIRED
+          - error: platform.errors.auth.AUTH_VERIFICATION_EXPIRED
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.422
-          - error: platform.errors.AUTH_VERIFICATION_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_INVALID
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.422
-          - error: platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.422
         protocol: cap.protocols.http.auth.paths./verification/verify.post
@@ -286,7 +286,7 @@ operations:
           - { id: code, value: params.code, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.AUTH_INVALID_CREDENTIALS
+          - error: platform.errors.auth.AUTH_INVALID_CREDENTIALS
             sources:
               - feature.flows.auth.rules.login_form_required
         rules:
@@ -303,13 +303,13 @@ operations:
           - { id: device_id, value: params.device_id, description: "设备标识" }
         output: [ ]
         errors:
-          - error: platform.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
               - cap.protocols.http.auth.paths./login.post.response.403
-          - error: platform.errors.AUTH_INVALID_CREDENTIALS
+          - error: platform.errors.auth.AUTH_INVALID_CREDENTIALS
             sources:
               - cap.protocols.http.auth.paths./login.post.response.401
-          - error: platform.errors.AUTH_LOCKED
+          - error: platform.errors.auth.AUTH_LOCKED
             sources:
               - cap.protocols.http.auth.paths./login.post.response.423
         rules:
@@ -331,22 +331,22 @@ operations:
         output:
           - { id: result, type: cap.services.auth.schemas.AuthResult, nullable: false, description: "登录结果" }
         errors:
-          - error: platform.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
               - cap.protocols.http.auth.paths./login.post.response.403
-          - error: platform.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.auth.AUTH_EMAIL_INVALID
             sources:
               - cap.protocols.http.auth.paths./login.post.response.422
-          - error: platform.errors.AUTH_INVALID_CREDENTIALS
+          - error: platform.errors.auth.AUTH_INVALID_CREDENTIALS
             sources:
               - cap.protocols.http.auth.paths./login.post.response.401
-          - error: platform.errors.AUTH_LOCKED
+          - error: platform.errors.auth.AUTH_LOCKED
             sources:
               - cap.protocols.http.auth.paths./login.post.response.423
-          - error: platform.errors.COMMON_INTERNAL
+          - error: platform.errors.common.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./login.post.response.500
-          - error: platform.errors.AUTH_TOKEN_INVALID
+          - error: platform.errors.auth.AUTH_TOKEN_INVALID
             sources:
               - cap.protocols.http.auth.paths./login.post.response.401
         protocol: cap.protocols.http.auth.paths./login.post
@@ -372,10 +372,10 @@ operations:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "当前账号" }
         errors:
-          - error: platform.errors.AUTH_TOKEN_EXPIRED
+          - error: platform.errors.auth.AUTH_TOKEN_EXPIRED
             sources:
               - cap.protocols.http.auth.paths./me.get.response.401
-          - error: platform.errors.AUTH_TOKEN_INVALID
+          - error: platform.errors.auth.AUTH_TOKEN_INVALID
             sources:
               - cap.protocols.http.auth.paths./me.get.response.401
         protocol: cap.protocols.http.auth.paths./me.get
@@ -400,7 +400,7 @@ operations:
           - { id: refresh_token, value: params.refresh_token, description: "刷新令牌" }
         output: [ ]
         errors:
-          - error: platform.errors.AUTH_TOKEN_INVALID
+          - error: platform.errors.auth.AUTH_TOKEN_INVALID
             sources:
               - cap.protocols.http.auth.paths./refresh.post.response.401
         rules:
@@ -414,13 +414,13 @@ operations:
         output:
           - { id: result, type: cap.services.token.schemas.RefreshResult, nullable: false, description: "新令牌对" }
         errors:
-          - error: platform.errors.COMMON_INTERNAL
+          - error: platform.errors.common.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./refresh.post.response.500
-          - error: platform.errors.AUTH_TOKEN_EXPIRED
+          - error: platform.errors.auth.AUTH_TOKEN_EXPIRED
             sources:
               - cap.protocols.http.auth.paths./refresh.post.response.401
-          - error: platform.errors.AUTH_TOKEN_INVALID
+          - error: platform.errors.auth.AUTH_TOKEN_INVALID
             sources:
               - cap.protocols.http.auth.paths./refresh.post.response.401
         protocol: cap.protocols.http.auth.paths./refresh.post
@@ -449,10 +449,10 @@ operations:
           - { id: password, value: params.password, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.AUTH_INVALID_CREDENTIALS
+          - error: platform.errors.auth.AUTH_INVALID_CREDENTIALS
             sources:
               - feature.flows.auth.rules.password_strength
-          - error: platform.errors.AUTH_WEAK_PASSWORD
+          - error: platform.errors.auth.AUTH_WEAK_PASSWORD
             sources:
               - feature.flows.auth.rules.password_strength
         rules:
@@ -468,13 +468,13 @@ operations:
           - { id: password, value: params.password, description: "新密码" }
         output: [ ]
         errors:
-          - error: platform.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
             sources:
               - cap.protocols.http.auth.paths./bind/password.post.response.409
-          - error: platform.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
               - cap.protocols.http.auth.paths./bind/password.post.response.403
-          - error: platform.errors.AUTH_WEAK_PASSWORD
+          - error: platform.errors.auth.AUTH_WEAK_PASSWORD
             sources:
               - cap.protocols.http.auth.paths./bind/password.post.response.422
         rules:
@@ -493,28 +493,28 @@ operations:
         output:
           - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "密码绑定结果" }
         errors:
-          - error: platform.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
             sources:
               - cap.protocols.http.auth.paths./bind/password.post.response.409
-          - error: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.auth.paths./bind/password.post.response.409
-          - error: platform.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
               - cap.protocols.http.auth.paths./bind/password.post.response.403
-          - error: platform.errors.AUTH_INVALID_CREDENTIALS
+          - error: platform.errors.auth.AUTH_INVALID_CREDENTIALS
             sources:
               - cap.protocols.http.auth.paths./bind/password.post.response.401
-          - error: platform.errors.AUTH_USERNAME_TAKEN
+          - error: platform.errors.auth.AUTH_USERNAME_TAKEN
             sources:
               - cap.protocols.http.auth.paths./bind/password.post.response.409
-          - error: platform.errors.AUTH_WEAK_PASSWORD
+          - error: platform.errors.auth.AUTH_WEAK_PASSWORD
             sources:
               - cap.protocols.http.auth.paths./bind/password.post.response.422
-          - error: platform.errors.COMMON_INTERNAL
+          - error: platform.errors.common.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./bind/password.post.response.500
-          - error: platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
             sources:
               - cap.protocols.http.auth.paths./bind/password.post.response.422
         protocol: cap.protocols.http.auth.paths./bind/password.post
@@ -543,7 +543,7 @@ operations:
           - { id: number, value: params.number, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.AUTH_PHONE_INVALID
+          - error: platform.errors.auth.AUTH_PHONE_INVALID
             sources:
               - feature.flows.auth.rules.phone_format
         rules:
@@ -559,16 +559,16 @@ operations:
           - { id: number, value: params.number, description: "手机号" }
         output: [ ]
         errors:
-          - error: platform.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
             sources:
               - cap.protocols.http.auth.paths./bind/phone.post.response.409
-          - error: platform.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
               - cap.protocols.http.auth.paths./bind/phone.post.response.403
-          - error: platform.errors.COMMON_INTERNAL
+          - error: platform.errors.common.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./bind/phone.post.response.500
-          - error: platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
             sources:
               - cap.protocols.http.auth.paths./bind/phone.post.response.422
         rules:
@@ -587,25 +587,25 @@ operations:
         output:
           - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "手机号绑定结果" }
         errors:
-          - error: platform.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
             sources:
               - cap.protocols.http.auth.paths./bind/phone.post.response.409
-          - error: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.auth.paths./bind/phone.post.response.409
-          - error: platform.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
               - cap.protocols.http.auth.paths./bind/phone.post.response.403
-          - error: platform.errors.AUTH_PHONE_INVALID
+          - error: platform.errors.auth.AUTH_PHONE_INVALID
             sources:
               - cap.protocols.http.auth.paths./bind/phone.post.response.422
-          - error: platform.errors.AUTH_PHONE_TAKEN
+          - error: platform.errors.auth.AUTH_PHONE_TAKEN
             sources:
               - cap.protocols.http.auth.paths./bind/phone.post.response.409
-          - error: platform.errors.COMMON_INTERNAL
+          - error: platform.errors.common.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./bind/phone.post.response.500
-          - error: platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
             sources:
               - cap.protocols.http.auth.paths./bind/phone.post.response.422
         protocol: cap.protocols.http.auth.paths./bind/phone.post
@@ -635,7 +635,7 @@ operations:
           - { id: domain, value: params.domain, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.auth.AUTH_EMAIL_INVALID
             sources:
               - feature.flows.auth.rules.email_format
         rules:
@@ -651,16 +651,16 @@ operations:
           - { id: domain, value: params.domain, description: "邮箱域名" }
         output: [ ]
         errors:
-          - error: platform.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
             sources:
               - cap.protocols.http.auth.paths./bind/email.post.response.409
-          - error: platform.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
               - cap.protocols.http.auth.paths./bind/email.post.response.403
-          - error: platform.errors.COMMON_INTERNAL
+          - error: platform.errors.common.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./bind/email.post.response.500
-          - error: platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
             sources:
               - cap.protocols.http.auth.paths./bind/email.post.response.422
         rules:
@@ -679,25 +679,25 @@ operations:
         output:
           - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "邮箱绑定结果" }
         errors:
-          - error: platform.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
             sources:
               - cap.protocols.http.auth.paths./bind/email.post.response.409
-          - error: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.auth.paths./bind/email.post.response.409
-          - error: platform.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
               - cap.protocols.http.auth.paths./bind/email.post.response.403
-          - error: platform.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.auth.AUTH_EMAIL_INVALID
             sources:
               - cap.protocols.http.auth.paths./bind/email.post.response.422
-          - error: platform.errors.AUTH_EMAIL_TAKEN
+          - error: platform.errors.auth.AUTH_EMAIL_TAKEN
             sources:
               - cap.protocols.http.auth.paths./bind/email.post.response.409
-          - error: platform.errors.COMMON_INTERNAL
+          - error: platform.errors.common.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./bind/email.post.response.500
-          - error: platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
             sources:
               - cap.protocols.http.auth.paths./bind/email.post.response.422
         protocol: cap.protocols.http.auth.paths./bind/email.post
@@ -721,7 +721,7 @@ operations:
           - { id: refresh_token, value: params.refresh_token, description: "刷新令牌" }
         output: [ ]
         errors:
-          - error: platform.errors.AUTH_TOKEN_INVALID
+          - error: platform.errors.auth.AUTH_TOKEN_INVALID
             sources:
               - cap.protocols.http.auth.paths./logout.post.response.401
         protocol: cap.protocols.http.auth.paths./logout.post

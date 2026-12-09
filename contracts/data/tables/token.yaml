@@ -92,7 +92,7 @@ columns:
 constraints:
   - id: ck_token_status
     expr: "status IN (0, 1, 2)"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.COMMON_INTERNAL
     used_by:
       - data.queries.token.queries.create_token
       - data.queries.token.queries.expire_tokens
@@ -101,27 +101,27 @@ constraints:
 
   - id: ck_token_expire_order
     expr: "refresh_expire_at > access_expire_at"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.COMMON_INTERNAL
     used_by:
       - data.queries.token.queries.create_token
 
   - id: ck_token_revoked_consistent
     expr: "(status = 1) = (revoked_at IS NOT NULL)"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.COMMON_INTERNAL
     used_by:
       - data.queries.token.queries.revoke_token
       - data.queries.token.queries.revoke_tokens_by_account
 
   - id: ck_token_revoke_reason_consistent
     expr: "(status = 1) = (revoke_reason IS NOT NULL)"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.COMMON_INTERNAL
     used_by:
       - data.queries.token.queries.revoke_token
       - data.queries.token.queries.revoke_tokens_by_account
 
   - id: ck_token_replaced_by_self
     expr: "replaced_by_id IS NULL OR replaced_by_id <> id"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.COMMON_INTERNAL
     used_by:
       - data.queries.token.queries.revoke_token
 

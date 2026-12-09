@@ -174,7 +174,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.attachment.ATTACHMENT_ILLEGAL_TRANSITION",
               "show": "toast",
               "description": "当前状态不允许该操作",
               "sources": [
@@ -182,7 +182,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.ATTACHMENT_NOT_FOUND",
+              "error": "platform.errors.attachment.ATTACHMENT_NOT_FOUND",
               "show": "toast",
               "description": "附件不存在",
               "sources": [

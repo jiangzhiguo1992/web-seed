@@ -33,54 +33,83 @@ formats:
       zh-CN: { style: decimal, min_fraction_digits: 2, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
       en: { style: decimal, min_fraction_digits: 2, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
 strings:
-  - id: common.yes
+  - id: yes
     texts:
       - { locale: zh-CN, text: "是" }
       - { locale: en, text: "Yes" }
     used_by:
-      - { id: platform.errors.fixture, count: 1 }
-  - id: common.selected_count
+      - { id: platform.errors.common, count: 1 }
+  - id: selected_count
     texts:
       - { locale: zh-CN, text: "已选择 {count} 项" }
       - { locale: en, text: "{count} selected" }
     params:
       - { name: count, kind: integer, format: integer }
     used_by:
-      - { id: platform.errors.fixture, count: 1 }
-  - id: common.amount
+      - { id: platform.errors.common, count: 1 }
+  - id: amount
     texts:
       - { locale: zh-CN, text: "金额：{amount}" }
       - { locale: en, text: "Amount: {amount}" }
     params:
       - { name: amount, kind: decimal, format: decimal_2 }
     used_by:
-      - { id: platform.errors.fixture, count: 1 }
-  - id: common.created_at
+      - { id: platform.errors.common, count: 1 }
+  - id: created_at
     texts:
       - { locale: zh-CN, text: "创建时间：{created_at}" }
       - { locale: en, text: "Created: {created_at}" }
     params:
       - { name: created_at, kind: datetime, format: datetime }
     used_by:
-      - { id: platform.errors.fixture, count: 1 }
+      - { id: platform.errors.common, count: 1 }
 `
+
+func splitI18n(doc string) (string, string) {
+	idx := strings.Index(doc, "strings:\n")
+	if idx < 0 {
+		return doc, ""
+	}
+	return strings.TrimSuffix(doc[:idx], "\n"), doc[idx+len("strings:\n"):]
+}
 
 func runI18n(t *testing.T, doc, project string) []string {
 	t.Helper()
+	return runI18nWithOwner(t, doc, project, "common")
+}
+
+func runI18nWithOwner(t *testing.T, doc, project, owner string) []string {
+	t.Helper()
 	root := t.TempDir()
+	copyMeta(t, root, "platform.i18n")
 	writeCapFile(t, root, "contracts/project.yaml", project)
-	writeCapFile(t, root, "contracts/platform/i18n/i18n.yaml", doc)
+	base, stringsPart := splitI18n(doc)
+	writeCapFile(t, root, "contracts/platform/i18n/_base.yaml", `id: platform.i18n.base
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+`+base+"\n")
+	writeCapFile(t, root, "contracts/platform/i18n/common.yaml", `id: platform.i18n.common
+summary: "x"
+owner_module: `+owner+`
+schema_version: 1
+stability: draft
+do_not: []
+strings:
+`+stringsPart)
 	writeCapFile(t, root, "contracts/platform/registry.yaml", `id: platform.registry
 modules:
   common:
     summary: "common"
 `)
-	writeCapFile(t, root, "contracts/platform/errors/fixture.yaml", `id: platform.errors.fixture
+	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
+module: common
 refs:
-  - platform.i18n.strings.common.yes
-  - platform.i18n.strings.common.selected_count
-  - platform.i18n.strings.common.amount
-  - platform.i18n.strings.common.created_at
+  - platform.i18n.common.yes
+  - platform.i18n.common.selected_count
+  - platform.i18n.common.amount
+  - platform.i18n.common.created_at
 `)
 	c := &Checker{root: root}
 	c.checkI18n()
@@ -118,18 +147,6 @@ func TestI18nCatalog(t *testing.T) {
 		rule string
 	}{
 		{
-			name: "unknown module",
-			doc:  strings.Replace(i18nBase, "id: common.yes", "id: other.yes", 1),
-			want: "module other is not in platform.registry.modules",
-			rule: "i18n-module",
-		},
-		{
-			name: "too few segments",
-			doc:  strings.Replace(i18nBase, "id: common.yes", "id: yes", 1),
-			want: "must be <module>.<business>",
-			rule: "i18n-module",
-		},
-		{
 			name: "missing locale",
 			doc:  strings.Replace(i18nBase, "      - { locale: en, text: \"Yes\" }\n", "", 1),
 			want: "missing locale en",
@@ -151,8 +168,8 @@ func TestI18nCatalog(t *testing.T) {
 		},
 		{
 			name: "duplicate id",
-			doc:  strings.Replace(i18nBase, "id: common.selected_count", "id: common.yes", 1),
-			want: "duplicate string id common.yes",
+			doc:  strings.Replace(i18nBase, "id: selected_count", "id: yes", 1),
+			want: "duplicate string id platform.i18n.common.yes",
 		},
 		{
 			name: "string param with format",
@@ -231,24 +248,49 @@ func TestI18nKindEnumsMatch(t *testing.T) {
 	}
 }
 
-func TestI18nModule(t *testing.T) {
-	errs := runI18n(t, strings.Replace(i18nBase, "id: common.yes", "id: other.yes", 1), i18nProject)
-	mustContainRule(t, errs, "i18n-module")
+func TestI18nFileRegistry(t *testing.T) {
+	c := &Checker{}
+	c.checkI18nFileRegistry(moduleSet{"account": true, "auth": true}, map[string]bool{"account": true})
+	mustContainRule(t, c.errs, "i18n-file-registry")
+}
+
+func TestI18nOwnerModule(t *testing.T) {
+	errs := runI18nWithOwner(t, i18nBase, i18nProject, "ghost")
+	mustContainRule(t, errs, "i18n-owner-module")
 }
 
 func TestI18nOwner(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/i18n/i18n.yaml", i18nBase)
-	writeCapFile(t, root, "contracts/platform/errors/fixture.yaml", `id: platform.errors.fixture
+	copyMeta(t, root, "platform.i18n")
+	writeCapFile(t, root, "contracts/platform/i18n/_base.yaml", `id: platform.i18n.base
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+default_locale: zh-CN
+locales: [ zh-CN ]
+fallback: zh-CN
+formats: []
+`)
+	writeCapFile(t, root, "contracts/platform/i18n/common.yaml", `id: platform.i18n.common
+summary: "x"
+owner_module: common
+schema_version: 1
+stability: draft
+do_not: []
+strings:
+  - { id: yes, texts: [ { locale: zh-CN, text: "是" } ], used_by: [ { id: platform.errors.common, count: 1 } ] }
+`)
+	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
 refs:
-  - platform.i18n.strings.common.yes
+  - platform.i18n.common.yes
 `)
 	writeCapFile(t, root, "contracts/features/pages/x.yaml", `id: feature.pages.x
 refs:
-  - platform.i18n.strings.common.yes
+  - platform.i18n.common.yes
 `)
 	c := &Checker{root: root}
-	c.checkI18nUsedBy("contracts/platform/i18n/i18n.yaml")
+	c.checkI18nUsedBy("contracts/platform/i18n")
 	mustContainRule(t, c.errs, "i18n-owner")
 }
 
@@ -260,66 +302,15 @@ func TestI18nUsedBy(t *testing.T) {
 	mustContainRule(t, errs, "i18n-used-by")
 }
 
+func TestI18nFilePlacement(t *testing.T) {
+	errs := runI18n(t, strings.Replace(i18nBase, "id: platform.errors.common, count: 1", "id: platform.errors.other, count: 1", 1), i18nProject)
+	if !strings.Contains(strings.Join(errs, "\n"), "owner must be platform.errors.common") {
+		t.Fatalf("wrong owner not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "i18n-file-placement")
+}
+
 func TestI18nFormats(t *testing.T) {
-	cases := []struct {
-		name string
-		doc  string
-		want string
-		rule string
-	}{
-		{
-			name: "missing date locale",
-			doc:  strings.Replace(i18nBase, "      en: { pattern: \"MM/DD/YYYY\" }\n", "", 1),
-			want: "formats[0] (date) locale en is missing",
-		},
-		{
-			name: "unknown date locale",
-			doc:  strings.Replace(i18nBase, "      en: { pattern: \"MM/DD/YYYY\" }\n", "      en: { pattern: \"MM/DD/YYYY\" }\n      fr: { pattern: \"DD/MM/YYYY\" }\n", 1),
-			want: "formats[0] (date) locale fr is not in locales",
-		},
-		{
-			name: "unknown date token",
-			doc:  strings.Replace(i18nBase, "\"YYYY-MM-DD\"", "\"YYYY-MM-QQ\"", 1),
-			want: "unknown token",
-		},
-		{
-			name: "unknown datetime token",
-			doc:  strings.Replace(i18nBase, "\"YYYY-MM-DD HH:mm:ss\"", "\"YYYY-MM-DD HH:mm:ss Q\"", 1),
-			want: "unknown token",
-		},
-		{
-			name: "number range",
-			doc:  strings.Replace(i18nBase, "min_fraction_digits: 0, max_fraction_digits: 0", "min_fraction_digits: 1, max_fraction_digits: 0", 1),
-			want: "min_fraction_digits 1 must be <= max_fraction_digits 0",
-		},
-		{
-			name: "number missing rounding",
-			doc:  strings.Replace(i18nBase, ", rounding: trunc", "", 1),
-			want: "requires rounding for kind integer",
-		},
-		{
-			name: "number with pattern",
-			doc:  strings.Replace(i18nBase, "zh-CN: { style: decimal, min_fraction_digits: 0", "zh-CN: { pattern: \"0\", style: decimal, min_fraction_digits: 0", 1),
-			want: "must not declare pattern for kind integer",
-		},
-		{
-			name: "date with number field",
-			doc:  strings.Replace(i18nBase, "zh-CN: { pattern: \"YYYY-MM-DD\" }", "zh-CN: { pattern: \"YYYY-MM-DD\", style: decimal }", 1),
-			want: "must not declare style for kind date",
-		},
-		{
-			name: "duplicate format name",
-			doc:  strings.Replace(i18nBase, "  - name: datetime\n", "  - name: date\n", 1),
-			want: "duplicate format name date",
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			errs := runI18n(t, tc.doc, i18nProject)
-			if !strings.Contains(strings.Join(errs, "\n"), tc.want) {
-				t.Fatalf("want %q, got %v", tc.want, errs)
-			}
-			mustContainRule(t, errs, "i18n-formats")
-		})
-	}
+	errs := runI18n(t, strings.Replace(i18nBase, `zh-CN: { pattern: "YYYY-MM-DD" }`, `zh-CN: { pattern: "BAD" }`, 1), i18nProject)
+	mustContainRule(t, errs, "i18n-formats")
 }

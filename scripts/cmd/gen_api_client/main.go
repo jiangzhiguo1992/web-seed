@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 	"os"
 	"path/filepath"
 	"sort"
@@ -44,14 +45,6 @@ type body struct {
 	Kind string `yaml:"kind"`
 	Type string `yaml:"type"`
 	To   string `yaml:"to"`
-}
-
-type errorDoc struct {
-	ID     string `yaml:"id"`
-	Errors []struct {
-		Code    string `yaml:"id"`
-		BizCode int    `yaml:"biz_code"`
-	} `yaml:"errors"`
 }
 
 type operationSpec struct {
@@ -95,6 +88,10 @@ func main() {
 }
 
 func build(root string) ([]byte, error) {
+	policy, err := openapispec.LoadHTTPPolicy(root)
+	if err != nil {
+		return nil, err
+	}
 	specs := map[string]operationSpec{}
 	files, err := filepath.Glob(filepath.Join(root, "contracts/capabilities/protocols/http/*.yaml"))
 	if err != nil {
@@ -136,10 +133,7 @@ func build(root string) ([]byte, error) {
 			}
 		}
 	}
-	errorCodes, err := loadErrorCodes(root)
-	if err != nil {
-		return nil, err
-	}
+	errorCodes := loadErrorCodes(policy)
 	ids := make([]string, 0, len(specs))
 	for id := range specs {
 		ids = append(ids, id)
@@ -174,28 +168,12 @@ func build(root string) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
-func loadErrorCodes(root string) (map[int]string, error) {
+func loadErrorCodes(policy openapispec.HTTPPolicy) map[int]string {
 	out := map[int]string{}
-	files, err := filepath.Glob(filepath.Join(root, "contracts/platform/errors/*.yaml"))
-	if err != nil {
-		return nil, err
+	for id, mapping := range policy.ErrorCodes.Codes {
+		out[mapping.BizCode] = id
 	}
-	for _, file := range files {
-		raw, err := os.ReadFile(file)
-		if err != nil {
-			return nil, err
-		}
-		var doc errorDoc
-		if err := yaml.Unmarshal(raw, &doc); err != nil {
-			return nil, fmt.Errorf("%s: %w", file, err)
-		}
-		for _, item := range doc.Errors {
-			if item.Code != "" && item.BizCode > 0 {
-				out[item.BizCode] = contractid.ErrorID(item.Code)
-			}
-		}
-	}
-	return out, nil
+	return out
 }
 
 func sortedIntKeys(values map[int]string) []int {

@@ -74,21 +74,21 @@ actions:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "创建后的账号" }
         errors:
-          - error: platform.errors.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.account.ACCOUNT_NICKNAME_INVALID
             show: field
             description: "昵称长度不合法"
             sources:
               - feature.flows.account.operations.create.steps.validateForm
               - feature.flows.account.operations.create.steps.validate
               - feature.flows.account.operations.create.steps.create
-          - error: platform.errors.ACCOUNT_NUMBER_INVALID
+          - error: platform.errors.account.ACCOUNT_NUMBER_INVALID
             show: field
             description: "账号编号格式不合法"
             sources:
               - feature.flows.account.operations.create.steps.validateForm
               - feature.flows.account.operations.create.steps.validate
               - feature.flows.account.operations.create.steps.create
-          - error: platform.errors.ACCOUNT_NUMBER_TAKEN
+          - error: platform.errors.account.ACCOUNT_NUMBER_TAKEN
             show: field
             description: "账号编号已被使用"
             sources:

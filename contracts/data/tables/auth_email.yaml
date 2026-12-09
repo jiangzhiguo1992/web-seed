@@ -58,26 +58,26 @@ columns:
 constraints:
   - id: ck_auth_email_domain_lowercase
     expr: "domain = lower(domain)"
-    on_violation: platform.errors.AUTH_EMAIL_INVALID
+    on_violation: platform.errors.auth.AUTH_EMAIL_INVALID
     used_by:
       - data.queries.auth.queries.create_auth_email
 
   - id: ck_auth_email_username_lowercase
     expr: "username = lower(username)"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.COMMON_INTERNAL
     used_by:
       - data.queries.auth.queries.create_auth_email
 
   - id: ck_auth_email_status
     expr: "status IN (0, 1, 2)"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.COMMON_INTERNAL
     used_by:
       - data.queries.auth.queries.create_auth_email
       - data.queries.auth.queries.set_auth_email_status
 
   - id: ck_auth_email_account_live
     expr: "(deleted_at IS NULL) = (account_id IS NOT NULL)"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.COMMON_INTERNAL
     used_by:
       - data.queries.auth.queries.create_auth_email
       - data.queries.auth.queries.soft_delete_auth_email_by_account

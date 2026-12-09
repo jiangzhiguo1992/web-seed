@@ -1,0 +1,98 @@
+# locale 策略与展示格式；错误文案按模块放在同目录文件。
+
+id: platform.i18n.base
+summary: "locale 策略与展示格式"
+schema_version: 1
+stability: draft
+do_not:
+  - "locale 只在此登记；页面不得硬编码语言分支"
+  - "formats 只声明展示格式；币种默认值归 project.defaults.currency"
+  - "调用方只能选择 formats 注册的格式名；不得在代码里写日期/数字 pattern"
+  - "params[].kind 与 formats[].kind 使用同一枚举"
+  - "strings 只能被 platform.errors 契约引用；其他契约不得直接引用错误文案"
+  - "strings[].used_by 由 gen-i18n-usage 写入；禁止手改"
+
+default_locale: zh-CN
+
+locales: [ zh-CN, en ]
+
+fallback: zh-CN
+
+formats:
+  - name: date
+    kind: date
+    locales:
+      zh-CN: { pattern: "YYYY-MM-DD" }
+      en: { pattern: "MM/DD/YYYY" }
+
+  - name: date_long
+    kind: date
+    locales:
+      zh-CN: { pattern: "YYYY年M月D日" }
+      en: { pattern: "MMMM D, YYYY" }
+
+  - name: time
+    kind: time
+    locales:
+      zh-CN: { pattern: "HH:mm" }
+      en: { pattern: "h:mm A" }
+
+  - name: time_seconds
+    kind: time
+    locales:
+      zh-CN: { pattern: "HH:mm:ss" }
+      en: { pattern: "h:mm:ss A" }
+
+  - name: datetime
+    kind: datetime
+    locales:
+      zh-CN: { pattern: "YYYY-MM-DD HH:mm" }
+      en: { pattern: "MM/DD/YYYY h:mm A" }
+
+  - name: datetime_seconds
+    kind: datetime
+    locales:
+      zh-CN: { pattern: "YYYY-MM-DD HH:mm:ss" }
+      en: { pattern: "MM/DD/YYYY h:mm:ss A" }
+
+  - name: integer
+    kind: integer
+    locales:
+      zh-CN: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: trunc, use_grouping: true, sign: auto }
+      en: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: trunc, use_grouping: true, sign: auto }
+
+  - name: integer_rounded
+    kind: integer
+    locales:
+      zh-CN: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: half_up, use_grouping: true, sign: auto }
+      en: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: half_up, use_grouping: true, sign: auto }
+
+  - name: decimal_2
+    kind: decimal
+    locales:
+      zh-CN: { style: decimal, min_fraction_digits: 2, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
+      en: { style: decimal, min_fraction_digits: 2, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
+
+  - name: decimal_2_optional
+    kind: decimal
+    locales:
+      zh-CN: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
+      en: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
+
+  - name: decimal_5
+    kind: decimal
+    locales:
+      zh-CN: { style: decimal, min_fraction_digits: 5, max_fraction_digits: 5, rounding: half_up, use_grouping: true, sign: auto }
+      en: { style: decimal, min_fraction_digits: 5, max_fraction_digits: 5, rounding: half_up, use_grouping: true, sign: auto }
+
+  - name: number
+    kind: number
+    locales:
+      zh-CN: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
+      en: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
+
+  - name: percent
+    kind: percent
+    locales:
+      zh-CN: { style: percent, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
+      en: { style: percent, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }

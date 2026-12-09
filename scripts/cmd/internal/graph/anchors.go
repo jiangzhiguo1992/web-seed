@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/stepclosure"
 )
 
@@ -42,7 +43,7 @@ type Anchors struct {
 
 	FlowRuleUsedBy      map[string][]string
 	FlowOperationUsedBy map[string][]string
-	ErrorUsedBy         map[string][]string
+	ErrorUsedBy         map[string][]i18nusage.Ref
 
 	RuleFiles          map[string][]string
 	OperationFiles     map[string][]string
@@ -63,7 +64,7 @@ func newAnchors() *Anchors {
 		ServiceUsedBy:       map[string][]string{},
 		FlowRuleUsedBy:      map[string][]string{},
 		FlowOperationUsedBy: map[string][]string{},
-		ErrorUsedBy:         map[string][]string{},
+		ErrorUsedBy:         map[string][]i18nusage.Ref{},
 		RuleFiles:           map[string][]string{},
 		OperationFiles:      map[string][]string{},
 		OperationRuleFiles:  map[string][]operationRuleAnchor{},
@@ -221,7 +222,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 							resp, _ := asMap(rawResp)
 							for _, rawErr := range asList(resp["errors"]) {
 								if full, _ := rawErr.(string); full != "" {
-									a.ErrorUsedBy[full] = append(a.ErrorUsedBy[full], cid)
+									a.ErrorUsedBy[full] = append(a.ErrorUsedBy[full], i18nusage.Ref{ID: cid, Count: 1})
 								}
 							}
 						}
@@ -273,7 +274,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 		a.ServiceUsedBy[id] = uniqueSorted(a.ServiceUsedBy[id])
 	}
 	for id := range a.ErrorUsedBy {
-		a.ErrorUsedBy[id] = uniqueSorted(a.ErrorUsedBy[id])
+		a.ErrorUsedBy[id] = mergeRefs(a.ErrorUsedBy[id])
 	}
 
 	pageOperationPages := pageOperationConsumers(root)
@@ -418,11 +419,15 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				return nil, err
 			}
 			relFile := rel(root, f)
+			module := strings.TrimSuffix(filepath.Base(f), filepath.Ext(f))
 			for _, raw := range asList(doc["errors"]) {
 				item, _ := asMap(raw)
+				if exposure, _ := item["exposure"].(string); exposure != "wire" {
+					continue
+				}
 				id, _ := item["id"].(string)
 				if id != "" {
-					a.ErrorFiles[relFile] = append(a.ErrorFiles[relFile], contractid.ErrorID(id))
+					a.ErrorFiles[relFile] = append(a.ErrorFiles[relFile], contractid.ErrorID(module, id))
 				}
 			}
 		}
@@ -495,7 +500,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 		a.FlowOperationUsedBy[id] = uniqueSorted(a.FlowOperationUsedBy[id])
 	}
 	for id := range a.ErrorUsedBy {
-		a.ErrorUsedBy[id] = uniqueSorted(a.ErrorUsedBy[id])
+		a.ErrorUsedBy[id] = mergeRefs(a.ErrorUsedBy[id])
 	}
 	return a, nil
 }
@@ -524,6 +529,128 @@ func uniqueSorted(values []string) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// mergeRefs 汇总同 id 的引用次数并按 id 排序。
+func mergeRefs(refs []i18nusage.Ref) []i18nusage.Ref {
+	counts := map[string]int{}
+	for _, ref := range refs {
+		if ref.ID != "" {
+			counts[ref.ID] += ref.Count
+		}
+	}
+	out := make([]i18nusage.Ref, 0, len(counts))
+	for id, count := range counts {
+		out = append(out, i18nusage.Ref{ID: id, Count: count})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
+// refsFromRaw 读取 used_by 的 { id, count } 列表。
+func refsFromRaw(raw any) []i18nusage.Ref {
+	out := []i18nusage.Ref{}
+	for _, item := range asList(raw) {
+		m, _ := asMap(item)
+		id, _ := m["id"].(string)
+		count := 0
+		switch n := m["count"].(type) {
+		case int:
+			count = n
+		case int64:
+			count = int(n)
+		case float64:
+			count = int(n)
+		}
+		if id != "" {
+			out = append(out, i18nusage.Ref{ID: id, Count: count})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
+func sameRefs(a, b []i18nusage.Ref) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	as := append([]i18nusage.Ref{}, a...)
+	bs := append([]i18nusage.Ref{}, b...)
+	sort.Slice(as, func(i, j int) bool { return as[i].ID < as[j].ID })
+	sort.Slice(bs, func(i, j int) bool { return bs[i].ID < bs[j].ID })
+	for i := range as {
+		if as[i] != bs[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// renderUseRefs 渲染 errors[].used_by 的 { id, count } flow 列表。
+func renderUseRefs(refs []i18nusage.Ref) string {
+	if len(refs) == 0 {
+		return "[]"
+	}
+	parts := make([]string, 0, len(refs))
+	for _, ref := range refs {
+		parts = append(parts, fmt.Sprintf("{ id: %s, count: %d }", yamlScalar(ref.ID), ref.Count))
+	}
+	return "[ " + strings.Join(parts, ", ") + " ]"
+}
+
+// syncErrorUsedBy 把 used_by 写回 errors[] 的 flow 条目。
+func syncErrorUsedBy(path, itemValue string, refs []i18nusage.Ref) (bool, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return false, err
+	}
+	lines := strings.Split(strings.TrimSuffix(string(b), "\n"), "\n")
+	listStart := -1
+	for i, line := range lines {
+		if line == "errors:" {
+			listStart = i
+			break
+		}
+	}
+	if listStart < 0 {
+		return false, fmt.Errorf("%s: list errors not found", path)
+	}
+	for i := listStart + 1; i < len(lines); i++ {
+		if !isFlowItemStart(lines[i]) {
+			if strings.TrimSpace(lines[i]) != "" && !strings.HasPrefix(lines[i], " ") {
+				break
+			}
+			continue
+		}
+		joined := lines[i]
+		end := i
+		open := strings.Index(joined, "{")
+		for flowClose(joined, open) < 0 && end+1 < len(lines) {
+			end++
+			joined += "\n" + lines[end]
+		}
+		if flowClose(joined, open) < 0 {
+			return false, fmt.Errorf("%s: unterminated flow mapping starting at line %d", path, i+1)
+		}
+		newText, matched, err := syncFlowRaw(joined, "id", itemValue, "used_by", renderUseRefs(refs))
+		if err != nil {
+			return false, err
+		}
+		if matched {
+			if newText == joined {
+				return false, nil
+			}
+			replaced := strings.Split(newText, "\n")
+			lines = append(lines[:i], append(replaced, lines[end+1:]...)...)
+			out := strings.Join(lines, "\n") + "\n"
+			if out == string(b) {
+				return false, nil
+			}
+			return true, os.WriteFile(path, []byte(out), 0o644)
+		}
+		i = end
+	}
+	return false, fmt.Errorf("%s: item id=%s not found", path, itemValue)
 }
 
 // Write 把锚点写回 rules/states/events 文件。
@@ -561,8 +688,8 @@ func (a *Anchors) Write(root string) ([]string, error) {
 	}
 	for _, file := range sortedStringKeys(a.ErrorFiles) {
 		for _, full := range a.ErrorFiles[file] {
-			id := strings.TrimPrefix(full, "platform.errors.")
-			ok, err := syncItemFieldBlock(filepath.Join(root, file), "errors", "id", id, "used_by", a.ErrorUsedBy[full])
+			id := full[strings.LastIndex(full, ".")+1:]
+			ok, err := syncErrorUsedBy(filepath.Join(root, file), id, a.ErrorUsedBy[full])
 			if err != nil {
 				return changed, err
 			}
@@ -739,14 +866,18 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		}
 		for _, raw := range asList(doc["errors"]) {
 			item, _ := asMap(raw)
+			if exposure, _ := item["exposure"].(string); exposure != "wire" {
+				continue
+			}
 			id, _ := item["id"].(string)
 			if id == "" {
 				continue
 			}
-			full := contractid.ErrorID(id)
+			module := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+			full := contractid.ErrorID(module, id)
 			rawUsed, usedPresent := item["used_by"]
-			got := stringList(rawUsed)
-			if !usedPresent || !sameSet(got, a.ErrorUsedBy[full]) {
+			got := refsFromRaw(rawUsed)
+			if !usedPresent || !sameRefs(got, a.ErrorUsedBy[full]) {
 				drift = append(drift, fmt.Sprintf("%s: %s.used_by must be %v, got %v", file, id, a.ErrorUsedBy[full], got))
 			}
 		}
@@ -1048,7 +1179,7 @@ func syncItemField(path, listKey, itemKey, itemValue, field string, values []str
 	if len(values) > 0 {
 		rendered = []string{"    " + field + ":"}
 		for _, value := range values {
-			rendered = append(rendered, "      - "+yamlScalar(value))
+			rendered = append(rendered, "      - "+yamlBlockScalar(value))
 		}
 	}
 	if fieldLine >= 0 {
@@ -1260,7 +1391,7 @@ func syncItemFieldBlock(path, listKey, itemKey, itemValue, field string, values 
 		rendered = []string{"    " + field + ": []"}
 	} else {
 		for _, value := range values {
-			rendered = append(rendered, "      - "+yamlScalar(value))
+			rendered = append(rendered, "      - "+yamlBlockScalar(value))
 		}
 	}
 	fieldLine := -1
@@ -1293,6 +1424,11 @@ func syncItemFieldBlock(path, listKey, itemKey, itemValue, field string, values 
 // syncFlowText 处理 flow mapping 列表项（单行或多行）：- { name: x, used_by: [] }。
 // 找到 itemKey=itemValue 的项后，替换或插入 field；保留其他内容、缩进与行尾注释。
 func syncFlowText(text, itemKey, itemValue, field string, values []string) (string, bool, error) {
+	return syncFlowRaw(text, itemKey, itemValue, field, renderFlowList(values))
+}
+
+// syncFlowRaw 把 flow mapping 项中的 field 替换为已渲染的值；其他内容保持原样。
+func syncFlowRaw(text, itemKey, itemValue, field, rendered string) (string, bool, error) {
 	open := strings.Index(text, "{")
 	if open < 0 || !isFlowItemStart(text) {
 		return text, false, nil
@@ -1313,7 +1449,6 @@ func syncFlowText(text, itemKey, itemValue, field string, values []string) (stri
 	if !matched {
 		return text, false, nil
 	}
-	rendered := renderFlowList(values)
 	for _, e := range entries {
 		if flowScalar(e.key) == field {
 			newBody := body[:e.valueStart] + rendered + body[e.valueEnd:]
@@ -1540,6 +1675,18 @@ func renderFlowList(values []string) string {
 		quoted = append(quoted, yamlScalar(value))
 	}
 	return "[ " + strings.Join(quoted, ", ") + " ]"
+}
+
+// yamlBlockScalar 为块序列项选择标量写法：路径中的 {} 在块上下文中安全，保持不引用以减少 diff。
+func yamlBlockScalar(value string) string {
+	if value == "" || strings.ContainsAny(value, "\n\r") || strings.Contains(value, " #") {
+		return strconv.Quote(value)
+	}
+	switch value[0] {
+	case '-', '?', ':', ',', '[', ']', '{', '}', '#', '&', '*', '!', '|', '>', '\'', '"', '%', '@', '`':
+		return strconv.Quote(value)
+	}
+	return value
 }
 
 // yamlScalar 对含 YAML flow 指示符的值加双引号，避免 {id} 等路径破坏 flow mapping。

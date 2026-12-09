@@ -107,36 +107,36 @@ actions:
         output:
           - { id: result, type: cap.services.auth.schemas.AuthResult, nullable: false, description: "登录结果" }
         errors:
-          - error: platform.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.ACCOUNT_SUSPENDED
             show: inline
             description: "账号已被封禁"
             sources:
               - feature.flows.auth.operations.login.steps.validate
               - feature.flows.auth.operations.login.steps.login
-          - error: platform.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.auth.AUTH_EMAIL_INVALID
             show: field
             description: "邮箱格式不合法"
             sources:
               - feature.flows.auth.operations.login.steps.login
-          - error: platform.errors.AUTH_INVALID_CREDENTIALS
+          - error: platform.errors.auth.AUTH_INVALID_CREDENTIALS
             show: inline
             description: "账号标识或凭据不正确"
             sources:
               - feature.flows.auth.operations.login.steps.validateLoginForm
               - feature.flows.auth.operations.login.steps.validate
               - feature.flows.auth.operations.login.steps.login
-          - error: platform.errors.AUTH_LOCKED
+          - error: platform.errors.auth.AUTH_LOCKED
             show: inline
             description: "认证已锁定，请稍后再试"
             sources:
               - feature.flows.auth.operations.login.steps.validate
               - feature.flows.auth.operations.login.steps.login
-          - error: platform.errors.COMMON_INTERNAL
+          - error: platform.errors.common.COMMON_INTERNAL
             show: alert
             description: "服务端错误"
             sources:
               - feature.flows.auth.operations.login.steps.login
-          - error: platform.errors.AUTH_TOKEN_INVALID
+          - error: platform.errors.auth.AUTH_TOKEN_INVALID
             show: inline
             description: "令牌无效"
             sources:
@@ -173,33 +173,33 @@ actions:
         output:
           - { id: verification, type: cap.services.verification.schemas.VerificationSent, nullable: false, description: "验证码票据" }
         errors:
-          - error: platform.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.auth.AUTH_EMAIL_INVALID
             show: field
             description: "邮箱格式不合法"
             sources:
               - feature.flows.auth.operations.send_code.steps.validateTarget
               - feature.flows.auth.operations.send_code.steps.normalize
               - feature.flows.auth.operations.send_code.steps.send
-          - error: platform.errors.AUTH_PHONE_INVALID
+          - error: platform.errors.auth.AUTH_PHONE_INVALID
             show: field
             description: "手机号格式不合法"
             sources:
               - feature.flows.auth.operations.send_code.steps.validateTarget
               - feature.flows.auth.operations.send_code.steps.normalize
               - feature.flows.auth.operations.send_code.steps.send
-          - error: platform.errors.COMMON_INTERNAL
+          - error: platform.errors.common.COMMON_INTERNAL
             show: alert
             description: "服务端错误"
             sources:
               - feature.flows.auth.operations.send_code.steps.validate
               - feature.flows.auth.operations.send_code.steps.send
-          - error: platform.errors.AUTH_VERIFICATION_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_INVALID
             show: inline
             description: "验证码不正确"
             sources:
               - feature.flows.auth.operations.send_code.steps.validate
               - feature.flows.auth.operations.send_code.steps.send
-          - error: platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
             show: field
             description: "验证目标格式不合法"
             sources:
@@ -233,48 +233,48 @@ actions:
         output:
           - { id: result, type: cap.services.verification.schemas.VerificationResult, nullable: false, description: "校验结果" }
         errors:
-          - error: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.auth.operations.verify_code.steps.validate
               - feature.flows.auth.operations.verify_code.steps.verify
-          - error: platform.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.auth.AUTH_EMAIL_INVALID
             show: field
             description: "邮箱格式不合法"
             sources:
               - feature.flows.auth.operations.verify_code.steps.verify
-          - error: platform.errors.AUTH_PHONE_INVALID
+          - error: platform.errors.auth.AUTH_PHONE_INVALID
             show: field
             description: "手机号格式不合法"
             sources:
               - feature.flows.auth.operations.verify_code.steps.verify
-          - error: platform.errors.COMMON_INTERNAL
+          - error: platform.errors.common.COMMON_INTERNAL
             show: alert
             description: "服务端错误"
             sources:
               - feature.flows.auth.operations.verify_code.steps.validate
               - feature.flows.auth.operations.verify_code.steps.verify
-          - error: platform.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+          - error: platform.errors.auth.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
             show: inline
             description: "验证码尝试次数过多"
             sources:
               - feature.flows.auth.operations.verify_code.steps.validate
               - feature.flows.auth.operations.verify_code.steps.verify
-          - error: platform.errors.AUTH_VERIFICATION_EXPIRED
+          - error: platform.errors.auth.AUTH_VERIFICATION_EXPIRED
             show: inline
             description: "验证码已过期"
             sources:
               - feature.flows.auth.operations.verify_code.steps.validate
               - feature.flows.auth.operations.verify_code.steps.verify
-          - error: platform.errors.AUTH_VERIFICATION_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_INVALID
             show: inline
             description: "验证码不正确"
             sources:
               - feature.flows.auth.operations.verify_code.steps.validateCode
               - feature.flows.auth.operations.verify_code.steps.validate
               - feature.flows.auth.operations.verify_code.steps.verify
-          - error: platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
             show: field
             description: "验证目标格式不合法"
             sources:

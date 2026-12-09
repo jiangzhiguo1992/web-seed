@@ -256,7 +256,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.ATTACHMENT_INVALID",
+              "error": "platform.errors.attachment.ATTACHMENT_INVALID",
               "show": "field",
               "description": "附件字段不合法",
               "sources": [
@@ -266,7 +266,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.ATTACHMENT_OBJECT_KEY_TAKEN",
+              "error": "platform.errors.attachment.ATTACHMENT_OBJECT_KEY_TAKEN",
               "show": "inline",
               "description": "对象 key 已被占用",
               "sources": [
@@ -275,7 +275,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.ATTACHMENT_OWNER_INVALID",
+              "error": "platform.errors.attachment.ATTACHMENT_OWNER_INVALID",
               "show": "field",
               "description": "附件所有者不存在或不可用",
               "sources": [

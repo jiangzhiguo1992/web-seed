@@ -5,11 +5,28 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
 	"gopkg.in/yaml.v3"
 )
+
+var errorCodeIDRe = regexp.MustCompile(`^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$`)
+
+// WireErrorCode 是错误 code 到 HTTP 业务码与状态的映射。
+type WireErrorCode struct {
+	BizCode int
+	Status  int
+}
+
+// ErrorCodePolicy 是 platform.http_conventions.error_codes 的解析结果。
+type ErrorCodePolicy struct {
+	Ranges           map[string][2]int
+	MappingRules     map[int]string
+	Codes            map[string]WireErrorCode
+	InternalFallback string
+}
 
 // HTTPPolicy 是平台 HTTP 基线：client、按条件注入的错误状态与平台组件。
 type HTTPPolicy struct {
@@ -24,6 +41,9 @@ type HTTPPolicy struct {
 	TransportHeaders []string
 	BodyTypes        map[string]string
 	Components       map[string]any
+	ErrorSuccessCode int
+	ErrorCodes       ErrorCodePolicy
+	HasErrorCodes    bool
 }
 
 // LoadHTTPPolicy 读取 contracts/platform/protocol/http_conventions.yaml；client 注册表在平台存在 contracts/platform/registry.yaml 时以其为准。
@@ -34,7 +54,10 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		return HTTPPolicy{}, err
 	}
 	var doc struct {
-		Clients        []string `yaml:"clients"`
+		Clients  []string `yaml:"clients"`
+		Envelope struct {
+			SuccessCode int `yaml:"success_code"`
+		} `yaml:"envelope"`
 		ErrorResponses struct {
 			Always     []int `yaml:"always"`
 			Secured    []int `yaml:"secured"`
@@ -46,6 +69,18 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 			ClientError []int `yaml:"client_error"`
 			ServerError []int `yaml:"server_error"`
 		} `yaml:"status_codes"`
+		ErrorCodes *struct {
+			Ranges       map[string][]int `yaml:"ranges"`
+			MappingRules []struct {
+				Status int    `yaml:"status"`
+				When   string `yaml:"when"`
+			} `yaml:"mapping_rules"`
+			Codes map[string]struct {
+				BizCode int `yaml:"biz_code"`
+				Status  int `yaml:"status"`
+			} `yaml:"codes"`
+			InternalFallback string `yaml:"internal_fallback"`
+		} `yaml:"error_codes"`
 		TransportHeaders []string       `yaml:"transport_headers"`
 		BodyTypes        map[string]any `yaml:"body_types"`
 		Components       map[string]any `yaml:"components"`
@@ -88,7 +123,7 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		mediaOwners[value] = kind
 		bodyTypes[kind] = value
 	}
-	return HTTPPolicy{
+	policy := HTTPPolicy{
 		Clients:          doc.Clients,
 		Always:           doc.ErrorResponses.Always,
 		Secured:          doc.ErrorResponses.Secured,
@@ -100,7 +135,60 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		TransportHeaders: doc.TransportHeaders,
 		BodyTypes:        bodyTypes,
 		Components:       doc.Components,
-	}, nil
+		ErrorSuccessCode: doc.Envelope.SuccessCode,
+	}
+	if doc.ErrorCodes != nil {
+		policy.HasErrorCodes = true
+		policy.ErrorCodes = ErrorCodePolicy{
+			Ranges:           map[string][2]int{},
+			MappingRules:     map[int]string{},
+			Codes:            map[string]WireErrorCode{},
+			InternalFallback: doc.ErrorCodes.InternalFallback,
+		}
+		for domain, raw := range doc.ErrorCodes.Ranges {
+			if len(raw) != 2 {
+				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.ranges.%s must be [min, max]", path, domain)
+			}
+			min, max := raw[0], raw[1]
+			if min <= doc.Envelope.SuccessCode || max < min {
+				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.ranges.%s must be increasing integers above success code %d", path, domain, doc.Envelope.SuccessCode)
+			}
+			policy.ErrorCodes.Ranges[domain] = [2]int{min, max}
+		}
+		for _, rule := range doc.ErrorCodes.MappingRules {
+			if rule.Status < 100 || rule.Status > 599 {
+				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.mapping_rules status %d must be 100-599", path, rule.Status)
+			}
+			if strings.TrimSpace(rule.When) == "" {
+				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.mapping_rules status %d requires when", path, rule.Status)
+			}
+			if _, exists := policy.ErrorCodes.MappingRules[rule.Status]; exists {
+				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.mapping_rules duplicate status %d", path, rule.Status)
+			}
+			policy.ErrorCodes.MappingRules[rule.Status] = rule.When
+		}
+		seenBiz := map[int]string{}
+		for id, item := range doc.ErrorCodes.Codes {
+			if !errorCodeIDRe.MatchString(id) {
+				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.codes key %q must be platform.errors.<CODE>", path, id)
+			}
+			if item.BizCode <= doc.Envelope.SuccessCode {
+				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.codes.%s biz_code %d must be greater than success code %d", path, id, item.BizCode, doc.Envelope.SuccessCode)
+			}
+			if _, exists := policy.ErrorCodes.MappingRules[item.Status]; !exists {
+				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.codes.%s status %d is not in mapping_rules", path, id, item.Status)
+			}
+			if prev, exists := seenBiz[item.BizCode]; exists {
+				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.codes.%s duplicates biz_code %d of %s", path, id, item.BizCode, prev)
+			}
+			seenBiz[item.BizCode] = id
+			policy.ErrorCodes.Codes[id] = WireErrorCode{BizCode: item.BizCode, Status: item.Status}
+		}
+		if !errorCodeIDRe.MatchString(policy.ErrorCodes.InternalFallback) || !strings.HasPrefix(policy.ErrorCodes.InternalFallback, "platform.errors.common.COMMON_") {
+			return HTTPPolicy{}, fmt.Errorf("%s: error_codes.internal_fallback must be platform.errors.COMMON_<CODE>", path)
+		}
+	}
+	return policy, nil
 }
 
 // EffectiveStatuses 合并 operation 自身状态与平台基线状态。

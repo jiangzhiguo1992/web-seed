@@ -35,7 +35,7 @@ flows.operations[].steps[].rules[].implemented_by ─> [self]（本地 frontend 
 flows.operations[].steps[].protocols ───> cap.protocols.http
 flows.operations[].implemented_by ────> feature.pages（gen-graph 写回）
 flows.rules[].used_by ──────────────> flows.operations（gen-graph 写回）
-platform.errors.<CODE>.used_by ───> cap.protocols.http paths（gen-graph 写回）
+platform.errors.<module>.<CODE>.used_by ───> cap.protocols.http paths（gen-graph 写回）
 scenario.tables[].query ───────────> data.queries
 scenario.protocols.http[].steps[].operation ─> cap.protocols.http
 scenario.protocols.http[].steps[].tables ────> scenario.tables
@@ -188,7 +188,7 @@ operations:
           - { id: number, value: params.number, description: "账号编号" }
         output: [ ]
         errors:
-          - { error: platform.errors.ACCOUNT_NUMBER_TAKEN, sources: [ cap.protocols.http.account.paths./admin.post.response.409 ] }
+          - { error: platform.errors.account.ACCOUNT_NUMBER_TAKEN, sources: [ cap.protocols.http.account.paths./admin.post.response.409 ] }
         rules:
           - { rule: feature.flows.account.rules.number_unique, implemented_by: [ cap.services.account.services.create.steps.check_unique ] }
         goto: create
@@ -226,7 +226,7 @@ rules:
 - 页面动作不再声明 `rules`/`available_when`；动作权限由 operation 在 `platform.security.access` 的绑定决定。
 - `rules[]` 只保留 `id/summary/used_by`：`summary` 是软约束摘要（不可执行）；`used_by` 是引用该规则的 service step 或 flow step 集合，由 `gen-graph` 写回。
 - `operations[].implemented_by` 是实现该 operation 的页面 action step 集合，由 `gen-graph` 写回为多行列表；每个 operation 至少有一个页面入口。
-- `platform.errors.<CODE>` 的 `used_by` 是返回该错误的 HTTP operation 集合，由 `gen-graph` 写回并双向校验；`internal_errors` 没有 `used_by`。
+- `platform.errors.<module>.<CODE>` 的 `used_by` 是 `{ id, count }` 列表，记录返回该错误的 HTTP operation 与次数，由 `gen-graph` 写回并双向校验；`exposure: internal` 的条目没有 `used_by`。
 
 ## 5. 验收场景
 

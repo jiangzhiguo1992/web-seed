@@ -30,7 +30,7 @@ platform 目录已经按变更轴拆成 protocol / registry / runtime / errors /
 |---|---|---|
 | `platform.security.audit` | `security/audit.yaml` | `access.audit: true` 的记录字段、存储、失败策略与脱敏 |
 | `platform.security.session` | `security/session.yaml` | 并发会话、空闲/绝对超时、改密/角色变更吊销 |
-| `platform.i18n` | `i18n/i18n.yaml` | locale 集合、回退、命名空间与展示格式 |
+| `platform.i18n` | `i18n/_base.yaml` + `i18n/<module>.yaml` | locale 集合、回退、展示格式与按模块拆分的文案；文件 stem 与 registry.modules 一一对应 |
 | `platform.observability.tracing` | `observability/tracing.yaml` | W3C 传播、采样、导出与 span 词汇 |
 | `platform.observability.slo` | `observability/slo.yaml` | SLI、错误预算与告警 |
 | `platform.runtime.backup` | `runtime/backup.yaml` | 备份目标、RPO/RTO 与恢复演练 |

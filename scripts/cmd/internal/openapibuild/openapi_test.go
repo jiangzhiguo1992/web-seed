@@ -210,14 +210,69 @@ customs: {}
 	}
 	writeFixture(t, root, "contracts/_meta/_types.yaml", string(shared))
 
+	writeFixture(t, root, "contracts/platform/i18n/_base.yaml", `id: platform.i18n.base
+summary: "test"
+schema_version: 1
+stability: draft
+do_not: ["test"]
+default_locale: zh-CN
+locales: [ zh-CN ]
+fallback: zh-CN
+formats: []
+`)
+	writeFixture(t, root, "contracts/platform/i18n/x.yaml", `id: platform.i18n.x
+summary: "test"
+schema_version: 1
+stability: draft
+do_not: ["test"]
+strings:
+  - id: x
+    texts:
+      - { locale: zh-CN, text: "conflict" }
+    used_by:
+      - { id: platform.errors.x, count: 1 }
+`)
+	writeFixture(t, root, "contracts/platform/i18n/account.yaml", `id: platform.i18n.account
+summary: "test"
+schema_version: 1
+stability: draft
+do_not: ["test"]
+strings:
+  - id: number_taken
+    texts:
+      - { locale: zh-CN, text: "taken" }
+    used_by:
+      - { id: platform.errors.account, count: 1 }
+`)
+	writeFixture(t, root, "contracts/platform/i18n/common.yaml", `id: platform.i18n.common
+summary: "test"
+schema_version: 1
+stability: draft
+do_not: ["test"]
+strings:
+  - id: internal
+    texts:
+      - { locale: zh-CN, text: "internal" }
+    used_by:
+      - { id: platform.errors.common, count: 1 }
+`)
 }
 
 func writeHTTPPolicy(t *testing.T, root, always, secured string) {
 	t.Helper()
 	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", fmt.Sprintf(`clients: [admin]
+envelope: { success_code: 0 }
 error_responses:
   always: %s
   secured: %s
+error_codes:
+  ranges: { common: [1000, 1999], account: [2000, 2999], x: [9000, 9999] }
+  mapping_rules:
+    - { status: 409, when: "conflict" }
+  codes:
+    platform.errors.x.X: { biz_code: 9001, status: 409 }
+    platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
+  internal_fallback: platform.errors.common.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -226,6 +281,7 @@ body_types:
   binary: application/octet-stream
 unbound_operations: []
 `, always, secured))
+
 }
 
 func testNodeKinds() map[string]contractspec.SchemaKind {
@@ -324,6 +380,15 @@ func TestBuildAppsShareFiles(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
 	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
+envelope: { success_code: 0 }
+error_codes:
+  ranges: { common: [1000, 1999], account: [2000, 2999], x: [9000, 9999] }
+  mapping_rules:
+    - { status: 409, when: "conflict" }
+  codes:
+    platform.errors.x.X: { biz_code: 9001, status: 409 }
+    platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
+  internal_fallback: platform.errors.common.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -371,11 +436,11 @@ paths:
         "409":
           msg: "conflict"
           errors:
-            - platform.errors.X
+            - platform.errors.x.X
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
-  - { id: X, biz_code: 9001, status: 409, message: "conflict" }
+  - { id: X, exposure: wire, i18n: platform.i18n.x.x, used_by: [] }
 `)
 	for _, dir := range []string{"contracts/capabilities/services", "contracts/data/entities"} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
@@ -729,6 +794,15 @@ func TestBuildInjectsPlatformBaseline(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
 	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
+envelope: { success_code: 0 }
+error_codes:
+  ranges: { common: [1000, 1999], account: [2000, 2999], x: [9000, 9999] }
+  mapping_rules:
+    - { status: 409, when: "conflict" }
+  codes:
+    platform.errors.x.X: { biz_code: 9001, status: 409 }
+    platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
+  internal_fallback: platform.errors.common.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -780,7 +854,7 @@ paths:
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
-  - { id: X, biz_code: 9001, status: 409, message: "conflict" }
+  - { id: X, exposure: wire, i18n: platform.i18n.x.x, used_by: [] }
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/b.yaml", `id: "cap.protocols.http.b"
 mount:
@@ -833,6 +907,15 @@ func TestBuildInjectsPlatformComponents(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
 	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
+envelope: { success_code: 0 }
+error_codes:
+  ranges: { common: [1000, 1999], account: [2000, 2999], x: [9000, 9999] }
+  mapping_rules:
+    - { status: 409, when: "conflict" }
+  codes:
+    platform.errors.x.X: { biz_code: 9001, status: 409 }
+    platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
+  internal_fallback: platform.errors.common.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -894,7 +977,7 @@ paths:
             type: cap.services.x.schemas.X
         "409":
           msg: "conflict"
-          errors: [platform.errors.X]
+          errors: [platform.errors.x.X]
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas:
@@ -906,7 +989,7 @@ services: []
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
-  - { id: X, biz_code: 9001, status: 409, message: "conflict" }
+  - { id: X, exposure: wire, i18n: platform.i18n.x.x, used_by: [] }
 `)
 	for _, dir := range []string{"contracts/data/enums", "contracts/data/entities"} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
@@ -935,6 +1018,15 @@ func TestBuildEmitsErrorCodes(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
 	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
+envelope: { success_code: 0 }
+error_codes:
+  ranges: { common: [1000, 1999], account: [2000, 2999], x: [9000, 9999] }
+  mapping_rules:
+    - { status: 409, when: "conflict" }
+  codes:
+    platform.errors.x.X: { biz_code: 9001, status: 409 }
+    platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
+  internal_fallback: platform.errors.common.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -975,7 +1067,7 @@ paths:
         "409":
           msg: "conflict"
           errors:
-            - platform.errors.ACCOUNT_NUMBER_TAKEN
+            - platform.errors.account.ACCOUNT_NUMBER_TAKEN
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas: {}
@@ -986,7 +1078,7 @@ enums: []
 `)
 	writeFixture(t, root, "contracts/platform/errors/account.yaml", `id: platform.errors.account
 errors:
-  - { id: ACCOUNT_NUMBER_TAKEN, biz_code: 2002, status: 409, message: "taken" }
+  - { id: ACCOUNT_NUMBER_TAKEN, exposure: wire, i18n: platform.i18n.account.number_taken, used_by: [] }
 `)
 	if err := os.MkdirAll(filepath.Join(root, "contracts/data/entities"), 0o755); err != nil {
 		t.Fatal(err)
@@ -996,7 +1088,7 @@ errors:
 		t.Fatal(err)
 	}
 	out := string(files["openapi/x.yaml"])
-	for _, want := range []string{"x-response-msg: conflict", "x-error-codes:", "code: ACCOUNT_NUMBER_TAKEN", "biz_code: 2002", "msg: taken"} {
+	for _, want := range []string{"x-response-msg: conflict", "x-error-codes:", "code: platform.errors.account.ACCOUNT_NUMBER_TAKEN", "biz_code: 2002", "msg: taken"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("generated spec missing %q:\n%s", want, out)
 		}

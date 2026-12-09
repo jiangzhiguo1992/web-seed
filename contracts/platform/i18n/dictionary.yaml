@@ -1,0 +1,52 @@
+# 字典基础数据错误文案。
+
+id: platform.i18n.dictionary
+summary: "字典基础数据错误文案"
+owner_module: dictionary
+schema_version: 1
+stability: draft
+do_not:
+  - "字典错误文案只描述字典树与编码冲突"
+
+strings:
+  - id: code_taken
+    texts:
+      - { locale: zh-CN, text: "字典编码已被使用" }
+      - { locale: en, text: "Dictionary code already in use" }
+    used_by:
+      - { id: platform.errors.dictionary, count: 1 }
+
+  - id: has_children
+    texts:
+      - { locale: zh-CN, text: "字典存在子节点，不能删除" }
+      - { locale: en, text: "Dictionary has children and cannot be deleted" }
+    used_by:
+      - { id: platform.errors.dictionary, count: 1 }
+
+  - id: illegal_transition
+    texts:
+      - { locale: zh-CN, text: "当前状态不允许该操作" }
+      - { locale: en, text: "Operation not allowed in current state" }
+    used_by:
+      - { id: platform.errors.dictionary, count: 1 }
+
+  - id: invalid
+    texts:
+      - { locale: zh-CN, text: "字典字段不合法" }
+      - { locale: en, text: "Invalid dictionary field" }
+    used_by:
+      - { id: platform.errors.dictionary, count: 1 }
+
+  - id: not_found
+    texts:
+      - { locale: zh-CN, text: "字典不存在" }
+      - { locale: en, text: "Dictionary not found" }
+    used_by:
+      - { id: platform.errors.dictionary, count: 1 }
+
+  - id: parent_invalid
+    texts:
+      - { locale: zh-CN, text: "父节点不存在或不可用" }
+      - { locale: en, text: "Parent dictionary not found or unavailable" }
+    used_by:
+      - { id: platform.errors.dictionary, count: 1 }

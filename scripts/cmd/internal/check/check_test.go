@@ -484,7 +484,7 @@ func TestConstraintShapeFromMeta(t *testing.T) {
 	c.errs = nil
 	c.validateValue([]any{map[string]any{
 		"id": "ck_x_code", "expr": "code IS NOT NULL",
-		"on_violation": "platform.errors.COMMON_INTERNAL",
+		"on_violation": "platform.errors.common.COMMON_INTERNAL",
 		"used_by":      []any{"data.queries.x.queries.q"},
 	}}, constraints, "constraints")
 	if len(c.errs) != 0 {
@@ -554,7 +554,7 @@ func TestConstraintOnViolationMustExist(t *testing.T) {
 	doc := minimalTableDoc()
 	doc["constraints"] = []any{map[string]any{
 		"id": "ck_x_code", "expr": "code IS NOT NULL",
-		"on_violation": "platform.errors.NOT_A_REAL_ERROR",
+		"on_violation": "platform.errors.x.NOT_A_REAL_ERROR",
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown error code") {
@@ -3878,7 +3878,7 @@ func TestQueryErrors(t *testing.T) {
 		ID:     "data.queries.x.queries.q",
 		File:   "contracts/data/queries/x.yaml",
 		Writes: []string{"data.tables.x"},
-		Errors: []string{"platform.errors.X"},
+		Errors: []string{"platform.errors.x.X"},
 	}
 	c.checkQueryErrors(q)
 	if len(c.errs) != 0 {
@@ -3886,15 +3886,15 @@ func TestQueryErrors(t *testing.T) {
 	}
 
 	c.errs = nil
-	q.Errors = []string{"platform.errors.MISSING"}
+	q.Errors = []string{"platform.errors.x.MISSING"}
 	c.checkQueryErrors(q)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "references unknown error platform.errors.MISSING") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "references unknown error platform.errors.x.MISSING") {
 		t.Fatalf("unknown query error not reported: %v", c.errs)
 	}
 
 	c.errs = nil
 	c.internalErrSet = map[string]bool{"INFRA_X": true}
-	q.Errors = []string{"platform.errors.INFRA_X"}
+	q.Errors = []string{"platform.errors.x.INFRA_X"}
 	c.checkQueryErrors(q)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[error-exposure]") {
 		t.Fatalf("internal query error not reported: %v", c.errs)

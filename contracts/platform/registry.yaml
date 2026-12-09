@@ -14,6 +14,9 @@ clients:
       - account
       - system
       - common
+      - dictionary
+      - attachment
+      - unit
       - auth
       - audit
       - notification
@@ -28,13 +31,25 @@ modules:
     summary: "账号、认证、令牌与验证码"
     clients: [ admin, user ]
   system:
-    summary: "平台基础数据：字典与文件"
+    summary: "系统级运行时与基础设施"
     status: planned
     clients: [ admin ]
   common:
-    summary: "通用业务：字典、附件、单位等共享基础数据"
+    summary: "协议基线错误与跨模块共享约定"
     status: planned
     clients: [ admin, user ]
+  dictionary:
+    summary: "字典基础数据"
+    status: planned
+    clients: [ admin ]
+  attachment:
+    summary: "附件存储与元数据"
+    status: planned
+    clients: [ admin ]
+  unit:
+    summary: "计量单位"
+    status: planned
+    clients: [ admin ]
   auth:
     summary: "认证扩展（可选模块）"
     status: planned
