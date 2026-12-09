@@ -11,7 +11,6 @@ const i18nProject = "defaults:\n  locale: zh-CN\n  locales: [ zh-CN, en ]\n  cur
 const i18nBase = `default_locale: zh-CN
 locales: [ zh-CN, en ]
 fallback: zh-CN
-namespaces: [ ui ]
 formats:
   - name: date
     kind: date
@@ -34,13 +33,13 @@ formats:
       zh-CN: { style: decimal, min_fraction_digits: 2, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
       en: { style: decimal, min_fraction_digits: 2, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
 strings:
-  - id: ui.common.yes
+  - id: common.yes
     texts:
       - { locale: zh-CN, text: "是" }
       - { locale: en, text: "Yes" }
     used_by:
       - { id: platform.errors.fixture, count: 1 }
-  - id: ui.common.selected_count
+  - id: common.selected_count
     texts:
       - { locale: zh-CN, text: "已选择 {count} 项" }
       - { locale: en, text: "{count} selected" }
@@ -48,7 +47,7 @@ strings:
       - { name: count, kind: integer, format: integer }
     used_by:
       - { id: platform.errors.fixture, count: 1 }
-  - id: ui.common.amount
+  - id: common.amount
     texts:
       - { locale: zh-CN, text: "金额：{amount}" }
       - { locale: en, text: "Amount: {amount}" }
@@ -56,7 +55,7 @@ strings:
       - { name: amount, kind: decimal, format: decimal_2 }
     used_by:
       - { id: platform.errors.fixture, count: 1 }
-  - id: ui.common.created_at
+  - id: common.created_at
     texts:
       - { locale: zh-CN, text: "创建时间：{created_at}" }
       - { locale: en, text: "Created: {created_at}" }
@@ -78,10 +77,10 @@ modules:
 `)
 	writeCapFile(t, root, "contracts/platform/errors/fixture.yaml", `id: platform.errors.fixture
 refs:
-  - platform.i18n.strings.ui.common.yes
-  - platform.i18n.strings.ui.common.selected_count
-  - platform.i18n.strings.ui.common.amount
-  - platform.i18n.strings.ui.common.created_at
+  - platform.i18n.strings.common.yes
+  - platform.i18n.strings.common.selected_count
+  - platform.i18n.strings.common.amount
+  - platform.i18n.strings.common.created_at
 `)
 	c := &Checker{root: root}
 	c.checkI18n()
@@ -119,22 +118,16 @@ func TestI18nCatalog(t *testing.T) {
 		rule string
 	}{
 		{
-			name: "unknown namespace",
-			doc:  strings.Replace(i18nBase, "id: ui.common.yes", "id: ux.common.yes", 1),
-			want: "namespace ux is not in namespaces",
-			rule: "i18n-namespace",
-		},
-		{
 			name: "unknown module",
-			doc:  strings.Replace(i18nBase, "id: ui.common.yes", "id: ui.other.yes", 1),
+			doc:  strings.Replace(i18nBase, "id: common.yes", "id: other.yes", 1),
 			want: "module other is not in platform.registry.modules",
-			rule: "i18n-namespace",
+			rule: "i18n-module",
 		},
 		{
 			name: "too few segments",
-			doc:  strings.Replace(i18nBase, "id: ui.common.yes", "id: ui.yes", 1),
-			want: "must be <namespace>.<module>.<business>",
-			rule: "i18n-namespace",
+			doc:  strings.Replace(i18nBase, "id: common.yes", "id: yes", 1),
+			want: "must be <module>.<business>",
+			rule: "i18n-module",
 		},
 		{
 			name: "missing locale",
@@ -158,8 +151,8 @@ func TestI18nCatalog(t *testing.T) {
 		},
 		{
 			name: "duplicate id",
-			doc:  strings.Replace(i18nBase, "id: ui.common.selected_count", "id: ui.common.yes", 1),
-			want: "duplicate string id ui.common.yes",
+			doc:  strings.Replace(i18nBase, "id: common.selected_count", "id: common.yes", 1),
+			want: "duplicate string id common.yes",
 		},
 		{
 			name: "string param with format",
@@ -238,9 +231,25 @@ func TestI18nKindEnumsMatch(t *testing.T) {
 	}
 }
 
-func TestI18nNamespace(t *testing.T) {
-	errs := runI18n(t, strings.Replace(i18nBase, "id: ui.common.yes", "id: ux.common.yes", 1), i18nProject)
-	mustContainRule(t, errs, "i18n-namespace")
+func TestI18nModule(t *testing.T) {
+	errs := runI18n(t, strings.Replace(i18nBase, "id: common.yes", "id: other.yes", 1), i18nProject)
+	mustContainRule(t, errs, "i18n-module")
+}
+
+func TestI18nOwner(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "contracts/platform/i18n/i18n.yaml", i18nBase)
+	writeCapFile(t, root, "contracts/platform/errors/fixture.yaml", `id: platform.errors.fixture
+refs:
+  - platform.i18n.strings.common.yes
+`)
+	writeCapFile(t, root, "contracts/features/pages/x.yaml", `id: feature.pages.x
+refs:
+  - platform.i18n.strings.common.yes
+`)
+	c := &Checker{root: root}
+	c.checkI18nUsedBy("contracts/platform/i18n/i18n.yaml")
+	mustContainRule(t, c.errs, "i18n-owner")
 }
 
 func TestI18nUsedBy(t *testing.T) {

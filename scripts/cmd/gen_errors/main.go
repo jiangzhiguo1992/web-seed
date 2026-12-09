@@ -35,7 +35,6 @@ type internalEntry struct {
 	Code      string `yaml:"id"`
 	Retryable bool   `yaml:"retryable"`
 	LogLevel  string `yaml:"log_level"`
-	I18n      string `yaml:"i18n"`
 	Message   string `yaml:"message"`
 	MapsTo    string `yaml:"maps_to"`
 }
@@ -154,15 +153,7 @@ func load(root string) ([]wireEntry, []internalEntry, error) {
 		wire[i].I18n = short
 		wire[i].Message = msg
 	}
-	for i := range internal {
-		short := strings.TrimPrefix(internal[i].I18n, "platform.i18n.strings.")
-		msg, ok := messages[short]
-		if !ok {
-			return nil, nil, fmt.Errorf("%s: i18n %s is missing from platform.i18n.strings", internal[i].Code, internal[i].I18n)
-		}
-		internal[i].I18n = short
-		internal[i].Message = msg
-	}
+
 	return wire, internal, nil
 }
 
@@ -257,8 +248,8 @@ func renderGo(wire []wireEntry, internal []internalEntry) string {
 			goName(e.Code), e.BizCode, e.Status, e.Retryable, e.I18n, e.Message)
 	}
 	for _, e := range internal {
-		fmt.Fprintf(&b, "\t%s: {Class: ClassInternal, Retryable: %t, I18n: %q, Message: %q, MapsTo: %q, LogLevel: %q},\n",
-			goName(e.Code), e.Retryable, e.I18n, e.Message, e.MapsTo, e.LogLevel)
+		fmt.Fprintf(&b, "\t%s: {Class: ClassInternal, Retryable: %t, Message: %q, MapsTo: %q, LogLevel: %q},\n",
+			goName(e.Code), e.Retryable, e.Message, e.MapsTo, e.LogLevel)
 	}
 	b.WriteString("}\n\n")
 	b.WriteString("// LookupError 返回错误目录项。\n")

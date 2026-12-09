@@ -62,18 +62,20 @@ summary: "x"
 schema_version: 1
 stability: stable
 do_not: []
+module: common
 errors:
-  - { id: COMMON_INTERNAL, biz_code: 1001, status: 500, retryable: true, i18n: errors.common.internal, message: "x", used_by: [] }
-  - { id: COMMON_INTERNAL, biz_code: 1001, status: 500, retryable: true, i18n: errors.common.internal, message: "x", used_by: [] }
-  - { id: WRONG_INTERNAL, biz_code: 1002, status: 400, retryable: true, i18n: errors.wrong_internal, message: "x", used_by: [] }
+  - { id: COMMON_INTERNAL, biz_code: 1001, status: 500, retryable: true, i18n: platform.i18n.strings.common.internal, used_by: [] }
+  - { id: COMMON_INTERNAL, biz_code: 1001, status: 500, retryable: true, i18n: platform.i18n.strings.common.internal, used_by: [] }
+  - { id: WRONG_INTERNAL, biz_code: 1002, status: 400, retryable: true, i18n: platform.i18n.strings.common.wrong_internal, used_by: [] }
 `)
 	writeCapFile(t, root, "contracts/platform/errors/account.yaml", `id: platform.errors.account
 summary: "x"
 schema_version: 1
 stability: stable
 do_not: []
+module: account
 errors:
-  - { id: ACCOUNT_X, biz_code: 2001, status: 500, retryable: true, i18n: errors.account.x, message: "x", used_by: [] }
+  - { id: ACCOUNT_X, biz_code: 2001, status: 500, retryable: true, i18n: platform.i18n.strings.account.x, used_by: [] }
 internal_errors:
   - { id: ACCOUNT_Y, retryable: true, log_level: error, message: "x", maps_to: platform.errors.COMMON_MISSING }
 `)
@@ -155,15 +157,15 @@ func TestErrorUsedByOperations(t *testing.T) {
 func TestErrorI18nDerivation(t *testing.T) {
 	c := &Checker{}
 	c.checkErrorI18n("token.yaml", 0, map[string]any{
-		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.errors.auth.wrong",
-	}, false, "auth")
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[error-i18n-derivation]") || !strings.Contains(got, "platform.i18n.strings.errors.auth.token_invalid") {
+		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.auth.wrong",
+	}, "auth")
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[error-i18n-derivation]") || !strings.Contains(got, "platform.i18n.strings.auth.token_invalid") {
 		t.Fatalf("i18n mismatch not reported: %v", c.errs)
 	}
 	c.errs = nil
 	c.checkErrorI18n("token.yaml", 0, map[string]any{
-		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.errors.auth.token_invalid",
-	}, false, "auth")
+		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.auth.token_invalid",
+	}, "auth")
 	if len(c.errs) != 0 {
 		t.Fatalf("valid i18n reported: %v", c.errs)
 	}
@@ -187,14 +189,14 @@ func TestErrorEntryNoCJK(t *testing.T) {
 func TestErrorI18nCatalog(t *testing.T) {
 	c := &Checker{}
 	c.checkErrorI18nCatalog("auth.yaml", 0, map[string]any{
-		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.errors.auth.token_invalid",
-	}, map[string]map[string]string{}, []string{"zh-CN"}, false)
+		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.auth.token_invalid",
+	}, map[string]map[string]string{}, []string{"zh-CN"})
 	mustContainRule(t, c.errs, "error-i18n-catalog")
 
 	c.errs = nil
 	c.checkErrorI18nCatalog("auth.yaml", 0, map[string]any{
-		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.errors.auth.token_invalid",
-	}, map[string]map[string]string{"errors.auth.token_invalid": {"zh-CN": "x"}}, []string{"zh-CN", "en"}, false)
+		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.auth.token_invalid",
+	}, map[string]map[string]string{"auth.token_invalid": {"zh-CN": "x"}}, []string{"zh-CN", "en"})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "missing locale en") {
 		t.Fatalf("missing locale not reported: %v", c.errs)
 	}
@@ -202,8 +204,8 @@ func TestErrorI18nCatalog(t *testing.T) {
 
 	c.errs = nil
 	c.checkErrorI18nCatalog("auth.yaml", 0, map[string]any{
-		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.errors.auth.token_invalid",
-	}, map[string]map[string]string{"errors.auth.token_invalid": {"zh-CN": "x", "en": "Invalid token"}}, []string{"zh-CN", "en"}, false)
+		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.auth.token_invalid",
+	}, map[string]map[string]string{"auth.token_invalid": {"zh-CN": "x", "en": "Invalid token"}}, []string{"zh-CN", "en"})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid catalog rejected: %v", c.errs)
 	}
@@ -213,18 +215,18 @@ func TestErrorLocale(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "Makefile", "x:\n\t@true\n")
 	writeCapFile(t, root, "contracts/project.yaml", "defaults: { locale: zh-CN }\n")
-	writeCapFile(t, root, "apps/web/admin/src/shared/locales/zh-CN.json", `{"errors":{"auth":{"token_invalid":"wrong","extra":"y"}}}`)
+	writeCapFile(t, root, "apps/web/admin/src/shared/locales/zh-CN.json", `{"auth":{"token_invalid":"wrong","extra":"y"}}`)
 	c := &Checker{root: root}
 	c.checkErrorLocales(map[string]map[string]string{
-		"errors.auth.token_invalid": {"zh-CN": "x"},
-		"errors.auth.missing":       {"zh-CN": "m"},
+		"auth.token_invalid": {"zh-CN": "x"},
+		"auth.missing":       {"zh-CN": "m"},
 	})
 	got := strings.Join(c.errs, "\n")
 	mustContainRule(t, c.errs, "error-i18n-locale")
 	for _, want := range []string{
-		"missing i18n key errors.auth.missing",
-		"i18n message mismatch for errors.auth.token_invalid",
-		"unknown i18n key errors.auth.extra",
+		"missing i18n key auth.missing",
+		"i18n message mismatch for auth.token_invalid",
+		"unknown i18n key auth.extra",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
@@ -233,7 +235,7 @@ func TestErrorLocale(t *testing.T) {
 
 	c.errs = nil
 	os.Remove(filepath.Join(root, "apps/web/admin/src/shared/locales/zh-CN.json"))
-	c.checkErrorLocales(map[string]map[string]string{"errors.auth.token_invalid": {"zh-CN": "x"}})
+	c.checkErrorLocales(map[string]map[string]string{"auth.token_invalid": {"zh-CN": "x"}})
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "locale catalog missing") {
 		t.Fatalf("missing catalog not reported: %v", c.errs)
 	}
@@ -243,18 +245,18 @@ func TestErrorLocalesMulti(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "Makefile", "x:\n\t@true\n")
 	writeCapFile(t, root, "contracts/project.yaml", "defaults: { locale: zh-CN, locales: [zh-CN, en] }\n")
-	writeCapFile(t, root, "apps/web/admin/src/shared/locales/zh-CN.json", `{"errors":{"auth":{"token_invalid":"x"}}}`)
-	writeCapFile(t, root, "apps/web/admin/src/shared/locales/en.json", `{"errors":{"auth":{"token_invalid":"Invalid token"}}}`)
+	writeCapFile(t, root, "apps/web/admin/src/shared/locales/zh-CN.json", `{"auth":{"token_invalid":"x"}}`)
+	writeCapFile(t, root, "apps/web/admin/src/shared/locales/en.json", `{"auth":{"token_invalid":"Invalid token"}}`)
 	c := &Checker{root: root}
-	c.checkErrorLocales(map[string]map[string]string{"errors.auth.token_invalid": {"zh-CN": "x", "en": "Invalid token"}})
+	c.checkErrorLocales(map[string]map[string]string{"auth.token_invalid": {"zh-CN": "x", "en": "Invalid token"}})
 	if len(c.errs) != 0 {
 		t.Fatalf("multi locale valid reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, "apps/web/admin/src/shared/locales/en.json", `{"errors":{"auth":{}}}`)
+	writeCapFile(t, root, "apps/web/admin/src/shared/locales/en.json", `{"auth":{}}`)
 	c.errs = nil
-	c.checkErrorLocales(map[string]map[string]string{"errors.auth.token_invalid": {"zh-CN": "x", "en": "Invalid token"}})
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "en.json: missing i18n key errors.auth.token_invalid") {
+	c.checkErrorLocales(map[string]map[string]string{"auth.token_invalid": {"zh-CN": "x", "en": "Invalid token"}})
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "en.json: missing i18n key auth.token_invalid") {
 		t.Fatalf("en missing key not reported: %v", c.errs)
 	}
 }
@@ -273,7 +275,7 @@ func TestPlatformErrorUsedByRequired(t *testing.T) {
 		"stability": "draft", "do_not": []any{},
 		"errors": []any{map[string]any{
 			"id": "X", "biz_code": 1001, "status": 500, "retryable": true,
-			"i18n": "x", "message": "x",
+			"i18n": "x",
 		}},
 	}
 	c := &Checker{}

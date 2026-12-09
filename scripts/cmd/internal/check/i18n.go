@@ -172,15 +172,9 @@ func (c *Checker) checkI18nFormats(rel string, doc map[string]any, locales map[s
 
 // checkI18nStrings 校验文案目录：id、locale 覆盖、占位符、类型与格式一致性。
 func (c *Checker) checkI18nStrings(rel string, doc map[string]any, locales map[string]bool, formatKinds map[string]string) {
-	namespaces := map[string]bool{}
-	for _, raw := range asList(doc["namespaces"]) {
-		if name, _ := raw.(string); name != "" {
-			namespaces[name] = true
-		}
-	}
 	modules, err := loadModuleNames(c.root)
 	if err != nil {
-		c.rulef("i18n-namespace", "%s: load platform.registry.modules: %v", rel, err)
+		c.rulef("i18n-module", "%s: load platform.registry.modules: %v", rel, err)
 		modules = moduleSet{}
 	}
 	seen := map[string]bool{}
@@ -196,15 +190,10 @@ func (c *Checker) checkI18nStrings(rel string, doc map[string]any, locales map[s
 		}
 		seen[id] = true
 		parts := strings.Split(id, ".")
-		if len(parts) < 3 {
-			c.rulef("i18n-namespace", "%s: string %s must be <namespace>.<module>.<business>", rel, id)
-		} else {
-			if !namespaces[parts[0]] {
-				c.rulef("i18n-namespace", "%s: string %s namespace %s is not in namespaces", rel, id, parts[0])
-			}
-			if !modules[parts[1]] {
-				c.rulef("i18n-namespace", "%s: string %s module %s is not in platform.registry.modules", rel, id, parts[1])
-			}
+		if len(parts) < 2 {
+			c.rulef("i18n-module", "%s: string %s must be <module>.<business>", rel, id)
+		} else if !modules[parts[0]] {
+			c.rulef("i18n-module", "%s: string %s module %s is not in platform.registry.modules", rel, id, parts[0])
 		}
 		params := map[string]bool{}
 		for j, rawParam := range asList(item["params"]) {
@@ -288,8 +277,20 @@ func (c *Checker) checkI18nStrings(rel string, doc map[string]any, locales map[s
 	}
 }
 
-// checkI18nUsedBy 校验 strings[].used_by 与实际引用一致。
+// checkI18nUsedBy 校验 strings[].used_by 与实际引用一致，并限制引用方只能是错误契约。
 func (c *Checker) checkI18nUsedBy(rel string) {
+	usage, err := i18nusage.Scan(c.root)
+	if err != nil {
+		c.rulef("i18n-used-by", "%s: %v", rel, err)
+		return
+	}
+	for id, refs := range usage {
+		for _, ref := range refs {
+			if !strings.HasPrefix(ref.ID, "platform.errors.") {
+				c.rulef("i18n-owner", "%s: string %s is referenced by %s; only platform.errors contracts may reference i18n strings", rel, id, ref.ID)
+			}
+		}
+	}
 	drift, err := i18nusage.Check(c.root)
 	if err != nil {
 		c.rulef("i18n-used-by", "%s: %v", rel, err)

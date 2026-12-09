@@ -4,7 +4,7 @@
 - 日期：2026-12-08
 - 关联：`contracts/_meta/platform.errors.yaml`、`contracts/platform/errors/*.yaml`、`_meta/cap.services.yaml`、`_meta/cap.protocols.http.yaml`、`_meta/feature.flows.yaml`、`_meta/feature.pages.yaml`
 
-> 2026-12-09 更新：错误文案已迁入 `platform.i18n.strings`（wire 用 `errors.*`，internal 用 `logs.*`）；`errors[]` / `internal_errors[]` 只保留 `i18n` 引用，不再写 `message`。
+> 2026-12-09 更新：wire 错误文案迁入 `platform.i18n.strings.<module>.<business>`；`errors[]` 只保留 `i18n` 引用；`internal_errors[]` 保留 `message` 开发者文案，不进入 i18n。
 
 
 ## 背景
@@ -31,7 +31,7 @@
 | 维度 | 载体 |
 |---|---|
 | 身份 | `platform.errors.<CODE>`，全局唯一，不编码文件位置 |
-| 归属 | 一个域一个文件；文件 stem = 域 = code 前缀 = biz_code 区间；`module` 决定 i18n 第二前缀 |
+| 归属 | 一个域一个文件；文件 stem = 域 = code 前缀 = biz_code 区间；`module` 决定 i18n 第一前缀 |
 | 暴露 | 同一文件内的 `errors`（协议可见）与 `internal_errors`（仅后端）两个列表 |
 | 传输映射 | `errors[]` 的 `status / biz_code`；`internal_errors[]` 的 `maps_to` |
 | 呈现 | `feature.pages` 的 action step：`show / sources` |
@@ -40,7 +40,7 @@
 
 ```yaml
 errors:            # 协议可见
-  - { id, biz_code, status, retryable, i18n, message, used_by }
+  - { id, biz_code, status, retryable, i18n, used_by }
 internal_errors:   # 仅后端
   - { id, retryable, log_level, message, maps_to }
 ```
@@ -70,7 +70,7 @@ contracts/platform/errors/
 
 ### 4. 呈现不在错误目录
 
-`show` 是页面 step 对具体交互的展示选择，不是错误属性。前端本地失败（网络、超时、取消）属于 web 的 `errors.client.*` i18n 资源，不进入平台错误契约。
+`show` 是页面 step 对具体交互的展示选择，不是错误属性。前端本地失败（网络、超时、取消）不属于 `platform.errors`，因此也不写入 `platform.i18n.strings`；如需文案，由前端自己的 locale 资源维护。
 
 ### 5. 运行时
 

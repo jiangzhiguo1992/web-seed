@@ -9,4 +9,4 @@ do_not:
 module: common
 
 errors:
-  - { id: UNIT_NOT_FOUND, biz_code: 9001, status: 404, retryable: false, i18n: platform.i18n.strings.errors.common.unit.not_found, used_by: [ "cap.protocols.http.unit.paths./admin/{code}.get" ] }
+  - { id: UNIT_NOT_FOUND, biz_code: 9001, status: 404, retryable: false, i18n: platform.i18n.strings.common.unit.not_found, used_by: [ "cap.protocols.http.unit.paths./admin/{code}.get" ] }

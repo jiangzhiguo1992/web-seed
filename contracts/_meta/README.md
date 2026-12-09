@@ -53,7 +53,7 @@
 | `platform.architecture.go_arch.yaml` | Go 分层与模块依赖 |
 | `platform.runtime.backup.yaml` | 备份目标、RPO/RTO 与恢复演练 |
 | `platform.runtime.secrets.yaml` | 密钥清单、轮换与消费方 |
-| `platform.i18n.yaml` | locale、文案目录与展示格式 |
+| `platform.i18n.yaml` | 错误文案的 locale 目录与展示格式 |
 
 **引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`_types.customs.<id>`、`_types.structures.<id>`、`_types.schemas.<id>`、`_types.basics.<name>`、`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.events.<file>.topics.<id>`、`cap.events.<file>.crons.<id>`、`cap.events.<file>.dispatches.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.operations.<id>`、`feature.routes.<client>.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<CODE>`（文件不参与身份）、`platform.security.permissions.permissions.<id>`、`platform.security.roles.roles.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`。
 

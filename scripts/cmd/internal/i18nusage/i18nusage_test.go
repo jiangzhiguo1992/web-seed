@@ -22,26 +22,26 @@ func TestScanCounts(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "contracts/platform/i18n/i18n.yaml", `id: platform.i18n
 strings:
-  - id: errors.a
+  - id: common.a
     texts: []
-  - id: errors.b
+  - id: common.b
     texts: []
 `)
 	write(t, root, "contracts/features/x.yaml", `id: feature.x
 refs:
-  - platform.i18n.strings.errors.a
-  - platform.i18n.strings.errors.a
-  - platform.i18n.strings.errors.b
+  - platform.i18n.strings.common.a
+  - platform.i18n.strings.common.a
+  - platform.i18n.strings.common.b
 `)
 	usage, err := Scan(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := usage["errors.a"]; len(got) != 1 || got[0].ID != "feature.x" || got[0].Count != 2 {
-		t.Fatalf("errors.a usage = %+v", got)
+	if got := usage["common.a"]; len(got) != 1 || got[0].ID != "feature.x" || got[0].Count != 2 {
+		t.Fatalf("common.a usage = %+v", got)
 	}
-	if got := usage["errors.b"]; len(got) != 1 || got[0].ID != "feature.x" || got[0].Count != 1 {
-		t.Fatalf("errors.b usage = %+v", got)
+	if got := usage["common.b"]; len(got) != 1 || got[0].ID != "feature.x" || got[0].Count != 1 {
+		t.Fatalf("common.b usage = %+v", got)
 	}
 }
 
@@ -49,18 +49,18 @@ func TestSyncAndCheck(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "contracts/platform/i18n/i18n.yaml", `id: platform.i18n
 strings:
-  - id: errors.a
+  - id: common.a
     texts:
       - { locale: zh-CN, text: "a" }
 
-  - id: errors.b
+  - id: common.b
     texts:
       - { locale: zh-CN, text: "b" }
 `)
 	write(t, root, "contracts/features/x.yaml", `id: feature.x
 refs:
-  - platform.i18n.strings.errors.a
-  - platform.i18n.strings.errors.b
+  - platform.i18n.strings.common.a
+  - platform.i18n.strings.common.b
 `)
 	drift, err := Check(root)
 	if err != nil {
@@ -96,17 +96,17 @@ func TestSyncRejectsOrphan(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "contracts/platform/i18n/i18n.yaml", `id: platform.i18n
 strings:
-  - id: errors.a
+  - id: common.a
     texts:
       - { locale: zh-CN, text: "a" }
 
-  - id: errors.orphan
+  - id: common.orphan
     texts:
       - { locale: zh-CN, text: "x" }
 `)
 	write(t, root, "contracts/features/x.yaml", `id: feature.x
 refs:
-  - platform.i18n.strings.errors.a
+  - platform.i18n.strings.common.a
 `)
 	if _, err := Sync(root); err == nil || !strings.Contains(err.Error(), "orphan") {
 		t.Fatalf("orphan accepted: %v", err)

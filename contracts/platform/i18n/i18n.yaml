@@ -1,17 +1,18 @@
-# 本地化策略、文案目录与展示格式。
+# 错误文案的 locale 目录与展示格式。
 
 id: platform.i18n
-summary: "本地化 locale、文案目录与展示格式"
+summary: "错误文案的 locale 目录与展示格式"
 schema_version: 1
 stability: draft
 do_not:
   - "locale 只在此登记；页面不得硬编码语言分支"
-  - "用户可见文案只引用 strings[].id；不得在代码里写字面量"
-  - "错误文案用 errors.*、内部日志用 logs.*；错误契约只引用 ID，不写文本"
+  - "错误文案只引用 strings[].id；不得在代码里写字面量"
+  - "internal_errors 的 message 是开发者文案，不进入 i18n"
+  - "strings 只能被 platform.errors 契约引用；其他契约不得直接引用错误文案"
   - "strings[].used_by 由 gen-i18n-usage 写入；禁止手改"
   - "formats 只声明展示格式；币种默认值归 project.defaults.currency"
   - "调用方只能选择 formats 注册的格式名；不得在代码里写日期/数字 pattern"
-  - "strings.id 必须是 <namespace>.<module>.<business>；module 取自 platform.registry.modules"
+  - "strings.id 必须是 <module>.<business>；module 取自 platform.registry.modules"
   - "params[].kind 与 formats[].kind 使用同一枚举"
 
 default_locale: zh-CN
@@ -19,8 +20,6 @@ default_locale: zh-CN
 locales: [ zh-CN, en ]
 
 fallback: zh-CN
-
-namespaces: [ errors, logs, ui, validation ]
 
 formats:
   - name: date
@@ -102,352 +101,333 @@ formats:
       en: { style: percent, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
 
 strings:
-  - id: errors.account.already_deleted
+  - id: account.already_deleted
     texts:
       - { locale: zh-CN, text: "账号已删除" }
       - { locale: en, text: "Account already deleted" }
     used_by:
       - { id: platform.errors.account, count: 1 }
 
-  - id: errors.account.illegal_transition
+  - id: account.illegal_transition
     texts:
       - { locale: zh-CN, text: "当前状态不允许该操作" }
       - { locale: en, text: "Operation not allowed in current state" }
     used_by:
       - { id: platform.errors.account, count: 1 }
 
-  - id: errors.account.nickname_invalid
+  - id: account.nickname_invalid
     texts:
       - { locale: zh-CN, text: "昵称长度不合法" }
       - { locale: en, text: "Invalid nickname length" }
     used_by:
       - { id: platform.errors.account, count: 1 }
 
-  - id: errors.account.not_found
+  - id: account.not_found
     texts:
       - { locale: zh-CN, text: "账号不存在" }
       - { locale: en, text: "Account not found" }
     used_by:
       - { id: platform.errors.account, count: 1 }
 
-  - id: errors.account.number_invalid
+  - id: account.number_invalid
     texts:
       - { locale: zh-CN, text: "账号编号格式不合法" }
       - { locale: en, text: "Invalid account number" }
     used_by:
       - { id: platform.errors.account, count: 1 }
 
-  - id: errors.account.number_taken
+  - id: account.number_taken
     texts:
       - { locale: zh-CN, text: "账号编号已被使用" }
       - { locale: en, text: "Account number already in use" }
     used_by:
       - { id: platform.errors.account, count: 1 }
 
-  - id: errors.account.suspended
+  - id: account.suspended
     texts:
       - { locale: zh-CN, text: "账号已被封禁" }
       - { locale: en, text: "Account suspended" }
     used_by:
       - { id: platform.errors.account, count: 1 }
 
-  - id: errors.common.attachment.illegal_transition
+  - id: common.attachment.illegal_transition
     texts:
       - { locale: zh-CN, text: "当前状态不允许该操作" }
       - { locale: en, text: "Operation not allowed in current state" }
     used_by:
       - { id: platform.errors.attachment, count: 1 }
 
-  - id: errors.common.attachment.invalid
+  - id: common.attachment.invalid
     texts:
       - { locale: zh-CN, text: "附件字段不合法" }
       - { locale: en, text: "Invalid attachment field" }
     used_by:
       - { id: platform.errors.attachment, count: 1 }
 
-  - id: errors.common.attachment.not_found
+  - id: common.attachment.not_found
     texts:
       - { locale: zh-CN, text: "附件不存在" }
       - { locale: en, text: "Attachment not found" }
     used_by:
       - { id: platform.errors.attachment, count: 1 }
 
-  - id: errors.common.attachment.object_key_taken
+  - id: common.attachment.object_key_taken
     texts:
       - { locale: zh-CN, text: "对象 key 已被占用" }
       - { locale: en, text: "Object key already in use" }
     used_by:
       - { id: platform.errors.attachment, count: 1 }
 
-  - id: errors.common.attachment.owner_invalid
+  - id: common.attachment.owner_invalid
     texts:
       - { locale: zh-CN, text: "附件所有者不存在或不可用" }
       - { locale: en, text: "Attachment owner not found or unavailable" }
     used_by:
       - { id: platform.errors.attachment, count: 1 }
 
-  - id: errors.auth.email_invalid
+  - id: auth.email_invalid
     texts:
       - { locale: zh-CN, text: "邮箱格式不合法" }
       - { locale: en, text: "Invalid email address" }
     used_by:
       - { id: platform.errors.auth, count: 1 }
 
-  - id: errors.auth.email_taken
+  - id: auth.email_taken
     texts:
       - { locale: zh-CN, text: "邮箱已被绑定" }
       - { locale: en, text: "Email already bound" }
     used_by:
       - { id: platform.errors.auth, count: 1 }
 
-  - id: errors.auth.invalid_credentials
+  - id: auth.invalid_credentials
     texts:
       - { locale: zh-CN, text: "账号标识或凭据不正确" }
       - { locale: en, text: "Invalid account identifier or credentials" }
     used_by:
       - { id: platform.errors.auth, count: 1 }
 
-  - id: errors.auth.locked
+  - id: auth.locked
     texts:
       - { locale: zh-CN, text: "认证已锁定，请稍后再试" }
       - { locale: en, text: "Authentication locked, please try again later" }
     used_by:
       - { id: platform.errors.auth, count: 1 }
 
-  - id: errors.auth.phone_invalid
+  - id: auth.phone_invalid
     texts:
       - { locale: zh-CN, text: "手机号格式不合法" }
       - { locale: en, text: "Invalid phone number" }
     used_by:
       - { id: platform.errors.auth, count: 1 }
 
-  - id: errors.auth.phone_taken
+  - id: auth.phone_taken
     texts:
       - { locale: zh-CN, text: "手机号已被绑定" }
       - { locale: en, text: "Phone number already bound" }
     used_by:
       - { id: platform.errors.auth, count: 1 }
 
-  - id: errors.auth.token_expired
+  - id: auth.token_expired
     texts:
       - { locale: zh-CN, text: "令牌已过期" }
       - { locale: en, text: "Token expired" }
     used_by:
       - { id: platform.errors.auth, count: 1 }
 
-  - id: errors.auth.token_invalid
+  - id: auth.token_invalid
     texts:
       - { locale: zh-CN, text: "令牌无效" }
       - { locale: en, text: "Invalid token" }
     used_by:
       - { id: platform.errors.auth, count: 1 }
 
-  - id: errors.auth.username_taken
+  - id: auth.username_taken
     texts:
       - { locale: zh-CN, text: "登录名已被使用" }
       - { locale: en, text: "Username already in use" }
     used_by:
       - { id: platform.errors.auth, count: 1 }
 
-  - id: errors.auth.verification_attempts_exceeded
+  - id: auth.verification_attempts_exceeded
     texts:
       - { locale: zh-CN, text: "验证码尝试次数过多" }
       - { locale: en, text: "Too many verification attempts" }
     used_by:
       - { id: platform.errors.auth, count: 1 }
 
-  - id: errors.auth.verification_expired
+  - id: auth.verification_expired
     texts:
       - { locale: zh-CN, text: "验证码已过期" }
       - { locale: en, text: "Verification code expired" }
     used_by:
       - { id: platform.errors.auth, count: 1 }
 
-  - id: errors.auth.verification_invalid
+  - id: auth.verification_invalid
     texts:
       - { locale: zh-CN, text: "验证码不正确" }
       - { locale: en, text: "Invalid verification code" }
     used_by:
       - { id: platform.errors.auth, count: 1 }
 
-  - id: errors.auth.verification_target_invalid
+  - id: auth.verification_target_invalid
     texts:
       - { locale: zh-CN, text: "验证目标格式不合法" }
       - { locale: en, text: "Invalid verification target" }
     used_by:
       - { id: platform.errors.auth, count: 1 }
 
-  - id: errors.auth.weak_password
+  - id: auth.weak_password
     texts:
       - { locale: zh-CN, text: "密码强度不足" }
       - { locale: en, text: "Password is too weak" }
     used_by:
       - { id: platform.errors.auth, count: 1 }
 
-  - id: errors.common.audit_failed
+  - id: common.audit_failed
     texts:
       - { locale: zh-CN, text: "审计写入失败" }
       - { locale: en, text: "Failed to write audit log" }
     used_by:
       - { id: platform.errors.common, count: 1 }
 
-  - id: errors.common.bad_request
+  - id: common.bad_request
     texts:
       - { locale: zh-CN, text: "请求参数不合法" }
       - { locale: en, text: "Invalid request parameters" }
     used_by:
       - { id: platform.errors.common, count: 1 }
 
-  - id: errors.common.conflict
+  - id: common.conflict
     texts:
       - { locale: zh-CN, text: "状态冲突" }
       - { locale: en, text: "Conflict" }
     used_by:
       - { id: platform.errors.common, count: 1 }
 
-  - id: errors.common.forbidden
+  - id: common.forbidden
     texts:
       - { locale: zh-CN, text: "无权限" }
       - { locale: en, text: "Forbidden" }
     used_by:
       - { id: platform.errors.common, count: 1 }
 
-  - id: errors.common.gone
+  - id: common.gone
     texts:
       - { locale: zh-CN, text: "端点已移除" }
       - { locale: en, text: "Endpoint removed" }
     used_by:
       - { id: platform.errors.common, count: 1 }
 
-  - id: errors.common.internal
+  - id: common.internal
     texts:
       - { locale: zh-CN, text: "服务端错误" }
       - { locale: en, text: "Internal server error" }
     used_by:
       - { id: platform.errors.common, count: 1 }
 
-  - id: errors.common.loop_exhausted
+  - id: common.loop_exhausted
     texts:
       - { locale: zh-CN, text: "循环次数超过上限，请稍后重试" }
       - { locale: en, text: "Loop limit exceeded, please try again later" }
     used_by:
       - { id: platform.errors.common, count: 1 }
 
-  - id: errors.common.method_not_allowed
+  - id: common.method_not_allowed
     texts:
       - { locale: zh-CN, text: "方法不允许" }
       - { locale: en, text: "Method not allowed" }
     used_by:
       - { id: platform.errors.common, count: 1 }
 
-  - id: errors.common.not_found
+  - id: common.not_found
     texts:
       - { locale: zh-CN, text: "资源不存在" }
       - { locale: en, text: "Resource not found" }
     used_by:
       - { id: platform.errors.common, count: 1 }
 
-  - id: errors.common.payload_too_large
+  - id: common.payload_too_large
     texts:
-      - { locale: zh-CN, text: "请求体超过上限" }
-      - { locale: en, text: "Request body too large" }
+      - { locale: zh-CN, text: "请求体超过 {max_kb} KB 上限" }
+      - { locale: en, text: "Request body exceeds {max_kb} KB" }
+    params:
+      - { name: max_kb, kind: integer, format: integer }
     used_by:
       - { id: platform.errors.common, count: 1 }
 
-  - id: errors.common.rate_limited
+  - id: common.rate_limited
     texts:
       - { locale: zh-CN, text: "请求过于频繁" }
       - { locale: en, text: "Too many requests" }
     used_by:
       - { id: platform.errors.common, count: 1 }
 
-  - id: errors.common.unauthorized
+  - id: common.unauthorized
     texts:
       - { locale: zh-CN, text: "未认证" }
       - { locale: en, text: "Not authenticated" }
     used_by:
       - { id: platform.errors.common, count: 1 }
 
-  - id: errors.common.unavailable
+  - id: common.unavailable
     texts:
       - { locale: zh-CN, text: "服务暂不可用" }
       - { locale: en, text: "Service unavailable" }
     used_by:
       - { id: platform.errors.common, count: 1 }
 
-  - id: errors.common.unsupported_media_type
+  - id: common.unsupported_media_type
     texts:
       - { locale: zh-CN, text: "不支持的 Content-Type" }
       - { locale: en, text: "Unsupported media type" }
     used_by:
       - { id: platform.errors.common, count: 1 }
 
-  - id: errors.common.dictionary.code_taken
+  - id: common.dictionary.code_taken
     texts:
       - { locale: zh-CN, text: "字典编码已被使用" }
       - { locale: en, text: "Dictionary code already in use" }
     used_by:
       - { id: platform.errors.dictionary, count: 1 }
 
-  - id: errors.common.dictionary.has_children
+  - id: common.dictionary.has_children
     texts:
       - { locale: zh-CN, text: "字典存在子节点，不能删除" }
       - { locale: en, text: "Dictionary has children and cannot be deleted" }
     used_by:
       - { id: platform.errors.dictionary, count: 1 }
 
-  - id: errors.common.dictionary.illegal_transition
+  - id: common.dictionary.illegal_transition
     texts:
       - { locale: zh-CN, text: "当前状态不允许该操作" }
       - { locale: en, text: "Operation not allowed in current state" }
     used_by:
       - { id: platform.errors.dictionary, count: 1 }
 
-  - id: errors.common.dictionary.invalid
+  - id: common.dictionary.invalid
     texts:
       - { locale: zh-CN, text: "字典字段不合法" }
       - { locale: en, text: "Invalid dictionary field" }
     used_by:
       - { id: platform.errors.dictionary, count: 1 }
 
-  - id: errors.common.dictionary.not_found
+  - id: common.dictionary.not_found
     texts:
       - { locale: zh-CN, text: "字典不存在" }
       - { locale: en, text: "Dictionary not found" }
     used_by:
       - { id: platform.errors.dictionary, count: 1 }
 
-  - id: errors.common.dictionary.parent_invalid
+  - id: common.dictionary.parent_invalid
     texts:
       - { locale: zh-CN, text: "父节点不存在或不可用" }
       - { locale: en, text: "Parent dictionary not found or unavailable" }
     used_by:
       - { id: platform.errors.dictionary, count: 1 }
 
-  - id: errors.common.unit.not_found
+  - id: common.unit.not_found
     texts:
       - { locale: zh-CN, text: "计量单位不存在" }
       - { locale: en, text: "Unit not found" }
     used_by:
       - { id: platform.errors.unit, count: 1 }
-
-  - id: logs.account.notifier_unavailable
-    texts:
-      - { locale: zh-CN, text: "账号注销通知投递器不可用" }
-      - { locale: en, text: "Account deletion notifier unavailable" }
-    used_by:
-      - { id: platform.errors.account, count: 1 }
-
-  - id: logs.system.infra.db_not_configured
-    texts:
-      - { locale: zh-CN, text: "数据库未配置" }
-      - { locale: en, text: "Database is not configured" }
-    used_by:
-      - { id: platform.errors.infra, count: 1 }
-
-  - id: logs.system.infra.db_unavailable
-    texts:
-      - { locale: zh-CN, text: "数据库不可用" }
-      - { locale: en, text: "Database is unavailable" }
-    used_by:
-      - { id: platform.errors.infra, count: 1 }

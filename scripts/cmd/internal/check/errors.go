@@ -98,26 +98,20 @@ func containsCJK(s string) bool {
 	return false
 }
 
-// checkErrorI18n 校验 i18n 由错误码派生：wire 用 errors.*，internal 用 logs.*。
-func (c *Checker) checkErrorI18n(rel string, i int, m map[string]any, logs bool, module string) {
+// checkErrorI18n 校验 wire 错误的 i18n 由错误码派生。
+func (c *Checker) checkErrorI18n(rel string, i int, m map[string]any, module string) {
 	code, _ := m["id"].(string)
 	i18n, _ := m["i18n"].(string)
 	if code == "" || i18n == "" {
 		return
 	}
-	prefix := "errors"
-	label := "errors"
-	if logs {
-		prefix = "logs"
-		label = "internal_errors"
-	}
 	rest := strings.Replace(strings.ToLower(code), "_", ".", 1)
 	if module != "" && strings.HasPrefix(rest, module+".") {
 		rest = strings.TrimPrefix(rest, module+".")
 	}
-	want := "platform.i18n.strings." + prefix + "." + module + "." + rest
+	want := "platform.i18n.strings." + module + "." + rest
 	if i18n != want {
-		c.rulef("error-i18n-derivation", "%s: %s[%d] (%s): i18n must be %s, got %s", rel, label, i, code, want, i18n)
+		c.rulef("error-i18n-derivation", "%s: errors[%d] (%s): i18n must be %s, got %s", rel, i, code, want, i18n)
 	}
 }
 
@@ -148,23 +142,16 @@ func loadI18nCatalog(root string) (map[string]map[string]string, []string, error
 	return catalog, stringList(doc["locales"]), nil
 }
 
-// checkErrorI18nCatalog 校验错误引用的 i18n 条目存在，且 wire 文案覆盖全部 locale。
-func (c *Checker) checkErrorI18nCatalog(rel string, i int, m map[string]any, catalog map[string]map[string]string, locales []string, logs bool) {
+// checkErrorI18nCatalog 校验 wire 错误引用的 i18n 条目存在，且文案覆盖全部 locale。
+func (c *Checker) checkErrorI18nCatalog(rel string, i int, m map[string]any, catalog map[string]map[string]string, locales []string) {
 	ref, _ := m["i18n"].(string)
 	if ref == "" {
 		return
 	}
-	label := "errors"
-	if logs {
-		label = "internal_errors"
-	}
 	short := strings.TrimPrefix(ref, "platform.i18n.strings.")
 	texts, ok := catalog[short]
 	if !ok {
-		c.rulef("error-i18n-catalog", "%s: %s[%d] (%s): i18n %s is missing from platform.i18n.strings", rel, label, i, m["id"], ref)
-		return
-	}
-	if logs {
+		c.rulef("error-i18n-catalog", "%s: errors[%d] (%s): i18n %s is missing from platform.i18n.strings", rel, i, m["id"], ref)
 		return
 	}
 	for _, locale := range locales {
@@ -174,13 +161,11 @@ func (c *Checker) checkErrorI18nCatalog(rel string, i int, m map[string]any, cat
 	}
 }
 
-// checkErrorLocales 校验 errors.* 在 locale JSON 中的值等于 platform.i18n.strings。
+// checkErrorLocales 校验 platform.i18n.strings 在 locale JSON 中的值。
 func (c *Checker) checkErrorLocales(catalog map[string]map[string]string) {
 	expected := map[string]map[string]string{}
 	for key, texts := range catalog {
-		if strings.HasPrefix(key, "errors.") {
-			expected[key] = texts
-		}
+		expected[key] = texts
 	}
 	if len(expected) == 0 {
 		return
@@ -207,7 +192,7 @@ func (c *Checker) checkErrorLocales(catalog map[string]map[string]string) {
 	}
 }
 
-// checkErrorLocaleFile 校验单个 locale 文件的 errors.* 值等于 platform.i18n.strings。
+// checkErrorLocaleFile 校验单个 locale 文件的值等于 platform.i18n.strings。
 func (c *Checker) checkErrorLocaleFile(locale string, expected map[string]map[string]string) {
 	path := filepath.Join(c.root, "apps/web/admin/src/shared/locales", locale+".json")
 	b, err := os.ReadFile(path)
@@ -234,9 +219,6 @@ func (c *Checker) checkErrorLocaleFile(locale string, expected map[string]map[st
 		}
 	}
 	for key := range present {
-		if !strings.HasPrefix(key, "errors.") {
-			continue
-		}
 		if _, ok := expected[key]; !ok {
 			c.rulef("error-i18n-locale", "%s: unknown i18n key %s", relPath(c.root, path), key)
 		}
@@ -396,8 +378,8 @@ func (c *Checker) checkErrorFiles() {
 					c.rulef("error-naming", "%s: errors[%d] (%s): common error code must start with %s", rel, i, code, commonPrefix)
 				}
 				c.checkErrorEntryText(rel, "errors", i, m)
-				c.checkErrorI18n(rel, i, m, false, module)
-				c.checkErrorI18nCatalog(rel, i, m, catalog, i18nLocales, false)
+				c.checkErrorI18n(rel, i, m, module)
+				c.checkErrorI18nCatalog(rel, i, m, catalog, i18nLocales)
 				bizCode, hasBiz := toInt(m["biz_code"])
 				if !hasBiz {
 					continue
@@ -437,8 +419,6 @@ func (c *Checker) checkErrorFiles() {
 			mapsTo, _ := m["maps_to"].(string)
 			c.errorMapsTo[code] = mapsTo
 			c.checkErrorEntryText(rel, "internal_errors", i, m)
-			c.checkErrorI18n(rel, i, m, true, module)
-			c.checkErrorI18nCatalog(rel, i, m, catalog, i18nLocales, true)
 		}
 	}
 	c.checkErrorLocales(catalog)

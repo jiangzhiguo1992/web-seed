@@ -259,7 +259,8 @@
 | platform.errors | error-maps-to | error-maps-to | 2 | 0 | 0 |
 | platform.http_conventions | http-security-headers | http-security-headers | 1 | 0 | 0 |
 | platform.i18n | i18n-refs | i18n-refs | 3 | 1 | 0 |
-| platform.i18n | i18n-namespace | i18n-namespace | 1 | 1 | 0 |
+| platform.i18n | i18n-module | i18n-module | 1 | 1 | 0 |
+| platform.i18n | i18n-owner | i18n-owner | 1 | 1 | 0 |
 | platform.i18n | i18n-catalog | i18n-catalog | 0 | 1 | 0 |
 | platform.i18n | i18n-used-by | i18n-used-by | 1 | 1 | 0 |
 | platform.i18n | i18n-formats | i18n-formats | 1 | 1 | 0 |

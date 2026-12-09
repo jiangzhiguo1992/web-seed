@@ -9,5 +9,5 @@ do_not:
 module: system
 
 internal_errors:
-  - { id: INFRA_DB_NOT_CONFIGURED, retryable: true, log_level: error, i18n: platform.i18n.strings.logs.system.infra.db_not_configured, maps_to: platform.errors.COMMON_UNAVAILABLE }
-  - { id: INFRA_DB_UNAVAILABLE, retryable: true, log_level: error, i18n: platform.i18n.strings.logs.system.infra.db_unavailable, maps_to: platform.errors.COMMON_UNAVAILABLE }
+  - { id: INFRA_DB_NOT_CONFIGURED, retryable: true, log_level: error, message: "Database is not configured", maps_to: platform.errors.COMMON_UNAVAILABLE }
+  - { id: INFRA_DB_UNAVAILABLE, retryable: true, log_level: error, message: "Database is unavailable", maps_to: platform.errors.COMMON_UNAVAILABLE }

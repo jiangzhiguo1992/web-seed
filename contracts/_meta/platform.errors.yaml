@@ -81,7 +81,7 @@ fields:
       - { name: biz_code, type: _types.basics.integer.32, required: true, min: 1, max: 9999, description: "业务码；落在所属域区间且全局唯一" }
       - { name: status, type: _types.basics.integer.32, required: true, min: 100, max: 599, description: "HTTP 状态码；必须在 mapping_rules 中" }
       - { name: retryable, type: _types.basics.boolean, required: true, description: "是否可重试" }
-      - { name: i18n, type: _types.basics.string, required: true, pattern: '^platform\.i18n\.strings\.errors\.[a-z][a-z0-9_.]*$', description: "i18n 引用；由 code 派生" }
+      - { name: i18n, type: _types.basics.string, required: true, pattern: '^platform\.i18n\.strings\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*$', description: "i18n 引用；由 code 派生" }
       - name: used_by
         type: _types.structures.set<_types.basics.string>
         required: true
@@ -99,7 +99,7 @@ fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Z0-9_]*$', description: "错误 code；全限定 ID 为 platform.errors.<CODE>" }
       - { name: retryable, type: _types.basics.boolean, required: true, description: "是否可重试" }
       - { name: log_level, type: _types.basics.string, required: true, enum: [ debug, info, warn, error ], description: "记录级别" }
-      - { name: i18n, type: _types.basics.string, required: true, pattern: '^platform\.i18n\.strings\.logs\.[a-z][a-z0-9_.]*$', description: "日志文案的 i18n 引用；由 code 派生" }
+      - { name: message, type: _types.basics.string, required: true, min_len: 1, description: "仅后端的英文开发者文案；不进入 i18n" }
       - { name: maps_to, type: _types.basics.string, required: true, pattern: '^platform\.errors\.COMMON_[A-Z][A-Z0-9_]*$', description: "边界映射到的协议基线错误" }
 
 rules:
@@ -107,10 +107,10 @@ rules:
   - { id: error-module, text: "每个非 _base 错误文件的 module 必须在 platform.registry.modules 中登记", implemented_by: [ error-module ] }
   - { id: error-domain-file, text: "文件 stem 必须等于每个 code 的域前缀（COMMON_* → common，INFRA_* → infra，AUTH_* → auth）；同一 code 在两个列表中全局唯一", implemented_by: [ error-domain-file ] }
   - { id: error-naming, text: "common 的 errors[].id 必须以 naming.common_prefix 开头；errors[].status 必须出现在 mapping_rules；errors[].biz_code 必须落在 biz_code.ranges.<域> 区间且全局唯一", implemented_by: [ error-naming ] }
-  - { id: error-i18n-derivation, text: "errors[].i18n 必须是 platform.i18n.strings.errors.<module>.<code 小写，首个 _ 换成 .，首段等于 module 时去掉>；internal_errors[].i18n 同理用 logs", implemented_by: [ error-i18n-derivation ] }
-  - { id: error-i18n-catalog, text: "errors[].i18n 与 internal_errors[].i18n 必须指向 platform.i18n.strings 中存在的条目；errors.* 必须覆盖全部 locale，logs.* 不进入前端 locale 资源", implemented_by: [ error-i18n-catalog ] }
-  - { id: error-entry-no-cjk, text: "errors[]/internal_errors[] 的字段值不得包含 CJK 文本；文案只允许通过 i18n 引用", implemented_by: [ error-entry-no-cjk ] }
-  - { id: error-i18n-locale, text: "errors.* 在 apps/web/admin/src/shared/locales/<locale>.json 中的值必须等于 platform.i18n.strings 的对应 locale 文案；locale 集合必须覆盖 project.defaults.locales；logs.* 不进入 locale", implemented_by: [ error-i18n-locale ] }
+  - { id: error-i18n-derivation, text: "errors[].i18n 必须是 platform.i18n.strings.<module>.<code 小写，首个 _ 换成 .，首段等于 module 时去掉>；internal_errors[] 不引用 i18n", implemented_by: [ error-i18n-derivation ] }
+  - { id: error-i18n-catalog, text: "errors[].i18n 必须指向 platform.i18n.strings 中存在的条目，并覆盖全部 locale；internal_errors[] 不引用 i18n", implemented_by: [ error-i18n-catalog ] }
+  - { id: error-entry-no-cjk, text: "errors[]/internal_errors[] 的字段值不得包含 CJK 文本；wire 文案只允许通过 i18n 引用；internal_errors 的 message 是开发者文案", implemented_by: [ error-entry-no-cjk ] }
+  - { id: error-i18n-locale, text: "platform.i18n.strings 在 apps/web/admin/src/shared/locales/<locale>.json 中的值必须等于对应 locale 文案；locale 集合必须覆盖 project.defaults.locales；internal_errors 不进入 locale", implemented_by: [ error-i18n-locale ] }
   - { id: error-used-by, text: "errors[].used_by 必须等于返回该错误的 HTTP operation 集合；由 gen-graph 写入，禁止手改", implemented_by: [ error-used-by ] }
   - { id: error-reachable, text: "每个非 COMMON_* 的 errors[] 必须至少被一个 HTTP operation 返回；COMMON_* 是基线，不参与该规则", implemented_by: [ error-reachable ] }
   - { id: error-exposure, text: "internal_errors[] 不得被 operation / flow / page / scenario 引用；只有 errors[] 可以出现在协议与交互契约中", implemented_by: [ error-exposure ] }
