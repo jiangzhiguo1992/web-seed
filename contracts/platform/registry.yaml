@@ -1,4 +1,4 @@
-# 终端与模块注册表；client / module 名是跨契约引用的唯一来源。
+# 终端与模块注册表；本文件内的 client / module 使用 name，跨契约引用使用全路径 ID。
 
 id: platform.registry
 summary: "终端与模块注册表"
@@ -12,45 +12,44 @@ do_not:
 
 clients:
   admin:
+    status: preview
     modules:
-      - platform.registry.modules.system
-      - platform.registry.modules.common
-      - platform.registry.modules.stats
-      - platform.registry.modules.account
-      - platform.registry.modules.notice
+      - system
+      - common
+      - stats
+      - notice
+      - account
   web:
-    status: planned
+    status: planning
     modules:
-      - platform.registry.modules.common
-      - platform.registry.modules.account
-      - platform.registry.modules.notice
+      - common
+      - notice
+      - account
   mobile:
-    status: planned
+    status: planning
     modules:
-      - platform.registry.modules.common
-      - platform.registry.modules.account
-      - platform.registry.modules.notice
+      - common
+      - notice
+      - account
 
 modules:
   system:
     summary: "系统级运行时与基础设施"
-    status: planned
-    clients: [ platform.registry.clients.admin ]
+    status: planning
+    clients: [ admin ]
   common:
-    summary: "通用业务与协议基线：字典、附件、单位、共享错误"
-    status: planned
-    clients: [ platform.registry.clients.admin, platform.registry.clients.web, platform.registry.clients.mobile ]
+    summary: "通用业务与协议基线"
+    status: planning
+    clients: [ admin, web, mobile ]
   stats:
     summary: "审计与统计"
-    status: planned
-    optional: true
-    clients: [ platform.registry.clients.admin ]
+    status: planning
+    clients: [ admin ]
   notice:
     summary: "通知"
-    status: planned
-    optional: true
-    clients: [ platform.registry.clients.admin, platform.registry.clients.web, platform.registry.clients.mobile ]
+    status: planning
+    clients: [ admin, web, mobile ]
   account:
     summary: "账号、认证、令牌与验证码"
-    status: active
-    clients: [ platform.registry.clients.admin, platform.registry.clients.web, platform.registry.clients.mobile ]
+    status: planning
+    clients: [ admin, web, mobile ]

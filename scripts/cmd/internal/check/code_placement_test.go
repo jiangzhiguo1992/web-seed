@@ -46,7 +46,7 @@ func TestPlacementMissingDir(t *testing.T) {
 	root := t.TempDir()
 	placementModules(t, root, `  account:
     summary: "x"
-    status: planned
+    status: planning
 `)
 	placementFixture(t, root, `  admin:
     dirs:
@@ -65,7 +65,7 @@ func TestPlacementRejectsUnregisteredDir(t *testing.T) {
 	writeCapFile(t, root, "apps/api/cmd/adminapi/sub/.gitkeep", "")
 	placementModules(t, root, `  account:
     summary: "x"
-    status: planned
+    status: planning
 `)
 	placementFixture(t, root, `  admin:
     dirs:
@@ -84,7 +84,7 @@ func TestPlacementScanFalseStopsRecursion(t *testing.T) {
 	writeCapFile(t, root, "apps/api/cmd/adminapi/declared/deep/.gitkeep", "")
 	placementModules(t, root, `  account:
     summary: "x"
-    status: planned
+    status: planning
 `)
 	placementFixture(t, root, `  admin:
     dirs:
@@ -104,6 +104,7 @@ func TestPlacementActiveModuleDirRequired(t *testing.T) {
 	writeCapFile(t, root, "apps/api/internal/modules/.gitkeep", "")
 	placementModules(t, root, `  account:
     summary: "x"
+    status: developed
 `)
 	placementFixture(t, root, `  admin:
     dirs:
@@ -122,7 +123,7 @@ func TestPlacementPlannedModuleDirOptional(t *testing.T) {
 	writeCapFile(t, root, "apps/api/internal/modules/.gitkeep", "")
 	placementModules(t, root, `  account:
     summary: "x"
-    status: planned
+    status: planning
 `)
 	placementFixture(t, root, `  admin:
     dirs:
@@ -142,7 +143,7 @@ func TestPlacementRejectsUnregisteredModuleDir(t *testing.T) {
 	writeCapFile(t, root, "apps/api/internal/modules/ghost/.gitkeep", "")
 	placementModules(t, root, `  account:
     summary: "x"
-    status: planned
+    status: planning
 `)
 	placementFixture(t, root, `  admin:
     dirs:
@@ -161,7 +162,7 @@ func TestPlacementUnknownApp(t *testing.T) {
 	writeCapFile(t, root, "apps/api/.gitkeep", "")
 	placementModules(t, root, `  account:
     summary: "x"
-    status: planned
+    status: planning
 `)
 	placementFixture(t, root, `  ghost:
     dirs:
@@ -179,7 +180,7 @@ func TestPlacementRequiresEveryProjectApp(t *testing.T) {
 	writeCapFile(t, root, "apps/api/.gitkeep", "")
 	placementModules(t, root, `  account:
     summary: "x"
-    status: planned
+    status: planning
 `)
 	placementFixture(t, root, `  admin:
     dirs:

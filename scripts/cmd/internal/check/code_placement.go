@@ -127,10 +127,10 @@ func (c *Checker) checkPlacementModules(rel string, doc map[string]any) {
 		}
 		status := stringValue(item["status"])
 		if status == "" {
-			status = "active"
+			status = "planning"
 		}
 		statuses[name] = status
-		if status != "planned" {
+		if registryStatusHasCode(status) {
 			hasActive = true
 		}
 	}
@@ -156,7 +156,7 @@ func (c *Checker) checkPlacementModules(rel string, doc map[string]any) {
 		}
 	}
 	for name, status := range statuses {
-		if status == "planned" {
+		if !registryStatusHasCode(status) {
 			continue
 		}
 		info, err := os.Stat(filepath.Join(c.root, root, name))

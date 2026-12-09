@@ -45,8 +45,8 @@ fields:
     min_items: 1
     description: "client 名 → 终端定义；client 全路径 ID 为 platform.registry.clients.<client>，routes 顶层键仍使用 client 名"
     item_fields:
-      - { name: status, type: _types.basics.string, required: false, enum: [ active, planned ], default: active, description: "active=已实现并参与 routes/pages/protocol 引用校验；planned=已登记但未落地，不参与引用校验" }
-      - { name: modules, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^platform\.registry\.modules\.[a-z][a-z0-9_]*$', description: "本 client 使用的模块全路径 ID；必须与 modules.<module>.clients 双向一致" }
+      - { name: status, type: _types.basics.string, required: false, enum: [ planning, planned, developing, developed, testing, tested, preview, released ], default: planning, description: "生命周期：planning/planned/developing/developed/testing/tested/preview/released（规划中/规划完/开发中/开发完/测试中/测试完/预览版/正式版）；developed 及之后参与引用校验" }
+      - { name: modules, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "本 client 使用的模块名；必须与 modules.<module>.clients 双向一致" }
 
   - name: modules
     type: _types.structures.map<_types.structures.object>
@@ -56,10 +56,9 @@ fields:
     description: "模块名 → 模块定义；owner_module 使用 platform.registry.modules.<name> 全路径 ID；代码落点见 platform.architecture.placement"
     item_fields:
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-      - { name: status, type: _types.basics.string, required: false, enum: [ active, planned ], default: active, description: "active=已实现并校验模块目录存在；planned=已登记但代码未落地，模块目录可缺省" }
-      - { name: optional, type: _types.basics.boolean, required: false, default: false, description: "可选模块；派生时可整体删除，不保留空目录与契约" }
-      - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^platform\.registry\.clients\.[a-z][a-z0-9-]*$', description: "使用该模块的 client 全路径 ID；必须与 clients.<client>.modules 双向一致" }
+      - { name: status, type: _types.basics.string, required: false, enum: [ planning, planned, developing, developed, testing, tested, preview, released ], default: planning, description: "生命周期：planning/planned/developing/developed/testing/tested/preview/released；developing 及之后要求模块目录存在" }
+      - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9-]*$', description: "使用该模块的 client 名；必须与 clients.<client>.modules 双向一致" }
 
 rules:
-  - { id: client-module-binding, text: "clients.*.modules 与 modules.*.clients 必须双向一致：modules 列表使用 platform.registry.modules.<name>，clients 列表使用 platform.registry.clients.<name>；每个 client 引用的模块必须存在于 modules 且其 clients 包含该 client；每个 module 引用的 client 必须存在于 clients 且其 modules 包含该 module；planned 状态不影响一致性", implemented_by: [ client-module-binding ] }
-  - { id: client-binding, text: "pages.info.clients 的每个 client 必须 active 且在 routes 中有同名分组；routes 的每个 client 组必须 active 且至少被一个页面声明", implemented_by: [ client-binding ] }
+  - { id: client-module-binding, text: "clients.*.modules 与 modules.*.clients 使用 name 并在两侧双向一致：每个 client 引用的模块必须存在于 modules 且其 clients 包含该 client；每个 module 引用的 client 必须存在于 clients 且其 modules 包含该 module；任何 status 都不影响一致性", implemented_by: [ client-module-binding ] }
+  - { id: client-binding, text: "pages.info.clients 的每个 client 必须处于 developed 及之后的状态且在 routes 中有同名分组；routes 的每个 client 组必须处于 developed 及之后的状态且至少被一个页面声明", implemented_by: [ client-binding ] }

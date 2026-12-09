@@ -238,6 +238,15 @@ func loadTableContract(root string, schema *contractspec.Schema, table string) (
 	return doc.OwnerModule, doc.ID, nil
 }
 
+// registryStatusActive 判断 client 是否进入 routes/pages/protocol 引用阶段。
+func registryStatusActive(status string) bool {
+	switch status {
+	case "developed", "testing", "tested", "preview", "released":
+		return true
+	}
+	return false
+}
+
 // activeClients 返回 platform.registry.clients 中 active 的 client 名。
 func activeClients(root string) ([]string, error) {
 	registry, err := os.ReadFile(filepath.Join(root, "contracts/platform/registry.yaml"))
@@ -254,7 +263,7 @@ func activeClients(root string) ([]string, error) {
 	}
 	var clients []string
 	for name, item := range doc.Clients {
-		if item.Status == "planned" {
+		if !registryStatusActive(item.Status) {
 			continue
 		}
 		clients = append(clients, "platform.registry.clients."+name)

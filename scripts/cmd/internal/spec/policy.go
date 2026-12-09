@@ -239,6 +239,15 @@ func validHeaderToken(name string) bool {
 	return true
 }
 
+// registryStatusActive 判断 client 是否进入 routes/pages/protocol 引用阶段。
+func registryStatusActive(status string) bool {
+	switch status {
+	case "developed", "testing", "tested", "preview", "released":
+		return true
+	}
+	return false
+}
+
 // loadPlatformClients 读取 contracts/platform/registry.yaml 中 active 的 client 名；
 // 文件缺失时返回 nil，兼容旧测试夹具直接读取 http_conventions.clients。
 func loadPlatformClients(root string) ([]string, error) {
@@ -260,7 +269,7 @@ func loadPlatformClients(root string) ([]string, error) {
 	}
 	out := make([]string, 0, len(doc.Clients))
 	for name, item := range doc.Clients {
-		if item.Status == "planned" {
+		if !registryStatusActive(item.Status) {
 			continue
 		}
 		out = append(out, name)

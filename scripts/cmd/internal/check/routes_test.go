@@ -43,8 +43,8 @@ web-other:
   admin-web: { kind: web, routes: feature.routes }
 `)
 	writeCapFile(t, root, "contracts/platform/registry.yaml", `clients:
-  admin: { }
-  web-other: { status: planned }
+  admin: { status: preview }
+  web-other: { status: planning }
 `)
 	copyMeta(t, root, "feature.routes")
 	copyMeta(t, root, "feature.pages")
