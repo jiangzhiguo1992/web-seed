@@ -20,6 +20,12 @@ fields:
     required: true
     description: "一句话说明"
 
+  - name: owner_client
+    type: _types.basics.string
+    required: true
+    pattern: '^platform\.registry\.clients\.[a-z][a-z0-9-]*$'
+    description: "所属终端"
+
   - name: owner_module
     type: _types.basics.string
     required: true

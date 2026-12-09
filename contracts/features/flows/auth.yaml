@@ -2,7 +2,7 @@
 
 id: feature.flows.auth
 summary: "认证功能流程"
-owner_module: platform.registry.modules.account
+owner_client: platform.registry.clients.admin
 schema_version: 1
 stability: draft
 do_not:

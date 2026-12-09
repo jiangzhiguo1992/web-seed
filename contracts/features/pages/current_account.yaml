@@ -1,5 +1,6 @@
 id: feature.pages.current_account
 summary: "当前账号页"
+owner_client: platform.registry.clients.admin
 schema_version: 1
 stability: draft
 do_not:

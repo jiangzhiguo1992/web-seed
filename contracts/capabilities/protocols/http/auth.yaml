@@ -2,6 +2,7 @@
 
 id: cap.protocols.http.auth
 summary: "认证 HTTP 接口"
+owner_client: platform.registry.clients.admin
 owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft

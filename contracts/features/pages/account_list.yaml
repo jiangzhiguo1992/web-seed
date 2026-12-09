@@ -1,5 +1,6 @@
 id: feature.pages.account_list
 summary: "账号列表页"
+owner_client: platform.registry.clients.admin
 schema_version: 1
 stability: draft
 do_not:

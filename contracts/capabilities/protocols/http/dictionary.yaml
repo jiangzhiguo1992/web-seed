@@ -2,6 +2,7 @@
 
 id: cap.protocols.http.dictionary
 summary: "字典 HTTP 接口"
+owner_client: platform.registry.clients.admin
 owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft

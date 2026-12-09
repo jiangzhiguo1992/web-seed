@@ -1,5 +1,6 @@
 id: feature.pages.dictionary_code_detail
 summary: "字典编码详情页"
+owner_client: platform.registry.clients.admin
 schema_version: 1
 stability: draft
 do_not:

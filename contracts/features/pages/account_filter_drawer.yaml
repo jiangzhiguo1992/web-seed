@@ -1,5 +1,6 @@
 id: feature.pages.account_filter_drawer
 summary: "账号筛选抽屉"
+owner_client: platform.registry.clients.admin
 schema_version: 1
 stability: draft
 do_not:

@@ -2,6 +2,7 @@
 
 id: cap.protocols.http.unit
 summary: "计量单位 HTTP 接口"
+owner_client: platform.registry.clients.admin
 owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft

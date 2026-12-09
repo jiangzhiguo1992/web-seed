@@ -36,7 +36,7 @@ feature ──> capabilities ──> data
 
 文件粒度：一表一文件、一实体一文件、一查询 scope 一文件、一模块一文件（枚举）。具体实例清单不在这里列举，以 [`contracts/index.yaml`](../index.yaml) 为准；新增/删除实例不需要改本文件。
 
-文件 ID 由路径派生：`data.tables.<file>` / `data.entities.<file>` / `data.queries.<scope>` / `data.enums.<module>`；两个单例固定为 `data.storage` / `_types`。`storage.yaml` 与 `types.yaml` 的文件名与 ID 不随实例增长；`enums/` 按 `owner_module` 一文件一契约，文件内可承载多个枚举项，枚举项 ID 全局唯一。
+文件 ID 由路径派生：`data.tables.<file>` / `data.entities.<file>` / `data.queries.<scope>` / `data.enums.<module>`；两个单例固定为 `data.storage` / `_types`。`queries` / `entities` / `tables` / `enums` 必须登记到 `platform.registry.modules.<module>` 的对应列表；`module-inventory` 双向校验，悬空或遗漏都会失败。`storage.yaml` 与 `types.yaml` 的文件名与 ID 不随实例增长；`enums/` 按 `owner_module` 一文件一契约，文件内可承载多个枚举项，枚举项 ID 全局唯一。
 
 `tables/_base.yaml` 与 `entities/_base.yaml` 是两个固定基类单例，只声明基类列/字段和类型级 `do_not`；它们不是物理表/实体，具体文件通过 `table.extends` / `model.extends` 继承，基类列/字段不得重声明；唯一例外以 `contracts/_meta/data.entities.yaml` 为准。
 

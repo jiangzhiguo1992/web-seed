@@ -2,7 +2,7 @@
 
 id: feature.flows.attachment
 summary: "附件功能流程"
-owner_module: platform.registry.modules.common
+owner_client: platform.registry.clients.admin
 schema_version: 1
 stability: draft
 do_not:

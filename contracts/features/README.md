@@ -55,6 +55,7 @@ scenario.pages[].steps[].protocols ──────────> scenario.prot
 ```yaml
 id: feature.pages.login
 summary: "登录页"
+owner_client: platform.registry.clients.admin
 schema_version: 1
 stability: draft
 do_not: []
@@ -155,6 +156,8 @@ actions:
 
 ```yaml
 id: feature.flows.account
+summary: "账号流程"
+owner_client: platform.registry.clients.admin
 info:
   clients: [ platform.registry.clients.admin ]
   pages: [feature.pages.account_create, feature.pages.account_detail]

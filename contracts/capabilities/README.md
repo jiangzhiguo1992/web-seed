@@ -38,6 +38,10 @@ features ──> capabilities ──> data
 | `protocols/<protocol>/<module>.yaml` | 同一能力如何通过某种协议暴露 | 一文件 = 一个模块的一种协议 | 不是业务契约 |
 
 文件级 ID：`cap.services.<file>` / `cap.lifecycles.<file>` / `cap.events.<file>` / `cap.protocols.http.<file>`。
+
+- `cap.services` / `cap.lifecycles` / `cap.events` 文件头必须写 `owner_module`；`cap.protocols.*` 同时写 `owner_module` 与 `owner_client`，`owner_client` 必须属于 `mount.clients`。
+- `services` / `lifecycles` / `protocols` 必须登记到 `platform.registry.modules.<module>` 的对应列表；`module-inventory` 双向校验，悬空或遗漏都会失败。`events` 目前只校验 `owner_module` 存在。
+- `owner_module` 与 `owner_client` 都必须指向 `platform.registry` 中已登记的模块 / client；`owner-client` 规则阻止悬空。
 项 ID：service 与异步任务按 `name` 派生，lifecycle 动作按 `create` / `destroy` / `transitions.<name>` 派生，topic 显式写 `id`。
 
 **实例清单以 `contracts/index.yaml` 为准**：本文件不列举实例文件，也不因新增 service / 状态机而修改。
