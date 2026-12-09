@@ -43,7 +43,6 @@ fields:
     type: _types.structures.set<_types.basics.string>
     required: true
     unique: true
-    min_items: 1
     description: "实例级负向约束"
 
   - name: info
