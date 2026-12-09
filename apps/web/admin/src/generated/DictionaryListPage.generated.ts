@@ -204,7 +204,7 @@ export const pageMeta = {
           "summary": "进入编码详情",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.web-admin.dictionary_code_detail"
+            "target": "feature.routes.admin.dictionary_code_detail"
           },
           "input": [
             {
@@ -243,7 +243,7 @@ export const pageMeta = {
           "summary": "进入字典详情",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.web-admin.dictionary_detail"
+            "target": "feature.routes.admin.dictionary_detail"
           },
           "input": [
             {

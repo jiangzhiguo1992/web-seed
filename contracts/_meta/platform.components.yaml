@@ -34,7 +34,7 @@ fields:
     required: true
     unique: true
     description: "实例级负向约束"
-  - name: components
+  - name: items
     type: _types.structures.list<_types.structures.object>
     required: true
     min_items: 1
@@ -46,4 +46,4 @@ fields:
       - { name: path, type: _types.basics.string, required: true, description: "仓库相对路径" }
 
 rules:
-  - { id: component-registry, text: "components 必须与 ui-kit 实际导出精确一致：src/*.vue 的文件名与 src/generated/*.ts 的 PascalCase export const；name 唯一且为 PascalCase；kind 与路径类型一致；path 必须存在；_widgets.renders.component 与 renders.variants 的组件必须已登记", implemented_by: [ component-registry ] }
+  - { id: component-registry, text: "items 必须与 ui-kit 实际导出精确一致：src/*.vue 的文件名与 src/generated/*.ts 的 PascalCase export const；name 唯一且为 PascalCase；kind 与路径类型一致；path 必须存在；_widgets.renders.component 与 renders.variants 的组件必须已登记", implemented_by: [ component-registry ] }

@@ -104,7 +104,7 @@ scenarios:
         protocols: [ scenario.protocols.http.account.create_success ]
         input: { number: "A-101", nickname: "Carol", user_id: null }
         then:
-          route: feature.routes.web-admin.account_detail
+          route: feature.routes.admin.account_detail
           db:
             added: { data.tables.account: [ { id: 1001, ... } ] }
             changed: { }

@@ -307,7 +307,7 @@ export const pageMeta = {
           "summary": "进入附件详情",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.web-admin.attachment_detail"
+            "target": "feature.routes.admin.attachment_detail"
           },
           "input": [
             {

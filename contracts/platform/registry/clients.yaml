@@ -1,16 +1,94 @@
 id: platform.clients
-summary: "前端与 API client 注册表"
+summary: "终端与 API client 注册表"
 schema_version: 1
 stability: draft
 do_not:
   - "client 名只增不改；重命名必须同步 routes、pages、protocol mount 与 project.yaml"
   - "不要在 pages/routes/protocols 里另写 client 白名单"
+  - "app 名与 client 名解耦；不要把 project app 名当成 client 名"
+  - "scan=true 目录下新增子目录或文件必须先在本文件登记，否则 contract-check 失败"
 
 clients:
+  defaults:
+    api:
+      dirs:
+        - { path: apps/api/internal/platform, scan: false }
+        - { path: apps/api/internal/generated, scan: false }
+      files:
+        - apps/api/go.mod
+        - apps/api/Dockerfile
+    web:
+      dirs:
+        - { path: apps/web/packages, scan: false }
+      files:
+        - apps/web/pnpm-workspace.yaml
+
+items:
   admin:
-    kind: api
-    app: admin
-  web-admin:
-    kind: web
-    app: web-admin
+    apps:
+      api: { app: admin }        # project app ID
+      web: { app: web-admin }    # project app ID；client 名仍是 admin
     apis: [ admin ]
+    dirs:
+      - { path: apps/api/cmd, scan: true }
+      - { path: apps/api/cmd/adminapi, scan: true }
+      - { path: apps/api/internal, scan: true }
+      - { path: apps/api/internal/composition, scan: true }
+      - { path: apps/api/internal/composition/adminapi, scan: true }
+      - { path: apps/api/internal/composition/adminapi/handlers, scan: true }
+      - { path: apps/api/internal/modules, scan: false }
+      - { path: apps/api/migrations, scan: false }
+      - { path: apps/api/queries, scan: false }
+      - { path: apps/web/admin/src, scan: true }
+      - { path: apps/web/admin/src/app, scan: true }
+      - { path: apps/web/admin/src/app/layouts, scan: true }
+      - { path: apps/web/admin/src/app/providers, scan: true }
+      - { path: apps/web/admin/src/app/router, scan: true }
+      - { path: apps/web/admin/src/e2e, scan: true }
+      - { path: apps/web/admin/src/e2e/pages, scan: true }
+      - { path: apps/web/admin/src/features, scan: true }
+      - { path: apps/web/admin/src/generated, scan: false }
+      - { path: apps/web/admin/src/pages, scan: true }
+      - { path: apps/web/admin/src/shared, scan: true }
+      - { path: apps/web/admin/src/shared/api, scan: true }
+      - { path: apps/web/admin/src/shared/lib, scan: true }
+      - { path: apps/web/admin/src/shared/locales, scan: true }
+      - { path: apps/web/admin/src/shared/testing, scan: true }
+      - { path: apps/web/admin/src/shared/ui, scan: true }
+    files:
+      - apps/api/cmd/adminapi/main.go
+      - apps/api/internal/composition/adminapi/app.go
+      - apps/api/internal/composition/adminapi/app_test.go
+      - apps/web/admin/package.json
+      - apps/web/admin/vite.config.ts
+      - apps/web/admin/src/App.vue
+      - apps/web/admin/src/main.ts
+      - apps/web/admin/src/style.css
+      - apps/web/admin/src/e2e/pages/main.ts
+      - apps/web/admin/src/e2e/pages/PageShellHarness.vue
+      - apps/web/admin/src/shared/CurrentAccountHost.vue
+      - apps/web/admin/src/shared/page-route.ts
+      - apps/web/admin/src/shared/PageShell.vue
+      - apps/web/admin/src/shared/useAccountActions.ts
+      - apps/web/admin/src/shared/locales/en.json
+      - apps/web/admin/src/shared/locales/zh-CN.json
+      - apps/web/admin/src/shared/testing/testid.ts
+  user:
+    # planned：未来 web app ID 为 web-user，代码目录为 apps/web/user
+    status: planned
+    apps:
+      web: { app: web-user }
+    apis: [ admin ]
+    dirs:
+      - { path: apps/web/user/src, scan: true }
+      - { path: apps/web/user/src/app, scan: true }
+      - { path: apps/web/user/src/features, scan: true }
+      - { path: apps/web/user/src/generated, scan: false }
+      - { path: apps/web/user/src/pages, scan: true }
+      - { path: apps/web/user/src/shared, scan: true }
+    files:
+      - apps/web/user/package.json
+      - apps/web/user/vite.config.ts
+      - apps/web/user/src/App.vue
+      - apps/web/user/src/main.ts
+      - apps/web/user/src/style.css

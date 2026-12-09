@@ -1,4 +1,4 @@
-# 前端/API client 的唯一注册表；routes 顶层键、pages.info.clients、protocol mount.clients 都从这里取。
+# 终端注册表字段规范；client 名是 routes/pages/protocol 的唯一来源。
 
 id: meta.platform.clients
 title: "Client 注册表"
@@ -39,16 +39,54 @@ fields:
     description: "实例级负向约束"
 
   - name: clients
+    type: _types.structures.object
+    required: true
+    description: "所有 client 共享的代码布局默认值；按客户端类型分组"
+    fields:
+      - name: defaults
+        type: _types.structures.map<_types.structures.object>
+        required: true
+        key_patterns: [ '^(api|web)$' ]
+        description: "客户端类型 → 默认目录/文件；item 的有效约束 = 所属类型的默认值 + item 自身列表（同路径去重）"
+        item_fields:
+          - name: dirs
+            type: _types.structures.list<_types.structures.object>
+            required: true
+            unique_key: path
+            description: "该类型 client 必须具备的目录；scan=true 的目录做反向白名单校验"
+            item_fields:
+              - { name: path, type: _types.basics.string, required: true, description: "仓库相对路径" }
+              - { name: scan, type: _types.basics.boolean, required: false, default: false, description: "true=该目录下新增子目录/文件必须在 dirs/files 登记，未登记报错" }
+          - { name: files, type: _types.structures.list<_types.basics.string>, required: true, unique: true, description: "该类型 client 必须具备的文件，仓库相对路径" }
+
+  - name: items
     type: _types.structures.map<_types.structures.object>
     required: true
     key_patterns: [ '^[a-z][a-z0-9-]*$' ]
     min_items: 1
-    description: "client 名 → 定义；client 名是 routes 顶层键、pages.info.clients 与 protocol mount.clients 的唯一取值来源"
+    description: "client 名 → 终端定义；client 名是 routes 顶层键、pages.info.clients 与 protocol mount.clients 的唯一取值来源"
     item_fields:
-      - { name: kind, type: _types.basics.string, required: true, enum: [ api, web ], description: "client 类型：api=协议调用端，web=前端应用" }
-      - { name: app, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9-]*$', description: "project.yaml 中对应的应用名；api client 对应 kind=api 应用，web client 对应 kind=web 应用" }
-      - { name: apis, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9-]*$', description: "web client 可调用的 api client 列表；api client 不写" }
+      - { name: status, type: _types.basics.string, required: false, enum: [ active, planned ], default: active, description: "active=已实现并参与绑定校验；planned=已登记但代码/应用未落地，跳过存在性与绑定校验" }
+      - name: apps
+        type: _types.structures.map<_types.structures.object>
+        required: true
+        key_patterns: [ '^(api|web)$' ]
+        min_items: 1
+        description: "客户端类型 → project.yaml 应用名；同一终端可同时声明 api 与 web，app 名不要求等于 client 名"
+        item_fields:
+          - { name: app, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9-]*$', description: "project.yaml 应用名；与 client 名解耦，planned 时允许指向尚未声明的应用" }
+      - { name: apis, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9-]*$', description: "web 端可调用的 api client 列表；api-only client 不写" }
+      - name: dirs
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        unique_key: path
+        min_items: 1
+        description: "该终端专属的业务代码目录，仓库相对路径；实际约束还需合并 clients.defaults 中对应类型的目录"
+        item_fields:
+          - { name: path, type: _types.basics.string, required: true, description: "仓库相对路径" }
+          - { name: scan, type: _types.basics.boolean, required: false, default: false, description: "true=该目录下新增子目录/文件必须在 dirs/files 登记，未登记报错" }
+      - { name: files, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "该终端专属的业务代码文件，仓库相对路径；实际约束还需合并 clients.defaults 中对应类型的文件" }
 
 rules:
-  - { id: client-registry, text: "client 名唯一；api client 的 app 必须是 project.yaml 中 kind=api 且 client 等于本 client 的应用，web client 的 app 必须是 kind=web 且 routes=feature.routes 的应用；每个 api app 的 client 必须有一个 api client 条目，每个 web app 必须有一个 web client 条目；web client 的 apis 非空且每项是已声明的 api client；routes 顶层键、pages.info.clients、protocol mount.clients 只能引用本文件声明的 client", implemented_by: [ client-registry ] }
-  - { id: client-binding, text: "pages.info.clients 的每个 web client 必须在 routes 中有同名分组；routes 的每个 client 组必须至少被一个页面声明；flow operation step 调用 protocol 时，调用该 operation 的每个页面的 web client，其 apis 必须与 protocol mount.clients 有交集，禁止出现页面端无法调用的协议", implemented_by: [ client-binding ] }
+  - { id: client-registry, text: "items 的键是 client 名；apps 的键是客户端类型，值必须是 project.yaml 中同 kind 的应用：api 应用的 client 必须等于 client 名，web 应用必须声明 routes=feature.routes；web 端 client 的 apis 非空且每项都是已声明的 api 端 client，api-only client 不得写 apis；每个 api/web 应用必须恰好被一个 client 声明；clients.defaults 按类型提供公共目录/文件，item 追加自身目录/文件（同路径去重），active item 的目录必须存在、文件必须存在且不是目录，planned item 跳过存在性与应用绑定；scan=true 的目录做反向白名单：目录下新增子目录必须在 dirs 登记、新增文件必须在 files 登记（.gitkeep 等占位文件豁免），未登记即报错；routes 顶层键、pages.info.clients、protocol mount.clients 只能引用本文件声明且非 planned 的 client", implemented_by: [ client-registry ] }
+  - { id: client-binding, text: "pages.info.clients 的每个 client 必须在 routes 中有同名分组；routes 的每个 client 组必须至少被一个页面声明；flow operation step 调用 protocol 时，调用该 operation 的每个页面的 client，其 apis 必须与 protocol mount.clients 有交集，禁止出现页面端无法调用的协议", implemented_by: [ client-binding ] }

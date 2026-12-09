@@ -316,7 +316,7 @@ export const pageMeta = {
           "summary": "返回账号列表",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.web-admin.account_list"
+            "target": "feature.routes.admin.account_list"
           },
           "goto": "$end"
         }
@@ -518,7 +518,7 @@ export const pageMeta = {
           "summary": "进入附件列表",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.web-admin.attachment_list"
+            "target": "feature.routes.admin.attachment_list"
           },
           "input": [
             {
@@ -564,7 +564,7 @@ export const pageMeta = {
           "summary": "进入账号安全",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.web-admin.account_security"
+            "target": "feature.routes.admin.account_security"
           },
           "input": [
             {

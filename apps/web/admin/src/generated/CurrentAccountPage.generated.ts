@@ -139,7 +139,7 @@ export const pageMeta = {
           "summary": "返回登录页",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.web-admin.login"
+            "target": "feature.routes.admin.login"
           },
           "goto": "$end"
         }
@@ -238,7 +238,7 @@ export const pageMeta = {
           "summary": "返回登录页",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.web-admin.login"
+            "target": "feature.routes.admin.login"
           },
           "goto": "$end"
         }

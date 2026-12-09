@@ -225,7 +225,7 @@ export const pageMeta = {
           "summary": "进入新建账号页",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.web-admin.account_create"
+            "target": "feature.routes.admin.account_create"
           },
           "goto": "$end"
         }
@@ -364,7 +364,7 @@ export const pageMeta = {
           "summary": "进入当前账号",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.web-admin.current_account"
+            "target": "feature.routes.admin.current_account"
           },
           "goto": "$end"
         }
@@ -380,7 +380,7 @@ export const pageMeta = {
           "summary": "进入字典管理",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.web-admin.dictionary_list"
+            "target": "feature.routes.admin.dictionary_list"
           },
           "goto": "$end"
         }

@@ -32,7 +32,8 @@
 | `feature.pages.yaml` | 页面契约：info（名称、标题、clients、入参/出参、routes、topics、inits）、sources（具名来源 → actions/widgets）、五槽位 ui（header/footer/nav/aside/body）、widget props/triggers/container/children、actions.params/returns/steps（operations/actions/broadcasts/views/when/providers）；widget 递归节点定义在 `nodes.page_widget` |
 | `feature.routes.yaml` | 路由；顶层按 client 分组，route/page 引用 |
 | `feature.flows.yaml` | 用户功能流程：多条 pipelines 路径、operation 的 input/output/steps（每步 rules、when/goto）、分层规则；页面通过 actions.steps[kind=operations] 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
-| `platform.modules.yaml` | 模块注册表（owner_module 来源） |
+| `platform.clients.yaml` | 终端注册表：items + 公共代码目录/文件默认值 + scan 反向白名单 |
+| `platform.modules.yaml` | 模块注册表：items + 公共代码目录/文件默认值 + 模块目录反向白名单（owner_module 来源） |
 | `platform.components.yaml` | ui-kit 实际组件清单；与 ui-kit 导出精确一致 |
 | `platform.http_conventions.yaml` | HTTP 信封、分页、header、状态码与平台组件 |
 | `platform.errors.yaml` | 错误码文件（`errors` 协议可见 + `internal_errors` 仅后端；全局约定 + 分域错误） |

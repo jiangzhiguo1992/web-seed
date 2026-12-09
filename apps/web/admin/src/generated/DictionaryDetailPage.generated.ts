@@ -264,7 +264,7 @@ export const pageMeta = {
           "summary": "返回字典列表",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.web-admin.dictionary_list"
+            "target": "feature.routes.admin.dictionary_list"
           },
           "goto": "$end"
         }

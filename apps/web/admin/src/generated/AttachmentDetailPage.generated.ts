@@ -316,7 +316,7 @@ export const pageMeta = {
           "summary": "返回附件列表",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.web-admin.attachment_list"
+            "target": "feature.routes.admin.attachment_list"
           },
           "input": [
             {

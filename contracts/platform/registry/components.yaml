@@ -8,7 +8,7 @@ do_not:
   - "组件清单只登记 ui-kit 实际导出；新增/删除组件必须同步本文件"
   - "组件 props/slots 由 _widgets.renders 与 checker 校验，不在本文件重复"
 
-components:
+items:
   - { name: Avatar, kind: sfc, path: apps/web/packages/ui-kit/src/Avatar.vue }
   - { name: Badge, kind: sfc, path: apps/web/packages/ui-kit/src/Badge.vue }
   - { name: BlockButton, kind: generated, path: apps/web/packages/ui-kit/src/generated/button.ts }

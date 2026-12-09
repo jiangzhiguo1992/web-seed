@@ -413,7 +413,7 @@ export const pageMeta = {
           "summary": "进入账号列表",
           "views": {
             "kind": "navigate",
-            "target": "feature.routes.web-admin.account_list"
+            "target": "feature.routes.admin.account_list"
           },
           "goto": "$end"
         }
