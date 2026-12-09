@@ -1392,7 +1392,7 @@ func (c *Checker) errorCodes() map[string]bool {
 		}
 		for _, raw := range asList(doc["errors"]) {
 			if m, ok := asMap(raw); ok {
-				if exposure, _ := m["exposure"].(string); exposure != "wire" {
+				if kind, _ := m["kind"].(string); kind != "wire" {
 					continue
 				}
 				if code, _ := m["id"].(string); code != "" {

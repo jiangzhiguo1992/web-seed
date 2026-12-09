@@ -189,7 +189,7 @@ func migrateErrorUsedBy(path string) (bool, error) {
 		if !inErrors || !strings.HasPrefix(line, "  - {") || strings.Contains(line, "used_by:") {
 			continue
 		}
-		if strings.Contains(line, "exposure: internal") {
+		if strings.Contains(line, "exposure: internal") || strings.Contains(line, "kind: internal") {
 			continue
 		}
 		close := strings.LastIndex(line, " }")

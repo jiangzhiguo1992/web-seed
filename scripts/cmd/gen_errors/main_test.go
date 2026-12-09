@@ -69,3 +69,19 @@ func TestRenderTS(t *testing.T) {
 		}
 	}
 }
+
+func TestRenderFrontendWire(t *testing.T) {
+	frontend := wireEntry{Module: "account", Code: "FRONTEND_INVALID", I18n: "platform.i18n.account.frontend_invalid", Message: "x"}
+	goOut := renderGo([]wireEntry{frontend}, nil)
+	if strings.Contains(goOut, "FrontendInvalid") {
+		t.Fatalf("frontend wire must not enter Go catalog:\n%s", goOut)
+	}
+	mdOut := renderMarkdown([]wireEntry{frontend}, nil)
+	if !strings.Contains(mdOut, "前端 wire 错误") || !strings.Contains(mdOut, "platform.errors.account.FRONTEND_INVALID") {
+		t.Fatalf("frontend wire missing from markdown:\n%s", mdOut)
+	}
+	tsOut := renderTS([]wireEntry{frontend})
+	if !strings.Contains(tsOut, "bizCode?: number") || !strings.Contains(tsOut, `"platform.errors.account.FRONTEND_INVALID": { code: "platform.errors.account.FRONTEND_INVALID", i18n:`) {
+		t.Fatalf("frontend wire missing from TS:\n%s", tsOut)
+	}
+}

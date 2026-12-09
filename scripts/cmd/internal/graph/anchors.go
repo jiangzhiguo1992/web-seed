@@ -418,6 +418,14 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 		}
 	}
 	if errorTarget, err := resolveTarget(root, "platform.errors"); err == nil {
+		internalTargets := map[string]string{}
+		usage, err := i18nusage.ScanReferences(root, i18nusage.ErrorRefRe, []string{
+			filepath.Join(root, errorTarget.dir),
+			filepath.Join(root, "contracts/platform/i18n"),
+		})
+		if err != nil {
+			return nil, err
+		}
 		for _, f := range glob(root, filepath.Join(errorTarget.dir, errorTarget.glob)) {
 			doc, err := loadYAML(f)
 			if err != nil {
@@ -432,11 +440,17 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 					continue
 				}
 				full := contractid.ErrorID(module, id)
-				if strings.HasPrefix(id, "COMMON_") || item["exposure"] == "internal" {
-					a.ErrorUsedBy[full] = refsFromFiles(a.ProtocolFiles)
+				if item["kind"] == "internal" {
+					target, _ := item["maps_to"].(string)
+					internalTargets[full] = target
+				} else {
+					a.ErrorUsedBy[full] = usage[full]
 				}
 				a.ErrorFiles[relFile] = append(a.ErrorFiles[relFile], full)
 			}
+		}
+		for full, target := range internalTargets {
+			a.ErrorUsedBy[full] = usage[target]
 		}
 	}
 	eventTarget, err := resolveTarget(root, "cap.events")
@@ -663,7 +677,7 @@ func syncErrorUsedBy(path, itemValue string, refs []i18nusage.Ref) (bool, error)
 			block := renderUseRefsBlock(refs)
 			if usedAt >= 0 {
 				valueEnd := usedAt + 1
-				for valueEnd < end && (strings.HasPrefix(lines[valueEnd], "      ") || strings.TrimSpace(lines[valueEnd]) == "") {
+				for valueEnd < end && strings.HasPrefix(lines[valueEnd], "      ") {
 					valueEnd++
 				}
 				next := append([]string{}, lines[:usedAt]...)
@@ -674,9 +688,13 @@ func syncErrorUsedBy(path, itemValue string, refs []i18nusage.Ref) (bool, error)
 				}
 				lines = next
 			} else {
-				next := append([]string{}, lines[:end]...)
+				insertAt := end
+				for insertAt > i+1 && strings.TrimSpace(lines[insertAt-1]) == "" {
+					insertAt--
+				}
+				next := append([]string{}, lines[:insertAt]...)
 				next = append(next, block...)
-				next = append(next, lines[end:]...)
+				next = append(next, lines[insertAt:]...)
 				lines = next
 			}
 			return true, os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o644)
@@ -1860,6 +1878,68 @@ func flowRuleImplSteps(operationID, ruleID string, rulesByStep map[string]map[st
 	seen[operationID] = true
 	out := append([]string(nil), rulesByStep[operationID][ruleID]...)
 	sort.Strings(out)
+	return out
+}
+
+// pageErrorUsedBy 返回错误 → 引用它的页面契约文件与次数。
+func pageErrorUsedBy(root string) map[string]map[string]int {
+	dir, pattern := "contracts/features/pages", "*.yaml"
+	if target, err := resolveTarget(root, "feature.pages"); err == nil {
+		dir, pattern = target.dir, target.glob
+	}
+	out := map[string]map[string]int{}
+	for _, file := range glob(root, filepath.Join(dir, pattern)) {
+		doc, err := loadYAML(file)
+		if err != nil {
+			continue
+		}
+		pageID, _ := doc["id"].(string)
+		if pageID == "" {
+			continue
+		}
+		actions, _ := asMap(doc["actions"])
+		for _, rawAction := range actions {
+			action, _ := asMap(rawAction)
+			for _, rawStep := range asList(action["steps"]) {
+				step, _ := asMap(rawStep)
+				for _, rawErr := range asList(step["errors"]) {
+					entry, _ := asMap(rawErr)
+					code := stringValue(entry["error"])
+					if code == "" {
+						continue
+					}
+					if out[code] == nil {
+						out[code] = map[string]int{}
+					}
+					out[code][pageID]++
+				}
+			}
+		}
+	}
+	return out
+}
+
+// errorCodeSet 返回 protocol 中登记了 biz_code/status 的 wire 错误。
+func errorCodeSet(root string) map[string]bool {
+	out := map[string]bool{}
+	doc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http_conventions.yaml"))
+	if err != nil {
+		return out
+	}
+	errorCodes, _ := asMap(doc["error_codes"])
+	codes, _ := asMap(errorCodes["codes"])
+	for full := range codes {
+		out[full] = true
+	}
+	return out
+}
+
+func refsFromCountMap(counts map[string]int) []i18nusage.Ref {
+	out := make([]i18nusage.Ref, 0, len(counts))
+	for id, count := range counts {
+		out = append(out, i18nusage.Ref{ID: id, Count: count})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out
 }
 

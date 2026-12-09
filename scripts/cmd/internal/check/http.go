@@ -1494,7 +1494,7 @@ func (c *Checker) checkHTTPErrors(rel, method, path string, op map[string]any, t
 			short := errorCodeName(codeID)
 			if !c.errorCodes()[short] {
 				if c.errorIsInternal(codeID) {
-					c.rulef("error-exposure", "%s %s %s: internal error %s must not be returned over HTTP", rel, method, path, codeID)
+					c.rulef("error-kind", "%s %s %s: internal error %s must not be returned over HTTP", rel, method, path, codeID)
 				} else {
 					c.rulef("http-errors", "%s %s %s: unknown error %s", rel, method, path, codeID)
 				}

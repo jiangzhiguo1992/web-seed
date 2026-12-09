@@ -36,7 +36,7 @@
 | `platform.architecture.placement.yaml` | 代码落点：应用目录与目录级反向白名单 |
 | `platform.architecture.components.yaml` | ui-kit 实际组件清单；与 ui-kit 导出精确一致（落点 `platform/architecture/components.yaml`） |
 | `platform.http_conventions.yaml` | HTTP 信封、分页、header、状态码与平台组件 |
-| `platform.errors.yaml` | 错误码文件（单 `errors` 列表 + `exposure: wire\|internal`；全局约定 + 分域错误；code 映射在 `platform.http_conventions.error_codes`） |
+| `platform.errors.yaml` | 错误码文件（单 `errors` 列表 + `kind: wire\|internal`；全局约定 + 分域错误；code 映射在 `platform.http_conventions.error_codes`） |
 | `platform.security.permissions.yaml` | 权限点 |
 | `platform.security.roles.yaml` | 角色与权限映射 |
 | `platform.security.auth_policy.yaml` | JWT、token 表哈希、MFA 与密码策略 |

@@ -535,7 +535,7 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 		}
 		if code, _ := m["on_violation"].(string); code != "" {
 			if c.errorIsInternal(code) {
-				c.rulef("error-exposure", "%s: constraints[%d] (%s): internal error %s must not be a constraint mapping", rel, i, name, code)
+				c.rulef("error-kind", "%s: constraints[%d] (%s): internal error %s must not be a constraint mapping", rel, i, name, code)
 			} else if errs := c.errorCodes(); len(errs) > 0 && !c.errorCodeDeclared(code) {
 				c.rulef("constraint-fields", "%s: constraints[%d] (%s): unknown error code %s", rel, i, name, code)
 			}

@@ -298,7 +298,7 @@ func (c *Checker) checkQueries(schema *Schema) {
 func (c *Checker) checkQueryErrors(q *queryInfo) {
 	for _, code := range q.Errors {
 		if c.errorIsInternal(code) {
-			c.rulef("error-exposure", "%s: query %s must not reference internal error %s", q.File, q.ID, code)
+			c.rulef("error-kind", "%s: query %s must not reference internal error %s", q.File, q.ID, code)
 			continue
 		}
 		if !c.errorCodeDeclared(code) {

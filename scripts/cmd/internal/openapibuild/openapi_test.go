@@ -446,7 +446,7 @@ paths:
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
-  - { id: X, exposure: wire, i18n: platform.i18n.x.x, used_by: [] }
+  - { id: X, kind: wire, i18n: platform.i18n.x.x, used_by: [] }
 `)
 	for _, dir := range []string{"contracts/capabilities/services", "contracts/data/entities"} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
@@ -863,7 +863,7 @@ paths:
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
-  - { id: X, exposure: wire, i18n: platform.i18n.x.x, used_by: [] }
+  - { id: X, kind: wire, i18n: platform.i18n.x.x, used_by: [] }
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/b.yaml", `id: "cap.protocols.http.b"
 mount:
@@ -1001,7 +1001,7 @@ services: []
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
-  - { id: X, exposure: wire, i18n: platform.i18n.x.x, used_by: [] }
+  - { id: X, kind: wire, i18n: platform.i18n.x.x, used_by: [] }
 `)
 	for _, dir := range []string{"contracts/data/enums", "contracts/data/entities"} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
@@ -1093,7 +1093,7 @@ enums: []
 `)
 	writeFixture(t, root, "contracts/platform/errors/account.yaml", `id: platform.errors.account
 errors:
-  - { id: ACCOUNT_NUMBER_TAKEN, exposure: wire, i18n: platform.i18n.account.number_taken, used_by: [] }
+  - { id: ACCOUNT_NUMBER_TAKEN, kind: wire, i18n: platform.i18n.account.number_taken, used_by: [] }
 `)
 	if err := os.MkdirAll(filepath.Join(root, "contracts/data/entities"), 0o755); err != nil {
 		t.Fatal(err)

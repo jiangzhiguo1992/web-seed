@@ -3013,7 +3013,7 @@ func (c *Checker) checkPageOperationsStep(where string, step pageStepInfo, pi *p
 			c.rulef("page-lifecycle", "%s: error %s is not in operation %s error closure", where, entry.Code, operation)
 		}
 		if c.errorIsInternal(entry.Code) {
-			c.rulef("error-exposure", "%s: error %s is internal and must not be shown by a page", where, entry.Code)
+			c.rulef("error-kind", "%s: error %s is internal and must not be shown by a page", where, entry.Code)
 		} else if !c.errorCodeDeclared(entry.Code) {
 			c.rulef("page-lifecycle", "%s: error %s is not declared in platform.errors", where, entry.Code)
 		}
@@ -3904,7 +3904,7 @@ func (c *Checker) checkPageActionCallStep(where string, step pageStepInfo, pi *p
 			c.rulef("page-action-call", "%s: error %s is not in %s error closure", where, entry.Code, step.Action)
 		}
 		if c.errorIsInternal(entry.Code) {
-			c.rulef("error-exposure", "%s: error %s is internal and must not be shown by a page", where, entry.Code)
+			c.rulef("error-kind", "%s: error %s is internal and must not be shown by a page", where, entry.Code)
 		} else if !c.errorCodeDeclared(entry.Code) {
 			c.rulef("page-action-call", "%s: error %s is not declared in platform.errors", where, entry.Code)
 		}

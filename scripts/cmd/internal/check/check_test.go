@@ -3896,7 +3896,7 @@ func TestQueryErrors(t *testing.T) {
 	c.internalErrSet = map[string]bool{"INFRA_X": true}
 	q.Errors = []string{"platform.errors.x.INFRA_X"}
 	c.checkQueryErrors(q)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[error-exposure]") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[error-kind]") {
 		t.Fatalf("internal query error not reported: %v", c.errs)
 	}
 }

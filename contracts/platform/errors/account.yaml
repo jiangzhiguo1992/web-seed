@@ -10,142 +10,271 @@ do_not:
 
 errors:
   - id: ACCOUNT_NOT_FOUND
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.not_found
     used_by:
       - { id: cap.protocols.http.account, count: 5 }
+      - { id: cap.services.account, count: 5 }
+      - { id: feature.flows.account, count: 10 }
+      - { id: feature.pages.account_delete_confirm, count: 1 }
+      - { id: feature.pages.account_detail, count: 6 }
+      - { id: feature.pages.account_list, count: 2 }
+      - { id: feature.pages.account_security, count: 1 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: ACCOUNT_NUMBER_TAKEN
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.number_taken
     used_by:
       - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.services.account, count: 2 }
+      - { id: data.queries.account, count: 1 }
+      - { id: feature.flows.account, count: 2 }
+      - { id: feature.pages.account_create, count: 1 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: ACCOUNT_NUMBER_INVALID
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.number_invalid
     used_by:
       - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.services.account, count: 1 }
+      - { id: feature.flows.account, count: 3 }
+      - { id: feature.pages.account_create, count: 1 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: ACCOUNT_NICKNAME_INVALID
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.nickname_invalid
     used_by:
       - { id: cap.protocols.http.account, count: 2 }
+      - { id: cap.services.account, count: 2 }
+      - { id: feature.flows.account, count: 7 }
+      - { id: feature.pages.account_create, count: 1 }
+      - { id: feature.pages.account_detail, count: 1 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: ACCOUNT_SUSPENDED
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.suspended
     used_by:
       - { id: cap.protocols.http.auth, count: 4 }
+      - { id: cap.services.auth, count: 5 }
+      - { id: feature.flows.auth, count: 8 }
+      - { id: feature.pages.account_security, count: 3 }
+      - { id: feature.pages.login, count: 1 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: ACCOUNT_ILLEGAL_TRANSITION
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.illegal_transition
     used_by:
+      - { id: cap.lifecycles.auth_contact, count: 4 }
+      - { id: cap.lifecycles.auth_pwd, count: 3 }
       - { id: cap.protocols.http.account, count: 3 }
       - { id: cap.protocols.http.auth, count: 4 }
+      - { id: cap.services.account, count: 6 }
+      - { id: cap.services.auth, count: 11 }
+      - { id: cap.services.verification, count: 2 }
+      - { id: data.queries.account, count: 2 }
+      - { id: data.tables.account, count: 1 }
+      - { id: feature.flows.account, count: 5 }
+      - { id: feature.flows.auth, count: 5 }
+      - { id: feature.pages.account_delete_confirm, count: 1 }
+      - { id: feature.pages.account_detail, count: 3 }
+      - { id: feature.pages.account_list, count: 2 }
+      - { id: feature.pages.account_security, count: 3 }
+      - { id: feature.pages.login, count: 1 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: ACCOUNT_ALREADY_DELETED
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.already_deleted
     used_by:
+      - { id: cap.lifecycles.auth_contact, count: 1 }
+      - { id: cap.lifecycles.auth_pwd, count: 1 }
       - { id: cap.protocols.http.account, count: 4 }
       - { id: cap.protocols.http.auth, count: 3 }
+      - { id: cap.services.account, count: 5 }
+      - { id: cap.services.auth, count: 8 }
+      - { id: feature.flows.account, count: 8 }
+      - { id: feature.flows.auth, count: 6 }
+      - { id: feature.pages.account_delete_confirm, count: 1 }
+      - { id: feature.pages.account_detail, count: 4 }
+      - { id: feature.pages.account_list, count: 2 }
+      - { id: feature.pages.account_security, count: 3 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: ACCOUNT_NOTIFIER_UNAVAILABLE
-    exposure: internal
+    kind: internal
     log_level: error
     message: "Account deletion notifier unavailable"
     maps_to: platform.errors.common.COMMON_UNAVAILABLE
     used_by:
-      - { id: cap.protocols.http.account, count: 1 }
-      - { id: cap.protocols.http.attachment, count: 1 }
-      - { id: cap.protocols.http.auth, count: 1 }
-      - { id: cap.protocols.http.dictionary, count: 1 }
-      - { id: cap.protocols.http.unit, count: 1 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: AUTH_INVALID_CREDENTIALS
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.auth.invalid_credentials
     used_by:
       - { id: cap.protocols.http.auth, count: 2 }
+      - { id: cap.services.auth, count: 7 }
+      - { id: data.queries.auth, count: 1 }
+      - { id: feature.flows.auth, count: 5 }
+      - { id: feature.pages.account_security, count: 1 }
+      - { id: feature.pages.login, count: 1 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: AUTH_LOCKED
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.auth.locked
     used_by:
       - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.services.auth, count: 4 }
+      - { id: data.entities.auth_pwd, count: 1 }
+      - { id: feature.flows.auth, count: 2 }
+      - { id: feature.pages.login, count: 1 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: AUTH_USERNAME_TAKEN
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.auth.username_taken
     used_by:
       - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.services.auth, count: 1 }
+      - { id: data.queries.auth, count: 1 }
+      - { id: feature.flows.auth, count: 1 }
+      - { id: feature.pages.account_security, count: 1 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: AUTH_PHONE_TAKEN
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.auth.phone_taken
     used_by:
       - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.services.auth, count: 2 }
+      - { id: data.queries.auth, count: 1 }
+      - { id: feature.flows.auth, count: 1 }
+      - { id: feature.pages.account_security, count: 1 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: AUTH_EMAIL_TAKEN
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.auth.email_taken
     used_by:
       - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.services.auth, count: 2 }
+      - { id: data.queries.auth, count: 1 }
+      - { id: feature.flows.auth, count: 1 }
+      - { id: feature.pages.account_security, count: 1 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: AUTH_PHONE_INVALID
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.auth.phone_invalid
     used_by:
       - { id: cap.protocols.http.auth, count: 3 }
+      - { id: cap.services.auth, count: 2 }
+      - { id: cap.services.verification, count: 4 }
+      - { id: data.queries.auth, count: 1 }
+      - { id: feature.flows.auth, count: 6 }
+      - { id: feature.pages.account_security, count: 1 }
+      - { id: feature.pages.login, count: 2 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: AUTH_EMAIL_INVALID
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.auth.email_invalid
     used_by:
       - { id: cap.protocols.http.auth, count: 4 }
+      - { id: cap.services.auth, count: 7 }
+      - { id: cap.services.verification, count: 4 }
+      - { id: data.entities.auth_email, count: 1 }
+      - { id: data.queries.auth, count: 2 }
+      - { id: data.tables.auth_email, count: 1 }
+      - { id: feature.flows.auth, count: 7 }
+      - { id: feature.pages.account_security, count: 1 }
+      - { id: feature.pages.login, count: 3 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: AUTH_WEAK_PASSWORD
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.auth.weak_password
     used_by:
       - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.services.auth, count: 2 }
+      - { id: feature.flows.auth, count: 3 }
+      - { id: feature.pages.account_security, count: 1 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: AUTH_VERIFICATION_INVALID
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.auth.verification_invalid
     used_by:
+      - { id: cap.lifecycles.verification, count: 4 }
       - { id: cap.protocols.http.auth, count: 2 }
+      - { id: cap.services.verification, count: 13 }
+      - { id: data.queries.verification, count: 1 }
+      - { id: feature.flows.auth, count: 5 }
+      - { id: feature.pages.login, count: 2 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: AUTH_VERIFICATION_EXPIRED
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.auth.verification_expired
     used_by:
       - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.services.verification, count: 2 }
+      - { id: feature.flows.auth, count: 2 }
+      - { id: feature.pages.login, count: 1 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.auth.verification_attempts_exceeded
     used_by:
       - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.services.verification, count: 2 }
+      - { id: feature.flows.auth, count: 2 }
+      - { id: feature.pages.login, count: 1 }
+      - { id: platform.http_conventions, count: 1 }
 
 
   - id: AUTH_VERIFICATION_TARGET_INVALID
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.auth.verification_target_invalid
     used_by:
       - { id: cap.protocols.http.auth, count: 5 }
+      - { id: cap.services.auth, count: 5 }
+      - { id: cap.services.verification, count: 8 }
+      - { id: data.queries.auth, count: 1 }
+      - { id: data.queries.verification, count: 1 }
+      - { id: data.tables.verification_body, count: 1 }
+      - { id: feature.flows.auth, count: 11 }
+      - { id: feature.pages.account_security, count: 3 }
+      - { id: feature.pages.login, count: 2 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: AUTH_TOKEN_INVALID
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.auth.token_invalid
     used_by:
+      - { id: cap.lifecycles.token, count: 1 }
       - { id: cap.protocols.http.auth, count: 4 }
+      - { id: cap.services.auth, count: 1 }
+      - { id: cap.services.token, count: 10 }
+      - { id: data.queries.token, count: 1 }
+      - { id: feature.flows.auth, count: 5 }
+      - { id: feature.pages.current_account, count: 3 }
+      - { id: feature.pages.login, count: 1 }
+      - { id: platform.http_conventions, count: 1 }
 
   - id: AUTH_TOKEN_EXPIRED
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.auth.token_expired
     used_by:
       - { id: cap.protocols.http.auth, count: 2 }
+      - { id: cap.services.token, count: 2 }
+      - { id: feature.flows.auth, count: 2 }
+      - { id: feature.pages.current_account, count: 2 }
+      - { id: platform.http_conventions, count: 1 }

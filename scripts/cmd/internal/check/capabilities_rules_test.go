@@ -775,7 +775,7 @@ shared:
 	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
 module: common
 errors:
-  - { id: COMMON_INTERNAL, exposure: wire, i18n: platform.i18n.common.internal, used_by: [] }
+  - { id: COMMON_INTERNAL, kind: wire, i18n: platform.i18n.common.internal, used_by: [] }
 `)
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}

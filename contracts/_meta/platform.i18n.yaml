@@ -115,17 +115,16 @@ fields:
         min_items: 1
         generated: true
         write: forbidden
-        description: "引用该文案的错误契约文件 ID 与次数；由 gen-i18n-usage 写入"
+        description: "引用该文案的契约文件头 ID 与次数；scenarios 不参与统计；由 gen-i18n-usage 写入"
         item_fields:
-          - { name: id, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*$', description: "引用契约的文件 ID" }
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$', description: "引用契约的文件头 ID" }
           - { name: count, type: _types.basics.integer.32, required: true, min: 1, description: "该契约内的引用次数" }
 
 rules:
-  - { id: i18n-file-placement, text: "_base.yaml 只写 default_locale/locales/fallback/formats；业务文件必须写 owner_module 与 strings（可为空）；文件 stem 必须等于 strings[].used_by 中唯一的 platform.errors.<stem>", implemented_by: [ i18n-file-placement ] }
+  - { id: i18n-file-placement, text: "_base.yaml 只写 default_locale/locales/fallback/formats；业务文件必须写 owner_module 与 strings（可为空）", implemented_by: [ i18n-file-placement ] }
   - { id: i18n-file-registry, text: "非 _base 文案文件 stem 必须与 platform.registry.modules 一一对应，不能多也不能少", implemented_by: [ i18n-file-registry ] }
   - { id: i18n-owner-module, text: "每个非 _base 文案文件的 owner_module 必须在 platform.registry.modules 中登记", implemented_by: [ i18n-owner-module ] }
   - { id: i18n-refs, text: "default_locale/fallback 必须在 locales；project.defaults.locale 必须等于 default_locale；project.defaults.locales 与 locales 集合一致；apps/web/admin/src/shared/locales/<locale>.json 必须存在", implemented_by: [ i18n-refs ] }
-  - { id: i18n-owner, text: "strings 只能被 platform.errors.* 契约引用；其他契约不得直接引用错误文案", implemented_by: [ i18n-owner ] }
   - { id: i18n-catalog, text: "strings 的全路径 ID platform.i18n.<file>.<id> 全局唯一；texts 必须覆盖 locales，locale 不重复且不越界，text 非空；每条 text 的 {param} 集合必须等于 params[].name 集合；params[].kind 必须与 formats[].kind 的枚举一致；string/boolean 不得声明 format；其他 kind 必须引用同 kind 的格式", implemented_by: [ i18n-catalog ] }
-  - { id: i18n-used-by, text: "strings[].used_by 必须等于 contracts 目录内引用 platform.i18n.<file>.<id> 的契约文件 ID 与次数；min_items=1；由 gen-i18n-usage 写入", implemented_by: [ i18n-used-by ] }
+  - { id: i18n-used-by, text: "strings[].used_by 必须等于 contracts 目录内引用 platform.i18n.<file>.<id> 的契约文件 ID 与次数；scenarios 不参与统计；min_items=1；由 gen-i18n-usage 写入", implemented_by: [ i18n-used-by ] }
   - { id: i18n-formats, text: "formats[].name 全局唯一；locales 必须覆盖 locales；date/time/datetime 必须有 pattern 且只能使用声明的 token，不得声明 number 字段；number 必须声明 style/min_fraction_digits/max_fraction_digits/rounding，不得声明 pattern，且 min_fraction_digits 必须小于等于 max_fraction_digits", implemented_by: [ i18n-formats ] }

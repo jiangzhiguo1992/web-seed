@@ -12,13 +12,13 @@ import (
 
 func wireError(id, i18n string) map[string]any {
 	return map[string]any{
-		"id": id, "exposure": "wire", "i18n": i18n, "used_by": []any{},
+		"id": id, "kind": "wire", "i18n": i18n, "used_by": []any{},
 	}
 }
 
 func internalError(id, mapsTo string) map[string]any {
 	return map[string]any{
-		"id": id, "exposure": "internal",
+		"id": id, "kind": "internal",
 		"log_level": "error", "message": "x", "maps_to": mapsTo,
 	}
 }
@@ -104,9 +104,9 @@ stability: stable
 do_not: []
 owner_module: platform.registry.modules.common
 errors:
-  - { id: COMMON_INTERNAL, exposure: wire, i18n: platform.i18n.common.internal }
-  - { id: COMMON_INTERNAL, exposure: wire, i18n: platform.i18n.common.internal }
-  - { id: WRONG_INTERNAL, exposure: wire, i18n: platform.i18n.common.wrong_internal, used_by: [] }
+  - { id: COMMON_INTERNAL, kind: wire, i18n: platform.i18n.common.internal }
+  - { id: COMMON_INTERNAL, kind: wire, i18n: platform.i18n.common.internal }
+  - { id: WRONG_INTERNAL, kind: wire, i18n: platform.i18n.common.wrong_internal, used_by: [] }
 `)
 	writeCapFile(t, root, "contracts/platform/errors/account.yaml", `id: platform.errors.account
 summary: "x"
@@ -115,8 +115,8 @@ stability: stable
 do_not: []
 owner_module: platform.registry.modules.account
 errors:
-  - { id: ACCOUNT_X, exposure: wire, i18n: platform.i18n.account.x, used_by: [] }
-  - { id: ACCOUNT_Y, exposure: internal, log_level: error, message: "x", maps_to: platform.errors.common.COMMON_MISSING }
+  - { id: ACCOUNT_X, kind: wire, i18n: platform.i18n.account.x, used_by: [] }
+  - { id: ACCOUNT_Y, kind: internal, log_level: error, message: "x", maps_to: platform.errors.common.COMMON_MISSING }
 `)
 	writeErrorModules(t, root, "system", "audit", "notification")
 	writeCapFile(t, root, "contracts/platform/registry.yaml", `id: platform.registry
@@ -161,7 +161,7 @@ func TestErrorOwnerModule(t *testing.T) {
 }
 
 func TestErrorMapsTo(t *testing.T) {
-	c := &Checker{errCodeSet: map[string]bool{"COMMON_UNAVAILABLE": true, "ACCOUNT_NOT_FOUND": true}, wireErrSet: map[string]bool{"platform.errors.account.ACCOUNT_NOT_FOUND": true, "platform.errors.common.COMMON_UNAVAILABLE": true}}
+	c := &Checker{errCodeSet: map[string]bool{"COMMON_UNAVAILABLE": true, "ACCOUNT_NOT_FOUND": true}, wireErrSet: map[string]bool{"platform.errors.account.ACCOUNT_NOT_FOUND": true, "platform.errors.common.COMMON_UNAVAILABLE": true}, errorStatus: map[string]int{"COMMON_UNAVAILABLE": 503, "ACCOUNT_NOT_FOUND": 404}}
 	c.checkMapsTo("INFRA_X", "platform.errors.account.ACCOUNT_NOT_FOUND")
 	if len(c.errs) != 0 {
 		t.Fatalf("non-common wire maps_to reported: %v", c.errs)
@@ -171,6 +171,11 @@ func TestErrorMapsTo(t *testing.T) {
 		t.Fatalf("valid maps_to reported: %v", c.errs)
 	}
 	c.checkMapsTo("INFRA_X", "platform.errors.account.MISSING")
+	mustContainRule(t, c.errs, "error-maps-to")
+	c.errs = nil
+	c.wireErrSet["platform.errors.account.FRONTEND"] = true
+	c.errCodeSet["FRONTEND"] = true
+	c.checkMapsTo("INFRA_X", "platform.errors.account.FRONTEND")
 	mustContainRule(t, c.errs, "error-maps-to")
 	c.errs = nil
 	c.checkInternalFallback("platform.errors.account.ACCOUNT_NOT_FOUND")
@@ -185,7 +190,7 @@ func TestErrorMapsTo(t *testing.T) {
 func TestErrorExposure(t *testing.T) {
 	c := &Checker{internalErrSet: map[string]bool{"INFRA_X": true}, errCodeSet: map[string]bool{}}
 	c.checkQueryErrors(&queryInfo{File: "x.yaml", ID: "data.queries.x.queries.q", Errors: []string{"platform.errors.system.INFRA_X"}})
-	mustContainRule(t, c.errs, "error-exposure")
+	mustContainRule(t, c.errs, "error-kind")
 }
 
 func TestErrorReachable(t *testing.T) {
@@ -193,6 +198,7 @@ func TestErrorReachable(t *testing.T) {
 		errCodeSet:     map[string]bool{"ACCOUNT_X": true, "COMMON_INTERNAL": true},
 		internalErrSet: map[string]bool{},
 		httpOps:        map[string]httpOpInfo{},
+		errorStatus:    map[string]int{"ACCOUNT_X": 500},
 		errorUsedBy: map[string][]i18nusage.Ref{
 			"platform.errors.account.ACCOUNT_X":      {},
 			"platform.errors.common.COMMON_INTERNAL": {},
@@ -211,6 +217,7 @@ func TestErrorUsedByOperations(t *testing.T) {
 	file := "cap.protocols.http.account"
 	c := &Checker{
 		errCodeSet:  map[string]bool{"ACCOUNT_X": true},
+		errorStatus: map[string]int{"ACCOUNT_X": 500},
 		httpOps:     map[string]httpOpInfo{"op": {FileID: file, StatusErrors: map[int]map[string]bool{500: {"platform.errors.account.ACCOUNT_X": true}}}},
 		errorUsedBy: map[string][]i18nusage.Ref{},
 	}
@@ -228,7 +235,8 @@ func TestErrorUsedByCount(t *testing.T) {
 	errID := "platform.errors.account.ACCOUNT_X"
 	file := "cap.protocols.http.account"
 	c := &Checker{
-		errCodeSet: map[string]bool{"ACCOUNT_X": true},
+		errCodeSet:  map[string]bool{"ACCOUNT_X": true},
+		errorStatus: map[string]int{"ACCOUNT_X": 409},
 		httpOps: map[string]httpOpInfo{"op": {FileID: file, StatusErrors: map[int]map[string]bool{
 			409: {errID: true},
 			422: {errID: true},
@@ -266,9 +274,13 @@ func TestErrorUsedByInternalFiles(t *testing.T) {
 	internal := "platform.errors.system.INFRA_DB_UNAVAILABLE"
 	c := &Checker{
 		httpFiles: files,
+		errorUsedBy: map[string][]i18nusage.Ref{"platform.errors.common.COMMON_UNAVAILABLE": {
+			{ID: "cap.protocols.http.account", Count: 1},
+		}},
 		internalErrUsedBy: map[string][]i18nusage.Ref{internal: {
 			{ID: "cap.protocols.http.account", Count: 1},
 		}},
+		errorMapsTo: map[string]string{"INFRA_DB_UNAVAILABLE": "platform.errors.common.COMMON_UNAVAILABLE"},
 	}
 	c.checkErrorUsedBy()
 	if len(c.errs) != 0 {
@@ -276,10 +288,53 @@ func TestErrorUsedByInternalFiles(t *testing.T) {
 	}
 }
 
+func TestErrorUsedByInternalFollowsTarget(t *testing.T) {
+	file := "cap.protocols.http.account"
+	target := "platform.errors.account.ACCOUNT_X"
+	internal := "platform.errors.system.INFRA_DB_UNAVAILABLE"
+	c := &Checker{
+		httpOps:           map[string]httpOpInfo{"op": {FileID: file, StatusErrors: map[int]map[string]bool{500: {target: true}}}},
+		errorStatus:       map[string]int{"ACCOUNT_X": 500},
+		errorUsedBy:       map[string][]i18nusage.Ref{target: {{ID: file, Count: 1}}},
+		internalErrUsedBy: map[string][]i18nusage.Ref{internal: {{ID: file, Count: 1}}},
+		errorMapsTo:       map[string]string{"INFRA_DB_UNAVAILABLE": target},
+	}
+	c.checkErrorUsedBy()
+	if len(c.errs) != 0 {
+		t.Fatalf("internal target files reported: %v", c.errs)
+	}
+	c.errs = nil
+	c.internalErrUsedBy[internal] = []i18nusage.Ref{{ID: "cap.protocols.http.auth", Count: 1}}
+	c.checkErrorUsedBy()
+	mustContainRule(t, c.errs, "error-used-by")
+}
+
+func TestErrorUsedByFrontendPage(t *testing.T) {
+	pageID := "feature.pages.frontend"
+	frontend := "platform.errors.common.FRONTEND_INVALID"
+	c := &Checker{
+		pages: map[string]*pageInfo{pageID: {
+			ID: pageID,
+			Actions: map[string]pageActionInfo{"submit": {Steps: []pageStepInfo{{
+				Errors: []pageErrorInfo{{Code: frontend}},
+			}}}},
+		}},
+		errorUsedBy: map[string][]i18nusage.Ref{frontend: {{ID: pageID, Count: 1}}},
+	}
+	c.checkErrorUsedBy()
+	if len(c.errs) != 0 {
+		t.Fatalf("frontend page used_by reported: %v", c.errs)
+	}
+	c.errs = nil
+	c.errorUsedBy[frontend] = []i18nusage.Ref{{ID: "feature.pages.other", Count: 1}}
+	c.checkErrorUsedBy()
+	mustContainRule(t, c.errs, "error-used-by")
+}
+
 func TestErrorEntryVariant(t *testing.T) {
 	c := &Checker{}
 	c.checkErrorEntryVariant("x.yaml", 0, map[string]any{
-		"id": "X", "exposure": "wire", "i18n": "platform.i18n.account.x", "message": "x",
+		"id": "X", "kind": "wire", "i18n": "platform.i18n.account.x", "message": "x",
 	})
 	got := strings.Join(c.errs, "\n")
 	if !strings.Contains(got, "[error-entry-variant]") || !strings.Contains(got, "wire entry must not declare message") {
@@ -287,13 +342,13 @@ func TestErrorEntryVariant(t *testing.T) {
 	}
 	c.errs = nil
 	c.checkErrorEntryVariant("x.yaml", 0, map[string]any{
-		"id": "Y", "exposure": "internal", "log_level": "error", "message": "x",
+		"id": "Y", "kind": "internal", "log_level": "error", "message": "x",
 		"maps_to": "platform.errors.common.COMMON_INTERNAL", "i18n": "platform.i18n.account.y",
 	})
 	mustContainRule(t, c.errs, "error-entry-variant")
 	c.errs = nil
 	c.checkErrorEntryVariant("x.yaml", 0, map[string]any{
-		"id": "Z", "exposure": "wire", "i18n": "platform.i18n.account.z", "used_by": []any{},
+		"id": "Z", "kind": "wire", "i18n": "platform.i18n.account.z", "used_by": []any{},
 	})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid wire variant reported: %v", c.errs)
@@ -316,8 +371,15 @@ func TestErrorCodeMapping(t *testing.T) {
 		t.Fatalf("valid mapping reported: %v", c.errs)
 	}
 	c.errs = nil
-	c.checkErrorCodeMapping(policy, map[string]string{"platform.errors.account.ACCOUNT_MISSING": "account"}, nil)
+	c.checkErrorCodeMapping(policy, map[string]string{"platform.errors.account.ACCOUNT_X": "account", "platform.errors.account.ACCOUNT_FRONTEND": "account"}, nil)
+	if len(c.errs) != 0 {
+		t.Fatalf("unmapped frontend wire error rejected: %v", c.errs)
+	}
+	c.errs = nil
+	policy.ErrorCodes.Codes["platform.errors.account.ACCOUNT_UNKNOWN"] = openapispec.WireErrorCode{BizCode: 2002, Status: 500}
+	c.checkErrorCodeMapping(policy, wire, nil)
 	mustContainRule(t, c.errs, "error-code-mapping")
+	delete(policy.ErrorCodes.Codes, "platform.errors.account.ACCOUNT_UNKNOWN")
 
 	c.errs = nil
 	policy.ErrorCodes.Codes["platform.errors.account.ACCOUNT_X"] = openapispec.WireErrorCode{BizCode: 1999, Status: 500}
@@ -435,7 +497,7 @@ func TestErrorLocalesMulti(t *testing.T) {
 func TestPlatformErrorUsedByRequired(t *testing.T) {
 	c := &Checker{}
 	c.checkErrorEntryVariant("x.yaml", 0, map[string]any{
-		"id": "X", "exposure": "wire",
+		"id": "X", "kind": "wire",
 		"i18n": "platform.i18n.account.x",
 	})
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "wire entry requires used_by") {
@@ -454,7 +516,7 @@ stability: stable
 do_not: []
 owner_module: platform.registry.modules.common
 errors:
-  - { id: COMMON_INTERNAL, exposure: wire, i18n: platform.i18n.common.internal }
+  - { id: COMMON_INTERNAL, kind: wire, i18n: platform.i18n.common.internal }
 `)
 	writeCapFile(t, root, "contracts/platform/registry.yaml", `id: platform.registry
 modules:

@@ -480,7 +480,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				declaredErrorSources[item.Code][source] = true
 			}
 			if c.errorIsInternal(item.Code) {
-				c.rulef("error-exposure", "%s: step %s must not use internal error %s", rel, stepID, item.Code)
+				c.rulef("error-kind", "%s: step %s must not use internal error %s", rel, stepID, item.Code)
 			} else if !c.errorCodeDeclared(item.Code) {
 				c.rulef("service-ref", "%s: step %s unknown error %s", rel, stepID, item.Code)
 			}

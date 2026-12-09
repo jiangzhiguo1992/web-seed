@@ -132,7 +132,7 @@ func (c *Checker) checkI18n() {
 	c.checkI18nUsedBy("contracts/platform/i18n")
 }
 
-// checkI18nFilePlacement 约束 _base 与业务文件的字段，并校验文案归属到同名错误模块。
+// checkI18nFilePlacement 约束 _base 与业务文件的字段。
 func (c *Checker) checkI18nFilePlacement(rel, stem string, doc map[string]any) {
 	has := func(key string) bool { _, ok := doc[key]; return ok }
 	if stem == "_base" {
@@ -160,20 +160,7 @@ func (c *Checker) checkI18nFilePlacement(rel, stem string, doc map[string]any) {
 		c.rulef("schema.required", "%s: strings is required", rel)
 		return
 	}
-	stringsList := asList(doc["strings"])
-	wantOwner := "platform.errors." + stem
-	for i, raw := range stringsList {
-		item, _ := asMap(raw)
-		refs := asList(item["used_by"])
-		if len(refs) != 1 {
-			c.rulef("i18n-file-placement", "%s: strings[%d] (%s): used_by must contain exactly %s", rel, i, item["id"], wantOwner)
-			continue
-		}
-		ref, _ := asMap(refs[0])
-		if owner, _ := ref["id"].(string); owner != wantOwner {
-			c.rulef("i18n-file-placement", "%s: strings[%d] (%s): owner must be %s, got %s", rel, i, item["id"], wantOwner, owner)
-		}
-	}
+
 }
 
 // checkI18nOwnerModule 校验文案文件的 owner_module 已登记。
@@ -393,20 +380,8 @@ func (c *Checker) checkI18nString(rel string, i int, item map[string]any, locale
 	}
 }
 
-// checkI18nUsedBy 校验 strings[].used_by 与实际引用一致，并限制引用方只能是错误契约。
+// checkI18nUsedBy 校验 strings[].used_by 与 contracts 中的实际引用一致；scenarios 不参与统计。
 func (c *Checker) checkI18nUsedBy(rel string) {
-	usage, err := i18nusage.Scan(c.root)
-	if err != nil {
-		c.rulef("i18n-used-by", "%s: %v", rel, err)
-		return
-	}
-	for id, refs := range usage {
-		for _, ref := range refs {
-			if !strings.HasPrefix(ref.ID, "platform.errors.") {
-				c.rulef("i18n-owner", "%s: string %s is referenced by %s; only platform.errors contracts may reference i18n strings", rel, id, ref.ID)
-			}
-		}
-	}
 	drift, err := i18nusage.Check(c.root)
 	if err != nil {
 		c.rulef("i18n-used-by", "%s: %v", rel, err)

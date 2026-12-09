@@ -279,7 +279,7 @@ schema_version: 1
 stability: draft
 do_not: []
 strings:
-  - { id: yes, texts: [ { locale: zh-CN, text: "是" } ], used_by: [ { id: platform.errors.common, count: 1 } ] }
+  - { id: yes, texts: [ { locale: zh-CN, text: "是" } ], used_by: [ { id: platform.errors.common, count: 1 }, { id: feature.pages.x, count: 1 } ] }
 `)
 	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
 refs:
@@ -291,7 +291,9 @@ refs:
 `)
 	c := &Checker{root: root}
 	c.checkI18nUsedBy("contracts/platform/i18n")
-	mustContainRule(t, c.errs, "i18n-owner")
+	if len(c.errs) != 0 {
+		t.Fatalf("broad i18n reference reported: %v", c.errs)
+	}
 }
 
 func TestI18nUsedBy(t *testing.T) {
@@ -303,11 +305,13 @@ func TestI18nUsedBy(t *testing.T) {
 }
 
 func TestI18nFilePlacement(t *testing.T) {
-	errs := runI18n(t, strings.Replace(i18nBase, "id: platform.errors.common, count: 1", "id: platform.errors.other, count: 1", 1), i18nProject)
-	if !strings.Contains(strings.Join(errs, "\n"), "owner must be platform.errors.common") {
-		t.Fatalf("wrong owner not reported: %v", errs)
-	}
-	mustContainRule(t, errs, "i18n-file-placement")
+	c := &Checker{}
+	c.checkI18nFilePlacement("x.yaml", "common", map[string]any{
+		"owner_module": "platform.registry.modules.common",
+		"strings":      []any{},
+		"formats":      []any{},
+	})
+	mustContainRule(t, c.errs, "i18n-file-placement")
 }
 
 func TestI18nFormats(t *testing.T) {

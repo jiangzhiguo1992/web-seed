@@ -29,20 +29,35 @@ type Catalog struct {
 
 var refRe = regexp.MustCompile(`platform\.i18n\.([a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*)`)
 
-// Scan 返回 string id -> 引用契约列表（按 id 排序）。
+// ErrorRefRe 匹配 platform.errors 全路径错误 ID。
+var ErrorRefRe = regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*`)
+
+// Scan 返回 string id -> 引用契约列表（按 id 排序）；scenarios 不参与统计。
 func Scan(root string) (map[string][]Ref, error) {
+	return ScanReferences(root, refRe, []string{
+		filepath.Join(root, "contracts/platform/i18n"),
+		filepath.Join(root, "contracts/scenarios"),
+	})
+}
+
+// ScanReferences 扫描 contracts 下的 YAML 标量，按正则收集引用及契约文件头 ID。
+// _meta、generated、scenarios 与 skipDirs 指定的目录不参与统计。
+func ScanReferences(root string, re *regexp.Regexp, skipDirs []string) (map[string][]Ref, error) {
+	skip := map[string]bool{}
+	for _, dir := range skipDirs {
+		skip[filepath.Clean(dir)] = true
+	}
 	raw := map[string]map[string]int{}
-	i18nDir := filepath.Join(root, "contracts/platform/i18n")
 	err := filepath.WalkDir(filepath.Join(root, "contracts"), func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() {
 			switch d.Name() {
-			case "_meta", "generated":
+			case "_meta", "generated", "scenarios":
 				return fs.SkipDir
 			}
-			if filepath.Clean(path) == filepath.Clean(i18nDir) {
+			if skip[filepath.Clean(path)] {
 				return fs.SkipDir
 			}
 			return nil
@@ -63,12 +78,11 @@ func Scan(root string) (map[string][]Ref, error) {
 			return nil
 		}
 		walkScalars(&doc, func(s string) {
-			for _, match := range refRe.FindAllStringSubmatch(s, -1) {
-				key := strings.TrimRight(match[1], ".")
+			for _, match := range re.FindAllString(s, -1) {
+				key := strings.TrimRight(match, ".")
 				if key == "" {
 					continue
 				}
-				key = "platform.i18n." + key
 				if raw[key] == nil {
 					raw[key] = map[string]int{}
 				}

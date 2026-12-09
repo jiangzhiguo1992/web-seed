@@ -466,7 +466,7 @@ func loadErrorInfo(root string, policy openapispec.HTTPPolicy, catalog i18nusage
 			if code == "" {
 				continue
 			}
-			if exposure, _ := item["exposure"].(string); exposure != "wire" {
+			if kind, _ := item["kind"].(string); kind != "wire" {
 				continue
 			}
 			full := contractid.ErrorID(module, code)

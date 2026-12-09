@@ -16,7 +16,7 @@
 
 ## 决策
 
-**错误类型是数据模型的一个列表，`exposure` 是唯一分类字段；HTTP 映射归 protocol；文件 stem 即模块。**
+**错误类型是数据模型的一个列表，`kind` 是唯一分类字段；HTTP 映射归 protocol；文件 stem 即模块。**
 
 ### 1. 五个正交维度
 
@@ -24,7 +24,7 @@
 |---|---|
 | 身份 | `platform.errors.<module>.<CODE>`，全局唯一 |
 | 归属 | 一个模块一个文件；文件 stem = 模块；`owner_module` 必须在 `platform.registry.modules` |
-| 暴露 | `errors[].exposure: wire | internal` |
+| 类型 | `errors[].kind: wire | internal` |
 | 传输映射 | `platform.http_conventions.error_codes`：`codes.<module>.<CODE>` 的 `biz_code / status`；`internal_fallback` |
 | 呈现 | `feature.pages` 的 action step：`show / sources` |
 
@@ -33,24 +33,28 @@
 ```yaml
 errors:
   - id: ACCOUNT_NOT_FOUND
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.not_found
     used_by:
       - { id: cap.protocols.http.account, count: 1 }
   - id: ACCOUNT_NOTIFIER_UNAVAILABLE
-    exposure: internal
+    kind: internal
     log_level: error
     message: "Account deletion notifier unavailable"
     maps_to: platform.errors.common.COMMON_UNAVAILABLE
     used_by:
       - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }
 ```
 
-- `exposure: wire` 的条目必须写 `i18n` 与非空 `used_by`；wire 条目禁止 `log_level/message/maps_to`。
-- `exposure: internal` 的条目必须写 `log_level/message/maps_to/used_by`，且禁止 `i18n`。
-- `errors[].used_by` 是 `{ id, count }` 列表，由 `make gen-graph` 写回**引用该错误的协议契约文件**及次数；`COMMON_*` 与 `internal` 条目按全部协议文件计入，所有条目都必须非空。
-- 每个非 `COMMON_*` 的 wire 条目必须至少被一个 operation 返回；`COMMON_*` 是 HTTP 基线，按 status 注入。
-- `internal` 条目的 `maps_to` 必须指向任意已存在的全路径 wire 错误；`error_codes.internal_fallback` 仍必须是 common 模块的 `COMMON_*`。
+- `kind: wire` 是用户可见错误：包含后端协议错误与前端自产生错误，不保证都有 code；必须写 `i18n` 与非空 `used_by`，且禁止 `log_level/message/maps_to`。
+- `kind: internal` 的条目必须写 `log_level/message/maps_to/used_by`，且禁止 `i18n`。
+- `errors[].used_by` 是 `{ id, count }` 列表，由 `make gen-graph` 扫描 contracts 下所有引用该错误的契约文件头 ID 及次数写回（scenarios 不参与统计）；`internal` 条目的 `used_by` 跟随其 `maps_to` 目标的 `used_by`，所有条目都必须非空。
+- 带 code 的非 `COMMON_*` wire 条目必须至少被一个 operation 返回；`COMMON_*` 是 HTTP 基线，按 status 注入；前端自产生的无 code wire 错误不参与可达性校验。
+- `internal` 条目的 `maps_to` 必须指向已存在且带 code 映射的全路径 wire 错误；`error_codes.internal_fallback` 仍必须是 common 模块的 `COMMON_*`。
 - `internal` 条目禁止被 operation / flow / page / scenario 引用。
 - 未声明的内部错误统一走 `error_codes.internal_fallback`（默认 `platform.errors.common.COMMON_INTERNAL`）。
 
@@ -88,16 +92,16 @@ error_codes:
 
 - `success_code` 复用 `envelope.success_code`，不重复定义。
 - `platform.errors` 只描述错误身份与暴露面；`biz_code/status` 是 HTTP 传输事实，由 protocol 拥有。
-- checker 双向对账：wire 条目 ↔ `error_codes.codes`，biz_code 落在所属模块区间且全局唯一，status 必须出现在 `mapping_rules`；每个 `ranges` 模块至少有一个 wire 错误。
+- checker 对账：带 code 的 wire 条目必须在 `error_codes.codes` 中，biz_code 落在所属模块区间且全局唯一，status 必须出现在 `mapping_rules`；前端自产生的 wire 错误可以没有 code；`codes` 不得引用 internal 或未登记的 wire；每个 `ranges` 模块至少有一个带 code 的 wire 错误。
 
 ### 5. 呈现不在错误目录
 
-`show` 是页面 step 对具体交互的展示选择，不是错误属性。前端本地失败（网络、超时、取消）不属于 `platform.errors`，因此也不写入 `platform.i18n`；如需文案，由前端自己的 locale 资源维护。
+`show` 是页面 step 对具体交互的展示选择，不是错误属性。前端自产生的**业务错误**可以登记为 `kind: wire` 并进入 `platform.i18n`；网络、超时、取消等运行时失败仍由前端运行时自行处理。
 
 ### 6. 运行时
 
 - 生成 Go catalog：`Catalog[code] = {Class, BizCode, Status, I18n, Message, MapsTo, LogLevel}`；`BizCode/Status` 由 protocol 映射 join，`Message` 取 i18n 默认 locale。
-- 生成 Web map：`biz_code → { code, i18n, message }`；`i18n` 是全路径 key。
+- 生成 Web map：`biz_code → { code, i18n, message }`；无 code 的前端 wire 错误只进入 code map，`i18n` 是全路径 key。
 - HTTP writer 只接受错误 code：wire 错误直接取 `status/biz_code/message`；internal 错误按 `maps_to` 输出并记录内部 code + cause；未知错误走 fallback。
 - `Problem` 不再由调用方同时提供 `Code / Status / Message`。
 

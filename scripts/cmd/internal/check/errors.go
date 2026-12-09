@@ -33,7 +33,7 @@ func (c *Checker) checkErrorFilePlacement(rel, stem string, doc map[string]any) 
 	if stem == "common" {
 		for i, raw := range entries {
 			m, _ := asMap(raw)
-			if exposure, _ := m["exposure"].(string); exposure != "wire" {
+			if kind, _ := m["kind"].(string); kind != "wire" {
 				c.rulef("error-file-placement", "%s: errors[%d] (%s): common.yaml only allows wire entries", rel, i, m["id"])
 			}
 		}
@@ -68,8 +68,8 @@ func (c *Checker) checkErrorFileRegistry(modules moduleSet, fileSet map[string]b
 // checkErrorEntryVariant 校验单列表的暴露面字段组合。
 func (c *Checker) checkErrorEntryVariant(rel string, i int, m map[string]any) {
 	has := func(key string) bool { _, ok := m[key]; return ok }
-	exposure, _ := m["exposure"].(string)
-	switch exposure {
+	kind, _ := m["kind"].(string)
+	switch kind {
 	case "wire":
 		for _, key := range []string{"i18n", "used_by"} {
 			if !has(key) {
@@ -313,9 +313,9 @@ func (c *Checker) checkErrorFiles() {
 			}
 			c.checkErrorEntryText(rel, "errors", i, m)
 			c.checkErrorEntryVariant(rel, i, m)
-			exposure, _ := m["exposure"].(string)
+			kind, _ := m["kind"].(string)
 			fullID := contractid.ErrorID(stem, code)
-			switch exposure {
+			switch kind {
 			case "wire":
 				c.errCodeSet[code] = true
 				c.wireErrSet[fullID] = true
@@ -353,16 +353,15 @@ func (c *Checker) checkErrorFiles() {
 // checkErrorCodeMapping 校验 wire errors 与 protocol 的 code 映射一一对应。
 func (c *Checker) checkErrorCodeMapping(policy openapispec.HTTPPolicy, wireErrors, internalErrors map[string]string) {
 	if !policy.HasErrorCodes {
-		if len(wireErrors) > 0 {
-			c.rulef("error-code-mapping", "contracts/platform/protocol/http_conventions.yaml: error_codes is required")
-		}
 		return
 	}
 	wireModules := map[string]bool{}
 	for full, module := range wireErrors {
 		mapping, ok := policy.ErrorCodes.Codes[full]
 		if !ok {
-			c.rulef("error-code-mapping", "%s: wire error has no error_codes.codes entry", full)
+			if c.hasProtocolUse(full) {
+				c.rulef("error-code-mapping", "%s: backend wire error has no error_codes.codes entry", full)
+			}
 			continue
 		}
 		bounds, ok := policy.ErrorCodes.Ranges[module]
@@ -399,26 +398,72 @@ func (c *Checker) checkErrorCodeMapping(policy openapispec.HTTPPolicy, wireError
 	}
 }
 
-// checkMapsTo 校验内部错误的 maps_to 指向已存在的 wire 错误。
+// hasProtocolUse 判断错误是否被协议契约引用。
+func (c *Checker) hasProtocolUse(full string) bool {
+	for _, ref := range c.errorUsedBy[full] {
+		if strings.HasPrefix(ref.ID, "cap.protocols.") {
+			return true
+		}
+	}
+	return false
+}
+
+// checkMapsTo 校验内部错误的 maps_to 指向已存在且带 code 的 wire 错误。
 func (c *Checker) checkMapsTo(code, target string) {
 	_, short, ok := contractid.SplitError(target)
-	if !ok || !c.wireErrSet[target] || !c.errCodeSet[short] {
-		c.rulef("error-maps-to", "%s: maps_to %s must be an existing wire error", code, target)
+	if !ok || !c.wireErrSet[target] || !c.errCodeSet[short] || c.errorStatus[short] == 0 {
+		c.rulef("error-maps-to", "%s: maps_to %s must be a wire error with a code mapping", code, target)
 	}
 }
 
 // checkInternalFallback 校验平台兜底仍指向 common 模块的 COMMON_* wire 错误。
 func (c *Checker) checkInternalFallback(target string) {
 	module, short, ok := contractid.SplitError(target)
-	if !ok || module != "common" || !strings.HasPrefix(short, "COMMON_") || !c.wireErrSet[target] {
-		c.rulef("error-maps-to", "internal_fallback %s must be a common-module COMMON_* wire error", target)
+	if !ok || module != "common" || !strings.HasPrefix(short, "COMMON_") || !c.wireErrSet[target] || c.errorStatus[short] == 0 {
+		c.rulef("error-maps-to", "internal_fallback %s must be a common-module COMMON_* wire error with a code mapping", target)
 	}
 }
 
-// checkErrorUsedBy 校验 errors[].used_by 等于引用该错误的协议契约文件集合与次数，并检查可达性。
+// checkErrorUsedBy 校验 errors[].used_by 等于引用该错误的协议/页面契约文件集合与次数，并检查可达性。
 // 在 HTTP bindings 加载后调用。
+func (c *Checker) pageErrorUsedBy() map[string]map[string]int {
+	out := map[string]map[string]int{}
+	for _, page := range c.pages {
+		if page == nil || page.ID == "" {
+			continue
+		}
+		for _, action := range page.Actions {
+			for _, step := range action.Steps {
+				for _, entry := range step.Errors {
+					if entry.Code == "" {
+						continue
+					}
+					if out[entry.Code] == nil {
+						out[entry.Code] = map[string]int{}
+					}
+					out[entry.Code][page.ID]++
+				}
+			}
+		}
+	}
+	return out
+}
+
 func (c *Checker) checkErrorUsedBy() {
+	var usage map[string][]i18nusage.Ref
+	if c.root != "" {
+		var err error
+		usage, err = i18nusage.ScanReferences(c.root, i18nusage.ErrorRefRe, []string{
+			filepath.Join(c.root, "contracts/platform/errors"),
+			filepath.Join(c.root, "contracts/platform/i18n"),
+		})
+		if err != nil {
+			c.rulef("error-used-by", "%s: %v", c.root, err)
+			usage = nil
+		}
+	}
 	expected := map[string]map[string]int{}
+	pageExpected := c.pageErrorUsedBy()
 	files := map[string]bool{}
 	for file := range c.httpFiles {
 		files[file] = true
@@ -439,19 +484,31 @@ func (c *Checker) checkErrorUsedBy() {
 	for full, got := range c.errorUsedBy {
 		_, code, ok := contractid.SplitError(full)
 		var want []i18nusage.Ref
-		if ok && strings.HasPrefix(code, "COMMON_") {
+		switch {
+		case usage != nil:
+			want = usage[full]
+		case ok && strings.HasPrefix(code, "COMMON_"):
 			want = refsFromSet(files)
-		} else {
+		case ok && c.errorStatus[code] != 0:
 			want = refsFromCounts(expected[full])
+		default:
+			want = refsFromCounts(pageExpected[full])
 		}
 		if !sameUseRefs(got, want) {
-			c.rulef("error-used-by", "%s: used_by %v must equal protocol files %v", full, got, want)
+			c.rulef("error-used-by", "%s: used_by %v must equal contract files %v", full, got, want)
 		}
 	}
 	for full, got := range c.internalErrUsedBy {
-		want := refsFromSet(files)
+		_, code, _ := contractid.SplitError(full)
+		target := c.errorMapsTo[code]
+		var want []i18nusage.Ref
+		if usage != nil {
+			want = usage[target]
+		} else {
+			want = c.errorUsedBy[target]
+		}
 		if !sameUseRefs(got, want) {
-			c.rulef("error-used-by", "%s: used_by %v must equal protocol files %v", full, got, want)
+			c.rulef("error-used-by", "%s: used_by %v must equal maps_to target files %v", full, got, want)
 		}
 	}
 	for full := range expected {
@@ -461,7 +518,7 @@ func (c *Checker) checkErrorUsedBy() {
 	}
 	for full := range c.errorUsedBy {
 		_, code, ok := contractid.SplitError(full)
-		if !ok || strings.HasPrefix(code, "COMMON_") {
+		if !ok || strings.HasPrefix(code, "COMMON_") || c.errorStatus[code] == 0 {
 			continue
 		}
 		if len(expected[full]) == 0 {

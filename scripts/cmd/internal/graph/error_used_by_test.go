@@ -13,7 +13,7 @@ func TestSyncErrorUsedByBlock(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "x.yaml")
 	body := `errors:
   - id: ACCOUNT_X
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.account.x
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
@@ -48,7 +48,7 @@ func TestSyncErrorUsedByWritesCommon(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "x.yaml")
 	body := `errors:
   - id: COMMON_INTERNAL
-    exposure: wire
+    kind: wire
     i18n: platform.i18n.common.internal
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
@@ -64,5 +64,39 @@ func TestSyncErrorUsedByWritesCommon(t *testing.T) {
 	got, _ := os.ReadFile(path)
 	if !strings.Contains(string(got), "- { id: cap.protocols.http.account, count: 1 }") {
 		t.Fatalf("COMMON_* used_by missing:\n%s", got)
+	}
+}
+
+func TestSyncErrorUsedByPreservesBlankLines(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "x.yaml")
+	body := `errors:
+  - id: ACCOUNT_X
+    kind: wire
+    i18n: platform.i18n.account.x
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+
+  - id: ACCOUNT_Y
+    kind: wire
+    i18n: platform.i18n.account.y
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+`
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := syncErrorUsedBy(path, "ACCOUNT_X", []i18nusage.Ref{{ID: "cap.protocols.http.account", Count: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if changed {
+		t.Fatal("unchanged used_by must not rewrite formatting")
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != body {
+		t.Fatalf("blank line not preserved:\n%s", got)
 	}
 }

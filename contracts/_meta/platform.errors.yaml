@@ -49,14 +49,14 @@ fields:
     type: _types.structures.list<_types.structures.object>
     required: true
     unique_key: id
-    description: "错误条目；exposure 决定协议可见或仅后端"
+    description: "错误条目；kind 区分用户可见错误（后端协议错误或前端自产生）与仅后端错误"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Z0-9_]*$', description: "错误 code；全限定 ID 为 platform.errors.<module>.<CODE>" }
-      - { name: exposure, type: _types.basics.string, required: true, enum: [ wire, internal ], description: "暴露面：wire 进入 HTTP 响应；internal 仅后端" }
+      - { name: kind, type: _types.basics.string, required: true, enum: [ wire, internal ], description: "错误类型：wire 是用户可见错误，包含后端协议错误与前端自产生错误，不保证都有 code；internal 仅后端" }
       - { name: i18n, type: _types.basics.string, required: false, pattern: '^platform\.i18n\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*$', description: "wire 错误必填；全路径 i18n 引用，由 code 派生" }
       - { name: log_level, type: _types.basics.string, required: false, enum: [ debug, info, warn, error ], description: "internal 错误必填；记录级别" }
       - { name: message, type: _types.basics.string, required: false, min_len: 1, description: "internal 错误必填；仅后端的英文开发者文案；不进入 i18n" }
-      - { name: maps_to, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$', description: "internal 错误必填；边界映射到的任意 wire 错误" }
+      - { name: maps_to, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$', description: "internal 错误必填；边界映射到的带 code 映射的 wire 错误" }
       - name: used_by
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -64,9 +64,9 @@ fields:
         unique_key: id
         generated: true
         write: forbidden
-        description: "使用该错误的协议契约文件 ID 与次数；由 gen-graph 写入"
+        description: "引用该错误的契约文件头 ID 与次数；scenarios 不参与统计；由 gen-graph 写入"
         item_fields:
-          - { name: id, type: _types.basics.string, required: true, pattern: '^cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "协议契约文件头 ID" }
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$', description: "契约文件头 ID" }
           - { name: count, type: _types.basics.integer.32, required: true, min: 1, description: "该文件引用该错误的次数" }
 
 rules:
@@ -74,12 +74,12 @@ rules:
   - { id: error-file-registry, text: "错误文件 stem 必须与 platform.registry.modules 一一对应，不能多也不能少", implemented_by: [ error-file-registry ] }
   - { id: error-owner-module, text: "每个错误文件的 owner_module 必须在 platform.registry.modules 中登记", implemented_by: [ error-owner-module ] }
   - { id: error-entry-variant, text: "errors[] 必须写 used_by；wire 还必须写 i18n 且禁止 log_level/message/maps_to；internal 必须写 log_level/message/maps_to，且禁止 i18n", implemented_by: [ error-entry-variant ] }
-  - { id: error-code-mapping, text: "wire 条目的全路径 ID 必须与 platform.http_conventions.error_codes.codes 一一对应；biz_code 全局唯一、大于 success_code 且落在所属模块区间；status 必须出现在 mapping_rules；ranges 的每个模块至少有一个 wire 错误；internal_fallback 必须指向 common 模块的 COMMON_* wire 错误", implemented_by: [ error-code-mapping ] }
+  - { id: error-code-mapping, text: "wire 条目只要出现在 platform.http_conventions.error_codes.codes 中，就必须满足 biz_code 全局唯一、大于 success_code 且落在所属模块区间，status 必须出现在 mapping_rules；前端自产生的 wire 错误可以没有 code；codes 不得引用 internal 或未登记的 wire；ranges 的每个模块至少有一个带 code 的 wire 错误；internal_fallback 必须指向 common 模块的 COMMON_* wire 错误", implemented_by: [ error-code-mapping ] }
   - { id: error-i18n-derivation, text: "wire 条目的 i18n 必须是 platform.i18n.<module>.<code 小写，首个 _ 换成 .，首段等于 module 时去掉>；internal 条目不引用 i18n", implemented_by: [ error-i18n-derivation ] }
   - { id: error-i18n-catalog, text: "wire 条目的 i18n 必须指向 platform.i18n 中存在的全路径条目，并覆盖全部 locale；internal 条目不引用 i18n", implemented_by: [ error-i18n-catalog ] }
   - { id: error-entry-no-cjk, text: "errors[] 的字段值不得包含 CJK 文本；wire 文案只允许通过 i18n 引用；internal 的 message 是开发者文案", implemented_by: [ error-entry-no-cjk ] }
   - { id: error-i18n-locale, text: "platform.i18n 文案在 apps/web/admin/src/shared/locales/<locale>.json 中的值必须等于对应 locale 文案；locale 集合必须覆盖 project.defaults.locales；internal 不进入 locale", implemented_by: [ error-i18n-locale ] }
-  - { id: error-used-by, text: "used_by 必须非空且等于引用该错误的协议契约文件 ID 与次数；COMMON_* 与 internal 条目按全部协议文件计入；由 gen-graph 写入，禁止手改", implemented_by: [ error-used-by ] }
-  - { id: error-reachable, text: "每个非 COMMON_* 的 wire 条目必须至少被一个 HTTP operation 返回；COMMON_* 是基线，不参与该规则", implemented_by: [ error-reachable ] }
-  - { id: error-exposure, text: "internal 条目不得被 operation / flow / page / scenario 引用；只有 wire 条目可以出现在协议与交互契约中", implemented_by: [ error-exposure ] }
-  - { id: error-maps-to, text: "internal 条目的 maps_to 必须指向任意已存在的全路径 wire code；error_codes.internal_fallback 仍必须是 common 模块的 COMMON_* wire code", implemented_by: [ error-maps-to ] }
+  - { id: error-used-by, text: "used_by 必须非空且等于 contracts 下引用该错误的契约文件 ID 与次数（scenarios 不参与统计）；COMMON_* 按全部协议文件计入；带 code 的 wire 按协议文件计入；无 code 的前端 wire 按页面文件计入；internal 的 used_by 必须等于其 maps_to 目标的 used_by；由 gen-graph 写入，禁止手改", implemented_by: [ error-used-by ] }
+  - { id: error-reachable, text: "带 code 的非 COMMON_* wire 条目必须至少被一个 HTTP operation 返回；前端自产生的无 code wire 错误与 COMMON_* 不参与该规则", implemented_by: [ error-reachable ] }
+  - { id: error-kind, text: "internal 条目不得被 operation / flow / page / scenario 引用；只有 wire 条目可以出现在协议与交互契约中", implemented_by: [ error-kind ] }
+  - { id: error-maps-to, text: "internal 条目的 maps_to 必须指向已存在且带 code 映射的全路径 wire 错误；error_codes.internal_fallback 仍必须是 common 模块的 COMMON_* wire code", implemented_by: [ error-maps-to ] }

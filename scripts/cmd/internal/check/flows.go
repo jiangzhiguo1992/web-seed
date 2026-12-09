@@ -1070,7 +1070,7 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 				continue
 			}
 			if c.errorIsInternal(err.Code) {
-				c.rulef("error-exposure", "%s.steps.%s: internal error %s must not be returned by a flow", where, step.ID, err.Code)
+				c.rulef("error-kind", "%s.steps.%s: internal error %s must not be returned by a flow", where, step.ID, err.Code)
 			} else if !c.errorCodeDeclared(err.Code) {
 				c.rulef("flow-step-errors", "%s.steps.%s: unknown error %s", where, step.ID, err.Code)
 			}

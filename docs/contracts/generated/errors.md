@@ -58,7 +58,7 @@
 
 ## 仅后端错误
 
-以下错误不会进入协议响应；边界按 `maps_to` 映射到协议基线，并记录内部 code 与 cause。
+以下错误不会进入协议响应；边界按 `maps_to` 映射到已存在的 wire 错误，并记录内部 code 与 cause。
 
 | code | log_level | maps_to | message |
 |---|---|---|---|
