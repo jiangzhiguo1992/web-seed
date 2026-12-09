@@ -1,5 +1,5 @@
 // gen_i18n_usage 扫描 contracts 中的 platform.i18n.* 引用，
-// 写回 platform.i18n strings[].used_by（契约文件 ID + 次数）。
+// 写回 platform.i18n strings[].used_by（契约文件头 ID + 次数，scenarios 不统计）。
 //
 // 用法（在 scripts/cmd 下）：
 //

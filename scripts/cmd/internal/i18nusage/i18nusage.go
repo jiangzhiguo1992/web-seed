@@ -1,4 +1,4 @@
-// Package i18nusage 扫描 contracts 中的 platform.i18n.* 引用，
+// Package i18nusage 扫描 contracts 中的 platform.i18n.* 引用（scenarios 除外），
 // 计算每个文案的 used_by（契约文件 ID + 引用次数），并读取按业务域拆分的文案目录。
 package i18nusage
 

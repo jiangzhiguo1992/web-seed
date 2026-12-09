@@ -424,7 +424,7 @@ func (c *Checker) checkInternalFallback(target string) {
 	}
 }
 
-// checkErrorUsedBy 校验 errors[].used_by 等于引用该错误的协议/页面契约文件集合与次数，并检查可达性。
+// checkErrorUsedBy 校验 errors[].used_by 等于 contracts 下引用该错误的契约文件集合与次数，并检查可达性。
 // 在 HTTP bindings 加载后调用。
 func (c *Checker) pageErrorUsedBy() map[string]map[string]int {
 	out := map[string]map[string]int{}
