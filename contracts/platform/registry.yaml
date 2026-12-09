@@ -50,23 +50,24 @@ clients:
         - cap.protocols.http.auth
         - cap.protocols.http.dictionary
         - cap.protocols.http.unit
+
   web:
-    summary: "用户 Web 端"
+    summary: "网页端"
     status: planning
     modules:
+      - system
       - common
+      - stats
       - notice
       - account
     pages: [ ]
     flows: [ ]
     protocols: { }
+
   mobile:
     summary: "移动端"
     status: planning
-    modules:
-      - common
-      - notice
-      - account
+    modules: [ ]
     pages: [ ]
     flows: [ ]
     protocols: { }
@@ -75,7 +76,7 @@ modules:
   system:
     summary: "系统级运行时与基础设施"
     status: planning
-    clients: [ admin ]
+    clients: [ admin, web ]
     protocols: { }
     services: [ ]
     lifecycles: [ ]
@@ -83,10 +84,11 @@ modules:
     entities: [ ]
     tables: [ ]
     enums: [ ]
+
   common:
     summary: "通用业务与协议基线"
     status: planning
-    clients: [ admin, web, mobile ]
+    clients: [ admin, web ]
     protocols:
       http:
         - cap.protocols.http.attachment
@@ -113,10 +115,11 @@ modules:
       - data.tables.unit
     enums:
       - data.enums.common
+
   stats:
     summary: "审计与统计"
     status: planning
-    clients: [ admin ]
+    clients: [ admin, web ]
     protocols: { }
     services: [ ]
     lifecycles: [ ]
@@ -124,10 +127,11 @@ modules:
     entities: [ ]
     tables: [ ]
     enums: [ ]
+
   notice:
     summary: "通知"
     status: planning
-    clients: [ admin, web, mobile ]
+    clients: [ admin, web ]
     protocols: { }
     services: [ ]
     lifecycles: [ ]
@@ -135,10 +139,11 @@ modules:
     entities: [ ]
     tables: [ ]
     enums: [ ]
+
   account:
     summary: "账号、认证、令牌与验证码"
     status: planning
-    clients: [ admin, web, mobile ]
+    clients: [ admin, web ]
     protocols:
       http:
         - cap.protocols.http.account
