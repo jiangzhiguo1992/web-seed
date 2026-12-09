@@ -191,7 +191,7 @@ func loadErrorCodes(root string) (map[int]string, error) {
 		}
 		for _, item := range doc.Errors {
 			if item.Code != "" && item.BizCode > 0 {
-				out[item.BizCode] = doc.ID + ".errors." + item.Code
+				out[item.BizCode] = contractid.ErrorID(item.Code)
 			}
 		}
 	}

@@ -183,7 +183,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID",
+              "error": "platform.errors.ACCOUNT_NICKNAME_INVALID",
               "show": "field",
               "description": "昵称长度不合法",
               "sources": [
@@ -193,7 +193,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.account.errors.ACCOUNT_NUMBER_INVALID",
+              "error": "platform.errors.ACCOUNT_NUMBER_INVALID",
               "show": "field",
               "description": "账号编号格式不合法",
               "sources": [
@@ -203,7 +203,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN",
+              "error": "platform.errors.ACCOUNT_NUMBER_TAKEN",
               "show": "field",
               "description": "账号编号已被使用",
               "sources": [

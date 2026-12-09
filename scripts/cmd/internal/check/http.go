@@ -35,7 +35,7 @@ type httpOpInfo struct {
 	StatusErrors  map[int]map[string]bool
 }
 
-// httpPolicy 是 platform/http_conventions.yaml 中与 HTTP 绑定相关的硬约束。
+// httpPolicy 是 platform/protocol/http_conventions.yaml 中与 HTTP 绑定相关的硬约束。
 type httpPolicy = openapispec.HTTPPolicy
 
 // loadHTTPPolicy 读取平台基线错误状态与调用端；解析只在 internal/spec 一处。
@@ -524,14 +524,14 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 	}
 	policy, policyErr := c.loadHTTPPolicy()
 	if policyErr != nil && c.strictHTTP {
-		c.rulef("schema.load", "contracts/platform/http_conventions.yaml: %v", policyErr)
+		c.rulef("schema.load", "contracts/platform/protocol/http_conventions.yaml: %v", policyErr)
 	}
 	if policyErr == nil {
 		c.checkHTTPBodyTypes(schema, policy.BodyTypes)
 	}
 	platformComponents := asMapValue(policy.Components)
 	if platformComponents != nil {
-		c.checkHTTPComponents(platformComponents, "contracts/platform/http_conventions.yaml", true)
+		c.checkHTTPComponents(platformComponents, "contracts/platform/protocol/http_conventions.yaml", true)
 		for name := range asMapValue(platformComponents["schemas"]) {
 			httpSchemas[name] = true
 		}
@@ -1453,7 +1453,7 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 
 // errorCodeName 取错误码短名；错误码必须是全限定 platform.errors.<file>.errors.<CODE>。
 func errorCodeName(ref string) string {
-	if _, code, ok := contractid.SplitError(ref); ok {
+	if code, ok := contractid.SplitError(ref); ok {
 		return code
 	}
 	return ref
@@ -1486,7 +1486,11 @@ func (c *Checker) checkHTTPErrors(rel, method, path string, op map[string]any, t
 			}
 			short := errorCodeName(codeID)
 			if !c.errorCodes()[short] {
-				c.rulef("http-errors", "%s %s %s: unknown error %s", rel, method, path, codeID)
+				if c.errorIsInternal(codeID) {
+					c.rulef("error-exposure", "%s %s %s: internal error %s must not be returned over HTTP", rel, method, path, codeID)
+				} else {
+					c.rulef("http-errors", "%s %s %s: unknown error %s", rel, method, path, codeID)
+				}
 				continue
 			}
 			if strings.HasPrefix(short, "COMMON_") {

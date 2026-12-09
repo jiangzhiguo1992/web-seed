@@ -64,6 +64,8 @@ mfa:
   required_for_roles: [ platform.security.roles.roles.admin ]
   methods: [ totp ]
   recovery_codes: 10
+  storage: { table: mfa_secret, status: planned }
+  enrollment: { required: true, verify_first: true }
 
 authorization:
   model: rbac + resource_rule

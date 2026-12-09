@@ -82,6 +82,25 @@ fields:
             min: 1
             description: "窗口秒数"
 
+  - name: audit_policy
+    type: _types.basics.string
+    required: false
+    pattern: '^platform\.security\.audit$'
+    description: "审计策略契约；有 audit: true 时必填"
+
+  - name: rate_limit_defaults
+    type: _types.structures.object
+    required: false
+    description: "限流默认语义；有任意 rate_limit 时必填"
+    fields:
+      - { name: key_by, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, enum: [ ip, account, route, device ], description: "限流键组合" }
+      - { name: algorithm, type: _types.basics.string, required: true, enum: [ fixed_window, sliding_window, token_bucket ], description: "限流算法" }
+      - { name: fail_open, type: _types.basics.boolean, required: true, description: "存储故障时是否放行" }
+      - { name: headers, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "响应头" }
+      - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$', description: "超限错误" }
+
 rules:
   - { id: access-coverage, text: "每个被 HTTP operation 暴露的 service 必须有 platform.security.access binding（permissions、audit 或 rate_limit 至少一项）", implemented_by: [ access-coverage ] }
   - { id: access-target, text: "platform.security.access 的每个 target 必须被至少一个 HTTP operation 暴露；未暴露的 service 不应声明入口策略", implemented_by: [ access-target ] }
+  - { id: access-audit-policy, text: "有 audit: true 的 binding 时必须声明 audit_policy，且指向已存在的 platform.security.audit", implemented_by: [ access-audit-policy ] }
+  - { id: access-rate-limit-policy, text: "有任意 rate_limit 的 binding 时必须声明 rate_limit_defaults，且 key_by/algorithm/fail_open/headers/error 完整", implemented_by: [ access-rate-limit-policy ] }

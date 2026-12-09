@@ -80,21 +80,21 @@ func (a *App) Run(ctx context.Context) error {
 
 func (a *App) getAccount(w http.ResponseWriter, r *http.Request) {
 	if a.DB == nil {
-		writeAPIProblem(w, r, http.StatusServiceUnavailable, generated.CommonInternal, "账号服务未配置数据库")
+		writeAPIProblem(w, r, generated.InfraDbNotConfigured)
 		return
 	}
 	id, ok := pathID(r)
 	if !ok {
-		writeAPIProblem(w, r, http.StatusBadRequest, generated.CommonBadRequest, "账号 ID 非法")
+		writeAPIProblem(w, r, generated.CommonBadRequest)
 		return
 	}
 	item, err := account.NewPostgresRepository(a.DB).GetAccount(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, account.ErrNotFound) {
-			writeAPIProblem(w, r, http.StatusNotFound, generated.CommonNotFound, "账号不存在")
+			writeAPIProblem(w, r, generated.AccountNotFound)
 			return
 		}
-		writeAPIProblem(w, r, http.StatusInternalServerError, generated.CommonInternal, "服务端错误")
+		writeAPIProblem(w, r, generated.CommonInternal)
 		return
 	}
 	writeJSON(w, http.StatusOK, item)
@@ -102,22 +102,22 @@ func (a *App) getAccount(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) deleteAccount(w http.ResponseWriter, r *http.Request) {
 	if a.DB == nil {
-		writeAPIProblem(w, r, http.StatusServiceUnavailable, generated.CommonInternal, "账号服务未配置数据库")
+		writeAPIProblem(w, r, generated.InfraDbNotConfigured)
 		return
 	}
 	id, ok := pathID(r)
 	if !ok {
-		writeAPIProblem(w, r, http.StatusBadRequest, generated.CommonBadRequest, "账号 ID 非法")
+		writeAPIProblem(w, r, generated.CommonBadRequest)
 		return
 	}
 	clock := acceptanceClock(r)
 	deleted, err := account.NewPostgresRepository(a.DB).DeleteAccount(r.Context(), id, clock)
 	if err != nil {
-		writeAPIProblem(w, r, http.StatusInternalServerError, generated.CommonInternal, "服务端错误")
+		writeAPIProblem(w, r, generated.CommonInternal)
 		return
 	}
 	if !deleted {
-		writeAPIProblem(w, r, http.StatusNotFound, generated.CommonNotFound, "账号不存在或已删除")
+		writeAPIProblem(w, r, generated.AccountNotFound)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -125,7 +125,7 @@ func (a *App) deleteAccount(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) listAccounts(w http.ResponseWriter, r *http.Request) {
 	if a.DB == nil {
-		writeAPIProblem(w, r, http.StatusServiceUnavailable, generated.CommonInternal, "账号服务未配置数据库")
+		writeAPIProblem(w, r, generated.InfraDbNotConfigured)
 		return
 	}
 	offset := intQuery(r, "offset", 0)
@@ -136,7 +136,7 @@ func (a *App) listAccounts(w http.ResponseWriter, r *http.Request) {
 	status := statusQuery(r.URL.Query().Get("status"))
 	items, hasMore, err := account.NewPostgresRepository(a.DB).ListAccounts(r.Context(), status, offset, limit)
 	if err != nil {
-		writeAPIProblem(w, r, http.StatusInternalServerError, generated.CommonInternal, "服务端错误")
+		writeAPIProblem(w, r, generated.CommonInternal)
 		return
 	}
 	writeEnvelope(w, http.StatusOK, map[string]any{
@@ -146,7 +146,7 @@ func (a *App) listAccounts(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) createAccount(w http.ResponseWriter, r *http.Request) {
 	if a.DB == nil {
-		writeAPIProblem(w, r, http.StatusServiceUnavailable, generated.CommonInternal, "账号服务未配置数据库")
+		writeAPIProblem(w, r, generated.InfraDbNotConfigured)
 		return
 	}
 	var input struct {
@@ -162,7 +162,7 @@ func (a *App) createAccount(w http.ResponseWriter, r *http.Request) {
 		} `json:"input"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeAPIProblem(w, r, http.StatusBadRequest, generated.CommonBadRequest, "请求体非法")
+		writeAPIProblem(w, r, generated.CommonBadRequest)
 		return
 	}
 	if body.Input != nil {
@@ -171,17 +171,17 @@ func (a *App) createAccount(w http.ResponseWriter, r *http.Request) {
 		input.UserID = body.Input.UserID
 	}
 	if input.Number == "" || input.Nickname == "" {
-		writeAPIProblem(w, r, http.StatusBadRequest, generated.CommonBadRequest, "账号编号和昵称不能为空")
+		writeAPIProblem(w, r, generated.CommonBadRequest)
 		return
 	}
 	id, ok := nextAccountID(r, a.DB)
 	if !ok {
-		writeAPIProblem(w, r, http.StatusInternalServerError, generated.CommonInternal, "无法分配账号 ID")
+		writeAPIProblem(w, r, generated.CommonInternal)
 		return
 	}
 	item, err := account.NewPostgresRepository(a.DB).CreateAccount(r.Context(), id, input.Number, input.Nickname, input.UserID, acceptanceClock(r))
 	if err != nil {
-		writeAPIProblem(w, r, http.StatusConflict, generated.CommonConflict, "账号编号已存在")
+		writeAPIProblem(w, r, generated.AccountNumberTaken)
 		return
 	}
 	writeEnvelope(w, http.StatusOK, item)
@@ -189,12 +189,12 @@ func (a *App) createAccount(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) updateAccount(w http.ResponseWriter, r *http.Request) {
 	if a.DB == nil {
-		writeAPIProblem(w, r, http.StatusServiceUnavailable, generated.CommonInternal, "账号服务未配置数据库")
+		writeAPIProblem(w, r, generated.InfraDbNotConfigured)
 		return
 	}
 	id, ok := pathID(r)
 	if !ok {
-		writeAPIProblem(w, r, http.StatusBadRequest, generated.CommonBadRequest, "账号 ID 非法")
+		writeAPIProblem(w, r, generated.CommonBadRequest)
 		return
 	}
 	var input struct {
@@ -208,7 +208,7 @@ func (a *App) updateAccount(w http.ResponseWriter, r *http.Request) {
 		} `json:"input"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeAPIProblem(w, r, http.StatusBadRequest, generated.CommonBadRequest, "请求体非法")
+		writeAPIProblem(w, r, generated.CommonBadRequest)
 		return
 	}
 	if body.Input != nil {
@@ -218,10 +218,10 @@ func (a *App) updateAccount(w http.ResponseWriter, r *http.Request) {
 	item, err := account.NewPostgresRepository(a.DB).UpdateAccount(r.Context(), id, input.Nickname, input.UserID, acceptanceClock(r))
 	if err != nil {
 		if errors.Is(err, account.ErrNotFound) {
-			writeAPIProblem(w, r, http.StatusNotFound, generated.CommonNotFound, "账号不存在")
+			writeAPIProblem(w, r, generated.AccountNotFound)
 			return
 		}
-		writeAPIProblem(w, r, http.StatusInternalServerError, generated.CommonInternal, "服务端错误")
+		writeAPIProblem(w, r, generated.CommonInternal)
 		return
 	}
 	writeEnvelope(w, http.StatusOK, item)
@@ -237,21 +237,21 @@ func (a *App) suspendAccount(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) setAccountStatus(w http.ResponseWriter, r *http.Request, status int32) {
 	if a.DB == nil {
-		writeAPIProblem(w, r, http.StatusServiceUnavailable, generated.CommonInternal, "账号服务未配置数据库")
+		writeAPIProblem(w, r, generated.InfraDbNotConfigured)
 		return
 	}
 	id, ok := pathID(r)
 	if !ok {
-		writeAPIProblem(w, r, http.StatusBadRequest, generated.CommonBadRequest, "账号 ID 非法")
+		writeAPIProblem(w, r, generated.CommonBadRequest)
 		return
 	}
 	item, err := account.NewPostgresRepository(a.DB).SetStatus(r.Context(), id, status, acceptanceClock(r))
 	if err != nil {
 		if errors.Is(err, account.ErrNotFound) {
-			writeAPIProblem(w, r, http.StatusNotFound, generated.CommonNotFound, "账号不存在")
+			writeAPIProblem(w, r, generated.AccountNotFound)
 			return
 		}
-		writeAPIProblem(w, r, http.StatusInternalServerError, generated.CommonInternal, "服务端错误")
+		writeAPIProblem(w, r, generated.CommonInternal)
 		return
 	}
 	writeEnvelope(w, http.StatusOK, item)
@@ -323,8 +323,6 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	_ = json.NewEncoder(w).Encode(value)
 }
 
-func writeAPIProblem(w http.ResponseWriter, r *http.Request, status int, code int, message string) {
-	httpserver.ProblemWriterFrom(r.Context()).Write(w, httpserver.Problem{
-		Code: code, Message: message, Status: status,
-	})
+func writeAPIProblem(w http.ResponseWriter, r *http.Request, code string) {
+	httpserver.ProblemWriterFrom(r.Context()).WriteCode(w, code)
 }

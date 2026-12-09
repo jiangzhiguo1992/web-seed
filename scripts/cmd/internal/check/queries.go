@@ -296,10 +296,9 @@ func (c *Checker) checkQueries(schema *Schema) {
 }
 
 func (c *Checker) checkQueryErrors(q *queryInfo) {
-	baseline := c.dataAccessErrors()
 	for _, code := range q.Errors {
-		if baseline[code] {
-			c.rulef("query-errors", "%s: query %s must not repeat data-access baseline error %s", q.File, q.ID, code)
+		if c.errorIsInternal(code) {
+			c.rulef("error-exposure", "%s: query %s must not reference internal error %s", q.File, q.ID, code)
 			continue
 		}
 		if !c.errorCodeDeclared(code) {

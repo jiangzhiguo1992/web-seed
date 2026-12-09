@@ -20,7 +20,7 @@ func (c *Checker) loadClients() map[string]clientInfo {
 		return c.clients
 	}
 	c.clients = map[string]clientInfo{}
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/clients.yaml"))
+	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/registry/clients.yaml"))
 	if err != nil {
 		return c.clients
 	}
@@ -85,7 +85,7 @@ func (c *Checker) checkClientRegistry() {
 	}
 	apps, _ := asMap(doc["apps"])
 	clients := c.loadClients()
-	rel := "contracts/platform/clients.yaml"
+	rel := "contracts/platform/registry/clients.yaml"
 	apiByApp := map[string]string{}
 	webByApp := map[string]string{}
 	for _, name := range sortedKeysOf(clients) {

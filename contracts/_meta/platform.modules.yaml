@@ -3,7 +3,7 @@
 id: meta.platform.modules
 title: "模块注册表"
 targets:
-  dir: "contracts/platform"
+  dir: "contracts/platform/registry"
   glob: "modules.yaml"
   id: "platform.modules"
 

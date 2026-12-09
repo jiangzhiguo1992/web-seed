@@ -42,7 +42,7 @@ web-other:
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
   web-admin: { kind: web, routes: feature.routes }
 `)
-	writeCapFile(t, root, "contracts/platform/clients.yaml", `clients:
+	writeCapFile(t, root, "contracts/platform/registry/clients.yaml", `clients:
   web-admin: { kind: web, app: web-admin }
   web-other: { kind: web, app: web-other }
 `)
@@ -169,7 +169,7 @@ func TestEnvironmentShape(t *testing.T) {
 
 func TestQualityRefs(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/quality.yaml", `schema_version: 1
+	writeCapFile(t, root, "contracts/platform/quality/quality.yaml", `schema_version: 1
 id: platform.quality
 summary: "x"
 stability: draft
@@ -194,7 +194,7 @@ gates:
 		}
 	}
 
-	writeCapFile(t, root, "contracts/platform/quality.yaml", `schema_version: 1
+	writeCapFile(t, root, "contracts/platform/quality/quality.yaml", `schema_version: 1
 id: platform.quality
 summary: "x"
 stability: draft
@@ -218,10 +218,10 @@ func TestVersioningRefs(t *testing.T) {
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
   admin: { kind: api, api_version: v1, client: admin, timeout_ms: 5000, includes: [] }
 `)
-	writeCapFile(t, root, "contracts/platform/http_conventions.yaml", `headers: { response: [ { name: Deprecation } ] }
+	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", `headers: { response: [ { name: Deprecation } ] }
 `)
 	writeCapFile(t, root, "Makefile", "present:\n\ttrue\n")
-	writeCapFile(t, root, "contracts/platform/versioning.yaml", `schema_version: 1
+	writeCapFile(t, root, "contracts/platform/protocol/versioning.yaml", `schema_version: 1
 id: platform.versioning
 summary: "x"
 stability: draft
@@ -269,7 +269,7 @@ exporter: { default: ghost, options: [none] }
 
 func TestArchitectureRefs(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/modules.yaml", `modules: [ { name: account, summary: "x" } ]
+	writeCapFile(t, root, "contracts/platform/registry/modules.yaml", `modules: [ { name: account, summary: "x" } ]
 `)
 	writeCapFile(t, root, "contracts/platform/architecture/go_arch.yaml", `layers:
   - { name: modules, in: internal/modules/** }
@@ -289,7 +289,7 @@ forbidden_imports:
 
 func TestAuthPolicyRefs(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/clients.yaml", `clients:
+	writeCapFile(t, root, "contracts/platform/registry/clients.yaml", `clients:
   admin: { kind: api, app: admin }
 `)
 	writeCapFile(t, root, "contracts/platform/security/auth_policy.yaml", `token:
@@ -314,18 +314,18 @@ mfa: { required_for_roles: [ghost] }
 
 func TestConfigEnvValid(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/config/env.json", `{
+	writeCapFile(t, root, "contracts/platform/runtime/env.json", `{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "additionalProperties": false,
   "required": ["APP_ENV", "HTTP_ADDR"],
   "properties": {
-    "APP_ENV": { "type": "string", "enum": ["dev"] },
-    "HTTP_ADDR": { "type": "string" },
-    "LOG_LEVEL": { "type": "string", "enum": ["info"] }
+    "APP_ENV": { "type": "string", "enum": ["dev"], "x-status": "active" },
+    "HTTP_ADDR": { "type": "string", "x-status": "active" },
+    "LOG_LEVEL": { "type": "string", "enum": ["info"], "x-status": "planned" }
   }
 }`)
-	writeCapFile(t, root, "contracts/platform/environments.yaml", `environments: [ { name: dev } ]
+	writeCapFile(t, root, "contracts/platform/runtime/environments.yaml", `environments: [ { name: dev } ]
 `)
 	writeCapFile(t, root, "contracts/platform/observability/log_fields.yaml", `required: [ { name: level, enum: [info] } ]
 `)
@@ -360,11 +360,11 @@ func TestWebDepsValid(t *testing.T) {
 
 func TestConfigEnvInvalid(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/config/env.json", `{
+	writeCapFile(t, root, "contracts/platform/runtime/env.json", `{
   "type": "object",
   "properties": { "APP_ENV": { "type": "string", "enum": ["ghost"] } }
 }`)
-	writeCapFile(t, root, "contracts/platform/environments.yaml", `environments: [ { name: dev } ]
+	writeCapFile(t, root, "contracts/platform/runtime/environments.yaml", `environments: [ { name: dev } ]
 `)
 	c := &Checker{root: root}
 	c.checkConfigEnv()

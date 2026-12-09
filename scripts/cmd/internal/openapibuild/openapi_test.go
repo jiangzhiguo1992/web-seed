@@ -214,7 +214,7 @@ customs: {}
 
 func writeHTTPPolicy(t *testing.T, root, always, secured string) {
 	t.Helper()
-	writeFixture(t, root, "contracts/platform/http_conventions.yaml", fmt.Sprintf(`clients: [admin]
+	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", fmt.Sprintf(`clients: [admin]
 error_responses:
   always: %s
   secured: %s
@@ -323,7 +323,7 @@ enums: []
 func TestBuildAppsShareFiles(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
-	writeFixture(t, root, "contracts/platform/http_conventions.yaml", `clients: [admin]
+	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -371,7 +371,7 @@ paths:
         "409":
           msg: "conflict"
           errors:
-            - platform.errors.x.errors.X
+            - platform.errors.X
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
@@ -728,7 +728,7 @@ enums: []
 func TestBuildInjectsPlatformBaseline(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
-	writeFixture(t, root, "contracts/platform/http_conventions.yaml", `clients: [admin]
+	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -832,7 +832,7 @@ enums: []
 func TestBuildInjectsPlatformComponents(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
-	writeFixture(t, root, "contracts/platform/http_conventions.yaml", `clients: [admin]
+	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -894,7 +894,7 @@ paths:
             type: cap.services.x.schemas.X
         "409":
           msg: "conflict"
-          errors: [platform.errors.x.errors.X]
+          errors: [platform.errors.X]
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas:
@@ -934,7 +934,7 @@ errors:
 func TestBuildEmitsErrorCodes(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
-	writeFixture(t, root, "contracts/platform/http_conventions.yaml", `clients: [admin]
+	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -975,7 +975,7 @@ paths:
         "409":
           msg: "conflict"
           errors:
-            - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+            - platform.errors.ACCOUNT_NUMBER_TAKEN
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas: {}

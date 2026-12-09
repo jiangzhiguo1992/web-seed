@@ -38,7 +38,7 @@ func TestLoadHTTPOpsRejectsTransportHeaders(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("contracts/platform/http_conventions.yaml", `transport_headers: [Connection]
+	write("contracts/platform/protocol/http_conventions.yaml", `transport_headers: [Connection]
 clients: [admin]
 body_types: { json: application/json, form: application/x-www-form-urlencoded, multipart: multipart/form-data, text: text/plain, binary: application/octet-stream }
 `)
@@ -72,7 +72,7 @@ func TestTableCoverageGaps(t *testing.T) {
 	coverage := []tableCoverageEntry{
 		{Query: "data.queries.x.queries.none"},
 		{Query: "data.queries.x.queries.no_positive", Cases: 1, Negative: 1},
-		{Query: "data.queries.x.queries.missing_error", Cases: 1, Positive: 1, MissingErrors: []string{"platform.errors.common.errors.X"}},
+		{Query: "data.queries.x.queries.missing_error", Cases: 1, Positive: 1, MissingErrors: []string{"platform.errors.X"}},
 	}
 	gaps := tableCoverageGaps(coverage)
 	if len(gaps) != 3 {
@@ -81,7 +81,7 @@ func TestTableCoverageGaps(t *testing.T) {
 	if gaps[0] != "data.queries.x.queries.none: no table scenario" {
 		t.Fatalf("gaps[0] = %q", gaps[0])
 	}
-	if !strings.Contains(gaps[2], "no scenario for platform.errors.common.errors.X") {
+	if !strings.Contains(gaps[2], "no scenario for platform.errors.X") {
 		t.Fatalf("gaps[2] = %q", gaps[2])
 	}
 }
@@ -115,7 +115,7 @@ queries:
       - { id: id, type: _types.customs.id }
     returns:
       - { id: row, kind: entity, type: data.entities.x }
-    errors: [ platform.errors.common.errors.X_TAKEN ]
+    errors: [ platform.errors.X_TAKEN ]
 `)
 	write("contracts/scenarios/tables/x.yaml", `id: scenario.tables.x
 summary: "x"

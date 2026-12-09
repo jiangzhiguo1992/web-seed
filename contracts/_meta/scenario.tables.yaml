@@ -68,7 +68,7 @@ fields:
         description: "期望结果"
         fields:
           - { name: returns, type: _types.basics.any, soft: true, required: false, description: "query 返回名 → 期望值；key 必须是 query returns，entity 返回值按实体字段校验" }
-          - { name: error, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "期望错误码；dimension=negative 必填，且必须属于 query.errors" }
+          - { name: error, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$', description: "期望错误码；dimension=negative 必填，且必须属于 query.errors" }
           - name: db
             type: _types.structures.object
             required: true

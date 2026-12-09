@@ -1,0 +1,14 @@
+# 会话边界；实现前只作为约束声明。
+
+id: platform.security.session
+summary: "会话并发、空闲超时与吊销触发"
+schema_version: 1
+stability: draft
+do_not:
+  - "页面不得自行实现会话超时或刷新逻辑"
+max_concurrent: 5
+idle_timeout: 30m
+absolute_timeout: 30d
+device_binding: true
+revoke_on_password_change: true
+revoke_on_role_change: true

@@ -3,7 +3,7 @@
 id: meta.platform.http_conventions
 title: "HTTP 平台约定"
 targets:
-  dir: "contracts/platform"
+  dir: "contracts/platform/protocol"
   glob: "http_conventions.yaml"
   id: "platform.http_conventions"
   naming: "snake_case"
@@ -153,6 +153,18 @@ fields:
       - { name: allowed_origins_source, type: _types.basics.string, required: true, description: "允许来源" }
       - { name: allow_credentials, type: _types.basics.boolean, required: true, description: "是否允许凭据" }
       - { name: max_age_seconds, type: _types.basics.integer.32, required: true, min: 0, description: "预检缓存秒数" }
+      - { name: allowed_methods, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, enum: [ GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD ], description: "允许的方法" }
+      - { name: allowed_headers, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "允许的请求头" }
+      - { name: exposed_headers, type: _types.structures.list<_types.basics.string>, required: true, unique: true, description: "暴露的响应头" }
+  - name: security_headers
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    unique_key: name
+    description: "安全响应头"
+    item_fields:
+      - { name: name, type: _types.basics.string, required: true, description: "header 名" }
+      - { name: value, type: _types.basics.string, required: true, description: "header 值" }
+      - { name: environments, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "生效环境" }
   - name: components
     type: _types.structures.object
     required: true
@@ -169,4 +181,5 @@ fields:
       - { name: callbacks, type: _types.structures.map<_types.basics.any>, required: false, key_patterns: [ '^[A-Za-z0-9._-]+$' ], description: "callback 组件" }
       - { name: pathItems, type: _types.structures.map<_types.basics.any>, required: false, key_patterns: [ '^[A-Za-z0-9._-]+$' ], description: "pathItem 组件" }
 
-rules: [ ]
+rules:
+  - { id: http-security-headers, text: "cors.allowed_headers 必须包含 Authorization 与 Content-Type；security_headers.name 唯一；environments 必须是已声明环境；staging/prod 必须包含 Strict-Transport-Security", implemented_by: [ http-security-headers ] }

@@ -101,7 +101,7 @@ fields:
             required: true
             description: "期望"
             fields:
-              - { name: error, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "期望的业务错误码；negative 必填，positive 禁止" }
+              - { name: error, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$', description: "期望的业务错误码；negative 必填，positive 禁止" }
               - name: response
                 type: _types.structures.object
                 required: true

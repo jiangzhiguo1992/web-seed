@@ -147,7 +147,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN",
+              "error": "platform.errors.DICTIONARY_CODE_TAKEN",
               "show": "inline",
               "description": "字典编码已被使用",
               "sources": [
@@ -155,7 +155,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.dictionary.errors.DICTIONARY_INVALID",
+              "error": "platform.errors.DICTIONARY_INVALID",
               "show": "inline",
               "description": "字典字段不合法",
               "sources": [
@@ -164,7 +164,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID",
+              "error": "platform.errors.DICTIONARY_PARENT_INVALID",
               "show": "inline",
               "description": "父节点不存在或不可用",
               "sources": [

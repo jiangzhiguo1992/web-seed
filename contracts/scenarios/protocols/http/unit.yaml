@@ -75,7 +75,7 @@ scenarios:
             unchanged: strict
 
   - id: get_unit_not_found
-    summary: "cap.protocols.http.unit.paths./admin/{code}.get 反向 platform.errors.system.errors.UNIT_NOT_FOUND（结构性；runner 待实现）"
+    summary: "cap.protocols.http.unit.paths./admin/{code}.get 反向 platform.errors.UNIT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -96,7 +96,7 @@ scenarios:
           path:
             code: sample_code
         then:
-          error: platform.errors.system.errors.UNIT_NOT_FOUND
+          error: platform.errors.UNIT_NOT_FOUND
           response:
             status: 404
             body:

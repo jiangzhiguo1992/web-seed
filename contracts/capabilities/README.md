@@ -24,7 +24,7 @@ features ──> capabilities ──> data
 
 - **对上游**：`features` 通过 service ID 使用能力（`capability`），通过 `available_when` 引用状态机动作；页面不描述实现。
 - **对下游**：service 的 `kind: query` step 落到 `data.queries`；写表由 query 反推，service 不单独声明。
-- **不属于本组**：业务规则 → `features/flows`；表 / 索引 / 查询形状 → `data`；入口权限 / 审计 / 限流 → `platform/security/access.yaml`；HTTP 信封 / 状态码 / header → `platform/http_conventions.yaml`。
+- **不属于本组**：业务规则 → `features/flows`；表 / 索引 / 查询形状 → `data`；入口权限 / 审计 / 限流 → `platform/security/access.yaml`；HTTP 信封 / 状态码 / header → `platform/protocol/http_conventions.yaml`。
 
 ---
 
@@ -90,7 +90,7 @@ events ──service──> services（subscribe / cron / dispatch）
 | 能力层需要 | 来自 | 绑定方式 |
 |---|---|---|
 | 入口权限 / 审计 / 限流 | `platform/security/access.yaml` | `bindings[].target: cap.services.*`；service 不重复声明 |
-| HTTP 信封、状态码、平台 header 与组件 | `platform/http_conventions.yaml` | 生成器注入；protocol 文件不写私有约定 |
+| HTTP 信封、状态码、平台 header 与组件 | `platform/protocol/http_conventions.yaml` | 生成器注入；protocol 文件不写私有约定 |
 | 错误码 | `platform/errors/*.yaml` | service step `errors`；protocol 只投影，不维护文案 |
 | 实体字段校验 | `data/entities/*.yaml` | step `validations[]`；`used_by` 由 `gen-graph` 反推 |
 | 应用包含哪些 HTTP 文件 | `contracts/project.yaml` 的 `apps` | `includes: [cap.protocols.http.*]` |
@@ -145,7 +145,7 @@ events ──service──> services（subscribe / cron / dispatch）
 
 - 每个 operation 必须绑定 `service`，且目标只能是 `public`、未被异步任务引用的同步 service。`[强制: http-operation]` `[强制: service-visibility]`
 - 文件级 `mount` 承载 `api_version` / 公共资源前缀 / clients；版本只由 `mount.api_version` 声明，`paths` 不写版本前缀。`[强制: http-mount]` `[强制: http-version]`
-- 只写协议差异：请求 / 响应形状与 header；权限、审计、限流、事务不在这里；信封、平台 header、基线状态由 `platform/http_conventions.yaml` 定义、生成器注入。
+- 只写协议差异：请求 / 响应形状与 header；权限、审计、限流、事务不在这里；信封、平台 header、基线状态由 `platform/protocol/http_conventions.yaml` 定义、生成器注入。
 - 错误只写 `platform.errors.*` 引用，按状态分组并由 checker 与 service 错误闭包对账。`[强制: http-errors]`
 - 文件必须被 `project.yaml` 某个 api app 的 `includes` 收录，否则不生成 OpenAPI。`[强制: http-app-included]`
 

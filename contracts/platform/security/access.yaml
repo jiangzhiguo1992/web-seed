@@ -41,3 +41,11 @@ bindings:
   - { target: cap.services.auth.services.bind_password, permissions: [ platform.security.permissions.permissions.account_write ], audit: true }
   - { target: cap.services.auth.services.bind_phone, permissions: [ platform.security.permissions.permissions.account_write ], audit: true }
   - { target: cap.services.auth.services.bind_email, permissions: [ platform.security.permissions.permissions.account_write ], audit: true }
+
+audit_policy: platform.security.audit
+rate_limit_defaults:
+  key_by: [ ip, account ]
+  algorithm: sliding_window
+  fail_open: false
+  headers: [ Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset ]
+  error: platform.errors.COMMON_RATE_LIMITED

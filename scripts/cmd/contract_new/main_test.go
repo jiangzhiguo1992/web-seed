@@ -593,6 +593,7 @@ paths:
 	}
 	replaceFile("contracts/project.yaml", "      - cap.protocols.http.account", "      - cap.protocols.http.account\n      - cap.protocols.http.scaffold")
 	replaceFile("contracts/platform/security/access.yaml", "bindings:\n", "bindings:\n  - { target: cap.services.scaffold.services.get, audit: true }\n")
+	replaceFile("contracts/platform/security/audit.yaml", "service_events:\n", "service_events:\n  - { service: cap.services.scaffold.services.get, event: audit.scaffold.get }\n")
 	replaceFile("contracts/features/routes.yaml", "web-admin:\n", "web-admin:\n  - {title: \"脚手架\", id: scaffold, path: /scaffold, page: feature.pages.scaffold}\n")
 
 	indexPath := filepath.Join(tmp, "contracts/index.yaml")

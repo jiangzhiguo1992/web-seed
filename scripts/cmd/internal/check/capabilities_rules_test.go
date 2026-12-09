@@ -106,7 +106,7 @@ func TestServiceOutputCoversReturns(t *testing.T) {
 					"kind":    "logic",
 					"summary": "x",
 					"rules":   []any{},
-					"errors":  []any{map[string]any{"error": "platform.errors.common.errors.COMMON_INTERNAL", "sources": []any{"self"}}},
+					"errors":  []any{map[string]any{"error": "platform.errors.COMMON_INTERNAL", "sources": []any{"self"}}},
 					"output":  output,
 					"goto":    "$end",
 				},
@@ -373,10 +373,10 @@ func copyMeta(t *testing.T, root, typ string) *Schema {
 			writeCapFile(t, root, "contracts/_meta/"+name, string(shared))
 		}
 	}
-	policyPath := filepath.Join(root, "contracts/platform/http_conventions.yaml")
+	policyPath := filepath.Join(root, "contracts/platform/protocol/http_conventions.yaml")
 	if typ == "cap.protocols.http" {
 		if _, err := os.Stat(policyPath); os.IsNotExist(err) {
-			writeCapFile(t, root, "contracts/platform/http_conventions.yaml", `clients: [admin]
+			writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -769,7 +769,7 @@ paths:
         "500":
           msg: "internal"
           errors:
-            - "platform.errors.common.errors.COMMON_INTERNAL"
+            - "platform.errors.COMMON_INTERNAL"
 shared:
   schemas: {}`)
 	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
@@ -781,7 +781,7 @@ errors:
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.get": {
 			visibility: "public",
-			errors:     map[string]bool{"platform.errors.common.errors.COMMON_INTERNAL": true},
+			errors:     map[string]bool{"platform.errors.COMMON_INTERNAL": true},
 		},
 	}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[http-errors]") {
@@ -822,7 +822,7 @@ shared:
 
 func TestProjectApps(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/clients.yaml", `clients:
+	writeCapFile(t, root, "contracts/platform/registry/clients.yaml", `clients:
   admin: { kind: api, app: good }
   other: { kind: api, app: other }
   web-admin: { kind: web, app: web, apis: [admin] }
@@ -1022,7 +1022,7 @@ func TestHTTPHeadersRule(t *testing.T) {
 
 func TestHTTPTransportHeadersRejectedAtSource(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/http_conventions.yaml", `transport_headers: [Connection, Content-Length]
+	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", `transport_headers: [Connection, Content-Length]
 clients: [admin]
 body_types: { json: application/json, form: application/x-www-form-urlencoded, multipart: multipart/form-data, text: text/plain, binary: application/octet-stream }
 `)
@@ -1221,7 +1221,7 @@ transitions:
     description: "a"
     from: [pending]
     to: active
-    requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.common.errors.COMMON_INTERNAL } ]
+    requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.COMMON_INTERNAL } ]
     implemented_by: [cap.services.x.services.activate.steps.transition]
 `
 	check := func(body string) string {
@@ -1251,13 +1251,13 @@ transitions:
 	if got := check(strings.Replace(valid, "states: [active]", "states: [missing]", 1)); !strings.Contains(got, "[lifecycle-requires]") {
 		t.Fatalf("unknown requires state not reported: %s", got)
 	}
-	if got := check(strings.Replace(valid, ", on_violation: platform.errors.common.errors.COMMON_INTERNAL", "", 1)); !strings.Contains(got, "requires on_violation") {
+	if got := check(strings.Replace(valid, ", on_violation: platform.errors.COMMON_INTERNAL", "", 1)); !strings.Contains(got, "requires on_violation") {
 		t.Fatalf("missing requires on_violation not reported: %s", got)
 	}
 	if got := check(strings.Replace(valid, "cap.lifecycles.y", "cap.lifecycles.x", 1)); !strings.Contains(got, "requires itself") {
 		t.Fatalf("self requires not reported: %s", got)
 	}
-	repeat := strings.Replace(valid, "requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.common.errors.COMMON_INTERNAL } ]",
+	repeat := strings.Replace(valid, "requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.COMMON_INTERNAL } ]",
 		"requires: [ { lifecycle: cap.lifecycles.y, states: [active] }, { lifecycle: cap.lifecycles.y, states: [active] } ]", 1)
 	if got := check(repeat); !strings.Contains(got, "repeats lifecycle") {
 		t.Fatalf("repeated requires lifecycle not reported: %s", got)
@@ -2047,15 +2047,15 @@ paths:
         "409":
           msg: "conflict"
           errors:
-            - "platform.errors.common.errors.X"
+            - "platform.errors.X"
         "422":
           msg: "unprocessable"
           errors:
-            - "platform.errors.common.errors.Y"
+            - "platform.errors.Y"
         "500":
           msg: "internal"
           errors:
-            - "platform.errors.common.errors.COMMON_INTERNAL"
+            - "platform.errors.COMMON_INTERNAL"
       x-typo: true`)
 	c := &Checker{root: root,
 		errCodeSet:  map[string]bool{"X": true, "Y": true, "Z": true, "COMMON_INTERNAL": true},
@@ -2065,19 +2065,19 @@ paths:
 		"cap.services.x.services.get": {
 			visibility: "public",
 			errors: map[string]bool{
-				"platform.errors.common.errors.X":               true,
-				"platform.errors.common.errors.Y":               true,
-				"platform.errors.common.errors.Z":               true,
-				"platform.errors.common.errors.COMMON_INTERNAL": true,
+				"platform.errors.X":               true,
+				"platform.errors.Y":               true,
+				"platform.errors.Z":               true,
+				"platform.errors.COMMON_INTERNAL": true,
 			},
 		},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"unknown operation extension x-typo",
-		"platform.errors.common.errors.COMMON_INTERNAL is a platform error",
-		"platform.errors.common.errors.Y has status 409 but is listed under response 422",
-		"missing error platform.errors.common.errors.Z",
+		"platform.errors.COMMON_INTERNAL is a platform error",
+		"platform.errors.Y has status 409 but is listed under response 422",
+		"missing error platform.errors.Z",
 		"[http-errors]",
 		"[http-operation]",
 	} {
@@ -2151,7 +2151,7 @@ func TestQueryErrorPropagation(t *testing.T) {
 	query := &queryInfo{
 		ID:     "data.queries.x.queries.q",
 		File:   "contracts/data/queries/x.yaml",
-		Errors: []string{"platform.errors.common.errors.A"},
+		Errors: []string{"platform.errors.A"},
 	}
 	base := func(step map[string]any) map[string]any {
 		return map[string]any{
@@ -2181,7 +2181,7 @@ func TestQueryErrorPropagation(t *testing.T) {
 			"id": "run", "kind": "query", "summary": "x",
 			"query": "data.queries.x.queries.q",
 			"errors": []any{map[string]any{
-				"error": "platform.errors.common.errors.A", "sources": []any{"data.queries.x.queries.q"},
+				"error": "platform.errors.A", "sources": []any{"data.queries.x.queries.q"},
 			}},
 		})
 		if errs := check(t, doc); len(errs) != 0 {
@@ -2194,7 +2194,7 @@ func TestQueryErrorPropagation(t *testing.T) {
 			"id": "run", "kind": "query", "summary": "x",
 			"query": "data.queries.x.queries.q",
 		})
-		want(t, check(t, doc), "missing error platform.errors.common.errors.A")
+		want(t, check(t, doc), "missing error platform.errors.A")
 	})
 
 	t.Run("query step may add local errors", func(t *testing.T) {
@@ -2202,8 +2202,8 @@ func TestQueryErrorPropagation(t *testing.T) {
 			"id": "run", "kind": "query", "summary": "x",
 			"query": "data.queries.x.queries.q",
 			"errors": []any{
-				map[string]any{"error": "platform.errors.common.errors.A", "sources": []any{"data.queries.x.queries.q"}},
-				map[string]any{"error": "platform.errors.common.errors.B", "sources": []any{"self"}},
+				map[string]any{"error": "platform.errors.A", "sources": []any{"data.queries.x.queries.q"}},
+				map[string]any{"error": "platform.errors.B", "sources": []any{"self"}},
 			},
 		})
 		if errs := check(t, doc); len(errs) != 0 {
@@ -2899,7 +2899,7 @@ paths:
 func TestHTTPClientAndConsumer(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "cap.protocols.http")
-	writeCapFile(t, root, "contracts/platform/http_conventions.yaml", `clients: [admin]
+	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
 body_types: { json: application/json, form: application/x-www-form-urlencoded, multipart: multipart/form-data, text: text/plain, binary: application/octet-stream }
 error_responses:
   always: [400, 409, 503]

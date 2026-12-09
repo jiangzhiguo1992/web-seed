@@ -50,7 +50,7 @@ func TestHTTPSharedComponentSections(t *testing.T) {
 			"Empty": map[string]any{},
 			"Good":  map[string]any{"get": map[string]any{"responses": map[string]any{}}},
 		},
-	}, "contracts/platform/http_conventions.yaml", true)
+	}, "contracts/platform/protocol/http_conventions.yaml", true)
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"examples.Bad must declare exactly one of value/externalValue",

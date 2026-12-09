@@ -1,4 +1,4 @@
-// coverage_check 读取 contracts/platform/quality.yaml 的覆盖率门槛，
+// coverage_check 读取 contracts/platform/quality/quality.yaml 的覆盖率门槛，
 // 对 Go cover profile 做总语句覆盖率比较；只用于 CI/本地门槛，不生成产物。
 package main
 
@@ -44,7 +44,7 @@ func main() {
 }
 
 func loadThreshold(root, kind string) (int, error) {
-	path := filepath.Join(root, "contracts/platform/quality.yaml")
+	path := filepath.Join(root, "contracts/platform/quality/quality.yaml")
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return 0, err

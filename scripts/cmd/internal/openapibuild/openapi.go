@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/getkin/kin-openapi/openapi3"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 	"gopkg.in/yaml.v3"
@@ -393,7 +394,7 @@ func loadCommonErrors(root string) (map[int][]any, error) {
 		}
 		for _, raw := range asList(doc["errors"]) {
 			item := asMap(raw)
-			code, _ := item["code"].(string)
+			code, _ := item["id"].(string)
 			if !strings.HasPrefix(code, "COMMON_") {
 				continue
 			}
@@ -451,7 +452,6 @@ func loadErrorInfo(root string) (map[string]errorInfo, error) {
 		if err != nil {
 			return nil, err
 		}
-		fileID, _ := doc["id"].(string)
 		for _, raw := range asList(doc["errors"]) {
 			item := asMap(raw)
 			code, _ := item["id"].(string)
@@ -460,7 +460,7 @@ func loadErrorInfo(root string) (map[string]errorInfo, error) {
 				continue
 			}
 			message, _ := item["message"].(string)
-			out[fileID+".errors."+code] = errorInfo{BizCode: biz, Message: message}
+			out[contractid.ErrorID(code)] = errorInfo{BizCode: biz, Message: message}
 		}
 	}
 	return out, nil
@@ -479,12 +479,7 @@ func expandErrorCodes(resp map[string]any, raw any, infos map[string]errorInfo) 
 		if !ok {
 			return fmt.Errorf("x-error-codes references unknown %s", id)
 		}
-		code := id
-		if i := strings.LastIndex(code, ".errors."); i >= 0 {
-			code = code[i+len(".errors."):]
-		} else {
-			code = strings.TrimPrefix(code, "platform.errors.")
-		}
+		code := strings.TrimPrefix(id, "platform.errors.")
 		out = append(out, map[string]any{
 			"code":     code,
 			"biz_code": info.BizCode,

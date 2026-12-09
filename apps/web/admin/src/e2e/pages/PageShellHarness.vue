@@ -84,7 +84,7 @@ const api = {
   call: async (operation: string, params: Record<string, unknown>) => {
     calls.push({ operation, params })
     if (fail) {
-      const error = Object.assign(new Error('forced failure'), { code: 'platform.errors.account.errors.ACCOUNT_ALREADY_DELETED' })
+      const error = Object.assign(new Error('forced failure'), { code: 'platform.errors.ACCOUNT_ALREADY_DELETED' })
       throw error
     }
     if (operation === 'cap.protocols.http.account.paths./admin.post') return { id: 'A-101', number: 'A-101' }

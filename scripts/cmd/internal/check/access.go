@@ -75,6 +75,10 @@ func (c *Checker) checkAccess(serviceIDs map[string]bool) {
 		c.rulef("schema.required", "%s: missing required field do_not", rel)
 	}
 	c.accessBindings = map[string]accessPolicy{}
+	auditPolicy, _ := doc["audit_policy"].(string)
+	rateDefaults, _ := asMap(doc["rate_limit_defaults"])
+	anyAudit := false
+	anyRate := false
 	for i, raw := range asList(doc["bindings"]) {
 		item, _ := asMap(raw)
 		target, _ := item["target"].(string)
@@ -113,6 +117,9 @@ func (c *Checker) checkAccess(serviceIDs map[string]bool) {
 				c.rulef("schema.type", "%s: %s audit must be a boolean", rel, target)
 			}
 			policy.audit = audit
+			if audit {
+				anyAudit = true
+			}
 		}
 		if rawRL, ok := item["rate_limit"]; ok {
 			rl, ok := asMap(rawRL)
@@ -131,11 +138,22 @@ func (c *Checker) checkAccess(serviceIDs map[string]bool) {
 					c.rulef("schema.required", "%s: %s rate_limit.window_seconds must be >= 1", rel, target)
 				}
 				policy.rateLimited = true
+				anyRate = true
 			}
 		}
 		if len(policy.permissions) == 0 && !policy.audit && !policy.rateLimited {
 			c.rulef("schema.required", "%s: %s must declare permissions, audit, or rate_limit", rel, target)
 		}
 		c.accessBindings[target] = policy
+	}
+	if anyAudit {
+		if auditPolicy == "" {
+			c.rulef("access-audit-policy", "%s: audit: true requires audit_policy", rel)
+		} else if !c.contractIDs()[auditPolicy] {
+			c.rulef("access-audit-policy", "%s: audit_policy %s is not a registered contract", rel, auditPolicy)
+		}
+	}
+	if anyRate && rateDefaults == nil {
+		c.rulef("access-rate-limit-policy", "%s: rate_limit requires rate_limit_defaults", rel)
 	}
 }

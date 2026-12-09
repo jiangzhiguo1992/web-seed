@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { Component } from 'vue'
 import { Toast, toast } from '@webseed/ui-kit'
 import { pageLoaders, pageRoutes } from '../generated/page-registry'
+import { apiError } from '../generated/errors'
 import type { PageAction, PageMeta, PageStep, PageStepInput } from '../generated/page-types'
 import { pageFromPath, pagePath, pageRouteFromPath, routePath, type PageRefresh } from './page-route'
 
@@ -488,15 +489,16 @@ function nextIndex(step: { goto?: string; when?: readonly { expr: string; goto: 
 
 function errorCode(error: unknown): string {
   const code = (error as { code?: unknown })?.code
-  return typeof code === 'string' && code !== '' ? code : 'COMMON_INTERNAL'
+  return typeof code === 'string' && code !== '' ? code : 'platform.errors.COMMON_INTERNAL'
 }
 
 function handleError(step: PageStep, error: unknown, pageID: string | undefined) {
   const code = errorCode(error)
   const mapping = step.errors?.find((item) => item.error === code)
   const show = mapping?.show ?? 'toast'
+  const message = apiError(code)?.message ?? code
   if (show === 'toast') {
-    toast(`${step.summary}: ${code}`)
+    toast(`${step.summary}: ${message}`)
     return
   }
   setState(pageID, 'error')

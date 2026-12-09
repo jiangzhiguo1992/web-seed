@@ -28,21 +28,21 @@ func TestWriteProblem(t *testing.T) {
 			name:        "zero status falls back to 500",
 			in:          Problem{Code: 1007, Status: 0},
 			wantStatus:  500,
-			wantCode:    generated.CommonInternal,
+			wantCode:    1007,
 			wantMessage: "Internal Server Error",
 		},
 		{
 			name:        "below valid range falls back to 500",
 			in:          Problem{Code: 1007, Status: 99},
 			wantStatus:  500,
-			wantCode:    generated.CommonInternal,
+			wantCode:    1007,
 			wantMessage: "Internal Server Error",
 		},
 		{
 			name:        "above valid range falls back to 500",
 			in:          Problem{Code: 1007, Status: 600},
 			wantStatus:  500,
-			wantCode:    generated.CommonInternal,
+			wantCode:    1007,
 			wantMessage: "Internal Server Error",
 		},
 		{
@@ -56,7 +56,7 @@ func TestWriteProblem(t *testing.T) {
 			name:        "code outside contract range falls back to internal",
 			in:          Problem{Code: 0, Status: 400},
 			wantStatus:  400,
-			wantCode:    generated.CommonInternal,
+			wantCode:    1007,
 			wantMessage: "Bad Request",
 		},
 	}
@@ -173,6 +173,65 @@ func TestWriteProblemRetryAfter(t *testing.T) {
 			}
 			if got := rec.Header().Get("Retry-After"); got != tt.wantHeader {
 				t.Fatalf("Retry-After = %q, want %q", got, tt.wantHeader)
+			}
+		})
+	}
+}
+
+func TestProblemForCode(t *testing.T) {
+	tests := []struct {
+		name     string
+		code     string
+		wantCode int
+		wantHTTP int
+		internal string
+		ok       bool
+	}{
+		{"wire", generated.AccountNotFound, 2001, 404, "", true},
+		{"common", generated.CommonUnauthorized, 1002, 401, "", true},
+		{"internal maps to unavailable", generated.InfraDbNotConfigured, 1010, http.StatusServiceUnavailable, generated.InfraDbNotConfigured, true},
+		{"unknown falls back", "platform.errors.NOT_REGISTERED", 1007, 500, "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			problem, internal, ok := ProblemForCode(tt.code)
+			if problem.Code != tt.wantCode || problem.Status != tt.wantHTTP || internal != tt.internal || ok != tt.ok {
+				t.Fatalf("ProblemForCode(%q) = %+v, %q, %v", tt.code, problem, internal, ok)
+			}
+			if problem.Message == "" {
+				t.Fatal("problem message must not be empty")
+			}
+		})
+	}
+}
+
+type codedTestError struct{ code string }
+
+func (e codedTestError) Error() string     { return e.code }
+func (e codedTestError) ErrorCode() string { return e.code }
+
+func TestProblemWriterWriteError(t *testing.T) {
+	for _, tt := range []struct {
+		name     string
+		err      error
+		wantCode int
+		wantHTTP int
+	}{
+		{"coded", codedTestError{code: generated.AccountNotFound}, 2001, 404},
+		{"uncoded", codedTestError{code: ""}, 1007, 500},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			ProblemWriter{}.WriteError(rec, tt.err)
+			if rec.Code != tt.wantHTTP {
+				t.Fatalf("status = %d, want %d", rec.Code, tt.wantHTTP)
+			}
+			var body map[string]any
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+				t.Fatal(err)
+			}
+			if got, _ := body["code"].(float64); int(got) != tt.wantCode {
+				t.Fatalf("body.code = %v, want %d", body["code"], tt.wantCode)
 			}
 		})
 	}

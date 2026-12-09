@@ -1,0 +1,85 @@
+# 审计事件策略：定义记录内容、存储与失败语义。
+
+id: meta.platform.security.audit
+title: "审计策略"
+targets:
+  dir: "contracts/platform/security"
+  glob: "audit.yaml"
+  id: "platform.security.audit"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: platform.security.audit
+    description: "契约 ID"
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+  - name: event_naming
+    type: _types.basics.string
+    required: true
+    description: "事件 ID 模板；必须包含 <resource> 与 <action>"
+  - name: record
+    type: _types.structures.object
+    required: true
+    description: "审计记录字段"
+    fields:
+      - { name: required, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "必填字段" }
+      - { name: optional, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "可选字段" }
+  - name: service_events
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    min_items: 1
+    unique_key: service
+    description: "审计 service → 事件映射"
+    item_fields:
+      - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "被审计的 service ID" }
+      - { name: event, type: _types.basics.string, required: true, pattern: '^audit\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "审计事件 ID" }
+  - name: storage
+    type: _types.structures.object
+    required: true
+    description: "审计存储"
+    fields:
+      - { name: engine, type: _types.basics.string, required: true, enum: [ postgres ], description: "存储引擎" }
+      - { name: table, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "物理表名；数据契约落地时对齐" }
+      - { name: status, type: _types.basics.string, required: true, enum: [ active, planned ], description: "active=表已存在；planned=待补数据契约" }
+      - { name: mode, type: _types.basics.string, required: true, enum: [ append_only ], description: "追加写；不更新、不软删" }
+      - { name: retention_days, type: _types.basics.integer.32, required: true, min: 1, description: "保留天数" }
+  - name: failure_policy
+    type: _types.basics.string
+    required: true
+    enum: [ fail_closed, fail_open ]
+    description: "审计写入失败时的处理：fail_closed 返回 COMMON_AUDIT_FAILED"
+  - name: failure_error
+    type: _types.basics.string
+    required: true
+    pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$'
+    description: "失败时返回的协议错误"
+  - name: redaction
+    type: _types.structures.object
+    required: true
+    description: "禁止写入审计的字段/值"
+    fields:
+      - { name: forbidden, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "禁止字段名" }
+
+rules:
+  - { id: audit-policy, text: "audit.storage.engine 必须在 data.storage.supported_engines；storage.status=active 时表必须存在；record.required 必须包含 event_id/actor_id/action/target_type/target_id/result/request_id/occurred_at；event_naming 必须包含 <resource> 与 <action>；service_events 必须与 access.audit=true 的 service 集合双向一致；redaction.forbidden 必须覆盖核心凭据字段；fail_closed 必须映射到 COMMON_AUDIT_FAILED", implemented_by: [ audit-policy ] }

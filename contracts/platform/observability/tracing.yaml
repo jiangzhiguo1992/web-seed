@@ -1,0 +1,25 @@
+# 分布式追踪词汇；默认 exporter=none，实现后接 OTLP。
+
+id: platform.observability.tracing
+summary: "分布式追踪传播、采样与 span 词汇"
+schema_version: 1
+stability: draft
+do_not:
+  - "span attribute 不得包含密码、令牌、密钥或 PII"
+  - "不得信任客户端传入的 traceparent；服务端生成和校验"
+propagation: w3c_tracecontext
+sampling:
+  default_ratio: 0.1
+  error_ratio: 1.0
+  parent_based: true
+exporter:
+  default: none
+  options: [ none, otlp ]
+  endpoint_env: OTEL_EXPORTER_OTLP_ENDPOINT
+spans:
+  - { name: "http.server", kind: server, attributes: [ http.method, http.route, http.status_code ] }
+  - { name: "http.client", kind: client, attributes: [ http.method, http.url, http.status_code ] }
+  - { name: "db.query", kind: client, attributes: [ db.system, db.operation, db.table ] }
+  - { name: "job.run", kind: consumer, attributes: [ job.name, job.attempt ] }
+redaction:
+  forbidden: [ "password", "token", "authorization", "secret", "email", "phone" ]

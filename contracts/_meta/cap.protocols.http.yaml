@@ -147,7 +147,7 @@ fields:
                   - { name: description, type: _types.basics.string, required: true, description: "header 含义" }
                   - { name: multiple, type: _types.basics.boolean, required: false, default: false, description: "是否允许重复；如 Link" }
               - { name: msg, type: _types.basics.string, required: true, description: "响应默认消息" }
-              - { name: errors, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "业务错误 ID" }
+              - { name: errors, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$', description: "业务错误 ID" }
               - name: body
                 type: _types.structures.object
                 required: false
@@ -202,7 +202,7 @@ rules:
   - { id: http-app-included, text: "每个 HTTP 契约文件必须被 project.yaml 至少一个 api app 的 includes 收录，否则不会生成 OpenAPI", implemented_by: [ http-app-included ] }
   - { id: http-mount, text: "每个文件必须有 mount：api_version/path/clients；mount.path 以 / 开头且只写公共资源前缀（如 /account，不写 /account/admin）；client 段放在 paths 的 key 里（如 /admin）；paths 的 key 是相对路径且以 / 开头；拼接后的 path 全局唯一", implemented_by: [ http-mount ] }
   - { id: http-path-params, text: "paths 的 key 中每个 {name} 占位符必须是 [a-z][a-z0-9_]*，且与 request.path 的 name 一一对应；request.path 不得声明路径中不存在的参数", implemented_by: [ http-path-params ] }
-  - { id: http-operation, text: "每个 operation 必须有 service；全限定 ID 与 OpenAPI operationId 由 file+path+method 派生为 cap.protocols.http.<file>.paths.<path>.<method>；path+method 全局唯一；x-* 仅允许 normalizer 注册的键（x-contract-id/x-service/x-service-params/x-timeout-ms/x-idempotency/x-errors/x-default-errors），生成 OpenAPI 前删除；service 必须指向存在的 public 同步 service", implemented_by: [ http-operation ] }
+  - { id: http-operation, text: "每个 operation 必须有 service；全限定 ID 与 OpenAPI operationId 由 file+path+method 派生为 cap.protocols.http.<file>.paths.<path>.<method>；path+method 全局唯一；x-* 仅允许 normalizer 注册的键（x-contract-id/x-service/x-service-params/x-timeout-ms/x-errors/x-default-errors），生成 OpenAPI 前删除；service 必须指向存在的 public 同步 service", implemented_by: [ http-operation ] }
   - { id: http-default-errors, text: "平台基线错误状态必须由 platform/http_conventions.error_responses 声明，每个状态必须有 platform/http_conventions.components.responses 映射", implemented_by: [ http-default-errors ] }
   - { id: http-client, text: "mount.clients 非空且每个值在 platform.clients 中；project.yaml 中 api app 的 client 必须在其 include 的每个 HTTP 文件中至少出现一次", implemented_by: [ http-client ] }
   - { id: http-consumer, text: "used_by 必填；API-only 写空列表；非空时必须精确等于引用该 operation 的 feature.flows operation step 集合（具体到 steps），并与 step.protocol 双向校验；每个 flow step 的 protocol 必须出现在该 operation 的 used_by；每个页面引用的 operation 必须至少被一个 operation 暴露；同一 service 不得被多个 operation 绑定", implemented_by: [ http-consumer ] }

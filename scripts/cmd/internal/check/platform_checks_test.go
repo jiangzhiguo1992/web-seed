@@ -12,7 +12,7 @@ func authSecretDoc(name string) map[string]any {
 
 func TestAuthSecretEnv(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/config/env.json", `{"properties":{"AUTH_X":{"secret":true},"PLAIN":{"secret":false}}}`)
+	writeCapFile(t, root, "contracts/platform/runtime/env.json", `{"properties":{"AUTH_X":{"secret":true},"PLAIN":{"secret":false}}}`)
 	c := &Checker{root: root}
 	c.checkAuthSecretEnv("x.yaml", authSecretDoc("AUTH_X"))
 	if len(c.errs) != 0 {
@@ -61,13 +61,13 @@ func TestQualityBaseURLSource(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/index.yaml", "entries:\n  - { id: platform.environments }\n")
 	body := "e2e:\n  required_scenarios: []\n  base_url_source: platform.environments\ngates: []\nmust_test: []\n"
-	writeCapFile(t, root, "contracts/platform/quality.yaml", body)
+	writeCapFile(t, root, "contracts/platform/quality/quality.yaml", body)
 	c := &Checker{root: root}
 	c.checkQuality()
 	if len(c.errs) != 0 {
 		t.Fatalf("valid base_url_source rejected: %v", c.errs)
 	}
-	writeCapFile(t, root, "contracts/platform/quality.yaml", strings.Replace(body, "platform.environments", "platform.missing", 1))
+	writeCapFile(t, root, "contracts/platform/quality/quality.yaml", strings.Replace(body, "platform.environments", "platform.missing", 1))
 	c = &Checker{root: root}
 	c.checkQuality()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "e2e.base_url_source references unknown contract") {
@@ -80,13 +80,13 @@ func TestVersioningBaselineCommand(t *testing.T) {
 	writeCapFile(t, root, "Makefile", "gen:\n\ttrue\ncontract-compat-baseline:\n\ttrue\n")
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", "mount: { api_version: v1 }\n")
 	body := "api: { current: v1 }\ndetection:\n  command: make gen\n  baseline_command: make contract-compat-baseline\ncompatibility: {}\ndeprecation: {}\n"
-	writeCapFile(t, root, "contracts/platform/versioning.yaml", body)
+	writeCapFile(t, root, "contracts/platform/protocol/versioning.yaml", body)
 	c := &Checker{root: root}
 	c.checkVersioning()
 	if len(c.errs) != 0 {
 		t.Fatalf("valid baseline_command rejected: %v", c.errs)
 	}
-	writeCapFile(t, root, "contracts/platform/versioning.yaml", strings.Replace(body, "make contract-compat-baseline", "make nope", 1))
+	writeCapFile(t, root, "contracts/platform/protocol/versioning.yaml", strings.Replace(body, "make contract-compat-baseline", "make nope", 1))
 	c = &Checker{root: root}
 	c.checkVersioning()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "detection.baseline_command target nope is not in Makefile") {
@@ -152,7 +152,7 @@ func TestAuthPolicyProjectAudience(t *testing.T) {
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
   admin: { kind: api, client: admin, generated: { spec: openapi/admin.yaml } }
 `)
-	writeCapFile(t, root, "contracts/platform/http_conventions.yaml", "clients: [admin]\n")
+	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", "clients: [admin]\n")
 	writeCapFile(t, root, "contracts/platform/security/auth_policy.yaml", `token:
   persistence: data.tables.missing
   issuer: ""
@@ -174,7 +174,7 @@ func TestVersioningDeprecationHeaderFormat(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "Makefile", "gen:\n\ttrue\n")
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", "mount: { api_version: v1 }\n")
-	writeCapFile(t, root, "contracts/platform/versioning.yaml", `api: { current: v1 }
+	writeCapFile(t, root, "contracts/platform/protocol/versioning.yaml", `api: { current: v1 }
 detection: { command: make gen }
 compatibility: {}
 deprecation:
@@ -231,7 +231,7 @@ func TestQualityCoverageAndMustTest(t *testing.T) {
 	writeCapFile(t, root, "apps/api/.keep", "")
 	writeCapFile(t, root, "apps/web/admin/.keep", "")
 	writeCapFile(t, root, "contracts/index.yaml", "entries: []\n")
-	writeCapFile(t, root, "contracts/platform/quality.yaml", `coverage:
+	writeCapFile(t, root, "contracts/platform/quality/quality.yaml", `coverage:
   api: { line: 1, packages: [internal/missing] }
   web: { line: 1, packages: [src/missing] }
   exclude: []

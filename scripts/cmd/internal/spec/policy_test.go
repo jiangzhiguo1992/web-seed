@@ -9,7 +9,7 @@ import (
 
 func TestLoadHTTPPolicy(t *testing.T) {
 	root := t.TempDir()
-	path := filepath.Join(root, "contracts/platform/http_conventions.yaml")
+	path := filepath.Join(root, "contracts/platform/protocol/http_conventions.yaml")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ body_types:
 
 func TestLoadHTTPPolicyRejectsDuplicateBodyMediaTypes(t *testing.T) {
 	root := t.TempDir()
-	path := filepath.Join(root, "contracts/platform/http_conventions.yaml")
+	path := filepath.Join(root, "contracts/platform/protocol/http_conventions.yaml")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestLoadHTTPPolicyValidatesTransportHeaders(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
-			path := filepath.Join(root, "contracts/platform/http_conventions.yaml")
+			path := filepath.Join(root, "contracts/platform/protocol/http_conventions.yaml")
 			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 				t.Fatal(err)
 			}

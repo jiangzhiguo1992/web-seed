@@ -1,0 +1,13 @@
+# 备份与恢复目标；实现前 last_verified 保持 null。
+
+id: platform.runtime.backup
+summary: "备份目标、RPO/RTO 与恢复演练"
+schema_version: 1
+stability: draft
+do_not:
+  - "备份保留期不得短于 RPO"
+targets:
+  - { engine: postgres, schedule: "0 2 * * *", retention_days: 30, rpo_minutes: 60, rto_minutes: 240 }
+restore_drill:
+  cadence: quarterly
+  last_verified: ""

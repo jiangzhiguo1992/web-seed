@@ -1,4 +1,4 @@
-# 错误码文件：全局约定 + 分域错误码 + 基础设施基线。
+# 错误码契约：按域分文件；每文件分 errors（协议可见）与 internal_errors（仅后端）。
 
 id: meta.platform.errors
 title: "错误码契约"
@@ -13,7 +13,7 @@ fields:
     type: _types.basics.string
     required: true
     pattern: '^platform\.errors\.[a-z][a-z0-9_]*$'
-    description: "契约 ID"
+    description: "契约 ID；_base 为 platform.errors.base"
   - name: summary
     type: _types.basics.string
     required: true
@@ -38,59 +38,72 @@ fields:
   - name: naming
     type: _types.structures.object
     required: false
-    description: "错误码命名约定"
+    description: "错误码命名约定；只在 _base.yaml"
     fields:
       - { name: pattern, type: _types.basics.string, soft: true, required: true, description: "错误码符号模板，例如 <DOMAIN>_<REASON>；脚本只校验 code 形状" }
       - { name: common_prefix, type: _types.basics.string, required: true, description: "公共错误前缀" }
-      - { name: max_total, type: _types.basics.integer.32, required: true, min: 0, description: "错误码总数上限" }
   - name: biz_code
     type: _types.structures.object
     required: false
-    description: "业务码分配"
+    description: "业务码分配；只在 _base.yaml"
     fields:
       - { name: success_code, type: _types.basics.integer.32, required: true, description: "成功业务码" }
       - name: ranges
         type: _types.structures.map<_types.structures.list<_types.basics.integer.32>>
         required: true
         key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-        description: "域 → 业务码区间"
-  - name: order
-    type: _types.structures.list<_types.basics.string>
-    required: false
-    unique: true
-    description: "错误文件加载顺序"
+        description: "域 → 业务码区间；域即错误文件 stem"
   - name: mapping_rules
     type: _types.structures.list<_types.structures.object>
     required: false
-    description: "状态码映射规则"
+    description: "状态码映射规则；只在 _base.yaml"
     item_fields:
       - { name: status, type: _types.basics.integer.32, required: true, min: 100, max: 599, description: "HTTP 状态码" }
       - { name: when, type: _types.basics.string, required: true, description: "适用场景" }
+  - name: internal_fallback
+    type: _types.basics.string
+    required: false
+    pattern: '^platform\.errors\.COMMON_[A-Z][A-Z0-9_]*$'
+    description: "未声明的内部错误统一映射到的协议错误；只在 _base.yaml"
   - name: errors
     type: _types.structures.list<_types.structures.object>
     required: false
-    min_items: 1
     unique_key: id
-    description: "错误码项"
+    description: "协议可见错误；必须有 HTTP status 与 biz_code"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Z0-9_]*$', description: "错误码 ID" }
-      - { name: biz_code, type: _types.basics.integer.32, required: true, min: 1, max: 9999, description: "业务码" }
-      - { name: status, type: _types.basics.integer.32, required: true, min: 100, max: 599, description: "HTTP 状态码" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Z0-9_]*$', description: "错误 code；全限定 ID 为 platform.errors.<CODE>" }
+      - { name: biz_code, type: _types.basics.integer.32, required: true, min: 1, max: 9999, description: "业务码；落在所属域区间且全局唯一" }
+      - { name: status, type: _types.basics.integer.32, required: true, min: 100, max: 599, description: "HTTP 状态码；必须在 mapping_rules 中" }
       - { name: retryable, type: _types.basics.boolean, required: true, description: "是否可重试" }
-      - { name: i18n, type: _types.basics.string, required: true, min_len: 1, description: "i18n key" }
+      - { name: i18n, type: _types.basics.string, required: true, min_len: 1, description: "i18n key；由 code 派生" }
       - { name: message, type: _types.basics.string, required: true, min_len: 1, description: "默认消息" }
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "返回该错误的 flow step ID；由 gen-graph 写入，仅统计 feature.flows steps" }
-  - name: common_errors
-    type: _types.structures.list<_types.basics.string>
+      - name: used_by
+        type: _types.structures.set<_types.basics.string>
+        required: true
+        unique: true
+        generated: true
+        write: forbidden
+        pattern: '^cap\.protocols\.http\..+\.(get|post|put|patch|delete|head|options)$'
+        description: "返回该错误的 HTTP operation ID；由 gen-graph 写入"
+  - name: internal_errors
+    type: _types.structures.list<_types.structures.object>
     required: false
-    unique: true
-    min_items: 1
-    pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$'
-    description: "基础设施错误基线"
+    unique_key: id
+    description: "仅后端错误；不得出现在协议/页面/流程中"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Z0-9_]*$', description: "错误 code；全限定 ID 为 platform.errors.<CODE>" }
+      - { name: retryable, type: _types.basics.boolean, required: true, description: "是否可重试" }
+      - { name: log_level, type: _types.basics.string, required: true, enum: [ debug, info, warn, error ], description: "记录级别" }
+      - { name: message, type: _types.basics.string, required: true, min_len: 1, description: "开发者日志消息；不进入 i18n" }
+      - { name: maps_to, type: _types.basics.string, required: true, pattern: '^platform\.errors\.COMMON_[A-Z][A-Z0-9_]*$', description: "边界映射到的协议基线错误" }
 
 rules:
-  - { id: error-file-placement, text: "_base.yaml 只写 naming/biz_code/order/mapping_rules；errors 只在域文件；common_errors 只在 data_access.yaml；_base 不写 errors/common_errors，data_access 不写 errors", implemented_by: [ error-file-placement ] }
-  - { id: error-naming, text: "common 文件的 errors[].code 必须以 naming.common_prefix 开头；errors[].status 必须出现在 mapping_rules[].status", implemented_by: [ error-naming ] }
+  - { id: error-file-placement, text: "_base 只写 naming/biz_code/mapping_rules/internal_fallback；common 只写 errors；infra 只写 internal_errors；其余域文件至少写一个列表；禁止 common_errors", implemented_by: [ error-file-placement ] }
+  - { id: error-domain-file, text: "文件 stem 必须等于每个 code 的域前缀（COMMON_* → common，INFRA_* → infra，AUTH_* → auth）；同一 code 在两个列表中全局唯一", implemented_by: [ error-domain-file ] }
+  - { id: error-naming, text: "common 的 errors[].id 必须以 naming.common_prefix 开头；errors[].status 必须出现在 mapping_rules；errors[].biz_code 必须落在 biz_code.ranges.<域> 区间且全局唯一", implemented_by: [ error-naming ] }
   - { id: error-i18n-derivation, text: "i18n 必须等于 errors.<code 小写，首个 _ 换成 .>；如 AUTH_TOKEN_INVALID → errors.auth.token_invalid", implemented_by: [ error-i18n-derivation ] }
-  - { id: error-i18n-locale, text: "每个 errors[].i18n 必须存在于 project.defaults.locales（含默认 locale）对应的 apps/web/admin/src/shared/locales/<locale>.json；默认 locale 值必须等于 errors[].message，其他 locale 值非空；所有 locale 不得有多余 key", implemented_by: [ error-i18n-locale ] }
-  - { id: error-used-by, text: "errors[].used_by 必须等于返回该错误的 feature.flows operations[].steps[].errors 集合；由 gen-graph 写入，禁止手改", implemented_by: [ error-used-by ] }
+  - { id: error-i18n-locale, text: "每个 errors[].i18n 必须存在于 project.defaults.locales（含默认 locale）对应的 apps/web/admin/src/shared/locales/<locale>.json；默认 locale 值必须等于 errors[].message，其他 locale 值非空；所有 locale 不得有多余 key；internal_errors 不进入 locale", implemented_by: [ error-i18n-locale ] }
+  - { id: error-used-by, text: "errors[].used_by 必须等于返回该错误的 HTTP operation 集合；由 gen-graph 写入，禁止手改", implemented_by: [ error-used-by ] }
+  - { id: error-reachable, text: "每个非 COMMON_* 的 errors[] 必须至少被一个 HTTP operation 返回；COMMON_* 是基线，不参与该规则", implemented_by: [ error-reachable ] }
+  - { id: error-exposure, text: "internal_errors[] 不得被 operation / flow / page / scenario 引用；只有 errors[] 可以出现在协议与交互契约中", implemented_by: [ error-exposure ] }
+  - { id: error-maps-to, text: "internal_errors[].maps_to 与 internal_fallback 必须指向 common 域的 wire code；internal_errors 不得映射到非 COMMON_*", implemented_by: [ error-maps-to ] }

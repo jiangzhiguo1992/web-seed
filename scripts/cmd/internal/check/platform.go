@@ -12,16 +12,23 @@ import (
 var platformSingletonTypes = []string{
 	"project",
 	"platform.environments",
+	"platform.runtime.backup",
+	"platform.runtime.secrets",
 	"platform.modules",
 	"platform.clients",
 	"platform.components",
 	"platform.quality",
+	"platform.i18n",
 	"platform.versioning",
+	"platform.observability.slo",
+	"platform.observability.tracing",
 	"platform.observability.log_fields",
 	"platform.observability.metrics",
 	"platform.architecture.go_arch",
 	"platform.http_conventions",
 	"platform.security.access",
+	"platform.security.audit",
+	"platform.security.session",
 	"platform.security.permissions",
 	"platform.security.roles",
 	"platform.security.auth_policy",
@@ -59,6 +66,9 @@ func (c *Checker) checkPlatformContracts() {
 		}
 		if typ == "platform.components" {
 			c.checkPlatformComponents(rel, doc)
+		}
+		if typ == "platform.http_conventions" {
+			c.checkHTTPConventions(rel, doc)
 		}
 	}
 }

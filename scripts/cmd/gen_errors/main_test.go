@@ -6,15 +6,25 @@ import (
 )
 
 func TestRenderGo(t *testing.T) {
-	out := renderGo([]errorEntry{
-		{Code: "COMMON_BAD_REQUEST", BizCode: 1001, Status: 400},
-		{Code: "AUTH_TOKEN_INVALID", BizCode: 3001, Status: 401, Retryable: true},
-	})
+	out := renderGo(
+		[]wireEntry{
+			{Code: "COMMON_BAD_REQUEST", BizCode: 1001, Status: 400, I18n: "errors.common.bad_request", Message: "x"},
+			{Code: "AUTH_TOKEN_INVALID", BizCode: 3001, Status: 401, Retryable: true, I18n: "errors.auth.token_invalid", Message: "x"},
+		},
+		[]internalEntry{
+			{Code: "INFRA_DB_UNAVAILABLE", Retryable: true, LogLevel: "error", Message: "x", MapsTo: "platform.errors.COMMON_UNAVAILABLE"},
+		},
+	)
 	for _, want := range []string{
-		"CommonBadRequest = 1001",
-		"AuthTokenInvalid = 3001",
-		`"platform.errors.common.errors.COMMON_BAD_REQUEST": {BizCode: CommonBadRequest, Status: 400, Retryable: false}`,
-		`"platform.errors.common.errors.AUTH_TOKEN_INVALID": {BizCode: AuthTokenInvalid, Status: 401, Retryable: true}`,
+		`CommonBadRequest`,
+		`"platform.errors.COMMON_BAD_REQUEST"`,
+		`AuthTokenInvalid`,
+		`"platform.errors.AUTH_TOKEN_INVALID"`,
+		`InfraDbUnavailable`,
+		`"platform.errors.INFRA_DB_UNAVAILABLE"`,
+		`Class: ClassWire`,
+		`Class: ClassInternal`,
+		`MapsTo: "platform.errors.COMMON_UNAVAILABLE"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("renderGo missing %q:\n%s", want, out)
@@ -22,26 +32,40 @@ func TestRenderGo(t *testing.T) {
 	}
 }
 
-func TestRender(t *testing.T) {
-	doc := errorFile{
-		ID: "platform.errors",
-		Errors: []errorEntry{
-			{Code: "COMMON_BAD_REQUEST", Status: 400, I18n: "errors.common.bad_request", Message: "请求参数不合法"},
-			{Code: "COMMON_AUDIT_FAILED", Status: 500, Retryable: true, I18n: "errors.common.audit_failed", Message: "审计写入失败"},
-			{Code: "COMMON_PIPE", Status: 500, I18n: "errors.common.pipe", Message: "a|b"},
+func TestRenderMarkdown(t *testing.T) {
+	out := renderMarkdown(
+		[]wireEntry{
+			{Code: "COMMON_BAD_REQUEST", BizCode: 1001, Status: 400, I18n: "errors.common.bad_request", Message: "请求参数不合法"},
+			{Code: "ACCOUNT_NOT_FOUND", BizCode: 2001, Status: 404, I18n: "errors.account.not_found", Message: "a|b"},
 		},
-	}
-	out := render(doc.Errors, []string{"platform.errors.common.errors.COMMON_INTERNAL"})
+		[]internalEntry{
+			{Code: "INFRA_DB_UNAVAILABLE", Retryable: true, LogLevel: "error", Message: "x", MapsTo: "platform.errors.COMMON_UNAVAILABLE"},
+		},
+	)
 	for _, want := range []string{
-		"`platform.errors`",
-		"`COMMON_AUDIT_FAILED`",
-		"`errors.common.audit_failed`",
+		"`platform.errors.COMMON_BAD_REQUEST`",
+		"`platform.errors.ACCOUNT_NOT_FOUND`",
+		"`errors.account.not_found`",
 		"a\\|b",
-		"数据访问基线",
-		"`platform.errors.common.errors.COMMON_INTERNAL`",
+		"仅后端错误",
+		"`platform.errors.INFRA_DB_UNAVAILABLE`",
+		"`platform.errors.COMMON_UNAVAILABLE`",
 	} {
 		if !strings.Contains(out, want) {
-			t.Fatalf("render missing %q:\n%s", want, out)
+			t.Fatalf("renderMarkdown missing %q:\n%s", want, out)
+		}
+	}
+}
+
+func TestRenderTS(t *testing.T) {
+	out := renderTS([]wireEntry{{Code: "COMMON_BAD_REQUEST", BizCode: 1001, Status: 400, I18n: "errors.common.bad_request", Message: "x"}})
+	for _, want := range []string{
+		`1001: { code: "platform.errors.COMMON_BAD_REQUEST"`,
+		`"platform.errors.COMMON_BAD_REQUEST": { code: "platform.errors.COMMON_BAD_REQUEST"`,
+		`export function apiError(`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("renderTS missing %q:\n%s", want, out)
 		}
 	}
 }

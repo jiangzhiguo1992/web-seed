@@ -69,9 +69,10 @@ type Checker struct {
 	enumCodes                map[string]map[int]bool
 	enumIDs                  map[string]bool
 	errCodeSet               map[string]bool
+	internalErrSet           map[string]bool
 	errorStatus              map[string]int
 	errorBizCode             map[string]int
-	dataAccessErrSet         map[string]bool
+	errorMapsTo              map[string]string
 	permissionSet            map[string]bool
 	methodReturns            map[string]map[string]returnType
 	methodTypeDefs           map[string]map[string]any
@@ -261,6 +262,13 @@ func (c *Checker) run() {
 	c.checkMetrics()
 	c.checkArchitecture()
 	c.checkAuthPolicy()
+	c.checkAuditPolicy()
+	c.checkI18n()
+	c.checkTracing()
+	c.checkSLO()
+	c.checkBackup()
+	c.checkSecrets()
+	c.checkSession()
 	c.checkConfigEnv()
 	c.checkWebDeps()
 	c.checkFeaturePages()
@@ -268,6 +276,7 @@ func (c *Checker) run() {
 	c.checkFeatureTopics()
 	c.checkStyles()
 	c.checkFeatureFlows()
+	c.checkErrorUsedBy()
 	c.checkClientBindings()
 	c.checkFeatureDataBoundary()
 	c.checkScenarioContracts()

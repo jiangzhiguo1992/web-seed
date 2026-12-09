@@ -60,7 +60,7 @@ func TestMissingGeneratedUsedByIsRequired(t *testing.T) {
 	}
 	doc := minimalTableDoc()
 	doc["constraints"] = []any{map[string]any{
-		"id": "ck_x", "expr": "x > 0", "on_violation": "platform.errors.common.errors.COMMON_INTERNAL",
+		"id": "ck_x", "expr": "x > 0", "on_violation": "platform.errors.COMMON_INTERNAL",
 	}}
 	c := &Checker{}
 	c.validateDoc(doc, schema.Fields, "contracts/data/tables/x.yaml")

@@ -1,4 +1,7 @@
-// generrors 从 contracts/platform/errors/*.yaml 生成人读错误码视图。
+// generrors 从 contracts/platform/errors/*.yaml 生成三端投影：
+//   - docs/contracts/generated/errors.md
+//   - apps/api/internal/generated/errors_gen.go
+//   - apps/web/admin/src/generated/errors.ts
 //
 // 用法（在 scripts/cmd 下）：
 //
@@ -19,9 +22,8 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-type errorEntry struct {
+type wireEntry struct {
 	Code      string `yaml:"id"`
-	ErrorID   string `yaml:"-"`
 	BizCode   int    `yaml:"biz_code"`
 	Status    int    `yaml:"status"`
 	Retryable bool   `yaml:"retryable"`
@@ -29,149 +31,215 @@ type errorEntry struct {
 	Message   string `yaml:"message"`
 }
 
+type internalEntry struct {
+	Code      string `yaml:"id"`
+	Retryable bool   `yaml:"retryable"`
+	LogLevel  string `yaml:"log_level"`
+	Message   string `yaml:"message"`
+	MapsTo    string `yaml:"maps_to"`
+}
+
 type errorFile struct {
-	ID           string       `yaml:"id"`
-	Summary      string       `yaml:"summary"`
-	Errors       []errorEntry `yaml:"errors"`
-	CommonErrors []string     `yaml:"common_errors"`
-	Order        []string     `yaml:"order"`
+	ID             string          `yaml:"id"`
+	Summary        string          `yaml:"summary"`
+	Errors         []wireEntry     `yaml:"errors"`
+	InternalErrors []internalEntry `yaml:"internal_errors"`
 }
 
 func main() {
 	root := flag.String("root", "../..", "repo root")
-	check := flag.Bool("check", false, "only verify errors.md is up to date")
+	check := flag.Bool("check", false, "only verify generated artifacts are up to date")
 	flag.Parse()
 
 	abs, err := filepath.Abs(*root)
 	if err != nil {
 		fail(err)
 	}
-	dir := filepath.Join(abs, "contracts/platform/errors")
-	files, err := filepath.Glob(filepath.Join(dir, "*.yaml"))
+	wire, internal, err := load(abs)
 	if err != nil {
 		fail(err)
 	}
-	if len(files) == 0 {
-		fail(fmt.Errorf("%s: no error files", dir))
+	files := map[string]string{
+		filepath.Join(abs, "docs/contracts/generated/errors.md"):        renderMarkdown(wire, internal),
+		filepath.Join(abs, "apps/api/internal/generated/errors_gen.go"): renderGo(wire, internal),
+		filepath.Join(abs, "apps/web/admin/src/generated/errors.ts"):    renderTS(wire),
 	}
-	sort.Strings(files)
-	docs := map[string]errorFile{}
-	for _, file := range files {
-		b, err := os.ReadFile(file)
-		if err != nil {
-			fail(err)
-		}
-		var doc errorFile
-		if err := yaml.Unmarshal(b, &doc); err != nil {
-			fail(fmt.Errorf("%s: %w", file, err))
-		}
-		stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
-		docs[stem] = doc
-	}
-	base, ok := docs["_base"]
-	if !ok {
-		fail(fmt.Errorf("%s/_base.yaml is missing", dir))
-	}
-	var entries []errorEntry
-	used := map[string]bool{}
-	for _, stem := range base.Order {
-		doc, ok := docs[stem]
-		if !ok || len(doc.Errors) == 0 {
-			fail(fmt.Errorf("_base.yaml order references missing/empty error file %s", stem))
-		}
-		for _, e := range doc.Errors {
-			e.ErrorID = doc.ID + ".errors." + e.Code
-			entries = append(entries, e)
-		}
-		used[stem] = true
-	}
-	for stem, doc := range docs {
-		if len(doc.Errors) > 0 && !used[stem] {
-			fail(fmt.Errorf("%s.yaml is not listed in _base.yaml order", stem))
-		}
-	}
-	dataAccess := docs["data_access"].CommonErrors
-	mdOut := render(entries, dataAccess)
-	goRaw := renderGo(entries)
-	goBytes, err := format.Source([]byte(goRaw))
-	if err != nil {
-		fail(fmt.Errorf("format errors_gen.go: %w", err))
-	}
-	goOut := string(goBytes)
-	mdDst := filepath.Join(abs, "docs/contracts/generated/errors.md")
-	goDst := filepath.Join(abs, "apps/api/internal/generated/errors_gen.go")
 	if *check {
-		for _, item := range []struct {
-			path string
-			want string
-		}{{mdDst, mdOut}, {goDst, goOut}} {
-			old, err := os.ReadFile(item.path)
+		for path, want := range files {
+			old, err := os.ReadFile(path)
 			if err != nil {
 				fail(err)
 			}
-			if string(old) != item.want {
-				fail(fmt.Errorf("%s is stale; run make gen-errors", item.path))
+			if string(old) != want {
+				fail(fmt.Errorf("%s is stale; run make gen-errors", path))
 			}
 		}
-		fmt.Println("errors.md: OK")
-		fmt.Println("errors_gen.go: OK")
+		fmt.Println("errors artifacts: OK")
 		return
 	}
-	for _, item := range []struct {
-		path string
-		data string
-	}{{mdDst, mdOut}, {goDst, goOut}} {
-		if err := os.MkdirAll(filepath.Dir(item.path), 0o755); err != nil {
+	for path, data := range files {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			fail(err)
 		}
-		if err := os.WriteFile(item.path, []byte(item.data), 0o644); err != nil {
+		if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
 			fail(err)
 		}
-		fmt.Println("generated", item.path)
+		fmt.Println("generated", path)
 	}
 }
 
-func render(entries []errorEntry, dataAccess []string) string {
+func load(root string) ([]wireEntry, []internalEntry, error) {
+	dir := filepath.Join(root, "contracts/platform/errors")
+	files, err := filepath.Glob(filepath.Join(dir, "*.yaml"))
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(files) == 0 {
+		return nil, nil, fmt.Errorf("%s: no error files", dir)
+	}
+	var wire []wireEntry
+	var internal []internalEntry
+	seen := map[string]bool{}
+	for _, file := range files {
+		if filepath.Base(file) == "_base.yaml" {
+			continue
+		}
+		b, err := os.ReadFile(file)
+		if err != nil {
+			return nil, nil, err
+		}
+		var doc errorFile
+		if err := yaml.Unmarshal(b, &doc); err != nil {
+			return nil, nil, fmt.Errorf("%s: %w", file, err)
+		}
+		for _, entry := range doc.Errors {
+			if entry.Code == "" {
+				continue
+			}
+			if seen[entry.Code] {
+				return nil, nil, fmt.Errorf("%s: duplicate error code %s", file, entry.Code)
+			}
+			seen[entry.Code] = true
+			wire = append(wire, entry)
+		}
+		for _, entry := range doc.InternalErrors {
+			if entry.Code == "" {
+				continue
+			}
+			if seen[entry.Code] {
+				return nil, nil, fmt.Errorf("%s: duplicate error code %s", file, entry.Code)
+			}
+			seen[entry.Code] = true
+			internal = append(internal, entry)
+		}
+	}
+	sort.Slice(wire, func(i, j int) bool {
+		if wire[i].BizCode == wire[j].BizCode {
+			return wire[i].Code < wire[j].Code
+		}
+		return wire[i].BizCode < wire[j].BizCode
+	})
+	sort.Slice(internal, func(i, j int) bool { return internal[i].Code < internal[j].Code })
+	return wire, internal, nil
+}
+
+func renderMarkdown(wire []wireEntry, internal []internalEntry) string {
 	var b strings.Builder
 	b.WriteString("# 错误码\n\n")
 	b.WriteString("> 本文件由 `contracts/platform/errors/*.yaml` 生成，禁止手改。生成命令：`make gen-errors`。\n\n")
 	b.WriteString("**ID**: `platform.errors`\n\n")
+	b.WriteString("## 协议可见错误\n\n")
 	b.WriteString("| code | biz_code | status | retryable | i18n | message |\n")
 	b.WriteString("|---|---|---|---|---|---|\n")
-	for _, e := range entries {
-		fmt.Fprintf(&b, "| `%s` | %d | %d | %t | `%s` | %s |\n", e.Code, e.BizCode, e.Status, e.Retryable, e.I18n, escape(e.Message))
+	for _, e := range wire {
+		fmt.Fprintf(&b, "| `%s` | %d | %d | %t | `%s` | %s |\n", contractid.ErrorID(e.Code), e.BizCode, e.Status, e.Retryable, e.I18n, escape(e.Message))
 	}
-	if len(dataAccess) > 0 {
-		b.WriteString("\n## 数据访问基线\n\n")
-		b.WriteString("以下错误由 repository / transaction 层统一映射，不写入每个 query 的 errors：\n\n")
-		for _, code := range dataAccess {
-			fmt.Fprintf(&b, "- `%s`\n", code)
-		}
+	b.WriteString("\n## 仅后端错误\n\n")
+	b.WriteString("以下错误不会进入协议响应；边界按 `maps_to` 映射到协议基线，并记录内部 code 与 cause。\n\n")
+	b.WriteString("| code | retryable | log_level | maps_to | message |\n")
+	b.WriteString("|---|---|---|---|---|\n")
+	for _, e := range internal {
+		fmt.Fprintf(&b, "| `%s` | %t | %s | `%s` | %s |\n", contractid.ErrorID(e.Code), e.Retryable, e.LogLevel, e.MapsTo, escape(e.Message))
 	}
 	return b.String()
 }
 
-// renderGo 生成 Go 错误码常量与目录，供 HTTP 层等直接引用，避免手写 biz_code。
-func renderGo(entries []errorEntry) string {
+func renderGo(wire []wireEntry, internal []internalEntry) string {
 	var b strings.Builder
 	b.WriteString("// Code generated by gen-errors from contracts/platform/errors/*.yaml; DO NOT EDIT.\n")
 	b.WriteString("package generated\n\n")
-	b.WriteString("// ErrorCode 是错误目录项。\n")
-	b.WriteString("type ErrorCode struct {\n\tBizCode int\n\tStatus int\n\tRetryable bool\n}\n\n")
+	b.WriteString("// ErrorClass 区分协议可见错误与仅后端错误。\n")
+	b.WriteString("type ErrorClass string\n\n")
 	b.WriteString("const (\n")
-	for _, e := range entries {
-		fmt.Fprintf(&b, "\t%s = %d\n", goName(e.Code), e.BizCode)
+	b.WriteString("\tClassWire     ErrorClass = \"wire\"\n")
+	b.WriteString("\tClassInternal ErrorClass = \"internal\"\n")
+	b.WriteString(")\n\n")
+	b.WriteString("// ErrorCode 是错误目录项。\n")
+	b.WriteString("type ErrorCode struct {\n")
+	b.WriteString("\tClass     ErrorClass\n")
+	b.WriteString("\tBizCode   int\n")
+	b.WriteString("\tStatus    int\n")
+	b.WriteString("\tRetryable bool\n")
+	b.WriteString("\tI18n      string\n")
+	b.WriteString("\tMessage   string\n")
+	b.WriteString("\tMapsTo    string\n")
+	b.WriteString("\tLogLevel  string\n")
+	b.WriteString("}\n\n")
+	b.WriteString("const (\n")
+	for _, e := range wire {
+		fmt.Fprintf(&b, "\t%s = %q\n", goName(e.Code), contractid.ErrorID(e.Code))
+	}
+	for _, e := range internal {
+		fmt.Fprintf(&b, "\t%s = %q\n", goName(e.Code), contractid.ErrorID(e.Code))
 	}
 	b.WriteString(")\n\n")
-	b.WriteString("// ErrorCatalog 以 platform.errors.<CODE> 为键索引错误目录。\n")
+	b.WriteString("// ErrorCatalog 以 platform.errors.<CODE> 为键索引完整错误目录。\n")
 	b.WriteString("var ErrorCatalog = map[string]ErrorCode{\n")
-	for _, e := range entries {
-		id := e.ErrorID
-		if id == "" {
-			id = contractid.ErrorID("platform.errors.common", e.Code)
-		}
-		fmt.Fprintf(&b, "\t\"%s\": {BizCode: %s, Status: %d, Retryable: %t},\n", id, goName(e.Code), e.Status, e.Retryable)
+	for _, e := range wire {
+		fmt.Fprintf(&b, "\t%s: {Class: ClassWire, BizCode: %d, Status: %d, Retryable: %t, I18n: %q, Message: %q},\n",
+			goName(e.Code), e.BizCode, e.Status, e.Retryable, e.I18n, e.Message)
 	}
+	for _, e := range internal {
+		fmt.Fprintf(&b, "\t%s: {Class: ClassInternal, Retryable: %t, Message: %q, MapsTo: %q, LogLevel: %q},\n",
+			goName(e.Code), e.Retryable, e.Message, e.MapsTo, e.LogLevel)
+	}
+	b.WriteString("}\n\n")
+	b.WriteString("// LookupError 返回错误目录项。\n")
+	b.WriteString("func LookupError(code string) (ErrorCode, bool) {\n")
+	b.WriteString("\tentry, ok := ErrorCatalog[code]\n")
+	b.WriteString("\treturn entry, ok\n")
+	b.WriteString("}\n")
+	out, err := format.Source([]byte(b.String()))
+	if err != nil {
+		fail(fmt.Errorf("format errors_gen.go: %w", err))
+	}
+	return string(out)
+}
+
+func renderTS(wire []wireEntry) string {
+	var b strings.Builder
+	b.WriteString("// Code generated by gen-errors from contracts/platform/errors/*.yaml; DO NOT EDIT.\n\n")
+	b.WriteString("export type ApiError = {\n")
+	b.WriteString("  code: string\n")
+	b.WriteString("  bizCode: number\n")
+	b.WriteString("  i18n: string\n")
+	b.WriteString("  message: string\n")
+	b.WriteString("  retryable: boolean\n")
+	b.WriteString("}\n\n")
+	b.WriteString("export const apiErrorsByBizCode: Record<number, ApiError> = {\n")
+	for _, e := range wire {
+		fmt.Fprintf(&b, "  %d: { code: %q, bizCode: %d, i18n: %q, message: %q, retryable: %t },\n",
+			e.BizCode, contractid.ErrorID(e.Code), e.BizCode, e.I18n, e.Message, e.Retryable)
+	}
+	b.WriteString("}\n\n")
+	b.WriteString("export const apiErrorsByCode: Record<string, ApiError> = {\n")
+	for _, e := range wire {
+		fmt.Fprintf(&b, "  %q: { code: %q, bizCode: %d, i18n: %q, message: %q, retryable: %t },\n",
+			contractid.ErrorID(e.Code), contractid.ErrorID(e.Code), e.BizCode, e.I18n, e.Message, e.Retryable)
+	}
+	b.WriteString("}\n\n")
+	b.WriteString("export function apiError(code: string | undefined): ApiError | undefined {\n")
+	b.WriteString("  return code ? apiErrorsByCode[code] : undefined\n")
 	b.WriteString("}\n")
 	return b.String()
 }

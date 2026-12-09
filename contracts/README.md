@@ -120,14 +120,16 @@ contracts/
 │   └── pages/<file>.yaml         # 页面动作 → 页面/数据 → 表数据（引用 protocols）
 │
 ├── platform/                 # ⑤ 平台契约（工程约束）
-│   ├── environments.yaml     #   环境清单与差异
-│   ├── versioning.yaml       #   版本与兼容策略
-│   ├── errors/               #   错误码按域拆分（_base / common / account / auth ...）
-│   ├── http_conventions.yaml #   信封、分页、header、状态码、平台组件
-│   ├── quality.yaml          #   测试策略与门槛
-│   ├── config/env.json  architecture/{go_arch.yaml,web_deps.json}
-│   ├── observability/{log_fields,metrics}.yaml
-│   └── security/{permissions,roles,auth_policy}.yaml
+│   ├── protocol/{http_conventions,versioning}.yaml
+│   ├── registry/{clients,modules,components}.yaml
+│   ├── runtime/{environments.yaml,env.json,backup.yaml,secrets.yaml}
+│   ├── errors/               #   错误码按域拆分；每文件含 errors / internal_errors 两个列表
+│   ├── quality/quality.yaml  #   测试策略与门槛
+│   ├── migrations/           #   迁移策略（占位，契约待设计）
+│   ├── architecture/{go_arch.yaml,web_deps.json}
+│   ├── observability/{log_fields,metrics,tracing,slo}.yaml
+│   ├── i18n/i18n.yaml
+│   └── security/{permissions,roles,auth_policy,access,audit,session}.yaml
 ```
 
 人读视图（`lineage.md` / `data.md` / `errors.md` / `permissions.md`）在 `docs/contracts/generated/`。
@@ -161,7 +163,7 @@ contracts/
 | data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.account_status`、`data.queries.account.queries.get_account`、`data.storage`、`data.tables.base` |
 | capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.events.verification.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.events.token.topics.issued`、`cap.protocols.http.account.paths./admin.post` |
 | features | `feature.routes.web-admin.account_list`、`feature.pages.account_list` |
-| platform | `platform.errors.account.errors.ACCOUNT_NOT_FOUND`、`platform.security.permissions.permissions.account_read`、`platform.security.roles.roles.admin`、`platform.observability.metrics.<metric>` |
+| platform | `platform.errors.ACCOUNT_NOT_FOUND`、`platform.security.permissions.permissions.account_read`、`platform.security.roles.roles.admin`、`platform.observability.metrics.<metric>` |
 
 规则：
 
@@ -179,6 +181,9 @@ contracts/
 | `data/enums/<module>.yaml` | `data.enums.<module>` | `data.enums.<module>.enums.<id>`（id 显式；跨文件全局唯一） |
 | `platform/security/permissions.yaml` | `platform.security.permissions` | `platform.security.permissions.permissions.<id>` |
 | `platform/security/roles.yaml` | `platform.security.roles` | `platform.security.roles.roles.<id>` |
+| `platform/errors/<domain>.yaml` | `platform.errors.<domain>` | `platform.errors.<CODE>`（code 全局唯一，文件不参与身份） |
+
+`platform.errors` 的项 ID 是 `platform.errors.<CODE>`，不是 `<文件 ID>.errors.<CODE>`：错误 code 本身已是全局稳定标识，文件只是定义位置。错误文件的 stem 必须等于 code 的域前缀（`auth.yaml` 只放 `AUTH_*`），这是归属约束，不参与身份。
 
 `data.storage` 是单例契约，但表/缓存条目有 ID：`data.storage.tables.<engine>.<id>` / `data.storage.caches.<engine>.<key>`；`tables/_base.yaml` 的 ID 固定为 `data.tables.base`，由 checker 写死识别。
 
@@ -435,7 +440,7 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 
 | 产物 | 来源 | 消费者 | 生成 |
 |---|---|---|---|
-| `openapi/admin.yaml` | `capabilities/protocols/http/*.yaml` + `platform/http_conventions.yaml` + services/entities/enums/errors/events | `gen_openapi_types`（读取 `build/contracts/openapi/admin.yaml`）、`contract-compat`（临时生成）、oapi-codegen、Swagger UI/Scalar | `make gen-openapi` |
+| `openapi/admin.yaml` | `capabilities/protocols/http/*.yaml` + `platform/protocol/http_conventions.yaml` + services/entities/enums/errors/events | `gen_openapi_types`（读取 `build/contracts/openapi/admin.yaml`）、`contract-compat`（临时生成）、oapi-codegen、Swagger UI/Scalar | `make gen-openapi` |
 | `scenarios/tables.yaml` | `scenarios/tables/*.yaml` | table/seed 测试；独立 query runner（规划中） | `make gen-scenarios` |
 | `scenarios/protocols/http/manifest.yaml` | `scenarios/protocols/http/*.yaml` | `acceptance_http` | `make gen-scenarios` |
 | `scenarios/pages.yaml` | `scenarios/pages/*.yaml` | Playwright runner | `make gen-scenarios` |
@@ -547,7 +552,7 @@ data/storage.yaml ──> 按引擎分组的表条目 + 表级物理事实
 | 算法、并发实现 | 技术决策；影响行为的已进 tables / rules |
 | 日志格式 | 字段名进契约，格式不进 |
 
-按需扩展（有真实需求再建）：`capabilities/integrations.yaml`、`platform/compliance.yaml`、`platform/features.yaml`、`features/i18n.yaml`、`platform/notifications.yaml`。
+按需扩展（有真实需求再建）：`capabilities/integrations.yaml`、`platform/compliance.yaml`、`platform/features.yaml`、`platform/notifications.yaml`。locale 策略已由 `platform/i18n` 承担；文案目录等有真实页面文案再建。
 
 ---
 

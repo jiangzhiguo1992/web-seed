@@ -35,7 +35,7 @@ ADR 0014 把规则做成 `kind/constraint/invariant/policy` 的结构化 DSL，�
 - 每个 step 显式声明 `errors: [{ error, source }]`：source 是 protocol、implemented_by service 或 `feature.flows.*.rules.*` ref。
 - backend step 必须覆盖每个 carrier 的递归 service 错误闭包；frontend step 的错误必须属于 operation 闭包，source 必须是本步声明的本地函数。
 - operation 内所有 step.errors 的并集必须等于 operation 闭包内 service 错误闭包。
-- `platform.errors.errors[].used_by` 由 `gen-graph` 写回，列出返回该错误的 flow step，并与 step.errors 双向精确比对。
+- `platform.errors.errors[].used_by` 由 `gen-graph` 写回，列出返回该错误的 flow step，并与 step.errors 双向精确比对（0024 起改为 HTTP operation，见 ADR 0024）。
 
 ### 4. operation.implemented_by
 

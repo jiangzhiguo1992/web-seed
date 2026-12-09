@@ -1401,26 +1401,8 @@ func (c *Checker) errorCodes() map[string]bool {
 	return c.errCodeSet
 }
 
-// errorCodeDeclared 判断错误码 ID 是否已声明；兼容旧的裸 platform.errors.<CODE>。
+// errorCodeDeclared 判断协议可见错误是否已声明；internal_errors 由 errorIsInternal 单独识别。
 func (c *Checker) errorCodeDeclared(ref string) bool {
-	_, code, ok := contractid.SplitError(ref)
+	code, ok := contractid.SplitError(ref)
 	return ok && c.errorCodes()[code]
-}
-
-// dataAccessErrors 返回数据访问基础设施错误基线。
-func (c *Checker) dataAccessErrors() map[string]bool {
-	if c.dataAccessErrSet != nil {
-		return c.dataAccessErrSet
-	}
-	c.dataAccessErrSet = map[string]bool{}
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/errors/data_access.yaml"))
-	if err != nil {
-		return c.dataAccessErrSet
-	}
-	for _, raw := range asList(doc["common_errors"]) {
-		if code, _ := raw.(string); code != "" {
-			c.dataAccessErrSet[code] = true
-		}
-	}
-	return c.dataAccessErrSet
 }

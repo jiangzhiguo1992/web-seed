@@ -1,0 +1,58 @@
+# 备份与恢复策略。
+
+id: meta.platform.runtime.backup
+title: "备份与恢复"
+targets:
+  dir: "contracts/platform/runtime"
+  glob: "backup.yaml"
+  id: "platform.runtime.backup"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: platform.runtime.backup
+    description: "契约 ID"
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+  - name: targets
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    min_items: 1
+    unique_key: engine
+    description: "备份目标"
+    item_fields:
+      - { name: engine, type: _types.basics.string, required: true, enum: [ postgres ], description: "存储引擎" }
+      - { name: schedule, type: _types.basics.string, required: true, description: "cron 表达式" }
+      - { name: retention_days, type: _types.basics.integer.32, required: true, min: 1, description: "备份保留天数" }
+      - { name: rpo_minutes, type: _types.basics.integer.32, required: true, min: 1, description: "恢复点目标（分钟）" }
+      - { name: rto_minutes, type: _types.basics.integer.32, required: true, min: 1, description: "恢复时间目标（分钟）" }
+  - name: restore_drill
+    type: _types.structures.object
+    required: true
+    description: "恢复演练"
+    fields:
+      - { name: cadence, type: _types.basics.string, required: true, enum: [ monthly, quarterly, yearly ], description: "演练频率" }
+      - { name: last_verified, type: _types.basics.string, required: false, description: "最近一次成功演练日期；未演练为空字符串" }
+
+rules:
+  - { id: backup-refs, text: "targets.engine 必须在 data.storage.supported_engines；rpo_minutes 必须小于 rto_minutes；retention_days 必须大于 0", implemented_by: [ backup-refs ] }

@@ -1275,6 +1275,21 @@ func asMap(v any) (map[string]any, bool) {
 	return m, ok
 }
 
+// asStringMap 兼容 YAML 数字键（如 HTTP status 200）导致的 map[any]any。
+func asStringMap(v any) map[string]any {
+	if m, ok := v.(map[string]any); ok {
+		return m
+	}
+	if m, ok := v.(map[any]any); ok {
+		out := make(map[string]any, len(m))
+		for key, value := range m {
+			out[fmt.Sprint(key)] = value
+		}
+		return out
+	}
+	return nil
+}
+
 func asList(v any) []any {
 	l, _ := v.([]any)
 	return l

@@ -51,11 +51,11 @@ func TestPlatformMetaRejectsUnknownNestedField(t *testing.T) {
 		typ, rel string
 		mutate   func(map[string]any)
 	}{
-		{"platform.quality", "contracts/platform/quality.yaml", func(doc map[string]any) {
+		{"platform.quality", "contracts/platform/quality/quality.yaml", func(doc map[string]any) {
 			coverage, _ := asMap(doc["coverage"])
 			coverage["bogus"] = true
 		}},
-		{"platform.versioning", "contracts/platform/versioning.yaml", func(doc map[string]any) {
+		{"platform.versioning", "contracts/platform/protocol/versioning.yaml", func(doc map[string]any) {
 			api, _ := asMap(doc["api"])
 			api["bogus"] = true
 		}},
@@ -74,16 +74,16 @@ func TestPlatformMetaRejectsUnknownNestedField(t *testing.T) {
 			item, _ := asMap(layers[0])
 			item["bogus"] = true
 		}},
-		{"platform.environments", "contracts/platform/environments.yaml", func(doc map[string]any) {
+		{"platform.environments", "contracts/platform/runtime/environments.yaml", func(doc map[string]any) {
 			envs := asList(doc["environments"])
 			item, _ := asMap(envs[0])
 			item["bogus"] = true
 		}},
-		{"platform.http_conventions", "contracts/platform/http_conventions.yaml", func(doc map[string]any) {
+		{"platform.http_conventions", "contracts/platform/protocol/http_conventions.yaml", func(doc map[string]any) {
 			components, _ := asMap(doc["components"])
 			components["bogus"] = map[string]any{}
 		}},
-		{"platform.errors", "contracts/platform/errors/token.yaml", func(doc map[string]any) {
+		{"platform.errors", "contracts/platform/errors/auth.yaml", func(doc map[string]any) {
 			errs := asList(doc["errors"])
 			item, _ := asMap(errs[0])
 			item["bogus"] = true

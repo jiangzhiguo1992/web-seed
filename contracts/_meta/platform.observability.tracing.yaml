@@ -1,0 +1,77 @@
+# 分布式追踪：传播、采样、导出与 span 词汇。
+
+id: meta.platform.observability.tracing
+title: "分布式追踪"
+targets:
+  dir: "contracts/platform/observability"
+  glob: "tracing.yaml"
+  id: "platform.observability.tracing"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: platform.observability.tracing
+    description: "契约 ID"
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+  - name: propagation
+    type: _types.basics.string
+    required: true
+    enum:
+    - w3c_tracecontext
+    description: "传播格式"
+  - name: sampling
+    type: _types.structures.object
+    required: true
+    description: "采样策略"
+    fields:
+      - { name: default_ratio, type: _types.basics.float.64, required: true, min: 0, max: 1, description: "默认采样率" }
+      - { name: error_ratio, type: _types.basics.float.64, required: true, min: 0, max: 1, description: "错误请求采样率" }
+      - { name: parent_based, type: _types.basics.boolean, required: true, description: "是否沿用父采样决定" }
+  - name: exporter
+    type: _types.structures.object
+    required: true
+    description: "导出配置"
+    fields:
+      - { name: default, type: _types.basics.string, required: true, enum: [ none, otlp ], description: "默认导出器" }
+      - { name: options, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "可选导出器" }
+      - { name: endpoint_env, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Z0-9_]*$', description: "导出端点环境变量" }
+  - name: spans
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    min_items: 1
+    unique_key: name
+    description: "span 词汇"
+    item_fields:
+      - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_.]*$', description: "span 名" }
+      - { name: kind, type: _types.basics.string, required: true, enum: [ server, client, producer, consumer, internal ], description: "span 类型" }
+      - { name: attributes, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "允许的 attribute" }
+  - name: redaction
+    type: _types.structures.object
+    required: true
+    description: "禁止进入 span 的字段"
+    fields:
+      - { name: forbidden, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "禁止字段" }
+
+rules:
+  - { id: tracing-refs, text: "propagation 固定 w3c_tracecontext；span 名与 attribute 在同一 span 内唯一；redaction.forbidden 必须覆盖 log_fields.never_log 的核心凭据字段", implemented_by: [ tracing-refs ] }

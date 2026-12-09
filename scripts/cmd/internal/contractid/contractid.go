@@ -101,8 +101,8 @@ func EntityValidationID(entityID, id string) string { return PathID(entityID, "v
 // EnumID 是枚举 ID：data.enums.<file>.enums.<id>。
 func EnumID(fileID, enum string) string { return PathID(fileID, "enums", enum) }
 
-// ErrorID 是错误码 ID：platform.errors.<file>.errors.<id>。
-func ErrorID(fileID, id string) string { return PathID(fileID, "errors", id) }
+// ErrorID 是错误码全限定 ID：platform.errors.<CODE>；文件只是定义位置，不参与身份。
+func ErrorID(code string) string { return PathID("platform.errors", code) }
 
 // PermissionID 是权限 ID：platform.security.permissions.permissions.<id>。
 func PermissionID(id string) string {
@@ -285,9 +285,13 @@ func SplitEnum(ref string) (fileID, id string, ok bool) {
 	return splitRef(ref, "data.enums.", ".enums.")
 }
 
-// SplitError 拆 platform.errors.<file>.errors.<CODE>。
-func SplitError(ref string) (fileID, code string, ok bool) {
-	return splitRef(ref, "platform.errors.", ".errors.")
+// SplitError 拆 platform.errors.<CODE>；ID 中不得再出现点段。
+func SplitError(ref string) (code string, ok bool) {
+	rest, found := strings.CutPrefix(ref, "platform.errors.")
+	if !found || rest == "" || strings.Contains(rest, ".") {
+		return "", false
+	}
+	return rest, true
 }
 
 // SplitQueryItem 拆 data.queries.<file>.queries.<id>。

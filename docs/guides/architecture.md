@@ -95,7 +95,7 @@
 
 #### P2 契约生成链
 
-- [x] `capabilities/protocols/http/*.yaml` + `platform/http_conventions.components` → 合并为 `build/contracts/openapi/admin.yaml`
+- [x] `capabilities/protocols/http/*.yaml` + `platform/protocol/http_conventions.components` → 合并为 `build/contracts/openapi/admin.yaml`
 - [ ] 合并 spec → Go server 类型（`oapi-codegen strict-server`）
 - [ ] 合并 spec → TS 类型（`openapi-typescript` + `openapi-fetch`）
 - [x] `data/tables/*.yaml` → PostgreSQL `schema.sql` + `migrations/0001_baseline.sql`（增量 diff 仍 P5）
@@ -104,7 +104,7 @@
 - [ ] `data/queries/*.yaml` → `queries/*.sql` → sqlc 代码
 - [ ] `data/enums/<module>.yaml` → Go 常量 + TS union + entity 整数映射
 - [ ] `platform/errors/*.yaml` + `platform/security/permissions.yaml` → 两端常量
-- [ ] `platform/config/env.json` → `.env.example`（`gen-env.sh`）
+- [ ] `platform/runtime/env.json` → `.env.example`（`gen-env.sh`）
 - [x] `_meta/_styles.yaml` → CSS variables / design-system.json / 样式指南 / 预览（`make gen-styles`）
 - [ ] `capabilities/{lifecycles,events}/**` + `features/flows/**` → 生命周期常量 / 状态常量 + 断言 + 测试骨架
 - [ ] `features/**` → 路由表 + 页面骨架 + 类型
@@ -226,9 +226,9 @@
 ```
 data/tables/*.yaml ──> gen-db ──> PostgreSQL schema.sql + migrations/*.sql
 
-capabilities/protocols/http/*.yaml + platform/http_conventions.components ──> gen-openapi ──> build/contracts/openapi/admin.yaml
+capabilities/protocols/http/*.yaml + platform/protocol/http_conventions.components ──> gen-openapi ──> build/contracts/openapi/admin.yaml
 
-platform/errors/*.yaml ──> gen-errors ──> docs/contracts/generated/errors.md
+platform/errors/*.yaml ──> gen-errors ──> Go catalog / Web map / docs/contracts/generated/errors.md
 
 capabilities/services/*.yaml ──> (P2) Go interface / usecase / handler
 capabilities/events/*.yaml ──> (P2) topic 常量 / payload 类型 / worker 注册表
@@ -399,6 +399,7 @@ apps:
 
 - HTTP 层统一信封：成功 `{code: 0, msg: "ok", data: <resource>}`，错误 `{code: <biz_code>, msg, data: null}`；HTTP status 保留 4xx/5xx
 - `code` 取 `platform/errors/` 的整数 `biz_code`；成功码固定 0
+- HTTP writer 只接受错误 code；wire 错误直接取 `status/biz_code/message`，internal 错误按 `maps_to` 输出并记录内部 code + cause
 - 认证使用 JWT：access/refresh 都通过响应体下发，客户端用 `Authorization: Bearer` 携带 access token；服务端不保存认证状态；token 表只存 JWT 哈希用于吊销/轮换/审计
 - 浏览器 JWT 存储：access JWT 只放内存；refresh JWT 放 `localStorage["web-seed.auth.refresh"]`（明确取舍，靠 CSP 降低 XSS）；登出时清空两者
 - 移动端 JWT 存储：refresh JWT 放 Keychain/Keystore；access JWT 只放内存

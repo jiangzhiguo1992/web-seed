@@ -1,9 +1,0 @@
-id: platform.errors.token
-summary: "令牌错误码"
-schema_version: 1
-stability: draft
-do_not:
-  - "令牌错误不要暴露令牌原文或 hash"
-errors:
-  - { id: AUTH_TOKEN_INVALID, biz_code: 5001, status: 401, retryable: false, i18n: errors.auth.token_invalid, message: "令牌无效", used_by: [ feature.flows.auth.operations.login.steps.login, feature.flows.auth.operations.logout.steps.logout, feature.flows.auth.operations.profile.steps.verify, feature.flows.auth.operations.refresh.steps.guard, feature.flows.auth.operations.refresh.steps.refresh ] }
-  - { id: AUTH_TOKEN_EXPIRED, biz_code: 5002, status: 401, retryable: true, i18n: errors.auth.token_expired, message: "令牌已过期", used_by: [ feature.flows.auth.operations.profile.steps.verify, feature.flows.auth.operations.refresh.steps.refresh ] }

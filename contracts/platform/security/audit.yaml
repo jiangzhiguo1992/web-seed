@@ -1,0 +1,65 @@
+# 审计事件策略：access.audit 的落点。
+
+id: platform.security.audit
+summary: "审计事件记录、存储与失败语义"
+schema_version: 1
+stability: draft
+do_not:
+  - "审计只追加，不更新、不软删"
+  - "审计记录不得包含密码、令牌、密钥或验证码原文"
+event_naming: "audit.<resource>.<action>"
+record:
+  required:
+    - event_id
+    - actor_id
+    - action
+    - target_type
+    - target_id
+    - result
+    - request_id
+    - occurred_at
+  optional:
+    - before
+    - after
+    - ip
+    - device_id
+service_events:
+  - { service: cap.services.account.services.create, event: audit.account.create }
+  - { service: cap.services.account.services.update, event: audit.account.update }
+  - { service: cap.services.account.services.delete, event: audit.account.delete }
+  - { service: cap.services.account.services.activate, event: audit.account.activate }
+  - { service: cap.services.account.services.suspend, event: audit.account.suspend }
+  - { service: cap.services.auth.services.login, event: audit.auth.login }
+  - { service: cap.services.verification.services.send, event: audit.verification.send }
+  - { service: cap.services.verification.services.verify, event: audit.verification.verify }
+  - { service: cap.services.token.services.logout, event: audit.token.logout }
+  - { service: cap.services.token.services.refresh, event: audit.token.refresh }
+  - { service: cap.services.dictionary.services.create, event: audit.dictionary.create }
+  - { service: cap.services.dictionary.services.update, event: audit.dictionary.update }
+  - { service: cap.services.dictionary.services.import, event: audit.dictionary.import }
+  - { service: cap.services.dictionary.services.move, event: audit.dictionary.move }
+  - { service: cap.services.dictionary.services.set_status, event: audit.dictionary.set_status }
+  - { service: cap.services.dictionary.services.delete, event: audit.dictionary.delete }
+  - { service: cap.services.attachment.services.create_upload, event: audit.attachment.create_upload }
+  - { service: cap.services.attachment.services.complete_upload, event: audit.attachment.complete_upload }
+  - { service: cap.services.attachment.services.delete, event: audit.attachment.delete }
+  - { service: cap.services.attachment.services.fail_upload, event: audit.attachment.fail_upload }
+  - { service: cap.services.auth.services.bind_password, event: audit.auth.bind_password }
+  - { service: cap.services.auth.services.bind_phone, event: audit.auth.bind_phone }
+  - { service: cap.services.auth.services.bind_email, event: audit.auth.bind_email }
+storage:
+  engine: postgres
+  table: audit_log
+  status: planned
+  mode: append_only
+  retention_days: 365
+failure_policy: fail_closed
+failure_error: platform.errors.COMMON_AUDIT_FAILED
+redaction:
+  forbidden:
+    - "password"
+    - "token"
+    - "authorization"
+    - "secret"
+    - "email"
+    - "phone"

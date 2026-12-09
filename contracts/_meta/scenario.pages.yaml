@@ -126,7 +126,7 @@ fields:
               - { name: route, type: _types.basics.string, required: false, pattern: '^feature\.routes\.[a-z][a-z0-9-]*\.[a-z][a-z0-9_]*$', description: "动作成功后应到达的路由" }
               - { name: visible, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "期望可见的 widget ID" }
               - { name: hidden, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "期望隐藏的 widget ID" }
-              - { name: error, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "期望的页面错误码；negative 必填，positive 禁止" }
+              - { name: error, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$', description: "期望的页面错误码；negative 必填，positive 禁止" }
               - { name: sources, type: _types.structures.map<_types.basics.any>, required: false, key_patterns: [ '^[a-z][a-z0-9_]*$' ], description: "本页 source key → 期望的页面数据；值是软区，runner 可做包含断言" }
               - name: db
                 type: _types.structures.object

@@ -664,7 +664,7 @@ func loadErrorBizCodes(root string) (errorBizCodes, error) {
 		}
 		for _, raw := range asList(doc["errors"]) {
 			item := asMap(raw)
-			code, _ := item["code"].(string)
+			code, _ := item["id"].(string)
 			if code == "" {
 				continue
 			}

@@ -125,7 +125,7 @@ actions:
           - {id: nickname, value: params.nickname, description: "昵称"}
         output: []
         errors:
-          - {error: platform.errors.<domain>.errors.<CODE>, show: field, description: "昵称不合法", sources: [feature.flows.<feature>.operations.<operation>.steps.validateForm]}
+          - {error: platform.errors.<CODE>, show: field, description: "昵称不合法", sources: [feature.flows.<feature>.operations.<operation>.steps.validateForm]}
         operation: feature.flows.<feature>.operations.<operation>
         goto: navigate
       - id: navigate
@@ -219,7 +219,7 @@ operations:
         input: [ { id: ..., value: params.<...>, description: "..." } ]
         output: [ ]
         errors:
-          - { error: platform.errors.<domain>.errors.<CODE>, sources: [cap.protocols.http.<domain>.paths.<path>.<method>] }
+          - { error: platform.errors.<CODE>, sources: [cap.protocols.http.<domain>.paths.<path>.<method>] }
         rules:
           - { rule: feature.flows.<feature>.rules.<rule>, implemented_by: cap.services.<...> }
       - id: call
@@ -249,7 +249,8 @@ rules:
 - 带 `protocol` 的 step：input 必须覆盖目标 service 必填参数；service 的 `input` 对象参数由同名 step input 组装，required 属性必须齐全；output 必须是目标 returns 子集，type 同族兼容。
 - `rules` 只保留 `id/summary/used_by`；`summary` 是业务语义摘要，不参与结构校验。硬约束由 step.errors、service steps 与 scenario 承载。
 - `cap.services` 仍在 step 的 `rules` 里引用 `feature.flows.<feature>.rules.<rule>`；页面动作不再声明 `rules`/`available_when`，动作权限由 operation 的 `platform.security.access` 绑定决定。
-- `platform.errors.errors[].used_by` 由 `make gen-graph` 写回：列出返回该错误的 flow step，并与 step.errors 双向校验。
+- `platform.errors.<CODE>` 的 `used_by` 由 `make gen-graph` 写回：列出返回该错误的 HTTP operation，并与 operation.response.errors 双向校验。
+- 只有 `errors` 列表的错误可以被页面/流程/operation 引用；`internal_errors` 只能由后端代码使用。
 
 ### 2.3 scenario 三层
 

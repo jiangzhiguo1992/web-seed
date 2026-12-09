@@ -232,15 +232,15 @@ func TestPageOperationsErrorsMustCoverOperation(t *testing.T) {
 	op := "feature.flows.x.operations.op"
 	c := &Checker{
 		pageFlowOps: map[string]pageFlowOp{
-			op: {Errors: map[string]bool{"platform.errors.x.errors.E1": true, "platform.errors.x.errors.E2": true}},
+			op: {Errors: map[string]bool{"platform.errors.E1": true, "platform.errors.E2": true}},
 		},
 	}
 	step := pageStepInfo{
 		ID: "call", Kind: "operations", Summary: "x", Operation: op, Goto: "$end",
-		Errors: []pageErrorInfo{{Code: "platform.errors.x.errors.E1", Show: "alert", Description: "x", Sources: []string{"self"}}},
+		Errors: []pageErrorInfo{{Code: "platform.errors.E1", Show: "alert", Description: "x", Sources: []string{"self"}}},
 	}
 	c.checkPageOperationsStep("x.yaml", step, &pageInfo{ID: "feature.pages.x"}, "act", []pageStepInfo{step}, 0)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "error platform.errors.x.errors.E2 from operation") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "error platform.errors.E2 from operation") {
 		t.Fatalf("missing operation error not reported: %v", c.errs)
 	}
 }
@@ -434,14 +434,14 @@ func TestPageOutboundMayOmitOptionalReturns(t *testing.T) {
 func TestPageErrorSourceMustBeStepOperation(t *testing.T) {
 	c := &Checker{
 		pageFlowOps: map[string]pageFlowOp{
-			"feature.flows.x.operations.a": {Errors: map[string]bool{"platform.errors.x.errors.E": true}},
+			"feature.flows.x.operations.a": {Errors: map[string]bool{"platform.errors.E": true}},
 			"feature.flows.x.operations.b": {},
 		},
 		errCodeSet: map[string]bool{"E": true},
 	}
 	step := pageStepInfo{
 		ID: "call", Kind: "operations", Operation: "feature.flows.x.operations.a",
-		Errors: []pageErrorInfo{{Code: "platform.errors.x.errors.E", Show: "toast", Sources: []string{"feature.flows.x.operations.b"}}},
+		Errors: []pageErrorInfo{{Code: "platform.errors.E", Show: "toast", Sources: []string{"feature.flows.x.operations.b"}}},
 	}
 	c.checkPageOperationsStep("x.yaml", step, &pageInfo{ID: "feature.pages.x"}, "go", []pageStepInfo{step}, 0)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "must be a flow step") {

@@ -10,7 +10,7 @@ import (
 	"github.com/yourorg/web-seed/apps/api/internal/generated"
 )
 
-// Problem 是 contracts/platform/http_conventions.yaml 的 ApiErrorResponse 实现。
+// Problem 是 contracts/platform/protocol/http_conventions.yaml 的 ApiErrorResponse 实现。
 //
 // 错误信封固定为 {code, msg, data}；HTTP status 只写响应行，不进入 body。
 // 业务错误码映射表见 contracts/platform/errors/。
@@ -24,7 +24,32 @@ type Problem struct {
 	RetryAfter string `json:"-"`
 }
 
-// writeProblem 输出 application/json 错误信封；handler 统一通过 ProblemWriter.Write 调用。
+// ProblemForCode 把错误 code 解析为契约信封；internal 错误沿 maps_to 映射到协议基线。
+// 第二个返回值是内部错误 code（用于日志）；wire 错误为空。
+func ProblemForCode(code string) (Problem, string, bool) {
+	entry, ok := generated.ErrorCatalog[code]
+	if !ok {
+		return fallbackProblem(), "", false
+	}
+	if entry.Class == generated.ClassInternal {
+		mapped, ok := generated.ErrorCatalog[entry.MapsTo]
+		if !ok || mapped.Class != generated.ClassWire {
+			return fallbackProblem(), code, true
+		}
+		return Problem{Code: mapped.BizCode, Message: mapped.Message, Status: mapped.Status}, code, true
+	}
+	return Problem{Code: entry.BizCode, Message: entry.Message, Status: entry.Status}, "", true
+}
+
+// fallbackProblem 返回未声明/未知错误的统一 500 信封。
+func fallbackProblem() Problem {
+	if entry, ok := generated.ErrorCatalog[generated.CommonInternal]; ok {
+		return Problem{Code: entry.BizCode, Message: entry.Message, Status: entry.Status}
+	}
+	return Problem{Code: 1007, Message: "服务端错误", Status: http.StatusInternalServerError}
+}
+
+// writeProblem 输出 application/json 错误信封；handler 统一通过 ProblemWriter 调用。
 // 非法状态码回退为 500，避免 WriteHeader(0) panic。
 // 429/503 且 RetryAfter 格式合法时写 Retry-After 响应头；该字段不进入 body。
 // RetryAfter 非空但格式非法时仍写响应，但返回参数错误供调用方记录。
@@ -32,8 +57,9 @@ func writeProblem(w http.ResponseWriter, p Problem) error {
 	if p.Status < 100 || p.Status > 599 {
 		p.Status = http.StatusInternalServerError
 	}
+	fallback := fallbackProblem()
 	if p.Code < 1000 || p.Code > 9999 {
-		p.Code = generated.CommonInternal
+		p.Code = fallback.Code
 	}
 	if p.Message == "" {
 		p.Message = http.StatusText(p.Status)

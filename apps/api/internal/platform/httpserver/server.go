@@ -69,10 +69,10 @@ func NewRouterWithOptions(opts Options) chi.Router {
 		r.Use(opts.RequestValidator)
 	}
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
-		ProblemWriterFrom(r.Context()).Write(w, Problem{Code: generated.CommonNotFound, Message: "资源不存在", Status: http.StatusNotFound})
+		ProblemWriterFrom(r.Context()).WriteCode(w, generated.CommonNotFound)
 	})
 	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
-		ProblemWriterFrom(r.Context()).Write(w, Problem{Code: generated.CommonMethodNotAllowed, Message: "方法不允许", Status: http.StatusMethodNotAllowed})
+		ProblemWriterFrom(r.Context()).WriteCode(w, generated.CommonMethodNotAllowed)
 	})
 
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -157,7 +157,7 @@ func recoverer(log *slog.Logger) func(http.Handler) http.Handler {
 			defer func() {
 				if rec := recover(); rec != nil {
 					log.Error("http panic", "error", rec, "stack", string(debug.Stack()), "request_id", middleware.GetReqID(r.Context()))
-					ProblemWriterFrom(r.Context()).Write(w, Problem{Code: generated.CommonInternal, Message: "服务端错误", Status: http.StatusInternalServerError})
+					ProblemWriterFrom(r.Context()).WriteCode(w, generated.CommonInternal)
 				}
 			}()
 			next.ServeHTTP(w, r)

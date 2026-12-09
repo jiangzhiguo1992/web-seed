@@ -19,7 +19,7 @@ targets: [opencode, claude, cursor]
 2. **一个 PR 内闭环**：契约 + 生成物 + 实现 + 测试。禁止"先合契约、实现下个 PR 补"。
 3. **单次最多改 5 个契约文件**。超过说明任务粒度太大，先拆任务。
 4. **写/改前读 `contracts/_meta/README.md` + `_meta/<type>.yaml`**，不要凭字段名猜语义。
-5. **派生项目升级生成字段**：`platform.errors.errors[].used_by` 等 `generated: true` 字段是 `required`；旧派生项目若缺少，先运行 `make migrate-generated` 补齐空值字段，再运行 `make gen-graph`。不要先跑 `make gen`，它的 `contract-check` 前置会直接失败。
+5. **派生项目升级生成字段**：`platform.errors.<CODE>.used_by` 等 `generated: true` 字段是 `required`；旧派生项目若缺少，先运行 `make migrate-generated` 补齐空值字段，再运行 `make gen-graph`。不要先跑 `make gen`，它的 `contract-check` 前置会直接失败。
 
 ---
 

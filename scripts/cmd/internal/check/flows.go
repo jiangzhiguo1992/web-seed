@@ -110,7 +110,6 @@ func (c *Checker) checkFeatureFlows() {
 	usedRules := map[string]bool{}
 	flowRuleIDs := map[string]bool{}
 	var ruleDecls []flowRuleDecl
-	stepErrorUsers := map[string]map[string]bool{}
 
 	// 预扫描全部流程规则 ID，使 step.rules 可以跨流程引用。
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
@@ -269,7 +268,7 @@ func (c *Checker) checkFeatureFlows() {
 					operationProtocol = "\x00multi"
 				}
 			}
-			c.checkFlowOperationErrors(where, fileID, operationID, steps, closure, stepErrorUsers, operationProtocol)
+			c.checkFlowOperationErrors(where, fileID, operationID, steps, closure, operationProtocol)
 		}
 
 		info, _ := asMap(doc["info"])
@@ -372,7 +371,6 @@ func (c *Checker) checkFeatureFlows() {
 	}
 	c.checkFlowRuleUsage(ruleOwners, usedRules)
 
-	c.checkFlowErrorUsedBy(stepErrorUsers)
 	c.checkFlowOperationCalls()
 }
 
@@ -1056,13 +1054,12 @@ func (c *Checker) checkFlowOperationUsedBy(where string, operation map[string]an
 }
 
 // checkFlowOperationErrors 校验错误来源格式，并建立错误反向索引；闭包覆盖由 operation 调用后置校验完成。
-func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, steps []flowStep, closure map[string]bool, stepErrorUsers map[string]map[string]bool, operationProtocol string) {
+func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, steps []flowStep, closure map[string]bool, operationProtocol string) {
 	_ = closure
 	for _, step := range steps {
 		if step.Kind == "when" {
 			continue
 		}
-		stepID := flowID + ".operations." + operationID + ".steps." + step.ID
 		for _, err := range step.Errors {
 			if err.Code == "" {
 				c.rulef("flow-step-errors", "%s.steps.%s: error is required", where, step.ID)
@@ -1072,13 +1069,11 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 				c.rulef("flow-step-errors", "%s.steps.%s: error %s requires non-empty source list", where, step.ID, err.Code)
 				continue
 			}
-			if !c.errorCodeDeclared(err.Code) {
+			if c.errorIsInternal(err.Code) {
+				c.rulef("error-exposure", "%s.steps.%s: internal error %s must not be returned by a flow", where, step.ID, err.Code)
+			} else if !c.errorCodeDeclared(err.Code) {
 				c.rulef("flow-step-errors", "%s.steps.%s: unknown error %s", where, step.ID, err.Code)
 			}
-			if stepErrorUsers[err.Code] == nil {
-				stepErrorUsers[err.Code] = map[string]bool{}
-			}
-			stepErrorUsers[err.Code][stepID] = true
 			proto := step.Protocol
 			if proto == "" {
 				proto = operationProtocol
@@ -1109,7 +1104,7 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s has unknown response status", where, step.ID, err.Code, source)
 						continue
 					}
-					if strings.HasPrefix(err.Code, "platform.errors.common.errors.") {
+					if strings.HasPrefix(err.Code, "platform.errors.") {
 						if !info.Statuses[n] {
 							c.rulef("flow-step-errors", "%s.steps.%s: baseline error %s status %d is not injected", where, step.ID, err.Code, n)
 						}
@@ -1165,24 +1160,6 @@ func (c *Checker) flowOperationBackendRule(ruleID, httpOpID string) bool {
 		}
 	}
 	return false
-}
-
-// checkFlowErrorUsedBy 校验 platform.errors.errors[].used_by 与 flow step 集合一致。
-func (c *Checker) checkFlowErrorUsedBy(stepErrorUsers map[string]map[string]bool) {
-	seen := map[string]bool{}
-	for code, steps := range stepErrorUsers {
-		seen[code] = true
-		want := sortedSetKeys(steps)
-		got := c.errorUsedBy[code]
-		if !sameStringSet(got, want) {
-			c.rulef("error-used-by", "%s: used_by %v must equal flow steps %v", code, got, want)
-		}
-	}
-	for code, got := range c.errorUsedBy {
-		if len(got) > 0 && !seen[code] {
-			c.rulef("error-used-by", "%s: used_by %v has no flow step declaring it", code, got)
-		}
-	}
 }
 
 // checkFlowRuleUsage 校验每条规则至少被一个流程的 step.rules 引用。

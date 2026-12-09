@@ -3,7 +3,7 @@
 id: meta.platform.quality
 title: "测试策略与门槛"
 targets:
-  dir: "contracts/platform"
+  dir: "contracts/platform/quality"
   glob: "quality.yaml"
   id: "platform.quality"
   naming: "snake_case"
@@ -80,6 +80,23 @@ fields:
       - { name: required_scenarios, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, pattern: '^scenario\.(protocols\.http|pages)\.[a-z][a-z0-9_]*\.scenarios\.[a-z][a-z0-9_]*$', description: "必跑验收场景" }
       - { name: base_url_source, type: _types.basics.string, required: true, description: "base URL 来源" }
 
+  - name: ci
+    type: _types.structures.object
+    required: true
+    description: "CI 工作流映射；必须与 .github/workflows/ci.yml 的 jobs 完全一致"
+    fields:
+      - { name: workflow, type: _types.basics.string, required: true, const: .github/workflows/ci.yml, description: "工作流文件" }
+      - name: jobs
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        min_items: 1
+        unique_key: name
+        description: "CI job 清单"
+        item_fields:
+          - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_-]*$', description: "job 名" }
+          - { name: commands, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "该 job 覆盖的命令" }
+          - { name: blocking, type: _types.basics.boolean, required: true, description: "是否阻断合入" }
+
   - name: forbidden
     type: _types.structures.set<_types.basics.string>
     required: true
@@ -91,7 +108,7 @@ fields:
     required: true
     min_items: 1
     unique_key: name
-    description: "CI 门槛"
+    description: "CI 门槛与本地测试门槛"
     item_fields:
       - { name: name, type: _types.basics.string, required: true, description: "门槛名" }
       - { name: command, type: _types.basics.string, required: true, description: "执行命令" }
@@ -100,3 +117,4 @@ fields:
 
 rules:
   - { id: quality-refs, text: "e2e.required_scenarios 必须指向已存在的 scenario.{tables,protocols.http,pages}.*；e2e.base_url_source 必须指向已存在的契约；coverage.api/web.packages 必须存在；gates.command 为 make 目标时必须存在于 Makefile，且至少一个 gate 为 blocking；must_test.id 唯一；status=required 的 must_test.where 必须匹配至少一个文件（planned 豁免）", implemented_by: [ quality-refs ] }
+  - { id: quality-ci, text: "quality.ci.workflow 必须存在；quality.ci.jobs 的 name 集合必须与工作流 jobs 的 name 集合完全一致", implemented_by: [ quality-ci ] }

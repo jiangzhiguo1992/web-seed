@@ -411,7 +411,7 @@ func TestNormalizeHTTPDocumentErrorCodes(t *testing.T) {
 		"request": map[string]any{},
 		"response": map[string]any{
 			"204": map[string]any{"msg": "ok"},
-			"409": map[string]any{"msg": "conflict", "errors": []any{"platform.errors.common.errors.ACCOUNT_NUMBER_TAKEN"}},
+			"409": map[string]any{"msg": "conflict", "errors": []any{"platform.errors.ACCOUNT_NUMBER_TAKEN"}},
 		},
 	})
 	if err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
@@ -423,7 +423,7 @@ func TestNormalizeHTTPDocumentErrorCodes(t *testing.T) {
 		t.Fatalf("409 must map to Conflict: %v", resp)
 	}
 	codes := asList(resp["x-error-codes"])
-	if len(codes) != 1 || codes[0] != "platform.errors.common.errors.ACCOUNT_NUMBER_TAKEN" {
+	if len(codes) != 1 || codes[0] != "platform.errors.ACCOUNT_NUMBER_TAKEN" {
 		t.Fatalf("x-error-codes not preserved: %v", resp)
 	}
 	if resp["x-response-msg"] != "conflict" {
@@ -465,7 +465,7 @@ func TestNormalizeHTTPDocumentRejectsFlatErrors(t *testing.T) {
 	doc := httpDoc(map[string]any{
 		"request":  map[string]any{},
 		"response": map[string]any{"204": map[string]any{"msg": "ok"}},
-		"errors":   []any{"platform.errors.common.errors.ACCOUNT_NOT_FOUND"},
+		"errors":   []any{"platform.errors.ACCOUNT_NOT_FOUND"},
 	})
 	err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions())
 	if err == nil || !strings.Contains(err.Error(), "response.<status>.errors") {

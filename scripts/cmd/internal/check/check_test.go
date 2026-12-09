@@ -484,7 +484,7 @@ func TestConstraintShapeFromMeta(t *testing.T) {
 	c.errs = nil
 	c.validateValue([]any{map[string]any{
 		"id": "ck_x_code", "expr": "code IS NOT NULL",
-		"on_violation": "platform.errors.common.errors.COMMON_INTERNAL",
+		"on_violation": "platform.errors.COMMON_INTERNAL",
 		"used_by":      []any{"data.queries.x.queries.q"},
 	}}, constraints, "constraints")
 	if len(c.errs) != 0 {
@@ -554,7 +554,7 @@ func TestConstraintOnViolationMustExist(t *testing.T) {
 	doc := minimalTableDoc()
 	doc["constraints"] = []any{map[string]any{
 		"id": "ck_x_code", "expr": "code IS NOT NULL",
-		"on_violation": "platform.errors.common.errors.NOT_A_REAL_ERROR",
+		"on_violation": "platform.errors.NOT_A_REAL_ERROR",
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown error code") {
@@ -3878,7 +3878,7 @@ func TestQueryErrors(t *testing.T) {
 		ID:     "data.queries.x.queries.q",
 		File:   "contracts/data/queries/x.yaml",
 		Writes: []string{"data.tables.x"},
-		Errors: []string{"platform.errors.common.errors.X"},
+		Errors: []string{"platform.errors.X"},
 	}
 	c.checkQueryErrors(q)
 	if len(c.errs) != 0 {
@@ -3886,18 +3886,18 @@ func TestQueryErrors(t *testing.T) {
 	}
 
 	c.errs = nil
-	q.Errors = []string{"platform.errors.common.errors.MISSING"}
+	q.Errors = []string{"platform.errors.MISSING"}
 	c.checkQueryErrors(q)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "references unknown error platform.errors.common.errors.MISSING") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "references unknown error platform.errors.MISSING") {
 		t.Fatalf("unknown query error not reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	c.dataAccessErrSet = map[string]bool{"platform.errors.common.errors.COMMON_INTERNAL": true}
-	q.Errors = []string{"platform.errors.common.errors.COMMON_INTERNAL"}
+	c.internalErrSet = map[string]bool{"INFRA_X": true}
+	q.Errors = []string{"platform.errors.INFRA_X"}
 	c.checkQueryErrors(q)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must not repeat data-access baseline error") {
-		t.Fatalf("baseline duplicate not reported: %v", c.errs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[error-exposure]") {
+		t.Fatalf("internal query error not reported: %v", c.errs)
 	}
 }
 
@@ -4337,7 +4337,7 @@ func TestClientRegistryRejectsDuplicateApp(t *testing.T) {
   api_a: { kind: api, client: a }
   api_b: { kind: api, client: b }
 `)
-	writeCapFile(t, root, "contracts/platform/clients.yaml", `clients:
+	writeCapFile(t, root, "contracts/platform/registry/clients.yaml", `clients:
   a: { kind: api, app: api_a }
   b: { kind: api, app: api_a }
 `)

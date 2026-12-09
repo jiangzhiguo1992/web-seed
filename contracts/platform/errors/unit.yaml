@@ -1,0 +1,9 @@
+# 计量单位域错误码。
+id: platform.errors.unit
+summary: "计量单位错误码"
+schema_version: 1
+stability: draft
+do_not:
+  - "单位错误与账号/认证错误分开"
+errors:
+  - { id: UNIT_NOT_FOUND, biz_code: 9001, status: 404, retryable: false, i18n: errors.unit.not_found, message: "计量单位不存在", used_by: [ "cap.protocols.http.unit.paths./admin/{code}.get" ] }

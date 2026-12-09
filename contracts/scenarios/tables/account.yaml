@@ -177,7 +177,7 @@ scenarios:
         unchanged: strict
 
   - id: create_account_account_number_taken
-    summary: "CreateAccount 反向 platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN（结构性；runner 待实现）"
+    summary: "CreateAccount 反向 platform.errors.ACCOUNT_NUMBER_TAKEN（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.account.queries.create_account
     given:
@@ -193,7 +193,7 @@ scenarios:
       nickname: "Alice"
       user_id: null
     expect:
-      error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+      error: platform.errors.ACCOUNT_NUMBER_TAKEN
       db:
         added: { }
         changed: { }
@@ -201,7 +201,7 @@ scenarios:
         unchanged: strict
 
   - id: set_account_status_account_illegal_transition
-    summary: "SetAccountStatus 反向 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    summary: "SetAccountStatus 反向 platform.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.account.queries.set_account_status
     given:
@@ -214,7 +214,7 @@ scenarios:
       id: 1001
       status: 0
     expect:
-      error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+      error: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
       db:
         added: { }
         changed: { }
@@ -222,7 +222,7 @@ scenarios:
         unchanged: strict
 
   - id: soft_delete_account_account_illegal_transition
-    summary: "SoftDeleteAccount 反向 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    summary: "SoftDeleteAccount 反向 platform.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.account.queries.soft_delete_account
     given:
@@ -235,7 +235,7 @@ scenarios:
       id: 1001
       status: 3
     expect:
-      error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+      error: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
       db:
         added: { }
         changed: { }

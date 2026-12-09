@@ -14,10 +14,11 @@ func TestErrorFilePlacement(t *testing.T) {
 		want       string
 	}{
 		{"base errors", "_base", map[string]any{"errors": []any{}}, "_base.yaml must not declare errors"},
-		{"base common", "_base", map[string]any{"common_errors": []any{}}, "_base.yaml must not declare common_errors"},
-		{"domain naming", "token", map[string]any{"naming": map[string]any{}}, "naming is only allowed in _base.yaml"},
-		{"domain common", "token", map[string]any{"common_errors": []any{}}, "common_errors is only allowed in data_access.yaml"},
-		{"data_access errors", "data_access", map[string]any{"errors": []any{}}, "data_access.yaml must use common_errors, not errors"},
+		{"base lists", "_base", map[string]any{"internal_errors": []any{}}, "_base.yaml must not declare internal_errors"},
+		{"domain naming", "token", map[string]any{"naming": map[string]any{}, "errors": []any{}}, "naming is only allowed in _base.yaml"},
+		{"domain common", "token", map[string]any{"common_errors": []any{}}, "common_errors is only allowed in _base.yaml"},
+		{"common internal", "common", map[string]any{"internal_errors": []any{}}, "common.yaml must not declare internal_errors"},
+		{"infra wire", "infra", map[string]any{"errors": []any{}}, "infra.yaml must not declare errors"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -33,6 +34,11 @@ func TestErrorFilePlacement(t *testing.T) {
 	if len(c.errs) != 0 {
 		t.Fatalf("valid domain file reported: %v", c.errs)
 	}
+	c = &Checker{}
+	c.checkErrorFilePlacement("infra.yaml", "infra", map[string]any{"internal_errors": []any{}})
+	if len(c.errs) != 0 {
+		t.Fatalf("valid infra file reported: %v", c.errs)
+	}
 }
 
 func TestErrorFiles(t *testing.T) {
@@ -43,13 +49,13 @@ summary: "x"
 schema_version: 1
 stability: stable
 do_not: []
-naming: {pattern: "<DOMAIN>_<REASON>", common_prefix: COMMON_, max_total: 5}
+naming: {pattern: "<DOMAIN>_<REASON>", common_prefix: COMMON_}
 biz_code:
   success_code: 0
-  ranges: {common: [1000, 1999]}
-order: [common]
+  ranges: {common: [1000, 1999], account: [2000, 2999]}
 mapping_rules:
   - {status: 500, when: "x"}
+internal_fallback: platform.errors.COMMON_INTERNAL
 `)
 	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
 summary: "x"
@@ -57,16 +63,19 @@ schema_version: 1
 stability: stable
 do_not: []
 errors:
-  - { id: COMMON_INTERNAL, biz_code: 1001, status: 500, retryable: true, i18n: x, message: "x" }
-  - { id: COMMON_INTERNAL, biz_code: 1001, status: 500, retryable: true, i18n: x, message: "x" }
-  - { id: WRONG_INTERNAL, biz_code: 1002, status: 400, retryable: true, i18n: x, message: "x" }
+  - { id: COMMON_INTERNAL, biz_code: 1001, status: 500, retryable: true, i18n: errors.common.internal, message: "x", used_by: [] }
+  - { id: COMMON_INTERNAL, biz_code: 1001, status: 500, retryable: true, i18n: errors.common.internal, message: "x", used_by: [] }
+  - { id: WRONG_INTERNAL, biz_code: 1002, status: 400, retryable: true, i18n: errors.wrong_internal, message: "x", used_by: [] }
 `)
-	writeCapFile(t, root, "contracts/platform/errors/data_access.yaml", `id: platform.errors.data_access
+	writeCapFile(t, root, "contracts/platform/errors/account.yaml", `id: platform.errors.account
 summary: "x"
 schema_version: 1
-stability: draft
+stability: stable
 do_not: []
-common_errors: [platform.errors.common.errors.MISSING]
+errors:
+  - { id: ACCOUNT_X, biz_code: 2001, status: 500, retryable: true, i18n: errors.account.x, message: "x", used_by: [] }
+internal_errors:
+  - { id: ACCOUNT_Y, retryable: true, log_level: error, message: "x", maps_to: platform.errors.COMMON_MISSING }
 `)
 	c := &Checker{root: root}
 	c.checkErrorFiles()
@@ -76,11 +85,70 @@ common_errors: [platform.errors.common.errors.MISSING]
 		"[error-naming]",
 		"common error code must start with COMMON_",
 		"status 400 is not in mapping_rules",
-		"unknown common error platform.errors.common.errors.MISSING",
+		"[error-domain-file]",
+		"[error-maps-to]",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
+	}
+}
+
+func TestErrorDomainFile(t *testing.T) {
+	c := &Checker{}
+	c.checkErrorDomain("account.yaml", "account", "AUTH_TOKEN_INVALID")
+	mustContainRule(t, c.errs, "error-domain-file")
+	c.errs = nil
+	c.checkErrorDomain("account.yaml", "account", "NOUNDERSCORE")
+	mustContainRule(t, c.errs, "error-naming")
+}
+
+func TestErrorMapsTo(t *testing.T) {
+	c := &Checker{errCodeSet: map[string]bool{"COMMON_UNAVAILABLE": true, "ACCOUNT_NOT_FOUND": true}}
+	c.checkMapsTo("INFRA_X", "platform.errors.ACCOUNT_NOT_FOUND")
+	mustContainRule(t, c.errs, "error-maps-to")
+	c.errs = nil
+	c.checkMapsTo("INFRA_X", "platform.errors.COMMON_UNAVAILABLE")
+	if len(c.errs) != 0 {
+		t.Fatalf("valid maps_to reported: %v", c.errs)
+	}
+}
+
+func TestErrorExposure(t *testing.T) {
+	c := &Checker{internalErrSet: map[string]bool{"INFRA_X": true}, errCodeSet: map[string]bool{}}
+	c.checkQueryErrors(&queryInfo{File: "x.yaml", ID: "data.queries.x.queries.q", Errors: []string{"platform.errors.INFRA_X"}})
+	mustContainRule(t, c.errs, "error-exposure")
+}
+
+func TestErrorReachable(t *testing.T) {
+	c := &Checker{
+		errCodeSet:     map[string]bool{"ACCOUNT_X": true, "COMMON_INTERNAL": true},
+		internalErrSet: map[string]bool{},
+		httpOps:        map[string]httpOpInfo{},
+		errorUsedBy:    map[string][]string{},
+	}
+	c.checkErrorUsedBy()
+	mustContainRule(t, c.errs, "error-reachable")
+	for _, err := range c.errs {
+		if strings.Contains(err, "COMMON_INTERNAL") {
+			t.Fatalf("COMMON_* must not be reported as unreachable: %v", c.errs)
+		}
+	}
+}
+
+func TestErrorUsedByOperations(t *testing.T) {
+	c := &Checker{
+		errCodeSet:  map[string]bool{"ACCOUNT_X": true},
+		httpOps:     map[string]httpOpInfo{"cap.protocols.http.account.paths./x.get": {StatusErrors: map[int]map[string]bool{500: {"platform.errors.ACCOUNT_X": true}}}},
+		errorUsedBy: map[string][]string{},
+	}
+	c.checkErrorUsedBy()
+	mustContainRule(t, c.errs, "error-used-by")
+	c.errs = nil
+	c.errorUsedBy = map[string][]string{"platform.errors.ACCOUNT_X": {"cap.protocols.http.account.paths./x.get"}}
+	c.checkErrorUsedBy()
+	if len(c.errs) != 0 {
+		t.Fatalf("valid used_by reported: %v", c.errs)
 	}
 }
 

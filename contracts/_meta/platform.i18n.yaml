@@ -1,0 +1,83 @@
+# 本地化策略：locale 集合、回退与格式。
+
+id: meta.platform.i18n
+title: "本地化策略"
+targets:
+  dir: "contracts/platform/i18n"
+  glob: "i18n.yaml"
+  id: "platform.i18n"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: platform.i18n
+    description: "契约 ID"
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+  - name: default_locale
+    type: _types.basics.string
+    required: true
+    pattern: ^[a-z]{2}(-[A-Z]{2})?$
+    description: "默认 locale"
+  - name: locales
+    type: _types.structures.list<_types.basics.string>
+    required: true
+    unique: true
+    min_items: 1
+    pattern: ^[a-z]{2}(-[A-Z]{2})?$
+    description: "支持的 locale"
+  - name: fallback
+    type: _types.basics.string
+    required: true
+    pattern: ^[a-z]{2}(-[A-Z]{2})?$
+    description: "缺失 key 的回退 locale"
+  - name: namespaces
+    type: _types.structures.list<_types.basics.string>
+    required: true
+    unique: true
+    min_items: 1
+    pattern: ^[a-z][a-z0-9_]*$
+    description: "i18n 命名空间"
+  - name: key_pattern
+    type: _types.basics.string
+    required: true
+    description: "key 的格式"
+  - name: formats
+    type: _types.structures.object
+    required: true
+    description: "展示格式"
+    fields:
+      - { name: date, type: _types.basics.string, required: true, description: "日期格式" }
+      - { name: datetime, type: _types.basics.string, required: true, description: "日期时间格式" }
+      - { name: number, type: _types.basics.string, required: true, enum: [ decimal ], description: "数字格式" }
+      - { name: currency, type: _types.basics.string, required: true, description: "默认货币" }
+  - name: completeness
+    type: _types.structures.object
+    required: true
+    description: "完整性策略"
+    fields:
+      - { name: required_locales, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z]{2}(-[A-Z]{2})?$', description: "必须完整的 locale" }
+      - { name: missing_key, type: _types.basics.string, required: true, enum: [ fail, fallback ], description: "缺失 key 的处理" }
+
+rules:
+  - { id: i18n-refs, text: "default_locale/fallback/required_locales 必须在 locales；project.defaults.locales 与 locales 集合一致；apps/web/admin/src/shared/locales/<locale>.json 必须存在；formats.currency 必须等于 project.defaults.currency", implemented_by: [ i18n-refs ] }

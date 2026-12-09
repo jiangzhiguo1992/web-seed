@@ -1,0 +1,27 @@
+# 本地化策略：locale、回退与格式。
+
+id: platform.i18n
+summary: "本地化 locale、回退与展示格式"
+schema_version: 1
+stability: draft
+do_not:
+  - "locale 只在此登记；页面不得硬编码语言分支"
+
+default_locale: zh-CN
+
+locales: [ zh-CN, en ]
+
+fallback: zh-CN
+
+namespaces: [ errors, ui, validation ]
+
+key_pattern: "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"
+
+formats:
+  date: "YYYY-MM-DD"
+  datetime: RFC3339
+  number: decimal
+  currency: CNY
+completeness:
+  required_locales: [ zh-CN, en ]
+  missing_key: fail

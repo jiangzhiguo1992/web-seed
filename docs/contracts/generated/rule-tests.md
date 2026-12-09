@@ -240,20 +240,36 @@
 | feature.topics | topic-structure | topic-structure, schema.range, schema.pattern | 2 | 0 | 0 |
 | feature.widgets | widget-usage-coverage | widget-usage-coverage | 4 | 0 | 0 |
 | platform.architecture.go_arch | architecture-refs | architecture-refs | 1 | 0 | 0 |
+| platform.architecture.go_arch | architecture-module-deps | architecture-module-deps | 1 | 0 | 0 |
 | platform.clients | client-registry | client-registry | 1 | 0 | 0 |
 | platform.clients | client-binding | client-binding | 1 | 0 | 0 |
 | platform.components | component-registry | component-registry | 2 | 0 | 0 |
+| platform.environments | env-consumers | env-consumers | 2 | 0 | 0 |
 | platform.environments | environment-shape | environment-shape | 1 | 0 | 0 |
 | platform.errors | error-file-placement | error-file-placement | 1 | 0 | 0 |
-| platform.errors | error-naming | error-naming | 1 | 0 | 0 |
+| platform.errors | error-domain-file | error-domain-file | 2 | 0 | 0 |
+| platform.errors | error-naming | error-naming | 2 | 0 | 0 |
 | platform.errors | error-i18n-derivation | error-i18n-derivation | 1 | 0 | 0 |
 | platform.errors | error-i18n-locale | error-i18n-locale | 1 | 0 | 0 |
-| platform.errors | error-used-by | error-used-by | 1 | 0 | 0 |
+| platform.errors | error-used-by | error-used-by | 2 | 0 | 0 |
+| platform.errors | error-reachable | error-reachable | 1 | 0 | 0 |
+| platform.errors | error-exposure | error-exposure | 2 | 0 | 0 |
+| platform.errors | error-maps-to | error-maps-to | 2 | 0 | 0 |
+| platform.http_conventions | http-security-headers | http-security-headers | 1 | 0 | 0 |
+| platform.i18n | i18n-refs | i18n-refs | 1 | 0 | 0 |
 | platform.observability.log_fields | log-field-refs | log-field-refs | 1 | 0 | 0 |
 | platform.observability.metrics | metric-shape | metric-shape | 1 | 0 | 0 |
+| platform.observability.slo | slo-refs | slo-refs | 1 | 0 | 0 |
+| platform.observability.tracing | tracing-refs | tracing-refs | 1 | 0 | 0 |
 | platform.quality | quality-refs | quality-refs | 1 | 0 | 0 |
+| platform.quality | quality-ci | quality-ci | 1 | 0 | 0 |
+| platform.runtime.backup | backup-refs | backup-refs | 1 | 0 | 0 |
+| platform.runtime.secrets | secrets-refs | secrets-refs | 1 | 0 | 0 |
 | platform.security.access | access-coverage | access-coverage | 1 | 1 | 0 |
 | platform.security.access | access-target | access-target | 1 | 0 | 0 |
+| platform.security.access | access-audit-policy | access-audit-policy | 0 | 1 | 0 |
+| platform.security.access | access-rate-limit-policy | access-rate-limit-policy | 0 | 1 | 0 |
+| platform.security.audit | audit-policy | audit-policy | 1 | 0 | 0 |
 | platform.security.auth_policy | auth-policy-jwt | auth-policy-jwt | 1 | 0 | 0 |
 | platform.security.auth_policy | auth-policy-audience | auth-policy-audience | 1 | 0 | 0 |
 | platform.security.auth_policy | auth-policy-storage | auth-policy-storage | 1 | 0 | 0 |
@@ -262,6 +278,7 @@
 | platform.security.permissions | permission-code-shape | permission-code-shape | 1 | 0 | 0 |
 | platform.security.roles | role-inheritance | role-inheritance | 1 | 0 | 0 |
 | platform.security.roles | role-permissions | role-permissions | 1 | 0 | 0 |
+| platform.security.session | session-policy | session-policy | 1 | 0 | 0 |
 | platform.versioning | versioning-refs | versioning-refs | 1 | 0 | 0 |
 | scenario.pages | page-scenario-structure | page-scenario-structure | 2 | 0 | 0 |
 | scenario.pages | page-scenario-refs | page-scenario-refs | 1 | 0 | 0 |
@@ -303,14 +320,14 @@
 | feature.flows | feature.flows.attachment.rules.attachment_id_format | feature.flows.attachment.operations.complete.steps.load, feature.flows.attachment.operations.complete.steps.validateAttachmentId, feature.flows.attachment.operations.delete.steps.validateAttachmentId, feature.flows.attachment.operations.download.steps.validateAttachmentId, feature.flows.attachment.operations.fail.steps.validateAttachmentId, feature.flows.attachment.operations.get.steps.validateAttachmentId | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.upload_metadata_format | feature.flows.attachment.operations.create_upload.steps.validateUploadMetadata | 0 | 0 | 0 |
 | feature.flows | feature.flows.auth.rules.verification_one_time | cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 2 |
-| feature.flows | feature.flows.auth.rules.verification_expiry | cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 2 |
+| feature.flows | feature.flows.auth.rules.verification_expiry | cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 3 |
 | feature.flows | feature.flows.auth.rules.verification_attempts | cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 3 |
 | feature.flows | feature.flows.auth.rules.verification_auth_binding | cap.services.verification.services.send.steps.resolve_auth_id, cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.send_code.steps.validate, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 2 |
 | feature.flows | feature.flows.auth.rules.auth_login_requires_verified | cap.services.auth.services.login.steps.check, feature.flows.auth.operations.login.steps.validate | 0 | 0 | 1 |
 | feature.flows | feature.flows.auth.rules.auth_login_rejects_pending_account | cap.services.auth.services.login.steps.check, feature.flows.auth.operations.login.steps.validate | 0 | 0 | 1 |
 | feature.flows | feature.flows.auth.rules.auth_login_rejects_suspended_account | cap.services.auth.services.login.steps.check, feature.flows.auth.operations.login.steps.validate | 0 | 0 | 1 |
 | feature.flows | feature.flows.auth.rules.auth_login_rejects_deleted_account | cap.services.auth.services.login.steps.check, feature.flows.auth.operations.login.steps.validate | 0 | 0 | 1 |
-| feature.flows | feature.flows.auth.rules.auth_binding_rejects_suspended_account | cap.services.auth.services.bind_email.steps.check_account, cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.disable_email_status, cap.services.auth.services.bind_email.steps.enable_email_status, cap.services.auth.services.bind_email.steps.replace_create, cap.services.auth.services.bind_password.steps.check_account, cap.services.auth.services.bind_password.steps.create_auth_pwd, cap.services.auth.services.bind_password.steps.disable_pwd_status, cap.services.auth.services.bind_password.steps.enable_pwd_status, cap.services.auth.services.bind_phone.steps.check_account, cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.disable_phone_status, cap.services.auth.services.bind_phone.steps.enable_phone_status, cap.services.auth.services.bind_phone.steps.replace_create, cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.apply_phone_verified, feature.flows.auth.operations.bind_email.steps.bind, feature.flows.auth.operations.bind_email.steps.validate, feature.flows.auth.operations.bind_password.steps.validate, feature.flows.auth.operations.bind_phone.steps.bind, feature.flows.auth.operations.bind_phone.steps.validate, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 12 |
+| feature.flows | feature.flows.auth.rules.auth_binding_rejects_suspended_account | cap.services.auth.services.bind_email.steps.check_account, cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.disable_email_status, cap.services.auth.services.bind_email.steps.enable_email_status, cap.services.auth.services.bind_email.steps.replace_create, cap.services.auth.services.bind_password.steps.check_account, cap.services.auth.services.bind_password.steps.create_auth_pwd, cap.services.auth.services.bind_password.steps.disable_pwd_status, cap.services.auth.services.bind_password.steps.enable_pwd_status, cap.services.auth.services.bind_phone.steps.check_account, cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.disable_phone_status, cap.services.auth.services.bind_phone.steps.enable_phone_status, cap.services.auth.services.bind_phone.steps.replace_create, cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.apply_phone_verified, feature.flows.auth.operations.bind_email.steps.bind, feature.flows.auth.operations.bind_email.steps.validate, feature.flows.auth.operations.bind_password.steps.validate, feature.flows.auth.operations.bind_phone.steps.bind, feature.flows.auth.operations.bind_phone.steps.validate, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 13 |
 | feature.flows | feature.flows.auth.rules.auth_binding_rejects_deleted_account | cap.services.auth.services.bind_email.steps.check_account, cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.disable_email_status, cap.services.auth.services.bind_email.steps.enable_email_status, cap.services.auth.services.bind_email.steps.replace_create, cap.services.auth.services.bind_email.steps.replace_soft_delete, cap.services.auth.services.bind_password.steps.check_account, cap.services.auth.services.bind_password.steps.create_auth_pwd, cap.services.auth.services.bind_password.steps.disable_pwd_status, cap.services.auth.services.bind_password.steps.enable_pwd_status, cap.services.auth.services.bind_phone.steps.check_account, cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.disable_phone_status, cap.services.auth.services.bind_phone.steps.enable_phone_status, cap.services.auth.services.bind_phone.steps.replace_create, cap.services.auth.services.bind_phone.steps.replace_soft_delete, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account, cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.apply_phone_verified, feature.flows.account.operations.delete.steps.delete, feature.flows.auth.operations.bind_email.steps.validate, feature.flows.auth.operations.bind_password.steps.validate, feature.flows.auth.operations.bind_phone.steps.validate, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 11 |
 | feature.flows | feature.flows.auth.rules.auth_token_requires_active_account | cap.services.token.services.issue.steps.check_account, cap.services.token.services.issue.steps.create_token, cap.services.token.services.refresh.steps.check_account, cap.services.token.services.refresh.steps.create_token, cap.services.token.services.verify.steps.verify, feature.flows.auth.operations.login.steps.login, feature.flows.auth.operations.profile.steps.verify, feature.flows.auth.operations.refresh.steps.guard | 0 | 0 | 1 |
 | feature.flows | feature.flows.auth.rules.refresh_reuse_detection | cap.services.token.services.refresh.steps.reject_reuse, feature.flows.auth.operations.refresh.steps.refresh | 0 | 0 | 0 |
@@ -322,7 +339,7 @@
 | feature.flows | feature.flows.auth.rules.verification_account_active | cap.services.verification.services.send.steps.check_account, cap.services.verification.services.send.steps.create, cap.services.verification.services.send.steps.mark_failed, cap.services.verification.services.send.steps.mark_sent, cap.services.verification.services.verify.steps.check_account, cap.services.verification.services.verify.steps.consume, feature.flows.auth.operations.send_code.steps.validate, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 2 |
 | feature.flows | feature.flows.auth.rules.verification_register_account | cap.services.verification.services.send.steps.resolve_auth_id, cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.send_code.steps.validate, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 1 |
 | feature.flows | feature.flows.auth.rules.verification_success_sets_verified | cap.services.verification.services.verify.steps.status_verified, feature.flows.auth.operations.verify_code.steps.verify | 0 | 0 | 1 |
-| feature.flows | feature.flows.auth.rules.verification_action_recorded | cap.services.verification.services.verify.steps.record_done, feature.flows.auth.operations.verify_code.steps.verify | 0 | 0 | 4 |
+| feature.flows | feature.flows.auth.rules.verification_action_recorded | cap.services.verification.services.verify.steps.record_done, feature.flows.auth.operations.verify_code.steps.verify | 0 | 0 | 5 |
 | feature.flows | feature.flows.auth.rules.verification_action_append_only | cap.services.verification.services.verify.steps.record_done, feature.flows.auth.operations.verify_code.steps.verify | 0 | 0 | 2 |
 | feature.flows | feature.flows.auth.rules.verification_consumed_consistent | cap.services.verification.services.verify.steps.record_done, feature.flows.auth.operations.verify_code.steps.verify | 0 | 0 | 1 |
 | feature.flows | feature.flows.auth.rules.login_lockout | cap.services.auth.services.login.steps.check, cap.services.auth.services.record_login_failure.steps.lock_until, feature.flows.auth.operations.login.steps.validate | 0 | 0 | 1 |

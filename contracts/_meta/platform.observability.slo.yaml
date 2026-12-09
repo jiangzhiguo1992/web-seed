@@ -1,0 +1,69 @@
+# 运行时 SLO、错误预算与告警。
+
+id: meta.platform.observability.slo
+title: "SLO 与告警"
+targets:
+  dir: "contracts/platform/observability"
+  glob: "slo.yaml"
+  id: "platform.observability.slo"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: platform.observability.slo
+    description: "契约 ID"
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+  - name: slis
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    min_items: 1
+    unique_key: id
+    description: "SLI 清单"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "SLI ID" }
+      - { name: metric, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "指标名；必须在 platform.observability.metrics" }
+      - { name: objective, type: _types.basics.float.64, required: true, min: 0, max: 100, description: "目标百分比" }
+      - { name: window, type: _types.basics.string, required: true, pattern: '^[1-9][0-9]*(d|h|m)$', description: "统计窗口" }
+      - { name: threshold, type: _types.basics.string, required: false, description: "延迟阈值" }
+  - name: error_budget
+    type: _types.structures.object
+    required: true
+    description: "错误预算策略"
+    fields:
+      - { name: policy, type: _types.basics.string, required: true, enum: [ burn_rate ], description: "预算策略" }
+      - { name: fast_burn, type: _types.basics.float.64, required: true, min: 1, description: "快速燃烧阈值" }
+      - { name: slow_burn, type: _types.basics.float.64, required: true, min: 1, description: "慢速燃烧阈值" }
+  - name: alerts
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    unique_key: name
+    description: "告警规则"
+    item_fields:
+      - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "告警名" }
+      - { name: severity, type: _types.basics.string, required: true, enum: [ page, ticket, warn ], description: "严重度" }
+      - { name: condition, type: _types.basics.string, required: true, description: "触发条件" }
+      - { name: runbook, type: _types.basics.string, required: true, description: "处理手册路径" }
+
+rules:
+  - { id: slo-refs, text: "slis.metric 必须存在于 platform.observability.metrics；error_budget.fast_burn 必须大于 slow_burn；alerts.name 唯一", implemented_by: [ slo-refs ] }

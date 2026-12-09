@@ -27,7 +27,7 @@ example/b.go:1.1,2.2 2 0
 
 func TestLoadThreshold(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, "contracts/platform/quality.yaml")
+	path := filepath.Join(dir, "contracts/platform/quality/quality.yaml")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}

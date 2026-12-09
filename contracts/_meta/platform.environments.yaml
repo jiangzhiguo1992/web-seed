@@ -3,7 +3,7 @@
 id: meta.platform.environments
 title: "环境清单与差异"
 targets:
-  dir: "contracts/platform"
+  dir: "contracts/platform/runtime"
   glob: "environments.yaml"
   id: "platform.environments"
   naming: "snake_case"
@@ -83,4 +83,5 @@ fields:
     description: "禁止提交的文件模式"
 
 rules:
+  - { id: env-consumers, text: "env.json 每个 property 必须有 x-status=active|planned；active 键必须被 apps/api 的 config getenv 读取；required 键必须 active", implemented_by: [ env-consumers ] }
   - { id: environment-shape, text: "differences[].environments 与 secrets_source 的键必须是已声明环境；secrets_source 必须覆盖每个环境；每个实际差异必须登记，每个登记项必须确实有差异；require_https 为 true 时 api/web_base_url 必须是 https", implemented_by: [ environment-shape ] }

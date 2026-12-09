@@ -44,7 +44,7 @@ func TestServiceClosure(t *testing.T) {
 services:
   - id: child
     steps:
-      - { id: a, kind: logic, errors: [platform.errors.common.errors.CHILD], rules: [{ rule: feature.flows.x.rules.child }] }
+      - { id: a, kind: logic, errors: [platform.errors.CHILD], rules: [{ rule: feature.flows.x.rules.child }] }
       - { id: b, kind: logic, errors: [], rules: [{ rule: feature.flows.x.rules.own }] }
   - id: parent
     steps:
@@ -53,20 +53,20 @@ services:
 `)
 	queries := writeFile(t, root, "contracts/data/queries/x.yaml", `id: data.queries.x
 queries:
-  - { id: get, errors: [platform.errors.common.errors.QUERY] }
+  - { id: get, errors: [platform.errors.QUERY] }
 `)
 	model, err := Load(Sources{Services: []string{services}, Queries: []string{queries}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	childErrors := model.ServiceErrors()["cap.services.x.services.child"]
-	for _, want := range []string{"platform.errors.common.errors.CHILD"} {
+	for _, want := range []string{"platform.errors.CHILD"} {
 		if !childErrors[want] {
 			t.Fatalf("child missing %s: %v", want, childErrors)
 		}
 	}
 	parentErrors := model.ServiceErrors()["cap.services.x.services.parent"]
-	for _, want := range []string{"platform.errors.common.errors.CHILD", "platform.errors.common.errors.QUERY"} {
+	for _, want := range []string{"platform.errors.CHILD", "platform.errors.QUERY"} {
 		if !parentErrors[want] {
 			t.Fatalf("parent missing %s: %v", want, parentErrors)
 		}
@@ -88,7 +88,7 @@ queries:
 	for _, source := range []string{
 		"cap.services.x.services.child.steps.a",
 	} {
-		if !expectedErrors["platform.errors.common.errors.CHILD"][source] {
+		if !expectedErrors["platform.errors.CHILD"][source] {
 			t.Fatalf("expected child error from %s, got %v", source, expectedErrors)
 		}
 	}
@@ -132,7 +132,7 @@ services:
     steps:
       - id: own
         kind: logic
-        errors: [platform.errors.common.errors.OWN]
+        errors: [platform.errors.OWN]
         rules: [{ rule: feature.flows.x.rules.own }]
 `)
 	model, err := Load(Sources{Services: []string{services}})
@@ -158,7 +158,7 @@ services:
       - id: st
         kind: logic
         rules: [ { rule: feature.flows.x.rules.stale, source: cap.services.x.services.gone } ]
-        errors: [ { error: platform.errors.common.errors.GONE, sources: cap.services.x.services.gone } ]
+        errors: [ { error: platform.errors.GONE, sources: cap.services.x.services.gone } ]
 `)
 	model, err := Load(Sources{Services: []string{services}})
 	if err != nil {

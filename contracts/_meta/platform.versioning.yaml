@@ -3,7 +3,7 @@
 id: meta.platform.versioning
 title: "版本与兼容策略"
 targets:
-  dir: "contracts/platform"
+  dir: "contracts/platform/protocol"
   glob: "versioning.yaml"
   id: "platform.versioning"
   naming: "snake_case"

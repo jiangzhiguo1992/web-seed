@@ -91,7 +91,7 @@ scenarios:
         unchanged: strict
 
   - id: create_attachment_attachment_object_key_taken
-    summary: "CreateAttachment 反向 platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN（结构性；runner 待实现）"
+    summary: "CreateAttachment 反向 platform.errors.ATTACHMENT_OBJECT_KEY_TAKEN（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.attachment.queries.create_attachment
     given:
@@ -115,7 +115,7 @@ scenarios:
       status: 0
       replaces_id: null
     expect:
-      error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
+      error: platform.errors.ATTACHMENT_OBJECT_KEY_TAKEN
       db:
         added: { }
         changed: { }
@@ -123,7 +123,7 @@ scenarios:
         unchanged: strict
 
   - id: create_attachment_attachment_owner_invalid
-    summary: "CreateAttachment 反向 platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID（结构性；runner 待实现）"
+    summary: "CreateAttachment 反向 platform.errors.ATTACHMENT_OWNER_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.attachment.queries.create_attachment
     given:
@@ -147,7 +147,7 @@ scenarios:
       status: 0
       replaces_id: null
     expect:
-      error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
+      error: platform.errors.ATTACHMENT_OWNER_INVALID
       db:
         added: { }
         changed: { }
@@ -155,7 +155,7 @@ scenarios:
         unchanged: strict
 
   - id: create_attachment_attachment_invalid
-    summary: "CreateAttachment 反向 platform.errors.attachment.errors.ATTACHMENT_INVALID（结构性；runner 待实现）"
+    summary: "CreateAttachment 反向 platform.errors.ATTACHMENT_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.attachment.queries.create_attachment
     given:
@@ -179,7 +179,7 @@ scenarios:
       status: 0
       replaces_id: null
     expect:
-      error: platform.errors.attachment.errors.ATTACHMENT_INVALID
+      error: platform.errors.ATTACHMENT_INVALID
       db:
         added: { }
         changed: { }
@@ -212,7 +212,7 @@ scenarios:
         unchanged: strict
 
   - id: set_attachment_status_attachment_illegal_transition
-    summary: "SetAttachmentStatus 反向 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    summary: "SetAttachmentStatus 反向 platform.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.attachment.queries.set_attachment_status
     given:
@@ -225,7 +225,7 @@ scenarios:
       id: 1001
       status: 0
     expect:
-      error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+      error: platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
       db:
         added: { }
         changed: { }
@@ -258,7 +258,7 @@ scenarios:
         unchanged: strict
 
   - id: soft_delete_attachment_attachment_illegal_transition
-    summary: "SoftDeleteAttachment 反向 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    summary: "SoftDeleteAttachment 反向 platform.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.attachment.queries.soft_delete_attachment
     given:
@@ -271,7 +271,7 @@ scenarios:
       id: 1001
       status: 2
     expect:
-      error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+      error: platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
       db:
         added: { }
         changed: { }

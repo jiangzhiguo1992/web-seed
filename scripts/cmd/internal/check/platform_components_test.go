@@ -16,7 +16,7 @@ func TestPlatformComponentsContract(t *testing.T) {
 
 func TestPlatformComponentsDetectsMissing(t *testing.T) {
 	root := repoRoot(t)
-	doc, err := loadYAML(root + "/contracts/platform/components.yaml")
+	doc, err := loadYAML(root + "/contracts/platform/registry/components.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func TestPlatformComponentsDetectsMissing(t *testing.T) {
 
 func TestPlatformComponentsDetectsExtra(t *testing.T) {
 	root := repoRoot(t)
-	doc, err := loadYAML(root + "/contracts/platform/components.yaml")
+	doc, err := loadYAML(root + "/contracts/platform/registry/components.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

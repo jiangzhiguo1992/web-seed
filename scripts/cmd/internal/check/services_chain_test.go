@@ -1167,12 +1167,12 @@ func TestServiceErrorSubset(t *testing.T) {
 			"id": "run", "kind": "service", "summary": "x", "goto": "$end",
 			"service": "cap.services.x.services.child",
 			"input":   []any{}, "output": []any{},
-			"errors": []any{"platform.errors.common.errors.OTHER"},
+			"errors": []any{"platform.errors.OTHER"},
 		}},
 	}
 	meta := map[string]serviceMeta{
 		"cap.services.x.services.run":   {module: "x", visibility: "public", errors: map[string]bool{}},
-		"cap.services.x.services.child": {module: "x", visibility: "public", errors: map[string]bool{"platform.errors.common.errors.CHILD": true}},
+		"cap.services.x.services.child": {module: "x", visibility: "public", errors: map[string]bool{"platform.errors.CHILD": true}},
 	}
 	c := &Checker{errCodeSet: map[string]bool{"CHILD": true, "OTHER": true}}
 	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",

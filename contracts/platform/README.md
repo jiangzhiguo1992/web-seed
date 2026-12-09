@@ -1,64 +1,120 @@
 # 平台契约（platform）
 
-> 平台层是工程约束：环境、版本、错误、HTTP 约定、质量门槛、配置、架构分层、观测、埋点、安全。
+> 平台层是工程约束：环境、版本、错误、HTTP 约定、质量门槛、配置、项目注册表、架构分层、观测、安全。
 > 这一层只被业务层引用，不反向引用 `data` / `capabilities` / `features`。
 
 ---
 
-## 1. 文件职责
+## 1. 目录
 
-| 文件 | 内容 | enforcement |
+目录按**变更轴**组织：什么情况下会一起改，就放在一起。
+
+```text
+platform/
+├── protocol/
+│   ├── http_conventions.yaml   # 信封、分页、header、状态码、平台组件
+│   └── versioning.yaml         # API 版本、兼容检测、弃用头
+├── registry/
+│   ├── clients.yaml            # 前端与 API client 注册表
+│   ├── modules.yaml            # owner_module 注册表
+│   └── components.yaml         # ui-kit 实际组件清单
+├── runtime/
+│   ├── environments.yaml       # 环境清单、域名、差异项、密钥来源
+│   ├── env.json                # 环境变量 schema
+│   ├── backup.yaml             # 备份目标、RPO/RTO 与恢复演练
+│   └── secrets.yaml            # 密钥清单、轮换与消费方
+├── errors/                     # 错误词汇表：wire + internal
+├── security/                   # 权限、角色、认证、入口、审计、会话
+├── observability/              # 日志字段、指标、追踪、SLO
+├── i18n/
+│   └── i18n.yaml               # locale、回退与展示格式
+├── architecture/               # Go 分层、前端依赖方向
+├── quality/
+│   └── quality.yaml            # 覆盖率门槛、必测项、CI gates
+├── migrations/                 # 迁移策略（占位，契约待设计）
+└── README.md
+```
+
+| 关注点 | 内容 | enforcement |
 |---|---|---|
-| `environments.yaml` | 环境清单、域名、差异项、密钥来源 | tested |
-| `versioning.yaml` | API 版本、契约版本、弃用窗口 | tested（`make contract-compat`） |
-| `errors/` | 错误码按域拆分；`_base.yaml` 全局约定，`data_access.yaml` 基础设施基线 | generated+tested |
-| `http_conventions.yaml` | 信封、分页、header、状态码映射与平台 HTTP 组件 | generated+tested |
-| `components.yaml` | ui-kit 实际组件清单（SFC/generated 导出、路径） | tested（`component-registry`） |
-| `quality.yaml` | 覆盖率门槛、必测路径、禁止项 | tested（quality-refs） |
-| `config/env.json` | 环境变量 schema | tested（JSON Schema + 环境枚举） |
-| `architecture/go_arch.yaml` | Go 分层与模块边界 | tested（architecture-refs） |
-| `architecture/web_deps.json` | 前端依赖方向 | tested（字段类型、层引用与未知字段校验） |
-| `observability/log_fields.yaml` | 日志字段、PII 规则 | tested（log-field-refs） |
-| `observability/metrics.yaml` | 指标名与标签 | tested（metric-shape） |
+| `protocol/http_conventions.yaml` | 信封、分页、header、状态码映射与平台 HTTP 组件 | generated+tested |
+| `protocol/versioning.yaml` | API 版本、契约版本、弃用窗口 | tested（`make contract-compat`） |
+| `registry/clients.yaml` | app / client 注册表 | tested（`client-registry` / `client-binding`） |
+| `registry/modules.yaml` | 模块与 `owner_module` 来源 | tested（`schema.ref`） |
+| `registry/components.yaml` | ui-kit 实际组件清单 | tested（`component-registry`） |
+| `runtime/environments.yaml` | 环境清单、域名、差异项、密钥来源 | tested（schema + environment-shape） |
+| `runtime/env.json` | 环境变量 schema；`x-status` 区分 active/planned | tested（JSON Schema + 环境枚举 + env-consumers） |
+| `runtime/backup.yaml` | 备份目标、RPO/RTO 与恢复演练 | tested（`backup-refs`） |
+| `runtime/secrets.yaml` | 密钥清单、轮换与消费方 | tested（`secrets-refs`） |
+| `errors/` | 错误码：`errors` 协议可见，`internal_errors` 仅后端 | generated+tested |
 | `security/permissions.yaml` | 权限点 | tested |
 | `security/roles.yaml` | 角色 → 权限映射 | tested |
-| `security/auth_policy.yaml` | JWT、MFA 策略 | tested |
+| `security/auth_policy.yaml` | JWT、MFA、密码与存储策略 | tested |
+| `security/access.yaml` | 入口访问策略；HTTP service 覆盖、限流语义与审计开关 | tested（`access-coverage` / `access-audit-policy` / `access-rate-limit-policy`） |
+| `security/audit.yaml` | 审计事件、记录字段、存储与失败语义 | tested（`audit-policy`） |
+| `security/session.yaml` | 会话并发、空闲超时与吊销触发 | tested（`session-policy`） |
+| `observability/log_fields.yaml` | 日志字段、PII 规则 | tested（`log-field-refs`） |
+| `observability/metrics.yaml` | 指标名与标签 | tested（`metric-shape`） |
+| `observability/tracing.yaml` | 追踪传播、采样与 span 词汇 | tested（`tracing-refs`） |
+| `observability/slo.yaml` | SLO、错误预算与告警 | tested（`slo-refs`） |
+| `i18n/i18n.yaml` | locale、回退与展示格式 | tested（`i18n-refs`） |
+| `architecture/go_arch.yaml` | Go 分层与模块边界 | tested（`architecture-refs`） |
+| `architecture/web_deps.json` | 前端依赖方向 | tested |
+| `quality/quality.yaml` | 覆盖率门槛、必测路径、CI jobs 与 gates | tested（`quality-refs` / `quality-ci`） |
 
-字段规范在 `contracts/_meta/platform.*.yaml`：`platform.modules`、`platform.http_conventions`、`platform.errors`、`platform.security.permissions`、`platform.security.roles`、`platform.security.auth_policy` 的结构与字段顺序由 `contract-check` 校验；`security/access.yaml` 由 `access.go` 的专门检查校验。
+字段规范在 `contracts/_meta/platform.*.yaml`：目录移动只改 `targets.dir`，契约 ID 不随路径变化。
+设计样式不在 `platform/` 下：源在 `contracts/_meta/_styles.yaml`，生成物在 `apps/web/packages/design-system/` 与 `docs/contracts/generated/`。
 
-> 设计样式不在 `platform/` 下：源在 `contracts/_meta/_styles.yaml`（与 `_widgets.yaml` 同级的元层词汇），生成物在 `apps/web/packages/design-system/` 与 `docs/contracts/generated/`。详见 `docs/adr/0006-style-contract.md`。
+## 2. 错误码模型
 
-## 2. 硬规则
+错误是五维正交事实，不能揉进文件路径：
 
-1. **错误码按域集中定义**，代码里禁止裸字符串；文案 key 由错误码派生。
+| 维度 | 载体 |
+|---|---|
+| 身份 | `platform.errors.<CODE>` |
+| 归属 | 一个域一个文件；文件 stem = 域 = code 前缀 = i18n 命名空间 = biz_code 区间 |
+| 暴露 | 同一文件内的 `errors` 与 `internal_errors` 两个列表 |
+| 传输映射 | `errors[]` 的 `status / biz_code`；`internal_errors[]` 的 `maps_to` |
+| 呈现 | `feature.pages` 的 action step（`show / sources`） |
+
+- `errors[]` 是协议可见错误：必须能映射到 HTTP status + biz_code + i18n；`used_by` 由 `make gen-graph` 写回返回它的 HTTP operation。
+- `internal_errors[]` 是仅后端错误：没有 status/biz_code/i18n，必须有 `log_level` 与 `maps_to`；禁止被 operation / flow / page / scenario 引用。
+- `maps_to` 只能指向 `COMMON_*`；业务错误翻译（唯一约束冲突 → 域错误）必须发生在 service 层。
+- 未声明的内部错误统一走 `_base.internal_fallback`。
+- `show` 是页面 step 的展示策略，不是错误属性；前端本地失败属于 web 的 `errors.client.*` i18n 资源。
+
+详见 `docs/adr/0024-error-taxonomy.md`。
+
+## 3. 硬规则
+
+1. **错误码只增不改**：改变含义必须新建 code；`platform.errors` 的条目 ID 是 code 本身，不编码文件位置。
 2. **日志字段名必须登记**，未登记键由 `_meta` 校验报错；标 `pii: true` 的字段禁止进入日志。
 3. **权限点只增不改**；删除权限点必须走弃用流程。
 4. **架构规则是契约**，`go-arch-lint` / `dependency-cruiser` 违反即 CI 失败。
 5. **设计样式只来自 `_meta/_styles.yaml`**；页面契约不声明样式，recipe/control 禁止裸值（`contract-check`）。实现侧由 `make lint-web-styles` 禁止裸色值与任意 Tailwind 值。
 6. **环境差异必须显式声明**，禁止代码里写 `if env == "prod"`。
+7. **平台契约 ID 不随目录变化**；目录是物理存储，ID 是语义身份。
 
-### 2.1 类型级负向约束
-
-以下约束适用于该类型的所有契约；具体实例只写差异，不要再复制。
+### 3.1 类型级负向约束
 
 **platform.\***
 
 - 不要绕过本契约直接写常量
 - 新增字段必须登记，否则 `contract-check` 报错
 
-## 3. 与 docs 的边界
+## 4. 与 docs 的边界
 
 | platform 契约 | docs |
 |---|---|
 | 机器可校验的配置与常量 | 解释、背景、决策 |
 | 改了会影响构建或运行时 | 改了只影响阅读 |
 
-例如：`quality.yaml` 是门槛（改了就影响 CI），`docs/guides/testing.md` 是解释怎么测。
+例如：`quality/quality.yaml` 是门槛（改了就影响 CI），`docs/guides/testing.md` 是解释怎么测。
 
-## 4. enforcement 真相
+## 5. enforcement 真相
 
 `index.yaml` 的 `enforcement` 必须与实际校验一致。当前：
 
-- `tested`：`platform.environments`（schema + environment-shape）、`platform.versioning`（schema + versioning-refs）、`platform.quality`（schema + quality-refs）、`platform.observability.log_fields`（schema + log-field-refs）、`platform.observability.metrics`（schema + metric-shape）、`platform.architecture.go_arch`（schema + architecture-refs）、`platform.security.access`（schema + access-coverage）、`platform.security.roles`（schema + role-inheritance/role-permissions）、`platform.security.auth_policy`（schema + auth-policy-jwt/audience/password/storage/mfa）、`platform.security.permissions`（schema + permission-code-shape）、`feature.routes`（schema + route-structure/route-redirect）。
-- `generated`：`platform.errors`（gen_errors）、`platform.http_conventions`（gen_openapi）。
+- `generated`：`platform.errors`（gen-errors → Go catalog / Web map / errors.md）、`platform.http_conventions`（gen-openapi）。
+- `tested`：`platform.environments`、`platform.versioning`、`platform.quality`、`platform.observability.log_fields`、`platform.observability.metrics`、`platform.architecture.go_arch`、`platform.security.access`、`platform.security.roles`、`platform.security.auth_policy`、`platform.security.permissions`、`platform.clients`、`platform.modules`、`platform.components`、`platform.config.env`、`platform.security.audit`、`platform.security.session`、`platform.i18n`、`platform.observability.tracing`、`platform.observability.slo`、`platform.runtime.backup`、`platform.runtime.secrets`、`feature.routes`。
 - `review-only`：当前无。`_meta/_styles.yaml` 是元层词汇，不登记 `index.yaml`；由 `contract-check` 与 `make gen-styles-check` 校验。

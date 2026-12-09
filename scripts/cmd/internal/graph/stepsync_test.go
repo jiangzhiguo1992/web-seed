@@ -48,7 +48,7 @@ services:
 `)
 	writeFixture(t, root, "contracts/data/queries/x.yaml", `id: data.queries.x
 queries:
-  - { id: get, errors: [ platform.errors.common.errors.QUERY ] }
+  - { id: get, errors: [ platform.errors.QUERY ] }
 `)
 	writeFixture(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
 states:
@@ -56,7 +56,7 @@ states:
 create:
   requires:
     - rules: [ feature.flows.x.rules.r1 ]
-      on_violation: platform.errors.common.errors.COMMON_INTERNAL
+      on_violation: platform.errors.COMMON_INTERNAL
 `)
 	target, err := resolveTarget(root, "cap.services")
 	if err != nil {
@@ -89,11 +89,11 @@ create:
 	text := string(b)
 	for _, want := range []string{
 		`- { rule: feature.flows.x.rules.r1, source: [ cap.lifecycles.x.create ] }`,
-		`- { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.lifecycles.x.create ] }`,
-		`- { error: platform.errors.common.errors.QUERY, sources: [ data.queries.x.queries.get ] }`,
+		`- { error: platform.errors.COMMON_INTERNAL, sources: [ cap.lifecycles.x.create ] }`,
+		`- { error: platform.errors.QUERY, sources: [ data.queries.x.queries.get ] }`,
 		`- { rule: feature.flows.x.rules.r1, source: [ cap.services.x.services.child.steps.load ] }`,
-		`- { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.x.services.child.steps.load ] }`,
-		`- { error: platform.errors.common.errors.QUERY, sources: [ cap.services.x.services.child.steps.load ] }`,
+		`- { error: platform.errors.COMMON_INTERNAL, sources: [ cap.services.x.services.child.steps.load ] }`,
+		`- { error: platform.errors.QUERY, sources: [ cap.services.x.services.child.steps.load ] }`,
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("missing %q:\n%s", want, text)

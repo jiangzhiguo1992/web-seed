@@ -184,7 +184,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "error": "platform.errors.ACCOUNT_ALREADY_DELETED",
               "show": "toast",
               "description": "账号已删除",
               "sources": [
@@ -193,7 +193,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.ACCOUNT_ILLEGAL_TRANSITION",
               "show": "toast",
               "description": "当前状态不允许该操作",
               "sources": [
@@ -202,7 +202,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "error": "platform.errors.ACCOUNT_NOT_FOUND",
               "show": "toast",
               "description": "账号不存在",
               "sources": [
@@ -249,7 +249,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "error": "platform.errors.ACCOUNT_ALREADY_DELETED",
               "show": "toast",
               "description": "账号已删除",
               "sources": [
@@ -257,7 +257,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.ACCOUNT_ILLEGAL_TRANSITION",
               "show": "toast",
               "description": "当前状态不允许该操作",
               "sources": [
@@ -265,7 +265,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "error": "platform.errors.ACCOUNT_NOT_FOUND",
               "show": "toast",
               "description": "账号不存在",
               "sources": [
@@ -273,7 +273,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.common.errors.COMMON_INTERNAL",
+              "error": "platform.errors.COMMON_INTERNAL",
               "show": "alert",
               "description": "服务端错误",
               "sources": [

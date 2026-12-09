@@ -68,7 +68,7 @@ scenario.pages -> scenario.protocols.http -> scenario.tables -> data.queries
 - 新增验收必须先有 tables 场景，再有 protocol 场景引用它，最后页面场景引用 protocol 场景；链路断开会被 checker 报错。
 - 当前缺口（明确记录，不伪装）：
   - `scenario.tables` 已覆盖全部 66 个 query 的 positive 与全部 query 错误的 negative；其中读/附件/字典/单位用例是结构性用例，独立 table runner 未实现，不能声称“已执行通过”。
-  - `make gen-scenarios-strict-tables` / `-strict-protocols` / `-strict-pages` 与全层 `make gen-scenarios-strict` 均已通过；这是结构覆盖，不代表场景已真实执行。
+  - `make gen-scenarios-strict-tables` / `-strict-protocols` 已通过；`-strict-pages` 仍有 23 个页面动作没有场景（attachment / dictionary / current_account 等），全层 `-strict` 因此未通过。这是结构覆盖，不代表场景已真实执行。
   - 协议层新增的 attachment/dictionary/unit 用例标记 `pending: true`；`acceptance_http` 默认跳过，避免结构性场景被当成真实回归。
   - 页面层 login/current_account/account_security 的 8 个场景标记 `pending: true`，并已补 `then.db`；Playwright 默认跳过，`E2E_INCLUDE_PENDING=1` 才执行。
   - pending 协议场景已按 operation schema 生成请求体、path/query 参数与 actor 权限，并为 12 个写操作补 DB 断言；12 个只读接口不断言 DB。negative 前置数据已按 not-found / taken / parent / has-children / status / target 分类收敛，auth 行为分支与真实执行仍未逐条验证。

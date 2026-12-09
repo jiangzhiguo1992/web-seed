@@ -130,7 +130,7 @@ flex:
 
 ### 8. 全量组件清单归 `platform.components`
 
-`feature.widgets` 不登记组件。ui-kit 的实际组件清单（SFC 文件名与 `generated/*.ts` 的 PascalCase `export const`）放在独立的 `contracts/platform/components.yaml`：
+`feature.widgets` 不登记组件。ui-kit 的实际组件清单（SFC 文件名与 `generated/*.ts` 的 PascalCase `export const`）放在独立的 `contracts/platform/registry/components.yaml`：
 
 - `component-registry` 校验清单与 ui-kit 导出精确一致、`path` 存在；
 - `_widgets.renders.component` / `renders.variants` 必须已登记；

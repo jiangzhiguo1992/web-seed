@@ -35,19 +35,26 @@
 | `platform.modules.yaml` | 模块注册表（owner_module 来源） |
 | `platform.components.yaml` | ui-kit 实际组件清单；与 ui-kit 导出精确一致 |
 | `platform.http_conventions.yaml` | HTTP 信封、分页、header、状态码与平台组件 |
-| `platform.errors.yaml` | 错误码文件（全局约定 + 分域错误 + 基础设施基线） |
+| `platform.errors.yaml` | 错误码文件（`errors` 协议可见 + `internal_errors` 仅后端；全局约定 + 分域错误） |
 | `platform.security.permissions.yaml` | 权限点 |
 | `platform.security.roles.yaml` | 角色与权限映射 |
 | `platform.security.auth_policy.yaml` | JWT、token 表哈希、MFA 与密码策略 |
-| `platform.security.access.yaml` | 入口访问策略；HTTP service 覆盖 |
+| `platform.security.access.yaml` | 入口访问策略；HTTP service 覆盖、限流语义与审计开关 |
+| `platform.security.audit.yaml` | 审计事件、记录字段、存储与失败语义 |
+| `platform.security.session.yaml` | 会话并发、空闲超时与吊销触发 |
 | `platform.environments.yaml` | 环境清单、差异项与安全开关 |
 | `platform.versioning.yaml` | API 版本、兼容检测与弃用头 |
-| `platform.quality.yaml` | 测试门槛、必测项与 CI gates |
+| `platform.quality.yaml` | 测试门槛、必测项、CI jobs 与 gates |
 | `platform.observability.log_fields.yaml` | 日志字段与 PII 规则 |
+| `platform.observability.tracing.yaml` | 追踪传播、采样与 span 词汇 |
+| `platform.observability.slo.yaml` | SLO、错误预算与告警 |
 | `platform.observability.metrics.yaml` | 指标名、标签与导出 |
 | `platform.architecture.go_arch.yaml` | Go 分层与模块依赖 |
+| `platform.runtime.backup.yaml` | 备份目标、RPO/RTO 与恢复演练 |
+| `platform.runtime.secrets.yaml` | 密钥清单、轮换与消费方 |
+| `platform.i18n.yaml` | locale、回退与展示格式 |
 
-**引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`_types.customs.<id>`、`_types.structures.<id>`、`_types.schemas.<id>`、`_types.basics.<name>`、`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.events.<file>.topics.<id>`、`cap.events.<file>.crons.<id>`、`cap.events.<file>.dispatches.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.operations.<id>`、`feature.routes.<client>.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<file>.errors.<CODE>`、`platform.security.permissions.permissions.<id>`、`platform.security.roles.roles.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`。
+**引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`_types.customs.<id>`、`_types.structures.<id>`、`_types.schemas.<id>`、`_types.basics.<name>`、`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.events.<file>.topics.<id>`、`cap.events.<file>.crons.<id>`、`cap.events.<file>.dispatches.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.operations.<id>`、`feature.routes.<client>.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<CODE>`（文件不参与身份）、`platform.security.permissions.permissions.<id>`、`platform.security.roles.roles.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`。
 
 所有 ID 的构造与拆解只在 `scripts/cmd/internal/contractid` 维护一份；字段能放哪些 ID、允许哪些格式，优先由 `_meta/<type>.yaml` 的 `pattern` / `enum` / `item_fields` 声明；checker 只保留 pattern 无法表达的存在性、跨契约语义与有限枚举白名单，新增白名单必须同时有代码↔模板对账测试。
 
@@ -127,7 +134,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | 命令 | 作用 |
 |---|---|
 | `make contract-new type=<type> name=<name> [module=...] [table=...] [service=...]` | 按 `_meta/<type>.yaml` 渲染最小骨架；`contract-new` 不支持的类型需手写 |
-| `make gen-graph` | 写回 `table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `indexes[].used_by` / `enums[].used_by` / 规则锚点（flow step 的 `rules[].implemented_by` 为全部直接实现 step 列表） / service step 的 `rules` 与 `errors`（sources 为非空列表；子 service 精确到 step，自身写 `self`） / 生命周期动作与 `gates[].implemented_by` / `topics[].publish.emitted_by` / `dispatches[].emitted_by`（均写 service step ID） |
+| `make gen-graph` | 写回 `table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `indexes[].used_by` / `enums[].used_by` / 规则锚点（flow step 的 `rules[].implemented_by` 为全部直接实现 step 列表） / service step 的 `rules` 与 `errors`（sources 为非空列表；子 service 精确到 step，自身写 `self`） / 生命周期动作与 `gates[].implemented_by` / `topics[].publish.emitted_by` / `dispatches[].emitted_by`（均写 service step ID） / `errors[].used_by`（写返回该错误的 HTTP operation） |
 | `make gen-graph-check` | 只校验生成字段是否最新 |
 | `make contract-check` | 结构 / ID / 约束 / 索引 / 引用 / owner / 数据流 / 类型级规则 / service.used_by 与 gates[].implemented_by 对账 / 样式（基础值 / 语义颜色 / 品牌配色 / 属性词汇 / 引用 / 主题 / 配方 / 覆盖率 / 对比度） |
 | `make audit-types` | 审计全部契约 `type` 键：`_types.*` / 外部引用 / 显式例外，输出计数并以非零退出码报告裸类型 |
@@ -218,7 +225,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 
 - 不要重建 `contracts/_meta/schema/` 或 `templates/`；不要在 `_meta` 之外手写第二份字段模板。
 - 不要手写生成字段（`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `model.includes` / `model.included_by` / `model.queries` /
-  `query.used_by` / `services.used_by` / `constraints[].used_by` / `validation[].used_by` / `enums[].used_by` / `feature.flows.<flow>.rules[].implemented_by` / service step 的 `rules` 与 `errors`（sources 列表） / 生命周期锚点与 `gates[].implemented_by` / `topics[].publish.emitted_by` / `dispatches[].emitted_by`（均写 service step ID））。
+  `query.used_by` / `services.used_by` / `constraints[].used_by` / `validation[].used_by` / `enums[].used_by` / `feature.flows.<flow>.rules[].implemented_by` / service step 的 `rules` 与 `errors`（sources 列表） / 生命周期锚点与 `gates[].implemented_by` / `topics[].publish.emitted_by` / `dispatches[].emitted_by`（均写 service step ID） / `errors[].used_by`（写返回该错误的 HTTP operation））。
 - 不要只跑 `make gen` 而跳过 `make contract-check`。
 - 不要把硬约束只写进 `rules` 而不写 `implemented_by`。
 - 不要在 checker 里解析 `CHECK expr` 的 SQL 语义；只校验可判定的字面量。

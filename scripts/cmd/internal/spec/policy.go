@@ -1,4 +1,4 @@
-// policy.go 是 platform/http_conventions.yaml 的唯一加载点，避免 checker 与生成器各自解析。
+// policy.go 是 platform/protocol/http_conventions.yaml 的唯一加载点，避免 checker 与生成器各自解析。
 package spec
 
 import (
@@ -26,9 +26,9 @@ type HTTPPolicy struct {
 	Components       map[string]any
 }
 
-// LoadHTTPPolicy 读取 contracts/platform/http_conventions.yaml；client 注册表在平台存在 platform/clients.yaml 时以其为准。
+// LoadHTTPPolicy 读取 contracts/platform/protocol/http_conventions.yaml；client 注册表在平台存在 platform/registry/clients.yaml 时以其为准。
 func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
-	path := filepath.Join(root, "contracts/platform/http_conventions.yaml")
+	path := filepath.Join(root, "contracts/platform/protocol/http_conventions.yaml")
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return HTTPPolicy{}, err
@@ -147,9 +147,9 @@ func validHeaderToken(name string) bool {
 	return true
 }
 
-// loadPlatformClients 读取 contracts/platform/clients.yaml 的 client 名；文件缺失时返回 nil，兼容旧测试夹具直接读取 http_conventions.clients。
+// loadPlatformClients 读取 contracts/platform/registry/clients.yaml 的 client 名；文件缺失时返回 nil，兼容旧测试夹具直接读取 http_conventions.clients。
 func loadPlatformClients(root string) ([]string, error) {
-	path := filepath.Join(root, "contracts/platform/clients.yaml")
+	path := filepath.Join(root, "contracts/platform/registry/clients.yaml")
 	b, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {

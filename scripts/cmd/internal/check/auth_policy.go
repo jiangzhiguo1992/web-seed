@@ -174,6 +174,22 @@ func (c *Checker) checkAuthMFA(rel string, doc map[string]any) {
 			c.rulef("auth-policy-mfa", "%s: mfa.required_for_roles references unknown role %s", rel, code)
 		}
 	}
+	storage, _ := asMap(mfa["storage"])
+	if len(asList(mfa["required_for_roles"])) > 0 && storage == nil {
+		c.rulef("auth-policy-mfa", "%s: mfa.required_for_roles requires mfa.storage", rel)
+	}
+	if storage != nil {
+		table, _ := storage["table"].(string)
+		if table == "" {
+			c.rulef("auth-policy-mfa", "%s: mfa.storage.table required", rel)
+		}
+		if status, _ := storage["status"].(string); status == "active" && table != "" && !c.hasTable("data.tables."+table) {
+			c.rulef("auth-policy-mfa", "%s: mfa.storage.table %s has status active but no data.tables.%s contract", rel, table, table)
+		}
+	}
+	if enrollment, _ := asMap(mfa["enrollment"]); enrollment == nil && len(asList(mfa["required_for_roles"])) > 0 {
+		c.rulef("auth-policy-mfa", "%s: mfa.required_for_roles requires mfa.enrollment", rel)
+	}
 }
 
 // checkAuthStorage 校验认证策略引用的表与列真实存在。
@@ -216,7 +232,7 @@ func (c *Checker) checkAuthStorage(rel string, doc map[string]any) {
 	}
 }
 
-// checkAuthSecretEnv 校验验证码 secret 环境变量已在 platform/config/env.json 登记且标记 secret。
+// checkAuthSecretEnv 校验验证码 secret 环境变量已在 platform/runtime/env.json 登记且标记 secret。
 func (c *Checker) checkAuthSecretEnv(rel string, doc map[string]any) {
 	verification, _ := asMap(doc["verification"])
 	code, _ := asMap(verification["code"])
@@ -224,7 +240,7 @@ func (c *Checker) checkAuthSecretEnv(rel string, doc map[string]any) {
 	if name == "" {
 		return
 	}
-	b, err := os.ReadFile(filepath.Join(c.root, "contracts/platform/config/env.json"))
+	b, err := os.ReadFile(filepath.Join(c.root, "contracts/platform/runtime/env.json"))
 	if err != nil {
 		return
 	}
@@ -238,7 +254,7 @@ func (c *Checker) checkAuthSecretEnv(rel string, doc map[string]any) {
 	}
 	prop, ok := schema.Properties[name]
 	if !ok {
-		c.rulef("auth-policy-storage", "%s: verification.code.secret_env %s is not declared in platform/config/env.json", rel, name)
+		c.rulef("auth-policy-storage", "%s: verification.code.secret_env %s is not declared in platform/runtime/env.json", rel, name)
 		return
 	}
 	if !prop.Secret {

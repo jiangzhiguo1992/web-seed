@@ -131,10 +131,10 @@ gen-graph-check: ## 校验 used_by 是否最新（CI）
 migrate-generated: ## 旧派生项目补齐缺失的空值生成字段（需再跑 make gen-graph）
 	cd scripts/cmd && go run ./migrate_generated -root "$(CURDIR)"
 
-gen-errors: ## platform/errors/*.yaml → docs/contracts/generated/errors.md
+gen-errors: ## platform/errors/*.yaml → Go catalog / Web map / docs/contracts/generated/errors.md
 	cd scripts/cmd && go run ./gen_errors -root "$(CURDIR)"
 
-gen-errors-check: ## 校验 errors.md 是否最新（CI）
+gen-errors-check: ## 校验 errors 三端生成物是否最新（CI）
 	cd scripts/cmd && go run ./gen_errors -root "$(CURDIR)" -check
 
 gen-rule-tests: ## 规则 → 测试映射（docs/contracts/generated/rule-tests.md）

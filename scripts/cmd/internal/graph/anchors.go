@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
@@ -215,6 +216,15 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 					if svc != "" && cid != "" {
 						a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], cid)
 						httpService[cid] = svc
+						response := asStringMap(op["response"])
+						for _, rawResp := range response {
+							resp, _ := asMap(rawResp)
+							for _, rawErr := range asList(resp["errors"]) {
+								if full, _ := rawErr.(string); full != "" {
+									a.ErrorUsedBy[full] = append(a.ErrorUsedBy[full], cid)
+								}
+							}
+						}
 					}
 				}
 			}
@@ -261,6 +271,9 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 	}
 	for id := range a.ServiceUsedBy {
 		a.ServiceUsedBy[id] = uniqueSorted(a.ServiceUsedBy[id])
+	}
+	for id := range a.ErrorUsedBy {
+		a.ErrorUsedBy[id] = uniqueSorted(a.ErrorUsedBy[id])
 	}
 
 	pageOperationPages := pageOperationConsumers(root)
@@ -394,19 +407,6 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 							ImplementedBy: impl,
 						})
 					}
-					for _, rawErr := range asList(step["errors"]) {
-						code := ""
-						if m, ok := asMap(rawErr); ok {
-							code, _ = m["error"].(string)
-						} else if v, ok := rawErr.(string); ok {
-							code = v
-						}
-						if code == "" {
-							continue
-						}
-						stepFullID := fullOperationID + ".steps." + stepID
-						a.ErrorUsedBy[code] = append(a.ErrorUsedBy[code], stepFullID)
-					}
 				}
 			}
 		}
@@ -417,13 +417,12 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			if err != nil {
 				return nil, err
 			}
-			fileID, _ := doc["id"].(string)
 			relFile := rel(root, f)
 			for _, raw := range asList(doc["errors"]) {
 				item, _ := asMap(raw)
 				id, _ := item["id"].(string)
 				if id != "" {
-					a.ErrorFiles[relFile] = append(a.ErrorFiles[relFile], contractid.ErrorID(fileID, id))
+					a.ErrorFiles[relFile] = append(a.ErrorFiles[relFile], contractid.ErrorID(id))
 				}
 			}
 		}
@@ -459,8 +458,8 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			if err != nil {
 				return nil, err
 			}
-			fileID, _ := doc["id"].(string)
 			relFile := rel(root, f)
+			fileID, _ := doc["id"].(string)
 			if _, ok := asMap(doc["create"]); ok {
 				actionID := fileID + ".create"
 				a.LifecycleFiles[relFile] = append(a.LifecycleFiles[relFile], lifecycleFileAction{id: actionID, name: "create", kind: "create"})
@@ -561,13 +560,8 @@ func (a *Anchors) Write(root string) ([]string, error) {
 		}
 	}
 	for _, file := range sortedStringKeys(a.ErrorFiles) {
-		doc, err := loadYAML(filepath.Join(root, file))
-		if err != nil {
-			return changed, err
-		}
-		fileID, _ := doc["id"].(string)
 		for _, full := range a.ErrorFiles[file] {
-			id := strings.TrimPrefix(full, fileID+".errors.")
+			id := strings.TrimPrefix(full, "platform.errors.")
 			ok, err := syncItemFieldBlock(filepath.Join(root, file), "errors", "id", id, "used_by", a.ErrorUsedBy[full])
 			if err != nil {
 				return changed, err
@@ -651,8 +645,8 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			if err != nil {
 				return changed, err
 			}
-			fileID, _ := doc["id"].(string)
 			relFile := rel(root, f)
+			fileID, _ := doc["id"].(string)
 			for _, raw := range asList(doc["services"]) {
 				item, _ := asMap(raw)
 				name, _ := item["id"].(string)
@@ -743,14 +737,13 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		fileID, _ := doc["id"].(string)
 		for _, raw := range asList(doc["errors"]) {
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)
 			if id == "" {
 				continue
 			}
-			full := contractid.ErrorID(fileID, id)
+			full := contractid.ErrorID(id)
 			rawUsed, usedPresent := item["used_by"]
 			got := stringList(rawUsed)
 			if !usedPresent || !sameSet(got, a.ErrorUsedBy[full]) {
@@ -893,8 +886,8 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			if err != nil {
 				return nil, err
 			}
-			fileID, _ := doc["id"].(string)
 			relFile := rel(root, f)
+			fileID, _ := doc["id"].(string)
 			for _, raw := range asList(doc["services"]) {
 				item, _ := asMap(raw)
 				name, _ := item["id"].(string)
@@ -1055,7 +1048,7 @@ func syncItemField(path, listKey, itemKey, itemValue, field string, values []str
 	if len(values) > 0 {
 		rendered = []string{"    " + field + ":"}
 		for _, value := range values {
-			rendered = append(rendered, "      - "+value)
+			rendered = append(rendered, "      - "+yamlScalar(value))
 		}
 	}
 	if fieldLine >= 0 {
@@ -1267,7 +1260,7 @@ func syncItemFieldBlock(path, listKey, itemKey, itemValue, field string, values 
 		rendered = []string{"    " + field + ": []"}
 	} else {
 		for _, value := range values {
-			rendered = append(rendered, "      - "+value)
+			rendered = append(rendered, "      - "+yamlScalar(value))
 		}
 	}
 	fieldLine := -1
@@ -1542,7 +1535,22 @@ func renderFlowList(values []string) string {
 	if len(values) == 0 {
 		return "[]"
 	}
-	return "[ " + strings.Join(values, ", ") + " ]"
+	quoted := make([]string, 0, len(values))
+	for _, value := range values {
+		quoted = append(quoted, yamlScalar(value))
+	}
+	return "[ " + strings.Join(quoted, ", ") + " ]"
+}
+
+// yamlScalar 对含 YAML flow 指示符的值加双引号，避免 {id} 等路径破坏 flow mapping。
+func yamlScalar(value string) string {
+	if value == "" {
+		return `""`
+	}
+	if strings.ContainsAny(value, "{}[],:#&*?|-<>=!%@`\"' \t") {
+		return strconv.Quote(value)
+	}
+	return value
 }
 
 // syncStepRuleField 写回 operations[].steps[].rules[] 的 implemented_by 列表。

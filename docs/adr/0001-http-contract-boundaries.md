@@ -5,7 +5,7 @@
 - 状态：已采纳（mount、错误模型、audience、consumer、多 app、模板封闭化、错误闭包、覆盖率报告已实现；acceptance runner 待实现）
 - 修订：文末「2026-11-23 决策修订」「2026-11-23 JWT 认证决策」「2026-11-25 `_types.customs.id` 决策」分别取代本文关于版本归属、`shared.yaml`、`_types.basics.any`、`request.idempotency`、旧认证方案以及 `_types.basics.positive_integer` 的结论。
 - 日期：2026-11-23
-- 关联：`contracts/capabilities/protocols/http/*.yaml`、`contracts/platform/http_conventions.yaml`、`contracts/_meta/cap.protocols.http.yaml`、`contracts/_meta/scenario.protocols.http.yaml`
+- 关联：`contracts/capabilities/protocols/http/*.yaml`、`contracts/platform/protocol/http_conventions.yaml`、`contracts/_meta/cap.protocols.http.yaml`、`contracts/_meta/scenario.protocols.http.yaml`
 
 > 2026-12-04 修订：`platform.analytics.events` 能力已删除，`analytics-refs` / `analytics-types` / `analytics-pii` 规则不再存在；本文相关段落仅保留历史。
 
@@ -43,7 +43,7 @@ paths:
 
 原设计每个文件重复一份 `default_error_responses`，且把 404 注入“列出账号”这类不可能 404 的 operation。新模型：
 
-- 平台基线在 `platform/http_conventions.yaml`：
+- 平台基线在 `platform/protocol/http_conventions.yaml`：
   ```yaml
   error_responses:
     always: [400, 429, 500, 503]
@@ -54,7 +54,7 @@ paths:
 - operation 的非 2xx response 只写业务 errors：
   ```yaml
   409:
-    errors: [platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN]
+    errors: [platform.errors.ACCOUNT_NUMBER_TAKEN]
   ```
 - `COMMON_*` 不在 operation 重复；基线状态由生成器注入。
 - 业务错误可以补在基线状态上（如受保护端点的 403 补 `ACCOUNT_SUSPENDED`），但不得写空的错误 response。
@@ -216,7 +216,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 
 ## 2026-11-23 硬化增量
 
-- `platform/http_conventions.yaml` 的基线解析收敛到 `internal/spec.LoadHTTPPolicy` 一处；checker、`gen_openapi`、`gen_scenarios` 共用，避免三份 `always/secured/body/deprecated` 漂移。
+- `platform/protocol/http_conventions.yaml` 的基线解析收敛到 `internal/spec.LoadHTTPPolicy` 一处；checker、`gen_openapi`、`gen_scenarios` 共用，避免三份 `always/secured/body/deprecated` 漂移。
 - 生成的 OpenAPI 基线响应附带 `x-error-codes`（如 `COMMON_UNAUTHORIZED`），spec 自描述完整错误面；`gen_openapi` 在写出前用 `kin-openapi` 按 OpenAPI 3.1 做硬校验。
 - 同一 service 被多个 operation 绑定会由 `http-consumer` 直接拒绝；当前模型下页面只能反查到 service，多绑定会造成 `used_by` 并集歧义，要求拆 service，真需要共享时再引入 operation 级消费者。
 
@@ -257,7 +257,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 后续实现推翻并取代了本文多项旧结论：
 
 1. **版本归属**：`mount.api_version`（必填，`v<数字>`）成为唯一版本源；生成器按 app 内 include 文件的版本派生 `servers: /<api_version>`，`mount.path` 与 `paths` 不写版本。`project.yaml` 的 `app.api_version` 已删除；同一 app 混版本会被 checker/generator 拒绝。在没有 v2 mount 的情况下，`admin_v2` app 与生成物一并移除，待 v2 契约重做后再加回。
-2. **共享组件**：删除 `protocols/http/shared.yaml`，HTTP 文件也不再保留 `shared`。平台级 securityScheme / schema / parameter / header / response 全部在 `platform/http_conventions.yaml` 的 `components`，由 `gen_openapi` 注入每个 api app；HTTP 文件只引用组件名，不再定义文件私有组件。
+2. **共享组件**：删除 `protocols/http/shared.yaml`，HTTP 文件也不再保留 `shared`。平台级 securityScheme / schema / parameter / header / response 全部在 `platform/protocol/http_conventions.yaml` 的 `components`，由 `gen_openapi` 注入每个 api app；HTTP 文件只引用组件名，不再定义文件私有组件。
 3. **`_types.basics.any` 退场**：`cap.protocols.http` 不再有 `_types.basics.any`。`request` / `response` 都有独立 `headers`；path/query 参数是带 `name` / `type` / `description` / `to` 的对象列表；body 用 `kind` 区分 json/form/multipart/text/binary；body 类型必须是具名类型 ID，匿名 object 请求体被 `http-service-type` 拒绝。
 4. **客户端幂等键删除**：幂等键 header、OpenAPI components 与场景字段全部删除；幂等由 API 内部按业务语义决定，不由客户端传入的 header 控制。
 5. **平台链路头删除**：客户端链路头不再写入 HTTP 契约、不接收客户端值、不回传响应；服务端在收到请求时生成内部 request id，注入日志与下游调用。HTTP 契约的 `request.headers` / `response.headers` 保留为独立字段，`Authorization` 通过 header 的 `auth: Bearer` 表达。

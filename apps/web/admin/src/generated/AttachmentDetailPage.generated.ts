@@ -225,7 +225,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.ATTACHMENT_ILLEGAL_TRANSITION",
               "show": "inline",
               "description": "当前状态不允许该操作",
               "sources": [
@@ -233,7 +233,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.attachment.errors.ATTACHMENT_INVALID",
+              "error": "platform.errors.ATTACHMENT_INVALID",
               "show": "inline",
               "description": "附件字段不合法",
               "sources": [
@@ -241,7 +241,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "error": "platform.errors.ATTACHMENT_NOT_FOUND",
               "show": "alert",
               "description": "附件不存在",
               "sources": [
@@ -292,7 +292,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.ATTACHMENT_ILLEGAL_TRANSITION",
               "show": "inline",
               "description": "当前状态不允许该操作",
               "sources": [
@@ -300,7 +300,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "error": "platform.errors.ATTACHMENT_NOT_FOUND",
               "show": "alert",
               "description": "附件不存在",
               "sources": [
@@ -362,7 +362,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.ATTACHMENT_ILLEGAL_TRANSITION",
               "show": "inline",
               "description": "当前状态不允许该操作",
               "sources": [
@@ -370,7 +370,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "error": "platform.errors.ATTACHMENT_NOT_FOUND",
               "show": "alert",
               "description": "附件不存在",
               "sources": [
@@ -443,7 +443,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "error": "platform.errors.ATTACHMENT_NOT_FOUND",
               "show": "alert",
               "description": "附件不存在",
               "sources": [
@@ -496,7 +496,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.ATTACHMENT_ILLEGAL_TRANSITION",
               "show": "toast",
               "description": "当前状态不允许该操作",
               "sources": [
@@ -504,7 +504,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "error": "platform.errors.ATTACHMENT_NOT_FOUND",
               "show": "alert",
               "description": "附件不存在",
               "sources": [

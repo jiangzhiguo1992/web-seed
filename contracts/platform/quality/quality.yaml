@@ -5,7 +5,7 @@ summary: "测试策略与门槛"
 schema_version: 1
 stability: draft
 do_not:
-  - "测试门槛只在本文件声明；CI 命令必须与 gates 对齐"
+  - "测试门槛只在本文件声明；CI job 集合必须与 ci.jobs 对齐，本地测试门槛在 gates"
 
 coverage:
   api: { line: 70, packages: [ internal/modules, internal/platform ] }
@@ -46,7 +46,24 @@ e2e:
   required_scenarios:
     - scenario.protocols.http.account.scenarios.create_success
     - scenario.pages.account.scenarios.create_success
+    - scenario.pages.account.scenarios.delete_success
+    - scenario.pages.auth.scenarios.login_submit_success
+    - scenario.pages.auth.scenarios.current_account_refresh_success
+    - scenario.pages.auth.scenarios.account_security_bind_email_success
   base_url_source: platform.environments
+
+ci:
+  workflow: .github/workflows/ci.yml
+  jobs:
+    - { name: api, commands: [ "go build ./...", "go vet ./...", "gofmt -l .", "go test ./...", "make coverage-api", "make test-race" ], blocking: true }
+    - { name: web, commands: [ "pnpm -r build", "pnpm -r --if-present typecheck" ], blocking: true }
+    - { name: docs, commands: [ "./scripts/check-docs.sh" ], blocking: true }
+    - { name: tools, commands: [ "go build ./...", "go vet ./...", "gofmt -l .", "go test ./...", "make lint-web-styles", "make lint-web-boundaries" ], blocking: true }
+    - { name: acceptance-seed, commands: [ "make test-acceptance-seed" ], blocking: true }
+    - { name: contracts, commands: [ "make check-rule-ids", "make audit-types", "make contract-check", "make check-index", "make gen-check-core" ], blocking: true }
+    - { name: derive-smoke, commands: [ "make derive-smoke" ], blocking: true }
+    - { name: contract-compat, commands: [ "make contract-compat" ], blocking: true }
+    - { name: rule-tests, commands: [ "make gen-rule-tests-check" ], blocking: true }
 
 forbidden:
   - "测试里 sleep 固定时长（除显式超时测试）"
@@ -60,3 +77,7 @@ gates:
   - { name: web-test, command: make test-web, blocking: false, note: "P7 接入 Vitest 后改为 true" }
   - { name: e2e, command: make test-e2e, blocking: false, note: "Playwright runner 已接入；前端页面实现并设置 E2E_PAGES_READY=1 后改为 true" }
   - { name: http-acceptance, command: make test-acceptance, blocking: false, note: "需 ACCEPTANCE_BASE_URL + ACCEPTANCE_DATABASE_URL；API 实现 X-Acceptance-* 注入头后启用" }
+  - { name: scenario-strict-tables, command: make gen-scenarios-strict-tables, blocking: true }
+  - { name: scenario-strict-protocols, command: make gen-scenarios-strict-protocols, blocking: true }
+  - { name: scenario-strict-pages, command: make gen-scenarios-strict-pages, blocking: false, note: "23 个页面动作待补；补齐后转 true" }
+  - { name: a11y, command: "pnpm -C apps/web/admin test:e2e -- a11y", blocking: false, note: "a11y.spec.ts 已存在；CI 接线后转 true" }

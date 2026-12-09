@@ -108,6 +108,15 @@ cors:
   allowed_origins_source: platform.environments
   allow_credentials: false
   max_age_seconds: 600
+  allowed_methods: [ GET, POST, PUT, PATCH, DELETE, OPTIONS ]
+  allowed_headers: [ Authorization, Content-Type, Accept, X-Request-Id ]
+  exposed_headers: [ Deprecation, Sunset, Retry-After, X-Request-Id, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset ]
+
+security_headers:
+  - { name: "X-Content-Type-Options", value: "nosniff", environments: [ dev, test, staging, prod ] }
+  - { name: "Referrer-Policy", value: "no-referrer", environments: [ dev, test, staging, prod ] }
+  - { name: "Content-Security-Policy", value: "default-src 'self'; frame-ancestors 'none'; object-src 'none'", environments: [ dev, test, staging, prod ] }
+  - { name: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains", environments: [ staging, prod ] }
 
 # 平台级 HTTP 组件：直接使用 OpenAPI 3.1 components 形状，由 gen_openapi 注入每个 api app。
 # 平台 HTTP 组件直接使用 OpenAPI 3.1 词汇；OpenAPI 原生类型写 json_type。

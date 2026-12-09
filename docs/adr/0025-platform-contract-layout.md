@@ -1,0 +1,76 @@
+# 0025 平台契约目录按变更轴组织
+
+- 状态：Accepted
+- 日期：2026-12-08
+- 关联：`contracts/platform/**`、`contracts/_meta/platform.*.yaml`、`contracts/index.yaml`
+
+## 背景
+
+`contracts/platform/` 直接平铺了 8 个根文件，混合了三种不同的变更轴：
+
+- 线上协议：`http_conventions.yaml`、`versioning.yaml`
+- 项目组成：`clients.yaml`、`modules.yaml`、`components.yaml`
+- 运行环境：`environments.yaml`、`env.json`、`backup.yaml`、`secrets.yaml`
+- 验证策略：`quality/quality.yaml`
+
+`environments.yaml` 与 `config/env.json` 强耦合（`APP_ENV` 的 enum 必须等于 environments 的 name），却被拆在两个目录；`quality.yaml` 是 CI/测试策略，与运行环境无关。`project/` 作为目录名会与根 `contracts/project.yaml` 语义重叠。
+
+## 决策
+
+平台目录按"什么时候会一起改"分，而不是按文件数量分：
+
+```text
+contracts/platform/
+├── README.md
+├── protocol/
+│   ├── http_conventions.yaml    # 信封、分页、header、状态码、平台组件
+│   └── versioning.yaml          # API 版本、兼容、弃用头
+├── registry/
+│   ├── clients.yaml             # 消费端注册表
+│   ├── modules.yaml             # owner_module 注册表
+│   └── components.yaml          # ui-kit 组件清单
+├── runtime/
+│   ├── environments.yaml        # 运行环境与差异
+│   ├── env.json                 # 环境变量 schema
+│   ├── backup.yaml              # 备份与恢复
+│   └── secrets.yaml             # 密钥生命周期
+├── errors/                      # 错误词汇表（wire + internal）
+├── security/                    # 权限、认证、入口、审计、会话
+├── observability/               # 日志、指标、追踪、SLO
+├── i18n/i18n.yaml               # locale 与展示格式
+├── architecture/
+├── quality/quality.yaml         # 验证策略：覆盖率、必测项、CI jobs/gates
+├── migrations/                  # 迁移策略（占位，契约待设计）
+└── ...
+```
+
+## 理由
+
+- **protocol**：协议变更时一起改；消费方是 API 生成器与 web client。`versioning` 定义 API 版本、兼容检测与 `Deprecation/Sunset` 头，属于线上协议。
+- **registry**：新增 app / 模块 / 组件时一起改；三个文件都是"项目里有什么、谁拥有/消费"的注册表。不叫 `project`，避免与 `contracts/project.yaml` 混淆。
+- **runtime**：部署形态与环境变量变更时一起改；`environments.yaml` 与 `env.json` 必须同目录才能保证 `APP_ENV` 枚举与 environments 同步。
+- **errors**：失败语义变更时改；它同时服务 wire 与 internal，不属于单一协议，因此不放进 `protocol/`。
+- **quality/quality.yaml**：验证策略是独立关注点，不属于 runtime，也不属于 environment；单文件先放独立目录，等真的拆 coverage/gates 再增文件。
+
+## 身份与存储分离
+
+目录是物理存储，ID 是语义身份。本次只改 `targets.dir` 与文件路径，**所有平台契约 ID 保持不变**：
+
+- `platform.http_conventions`
+- `platform.versioning`
+- `platform.clients`
+- `platform.modules`
+- `platform.components`
+- `platform.environments`
+- `platform.config.env`
+- `platform.quality`
+
+`contracts/_meta/` 保持扁平（`LoadSchemaByType` 只扫描 `contracts/_meta/*.yaml`）；不因为实例目录变化而重命名 meta 类型，也不把目录写进 ID。
+
+错误项的 ID 是例外：它从 `platform.errors.<file>.errors.<CODE>` 改为 `platform.errors.<CODE>`，因为旧 ID 把存储位置编码进了身份，与本节原则冲突；详见 ADR 0024。
+
+## 后果
+
+- 目录移动不改变生成物（OpenAPI / 场景 / 模型）；`make gen-check` 必须字节一致。
+- 需要同步更新 checker / 生成器的硬编码路径、`contracts/index.yaml`、README、ADR 与 guides 的路径引用。
+- `platform/runtime/env.json` 的 JSON Schema `$id` 更新为新路径，但 `x-contract-id` 仍为 `platform.config.env`（语义 ID 不随路径变化）。

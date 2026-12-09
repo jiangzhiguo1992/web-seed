@@ -1,0 +1,66 @@
+# 会话边界：并发、空闲与吊销触发。
+
+id: meta.platform.security.session
+title: "会话策略"
+targets:
+  dir: "contracts/platform/security"
+  glob: "session.yaml"
+  id: "platform.security.session"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: platform.security.session
+    description: "契约 ID"
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+  - name: max_concurrent
+    type: _types.basics.integer.32
+    required: true
+    min: 1
+    description: "同一账号最大并发会话"
+  - name: idle_timeout
+    type: _types.basics.string
+    required: true
+    pattern: ^[1-9][0-9]*(s|m|h|d)$
+    description: "空闲超时"
+  - name: absolute_timeout
+    type: _types.basics.string
+    required: true
+    pattern: ^[1-9][0-9]*(s|m|h|d)$
+    description: "绝对超时"
+  - name: device_binding
+    type: _types.basics.boolean
+    required: true
+    description: "是否绑定设备"
+  - name: revoke_on_password_change
+    type: _types.basics.boolean
+    required: true
+    description: "改密后是否吊销其他会话"
+  - name: revoke_on_role_change
+    type: _types.basics.boolean
+    required: true
+    description: "角色变更后是否吊销会话"
+
+rules:
+  - { id: session-policy, text: "idle_timeout 必须小于 absolute_timeout；max_concurrent 必须大于 0", implemented_by: [ session-policy ] }

@@ -57,7 +57,7 @@ table:
 constraints:
   - id: ck_a_code
     expr: "code IS NOT NULL"
-    on_violation: platform.errors.common.errors.COMMON_INTERNAL
+    on_violation: platform.errors.COMMON_INTERNAL
     used_by: []
 indexes:
   - id: uq_a_code
@@ -90,7 +90,7 @@ fields:
 validation:
   - id: v
     expr: "id > 0"
-    on_violation: platform.errors.common.errors.COMMON_INTERNAL
+    on_violation: platform.errors.COMMON_INTERNAL
     used_by: []
 `)
 	writeFixture(t, root, "contracts/data/entities/e2.yaml", `# entity e2
@@ -343,7 +343,7 @@ table:
 constraints:
   - id: ck_a_orphan
     expr: "code IS NOT NULL"
-    on_violation: platform.errors.common.errors.COMMON_INTERNAL
+    on_violation: platform.errors.COMMON_INTERNAL
     used_by: []
 `)
 	writeFixture(t, root, "contracts/data/entities/e1.yaml", `id: data.entities.e1
@@ -356,7 +356,7 @@ model:
 validation:
   - id: v
     expr: "id > 0"
-    on_violation: platform.errors.common.errors.COMMON_INTERNAL
+    on_violation: platform.errors.COMMON_INTERNAL
     used_by: []
 `)
 	snap, err := Compute(root)

@@ -9,7 +9,7 @@ import (
 )
 
 func (c *Checker) checkVersioning() {
-	path := filepath.Join(c.root, "contracts/platform/versioning.yaml")
+	path := filepath.Join(c.root, "contracts/platform/protocol/versioning.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
 		return
@@ -40,7 +40,7 @@ func (c *Checker) checkVersioning() {
 		}
 	}
 	headers := map[string]bool{}
-	if conventions, err := loadYAML(filepath.Join(c.root, "contracts/platform/http_conventions.yaml")); err == nil {
+	if conventions, err := loadYAML(filepath.Join(c.root, "contracts/platform/protocol/http_conventions.yaml")); err == nil {
 		headerMap, _ := asMap(conventions["headers"])
 		for _, raw := range asList(headerMap["response"]) {
 			item, _ := asMap(raw)

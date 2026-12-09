@@ -1,0 +1,10 @@
+# 基础设施错误只用于后端；通过 maps_to 映射到协议基线。
+id: platform.errors.infra
+summary: "运行时基础设施错误（仅后端）"
+schema_version: 1
+stability: draft
+do_not:
+  - "基础设施错误只进 internal_errors；不得由 operation/flow/page/scenario 引用"
+internal_errors:
+  - { id: INFRA_DB_NOT_CONFIGURED, retryable: true, log_level: error, message: "数据库未配置", maps_to: platform.errors.COMMON_UNAVAILABLE }
+  - { id: INFRA_DB_UNAVAILABLE, retryable: true, log_level: error, message: "数据库不可用", maps_to: platform.errors.COMMON_UNAVAILABLE }

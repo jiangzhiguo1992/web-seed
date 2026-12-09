@@ -1,40 +1,70 @@
-// errors.go 校验 contracts/platform/errors 下的错误码文件与基础设施基线。
+// errors.go 校验 contracts/platform/errors 下的错误码文件与两个列表（errors / internal_errors）。
 package check
 
 import (
 	"encoding/json"
-	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
 // checkErrorFilePlacement 约束字段只出现在固定文件：
-// _base 写全局约定，data_access 写基础设施基线，域文件只写 errors。
+// _base 写全局约定；common 只写协议可见的错误；infrastructure 只写仅后端错误；其余域文件至少写一个列表。
 func (c *Checker) checkErrorFilePlacement(rel, stem string, doc map[string]any) {
 	has := func(key string) bool { _, ok := doc[key]; return ok }
-	baseOnly := []string{"naming", "biz_code", "order", "mapping_rules"}
+	baseKeys := []string{"naming", "biz_code", "mapping_rules", "internal_fallback"}
 	if stem == "_base" {
-		for _, key := range []string{"errors", "common_errors"} {
+		for _, key := range []string{"errors", "internal_errors", "common_errors"} {
 			if has(key) {
 				c.rulef("error-file-placement", "%s: _base.yaml must not declare %s", rel, key)
 			}
 		}
+		for _, key := range baseKeys {
+			if !has(key) {
+				c.rulef("schema.required", "%s: _base.yaml must declare %s", rel, key)
+			}
+		}
 		return
 	}
-	for _, key := range baseOnly {
+	for _, key := range append(append([]string{}, baseKeys...), "common_errors") {
 		if has(key) {
 			c.rulef("error-file-placement", "%s: %s is only allowed in _base.yaml", rel, key)
 		}
 	}
-	if stem == "data_access" {
-		if has("errors") {
-			c.rulef("error-file-placement", "%s: data_access.yaml must use common_errors, not errors", rel)
+	switch stem {
+	case "common":
+		if !has("errors") {
+			c.rulef("schema.required", "%s: common.yaml must declare errors", rel)
 		}
+		if has("internal_errors") {
+			c.rulef("error-file-placement", "%s: common.yaml must not declare internal_errors", rel)
+		}
+	case "infra":
+		if !has("internal_errors") {
+			c.rulef("schema.required", "%s: infra.yaml must declare internal_errors", rel)
+		}
+		if has("errors") {
+			c.rulef("error-file-placement", "%s: infra.yaml must not declare errors", rel)
+		}
+	default:
+		if !has("errors") && !has("internal_errors") {
+			c.rulef("error-file-placement", "%s: domain file must declare errors and/or internal_errors", rel)
+		}
+	}
+}
+
+// checkErrorDomain 校验 code 的域前缀与文件 stem 一致，且形状为 <DOMAIN>_<REASON>。
+func (c *Checker) checkErrorDomain(rel, stem, code string) {
+	i := strings.IndexByte(code, '_')
+	if i <= 0 {
+		c.rulef("error-naming", "%s: error %s must be <DOMAIN>_<REASON>", rel, code)
 		return
 	}
-	if has("common_errors") {
-		c.rulef("error-file-placement", "%s: common_errors is only allowed in data_access.yaml", rel)
+	domain := strings.ToLower(code[:i])
+	if domain != stem {
+		c.rulef("error-domain-file", "%s: error %s must be defined in %s.yaml (domain %s)", rel, code, domain, domain)
 	}
 }
 
@@ -150,6 +180,7 @@ func flattenLocale(v any, prefix string, out map[string]string) {
 	}
 }
 
+// checkErrorFiles 读取全部错误文件，建立 wire/internal 两个集合与传输映射索引。
 func (c *Checker) checkErrorFiles() {
 	files := glob(c.root, "contracts/platform/errors/*.yaml")
 	if len(files) == 0 {
@@ -169,10 +200,6 @@ func (c *Checker) checkErrorFiles() {
 		return
 	}
 	naming, _ := asMap(baseDoc["naming"])
-	if naming == nil {
-		c.rulef("schema.required", "contracts/platform/errors/_base.yaml: naming is required")
-	}
-	maxTotal, _ := toInt(naming["max_total"])
 	commonPrefix, _ := naming["common_prefix"].(string)
 	mappingStatuses := map[int]bool{}
 	for _, raw := range asList(baseDoc["mapping_rules"]) {
@@ -181,15 +208,7 @@ func (c *Checker) checkErrorFiles() {
 			mappingStatuses[status] = true
 		}
 	}
-	order := stringList(baseDoc["order"])
-	if len(order) == 0 {
-		c.rulef("schema.required", "contracts/platform/errors/_base.yaml: order is required")
-	}
-
 	bizDoc, _ := asMap(baseDoc["biz_code"])
-	if bizDoc == nil {
-		c.rulef("schema.required", "contracts/platform/errors/_base.yaml: biz_code is required")
-	}
 	bizSuccess, _ := toInt(bizDoc["success_code"])
 	bizRanges := map[string][2]int{}
 	ranges, _ := asMap(bizDoc["ranges"])
@@ -208,15 +227,17 @@ func (c *Checker) checkErrorFiles() {
 		bizRanges[stem] = [2]int{min, max}
 	}
 
-	i18nMessages := map[string]string{}
-	seen := map[string]string{}
-	seenBiz := map[int]string{}
+	c.errCodeSet = map[string]bool{}
+	c.internalErrSet = map[string]bool{}
 	c.errorStatus = map[string]int{}
 	c.errorBizCode = map[string]int{}
 	c.errorUsedBy = map[string][]string{}
+	c.errorMapsTo = map[string]string{}
+	i18nMessages := map[string]string{}
+	seenCode := map[string]string{}
+	seenBiz := map[int]string{}
+	wireDomains := map[string]bool{}
 	fileSet := map[string]bool{}
-	baseline := map[string]bool{}
-	total := 0
 	for _, file := range files {
 		rel := relPath(c.root, file)
 		stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
@@ -238,132 +259,168 @@ func (c *Checker) checkErrorFiles() {
 		if id, _ := doc["id"].(string); id != wantID {
 			c.rulef("schema.id-from-file", "%s: id must be %s, got %q", rel, wantID, id)
 		}
-		switch stem {
-		case "_base":
-			continue
-		case "data_access":
-			common := asList(doc["common_errors"])
-			if len(common) == 0 {
-				c.rulef("schema.required", "%s: common_errors must not be empty", rel)
-				continue
-			}
-			for _, raw := range common {
-				code, _ := raw.(string)
-				if code == "" {
-					continue
-				}
-				baseline[code] = true
-			}
-			continue
-		}
-		errs := asList(doc["errors"])
-		if len(errs) == 0 {
-			c.rulef("schema.required", "%s: errors must not be empty", rel)
+		if stem == "_base" {
 			continue
 		}
 		fileSet[stem] = true
-		fileRange, hasRange := bizRanges[stem]
-		if !hasRange {
-			c.rulef("schema.ref", "%s: biz_code.ranges.%s is missing in _base.yaml", rel, stem)
+		wireErrors := asList(doc["errors"])
+		internalErrors := asList(doc["internal_errors"])
+		if _, ok := doc["errors"]; ok && len(wireErrors) == 0 {
+			c.rulef("schema.non-empty", "%s: errors must not be empty", rel)
 		}
-		for i, raw := range errs {
+		if _, ok := doc["internal_errors"]; ok && len(internalErrors) == 0 {
+			c.rulef("schema.non-empty", "%s: internal_errors must not be empty", rel)
+		}
+		if len(wireErrors) > 0 {
+			domainRange, hasRange := bizRanges[stem]
+			wireDomains[stem] = true
+			for i, raw := range wireErrors {
+				m, _ := asMap(raw)
+				code, _ := m["id"].(string)
+				if code == "" {
+					continue
+				}
+				c.checkErrorDomain(rel, stem, code)
+				if prev, ok := seenCode[code]; ok {
+					if prev != rel {
+						c.rulef("schema.unique", "%s: duplicate error code %s (also in %s)", rel, code, prev)
+					}
+				} else {
+					seenCode[code] = rel
+				}
+				fullID := contractid.ErrorID(code)
+				c.errCodeSet[code] = true
+				c.errorUsedBy[fullID] = stringList(m["used_by"])
+				if status, ok := toInt(m["status"]); ok {
+					c.errorStatus[code] = status
+					if len(mappingStatuses) > 0 && !mappingStatuses[status] {
+						c.rulef("error-naming", "%s: errors[%d] (%s): status %d is not in mapping_rules", rel, i, code, status)
+					}
+				}
+				if stem == "common" && commonPrefix != "" && !strings.HasPrefix(code, commonPrefix) {
+					c.rulef("error-naming", "%s: errors[%d] (%s): common error code must start with %s", rel, i, code, commonPrefix)
+				}
+				c.checkErrorI18n(rel, i, m)
+				if key, _ := m["i18n"].(string); key != "" {
+					message, _ := m["message"].(string)
+					i18nMessages[key] = message
+				}
+				if raw, ok := m["message"]; ok {
+					if s, _ := raw.(string); strings.TrimSpace(s) == "" {
+						c.rulef("schema.non-empty", "%s: errors[%d] (%s): message must not be empty", rel, i, code)
+					}
+				}
+				bizCode, hasBiz := toInt(m["biz_code"])
+				if !hasBiz {
+					continue
+				}
+				c.errorBizCode[code] = bizCode
+				switch {
+				case bizCode <= bizSuccess:
+					c.rulef("schema.limit", "%s: errors[%d] (%s): biz_code %d must be greater than success code %d", rel, i, code, bizCode, bizSuccess)
+				case !hasRange:
+					c.rulef("schema.ref", "%s: biz_code.ranges.%s is missing in _base.yaml", rel, stem)
+				case bizCode < domainRange[0] || bizCode > domainRange[1]:
+					c.rulef("error-naming", "%s: errors[%d] (%s): biz_code %d must be in [%d, %d] for domain %s", rel, i, code, bizCode, domainRange[0], domainRange[1], stem)
+				default:
+					if prev, ok := seenBiz[bizCode]; ok {
+						c.rulef("schema.unique", "%s: duplicate biz_code %d (also in %s)", rel, bizCode, prev)
+					} else {
+						seenBiz[bizCode] = rel
+					}
+				}
+			}
+		}
+		for i, raw := range internalErrors {
 			m, _ := asMap(raw)
 			code, _ := m["id"].(string)
 			if code == "" {
 				continue
 			}
-			if prev, ok := seen[code]; ok {
+			c.checkErrorDomain(rel, stem, code)
+			if prev, ok := seenCode[code]; ok {
 				if prev != rel {
 					c.rulef("schema.unique", "%s: duplicate error code %s (also in %s)", rel, code, prev)
 				}
 			} else {
-				seen[code] = rel
+				seenCode[code] = rel
 			}
-			fullID := contractid.ErrorID(contractid.PrefixID("platform.errors.", stem), code)
-			c.errorUsedBy[fullID] = stringList(m["used_by"])
-			if status, ok := toInt(m["status"]); ok {
-				c.errorStatus[code] = status
-				if len(mappingStatuses) > 0 && !mappingStatuses[status] {
-					c.rulef("error-naming", "%s: errors[%d] (%s): status %d is not in mapping_rules", rel, i, code, status)
-				}
-			}
-			if stem == "common" && commonPrefix != "" && !strings.HasPrefix(code, commonPrefix) {
-				c.rulef("error-naming", "%s: errors[%d] (%s): common error code must start with %s", rel, i, code, commonPrefix)
-			}
-			c.checkErrorI18n(rel, i, m)
-			if key, _ := m["i18n"].(string); key != "" {
-				message, _ := m["message"].(string)
-				i18nMessages[key] = message
-			}
+			c.internalErrSet[code] = true
+			mapsTo, _ := m["maps_to"].(string)
+			c.errorMapsTo[code] = mapsTo
 			if raw, ok := m["message"]; ok {
 				if s, _ := raw.(string); strings.TrimSpace(s) == "" {
-					c.rulef("schema.non-empty", "%s: errors[%d] (%s): message must not be empty", rel, i, code)
+					c.rulef("schema.non-empty", "%s: internal_errors[%d] (%s): message must not be empty", rel, i, code)
 				}
 			}
-			bizCode, hasBiz := toInt(m["biz_code"])
-			if hasBiz {
-				c.errorBizCode[code] = bizCode
-			}
-			switch {
-			case !hasBiz:
-				continue
-			case bizCode <= bizSuccess:
-				c.rulef("schema.limit", "%s: errors[%d] (%s): biz_code %d must be greater than success code %d", rel, i, code, bizCode, bizSuccess)
-			case hasRange && (bizCode < fileRange[0] || bizCode > fileRange[1]):
-				c.rulef("schema.limit", "%s: errors[%d] (%s): biz_code %d must be in [%d, %d]", rel, i, code, bizCode, fileRange[0], fileRange[1])
-			default:
-				if prev, ok := seenBiz[bizCode]; ok {
-					c.rulef("schema.unique", "%s: duplicate biz_code %d (also in %s)", rel, bizCode, prev)
-				} else {
-					seenBiz[bizCode] = rel
-				}
-			}
-			total++
 		}
 	}
 	c.checkErrorLocales(i18nMessages)
-	if maxTotal > 0 && total > maxTotal {
-		c.rulef("schema.limit", "contracts/platform/errors: %d errors exceed naming.max_total %d", total, maxTotal)
-	}
-	for _, stem := range order {
-		if !fileSet[stem] {
-			c.rulef("schema.ref", "contracts/platform/errors/_base.yaml: order references unknown error file %s", stem)
-		}
-	}
-	for stem := range fileSet {
-		found := false
-		for _, name := range order {
-			if name == stem {
-				found = true
-				break
-			}
-		}
-		if !found {
-			c.rulef("schema.ref", "contracts/platform/errors/%s.yaml: not listed in _base.yaml order", stem)
-		}
-	}
-	for code := range baseline {
-		name := errorCodeName(code)
-		if seen[name] == "" {
-			c.rulef("schema.ref", "contracts/platform/errors/data_access.yaml: unknown common error %s", code)
-		}
-	}
 	if bizSuccess != 0 {
 		c.rulef("schema.limit", "contracts/platform/errors/_base.yaml: biz_code.success_code must be 0")
 	}
 	for stem := range bizRanges {
-		if stem == "data_access" {
-			continue
-		}
-		found := false
-		for _, name := range order {
-			if name == stem {
-				found = true
-				break
-			}
-		}
-		if !found {
-			c.rulef("schema.ref", "contracts/platform/errors/_base.yaml: biz_code.ranges.%s has no error file in order", stem)
+		if !wireDomains[stem] {
+			c.rulef("schema.ref", "contracts/platform/errors/_base.yaml: biz_code.ranges.%s has no wire errors", stem)
 		}
 	}
+	if fallback, _ := baseDoc["internal_fallback"].(string); fallback != "" {
+		c.checkMapsTo("internal_fallback", fallback)
+	}
+	for code, target := range c.errorMapsTo {
+		c.checkMapsTo(code, target)
+	}
+}
+
+// checkMapsTo 校验内部错误的 maps_to 指向 common 域的协议错误。
+func (c *Checker) checkMapsTo(code, target string) {
+	short, ok := contractid.SplitError(target)
+	if !ok || !c.errCodeSet[short] || !strings.HasPrefix(short, "COMMON_") {
+		c.rulef("error-maps-to", "%s: maps_to %s must be a COMMON_* wire error", code, target)
+	}
+}
+
+// checkErrorUsedBy 校验 errors[].used_by 等于返回该错误的 HTTP operation 集合，并检查可达性。
+// 在 HTTP bindings 加载后调用。
+func (c *Checker) checkErrorUsedBy() {
+	expected := map[string]map[string]bool{}
+	for opID, info := range c.httpOps {
+		for _, codes := range info.StatusErrors {
+			for full := range codes {
+				code, ok := contractid.SplitError(full)
+				if !ok || !c.errCodeSet[code] {
+					continue
+				}
+				if expected[full] == nil {
+					expected[full] = map[string]bool{}
+				}
+				expected[full][opID] = true
+			}
+		}
+	}
+	for full, got := range c.errorUsedBy {
+		want := sortedSetKeys(expected[full])
+		if !sameStringSet(got, want) {
+			c.rulef("error-used-by", "%s: used_by %v must equal HTTP operations %v", full, got, want)
+		}
+	}
+	for full := range expected {
+		if _, ok := c.errorUsedBy[full]; !ok {
+			c.rulef("error-used-by", "%s: used_by is missing but an HTTP operation returns it", full)
+		}
+	}
+	for code := range c.errCodeSet {
+		if strings.HasPrefix(code, "COMMON_") {
+			continue
+		}
+		if len(expected[contractid.ErrorID(code)]) == 0 {
+			c.rulef("error-reachable", "%s: no HTTP operation returns this non-COMMON error", contractid.ErrorID(code))
+		}
+	}
+}
+
+// errorIsInternal 判断引用是否指向 internal_errors。
+func (c *Checker) errorIsInternal(ref string) bool {
+	code, ok := contractid.SplitError(ref)
+	return ok && c.internalErrSet[code]
 }

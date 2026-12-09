@@ -78,7 +78,7 @@ actions:
         output:
           - { id: account, type: data.entities.account, description: "删除后的账号" }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: toast }
+          - { error: platform.errors.ACCOUNT_NOT_FOUND, show: toast }
         goto: notify
       - id: notify
         kind: broadcasts

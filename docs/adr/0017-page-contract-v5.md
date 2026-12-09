@@ -108,7 +108,7 @@ actions:
           - { id: id, value: row.id }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, source: [ cap.services.account.services.activate.steps.load ] }
+          - { error: platform.errors.ACCOUNT_NOT_FOUND, source: [ cap.services.account.services.activate.steps.load ] }
         emit: [ topics.activated ]
         goto: $end
 ```
@@ -218,7 +218,7 @@ actions:
           - { id: nickname, value: form.nickname }
         output: [ { id: account, type: data.entities.account } ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, source: [ cap.services.account.services.create.steps.check_unique ] }
+          - { error: platform.errors.ACCOUNT_NUMBER_TAKEN, source: [ cap.services.account.services.create.steps.check_unique ] }
         goto: emit
       - id: emit
         kind: emit

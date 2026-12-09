@@ -8,9 +8,9 @@ import (
 
 type moduleSet map[string]bool
 
-// checkModules 加载 contracts/platform/modules.yaml，并校验所有契约的 owner_module。
+// checkModules 加载 contracts/platform/registry/modules.yaml，并校验所有契约的 owner_module。
 func (c *Checker) checkModules() moduleSet {
-	path := filepath.Join(c.root, "contracts/platform/modules.yaml")
+	path := filepath.Join(c.root, "contracts/platform/registry/modules.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
 		c.rulef("schema.load", "%s: %v", relPath(c.root, path), err)

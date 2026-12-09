@@ -75,12 +75,12 @@ func TestRenderVerificationResultConstraint(t *testing.T) {
 func TestRenderConstraintErrors(t *testing.T) {
 	got := string(renderConstraintErrors([]table{{
 		Checks: []check{
-			{Name: "ck_b", OnViolation: "platform.errors.common.errors.B"},
-			{Name: "ck_a", OnViolation: "platform.errors.common.errors.A"},
+			{Name: "ck_b", OnViolation: "platform.errors.B"},
+			{Name: "ck_a", OnViolation: "platform.errors.A"},
 			{Name: "ck_no_error"},
 		},
 	}}))
-	if !strings.Contains(got, `"ck_a": "platform.errors.common.errors.A"`) || !strings.Contains(got, `"ck_b": "platform.errors.common.errors.B"`) {
+	if !strings.Contains(got, `"ck_a": "platform.errors.A"`) || !strings.Contains(got, `"ck_b": "platform.errors.B"`) {
 		t.Fatalf("constraint mapping missing: %s", got)
 	}
 	if strings.Contains(got, "ck_no_error") {

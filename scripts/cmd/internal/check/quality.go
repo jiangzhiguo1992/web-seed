@@ -10,7 +10,7 @@ import (
 )
 
 func (c *Checker) checkQuality() {
-	path := filepath.Join(c.root, "contracts/platform/quality.yaml")
+	path := filepath.Join(c.root, "contracts/platform/quality/quality.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
 		return
@@ -52,6 +52,9 @@ func (c *Checker) checkQuality() {
 	}
 	if len(asList(doc["gates"])) > 0 && !hasBlocking {
 		c.rulef("quality-refs", "%s: gates must contain at least one blocking gate", rel)
+	}
+	if ci, ok := asMap(doc["ci"]); ok {
+		c.checkQualityCI(rel, ci)
 	}
 	seen := map[string]bool{}
 	for i, raw := range asList(doc["must_test"]) {
@@ -172,4 +175,100 @@ func makeTargets(path string) map[string]bool {
 		out[m[1]] = true
 	}
 	return out
+}
+
+// checkQualityCI 校验 quality.ci 与 .github/workflows/ci.yml 的 job 集合一致。
+func (c *Checker) checkQualityCI(rel string, ci map[string]any) {
+	workflow, _ := ci["workflow"].(string)
+	if workflow == "" {
+		c.rulef("quality-ci", "%s: ci.workflow required", rel)
+		return
+	}
+	if _, err := os.Stat(filepath.Join(c.root, workflow)); err != nil {
+		if !c.appTreeExists() {
+			return
+		}
+		c.rulef("quality-ci", "%s: workflow %s is missing", rel, workflow)
+		return
+	}
+	doc, err := loadYAML(filepath.Join(c.root, workflow))
+	if err != nil {
+		c.rulef("quality-ci", "%s: load %s: %v", rel, workflow, err)
+		return
+	}
+	ciJobs, _ := asMap(doc["jobs"])
+	declared := map[string]bool{}
+	for _, raw := range asList(ci["jobs"]) {
+		job, _ := asMap(raw)
+		name, _ := job["name"].(string)
+		if name == "" {
+			c.rulef("quality-ci", "%s: ci.jobs item missing name", rel)
+			continue
+		}
+		if declared[name] {
+			c.rulef("quality-ci", "%s: duplicate ci.jobs %s", rel, name)
+		}
+		declared[name] = true
+		commands := stringList(job["commands"])
+		if len(commands) == 0 {
+			c.rulef("quality-ci", "%s: ci.jobs.%s.commands must not be empty", rel, name)
+		}
+		actual, ok := asMap(ciJobs[name])
+		if !ok {
+			continue
+		}
+		actualBlocking := true
+		if cont, ok := actual["continue-on-error"].(bool); ok && cont {
+			actualBlocking = false
+		}
+		declaredBlocking, _ := job["blocking"].(bool)
+		if declaredBlocking != actualBlocking {
+			c.rulef("quality-ci", "%s: ci.jobs.%s.blocking must be %v to match workflow", rel, name, actualBlocking)
+		}
+		runs := workflowRuns(actual)
+		for _, command := range commands {
+			normalized := normalizeCICommand(command)
+			if normalized == "" {
+				c.rulef("quality-ci", "%s: ci.jobs.%s has empty command", rel, name)
+				continue
+			}
+			found := false
+			for _, run := range runs {
+				if strings.Contains(normalizeCICommand(run), normalized) {
+					found = true
+					break
+				}
+			}
+			if !found {
+				c.rulef("quality-ci", "%s: ci.jobs.%s command %q is not present in workflow run steps", rel, name, command)
+			}
+		}
+	}
+	for name := range ciJobs {
+		if !declared[name] {
+			c.rulef("quality-ci", "%s: ci.jobs is missing workflow job %s", rel, name)
+		}
+	}
+	for name := range declared {
+		if _, ok := ciJobs[name]; !ok {
+			c.rulef("quality-ci", "%s: ci.jobs.%s is not a workflow job", rel, name)
+		}
+	}
+}
+
+// workflowRuns 展平 CI job 的 steps[].run，供命令对账。
+func workflowRuns(job map[string]any) []string {
+	var out []string
+	for _, raw := range asList(job["steps"]) {
+		step, _ := asMap(raw)
+		if run, _ := step["run"].(string); run != "" {
+			out = append(out, run)
+		}
+	}
+	return out
+}
+
+// normalizeCICommand 折叠空白，避免多行 run 与单行命令对不上。
+func normalizeCICommand(s string) string {
+	return strings.Join(strings.Fields(s), " ")
 }

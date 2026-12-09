@@ -7,8 +7,8 @@ package account
 
 import (
 	"context"
-	"errors"
 
+	"github.com/yourorg/web-seed/apps/api/internal/generated"
 	"github.com/yourorg/web-seed/apps/api/internal/generated/model"
 )
 
@@ -20,11 +20,12 @@ type Error struct {
 	Code string
 }
 
-func (e *Error) Error() string { return e.Code }
+func (e *Error) Error() string     { return e.Code }
+func (e *Error) ErrorCode() string { return e.Code }
 
 var (
-	ErrNotFound  = &Error{Code: "platform.errors.ACCOUNT_NOT_FOUND"}
-	ErrForbidden = &Error{Code: "platform.errors.COMMON_FORBIDDEN"}
+	ErrNotFound  = &Error{Code: generated.AccountNotFound}
+	ErrForbidden = &Error{Code: generated.CommonForbidden}
 )
 
 // Actor 是 ctx 注入的调用者；Admin 跳过 self_only。
@@ -56,8 +57,8 @@ type DeleteNotifier interface {
 	NotifyDeleted(ctx context.Context, accountID int64, deletedAt int64) error
 }
 
-// ErrNotifierUnavailable 表示未装配注销通知投递器。
-var ErrNotifierUnavailable = errors.New("account: delete notifier is not configured")
+// ErrNotifierUnavailable 表示未装配注销通知投递器；内部错误，边界映射到 COMMON_UNAVAILABLE。
+var ErrNotifierUnavailable = &Error{Code: generated.AccountNotifierUnavailable}
 
 // Service 实现 cap.services.account.* 中已声明的能力。
 type Service struct {
