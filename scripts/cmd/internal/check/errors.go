@@ -14,21 +14,12 @@ import (
 )
 
 // checkErrorFilePlacement 约束字段只出现在固定文件：
-// _base 写全局命名；common 只能写 wire 条目；其余模块文件必须写 owner_module 与 errors。
+// 每个错误文件必须写 owner_module 与 errors；common 只能写 wire 条目。
 func (c *Checker) checkErrorFilePlacement(rel, stem string, doc map[string]any) {
 	has := func(key string) bool { _, ok := doc[key]; return ok }
-	if stem == "_base" {
-		if has("errors") {
-			c.rulef("error-file-placement", "%s: _base.yaml must not declare errors", rel)
-		}
-		if !has("naming") {
-			c.rulef("schema.required", "%s: _base.yaml must declare naming", rel)
-		}
-		return
-	}
 	for _, key := range []string{"naming", "common_errors"} {
 		if has(key) {
-			c.rulef("error-file-placement", "%s: %s is only allowed in _base.yaml", rel, key)
+			c.rulef("error-file-placement", "%s: %s is not allowed", rel, key)
 		}
 	}
 	if !has("owner_module") {
@@ -299,12 +290,9 @@ func (c *Checker) checkErrorFiles() {
 				c.rulef("schema.non-empty", "%s: summary must not be empty", rel)
 			}
 		}
-		wantID := contractid.PrefixID("platform.errors.", strings.TrimPrefix(stem, "_"))
+		wantID := contractid.PrefixID("platform.errors.", stem)
 		if id, _ := doc["id"].(string); id != wantID {
 			c.rulef("schema.id-from-file", "%s: id must be %s, got %q", rel, wantID, id)
-		}
-		if stem == "_base" {
-			continue
 		}
 		owner, _ := doc["owner_module"].(string)
 		c.checkErrorOwnerModule(rel, owner, modules)

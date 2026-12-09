@@ -86,7 +86,7 @@ platform/
 | 传输映射 | `platform.http_conventions.error_codes`：`codes.<module>.<CODE>` 的 `biz_code / status`；`internal_fallback` |
 | 呈现 | `feature.pages` 的 action step（`show / sources`） |
 
-- `errors[]` 是单列表；文件 stem 必须与 `platform.registry.modules` 一一对应（`_base` 除外），不能多也不能少；`errors[]` 可为空，空模块文件必须保留。
+- `errors[]` 是单列表；文件 stem 必须与 `platform.registry.modules` 一一对应，不能多也不能少；`errors[]` 可为空，空模块文件必须保留。
 - `exposure: wire` 的条目必须写 `i18n` 与 `used_by`，且禁止 `log_level/message/maps_to`；`i18n` 是 `platform.i18n.<module>.<business>` 全路径引用，由 code 派生；`used_by` 由 `make gen-graph` 写回返回它的 HTTP operation 与次数。
 - `exposure: internal` 的条目是仅后端错误：必须有 `log_level`、`message`（英文开发者文案，不进入 i18n）与 `maps_to`；禁止 `i18n/used_by`，也禁止被 operation / flow / page / scenario 引用。
 - `maps_to` 只能指向 `common` 模块的 `COMMON_*`；业务错误翻译（唯一约束冲突 → 域错误）必须发生在 service 层。
@@ -98,7 +98,7 @@ platform/
 
 ### 2.1 i18n 模型
 
-- `platform/i18n/` 与 `platform/errors/` 一一对应：`_base.yaml` 只放 `default_locale / locales / fallback / formats`；其余文件 stem 必须与 `platform.registry.modules` 一一对应（`_base` 除外），`owner_module` 必须登记。`common` 承载字典、附件、单位与协议基线；`account` 承载账号、认证、令牌与验证码；`system` 只承载 `INFRA_*` 等系统级运行时错误。
+- `platform/i18n/` 的 `_base.yaml` 只放 `default_locale / locales / fallback / formats`；`platform/errors/` 不再有 `_base.yaml`，每个错误文件的 stem 必须与 `platform.registry.modules` 一一对应，`owner_module` 必须登记。`common` 承载字典、附件、单位与协议基线；`account` 承载账号、认证、令牌与验证码；`system` 只承载 `INFRA_*` 等系统级运行时错误。
 - `strings[].id` 是文件内局部 key；代码只引用全路径 `platform.i18n.<module>.<id>`。同一文件内的全路径 ID 必须唯一；只有 `platform.errors.*` 契约可以引用这些 ID，且只能引用同名 `platform.errors.<module>`。
 - `texts[]` 按 locale 保存文案，`params[]` 声明 `{param}` 占位符、`kind` 与默认 `format`。
 - `locales` 是完整集合：每个 locale 都必须有全部文案和格式；`default_locale` 与 `fallback` 必须在 `locales`，且 `project.defaults.locale` 必须等于 `default_locale`。

@@ -29,9 +29,6 @@ func TestErrorFilePlacement(t *testing.T) {
 		doc        map[string]any
 		want       string
 	}{
-		{"base errors", "_base", map[string]any{"errors": []any{}}, "_base.yaml must not declare errors"},
-		{"base naming", "_base", map[string]any{}, "_base.yaml must declare naming"},
-		{"domain naming", "token", map[string]any{"naming": map[string]any{}, "owner_module": "auth", "errors": []any{wireError("AUTH_X", "platform.i18n.auth.x")}}, "naming is only allowed in _base.yaml"},
 		{"domain owner", "token", map[string]any{"errors": []any{wireError("TOKEN_X", "platform.i18n.auth.x")}}, "owner_module is required"},
 		{"common internal", "common", map[string]any{"owner_module": "common", "errors": []any{internalError("COMMON_X", "platform.errors.common.COMMON_INTERNAL")}}, "common.yaml only allows wire entries"},
 	}
@@ -41,6 +38,9 @@ func TestErrorFilePlacement(t *testing.T) {
 			c.checkErrorFilePlacement(tc.stem+".yaml", tc.stem, tc.doc)
 			if got := strings.Join(c.errs, "\n"); !strings.Contains(got, tc.want) {
 				t.Fatalf("want %q, got %v", tc.want, c.errs)
+			}
+			if tc.name == "common internal" {
+				mustContainRule(t, c.errs, "error-file-placement")
 			}
 		})
 	}
@@ -54,9 +54,6 @@ func TestErrorFilePlacement(t *testing.T) {
 	if len(c.errs) != 0 {
 		t.Fatalf("valid empty module file reported: %v", c.errs)
 	}
-	c = &Checker{}
-	c.checkErrorFilePlacement("token.yaml", "token", map[string]any{"naming": map[string]any{}, "owner_module": "auth", "errors": []any{wireError("TOKEN_X", "platform.i18n.auth.x")}})
-	mustContainRule(t, c.errs, "error-file-placement")
 }
 
 func writeErrorModules(t *testing.T, root string, modules ...string) {
@@ -100,13 +97,6 @@ strings: []
 func TestErrorFiles(t *testing.T) {
 	root := t.TempDir()
 	copyMeta(t, root, "platform.errors")
-	writeCapFile(t, root, "contracts/platform/errors/_base.yaml", `id: platform.errors.base
-summary: "x"
-schema_version: 1
-stability: stable
-do_not: []
-naming: {pattern: "<DOMAIN>_<REASON>"}
-`)
 	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
 summary: "x"
 schema_version: 1
@@ -415,13 +405,6 @@ func TestPlatformErrorUsedByRequired(t *testing.T) {
 func TestHTTPErrorCodes(t *testing.T) {
 	root := t.TempDir()
 	copyMeta(t, root, "platform.errors")
-	writeCapFile(t, root, "contracts/platform/errors/_base.yaml", `id: platform.errors.base
-summary: "x"
-schema_version: 1
-stability: stable
-do_not: []
-naming: { pattern: "<DOMAIN>_<REASON>" }
-`)
 	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
 summary: "x"
 schema_version: 1

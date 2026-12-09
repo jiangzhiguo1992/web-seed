@@ -67,7 +67,7 @@ contracts/platform/
 
 `contracts/_meta/` 保持扁平（`LoadSchemaByType` 只扫描 `contracts/_meta/*.yaml`）；不因为实例目录变化而重命名 meta 类型，也不把目录写进 ID。
 
-错误项的 ID 是 `platform.errors.<module>.<CODE>`：文件 stem 即模块，模块参与身份；`_base` 除外，非 `_base` 文件 stem 必须与 `platform.registry.modules` 一一对应；详见 ADR 0024。
+错误项的 ID 是 `platform.errors.<module>.<CODE>`：文件 stem 即模块，模块参与身份；每个错误文件 stem 必须与 `platform.registry.modules` 一一对应；详见 ADR 0024。
 
 ## 后果
 

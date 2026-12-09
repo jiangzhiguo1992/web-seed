@@ -122,9 +122,6 @@ func load(root string) ([]wireEntry, []internalEntry, error) {
 	var internal []internalEntry
 	seen := map[string]bool{}
 	for _, file := range files {
-		if filepath.Base(file) == "_base.yaml" {
-			continue
-		}
 		b, err := os.ReadFile(file)
 		if err != nil {
 			return nil, nil, err

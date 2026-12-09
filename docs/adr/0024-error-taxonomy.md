@@ -46,11 +46,10 @@ errors:
 
 ### 3. 文件与模块
 
-`contracts/platform/errors/` 的非 `_base` 文件与 `platform.registry.modules` 一一对应，不能多也不能少：
+`contracts/platform/errors/` 的每个文件与 `platform.registry.modules` 一一对应，不能多也不能少：
 
 ```text
 contracts/platform/errors/
-├── _base.yaml           # naming（错误码命名）
 ├── common.yaml          # COMMON_* + DICTIONARY_* + ATTACHMENT_* + UNIT_*
 ├── account.yaml         # ACCOUNT_* + AUTH_*
 ├── system.yaml          # INFRA_*：系统级运行时错误
