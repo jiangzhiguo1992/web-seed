@@ -35,6 +35,7 @@ type internalEntry struct {
 	Code      string `yaml:"id"`
 	Retryable bool   `yaml:"retryable"`
 	LogLevel  string `yaml:"log_level"`
+	I18n      string `yaml:"i18n"`
 	Message   string `yaml:"message"`
 	MapsTo    string `yaml:"maps_to"`
 }
@@ -140,7 +141,63 @@ func load(root string) ([]wireEntry, []internalEntry, error) {
 		return wire[i].BizCode < wire[j].BizCode
 	})
 	sort.Slice(internal, func(i, j int) bool { return internal[i].Code < internal[j].Code })
+	messages, err := loadMessages(root)
+	if err != nil {
+		return nil, nil, err
+	}
+	for i := range wire {
+		short := strings.TrimPrefix(wire[i].I18n, "platform.i18n.strings.")
+		msg, ok := messages[short]
+		if !ok {
+			return nil, nil, fmt.Errorf("%s: i18n %s is missing from platform.i18n.strings", wire[i].Code, wire[i].I18n)
+		}
+		wire[i].I18n = short
+		wire[i].Message = msg
+	}
+	for i := range internal {
+		short := strings.TrimPrefix(internal[i].I18n, "platform.i18n.strings.")
+		msg, ok := messages[short]
+		if !ok {
+			return nil, nil, fmt.Errorf("%s: i18n %s is missing from platform.i18n.strings", internal[i].Code, internal[i].I18n)
+		}
+		internal[i].I18n = short
+		internal[i].Message = msg
+	}
 	return wire, internal, nil
+}
+
+// loadMessages 读取 platform.i18n.strings 的默认 locale 文案。
+func loadMessages(root string) (map[string]string, error) {
+	b, err := os.ReadFile(filepath.Join(root, "contracts/platform/i18n/i18n.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	var doc struct {
+		DefaultLocale string `yaml:"default_locale"`
+		Strings       []struct {
+			ID    string `yaml:"id"`
+			Texts []struct {
+				Locale string `yaml:"locale"`
+				Text   string `yaml:"text"`
+			} `yaml:"texts"`
+		} `yaml:"strings"`
+	}
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		return nil, err
+	}
+	defaultLocale := doc.DefaultLocale
+	if defaultLocale == "" {
+		defaultLocale = "zh-CN"
+	}
+	out := map[string]string{}
+	for _, item := range doc.Strings {
+		for _, text := range item.Texts {
+			if text.Locale == defaultLocale {
+				out[item.ID] = text.Text
+			}
+		}
+	}
+	return out, nil
 }
 
 func renderMarkdown(wire []wireEntry, internal []internalEntry) string {
@@ -200,8 +257,8 @@ func renderGo(wire []wireEntry, internal []internalEntry) string {
 			goName(e.Code), e.BizCode, e.Status, e.Retryable, e.I18n, e.Message)
 	}
 	for _, e := range internal {
-		fmt.Fprintf(&b, "\t%s: {Class: ClassInternal, Retryable: %t, Message: %q, MapsTo: %q, LogLevel: %q},\n",
-			goName(e.Code), e.Retryable, e.Message, e.MapsTo, e.LogLevel)
+		fmt.Fprintf(&b, "\t%s: {Class: ClassInternal, Retryable: %t, I18n: %q, Message: %q, MapsTo: %q, LogLevel: %q},\n",
+			goName(e.Code), e.Retryable, e.I18n, e.Message, e.MapsTo, e.LogLevel)
 	}
 	b.WriteString("}\n\n")
 	b.WriteString("// LookupError 返回错误目录项。\n")

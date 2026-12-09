@@ -155,17 +155,51 @@ func TestErrorUsedByOperations(t *testing.T) {
 func TestErrorI18nDerivation(t *testing.T) {
 	c := &Checker{}
 	c.checkErrorI18n("token.yaml", 0, map[string]any{
-		"id": "AUTH_TOKEN_INVALID", "i18n": "errors.auth.wrong",
-	})
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[error-i18n-derivation]") || !strings.Contains(got, "errors.auth.token_invalid") {
+		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.errors.auth.wrong",
+	}, false)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[error-i18n-derivation]") || !strings.Contains(got, "platform.i18n.strings.errors.auth.token_invalid") {
 		t.Fatalf("i18n mismatch not reported: %v", c.errs)
 	}
 	c.errs = nil
 	c.checkErrorI18n("token.yaml", 0, map[string]any{
-		"id": "AUTH_TOKEN_INVALID", "i18n": "errors.auth.token_invalid",
-	})
+		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.errors.auth.token_invalid",
+	}, false)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid i18n reported: %v", c.errs)
+	}
+}
+
+func TestErrorEntryNoCJK(t *testing.T) {
+	c := &Checker{}
+	c.checkErrorEntryText("auth.yaml", "errors", 0, map[string]any{"id": "AUTH_X", "message": "中文"})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[error-entry-no-cjk]") {
+		t.Fatalf("CJK entry text not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "error-entry-no-cjk")
+}
+
+func TestErrorI18nCatalog(t *testing.T) {
+	c := &Checker{}
+	c.checkErrorI18nCatalog("auth.yaml", 0, map[string]any{
+		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.errors.auth.token_invalid",
+	}, map[string]map[string]string{}, []string{"zh-CN"}, false)
+	mustContainRule(t, c.errs, "error-i18n-catalog")
+
+	c.errs = nil
+	c.checkErrorI18nCatalog("auth.yaml", 0, map[string]any{
+		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.errors.auth.token_invalid",
+	}, map[string]map[string]string{"errors.auth.token_invalid": {"zh-CN": "x"}}, []string{"zh-CN", "en"}, false)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "missing locale en") {
+		t.Fatalf("missing locale not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "error-i18n-catalog")
+
+	c.errs = nil
+	c.checkErrorI18nCatalog("auth.yaml", 0, map[string]any{
+		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.errors.auth.token_invalid",
+	}, map[string]map[string]string{"errors.auth.token_invalid": {"zh-CN": "x", "en": "Invalid token"}}, []string{"zh-CN", "en"}, false)
+	if len(c.errs) != 0 {
+		t.Fatalf("valid catalog rejected: %v", c.errs)
 	}
 }
 
@@ -175,9 +209,9 @@ func TestErrorLocale(t *testing.T) {
 	writeCapFile(t, root, "contracts/project.yaml", "defaults: { locale: zh-CN }\n")
 	writeCapFile(t, root, "apps/web/admin/src/shared/locales/zh-CN.json", `{"errors":{"auth":{"token_invalid":"wrong","extra":"y"}}}`)
 	c := &Checker{root: root}
-	c.checkErrorLocales(map[string]string{
-		"errors.auth.token_invalid": "x",
-		"errors.auth.missing":       "m",
+	c.checkErrorLocales(map[string]map[string]string{
+		"errors.auth.token_invalid": {"zh-CN": "x"},
+		"errors.auth.missing":       {"zh-CN": "m"},
 	})
 	got := strings.Join(c.errs, "\n")
 	mustContainRule(t, c.errs, "error-i18n-locale")
@@ -193,7 +227,7 @@ func TestErrorLocale(t *testing.T) {
 
 	c.errs = nil
 	os.Remove(filepath.Join(root, "apps/web/admin/src/shared/locales/zh-CN.json"))
-	c.checkErrorLocales(map[string]string{"errors.auth.token_invalid": "x"})
+	c.checkErrorLocales(map[string]map[string]string{"errors.auth.token_invalid": {"zh-CN": "x"}})
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "locale catalog missing") {
 		t.Fatalf("missing catalog not reported: %v", c.errs)
 	}
@@ -206,14 +240,14 @@ func TestErrorLocalesMulti(t *testing.T) {
 	writeCapFile(t, root, "apps/web/admin/src/shared/locales/zh-CN.json", `{"errors":{"auth":{"token_invalid":"x"}}}`)
 	writeCapFile(t, root, "apps/web/admin/src/shared/locales/en.json", `{"errors":{"auth":{"token_invalid":"Invalid token"}}}`)
 	c := &Checker{root: root}
-	c.checkErrorLocales(map[string]string{"errors.auth.token_invalid": "x"})
+	c.checkErrorLocales(map[string]map[string]string{"errors.auth.token_invalid": {"zh-CN": "x", "en": "Invalid token"}})
 	if len(c.errs) != 0 {
 		t.Fatalf("multi locale valid reported: %v", c.errs)
 	}
 
 	writeCapFile(t, root, "apps/web/admin/src/shared/locales/en.json", `{"errors":{"auth":{}}}`)
 	c.errs = nil
-	c.checkErrorLocales(map[string]string{"errors.auth.token_invalid": "x"})
+	c.checkErrorLocales(map[string]map[string]string{"errors.auth.token_invalid": {"zh-CN": "x", "en": "Invalid token"}})
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "en.json: missing i18n key errors.auth.token_invalid") {
 		t.Fatalf("en missing key not reported: %v", c.errs)
 	}

@@ -5,7 +5,7 @@ APP_API := apps/api
 
 .PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools lint-web-styles lint-web-boundaries typecheck \
         gen gen-openapi gen-db gen-db-check gen-api-client gen-api-client-check gen-openapi-types gen-openapi-types-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
-        gen-rule-ids check-rule-ids gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check coverage-api audit-types audit-meta-text dev api-dev web-dev compose-up compose-down doctor derive derive-smoke check-docs check-index
+        gen-rule-ids check-rule-ids gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage gen-i18n-usage-check coverage-api audit-types audit-meta-text dev api-dev web-dev compose-up compose-down doctor derive derive-smoke check-docs check-index
 
 help: ## 显示可用目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -95,7 +95,14 @@ gen-widget-usage: ## 页面 ui → contracts/features/widgets.yaml 页面使用�
 gen-widget-usage-check: ## 校验页面 widget 使用索引是否最新
 	cd scripts/cmd && go run ./gen_widget_usage -root "$(CURDIR)" -check
 
+gen-i18n-usage: ## 扫描 platform.i18n.strings 引用 → strings[].used_by
+	cd scripts/cmd && go run ./gen_i18n_usage -root "$(CURDIR)"
+
+gen-i18n-usage-check: ## 校验 strings[].used_by 是否最新
+	cd scripts/cmd && go run ./gen_i18n_usage -root "$(CURDIR)" -check
+
 gen-check-core: ## 校验除规则测试映射外的生成物；OpenAPI/scenarios 重新生成
+	$(MAKE) gen-i18n-usage-check
 	$(MAKE) contract-check
 	$(MAKE) gen-widget-usage-check
 	$(MAKE) gen-graph-check

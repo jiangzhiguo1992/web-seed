@@ -68,21 +68,106 @@ func (c *Checker) checkErrorDomain(rel, stem, code string) {
 	}
 }
 
-// checkErrorI18n 校验 i18n 由错误码派生：errors.<code 小写，首个 _ 换成 .>。
-func (c *Checker) checkErrorI18n(rel string, i int, m map[string]any) {
+// checkErrorEntryText 禁止错误条目的字段值出现 CJK 文本；文案只能走 i18n 引用。
+func (c *Checker) checkErrorEntryText(rel, label string, i int, m map[string]any) {
+	for field, raw := range m {
+		value, ok := raw.(string)
+		if !ok || !containsCJK(value) {
+			continue
+		}
+		c.rulef("error-entry-no-cjk", "%s: %s[%d] (%s): field %s must not contain CJK text; use an i18n reference", rel, label, i, m["id"], field)
+	}
+}
+
+func containsCJK(s string) bool {
+	for _, r := range s {
+		if r >= 0x4e00 && r <= 0x9fff {
+			return true
+		}
+	}
+	return false
+}
+
+// checkErrorI18n 校验 i18n 由错误码派生：wire 用 errors.*，internal 用 logs.*。
+func (c *Checker) checkErrorI18n(rel string, i int, m map[string]any, logs bool) {
 	code, _ := m["id"].(string)
 	i18n, _ := m["i18n"].(string)
 	if code == "" || i18n == "" {
 		return
 	}
-	want := "errors." + strings.Replace(strings.ToLower(code), "_", ".", 1)
+	prefix := "errors"
+	label := "errors"
+	if logs {
+		prefix = "logs"
+		label = "internal_errors"
+	}
+	want := "platform.i18n.strings." + prefix + "." + strings.Replace(strings.ToLower(code), "_", ".", 1)
 	if i18n != want {
-		c.rulef("error-i18n-derivation", "%s: errors[%d] (%s): i18n must be %s, got %s", rel, i, code, want, i18n)
+		c.rulef("error-i18n-derivation", "%s: %s[%d] (%s): i18n must be %s, got %s", rel, label, i, code, want, i18n)
 	}
 }
 
-// checkErrorLocales 校验 i18n key 存在于 project.defaults.locale 对应的前端资源文件。
-func (c *Checker) checkErrorLocales(expected map[string]string) {
+// loadI18nCatalog 读取 platform.i18n.strings，返回 id -> locale -> text 与 locale 列表。
+func loadI18nCatalog(root string) (map[string]map[string]string, []string, error) {
+	doc, err := loadYAML(filepath.Join(root, "contracts/platform/i18n/i18n.yaml"))
+	if err != nil {
+		return nil, nil, err
+	}
+	catalog := map[string]map[string]string{}
+	for _, raw := range asList(doc["strings"]) {
+		item, _ := asMap(raw)
+		id, _ := item["id"].(string)
+		if id == "" {
+			continue
+		}
+		texts := map[string]string{}
+		for _, rawText := range asList(item["texts"]) {
+			text, _ := asMap(rawText)
+			locale, _ := text["locale"].(string)
+			value, _ := text["text"].(string)
+			if locale != "" {
+				texts[locale] = value
+			}
+		}
+		catalog[id] = texts
+	}
+	return catalog, stringList(doc["locales"]), nil
+}
+
+// checkErrorI18nCatalog 校验错误引用的 i18n 条目存在，且 wire 文案覆盖全部 locale。
+func (c *Checker) checkErrorI18nCatalog(rel string, i int, m map[string]any, catalog map[string]map[string]string, locales []string, logs bool) {
+	ref, _ := m["i18n"].(string)
+	if ref == "" {
+		return
+	}
+	label := "errors"
+	if logs {
+		label = "internal_errors"
+	}
+	short := strings.TrimPrefix(ref, "platform.i18n.strings.")
+	texts, ok := catalog[short]
+	if !ok {
+		c.rulef("error-i18n-catalog", "%s: %s[%d] (%s): i18n %s is missing from platform.i18n.strings", rel, label, i, m["id"], ref)
+		return
+	}
+	if logs {
+		return
+	}
+	for _, locale := range locales {
+		if strings.TrimSpace(texts[locale]) == "" {
+			c.rulef("error-i18n-catalog", "%s: errors[%d] (%s): i18n %s is missing locale %s", rel, i, m["id"], ref, locale)
+		}
+	}
+}
+
+// checkErrorLocales 校验 errors.* 在 locale JSON 中的值等于 platform.i18n.strings。
+func (c *Checker) checkErrorLocales(catalog map[string]map[string]string) {
+	expected := map[string]map[string]string{}
+	for key, texts := range catalog {
+		if strings.HasPrefix(key, "errors.") {
+			expected[key] = texts
+		}
+	}
 	if len(expected) == 0 {
 		return
 	}
@@ -95,34 +180,21 @@ func (c *Checker) checkErrorLocales(expected map[string]string) {
 		return
 	}
 	defaults, _ := asMap(project["defaults"])
-	defaultLocale, _ := defaults["locale"].(string)
-	if defaultLocale == "" {
-		c.rulef("schema.required", "contracts/project.yaml: defaults.locale is required")
-		return
-	}
 	locales := stringList(defaults["locales"])
 	if len(locales) == 0 {
-		locales = []string{defaultLocale}
-	}
-	hasDefault := false
-	for _, locale := range locales {
-		if locale == defaultLocale {
-			hasDefault = true
+		if defaultLocale, _ := defaults["locale"].(string); defaultLocale != "" {
+			locales = []string{defaultLocale}
 		}
-	}
-	if !hasDefault {
-		c.rulef("error-i18n-locale", "contracts/project.yaml: defaults.locales must include %s", defaultLocale)
-		locales = append(locales, defaultLocale)
 	}
 	for _, locale := range locales {
 		if locale != "" {
-			c.checkErrorLocaleFile(locale, locale == defaultLocale, expected)
+			c.checkErrorLocaleFile(locale, expected)
 		}
 	}
 }
 
-// checkErrorLocaleFile 校验单个 locale 文件：key 集合一致；默认 locale 值等于 message，其他 locale 非空。
-func (c *Checker) checkErrorLocaleFile(locale string, isDefault bool, expected map[string]string) {
+// checkErrorLocaleFile 校验单个 locale 文件的 errors.* 值等于 platform.i18n.strings。
+func (c *Checker) checkErrorLocaleFile(locale string, expected map[string]map[string]string) {
 	path := filepath.Join(c.root, "apps/web/admin/src/shared/locales", locale+".json")
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -136,23 +208,21 @@ func (c *Checker) checkErrorLocaleFile(locale string, isDefault bool, expected m
 	}
 	present := map[string]string{}
 	flattenLocale(doc, "", present)
-	for key, want := range expected {
+	for key, texts := range expected {
+		want := texts[locale]
 		got, ok := present[key]
 		if !ok {
 			c.rulef("error-i18n-locale", "%s: missing i18n key %s", relPath(c.root, path), key)
 			continue
 		}
-		if isDefault {
-			if got != want {
-				c.rulef("error-i18n-locale", "%s: i18n message mismatch for %s: want %q, got %q", relPath(c.root, path), key, want, got)
-			}
-			continue
-		}
-		if got == "" {
-			c.rulef("error-i18n-locale", "%s: empty i18n value for %s", relPath(c.root, path), key)
+		if got != want {
+			c.rulef("error-i18n-locale", "%s: i18n message mismatch for %s: want %q, got %q", relPath(c.root, path), key, want, got)
 		}
 	}
 	for key := range present {
+		if !strings.HasPrefix(key, "errors.") {
+			continue
+		}
 		if _, ok := expected[key]; !ok {
 			c.rulef("error-i18n-locale", "%s: unknown i18n key %s", relPath(c.root, path), key)
 		}
@@ -233,7 +303,11 @@ func (c *Checker) checkErrorFiles() {
 	c.errorBizCode = map[string]int{}
 	c.errorUsedBy = map[string][]string{}
 	c.errorMapsTo = map[string]string{}
-	i18nMessages := map[string]string{}
+	catalog, i18nLocales, err := loadI18nCatalog(c.root)
+	if err != nil {
+		c.rulef("error-i18n-catalog", "contracts/platform/i18n/i18n.yaml: %v", err)
+		catalog = map[string]map[string]string{}
+	}
 	seenCode := map[string]string{}
 	seenBiz := map[int]string{}
 	wireDomains := map[string]bool{}
@@ -300,16 +374,9 @@ func (c *Checker) checkErrorFiles() {
 				if stem == "common" && commonPrefix != "" && !strings.HasPrefix(code, commonPrefix) {
 					c.rulef("error-naming", "%s: errors[%d] (%s): common error code must start with %s", rel, i, code, commonPrefix)
 				}
-				c.checkErrorI18n(rel, i, m)
-				if key, _ := m["i18n"].(string); key != "" {
-					message, _ := m["message"].(string)
-					i18nMessages[key] = message
-				}
-				if raw, ok := m["message"]; ok {
-					if s, _ := raw.(string); strings.TrimSpace(s) == "" {
-						c.rulef("schema.non-empty", "%s: errors[%d] (%s): message must not be empty", rel, i, code)
-					}
-				}
+				c.checkErrorEntryText(rel, "errors", i, m)
+				c.checkErrorI18n(rel, i, m, false)
+				c.checkErrorI18nCatalog(rel, i, m, catalog, i18nLocales, false)
 				bizCode, hasBiz := toInt(m["biz_code"])
 				if !hasBiz {
 					continue
@@ -348,14 +415,12 @@ func (c *Checker) checkErrorFiles() {
 			c.internalErrSet[code] = true
 			mapsTo, _ := m["maps_to"].(string)
 			c.errorMapsTo[code] = mapsTo
-			if raw, ok := m["message"]; ok {
-				if s, _ := raw.(string); strings.TrimSpace(s) == "" {
-					c.rulef("schema.non-empty", "%s: internal_errors[%d] (%s): message must not be empty", rel, i, code)
-				}
-			}
+			c.checkErrorEntryText(rel, "internal_errors", i, m)
+			c.checkErrorI18n(rel, i, m, true)
+			c.checkErrorI18nCatalog(rel, i, m, catalog, i18nLocales, true)
 		}
 	}
-	c.checkErrorLocales(i18nMessages)
+	c.checkErrorLocales(catalog)
 	if bizSuccess != 0 {
 		c.rulef("schema.limit", "contracts/platform/errors/_base.yaml: biz_code.success_code must be 0")
 	}

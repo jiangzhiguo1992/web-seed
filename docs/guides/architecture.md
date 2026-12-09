@@ -448,7 +448,7 @@ src/
     ├── lib/         datetime / money / id / storage
     ├── composables/ usePermission / useQueryState
     ├── config/      运行时配置（zod 校验）
-    └── locales/     文案集中管理（预留 i18n）
+    └── locales/     i18n 投影（源在 platform.i18n.strings）
 ```
 
 ### 6.2 约定

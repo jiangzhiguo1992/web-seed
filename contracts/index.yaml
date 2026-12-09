@@ -195,7 +195,7 @@ entries:
   - { id: scenario.pages.auth, path: scenarios/pages/auth.yaml, summary: "认证页面验收场景", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
 
   # ---------- platform ----------
-  - { id: platform.i18n, path: platform/i18n/i18n.yaml, summary: "本地化 locale、回退与展示格式", consumers: [ web/admin, tools ], enforcement: tested, stability: draft }
+  - { id: platform.i18n, path: platform/i18n/i18n.yaml, summary: "本地化 locale、文案目录与展示格式", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
   - { id: platform.runtime.secrets, path: platform/runtime/secrets.yaml, summary: "密钥清单、轮换与消费方", consumers: [ api, ops ], enforcement: tested, stability: draft }
   - { id: platform.runtime.backup, path: platform/runtime/backup.yaml, summary: "备份目标、RPO/RTO 与恢复演练", consumers: [ ops ], enforcement: tested, stability: draft }
   - { id: platform.environments, path: platform/runtime/environments.yaml, summary: "环境清单与差异", consumers: [ ops, api, web/admin ], enforcement: tested, stability: draft }
@@ -253,6 +253,7 @@ orphan_whitelist:
 # enforcement 的机器可检证据：generated 必须是 Makefile 目标，tested 必须是存在的测试文件。
 enforcement_gates:
   generated:
+    platform.i18n: [ make gen-i18n-usage ]
     data.tables: [ make gen-db, make gen-model ]
     data.storage: [ make gen-db ]
     data.entities: [ make gen-model, make gen-openapi ]

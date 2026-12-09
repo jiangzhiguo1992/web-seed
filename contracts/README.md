@@ -128,7 +128,7 @@ contracts/
 │   ├── migrations/           #   迁移策略（占位，契约待设计）
 │   ├── architecture/{go_arch.yaml,web_deps.json}
 │   ├── observability/{log_fields,metrics,tracing,slo}.yaml
-│   ├── i18n/i18n.yaml
+│   ├── i18n/i18n.yaml        #   locale、文案目录与展示格式
 │   └── security/{permissions,roles,auth_policy,access,audit,session}.yaml
 ```
 
@@ -552,7 +552,7 @@ data/storage.yaml ──> 按引擎分组的表条目 + 表级物理事实
 | 算法、并发实现 | 技术决策；影响行为的已进 tables / rules |
 | 日志格式 | 字段名进契约，格式不进 |
 
-按需扩展（有真实需求再建）：`capabilities/integrations.yaml`、`platform/compliance.yaml`、`platform/features.yaml`、`platform/notifications.yaml`。locale 策略已由 `platform/i18n` 承担；文案目录等有真实页面文案再建。
+按需扩展（有真实需求再建）：`capabilities/integrations.yaml`、`platform/compliance.yaml`、`platform/features.yaml`、`platform/notifications.yaml`。locale 策略与文案目录由 `platform/i18n` 承担；页面文案通过 `strings[].id` 引用。
 
 ---
 

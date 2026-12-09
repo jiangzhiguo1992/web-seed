@@ -4,6 +4,9 @@
 - 日期：2026-12-08
 - 关联：`contracts/_meta/platform.errors.yaml`、`contracts/platform/errors/*.yaml`、`_meta/cap.services.yaml`、`_meta/cap.protocols.http.yaml`、`_meta/feature.flows.yaml`、`_meta/feature.pages.yaml`
 
+> 2026-12-09 更新：错误文案已迁入 `platform.i18n.strings`（wire 用 `errors.*`，internal 用 `logs.*`）；`errors[]` / `internal_errors[]` 只保留 `i18n` 引用，不再写 `message`。
+
+
 ## 背景
 
 旧错误目录把五个正交维度揉进了同一条目与文件路径：
