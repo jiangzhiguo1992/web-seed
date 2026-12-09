@@ -2,7 +2,7 @@
 
 id: data.queries.unit
 summary: "计量单位查询集"
-owner_module: system
+owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:

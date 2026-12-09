@@ -174,7 +174,7 @@ fields:
 	}
 	writeCapFile(t, root, "contracts/capabilities/services/a.yaml", `id: cap.services.a
 summary: "a"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -188,7 +188,7 @@ services:
 `)
 	writeCapFile(t, root, "contracts/capabilities/services/b.yaml", `id: cap.services.b
 summary: "b"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -410,7 +410,7 @@ func TestCheckLifecycleDoc(t *testing.T) {
 	}
 	valid := `id: cap.lifecycles.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -444,7 +444,7 @@ transitions:
 		root:       root,
 		errCodeSet: map[string]bool{"COMMON_INTERNAL": true},
 		enumValues: map[string]map[string]bool{"data.enums.x.enums.x_status": {"pending": true, "active": true, "deleted": true}},
-		entities:   map[string]*entityInfo{"data.entities.x": {OwnerModule: "x", Primary: "data.tables.x", Fields: []entityFieldInfo{{Name: "Status", JSONName: "status", Type: "data.enums.x.enums.x_status", SourceColumnRef: "data.tables.x.columns.status"}}}},
+		entities:   map[string]*entityInfo{"data.entities.x": {OwnerModule: "platform.registry.modules.x", Primary: "data.tables.x", Fields: []entityFieldInfo{{Name: "Status", JSONName: "status", Type: "data.enums.x.enums.x_status", SourceColumnRef: "data.tables.x.columns.status"}}}},
 	}
 	c.checkLifecycleDoc(doc, rel, schema, stepIDs, refsFromActionSteps(actionSteps), map[string]map[string]bool{})
 	if len(c.errs) != 0 {
@@ -480,7 +480,7 @@ func TestLifecycleGates(t *testing.T) {
 	rel := "contracts/capabilities/lifecycles/x.yaml"
 	writeCapFile(t, root, rel, `id: cap.lifecycles.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -830,7 +830,7 @@ func TestProjectApps(t *testing.T) {
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
   good:
     kind: api
-    client: admin
+    client: platform.registry.clients.admin
     timeout_ms: 5000
     generated: { spec: openapi/good.yaml }
   missing_client:
@@ -839,17 +839,17 @@ func TestProjectApps(t *testing.T) {
     generated: { spec: openapi/missing.yaml }
   invalid_timeout:
     kind: api
-    client: admin
+    client: platform.registry.clients.admin
     timeout_ms: 0
     generated: { spec: openapi/invalid.yaml }
   other:
     kind: api
-    client: other
+    client: platform.registry.clients.other
     timeout_ms: 5000
     generated: { spec: openapi/other.yaml }
   bad_spec:
     kind: api
-    client: admin
+    client: platform.registry.clients.admin
     timeout_ms: 5000
     generated: { spec: apix/bad.yaml }
   web:
@@ -1108,7 +1108,7 @@ func TestCheckLifecycleDocErrors(t *testing.T) {
 	}
 	valid := `id: cap.lifecycles.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1180,7 +1180,7 @@ transitions:
 				root:       root,
 				errCodeSet: map[string]bool{"COMMON_INTERNAL": true},
 				enumValues: map[string]map[string]bool{"data.enums.x.enums.x_status": {"pending": true, "active": true, "deleted": true}},
-				entities:   map[string]*entityInfo{"data.entities.x": {OwnerModule: "x", Primary: "data.tables.x", Fields: []entityFieldInfo{{Name: "Status", JSONName: "status", Type: "data.enums.x.enums.x_status", SourceColumnRef: "data.tables.x.columns.status"}}}},
+				entities:   map[string]*entityInfo{"data.entities.x": {OwnerModule: "platform.registry.modules.x", Primary: "data.tables.x", Fields: []entityFieldInfo{{Name: "Status", JSONName: "status", Type: "data.enums.x.enums.x_status", SourceColumnRef: "data.tables.x.columns.status"}}}},
 			}
 			c.checkLifecycleDoc(doc, rel, schema, stepIDs, refsFromActionSteps(actionSteps), map[string]map[string]bool{})
 			if !strings.Contains(strings.Join(c.errs, "\n"), tc.want) {
@@ -1202,7 +1202,7 @@ func TestCheckLifecycleRequires(t *testing.T) {
 	}
 	valid := `id: cap.lifecycles.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1234,7 +1234,7 @@ transitions:
 			root:       root,
 			errCodeSet: map[string]bool{"COMMON_INTERNAL": true},
 			enumValues: map[string]map[string]bool{"data.enums.x.enums.x_status": {"pending": true, "active": true}},
-			entities: map[string]*entityInfo{"data.entities.x": {OwnerModule: "x", Primary: "data.tables.x", Fields: []entityFieldInfo{{
+			entities: map[string]*entityInfo{"data.entities.x": {OwnerModule: "platform.registry.modules.x", Primary: "data.tables.x", Fields: []entityFieldInfo{{
 				Name: "Status", JSONName: "status", Type: "data.enums.x.enums.x_status", SourceColumnRef: "data.tables.x.columns.status",
 			}}}},
 		}
@@ -1272,7 +1272,7 @@ func TestCheckLifecycleImplementedByAnchor(t *testing.T) {
 	actionSteps := map[string][]string{"cap.lifecycles.x.create": {"cap.services.x.services.create.steps.create"}}
 	body := `id: cap.lifecycles.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1297,7 +1297,7 @@ create:
 			root:       root,
 			errCodeSet: map[string]bool{},
 			enumValues: map[string]map[string]bool{"data.enums.x.enums.x_status": {"active": true}},
-			entities: map[string]*entityInfo{"data.entities.x": {OwnerModule: "x", Primary: "data.tables.x", Fields: []entityFieldInfo{{
+			entities: map[string]*entityInfo{"data.entities.x": {OwnerModule: "platform.registry.modules.x", Primary: "data.tables.x", Fields: []entityFieldInfo{{
 				Name: "Status", JSONName: "status", Type: "data.enums.x.enums.x_status", SourceColumnRef: "data.tables.x.columns.status",
 			}}}},
 		}
@@ -1401,7 +1401,7 @@ func TestLifecycleDimensionConflict(t *testing.T) {
 	body := func(id, summary string) string {
 		return `id: ` + id + `
 summary: "` + summary + `"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not: []
@@ -1420,7 +1420,7 @@ subjects:
 		root:       root,
 		errCodeSet: map[string]bool{},
 		enumValues: map[string]map[string]bool{"data.enums.account.enums.account_status": {"active": true}},
-		entities: map[string]*entityInfo{"data.entities.account": {OwnerModule: "account", Primary: "data.tables.account", Fields: []entityFieldInfo{{
+		entities: map[string]*entityInfo{"data.entities.account": {OwnerModule: "platform.registry.modules.account", Primary: "data.tables.account", Fields: []entityFieldInfo{{
 			Name: "Status", JSONName: "status", Type: "data.enums.account.enums.account_status", SourceColumnRef: "data.tables.account.columns.status",
 		}}}},
 	}
@@ -1456,7 +1456,7 @@ func TestCheckEventPayloadRef(t *testing.T) {
 	rel := "contracts/capabilities/events/x.yaml"
 	valid := `id: cap.events.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1479,14 +1479,14 @@ topics:
 		entities:       map[string]*entityInfo{"data.entities.account": {}},
 		methodTypeDefs: map[string]map[string]any{"AuthResult": {}},
 	}
-	c.checkEventsDoc(schema, map[string]serviceMeta{"cap.services.x.services.create": {module: "x"}}, map[string]bool{"cap.services.x.services.create.steps.emit": true})
+	c.checkEventsDoc(schema, map[string]serviceMeta{"cap.services.x.services.create": {module: "platform.registry.modules.x"}}, map[string]bool{"cap.services.x.services.create.steps.emit": true})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid ref reported: %v", c.errs)
 	}
 
 	writeCapFile(t, root, rel, strings.Replace(valid, "data.entities.account", "data.entities.missing", 1))
 	c.errs = nil
-	c.checkEventsDoc(schema, map[string]serviceMeta{"cap.services.x.services.create": {module: "x"}}, map[string]bool{"cap.services.x.services.create.steps.emit": true})
+	c.checkEventsDoc(schema, map[string]serviceMeta{"cap.services.x.services.create": {module: "platform.registry.modules.x"}}, map[string]bool{"cap.services.x.services.create.steps.emit": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[service-ref]") {
 		t.Fatalf("unknown ref not reported: %v", c.errs)
 	}
@@ -1498,7 +1498,7 @@ func TestCheckEventsDoc(t *testing.T) {
 	rel := "contracts/capabilities/events/x.yaml"
 	valid := `id: cap.events.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1518,8 +1518,8 @@ topics:
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
-		"cap.services.x.services.emit": {module: "x"},
-		"cap.services.x.services.get":  {module: "x"},
+		"cap.services.x.services.emit": {module: "platform.registry.modules.x"},
+		"cap.services.x.services.get":  {module: "platform.registry.modules.x"},
 	}
 	serviceIDs := map[string]bool{"cap.services.x.services.emit.steps.emit": true}
 	c := &Checker{root: root}
@@ -1534,7 +1534,7 @@ topics:
 	writeCapFile(t, root, rel, strings.Replace(valid, "cap.services.x.services.get", "cap.services.y.services.get", 1))
 	c.errs = nil
 	yServices := map[string]serviceMeta{
-		"cap.services.x.services.emit": {module: "x"},
+		"cap.services.x.services.emit": {module: "platform.registry.modules.x"},
 		"cap.services.y.services.get":  {module: "y"},
 	}
 	c.checkEventsDoc(schema, yServices, serviceIDs)
@@ -1563,7 +1563,7 @@ func TestCheckEventSubscribePayload(t *testing.T) {
 	rel := "contracts/capabilities/events/x.yaml"
 	valid := `id: cap.events.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1586,14 +1586,14 @@ topics:
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
-		"cap.services.x.services.emit": {module: "x"},
+		"cap.services.x.services.emit": {module: "platform.registry.modules.x"},
 		"cap.services.x.services.get": {
-			module: "x", params: map[string]bool{"ctx": true, "id": true},
+			module: "platform.registry.modules.x", params: map[string]bool{"ctx": true, "id": true},
 			requiredParams: map[string]bool{"id": true},
 			paramDecls:     map[string]string{"id": "_types.basics.integer"},
 		},
 		"cap.services.x.services.get2": {
-			module: "x", params: map[string]bool{"ctx": true, "id": true},
+			module: "platform.registry.modules.x", params: map[string]bool{"ctx": true, "id": true},
 			requiredParams: map[string]bool{"id": true},
 			paramDecls:     map[string]string{"id": "_types.basics.integer"},
 		},
@@ -1606,7 +1606,7 @@ topics:
 	}
 
 	services["cap.services.x.services.get"] = serviceMeta{
-		module: "x", params: map[string]bool{"ctx": true, "missing": true},
+		module: "platform.registry.modules.x", params: map[string]bool{"ctx": true, "missing": true},
 		requiredParams: map[string]bool{"missing": true},
 		paramDecls:     map[string]string{"missing": "_types.basics.string"},
 	}
@@ -1623,7 +1623,7 @@ func TestCheckEventSubscribeEntityPayload(t *testing.T) {
 	rel := "contracts/capabilities/events/x.yaml"
 	writeCapFile(t, root, rel, `id: cap.events.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1641,9 +1641,9 @@ topics:
         service: cap.services.x.services.get
 `)
 	services := map[string]serviceMeta{
-		"cap.services.x.services.emit": {module: "x"},
+		"cap.services.x.services.emit": {module: "platform.registry.modules.x"},
 		"cap.services.x.services.get": {
-			module: "x", params: map[string]bool{"ctx": true, "account": true},
+			module: "platform.registry.modules.x", params: map[string]bool{"ctx": true, "account": true},
 			requiredParams: map[string]bool{"account": true},
 			paramDecls:     map[string]string{"account": "data.entities.account"},
 		},
@@ -1661,7 +1661,7 @@ func TestCheckEventsDispatch(t *testing.T) {
 	rel := "contracts/capabilities/events/x.yaml"
 	valid := `id: cap.events.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1677,11 +1677,11 @@ dispatches:
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
 		"cap.services.x.services.send": {
-			module: "x", params: map[string]bool{"ctx": true, "order_id": true},
+			module: "platform.registry.modules.x", params: map[string]bool{"ctx": true, "order_id": true},
 			requiredParams: map[string]bool{"order_id": true},
 			paramDecls:     map[string]string{"order_id": "_types.basics.integer"},
 		},
-		"cap.services.x.services.issue": {module: "x"},
+		"cap.services.x.services.issue": {module: "platform.registry.modules.x"},
 	}
 	c := &Checker{root: root}
 	async := c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true})
@@ -1698,7 +1698,7 @@ dispatches:
 
 	c.errs = nil
 	services["cap.services.x.services.send"] = serviceMeta{
-		module: "x", params: map[string]bool{"ctx": true, "order_id": true, "extra": true},
+		module: "platform.registry.modules.x", params: map[string]bool{"ctx": true, "order_id": true, "extra": true},
 		requiredParams: map[string]bool{"order_id": true, "extra": true},
 		paramDecls:     map[string]string{"order_id": "_types.basics.integer", "extra": "_types.basics.string"},
 	}
@@ -1750,7 +1750,7 @@ func TestCheckEventsFileShape(t *testing.T) {
 	rel := "contracts/capabilities/events/x.yaml"
 	valid := `id: cap.events.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1768,7 +1768,7 @@ topics:
         service: cap.services.x.services.get
 `
 	writeCapFile(t, root, rel, valid)
-	services := map[string]serviceMeta{"cap.services.x.services.get": {module: "x"}}
+	services := map[string]serviceMeta{"cap.services.x.services.get": {module: "platform.registry.modules.x"}}
 	serviceIDs := map[string]bool{"cap.services.x.services.get.steps.emit": true}
 	c := &Checker{root: root}
 	c.checkEventsDoc(schema, services, serviceIDs)
@@ -1778,7 +1778,7 @@ topics:
 
 	writeCapFile(t, root, rel, `id: cap.events.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1791,7 +1791,7 @@ do_not: []
 
 	writeCapFile(t, root, rel, `id: cap.events.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1818,7 +1818,7 @@ crons:
 
 	writeCapFile(t, root, rel, `id: cap.events.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1844,7 +1844,7 @@ func TestCheckEventsCronSchedule(t *testing.T) {
 	rel := "contracts/capabilities/events/x.yaml"
 	valid := `id: cap.events.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1856,7 +1856,7 @@ crons:
     overlap: forbid
 `
 	writeCapFile(t, root, rel, valid)
-	services := map[string]serviceMeta{"cap.services.x.services.get": {module: "x"}}
+	services := map[string]serviceMeta{"cap.services.x.services.get": {module: "platform.registry.modules.x"}}
 	c := &Checker{root: root}
 	c.checkEventsDoc(schema, services, map[string]bool{})
 	if len(c.errs) != 0 {
@@ -1877,7 +1877,7 @@ func TestHTTPJobServiceBinding(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
 summary: "x"
-owner_module: "x"
+owner_module: "platform.registry.modules.x"
 schema_version: 1
 stability: "draft"
 do_not: []
@@ -1969,7 +1969,7 @@ func TestServiceDocConventions(t *testing.T) {
 	rel := "contracts/capabilities/services/x.yaml"
 	writeCapFile(t, root, rel, `id: cap.services.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -2218,7 +2218,7 @@ func TestServiceSchemaTemplate(t *testing.T) {
 	rel := "contracts/capabilities/services/x.yaml"
 	writeCapFile(t, root, rel, `id: cap.services.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -2269,7 +2269,7 @@ func TestServiceSchemaKeyOrder(t *testing.T) {
 	rel := "contracts/capabilities/services/x.yaml"
 	writeCapFile(t, root, rel, `id: cap.services.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -2997,7 +2997,7 @@ func TestHTTPOperationFieldOrder(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -3255,7 +3255,7 @@ func TestHTTPDuplicateServiceBinding(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -3647,7 +3647,7 @@ func TestLifecycleGateValues(t *testing.T) {
 	rel := "contracts/capabilities/lifecycles/x.yaml"
 	writeCapFile(t, root, rel, `id: cap.lifecycles.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []

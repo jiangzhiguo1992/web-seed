@@ -26,8 +26,8 @@ func moduleRegistry(t *testing.T, root, body string) {
 func TestActiveClientsExcludePlanned(t *testing.T) {
 	root := t.TempDir()
 	clientsFixture(t, root, `clients:
-  admin: { modules: [ account ] }
-  user: { status: planned, modules: [ account ] }
+  admin: { modules: [ platform.registry.modules.account ] }
+  user: { status: planned, modules: [ platform.registry.modules.account ] }
 `, `apps: { }`)
 	c := &Checker{root: root}
 	active := c.activeClients()
@@ -39,11 +39,11 @@ func TestActiveClientsExcludePlanned(t *testing.T) {
 func TestClientModuleBindingSymmetry(t *testing.T) {
 	root := t.TempDir()
 	clientsFixture(t, root, `clients:
-  admin: { modules: [ account ] }
+  admin: { modules: [ platform.registry.modules.account ] }
 `, `apps: { }`)
 	moduleRegistry(t, root, `  account:
     summary: "x"
-    clients: [ admin ]
+    clients: [ platform.registry.clients.admin ]
 `)
 	c := &Checker{root: root}
 	c.checkClientModules()
@@ -55,15 +55,15 @@ func TestClientModuleBindingSymmetry(t *testing.T) {
 func TestClientModuleBindingUnknownModule(t *testing.T) {
 	root := t.TempDir()
 	clientsFixture(t, root, `clients:
-  admin: { modules: [ ghost ] }
+  admin: { modules: [ platform.registry.modules.ghost ] }
 `, `apps: { }`)
 	moduleRegistry(t, root, `  account:
     summary: "x"
-    clients: [ admin ]
+    clients: [ platform.registry.clients.admin ]
 `)
 	c := &Checker{root: root}
 	c.checkClientModules()
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[client-module-binding]") || !strings.Contains(got, "client admin references unknown module ghost") {
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[client-module-binding]") || !strings.Contains(got, "client admin references unknown module platform.registry.modules.ghost") {
 		t.Fatalf("unknown module not reported: %v", c.errs)
 	}
 }
@@ -71,7 +71,7 @@ func TestClientModuleBindingUnknownModule(t *testing.T) {
 func TestClientModuleBindingModuleMissingClient(t *testing.T) {
 	root := t.TempDir()
 	clientsFixture(t, root, `clients:
-  admin: { modules: [ account ] }
+  admin: { modules: [ platform.registry.modules.account ] }
 `, `apps: { }`)
 	moduleRegistry(t, root, `  account:
     summary: "x"
@@ -91,7 +91,7 @@ func TestClientModuleBindingClientMissingModule(t *testing.T) {
 `, `apps: { }`)
 	moduleRegistry(t, root, `  account:
     summary: "x"
-    clients: [ admin ]
+    clients: [ platform.registry.clients.admin ]
 `)
 	c := &Checker{root: root}
 	c.checkClientModules()
@@ -107,7 +107,7 @@ func TestClientModuleBindingUnknownClient(t *testing.T) {
 `, `apps: { }`)
 	moduleRegistry(t, root, `  account:
     summary: "x"
-    clients: [ ghost ]
+    clients: [ platform.registry.clients.ghost ]
 `)
 	c := &Checker{root: root}
 	c.checkClientModules()

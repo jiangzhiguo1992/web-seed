@@ -2,7 +2,7 @@
 
 id: data.entities.auth_pwd
 summary: "密码认证数据实体"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
@@ -69,6 +69,6 @@ fields:
 validation:
   - id: lock_consistency
     expr: "LockedUntil == nil || FailedLoginCount > 0"
-    on_violation: platform.errors.auth.AUTH_LOCKED
+    on_violation: platform.errors.account.AUTH_LOCKED
     used_by:
       - cap.services.auth.services.login.steps.check

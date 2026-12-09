@@ -2,7 +2,7 @@
 
 id: data.entities.unit
 summary: "计量单位实体"
-owner_module: system
+owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
@@ -30,7 +30,7 @@ model:
 
 fields:
   - id: Status
-    type: data.enums.system.enums.unit_status
+    type: data.enums.common.enums.unit_status
     json_name: status
     description: "单位状态"
     source: { column: data.tables.unit.columns.status }

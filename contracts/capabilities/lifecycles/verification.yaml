@@ -2,7 +2,7 @@
 
 id: cap.lifecycles.verification
 summary: "验证体生命周期"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
@@ -24,7 +24,7 @@ create:
     - lifecycle: cap.lifecycles.account
       states: [ pending, active ]
       rules: [ feature.flows.auth.rules.verification_account_active ]
-      on_violation: platform.errors.auth.AUTH_VERIFICATION_INVALID
+      on_violation: platform.errors.account.AUTH_VERIFICATION_INVALID
   implemented_by:
     - cap.services.verification.services.send.steps.create
 transitions:
@@ -36,7 +36,7 @@ transitions:
       - lifecycle: cap.lifecycles.account
         states: [ pending, active ]
         rules: [ feature.flows.auth.rules.verification_account_active ]
-        on_violation: platform.errors.auth.AUTH_VERIFICATION_INVALID
+        on_violation: platform.errors.account.AUTH_VERIFICATION_INVALID
     implemented_by:
       - cap.services.verification.services.send.steps.mark_sent
   - id: consume
@@ -47,7 +47,7 @@ transitions:
       - lifecycle: cap.lifecycles.account
         states: [ pending, active ]
         rules: [ feature.flows.auth.rules.verification_account_active ]
-        on_violation: platform.errors.auth.AUTH_VERIFICATION_INVALID
+        on_violation: platform.errors.account.AUTH_VERIFICATION_INVALID
     implemented_by:
       - cap.services.verification.services.verify.steps.consume
   - id: expire
@@ -75,7 +75,7 @@ transitions:
       - lifecycle: cap.lifecycles.account
         states: [ pending, active ]
         rules: [ feature.flows.auth.rules.verification_account_active ]
-        on_violation: platform.errors.auth.AUTH_VERIFICATION_INVALID
+        on_violation: platform.errors.account.AUTH_VERIFICATION_INVALID
     implemented_by:
       - cap.services.verification.services.send.steps.mark_failed
 

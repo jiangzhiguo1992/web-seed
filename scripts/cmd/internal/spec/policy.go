@@ -22,7 +22,7 @@ type WireErrorCode struct {
 
 // ErrorCodePolicy 是 platform.http_conventions.error_codes 的解析结果。
 type ErrorCodePolicy struct {
-	Ranges           map[string][2]int
+	Ranges           map[string][][2]int
 	MappingRules     map[int]string
 	Codes            map[string]WireErrorCode
 	InternalFallback string
@@ -70,7 +70,10 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 			ServerError []int `yaml:"server_error"`
 		} `yaml:"status_codes"`
 		ErrorCodes *struct {
-			Ranges       map[string][]int `yaml:"ranges"`
+			Ranges map[string][]struct {
+				Min int `yaml:"min"`
+				Max int `yaml:"max"`
+			} `yaml:"ranges"`
 			MappingRules []struct {
 				Status int    `yaml:"status"`
 				When   string `yaml:"when"`
@@ -140,20 +143,21 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 	if doc.ErrorCodes != nil {
 		policy.HasErrorCodes = true
 		policy.ErrorCodes = ErrorCodePolicy{
-			Ranges:           map[string][2]int{},
+			Ranges:           map[string][][2]int{},
 			MappingRules:     map[int]string{},
 			Codes:            map[string]WireErrorCode{},
 			InternalFallback: doc.ErrorCodes.InternalFallback,
 		}
 		for domain, raw := range doc.ErrorCodes.Ranges {
-			if len(raw) != 2 {
-				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.ranges.%s must be [min, max]", path, domain)
+			if len(raw) == 0 {
+				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.ranges.%s must declare at least one interval", path, domain)
 			}
-			min, max := raw[0], raw[1]
-			if min <= doc.Envelope.SuccessCode || max < min {
-				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.ranges.%s must be increasing integers above success code %d", path, domain, doc.Envelope.SuccessCode)
+			for _, interval := range raw {
+				if interval.Min <= doc.Envelope.SuccessCode || interval.Max < interval.Min {
+					return HTTPPolicy{}, fmt.Errorf("%s: error_codes.ranges.%s must be increasing intervals above success code %d", path, domain, doc.Envelope.SuccessCode)
+				}
+				policy.ErrorCodes.Ranges[domain] = append(policy.ErrorCodes.Ranges[domain], [2]int{interval.Min, interval.Max})
 			}
-			policy.ErrorCodes.Ranges[domain] = [2]int{min, max}
 		}
 		for _, rule := range doc.ErrorCodes.MappingRules {
 			if rule.Status < 100 || rule.Status > 599 {

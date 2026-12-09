@@ -172,7 +172,7 @@ scenarios:
         unchanged: strict
 
   - id: create_dictionary_dictionary_code_taken
-    summary: "CreateDictionary 反向 platform.errors.dictionary.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
+    summary: "CreateDictionary 反向 platform.errors.common.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.queries.create_dictionary
     given:
@@ -192,7 +192,7 @@ scenarios:
       extra: null
       status: 0
     expect:
-      error: platform.errors.dictionary.DICTIONARY_CODE_TAKEN
+      error: platform.errors.common.DICTIONARY_CODE_TAKEN
       db:
         added: { }
         changed: { }
@@ -200,7 +200,7 @@ scenarios:
         unchanged: strict
 
   - id: create_dictionary_dictionary_parent_invalid
-    summary: "CreateDictionary 反向 platform.errors.dictionary.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
+    summary: "CreateDictionary 反向 platform.errors.common.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.queries.create_dictionary
     given:
@@ -220,7 +220,7 @@ scenarios:
       extra: null
       status: 0
     expect:
-      error: platform.errors.dictionary.DICTIONARY_PARENT_INVALID
+      error: platform.errors.common.DICTIONARY_PARENT_INVALID
       db:
         added: { }
         changed: { }
@@ -228,7 +228,7 @@ scenarios:
         unchanged: strict
 
   - id: create_dictionary_dictionary_invalid
-    summary: "CreateDictionary 反向 platform.errors.dictionary.DICTIONARY_INVALID（结构性；runner 待实现）"
+    summary: "CreateDictionary 反向 platform.errors.common.DICTIONARY_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.queries.create_dictionary
     given:
@@ -248,7 +248,7 @@ scenarios:
       extra: null
       status: 0
     expect:
-      error: platform.errors.dictionary.DICTIONARY_INVALID
+      error: platform.errors.common.DICTIONARY_INVALID
       db:
         added: { }
         changed: { }
@@ -285,7 +285,7 @@ scenarios:
         unchanged: strict
 
   - id: update_dictionary_dictionary_invalid
-    summary: "UpdateDictionary 反向 platform.errors.dictionary.DICTIONARY_INVALID（结构性；runner 待实现）"
+    summary: "UpdateDictionary 反向 platform.errors.common.DICTIONARY_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.queries.update_dictionary
     given:
@@ -302,7 +302,7 @@ scenarios:
       remark: null
       extra: null
     expect:
-      error: platform.errors.dictionary.DICTIONARY_INVALID
+      error: platform.errors.common.DICTIONARY_INVALID
       db:
         added: { }
         changed: { }
@@ -335,7 +335,7 @@ scenarios:
         unchanged: strict
 
   - id: set_dictionary_status_dictionary_illegal_transition
-    summary: "SetDictionaryStatus 反向 platform.errors.dictionary.DICTIONARY_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    summary: "SetDictionaryStatus 反向 platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.queries.set_dictionary_status
     given:
@@ -348,7 +348,7 @@ scenarios:
       id: 1001
       status: 0
     expect:
-      error: platform.errors.dictionary.DICTIONARY_ILLEGAL_TRANSITION
+      error: platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION
       db:
         added: { }
         changed: { }
@@ -381,7 +381,7 @@ scenarios:
         unchanged: strict
 
   - id: soft_delete_dictionary_dictionary_has_children
-    summary: "SoftDeleteDictionary 反向 platform.errors.dictionary.DICTIONARY_HAS_CHILDREN（结构性；runner 待实现）"
+    summary: "SoftDeleteDictionary 反向 platform.errors.common.DICTIONARY_HAS_CHILDREN（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.queries.soft_delete_dictionary
     given:
@@ -395,7 +395,7 @@ scenarios:
       id: 1001
       status: 2
     expect:
-      error: platform.errors.dictionary.DICTIONARY_HAS_CHILDREN
+      error: platform.errors.common.DICTIONARY_HAS_CHILDREN
       db:
         added: { }
         changed: { }
@@ -429,7 +429,7 @@ scenarios:
         unchanged: strict
 
   - id: move_dictionary_dictionary_parent_invalid
-    summary: "MoveDictionary 反向 platform.errors.dictionary.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
+    summary: "MoveDictionary 反向 platform.errors.common.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.queries.move_dictionary
     given:
@@ -442,7 +442,7 @@ scenarios:
       id: 1001
       parent_id: 9999
     expect:
-      error: platform.errors.dictionary.DICTIONARY_PARENT_INVALID
+      error: platform.errors.common.DICTIONARY_PARENT_INVALID
       db:
         added: { }
         changed: { }
@@ -473,7 +473,7 @@ scenarios:
         unchanged: strict
 
   - id: bulk_create_dictionaries_dictionary_code_taken
-    summary: "BulkCreateDictionaries 反向 platform.errors.dictionary.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
+    summary: "BulkCreateDictionaries 反向 platform.errors.common.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.queries.bulk_create_dictionaries
     given:
@@ -486,7 +486,7 @@ scenarios:
       items:
         - { parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     expect:
-      error: platform.errors.dictionary.DICTIONARY_CODE_TAKEN
+      error: platform.errors.common.DICTIONARY_CODE_TAKEN
       db:
         added: { }
         changed: { }
@@ -494,7 +494,7 @@ scenarios:
         unchanged: strict
 
   - id: bulk_create_dictionaries_dictionary_parent_invalid
-    summary: "BulkCreateDictionaries 反向 platform.errors.dictionary.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
+    summary: "BulkCreateDictionaries 反向 platform.errors.common.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.queries.bulk_create_dictionaries
     given:
@@ -507,7 +507,7 @@ scenarios:
       items:
         - { parent_id: 9999, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     expect:
-      error: platform.errors.dictionary.DICTIONARY_PARENT_INVALID
+      error: platform.errors.common.DICTIONARY_PARENT_INVALID
       db:
         added: { }
         changed: { }
@@ -515,7 +515,7 @@ scenarios:
         unchanged: strict
 
   - id: bulk_create_dictionaries_dictionary_invalid
-    summary: "BulkCreateDictionaries 反向 platform.errors.dictionary.DICTIONARY_INVALID（结构性；runner 待实现）"
+    summary: "BulkCreateDictionaries 反向 platform.errors.common.DICTIONARY_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.queries.bulk_create_dictionaries
     given:
@@ -528,7 +528,7 @@ scenarios:
       items:
         - { parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     expect:
-      error: platform.errors.dictionary.DICTIONARY_INVALID
+      error: platform.errors.common.DICTIONARY_INVALID
       db:
         added: { }
         changed: { }

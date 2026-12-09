@@ -1,7 +1,24 @@
 // clients.go 校验 platform.registry.clients 注册表及其与 routes/pages 的绑定。
 package check
 
-import "path/filepath"
+import (
+	"path/filepath"
+	"strings"
+)
+
+const clientRefPrefix = "platform.registry.clients."
+
+// clientName 拆 platform.registry.clients.<name>；只接受全路径 ID。
+func clientName(ref string) (string, bool) {
+	name, ok := strings.CutPrefix(ref, clientRefPrefix)
+	if !ok || name == "" || strings.Contains(name, ".") {
+		return "", false
+	}
+	return name, true
+}
+
+// clientRef 生成 client 全路径 ID。
+func clientRef(name string) string { return clientRefPrefix + name }
 
 // clientInfo 是 platform.registry.clients 中的一个终端。
 type clientInfo struct {
@@ -61,7 +78,12 @@ func (c *Checker) checkClientModules() {
 	for name, raw := range asMapValue(doc["modules"]) {
 		item, _ := asMap(raw)
 		set := map[string]bool{}
-		for _, client := range stringList(item["clients"]) {
+		for _, ref := range stringList(item["clients"]) {
+			client, ok := clientName(ref)
+			if !ok {
+				c.rulef("client-module-binding", "%s: module %s client %s must be a full platform.registry.clients.<name> ID", modulesRel, name, ref)
+				continue
+			}
 			set[client] = true
 		}
 		moduleClients[name] = set
@@ -69,10 +91,15 @@ func (c *Checker) checkClientModules() {
 	clients := c.loadClients()
 	for _, clientName := range sortedKeysOf(clients) {
 		client := clients[clientName]
-		for _, module := range client.Modules {
+		for _, ref := range client.Modules {
+			module, ok := moduleName(ref)
+			if !ok {
+				c.rulef("client-module-binding", "%s: client %s module %s must be a full platform.registry.modules.<name> ID", clientsRel, clientName, ref)
+				continue
+			}
 			target, ok := moduleClients[module]
 			if !ok {
-				c.rulef("client-module-binding", "%s: client %s references unknown module %s", clientsRel, clientName, module)
+				c.rulef("client-module-binding", "%s: client %s references unknown module %s", clientsRel, clientName, ref)
 				continue
 			}
 			if !target[clientName] {
@@ -87,7 +114,7 @@ func (c *Checker) checkClientModules() {
 				c.rulef("client-module-binding", "%s: module %s references unknown client %s", modulesRel, module, client)
 				continue
 			}
-			if !containsString(info.Modules, module) {
+			if !containsString(info.Modules, moduleRef(module)) {
 				c.rulef("client-module-binding", "%s: client %s must list module %s in modules", clientsRel, client, module)
 			}
 		}
@@ -111,10 +138,15 @@ func (c *Checker) checkClientBindings() {
 	}
 	pageClients := map[string]bool{}
 	for pageID, page := range c.pages {
-		for _, client := range page.Clients {
+		for _, ref := range page.Clients {
+			client, ok := clientName(ref)
+			if !ok {
+				c.rulef("client-binding", "%s: info.clients %s must be a full platform.registry.clients.<name> ID", pageID, ref)
+				continue
+			}
 			pageClients[client] = true
 			if !active[client] {
-				c.rulef("client-binding", "%s: info.clients %s is not an active platform client", pageID, client)
+				c.rulef("client-binding", "%s: info.clients %s is not an active platform client", pageID, ref)
 			}
 		}
 	}

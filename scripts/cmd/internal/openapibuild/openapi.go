@@ -127,7 +127,8 @@ func Build(root string) (map[string][]byte, error) {
 		if app.Client == "" {
 			return nil, fmt.Errorf("app %s: client required for api apps", appName)
 		}
-		if !containsString(policy.Clients, app.Client) {
+		client := strings.TrimPrefix(app.Client, "platform.registry.clients.")
+		if !containsString(policy.Clients, client) {
 			return nil, fmt.Errorf("app %s: client %q is not declared in platform.registry.clients", appName, app.Client)
 		}
 		if app.TimeoutMS <= 0 {

@@ -2,7 +2,7 @@
 
 id: data.entities.attachment
 summary: "附件实体"
-owner_module: system
+owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
@@ -28,7 +28,7 @@ model:
 
 fields:
   - id: Status
-    type: data.enums.system.enums.attachment_status
+    type: data.enums.common.enums.attachment_status
     json_name: status
     description: "附件状态"
     source: { column: data.tables.attachment.columns.status }
@@ -79,7 +79,7 @@ fields:
     source: { column: data.tables.attachment.columns.sha256 }
 
   - id: Visibility
-    type: data.enums.system.enums.attachment_visibility
+    type: data.enums.common.enums.attachment_visibility
     json_name: visibility
     description: "访问级别"
     source: { column: data.tables.attachment.columns.visibility }

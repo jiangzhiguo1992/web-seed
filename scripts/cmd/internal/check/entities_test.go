@@ -615,8 +615,8 @@ func TestEntityValidationUsedBy(t *testing.T) {
 func TestColumnsReturnShape(t *testing.T) {
 	c := &Checker{tableColumns: map[string]map[string]columnMeta{
 		"data.tables.x": {"id": {typ: "integer", primaryKey: true}},
-	}, tableOwners: map[string]string{"data.tables.x": "x"}}
-	q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "x", Targets: []string{"data.tables.x"},
+	}, tableOwners: map[string]string{"data.tables.x": "platform.registry.modules.x"}}
+	q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "platform.registry.modules.x", Targets: []string{"data.tables.x"},
 		Returns: []queryReturn{{Name: "row", Kind: "columns"}, {Name: "err", Kind: "error"}}}
 	c.checkQueryReturns(q)
 	if !strings.Contains(entityErrs(c), "kind=columns requires columns") {
@@ -734,7 +734,7 @@ func TestQueryEntityAndColumnsSensitivity(t *testing.T) {
 		return f
 	}()
 	e := &entityInfo{
-		ID: "data.entities.account", OwnerModule: "account",
+		ID: "data.entities.account", OwnerModule: "platform.registry.modules.account",
 		Tables: []string{"data.tables.account"}, Primary: "data.tables.account",
 		Fields: []entityFieldInfo{
 			scalarField("ID", "string", "data.tables.account", "id"),
@@ -747,11 +747,11 @@ func TestQueryEntityAndColumnsSensitivity(t *testing.T) {
 			"id": {typ: "string", primaryKey: true}, "nickname": {typ: "string"},
 			"secret": {typ: "string", sensitivity: sensitivitySecret},
 		}},
-		tableOwners: map[string]string{"data.tables.account": "account"},
+		tableOwners: map[string]string{"data.tables.account": "platform.registry.modules.account"},
 		entities:    map[string]*entityInfo{"data.entities.account": e},
 	}
 	q := &queryInfo{
-		ID: "data.queries.account.queries.get", File: "account.yaml", OwnerModule: "other",
+		ID: "data.queries.account.queries.get", File: "account.yaml", OwnerModule: "platform.registry.modules.other",
 		Targets: []string{"data.tables.account"},
 		Returns: []queryReturn{{Name: "account", Kind: "entity", Entity: "data.entities.account"}, {Name: "err", Kind: "error"}},
 	}
@@ -768,7 +768,7 @@ func TestQueryEntityAndColumnsSensitivity(t *testing.T) {
 
 	c.errs = nil
 	q = &queryInfo{
-		ID: "data.queries.account.queries.cols", File: "account.yaml", OwnerModule: "other",
+		ID: "data.queries.account.queries.cols", File: "account.yaml", OwnerModule: "platform.registry.modules.other",
 		Targets: []string{"data.tables.account"},
 		Returns: []queryReturn{{Name: "row", Kind: "columns", Columns: []string{"data.tables.account.columns.secret"}}, {Name: "err", Kind: "error"}},
 	}
@@ -778,7 +778,7 @@ func TestQueryEntityAndColumnsSensitivity(t *testing.T) {
 	}
 
 	c.errs = nil
-	q.OwnerModule = "account"
+	q.OwnerModule = "platform.registry.modules.account"
 	c.checkQueryReturns(q)
 	if len(c.errs) != 0 {
 		t.Fatalf("same-module columns secret reported: %v", c.errs)
@@ -793,7 +793,7 @@ func TestColumnProjectionMultiTableQualified(t *testing.T) {
 		},
 		tableOwners: map[string]string{"data.tables.a": "x", "data.tables.b": "x"},
 	}
-	q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "x",
+	q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "platform.registry.modules.x",
 		Targets: []string{"data.tables.a", "data.tables.b"}}
 
 	c.checkColumnProjection("q", q, []string{
@@ -821,9 +821,9 @@ func TestQuerySecretParamScope(t *testing.T) {
 		tableColumns: map[string]map[string]columnMeta{
 			"data.tables.x": {"secret": {typ: "string", sensitivity: sensitivitySecret}},
 		},
-		tableOwners: map[string]string{"data.tables.x": "x"},
+		tableOwners: map[string]string{"data.tables.x": "platform.registry.modules.x"},
 	}
-	q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "other", Targets: []string{"data.tables.x"},
+	q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "platform.registry.modules.other", Targets: []string{"data.tables.x"},
 		Params: []queryParam{{Name: "secret", Type: "text", Column: "data.tables.x.columns.secret"}}}
 	c.checkQueryParamColumns(q)
 	if !strings.Contains(entityErrs(c), "param binds secret column") {
@@ -831,7 +831,7 @@ func TestQuerySecretParamScope(t *testing.T) {
 	}
 
 	c.errs = nil
-	q.OwnerModule = "x"
+	q.OwnerModule = "platform.registry.modules.x"
 	c.checkQueryParamColumns(q)
 	if len(c.errs) != 0 {
 		t.Fatalf("same-module secret param reported: %v", c.errs)
@@ -839,7 +839,7 @@ func TestQuerySecretParamScope(t *testing.T) {
 }
 
 func TestEntityComputedSecretSensitivity(t *testing.T) {
-	e := &entityInfo{ID: "data.entities.x", OwnerModule: "account", Tables: []string{"data.tables.x"}, Primary: "data.tables.x",
+	e := &entityInfo{ID: "data.entities.x", OwnerModule: "platform.registry.modules.account", Tables: []string{"data.tables.x"}, Primary: "data.tables.x",
 		Fields: []entityFieldInfo{
 			func() entityFieldInfo {
 				f := scalarField("ID", "string", "data.tables.x", "id")
@@ -851,7 +851,7 @@ func TestEntityComputedSecretSensitivity(t *testing.T) {
 	c := &Checker{tableColumns: map[string]map[string]columnMeta{
 		"data.tables.x": {"id": {typ: "string", primaryKey: true}},
 	}}
-	q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "other", Targets: []string{"data.tables.x"},
+	q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "platform.registry.modules.other", Targets: []string{"data.tables.x"},
 		Returns: []queryReturn{{Name: "x", Kind: "entity", Entity: "data.entities.x"}, {Name: "err", Kind: "error"}}}
 	c.checkEntitySecretProjection("q", q, e)
 	if !strings.Contains(entityErrs(c), "[query-sensitive-columns]") || !strings.Contains(entityErrs(c), "computed secret") {
@@ -859,7 +859,7 @@ func TestEntityComputedSecretSensitivity(t *testing.T) {
 	}
 
 	c.errs = nil
-	q.OwnerModule = "account"
+	q.OwnerModule = "platform.registry.modules.account"
 	c.checkEntitySecretProjection("q", q, e)
 	if len(c.errs) != 0 {
 		t.Fatalf("same-module computed secret reported: %v", c.errs)
@@ -892,7 +892,7 @@ func TestSecretEntityProjectionBoundary(t *testing.T) {
 		if len(secretRefs) == 0 {
 			t.Fatalf("%s: expected at least one secret field", id)
 		}
-		q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "other", Targets: append([]string(nil), e.Tables...)}
+		q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "platform.registry.modules.other", Targets: append([]string(nil), e.Tables...)}
 		c.errs = nil
 		c.checkEntitySecretProjection("q.returns[0]", q, e)
 		if strings.Contains(entityErrs(c), "[query-sensitive-columns]") {

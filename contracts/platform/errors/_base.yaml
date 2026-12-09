@@ -9,4 +9,3 @@ do_not:
 
 naming:
   pattern: "<DOMAIN>_<REASON>"
-  common_prefix: COMMON_

@@ -130,10 +130,13 @@ fields:
     description: "错误 code 与 HTTP 传输映射；错误身份与语义在 platform.errors"
     fields:
       - name: ranges
-        type: _types.structures.map<_types.structures.list<_types.basics.integer.32>>
+        type: _types.structures.map<_types.structures.list<_types.structures.object>>
         required: true
         key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-        description: "模块 → biz_code 区间；模块即 platform.errors 文件 stem"
+        description: "模块名 → biz_code 区间列表；模块即 platform.errors 文件 stem，一个模块可有多个不连续区间"
+        item_fields:
+          - { name: min, type: _types.basics.integer.32, required: true, min: 1, max: 9999, description: "区间下界（含）" }
+          - { name: max, type: _types.basics.integer.32, required: true, min: 1, max: 9999, description: "区间上界（含）" }
       - name: mapping_rules
         type: _types.structures.list<_types.structures.object>
         required: true

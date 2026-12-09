@@ -290,7 +290,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.auth.AUTH_EMAIL_INVALID",
+              "error": "platform.errors.account.AUTH_EMAIL_INVALID",
               "show": "field",
               "description": "邮箱格式不合法",
               "sources": [
@@ -299,7 +299,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.auth.AUTH_EMAIL_TAKEN",
+              "error": "platform.errors.account.AUTH_EMAIL_TAKEN",
               "show": "field",
               "description": "邮箱已被绑定",
               "sources": [
@@ -316,7 +316,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID",
+              "error": "platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID",
               "show": "field",
               "description": "验证目标格式不合法",
               "sources": [
@@ -423,7 +423,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.auth.AUTH_INVALID_CREDENTIALS",
+              "error": "platform.errors.account.AUTH_INVALID_CREDENTIALS",
               "show": "field",
               "description": "账号标识或凭据不正确",
               "sources": [
@@ -432,7 +432,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.auth.AUTH_USERNAME_TAKEN",
+              "error": "platform.errors.account.AUTH_USERNAME_TAKEN",
               "show": "field",
               "description": "登录名已被使用",
               "sources": [
@@ -440,7 +440,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.auth.AUTH_WEAK_PASSWORD",
+              "error": "platform.errors.account.AUTH_WEAK_PASSWORD",
               "show": "field",
               "description": "密码强度不足",
               "sources": [
@@ -458,7 +458,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID",
+              "error": "platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID",
               "show": "field",
               "description": "验证目标格式不合法",
               "sources": [
@@ -564,7 +564,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.auth.AUTH_PHONE_INVALID",
+              "error": "platform.errors.account.AUTH_PHONE_INVALID",
               "show": "field",
               "description": "手机号格式不合法",
               "sources": [
@@ -573,7 +573,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.auth.AUTH_PHONE_TAKEN",
+              "error": "platform.errors.account.AUTH_PHONE_TAKEN",
               "show": "field",
               "description": "手机号已被绑定",
               "sources": [
@@ -590,7 +590,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID",
+              "error": "platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID",
               "show": "field",
               "description": "验证目标格式不合法",
               "sources": [

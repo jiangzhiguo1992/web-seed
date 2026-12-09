@@ -19,13 +19,13 @@ const fieldSpecs: Record<string, { label: string; render: string; enum: string; 
   "items": { label: "当前页附件记录", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "original_name": { label: "上传时的原始文件名", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "size_bytes": { label: "文件字节大小", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "附件生命周期状态：上传中、可用、失败或已删除", render: "badge", enum: "data.enums.system.enums.attachment_status", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
-  "visibility": { label: "附件访问级别：私有或公开", render: "badge", enum: "data.enums.system.enums.attachment_visibility", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "附件生命周期状态：上传中、可用、失败或已删除", render: "badge", enum: "data.enums.common.enums.attachment_status", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
+  "visibility": { label: "附件访问级别：私有或公开", render: "badge", enum: "data.enums.common.enums.attachment_visibility", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
 }
 
 const enumLabels: Record<string, Record<string, string>> = {
-  "data.enums.system.enums.attachment_status": { "uploading": "上传中；对象尚未可用", "available": "可用；已完成上传", "deleted": "已软删；终态", "failure": "上传失败；需新建附件重新上传", },
-  "data.enums.system.enums.attachment_visibility": { "private": "私有；只能通过签名 URL 访问", "public": "公开；可直接访问", },
+  "data.enums.common.enums.attachment_status": { "uploading": "上传中；对象尚未可用", "available": "可用；已完成上传", "deleted": "已软删；终态", "failure": "上传失败；需新建附件重新上传", },
+  "data.enums.common.enums.attachment_visibility": { "private": "私有；只能通过签名 URL 访问", "public": "公开；可直接访问", },
 }
 
 const fieldControlWidgets: Record<string, string> = {
@@ -174,7 +174,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.attachment.ATTACHMENT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION",
               "show": "toast",
               "description": "当前状态不允许该操作",
               "sources": [
@@ -182,7 +182,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.attachment.ATTACHMENT_NOT_FOUND",
+              "error": "platform.errors.common.ATTACHMENT_NOT_FOUND",
               "show": "toast",
               "description": "附件不存在",
               "sources": [

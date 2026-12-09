@@ -257,7 +257,7 @@ func activeClients(root string) ([]string, error) {
 		if item.Status == "planned" {
 			continue
 		}
-		clients = append(clients, name)
+		clients = append(clients, "platform.registry.clients."+name)
 	}
 	sort.Strings(clients)
 	if len(clients) == 0 {

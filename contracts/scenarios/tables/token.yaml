@@ -186,7 +186,7 @@ scenarios:
         unchanged: strict
 
   - id: revoke_token_auth_token_invalid
-    summary: "RevokeToken 反向 platform.errors.auth.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
+    summary: "RevokeToken 反向 platform.errors.account.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.token.queries.revoke_token
     given:
@@ -201,7 +201,7 @@ scenarios:
       revoke_reason: 0
       replaced_by_id: 1001
     expect:
-      error: platform.errors.auth.AUTH_TOKEN_INVALID
+      error: platform.errors.account.AUTH_TOKEN_INVALID
       db:
         added: { }
         changed: { }

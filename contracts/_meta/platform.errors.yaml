@@ -22,7 +22,7 @@ fields:
   - name: owner_module
     type: _types.basics.string
     required: false
-    pattern: ^[a-z][a-z0-9_]*$
+    pattern: '^platform\.registry\.modules\.[a-z][a-z0-9_]*$'
     description: "写归属模块；必须在 platform.registry.modules；_base 不写"
   - name: schema_version
     type: _types.basics.integer.32
@@ -47,7 +47,6 @@ fields:
     description: "错误码命名约定；只在 _base.yaml"
     fields:
       - { name: pattern, type: _types.basics.string, soft: true, required: true, description: "错误码符号模板，例如 <DOMAIN>_<REASON>；脚本只校验 code 形状" }
-      - { name: common_prefix, type: _types.basics.string, required: true, description: "公共错误前缀" }
   - name: errors
     type: _types.structures.list<_types.structures.object>
     required: false
@@ -76,7 +75,6 @@ rules:
   - { id: error-file-registry, text: "非 _base 错误文件 stem 必须与 platform.registry.modules 一一对应，不能多也不能少", implemented_by: [ error-file-registry ] }
   - { id: error-owner-module, text: "每个非 _base 错误文件的 owner_module 必须在 platform.registry.modules 中登记", implemented_by: [ error-owner-module ] }
   - { id: error-entry-variant, text: "errors[].exposure 为 wire 时必须写 i18n 与 used_by，且禁止 log_level/message/maps_to；为 internal 时必须写 log_level/message/maps_to，且禁止 i18n/used_by", implemented_by: [ error-entry-variant ] }
-  - { id: error-naming, text: "common 的 wire errors[].id 必须以 naming.common_prefix 开头", implemented_by: [ error-naming ] }
   - { id: error-code-mapping, text: "wire 条目的全路径 ID 必须与 platform.http_conventions.error_codes.codes 一一对应；biz_code 全局唯一、大于 success_code 且落在所属模块区间；status 必须出现在 mapping_rules；ranges 的每个模块至少有一个 wire 错误；internal_fallback 必须指向 common 模块的 COMMON_* wire 错误", implemented_by: [ error-code-mapping ] }
   - { id: error-i18n-derivation, text: "wire 条目的 i18n 必须是 platform.i18n.<module>.<code 小写，首个 _ 换成 .，首段等于 module 时去掉>；internal 条目不引用 i18n", implemented_by: [ error-i18n-derivation ] }
   - { id: error-i18n-catalog, text: "wire 条目的 i18n 必须指向 platform.i18n 中存在的全路径条目，并覆盖全部 locale；internal 条目不引用 i18n", implemented_by: [ error-i18n-catalog ] }

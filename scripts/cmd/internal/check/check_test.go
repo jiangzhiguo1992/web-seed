@@ -1131,28 +1131,28 @@ func TestHTTPCapabilityWriteLayerRejected(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := `id: cap.protocols.http.x
-owner_module: x
+owner_module: platform.registry.modules.x
 persistence:
   tables: [ data.tables.x ]
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	c := &Checker{root: root, tableOwners: map[string]string{"data.tables.x": "x"}}
+	c := &Checker{root: root, tableOwners: map[string]string{"data.tables.x": "platform.registry.modules.x"}}
 	c.checkCapabilityWrites(map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "only cap.services may declare persistence/writes") {
 		t.Fatalf("http write layer not rejected: %v", c.errs)
 	}
 
 	body = `id: cap.protocols.http.x
-owner_module: x
+owner_module: platform.registry.modules.x
 writes:
   - data.queries.x.queries.q
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	c = &Checker{root: root, tableOwners: map[string]string{"data.tables.x": "x"}}
+	c = &Checker{root: root, tableOwners: map[string]string{"data.tables.x": "platform.registry.modules.x"}}
 	c.checkCapabilityWrites(map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "only cap.services may declare persistence/writes") {
 		t.Fatalf("http top-level writes not rejected: %v", c.errs)
@@ -1678,7 +1678,7 @@ func TestEnumItemIDRejected(t *testing.T) {
 	body := `
 id: data.enums.account
 summary: "x"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
@@ -1753,7 +1753,7 @@ func TestEnumCodeUnique(t *testing.T) {
 	body := `
 id: data.enums.account
 summary: "x"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
@@ -1788,7 +1788,7 @@ func TestEnumNewModuleFlow(t *testing.T) {
 	schema := copyMeta(t, root, "data.enums")
 	writeCapFile(t, root, "contracts/data/enums/notes.yaml", `id: data.enums.notes
 summary: "备注域枚举"
-owner_module: notes
+owner_module: platform.registry.modules.notes
 schema_version: 1
 stability: draft
 do_not:
@@ -1835,7 +1835,7 @@ func TestEnumCodeInt32Range(t *testing.T) {
 	body := `
 id: data.enums.account
 summary: "x"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
@@ -1888,7 +1888,7 @@ func TestEnumDoNotSpecific(t *testing.T) {
 	body := `
 id: data.enums.account
 summary: "x"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: stable
 do_not:
@@ -1956,7 +1956,7 @@ func TestEnumTypeNamesUnique(t *testing.T) {
 	body := `
 id: data.enums.account
 summary: "x"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
@@ -1985,7 +1985,7 @@ func TestEnumDuplicateName(t *testing.T) {
 	body := `
 id: data.enums.account
 summary: "x"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
@@ -2029,7 +2029,7 @@ func TestEnumUsedByMismatch(t *testing.T) {
 	body := `
 id: data.enums.account
 summary: "x"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
@@ -2174,7 +2174,7 @@ func TestEnumSummaryAndStability(t *testing.T) {
 	body := `# TODO
 id: data.enums.account
 summary: ""
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
@@ -4147,7 +4147,7 @@ func TestEnumOwnerModuleMatchesFile(t *testing.T) {
 	schema := copyMeta(t, root, "data.enums")
 	writeCapFile(t, root, "contracts/data/enums/notes.yaml", `id: data.enums.notes
 summary: "备注域枚举"
-owner_module: other
+owner_module: platform.registry.modules.other
 schema_version: 1
 stability: draft
 do_not:

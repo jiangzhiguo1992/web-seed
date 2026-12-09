@@ -143,14 +143,14 @@ func writeTable(t *testing.T, root, name, body string) {
 func TestLoadTableContract(t *testing.T) {
 	root := t.TempDir()
 	writeTable(t, root, "note", `id: data.tables.note
-owner_module: notes
+owner_module: platform.registry.modules.notes
 `)
 	owner, tableID, err := loadTableContract(root, tableSchemaForTest(), "note")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if owner != "notes" || tableID != "data.tables.note" {
-		t.Fatalf("owner/tableID = %q/%q, want notes/data.tables.note", owner, tableID)
+	if owner != "platform.registry.modules.notes" || tableID != "data.tables.note" {
+		t.Fatalf("owner/tableID = %q/%q, want platform.registry.modules.notes/data.tables.note", owner, tableID)
 	}
 
 	if _, _, err := loadTableContract(root, tableSchemaForTest(), "missing"); err == nil || !strings.Contains(err.Error(), "not found") {
@@ -264,7 +264,7 @@ stability: draft
 do_not: ["page"]
 info:
   name: scaffold
-  clients: [admin]
+  clients: [ platform.registry.clients.admin ]
   params: {}
   returns: {}
   routes:
@@ -427,7 +427,7 @@ stability: draft
 do_not: ["page"]
 info:
   name: scaffold
-  clients: [admin]
+  clients: [ platform.registry.clients.admin ]
   params: {}
   returns: {}
   routes:
@@ -484,7 +484,7 @@ actions:
 
 	service := `id: cap.services.scaffold
 summary: "脚手架服务"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not: ["service"]
@@ -545,7 +545,7 @@ services:
 
 	httpContract := `id: cap.protocols.http.scaffold
 summary: "脚手架 HTTP 接口"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
@@ -553,7 +553,7 @@ do_not:
 mount:
   api_version: v1
   path: /scaffold
-  clients: [ admin ]
+  clients: [ platform.registry.clients.admin ]
 paths:
   /admin:
     get:
@@ -836,16 +836,16 @@ func TestGenGraphWritesLifecycleAndCheckerAccepts(t *testing.T) {
 	if err := os.WriteFile(enumPath, []byte(updated), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	systemEnumPath := filepath.Join(tmp, "contracts/data/enums/system.yaml")
-	systemData, err := os.ReadFile(systemEnumPath)
+	attachmentEnumPath := filepath.Join(tmp, "contracts/data/enums/common.yaml")
+	attachmentData, err := os.ReadFile(attachmentEnumPath)
 	if err != nil {
 		t.Fatal(err)
 	}
 	staleAttachment := "    lifecycles:\n      - cap.lifecycles.attachment"
-	if !strings.Contains(string(systemData), staleAttachment) {
+	if !strings.Contains(string(attachmentData), staleAttachment) {
 		t.Fatalf("fixture anchor %q not found", staleAttachment)
 	}
-	if err := os.WriteFile(systemEnumPath, []byte(strings.Replace(string(systemData), staleAttachment, "    lifecycles: []", 1)), 0o644); err != nil {
+	if err := os.WriteFile(attachmentEnumPath, []byte(strings.Replace(string(attachmentData), staleAttachment, "    lifecycles: []", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -872,12 +872,12 @@ func TestGenGraphWritesLifecycleAndCheckerAccepts(t *testing.T) {
 			t.Fatalf("account enum lifecycle ref %q was not written back:\n%s", want, data)
 		}
 	}
-	systemData, err = os.ReadFile(systemEnumPath)
+	attachmentData, err = os.ReadFile(attachmentEnumPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(systemData), "    lifecycles:\n      - cap.lifecycles.attachment") {
-		t.Fatalf("system enum lifecycle ref was not written back:\n%s", systemData)
+	if !strings.Contains(string(attachmentData), "    lifecycles:\n      - cap.lifecycles.attachment") {
+		t.Fatalf("attachment enum lifecycle ref was not written back:\n%s", attachmentData)
 	}
 	if _, _, err := check.EnumRefs(tmp); err != nil {
 		t.Fatalf("checker rejected generated lifecycle refs: %v", err)

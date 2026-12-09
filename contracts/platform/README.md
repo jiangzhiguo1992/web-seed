@@ -61,7 +61,7 @@ platform/
 | `architecture/placement.yaml` | 代码落点：应用目录与目录级反向白名单 | tested（`placement-registry`） |
 | `quality/quality.yaml` | 覆盖率门槛、必测路径、CI jobs 与 gates | tested（`quality-refs` / `quality-ci`） |
 
-`platform/registry.yaml` 同时记录终端与模块；client 侧只记录身份、`status` 与 `modules` 归属，不再绑定 `project.yaml` 应用或 API client；应用拓扑由 `project.yaml` 独立维护，`routes` / `pages` / `protocol` 只引用 active client 名。
+`platform/registry.yaml` 同时记录终端与模块；client 侧只记录身份、`status` 与 `modules` 归属，不再绑定 `project.yaml` 应用或 API client；应用拓扑由 `project.yaml` 独立维护。client / module 引用统一使用 `platform.registry.clients.<name>` / `platform.registry.modules.<name>` 全路径；`feature.routes` 顶层键保留 client 名，`pages` / `protocol` / `project` 使用全路径。
 
 `clients.<client>.modules` 与 `modules.<module>.clients` 是同一张 client↔module 矩阵的两侧，必须双向一致；任一侧新增/删除引用都要同步另一侧，`contract-check` 报 `client-module-binding`。
 
@@ -87,14 +87,14 @@ platform/
 - `exposure: internal` 的条目是仅后端错误：必须有 `log_level`、`message`（英文开发者文案，不进入 i18n）与 `maps_to`；禁止 `i18n/used_by`，也禁止被 operation / flow / page / scenario 引用。
 - `maps_to` 只能指向 `common` 模块的 `COMMON_*`；业务错误翻译（唯一约束冲突 → 域错误）必须发生在 service 层。
 - 未声明的内部错误统一走 `platform.http_conventions.error_codes.internal_fallback`。
-- 错误 code 全局唯一；`common` 文件的 wire code 必须以 `naming.common_prefix` 开头。
+- 错误 code 全局唯一；`COMMON_*` 是协议基线 code，业务码（`DICTIONARY_*` / `ATTACHMENT_*` / `UNIT_*` / `AUTH_*` 等）按所属模块归入 `common` / `account`。
 - `show` 是页面 step 的展示策略，不是错误属性；前端本地失败不属于 `platform.errors`。
 
 详见 `docs/adr/0024-error-taxonomy.md`。
 
 ### 2.1 i18n 模型
 
-- `platform/i18n/` 与 `platform/errors/` 一一对应：`_base.yaml` 只放 `default_locale / locales / fallback / formats`；其余文件 stem 必须与 `platform.registry.modules` 一一对应（`_base` 除外），`owner_module` 必须登记。`dictionary` / `attachment` / `unit` 是独立通用模块；`system` 只承载 `INFRA_*` 等系统级运行时错误。
+- `platform/i18n/` 与 `platform/errors/` 一一对应：`_base.yaml` 只放 `default_locale / locales / fallback / formats`；其余文件 stem 必须与 `platform.registry.modules` 一一对应（`_base` 除外），`owner_module` 必须登记。`common` 承载字典、附件、单位与协议基线；`account` 承载账号、认证、令牌与验证码；`system` 只承载 `INFRA_*` 等系统级运行时错误。
 - `strings[].id` 是文件内局部 key；代码只引用全路径 `platform.i18n.<module>.<id>`。同一文件内的全路径 ID 必须唯一；只有 `platform.errors.*` 契约可以引用这些 ID，且只能引用同名 `platform.errors.<module>`。
 - `texts[]` 按 locale 保存文案，`params[]` 声明 `{param}` 占位符、`kind` 与默认 `format`。
 - `locales` 是完整集合：每个 locale 都必须有全部文案和格式；`default_locale` 与 `fallback` 必须在 `locales`，且 `project.defaults.locale` 必须等于 `default_locale`。

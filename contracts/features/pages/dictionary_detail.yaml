@@ -7,7 +7,7 @@ do_not:
 
 info:
   name: dictionary_detail
-  clients: [ admin ]
+  clients: [ platform.registry.clients.admin ]
   params:
     default:
       - { id: id, type: _types.customs.id, required: true, description: "字典节点 ID" }
@@ -59,7 +59,7 @@ ui:
           fields:
             - { description: "字典节点唯一编码", name: code, type: _types.basics.string, nullable: true, edit: false }
             - { description: "字典节点展示名称", name: name, type: _types.basics.string, nullable: false, edit: false }
-            - { description: "字典节点启停状态", name: status, type: data.enums.system.enums.dictionary_status, nullable: true, edit: false }
+            - { description: "字典节点启停状态", name: status, type: data.enums.common.enums.dictionary_status, nullable: true, edit: false }
             - { description: "字典节点展示颜色", name: color, type: _types.basics.string, nullable: true, edit: false }
             - { description: "同级字典节点排序值", name: sort, type: _types.basics.integer.32, nullable: true, edit: false }
             - { description: "字典节点业务备注", name: remark, type: _types.basics.string, nullable: true, edit: false }
@@ -75,7 +75,7 @@ ui:
           fields:
             - { description: "字典节点唯一编码", name: code, type: _types.basics.string, nullable: true, edit: false }
             - { description: "字典节点展示名称", name: name, type: _types.basics.string, nullable: false, edit: false }
-            - { description: "字典节点启停状态", name: status, type: data.enums.system.enums.dictionary_status, nullable: true, edit: false }
+            - { description: "字典节点启停状态", name: status, type: data.enums.common.enums.dictionary_status, nullable: true, edit: false }
             - { description: "同级字典节点排序值", name: sort, type: _types.basics.integer.32, nullable: true, edit: false }
     - id: update_form
       summary: "更新字典节点"
@@ -111,7 +111,7 @@ ui:
         - bind: detail
           type: data.entities.dictionary
           fields:
-            - { description: "字典节点启停状态", name: status, type: data.enums.system.enums.dictionary_status, nullable: false, edit: true }
+            - { description: "字典节点启停状态", name: status, type: data.enums.common.enums.dictionary_status, nullable: false, edit: true }
       triggers:
         - { event: click, action: feature.pages.dictionary_detail.actions.set_status, summary: "切换字典状态" }
 
@@ -152,7 +152,7 @@ actions:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false }
         errors:
-          - error: platform.errors.dictionary.DICTIONARY_NOT_FOUND
+          - error: platform.errors.common.DICTIONARY_NOT_FOUND
             show: alert
             description: "字典不存在"
             sources:
@@ -206,14 +206,14 @@ actions:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "更新后的字典节点" }
         errors:
-          - error: platform.errors.dictionary.DICTIONARY_INVALID
+          - error: platform.errors.common.DICTIONARY_INVALID
             show: field
             description: "字典字段不合法"
             sources:
               - feature.flows.dictionary.operations.update.steps.validateDictionaryInput
               - feature.flows.dictionary.operations.update.steps.validate
               - feature.flows.dictionary.operations.update.steps.update
-          - error: platform.errors.dictionary.DICTIONARY_NOT_FOUND
+          - error: platform.errors.common.DICTIONARY_NOT_FOUND
             show: alert
             description: "字典不存在"
             sources:
@@ -253,12 +253,12 @@ actions:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "移动后的字典节点" }
         errors:
-          - error: platform.errors.dictionary.DICTIONARY_NOT_FOUND
+          - error: platform.errors.common.DICTIONARY_NOT_FOUND
             show: alert
             description: "字典不存在"
             sources:
               - feature.flows.dictionary.operations.move.steps.move
-          - error: platform.errors.dictionary.DICTIONARY_PARENT_INVALID
+          - error: platform.errors.common.DICTIONARY_PARENT_INVALID
             show: field
             description: "父节点不存在或不可用"
             sources:
@@ -285,7 +285,7 @@ actions:
   set_status:
     summary: "切换字典状态"
     params:
-      - { id: status, type: data.enums.system.enums.dictionary_status, nullable: false, description: "表单字段 status" }
+      - { id: status, type: data.enums.common.enums.dictionary_status, nullable: false, description: "表单字段 status" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_detail.actions.set_status.steps.call.output.dictionary, nullable: false, description: "动作产出 dictionary" }
     steps:
@@ -298,12 +298,12 @@ actions:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "切换状态后的字典节点" }
         errors:
-          - error: platform.errors.dictionary.DICTIONARY_ILLEGAL_TRANSITION
+          - error: platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION
             show: inline
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.dictionary.operations.set_status.steps.set_status
-          - error: platform.errors.dictionary.DICTIONARY_NOT_FOUND
+          - error: platform.errors.common.DICTIONARY_NOT_FOUND
             show: alert
             description: "字典不存在"
             sources:
@@ -339,12 +339,12 @@ actions:
           - { id: id, value: feature.pages.dictionary_detail.info.params.default.id, description: "输入 id" }
         output: [ ]
         errors:
-          - error: platform.errors.dictionary.DICTIONARY_HAS_CHILDREN
+          - error: platform.errors.common.DICTIONARY_HAS_CHILDREN
             show: inline
             description: "字典存在子节点，不能删除"
             sources:
               - feature.flows.dictionary.operations.delete.steps.delete
-          - error: platform.errors.dictionary.DICTIONARY_NOT_FOUND
+          - error: platform.errors.common.DICTIONARY_NOT_FOUND
             show: alert
             description: "字典不存在"
             sources:

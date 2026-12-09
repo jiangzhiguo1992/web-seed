@@ -60,7 +60,7 @@ stability: draft
 do_not: []
 info:
   name: login
-  clients: [admin]
+  clients: [ platform.registry.clients.admin ]
   params: { default: [] }
   returns: {}
   routes: { entry: [], exit: [], nav: [], overlay: [] }
@@ -156,7 +156,7 @@ actions:
 ```yaml
 id: feature.flows.account
 info:
-  clients: [admin]
+  clients: [ platform.registry.clients.admin ]
   pages: [feature.pages.account_create, feature.pages.account_detail]
   protocols: [cap.protocols.http.account.paths./admin.post]
   pipelines:

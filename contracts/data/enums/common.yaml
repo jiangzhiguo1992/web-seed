@@ -1,12 +1,12 @@
-# 系统域跨端枚举集合。
+# 通用业务跨端枚举集合。
 
-id: data.enums.system
-summary: "系统域跨端枚举集合"
-owner_module: system
+id: data.enums.common
+summary: "通用业务跨端枚举集合"
+owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
-  - "字典选项、上传用途等可扩展值放 dictionary/attachment 表，不要放进 data.enums.system"
+  - "attachment_status / attachment_visibility / dictionary_status / unit_status 只在本文件；可扩展选项放对应业务表"
 
 enums:
   - id: attachment_status

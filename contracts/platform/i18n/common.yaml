@@ -1,12 +1,12 @@
-# 通用错误文案。
+# 通用业务错误文案（字典、附件、单位与协议基线）。
 
 id: platform.i18n.common
-summary: "通用错误文案"
-owner_module: common
+summary: "通用业务错误文案（字典、附件、单位与协议基线）"
+owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
-  - "通用错误文案不绑定具体业务域"
+  - "通用错误文案覆盖协议基线与共享基础数据"
 
 strings:
   - id: audit_failed
@@ -106,5 +106,89 @@ strings:
     texts:
       - { locale: zh-CN, text: "不支持的 Content-Type" }
       - { locale: en, text: "Unsupported media type" }
+    used_by:
+      - { id: platform.errors.common, count: 1 }
+
+  - id: dictionary.code_taken
+    texts:
+      - { locale: zh-CN, text: "字典编码已被使用" }
+      - { locale: en, text: "Dictionary code already in use" }
+    used_by:
+      - { id: platform.errors.common, count: 1 }
+
+  - id: dictionary.has_children
+    texts:
+      - { locale: zh-CN, text: "字典存在子节点，不能删除" }
+      - { locale: en, text: "Dictionary has children and cannot be deleted" }
+    used_by:
+      - { id: platform.errors.common, count: 1 }
+
+  - id: dictionary.illegal_transition
+    texts:
+      - { locale: zh-CN, text: "当前状态不允许该操作" }
+      - { locale: en, text: "Operation not allowed in current state" }
+    used_by:
+      - { id: platform.errors.common, count: 1 }
+
+  - id: dictionary.invalid
+    texts:
+      - { locale: zh-CN, text: "字典字段不合法" }
+      - { locale: en, text: "Invalid dictionary field" }
+    used_by:
+      - { id: platform.errors.common, count: 1 }
+
+  - id: dictionary.not_found
+    texts:
+      - { locale: zh-CN, text: "字典不存在" }
+      - { locale: en, text: "Dictionary not found" }
+    used_by:
+      - { id: platform.errors.common, count: 1 }
+
+  - id: dictionary.parent_invalid
+    texts:
+      - { locale: zh-CN, text: "父节点不存在或不可用" }
+      - { locale: en, text: "Parent dictionary not found or unavailable" }
+    used_by:
+      - { id: platform.errors.common, count: 1 }
+
+  - id: attachment.illegal_transition
+    texts:
+      - { locale: zh-CN, text: "当前状态不允许该操作" }
+      - { locale: en, text: "Operation not allowed in current state" }
+    used_by:
+      - { id: platform.errors.common, count: 1 }
+
+  - id: attachment.invalid
+    texts:
+      - { locale: zh-CN, text: "附件字段不合法" }
+      - { locale: en, text: "Invalid attachment field" }
+    used_by:
+      - { id: platform.errors.common, count: 1 }
+
+  - id: attachment.not_found
+    texts:
+      - { locale: zh-CN, text: "附件不存在" }
+      - { locale: en, text: "Attachment not found" }
+    used_by:
+      - { id: platform.errors.common, count: 1 }
+
+  - id: attachment.object_key_taken
+    texts:
+      - { locale: zh-CN, text: "对象 key 已被占用" }
+      - { locale: en, text: "Object key already in use" }
+    used_by:
+      - { id: platform.errors.common, count: 1 }
+
+  - id: attachment.owner_invalid
+    texts:
+      - { locale: zh-CN, text: "附件所有者不存在或不可用" }
+      - { locale: en, text: "Attachment owner not found or unavailable" }
+    used_by:
+      - { id: platform.errors.common, count: 1 }
+
+  - id: unit.not_found
+    texts:
+      - { locale: zh-CN, text: "计量单位不存在" }
+      - { locale: en, text: "Unit not found" }
     used_by:
       - { id: platform.errors.common, count: 1 }

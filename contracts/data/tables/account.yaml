@@ -2,7 +2,7 @@
 
 id: data.tables.account
 summary: "账号主表"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:

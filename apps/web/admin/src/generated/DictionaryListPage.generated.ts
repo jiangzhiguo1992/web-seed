@@ -19,11 +19,11 @@ const fieldSpecs: Record<string, { label: string; render: string; enum: string; 
   "items": { label: "当前页字典节点", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "name": { label: "字典节点展示名称", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "sort": { label: "同级字典节点排序值", render: "text", enum: "", widget: "string", control: "number", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "字典节点启停状态", render: "badge", enum: "data.enums.system.enums.dictionary_status", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "字典节点启停状态", render: "badge", enum: "data.enums.common.enums.dictionary_status", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
 }
 
 const enumLabels: Record<string, Record<string, string>> = {
-  "data.enums.system.enums.dictionary_status": { "enabled": "启用；可选择", "disabled": "停用；不可选择", "deleted": "已软删；终态，不再读取", },
+  "data.enums.common.enums.dictionary_status": { "enabled": "启用；可选择", "disabled": "停用；不可选择", "deleted": "已软删；终态，不再读取", },
 }
 
 const fieldControlWidgets: Record<string, string> = {

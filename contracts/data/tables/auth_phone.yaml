@@ -2,7 +2,7 @@
 
 id: data.tables.auth_phone
 summary: "手机号认证表"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:

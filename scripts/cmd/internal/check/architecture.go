@@ -43,12 +43,13 @@ func (c *Checker) checkArchitecture() {
 	}
 	deps, _ := asMap(doc["module_dependencies"])
 	for module := range modules {
-		if _, ok := deps[module]; !ok {
+		if _, ok := deps[moduleRef(module)]; !ok {
 			c.rulef("architecture-module-deps", "%s: module %s has no module_dependencies entry", rel, module)
 		}
 	}
 	for module, raw := range deps {
-		if !modules[module] {
+		name, ok := moduleName(module)
+		if !ok || !modules[name] {
 			c.rulef("architecture-refs", "%s: module_dependencies.%s is not in platform.registry.modules", rel, module)
 		}
 		for _, rawLayer := range asList(raw) {

@@ -8,7 +8,7 @@ do_not:
 
 info:
   name: account_create
-  clients: [ admin ]
+  clients: [ platform.registry.clients.admin ]
   params:
     default: [ ]
   returns: { }

@@ -2,7 +2,7 @@
 
 id: data.tables.verification_body
 summary: "验证体（一次性验证凭证与消息快照）"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
@@ -102,7 +102,7 @@ constraints:
 
   - id: ck_verification_purpose_auth_type
     expr: "(purpose IN (3, 5, 7) AND auth_type = 1) OR (purpose IN (4, 6, 8) AND auth_type = 2) OR purpose IN (0, 1, 2, 9)"
-    on_violation: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
+    on_violation: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
     used_by:
       - data.queries.verification.queries.create_verification
 

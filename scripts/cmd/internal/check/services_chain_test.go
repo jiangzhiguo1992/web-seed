@@ -840,7 +840,7 @@ func TestServiceQueryOutputRejected(t *testing.T) {
 }
 
 func TestServiceServiceReturnReference(t *testing.T) {
-	target := serviceMeta{module: "x", visibility: "public", txMode: "none", returns: map[string]returnType{"value": {typ: "string"}}}
+	target := serviceMeta{module: "platform.registry.modules.x", visibility: "public", txMode: "none", returns: map[string]returnType{"value": {typ: "string"}}}
 	run := func(steps []any) string {
 		if len(steps) > 1 {
 			if first, ok := steps[0].(map[string]any); ok {
@@ -1015,7 +1015,7 @@ func TestServiceGoto(t *testing.T) {
 
 func TestServiceAtomicKinds(t *testing.T) {
 	q := &queryInfo{ID: "data.queries.x.queries.q"}
-	target := serviceMeta{module: "x", visibility: "public", txMode: "none"}
+	target := serviceMeta{module: "platform.registry.modules.x", visibility: "public", txMode: "none"}
 	run := func(step map[string]any) string {
 		c := &Checker{queries: map[string]*queryInfo{q.ID: q}}
 		doc := map[string]any{
@@ -1171,8 +1171,8 @@ func TestServiceErrorSubset(t *testing.T) {
 		}},
 	}
 	meta := map[string]serviceMeta{
-		"cap.services.x.services.run":   {module: "x", visibility: "public", errors: map[string]bool{}},
-		"cap.services.x.services.child": {module: "x", visibility: "public", errors: map[string]bool{"platform.errors.x.CHILD": true}},
+		"cap.services.x.services.run":   {module: "platform.registry.modules.x", visibility: "public", errors: map[string]bool{}},
+		"cap.services.x.services.child": {module: "platform.registry.modules.x", visibility: "public", errors: map[string]bool{"platform.errors.x.CHILD": true}},
 	}
 	c := &Checker{errCodeSet: map[string]bool{"CHILD": true, "OTHER": true}}
 	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",

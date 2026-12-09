@@ -23,7 +23,7 @@ fields:
   - name: owner_module
     type: _types.basics.string
     required: true
-    pattern: '^[a-z][a-z0-9_]*$'
+    pattern: '^platform\.registry\.modules\.[a-z][a-z0-9_]*$'
     description: "流程归属模块；按业务主体而非实现模块"
 
   - name: schema_version
@@ -51,7 +51,7 @@ fields:
     required: true
     description: "流程级索引：服务哪些 client、被哪些页面调用、调用哪些协议、包含哪些流水线；clients/pages/protocols 由脚本双向校验，pipelines 可手写"
     fields:
-      - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9-]*$', description: "服务的前端/API client；必须等于本流程全部 protocol 的 mount.clients，且各 protocol 的 client 集合必须一致" }
+      - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.registry\.clients\.[a-z][a-z0-9-]*$', description: "服务的前端/API client 全路径 ID；必须等于本流程全部 protocol 的 mount.clients，且各 protocol 的 client 集合必须一致" }
       - { name: pages, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "调用本流程 operation 的页面 ID；与页面 actions.steps.operation 双向校验" }
       - { name: protocols, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+$', description: "本流程全部 step.protocol 的并集；与 steps.protocol 双向校验" }
       - name: pipelines

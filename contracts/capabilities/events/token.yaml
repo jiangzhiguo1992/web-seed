@@ -2,7 +2,7 @@
 
 id: cap.events.token
 summary: "令牌异步任务"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:

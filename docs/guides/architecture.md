@@ -29,7 +29,7 @@
 | P3 | 后端地基 | platform 六件套可用 | `[ ]` |
 | P4 | 最小纵切 | account 全链路跑通（DB→API→页面） | `[ ]` |
 | P5 | 一致性闸门 | 七道闸门全部生效 | `[~]` 闸门 1–3 原型已验证 |
-| P6 | 可选模块 | auth/rbac/audit 可摘除地接入 | `[ ]` |
+| P6 | 可选模块 | account/rbac/stats 可摘除地接入 | `[ ]` |
 | P7 | 治理与文档 | derive/doctor/ADR/playbooks 齐备 | `[ ]` |
 
 ### 0.3 任务清单
@@ -144,15 +144,16 @@
 - [ ] 闸门 7：禁止绕过 client 直连（`no-restricted-imports`）
 - [x] 验收执行器：`acceptance_http`（真实 PG + DB diff）与 Playwright（testid + DB diff）；真实执行待 API/页面
 
-#### P6 可选模块（默认非自动生成）
+#### P6 可选模块与能力（默认非自动生成）
 
-- [ ] `auth`：登录、JWT 签发/刷新/校验、refresh 吊销（audience = admin，未来按需扩展）
+> 当前 registry 模块：`system / common / stats / account / notice`；`stats` / `notice` 已登记但实现为空。以下为尚未实现的路线图项（不代表新增 registry 模块）；`auth` 已并入 `account`，`audit` 已并入 `stats`，`notification` 已并入 `notice`。
+
 - [ ] `rbac`：角色/权限点 + `usePermission()`
-- [ ] `audit`：who/what/when/before/after
-- [ ] `user`：资料与偏好（与 auth 分离；模板默认不装，派生按需）
+- [ ] `stats`：审计与统计（who/what/when/before/after）
+- [ ] `notice`：站内信 + 邮件（默认不装）
 - [ ] `upload`：S3 接口抽象 + 预签名（默认不装）
-- [ ] `notification`：站内信 + 邮件（默认不装）
 - [ ] `webhook`：收/发/签名/重试（默认不装）
+- [ ] `user` 终端：资料与偏好（终端/应用，不是 registry 模块；模板默认不装，派生按需）
 
 #### P7 治理与文档
 
@@ -297,7 +298,7 @@ web-seed/
 │   │   ├── cmd/adminapi/main.go
 │   │   ├── internal/
 │   │   │   ├── platform/{config,httpserver,database,observability,security,storage}
-│   │   │   ├── modules/{health,auth[O],rbac[O],audit[O],user[O],upload[O],notification[O],webhook[O],account[E]}
+│   │   │   ├── modules/{account,common,system,stats,notice}   # registry 模块；rbac/upload 等为未来可选能力
 │   │   │   │   └── registry.go       # 唯一注册表
 │   │   │   ├── composition/adminapi/  # app.go / routes.go / routes_test.go
 │   │   │   └── generated/            # 生成物入库
@@ -469,7 +470,7 @@ src/
 |---|---|---|
 
 | 后端指标 | `platform/observability/metrics.yaml` | 注册不导出 |
-| 审计 | `audit` 模块 | 开启 |
+| 审计 | `stats` 模块（含审计） | 开启 |
 
 规则：事件名 `<domain>.<past_tense>`；属性 snake_case；`pii: true` 字段生成时剔除；未登记事件编译失败。
 

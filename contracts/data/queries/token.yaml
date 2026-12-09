@@ -2,7 +2,7 @@
 
 id: data.queries.token
 summary: "令牌查询集"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
@@ -94,7 +94,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.auth.AUTH_TOKEN_INVALID
+      - platform.errors.account.AUTH_TOKEN_INVALID
     constraints:
       - data.tables.token.constraints.ck_token_replaced_by_self
       - data.tables.token.constraints.ck_token_revoke_reason_consistent

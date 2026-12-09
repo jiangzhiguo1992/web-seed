@@ -48,7 +48,7 @@ summary: "页面标题"
 stability: draft
 info:
   name: <page>                     # 必须等于文件 stem
-  clients: [admin]                 # 页面归属的 client；必须是 platform.registry.clients 中 active 的 client
+  clients: [ platform.registry.clients.admin ]                 # 页面归属的 client；必须是 platform.registry.clients 中 active 的 client
   params:                          # 入参签名，按业务场景命名；只有一个时命名为 default
     default:
       - {id: id, type: _types.customs.id, required: true, description: "..."}
@@ -192,7 +192,7 @@ dialog/drawer 打开与返回：
 ```yaml
 id: feature.flows.<feature>
 info:
-  clients: [admin]                 # 必须等于全部 protocol 的 mount.clients，且各 protocol 一致
+  clients: [ platform.registry.clients.admin ]                 # 必须等于全部 protocol 的 mount.clients，且各 protocol 一致
   pages: [feature.pages.<page>]    # 直接引用本 flow operation 的页面，双向校验
   protocols: [cap.protocols.http.<domain>.paths.<path>.<method>]  # step.protocol 并集
   pipelines:

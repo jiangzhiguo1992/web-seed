@@ -249,7 +249,6 @@
 | platform.errors | error-file-registry | error-file-registry | 1 | 0 | 0 |
 | platform.errors | error-owner-module | error-owner-module | 1 | 0 | 0 |
 | platform.errors | error-entry-variant | error-entry-variant | 3 | 0 | 0 |
-| platform.errors | error-naming | error-naming | 1 | 0 | 0 |
 | platform.errors | error-code-mapping | error-code-mapping | 3 | 0 | 0 |
 | platform.errors | error-i18n-derivation | error-i18n-derivation | 1 | 0 | 0 |
 | platform.errors | error-i18n-catalog | error-i18n-catalog | 2 | 0 | 0 |
@@ -278,7 +277,7 @@
 | platform.registry | client-module-binding | client-module-binding | 5 | 0 | 0 |
 | platform.registry | client-binding | client-binding | 1 | 0 | 0 |
 | platform.runtime.backup | backup-refs | backup-refs | 1 | 0 | 0 |
-| platform.runtime.secrets | secrets-refs | secrets-refs | 1 | 0 | 0 |
+| platform.runtime.secrets | secrets-refs | secrets-refs | 2 | 0 | 0 |
 | platform.security.access | access-coverage | access-coverage | 1 | 1 | 0 |
 | platform.security.access | access-target | access-target | 1 | 0 | 0 |
 | platform.security.access | access-audit-policy | access-audit-policy | 0 | 1 | 0 |

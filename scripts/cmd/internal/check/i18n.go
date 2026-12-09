@@ -178,7 +178,11 @@ func (c *Checker) checkI18nFilePlacement(rel, stem string, doc map[string]any) {
 
 // checkI18nOwnerModule 校验文案文件的 owner_module 已登记。
 func (c *Checker) checkI18nOwnerModule(rel, owner string, modules moduleSet) {
-	if owner != "" && !modules[owner] {
+	if owner == "" {
+		return
+	}
+	name, ok := moduleName(owner)
+	if !ok || !modules[name] {
 		c.rulef("i18n-owner-module", "%s: owner_module %s is not in platform.registry.modules", rel, owner)
 	}
 }

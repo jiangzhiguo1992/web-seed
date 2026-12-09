@@ -23,7 +23,7 @@ fields:
   - name: owner_module
     type: _types.basics.string
     required: true
-    pattern: '^[a-z][a-z0-9_]*$'
+    pattern: '^platform\.registry\.modules\.[a-z][a-z0-9_]*$'
     description: "所属模块"
 
   - name: schema_version
@@ -52,7 +52,7 @@ fields:
     fields:
       - { name: api_version, type: _types.basics.string, required: true, pattern: '^v[0-9]+$', description: "API 主版本；生成器据此派生 OpenAPI servers: /<api_version>" }
       - { name: path, type: _types.basics.string, required: true, pattern: '^/([A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+$|^/$', description: "公共资源前缀，如 /account；client 段写在 paths 里，不写 /account/admin" }
-      - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_-]*$', description: "调用该文件的 API client；取值来自 platform.registry.clients" }
+      - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.registry\.clients\.[a-z][a-z0-9-]*$', description: "调用该文件的 API client 全路径 ID；取值来自 platform.registry.clients" }
 
   - name: paths
     type: _types.structures.map<_types.structures.object>

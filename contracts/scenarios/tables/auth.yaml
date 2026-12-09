@@ -334,7 +334,7 @@ scenarios:
         unchanged: strict
 
   - id: create_auth_pwd_auth_username_taken
-    summary: "CreateAuthPwd 反向 platform.errors.auth.AUTH_USERNAME_TAKEN（结构性；runner 待实现）"
+    summary: "CreateAuthPwd 反向 platform.errors.account.AUTH_USERNAME_TAKEN（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.auth.queries.create_auth_pwd
     given:
@@ -350,7 +350,7 @@ scenarios:
       username: "alice"
       password_hash: "hash"
     expect:
-      error: platform.errors.auth.AUTH_USERNAME_TAKEN
+      error: platform.errors.account.AUTH_USERNAME_TAKEN
       db:
         added: { }
         changed: { }
@@ -358,7 +358,7 @@ scenarios:
         unchanged: strict
 
   - id: create_auth_pwd_auth_invalid_credentials
-    summary: "CreateAuthPwd 反向 platform.errors.auth.AUTH_INVALID_CREDENTIALS（结构性；runner 待实现）"
+    summary: "CreateAuthPwd 反向 platform.errors.account.AUTH_INVALID_CREDENTIALS（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.auth.queries.create_auth_pwd
     given:
@@ -374,7 +374,7 @@ scenarios:
       username: "alice"
       password_hash: "hash"
     expect:
-      error: platform.errors.auth.AUTH_INVALID_CREDENTIALS
+      error: platform.errors.account.AUTH_INVALID_CREDENTIALS
       db:
         added: { }
         changed: { }
@@ -404,7 +404,7 @@ scenarios:
         unchanged: strict
 
   - id: create_auth_phone_auth_phone_taken
-    summary: "CreateAuthPhone 反向 platform.errors.auth.AUTH_PHONE_TAKEN（结构性；runner 待实现）"
+    summary: "CreateAuthPhone 反向 platform.errors.account.AUTH_PHONE_TAKEN（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.auth.queries.create_auth_phone
     given:
@@ -421,7 +421,7 @@ scenarios:
       number: "13900139000"
       operator: null
     expect:
-      error: platform.errors.auth.AUTH_PHONE_TAKEN
+      error: platform.errors.account.AUTH_PHONE_TAKEN
       db:
         added: { }
         changed: { }
@@ -460,7 +460,7 @@ scenarios:
         unchanged: strict
 
   - id: resolve_verification_target_auth_verification_target_invalid
-    summary: "ResolveVerificationTarget 反向 platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
+    summary: "ResolveVerificationTarget 反向 platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.auth.queries.resolve_verification_target
     given:
@@ -481,7 +481,7 @@ scenarios:
       username: "alice"
       domain: "example.com"
     expect:
-      error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
+      error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
       db:
         added: { }
         changed: { }
@@ -489,7 +489,7 @@ scenarios:
         unchanged: strict
 
   - id: resolve_verification_target_auth_phone_invalid
-    summary: "ResolveVerificationTarget 反向 platform.errors.auth.AUTH_PHONE_INVALID（结构性；runner 待实现）"
+    summary: "ResolveVerificationTarget 反向 platform.errors.account.AUTH_PHONE_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.auth.queries.resolve_verification_target
     given:
@@ -510,7 +510,7 @@ scenarios:
       username: "alice"
       domain: "example.com"
     expect:
-      error: platform.errors.auth.AUTH_PHONE_INVALID
+      error: platform.errors.account.AUTH_PHONE_INVALID
       db:
         added: { }
         changed: { }
@@ -518,7 +518,7 @@ scenarios:
         unchanged: strict
 
   - id: resolve_verification_target_auth_email_invalid
-    summary: "ResolveVerificationTarget 反向 platform.errors.auth.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
+    summary: "ResolveVerificationTarget 反向 platform.errors.account.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.auth.queries.resolve_verification_target
     given:
@@ -539,7 +539,7 @@ scenarios:
       username: "alice"
       domain: "example.com"
     expect:
-      error: platform.errors.auth.AUTH_EMAIL_INVALID
+      error: platform.errors.account.AUTH_EMAIL_INVALID
       db:
         added: { }
         changed: { }
@@ -569,7 +569,7 @@ scenarios:
         unchanged: strict
 
   - id: create_auth_email_auth_email_taken
-    summary: "CreateAuthEmail 反向 platform.errors.auth.AUTH_EMAIL_TAKEN（结构性；runner 待实现）"
+    summary: "CreateAuthEmail 反向 platform.errors.account.AUTH_EMAIL_TAKEN（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.auth.queries.create_auth_email
     given:
@@ -587,7 +587,7 @@ scenarios:
       entity: null
       tld: null
     expect:
-      error: platform.errors.auth.AUTH_EMAIL_TAKEN
+      error: platform.errors.account.AUTH_EMAIL_TAKEN
       db:
         added: { }
         changed: { }
@@ -595,7 +595,7 @@ scenarios:
         unchanged: strict
 
   - id: create_auth_email_auth_email_invalid
-    summary: "CreateAuthEmail 反向 platform.errors.auth.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
+    summary: "CreateAuthEmail 反向 platform.errors.account.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.auth.queries.create_auth_email
     given:
@@ -613,7 +613,7 @@ scenarios:
       entity: null
       tld: null
     expect:
-      error: platform.errors.auth.AUTH_EMAIL_INVALID
+      error: platform.errors.account.AUTH_EMAIL_INVALID
       db:
         added: { }
         changed: { }

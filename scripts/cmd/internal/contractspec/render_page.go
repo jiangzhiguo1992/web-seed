@@ -366,13 +366,19 @@ func RenderPage(s *Schema, name, summary string, clients ...string) ([]byte, err
 
 // RenderPagePreset 按预设生成页面骨架；预设只是 contract-new 的代码内置词汇。
 func RenderPagePreset(s *Schema, preset, name, summary string, clients ...string) ([]byte, error) {
+	for i, client := range clients {
+		if client != "" && !strings.HasPrefix(client, "platform.registry.clients.") {
+			clients[i] = "platform.registry.clients." + client
+		}
+	}
 	if len(clients) == 0 {
 		return nil, fmt.Errorf("RenderPagePreset: at least one client is required")
 	}
 	if err := validatePageScaffoldInput(s, name, summary); err != nil {
 		return nil, err
 	}
-	content, err := pageScaffold(preset, name, clients[0])
+	routeClient := strings.TrimPrefix(clients[0], "platform.registry.clients.")
+	content, err := pageScaffold(preset, name, routeClient)
 	if err != nil {
 		return nil, err
 	}

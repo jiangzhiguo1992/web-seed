@@ -22,7 +22,7 @@ apps:
   admin:
     kind: api
     description: "管理端 API"
-    client: admin
+    client: platform.registry.clients.admin
     timeout_ms: 5000
     includes:
       - cap.protocols.http.account

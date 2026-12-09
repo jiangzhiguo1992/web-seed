@@ -7,7 +7,7 @@ do_not:
 
 info:
   name: dictionary_code_detail
-  clients: [ admin ]
+  clients: [ platform.registry.clients.admin ]
   params:
     default:
       - { id: code, type: _types.basics.string, required: true, description: "字典编码" }
@@ -43,7 +43,7 @@ ui:
           fields:
             - { description: "字典项唯一编码", name: code, type: _types.basics.string, nullable: true, edit: false }
             - { description: "字典项展示名称", name: name, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "字典项启停状态", name: status, type: data.enums.system.enums.dictionary_status, nullable: true, edit: false }
+            - { description: "字典项启停状态", name: status, type: data.enums.common.enums.dictionary_status, nullable: true, edit: false }
             - { description: "字典项展示颜色", name: color, type: _types.basics.string, nullable: true, edit: false }
             - { description: "同级字典项排序值", name: sort, type: _types.basics.integer.32, nullable: true, edit: false }
             - { description: "字典项业务备注", name: remark, type: _types.basics.string, nullable: true, edit: false }
@@ -72,7 +72,7 @@ actions:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false }
         errors:
-          - error: platform.errors.dictionary.DICTIONARY_NOT_FOUND
+          - error: platform.errors.common.DICTIONARY_NOT_FOUND
             show: alert
             description: "字典不存在"
             sources:

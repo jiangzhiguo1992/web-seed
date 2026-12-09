@@ -266,7 +266,10 @@ error_responses:
   always: %s
   secured: %s
 error_codes:
-  ranges: { common: [1000, 1999], account: [2000, 2999], x: [9000, 9999] }
+  ranges:
+    common: [ { min: 1000, max: 1999 } ]
+    account: [ { min: 2000, max: 2999 } ]
+    x: [ { min: 9000, max: 9999 } ]
   mapping_rules:
     - { status: 409, when: "conflict" }
   codes:
@@ -382,7 +385,10 @@ func TestBuildAppsShareFiles(t *testing.T) {
 	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
 envelope: { success_code: 0 }
 error_codes:
-  ranges: { common: [1000, 1999], account: [2000, 2999], x: [9000, 9999] }
+  ranges:
+    common: [ { min: 1000, max: 1999 } ]
+    account: [ { min: 2000, max: 2999 } ]
+    x: [ { min: 9000, max: 9999 } ]
   mapping_rules:
     - { status: 409, when: "conflict" }
   codes:
@@ -796,7 +802,10 @@ func TestBuildInjectsPlatformBaseline(t *testing.T) {
 	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
 envelope: { success_code: 0 }
 error_codes:
-  ranges: { common: [1000, 1999], account: [2000, 2999], x: [9000, 9999] }
+  ranges:
+    common: [ { min: 1000, max: 1999 } ]
+    account: [ { min: 2000, max: 2999 } ]
+    x: [ { min: 9000, max: 9999 } ]
   mapping_rules:
     - { status: 409, when: "conflict" }
   codes:
@@ -909,7 +918,10 @@ func TestBuildInjectsPlatformComponents(t *testing.T) {
 	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
 envelope: { success_code: 0 }
 error_codes:
-  ranges: { common: [1000, 1999], account: [2000, 2999], x: [9000, 9999] }
+  ranges:
+    common: [ { min: 1000, max: 1999 } ]
+    account: [ { min: 2000, max: 2999 } ]
+    x: [ { min: 9000, max: 9999 } ]
   mapping_rules:
     - { status: 409, when: "conflict" }
   codes:
@@ -1020,7 +1032,10 @@ func TestBuildEmitsErrorCodes(t *testing.T) {
 	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
 envelope: { success_code: 0 }
 error_codes:
-  ranges: { common: [1000, 1999], account: [2000, 2999], x: [9000, 9999] }
+  ranges:
+    common: [ { min: 1000, max: 1999 } ]
+    account: [ { min: 2000, max: 2999 } ]
+    x: [ { min: 9000, max: 9999 } ]
   mapping_rules:
     - { status: 409, when: "conflict" }
   codes:

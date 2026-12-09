@@ -33,7 +33,7 @@ func TestAuthSecretEnv(t *testing.T) {
 func TestAuthHashFieldSensitivity(t *testing.T) {
 	c := &Checker{
 		root:        t.TempDir(),
-		tableOwners: map[string]string{"data.tables.x": "x"},
+		tableOwners: map[string]string{"data.tables.x": "platform.registry.modules.x"},
 		tableColumns: map[string]map[string]columnMeta{
 			"data.tables.x": {"h": {sensitivity: "public"}},
 		},
@@ -150,13 +150,13 @@ authorization: { deny_by_default: false }
 func TestAuthPolicyProjectAudience(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
-  admin: { kind: api, client: admin, generated: { spec: openapi/admin.yaml } }
+  admin: { kind: api, client: platform.registry.clients.admin, generated: { spec: openapi/admin.yaml } }
 `)
 	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", "clients: [admin]\n")
 	writeCapFile(t, root, "contracts/platform/security/auth_policy.yaml", `token:
   persistence: data.tables.missing
   issuer: ""
-  access: { format: opaque, audience: [ghost], pii_in_token: true, claims_required: [] }
+  access: { format: opaque, audience: [ platform.registry.clients.ghost ], pii_in_token: true, claims_required: [] }
   refresh: { format: opaque, table: data.tables.missing, pii_in_token: true, claims_required: [] }
   revocation: { strategy: none }
 password: { min_length: 12, hash_field: data.tables.missing.columns.password_hash }

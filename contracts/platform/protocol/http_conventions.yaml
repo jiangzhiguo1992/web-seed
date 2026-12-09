@@ -71,12 +71,13 @@ error_responses:
 
 error_codes:
   ranges:
-    common: [ 1000, 1999 ]
-    account: [ 2000, 2999 ]
-    auth: [ 3000, 5999 ]
-    dictionary: [ 7000, 7999 ]
-    attachment: [ 8000, 8999 ]
-    unit: [ 9000, 9999 ]
+    common:
+      - { min: 1000, max: 1999 }
+      - { min: 7000, max: 7999 }
+      - { min: 8000, max: 8999 }
+      - { min: 9000, max: 9999 }
+    account:
+      - { min: 2000, max: 5999 }
   mapping_rules:
     - { status: 400, when: "请求体/参数校验失败" }
     - { status: 401, when: "缺失或无效凭据、令牌无效/过期" }
@@ -114,32 +115,32 @@ error_codes:
     platform.errors.account.ACCOUNT_SUSPENDED: { biz_code: 2005, status: 403 }
     platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION: { biz_code: 2006, status: 409 }
     platform.errors.account.ACCOUNT_ALREADY_DELETED: { biz_code: 2007, status: 409 }
-    platform.errors.auth.AUTH_INVALID_CREDENTIALS: { biz_code: 3001, status: 401 }
-    platform.errors.auth.AUTH_LOCKED: { biz_code: 3002, status: 423 }
-    platform.errors.auth.AUTH_USERNAME_TAKEN: { biz_code: 3003, status: 409 }
-    platform.errors.auth.AUTH_PHONE_TAKEN: { biz_code: 3004, status: 409 }
-    platform.errors.auth.AUTH_EMAIL_TAKEN: { biz_code: 3005, status: 409 }
-    platform.errors.auth.AUTH_PHONE_INVALID: { biz_code: 3006, status: 422 }
-    platform.errors.auth.AUTH_EMAIL_INVALID: { biz_code: 3007, status: 422 }
-    platform.errors.auth.AUTH_WEAK_PASSWORD: { biz_code: 3008, status: 422 }
-    platform.errors.auth.AUTH_VERIFICATION_INVALID: { biz_code: 4001, status: 422 }
-    platform.errors.auth.AUTH_VERIFICATION_EXPIRED: { biz_code: 4002, status: 422 }
-    platform.errors.auth.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED: { biz_code: 4003, status: 423 }
-    platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID: { biz_code: 4004, status: 422 }
-    platform.errors.auth.AUTH_TOKEN_INVALID: { biz_code: 5001, status: 401 }
-    platform.errors.auth.AUTH_TOKEN_EXPIRED: { biz_code: 5002, status: 401 }
-    platform.errors.dictionary.DICTIONARY_NOT_FOUND: { biz_code: 7001, status: 404 }
-    platform.errors.dictionary.DICTIONARY_CODE_TAKEN: { biz_code: 7002, status: 409 }
-    platform.errors.dictionary.DICTIONARY_INVALID: { biz_code: 7003, status: 422 }
-    platform.errors.dictionary.DICTIONARY_PARENT_INVALID: { biz_code: 7004, status: 422 }
-    platform.errors.dictionary.DICTIONARY_ILLEGAL_TRANSITION: { biz_code: 7005, status: 409 }
-    platform.errors.dictionary.DICTIONARY_HAS_CHILDREN: { biz_code: 7006, status: 409 }
-    platform.errors.attachment.ATTACHMENT_NOT_FOUND: { biz_code: 8001, status: 404 }
-    platform.errors.attachment.ATTACHMENT_OBJECT_KEY_TAKEN: { biz_code: 8002, status: 409 }
-    platform.errors.attachment.ATTACHMENT_OWNER_INVALID: { biz_code: 8003, status: 422 }
-    platform.errors.attachment.ATTACHMENT_INVALID: { biz_code: 8004, status: 422 }
-    platform.errors.attachment.ATTACHMENT_ILLEGAL_TRANSITION: { biz_code: 8005, status: 409 }
-    platform.errors.unit.UNIT_NOT_FOUND: { biz_code: 9001, status: 404 }
+    platform.errors.account.AUTH_INVALID_CREDENTIALS: { biz_code: 3001, status: 401 }
+    platform.errors.account.AUTH_LOCKED: { biz_code: 3002, status: 423 }
+    platform.errors.account.AUTH_USERNAME_TAKEN: { biz_code: 3003, status: 409 }
+    platform.errors.account.AUTH_PHONE_TAKEN: { biz_code: 3004, status: 409 }
+    platform.errors.account.AUTH_EMAIL_TAKEN: { biz_code: 3005, status: 409 }
+    platform.errors.account.AUTH_PHONE_INVALID: { biz_code: 3006, status: 422 }
+    platform.errors.account.AUTH_EMAIL_INVALID: { biz_code: 3007, status: 422 }
+    platform.errors.account.AUTH_WEAK_PASSWORD: { biz_code: 3008, status: 422 }
+    platform.errors.account.AUTH_VERIFICATION_INVALID: { biz_code: 4001, status: 422 }
+    platform.errors.account.AUTH_VERIFICATION_EXPIRED: { biz_code: 4002, status: 422 }
+    platform.errors.account.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED: { biz_code: 4003, status: 423 }
+    platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID: { biz_code: 4004, status: 422 }
+    platform.errors.account.AUTH_TOKEN_INVALID: { biz_code: 5001, status: 401 }
+    platform.errors.account.AUTH_TOKEN_EXPIRED: { biz_code: 5002, status: 401 }
+    platform.errors.common.DICTIONARY_NOT_FOUND: { biz_code: 7001, status: 404 }
+    platform.errors.common.DICTIONARY_CODE_TAKEN: { biz_code: 7002, status: 409 }
+    platform.errors.common.DICTIONARY_INVALID: { biz_code: 7003, status: 422 }
+    platform.errors.common.DICTIONARY_PARENT_INVALID: { biz_code: 7004, status: 422 }
+    platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION: { biz_code: 7005, status: 409 }
+    platform.errors.common.DICTIONARY_HAS_CHILDREN: { biz_code: 7006, status: 409 }
+    platform.errors.common.ATTACHMENT_NOT_FOUND: { biz_code: 8001, status: 404 }
+    platform.errors.common.ATTACHMENT_OBJECT_KEY_TAKEN: { biz_code: 8002, status: 409 }
+    platform.errors.common.ATTACHMENT_OWNER_INVALID: { biz_code: 8003, status: 422 }
+    platform.errors.common.ATTACHMENT_INVALID: { biz_code: 8004, status: 422 }
+    platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION: { biz_code: 8005, status: 409 }
+    platform.errors.common.UNIT_NOT_FOUND: { biz_code: 9001, status: 404 }
   internal_fallback: platform.errors.common.COMMON_INTERNAL
 
 transport_headers:

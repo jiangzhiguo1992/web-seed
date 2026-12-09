@@ -7,7 +7,7 @@ do_not:
 
 info:
   name: current_account
-  clients: [ admin ]
+  clients: [ platform.registry.clients.admin ]
   params:
     default: [ ]
   returns: { }
@@ -83,12 +83,12 @@ actions:
         output:
           - { id: account, type: data.entities.account, nullable: false }
         errors:
-          - error: platform.errors.auth.AUTH_TOKEN_EXPIRED
+          - error: platform.errors.account.AUTH_TOKEN_EXPIRED
             show: alert
             description: "令牌已过期"
             sources:
               - feature.flows.auth.operations.profile.steps.verify
-          - error: platform.errors.auth.AUTH_TOKEN_INVALID
+          - error: platform.errors.account.AUTH_TOKEN_INVALID
             show: alert
             description: "令牌无效"
             sources:
@@ -123,12 +123,12 @@ actions:
             description: "服务端错误"
             sources:
               - feature.flows.auth.operations.refresh.steps.refresh
-          - error: platform.errors.auth.AUTH_TOKEN_EXPIRED
+          - error: platform.errors.account.AUTH_TOKEN_EXPIRED
             show: toast
             description: "令牌已过期"
             sources:
               - feature.flows.auth.operations.refresh.steps.refresh
-          - error: platform.errors.auth.AUTH_TOKEN_INVALID
+          - error: platform.errors.account.AUTH_TOKEN_INVALID
             show: toast
             description: "令牌无效"
             sources:
@@ -157,7 +157,7 @@ actions:
           - { id: refresh_token, value: feature.pages.current_account.actions.logout.steps.read_session.output.refresh_token, description: "输入 refresh_token" }
         output: [ ]
         errors:
-          - error: platform.errors.auth.AUTH_TOKEN_INVALID
+          - error: platform.errors.account.AUTH_TOKEN_INVALID
             show: toast
             description: "令牌无效"
             sources:

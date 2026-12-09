@@ -2,7 +2,7 @@
 
 id: cap.services.unit
 summary: "计量单位读取服务"
-owner_module: system
+owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
@@ -47,7 +47,7 @@ services:
           - { id: unit, value: cap.services.unit.services.get.steps.load.output.unit, description: "查询到的单位" }
         output: [ ]
         errors:
-          - { error: platform.errors.unit.UNIT_NOT_FOUND, sources: [ self ] }
+          - { error: platform.errors.common.UNIT_NOT_FOUND, sources: [ self ] }
         rules: [ ]
         goto: $end
     used_by:

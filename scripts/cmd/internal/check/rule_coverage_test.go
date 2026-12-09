@@ -104,7 +104,7 @@ func TestEntityIDRule(t *testing.T) {
 
 func TestEntityOwnerModuleRule(t *testing.T) {
 	c := &Checker{tableOwners: map[string]string{"data.tables.x": "account"}}
-	c.checkEntityOwnerModule(&entityInfo{Rel: "x.yaml", Primary: "data.tables.x", OwnerModule: "billing"})
+	c.checkEntityOwnerModule(&entityInfo{Rel: "x.yaml", Primary: "data.tables.x", OwnerModule: "platform.registry.modules.billing"})
 	mustContainRule(t, c.errs, "entity-owner-module")
 }
 
@@ -419,7 +419,7 @@ func TestServiceStructuralRules(t *testing.T) {
 		}}
 		c := &Checker{errCodeSet: map[string]bool{"COMMON_INTERNAL": true}}
 		c.checkServiceItem(d, "f", "cap.services.x.services.run", "billing",
-			map[string]serviceMeta{"cap.services.other.services.run": {visibility: "internal", module: "other"}},
+			map[string]serviceMeta{"cap.services.other.services.run": {visibility: "internal", module: "platform.registry.modules.other"}},
 			map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		if !strings.Contains(strings.Join(c.errs, "\n"), "cannot call internal") || !strings.Contains(strings.Join(c.errs, "\n"), "[service-visibility]") {
 			t.Fatalf("missing service-visibility: %v", c.errs)
@@ -436,7 +436,7 @@ func TestServiceOwnerWrite(t *testing.T) {
 	body := `id: cap.services.x
 services:
   - id: run
-    owner_module: billing
+    owner_module: platform.registry.modules.billing
     steps:
       - { id: write, kind: query, query: data.queries.x.queries.write }
 `
@@ -445,7 +445,7 @@ services:
 	}
 	c := &Checker{
 		root:        root,
-		tableOwners: map[string]string{"data.tables.account": "account"},
+		tableOwners: map[string]string{"data.tables.account": "platform.registry.modules.account"},
 		queries: map[string]*queryInfo{"data.queries.x.queries.write": {
 			ID: "data.queries.x.queries.write", Writes: []string{"data.tables.account"},
 		}},
@@ -470,7 +470,7 @@ func TestServiceSchemaRule(t *testing.T) {
 	for _, name := range []string{"a", "b"} {
 		body := `id: cap.services.` + name + `
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -538,7 +538,7 @@ func TestEntitySetRules(t *testing.T) {
 	for _, name := range []string{"a", "b"} {
 		body := `id: data.entities.` + name + `
 summary: "实体"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not: []
@@ -726,7 +726,7 @@ func TestAsyncStructureRule(t *testing.T) {
 	}
 	body := `id: cap.events.a
 summary: "事件"
-owner_module: a
+owner_module: platform.registry.modules.a
 schema_version: 1
 stability: draft
 do_not: []
@@ -747,8 +747,8 @@ crons:
 	}
 	c := &Checker{root: tmp}
 	c.checkEventsDoc(schema, map[string]serviceMeta{
-		"cap.services.a.services.get":   {module: "a"},
-		"cap.services.a.services.other": {module: "a"},
+		"cap.services.a.services.get":   {module: "platform.registry.modules.a"},
+		"cap.services.a.services.other": {module: "platform.registry.modules.a"},
 	}, map[string]bool{})
 	mustContainRule(t, c.errs, "async-structure")
 }
@@ -777,7 +777,7 @@ func TestPhysicalNameUniqueRule(t *testing.T) {
 	for _, name := range []string{"a", "b"} {
 		body := `id: data.tables.` + name + `
 summary: "表"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not: []
@@ -809,7 +809,7 @@ func TestTableQueriesGeneratedRule(t *testing.T) {
 	}
 	body := `id: data.tables.x
 summary: "表"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not: []

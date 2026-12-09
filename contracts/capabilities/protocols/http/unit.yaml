@@ -2,7 +2,7 @@
 
 id: cap.protocols.http.unit
 summary: "计量单位 HTTP 接口"
-owner_module: system
+owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
@@ -12,7 +12,7 @@ do_not:
 mount:
   api_version: v1
   path: /unit
-  clients: [ admin ]
+  clients: [ platform.registry.clients.admin ]
 
 paths:
   /admin:
@@ -54,7 +54,7 @@ paths:
         404:
           msg: "计量单位不存在"
           errors:
-            - platform.errors.unit.UNIT_NOT_FOUND
+            - platform.errors.common.UNIT_NOT_FOUND
       used_by: [ ]
 
   /admin/{id}/children:

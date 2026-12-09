@@ -112,7 +112,7 @@ scenarios:
             purpose: login
             code: "000000"
         then:
-          error: platform.errors.auth.AUTH_VERIFICATION_EXPIRED
+          error: platform.errors.account.AUTH_VERIFICATION_EXPIRED
           response:
             status: 422
             body:
@@ -1289,7 +1289,7 @@ scenarios:
             username: "weak"
             password: "short"
         then:
-          error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
+          error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
           response:
             status: 422
             body:
@@ -1710,7 +1710,7 @@ scenarios:
             purpose: login
             code: "123456"
         then:
-          error: platform.errors.auth.AUTH_VERIFICATION_EXPIRED
+          error: platform.errors.account.AUTH_VERIFICATION_EXPIRED
           response:
             status: 422
             body:
@@ -1801,7 +1801,7 @@ scenarios:
             purpose: login
             code: "654321"
         then:
-          error: platform.errors.auth.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+          error: platform.errors.account.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
           response:
             status: 423
             body:
@@ -1829,7 +1829,7 @@ scenarios:
             unchanged: strict
 
   - id: login_auth_invalid_credentials
-    summary: "cap.protocols.http.auth.paths./login.post 反向 platform.errors.auth.AUTH_INVALID_CREDENTIALS（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./login.post 反向 platform.errors.account.AUTH_INVALID_CREDENTIALS（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -1860,7 +1860,7 @@ scenarios:
             code: null
             device_id: null
         then:
-          error: platform.errors.auth.AUTH_INVALID_CREDENTIALS
+          error: platform.errors.account.AUTH_INVALID_CREDENTIALS
           response:
             status: 401
             body:
@@ -1874,7 +1874,7 @@ scenarios:
             unchanged: strict
 
   - id: login_auth_token_invalid
-    summary: "cap.protocols.http.auth.paths./login.post 反向 platform.errors.auth.AUTH_TOKEN_INVALID（结构性；runner 待实现；需 token 签发故障注入，静态 fixture 不可达）"
+    summary: "cap.protocols.http.auth.paths./login.post 反向 platform.errors.account.AUTH_TOKEN_INVALID（结构性；runner 待实现；需 token 签发故障注入，静态 fixture 不可达）"
     pending: true
     actor:
       anonymous: true
@@ -1906,7 +1906,7 @@ scenarios:
             code: "+86"
             device_id: null
         then:
-          error: platform.errors.auth.AUTH_TOKEN_INVALID
+          error: platform.errors.account.AUTH_TOKEN_INVALID
           response:
             status: 401
             body:
@@ -1965,7 +1965,7 @@ scenarios:
             unchanged: strict
 
   - id: login_auth_locked
-    summary: "cap.protocols.http.auth.paths./login.post 反向 platform.errors.auth.AUTH_LOCKED（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./login.post 反向 platform.errors.account.AUTH_LOCKED（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -1996,7 +1996,7 @@ scenarios:
             code: "+86"
             device_id: null
         then:
-          error: platform.errors.auth.AUTH_LOCKED
+          error: platform.errors.account.AUTH_LOCKED
           response:
             status: 423
             body:
@@ -2010,7 +2010,7 @@ scenarios:
             unchanged: strict
 
   - id: verification_send_auth_email_invalid
-    summary: "cap.protocols.http.auth.paths./verification/send.post 反向 platform.errors.auth.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./verification/send.post 反向 platform.errors.account.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -2038,7 +2038,7 @@ scenarios:
             target: "bad"
             purpose: "login"
         then:
-          error: platform.errors.auth.AUTH_EMAIL_INVALID
+          error: platform.errors.account.AUTH_EMAIL_INVALID
           response:
             status: 422
             body:
@@ -2052,7 +2052,7 @@ scenarios:
             unchanged: strict
 
   - id: verification_send_auth_phone_invalid
-    summary: "cap.protocols.http.auth.paths./verification/send.post 反向 platform.errors.auth.AUTH_PHONE_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./verification/send.post 反向 platform.errors.account.AUTH_PHONE_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -2080,7 +2080,7 @@ scenarios:
             target: "abc"
             purpose: "login"
         then:
-          error: platform.errors.auth.AUTH_PHONE_INVALID
+          error: platform.errors.account.AUTH_PHONE_INVALID
           response:
             status: 422
             body:
@@ -2094,7 +2094,7 @@ scenarios:
             unchanged: strict
 
   - id: verification_send_auth_verification_invalid
-    summary: "cap.protocols.http.auth.paths./verification/send.post 反向 platform.errors.auth.AUTH_VERIFICATION_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./verification/send.post 反向 platform.errors.account.AUTH_VERIFICATION_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -2122,7 +2122,7 @@ scenarios:
             target: "13900139000"
             purpose: "login"
         then:
-          error: platform.errors.auth.AUTH_VERIFICATION_INVALID
+          error: platform.errors.account.AUTH_VERIFICATION_INVALID
           response:
             status: 422
             body:
@@ -2136,7 +2136,7 @@ scenarios:
             unchanged: strict
 
   - id: verification_send_auth_verification_target_invalid
-    summary: "cap.protocols.http.auth.paths./verification/send.post 反向 platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./verification/send.post 反向 platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -2164,7 +2164,7 @@ scenarios:
             target: "bad"
             purpose: "login"
         then:
-          error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
+          error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
           response:
             status: 422
             body:
@@ -2178,7 +2178,7 @@ scenarios:
             unchanged: strict
 
   - id: verification_verify_auth_verification_invalid
-    summary: "cap.protocols.http.auth.paths./verification/verify.post 反向 platform.errors.auth.AUTH_VERIFICATION_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./verification/verify.post 反向 platform.errors.account.AUTH_VERIFICATION_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -2209,7 +2209,7 @@ scenarios:
             purpose: "login"
             code: "123456"
         then:
-          error: platform.errors.auth.AUTH_VERIFICATION_INVALID
+          error: platform.errors.account.AUTH_VERIFICATION_INVALID
           response:
             status: 422
             body:
@@ -2223,7 +2223,7 @@ scenarios:
             unchanged: strict
 
   - id: verification_verify_auth_verification_target_invalid
-    summary: "cap.protocols.http.auth.paths./verification/verify.post 反向 platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./verification/verify.post 反向 platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -2254,7 +2254,7 @@ scenarios:
             purpose: "login"
             code: "123456"
         then:
-          error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
+          error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
           response:
             status: 422
             body:
@@ -2268,7 +2268,7 @@ scenarios:
             unchanged: strict
 
   - id: verification_verify_auth_phone_invalid
-    summary: "cap.protocols.http.auth.paths./verification/verify.post 反向 platform.errors.auth.AUTH_PHONE_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./verification/verify.post 反向 platform.errors.account.AUTH_PHONE_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -2299,7 +2299,7 @@ scenarios:
             purpose: "login"
             code: "123456"
         then:
-          error: platform.errors.auth.AUTH_PHONE_INVALID
+          error: platform.errors.account.AUTH_PHONE_INVALID
           response:
             status: 422
             body:
@@ -2313,7 +2313,7 @@ scenarios:
             unchanged: strict
 
   - id: verification_verify_auth_email_invalid
-    summary: "cap.protocols.http.auth.paths./verification/verify.post 反向 platform.errors.auth.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./verification/verify.post 反向 platform.errors.account.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -2344,7 +2344,7 @@ scenarios:
             purpose: "login"
             code: "123456"
         then:
-          error: platform.errors.auth.AUTH_EMAIL_INVALID
+          error: platform.errors.account.AUTH_EMAIL_INVALID
           response:
             status: 422
             body:
@@ -2398,7 +2398,7 @@ scenarios:
             unchanged: strict
 
   - id: refresh_auth_token_expired
-    summary: "cap.protocols.http.auth.paths./refresh.post 反向 platform.errors.auth.AUTH_TOKEN_EXPIRED（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./refresh.post 反向 platform.errors.account.AUTH_TOKEN_EXPIRED（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -2422,7 +2422,7 @@ scenarios:
           body:
             refresh_token: "sample"
         then:
-          error: platform.errors.auth.AUTH_TOKEN_EXPIRED
+          error: platform.errors.account.AUTH_TOKEN_EXPIRED
           response:
             status: 401
             body:
@@ -2436,7 +2436,7 @@ scenarios:
             unchanged: strict
 
   - id: refresh_auth_token_invalid
-    summary: "cap.protocols.http.auth.paths./refresh.post 反向 platform.errors.auth.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./refresh.post 反向 platform.errors.account.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -2459,7 +2459,7 @@ scenarios:
           body:
             refresh_token: "sample"
         then:
-          error: platform.errors.auth.AUTH_TOKEN_INVALID
+          error: platform.errors.account.AUTH_TOKEN_INVALID
           response:
             status: 401
             body:
@@ -2507,7 +2507,7 @@ scenarios:
             unchanged: strict
 
   - id: logout_auth_token_invalid
-    summary: "cap.protocols.http.auth.paths./logout.post 反向 platform.errors.auth.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./logout.post 反向 platform.errors.account.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -2528,7 +2528,7 @@ scenarios:
           body:
             refresh_token: "sample"
         then:
-          error: platform.errors.auth.AUTH_TOKEN_INVALID
+          error: platform.errors.account.AUTH_TOKEN_INVALID
           response:
             status: 401
             body:
@@ -2542,7 +2542,7 @@ scenarios:
             unchanged: strict
 
   - id: bind_password_auth_invalid_credentials
-    summary: "cap.protocols.http.auth.paths./bind/password.post 反向 platform.errors.auth.AUTH_INVALID_CREDENTIALS（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/password.post 反向 platform.errors.account.AUTH_INVALID_CREDENTIALS（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -2572,7 +2572,7 @@ scenarios:
             username: null
             password: "sample"
         then:
-          error: platform.errors.auth.AUTH_INVALID_CREDENTIALS
+          error: platform.errors.account.AUTH_INVALID_CREDENTIALS
           response:
             status: 401
             body:
@@ -2674,7 +2674,7 @@ scenarios:
             unchanged: strict
 
   - id: bind_password_auth_username_taken
-    summary: "cap.protocols.http.auth.paths./bind/password.post 反向 platform.errors.auth.AUTH_USERNAME_TAKEN（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/password.post 反向 platform.errors.account.AUTH_USERNAME_TAKEN（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -2704,7 +2704,7 @@ scenarios:
             username: "alice"
             password: "sample"
         then:
-          error: platform.errors.auth.AUTH_USERNAME_TAKEN
+          error: platform.errors.account.AUTH_USERNAME_TAKEN
           response:
             status: 409
             body:
@@ -2718,7 +2718,7 @@ scenarios:
             unchanged: strict
 
   - id: bind_password_auth_weak_password
-    summary: "cap.protocols.http.auth.paths./bind/password.post 反向 platform.errors.auth.AUTH_WEAK_PASSWORD（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/password.post 反向 platform.errors.account.AUTH_WEAK_PASSWORD（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -2748,7 +2748,7 @@ scenarios:
             username: "alice"
             password: "short"
         then:
-          error: platform.errors.auth.AUTH_WEAK_PASSWORD
+          error: platform.errors.account.AUTH_WEAK_PASSWORD
           response:
             status: 422
             body:
@@ -2762,7 +2762,7 @@ scenarios:
             unchanged: strict
 
   - id: bind_phone_auth_phone_taken
-    summary: "cap.protocols.http.auth.paths./bind/phone.post 反向 platform.errors.auth.AUTH_PHONE_TAKEN（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/phone.post 反向 platform.errors.account.AUTH_PHONE_TAKEN（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -2792,7 +2792,7 @@ scenarios:
             code: "+86"
             number: "13900139000"
         then:
-          error: platform.errors.auth.AUTH_PHONE_TAKEN
+          error: platform.errors.account.AUTH_PHONE_TAKEN
           response:
             status: 409
             body:
@@ -2806,7 +2806,7 @@ scenarios:
             unchanged: strict
 
   - id: bind_phone_auth_phone_invalid
-    summary: "cap.protocols.http.auth.paths./bind/phone.post 反向 platform.errors.auth.AUTH_PHONE_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/phone.post 反向 platform.errors.account.AUTH_PHONE_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -2836,7 +2836,7 @@ scenarios:
             code: "+86"
             number: "abc"
         then:
-          error: platform.errors.auth.AUTH_PHONE_INVALID
+          error: platform.errors.account.AUTH_PHONE_INVALID
           response:
             status: 422
             body:
@@ -2850,7 +2850,7 @@ scenarios:
             unchanged: strict
 
   - id: bind_phone_auth_verification_target_invalid
-    summary: "cap.protocols.http.auth.paths./bind/phone.post 反向 platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/phone.post 反向 platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -2880,7 +2880,7 @@ scenarios:
             code: "bad"
             number: "13900139000"
         then:
-          error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
+          error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
           response:
             status: 422
             body:
@@ -2938,7 +2938,7 @@ scenarios:
             unchanged: strict
 
   - id: bind_email_auth_email_taken
-    summary: "cap.protocols.http.auth.paths./bind/email.post 反向 platform.errors.auth.AUTH_EMAIL_TAKEN（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/email.post 反向 platform.errors.account.AUTH_EMAIL_TAKEN（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -2968,7 +2968,7 @@ scenarios:
             username: "alice"
             domain: "example.com"
         then:
-          error: platform.errors.auth.AUTH_EMAIL_TAKEN
+          error: platform.errors.account.AUTH_EMAIL_TAKEN
           response:
             status: 409
             body:
@@ -2982,7 +2982,7 @@ scenarios:
             unchanged: strict
 
   - id: bind_email_auth_email_invalid
-    summary: "cap.protocols.http.auth.paths./bind/email.post 反向 platform.errors.auth.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/email.post 反向 platform.errors.account.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -3012,7 +3012,7 @@ scenarios:
             username: "alice"
             domain: "bad"
         then:
-          error: platform.errors.auth.AUTH_EMAIL_INVALID
+          error: platform.errors.account.AUTH_EMAIL_INVALID
           response:
             status: 422
             body:
@@ -3026,7 +3026,7 @@ scenarios:
             unchanged: strict
 
   - id: bind_email_auth_verification_target_invalid
-    summary: "cap.protocols.http.auth.paths./bind/email.post 反向 platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/email.post 反向 platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -3056,7 +3056,7 @@ scenarios:
             username: "alice"
             domain: "bad"
         then:
-          error: platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID
+          error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
           response:
             status: 422
             body:
@@ -3101,7 +3101,7 @@ scenarios:
             unchanged: strict
 
   - id: me_auth_token_expired
-    summary: "cap.protocols.http.auth.paths./me.get 反向 platform.errors.auth.AUTH_TOKEN_EXPIRED（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./me.get 反向 platform.errors.account.AUTH_TOKEN_EXPIRED（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -3123,7 +3123,7 @@ scenarios:
         tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.token.scenarios.get_token_by_access ]
         when: { }
         then:
-          error: platform.errors.auth.AUTH_TOKEN_EXPIRED
+          error: platform.errors.account.AUTH_TOKEN_EXPIRED
           response:
             status: 401
             body:
@@ -3137,7 +3137,7 @@ scenarios:
             unchanged: strict
 
   - id: me_auth_token_invalid
-    summary: "cap.protocols.http.auth.paths./me.get 反向 platform.errors.auth.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./me.get 反向 platform.errors.account.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -3158,7 +3158,7 @@ scenarios:
         tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.token.scenarios.get_token_by_access ]
         when: { }
         then:
-          error: platform.errors.auth.AUTH_TOKEN_INVALID
+          error: platform.errors.account.AUTH_TOKEN_INVALID
           response:
             status: 401
             body:
@@ -3217,7 +3217,7 @@ scenarios:
 
 
   - id: login_auth_email_invalid
-    summary: "cap.protocols.http.auth.paths./login.post 反向 platform.errors.auth.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./login.post 反向 platform.errors.account.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -3247,7 +3247,7 @@ scenarios:
             password: "sample"
             device_id: null
         then:
-          error: platform.errors.auth.AUTH_EMAIL_INVALID
+          error: platform.errors.account.AUTH_EMAIL_INVALID
           response:
             status: 422
             body:

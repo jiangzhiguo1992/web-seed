@@ -171,7 +171,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.auth.AUTH_TOKEN_EXPIRED",
+              "error": "platform.errors.account.AUTH_TOKEN_EXPIRED",
               "show": "alert",
               "description": "令牌已过期",
               "sources": [
@@ -179,7 +179,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.auth.AUTH_TOKEN_INVALID",
+              "error": "platform.errors.account.AUTH_TOKEN_INVALID",
               "show": "alert",
               "description": "令牌无效",
               "sources": [
@@ -222,7 +222,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.auth.AUTH_TOKEN_INVALID",
+              "error": "platform.errors.account.AUTH_TOKEN_INVALID",
               "show": "toast",
               "description": "令牌无效",
               "sources": [
@@ -298,7 +298,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.auth.AUTH_TOKEN_EXPIRED",
+              "error": "platform.errors.account.AUTH_TOKEN_EXPIRED",
               "show": "toast",
               "description": "令牌已过期",
               "sources": [
@@ -306,7 +306,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.auth.AUTH_TOKEN_INVALID",
+              "error": "platform.errors.account.AUTH_TOKEN_INVALID",
               "show": "toast",
               "description": "令牌无效",
               "sources": [

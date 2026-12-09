@@ -1,12 +1,12 @@
-# 通用错误码。
+# 通用业务错误码（字典、附件、单位与协议基线）。
 
 id: platform.errors.common
-summary: "通用错误码"
-owner_module: common
+summary: "通用业务错误码（字典、附件、单位与协议基线）"
+owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
-  - "通用错误码不绑定具体业务域"
+  - "通用错误码覆盖协议基线与共享基础数据；不要写账号或系统级错误"
 
 errors:
   - { id: COMMON_BAD_REQUEST, exposure: wire, i18n: platform.i18n.common.bad_request, used_by: [] }
@@ -23,3 +23,15 @@ errors:
   - { id: COMMON_UNSUPPORTED_MEDIA_TYPE, exposure: wire, i18n: platform.i18n.common.unsupported_media_type, used_by: [] }
   - { id: COMMON_GONE, exposure: wire, i18n: platform.i18n.common.gone, used_by: [] }
   - { id: COMMON_METHOD_NOT_ALLOWED, exposure: wire, i18n: platform.i18n.common.method_not_allowed, used_by: [] }
+  - { id: DICTIONARY_NOT_FOUND, exposure: wire, i18n: platform.i18n.common.dictionary.not_found, used_by: [ { id: "cap.protocols.http.dictionary.paths./admin/code/{code}.get", count: 1 }, { id: "cap.protocols.http.dictionary.paths./admin/{id}.delete", count: 1 }, { id: "cap.protocols.http.dictionary.paths./admin/{id}.get", count: 1 }, { id: "cap.protocols.http.dictionary.paths./admin/{id}.patch", count: 1 }, { id: "cap.protocols.http.dictionary.paths./admin/{id}/move.post", count: 1 }, { id: "cap.protocols.http.dictionary.paths./admin/{id}/status.post", count: 1 } ] }
+  - { id: DICTIONARY_CODE_TAKEN, exposure: wire, i18n: platform.i18n.common.dictionary.code_taken, used_by: [ { id: cap.protocols.http.dictionary.paths./admin.post, count: 1 }, { id: cap.protocols.http.dictionary.paths./admin/import.post, count: 1 } ] }
+  - { id: DICTIONARY_INVALID, exposure: wire, i18n: platform.i18n.common.dictionary.invalid, used_by: [ { id: cap.protocols.http.dictionary.paths./admin.post, count: 1 }, { id: cap.protocols.http.dictionary.paths./admin/import.post, count: 1 }, { id: "cap.protocols.http.dictionary.paths./admin/{id}.patch", count: 1 } ] }
+  - { id: DICTIONARY_PARENT_INVALID, exposure: wire, i18n: platform.i18n.common.dictionary.parent_invalid, used_by: [ { id: cap.protocols.http.dictionary.paths./admin.post, count: 1 }, { id: cap.protocols.http.dictionary.paths./admin/import.post, count: 1 }, { id: "cap.protocols.http.dictionary.paths./admin/{id}/move.post", count: 1 } ] }
+  - { id: DICTIONARY_ILLEGAL_TRANSITION, exposure: wire, i18n: platform.i18n.common.dictionary.illegal_transition, used_by: [ { id: "cap.protocols.http.dictionary.paths./admin/{id}/status.post", count: 1 } ] }
+  - { id: DICTIONARY_HAS_CHILDREN, exposure: wire, i18n: platform.i18n.common.dictionary.has_children, used_by: [ { id: "cap.protocols.http.dictionary.paths./admin/{id}.delete", count: 1 } ] }
+  - { id: ATTACHMENT_NOT_FOUND, exposure: wire, i18n: platform.i18n.common.attachment.not_found, used_by: [ { id: "cap.protocols.http.attachment.paths./admin/{id}.delete", count: 1 }, { id: "cap.protocols.http.attachment.paths./admin/{id}.get", count: 1 }, { id: "cap.protocols.http.attachment.paths./admin/{id}/complete.post", count: 1 }, { id: "cap.protocols.http.attachment.paths./admin/{id}/download.get", count: 1 }, { id: "cap.protocols.http.attachment.paths./admin/{id}/fail.post", count: 1 } ] }
+  - { id: ATTACHMENT_OBJECT_KEY_TAKEN, exposure: wire, i18n: platform.i18n.common.attachment.object_key_taken, used_by: [ { id: cap.protocols.http.attachment.paths./admin.post, count: 1 } ] }
+  - { id: ATTACHMENT_OWNER_INVALID, exposure: wire, i18n: platform.i18n.common.attachment.owner_invalid, used_by: [ { id: cap.protocols.http.attachment.paths./admin.post, count: 1 } ] }
+  - { id: ATTACHMENT_INVALID, exposure: wire, i18n: platform.i18n.common.attachment.invalid, used_by: [ { id: cap.protocols.http.attachment.paths./admin.post, count: 1 }, { id: "cap.protocols.http.attachment.paths./admin/{id}/complete.post", count: 1 } ] }
+  - { id: ATTACHMENT_ILLEGAL_TRANSITION, exposure: wire, i18n: platform.i18n.common.attachment.illegal_transition, used_by: [ { id: "cap.protocols.http.attachment.paths./admin/{id}.delete", count: 1 }, { id: "cap.protocols.http.attachment.paths./admin/{id}/complete.post", count: 1 }, { id: "cap.protocols.http.attachment.paths./admin/{id}/download.get", count: 1 }, { id: "cap.protocols.http.attachment.paths./admin/{id}/fail.post", count: 1 } ] }
+  - { id: UNIT_NOT_FOUND, exposure: wire, i18n: platform.i18n.common.unit.not_found, used_by: [ { id: "cap.protocols.http.unit.paths./admin/{code}.get", count: 1 } ] }

@@ -7,7 +7,7 @@ do_not:
 
 info:
   name: account_filter_drawer
-  clients: [ admin ]
+  clients: [ platform.registry.clients.admin ]
   params:
     default: [ ]
   returns:

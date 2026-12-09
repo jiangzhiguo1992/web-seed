@@ -8,6 +8,20 @@ import (
 
 type moduleSet map[string]bool
 
+const moduleRefPrefix = "platform.registry.modules."
+
+// moduleName 拆 platform.registry.modules.<name>；只接受全路径 ID。
+func moduleName(ref string) (string, bool) {
+	name, ok := strings.CutPrefix(ref, moduleRefPrefix)
+	if !ok || name == "" || strings.Contains(name, ".") {
+		return "", false
+	}
+	return name, true
+}
+
+// moduleRef 生成模块全路径 ID。
+func moduleRef(name string) string { return moduleRefPrefix + name }
+
 // loadModuleNames 读取 platform.registry.modules 的模块名集合。
 func loadModuleNames(root string) (moduleSet, error) {
 	path := filepath.Join(root, "contracts/platform/registry.yaml")
@@ -43,7 +57,11 @@ func (c *Checker) checkModules() moduleSet {
 			continue
 		}
 		module, _ := fdoc["owner_module"].(string)
-		if module != "" && !modules[module] {
+		if module == "" {
+			continue
+		}
+		name, ok := moduleName(module)
+		if !ok || !modules[name] {
 			c.rulef("schema.ref", "%s: unknown owner_module %s (not in platform.registry.modules)", frel, module)
 		}
 	}

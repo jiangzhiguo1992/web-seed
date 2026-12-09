@@ -78,7 +78,7 @@ func (c *Checker) checkFeatureRoutes() {
 			if page != "" && pages[page] == nil {
 				c.rulef("route-structure", "%s: unknown page %s", where, page)
 			}
-			if pi := pages[page]; pi != nil && !containsString(pi.Clients, client) {
+			if pi := pages[page]; pi != nil && !containsString(pi.Clients, clientRef(client)) {
 				c.rulef("route-structure", "%s: page %s info.clients must contain %s", where, page, client)
 			}
 		}

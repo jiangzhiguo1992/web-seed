@@ -23,11 +23,11 @@ const fieldSpecs: Record<string, { label: string; render: string; enum: string; 
   "parent_id": { label: "父节点标识，空表示根节点", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "remark": { label: "字典节点业务备注", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "sort": { label: "同级字典节点排序值", render: "text", enum: "", widget: "string", control: "number", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "字典节点启停状态", render: "badge", enum: "data.enums.system.enums.dictionary_status", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "字典节点启停状态", render: "badge", enum: "data.enums.common.enums.dictionary_status", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
 }
 
 const enumLabels: Record<string, Record<string, string>> = {
-  "data.enums.system.enums.dictionary_status": { "enabled": "启用；可选择", "disabled": "停用；不可选择", "deleted": "已软删；终态，不再读取", },
+  "data.enums.common.enums.dictionary_status": { "enabled": "启用；可选择", "disabled": "停用；不可选择", "deleted": "已软删；终态，不再读取", },
 }
 
 const fieldControlWidgets: Record<string, string> = {
@@ -240,7 +240,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.dictionary.DICTIONARY_HAS_CHILDREN",
+              "error": "platform.errors.common.DICTIONARY_HAS_CHILDREN",
               "show": "inline",
               "description": "字典存在子节点，不能删除",
               "sources": [
@@ -248,7 +248,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.dictionary.DICTIONARY_NOT_FOUND",
+              "error": "platform.errors.common.DICTIONARY_NOT_FOUND",
               "show": "alert",
               "description": "字典不存在",
               "sources": [
@@ -380,7 +380,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.dictionary.DICTIONARY_NOT_FOUND",
+              "error": "platform.errors.common.DICTIONARY_NOT_FOUND",
               "show": "alert",
               "description": "字典不存在",
               "sources": [
@@ -438,7 +438,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.dictionary.DICTIONARY_NOT_FOUND",
+              "error": "platform.errors.common.DICTIONARY_NOT_FOUND",
               "show": "alert",
               "description": "字典不存在",
               "sources": [
@@ -446,7 +446,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.dictionary.DICTIONARY_PARENT_INVALID",
+              "error": "platform.errors.common.DICTIONARY_PARENT_INVALID",
               "show": "field",
               "description": "父节点不存在或不可用",
               "sources": [
@@ -484,7 +484,7 @@ export const pageMeta = {
       "params": [
         {
           "id": "status",
-          "type": "data.enums.system.enums.dictionary_status",
+          "type": "data.enums.common.enums.dictionary_status",
           "nullable": false,
           "required": false
         }
@@ -524,7 +524,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.dictionary.DICTIONARY_ILLEGAL_TRANSITION",
+              "error": "platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION",
               "show": "inline",
               "description": "当前状态不允许该操作",
               "sources": [
@@ -532,7 +532,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.dictionary.DICTIONARY_NOT_FOUND",
+              "error": "platform.errors.common.DICTIONARY_NOT_FOUND",
               "show": "alert",
               "description": "字典不存在",
               "sources": [
@@ -654,7 +654,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.dictionary.DICTIONARY_INVALID",
+              "error": "platform.errors.common.DICTIONARY_INVALID",
               "show": "field",
               "description": "字典字段不合法",
               "sources": [
@@ -664,7 +664,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.dictionary.DICTIONARY_NOT_FOUND",
+              "error": "platform.errors.common.DICTIONARY_NOT_FOUND",
               "show": "alert",
               "description": "字典不存在",
               "sources": [

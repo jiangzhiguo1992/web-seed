@@ -2,7 +2,7 @@
 
 id: data.tables.attachment
 summary: "附件表"
-owner_module: system
+owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
@@ -101,7 +101,7 @@ columns:
     type: _types.basics.integer.32
     nullable: false
     default: 0
-    comment: "访问级别整数码；映射 data.enums.system.enums.attachment_visibility（0=private,1=public）"
+    comment: "访问级别整数码；映射 data.enums.common.enums.attachment_visibility（0=private,1=public）"
 
   - id: replaces_id
     type: _types.customs.id

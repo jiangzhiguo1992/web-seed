@@ -2,7 +2,7 @@
 
 id: cap.events.account
 summary: "账号领域异步命令"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:

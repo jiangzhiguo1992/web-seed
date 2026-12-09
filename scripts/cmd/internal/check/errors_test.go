@@ -105,14 +105,14 @@ summary: "x"
 schema_version: 1
 stability: stable
 do_not: []
-naming: {pattern: "<DOMAIN>_<REASON>", common_prefix: COMMON_}
+naming: {pattern: "<DOMAIN>_<REASON>"}
 `)
 	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
 summary: "x"
 schema_version: 1
 stability: stable
 do_not: []
-owner_module: common
+owner_module: platform.registry.modules.common
 errors:
   - { id: COMMON_INTERNAL, exposure: wire, i18n: platform.i18n.common.internal, used_by: [] }
   - { id: COMMON_INTERNAL, exposure: wire, i18n: platform.i18n.common.internal, used_by: [] }
@@ -123,7 +123,7 @@ summary: "x"
 schema_version: 1
 stability: stable
 do_not: []
-owner_module: account
+owner_module: platform.registry.modules.account
 errors:
   - { id: ACCOUNT_X, exposure: wire, i18n: platform.i18n.account.x, used_by: [] }
   - { id: ACCOUNT_Y, exposure: internal, log_level: error, message: "x", maps_to: platform.errors.common.COMMON_MISSING }
@@ -139,7 +139,7 @@ modules:
 `)
 	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", `envelope: { success_code: 0 }
 error_codes:
-  ranges: { common: [1000, 1999], account: [2000, 2999], system: [7000, 9999] }
+  ranges: { common: [ { min: 1000, max: 1999 } ], account: [ { min: 2000, max: 2999 } ], system: [ { min: 7000, max: 9999 } ] }
   mapping_rules:
     - { status: 500, when: "internal" }
   codes:
@@ -153,8 +153,6 @@ error_codes:
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"duplicate \"COMMON_INTERNAL\"",
-		"[error-naming]",
-		"common error code must start with COMMON_",
 		"[error-maps-to]",
 	} {
 		if !strings.Contains(got, want) {
@@ -274,7 +272,7 @@ func TestErrorCodeMapping(t *testing.T) {
 	policy := openapispec.HTTPPolicy{
 		HasErrorCodes: true,
 		ErrorCodes: openapispec.ErrorCodePolicy{
-			Ranges:       map[string][2]int{"account": {2000, 2999}},
+			Ranges:       map[string][][2]int{"account": {{2000, 2999}}},
 			MappingRules: map[int]string{500: "internal"},
 			Codes:        map[string]openapispec.WireErrorCode{"platform.errors.account.ACCOUNT_X": {BizCode: 2001, Status: 500}},
 		},
@@ -292,7 +290,7 @@ func TestErrorCodeMapping(t *testing.T) {
 	c.errs = nil
 	policy.ErrorCodes.Codes["platform.errors.account.ACCOUNT_X"] = openapispec.WireErrorCode{BizCode: 1999, Status: 500}
 	c.checkErrorCodeMapping(policy, wire, nil)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "biz_code 1999 must be in [2000, 2999]") {
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "biz_code 1999 is not in any range") {
 		t.Fatalf("range mismatch not reported: %v", c.errs)
 	}
 	mustContainRule(t, c.errs, "error-code-mapping")
@@ -422,14 +420,14 @@ summary: "x"
 schema_version: 1
 stability: stable
 do_not: []
-naming: { pattern: "<DOMAIN>_<REASON>", common_prefix: COMMON_ }
+naming: { pattern: "<DOMAIN>_<REASON>" }
 `)
 	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
 summary: "x"
 schema_version: 1
 stability: stable
 do_not: []
-owner_module: common
+owner_module: platform.registry.modules.common
 errors:
   - { id: COMMON_INTERNAL, exposure: wire, i18n: platform.i18n.common.internal, used_by: [] }
 `)
@@ -440,7 +438,7 @@ modules:
 	writeI18nModules(t, root, "common")
 	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", `envelope: { success_code: 0 }
 error_codes:
-  ranges: { common: [1000, 1999] }
+  ranges: { common: [ { min: 1000, max: 1999 } ] }
   mapping_rules:
     - { status: 500, when: "internal" }
   codes:

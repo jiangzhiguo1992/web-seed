@@ -2,7 +2,7 @@
 
 id: data.queries.attachment
 summary: "附件查询集"
-owner_module: system
+owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
@@ -75,9 +75,9 @@ queries:
       - { id: attachment, kind: entity, type: data.entities.attachment }
       - { id: err, kind: error }
     errors:
-      - platform.errors.attachment.ATTACHMENT_OBJECT_KEY_TAKEN
-      - platform.errors.attachment.ATTACHMENT_OWNER_INVALID
-      - platform.errors.attachment.ATTACHMENT_INVALID
+      - platform.errors.common.ATTACHMENT_OBJECT_KEY_TAKEN
+      - platform.errors.common.ATTACHMENT_OWNER_INVALID
+      - platform.errors.common.ATTACHMENT_INVALID
     index_ref:
       - { index: data.tables.attachment.indexes.uq_attachment_object_key, columns: [ object_key ] }
     used_by:
@@ -95,7 +95,7 @@ queries:
       - { id: attachment, kind: entity, type: data.entities.attachment }
       - { id: err, kind: error }
     errors:
-      - platform.errors.attachment.ATTACHMENT_ILLEGAL_TRANSITION
+      - platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION
     index_ref:
       - { index: data.tables.attachment.indexes.pk, columns: [ id ] }
     used_by:
@@ -114,7 +114,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.attachment.ATTACHMENT_ILLEGAL_TRANSITION
+      - platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION
     index_ref:
       - { index: data.tables.attachment.indexes.pk, columns: [ id ] }
     used_by:

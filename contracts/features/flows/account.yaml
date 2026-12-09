@@ -2,7 +2,7 @@
 
 id: feature.flows.account
 summary: "账号功能流程"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
@@ -11,7 +11,7 @@ do_not:
   - "不要在本文件写密码强度规则（见 platform/security/auth_policy）"
 
 info:
-  clients: [ admin ]
+  clients: [ platform.registry.clients.admin ]
   pages:
     - feature.pages.account_create
     - feature.pages.account_delete_confirm

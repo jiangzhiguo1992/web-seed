@@ -37,7 +37,7 @@ apps:
 `)
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not:

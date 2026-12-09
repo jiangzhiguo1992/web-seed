@@ -2254,9 +2254,14 @@ func (c *Checker) checkPageClients(rel string, pi *pageInfo) {
 	if len(active) == 0 {
 		return
 	}
-	for _, client := range pi.Clients {
+	for _, ref := range pi.Clients {
+		client, ok := clientName(ref)
+		if !ok {
+			c.rulef("page-structure", "%s: client %s must be a full platform.registry.clients.<name> ID", rel, ref)
+			continue
+		}
 		if !active[client] {
-			c.rulef("page-structure", "%s: client %s must be an active platform client", rel, client)
+			c.rulef("page-structure", "%s: client %s must be an active platform client", rel, ref)
 		}
 	}
 }

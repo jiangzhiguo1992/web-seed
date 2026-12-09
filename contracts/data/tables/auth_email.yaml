@@ -2,7 +2,7 @@
 
 id: data.tables.auth_email
 summary: "邮箱认证表"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
@@ -58,7 +58,7 @@ columns:
 constraints:
   - id: ck_auth_email_domain_lowercase
     expr: "domain = lower(domain)"
-    on_violation: platform.errors.auth.AUTH_EMAIL_INVALID
+    on_violation: platform.errors.account.AUTH_EMAIL_INVALID
     used_by:
       - data.queries.auth.queries.create_auth_email
 

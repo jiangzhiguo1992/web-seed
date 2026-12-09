@@ -2,7 +2,7 @@
 
 id: data.entities.verification_body
 summary: "验证体数据实体"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:

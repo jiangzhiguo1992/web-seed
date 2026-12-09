@@ -1,3 +1,5 @@
+# 终端与模块注册表；client / module 名是跨契约引用的唯一来源。
+
 id: platform.registry
 summary: "终端与模块注册表"
 schema_version: 1
@@ -11,57 +13,44 @@ do_not:
 clients:
   admin:
     modules:
-      - account
-      - system
-      - common
-      - dictionary
-      - attachment
-      - unit
-      - auth
-      - audit
-      - notification
-  user:
+      - platform.registry.modules.system
+      - platform.registry.modules.common
+      - platform.registry.modules.stats
+      - platform.registry.modules.account
+      - platform.registry.modules.notice
+  web:
     status: planned
     modules:
-      - account
-      - common
+      - platform.registry.modules.common
+      - platform.registry.modules.account
+      - platform.registry.modules.notice
+  mobile:
+    status: planned
+    modules:
+      - platform.registry.modules.common
+      - platform.registry.modules.account
+      - platform.registry.modules.notice
 
 modules:
-  account:
-    summary: "账号、认证、令牌与验证码"
-    clients: [ admin, user ]
   system:
     summary: "系统级运行时与基础设施"
     status: planned
-    clients: [ admin ]
+    clients: [ platform.registry.clients.admin ]
   common:
-    summary: "协议基线错误与跨模块共享约定"
+    summary: "通用业务与协议基线：字典、附件、单位、共享错误"
     status: planned
-    clients: [ admin, user ]
-  dictionary:
-    summary: "字典基础数据"
-    status: planned
-    clients: [ admin ]
-  attachment:
-    summary: "附件存储与元数据"
-    status: planned
-    clients: [ admin ]
-  unit:
-    summary: "计量单位"
-    status: planned
-    clients: [ admin ]
-  auth:
-    summary: "认证扩展（可选模块）"
+    clients: [ platform.registry.clients.admin, platform.registry.clients.web, platform.registry.clients.mobile ]
+  stats:
+    summary: "审计与统计"
     status: planned
     optional: true
-    clients: [ admin ]
-  audit:
-    summary: "审计（可选模块）"
+    clients: [ platform.registry.clients.admin ]
+  notice:
+    summary: "通知"
     status: planned
     optional: true
-    clients: [ admin ]
-  notification:
-    summary: "通知（可选模块）"
-    status: planned
-    optional: true
-    clients: [ admin ]
+    clients: [ platform.registry.clients.admin, platform.registry.clients.web, platform.registry.clients.mobile ]
+  account:
+    summary: "账号、认证、令牌与验证码"
+    status: active
+    clients: [ platform.registry.clients.admin, platform.registry.clients.web, platform.registry.clients.mobile ]

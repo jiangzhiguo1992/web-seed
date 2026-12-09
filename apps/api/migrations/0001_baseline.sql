@@ -62,7 +62,7 @@ COMMENT ON COLUMN "attachment"."original_name" IS '原始文件名；仅展示/�
 COMMENT ON COLUMN "attachment"."content_type" IS 'MIME 类型；服务端检测后写入';
 COMMENT ON COLUMN "attachment"."size_bytes" IS '对象大小（字节）';
 COMMENT ON COLUMN "attachment"."sha256" IS 'SHA-256 十六进制；完整性/去重校验，不唯一';
-COMMENT ON COLUMN "attachment"."visibility" IS '访问级别整数码；映射 data.enums.system.enums.attachment_visibility（0=private,1=public）';
+COMMENT ON COLUMN "attachment"."visibility" IS '访问级别整数码；映射 data.enums.common.enums.attachment_visibility（0=private,1=public）';
 COMMENT ON COLUMN "attachment"."replaces_id" IS '被替换的旧附件 ID；用于更替链；旧行仍软删保留';
 CREATE UNIQUE INDEX "uq_attachment_object_key" ON "attachment" ("object_key");
 COMMENT ON INDEX "uq_attachment_object_key" IS '对象 key 全局唯一；软删后不释放';

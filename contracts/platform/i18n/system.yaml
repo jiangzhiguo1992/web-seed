@@ -1,8 +1,8 @@
-# 系统级运行时错误文案（INFRA_* 仅后端，不进入 i18n）。
+# 系统级运行时错误文案（暂无）。
 
 id: platform.i18n.system
 summary: "系统级运行时错误文案（暂无）"
-owner_module: system
+owner_module: platform.registry.modules.system
 schema_version: 1
 stability: draft
 do_not:

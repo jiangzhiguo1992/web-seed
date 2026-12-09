@@ -7,7 +7,7 @@ do_not:
 
 info:
   name: attachment_list
-  clients: [ admin ]
+  clients: [ platform.registry.clients.admin ]
   params:
     default:
       - { id: id, type: _types.customs.id, required: true, description: "所属账号 ID" }
@@ -61,8 +61,8 @@ ui:
             - { description: "上传时的原始文件名", name: original_name, type: _types.basics.string, nullable: true, edit: false }
             - { description: "浏览器上报的 MIME 类型", name: content_type, type: _types.basics.string, nullable: true, edit: false }
             - { description: "文件字节大小", name: size_bytes, type: _types.basics.byte_size, nullable: true, edit: false }
-            - { description: "附件生命周期状态：上传中、可用、失败或已删除", name: status, type: data.enums.system.enums.attachment_status, nullable: true, edit: false }
-            - { description: "附件访问级别：私有或公开", name: visibility, type: data.enums.system.enums.attachment_visibility, nullable: true, edit: false }
+            - { description: "附件生命周期状态：上传中、可用、失败或已删除", name: status, type: data.enums.common.enums.attachment_status, nullable: true, edit: false }
+            - { description: "附件访问级别：私有或公开", name: visibility, type: data.enums.common.enums.attachment_visibility, nullable: true, edit: false }
             - { description: "附件创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
       triggers:
         - { event: row_click, action: feature.pages.attachment_list.actions.open_detail, summary: "查看详情" }
@@ -129,12 +129,12 @@ actions:
           - { id: id, value: feature.pages.attachment_list.actions.load_list.steps.load.output.page.items.id, description: "输入 id" }
         output: [ ]
         errors:
-          - error: platform.errors.attachment.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.attachment.operations.delete.steps.delete
-          - error: platform.errors.attachment.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.common.ATTACHMENT_NOT_FOUND
             show: toast
             description: "附件不存在"
             sources:

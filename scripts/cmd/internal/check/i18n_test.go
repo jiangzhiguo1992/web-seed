@@ -92,7 +92,7 @@ do_not: []
 `+base+"\n")
 	writeCapFile(t, root, "contracts/platform/i18n/common.yaml", `id: platform.i18n.common
 summary: "x"
-owner_module: `+owner+`
+owner_module: platform.registry.modules.`+owner+`
 schema_version: 1
 stability: draft
 do_not: []
@@ -274,7 +274,7 @@ formats: []
 `)
 	writeCapFile(t, root, "contracts/platform/i18n/common.yaml", `id: platform.i18n.common
 summary: "x"
-owner_module: common
+owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not: []

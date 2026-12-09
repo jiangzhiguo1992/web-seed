@@ -23,6 +23,7 @@ func (c *Checker) checkSecrets() {
 			}
 		}
 	}
+	clients := c.loadClients()
 	for i, rawSecret := range asList(doc["secrets"]) {
 		secret, _ := asMap(rawSecret)
 		name, _ := secret["name"].(string)
@@ -34,6 +35,13 @@ func (c *Checker) checkSecrets() {
 		}
 		if n, ok := toInt(secret["rotation_days"]); !ok || n < 1 {
 			c.rulef("secrets-refs", "%s: secrets[%d] %s rotation_days must be >= 1", rel, i, name)
+		}
+		for _, rawAudience := range asList(secret["audience"]) {
+			ref, _ := rawAudience.(string)
+			client, ok := clientName(ref)
+			if _, exists := clients[client]; !ok || !exists {
+				c.rulef("secrets-refs", "%s: secrets[%d] %s audience %s is not in platform.registry.clients", rel, i, name, ref)
+			}
 		}
 	}
 }

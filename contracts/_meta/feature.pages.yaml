@@ -46,7 +46,7 @@ fields:
     description: "页面身份、入参/出参签名、跨页路由引用、topic 引用与初始化动作"
     fields:
       - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "页面名；必须等于文件 stem" }
-      - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9-]*$', description: "页面归属的前端 client；必须是 platform.registry.clients 中 active 的 client" }
+      - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.registry\.clients\.[a-z][a-z0-9-]*$', description: "页面归属的前端 client 全路径 ID；必须是 platform.registry.clients 中 active 的 client" }
       - name: params
         type: _types.structures.map<_types.structures.list<_types.structures.object>>
         required: true

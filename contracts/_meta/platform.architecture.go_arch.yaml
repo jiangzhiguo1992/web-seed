@@ -55,8 +55,8 @@ fields:
   - name: module_dependencies
     type: _types.structures.map<_types.structures.list<_types.basics.string>>
     required: true
-    key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-    description: "模块级依赖覆盖"
+    key_patterns: [ '^platform\.registry\.modules\.[a-z][a-z0-9_]*$' ]
+    description: "模块全路径 ID → 依赖层"
   - name: forbidden_imports
     type: _types.structures.list<_types.structures.object>
     required: true

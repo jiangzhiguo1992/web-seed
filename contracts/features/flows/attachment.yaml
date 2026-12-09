@@ -2,7 +2,7 @@
 
 id: feature.flows.attachment
 summary: "附件功能流程"
-owner_module: system
+owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
@@ -10,7 +10,7 @@ do_not:
   - "owner_table_name + owner_id 是多态引用，必须由服务层校验"
 
 info:
-  clients: [ admin ]
+  clients: [ platform.registry.clients.admin ]
   pages:
     - feature.pages.attachment_detail
     - feature.pages.attachment_list
@@ -106,7 +106,7 @@ operations:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "附件详情" }
         errors:
-          - error: platform.errors.attachment.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.common.ATTACHMENT_NOT_FOUND
             sources:
               - cap.protocols.http.attachment.paths./admin/{id}.get.response.404
         protocol: cap.protocols.http.attachment.paths./admin/{id}.get
@@ -127,7 +127,7 @@ operations:
       - { id: content_type, type: _types.basics.string, description: "媒体类型" }
       - { id: size_bytes, type: _types.customs.byte_size, description: "字节数" }
       - { id: sha256, type: _types.basics.string, nullable: true, default: null, description: "内容哈希" }
-      - { id: visibility, type: data.enums.system.enums.attachment_visibility, description: "可见性" }
+      - { id: visibility, type: data.enums.common.enums.attachment_visibility, description: "可见性" }
       - { id: replaces_id, type: _types.customs.id, nullable: true, default: null, description: "被替换附件 ID" }
     returns:
       - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: feature.flows.attachment.operations.create_upload.steps.create.output.ticket, nullable: false, description: "上传票据" }
@@ -145,7 +145,7 @@ operations:
           - { id: sha256, value: params.sha256, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.attachment.ATTACHMENT_INVALID
+          - error: platform.errors.common.ATTACHMENT_INVALID
             sources:
               - feature.flows.attachment.rules.upload_metadata_format
         rules:
@@ -161,10 +161,10 @@ operations:
           - { id: sha256, value: params.sha256, description: "内容哈希" }
         output: [ ]
         errors:
-          - error: platform.errors.attachment.ATTACHMENT_INVALID
+          - error: platform.errors.common.ATTACHMENT_INVALID
             sources:
               - cap.protocols.http.attachment.paths./admin.post.response.422
-          - error: platform.errors.attachment.ATTACHMENT_OBJECT_KEY_TAKEN
+          - error: platform.errors.common.ATTACHMENT_OBJECT_KEY_TAKEN
             sources:
               - cap.protocols.http.attachment.paths./admin.post.response.409
         rules:
@@ -190,13 +190,13 @@ operations:
         output:
           - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, nullable: false, description: "上传票据" }
         errors:
-          - error: platform.errors.attachment.ATTACHMENT_INVALID
+          - error: platform.errors.common.ATTACHMENT_INVALID
             sources:
               - cap.protocols.http.attachment.paths./admin.post.response.422
-          - error: platform.errors.attachment.ATTACHMENT_OBJECT_KEY_TAKEN
+          - error: platform.errors.common.ATTACHMENT_OBJECT_KEY_TAKEN
             sources:
               - cap.protocols.http.attachment.paths./admin.post.response.409
-          - error: platform.errors.attachment.ATTACHMENT_OWNER_INVALID
+          - error: platform.errors.common.ATTACHMENT_OWNER_INVALID
             sources:
               - cap.protocols.http.attachment.paths./admin.post.response.422
         protocol: cap.protocols.http.attachment.paths./admin.post
@@ -231,7 +231,7 @@ operations:
           - { id: id, value: params.id, description: "附件 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.attachment.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.common.ATTACHMENT_NOT_FOUND
             sources:
               - feature.flows.attachment.operations.get.steps.get
         operation: feature.flows.attachment.operations.get
@@ -247,13 +247,13 @@ operations:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "完成后的附件" }
         errors:
-          - error: platform.errors.attachment.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.attachment.paths./admin/{id}/complete.post.response.409
-          - error: platform.errors.attachment.ATTACHMENT_INVALID
+          - error: platform.errors.common.ATTACHMENT_INVALID
             sources:
               - cap.protocols.http.attachment.paths./admin/{id}/complete.post.response.422
-          - error: platform.errors.attachment.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.common.ATTACHMENT_NOT_FOUND
             sources:
               - cap.protocols.http.attachment.paths./admin/{id}/complete.post.response.404
         protocol: cap.protocols.http.attachment.paths./admin/{id}/complete.post
@@ -289,10 +289,10 @@ operations:
         output:
           - { id: signed, type: cap.services.attachment.schemas.SignedURL, nullable: false, description: "下载签名" }
         errors:
-          - error: platform.errors.attachment.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.attachment.paths./admin/{id}/download.get.response.409
-          - error: platform.errors.attachment.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.common.ATTACHMENT_NOT_FOUND
             sources:
               - cap.protocols.http.attachment.paths./admin/{id}/download.get.response.404
         protocol: cap.protocols.http.attachment.paths./admin/{id}/download.get
@@ -326,10 +326,10 @@ operations:
           - { id: id, value: params.id, description: "附件 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.attachment.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.attachment.paths./admin/{id}.delete.response.409
-          - error: platform.errors.attachment.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.common.ATTACHMENT_NOT_FOUND
             sources:
               - cap.protocols.http.attachment.paths./admin/{id}.delete.response.404
         protocol: cap.protocols.http.attachment.paths./admin/{id}.delete
@@ -366,10 +366,10 @@ operations:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "失败后的附件" }
         errors:
-          - error: platform.errors.attachment.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.attachment.paths./admin/{id}/fail.post.response.409
-          - error: platform.errors.attachment.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.common.ATTACHMENT_NOT_FOUND
             sources:
               - cap.protocols.http.attachment.paths./admin/{id}/fail.post.response.404
         protocol: cap.protocols.http.attachment.paths./admin/{id}/fail.post

@@ -23,11 +23,11 @@ const fieldSpecs: Record<string, { label: string; render: string; enum: string; 
   "sha256": { label: "SHA-256", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: true, default: null },
   "size_bytes": { label: "大小（字节）", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
   "sort": { label: "排序", render: "text", enum: "", widget: "string", control: "number", required: true, autocomplete: "", edit: true, default: null },
-  "visibility": { label: "访问级别", render: "badge", enum: "data.enums.system.enums.attachment_visibility", widget: "string", control: "select", required: true, autocomplete: "", edit: true, default: null },
+  "visibility": { label: "访问级别", render: "badge", enum: "data.enums.common.enums.attachment_visibility", widget: "string", control: "select", required: true, autocomplete: "", edit: true, default: null },
 }
 
 const enumLabels: Record<string, Record<string, string>> = {
-  "data.enums.system.enums.attachment_visibility": { "private": "私有；只能通过签名 URL 访问", "public": "公开；可直接访问", },
+  "data.enums.common.enums.attachment_visibility": { "private": "私有；只能通过签名 URL 访问", "public": "公开；可直接访问", },
 }
 
 const fieldControlWidgets: Record<string, string> = {
@@ -170,7 +170,7 @@ export const pageMeta = {
         },
         {
           "id": "visibility",
-          "type": "data.enums.system.enums.attachment_visibility",
+          "type": "data.enums.common.enums.attachment_visibility",
           "nullable": false,
           "required": false
         },
@@ -256,7 +256,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.attachment.ATTACHMENT_INVALID",
+              "error": "platform.errors.common.ATTACHMENT_INVALID",
               "show": "field",
               "description": "附件字段不合法",
               "sources": [
@@ -266,7 +266,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.attachment.ATTACHMENT_OBJECT_KEY_TAKEN",
+              "error": "platform.errors.common.ATTACHMENT_OBJECT_KEY_TAKEN",
               "show": "inline",
               "description": "对象 key 已被占用",
               "sources": [
@@ -275,7 +275,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.attachment.ATTACHMENT_OWNER_INVALID",
+              "error": "platform.errors.common.ATTACHMENT_OWNER_INVALID",
               "show": "field",
               "description": "附件所有者不存在或不可用",
               "sources": [

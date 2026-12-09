@@ -59,8 +59,8 @@ placement 只做**目录级**约束：
 
 ## 后果
 
-- `platform.registry.clients`：删除 `clients.defaults`、`dirs`、`files`；保留 `clients.<client>.status/modules`。
-- `platform.registry.modules`：删除 `modules.dirs/files` 与 item 的 `dirs/files`；新增 `modules.<module>.optional` 与 `modules.<module>.clients`。
+- `platform.registry.clients`：删除 `clients.defaults`、`dirs`、`files`；保留 `clients.<client>.status/modules`，模块引用使用 `platform.registry.modules.<module>` 全路径。
+- `platform.registry.modules`：删除 `modules.dirs/files` 与 item 的 `dirs/files`；新增 `modules.<module>.optional` 与 `modules.<module>.clients`，client 引用使用 `platform.registry.clients.<client>` 全路径。
 - 新增 `platform.architecture.placement`、`_meta/platform.architecture.placement.yaml`、checker `placement-registry` 与 `code_placement_test.go`。
 - `platform.registry.modules` 的 `module-registry` 规则删除；布局规则迁移到 `placement-registry`。
 - `contracts/index.yaml` 新增 placement 条目、enforcement gate 与 orphan 白名单。
@@ -77,7 +77,7 @@ placement 只做**目录级**约束：
 
 - registry 集合字段从 `items` 改为 `clients` / `modules`，item 字段直接挂在集合下；模块以 map 键为模块名，不再重复 `name`。
 - `clients.<client>.modules` 与 `modules.<module>.clients` 记录同一张 client↔module 矩阵，由 `client-module-binding` 校验双向一致；planned 状态不影响一致性。
-- 初始矩阵：`admin` 使用全部模块；`user` 使用 `account`、`common`。矩阵是产品归属，不是代码目录所有权；代码落点仍由 placement 管理。
+- 当前矩阵：`admin` 使用 `system/common/stats/account/notice`；`web`、`mobile` 使用 `common/account/notice`。矩阵是产品归属，不是代码目录所有权；代码落点仍由 placement 管理。
 
 ## 二次增补（2026-12-09）
 

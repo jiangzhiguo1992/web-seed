@@ -14,6 +14,14 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// OwnerModuleRef 把模块名规范为 platform.registry.modules.<name> 全路径 ID。
+func OwnerModuleRef(name string) string {
+	if name == "" || strings.HasPrefix(name, "platform.registry.modules.") {
+		return name
+	}
+	return "platform.registry.modules." + name
+}
+
 type tableScaffold struct {
 	ID            string          `yaml:"id"`
 	Summary       string          `yaml:"summary"`
@@ -215,7 +223,7 @@ func RenderTableWithColumnType(s *Schema, name, module, summary, columnTypeOverr
 		ID:            tableID,
 		Summary:       summary,
 		Stability:     scaffoldStability,
-		OwnerModule:   module,
+		OwnerModule:   OwnerModuleRef(module),
 		DoNot:         []string{},
 		Table: tableDef{
 			Name:         name,
@@ -278,7 +286,7 @@ func RenderEnumItem(s *Schema, name, module string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	header := fmt.Sprintf("# 追加到 %s 的 enums 列表；文件不存在时先创建 id: data.enums.%s、owner_module: %s；示例 value/code 与 used_by 需替换。\n\n", target, module, module)
+	header := fmt.Sprintf("# 追加到 %s 的 enums 列表；文件不存在时先创建 id: data.enums.%s、owner_module: platform.registry.modules.%s；示例 value/code 与 used_by 需替换。\n\n", target, module, module)
 	return append([]byte(header), b...), nil
 }
 
@@ -290,8 +298,9 @@ func RenderEntity(s *Schema, name, tableID, ownerModule, summary string) ([]byte
 	if !validName(name) || strings.TrimSpace(tableID) == "" {
 		return nil, fmt.Errorf("RenderEntity: invalid name/tableID")
 	}
-	if !validName(ownerModule) {
-		return nil, fmt.Errorf("RenderEntity: invalid owner_module (snake_case required)")
+	ownerModule = OwnerModuleRef(ownerModule)
+	if !strings.HasPrefix(ownerModule, "platform.registry.modules.") || !validName(strings.TrimPrefix(ownerModule, "platform.registry.modules.")) {
+		return nil, fmt.Errorf("RenderEntity: invalid owner_module (platform.registry.modules.<snake_case> required)")
 	}
 	if strings.TrimSpace(summary) == "" {
 		return nil, fmt.Errorf("RenderEntity: summary must not be empty")
@@ -329,7 +338,7 @@ func RenderEntity(s *Schema, name, tableID, ownerModule, summary string) ([]byte
 	doc := entityScaffold{
 		ID:            entityID,
 		Summary:       summary,
-		OwnerModule:   ownerModule,
+		OwnerModule:   OwnerModuleRef(ownerModule),
 		SchemaVersion: intConst(s.Fields, "schema_version", 1),
 		Stability:     scaffoldStability,
 		DoNot:         []string{},
@@ -416,7 +425,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string) ([]byte, erro
 		ID:            fileID,
 		Summary:       summary,
 		Stability:     scaffoldStability,
-		OwnerModule:   module,
+		OwnerModule:   OwnerModuleRef(module),
 		DoNot:         []string{},
 		Queries: []queryItemScaffold{{
 			ID:          "exists_" + name,
@@ -1098,7 +1107,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 		Summary:       summary,
 		Stability:     scaffoldStability,
 		DoNot:         []string{"TODO: 实例级负向约束"},
-		OwnerModule:   module,
+		OwnerModule:   OwnerModuleRef(module),
 		Schemas: map[string]serviceSchemaScaffold{
 			"GetInput": {
 				Kind: "_types.schemas.object",
@@ -1229,9 +1238,9 @@ func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
 		Summary:       summary,
 		Stability:     scaffoldStability,
 		DoNot:         []string{"TODO: 流程级负向约束"},
-		OwnerModule:   module,
+		OwnerModule:   OwnerModuleRef(module),
 		Info: flowInfoScaffold{
-			Clients:   []string{"admin"},
+			Clients:   []string{"platform.registry.clients.admin"},
 			Pages:     []string{"feature.pages." + name},
 			Protocols: []string{"cap.protocols.http." + name + ".paths./" + name + ".get"},
 			Pipelines: []pipelineScaffold{{ID: "example", Summary: "TODO: 流水线", Path: []string{"example"}}},
@@ -1316,7 +1325,7 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 		Summary:       summary,
 		Stability:     scaffoldStability,
 		DoNot:         []string{"TODO: 实例级负向约束"},
-		OwnerModule:   module,
+		OwnerModule:   OwnerModuleRef(module),
 		Enum:          contractid.PathID("data.enums", module) + ".enums.example",
 		Subjects:      []lifecycleSubjectScaffold{{Entity: contractid.PathID("data.entities", name), Field: "status"}},
 		States: lifecycleStatesScaffold{
@@ -1368,7 +1377,7 @@ func RenderEvents(s *Schema, name, module, summary string) ([]byte, error) {
 		Summary:       summary,
 		Stability:     scaffoldStability,
 		DoNot:         []string{"TODO: 实例级负向约束"},
-		OwnerModule:   module,
+		OwnerModule:   OwnerModuleRef(module),
 		Topics: []eventTopicScaffold{{
 			ID:         "created",
 			Summary:    "TODO: 主题说明",
@@ -1464,8 +1473,8 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		Summary:       summary,
 		Stability:     scaffoldStability,
 		DoNot:         []string{},
-		OwnerModule:   module,
-		Mount:         httpMountScaffold{APIVersion: "v1", Path: "/", Clients: []string{"admin"}},
+		OwnerModule:   OwnerModuleRef(module),
+		Mount:         httpMountScaffold{APIVersion: "v1", Path: "/", Clients: []string{"platform.registry.clients.admin"}},
 		Paths:         map[string]any{path: map[string]any{httpMethod: op}},
 	}
 	b, err := marshal2(doc)

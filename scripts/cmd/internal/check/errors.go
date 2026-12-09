@@ -51,7 +51,11 @@ func (c *Checker) checkErrorFilePlacement(rel, stem string, doc map[string]any) 
 
 // checkErrorOwnerModule 校验错误文件的 owner_module 已登记。
 func (c *Checker) checkErrorOwnerModule(rel, owner string, modules moduleSet) {
-	if owner != "" && !modules[owner] {
+	if owner == "" {
+		return
+	}
+	name, ok := moduleName(owner)
+	if !ok || !modules[name] {
 		c.rulef("error-owner-module", "%s: owner_module %s is not in platform.registry.modules", rel, owner)
 	}
 }
@@ -254,13 +258,6 @@ func (c *Checker) checkErrorFiles() {
 	}
 	c.valueTypes = schema.ValueTypes
 	c.checkRules(schema)
-	baseDoc, err := loadYAML(filepath.Join(c.root, "contracts/platform/errors/_base.yaml"))
-	if err != nil {
-		c.rulef("schema.load", "contracts/platform/errors/_base.yaml: %v", err)
-		return
-	}
-	naming, _ := asMap(baseDoc["naming"])
-	commonPrefix, _ := naming["common_prefix"].(string)
 	policy, policyErr := openapispec.LoadHTTPPolicy(c.root)
 	if policyErr != nil {
 		c.rulef("http-error-codes", "contracts/platform/protocol/http_conventions.yaml: %v", policyErr)
@@ -337,9 +334,6 @@ func (c *Checker) checkErrorFiles() {
 				c.errorUsedBy[fullID] = usedByRefs(m["used_by"])
 				c.checkErrorI18n(rel, i, m, stem)
 				c.checkErrorI18nCatalog(rel, i, m, catalog.Texts, catalog.Locales)
-				if stem == "common" && commonPrefix != "" && !strings.HasPrefix(code, commonPrefix) {
-					c.rulef("error-naming", "%s: errors[%d] (%s): common error code must start with %s", rel, i, code, commonPrefix)
-				}
 				if mapping, ok := policy.ErrorCodes.Codes[fullID]; ok {
 					c.errorStatus[code] = mapping.Status
 					c.errorBizCode[code] = mapping.BizCode
@@ -386,8 +380,15 @@ func (c *Checker) checkErrorCodeMapping(policy openapispec.HTTPPolicy, wireError
 			c.rulef("error-code-mapping", "%s: error_codes.ranges.%s is missing", full, module)
 			continue
 		}
-		if mapping.BizCode < bounds[0] || mapping.BizCode > bounds[1] {
-			c.rulef("error-code-mapping", "%s: biz_code %d must be in [%d, %d] for module %s", full, mapping.BizCode, bounds[0], bounds[1], module)
+		inRange := false
+		for _, interval := range bounds {
+			if mapping.BizCode >= interval[0] && mapping.BizCode <= interval[1] {
+				inRange = true
+				break
+			}
+		}
+		if !inRange {
+			c.rulef("error-code-mapping", "%s: biz_code %d is not in any range for module %s", full, mapping.BizCode, module)
 		}
 		wireModules[module] = true
 	}

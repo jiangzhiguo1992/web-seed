@@ -23,7 +23,7 @@ fields:
   - name: owner_module
     type: _types.basics.string
     required: false
-    pattern: ^[a-z][a-z0-9_]*$
+    pattern: '^platform\.registry\.modules\.[a-z][a-z0-9_]*$'
     description: "写归属模块；必须在 platform.registry.modules；_base 不写"
 
   - name: schema_version

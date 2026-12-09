@@ -7,7 +7,7 @@ do_not:
 
 info:
   name: attachment_upload
-  clients: [ admin ]
+  clients: [ platform.registry.clients.admin ]
   params:
     default: [ ]
   returns:
@@ -43,7 +43,7 @@ ui:
             - { description: "MIME 类型", name: content_type, type: _types.basics.string, nullable: false, edit: true }
             - { description: "大小（字节）", name: size_bytes, type: _types.customs.byte_size, nullable: false, edit: true }
             - { description: "SHA-256", name: sha256, type: _types.basics.string, nullable: true, edit: true }
-            - { description: "访问级别", name: visibility, type: data.enums.system.enums.attachment_visibility, nullable: false, edit: true }
+            - { description: "访问级别", name: visibility, type: data.enums.common.enums.attachment_visibility, nullable: false, edit: true }
             - { description: "替换附件 ID", name: replaces_id, type: _types.customs.id, nullable: true, edit: true }
       triggers:
         - { event: click, action: feature.pages.attachment_upload.actions.submit, summary: "创建附件上传" }
@@ -67,7 +67,7 @@ actions:
       - { id: content_type, type: _types.basics.string, nullable: false, description: "表单字段 content_type" }
       - { id: size_bytes, type: _types.customs.byte_size, nullable: false, description: "表单字段 size_bytes" }
       - { id: sha256, type: _types.basics.string, nullable: true, default: null, description: "表单字段 sha256" }
-      - { id: visibility, type: data.enums.system.enums.attachment_visibility, nullable: false, description: "表单字段 visibility" }
+      - { id: visibility, type: data.enums.common.enums.attachment_visibility, nullable: false, description: "表单字段 visibility" }
       - { id: replaces_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 replaces_id" }
     returns:
       - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: feature.pages.attachment_upload.actions.submit.steps.call.output.ticket, nullable: false, description: "动作产出 ticket" }
@@ -89,20 +89,20 @@ actions:
         output:
           - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, nullable: false, description: "上传票据" }
         errors:
-          - error: platform.errors.attachment.ATTACHMENT_INVALID
+          - error: platform.errors.common.ATTACHMENT_INVALID
             show: field
             description: "附件字段不合法"
             sources:
               - feature.flows.attachment.operations.create_upload.steps.validateUploadMetadata
               - feature.flows.attachment.operations.create_upload.steps.validate
               - feature.flows.attachment.operations.create_upload.steps.create
-          - error: platform.errors.attachment.ATTACHMENT_OBJECT_KEY_TAKEN
+          - error: platform.errors.common.ATTACHMENT_OBJECT_KEY_TAKEN
             show: inline
             description: "对象 key 已被占用"
             sources:
               - feature.flows.attachment.operations.create_upload.steps.validate
               - feature.flows.attachment.operations.create_upload.steps.create
-          - error: platform.errors.attachment.ATTACHMENT_OWNER_INVALID
+          - error: platform.errors.common.ATTACHMENT_OWNER_INVALID
             show: field
             description: "附件所有者不存在或不可用"
             sources:

@@ -42,15 +42,11 @@ rules:
 
 # 具体模块的允许依赖（覆盖通用规则）
 module_dependencies:
-  account: [ platform, generated ]
-  auth: [ platform, generated ]
-  audit: [ platform, generated ]
-  notification: [ platform, generated ]
-  system: [ platform, generated ]
-  common: [ platform, generated ]
-  dictionary: [ platform, generated ]
-  attachment: [ platform, generated ]
-  unit: [ platform, generated ]
+  platform.registry.modules.account: [ platform, generated ]
+  platform.registry.modules.common: [ platform, generated ]
+  platform.registry.modules.system: [ platform, generated ]
+  platform.registry.modules.stats: [ platform, generated ]
+  platform.registry.modules.notice: [ platform, generated ]
 
 forbidden_imports:
   - { path: "net/http", in: [ modules ], reason: "模块不得感知 HTTP" }

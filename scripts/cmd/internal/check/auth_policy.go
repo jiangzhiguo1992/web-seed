@@ -116,8 +116,8 @@ func (c *Checker) checkAuthPolicy() {
 	clients := c.activeClients()
 	appClients := map[string]bool{}
 	for _, app := range c.loadAPIApps() {
-		if app.Client != "" {
-			appClients[app.Client] = true
+		if name, ok := clientName(app.Client); ok {
+			appClients[name] = true
 		}
 	}
 	for _, name := range []string{"access", "refresh"} {
@@ -127,10 +127,15 @@ func (c *Checker) checkAuthPolicy() {
 			if audience == "" {
 				continue
 			}
-			if len(clients) > 0 && !clients[audience] {
+			short, ok := clientName(audience)
+			if !ok {
+				c.rulef("auth-policy-audience", "%s: token.%s.audience %s must be a full platform.registry.clients.<name> ID", rel, name, audience)
+				continue
+			}
+			if len(clients) > 0 && !clients[short] {
 				c.rulef("auth-policy-audience", "%s: token.%s.audience %s is not in platform.registry.clients", rel, name, audience)
 			}
-			if len(appClients) > 0 && !appClients[audience] {
+			if len(appClients) > 0 && !appClients[short] {
 				c.rulef("auth-policy-audience", "%s: token.%s.audience %s is not a project api app client", rel, name, audience)
 			}
 		}

@@ -2,7 +2,7 @@
 
 id: data.queries.account
 summary: "账号查询集"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:

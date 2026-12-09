@@ -46,7 +46,7 @@ targets:
   id: "cap.events.<file>"
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
-owner_module: x
+owner_module: platform.registry.modules.x
 services:
   - id: create
     steps:
@@ -223,7 +223,7 @@ targets:
   id: "cap.lifecycles.<file>"
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
-owner_module: x
+owner_module: platform.registry.modules.x
 services:
   - id: create
     steps:

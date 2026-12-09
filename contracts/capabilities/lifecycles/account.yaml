@@ -2,7 +2,7 @@
 
 id: cap.lifecycles.account
 summary: "账号生命周期"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not: [ ]

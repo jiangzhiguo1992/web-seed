@@ -2,7 +2,7 @@
 
 id: data.entities.dictionary
 summary: "字典实体"
-owner_module: system
+owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
@@ -36,7 +36,7 @@ model:
 
 fields:
   - id: Status
-    type: data.enums.system.enums.dictionary_status
+    type: data.enums.common.enums.dictionary_status
     json_name: status
     description: "字典状态"
     source: { column: data.tables.dictionary.columns.status }

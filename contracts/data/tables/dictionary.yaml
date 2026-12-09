@@ -2,7 +2,7 @@
 
 id: data.tables.dictionary
 summary: "字典表"
-owner_module: system
+owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:

@@ -2,7 +2,7 @@
 
 id: data.tables.token
 summary: "令牌表"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:

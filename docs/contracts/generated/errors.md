@@ -29,32 +29,32 @@
 | `platform.errors.account.ACCOUNT_SUSPENDED` | 2005 | 403 | `platform.i18n.account.suspended` | 账号已被封禁 |
 | `platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION` | 2006 | 409 | `platform.i18n.account.illegal_transition` | 当前状态不允许该操作 |
 | `platform.errors.account.ACCOUNT_ALREADY_DELETED` | 2007 | 409 | `platform.i18n.account.already_deleted` | 账号已删除 |
-| `platform.errors.auth.AUTH_INVALID_CREDENTIALS` | 3001 | 401 | `platform.i18n.auth.invalid_credentials` | 账号标识或凭据不正确 |
-| `platform.errors.auth.AUTH_LOCKED` | 3002 | 423 | `platform.i18n.auth.locked` | 认证已锁定，请稍后再试 |
-| `platform.errors.auth.AUTH_USERNAME_TAKEN` | 3003 | 409 | `platform.i18n.auth.username_taken` | 登录名已被使用 |
-| `platform.errors.auth.AUTH_PHONE_TAKEN` | 3004 | 409 | `platform.i18n.auth.phone_taken` | 手机号已被绑定 |
-| `platform.errors.auth.AUTH_EMAIL_TAKEN` | 3005 | 409 | `platform.i18n.auth.email_taken` | 邮箱已被绑定 |
-| `platform.errors.auth.AUTH_PHONE_INVALID` | 3006 | 422 | `platform.i18n.auth.phone_invalid` | 手机号格式不合法 |
-| `platform.errors.auth.AUTH_EMAIL_INVALID` | 3007 | 422 | `platform.i18n.auth.email_invalid` | 邮箱格式不合法 |
-| `platform.errors.auth.AUTH_WEAK_PASSWORD` | 3008 | 422 | `platform.i18n.auth.weak_password` | 密码强度不足 |
-| `platform.errors.auth.AUTH_VERIFICATION_INVALID` | 4001 | 422 | `platform.i18n.auth.verification_invalid` | 验证码不正确 |
-| `platform.errors.auth.AUTH_VERIFICATION_EXPIRED` | 4002 | 422 | `platform.i18n.auth.verification_expired` | 验证码已过期 |
-| `platform.errors.auth.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED` | 4003 | 423 | `platform.i18n.auth.verification_attempts_exceeded` | 验证码尝试次数过多 |
-| `platform.errors.auth.AUTH_VERIFICATION_TARGET_INVALID` | 4004 | 422 | `platform.i18n.auth.verification_target_invalid` | 验证目标格式不合法 |
-| `platform.errors.auth.AUTH_TOKEN_INVALID` | 5001 | 401 | `platform.i18n.auth.token_invalid` | 令牌无效 |
-| `platform.errors.auth.AUTH_TOKEN_EXPIRED` | 5002 | 401 | `platform.i18n.auth.token_expired` | 令牌已过期 |
-| `platform.errors.dictionary.DICTIONARY_NOT_FOUND` | 7001 | 404 | `platform.i18n.dictionary.not_found` | 字典不存在 |
-| `platform.errors.dictionary.DICTIONARY_CODE_TAKEN` | 7002 | 409 | `platform.i18n.dictionary.code_taken` | 字典编码已被使用 |
-| `platform.errors.dictionary.DICTIONARY_INVALID` | 7003 | 422 | `platform.i18n.dictionary.invalid` | 字典字段不合法 |
-| `platform.errors.dictionary.DICTIONARY_PARENT_INVALID` | 7004 | 422 | `platform.i18n.dictionary.parent_invalid` | 父节点不存在或不可用 |
-| `platform.errors.dictionary.DICTIONARY_ILLEGAL_TRANSITION` | 7005 | 409 | `platform.i18n.dictionary.illegal_transition` | 当前状态不允许该操作 |
-| `platform.errors.dictionary.DICTIONARY_HAS_CHILDREN` | 7006 | 409 | `platform.i18n.dictionary.has_children` | 字典存在子节点，不能删除 |
-| `platform.errors.attachment.ATTACHMENT_NOT_FOUND` | 8001 | 404 | `platform.i18n.attachment.not_found` | 附件不存在 |
-| `platform.errors.attachment.ATTACHMENT_OBJECT_KEY_TAKEN` | 8002 | 409 | `platform.i18n.attachment.object_key_taken` | 对象 key 已被占用 |
-| `platform.errors.attachment.ATTACHMENT_OWNER_INVALID` | 8003 | 422 | `platform.i18n.attachment.owner_invalid` | 附件所有者不存在或不可用 |
-| `platform.errors.attachment.ATTACHMENT_INVALID` | 8004 | 422 | `platform.i18n.attachment.invalid` | 附件字段不合法 |
-| `platform.errors.attachment.ATTACHMENT_ILLEGAL_TRANSITION` | 8005 | 409 | `platform.i18n.attachment.illegal_transition` | 当前状态不允许该操作 |
-| `platform.errors.unit.UNIT_NOT_FOUND` | 9001 | 404 | `platform.i18n.unit.not_found` | 计量单位不存在 |
+| `platform.errors.account.AUTH_INVALID_CREDENTIALS` | 3001 | 401 | `platform.i18n.account.auth.invalid_credentials` | 账号标识或凭据不正确 |
+| `platform.errors.account.AUTH_LOCKED` | 3002 | 423 | `platform.i18n.account.auth.locked` | 认证已锁定，请稍后再试 |
+| `platform.errors.account.AUTH_USERNAME_TAKEN` | 3003 | 409 | `platform.i18n.account.auth.username_taken` | 登录名已被使用 |
+| `platform.errors.account.AUTH_PHONE_TAKEN` | 3004 | 409 | `platform.i18n.account.auth.phone_taken` | 手机号已被绑定 |
+| `platform.errors.account.AUTH_EMAIL_TAKEN` | 3005 | 409 | `platform.i18n.account.auth.email_taken` | 邮箱已被绑定 |
+| `platform.errors.account.AUTH_PHONE_INVALID` | 3006 | 422 | `platform.i18n.account.auth.phone_invalid` | 手机号格式不合法 |
+| `platform.errors.account.AUTH_EMAIL_INVALID` | 3007 | 422 | `platform.i18n.account.auth.email_invalid` | 邮箱格式不合法 |
+| `platform.errors.account.AUTH_WEAK_PASSWORD` | 3008 | 422 | `platform.i18n.account.auth.weak_password` | 密码强度不足 |
+| `platform.errors.account.AUTH_VERIFICATION_INVALID` | 4001 | 422 | `platform.i18n.account.auth.verification_invalid` | 验证码不正确 |
+| `platform.errors.account.AUTH_VERIFICATION_EXPIRED` | 4002 | 422 | `platform.i18n.account.auth.verification_expired` | 验证码已过期 |
+| `platform.errors.account.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED` | 4003 | 423 | `platform.i18n.account.auth.verification_attempts_exceeded` | 验证码尝试次数过多 |
+| `platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID` | 4004 | 422 | `platform.i18n.account.auth.verification_target_invalid` | 验证目标格式不合法 |
+| `platform.errors.account.AUTH_TOKEN_INVALID` | 5001 | 401 | `platform.i18n.account.auth.token_invalid` | 令牌无效 |
+| `platform.errors.account.AUTH_TOKEN_EXPIRED` | 5002 | 401 | `platform.i18n.account.auth.token_expired` | 令牌已过期 |
+| `platform.errors.common.DICTIONARY_NOT_FOUND` | 7001 | 404 | `platform.i18n.common.dictionary.not_found` | 字典不存在 |
+| `platform.errors.common.DICTIONARY_CODE_TAKEN` | 7002 | 409 | `platform.i18n.common.dictionary.code_taken` | 字典编码已被使用 |
+| `platform.errors.common.DICTIONARY_INVALID` | 7003 | 422 | `platform.i18n.common.dictionary.invalid` | 字典字段不合法 |
+| `platform.errors.common.DICTIONARY_PARENT_INVALID` | 7004 | 422 | `platform.i18n.common.dictionary.parent_invalid` | 父节点不存在或不可用 |
+| `platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION` | 7005 | 409 | `platform.i18n.common.dictionary.illegal_transition` | 当前状态不允许该操作 |
+| `platform.errors.common.DICTIONARY_HAS_CHILDREN` | 7006 | 409 | `platform.i18n.common.dictionary.has_children` | 字典存在子节点，不能删除 |
+| `platform.errors.common.ATTACHMENT_NOT_FOUND` | 8001 | 404 | `platform.i18n.common.attachment.not_found` | 附件不存在 |
+| `platform.errors.common.ATTACHMENT_OBJECT_KEY_TAKEN` | 8002 | 409 | `platform.i18n.common.attachment.object_key_taken` | 对象 key 已被占用 |
+| `platform.errors.common.ATTACHMENT_OWNER_INVALID` | 8003 | 422 | `platform.i18n.common.attachment.owner_invalid` | 附件所有者不存在或不可用 |
+| `platform.errors.common.ATTACHMENT_INVALID` | 8004 | 422 | `platform.i18n.common.attachment.invalid` | 附件字段不合法 |
+| `platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION` | 8005 | 409 | `platform.i18n.common.attachment.illegal_transition` | 当前状态不允许该操作 |
+| `platform.errors.common.UNIT_NOT_FOUND` | 9001 | 404 | `platform.i18n.common.unit.not_found` | 计量单位不存在 |
 
 ## 仅后端错误
 

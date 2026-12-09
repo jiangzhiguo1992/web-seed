@@ -2,7 +2,7 @@
 
 id: data.enums.account
 summary: "账号域跨端枚举集合"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not: [ ]

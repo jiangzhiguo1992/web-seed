@@ -20,14 +20,14 @@ token:
     algorithm: HS256
     ttl: 15m
     claims_required: [ iss, sub, aud, exp, iat, jti ]
-    audience: [ admin ]
+    audience: [ platform.registry.clients.admin ]
     pii_in_token: false
   refresh:
     format: jwt
     algorithm: HS256
     ttl: 30d
     claims_required: [ iss, sub, aud, exp, iat, jti ]
-    audience: [ admin ]
+    audience: [ platform.registry.clients.admin ]
     pii_in_token: false
     rotation: true
     reuse_detection: true

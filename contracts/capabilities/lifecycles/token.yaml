@@ -2,7 +2,7 @@
 
 id: cap.lifecycles.token
 summary: "令牌生命周期"
-owner_module: account
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
@@ -23,7 +23,7 @@ create:
     - lifecycle: cap.lifecycles.account
       states: [ active ]
       rules: [ feature.flows.auth.rules.auth_token_requires_active_account ]
-      on_violation: platform.errors.auth.AUTH_TOKEN_INVALID
+      on_violation: platform.errors.account.AUTH_TOKEN_INVALID
   implemented_by:
     - cap.services.token.services.issue.steps.create_token
     - cap.services.token.services.refresh.steps.create_token

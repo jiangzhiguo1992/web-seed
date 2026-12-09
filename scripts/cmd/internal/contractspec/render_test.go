@@ -103,7 +103,7 @@ func TestRenderEntity(t *testing.T) {
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatalf("generated YAML invalid: %v\n%s", err, b)
 	}
-	if doc["id"] != "data.entities.account_preview" || doc["owner_module"] != "account" {
+	if doc["id"] != "data.entities.account_preview" || doc["owner_module"] != "platform.registry.modules.account" {
 		t.Fatalf("unexpected top-level: %#v", doc)
 	}
 	if _, ok := doc["do_not"]; !ok {
@@ -153,7 +153,7 @@ func TestRenderQuery(t *testing.T) {
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatalf("generated YAML invalid: %v\n%s", err, b)
 	}
-	if doc["id"] != "data.queries.account" || doc["owner_module"] != "account" {
+	if doc["id"] != "data.queries.account" || doc["owner_module"] != "platform.registry.modules.account" {
 		t.Fatalf("unexpected top-level: %#v", doc)
 	}
 	if _, ok := doc["do_not"]; !ok {

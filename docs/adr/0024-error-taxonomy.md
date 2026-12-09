@@ -51,15 +51,11 @@ errors:
 ```text
 contracts/platform/errors/
 ├── _base.yaml           # naming（错误码命名）
-├── common.yaml          # COMMON_*：协议基线
-├── account.yaml         # ACCOUNT_*
-├── auth.yaml            # AUTH_*
-├── dictionary.yaml      # DICTIONARY_*
-├── attachment.yaml      # ATTACHMENT_*
-├── unit.yaml            # UNIT_*
+├── common.yaml          # COMMON_* + DICTIONARY_* + ATTACHMENT_* + UNIT_*
+├── account.yaml         # ACCOUNT_* + AUTH_*
 ├── system.yaml          # INFRA_*：系统级运行时错误
-├── audit.yaml           # 暂无
-└── notification.yaml    # 暂无
+├── stats.yaml           # 审计与统计：暂无
+└── notice.yaml          # 通知：暂无
 ```
 
 文件 stem 决定错误全路径 ID 的第二段；`errors[]` 可为空，但空模块文件必须保留，以维持 registry 的一一对应。
@@ -69,7 +65,12 @@ contracts/platform/errors/
 ```yaml
 # contracts/platform/protocol/http_conventions.yaml
 error_codes:
-  ranges: { common: [1000, 1999], account: [2000, 2999], auth: [3000, 5999], system: [7000, 9999] }
+  ranges:
+    common:
+      - { min: 1000, max: 1999 }
+      - { min: 7000, max: 9999 }
+    account:
+      - { min: 2000, max: 5999 }
   mapping_rules: [ { status: 400, when: "..." }, ... ]
   codes:
     platform.errors.common.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }

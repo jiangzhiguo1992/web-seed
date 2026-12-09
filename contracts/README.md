@@ -167,7 +167,7 @@ contracts/
 
 规则：
 
-- 只用小写、数字、下划线、点分隔；`feature.routes.<client>` 的 client 段允许连字符（取 platform.registry.clients 的 active client 名）
+- 只用小写、数字、下划线、点分隔；`feature.routes.<client>` 的 client 段允许连字符（取 platform.registry.clients.<client> 的 active client 名）
 - **ID 一旦发布不可改名**；改名 = 新 ID + 旧 ID 标 `deprecated`
 - 跨文件引用一律写 ID，**禁止写文件路径**
 

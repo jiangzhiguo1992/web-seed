@@ -2,7 +2,7 @@
 
 id: cap.events.attachment
 summary: "附件异步任务"
-owner_module: system
+owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:

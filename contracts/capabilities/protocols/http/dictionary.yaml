@@ -2,7 +2,7 @@
 
 id: cap.protocols.http.dictionary
 summary: "字典 HTTP 接口"
-owner_module: system
+owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
@@ -12,7 +12,7 @@ do_not:
 mount:
   api_version: v1
   path: /dictionary
-  clients: [ admin ]
+  clients: [ platform.registry.clients.admin ]
 
 paths:
   /admin:
@@ -54,12 +54,12 @@ paths:
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.dictionary.DICTIONARY_CODE_TAKEN
+            - platform.errors.common.DICTIONARY_CODE_TAKEN
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.dictionary.DICTIONARY_INVALID
-            - platform.errors.dictionary.DICTIONARY_PARENT_INVALID
+            - platform.errors.common.DICTIONARY_INVALID
+            - platform.errors.common.DICTIONARY_PARENT_INVALID
       used_by:
         - feature.flows.dictionary.operations.create.steps.create
 
@@ -82,12 +82,12 @@ paths:
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.dictionary.DICTIONARY_CODE_TAKEN
+            - platform.errors.common.DICTIONARY_CODE_TAKEN
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.dictionary.DICTIONARY_INVALID
-            - platform.errors.dictionary.DICTIONARY_PARENT_INVALID
+            - platform.errors.common.DICTIONARY_INVALID
+            - platform.errors.common.DICTIONARY_PARENT_INVALID
       used_by:
         - feature.flows.dictionary.operations.import.steps.import
 
@@ -110,7 +110,7 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.dictionary.DICTIONARY_NOT_FOUND
+            - platform.errors.common.DICTIONARY_NOT_FOUND
       used_by:
         - feature.flows.dictionary.operations.get_by_code.steps.get
 
@@ -133,7 +133,7 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.dictionary.DICTIONARY_NOT_FOUND
+            - platform.errors.common.DICTIONARY_NOT_FOUND
       used_by:
         - feature.flows.dictionary.operations.get.steps.get
 
@@ -157,11 +157,11 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.dictionary.DICTIONARY_NOT_FOUND
+            - platform.errors.common.DICTIONARY_NOT_FOUND
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.dictionary.DICTIONARY_INVALID
+            - platform.errors.common.DICTIONARY_INVALID
       used_by:
         - feature.flows.dictionary.operations.update.steps.update
 
@@ -180,11 +180,11 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.dictionary.DICTIONARY_NOT_FOUND
+            - platform.errors.common.DICTIONARY_NOT_FOUND
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.dictionary.DICTIONARY_HAS_CHILDREN
+            - platform.errors.common.DICTIONARY_HAS_CHILDREN
       used_by:
         - feature.flows.dictionary.operations.delete.steps.delete
 
@@ -231,11 +231,11 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.dictionary.DICTIONARY_NOT_FOUND
+            - platform.errors.common.DICTIONARY_NOT_FOUND
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.dictionary.DICTIONARY_ILLEGAL_TRANSITION
+            - platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION
       used_by:
         - feature.flows.dictionary.operations.set_status.steps.set_status
 
@@ -260,10 +260,10 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.dictionary.DICTIONARY_NOT_FOUND
+            - platform.errors.common.DICTIONARY_NOT_FOUND
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.dictionary.DICTIONARY_PARENT_INVALID
+            - platform.errors.common.DICTIONARY_PARENT_INVALID
       used_by:
         - feature.flows.dictionary.operations.move.steps.move

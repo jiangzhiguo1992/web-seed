@@ -1,0 +1,11 @@
+# 审计与统计错误码（暂无）。
+
+id: platform.errors.stats
+summary: "审计与统计错误码（暂无）"
+owner_module: platform.registry.modules.stats
+schema_version: 1
+stability: draft
+do_not:
+  - "审计与统计错误码尚未登记"
+
+errors: []

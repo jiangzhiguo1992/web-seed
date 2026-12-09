@@ -20,11 +20,11 @@ const fieldSpecs: Record<string, { label: string; render: string; enum: string; 
   "name": { label: "字典项展示名称", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "remark": { label: "字典项业务备注", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "sort": { label: "同级字典项排序值", render: "text", enum: "", widget: "string", control: "number", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "字典项启停状态", render: "badge", enum: "data.enums.system.enums.dictionary_status", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "字典项启停状态", render: "badge", enum: "data.enums.common.enums.dictionary_status", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
 }
 
 const enumLabels: Record<string, Record<string, string>> = {
-  "data.enums.system.enums.dictionary_status": { "enabled": "启用；可选择", "disabled": "停用；不可选择", "deleted": "已软删；终态，不再读取", },
+  "data.enums.common.enums.dictionary_status": { "enabled": "启用；可选择", "disabled": "停用；不可选择", "deleted": "已软删；终态，不再读取", },
 }
 
 const fieldControlWidgets: Record<string, string> = {
@@ -175,7 +175,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.dictionary.DICTIONARY_NOT_FOUND",
+              "error": "platform.errors.common.DICTIONARY_NOT_FOUND",
               "show": "alert",
               "description": "字典不存在",
               "sources": [

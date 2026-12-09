@@ -10,12 +10,12 @@ import (
 func validFlowYAML() string {
 	return `id: feature.flows.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: ["x"]
 info:
-  clients: [ web ]
+  clients: [ platform.registry.clients.web ]
   pages: [ feature.pages.x ]
   protocols: [ cap.protocols.http.x.paths./x.post ]
   pipelines:
@@ -97,7 +97,7 @@ func newFlowChecker(t *testing.T, flow, page string) *Checker {
 				Statuses:     map[int]bool{201: true},
 				Query:        map[string]bool{"id": true, "name": true},
 				UsedBy:       []string{"feature.pages.x"},
-				MountClients: map[string]bool{"web": true},
+				MountClients: map[string]bool{"platform.registry.clients.web": true},
 			},
 		},
 		pageParamTypes: map[string]map[string]string{
@@ -261,12 +261,12 @@ func TestFlowRuleUsageIsGlobal(t *testing.T) {
 func validFrontendFlowYAML() string {
 	return `id: feature.flows.x
 summary: "x"
-owner_module: x
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: ["x"]
 info:
-  clients: [ web ]
+  clients: [ platform.registry.clients.web ]
   pages: [ feature.pages.x ]
   protocols: [ cap.protocols.http.x.paths./x.post ]
   pipelines:
@@ -769,7 +769,7 @@ func TestFlowMalformedStepSourceDoesNotPanic(t *testing.T) {
 func TestFlowInfoMismatch(t *testing.T) {
 	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
 	c.errs = nil
-	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "clients: [ web ]", "clients: [ other ]"))
+	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "clients: [ platform.registry.clients.web ]", "clients: [ platform.registry.clients.other ]"))
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[flow-info]") {
 		t.Fatalf("info.clients mismatch not reported: %v", c.errs)
 	}

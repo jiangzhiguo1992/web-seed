@@ -84,7 +84,6 @@ var knownRuleIDs = map[string]bool{
 	"error-i18n-derivation":       true,
 	"error-i18n-locale":           true,
 	"error-maps-to":               true,
-	"error-naming":                true,
 	"error-owner-module":          true,
 	"error-reachable":             true,
 	"error-used-by":               true,

@@ -130,7 +130,8 @@ func (c *Checker) checkProjectApps() {
 			c.rulef("http-client", "contracts/project.yaml: app %s requires client", name)
 			continue
 		}
-		if !c.validClients()[client] {
+		clientShort, ok := clientName(client)
+		if !ok || !c.validClients()[clientShort] {
 			c.rulef("http-client", "contracts/project.yaml: app %s client %q is not declared in platform.registry.clients", name, client)
 		}
 	}
@@ -1560,7 +1561,8 @@ func (c *Checker) checkHTTPClients(rel, method, path, contractID string, clients
 			continue
 		}
 		seen[value] = true
-		if !valid[value] {
+		name, ok := clientName(value)
+		if !ok || !valid[name] {
 			c.rulef("http-client", "%s %s %s: client %s is not declared in platform.registry.clients", rel, method, path, value)
 		}
 	}
@@ -1636,9 +1638,10 @@ func (c *Checker) checkHTTPMount(rel string, mount openapispec.HTTPMount, client
 			break
 		}
 	}
-	for _, client := range mount.Clients {
-		if !clients[client] {
-			c.rulef("http-client", "%s: mount.clients %s is not declared in platform.registry.clients", rel, client)
+	for _, ref := range mount.Clients {
+		client, ok := clientName(ref)
+		if !ok || !clients[client] {
+			c.rulef("http-client", "%s: mount.clients %s is not declared in platform.registry.clients", rel, ref)
 		}
 	}
 }
