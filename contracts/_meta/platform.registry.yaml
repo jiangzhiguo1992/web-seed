@@ -46,7 +46,7 @@ fields:
     description: "client 名 → 终端定义；client 全路径 ID 为 platform.registry.clients.<client>，routes 顶层键仍使用 client 名"
     item_fields:
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-      - { name: status, type: _types.basics.string, required: false, enum: [ planning, planned, developing, developed, testing, tested, preview, released ], default: planning, description: "生命周期：planning/planned/developing/developed/testing/tested/preview/released（规划中/规划完/开发中/开发完/测试中/测试完/预览版/正式版）；status 只是进度元数据，不参与引用校验" }
+      - { name: status, type: _types.basics.string, required: true, enum: [ planning, planned, developing, developed, testing, tested, preview, released ], default: planning, description: "生命周期：planning/planned/developing/developed/testing/tested/preview/released（规划中/规划完/开发中/开发完/测试中/测试完/预览版/正式版）；status 只是进度元数据，不参与引用校验" }
       - { name: modules, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "本 client 使用的模块名；必须与 modules.<module>.clients 双向一致" }
       - { name: pages, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "本 client 承载的页面 ID；必须与 feature.pages 文件双向一致" }
       - { name: flows, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^feature\.flows\.[a-z][a-z0-9_]*$', description: "本 client 承载的流程 ID；必须与 feature.flows 文件双向一致" }
@@ -64,7 +64,7 @@ fields:
     description: "模块名 → 模块定义；owner_module 使用 platform.registry.modules.<name> 全路径 ID；代码落点见 platform.architecture.placement"
     item_fields:
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-      - { name: status, type: _types.basics.string, required: false, enum: [ planning, planned, developing, developed, testing, tested, preview, released ], default: planning, description: "生命周期：planning/planned/developing/developed/testing/tested/preview/released；status 只是进度元数据，不要求模块目录存在" }
+      - { name: status, type: _types.basics.string, required: true, enum: [ planning, planned, developing, developed, testing, tested, preview, released ], default: planning, description: "生命周期：planning/planned/developing/developed/testing/tested/preview/released；status 只是进度元数据，不要求模块目录存在" }
       - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9-]*$', description: "使用该模块的 client 名；必须与 clients.<client>.modules 双向一致" }
       - name: protocols
         type: _types.structures.map<_types.structures.list<_types.basics.string>>
