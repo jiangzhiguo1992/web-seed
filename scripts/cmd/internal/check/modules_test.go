@@ -5,15 +5,15 @@ import (
 	"testing"
 )
 
-func TestModuleRegistryOwnerModuleUsesItems(t *testing.T) {
+func TestModuleRegistryOwnerModuleUsesModules(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/registry/modules.yaml", `id: platform.modules
+	writeCapFile(t, root, "contracts/platform/registry.yaml", `id: platform.registry
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: [ "x" ]
-items:
-  - name: account
+modules:
+  account:
     summary: "x"
 `)
 	writeCapFile(t, root, "contracts/capabilities/services/x.yaml", "owner_module: ghost\n")

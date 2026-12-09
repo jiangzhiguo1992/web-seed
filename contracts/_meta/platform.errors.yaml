@@ -39,7 +39,7 @@ fields:
     type: _types.basics.string
     required: false
     pattern: ^[a-z][a-z0-9_]*$
-    description: "i18n 第二前缀；必须在 platform.modules；_base 不写"
+    description: "i18n 第二前缀；必须在 platform.registry.modules；_base 不写"
 
   - name: naming
     type: _types.structures.object
@@ -104,7 +104,7 @@ fields:
 
 rules:
   - { id: error-file-placement, text: "_base 只写 naming/biz_code/mapping_rules/internal_fallback；common 只写 errors；infra 只写 internal_errors；其余域文件至少写一个列表；禁止 common_errors", implemented_by: [ error-file-placement ] }
-  - { id: error-module, text: "每个非 _base 错误文件的 module 必须在 platform.modules 中登记", implemented_by: [ error-module ] }
+  - { id: error-module, text: "每个非 _base 错误文件的 module 必须在 platform.registry.modules 中登记", implemented_by: [ error-module ] }
   - { id: error-domain-file, text: "文件 stem 必须等于每个 code 的域前缀（COMMON_* → common，INFRA_* → infra，AUTH_* → auth）；同一 code 在两个列表中全局唯一", implemented_by: [ error-domain-file ] }
   - { id: error-naming, text: "common 的 errors[].id 必须以 naming.common_prefix 开头；errors[].status 必须出现在 mapping_rules；errors[].biz_code 必须落在 biz_code.ranges.<域> 区间且全局唯一", implemented_by: [ error-naming ] }
   - { id: error-i18n-derivation, text: "errors[].i18n 必须是 platform.i18n.strings.errors.<module>.<code 小写，首个 _ 换成 .，首段等于 module 时去掉>；internal_errors[].i18n 同理用 logs", implemented_by: [ error-i18n-derivation ] }

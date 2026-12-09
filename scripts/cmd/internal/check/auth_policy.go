@@ -113,7 +113,7 @@ func (c *Checker) checkAuthPolicy() {
 	c.checkAuthStorage(rel, doc)
 	c.checkAuthSecretEnv(rel, doc)
 
-	clients := c.apiClients()
+	clients := c.activeClients()
 	appClients := map[string]bool{}
 	for _, app := range c.loadAPIApps() {
 		if app.Client != "" {
@@ -128,7 +128,7 @@ func (c *Checker) checkAuthPolicy() {
 				continue
 			}
 			if len(clients) > 0 && !clients[audience] {
-				c.rulef("auth-policy-audience", "%s: token.%s.audience %s is not in platform.clients", rel, name, audience)
+				c.rulef("auth-policy-audience", "%s: token.%s.audience %s is not in platform.registry.clients", rel, name, audience)
 			}
 			if len(appClients) > 0 && !appClients[audience] {
 				c.rulef("auth-policy-audience", "%s: token.%s.audience %s is not a project api app client", rel, name, audience)

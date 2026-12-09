@@ -10,13 +10,13 @@ func TestPlatformComponentsContract(t *testing.T) {
 	c := &Checker{root: root}
 	c.checkPlatformContracts()
 	if errs := strings.Join(c.errs, "\n"); errs != "" {
-		t.Fatalf("platform.components contract reported errors:\n%s", errs)
+		t.Fatalf("platform.architecture.components contract reported errors:\n%s", errs)
 	}
 }
 
 func TestPlatformComponentsDetectsMissing(t *testing.T) {
 	root := repoRoot(t)
-	doc, err := loadYAML(root + "/contracts/platform/registry/components.yaml")
+	doc, err := loadYAML(root + "/contracts/platform/architecture/components.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,14 +27,14 @@ func TestPlatformComponentsDetectsMissing(t *testing.T) {
 	doc["items"] = items[1:]
 	c := &Checker{root: root}
 	c.checkPlatformComponents("components.yaml", doc)
-	if errs := strings.Join(c.errs, "\n"); !strings.Contains(errs, "[component-registry]") || !strings.Contains(errs, "missing from platform.components") {
+	if errs := strings.Join(c.errs, "\n"); !strings.Contains(errs, "[component-registry]") || !strings.Contains(errs, "missing from platform.architecture.components") {
 		t.Fatalf("missing component not reported:\n%s", errs)
 	}
 }
 
 func TestPlatformComponentsDetectsExtra(t *testing.T) {
 	root := repoRoot(t)
-	doc, err := loadYAML(root + "/contracts/platform/registry/components.yaml")
+	doc, err := loadYAML(root + "/contracts/platform/architecture/components.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

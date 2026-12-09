@@ -2248,15 +2248,15 @@ func piWidgetRef(id string, w pageWidgetInfo) string {
 	return ref
 }
 
-// checkPageClients 校验页面归属的 client 都是 project.yaml 的 web 路由应用。
+// checkPageClients 校验页面归属的 client 都是 active client。
 func (c *Checker) checkPageClients(rel string, pi *pageInfo) {
-	webClients := c.webRouteClients()
-	if len(webClients) == 0 {
+	active := c.activeClients()
+	if len(active) == 0 {
 		return
 	}
 	for _, client := range pi.Clients {
-		if !webClients[client] {
-			c.rulef("page-structure", "%s: client %s must be a project.yaml web app with routes=feature.routes", rel, client)
+		if !active[client] {
+			c.rulef("page-structure", "%s: client %s must be an active platform client", rel, client)
 		}
 	}
 }

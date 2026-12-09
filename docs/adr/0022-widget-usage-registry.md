@@ -128,13 +128,13 @@ flex:
 
 `applies_to` 由此从“design-system 元数据”变成 `gen_pages` 的实际输入。
 
-### 8. 全量组件清单归 `platform.components`
+### 8. 全量组件清单归 `platform.architecture.components`
 
-`feature.widgets` 不登记组件。ui-kit 的实际组件清单（SFC 文件名与 `generated/*.ts` 的 PascalCase `export const`）放在独立的 `contracts/platform/registry/components.yaml`：
+`feature.widgets` 不登记组件。ui-kit 的实际组件清单（SFC 文件名与 `generated/*.ts` 的 PascalCase `export const`）放在独立的 `contracts/platform/architecture/components.yaml`：
 
 - `component-registry` 校验清单与 ui-kit 导出精确一致、`path` 存在；
 - `_widgets.renders.component` / `renders.variants` 必须已登记；
-- 新增/删除组件只改 `platform.components`，不触碰 `feature.widgets`。
+- 新增/删除组件只改 `platform.architecture.components`，不触碰 `feature.widgets`。
 
 ## 否决方案
 

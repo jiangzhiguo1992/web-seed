@@ -124,7 +124,7 @@ fields:
 
 rules:
   - { id: i18n-refs, text: "default_locale/fallback 必须在 locales；project.defaults.locale 必须等于 default_locale；project.defaults.locales 与 locales 集合一致；apps/web/admin/src/shared/locales/<locale>.json 必须存在", implemented_by: [ i18n-refs ] }
-  - { id: i18n-namespace, text: "strings[].id 至少三段；第一段必须在 namespaces，第二段必须在 platform.modules.items[].name；剩余为业务命名", implemented_by: [ i18n-namespace ] }
+  - { id: i18n-namespace, text: "strings[].id 至少三段；第一段必须在 namespaces，第二段必须在 platform.registry.modules 的模块名；剩余为业务命名", implemented_by: [ i18n-namespace ] }
   - { id: i18n-catalog, text: "strings[].id 全局唯一；texts 必须覆盖 locales，locale 不重复且不越界，text 非空；每条 text 的 {param} 集合必须等于 params[].name 集合；params[].kind 必须与 formats[].kind 的枚举一致；string/boolean 不得声明 format；其他 kind 必须引用同 kind 的格式", implemented_by: [ i18n-catalog ] }
   - { id: i18n-used-by, text: "strings[].used_by 必须等于 contracts 目录内引用 platform.i18n.strings.<id> 的契约文件 ID 与次数；min_items=1；由 gen-i18n-usage 写入", implemented_by: [ i18n-used-by ] }
   - { id: i18n-formats, text: "formats[].name 全局唯一；locales 必须覆盖 locales；date/time/datetime 必须有 pattern 且只能使用声明的 token，不得声明 number 字段；number 必须声明 style/min_fraction_digits/max_fraction_digits/rounding，不得声明 pattern，且 min_fraction_digits 必须小于等于 max_fraction_digits", implemented_by: [ i18n-formats ] }

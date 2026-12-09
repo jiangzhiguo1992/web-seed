@@ -52,7 +52,7 @@ fields:
     fields:
       - { name: api_version, type: _types.basics.string, required: true, pattern: '^v[0-9]+$', description: "API 主版本；生成器据此派生 OpenAPI servers: /<api_version>" }
       - { name: path, type: _types.basics.string, required: true, pattern: '^/([A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+$|^/$', description: "公共资源前缀，如 /account；client 段写在 paths 里，不写 /account/admin" }
-      - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_-]*$', description: "调用该文件的 API client；取值来自 platform.clients" }
+      - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_-]*$', description: "调用该文件的 API client；取值来自 platform.registry.clients" }
 
   - name: paths
     type: _types.structures.map<_types.structures.object>
@@ -204,7 +204,7 @@ rules:
   - { id: http-path-params, text: "paths 的 key 中每个 {name} 占位符必须是 [a-z][a-z0-9_]*，且与 request.path 的 name 一一对应；request.path 不得声明路径中不存在的参数", implemented_by: [ http-path-params ] }
   - { id: http-operation, text: "每个 operation 必须有 service；全限定 ID 与 OpenAPI operationId 由 file+path+method 派生为 cap.protocols.http.<file>.paths.<path>.<method>；path+method 全局唯一；x-* 仅允许 normalizer 注册的键（x-contract-id/x-service/x-service-params/x-timeout-ms/x-errors/x-default-errors），生成 OpenAPI 前删除；service 必须指向存在的 public 同步 service", implemented_by: [ http-operation ] }
   - { id: http-default-errors, text: "平台基线错误状态必须由 platform/http_conventions.error_responses 声明，每个状态必须有 platform/http_conventions.components.responses 映射", implemented_by: [ http-default-errors ] }
-  - { id: http-client, text: "mount.clients 非空且每个值在 platform.clients 中；project.yaml 中 api app 的 client 必须在其 include 的每个 HTTP 文件中至少出现一次", implemented_by: [ http-client ] }
+  - { id: http-client, text: "mount.clients 非空且每个值在 platform.registry.clients 中；project.yaml 中 api app 的 client 必须在其 include 的每个 HTTP 文件中至少出现一次", implemented_by: [ http-client ] }
   - { id: http-consumer, text: "used_by 必填；API-only 写空列表；非空时必须精确等于引用该 operation 的 feature.flows operation step 集合（具体到 steps），并与 step.protocol 双向校验；每个 flow step 的 protocol 必须出现在该 operation 的 used_by；每个页面引用的 operation 必须至少被一个 operation 暴露；同一 service 不得被多个 operation 绑定", implemented_by: [ http-consumer ] }
   - { id: http-components, text: "所有 $ref 必须指向存在的 platform components；direct type ID 生成的 components.schemas 必须且只能声明一个 source 溯源键；非 platform schema 不得写 properties", implemented_by: [ http-components ] }
   - { id: http-shared, text: "platform/http_conventions.components 只允许 schemas/responses/parameters/examples/requestBodies/headers/securitySchemes/links/callbacks/pathItems；securitySchemes 每项必须是受支持的 type（http/apiKey/oauth2/openIdConnect/mutualTLS），http 必须有 scheme，apiKey 必须有 name 与 header/query in，oauth2 必须有 flows，openIdConnect 必须有 openIdConnectUrl；responses 每项必须有非空 description，headers 必须是 $ref、字符串名或带 schema 的定义，content 每项必须有 schema；parameters 必须有 name/path-query-header in/schema 且 path 参数 required；headers 必须有 schema；非 $ref 的 schemas 必须是封闭 object；examples 必须且只能声明 value/externalValue 之一；requestBodies 必须有非空 content 且每项有 schema，required 若出现必须是 boolean；links 必须且只能声明 operationRef/operationId 之一；callbacks/pathItems 必须是非空对象且每项含 operation 或 $ref", implemented_by: [ http-shared ] }

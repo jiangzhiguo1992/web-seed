@@ -54,13 +54,12 @@ contracts/platform/
 
 ## 身份与存储分离
 
-目录是物理存储，ID 是语义身份。本次只改 `targets.dir` 与文件路径，**所有平台契约 ID 保持不变**：
+目录是物理存储，ID 是语义身份。本次只改 `targets.dir` 与文件路径；以下为当时的平台契约 ID（后续 ADR 0027 将 clients/modules 合并为 `platform.registry`，components 改为 `platform.architecture.components`）：
 
 - `platform.http_conventions`
 - `platform.versioning`
-- `platform.clients`
-- `platform.modules`
-- `platform.components`
+- `platform.registry`（原 `platform.clients` + `platform.modules`）
+- `platform.architecture.components`（原 `platform.components`）
 - `platform.environments`
 - `platform.config.env`
 - `platform.quality`

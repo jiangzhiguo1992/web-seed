@@ -4325,26 +4325,9 @@ func TestPlatformClientsRegistry(t *testing.T) {
 	}
 	errs := Run(root)
 	for _, e := range errs {
-		if strings.Contains(e, "[client-registry]") || strings.Contains(e, "[client-binding]") {
-			t.Errorf("platform.clients rule failed: %s", e)
+		if strings.Contains(e, "[client-module-binding]") || strings.Contains(e, "[client-binding]") {
+			t.Errorf("platform.registry.clients rule failed: %s", e)
 		}
-	}
-}
-
-func TestClientRegistryRejectsDuplicateApp(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/project.yaml", `apps:
-  api_a: { kind: api, client: a }
-  api_b: { kind: api, client: b }
-`)
-	writeCapFile(t, root, "contracts/platform/registry/clients.yaml", `items:
-  a: { apps: { api: { app: api_a } } }
-  b: { apps: { api: { app: api_a } } }
-`)
-	c := &Checker{root: root}
-	c.checkClientRegistry()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "both map to api app api_a") {
-		t.Fatalf("duplicate app not reported: %v", c.errs)
 	}
 }
 

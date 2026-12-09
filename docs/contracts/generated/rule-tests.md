@@ -239,12 +239,10 @@
 | feature.routes | route-redirect | route-redirect | 1 | 0 | 0 |
 | feature.topics | topic-structure | topic-structure, schema.range, schema.pattern | 2 | 0 | 0 |
 | feature.widgets | widget-usage-coverage | widget-usage-coverage | 4 | 0 | 0 |
+| platform.architecture.components | component-registry | component-registry | 2 | 0 | 0 |
 | platform.architecture.go_arch | architecture-refs | architecture-refs | 1 | 0 | 0 |
 | platform.architecture.go_arch | architecture-module-deps | architecture-module-deps | 1 | 0 | 0 |
 | platform.architecture.placement | placement-registry | placement-registry | 7 | 0 | 0 |
-| platform.clients | client-registry | client-registry | 2 | 0 | 0 |
-| platform.clients | client-binding | client-binding | 1 | 0 | 0 |
-| platform.components | component-registry | component-registry | 2 | 0 | 0 |
 | platform.environments | env-consumers | env-consumers | 2 | 0 | 0 |
 | platform.environments | environment-shape | environment-shape | 1 | 0 | 0 |
 | platform.errors | error-file-placement | error-file-placement | 1 | 0 | 0 |
@@ -271,6 +269,8 @@
 | platform.observability.tracing | tracing-refs | tracing-refs | 1 | 0 | 0 |
 | platform.quality | quality-refs | quality-refs | 1 | 0 | 0 |
 | platform.quality | quality-ci | quality-ci | 1 | 0 | 0 |
+| platform.registry | client-module-binding | client-module-binding | 5 | 0 | 0 |
+| platform.registry | client-binding | client-binding | 1 | 0 | 0 |
 | platform.runtime.backup | backup-refs | backup-refs | 1 | 0 | 0 |
 | platform.runtime.secrets | secrets-refs | secrets-refs | 1 | 0 | 0 |
 | platform.security.access | access-coverage | access-coverage | 1 | 1 | 0 |

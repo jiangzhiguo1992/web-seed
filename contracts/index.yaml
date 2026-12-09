@@ -26,7 +26,7 @@ groups:
     layers: [ tables, protocols, pages ]
   platform:
     description: "平台约定：协议、注册表、运行时、错误、质量、安全、观测、架构。"
-    layers: [ protocol, registry, runtime, errors, quality, security, observability, i18n, architecture, migrations ]
+    layers: [ protocol, runtime, errors, quality, security, observability, i18n, architecture, migrations ]
 
 # enforcement: generated | generated+tested | tested | review-only
 # stability: stable | draft | deprecated
@@ -208,9 +208,8 @@ entries:
   - { id: platform.errors.attachment, path: platform/errors/attachment.yaml, summary: "附件错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.unit, path: platform/errors/unit.yaml, summary: "计量单位错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.infra, path: platform/errors/infra.yaml, summary: "运行时基础设施错误（仅后端）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
-  - { id: platform.clients, path: platform/registry/clients.yaml, summary: "终端与 API client 注册表（apps/apis + 绑定）", consumers: [ api, web/admin, tools ], enforcement: tested, stability: draft }
-  - { id: platform.components, path: platform/registry/components.yaml, summary: "ui-kit 实际组件清单", consumers: [ web/admin, tools ], enforcement: tested, stability: draft }
-  - { id: platform.modules, path: platform/registry/modules.yaml, summary: "模块注册表（owner_module + status/optional）", consumers: [ api, worker, tools ], enforcement: tested, stability: draft }
+  - { id: platform.registry, path: platform/registry.yaml, summary: "终端与模块注册表", consumers: [ api, web/admin, worker, tools ], enforcement: tested, stability: draft }
+  - { id: platform.architecture.components, path: platform/architecture/components.yaml, summary: "ui-kit 实际组件清单", consumers: [ web/admin, tools ], enforcement: tested, stability: draft }
   - { id: platform.http_conventions, path: platform/protocol/http_conventions.yaml, summary: "信封、分页、header、状态码与平台 HTTP 组件", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.quality, path: platform/quality/quality.yaml, summary: "测试策略与门槛", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.config.env, path: platform/runtime/env.json, summary: "环境变量 schema", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }
@@ -272,7 +271,7 @@ enforcement_gates:
     platform.http_conventions: [ make gen-openapi ]
     feature.widgets: [ make gen-widget-usage ]
   tested:
-    platform.components: [ scripts/cmd/internal/check/platform_components_test.go ]
+    platform.architecture.components: [ scripts/cmd/internal/check/platform_components_test.go ]
     data.tables: [ scripts/cmd/internal/check/check_test.go ]
     data.entities: [ scripts/cmd/internal/check/entities_test.go ]
     data.enums: [ scripts/cmd/internal/check/check_test.go ]
@@ -293,7 +292,7 @@ enforcement_gates:
     platform.environments: [ scripts/cmd/internal/check/routes_test.go ]
     platform.versioning: [ scripts/cmd/internal/check/routes_test.go ]
     platform.errors: [ scripts/cmd/internal/check/errors_test.go ]
-    platform.clients: [ scripts/cmd/internal/check/check_test.go ]
+    platform.registry: [ scripts/cmd/internal/check/clients_test.go ]
     platform.http_conventions: [ scripts/cmd/internal/check/http_conventions_test.go ]
     platform.quality: [ scripts/cmd/internal/check/routes_test.go ]
     platform.config.env: [ scripts/cmd/internal/check/routes_test.go ]
@@ -302,7 +301,6 @@ enforcement_gates:
     platform.architecture.placement: [ scripts/cmd/internal/check/code_placement_test.go ]
     platform.observability.log_fields: [ scripts/cmd/internal/check/routes_test.go ]
     platform.observability.metrics: [ scripts/cmd/internal/check/routes_test.go ]
-    platform.modules: [ scripts/cmd/internal/check/modules_test.go ]
     platform.security.access: [ scripts/cmd/internal/check/capabilities_rules_test.go ]
     platform.security.audit: [ scripts/cmd/internal/check/audit_policy_test.go ]
     platform.security.session: [ scripts/cmd/internal/check/session_test.go ]

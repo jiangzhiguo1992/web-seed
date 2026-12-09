@@ -2,7 +2,7 @@
 
 - 状态：已采纳
 - 日期：2026-12-09
-- 关联：`contracts/platform/registry/**`、`contracts/platform/architecture/placement.yaml`、`contracts/_meta/platform.*.yaml`、`contracts/index.yaml`
+- 关联：`contracts/platform/registry.yaml`、`contracts/platform/architecture/placement.yaml`、`contracts/_meta/platform.*.yaml`、`contracts/index.yaml`
 
 ## 背景
 
@@ -21,17 +21,16 @@
 
 ## 决策
 
-### 1. registry 只回答身份、拓扑与进度
+### 1. registry 只回答身份、模块归属与进度
 
-`platform.registry.clients.items.<name>` 只保留：
+`platform.registry.clients.<client>` 只保留：
 
 - `status: active | planned`
-- `apps: { api: <app>, web: <app> }`
-- `apis: [ <api client> ]`
+- `modules: [ <module> ]`
 
-`platform.registry.modules.items[]` 只保留：
+`platform.registry.modules.<module>` 只保留：
 
-- `name`、`summary`
+- `summary`（键名即 name）
 - `status: active | planned`
 - `optional: boolean`（可选模块，派生时可删除）
 
@@ -48,7 +47,7 @@ placement 只做**目录级**约束：
 
 - `scan: true` 目录下，新增子目录必须在 `dirs` 登记；文件不逐个登记。
 - `scan: false` 目录作为边界，停止递归（generated / shared / 非业务目录）。
-- `modules.root` 下的一级目录必须是 `platform.modules.items` 中登记的模块；`active` 模块必须有 `root/<name>` 目录，`planned` 模块可缺省。
+- `modules.root` 下的一级目录必须是 `platform.registry.modules` 中登记的模块；`active` 模块必须有 `root/<name>` 目录，`planned` 模块可缺省。
 
 ### 3. 进度显式、与布局解耦
 
@@ -60,10 +59,10 @@ placement 只做**目录级**约束：
 
 ## 后果
 
-- `platform.registry.clients`：删除 `clients.defaults`、`dirs`、`files`；保留 `items.status/apps/apis`。
-- `platform.registry.modules`：删除 `modules.dirs/files` 与 item 的 `dirs/files`；新增 `items[].optional`。
+- `platform.registry.clients`：删除 `clients.defaults`、`dirs`、`files`；保留 `clients.<client>.status/modules`。
+- `platform.registry.modules`：删除 `modules.dirs/files` 与 item 的 `dirs/files`；新增 `modules.<module>.optional` 与 `modules.<module>.clients`。
 - 新增 `platform.architecture.placement`、`_meta/platform.architecture.placement.yaml`、checker `placement-registry` 与 `code_placement_test.go`。
-- `platform.modules` 的 `module-registry` 规则删除；布局规则迁移到 `placement-registry`。
+- `platform.registry.modules` 的 `module-registry` 规则删除；布局规则迁移到 `placement-registry`。
 - `contracts/index.yaml` 新增 placement 条目、enforcement gate 与 orphan 白名单。
 - `lefthook` 与 CI 的 `make contract-check` 继续作为“未登记目录”闸门；`apps/**` 变更已在 lefthook 中触发 contract-check。
 - `Options.SkipCodeLayout` 仅用于只复制 `contracts/` 的夹具与 `graph.EnumRefs`。
@@ -73,3 +72,22 @@ placement 只做**目录级**约束：
 - **保留文件级 manifest**：最严格，但维护成本高、planned 条目含推测，且与 architecture 重复。
 - **registry 保留目录字段，仅移除文件字段**：仍混合职责；目录布局变化仍需改 registry。
 - **进度拆到独立 implementation 矩阵**：可行但多一个契约；当前 `status` 放在 registry 的成本最低，先保留。
+
+## 增补（2026-12-09）
+
+- registry 集合字段从 `items` 改为 `clients` / `modules`，item 字段直接挂在集合下；模块以 map 键为模块名，不再重复 `name`。
+- `clients.<client>.modules` 与 `modules.<module>.clients` 记录同一张 client↔module 矩阵，由 `client-module-binding` 校验双向一致；planned 状态不影响一致性。
+- 初始矩阵：`admin` 使用全部模块；`user` 使用 `account`、`common`。矩阵是产品归属，不是代码目录所有权；代码落点仍由 placement 管理。
+
+## 二次增补（2026-12-09）
+
+- `clients.<client>` 删除 `apps` 与 `apis`：不再把 client 绑定到 `project.yaml` 应用，也不维护 web 端可调用的 API client 白名单。这两项对当前单一 active client 没有实际约束，且与 `project.yaml` 的应用拓扑重复。
+- `active client` 成为 routes/pages/protocol 引用校验的唯一依据；`planned` client 不参与引用校验。
+- `client-registry` 规则与 `checkClientRegistry` 删除；`client-binding` 只保留 routes/pages 与 active client 的双向绑定。
+- 代价：client 不再区分 api/web，也不再限制某个 web client 可调用哪些 api client；如果未来出现多 client 且需要区分，应新增独立字段而不是恢复 `apps`/`apis`。
+
+## 三次增补（2026-12-09）
+
+- `platform/registry/clients.yaml` 与 `platform/registry/modules.yaml` 合并为 `contracts/platform/registry.yaml`，契约 ID 为 `platform.registry`；对应字段规范合并为 `contracts/_meta/platform.registry.yaml`。
+- `platform/registry/components.yaml` 移至 `contracts/platform/architecture/components.yaml`，`platform.architecture.components` ID 随之更新（原 `platform.components`），`_meta` 同步改 `targets` 与 `const`。
+- 删除 `contracts/platform/registry/` 目录；代码与文档中的引用统一为 `platform.registry.clients` / `platform.registry.modules`。ADR 0025 中的 `platform.clients` / `platform.modules` ID 由 `platform.registry` 取代；`platform.components` ID 改为 `platform.architecture.components`。

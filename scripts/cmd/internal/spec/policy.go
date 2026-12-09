@@ -26,7 +26,7 @@ type HTTPPolicy struct {
 	Components       map[string]any
 }
 
-// LoadHTTPPolicy 读取 contracts/platform/protocol/http_conventions.yaml；client 注册表在平台存在 platform/registry/clients.yaml 时以其为准。
+// LoadHTTPPolicy 读取 contracts/platform/protocol/http_conventions.yaml；client 注册表在平台存在 contracts/platform/registry.yaml 时以其为准。
 func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 	path := filepath.Join(root, "contracts/platform/protocol/http_conventions.yaml")
 	b, err := os.ReadFile(path)
@@ -55,7 +55,7 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 	}
 	if clients, err := loadPlatformClients(root); err != nil {
 		return HTTPPolicy{}, err
-	} else if len(clients) > 0 {
+	} else if clients != nil {
 		doc.Clients = clients
 	}
 	seen := map[string]bool{}
@@ -147,10 +147,10 @@ func validHeaderToken(name string) bool {
 	return true
 }
 
-// loadPlatformClients 读取 contracts/platform/registry/clients.yaml 中 active 的 api client 名；
+// loadPlatformClients 读取 contracts/platform/registry.yaml 中 active 的 client 名；
 // 文件缺失时返回 nil，兼容旧测试夹具直接读取 http_conventions.clients。
 func loadPlatformClients(root string) ([]string, error) {
-	path := filepath.Join(root, "contracts/platform/registry/clients.yaml")
+	path := filepath.Join(root, "contracts/platform/registry.yaml")
 	b, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -159,19 +159,16 @@ func loadPlatformClients(root string) ([]string, error) {
 		return nil, err
 	}
 	var doc struct {
-		Items map[string]struct {
+		Clients map[string]struct {
 			Status string `yaml:"status"`
-			Apps   map[string]struct {
-				App string `yaml:"app"`
-			} `yaml:"apps"`
-		} `yaml:"items"`
+		} `yaml:"clients"`
 	}
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	out := make([]string, 0, len(doc.Items))
-	for name, item := range doc.Items {
-		if item.Status == "planned" || item.Apps["api"].App == "" {
+	out := make([]string, 0, len(doc.Clients))
+	for name, item := range doc.Clients {
+		if item.Status == "planned" {
 			continue
 		}
 		out = append(out, name)

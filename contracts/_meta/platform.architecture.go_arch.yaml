@@ -67,5 +67,5 @@ fields:
       - { name: reason, type: _types.basics.string, required: true, description: "禁止原因" }
 
 rules:
-  - { id: architecture-refs, text: "rules 的 key 必须是 layers 中的层；may_depend_on/forbid 中的层引用必须存在（glob 除外）；module_dependencies 的模块必须在 platform.modules 中；forbidden_imports.in 必须是层", implemented_by: [ architecture-refs ] }
-  - { id: architecture-module-deps, text: "platform.modules 中的每个模块都必须在 module_dependencies 中声明依赖", implemented_by: [ architecture-module-deps ] }
+  - { id: architecture-refs, text: "rules 的 key 必须是 layers 中的层；may_depend_on/forbid 中的层引用必须存在（glob 除外）；module_dependencies 的模块必须在 platform.registry.modules 中；forbidden_imports.in 必须是层", implemented_by: [ architecture-refs ] }
+  - { id: architecture-module-deps, text: "platform.registry.modules 中的每个模块都必须在 module_dependencies 中声明依赖", implemented_by: [ architecture-module-deps ] }

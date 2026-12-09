@@ -58,10 +58,10 @@ func (c *Checker) checkErrorFilePlacement(rel, stem string, doc map[string]any) 
 	}
 }
 
-// checkErrorModule 校验错误文件的 module 已登记在 platform.modules。
+// checkErrorModule 校验错误文件的 module 已登记在 platform.registry.modules。
 func (c *Checker) checkErrorModule(rel, module string, modules moduleSet) {
 	if module != "" && !modules[module] {
-		c.rulef("error-module", "%s: module %s is not in platform.modules", rel, module)
+		c.rulef("error-module", "%s: module %s is not in platform.registry.modules", rel, module)
 	}
 }
 
@@ -319,7 +319,7 @@ func (c *Checker) checkErrorFiles() {
 	c.errorMapsTo = map[string]string{}
 	modules, err := loadModuleNames(c.root)
 	if err != nil {
-		c.rulef("error-module", "contracts/platform/registry/modules.yaml: %v", err)
+		c.rulef("error-module", "contracts/platform/registry.yaml: %v", err)
 		modules = moduleSet{}
 	}
 	catalog, i18nLocales, err := loadI18nCatalog(c.root)

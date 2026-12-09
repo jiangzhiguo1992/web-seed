@@ -11,7 +11,7 @@ do_not:
   - "strings[].used_by 由 gen-i18n-usage 写入；禁止手改"
   - "formats 只声明展示格式；币种默认值归 project.defaults.currency"
   - "调用方只能选择 formats 注册的格式名；不得在代码里写日期/数字 pattern"
-  - "strings.id 必须是 <namespace>.<module>.<business>；module 取自 platform.modules"
+  - "strings.id 必须是 <namespace>.<module>.<business>；module 取自 platform.registry.modules"
   - "params[].kind 与 formats[].kind 使用同一枚举"
 
 default_locale: zh-CN

@@ -42,9 +42,9 @@ web-other:
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
   admin-web: { kind: web, routes: feature.routes }
 `)
-	writeCapFile(t, root, "contracts/platform/registry/clients.yaml", `items:
-  admin: { apps: { api: { app: api }, web: { app: admin-web } }, apis: [ admin ] }
-  web-other: { apps: { web: { app: web-other } }, apis: [ admin ] }
+	writeCapFile(t, root, "contracts/platform/registry.yaml", `clients:
+  admin: { }
+  web-other: { status: planned }
 `)
 	copyMeta(t, root, "feature.routes")
 	copyMeta(t, root, "feature.pages")
@@ -52,7 +52,7 @@ web-other:
 	c.checkFeatureRoutes()
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
-		"client web-other must be a project.yaml web app with routes=feature.routes",
+		"client web-other must be an active platform client",
 		"unknown page feature.pages.missing",
 		"unknown not_found page feature.pages.missing",
 		"route pattern /account/:name collides with /account/:id",
@@ -81,7 +81,7 @@ admin:
 	copyMeta(t, root, "feature.routes")
 	c := &Checker{root: root}
 	c.checkFeatureRoutes()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "project.yaml must declare a kind=web app") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "platform.registry.clients must declare an active client") {
 		t.Fatalf("missing web client not reported: %v", c.errs)
 	}
 }
@@ -269,7 +269,9 @@ exporter: { default: ghost, options: [none] }
 
 func TestArchitectureRefs(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/registry/modules.yaml", `items: [ { name: account, summary: "x" } ]
+	writeCapFile(t, root, "contracts/platform/registry.yaml", `modules:
+  account:
+    summary: "x"
 `)
 	writeCapFile(t, root, "contracts/platform/architecture/go_arch.yaml", `layers:
   - { name: modules, in: internal/modules/** }
@@ -289,8 +291,8 @@ forbidden_imports:
 
 func TestAuthPolicyRefs(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/registry/clients.yaml", `items:
-  admin: { apps: { api: { app: admin } } }
+	writeCapFile(t, root, "contracts/platform/registry.yaml", `clients:
+  admin: { }
 `)
 	writeCapFile(t, root, "contracts/platform/security/auth_policy.yaml", `token:
   persistence: data.tables.missing

@@ -71,9 +71,10 @@ func runI18n(t *testing.T, doc, project string) []string {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/project.yaml", project)
 	writeCapFile(t, root, "contracts/platform/i18n/i18n.yaml", doc)
-	writeCapFile(t, root, "contracts/platform/registry/modules.yaml", `id: platform.modules
-items:
-  - { name: common, summary: "common" }
+	writeCapFile(t, root, "contracts/platform/registry.yaml", `id: platform.registry
+modules:
+  common:
+    summary: "common"
 `)
 	writeCapFile(t, root, "contracts/platform/errors/fixture.yaml", `id: platform.errors.fixture
 refs:
@@ -126,7 +127,7 @@ func TestI18nCatalog(t *testing.T) {
 		{
 			name: "unknown module",
 			doc:  strings.Replace(i18nBase, "id: ui.common.yes", "id: ui.other.yes", 1),
-			want: "module other is not in platform.modules",
+			want: "module other is not in platform.registry.modules",
 			rule: "i18n-namespace",
 		},
 		{

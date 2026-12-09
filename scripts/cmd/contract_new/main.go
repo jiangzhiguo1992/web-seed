@@ -130,7 +130,7 @@ func main() {
 		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; fill pipelines/operations/steps; reference rules from service steps then run make gen-graph; implemented_by/used_by are generated; register in contracts/index.yaml; make contract-check")
 
 	case "feature.pages":
-		clients, err := projectWebClients(abs)
+		clients, err := activeClients(abs)
 		if err != nil {
 			fail(err)
 		}
@@ -238,50 +238,30 @@ func loadTableContract(root string, schema *contractspec.Schema, table string) (
 	return doc.OwnerModule, doc.ID, nil
 }
 
-// projectWebClients 返回 platform.clients 中 active、声明 web 应用且该应用挂载 feature.routes 的 client 名。
-func projectWebClients(root string) ([]string, error) {
-	raw, err := os.ReadFile(filepath.Join(root, "contracts/project.yaml"))
-	if err != nil {
-		return nil, err
-	}
-	var project struct {
-		Apps map[string]struct {
-			Kind   string `yaml:"kind"`
-			Routes string `yaml:"routes"`
-		} `yaml:"apps"`
-	}
-	if err := yaml.Unmarshal(raw, &project); err != nil {
-		return nil, err
-	}
-	registry, err := os.ReadFile(filepath.Join(root, "contracts/platform/registry/clients.yaml"))
+// activeClients 返回 platform.registry.clients 中 active 的 client 名。
+func activeClients(root string) ([]string, error) {
+	registry, err := os.ReadFile(filepath.Join(root, "contracts/platform/registry.yaml"))
 	if err != nil {
 		return nil, err
 	}
 	var doc struct {
-		Items map[string]struct {
+		Clients map[string]struct {
 			Status string `yaml:"status"`
-			Apps   map[string]struct {
-				App string `yaml:"app"`
-			} `yaml:"apps"`
-		} `yaml:"items"`
+		} `yaml:"clients"`
 	}
 	if err := yaml.Unmarshal(registry, &doc); err != nil {
 		return nil, err
 	}
 	var clients []string
-	for name, item := range doc.Items {
-		if item.Status == "planned" || item.Apps["web"].App == "" {
-			continue
-		}
-		app, ok := project.Apps[item.Apps["web"].App]
-		if !ok || app.Kind != "web" || app.Routes != "feature.routes" {
+	for name, item := range doc.Clients {
+		if item.Status == "planned" {
 			continue
 		}
 		clients = append(clients, name)
 	}
 	sort.Strings(clients)
 	if len(clients) == 0 {
-		return nil, fmt.Errorf("platform.clients has no active web client with routes: feature.routes")
+		return nil, fmt.Errorf("platform.registry.clients has no active client")
 	}
 	return clients, nil
 }

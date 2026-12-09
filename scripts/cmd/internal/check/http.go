@@ -78,9 +78,9 @@ func (c *Checker) loadAPIApps() map[string]apiApp {
 	return out
 }
 
-// validClients 返回 platform.clients 中声明的 api client 集合。
+// validClients 返回 platform.registry.clients 中 active 的 client 集合。
 func (c *Checker) validClients() map[string]bool {
-	return c.apiClients()
+	return c.activeClients()
 }
 
 // containsInt 判断状态码是否在列表中。
@@ -131,7 +131,7 @@ func (c *Checker) checkProjectApps() {
 			continue
 		}
 		if !c.validClients()[client] {
-			c.rulef("http-client", "contracts/project.yaml: app %s client %q is not declared in platform.clients", name, client)
+			c.rulef("http-client", "contracts/project.yaml: app %s client %q is not declared in platform.registry.clients", name, client)
 		}
 	}
 }
@@ -1561,7 +1561,7 @@ func (c *Checker) checkHTTPClients(rel, method, path, contractID string, clients
 		}
 		seen[value] = true
 		if !valid[value] {
-			c.rulef("http-client", "%s %s %s: client %s is not declared in platform.clients", rel, method, path, value)
+			c.rulef("http-client", "%s %s %s: client %s is not declared in platform.registry.clients", rel, method, path, value)
 		}
 	}
 }
@@ -1638,7 +1638,7 @@ func (c *Checker) checkHTTPMount(rel string, mount openapispec.HTTPMount, client
 	}
 	for _, client := range mount.Clients {
 		if !clients[client] {
-			c.rulef("http-client", "%s: mount.clients %s is not declared in platform.clients", rel, client)
+			c.rulef("http-client", "%s: mount.clients %s is not declared in platform.registry.clients", rel, client)
 		}
 	}
 }

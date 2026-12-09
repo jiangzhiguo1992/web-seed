@@ -1,80 +1,117 @@
 package check
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
 
 func clientsFixture(t *testing.T, root, clients, project string) {
 	t.Helper()
-	writeCapFile(t, root, "contracts/platform/registry/clients.yaml", clients)
+	writeCapFile(t, root, "contracts/platform/registry.yaml", clients)
 	writeCapFile(t, root, "contracts/project.yaml", project)
 }
 
-func TestClientRegistryMergedTerminal(t *testing.T) {
+func moduleRegistry(t *testing.T, root, body string) {
+	t.Helper()
+	path := filepath.Join(root, "contracts/platform/registry.yaml")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeCapFile(t, root, "contracts/platform/registry.yaml", string(raw)+"\nmodules:\n"+body)
+}
+
+func TestActiveClientsExcludePlanned(t *testing.T) {
 	root := t.TempDir()
-	clientsFixture(t, root, `items:
-  admin:
-    apps:
-      api: { app: admin }
-      web: { app: admin-web }
-    apis: [ admin ]
-`, `apps:
-  admin: { kind: api, client: admin, timeout_ms: 5000, generated: { spec: openapi/admin.yaml } }
-  admin-web: { kind: web, routes: feature.routes }
+	clientsFixture(t, root, `clients:
+  admin: { modules: [ account ] }
+  user: { status: planned, modules: [ account ] }
+`, `apps: { }`)
+	c := &Checker{root: root}
+	active := c.activeClients()
+	if !active["admin"] || active["user"] {
+		t.Fatalf("active clients = %v, want only admin", active)
+	}
+}
+
+func TestClientModuleBindingSymmetry(t *testing.T) {
+	root := t.TempDir()
+	clientsFixture(t, root, `clients:
+  admin: { modules: [ account ] }
+`, `apps: { }`)
+	moduleRegistry(t, root, `  account:
+    summary: "x"
+    clients: [ admin ]
 `)
 	c := &Checker{root: root}
-	c.checkClientRegistry()
+	c.checkClientModules()
 	if len(c.errs) != 0 {
-		t.Fatalf("merged api/web terminal rejected: %v", c.errs)
+		t.Fatalf("symmetric client/module binding rejected: %v", c.errs)
 	}
 }
 
-func TestClientRegistryPlannedSkipsBinding(t *testing.T) {
+func TestClientModuleBindingUnknownModule(t *testing.T) {
 	root := t.TempDir()
-	clientsFixture(t, root, `items:
-  admin:
-    apps: { api: { app: admin } }
-  user:
-    status: planned
-    apps: { web: { app: user } }
-    apis: [ admin ]
-`, `apps:
-  admin: { kind: api, client: admin, timeout_ms: 5000, generated: { spec: openapi/admin.yaml } }
+	clientsFixture(t, root, `clients:
+  admin: { modules: [ ghost ] }
+`, `apps: { }`)
+	moduleRegistry(t, root, `  account:
+    summary: "x"
+    clients: [ admin ]
 `)
 	c := &Checker{root: root}
-	c.checkClientRegistry()
-	if len(c.errs) != 0 {
-		t.Fatalf("planned client must skip app binding checks: %v", c.errs)
+	c.checkClientModules()
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[client-module-binding]") || !strings.Contains(got, "client admin references unknown module ghost") {
+		t.Fatalf("unknown module not reported: %v", c.errs)
 	}
 }
 
-func TestClientRegistryWebRequiresAPIs(t *testing.T) {
+func TestClientModuleBindingModuleMissingClient(t *testing.T) {
 	root := t.TempDir()
-	clientsFixture(t, root, `items:
-  web:
-    apps: { web: { app: web } }
-`, `apps:
-  web: { kind: web, routes: feature.routes }
+	clientsFixture(t, root, `clients:
+  admin: { modules: [ account ] }
+`, `apps: { }`)
+	moduleRegistry(t, root, `  account:
+    summary: "x"
+    clients: [ ]
 `)
 	c := &Checker{root: root}
-	c.checkClientRegistry()
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[client-registry]") || !strings.Contains(got, "requires non-empty apis") {
-		t.Fatalf("web client without apis not reported: %v", c.errs)
+	c.checkClientModules()
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[client-module-binding]") || !strings.Contains(got, "module account must list client admin in clients") {
+		t.Fatalf("module missing client not reported: %v", c.errs)
 	}
 }
 
-func TestClientRegistryAPIAppClientMustEqualItem(t *testing.T) {
+func TestClientModuleBindingClientMissingModule(t *testing.T) {
 	root := t.TempDir()
-	clientsFixture(t, root, `items:
-  admin:
-    apps: { api: { app: admin } }
-`, `apps:
-  admin: { kind: api, client: other, timeout_ms: 5000, generated: { spec: openapi/admin.yaml } }
+	clientsFixture(t, root, `clients:
+  admin: { modules: [ ] }
+`, `apps: { }`)
+	moduleRegistry(t, root, `  account:
+    summary: "x"
+    clients: [ admin ]
 `)
 	c := &Checker{root: root}
-	c.checkClientRegistry()
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, `must declare client "admin"`) {
-		t.Fatalf("api app client mismatch not reported: %v", c.errs)
+	c.checkClientModules()
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[client-module-binding]") || !strings.Contains(got, "client admin must list module account in modules") {
+		t.Fatalf("client missing module not reported: %v", c.errs)
+	}
+}
+
+func TestClientModuleBindingUnknownClient(t *testing.T) {
+	root := t.TempDir()
+	clientsFixture(t, root, `clients:
+  admin: { modules: [ ] }
+`, `apps: { }`)
+	moduleRegistry(t, root, `  account:
+    summary: "x"
+    clients: [ ghost ]
+`)
+	c := &Checker{root: root}
+	c.checkClientModules()
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[client-module-binding]") || !strings.Contains(got, "module account references unknown client ghost") {
+		t.Fatalf("unknown client not reported: %v", c.errs)
 	}
 }

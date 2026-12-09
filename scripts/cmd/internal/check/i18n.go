@@ -180,7 +180,7 @@ func (c *Checker) checkI18nStrings(rel string, doc map[string]any, locales map[s
 	}
 	modules, err := loadModuleNames(c.root)
 	if err != nil {
-		c.rulef("i18n-namespace", "%s: load platform.modules: %v", rel, err)
+		c.rulef("i18n-namespace", "%s: load platform.registry.modules: %v", rel, err)
 		modules = moduleSet{}
 	}
 	seen := map[string]bool{}
@@ -203,7 +203,7 @@ func (c *Checker) checkI18nStrings(rel string, doc map[string]any, locales map[s
 				c.rulef("i18n-namespace", "%s: string %s namespace %s is not in namespaces", rel, id, parts[0])
 			}
 			if !modules[parts[1]] {
-				c.rulef("i18n-namespace", "%s: string %s module %s is not in platform.modules", rel, id, parts[1])
+				c.rulef("i18n-namespace", "%s: string %s module %s is not in platform.registry.modules", rel, id, parts[1])
 			}
 		}
 		params := map[string]bool{}

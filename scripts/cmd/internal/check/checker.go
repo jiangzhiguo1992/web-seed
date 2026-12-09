@@ -191,7 +191,7 @@ func (c *Checker) run() {
 	c.checkModules()
 	c.checkErrorFiles()
 	c.loadClients()
-	c.checkClientRegistry()
+	c.checkClientModules()
 	c.checkProjectApps()
 	c.checkPlatformContracts()
 	c.checkRoles()

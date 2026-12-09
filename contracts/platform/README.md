@@ -14,10 +14,7 @@ platform/
 ├── protocol/
 │   ├── http_conventions.yaml   # 信封、分页、header、状态码、平台组件
 │   └── versioning.yaml         # API 版本、兼容检测、弃用头
-├── registry/
-│   ├── clients.yaml            # 终端注册表：client → apps/apis
-│   ├── modules.yaml            # 模块注册表：owner_module + status/optional
-│   └── components.yaml         # ui-kit 实际组件清单
+├── registry.yaml               # 终端与模块注册表：clients + modules
 ├── runtime/
 │   ├── environments.yaml       # 环境清单、域名、差异项、密钥来源
 │   ├── env.json                # 环境变量 schema
@@ -28,7 +25,7 @@ platform/
 ├── observability/              # 日志字段、指标、追踪、SLO
 ├── i18n/
 │   └── i18n.yaml               # locale、文案目录与展示格式
-├── architecture/               # Go 分层、前端依赖方向、代码落点
+├── architecture/               # Go 分层、前端依赖方向、代码落点、ui-kit 组件清单
 ├── quality/
 │   └── quality.yaml            # 覆盖率门槛、必测项、CI gates
 ├── migrations/                 # 迁移策略（占位，契约待设计）
@@ -39,9 +36,8 @@ platform/
 |---|---|---|
 | `protocol/http_conventions.yaml` | 信封、分页、header、状态码映射与平台 HTTP 组件 | generated+tested |
 | `protocol/versioning.yaml` | API 版本、契约版本、弃用窗口 | tested（`make contract-compat`） |
-| `registry/clients.yaml` | 终端注册表：client → apps/apis | tested（`client-registry` / `client-binding`） |
-| `registry/modules.yaml` | 模块注册表：`owner_module` 来源 + `status` / `optional` | tested（`schema.ref`） |
-| `registry/components.yaml` | ui-kit 实际组件清单 | tested（`component-registry`） |
+| `registry.yaml` | 终端与模块注册表：clients + modules；`owner_module` 唯一来源 | tested（`client-module-binding` / `client-binding` / `schema.ref`） |
+| `architecture/components.yaml` | ui-kit 实际组件清单 | tested（`component-registry`） |
 
 | `runtime/environments.yaml` | 环境清单、域名、差异项、密钥来源 | tested（schema + environment-shape） |
 | `runtime/env.json` | 环境变量 schema；`x-status` 区分 active/planned | tested（JSON Schema + 环境枚举 + env-consumers） |
@@ -64,9 +60,11 @@ platform/
 | `architecture/placement.yaml` | 代码落点：应用目录与目录级反向白名单 | tested（`placement-registry`） |
 | `quality/quality.yaml` | 覆盖率门槛、必测路径、CI jobs 与 gates | tested（`quality-refs` / `quality-ci`） |
 
-`registry/clients.yaml` 的 `items.<client>.apps` 值是 `project.yaml` 应用 ID，与 client 名解耦：终端 `admin` 的 api 应用是 `admin`、web 应用是 `web-admin`；`user` 端未来 web 应用是 `web-user`，代码目录是 `apps/web/user`。`routes` / `pages` 只使用 client 名。
+`platform/registry.yaml` 同时记录终端与模块；client 侧只记录身份、`status` 与 `modules` 归属，不再绑定 `project.yaml` 应用或 API client；应用拓扑由 `project.yaml` 独立维护，`routes` / `pages` / `protocol` 只引用 active client 名。
 
-代码落点不在 registry：`architecture/placement.yaml` 按 `project.yaml` 的 app 声明代码目录，`dirs[].scan: true` 做目录级反向白名单（该目录下新增子目录必须登记，文件不逐个登记，`.gitkeep` / `.DS_Store` 等占位文件豁免）；`modules.root` 的一级目录必须是 `platform.modules` 中登记的模块，`active` 模块目录必须存在，`planned` 可缺省。registry 只保留身份、拓扑与进度。
+`clients.<client>.modules` 与 `modules.<module>.clients` 是同一张 client↔module 矩阵的两侧，必须双向一致；任一侧新增/删除引用都要同步另一侧，`contract-check` 报 `client-module-binding`。
+
+代码落点不在 registry：`architecture/placement.yaml` 按 `project.yaml` 的 app 声明代码目录，`dirs[].scan: true` 做目录级反向白名单（该目录下新增子目录必须登记，文件不逐个登记，`.gitkeep` / `.DS_Store` 等占位文件豁免）；`modules.root` 的一级目录必须是 `platform.registry.modules` 中登记的模块，`active` 模块目录必须存在，`planned` 可缺省。registry 只保留身份、模块归属与进度。
 
 字段规范在 `contracts/_meta/platform.*.yaml`：目录移动只改 `targets.dir`，契约 ID 不随路径变化。
 设计样式不在 `platform/` 下：源在 `contracts/_meta/_styles.yaml`，生成物在 `apps/web/packages/design-system/` 与 `docs/contracts/generated/`。
@@ -83,7 +81,7 @@ platform/
 | 传输映射 | `errors[]` 的 `status / biz_code`；`internal_errors[]` 的 `maps_to` |
 | 呈现 | `feature.pages` 的 action step（`show / sources`） |
 
-- `errors[]` 是协议可见错误：必须能映射到 HTTP status + biz_code + i18n；`module` 必须在 `platform.modules` 中登记；`used_by` 由 `make gen-graph` 写回返回它的 HTTP operation。
+- `errors[]` 是协议可见错误：必须能映射到 HTTP status + biz_code + i18n；`module` 必须在 `platform.registry.modules` 中登记；`used_by` 由 `make gen-graph` 写回返回它的 HTTP operation。
 - `internal_errors[]` 是仅后端错误：没有 status/biz_code，必须有 `log_level`、`i18n`（`platform.i18n.strings.logs.*`）与 `maps_to`；禁止被 operation / flow / page / scenario 引用。
 - `maps_to` 只能指向 `COMMON_*`；业务错误翻译（唯一约束冲突 → 域错误）必须发生在 service 层。
 - 未声明的内部错误统一走 `_base.internal_fallback`。
@@ -93,7 +91,7 @@ platform/
 
 ### 2.1 i18n 模型
 
-- `platform/i18n/i18n.yaml` 是用户可见文案的单一源：`strings[].id` 是代码唯一引用键，形状为 `<namespace>.<module>.<business>`；第一段必须在 `namespaces`，第二段必须在 `platform.modules.items[].name`；`texts[]` 按 locale 保存文案，`params[]` 声明 `{param}` 占位符、`kind` 与默认 `format`。
+- `platform/i18n/i18n.yaml` 是用户可见文案的单一源：`strings[].id` 是代码唯一引用键，形状为 `<namespace>.<module>.<business>`；第一段必须在 `namespaces`，第二段必须在 `platform.registry.modules` 的模块名；`texts[]` 按 locale 保存文案，`params[]` 声明 `{param}` 占位符、`kind` 与默认 `format`。
 - `locales` 是完整集合：每个 locale 都必须有全部文案和格式；`default_locale` 与 `fallback` 必须在 `locales`，且 `project.defaults.locale` 必须等于 `default_locale`。
 - `errors.*` 与 `logs.*` 都进入 `strings`：`platform.errors` 只保留 code/status/biz_code 与 `i18n` 引用，不写 `message`；wire 文案覆盖全部 locale，`logs.*` 只服务日志。
 - `strings[].used_by` 由 `make gen-i18n-usage` 扫描 `contracts/` 中的 `platform.i18n.strings.*` 引用写回，记录契约文件 ID 与引用次数；`min_items=1`，禁止孤儿文案。
@@ -133,5 +131,5 @@ platform/
 
 - `generated`：`platform.errors`（gen-errors → Go catalog / Web map / errors.md）、`platform.http_conventions`（gen-openapi）。
 - `generated+tested`：`platform.i18n`（`make gen-i18n-usage` + 契约测试）。
-- `tested`：`platform.environments`、`platform.versioning`、`platform.quality`、`platform.observability.log_fields`、`platform.observability.metrics`、`platform.architecture.go_arch`、`platform.security.access`、`platform.security.roles`、`platform.security.auth_policy`、`platform.security.permissions`、`platform.clients`、`platform.modules`、`platform.components`、`platform.architecture.placement`、`platform.config.env`、`platform.security.audit`、`platform.security.session`、`platform.observability.tracing`、`platform.observability.slo`、`platform.runtime.backup`、`platform.runtime.secrets`、`feature.routes`。
+- `tested`：`platform.environments`、`platform.versioning`、`platform.quality`、`platform.observability.log_fields`、`platform.observability.metrics`、`platform.architecture.go_arch`、`platform.security.access`、`platform.security.roles`、`platform.security.auth_policy`、`platform.security.permissions`、`platform.registry`、`platform.architecture.components`、`platform.architecture.placement`、`platform.config.env`、`platform.security.audit`、`platform.security.session`、`platform.observability.tracing`、`platform.observability.slo`、`platform.runtime.backup`、`platform.runtime.secrets`、`feature.routes`。
 - `review-only`：当前无。`_meta/_styles.yaml` 是元层词汇，不登记 `index.yaml`；由 `contract-check` 与 `make gen-styles-check` 校验。

@@ -46,7 +46,7 @@ fields:
     description: "页面身份、入参/出参签名、跨页路由引用、topic 引用与初始化动作"
     fields:
       - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "页面名；必须等于文件 stem" }
-      - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9-]*$', description: "页面归属的前端 client；必须是 platform.clients 中声明 web 应用、且该应用在 project.yaml 声明 routes=feature.routes 的非 planned client" }
+      - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9-]*$', description: "页面归属的前端 client；必须是 platform.registry.clients 中 active 的 client" }
       - name: params
         type: _types.structures.map<_types.structures.list<_types.structures.object>>
         required: true
@@ -325,7 +325,7 @@ nodes:
     - { name: children, type: _types.structures.list<_types.structures.object>, required: false, min_items: 1, node_ref: page_widget, description: "嵌套子 widget 列表；声明时必须同时声明 container" }
 
 rules:
-  - { id: page-structure, text: "id 必须由 targets 派生；info.name 必须等于文件 stem；info.clients 非空且每个 client 是 platform.clients 中声明 web 应用、且该应用在 project.yaml 声明 routes=feature.routes 的非 planned client；pages 的 client 并集必须等于 routes 顶层 client 组；routes 每个顶层 client 组必须至少被一个页面声明；info.params 名称唯一；route 页 info.params 至多一个签名；带 :param 的路由必须恰好一个签名且参数集合等于路由 :param 集合；inits 项必须是本页动作的完整 ID、存在且不重复；inits 动作必须声明 info.params 并集的全部参数且类型/required 对齐；ui 固定 header/footer/nav/aside/body 五槽位且只有 body 必须非空；widget id 全页唯一；container 与 children 成对出现且 items 与 children 一一对应；嵌套深度不得超过脚本上限", implemented_by: [ page-structure, schema.unique, schema.range ] }
+  - { id: page-structure, text: "id 必须由 targets 派生；info.name 必须等于文件 stem；info.clients 非空且每个 client 是 platform.registry.clients 中 active 的 client；pages 的 client 并集必须等于 routes 顶层 client 组；routes 每个顶层 client 组必须至少被一个页面声明；info.params 名称唯一；route 页 info.params 至多一个签名；带 :param 的路由必须恰好一个签名且参数集合等于路由 :param 集合；inits 项必须是本页动作的完整 ID、存在且不重复；inits 动作必须声明 info.params 并集的全部参数且类型/required 对齐；ui 固定 header/footer/nav/aside/body 五槽位且只有 body 必须非空；widget id 全页唯一；container 与 children 成对出现且 items 与 children 一一对应；嵌套深度不得超过脚本上限", implemented_by: [ page-structure, schema.unique, schema.range ] }
   - { id: page-copy, text: "widget.summary 与 props.fields[].description 必须是业务语义：不得等于 widget/字段名或类型名，不得以『字段』『字段展示』『显示』『展示』加冒号开头，不得为空", implemented_by: [ page-copy ] }
   - { id: page-container, text: "route 页由 feature.routes 唯一挂载（not_found 例外）；非 route 页必须被至少一个 views.open_page 打开；close_self 在 route 页表示浏览器返回上一页，在非 route 页表示关闭弹窗；close_page 必须声明目标页面；index 页不得声明 close_self；route 页不得被 open_page 打开；open_page 的 target 必须是未被 route 挂载的页面", implemented_by: [ page-container ] }
   - { id: page-widget-registry, text: "每个 widget 必须在 _widgets.yaml 的固定一级分组中恰好注册一次，placements 非空且取 page/field_control/field_render 之一；条目字段必须被对应 placements 的生成器分节支持；widget/variant/part 的 key 顺序固定；focus/disabled/loading 共享块必须至少有一个 variant；variants 的 key 是页面可选名，value 必须有 $description；placements 含 page 的非 page widget 的 variants 必须含 default；effect 只能是 style 或 behavior；axis 省略按 style，default 所在轴是主轴；behavior 变体只能用于已登记组件行为（chart/empty_state）", implemented_by: [ page-widget-registry ] }

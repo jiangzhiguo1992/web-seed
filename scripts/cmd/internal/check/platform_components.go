@@ -1,4 +1,4 @@
-// platform_components.go 校验 platform.components 与 ui-kit 实际导出精确一致。
+// platform_components.go 校验 platform.architecture.components 与 ui-kit 实际导出精确一致。
 package check
 
 import (
@@ -87,7 +87,7 @@ func (c *Checker) checkPlatformComponents(rel string, doc map[string]any) {
 	for _, name := range names {
 		entry, ok := actual[name]
 		if !ok {
-			c.rulef("component-registry", "%s: component %s is exported by ui-kit but missing from platform.components", rel, name)
+			c.rulef("component-registry", "%s: component %s is exported by ui-kit but missing from platform.architecture.components", rel, name)
 			continue
 		}
 		want := expected[name]

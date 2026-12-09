@@ -22,7 +22,7 @@ var knownRuleIDs = map[string]bool{
 	"base-file":                   true,
 	"base-only":                   true,
 	"client-binding":              true,
-	"client-registry":             true,
+	"client-module-binding":       true,
 	"column-type":                 true,
 	"column-type-supported":       true,
 	"component-registry":          true,

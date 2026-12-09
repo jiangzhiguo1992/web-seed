@@ -60,7 +60,7 @@ fields:
     required: true
     description: "模块代码根目录"
     fields:
-      - { name: root, type: _types.basics.string, required: true, description: "模块代码根目录；一级子目录必须是 platform.modules 中登记的模块" }
+      - { name: root, type: _types.basics.string, required: true, description: "模块代码根目录；一级子目录必须是 platform.registry.modules 中登记的模块" }
 
 rules:
-  - { id: placement-registry, text: "apps 的键必须是 project.yaml 中已声明的应用且每个应用都必须登记；apps.*.dirs 的 path 必须存在且为目录；scan=true 的目录做反向目录白名单：新增子目录必须在同一应用的 dirs 登记（scan=false 作为边界，文件不逐个登记，.gitkeep 等占位文件忽略）；modules.root 必须存在（存在 active 模块时），其一级子目录必须是 platform.modules.items 中登记的模块；active 模块必须有 root/<name> 目录，planned 模块可缺省；未登记的模块目录直接报错", implemented_by: [ placement-registry ] }
+  - { id: placement-registry, text: "apps 的键必须是 project.yaml 中已声明的应用且每个应用都必须登记；apps.*.dirs 的 path 必须存在且为目录；scan=true 的目录做反向目录白名单：新增子目录必须在同一应用的 dirs 登记（scan=false 作为边界，文件不逐个登记，.gitkeep 等占位文件忽略）；modules.root 必须存在（存在 active 模块时），其一级子目录必须是 platform.registry.modules 中登记的模块；active 模块必须有 root/<name> 目录，planned 模块可缺省；未登记的模块目录直接报错", implemented_by: [ placement-registry ] }

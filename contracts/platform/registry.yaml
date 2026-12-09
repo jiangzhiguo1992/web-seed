@@ -1,0 +1,52 @@
+id: platform.registry
+summary: "终端与模块注册表"
+schema_version: 1
+stability: draft
+do_not:
+  - "client 名只增不改；重命名必须同步 routes、pages、protocol mount 与 project.yaml"
+  - "模块名只增不改；重命名必须同步所有 owner_module"
+  - "不要在本文件写 project app 映射；应用拓扑由 project.yaml 独立维护"
+  - "不要在 pages/routes/protocols 里另写 client 白名单"
+
+clients:
+  admin:
+    modules:
+      - account
+      - system
+      - common
+      - auth
+      - audit
+      - notification
+  user:
+    status: planned
+    modules:
+      - account
+      - common
+
+modules:
+  account:
+    summary: "账号、认证、令牌与验证码"
+    clients: [ admin, user ]
+  system:
+    summary: "平台基础数据：字典与文件"
+    status: planned
+    clients: [ admin ]
+  common:
+    summary: "通用业务：字典、附件、单位等共享基础数据"
+    status: planned
+    clients: [ admin, user ]
+  auth:
+    summary: "认证扩展（可选模块）"
+    status: planned
+    optional: true
+    clients: [ admin ]
+  audit:
+    summary: "审计（可选模块）"
+    status: planned
+    optional: true
+    clients: [ admin ]
+  notification:
+    summary: "通知（可选模块）"
+    status: planned
+    optional: true
+    clients: [ admin ]

@@ -36,12 +36,9 @@ func (c *Checker) checkArchitecture() {
 		}
 	}
 	modules := map[string]bool{}
-	if mod, err := loadYAML(filepath.Join(c.root, "contracts/platform/registry/modules.yaml")); err == nil {
-		for _, raw := range asList(mod["items"]) {
-			item, _ := asMap(raw)
-			if name, _ := item["name"].(string); name != "" {
-				modules[name] = true
-			}
+	if mod, err := loadYAML(filepath.Join(c.root, "contracts/platform/registry.yaml")); err == nil {
+		for name := range asMapValue(mod["modules"]) {
+			modules[name] = true
 		}
 	}
 	deps, _ := asMap(doc["module_dependencies"])
@@ -52,7 +49,7 @@ func (c *Checker) checkArchitecture() {
 	}
 	for module, raw := range deps {
 		if !modules[module] {
-			c.rulef("architecture-refs", "%s: module_dependencies.%s is not in platform.modules", rel, module)
+			c.rulef("architecture-refs", "%s: module_dependencies.%s is not in platform.registry.modules", rel, module)
 		}
 		for _, rawLayer := range asList(raw) {
 			layer, _ := rawLayer.(string)

@@ -1,6 +1,6 @@
 # ui-kit 实际组件清单。
 
-id: platform.components
+id: platform.architecture.components
 summary: "ui-kit 实际组件清单"
 schema_version: 1
 stability: draft

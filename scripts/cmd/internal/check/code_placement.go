@@ -117,12 +117,11 @@ func (c *Checker) checkPlacementModules(rel string, doc map[string]any) {
 		c.rulef("placement-registry", "%s: modules.root %q must be a repo-relative path", rel, root)
 		return
 	}
-	modules, _ := loadYAML(filepath.Join(c.root, "contracts/platform/registry/modules.yaml"))
+	modules, _ := loadYAML(filepath.Join(c.root, "contracts/platform/registry.yaml"))
 	statuses := map[string]string{}
 	hasActive := false
-	for _, raw := range asList(modules["items"]) {
+	for name, raw := range asMapValue(modules["modules"]) {
 		item, _ := asMap(raw)
-		name := stringValue(item["name"])
 		if name == "" {
 			continue
 		}

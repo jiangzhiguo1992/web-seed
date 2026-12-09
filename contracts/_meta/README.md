@@ -32,10 +32,9 @@
 | `feature.pages.yaml` | 页面契约：info（名称、标题、clients、入参/出参、routes、topics、inits）、sources（具名来源 → actions/widgets）、五槽位 ui（header/footer/nav/aside/body）、widget props/triggers/container/children、actions.params/returns/steps（operations/actions/broadcasts/views/when/providers）；widget 递归节点定义在 `nodes.page_widget` |
 | `feature.routes.yaml` | 路由；顶层按 client 分组，route/page 引用 |
 | `feature.flows.yaml` | 用户功能流程：多条 pipelines 路径、operation 的 input/output/steps（每步 rules、when/goto）、分层规则；页面通过 actions.steps[kind=operations] 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
-| `platform.clients.yaml` | 终端注册表：items（status/apps/apis）与 routes/pages 绑定 |
-| `platform.modules.yaml` | 模块注册表：items（status/optional），owner_module 唯一来源 |
+| `platform.registry.yaml` | 终端与模块注册表：clients（status/modules）+ modules（status/optional/clients）；owner_module 唯一来源 |
 | `platform.architecture.placement.yaml` | 代码落点：应用目录与目录级反向白名单 |
-| `platform.components.yaml` | ui-kit 实际组件清单；与 ui-kit 导出精确一致 |
+| `platform.architecture.components.yaml` | ui-kit 实际组件清单；与 ui-kit 导出精确一致（落点 `platform/architecture/components.yaml`） |
 | `platform.http_conventions.yaml` | HTTP 信封、分页、header、状态码与平台组件 |
 | `platform.errors.yaml` | 错误码文件（`errors` 协议可见 + `internal_errors` 仅后端；全局约定 + 分域错误） |
 | `platform.security.permissions.yaml` | 权限点 |
@@ -107,7 +106,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 - `cap.events` 的 `topics[].publish.payload` 投影为 `Event<File><Topic>` component；生成物只保留标准 schema，不携带事件扩展键。
 - `cap.protocols.http` 使用完整 OpenAPI 3.1，但源契约的 operation 直接写类型 ID；平台级组件在 `platform/http_conventions.components`，HTTP 文件可声明私有组件并由 `gen_openapi` 合并。`request` 写 headers/path/query/body，headers 独立于 body；path/query/body/form 用 `to` 指向 service 参数，值域字段统一叫 `type`；`response` 是以三位状态码为键的 map，写 msg/headers/body/errors；operation 字段顺序固定为 summary/service/request/response/used_by；operation ID 由文件 ID + path + method 派生，不写 id；header/query/body/body.fields 的 `required` 省略为 true，可选项写 false；认证用 `Authorization` header 的 `auth: Bearer`，不再有 security/mapping 字段。
 - `mount` 必须声明 `api_version` / `path` / `clients`：`api_version` 是 `v<数字>`，与 `mount.path`、`paths` key 一起由生成器派生 `servers: /<api_version>`；`paths` 必填且至少一个 operation。
-- `cap.protocols.http` 的文件级 `mount` 承载 `path` 与 `clients`：`path` 是公共资源前缀（`/account`）；client 段在 `paths`（`/admin`），`clients` 来自 `platform.clients`；operation 的 `used_by` 必须精确等于调用该 protocol 的 flow step 集合，错误按 platform.errors 的 status 分组、`COMMON_*` 不在 operation 重复；平台基线状态（含 body/deprecated）由 `error_responses` 注入。
+- `cap.protocols.http` 的文件级 `mount` 承载 `path` 与 `clients`：`path` 是公共资源前缀（`/account`）；client 段在 `paths`（`/admin`），`clients` 来自 `platform.registry.clients`；operation 的 `used_by` 必须精确等于调用该 protocol 的 flow step 集合，错误按 platform.errors 的 status 分组、`COMMON_*` 不在 operation 重复；平台基线状态（含 body/deprecated）由 `error_responses` 注入。
 - 槽位字段的值域可整体写 `types: [ _types.schemas.* ]`，即允许 `schemas` 下声明的全部节点种类；不要重复枚举节点种类。
 - `map` 节点的键固定为 string（JSON/OpenAPI 对象键没有其他类型），因此没有 `key` 字段；需要 integer key 的 Go/SQL 容器用 `_types.structures.map<_types.basics.integer.32, T>`（`structures.map`），不要写进 schema 节点。
 - `map` 与 `array` 对齐：`values` 是值域，`min_items` / `max_items` 约束键数，`key_patterns` 约束键名（全部匹配），`validation` 校验映射级规则且只能引用 `value`；生成到 OpenAPI 为 `additionalProperties` / `minProperties` / `maxProperties` / `propertyNames`。

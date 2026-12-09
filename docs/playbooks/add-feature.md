@@ -48,7 +48,7 @@ summary: "页面标题"
 stability: draft
 info:
   name: <page>                     # 必须等于文件 stem
-  clients: [admin]                 # 页面归属的 web client；必须是 platform.clients 中非 planned 的 web 端
+  clients: [admin]                 # 页面归属的 client；必须是 platform.registry.clients 中 active 的 client
   params:                          # 入参签名，按业务场景命名；只有一个时命名为 default
     default:
       - {id: id, type: _types.customs.id, required: true, description: "..."}
@@ -166,7 +166,7 @@ dialog/drawer 打开与返回：
 ```
 
 - 页面只有 `info`（身份/签名/routes/topics/inits）、`sources`、`ui`、`actions`；没有 `presentation`、`refs`、`receivers`、`init`。
-- `feature.routes` 是唯一挂载源：顶层按 client 名分组（client 必须是 project.yaml 的 web app），`not_found` 是唯一不挂载的页面 ID；dialog/drawer 不得被 route 挂载，必须由 `open_page` 打开。非 route 页统一以 dialog 形态打开。
+- `feature.routes` 是唯一挂载源：顶层按 client 名分组（client 必须是 platform.registry.clients 中 active 的 client），`not_found` 是唯一不挂载的页面 ID；dialog/drawer 不得被 route 挂载，必须由 `open_page` 打开。非 route 页统一以 dialog 形态打开。
 - `feature.routes.redirects` 必填且是静态路径映射（不支持 `:param`）；checker 校验 `from` 不与路由冲突、`to` 可解析到路由或另一条 redirect 且无环，`gen_pages` 生成 `page-redirects.ts` 供 `page-route` 使用。
 - `info.params` / `info.returns` 是按业务场景命名的 KV；route 页至多一个 params 签名，带 `:param` 时签名参数集合必须等于路由参数，returns 必须为空；签名由 `step.input` / `step.output` 的 id 唯一匹配。`info.params[]` 使用 `required`，`info.returns[]` 使用 `required`；route 参数必须 required。
 - `info.inits` 是本页动作**完整 ID** 列表；每个 init 动作必须声明 `info.params` 并集的全部参数（类型与 required 对齐）；动作仍然只能被 trigger、inits、topic 或生命周期钩子之一绑定。
@@ -344,7 +344,8 @@ make gen-check
 - 页面只能通过生成的 API client 调用 `steps[].operation`；禁止直接写 URL 或引用 `data.*`。
 - 错误码、字段、枚举、权限必须来自契约；不要自造字符串。
 - actions 的 loading/error 与 steps 按 `features/pages` 实现；每个 operations step 必须为该 operation 的全部错误给出 show 映射；页面不再声明 `states`、`views.state` 或静态 `visible/disabled/copy`。
-- 新增/移动代码目录时，同步 `platform.architecture.placement`：`apps.<app>.dirs` 登记目录，`modules.root` 的一级目录必须同步 `platform.modules`；`scan: true` 目录由 `contract-check` 做目录级反向白名单，未登记的**子目录**直接失败（文件不逐个登记，`.gitkeep` / `.DS_Store` 等占位文件豁免）。
+- 新增/调整 client↔module 归属时，同步 `platform.registry.clients.<client>.modules` 与 `platform.registry.modules.<module>.clients` 两侧；`contract-check` 报 `client-module-binding`。
+- 新增/移动代码目录时，同步 `platform.architecture.placement`：`apps.<app>.dirs` 登记目录，`modules.root` 的一级目录必须同步 `platform.registry.modules`；`scan: true` 目录由 `contract-check` 做目录级反向白名单，未登记的**子目录**直接失败（文件不逐个登记，`.gitkeep` / `.DS_Store` 等占位文件豁免）。
 - 生成页优先按 `feature.routes` 的 path 挂载（`:param` 自动解析为页面 `info.params`）；`/pages/<page>` 保留为调试入口。`PageShell` 消费 `pageMeta.actions[].steps` 的 operations/actions/broadcasts/views/when/providers、`pageMeta.inits`、`pageMeta.topics` 与生命周期钩子，以及触发点携带的 confirm 文案。
 - 页面场景由 Playwright runner 执行；元素定位使用槽位内 widget 的 `id`，实现侧映射为稳定 `data-testid`，禁止在契约里写 CSS 选择器。
 - 实现完成后按 `acceptance-protocols` / `acceptance-pages` 运行：`make test-acceptance`（需 `ACCEPTANCE_*`）与 `make test-e2e`（需 `E2E_PAGES_READY=1` + `ACCEPTANCE_DATABASE_URL`）。

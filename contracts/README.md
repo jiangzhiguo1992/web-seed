@@ -121,12 +121,12 @@ contracts/
 │
 ├── platform/                 # ⑤ 平台契约（工程约束）
 │   ├── protocol/{http_conventions,versioning}.yaml
-│   ├── registry/{clients,modules,components}.yaml
+│   ├── registry.yaml         #   终端与模块注册表
 │   ├── runtime/{environments.yaml,env.json,backup.yaml,secrets.yaml}
 │   ├── errors/               #   错误码按域拆分；每文件含 errors / internal_errors 两个列表
 │   ├── quality/quality.yaml  #   测试策略与门槛
 │   ├── migrations/           #   迁移策略（占位，契约待设计）
-│   ├── architecture/{go_arch.yaml,web_deps.json,placement.yaml}
+│   ├── architecture/{go_arch.yaml,web_deps.json,placement.yaml,components.yaml}
 │   ├── observability/{log_fields,metrics,tracing,slo}.yaml
 │   ├── i18n/i18n.yaml        #   locale、文案目录与展示格式
 │   └── security/{permissions,roles,auth_policy,access,audit,session}.yaml
@@ -167,7 +167,7 @@ contracts/
 
 规则：
 
-- 只用小写、数字、下划线、点分隔；`feature.routes.<client>` 的 client 段允许连字符（取 platform.clients 的 web client 名）
+- 只用小写、数字、下划线、点分隔；`feature.routes.<client>` 的 client 段允许连字符（取 platform.registry.clients 的 active client 名）
 - **ID 一旦发布不可改名**；改名 = 新 ID + 旧 ID 标 `deprecated`
 - 跨文件引用一律写 ID，**禁止写文件路径**
 

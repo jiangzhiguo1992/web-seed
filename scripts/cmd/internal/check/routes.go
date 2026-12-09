@@ -31,9 +31,9 @@ func (c *Checker) checkFeatureRoutes() {
 	c.checkStability(doc, rel)
 	pages := c.loadPageIndex()
 	clients := rootMapEntries(doc, schema.Fields)
-	webClients := c.webRouteClients()
-	if len(webClients) == 0 && len(clients) > 0 {
-		c.rulef("route-structure", "%s: project.yaml must declare a kind=web app with routes=feature.routes", rel)
+	active := c.activeClients()
+	if len(active) == 0 && len(clients) > 0 {
+		c.rulef("route-structure", "%s: platform.registry.clients must declare an active client", rel)
 	}
 	clientNames := make([]string, 0, len(clients))
 	for client := range clients {
@@ -47,8 +47,8 @@ func (c *Checker) checkFeatureRoutes() {
 	shapes := map[string]string{}
 	notFound := stringValue(doc["not_found"])
 	for _, client := range clientNames {
-		if len(webClients) > 0 && !webClients[client] {
-			c.rulef("route-structure", "%s: client %s must be a project.yaml web app with routes=feature.routes", rel, client)
+		if len(active) > 0 && !active[client] {
+			c.rulef("route-structure", "%s: client %s must be an active platform client", rel, client)
 		}
 		for i, raw := range clients[client] {
 			item, _ := asMap(raw)

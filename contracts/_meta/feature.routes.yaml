@@ -61,7 +61,7 @@ fields:
     root_map: true
     key_patterns: [ '^[a-z][a-z0-9-]*$' ]
     min_items: 1
-    description: "client → 路由列表；client 必须是 platform.clients 中声明 web 应用、且该应用在 project.yaml 声明 routes: feature.routes 的非 planned client，client 名直接作为顶层键"
+    description: "client → 路由列表；client 必须是 platform.registry.clients 中 active 的 client，client 名直接作为顶层键"
     item_fields:
       - { name: title, type: _types.basics.string, required: true, description: "路由的业务标题；用于导航、面包屑与浏览器标题，不能是机械翻译" }
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "路由本地 ID；全局唯一" }
@@ -69,5 +69,5 @@ fields:
       - { name: page, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "页面 ID" }
 
 rules:
-  - { id: route-structure, text: "client 必须是 platform.clients 中声明 web 应用、且该应用在 project.yaml 声明 routes=feature.routes 的非 planned client；每个 routes client 组必须在 pages.info.clients 中出现；每个 page client 必须有 routes 组；每个 client 至少一个路由；route 全限定 ID 为 feature.routes.<client>.<id>，route id/path 全局唯一且匹配形状不得冲突；path 内不得重复参数；title 非空；page 必须存在；page.info.clients 必须包含挂载它的 client；route 不得指向 not_found 页面", implemented_by: [ route-structure, schema.range ] }
+  - { id: route-structure, text: "client 必须是 platform.registry.clients 中 active 的 client；每个 routes client 组必须在 pages.info.clients 中出现；每个 page client 必须有 routes 组；每个 client 至少一个路由；route 全限定 ID 为 feature.routes.<client>.<id>，route id/path 全局唯一且匹配形状不得冲突；path 内不得重复参数；title 非空；page 必须存在；page.info.clients 必须包含挂载它的 client；route 不得指向 not_found 页面", implemented_by: [ route-structure, schema.range ] }
   - { id: route-redirect, text: "redirects 是静态路径；from 不得与路由 path 冲突；to 必须解析到路由 path 或另一条 redirect 且无环；not_found 必须存在且不得被任何 client 路由挂载", implemented_by: [ route-redirect ] }

@@ -22,12 +22,12 @@ modules:
 
 func placementModules(t *testing.T, root, body string) {
 	t.Helper()
-	writeCapFile(t, root, "contracts/platform/registry/modules.yaml", `id: platform.modules
+	writeCapFile(t, root, "contracts/platform/registry.yaml", `id: platform.registry
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: [ "x" ]
-items:
+modules:
 `+body+`
 `)
 }
@@ -44,7 +44,9 @@ func TestPlacementContract(t *testing.T) {
 
 func TestPlacementMissingDir(t *testing.T) {
 	root := t.TempDir()
-	placementModules(t, root, `  - { name: account, status: planned }
+	placementModules(t, root, `  account:
+    summary: "x"
+    status: planned
 `)
 	placementFixture(t, root, `  admin:
     dirs:
@@ -61,7 +63,9 @@ func TestPlacementMissingDir(t *testing.T) {
 func TestPlacementRejectsUnregisteredDir(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "apps/api/cmd/adminapi/sub/.gitkeep", "")
-	placementModules(t, root, `  - { name: account, status: planned }
+	placementModules(t, root, `  account:
+    summary: "x"
+    status: planned
 `)
 	placementFixture(t, root, `  admin:
     dirs:
@@ -78,7 +82,9 @@ func TestPlacementRejectsUnregisteredDir(t *testing.T) {
 func TestPlacementScanFalseStopsRecursion(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "apps/api/cmd/adminapi/declared/deep/.gitkeep", "")
-	placementModules(t, root, `  - { name: account, status: planned }
+	placementModules(t, root, `  account:
+    summary: "x"
+    status: planned
 `)
 	placementFixture(t, root, `  admin:
     dirs:
@@ -96,7 +102,8 @@ func TestPlacementScanFalseStopsRecursion(t *testing.T) {
 func TestPlacementActiveModuleDirRequired(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "apps/api/internal/modules/.gitkeep", "")
-	placementModules(t, root, `  - { name: account }
+	placementModules(t, root, `  account:
+    summary: "x"
 `)
 	placementFixture(t, root, `  admin:
     dirs:
@@ -113,7 +120,9 @@ func TestPlacementActiveModuleDirRequired(t *testing.T) {
 func TestPlacementPlannedModuleDirOptional(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "apps/api/internal/modules/.gitkeep", "")
-	placementModules(t, root, `  - { name: account, status: planned }
+	placementModules(t, root, `  account:
+    summary: "x"
+    status: planned
 `)
 	placementFixture(t, root, `  admin:
     dirs:
@@ -131,7 +140,9 @@ func TestPlacementRejectsUnregisteredModuleDir(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "apps/api/internal/modules/.gitkeep", "")
 	writeCapFile(t, root, "apps/api/internal/modules/ghost/.gitkeep", "")
-	placementModules(t, root, `  - { name: account, status: planned }
+	placementModules(t, root, `  account:
+    summary: "x"
+    status: planned
 `)
 	placementFixture(t, root, `  admin:
     dirs:
@@ -148,7 +159,9 @@ func TestPlacementRejectsUnregisteredModuleDir(t *testing.T) {
 func TestPlacementUnknownApp(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "apps/api/.gitkeep", "")
-	placementModules(t, root, `  - { name: account, status: planned }
+	placementModules(t, root, `  account:
+    summary: "x"
+    status: planned
 `)
 	placementFixture(t, root, `  ghost:
     dirs:
@@ -164,7 +177,9 @@ func TestPlacementUnknownApp(t *testing.T) {
 func TestPlacementRequiresEveryProjectApp(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "apps/api/.gitkeep", "")
-	placementModules(t, root, `  - { name: account, status: planned }
+	placementModules(t, root, `  account:
+    summary: "x"
+    status: planned
 `)
 	placementFixture(t, root, `  admin:
     dirs:

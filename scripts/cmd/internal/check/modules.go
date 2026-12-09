@@ -8,28 +8,25 @@ import (
 
 type moduleSet map[string]bool
 
-// loadModuleNames 读取 platform.modules 的模块名集合。
+// loadModuleNames 读取 platform.registry.modules 的模块名集合。
 func loadModuleNames(root string) (moduleSet, error) {
-	path := filepath.Join(root, "contracts/platform/registry/modules.yaml")
+	path := filepath.Join(root, "contracts/platform/registry.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
 		return nil, err
 	}
 	modules := moduleSet{}
-	for _, raw := range asList(doc["items"]) {
-		item, _ := asMap(raw)
-		if name, _ := item["name"].(string); name != "" {
-			modules[name] = true
-		}
+	for name := range asMapValue(doc["modules"]) {
+		modules[name] = true
 	}
 	return modules, nil
 }
 
-// checkModules 加载 contracts/platform/registry/modules.yaml，并校验所有契约的 owner_module。
+// checkModules 加载 contracts/platform/registry.yaml，并校验所有契约的 owner_module。
 func (c *Checker) checkModules() moduleSet {
 	modules, err := loadModuleNames(c.root)
 	if err != nil {
-		path := filepath.Join(c.root, "contracts/platform/registry/modules.yaml")
+		path := filepath.Join(c.root, "contracts/platform/registry.yaml")
 		c.rulef("schema.load", "%s: %v", relPath(c.root, path), err)
 		return nil
 	}
@@ -47,7 +44,7 @@ func (c *Checker) checkModules() moduleSet {
 		}
 		module, _ := fdoc["owner_module"].(string)
 		if module != "" && !modules[module] {
-			c.rulef("schema.ref", "%s: unknown owner_module %s (not in platform.modules)", frel, module)
+			c.rulef("schema.ref", "%s: unknown owner_module %s (not in platform.registry.modules)", frel, module)
 		}
 	}
 	return modules
