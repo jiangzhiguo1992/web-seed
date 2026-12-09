@@ -104,8 +104,8 @@ stability: stable
 do_not: []
 owner_module: platform.registry.modules.common
 errors:
-  - { id: COMMON_INTERNAL, exposure: wire, i18n: platform.i18n.common.internal, used_by: [] }
-  - { id: COMMON_INTERNAL, exposure: wire, i18n: platform.i18n.common.internal, used_by: [] }
+  - { id: COMMON_INTERNAL, exposure: wire, i18n: platform.i18n.common.internal }
+  - { id: COMMON_INTERNAL, exposure: wire, i18n: platform.i18n.common.internal }
   - { id: WRONG_INTERNAL, exposure: wire, i18n: platform.i18n.common.wrong_internal, used_by: [] }
 `)
 	writeCapFile(t, root, "contracts/platform/errors/account.yaml", `id: platform.errors.account
@@ -161,13 +161,24 @@ func TestErrorOwnerModule(t *testing.T) {
 }
 
 func TestErrorMapsTo(t *testing.T) {
-	c := &Checker{errCodeSet: map[string]bool{"COMMON_UNAVAILABLE": true, "ACCOUNT_NOT_FOUND": true}}
+	c := &Checker{errCodeSet: map[string]bool{"COMMON_UNAVAILABLE": true, "ACCOUNT_NOT_FOUND": true}, wireErrSet: map[string]bool{"platform.errors.account.ACCOUNT_NOT_FOUND": true, "platform.errors.common.COMMON_UNAVAILABLE": true}}
 	c.checkMapsTo("INFRA_X", "platform.errors.account.ACCOUNT_NOT_FOUND")
-	mustContainRule(t, c.errs, "error-maps-to")
-	c.errs = nil
+	if len(c.errs) != 0 {
+		t.Fatalf("non-common wire maps_to reported: %v", c.errs)
+	}
 	c.checkMapsTo("INFRA_X", "platform.errors.common.COMMON_UNAVAILABLE")
 	if len(c.errs) != 0 {
 		t.Fatalf("valid maps_to reported: %v", c.errs)
+	}
+	c.checkMapsTo("INFRA_X", "platform.errors.account.MISSING")
+	mustContainRule(t, c.errs, "error-maps-to")
+	c.errs = nil
+	c.checkInternalFallback("platform.errors.account.ACCOUNT_NOT_FOUND")
+	mustContainRule(t, c.errs, "error-maps-to")
+	c.errs = nil
+	c.checkInternalFallback("platform.errors.common.COMMON_UNAVAILABLE")
+	if len(c.errs) != 0 {
+		t.Fatalf("valid internal_fallback reported: %v", c.errs)
 	}
 }
 
@@ -412,7 +423,7 @@ stability: stable
 do_not: []
 owner_module: platform.registry.modules.common
 errors:
-  - { id: COMMON_INTERNAL, exposure: wire, i18n: platform.i18n.common.internal, used_by: [] }
+  - { id: COMMON_INTERNAL, exposure: wire, i18n: platform.i18n.common.internal }
 `)
 	writeCapFile(t, root, "contracts/platform/registry.yaml", `id: platform.registry
 modules:

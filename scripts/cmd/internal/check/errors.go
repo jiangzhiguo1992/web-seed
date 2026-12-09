@@ -71,7 +71,12 @@ func (c *Checker) checkErrorEntryVariant(rel string, i int, m map[string]any) {
 	exposure, _ := m["exposure"].(string)
 	switch exposure {
 	case "wire":
-		for _, key := range []string{"i18n", "used_by"} {
+		required := []string{"i18n"}
+		code, _ := m["id"].(string)
+		if !strings.HasPrefix(code, "COMMON_") {
+			required = append(required, "used_by")
+		}
+		for _, key := range required {
 			if !has(key) {
 				c.rulef("error-entry-variant", "%s: errors[%d] (%s): wire entry requires %s", rel, i, m["id"], key)
 			}
@@ -259,6 +264,7 @@ func (c *Checker) checkErrorFiles() {
 	}
 
 	c.errCodeSet = map[string]bool{}
+	c.wireErrSet = map[string]bool{}
 	c.internalErrSet = map[string]bool{}
 	c.errorStatus = map[string]int{}
 	c.errorBizCode = map[string]int{}
@@ -318,6 +324,7 @@ func (c *Checker) checkErrorFiles() {
 			switch exposure {
 			case "wire":
 				c.errCodeSet[code] = true
+				c.wireErrSet[fullID] = true
 				wireErrors[fullID] = stem
 				c.errorUsedBy[fullID] = usedByRefs(m["used_by"])
 				c.checkErrorI18n(rel, i, m, stem)
@@ -341,7 +348,7 @@ func (c *Checker) checkErrorFiles() {
 		c.rulef("schema.limit", "contracts/platform/protocol/http_conventions.yaml: envelope.success_code must be 0")
 	}
 	if fallback := policy.ErrorCodes.InternalFallback; fallback != "" {
-		c.checkMapsTo("internal_fallback", fallback)
+		c.checkInternalFallback(fallback)
 	}
 	for code, target := range c.errorMapsTo {
 		c.checkMapsTo(code, target)
@@ -397,11 +404,19 @@ func (c *Checker) checkErrorCodeMapping(policy openapispec.HTTPPolicy, wireError
 	}
 }
 
-// checkMapsTo 校验内部错误的 maps_to 指向 common 模块的协议错误。
+// checkMapsTo 校验内部错误的 maps_to 指向已存在的 wire 错误。
 func (c *Checker) checkMapsTo(code, target string) {
 	_, short, ok := contractid.SplitError(target)
-	if !ok || !c.errCodeSet[short] || !strings.HasPrefix(short, "COMMON_") {
-		c.rulef("error-maps-to", "%s: maps_to %s must be a common-module COMMON_* wire error", code, target)
+	if !ok || !c.wireErrSet[target] || !c.errCodeSet[short] {
+		c.rulef("error-maps-to", "%s: maps_to %s must be an existing wire error", code, target)
+	}
+}
+
+// checkInternalFallback 校验平台兜底仍指向 common 模块的 COMMON_* wire 错误。
+func (c *Checker) checkInternalFallback(target string) {
+	module, short, ok := contractid.SplitError(target)
+	if !ok || module != "common" || !strings.HasPrefix(short, "COMMON_") || !c.wireErrSet[target] {
+		c.rulef("error-maps-to", "internal_fallback %s must be a common-module COMMON_* wire error", target)
 	}
 }
 

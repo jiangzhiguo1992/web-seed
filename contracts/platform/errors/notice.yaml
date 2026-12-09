@@ -1,11 +1,11 @@
-# 通知错误码（暂无）。
+# 通知错误码。
 
 id: platform.errors.notice
-summary: "通知错误码（暂无）"
+summary: "通知错误码"
 owner_module: platform.registry.modules.notice
 schema_version: 1
 stability: draft
 do_not:
   - "通知错误码尚未登记"
 
-errors: []
+errors: [ ]

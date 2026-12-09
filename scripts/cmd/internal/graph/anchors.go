@@ -598,8 +598,23 @@ func renderUseRefs(refs []i18nusage.Ref) string {
 	return "[ " + strings.Join(parts, ", ") + " ]"
 }
 
-// syncErrorUsedBy 把 used_by 写回 errors[] 的 flow 条目。
+// renderUseRefsBlock 渲染 errors[].used_by 的 block 列表。
+func renderUseRefsBlock(refs []i18nusage.Ref) []string {
+	if len(refs) == 0 {
+		return []string{"    used_by: [ ]"}
+	}
+	out := []string{"    used_by:"}
+	for _, ref := range refs {
+		out = append(out, "      - id: "+yamlScalar(ref.ID), fmt.Sprintf("        count: %d", ref.Count))
+	}
+	return out
+}
+
+// syncErrorUsedBy 把 used_by 写回 errors[] 的条目，兼容 flow 与 block 两种写法。
 func syncErrorUsedBy(path, itemValue string, refs []i18nusage.Ref) (bool, error) {
+	if strings.HasPrefix(itemValue, "COMMON_") {
+		return false, nil
+	}
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return false, err
@@ -616,6 +631,43 @@ func syncErrorUsedBy(path, itemValue string, refs []i18nusage.Ref) (bool, error)
 		return false, fmt.Errorf("%s: list errors not found", path)
 	}
 	for i := listStart + 1; i < len(lines); i++ {
+		if strings.HasPrefix(lines[i], "  - id: ") {
+			itemID := strings.TrimSpace(strings.TrimPrefix(lines[i], "  - id:"))
+			if itemID != itemValue {
+				continue
+			}
+			end := i + 1
+			for end < len(lines) && (strings.HasPrefix(lines[end], "    ") || strings.TrimSpace(lines[end]) == "") {
+				end++
+			}
+			usedAt := -1
+			for j := i + 1; j < end; j++ {
+				if strings.HasPrefix(lines[j], "    used_by:") {
+					usedAt = j
+					break
+				}
+			}
+			block := renderUseRefsBlock(refs)
+			if usedAt >= 0 {
+				valueEnd := usedAt + 1
+				for valueEnd < end && (strings.HasPrefix(lines[valueEnd], "      ") || strings.TrimSpace(lines[valueEnd]) == "") {
+					valueEnd++
+				}
+				next := append([]string{}, lines[:usedAt]...)
+				next = append(next, block...)
+				next = append(next, lines[valueEnd:]...)
+				if strings.Join(next, "\n") == strings.Join(lines, "\n") {
+					return false, nil
+				}
+				lines = next
+			} else {
+				next := append([]string{}, lines[:end]...)
+				next = append(next, block...)
+				next = append(next, lines[end:]...)
+				lines = next
+			}
+			return true, os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o644)
+		}
 		if !isFlowItemStart(lines[i]) {
 			if strings.TrimSpace(lines[i]) != "" && !strings.HasPrefix(lines[i], " ") {
 				break
@@ -870,7 +922,7 @@ func (a *Anchors) Check(root string) ([]string, error) {
 				continue
 			}
 			id, _ := item["id"].(string)
-			if id == "" {
+			if id == "" || strings.HasPrefix(id, "COMMON_") {
 				continue
 			}
 			module := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))

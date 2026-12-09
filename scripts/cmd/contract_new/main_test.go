@@ -958,19 +958,7 @@ func TestGenGraphWritesLifecycleAndCheckerAccepts(t *testing.T) {
 		t.Fatalf("generated fields still drift after write:\n%s", strings.Join(drift, "\n"))
 	}
 
-	// 缺失与空数组必须区分：删除已生成的空 used_by / lifecycles 后 Check 必须报 drift。
-	commonPath := filepath.Join(tmp, "contracts/platform/errors/common.yaml")
-	commonData, err := os.ReadFile(commonPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(commonData), "used_by: []") {
-		t.Fatal("common error used_by anchor missing")
-	}
-	commonData = bytes.Replace(commonData, []byte(", used_by: []"), nil, 1)
-	if err := os.WriteFile(commonPath, commonData, 0o644); err != nil {
-		t.Fatal(err)
-	}
+	// 删除已生成的 lifecycles 后 Check 必须报 drift。
 	data, err = os.ReadFile(enumPath)
 	if err != nil {
 		t.Fatal(err)
@@ -984,7 +972,7 @@ func TestGenGraphWritesLifecycleAndCheckerAccepts(t *testing.T) {
 		t.Fatal(err)
 	}
 	joined := strings.Join(drift, "\n")
-	if !strings.Contains(joined, "lifecycles") || !strings.Contains(joined, "used_by") {
+	if !strings.Contains(joined, "lifecycles") {
 		t.Fatalf("missing generated fields not reported:\n%s", joined)
 	}
 }

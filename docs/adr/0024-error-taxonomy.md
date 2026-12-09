@@ -32,16 +32,25 @@
 
 ```yaml
 errors:
-  - { id, exposure: wire, i18n, used_by }
-  - { id, exposure: internal, log_level, message, maps_to }
+  - id: ACCOUNT_NOT_FOUND
+    exposure: wire
+    i18n: platform.i18n.account.not_found
+    used_by:
+      - id: cap.protocols.http.account.paths./admin/{id}.get
+        count: 1
+  - id: ACCOUNT_NOTIFIER_UNAVAILABLE
+    exposure: internal
+    log_level: error
+    message: "Account deletion notifier unavailable"
+    maps_to: platform.errors.common.COMMON_UNAVAILABLE
 ```
 
-- `exposure: wire` 的条目必须写 `i18n` 与 `used_by`，且禁止 `log_level/message/maps_to`。
+- `exposure: wire` 的条目必须写 `i18n`；非 `COMMON_*` 还必须写非空 `used_by`；wire 条目禁止 `log_level/message/maps_to`。
 - `exposure: internal` 的条目必须写 `log_level/message/maps_to`，且禁止 `i18n/used_by`。
-- `errors[].used_by` 是 `{ id, count }` 列表，由 `make gen-graph` 写回**返回该错误的 HTTP operation**及次数，不再统计 flow step。
+- `errors[].used_by` 是 `{ id, count }` 列表，由 `make gen-graph` 写回**返回该错误的 HTTP operation**及次数，不再统计 flow step；非 `COMMON_*` 的 wire 条目必须非空。
 - 每个非 `COMMON_*` 的 wire 条目必须至少被一个 operation 返回；`COMMON_*` 是 HTTP 基线，按 status 注入。
+- `internal` 条目的 `maps_to` 必须指向任意已存在的全路径 wire 错误；`error_codes.internal_fallback` 仍必须是 common 模块的 `COMMON_*`。
 - `internal` 条目禁止被 operation / flow / page / scenario 引用。
-- `internal.maps_to` 只能指向 `common` 模块的 `COMMON_*`；业务翻译（如唯一约束冲突 → `ACCOUNT_NUMBER_TAKEN`）必须发生在 service 层。
 - 未声明的内部错误统一走 `error_codes.internal_fallback`（默认 `platform.errors.common.COMMON_INTERNAL`）。
 
 ### 3. 文件与模块

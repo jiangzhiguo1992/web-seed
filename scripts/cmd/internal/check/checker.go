@@ -70,6 +70,7 @@ type Checker struct {
 	enumCodes                map[string]map[int]bool
 	enumIDs                  map[string]bool
 	errCodeSet               map[string]bool
+	wireErrSet               map[string]bool
 	internalErrSet           map[string]bool
 	errorStatus              map[string]int
 	errorBizCode             map[string]int

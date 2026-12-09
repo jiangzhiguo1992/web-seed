@@ -87,9 +87,9 @@ platform/
 | 呈现 | `feature.pages` 的 action step（`show / sources`） |
 
 - `errors[]` 是单列表；文件 stem 必须与 `platform.registry.modules` 一一对应，不能多也不能少；`errors[]` 可为空，空模块文件必须保留。
-- `exposure: wire` 的条目必须写 `i18n` 与 `used_by`，且禁止 `log_level/message/maps_to`；`i18n` 是 `platform.i18n.<module>.<business>` 全路径引用，由 code 派生；`used_by` 由 `make gen-graph` 写回返回它的 HTTP operation 与次数。
+- `exposure: wire` 的条目必须写 `i18n`，非 `COMMON_*` 还必须写非空 `used_by`，且禁止 `log_level/message/maps_to`；`i18n` 是 `platform.i18n.<module>.<business>` 全路径引用，由 code 派生；`used_by` 由 `make gen-graph` 写回返回它的 HTTP operation 与次数。`COMMON_*` 是基线错误，不写 `used_by`。
 - `exposure: internal` 的条目是仅后端错误：必须有 `log_level`、`message`（英文开发者文案，不进入 i18n）与 `maps_to`；禁止 `i18n/used_by`，也禁止被 operation / flow / page / scenario 引用。
-- `maps_to` 只能指向 `common` 模块的 `COMMON_*`；业务错误翻译（唯一约束冲突 → 域错误）必须发生在 service 层。
+- `maps_to` 必须指向任意已存在的全路径 wire 错误；业务错误翻译（唯一约束冲突 → 域错误）必须发生在 service 层。`error_codes.internal_fallback` 仍必须是 `common` 模块的 `COMMON_*`。
 - 未声明的内部错误统一走 `platform.http_conventions.error_codes.internal_fallback`。
 - 错误 code 全局唯一；`COMMON_*` 是协议基线 code，业务码（`DICTIONARY_*` / `ATTACHMENT_*` / `UNIT_*` / `AUTH_*` 等）按所属模块归入 `common` / `account`。
 - `show` 是页面 step 的展示策略，不是错误属性；前端本地失败不属于 `platform.errors`。

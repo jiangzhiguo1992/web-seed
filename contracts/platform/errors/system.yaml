@@ -9,5 +9,14 @@ do_not:
   - "系统错误码只描述运行时与基础设施；仅 INFRA_* internal 条目"
 
 errors:
-  - { id: INFRA_DB_NOT_CONFIGURED, exposure: internal, log_level: error, message: "Database is not configured", maps_to: platform.errors.common.COMMON_UNAVAILABLE }
-  - { id: INFRA_DB_UNAVAILABLE, exposure: internal, log_level: error, message: "Database is unavailable", maps_to: platform.errors.common.COMMON_UNAVAILABLE }
+  - id: INFRA_DB_NOT_CONFIGURED
+    exposure: internal
+    log_level: error
+    message: "Database is not configured"
+    maps_to: platform.errors.common.COMMON_UNAVAILABLE
+
+  - id: INFRA_DB_UNAVAILABLE
+    exposure: internal
+    log_level: error
+    message: "Database is unavailable"
+    maps_to: platform.errors.common.COMMON_UNAVAILABLE

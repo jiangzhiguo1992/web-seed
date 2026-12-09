@@ -257,7 +257,7 @@
 | platform.errors | error-used-by | error-used-by | 3 | 0 | 0 |
 | platform.errors | error-reachable | error-reachable | 1 | 0 | 0 |
 | platform.errors | error-exposure | error-exposure | 2 | 0 | 0 |
-| platform.errors | error-maps-to | error-maps-to | 2 | 0 | 0 |
+| platform.errors | error-maps-to | error-maps-to | 3 | 0 | 0 |
 | platform.http_conventions | http-security-headers | http-security-headers | 1 | 0 | 0 |
 | platform.http_conventions | http-error-codes | http-error-codes | 1 | 0 | 0 |
 | platform.i18n | i18n-file-placement | i18n-file-placement | 1 | 1 | 0 |
