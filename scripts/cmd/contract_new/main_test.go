@@ -194,7 +194,7 @@ func TestScaffoldPassesStructureCheck(t *testing.T) {
 			return contractspec.RenderFlow(s, "scaffold_note", "account", "备注规则")
 		}},
 		{"feature.pages", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
-			return contractspec.RenderPage(s, "scaffold_note", "备注页面", "web-admin")
+			return contractspec.RenderPage(s, "scaffold_note", "备注页面", "admin")
 		}},
 		{"cap.events", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderEvents(s, "scaffold_note", "account", "备注事件")
@@ -264,7 +264,7 @@ stability: draft
 do_not: ["page"]
 info:
   name: scaffold
-  clients: [web-admin]
+  clients: [admin]
   params: {}
   returns: {}
   routes:
@@ -427,7 +427,7 @@ stability: draft
 do_not: ["page"]
 info:
   name: scaffold
-  clients: [web-admin]
+  clients: [admin]
   params: {}
   returns: {}
   routes:
@@ -594,7 +594,7 @@ paths:
 	replaceFile("contracts/project.yaml", "      - cap.protocols.http.account", "      - cap.protocols.http.account\n      - cap.protocols.http.scaffold")
 	replaceFile("contracts/platform/security/access.yaml", "bindings:\n", "bindings:\n  - { target: cap.services.scaffold.services.get, audit: true }\n")
 	replaceFile("contracts/platform/security/audit.yaml", "service_events:\n", "service_events:\n  - { service: cap.services.scaffold.services.get, event: audit.scaffold.get }\n")
-	replaceFile("contracts/features/routes.yaml", "web-admin:\n", "web-admin:\n  - {title: \"脚手架\", id: scaffold, path: /scaffold, page: feature.pages.scaffold}\n")
+	replaceFile("contracts/features/routes.yaml", "admin:\n", "admin:\n  - {title: \"脚手架\", id: scaffold, path: /scaffold, page: feature.pages.scaffold}\n")
 
 	indexPath := filepath.Join(tmp, "contracts/index.yaml")
 	indexBytes, err := os.ReadFile(indexPath)
@@ -616,7 +616,7 @@ paths:
 	}
 
 	var unexpected []string
-	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}) {
+	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true, SkipCodeLayout: true}) {
 		if strings.Contains(err, "routes.entry: 0 items < min_items 1") || strings.Contains(err, "routes.exit: 0 items < min_items 1") || strings.Contains(err, "must be listed in info.routes.exit") || strings.Contains(err, "must be listed in info.routes.nav") {
 			continue
 		}
@@ -641,7 +641,7 @@ func TestTypeVocabularyCrossFileCheckRun(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	errs := check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true})
+	errs := check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true, SkipCodeLayout: true})
 	var hits []string
 	for _, e := range errs {
 		if strings.Contains(e, "[schema.type-vocabulary]") && strings.Contains(e, "zz_probe_") {
@@ -666,7 +666,7 @@ func TestFeaturePageScaffoldCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	page, err := contractspec.RenderPagePreset(schema, "empty", "smoke_page", "临时页面", "web-admin")
+	page, err := contractspec.RenderPagePreset(schema, "empty", "smoke_page", "临时页面", "admin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -689,7 +689,7 @@ func TestFeaturePageScaffoldCheck(t *testing.T) {
 	}
 
 	var unexpected []string
-	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}) {
+	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true, SkipCodeLayout: true}) {
 		if strings.Contains(err, "[page-container]") ||
 			strings.Contains(err, "routes.entry: 0 items < min_items 1") || strings.Contains(err, "routes.exit: 0 items < min_items 1") ||
 			strings.Contains(err, "must be listed in info.routes.exit") || strings.Contains(err, "must be listed in info.routes.nav") {
@@ -727,7 +727,7 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 	}
 	entries := ""
 	for _, tc := range cases {
-		b, err := contractspec.RenderPagePreset(schema, tc.preset, tc.name, "临时页面", "web-admin")
+		b, err := contractspec.RenderPagePreset(schema, tc.preset, tc.name, "临时页面", "admin")
 		if err != nil {
 			t.Fatalf("%s: %v", tc.preset, err)
 		}
@@ -762,9 +762,9 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 		t.Fatal(err)
 	}
 	var unexpected []string
-	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}) {
+	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true, SkipCodeLayout: true}) {
 		// 骨架故意保留 TODO capability/operation 占位；跨引用解析留给人工替换。
-		if strings.Contains(err, "unknown capability") || strings.Contains(err, "unknown operation") || strings.Contains(err, "unknown flow operation") || strings.Contains(err, "unknown route feature.routes.web-admin.todo") || strings.Contains(err, "is not a registered route") || strings.Contains(err, "has no http operation") || strings.Contains(err, "route page must be mounted") || strings.Contains(err, "non-route page must be opened") ||
+		if strings.Contains(err, "unknown capability") || strings.Contains(err, "unknown operation") || strings.Contains(err, "unknown flow operation") || strings.Contains(err, "unknown route feature.routes.admin.todo") || strings.Contains(err, "is not a registered route") || strings.Contains(err, "has no http operation") || strings.Contains(err, "route page must be mounted") || strings.Contains(err, "non-route page must be opened") ||
 			strings.Contains(err, "routes.entry: 0 items < min_items 1") || strings.Contains(err, "routes.exit: 0 items < min_items 1") ||
 			strings.Contains(err, "must be listed in info.routes.exit") || strings.Contains(err, "must be listed in info.routes.nav") ||
 			strings.Contains(err, "is not returned by cap.services.todo") || strings.Contains(err, "is not returned by") ||

@@ -98,15 +98,15 @@ func TestRenderCurrentAccountComponent(t *testing.T) {
 
 func TestRenderPageRegistrySortsRoutesBySpecificity(t *testing.T) {
 	out := renderPageRegistry([]pageComponentFile{
-		{PageID: "feature.pages.dynamic", RouteID: "feature.routes.web-admin.dynamic", RoutePath: "/account/:id"},
-		{PageID: "feature.pages.static", RouteID: "feature.routes.web-admin.static", RoutePath: "/account/new"},
-		{PageID: "feature.pages.deeper", RouteID: "feature.routes.web-admin.deeper", RoutePath: "/account/:id/edit"},
+		{PageID: "feature.pages.dynamic", RouteID: "feature.routes.admin.dynamic", RoutePath: "/account/:id"},
+		{PageID: "feature.pages.static", RouteID: "feature.routes.admin.static", RoutePath: "/account/new"},
+		{PageID: "feature.pages.deeper", RouteID: "feature.routes.admin.deeper", RoutePath: "/account/:id/edit"},
 	})
 	body := string(out.Body)
 	body = body[strings.Index(body, "pageRoutePaths"):]
-	first := strings.Index(body, "feature.routes.web-admin.deeper")
-	second := strings.Index(body, "feature.routes.web-admin.static")
-	third := strings.Index(body, "feature.routes.web-admin.dynamic")
+	first := strings.Index(body, "feature.routes.admin.deeper")
+	second := strings.Index(body, "feature.routes.admin.static")
+	third := strings.Index(body, "feature.routes.admin.dynamic")
 	if first < 0 || second < 0 || third < 0 || !(first < second && second < third) {
 		t.Fatalf("route order must be deeper, static, dynamic:\n%s", body)
 	}

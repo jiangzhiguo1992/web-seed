@@ -8,7 +8,7 @@ do_not:
 
 info:
   name: account_detail
-  clients: [ web-admin ]
+  clients: [ admin ]
   params:
     default:
       - { id: id, type: _types.customs.id, required: true, description: "账号 ID" }
@@ -19,9 +19,9 @@ info:
     exit:
       - { action: feature.pages.account_detail.actions.back.steps.close }
     nav:
-      - { action: feature.pages.account_detail.actions.delete.steps.navigate, target: feature.routes.web-admin.account_list }
-      - { action: feature.pages.account_detail.actions.open_security.steps.navigate, target: feature.routes.web-admin.account_security }
-      - { action: feature.pages.account_detail.actions.open_attachments.steps.navigate, target: feature.routes.web-admin.attachment_list }
+      - { action: feature.pages.account_detail.actions.delete.steps.navigate, target: feature.routes.admin.account_list }
+      - { action: feature.pages.account_detail.actions.open_security.steps.navigate, target: feature.routes.admin.account_security }
+      - { action: feature.pages.account_detail.actions.open_attachments.steps.navigate, target: feature.routes.admin.attachment_list }
     overlay:
       - { action: feature.pages.account_detail.actions.open_delete_confirm.steps.open, target: feature.pages.account_delete_confirm }
   topics:
@@ -156,13 +156,13 @@ actions:
         output:
           - { id: account, type: data.entities.account, nullable: false }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.ACCOUNT_NOT_FOUND
             show: alert
             description: "账号不存在"
             sources:
               - feature.flows.account.operations.view.steps.read
               - feature.flows.account.operations.view.steps.authorize
-          - error: platform.errors.common.errors.COMMON_FORBIDDEN
+          - error: platform.errors.COMMON_FORBIDDEN
             show: alert
             description: "无权限"
             sources:
@@ -187,14 +187,14 @@ actions:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "更新后的账号" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.ACCOUNT_ALREADY_DELETED
             show: alert
             description: "账号已删除"
             sources:
               - feature.flows.account.operations.update.steps.authorize
               - feature.flows.account.operations.update.steps.validate
               - feature.flows.account.operations.update.steps.update
-          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.ACCOUNT_NICKNAME_INVALID
             show: field
             description: "昵称长度不合法"
             sources:
@@ -202,14 +202,14 @@ actions:
               - feature.flows.account.operations.update.steps.authorize
               - feature.flows.account.operations.update.steps.validate
               - feature.flows.account.operations.update.steps.update
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.ACCOUNT_NOT_FOUND
             show: alert
             description: "账号不存在"
             sources:
               - feature.flows.account.operations.update.steps.authorize
               - feature.flows.account.operations.update.steps.validate
               - feature.flows.account.operations.update.steps.update
-          - error: platform.errors.common.errors.COMMON_FORBIDDEN
+          - error: platform.errors.COMMON_FORBIDDEN
             show: alert
             description: "无权限"
             sources:
@@ -233,19 +233,19 @@ actions:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "激活后的账号" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.ACCOUNT_ALREADY_DELETED
             show: alert
             description: "账号已删除"
             sources:
               - feature.flows.account.operations.activate.steps.guard
               - feature.flows.account.operations.activate.steps.activate
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.account.operations.activate.steps.guard
               - feature.flows.account.operations.activate.steps.activate
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.ACCOUNT_NOT_FOUND
             show: alert
             description: "账号不存在"
             sources:
@@ -270,19 +270,19 @@ actions:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "封禁后的账号" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.ACCOUNT_ALREADY_DELETED
             show: alert
             description: "账号已删除"
             sources:
               - feature.flows.account.operations.suspend.steps.guard
               - feature.flows.account.operations.suspend.steps.suspend
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.account.operations.suspend.steps.guard
               - feature.flows.account.operations.suspend.steps.suspend
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.ACCOUNT_NOT_FOUND
             show: alert
             description: "账号不存在"
             sources:
@@ -304,12 +304,12 @@ actions:
           - { id: id, value: params.id, description: "账号 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.ACCOUNT_NOT_FOUND
             show: alert
             description: "账号不存在"
             sources:
               - feature.pages.account_detail.actions.load_detail.steps.load
-          - error: platform.errors.common.errors.COMMON_FORBIDDEN
+          - error: platform.errors.COMMON_FORBIDDEN
             show: alert
             description: "无权限查看账号"
             sources:
@@ -344,22 +344,22 @@ actions:
           - { id: id, value: feature.pages.account_detail.info.params.default.id, description: "输入 id" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.ACCOUNT_ALREADY_DELETED
             show: alert
             description: "账号已删除"
             sources:
               - feature.flows.account.operations.delete.steps.delete
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.account.operations.delete.steps.delete
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.ACCOUNT_NOT_FOUND
             show: alert
             description: "账号不存在"
             sources:
               - feature.flows.account.operations.delete.steps.delete
-          - error: platform.errors.common.errors.COMMON_INTERNAL
+          - error: platform.errors.COMMON_INTERNAL
             show: alert
             description: "服务端错误"
             sources:
@@ -372,7 +372,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.web-admin.account_list }
+        views: { kind: navigate, target: feature.routes.admin.account_list }
         goto: $end
 
   lifecycle_created:
@@ -415,7 +415,7 @@ actions:
           - { id: id, value: feature.pages.account_detail.info.params.default.id, description: "输入 id" }
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.web-admin.account_security }
+        views: { kind: navigate, target: feature.routes.admin.account_security }
         goto: $end
 
   open_attachments:
@@ -430,7 +430,7 @@ actions:
           - { id: id, value: feature.pages.account_detail.info.params.default.id, description: "输入 id" }
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.web-admin.attachment_list }
+        views: { kind: navigate, target: feature.routes.admin.attachment_list }
         goto: $end
 
   back:

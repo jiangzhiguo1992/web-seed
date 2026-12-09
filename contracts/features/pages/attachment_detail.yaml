@@ -7,7 +7,7 @@ do_not:
 
 info:
   name: attachment_detail
-  clients: [ web-admin ]
+  clients: [ admin ]
   params:
     default:
       - { id: id, type: _types.customs.id, required: true, description: "附件 ID" }
@@ -18,7 +18,7 @@ info:
     exit:
       - { action: feature.pages.attachment_detail.actions.back.steps.close }
     nav:
-      - { action: feature.pages.attachment_detail.actions.delete.steps.navigate, target: feature.routes.web-admin.attachment_list }
+      - { action: feature.pages.attachment_detail.actions.delete.steps.navigate, target: feature.routes.admin.attachment_list }
     overlay: [ ]
   topics: [ ]
   inits:
@@ -106,7 +106,7 @@ actions:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false }
         errors:
-          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.ATTACHMENT_NOT_FOUND
             show: alert
             description: "附件不存在"
             sources:
@@ -129,12 +129,12 @@ actions:
         output:
           - { id: signed, type: cap.services.attachment.schemas.SignedURL, nullable: false }
         errors:
-          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.attachment.operations.download.steps.download
-          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.ATTACHMENT_NOT_FOUND
             show: alert
             description: "附件不存在"
             sources:
@@ -156,17 +156,17 @@ actions:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "完成后的附件" }
         errors:
-          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
             show: inline
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.attachment.operations.complete.steps.complete
-          - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
+          - error: platform.errors.ATTACHMENT_INVALID
             show: inline
             description: "附件字段不合法"
             sources:
               - feature.flows.attachment.operations.complete.steps.complete
-          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.ATTACHMENT_NOT_FOUND
             show: alert
             description: "附件不存在"
             sources:
@@ -205,12 +205,12 @@ actions:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "标记失败后的附件" }
         errors:
-          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
             show: inline
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.attachment.operations.fail.steps.fail
-          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.ATTACHMENT_NOT_FOUND
             show: alert
             description: "附件不存在"
             sources:
@@ -246,12 +246,12 @@ actions:
           - { id: id, value: feature.pages.attachment_detail.info.params.default.id, description: "输入 id" }
         output: [ ]
         errors:
-          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
             show: inline
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.attachment.operations.delete.steps.delete
-          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.ATTACHMENT_NOT_FOUND
             show: alert
             description: "附件不存在"
             sources:
@@ -265,7 +265,7 @@ actions:
           - { id: id, value: feature.pages.attachment_detail.actions.load_detail.steps.load.output.attachment.owner_id, description: "输入 id" }
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.web-admin.attachment_list }
+        views: { kind: navigate, target: feature.routes.admin.attachment_list }
         goto: $end
 
   back:

@@ -41,8 +41,8 @@ queries:
       - { id: row, kind: entity, type: data.entities.auth_pwd }
       - { id: err, kind: error }
     errors:
-      - platform.errors.auth.errors.AUTH_USERNAME_TAKEN
-      - platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+      - platform.errors.AUTH_USERNAME_TAKEN
+      - platform.errors.AUTH_INVALID_CREDENTIALS
     constraints:
       - data.tables.auth_pwd.constraints.ck_auth_pwd_account_live
       - data.tables.auth_pwd.constraints.ck_auth_pwd_status
@@ -136,7 +136,7 @@ queries:
       - { id: row, kind: entity, type: data.entities.auth_phone }
       - { id: err, kind: error }
     errors:
-      - platform.errors.auth.errors.AUTH_PHONE_TAKEN
+      - platform.errors.AUTH_PHONE_TAKEN
     constraints:
       - data.tables.auth_phone.constraints.ck_auth_phone_account_live
       - data.tables.auth_phone.constraints.ck_auth_phone_status
@@ -166,9 +166,9 @@ queries:
       - { id: account_id, kind: scalar, type: _types.customs.id }
       - { id: err, kind: error }
     errors:
-      - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
-      - platform.errors.auth.errors.AUTH_PHONE_INVALID
-      - platform.errors.auth.errors.AUTH_EMAIL_INVALID
+      - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+      - platform.errors.AUTH_PHONE_INVALID
+      - platform.errors.AUTH_EMAIL_INVALID
     index_ref:
       - { index: data.tables.auth_phone.indexes.uq_auth_phone_number, columns: [ code, number ] }
       - { index: data.tables.auth_email.indexes.uq_auth_email_username_domain, columns: [ username, domain ] }
@@ -211,8 +211,8 @@ queries:
       - { id: row, kind: entity, type: data.entities.auth_email }
       - { id: err, kind: error }
     errors:
-      - platform.errors.auth.errors.AUTH_EMAIL_TAKEN
-      - platform.errors.auth.errors.AUTH_EMAIL_INVALID
+      - platform.errors.AUTH_EMAIL_TAKEN
+      - platform.errors.AUTH_EMAIL_INVALID
     constraints:
       - data.tables.auth_email.constraints.ck_auth_email_account_live
       - data.tables.auth_email.constraints.ck_auth_email_domain_lowercase

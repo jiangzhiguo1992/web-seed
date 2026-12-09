@@ -56,7 +56,7 @@ columns:
 constraints:
   - id: ck_account_deleted_consistent
     expr: "(status = 3) = (deleted_at IS NOT NULL)"
-    on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+    on_violation: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
     used_by:
       - data.queries.account.queries.create_account
       - data.queries.account.queries.set_account_status

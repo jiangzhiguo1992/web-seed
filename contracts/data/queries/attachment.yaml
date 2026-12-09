@@ -75,9 +75,9 @@ queries:
       - { id: attachment, kind: entity, type: data.entities.attachment }
       - { id: err, kind: error }
     errors:
-      - platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
-      - platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
-      - platform.errors.attachment.errors.ATTACHMENT_INVALID
+      - platform.errors.ATTACHMENT_OBJECT_KEY_TAKEN
+      - platform.errors.ATTACHMENT_OWNER_INVALID
+      - platform.errors.ATTACHMENT_INVALID
     index_ref:
       - { index: data.tables.attachment.indexes.uq_attachment_object_key, columns: [ object_key ] }
     used_by:
@@ -95,7 +95,7 @@ queries:
       - { id: attachment, kind: entity, type: data.entities.attachment }
       - { id: err, kind: error }
     errors:
-      - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+      - platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
     index_ref:
       - { index: data.tables.attachment.indexes.pk, columns: [ id ] }
     used_by:
@@ -114,7 +114,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+      - platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
     index_ref:
       - { index: data.tables.attachment.indexes.pk, columns: [ id ] }
     used_by:

@@ -238,30 +238,50 @@ func loadTableContract(root string, schema *contractspec.Schema, table string) (
 	return doc.OwnerModule, doc.ID, nil
 }
 
-// projectWebClients 返回 project.yaml 中挂载 feature.routes 的 web app，作为页面骨架的 clients。
+// projectWebClients 返回 platform.clients 中 active、声明 web 应用且该应用挂载 feature.routes 的 client 名。
 func projectWebClients(root string) ([]string, error) {
 	raw, err := os.ReadFile(filepath.Join(root, "contracts/project.yaml"))
 	if err != nil {
 		return nil, err
 	}
-	var doc struct {
+	var project struct {
 		Apps map[string]struct {
 			Kind   string `yaml:"kind"`
 			Routes string `yaml:"routes"`
 		} `yaml:"apps"`
 	}
-	if err := yaml.Unmarshal(raw, &doc); err != nil {
+	if err := yaml.Unmarshal(raw, &project); err != nil {
+		return nil, err
+	}
+	registry, err := os.ReadFile(filepath.Join(root, "contracts/platform/registry/clients.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	var doc struct {
+		Items map[string]struct {
+			Status string `yaml:"status"`
+			Apps   map[string]struct {
+				App string `yaml:"app"`
+			} `yaml:"apps"`
+		} `yaml:"items"`
+	}
+	if err := yaml.Unmarshal(registry, &doc); err != nil {
 		return nil, err
 	}
 	var clients []string
-	for name, app := range doc.Apps {
-		if app.Kind == "web" && app.Routes == "feature.routes" {
-			clients = append(clients, name)
+	for name, item := range doc.Items {
+		if item.Status == "planned" || item.Apps["web"].App == "" {
+			continue
 		}
+		app, ok := project.Apps[item.Apps["web"].App]
+		if !ok || app.Kind != "web" || app.Routes != "feature.routes" {
+			continue
+		}
+		clients = append(clients, name)
 	}
 	sort.Strings(clients)
 	if len(clients) == 0 {
-		return nil, fmt.Errorf("project.yaml has no web app with routes: feature.routes")
+		return nil, fmt.Errorf("platform.clients has no active web client with routes: feature.routes")
 	}
 	return clients, nil
 }

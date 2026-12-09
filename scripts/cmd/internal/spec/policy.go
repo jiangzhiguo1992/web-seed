@@ -147,7 +147,8 @@ func validHeaderToken(name string) bool {
 	return true
 }
 
-// loadPlatformClients 读取 contracts/platform/registry/clients.yaml 的 client 名；文件缺失时返回 nil，兼容旧测试夹具直接读取 http_conventions.clients。
+// loadPlatformClients 读取 contracts/platform/registry/clients.yaml 中 active 的 api client 名；
+// 文件缺失时返回 nil，兼容旧测试夹具直接读取 http_conventions.clients。
 func loadPlatformClients(root string) ([]string, error) {
 	path := filepath.Join(root, "contracts/platform/registry/clients.yaml")
 	b, err := os.ReadFile(path)
@@ -158,13 +159,21 @@ func loadPlatformClients(root string) ([]string, error) {
 		return nil, err
 	}
 	var doc struct {
-		Clients map[string]any `yaml:"clients"`
+		Items map[string]struct {
+			Status string `yaml:"status"`
+			Apps   map[string]struct {
+				App string `yaml:"app"`
+			} `yaml:"apps"`
+		} `yaml:"items"`
 	}
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	out := make([]string, 0, len(doc.Clients))
-	for name := range doc.Clients {
+	out := make([]string, 0, len(doc.Items))
+	for name, item := range doc.Items {
+		if item.Status == "planned" || item.Apps["api"].App == "" {
+			continue
+		}
 		out = append(out, name)
 	}
 	sort.Strings(out)

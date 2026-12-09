@@ -7,7 +7,7 @@ do_not:
 
 info:
   name: not_found
-  clients: [ web-admin ]
+  clients: [ admin ]
   params:
     default: [ ]
   returns: { }
@@ -17,7 +17,7 @@ info:
     exit:
       - { action: feature.pages.not_found.actions.back.steps.close }
     nav:
-      - { action: feature.pages.not_found.actions.back_home.steps.navigate, target: feature.routes.web-admin.account_list }
+      - { action: feature.pages.not_found.actions.back_home.steps.navigate, target: feature.routes.admin.account_list }
     overlay: [ ]
   topics: [ ]
   inits: [ ]
@@ -71,7 +71,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.web-admin.account_list }
+        views: { kind: navigate, target: feature.routes.admin.account_list }
         goto: $end
 
   back:

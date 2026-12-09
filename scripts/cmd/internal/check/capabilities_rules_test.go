@@ -822,10 +822,9 @@ shared:
 
 func TestProjectApps(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/registry/clients.yaml", `clients:
-  admin: { kind: api, app: good }
-  other: { kind: api, app: other }
-  web-admin: { kind: web, app: web, apis: [admin] }
+	writeCapFile(t, root, "contracts/platform/registry/clients.yaml", `items:
+  admin: { apps: { api: { app: good } } }
+  other: { apps: { api: { app: other } } }
 `)
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
   good:

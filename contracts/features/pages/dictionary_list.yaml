@@ -7,7 +7,7 @@ do_not:
 
 info:
   name: dictionary_list
-  clients: [ web-admin ]
+  clients: [ admin ]
   params:
     default: [ ]
   returns: { }
@@ -18,8 +18,8 @@ info:
     exit:
       - { action: feature.pages.dictionary_list.actions.back_home.steps.close }
     nav:
-      - { action: feature.pages.dictionary_list.actions.open_detail.steps.navigate, target: feature.routes.web-admin.dictionary_detail }
-      - { action: feature.pages.dictionary_list.actions.open_code.steps.navigate, target: feature.routes.web-admin.dictionary_code_detail }
+      - { action: feature.pages.dictionary_list.actions.open_detail.steps.navigate, target: feature.routes.admin.dictionary_detail }
+      - { action: feature.pages.dictionary_list.actions.open_code.steps.navigate, target: feature.routes.admin.dictionary_code_detail }
     overlay:
       - { action: feature.pages.dictionary_list.actions.open_create.steps.open, target: feature.pages.dictionary_create }
       - { action: feature.pages.dictionary_list.actions.open_import.steps.open, target: feature.pages.dictionary_import }
@@ -141,7 +141,7 @@ actions:
           - { id: id, value: feature.pages.dictionary_list.actions.load_list.steps.load.output.page.items.id, description: "输入 id" }
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.web-admin.dictionary_detail }
+        views: { kind: navigate, target: feature.routes.admin.dictionary_detail }
         goto: $end
 
   back_home:
@@ -170,5 +170,5 @@ actions:
           - { id: code, value: feature.pages.dictionary_list.actions.load_list.steps.load.output.page.items.code, description: "输入 code" }
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.web-admin.dictionary_code_detail }
+        views: { kind: navigate, target: feature.routes.admin.dictionary_code_detail }
         goto: $end

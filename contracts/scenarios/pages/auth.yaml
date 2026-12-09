@@ -40,7 +40,7 @@ scenarios:
           identifier: "13900139000"
           password: "correcthorsebattery"
         then:
-          route: feature.routes.web-admin.account_list
+          route: feature.routes.admin.account_list
           db:
             added:
               data.storage.tables.postgres.token:
@@ -188,7 +188,7 @@ scenarios:
         action: logout
         protocols: [ scenario.protocols.http.auth.scenarios.logout_success_204 ]
         then:
-          route: feature.routes.web-admin.login
+          route: feature.routes.admin.login
           db:
             added: { }
             changed:

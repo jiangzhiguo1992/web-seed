@@ -372,7 +372,7 @@ func RenderPagePreset(s *Schema, preset, name, summary string, clients ...string
 	if err := validatePageScaffoldInput(s, name, summary); err != nil {
 		return nil, err
 	}
-	content, err := pageScaffold(preset, name)
+	content, err := pageScaffold(preset, name, clients[0])
 	if err != nil {
 		return nil, err
 	}
@@ -429,7 +429,7 @@ type pageScaffoldContent struct {
 }
 
 // pageScaffold 按预设组装骨架；预设集合是 contract-new 的代码内置词汇，不是契约版式。
-func pageScaffold(preset, name string) (*pageScaffoldContent, error) {
+func pageScaffold(preset, name, client string) (*pageScaffoldContent, error) {
 	c := &pageScaffoldContent{
 		Header:  []pageWidgetScaffold{},
 		Footer:  []pageWidgetScaffold{},
@@ -524,7 +524,7 @@ func pageScaffold(preset, name string) (*pageScaffoldContent, error) {
 		add("header", pageWidgetScaffold{ID: "create_btn", Summary: "新建", Widget: "_widgets.action.button.variants.primary", Triggers: []pageTriggerScaffold{{Event: "click", Action: actionID("create"), Summary: "新建"}}})
 		body(pageWidgetScaffold{ID: "data_table", Summary: "列表", Widget: "_widgets.display.table.variants.default", Props: bindSource("items", "_types.structures.object", readField("id"))})
 		add("footer", pageWidgetScaffold{ID: "pager", Summary: "分页", Widget: "_widgets.navigation.pagination.variants.default", Props: bindSource("items", "_types.structures.object", readField("id"))})
-		c.Actions["create"] = navAction("新建", "feature.routes.web-admin.todo")
+		c.Actions["create"] = navAction("新建", "feature.routes."+client+".todo")
 		load("items", "ui.body.data_table", "id")
 		entry := c.Sources["items"]
 		entry.Widgets = append(entry.Widgets, "ui.footer.pager")

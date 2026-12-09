@@ -151,7 +151,7 @@ func TestPageRefreshTargetMustBeWidgetPath(t *testing.T) {
 		}},
 	})
 	c := &Checker{pages: map[string]*pageInfo{pi.ID: pi}}
-	for _, target := range []string{"detail", "feature.routes.web-admin.account_list"} {
+	for _, target := range []string{"detail", "feature.routes.admin.account_list"} {
 		c.errs = nil
 		step := pageStepInfo{ID: "refresh", Kind: "views", Summary: "refresh", Views: pageStepView{Kind: "refresh", Target: target}, Goto: "$end"}
 		c.checkPageViewStep("x.yaml", step, pi, "act", []pageStepInfo{step}, 0)
@@ -264,7 +264,7 @@ func TestPageOutboundRejectsNavigate(t *testing.T) {
 			"go": {Steps: []pageStepInfo{{
 				ID:    "navigate",
 				Kind:  "views",
-				Views: pageStepView{Kind: "navigate", Target: "feature.routes.web-admin.target"},
+				Views: pageStepView{Kind: "navigate", Target: "feature.routes.admin.target"},
 			}}},
 		},
 	}
@@ -361,13 +361,13 @@ func TestPageInboundMustListAllNavigationSteps(t *testing.T) {
 		ID: "feature.pages.source",
 		Actions: map[string]pageActionInfo{
 			"open": {Steps: []pageStepInfo{{
-				ID: "go", Kind: "views", Views: pageStepView{Kind: "navigate", Target: "feature.routes.web-admin.target"},
+				ID: "go", Kind: "views", Views: pageStepView{Kind: "navigate", Target: "feature.routes.admin.target"},
 			}}},
 		},
 	}
 	c := &Checker{
 		pages:           map[string]*pageInfo{target.ID: target, source.ID: source},
-		pageRouteByPage: map[string]string{target.ID: "feature.routes.web-admin.target"},
+		pageRouteByPage: map[string]string{target.ID: "feature.routes.admin.target"},
 	}
 	c.checkPageRefs("source.yaml", target)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "entry is missing step") {
@@ -385,11 +385,11 @@ func TestPageInboundMayOmitOptionalParams(t *testing.T) {
 		ID: "feature.pages.source",
 		Actions: map[string]pageActionInfo{
 			"open": {Steps: []pageStepInfo{{
-				ID: "go", Kind: "views", Views: pageStepView{Kind: "navigate", Target: "feature.routes.web-admin.target"},
+				ID: "go", Kind: "views", Views: pageStepView{Kind: "navigate", Target: "feature.routes.admin.target"},
 			}}},
 		},
 		InfoDoc: map[string]any{"routes": map[string]any{
-			"nav": []any{map[string]any{"action": "feature.pages.source.actions.open.steps.go", "target": "feature.routes.web-admin.target"}},
+			"nav": []any{map[string]any{"action": "feature.pages.source.actions.open.steps.go", "target": "feature.routes.admin.target"}},
 		}},
 	}
 	target.InfoDoc = map[string]any{"routes": map[string]any{
@@ -398,7 +398,7 @@ func TestPageInboundMayOmitOptionalParams(t *testing.T) {
 	}}
 	c := &Checker{
 		pages:           map[string]*pageInfo{target.ID: target, source.ID: source},
-		pageRouteByPage: map[string]string{target.ID: "feature.routes.web-admin.target"},
+		pageRouteByPage: map[string]string{target.ID: "feature.routes.admin.target"},
 	}
 	c.checkPageRefs("source.yaml", target)
 	if len(c.errs) != 0 {
@@ -460,7 +460,7 @@ do_not: ["x"]
 redirects:
   - { from: /, to: /home }
 not_found: feature.pages.missing
-web-admin:
+admin:
   - {id: account, path: /account, page: feature.pages.index}
 `)
 	pi := &pageInfo{ID: "feature.pages.index", InfoDoc: map[string]any{"routes": map[string]any{
@@ -525,13 +525,13 @@ func TestPageNavRequiresTargetEntry(t *testing.T) {
 	source := &pageInfo{
 		ID: "feature.pages.source",
 		Actions: map[string]pageActionInfo{"open": {Steps: []pageStepInfo{{
-			ID: "go", Kind: "views", Views: pageStepView{Kind: "navigate", Target: "feature.routes.web-admin.target"},
+			ID: "go", Kind: "views", Views: pageStepView{Kind: "navigate", Target: "feature.routes.admin.target"},
 		}}}},
 		InfoDoc: map[string]any{"routes": map[string]any{
-			"nav": []any{map[string]any{"action": "feature.pages.source.actions.open.steps.go", "target": "feature.routes.web-admin.target"}},
+			"nav": []any{map[string]any{"action": "feature.pages.source.actions.open.steps.go", "target": "feature.routes.admin.target"}},
 		}},
 	}
-	c := &Checker{pages: map[string]*pageInfo{target.ID: target, source.ID: source}, pageRouteByPage: map[string]string{target.ID: "feature.routes.web-admin.target"}}
+	c := &Checker{pages: map[string]*pageInfo{target.ID: target, source.ID: source}, pageRouteByPage: map[string]string{target.ID: "feature.routes.admin.target"}}
 	c.checkPageRefs("target.yaml", target)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "must list the same action") {
 		t.Fatalf("nav without target entry not reported: %v", c.errs)

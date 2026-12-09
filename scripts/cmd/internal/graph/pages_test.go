@@ -27,7 +27,7 @@ targets:
   id: feature.pages.<file>
 `)
 	writeGraphFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
-web-admin:
+admin:
   - { id: host, page: feature.pages.host }
 `)
 	writeGraphFile(t, root, "contracts/features/pages/host.yaml", `id: feature.pages.host
@@ -90,12 +90,12 @@ actions:
 
 func TestRenderPageRefsNavUsesActionTargetOrder(t *testing.T) {
 	lines := renderPageRefsBlock(PageRefs{
-		Nav:     []PageRef{{Target: "feature.routes.web-admin.host", Value: "feature.pages.host.actions.open.steps.go"}},
+		Nav:     []PageRef{{Target: "feature.routes.admin.host", Value: "feature.pages.host.actions.open.steps.go"}},
 		Overlay: []PageRef{{Target: "feature.pages.dialog", Value: "feature.pages.host.actions.open.steps.open"}},
 	})
 	got := strings.Join(lines, "\n")
 	for _, want := range []string{
-		"- { action: feature.pages.host.actions.open.steps.go, target: feature.routes.web-admin.host }",
+		"- { action: feature.pages.host.actions.open.steps.go, target: feature.routes.admin.host }",
 		"- { action: feature.pages.host.actions.open.steps.open, target: feature.pages.dialog }",
 	} {
 		if !strings.Contains(got, want) {

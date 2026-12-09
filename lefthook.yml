@@ -11,7 +11,7 @@ pre-commit:
       glob: "**/*"
       run: |
         changed=$(git diff --cached --name-only)
-        if echo "$changed" | grep -qE '^(contracts/.*\.yaml|scripts/cmd/.*\.go)$'; then
+        if echo "$changed" | grep -qE '^(contracts/.*\.yaml|scripts/cmd/.*\.go|apps/.*)$'; then
           make contract-check && make gen-check
         fi
     contract-compat:

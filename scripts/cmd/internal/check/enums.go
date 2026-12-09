@@ -655,7 +655,7 @@ func enumTypeRef(typ string) (string, bool) {
 // EnumRefs 计算每个枚举 ID 的期望 used_by 与 lifecycles，供 gen-graph 写回。
 // 过滤生成字段漂移，避免生成前必须先手工对齐；其他契约错误仍然阻止生成。
 func EnumRefs(root string) (map[string][]string, map[string][]string, error) {
-	c := &Checker{root: root, strictHTTP: true}
+	c := &Checker{root: root, strictHTTP: true, skipCodeLayout: true}
 	c.run()
 	var others []string
 	for _, e := range c.errs {

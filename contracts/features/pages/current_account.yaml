@@ -7,7 +7,7 @@ do_not:
 
 info:
   name: current_account
-  clients: [ web-admin ]
+  clients: [ admin ]
   params:
     default: [ ]
   returns: { }
@@ -17,8 +17,8 @@ info:
     exit:
       - { action: feature.pages.current_account.actions.back.steps.close }
     nav:
-      - { action: feature.pages.current_account.actions.logout.steps.navigate, target: feature.routes.web-admin.login }
-      - { action: feature.pages.current_account.actions.back_to_login.steps.navigate, target: feature.routes.web-admin.login }
+      - { action: feature.pages.current_account.actions.logout.steps.navigate, target: feature.routes.admin.login }
+      - { action: feature.pages.current_account.actions.back_to_login.steps.navigate, target: feature.routes.admin.login }
     overlay: [ ]
   topics: [ ]
   inits:
@@ -83,12 +83,12 @@ actions:
         output:
           - { id: account, type: data.entities.account, nullable: false }
         errors:
-          - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
+          - error: platform.errors.AUTH_TOKEN_EXPIRED
             show: alert
             description: "令牌已过期"
             sources:
               - feature.flows.auth.operations.profile.steps.verify
-          - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+          - error: platform.errors.AUTH_TOKEN_INVALID
             show: alert
             description: "令牌无效"
             sources:
@@ -118,17 +118,17 @@ actions:
         output:
           - { id: result, type: cap.services.token.schemas.RefreshResult, nullable: false, description: "刷新后的令牌" }
         errors:
-          - error: platform.errors.common.errors.COMMON_INTERNAL
+          - error: platform.errors.COMMON_INTERNAL
             show: alert
             description: "服务端错误"
             sources:
               - feature.flows.auth.operations.refresh.steps.refresh
-          - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
+          - error: platform.errors.AUTH_TOKEN_EXPIRED
             show: toast
             description: "令牌已过期"
             sources:
               - feature.flows.auth.operations.refresh.steps.refresh
-          - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+          - error: platform.errors.AUTH_TOKEN_INVALID
             show: toast
             description: "令牌无效"
             sources:
@@ -157,7 +157,7 @@ actions:
           - { id: refresh_token, value: feature.pages.current_account.actions.logout.steps.read_session.output.refresh_token, description: "输入 refresh_token" }
         output: [ ]
         errors:
-          - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+          - error: platform.errors.AUTH_TOKEN_INVALID
             show: toast
             description: "令牌无效"
             sources:
@@ -170,7 +170,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.web-admin.login }
+        views: { kind: navigate, target: feature.routes.admin.login }
         goto: $end
 
   back_to_login:
@@ -184,7 +184,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.web-admin.login }
+        views: { kind: navigate, target: feature.routes.admin.login }
         goto: $end
 
   back:

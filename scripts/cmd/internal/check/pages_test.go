@@ -80,11 +80,11 @@ actions:
   go:
     summary: "go"
     steps:
-      - {id: nav, kind: views, summary: "nav", views: {kind: navigate, target: feature.routes.web-admin.detail}, goto: $end}
+      - {id: nav, kind: views, summary: "nav", views: {kind: navigate, target: feature.routes.admin.detail}, goto: $end}
 `))
 	c := &Checker{
 		pages:           map[string]*pageInfo{"feature.pages.detail": target},
-		pageRouteByPage: map[string]string{"feature.pages.detail": "feature.routes.web-admin.detail"},
+		pageRouteByPage: map[string]string{"feature.pages.detail": "feature.routes.admin.detail"},
 	}
 	c.checkPageActionSteps("x.yaml", pi)
 	mustContainRule(t, c.errs, "page-action-effects")
@@ -270,7 +270,7 @@ actions:
   go:
     summary: "go"
     steps:
-      - {id: nav, kind: views, summary: "nav", views: {kind: navigate, target: feature.routes.web-admin.x}, goto: $end}
+      - {id: nav, kind: views, summary: "nav", views: {kind: navigate, target: feature.routes.admin.x}, goto: $end}
 `))
 	c := &Checker{}
 	c.checkPageWidgets("x.yaml", nil, pi)

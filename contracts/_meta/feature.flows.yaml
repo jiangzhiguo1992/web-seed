@@ -127,7 +127,7 @@ fields:
             unique_key: error
             description: "本步可返回的错误及来源；backend 只能来自 protocol 响应，frontend 只能来自 self / 规则 / 被调用 operation 的 step"
             item_fields:
-              - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "错误 ID" }
+              - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$', description: "错误 ID" }
               - { name: sources, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(self|cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+\.response\.[1-5][0-9]{2}|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*|feature\.flows\.[a-z][a-z0-9_]*\.rules\.[a-z][a-z0-9_]*)$', description: "错误来源：backend 写 protocol 的具体响应码；frontend 写 self、规则 ID 或被调用 operation 的具体 step ID" }
           - { name: operation, type: _types.basics.string, required: false, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*$', description: "kind=frontend 调用的其他 flow operation；调用其 params/returns/errors/rules 并完整带入" }
           - { name: protocol, type: _types.basics.string, required: false, pattern: '^cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+$', description: "本步骤触发的单个 protocol operation；backend step 至多声明一个，operation 可声明统一 protocol" }

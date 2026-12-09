@@ -21,7 +21,7 @@ create:
     - lifecycle: cap.lifecycles.account
       states: [ pending, active ]
       rules: [ feature.flows.auth.rules.auth_binding_rejects_suspended_account, feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
-      on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+      on_violation: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
   implemented_by:
     - cap.services.auth.services.bind_email.steps.create_auth_email
     - cap.services.auth.services.bind_email.steps.replace_create
@@ -32,7 +32,7 @@ destroy:
     - lifecycle: cap.lifecycles.account
       states: [ pending, active, suspended ]
       rules: [ feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
-      on_violation: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+      on_violation: platform.errors.ACCOUNT_ALREADY_DELETED
   implemented_by:
     - cap.services.auth.services.bind_email.steps.replace_soft_delete
     - cap.services.auth.services.bind_phone.steps.replace_soft_delete
@@ -47,7 +47,7 @@ transitions:
       - lifecycle: cap.lifecycles.account
         states: [ pending, active ]
         rules: [ feature.flows.auth.rules.auth_binding_rejects_suspended_account, feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
-        on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+        on_violation: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
     implemented_by:
       - cap.services.verification.services.verify.steps.apply_email_verified
       - cap.services.verification.services.verify.steps.apply_phone_verified
@@ -59,7 +59,7 @@ transitions:
       - lifecycle: cap.lifecycles.account
         states: [ pending, active ]
         rules: [ feature.flows.auth.rules.auth_binding_rejects_suspended_account, feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
-        on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+        on_violation: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
     implemented_by:
       - cap.services.auth.services.bind_email.steps.disable_email_status
       - cap.services.auth.services.bind_phone.steps.disable_phone_status
@@ -71,7 +71,7 @@ transitions:
       - lifecycle: cap.lifecycles.account
         states: [ pending, active ]
         rules: [ feature.flows.auth.rules.auth_binding_rejects_suspended_account, feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
-        on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+        on_violation: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
     implemented_by:
       - cap.services.auth.services.bind_email.steps.enable_email_status
       - cap.services.auth.services.bind_phone.steps.enable_phone_status

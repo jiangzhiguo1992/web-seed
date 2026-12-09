@@ -8,7 +8,7 @@ do_not:
 
 info:
   name: account_list
-  clients: [ web-admin ]
+  clients: [ admin ]
   params:
     default: [ ]
   returns: { }
@@ -21,9 +21,9 @@ info:
     exit:
       - { action: index }
     nav:
-      - { action: feature.pages.account_list.actions.create.steps.navigate, target: feature.routes.web-admin.account_create }
-      - { action: feature.pages.account_list.actions.open_dictionary.steps.navigate, target: feature.routes.web-admin.dictionary_list }
-      - { action: feature.pages.account_list.actions.open_current_account.steps.navigate, target: feature.routes.web-admin.current_account }
+      - { action: feature.pages.account_list.actions.create.steps.navigate, target: feature.routes.admin.account_create }
+      - { action: feature.pages.account_list.actions.open_dictionary.steps.navigate, target: feature.routes.admin.dictionary_list }
+      - { action: feature.pages.account_list.actions.open_current_account.steps.navigate, target: feature.routes.admin.current_account }
     overlay:
       - { action: feature.pages.account_list.actions.open_filters_drawer.steps.open, target: feature.pages.account_filter_drawer }
   topics: [ ]
@@ -148,7 +148,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.web-admin.account_create }
+        views: { kind: navigate, target: feature.routes.admin.account_create }
         goto: $end
 
   activate:
@@ -173,19 +173,19 @@ actions:
           - { id: id, value: feature.pages.account_list.actions.load_list.steps.load.output.page.items.id, description: "输入 id" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.ACCOUNT_ALREADY_DELETED
             show: toast
             description: "账号已删除"
             sources:
               - feature.flows.account.operations.activate.steps.guard
               - feature.flows.account.operations.activate.steps.activate
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.account.operations.activate.steps.guard
               - feature.flows.account.operations.activate.steps.activate
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.ACCOUNT_NOT_FOUND
             show: toast
             description: "账号不存在"
             sources:
@@ -206,22 +206,22 @@ actions:
           - { id: id, value: feature.pages.account_list.actions.load_list.steps.load.output.page.items.id, description: "输入 id" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.ACCOUNT_ALREADY_DELETED
             show: toast
             description: "账号已删除"
             sources:
               - feature.flows.account.operations.delete.steps.delete
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.account.operations.delete.steps.delete
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.ACCOUNT_NOT_FOUND
             show: toast
             description: "账号不存在"
             sources:
               - feature.flows.account.operations.delete.steps.delete
-          - error: platform.errors.common.errors.COMMON_INTERNAL
+          - error: platform.errors.COMMON_INTERNAL
             show: alert
             description: "服务端错误"
             sources:
@@ -240,7 +240,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.web-admin.dictionary_list }
+        views: { kind: navigate, target: feature.routes.admin.dictionary_list }
         goto: $end
 
   open_current_account:
@@ -254,5 +254,5 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.web-admin.current_account }
+        views: { kind: navigate, target: feature.routes.admin.current_account }
         goto: $end

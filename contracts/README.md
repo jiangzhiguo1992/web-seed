@@ -162,12 +162,12 @@ contracts/
 |---|---|
 | data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.account_status`、`data.queries.account.queries.get_account`、`data.storage`、`data.tables.base` |
 | capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.events.verification.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.events.token.topics.issued`、`cap.protocols.http.account.paths./admin.post` |
-| features | `feature.routes.web-admin.account_list`、`feature.pages.account_list` |
+| features | `feature.routes.admin.account_list`、`feature.pages.account_list` |
 | platform | `platform.errors.ACCOUNT_NOT_FOUND`、`platform.security.permissions.permissions.account_read`、`platform.security.roles.roles.admin`、`platform.observability.metrics.<metric>` |
 
 规则：
 
-- 只用小写、数字、下划线、点分隔；`feature.routes.<client>` 的 client 段允许连字符（取 project.yaml 的 web app ID）
+- 只用小写、数字、下划线、点分隔；`feature.routes.<client>` 的 client 段允许连字符（取 platform.clients 的 web client 名）
 - **ID 一旦发布不可改名**；改名 = 新 ID + 旧 ID 标 `deprecated`
 - 跨文件引用一律写 ID，**禁止写文件路径**
 

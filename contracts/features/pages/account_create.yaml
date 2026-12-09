@@ -8,7 +8,7 @@ do_not:
 
 info:
   name: account_create
-  clients: [ web-admin ]
+  clients: [ admin ]
   params:
     default: [ ]
   returns: { }
@@ -18,7 +18,7 @@ info:
     exit:
       - { action: feature.pages.account_create.actions.back.steps.close }
     nav:
-      - { action: feature.pages.account_create.actions.submit.steps.navigate, target: feature.routes.web-admin.account_detail }
+      - { action: feature.pages.account_create.actions.submit.steps.navigate, target: feature.routes.admin.account_detail }
     overlay: [ ]
   topics: [ ]
   inits: [ ]
@@ -74,21 +74,21 @@ actions:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "创建后的账号" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.ACCOUNT_NICKNAME_INVALID
             show: field
             description: "昵称长度不合法"
             sources:
               - feature.flows.account.operations.create.steps.validateForm
               - feature.flows.account.operations.create.steps.validate
               - feature.flows.account.operations.create.steps.create
-          - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
+          - error: platform.errors.ACCOUNT_NUMBER_INVALID
             show: field
             description: "账号编号格式不合法"
             sources:
               - feature.flows.account.operations.create.steps.validateForm
               - feature.flows.account.operations.create.steps.validate
               - feature.flows.account.operations.create.steps.create
-          - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+          - error: platform.errors.ACCOUNT_NUMBER_TAKEN
             show: field
             description: "账号编号已被使用"
             sources:
@@ -103,7 +103,7 @@ actions:
           - { id: id, value: feature.pages.account_create.actions.submit.steps.call.output.account.id, description: "输入 id" }
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.web-admin.account_detail }
+        views: { kind: navigate, target: feature.routes.admin.account_detail }
         goto: $end
 
   back:

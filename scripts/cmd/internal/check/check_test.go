@@ -1311,7 +1311,7 @@ func scaffoldRenderCases() []scaffoldRenderCase {
 			return contractspec.RenderFlow(s, "smoke", "smoke", "x")
 		}},
 		{"feature.pages", true, func(s *contractspec.Schema) ([]byte, error) {
-			return contractspec.RenderPage(s, "smoke", "x", "web-admin")
+			return contractspec.RenderPage(s, "smoke", "x", "admin")
 		}},
 		{"cap.events", true, func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderEvents(s, "smoke", "smoke", "x")
@@ -4337,13 +4337,13 @@ func TestClientRegistryRejectsDuplicateApp(t *testing.T) {
   api_a: { kind: api, client: a }
   api_b: { kind: api, client: b }
 `)
-	writeCapFile(t, root, "contracts/platform/registry/clients.yaml", `clients:
-  a: { kind: api, app: api_a }
-  b: { kind: api, app: api_a }
+	writeCapFile(t, root, "contracts/platform/registry/clients.yaml", `items:
+  a: { apps: { api: { app: api_a } } }
+  b: { apps: { api: { app: api_a } } }
 `)
 	c := &Checker{root: root}
 	c.checkClientRegistry()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "both map to app api_a") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "both map to api app api_a") {
 		t.Fatalf("duplicate app not reported: %v", c.errs)
 	}
 }

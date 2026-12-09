@@ -54,12 +54,12 @@ paths:
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+            - platform.errors.ACCOUNT_NUMBER_TAKEN
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
-            - platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
+            - platform.errors.ACCOUNT_NICKNAME_INVALID
+            - platform.errors.ACCOUNT_NUMBER_INVALID
       used_by:
         - feature.flows.account.operations.create.steps.create
 
@@ -82,7 +82,7 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            - platform.errors.ACCOUNT_NOT_FOUND
       used_by:
         - feature.flows.account.operations.view.steps.read
 
@@ -106,15 +106,15 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            - platform.errors.ACCOUNT_NOT_FOUND
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            - platform.errors.ACCOUNT_ALREADY_DELETED
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+            - platform.errors.ACCOUNT_NICKNAME_INVALID
       used_by:
         - feature.flows.account.operations.update.steps.update
 
@@ -133,12 +133,12 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            - platform.errors.ACCOUNT_NOT_FOUND
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-            - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            - platform.errors.ACCOUNT_ALREADY_DELETED
+            - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
       used_by:
         - feature.flows.account.operations.delete.steps.delete
 
@@ -161,12 +161,12 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            - platform.errors.ACCOUNT_NOT_FOUND
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-            - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            - platform.errors.ACCOUNT_ALREADY_DELETED
+            - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
       used_by:
         - feature.flows.account.operations.activate.steps.activate
 
@@ -191,11 +191,11 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            - platform.errors.ACCOUNT_NOT_FOUND
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-            - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            - platform.errors.ACCOUNT_ALREADY_DELETED
+            - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
       used_by:
         - feature.flows.account.operations.suspend.steps.suspend

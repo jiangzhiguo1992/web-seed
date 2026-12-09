@@ -37,7 +37,7 @@ func (c *Checker) checkArchitecture() {
 	}
 	modules := map[string]bool{}
 	if mod, err := loadYAML(filepath.Join(c.root, "contracts/platform/registry/modules.yaml")); err == nil {
-		for _, raw := range asList(mod["modules"]) {
+		for _, raw := range asList(mod["items"]) {
 			item, _ := asMap(raw)
 			if name, _ := item["name"].(string); name != "" {
 				modules[name] = true

@@ -399,8 +399,8 @@ func TestMetaGeneratedFieldsAreMarked(t *testing.T) {
 				if f.Write != "forbidden" {
 					t.Errorf("%s.%s: generated field must set write: forbidden", s.Contract, f.Name)
 				}
-				if !strings.Contains(f.Description, "gen-graph") {
-					t.Errorf("%s.%s: generated field description must name gen-graph", s.Contract, f.Name)
+				if !strings.Contains(f.Description, "gen-") {
+					t.Errorf("%s.%s: generated field description must name its generator (gen-*)", s.Contract, f.Name)
 				}
 			}
 			if strings.Contains(f.Description, "gen-graph") && !f.Generated {

@@ -37,7 +37,7 @@ scenarios:
           nickname: "Carol"
           user_id: null
         then:
-          route: feature.routes.web-admin.account_detail
+          route: feature.routes.admin.account_detail
           db:
             added:
               data.storage.tables.postgres.account:
@@ -219,7 +219,7 @@ scenarios:
         protocols: [ scenario.protocols.http.account.scenarios.delete_success ]
         path_params: { id: 1001 }
         then:
-          route: feature.routes.web-admin.account_list
+          route: feature.routes.admin.account_list
           db:
             added: { }
             changed:

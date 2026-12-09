@@ -15,8 +15,8 @@ platform/
 │   ├── http_conventions.yaml   # 信封、分页、header、状态码、平台组件
 │   └── versioning.yaml         # API 版本、兼容检测、弃用头
 ├── registry/
-│   ├── clients.yaml            # 前端与 API client 注册表
-│   ├── modules.yaml            # owner_module 注册表
+│   ├── clients.yaml            # 终端注册表：client → apps + 代码目录/文件约束
+│   ├── modules.yaml            # 模块注册表：owner_module + 代码目录/文件约束
 │   └── components.yaml         # ui-kit 实际组件清单
 ├── runtime/
 │   ├── environments.yaml       # 环境清单、域名、差异项、密钥来源
@@ -39,9 +39,10 @@ platform/
 |---|---|---|
 | `protocol/http_conventions.yaml` | 信封、分页、header、状态码映射与平台 HTTP 组件 | generated+tested |
 | `protocol/versioning.yaml` | API 版本、契约版本、弃用窗口 | tested（`make contract-compat`） |
-| `registry/clients.yaml` | app / client 注册表 | tested（`client-registry` / `client-binding`） |
-| `registry/modules.yaml` | 模块与 `owner_module` 来源 | tested（`schema.ref`） |
+| `registry/clients.yaml` | 终端注册表：client → apps + 代码目录/文件约束 | tested（`client-registry` / `client-binding`） |
+| `registry/modules.yaml` | 模块注册表：`owner_module` 来源 + 代码目录/文件约束 | tested（`schema.ref` / `module-registry`） |
 | `registry/components.yaml` | ui-kit 实际组件清单 | tested（`component-registry`） |
+
 | `runtime/environments.yaml` | 环境清单、域名、差异项、密钥来源 | tested（schema + environment-shape） |
 | `runtime/env.json` | 环境变量 schema；`x-status` 区分 active/planned | tested（JSON Schema + 环境枚举 + env-consumers） |
 | `runtime/backup.yaml` | 备份目标、RPO/RTO 与恢复演练 | tested（`backup-refs`） |
@@ -61,6 +62,10 @@ platform/
 | `architecture/go_arch.yaml` | Go 分层与模块边界 | tested（`architecture-refs`） |
 | `architecture/web_deps.json` | 前端依赖方向 | tested |
 | `quality/quality.yaml` | 覆盖率门槛、必测路径、CI jobs 与 gates | tested（`quality-refs` / `quality-ci`） |
+
+`registry/clients.yaml` 的 `items.<client>.apps` 值是 `project.yaml` 应用 ID，与 client 名解耦：终端 `admin` 的 api 应用是 `admin`、web 应用是 `web-admin`；`user` 端未来 web 应用是 `web-user`，代码目录是 `apps/web/user`。`routes` / `pages` 只使用 client 名。
+
+`registry/clients.yaml` 的 `dirs[].scan: true` 是反向白名单：该目录下新增的子目录必须在 `dirs` 登记、新增文件必须在 `files` 登记（`.gitkeep` / `.DS_Store` 等占位文件豁免），否则 `contract-check` 报错；`scan: false` 用于 generated/shared 等非业务目录。`registry/modules.yaml` 的模块目录始终做同样的反向校验。
 
 字段规范在 `contracts/_meta/platform.*.yaml`：目录移动只改 `targets.dir`，契约 ID 不随路径变化。
 设计样式不在 `platform/` 下：源在 `contracts/_meta/_styles.yaml`，生成物在 `apps/web/packages/design-system/` 与 `docs/contracts/generated/`。
@@ -87,7 +92,7 @@ platform/
 
 ### 2.1 i18n 模型
 
-- `platform/i18n/i18n.yaml` 是用户可见文案的单一源：`strings[].id` 是代码唯一引用键，形状为 `<namespace>.<module>.<business>`；第一段必须在 `namespaces`，第二段必须在 `platform.modules.modules[].name`；`texts[]` 按 locale 保存文案，`params[]` 声明 `{param}` 占位符、`kind` 与默认 `format`。
+- `platform/i18n/i18n.yaml` 是用户可见文案的单一源：`strings[].id` 是代码唯一引用键，形状为 `<namespace>.<module>.<business>`；第一段必须在 `namespaces`，第二段必须在 `platform.modules.items[].name`；`texts[]` 按 locale 保存文案，`params[]` 声明 `{param}` 占位符、`kind` 与默认 `format`。
 - `locales` 是完整集合：每个 locale 都必须有全部文案和格式；`default_locale` 与 `fallback` 必须在 `locales`，且 `project.defaults.locale` 必须等于 `default_locale`。
 - `errors.*` 与 `logs.*` 都进入 `strings`：`platform.errors` 只保留 code/status/biz_code 与 `i18n` 引用，不写 `message`；wire 文案覆盖全部 locale，`logs.*` 只服务日志。
 - `strings[].used_by` 由 `make gen-i18n-usage` 扫描 `contracts/` 中的 `platform.i18n.strings.*` 引用写回，记录契约文件 ID 与引用次数；`min_items=1`，禁止孤儿文案。

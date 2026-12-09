@@ -7,7 +7,7 @@ do_not:
 
 info:
   name: dictionary_detail
-  clients: [ web-admin ]
+  clients: [ admin ]
   params:
     default:
       - { id: id, type: _types.customs.id, required: true, description: "字典节点 ID" }
@@ -18,7 +18,7 @@ info:
     exit:
       - { action: feature.pages.dictionary_detail.actions.back.steps.close }
     nav:
-      - { action: feature.pages.dictionary_detail.actions.delete.steps.navigate, target: feature.routes.web-admin.dictionary_list }
+      - { action: feature.pages.dictionary_detail.actions.delete.steps.navigate, target: feature.routes.admin.dictionary_list }
     overlay: [ ]
   topics: [ ]
   inits:
@@ -152,7 +152,7 @@ actions:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false }
         errors:
-          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+          - error: platform.errors.DICTIONARY_NOT_FOUND
             show: alert
             description: "字典不存在"
             sources:
@@ -206,14 +206,14 @@ actions:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "更新后的字典节点" }
         errors:
-          - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+          - error: platform.errors.DICTIONARY_INVALID
             show: field
             description: "字典字段不合法"
             sources:
               - feature.flows.dictionary.operations.update.steps.validateDictionaryInput
               - feature.flows.dictionary.operations.update.steps.validate
               - feature.flows.dictionary.operations.update.steps.update
-          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+          - error: platform.errors.DICTIONARY_NOT_FOUND
             show: alert
             description: "字典不存在"
             sources:
@@ -253,12 +253,12 @@ actions:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "移动后的字典节点" }
         errors:
-          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+          - error: platform.errors.DICTIONARY_NOT_FOUND
             show: alert
             description: "字典不存在"
             sources:
               - feature.flows.dictionary.operations.move.steps.move
-          - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+          - error: platform.errors.DICTIONARY_PARENT_INVALID
             show: field
             description: "父节点不存在或不可用"
             sources:
@@ -298,12 +298,12 @@ actions:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "切换状态后的字典节点" }
         errors:
-          - error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
+          - error: platform.errors.DICTIONARY_ILLEGAL_TRANSITION
             show: inline
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.dictionary.operations.set_status.steps.set_status
-          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+          - error: platform.errors.DICTIONARY_NOT_FOUND
             show: alert
             description: "字典不存在"
             sources:
@@ -339,12 +339,12 @@ actions:
           - { id: id, value: feature.pages.dictionary_detail.info.params.default.id, description: "输入 id" }
         output: [ ]
         errors:
-          - error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
+          - error: platform.errors.DICTIONARY_HAS_CHILDREN
             show: inline
             description: "字典存在子节点，不能删除"
             sources:
               - feature.flows.dictionary.operations.delete.steps.delete
-          - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+          - error: platform.errors.DICTIONARY_NOT_FOUND
             show: alert
             description: "字典不存在"
             sources:
@@ -357,7 +357,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.web-admin.dictionary_list }
+        views: { kind: navigate, target: feature.routes.admin.dictionary_list }
         goto: $end
 
   back:

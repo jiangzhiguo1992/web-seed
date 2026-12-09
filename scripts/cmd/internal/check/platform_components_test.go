@@ -20,11 +20,11 @@ func TestPlatformComponentsDetectsMissing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	items, _ := doc["components"].([]any)
+	items, _ := doc["items"].([]any)
 	if len(items) == 0 {
 		t.Fatal("components fixture is empty")
 	}
-	doc["components"] = items[1:]
+	doc["items"] = items[1:]
 	c := &Checker{root: root}
 	c.checkPlatformComponents("components.yaml", doc)
 	if errs := strings.Join(c.errs, "\n"); !strings.Contains(errs, "[component-registry]") || !strings.Contains(errs, "missing from platform.components") {
@@ -38,8 +38,8 @@ func TestPlatformComponentsDetectsExtra(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	items, _ := doc["components"].([]any)
-	doc["components"] = append(items, map[string]any{"name": "NotAComponent", "kind": "sfc", "path": "apps/web/packages/ui-kit/src/NotAComponent.vue"})
+	items, _ := doc["items"].([]any)
+	doc["items"] = append(items, map[string]any{"name": "NotAComponent", "kind": "sfc", "path": "apps/web/packages/ui-kit/src/NotAComponent.vue"})
 	c := &Checker{root: root}
 	c.checkPlatformComponents("components.yaml", doc)
 	if errs := strings.Join(c.errs, "\n"); !strings.Contains(errs, "[component-registry]") || !strings.Contains(errs, "NotAComponent") {

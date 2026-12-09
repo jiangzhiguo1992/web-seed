@@ -7,7 +7,7 @@ do_not:
 
 info:
   name: attachment_list
-  clients: [ web-admin ]
+  clients: [ admin ]
   params:
     default:
       - { id: id, type: _types.customs.id, required: true, description: "所属账号 ID" }
@@ -19,7 +19,7 @@ info:
     exit:
       - { action: feature.pages.attachment_list.actions.back.steps.close }
     nav:
-      - { action: feature.pages.attachment_list.actions.open_detail.steps.navigate, target: feature.routes.web-admin.attachment_detail }
+      - { action: feature.pages.attachment_list.actions.open_detail.steps.navigate, target: feature.routes.admin.attachment_detail }
     overlay:
       - { action: feature.pages.attachment_list.actions.open_upload.steps.open, target: feature.pages.attachment_upload }
   topics: [ ]
@@ -129,12 +129,12 @@ actions:
           - { id: id, value: feature.pages.attachment_list.actions.load_list.steps.load.output.page.items.id, description: "输入 id" }
         output: [ ]
         errors:
-          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.attachment.operations.delete.steps.delete
-          - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.ATTACHMENT_NOT_FOUND
             show: toast
             description: "附件不存在"
             sources:
@@ -162,7 +162,7 @@ actions:
           - { id: id, value: feature.pages.attachment_list.actions.load_list.steps.load.output.page.items.id, description: "输入 id" }
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.web-admin.attachment_detail }
+        views: { kind: navigate, target: feature.routes.admin.attachment_detail }
         goto: $end
 
   back:

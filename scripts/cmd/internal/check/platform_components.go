@@ -47,10 +47,10 @@ func (c *Checker) checkPlatformComponents(rel string, doc map[string]any) {
 	expected := c.actualUiKitComponents()
 	seen := map[string]bool{}
 	actual := map[string]uiKitComponent{}
-	for _, raw := range asList(doc["components"]) {
+	for _, raw := range asList(doc["items"]) {
 		entry, _ := asMap(raw)
 		if entry == nil {
-			c.rulef("component-registry", "%s: components entries must be mappings", rel)
+			c.rulef("component-registry", "%s: items entries must be mappings", rel)
 			continue
 		}
 		name := stringValue(entry["name"])

@@ -149,6 +149,7 @@ type Checker struct {
 	valueTypes               contractspec.ValueTypes
 	strictHTTP               bool
 	allowMissingRuleTests    bool
+	skipCodeLayout           bool
 	loadedMeta               map[string]bool
 	ruleOwner                map[string]string
 	stepQueryPattern         string
@@ -158,6 +159,8 @@ type Checker struct {
 // Options 控制只在契约夹具中使用的校验豁免；生产 contract-check 使用零值。
 type Options struct {
 	AllowMissingRuleTests bool
+	// SkipCodeLayout 供只复制 contracts 的夹具跳过代码目录/文件存在性与反向校验。
+	SkipCodeLayout bool
 }
 
 // Run 执行全部契约校验并返回错误列表。
@@ -167,7 +170,7 @@ func Run(root string) []string {
 
 // RunWithOptions 供 contract-new 等局部夹具显式关闭测试工具链依赖。
 func RunWithOptions(root string, opts Options) []string {
-	c := &Checker{root: root, strictHTTP: true, allowMissingRuleTests: opts.AllowMissingRuleTests}
+	c := &Checker{root: root, strictHTTP: true, allowMissingRuleTests: opts.AllowMissingRuleTests, skipCodeLayout: opts.SkipCodeLayout}
 	c.run()
 	return c.errs
 }

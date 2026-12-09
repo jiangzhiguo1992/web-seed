@@ -7,7 +7,7 @@ import (
 
 func TestArchitectureModuleDependencies(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/registry/modules.yaml", "modules:\n  - { name: x }\n")
+	writeCapFile(t, root, "contracts/platform/registry/modules.yaml", "items:\n  - { name: x }\n")
 	writeCapFile(t, root, "contracts/platform/architecture/go_arch.yaml", `layers: [ { name: platform, in: "internal/platform/**" } ]
 rules: { platform: { may_depend_on: [ platform ] } }
 module_dependencies: { }

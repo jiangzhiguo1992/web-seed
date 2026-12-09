@@ -137,9 +137,9 @@ queries:
       - { id: dictionary, kind: entity, type: data.entities.dictionary }
       - { id: err, kind: error }
     errors:
-      - platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
-      - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
-      - platform.errors.dictionary.errors.DICTIONARY_INVALID
+      - platform.errors.DICTIONARY_CODE_TAKEN
+      - platform.errors.DICTIONARY_PARENT_INVALID
+      - platform.errors.DICTIONARY_INVALID
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
@@ -161,7 +161,7 @@ queries:
       - { id: dictionary, kind: entity, type: data.entities.dictionary }
       - { id: err, kind: error }
     errors:
-      - platform.errors.dictionary.errors.DICTIONARY_INVALID
+      - platform.errors.DICTIONARY_INVALID
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
@@ -179,7 +179,7 @@ queries:
       - { id: dictionary, kind: entity, type: data.entities.dictionary }
       - { id: err, kind: error }
     errors:
-      - platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
+      - platform.errors.DICTIONARY_ILLEGAL_TRANSITION
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
@@ -197,7 +197,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
+      - platform.errors.DICTIONARY_HAS_CHILDREN
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
@@ -215,7 +215,7 @@ queries:
       - { id: dictionary, kind: entity, type: data.entities.dictionary }
       - { id: err, kind: error }
     errors:
-      - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+      - platform.errors.DICTIONARY_PARENT_INVALID
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
@@ -241,9 +241,9 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
-      - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
-      - platform.errors.dictionary.errors.DICTIONARY_INVALID
+      - platform.errors.DICTIONARY_CODE_TAKEN
+      - platform.errors.DICTIONARY_PARENT_INVALID
+      - platform.errors.DICTIONARY_INVALID
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:

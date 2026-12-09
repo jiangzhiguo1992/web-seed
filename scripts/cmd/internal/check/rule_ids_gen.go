@@ -154,6 +154,7 @@ var knownRuleIDs = map[string]bool{
 	"lifecycle-subject":           true,
 	"log-field-refs":              true,
 	"metric-shape":                true,
+	"module-registry":             true,
 	"no-base-columns":             true,
 	"owner-write":                 true,
 	"page-action-call":            true,

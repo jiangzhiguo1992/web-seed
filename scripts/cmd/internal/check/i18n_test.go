@@ -72,7 +72,7 @@ func runI18n(t *testing.T, doc, project string) []string {
 	writeCapFile(t, root, "contracts/project.yaml", project)
 	writeCapFile(t, root, "contracts/platform/i18n/i18n.yaml", doc)
 	writeCapFile(t, root, "contracts/platform/registry/modules.yaml", `id: platform.modules
-modules:
+items:
   - { name: common, summary: "common" }
 `)
 	writeCapFile(t, root, "contracts/platform/errors/fixture.yaml", `id: platform.errors.fixture

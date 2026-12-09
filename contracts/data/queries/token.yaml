@@ -94,7 +94,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.token.errors.AUTH_TOKEN_INVALID
+      - platform.errors.AUTH_TOKEN_INVALID
     constraints:
       - data.tables.token.constraints.ck_token_replaced_by_self
       - data.tables.token.constraints.ck_token_revoke_reason_consistent

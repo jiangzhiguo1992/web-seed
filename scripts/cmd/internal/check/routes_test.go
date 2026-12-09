@@ -15,7 +15,7 @@ do_not: []
 info:
   name: account_list
   summary: "x"
-  clients: [web-admin]
+  clients: [admin]
   params: {}
   returns: {}
   routes: {entry: [], exit: [], nav: [], overlay: []}
@@ -30,7 +30,7 @@ do_not: ["x"]
 not_found: feature.pages.missing
 redirects:
   - { from: /, to: /account }
-web-admin:
+admin:
   - {title: "账号列表", id: account_list, path: /account, page: feature.pages.account_list}
   - {title: "x", id: missing, path: /missing, page: feature.pages.missing}
   - {title: "x", id: shape_a, path: /account/:id, page: feature.pages.account_list}
@@ -40,11 +40,11 @@ web-other:
   - {title: "x", id: orphan, path: /orphan, page: feature.pages.missing}
 `)
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
-  web-admin: { kind: web, routes: feature.routes }
+  admin-web: { kind: web, routes: feature.routes }
 `)
-	writeCapFile(t, root, "contracts/platform/registry/clients.yaml", `clients:
-  web-admin: { kind: web, app: web-admin }
-  web-other: { kind: web, app: web-other }
+	writeCapFile(t, root, "contracts/platform/registry/clients.yaml", `items:
+  admin: { apps: { api: { app: api }, web: { app: admin-web } }, apis: [ admin ] }
+  web-other: { apps: { web: { app: web-other } }, apis: [ admin ] }
 `)
 	copyMeta(t, root, "feature.routes")
 	copyMeta(t, root, "feature.pages")
@@ -74,7 +74,7 @@ stability: draft
 do_not: ["x"]
 redirects: []
 not_found: feature.pages.missing
-web-admin:
+admin:
   - {id: account, path: /account, page: feature.pages.account}
 `)
 	writeCapFile(t, root, "contracts/project.yaml", "apps: {}\n")
@@ -110,7 +110,7 @@ func TestPageActionEffects(t *testing.T) {
 		"actions": map[string]any{
 			"go": map[string]any{
 				"steps": []any{
-					map[string]any{"id": "nav", "kind": "views", "summary": "nav", "views": map[string]any{"kind": "navigate", "target": "feature.routes.web-admin.missing"}, "goto": "$end"},
+					map[string]any{"id": "nav", "kind": "views", "summary": "nav", "views": map[string]any{"kind": "navigate", "target": "feature.routes.admin.missing"}, "goto": "$end"},
 					map[string]any{"id": "open", "kind": "views", "summary": "open", "views": map[string]any{"kind": "open_page", "target": "feature.pages.missing"}, "goto": "$end"},
 					map[string]any{"id": "refresh", "kind": "views", "summary": "refresh", "views": map[string]any{"kind": "refresh", "target": "missing"}, "goto": "$end"},
 					map[string]any{"id": "close", "kind": "views", "summary": "close", "views": map[string]any{"kind": "close_self"}, "goto": "$end"},
@@ -269,7 +269,7 @@ exporter: { default: ghost, options: [none] }
 
 func TestArchitectureRefs(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/registry/modules.yaml", `modules: [ { name: account, summary: "x" } ]
+	writeCapFile(t, root, "contracts/platform/registry/modules.yaml", `items: [ { name: account, summary: "x" } ]
 `)
 	writeCapFile(t, root, "contracts/platform/architecture/go_arch.yaml", `layers:
   - { name: modules, in: internal/modules/** }
@@ -289,8 +289,8 @@ forbidden_imports:
 
 func TestAuthPolicyRefs(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/registry/clients.yaml", `clients:
-  admin: { kind: api, app: admin }
+	writeCapFile(t, root, "contracts/platform/registry/clients.yaml", `items:
+  admin: { apps: { api: { app: admin } } }
 `)
 	writeCapFile(t, root, "contracts/platform/security/auth_policy.yaml", `token:
   persistence: data.tables.missing

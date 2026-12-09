@@ -60,7 +60,7 @@ stability: draft
 do_not: []
 info:
   name: login
-  clients: [web-admin]
+  clients: [admin]
   params: { default: [] }
   returns: {}
   routes: { entry: [], exit: [], nav: [], overlay: [] }
@@ -113,7 +113,7 @@ actions:
         input: []
         output: []
         errors: []
-        views: {kind: navigate, target: feature.routes.web-admin.account_list}
+        views: {kind: navigate, target: feature.routes.admin.account_list}
         goto: $end
 ```
 

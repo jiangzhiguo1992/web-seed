@@ -13,7 +13,7 @@ not_found: feature.pages.not_found
 redirects:
   - { from: /, to: /account }
 
-web-admin:
+admin:
   - { title: "账号列表", id: account_list, path: /account, page: feature.pages.account_list }
   - { title: "新建账号", id: account_create, path: /account/new, page: feature.pages.account_create }
   - { title: "账号详情", id: account_detail, path: /account/:id, page: feature.pages.account_detail }
