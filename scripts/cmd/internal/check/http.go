@@ -22,6 +22,7 @@ var allowedOperationExtensions = map[string]bool{
 
 // httpOpInfo 是 scenario 校验所需的 operation 摘要。
 type httpOpInfo struct {
+	FileID        string
 	Path          string
 	Method        string
 	Service       string
@@ -523,6 +524,9 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 	if c.httpOps == nil {
 		c.httpOps = map[string]httpOpInfo{}
 	}
+	if c.httpFiles == nil {
+		c.httpFiles = map[string]bool{}
+	}
 	policy, policyErr := c.loadHTTPPolicy()
 	if policyErr != nil && c.strictHTTP {
 		c.rulef("schema.load", "contracts/platform/protocol/http_conventions.yaml: %v", policyErr)
@@ -606,6 +610,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			// 误报成“service 未暴露 / used_by 漏项 / operation 不存在”的级联错误。
 			fileID, _ := doc["id"].(string)
 			if fileID != "" {
+				c.httpFiles[fileID] = true
 				httpVersions[fileID] = mount.APIVersion
 				declaredHTTP[fileID] = true
 				seenClient[fileID] = map[string]bool{}
@@ -614,7 +619,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				}
 			}
 			for _, op := range rawOps {
-				c.httpOps[op.ID] = httpOpInfo{Path: op.Path, Method: op.Method, Service: op.Service, Statuses: op.Statuses, Query: op.Query, RequiredQuery: op.RequiredQuery, ResponseTypes: op.ResponseTypes, MountClients: op.MountClients}
+				c.httpOps[op.ID] = httpOpInfo{FileID: fileID, Path: op.Path, Method: op.Method, Service: op.Service, Statuses: op.Statuses, Query: op.Query, RequiredQuery: op.RequiredQuery, ResponseTypes: op.ResponseTypes, MountClients: op.MountClients}
 				c.addServiceUsedBy(op.Service, op.ID)
 			}
 			continue
@@ -622,6 +627,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		fileID, _ := doc["id"].(string)
 		httpVersions[fileID] = mount.APIVersion
 		if fileID != "" {
+			c.httpFiles[fileID] = true
 			declaredHTTP[fileID] = true
 		}
 		if seenClient[fileID] == nil {
@@ -849,7 +855,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				for _, client := range mount.Clients {
 					opMountClients[client] = true
 				}
-				info := httpOpInfo{Path: path, Method: method, Service: serviceID, Statuses: map[int]bool{}, Codes: map[string]bool{}, UsedBy: append([]string{}, meta.UsedBy...), Query: map[string]bool{}, RequiredQuery: map[string]bool{}, ResponseTypes: map[int]string{}, MountClients: opMountClients, StatusErrors: map[int]map[string]bool{}}
+				info := httpOpInfo{FileID: fileID, Path: path, Method: method, Service: serviceID, Statuses: map[int]bool{}, Codes: map[string]bool{}, UsedBy: append([]string{}, meta.UsedBy...), Query: map[string]bool{}, RequiredQuery: map[string]bool{}, ResponseTypes: map[int]string{}, MountClients: opMountClients, StatusErrors: map[int]map[string]bool{}}
 				if raw, ok := rawByID[contractID]; ok {
 					if len(raw.ResponseTypes) > 0 {
 						info.ResponseTypes = raw.ResponseTypes

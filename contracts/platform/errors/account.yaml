@@ -13,221 +13,139 @@ errors:
     exposure: wire
     i18n: platform.i18n.account.not_found
     used_by:
-      - id: "cap.protocols.http.account.paths./admin/{id}.delete"
-        count: 1
-      - id: "cap.protocols.http.account.paths./admin/{id}.get"
-        count: 1
-      - id: "cap.protocols.http.account.paths./admin/{id}.patch"
-        count: 1
-      - id: "cap.protocols.http.account.paths./admin/{id}/activate.post"
-        count: 1
-      - id: "cap.protocols.http.account.paths./admin/{id}/suspend.post"
-        count: 1
+      - { id: cap.protocols.http.account, count: 5 }
 
   - id: ACCOUNT_NUMBER_TAKEN
     exposure: wire
     i18n: platform.i18n.account.number_taken
     used_by:
-      - id: cap.protocols.http.account.paths./admin.post
-        count: 1
+      - { id: cap.protocols.http.account, count: 1 }
 
   - id: ACCOUNT_NUMBER_INVALID
     exposure: wire
     i18n: platform.i18n.account.number_invalid
     used_by:
-      - id: cap.protocols.http.account.paths./admin.post
-        count: 1
+      - { id: cap.protocols.http.account, count: 1 }
 
   - id: ACCOUNT_NICKNAME_INVALID
     exposure: wire
     i18n: platform.i18n.account.nickname_invalid
     used_by:
-      - id: cap.protocols.http.account.paths./admin.post
-        count: 1
-      - id: "cap.protocols.http.account.paths./admin/{id}.patch"
-        count: 1
+      - { id: cap.protocols.http.account, count: 2 }
 
   - id: ACCOUNT_SUSPENDED
     exposure: wire
     i18n: platform.i18n.account.suspended
     used_by:
-      - id: cap.protocols.http.auth.paths./bind/email.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./bind/password.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./bind/phone.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./login.post
-        count: 1
+      - { id: cap.protocols.http.auth, count: 4 }
 
   - id: ACCOUNT_ILLEGAL_TRANSITION
     exposure: wire
     i18n: platform.i18n.account.illegal_transition
     used_by:
-      - id: "cap.protocols.http.account.paths./admin/{id}.delete"
-        count: 1
-      - id: "cap.protocols.http.account.paths./admin/{id}/activate.post"
-        count: 1
-      - id: "cap.protocols.http.account.paths./admin/{id}/suspend.post"
-        count: 1
-      - id: cap.protocols.http.auth.paths./bind/email.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./bind/password.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./bind/phone.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./verification/verify.post
-        count: 1
+      - { id: cap.protocols.http.account, count: 3 }
+      - { id: cap.protocols.http.auth, count: 4 }
 
   - id: ACCOUNT_ALREADY_DELETED
     exposure: wire
     i18n: platform.i18n.account.already_deleted
     used_by:
-      - id: "cap.protocols.http.account.paths./admin/{id}.delete"
-        count: 1
-      - id: "cap.protocols.http.account.paths./admin/{id}.patch"
-        count: 1
-      - id: "cap.protocols.http.account.paths./admin/{id}/activate.post"
-        count: 1
-      - id: "cap.protocols.http.account.paths./admin/{id}/suspend.post"
-        count: 1
-      - id: cap.protocols.http.auth.paths./bind/email.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./bind/password.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./bind/phone.post
-        count: 1
+      - { id: cap.protocols.http.account, count: 4 }
+      - { id: cap.protocols.http.auth, count: 3 }
 
   - id: ACCOUNT_NOTIFIER_UNAVAILABLE
     exposure: internal
     log_level: error
     message: "Account deletion notifier unavailable"
     maps_to: platform.errors.common.COMMON_UNAVAILABLE
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }
 
   - id: AUTH_INVALID_CREDENTIALS
     exposure: wire
     i18n: platform.i18n.account.auth.invalid_credentials
     used_by:
-      - id: cap.protocols.http.auth.paths./bind/password.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./login.post
-        count: 1
+      - { id: cap.protocols.http.auth, count: 2 }
 
   - id: AUTH_LOCKED
     exposure: wire
     i18n: platform.i18n.account.auth.locked
     used_by:
-      - id: cap.protocols.http.auth.paths./login.post
-        count: 1
+      - { id: cap.protocols.http.auth, count: 1 }
 
   - id: AUTH_USERNAME_TAKEN
     exposure: wire
     i18n: platform.i18n.account.auth.username_taken
     used_by:
-      - id: cap.protocols.http.auth.paths./bind/password.post
-        count: 1
+      - { id: cap.protocols.http.auth, count: 1 }
 
   - id: AUTH_PHONE_TAKEN
     exposure: wire
     i18n: platform.i18n.account.auth.phone_taken
     used_by:
-      - id: cap.protocols.http.auth.paths./bind/phone.post
-        count: 1
+      - { id: cap.protocols.http.auth, count: 1 }
 
   - id: AUTH_EMAIL_TAKEN
     exposure: wire
     i18n: platform.i18n.account.auth.email_taken
     used_by:
-      - id: cap.protocols.http.auth.paths./bind/email.post
-        count: 1
+      - { id: cap.protocols.http.auth, count: 1 }
 
   - id: AUTH_PHONE_INVALID
     exposure: wire
     i18n: platform.i18n.account.auth.phone_invalid
     used_by:
-      - id: cap.protocols.http.auth.paths./bind/phone.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./verification/send.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./verification/verify.post
-        count: 1
+      - { id: cap.protocols.http.auth, count: 3 }
 
   - id: AUTH_EMAIL_INVALID
     exposure: wire
     i18n: platform.i18n.account.auth.email_invalid
     used_by:
-      - id: cap.protocols.http.auth.paths./bind/email.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./login.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./verification/send.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./verification/verify.post
-        count: 1
+      - { id: cap.protocols.http.auth, count: 4 }
 
   - id: AUTH_WEAK_PASSWORD
     exposure: wire
     i18n: platform.i18n.account.auth.weak_password
     used_by:
-      - id: cap.protocols.http.auth.paths./bind/password.post
-        count: 1
+      - { id: cap.protocols.http.auth, count: 1 }
 
   - id: AUTH_VERIFICATION_INVALID
     exposure: wire
     i18n: platform.i18n.account.auth.verification_invalid
     used_by:
-      - id: cap.protocols.http.auth.paths./verification/send.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./verification/verify.post
-        count: 1
+      - { id: cap.protocols.http.auth, count: 2 }
 
   - id: AUTH_VERIFICATION_EXPIRED
     exposure: wire
     i18n: platform.i18n.account.auth.verification_expired
     used_by:
-      - id: cap.protocols.http.auth.paths./verification/verify.post
-        count: 1
+      - { id: cap.protocols.http.auth, count: 1 }
 
   - id: AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
     exposure: wire
     i18n: platform.i18n.account.auth.verification_attempts_exceeded
     used_by:
-      - id: cap.protocols.http.auth.paths./verification/verify.post
-        count: 1
+      - { id: cap.protocols.http.auth, count: 1 }
+
 
   - id: AUTH_VERIFICATION_TARGET_INVALID
     exposure: wire
     i18n: platform.i18n.account.auth.verification_target_invalid
     used_by:
-      - id: cap.protocols.http.auth.paths./bind/email.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./bind/password.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./bind/phone.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./verification/send.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./verification/verify.post
-        count: 1
+      - { id: cap.protocols.http.auth, count: 5 }
 
   - id: AUTH_TOKEN_INVALID
     exposure: wire
     i18n: platform.i18n.account.auth.token_invalid
     used_by:
-      - id: cap.protocols.http.auth.paths./login.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./logout.post
-        count: 1
-      - id: cap.protocols.http.auth.paths./me.get
-        count: 1
-      - id: cap.protocols.http.auth.paths./refresh.post
-        count: 1
+      - { id: cap.protocols.http.auth, count: 4 }
 
   - id: AUTH_TOKEN_EXPIRED
     exposure: wire
     i18n: platform.i18n.account.auth.token_expired
     used_by:
-      - id: cap.protocols.http.auth.paths./me.get
-        count: 1
-      - id: cap.protocols.http.auth.paths./refresh.post
-        count: 1
+      - { id: cap.protocols.http.auth, count: 2 }

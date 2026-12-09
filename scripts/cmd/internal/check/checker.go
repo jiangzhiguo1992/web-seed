@@ -72,6 +72,7 @@ type Checker struct {
 	errCodeSet               map[string]bool
 	wireErrSet               map[string]bool
 	internalErrSet           map[string]bool
+	internalErrUsedBy        map[string][]i18nusage.Ref
 	errorStatus              map[string]int
 	errorBizCode             map[string]int
 	errorMapsTo              map[string]string
@@ -107,6 +108,7 @@ type Checker struct {
 	pageFlowOps              map[string]pageFlowOp
 	serviceWrites            map[string]bool
 	httpOps                  map[string]httpOpInfo
+	httpFiles                map[string]bool
 	ruleIDSet                map[string]bool
 	errorUsedBy              map[string][]i18nusage.Ref
 	flowIDs                  map[string]bool

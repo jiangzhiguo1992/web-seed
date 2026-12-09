@@ -12,175 +12,211 @@ errors:
   - id: COMMON_BAD_REQUEST
     exposure: wire
     i18n: platform.i18n.common.bad_request
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }
 
   - id: COMMON_UNAUTHORIZED
     exposure: wire
     i18n: platform.i18n.common.unauthorized
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }
 
   - id: COMMON_FORBIDDEN
     exposure: wire
     i18n: platform.i18n.common.forbidden
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }
 
   - id: COMMON_NOT_FOUND
     exposure: wire
     i18n: platform.i18n.common.not_found
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }
 
   - id: COMMON_CONFLICT
     exposure: wire
     i18n: platform.i18n.common.conflict
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }
 
   - id: COMMON_RATE_LIMITED
     exposure: wire
     i18n: platform.i18n.common.rate_limited
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }
 
   - id: COMMON_INTERNAL
     exposure: wire
     i18n: platform.i18n.common.internal
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }
 
   - id: COMMON_AUDIT_FAILED
     exposure: wire
     i18n: platform.i18n.common.audit_failed
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }
 
   - id: COMMON_LOOP_EXHAUSTED
     exposure: wire
     i18n: platform.i18n.common.loop_exhausted
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }
 
   - id: COMMON_UNAVAILABLE
     exposure: wire
     i18n: platform.i18n.common.unavailable
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }
 
   - id: COMMON_PAYLOAD_TOO_LARGE
     exposure: wire
     i18n: platform.i18n.common.payload_too_large
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }
 
   - id: COMMON_UNSUPPORTED_MEDIA_TYPE
     exposure: wire
     i18n: platform.i18n.common.unsupported_media_type
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }
 
   - id: COMMON_GONE
     exposure: wire
     i18n: platform.i18n.common.gone
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }
 
   - id: COMMON_METHOD_NOT_ALLOWED
     exposure: wire
     i18n: platform.i18n.common.method_not_allowed
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }
 
   - id: DICTIONARY_NOT_FOUND
     exposure: wire
     i18n: platform.i18n.common.dictionary.not_found
     used_by:
-      - id: "cap.protocols.http.dictionary.paths./admin/code/{code}.get"
-        count: 1
-      - id: "cap.protocols.http.dictionary.paths./admin/{id}.delete"
-        count: 1
-      - id: "cap.protocols.http.dictionary.paths./admin/{id}.get"
-        count: 1
-      - id: "cap.protocols.http.dictionary.paths./admin/{id}.patch"
-        count: 1
-      - id: "cap.protocols.http.dictionary.paths./admin/{id}/move.post"
-        count: 1
-      - id: "cap.protocols.http.dictionary.paths./admin/{id}/status.post"
-        count: 1
+      - { id: cap.protocols.http.dictionary, count: 6 }
 
   - id: DICTIONARY_CODE_TAKEN
     exposure: wire
     i18n: platform.i18n.common.dictionary.code_taken
     used_by:
-      - id: cap.protocols.http.dictionary.paths./admin.post
-        count: 1
-      - id: cap.protocols.http.dictionary.paths./admin/import.post
-        count: 1
+      - { id: cap.protocols.http.dictionary, count: 2 }
 
   - id: DICTIONARY_INVALID
     exposure: wire
     i18n: platform.i18n.common.dictionary.invalid
     used_by:
-      - id: cap.protocols.http.dictionary.paths./admin.post
-        count: 1
-      - id: cap.protocols.http.dictionary.paths./admin/import.post
-        count: 1
-      - id: "cap.protocols.http.dictionary.paths./admin/{id}.patch"
-        count: 1
+      - { id: cap.protocols.http.dictionary, count: 3 }
 
   - id: DICTIONARY_PARENT_INVALID
     exposure: wire
     i18n: platform.i18n.common.dictionary.parent_invalid
     used_by:
-      - id: cap.protocols.http.dictionary.paths./admin.post
-        count: 1
-      - id: cap.protocols.http.dictionary.paths./admin/import.post
-        count: 1
-      - id: "cap.protocols.http.dictionary.paths./admin/{id}/move.post"
-        count: 1
+      - { id: cap.protocols.http.dictionary, count: 3 }
 
   - id: DICTIONARY_ILLEGAL_TRANSITION
     exposure: wire
     i18n: platform.i18n.common.dictionary.illegal_transition
     used_by:
-      - id: "cap.protocols.http.dictionary.paths./admin/{id}/status.post"
-        count: 1
+      - { id: cap.protocols.http.dictionary, count: 1 }
 
   - id: DICTIONARY_HAS_CHILDREN
     exposure: wire
     i18n: platform.i18n.common.dictionary.has_children
     used_by:
-      - id: "cap.protocols.http.dictionary.paths./admin/{id}.delete"
-        count: 1
+      - { id: cap.protocols.http.dictionary, count: 1 }
 
   - id: ATTACHMENT_NOT_FOUND
     exposure: wire
     i18n: platform.i18n.common.attachment.not_found
     used_by:
-      - id: "cap.protocols.http.attachment.paths./admin/{id}.delete"
-        count: 1
-      - id: "cap.protocols.http.attachment.paths./admin/{id}.get"
-        count: 1
-      - id: "cap.protocols.http.attachment.paths./admin/{id}/complete.post"
-        count: 1
-      - id: "cap.protocols.http.attachment.paths./admin/{id}/download.get"
-        count: 1
-      - id: "cap.protocols.http.attachment.paths./admin/{id}/fail.post"
-        count: 1
+      - { id: cap.protocols.http.attachment, count: 5 }
 
   - id: ATTACHMENT_OBJECT_KEY_TAKEN
     exposure: wire
     i18n: platform.i18n.common.attachment.object_key_taken
     used_by:
-      - id: cap.protocols.http.attachment.paths./admin.post
-        count: 1
+      - { id: cap.protocols.http.attachment, count: 1 }
 
   - id: ATTACHMENT_OWNER_INVALID
     exposure: wire
     i18n: platform.i18n.common.attachment.owner_invalid
     used_by:
-      - id: cap.protocols.http.attachment.paths./admin.post
-        count: 1
+      - { id: cap.protocols.http.attachment, count: 1 }
 
   - id: ATTACHMENT_INVALID
     exposure: wire
     i18n: platform.i18n.common.attachment.invalid
     used_by:
-      - id: cap.protocols.http.attachment.paths./admin.post
-        count: 1
-      - id: "cap.protocols.http.attachment.paths./admin/{id}/complete.post"
-        count: 1
+      - { id: cap.protocols.http.attachment, count: 2 }
 
   - id: ATTACHMENT_ILLEGAL_TRANSITION
     exposure: wire
     i18n: platform.i18n.common.attachment.illegal_transition
     used_by:
-      - id: "cap.protocols.http.attachment.paths./admin/{id}.delete"
-        count: 1
-      - id: "cap.protocols.http.attachment.paths./admin/{id}/complete.post"
-        count: 1
-      - id: "cap.protocols.http.attachment.paths./admin/{id}/download.get"
-        count: 1
-      - id: "cap.protocols.http.attachment.paths./admin/{id}/fail.post"
-        count: 1
+      - { id: cap.protocols.http.attachment, count: 4 }
 
   - id: UNIT_NOT_FOUND
     exposure: wire
     i18n: platform.i18n.common.unit.not_found
     used_by:
-      - id: "cap.protocols.http.unit.paths./admin/{code}.get"
-        count: 1
+      - { id: cap.protocols.http.unit, count: 1 }

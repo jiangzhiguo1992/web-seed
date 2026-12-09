@@ -14,9 +14,21 @@ errors:
     log_level: error
     message: "Database is not configured"
     maps_to: platform.errors.common.COMMON_UNAVAILABLE
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }
 
   - id: INFRA_DB_UNAVAILABLE
     exposure: internal
     log_level: error
     message: "Database is unavailable"
     maps_to: platform.errors.common.COMMON_UNAVAILABLE
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+      - { id: cap.protocols.http.unit, count: 1 }

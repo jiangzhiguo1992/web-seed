@@ -19,7 +19,7 @@ func TestSyncErrorUsedByBlock(t *testing.T) {
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	refs := []i18nusage.Ref{{ID: "cap.protocols.http.account.paths./admin.get", Count: 1}}
+	refs := []i18nusage.Ref{{ID: "cap.protocols.http.account", Count: 1}}
 	changed, err := syncErrorUsedBy(path, "ACCOUNT_X", refs)
 	if err != nil {
 		t.Fatal(err)
@@ -31,7 +31,7 @@ func TestSyncErrorUsedByBlock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "    used_by:\n      - id: cap.protocols.http.account.paths./admin.get\n        count: 1\n"
+	want := "    used_by:\n      - { id: cap.protocols.http.account, count: 1 }\n"
 	if !strings.Contains(string(got), want) {
 		t.Fatalf("missing block used_by:\n%s", got)
 	}
@@ -44,7 +44,7 @@ func TestSyncErrorUsedByBlock(t *testing.T) {
 	}
 }
 
-func TestSyncErrorUsedBySkipsCommon(t *testing.T) {
+func TestSyncErrorUsedByWritesCommon(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "x.yaml")
 	body := `errors:
   - id: COMMON_INTERNAL
@@ -54,15 +54,15 @@ func TestSyncErrorUsedBySkipsCommon(t *testing.T) {
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := syncErrorUsedBy(path, "COMMON_INTERNAL", []i18nusage.Ref{{ID: "cap.protocols.http.account.paths./admin.get", Count: 1}})
+	changed, err := syncErrorUsedBy(path, "COMMON_INTERNAL", []i18nusage.Ref{{ID: "cap.protocols.http.account", Count: 1}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if changed {
-		t.Fatal("COMMON_* must not get used_by")
+	if !changed {
+		t.Fatal("COMMON_* must get used_by")
 	}
 	got, _ := os.ReadFile(path)
-	if strings.Contains(string(got), "used_by") {
-		t.Fatalf("COMMON_* used_by written:\n%s", got)
+	if !strings.Contains(string(got), "- { id: cap.protocols.http.account, count: 1 }") {
+		t.Fatalf("COMMON_* used_by missing:\n%s", got)
 	}
 }

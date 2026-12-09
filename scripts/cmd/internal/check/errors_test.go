@@ -208,16 +208,16 @@ func TestErrorReachable(t *testing.T) {
 }
 
 func TestErrorUsedByOperations(t *testing.T) {
-	op := "cap.protocols.http.account.paths./x.get"
+	file := "cap.protocols.http.account"
 	c := &Checker{
 		errCodeSet:  map[string]bool{"ACCOUNT_X": true},
-		httpOps:     map[string]httpOpInfo{op: {StatusErrors: map[int]map[string]bool{500: {"platform.errors.account.ACCOUNT_X": true}}}},
+		httpOps:     map[string]httpOpInfo{"op": {FileID: file, StatusErrors: map[int]map[string]bool{500: {"platform.errors.account.ACCOUNT_X": true}}}},
 		errorUsedBy: map[string][]i18nusage.Ref{},
 	}
 	c.checkErrorUsedBy()
 	mustContainRule(t, c.errs, "error-used-by")
 	c.errs = nil
-	c.errorUsedBy = map[string][]i18nusage.Ref{"platform.errors.account.ACCOUNT_X": {{ID: op, Count: 1}}}
+	c.errorUsedBy = map[string][]i18nusage.Ref{"platform.errors.account.ACCOUNT_X": {{ID: file, Count: 1}}}
 	c.checkErrorUsedBy()
 	if len(c.errs) != 0 {
 		t.Fatalf("valid used_by reported: %v", c.errs)
@@ -226,23 +226,54 @@ func TestErrorUsedByOperations(t *testing.T) {
 
 func TestErrorUsedByCount(t *testing.T) {
 	errID := "platform.errors.account.ACCOUNT_X"
-	op := "cap.protocols.http.account.paths./x.get"
+	file := "cap.protocols.http.account"
 	c := &Checker{
 		errCodeSet: map[string]bool{"ACCOUNT_X": true},
-		httpOps: map[string]httpOpInfo{op: {StatusErrors: map[int]map[string]bool{
+		httpOps: map[string]httpOpInfo{"op": {FileID: file, StatusErrors: map[int]map[string]bool{
 			409: {errID: true},
 			422: {errID: true},
 		}}},
-		errorUsedBy: map[string][]i18nusage.Ref{errID: {{ID: op, Count: 2}}},
+		errorUsedBy: map[string][]i18nusage.Ref{errID: {{ID: file, Count: 2}}},
 	}
 	c.checkErrorUsedBy()
 	if len(c.errs) != 0 {
 		t.Fatalf("count 2 rejected: %v", c.errs)
 	}
 	c.errs = nil
-	c.errorUsedBy[errID] = []i18nusage.Ref{{ID: op, Count: 1}}
+	c.errorUsedBy[errID] = []i18nusage.Ref{{ID: file, Count: 1}}
 	c.checkErrorUsedBy()
 	mustContainRule(t, c.errs, "error-used-by")
+}
+
+func TestErrorUsedByCommonFiles(t *testing.T) {
+	files := map[string]bool{"cap.protocols.http.account": true, "cap.protocols.http.auth": true}
+	common := "platform.errors.common.COMMON_INTERNAL"
+	c := &Checker{
+		httpFiles: files,
+		errorUsedBy: map[string][]i18nusage.Ref{common: {
+			{ID: "cap.protocols.http.account", Count: 1},
+			{ID: "cap.protocols.http.auth", Count: 1},
+		}},
+	}
+	c.checkErrorUsedBy()
+	if len(c.errs) != 0 {
+		t.Fatalf("valid common used_by reported: %v", c.errs)
+	}
+}
+
+func TestErrorUsedByInternalFiles(t *testing.T) {
+	files := map[string]bool{"cap.protocols.http.account": true}
+	internal := "platform.errors.system.INFRA_DB_UNAVAILABLE"
+	c := &Checker{
+		httpFiles: files,
+		internalErrUsedBy: map[string][]i18nusage.Ref{internal: {
+			{ID: "cap.protocols.http.account", Count: 1},
+		}},
+	}
+	c.checkErrorUsedBy()
+	if len(c.errs) != 0 {
+		t.Fatalf("valid internal used_by reported: %v", c.errs)
+	}
 }
 
 func TestErrorEntryVariant(t *testing.T) {

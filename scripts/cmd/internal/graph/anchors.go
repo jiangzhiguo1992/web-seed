@@ -53,6 +53,7 @@ type Anchors struct {
 	EventFiles         map[string][]string
 	DispatchFiles      map[string][]string
 	ErrorFiles         map[string][]string
+	ProtocolFiles      []string
 	StepClosure        *stepclosure.Model
 }
 
@@ -203,6 +204,10 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				return nil, err
 			}
 			contractid.NormalizeHTTPDoc(doc)
+			fileID, _ := doc["id"].(string)
+			if fileID != "" {
+				a.ProtocolFiles = append(a.ProtocolFiles, fileID)
+			}
 			paths, _ := asMap(doc["paths"])
 			for _, rawOps := range paths {
 				ops, _ := asMap(rawOps)
@@ -222,7 +227,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 							resp, _ := asMap(rawResp)
 							for _, rawErr := range asList(resp["errors"]) {
 								if full, _ := rawErr.(string); full != "" {
-									a.ErrorUsedBy[full] = append(a.ErrorUsedBy[full], i18nusage.Ref{ID: cid, Count: 1})
+									a.ErrorUsedBy[full] = append(a.ErrorUsedBy[full], i18nusage.Ref{ID: fileID, Count: 1})
 								}
 							}
 						}
@@ -422,13 +427,15 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			module := strings.TrimSuffix(filepath.Base(f), filepath.Ext(f))
 			for _, raw := range asList(doc["errors"]) {
 				item, _ := asMap(raw)
-				if exposure, _ := item["exposure"].(string); exposure != "wire" {
+				id, _ := item["id"].(string)
+				if id == "" {
 					continue
 				}
-				id, _ := item["id"].(string)
-				if id != "" {
-					a.ErrorFiles[relFile] = append(a.ErrorFiles[relFile], contractid.ErrorID(module, id))
+				full := contractid.ErrorID(module, id)
+				if strings.HasPrefix(id, "COMMON_") || item["exposure"] == "internal" {
+					a.ErrorUsedBy[full] = refsFromFiles(a.ProtocolFiles)
 				}
+				a.ErrorFiles[relFile] = append(a.ErrorFiles[relFile], full)
 			}
 		}
 	}
@@ -598,6 +605,15 @@ func renderUseRefs(refs []i18nusage.Ref) string {
 	return "[ " + strings.Join(parts, ", ") + " ]"
 }
 
+// refsFromFiles 把协议文件列表转成 used_by 引用。
+func refsFromFiles(files []string) []i18nusage.Ref {
+	out := make([]i18nusage.Ref, 0, len(files))
+	for _, file := range files {
+		out = append(out, i18nusage.Ref{ID: file, Count: 1})
+	}
+	return out
+}
+
 // renderUseRefsBlock 渲染 errors[].used_by 的 block 列表。
 func renderUseRefsBlock(refs []i18nusage.Ref) []string {
 	if len(refs) == 0 {
@@ -605,16 +621,13 @@ func renderUseRefsBlock(refs []i18nusage.Ref) []string {
 	}
 	out := []string{"    used_by:"}
 	for _, ref := range refs {
-		out = append(out, "      - id: "+yamlScalar(ref.ID), fmt.Sprintf("        count: %d", ref.Count))
+		out = append(out, fmt.Sprintf("      - { id: %s, count: %d }", ref.ID, ref.Count))
 	}
 	return out
 }
 
 // syncErrorUsedBy 把 used_by 写回 errors[] 的条目，兼容 flow 与 block 两种写法。
 func syncErrorUsedBy(path, itemValue string, refs []i18nusage.Ref) (bool, error) {
-	if strings.HasPrefix(itemValue, "COMMON_") {
-		return false, nil
-	}
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return false, err
@@ -918,11 +931,8 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		}
 		for _, raw := range asList(doc["errors"]) {
 			item, _ := asMap(raw)
-			if exposure, _ := item["exposure"].(string); exposure != "wire" {
-				continue
-			}
 			id, _ := item["id"].(string)
-			if id == "" || strings.HasPrefix(id, "COMMON_") {
+			if id == "" {
 				continue
 			}
 			module := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))

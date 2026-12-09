@@ -71,12 +71,7 @@ func (c *Checker) checkErrorEntryVariant(rel string, i int, m map[string]any) {
 	exposure, _ := m["exposure"].(string)
 	switch exposure {
 	case "wire":
-		required := []string{"i18n"}
-		code, _ := m["id"].(string)
-		if !strings.HasPrefix(code, "COMMON_") {
-			required = append(required, "used_by")
-		}
-		for _, key := range required {
+		for _, key := range []string{"i18n", "used_by"} {
 			if !has(key) {
 				c.rulef("error-entry-variant", "%s: errors[%d] (%s): wire entry requires %s", rel, i, m["id"], key)
 			}
@@ -92,10 +87,8 @@ func (c *Checker) checkErrorEntryVariant(rel string, i int, m map[string]any) {
 				c.rulef("error-entry-variant", "%s: errors[%d] (%s): internal entry requires %s", rel, i, m["id"], key)
 			}
 		}
-		for _, key := range []string{"i18n", "used_by"} {
-			if has(key) {
-				c.rulef("error-entry-variant", "%s: errors[%d] (%s): internal entry must not declare %s", rel, i, m["id"], key)
-			}
+		if has("i18n") {
+			c.rulef("error-entry-variant", "%s: errors[%d] (%s): internal entry must not declare i18n", rel, i, m["id"])
 		}
 	}
 }
@@ -266,6 +259,7 @@ func (c *Checker) checkErrorFiles() {
 	c.errCodeSet = map[string]bool{}
 	c.wireErrSet = map[string]bool{}
 	c.internalErrSet = map[string]bool{}
+	c.internalErrUsedBy = map[string][]i18nusage.Ref{}
 	c.errorStatus = map[string]int{}
 	c.errorBizCode = map[string]int{}
 	c.errorUsedBy = map[string][]i18nusage.Ref{}
@@ -335,6 +329,7 @@ func (c *Checker) checkErrorFiles() {
 				}
 			case "internal":
 				c.internalErrSet[code] = true
+				c.internalErrUsedBy[fullID] = usedByRefs(m["used_by"])
 				internalErrors[fullID] = stem
 				mapsTo, _ := m["maps_to"].(string)
 				c.errorMapsTo[code] = mapsTo
@@ -420,29 +415,48 @@ func (c *Checker) checkInternalFallback(target string) {
 	}
 }
 
-// checkErrorUsedBy 校验 errors[].used_by 等于返回该错误的 HTTP operation 集合与次数，并检查可达性。
+// checkErrorUsedBy 校验 errors[].used_by 等于引用该错误的协议契约文件集合与次数，并检查可达性。
 // 在 HTTP bindings 加载后调用。
 func (c *Checker) checkErrorUsedBy() {
 	expected := map[string]map[string]int{}
-	for opID, info := range c.httpOps {
+	files := map[string]bool{}
+	for file := range c.httpFiles {
+		files[file] = true
+	}
+	for _, info := range c.httpOps {
+		if info.FileID != "" {
+			files[info.FileID] = true
+		}
 		for _, codes := range info.StatusErrors {
 			for full := range codes {
 				if expected[full] == nil {
 					expected[full] = map[string]int{}
 				}
-				expected[full][opID]++
+				expected[full][info.FileID]++
 			}
 		}
 	}
 	for full, got := range c.errorUsedBy {
-		want := refsFromCounts(expected[full])
+		_, code, ok := contractid.SplitError(full)
+		var want []i18nusage.Ref
+		if ok && strings.HasPrefix(code, "COMMON_") {
+			want = refsFromSet(files)
+		} else {
+			want = refsFromCounts(expected[full])
+		}
 		if !sameUseRefs(got, want) {
-			c.rulef("error-used-by", "%s: used_by %v must equal HTTP operations %v", full, got, want)
+			c.rulef("error-used-by", "%s: used_by %v must equal protocol files %v", full, got, want)
+		}
+	}
+	for full, got := range c.internalErrUsedBy {
+		want := refsFromSet(files)
+		if !sameUseRefs(got, want) {
+			c.rulef("error-used-by", "%s: used_by %v must equal protocol files %v", full, got, want)
 		}
 	}
 	for full := range expected {
 		if _, ok := c.errorUsedBy[full]; !ok {
-			c.rulef("error-used-by", "%s: used_by is missing but an HTTP operation returns it", full)
+			c.rulef("error-used-by", "%s: used_by is missing but a protocol file references it", full)
 		}
 	}
 	for full := range c.errorUsedBy {
@@ -471,7 +485,17 @@ func usedByRefs(raw any) []i18nusage.Ref {
 	return out
 }
 
-// refsFromCounts 把 operation → 次数转成按 id 排序的 used_by 列表。
+// refsFromSet 把文件集合转成按 id 排序的 used_by 列表。
+func refsFromSet(set map[string]bool) []i18nusage.Ref {
+	out := make([]i18nusage.Ref, 0, len(set))
+	for id := range set {
+		out = append(out, i18nusage.Ref{ID: id, Count: 1})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
+// refsFromCounts 把文件 → 次数转成按 id 排序的 used_by 列表。
 func refsFromCounts(counts map[string]int) []i18nusage.Ref {
 	out := make([]i18nusage.Ref, 0, len(counts))
 	for id, count := range counts {
