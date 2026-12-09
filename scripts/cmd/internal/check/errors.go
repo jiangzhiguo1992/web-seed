@@ -33,6 +33,9 @@ func (c *Checker) checkErrorFilePlacement(rel, stem string, doc map[string]any) 
 			c.rulef("error-file-placement", "%s: %s is only allowed in _base.yaml", rel, key)
 		}
 	}
+	if stem != "_base" && !has("module") {
+		c.rulef("schema.required", "%s: module is required", rel)
+	}
 	switch stem {
 	case "common":
 		if !has("errors") {
@@ -52,6 +55,13 @@ func (c *Checker) checkErrorFilePlacement(rel, stem string, doc map[string]any) 
 		if !has("errors") && !has("internal_errors") {
 			c.rulef("error-file-placement", "%s: domain file must declare errors and/or internal_errors", rel)
 		}
+	}
+}
+
+// checkErrorModule 校验错误文件的 module 已登记在 platform.modules。
+func (c *Checker) checkErrorModule(rel, module string, modules moduleSet) {
+	if module != "" && !modules[module] {
+		c.rulef("error-module", "%s: module %s is not in platform.modules", rel, module)
 	}
 }
 
@@ -89,7 +99,7 @@ func containsCJK(s string) bool {
 }
 
 // checkErrorI18n 校验 i18n 由错误码派生：wire 用 errors.*，internal 用 logs.*。
-func (c *Checker) checkErrorI18n(rel string, i int, m map[string]any, logs bool) {
+func (c *Checker) checkErrorI18n(rel string, i int, m map[string]any, logs bool, module string) {
 	code, _ := m["id"].(string)
 	i18n, _ := m["i18n"].(string)
 	if code == "" || i18n == "" {
@@ -101,7 +111,11 @@ func (c *Checker) checkErrorI18n(rel string, i int, m map[string]any, logs bool)
 		prefix = "logs"
 		label = "internal_errors"
 	}
-	want := "platform.i18n.strings." + prefix + "." + strings.Replace(strings.ToLower(code), "_", ".", 1)
+	rest := strings.Replace(strings.ToLower(code), "_", ".", 1)
+	if module != "" && strings.HasPrefix(rest, module+".") {
+		rest = strings.TrimPrefix(rest, module+".")
+	}
+	want := "platform.i18n.strings." + prefix + "." + module + "." + rest
 	if i18n != want {
 		c.rulef("error-i18n-derivation", "%s: %s[%d] (%s): i18n must be %s, got %s", rel, label, i, code, want, i18n)
 	}
@@ -303,6 +317,11 @@ func (c *Checker) checkErrorFiles() {
 	c.errorBizCode = map[string]int{}
 	c.errorUsedBy = map[string][]string{}
 	c.errorMapsTo = map[string]string{}
+	modules, err := loadModuleNames(c.root)
+	if err != nil {
+		c.rulef("error-module", "contracts/platform/registry/modules.yaml: %v", err)
+		modules = moduleSet{}
+	}
 	catalog, i18nLocales, err := loadI18nCatalog(c.root)
 	if err != nil {
 		c.rulef("error-i18n-catalog", "contracts/platform/i18n/i18n.yaml: %v", err)
@@ -336,6 +355,8 @@ func (c *Checker) checkErrorFiles() {
 		if stem == "_base" {
 			continue
 		}
+		module, _ := doc["module"].(string)
+		c.checkErrorModule(rel, module, modules)
 		fileSet[stem] = true
 		wireErrors := asList(doc["errors"])
 		internalErrors := asList(doc["internal_errors"])
@@ -375,7 +396,7 @@ func (c *Checker) checkErrorFiles() {
 					c.rulef("error-naming", "%s: errors[%d] (%s): common error code must start with %s", rel, i, code, commonPrefix)
 				}
 				c.checkErrorEntryText(rel, "errors", i, m)
-				c.checkErrorI18n(rel, i, m, false)
+				c.checkErrorI18n(rel, i, m, false, module)
 				c.checkErrorI18nCatalog(rel, i, m, catalog, i18nLocales, false)
 				bizCode, hasBiz := toInt(m["biz_code"])
 				if !hasBiz {
@@ -416,7 +437,7 @@ func (c *Checker) checkErrorFiles() {
 			mapsTo, _ := m["maps_to"].(string)
 			c.errorMapsTo[code] = mapsTo
 			c.checkErrorEntryText(rel, "internal_errors", i, m)
-			c.checkErrorI18n(rel, i, m, true)
+			c.checkErrorI18n(rel, i, m, true, module)
 			c.checkErrorI18nCatalog(rel, i, m, catalog, i18nLocales, true)
 		}
 	}

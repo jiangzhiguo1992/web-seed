@@ -57,7 +57,7 @@ platform/
 | `observability/metrics.yaml` | 指标名与标签 | tested（`metric-shape`） |
 | `observability/tracing.yaml` | 追踪传播、采样与 span 词汇 | tested（`tracing-refs`） |
 | `observability/slo.yaml` | SLO、错误预算与告警 | tested（`slo-refs`） |
-| `i18n/i18n.yaml` | locale、文案目录与展示格式 | generated+tested（`i18n-refs` / `i18n-catalog` / `i18n-used-by` / `i18n-formats`） |
+| `i18n/i18n.yaml` | locale、文案目录与展示格式 | generated+tested（`i18n-refs` / `i18n-namespace` / `i18n-catalog` / `i18n-used-by` / `i18n-formats`） |
 | `architecture/go_arch.yaml` | Go 分层与模块边界 | tested（`architecture-refs`） |
 | `architecture/web_deps.json` | 前端依赖方向 | tested |
 | `quality/quality.yaml` | 覆盖率门槛、必测路径、CI jobs 与 gates | tested（`quality-refs` / `quality-ci`） |
@@ -72,12 +72,12 @@ platform/
 | 维度 | 载体 |
 |---|---|
 | 身份 | `platform.errors.<CODE>` |
-| 归属 | 一个域一个文件；文件 stem = 域 = code 前缀 = i18n 命名空间 = biz_code 区间 |
+| 归属 | 一个域一个文件；文件 stem = 域 = code 前缀 = biz_code 区间；`module` 决定 i18n 第二前缀 |
 | 暴露 | 同一文件内的 `errors` 与 `internal_errors` 两个列表 |
 | 传输映射 | `errors[]` 的 `status / biz_code`；`internal_errors[]` 的 `maps_to` |
 | 呈现 | `feature.pages` 的 action step（`show / sources`） |
 
-- `errors[]` 是协议可见错误：必须能映射到 HTTP status + biz_code + i18n；`used_by` 由 `make gen-graph` 写回返回它的 HTTP operation。
+- `errors[]` 是协议可见错误：必须能映射到 HTTP status + biz_code + i18n；`module` 必须在 `platform.modules` 中登记；`used_by` 由 `make gen-graph` 写回返回它的 HTTP operation。
 - `internal_errors[]` 是仅后端错误：没有 status/biz_code，必须有 `log_level`、`i18n`（`platform.i18n.strings.logs.*`）与 `maps_to`；禁止被 operation / flow / page / scenario 引用。
 - `maps_to` 只能指向 `COMMON_*`；业务错误翻译（唯一约束冲突 → 域错误）必须发生在 service 层。
 - 未声明的内部错误统一走 `_base.internal_fallback`。
@@ -87,12 +87,12 @@ platform/
 
 ### 2.1 i18n 模型
 
-- `platform/i18n/i18n.yaml` 是用户可见文案的单一源：`strings[].id` 是代码唯一引用键，`texts[]` 按 locale 保存文案，`params[]` 声明 `{param}` 占位符、`_types.basics.*` 类型与默认格式。
+- `platform/i18n/i18n.yaml` 是用户可见文案的单一源：`strings[].id` 是代码唯一引用键，形状为 `<namespace>.<module>.<business>`；第一段必须在 `namespaces`，第二段必须在 `platform.modules.modules[].name`；`texts[]` 按 locale 保存文案，`params[]` 声明 `{param}` 占位符、`kind` 与默认 `format`。
 - `locales` 是完整集合：每个 locale 都必须有全部文案和格式；`default_locale` 与 `fallback` 必须在 `locales`，且 `project.defaults.locale` 必须等于 `default_locale`。
 - `errors.*` 与 `logs.*` 都进入 `strings`：`platform.errors` 只保留 code/status/biz_code 与 `i18n` 引用，不写 `message`；wire 文案覆盖全部 locale，`logs.*` 只服务日志。
 - `strings[].used_by` 由 `make gen-i18n-usage` 扫描 `contracts/` 中的 `platform.i18n.strings.*` 引用写回，记录契约文件 ID 与引用次数；`min_items=1`，禁止孤儿文案。
-- `formats` 是命名注册表：每项 `name` + `kind` + `locales`。`kind: date/time/datetime` 用 `pattern`（封闭 token）；`kind: number` 用 `style/min_fraction_digits/max_fraction_digits/rounding/use_grouping/sign`。当前预置 `date/date_long/time/time_seconds/datetime/datetime_seconds` 与 `integer/integer_rounded/decimal_2/decimal_2_optional/decimal_5`。
-- `params[].type` 必须写全限定 `_types.basics.*`：`string/boolean` 不声明 format；`integer/float/decimal` 必须引用 `kind: number` 的格式；`datetime` 必须引用 `kind: date/time/datetime` 的格式。`timestamp.*` 是存储/传输类型，不进入 i18n；`_types.basics.date` 不存在。
+- `formats` 是命名注册表：每项 `name` + `kind` + `locales`。`kind: date/time/datetime` 用 `pattern`（封闭 token）；`kind: integer/decimal/number/percent` 用 `style/min_fraction_digits/max_fraction_digits/rounding/use_grouping/sign`；`kind: string/boolean` 不写规则字段。`kind` 的允许值与 `params[].kind` 共用同一枚举。当前预置 `date/date_long/time/time_seconds/datetime/datetime_seconds` 与 `integer/integer_rounded/decimal_2/decimal_2_optional/decimal_5/number/percent`。
+- `params[].kind` 与 `formats[].kind` 使用同一枚举：`string/boolean` 不声明 format；`integer/decimal/number/percent` 必须引用同 kind 的数字格式；`date/time/datetime` 必须引用同 kind 的时间格式。`timestamp.*` 是存储/传输类型，不进入 i18n。
 - 调用约定：`t(id, params?, formats?)`，`formats` 只能选 `formats` 注册的格式名；代码不得写用户可见字面量，也不得按 locale 分支。
 
 ## 3. 硬规则

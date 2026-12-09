@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
 )
 
@@ -134,19 +133,36 @@ func (c *Checker) checkI18nFormats(rel string, doc map[string]any, locales map[s
 						c.rulef("i18n-formats", "%s: formats[%d] (%s) locale %s must not declare %s for kind %s", rel, i, name, locale, field, kind)
 					}
 				}
-			case "number":
+			case "integer", "decimal", "number", "percent":
 				if _, ok := spec["pattern"]; ok {
-					c.rulef("i18n-formats", "%s: formats[%d] (%s) locale %s must not declare pattern for kind number", rel, i, name, locale)
+					c.rulef("i18n-formats", "%s: formats[%d] (%s) locale %s must not declare pattern for kind %s", rel, i, name, locale, kind)
 				}
 				for _, field := range []string{"style", "min_fraction_digits", "max_fraction_digits", "rounding"} {
 					if _, ok := spec[field]; !ok {
-						c.rulef("i18n-formats", "%s: formats[%d] (%s) locale %s requires %s for kind number", rel, i, name, locale, field)
+						c.rulef("i18n-formats", "%s: formats[%d] (%s) locale %s requires %s for kind %s", rel, i, name, locale, field, kind)
 					}
 				}
 				min, okMin := toInt(spec["min_fraction_digits"])
 				max, okMax := toInt(spec["max_fraction_digits"])
 				if okMin && okMax && min > max {
 					c.rulef("i18n-formats", "%s: formats[%d] (%s) locale %s min_fraction_digits %d must be <= max_fraction_digits %d", rel, i, name, locale, min, max)
+				}
+				style, _ := spec["style"].(string)
+				if kind == "percent" {
+					if style != "percent" {
+						c.rulef("i18n-formats", "%s: formats[%d] (%s) locale %s must use style percent for kind percent", rel, i, name, locale)
+					}
+				} else if style != "decimal" {
+					c.rulef("i18n-formats", "%s: formats[%d] (%s) locale %s must use style decimal for kind %s", rel, i, name, locale, kind)
+				}
+				if kind == "integer" && okMin && okMax && (min != 0 || max != 0) {
+					c.rulef("i18n-formats", "%s: formats[%d] (%s) locale %s must use min=max_fraction_digits=0 for kind integer", rel, i, name, locale)
+				}
+			case "string", "boolean":
+				for _, field := range []string{"pattern", "style", "min_fraction_digits", "max_fraction_digits", "rounding", "use_grouping", "sign"} {
+					if _, ok := spec[field]; ok {
+						c.rulef("i18n-formats", "%s: formats[%d] (%s) locale %s must not declare %s for kind %s", rel, i, name, locale, field, kind)
+					}
 				}
 			}
 		}
@@ -156,6 +172,17 @@ func (c *Checker) checkI18nFormats(rel string, doc map[string]any, locales map[s
 
 // checkI18nStrings 校验文案目录：id、locale 覆盖、占位符、类型与格式一致性。
 func (c *Checker) checkI18nStrings(rel string, doc map[string]any, locales map[string]bool, formatKinds map[string]string) {
+	namespaces := map[string]bool{}
+	for _, raw := range asList(doc["namespaces"]) {
+		if name, _ := raw.(string); name != "" {
+			namespaces[name] = true
+		}
+	}
+	modules, err := loadModuleNames(c.root)
+	if err != nil {
+		c.rulef("i18n-namespace", "%s: load platform.modules: %v", rel, err)
+		modules = moduleSet{}
+	}
 	seen := map[string]bool{}
 	for i, raw := range asList(doc["strings"]) {
 		item, _ := asMap(raw)
@@ -168,6 +195,17 @@ func (c *Checker) checkI18nStrings(rel string, doc map[string]any, locales map[s
 			c.rulef("i18n-catalog", "%s: duplicate string id %s", rel, id)
 		}
 		seen[id] = true
+		parts := strings.Split(id, ".")
+		if len(parts) < 3 {
+			c.rulef("i18n-namespace", "%s: string %s must be <namespace>.<module>.<business>", rel, id)
+		} else {
+			if !namespaces[parts[0]] {
+				c.rulef("i18n-namespace", "%s: string %s namespace %s is not in namespaces", rel, id, parts[0])
+			}
+			if !modules[parts[1]] {
+				c.rulef("i18n-namespace", "%s: string %s module %s is not in platform.modules", rel, id, parts[1])
+			}
+		}
 		params := map[string]bool{}
 		for j, rawParam := range asList(item["params"]) {
 			param, _ := asMap(rawParam)
@@ -180,37 +218,25 @@ func (c *Checker) checkI18nStrings(rel string, doc map[string]any, locales map[s
 				c.rulef("i18n-catalog", "%s: string %s duplicate param %s", rel, id, name)
 			}
 			params[name] = true
-			typ, _ := param["type"].(string)
+			kind, _ := param["kind"].(string)
 			format, _ := param["format"].(string)
-			family, ok := i18nDisplayFamily(typ)
-			if !ok {
-				c.rulef("i18n-catalog", "%s: string %s param %s type %s is not a supported _types.basics display type", rel, id, name, typ)
-				continue
-			}
-			if family == "string" || family == "boolean" {
+			if kind == "string" || kind == "boolean" {
 				if format != "" {
-					c.rulef("i18n-catalog", "%s: string %s %s param %s must not declare format %s", rel, id, family, name, format)
+					c.rulef("i18n-catalog", "%s: string %s %s param %s must not declare format %s", rel, id, kind, name, format)
 				}
 				continue
 			}
 			if format == "" {
-				c.rulef("i18n-catalog", "%s: string %s %s param %s requires format", rel, id, family, name)
+				c.rulef("i18n-catalog", "%s: string %s %s param %s requires a format of kind %s", rel, id, kind, name, kind)
 				continue
 			}
-			kind, ok := formatKinds[format]
+			formatKind, ok := formatKinds[format]
 			if !ok {
 				c.rulef("i18n-catalog", "%s: string %s param %s format %s is not in formats", rel, id, name, format)
 				continue
 			}
-			switch family {
-			case "integer", "float", "decimal":
-				if kind != "number" {
-					c.rulef("i18n-catalog", "%s: string %s %s param %s must use a number format, got %s (%s)", rel, id, family, name, format, kind)
-				}
-			case "datetime":
-				if kind != "date" && kind != "time" && kind != "datetime" {
-					c.rulef("i18n-catalog", "%s: string %s datetime param %s must use a date/time/datetime format, got %s (%s)", rel, id, name, format, kind)
-				}
+			if formatKind != kind {
+				c.rulef("i18n-catalog", "%s: string %s %s param %s requires a format of kind %s, got %s (%s)", rel, id, kind, name, kind, format, formatKind)
 			}
 		}
 
@@ -271,22 +297,6 @@ func (c *Checker) checkI18nUsedBy(rel string) {
 	}
 	for _, line := range drift {
 		c.rulef("i18n-used-by", "%s: %s", rel, line)
-	}
-}
-
-// i18nDisplayFamily 把 _types.basics.* 引用收敛成展示类型族；
-// timestamp.* 是存储/传输类型，不进入 i18n，避免秒/毫秒单位歧义。
-func i18nDisplayFamily(typ string) (string, bool) {
-	class, name, ok := contractspec.SplitTypeRef(typ)
-	if !ok || class != contractspec.TypeClassBasics {
-		return "", false
-	}
-	family, _, _ := splitBasicsName(name)
-	switch family {
-	case "string", "boolean", "integer", "float", "decimal", "datetime":
-		return family, true
-	default:
-		return family, false
 	}
 }
 

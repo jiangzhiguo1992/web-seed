@@ -14,21 +14,25 @@ fields:
     required: true
     const: platform.i18n
     description: "契约 ID"
+
   - name: summary
     type: _types.basics.string
     required: true
     description: "一句话说明"
+
   - name: schema_version
     type: _types.basics.integer.32
     required: true
     const: 1
     description: "格式版本"
+
   - name: stability
     type: _types.basics.string
     required: true
     enum: [ draft, stable, deprecated ]
     default: draft
     description: "稳定度"
+
   - name: do_not
     type: _types.structures.set<_types.basics.string>
     required: true
@@ -55,6 +59,14 @@ fields:
     pattern: ^[a-z]{2}(-[A-Z]{2})?$
     description: "缺失 key 的回退 locale"
 
+  - name: namespaces
+    type: _types.structures.list<_types.basics.string>
+    required: true
+    unique: true
+    min_items: 1
+    pattern: ^[a-z][a-z0-9_]*$
+    description: "strings.id 第一前缀白名单"
+
   - name: formats
     type: _types.structures.list<_types.structures.object>
     required: true
@@ -62,7 +74,7 @@ fields:
     description: "命名格式注册表；params[].format 引用 name"
     item_fields:
       - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "格式名；params[].format 引用" }
-      - { name: kind, type: _types.basics.string, required: true, enum: [ date, time, datetime, number ], description: "格式种类" }
+      - { name: kind, type: _types.basics.string, required: true, enum: [ string, boolean, integer, decimal, number, percent, date, time, datetime ], description: "格式种类" }
       - name: locales
         type: _types.structures.map<_types.structures.object>
         required: true
@@ -82,7 +94,7 @@ fields:
     min_items: 1
     description: "文案目录；代码只引用 id，不写字面量"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$', description: "文案 key；错误文案用 errors.*，内部日志用 logs.*" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){2,}$', description: "文案 key；错误文案用 errors.*，内部日志用 logs.*" }
       - name: texts
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -97,8 +109,8 @@ fields:
         description: "占位符参数；为空表示无参数"
         item_fields:
           - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "占位符名；text 中用 {name}" }
-          - { name: type, type: _types.basics.string, required: true, pattern: '^_types\.basics\.[a-z][a-z0-9_.]*$', description: "值类型；必须写全限定 _types 路径" }
-          - { name: format, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "默认格式名；必须在 formats 中；省略时按类型族选择" }
+          - { name: kind, type: _types.basics.string, required: true, enum: [ string, boolean, integer, decimal, number, percent, date, time, datetime ], description: "展示类型；必须与 formats[].kind 枚举一致" }
+          - { name: format, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "默认格式名；string/boolean 省略，其他 kind 必须引用同 kind 的格式" }
       - name: used_by
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -112,6 +124,7 @@ fields:
 
 rules:
   - { id: i18n-refs, text: "default_locale/fallback 必须在 locales；project.defaults.locale 必须等于 default_locale；project.defaults.locales 与 locales 集合一致；apps/web/admin/src/shared/locales/<locale>.json 必须存在", implemented_by: [ i18n-refs ] }
-  - { id: i18n-catalog, text: "strings[].id 全局唯一；texts 必须覆盖 locales，locale 不重复且不越界，text 非空；每条 text 的 {param} 集合必须等于 params[].name 集合；params[].type 必须是 _types.basics.* 展示族（string/boolean/integer/float/decimal/datetime）；string/boolean 不得声明 format；integer/float/decimal 必须引用 kind=number 的格式；datetime 必须引用 kind=date/time/datetime 的格式", implemented_by: [ i18n-catalog ] }
+  - { id: i18n-namespace, text: "strings[].id 至少三段；第一段必须在 namespaces，第二段必须在 platform.modules.modules[].name；剩余为业务命名", implemented_by: [ i18n-namespace ] }
+  - { id: i18n-catalog, text: "strings[].id 全局唯一；texts 必须覆盖 locales，locale 不重复且不越界，text 非空；每条 text 的 {param} 集合必须等于 params[].name 集合；params[].kind 必须与 formats[].kind 的枚举一致；string/boolean 不得声明 format；其他 kind 必须引用同 kind 的格式", implemented_by: [ i18n-catalog ] }
   - { id: i18n-used-by, text: "strings[].used_by 必须等于 contracts 目录内引用 platform.i18n.strings.<id> 的契约文件 ID 与次数；min_items=1；由 gen-i18n-usage 写入", implemented_by: [ i18n-used-by ] }
   - { id: i18n-formats, text: "formats[].name 全局唯一；locales 必须覆盖 locales；date/time/datetime 必须有 pattern 且只能使用声明的 token，不得声明 number 字段；number 必须声明 style/min_fraction_digits/max_fraction_digits/rounding，不得声明 pattern，且 min_fraction_digits 必须小于等于 max_fraction_digits", implemented_by: [ i18n-formats ] }

@@ -8,13 +8,12 @@ import (
 
 type moduleSet map[string]bool
 
-// checkModules 加载 contracts/platform/registry/modules.yaml，并校验所有契约的 owner_module。
-func (c *Checker) checkModules() moduleSet {
-	path := filepath.Join(c.root, "contracts/platform/registry/modules.yaml")
+// loadModuleNames 读取 platform.modules 的模块名集合。
+func loadModuleNames(root string) (moduleSet, error) {
+	path := filepath.Join(root, "contracts/platform/registry/modules.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
-		c.rulef("schema.load", "%s: %v", relPath(c.root, path), err)
-		return nil
+		return nil, err
 	}
 	modules := moduleSet{}
 	for _, raw := range asList(doc["modules"]) {
@@ -22,6 +21,17 @@ func (c *Checker) checkModules() moduleSet {
 		if name, _ := item["name"].(string); name != "" {
 			modules[name] = true
 		}
+	}
+	return modules, nil
+}
+
+// checkModules 加载 contracts/platform/registry/modules.yaml，并校验所有契约的 owner_module。
+func (c *Checker) checkModules() moduleSet {
+	modules, err := loadModuleNames(c.root)
+	if err != nil {
+		path := filepath.Join(c.root, "contracts/platform/registry/modules.yaml")
+		c.rulef("schema.load", "%s: %v", relPath(c.root, path), err)
+		return nil
 	}
 	if len(modules) == 0 {
 		return modules

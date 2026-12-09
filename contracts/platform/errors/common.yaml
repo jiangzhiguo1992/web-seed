@@ -5,6 +5,9 @@ schema_version: 1
 stability: draft
 do_not:
   - "通用错误码不绑定具体业务域"
+
+module: common
+
 errors:
   - { id: COMMON_BAD_REQUEST, biz_code: 1001, status: 400, retryable: false, i18n: platform.i18n.strings.errors.common.bad_request, used_by: [] }
   - { id: COMMON_UNAUTHORIZED, biz_code: 1002, status: 401, retryable: false, i18n: platform.i18n.strings.errors.common.unauthorized, used_by: [] }

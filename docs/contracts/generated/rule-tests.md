@@ -247,6 +247,7 @@
 | platform.environments | env-consumers | env-consumers | 2 | 0 | 0 |
 | platform.environments | environment-shape | environment-shape | 1 | 0 | 0 |
 | platform.errors | error-file-placement | error-file-placement | 1 | 0 | 0 |
+| platform.errors | error-module | error-module | 1 | 0 | 0 |
 | platform.errors | error-domain-file | error-domain-file | 2 | 0 | 0 |
 | platform.errors | error-naming | error-naming | 2 | 0 | 0 |
 | platform.errors | error-i18n-derivation | error-i18n-derivation | 1 | 0 | 0 |
@@ -258,10 +259,11 @@
 | platform.errors | error-exposure | error-exposure | 2 | 0 | 0 |
 | platform.errors | error-maps-to | error-maps-to | 2 | 0 | 0 |
 | platform.http_conventions | http-security-headers | http-security-headers | 1 | 0 | 0 |
-| platform.i18n | i18n-refs | i18n-refs | 3 | 0 | 0 |
-| platform.i18n | i18n-catalog | i18n-catalog | 1 | 0 | 0 |
-| platform.i18n | i18n-used-by | i18n-used-by | 1 | 0 | 0 |
-| platform.i18n | i18n-formats | i18n-formats | 1 | 0 | 0 |
+| platform.i18n | i18n-refs | i18n-refs | 3 | 1 | 0 |
+| platform.i18n | i18n-namespace | i18n-namespace | 1 | 1 | 0 |
+| platform.i18n | i18n-catalog | i18n-catalog | 0 | 1 | 0 |
+| platform.i18n | i18n-used-by | i18n-used-by | 1 | 1 | 0 |
+| platform.i18n | i18n-formats | i18n-formats | 1 | 1 | 0 |
 | platform.observability.log_fields | log-field-refs | log-field-refs | 1 | 0 | 0 |
 | platform.observability.metrics | metric-shape | metric-shape | 1 | 0 | 0 |
 | platform.observability.slo | slo-refs | slo-refs | 1 | 0 | 0 |

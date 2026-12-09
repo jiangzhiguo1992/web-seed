@@ -30,12 +30,12 @@ func TestErrorFilePlacement(t *testing.T) {
 		})
 	}
 	c := &Checker{}
-	c.checkErrorFilePlacement("token.yaml", "token", map[string]any{"errors": []any{}})
+	c.checkErrorFilePlacement("token.yaml", "token", map[string]any{"module": "auth", "errors": []any{}})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid domain file reported: %v", c.errs)
 	}
 	c = &Checker{}
-	c.checkErrorFilePlacement("infra.yaml", "infra", map[string]any{"internal_errors": []any{}})
+	c.checkErrorFilePlacement("infra.yaml", "infra", map[string]any{"module": "system", "internal_errors": []any{}})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid infra file reported: %v", c.errs)
 	}
@@ -156,17 +156,23 @@ func TestErrorI18nDerivation(t *testing.T) {
 	c := &Checker{}
 	c.checkErrorI18n("token.yaml", 0, map[string]any{
 		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.errors.auth.wrong",
-	}, false)
+	}, false, "auth")
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[error-i18n-derivation]") || !strings.Contains(got, "platform.i18n.strings.errors.auth.token_invalid") {
 		t.Fatalf("i18n mismatch not reported: %v", c.errs)
 	}
 	c.errs = nil
 	c.checkErrorI18n("token.yaml", 0, map[string]any{
 		"id": "AUTH_TOKEN_INVALID", "i18n": "platform.i18n.strings.errors.auth.token_invalid",
-	}, false)
+	}, false, "auth")
 	if len(c.errs) != 0 {
 		t.Fatalf("valid i18n reported: %v", c.errs)
 	}
+}
+
+func TestErrorModule(t *testing.T) {
+	c := &Checker{}
+	c.checkErrorModule("token.yaml", "ghost", moduleSet{"account": true})
+	mustContainRule(t, c.errs, "error-module")
 }
 
 func TestErrorEntryNoCJK(t *testing.T) {

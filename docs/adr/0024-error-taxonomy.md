@@ -31,7 +31,7 @@
 | 维度 | 载体 |
 |---|---|
 | 身份 | `platform.errors.<CODE>`，全局唯一，不编码文件位置 |
-| 归属 | 一个域一个文件；文件 stem = 域 = code 前缀 = i18n 命名空间 = biz_code 区间 |
+| 归属 | 一个域一个文件；文件 stem = 域 = code 前缀 = biz_code 区间；`module` 决定 i18n 第二前缀 |
 | 暴露 | 同一文件内的 `errors`（协议可见）与 `internal_errors`（仅后端）两个列表 |
 | 传输映射 | `errors[]` 的 `status / biz_code`；`internal_errors[]` 的 `maps_to` |
 | 呈现 | `feature.pages` 的 action step：`show / sources` |

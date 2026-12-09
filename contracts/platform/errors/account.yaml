@@ -5,6 +5,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "账号错误与认证错误分开，不要把认证失败塞进 ACCOUNT_*"
+module: account
 
 errors:
   - { id: ACCOUNT_NOT_FOUND, biz_code: 2001, status: 404, retryable: false, i18n: platform.i18n.strings.errors.account.not_found, used_by: [ "cap.protocols.http.account.paths./admin/{id}.delete", "cap.protocols.http.account.paths./admin/{id}.get", "cap.protocols.http.account.paths./admin/{id}.patch", "cap.protocols.http.account.paths./admin/{id}/activate.post", "cap.protocols.http.account.paths./admin/{id}/suspend.post" ] }

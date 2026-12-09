@@ -47,6 +47,7 @@ module_dependencies:
   audit: [ platform, generated ]
   notification: [ platform, generated ]
   system: [ platform, generated ]
+  common: [ platform, generated ]
 
 forbidden_imports:
   - { path: "net/http", in: [ modules ], reason: "模块不得感知 HTTP" }

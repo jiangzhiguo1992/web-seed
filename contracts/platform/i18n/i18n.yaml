@@ -11,12 +11,16 @@ do_not:
   - "strings[].used_by 由 gen-i18n-usage 写入；禁止手改"
   - "formats 只声明展示格式；币种默认值归 project.defaults.currency"
   - "调用方只能选择 formats 注册的格式名；不得在代码里写日期/数字 pattern"
+  - "strings.id 必须是 <namespace>.<module>.<business>；module 取自 platform.modules"
+  - "params[].kind 与 formats[].kind 使用同一枚举"
 
 default_locale: zh-CN
 
 locales: [ zh-CN, en ]
 
 fallback: zh-CN
+
+namespaces: [ errors, logs, ui, validation ]
 
 formats:
   - name: date
@@ -56,34 +60,46 @@ formats:
       en: { pattern: "MM/DD/YYYY h:mm:ss A" }
 
   - name: integer
-    kind: number
+    kind: integer
     locales:
       zh-CN: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: trunc, use_grouping: true, sign: auto }
       en: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: trunc, use_grouping: true, sign: auto }
 
   - name: integer_rounded
-    kind: number
+    kind: integer
     locales:
       zh-CN: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: half_up, use_grouping: true, sign: auto }
       en: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: half_up, use_grouping: true, sign: auto }
 
   - name: decimal_2
-    kind: number
+    kind: decimal
     locales:
       zh-CN: { style: decimal, min_fraction_digits: 2, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
       en: { style: decimal, min_fraction_digits: 2, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
 
   - name: decimal_2_optional
-    kind: number
+    kind: decimal
     locales:
       zh-CN: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
       en: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
 
   - name: decimal_5
-    kind: number
+    kind: decimal
     locales:
       zh-CN: { style: decimal, min_fraction_digits: 5, max_fraction_digits: 5, rounding: half_up, use_grouping: true, sign: auto }
       en: { style: decimal, min_fraction_digits: 5, max_fraction_digits: 5, rounding: half_up, use_grouping: true, sign: auto }
+
+  - name: number
+    kind: number
+    locales:
+      zh-CN: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
+      en: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
+
+  - name: percent
+    kind: percent
+    locales:
+      zh-CN: { style: percent, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
+      en: { style: percent, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
 
 strings:
   - id: errors.account.already_deleted
@@ -135,35 +151,35 @@ strings:
     used_by:
       - { id: platform.errors.account, count: 1 }
 
-  - id: errors.attachment.illegal_transition
+  - id: errors.common.attachment.illegal_transition
     texts:
       - { locale: zh-CN, text: "当前状态不允许该操作" }
       - { locale: en, text: "Operation not allowed in current state" }
     used_by:
       - { id: platform.errors.attachment, count: 1 }
 
-  - id: errors.attachment.invalid
+  - id: errors.common.attachment.invalid
     texts:
       - { locale: zh-CN, text: "附件字段不合法" }
       - { locale: en, text: "Invalid attachment field" }
     used_by:
       - { id: platform.errors.attachment, count: 1 }
 
-  - id: errors.attachment.not_found
+  - id: errors.common.attachment.not_found
     texts:
       - { locale: zh-CN, text: "附件不存在" }
       - { locale: en, text: "Attachment not found" }
     used_by:
       - { id: platform.errors.attachment, count: 1 }
 
-  - id: errors.attachment.object_key_taken
+  - id: errors.common.attachment.object_key_taken
     texts:
       - { locale: zh-CN, text: "对象 key 已被占用" }
       - { locale: en, text: "Object key already in use" }
     used_by:
       - { id: platform.errors.attachment, count: 1 }
 
-  - id: errors.attachment.owner_invalid
+  - id: errors.common.attachment.owner_invalid
     texts:
       - { locale: zh-CN, text: "附件所有者不存在或不可用" }
       - { locale: en, text: "Attachment owner not found or unavailable" }
@@ -366,49 +382,49 @@ strings:
     used_by:
       - { id: platform.errors.common, count: 1 }
 
-  - id: errors.dictionary.code_taken
+  - id: errors.common.dictionary.code_taken
     texts:
       - { locale: zh-CN, text: "字典编码已被使用" }
       - { locale: en, text: "Dictionary code already in use" }
     used_by:
       - { id: platform.errors.dictionary, count: 1 }
 
-  - id: errors.dictionary.has_children
+  - id: errors.common.dictionary.has_children
     texts:
       - { locale: zh-CN, text: "字典存在子节点，不能删除" }
       - { locale: en, text: "Dictionary has children and cannot be deleted" }
     used_by:
       - { id: platform.errors.dictionary, count: 1 }
 
-  - id: errors.dictionary.illegal_transition
+  - id: errors.common.dictionary.illegal_transition
     texts:
       - { locale: zh-CN, text: "当前状态不允许该操作" }
       - { locale: en, text: "Operation not allowed in current state" }
     used_by:
       - { id: platform.errors.dictionary, count: 1 }
 
-  - id: errors.dictionary.invalid
+  - id: errors.common.dictionary.invalid
     texts:
       - { locale: zh-CN, text: "字典字段不合法" }
       - { locale: en, text: "Invalid dictionary field" }
     used_by:
       - { id: platform.errors.dictionary, count: 1 }
 
-  - id: errors.dictionary.not_found
+  - id: errors.common.dictionary.not_found
     texts:
       - { locale: zh-CN, text: "字典不存在" }
       - { locale: en, text: "Dictionary not found" }
     used_by:
       - { id: platform.errors.dictionary, count: 1 }
 
-  - id: errors.dictionary.parent_invalid
+  - id: errors.common.dictionary.parent_invalid
     texts:
       - { locale: zh-CN, text: "父节点不存在或不可用" }
       - { locale: en, text: "Parent dictionary not found or unavailable" }
     used_by:
       - { id: platform.errors.dictionary, count: 1 }
 
-  - id: errors.unit.not_found
+  - id: errors.common.unit.not_found
     texts:
       - { locale: zh-CN, text: "计量单位不存在" }
       - { locale: en, text: "Unit not found" }
@@ -422,14 +438,14 @@ strings:
     used_by:
       - { id: platform.errors.account, count: 1 }
 
-  - id: logs.infra.db_not_configured
+  - id: logs.system.infra.db_not_configured
     texts:
       - { locale: zh-CN, text: "数据库未配置" }
       - { locale: en, text: "Database is not configured" }
     used_by:
       - { id: platform.errors.infra, count: 1 }
 
-  - id: logs.infra.db_unavailable
+  - id: logs.system.infra.db_unavailable
     texts:
       - { locale: zh-CN, text: "数据库不可用" }
       - { locale: en, text: "Database is unavailable" }

@@ -5,6 +5,9 @@ schema_version: 1
 stability: draft
 do_not:
   - "基础设施错误只进 internal_errors；不得由 operation/flow/page/scenario 引用"
+
+module: system
+
 internal_errors:
-  - { id: INFRA_DB_NOT_CONFIGURED, retryable: true, log_level: error, i18n: platform.i18n.strings.logs.infra.db_not_configured, maps_to: platform.errors.COMMON_UNAVAILABLE }
-  - { id: INFRA_DB_UNAVAILABLE, retryable: true, log_level: error, i18n: platform.i18n.strings.logs.infra.db_unavailable, maps_to: platform.errors.COMMON_UNAVAILABLE }
+  - { id: INFRA_DB_NOT_CONFIGURED, retryable: true, log_level: error, i18n: platform.i18n.strings.logs.system.infra.db_not_configured, maps_to: platform.errors.COMMON_UNAVAILABLE }
+  - { id: INFRA_DB_UNAVAILABLE, retryable: true, log_level: error, i18n: platform.i18n.strings.logs.system.infra.db_unavailable, maps_to: platform.errors.COMMON_UNAVAILABLE }

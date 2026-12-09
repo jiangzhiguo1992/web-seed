@@ -7,6 +7,9 @@ do_not:
   - "认证错误码不要暴露账号是否存在"
   - "验证码错误不要暴露验证码内容或目标原文"
   - "令牌错误不要暴露令牌原文或 hash"
+
+module: auth
+
 errors:
   - { id: AUTH_INVALID_CREDENTIALS, biz_code: 3001, status: 401, retryable: false, i18n: platform.i18n.strings.errors.auth.invalid_credentials, used_by: [ cap.protocols.http.auth.paths./bind/password.post, cap.protocols.http.auth.paths./login.post ] }
   - { id: AUTH_LOCKED, biz_code: 3002, status: 423, retryable: true, i18n: platform.i18n.strings.errors.auth.locked, used_by: [ cap.protocols.http.auth.paths./login.post ] }

@@ -43,18 +43,18 @@
 | `platform.errors.AUTH_VERIFICATION_TARGET_INVALID` | 4004 | 422 | false | `errors.auth.verification_target_invalid` | 验证目标格式不合法 |
 | `platform.errors.AUTH_TOKEN_INVALID` | 5001 | 401 | false | `errors.auth.token_invalid` | 令牌无效 |
 | `platform.errors.AUTH_TOKEN_EXPIRED` | 5002 | 401 | true | `errors.auth.token_expired` | 令牌已过期 |
-| `platform.errors.DICTIONARY_NOT_FOUND` | 7001 | 404 | false | `errors.dictionary.not_found` | 字典不存在 |
-| `platform.errors.DICTIONARY_CODE_TAKEN` | 7002 | 409 | false | `errors.dictionary.code_taken` | 字典编码已被使用 |
-| `platform.errors.DICTIONARY_INVALID` | 7003 | 422 | false | `errors.dictionary.invalid` | 字典字段不合法 |
-| `platform.errors.DICTIONARY_PARENT_INVALID` | 7004 | 422 | false | `errors.dictionary.parent_invalid` | 父节点不存在或不可用 |
-| `platform.errors.DICTIONARY_ILLEGAL_TRANSITION` | 7005 | 409 | false | `errors.dictionary.illegal_transition` | 当前状态不允许该操作 |
-| `platform.errors.DICTIONARY_HAS_CHILDREN` | 7006 | 409 | false | `errors.dictionary.has_children` | 字典存在子节点，不能删除 |
-| `platform.errors.ATTACHMENT_NOT_FOUND` | 8001 | 404 | false | `errors.attachment.not_found` | 附件不存在 |
-| `platform.errors.ATTACHMENT_OBJECT_KEY_TAKEN` | 8002 | 409 | false | `errors.attachment.object_key_taken` | 对象 key 已被占用 |
-| `platform.errors.ATTACHMENT_OWNER_INVALID` | 8003 | 422 | false | `errors.attachment.owner_invalid` | 附件所有者不存在或不可用 |
-| `platform.errors.ATTACHMENT_INVALID` | 8004 | 422 | false | `errors.attachment.invalid` | 附件字段不合法 |
-| `platform.errors.ATTACHMENT_ILLEGAL_TRANSITION` | 8005 | 409 | false | `errors.attachment.illegal_transition` | 当前状态不允许该操作 |
-| `platform.errors.UNIT_NOT_FOUND` | 9001 | 404 | false | `errors.unit.not_found` | 计量单位不存在 |
+| `platform.errors.DICTIONARY_NOT_FOUND` | 7001 | 404 | false | `errors.common.dictionary.not_found` | 字典不存在 |
+| `platform.errors.DICTIONARY_CODE_TAKEN` | 7002 | 409 | false | `errors.common.dictionary.code_taken` | 字典编码已被使用 |
+| `platform.errors.DICTIONARY_INVALID` | 7003 | 422 | false | `errors.common.dictionary.invalid` | 字典字段不合法 |
+| `platform.errors.DICTIONARY_PARENT_INVALID` | 7004 | 422 | false | `errors.common.dictionary.parent_invalid` | 父节点不存在或不可用 |
+| `platform.errors.DICTIONARY_ILLEGAL_TRANSITION` | 7005 | 409 | false | `errors.common.dictionary.illegal_transition` | 当前状态不允许该操作 |
+| `platform.errors.DICTIONARY_HAS_CHILDREN` | 7006 | 409 | false | `errors.common.dictionary.has_children` | 字典存在子节点，不能删除 |
+| `platform.errors.ATTACHMENT_NOT_FOUND` | 8001 | 404 | false | `errors.common.attachment.not_found` | 附件不存在 |
+| `platform.errors.ATTACHMENT_OBJECT_KEY_TAKEN` | 8002 | 409 | false | `errors.common.attachment.object_key_taken` | 对象 key 已被占用 |
+| `platform.errors.ATTACHMENT_OWNER_INVALID` | 8003 | 422 | false | `errors.common.attachment.owner_invalid` | 附件所有者不存在或不可用 |
+| `platform.errors.ATTACHMENT_INVALID` | 8004 | 422 | false | `errors.common.attachment.invalid` | 附件字段不合法 |
+| `platform.errors.ATTACHMENT_ILLEGAL_TRANSITION` | 8005 | 409 | false | `errors.common.attachment.illegal_transition` | 当前状态不允许该操作 |
+| `platform.errors.UNIT_NOT_FOUND` | 9001 | 404 | false | `errors.common.unit.not_found` | 计量单位不存在 |
 
 ## 仅后端错误
 
