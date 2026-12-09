@@ -1,7 +1,7 @@
-# 通知错误文案（暂无）。
+# 通知错误文案。
 
 id: platform.i18n.notice
-summary: "通知错误文案（暂无）"
+summary: "通知错误文案"
 owner_module: platform.registry.modules.notice
 schema_version: 1
 stability: draft

@@ -1,7 +1,7 @@
-# 审计与统计错误文案（暂无）。
+# 审计与统计错误文案。
 
 id: platform.i18n.stats
-summary: "审计与统计错误文案（暂无）"
+summary: "审计与统计错误文案"
 owner_module: platform.registry.modules.stats
 schema_version: 1
 stability: draft

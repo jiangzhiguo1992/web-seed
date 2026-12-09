@@ -1,7 +1,7 @@
-# 系统级运行时错误文案（暂无）。
+# 系统级运行时错误文案。
 
 id: platform.i18n.system
-summary: "系统级运行时错误文案（暂无）"
+summary: "系统级运行时错误文案"
 owner_module: platform.registry.modules.system
 schema_version: 1
 stability: draft
