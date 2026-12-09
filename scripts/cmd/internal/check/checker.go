@@ -159,7 +159,7 @@ type Checker struct {
 // Options 控制只在契约夹具中使用的校验豁免；生产 contract-check 使用零值。
 type Options struct {
 	AllowMissingRuleTests bool
-	// SkipCodeLayout 供只复制 contracts 的夹具跳过代码目录/文件存在性与反向校验。
+	// SkipCodeLayout 供只复制 contracts 的夹具跳过代码目录存在性与反向校验。
 	SkipCodeLayout bool
 }
 
@@ -264,6 +264,7 @@ func (c *Checker) run() {
 	c.checkLogFields()
 	c.checkMetrics()
 	c.checkArchitecture()
+	c.checkPlacement()
 	c.checkAuthPolicy()
 	c.checkAuditPolicy()
 	c.checkI18n()

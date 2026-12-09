@@ -1,59 +1,28 @@
 id: platform.modules
-summary: "模块注册表（含代码目录与文件约束）"
+summary: "模块注册表"
 schema_version: 1
 stability: draft
 do_not:
   - "模块名只增不改；重命名必须同步所有 owner_module"
-  - "模块目录下新增子目录或文件必须先在本文件登记，否则 contract-check 失败"
-
-modules:
-  dirs:
-    - apps/api/internal/modules
-  files: [ ]
 
 items:
   - name: account
     summary: "账号、认证、令牌与验证码"
-    dirs:
-      - apps/api/internal/modules/account
-    files:
-      - apps/api/internal/modules/account/account.go
-      - apps/api/internal/modules/account/account_test.go
-      - apps/api/internal/modules/account/postgres.go
-      - apps/api/internal/modules/account/notifier.go
-      - apps/api/internal/modules/account/notifier_test.go
   - name: system
     summary: "平台基础数据：字典与文件"
     status: planned
-    dirs:
-      - apps/api/internal/modules/system
-    files:
-      - apps/api/internal/modules/system/system.go
   - name: common
     summary: "通用业务：字典、附件、单位等共享基础数据"
     status: planned
-    dirs:
-      - apps/api/internal/modules/common
-    files:
-      - apps/api/internal/modules/common/common.go
   - name: auth
     summary: "认证扩展（可选模块）"
     status: planned
-    dirs:
-      - apps/api/internal/modules/auth
-    files:
-      - apps/api/internal/modules/auth/auth.go
+    optional: true
   - name: audit
     summary: "审计（可选模块）"
     status: planned
-    dirs:
-      - apps/api/internal/modules/audit
-    files:
-      - apps/api/internal/modules/audit/audit.go
+    optional: true
   - name: notification
     summary: "通知（可选模块）"
     status: planned
-    dirs:
-      - apps/api/internal/modules/notification
-    files:
-      - apps/api/internal/modules/notification/notification.go
+    optional: true

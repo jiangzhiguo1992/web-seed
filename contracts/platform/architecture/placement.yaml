@@ -1,0 +1,44 @@
+id: platform.architecture.placement
+summary: "代码落点与目录级反向白名单"
+schema_version: 1
+stability: draft
+do_not:
+  - "新增代码目录必须先在本文件登记；scan=true 的目录由 contract-check 反向校验"
+  - "文件级布局不逐个登记；只约束目录边界"
+
+apps:
+  admin:
+    dirs:
+      - { path: apps/api/internal/platform, scan: false }
+      - { path: apps/api/internal/generated, scan: false }
+      - { path: apps/api/cmd, scan: true }
+      - { path: apps/api/cmd/adminapi, scan: true }
+      - { path: apps/api/internal, scan: true }
+      - { path: apps/api/internal/composition, scan: true }
+      - { path: apps/api/internal/composition/adminapi, scan: true }
+      - { path: apps/api/internal/composition/adminapi/handlers, scan: true }
+      - { path: apps/api/internal/modules, scan: false }
+      - { path: apps/api/migrations, scan: false }
+      - { path: apps/api/queries, scan: false }
+  web-admin:
+    dirs:
+      - { path: apps/web/packages, scan: false }
+      - { path: apps/web/admin/src, scan: true }
+      - { path: apps/web/admin/src/app, scan: true }
+      - { path: apps/web/admin/src/app/layouts, scan: true }
+      - { path: apps/web/admin/src/app/providers, scan: true }
+      - { path: apps/web/admin/src/app/router, scan: true }
+      - { path: apps/web/admin/src/e2e, scan: true }
+      - { path: apps/web/admin/src/e2e/pages, scan: true }
+      - { path: apps/web/admin/src/features, scan: true }
+      - { path: apps/web/admin/src/generated, scan: false }
+      - { path: apps/web/admin/src/pages, scan: true }
+      - { path: apps/web/admin/src/shared, scan: true }
+      - { path: apps/web/admin/src/shared/api, scan: true }
+      - { path: apps/web/admin/src/shared/lib, scan: true }
+      - { path: apps/web/admin/src/shared/locales, scan: true }
+      - { path: apps/web/admin/src/shared/testing, scan: true }
+      - { path: apps/web/admin/src/shared/ui, scan: true }
+
+modules:
+  root: apps/api/internal/modules

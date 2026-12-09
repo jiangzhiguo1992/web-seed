@@ -25,6 +25,7 @@ var platformSingletonTypes = []string{
 	"platform.observability.log_fields",
 	"platform.observability.metrics",
 	"platform.architecture.go_arch",
+	"platform.architecture.placement",
 	"platform.http_conventions",
 	"platform.security.access",
 	"platform.security.audit",

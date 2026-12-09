@@ -126,7 +126,7 @@ contracts/
 │   ├── errors/               #   错误码按域拆分；每文件含 errors / internal_errors 两个列表
 │   ├── quality/quality.yaml  #   测试策略与门槛
 │   ├── migrations/           #   迁移策略（占位，契约待设计）
-│   ├── architecture/{go_arch.yaml,web_deps.json}
+│   ├── architecture/{go_arch.yaml,web_deps.json,placement.yaml}
 │   ├── observability/{log_fields,metrics,tracing,slo}.yaml
 │   ├── i18n/i18n.yaml        #   locale、文案目录与展示格式
 │   └── security/{permissions,roles,auth_policy,access,audit,session}.yaml

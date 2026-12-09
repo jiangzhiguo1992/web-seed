@@ -38,26 +38,14 @@ fields:
     unique: true
     description: "实例级负向约束"
 
-  - name: modules
-    type: _types.structures.object
-    required: true
-    description: "所有模块共享的代码布局默认值"
-    fields:
-      - { name: dirs, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "所有模块共用的目录，仓库相对路径；item 的有效目录 = 本列表 + item.dirs（同路径去重）" }
-      - { name: files, type: _types.structures.list<_types.basics.string>, required: true, unique: true, description: "所有模块共用的文件，仓库相对路径；item 的有效文件 = 本列表 + item.files（同路径去重）" }
-
   - name: items
     type: _types.structures.list<_types.structures.object>
     required: true
     min_items: 1
     unique_key: name
-    description: "模块清单；name 等于 owner_module"
+    description: "模块清单；name 等于 owner_module；代码落点见 platform.architecture.placement"
     item_fields:
       - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "模块名；等于 owner_module" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-      - { name: status, type: _types.basics.string, required: false, enum: [ active, planned ], default: active, description: "active=已实现并校验目录/文件存在；planned=已登记但代码未落地，只校验路径形状与归属" }
-      - { name: dirs, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "模块业务代码目录，仓库相对路径；必须位于 modules.dirs 之下" }
-      - { name: files, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "模块业务代码文件，仓库相对路径；必须位于该模块的 dirs 之下" }
-
-rules:
-  - { id: module-registry, text: "items[].name 唯一且是 owner_module 的唯一来源；每个模块的有效目录 = modules.dirs + item.dirs，有效文件 = modules.files + item.files；active 模块的目录必须存在、文件必须存在且不是目录，且 item.files 的每个文件必须位于该模块的某个目录之下；模块目录下新增子目录或文件必须在 item.dirs/item.files 登记（.gitkeep 等占位文件豁免），未登记即报错；planned 模块只校验路径形状与归属，不校验存在性", implemented_by: [ module-registry ] }
+      - { name: status, type: _types.basics.string, required: false, enum: [ active, planned ], default: active, description: "active=已实现并校验模块目录存在；planned=已登记但代码未落地，模块目录可缺省" }
+      - { name: optional, type: _types.basics.boolean, required: false, default: false, description: "可选模块；派生时可整体删除，不保留空目录与契约" }

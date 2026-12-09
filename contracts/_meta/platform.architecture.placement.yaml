@@ -1,0 +1,66 @@
+# 代码落点单例：应用目录、模块根与目录级反向白名单。
+
+id: meta.platform.architecture.placement
+title: "代码落点与目录白名单"
+targets:
+  dir: "contracts/platform/architecture"
+  glob: "placement.yaml"
+  id: "platform.architecture.placement"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: platform.architecture.placement
+    description: "契约 ID"
+
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+
+  - name: apps
+    type: _types.structures.map<_types.structures.object>
+    required: true
+    key_patterns: [ '^[a-z][a-z0-9-]*$' ]
+    min_items: 1
+    description: "project.yaml 应用 ID → 代码目录；每个 project app 都必须登记"
+    item_fields:
+      - name: dirs
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        unique_key: path
+        min_items: 1
+        description: "应用的代码目录；scan=true 的目录做反向目录白名单"
+        item_fields:
+          - { name: path, type: _types.basics.string, required: true, description: "仓库相对路径" }
+          - { name: scan, type: _types.basics.boolean, required: false, default: false, description: "true=该目录下新增子目录必须在 dirs 登记，未登记报错；文件不逐个登记" }
+
+  - name: modules
+    type: _types.structures.object
+    required: true
+    description: "模块代码根目录"
+    fields:
+      - { name: root, type: _types.basics.string, required: true, description: "模块代码根目录；一级子目录必须是 platform.modules 中登记的模块" }
+
+rules:
+  - { id: placement-registry, text: "apps 的键必须是 project.yaml 中已声明的应用且每个应用都必须登记；apps.*.dirs 的 path 必须存在且为目录；scan=true 的目录做反向目录白名单：新增子目录必须在同一应用的 dirs 登记（scan=false 作为边界，文件不逐个登记，.gitkeep 等占位文件忽略）；modules.root 必须存在（存在 active 模块时），其一级子目录必须是 platform.modules.items 中登记的模块；active 模块必须有 root/<name> 目录，planned 模块可缺省；未登记的模块目录直接报错", implemented_by: [ placement-registry ] }

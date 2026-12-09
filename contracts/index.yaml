@@ -208,14 +208,15 @@ entries:
   - { id: platform.errors.attachment, path: platform/errors/attachment.yaml, summary: "附件错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.unit, path: platform/errors/unit.yaml, summary: "计量单位错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.infra, path: platform/errors/infra.yaml, summary: "运行时基础设施错误（仅后端）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
-  - { id: platform.clients, path: platform/registry/clients.yaml, summary: "终端与 API client 注册表（含代码目录/文件约束）", consumers: [ api, web/admin, tools ], enforcement: tested, stability: draft }
+  - { id: platform.clients, path: platform/registry/clients.yaml, summary: "终端与 API client 注册表（apps/apis + 绑定）", consumers: [ api, web/admin, tools ], enforcement: tested, stability: draft }
   - { id: platform.components, path: platform/registry/components.yaml, summary: "ui-kit 实际组件清单", consumers: [ web/admin, tools ], enforcement: tested, stability: draft }
-  - { id: platform.modules, path: platform/registry/modules.yaml, summary: "模块注册表（含代码目录/文件约束）", consumers: [ api, worker, tools ], enforcement: tested, stability: draft }
+  - { id: platform.modules, path: platform/registry/modules.yaml, summary: "模块注册表（owner_module + status/optional）", consumers: [ api, worker, tools ], enforcement: tested, stability: draft }
   - { id: platform.http_conventions, path: platform/protocol/http_conventions.yaml, summary: "信封、分页、header、状态码与平台 HTTP 组件", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.quality, path: platform/quality/quality.yaml, summary: "测试策略与门槛", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.config.env, path: platform/runtime/env.json, summary: "环境变量 schema", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }
   - { id: platform.architecture.go_arch, path: platform/architecture/go_arch.yaml, summary: "Go 分层约束", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.architecture.web_deps, path: platform/architecture/web_deps.json, summary: "前端依赖方向约束", consumers: [ tools ], enforcement: tested, stability: draft }
+  - { id: platform.architecture.placement, path: platform/architecture/placement.yaml, summary: "代码落点与目录级反向白名单", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.observability.slo, path: platform/observability/slo.yaml, summary: "运行时 SLO、错误预算与告警", consumers: [ ops ], enforcement: tested, stability: draft }
   - { id: platform.observability.tracing, path: platform/observability/tracing.yaml, summary: "分布式追踪传播、采样与 span 词汇", consumers: [ api, ops ], enforcement: tested, stability: draft }
   - { id: platform.observability.log_fields, path: platform/observability/log_fields.yaml, summary: "日志字段与 PII 规则", consumers: [ api, ops ], enforcement: tested, stability: draft }
@@ -249,6 +250,7 @@ orphan_whitelist:
   - platform.quality
   - platform.architecture.go_arch
   - platform.architecture.web_deps
+  - platform.architecture.placement
 
 # enforcement 的机器可检证据：generated 必须是 Makefile 目标，tested 必须是存在的测试文件。
 enforcement_gates:
@@ -297,6 +299,7 @@ enforcement_gates:
     platform.config.env: [ scripts/cmd/internal/check/routes_test.go ]
     platform.architecture.go_arch: [ scripts/cmd/internal/check/routes_test.go ]
     platform.architecture.web_deps: [ scripts/cmd/internal/check/routes_test.go ]
+    platform.architecture.placement: [ scripts/cmd/internal/check/code_placement_test.go ]
     platform.observability.log_fields: [ scripts/cmd/internal/check/routes_test.go ]
     platform.observability.metrics: [ scripts/cmd/internal/check/routes_test.go ]
     platform.modules: [ scripts/cmd/internal/check/modules_test.go ]

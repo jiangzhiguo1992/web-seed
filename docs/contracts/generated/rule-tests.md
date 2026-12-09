@@ -241,7 +241,8 @@
 | feature.widgets | widget-usage-coverage | widget-usage-coverage | 4 | 0 | 0 |
 | platform.architecture.go_arch | architecture-refs | architecture-refs | 1 | 0 | 0 |
 | platform.architecture.go_arch | architecture-module-deps | architecture-module-deps | 1 | 0 | 0 |
-| platform.clients | client-registry | client-registry | 4 | 0 | 0 |
+| platform.architecture.placement | placement-registry | placement-registry | 7 | 0 | 0 |
+| platform.clients | client-registry | client-registry | 2 | 0 | 0 |
 | platform.clients | client-binding | client-binding | 1 | 0 | 0 |
 | platform.components | component-registry | component-registry | 2 | 0 | 0 |
 | platform.environments | env-consumers | env-consumers | 2 | 0 | 0 |
@@ -264,7 +265,6 @@
 | platform.i18n | i18n-catalog | i18n-catalog | 0 | 1 | 0 |
 | platform.i18n | i18n-used-by | i18n-used-by | 1 | 1 | 0 |
 | platform.i18n | i18n-formats | i18n-formats | 1 | 1 | 0 |
-| platform.modules | module-registry | module-registry | 6 | 0 | 0 |
 | platform.observability.log_fields | log-field-refs | log-field-refs | 1 | 0 | 0 |
 | platform.observability.metrics | metric-shape | metric-shape | 1 | 0 | 0 |
 | platform.observability.slo | slo-refs | slo-refs | 1 | 0 | 0 |

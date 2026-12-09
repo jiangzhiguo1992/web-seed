@@ -2,23 +2,9 @@
 package check
 
 import (
-	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 )
-
-// clientDir 是目录约束；scan=true 时该目录做反向白名单校验。
-type clientDir struct {
-	Path string
-	Scan bool
-}
-
-// clientLayout 是类型级或终端级的目录/文件约束。
-type clientLayout struct {
-	Dirs  []clientDir
-	Files []string
-}
 
 // clientInfo 是 platform.clients 中的一个终端。
 type clientInfo struct {
@@ -26,8 +12,6 @@ type clientInfo struct {
 	Apps   map[string]string
 	APIs   []string
 	Status string
-	Dirs   []clientDir
-	Files  []string
 }
 
 // hasApp 报告终端是否声明了某类应用。
@@ -54,8 +38,6 @@ func (c *Checker) loadClients() map[string]clientInfo {
 			Name:   name,
 			APIs:   stringList(item["apis"]),
 			Status: stringValue(item["status"]),
-			Dirs:   clientDirList(item["dirs"]),
-			Files:  stringList(item["files"]),
 		}
 		if info.Status == "" {
 			info.Status = "active"
@@ -108,7 +90,7 @@ func (c *Checker) webRouteClients() map[string]bool {
 	return out
 }
 
-// checkClientRegistry 校验 client 注册表与 project.yaml 应用拓扑一一对应，并校验代码目录/文件约束。
+// checkClientRegistry 校验 client 注册表与 project.yaml 应用拓扑一一对应。
 func (c *Checker) checkClientRegistry() {
 	doc, err := loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
 	if err != nil {
@@ -118,10 +100,8 @@ func (c *Checker) checkClientRegistry() {
 	apps, _ := asMap(doc["apps"])
 	clients := c.loadClients()
 	rel := "contracts/platform/registry/clients.yaml"
-	defaults := c.clientDefaults()
 	apiByApp := map[string]string{}
 	webByApp := map[string]string{}
-	missingDefaults := map[string]bool{}
 	for _, name := range sortedKeysOf(clients) {
 		client := clients[name]
 		if client.Status != "active" && client.Status != "planned" {
@@ -136,12 +116,7 @@ func (c *Checker) checkClientRegistry() {
 			if kind != "api" && kind != "web" {
 				c.rulef("client-registry", "%s: client %s app kind must be api or web, got %s", rel, name, kind)
 			}
-			if _, ok := defaults[kind]; !ok && !missingDefaults[kind] {
-				c.rulef("client-registry", "%s: clients.defaults is missing kind %s used by client %s", rel, kind, name)
-				missingDefaults[kind] = true
-			}
 		}
-		c.checkClientLayout(rel, name, client, defaults)
 		if client.Status == "planned" {
 			continue
 		}
@@ -204,173 +179,6 @@ func (c *Checker) checkClientRegistry() {
 			}
 		}
 	}
-}
-
-// clientDefaults 读取 clients.defaults：类型 → 目录/文件默认值。
-func (c *Checker) clientDefaults() map[string]clientLayout {
-	out := map[string]clientLayout{}
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/registry/clients.yaml"))
-	if err != nil {
-		return out
-	}
-	general, _ := asMap(doc["clients"])
-	for kind, raw := range asMapValue(general["defaults"]) {
-		entry, _ := asMap(raw)
-		if entry == nil {
-			continue
-		}
-		out[kind] = clientLayout{
-			Dirs:  clientDirList(entry["dirs"]),
-			Files: stringList(entry["files"]),
-		}
-	}
-	return out
-}
-
-// checkClientLayout 校验终端目录/文件约束：默认值 + item 列表，active 条目必须真实存在。
-func (c *Checker) checkClientLayout(rel, name string, client clientInfo, defaults map[string]clientLayout) {
-	dirs := map[string]clientDir{}
-	files := map[string]bool{}
-	for kind := range client.Apps {
-		base := defaults[kind]
-		for _, dir := range base.Dirs {
-			dirs[dir.Path] = dir
-		}
-		for _, file := range base.Files {
-			files[file] = true
-		}
-	}
-	for _, dir := range client.Dirs {
-		dirs[dir.Path] = dir
-	}
-	for _, file := range client.Files {
-		files[file] = true
-	}
-	paths := make([]string, 0, len(dirs))
-	for dir := range dirs {
-		paths = append(paths, dir)
-	}
-	sort.Strings(paths)
-	for _, dir := range paths {
-		if !validRepoPath(dir) {
-			c.rulef("client-registry", "%s: client %s dir %q must be a repo-relative path", rel, name, dir)
-			continue
-		}
-		if client.Status == "planned" || c.skipCodeLayout {
-			continue
-		}
-		info, err := os.Stat(filepath.Join(c.root, dir))
-		if err != nil || !info.IsDir() {
-			c.rulef("client-registry", "%s: client %s dir %s does not exist", rel, name, dir)
-		}
-	}
-	for _, file := range sortedKeys(files) {
-		if !validRepoPath(file) {
-			c.rulef("client-registry", "%s: client %s file %q must be a repo-relative path", rel, name, file)
-			continue
-		}
-		if client.Status == "planned" || c.skipCodeLayout {
-			continue
-		}
-		info, err := os.Stat(filepath.Join(c.root, file))
-		if err != nil || info.IsDir() {
-			c.rulef("client-registry", "%s: client %s file %s does not exist", rel, name, file)
-		}
-	}
-	c.checkClientReverse(rel, name, dirs, files)
-}
-
-// checkClientReverse 对 scan=true 的目录做反向白名单：未登记的子目录/文件直接报错。
-func (c *Checker) checkClientReverse(rel, name string, dirs map[string]clientDir, files map[string]bool) {
-	if c.skipCodeLayout {
-		return
-	}
-	scanned := map[string]bool{}
-	paths := make([]string, 0, len(dirs))
-	for dir := range dirs {
-		paths = append(paths, dir)
-	}
-	sort.Strings(paths)
-	for _, dir := range paths {
-		if dirs[dir].Scan {
-			c.scanOwnedDir(rel, "client "+name, dir, dirs, files, scanned)
-		}
-	}
-}
-
-// scanOwnedDir 递归校验一个 scan 目录；声明为 scan=false 的子目录作为边界停止递归。
-func (c *Checker) scanOwnedDir(rel, owner, dir string, dirs map[string]clientDir, files map[string]bool, scanned map[string]bool) {
-	if scanned[dir] {
-		return
-	}
-	scanned[dir] = true
-	entries, err := os.ReadDir(filepath.Join(c.root, dir))
-	if err != nil {
-		return
-	}
-	for _, entry := range entries {
-		if ignoredCodeEntry(entry.Name()) {
-			continue
-		}
-		child := dir + "/" + entry.Name()
-		if entry.IsDir() {
-			declared, ok := dirs[child]
-			if !ok {
-				c.rulef("client-registry", "%s: %s has unregistered dir %s", rel, owner, child)
-				continue
-			}
-			if declared.Scan {
-				c.scanOwnedDir(rel, owner, child, dirs, files, scanned)
-			}
-			continue
-		}
-		if !files[child] {
-			c.rulef("client-registry", "%s: %s has unregistered file %s", rel, owner, child)
-		}
-	}
-}
-
-// clientDirList 解析 dirs：对象 {path, scan} 为正式形状；字符串兼容局部夹具。
-func clientDirList(v any) []clientDir {
-	var out []clientDir
-	for _, raw := range asList(v) {
-		if path, ok := raw.(string); ok {
-			if path != "" {
-				out = append(out, clientDir{Path: path})
-			}
-			continue
-		}
-		item, _ := asMap(raw)
-		path := stringValue(item["path"])
-		if path == "" {
-			continue
-		}
-		scan, _ := item["scan"].(bool)
-		out = append(out, clientDir{Path: path, Scan: scan})
-	}
-	return out
-}
-
-// ignoredCodeEntry 忽略占位与操作系统垃圾文件，不参与反向白名单。
-func ignoredCodeEntry(name string) bool {
-	switch name {
-	case ".gitkeep", ".DS_Store", "Thumbs.db":
-		return true
-	}
-	return false
-}
-
-// validRepoPath 拒绝绝对路径与向上逃逸。
-func validRepoPath(p string) bool {
-	if p == "" || strings.HasPrefix(p, "/") || strings.HasPrefix(p, "\\") {
-		return false
-	}
-	for _, part := range strings.Split(filepath.ToSlash(p), "/") {
-		if part == "" || part == "." || part == ".." {
-			return false
-		}
-	}
-	return true
 }
 
 // checkClientBindings 校验 routes / pages / protocol / flow 的 client 双向绑定。
