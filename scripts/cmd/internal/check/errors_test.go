@@ -31,6 +31,8 @@ func TestErrorFilePlacement(t *testing.T) {
 	}{
 		{"domain owner", "token", map[string]any{"errors": []any{wireError("TOKEN_X", "platform.i18n.auth.x")}}, "owner_module is required"},
 		{"common internal", "common", map[string]any{"owner_module": "common", "errors": []any{internalError("COMMON_X")}}, "common.yaml only allows wire entries"},
+		{"base business", "_base", map[string]any{"errors": []any{wireError("DICTIONARY_NOT_FOUND", "platform.i18n.base.dictionary_not_found")}}, "_base.yaml only allows COMMON_* generic errors"},
+		{"module generic", "common", map[string]any{"owner_module": "common", "errors": []any{wireError("COMMON_X", "platform.i18n.base.x")}}, "COMMON_* generic errors must live in _base.yaml"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -105,7 +107,7 @@ do_not: []
 errors:
   - { id: COMMON_INTERNAL, kind: wire, i18n: platform.i18n.base.internal }
   - { id: COMMON_INTERNAL, kind: wire, i18n: platform.i18n.base.internal }
-  - { id: WRONG_INTERNAL, kind: wire, i18n: platform.i18n.common.wrong_internal, used_by: [] }
+  - { id: COMMON_WRONG_INTERNAL, kind: wire, i18n: platform.i18n.common.wrong_internal, used_by: [] }
 `)
 	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
 summary: "x"
@@ -136,7 +138,7 @@ modules:
 `)
 	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", `envelope: { success_code: 0 }
 error_codes:
-  ranges: { common: [ { min: 1000, max: 1999 } ], account: [ { min: 2000, max: 2999 } ], system: [ { min: 7000, max: 9999 } ] }
+  ranges: { base: [ { min: 1000, max: 1999 } ], account: [ { min: 2000, max: 2999 } ], system: [ { min: 7000, max: 9999 } ] }
   mapping_rules:
     - { status: 500, when: "internal" }
   codes:
@@ -279,12 +281,12 @@ func TestErrorUsedByCount(t *testing.T) {
 	mustContainRule(t, c.errs, "error-used-by")
 }
 
-func TestErrorUsedByCommonFiles(t *testing.T) {
+func TestErrorUsedByBaseFiles(t *testing.T) {
 	files := map[string]bool{"cap.protocols.http.account": true, "cap.protocols.http.auth": true}
-	common := "platform.errors.base.COMMON_INTERNAL"
+	base := "platform.errors.base.COMMON_INTERNAL"
 	c := &Checker{
 		httpFiles: files,
-		errorUsedBy: map[string][]i18nusage.Ref{common: {
+		errorUsedBy: map[string][]i18nusage.Ref{base: {
 			{ID: "cap.protocols.http.account", Count: 1},
 			{ID: "cap.protocols.http.auth", Count: 1},
 		}},

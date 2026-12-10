@@ -34,11 +34,21 @@ func (c *Checker) checkErrorFilePlacement(rel, stem string, doc map[string]any) 
 		return
 	}
 	entries := asList(doc["errors"])
-	if stem == "common" {
-		for i, raw := range entries {
-			m, _ := asMap(raw)
+	for i, raw := range entries {
+		m, _ := asMap(raw)
+		code, _ := m["id"].(string)
+		if code == "" {
+			continue
+		}
+		if stem == "_base" && !strings.HasPrefix(code, "COMMON_") {
+			c.rulef("error-file-placement", "%s: errors[%d] (%s): _base.yaml only allows COMMON_* generic errors; move it to its module file", rel, i, code)
+		}
+		if stem != "_base" && strings.HasPrefix(code, "COMMON_") {
+			c.rulef("error-file-placement", "%s: errors[%d] (%s): COMMON_* generic errors must live in _base.yaml", rel, i, code)
+		}
+		if stem == "common" {
 			if kind, _ := m["kind"].(string); kind != "wire" {
-				c.rulef("error-file-placement", "%s: errors[%d] (%s): common.yaml only allows wire entries", rel, i, m["id"])
+				c.rulef("error-file-placement", "%s: errors[%d] (%s): common.yaml only allows wire entries", rel, i, code)
 			}
 		}
 	}

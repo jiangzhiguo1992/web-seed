@@ -44,7 +44,7 @@ func TestSyncErrorUsedByBlock(t *testing.T) {
 	}
 }
 
-func TestSyncErrorUsedByWritesCommon(t *testing.T) {
+func TestSyncErrorUsedByWritesBase(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "x.yaml")
 	body := `errors:
   - id: COMMON_INTERNAL

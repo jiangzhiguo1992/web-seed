@@ -110,7 +110,7 @@ platform/
 
 ## 3. 硬规则
 
-1. **错误码只增不改**：改变含义必须新建 code；`platform.errors` 的条目 ID 是 code 本身，不编码文件位置。
+1. **错误码只增不改**：改变含义必须新建 code；`platform.errors` 的条目 ID 是 code 本身，不编码文件位置。`COMMON_*` 从 `common` 迁到 `base` 只改全路径 ID，`biz_code / status / message` 不变，HTTP body 仍只携带数字 `code`，因此 wire 消费者不受影响；受影响契约均为 `stability: draft`。当前没有错误别名机制；若未来 stable ID 必须改名，应新增 `aliases` 并在生成层输出旧 ID → 新 ID 的兼容映射，禁止静默复用旧 ID。
 2. **日志字段名必须登记**，未登记键由 `_meta` 校验报错；标 `pii: true` 的字段禁止进入日志。
 3. **权限点只增不改**；删除权限点必须走弃用流程。
 4. **架构规则是契约**，`go-arch-lint` / `dependency-cruiser` 违反即 CI 失败。

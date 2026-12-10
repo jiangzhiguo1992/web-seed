@@ -69,6 +69,8 @@ contracts/platform/errors/
 
 文件 stem 决定错误全路径 ID 的第二段（`_base.yaml` → `base`）；`errors[]` 可为空，但空模块文件必须保留，以维持 registry 的一一对应。
 
+`COMMON_*` 从 `common` 迁到 `base` 时只改全路径 ID，`biz_code / status / message` 保持不变，HTTP body 仍只携带数字 `code`；受影响契约均为 `stability: draft`，`make contract-compat-baseline` 未检测到 OpenAPI 破坏（oasdiff 不解析 `x-error-codes` 扩展；兼容结论基于 `biz_code / status / message` 不变）。当前不引入别名；未来若 stable 错误 ID 必须改名，应新增 `aliases` 并在生成层输出旧 ID → 新 ID 映射，而不是复用旧 ID。
+
 ### 4. code 映射不在错误目录
 
 ```yaml

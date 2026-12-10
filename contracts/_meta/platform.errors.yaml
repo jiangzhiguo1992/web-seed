@@ -69,7 +69,7 @@ fields:
           - { name: count, type: _types.basics.integer.32, required: true, min: 1, description: "该文件引用该错误的次数" }
 
 rules:
-  - { id: error-file-placement, text: "必须存在 _base.yaml，_base 不写 owner_module 且承载跨模块通用错误；其余错误文件必须写 owner_module 与 errors（可为空）；common 只能写 wire 条目", implemented_by: [ error-file-placement ] }
+  - { id: error-file-placement, text: "必须存在 _base.yaml，_base 不写 owner_module 且只承载 COMMON_* 跨模块通用错误；其余错误文件必须写 owner_module 与 errors（可为空），且不得声明 COMMON_*；common 只能写 wire 条目", implemented_by: [ error-file-placement ] }
   - { id: error-file-registry, text: "必须存在 _base.yaml；非 _base 错误文件 stem 必须与 platform.registry.modules 一一对应，不能多也不能少", implemented_by: [ error-file-registry ] }
   - { id: error-owner-module, text: "每个非 _base 错误文件的 owner_module 必须在 platform.registry.modules 中登记", implemented_by: [ error-owner-module ] }
   - { id: error-entry-variant, text: "errors[] 必须写 used_by；wire 还必须写 i18n 且禁止 log_level/message；internal 必须写 log_level/message，且禁止 i18n", implemented_by: [ error-entry-variant ] }

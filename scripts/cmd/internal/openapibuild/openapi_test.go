@@ -10,6 +10,8 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
+	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 	"gopkg.in/yaml.v3"
 )
 
@@ -182,6 +184,68 @@ func forbiddenSourceKey(v any) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+func TestBaseCommonErrorsAreLoaded(t *testing.T) {
+	root := t.TempDir()
+	writeFixture(t, root, "contracts/platform/errors/_base.yaml", `id: platform.errors.base
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+errors:
+  - id: COMMON_BAD_REQUEST
+    kind: wire
+    i18n: platform.i18n.base.bad_request
+    used_by: [ ]
+`)
+	writeFixture(t, root, "contracts/platform/i18n/_base.yaml", `id: platform.i18n.base
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+default_locale: zh-CN
+locales: [ zh-CN ]
+fallback: zh-CN
+formats: []
+strings:
+  - id: bad_request
+    texts:
+      - { locale: zh-CN, text: "bad" }
+`)
+	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `envelope: { success_code: 0 }
+error_codes:
+  ranges:
+    base: [ { min: 1000, max: 1999 } ]
+  mapping_rules:
+    - { status: 400, when: "bad" }
+  codes:
+    platform.errors.base.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
+  internal_fallback: platform.errors.base.COMMON_INTERNAL
+`)
+	policy, err := openapispec.LoadHTTPPolicy(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog, err := i18nusage.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	common, err := loadCommonErrors(root, policy, catalog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	items := common[400]
+	if len(items) != 1 || errorItemID(items[0]) != "platform.errors.base.COMMON_BAD_REQUEST" {
+		t.Fatalf("base common errors = %+v", common)
+	}
+	infos, err := loadErrorInfo(root, policy, catalog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info := infos["platform.errors.base.COMMON_BAD_REQUEST"]; info.BizCode != 1001 || info.Message != "bad" {
+		t.Fatalf("base error info = %+v", info)
+	}
 }
 
 func writeFixture(t *testing.T, root, rel, body string) {
