@@ -1,4 +1,4 @@
-// i18n.go 校验 platform.i18n 的 locale 策略、命名格式注册表与按业务域拆分的文案目录。
+// i18n.go 校验 platform.i18n 的 locale 策略、命名格式注册表、跨模块通用文案与按业务域拆分的文案目录。
 package check
 
 import (
@@ -99,8 +99,8 @@ func (c *Checker) checkI18n() {
 
 	formatKinds := c.checkI18nFormats(baseRel, baseDoc, locales)
 	seen := map[string]bool{}
+	total := c.checkI18nStrings(baseRel, "_base", baseDoc, locales, formatKinds, seen)
 	files := glob(c.root, "contracts/platform/i18n/*.yaml")
-	total := 0
 	for _, file := range files {
 		if filepath.Base(file) == "_base.yaml" {
 			continue
@@ -136,10 +136,8 @@ func (c *Checker) checkI18n() {
 func (c *Checker) checkI18nFilePlacement(rel, stem string, doc map[string]any) {
 	has := func(key string) bool { _, ok := doc[key]; return ok }
 	if stem == "_base" {
-		for _, key := range []string{"owner_module", "strings"} {
-			if has(key) {
-				c.rulef("i18n-file-placement", "%s: _base.yaml must not declare %s", rel, key)
-			}
+		if has("owner_module") {
+			c.rulef("i18n-file-placement", "%s: _base.yaml must not declare owner_module", rel)
 		}
 		for _, key := range []string{"default_locale", "locales", "fallback", "formats"} {
 			if !has(key) {
@@ -287,7 +285,11 @@ func (c *Checker) checkI18nStrings(rel, stem string, doc map[string]any, locales
 			continue
 		}
 		count++
-		full := "platform.i18n." + stem + "." + id
+		module := stem
+		if stem == "_base" {
+			module = "base"
+		}
+		full := "platform.i18n." + module + "." + id
 		if seen[full] {
 			c.rulef("i18n-catalog", "%s: duplicate string id %s", rel, full)
 		}

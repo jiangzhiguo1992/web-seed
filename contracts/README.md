@@ -123,7 +123,7 @@ contracts/
 │   ├── protocol/{http_conventions,versioning}.yaml
 │   ├── registry.yaml         #   终端与模块注册表
 │   ├── runtime/{environments.yaml,env.json,backup.yaml,secrets.yaml}
-│   ├── errors/               #   错误码按模块拆分；errors[] + kind: wire|internal
+│   ├── errors/               #   _base.yaml + 按模块拆分；errors[] + kind: wire|internal
 │   ├── quality/quality.yaml  #   测试策略与门槛
 │   ├── migrations/           #   迁移策略（占位，契约待设计）
 │   ├── architecture/{go_arch.yaml,web_deps.json,placement.yaml,components.yaml}

@@ -106,7 +106,7 @@ func TestServiceOutputCoversReturns(t *testing.T) {
 					"kind":    "logic",
 					"summary": "x",
 					"rules":   []any{},
-					"errors":  []any{map[string]any{"error": "platform.errors.common.COMMON_INTERNAL", "sources": []any{"self"}}},
+					"errors":  []any{map[string]any{"error": "platform.errors.base.COMMON_INTERNAL", "sources": []any{"self"}}},
 					"output":  output,
 					"goto":    "$end",
 				},
@@ -769,20 +769,20 @@ paths:
         "500":
           msg: "internal"
           errors:
-            - { error: platform.errors.common.COMMON_INTERNAL, maps_from: [ ] }
+            - { error: platform.errors.base.COMMON_INTERNAL, maps_from: [ ] }
 shared:
   schemas: {}`)
 	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
 module: common
 errors:
-  - { id: COMMON_INTERNAL, kind: wire, i18n: platform.i18n.common.internal, used_by: [] }
+  - { id: COMMON_INTERNAL, kind: wire, i18n: platform.i18n.base.internal, used_by: [] }
 `)
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.get": {
 			visibility: "public",
-			errors:     map[string]bool{"platform.errors.common.COMMON_INTERNAL": true},
+			errors:     map[string]bool{"platform.errors.base.COMMON_INTERNAL": true},
 		},
 	}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[http-errors]") {
@@ -802,7 +802,7 @@ error_codes:
     platform.errors.a.A_WIRE: { biz_code: 1001, status: 500 }
     platform.errors.b.B_WIRE: { biz_code: 1002, status: 500 }
   ranges: {}
-  internal_fallback: platform.errors.common.COMMON_INTERNAL
+  internal_fallback: platform.errors.base.COMMON_INTERNAL
   internal_mappings: {}
 body_types:
   json: application/json
@@ -1289,7 +1289,7 @@ transitions:
     description: "a"
     from: [pending]
     to: active
-    requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.common.COMMON_INTERNAL } ]
+    requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.base.COMMON_INTERNAL } ]
     implemented_by: [cap.services.x.services.activate.steps.transition]
 `
 	check := func(body string) string {
@@ -1319,13 +1319,13 @@ transitions:
 	if got := check(strings.Replace(valid, "states: [active]", "states: [missing]", 1)); !strings.Contains(got, "[lifecycle-requires]") {
 		t.Fatalf("unknown requires state not reported: %s", got)
 	}
-	if got := check(strings.Replace(valid, ", on_violation: platform.errors.common.COMMON_INTERNAL", "", 1)); !strings.Contains(got, "requires on_violation") {
+	if got := check(strings.Replace(valid, ", on_violation: platform.errors.base.COMMON_INTERNAL", "", 1)); !strings.Contains(got, "requires on_violation") {
 		t.Fatalf("missing requires on_violation not reported: %s", got)
 	}
 	if got := check(strings.Replace(valid, "cap.lifecycles.y", "cap.lifecycles.x", 1)); !strings.Contains(got, "requires itself") {
 		t.Fatalf("self requires not reported: %s", got)
 	}
-	repeat := strings.Replace(valid, "requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.common.COMMON_INTERNAL } ]",
+	repeat := strings.Replace(valid, "requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.base.COMMON_INTERNAL } ]",
 		"requires: [ { lifecycle: cap.lifecycles.y, states: [active] }, { lifecycle: cap.lifecycles.y, states: [active] } ]", 1)
 	if got := check(repeat); !strings.Contains(got, "repeats lifecycle") {
 		t.Fatalf("repeated requires lifecycle not reported: %s", got)
@@ -2123,28 +2123,28 @@ paths:
         "500":
           msg: "internal"
           errors:
-            - { error: platform.errors.common.COMMON_INTERNAL, maps_from: [ ] }
+            - { error: platform.errors.base.COMMON_INTERNAL, maps_from: [ ] }
       x-typo: true`)
 	c := &Checker{root: root,
 		errCodeSet:  map[string]bool{"X": true, "Y": true, "Z": true, "COMMON_INTERNAL": true},
-		wireErrSet:  map[string]bool{"platform.errors.x.X": true, "platform.errors.x.Y": true, "platform.errors.x.Z": true, "platform.errors.common.COMMON_INTERNAL": true},
+		wireErrSet:  map[string]bool{"platform.errors.x.X": true, "platform.errors.x.Y": true, "platform.errors.x.Z": true, "platform.errors.base.COMMON_INTERNAL": true},
 		errorStatus: map[string]int{"X": 409, "Y": 409, "COMMON_INTERNAL": 500},
 	}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.get": {
 			visibility: "public",
 			errors: map[string]bool{
-				"platform.errors.x.X":                    true,
-				"platform.errors.x.Y":                    true,
-				"platform.errors.x.Z":                    true,
-				"platform.errors.common.COMMON_INTERNAL": true,
+				"platform.errors.x.X":                  true,
+				"platform.errors.x.Y":                  true,
+				"platform.errors.x.Z":                  true,
+				"platform.errors.base.COMMON_INTERNAL": true,
 			},
 		},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"unknown operation extension x-typo",
-		"platform.errors.common.COMMON_INTERNAL is a platform error",
+		"platform.errors.base.COMMON_INTERNAL is a platform error",
 		"platform.errors.x.Y has status 409 but is listed under response 422",
 		"missing error platform.errors.x.Z",
 		"[http-errors]",

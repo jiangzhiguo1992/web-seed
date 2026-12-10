@@ -205,7 +205,7 @@ services:
           - { id: account_id, value: cap.services.token.services.refresh.steps.load_old.output.row.account_id, description: "旧 token 归属账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
@@ -494,7 +494,7 @@ services:
           - { id: status, value: cap.services.token.services.revoke_by_account.steps.status_revoked.output.status, description: "目标状态：已吊销" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_tokens_by_account ] }
         lifecycles:
           - cap.lifecycles.token.transitions.revoke
@@ -654,7 +654,7 @@ services:
         output:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
         query: data.queries.token.queries.delete_expired_tokens
         rules: [ ]
         goto: $end

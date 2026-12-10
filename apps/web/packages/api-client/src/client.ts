@@ -31,7 +31,7 @@ export function createApiClient(options: ApiOptions = {}): ApiClient {
   async function call(operation: string, params: Record<string, unknown> = {}): Promise<unknown> {
     const spec = operations[operation]
     if (!spec) {
-      throw new ApiError('platform.errors.common.COMMON_NOT_FOUND', 404, `unknown operation ${operation}`)
+      throw new ApiError('platform.errors.base.COMMON_NOT_FOUND', 404, `unknown operation ${operation}`)
     }
 
     const rest: Record<string, unknown> = { ...params }
@@ -39,7 +39,7 @@ export function createApiClient(options: ApiOptions = {}): ApiClient {
     for (const name of spec.pathParams) {
       const value = rest[name]
       if (value === undefined || value === null || value === '') {
-        throw new ApiError('platform.errors.common.COMMON_BAD_REQUEST', 400, `missing path parameter ${name}`)
+        throw new ApiError('platform.errors.base.COMMON_BAD_REQUEST', 400, `missing path parameter ${name}`)
       }
       path = path.replace(`{${name}}`, encodeURIComponent(String(value)))
       delete rest[name]

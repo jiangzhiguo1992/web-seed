@@ -69,17 +69,17 @@ error_codes:
   ranges: { common: [ { min: 1000, max: 1999 } ] }
   mapping_rules: [ { status: 503, when: "unavailable" } ]
   codes:
-    platform.errors.common.COMMON_UNAVAILABLE: { biz_code: 1010, status: 503 }
-  internal_fallback: platform.errors.common.COMMON_INTERNAL
+    platform.errors.base.COMMON_UNAVAILABLE: { biz_code: 1010, status: 503 }
+  internal_fallback: platform.errors.base.COMMON_INTERNAL
   internal_mappings:
-    platform.errors.common.COMMON_UNAVAILABLE:
+    platform.errors.base.COMMON_UNAVAILABLE:
       - platform.errors.system.INFRA_DB_UNAVAILABLE
 `)
 	policy, err := LoadHTTPPolicy(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := policy.ErrorCodes.InternalMappings["platform.errors.common.COMMON_UNAVAILABLE"]; len(got) != 1 || got[0] != "platform.errors.system.INFRA_DB_UNAVAILABLE" {
+	if got := policy.ErrorCodes.InternalMappings["platform.errors.base.COMMON_UNAVAILABLE"]; len(got) != 1 || got[0] != "platform.errors.system.INFRA_DB_UNAVAILABLE" {
 		t.Fatalf("internal mappings = %v", policy.ErrorCodes.InternalMappings)
 	}
 	write(`envelope: { success_code: 0 }
@@ -87,12 +87,12 @@ error_codes:
   ranges: { common: [ { min: 1000, max: 1999 } ] }
   mapping_rules: [ { status: 503, when: "unavailable" } ]
   codes:
-    platform.errors.common.COMMON_UNAVAILABLE: { biz_code: 1010, status: 503 }
-  internal_fallback: platform.errors.common.COMMON_INTERNAL
+    platform.errors.base.COMMON_UNAVAILABLE: { biz_code: 1010, status: 503 }
+  internal_fallback: platform.errors.base.COMMON_INTERNAL
   internal_mappings:
-    platform.errors.common.COMMON_UNAVAILABLE:
+    platform.errors.base.COMMON_UNAVAILABLE:
       - platform.errors.system.INFRA_DB_UNAVAILABLE
-    platform.errors.common.COMMON_INTERNAL:
+    platform.errors.base.COMMON_INTERNAL:
       - platform.errors.system.INFRA_DB_UNAVAILABLE
 `)
 	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "mapped to both") {

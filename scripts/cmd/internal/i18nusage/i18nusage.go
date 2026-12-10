@@ -1,5 +1,5 @@
 // Package i18nusage 扫描 contracts 中的 platform.i18n.* 引用（scenarios 除外），
-// 计算每个文案的 used_by（契约文件 ID + 引用次数），并读取按业务域拆分的文案目录。
+// 计算每个文案的 used_by（契约文件 ID + 引用次数），并读取 _base 与按业务域拆分的文案目录。
 package i18nusage
 
 import (
@@ -147,7 +147,7 @@ func Load(root string) (Catalog, error) {
 		if err := yaml.Unmarshal(b, &doc); err != nil {
 			return Catalog{}, fmt.Errorf("%s: %w", file, err)
 		}
-		stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+		module := stringFileModule(file)
 		for _, item := range doc.Strings {
 			texts := map[string]string{}
 			for _, text := range item.Texts {
@@ -155,27 +155,29 @@ func Load(root string) (Catalog, error) {
 					texts[text.Locale] = text.Text
 				}
 			}
-			catalog.Texts["platform.i18n."+stem+"."+item.ID] = texts
+			catalog.Texts["platform.i18n."+module+"."+item.ID] = texts
 		}
 	}
 	return catalog, nil
 }
 
-// StringFiles 返回除 _base.yaml 外的文案文件。
+// StringFiles 返回全部文案文件（含 _base.yaml）。
 func StringFiles(root string) ([]string, error) {
 	files, err := filepath.Glob(filepath.Join(root, "contracts/platform/i18n/*.yaml"))
 	if err != nil {
 		return nil, err
 	}
-	out := make([]string, 0, len(files))
-	for _, file := range files {
-		if filepath.Base(file) == "_base.yaml" {
-			continue
-		}
-		out = append(out, file)
+	sort.Strings(files)
+	return files, nil
+}
+
+// stringFileModule 把文案文件名映射为全路径 ID 的模块段：_base.yaml → base。
+func stringFileModule(file string) string {
+	stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+	if stem == "_base" {
+		return "base"
 	}
-	sort.Strings(out)
-	return out, nil
+	return stem
 }
 
 // Check 比较 contracts 中的实际引用与各文案文件的 used_by，返回漂移描述。
@@ -204,9 +206,9 @@ func Check(root string) ([]string, error) {
 		if err := yaml.Unmarshal(b, &doc); err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
-		stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+		module := stringFileModule(file)
 		for _, item := range doc.Strings {
-			full := "platform.i18n." + stem + "." + item.ID
+			full := "platform.i18n." + module + "." + item.ID
 			seen[full] = true
 			want := usage[full]
 			if len(want) == 0 {
@@ -267,7 +269,7 @@ func syncFile(path string, usage map[string][]Ref) (bool, error) {
 	if start < 0 {
 		return false, fmt.Errorf("%s: strings: not found", path)
 	}
-	stem := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+	module := stringFileModule(path)
 	type entry struct {
 		start int
 		id    string
@@ -289,7 +291,7 @@ func syncFile(path string, usage map[string][]Ref) (bool, error) {
 		for bodyEnd > e.start && strings.TrimSpace(lines[bodyEnd-1]) == "" {
 			bodyEnd--
 		}
-		full := "platform.i18n." + stem + "." + e.id
+		full := "platform.i18n." + module + "." + e.id
 		refs := usage[full]
 		if len(refs) == 0 {
 			return false, fmt.Errorf("string %s has no references", full)

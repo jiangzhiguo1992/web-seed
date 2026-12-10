@@ -240,7 +240,7 @@ services:
           - { id: auth_pwd_id, value: cap.services.auth.services.login.steps.load.output.auth_pwd_id, description: "密码绑定 ID；非密码登录为 null" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.auth.services.record_login_success.steps.record_auth_pwd_login_success, cap.services.auth.services.record_login_success.steps.reset_id ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.auth.services.record_login_success.steps.record_auth_pwd_login_success, cap.services.auth.services.record_login_success.steps.reset_id ] }
         service: cap.services.auth.services.record_login_success
         rules: [ ]
         goto: issue_tokens
@@ -252,7 +252,7 @@ services:
         output:
           - { id: id, type: _types.customs.id, description: "非空的密码绑定 ID" }
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
         rules: [ ]
         goto: record_login_failure
       - id: record_login_failure
@@ -264,7 +264,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.AUTH_LOCKED, sources: [ cap.services.auth.services.record_login_failure.steps.lock_until ] }
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.auth.services.record_login_failure.steps.record_auth_pwd_login_failure ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.auth.services.record_login_failure.steps.record_auth_pwd_login_failure ] }
         service: cap.services.auth.services.record_login_failure
         rules:
           - { rule: feature.flows.auth.rules.login_lockout, source: [ cap.services.auth.services.record_login_failure.steps.lock_until ] }
@@ -561,7 +561,7 @@ services:
           - { id: auth_id, value: cap.services.auth.services.bind_password.steps.resolve.output.binding_id, description: "认证绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
         service: cap.services.verification.services.revoke_by_auth
@@ -609,7 +609,7 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
@@ -742,7 +742,7 @@ services:
           - { id: auth_id, value: cap.services.auth.services.bind_phone.steps.resolve.output.binding_id, description: "旧手机绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
         service: cap.services.verification.services.revoke_by_auth
@@ -895,7 +895,7 @@ services:
           - { id: auth_id, value: cap.services.auth.services.bind_phone.steps.resolve.output.binding_id, description: "认证绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
         service: cap.services.verification.services.revoke_by_auth
@@ -955,7 +955,7 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
@@ -1103,7 +1103,7 @@ services:
           - { id: auth_id, value: cap.services.auth.services.bind_email.steps.resolve.output.binding_id, description: "旧邮箱绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
         service: cap.services.verification.services.revoke_by_auth
@@ -1256,7 +1256,7 @@ services:
           - { id: auth_id, value: cap.services.auth.services.bind_email.steps.resolve.output.binding_id, description: "认证绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
         service: cap.services.verification.services.revoke_by_auth
@@ -1316,7 +1316,7 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
@@ -1355,7 +1355,7 @@ services:
         output:
           - { id: id, type: _types.customs.id, description: "非空的密码绑定 ID" }
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
         rules: [ ]
         goto: record_auth_pwd_login_success
       - id: record_auth_pwd_login_success
@@ -1365,7 +1365,7 @@ services:
           - { id: id, value: cap.services.auth.services.record_login_success.steps.reset_id.output.id, description: "密码绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
         query: data.queries.auth.queries.record_auth_pwd_login_success
         rules: [ ]
         goto: $end
@@ -1415,7 +1415,7 @@ services:
           - { id: lock_until, value: cap.services.auth.services.record_login_failure.steps.lock_until.output.lock_until, description: "锁定截止时间" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
         query: data.queries.auth.queries.record_auth_pwd_login_failure
         rules: [ ]
         goto: $end
@@ -1484,7 +1484,7 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
@@ -1496,7 +1496,7 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account ] }
         service: cap.services.verification.services.revoke_by_account
         rules: [ ]

@@ -1,114 +1,14 @@
-# 通用业务错误文案（字典、附件、单位与协议基线）。
+# 通用业务错误文案（字典、附件、单位）。
 
 id: platform.i18n.common
-summary: "通用业务错误文案（字典、附件、单位与协议基线）"
+summary: "通用业务错误文案（字典、附件、单位）"
 owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
-  - "通用错误文案覆盖协议基线与共享基础数据"
+  - "只写字典、附件、单位等 common 模块业务文案；协议基线放 _base.yaml"
 
 strings:
-  - id: audit_failed
-    texts:
-      - { locale: zh-CN, text: "审计写入失败" }
-      - { locale: en, text: "Failed to write audit log" }
-    used_by:
-      - { id: platform.errors.common, count: 1 }
-
-  - id: bad_request
-    texts:
-      - { locale: zh-CN, text: "请求参数不合法" }
-      - { locale: en, text: "Invalid request parameters" }
-    used_by:
-      - { id: platform.errors.common, count: 1 }
-
-  - id: conflict
-    texts:
-      - { locale: zh-CN, text: "状态冲突" }
-      - { locale: en, text: "Conflict" }
-    used_by:
-      - { id: platform.errors.common, count: 1 }
-
-  - id: forbidden
-    texts:
-      - { locale: zh-CN, text: "无权限" }
-      - { locale: en, text: "Forbidden" }
-    used_by:
-      - { id: platform.errors.common, count: 1 }
-
-  - id: gone
-    texts:
-      - { locale: zh-CN, text: "端点已移除" }
-      - { locale: en, text: "Endpoint removed" }
-    used_by:
-      - { id: platform.errors.common, count: 1 }
-
-  - id: internal
-    texts:
-      - { locale: zh-CN, text: "服务端错误" }
-      - { locale: en, text: "Internal server error" }
-    used_by:
-      - { id: platform.errors.common, count: 1 }
-
-  - id: loop_exhausted
-    texts:
-      - { locale: zh-CN, text: "循环次数超过上限，请稍后重试" }
-      - { locale: en, text: "Loop limit exceeded, please try again later" }
-    used_by:
-      - { id: platform.errors.common, count: 1 }
-
-  - id: method_not_allowed
-    texts:
-      - { locale: zh-CN, text: "方法不允许" }
-      - { locale: en, text: "Method not allowed" }
-    used_by:
-      - { id: platform.errors.common, count: 1 }
-
-  - id: not_found
-    texts:
-      - { locale: zh-CN, text: "资源不存在" }
-      - { locale: en, text: "Resource not found" }
-    used_by:
-      - { id: platform.errors.common, count: 1 }
-
-  - id: payload_too_large
-    texts:
-      - { locale: zh-CN, text: "请求体超过 {max_kb} KB 上限" }
-      - { locale: en, text: "Request body exceeds {max_kb} KB" }
-    params:
-      - { name: max_kb, kind: integer, format: integer }
-    used_by:
-      - { id: platform.errors.common, count: 1 }
-
-  - id: rate_limited
-    texts:
-      - { locale: zh-CN, text: "请求过于频繁" }
-      - { locale: en, text: "Too many requests" }
-    used_by:
-      - { id: platform.errors.common, count: 1 }
-
-  - id: unauthorized
-    texts:
-      - { locale: zh-CN, text: "未认证" }
-      - { locale: en, text: "Not authenticated" }
-    used_by:
-      - { id: platform.errors.common, count: 1 }
-
-  - id: unavailable
-    texts:
-      - { locale: zh-CN, text: "服务暂不可用" }
-      - { locale: en, text: "Service unavailable" }
-    used_by:
-      - { id: platform.errors.common, count: 1 }
-
-  - id: unsupported_media_type
-    texts:
-      - { locale: zh-CN, text: "不支持的 Content-Type" }
-      - { locale: en, text: "Unsupported media type" }
-    used_by:
-      - { id: platform.errors.common, count: 1 }
-
   - id: dictionary.code_taken
     texts:
       - { locale: zh-CN, text: "字典编码已被使用" }

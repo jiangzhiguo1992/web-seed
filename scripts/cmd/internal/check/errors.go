@@ -14,7 +14,7 @@ import (
 )
 
 // checkErrorFilePlacement 约束字段只出现在固定文件：
-// 每个错误文件必须写 owner_module 与 errors；common 只能写 wire 条目。
+// _base 承载跨模块通用错误且不写 owner_module；其余文件必须写 owner_module 与 errors；common 只能写 wire 条目。
 func (c *Checker) checkErrorFilePlacement(rel, stem string, doc map[string]any) {
 	has := func(key string) bool { _, ok := doc[key]; return ok }
 	for _, key := range []string{"naming", "common_errors"} {
@@ -22,7 +22,11 @@ func (c *Checker) checkErrorFilePlacement(rel, stem string, doc map[string]any) 
 			c.rulef("error-file-placement", "%s: %s is not allowed", rel, key)
 		}
 	}
-	if !has("owner_module") {
+	if stem == "_base" {
+		if has("owner_module") {
+			c.rulef("error-file-placement", "%s: _base.yaml must not declare owner_module", rel)
+		}
+	} else if !has("owner_module") {
 		c.rulef("schema.required", "%s: owner_module is required", rel)
 	}
 	if !has("errors") {
@@ -51,14 +55,20 @@ func (c *Checker) checkErrorOwnerModule(rel, owner string, modules moduleSet) {
 	}
 }
 
-// checkErrorFileRegistry 校验错误文件与 registry.modules 一一对应。
+// checkErrorFileRegistry 校验 _base 存在，且非 _base 错误文件与 registry.modules 一一对应。
 func (c *Checker) checkErrorFileRegistry(modules moduleSet, fileSet map[string]bool) {
+	if !fileSet["_base"] {
+		c.rulef("error-file-registry", "contracts/platform/errors: missing _base.yaml for cross-module errors")
+	}
 	for module := range modules {
 		if !fileSet[module] {
 			c.rulef("error-file-registry", "contracts/platform/errors: missing %s.yaml for module %s", module, module)
 		}
 	}
 	for stem := range fileSet {
+		if stem == "_base" {
+			continue
+		}
 		if !modules[stem] {
 			c.rulef("error-file-registry", "contracts/platform/errors/%s.yaml: file has no matching module in platform.registry.modules", stem)
 		}
@@ -120,11 +130,17 @@ func (c *Checker) checkErrorI18n(rel string, i int, m map[string]any, module str
 	if code == "" || i18n == "" {
 		return
 	}
-	rest := strings.Replace(strings.ToLower(code), "_", ".", 1)
-	if module != "" && strings.HasPrefix(rest, module+".") {
-		rest = strings.TrimPrefix(rest, module+".")
+	var want string
+	if module == "base" {
+		// base 承载跨模块通用错误；COMMON_* 文案直接落在 platform.i18n.base.<code 去掉 COMMON_>。
+		want = "platform.i18n.base." + strings.ToLower(strings.TrimPrefix(code, "COMMON_"))
+	} else {
+		rest := strings.Replace(strings.ToLower(code), "_", ".", 1)
+		if module != "" && strings.HasPrefix(rest, module+".") {
+			rest = strings.TrimPrefix(rest, module+".")
+		}
+		want = "platform.i18n." + module + "." + rest
 	}
-	want := "platform.i18n." + module + "." + rest
 	if i18n != want {
 		c.rulef("error-i18n-derivation", "%s: errors[%d] (%s): i18n must be %s, got %s", rel, i, code, want, i18n)
 	}
@@ -277,6 +293,10 @@ func (c *Checker) checkErrorFiles() {
 	for _, file := range files {
 		rel := relPath(c.root, file)
 		stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+		module := stem
+		if stem == "_base" {
+			module = "base"
+		}
 		doc, err := loadYAML(file)
 		if err != nil {
 			c.rulef("schema.load", "%s: %v", rel, err)
@@ -291,12 +311,14 @@ func (c *Checker) checkErrorFiles() {
 				c.rulef("schema.non-empty", "%s: summary must not be empty", rel)
 			}
 		}
-		wantID := contractid.PrefixID("platform.errors.", stem)
+		wantID := contractid.PrefixID("platform.errors.", module)
 		if id, _ := doc["id"].(string); id != wantID {
 			c.rulef("schema.id-from-file", "%s: id must be %s, got %q", rel, wantID, id)
 		}
-		owner, _ := doc["owner_module"].(string)
-		c.checkErrorOwnerModule(rel, owner, modules)
+		if stem != "_base" {
+			owner, _ := doc["owner_module"].(string)
+			c.checkErrorOwnerModule(rel, owner, modules)
+		}
 		fileSet[stem] = true
 		entries := asList(doc["errors"])
 		for i, raw := range entries {
@@ -315,14 +337,14 @@ func (c *Checker) checkErrorFiles() {
 			c.checkErrorEntryText(rel, "errors", i, m)
 			c.checkErrorEntryVariant(rel, i, m)
 			kind, _ := m["kind"].(string)
-			fullID := contractid.ErrorID(stem, code)
+			fullID := contractid.ErrorID(module, code)
 			switch kind {
 			case "wire":
 				c.errCodeSet[code] = true
 				c.wireErrSet[fullID] = true
-				wireErrors[fullID] = stem
+				wireErrors[fullID] = module
 				c.errorUsedBy[fullID] = usedByRefs(m["used_by"])
-				c.checkErrorI18n(rel, i, m, stem)
+				c.checkErrorI18n(rel, i, m, module)
 				c.checkErrorI18nCatalog(rel, i, m, catalog.Texts, catalog.Locales)
 				if mapping, ok := policy.ErrorCodes.Codes[fullID]; ok {
 					c.errorStatus[code] = mapping.Status
@@ -331,7 +353,7 @@ func (c *Checker) checkErrorFiles() {
 			case "internal":
 				c.internalErrSet[code] = true
 				c.internalErrFull[fullID] = true
-				internalErrors[fullID] = stem
+				internalErrors[fullID] = module
 				c.errorUsedBy[fullID] = usedByRefs(m["used_by"])
 			}
 		}
@@ -363,8 +385,8 @@ func (c *Checker) checkPlatformInternalMappings(policy openapispec.HTTPPolicy) {
 			continue
 		}
 		module, short, ok := contractid.SplitError(wire)
-		if !ok || module != "common" || !strings.HasPrefix(short, "COMMON_") {
-			c.rulef("error-code-mapping", "internal_mappings.%s must be a common-module COMMON_* baseline error", wire)
+		if !ok || module != "base" || !strings.HasPrefix(short, "COMMON_") {
+			c.rulef("error-code-mapping", "internal_mappings.%s must be a base-module COMMON_* baseline error", wire)
 			continue
 		}
 		status := c.errorStatus[short]
@@ -449,8 +471,8 @@ func (c *Checker) hasProtocolUse(full string) bool {
 // checkInternalFallback 校验平台兜底仍指向 common 模块的 COMMON_* wire 错误。
 func (c *Checker) checkInternalFallback(target string) {
 	module, short, ok := contractid.SplitError(target)
-	if !ok || module != "common" || !strings.HasPrefix(short, "COMMON_") || !c.wireErrSet[target] || c.errorStatus[short] == 0 {
-		c.rulef("error-code-mapping", "internal_fallback %s must be a common-module COMMON_* wire error with a code mapping", target)
+	if !ok || module != "base" || !strings.HasPrefix(short, "COMMON_") || !c.wireErrSet[target] || c.errorStatus[short] == 0 {
+		c.rulef("error-code-mapping", "internal_fallback %s must be a base-module COMMON_* wire error with a code mapping", target)
 	}
 }
 

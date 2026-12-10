@@ -132,7 +132,7 @@ actions:
             sources:
               - feature.flows.auth.operations.login.steps.validate
               - feature.flows.auth.operations.login.steps.login
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             show: alert
             description: "服务端错误"
             sources:
@@ -188,7 +188,7 @@ actions:
               - feature.flows.auth.operations.send_code.steps.validateTarget
               - feature.flows.auth.operations.send_code.steps.normalize
               - feature.flows.auth.operations.send_code.steps.send
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             show: alert
             description: "服务端错误"
             sources:
@@ -250,7 +250,7 @@ actions:
             description: "手机号格式不合法"
             sources:
               - feature.flows.auth.operations.verify_code.steps.verify
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             show: alert
             description: "服务端错误"
             sources:

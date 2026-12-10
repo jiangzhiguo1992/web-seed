@@ -1152,7 +1152,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 					Summary: "TODO: 实现步骤",
 					Input:   []inputScaffold{{Name: "input", Value: "params.input", Description: "TODO: 入参用途"}},
 					Output:  []outputScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Description: "TODO: 产出说明"}},
-					Errors:  []stepErrorScaffold{{Error: "platform.errors.common.COMMON_INTERNAL", Sources: []string{"self"}}},
+					Errors:  []stepErrorScaffold{{Error: "platform.errors.base.COMMON_INTERNAL", Sources: []string{"self"}}},
 					Rules:   []ruleRefScaffold{},
 					Goto:    "$end",
 				},

@@ -1,0 +1,112 @@
+# 跨模块通用错误码：所有模块共享的协议基线，不属于任何业务模块。
+
+id: platform.errors.base
+summary: "跨模块通用错误码（协议基线）"
+schema_version: 1
+stability: draft
+do_not:
+  - "只放所有模块共享的协议基线错误；业务错误归对应模块"
+  - "base 文件不写 owner_module"
+
+errors:
+  - id: COMMON_BAD_REQUEST
+    kind: wire
+    i18n: platform.i18n.base.bad_request
+    used_by:
+      - { id: platform.http_conventions, count: 1 }
+
+  - id: COMMON_UNAUTHORIZED
+    kind: wire
+    i18n: platform.i18n.base.unauthorized
+    used_by:
+      - { id: platform.http_conventions, count: 1 }
+
+  - id: COMMON_FORBIDDEN
+    kind: wire
+    i18n: platform.i18n.base.forbidden
+    used_by:
+      - { id: cap.services.account, count: 2 }
+      - { id: feature.flows.account, count: 5 }
+      - { id: feature.pages.account_detail, count: 3 }
+      - { id: feature.pages.account_security, count: 1 }
+      - { id: platform.http_conventions, count: 1 }
+
+  - id: COMMON_NOT_FOUND
+    kind: wire
+    i18n: platform.i18n.base.not_found
+    used_by:
+      - { id: platform.http_conventions, count: 1 }
+
+  - id: COMMON_CONFLICT
+    kind: wire
+    i18n: platform.i18n.base.conflict
+    used_by:
+      - { id: platform.http_conventions, count: 1 }
+
+  - id: COMMON_RATE_LIMITED
+    kind: wire
+    i18n: platform.i18n.base.rate_limited
+    used_by:
+      - { id: platform.http_conventions, count: 1 }
+      - { id: platform.security.access, count: 1 }
+
+  - id: COMMON_INTERNAL
+    kind: wire
+    i18n: platform.i18n.base.internal
+    used_by:
+      - { id: cap.services.account, count: 2 }
+      - { id: cap.services.auth, count: 16 }
+      - { id: cap.services.token, count: 3 }
+      - { id: cap.services.verification, count: 8 }
+      - { id: feature.flows.account, count: 1 }
+      - { id: feature.flows.auth, count: 11 }
+      - { id: feature.pages.account_delete_confirm, count: 1 }
+      - { id: feature.pages.account_detail, count: 1 }
+      - { id: feature.pages.account_list, count: 1 }
+      - { id: feature.pages.account_security, count: 3 }
+      - { id: feature.pages.current_account, count: 1 }
+      - { id: feature.pages.login, count: 3 }
+      - { id: platform.http_conventions, count: 3 }
+
+  - id: COMMON_AUDIT_FAILED
+    kind: wire
+    i18n: platform.i18n.base.audit_failed
+    used_by:
+      - { id: platform.http_conventions, count: 1 }
+      - { id: platform.security.audit, count: 1 }
+
+  - id: COMMON_LOOP_EXHAUSTED
+    kind: wire
+    i18n: platform.i18n.base.loop_exhausted
+    used_by:
+      - { id: platform.http_conventions, count: 1 }
+
+  - id: COMMON_UNAVAILABLE
+    kind: wire
+    i18n: platform.i18n.base.unavailable
+    used_by:
+      - { id: platform.http_conventions, count: 2 }
+
+  - id: COMMON_PAYLOAD_TOO_LARGE
+    kind: wire
+    i18n: platform.i18n.base.payload_too_large
+    used_by:
+      - { id: platform.http_conventions, count: 1 }
+
+  - id: COMMON_UNSUPPORTED_MEDIA_TYPE
+    kind: wire
+    i18n: platform.i18n.base.unsupported_media_type
+    used_by:
+      - { id: platform.http_conventions, count: 1 }
+
+  - id: COMMON_GONE
+    kind: wire
+    i18n: platform.i18n.base.gone
+    used_by:
+      - { id: platform.http_conventions, count: 1 }
+
+  - id: COMMON_METHOD_NOT_ALLOWED
+    kind: wire
+    i18n: platform.i18n.base.method_not_allowed
+    used_by:
+      - { id: platform.http_conventions, count: 1 }

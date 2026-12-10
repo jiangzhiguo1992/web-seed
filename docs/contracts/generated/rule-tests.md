@@ -245,7 +245,7 @@
 | platform.architecture.placement | placement-registry | placement-registry | 6 | 0 | 0 |
 | platform.environments | env-consumers | env-consumers | 2 | 0 | 0 |
 | platform.environments | environment-shape | environment-shape | 1 | 0 | 0 |
-| platform.errors | error-file-placement | error-file-placement | 1 | 0 | 0 |
+| platform.errors | error-file-placement | error-file-placement | 2 | 0 | 0 |
 | platform.errors | error-file-registry | error-file-registry | 1 | 0 | 0 |
 | platform.errors | error-owner-module | error-owner-module | 1 | 0 | 0 |
 | platform.errors | error-entry-variant | error-entry-variant | 3 | 0 | 0 |

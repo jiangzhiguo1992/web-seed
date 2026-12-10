@@ -101,7 +101,7 @@ operations:
           - { id: purpose, value: params.purpose, description: "验证用途" }
         output: [ ]
         errors:
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./verification/send.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_INVALID
@@ -135,7 +135,7 @@ operations:
           - error: platform.errors.account.AUTH_PHONE_INVALID
             sources:
               - cap.protocols.http.auth.paths./verification/send.post.response.422
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./verification/send.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_INVALID
@@ -190,7 +190,7 @@ operations:
           - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.409
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
@@ -239,7 +239,7 @@ operations:
           - error: platform.errors.account.AUTH_PHONE_INVALID
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.422
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./verification/verify.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
@@ -343,7 +343,7 @@ operations:
           - error: platform.errors.account.AUTH_LOCKED
             sources:
               - cap.protocols.http.auth.paths./login.post.response.423
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./login.post.response.500
           - error: platform.errors.account.AUTH_TOKEN_INVALID
@@ -414,7 +414,7 @@ operations:
         output:
           - { id: result, type: cap.services.token.schemas.RefreshResult, nullable: false, description: "新令牌对" }
         errors:
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./refresh.post.response.500
           - error: platform.errors.account.AUTH_TOKEN_EXPIRED
@@ -511,7 +511,7 @@ operations:
           - error: platform.errors.account.AUTH_WEAK_PASSWORD
             sources:
               - cap.protocols.http.auth.paths./bind/password.post.response.422
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./bind/password.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
@@ -565,7 +565,7 @@ operations:
           - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
               - cap.protocols.http.auth.paths./bind/phone.post.response.403
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./bind/phone.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
@@ -602,7 +602,7 @@ operations:
           - error: platform.errors.account.AUTH_PHONE_TAKEN
             sources:
               - cap.protocols.http.auth.paths./bind/phone.post.response.409
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./bind/phone.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
@@ -657,7 +657,7 @@ operations:
           - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
               - cap.protocols.http.auth.paths./bind/email.post.response.403
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./bind/email.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
@@ -694,7 +694,7 @@ operations:
           - error: platform.errors.account.AUTH_EMAIL_TAKEN
             sources:
               - cap.protocols.http.auth.paths./bind/email.post.response.409
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             sources:
               - cap.protocols.http.auth.paths./bind/email.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID

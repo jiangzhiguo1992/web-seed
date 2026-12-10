@@ -50,23 +50,24 @@ errors:
 - `errors[].used_by` 是 `{ id, count }` 列表，由 `make gen-graph` 扫描 contracts 下所有引用该错误的契约文件头 ID 及次数写回（scenarios 不参与统计）；wire 与 internal 都按直接引用统计，所有条目都必须非空。
 - 带 code 的非 `COMMON_*` wire 条目必须至少被一个 operation 返回；`COMMON_*` 是 HTTP 基线，按 status 注入；前端自产生的无 code wire 错误不参与可达性校验。
 - internal 可以出现在 data/capabilities 的错误来源中（query/table/entity/lifecycle/service），但只能在 HTTP 边界通过 `response.<status>.errors[].maps_from` 或 `error_codes.internal_mappings` 转换为 wire；`errors[].error`、flow/page/scenario 只能引用 wire。
-- `error_codes.internal_mappings` 与 operation 的 `maps_from` 共同保证：同一 internal 错误全局只映射到一个 wire 错误；表约束的 `INFRA_DB_CONSTRAINT_VIOLATED` 由平台映射到 `COMMON_INTERNAL`，不在每个 operation 重复；`error_codes.internal_fallback` 仍必须是 common 模块的 `COMMON_*`。
-- 未声明的内部错误统一走 `error_codes.internal_fallback`（默认 `platform.errors.common.COMMON_INTERNAL`）。
+- `error_codes.internal_mappings` 与 operation 的 `maps_from` 共同保证：同一 internal 错误全局只映射到一个 wire 错误；表约束的 `INFRA_DB_CONSTRAINT_VIOLATED` 由平台映射到 `COMMON_INTERNAL`，不在每个 operation 重复；`error_codes.internal_fallback` 仍必须是 base 模块的 `COMMON_*`。
+- 未声明的内部错误统一走 `error_codes.internal_fallback`（默认 `platform.errors.base.COMMON_INTERNAL`）。
 
 ### 3. 文件与模块
 
-`contracts/platform/errors/` 的每个文件与 `platform.registry.modules` 一一对应，不能多也不能少：
+`contracts/platform/errors/_base.yaml` 承载跨模块通用错误，不写 `owner_module`；其余文件与 `platform.registry.modules` 一一对应，不能多也不能少：
 
 ```text
 contracts/platform/errors/
-├── common.yaml          # COMMON_* + DICTIONARY_* + ATTACHMENT_* + UNIT_*
+├── _base.yaml           # COMMON_*：跨模块协议基线
+├── common.yaml          # DICTIONARY_* + ATTACHMENT_* + UNIT_*
 ├── account.yaml         # ACCOUNT_* + AUTH_*
 ├── system.yaml          # INFRA_*：系统级运行时错误
 ├── stats.yaml           # 审计与统计：暂无
 └── notice.yaml          # 通知：暂无
 ```
 
-文件 stem 决定错误全路径 ID 的第二段；`errors[]` 可为空，但空模块文件必须保留，以维持 registry 的一一对应。
+文件 stem 决定错误全路径 ID 的第二段（`_base.yaml` → `base`）；`errors[]` 可为空，但空模块文件必须保留，以维持 registry 的一一对应。
 
 ### 4. code 映射不在错误目录
 
@@ -74,15 +75,16 @@ contracts/platform/errors/
 # contracts/platform/protocol/http_conventions.yaml
 error_codes:
   ranges:
-    common:
+    base:
       - { min: 1000, max: 1999 }
+    common:
       - { min: 7000, max: 9999 }
     account:
       - { min: 2000, max: 5999 }
   mapping_rules: [ { status: 400, when: "..." }, ... ]
   codes:
-    platform.errors.common.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
-  internal_fallback: platform.errors.common.COMMON_INTERNAL
+    platform.errors.base.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
+  internal_fallback: platform.errors.base.COMMON_INTERNAL
 ```
 
 - `success_code` 复用 `envelope.success_code`，不重复定义。

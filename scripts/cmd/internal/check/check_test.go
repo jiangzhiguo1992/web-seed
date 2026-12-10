@@ -484,7 +484,7 @@ func TestConstraintShapeFromMeta(t *testing.T) {
 	c.errs = nil
 	c.validateValue([]any{map[string]any{
 		"id": "ck_x_code", "expr": "code IS NOT NULL",
-		"on_violation": "platform.errors.common.COMMON_INTERNAL",
+		"on_violation": "platform.errors.base.COMMON_INTERNAL",
 		"used_by":      []any{"data.queries.x.queries.q"},
 	}}, constraints, "constraints")
 	if len(c.errs) != 0 {

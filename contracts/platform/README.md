@@ -20,11 +20,11 @@ platform/
 │   ├── env.json                # 环境变量 schema
 │   ├── backup.yaml             # 备份目标、RPO/RTO 与恢复演练
 │   └── secrets.yaml            # 密钥清单、轮换与消费方
-├── errors/                     # 错误词汇表：wire + internal 条目
+├── errors/                     # `_base.yaml` 通用错误 + 按模块拆分；wire + internal 条目
 ├── security/                   # 权限、角色、认证、入口、审计、会话
 ├── observability/              # 日志字段、指标、追踪、SLO
 ├── i18n/
-│   ├── _base.yaml              # locale、回退与展示格式
+│   ├── _base.yaml              # locale、回退、展示格式与通用文案
 │   └── <module>.yaml           # 按模块拆分的文案目录
 ├── architecture/               # Go 分层、前端依赖方向、代码落点、ui-kit 组件清单
 ├── quality/
@@ -55,7 +55,7 @@ platform/
 | `observability/metrics.yaml` | 指标名与标签 | tested（`metric-shape`） |
 | `observability/tracing.yaml` | 追踪传播、采样与 span 词汇 | tested（`tracing-refs`） |
 | `observability/slo.yaml` | SLO、错误预算与告警 | tested（`slo-refs`） |
-| `i18n/_base.yaml` + `i18n/<module>.yaml` | locale 策略与按模块拆分的错误文案 | generated+tested（`i18n-file-placement` / `i18n-file-registry` / `i18n-owner-module` / `i18n-refs` / `i18n-catalog` / `i18n-used-by` / `i18n-formats`） |
+| `i18n/_base.yaml` + `i18n/<module>.yaml` | locale 策略、通用文案与按模块拆分的错误文案 | generated+tested（`i18n-file-placement` / `i18n-file-registry` / `i18n-owner-module` / `i18n-refs` / `i18n-catalog` / `i18n-used-by` / `i18n-formats`） |
 | `architecture/go_arch.yaml` | Go 分层与模块边界 | tested（`architecture-refs`） |
 | `architecture/web_deps.json` | 前端依赖方向 | tested |
 | `architecture/placement.yaml` | 代码落点：应用目录与目录级反向白名单 | tested（`placement-registry`） |
@@ -81,24 +81,24 @@ platform/
 | 维度 | 载体 |
 |---|---|
 | 身份 | `platform.errors.<module>.<CODE>` |
-| 归属 | 一个模块一个文件；文件 stem = 模块 = code 归属；`owner_module` 必须在 `platform.registry.modules` |
+| 归属 | 一个模块一个文件；文件 stem = 模块 = code 归属；`_base.yaml` 承载跨模块通用错误且不写 `owner_module` |
 | 类型 | `errors[].kind: wire \| internal` |
 | 传输映射 | `platform.http_conventions.error_codes`：`codes.<module>.<CODE>` 的 `biz_code / status`；`internal_fallback`；`internal_mappings` |
 | 呈现 | `feature.pages` 的 action step（`show / sources`） |
 
-- `errors[]` 是单列表；文件 stem 必须与 `platform.registry.modules` 一一对应，不能多也不能少；`errors[]` 可为空，空模块文件必须保留。
+- `errors[]` 是单列表；`_base.yaml` 必须存在且承载跨模块通用错误（不写 `owner_module`）；其他文件 stem 必须与 `platform.registry.modules` 一一对应，不能多也不能少；`errors[]` 可为空，空模块文件必须保留。
 - `kind: wire` 是用户可见错误：包含后端协议错误与前端自产生错误，不保证都有 code；必须写 `i18n` 与非空 `used_by`，且禁止 `log_level/message`。`i18n` 是 `platform.i18n.<module>.<business>` 全路径引用，由 code 派生；`used_by` 由 `make gen-graph` 扫描 contracts 下所有引用该错误的契约文件头 ID 与次数写回（scenarios 不参与统计）。
 - `kind: internal` 的条目是仅后端错误：必须有 `log_level`、`message`（英文开发者文案，不进入 i18n）与 `used_by`；禁止 `i18n`。internal 可以出现在 data/capabilities 的错误来源中，但只能通过协议的 `maps_from` 或平台 `error_codes.internal_mappings` 转换为 wire 后才能返回给用户；禁止直接出现在 HTTP `errors[].error`、flow/page/scenario 的 error 中。
-- internal → wire 的转换由 HTTP 边界声明：operation 的 `response.<status>.errors[].maps_from` 承载 service 闭包继承的 internal 错误；平台级 internal 错误（如 `INFRA_DB_*`）由 `error_codes.internal_mappings` 统一映射。表约束 `constraints[].on_violation` 产生的 `INFRA_DB_CONSTRAINT_VIOLATED` 属于平台级 internal，统一映射到 `COMMON_INTERNAL`，不要求每个 operation 重复声明。同一 internal 错误全局只能映射到一个 wire 错误。`error_codes.internal_fallback` 仍必须是 `common` 模块的 `COMMON_*`，承载未声明的 internal 错误。
+- internal → wire 的转换由 HTTP 边界声明：operation 的 `response.<status>.errors[].maps_from` 承载 service 闭包继承的 internal 错误；平台级 internal 错误（如 `INFRA_DB_*`）由 `error_codes.internal_mappings` 统一映射。表约束 `constraints[].on_violation` 产生的 `INFRA_DB_CONSTRAINT_VIOLATED` 属于平台级 internal，统一映射到 `COMMON_INTERNAL`，不要求每个 operation 重复声明。同一 internal 错误全局只能映射到一个 wire 错误。`error_codes.internal_fallback` 仍必须是 `base` 模块的 `COMMON_*`，承载未声明的 internal 错误。
 - 业务错误翻译（唯一约束冲突 → 域错误）必须发生在 service 层；tables/queries/lifecycles/entities 的 `on_violation` 可以是 wire 或 internal，internal 会在 HTTP 边界转换。
-- 错误 code 全局唯一；`COMMON_*` 是协议基线 code，业务码（`DICTIONARY_*` / `ATTACHMENT_*` / `UNIT_*` / `AUTH_*` 等）按所属模块归入 `common` / `account`。
+- 错误 code 全局唯一；`COMMON_*` 是跨模块协议基线 code，归入 `_base.yaml`；业务码（`DICTIONARY_*` / `ATTACHMENT_*` / `UNIT_*` / `AUTH_*` 等）按所属模块归入 `common` / `account`。
 - `show` 是页面 step 的展示策略，不是错误属性；前端自产生的业务错误可以登记为 `kind: wire`，网络/超时/取消等运行时失败仍由前端运行时处理。
 
 详见 `docs/adr/0024-error-taxonomy.md`。
 
 ### 2.1 i18n 模型
 
-- `platform/i18n/` 的 `_base.yaml` 只放 `default_locale / locales / fallback / formats`；`platform/errors/` 不再有 `_base.yaml`，每个错误文件的 stem 必须与 `platform.registry.modules` 一一对应，`owner_module` 必须登记。`common` 承载字典、附件、单位与协议基线；`account` 承载账号、认证、令牌与验证码；`system` 只承载 `INFRA_*` 等系统级运行时错误。
+- `platform/i18n/_base.yaml` 放 `default_locale / locales / fallback / formats` 与跨模块通用文案；`platform/errors/_base.yaml` 放跨模块通用错误，二者都不写 `owner_module`。其他 `errors/` 与 `i18n/` 文件的 stem 必须与 `platform.registry.modules` 一一对应，`owner_module` 必须登记。`common` 只承载字典、附件、单位；`account` 承载账号、认证、令牌与验证码；`system` 只承载 `INFRA_*` 等系统级运行时错误。
 - `strings[].id` 是文件内局部 key；代码只引用全路径 `platform.i18n.<module>.<id>`。同一文件内的全路径 ID 必须唯一；只有 `platform.errors.*` 契约可以引用这些 ID，且只能引用同名 `platform.errors.<module>`。
 - `texts[]` 按 locale 保存文案，`params[]` 声明 `{param}` 占位符、`kind` 与默认 `format`。
 - `locales` 是完整集合：每个 locale 都必须有全部文案和格式；`default_locale` 与 `fallback` 必须在 `locales`，且 `project.defaults.locale` 必须等于 `default_locale`。

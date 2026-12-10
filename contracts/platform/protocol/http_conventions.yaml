@@ -71,8 +71,9 @@ error_responses:
 
 error_codes:
   ranges:
-    common:
+    base:
       - { min: 1000, max: 1999 }
+    common:
       - { min: 7000, max: 7999 }
       - { min: 8000, max: 8999 }
       - { min: 9000, max: 9999 }
@@ -94,20 +95,20 @@ error_codes:
     - { status: 500, when: "未预期错误，必须记日志并含 request_id" }
     - { status: 503, when: "依赖暂不可用或循环预算耗尽，可稍后重试；建议带 Retry-After" }
   codes:
-    platform.errors.common.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
-    platform.errors.common.COMMON_UNAUTHORIZED: { biz_code: 1002, status: 401 }
-    platform.errors.common.COMMON_FORBIDDEN: { biz_code: 1003, status: 403 }
-    platform.errors.common.COMMON_NOT_FOUND: { biz_code: 1004, status: 404 }
-    platform.errors.common.COMMON_CONFLICT: { biz_code: 1005, status: 409 }
-    platform.errors.common.COMMON_RATE_LIMITED: { biz_code: 1006, status: 429 }
-    platform.errors.common.COMMON_INTERNAL: { biz_code: 1007, status: 500 }
-    platform.errors.common.COMMON_AUDIT_FAILED: { biz_code: 1008, status: 500 }
-    platform.errors.common.COMMON_LOOP_EXHAUSTED: { biz_code: 1009, status: 503 }
-    platform.errors.common.COMMON_UNAVAILABLE: { biz_code: 1010, status: 503 }
-    platform.errors.common.COMMON_PAYLOAD_TOO_LARGE: { biz_code: 1011, status: 413 }
-    platform.errors.common.COMMON_UNSUPPORTED_MEDIA_TYPE: { biz_code: 1012, status: 415 }
-    platform.errors.common.COMMON_GONE: { biz_code: 1013, status: 410 }
-    platform.errors.common.COMMON_METHOD_NOT_ALLOWED: { biz_code: 1014, status: 405 }
+    platform.errors.base.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
+    platform.errors.base.COMMON_UNAUTHORIZED: { biz_code: 1002, status: 401 }
+    platform.errors.base.COMMON_FORBIDDEN: { biz_code: 1003, status: 403 }
+    platform.errors.base.COMMON_NOT_FOUND: { biz_code: 1004, status: 404 }
+    platform.errors.base.COMMON_CONFLICT: { biz_code: 1005, status: 409 }
+    platform.errors.base.COMMON_RATE_LIMITED: { biz_code: 1006, status: 429 }
+    platform.errors.base.COMMON_INTERNAL: { biz_code: 1007, status: 500 }
+    platform.errors.base.COMMON_AUDIT_FAILED: { biz_code: 1008, status: 500 }
+    platform.errors.base.COMMON_LOOP_EXHAUSTED: { biz_code: 1009, status: 503 }
+    platform.errors.base.COMMON_UNAVAILABLE: { biz_code: 1010, status: 503 }
+    platform.errors.base.COMMON_PAYLOAD_TOO_LARGE: { biz_code: 1011, status: 413 }
+    platform.errors.base.COMMON_UNSUPPORTED_MEDIA_TYPE: { biz_code: 1012, status: 415 }
+    platform.errors.base.COMMON_GONE: { biz_code: 1013, status: 410 }
+    platform.errors.base.COMMON_METHOD_NOT_ALLOWED: { biz_code: 1014, status: 405 }
     platform.errors.account.ACCOUNT_NOT_FOUND: { biz_code: 2001, status: 404 }
     platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
     platform.errors.account.ACCOUNT_NUMBER_INVALID: { biz_code: 2003, status: 422 }
@@ -141,11 +142,11 @@ error_codes:
     platform.errors.common.ATTACHMENT_INVALID: { biz_code: 8004, status: 422 }
     platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION: { biz_code: 8005, status: 409 }
     platform.errors.common.UNIT_NOT_FOUND: { biz_code: 9001, status: 404 }
-  internal_fallback: platform.errors.common.COMMON_INTERNAL
+  internal_fallback: platform.errors.base.COMMON_INTERNAL
   internal_mappings:
-    platform.errors.common.COMMON_INTERNAL:
+    platform.errors.base.COMMON_INTERNAL:
       - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
-    platform.errors.common.COMMON_UNAVAILABLE:
+    platform.errors.base.COMMON_UNAVAILABLE:
       - platform.errors.system.INFRA_DB_NOT_CONFIGURED
       - platform.errors.system.INFRA_DB_UNAVAILABLE
 

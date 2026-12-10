@@ -314,6 +314,24 @@ func TestI18nFilePlacement(t *testing.T) {
 	mustContainRule(t, c.errs, "i18n-file-placement")
 }
 
+func TestI18nBaseStrings(t *testing.T) {
+	c := &Checker{}
+	seen := map[string]bool{}
+	doc := map[string]any{"strings": []any{map[string]any{
+		"id":    "yes",
+		"texts": []any{map[string]any{"locale": "zh-CN", "text": "是"}},
+	}}}
+	if got := c.checkI18nStrings("_base.yaml", "_base", doc, map[string]bool{"zh-CN": true}, map[string]string{}, seen); got != 1 {
+		t.Fatalf("base string count = %d", got)
+	}
+	if !seen["platform.i18n.base.yes"] {
+		t.Fatalf("base string id not resolved: %v", seen)
+	}
+	if len(c.errs) != 0 {
+		t.Fatalf("valid base string rejected: %v", c.errs)
+	}
+}
+
 func TestI18nFormats(t *testing.T) {
 	errs := runI18n(t, strings.Replace(i18nBase, `zh-CN: { pattern: "YYYY-MM-DD" }`, `zh-CN: { pattern: "BAD" }`, 1), i18nProject)
 	mustContainRule(t, errs, "i18n-formats")

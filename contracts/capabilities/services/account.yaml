@@ -64,7 +64,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.ACCOUNT_NOT_FOUND, sources: [ self ] }
-          - { error: platform.errors.common.COMMON_FORBIDDEN, sources: [ self ] }
+          - { error: platform.errors.base.COMMON_FORBIDDEN, sources: [ self ] }
         rules:
           - { rule: feature.flows.account.rules.self_only, source: [ self ] }
         goto: $end
@@ -234,7 +234,7 @@ services:
           - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ self ] }
           - { error: platform.errors.account.ACCOUNT_NICKNAME_INVALID, sources: [ self ] }
           - { error: platform.errors.account.ACCOUNT_NOT_FOUND, sources: [ self ] }
-          - { error: platform.errors.common.COMMON_FORBIDDEN, sources: [ self ] }
+          - { error: platform.errors.base.COMMON_FORBIDDEN, sources: [ self ] }
         rules:
           - { rule: feature.flows.account.rules.deleted_cannot_modify, source: [ self ] }
           - { rule: feature.flows.account.rules.nickname_length, source: [ self ] }
@@ -286,7 +286,7 @@ services:
           - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ self ] }
           - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ self ] }
           - { error: platform.errors.account.ACCOUNT_NOT_FOUND, sources: [ self ] }
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
         rules:
           - { rule: feature.flows.account.rules.delete_revokes_auth, source: [ self ] }
           - { rule: feature.flows.account.rules.deleted_cannot_modify, source: [ self ] }
@@ -300,7 +300,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account ] }
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.auth.services.revoke_all_for_account.steps.revoke_tokens, cap.services.auth.services.revoke_all_for_account.steps.revoke_verifications ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.auth.services.revoke_all_for_account.steps.revoke_tokens, cap.services.auth.services.revoke_all_for_account.steps.revoke_verifications ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.auth.services.revoke_all_for_account.steps.revoke_tokens, cap.services.auth.services.revoke_all_for_account.steps.revoke_verifications, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account ] }
         service: cap.services.auth.services.revoke_all_for_account
         rules:

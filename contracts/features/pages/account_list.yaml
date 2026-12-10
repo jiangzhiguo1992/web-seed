@@ -222,7 +222,7 @@ actions:
             description: "账号不存在"
             sources:
               - feature.flows.account.operations.delete.steps.delete
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             show: alert
             description: "服务端错误"
             sources:

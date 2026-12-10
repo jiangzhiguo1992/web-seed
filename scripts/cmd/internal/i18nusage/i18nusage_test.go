@@ -108,6 +108,48 @@ refs:
 	}
 }
 
+func TestBaseStrings(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "contracts/platform/i18n/_base.yaml", `id: platform.i18n.base
+default_locale: zh-CN
+locales: [ zh-CN ]
+fallback: zh-CN
+formats: []
+strings:
+  - id: yes
+    texts:
+      - { locale: zh-CN, text: "是" }
+`)
+	write(t, root, "contracts/platform/errors/_base.yaml", `id: platform.errors.base
+refs:
+  - platform.i18n.base.yes
+`)
+	catalog, err := Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if catalog.Texts["platform.i18n.base.yes"]["zh-CN"] != "是" {
+		t.Fatalf("base string not loaded: %+v", catalog.Texts)
+	}
+	drift, err := Check(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(drift) == 0 {
+		t.Fatal("missing base used_by not reported")
+	}
+	if _, err := Sync(root); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(root, "contracts/platform/i18n/_base.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "{ id: platform.errors.base, count: 1 }") {
+		t.Fatalf("base used_by not written:\n%s", b)
+	}
+}
+
 func TestScanSkipsScenarios(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "contracts/features/x.yaml", `id: feature.x

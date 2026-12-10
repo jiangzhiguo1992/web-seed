@@ -212,7 +212,7 @@ operations:
           - error: platform.errors.account.ACCOUNT_NOT_FOUND
             sources:
               - cap.protocols.http.account.paths./admin/{id}.get.response.404
-          - error: platform.errors.common.COMMON_FORBIDDEN
+          - error: platform.errors.base.COMMON_FORBIDDEN
             sources:
               - cap.protocols.http.account.paths./admin/{id}.get.response.403
         protocol: cap.protocols.http.account.paths./admin/{id}.get
@@ -229,7 +229,7 @@ operations:
           - error: platform.errors.account.ACCOUNT_NOT_FOUND
             sources:
               - cap.protocols.http.account.paths./admin/{id}.get.response.404
-          - error: platform.errors.common.COMMON_FORBIDDEN
+          - error: platform.errors.base.COMMON_FORBIDDEN
             sources:
               - cap.protocols.http.account.paths./admin/{id}.get.response.403
         rules:
@@ -279,7 +279,7 @@ operations:
           - error: platform.errors.account.ACCOUNT_NOT_FOUND
             sources:
               - cap.protocols.http.account.paths./admin/{id}.patch.response.404
-          - error: platform.errors.common.COMMON_FORBIDDEN
+          - error: platform.errors.base.COMMON_FORBIDDEN
             sources:
               - cap.protocols.http.account.paths./admin/{id}.patch.response.403
         rules:
@@ -302,7 +302,7 @@ operations:
           - error: platform.errors.account.ACCOUNT_NOT_FOUND
             sources:
               - cap.protocols.http.account.paths./admin/{id}.patch.response.404
-          - error: platform.errors.common.COMMON_FORBIDDEN
+          - error: platform.errors.base.COMMON_FORBIDDEN
             sources:
               - cap.protocols.http.account.paths./admin/{id}.patch.response.403
         rules:
@@ -326,7 +326,7 @@ operations:
           - error: platform.errors.account.ACCOUNT_NOT_FOUND
             sources:
               - cap.protocols.http.account.paths./admin/{id}.patch.response.404
-          - error: platform.errors.common.COMMON_FORBIDDEN
+          - error: platform.errors.base.COMMON_FORBIDDEN
             sources:
               - cap.protocols.http.account.paths./admin/{id}.patch.response.403
         protocol: cap.protocols.http.account.paths./admin/{id}.patch
@@ -494,7 +494,7 @@ operations:
           - error: platform.errors.account.ACCOUNT_NOT_FOUND
             sources:
               - cap.protocols.http.account.paths./admin/{id}.delete.response.404
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             sources:
               - cap.protocols.http.account.paths./admin/{id}.delete.response.500
         protocol: cap.protocols.http.account.paths./admin/{id}.delete

@@ -275,7 +275,7 @@ error_codes:
   codes:
     platform.errors.x.X: { biz_code: 9001, status: 409 }
     platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  internal_fallback: platform.errors.common.COMMON_INTERNAL
+  internal_fallback: platform.errors.base.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -394,7 +394,7 @@ error_codes:
   codes:
     platform.errors.x.X: { biz_code: 9001, status: 409 }
     platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  internal_fallback: platform.errors.common.COMMON_INTERNAL
+  internal_fallback: platform.errors.base.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -811,7 +811,7 @@ error_codes:
   codes:
     platform.errors.x.X: { biz_code: 9001, status: 409 }
     platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  internal_fallback: platform.errors.common.COMMON_INTERNAL
+  internal_fallback: platform.errors.base.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -927,7 +927,7 @@ error_codes:
   codes:
     platform.errors.x.X: { biz_code: 9001, status: 409 }
     platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  internal_fallback: platform.errors.common.COMMON_INTERNAL
+  internal_fallback: platform.errors.base.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -1041,7 +1041,7 @@ error_codes:
   codes:
     platform.errors.x.X: { biz_code: 9001, status: 409 }
     platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  internal_fallback: platform.errors.common.COMMON_INTERNAL
+  internal_fallback: platform.errors.base.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded

@@ -400,6 +400,9 @@ func loadCommonErrors(root string, policy openapispec.HTTPPolicy, catalog i18nus
 			return nil, err
 		}
 		module := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+		if module == "_base" {
+			module = "base"
+		}
 		for _, raw := range asList(doc["errors"]) {
 			item := asMap(raw)
 			code, _ := item["id"].(string)
@@ -490,6 +493,9 @@ func loadErrorInfo(root string, policy openapispec.HTTPPolicy, catalog i18nusage
 			return nil, err
 		}
 		module := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+		if module == "_base" {
+			module = "base"
+		}
 		for _, raw := range asList(doc["errors"]) {
 			item := asMap(raw)
 			code, _ := item["id"].(string)

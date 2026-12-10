@@ -101,6 +101,15 @@ func main() {
 	}
 }
 
+// errorFileModule 把错误文件名映射为全路径 ID 的模块段：_base.yaml → base。
+func errorFileModule(file string) string {
+	stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+	if stem == "_base" {
+		return "base"
+	}
+	return stem
+}
+
 func load(root string) ([]wireEntry, []internalEntry, error) {
 	policy, err := openapispec.LoadHTTPPolicy(root)
 	if err != nil {
@@ -134,7 +143,7 @@ func load(root string) ([]wireEntry, []internalEntry, error) {
 		if err := yaml.Unmarshal(b, &doc); err != nil {
 			return nil, nil, fmt.Errorf("%s: %w", file, err)
 		}
-		module := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+		module := errorFileModule(file)
 		for _, entry := range doc.Errors {
 			if entry.Code == "" {
 				continue

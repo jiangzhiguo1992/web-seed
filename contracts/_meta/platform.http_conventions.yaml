@@ -152,7 +152,7 @@ fields:
         item_fields:
           - { name: biz_code, type: _types.basics.integer.32, required: true, min: 1, max: 9999, description: "业务码；全局唯一且落在所属域区间" }
           - { name: status, type: _types.basics.integer.32, required: true, min: 100, max: 599, description: "HTTP 状态码；必须在 mapping_rules 中" }
-      - { name: internal_fallback, type: _types.basics.string, required: true, pattern: '^platform\.errors\.common\.COMMON_[A-Z][A-Z0-9_]*$', description: "未声明的内部错误统一映射到的协议错误" }
+      - { name: internal_fallback, type: _types.basics.string, required: true, pattern: '^platform\.errors\.base\.COMMON_[A-Z][A-Z0-9_]*$', description: "未声明的内部错误统一映射到的协议错误" }
       - name: internal_mappings
         type: _types.structures.map<_types.structures.list<_types.basics.string>>
         required: false
@@ -217,4 +217,4 @@ fields:
 
 rules:
   - { id: http-security-headers, text: "cors.allowed_headers 必须包含 Authorization 与 Content-Type；security_headers.name 唯一；environments 必须是已声明环境；staging/prod 必须包含 Strict-Transport-Security", implemented_by: [ http-security-headers ] }
-  - { id: http-error-codes, text: "error_codes.ranges 的区间必须递增且高于 envelope.success_code；mapping_rules.status 唯一且在 100-599；codes 的 key 必须是 platform.errors.<module>.<CODE>，biz_code 全局唯一且高于 success_code，status 必须在 mapping_rules 中；internal_mappings 的 key 必须是 error_responses.always 覆盖的 common COMMON_* wire 错误，值必须是 internal 错误，且每个 internal 全局只能出现一次", implemented_by: [ http-error-codes, error-code-mapping ] }
+  - { id: http-error-codes, text: "error_codes.ranges 的区间必须递增且高于 envelope.success_code；mapping_rules.status 唯一且在 100-599；codes 的 key 必须是 platform.errors.<module>.<CODE>，biz_code 全局唯一且高于 success_code，status 必须在 mapping_rules 中；internal_mappings 的 key 必须是 error_responses.always 覆盖的 base COMMON_* wire 错误，值必须是 internal 错误，且每个 internal 全局只能出现一次", implemented_by: [ http-error-codes, error-code-mapping ] }

@@ -195,8 +195,8 @@ entries:
   - { id: scenario.pages.auth, path: scenarios/pages/auth.yaml, summary: "认证页面验收场景", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
 
   # ---------- platform ----------
-  - { id: platform.i18n.base, path: platform/i18n/_base.yaml, summary: "locale 策略与展示格式", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: platform.i18n.common, path: platform/i18n/common.yaml, summary: "通用业务错误文案（字典、附件、单位与协议基线）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: platform.i18n.base, path: platform/i18n/_base.yaml, summary: "locale 策略、展示格式与跨模块通用文案", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: platform.i18n.common, path: platform/i18n/common.yaml, summary: "通用业务错误文案（字典、附件、单位）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
   - { id: platform.i18n.account, path: platform/i18n/account.yaml, summary: "账号与认证错误文案", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
   - { id: platform.i18n.system, path: platform/i18n/system.yaml, summary: "系统级运行时错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
   - { id: platform.i18n.stats, path: platform/i18n/stats.yaml, summary: "审计与统计错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
@@ -205,7 +205,8 @@ entries:
   - { id: platform.runtime.backup, path: platform/runtime/backup.yaml, summary: "备份目标、RPO/RTO 与恢复演练", consumers: [ ops ], enforcement: tested, stability: draft }
   - { id: platform.environments, path: platform/runtime/environments.yaml, summary: "环境清单与差异", consumers: [ ops, api, web/admin ], enforcement: tested, stability: draft }
   - { id: platform.versioning, path: platform/protocol/versioning.yaml, summary: "版本与兼容策略", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }
-  - { id: platform.errors.common, path: platform/errors/common.yaml, summary: "通用业务错误码（字典、附件、单位与协议基线）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: platform.errors.base, path: platform/errors/_base.yaml, summary: "跨模块通用错误码（协议基线）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: platform.errors.common, path: platform/errors/common.yaml, summary: "通用业务错误码（字典、附件、单位）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.account, path: platform/errors/account.yaml, summary: "账号与认证错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.system, path: platform/errors/system.yaml, summary: "系统级运行时错误（INFRA_*）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.stats, path: platform/errors/stats.yaml, summary: "审计与统计错误码（暂无）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }

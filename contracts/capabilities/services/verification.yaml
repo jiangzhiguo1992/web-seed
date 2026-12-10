@@ -111,7 +111,7 @@ services:
           - { id: auth_id, type: _types.customs.id, description: "验证目标认证绑定 ID" }
           - { id: account_id, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_INVALID, sources: [ self ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ self ] }
         rules:
@@ -360,7 +360,7 @@ services:
         input: [ ]
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
         rules: [ ]
         goto: $end
     used_by:
@@ -733,7 +733,7 @@ services:
           - { id: result, type: cap.services.verification.schemas.VerificationResult, description: "校验结果" }
           - { id: verified, type: _types.basics.boolean, description: "是否验证通过" }
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_INVALID, sources: [ self ] }
         rules:
           - { rule: feature.flows.auth.rules.verification_action_append_only, source: [ self ] }
@@ -747,7 +747,7 @@ services:
         output:
           - { id: status, type: data.enums.account.enums.auth_status, description: "目标状态：已认证" }
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
         rules:
           - { rule: feature.flows.auth.rules.verification_success_sets_verified, source: [ self ] }
         goto: require_verified
@@ -789,7 +789,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.verify ] }
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_INVALID, sources: [ self ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_phone_status ] }
         lifecycles:
@@ -809,7 +809,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.verify ] }
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_INVALID, sources: [ self ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_email_status ] }
         lifecycles:
@@ -999,7 +999,7 @@ services:
           - { id: auth_id, value: params.auth_id, description: "要作废的认证绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ self ] }
         rules:
           - { rule: feature.flows.auth.rules.verification_auth_change, source: [ self ] }
@@ -1053,7 +1053,7 @@ services:
           - { id: status, value: cap.services.verification.services.revoke_by_account.steps.status_revoked.output.status, description: "目标状态：已作废" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.revoke_active_verifications_by_account ] }
         lifecycles:
           - cap.lifecycles.verification.transitions.revoke

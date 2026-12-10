@@ -290,7 +290,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.common.COMMON_INTERNAL",
+              "error": "platform.errors.base.COMMON_INTERNAL",
               "show": "alert",
               "description": "服务端错误",
               "sources": [

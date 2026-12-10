@@ -49,7 +49,7 @@ func TestSyncErrorUsedByWritesCommon(t *testing.T) {
 	body := `errors:
   - id: COMMON_INTERNAL
     kind: wire
-    i18n: platform.i18n.common.internal
+    i18n: platform.i18n.base.internal
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)

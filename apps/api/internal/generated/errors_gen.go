@@ -20,20 +20,20 @@ type ErrorCode struct {
 }
 
 const (
-	CommonBadRequest                 = "platform.errors.common.COMMON_BAD_REQUEST"
-	CommonUnauthorized               = "platform.errors.common.COMMON_UNAUTHORIZED"
-	CommonForbidden                  = "platform.errors.common.COMMON_FORBIDDEN"
-	CommonNotFound                   = "platform.errors.common.COMMON_NOT_FOUND"
-	CommonConflict                   = "platform.errors.common.COMMON_CONFLICT"
-	CommonRateLimited                = "platform.errors.common.COMMON_RATE_LIMITED"
-	CommonInternal                   = "platform.errors.common.COMMON_INTERNAL"
-	CommonAuditFailed                = "platform.errors.common.COMMON_AUDIT_FAILED"
-	CommonLoopExhausted              = "platform.errors.common.COMMON_LOOP_EXHAUSTED"
-	CommonUnavailable                = "platform.errors.common.COMMON_UNAVAILABLE"
-	CommonPayloadTooLarge            = "platform.errors.common.COMMON_PAYLOAD_TOO_LARGE"
-	CommonUnsupportedMediaType       = "platform.errors.common.COMMON_UNSUPPORTED_MEDIA_TYPE"
-	CommonGone                       = "platform.errors.common.COMMON_GONE"
-	CommonMethodNotAllowed           = "platform.errors.common.COMMON_METHOD_NOT_ALLOWED"
+	CommonBadRequest                 = "platform.errors.base.COMMON_BAD_REQUEST"
+	CommonUnauthorized               = "platform.errors.base.COMMON_UNAUTHORIZED"
+	CommonForbidden                  = "platform.errors.base.COMMON_FORBIDDEN"
+	CommonNotFound                   = "platform.errors.base.COMMON_NOT_FOUND"
+	CommonConflict                   = "platform.errors.base.COMMON_CONFLICT"
+	CommonRateLimited                = "platform.errors.base.COMMON_RATE_LIMITED"
+	CommonInternal                   = "platform.errors.base.COMMON_INTERNAL"
+	CommonAuditFailed                = "platform.errors.base.COMMON_AUDIT_FAILED"
+	CommonLoopExhausted              = "platform.errors.base.COMMON_LOOP_EXHAUSTED"
+	CommonUnavailable                = "platform.errors.base.COMMON_UNAVAILABLE"
+	CommonPayloadTooLarge            = "platform.errors.base.COMMON_PAYLOAD_TOO_LARGE"
+	CommonUnsupportedMediaType       = "platform.errors.base.COMMON_UNSUPPORTED_MEDIA_TYPE"
+	CommonGone                       = "platform.errors.base.COMMON_GONE"
+	CommonMethodNotAllowed           = "platform.errors.base.COMMON_METHOD_NOT_ALLOWED"
 	AccountNotFound                  = "platform.errors.account.ACCOUNT_NOT_FOUND"
 	AccountNumberTaken               = "platform.errors.account.ACCOUNT_NUMBER_TAKEN"
 	AccountNumberInvalid             = "platform.errors.account.ACCOUNT_NUMBER_INVALID"
@@ -75,20 +75,20 @@ const (
 
 // ErrorCatalog 以 platform.errors.<module>.<CODE> 为键索引完整错误目录。
 var ErrorCatalog = map[string]ErrorCode{
-	CommonBadRequest:                 {Class: ClassWire, BizCode: 1001, Status: 400, I18n: "platform.i18n.common.bad_request", Message: "请求参数不合法"},
-	CommonUnauthorized:               {Class: ClassWire, BizCode: 1002, Status: 401, I18n: "platform.i18n.common.unauthorized", Message: "未认证"},
-	CommonForbidden:                  {Class: ClassWire, BizCode: 1003, Status: 403, I18n: "platform.i18n.common.forbidden", Message: "无权限"},
-	CommonNotFound:                   {Class: ClassWire, BizCode: 1004, Status: 404, I18n: "platform.i18n.common.not_found", Message: "资源不存在"},
-	CommonConflict:                   {Class: ClassWire, BizCode: 1005, Status: 409, I18n: "platform.i18n.common.conflict", Message: "状态冲突"},
-	CommonRateLimited:                {Class: ClassWire, BizCode: 1006, Status: 429, I18n: "platform.i18n.common.rate_limited", Message: "请求过于频繁"},
-	CommonInternal:                   {Class: ClassWire, BizCode: 1007, Status: 500, I18n: "platform.i18n.common.internal", Message: "服务端错误"},
-	CommonAuditFailed:                {Class: ClassWire, BizCode: 1008, Status: 500, I18n: "platform.i18n.common.audit_failed", Message: "审计写入失败"},
-	CommonLoopExhausted:              {Class: ClassWire, BizCode: 1009, Status: 503, I18n: "platform.i18n.common.loop_exhausted", Message: "循环次数超过上限，请稍后重试"},
-	CommonUnavailable:                {Class: ClassWire, BizCode: 1010, Status: 503, I18n: "platform.i18n.common.unavailable", Message: "服务暂不可用"},
-	CommonPayloadTooLarge:            {Class: ClassWire, BizCode: 1011, Status: 413, I18n: "platform.i18n.common.payload_too_large", Message: "请求体超过 {max_kb} KB 上限"},
-	CommonUnsupportedMediaType:       {Class: ClassWire, BizCode: 1012, Status: 415, I18n: "platform.i18n.common.unsupported_media_type", Message: "不支持的 Content-Type"},
-	CommonGone:                       {Class: ClassWire, BizCode: 1013, Status: 410, I18n: "platform.i18n.common.gone", Message: "端点已移除"},
-	CommonMethodNotAllowed:           {Class: ClassWire, BizCode: 1014, Status: 405, I18n: "platform.i18n.common.method_not_allowed", Message: "方法不允许"},
+	CommonBadRequest:                 {Class: ClassWire, BizCode: 1001, Status: 400, I18n: "platform.i18n.base.bad_request", Message: "请求参数不合法"},
+	CommonUnauthorized:               {Class: ClassWire, BizCode: 1002, Status: 401, I18n: "platform.i18n.base.unauthorized", Message: "未认证"},
+	CommonForbidden:                  {Class: ClassWire, BizCode: 1003, Status: 403, I18n: "platform.i18n.base.forbidden", Message: "无权限"},
+	CommonNotFound:                   {Class: ClassWire, BizCode: 1004, Status: 404, I18n: "platform.i18n.base.not_found", Message: "资源不存在"},
+	CommonConflict:                   {Class: ClassWire, BizCode: 1005, Status: 409, I18n: "platform.i18n.base.conflict", Message: "状态冲突"},
+	CommonRateLimited:                {Class: ClassWire, BizCode: 1006, Status: 429, I18n: "platform.i18n.base.rate_limited", Message: "请求过于频繁"},
+	CommonInternal:                   {Class: ClassWire, BizCode: 1007, Status: 500, I18n: "platform.i18n.base.internal", Message: "服务端错误"},
+	CommonAuditFailed:                {Class: ClassWire, BizCode: 1008, Status: 500, I18n: "platform.i18n.base.audit_failed", Message: "审计写入失败"},
+	CommonLoopExhausted:              {Class: ClassWire, BizCode: 1009, Status: 503, I18n: "platform.i18n.base.loop_exhausted", Message: "循环次数超过上限，请稍后重试"},
+	CommonUnavailable:                {Class: ClassWire, BizCode: 1010, Status: 503, I18n: "platform.i18n.base.unavailable", Message: "服务暂不可用"},
+	CommonPayloadTooLarge:            {Class: ClassWire, BizCode: 1011, Status: 413, I18n: "platform.i18n.base.payload_too_large", Message: "请求体超过 {max_kb} KB 上限"},
+	CommonUnsupportedMediaType:       {Class: ClassWire, BizCode: 1012, Status: 415, I18n: "platform.i18n.base.unsupported_media_type", Message: "不支持的 Content-Type"},
+	CommonGone:                       {Class: ClassWire, BizCode: 1013, Status: 410, I18n: "platform.i18n.base.gone", Message: "端点已移除"},
+	CommonMethodNotAllowed:           {Class: ClassWire, BizCode: 1014, Status: 405, I18n: "platform.i18n.base.method_not_allowed", Message: "方法不允许"},
 	AccountNotFound:                  {Class: ClassWire, BizCode: 2001, Status: 404, I18n: "platform.i18n.account.not_found", Message: "账号不存在"},
 	AccountNumberTaken:               {Class: ClassWire, BizCode: 2002, Status: 409, I18n: "platform.i18n.account.number_taken", Message: "账号编号已被使用"},
 	AccountNumberInvalid:             {Class: ClassWire, BizCode: 2003, Status: 422, I18n: "platform.i18n.account.number_invalid", Message: "账号编号格式不合法"},

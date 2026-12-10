@@ -8,20 +8,20 @@
 
 | code | biz_code | status | i18n | message |
 |---|---|---|---|---|
-| `platform.errors.common.COMMON_BAD_REQUEST` | 1001 | 400 | `platform.i18n.common.bad_request` | 请求参数不合法 |
-| `platform.errors.common.COMMON_UNAUTHORIZED` | 1002 | 401 | `platform.i18n.common.unauthorized` | 未认证 |
-| `platform.errors.common.COMMON_FORBIDDEN` | 1003 | 403 | `platform.i18n.common.forbidden` | 无权限 |
-| `platform.errors.common.COMMON_NOT_FOUND` | 1004 | 404 | `platform.i18n.common.not_found` | 资源不存在 |
-| `platform.errors.common.COMMON_CONFLICT` | 1005 | 409 | `platform.i18n.common.conflict` | 状态冲突 |
-| `platform.errors.common.COMMON_RATE_LIMITED` | 1006 | 429 | `platform.i18n.common.rate_limited` | 请求过于频繁 |
-| `platform.errors.common.COMMON_INTERNAL` | 1007 | 500 | `platform.i18n.common.internal` | 服务端错误 |
-| `platform.errors.common.COMMON_AUDIT_FAILED` | 1008 | 500 | `platform.i18n.common.audit_failed` | 审计写入失败 |
-| `platform.errors.common.COMMON_LOOP_EXHAUSTED` | 1009 | 503 | `platform.i18n.common.loop_exhausted` | 循环次数超过上限，请稍后重试 |
-| `platform.errors.common.COMMON_UNAVAILABLE` | 1010 | 503 | `platform.i18n.common.unavailable` | 服务暂不可用 |
-| `platform.errors.common.COMMON_PAYLOAD_TOO_LARGE` | 1011 | 413 | `platform.i18n.common.payload_too_large` | 请求体超过 {max_kb} KB 上限 |
-| `platform.errors.common.COMMON_UNSUPPORTED_MEDIA_TYPE` | 1012 | 415 | `platform.i18n.common.unsupported_media_type` | 不支持的 Content-Type |
-| `platform.errors.common.COMMON_GONE` | 1013 | 410 | `platform.i18n.common.gone` | 端点已移除 |
-| `platform.errors.common.COMMON_METHOD_NOT_ALLOWED` | 1014 | 405 | `platform.i18n.common.method_not_allowed` | 方法不允许 |
+| `platform.errors.base.COMMON_BAD_REQUEST` | 1001 | 400 | `platform.i18n.base.bad_request` | 请求参数不合法 |
+| `platform.errors.base.COMMON_UNAUTHORIZED` | 1002 | 401 | `platform.i18n.base.unauthorized` | 未认证 |
+| `platform.errors.base.COMMON_FORBIDDEN` | 1003 | 403 | `platform.i18n.base.forbidden` | 无权限 |
+| `platform.errors.base.COMMON_NOT_FOUND` | 1004 | 404 | `platform.i18n.base.not_found` | 资源不存在 |
+| `platform.errors.base.COMMON_CONFLICT` | 1005 | 409 | `platform.i18n.base.conflict` | 状态冲突 |
+| `platform.errors.base.COMMON_RATE_LIMITED` | 1006 | 429 | `platform.i18n.base.rate_limited` | 请求过于频繁 |
+| `platform.errors.base.COMMON_INTERNAL` | 1007 | 500 | `platform.i18n.base.internal` | 服务端错误 |
+| `platform.errors.base.COMMON_AUDIT_FAILED` | 1008 | 500 | `platform.i18n.base.audit_failed` | 审计写入失败 |
+| `platform.errors.base.COMMON_LOOP_EXHAUSTED` | 1009 | 503 | `platform.i18n.base.loop_exhausted` | 循环次数超过上限，请稍后重试 |
+| `platform.errors.base.COMMON_UNAVAILABLE` | 1010 | 503 | `platform.i18n.base.unavailable` | 服务暂不可用 |
+| `platform.errors.base.COMMON_PAYLOAD_TOO_LARGE` | 1011 | 413 | `platform.i18n.base.payload_too_large` | 请求体超过 {max_kb} KB 上限 |
+| `platform.errors.base.COMMON_UNSUPPORTED_MEDIA_TYPE` | 1012 | 415 | `platform.i18n.base.unsupported_media_type` | 不支持的 Content-Type |
+| `platform.errors.base.COMMON_GONE` | 1013 | 410 | `platform.i18n.base.gone` | 端点已移除 |
+| `platform.errors.base.COMMON_METHOD_NOT_ALLOWED` | 1014 | 405 | `platform.i18n.base.method_not_allowed` | 方法不允许 |
 | `platform.errors.account.ACCOUNT_NOT_FOUND` | 2001 | 404 | `platform.i18n.account.not_found` | 账号不存在 |
 | `platform.errors.account.ACCOUNT_NUMBER_TAKEN` | 2002 | 409 | `platform.i18n.account.number_taken` | 账号编号已被使用 |
 | `platform.errors.account.ACCOUNT_NUMBER_INVALID` | 2003 | 422 | `platform.i18n.account.number_invalid` | 账号编号格式不合法 |
@@ -63,6 +63,6 @@
 | code | log_level | wire | message |
 |---|---|---|---|
 | `platform.errors.account.ACCOUNT_NOTIFIER_UNAVAILABLE` | error | — | Account deletion notifier unavailable |
-| `platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED` | error | `platform.errors.common.COMMON_INTERNAL` | Database constraint violated |
-| `platform.errors.system.INFRA_DB_NOT_CONFIGURED` | error | `platform.errors.common.COMMON_UNAVAILABLE` | Database is not configured |
-| `platform.errors.system.INFRA_DB_UNAVAILABLE` | error | `platform.errors.common.COMMON_UNAVAILABLE` | Database is unavailable |
+| `platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED` | error | `platform.errors.base.COMMON_INTERNAL` | Database constraint violated |
+| `platform.errors.system.INFRA_DB_NOT_CONFIGURED` | error | `platform.errors.base.COMMON_UNAVAILABLE` | Database is not configured |
+| `platform.errors.system.INFRA_DB_UNAVAILABLE` | error | `platform.errors.base.COMMON_UNAVAILABLE` | Database is unavailable |

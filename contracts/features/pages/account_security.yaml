@@ -126,7 +126,7 @@ actions:
             sources:
               - feature.flows.account.operations.view.steps.read
               - feature.flows.account.operations.view.steps.authorize
-          - error: platform.errors.common.COMMON_FORBIDDEN
+          - error: platform.errors.base.COMMON_FORBIDDEN
             show: alert
             description: "无权限"
             sources:
@@ -190,7 +190,7 @@ actions:
               - feature.flows.auth.operations.bind_password.steps.validatePassword
               - feature.flows.auth.operations.bind_password.steps.validate
               - feature.flows.auth.operations.bind_password.steps.bind
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             show: alert
             description: "服务端错误"
             sources:
@@ -251,7 +251,7 @@ actions:
             description: "手机号已被绑定"
             sources:
               - feature.flows.auth.operations.bind_phone.steps.bind
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             show: alert
             description: "服务端错误"
             sources:
@@ -314,7 +314,7 @@ actions:
             description: "邮箱已被绑定"
             sources:
               - feature.flows.auth.operations.bind_email.steps.bind
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             show: alert
             description: "服务端错误"
             sources:

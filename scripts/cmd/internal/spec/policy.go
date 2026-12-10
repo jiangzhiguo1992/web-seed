@@ -192,8 +192,8 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 			seenBiz[item.BizCode] = id
 			policy.ErrorCodes.Codes[id] = WireErrorCode{BizCode: item.BizCode, Status: item.Status}
 		}
-		if !errorCodeIDRe.MatchString(policy.ErrorCodes.InternalFallback) || !strings.HasPrefix(policy.ErrorCodes.InternalFallback, "platform.errors.common.COMMON_") {
-			return HTTPPolicy{}, fmt.Errorf("%s: error_codes.internal_fallback must be platform.errors.COMMON_<CODE>", path)
+		if !errorCodeIDRe.MatchString(policy.ErrorCodes.InternalFallback) || !strings.HasPrefix(policy.ErrorCodes.InternalFallback, "platform.errors.base.COMMON_") {
+			return HTTPPolicy{}, fmt.Errorf("%s: error_codes.internal_fallback must be platform.errors.base.COMMON_<CODE>", path)
 		}
 		seenInternal := map[string]string{}
 		for wire, internal := range doc.ErrorCodes.InternalMappings {

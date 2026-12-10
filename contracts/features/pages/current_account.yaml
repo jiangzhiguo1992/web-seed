@@ -119,7 +119,7 @@ actions:
         output:
           - { id: result, type: cap.services.token.schemas.RefreshResult, nullable: false, description: "刷新后的令牌" }
         errors:
-          - error: platform.errors.common.COMMON_INTERNAL
+          - error: platform.errors.base.COMMON_INTERNAL
             show: alert
             description: "服务端错误"
             sources:

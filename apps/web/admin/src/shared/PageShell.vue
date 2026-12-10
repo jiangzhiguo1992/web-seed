@@ -489,7 +489,7 @@ function nextIndex(step: { goto?: string; when?: readonly { expr: string; goto: 
 
 function errorCode(error: unknown): string {
   const code = (error as { code?: unknown })?.code
-  return typeof code === 'string' && code !== '' ? code : 'platform.errors.common.COMMON_INTERNAL'
+  return typeof code === 'string' && code !== '' ? code : 'platform.errors.base.COMMON_INTERNAL'
 }
 
 function handleError(step: PageStep, error: unknown, pageID: string | undefined) {

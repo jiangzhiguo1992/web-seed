@@ -126,6 +126,15 @@ func contains(values []string, value string) bool {
 	return false
 }
 
+// errorFileModule 把错误文件名映射为全路径 ID 的模块段：_base.yaml → base。
+func errorFileModule(file string) string {
+	stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+	if stem == "_base" {
+		return "base"
+	}
+	return stem
+}
+
 // computeAnchors 扫描 services 的 steps，并登记 rules/states/events 的文件归属。
 func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 	a := newAnchors()
@@ -422,7 +431,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				return nil, err
 			}
 			relFile := rel(root, f)
-			module := strings.TrimSuffix(filepath.Base(f), filepath.Ext(f))
+			module := errorFileModule(f)
 			for _, raw := range asList(doc["errors"]) {
 				item, _ := asMap(raw)
 				id, _ := item["id"].(string)
@@ -935,7 +944,7 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			if id == "" {
 				continue
 			}
-			module := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+			module := errorFileModule(file)
 			full := contractid.ErrorID(module, id)
 			rawUsed, usedPresent := item["used_by"]
 			got := refsFromRaw(rawUsed)
