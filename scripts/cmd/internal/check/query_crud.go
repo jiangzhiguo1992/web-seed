@@ -317,6 +317,11 @@ func (c *Checker) checkQueryTableDerived(q *queryInfo) {
 		set[table][column] = true
 	}
 
+	targets := map[string]bool{}
+	for _, ref := range q.TableRefs {
+		targets[c.resolveTableID(ref.Table)] = true
+	}
+
 	read := map[string]map[string]bool{}
 	if len(q.Writes) == 0 {
 		for _, p := range q.Params {
@@ -330,7 +335,12 @@ func (c *Checker) checkQueryTableDerived(q *queryInfo) {
 	}
 	for _, ref := range q.IndexRef {
 		table, _, ok := contractid.SplitTableIndex(ref.Index)
-		if !ok {
+		if !ok || c.queryRefFor(q, table, "read") == nil {
+			// 索引也可能只用于写入（如 ON CONFLICT）；没有 read 项时不要求读列。
+			continue
+		}
+		if c.queryRefFor(q, table, "create") != nil {
+			// create 的索引可能是 ON CONFLICT 冲突目标，不是读取；该表的读列由作者手写。
 			continue
 		}
 		for _, column := range ref.Columns {
@@ -348,7 +358,7 @@ func (c *Checker) checkQueryTableDerived(q *queryInfo) {
 		case "entity":
 			if e := c.entities[r.Entity]; e != nil {
 				for _, table := range e.Tables {
-					if !q.tableSet()[table] {
+					if !targets[table] {
 						continue
 					}
 					for column := range c.tableColumns[table] {

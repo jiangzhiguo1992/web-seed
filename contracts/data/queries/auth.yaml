@@ -141,7 +141,7 @@ crud:
     auth_pwd.failed_login_count: [ get_auth_pwd_by_username, create_auth_pwd, get_auth_pwd_by_id ]
     auth_pwd.locked_until: [ get_auth_pwd_by_username, create_auth_pwd, get_auth_pwd_by_id ]
     auth_phone.id: [ get_auth_phone_by_number, create_auth_phone, resolve_verification_target, get_auth_phone_by_id, set_auth_phone_status ]
-    auth_phone.status: [ get_auth_phone_by_number, create_auth_phone, get_auth_phone_by_id ]
+    auth_phone.status: [ get_auth_phone_by_number, create_auth_phone, resolve_verification_target, get_auth_phone_by_id ]
     auth_phone.created_at: [ get_auth_phone_by_number, create_auth_phone, get_auth_phone_by_id ]
     auth_phone.updated_at: [ get_auth_phone_by_number, create_auth_phone, get_auth_phone_by_id ]
     auth_phone.deleted_at: [ get_auth_phone_by_number, create_auth_phone, get_auth_phone_by_id ]
@@ -150,7 +150,7 @@ crud:
     auth_phone.number: [ get_auth_phone_by_number, create_auth_phone, resolve_verification_target, get_auth_phone_by_id ]
     auth_phone.operator: [ get_auth_phone_by_number, create_auth_phone, get_auth_phone_by_id ]
     auth_email.id: [ resolve_verification_target, get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id, set_auth_email_status ]
-    auth_email.status: [ get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id ]
+    auth_email.status: [ resolve_verification_target, get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id ]
     auth_email.created_at: [ get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id ]
     auth_email.updated_at: [ get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id ]
     auth_email.deleted_at: [ get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id ]
@@ -312,10 +312,10 @@ queries:
       - cap.services.auth.services.bind_phone.steps.replace_create
 
   - id: resolve_verification_target
-    description: "按认证类型与归一化接收目标解析验证账号与认证绑定"
+    description: "按认证类型与归一化接收目标解析验证账号、认证绑定及其绑定状态"
     tables:
-      - { table: data.storage.tables.postgres.auth_phone, kind: read, columns: [ id, account_id, code, number ] }
-      - { table: data.storage.tables.postgres.auth_email, kind: read, columns: [ id, account_id, username, domain ] }
+      - { table: data.storage.tables.postgres.auth_phone, kind: read, columns: [ id, status, account_id, code, number ] }
+      - { table: data.storage.tables.postgres.auth_email, kind: read, columns: [ id, status, account_id, username, domain ] }
       - { table: data.storage.tables.postgres.account, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
@@ -328,6 +328,7 @@ queries:
     returns:
       - { id: auth_id, kind: scalar, type: _types.customs.id }
       - { id: account_id, kind: scalar, type: _types.customs.id }
+      - { id: status, kind: scalar, type: data.enums.account.enums.auth_status }
       - { id: err, kind: error }
     errors:
       - platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID

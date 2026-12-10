@@ -213,7 +213,7 @@ operations:
           - { rule: feature.flows.auth.rules.verification_expiry, implemented_by: [ cap.services.verification.services.verify.steps.check ] }
           - { rule: feature.flows.auth.rules.verification_attempts, implemented_by: [ cap.services.verification.services.verify.steps.check ] }
           - { rule: feature.flows.auth.rules.verification_auth_binding, implemented_by: [ cap.services.verification.services.verify.steps.check ] }
-          - { rule: feature.flows.auth.rules.verification_purpose_status, implemented_by: [ cap.services.verification.services.verify.steps.check ] }
+          - { rule: feature.flows.auth.rules.verification_purpose_status, implemented_by: [ cap.services.verification.services.verify.steps.resolve_auth_id ] }
           - { rule: feature.flows.auth.rules.verification_no_enumeration, implemented_by: [ cap.services.verification.services.verify.steps.check ] }
           - { rule: feature.flows.auth.rules.verification_register_account, implemented_by: [ cap.services.verification.services.verify.steps.check ] }
           - { rule: feature.flows.auth.rules.verification_account_active, implemented_by: [ cap.services.verification.services.verify.steps.check_account, cap.services.verification.services.verify.steps.consume ] }
@@ -845,10 +845,10 @@ rules:
       - cap.services.token.services.refresh.steps.reject_reuse
       - feature.flows.auth.operations.refresh.steps.refresh
   - id: verification_purpose_status
-    summary: "登录/重置/解绑/注销要求认证记录已验证；注册/绑定/换绑允许未认证"
+    summary: "verified 允许全部用途；unverified 仅允许 register/bind_phone/bind_email；disabled 一律拒绝（AUTH_VERIFICATION_TARGET_INVALID）"
     used_by:
       - cap.services.verification.services.send.steps.resolve_auth_id
-      - cap.services.verification.services.verify.steps.check
+      - cap.services.verification.services.verify.steps.resolve_auth_id
       - feature.flows.auth.operations.send_code.steps.validate
       - feature.flows.auth.operations.verify_code.steps.validate
   - id: verification_auth_change

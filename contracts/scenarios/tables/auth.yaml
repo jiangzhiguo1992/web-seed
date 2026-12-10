@@ -453,6 +453,7 @@ scenarios:
       returns:
         auth_id: 1001
         account_id: 1001
+        status: 1
       db:
         added: { }
         changed: { }

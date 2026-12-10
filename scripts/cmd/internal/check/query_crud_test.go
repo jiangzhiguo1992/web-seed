@@ -167,6 +167,123 @@ func TestQueryTableDerived(t *testing.T) {
 	}
 }
 
+func TestQueryTableDerivedStorageAlias(t *testing.T) {
+	c := &Checker{
+		storageTables: map[string]string{
+			"data.storage.tables.postgres.x": "data.tables.x",
+		},
+		tableColumns: map[string]map[string]columnMeta{
+			"data.tables.x": {
+				"id":   {typ: "integer", primaryKey: true},
+				"code": {typ: "string"},
+			},
+		},
+		entities: map[string]*entityInfo{
+			"data.entities.e": {Tables: []string{"data.tables.x"}},
+		},
+	}
+	q := &queryInfo{
+		ID:   "q",
+		File: "q.yaml",
+		TableRefs: []queryTableRef{
+			{Table: "data.storage.tables.postgres.x", Kind: "read", Columns: []string{"id"}},
+		},
+		Returns: []queryReturn{{Kind: "entity", Entity: "data.entities.e"}},
+	}
+	c.checkQueryTableDerived(q)
+	if got := entityErrs(c); !strings.Contains(got, "read columns must include derived column code") {
+		t.Fatalf("storage alias entity columns not derived: %v", c.errs)
+	}
+}
+
+func TestQueryTableDerivedMultiTableEntity(t *testing.T) {
+	c := &Checker{
+		tableColumns: map[string]map[string]columnMeta{
+			"data.tables.x": {
+				"id":   {typ: "integer", primaryKey: true},
+				"code": {typ: "string"},
+			},
+			"data.tables.y": {
+				"id":   {typ: "integer", primaryKey: true},
+				"code": {typ: "string"},
+			},
+		},
+		entities: map[string]*entityInfo{
+			"data.entities.e": {Tables: []string{"data.tables.x", "data.tables.y"}},
+		},
+	}
+	q := &queryInfo{
+		ID:   "q",
+		File: "q.yaml",
+		TableRefs: []queryTableRef{
+			{Table: "data.tables.x", Kind: "read", Columns: []string{"id", "code"}},
+			{Table: "data.tables.y", Kind: "read", Columns: []string{"id"}},
+		},
+		Returns: []queryReturn{{Kind: "entity", Entity: "data.entities.e"}},
+	}
+	c.checkQueryTableDerived(q)
+	got := entityErrs(c)
+	if strings.Contains(got, "table data.tables.x read columns") {
+		t.Fatalf("covered entity table reported: %v", c.errs)
+	}
+	if !strings.Contains(got, "table data.tables.y read columns must include derived column code") {
+		t.Fatalf("second entity table column not derived: %v", c.errs)
+	}
+}
+
+func TestQueryTableDerivedCreateIndexRef(t *testing.T) {
+	c := &Checker{
+		tableColumns: map[string]map[string]columnMeta{
+			"data.tables.x": {
+				"id":   {typ: "integer", primaryKey: true},
+				"code": {typ: "string"},
+			},
+		},
+	}
+	q := &queryInfo{
+		ID:   "q",
+		File: "q.yaml",
+		Params: []queryParam{
+			{Name: "id", Column: "data.tables.x.columns.id"},
+			{Name: "code", Column: "data.tables.x.columns.code"},
+		},
+		IndexRef: []queryIndexRef{{Index: "data.tables.x.indexes.uq_code", Columns: []string{"code"}}},
+		TableRefs: []queryTableRef{
+			{Table: "data.tables.x", Kind: "create", Columns: []string{"id", "code"}},
+		},
+		Writes: []string{"data.tables.x"},
+	}
+	c.checkQueryTableDerived(q)
+	if len(c.errs) != 0 {
+		t.Fatalf("create-only index_ref must not require a read entry: %v", c.errs)
+	}
+}
+
+func TestQueryTableDerivedCreateReadConflictIndex(t *testing.T) {
+	c := &Checker{
+		tableColumns: map[string]map[string]columnMeta{
+			"data.tables.x": {
+				"id":   {typ: "integer", primaryKey: true},
+				"code": {typ: "string"},
+			},
+		},
+	}
+	q := &queryInfo{
+		ID:       "q",
+		File:     "q.yaml",
+		IndexRef: []queryIndexRef{{Index: "data.tables.x.indexes.uq_code", Columns: []string{"code"}}},
+		TableRefs: []queryTableRef{
+			{Table: "data.tables.x", Kind: "create", Columns: []string{"id", "code"}},
+			{Table: "data.tables.x", Kind: "read", Columns: []string{"id"}},
+		},
+		Writes: []string{"data.tables.x"},
+	}
+	c.checkQueryTableDerived(q)
+	if len(c.errs) != 0 {
+		t.Fatalf("create+read conflict index must not force a read column: %v", c.errs)
+	}
+}
+
 func TestQueryCRUDStorageTableIDs(t *testing.T) {
 	crud := testCRUD()
 	crud.Tables = []string{"data.storage.tables.postgres.x"}

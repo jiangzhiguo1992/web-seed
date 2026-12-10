@@ -60,6 +60,8 @@ enums:
       - cap.services.auth.services.bind_phone.steps.replace_status
       - cap.services.auth.services.bind_phone.steps.to_binding
       - cap.services.auth.services.login.steps.load
+      - cap.services.verification.services.send.steps.resolve_target
+      - cap.services.verification.services.verify.steps.resolve_target
       - cap.services.verification.services.verify.steps.status_verified
       - data.entities.auth_email
       - data.entities.auth_phone

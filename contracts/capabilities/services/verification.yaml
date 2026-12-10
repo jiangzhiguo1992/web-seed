@@ -91,6 +91,7 @@ services:
         output:
           - { id: auth_id, type: _types.customs.id, description: "验证目标认证绑定 ID" }
           - { id: account_id, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
+          - { id: status, type: data.enums.account.enums.auth_status, description: "认证绑定状态" }
         errors:
           - { error: platform.errors.account.AUTH_EMAIL_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
           - { error: platform.errors.account.AUTH_PHONE_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
@@ -104,6 +105,7 @@ services:
         input:
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { id: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
+          - { id: status, value: cap.services.verification.services.send.steps.resolve_target.output.status, description: "认证绑定状态" }
           - { id: purpose, value: params.input.purpose, description: "验证码用途" }
           - { id: resolved_auth_id, value: cap.services.verification.services.send.steps.resolve_target.output.auth_id, description: "解析出的认证绑定 ID" }
           - { id: resolved_account_id, value: cap.services.verification.services.send.steps.resolve_target.output.account_id, description: "解析出的验证目标账号 ID" }
@@ -407,6 +409,7 @@ services:
         output:
           - { id: auth_id, type: _types.customs.id, description: "验证目标认证绑定 ID" }
           - { id: account_id, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
+          - { id: status, type: data.enums.account.enums.auth_status, description: "认证绑定状态" }
         errors:
           - { error: platform.errors.account.AUTH_EMAIL_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
           - { error: platform.errors.account.AUTH_PHONE_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
@@ -420,6 +423,7 @@ services:
         input:
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { id: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
+          - { id: status, value: cap.services.verification.services.verify.steps.resolve_target.output.status, description: "认证绑定状态" }
           - { id: target, value: params.input.target, description: "验证码接收目标" }
           - { id: resolved_auth_id, value: cap.services.verification.services.verify.steps.resolve_target.output.auth_id, description: "解析出的认证绑定 ID" }
           - { id: resolved_account_id, value: cap.services.verification.services.verify.steps.resolve_target.output.account_id, description: "解析出的验证目标账号 ID" }
@@ -429,6 +433,7 @@ services:
         errors:
           - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ self ] }
         rules:
+          - { rule: feature.flows.auth.rules.verification_purpose_status, source: [ self ] }
           - { rule: feature.flows.auth.rules.verification_target_normalization, source: [ self ] }
         goto: load_account
       - id: load_account
@@ -559,7 +564,6 @@ services:
           - { rule: feature.flows.auth.rules.verification_expiry, source: [ self ] }
           - { rule: feature.flows.auth.rules.verification_no_enumeration, source: [ self ] }
           - { rule: feature.flows.auth.rules.verification_one_time, source: [ self ] }
-          - { rule: feature.flows.auth.rules.verification_purpose_status, source: [ self ] }
           - { rule: feature.flows.auth.rules.verification_register_account, source: [ self ] }
         goto: record_branch
       - id: record_branch

@@ -197,25 +197,20 @@ func (a *App) updateAccount(w http.ResponseWriter, r *http.Request) {
 		writeAPIProblem(w, r, generated.CommonBadRequest)
 		return
 	}
-	var input struct {
-		Nickname *string `json:"nickname"`
-		UserID   *int64  `json:"user_id"`
-	}
 	var body struct {
 		Input *struct {
 			Nickname *string `json:"nickname"`
-			UserID   *int64  `json:"user_id"`
 		} `json:"input"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeAPIProblem(w, r, generated.CommonBadRequest)
 		return
 	}
+	var nickname *string
 	if body.Input != nil {
-		input.Nickname = body.Input.Nickname
-		input.UserID = body.Input.UserID
+		nickname = body.Input.Nickname
 	}
-	item, err := account.NewPostgresRepository(a.DB).UpdateAccount(r.Context(), id, input.Nickname, input.UserID, acceptanceClock(r))
+	item, err := account.NewPostgresRepository(a.DB).UpdateAccount(r.Context(), id, nickname, acceptanceClock(r))
 	if err != nil {
 		if errors.Is(err, account.ErrNotFound) {
 			writeAPIProblem(w, r, generated.AccountNotFound)

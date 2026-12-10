@@ -110,13 +110,13 @@ func (r *PostgresRepository) CreateAccount(ctx context.Context, id int64, number
 	return item, nil
 }
 
-func (r *PostgresRepository) UpdateAccount(ctx context.Context, id int64, nickname *string, userID *int64, clock time.Time) (model.Account, error) {
+func (r *PostgresRepository) UpdateAccount(ctx context.Context, id int64, nickname *string, clock time.Time) (model.Account, error) {
 	item, err := scanAccount(r.DB.QueryRowContext(ctx, `
 		UPDATE account
-		SET nickname = COALESCE($2, nickname), user_id = COALESCE($3, user_id), updated_at = $4
+		SET nickname = COALESCE($2, nickname), updated_at = $3
 		WHERE id = $1 AND deleted_at IS NULL
 		RETURNING id, status, created_at, updated_at, deleted_at, number, nickname, user_id
-	`, id, nickname, userID, clock))
+	`, id, nickname, clock))
 	if err == sql.ErrNoRows {
 		return model.Account{}, ErrNotFound
 	}

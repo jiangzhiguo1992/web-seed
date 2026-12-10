@@ -1,0 +1,59 @@
+package account
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/yourorg/web-seed/apps/api/internal/generated/model"
+)
+
+func TestBindingStatusAllowedMatrix(t *testing.T) {
+	purposes := []model.VerificationPurpose{
+		model.VerificationPurposeRegister,
+		model.VerificationPurposeLogin,
+		model.VerificationPurposeResetPassword,
+		model.VerificationPurposeBindPhone,
+		model.VerificationPurposeBindEmail,
+		model.VerificationPurposeUnbindPhone,
+		model.VerificationPurposeUnbindEmail,
+	}
+	unverifiedAllowed := map[model.VerificationPurpose]bool{
+		model.VerificationPurposeRegister:  true,
+		model.VerificationPurposeBindPhone: true,
+		model.VerificationPurposeBindEmail: true,
+	}
+	statuses := []model.AuthStatus{
+		model.AuthStatusVerified,
+		model.AuthStatusUnverified,
+		model.AuthStatusDisabled,
+	}
+	for _, purpose := range purposes {
+		for _, status := range statuses {
+			want := status == model.AuthStatusVerified ||
+				(status == model.AuthStatusUnverified && unverifiedAllowed[purpose])
+			if got := BindingStatusAllowed(purpose, status); got != want {
+				t.Errorf("BindingStatusAllowed(%v, %v) = %v, want %v", purpose, status, got, want)
+			}
+		}
+	}
+}
+
+func TestBindingStatusRejectsUnknownStatus(t *testing.T) {
+	if BindingStatusAllowed(model.VerificationPurposeRegister, model.AuthStatus(99)) {
+		t.Fatal("unknown binding status must be rejected")
+	}
+}
+
+func TestCheckBindingStatusMapsTargetInvalid(t *testing.T) {
+	if err := CheckBindingStatus(model.VerificationPurposeRegister, model.AuthStatusUnverified); err != nil {
+		t.Fatalf("register + unverified must pass: %v", err)
+	}
+	err := CheckBindingStatus(model.VerificationPurposeLogin, model.AuthStatusUnverified)
+	if !errors.Is(err, ErrVerificationTargetInvalid) {
+		t.Fatalf("err = %v, want ErrVerificationTargetInvalid", err)
+	}
+	var domainErr *Error
+	if !errors.As(err, &domainErr) || domainErr.Code != ErrVerificationTargetInvalid.Code {
+		t.Fatalf("err = %v, want platform error code %s", err, ErrVerificationTargetInvalid.Code)
+	}
+}
