@@ -30,6 +30,108 @@ func logicStep(id string) map[string]any {
 	return map[string]any{"id": id, "kind": "logic", "summary": "x", "rules": []any{}, "output": []any{}, "errors": []any{}}
 }
 
+func TestServiceCronAndProtocolTarget(t *testing.T) {
+	base := func(step map[string]any) map[string]any {
+		return map[string]any{
+			"summary": "x", "tx_mode": "read_only",
+			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
+			"returns": []any{},
+			"steps":   []any{step},
+		}
+	}
+	cronStep := map[string]any{"id": "entry", "kind": "cron_start", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
+	stopStep := map[string]any{"id": "stop", "kind": "cron_stop", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
+	protocolStep := map[string]any{"id": "call", "kind": "protocol", "summary": "x", "protocol": "cap.protocols.internal.http.x.paths./a.get", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
+	run := func(step map[string]any) string {
+		c := &Checker{
+			cronIDs:      map[string]bool{"cap.crons.cleanup": true},
+			cronServices: map[string]string{"cap.crons.cleanup": "cap.services.x.services.other"},
+		}
+		c.checkServiceItem(base(step), "f", "cap.services.x.services.run", "x",
+			map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+		return strings.Join(c.errs, "\n")
+	}
+
+	valid := map[string]any{}
+	for k, v := range cronStep {
+		valid[k] = v
+	}
+	valid["cron"] = "cap.crons.cleanup"
+	if got := run(valid); strings.Contains(got, "[service-step-target]") || strings.Contains(got, "[service-ref]") {
+		t.Fatalf("valid cron target reported: %s", got)
+	}
+	stopValid := map[string]any{}
+	for k, v := range stopStep {
+		stopValid[k] = v
+	}
+	stopValid["cron"] = "cap.crons.cleanup"
+	if got := run(stopValid); strings.Contains(got, "[service-step-target]") || strings.Contains(got, "[service-ref]") {
+		t.Fatalf("valid cron_stop target reported: %s", got)
+	}
+	badShape := map[string]any{}
+	for k, v := range valid {
+		badShape[k] = v
+	}
+	badShape["output"] = []any{map[string]any{"id": "x", "type": "_types.basics.string"}}
+	if got := run(badShape); !strings.Contains(got, "output must be empty") {
+		t.Fatalf("cron_start output not reported: %s", got)
+	}
+	badStopShape := map[string]any{}
+	for k, v := range stopValid {
+		badStopShape[k] = v
+	}
+	badStopShape["errors"] = []any{map[string]any{"error": "platform.errors.x.X", "sources": []any{"self"}}}
+	if got := run(badStopShape); !strings.Contains(got, "errors must be empty") {
+		t.Fatalf("cron_stop errors not reported: %s", got)
+	}
+	crossStop := &Checker{
+		cronIDs:      map[string]bool{"cap.crons.cleanup": true},
+		cronServices: map[string]string{"cap.crons.cleanup": "cap.services.x.services.other"},
+	}
+	crossStop.checkServiceItem(base(stopValid), "f", "cap.services.x.services.run", "x",
+		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	if strings.Contains(strings.Join(crossStop.errs, "\n"), "belongs to") {
+		t.Fatalf("cron_stop must allow cross-service target: %v", crossStop.errs)
+	}
+	if got := run(cronStep); !strings.Contains(got, "requires cron ref") {
+		t.Fatalf("missing cron target not reported: %s", got)
+	}
+	bad := map[string]any{}
+	for k, v := range valid {
+		bad[k] = v
+	}
+	bad["cron"] = "cap.crons.other"
+	if got := run(bad); !strings.Contains(got, "unknown cron") {
+		t.Fatalf("unknown cron not reported: %s", got)
+	}
+	handlerSame := &Checker{
+		cronIDs:      map[string]bool{"cap.crons.cleanup": true},
+		cronServices: map[string]string{"cap.crons.cleanup": "cap.services.x.services.run"},
+	}
+	handlerSame.checkServiceItem(base(valid), "f", "cap.services.x.services.run", "x",
+		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	if !strings.Contains(strings.Join(handlerSame.errs, "\n"), "handled by the same service") {
+		t.Fatalf("cron_start in handler not reported: %v", handlerSame.errs)
+	}
+	handlerSame.errs = nil
+	handlerSame.checkServiceItem(base(stopValid), "f", "cap.services.x.services.run", "x",
+		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	if !strings.Contains(strings.Join(handlerSame.errs, "\n"), "handled by the same service") {
+		t.Fatalf("cron_stop in handler not reported: %v", handlerSame.errs)
+	}
+	if got := run(protocolStep); strings.Contains(got, "[service-step-target]") || strings.Contains(got, "[service-ref]") {
+		t.Fatalf("valid internal protocol target reported: %s", got)
+	}
+	short := map[string]any{}
+	for k, v := range protocolStep {
+		short[k] = v
+	}
+	short["protocol"] = "cap.protocols.http.x.paths./a.get"
+	if got := run(short); !strings.Contains(got, "must start with cap.protocols.internal.") {
+		t.Fatalf("non-internal protocol not reported: %s", got)
+	}
+}
+
 func TestServiceQueryInputRequiredAndExact(t *testing.T) {
 	q := &queryInfo{
 		ID:      "data.queries.x.queries.q",

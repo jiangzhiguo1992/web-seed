@@ -5,6 +5,63 @@ import (
 	"testing"
 )
 
+func TestPageOwnerClientRegistered(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "contracts/platform/registry.yaml", `clients:
+  admin: { status: preview }
+`)
+	c := &Checker{root: root}
+	c.checkPageClients("x.yaml", &pageInfo{OwnerClient: "platform.registry.clients.ghost"})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must be a registered platform client") {
+		t.Fatalf("unregistered page owner not reported: %v", c.errs)
+	}
+	c.errs = nil
+	c.checkPageClients("x.yaml", &pageInfo{OwnerClient: "platform.registry.clients.admin"})
+	if len(c.errs) != 0 {
+		t.Fatalf("registered page owner reported: %v", c.errs)
+	}
+}
+
+func TestFeatureRoutesOwnerClientMismatch(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "contracts/features/pages/account_list.yaml", `id: feature.pages.account_list
+summary: "x"
+owner_client: platform.registry.clients.admin
+schema_version: 1
+stability: draft
+do_not: []
+info:
+  name: account_list
+  summary: "x"
+  params: {}
+  returns: {}
+  routes: {entry: [], exit: [], nav: [], overlay: []}
+  topics: []
+  inits: []
+`)
+	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: ["x"]
+not_found: feature.pages.account_list
+redirects: []
+web-other:
+  - {title: "x", id: account_list, path: /account, page: feature.pages.account_list}
+`)
+	writeCapFile(t, root, "contracts/platform/registry.yaml", `clients:
+  admin: { status: preview }
+  web-other: { status: preview }
+`)
+	copyMeta(t, root, "feature.routes")
+	copyMeta(t, root, "feature.pages")
+	c := &Checker{root: root}
+	c.checkFeatureRoutes()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "owner_client platform.registry.clients.admin must equal route client web-other") {
+		t.Fatalf("owner mismatch not reported: %v", c.errs)
+	}
+}
+
 func TestFeatureRoutes(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/features/pages/account_list.yaml", `id: feature.pages.account_list
@@ -12,10 +69,10 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
+owner_client: platform.registry.clients.admin
 info:
   name: account_list
   summary: "x"
-  clients: [admin]
   params: {}
   returns: {}
   routes: {entry: [], exit: [], nav: [], overlay: []}

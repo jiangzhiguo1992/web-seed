@@ -2,7 +2,7 @@
 //
 // 生成物：feature.flows 的 operations[].implemented_by / steps[].rules[].implemented_by / rules[].used_by、
 // cap.services.services[].used_by、cap.lifecycles 的 create.services/destroy.services/transitions[].implemented_by、
-// cap.topics 的 publish.emitted_by / cap.dispatches 的 emitted_by、platform.errors.errors[].used_by。
+// cap.topics 的 publish.emitted_by / cap.dispatches 的 emitted_by / cap.crons 的 start_by / stop_by、platform.errors.errors[].used_by。
 // checker 负责结构，gen-graph 负责一致性。
 package graph
 
@@ -34,11 +34,14 @@ type lifecycleFileAction struct {
 	kind string // create / destroy / transition
 }
 
-// Anchors 保存 service step 对 rules / lifecycles / topics / dispatches 的反向索引。
+// Anchors 保存 service step 对 rules / lifecycles / topics / dispatches / crons 的反向索引。
 type Anchors struct {
 	Rules          map[string][]string
 	LifecycleSteps map[string][]string
 	Events         map[string][]string
+	CronStarts     map[string][]string
+	CronStops      map[string][]string
+	CronSystem     map[string]bool
 	ServiceUsedBy  map[string][]string
 
 	FlowRuleUsedBy      map[string][]string
@@ -53,6 +56,7 @@ type Anchors struct {
 	LifecycleGates     map[string][]string
 	EventFiles         map[string][]string
 	DispatchFiles      map[string][]string
+	CronFiles          map[string][]string
 	ErrorFiles         map[string][]string
 	ProtocolFiles      []string
 	StepClosure        *stepclosure.Model
@@ -63,6 +67,9 @@ func newAnchors() *Anchors {
 		Rules:               map[string][]string{},
 		LifecycleSteps:      map[string][]string{},
 		Events:              map[string][]string{},
+		CronStarts:          map[string][]string{},
+		CronStops:           map[string][]string{},
+		CronSystem:          map[string]bool{},
 		ServiceUsedBy:       map[string][]string{},
 		FlowRuleUsedBy:      map[string][]string{},
 		FlowOperationUsedBy: map[string][]string{},
@@ -75,6 +82,7 @@ func newAnchors() *Anchors {
 		LifecycleGates:      map[string][]string{},
 		EventFiles:          map[string][]string{},
 		DispatchFiles:       map[string][]string{},
+		CronFiles:           map[string][]string{},
 		ErrorFiles:          map[string][]string{},
 	}
 }
@@ -112,11 +120,32 @@ func (a *Anchors) addLifecycleGate(gateID, stepID string) {
 	}
 }
 
-func (a *Anchors) addEvent(eventID, serviceID string) {
-	if eventID == "" || contains(a.Events[eventID], serviceID) {
+func addRef(m map[string][]string, id, stepID string) {
+	if id == "" || contains(m[id], stepID) {
 		return
 	}
-	a.Events[eventID] = append(a.Events[eventID], serviceID)
+	m[id] = append(m[id], stepID)
+}
+
+func (a *Anchors) addEvent(eventID, stepID string) {
+	addRef(a.Events, eventID, stepID)
+}
+
+func (a *Anchors) addCronStart(cronID, stepID string) {
+	addRef(a.CronStarts, contractid.CronID(cronID), stepID)
+}
+
+func (a *Anchors) addCronStop(cronID, stepID string) {
+	addRef(a.CronStops, contractid.CronID(cronID), stepID)
+}
+
+// cronStartValues 合并外部 cron_start step 与手写常量 system。
+func (a *Anchors) cronStartValues(cronID string) []string {
+	values := append([]string{}, a.CronStarts[cronID]...)
+	if a.CronSystem[cronID] {
+		values = append(values, "system")
+	}
+	return uniqueSorted(values)
 }
 
 func contains(values []string, value string) bool {
@@ -192,6 +221,14 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				case "dispatch":
 					if dispatchID := stringValue(step["dispatch"]); dispatchID != "" {
 						a.addEvent(dispatchID, fullStepID)
+					}
+				case "cron_start":
+					if cronID := stringValue(step["cron"]); cronID != "" {
+						a.addCronStart(cronID, fullStepID)
+					}
+				case "cron_stop":
+					if cronID := stringValue(step["cron"]); cronID != "" {
+						a.addCronStop(cronID, fullStepID)
 					}
 				case "service":
 					if ref, _ := step["service"].(string); ref != "" {
@@ -272,12 +309,22 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 		if err != nil {
 			return nil, err
 		}
+		relFile := rel(root, filepath.Join(root, cronTarget.dir, cronTarget.glob))
 		for _, raw := range asList(doc["crons"]) {
 			item, _ := asMap(raw)
 			svc, _ := item["service"].(string)
 			id, _ := item["id"].(string)
 			if svc != "" && id != "" {
 				a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], contractid.CronID(id))
+			}
+			if id != "" {
+				full := contractid.CronID(id)
+				a.CronFiles[relFile] = append(a.CronFiles[relFile], id)
+				for _, value := range stringList(item["start_by"]) {
+					if value == "system" {
+						a.CronSystem[full] = true
+					}
+				}
 			}
 		}
 	}
@@ -303,6 +350,12 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 	}
 	for id := range a.Events {
 		a.Events[id] = uniqueSorted(a.Events[id])
+	}
+	for id := range a.CronStarts {
+		a.CronStarts[id] = uniqueSorted(a.CronStarts[id])
+	}
+	for id := range a.CronStops {
+		a.CronStops[id] = uniqueSorted(a.CronStops[id])
 	}
 	for id := range a.ServiceUsedBy {
 		a.ServiceUsedBy[id] = uniqueSorted(a.ServiceUsedBy[id])
@@ -871,6 +924,25 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			}
 		}
 	}
+	for _, file := range sortedStringKeys(a.CronFiles) {
+		for _, id := range a.CronFiles[file] {
+			full := contractid.CronID(id)
+			ok, err := syncItemField(filepath.Join(root, file), "crons", "id", id, "start_by", a.cronStartValues(full))
+			if err != nil {
+				return changed, err
+			}
+			if ok {
+				changed = append(changed, file)
+			}
+			ok, err = syncItemField(filepath.Join(root, file), "crons", "id", id, "stop_by", a.CronStops[full])
+			if err != nil {
+				return changed, err
+			}
+			if ok {
+				changed = append(changed, file)
+			}
+		}
+	}
 	for _, file := range sortedStringKeys(a.MountServices) {
 		ok, err := syncNestedField(filepath.Join(root, file), "mount", "services", a.MountServices[file])
 		if err != nil {
@@ -1120,6 +1192,27 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			}
 		}
 	}
+	for _, file := range sortedStringKeys(a.CronFiles) {
+		doc, err := loadYAML(filepath.Join(root, file))
+		if err != nil {
+			return nil, err
+		}
+		for _, raw := range asList(doc["crons"]) {
+			item, _ := asMap(raw)
+			id, _ := item["id"].(string)
+			if id == "" {
+				continue
+			}
+			full := contractid.CronID(id)
+			wantStarts := a.cronStartValues(full)
+			if got := stringList(item["start_by"]); !sameSet(got, wantStarts) {
+				drift = append(drift, fmt.Sprintf("%s: %s.start_by must be %v, got %v", file, id, wantStarts, got))
+			}
+			if got := stringList(item["stop_by"]); !sameSet(got, a.CronStops[full]) {
+				drift = append(drift, fmt.Sprintf("%s: %s.stop_by must be %v, got %v", file, id, a.CronStops[full], got))
+			}
+		}
+	}
 	for _, file := range sortedStringKeys(a.MountServices) {
 		doc, err := loadYAML(filepath.Join(root, file))
 		if err != nil {
@@ -1247,7 +1340,11 @@ func syncNestedField(path, objectKey, field string, values []string) (bool, erro
 			return true, os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o644)
 		}
 	}
-	lines = append(lines[:end], append(rendered, lines[end:]...)...)
+	insert := end
+	for insert > objStart+1 && strings.TrimSpace(lines[insert-1]) == "" {
+		insert--
+	}
+	lines = append(lines[:insert], append(rendered, lines[insert:]...)...)
 	return true, os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o644)
 }
 
@@ -1318,14 +1415,19 @@ func syncItemField(path, listKey, itemKey, itemValue, field string, values []str
 			anchor = ""
 		case "consumed_by", "consumers":
 			anchor = "emitted_by:"
-		case "emitted_by":
+		case "emitted_by", "start_by":
 			anchor = "service:"
+		case "stop_by":
+			anchor = "start_by:"
 		}
 		insert := itemEnd
 		if anchor != "" {
 			for i := itemStart + 1; i < itemEnd; i++ {
 				if strings.HasPrefix(lines[i], "    "+anchor) {
 					insert = i + 1
+					if anchor == "start_by:" {
+						insert = fieldBlockEnd(lines, insert, itemEnd, 4)
+					}
 					break
 				}
 			}

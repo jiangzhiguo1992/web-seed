@@ -61,7 +61,6 @@ stability: draft
 do_not: []
 info:
   name: login
-  clients: [ platform.registry.clients.admin ]
   params: { default: [] }
   returns: {}
   routes: { entry: [], exit: [], nav: [], overlay: [] }
@@ -223,7 +222,7 @@ rules:
     used_by: [ feature.flows.account.operations.create.steps.validateForm ]
 ```
 
-- `info.pipelines` 是多条独立流水线；每条 `path` 是组合项的有序序列，不表达分支。每项必须且只能写 `operation`（单个 operation）或 `pipeline`（整条 pipeline）；短名限本流程，全限定 ID 可跨流程。pipeline 引用递归展开且不得成环；展开后的 operation 序列必须非空、同一路径内不得重复，路径签名按展开结果判重；每个 operation 至少出现在一条展开路径中。
+- `info.pipelines` 是多条独立流水线；每条 `path` 是组合项的有序序列，不表达分支。每项必须且只能写 `operation`（单个 operation）或 `pipeline`（整条 pipeline）；短名限本流程，全限定 ID 可跨流程。pipeline 引用递归展开且不得成环；展开后的 operation 序列必须非空、同一路径内不得重复，路径签名按展开结果判重；每个 flow 的每个 operation 必须至少出现在本 flow 的某条展开路径中，跨流程引用不能替代本流程覆盖。
 - `operations[].params` 是业务入参，允许为空，项为 `{id, type, nullable?, default?, description}`，省略 `default` 表示必填，必须命中 operation 服务闭包内的参数或对象字段；页面动作的每个 call param 与 read source param 都必须是 `params` 中声明的名字。
 - `operations[].returns` 是业务出参，允许为空；每项必须有 `nullable`，除 `err` 外必须有 `value` 指向 `params.<path>` 或 `feature.flows.<flow>.operations.<op>.steps.<step>.output.<output>.<path>`；`err` 只能出现一次、type=error、`value: "*"`。
 - `operations[].steps` 是业务执行步骤：`kind=frontend` 是页面本地函数（id 用 camelCase，必须非空 rules，不得带 protocol）；`kind=backend` 是 service（id 用 snake_case，每步至多一个 `protocol`，也可在 operation 上声明统一 `protocol`）。

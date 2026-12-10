@@ -102,7 +102,11 @@ func (c *Checker) checkCapabilities() {
 	c.serviceUsedByDeclared = map[string]map[string]bool{}
 	c.serviceTopicSteps = map[string]map[string]bool{}
 	c.serviceDispatchSteps = map[string]map[string]bool{}
-	c.serviceCronSteps = map[string]map[string]bool{}
+	c.cronIDs = map[string]bool{}
+	c.cronServices = map[string]string{}
+	c.cronStartSteps = map[string]map[string]bool{}
+	c.cronStopSteps = map[string]map[string]bool{}
+	c.stepCronRefs = map[string]string{}
 	serviceSchema, err := c.loadSchemaByType("cap.services")
 	if err != nil {
 		c.rulef("schema.load", "load cap.services schema: %v", err)
@@ -372,11 +376,22 @@ func (c *Checker) checkCapabilities() {
 						}
 						c.serviceDispatchSteps[ref][stepID] = true
 					}
-				case "cron":
-					if c.serviceCronSteps[id] == nil {
-						c.serviceCronSteps[id] = map[string]bool{}
+				case "cron_start":
+					if ref := stringValue(step["cron"]); ref != "" {
+						c.stepCronRefs[stepID] = ref
+						if c.cronStartSteps[ref] == nil {
+							c.cronStartSteps[ref] = map[string]bool{}
+						}
+						c.cronStartSteps[ref][stepID] = true
 					}
-					c.serviceCronSteps[id][stepID] = true
+				case "cron_stop":
+					if ref := stringValue(step["cron"]); ref != "" {
+						c.stepCronRefs[stepID] = ref
+						if c.cronStopSteps[ref] == nil {
+							c.cronStopSteps[ref] = map[string]bool{}
+						}
+						c.cronStopSteps[ref][stepID] = true
+					}
 				}
 				c.serviceStepReturns[stepID] = map[string]returnType{}
 				for _, rawOut := range asList(step["output"]) {
@@ -503,6 +518,18 @@ func (c *Checker) checkCapabilities() {
 			full := contractid.DispatchID(id)
 			eventIDs[full] = true
 			c.eventPayloads[full] = topicPayloadFields(item["payload"])
+		}
+	}
+	if doc, err := loadYAML(filepath.Join(c.root, cronSchema.Targets.Dir, cronSchema.Targets.Glob)); err == nil {
+		for _, raw := range asList(doc["crons"]) {
+			item, _ := asMap(raw)
+			id := stringValue(item["id"])
+			if id == "" {
+				continue
+			}
+			full := contractid.CronID(id)
+			c.cronIDs[full] = true
+			c.cronServices[full] = stringValue(item["service"])
 		}
 	}
 	c.lifecycleSubjectTables = map[string]map[string]bool{}

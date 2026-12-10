@@ -1,6 +1,7 @@
 package check
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -128,7 +129,7 @@ func TestServiceOutputCoversReturns(t *testing.T) {
 func writeCapFile(t *testing.T, root, rel, body string) {
 	t.Helper()
 	if strings.Contains(body, "\npaths:") && !strings.Contains(body, "\nmount:") {
-		body = strings.Replace(body, "\npaths:", "\nmount:\n  api_version: v1\n  path: /\n  clients: [admin]\n\npaths:", 1)
+		body = strings.Replace(body, "\npaths:", "\nmount:\n  api_version: v1\n  path: /\n\npaths:", 1)
 	}
 	p := filepath.Join(root, rel)
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
@@ -1096,7 +1097,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /, clients: [admin] }
+mount: { api_version: v1, path: / }
 paths:
   /x:
     get:
@@ -1901,6 +1902,8 @@ crons:
   - id: cleanup
     summary: "x"
     service: cap.services.x.services.get
+    start_by: [cap.services.x.services.get.steps.entry]
+    stop_by: []
     schedule: "*/15 0-6 1,15 * 1-5"
     overlap: forbid
 `
@@ -2994,7 +2997,6 @@ do_not: []
 mount:
   api_version: v1
   path: /
-  clients: [admin]
 paths:
   /ok:
     get:
@@ -3070,7 +3072,7 @@ owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /, clients: [admin] }
+mount: { api_version: v1, path: / }
 paths:
   /x:
     get:
@@ -3135,7 +3137,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /, clients: [admin] }
+mount: { api_version: v1, path: / }
 paths:
   /x:
     post:
@@ -3180,7 +3182,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /, clients: [admin] }
+mount: { api_version: v1, path: / }
 paths:
   /x:
     post:
@@ -3225,7 +3227,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /, clients: [admin] }
+mount: { api_version: v1, path: / }
 paths:
   /x:
     post:
@@ -3263,7 +3265,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /, clients: [admin] }
+mount: { api_version: v1, path: / }
 paths:
   /x:
     get:
@@ -3300,7 +3302,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /, clients: [admin] }
+mount: { api_version: v1, path: / }
 paths:
   /x:
     post:
@@ -3342,7 +3344,7 @@ owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /x, clients: [admin] }
+mount: { api_version: v1, path: /x }
 paths:
   /a:
     get:
@@ -3603,7 +3605,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /x, clients: [admin] }
+mount: { api_version: v1, path: /x }
 paths:
   /items:
     get:
@@ -3643,7 +3645,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /, clients: [admin] }
+mount: { api_version: v1, path: / }
 paths:
   /x:
     post:
@@ -3763,7 +3765,11 @@ gates:
 func TestCronMarker(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "cap.crons")
-	writeCapFile(t, root, "contracts/capabilities/crons.yaml", `id: cap.crons
+	svc := "cap.services.x.services.handler"
+	start := "cap.services.x.services.watch.steps.start"
+	stop := "cap.services.x.services.watch.steps.stop"
+	doc := func(startBy, stopBy string) string {
+		return fmt.Sprintf(`id: cap.crons
 summary: "x"
 schema_version: 1
 stability: draft
@@ -3771,23 +3777,109 @@ do_not: []
 crons:
   - id: cleanup
     summary: "x"
-    service: cap.services.x.services.get
+    service: %s
+    start_by: %s
+    stop_by: %s
     schedule: "*/5 * * * *"
     overlap: forbid
-`)
-	c := &Checker{root: root, serviceCronSteps: map[string]map[string]bool{
-		"cap.services.x.services.get": {},
-	}}
-	c.checkCronsDoc(schema, map[string]serviceMeta{"cap.services.x.services.get": {}})
-	mustContainRule(t, c.errs, "cron-service")
-
-	c.errs = nil
-	c.serviceCronSteps["cap.services.x.services.get"] = map[string]bool{
-		"cap.services.x.services.get.steps.a": true,
-		"cap.services.x.services.get.steps.b": true,
+`, svc, startBy, stopBy)
 	}
-	c.checkCronsDoc(schema, map[string]serviceMeta{"cap.services.x.services.get": {}})
-	mustContainRule(t, c.errs, "cron-marker")
+	stepSet := func(ids ...string) map[string]bool {
+		out := map[string]bool{}
+		for _, id := range ids {
+			out[id] = true
+		}
+		return out
+	}
+	cronKey := "cap.crons.cleanup"
+	check := func(startBy, stopBy string, startSteps, stopSteps map[string]map[string]bool, ids map[string]bool) []string {
+		t.Helper()
+		writeCapFile(t, root, "contracts/capabilities/crons.yaml", doc(startBy, stopBy))
+		c := &Checker{
+			root:           root,
+			cronStartSteps: startSteps,
+			cronStopSteps:  stopSteps,
+			serviceStepIDs: ids,
+		}
+		c.checkCronsDoc(schema, map[string]serviceMeta{svc: {}})
+		return c.errs
+	}
+	if errs := check("[system]", "[]", map[string]map[string]bool{}, map[string]map[string]bool{}, map[string]bool{}); len(errs) != 0 {
+		t.Fatalf("system cron with start_by [system] reported: %v", errs)
+	}
+	if errs := check("[]", "[]", map[string]map[string]bool{}, map[string]map[string]bool{}, map[string]bool{}); !strings.Contains(strings.Join(errs, "\n"), "min_items 1") {
+		t.Fatalf("empty start_by not reported: %v", errs)
+	}
+	if errs := check("[system, "+start+"]", "[]",
+		map[string]map[string]bool{cronKey: stepSet(start)},
+		map[string]map[string]bool{},
+		stepSet(start),
+	); len(errs) != 0 {
+		t.Fatalf("valid start_by with system reported: %v", errs)
+	}
+	errs := check("["+start+"]", "[]",
+		map[string]map[string]bool{cronKey: stepSet(stop)},
+		map[string]map[string]bool{},
+		stepSet(start, stop),
+	)
+	mustContainRule(t, errs, "cron-marker")
+	if !strings.Contains(strings.Join(errs, "\n"), "start_by is missing "+stop) {
+		t.Fatalf("missing start_by entry not reported: %v", errs)
+	}
+	if errs := check("[system]", "["+stop+"]",
+		map[string]map[string]bool{},
+		map[string]map[string]bool{cronKey: stepSet(stop)},
+		stepSet(stop),
+	); len(errs) != 0 {
+		t.Fatalf("valid stop_by reported: %v", errs)
+	}
+	if errs := check("[system]", "["+start+"]",
+		map[string]map[string]bool{},
+		map[string]map[string]bool{cronKey: stepSet(stop)},
+		stepSet(start, stop),
+	); !strings.Contains(strings.Join(errs, "\n"), "stop_by "+start+" is not a kind=cron_stop step") {
+		t.Fatalf("wrong stop_by entry not reported: %v", errs)
+	}
+	if errs := check("["+start+"]", "[]",
+		map[string]map[string]bool{cronKey: stepSet(start)},
+		map[string]map[string]bool{},
+		map[string]bool{},
+	); !strings.Contains(strings.Join(errs, "\n"), "unknown start_by step") {
+		t.Fatalf("unknown start_by step not reported: %v", errs)
+	}
+}
+
+func TestDispatchEmittedByReverse(t *testing.T) {
+	root := t.TempDir()
+	schema := copyMeta(t, root, "cap.dispatches")
+	writeCapFile(t, root, "contracts/capabilities/dispatches.yaml", `id: cap.dispatches
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+dispatches:
+  - id: notify
+    summary: "x"
+    payload: []
+    service: cap.services.x.services.consume
+    emitted_by: [cap.services.x.services.emit.steps.send]
+`)
+	c := &Checker{
+		root: root,
+		serviceDispatchSteps: map[string]map[string]bool{
+			"cap.dispatches.notify": {
+				"cap.services.x.services.emit.steps.send":  true,
+				"cap.services.x.services.emit.steps.retry": true,
+			},
+		},
+	}
+	c.checkDispatchesDoc(schema, map[string]serviceMeta{"cap.services.x.services.consume": {}}, map[string]bool{
+		"cap.services.x.services.emit.steps.send":  true,
+		"cap.services.x.services.emit.steps.retry": true,
+	})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "emitted_by is missing cap.services.x.services.emit.steps.retry") {
+		t.Fatalf("missing dispatch emitter not reported: %v", c.errs)
+	}
 }
 
 func TestTopicEmittedByReverse(t *testing.T) {

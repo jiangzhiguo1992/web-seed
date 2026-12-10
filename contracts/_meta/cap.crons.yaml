@@ -1,4 +1,4 @@
-# 周期任务：无外部触发，按 cron 表达式运行。
+# 周期任务：按 cron 表达式运行；cron_start / cron_stop 是外部启停步骤，handler 只执行。
 
 id: meta.cap.crons
 title: "周期任务"
@@ -48,6 +48,8 @@ fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "任务名；全局唯一" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "同步 handler service" }
+      - { name: start_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(system|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*)$', description: "启动该 cron 的外部 kind=cron_start service step 或常量 system；至少一项；service step 部分由 gen-graph 写入，system 保留" }
+      - { name: stop_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*$', description: "停止该 cron 的外部 kind=cron_stop service step；可为空，由 gen-graph 写入" }
       - { name: schedule, type: _types.basics.string, required: true, description: "5 字段 cron 表达式：分 时 日 月 周" }
       - { name: overlap, type: _types.basics.string, required: true, enum: [ allow, forbid ], description: "上一次未结束时是否允许启动下一次：allow=允许，forbid=跳过本次" }
       - name: retry
@@ -68,6 +70,6 @@ fields:
 
 rules:
   - { id: cron-structure, text: "同一 service 不得绑定多个 cron", implemented_by: [ cron-structure ] }
-  - { id: cron-service, text: "cron.service 必须存在，且该 service 恰好声明一个 kind=cron 步骤作为周期任务入口标记", implemented_by: [ cron-service, cron-marker ] }
-  - { id: cron-marker, text: "kind=cron 步骤只作为周期任务入口标记：input/output/errors 必须为空；所在 service 必须恰好被一个 cron 绑定；cron 不承载 payload 与同步错误", implemented_by: [ cron-marker ] }
+  - { id: cron-service, text: "cron.service 必须存在；同一 service 不得绑定多个 cron；handler 是执行内容，不得声明 cron_start / cron_stop 步骤", implemented_by: [ cron-service, cron-structure, cron-marker ] }
+  - { id: cron-marker, text: "kind=cron_start / kind=cron_stop 是外部启停步骤：必须写 cron 且指向存在的 cap.crons.*；input/output/errors 必须为空；不得位于该 cron 的 handler service；crons[].start_by 必须至少一项，且精确等于全部 kind=cron_start 外部 step ID 加可选的 system 常量；crons[].stop_by 必须精确等于全部 kind=cron_stop 外部 step ID；两者均双向校验；stop_by 可为空", implemented_by: [ cron-marker ] }
   - { id: cron-schedule, text: "cron 必须有合法的 5 字段表达式（分 时 日 月 周），支持 *、*/n、a-b、a-b/n、a,b,c 与数字，且各字段在取值范围内", implemented_by: [ cron-schedule ] }

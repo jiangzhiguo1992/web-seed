@@ -884,14 +884,6 @@ services:
       - { id: revoked_rows, type: _types.basics.integer.32, value: cap.services.verification.services.cleanup.steps.revoke_exhausted.output.affected_rows }
       - { id: err, type: error, value: "*" }
     steps:
-      - id: cron_entry
-        kind: cron
-        summary: "周期任务入口标记"
-        input: [ ]
-        output: [ ]
-        errors: [ ]
-        rules: [ ]
-        goto: now
       - id: now
         kind: logic
         summary: "取当前时间"

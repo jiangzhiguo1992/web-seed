@@ -16,7 +16,6 @@ func (c *Checker) checkCronsDoc(schema *Schema, serviceMeta map[string]serviceMe
 	}
 	async := map[string]bool{}
 	bound := map[string]bool{}
-	boundServices := map[string]bool{}
 	for _, raw := range asList(doc["crons"]) {
 		item, _ := asMap(raw)
 		name := stringValue(item["id"])
@@ -24,27 +23,48 @@ func (c *Checker) checkCronsDoc(schema *Schema, serviceMeta map[string]serviceMe
 			c.rulef("cron-schedule", "%s.%s: invalid cron schedule %q", rel, name, schedule)
 		}
 		svc := stringValue(item["service"])
-		if _, ok := serviceMeta[svc]; ok {
-			boundServices[svc] = true
-			if c.serviceCronSteps != nil {
-				switch len(c.serviceCronSteps[svc]) {
-				case 0:
-					c.rulef("cron-service", "%s.%s: service %s must declare exactly one kind=cron marker step", rel, name, svc)
-				case 1:
-				default:
-					c.rulef("cron-marker", "%s.%s: service %s declares %d kind=cron steps; exactly one is required", rel, name, svc, len(c.serviceCronSteps[svc]))
+		itemID := contractid.CronID(name)
+		declaredStarts := map[string]bool{}
+		for _, stepID := range stringList(item["start_by"]) {
+			if stepID == "system" {
+				declaredStarts[stepID] = true
+				continue
+			}
+			if c.serviceStepIDs != nil && !c.serviceStepIDs[stepID] {
+				c.rulef("cron-marker", "%s.%s: unknown start_by step %s", rel, name, stepID)
+				continue
+			}
+			declaredStarts[stepID] = true
+			if c.cronStartSteps != nil && !c.cronStartSteps[itemID][stepID] {
+				c.rulef("cron-marker", "%s.%s: start_by %s is not a kind=cron_start step targeting this cron", rel, name, stepID)
+			}
+		}
+		if c.cronStartSteps != nil {
+			for stepID := range c.cronStartSteps[itemID] {
+				if !declaredStarts[stepID] {
+					c.rulef("cron-marker", "%s.%s: start_by is missing %s", rel, name, stepID)
 				}
 			}
 		}
-		itemID := contractid.CronID(name)
-		c.bindAsyncService(rel, "cron", name, itemID, svc, "cron-service", "cron-structure", serviceMeta, bound, async)
-	}
-	if c.serviceCronSteps != nil {
-		for svc, steps := range c.serviceCronSteps {
-			if len(steps) > 0 && !boundServices[svc] {
-				c.rulef("cron-marker", "%s: service %s declares a kind=cron step but is not bound by any cron", rel, svc)
+		declaredStops := map[string]bool{}
+		for _, stepID := range stringList(item["stop_by"]) {
+			if c.serviceStepIDs != nil && !c.serviceStepIDs[stepID] {
+				c.rulef("cron-marker", "%s.%s: unknown stop_by step %s", rel, name, stepID)
+				continue
+			}
+			declaredStops[stepID] = true
+			if c.cronStopSteps != nil && !c.cronStopSteps[itemID][stepID] {
+				c.rulef("cron-marker", "%s.%s: stop_by %s is not a kind=cron_stop step targeting this cron", rel, name, stepID)
 			}
 		}
+		if c.cronStopSteps != nil {
+			for stepID := range c.cronStopSteps[itemID] {
+				if !declaredStops[stepID] {
+					c.rulef("cron-marker", "%s.%s: stop_by is missing %s", rel, name, stepID)
+				}
+			}
+		}
+		c.bindAsyncService(rel, "cron", name, itemID, svc, "cron-service", "cron-structure", serviceMeta, bound, async)
 	}
 	return async
 }

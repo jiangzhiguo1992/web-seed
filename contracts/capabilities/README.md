@@ -122,7 +122,8 @@ topics ──subscribe──> topics
 | 外部三方协议交互 | `protocol` | 当前只建立 kind 与步骤形状；内部协议契约后续定义 |
 | 发布领域事件 | `topic` | 单值 `topic`；不夹带其他副作用；`output` 必须为空 |
 | 投递内部命令 | `dispatch` | 单值 `dispatch`；不夹带其他副作用；`output` 必须为空 |
-| 周期任务入口 | `cron` | 仅作标记；`input/output/errors` 必须为空 |
+| 周期任务启动 | `cron_start` | 外部启动步骤；必须写 `cron` 引用，`input/output/errors` 必须为空；不得位于 handler service |
+| 周期任务停止 | `cron_stop` | 外部停止步骤；必须写 `cron` 引用，`input/output/errors` 必须为空；不得位于 handler service |
 | 判断、计算、组装 | `logic` | 不直接调 query/service，也不发事件 |
 | 条件分支 | `when` | 不用 logic 模拟跳转 |
 
@@ -149,10 +150,10 @@ topics ──subscribe──> topics
 |---|---|---|---|---|
 | `topics` | `topics.yaml` | 已发生的事实 | `subscribe[]`（至少一个） | 有多订阅者，或消费者需要独立演进；无内部消费者的事件不得发布 |
 | `dispatches` | `dispatches.yaml` | 内部命令 | 恰好一个同步 service | 需要延迟 / 重试 / 削峰，且只有一个消费者 |
-| `crons` | `crons.yaml` | 周期任务 | 一个同步 service | 无外部触发，按时间运行 |
+| `crons` | `crons.yaml` | 周期任务 | 一个同步 service（只执行） | `start_by` 至少一项：`system` 或外部 `cron_start`；`stop_by` 可为空 |
 
-- 发布由 service step 的 `kind: topic` / `kind: dispatch` 声明，目标字段是单值 `topic` / `dispatch`；`publish.emitted_by` / `dispatch.emitted_by` 由 `gen-graph` 反推，并与 step 双向校验。每个 topic 的 `subscribe` 至少一个内部消费者；事件是异步边界，`publish` / `subscribe` / `crons` / `dispatches` 不声明 errors，异步失败不进入发射 step 的同步错误闭包。`[强制: event-topic-structure]`
-- 周期任务由 `crons.yaml` 的 `service` 绑定 handler；该 service 必须恰好声明一个 `kind: cron` 入口标记步骤，双向对账。`[强制: cron-service]` `[强制: cron-marker]`
+- 发布由 service step 的 `kind: topic` / `kind: dispatch` 声明，目标字段是单值 `topic` / `dispatch`；`publish.emitted_by` / `dispatch.emitted_by` 由 `gen-graph` 反推，并与 step 双向校验。周期任务由 `kind: cron_start` / `kind: cron_stop` step 的单值 `cron` 引用声明，`crons[].start_by` / `stop_by` 同样由 `gen-graph` 反推；`start_by` 至少一项，可为 `system` 或外部 `cron_start` 步骤；`stop_by` 可为空。每个 topic 的 `subscribe` 至少一个内部消费者；事件是异步边界，`publish` / `subscribe` / `crons` / `dispatches` 不声明 errors，异步失败不进入发射 step 的同步错误闭包。`[强制: event-topic-structure]`
+- 周期任务由 `crons.yaml` 的 `service` 绑定 handler；handler 是执行内容，不得声明 `cron_start` / `cron_stop` 步骤。启停步骤位于其他 service，用 `cron` 引用该任务；`crons[].start_by` / `stop_by` 由 `gen-graph` 反推并与 step 双向对账。`[强制: cron-service]` `[强制: cron-marker]`
 - `dispatch.payload` 必须与消费者 service 的非 ctx 参数同名、required/nullable/类型一致，不多不少。`[强制: dispatch-structure]`
 - 异步 handler 必须存在，且不得再被 HTTP 绑定。`[强制: topic-service]` `[强制: cron-service]` `[强制: dispatch-service]` `[强制: async-service]`
 - 本层是项目自持的异步机制，不直接对接 protocols。

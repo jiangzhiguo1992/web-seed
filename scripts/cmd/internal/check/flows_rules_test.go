@@ -824,6 +824,142 @@ func TestCheckFlowPipelinesComposition(t *testing.T) {
 	}
 }
 
+func TestLoadFlowPipelinesYAML(t *testing.T) {
+	root := t.TempDir()
+	schema := copyMeta(t, root, "feature.flows")
+	writeCapFile(t, root, "contracts/features/flows/a.yaml", `id: feature.flows.a
+summary: "x"
+owner_client: platform.registry.clients.web
+schema_version: 1
+stability: draft
+do_not: ["x"]
+info:
+  pages: [feature.pages.x]
+  protocols: [cap.protocols.http.x.paths./x.post]
+  pipelines:
+    - id: main
+      summary: "x"
+      path:
+        - { operation: a1 }
+        - { pipeline: feature.flows.b.info.pipelines.main }
+operations:
+  - id: a1
+    summary: "x"
+    params: []
+    returns: []
+    steps: []
+`)
+	pipelines, operations, _ := (&Checker{root: root}).loadFlowPipelines(schema)
+	if !operations["feature.flows.a"]["a1"] {
+		t.Fatalf("operation a1 not loaded: %v", operations)
+	}
+	if got := pipelines["feature.flows.a"]; len(got) != 1 || got[0].ID != "main" || len(got[0].Path) != 2 || got[0].Path[1].Pipeline == "" {
+		t.Fatalf("pipeline path not loaded: %+v", got)
+	}
+}
+
+func TestCheckFlowPipelinesCrossFlowPipeline(t *testing.T) {
+	c := &Checker{}
+	pipelines := map[string][]flowPipelineDef{
+		"feature.flows.a": {
+			{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml", Path: []flowPathItem{
+				{Operation: "a1"},
+				{Pipeline: "feature.flows.b.info.pipelines.main"},
+			}},
+		},
+		"feature.flows.b": {
+			{Flow: "feature.flows.b", ID: "main", Rel: "b.yaml", Path: []flowPathItem{{Operation: "b1"}}},
+		},
+	}
+	operations := map[string]map[string]bool{
+		"feature.flows.a": {"a1": true},
+		"feature.flows.b": {"b1": true},
+	}
+	c.checkFlowPipelines(pipelines, operations, map[string]string{
+		"feature.flows.a": "a.yaml", "feature.flows.b": "b.yaml",
+	})
+	if len(c.errs) != 0 {
+		t.Fatalf("valid cross-flow pipeline reported: %v", c.errs)
+	}
+}
+
+func TestCheckFlowPipelinesPerFlowCoverage(t *testing.T) {
+	c := &Checker{}
+	pipelines := map[string][]flowPipelineDef{
+		"feature.flows.a": {
+			{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml", Path: []flowPathItem{
+				{Operation: "a1"},
+				{Operation: "feature.flows.b.operations.b1"},
+			}},
+		},
+		"feature.flows.b": {
+			{Flow: "feature.flows.b", ID: "main", Rel: "b.yaml", Path: []flowPathItem{{Operation: "b2"}}},
+		},
+	}
+	operations := map[string]map[string]bool{
+		"feature.flows.a": {"a1": true},
+		"feature.flows.b": {"b1": true, "b2": true},
+	}
+	c.checkFlowPipelines(pipelines, operations, map[string]string{
+		"feature.flows.a": "a.yaml", "feature.flows.b": "b.yaml",
+	})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "operation b1 is missing from every pipelines path in its own flow") {
+		t.Fatalf("cross-flow reference incorrectly covered b1: %v", c.errs)
+	}
+}
+
+func TestCheckFlowPipelinesInvalidItems(t *testing.T) {
+	operations := map[string]map[string]bool{"feature.flows.a": {"a1": true, "a2": true}}
+	cases := []struct {
+		name      string
+		pipelines []flowPipelineDef
+		want      string
+	}{
+		{
+			name:      "unknown operation",
+			pipelines: []flowPipelineDef{{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml", Path: []flowPathItem{{Operation: "missing"}}}},
+			want:      "unknown operation missing",
+		},
+		{
+			name:      "unknown pipeline",
+			pipelines: []flowPipelineDef{{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml", Path: []flowPathItem{{Pipeline: "missing"}}}},
+			want:      "unknown pipeline missing",
+		},
+		{
+			name:      "duplicate operation",
+			pipelines: []flowPipelineDef{{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml", Path: []flowPathItem{{Operation: "a1"}, {Operation: "a1"}}}},
+			want:      "repeats operation feature.flows.a.operations.a1",
+		},
+		{
+			name:      "exactly one",
+			pipelines: []flowPipelineDef{{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml", Path: []flowPathItem{{Operation: "a1", Pipeline: "main"}}}},
+			want:      "must declare exactly one of operation/pipeline",
+		},
+		{
+			name:      "empty path",
+			pipelines: []flowPipelineDef{{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml"}},
+			want:      "expands to an empty path",
+		},
+		{
+			name: "duplicate signature",
+			pipelines: []flowPipelineDef{
+				{Flow: "feature.flows.a", ID: "one", Rel: "a.yaml", Path: []flowPathItem{{Operation: "a1"}}},
+				{Flow: "feature.flows.a", ID: "two", Rel: "a.yaml", Path: []flowPathItem{{Operation: "a1"}}},
+			},
+			want: "duplicate pipelines path feature.flows.a.operations.a1",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := &Checker{}
+			c.checkFlowPipelines(map[string][]flowPipelineDef{"feature.flows.a": tc.pipelines}, operations, map[string]string{"feature.flows.a": "a.yaml"})
+			if !strings.Contains(strings.Join(c.errs, "\n"), tc.want) {
+				t.Fatalf("missing %q: %v", tc.want, c.errs)
+			}
+		})
+	}
+}
+
 func TestCheckFlowPipelinesCycle(t *testing.T) {
 	c := &Checker{}
 	pipelines := map[string][]flowPipelineDef{

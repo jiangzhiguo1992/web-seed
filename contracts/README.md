@@ -224,7 +224,7 @@ feature ──> capabilities ──> data
 | capabilities/services → capabilities/lifecycles | service steps | `lifecycles[]`（create/destroy/transitions.<id>） |
 | capabilities/lifecycles → capabilities/services | lifecycle action | `implemented_by`（由 step.lifecycles 生成） |
 | capabilities/services → capabilities/topics / dispatches | service steps | `kind: topic` + `topic` / `kind: dispatch` + `dispatch` |
-| capabilities/crons → capabilities/services | cron 声明 | `service`；被绑定的 service 用 `kind: cron` 入口标记步骤对账 |
+| capabilities/crons → capabilities/services | cron 声明 | `service` 只执行；`start_by` 至少一项，可为 `system` 或外部 `kind: cron_start`；`stop_by` 回写外部 `cron_stop`，可为空 |
 | capabilities/topics + crons + dispatches → capabilities/services | subscribe/crons/dispatches | `service` |
 | capabilities/topics → capabilities/topics | topic 嵌套 | `subscribe` |
 | capabilities/services → data | service 契约 | `steps[].query` / query `errors` |
@@ -246,7 +246,7 @@ capabilities 契约内部按业务主体引用 `rules` / `states` / `topics` / `
 
 理由：service 是规则的实现，**实现不反向声明"我实现了谁"**——那由 `implemented_by` / `emitted_by` 锚点。两处都写必然漂移。
 
-capabilities 内部允许 `services → lifecycles/rules/topics/dispatches`：`kind: logic/protocol` 的 `rules`、任意 kind 的 `lifecycles`、`kind: topic` / `kind: dispatch` 的单值目标。`kind: protocol` 目前只是外部协议交互标记，内部协议契约尚未定义；`kind: cron` 是周期任务入口标记。这是同组内的业务依据，不是跨层引用。
+capabilities 内部允许 `services → lifecycles/rules/topics/dispatches/crons`：`kind: logic/protocol` 的 `rules`、任意 kind 的 `lifecycles`、`kind: topic` / `kind: dispatch` / `kind: cron_start` / `kind: cron_stop` 的单值目标。`kind: protocol` 目前只接受 `cap.protocols.internal.` 前缀，内部协议契约尚未实现，不做存在性校验；`kind: cron_start` / `cron_stop` 是外部启停步骤，不得位于 handler service。这是同组内的业务依据，不是跨层引用。
 
 `lifecycles` / `rules` 允许引用 `data.entities.*` 作为业务主体（生命周期的 `subjects[].entity`、规则的实体），但禁止引用 `data.tables` / `data.queries` / `data.storage`。生命周期必须同时写 `subjects[].field`：一个契约描述一个状态机，`subjects[]` 可列出共享该状态机的多个实体状态字段（同枚举、同 `owner_module`）；同一 `(entity, field)` 只能被一份契约声明。`business.*` 已全部移除。
 
@@ -353,7 +353,7 @@ table:
 - 类型由文件级 ID 推导（`data.tables.account` → `data.tables`；`data.enums` 等按完整 ID 匹配 `_meta/<type>.yaml`；`data.storage` 是单文件契约，字段树见 `_meta/data.storage.yaml`，由 `storage-*` 规则校验；`data.tables.base` / `data.entities.base` 由 checker 固定识别），实例文件无需声明 `type`
 - 生效元数据 = `_meta/<type>.yaml` + 继承的 `_base` 字段 + 文件字段覆盖
 - **通用约束不要复制到每个文件**：复制即漂移
-- **不写 `refs`**：依赖关系由脚本从 `service` / `operation` / `protocol` / `query` / `tables` / `columns` / `source` / `target` / `lifecycles` / `events` 等结构化字段自动推导
+- **不写 `refs`**：依赖关系由脚本从 `service` / `operation` / `protocol` / `query` / `tables` / `columns` / `source` / `target` / `lifecycles` / `topic` / `dispatch` / `cron` 等结构化字段自动推导
 
 ### 4.2 拆分与行数
 

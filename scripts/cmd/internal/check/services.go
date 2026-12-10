@@ -67,14 +67,15 @@ func (c *Checker) addServiceRuleSources(add func(string, string), serviceID, rul
 
 // stepKindFields 是每种 step kind 的专属字段；公共字段由 checkServiceItem 统一放行。
 var stepKindFields = map[string][]string{
-	"query":    {"input", "output", "query"},
-	"service":  {"input", "output", "service"},
-	"protocol": {"input", "output"},
-	"topic":    {"input", "output", "topic"},
-	"cron":     {"input", "output"},
-	"dispatch": {"input", "output", "dispatch"},
-	"logic":    {"input", "output"},
-	"when":     {"input", "output", "when"},
+	"query":      {"input", "output", "query"},
+	"service":    {"input", "output", "service"},
+	"protocol":   {"input", "output", "protocol"},
+	"topic":      {"input", "output", "topic"},
+	"cron_start": {"input", "output", "cron"},
+	"cron_stop":  {"input", "output", "cron"},
+	"dispatch":   {"input", "output", "dispatch"},
+	"logic":      {"input", "output"},
+	"when":       {"input", "output", "when"},
 }
 
 // checkServiceStepFields 保证 Go 侧 step 字段白名单与 _meta 的 steps.item_fields 同步：
@@ -401,6 +402,14 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				}
 			}
 		case "logic", "protocol":
+			if kind == "protocol" {
+				ref := stringValue(step["protocol"])
+				if ref == "" {
+					c.rulef("service-step-target", "%s: step %s kind=protocol requires protocol ref", rel, stepID)
+				} else if !strings.HasPrefix(ref, "cap.protocols.internal.") {
+					c.rulef("service-ref", "%s: step %s protocol ref %s must start with cap.protocols.internal.", rel, stepID, ref)
+				}
+			}
 			if step["output"] == nil {
 				c.rulef("service-step-shape", "%s: step %s kind=%s requires output", rel, stepID, kind)
 			}
@@ -420,15 +429,23 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				c.rulef("service-step-shape", "%s: step %s kind=dispatch output must be empty", rel, stepID)
 			}
 			c.checkStepAsyncTarget("dispatch", step, input, rel, stepID, eventIDs, tc)
-		case "cron":
+		case "cron_start", "cron_stop":
+			ref := stringValue(step["cron"])
+			if ref == "" {
+				c.rulef("service-step-target", "%s: step %s kind=%s requires cron ref", rel, stepID, kind)
+			} else if c.cronIDs != nil && !c.cronIDs[ref] {
+				c.rulef("service-ref", "%s: step %s unknown cron %s", rel, stepID, ref)
+			} else if svc := c.cronServices[ref]; svc != "" && svc == id {
+				c.rulef("service-ref", "%s: step %s kind=%s cron %s is handled by the same service %s; start/stop steps must be outside the handler", rel, stepID, kind, ref, svc)
+			}
 			if len(asList(step["input"])) > 0 {
-				c.rulef("service-step-shape", "%s: step %s kind=cron input must be empty", rel, stepID)
+				c.rulef("service-step-shape", "%s: step %s kind=%s input must be empty", rel, stepID, kind)
 			}
 			if len(asList(step["output"])) > 0 {
-				c.rulef("service-step-shape", "%s: step %s kind=cron output must be empty", rel, stepID)
+				c.rulef("service-step-shape", "%s: step %s kind=%s output must be empty", rel, stepID, kind)
 			}
 			if len(stepErrors(step["errors"])) > 0 {
-				c.rulef("service-step-shape", "%s: step %s kind=cron errors must be empty", rel, stepID)
+				c.rulef("service-step-shape", "%s: step %s kind=%s errors must be empty", rel, stepID, kind)
 			}
 		case "when":
 			if len(asList(step["output"])) > 0 {
@@ -649,7 +666,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		stepID, _ := step["id"].(string)
 		kind, _ := step["kind"].(string)
 		switch kind {
-		case "topic", "dispatch", "cron":
+		case "topic", "dispatch", "cron_start", "cron_stop":
 			continue
 		}
 		for name := range stepOutputs[i] {

@@ -1,4 +1,4 @@
-# 周期任务：无外部触发，按 cron 表达式运行。
+# 周期任务：按 cron 表达式运行；cron_start / cron_stop 是外部启停步骤，handler 只执行。
 
 id: cap.crons
 summary: "周期任务"
@@ -17,6 +17,8 @@ crons:
   - id: cleanup_stale_uploads
     summary: "软删超过 24 小时仍停留在 uploading / failure 的附件"
     service: cap.services.attachment.services.cleanup_stale_uploads
+    start_by: [system]
+    stop_by: []
     schedule: "*/30 * * * *"
     overlap: forbid
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
@@ -25,6 +27,8 @@ crons:
   - id: expire_tokens
     summary: "把超过 refresh_expire_at 的活跃令牌置为 expired"
     service: cap.services.token.services.expire
+    start_by: [system]
+    stop_by: []
     schedule: "0 * * * *"
     overlap: forbid
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
@@ -33,6 +37,8 @@ crons:
   - id: purge_expired
     summary: "清理已过期令牌"
     service: cap.services.token.services.purge_expired
+    start_by: [system]
+    stop_by: []
     schedule: "30 3 * * *"
     overlap: forbid
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
@@ -41,6 +47,8 @@ crons:
   - id: cleanup
     summary: "把过期或尝试超限的验证体置为终态"
     service: cap.services.verification.services.cleanup
+    start_by: [system]
+    stop_by: []
     schedule: "*/15 * * * *"
     overlap: forbid
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }

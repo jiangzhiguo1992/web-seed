@@ -1740,7 +1740,7 @@ func (c *Checker) checkFlowPipelines(pipelines map[string][]flowPipelineDef, ope
 		return out
 	}
 
-	covered := map[string]bool{}
+	covered := map[string]map[string]bool{}
 	signatures := map[string]map[string]bool{}
 	for k := range defs {
 		ops := resolve(k)
@@ -1749,12 +1749,17 @@ func (c *Checker) checkFlowPipelines(pipelines map[string][]flowPipelineDef, ope
 			c.rulef("flow-structure", "%s: pipeline %s expands to an empty path", def.Rel, def.ID)
 		}
 		seen := map[string]bool{}
+		if covered[k.flow] == nil {
+			covered[k.flow] = map[string]bool{}
+		}
 		for _, op := range ops {
 			if seen[op] {
 				c.rulef("flow-structure", "%s: pipeline %s repeats operation %s", def.Rel, def.ID, op)
 			}
 			seen[op] = true
-			covered[op] = true
+			if flowOperationOwner(op) == k.flow {
+				covered[k.flow][op] = true
+			}
 		}
 		if len(ops) > 0 {
 			sig := strings.Join(ops, "->")
@@ -1770,11 +1775,19 @@ func (c *Checker) checkFlowPipelines(pipelines map[string][]flowPipelineDef, ope
 	for flow, ops := range operations {
 		for op := range ops {
 			full := flow + ".operations." + op
-			if !covered[full] {
-				c.rulef("flow-structure", "%s: operation %s is missing from every pipelines path", rels[flow], op)
+			if !covered[flow][full] {
+				c.rulef("flow-structure", "%s: operation %s is missing from every pipelines path in its own flow", rels[flow], op)
 			}
 		}
 	}
+}
+
+// flowOperationOwner 从全限定 operation ID 取回所属 flow ID。
+func flowOperationOwner(id string) string {
+	if idx := strings.Index(id, ".operations."); idx >= 0 {
+		return id[:idx]
+	}
+	return ""
 }
 
 // resolveFlowOperation 解析短名（本流程）或全限定 operation ID。

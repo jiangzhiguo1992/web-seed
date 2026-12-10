@@ -106,6 +106,6 @@ placement 只做**目录级**约束：
 - `clients.<client>` 新增契约索引：`pages / flows / protocols`；`protocols` 为协议类型 → 协议 ID 列表，当前仅 `http`，按 `owner_client` 校验。规则 `client-inventory`。
 - `modules.<module>` 新增契约索引：`protocols / services / lifecycles / queries / entities / tables / enums`；`protocols` 按 `owner_module` 校验。规则 `module-inventory`。
 - 索引与文件双向校验：列表项必须存在、owner 与归属一致、全仓恰好出现一次；反向要求每个对应文件被登记。协议同时出现在 client 与 module 两侧。
-- `feature.pages` / `feature.flows` / `cap.protocols.*` 文件头新增 `owner_client`，位于 `summary` 之后；必须指向已登记 client，并属于文件的 `info.clients` / `mount.clients`。规则 `owner-client`。
+- `feature.pages` / `feature.flows` / `cap.protocols.*` 文件头新增 `owner_client`，位于 `summary` 之后；必须指向已登记 client。`info.clients` / `mount.clients` 已删除，页面/流程/HTTP 文件与 routes、协议、project app 的一致性由 checker 直接对账。规则 `owner-client`。
 - `feature.flows` 删除 `owner_module`；流程归属改由 `owner_client` + registry `clients.*.flows` 索引表达。
 - `owner_module` 仍用于 capabilities / data / platform.errors / platform.i18n，并由 `checkModules` 校验是否悬空。

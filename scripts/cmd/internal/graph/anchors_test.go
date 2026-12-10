@@ -19,6 +19,273 @@ func TestMergeRefsSumsCounts(t *testing.T) {
 	}
 }
 
+func TestCronStartStopWriteAndCheck(t *testing.T) {
+	root := t.TempDir()
+	writeFixture(t, root, "contracts/_meta/cap.services.yaml", `id: meta.cap.services
+targets:
+  dir: contracts/capabilities/services
+  glob: "*.yaml"
+  id: "cap.services.<file>"
+`)
+	writeFixture(t, root, "contracts/_meta/cap.crons.yaml", `id: meta.cap.crons
+targets:
+  dir: contracts/capabilities
+  glob: crons.yaml
+  id: cap.crons
+`)
+	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+services:
+  - id: cleanup
+    steps:
+      - id: run
+        kind: logic
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        rules: [ ]
+        goto: $end
+  - id: watch
+    steps:
+      - id: start
+        kind: cron_start
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        cron: cap.crons.cleanup
+        rules: [ ]
+        goto: $end
+      - id: stop
+        kind: cron_stop
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        cron: cap.crons.cleanup
+        rules: [ ]
+        goto: $end
+`)
+	writeFixture(t, root, "contracts/capabilities/crons.yaml", `id: cap.crons
+crons:
+  - id: cleanup
+    summary: "x"
+    service: cap.services.x.services.cleanup
+    start_by: [system]
+    stop_by: []
+    schedule: "*/5 * * * *"
+    overlap: forbid
+`)
+	target, err := resolveTarget(root, "cap.services")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := computeAnchors(root, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantStarts := []string{"cap.services.x.services.watch.steps.start"}
+	wantStops := []string{"cap.services.x.services.watch.steps.stop"}
+	if !sameSet(a.CronStarts["cap.crons.cleanup"], wantStarts) {
+		t.Fatalf("cron starts = %v, want %v", a.CronStarts["cap.crons.cleanup"], wantStarts)
+	}
+	if !a.CronSystem["cap.crons.cleanup"] {
+		t.Fatal("system start sentinel not detected")
+	}
+	if !sameSet(a.CronStops["cap.crons.cleanup"], wantStops) {
+		t.Fatalf("cron stops = %v, want %v", a.CronStops["cap.crons.cleanup"], wantStops)
+	}
+	if _, err := a.Write(root); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/crons.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "    start_by:\n      - cap.services.x.services.watch.steps.start\n      - system\n    stop_by:\n      - cap.services.x.services.watch.steps.stop") {
+		t.Fatalf("cron start_by/stop_by were not written:\n%s", b)
+	}
+	if drift, err := a.Check(root); err != nil {
+		t.Fatal(err)
+	} else if len(drift) != 0 {
+		t.Fatalf("unexpected cron drift after write: %v", drift)
+	}
+	svc, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/services/x.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(svc), "        errors: [ ]\n        cron: cap.crons.cleanup\n") {
+		t.Fatalf("cron field order changed after write:\n%s", svc)
+	}
+}
+
+func TestCronStartStopInsertMissingFields(t *testing.T) {
+	root := t.TempDir()
+	writeFixture(t, root, "contracts/_meta/cap.services.yaml", `id: meta.cap.services
+targets:
+  dir: contracts/capabilities/services
+  glob: "*.yaml"
+  id: "cap.services.<file>"
+`)
+	writeFixture(t, root, "contracts/_meta/cap.crons.yaml", `id: meta.cap.crons
+targets:
+  dir: contracts/capabilities
+  glob: crons.yaml
+  id: cap.crons
+`)
+	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+services:
+  - id: cleanup
+    steps:
+      - id: run
+        kind: logic
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        rules: [ ]
+        goto: $end
+  - id: watch
+    steps:
+      - id: start
+        kind: cron_start
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        cron: cap.crons.cleanup
+        rules: [ ]
+        goto: $end
+      - id: stop
+        kind: cron_stop
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        cron: cap.crons.cleanup
+        rules: [ ]
+        goto: $end
+`)
+	writeFixture(t, root, "contracts/capabilities/crons.yaml", `id: cap.crons
+crons:
+  - id: cleanup
+    summary: "x"
+    service: cap.services.x.services.cleanup
+    schedule: "*/5 * * * *"
+    overlap: forbid
+`)
+	target, err := resolveTarget(root, "cap.services")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := computeAnchors(root, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.Write(root); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(root, "contracts/capabilities/crons.yaml")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(b)
+	want := `    service: cap.services.x.services.cleanup
+    start_by:
+      - cap.services.x.services.watch.steps.start
+    stop_by:
+      - cap.services.x.services.watch.steps.stop
+    schedule: "*/5 * * * *"`
+	if !strings.Contains(got, want) {
+		t.Fatalf("cron fields inserted at wrong position:\n%s", got)
+	}
+	doc, err := loadYAML(path)
+	if err != nil {
+		t.Fatalf("generated cron file is invalid YAML: %v\n%s", err, got)
+	}
+	item, _ := asMap(asList(doc["crons"])[0])
+	if !sameSet(stringList(item["start_by"]), []string{"cap.services.x.services.watch.steps.start"}) {
+		t.Fatalf("start_by = %v", item["start_by"])
+	}
+	if !sameSet(stringList(item["stop_by"]), []string{"cap.services.x.services.watch.steps.stop"}) {
+		t.Fatalf("stop_by = %v", item["stop_by"])
+	}
+	if drift, err := a.Check(root); err != nil {
+		t.Fatal(err)
+	} else if len(drift) != 0 {
+		t.Fatalf("unexpected drift after insert: %v", drift)
+	}
+}
+
+func TestMountServicesWriteAndCheck(t *testing.T) {
+	root := t.TempDir()
+	writeFixture(t, root, "contracts/_meta/cap.services.yaml", `id: meta.cap.services
+targets:
+  dir: contracts/capabilities/services
+  glob: "*.yaml"
+  id: "cap.services.<file>"
+`)
+	writeFixture(t, root, "contracts/_meta/cap.protocols.http.yaml", `id: meta.cap.protocols.http
+targets:
+  dir: contracts/capabilities/protocols/http
+  glob: "*.yaml"
+  id: "cap.protocols.http.<file>"
+`)
+	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+services:
+  - id: create
+    steps:
+      - { id: run, kind: logic, output: [], errors: [], rules: [], goto: $end }
+  - id: consume
+    steps:
+      - { id: run, kind: logic, output: [], errors: [], rules: [], goto: $end }
+`)
+	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
+mount:
+  api_version: v1
+  path: /
+
+paths:
+  /a:
+    get:
+      id: cap.protocols.http.x.paths./a.get
+      service: cap.services.x.services.create
+  /b:
+    post:
+      id: cap.protocols.http.x.paths./b.post
+      service: cap.services.x.services.consume
+`)
+	target, err := resolveTarget(root, "cap.services")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := computeAnchors(root, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"cap.services.x.services.consume", "cap.services.x.services.create"}
+	if got := a.MountServices["contracts/capabilities/protocols/http/x.yaml"]; !sameSet(got, want) {
+		t.Fatalf("MountServices = %v, want %v", got, want)
+	}
+	if _, err := a.Write(root); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/protocols/http/x.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(b)
+	if !strings.Contains(got, "  path: /\n  services:\n    - cap.services.x.services.consume\n    - cap.services.x.services.create\n\npaths:") {
+		t.Fatalf("mount.services was not inserted before the block separator:\n%s", got)
+	}
+	if drift, err := a.Check(root); err != nil {
+		t.Fatal(err)
+	} else if len(drift) != 0 {
+		t.Fatalf("unexpected drift after write: %v", drift)
+	}
+	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", strings.Replace(got, "    - cap.services.x.services.create", "    - cap.services.x.services.missing", 1))
+	if drift, err := a.Check(root); err != nil {
+		t.Fatal(err)
+	} else if len(drift) == 0 {
+		t.Fatal("mount.services drift was not detected")
+	}
+}
+
 func TestAnchorsWriteAndCheck(t *testing.T) {
 	root := t.TempDir()
 	writeFixture(t, root, "contracts/_meta/cap.services.yaml", `id: meta.cap.services

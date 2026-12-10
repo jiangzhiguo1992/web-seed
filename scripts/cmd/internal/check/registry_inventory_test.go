@@ -43,20 +43,17 @@ func TestInventoryPasses(t *testing.T) {
 summary: "x"
 owner_client: platform.registry.clients.admin
 info:
-  clients: [ platform.registry.clients.admin ]
 `)
 	writeCapFile(t, root, "contracts/features/flows/a.yaml", `id: feature.flows.a
 summary: "x"
 owner_client: platform.registry.clients.admin
 info:
-  clients: [ platform.registry.clients.admin ]
 `)
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/a.yaml", `id: cap.protocols.http.a
 summary: "x"
 owner_client: platform.registry.clients.admin
 owner_module: platform.registry.modules.account
 mount:
-  clients: [ platform.registry.clients.admin ]
 `)
 	writeCapFile(t, root, "contracts/capabilities/services/a.yaml", "id: cap.services.a\nsummary: \"x\"\nowner_module: platform.registry.modules.account\n")
 	writeCapFile(t, root, "contracts/capabilities/lifecycles/a.yaml", "id: cap.lifecycles.a\nsummary: \"x\"\nowner_module: platform.registry.modules.account\n")
@@ -89,7 +86,6 @@ func TestClientInventoryMissingAndDangling(t *testing.T) {
 summary: "x"
 owner_client: platform.registry.clients.admin
 info:
-  clients: [ platform.registry.clients.admin ]
 `)
 	c := &Checker{root: root}
 	c.checkClientInventory()
@@ -139,7 +135,6 @@ func TestOwnerClientValidation(t *testing.T) {
 summary: "x"
 owner_client: platform.registry.clients.ghost
 info:
-  clients: [ platform.registry.clients.ghost ]
 `)
 	c := &Checker{root: root}
 	c.checkModules()

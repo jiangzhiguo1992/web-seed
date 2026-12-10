@@ -19,7 +19,7 @@
 | meta.styles | style-contrast | style-contrast | 2 | 0 | 0 |
 | meta.styles | style-a11y | style-a11y | 1 | 0 | 0 |
 | cap.crons | cron-structure | cron-structure | 2 | 2 | 0 |
-| cap.crons | cron-service | cron-service, cron-marker | 2 | 1 | 0 |
+| cap.crons | cron-service | cron-service, cron-structure, cron-marker | 1 | 1 | 0 |
 | cap.crons | cron-marker | cron-marker | 1 | 1 | 0 |
 | cap.crons | cron-schedule | cron-schedule | 1 | 1 | 0 |
 | cap.dispatches | dispatch-structure | dispatch-structure | 1 | 1 | 0 |
@@ -57,7 +57,7 @@
 | cap.services | service-signature | service-signature, service-output-value | 2 | 1 | 0 |
 | cap.services | service-unique | service-unique | 2 | 2 | 0 |
 | cap.services | service-schema | service-schema | 1 | 1 | 0 |
-| cap.services | service-ref | service-ref, entity-validation-ref | 4 | 1 | 0 |
+| cap.services | service-ref | service-ref, entity-validation-ref | 7 | 1 | 0 |
 | cap.services | service-owner-write | service-owner-write | 1 | 1 | 0 |
 | cap.services | service-query-module | service-query-module | 1 | 0 | 0 |
 | cap.services | service-errors | service-errors | 2 | 0 | 0 |
@@ -65,7 +65,7 @@
 | cap.services | service-visibility | service-visibility, async-service | 1 | 1 | 0 |
 | cap.services | service-page-schema | service-page-schema | 1 | 0 | 0 |
 | cap.services | service-step-fields | service-step-fields | 0 | 1 | 0 |
-| cap.services | service-step-target | service-step-target | 0 | 1 | 0 |
+| cap.services | service-step-target | service-step-target | 3 | 1 | 0 |
 | cap.services | service-step-shape | service-step-shape | 0 | 1 | 0 |
 | cap.services | service-when-shape | service-when-shape | 3 | 0 | 0 |
 | cap.services | service-when-refs | service-when-refs | 3 | 0 | 0 |

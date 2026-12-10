@@ -151,6 +151,44 @@ func TestSyncItemFieldBlockReplacesInternalBlankLine(t *testing.T) {
 	}
 }
 
+func TestSyncNestedFieldInsertsBeforeTrailingBlank(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "x.yaml")
+	src := `mount:
+  api_version: v1
+  path: /
+
+paths:
+  /x: {}
+`
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := syncNestedField(path, "mount", "services", []string{"cap.services.x.services.a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !changed {
+		t.Fatal("missing mount.services must be inserted")
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `mount:
+  api_version: v1
+  path: /
+  services:
+    - cap.services.x.services.a
+
+paths:
+  /x: {}
+`
+	if string(got) != want {
+		t.Fatalf("unexpected insertion:\n%s", got)
+	}
+}
+
 func TestSyncNestedFieldReplacesInternalBlankLine(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "x.yaml")

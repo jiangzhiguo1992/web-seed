@@ -203,7 +203,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 
 ## 脚本不做什么
 
-- 不解析事件订阅者来推导同步错误：事件是异步的，不贡献 HTTP 同步错误；`kind: events` 的 `step.errors` 仍然显式声明。
+- 不解析事件订阅者来推导同步错误：事件是异步的，不贡献 HTTP 同步错误；历史 `kind: events` 已拆为 `kind: topic` / `kind: dispatch`，其 `step.errors` 仍然显式声明。
 - 不解析实体校验/数据库约束来推导错误：这些必须由 query/service 的 `step.errors` 显式声明；否则脚本只能猜测，违反“确定性”。
 - 不检查 `$ref` 类型内部的字段级 nullable/optional：那是被引用类型自己的契约；HTTP 层只校验“类型 ID 一致”。
 - 不把参数级 `to` 写入 OpenAPI：它是契约校验用的绑定，不是运行时协议。

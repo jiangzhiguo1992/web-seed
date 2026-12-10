@@ -96,7 +96,11 @@ type Checker struct {
 	serviceUsedByDeclared     map[string]map[string]bool
 	serviceTopicSteps         map[string]map[string]bool
 	serviceDispatchSteps      map[string]map[string]bool
-	serviceCronSteps          map[string]map[string]bool
+	cronIDs                   map[string]bool
+	cronServices              map[string]string
+	cronStartSteps            map[string]map[string]bool
+	cronStopSteps             map[string]map[string]bool
+	stepCronRefs              map[string]string
 	lifecycleActionRules      map[string]map[string]bool
 	lifecycleActionErrors     map[string]map[string]bool
 	lifecycleRefs             map[string]bool
