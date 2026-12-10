@@ -25,7 +25,7 @@ func TestRenderGo(t *testing.T) {
 		`"platform.errors.system.INFRA_DB_UNAVAILABLE"`,
 		`Class: ClassWire`,
 		`Class: ClassInternal`,
-		`InternalMappings`,
+		`WireMappings`,
 		`InfraDbUnavailable: CommonUnavailable,`,
 	} {
 		if !strings.Contains(out, want) {

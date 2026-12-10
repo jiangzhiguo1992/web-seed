@@ -49,7 +49,7 @@ contracts/platform/
 - **registry**：新增 app / 模块 / 组件时一起改；三个文件都是"项目里有什么、谁拥有/消费"的注册表。不叫 `project`，避免与 `contracts/project.yaml` 混淆。
 - **runtime**：部署形态与环境变量变更时一起改；`environments.yaml` 与 `env.json` 必须同目录才能保证 `APP_ENV` 枚举与 environments 同步。
 - **errors**：失败语义变更时改；它同时服务 wire 与 internal，不属于单一协议，因此不放进 `protocol/`。
-  - 2026-12-09 更新：错误词汇仍留在 `errors/`；HTTP `biz_code/status` 与 `internal_fallback` 已迁入 `protocol/http/errors.yaml`。
+  - 2026-12-09 更新：错误词汇仍留在 `errors/`；HTTP `biz_code/status` 与 `wire_mapping_fallback` 已迁入 `protocol/http/errors.yaml`。
 - **quality/quality.yaml**：验证策略是独立关注点，不属于 runtime，也不属于 environment；单文件先放独立目录，等真的拆 coverage/gates 再增文件。
 
 ## 身份与存储分离

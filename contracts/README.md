@@ -102,12 +102,11 @@ contracts/
 │   ├── types.yaml            #   单例：项目级值类型词汇（type + 固定参数）
 │   └── migrations/           #   迁移策略契约（占位；生成 SQL 在 apps/api/migrations）
 │
-├── capabilities/             # ② 能力层：services + lifecycles + topics/crons/dispatches + protocols
+├── capabilities/             # ② 能力层：services + lifecycles + queues/crons + protocols
 │   ├── services/<module>.yaml #   服务：services + schemas（interface 名由 owner_module + file 派生）
 │   ├── lifecycles/<dimension>.yaml # 状态机生命周期：subjects(entity+field)、states、create/destroy/transitions，锚到 service step
-│   ├── topics.yaml           #   领域事件：topics（publish/subscribe），不按模块拆分
+│   ├── queues.yaml               #   消息队列：event 广播 / command 点对点，不按模块拆分
 │   ├── crons.yaml            #   周期任务：全部 cron，不按模块拆分
-│   ├── dispatches.yaml       #   内部命令任务：全部 dispatch，不按模块拆分
 │   └── protocols/
 │       ├── http/<module>.yaml #   HTTP 绑定：只写协议差异，service 指回 service
 │       ├── socket/            #   占位：协议契约待设计
@@ -167,7 +166,7 @@ contracts/
 | 组 | 示例 |
 |---|---|
 | data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.account_status`、`data.queries.account.queries.get_account`、`data.storage`、`data.tables.base` |
-| capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.topics.token_issued`、`cap.protocols.http.account.paths./admin.post` |
+| capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.queues.token_issued`、`cap.protocols.http.account.paths./admin.post` |
 | features | `feature.routes.admin.account_list`、`feature.pages.account_list` |
 | platform | `platform.errors.account.ACCOUNT_NOT_FOUND`、`platform.security.permissions.permissions.account_read`、`platform.security.roles.roles.admin`、`platform.observability.metrics.<metric>` |
 
@@ -200,17 +199,17 @@ contracts/
 ```
 feature ──> capabilities ──> data
               ├── services ──> data.queries
-              ├── services ──> lifecycles / rules / topics / dispatches
+              ├── services ──> lifecycles / rules / queues
               ├── lifecycles ──> services（step 锚点）
-              └── topics / crons / dispatches ──> services
+              └── queues / crons ──> services
 ```
 
-契约依赖只有这一条链，**没有反向**。capabilities 内部允许 `services → lifecycles/rules/topics/dispatches`（业务依据）；`lifecycles/rules` 允许引用 `data.entities.*` 作为业务主体，但禁止引用 `data.tables` / `data.queries` / `data.storage`。
+契约依赖只有这一条链，**没有反向**。capabilities 内部允许 `services → lifecycles/rules/queues`（业务依据）；`lifecycles/rules` 允许引用 `data.entities.*` 作为业务主体，但禁止引用 `data.tables` / `data.queries` / `data.storage`。
 
 | 环节 | 职责 | 锚点写在哪 |
 |---|---|---|
 | feature | 定义用户功能 | 锚 `capabilities`（service / lifecycle / rule / event） |
-| capabilities | 实现 + 业务规格 | service 锚 `data`（steps → queries；写表由 query 反向推导）；service 锚 `lifecycles/rules/topics/dispatches` |
+| capabilities | 实现 + 业务规格 | service 锚 `data`（steps → queries；写表由 query 反向推导）；service 锚 `lifecycles/rules/queues` |
 | data | 持久化 | 无下游 |
 
 **所有跨层关系只在上游写一处**：
@@ -223,10 +222,9 @@ feature ──> capabilities ──> data
 | capabilities/services → features/flows | service steps | `kind: logic/when` + `rules` |
 | capabilities/services → capabilities/lifecycles | service steps | `lifecycles[]`（create/destroy/transitions.<id>） |
 | capabilities/lifecycles → capabilities/services | lifecycle action | `implemented_by`（由 step.lifecycles 生成） |
-| capabilities/services → capabilities/topics / dispatches | service steps | `kind: topic` + `topic` / `kind: dispatch` + `dispatch` |
+| capabilities/services → capabilities/queues.yaml | service steps | `kind: queue` + `queue` |
 | capabilities/crons → capabilities/services | cron 声明 | `service` 只执行；`start_by` 至少一项，可为 `system` 或外部 `kind: cron_start`；`stop_by` 回写外部 `cron_stop`，可为空 |
-| capabilities/topics + crons + dispatches → capabilities/services | subscribe/crons/dispatches | `service` |
-| capabilities/topics → capabilities/topics | topic 嵌套 | `subscribe` |
+| capabilities/queues.yaml + crons.yaml → capabilities/services | consumers/crons | `service` |
 | capabilities/services → data | service 契约 | `steps[].query` / query `errors` |
 | data.queries → data.tables | 查询项 | `tables`（kind/columns）/ `crud` / `index_ref` / `constraints` / `caches` / `archive` |
 | data.entities → data.tables | 实体 | `model.tables` / `source.column` / `type` + `source.join.from/to` |
@@ -236,17 +234,17 @@ feature ──> capabilities ──> data
 
 ### 3.2.1 capabilities 的业务规格引用
 
-capabilities 契约内部按业务主体引用 `rules` / `states` / `topics` / `dispatches`，不再有 `business.*`：
+capabilities 契约内部按业务主体引用 `rules` / `states` / `queues`，不再有 `business.*`：
 
 | 不要写 | 改写为 |
 |---|---|
 | `returns: data.entities.account` | `returns: data.entities.account` |
-| `emits: cap.topics.*` / `cap.dispatches.*` | 由 `topics[].publish.emitted_by` / `dispatches[].emitted_by` 声明；service 的 `kind: topic` / `kind: dispatch` step 分别用单值 `topic` / `dispatch` 引用 |
+| `emits: cap.queues.*` | 由 `queues[].emitted_by` 声明；service 的 `kind: queue` step 用单值 `queue` 引用 |
 | `service 条目声明 preconditions` | 由 `feature.flows.*.implemented_by` 声明；service 的 `kind: logic/when` step 用 `rules` 引用规则 |
 
 理由：service 是规则的实现，**实现不反向声明"我实现了谁"**——那由 `implemented_by` / `emitted_by` 锚点。两处都写必然漂移。
 
-capabilities 内部允许 `services → lifecycles/rules/topics/dispatches/crons`：`kind: logic/protocol` 的 `rules`、任意 kind 的 `lifecycles`、`kind: topic` / `kind: dispatch` / `kind: cron_start` / `kind: cron_stop` 的单值目标。`kind: protocol` 目前只接受 `cap.protocols.internal.` 前缀，内部协议契约尚未实现，不做存在性校验；`kind: cron_start` / `cron_stop` 是外部启停步骤，不得位于 handler service。这是同组内的业务依据，不是跨层引用。
+capabilities 内部允许 `services → lifecycles/rules/queues/crons`：`kind: logic/protocol` 的 `rules`、任意 kind 的 `lifecycles`、`kind: queue` / `kind: cron_start` / `kind: cron_stop` 的单值目标。`kind: protocol` 目前只接受 `cap.protocols.internal.` 前缀，内部协议契约尚未实现，不做存在性校验；`kind: cron_start` / `cron_stop` 是外部启停步骤，不得位于 handler service。这是同组内的业务依据，不是跨层引用。
 
 `lifecycles` / `rules` 允许引用 `data.entities.*` 作为业务主体（生命周期的 `subjects[].entity`、规则的实体），但禁止引用 `data.tables` / `data.queries` / `data.storage`。生命周期必须同时写 `subjects[].field`：一个契约描述一个状态机，`subjects[]` 可列出共享该状态机的多个实体状态字段（同枚举、同 `owner_module`）；同一 `(entity, field)` 只能被一份契约声明。`business.*` 已全部移除。
 
@@ -362,7 +360,7 @@ table:
 | `data/tables/*` | 一物理表一文件 | **不限** |
 | `data/entities/*` | 一逻辑实体一文件 | 150 |
 | `capabilities/services/*` | 一模块一文件（services + schemas；interface 名由 owner_module + file 派生） | 250 |
-| `capabilities/topics.yaml` / `crons.yaml` / `dispatches.yaml` | 单文件，按触发源拆分 | 不限 |
+| `capabilities/queues.yaml` / `crons.yaml` | 单文件，按触发源拆分 | 不限 |
 | `capabilities/protocols/http/*` | 一模块一文件；>15 接口按子域再拆 | 200 |
 | `capabilities/lifecycles/*` | 一个状态机一文件 | 150 |
 | `features/flows/*` | 一业务主体一 flow（pipelines + operations + rules + steps） | 300 |
@@ -449,7 +447,7 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 
 | 产物 | 来源 | 消费者 | 生成 |
 |---|---|---|---|
-| `openapi/admin.yaml` | `capabilities/protocols/http/*.yaml` + `platform/protocol/http/{openapi,errors,wire}.yaml` + services/entities/enums/errors/topics | `gen_openapi_types`（读取 `build/contracts/openapi/admin.yaml`）、`contract-compat`（临时生成）、oapi-codegen、Swagger UI/Scalar | `make gen-openapi` |
+| `openapi/admin.yaml` | `capabilities/protocols/http/*.yaml` + `platform/protocol/http/{openapi,errors,wire}.yaml` + services/entities/enums/errors/queues | `gen_openapi_types`（读取 `build/contracts/openapi/admin.yaml`）、`contract-compat`（临时生成）、oapi-codegen、Swagger UI/Scalar | `make gen-openapi` |
 | `scenarios/tables.yaml` | `scenarios/tables/*.yaml` | table/seed 测试；独立 query runner（规划中） | `make gen-scenarios` |
 | `scenarios/protocols/http/manifest.yaml` | `scenarios/protocols/http/*.yaml` | `acceptance_http` | `make gen-scenarios` |
 | `scenarios/pages.yaml` | `scenarios/pages/*.yaml` | Playwright runner | `make gen-scenarios` |
@@ -458,7 +456,7 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 
 | 产物 | 原因 |
 |---|---|
-| `async/manifest.yaml` | 没有 worker 消费者；内容只是 ID/name/排序。worker 落地时再从 `cap.topics` / `cap.crons` / `cap.dispatches` 生成。 |
+| `async/manifest.yaml` | 没有 worker 消费者；内容只是 ID/name/排序。worker 落地时再从 `cap.queues` / `cap.crons` 生成。 |
 | `features/flow-closure.yaml` | 没有代码消费者；属于人读视图，按需生成，不入库。 |
 
 `graph.json` 仍按需生成（临时目录 / CI）；`lineage.md` 等人读文档统一进 `docs/contracts/generated/`。
@@ -479,7 +477,7 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 
 | 生成器 | 输出 | 状态 |
 |---|---|---|
-| graph | `used_by` 写回；rules/states/topics/dispatches 锚点 | ✅ 写回 / ⬜ lineage |
+| graph | `used_by` 写回；rules/states/queues 锚点 | ✅ 写回 / ⬜ lineage |
 | errors | `platform/errors/*.yaml` → 错误码文档 | ✅ |
 | db | DDL / migrations / sqlc 输入 | ✅ `schema.sql` + `0001_baseline.sql`；增量 diff ⬜ P5 |
 | openapi | 合并 spec 并展开 service schemas | ✅ |

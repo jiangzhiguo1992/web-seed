@@ -228,20 +228,20 @@ paths:
       response:
         "204": { msg: OK }
 `)
-	writeCapFile(t, root, "contracts/capabilities/topics.yaml", `id: cap.topics
+	writeCapFile(t, root, "contracts/capabilities/queues.yaml", `id: cap.queues
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-topics:
+queues:
   - id: created
     summary: "x"
+    kind: event
     idempotent: false
-    publish:
-      payload:
-        - { id: status, type: data.enums.x.enums.x_status, required: true, description: "status" }
-      emitted_by: []
-    subscribe:
+    payload:
+      - { id: status, type: data.enums.x.enums.x_status, required: true, description: "status" }
+    emitted_by: []
+    consumers:
       - { id: consume, summary: "x", service: cap.services.x.services.get }
 `)
 	c := &Checker{root: root}
@@ -255,11 +255,11 @@ topics:
 	if u.capabilities["cap.services.x"] {
 		t.Fatalf("file-level service usage must not be recorded: %v", u.capabilities)
 	}
-	if !u.capabilities["cap.topics.created"] {
-		t.Fatalf("topic usage missing: %v", u.capabilities)
+	if !u.capabilities["cap.queues.created"] {
+		t.Fatalf("queue usage missing: %v", u.capabilities)
 	}
-	if u.capabilities["cap.topics"] {
-		t.Fatalf("file-level topic usage must not be recorded: %v", u.capabilities)
+	if u.capabilities["cap.queues"] {
+		t.Fatalf("file-level queue usage must not be recorded: %v", u.capabilities)
 	}
 	if !u.capabilities["cap.protocols.http.x.paths./x.get"] {
 		t.Fatalf("http operation usage missing: %v", u.capabilities)

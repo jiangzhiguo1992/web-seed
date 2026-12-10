@@ -605,7 +605,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		for _, op := range rawOps {
 			rawByID[op.ID] = op
 		}
-		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ErrorCodes.Responses}); err != nil {
+		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames()}); err != nil {
 			if strings.Contains(err.Error(), "transport-managed") {
 				c.rulef("http-source-headers", "%s: %v", rel, err)
 			} else {
@@ -781,7 +781,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		for _, op := range rawOps {
 			rawByID[op.ID] = op
 		}
-		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ErrorCodes.Responses}); err != nil {
+		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames()}); err != nil {
 			for _, op := range rawOps {
 				if op.Service == "" {
 					continue
@@ -1550,7 +1550,7 @@ func (c *Checker) checkHTTPErrors(rel, method, path string, op map[string]any, t
 					c.rulef("http-errors", "%s %s %s: maps_from internal error %s is not declared by service %s", rel, method, path, internalID, op["x-service"])
 				}
 				if platformWire, ok := c.platformInternalTarget[internalID]; ok {
-					c.rulef("http-errors", "%s %s %s: internal error %s is already mapped by platform internal_mappings to %s", rel, method, path, internalID, platformWire)
+					c.rulef("http-errors", "%s %s %s: internal error %s is already mapped by platform wire_mappings to %s", rel, method, path, internalID, platformWire)
 					continue
 				}
 				if prev, ok := gotInternal[internalID]; ok {
@@ -1846,6 +1846,10 @@ func (c *Checker) checkHTTPHeaders(rel, method, path string, op map[string]any, 
 		seen[strings.ToLower(name)] = true
 		if strings.EqualFold(name, "Content-Type") || strings.EqualFold(name, "Authorization") {
 			c.rulef("http-headers", "%s %s %s: %s must be represented as body media type or security, not a header parameter", rel, method, path, name)
+			continue
+		}
+		if strings.EqualFold(name, "X-Request-Id") {
+			c.rulef("http-headers", "%s %s %s: %s is server-generated and must not be a header parameter", rel, method, path, name)
 			continue
 		}
 		if !requestHeaders[strings.ToLower(name)] {

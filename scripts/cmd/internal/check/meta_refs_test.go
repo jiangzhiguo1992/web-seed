@@ -21,8 +21,7 @@ func TestReferenceListMinItems(t *testing.T) {
 		{"query.used_by", "data.queries", []string{"queries", "used_by"}, []bool{true, false}},
 		{"table.queries", "data.tables", []string{"table", "queries"}, []bool{false, false}},
 		{"service.used_by", "cap.services", []string{"services", "used_by"}, []bool{true, false}},
-		{"topic.publish.emitted_by", "cap.topics", []string{"topics", "publish", "emitted_by"}, []bool{true, false, false}},
-		{"dispatch.emitted_by", "cap.dispatches", []string{"dispatches", "emitted_by"}, []bool{true, false}},
+		{"queue.emitted_by", "cap.queues", []string{"queues", "emitted_by"}, []bool{true, false}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

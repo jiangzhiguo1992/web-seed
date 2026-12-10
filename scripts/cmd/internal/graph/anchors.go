@@ -1,8 +1,8 @@
-// anchors.go 从 service steps 反向生成 rules/lifecycles/topics/dispatches 的实现锚点。
+// anchors.go 从 service steps 反向生成 rules/lifecycles/queues 的实现锚点。
 //
 // 生成物：feature.flows 的 operations[].implemented_by / steps[].rules[].implemented_by / rules[].used_by、
 // cap.services.services[].used_by、cap.lifecycles 的 create.services/destroy.services/transitions[].implemented_by、
-// cap.topics 的 publish.emitted_by / cap.dispatches 的 emitted_by / cap.crons 的 start_by / stop_by、platform.errors.errors[].used_by。
+// cap.queues 的 queues[].emitted_by / cap.crons 的 start_by / stop_by、platform.errors.errors[].used_by。
 // checker 负责结构，gen-graph 负责一致性。
 package graph
 
@@ -34,11 +34,11 @@ type lifecycleFileAction struct {
 	kind string // create / destroy / transition
 }
 
-// Anchors 保存 service step 对 rules / lifecycles / topics / dispatches / crons 的反向索引。
+// Anchors 保存 service step 对 rules / lifecycles / queues / crons 的反向索引。
 type Anchors struct {
 	Rules          map[string][]string
 	LifecycleSteps map[string][]string
-	Events         map[string][]string
+	Messages       map[string][]string
 	CronStarts     map[string][]string
 	CronStops      map[string][]string
 	CronSystem     map[string]bool
@@ -54,8 +54,7 @@ type Anchors struct {
 	OperationRuleFiles map[string][]operationRuleAnchor
 	LifecycleFiles     map[string][]lifecycleFileAction
 	LifecycleGates     map[string][]string
-	EventFiles         map[string][]string
-	DispatchFiles      map[string][]string
+	QueueFiles         map[string][]string
 	CronFiles          map[string][]string
 	ErrorFiles         map[string][]string
 	ProtocolFiles      []string
@@ -66,7 +65,7 @@ func newAnchors() *Anchors {
 	return &Anchors{
 		Rules:               map[string][]string{},
 		LifecycleSteps:      map[string][]string{},
-		Events:              map[string][]string{},
+		Messages:            map[string][]string{},
 		CronStarts:          map[string][]string{},
 		CronStops:           map[string][]string{},
 		CronSystem:          map[string]bool{},
@@ -80,8 +79,7 @@ func newAnchors() *Anchors {
 		OperationRuleFiles:  map[string][]operationRuleAnchor{},
 		LifecycleFiles:      map[string][]lifecycleFileAction{},
 		LifecycleGates:      map[string][]string{},
-		EventFiles:          map[string][]string{},
-		DispatchFiles:       map[string][]string{},
+		QueueFiles:          map[string][]string{},
 		CronFiles:           map[string][]string{},
 		ErrorFiles:          map[string][]string{},
 	}
@@ -127,8 +125,8 @@ func addRef(m map[string][]string, id, stepID string) {
 	m[id] = append(m[id], stepID)
 }
 
-func (a *Anchors) addEvent(eventID, stepID string) {
-	addRef(a.Events, eventID, stepID)
+func (a *Anchors) addMessage(queueID, stepID string) {
+	addRef(a.Messages, queueID, stepID)
 }
 
 func (a *Anchors) addCronStart(cronID, stepID string) {
@@ -166,7 +164,7 @@ func errorFileModule(file string) string {
 	return stem
 }
 
-// computeAnchors 扫描 services 的 steps，并登记 rules/states/topics/dispatches 的文件归属。
+// computeAnchors 扫描 services 的 steps，并登记 rules/states/queues 的文件归属。
 func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 	a := newAnchors()
 	model, err := loadStepClosure(root, serviceTarget)
@@ -214,13 +212,9 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 					}
 				}
 				switch kind, _ := step["kind"].(string); kind {
-				case "topic":
-					if topicID := stringValue(step["topic"]); topicID != "" {
-						a.addEvent(topicID, fullStepID)
-					}
-				case "dispatch":
-					if dispatchID := stringValue(step["dispatch"]); dispatchID != "" {
-						a.addEvent(dispatchID, fullStepID)
+				case "queue":
+					if queueID := stringValue(step["queue"]); queueID != "" {
+						a.addMessage(queueID, fullStepID)
 					}
 				case "cron_start":
 					if cronID := stringValue(step["cron"]); cronID != "" {
@@ -286,20 +280,20 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			a.MountServices[relFile] = services
 		}
 	}
-	if topicTarget, err := resolveSingletonTarget(root, "cap.topics"); err == nil {
-		doc, err := loadYAML(filepath.Join(root, topicTarget.dir, topicTarget.glob))
+	if queuesTarget, err := resolveSingletonTarget(root, "cap.queues"); err == nil {
+		doc, err := loadYAML(filepath.Join(root, queuesTarget.dir, queuesTarget.glob))
 		if err != nil {
 			return nil, err
 		}
-		for _, raw := range asList(doc["topics"]) {
-			topic, _ := asMap(raw)
-			topicID, _ := topic["id"].(string)
-			for _, rawSub := range asList(topic["subscribe"]) {
-				sub, _ := asMap(rawSub)
-				svc, _ := sub["service"].(string)
-				if svc != "" && topicID != "" {
-					subID, _ := sub["id"].(string)
-					a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], contractid.TopicSubscribeID(topicID, subID))
+		for _, raw := range asList(doc["queues"]) {
+			queue, _ := asMap(raw)
+			queueID, _ := queue["id"].(string)
+			for _, rawConsumer := range asList(queue["consumers"]) {
+				consumer, _ := asMap(rawConsumer)
+				svc, _ := consumer["service"].(string)
+				if svc != "" && queueID != "" {
+					consumerID, _ := consumer["id"].(string)
+					a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], contractid.QueueConsumerID(queueID, consumerID))
 				}
 			}
 		}
@@ -328,28 +322,14 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			}
 		}
 	}
-	if dispatchTarget, err := resolveSingletonTarget(root, "cap.dispatches"); err == nil {
-		doc, err := loadYAML(filepath.Join(root, dispatchTarget.dir, dispatchTarget.glob))
-		if err != nil {
-			return nil, err
-		}
-		for _, raw := range asList(doc["dispatches"]) {
-			item, _ := asMap(raw)
-			svc, _ := item["service"].(string)
-			id, _ := item["id"].(string)
-			if svc != "" && id != "" {
-				a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], contractid.DispatchID(id))
-			}
-		}
-	}
 	for id := range a.Rules {
 		a.Rules[id] = uniqueSorted(a.Rules[id])
 	}
 	for id := range a.LifecycleSteps {
 		a.LifecycleSteps[id] = uniqueSorted(a.LifecycleSteps[id])
 	}
-	for id := range a.Events {
-		a.Events[id] = uniqueSorted(a.Events[id])
+	for id := range a.Messages {
+		a.Messages[id] = uniqueSorted(a.Messages[id])
 	}
 	for id := range a.CronStarts {
 		a.CronStarts[id] = uniqueSorted(a.CronStarts[id])
@@ -526,31 +506,17 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			}
 		}
 	}
-	if topicTarget, err := resolveSingletonTarget(root, "cap.topics"); err == nil {
-		doc, err := loadYAML(filepath.Join(root, topicTarget.dir, topicTarget.glob))
+	if queuesTarget, err := resolveSingletonTarget(root, "cap.queues"); err == nil {
+		doc, err := loadYAML(filepath.Join(root, queuesTarget.dir, queuesTarget.glob))
 		if err != nil {
 			return nil, err
 		}
-		relFile := rel(root, filepath.Join(root, topicTarget.dir, topicTarget.glob))
-		for _, raw := range asList(doc["topics"]) {
+		relFile := rel(root, filepath.Join(root, queuesTarget.dir, queuesTarget.glob))
+		for _, raw := range asList(doc["queues"]) {
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)
 			if id != "" {
-				a.EventFiles[relFile] = append(a.EventFiles[relFile], id)
-			}
-		}
-	}
-	if dispatchTarget, err := resolveSingletonTarget(root, "cap.dispatches"); err == nil {
-		doc, err := loadYAML(filepath.Join(root, dispatchTarget.dir, dispatchTarget.glob))
-		if err != nil {
-			return nil, err
-		}
-		relFile := rel(root, filepath.Join(root, dispatchTarget.dir, dispatchTarget.glob))
-		for _, raw := range asList(doc["dispatches"]) {
-			item, _ := asMap(raw)
-			id, _ := item["id"].(string)
-			if id != "" {
-				a.DispatchFiles[relFile] = append(a.DispatchFiles[relFile], id)
+				a.QueueFiles[relFile] = append(a.QueueFiles[relFile], id)
 			}
 		}
 	}
@@ -813,7 +779,7 @@ func syncErrorUsedBy(path, itemValue string, refs []i18nusage.Ref) (bool, error)
 	return false, fmt.Errorf("%s: item id=%s not found", path, itemValue)
 }
 
-// Write 把锚点写回 rules/states/topics/dispatches 文件。
+// Write 把锚点写回 rules/states/queues 文件。
 func (a *Anchors) Write(root string) ([]string, error) {
 	var changed []string
 	for _, file := range sortedStringKeys(a.RuleFiles) {
@@ -900,22 +866,10 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			}
 		}
 	}
-	for _, file := range sortedStringKeys(a.EventFiles) {
-		for _, id := range a.EventFiles[file] {
-			full := contractid.TopicID(id)
-			ok, err := syncItemNestedField(filepath.Join(root, file), "topics", "id", id, "publish", "emitted_by", a.Events[full])
-			if err != nil {
-				return changed, err
-			}
-			if ok {
-				changed = append(changed, file)
-			}
-		}
-	}
-	for _, file := range sortedStringKeys(a.DispatchFiles) {
-		for _, id := range a.DispatchFiles[file] {
-			full := contractid.DispatchID(id)
-			ok, err := syncItemField(filepath.Join(root, file), "dispatches", "id", id, "emitted_by", a.Events[full])
+	for _, file := range sortedStringKeys(a.QueueFiles) {
+		for _, id := range a.QueueFiles[file] {
+			full := contractid.QueueID(id)
+			ok, err := syncItemField(filepath.Join(root, file), "queues", "id", id, "emitted_by", a.Messages[full])
 			if err != nil {
 				return changed, err
 			}
@@ -1152,43 +1106,21 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			}
 		}
 	}
-	for _, file := range sortedStringKeys(a.EventFiles) {
+	for _, file := range sortedStringKeys(a.QueueFiles) {
 		doc, err := loadYAML(filepath.Join(root, file))
 		if err != nil {
 			return nil, err
 		}
-		for _, raw := range asList(doc["topics"]) {
-			item, _ := asMap(raw)
-			id, _ := item["id"].(string)
-			if id == "" {
-				continue
-			}
-			publish, _ := asMap(item["publish"])
-			got := []string{}
-			if publish != nil {
-				got = stringList(publish["emitted_by"])
-			}
-			full := contractid.TopicID(id)
-			if !sameSet(got, a.Events[full]) {
-				drift = append(drift, fmt.Sprintf("%s: %s.publish.emitted_by must be %v, got %v", file, id, a.Events[full], got))
-			}
-		}
-	}
-	for _, file := range sortedStringKeys(a.DispatchFiles) {
-		doc, err := loadYAML(filepath.Join(root, file))
-		if err != nil {
-			return nil, err
-		}
-		for _, raw := range asList(doc["dispatches"]) {
+		for _, raw := range asList(doc["queues"]) {
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)
 			if id == "" {
 				continue
 			}
 			got := stringList(item["emitted_by"])
-			full := contractid.DispatchID(id)
-			if !sameSet(got, a.Events[full]) {
-				drift = append(drift, fmt.Sprintf("%s: %s.emitted_by must be %v, got %v", file, id, a.Events[full], got))
+			full := contractid.QueueID(id)
+			if !sameSet(got, a.Messages[full]) {
+				drift = append(drift, fmt.Sprintf("%s: %s.emitted_by must be %v, got %v", file, id, a.Messages[full], got))
 			}
 		}
 	}
@@ -1417,6 +1349,9 @@ func syncItemField(path, listKey, itemKey, itemValue, field string, values []str
 			anchor = "emitted_by:"
 		case "emitted_by", "start_by":
 			anchor = "service:"
+			if listKey == "queues" {
+				anchor = "payload:"
+			}
 		case "stop_by":
 			anchor = "start_by:"
 		}
@@ -1425,7 +1360,7 @@ func syncItemField(path, listKey, itemKey, itemValue, field string, values []str
 			for i := itemStart + 1; i < itemEnd; i++ {
 				if strings.HasPrefix(lines[i], "    "+anchor) {
 					insert = i + 1
-					if anchor == "start_by:" {
+					if anchor == "start_by:" || anchor == "payload:" {
 						insert = fieldBlockEnd(lines, insert, itemEnd, 4)
 					}
 					break
@@ -1436,101 +1371,6 @@ func syncItemField(path, listKey, itemKey, itemValue, field string, values []str
 			for insert > itemStart+1 && strings.TrimSpace(lines[insert-1]) == "" {
 				insert--
 			}
-		}
-		lines = append(lines[:insert], append(rendered, lines[insert:]...)...)
-	}
-	out := strings.Join(lines, "\n") + "\n"
-	if out == string(b) {
-		return false, nil
-	}
-	return true, os.WriteFile(path, []byte(out), 0o644)
-}
-
-// syncItemNestedField 在 listKey 列表中找到 itemKey=itemValue 的块，
-// 在其 parentKey 子对象内用块风格设置 field 行。
-func syncItemNestedField(path, listKey, itemKey, itemValue, parentKey, field string, values []string) (bool, error) {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return false, err
-	}
-	text := strings.TrimSuffix(string(b), "\n")
-	lines := strings.Split(text, "\n")
-	listStart := -1
-	for i, line := range lines {
-		if line == listKey+":" {
-			listStart = i
-			break
-		}
-	}
-	if listStart < 0 {
-		return false, fmt.Errorf("%s: list %s not found", path, listKey)
-	}
-	itemStart := -1
-	for i := listStart + 1; i < len(lines); i++ {
-		trim := strings.TrimPrefix(lines[i], "  - ")
-		if strings.HasPrefix(trim, itemKey+": ") && strings.TrimSpace(strings.TrimPrefix(trim, itemKey+": ")) == itemValue {
-			itemStart = i
-			break
-		}
-		if strings.TrimSpace(lines[i]) != "" && !strings.HasPrefix(lines[i], " ") {
-			break
-		}
-	}
-	if itemStart < 0 {
-		return false, fmt.Errorf("%s: item %s=%s not found", path, itemKey, itemValue)
-	}
-	itemEnd := len(lines)
-	for i := itemStart + 1; i < len(lines); i++ {
-		if strings.HasPrefix(lines[i], "  - ") || (strings.TrimSpace(lines[i]) != "" && !strings.HasPrefix(lines[i], " ")) {
-			itemEnd = i
-			break
-		}
-	}
-	parentStart := -1
-	for i := itemStart + 1; i < itemEnd; i++ {
-		if strings.HasPrefix(lines[i], "    "+parentKey+":") {
-			parentStart = i
-			break
-		}
-	}
-	if parentStart < 0 {
-		return false, fmt.Errorf("%s: %s.%s not found", path, itemKey, parentKey)
-	}
-	parentEnd := itemEnd
-	for i := parentStart + 1; i < itemEnd; i++ {
-		if strings.TrimSpace(lines[i]) == "" {
-			continue
-		}
-		indent := len(lines[i]) - len(strings.TrimLeft(lines[i], " "))
-		if indent <= 4 {
-			parentEnd = i
-			break
-		}
-	}
-	fieldLine := -1
-	for i := parentStart + 1; i < parentEnd; i++ {
-		if strings.HasPrefix(lines[i], "      "+field+":") {
-			fieldLine = i
-			break
-		}
-	}
-	rendered := []string{"      " + field + ": []"}
-	if len(values) > 0 {
-		rendered = []string{"      " + field + ":"}
-		for _, value := range values {
-			rendered = append(rendered, "        - "+value)
-		}
-	}
-	if fieldLine >= 0 {
-		j := fieldBlockEnd(lines, fieldLine+1, parentEnd, 6)
-		if sameLines(lines[fieldLine:j], rendered) {
-			return false, nil
-		}
-		lines = append(lines[:fieldLine], append(rendered, lines[j:]...)...)
-	} else {
-		insert := parentEnd
-		for insert > parentStart+1 && strings.TrimSpace(lines[insert-1]) == "" {
-			insert--
 		}
 		lines = append(lines[:insert], append(rendered, lines[insert:]...)...)
 	}

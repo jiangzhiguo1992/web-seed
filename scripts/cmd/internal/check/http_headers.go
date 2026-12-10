@@ -49,21 +49,28 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any) {
 			c.rulef("http-headers", "%s: forbidden header %s must not be registered", rel, name)
 		}
 	}
-	rid := policy.Headers.RequestID
-	if rid.Echo {
-		if !seenResp[strings.ToLower(rid.Header)] {
-			c.rulef("http-headers", "%s: request_id.echo=true requires %s in response registry", rel, rid.Header)
+	rid := "X-Request-Id"
+	ridRegistered := false
+	for _, header := range policy.Headers.Request {
+		if !strings.EqualFold(header.Name, rid) {
+			continue
 		}
-		if !containsFold(policy.Security.CORSExposedHeaders, rid.Header) {
-			c.rulef("http-headers", "%s: request_id.echo=true requires %s in CORS exposed_headers", rel, rid.Header)
+		ridRegistered = true
+		if header.Source != "server" {
+			c.rulef("http-headers", "%s: %s source must be server", rel, rid)
 		}
-	} else {
-		if seenReq[strings.ToLower(rid.Header)] || seenResp[strings.ToLower(rid.Header)] {
-			c.rulef("http-headers", "%s: request_id.echo=false forbids %s in registries", rel, rid.Header)
+		if header.CORS {
+			c.rulef("http-headers", "%s: %s cors must be false", rel, rid)
 		}
-		if containsFold(policy.Security.CORSAllowedHeaders, rid.Header) || containsFold(policy.Security.CORSExposedHeaders, rid.Header) {
-			c.rulef("http-headers", "%s: request_id.echo=false forbids %s in CORS", rel, rid.Header)
-		}
+	}
+	if !ridRegistered {
+		c.rulef("http-headers", "%s: %s must be registered in headers.request", rel, rid)
+	}
+	if seenResp[strings.ToLower(rid)] {
+		c.rulef("http-headers", "%s: %s must not be registered in headers.response", rel, rid)
+	}
+	if containsFold(policy.Security.CORSAllowedHeaders, rid) || containsFold(policy.Security.CORSExposedHeaders, rid) {
+		c.rulef("http-headers", "%s: %s must not appear in CORS allowed/exposed headers", rel, rid)
 	}
 }
 

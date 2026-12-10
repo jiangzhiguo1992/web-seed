@@ -437,8 +437,8 @@ func (c *Checker) checkProtocolScenarioItem(where, caseID string, sc map[string]
 		for _, rawEvent := range asList(then["events"]) {
 			event, _ := rawEvent.(string)
 			if event != "" {
-				if _, ok := c.eventPayloads[event]; !ok {
-					c.rulef("protocol-scenario-refs", "%s: unknown event %s", whereStep, event)
+				if _, ok := c.queuePayloads[event]; !ok {
+					c.rulef("protocol-scenario-refs", "%s: unknown message %s", whereStep, event)
 				}
 			}
 		}
@@ -784,8 +784,8 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 		for _, rawEvent := range asList(then["events"]) {
 			event, _ := rawEvent.(string)
 			if event != "" {
-				if _, ok := c.eventPayloads[event]; !ok {
-					c.rulef("page-scenario-refs", "%s: unknown event %s", whereStep, event)
+				if _, ok := c.queuePayloads[event]; !ok {
+					c.rulef("page-scenario-refs", "%s: unknown message %s", whereStep, event)
 				}
 			}
 		}

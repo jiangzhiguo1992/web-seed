@@ -179,7 +179,7 @@ type enumUsage struct {
 }
 
 // enumUsages 扫描已解析的 entity 字段和 capability 中的 data.enums.* 引用。
-// capability 侧记录具体使用点：service 项 / event topic 或 job / 其他契约文件。
+// capability 侧记录具体使用点：service 项 / 消息队列 / 其他契约文件。
 func (c *Checker) enumUsages() map[string]*enumUsage {
 	usages := map[string]*enumUsage{}
 	for _, e := range c.entities {
@@ -221,10 +221,8 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 	}
 	for _, d := range docs {
 		switch {
-		case d.id == "cap.topics":
-			contractid.NormalizeTopicDoc(d.doc)
-		case d.id == "cap.dispatches":
-			contractid.NormalizeDispatchDoc(d.doc)
+		case d.id == "cap.queues":
+			contractid.NormalizeQueuesDoc(d.doc)
 		case strings.HasPrefix(d.id, "cap.protocols.http."):
 			contractid.NormalizeHTTPDoc(d.doc)
 		}
@@ -279,12 +277,8 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 					enumUsageFor(usages, enumID).lifecycles[d.id] = true
 				}
 			}
-		case d.id == "cap.topics", d.id == "cap.dispatches":
-			key := "topics"
-			if d.id == "cap.dispatches" {
-				key = "dispatches"
-			}
-			for _, rawItem := range asList(d.doc[key]) {
+		case d.id == "cap.queues":
+			for _, rawItem := range asList(d.doc["queues"]) {
 				item, _ := asMap(rawItem)
 				owner, _ := item["id"].(string)
 				if owner == "" {
@@ -458,7 +452,7 @@ func (c *Checker) collectHTTPEnumRefs(doc map[string]any, fileID string, service
 			})
 		}
 	}
-	if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ErrorCodes.Responses}); err != nil {
+	if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames()}); err != nil {
 		// 归一化会就地改写文档；失败时用归一化前收集的原始 operation 枚举引用，
 		// 避免 enum.used_by 因文件级格式错误丢掉整组使用点。
 		for opID, enumIDs := range rawEnums {

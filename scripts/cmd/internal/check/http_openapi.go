@@ -100,7 +100,8 @@ func (c *Checker) checkHTTPOpenAPI(rel string, doc map[string]any) {
 	} else if componentType(asMapValue(retryAfter["schema"])) != "string" {
 		c.rulef("http-openapi", "%s: components.headers.RetryAfter.schema must be string", rel)
 	}
-	for status, name := range policy.ErrorCodes.Responses {
+	for status, rule := range policy.ErrorCodes.CodeMappingRules {
+		name := rule.Response
 		response := asMapValue(asMapValue(components["responses"])[name])
 		if response == nil {
 			continue // http-response-components 报

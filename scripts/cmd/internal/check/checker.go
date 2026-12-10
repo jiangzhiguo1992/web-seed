@@ -94,8 +94,7 @@ type Checker struct {
 	stepService               map[string]string
 	serviceUsedBy             map[string]map[string]bool
 	serviceUsedByDeclared     map[string]map[string]bool
-	serviceTopicSteps         map[string]map[string]bool
-	serviceDispatchSteps      map[string]map[string]bool
+	serviceQueueSteps         map[string]map[string]bool
 	cronIDs                   map[string]bool
 	cronServices              map[string]string
 	cronStartSteps            map[string]map[string]bool
@@ -155,7 +154,7 @@ type Checker struct {
 	lifecycleSubjectTables    map[string]map[string]bool
 	lifecycleSubjectEntities  map[string]map[string]bool
 	queryReturnTypes          map[string]map[string]returnType
-	eventPayloads             map[string]map[string]eventField
+	queuePayloads             map[string]map[string]payloadField
 	accessBindings            map[string]accessPolicy
 	inlineSeq                 int
 	nodeKinds                 map[string]contractspec.SchemaKind

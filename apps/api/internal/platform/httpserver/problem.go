@@ -32,7 +32,7 @@ func ProblemForCode(code string) (Problem, string, bool) {
 		return fallbackProblem(), "", false
 	}
 	if entry.Class == generated.ClassInternal {
-		mapped, ok := generated.ErrorCatalog[generated.InternalMappings[code]]
+		mapped, ok := generated.ErrorCatalog[generated.WireMappings[code]]
 		if !ok || mapped.Class != generated.ClassWire {
 			return fallbackProblem(), code, true
 		}

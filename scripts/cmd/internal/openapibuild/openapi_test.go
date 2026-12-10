@@ -216,13 +216,13 @@ strings:
 `)
 	writeHTTPPolicyFixture(t, root, `envelope: { success_code: 0 }
 error_codes:
-  ranges:
-    base: [ { min: 1000, max: 1999 } ]
-  mapping_rules:
-    - { status: 400, when: "bad" }
+  code_mapping_rules:
+    "400": { when: "bad", response: BadRequest }
+  code_biz_ranges:
+    base: { min: 1000, max: 1999 }
   codes:
     platform.errors.base.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
-  internal_fallback: platform.errors.base.COMMON_INTERNAL
+  wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 `)
 	policy, err := openapispec.LoadHTTPPolicy(root)
 	if err != nil {
@@ -338,16 +338,16 @@ error_responses:
   always: %s
   secured: %s
 error_codes:
-  ranges:
-    common: [ { min: 1000, max: 1999 } ]
-    account: [ { min: 2000, max: 2999 } ]
-    x: [ { min: 9000, max: 9999 } ]
-  mapping_rules:
-    - { status: 409, when: "conflict" }
+  code_mapping_rules:
+    "409": { when: "conflict", response: Conflict }
+  code_biz_ranges:
+    common: { min: 1000, max: 1999 }
+    account: { min: 2000, max: 2999 }
+    x: { min: 9000, max: 9999 }
   codes:
     platform.errors.x.X: { biz_code: 9001, status: 409 }
     platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  internal_fallback: platform.errors.base.COMMON_INTERNAL
+  wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -457,16 +457,16 @@ func TestBuildAppsShareFiles(t *testing.T) {
 	writeHTTPPolicyFixture(t, root, `clients: [admin]
 envelope: { success_code: 0 }
 error_codes:
-  ranges:
-    common: [ { min: 1000, max: 1999 } ]
-    account: [ { min: 2000, max: 2999 } ]
-    x: [ { min: 9000, max: 9999 } ]
-  mapping_rules:
-    - { status: 409, when: "conflict" }
+  code_mapping_rules:
+    "409": { when: "conflict", response: Conflict }
+  code_biz_ranges:
+    common: { min: 1000, max: 1999 }
+    account: { min: 2000, max: 2999 }
+    x: { min: 9000, max: 9999 }
   codes:
     platform.errors.x.X: { biz_code: 9001, status: 409 }
     platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  internal_fallback: platform.errors.base.COMMON_INTERNAL
+  wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -573,27 +573,36 @@ apps:
 			t.Fatal(err)
 		}
 	}
-	meta, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "cap.topics.yaml"))
+	meta, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "cap.queues.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeFixture(t, root, "contracts/_meta/cap.topics.yaml", string(meta))
-	writeFixture(t, root, "contracts/capabilities/topics.yaml", `id: cap.topics
+	writeFixture(t, root, "contracts/_meta/cap.queues.yaml", string(meta))
+	writeFixture(t, root, "contracts/capabilities/queues.yaml", `id: cap.queues
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-topics:
+queues:
   - id: created
     summary: "created"
+    kind: event
     idempotent: false
-    publish:
-      payload:
-        - { id: id, type: _types.basics.integer, required: true, description: "id" }
-        - { id: account, type: data.entities.account, required: true, description: "account" }
-      emitted_by: [ cap.services.x.services.get.steps.emit ]
-    subscribe:
+    payload:
+      - { id: id, type: _types.basics.integer, required: true, description: "id" }
+      - { id: account, type: data.entities.account, required: true, description: "account" }
+    emitted_by: [ cap.services.x.services.get.steps.emit ]
+    consumers:
       - { id: consume, summary: "x", service: cap.services.x.services.get }
+  - id: send
+    summary: "send"
+    kind: command
+    idempotent: false
+    payload:
+      - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
+    emitted_by: [ cap.services.x.services.get.steps.emit ]
+    consumers:
+      - { id: send, summary: "x", service: cap.services.x.services.get }
 `)
 	writeFixture(t, root, "contracts/data/entities/account.yaml", `id: data.entities.account
 fields:
@@ -611,8 +620,11 @@ fields:
 		"$ref: '#/components/schemas/Account'",
 	} {
 		if !strings.Contains(out, want) {
-			t.Fatalf("event payload missing %q:\n%s", want, out)
+			t.Fatalf("queue event payload missing %q:\n%s", want, out)
 		}
+	}
+	if strings.Contains(out, "EventSend") {
+		t.Fatalf("command queue must not be projected into OpenAPI components:\n%s", out)
 	}
 }
 
@@ -870,16 +882,22 @@ func TestBuildInjectsPlatformBaseline(t *testing.T) {
 	writeHTTPPolicyFixture(t, root, `clients: [admin]
 envelope: { success_code: 0 }
 error_codes:
-  ranges:
-    common: [ { min: 1000, max: 1999 } ]
-    account: [ { min: 2000, max: 2999 } ]
-    x: [ { min: 9000, max: 9999 } ]
-  mapping_rules:
-    - { status: 409, when: "conflict" }
+  code_mapping_rules:
+    "400": { when: "bad", response: BadRequest }
+    "401": { when: "unauthorized", response: Unauthorized }
+    "403": { when: "forbidden", response: Forbidden }
+    "409": { when: "conflict", response: Conflict }
+    "429": { when: "rate limited", response: TooManyRequests }
+    "500": { when: "internal", response: Internal }
+    "503": { when: "unavailable", response: ServiceUnavailable }
+  code_biz_ranges:
+    common: { min: 1000, max: 1999 }
+    account: { min: 2000, max: 2999 }
+    x: { min: 9000, max: 9999 }
   codes:
     platform.errors.x.X: { biz_code: 9001, status: 409 }
     platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  internal_fallback: platform.errors.base.COMMON_INTERNAL
+  wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -986,16 +1004,16 @@ func TestBuildInjectsPlatformComponents(t *testing.T) {
 	writeHTTPPolicyFixture(t, root, `clients: [admin]
 envelope: { success_code: 0 }
 error_codes:
-  ranges:
-    common: [ { min: 1000, max: 1999 } ]
-    account: [ { min: 2000, max: 2999 } ]
-    x: [ { min: 9000, max: 9999 } ]
-  mapping_rules:
-    - { status: 409, when: "conflict" }
+  code_mapping_rules:
+    "409": { when: "conflict", response: Conflict }
+  code_biz_ranges:
+    common: { min: 1000, max: 1999 }
+    account: { min: 2000, max: 2999 }
+    x: { min: 9000, max: 9999 }
   codes:
     platform.errors.x.X: { biz_code: 9001, status: 409 }
     platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  internal_fallback: platform.errors.base.COMMON_INTERNAL
+  wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -1100,16 +1118,16 @@ func TestBuildEmitsErrorCodes(t *testing.T) {
 	writeHTTPPolicyFixture(t, root, `clients: [admin]
 envelope: { success_code: 0 }
 error_codes:
-  ranges:
-    common: [ { min: 1000, max: 1999 } ]
-    account: [ { min: 2000, max: 2999 } ]
-    x: [ { min: 9000, max: 9999 } ]
-  mapping_rules:
-    - { status: 409, when: "conflict" }
+  code_mapping_rules:
+    "409": { when: "conflict", response: Conflict }
+  code_biz_ranges:
+    common: { min: 1000, max: 1999 }
+    account: { min: 2000, max: 2999 }
+    x: { min: 9000, max: 9999 }
   codes:
     platform.errors.x.X: { biz_code: 9001, status: 409 }
     platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  internal_fallback: platform.errors.base.COMMON_INTERNAL
+  wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded

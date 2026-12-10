@@ -57,19 +57,16 @@ func ServiceStepID(fileID, service, step string) string {
 	return PathID(ServiceID(fileID, service), "steps", step)
 }
 
-// TopicID 是主题 ID：cap.topics.<id>。
-func TopicID(topic string) string { return PrefixID("cap.topics.", topic) }
+// QueueID 是队列 ID：cap.queues.<id>。
+func QueueID(queue string) string { return PrefixID("cap.queues.", queue) }
 
-// TopicSubscribeID 是订阅 ID：cap.topics.<topic>.subscribe.<id>。
-func TopicSubscribeID(topic, sub string) string {
-	return PathID(TopicID(topic), "subscribe", sub)
+// QueueConsumerID 是消费项 ID：cap.queues.<queue>.consumers.<id>。
+func QueueConsumerID(queue, consumer string) string {
+	return PathID(QueueID(queue), "consumers", consumer)
 }
 
 // CronID 是定时任务 ID：cap.crons.<id>。
 func CronID(cron string) string { return PrefixID("cap.crons.", cron) }
-
-// DispatchID 是命令任务 ID：cap.dispatches.<id>。
-func DispatchID(dispatch string) string { return PrefixID("cap.dispatches.", dispatch) }
 
 // HTTPOperationID 是 HTTP operation ID：<file>.paths.<path>.<method>。
 func HTTPOperationID(fileID, path, method string) string {
@@ -321,50 +318,33 @@ func leftOf(prefix, name string) string {
 	return strings.TrimSuffix(prefix, ".") + "." + name
 }
 
-// NormalizeTopicDoc 原地补齐 cap.topics 项的全限定 ID。
-func NormalizeTopicDoc(doc map[string]any) {
-	for _, item := range asList(doc["topics"]) {
+// NormalizeQueuesDoc 原地补齐 cap.queues 队列与消费项的全限定 ID。
+func NormalizeQueuesDoc(doc map[string]any) {
+	for _, item := range asList(doc["queues"]) {
 		node, _ := item.(map[string]any)
 		if node == nil {
 			continue
 		}
-		topicID, _ := node["id"].(string)
-		if topicID == "" {
+		queueID, _ := node["id"].(string)
+		if queueID == "" {
 			continue
 		}
-		topicName := strings.TrimPrefix(topicID, "cap.topics.")
-		node["name"] = topicName
-		node["id"] = TopicID(topicName)
-		for _, sub := range asList(node["subscribe"]) {
-			subNode, _ := sub.(map[string]any)
-			if subNode == nil {
+		queueName := strings.TrimPrefix(queueID, "cap.queues.")
+		node["name"] = queueName
+		node["id"] = QueueID(queueName)
+		for _, rawConsumer := range asList(node["consumers"]) {
+			consumer, _ := rawConsumer.(map[string]any)
+			if consumer == nil {
 				continue
 			}
-			subID, _ := subNode["id"].(string)
-			if subID == "" {
+			consumerID, _ := consumer["id"].(string)
+			if consumerID == "" {
 				continue
 			}
-			subName := strings.TrimPrefix(subID, "cap.topics."+topicName+".subscribe.")
-			subNode["name"] = subName
-			subNode["id"] = TopicSubscribeID(topicName, subName)
+			consumerName := strings.TrimPrefix(consumerID, "cap.queues."+queueName+".consumers.")
+			consumer["name"] = consumerName
+			consumer["id"] = QueueConsumerID(queueName, consumerName)
 		}
-	}
-}
-
-// NormalizeDispatchDoc 原地补齐 cap.dispatches 项的全限定 ID。
-func NormalizeDispatchDoc(doc map[string]any) {
-	for _, item := range asList(doc["dispatches"]) {
-		node, _ := item.(map[string]any)
-		if node == nil {
-			continue
-		}
-		id, _ := node["id"].(string)
-		if id == "" {
-			continue
-		}
-		name := strings.TrimPrefix(id, "cap.dispatches.")
-		node["name"] = name
-		node["id"] = DispatchID(name)
 	}
 }
 

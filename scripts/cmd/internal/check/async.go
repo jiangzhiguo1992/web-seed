@@ -1,4 +1,4 @@
-// async.go 是 topics/crons/dispatches 三个异步契约的共享校验工具。
+// async.go 是 queues/crons 两个异步契约的共享校验工具。
 package check
 
 import (
@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// loadAsyncDoc 读取并校验三个异步单文件契约之一。
+// loadAsyncDoc 读取并校验两个异步单文件契约之一。
 func (c *Checker) loadAsyncDoc(schema *Schema) (map[string]any, string, bool) {
 	rel := filepath.Join(schema.Targets.Dir, schema.Targets.Glob)
 	doc, err := loadYAML(filepath.Join(c.root, rel))
@@ -46,25 +46,19 @@ func (c *Checker) bindAsyncService(rel, slot, name, itemID, svc, serviceRule, st
 // emitAsyncRule 让异步规则 ID 保持字面量，供 gen_rule_ids 静态扫描。
 func (c *Checker) emitAsyncRule(rule, format string, args ...any) {
 	switch rule {
-	case "topic-service":
-		c.rulef("topic-service", format, args...)
+	case "queue-service":
+		c.rulef("queue-service", format, args...)
 	case "cron-service":
 		c.rulef("cron-service", format, args...)
-	case "dispatch-service":
-		c.rulef("dispatch-service", format, args...)
-	case "event-topic-structure":
-		c.rulef("event-topic-structure", format, args...)
 	case "cron-structure":
 		c.rulef("cron-structure", format, args...)
-	case "dispatch-structure":
-		c.rulef("dispatch-structure", format, args...)
 	}
 }
 
-// topicPayloadFields 把 topic/dispatch 的 payload 字段列表解析为字段表。
+// messagePayloadFields 把 queues/crons 的 payload 字段列表解析为字段表。
 // payload 与 feature.topics.payload 同形，没有 nullable；required 必须显式声明。
-func topicPayloadFields(raw any) map[string]eventField {
-	out := map[string]eventField{}
+func messagePayloadFields(raw any) map[string]payloadField {
+	out := map[string]payloadField{}
 	for _, rawField := range asList(raw) {
 		field, _ := asMap(rawField)
 		name := stringValue(field["id"])
@@ -72,7 +66,7 @@ func topicPayloadFields(raw any) map[string]eventField {
 			continue
 		}
 		required, _ := field["required"].(bool)
-		out[name] = eventField{typ: stringValue(field["type"]), required: required}
+		out[name] = payloadField{typ: stringValue(field["type"]), required: required}
 	}
 	return out
 }
@@ -109,37 +103,26 @@ func (c *Checker) checkPayloadTypes(rel, item string, raw any) {
 }
 
 // checkPayloadConsumer 校验 payload 与消费者 service 参数；
-// exact=true（dispatch）要求字段完全一致，false（topic subscribe）允许 payload 多出字段。
-func (c *Checker) checkPayloadConsumer(rule, rel, name string, fields map[string]eventField, svc string, services map[string]serviceMeta, exact bool) {
+// exact=true（command）要求字段完全一致，false（event）允许 payload 多出字段。
+func (c *Checker) checkPayloadConsumer(rel, name string, fields map[string]payloadField, svc string, services map[string]serviceMeta, exact bool) {
 	meta, ok := services[svc]
 	if !ok || meta.params == nil {
-		return
-	}
-	emit := func(format string, args ...any) {
-		switch rule {
-		case "dispatch-structure":
-			c.rulef("dispatch-structure", format, args...)
-		default:
-			c.rulef("event-topic-structure", format, args...)
-		}
-	}
-	if !exact && len(fields) == 0 {
 		return
 	}
 	for field, f := range fields {
 		if !meta.params[field] {
 			if exact {
-				emit("%s.%s: payload field %s has no consumer param", rel, name, field)
+				c.rulef("queue-structure", "%s.%s: payload field %s has no consumer param", rel, name, field)
 			}
 			continue
 		}
 		if f.required != meta.requiredParams[field] {
-			emit("%s.%s: payload field %s required=%t but consumer param required=%t", rel, name, field, f.required, meta.requiredParams[field])
+			c.rulef("queue-structure", "%s.%s: payload field %s required=%t but consumer param required=%t", rel, name, field, f.required, meta.requiredParams[field])
 		}
 		got := c.canonicalTypeRef(f.typ)
 		want := c.canonicalTypeRef(meta.paramDecls[field])
 		if got != "" && want != "" && got != want {
-			emit("%s.%s: payload field %s type %s does not match consumer param type %s", rel, name, field, f.typ, meta.paramDecls[field])
+			c.rulef("queue-structure", "%s.%s: payload field %s type %s does not match consumer param type %s", rel, name, field, f.typ, meta.paramDecls[field])
 		}
 	}
 	for param := range meta.params {
@@ -147,7 +130,7 @@ func (c *Checker) checkPayloadConsumer(rule, rel, name string, fields map[string
 			continue
 		}
 		if _, ok := fields[param]; !ok {
-			emit("%s.%s: consumer param %s has no payload field", rel, name, param)
+			c.rulef("queue-structure", "%s.%s: consumer param %s has no payload field", rel, name, param)
 		}
 	}
 }

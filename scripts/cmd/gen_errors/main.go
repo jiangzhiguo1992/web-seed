@@ -130,7 +130,7 @@ func load(root string) ([]wireEntry, []internalEntry, error) {
 	var wire []wireEntry
 	var internal []internalEntry
 	seen := map[string]bool{}
-	internalWire, err := loadInternalMappings(root, policy)
+	internalWire, err := loadWireMappings(root, policy)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -194,9 +194,9 @@ func load(root string) ([]wireEntry, []internalEntry, error) {
 	return wire, internal, nil
 }
 
-// loadInternalMappings 汇总平台基线与 HTTP operation 的 internal → wire 转换。
+// loadWireMappings 汇总平台基线与 HTTP operation 的 internal → wire 转换。
 // 同一 internal 错误只能映射到一个 wire 错误；冲突时直接失败，避免运行时映射不确定。
-func loadInternalMappings(root string, policy openapispec.HTTPPolicy) (map[string]string, error) {
+func loadWireMappings(root string, policy openapispec.HTTPPolicy) (map[string]string, error) {
 	out := map[string]string{}
 	add := func(wire, internal, where string) error {
 		if internal == "" || wire == "" {
@@ -208,7 +208,7 @@ func loadInternalMappings(root string, policy openapispec.HTTPPolicy) (map[strin
 		out[internal] = wire
 		return nil
 	}
-	for wire, internal := range policy.ErrorCodes.InternalMappings {
+	for wire, internal := range policy.ErrorCodes.WireMappings {
 		for _, target := range internal {
 			if err := add(wire, target, "platform.http.errors"); err != nil {
 				return nil, err
@@ -292,7 +292,7 @@ func renderMarkdown(wire []wireEntry, internal []internalEntry) string {
 		}
 	}
 	b.WriteString("\n## 仅后端错误\n\n")
-	b.WriteString("以下错误不会直接进入协议响应；边界在 `cap.protocols.http` 的 `maps_from` 或 `platform.http.errors.internal_mappings` 中映射为 wire 错误，并记录内部 code 与 cause。\n\n")
+	b.WriteString("以下错误不会直接进入协议响应；边界在 `cap.protocols.http` 的 `maps_from` 或 `platform.http.errors.wire_mappings` 中映射为 wire 错误，并记录内部 code 与 cause。\n\n")
 	b.WriteString("| code | log_level | wire | message |\n")
 	b.WriteString("|---|---|---|---|\n")
 	for _, e := range internal {
@@ -357,8 +357,8 @@ func renderGo(wire []wireEntry, internal []internalEntry) string {
 			wireNames[contractid.ErrorID(e.Module, e.Code)] = goName(e.Code)
 		}
 	}
-	b.WriteString("// InternalMappings 是 internal 错误在 HTTP 边界的转换表；未登记的 internal 走 CommonInternal。\n")
-	b.WriteString("var InternalMappings = map[string]string{\n")
+	b.WriteString("// WireMappings 是 internal 错误在 HTTP 边界的转换表；未登记的 internal 走 CommonInternal。\n")
+	b.WriteString("var WireMappings = map[string]string{\n")
 	for _, e := range internal {
 		if e.Wire == "" {
 			continue

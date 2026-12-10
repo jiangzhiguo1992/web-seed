@@ -201,7 +201,7 @@ limits: { max_body_bytes: 10, max_upload_bytes: 20, max_header_bytes: 30 }
 func TestHTTPWireEmptyStatusInSuccess(t *testing.T) {
 	root := t.TempDir()
 	writeHTTPPolicy(t, root, map[string]string{
-		"errors.yaml": `internal_fallback: platform.errors.base.COMMON_INTERNAL
+		"errors.yaml": `wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 `,
 		"wire.yaml": `response: { empty_status: 204 }
 envelope: { success_code: 0, code_min: 1000, code_max: 9999, code_source: platform.http.errors }
@@ -251,6 +251,82 @@ func TestHTTPErrorPolicyRule(t *testing.T) {
 	mustContainRule(t, c.errs, "http-response-components")
 }
 
+func TestHTTPErrorPolicyResponseComponents(t *testing.T) {
+	root := t.TempDir()
+	writeHTTPPolicy(t, root, map[string]string{
+		"errors.yaml": `code_mapping_rules:
+  "400": { when: "bad", response: BadRequest }
+  "500": { when: "internal", response: BadRequest }
+  "503": { when: "unavailable", response: Missing }
+`,
+		"openapi.yaml": `components:
+  responses:
+    BadRequest: { description: "bad" }
+    NotFound: { description: "unused" }
+`,
+	})
+	doc, _ := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/errors.yaml"))
+	c := &Checker{root: root}
+	c.checkHTTPErrorPolicy("errors.yaml", doc)
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{
+		"code_mapping_rules.503 references missing component Missing",
+		"components.responses.BadRequest is used by multiple code_mapping_rules entries",
+		"components.responses.NotFound is not used by any code_mapping_rules entry",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+}
+
+func TestHTTPHeaderRequestIDNotParameter(t *testing.T) {
+	c := &Checker{}
+	op := map[string]any{
+		"parameters": []any{
+			map[string]any{"name": "X-Request-Id", "in": "header", "required": true},
+		},
+	}
+	policy := openapispec.HTTPPolicy{Headers: openapispec.HeaderPolicy{
+		Request: []openapispec.HeaderDef{{Name: "X-Request-Id", Source: "server", CORS: false}},
+	}}
+	c.checkHTTPHeaders("x.yaml", "get", "/x", op, policy, false)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "X-Request-Id is server-generated and must not be a header parameter") {
+		t.Fatalf("X-Request-Id header parameter not reported: %v", c.errs)
+	}
+}
+
+func TestHTTPHeaderRegistryRequestID(t *testing.T) {
+	root := t.TempDir()
+	writeHTTPPolicy(t, root, map[string]string{
+		"headers.yaml": `request:
+  - { name: X-Request-Id, source: client, cors: true, description: "x" }
+response:
+  - { name: X-Request-Id, source: server, cors: false, description: "x" }
+transport: [ Connection ]
+forbidden: [ Host ]
+`,
+		"security.yaml": `cors:
+  allowed_headers: [ X-Request-Id ]
+  exposed_headers: [ X-Request-Id ]
+`,
+	})
+	doc, _ := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/headers.yaml"))
+	c := &Checker{root: root}
+	c.checkHTTPHeaderRegistry("headers.yaml", doc)
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{
+		"X-Request-Id source must be server",
+		"X-Request-Id cors must be false",
+		"X-Request-Id must not be registered in headers.response",
+		"X-Request-Id must not appear in CORS allowed/exposed headers",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+}
+
 func TestHTTPHeaderRegistryRule(t *testing.T) {
 	root := t.TempDir()
 	writeHTTPPolicy(t, root, map[string]string{
@@ -258,7 +334,6 @@ func TestHTTPHeaderRegistryRule(t *testing.T) {
 response: [ ]
 transport: [ Accept ]
 forbidden: [ "Host" ]
-request_id: { source: server, header: X-Request-Id, echo: false, log_field: request_id }
 `,
 	})
 	doc, _ := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/headers.yaml"))

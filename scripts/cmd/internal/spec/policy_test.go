@@ -75,17 +75,17 @@ body_types:
 	}
 }
 
-func TestLoadHTTPPolicyInternalMappings(t *testing.T) {
+func TestLoadHTTPPolicyWireMappings(t *testing.T) {
 	root := t.TempDir()
 	wire := `envelope: { success_code: 0, code_min: 1000, code_max: 9999, code_source: platform.http.errors }
 `
 	errors := func(extra string) string {
-		return `ranges: { common: [ { min: 1000, max: 1999 } ] }
-mapping_rules: [ { status: 503, when: "unavailable" } ]
+		return `code_biz_ranges: { common: { min: 1000, max: 1999 } }
+code_mapping_rules: { "503": { when: "unavailable", response: ServiceUnavailable } }
 codes:
   platform.errors.base.COMMON_UNAVAILABLE: { biz_code: 1010, status: 503 }
-internal_fallback: platform.errors.base.COMMON_INTERNAL
-internal_mappings:
+wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+wire_mappings:
 ` + extra
 	}
 	writePolicyFixture(t, root, map[string]string{
@@ -98,8 +98,11 @@ internal_mappings:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := policy.ErrorCodes.InternalMappings["platform.errors.base.COMMON_UNAVAILABLE"]; len(got) != 1 || got[0] != "platform.errors.system.INFRA_DB_UNAVAILABLE" {
-		t.Fatalf("internal mappings = %v", policy.ErrorCodes.InternalMappings)
+	if got := policy.ErrorCodes.WireMappings["platform.errors.base.COMMON_UNAVAILABLE"]; len(got) != 1 || got[0] != "platform.errors.system.INFRA_DB_UNAVAILABLE" {
+		t.Fatalf("wire mappings = %v", policy.ErrorCodes.WireMappings)
+	}
+	if name, ok := policy.ResponseName(503); !ok || name != "ServiceUnavailable" {
+		t.Fatalf("response name = %q, %v", name, ok)
 	}
 	writePolicyFixture(t, root, map[string]string{
 		"wire": wire,
@@ -110,40 +113,36 @@ internal_mappings:
 `),
 	})
 	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "mapped to both") {
-		t.Fatalf("duplicate internal mapping not rejected: %v", err)
+		t.Fatalf("duplicate wire mapping not rejected: %v", err)
 	}
 }
 
-func TestLoadHTTPPolicyAcceptsOrderedRanges(t *testing.T) {
+func TestLoadHTTPPolicyAcceptsBizRanges(t *testing.T) {
 	root := t.TempDir()
 	writePolicyFixture(t, root, map[string]string{
 		"wire": "envelope: { success_code: 0, code_min: 1000, code_max: 9999, code_source: platform.http.errors }\n",
-		"errors": `ranges:
-  base:
-    - { min: 1000, max: 1999 }
-  account:
-    - { min: 2000, max: 2999 }
-internal_fallback: platform.errors.base.COMMON_INTERNAL
+		"errors": `code_biz_ranges:
+  base: { min: 1000, max: 1999 }
+  account: { min: 2000, max: 2999 }
+wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 `,
 	})
 	if _, err := LoadHTTPPolicy(root); err != nil {
-		t.Fatalf("ordered ranges rejected: %v", err)
+		t.Fatalf("valid biz ranges rejected: %v", err)
 	}
 }
 
-func TestLoadHTTPPolicyRejectsUnorderedRanges(t *testing.T) {
+func TestLoadHTTPPolicyRejectsInvalidBizRange(t *testing.T) {
 	root := t.TempDir()
 	writePolicyFixture(t, root, map[string]string{
 		"wire": "envelope: { success_code: 0, code_min: 1000, code_max: 9999, code_source: platform.http.errors }\n",
-		"errors": `ranges:
-  common:
-    - { min: 2000, max: 2999 }
-    - { min: 1000, max: 1999 }
-internal_fallback: platform.errors.base.COMMON_INTERNAL
+		"errors": `code_biz_ranges:
+  common: { min: 2000, max: 1999 }
+wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 `,
 	})
-	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "must be ascending and non-overlapping") {
-		t.Fatalf("unordered ranges not rejected: %v", err)
+	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "max must be >= min") {
+		t.Fatalf("invalid biz range not rejected: %v", err)
 	}
 }
 
@@ -151,16 +150,27 @@ func TestLoadHTTPPolicyRejectsOverlappingRanges(t *testing.T) {
 	root := t.TempDir()
 	writePolicyFixture(t, root, map[string]string{
 		"wire": "envelope: { success_code: 0, code_min: 1000, code_max: 9999, code_source: platform.http.errors }\n",
-		"errors": `ranges:
-  base:
-    - { min: 1000, max: 1999 }
-  account:
-    - { min: 1500, max: 2500 }
-internal_fallback: platform.errors.base.COMMON_INTERNAL
+		"errors": `code_biz_ranges:
+  base: { min: 1000, max: 1999 }
+  account: { min: 1500, max: 2500 }
+wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 `,
 	})
 	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "overlaps") {
 		t.Fatalf("overlapping ranges not rejected: %v", err)
+	}
+}
+
+func TestLoadHTTPPolicyRejectsCodeMappingRuleWithoutResponse(t *testing.T) {
+	root := t.TempDir()
+	writePolicyFixture(t, root, map[string]string{
+		"wire": "envelope: { success_code: 0, code_min: 1000, code_max: 9999, code_source: platform.http.errors }\n",
+		"errors": `code_mapping_rules: { "500": { when: "internal" } }
+wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+`,
+	})
+	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "requires response") {
+		t.Fatalf("missing response not rejected: %v", err)
 	}
 }
 

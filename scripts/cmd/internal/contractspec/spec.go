@@ -337,7 +337,7 @@ func LoadSchemaByType(root, typ string) (*Schema, string, error) {
 // needsSharedTypes 标记依赖 `_meta/_types.yaml` 类型族的契约类型。
 func needsSharedTypes(typ string) bool {
 	switch typ {
-	case "data.tables", "data.entities", "data.queries", "cap.services", "cap.topics", "cap.crons", "cap.dispatches":
+	case "data.tables", "data.entities", "data.queries", "cap.services", "cap.queues", "cap.crons":
 		return true
 	}
 	return false

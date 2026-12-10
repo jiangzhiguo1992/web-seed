@@ -58,7 +58,7 @@
 
 ## 仅后端错误
 
-以下错误不会直接进入协议响应；边界在 `cap.protocols.http` 的 `maps_from` 或 `platform.http.errors.internal_mappings` 中映射为 wire 错误，并记录内部 code 与 cause。
+以下错误不会直接进入协议响应；边界在 `cap.protocols.http` 的 `maps_from` 或 `platform.http.errors.wire_mappings` 中映射为 wire 错误，并记录内部 code 与 cause。
 
 | code | log_level | wire | message |
 |---|---|---|---|

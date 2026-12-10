@@ -173,7 +173,7 @@ fields:
   - {name: id, type: _types.basics.string, description: "id"}
 `)
 	}
-	for _, typ := range []string{"cap.topics", "cap.crons", "cap.dispatches"} {
+	for _, typ := range []string{"cap.queues", "cap.crons"} {
 		copyMeta(t, root, typ)
 	}
 	writeCapFile(t, root, "contracts/capabilities/services/a.yaml", `id: cap.services.a
@@ -794,14 +794,14 @@ func TestHTTPInternalMappingConflictAcrossModules(t *testing.T) {
   always: [500]
 error_codes:
   success_code: 0
-  mapping_rules:
-    - { status: 500, when: "服务端错误" }
+  code_mapping_rules:
+    "500": { when: "服务端错误", response: Internal }
   codes:
     platform.errors.a.A_WIRE: { biz_code: 1001, status: 500 }
     platform.errors.b.B_WIRE: { biz_code: 1002, status: 500 }
-  ranges: {}
-  internal_fallback: platform.errors.base.COMMON_INTERNAL
-  internal_mappings: {}
+  code_biz_ranges: {}
+  wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+  wire_mappings: {}
 body_types:
   json: application/json
 `)
@@ -1461,7 +1461,7 @@ func TestLifecycleRequiresCycle(t *testing.T) {
 
 func TestLifecycleDimensionConflict(t *testing.T) {
 	root := t.TempDir()
-	for _, typ := range []string{"cap.services", "feature.flows", "cap.lifecycles", "cap.topics", "cap.crons", "cap.dispatches", "cap.protocols.http"} {
+	for _, typ := range []string{"cap.services", "feature.flows", "cap.lifecycles", "cap.queues", "cap.crons", "cap.protocols.http"} {
 		copyMeta(t, root, typ)
 	}
 	body := func(id, summary string) string {
@@ -1516,27 +1516,27 @@ func TestLifecycleEnumCoverage(t *testing.T) {
 	}
 }
 
-func TestCheckTopicPayloadRef(t *testing.T) {
+func TestCheckQueuePayloadRef(t *testing.T) {
 	root := t.TempDir()
-	schema := copyMeta(t, root, "cap.topics")
-	rel := "contracts/capabilities/topics.yaml"
-	valid := `id: cap.topics
+	schema := copyMeta(t, root, "cap.queues")
+	rel := "contracts/capabilities/queues.yaml"
+	valid := `id: cap.queues
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-topics:
+queues:
   - id: created
     summary: "x"
+    kind: event
     idempotent: false
-    publish:
-      payload:
-        - { id: account, type: data.entities.account, required: true, description: "account" }
-      emitted_by: [cap.services.x.services.create.steps.emit]
-    subscribe:
+    payload:
+      - { id: account, type: data.entities.account, required: true, description: "account" }
+    emitted_by: [cap.services.x.services.emit.steps.emit]
+    consumers:
       - id: consume
         summary: "x"
-        service: cap.services.x.services.create
+        service: cap.services.x.services.consume
 `
 	writeCapFile(t, root, rel, valid)
 	c := &Checker{
@@ -1544,37 +1544,39 @@ topics:
 		entities:       map[string]*entityInfo{"data.entities.account": {}},
 		methodTypeDefs: map[string]map[string]any{"AuthResult": {}},
 	}
-	c.checkTopicsDoc(schema, map[string]serviceMeta{"cap.services.x.services.create": {}}, map[string]bool{"cap.services.x.services.create.steps.emit": true})
+	services := map[string]serviceMeta{"cap.services.x.services.consume": {}}
+	steps := map[string]bool{"cap.services.x.services.emit.steps.emit": true}
+	c.checkQueuesDoc(schema, services, steps)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid ref reported: %v", c.errs)
 	}
 
 	writeCapFile(t, root, rel, strings.Replace(valid, "data.entities.account", "data.entities.missing", 1))
 	c.errs = nil
-	c.checkTopicsDoc(schema, map[string]serviceMeta{"cap.services.x.services.create": {}}, map[string]bool{"cap.services.x.services.create.steps.emit": true})
+	c.checkQueuesDoc(schema, services, steps)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[service-ref]") {
 		t.Fatalf("unknown ref not reported: %v", c.errs)
 	}
 }
 
-func TestCheckTopicsDoc(t *testing.T) {
+func TestCheckQueuesDoc(t *testing.T) {
 	root := t.TempDir()
-	schema := copyMeta(t, root, "cap.topics")
-	rel := "contracts/capabilities/topics.yaml"
-	valid := `id: cap.topics
+	schema := copyMeta(t, root, "cap.queues")
+	rel := "contracts/capabilities/queues.yaml"
+	valid := `id: cap.queues
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-topics:
+queues:
   - id: created
     summary: "x"
+    kind: event
     idempotent: false
-    publish:
-      payload:
-        - { id: id, type: _types.basics.integer, required: true, description: "id" }
-      emitted_by: [cap.services.x.services.emit.steps.emit]
-    subscribe:
+    payload:
+      - { id: id, type: _types.basics.integer, required: true, description: "id" }
+    emitted_by: [cap.services.x.services.emit.steps.emit]
+    consumers:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
@@ -1587,55 +1589,52 @@ topics:
 	}
 	serviceIDs := map[string]bool{"cap.services.x.services.emit.steps.emit": true}
 	c := &Checker{root: root}
-	asyncServices := c.checkTopicsDoc(schema, services, serviceIDs)
+	asyncServices := c.checkQueuesDoc(schema, services, serviceIDs)
 	if len(c.errs) != 0 {
-		t.Fatalf("valid topics reported: %v", c.errs)
+		t.Fatalf("valid queue reported: %v", c.errs)
 	}
 	if !asyncServices["cap.services.x.services.get"] {
-		t.Fatalf("subscribe service not collected: %v", asyncServices)
+		t.Fatalf("consumer service not collected: %v", asyncServices)
 	}
 
 	writeCapFile(t, root, rel, strings.Replace(valid, "service: cap.services.x.services.get", "service: cap.services.y.services.get", 1))
 	c.errs = nil
-	c.checkTopicsDoc(schema, services, serviceIDs)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[topic-service]") {
-		t.Fatalf("unknown subscribe service not reported: %v", c.errs)
-	}
+	c.checkQueuesDoc(schema, services, serviceIDs)
+	mustContainRule(t, c.errs, "queue-service")
 
 	writeCapFile(t, root, rel, strings.Replace(valid, "emitted_by: [cap.services.x.services.emit.steps.emit]", "emitted_by: [cap.services.x.services.missing.steps.emit]", 1))
 	c.errs = nil
-	c.checkTopicsDoc(schema, services, serviceIDs)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[event-topic-structure]") {
-		t.Fatalf("unknown emitter not reported: %v", c.errs)
-	}
+	c.checkQueuesDoc(schema, services, serviceIDs)
+	mustContainRule(t, c.errs, "queue-structure")
 
 	writeCapFile(t, root, rel, strings.Replace(valid, "        service: cap.services.x.services.get", "        service: cap.services.x.services.get\n      - id: consume_again\n        summary: \"x\"\n        service: cap.services.x.services.get", 1))
 	c.errs = nil
-	c.checkTopicsDoc(schema, services, serviceIDs)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "duplicate topic created binding for service cap.services.x.services.get") {
-		t.Fatalf("duplicate subscribe binding not reported: %v", c.errs)
+	c.checkQueuesDoc(schema, services, serviceIDs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "duplicate queue created binding for service cap.services.x.services.get") {
+		t.Fatalf("duplicate consumer binding not reported: %v", c.errs)
 	}
+	mustContainRule(t, c.errs, "queue-service")
 }
 
-func TestCheckTopicSubscribePayload(t *testing.T) {
+func TestCheckQueueConsumerPayload(t *testing.T) {
 	root := t.TempDir()
-	schema := copyMeta(t, root, "cap.topics")
-	rel := "contracts/capabilities/topics.yaml"
-	valid := `id: cap.topics
+	schema := copyMeta(t, root, "cap.queues")
+	rel := "contracts/capabilities/queues.yaml"
+	valid := `id: cap.queues
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-topics:
+queues:
   - id: created
     summary: "x"
+    kind: event
     idempotent: false
-    publish:
-      payload:
-        - { id: id, type: _types.basics.integer, required: true, description: "id" }
-        - { id: extra, type: _types.basics.string, required: false, description: "payload 可多出未被消费的字段" }
-      emitted_by: [ cap.services.x.services.emit.steps.emit ]
-    subscribe:
+    payload:
+      - { id: id, type: _types.basics.integer, required: true, description: "id" }
+      - { id: extra, type: _types.basics.string, required: false, description: "payload 可多出未被消费的字段" }
+    emitted_by: [ cap.services.x.services.emit.steps.emit ]
+    consumers:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
@@ -1659,9 +1658,9 @@ topics:
 	}
 	serviceIDs := map[string]bool{"cap.services.x.services.emit.steps.emit": true}
 	c := &Checker{root: root}
-	c.checkTopicsDoc(schema, services, serviceIDs)
+	c.checkQueuesDoc(schema, services, serviceIDs)
 	if len(c.errs) != 0 {
-		t.Fatalf("valid subscribe payload reported: %v", c.errs)
+		t.Fatalf("valid consumer payload reported: %v", c.errs)
 	}
 
 	services["cap.services.x.services.get"] = serviceMeta{
@@ -1670,30 +1669,31 @@ topics:
 		paramDecls:     map[string]string{"missing": "_types.basics.string"},
 	}
 	c.errs = nil
-	c.checkTopicsDoc(schema, services, serviceIDs)
+	c.checkQueuesDoc(schema, services, serviceIDs)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "consumer param missing has no payload field") {
-		t.Fatalf("subscribe param without payload field not reported: %v", c.errs)
+		t.Fatalf("consumer param without payload field not reported: %v", c.errs)
 	}
+	mustContainRule(t, c.errs, "queue-structure")
 }
 
-func TestCheckTopicSubscribeEntityPayload(t *testing.T) {
+func TestCheckQueueConsumerEntityPayload(t *testing.T) {
 	root := t.TempDir()
-	schema := copyMeta(t, root, "cap.topics")
-	rel := "contracts/capabilities/topics.yaml"
-	writeCapFile(t, root, rel, `id: cap.topics
+	schema := copyMeta(t, root, "cap.queues")
+	rel := "contracts/capabilities/queues.yaml"
+	writeCapFile(t, root, rel, `id: cap.queues
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-topics:
+queues:
   - id: changed
     summary: "x"
+    kind: event
     idempotent: false
-    publish:
-      payload:
-        - { id: account, type: data.entities.account, required: true, description: "account" }
-      emitted_by: [ cap.services.x.services.emit.steps.emit ]
-    subscribe:
+    payload:
+      - { id: account, type: data.entities.account, required: true, description: "account" }
+    emitted_by: [ cap.services.x.services.emit.steps.emit ]
+    consumers:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
@@ -1707,29 +1707,34 @@ topics:
 		},
 	}
 	c := &Checker{root: root, entities: map[string]*entityInfo{"data.entities.account": {}}}
-	c.checkTopicsDoc(schema, services, map[string]bool{"cap.services.x.services.emit.steps.emit": true})
+	c.checkQueuesDoc(schema, services, map[string]bool{"cap.services.x.services.emit.steps.emit": true})
 	if len(c.errs) != 0 {
-		t.Fatalf("entity payload subscribe must not be statically field-matched: %v", c.errs)
+		t.Fatalf("entity payload consumer must not be statically field-matched: %v", c.errs)
 	}
 }
 
-func TestCheckDispatchesDoc(t *testing.T) {
+func TestCheckQueueCommandDoc(t *testing.T) {
 	root := t.TempDir()
-	schema := copyMeta(t, root, "cap.dispatches")
-	rel := "contracts/capabilities/dispatches.yaml"
-	valid := `id: cap.dispatches
+	schema := copyMeta(t, root, "cap.queues")
+	rel := "contracts/capabilities/queues.yaml"
+	valid := `id: cap.queues
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-dispatches:
+queues:
   - id: send
     summary: "x"
+    kind: command
+    idempotent: false
     payload:
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
-    service: cap.services.x.services.send
     emitted_by: [ cap.services.x.services.issue.steps.emit ]
     delay: 30m
+    consumers:
+      - id: send
+        summary: "x"
+        service: cap.services.x.services.send
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
@@ -1740,19 +1745,20 @@ dispatches:
 		},
 		"cap.services.x.services.issue": {},
 	}
+	stepIDs := map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true}
 	c := &Checker{root: root}
-	async := c.checkDispatchesDoc(schema, services, map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true})
+	async := c.checkQueuesDoc(schema, services, stepIDs)
 	if len(c.errs) != 0 {
-		t.Fatalf("valid dispatch reported: %v", c.errs)
+		t.Fatalf("valid command reported: %v", c.errs)
 	}
 
 	c.errs = nil
 	writeCapFile(t, root, rel, strings.Replace(valid, "id: order_id", "id: missing", 1))
-	c.checkDispatchesDoc(schema, services, map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true})
+	c.checkQueuesDoc(schema, services, stepIDs)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "has no consumer param") {
 		t.Fatalf("unknown payload field not reported: %v", c.errs)
 	}
-	mustContainRule(t, c.errs, "dispatch-structure")
+	mustContainRule(t, c.errs, "queue-structure")
 
 	c.errs = nil
 	services["cap.services.x.services.send"] = serviceMeta{
@@ -1761,65 +1767,94 @@ dispatches:
 		paramDecls:     map[string]string{"order_id": "_types.basics.integer", "extra": "_types.basics.string"},
 	}
 	writeCapFile(t, root, rel, valid)
-	c.checkDispatchesDoc(schema, services, map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true})
+	c.checkQueuesDoc(schema, services, stepIDs)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "consumer param extra has no payload field") {
 		t.Fatalf("extra consumer param not reported: %v", c.errs)
 	}
 	if !async["cap.services.x.services.send"] {
-		t.Fatalf("dispatch service not collected: %v", async)
+		t.Fatalf("command service not collected: %v", async)
 	}
 
 	c.errs = nil
 	writeCapFile(t, root, rel, strings.Replace(valid, "emitted_by: [ cap.services.x.services.issue.steps.emit ]", "emitted_by: [ ]", 1))
-	c.checkDispatchesDoc(schema, services, map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true})
+	c.checkQueuesDoc(schema, services, stepIDs)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.generated-range]") {
-		t.Fatalf("empty dispatch emitted_by not reported: %v", c.errs)
+		t.Fatalf("empty command emitted_by not reported: %v", c.errs)
 	}
 
 	writeCapFile(t, root, rel, strings.Replace(valid, "cap.services.x.services.send", "cap.services.y.services.send", 1))
 	c.errs = nil
-	c.checkDispatchesDoc(schema, map[string]serviceMeta{}, map[string]bool{})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[dispatch-service]") {
-		t.Fatalf("unknown dispatch service not reported: %v", c.errs)
-	}
-}
+	c.checkQueuesDoc(schema, map[string]serviceMeta{}, map[string]bool{})
+	mustContainRule(t, c.errs, "queue-service")
 
-func TestCheckStepAsyncTargetAcceptsDispatch(t *testing.T) {
-	c := &Checker{eventPayloads: map[string]map[string]eventField{
-		"cap.dispatches.send": {"order_id": {typ: "_types.basics.integer", required: true}},
-	}}
-	step := map[string]any{"dispatch": "cap.dispatches.send"}
-	input := map[string]any{"order_id": "params.order_id"}
-	c.checkStepAsyncTarget("dispatch", step, input, "x.yaml", "emit", map[string]bool{"cap.dispatches.send": true}, stepTypeContext{})
-	if len(c.errs) != 0 {
-		t.Fatalf("dispatch ref rejected: %v", c.errs)
-	}
-
-	c.errs = nil
-	c.checkStepAsyncTarget("dispatch", step, input, "x.yaml", "emit", map[string]bool{}, stepTypeContext{})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[service-ref]") {
-		t.Fatalf("unknown dispatch ref not reported: %v", c.errs)
-	}
-}
-
-func TestCheckTopicsShape(t *testing.T) {
-	root := t.TempDir()
-	schema := copyMeta(t, root, "cap.topics")
-	rel := "contracts/capabilities/topics.yaml"
-	valid := `id: cap.topics
+	writeCapFile(t, root, rel, `id: cap.queues
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-topics:
+queues:
+  - id: send
+    summary: "x"
+    kind: command
+    idempotent: false
+    payload: []
+    emitted_by: [ cap.services.x.services.issue.steps.emit ]
+    consumers:
+      - id: first
+        summary: "x"
+        service: cap.services.x.services.send
+      - id: second
+        summary: "x"
+        service: cap.services.x.services.other
+`)
+	c.errs = nil
+	c.checkQueuesDoc(schema, map[string]serviceMeta{
+		"cap.services.x.services.send": {}, "cap.services.x.services.other": {},
+	}, stepIDs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "command queue must have exactly one consumer") {
+		t.Fatalf("multi-consumer command not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "queue-structure")
+}
+
+func TestCheckStepQueueTarget(t *testing.T) {
+	c := &Checker{queuePayloads: map[string]map[string]payloadField{
+		"cap.queues.send": {"order_id": {typ: "_types.basics.integer", required: true}},
+	}}
+	step := map[string]any{"queue": "cap.queues.send"}
+	input := map[string]any{"order_id": "params.order_id"}
+	c.checkStepQueueTarget(step, input, "x.yaml", "emit", map[string]bool{"cap.queues.send": true}, stepTypeContext{})
+	if len(c.errs) != 0 {
+		t.Fatalf("queue ref rejected: %v", c.errs)
+	}
+
+	c.errs = nil
+	c.checkStepQueueTarget(map[string]any{}, input, "x.yaml", "emit", map[string]bool{"cap.queues.send": true}, stepTypeContext{})
+	mustContainRule(t, c.errs, "service-step-target")
+
+	c.errs = nil
+	c.checkStepQueueTarget(step, input, "x.yaml", "emit", map[string]bool{}, stepTypeContext{})
+	mustContainRule(t, c.errs, "service-ref")
+}
+
+func TestCheckQueueShape(t *testing.T) {
+	root := t.TempDir()
+	schema := copyMeta(t, root, "cap.queues")
+	rel := "contracts/capabilities/queues.yaml"
+	valid := `id: cap.queues
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+queues:
   - id: created
     summary: "x"
+    kind: event
     idempotent: false
-    publish:
-      payload:
-        - { id: value, type: _types.basics.integer, required: true, description: "value" }
-      emitted_by: [cap.services.x.services.get.steps.emit]
-    subscribe:
+    payload:
+      - { id: value, type: _types.basics.integer, required: true, description: "value" }
+    emitted_by: [cap.services.x.services.get.steps.emit]
+    consumers:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
@@ -1828,47 +1863,47 @@ topics:
 	services := map[string]serviceMeta{"cap.services.x.services.get": {}}
 	serviceIDs := map[string]bool{"cap.services.x.services.get.steps.emit": true}
 	c := &Checker{root: root}
-	c.checkTopicsDoc(schema, services, serviceIDs)
+	c.checkQueuesDoc(schema, services, serviceIDs)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid file reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, rel, `id: cap.topics
+	writeCapFile(t, root, rel, `id: cap.queues
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-topics: []
+queues: []
 `)
 	c.errs = nil
-	c.checkTopicsDoc(schema, services, serviceIDs)
+	c.checkQueuesDoc(schema, services, serviceIDs)
 	if len(c.errs) != 0 {
-		t.Fatalf("empty topics must be allowed: %v", c.errs)
+		t.Fatalf("empty queues must be allowed: %v", c.errs)
 	}
 
 	writeCapFile(t, root, rel, valid+`  - id: created
     summary: "x"
+    kind: event
     idempotent: false
-    publish:
-      payload:
-        - { id: value, type: _types.basics.integer, required: true, description: "value" }
-      emitted_by: [cap.services.x.services.get.steps.emit]
-    subscribe:
+    payload:
+      - { id: value, type: _types.basics.integer, required: true, description: "value" }
+    emitted_by: [cap.services.x.services.get.steps.emit]
+    consumers:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
 `)
 	c.errs = nil
-	c.checkTopicsDoc(schema, services, serviceIDs)
+	c.checkQueuesDoc(schema, services, serviceIDs)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.unique]") {
-		t.Fatalf("duplicate topic id not reported: %v", c.errs)
+		t.Fatalf("duplicate queue id not reported: %v", c.errs)
 	}
 
 	writeCapFile(t, root, rel, strings.Replace(valid, "emitted_by: [cap.services.x.services.get.steps.emit]", "emitted_by: []", 1))
 	c.errs = nil
-	c.checkTopicsDoc(schema, services, serviceIDs)
+	c.checkQueuesDoc(schema, services, serviceIDs)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.generated-range]") {
-		t.Fatalf("empty topic emitted_by not reported: %v", c.errs)
+		t.Fatalf("empty queue emitted_by not reported: %v", c.errs)
 	}
 
 	writeCapFile(t, root, rel, strings.Replace(valid, `        service: cap.services.x.services.get`, `        service: cap.services.x.services.get
@@ -1876,14 +1911,14 @@ topics: []
         summary: "x"
         service: cap.services.x.services.get`, 1))
 	c.errs = nil
-	c.checkTopicsDoc(schema, services, serviceIDs)
+	c.checkQueuesDoc(schema, services, serviceIDs)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.unique]") {
-		t.Fatalf("duplicate subscribe id not reported: %v", c.errs)
+		t.Fatalf("duplicate consumer id not reported: %v", c.errs)
 	}
 
 	writeCapFile(t, root, rel, strings.Replace(valid, `summary: "x"`, "summary: \"x\"\nowner_module: platform.registry.modules.x", 1))
 	c.errs = nil
-	c.checkTopicsDoc(schema, services, serviceIDs)
+	c.checkQueuesDoc(schema, services, serviceIDs)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.unknown-field]") {
 		t.Fatalf("owner_module must be rejected: %v", c.errs)
 	}
@@ -3708,14 +3743,14 @@ func TestServiceUsedByUnion(t *testing.T) {
 		serviceUsedBy: map[string]map[string]bool{
 			"cap.services.a.services.svc": {
 				"cap.protocols.http.x.get":             true,
-				"cap.topics.created.subscribe.consume": true,
+				"cap.queues.created.consumers.consume": true,
 				"cap.services.b.services.call":         true,
 			},
 		},
 		serviceUsedByDeclared: map[string]map[string]bool{
 			"cap.services.a.services.svc": {
 				"cap.protocols.http.x.get":             true,
-				"cap.topics.created.subscribe.consume": true,
+				"cap.queues.created.consumers.consume": true,
 				"cap.services.b.services.call":         true,
 			},
 		},
@@ -3847,72 +3882,91 @@ crons:
 	); !strings.Contains(strings.Join(errs, "\n"), "unknown start_by step") {
 		t.Fatalf("unknown start_by step not reported: %v", errs)
 	}
+	if errs := check("[system]", "[system]",
+		map[string]map[string]bool{},
+		map[string]map[string]bool{},
+		map[string]bool{},
+	); !strings.Contains(strings.Join(errs, "\n"), "[schema.pattern]") {
+		t.Fatalf("stop_by system not reported: %v", errs)
+	}
+	if errs := check("[system]", "[]",
+		map[string]map[string]bool{},
+		map[string]map[string]bool{cronKey: stepSet(stop)},
+		stepSet(stop),
+	); !strings.Contains(strings.Join(errs, "\n"), "stop_by is missing "+stop) {
+		t.Fatalf("missing stop_by entry not reported: %v", errs)
+	}
 }
 
-func TestDispatchEmittedByReverse(t *testing.T) {
+func TestQueueCommandEmittedByReverse(t *testing.T) {
 	root := t.TempDir()
-	schema := copyMeta(t, root, "cap.dispatches")
-	writeCapFile(t, root, "contracts/capabilities/dispatches.yaml", `id: cap.dispatches
+	schema := copyMeta(t, root, "cap.queues")
+	writeCapFile(t, root, "contracts/capabilities/queues.yaml", `id: cap.queues
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-dispatches:
+queues:
   - id: notify
     summary: "x"
+    kind: command
+    idempotent: false
     payload: []
-    service: cap.services.x.services.consume
     emitted_by: [cap.services.x.services.emit.steps.send]
+    consumers:
+      - id: notify
+        summary: "x"
+        service: cap.services.x.services.consume
 `)
 	c := &Checker{
 		root: root,
-		serviceDispatchSteps: map[string]map[string]bool{
-			"cap.dispatches.notify": {
+		serviceQueueSteps: map[string]map[string]bool{
+			"cap.queues.notify": {
 				"cap.services.x.services.emit.steps.send":  true,
 				"cap.services.x.services.emit.steps.retry": true,
 			},
 		},
 	}
-	c.checkDispatchesDoc(schema, map[string]serviceMeta{"cap.services.x.services.consume": {}}, map[string]bool{
+	c.checkQueuesDoc(schema, map[string]serviceMeta{"cap.services.x.services.consume": {}}, map[string]bool{
 		"cap.services.x.services.emit.steps.send":  true,
 		"cap.services.x.services.emit.steps.retry": true,
 	})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "emitted_by is missing cap.services.x.services.emit.steps.retry") {
-		t.Fatalf("missing dispatch emitter not reported: %v", c.errs)
+		t.Fatalf("missing command emitter not reported: %v", c.errs)
 	}
 }
 
-func TestTopicEmittedByReverse(t *testing.T) {
+func TestQueueEventEmittedByReverse(t *testing.T) {
 	root := t.TempDir()
-	schema := copyMeta(t, root, "cap.topics")
-	writeCapFile(t, root, "contracts/capabilities/topics.yaml", `id: cap.topics
+	schema := copyMeta(t, root, "cap.queues")
+	writeCapFile(t, root, "contracts/capabilities/queues.yaml", `id: cap.queues
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-topics:
+queues:
   - id: created
     summary: "x"
+    kind: event
     idempotent: false
-    publish:
-      payload:
-        - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
-      emitted_by: [cap.services.x.services.create.steps.emit_a]
-    subscribe:
+    payload:
+      - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
+    emitted_by: [cap.services.x.services.create.steps.emit_a]
+    consumers:
       - id: consume
         summary: "x"
         service: cap.services.x.services.consume
 `)
 	c := &Checker{
 		root: root,
-		serviceTopicSteps: map[string]map[string]bool{
-			"cap.topics.created": {
+		serviceQueueSteps: map[string]map[string]bool{
+			"cap.queues.created": {
 				"cap.services.x.services.create.steps.emit_a": true,
 				"cap.services.x.services.create.steps.emit_b": true,
 			},
 		},
 	}
-	c.checkTopicsDoc(schema, map[string]serviceMeta{
+	c.checkQueuesDoc(schema, map[string]serviceMeta{
 		"cap.services.x.services.create": {}, "cap.services.x.services.consume": {},
 	}, map[string]bool{
 		"cap.services.x.services.create.steps.emit_a": true,
@@ -3922,38 +3976,243 @@ topics:
 		t.Fatalf("missing emitter not reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, "contracts/capabilities/topics.yaml", `id: cap.topics
+	writeCapFile(t, root, "contracts/capabilities/queues.yaml", `id: cap.queues
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-topics:
+queues:
   - id: created
     summary: "x"
+    kind: event
     idempotent: false
-    publish:
-      payload:
-        - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
-      emitted_by: [cap.services.x.services.create.steps.emit_b]
-    subscribe:
+    payload:
+      - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
+    emitted_by: [cap.services.x.services.create.steps.emit_b]
+    consumers:
       - id: consume
         summary: "x"
         service: cap.services.x.services.consume
 `)
 	c = &Checker{
 		root: root,
-		serviceTopicSteps: map[string]map[string]bool{
-			"cap.topics.created": {"cap.services.x.services.create.steps.emit_a": true},
+		serviceQueueSteps: map[string]map[string]bool{
+			"cap.queues.created": {"cap.services.x.services.create.steps.emit_a": true},
 		},
 	}
-	c.checkTopicsDoc(schema, map[string]serviceMeta{
+	c.checkQueuesDoc(schema, map[string]serviceMeta{
 		"cap.services.x.services.create": {}, "cap.services.x.services.consume": {},
 	}, map[string]bool{
 		"cap.services.x.services.create.steps.emit_a": true,
 		"cap.services.x.services.create.steps.emit_b": true,
 	})
-	mustContainRule(t, c.errs, "event-topic-structure")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "is not a kind=topic step targeting this topic") {
-		t.Fatalf("non-topic emitter not reported: %v", c.errs)
+	mustContainRule(t, c.errs, "queue-structure")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "is not a kind=queue step targeting this queue") {
+		t.Fatalf("non-queue emitter not reported: %v", c.errs)
 	}
+}
+
+func TestQueueCommandCrossQueueConsumerAllowed(t *testing.T) {
+	root := t.TempDir()
+	schema := copyMeta(t, root, "cap.queues")
+	writeCapFile(t, root, "contracts/capabilities/queues.yaml", `id: cap.queues
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+queues:
+  - id: first
+    summary: "x"
+    kind: command
+    idempotent: false
+    payload:
+      - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
+    emitted_by: [cap.services.x.services.emit.steps.a]
+    consumers:
+      - id: handle
+        summary: "x"
+        service: cap.services.x.services.handle
+  - id: second
+    summary: "x"
+    kind: command
+    idempotent: false
+    payload:
+      - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
+    emitted_by: [cap.services.x.services.emit.steps.b]
+    consumers:
+      - id: handle
+        summary: "x"
+        service: cap.services.x.services.handle
+`)
+	steps := map[string]bool{
+		"cap.services.x.services.emit.steps.a": true,
+		"cap.services.x.services.emit.steps.b": true,
+	}
+	services := map[string]serviceMeta{
+		"cap.services.x.services.handle": {
+			params:         map[string]bool{"ctx": true, "order_id": true},
+			requiredParams: map[string]bool{"order_id": true},
+			paramDecls:     map[string]string{"order_id": "_types.basics.integer"},
+		},
+		"cap.services.x.services.emit": {},
+	}
+	c := &Checker{root: root}
+	c.checkQueuesDoc(schema, services, steps)
+	if len(c.errs) != 0 {
+		t.Fatalf("same service consuming two identical command queues must be allowed: %v", c.errs)
+	}
+}
+
+func TestQueueCommandZeroConsumers(t *testing.T) {
+	root := t.TempDir()
+	schema := copyMeta(t, root, "cap.queues")
+	writeCapFile(t, root, "contracts/capabilities/queues.yaml", `id: cap.queues
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+queues:
+  - id: send
+    summary: "x"
+    kind: command
+    idempotent: false
+    payload: []
+    emitted_by: [cap.services.x.services.emit.steps.emit]
+    consumers: []
+`)
+	c := &Checker{root: root}
+	c.checkQueuesDoc(schema, map[string]serviceMeta{"cap.services.x.services.emit": {}}, map[string]bool{"cap.services.x.services.emit.steps.emit": true})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "command queue must have exactly one consumer") {
+		t.Fatalf("zero-consumer command not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "queue-structure")
+}
+
+func TestQueueEventEmptyPayloadConsumer(t *testing.T) {
+	root := t.TempDir()
+	schema := copyMeta(t, root, "cap.queues")
+	writeCapFile(t, root, "contracts/capabilities/queues.yaml", `id: cap.queues
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+queues:
+  - id: created
+    summary: "x"
+    kind: event
+    idempotent: false
+    payload: []
+    emitted_by: [cap.services.x.services.emit.steps.emit]
+    consumers:
+      - id: consume
+        summary: "x"
+        service: cap.services.x.services.get
+`)
+	services := map[string]serviceMeta{
+		"cap.services.x.services.emit": {},
+		"cap.services.x.services.get": {
+			params:         map[string]bool{"ctx": true, "id": true},
+			requiredParams: map[string]bool{"id": true},
+			paramDecls:     map[string]string{"id": "_types.basics.integer"},
+		},
+	}
+	c := &Checker{root: root}
+	c.checkQueuesDoc(schema, services, map[string]bool{"cap.services.x.services.emit.steps.emit": true})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "consumer param id has no payload field") {
+		t.Fatalf("empty payload with consumer param not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "queue-structure")
+}
+
+func TestQueueIdempotentRetry(t *testing.T) {
+	root := t.TempDir()
+	schema := copyMeta(t, root, "cap.queues")
+	body := func(idempotent string, attempts string) string {
+		return `id: cap.queues
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+queues:
+  - id: send
+    summary: "x"
+    kind: command
+    idempotent: ` + idempotent + `
+    payload: []
+    emitted_by: [cap.services.x.services.emit.steps.emit]
+    consumers:
+      - id: send
+        summary: "x"
+        service: cap.services.x.services.send
+        retry: { max_attempts: ` + attempts + `, backoff: fixed, dead_letter: false }
+`
+	}
+	rel := "contracts/capabilities/queues.yaml"
+	services := map[string]serviceMeta{"cap.services.x.services.send": {}, "cap.services.x.services.emit": {}}
+	steps := map[string]bool{"cap.services.x.services.emit.steps.emit": true}
+
+	writeCapFile(t, root, rel, body("false", "3"))
+	c := &Checker{root: root}
+	c.checkQueuesDoc(schema, services, steps)
+	mustContainRule(t, c.errs, "queue-idempotent")
+
+	c.errs = nil
+	writeCapFile(t, root, rel, body("false", "1"))
+	c.checkQueuesDoc(schema, services, steps)
+	if len(c.errs) != 0 {
+		t.Fatalf("single attempt on non-idempotent queue reported: %v", c.errs)
+	}
+
+	c.errs = nil
+	writeCapFile(t, root, rel, body("true", "3"))
+	c.checkQueuesDoc(schema, services, steps)
+	if len(c.errs) != 0 {
+		t.Fatalf("retry on idempotent queue reported: %v", c.errs)
+	}
+}
+
+func TestQueueTiming(t *testing.T) {
+	root := t.TempDir()
+	schema := copyMeta(t, root, "cap.queues")
+	body := func(delay, timeout string) string {
+		return `id: cap.queues
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+queues:
+  - id: send
+    summary: "x"
+    kind: command
+    idempotent: false
+    payload: []
+    emitted_by: [cap.services.x.services.emit.steps.emit]
+    delay: ` + delay + `
+    timeout: ` + timeout + `
+    consumers:
+      - id: send
+        summary: "x"
+        service: cap.services.x.services.send
+`
+	}
+	rel := "contracts/capabilities/queues.yaml"
+	services := map[string]serviceMeta{"cap.services.x.services.send": {}, "cap.services.x.services.emit": {}}
+	steps := map[string]bool{"cap.services.x.services.emit.steps.emit": true}
+
+	writeCapFile(t, root, rel, body("2h", "1h"))
+	c := &Checker{root: root}
+	c.checkQueuesDoc(schema, services, steps)
+	mustContainRule(t, c.errs, "queue-timing")
+
+	c.errs = nil
+	writeCapFile(t, root, rel, body("30m", "1h"))
+	c.checkQueuesDoc(schema, services, steps)
+	if len(c.errs) != 0 {
+		t.Fatalf("valid timing reported: %v", c.errs)
+	}
+
+	c.errs = nil
+	writeCapFile(t, root, rel, body("60m", "1h"))
+	c.checkQueuesDoc(schema, services, steps)
+	mustContainRule(t, c.errs, "queue-timing")
 }

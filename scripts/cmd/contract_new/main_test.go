@@ -259,6 +259,54 @@ func TestScaffoldPassesStructureCheck(t *testing.T) {
 	}
 }
 
+func TestScaffoldQueueItem(t *testing.T) {
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, _, err := contractspec.LoadSchemaByType(root, "cap.queues")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := contractspec.RenderQueueItem(schema, "scaffold_note", "account", "备注队列")
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts := strings.SplitN(string(b), "\n\n", 2)
+	if len(parts) != 2 {
+		t.Fatalf("queue scaffold must have header and body:\n%s", b)
+	}
+	body := strings.TrimSpace(parts[1])
+	var item map[string]any
+	if err := yaml.Unmarshal([]byte(body), &item); err != nil {
+		t.Fatal(err)
+	}
+	if item["id"] != "scaffold_note" || item["kind"] != "event" {
+		t.Fatalf("unexpected queue item: %#v", item)
+	}
+	consumers, _ := item["consumers"].([]any)
+	if len(consumers) != 1 {
+		t.Fatalf("queue scaffold must have one example consumer: %#v", item["consumers"])
+	}
+	consumer, _ := consumers[0].(map[string]any)
+	if consumer["service"] != "cap.services.account.services.scaffold_note" {
+		t.Fatalf("unexpected consumer service: %#v", consumer)
+	}
+
+	var sb strings.Builder
+	sb.WriteString("id: cap.queues\nsummary: \"x\"\nschema_version: 1\nstability: draft\ndo_not: []\nqueues:\n")
+	for i, line := range strings.Split(body, "\n") {
+		if i == 0 {
+			sb.WriteString("  - " + line + "\n")
+			continue
+		}
+		sb.WriteString("    " + line + "\n")
+	}
+	if errs := check.ValidateScaffold(root, "cap.queues", []byte(sb.String()), "scaffold_note.yaml"); len(errs) != 0 {
+		t.Fatalf("cap.queues scaffold failed:\n%s", strings.Join(errs, "\n"))
+	}
+}
+
 // TestScaffoldGenGraphSmoke 验证 gen-graph 能解析 contract-new 生成的 query / feature.flows 骨架。
 // 生成字段在无 service 引用时保持空列表，不应导致 graph 失败。
 func TestScaffoldGenGraphSmoke(t *testing.T) {

@@ -374,40 +374,40 @@ func (c *Checker) checkErrorFiles() {
 	if policy.HasErrorCodes && policy.ErrorSuccessCode != 0 {
 		c.rulef("schema.limit", "platform.http.wire: envelope.success_code must be 0")
 	}
-	if fallback := policy.ErrorCodes.InternalFallback; fallback != "" {
-		c.checkInternalFallback(fallback)
+	if fallback := policy.ErrorCodes.WireMappingFallback; fallback != "" {
+		c.checkWireMappingFallback(policy, fallback)
 	}
-	c.checkPlatformInternalMappings(policy)
+	c.checkWireMappings(policy)
 }
 
-// checkPlatformInternalMappings 校验平台级 internal → wire 转换表。
+// checkWireMappings 校验平台级 internal → wire 转换表。
 // kind 约束在这里硬校验：key 必须是 wire，值必须是 internal，且每个 internal 全局只能映射一次。
-func (c *Checker) checkPlatformInternalMappings(policy openapispec.HTTPPolicy) {
+func (c *Checker) checkWireMappings(policy openapispec.HTTPPolicy) {
 	if c.internalWireTarget == nil {
 		c.internalWireTarget = map[string]string{}
 	}
 	if c.platformInternalTarget == nil {
 		c.platformInternalTarget = map[string]string{}
 	}
-	for wire, internal := range policy.ErrorCodes.InternalMappings {
+	for wire, internal := range policy.ErrorCodes.WireMappings {
 		if wire == "" || !c.wireErrSet[wire] {
-			c.rulef("error-code-mapping", "internal_mappings.%s must be a wire error", wire)
+			c.rulef("error-code-mapping", "wire_mappings.%s must be a wire error", wire)
 			continue
 		}
 		module, short, ok := contractid.SplitError(wire)
 		if !ok || module != "base" || !strings.HasPrefix(short, "COMMON_") {
-			c.rulef("error-code-mapping", "internal_mappings.%s must be a base-module COMMON_* baseline error", wire)
+			c.rulef("error-code-mapping", "wire_mappings.%s must be a base-module COMMON_* baseline error", wire)
 			continue
 		}
 		status := c.errorStatus[short]
 		if status == 0 {
-			c.rulef("error-code-mapping", "internal_mappings.%s must have an error_codes entry", wire)
+			c.rulef("error-code-mapping", "wire_mappings.%s must have an error_codes entry", wire)
 		} else if !containsInt(policy.Always, status) {
-			c.rulef("error-code-mapping", "internal_mappings.%s status %d must be an error_responses.always baseline", wire, status)
+			c.rulef("error-code-mapping", "wire_mappings.%s status %d must be an error_responses.always baseline", wire, status)
 		}
 		for _, target := range internal {
 			if !c.internalErrFull[target] {
-				c.rulef("error-code-mapping", "internal_mappings.%s: %s must be an internal error", wire, target)
+				c.rulef("error-code-mapping", "wire_mappings.%s: %s must be an internal error", wire, target)
 				continue
 			}
 			if prev, ok := c.internalWireTarget[target]; ok {
@@ -434,20 +434,13 @@ func (c *Checker) checkErrorCodeMapping(policy openapispec.HTTPPolicy, wireError
 			}
 			continue
 		}
-		bounds, ok := policy.ErrorCodes.Ranges[module]
+		bounds, ok := policy.ErrorCodes.CodeBizRanges[module]
 		if !ok {
-			c.rulef("error-code-mapping", "%s: error_codes.ranges.%s is missing", full, module)
+			c.rulef("error-code-mapping", "%s: code_biz_ranges.%s is missing", full, module)
 			continue
 		}
-		inRange := false
-		for _, interval := range bounds {
-			if mapping.BizCode >= interval[0] && mapping.BizCode <= interval[1] {
-				inRange = true
-				break
-			}
-		}
-		if !inRange {
-			c.rulef("error-code-mapping", "%s: biz_code %d is not in any range for module %s", full, mapping.BizCode, module)
+		if mapping.BizCode < bounds.Min || mapping.BizCode > bounds.Max {
+			c.rulef("error-code-mapping", "%s: biz_code %d is not in code_biz_ranges.%s [%d,%d]", full, mapping.BizCode, module, bounds.Min, bounds.Max)
 		}
 		wireModules[module] = true
 	}
@@ -461,9 +454,9 @@ func (c *Checker) checkErrorCodeMapping(policy openapispec.HTTPPolicy, wireError
 			c.rulef("error-code-mapping", "%s: internal error must not have an error_codes.codes entry", full)
 		}
 	}
-	for module := range policy.ErrorCodes.Ranges {
+	for module := range policy.ErrorCodes.CodeBizRanges {
 		if !wireModules[module] {
-			c.rulef("schema.ref", "platform.http.errors: ranges.%s has no wire errors", module)
+			c.rulef("schema.ref", "platform.http.errors: code_biz_ranges.%s has no wire errors", module)
 		}
 	}
 }
@@ -478,11 +471,15 @@ func (c *Checker) hasProtocolUse(full string) bool {
 	return false
 }
 
-// checkInternalFallback 校验平台兜底仍指向 common 模块的 COMMON_* wire 错误。
-func (c *Checker) checkInternalFallback(target string) {
+// checkWireMappingFallback 校验平台兜底仍指向 common 模块的 COMMON_* wire 错误，且状态是 always 基线。
+func (c *Checker) checkWireMappingFallback(policy openapispec.HTTPPolicy, target string) {
 	module, short, ok := contractid.SplitError(target)
 	if !ok || module != "base" || !strings.HasPrefix(short, "COMMON_") || !c.wireErrSet[target] || c.errorStatus[short] == 0 {
-		c.rulef("error-code-mapping", "internal_fallback %s must be a base-module COMMON_* wire error with a code mapping", target)
+		c.rulef("error-code-mapping", "wire_mapping_fallback %s must be a base-module COMMON_* wire error with a code mapping", target)
+		return
+	}
+	if status := c.errorStatus[short]; !containsInt(policy.Always, status) {
+		c.rulef("error-code-mapping", "wire_mapping_fallback %s status %d must be an error_responses.always baseline", target, status)
 	}
 }
 

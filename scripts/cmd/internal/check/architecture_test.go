@@ -12,19 +12,18 @@ import (
 // domainFiles 是 checker 内的领域文件。领域文件之间不得互相调用对方的函数；
 // 共享类型/主流程放在 sharedFiles，由 capabilities.go 统一编排。
 var domainFiles = map[string]string{
-	"services.go":       "services",
-	"service_chain.go":  "services",
-	"service_types.go":  "services",
-	"http.go":           "http",
-	"http_types.go":     "http",
-	"lifecycles.go":     "lifecycles",
-	"pages.go":          "pages",
-	"scenario.go":       "scenario",
-	"cap_topics.go":     "async",
-	"cap_crons.go":      "async",
-	"cap_dispatches.go": "async",
-	"roles.go":          "roles",
-	"routes.go":         "routes",
+	"services.go":      "services",
+	"service_chain.go": "services",
+	"service_types.go": "services",
+	"http.go":          "http",
+	"http_types.go":    "http",
+	"lifecycles.go":    "lifecycles",
+	"pages.go":         "pages",
+	"scenario.go":      "scenario",
+	"cap_queues.go":    "async",
+	"cap_crons.go":     "async",
+	"roles.go":         "roles",
+	"routes.go":        "routes",
 }
 
 var sharedFiles = map[string]bool{

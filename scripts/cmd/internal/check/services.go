@@ -70,10 +70,9 @@ var stepKindFields = map[string][]string{
 	"query":      {"input", "output", "query"},
 	"service":    {"input", "output", "service"},
 	"protocol":   {"input", "output", "protocol"},
-	"topic":      {"input", "output", "topic"},
+	"queue":      {"input", "output", "queue"},
 	"cron_start": {"input", "output", "cron"},
 	"cron_stop":  {"input", "output", "cron"},
-	"dispatch":   {"input", "output", "dispatch"},
 	"logic":      {"input", "output"},
 	"when":       {"input", "output", "when"},
 }
@@ -280,7 +279,7 @@ func (c *Checker) checkPageSchemas(types map[string]any, rel string) {
 	}
 }
 
-func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, serviceMeta map[string]serviceMeta, ruleIDs, eventIDs map[string]bool, lifecycleRefs map[string]bool, typeNames map[string]bool) {
+func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, serviceMeta map[string]serviceMeta, ruleIDs, queueIDs map[string]bool, lifecycleRefs map[string]bool, typeNames map[string]bool) {
 	steps := asList(doc["steps"])
 	if len(steps) == 0 {
 		return // 空列表由 schema.min_items 报出
@@ -335,6 +334,10 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		}
 		for _, field := range stepKindFields[kind] {
 			allowed[field] = true
+		}
+		if kind == "cron_start" || kind == "cron_stop" {
+			delete(allowed, "lifecycles")
+			delete(allowed, "validations")
 		}
 		for field := range step {
 			if !allowed[field] {
@@ -419,16 +422,11 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			if step["rules"] == nil {
 				c.rulef("service-step-shape", "%s: step %s kind=%s requires rules (may be empty)", rel, stepID, kind)
 			}
-		case "topic":
+		case "queue":
 			if len(asList(step["output"])) > 0 {
-				c.rulef("service-step-shape", "%s: step %s kind=topic output must be empty", rel, stepID)
+				c.rulef("service-step-shape", "%s: step %s kind=queue output must be empty", rel, stepID)
 			}
-			c.checkStepAsyncTarget("topic", step, input, rel, stepID, eventIDs, tc)
-		case "dispatch":
-			if len(asList(step["output"])) > 0 {
-				c.rulef("service-step-shape", "%s: step %s kind=dispatch output must be empty", rel, stepID)
-			}
-			c.checkStepAsyncTarget("dispatch", step, input, rel, stepID, eventIDs, tc)
+			c.checkStepQueueTarget(step, input, rel, stepID, queueIDs, tc)
 		case "cron_start", "cron_stop":
 			ref := stringValue(step["cron"])
 			if ref == "" {
@@ -456,7 +454,10 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			}
 		}
 
-		refs := stepLifecycleRefs(step["lifecycles"])
+		var refs []stepLifecycleRef
+		if kind != "cron_start" && kind != "cron_stop" {
+			refs = stepLifecycleRefs(step["lifecycles"])
+		}
 		seenLc := map[string]bool{}
 		for _, lc := range refs {
 			if seenLc[lc.Ref] {
@@ -497,9 +498,11 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				addExpected(code, lc.Ref)
 			}
 		}
-		for _, vid := range stringList(step["validations"]) {
-			if code := c.validationErrors[vid]; code != "" {
-				addExpected(code, vid)
+		if kind != "cron_start" && kind != "cron_stop" {
+			for _, vid := range stringList(step["validations"]) {
+				if code := c.validationErrors[vid]; code != "" {
+					addExpected(code, vid)
+				}
 			}
 		}
 
@@ -666,7 +669,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		stepID, _ := step["id"].(string)
 		kind, _ := step["kind"].(string)
 		switch kind {
-		case "topic", "dispatch", "cron_start", "cron_stop":
+		case "queue", "cron_start", "cron_stop":
 			continue
 		}
 		for name := range stepOutputs[i] {
@@ -728,33 +731,29 @@ func (c *Checker) parseInputMap(v any, rel, stepID, where string) map[string]any
 	return out
 }
 
-// checkStepAsyncTarget 校验 kind=topic/dispatch 的单值目标与 payload 映射。
-func (c *Checker) checkStepAsyncTarget(kind string, step map[string]any, input map[string]any, rel, stepID string, eventIDs map[string]bool, tc stepTypeContext) {
-	ref, _ := step[kind].(string)
+// checkStepQueueTarget 校验 kind=queue 的单值目标与 payload 映射。
+func (c *Checker) checkStepQueueTarget(step map[string]any, input map[string]any, rel, stepID string, queueIDs map[string]bool, tc stepTypeContext) {
+	ref, _ := step["queue"].(string)
 	if ref == "" {
-		c.rulef("service-step-target", "%s: step %s kind=%s requires %s ref", rel, stepID, kind, kind)
+		c.rulef("service-step-target", "%s: step %s kind=queue requires queue ref", rel, stepID)
 		return
 	}
-	prefix := "cap.topics."
-	if kind == "dispatch" {
-		prefix = "cap.dispatches."
-	}
-	if !strings.HasPrefix(ref, prefix) || !eventIDs[ref] {
-		c.rulef("service-ref", "%s: step %s unknown %s %s", rel, stepID, kind, ref)
+	if !strings.HasPrefix(ref, "cap.queues.") || !queueIDs[ref] {
+		c.rulef("service-ref", "%s: step %s unknown queue %s", rel, stepID, ref)
 		return
 	}
-	fields := c.eventPayloads[ref]
+	fields := c.queuePayloads[ref]
 	for name := range input {
 		if _, ok := fields[name]; !ok {
-			c.rulef("service-input-name", "%s: step %s %s input %s is not a payload field of %s", rel, stepID, kind, name, ref)
+			c.rulef("service-input-name", "%s: step %s queue input %s is not a payload field of %s", rel, stepID, name, ref)
 		}
 	}
-	c.checkEventInput(input, ref, rel, stepID, tc)
+	c.checkMessageInput(input, ref, rel, stepID, tc)
 }
 
-// checkEventInput 校验事件 payload 映射：字段必须存在、必填字段必须出现、类型必须兼容。
-func (c *Checker) checkEventInput(input map[string]any, eventID, rel, stepID string, tc stepTypeContext) {
-	fields := c.eventPayloads[eventID]
+// checkMessageInput 校验消息 payload 映射：字段必须存在、必填字段必须出现、类型必须兼容。
+func (c *Checker) checkMessageInput(input map[string]any, queueID, rel, stepID string, tc stepTypeContext) {
+	fields := c.queuePayloads[queueID]
 	for name, raw := range input {
 		field, ok := fields[name]
 		if !ok {
@@ -766,10 +765,10 @@ func (c *Checker) checkEventInput(input map[string]any, eventID, rel, stepID str
 			continue
 		}
 		if field.typ != "" && !c.serviceTypesCompatible(src, field.typ) {
-			c.rulef("service-input-type", "%s: step %s event %s input %s type %s is not compatible with %s", rel, stepID, eventID, name, src, field.typ)
+			c.rulef("service-input-type", "%s: step %s queue %s input %s type %s is not compatible with %s", rel, stepID, queueID, name, src, field.typ)
 		}
 		if nullable, known := c.inputValueNullable(value, tc); known && nullable {
-			c.rulef("service-input-nullable", "%s: step %s event %s input %s source is nullable but target payload field is not", rel, stepID, eventID, name)
+			c.rulef("service-input-nullable", "%s: step %s queue %s input %s source is nullable but target payload field is not", rel, stepID, queueID, name)
 		}
 	}
 	for name, field := range fields {
@@ -777,7 +776,7 @@ func (c *Checker) checkEventInput(input map[string]any, eventID, rel, stepID str
 			continue
 		}
 		if _, ok := input[name]; !ok {
-			c.rulef("service-input-required", "%s: step %s event %s missing required payload field %s", rel, stepID, eventID, name)
+			c.rulef("service-input-required", "%s: step %s queue %s missing required payload field %s", rel, stepID, queueID, name)
 		}
 	}
 }

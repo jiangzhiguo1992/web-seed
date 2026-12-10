@@ -374,6 +374,83 @@ func RenderEnumItem(s *Schema, name, module string) ([]byte, error) {
 	return append([]byte(header), b...), nil
 }
 
+type queuePayloadScaffold struct {
+	ID          string `yaml:"id"`
+	Type        string `yaml:"type"`
+	Required    bool   `yaml:"required"`
+	Description string `yaml:"description"`
+}
+
+type queueConsumerScaffold struct {
+	ID      string `yaml:"id"`
+	Summary string `yaml:"summary"`
+	Service string `yaml:"service"`
+}
+
+type queueItemScaffold struct {
+	ID         string                  `yaml:"id"`
+	Summary    string                  `yaml:"summary"`
+	Kind       string                  `yaml:"kind"`
+	Idempotent bool                    `yaml:"idempotent"`
+	Payload    []queuePayloadScaffold  `yaml:"payload"`
+	Consumers  []queueConsumerScaffold `yaml:"consumers"`
+}
+
+// RenderQueueItem 生成一个可追加到 contracts/capabilities/queues.yaml 的队列骨架。
+// emitted_by 由 gen-graph 从 kind=queue step 反推，骨架不写。
+func RenderQueueItem(s *Schema, name, module, summary string) ([]byte, error) {
+	if s == nil || s.Contract != "cap.queues" {
+		return nil, fmt.Errorf("RenderQueueItem: want cap.queues schema")
+	}
+	if !validName(name) {
+		return nil, fmt.Errorf("RenderQueueItem: invalid name %q (snake_case required)", name)
+	}
+	if !validName(module) {
+		return nil, fmt.Errorf("RenderQueueItem: invalid module %q (snake_case required)", module)
+	}
+	if strings.TrimSpace(summary) == "" {
+		return nil, fmt.Errorf("RenderQueueItem: summary must not be empty")
+	}
+	queuesField, ok := FindField(s.Fields, "queues")
+	if !ok {
+		return nil, fmt.Errorf("RenderQueueItem: schema has no queues field")
+	}
+	if err := requireSupported(queuesField.ItemFields, map[string]bool{
+		"id": true, "summary": true, "kind": true, "idempotent": true,
+		"payload": true, "emitted_by": true, "delay": true, "timeout": true,
+		"consumers": true,
+	}, s.Contract+".queues"); err != nil {
+		return nil, err
+	}
+	payloadField, _ := FindField(queuesField.ItemFields, "payload")
+	if err := requireSupported(payloadField.ItemFields, map[string]bool{"id": true, "type": true, "required": true, "description": true}, s.Contract+".queues.payload"); err != nil {
+		return nil, err
+	}
+	consumersField, _ := FindField(queuesField.ItemFields, "consumers")
+	if err := requireSupported(consumersField.ItemFields, map[string]bool{"id": true, "summary": true, "service": true, "retry": true, "concurrency": true}, s.Contract+".queues.consumers"); err != nil {
+		return nil, err
+	}
+	doc := queueItemScaffold{
+		ID:         name,
+		Summary:    summary,
+		Kind:       "event",
+		Idempotent: true,
+		Payload: []queuePayloadScaffold{
+			{ID: "id", Type: "_types.customs.id", Required: true, Description: "TODO: 载荷字段说明"},
+		},
+		Consumers: []queueConsumerScaffold{
+			{ID: "consume", Summary: "TODO: 消费说明", Service: contractid.ServiceID("cap.services."+module, name)},
+		},
+	}
+	b, err := marshal2(doc)
+	if err != nil {
+		return nil, err
+	}
+	target := filepath.Join(s.Targets.Dir, s.Targets.Glob)
+	header := fmt.Sprintf("# 追加到 %s 的 queues 列表；替换 TODO 与示例 service。\n# emitted_by 由 make gen-graph 从 kind=queue 的 service step 反推；event 至少一个消费者，command 恰好一个；make contract-check。\n\n", target)
+	return append([]byte(header), b...), nil
+}
+
 // RenderEntity 生成单表读模型的最小骨架；tableID 是目标表契约 ID。
 func RenderEntity(s *Schema, name, tableID, ownerModule, summary string) ([]byte, error) {
 	if s == nil || s.Contract != "data.entities" {
@@ -1148,7 +1225,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 			if err := requireSupported(steps.ItemFields, map[string]bool{
 				"id": true, "kind": true, "summary": true,
 				"input": true, "output": true, "errors": true,
-				"topic": true, "dispatch": true, "rules": true, "lifecycles": true, "validations": true,
+				"queue": true, "rules": true, "lifecycles": true, "validations": true,
 				"goto": true, "when": true, "query": true, "service": true,
 			}, "cap.services.steps"); err != nil {
 				return nil, err

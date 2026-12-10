@@ -19,9 +19,8 @@
 | `data.entities.yaml` | 读模型字段树与关系 |
 | `data.queries.yaml` | 查询接口（入参/结果/表/索引/缓存/归档/列级 CRUD），不写 SQL |
 | `cap.services.yaml` | 服务与 steps（数据流、分支、事务） |
-| `cap.topics.yaml` | 领域事件 topic（publish/subscribe） |
+| `cap.queues.yaml` | 消息队列：event 广播 / command 点对点，含 payload、发布者与消费者 |
 | `cap.crons.yaml` | 周期任务 |
-| `cap.dispatches.yaml` | 内部命令任务 |
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定 |
 | `_widgets.yaml` | 前端 widget 与字段配方契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个条目必须声明 `renders`：`component`（Vue 组件名）、`props`（页面属性 → 组件 prop/slot 映射）、`slots`、结构性 `variants`；`GenericWidget` 用 `tag` + `attrs: true`，`gen_widgets` 据此生成 `widgetRenderers`/`widgetTags` 与结构组件；条目同时承载结构（`props` 的 name/kind/required、`triggers` 的触发通道、`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。每个条目用 `placements` 声明使用面（`page`/`field_control`/`field_render`）；页面 widget 条目新增 `props`/`triggers`；字段控件/展示条目的 `applies_to` 同时被 `gen_styles` 与 `gen_pages` 消费；嵌套只允许 `container: {scroll, overflow, stretch, items: [{id, layout}]}` + `children`，items 与 children 必须一一对应；slot composition 不进入 widget 词汇。页面只能从这里声明的 props/triggers/variants 中选择，引用必须写成 `_widgets.<group>.<widget>.variants.<variant>...`；越界直接报错。`renders` 由 `gen_widgets` 生成 `widgetRenderers`/`widgetTags` 注册表，`gen_pages` 按该注册表与标签渲染。 |
@@ -63,7 +62,7 @@
 | `platform.runtime.secrets.yaml` | 密钥清单、轮换与消费方 |
 | `platform.i18n.yaml` | 错误文案：`_base.yaml` 放 locale 策略与展示格式，业务域文件放 `strings` |
 
-**引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`_types.customs.<id>`、`_types.structures.<id>`、`_types.schemas.<id>`、`_types.basics.<name>`、`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.topics.<id>`、`cap.topics.<topic>.subscribe.<id>`、`cap.crons.<id>`、`cap.dispatches.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.operations.<id>`、`feature.routes.<client>.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<module>.<CODE>`（文件 stem 即模块）、`platform.security.permissions.permissions.<id>`、`platform.security.roles.roles.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`。
+**引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`_types.customs.<id>`、`_types.structures.<id>`、`_types.schemas.<id>`、`_types.basics.<name>`、`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.queues.<queue>`、`cap.queues.<queue>.consumers.<id>`、`cap.crons.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.operations.<id>`、`feature.routes.<client>.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<module>.<CODE>`（文件 stem 即模块）、`platform.security.permissions.permissions.<id>`、`platform.security.roles.roles.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`。
 
 所有 ID 的构造与拆解只在 `scripts/cmd/internal/contractid` 维护一份；字段能放哪些 ID、允许哪些格式，优先由 `_meta/<type>.yaml` 的 `pattern` / `enum` / `item_fields` 声明；checker 只保留 pattern 无法表达的存在性、跨契约语义与有限枚举白名单，新增白名单必须同时有代码↔模板对账测试。
 
@@ -74,7 +73,7 @@
 
 ### 1.1 `_types.yaml` 与 `data/types.yaml`
 
-值类型与结构是 tables / entities / queries / services / topics / crons / dispatches 共用的词汇，分两类注册：
+值类型与结构是 tables / entities / queries / services / queues / crons 共用的词汇，分两类注册：
 
 - `_meta/_types.yaml` 的 `basics` 定义标量族、参数与具体落型（`types.<variant>.{go,pg,ts}`）：位宽和时区形态只由 variant 表达（`integer.8/16/32/64`、`float.32/64`、`timestamp.time/long`、`datetime.timezone/time`），单变体族的 key 是族名本身（`string`/`boolean`/`decimal`/`json`/`bytes`/`any`/`bit`/`xml`），`geometry` 暂不实现；`pg` 是兼容集合（含 `json`/`jsonb`、`numeric`、`text`/`char`/`tsvector`/`tsquery`、`date`/`time`/`timetz`、`bit`/`varbit`、`xml`）；integer 的 `pg` 同时列基础类型与 `smallserial`/`serial`/`bigserial`，自增由 `auto_increment` 参数选择（仅表列），参数化由生成器追加（`min_len`/`max_len`/`pattern`/`precision`/...），`default` 是所有类型族（含自定义类型）共享的字面缺省值，不单独登记为类型族参数；`structures` 定义 `list`/`set`/`array`/`map`/`object` 五种容器（list/set/map 的集合大小参数是 `min_items`/`max_items`，array 用 `len`，map 另有 `key_patterns`；元素、map value 或 object field 的 `type` 可以是 `_types.basics.*` 或 `_types.structures.*`，递归包含类型族、自定义类型与容器），`schemas` 定义 `object`/`array`/`map`/`scalar`/`ref` 五种值域节点；这是元层，不随业务增长；
 - `any` 没有 `types`：具体 apps 实现时再决定落型，契约不约束；实例仍写 `_types.basics.any`。
@@ -111,10 +110,10 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 - 三个正交轴：`required` 管键是否存在，`nullable` 管值是否可为 null，`read_only`/`write_only` 管方向；
 - 槽位键出现在节点位置报 `schema.slot-position`；
 - `_types.yaml` 用 `schemas.<kind>.keys` 描述自身；判别键与结构键必须 `required: true`；
-- `cap.topics` 的 `topics[].publish.payload` 投影为 `Event<Topic>` component；生成物只保留标准 schema，不携带事件扩展键。
+- `cap.queues` 中 `kind: event` 队列的 `queues[].payload` 投影为 `Event<Queue>` component；生成物只保留标准 schema，不携带消息扩展键。
 - `cap.protocols.http` 使用完整 OpenAPI 3.1，但源契约的 operation 直接写类型 ID；平台级组件在 `platform/http/openapi.yaml` 的 `components`，HTTP 文件可声明私有组件并由 `gen_openapi` 合并。`request` 写 headers/path/query/body，headers 独立于 body；path/query/body/form 用 `to` 指向 service 参数，值域字段统一叫 `type`；`response` 是以三位状态码为键的 map，写 msg/headers/body/errors；errors 项是 `{error, maps_from}`，`error` 必须是 wire，`maps_from` 承载转换为该 wire 的 internal；operation 字段顺序固定为 summary/service/request/response/used_by；operation ID 由文件 ID + path + method 派生，不写 id；header/query/body/body.fields 的 `required` 省略为 true，可选项写 false；认证用 `Authorization` header 的 `auth: Bearer`，不再有 security/mapping 字段。
 - `mount` 必须声明 `api_version` / `path` / `services`：`api_version` 是 `v<数字>`，与 `mount.path`、`paths` key 一起由生成器派生 `servers: /<api_version>`；`paths` 必填且至少一个 operation；`services` 由 `gen-graph` 写回为 paths 中全部 service 的集合。
-- `cap.protocols.http` 的文件级 `mount` 承载 `path` 与 `services`：`path` 是公共资源前缀（`/account`）；client 段在 `paths`（`/admin`），文件归属由文件头 `owner_client` 唯一声明，project app 的 client 必须与之相等；paths 中的 service 必须与文件同 `owner_module`；operation 的 `used_by` 必须精确等于调用该 protocol 的 flow step 集合，错误按 `platform.http.errors` 的 `codes` status 分组；`COMMON_*` 只作为 internal 的转换目标出现（`maps_from` 非空），其余基线由 `error_responses` 注入；平台级 internal 映射写在 `platform.http.errors.internal_mappings`。
+- `cap.protocols.http` 的文件级 `mount` 承载 `path` 与 `services`：`path` 是公共资源前缀（`/account`）；client 段在 `paths`（`/admin`），文件归属由文件头 `owner_client` 唯一声明，project app 的 client 必须与之相等；paths 中的 service 必须与文件同 `owner_module`；operation 的 `used_by` 必须精确等于调用该 protocol 的 flow step 集合，错误按 `platform.http.errors` 的 `codes` status 分组；`COMMON_*` 只作为 internal 的转换目标出现（`maps_from` 非空），其余基线由 `error_responses` 注入；平台级 internal 映射写在 `platform.http.errors.wire_mappings`。
 - 槽位字段的值域可整体写 `types: [ _types.schemas.* ]`，即允许 `schemas` 下声明的全部节点种类；不要重复枚举节点种类。
 - `map` 节点的键固定为 string（JSON/OpenAPI 对象键没有其他类型），因此没有 `key` 字段；需要 integer key 的 Go/SQL 容器用 `_types.structures.map<_types.basics.integer.32, T>`（`structures.map`），不要写进 schema 节点。
 - `map` 与 `array` 对齐：`values` 是值域，`min_items` / `max_items` 约束键数，`key_patterns` 约束键名（全部匹配），`validation` 校验映射级规则且只能引用 `value`；生成到 OpenAPI 为 `additionalProperties` / `minProperties` / `maxProperties` / `propertyNames`。
@@ -143,14 +142,14 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | 命令 | 作用 |
 |---|---|
 | `make contract-new type=<type> name=<name> [module=...] [table=...] [service=...]` | 按 `_meta/<type>.yaml` 渲染最小骨架；`contract-new` 不支持的类型需手写 |
-| `make gen-graph` | 写回 `table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `queries[].crud.tables[].archives/caches` / `queries[].crud.{create,delete,update,read}` / `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `indexes[].used_by` / `enums[].used_by` / 规则锚点（flow step 的 `rules[].implemented_by` 为全部直接实现 step 列表） / service step 的 `rules` 与 `errors`（sources 为非空列表；子 service 精确到 step，自身写 `self`） / 生命周期动作与 `gates[].implemented_by` / `topics[].publish.emitted_by` / `dispatches[].emitted_by` / `crons[].start_by` / `crons[].stop_by`（start_by 写外部 service step ID 或 `system`，至少一项；stop_by 写外部 service step ID，可为空） / `cap.protocols.http.mount.services`（paths 中全部 service 集合） / `errors[].used_by`（写直接引用该错误的契约文件 ID） |
+| `make gen-graph` | 写回 `table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `queries[].crud.tables[].archives/caches` / `queries[].crud.{create,delete,update,read}` / `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `indexes[].used_by` / `enums[].used_by` / 规则锚点（flow step 的 `rules[].implemented_by` 为全部直接实现 step 列表） / service step 的 `rules` 与 `errors`（sources 为非空列表；子 service 精确到 step，自身写 `self`） / 生命周期动作与 `gates[].implemented_by` / `queues[].emitted_by` / `crons[].start_by` / `crons[].stop_by`（start_by 写外部 service step ID 或 `system`，至少一项；stop_by 写外部 service step ID，可为空） / `cap.protocols.http.mount.services`（paths 中全部 service 集合） / `errors[].used_by`（写直接引用该错误的契约文件 ID） |
 | `make gen-graph-check` | 只校验生成字段是否最新 |
 | `make contract-check` | 结构 / ID / 约束 / 索引 / 引用 / owner / 数据流 / 类型级规则 / service.used_by 与 gates[].implemented_by 对账 / 样式（基础值 / 语义颜色 / 品牌配色 / 属性词汇 / 引用 / 主题 / 配方 / 覆盖率 / 对比度） |
 | `make audit-types` | 审计全部契约 `type` 键：`_types.*` / 外部引用 / 显式例外，输出计数并以非零退出码报告裸类型 |
 | `make audit-meta-text` | 审计 `_meta` 规则文本中的字段路径与已移除词汇；只做提示，不进入 CI 闸门 |
 | `make check-index` | 校验 index 全类型登记及组件/targets ID 一致 |
 | `make gen-model` | 生成 Go 模型（`apps/api/internal/generated/model`）与 TS 模型（`apps/web/packages/api-client/src/generated/model.ts`） |
-| `make gen` | 生成 DDL / OpenAPI（HTTP + `cap.topics` payload components）/ Go/TS 模型 / 错误文档 / 场景 / 样式 |
+| `make gen` | 生成 DDL / OpenAPI（HTTP + `cap.queues` event payload components）/ Go/TS 模型 / 错误文档 / 场景 / 样式 |
 | `make gen-check` | 校验其余入库生成物最新；OpenAPI/scenarios 通过重新生成校验 |
 | `make gen-rule-ids` | 从 checker 的 `rulef("...")` 重新生成 `rule_ids_gen.go` |
 | `make gen-rule-tests` | 生成 `docs/contracts/generated/rule-tests.md`（规则 → `implemented_by` → 测试直接引用数） |
@@ -234,7 +233,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 
 - 不要重建 `contracts/_meta/schema/` 或 `templates/`；不要在 `_meta` 之外手写第二份字段模板。
 - 不要手写生成字段（`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `model.includes` / `model.included_by` / `model.queries` /
-  `query.used_by` / `services.used_by` / `queries[].crud.tables[].archives/caches` / `constraints[].used_by` / `validation[].used_by` / `enums[].used_by` / `feature.flows.<flow>.rules[].implemented_by` / service step 的 `rules` 与 `errors`（sources 列表） / 生命周期锚点与 `gates[].implemented_by` / `topics[].publish.emitted_by` / `dispatches[].emitted_by` / `crons[].start_by` / `crons[].stop_by`（start_by 写外部 service step ID 或 `system`，至少一项；stop_by 写外部 service step ID，可为空） / `cap.protocols.http.mount.services`（paths 中全部 service 集合） / `errors[].used_by`（写直接引用该错误的契约文件 ID））。
+  `query.used_by` / `services.used_by` / `queries[].crud.tables[].archives/caches` / `constraints[].used_by` / `validation[].used_by` / `enums[].used_by` / `feature.flows.<flow>.rules[].implemented_by` / service step 的 `rules` 与 `errors`（sources 列表） / 生命周期锚点与 `gates[].implemented_by` / `queues[].emitted_by` / `crons[].start_by` / `crons[].stop_by`（start_by 写外部 service step ID 或 `system`，至少一项；stop_by 写外部 service step ID，可为空） / `cap.protocols.http.mount.services`（paths 中全部 service 集合） / `errors[].used_by`（写直接引用该错误的契约文件 ID））。
 - 不要只跑 `make gen` 而跳过 `make contract-check`。
 - 不要把硬约束只写进 `rules` 而不写 `implemented_by`。
 - 不要在 checker 里解析 `CHECK expr` 的 SQL 语义；只校验可判定的字面量。

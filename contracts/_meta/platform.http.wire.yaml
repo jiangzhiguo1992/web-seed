@@ -69,7 +69,7 @@ fields:
   - name: error_responses
     type: _types.structures.object
     required: true
-    description: "平台基线错误响应；状态到 OpenAPI 组件的映射在 platform.http.errors.responses"
+    description: "平台基线错误响应；状态到 OpenAPI 组件的映射在 platform.http.errors.code_mapping_rules"
     fields:
       - { name: always, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "总是注入" }
       - { name: secured, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "认证后注入" }

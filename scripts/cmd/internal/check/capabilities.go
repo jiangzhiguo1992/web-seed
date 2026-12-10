@@ -1,4 +1,4 @@
-// capabilities.go 是 capabilities 的主流程与共享类型；各领域校验见 services/lifecycles/topics/crons/dispatches/http/rules。
+// capabilities.go 是 capabilities 的主流程与共享类型；各领域校验见 services/lifecycles/queues/crons/http/rules。
 package check
 
 import (
@@ -87,8 +87,8 @@ func stepServiceItems(step map[string]any) []any {
 	return nil
 }
 
-// eventField 是事件 payload 字段的静态类型与必填性。
-type eventField struct {
+// payloadField 是消息 payload 字段的静态类型与必填性。
+type payloadField struct {
 	typ      string
 	required bool
 }
@@ -100,8 +100,7 @@ func (c *Checker) checkCapabilities() {
 	c.stepService = map[string]string{}
 	c.serviceUsedBy = map[string]map[string]bool{}
 	c.serviceUsedByDeclared = map[string]map[string]bool{}
-	c.serviceTopicSteps = map[string]map[string]bool{}
-	c.serviceDispatchSteps = map[string]map[string]bool{}
+	c.serviceQueueSteps = map[string]map[string]bool{}
 	c.cronIDs = map[string]bool{}
 	c.cronServices = map[string]string{}
 	c.cronStartSteps = map[string]map[string]bool{}
@@ -122,19 +121,14 @@ func (c *Checker) checkCapabilities() {
 		c.rulef("schema.load", "load cap.lifecycles schema: %v", err)
 		return
 	}
-	topicSchema, err := c.loadSchemaByType("cap.topics")
+	queuesSchema, err := c.loadSchemaByType("cap.queues")
 	if err != nil {
-		c.rulef("schema.load", "load cap.topics schema: %v", err)
+		c.rulef("schema.load", "load cap.queues schema: %v", err)
 		return
 	}
 	cronSchema, err := c.loadSchemaByType("cap.crons")
 	if err != nil {
 		c.rulef("schema.load", "load cap.crons schema: %v", err)
-		return
-	}
-	dispatchSchema, err := c.loadSchemaByType("cap.dispatches")
-	if err != nil {
-		c.rulef("schema.load", "load cap.dispatches schema: %v", err)
 		return
 	}
 	httpSchema, err := c.loadSchemaByType("cap.protocols.http")
@@ -147,7 +141,7 @@ func (c *Checker) checkCapabilities() {
 		c.checkRules(s)
 		c.checkTargets(s)
 	}
-	for _, s := range []*Schema{topicSchema, cronSchema, dispatchSchema} {
+	for _, s := range []*Schema{queuesSchema, cronSchema} {
 		c.checkRules(s)
 		if err := checkSingletonTargets(s); err != nil {
 			c.rulef("schema.targets", "%s: %v", s.ID, err)
@@ -362,19 +356,12 @@ func (c *Checker) checkCapabilities() {
 				stepIDs[stepID] = true
 				c.serviceStepIDs[stepID] = true
 				switch kind := stringValue(step["kind"]); kind {
-				case "topic":
-					if ref := stringValue(step["topic"]); ref != "" {
-						if c.serviceTopicSteps[ref] == nil {
-							c.serviceTopicSteps[ref] = map[string]bool{}
+				case "queue":
+					if ref := stringValue(step["queue"]); ref != "" {
+						if c.serviceQueueSteps[ref] == nil {
+							c.serviceQueueSteps[ref] = map[string]bool{}
 						}
-						c.serviceTopicSteps[ref][stepID] = true
-					}
-				case "dispatch":
-					if ref := stringValue(step["dispatch"]); ref != "" {
-						if c.serviceDispatchSteps[ref] == nil {
-							c.serviceDispatchSteps[ref] = map[string]bool{}
-						}
-						c.serviceDispatchSteps[ref][stepID] = true
+						c.serviceQueueSteps[ref][stepID] = true
 					}
 				case "cron_start":
 					if ref := stringValue(step["cron"]); ref != "" {
@@ -472,7 +459,7 @@ func (c *Checker) checkCapabilities() {
 	}
 	c.checkSchemaCycles()
 
-	// rules / states / topics / dispatches 先收集 ID，再互相校验。
+	// rules / states / queues 先收集 ID，再互相校验。
 	ruleIDs := map[string]bool{}
 	for _, file := range glob(c.root, filepath.Join(ruleSchema.Targets.Dir, ruleSchema.Targets.Glob)) {
 		doc, err := loadYAML(file)
@@ -493,31 +480,18 @@ func (c *Checker) checkCapabilities() {
 		}
 	}
 	c.ruleIDSet = ruleIDs
-	eventIDs := map[string]bool{}
-	c.eventPayloads = map[string]map[string]eventField{}
-	if doc, err := loadYAML(filepath.Join(c.root, topicSchema.Targets.Dir, topicSchema.Targets.Glob)); err == nil {
-		for _, raw := range asList(doc["topics"]) {
+	queueIDs := map[string]bool{}
+	c.queuePayloads = map[string]map[string]payloadField{}
+	if doc, err := loadYAML(filepath.Join(c.root, queuesSchema.Targets.Dir, queuesSchema.Targets.Glob)); err == nil {
+		for _, raw := range asList(doc["queues"]) {
 			item, _ := asMap(raw)
 			id := stringValue(item["id"])
 			if id == "" {
 				continue
 			}
-			full := contractid.TopicID(id)
-			eventIDs[full] = true
-			publish, _ := asMap(item["publish"])
-			c.eventPayloads[full] = topicPayloadFields(publish["payload"])
-		}
-	}
-	if doc, err := loadYAML(filepath.Join(c.root, dispatchSchema.Targets.Dir, dispatchSchema.Targets.Glob)); err == nil {
-		for _, raw := range asList(doc["dispatches"]) {
-			item, _ := asMap(raw)
-			id := stringValue(item["id"])
-			if id == "" {
-				continue
-			}
-			full := contractid.DispatchID(id)
-			eventIDs[full] = true
-			c.eventPayloads[full] = topicPayloadFields(item["payload"])
+			full := contractid.QueueID(id)
+			queueIDs[full] = true
+			c.queuePayloads[full] = messagePayloadFields(item["payload"])
 		}
 	}
 	if doc, err := loadYAML(filepath.Join(c.root, cronSchema.Targets.Dir, cronSchema.Targets.Glob)); err == nil {
@@ -632,13 +606,13 @@ func (c *Checker) checkCapabilities() {
 			if name == "" {
 				continue
 			}
-			c.checkServiceItem(item, relPath(c.root, file), contractid.ServiceID(fileID, name), module, serviceMetaByID, ruleIDs, eventIDs, c.lifecycleRefs, typeNames)
+			c.checkServiceItem(item, relPath(c.root, file), contractid.ServiceID(fileID, name), module, serviceMetaByID, ruleIDs, queueIDs, c.lifecycleRefs, typeNames)
 		}
 	}
 
 	c.checkServiceCycles(serviceEdges)
 
-	// pass 4：states / topics / crons / dispatches；feature.flows 文档由 checkFeatureFlows 统一校验。
+	// pass 4：states / queues / crons；feature.flows 文档由 checkFeatureFlows 统一校验。
 	for _, file := range glob(c.root, filepath.Join(lifecycleSchema.Targets.Dir, lifecycleSchema.Targets.Glob)) {
 		doc, err := loadYAML(file)
 		if err != nil {
@@ -646,11 +620,8 @@ func (c *Checker) checkCapabilities() {
 		}
 		c.checkLifecycleDoc(doc, relPath(c.root, file), lifecycleSchema, stepIDs, stepLifecycle, c.lifecycleStates)
 	}
-	jobServices := c.checkTopicsDoc(topicSchema, serviceMetaByID, stepIDs)
+	jobServices := c.checkQueuesDoc(queuesSchema, serviceMetaByID, stepIDs)
 	for svc := range c.checkCronsDoc(cronSchema, serviceMetaByID) {
-		jobServices[svc] = true
-	}
-	for svc := range c.checkDispatchesDoc(dispatchSchema, serviceMetaByID, stepIDs) {
 		jobServices[svc] = true
 	}
 	c.checkHTTPBindings(httpSchema, serviceMetaByID, typeNames, jobServices)

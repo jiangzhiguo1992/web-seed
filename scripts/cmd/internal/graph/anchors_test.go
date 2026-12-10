@@ -114,6 +114,122 @@ crons:
 	if !strings.Contains(string(svc), "        errors: [ ]\n        cron: cap.crons.cleanup\n") {
 		t.Fatalf("cron field order changed after write:\n%s", svc)
 	}
+
+	// 移除 system 后，重新计算不应把它加回来。
+	writeFixture(t, root, "contracts/capabilities/crons.yaml", `id: cap.crons
+crons:
+  - id: cleanup
+    summary: "x"
+    service: cap.services.x.services.cleanup
+    start_by:
+      - cap.services.x.services.watch.steps.start
+    stop_by:
+      - cap.services.x.services.watch.steps.stop
+    schedule: "*/5 * * * *"
+    overlap: forbid
+`)
+	a, err = computeAnchors(root, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.CronSystem["cap.crons.cleanup"] {
+		t.Fatal("system sentinel must be cleared when removed")
+	}
+	if _, err := a.Write(root); err != nil {
+		t.Fatal(err)
+	}
+	b, err = os.ReadFile(filepath.Join(root, "contracts/capabilities/crons.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), "- system") {
+		t.Fatalf("removed system sentinel was re-added:\n%s", b)
+	}
+	if drift, err := a.Check(root); err != nil {
+		t.Fatal(err)
+	} else if len(drift) != 0 {
+		t.Fatalf("unexpected drift after removing system: %v", drift)
+	}
+}
+
+func TestCronStartStopSystemOnlyAndStale(t *testing.T) {
+	root := t.TempDir()
+	writeFixture(t, root, "contracts/_meta/cap.services.yaml", `id: meta.cap.services
+targets:
+  dir: contracts/capabilities/services
+  glob: "*.yaml"
+  id: "cap.services.<file>"
+`)
+	writeFixture(t, root, "contracts/_meta/cap.crons.yaml", `id: meta.cap.crons
+targets:
+  dir: contracts/capabilities
+  glob: crons.yaml
+  id: cap.crons
+`)
+	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+services:
+  - id: cleanup
+    steps:
+      - id: run
+        kind: logic
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        rules: [ ]
+        goto: $end
+`)
+	writeFixture(t, root, "contracts/capabilities/crons.yaml", `id: cap.crons
+crons:
+  - id: cleanup
+    summary: "x"
+    service: cap.services.x.services.cleanup
+    start_by:
+      - system
+    stop_by: []
+    schedule: "*/5 * * * *"
+    overlap: forbid
+`)
+	target, err := resolveTarget(root, "cap.services")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := computeAnchors(root, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !a.CronSystem["cap.crons.cleanup"] {
+		t.Fatal("system sentinel not detected")
+	}
+	if _, err := a.Write(root); err != nil {
+		t.Fatal(err)
+	}
+	if changed, err := a.Write(root); err != nil {
+		t.Fatal(err)
+	} else if len(changed) != 0 {
+		t.Fatalf("second write must be idempotent: %v", changed)
+	}
+	if drift, err := a.Check(root); err != nil {
+		t.Fatal(err)
+	} else if len(drift) != 0 {
+		t.Fatalf("unexpected drift: %v", drift)
+	}
+	writeFixture(t, root, "contracts/capabilities/crons.yaml", `id: cap.crons
+crons:
+  - id: cleanup
+    summary: "x"
+    service: cap.services.x.services.cleanup
+    start_by:
+      - system
+      - cap.services.x.services.cleanup.steps.missing
+    stop_by: []
+    schedule: "*/5 * * * *"
+    overlap: forbid
+`)
+	if drift, err := a.Check(root); err != nil {
+		t.Fatal(err)
+	} else if len(drift) == 0 {
+		t.Fatal("stale start_by entry was not reported")
+	}
 }
 
 func TestCronStartStopInsertMissingFields(t *testing.T) {
@@ -306,11 +422,11 @@ targets:
   glob: "*.yaml"
   id: "cap.lifecycles.<file>"
 `)
-	writeFixture(t, root, "contracts/_meta/cap.topics.yaml", `id: meta.cap.topics
+	writeFixture(t, root, "contracts/_meta/cap.queues.yaml", `id: meta.cap.queues
 targets:
   dir: contracts/capabilities
-  glob: "topics.yaml"
-  id: "cap.topics"
+  glob: "queues.yaml"
+  id: "cap.queues"
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 owner_module: platform.registry.modules.x
@@ -322,8 +438,8 @@ services:
         rules: [ { rule: feature.flows.x.rules.r1 } ]
         lifecycles: [ cap.lifecycles.x.create ]
       - id: emit_created
-        kind: topic
-        topic: cap.topics.created
+        kind: queue
+        queue: cap.queues.created
   - id: activate
     steps:
       - id: transition
@@ -333,8 +449,8 @@ services:
           - cap.lifecycles.x.transitions.activate
           - cap.lifecycles.x.gates.from_pending
       - id: emit_activated
-        kind: topic
-        topic: cap.topics.activated
+        kind: queue
+        queue: cap.queues.activated
   - id: delete
     steps:
       - id: soft_delete
@@ -385,19 +501,29 @@ gates:
     values: [pending, active]
     implemented_by: []
 `)
-	writeFixture(t, root, "contracts/capabilities/topics.yaml", `id: cap.topics
-topics:
+	writeFixture(t, root, "contracts/capabilities/queues.yaml", `id: cap.queues
+queues:
   - id: created
     summary: "x"
-    publish:
-      payload: [ { id: value, type: _types.basics.integer, required: true, description: "x" } ]
-      emitted_by: []
+    kind: event
+    idempotent: false
+    payload: [ { id: value, type: _types.basics.integer, required: true, description: "x" } ]
+    emitted_by: []
+    consumers:
+      - id: consume
+        summary: "x"
+        service: cap.services.x.services.consume
 
   - id: activated
     summary: "x"
-    publish:
-      payload: [ { id: value, type: _types.basics.integer, required: true, description: "x" } ]
-      emitted_by: []
+    kind: event
+    idempotent: false
+    payload: [ { id: value, type: _types.basics.integer, required: true, description: "x" } ]
+    emitted_by: []
+    consumers:
+      - id: consume
+        summary: "x"
+        service: cap.services.x.services.consume
 `)
 
 	target, err := resolveTarget(root, "cap.services")
@@ -460,17 +586,16 @@ topics:
 			t.Fatalf("lifecycle missing %q:\n%s", want, lifecycle)
 		}
 	}
-	events, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/topics.yaml"))
+	queues, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/queues.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"emitted_by:\n        - cap.services.x.services.create.steps.emit_created",
-		"emitted_by:\n        - cap.services.x.services.activate.steps.emit_activated",
-		"emitted_by:\n        - cap.services.x.services.create.steps.emit_created\n\n  - id: activated",
+		"emitted_by:\n      - cap.services.x.services.create.steps.emit_created",
+		"emitted_by:\n      - cap.services.x.services.activate.steps.emit_activated",
 	} {
-		if !strings.Contains(string(events), want) {
-			t.Fatalf("events missing %q:\n%s", want, events)
+		if !strings.Contains(string(queues), want) {
+			t.Fatalf("queues missing %q:\n%s", want, queues)
 		}
 	}
 }

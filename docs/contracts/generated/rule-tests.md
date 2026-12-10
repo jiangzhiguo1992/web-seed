@@ -19,11 +19,9 @@
 | meta.styles | style-contrast | style-contrast | 2 | 0 | 0 |
 | meta.styles | style-a11y | style-a11y | 1 | 0 | 0 |
 | cap.crons | cron-structure | cron-structure | 2 | 2 | 0 |
-| cap.crons | cron-service | cron-service, cron-structure, cron-marker | 1 | 1 | 0 |
+| cap.crons | cron-service | cron-service, cron-structure, service-ref | 1 | 1 | 0 |
 | cap.crons | cron-marker | cron-marker | 1 | 1 | 0 |
 | cap.crons | cron-schedule | cron-schedule | 1 | 1 | 0 |
-| cap.dispatches | dispatch-structure | dispatch-structure | 1 | 1 | 0 |
-| cap.dispatches | dispatch-service | dispatch-service | 1 | 1 | 0 |
 | cap.lifecycles | lifecycle-structure | lifecycle-structure | 1 | 1 | 0 |
 | cap.lifecycles | lifecycle-exhaustive | lifecycle-exhaustive | 2 | 1 | 0 |
 | cap.lifecycles | lifecycle-subject | lifecycle-subject | 2 | 1 | 0 |
@@ -52,6 +50,11 @@
 | cap.protocols.http | http-service-params | http-service-params | 6 | 1 | 0 |
 | cap.protocols.http | http-service-return | http-service-return | 2 | 1 | 0 |
 | cap.protocols.http | http-errors | http-errors, error-kind | 2 | 1 | 0 |
+| cap.queues | queue-structure | queue-structure | 7 | 1 | 0 |
+| cap.queues | queue-service | queue-service | 3 | 1 | 0 |
+| cap.queues | queue-timing | queue-timing | 2 | 1 | 0 |
+| cap.queues | queue-idempotent | queue-idempotent | 1 | 1 | 0 |
+| cap.queues | async-service | async-service | 1 | 1 | 0 |
 | cap.services | service-used-by | service-used-by | 1 | 1 | 0 |
 | cap.services | service-id | service-id | 1 | 1 | 0 |
 | cap.services | service-signature | service-signature, service-output-value | 2 | 1 | 0 |
@@ -60,12 +63,12 @@
 | cap.services | service-ref | service-ref, entity-validation-ref | 7 | 1 | 0 |
 | cap.services | service-owner-write | service-owner-write | 1 | 1 | 0 |
 | cap.services | service-query-module | service-query-module | 1 | 0 | 0 |
-| cap.services | service-errors | service-errors | 2 | 0 | 0 |
+| cap.services | service-errors | service-errors | 3 | 0 | 0 |
 | cap.services | service-rule-closure | service-rule-closure | 1 | 1 | 0 |
 | cap.services | service-visibility | service-visibility, async-service | 1 | 1 | 0 |
 | cap.services | service-page-schema | service-page-schema | 1 | 0 | 0 |
-| cap.services | service-step-fields | service-step-fields | 0 | 1 | 0 |
-| cap.services | service-step-target | service-step-target | 3 | 1 | 0 |
+| cap.services | service-step-fields | service-step-fields | 1 | 1 | 0 |
+| cap.services | service-step-target | service-step-target | 4 | 1 | 0 |
 | cap.services | service-step-shape | service-step-shape | 0 | 1 | 0 |
 | cap.services | service-when-shape | service-when-shape | 3 | 0 | 0 |
 | cap.services | service-when-refs | service-when-refs | 3 | 0 | 0 |
@@ -86,9 +89,6 @@
 | cap.services | service-chain | service-chain, service-merge | 4 | 0 | 0 |
 | cap.services | service-merge | service-merge | 12 | 0 | 0 |
 | cap.services | service-transaction | service-transaction | 3 | 0 | 0 |
-| cap.topics | event-topic-structure | event-topic-structure | 2 | 1 | 0 |
-| cap.topics | topic-service | topic-service | 1 | 1 | 0 |
-| cap.topics | async-service | async-service | 1 | 1 | 0 |
 | data.entities | entity-base-file | entity-base-file | 1 | 1 | 0 |
 | data.entities | entity-base-shape | entity-base-shape | 1 | 0 | 0 |
 | data.entities | entity-base-only | entity-base-only | 0 | 1 | 0 |

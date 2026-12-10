@@ -25,7 +25,7 @@
 | 身份 | `platform.errors.<module>.<CODE>`，全局唯一 |
 | 归属 | 一个模块一个文件；文件 stem = 模块；`owner_module` 必须在 `platform.registry.modules` |
 | 类型 | `errors[].kind: wire | internal` |
-| 传输映射 | `platform.http.errors`：`codes.<module>.<CODE>` 的 `biz_code / status`；`internal_fallback`；`internal_mappings`；operation 的 `errors[].maps_from` |
+| 传输映射 | `platform.http.errors`：`codes.<module>.<CODE>` 的 `biz_code / status`；`wire_mapping_fallback`；`wire_mappings`；operation 的 `errors[].maps_from` |
 | 呈现 | `feature.pages` 的 action step：`show / sources` |
 
 ### 2. 单列表与暴露面
@@ -49,9 +49,9 @@ errors:
 - `kind: internal` 的条目必须写 `log_level/message/used_by`，且禁止 `i18n`。
 - `errors[].used_by` 是 `{ id, count }` 列表，由 `make gen-graph` 扫描 contracts 下所有引用该错误的契约文件头 ID 及次数写回（scenarios 不参与统计）；wire 与 internal 都按直接引用统计，所有条目都必须非空。
 - 带 code 的非 `COMMON_*` wire 条目必须至少被一个 operation 返回；`COMMON_*` 是 HTTP 基线，按 status 注入；前端自产生的无 code wire 错误不参与可达性校验。
-- internal 可以出现在 data/capabilities 的错误来源中（query/table/entity/lifecycle/service），但只能在 HTTP 边界通过 `response.<status>.errors[].maps_from` 或 `error_codes.internal_mappings` 转换为 wire；`errors[].error`、flow/page/scenario 只能引用 wire。
-- `error_codes.internal_mappings` 与 operation 的 `maps_from` 共同保证：同一 internal 错误全局只映射到一个 wire 错误；表约束的 `INFRA_DB_CONSTRAINT_VIOLATED` 由平台映射到 `COMMON_INTERNAL`，不在每个 operation 重复；`error_codes.internal_fallback` 仍必须是 base 模块的 `COMMON_*`。
-- 未声明的内部错误统一走 `error_codes.internal_fallback`（默认 `platform.errors.base.COMMON_INTERNAL`）。
+- internal 可以出现在 data/capabilities 的错误来源中（query/table/entity/lifecycle/service），但只能在 HTTP 边界通过 `response.<status>.errors[].maps_from` 或 `wire_mappings` 转换为 wire；`errors[].error`、flow/page/scenario 只能引用 wire。
+- `wire_mappings` 与 operation 的 `maps_from` 共同保证：同一 internal 错误全局只映射到一个 wire 错误；表约束的 `INFRA_DB_CONSTRAINT_VIOLATED` 由平台映射到 `COMMON_INTERNAL`，不在每个 operation 重复；`wire_mapping_fallback` 仍必须是 base 模块的 `COMMON_*`，且 status 必须被 `error_responses.always` 覆盖。
+- 未声明的内部错误统一走 `wire_mapping_fallback`（默认 `platform.errors.base.COMMON_INTERNAL`）。
 
 ### 3. 文件与模块
 
@@ -75,23 +75,21 @@ contracts/platform/errors/
 
 ```yaml
 # contracts/platform/protocol/http/errors.yaml
-error_codes:
-  ranges:
-    base:
-      - { min: 1000, max: 1999 }
-    common:
-      - { min: 7000, max: 9999 }
-    account:
-      - { min: 2000, max: 5999 }
-  mapping_rules: [ { status: 400, when: "..." }, ... ]
-  codes:
-    platform.errors.base.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
-  internal_fallback: platform.errors.base.COMMON_INTERNAL
+code_mapping_rules:
+  "400": { when: "...", response: BadRequest }
+  # ...
+code_biz_ranges:
+  base: { min: 1000, max: 1999 }
+  common: { min: 7000, max: 9999 }
+  account: { min: 2000, max: 5999 }
+codes:
+  platform.errors.base.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
+wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 ```
 
 - `success_code` 复用 `envelope.success_code`，不重复定义。
 - `platform.errors` 只描述错误身份与暴露面；`biz_code/status` 是 HTTP 传输事实，由 protocol 拥有。
-- checker 对账：带 code 的 wire 条目必须在 `error_codes.codes` 中，biz_code 落在所属模块区间且全局唯一，status 必须出现在 `mapping_rules`；前端自产生的 wire 错误可以没有 code；`codes` 不得引用 internal 或未登记的 wire；每个 `ranges` 模块至少有一个带 code 的 wire 错误。
+- checker 对账：带 code 的 wire 条目必须在 `codes` 中，biz_code 落在所属模块区间且全局唯一，status 必须出现在 `code_mapping_rules`；前端自产生的 wire 错误可以没有 code；`codes` 不得引用 internal 或未登记的 wire；每个 `code_biz_ranges` 模块至少有一个带 code 的 wire 错误。
 
 ### 5. 呈现不在错误目录
 
@@ -99,9 +97,9 @@ error_codes:
 
 ### 6. 运行时
 
-- 生成 Go catalog：`Catalog[code] = {Class, BizCode, Status, I18n, Message, LogLevel}`；`BizCode/Status` 由 protocol 映射 join，`Message` 取 i18n 默认 locale；另生成 `InternalMappings[internal] = wire`。
+- 生成 Go catalog：`Catalog[code] = {Class, BizCode, Status, I18n, Message, LogLevel}`；`BizCode/Status` 由 protocol 映射 join，`Message` 取 i18n 默认 locale；另生成 `WireMappings[internal] = wire`。
 - 生成 Web map：`biz_code → { code, i18n, message }`；无 code 的前端 wire 错误只进入 code map，`i18n` 是全路径 key。
-- HTTP writer 只接受错误 code：wire 错误直接取 `status/biz_code/message`；internal 错误按 `InternalMappings` 输出并记录内部 code + cause，未登记的 internal 走 `internal_fallback`；未知错误走 fallback。
+- HTTP writer 只接受错误 code：wire 错误直接取 `status/biz_code/message`；internal 错误按 `WireMappings` 输出并记录内部 code + cause，未登记的 internal 走 `wire_mapping_fallback`；未知错误走 fallback。
 - `Problem` 不再由调用方同时提供 `Code / Status / Message`。
 
 ## 后果

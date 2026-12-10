@@ -128,8 +128,8 @@ var ErrorCatalog = map[string]ErrorCode{
 	InfraDbUnavailable:               {Class: ClassInternal, Message: "Database is unavailable", LogLevel: "error"},
 }
 
-// InternalMappings 是 internal 错误在 HTTP 边界的转换表；未登记的 internal 走 CommonInternal。
-var InternalMappings = map[string]string{
+// WireMappings 是 internal 错误在 HTTP 边界的转换表；未登记的 internal 走 CommonInternal。
+var WireMappings = map[string]string{
 	InfraDbConstraintViolated: CommonInternal,
 	InfraDbNotConfigured:      CommonUnavailable,
 	InfraDbUnavailable:        CommonUnavailable,

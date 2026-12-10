@@ -70,7 +70,7 @@ func Build(root string) (map[string][]byte, error) {
 			fileOwnerByID[id], _ = doc["owner_client"].(string)
 			fileVersionByID[id] = mount.APIVersion
 			fileStabilityByID[id], _ = doc["stability"].(string)
-			if err := openapispec.NormalizeHTTPDocument(doc, httpTypeResolver(customTypeIdx), false, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ErrorCodes.Responses}); err != nil {
+			if err := openapispec.NormalizeHTTPDocument(doc, httpTypeResolver(customTypeIdx), false, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames()}); err != nil {
 				return nil, fmt.Errorf("%s: %w", file, err)
 			}
 			byID[id] = doc
@@ -105,7 +105,7 @@ func Build(root string) (map[string][]byte, error) {
 	for name := range typeIdx {
 		knownTypes[name] = true
 	}
-	eventIdx, err := loadEventPayloads(root, customTypeIdx, enumIdx, knownTypes)
+	eventIdx, err := loadQueueEventPayloads(root, customTypeIdx, enumIdx, knownTypes)
 	if err != nil {
 		return nil, err
 	}
@@ -776,19 +776,19 @@ func loadServiceTypes(root string, customTypes map[string]contractspec.CustomVal
 	return out, nil
 }
 
-// loadEventPayloads 把 cap.topics 的 payload 投影成 OpenAPI components。
-// 组件名：Event<TopicName>。
-func loadEventPayloads(root string, customTypes map[string]contractspec.CustomValueType, enums map[string][]any, known map[string]bool) (map[string]map[string]any, error) {
+// loadQueueEventPayloads 把 cap.queues 中 kind=event 队列的 payload 投影成 OpenAPI components。
+// 组件名：Event<QueueName>；command 队列不属于 HTTP 接口面，不投影。
+func loadQueueEventPayloads(root string, customTypes map[string]contractspec.CustomValueType, enums map[string][]any, known map[string]bool) (map[string]map[string]any, error) {
 	shared, err := contractspec.LoadSharedTypes(filepath.Join(root, "contracts/_meta"))
 	if err != nil {
 		return nil, err
 	}
 	kinds := shared.Schemas
-	// 只含部分契约的夹具/派生项目可能没有 topics 类型；没有模板就没有事件组件。
-	if _, err := os.Stat(filepath.Join(root, "contracts/_meta/cap.topics.yaml")); os.IsNotExist(err) {
+	// 只含部分契约的夹具/派生项目可能没有 queues 类型；没有模板就没有事件组件。
+	if _, err := os.Stat(filepath.Join(root, "contracts/_meta/cap.queues.yaml")); os.IsNotExist(err) {
 		return map[string]map[string]any{}, nil
 	}
-	schema, _, err := contractspec.LoadSchemaByType(root, "cap.topics")
+	schema, _, err := contractspec.LoadSchemaByType(root, "cap.queues")
 	if err != nil {
 		return nil, err
 	}
@@ -801,14 +801,17 @@ func loadEventPayloads(root string, customTypes map[string]contractspec.CustomVa
 		return nil, err
 	}
 	out := map[string]map[string]any{}
-	for _, raw := range asList(doc["topics"]) {
-		topic := asMap(raw)
-		if topic == nil {
+	for _, raw := range asList(doc["queues"]) {
+		queue := asMap(raw)
+		if queue == nil {
 			continue
 		}
-		name, _ := topic["id"].(string)
-		publish := asMap(topic["publish"])
-		payload := eventPayloadSchema(publish["payload"])
+		kind, _ := queue["kind"].(string)
+		if kind != "event" {
+			continue
+		}
+		name, _ := queue["id"].(string)
+		payload := eventPayloadSchema(queue["payload"])
 		if name == "" || payload == nil {
 			continue
 		}
@@ -818,9 +821,9 @@ func loadEventPayloads(root string, customTypes map[string]contractspec.CustomVa
 		}
 		schema, err := renderSchemaNode(payload, customTypes, enums, known, kinds)
 		if err != nil {
-			return nil, fmt.Errorf("event %s: %w", name, err)
+			return nil, fmt.Errorf("queue %s: %w", name, err)
 		}
-		if summary, _ := topic["summary"].(string); summary != "" {
+		if summary, _ := queue["summary"].(string); summary != "" {
 			schema["description"] = summary
 		}
 		out[component] = schema
@@ -828,8 +831,8 @@ func loadEventPayloads(root string, customTypes map[string]contractspec.CustomVa
 	return out, nil
 }
 
-// eventPayloadSchema 把 topic payload 字段列表归一化为 object schema。
-// dispatch payload 是字段列表，不走 HTTP 组件投影。
+// eventPayloadSchema 把 event payload 字段列表归一化为 object schema。
+// command payload 是字段列表，不走 HTTP 组件投影。
 func eventPayloadSchema(raw any) map[string]any {
 	if node, ok := raw.(map[string]any); ok {
 		return node

@@ -1,6 +1,6 @@
 # web-seed 架构设计与实施方案
 
-> **版本** v3.4 · **状态** P0/P1 完成；契约层已重构为五组（capabilities 内含 services/lifecycles/topics/crons/dispatches/protocols，flows 在 features，验收场景独立为 scenarios）；P2 进行中 · **更新** 2026-11-26
+> **版本** v3.4 · **状态** P0/P1 完成；契约层已重构为五组（capabilities 内含 services/lifecycles/queues/crons/protocols，flows 在 features，验收场景独立为 scenarios）；P2 进行中 · **更新** 2026-12-10
 > **已定决策**：目录形态 `1A`（`apps/api` + `apps/web`）· UI `2A`（Tailwind + shadcn-vue）· 能力档 `3C`（全家桶，默认关闭）
 >
 > 本文是模板种子工程自身的架构设计与实施计划，不是派生项目的业务文档。
@@ -106,7 +106,7 @@
 - [ ] `platform/errors/*.yaml` + `platform/security/permissions.yaml` → 两端常量
 - [ ] `platform/runtime/env.json` → `.env.example`（`gen-env.sh`）
 - [x] `_meta/_styles.yaml` → CSS variables / design-system.json / 样式指南 / 预览（`make gen-styles`）
-- [ ] `capabilities/{lifecycles,topics,crons,dispatches}` + `features/flows/**` → 生命周期常量 / 状态常量 + 断言 + 测试骨架
+- [ ] `capabilities/{lifecycles,queues,crons}` + `features/flows/**` → 生命周期常量 / 状态常量 + 断言 + 测试骨架
 - [ ] `features/**` → 路由表 + 页面骨架 + 类型
 - [ ] 结构化依赖 → 按需生成 graph；`lineage.md` → `docs/contracts/generated/lineage.md`
 - [x] `make gen` 幂等：连续两次生成结果一致
@@ -215,7 +215,7 @@
 | 组 | 职责 | 真相源 |
 |---|---|---|
 | `data/` | 物理表（含 `_base` 基类）、逻辑实体、查询、存储约束、冗余关系、逻辑外键、迁移规则（不感知业务） | `data/tables/*.yaml`（migrations 由此生成）+ `data/storage.yaml` |
-| `capabilities/` | 能力层：`services` 服务、`topics/crons/dispatches` 异步事件与任务、`protocols` 协议绑定 | `capabilities/**` |
+| `capabilities/` | 能力层：`services` 服务、`lifecycles` 状态机、`queues/crons` 消息与周期任务、`protocols` 协议绑定 | `capabilities/**` |
 | `features/` | 功能定义：路由、页面（info/ui/datas/actions）、流程（pipelines/operations/rules/steps） | `features/**` |
 | `scenarios/` | 验收证据：query、HTTP 协议、页面动作三层场景 | `scenarios/**` |
 | `platform/` | 横切：环境、版本、错误、枚举、HTTP 约定、质量、配置、架构、设计、观测、埋点、安全 | `platform/**` |
@@ -232,9 +232,9 @@ capabilities/protocols/http/*.yaml + platform/protocol/http/openapi.yaml#compone
 platform/errors/*.yaml + platform/protocol/http/errors.yaml#codes + platform/i18n/*.yaml ──> gen-errors ──> Go catalog / Web map / docs/contracts/generated/errors.md
 
 capabilities/services/*.yaml ──> (P2) Go interface / usecase / handler
-capabilities/topics.yaml ──> (P2) topic 常量 / payload 类型 / worker 注册表
+capabilities/queues.yaml ──> (P2) 队列常量 / payload 类型 / worker 注册表
 data/queries/*.yaml ──> (P2) queries/*.sql ──> sqlc
-capabilities/{lifecycles,topics,crons,dispatches} + features/flows/** ──> (P2) 生命周期 / 流程 / 常量 / 测试骨架；invariant.assert 与 policy.decision.when 已由 rulesdsl 执行
+capabilities/{lifecycles,queues,crons} + features/flows/** ──> (P2) 生命周期 / 流程 / 常量 / 测试骨架；invariant.assert 与 policy.decision.when 已由 rulesdsl 执行
 features/routes.yaml + features/pages/*.yaml ──> (P2) 前端路由/页面骨架（暂不生成 apps 代码）
 features/flows/*.yaml invariant.assert 与 policy.decision.when ──> rulesdsl（checker 解析 + 测试执行）
 scenarios/{tables,protocols/http,pages}/*.yaml ──> gen-scenarios ──> build/contracts/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}（三层验收 runner 输入）
@@ -255,8 +255,8 @@ platform/** ──> (P2) 配置校验 / 常量 / CSS 变量
 - **唯一顺序**：`feature → capabilities → data`（单向链，无反向）
 - **锚点只在上游写**：`feature --capability--> capabilities`，`capabilities --implemented_by--> capabilities`，
   `capabilities --persists_via--> data`
-- **capabilities 内部按业务主体组织**：`services` 的 steps 引用 `feature.flows` / `cap.lifecycles` / `cap.topics` / `cap.dispatches`；`implemented_by` / `emitted_by` 是反向锚点，不重复声明
-- 图校验禁止任何 `cap.*` → `business.*`（business 层已移除）；`services → lifecycles/rules/topics/dispatches` 是允许的同组边
+- **capabilities 内部按业务主体组织**：`services` 的 steps 引用 `feature.flows` / `cap.lifecycles` / `cap.queues`；`implemented_by` / `emitted_by` 是反向锚点，不重复声明
+- 图校验禁止任何 `cap.*` → `business.*`（business 层已移除）；`services → lifecycles/rules/queues` 是允许的同组边
 - 影响面：`make contract-impact id=<id>`
 
 **引用必须写在结构化字段里**（`ref` / `refs` / `capability` / `use` / `emits` / `page` / `route` / `x-*`）。
@@ -280,7 +280,7 @@ web-seed/
 │   ├── index.yaml                    #   契约地图（AI 入口）
 │   ├── project.yaml                  #   项目元信息（derive 输入）
 │   ├── data/                         #   tables(_base) / entities / queries / storage
-│   ├── capabilities/                 #   services / lifecycles / topics / crons / dispatches / protocols
+│   ├── capabilities/                 #   services / lifecycles / queues / crons / protocols
 │   ├── features/                     #   routes / pages / flows
 │   ├── scenarios/                    #   tables / protocols / pages
 │   └── platform/                     #   环境/版本/错误/枚举/HTTP/质量/配置/架构/设计/观测/埋点/安全
@@ -400,7 +400,7 @@ apps:
 
 - HTTP 层统一信封：成功 `{code: 0, msg: "ok", data: <resource>}`，错误 `{code: <biz_code>, msg, data: null}`；HTTP status 保留 4xx/5xx
 - `code` 取 `platform/protocol/http/errors.yaml#codes` 的整数 `biz_code`；成功码固定 0
-- HTTP writer 只接受错误 code；wire 错误直接取 `status/biz_code/message`，internal 错误按协议转换表（`maps_from` / `internal_mappings`）输出并记录内部 code + cause；表约束产生的 `INFRA_DB_CONSTRAINT_VIOLATED` 由平台映射到 `COMMON_INTERNAL`
+- HTTP writer 只接受错误 code；wire 错误直接取 `status/biz_code/message`，internal 错误按协议转换表（`maps_from` / `wire_mappings`）输出并记录内部 code + cause；表约束产生的 `INFRA_DB_CONSTRAINT_VIOLATED` 由平台映射到 `COMMON_INTERNAL`
 - 认证使用 JWT：access/refresh 都通过响应体下发，客户端用 `Authorization: Bearer` 携带 access token；服务端不保存认证状态；token 表只存 JWT 哈希用于吊销/轮换/审计
 - 浏览器 JWT 存储：access JWT 只放内存；refresh JWT 放 `localStorage["web-seed.auth.refresh"]`（明确取舍，靠 CSP 降低 XSS）；登出时清空两者
 - 移动端 JWT 存储：refresh JWT 放 Keychain/Keystore；access JWT 只放内存
@@ -424,7 +424,7 @@ apps:
 
 | 项 | 约定 |
 |---|---|
-| 请求 ID | 服务端收到请求时生成，贯穿日志与下游调用；契约只声明 `request_id.echo: false`，不进入请求/响应头注册表，不回传客户端 |
+| 请求 ID | 服务端收到请求时生成，贯穿日志与下游调用；契约在 `headers.request` 注册 `X-Request-Id`（source=server、cors=false），不进入响应头与 CORS，不回传客户端 |
 | 超时 | server read/write、handler context、外部调用三层各有默认值 |
 | 体积 | 请求体上限可配，超限返回 413 |
 | 幂等 | 由 API 内部按业务语义决定，不使用客户端幂等键 |
@@ -530,7 +530,7 @@ self:     doctor（模板自身健康）
 |---|---|
 | 0001 | 采用 ADR 记录架构决策（含 Rejected alternatives） |
 | 0002 | **契约层为唯一真相源**：migrations / queries / 类型 / 路由均由契约生成 |
-| 0003 | 四组契约模型：`data / capabilities / features / platform`（capabilities 内含 services/lifecycles/topics/crons/dispatches/protocols） |
+| 0003 | 四组契约模型：`data / capabilities / features / platform`（capabilities 内含 services/lifecycles/queues/crons/protocols） |
 | 0004 | 锚点机制：全局 ID + 结构化引用 + 分层约束 + 图校验 |
 | 0005 | 模块化单体 + 多应用装配层 + 每应用契约组合 |
 | 0006 | copy-on-derive，不承诺上游同步 |

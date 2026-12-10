@@ -33,13 +33,13 @@ func TestContractShapeV10Fields(t *testing.T) {
 		return ok
 	}
 
-	topicsDoc := load("cap.topics")
-	topicFields := field(topicsDoc.Fields, "topics")
-	if has(topicFields.ItemFields, "version") {
-		t.Fatal("cap.topics.topics must not declare version")
+	queuesDoc := load("cap.queues")
+	queuesFields := field(queuesDoc.Fields, "queues")
+	if has(queuesFields.ItemFields, "version") {
+		t.Fatal("cap.queues.queues must not declare version")
 	}
-	if has(topicFields.ItemFields, "owner_module") {
-		t.Fatal("cap.topics.topics must not declare owner_module")
+	if has(queuesFields.ItemFields, "owner_module") {
+		t.Fatal("cap.queues.queues must not declare owner_module")
 	}
 
 	services := load("cap.services")

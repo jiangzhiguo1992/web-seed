@@ -43,7 +43,7 @@ func TestSyncItemFieldBlockPreservesBlankSeparator(t *testing.T) {
 func TestSyncItemFieldPreservesBlockListStyle(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "x.yaml")
-	src := `dispatches:
+	src := `queues:
   - id: d1
     service: cap.services.x.services.notify
     emitted_by:
@@ -53,7 +53,7 @@ func TestSyncItemFieldPreservesBlockListStyle(t *testing.T) {
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := syncItemField(path, "dispatches", "id", "d1", "emitted_by", []string{"cap.services.x.steps.a"})
+	changed, err := syncItemField(path, "queues", "id", "d1", "emitted_by", []string{"cap.services.x.steps.a"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +61,7 @@ func TestSyncItemFieldPreservesBlockListStyle(t *testing.T) {
 		t.Fatal("unchanged emitted_by must not rewrite the file")
 	}
 
-	changed, err = syncItemField(path, "dispatches", "id", "d1", "emitted_by", []string{"cap.services.x.steps.a", "cap.services.x.steps.b"})
+	changed, err = syncItemField(path, "queues", "id", "d1", "emitted_by", []string{"cap.services.x.steps.a", "cap.services.x.steps.b"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,6 +78,46 @@ func TestSyncItemFieldPreservesBlockListStyle(t *testing.T) {
 	}
 	if strings.Contains(text, "emitted_by: [") {
 		t.Fatalf("emitted_by must not collapse to flow style:\n%s", text)
+	}
+}
+
+func TestSyncItemFieldInsertsEmittedByAfterPayload(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "x.yaml")
+	src := `queues:
+  - id: q1
+    summary: "x"
+    payload:
+      - { id: value, type: _types.basics.integer, required: true, description: "x" }
+    consumers:
+      - { id: consume, summary: "x", service: cap.services.x.services.consume }
+`
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := syncItemField(path, "queues", "id", "q1", "emitted_by", []string{"cap.services.x.steps.emit"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !changed {
+		t.Fatal("missing emitted_by must be inserted")
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(got)
+	payloadAt := strings.Index(text, "    payload:")
+	emittedAt := strings.Index(text, "    emitted_by:")
+	consumersAt := strings.Index(text, "    consumers:")
+	if payloadAt < 0 || emittedAt < 0 || consumersAt < 0 {
+		t.Fatalf("fields missing after insert:\n%s", text)
+	}
+	if !(payloadAt < emittedAt && emittedAt < consumersAt) {
+		t.Fatalf("emitted_by must be inserted between payload and consumers:\n%s", text)
+	}
+	if !strings.Contains(text, "    emitted_by:\n      - cap.services.x.steps.emit") {
+		t.Fatalf("emitted_by must stay block style:\n%s", text)
 	}
 }
 

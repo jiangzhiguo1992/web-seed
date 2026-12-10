@@ -207,22 +207,20 @@ summary: string, required
 schema_version: integer.32, required, const 1
 stability: string, required, enum [draft, stable, deprecated]
 do_not: set<string>, required, unique
-ranges: map<list<object>>, required, key_patterns ^[a-z][a-z0-9_]*$
+code_mapping_rules: map<object>, required, key_patterns ^[1-5][0-9]{2}$
+  item_fields:
+    when: string, required
+    response: string, required, pattern ^[A-Z][A-Za-z0-9]*$
+code_biz_ranges: map<object>, required, key_patterns ^[a-z][a-z0-9_]*$
   item_fields:
     min: integer.32, required, min 1, max 9999
     max: integer.32, required, min 1, max 9999
-mapping_rules: list<object>, required
-  item_fields:
-    status: integer.32, required, min 100, max 599
-    when: string, required
 codes: map<object>, required, key_patterns ^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$
   item_fields:
     biz_code: integer.32, required, min 1, max 9999
     status: integer.32, required, min 100, max 599
-internal_fallback: string, required, pattern ^platform\.errors\.base\.COMMON_[A-Z][A-Z0-9_]*$
-internal_mappings: map<list<string>>, required, key_patterns ^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$
-responses: map<string>, required, key_patterns ^[1-5][0-9]{2}$
-  # 值 = OpenAPI 组件名，必须匹配 ^[A-Z][A-Za-z0-9]*$
+wire_mapping_fallback: string, required, pattern ^platform\.errors\.base\.COMMON_[A-Z][A-Z0-9_]*$
+wire_mappings: map<list<string>>, required, key_patterns ^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$
 ```
 
 **实例骨架**
@@ -235,53 +233,33 @@ stability: draft
 do_not:
   - "错误身份与语义只在 platform/errors 定义；本文件只做传输映射"
   - "internal 错误不得直接作为 HTTP error 返回"
-ranges:
-  base:
-    - { min: 1000, max: 1999 }
-  common:
-    - { min: 7000, max: 7999 }
-    - { min: 8000, max: 8999 }
-    - { min: 9000, max: 9999 }
-  account:
-    - { min: 2000, max: 5999 }
-mapping_rules:
-  - { status: 400, when: "请求体/参数校验失败" }
+code_mapping_rules:
+  "400": { when: "请求体/参数校验失败", response: BadRequest }
   # ... 原样迁移 14 条
+code_biz_ranges:
+  base: { min: 1000, max: 1999 }
+  common: { min: 7000, max: 9999 }
+  account: { min: 2000, max: 5999 }
 codes:
   platform.errors.base.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
   # ... 原样迁移全部 code
-internal_fallback: platform.errors.base.COMMON_INTERNAL
-internal_mappings:
+wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+wire_mappings:
   platform.errors.base.COMMON_INTERNAL:
     - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
   platform.errors.base.COMMON_UNAVAILABLE:
     - platform.errors.system.INFRA_DB_NOT_CONFIGURED
     - platform.errors.system.INFRA_DB_UNAVAILABLE
-responses:
-  "400": BadRequest
-  "401": Unauthorized
-  "403": Forbidden
-  "404": NotFound
-  "405": MethodNotAllowed
-  "409": Conflict
-  "410": Gone
-  "413": PayloadTooLarge
-  "415": UnsupportedMediaType
-  "422": UnprocessableEntity
-  "423": Locked
-  "429": TooManyRequests
-  "500": Internal
-  "503": ServiceUnavailable
 ```
 
 **rules**
 
-- `http-error-codes`（现有）：区间递增且高于 `success_code`；`mapping_rules.status` 唯一且在 100-599；`codes` 的 key 必须是 wire 且带 code 映射；`biz_code` 全局唯一、落在模块区间；`internal_fallback` 是 base `COMMON_*`；`internal_mappings` 的 key 是 `always` 覆盖的基线 wire，每个 internal 全局只出现一次。
-- `http-response-components`（替代 `http-default-errors`）：`responses` 的 key 集合必须精确等于 `mapping_rules[].status` 集合；每个状态恰好一个组件；每个 value 必须在 `openapi.components.responses` 中存在；每个组件必须被恰好一个状态引用；429/503 组件必须声明 `Retry-After`。
+- `http-error-codes`（现有）：`code_biz_ranges` 的区间高于 `success_code` 且全局互不重叠；`code_mapping_rules` 的 key 是 100-599 的 HTTP 状态；`codes` 的 key 必须是 wire 且带 code 映射；`biz_code` 全局唯一、落在模块区间；`status` 必须在 `code_mapping_rules` 中；`wire_mapping_fallback` 是 base `COMMON_*` 且 status 是 `always` 基线；`wire_mappings` 的 key 是 `always` 覆盖的基线 wire，每个 internal 全局只出现一次。
+- `http-response-components`（替代 `http-default-errors`）：`code_mapping_rules` 不得为空；每个 `response` 必须在 `openapi.components.responses` 中存在；每个组件必须被恰好一个状态引用；429/503 组件必须声明 `Retry-After`。
 
 **删除/搬迁**
 
-- `spec/validate.go` 的 `defaultResponseNames` 删除；`normalize.go`、`openapibuild`、`check/http.go` 改读 `errors.responses`。
+- `spec/validate.go` 的 `defaultResponseNames` 删除；`normalize.go`、`openapibuild`、`check/http.go` 改读 `code_mapping_rules.response`。
 - `platform.errors._meta` 的 `error-code-mapping` 规则文本改为引用 `platform.http.errors`。
 
 ---
@@ -301,7 +279,7 @@ do_not: set<string>, required, unique
 request: list<object>, required, unique_key name
   item_fields:
     name: string, required, pattern ^[A-Za-z0-9_-]+$
-    source: string, required, enum [client, proxy, auth, body]
+    source: string, required, enum [client, proxy, auth, body, server]
     cors: boolean, required
     description: string, required
 response: list<object>, required, unique_key name
@@ -312,11 +290,6 @@ response: list<object>, required, unique_key name
     description: string, required
 transport: list<string>, required, unique, min_items 1
 forbidden: list<string>, required, unique, min_items 1
-request_id: object, required
-  source: string, required, const server
-  header: string, required, pattern ^[A-Za-z0-9_-]+$
-  echo: boolean, required
-  log_field: string, required, const request_id
 ```
 
 **实例骨架**
@@ -330,6 +303,7 @@ do_not:
   - "传输层头由 HTTP server/proxy 生成，不写进 request/response"
   - "认证只使用 Authorization: Bearer；禁止 Cookie/Set-Cookie"
 request:
+  - { name: X-Request-Id, source: server, cors: false, description: "服务端生成，仅写入日志 request_id；忽略客户端值，不回写响应头" }
   - { name: Authorization, source: auth, cors: true, description: "Bearer JWT；request.headers 中用 auth: Bearer 标记" }
   - { name: Content-Type, source: body, cors: true, description: "有 body 时必填；值必须等于 body.kind 对应的媒体类型" }
   - { name: Accept, source: client, cors: true, description: "可选；声明期望的响应媒体类型" }
@@ -365,16 +339,11 @@ forbidden:
   - X-Forwarded-Host
   - X-Forwarded-Proto
   - X-Real-IP
-request_id:
-  source: server
-  header: X-Request-Id
-  echo: false
-  log_field: request_id
 ```
 
 **rules**
 
-- `http-headers`：注册表 direction/source 合法；`transport`/`forbidden` 不与注册表重叠；`cap.protocols.http` 用到的每个头必须在对应方向注册（`Content-Type` 例外，由 body 派生）；`Authorization` 只能 `auth: Bearer` 且请求中只出现一次；`Content-Type` 不得作为 header 参数/响应头出现；`Retry-After` 仅 429/503；`Location` 仅 201；`Deprecation`/`Sunset` 仅 deprecated；`X-Request-Id` 在 `echo: false` 时不得出现在注册表/CORS，在 `echo: true` 时必须出现在 response 与 CORS exposed。
+- `http-headers`：注册表 direction/source 合法；`transport`/`forbidden` 不与注册表重叠；`cap.protocols.http` 用到的每个头必须在对应方向注册（`Content-Type` 例外，由 body 派生）；`Authorization` 只能 `auth: Bearer` 且请求中只出现一次；`Content-Type` 或 `X-Request-Id` 不得作为 header 参数/响应头出现；`Retry-After` 仅 429/503；`Location` 仅 201；`Deprecation`/`Sunset` 仅 deprecated；`X-Request-Id` 必须以 source=server、cors=false 注册在 request 中，且不得出现在 response 或 CORS allowed/exposed。
 - `http-retry-after`（现有）：429/503 的 platform response 必须声明 `Retry-After`；operation 不得声明缺少它的 429/503。
 - `cors-policy`（在 security）：`allowed_headers`/`exposed_headers` 必须是本注册表的子集。
 
@@ -382,7 +351,7 @@ request_id:
 
 - 原 `headers.request[].required` 删除（全局 required 无意义；operation 自己声明）。
 - `transport_headers` 改名 `transport`。
-- `X-Request-Id` 从 CORS allowed/exposed 移除（见 §7 决策）。
+- `X-Request-Id` 从 CORS allowed/exposed 移除，作为 request 头注册（见 §7 决策）。
 
 ---
 
@@ -813,7 +782,7 @@ components:
 | 平台契约 | → `cap.protocols.http` | `cap.protocols.http` → 平台契约 |
 |---|---|---|
 | `wire` | 状态码、媒体类型、分页参数与响应形状 | 每个 body.kind 必须在 `body_types`；每个 status 必须在 `status_codes`；每个分页返回必须是 `Page` |
-| `errors` | 每个非 2xx 的 status 必须有 `responses` 映射；每个 error 必须有 code 映射 | 每个 `responses` 组件必须被某个 status 使用；每个 `codes` key 必须是 wire 错误；`maps_from` 必须是 internal |
+| `errors` | 每个非 2xx 的 status 必须有 `code_mapping_rules.response` 映射；每个 error 必须有 code 映射 | 每个 `response` 组件必须被某个 status 使用；每个 `codes` key 必须是 wire 错误；`maps_from` 必须是 internal |
 | `headers` | 每个 operation header 必须注册；429/503 必须 `Retry-After`；201 才能 `Location`；deprecated 才能 `Deprecation/Sunset` | 注册表不得出现未使用的传输层头；CORS 列表必须是注册表子集 |
 | `middleware` | 有权限的 service 必须 `Authorization`；auth-injected 参数不得来自 HTTP 参数；限流 binding 必须有 middleware | 每个 `injected_params` 必须被某个 service 使用；`rate_limit.error` 必须被 access 引用 |
 | `security` | CORS allowed/exposed 必须是 header 注册表子集；HTTPS 环境集合必须等于 environments | HSTS 必须出现在安全头；`text/html` 不得出现在 `body_types` |
@@ -830,15 +799,15 @@ components:
 | 文件 | 动作 |
 |---|---|
 | `internal/spec/policy.go` | 拆成 `LoadHTTPWire/Errors/Headers/Middleware/Security/Routing/Versioning/OpenAPI`，组合 `HTTPPolicy`；删除单文件路径 |
-| `internal/spec/validate.go` | 删除 `DefaultResponseName`/`defaultResponseNames`；调用方改读 `errors.responses` |
-| `internal/spec/normalize.go` | 非 2xx 的 `$ref` 名称改由 `errors.responses` 提供；错误文案路径更新 |
+| `internal/spec/validate.go` | 删除 `DefaultResponseName`/`defaultResponseNames`；调用方改读 `code_mapping_rules.response` |
+| `internal/spec/normalize.go` | 非 2xx 的 `$ref` 名称改由 `code_mapping_rules.response` 提供；错误文案路径更新 |
 | `internal/openapibuild/openapi.go` | components 读 `openapi.yaml`；基线响应读 `errors.yaml`；认证方案读 `middleware.yaml` |
 | `internal/graph/anchors.go` | `errorCodeSet` 读 `http/errors.yaml` |
 | `check/platform.go` | `platformSingletonTypes` 换 8 个新类型 |
 | `check/http.go` | 改用 policy 子结构；`isAuthInjectedParam` 改读 `auth.injected_params`；所有路径文案更新 |
 | `check/http_conventions.go` | 拆成 `http_wire.go` / `http_headers.go` / `http_security.go` / `http_middleware.go` / `http_routing.go` / `http_openapi.go` |
 | `check/versioning.go` | 新路径 + `supported` 双向校验 |
-| `check/errors.go` | 新错误映射路径 + `responses` 双射 |
+| `check/errors.go` | 新错误映射路径 + `code_mapping_rules.response` 双射 |
 | `check/access.go` | 删除 `rate_limit_defaults` 校验；改读 `middleware.rate_limit` |
 | `scripts/cmd/gen_http_routes` | 新增：HTTP 契约 + access → `docs/contracts/generated/http-routes.md` |
 | `Makefile` | 新增 `gen-http-routes` / `gen-http-routes-check`，接入 `gen-check-core` |
@@ -895,13 +864,13 @@ components:
 - header 注册表全局 `required`
 - 源契约 `head`/`options` 声明（`_meta/cap.protocols.http.yaml` 的 `head`/`options` 字段）
 - `versioning.client_requirements`
-- `X-Request-Id` 的 CORS allowed/exposed（`echo: false`）
+- `X-Request-Id` 的 CORS allowed/exposed（以 request 头注册，不回写）
 
 ---
 
 ## 7. 两个已定假设
 
-1. **`X-Request-Id` 不回写**：按最小改动，保留运行时“服务端生成、只进日志”的行为；契约声明 `request_id.echo: false`，从 CORS 的 allowed/exposed 移除。若未来要回写，改 `echo: true` 并补 1 行 runtime + 测试。
+1. **`X-Request-Id` 不回写**：按最小改动，保留运行时“服务端生成、只进日志”的行为；契约把 `X-Request-Id` 作为 request 头注册（`source: server`、`cors: false`），并从 CORS 的 allowed/exposed 移除。若未来要回写，需同步改契约、runtime 与测试。
 2. **本次违反 playbook 的“5 个契约文件”上限**：这是原子迁移（8 新 + 2 删 + checker/generator 同步），拆 PR 会产生不可编译的中间态。实施时在 PR 描述里显式记录该例外。
 
 ---

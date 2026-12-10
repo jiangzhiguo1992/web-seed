@@ -11,6 +11,7 @@ import (
 
 func defaultRequestHeaders() []any {
 	return []any{
+		map[string]any{"name": "X-Request-Id", "source": "server", "cors": false, "description": "x"},
 		map[string]any{"name": "Authorization", "source": "auth", "cors": true, "description": "x"},
 		map[string]any{"name": "Content-Type", "source": "body", "cors": true, "description": "x"},
 		map[string]any{"name": "Accept", "source": "client", "cors": true, "description": "x"},
@@ -39,16 +40,21 @@ func defaultChain() []any {
 	return out
 }
 
-func defaultResponses() map[string]any {
-	return map[string]any{
+func defaultCodeMappingRules() map[string]any {
+	names := map[string]string{
 		"400": "BadRequest", "401": "Unauthorized", "403": "Forbidden", "404": "NotFound",
 		"405": "MethodNotAllowed", "409": "Conflict", "410": "Gone", "413": "PayloadTooLarge",
 		"415": "UnsupportedMediaType", "422": "UnprocessableEntity", "423": "Locked",
 		"429": "TooManyRequests", "500": "Internal", "503": "ServiceUnavailable",
 	}
+	out := map[string]any{}
+	for status, response := range names {
+		out[status] = map[string]any{"when": "x", "response": response}
+	}
+	return out
 }
 
-// WriteHTTPPolicy 把旧式合并 fixture 拆分写入新的 platform HTTP 契约文件。
+// WriteHTTPPolicy 把合并式 fixture 拆分写入新的 platform HTTP 契约文件。
 // write 收到相对仓库根的路径与文件内容；测试用 writeCapFile/writeFixture 落盘。
 func WriteHTTPPolicy(legacy string, write func(rel, body string)) {
 	var doc map[string]any
@@ -71,13 +77,11 @@ func WriteHTTPPolicy(legacy string, write func(rel, body string)) {
 			}
 		}
 	}
-	if _, ok := errorsDoc["internal_fallback"]; !ok && hasErrorCodes {
-		errorsDoc["internal_fallback"] = "platform.errors.base.COMMON_INTERNAL"
+	if _, ok := errorsDoc["wire_mapping_fallback"]; !ok && hasErrorCodes {
+		errorsDoc["wire_mapping_fallback"] = "platform.errors.base.COMMON_INTERNAL"
 	}
-	if value, ok := doc["responses"]; ok {
-		errorsDoc["responses"] = value
-	} else if _, ok := errorsDoc["responses"]; !ok {
-		errorsDoc["responses"] = defaultResponses()
+	if _, ok := errorsDoc["code_mapping_rules"]; !ok {
+		errorsDoc["code_mapping_rules"] = defaultCodeMappingRules()
 	}
 	if hasErrorCodes {
 		envelope, _ := wire["envelope"].(map[string]any)
@@ -144,9 +148,6 @@ func WriteHTTPPolicy(legacy string, write func(rel, body string)) {
 			}
 		}
 	}
-	if value, ok := doc["request_id"]; ok {
-		headers["request_id"] = value
-	}
 	if _, ok := headers["request"]; !ok || headers["request"] == nil {
 		headers["request"] = defaultRequestHeaders()
 	}
@@ -158,9 +159,6 @@ func WriteHTTPPolicy(legacy string, write func(rel, body string)) {
 	}
 	if _, ok := headers["forbidden"]; !ok {
 		headers["forbidden"] = []any{"Host", "Cookie", "Set-Cookie", "X-Forwarded-For", "X-Real-IP"}
-	}
-	if _, ok := headers["request_id"]; !ok {
-		headers["request_id"] = map[string]any{"source": "server", "header": "X-Request-Id", "echo": false, "log_field": "request_id"}
 	}
 	security := map[string]any{}
 	for _, key := range []string{"https", "cors", "security_headers", "csrf", "xss"} {

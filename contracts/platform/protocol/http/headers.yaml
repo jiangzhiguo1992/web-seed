@@ -9,6 +9,7 @@ do_not:
   - "认证只使用 Authorization: Bearer；禁止 Cookie/Set-Cookie"
 
 request:
+  - { name: X-Request-Id, source: server, cors: false, description: "服务端生成，仅写入日志 request_id；忽略客户端值，不回写响应头" }
   - { name: Authorization, source: auth, cors: true, description: "Bearer JWT；request.headers 中用 auth: Bearer 标记" }
   - { name: Content-Type, source: body, cors: true, description: "有 body 时必填；值必须等于 body.kind 对应的媒体类型" }
   - { name: Accept, source: client, cors: true, description: "可选；声明期望的响应媒体类型" }
@@ -47,9 +48,3 @@ forbidden:
   - "X-Forwarded-Host"
   - "X-Forwarded-Proto"
   - "X-Real-IP"
-
-request_id:
-  source: server
-  header: X-Request-Id
-  echo: false
-  log_field: request_id

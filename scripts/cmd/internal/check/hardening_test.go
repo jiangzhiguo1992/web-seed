@@ -101,13 +101,13 @@ func TestEnumCodeAnyArrayMatched(t *testing.T) {
 
 func TestEventPayloadListTypeMatchesConsumer(t *testing.T) {
 	c := &Checker{}
-	fields := map[string]eventField{"items": {typ: "_types.structures.list<data.entities.x>", required: true}}
+	fields := map[string]payloadField{"items": {typ: "_types.structures.list<data.entities.x>", required: true}}
 	meta := serviceMeta{
 		params:         map[string]bool{"items": true},
 		requiredParams: map[string]bool{"items": true},
 		paramDecls:     map[string]string{"items": "_types.structures.list<data.entities.x>"},
 	}
-	c.checkPayloadConsumer("dispatch-structure", "f", "d", fields, "cap.services.x.services.s", map[string]serviceMeta{"cap.services.x.services.s": meta}, true)
+	c.checkPayloadConsumer("f", "d", fields, "cap.services.x.services.s", map[string]serviceMeta{"cap.services.x.services.s": meta}, true)
 	if len(c.errs) != 0 {
 		t.Fatalf("equivalent list types reported: %v", c.errs)
 	}
