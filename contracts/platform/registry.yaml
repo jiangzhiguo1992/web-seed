@@ -13,7 +13,7 @@ do_not:
 clients:
   admin:
     summary: "管理端"
-    status: preview
+    status: planning
     modules:
       - system
       - common
