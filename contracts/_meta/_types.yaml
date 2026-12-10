@@ -7,13 +7,6 @@ targets:
   dir: "data"
   glob: "types.yaml"
 
-commons:
-  basics_params:
-    default:
-      type: _types.basics.any
-      required: false
-      description: "缺省值；值域必须与所属类型族兼容"
-
 basics:
   bytes:
     description: "二进制"
@@ -101,7 +94,6 @@ basics:
       xml: { go: "map[string]any", pg: [ xml ], ts: unknown }
   any:
     description: "任意值；具体 apps 实现时再决定落型，契约不约束"
-    params: { }
 
 structures:
   list:

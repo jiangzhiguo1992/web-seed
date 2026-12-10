@@ -20,8 +20,16 @@ model:
     - { field: Account, entity: data.entities.account, cardinality: many_to_one }
   included_by: [ ]
   queries:
+    - data.queries.verification.queries.consume_verification
     - data.queries.verification.queries.create_verification
+    - data.queries.verification.queries.expire_stale_verifications
     - data.queries.verification.queries.get_latest_verification
+    - data.queries.verification.queries.increment_verification_attempt
+    - data.queries.verification.queries.mark_verification_sent
+    - data.queries.verification.queries.revoke_active_verifications_by_account
+    - data.queries.verification.queries.revoke_active_verifications_by_auth
+    - data.queries.verification.queries.revoke_exhausted_verifications
+    - data.queries.verification.queries.set_verification_status
 
 fields:
   - id: Status

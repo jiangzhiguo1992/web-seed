@@ -25,6 +25,9 @@ model:
     - data.queries.attachment.queries.get_attachment
     - data.queries.attachment.queries.list_attachments
     - data.queries.attachment.queries.set_attachment_status
+    - data.queries.attachment.queries.soft_delete_attachment
+    - data.queries.attachment.queries.soft_delete_stale_failed_uploads
+    - data.queries.attachment.queries.soft_delete_stale_uploads
 
 fields:
   - id: Status

@@ -22,6 +22,9 @@ model:
     - data.queries.auth.queries.create_auth_email
     - data.queries.auth.queries.get_auth_email_by_id
     - data.queries.auth.queries.get_auth_email_by_username_domain
+    - data.queries.auth.queries.resolve_verification_target
+    - data.queries.auth.queries.set_auth_email_status
+    - data.queries.auth.queries.soft_delete_auth_email_by_account
 
 fields:
   - id: Status

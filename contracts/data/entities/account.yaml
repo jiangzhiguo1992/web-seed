@@ -28,9 +28,11 @@ model:
     - { entity: data.entities.verification_body, field: Account, cardinality: one_to_many }
   queries:
     - data.queries.account.queries.create_account
+    - data.queries.account.queries.exists_account_number
     - data.queries.account.queries.get_account
     - data.queries.account.queries.list_accounts
     - data.queries.account.queries.set_account_status
+    - data.queries.account.queries.soft_delete_account
     - data.queries.account.queries.update_account
 
 fields:

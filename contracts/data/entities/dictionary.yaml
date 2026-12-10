@@ -25,13 +25,17 @@ model:
     - { entity: data.entities.dictionary, field: Children, cardinality: many_to_one }
     - { entity: data.entities.dictionary, field: Parent, cardinality: one_to_many }
   queries:
+    - data.queries.dictionary.queries.bulk_create_dictionaries
     - data.queries.dictionary.queries.create_dictionary
+    - data.queries.dictionary.queries.exists_dictionary_children
+    - data.queries.dictionary.queries.exists_dictionary_code
     - data.queries.dictionary.queries.get_dictionary
     - data.queries.dictionary.queries.get_dictionary_by_id
     - data.queries.dictionary.queries.list_dictionary_children
     - data.queries.dictionary.queries.list_root_dictionaries
     - data.queries.dictionary.queries.move_dictionary
     - data.queries.dictionary.queries.set_dictionary_status
+    - data.queries.dictionary.queries.soft_delete_dictionary
     - data.queries.dictionary.queries.update_dictionary
 
 fields:

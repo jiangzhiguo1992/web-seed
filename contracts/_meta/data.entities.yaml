@@ -73,7 +73,7 @@ fields:
           - { name: entity, type: _types.basics.string, required: true, pattern: '^data\.entities\.[a-z][a-z0-9_]*$', description: "来源 entity ID" }
           - { name: field, type: _types.basics.string, required: true, pattern: '^[A-Za-z][A-Za-z0-9]*$', description: "来源实体的关系字段名" }
           - { name: cardinality, type: _types.basics.string, required: true, enum: [ one_to_one, one_to_many, many_to_one, many_to_many ], description: "从本实体到来源实体的反向基数" }
-      - { name: queries, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', generated: true, write: forbidden, description: "返回本实体的查询；至少一个，由 gen-graph 写入" }
+      - { name: queries, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', generated: true, write: forbidden, description: "操作本实体映射表的查询；至少一个，由 gen-graph 写入" }
 
   - name: fields
     type: _types.structures.list<_types.structures.object>
@@ -148,7 +148,7 @@ rules:
   - { id: entity-validation, text: "validation.id 实体内唯一，ID 派生为 data.entities.<entity>.validation.<id>；on_violation 必须存在", implemented_by: [ entity-validation ] }
   - { id: entity-validation-ref, text: "service step 的 validations[] 必须指向存在的 data.entities.<entity>.validation.<id>，且该 step 所属 service 必须查询本实体主表", implemented_by: [ entity-validation-ref ] }
   - { id: entity-validation-used-by, text: "validation.used_by 必须等于声明 validations[] 的 service step 集合；由 gen-graph 写入，禁止手改", implemented_by: [ entity-validation-used-by ] }
-  - { id: entity-used-by, text: "model.queries 必须等于 returns 本实体的 query 集合，由 gen-graph 写入", implemented_by: [ entity-used-by ] }
+  - { id: entity-used-by, text: "model.queries 必须等于操作本实体映射表的 query 集合（queries[].tables 命中 model.tables），由 gen-graph 写入，禁止手改", implemented_by: [ entity-used-by ] }
   - { id: entity-included-by, text: "model.includes 与 model.included_by 由 gen-graph 写入，禁止手改；每项是 {field, entity, cardinality}（included_by 的 field 是来源实体的关系字段）：includes 记录本实体每个关系字段到目标的基数，included_by 记录本实体到来源的反向基数；两侧必须互为反向且与关系字段、关联表唯一索引一致；(entity, field) 不得重复", implemented_by: [ entity-included-by ] }
   - { id: entity-relation-arity, text: "关系基数必须与类型形状一致：one_to_many/many_to_many 用 _types.structures.list<data.entities.*>，one_to_one/many_to_one 用单个 data.entities.*", implemented_by: [ entity-relation-arity ] }
   - { id: entity-do-not-specific, text: "do_not 每条必须含本实体标识、契约 ID 或字段名；通用规则放组 README 或 _base，禁止复制", implemented_by: [ entity-do-not-specific ] }

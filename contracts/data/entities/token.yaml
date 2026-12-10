@@ -20,8 +20,12 @@ model:
     - { entity: data.entities.account, field: Tokens, cardinality: many_to_one }
   queries:
     - data.queries.token.queries.create_token
+    - data.queries.token.queries.delete_expired_tokens
+    - data.queries.token.queries.expire_tokens
     - data.queries.token.queries.get_token_by_access
     - data.queries.token.queries.get_token_by_refresh
+    - data.queries.token.queries.revoke_token
+    - data.queries.token.queries.revoke_tokens_by_account
 
 fields:
   - id: Status

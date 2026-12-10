@@ -22,6 +22,11 @@ model:
     - data.queries.auth.queries.create_auth_pwd
     - data.queries.auth.queries.get_auth_pwd_by_id
     - data.queries.auth.queries.get_auth_pwd_by_username
+    - data.queries.auth.queries.record_auth_pwd_login_failure
+    - data.queries.auth.queries.record_auth_pwd_login_success
+    - data.queries.auth.queries.set_auth_pwd_status
+    - data.queries.auth.queries.soft_delete_auth_pwd_by_account
+    - data.queries.auth.queries.update_auth_pwd_hash
 
 fields:
   - id: Status
