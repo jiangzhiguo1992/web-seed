@@ -12,7 +12,14 @@ do_not:
 mount:
   api_version: v1
   path: /account
-  clients: [ platform.registry.clients.admin ]
+  services:
+    - cap.services.account.services.activate
+    - cap.services.account.services.create
+    - cap.services.account.services.delete
+    - cap.services.account.services.get
+    - cap.services.account.services.list
+    - cap.services.account.services.suspend
+    - cap.services.account.services.update
 
 paths:
   /admin:

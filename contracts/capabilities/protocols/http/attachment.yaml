@@ -13,7 +13,14 @@ do_not:
 mount:
   api_version: v1
   path: /attachment
-  clients: [ platform.registry.clients.admin ]
+  services:
+    - cap.services.attachment.services.complete_upload
+    - cap.services.attachment.services.create_upload
+    - cap.services.attachment.services.delete
+    - cap.services.attachment.services.fail_upload
+    - cap.services.attachment.services.get
+    - cap.services.attachment.services.get_download_url
+    - cap.services.attachment.services.list
 
 paths:
   /admin:

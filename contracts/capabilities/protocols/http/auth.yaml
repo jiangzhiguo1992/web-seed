@@ -13,7 +13,16 @@ do_not:
 mount:
   api_version: v1
   path: /auth
-  clients: [ platform.registry.clients.admin ]
+  services:
+    - cap.services.auth.services.bind_email
+    - cap.services.auth.services.bind_password
+    - cap.services.auth.services.bind_phone
+    - cap.services.auth.services.login
+    - cap.services.token.services.logout
+    - cap.services.token.services.refresh
+    - cap.services.token.services.verify
+    - cap.services.verification.services.send
+    - cap.services.verification.services.verify
 
 paths:
   /login:

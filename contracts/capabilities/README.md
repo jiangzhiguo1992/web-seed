@@ -44,7 +44,7 @@ features ──> capabilities ──> data
 异步项 ID：`cap.topics.<topic>`、`cap.topics.<topic>.subscribe.<id>`、`cap.crons.<id>`、`cap.dispatches.<id>`。
 当前只有 `http` 定义了契约类型；`socket` / `websocket` / `rpc` / `graphql` 目录为占位，尚无 `_meta` 模板与文件 ID。
 
-- `cap.services` / `cap.lifecycles` 文件头必须写 `owner_module`；三个异步单文件契约不写 `owner_module`；`cap.protocols.*` 同时写 `owner_module` 与 `owner_client`，`owner_client` 必须属于 `mount.clients`。
+- `cap.services` / `cap.lifecycles` 文件头必须写 `owner_module`；三个异步单文件契约不写 `owner_module`；`cap.protocols.*` 同时写 `owner_module` 与 `owner_client`，`owner_client` 是文件唯一归属，必须等于 `project.yaml` 中 include 该文件的应用 client。
 - `services` / `lifecycles` / `protocols` 必须登记到 `platform.registry.modules.<module>` 的对应列表；`module-inventory` 双向校验，悬空或遗漏都会失败。`cap.protocols.*` 还必须按 `owner_client` 登记到 `platform.registry.clients.<client>.protocols`，由 `client-inventory` 校验。
 - `owner_module` 与 `owner_client` 都必须指向 `platform.registry` 中已登记的模块 / client；`owner-client` 规则阻止悬空。
 项 ID：service 与异步任务按 `name` 派生，lifecycle 动作按 `create` / `destroy` / `transitions.<name>` 派生，topic 显式写 `id`。
@@ -65,7 +65,7 @@ services ──kind: query──> data.queries
 services ──kind: service──> services（跨模块必须 public）
 services ──step.rules / step.errors──> features.rules / platform.errors
 services ──lifecycles（action / gate）──> lifecycles
-services ──kind: events──> topics / dispatches
+services ──kind: topic / dispatch──> topics / dispatches
 lifecycles ──implemented_by（生成）──> services
 topics / crons / dispatches ──service──> services
 topics ──subscribe──> topics
@@ -79,7 +79,7 @@ topics ──subscribe──> topics
 | service → rule | `services/**` 的 step | `rules[].rule` + `rules[].source`（任意 kind） |
 | service → error | `services/**` 的 step | `errors[].error` + `errors[].source`（任意 kind） |
 | service → lifecycle | `services/**` 的 step | `lifecycles[]` 里的 lifecycle ID 字符串 |
-| service → event | `services/**` 的 step | `kind: events` + `events` |
+| service → event | `services/**` 的 step | `kind: topic` + 单值 `topic`，或 `kind: dispatch` + 单值 `dispatch` |
 | lifecycle → service | `lifecycles/**` 的 create/destroy/transitions/gates | `implemented_by`（生成） |
 | 异步任务 → service | `topics/**` subscribe、`crons/**`、`dispatches/**` | `service` |
 | 异步任务 → topic | `topics.yaml` 的 topic 嵌套 | `subscribe` 所在 topic |
@@ -89,7 +89,7 @@ topics ──subscribe──> topics
 ### 3.2 禁止边
 
 - protocol 直接引用 `data.queries` / `feature.flows`：对外入口只能是 service。
-- `kind: query` 引用其他模块的 query；跨模块必须走 `kind: service`。`[评审]`
+- `kind: query` 引用其他模块的 query；跨模块必须走 `kind: service`。`[强制: service-query-module]`
 - service 调用图成环。`[强制: service-cycle]`
 - 异步 handler 再被 HTTP 绑定。`[强制: async-service]`
 - lifecycle 动作锚不到 service step，或 step 不回引该动作。`[强制: lifecycle-anchors]`
@@ -113,14 +113,17 @@ topics ──subscribe──> topics
 ### 4.1 services：先决定「要不要成为一步」
 
 - 一个 service 只有一个实现入口，控制流由 `steps` + `goto` 显式表达；没有隐式顺序。`[强制: service-goto]`
-- step 五类怎么选：
+- step 八类怎么选：
 
 | 想做的事 | `kind` | 边界 |
 |---|---|---|
-| 读写数据 | `query` | 不要在任何 logic 里内联查询 |
+| 读写数据 | `query` | 只能调用同 `owner_module` 的 query；跨模块走 `service` |
 | 复用另一个可调用单元 | `service` | 不要内联调用；跨模块目标必须 `public` |
+| 外部三方协议交互 | `protocol` | 当前只建立 kind 与步骤形状；内部协议契约后续定义 |
+| 发布领域事件 | `topic` | 单值 `topic`；不夹带其他副作用；`output` 必须为空 |
+| 投递内部命令 | `dispatch` | 单值 `dispatch`；不夹带其他副作用；`output` 必须为空 |
+| 周期任务入口 | `cron` | 仅作标记；`input/output/errors` 必须为空 |
 | 判断、计算、组装 | `logic` | 不直接调 query/service，也不发事件 |
-| 发事件 / 投递命令 | `events` | 不夹带其他副作用；`output` 必须为空 |
 | 条件分支 | `when` | 不用 logic 模拟跳转 |
 
 - 数据链是硬约束：`input` 只能引用 `params.*` 或前序 `step.*`；显式 `output` 必须被后续消费；分支汇聚要求前序生产者在所有路径上都已执行，或构成完备互斥切面。`[强制: service-input-format]` `[强制: service-input-order]` `[强制: service-chain]` `[强制: service-merge]`
@@ -148,7 +151,8 @@ topics ──subscribe──> topics
 | `dispatches` | `dispatches.yaml` | 内部命令 | 恰好一个同步 service | 需要延迟 / 重试 / 削峰，且只有一个消费者 |
 | `crons` | `crons.yaml` | 周期任务 | 一个同步 service | 无外部触发，按时间运行 |
 
-- 发布由 service step 的 `kind: events` 声明；`publish.emitted_by` / `dispatch.emitted_by` 由 `gen-graph` 反推，至少一个。每个 topic 的 `subscribe` 至少一个内部消费者；事件是异步边界，`publish` / `subscribe` / `crons` / `dispatches` 不声明 errors，异步失败不进入发射 step 的同步错误闭包。`[强制: event-topic-structure]`
+- 发布由 service step 的 `kind: topic` / `kind: dispatch` 声明，目标字段是单值 `topic` / `dispatch`；`publish.emitted_by` / `dispatch.emitted_by` 由 `gen-graph` 反推，并与 step 双向校验。每个 topic 的 `subscribe` 至少一个内部消费者；事件是异步边界，`publish` / `subscribe` / `crons` / `dispatches` 不声明 errors，异步失败不进入发射 step 的同步错误闭包。`[强制: event-topic-structure]`
+- 周期任务由 `crons.yaml` 的 `service` 绑定 handler；该 service 必须恰好声明一个 `kind: cron` 入口标记步骤，双向对账。`[强制: cron-service]` `[强制: cron-marker]`
 - `dispatch.payload` 必须与消费者 service 的非 ctx 参数同名、required/nullable/类型一致，不多不少。`[强制: dispatch-structure]`
 - 异步 handler 必须存在，且不得再被 HTTP 绑定。`[强制: topic-service]` `[强制: cron-service]` `[强制: dispatch-service]` `[强制: async-service]`
 - 本层是项目自持的异步机制，不直接对接 protocols。
@@ -156,7 +160,9 @@ topics ──subscribe──> topics
 ### 4.4 protocols：只写协议差异
 
 - 每个 operation 必须绑定 `service`，且目标只能是 `public`、未被异步任务引用的同步 service。`[强制: http-operation]` `[强制: service-visibility]`
-- 文件级 `mount` 承载 `api_version` / 公共资源前缀 / clients；版本只由 `mount.api_version` 声明，`paths` 不写版本前缀。`[强制: http-mount]` `[强制: http-version]`
+- 文件级 `mount` 承载 `api_version` / 公共资源前缀 / `services`；`mount.services` 由 `gen-graph` 写回并精确等于 paths 中全部 service。版本只由 `mount.api_version` 声明，`paths` 不写版本前缀。`[强制: http-mount]` `[强制: http-version]`
+- 文件头 `owner_client` 是唯一 client 归属；app 的 `client` 必须等于其 include 的每个文件的 `owner_client`，不再声明 `mount.clients`。`[强制: http-client]` `[强制: owner-client]`
+- paths 中的 service 必须与 HTTP 文件同 `owner_module`；跨模块能力只能通过模块内 service 间接编排。`[强制: http-module]`
 - 只写协议差异：请求 / 响应形状与 header；权限、审计、限流、事务不在这里；信封、平台 header、基线状态由 `platform/protocol/http/*.yaml` 定义、生成器注入。
 - 错误只写 `platform.errors.*` 引用，按状态分组并由 checker 与 service 错误闭包对账。`[强制: http-errors]`
 - 文件必须被 `project.yaml` 某个 api app 的 `includes` 收录，否则不生成 OpenAPI。`[强制: http-app-included]`

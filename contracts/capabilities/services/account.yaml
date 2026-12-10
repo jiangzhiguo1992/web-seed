@@ -340,15 +340,14 @@ services:
         rules: [ ]
         goto: notify_deleted
       - id: notify_deleted
-        kind: events
+        kind: dispatch
         summary: "投递账号注销异步通知"
         input:
           - { id: account_id, value: params.id, description: "账号 ID" }
           - { id: deleted_at, value: cap.services.account.services.delete.steps.now.output.deleted_at, description: "软删时间" }
         output: [ ]
         errors: [ ]
-        events:
-          - cap.dispatches.notify_deleted
+        dispatch: cap.dispatches.notify_deleted
         rules: [ ]
         goto: $end
     used_by:

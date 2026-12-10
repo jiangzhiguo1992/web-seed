@@ -137,7 +137,7 @@ services:
         rules: [ ]
         goto: emit_issued
       - id: emit_issued
-        kind: events
+        kind: topic
         summary: "发出令牌签发事件"
         input:
           - { id: token_id, value: cap.services.token.services.issue.steps.new_id.output.id, description: "令牌 ID" }
@@ -146,8 +146,7 @@ services:
           - { id: issued_at, value: cap.services.token.services.issue.steps.now.output.issued_at, description: "签发时间" }
         output: [ ]
         errors: [ ]
-        events:
-          - cap.topics.token_issued
+        topic: cap.topics.token_issued
         rules: [ ]
         goto: $end
     used_by:
@@ -519,6 +518,14 @@ services:
       - { id: affected_rows, type: _types.basics.integer.32, value: cap.services.token.services.expire.steps.expire_tokens.output.affected_rows }
       - { id: err, type: error, value: "*" }
     steps:
+      - id: cron_entry
+        kind: cron
+        summary: "周期任务入口标记"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        rules: [ ]
+        goto: now
       - id: now
         kind: logic
         summary: "取当前时间"
@@ -637,6 +644,14 @@ services:
       - { id: affected_rows, type: _types.basics.integer.32, value: cap.services.token.services.purge_expired.steps.delete_expired_tokens.output.affected_rows }
       - { id: err, type: error, value: "*" }
     steps:
+      - id: cron_entry
+        kind: cron
+        summary: "周期任务入口标记"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        rules: [ ]
+        goto: batch_limit
       - id: batch_limit
         kind: logic
         summary: "取单批删除上限"

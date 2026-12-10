@@ -13,7 +13,17 @@ do_not:
 mount:
   api_version: v1
   path: /dictionary
-  clients: [ platform.registry.clients.admin ]
+  services:
+    - cap.services.dictionary.services.create
+    - cap.services.dictionary.services.delete
+    - cap.services.dictionary.services.get
+    - cap.services.dictionary.services.get_by_id
+    - cap.services.dictionary.services.import
+    - cap.services.dictionary.services.list_children
+    - cap.services.dictionary.services.list_roots
+    - cap.services.dictionary.services.move
+    - cap.services.dictionary.services.set_status
+    - cap.services.dictionary.services.update
 
 paths:
   /admin:
