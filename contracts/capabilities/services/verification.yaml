@@ -80,7 +80,7 @@ services:
         goto: resolve_target
       - id: resolve_target
         kind: query
-        summary: "按认证类型与接收目标解析验证账号与认证绑定"
+        summary: "按认证类型与接收目标解析认证绑定及所属账号 ID"
         input:
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { id: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
@@ -398,7 +398,7 @@ services:
         goto: resolve_target
       - id: resolve_target
         kind: query
-        summary: "按认证类型与接收目标解析验证账号与认证绑定"
+        summary: "按认证类型与接收目标解析认证绑定及所属账号 ID"
         input:
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { id: account_id, value: params.input.account_id, description: "验证目标账号 ID" }

@@ -440,8 +440,6 @@ scenarios:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
         data.storage.tables.postgres.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.account:
-          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "13900139000", nickname: "Alice", user_id: null }
     input:
       auth_type: 0
       account_id: 1001
@@ -472,8 +470,6 @@ scenarios:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
         data.storage.tables.postgres.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.account:
-          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "13900139000", nickname: "Alice", user_id: null }
     input:
       auth_type: 0
       account_id: 1001
@@ -501,8 +497,6 @@ scenarios:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
         data.storage.tables.postgres.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.account:
-          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "13900139000", nickname: "Alice", user_id: null }
     input:
       auth_type: 0
       account_id: 1001
@@ -530,8 +524,6 @@ scenarios:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
         data.storage.tables.postgres.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.account:
-          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "13900139000", nickname: "Alice", user_id: null }
     input:
       auth_type: 0
       account_id: 1001

@@ -8,13 +8,13 @@ stability: draft
 do_not:
   - "get_auth_pwd_by_username 等查询不要向非认证调用方或跨模块返回 password_hash"
   - "get_auth_email_by_number 等查询的唯一键是全局唯一；软删不释放，创建前不要用过滤掉 deleted_at 的查询判重"
+  - "data.queries.auth 不得读写 data.storage.tables.postgres.account；账号加载与状态校验走 data.queries.account.get_account 与 service 的 check_account"
 
 crud:
   tables:
     - data.storage.tables.postgres.auth_pwd
     - data.storage.tables.postgres.auth_phone
     - data.storage.tables.postgres.auth_email
-    - data.storage.tables.postgres.account
   create:
     auth_pwd.id: [ create_auth_pwd ]
     auth_pwd.status: [ create_auth_pwd ]
@@ -45,14 +45,6 @@ crud:
     auth_email.domain: [ create_auth_email ]
     auth_email.entity: [ create_auth_email ]
     auth_email.tld: [ create_auth_email ]
-    account.id: [ ]
-    account.status: [ ]
-    account.created_at: [ ]
-    account.updated_at: [ ]
-    account.deleted_at: [ ]
-    account.number: [ ]
-    account.nickname: [ ]
-    account.user_id: [ ]
   delete:
     auth_pwd.id: [ ]
     auth_pwd.status: [ soft_delete_auth_pwd_by_account ]
@@ -83,14 +75,6 @@ crud:
     auth_email.domain: [ ]
     auth_email.entity: [ ]
     auth_email.tld: [ ]
-    account.id: [ ]
-    account.status: [ ]
-    account.created_at: [ ]
-    account.updated_at: [ ]
-    account.deleted_at: [ ]
-    account.number: [ ]
-    account.nickname: [ ]
-    account.user_id: [ ]
   update:
     auth_pwd.id: [ ]
     auth_pwd.status: [ set_auth_pwd_status ]
@@ -121,14 +105,6 @@ crud:
     auth_email.domain: [ ]
     auth_email.entity: [ ]
     auth_email.tld: [ ]
-    account.id: [ ]
-    account.status: [ ]
-    account.created_at: [ ]
-    account.updated_at: [ ]
-    account.deleted_at: [ ]
-    account.number: [ ]
-    account.nickname: [ ]
-    account.user_id: [ ]
   read:
     auth_pwd.id: [ get_auth_pwd_by_username, create_auth_pwd, update_auth_pwd_hash, record_auth_pwd_login_success, record_auth_pwd_login_failure, get_auth_pwd_by_id, set_auth_pwd_status ]
     auth_pwd.status: [ get_auth_pwd_by_username, create_auth_pwd, get_auth_pwd_by_id ]
@@ -159,14 +135,6 @@ crud:
     auth_email.domain: [ resolve_verification_target, get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id ]
     auth_email.entity: [ get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id ]
     auth_email.tld: [ get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id ]
-    account.id: [ resolve_verification_target ]
-    account.status: [ ]
-    account.created_at: [ ]
-    account.updated_at: [ ]
-    account.deleted_at: [ ]
-    account.number: [ ]
-    account.nickname: [ ]
-    account.user_id: [ ]
 
 queries:
   - id: get_auth_pwd_by_username
@@ -312,11 +280,10 @@ queries:
       - cap.services.auth.services.bind_phone.steps.replace_create
 
   - id: resolve_verification_target
-    description: "按认证类型与归一化接收目标解析验证账号、认证绑定及其绑定状态"
+    description: "按认证类型与归一化接收目标解析认证绑定、所属账号 ID 与绑定状态"
     tables:
       - { table: data.storage.tables.postgres.auth_phone, kind: read, columns: [ id, status, account_id, code, number ] }
       - { table: data.storage.tables.postgres.auth_email, kind: read, columns: [ id, status, account_id, username, domain ] }
-      - { table: data.storage.tables.postgres.account, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: auth_type, type: data.enums.account.enums.auth_type }
@@ -337,7 +304,6 @@ queries:
     index_ref:
       - { index: data.tables.auth_phone.indexes.uq_auth_phone_number, columns: [ code, number ] }
       - { index: data.tables.auth_email.indexes.uq_auth_email_username_domain, columns: [ username, domain ] }
-      - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
       - cap.services.verification.services.send.steps.resolve_target
       - cap.services.verification.services.verify.steps.resolve_target
