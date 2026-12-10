@@ -26,67 +26,55 @@ model:
 fields:
   - id: Status
     type: data.enums.account.enums.token_status
-    json_name: status
     description: "令牌状态"
     source: { column: data.tables.token.columns.status }
 
   - id: AccountID
-    json_name: account_id
     description: "关联账号"
     source: { column: data.tables.token.columns.account_id }
 
   - id: UserID
-    json_name: user_id
     description: "关联用户 ID"
     source: { column: data.tables.token.columns.user_id }
 
   - id: DeviceID
-    json_name: device_id
     description: "设备标识；多端登录时区分设备"
     source: { column: data.tables.token.columns.device_id }
 
   - id: accessTokenHash
-    json_name: access_token_hash
     description: "访问令牌哈希"
     sensitivity: secret
     source: { column: data.tables.token.columns.access_token_hash }
 
   - id: refreshTokenHash
-    json_name: refresh_token_hash
     description: "刷新令牌哈希"
     sensitivity: secret
     source: { column: data.tables.token.columns.refresh_token_hash }
 
   - id: AccessExpireAt
-    json_name: access_expire_at
     description: "访问令牌过期时间"
     source: { column: data.tables.token.columns.access_expire_at }
 
   - id: RefreshExpireAt
-    json_name: refresh_expire_at
     description: "刷新令牌过期时间"
     source: { column: data.tables.token.columns.refresh_expire_at }
 
   - id: RevokedAt
-    json_name: revoked_at
     description: "吊销时间；为空表示未吊销"
     source: { column: data.tables.token.columns.revoked_at }
 
   - id: RevokeReason
     type: data.enums.account.enums.token_revoke_reason
     nullable: true
-    json_name: revoke_reason
     description: "吊销原因"
     source: { column: data.tables.token.columns.revoke_reason }
 
   - id: ReplacedByID
-    json_name: replaced_by_id
     description: "轮换后新令牌 ID（旧→新的前向指针）；不是吊销者 ID"
     source: { column: data.tables.token.columns.replaced_by_id }
 
   - id: Account
     type: data.entities.account
-    json_name: account
     description: "所属账号"
     source:
       join:

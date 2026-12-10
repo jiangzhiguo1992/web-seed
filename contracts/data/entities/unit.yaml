@@ -31,59 +31,48 @@ model:
 fields:
   - id: Status
     type: data.enums.common.enums.unit_status
-    json_name: status
     description: "单位状态"
     source: { column: data.tables.unit.columns.status }
 
   - id: ParentID
-    json_name: parent_id
     description: "父单位 ID；顶级为 null"
     source: { column: data.tables.unit.columns.parent_id }
 
   - id: Code
-    json_name: code
     description: "全局唯一编码；创建后不可变"
     source: { column: data.tables.unit.columns.code }
 
   - id: Name
-    json_name: name
     description: "展示名；允许重复"
     source: { column: data.tables.unit.columns.name }
 
   - id: Dimension
-    json_name: dimension
     description: "量纲；只有同量纲可换算"
     source: { column: data.tables.unit.columns.dimension }
 
   - id: Rate
     type: "*_types.basics.integer.64"
-    json_name: rate
     description: "1 个父单位 = rate 个本单位；根单位为 null"
     source: { column: data.tables.unit.columns.rate }
 
   - id: Symbol
-    json_name: symbol
     description: "展示符号；如 元、kg"
     source: { column: data.tables.unit.columns.symbol }
 
   - id: Step
-    json_name: step
     description: "默认下单步长；单位只读"
     source: { column: data.tables.unit.columns.step }
 
   - id: Sort
-    json_name: sort
     description: "同量纲展示顺序"
     source: { column: data.tables.unit.columns.sort }
 
   - id: Remark
-    json_name: remark
     description: "备注；仅用于说明"
     source: { column: data.tables.unit.columns.remark }
 
   - id: Parent
     type: data.entities.unit
-    json_name: parent
     description: "父单位；顶级为 null"
     source:
       join:
@@ -92,7 +81,6 @@ fields:
 
   - id: Children
     type: _types.structures.list<data.entities.unit>
-    json_name: children
     description: "直接子单位列表"
     source:
       join:

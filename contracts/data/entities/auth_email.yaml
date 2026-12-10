@@ -26,39 +26,32 @@ model:
 fields:
   - id: Status
     type: data.enums.account.enums.auth_status
-    json_name: status
     description: "认证记录状态"
     source: { column: data.tables.auth_email.columns.status }
 
   - id: AccountID
-    json_name: account_id
     description: "关联账号"
     source: { column: data.tables.auth_email.columns.account_id }
 
   - id: Username
-    json_name: username
     description: "邮箱 @ 前的本地部分"
     sensitivity: pii
     source: { column: data.tables.auth_email.columns.username }
 
   - id: Domain
-    json_name: domain
     description: "完整域名，例如 example.com；小写归一"
     source: { column: data.tables.auth_email.columns.domain }
 
   - id: Entity
-    json_name: entity
     description: "邮箱服务商，例如 gmail、163"
     source: { column: data.tables.auth_email.columns.entity }
 
   - id: TLD
-    json_name: tld
     description: "顶级域，例如 com"
     source: { column: data.tables.auth_email.columns.tld }
 
   - id: Account
     type: data.entities.account
-    json_name: account
     description: "所属账号"
     source:
       join:

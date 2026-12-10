@@ -26,67 +26,55 @@ model:
 fields:
   - id: Status
     type: data.enums.account.enums.verification_status
-    json_name: status
     description: "验证记录状态"
     source: { column: data.tables.verification_body.columns.status }
 
   - id: AccountID
-    json_name: account_id
     description: "账号 ID；验证体不早于 account 存在"
     source: { column: data.tables.verification_body.columns.account_id }
 
   - id: AuthType
     type: data.enums.account.enums.auth_type
-    json_name: auth_type
     description: "认证方式；只允许 phone/email"
     source: { column: data.tables.verification_body.columns.auth_type }
 
   - id: AuthID
-    json_name: auth_id
     description: "认证绑定 ID：phone 指向 auth_phone，email 指向 auth_email"
     source: { column: data.tables.verification_body.columns.auth_id }
 
   - id: Purpose
     type: data.enums.account.enums.verification_purpose
-    json_name: purpose
     description: "验证用途，例如注册、登录、重置密码"
     source: { column: data.tables.verification_body.columns.purpose }
 
   - id: codeHash
-    json_name: code_hash
     description: "验证码/令牌哈希；不存原文"
     sensitivity: secret
     source: { column: data.tables.verification_body.columns.code_hash }
 
   - id: content
-    json_name: content
     description: "发送正文快照；可能含验证码原文"
     sensitivity: secret
     source: { column: data.tables.verification_body.columns.content }
 
   - id: SentAt
-    json_name: sent_at
     description: "实际发送时间；发送失败为空"
     source: { column: data.tables.verification_body.columns.sent_at }
 
   - id: ExpireAt
-    json_name: expire_at
     description: "验证码过期时间"
     source: { column: data.tables.verification_body.columns.expire_at }
 
   - id: ConsumedAt
-    json_name: consumed_at
     description: "验证通过/消费时间；为空表示未使用"
     source: { column: data.tables.verification_body.columns.consumed_at }
 
   - id: AttemptCount
-    json_name: attempt_count
     description: "校验失败次数；达到上限后作废"
     source: { column: data.tables.verification_body.columns.attempt_count }
 
   - id: Account
     type: data.entities.account
-    json_name: account
     description: "所属账号；账号硬删时验证体级联删除"
     source:
       join:

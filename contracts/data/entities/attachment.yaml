@@ -29,69 +29,56 @@ model:
 fields:
   - id: Status
     type: data.enums.common.enums.attachment_status
-    json_name: status
     description: "附件状态"
     source: { column: data.tables.attachment.columns.status }
 
   - id: OwnerTableName
-    json_name: owner_table_name
     description: "所有者物理表名"
     source: { column: data.tables.attachment.columns.owner_table_name }
 
   - id: OwnerID
-    json_name: owner_id
     description: "所有者行 ID"
     source: { column: data.tables.attachment.columns.owner_id }
 
   - id: Purpose
-    json_name: purpose
     description: "用途：icon/avatar/attachment 等"
     source: { column: data.tables.attachment.columns.purpose }
 
   - id: Sort
-    json_name: sort
     description: "同一 owner+purpose 内的展示顺序"
     source: { column: data.tables.attachment.columns.sort }
 
   - id: ObjectKey
-    json_name: object_key
     description: "对象存储 key；不存 URL"
     source: { column: data.tables.attachment.columns.object_key }
 
   - id: OriginalName
-    json_name: original_name
     description: "原始文件名；仅展示/下载"
     source: { column: data.tables.attachment.columns.original_name }
 
   - id: ContentType
-    json_name: content_type
     description: "MIME 类型"
     source: { column: data.tables.attachment.columns.content_type }
 
   - id: SizeBytes
-    json_name: size_bytes
     description: "对象大小（字节）"
     source: { column: data.tables.attachment.columns.size_bytes }
 
   - id: Sha256
-    json_name: sha256
     description: "SHA-256 十六进制；完整性/去重校验"
     source: { column: data.tables.attachment.columns.sha256 }
 
   - id: Visibility
     type: data.enums.common.enums.attachment_visibility
-    json_name: visibility
     description: "访问级别"
     source: { column: data.tables.attachment.columns.visibility }
 
   - id: ReplacesID
-    json_name: replaces_id
     description: "被替换的旧附件 ID；无替换为 null"
     source: { column: data.tables.attachment.columns.replaces_id }
 
   - id: Replaces
     type: data.entities.attachment
-    json_name: replaces
     description: "被替换的旧附件"
     source:
       join:

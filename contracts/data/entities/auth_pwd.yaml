@@ -26,40 +26,33 @@ model:
 fields:
   - id: Status
     type: data.enums.account.enums.auth_status
-    json_name: status
     description: "认证记录状态"
     source: { column: data.tables.auth_pwd.columns.status }
 
   - id: AccountID
-    json_name: account_id
     description: "关联账号"
     source: { column: data.tables.auth_pwd.columns.account_id }
 
   - id: Username
-    json_name: username
     description: "登录名；唯一"
     sensitivity: pii
     source: { column: data.tables.auth_pwd.columns.username }
 
   - id: passwordHash
-    json_name: password_hash
     description: "口令哈希"
     sensitivity: secret
     source: { column: data.tables.auth_pwd.columns.password_hash }
 
   - id: FailedLoginCount
-    json_name: failed_login_count
     description: "连续失败次数；成功登录后归零"
     source: { column: data.tables.auth_pwd.columns.failed_login_count }
 
   - id: LockedUntil
-    json_name: locked_until
     description: "锁定截止时间；为空表示未锁定"
     source: { column: data.tables.auth_pwd.columns.locked_until }
 
   - id: Account
     type: data.entities.account
-    json_name: account
     description: "所属账号"
     source:
       join:

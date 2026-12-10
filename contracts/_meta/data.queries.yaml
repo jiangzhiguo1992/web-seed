@@ -119,7 +119,7 @@ fields:
       - { name: caches, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.storage\.caches\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_:-]*$', description: "缓存副本；读为读穿透，写为写后同步" }
       - name: params
         type: _types.structures.list<_types.structures.object>
-        required: false
+        required: true
         description: "方法入参"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "参数名" }

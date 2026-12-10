@@ -26,34 +26,28 @@ model:
 fields:
   - id: Status
     type: data.enums.account.enums.auth_status
-    json_name: status
     description: "认证记录状态"
     source: { column: data.tables.auth_phone.columns.status }
 
   - id: AccountID
-    json_name: account_id
     description: "关联账号"
     source: { column: data.tables.auth_phone.columns.account_id }
 
   - id: Code
-    json_name: code
     description: "国际区号，例如 +86"
     source: { column: data.tables.auth_phone.columns.code }
 
   - id: Number
-    json_name: number
     description: "手机号"
     sensitivity: pii
     source: { column: data.tables.auth_phone.columns.number }
 
   - id: Operator
-    json_name: operator
     description: "运营商"
     source: { column: data.tables.auth_phone.columns.operator }
 
   - id: Account
     type: data.entities.account
-    json_name: account
     description: "所属账号"
     source:
       join:

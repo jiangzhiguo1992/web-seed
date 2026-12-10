@@ -22,48 +22,40 @@ model:
 
 fields:
   - id: VerificationID
-    json_name: verification_id
     description: "验证体 ID；验证体清理后允许悬空"
     source: { column: data.tables.verification_action.columns.verification_id }
 
   - id: AccountID
-    json_name: account_id
     description: "账号 ID 快照；验证体清理后仍可按账号追溯"
     source: { column: data.tables.verification_action.columns.account_id }
 
   - id: Result
     type: data.enums.account.enums.verification_result
-    json_name: result
     description: "动作结果"
     source: { column: data.tables.verification_action.columns.result }
 
   - id: RequestIP
-    json_name: request_ip
     description: "本次请求 IP 快照"
     sensitivity: pii
     source: { column: data.tables.verification_action.columns.request_ip }
 
   - id: DeviceID
-    json_name: device_id
     description: "客户端设备标识"
     sensitivity: pii
     source: { column: data.tables.verification_action.columns.device_id }
 
   - id: Location
-    json_name: location
     description: "IP 派生的粗粒度地点"
     sensitivity: pii
     source: { column: data.tables.verification_action.columns.location }
 
   - id: inputHash
-    json_name: input_hash
     description: "提交内容的 HMAC-SHA256；不存原文"
     sensitivity: secret
     source: { column: data.tables.verification_action.columns.input_hash }
 
   - id: Account
     type: data.entities.account
-    json_name: account
     description: "所属账号快照；账号硬删后允许悬空"
     source:
       join:
