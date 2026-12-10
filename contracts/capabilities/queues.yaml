@@ -1,0 +1,44 @@
+# 消息队列：event=广播给全部消费者；command=点对点投递给唯一消费者。
+
+id: cap.queues
+summary: "消息队列"
+schema_version: 1
+stability: draft
+do_not:
+  - "消息 payload 不得包含密码、令牌、邮箱、手机号原文"
+
+queues:
+  - id: token_issued
+    summary: "令牌签发"
+    kind: event
+    idempotent: true
+    payload:
+      - { id: token_id, type: _types.customs.id, required: true, description: "令牌 ID" }
+      - { id: account_id, type: _types.customs.id, required: true, description: "账号 ID" }
+      - { id: account, type: data.entities.account, required: true, description: "账号实体" }
+      - { id: issued_at, type: _types.basics.timestamp.long, required: true, description: "签发时间" }
+    emitted_by:
+      - cap.services.token.services.issue.steps.emit_issued
+    consumers:
+      - id: record_issued
+        summary: "消费 token_issued，记录签发审计"
+        service: cap.services.token.services.record_issued
+        retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
+        concurrency: { key: token_record_issued, ttl: 1m }
+
+  - id: notify_deleted
+    summary: "异步通知账号注销"
+    kind: command
+    idempotent: true
+    payload:
+      - { id: account_id, type: _types.customs.id, required: true, description: "账号 ID" }
+      - { id: deleted_at, type: _types.basics.timestamp.long, required: true, description: "软删时间" }
+    emitted_by:
+      - cap.services.account.services.delete.steps.notify_deleted
+    timeout: 1h
+    consumers:
+      - id: notify
+        summary: "账号注销通知的唯一消费者"
+        service: cap.services.account.services.notify_deleted
+        retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
+        concurrency: { key: account_notify_deleted, ttl: 5m }
