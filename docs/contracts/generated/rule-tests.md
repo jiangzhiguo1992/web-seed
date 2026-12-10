@@ -130,6 +130,7 @@
 | data.queries | query-shape | query-shape | 1 | 0 | 0 |
 | data.queries | query-table-shape | query-table-shape | 1 | 0 | 0 |
 | data.queries | query-table-kind | query-table-kind | 2 | 0 | 0 |
+| data.queries | query-table-derived | query-table-derived | 1 | 0 | 0 |
 | data.queries | query-crud-scope | query-crud-scope | 4 | 0 | 0 |
 | data.queries | query-crud-coverage | query-crud-coverage | 2 | 0 | 0 |
 | data.queries | query-params | query-params | 1 | 1 | 0 |

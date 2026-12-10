@@ -107,6 +107,10 @@ model:
   queries: []
 `)
 	writeFixture(t, root, "contracts/data/queries/q.yaml", `id: data.queries.q
+crud:
+  tables:
+    - data.tables.a
+    - data.tables.b
 queries:
   - id: get_a
     returns:
@@ -197,6 +201,9 @@ model:
   included_by: []
 `)
 	writeFixture(t, root, "custom/queries/q.yaml", `id: data.queries.q
+crud:
+  tables:
+    - data.tables.a
 queries:
   - id: get_a
     returns:
@@ -322,6 +329,26 @@ func TestWriteAndCheck(t *testing.T) {
 
 func TestQueryCRUDGenerated(t *testing.T) {
 	root := fixtureRoot(t)
+	// 预留一张没有查询使用的表：crud.tables 是手写范围，也要生成全空列。
+	writeFixture(t, root, "contracts/data/tables/c.yaml", `id: data.tables.c
+summary: "c"
+table:
+  extends: [ data.tables.base ]
+  entities: []
+  queries: []
+columns:
+  - { id: id, type: integer, primary_key: true }
+`)
+	path := filepath.Join(root, "contracts/data/queries/q.yaml")
+	qsrc, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	qsrc = []byte(strings.Replace(string(qsrc), "    - data.tables.b\nqueries:", "    - data.tables.b\n    - data.tables.c\nqueries:", 1))
+	if err := os.WriteFile(path, qsrc, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
 	snap, err := Compute(root)
 	if err != nil {
 		t.Fatal(err)
@@ -329,16 +356,15 @@ func TestQueryCRUDGenerated(t *testing.T) {
 	if _, err := snap.Write(root); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(root, "contracts/data/queries/q.yaml")
 	q, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"crud:\n  tables:\n    - data.tables.a\n    - data.tables.b\n",
-		"  read:\n    a.id: [ ]\n    a.code: [ get_a ]\n    b.id: [ ]\n    b.account_id: [ get_b ]\n",
-		"  create:\n    a.id: [ ]\n    a.code: [ ]\n    b.id: [ ]\n    b.account_id: [ ]\n",
-		"  update:\n    a.id: [ ]\n    a.code: [ ]\n    b.id: [ ]\n    b.account_id: [ ]\n",
+		"crud:\n  tables:\n    - data.tables.a\n    - data.tables.b\n    - data.tables.c\n",
+		"  read:\n    a.id: [ ]\n    a.code: [ get_a ]\n    b.id: [ ]\n    b.account_id: [ get_b ]\n    c.id: [ ]\n",
+		"  create:\n    a.id: [ ]\n    a.code: [ ]\n    b.id: [ ]\n    b.account_id: [ ]\n    c.id: [ ]\n",
+		"  update:\n    a.id: [ ]\n    a.code: [ ]\n    b.id: [ ]\n    b.account_id: [ ]\n    c.id: [ ]\n",
 	} {
 		if !strings.Contains(string(q), want) {
 			t.Fatalf("generated crud missing %q:\n%s", want, q)
@@ -363,6 +389,19 @@ func TestQueryCRUDGenerated(t *testing.T) {
 	}
 	if len(drift) != 1 || !strings.Contains(drift[0], "crud is stale") {
 		t.Fatalf("crud drift not reported: %v", drift)
+	}
+}
+
+func TestQueryCRUDRejectsTableOutsideScope(t *testing.T) {
+	_, err := buildQueryCRUD("q.yaml", []string{"data.tables.a"}, []queryCRUDQuery{{
+		Name: "q",
+		Refs: []QueryTableRef{{Table: "data.tables.b", Kind: "read", Columns: []string{"id"}}},
+	}}, map[string][]string{
+		"data.tables.a": {"id"},
+		"data.tables.b": {"id"},
+	}, nil)
+	if err == nil || !strings.Contains(err.Error(), "not listed in crud.tables") {
+		t.Fatalf("table outside hand-written scope not rejected: %v", err)
 	}
 }
 

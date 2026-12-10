@@ -34,15 +34,46 @@ func newQueryCRUD() *QueryCRUD {
 	}
 }
 
-// buildQueryCRUD 把查询表声明展开成完整的列映射。
-// 每个 kind 都显式包含所有表的全部列；没有查询操作的列写空列表。
-func buildQueryCRUD(file string, queries []queryCRUDQuery, tableColumns map[string][]string, storageRefs map[string]string) (*QueryCRUD, error) {
+// buildQueryCRUD 把手写的 crud.tables 范围与 queries[].tables 展开成完整的列映射。
+// 每个 kind 都显式包含范围内所有表的全部列；没有查询操作的列写空列表。
+// crud.tables 是手写范围，可预留尚未被查询使用的表。
+func buildQueryCRUD(file string, scope []string, queries []queryCRUDQuery, tableColumns map[string][]string, storageRefs map[string]string) (*QueryCRUD, error) {
+	if len(scope) == 0 {
+		return nil, fmt.Errorf("%s: crud.tables must not be empty", file)
+	}
 	crud := newQueryCRUD()
+	crud.Tables = append([]string{}, scope...)
 	for _, kind := range queryCRUDKinds {
 		crud.Kinds[kind] = map[string][]string{}
 	}
-	seenTable := map[string]bool{}
+	inScope := map[string]bool{}
+	shortByID := map[string]string{}
 	seenName := map[string]string{}
+	for _, raw := range scope {
+		tableID := storageRefs[raw]
+		if tableID == "" {
+			tableID = raw
+		}
+		if _, ok := tableColumns[tableID]; !ok {
+			return nil, fmt.Errorf("%s: crud.tables entry %s is not a data.tables contract", file, raw)
+		}
+		short := tableShortName(raw)
+		if prev, ok := seenName[short]; ok && prev != tableID {
+			return nil, fmt.Errorf("%s: tables %s and %s share short name %s", file, prev, tableID, short)
+		}
+		seenName[short] = tableID
+		shortByID[tableID] = short
+		inScope[tableID] = true
+		for _, kind := range queryCRUDKinds {
+			for _, column := range tableColumns[tableID] {
+				key := short + "." + column
+				if _, exists := crud.Kinds[kind][key]; !exists {
+					crud.Kinds[kind][key] = []string{}
+					crud.Keys[kind] = append(crud.Keys[kind], key)
+				}
+			}
+		}
+	}
 	for _, query := range queries {
 		for _, ref := range query.Refs {
 			if !validQueryCRUDKind(ref.Kind) {
@@ -56,38 +87,20 @@ func buildQueryCRUD(file string, queries []queryCRUDQuery, tableColumns map[stri
 			if !ok {
 				return nil, fmt.Errorf("%s: query %s table %s is not a data.tables contract", file, query.Name, ref.Table)
 			}
-			if !seenTable[tableID] {
-				seenTable[tableID] = true
-				short := tableShortName(ref.Table)
-				if prev, ok := seenName[short]; ok && prev != tableID {
-					return nil, fmt.Errorf("%s: tables %s and %s share short name %s", file, prev, tableID, short)
-				}
-				seenName[short] = tableID
-				crud.Tables = append(crud.Tables, ref.Table)
-				for _, kind := range queryCRUDKinds {
-					for _, column := range columns {
-						key := tableShortName(ref.Table) + "." + column
-						if _, exists := crud.Kinds[kind][key]; !exists {
-							crud.Kinds[kind][key] = []string{}
-							crud.Keys[kind] = append(crud.Keys[kind], key)
-						}
-					}
-				}
+			if !inScope[tableID] {
+				return nil, fmt.Errorf("%s: query %s table %s is not listed in crud.tables", file, query.Name, ref.Table)
 			}
 			for _, column := range ref.Columns {
 				if !containsString(columns, column) {
 					return nil, fmt.Errorf("%s: query %s table %s column %s not found", file, query.Name, ref.Table, column)
 				}
-				key := tableShortName(ref.Table) + "." + column
+				key := shortByID[tableID] + "." + column
 				values := crud.Kinds[ref.Kind][key]
 				if len(values) == 0 || values[len(values)-1] != query.Name {
 					crud.Kinds[ref.Kind][key] = append(values, query.Name)
 				}
 			}
 		}
-	}
-	if len(crud.Tables) == 0 {
-		return nil, fmt.Errorf("%s: no query declares tables", file)
 	}
 	return crud, nil
 }

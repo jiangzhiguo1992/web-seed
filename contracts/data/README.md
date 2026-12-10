@@ -85,9 +85,9 @@ tables / entities / queries ──type──> types
 | storage → table | storage | `table` / `cache_of` / `archive_of` |
 | table / entity / query → type | data | `type` |
 
-`indexes[].used_by` 与其余反向索引字段（`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `queries[].used_by` / `queries[].crud` / `enums[].used_by` / `constraints[].used_by` / `validation[].used_by` 等）由 `make gen-graph` 写回，禁止手改；它们只记直接关系，不展开传递闭包。完整清单见 [`contracts/_meta/README.md`](../_meta/README.md)。
+`indexes[].used_by` 与其余反向索引字段（`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `queries[].used_by` / `queries[].crud.{create,delete,update,read}` / `enums[].used_by` / `constraints[].used_by` / `validation[].used_by` 等）由 `make gen-graph` 写回，禁止手改；它们只记直接关系，不展开传递闭包。完整清单见 [`contracts/_meta/README.md`](../_meta/README.md)。
 
-`queries[].tables` 是列级操作的正向声明（手写）：同一张表可按 `kind`（`create` / `delete` / `update` / `read`）重复出现，每项用 `columns` 列出该操作涉及的列，同一 `(table, kind)` 只允许一项。`crud` 是同一事实的列级反向索引（`make gen-graph` 生成，禁止手改）：`tables` 定义本文件允许操作的表，四个 kind 把 `<table>.<column>` 映射到执行该操作的查询名，每个 kind 都显式覆盖这些表的全部列，空列表表示该 kind 没有查询操作该列。两者必须完全互逆，且 `crud.tables` 必须等于查询表集合、每个查询至少出现在一个 kind 中；由 `query-table-kind` / `query-crud-scope` / `query-crud-coverage` 强制。`read` 列是查询实际读取的列：过滤/排序/显式投影，以及返回实体时整行扫描的列（包含实体内部使用的 secret 列）；`create` / `delete` / `update` 只列该操作写入、软删墓碑或删除定位涉及的列。
+`queries[].tables` 是列级操作的正向声明（手写）：同一张表可按 `kind`（`create` / `delete` / `update` / `read`）重复出现，每项用 `columns` 列出该操作涉及的列，同一 `(table, kind)` 只允许一项。`crud.tables` 是手写的允许操作表范围（全路径 ID），可以预留尚未被查询使用的表；`crud.create` / `delete` / `update` / `read` 由 `make gen-graph` 生成（禁止手改），把 `<table>.<column>` 映射到执行该操作的查询名，每个 kind 都显式覆盖范围内全部表的全部列，空列表表示该 kind 没有查询操作该列。正向声明与生成索引必须完全互逆，且查询表不得超出 `crud.tables`；由 `query-table-kind` / `query-table-derived` / `query-crud-scope` / `query-crud-coverage` 强制。`read` 列是查询实际读取的列：过滤/排序/显式投影，以及返回实体时整行扫描的列（包含实体内部使用的 secret 列）；`create` / `delete` / `update` 只列该操作写入、软删墓碑或删除定位涉及的列。
 
 ---
 

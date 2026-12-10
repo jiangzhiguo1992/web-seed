@@ -404,6 +404,7 @@ func (c *Checker) checkQueryTable(q *queryInfo) {
 		}
 	}
 	c.checkQueryTableKinds(q)
+	c.checkQueryTableDerived(q)
 }
 
 // checkQueryPagination 要求 list 返回声明标准分页参数，并校验保留参数形状。

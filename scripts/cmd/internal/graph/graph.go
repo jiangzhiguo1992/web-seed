@@ -166,6 +166,7 @@ func Compute(root string) (*Snapshot, error) {
 	entityFiles := map[string]string{}
 	queryFiles := map[string][]string{}
 	queryCRUDEntries := map[string][]queryCRUDQuery{}
+	queryCRUDScopes := map[string][]string{}
 	queryServices := map[string]map[string]bool{}
 	validationServices := map[string]map[string]bool{}
 	constraintQueries := map[string]map[string]bool{}
@@ -317,6 +318,9 @@ func Compute(root string) (*Snapshot, error) {
 			return nil, err
 		}
 		fileID := queryIDTemplate.FileID(filepath.Base(f))
+		fileRel := rel(root, f)
+		crudDoc, _ := asMap(doc["crud"])
+		queryCRUDScopes[fileRel] = stringList(crudDoc["tables"])
 		for _, raw := range asList(doc["queries"]) {
 			m, ok := asMap(raw)
 			if !ok {
@@ -331,7 +335,6 @@ func Compute(root string) (*Snapshot, error) {
 				return nil, fmt.Errorf("duplicate query id %s: %s and %s", qid, prev, rel(root, f))
 			}
 			seenQueries[qid] = rel(root, f)
-			fileRel := rel(root, f)
 			queryFiles[fileRel] = append(queryFiles[fileRel], qid)
 			queryCRUDEntries[fileRel] = append(queryCRUDEntries[fileRel], queryCRUDQuery{Name: name, Refs: queryTableEntries(m)})
 			for _, rawC := range asList(m["constraints"]) {
@@ -377,7 +380,7 @@ func Compute(root string) (*Snapshot, error) {
 
 	queryCRUD := map[string]*QueryCRUD{}
 	for file, queries := range queryCRUDEntries {
-		crud, err := buildQueryCRUD(file, queries, tableColumns, storageRefs)
+		crud, err := buildQueryCRUD(file, queryCRUDScopes[file], queries, tableColumns, storageRefs)
 		if err != nil {
 			return nil, err
 		}

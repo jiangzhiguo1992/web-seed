@@ -48,9 +48,7 @@ fields:
   - name: crud
     type: _types.structures.object
     required: true
-    generated: true
-    write: forbidden
-    description: "列级 CRUD 反向索引；键为 <table>.<column>，值为查询名；由 gen-graph 从 queries[].tables 写回，禁止手改"
+    description: "列级 CRUD 反向索引；tables 是手写范围，四个 kind 是生成字段"
     fields:
       - name: tables
         type: _types.structures.list<_types.basics.string>
@@ -58,31 +56,39 @@ fields:
         min_items: 1
         unique: true
         pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$'
-        description: "本查询集允许操作的表；全路径 ID，必须与 queries[].tables 的表集合一致"
+        description: "手写：本查询集允许操作的表；全路径 ID；queries[].tables 必须全部落在其中，可预留尚未使用的表"
       - name: create
         type: _types.structures.map<_types.structures.list<_types.basics.string>>
         required: true
+        generated: true
+        write: forbidden
         key_patterns: [ '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$' ]
         pattern: '^[a-z][a-z0-9_]*$'
-        description: "INSERT 写入的列：<table>.<column> → 执行该查询的查询名；值为空表示没有查询写入该列"
+        description: "INSERT 写入的列：<table>.<column> → 查询名；由 gen-graph 生成，值为空表示没有查询写入该列"
       - name: delete
         type: _types.structures.map<_types.structures.list<_types.basics.string>>
         required: true
+        generated: true
+        write: forbidden
         key_patterns: [ '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$' ]
         pattern: '^[a-z][a-z0-9_]*$'
-        description: "DELETE 涉及的列（定位列 + 软删墓碑列）：<table>.<column> → 查询名；值为空表示没有查询删除该列"
+        description: "DELETE 涉及的列（定位列 + 软删墓碑列）：<table>.<column> → 查询名；由 gen-graph 生成，值为空表示没有查询删除该列"
       - name: update
         type: _types.structures.map<_types.structures.list<_types.basics.string>>
         required: true
+        generated: true
+        write: forbidden
         key_patterns: [ '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$' ]
         pattern: '^[a-z][a-z0-9_]*$'
-        description: "UPDATE 改写的列：<table>.<column> → 查询名；值为空表示没有查询改写该列"
+        description: "UPDATE 改写的列：<table>.<column> → 查询名；由 gen-graph 生成，值为空表示没有查询改写该列"
       - name: read
         type: _types.structures.map<_types.structures.list<_types.basics.string>>
         required: true
+        generated: true
+        write: forbidden
         key_patterns: [ '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$' ]
         pattern: '^[a-z][a-z0-9_]*$'
-        description: "SELECT 读取的列（过滤/排序/投影/实体整行扫描）：<table>.<column> → 查询名；值为空表示没有查询读取该列"
+        description: "SELECT 读取的列（过滤/排序/投影/实体整行扫描）：<table>.<column> → 查询名；由 gen-graph 生成，值为空表示没有查询读取该列"
 
   - name: queries
     type: _types.structures.list<_types.structures.object>
@@ -167,8 +173,9 @@ rules:
   - { id: query-shape, text: "affected_rows 不得为列表，必须是唯一非 error 返回项；columns 返回也必须是唯一非 error 返回项；两者不得带互斥字段；nullable 只允许 scalar/entity/columns", implemented_by: [ query-shape ] }
   - { id: query-table-shape, text: "tables 非空、每张表必须存在、不得指向 data.tables.base；第一项的表为主表；同一表可按 kind 重复", implemented_by: [ query-table-shape ] }
   - { id: query-table-kind, text: "tables[].kind 是 create/delete/update/read，同一 (table, kind) 只能出现一次；columns 非空、去重、必须属于该表；对每个查询，(table, kind, column) 三元组必须与 crud 四个映射中的归属双向完全一致，不得偏移或遗漏", implemented_by: [ query-table-kind ] }
-  - { id: query-crud-scope, text: "crud.tables 是全路径表 ID、去重且必须与 queries[].tables 的表集合一致；crud 键的 <table> 必须唯一解析到 crud.tables，<column> 必须属于该表；值中的查询名必须存在且属于本文件", implemented_by: [ query-crud-scope ] }
-  - { id: query-crud-coverage, text: "crud 的四个 kind 映射中，每个映射都必须覆盖 crud.tables 中每张表的全部列（空列表表示该 kind 没有查询操作该列）；本文件每个查询必须至少出现在一个映射中", implemented_by: [ query-crud-coverage ] }
+  - { id: query-table-derived, text: "tables[].columns 必须包含可机械派生的列：read 包含同表 index_ref[].columns、kind=columns 的返回列、entity 返回的实体表全部列；只读查询的 read 还包含 params[].column；create 包含 params[].column。update/delete 的语义列（updated_at/deleted_at/谓词/非参数写入）必须手写，不在派生范围", implemented_by: [ query-table-derived ] }
+  - { id: query-crud-scope, text: "crud.tables 是手写范围：全路径表 ID、去重；queries[].tables 的每张表必须落在其中（允许预留未使用的表）；crud 键的 <table> 必须唯一解析到 crud.tables，<column> 必须属于该表；值中的查询名必须存在且属于本文件", implemented_by: [ query-crud-scope ] }
+  - { id: query-crud-coverage, text: "crud 的四个 kind 映射中，每个映射都必须覆盖 crud.tables 中每张表（含预留表）的全部列（空列表表示该 kind 没有查询操作该列）；本文件每个查询必须至少出现在一个映射中", implemented_by: [ query-crud-coverage ] }
   - { id: query-params, text: "params 第一项必须是 ctx context.Context，ctx 不得绑定 column/expr/default/nullable 且不得声明 fields；params 的 id 不得重复；未绑定 column 时 type 必须是 _types.basics.*、_types.customs.* 或 data.enums.*；column/expr 互斥且 expr 非空；default 只在 nullable:true 时允许；type 为 _types.structures.object/_types.structures.list<_types.structures.object> 时必须声明非空 fields（name/type/required/nullable），且 fields[].type 必须是标量（_types.basics.* / _types.customs.* / data.enums.*），容器类型用新的对象参数表达；其他类型禁止 fields；checker 校验可判定的标量 default 类型/数组外层，枚举值与数组元素交给生成器", implemented_by: [ query-params ] }
   - { id: query-param-column, text: "params[].column 必须属于查询的 tables；param.type 的类型族必须与列类型族兼容（数组参数校验元素类型；data.enums.* 按 integer 列校验；integer 参数的位宽（类型 variant）必须等于列的位宽，_types.customs.id=64）；ctx 不参与列绑定", implemented_by: [ query-param-column ] }
   - { id: query-pagination, text: "offset/limit 是保留分页参数名，出现时必须 type=integer.32（含 _types.customs.page_offset/page_limit）、nullable:true、default 必填；offset 默认 0，limit 默认必须为正数；list 返回必须同时声明两者", implemented_by: [ query-pagination ] }

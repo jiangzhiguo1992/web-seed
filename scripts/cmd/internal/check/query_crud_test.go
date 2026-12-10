@@ -115,6 +115,58 @@ func TestQueryCRUDScope(t *testing.T) {
 	}
 }
 
+func TestQueryTableDerived(t *testing.T) {
+	c := &Checker{
+		tableColumns: map[string]map[string]columnMeta{
+			"data.tables.x": {
+				"id":   {typ: "integer", primaryKey: true},
+				"code": {typ: "string"},
+			},
+		},
+	}
+	q := &queryInfo{
+		ID:   "q",
+		File: "q.yaml",
+		Params: []queryParam{
+			{Name: "id", Column: "data.tables.x.columns.id"},
+		},
+		IndexRef: []queryIndexRef{{Index: "data.tables.x.indexes.pk", Columns: []string{"id"}}},
+		TableRefs: []queryTableRef{
+			{Table: "data.tables.x", Kind: "read", Columns: []string{"code"}},
+		},
+	}
+	c.checkQueryTableDerived(q)
+	if got := entityErrs(c); !strings.Contains(got, "read columns must include derived column id") || !strings.Contains(got, "[query-table-derived]") {
+		t.Fatalf("derived read column not reported: %v", c.errs)
+	}
+
+	c.errs = nil
+	q.TableRefs[0].Columns = []string{"id", "code"}
+	c.checkQueryTableDerived(q)
+	if len(c.errs) != 0 {
+		t.Fatalf("valid derived read reported: %v", c.errs)
+	}
+
+	c.errs = nil
+	q = &queryInfo{
+		ID:   "q",
+		File: "q.yaml",
+		Params: []queryParam{
+			{Name: "id", Column: "data.tables.x.columns.id"},
+			{Name: "code", Column: "data.tables.x.columns.code"},
+		},
+		TableRefs: []queryTableRef{
+			{Table: "data.tables.x", Kind: "create", Columns: []string{"id"}},
+			{Table: "data.tables.x", Kind: "read", Columns: []string{"id", "code"}},
+		},
+		Writes: []string{"data.tables.x"},
+	}
+	c.checkQueryTableDerived(q)
+	if got := entityErrs(c); !strings.Contains(got, "create columns must include param column code") {
+		t.Fatalf("derived create column not reported: %v", c.errs)
+	}
+}
+
 func TestQueryCRUDStorageTableIDs(t *testing.T) {
 	crud := testCRUD()
 	crud.Tables = []string{"data.storage.tables.postgres.x"}
@@ -173,11 +225,28 @@ func TestQueryCRUDTableScope(t *testing.T) {
 	crud := testCRUD()
 	c := crudChecker(crud, []queryTableRef{{Table: "data.tables.y", Kind: "read", Columns: []string{"id"}}})
 	c.checkQueryCRUD()
-	got := entityErrs(c)
-	if !strings.Contains(got, "operates on data.tables.y not listed in crud.tables") {
+	if got := entityErrs(c); !strings.Contains(got, "operates on data.tables.y not listed in crud.tables") {
 		t.Fatalf("table outside crud.tables not reported: %v", c.errs)
 	}
-	if !strings.Contains(got, "crud.tables lists x but no query targets it") {
-		t.Fatalf("unused crud.tables entry not reported: %v", c.errs)
+}
+
+func TestQueryCRUDReservedTable(t *testing.T) {
+	crud := testCRUD()
+	crud.Tables = []string{"data.tables.x", "data.tables.y"}
+	for _, kind := range queryCRUDKinds {
+		crud.Kinds[kind]["y.id"] = []string{}
+		crud.Kinds[kind]["y.name"] = []string{}
+	}
+	c := crudChecker(crud, []queryTableRef{
+		{Table: "data.tables.x", Kind: "create", Columns: []string{"id", "name"}},
+		{Table: "data.tables.x", Kind: "read", Columns: []string{"id"}},
+	})
+	c.tableColumns["data.tables.y"] = map[string]columnMeta{
+		"id":   {typ: "integer", primaryKey: true},
+		"name": {typ: "string"},
+	}
+	c.checkQueryCRUD()
+	if len(c.errs) != 0 {
+		t.Fatalf("reserved crud.tables entry must be allowed: %v", c.errs)
 	}
 }

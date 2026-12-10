@@ -221,6 +221,7 @@ var knownRuleIDs = map[string]bool{
 	"query-returns":               true,
 	"query-sensitive-columns":     true,
 	"query-shape":                 true,
+	"query-table-derived":         true,
 	"query-table-kind":            true,
 	"query-table-shape":           true,
 	"query-used-by":               true,
