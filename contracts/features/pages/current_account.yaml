@@ -8,7 +8,6 @@ do_not:
 
 info:
   name: current_account
-  clients: [ platform.registry.clients.admin ]
   params:
     default: [ ]
   returns: { }

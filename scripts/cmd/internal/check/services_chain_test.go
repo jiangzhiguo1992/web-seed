@@ -617,7 +617,7 @@ func TestServiceReturnNullability(t *testing.T) {
 	}
 }
 
-func TestServiceEventsStep(t *testing.T) {
+func TestServiceTopicStep(t *testing.T) {
 	run := func(step map[string]any, eventIDs map[string]bool, payloads map[string]map[string]eventField) string {
 		c := &Checker{eventPayloads: payloads}
 		doc := map[string]any{
@@ -635,70 +635,50 @@ func TestServiceEventsStep(t *testing.T) {
 	}
 	events := map[string]bool{"cap.topics.created": true}
 	payloads := map[string]map[string]eventField{
-		"cap.topics.created": {"id": {typ: "integer"}},
+		"cap.topics.created": {"id": {typ: "integer", required: true}},
 	}
 
 	if got := run(map[string]any{
-		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
+		"id": "emit", "kind": "topic", "summary": "x", "goto": "$end",
 		"input":  []any{map[string]any{"id": "id", "value": "params.id", "description": "x"}},
-		"events": []any{"cap.topics.created"},
-	}, events, payloads); strings.Contains(got, "service-step-") || strings.Contains(got, "service-ref") {
-		t.Fatalf("valid events step reported: %s", got)
+		"topic":  "cap.topics.created",
+		"output": []any{},
+		"errors": []any{},
+		"rules":  []any{},
+	}, events, payloads); got != "" {
+		t.Fatalf("valid topic step reported: %s", got)
 	}
-	if got := run(map[string]any{"id": "emit", "kind": "events", "summary": "x", "goto": "$end"}, events, payloads); !strings.Contains(got, "kind=events requires events") {
-		t.Fatalf("missing events not reported: %s", got)
+	if got := run(map[string]any{"id": "emit", "kind": "topic", "summary": "x", "goto": "$end", "output": []any{}, "errors": []any{}, "rules": []any{}}, events, payloads); !strings.Contains(got, "kind=topic requires topic") {
+		t.Fatalf("missing topic not reported: %s", got)
 	}
 	if got := run(map[string]any{
-		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
-		"events": []any{"cap.topics.created"},
+		"id": "emit", "kind": "topic", "summary": "x", "goto": "$end",
+		"topic":  "cap.topics.created",
 		"output": []any{map[string]any{"id": "x", "type": "string", "description": "x"}},
+		"errors": []any{}, "rules": []any{},
 	}, events, payloads); !strings.Contains(got, "output must be empty") {
-		t.Fatalf("events step output not reported: %s", got)
+		t.Fatalf("topic step output not reported: %s", got)
 	}
 	if got := run(map[string]any{
-		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
-		"events": []any{"cap.topics.missing"},
-	}, events, payloads); !strings.Contains(got, "unknown event") {
-		t.Fatalf("unknown event not reported: %s", got)
+		"id": "emit", "kind": "topic", "summary": "x", "goto": "$end",
+		"topic": "cap.topics.missing", "output": []any{}, "errors": []any{}, "rules": []any{},
+	}, events, payloads); !strings.Contains(got, "unknown topic") {
+		t.Fatalf("unknown topic not reported: %s", got)
 	}
 	if got := run(map[string]any{
-		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
-		"input":  []any{map[string]any{"id": "nope", "value": "params.ctx", "description": "x"}},
-		"events": []any{"cap.topics.created"},
-	}, events, payloads); !strings.Contains(got, "is not a payload field of any event in this step") {
+		"id": "emit", "kind": "topic", "summary": "x", "goto": "$end",
+		"input": []any{map[string]any{"id": "nope", "value": "params.ctx", "description": "x"}},
+		"topic": "cap.topics.created", "output": []any{}, "errors": []any{}, "rules": []any{},
+	}, events, payloads); !strings.Contains(got, "is not a payload field of cap.topics.created") {
 		t.Fatalf("unknown payload field not reported: %s", got)
 	}
-
-	multiEvents := map[string]bool{"cap.topics.created": true, "cap.topics.updated": true}
-	multiPayloads := map[string]map[string]eventField{
-		"cap.topics.created": {"id": {typ: "integer", required: true}},
-		"cap.topics.updated": {"id": {typ: "integer", required: true}, "note": {typ: "string"}},
-	}
-	multi := map[string]any{
-		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
-		"input": []any{
-			map[string]any{"id": "id", "value": "params.id", "description": "x"},
-		},
-		"events": []any{"cap.topics.created", "cap.topics.updated"},
-	}
-	if got := run(multi, multiEvents, multiPayloads); got != "" {
-		t.Fatalf("valid multi-event step reported: %s", got)
-	}
-	missing := map[string]any{
-		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
-		"input":  []any{},
-		"events": []any{"cap.topics.created", "cap.topics.updated"},
-	}
-	if got := run(missing, multiEvents, multiPayloads); !strings.Contains(got, "missing required payload field id") {
-		t.Fatalf("multi-event missing required not reported: %s", got)
-	}
-	dup := map[string]any{
-		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
-		"input":  []any{map[string]any{"id": "id", "value": "params.id", "description": "x"}},
-		"events": []any{"cap.topics.created", "cap.topics.created"},
-	}
-	if got := run(dup, multiEvents, multiPayloads); !strings.Contains(got, "duplicate event") {
-		t.Fatalf("duplicate event not reported: %s", got)
+	if got := run(map[string]any{
+		"id": "emit", "kind": "dispatch", "summary": "x", "goto": "$end",
+		"output": []any{}, "errors": []any{}, "rules": []any{},
+	}, map[string]bool{"cap.dispatches.send": true}, map[string]map[string]eventField{
+		"cap.dispatches.send": {"id": {typ: "integer", required: true}},
+	}); !strings.Contains(got, "kind=dispatch requires dispatch") {
+		t.Fatalf("missing dispatch not reported: %s", got)
 	}
 }
 
@@ -1041,9 +1021,14 @@ func TestServiceAtomicKinds(t *testing.T) {
 		t.Fatalf("missing service not reported: %s", got)
 	}
 	if got := run(map[string]any{
-		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
-	}); !strings.Contains(got, "kind=events requires events") {
-		t.Fatalf("missing events not reported: %s", got)
+		"id": "emit", "kind": "topic", "summary": "x", "goto": "$end",
+	}); !strings.Contains(got, "kind=topic requires topic") {
+		t.Fatalf("missing topic not reported: %s", got)
+	}
+	if got := run(map[string]any{
+		"id": "emit", "kind": "dispatch", "summary": "x", "goto": "$end",
+	}); !strings.Contains(got, "kind=dispatch requires dispatch") {
+		t.Fatalf("missing dispatch not reported: %s", got)
 	}
 }
 
@@ -1310,4 +1295,22 @@ func TestBatchParamFieldsCrossCheck(t *testing.T) {
 	if len(c.errs) != 0 {
 		t.Fatalf("ref array source reported: %v", c.errs)
 	}
+}
+
+func TestServiceQueryModule(t *testing.T) {
+	q := &queryInfo{ID: "data.queries.x.queries.q", OwnerModule: "platform.registry.modules.y"}
+	c := &Checker{queries: map[string]*queryInfo{q.ID: q}}
+	doc := map[string]any{
+		"summary": "x", "tx_mode": "none",
+		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
+		"returns": []any{},
+		"steps": []any{map[string]any{
+			"id": "run", "kind": "query", "summary": "x", "goto": "$end",
+			"input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{},
+			"query": q.ID,
+		}},
+	}
+	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "platform.registry.modules.x",
+		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	mustContainRule(t, c.errs, "service-query-module")
 }

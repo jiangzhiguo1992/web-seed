@@ -67,11 +67,14 @@ func (c *Checker) addServiceRuleSources(add func(string, string), serviceID, rul
 
 // stepKindFields 是每种 step kind 的专属字段；公共字段由 checkServiceItem 统一放行。
 var stepKindFields = map[string][]string{
-	"query":   {"input", "output", "query"},
-	"service": {"input", "output", "service"},
-	"logic":   {"input", "output"},
-	"events":  {"input", "output", "events"},
-	"when":    {"input", "output", "when"},
+	"query":    {"input", "output", "query"},
+	"service":  {"input", "output", "service"},
+	"protocol": {"input", "output"},
+	"topic":    {"input", "output", "topic"},
+	"cron":     {"input", "output"},
+	"dispatch": {"input", "output", "dispatch"},
+	"logic":    {"input", "output"},
+	"when":     {"input", "output", "when"},
 }
 
 // checkServiceStepFields 保证 Go 侧 step 字段白名单与 _meta 的 steps.item_fields 同步：
@@ -359,6 +362,9 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			} else if q, ok := c.queries[qid]; !ok {
 				c.rulef("service-ref", "%s: step %s unknown query %s", rel, stepID, qid)
 			} else {
+				if q.OwnerModule != "" && module != "" && q.OwnerModule != module {
+					c.rulef("service-query-module", "%s: step %s query %s belongs to %s; cross-module access must go through kind=service", rel, stepID, qid, q.OwnerModule)
+				}
 				c.checkQueryInput(input, q, qid, rel, stepID, tc)
 				c.checkStepOutputTarget(step, c.queryReturnTypes[qid], "query "+qid, rel, stepID)
 				for code := range c.queryErrorSet(q) {
@@ -394,21 +400,36 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 					c.addServiceErrorSources(addExpected, ref, code)
 				}
 			}
-		case "logic":
+		case "logic", "protocol":
 			if step["output"] == nil {
-				c.rulef("service-step-shape", "%s: step %s kind=logic requires output", rel, stepID)
+				c.rulef("service-step-shape", "%s: step %s kind=%s requires output", rel, stepID, kind)
 			}
 			if step["errors"] == nil {
-				c.rulef("service-step-shape", "%s: step %s kind=logic requires errors", rel, stepID)
+				c.rulef("service-step-shape", "%s: step %s kind=%s requires errors", rel, stepID, kind)
 			}
 			if step["rules"] == nil {
-				c.rulef("service-step-shape", "%s: step %s kind=logic requires rules (may be empty)", rel, stepID)
+				c.rulef("service-step-shape", "%s: step %s kind=%s requires rules (may be empty)", rel, stepID, kind)
 			}
-		case "events":
+		case "topic":
 			if len(asList(step["output"])) > 0 {
-				c.rulef("service-step-shape", "%s: step %s kind=events output must be empty", rel, stepID)
+				c.rulef("service-step-shape", "%s: step %s kind=topic output must be empty", rel, stepID)
 			}
-			c.checkStepEvents(step, input, rel, stepID, eventIDs, tc)
+			c.checkStepAsyncTarget("topic", step, input, rel, stepID, eventIDs, tc)
+		case "dispatch":
+			if len(asList(step["output"])) > 0 {
+				c.rulef("service-step-shape", "%s: step %s kind=dispatch output must be empty", rel, stepID)
+			}
+			c.checkStepAsyncTarget("dispatch", step, input, rel, stepID, eventIDs, tc)
+		case "cron":
+			if len(asList(step["input"])) > 0 {
+				c.rulef("service-step-shape", "%s: step %s kind=cron input must be empty", rel, stepID)
+			}
+			if len(asList(step["output"])) > 0 {
+				c.rulef("service-step-shape", "%s: step %s kind=cron output must be empty", rel, stepID)
+			}
+			if len(stepErrors(step["errors"])) > 0 {
+				c.rulef("service-step-shape", "%s: step %s kind=cron errors must be empty", rel, stepID)
+			}
 		case "when":
 			if len(asList(step["output"])) > 0 {
 				c.rulef("service-step-shape", "%s: step %s kind=when output must be empty", rel, stepID)
@@ -627,7 +648,8 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		step, _ := asMap(raw)
 		stepID, _ := step["id"].(string)
 		kind, _ := step["kind"].(string)
-		if kind == "events" {
+		switch kind {
+		case "topic", "dispatch", "cron":
 			continue
 		}
 		for name := range stepOutputs[i] {
@@ -689,45 +711,28 @@ func (c *Checker) parseInputMap(v any, rel, stepID, where string) map[string]any
 	return out
 }
 
-// checkStepEvents 校验 kind=events 的唯一事件引用与 payload 映射。
-func (c *Checker) checkStepEvents(step map[string]any, input map[string]any, rel, stepID string, eventIDs map[string]bool, tc stepTypeContext) {
-	refs := stringList(step["events"])
-	if len(refs) == 0 {
-		c.rulef("service-step-target", "%s: step %s kind=events requires events", rel, stepID)
+// checkStepAsyncTarget 校验 kind=topic/dispatch 的单值目标与 payload 映射。
+func (c *Checker) checkStepAsyncTarget(kind string, step map[string]any, input map[string]any, rel, stepID string, eventIDs map[string]bool, tc stepTypeContext) {
+	ref, _ := step[kind].(string)
+	if ref == "" {
+		c.rulef("service-step-target", "%s: step %s kind=%s requires %s ref", rel, stepID, kind, kind)
 		return
 	}
-	seen := map[string]bool{}
-	union := map[string]eventField{}
-	for _, ref := range refs {
-		if ref == "" {
-			c.rulef("service-step-shape", "%s: step %s events item must be a non-empty event ID", rel, stepID)
-			continue
-		}
-		if seen[ref] {
-			c.rulef("service-unique", "%s: step %s duplicate event %s", rel, stepID, ref)
-			continue
-		}
-		seen[ref] = true
-		if !eventIDs[ref] {
-			c.rulef("service-ref", "%s: step %s unknown event %s", rel, stepID, ref)
-			continue
-		}
-		refs = append(refs, ref)
-		for name, field := range c.eventPayloads[ref] {
-			union[name] = field
-		}
+	prefix := "cap.topics."
+	if kind == "dispatch" {
+		prefix = "cap.dispatches."
 	}
-	if len(refs) == 0 {
+	if !strings.HasPrefix(ref, prefix) || !eventIDs[ref] {
+		c.rulef("service-ref", "%s: step %s unknown %s %s", rel, stepID, kind, ref)
 		return
 	}
+	fields := c.eventPayloads[ref]
 	for name := range input {
-		if _, ok := union[name]; !ok {
-			c.rulef("service-input-name", "%s: step %s event input %s is not a payload field of any event in this step", rel, stepID, name)
+		if _, ok := fields[name]; !ok {
+			c.rulef("service-input-name", "%s: step %s %s input %s is not a payload field of %s", rel, stepID, kind, name, ref)
 		}
 	}
-	for _, ref := range refs {
-		c.checkEventInput(input, ref, rel, stepID, tc)
-	}
+	c.checkEventInput(input, ref, rel, stepID, tc)
 }
 
 // checkEventInput 校验事件 payload 映射：字段必须存在、必填字段必须出现、类型必须兼容。

@@ -19,7 +19,8 @@
 | meta.styles | style-contrast | style-contrast | 2 | 0 | 0 |
 | meta.styles | style-a11y | style-a11y | 1 | 0 | 0 |
 | cap.crons | cron-structure | cron-structure | 2 | 2 | 0 |
-| cap.crons | cron-service | cron-service | 1 | 1 | 0 |
+| cap.crons | cron-service | cron-service, cron-marker | 2 | 1 | 0 |
+| cap.crons | cron-marker | cron-marker | 1 | 1 | 0 |
 | cap.crons | cron-schedule | cron-schedule | 1 | 1 | 0 |
 | cap.dispatches | dispatch-structure | dispatch-structure | 1 | 1 | 0 |
 | cap.dispatches | dispatch-service | dispatch-service | 1 | 1 | 0 |
@@ -38,10 +39,11 @@
 | cap.protocols.http | http-body-types | http-body-types | 1 | 1 | 0 |
 | cap.protocols.http | http-version | http-version | 3 | 1 | 0 |
 | cap.protocols.http | http-app-included | http-app-included | 1 | 0 | 0 |
-| cap.protocols.http | http-mount | http-mount | 1 | 1 | 0 |
+| cap.protocols.http | http-mount | http-mount | 2 | 1 | 0 |
+| cap.protocols.http | http-module | http-module | 1 | 1 | 0 |
 | cap.protocols.http | http-path-params | http-path-params | 1 | 1 | 0 |
-| cap.protocols.http | http-operation | http-operation | 2 | 1 | 0 |
-| cap.protocols.http | http-client | http-client | 2 | 1 | 0 |
+| cap.protocols.http | http-operation | http-operation, http-module | 2 | 1 | 0 |
+| cap.protocols.http | http-client | http-client, owner-client | 1 | 1 | 0 |
 | cap.protocols.http | http-consumer | http-consumer | 1 | 1 | 0 |
 | cap.protocols.http | http-components | http-components | 1 | 1 | 0 |
 | cap.protocols.http | http-security | http-security | 1 | 1 | 0 |
@@ -57,6 +59,7 @@
 | cap.services | service-schema | service-schema | 1 | 1 | 0 |
 | cap.services | service-ref | service-ref, entity-validation-ref | 4 | 1 | 0 |
 | cap.services | service-owner-write | service-owner-write | 1 | 1 | 0 |
+| cap.services | service-query-module | service-query-module | 1 | 0 | 0 |
 | cap.services | service-errors | service-errors | 2 | 0 | 0 |
 | cap.services | service-rule-closure | service-rule-closure | 1 | 1 | 0 |
 | cap.services | service-visibility | service-visibility, async-service | 1 | 1 | 0 |
@@ -83,7 +86,7 @@
 | cap.services | service-chain | service-chain, service-merge | 4 | 0 | 0 |
 | cap.services | service-merge | service-merge | 12 | 0 | 0 |
 | cap.services | service-transaction | service-transaction | 3 | 0 | 0 |
-| cap.topics | event-topic-structure | event-topic-structure | 1 | 1 | 0 |
+| cap.topics | event-topic-structure | event-topic-structure | 2 | 1 | 0 |
 | cap.topics | topic-service | topic-service | 1 | 1 | 0 |
 | cap.topics | async-service | async-service | 1 | 1 | 0 |
 | data.entities | entity-base-file | entity-base-file | 1 | 1 | 0 |
@@ -199,7 +202,7 @@
 | data.tables | default-vs-default-sql | default-vs-default-sql | 1 | 0 | 0 |
 | data.tables | physical-primary-key | physical-primary-key | 1 | 0 | 0 |
 | data.tables | do-not-specific | do-not-specific | 1 | 0 | 0 |
-| feature.flows | flow-structure | flow-structure, schema.unique, schema.range | 0 | 0 | 0 |
+| feature.flows | flow-structure | flow-structure, schema.unique, schema.range | 1 | 0 | 0 |
 | feature.flows | flow-info | flow-info | 3 | 0 | 0 |
 | feature.flows | flow-operation-steps | flow-operation-steps | 0 | 0 | 0 |
 | feature.flows | flow-step-io | flow-step-io, flow-step-protocol | 3 | 0 | 0 |
@@ -297,7 +300,7 @@
 | platform.registry | client-binding | client-binding | 1 | 0 | 0 |
 | platform.registry | client-inventory | client-inventory | 1 | 0 | 0 |
 | platform.registry | module-inventory | module-inventory | 1 | 0 | 0 |
-| platform.registry | owner-client | owner-client | 2 | 0 | 0 |
+| platform.registry | owner-client | owner-client | 1 | 0 | 0 |
 | platform.runtime.backup | backup-refs | backup-refs | 1 | 0 | 0 |
 | platform.runtime.secrets | secrets-refs | secrets-refs | 2 | 0 | 0 |
 | platform.security.access | access-coverage | access-coverage | 1 | 1 | 0 |

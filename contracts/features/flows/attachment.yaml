@@ -10,7 +10,6 @@ do_not:
   - "owner_table_name + owner_id 是多态引用，必须由服务层校验"
 
 info:
-  clients: [ platform.registry.clients.admin ]
   pages:
     - feature.pages.attachment_detail
     - feature.pages.attachment_list
@@ -26,13 +25,20 @@ info:
   pipelines:
     - id: upload
       summary: "创建上传票据并完成上传"
-      path: [ list, create_upload, complete ]
+      path:
+        - { operation: list }
+        - { operation: create_upload }
+        - { operation: complete }
     - id: download
       summary: "查看元数据并获取下载签名"
-      path: [ get, download ]
+      path:
+        - { operation: get }
+        - { operation: download }
     - id: cleanup
       summary: "删除附件或标记上传失败"
-      path: [ delete, fail ]
+      path:
+        - { operation: delete }
+        - { operation: fail }
 
 operations:
   - id: list

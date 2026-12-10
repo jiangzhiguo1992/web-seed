@@ -21,7 +21,6 @@ type pageFileScaffold struct {
 
 type pageInfoScaffold struct {
 	Name    string              `yaml:"name"`
-	Clients []string            `yaml:"clients"`
 	Params  map[string][]any    `yaml:"params"`
 	Returns map[string][]any    `yaml:"returns"`
 	Routes  pageRoutesScaffold  `yaml:"routes"`
@@ -396,7 +395,6 @@ func RenderPagePreset(s *Schema, preset, name, summary string, clients ...string
 		DoNot:         []string{fmt.Sprintf("TODO: %s 实例级负向约束", name)},
 		Info: pageInfoScaffold{
 			Name:    name,
-			Clients: clients,
 			Params:  map[string][]any{},
 			Returns: map[string][]any{},
 			Routes:  pageRoutesFromActions(fileID, content.Actions),

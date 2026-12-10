@@ -122,33 +122,6 @@ func TestModuleInventoryOwnerModuleMismatch(t *testing.T) {
 	mustContainRule(t, c.errs, "module-inventory")
 }
 
-func TestOwnerClientMustBelongToFileClients(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/registry.yaml", inventoryRegistry(`    pages: [ ]
-    flows: [ ]
-    protocols: { }
-`, `    protocols: { }
-    services: [ ]
-    lifecycles: [ ]
-    queries: [ ]
-    entities: [ ]
-    tables: [ ]
-    enums: [ ]
-`))
-	writeCapFile(t, root, "contracts/features/pages/a.yaml", `id: feature.pages.a
-summary: "x"
-owner_client: platform.registry.clients.admin
-info:
-  clients: [ platform.registry.clients.web ]
-`)
-	c := &Checker{root: root}
-	c.checkModules()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "owner_client platform.registry.clients.admin must be listed in the file's client set") {
-		t.Fatalf("owner_client outside client set not reported: %v", c.errs)
-	}
-	mustContainRule(t, c.errs, "owner-client")
-}
-
 func TestOwnerClientValidation(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/registry.yaml", inventoryRegistry(`    pages: [ ]

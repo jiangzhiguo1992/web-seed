@@ -138,21 +138,22 @@ func (c *Checker) checkClientBindings() {
 	}
 	pageClients := map[string]bool{}
 	for pageID, page := range c.pages {
-		for _, ref := range page.Clients {
-			client, ok := clientName(ref)
-			if !ok {
-				c.rulef("client-binding", "%s: info.clients %s must be a full platform.registry.clients.<name> ID", pageID, ref)
-				continue
-			}
-			pageClients[client] = true
-			if !registered[client] {
-				c.rulef("client-binding", "%s: info.clients %s is not a registered platform client", pageID, ref)
-			}
+		if page.OwnerClient == "" {
+			continue
+		}
+		client, ok := clientName(page.OwnerClient)
+		if !ok {
+			c.rulef("client-binding", "%s: owner_client %s must be a full platform.registry.clients.<name> ID", pageID, page.OwnerClient)
+			continue
+		}
+		pageClients[client] = true
+		if !registered[client] {
+			c.rulef("client-binding", "%s: owner_client %s is not a registered platform client", pageID, page.OwnerClient)
 		}
 	}
 	for _, client := range sortedKeys(routesClients) {
 		if !pageClients[client] {
-			c.rulef("client-binding", "%s: routes client %s is not used by any page info.clients", routesRel, client)
+			c.rulef("client-binding", "%s: routes client %s is not used by any page owner_client", routesRel, client)
 		}
 	}
 	for _, client := range sortedKeys(pageClients) {

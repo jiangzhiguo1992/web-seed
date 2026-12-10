@@ -1,5 +1,7 @@
 # 0027 registry 与 placement 分责
 
+> 2026-12-10 修订：`feature.pages.info.clients` 与 `cap.protocols.http.mount.clients` 已删除；文件头 `owner_client` 是唯一 client 归属，页面/流程/HTTP 文件与 routes、协议、project app 的一致性由 checker 直接对账。
+
 - 状态：已采纳
 - 日期：2026-12-09
 - 关联：`contracts/platform/registry.yaml`、`contracts/platform/architecture/placement.yaml`、`contracts/_meta/platform.*.yaml`、`contracts/index.yaml`

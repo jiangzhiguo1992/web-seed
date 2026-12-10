@@ -305,7 +305,6 @@ stability: draft
 do_not: ["page"]
 info:
   name: scaffold
-  clients: [ platform.registry.clients.admin ]
   params: {}
   returns: {}
   routes:
@@ -599,7 +598,6 @@ stability: draft
 do_not: ["page"]
 info:
   name: scaffold
-  clients: [ platform.registry.clients.admin ]
   params: {}
   returns: {}
   routes:
@@ -726,7 +724,8 @@ do_not:
 mount:
   api_version: v1
   path: /scaffold
-  clients: [ platform.registry.clients.admin ]
+  services:
+    - cap.services.scaffold.services.get
 paths:
   /admin:
     get:

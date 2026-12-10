@@ -946,16 +946,20 @@ type flowFileScaffold struct {
 }
 
 type flowInfoScaffold struct {
-	Clients   []string           `yaml:"clients"`
 	Pages     []string           `yaml:"pages"`
 	Protocols []string           `yaml:"protocols"`
 	Pipelines []pipelineScaffold `yaml:"pipelines"`
 }
 
 type pipelineScaffold struct {
-	ID      string   `yaml:"id"`
-	Summary string   `yaml:"summary"`
-	Path    []string `yaml:"path"`
+	ID      string                 `yaml:"id"`
+	Summary string                 `yaml:"summary"`
+	Path    []pipelinePathScaffold `yaml:"path"`
+}
+
+type pipelinePathScaffold struct {
+	Operation string `yaml:"operation,omitempty"`
+	Pipeline  string `yaml:"pipeline,omitempty"`
 }
 
 type flowOperationScaffold struct {
@@ -1073,7 +1077,7 @@ type lifecycleSubjectScaffold struct {
 type httpMountScaffold struct {
 	APIVersion string   `yaml:"api_version"`
 	Path       string   `yaml:"path"`
-	Clients    []string `yaml:"clients"`
+	Services   []string `yaml:"services"`
 }
 
 type httpResponseScaffold struct {
@@ -1144,7 +1148,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 			if err := requireSupported(steps.ItemFields, map[string]bool{
 				"id": true, "kind": true, "summary": true,
 				"input": true, "output": true, "errors": true,
-				"events": true, "rules": true, "lifecycles": true,
+				"topic": true, "dispatch": true, "rules": true, "lifecycles": true, "validations": true,
 				"goto": true, "when": true, "query": true, "service": true,
 			}, "cap.services.steps"); err != nil {
 				return nil, err
@@ -1246,12 +1250,17 @@ func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
 		return nil, err
 	}
 	if f, ok := FindField(s.Fields, "info"); ok {
-		if err := requireSupported(f.Fields, map[string]bool{"clients": true, "pages": true, "protocols": true, "pipelines": true}, "feature.flows.info"); err != nil {
+		if err := requireSupported(f.Fields, map[string]bool{"pages": true, "protocols": true, "pipelines": true}, "feature.flows.info"); err != nil {
 			return nil, err
 		}
 		if p, ok := FindField(f.Fields, "pipelines"); ok {
 			if err := requireSupported(p.ItemFields, map[string]bool{"id": true, "summary": true, "path": true}, "feature.flows.info.pipelines"); err != nil {
 				return nil, err
+			}
+			if path, ok := FindField(p.ItemFields, "path"); ok {
+				if err := requireSupported(path.ItemFields, map[string]bool{"operation": true, "pipeline": true}, "feature.flows.info.pipelines.path"); err != nil {
+					return nil, err
+				}
 			}
 		}
 	}
@@ -1314,10 +1323,9 @@ func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
 		DoNot:         []string{"TODO: 流程级负向约束"},
 		OwnerClient:   OwnerClientRef("admin"),
 		Info: flowInfoScaffold{
-			Clients:   []string{"platform.registry.clients.admin"},
 			Pages:     []string{"feature.pages." + name},
 			Protocols: []string{"cap.protocols.http." + name + ".paths./" + name + ".get"},
-			Pipelines: []pipelineScaffold{{ID: "example", Summary: "TODO: 流水线", Path: []string{"example"}}},
+			Pipelines: []pipelineScaffold{{ID: "example", Summary: "TODO: 流水线", Path: []pipelinePathScaffold{{Operation: "example"}}}},
 		},
 		Operations: []flowOperationScaffold{{
 			ID:      "example",
@@ -1489,7 +1497,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		Stability:     scaffoldStability,
 		DoNot:         []string{},
 		OwnerModule:   OwnerModuleRef(module),
-		Mount:         httpMountScaffold{APIVersion: "v1", Path: "/", Clients: []string{"platform.registry.clients.admin"}},
+		Mount:         httpMountScaffold{APIVersion: "v1", Path: "/", Services: []string{service}},
 		Paths:         map[string]any{path: map[string]any{httpMethod: op}},
 	}
 	b, err := marshal2(doc)

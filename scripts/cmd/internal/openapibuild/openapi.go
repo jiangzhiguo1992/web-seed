@@ -56,7 +56,7 @@ func Build(root string) (map[string][]byte, error) {
 		return nil, err
 	}
 	byID := map[string]map[string]any{}
-	fileClientsByID := map[string][]string{}
+	fileOwnerByID := map[string]string{}
 	fileVersionByID := map[string]string{}
 	fileStabilityByID := map[string]string{}
 	for _, file := range httpFiles {
@@ -67,7 +67,7 @@ func Build(root string) (map[string][]byte, error) {
 		id, _ := doc["id"].(string)
 		if id != "" {
 			mount := openapispec.CollectHTTPMount(doc)
-			fileClientsByID[id] = mount.Clients
+			fileOwnerByID[id], _ = doc["owner_client"].(string)
 			fileVersionByID[id] = mount.APIVersion
 			fileStabilityByID[id], _ = doc["stability"].(string)
 			if err := openapispec.NormalizeHTTPDocument(doc, httpTypeResolver(customTypeIdx), false, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ErrorCodes.Responses}); err != nil {
@@ -173,7 +173,7 @@ func Build(root string) (map[string][]byte, error) {
 						outItem[method] = rawOp
 						continue
 					}
-					if !containsString(fileClientsByID[include], app.Client) {
+					if strings.TrimPrefix(fileOwnerByID[include], "platform.registry.clients.") != client {
 						continue
 					}
 					op["x-timeout-ms"] = app.TimeoutMS

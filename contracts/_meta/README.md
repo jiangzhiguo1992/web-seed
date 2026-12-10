@@ -31,9 +31,9 @@
 | `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/sources → 表数据，并引用 protocols 场景 |
 | `feature.topics.yaml` | 全局 topic 注册：payload、publishers、subscribers；页面 `info.topics` 只引用并声明 consumer |
 | `feature.widgets.yaml` | 页面 widget 使用注册：由 `make gen-widget-usage` 从页面 `ui` 生成；按 `_widgets` 全量列出 `group.widget → 完整 widget 路径 list`，未使用为空列表；widget 定义、renders、placements 与 variants 在 `_meta/_widgets.yaml`，不重复 |
-| `feature.pages.yaml` | 页面契约：info（名称、标题、clients、入参/出参、routes、topics、inits）、sources（具名来源 → actions/widgets）、五槽位 ui（header/footer/nav/aside/body）、widget props/triggers/container/children、actions.params/returns/steps（operations/actions/broadcasts/views/when/providers）；widget 递归节点定义在 `nodes.page_widget` |
+| `feature.pages.yaml` | 页面契约：info（名称、标题、入参/出参、routes、topics、inits；client 归属在文件头 owner_client）、sources（具名来源 → actions/widgets）、五槽位 ui（header/footer/nav/aside/body）、widget props/triggers/container/children、actions.params/returns/steps（operations/actions/broadcasts/views/when/providers）；widget 递归节点定义在 `nodes.page_widget` |
 | `feature.routes.yaml` | 路由；顶层按 client 分组，route/page 引用 |
-| `feature.flows.yaml` | 用户功能流程：多条 pipelines 路径、operation 的 input/output/steps（每步 rules、when/goto）、分层规则；页面通过 actions.steps[kind=operations] 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
+| `feature.flows.yaml` | 用户功能流程：多条 pipelines 路径（可组合本流程/跨流程的 operation 与 pipeline）、operation 的 input/output/steps（每步 rules、when/goto）、分层规则；页面通过 actions.steps[kind=operations] 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
 | `platform.registry.yaml` | 终端与模块注册表：clients（status/modules）+ modules（status/optional/clients）；owner_module 唯一来源 |
 | `platform.architecture.placement.yaml` | 代码落点：应用目录与目录级反向白名单 |
 | `platform.architecture.components.yaml` | ui-kit 实际组件清单；与 ui-kit 导出精确一致（落点 `platform/architecture/components.yaml`） |
@@ -113,8 +113,8 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 - `_types.yaml` 用 `schemas.<kind>.keys` 描述自身；判别键与结构键必须 `required: true`；
 - `cap.topics` 的 `topics[].publish.payload` 投影为 `Event<Topic>` component；生成物只保留标准 schema，不携带事件扩展键。
 - `cap.protocols.http` 使用完整 OpenAPI 3.1，但源契约的 operation 直接写类型 ID；平台级组件在 `platform/http/openapi.yaml` 的 `components`，HTTP 文件可声明私有组件并由 `gen_openapi` 合并。`request` 写 headers/path/query/body，headers 独立于 body；path/query/body/form 用 `to` 指向 service 参数，值域字段统一叫 `type`；`response` 是以三位状态码为键的 map，写 msg/headers/body/errors；errors 项是 `{error, maps_from}`，`error` 必须是 wire，`maps_from` 承载转换为该 wire 的 internal；operation 字段顺序固定为 summary/service/request/response/used_by；operation ID 由文件 ID + path + method 派生，不写 id；header/query/body/body.fields 的 `required` 省略为 true，可选项写 false；认证用 `Authorization` header 的 `auth: Bearer`，不再有 security/mapping 字段。
-- `mount` 必须声明 `api_version` / `path` / `clients`：`api_version` 是 `v<数字>`，与 `mount.path`、`paths` key 一起由生成器派生 `servers: /<api_version>`；`paths` 必填且至少一个 operation。
-- `cap.protocols.http` 的文件级 `mount` 承载 `path` 与 `clients`：`path` 是公共资源前缀（`/account`）；client 段在 `paths`（`/admin`），`clients` 来自 `platform.registry.clients`；operation 的 `used_by` 必须精确等于调用该 protocol 的 flow step 集合，错误按 `platform.http.errors` 的 `codes` status 分组；`COMMON_*` 只作为 internal 的转换目标出现（`maps_from` 非空），其余基线由 `error_responses` 注入；平台级 internal 映射写在 `platform.http.errors.internal_mappings`。
+- `mount` 必须声明 `api_version` / `path` / `services`：`api_version` 是 `v<数字>`，与 `mount.path`、`paths` key 一起由生成器派生 `servers: /<api_version>`；`paths` 必填且至少一个 operation；`services` 由 `gen-graph` 写回为 paths 中全部 service 的集合。
+- `cap.protocols.http` 的文件级 `mount` 承载 `path` 与 `services`：`path` 是公共资源前缀（`/account`）；client 段在 `paths`（`/admin`），文件归属由文件头 `owner_client` 唯一声明，project app 的 client 必须与之相等；paths 中的 service 必须与文件同 `owner_module`；operation 的 `used_by` 必须精确等于调用该 protocol 的 flow step 集合，错误按 `platform.http.errors` 的 `codes` status 分组；`COMMON_*` 只作为 internal 的转换目标出现（`maps_from` 非空），其余基线由 `error_responses` 注入；平台级 internal 映射写在 `platform.http.errors.internal_mappings`。
 - 槽位字段的值域可整体写 `types: [ _types.schemas.* ]`，即允许 `schemas` 下声明的全部节点种类；不要重复枚举节点种类。
 - `map` 节点的键固定为 string（JSON/OpenAPI 对象键没有其他类型），因此没有 `key` 字段；需要 integer key 的 Go/SQL 容器用 `_types.structures.map<_types.basics.integer.32, T>`（`structures.map`），不要写进 schema 节点。
 - `map` 与 `array` 对齐：`values` 是值域，`min_items` / `max_items` 约束键数，`key_patterns` 约束键名（全部匹配），`validation` 校验映射级规则且只能引用 `value`；生成到 OpenAPI 为 `additionalProperties` / `minProperties` / `maxProperties` / `propertyNames`。
@@ -143,7 +143,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | 命令 | 作用 |
 |---|---|
 | `make contract-new type=<type> name=<name> [module=...] [table=...] [service=...]` | 按 `_meta/<type>.yaml` 渲染最小骨架；`contract-new` 不支持的类型需手写 |
-| `make gen-graph` | 写回 `table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `queries[].crud.tables[].archives/caches` / `queries[].crud.{create,delete,update,read}` / `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `indexes[].used_by` / `enums[].used_by` / 规则锚点（flow step 的 `rules[].implemented_by` 为全部直接实现 step 列表） / service step 的 `rules` 与 `errors`（sources 为非空列表；子 service 精确到 step，自身写 `self`） / 生命周期动作与 `gates[].implemented_by` / `topics[].publish.emitted_by` / `dispatches[].emitted_by`（均写 service step ID） / `errors[].used_by`（写直接引用该错误的契约文件 ID） |
+| `make gen-graph` | 写回 `table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `queries[].crud.tables[].archives/caches` / `queries[].crud.{create,delete,update,read}` / `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `indexes[].used_by` / `enums[].used_by` / 规则锚点（flow step 的 `rules[].implemented_by` 为全部直接实现 step 列表） / service step 的 `rules` 与 `errors`（sources 为非空列表；子 service 精确到 step，自身写 `self`） / 生命周期动作与 `gates[].implemented_by` / `topics[].publish.emitted_by` / `dispatches[].emitted_by`（均写 service step ID） / `cap.protocols.http.mount.services`（paths 中全部 service 集合） / `errors[].used_by`（写直接引用该错误的契约文件 ID） |
 | `make gen-graph-check` | 只校验生成字段是否最新 |
 | `make contract-check` | 结构 / ID / 约束 / 索引 / 引用 / owner / 数据流 / 类型级规则 / service.used_by 与 gates[].implemented_by 对账 / 样式（基础值 / 语义颜色 / 品牌配色 / 属性词汇 / 引用 / 主题 / 配方 / 覆盖率 / 对比度） |
 | `make audit-types` | 审计全部契约 `type` 键：`_types.*` / 外部引用 / 显式例外，输出计数并以非零退出码报告裸类型 |
@@ -234,7 +234,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 
 - 不要重建 `contracts/_meta/schema/` 或 `templates/`；不要在 `_meta` 之外手写第二份字段模板。
 - 不要手写生成字段（`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `model.includes` / `model.included_by` / `model.queries` /
-  `query.used_by` / `services.used_by` / `queries[].crud.tables[].archives/caches` / `constraints[].used_by` / `validation[].used_by` / `enums[].used_by` / `feature.flows.<flow>.rules[].implemented_by` / service step 的 `rules` 与 `errors`（sources 列表） / 生命周期锚点与 `gates[].implemented_by` / `topics[].publish.emitted_by` / `dispatches[].emitted_by`（均写 service step ID） / `errors[].used_by`（写直接引用该错误的契约文件 ID））。
+  `query.used_by` / `services.used_by` / `queries[].crud.tables[].archives/caches` / `constraints[].used_by` / `validation[].used_by` / `enums[].used_by` / `feature.flows.<flow>.rules[].implemented_by` / service step 的 `rules` 与 `errors`（sources 列表） / 生命周期锚点与 `gates[].implemented_by` / `topics[].publish.emitted_by` / `dispatches[].emitted_by`（均写 service step ID） / `cap.protocols.http.mount.services`（paths 中全部 service 集合） / `errors[].used_by`（写直接引用该错误的契约文件 ID））。
 - 不要只跑 `make gen` 而跳过 `make contract-check`。
 - 不要把硬约束只写进 `rules` 而不写 `implemented_by`。
 - 不要在 checker 里解析 `CHECK expr` 的 SQL 语义；只校验可判定的字面量。

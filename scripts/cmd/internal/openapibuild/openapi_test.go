@@ -403,10 +403,10 @@ apps:
       spec: openapi/x.yaml
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
+owner_client: platform.registry.clients.admin
 mount:
   api_version: v1
   path: /
-  clients: [admin]
 paths:
   /x:
     get:
@@ -498,10 +498,10 @@ apps:
       spec: openapi/v2.yaml
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
+owner_client: platform.registry.clients.admin
 mount:
   api_version: v1
   path: /
-  clients: [admin]
 paths:
   /x:
     get:
@@ -634,10 +634,10 @@ apps:
 `)
 	for _, item := range []struct{ name, version string }{{"a", "v1"}, {"b", "v2"}} {
 		writeFixture(t, root, "contracts/capabilities/protocols/http/"+item.name+`.yaml`, `id: "cap.protocols.http.`+item.name+`"
+owner_client: platform.registry.clients.admin
 mount:
   api_version: `+item.version+`
   path: /
-  clients: [admin]
 paths:
   /`+item.name+`:
     get:
@@ -698,10 +698,10 @@ apps:
       spec: openapi/x.yaml
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
+owner_client: platform.registry.clients.admin
 mount:
   api_version: v1
   path: /
-  clients: [admin]
 paths:
   /x:
     get:
@@ -758,10 +758,10 @@ apps:
       spec: openapi/x.yaml
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
+owner_client: platform.registry.clients.admin
 mount:
   api_version: v1
   path: /
-  clients: [admin]
 paths:
   /x:
     post:
@@ -822,10 +822,10 @@ apps:
       spec: openapi/x.yaml
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
+owner_client: platform.registry.clients.admin
 mount:
   api_version: v1
   path: /
-  clients: [admin]
 paths:
   /x:
     post:
@@ -913,10 +913,10 @@ apps:
       spec: openapi/x.yaml
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/a.yaml", `id: "cap.protocols.http.a"
+owner_client: platform.registry.clients.admin
 mount:
   api_version: v1
   path: /
-  clients: [admin]
 paths:
   /a:
     get:
@@ -934,10 +934,10 @@ errors:
   - { id: X, kind: wire, i18n: platform.i18n.x.x, used_by: [] }
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/b.yaml", `id: "cap.protocols.http.b"
+owner_client: platform.registry.clients.admin
 mount:
   api_version: v1
   path: /
-  clients: [admin]
 paths:
   /b:
     get:
@@ -1033,10 +1033,10 @@ apps:
       spec: openapi/x.yaml
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/a.yaml", `id: "cap.protocols.http.a"
+owner_client: platform.registry.clients.admin
 mount:
   api_version: v1
   path: /
-  clients: [admin]
 paths:
   /a:
     get:
@@ -1134,10 +1134,10 @@ apps:
       spec: openapi/x.yaml
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/a.yaml", `id: "cap.protocols.http.a"
+owner_client: platform.registry.clients.admin
 mount:
   api_version: v1
   path: /
-  clients: [admin]
 paths:
   /a:
     post:
@@ -1196,10 +1196,10 @@ apps:
       spec: openapi/admin.yaml
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/a.yaml", `id: "cap.protocols.http.a"
+owner_client: platform.registry.clients.admin
 mount:
   api_version: v1
   path: /
-  clients: [admin]
 paths:
   /admin:
     get:
@@ -1211,10 +1211,10 @@ paths:
           msg: "OK"
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/b.yaml", `id: "cap.protocols.http.b"
+owner_client: platform.registry.clients.user
 mount:
   api_version: v1
   path: /
-  clients: [user]
 paths:
   /user:
     get:

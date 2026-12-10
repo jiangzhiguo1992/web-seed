@@ -22,9 +22,23 @@ func (c *Checker) checkTopicsDoc(schema *Schema, serviceMeta map[string]serviceM
 			continue
 		}
 		c.checkPayloadTypes(rel, name, publish["payload"])
+		full := contractid.TopicID(name)
+		declaredEmitters := map[string]bool{}
 		for _, emitter := range stringList(publish["emitted_by"]) {
 			if !emitterIDs[emitter] {
 				c.rulef("event-topic-structure", "%s.%s: unknown emitter %s", rel, name, emitter)
+				continue
+			}
+			declaredEmitters[emitter] = true
+			if c.serviceTopicSteps != nil && !c.serviceTopicSteps[full][emitter] {
+				c.rulef("event-topic-structure", "%s.%s: emitter %s is not a kind=topic step targeting this topic", rel, name, emitter)
+			}
+		}
+		if c.serviceTopicSteps != nil {
+			for stepID := range c.serviceTopicSteps[full] {
+				if !declaredEmitters[stepID] {
+					c.rulef("event-topic-structure", "%s.%s: emitted_by is missing %s", rel, name, stepID)
+				}
 			}
 		}
 		for _, rawSub := range asList(item["subscribe"]) {

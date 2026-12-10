@@ -8,7 +8,6 @@ do_not:
 
 info:
   name: login
-  clients: [ platform.registry.clients.admin ]
   params:
     default: [ ]
   returns: { }

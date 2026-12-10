@@ -68,5 +68,5 @@ fields:
       - { name: page, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "页面 ID" }
 
 rules:
-  - { id: route-structure, text: "client 必须是 platform.registry.clients 中已登记的 client；每个 routes client 组必须在 pages.info.clients 中出现；每个 page client 必须有 routes 组；每个 client 至少一个路由；route 全限定 ID 为 feature.routes.<client>.<id>，route id/path 全局唯一且匹配形状不得冲突；path 内不得重复参数；title 非空；page 必须存在；page.info.clients 必须包含挂载它的 client；route 不得指向 not_found 页面", implemented_by: [ route-structure, schema.range ] }
+  - { id: route-structure, text: "client 必须是 platform.registry.clients 中已登记的 client；每个 routes client 组必须至少被一个页面 owner_client 声明；每个页面 owner_client 必须有 routes 组；每个 client 至少一个路由；route 全限定 ID 为 feature.routes.<client>.<id>，route id/path 全局唯一且匹配形状不得冲突；path 内不得重复参数；title 非空；page 必须存在；页面的 owner_client 必须等于挂载它的 client 组；route 不得指向 not_found 页面", implemented_by: [ route-structure, schema.range ] }
   - { id: route-redirect, text: "redirects 是静态路径；from 不得与路由 path 冲突；to 必须解析到路由 path 或另一条 redirect 且无环；not_found 必须存在且不得被任何 client 路由挂载", implemented_by: [ route-redirect ] }

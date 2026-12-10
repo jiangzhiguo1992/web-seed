@@ -12,7 +12,6 @@ do_not:
   - "密码强度只由 password_strength 规则约束，不在 handler 手写"
 
 info:
-  clients: [ platform.registry.clients.admin ]
   pages:
     - feature.pages.account_security
     - feature.pages.current_account
@@ -30,13 +29,26 @@ info:
   pipelines:
     - id: login
       summary: "验证码登录到刷新令牌与登出"
-      path: [ send_code, verify_code, login, profile, refresh, logout ]
+      path:
+        - { operation: send_code }
+        - { operation: verify_code }
+        - { operation: login }
+        - { operation: profile }
+        - { operation: refresh }
+        - { operation: logout }
     - id: bind
       summary: "查看当前账号并绑定密码、手机号与邮箱"
-      path: [ profile, bind_password, bind_phone, bind_email ]
+      path:
+        - { operation: profile }
+        - { operation: bind_password }
+        - { operation: bind_phone }
+        - { operation: bind_email }
     - id: session
       summary: "登录后刷新与登出"
-      path: [ login, refresh, logout ]
+      path:
+        - { operation: login }
+        - { operation: refresh }
+        - { operation: logout }
 
 operations:
   - id: send_code

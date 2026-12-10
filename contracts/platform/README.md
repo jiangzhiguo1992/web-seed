@@ -71,7 +71,7 @@ platform/
 
 `clients.<client>.pages/flows/protocols` 与 `modules.<module>.protocols/services/lifecycles/queries/entities/tables/enums` 是契约归属索引：每个 ID 必须存在、owner 与归属一致、全仓恰好出现一次；反向也要求每个对应文件被登记。`clients` 索引按 `owner_client`，`modules` 索引按 `owner_module`；协议同时出现在两侧。`contract-check` 分别报 `client-inventory` / `module-inventory`。
 
-`feature.pages` / `feature.flows` / `cap.protocols.*` 的文件头必须写 `owner_client`，且必须属于文件的 `info.clients` / `mount.clients`；`contract-check` 报 `owner-client`。
+`feature.pages` / `feature.flows` / `cap.protocols.*` 的文件头必须写 `owner_client`，它是文件唯一的 client 归属；页面必须与其路由组一致，flow 必须与其全部 protocol 一致，HTTP 文件必须与 include 它的 app client 一致；`contract-check` 报 `owner-client` / `client-binding` / `http-client`。
 
 代码落点不在 registry：`architecture/placement.yaml` 按 `project.yaml` 的 app 声明代码目录，`dirs[].scan: true` 做目录级反向白名单（该目录下新增子目录必须登记，文件不逐个登记，`.gitkeep` / `.DS_Store` 等占位文件豁免）；`modules.root` 的一级目录必须是 `platform.registry.modules` 中登记的模块；模块目录存在性不按 status 推断。registry 只保留身份、模块归属与进度。
 

@@ -1,6 +1,8 @@
 # ADR 0014：flow 的 operation 命名、step 规则组装与 step 数据流
 
 > 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `build/contracts/`，`async/manifest.yaml` 与 `features/flow-closure.yaml` 已删除。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
+>
+> 2026-12-10 修订：`pipelines[].path` 改为 `{operation|pipeline}` 组合项，支持递归组合本流程/跨流程的整条 pipeline 与单个 operation；展开后按 operation 序列校验唯一性与覆盖率。
 
 - 状态：已采纳；规则结构、step 字段与错误归属由 ADR 0015 修订
 - 日期：2026-12-02

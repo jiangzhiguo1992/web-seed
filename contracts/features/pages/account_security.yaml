@@ -9,7 +9,6 @@ do_not:
 
 info:
   name: account_security
-  clients: [ platform.registry.clients.admin ]
   params:
     default:
       - { id: id, type: _types.customs.id, required: true, description: "账号 ID" }

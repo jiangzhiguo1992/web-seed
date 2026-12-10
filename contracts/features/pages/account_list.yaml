@@ -9,7 +9,6 @@ do_not:
 
 info:
   name: account_list
-  clients: [ platform.registry.clients.admin ]
   params:
     default: [ ]
   returns: { }

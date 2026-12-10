@@ -253,7 +253,7 @@ type pageTopicRef struct {
 type pageInfo struct {
 	ID                  string
 	Name                string
-	Clients             []string
+	OwnerClient         string
 	IsRoute             bool
 	InfoDoc             map[string]any
 	WidgetDepthExceeded bool
@@ -1215,7 +1215,7 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 		WidgetPaths:   map[string]string{},
 	}
 	pi.Name = stringValue(infoDoc["name"])
-	pi.Clients = stringList(infoDoc["clients"])
+	pi.OwnerClient = stringValue(doc["owner_client"])
 	for signature, raw := range asMapValue(infoDoc["params"]) {
 		params := map[string]string{}
 		required := map[string]bool{}
@@ -2248,21 +2248,19 @@ func piWidgetRef(id string, w pageWidgetInfo) string {
 	return ref
 }
 
-// checkPageClients 校验页面归属的 client 都是已登记 client。
+// checkPageClients 校验页面文件头 owner_client 是已登记 client。
 func (c *Checker) checkPageClients(rel string, pi *pageInfo) {
 	registered := c.clientSet()
-	if len(registered) == 0 {
+	if len(registered) == 0 || pi.OwnerClient == "" {
 		return
 	}
-	for _, ref := range pi.Clients {
-		client, ok := clientName(ref)
-		if !ok {
-			c.rulef("page-structure", "%s: client %s must be a full platform.registry.clients.<name> ID", rel, ref)
-			continue
-		}
-		if !registered[client] {
-			c.rulef("page-structure", "%s: client %s must be a registered platform client", rel, ref)
-		}
+	client, ok := clientName(pi.OwnerClient)
+	if !ok {
+		c.rulef("page-structure", "%s: owner_client %s must be a full platform.registry.clients.<name> ID", rel, pi.OwnerClient)
+		return
+	}
+	if !registered[client] {
+		c.rulef("page-structure", "%s: owner_client %s must be a registered platform client", rel, pi.OwnerClient)
 	}
 }
 

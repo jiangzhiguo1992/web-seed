@@ -15,11 +15,13 @@ schema_version: 1
 stability: draft
 do_not: ["x"]
 info:
-  clients: [ platform.registry.clients.web ]
   pages: [ feature.pages.x ]
   protocols: [ cap.protocols.http.x.paths./x.post ]
   pipelines:
-    - { id: main, summary: "x", path: [ create ] }
+    - id: main
+      summary: "x"
+      path:
+        - { operation: create }
 operations:
   - id: create
     summary: "x"
@@ -94,10 +96,10 @@ func newFlowChecker(t *testing.T, flow, page string) *Checker {
 		httpOps: map[string]httpOpInfo{
 			"cap.protocols.http.x.paths./x.post": {
 				Path: "/x", Method: "post", Service: "cap.services.x.services.create",
-				Statuses:     map[int]bool{201: true},
-				Query:        map[string]bool{"id": true, "name": true},
-				UsedBy:       []string{"feature.pages.x"},
-				MountClients: map[string]bool{"platform.registry.clients.web": true},
+				Statuses:    map[int]bool{201: true},
+				Query:       map[string]bool{"id": true, "name": true},
+				UsedBy:      []string{"feature.pages.x"},
+				OwnerClient: "platform.registry.clients.web",
 			},
 		},
 		pageParamTypes: map[string]map[string]string{
@@ -266,11 +268,13 @@ schema_version: 1
 stability: draft
 do_not: ["x"]
 info:
-  clients: [ platform.registry.clients.web ]
   pages: [ feature.pages.x ]
   protocols: [ cap.protocols.http.x.paths./x.post ]
   pipelines:
-    - { id: main, summary: "x", path: [ create ] }
+    - id: main
+      summary: "x"
+      path:
+        - { operation: create }
 operations:
   - id: create
     summary: "x"
@@ -769,9 +773,9 @@ func TestFlowMalformedStepSourceDoesNotPanic(t *testing.T) {
 func TestFlowInfoMismatch(t *testing.T) {
 	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
 	c.errs = nil
-	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "clients: [ platform.registry.clients.web ]", "clients: [ platform.registry.clients.other ]"))
+	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "owner_client: platform.registry.clients.web", "owner_client: platform.registry.clients.other"))
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[flow-info]") {
-		t.Fatalf("info.clients mismatch not reported: %v", c.errs)
+		t.Fatalf("owner_client mismatch not reported: %v", c.errs)
 	}
 }
 
@@ -790,5 +794,52 @@ func TestFlowInfoProtocolsMismatch(t *testing.T) {
 	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "protocols: [ cap.protocols.http.x.paths./x.post ]", "protocols: [ cap.protocols.http.x.paths./y.post ]"))
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[flow-info]") {
 		t.Fatalf("info.protocols mismatch not reported: %v", c.errs)
+	}
+}
+
+func TestCheckFlowPipelinesComposition(t *testing.T) {
+	c := &Checker{}
+	pipelines := map[string][]flowPipelineDef{
+		"feature.flows.a": {
+			{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml", Path: []flowPathItem{
+				{Operation: "a1"},
+				{Pipeline: "shared"},
+				{Operation: "feature.flows.b.operations.b1"},
+			}},
+			{Flow: "feature.flows.a", ID: "shared", Rel: "a.yaml", Path: []flowPathItem{{Operation: "a2"}}},
+		},
+		"feature.flows.b": {
+			{Flow: "feature.flows.b", ID: "main", Rel: "b.yaml", Path: []flowPathItem{{Operation: "b1"}}},
+		},
+	}
+	operations := map[string]map[string]bool{
+		"feature.flows.a": {"a1": true, "a2": true},
+		"feature.flows.b": {"b1": true},
+	}
+	c.checkFlowPipelines(pipelines, operations, map[string]string{
+		"feature.flows.a": "a.yaml", "feature.flows.b": "b.yaml",
+	})
+	if len(c.errs) != 0 {
+		t.Fatalf("valid composition reported: %v", c.errs)
+	}
+}
+
+func TestCheckFlowPipelinesCycle(t *testing.T) {
+	c := &Checker{}
+	pipelines := map[string][]flowPipelineDef{
+		"feature.flows.a": {
+			{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml", Path: []flowPathItem{{Pipeline: "feature.flows.b.info.pipelines.main"}}},
+		},
+		"feature.flows.b": {
+			{Flow: "feature.flows.b", ID: "main", Rel: "b.yaml", Path: []flowPathItem{{Pipeline: "feature.flows.a.info.pipelines.main"}}},
+		},
+	}
+	operations := map[string]map[string]bool{"feature.flows.a": {}, "feature.flows.b": {}}
+	c.checkFlowPipelines(pipelines, operations, map[string]string{
+		"feature.flows.a": "a.yaml", "feature.flows.b": "b.yaml",
+	})
+	mustContainRule(t, c.errs, "flow-structure")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "forms a cycle") {
+		t.Fatalf("cycle not reported: %v", c.errs)
 	}
 }

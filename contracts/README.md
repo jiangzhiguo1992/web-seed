@@ -223,7 +223,8 @@ feature ──> capabilities ──> data
 | capabilities/services → features/flows | service steps | `kind: logic/when` + `rules` |
 | capabilities/services → capabilities/lifecycles | service steps | `lifecycles[]`（create/destroy/transitions.<id>） |
 | capabilities/lifecycles → capabilities/services | lifecycle action | `implemented_by`（由 step.lifecycles 生成） |
-| capabilities/services → capabilities/topics + dispatches | service steps | `kind: events` + `events` |
+| capabilities/services → capabilities/topics / dispatches | service steps | `kind: topic` + `topic` / `kind: dispatch` + `dispatch` |
+| capabilities/crons → capabilities/services | cron 声明 | `service`；被绑定的 service 用 `kind: cron` 入口标记步骤对账 |
 | capabilities/topics + crons + dispatches → capabilities/services | subscribe/crons/dispatches | `service` |
 | capabilities/topics → capabilities/topics | topic 嵌套 | `subscribe` |
 | capabilities/services → data | service 契约 | `steps[].query` / query `errors` |
@@ -240,12 +241,12 @@ capabilities 契约内部按业务主体引用 `rules` / `states` / `topics` / `
 | 不要写 | 改写为 |
 |---|---|
 | `returns: data.entities.account` | `returns: data.entities.account` |
-| `emits: cap.topics.*` / `cap.dispatches.*` | 由 `topics[].publish.emitted_by` / `dispatches[].emitted_by` 声明；service 的 `kind: events` step 用 `events` 引用 topic 或 dispatch |
+| `emits: cap.topics.*` / `cap.dispatches.*` | 由 `topics[].publish.emitted_by` / `dispatches[].emitted_by` 声明；service 的 `kind: topic` / `kind: dispatch` step 分别用单值 `topic` / `dispatch` 引用 |
 | `service 条目声明 preconditions` | 由 `feature.flows.*.implemented_by` 声明；service 的 `kind: logic/when` step 用 `rules` 引用规则 |
 
 理由：service 是规则的实现，**实现不反向声明"我实现了谁"**——那由 `implemented_by` / `emitted_by` 锚点。两处都写必然漂移。
 
-capabilities 内部允许 `services → lifecycles/rules/topics/dispatches`：`kind: logic/when` 的 `rules`、任意 kind 的 `lifecycles`、`kind: events` 的 `events`。这是同组内的业务依据，不是跨层引用。
+capabilities 内部允许 `services → lifecycles/rules/topics/dispatches`：`kind: logic/protocol` 的 `rules`、任意 kind 的 `lifecycles`、`kind: topic` / `kind: dispatch` 的单值目标。`kind: protocol` 目前只是外部协议交互标记，内部协议契约尚未定义；`kind: cron` 是周期任务入口标记。这是同组内的业务依据，不是跨层引用。
 
 `lifecycles` / `rules` 允许引用 `data.entities.*` 作为业务主体（生命周期的 `subjects[].entity`、规则的实体），但禁止引用 `data.tables` / `data.queries` / `data.storage`。生命周期必须同时写 `subjects[].field`：一个契约描述一个状态机，`subjects[]` 可列出共享该状态机的多个实体状态字段（同枚举、同 `owner_module`）；同一 `(entity, field)` 只能被一份契约声明。`business.*` 已全部移除。
 

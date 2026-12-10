@@ -8,7 +8,6 @@ do_not:
 
 info:
   name: attachment_list
-  clients: [ platform.registry.clients.admin ]
   params:
     default:
       - { id: id, type: _types.customs.id, required: true, description: "所属账号 ID" }

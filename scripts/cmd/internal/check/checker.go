@@ -94,6 +94,9 @@ type Checker struct {
 	stepService               map[string]string
 	serviceUsedBy             map[string]map[string]bool
 	serviceUsedByDeclared     map[string]map[string]bool
+	serviceTopicSteps         map[string]map[string]bool
+	serviceDispatchSteps      map[string]map[string]bool
+	serviceCronSteps          map[string]map[string]bool
 	lifecycleActionRules      map[string]map[string]bool
 	lifecycleActionErrors     map[string]map[string]bool
 	lifecycleRefs             map[string]bool

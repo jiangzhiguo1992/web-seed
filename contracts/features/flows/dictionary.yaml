@@ -10,7 +10,6 @@ do_not:
   - "name 允许重复；只有 code 全局唯一且不可变"
 
 info:
-  clients: [ platform.registry.clients.admin ]
   pages:
     - feature.pages.dictionary_code_detail
     - feature.pages.dictionary_create
@@ -31,16 +30,28 @@ info:
   pipelines:
     - id: browse
       summary: "浏览根节点与子节点"
-      path: [ list, children, get_by_code ]
+      path:
+        - { operation: list }
+        - { operation: children }
+        - { operation: get_by_code }
     - id: manage
       summary: "创建、更新、移动、启停与删除"
-      path: [ create, update, move, set_status, delete ]
+      path:
+        - { operation: create }
+        - { operation: update }
+        - { operation: move }
+        - { operation: set_status }
+        - { operation: delete }
     - id: lookup
       summary: "按 ID 或 code 查看"
-      path: [ get, get_by_code ]
+      path:
+        - { operation: get }
+        - { operation: get_by_code }
     - id: import_data
       summary: "批量导入字典"
-      path: [ list, import ]
+      path:
+        - { operation: list }
+        - { operation: import }
 
 operations:
   - id: list

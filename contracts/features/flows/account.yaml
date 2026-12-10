@@ -11,7 +11,6 @@ do_not:
   - "不要在本文件写密码强度规则（见 platform/security/auth_policy）"
 
 info:
-  clients: [ platform.registry.clients.admin ]
   pages:
     - feature.pages.account_create
     - feature.pages.account_delete_confirm
@@ -29,16 +28,31 @@ info:
   pipelines:
     - id: lifecycle
       summary: "从列表创建账号，再沿状态机激活、封禁、删除"
-      path: [ browse, create, view, update, activate, suspend, delete ]
+      path:
+        - { operation: browse }
+        - { operation: create }
+        - { operation: view }
+        - { operation: update }
+        - { operation: activate }
+        - { operation: suspend }
+        - { operation: delete }
     - id: list_actions
       summary: "在列表页直接执行行级激活与删除"
-      path: [ browse, activate, delete ]
+      path:
+        - { operation: browse }
+        - { operation: activate }
+        - { operation: delete }
     - id: profile
       summary: "查看并修改账号资料"
-      path: [ view, update ]
+      path:
+        - { operation: view }
+        - { operation: update }
     - id: create_then_view
       summary: "创建后进入详情页"
-      path: [ browse, create, view ]
+      path:
+        - { operation: browse }
+        - { operation: create }
+        - { operation: view }
 
 operations:
   - id: browse

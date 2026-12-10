@@ -6,7 +6,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "路由只能在本文件注册，页面内容由 feature.pages 维护"
-  - "不要把权限或布局写进路由；页面归属由 feature.pages.info.clients 声明"
+  - "不要把权限或布局写进路由；页面归属由 feature.pages 文件头 owner_client 声明"
 
 not_found: feature.pages.not_found
 

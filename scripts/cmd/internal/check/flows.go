@@ -126,6 +126,7 @@ func (c *Checker) checkFeatureFlows() {
 		}
 	}
 
+	flowPipelines, flowOperations, flowRel := c.loadFlowPipelines(schema)
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
 		doc, err := loadYAML(file)
 		if err != nil {
@@ -167,7 +168,6 @@ func (c *Checker) checkFeatureFlows() {
 
 		operations := asList(doc["operations"])
 		operationIDs := map[string]bool{}
-		operationOrder := []string{}
 		for _, raw := range operations {
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)
@@ -178,7 +178,6 @@ func (c *Checker) checkFeatureFlows() {
 				c.rulef("flow-structure", "%s: duplicate operation id %s", rel, id)
 			}
 			operationIDs[id] = true
-			operationOrder = append(operationOrder, id)
 		}
 
 		for _, raw := range operations {
@@ -301,71 +300,20 @@ func (c *Checker) checkFeatureFlows() {
 			if !sameSet(declaredPages, expectedPages) {
 				c.rulef("flow-info", "%s: info.pages must be %v, got %v", rel, sortedKeys(expectedPages), sortedKeys(declaredPages))
 			}
-			expectedClients := map[string]bool{}
-			first := true
+			fileOwnerClient, _ := doc["owner_client"].(string)
 			for _, protocol := range sortedKeys(fileProtocols) {
 				op, ok := c.httpOps[protocol]
 				if !ok {
 					continue
 				}
-				if first {
-					for client := range op.MountClients {
-						expectedClients[client] = true
-					}
-					first = false
-					continue
+				if op.OwnerClient != "" && op.OwnerClient != fileOwnerClient {
+					c.rulef("flow-info", "%s: protocol %s belongs to %s, but the flow belongs to %s", rel, protocol, op.OwnerClient, fileOwnerClient)
 				}
-				if !sameSet(expectedClients, op.MountClients) {
-					c.rulef("flow-info", "%s: protocol %s client set differs from other protocols in this flow", rel, protocol)
-				}
-			}
-			declaredClients := stringSet(asList(info["clients"]))
-			if !sameSet(declaredClients, expectedClients) {
-				c.rulef("flow-info", "%s: info.clients must be %v, got %v", rel, sortedKeys(expectedClients), sortedKeys(declaredClients))
-			}
-		}
-		pipelines := []any(nil)
-		if info != nil {
-			pipelines = asList(info["pipelines"])
-		}
-		pathIDs := map[string]bool{}
-		pathSignatures := map[string]bool{}
-		seenOperations := map[string]bool{}
-		for _, raw := range pipelines {
-			journey, _ := asMap(raw)
-			pathID := stringValue(journey["id"])
-			where := fmt.Sprintf("%s.pipelines.%s", rel, pathID)
-			if pathID == "" {
-				c.rulef("flow-structure", "%s: pipelines id is required", rel)
-				continue
-			}
-			if pathIDs[pathID] {
-				c.rulef("flow-structure", "%s: duplicate pipelines id %s", rel, pathID)
-			}
-			pathIDs[pathID] = true
-			path := stringList(journey["path"])
-			if len(path) == 0 {
-				c.rulef("flow-structure", "%s: pipelines path must not be empty", where)
-			}
-			for _, operationID := range path {
-				seenOperations[operationID] = true
-				if !operationIDs[operationID] {
-					c.rulef("flow-structure", "%s: path references unknown operation %s", where, operationID)
-				}
-			}
-			sig := strings.Join(path, "->")
-			if pathSignatures[sig] {
-				c.rulef("flow-structure", "%s: duplicate pipelines path %s", where, sig)
-			}
-			pathSignatures[sig] = true
-		}
-		for _, operationID := range operationOrder {
-			if !seenOperations[operationID] {
-				c.rulef("flow-structure", "%s: operation %s is missing from every pipelines path", rel, operationID)
 			}
 		}
 		ruleDecls = append(ruleDecls, flowRuleDecl{rel: rel, fileID: fileID, rules: rules, ruleDocs: ruleDocs})
 	}
+	c.checkFlowPipelines(flowPipelines, flowOperations, flowRel)
 	for _, decl := range ruleDecls {
 		c.checkFlowRuleUsedBy(decl.rel, decl.fileID, decl.rules, decl.ruleDocs, ruleSteps)
 	}
@@ -1669,4 +1617,192 @@ func checkFlowGotoTarget(c *Checker, where string, index map[string]int, from in
 	if to <= from {
 		c.rulef("flow-step-goto", "%s: goto target %s must be later", where, target)
 	}
+}
+
+// flowPathItem 是 pipeline.path 的一项：单个 operation 或整条 pipeline。
+type flowPathItem struct {
+	Operation string
+	Pipeline  string
+}
+
+// flowPipelineDef 是一份 flow 文件中的一条 pipeline 声明。
+type flowPipelineDef struct {
+	Flow string
+	ID   string
+	Rel  string
+	Path []flowPathItem
+}
+
+// flowPipelineKey 定位一条 pipeline：flow ID + pipeline 短名。
+type flowPipelineKey struct {
+	flow string
+	id   string
+}
+
+// loadFlowPipelines 预扫描全部 flow 文件，建立跨流程组合所需的 operation/pipeline 索引。
+func (c *Checker) loadFlowPipelines(schema *Schema) (map[string][]flowPipelineDef, map[string]map[string]bool, map[string]string) {
+	pipelines := map[string][]flowPipelineDef{}
+	operations := map[string]map[string]bool{}
+	rels := map[string]string{}
+	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
+		doc, err := loadYAML(file)
+		if err != nil {
+			continue
+		}
+		flowID := stringValue(doc["id"])
+		if flowID == "" {
+			continue
+		}
+		rels[flowID] = relPath(c.root, file)
+		ops := map[string]bool{}
+		for _, raw := range asList(doc["operations"]) {
+			item, _ := asMap(raw)
+			if id := stringValue(item["id"]); id != "" {
+				ops[id] = true
+			}
+		}
+		operations[flowID] = ops
+		info, _ := asMap(doc["info"])
+		for _, raw := range asList(info["pipelines"]) {
+			item, _ := asMap(raw)
+			def := flowPipelineDef{Flow: flowID, ID: stringValue(item["id"]), Rel: rels[flowID]}
+			for _, rawPath := range asList(item["path"]) {
+				entry, _ := asMap(rawPath)
+				def.Path = append(def.Path, flowPathItem{Operation: stringValue(entry["operation"]), Pipeline: stringValue(entry["pipeline"])})
+			}
+			pipelines[flowID] = append(pipelines[flowID], def)
+		}
+	}
+	return pipelines, operations, rels
+}
+
+// checkFlowPipelines 校验 pipeline 组合：引用存在、无环、展开非空且不重复、签名唯一、operation 全覆盖。
+func (c *Checker) checkFlowPipelines(pipelines map[string][]flowPipelineDef, operations map[string]map[string]bool, rels map[string]string) {
+	defs := map[flowPipelineKey]*flowPipelineDef{}
+	for flow, list := range pipelines {
+		for i := range list {
+			def := &list[i]
+			if def.ID == "" {
+				c.rulef("flow-structure", "%s: pipelines id is required", def.Rel)
+				continue
+			}
+			k := flowPipelineKey{flow, def.ID}
+			if _, exists := defs[k]; exists {
+				c.rulef("flow-structure", "%s: duplicate pipelines id %s", def.Rel, def.ID)
+				continue
+			}
+			defs[k] = def
+		}
+	}
+	expanded := map[flowPipelineKey][]string{}
+	visiting := map[flowPipelineKey]bool{}
+	reportedCycle := map[flowPipelineKey]bool{}
+	var resolve func(k flowPipelineKey) []string
+	resolve = func(k flowPipelineKey) []string {
+		if value, ok := expanded[k]; ok {
+			return value
+		}
+		def := defs[k]
+		if def == nil {
+			return nil
+		}
+		if visiting[k] {
+			if !reportedCycle[k] {
+				c.rulef("flow-structure", "%s: pipeline %s forms a cycle", def.Rel, def.ID)
+				reportedCycle[k] = true
+			}
+			return nil
+		}
+		visiting[k] = true
+		var out []string
+		for _, item := range def.Path {
+			switch {
+			case item.Operation != "" && item.Pipeline == "":
+				full, ok := resolveFlowOperation(k.flow, item.Operation, operations)
+				if !ok {
+					c.rulef("flow-structure", "%s: pipeline %s references unknown operation %s", def.Rel, def.ID, item.Operation)
+					continue
+				}
+				out = append(out, full)
+			case item.Pipeline != "" && item.Operation == "":
+				target, ok := resolveFlowPipelineRef(k.flow, item.Pipeline)
+				if !ok || defs[target] == nil {
+					c.rulef("flow-structure", "%s: pipeline %s references unknown pipeline %s", def.Rel, def.ID, item.Pipeline)
+					continue
+				}
+				out = append(out, resolve(target)...)
+			default:
+				c.rulef("flow-structure", "%s: pipeline %s path item must declare exactly one of operation/pipeline", def.Rel, def.ID)
+			}
+		}
+		visiting[k] = false
+		expanded[k] = out
+		return out
+	}
+
+	covered := map[string]bool{}
+	signatures := map[string]map[string]bool{}
+	for k := range defs {
+		ops := resolve(k)
+		def := defs[k]
+		if len(ops) == 0 {
+			c.rulef("flow-structure", "%s: pipeline %s expands to an empty path", def.Rel, def.ID)
+		}
+		seen := map[string]bool{}
+		for _, op := range ops {
+			if seen[op] {
+				c.rulef("flow-structure", "%s: pipeline %s repeats operation %s", def.Rel, def.ID, op)
+			}
+			seen[op] = true
+			covered[op] = true
+		}
+		if len(ops) > 0 {
+			sig := strings.Join(ops, "->")
+			if signatures[k.flow] == nil {
+				signatures[k.flow] = map[string]bool{}
+			}
+			if signatures[k.flow][sig] {
+				c.rulef("flow-structure", "%s: duplicate pipelines path %s", def.Rel, sig)
+			}
+			signatures[k.flow][sig] = true
+		}
+	}
+	for flow, ops := range operations {
+		for op := range ops {
+			full := flow + ".operations." + op
+			if !covered[full] {
+				c.rulef("flow-structure", "%s: operation %s is missing from every pipelines path", rels[flow], op)
+			}
+		}
+	}
+}
+
+// resolveFlowOperation 解析短名（本流程）或全限定 operation ID。
+func resolveFlowOperation(flow, ref string, operations map[string]map[string]bool) (string, bool) {
+	if strings.HasPrefix(ref, "feature.flows.") {
+		parts := strings.Split(ref, ".")
+		if len(parts) == 5 && parts[0] == "feature" && parts[1] == "flows" && parts[3] == "operations" {
+			owner := "feature.flows." + parts[2]
+			if operations[owner][parts[4]] {
+				return ref, true
+			}
+		}
+		return "", false
+	}
+	if operations[flow][ref] {
+		return flow + ".operations." + ref, true
+	}
+	return "", false
+}
+
+// resolveFlowPipelineRef 解析短名（本流程）或全限定 pipeline ID。
+func resolveFlowPipelineRef(flow, ref string) (flowPipelineKey, bool) {
+	if strings.HasPrefix(ref, "feature.flows.") {
+		parts := strings.Split(ref, ".")
+		if len(parts) == 6 && parts[0] == "feature" && parts[1] == "flows" && parts[3] == "info" && parts[4] == "pipelines" {
+			return flowPipelineKey{"feature.flows." + parts[2], parts[5]}, true
+		}
+		return flowPipelineKey{}, false
+	}
+	return flowPipelineKey{flow, ref}, true
 }

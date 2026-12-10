@@ -13,7 +13,7 @@
 | `pages/<page>.yaml` | `info`（名称/入参/出参/路由引用/topic 引用/初始化动作），标题在顶层 `summary`、`sources`（具名来源 → actions/widgets）、`ui`（五槽位 widget）、`actions.steps`（交互与协议）；全局 topic 注册在 `topics.yaml` | 页面骨架、query 类型、表单校验、testid |
 | `topics.yaml` | 全局 topic 注册：payload、publishers、subscribers | topic 静态校验、页面 topic 双向核对 |
 | `widgets.yaml` | 页面 widget 使用注册：由 `make gen-widget-usage` 生成，按 `_widgets` 全量列出 `group.widget → 完整 widget 路径 list`；未使用为空列表 | 页面 `ui` 使用静态校验 |
-| `flows/<flow>.yaml` | `info`（clients/pages/protocols/pipelines）与业务 `operations`、operation 的 `params/returns/steps`、内嵌软规则 | 动作编排、错误清单、调用闭包 |
+| `flows/<flow>.yaml` | `info`（pages/protocols/pipelines）与业务 `operations`、operation 的 `params/returns/steps`、内嵌软规则 | 动作编排、错误清单、调用闭包 |
 
 **规则不单独成目录**：规则内嵌在 `flows/*.yaml` 的 `rules:`，是 `id + summary + used_by` 的软约束索引；`summary` 是面向人和 AI 的业务语义，不参与结构校验。硬约束由 `steps[].errors`、`cap.services` steps 与 scenario 承载。`cap.services` 通过 service step 的 `rules` 引用 `feature.flows.<flow>.rules.<rule>`；规则与 operation 的 `used_by` 由 `gen-graph` 写回。
 
@@ -121,7 +121,7 @@ actions:
 ### 3.1 info：身份、签名、路由引用、topic 与初始化
 
 - `info.name` 必须等于文件 stem。`info.params` / `info.returns` 是按业务场景分组的 KV；params 项为 `{id, type, required, description}`；route 页 params 签名必须恰好一个且参数集合等于路由 `:param`，route 页不得声明 returns；非 route 页由 `close_self` 的 `step.output` 唯一匹配 returns 签名。
-- `info.clients` 非空，每个值必须是 `project.yaml` 中 `kind: web` 且 `routes: feature.routes` 的应用；route 挂载的 client 必须出现在页面 clients 中。
+- 页面文件头 `owner_client` 是唯一 client 归属；route 挂载组的 client 必须等于页面的 `owner_client`，`client-binding` / `route-structure` 双向校验。
 - `info.routes` 是 `gen-graph` 写回的四张表：`entry[{action,value}]`、`exit[{action,value}]`、`nav[{action,target}]`、`overlay[{action,target}]`，禁止手写漂移。`entry` 精确覆盖全部打开/跳转到本页的 step（具体到 steps），`value` 是本页 params 签名 key；目标页无 params 时省略 `value`。固定值 `*` 只用于声明的 not_found 页且恰好一条，固定值 `index` 表示根页面且必须等于 `/` redirect 的目标路由。`exit` 的 `action` 是本页 `close_self` step（关闭本页并返回上一页），`value` 是本页 returns 签名 key；固定值 `index` 表示根页面无法退出。`nav` 精确等于全部 `views.navigate` step 与目标 route；`overlay` 精确等于全部 `views.open_page` step 与目标 page。checker 校验 step 的 `input/output` 命中签名并覆盖 required 项。
 - `info.topics` 只引用 `topics.yaml` 的 topic 并声明本页 consumer 动作；`topics.yaml` 的 publishers/subscribers 具体到动作 step，checker 双向核对。
 - `info.inits` 是挂载时按顺序执行的本页动作完整 ID 列表；每个 init 动作必须声明 `info.params` 并集的全部参数（类型与 required 对齐），且不得再被 trigger、topic 或生命周期钩子绑定。没有初始化动作时写 `inits: []`。
@@ -159,11 +159,18 @@ id: feature.flows.account
 summary: "账号流程"
 owner_client: platform.registry.clients.admin
 info:
-  clients: [ platform.registry.clients.admin ]
   pages: [feature.pages.account_create, feature.pages.account_detail]
   protocols: [cap.protocols.http.account.paths./admin.post]
   pipelines:
-    - { id: lifecycle, summary: "主闭环", path: [ browse, create, view, update, activate, suspend, delete ] }
+    - id: lifecycle
+      summary: "主闭环"
+      path:
+        - { operation: browse }
+        - { operation: create }
+        - { operation: view }
+        - { operation: feature.flows.auth.operations.login }      # 跨流程单 operation
+        - { pipeline: list_actions }                               # 本流程另一条 pipeline
+        - { pipeline: feature.flows.auth.info.pipelines.session }  # 跨流程整条 pipeline
 
 operations:
   - id: create
@@ -216,7 +223,7 @@ rules:
     used_by: [ feature.flows.account.operations.create.steps.validateForm ]
 ```
 
-- `info.pipelines` 是多条独立流水线；每条 `path` 是 operation 的有序序列，不表达分支。每个 operation 至少出现在一条路径中，路径内不得重复 operation。
+- `info.pipelines` 是多条独立流水线；每条 `path` 是组合项的有序序列，不表达分支。每项必须且只能写 `operation`（单个 operation）或 `pipeline`（整条 pipeline）；短名限本流程，全限定 ID 可跨流程。pipeline 引用递归展开且不得成环；展开后的 operation 序列必须非空、同一路径内不得重复，路径签名按展开结果判重；每个 operation 至少出现在一条展开路径中。
 - `operations[].params` 是业务入参，允许为空，项为 `{id, type, nullable?, default?, description}`，省略 `default` 表示必填，必须命中 operation 服务闭包内的参数或对象字段；页面动作的每个 call param 与 read source param 都必须是 `params` 中声明的名字。
 - `operations[].returns` 是业务出参，允许为空；每项必须有 `nullable`，除 `err` 外必须有 `value` 指向 `params.<path>` 或 `feature.flows.<flow>.operations.<op>.steps.<step>.output.<output>.<path>`；`err` 只能出现一次、type=error、`value: "*"`。
 - `operations[].steps` 是业务执行步骤：`kind=frontend` 是页面本地函数（id 用 camelCase，必须非空 rules，不得带 protocol）；`kind=backend` 是 service（id 用 snake_case，每步至多一个 `protocol`，也可在 operation 上声明统一 `protocol`）。

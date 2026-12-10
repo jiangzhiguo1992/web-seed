@@ -47,6 +47,7 @@ forbidden:
   - "X-Forwarded-Host"
   - "X-Forwarded-Proto"
   - "X-Real-IP"
+
 request_id:
   source: server
   header: X-Request-Id

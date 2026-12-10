@@ -66,11 +66,11 @@ func CollectHTTPOperationMeta(doc map[string]any) map[string]HTTPOperationMeta {
 	return out
 }
 
-// HTTPMount 是文件级挂载：API 版本、base path 与调用端。
+// HTTPMount 是文件级挂载：API 版本、base path 与本文件暴露的 service 集合。
 type HTTPMount struct {
 	APIVersion string
 	Path       string
-	Clients    []string
+	Services   []string
 }
 
 // CollectHTTPMount 在 NormalizeHTTPDocument 之前读取 mount。
@@ -82,9 +82,9 @@ func CollectHTTPMount(doc map[string]any) HTTPMount {
 	out := HTTPMount{}
 	out.APIVersion, _ = mount["api_version"].(string)
 	out.Path, _ = mount["path"].(string)
-	for _, raw := range asList(mount["clients"]) {
+	for _, raw := range asList(mount["services"]) {
 		if value, ok := raw.(string); ok {
-			out.Clients = append(out.Clients, value)
+			out.Services = append(out.Services, value)
 		}
 	}
 	return out

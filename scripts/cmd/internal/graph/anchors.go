@@ -44,6 +44,7 @@ type Anchors struct {
 	FlowRuleUsedBy      map[string][]string
 	FlowOperationUsedBy map[string][]string
 	ErrorUsedBy         map[string][]i18nusage.Ref
+	MountServices       map[string][]string
 
 	RuleFiles          map[string][]string
 	OperationFiles     map[string][]string
@@ -66,6 +67,7 @@ func newAnchors() *Anchors {
 		FlowRuleUsedBy:      map[string][]string{},
 		FlowOperationUsedBy: map[string][]string{},
 		ErrorUsedBy:         map[string][]i18nusage.Ref{},
+		MountServices:       map[string][]string{},
 		RuleFiles:           map[string][]string{},
 		OperationFiles:      map[string][]string{},
 		OperationRuleFiles:  map[string][]operationRuleAnchor{},
@@ -183,11 +185,13 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 					}
 				}
 				switch kind, _ := step["kind"].(string); kind {
-				case "events":
-					for _, eventID := range stringList(step["events"]) {
-						if eventID != "" {
-							a.addEvent(eventID, fullStepID)
-						}
+				case "topic":
+					if topicID := stringValue(step["topic"]); topicID != "" {
+						a.addEvent(topicID, fullStepID)
+					}
+				case "dispatch":
+					if dispatchID := stringValue(step["dispatch"]); dispatchID != "" {
+						a.addEvent(dispatchID, fullStepID)
 					}
 				case "service":
 					if ref, _ := step["service"].(string); ref != "" {
@@ -217,6 +221,8 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			if fileID != "" {
 				a.ProtocolFiles = append(a.ProtocolFiles, fileID)
 			}
+			relFile := rel(root, f)
+			mountServices := map[string]bool{}
 			paths, _ := asMap(doc["paths"])
 			for _, rawOps := range paths {
 				ops, _ := asMap(rawOps)
@@ -231,9 +237,16 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 					if svc != "" && cid != "" {
 						a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], cid)
 						httpService[cid] = svc
+						mountServices[svc] = true
 					}
 				}
 			}
+			services := make([]string, 0, len(mountServices))
+			for service := range mountServices {
+				services = append(services, service)
+			}
+			sort.Strings(services)
+			a.MountServices[relFile] = services
 		}
 	}
 	if topicTarget, err := resolveSingletonTarget(root, "cap.topics"); err == nil {
@@ -858,6 +871,15 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			}
 		}
 	}
+	for _, file := range sortedStringKeys(a.MountServices) {
+		ok, err := syncNestedField(filepath.Join(root, file), "mount", "services", a.MountServices[file])
+		if err != nil {
+			return changed, err
+		}
+		if ok {
+			changed = append(changed, file)
+		}
+	}
 	if serviceTarget, err := resolveTarget(root, "cap.services"); err == nil {
 		for _, f := range glob(root, filepath.Join(serviceTarget.dir, serviceTarget.glob)) {
 			doc, err := loadYAML(f)
@@ -1098,6 +1120,20 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			}
 		}
 	}
+	for _, file := range sortedStringKeys(a.MountServices) {
+		doc, err := loadYAML(filepath.Join(root, file))
+		if err != nil {
+			return nil, err
+		}
+		mount, _ := asMap(doc["mount"])
+		got := []string{}
+		if mount != nil {
+			got = stringList(mount["services"])
+		}
+		if !sameSet(got, a.MountServices[file]) {
+			drift = append(drift, fmt.Sprintf("%s: mount.services must be %v, got %v", file, a.MountServices[file], got))
+		}
+	}
 	if serviceTarget, err := resolveTarget(root, "cap.services"); err == nil {
 		for _, f := range glob(root, filepath.Join(serviceTarget.dir, serviceTarget.glob)) {
 			doc, err := loadYAML(f)
@@ -1211,7 +1247,7 @@ func syncNestedField(path, objectKey, field string, values []string) (bool, erro
 			return true, os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o644)
 		}
 	}
-	lines = append(lines[:objStart+1], append(rendered, lines[objStart+1:]...)...)
+	lines = append(lines[:end], append(rendered, lines[end:]...)...)
 	return true, os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o644)
 }
 

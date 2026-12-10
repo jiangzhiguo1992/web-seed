@@ -55,8 +55,8 @@ services:
         rules: [ { rule: feature.flows.x.rules.r1 } ]
         lifecycles: [ cap.lifecycles.x.create ]
       - id: emit_created
-        kind: events
-        events: [ cap.topics.created ]
+        kind: topic
+        topic: cap.topics.created
   - id: activate
     steps:
       - id: transition
@@ -66,8 +66,8 @@ services:
           - cap.lifecycles.x.transitions.activate
           - cap.lifecycles.x.gates.from_pending
       - id: emit_activated
-        kind: events
-        events: [ cap.topics.activated ]
+        kind: topic
+        topic: cap.topics.activated
   - id: delete
     steps:
       - id: soft_delete

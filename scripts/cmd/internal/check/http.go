@@ -32,7 +32,7 @@ type httpOpInfo struct {
 	Query         map[string]bool
 	RequiredQuery map[string]bool
 	ResponseTypes map[int]string
-	MountClients  map[string]bool
+	OwnerClient   string
 	StatusErrors  map[int]map[string]bool
 }
 
@@ -566,7 +566,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 	clients := c.validClients()
 	apiApps := c.loadAPIApps()
 	flowConsumers := c.flowStepConsumers()
-	seenClient := map[string]map[string]bool{}
+	ownerClientByFile := map[string]string{}
 	httpVersions := map[string]string{}
 	declaredHTTP := map[string]bool{}
 	for _, file := range httpFiles {
@@ -584,6 +584,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		}
 		contractid.NormalizeHTTPDoc(doc)
 		mount := openapispec.CollectHTTPMount(doc)
+		fileOwnerClient, _ := doc["owner_client"].(string)
 		rawPaths, _ := asMap(doc["paths"])
 		for path := range rawPaths {
 			if match(`^/v[0-9]+(/|$)`, path) {
@@ -617,13 +618,10 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				c.httpFiles[fileID] = true
 				httpVersions[fileID] = mount.APIVersion
 				declaredHTTP[fileID] = true
-				seenClient[fileID] = map[string]bool{}
-				for _, client := range mount.Clients {
-					seenClient[fileID][client] = true
-				}
+				ownerClientByFile[fileID] = fileOwnerClient
 			}
 			for _, op := range rawOps {
-				c.httpOps[op.ID] = httpOpInfo{FileID: fileID, Path: op.Path, Method: op.Method, Service: op.Service, Statuses: op.Statuses, Query: op.Query, RequiredQuery: op.RequiredQuery, ResponseTypes: op.ResponseTypes, MountClients: op.MountClients}
+				c.httpOps[op.ID] = httpOpInfo{FileID: fileID, Path: op.Path, Method: op.Method, Service: op.Service, Statuses: op.Statuses, Query: op.Query, RequiredQuery: op.RequiredQuery, ResponseTypes: op.ResponseTypes, OwnerClient: fileOwnerClient}
 				c.addServiceUsedBy(op.Service, op.ID)
 			}
 			continue
@@ -634,8 +632,8 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			c.httpFiles[fileID] = true
 			declaredHTTP[fileID] = true
 		}
-		if seenClient[fileID] == nil {
-			seenClient[fileID] = map[string]bool{}
+		if fileID != "" {
+			ownerClientByFile[fileID] = fileOwnerClient
 		}
 		// 归一化会为直接类型引用补出 components.schemas，这里校验的是生成后的组件。
 		components, _ := asMap(doc["components"])
@@ -774,7 +772,9 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		contractid.NormalizeHTTPDoc(doc)
 		opMeta := openapispec.CollectHTTPOperationMeta(doc)
 		mount := openapispec.CollectHTTPMount(doc)
-		fileClients := mount.Clients
+		ownerClient, _ := doc["owner_client"].(string)
+		fileModule, _ := doc["owner_module"].(string)
+		referencedServices := map[string]bool{}
 		fileStability, _ := doc["stability"].(string)
 		rawOps := rawHTTPOps(doc, mount, policy, fileStability)
 		rawByID := map[string]rawHTTPOperation{}
@@ -841,25 +841,16 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 					}
 				}
 				meta := opMeta[contractID]
-				if c.strictHTTP {
-					c.checkHTTPClients(rel, method, path, contractID, fileClients, clients)
-					for _, client := range fileClients {
-						if seenClient[fileID] != nil {
-							seenClient[fileID][client] = true
-						}
-					}
-				}
 				responses, _ := asMap(op["responses"])
 				c.checkHTTPStatusCodes(rel, method, path, responses, policy)
 				serviceID, _ := op["x-service"].(string)
 				if serviceID != "" {
 					serviceOps[serviceID] = append(serviceOps[serviceID], method+" "+path)
 				}
-				opMountClients := map[string]bool{}
-				for _, client := range mount.Clients {
-					opMountClients[client] = true
+				if serviceID != "" {
+					referencedServices[serviceID] = true
 				}
-				info := httpOpInfo{FileID: fileID, Path: path, Method: method, Service: serviceID, Statuses: map[int]bool{}, Codes: map[string]bool{}, UsedBy: append([]string{}, meta.UsedBy...), Query: map[string]bool{}, RequiredQuery: map[string]bool{}, ResponseTypes: map[int]string{}, MountClients: opMountClients, StatusErrors: map[int]map[string]bool{}}
+				info := httpOpInfo{FileID: fileID, Path: path, Method: method, Service: serviceID, Statuses: map[int]bool{}, Codes: map[string]bool{}, UsedBy: append([]string{}, meta.UsedBy...), Query: map[string]bool{}, RequiredQuery: map[string]bool{}, ResponseTypes: map[int]string{}, OwnerClient: ownerClient, StatusErrors: map[int]map[string]bool{}}
 				if raw, ok := rawByID[contractID]; ok {
 					if len(raw.ResponseTypes) > 0 {
 						info.ResponseTypes = raw.ResponseTypes
@@ -958,6 +949,9 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 					c.rulef("http-operation", "%s %s %s: unknown service %s", rel, method, path, serviceRef)
 					continue
 				}
+				if target.module != fileModule {
+					c.rulef("http-module", "%s %s %s: service %s belongs to %s, but the HTTP file belongs to %s", rel, method, path, serviceRef, target.module, fileModule)
+				}
 				if jobServices[serviceRef] {
 					c.rulef("async-service", "%s %s %s: service %s is used by an async job and cannot be bound to http", rel, method, path, serviceRef)
 					continue
@@ -977,6 +971,9 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				c.checkHTTPPagination(rel, method, path, op, target, schemas)
 			}
 		}
+		if c.strictHTTP {
+			c.checkHTTPMountServices(rel, mount, fileModule, serviceMeta, referencedServices)
+		}
 	}
 	if c.strictHTTP {
 		includedHTTP := map[string]bool{}
@@ -993,12 +990,12 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				case appVersion != version:
 					c.rulef("http-version", "project.yaml: app %s includes mixed mount.api_version %s and %s", appName, appVersion, version)
 				}
-				seen, ok := seenClient[include]
-				if !ok || len(seen) == 0 {
+				owner := ownerClientByFile[include]
+				if owner == "" {
 					continue
 				}
-				if !seen[app.Client] {
-					c.rulef("http-client", "project.yaml: app %s (client %s) includes %s but no operation targets that client", appName, app.Client, include)
+				if owner != app.Client {
+					c.rulef("http-client", "project.yaml: app %s (client %s) includes %s owned by %s", appName, app.Client, include, owner)
 				}
 			}
 		}
@@ -1031,17 +1028,12 @@ type rawHTTPOperation struct {
 	Query         map[string]bool
 	RequiredQuery map[string]bool
 	ResponseTypes map[int]string
-	MountClients  map[string]bool
 }
 
 // rawHTTPOps 从源契约读取 operation 元数据；normalizer 失败时仍可用它登记
 // service/operation 的存在性，避免后续检查产生级联误报。
 func rawHTTPOps(doc map[string]any, mount openapispec.HTTPMount, policy httpPolicy, stability string) []rawHTTPOperation {
 	fileID, _ := doc["id"].(string)
-	mountClients := map[string]bool{}
-	for _, client := range mount.Clients {
-		mountClients[client] = true
-	}
 	paths, _ := asMap(doc["paths"])
 	var out []rawHTTPOperation
 	for path, rawPath := range paths {
@@ -1628,26 +1620,6 @@ func (c *Checker) checkHTTPErrors(rel, method, path string, op map[string]any, t
 	}
 }
 
-// checkHTTPClients 校验 operation 的有效 client 非空且来自平台注册表。
-func (c *Checker) checkHTTPClients(rel, method, path, contractID string, clients []string, valid map[string]bool) {
-	if len(clients) == 0 {
-		c.rulef("http-client", "%s %s %s: operation %s requires client (file or operation)", rel, method, path, contractID)
-		return
-	}
-	seen := map[string]bool{}
-	for _, value := range clients {
-		if seen[value] {
-			c.rulef("http-client", "%s %s %s: duplicate client %s", rel, method, path, value)
-			continue
-		}
-		seen[value] = true
-		name, ok := clientName(value)
-		if !ok || !valid[name] {
-			c.rulef("http-client", "%s %s %s: client %s is not declared in platform.registry.clients", rel, method, path, value)
-		}
-	}
-}
-
 // checkHTTPConsumer 校验 operation 的 flow step 消费者与 step.protocol 双向引用。
 func (c *Checker) checkHTTPConsumer(rel, method, path, contractID string, usedBy []string, expected map[string]bool) {
 	declared := map[string]bool{}
@@ -1707,7 +1679,7 @@ func (c *Checker) flowStepConsumers() map[string]map[string]bool {
 	return out
 }
 
-// checkHTTPMount 校验文件级挂载的语义：版本前缀、资源前缀与调用端。
+// checkHTTPMount 校验文件级挂载的语义：版本前缀与资源前缀。
 func (c *Checker) checkHTTPMount(rel string, mount openapispec.HTTPMount, clients map[string]bool) {
 	if match(`^/v[0-9]+(/|$)`, mount.Path) {
 		c.rulef("http-version", "%s: mount.path %s must not carry a version prefix; use mount.api_version", rel, mount.Path)
@@ -1718,10 +1690,36 @@ func (c *Checker) checkHTTPMount(rel string, mount openapispec.HTTPMount, client
 			break
 		}
 	}
-	for _, ref := range mount.Clients {
-		client, ok := clientName(ref)
-		if !ok || !clients[client] {
-			c.rulef("http-client", "%s: mount.clients %s is not declared in platform.registry.clients", rel, ref)
+}
+
+// checkHTTPMountServices 校验 mount.services 与 paths 引用集合双向一致，且 service 同模块。
+func (c *Checker) checkHTTPMountServices(rel string, mount openapispec.HTTPMount, module string, services map[string]serviceMeta, referenced map[string]bool) {
+	declared := map[string]bool{}
+	for _, ref := range mount.Services {
+		if declared[ref] {
+			c.rulef("http-mount", "%s: mount.services repeats %s", rel, ref)
+			continue
+		}
+		declared[ref] = true
+		target, ok := services[ref]
+		if !ok {
+			if len(services) > 0 {
+				c.rulef("http-mount", "%s: mount.services references unknown service %s", rel, ref)
+			}
+			continue
+		}
+		if target.module != "" && module != "" && target.module != module {
+			c.rulef("http-module", "%s: mount.services %s belongs to %s, but the HTTP file belongs to %s", rel, ref, services[ref].module, module)
+		}
+	}
+	for ref := range referenced {
+		if !declared[ref] {
+			c.rulef("http-mount", "%s: mount.services is missing %s", rel, ref)
+		}
+	}
+	for ref := range declared {
+		if !referenced[ref] {
+			c.rulef("http-mount", "%s: mount.services contains unused service %s", rel, ref)
 		}
 	}
 }

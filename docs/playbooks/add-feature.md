@@ -12,7 +12,7 @@ targets: [opencode, claude, cursor]
 ## 0. 硬前提
 
 1. **先读** `contracts/features/README.md`、`_meta/_widgets.yaml`、`_meta/feature.pages.yaml`、`_meta/feature.flows.yaml`、`_meta/scenario.{tables,protocols.http,pages}.yaml`、`contracts/features/routes.yaml`、`contracts/features/topics.yaml`。
-2. **一个业务主体一个 flow**：`features/flows/<feature>.yaml` 承载 info（clients/pages/protocols/pipelines）、operations、rules 与 steps；规则不再单独建目录。
+2. **一个业务主体一个 flow**：`features/flows/<feature>.yaml` 承载 info（pages/protocols/pipelines）、operations、rules 与 steps；规则不再单独建目录。
 3. **一个 PR 闭环**：契约 + 生成物 + 实现 + 测试；禁止先合契约后补实现。
 4. **一次最多改 5 个契约文件**；超过先拆功能。
 
@@ -49,7 +49,6 @@ owner_client: platform.registry.clients.admin                 # 文件头归属 
 stability: draft
 info:
   name: <page>                     # 必须等于文件 stem
-  clients: [ platform.registry.clients.admin ]                 # 页面归属的 client；必须是 platform.registry.clients 中已登记的 client
   params:                          # 入参签名，按业务场景命名；只有一个时命名为 default
     default:
       - {id: id, type: _types.customs.id, required: true, description: "..."}
@@ -195,11 +194,16 @@ id: feature.flows.<feature>
 summary: "..."
 owner_client: platform.registry.clients.admin                 # 文件头归属 client；必须在 registry.clients 中登记
 info:
-  clients: [ platform.registry.clients.admin ]                 # 必须等于全部 protocol 的 mount.clients，且各 protocol 一致
   pages: [feature.pages.<page>]    # 直接引用本 flow operation 的页面，双向校验
-  protocols: [cap.protocols.http.<domain>.paths.<path>.<method>]  # step.protocol 并集
+  protocols: [cap.protocols.http.<domain>.paths.<path>.<method>]  # step.protocol 并集；owner_client 必须等于文件头
   pipelines:
-    - { id: main, summary: "...", path: [ <operation>, <operation> ] }
+    - id: main
+      summary: "..."
+      path:
+        - { operation: <operation> }                              # 本流程 operation 写短名
+        - { operation: feature.flows.<other>.operations.<op> }    # 跨流程单 operation 写全限定 ID
+        - { pipeline: <pipeline> }                                # 本流程整条 pipeline
+        - { pipeline: feature.flows.<other>.info.pipelines.<id> } # 跨流程整条 pipeline
 operations:
   - id: <operation>
     summary: "..."
@@ -241,7 +245,7 @@ rules:
     used_by: [ feature.flows.<feature>.operations.<operation> ]   # gen-graph 写回
 ```
 
-- 每个 operation 至少出现在一条 `info.pipelines` path 中；路径内不得重复 operation。
+- 每个 operation 至少出现在一条 `info.pipelines` 的展开路径中；pipeline 引用递归展开且不得成环；展开后同一路径内不得重复 operation，路径签名按展开结果判重。
 - operation 的协议集合由 `steps[].protocol` 并集派生，并写回 `info.protocols`；每个 step 必须有非空 rules。
 - `params` 必须命中 operation 服务闭包的参数或对象字段；页面动作的每个 call param 与 read source param 都必须是 `params` 中声明的名字。
 - `returns` 每项必须有 `nullable`；除 `err` 外必须有 `value` 指向 `params.<path>` 或 `feature.flows.<feature>.operations.<operation>.steps.<step>.output.<output>.<path>`；页面动作 `returns` 的 `value` 必须指向前序 step output；`err` 只能出现一次，type=error，`value: "*"`。
@@ -350,7 +354,7 @@ make gen-check
 - 新增/调整 client↔module 归属时，同步 registry 内 `clients.<client>.modules` 与 `modules.<module>.clients` 两侧（name，不是全路径）；`contract-check` 报 `client-module-binding`。
 - 新增 page / flow / protocol 时，必须在对应 `clients.<client>` 的 `pages/flows/protocols` 中登记完整 ID；`client-inventory` 做双向校验，悬空或遗漏都会失败。
 - 新增 protocol / service / lifecycle / query / entity / table / enum 时，必须在对应 `modules.<module>` 的 `protocols/services/lifecycles/queries/entities/tables/enums` 中登记完整 ID；`module-inventory` 做双向校验，悬空或遗漏都会失败。协议同时登记到 client 与 module 两侧。
-- `feature.pages` / `feature.flows` / `cap.protocols.*` 文件头的 `owner_client` 必须是已登记 client，且属于该文件的 `info.clients` / `mount.clients`；`owner-client` 做硬校验。
+- `feature.pages` / `feature.flows` / `cap.protocols.*` 文件头的 `owner_client` 必须是已登记 client；页面 owner_client 必须等于其路由组，flow 的全部 protocol 必须与 flow 同 owner_client，project app 的 client 必须等于其 include 的 HTTP 文件 owner_client；`owner-client` / `client-binding` / `http-client` 做硬校验。
 - 新增/移动代码目录时，同步 `platform.architecture.placement`：`apps.<app>.dirs` 登记目录，`modules.root` 的一级目录必须同步 `platform.registry.modules`；`scan: true` 目录由 `contract-check` 做目录级反向白名单，未登记的**子目录**直接失败（文件不逐个登记，`.gitkeep` / `.DS_Store` 等占位文件豁免）。
 - 生成页优先按 `feature.routes` 的 path 挂载（`:param` 自动解析为页面 `info.params`）；`/pages/<page>` 保留为调试入口。`PageShell` 消费 `pageMeta.actions[].steps` 的 operations/actions/broadcasts/views/when/providers、`pageMeta.inits`、`pageMeta.topics` 与生命周期钩子，以及触发点携带的 confirm 文案。
 - 页面场景由 Playwright runner 执行；元素定位使用槽位内 widget 的 `id`，实现侧映射为稳定 `data-testid`，禁止在契约里写 CSS 选择器。

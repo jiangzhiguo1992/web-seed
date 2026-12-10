@@ -67,26 +67,7 @@ func (c *Checker) checkModules() moduleSet {
 		name, ok := clientName(client)
 		if !ok || !c.clientSet()[name] {
 			c.rulef("owner-client", "%s: unknown owner_client %s (not in platform.registry.clients)", frel, client)
-			continue
-		}
-		if refs, ok := ownerClientRefs(fdoc); ok && !containsString(refs, client) {
-			c.rulef("owner-client", "%s: owner_client %s must be listed in the file's client set", frel, client)
 		}
 	}
 	return modules
-}
-
-// ownerClientRefs 返回功能/协议文件声明的 client 集合，用于 owner_client 自洽校验。
-func ownerClientRefs(doc map[string]any) ([]string, bool) {
-	if info, ok := asMap(doc["info"]); ok {
-		if refs, ok := info["clients"]; ok {
-			return stringList(refs), true
-		}
-	}
-	if mount, ok := asMap(doc["mount"]); ok {
-		if refs, ok := mount["clients"]; ok {
-			return stringList(refs), true
-		}
-	}
-	return nil, false
 }

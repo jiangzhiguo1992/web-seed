@@ -80,7 +80,7 @@ fields:
 
 rules:
   - { id: client-module-binding, text: "clients.*.modules 与 modules.*.clients 使用 name 并在两侧双向一致：每个 client 引用的模块必须存在于 modules 且其 clients 包含该 client；每个 module 引用的 client 必须存在于 clients 且其 modules 包含该 module；任何 status 都不影响一致性", implemented_by: [ client-module-binding ] }
-  - { id: client-binding, text: "pages.info.clients 的每个 client 必须是已登记 client 且在 routes 中有同名分组；routes 的每个 client 组必须是已登记 client 且至少被一个页面声明", implemented_by: [ client-binding ] }
+  - { id: client-binding, text: "pages 文件头 owner_client 必须是已登记 client 且在 routes 中有同名分组；routes 的每个 client 组必须是已登记 client 且至少被一个页面声明；页面所属路由组的 client 必须等于页面 owner_client", implemented_by: [ client-binding ] }
   - { id: client-inventory, text: "clients 的 pages/flows/protocols 必须覆盖全部对应契约且每个 ID 恰好出现一次；列表项必须存在，owner_client 必须等于该 client；protocols 的协议键必须匹配契约 ID", implemented_by: [ client-inventory ] }
   - { id: module-inventory, text: "modules 的 protocols/services/lifecycles/queries/entities/tables/enums 必须覆盖全部对应契约且每个 ID 恰好出现一次；列表项必须存在，owner_module 必须匹配；protocols 的 owner_client 必须属于该模块的 clients", implemented_by: [ module-inventory ] }
-  - { id: owner-client, text: "文件头 owner_client 必须是已登记的 platform.registry.clients.<name>；features.pages / features.flows / cap.protocols 必填", implemented_by: [ owner-client ] }
+  - { id: owner-client, text: "文件头 owner_client 必须是已登记的 platform.registry.clients.<name>；features.pages / features.flows / cap.protocols 必填；页面与路由组、flow 与 protocol、app 与 HTTP 文件的一致性分别由 client-binding / route-structure / flow-info / http-client 校验", implemented_by: [ owner-client ] }

@@ -100,6 +100,9 @@ func (c *Checker) checkCapabilities() {
 	c.stepService = map[string]string{}
 	c.serviceUsedBy = map[string]map[string]bool{}
 	c.serviceUsedByDeclared = map[string]map[string]bool{}
+	c.serviceTopicSteps = map[string]map[string]bool{}
+	c.serviceDispatchSteps = map[string]map[string]bool{}
+	c.serviceCronSteps = map[string]map[string]bool{}
 	serviceSchema, err := c.loadSchemaByType("cap.services")
 	if err != nil {
 		c.rulef("schema.load", "load cap.services schema: %v", err)
@@ -354,6 +357,27 @@ func (c *Checker) checkCapabilities() {
 				stepID := contractid.PathID(id, "steps", sid)
 				stepIDs[stepID] = true
 				c.serviceStepIDs[stepID] = true
+				switch kind := stringValue(step["kind"]); kind {
+				case "topic":
+					if ref := stringValue(step["topic"]); ref != "" {
+						if c.serviceTopicSteps[ref] == nil {
+							c.serviceTopicSteps[ref] = map[string]bool{}
+						}
+						c.serviceTopicSteps[ref][stepID] = true
+					}
+				case "dispatch":
+					if ref := stringValue(step["dispatch"]); ref != "" {
+						if c.serviceDispatchSteps[ref] == nil {
+							c.serviceDispatchSteps[ref] = map[string]bool{}
+						}
+						c.serviceDispatchSteps[ref][stepID] = true
+					}
+				case "cron":
+					if c.serviceCronSteps[id] == nil {
+						c.serviceCronSteps[id] = map[string]bool{}
+					}
+					c.serviceCronSteps[id][stepID] = true
+				}
 				c.serviceStepReturns[stepID] = map[string]returnType{}
 				for _, rawOut := range asList(step["output"]) {
 					out, _ := asMap(rawOut)

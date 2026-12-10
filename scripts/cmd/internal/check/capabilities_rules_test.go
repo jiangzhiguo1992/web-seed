@@ -1783,19 +1783,19 @@ dispatches:
 	}
 }
 
-func TestCheckStepEventsAcceptsDispatch(t *testing.T) {
+func TestCheckStepAsyncTargetAcceptsDispatch(t *testing.T) {
 	c := &Checker{eventPayloads: map[string]map[string]eventField{
 		"cap.dispatches.send": {"order_id": {typ: "_types.basics.integer", required: true}},
 	}}
-	step := map[string]any{"events": []any{"cap.dispatches.send"}}
+	step := map[string]any{"dispatch": "cap.dispatches.send"}
 	input := map[string]any{"order_id": "params.order_id"}
-	c.checkStepEvents(step, input, "x.yaml", "emit", map[string]bool{"cap.dispatches.send": true}, stepTypeContext{})
+	c.checkStepAsyncTarget("dispatch", step, input, "x.yaml", "emit", map[string]bool{"cap.dispatches.send": true}, stepTypeContext{})
 	if len(c.errs) != 0 {
 		t.Fatalf("dispatch ref rejected: %v", c.errs)
 	}
 
 	c.errs = nil
-	c.checkStepEvents(step, input, "x.yaml", "emit", map[string]bool{}, stepTypeContext{})
+	c.checkStepAsyncTarget("dispatch", step, input, "x.yaml", "emit", map[string]bool{}, stepTypeContext{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[service-ref]") {
 		t.Fatalf("unknown dispatch ref not reported: %v", c.errs)
 	}
@@ -3095,8 +3095,8 @@ paths:
 func TestHTTPMountOrder(t *testing.T) {
 	c := &Checker{}
 	clients := map[string]bool{"admin": true}
-	c.checkHTTPMount("x.yaml", openapispec.HTTPMount{APIVersion: "v1", Path: "/admin/account", Clients: []string{"admin"}}, clients)
-	c.checkHTTPMount("x.yaml", openapispec.HTTPMount{APIVersion: "v1", Path: "/v1/account", Clients: []string{"admin"}}, clients)
+	c.checkHTTPMount("x.yaml", openapispec.HTTPMount{APIVersion: "v1", Path: "/admin/account"}, clients)
+	c.checkHTTPMount("x.yaml", openapispec.HTTPMount{APIVersion: "v1", Path: "/v1/account"}, clients)
 	got := strings.Join(c.errs, "\n")
 	if !strings.Contains(got, "[http-mount]") || !strings.Contains(got, "must be the common resource prefix") {
 		t.Fatalf("client-first mount not reported: %v", c.errs)
@@ -3106,11 +3106,25 @@ func TestHTTPMountOrder(t *testing.T) {
 	}
 }
 
-func TestHTTPClientValue(t *testing.T) {
+func TestHTTPMountServices(t *testing.T) {
 	c := &Checker{}
-	c.checkHTTPClients("x.yaml", "get", "/x", "cap.protocols.http.x.get", []string{"other"}, map[string]bool{"admin": true})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[http-client]") {
-		t.Fatalf("unknown client not reported: %v", c.errs)
+	services := map[string]serviceMeta{
+		"cap.services.x.services.get": {module: "platform.registry.modules.account"},
+	}
+	c.checkHTTPMountServices("x.yaml", openapispec.HTTPMount{Services: []string{"cap.services.x.services.get", "cap.services.x.services.missing"}}, "platform.registry.modules.account", services, map[string]bool{"cap.services.x.services.get": true})
+	mustContainRule(t, c.errs, "http-mount")
+
+	c.errs = nil
+	c.checkHTTPMountServices("x.yaml", openapispec.HTTPMount{Services: []string{"cap.services.x.services.get"}}, "platform.registry.modules.other", services, map[string]bool{"cap.services.x.services.get": true})
+	mustContainRule(t, c.errs, "http-module")
+
+	c.errs = nil
+	c.checkHTTPMountServices("x.yaml", openapispec.HTTPMount{Services: []string{"cap.services.x.services.get"}}, "platform.registry.modules.account", services, map[string]bool{
+		"cap.services.x.services.get":   true,
+		"cap.services.x.services.other": true,
+	})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "mount.services is missing cap.services.x.services.other") {
+		t.Fatalf("missing mount service not reported: %v", c.errs)
 	}
 }
 
@@ -3743,5 +3757,111 @@ gates:
 		}}, c.lifecycleStates)
 	if strings.Contains(strings.Join(c.errs, "\n"), "[lifecycle-gates]") {
 		t.Fatalf("independent gate rejected: %v", c.errs)
+	}
+}
+
+func TestCronMarker(t *testing.T) {
+	root := t.TempDir()
+	schema := copyMeta(t, root, "cap.crons")
+	writeCapFile(t, root, "contracts/capabilities/crons.yaml", `id: cap.crons
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+crons:
+  - id: cleanup
+    summary: "x"
+    service: cap.services.x.services.get
+    schedule: "*/5 * * * *"
+    overlap: forbid
+`)
+	c := &Checker{root: root, serviceCronSteps: map[string]map[string]bool{
+		"cap.services.x.services.get": {},
+	}}
+	c.checkCronsDoc(schema, map[string]serviceMeta{"cap.services.x.services.get": {}})
+	mustContainRule(t, c.errs, "cron-service")
+
+	c.errs = nil
+	c.serviceCronSteps["cap.services.x.services.get"] = map[string]bool{
+		"cap.services.x.services.get.steps.a": true,
+		"cap.services.x.services.get.steps.b": true,
+	}
+	c.checkCronsDoc(schema, map[string]serviceMeta{"cap.services.x.services.get": {}})
+	mustContainRule(t, c.errs, "cron-marker")
+}
+
+func TestTopicEmittedByReverse(t *testing.T) {
+	root := t.TempDir()
+	schema := copyMeta(t, root, "cap.topics")
+	writeCapFile(t, root, "contracts/capabilities/topics.yaml", `id: cap.topics
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+topics:
+  - id: created
+    summary: "x"
+    idempotent: false
+    publish:
+      payload:
+        - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
+      emitted_by: [cap.services.x.services.create.steps.emit_a]
+    subscribe:
+      - id: consume
+        summary: "x"
+        service: cap.services.x.services.consume
+`)
+	c := &Checker{
+		root: root,
+		serviceTopicSteps: map[string]map[string]bool{
+			"cap.topics.created": {
+				"cap.services.x.services.create.steps.emit_a": true,
+				"cap.services.x.services.create.steps.emit_b": true,
+			},
+		},
+	}
+	c.checkTopicsDoc(schema, map[string]serviceMeta{
+		"cap.services.x.services.create": {}, "cap.services.x.services.consume": {},
+	}, map[string]bool{
+		"cap.services.x.services.create.steps.emit_a": true,
+		"cap.services.x.services.create.steps.emit_b": true,
+	})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "emitted_by is missing cap.services.x.services.create.steps.emit_b") {
+		t.Fatalf("missing emitter not reported: %v", c.errs)
+	}
+
+	writeCapFile(t, root, "contracts/capabilities/topics.yaml", `id: cap.topics
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+topics:
+  - id: created
+    summary: "x"
+    idempotent: false
+    publish:
+      payload:
+        - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
+      emitted_by: [cap.services.x.services.create.steps.emit_b]
+    subscribe:
+      - id: consume
+        summary: "x"
+        service: cap.services.x.services.consume
+`)
+	c = &Checker{
+		root: root,
+		serviceTopicSteps: map[string]map[string]bool{
+			"cap.topics.created": {"cap.services.x.services.create.steps.emit_a": true},
+		},
+	}
+	c.checkTopicsDoc(schema, map[string]serviceMeta{
+		"cap.services.x.services.create": {}, "cap.services.x.services.consume": {},
+	}, map[string]bool{
+		"cap.services.x.services.create.steps.emit_a": true,
+		"cap.services.x.services.create.steps.emit_b": true,
+	})
+	mustContainRule(t, c.errs, "event-topic-structure")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "is not a kind=topic step targeting this topic") {
+		t.Fatalf("non-topic emitter not reported: %v", c.errs)
 	}
 }

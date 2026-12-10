@@ -8,7 +8,6 @@ do_not:
 
 info:
   name: dictionary_list
-  clients: [ platform.registry.clients.admin ]
   params:
     default: [ ]
   returns: { }
