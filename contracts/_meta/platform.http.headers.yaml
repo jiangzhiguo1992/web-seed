@@ -14,26 +14,31 @@ fields:
     required: true
     const: platform.http.headers
     description: "契约 ID"
+
   - name: summary
     type: _types.basics.string
     required: true
     description: "一句话说明"
+
   - name: schema_version
     type: _types.basics.integer.32
     required: true
     const: 1
     description: "格式版本"
+
   - name: stability
     type: _types.basics.string
     required: true
     enum: [ draft, stable, deprecated ]
     default: draft
     description: "稳定度"
+
   - name: do_not
     type: _types.structures.set<_types.basics.string>
     required: true
     unique: true
     description: "实例级负向约束"
+
   - name: request
     type: _types.structures.list<_types.structures.object>
     required: true
@@ -44,6 +49,7 @@ fields:
       - { name: source, type: _types.basics.string, required: true, enum: [ client, proxy, auth, body ], description: "头来源" }
       - { name: cors, type: _types.basics.boolean, required: true, description: "是否允许出现在 CORS allowed_headers" }
       - { name: description, type: _types.basics.string, required: true, description: "header 含义" }
+
   - name: response
     type: _types.structures.list<_types.structures.object>
     required: true
@@ -54,6 +60,7 @@ fields:
       - { name: source, type: _types.basics.string, required: true, enum: [ server, proxy, body ], description: "头来源" }
       - { name: cors, type: _types.basics.boolean, required: true, description: "是否暴露给浏览器" }
       - { name: description, type: _types.basics.string, required: true, description: "header 含义" }
+
   - name: transport
     type: _types.structures.list<_types.basics.string>
     required: true
@@ -61,6 +68,7 @@ fields:
     min_items: 1
     pattern: '^[A-Za-z0-9_-]+$'
     description: "传输层头；禁止出现在 operation"
+
   - name: forbidden
     type: _types.structures.list<_types.basics.string>
     required: true
@@ -68,6 +76,7 @@ fields:
     min_items: 1
     pattern: '^[A-Za-z0-9_-]+$'
     description: "其他禁止出现在 operation 的头"
+
   - name: request_id
     type: _types.structures.object
     required: true

@@ -14,26 +14,31 @@ fields:
     required: true
     const: platform.http.routing
     description: "契约 ID"
+
   - name: summary
     type: _types.basics.string
     required: true
     description: "一句话说明"
+
   - name: schema_version
     type: _types.basics.integer.32
     required: true
     const: 1
     description: "格式版本"
+
   - name: stability
     type: _types.basics.string
     required: true
     enum: [ draft, stable, deprecated ]
     default: draft
     description: "稳定度"
+
   - name: do_not
     type: _types.structures.set<_types.basics.string>
     required: true
     unique: true
     description: "实例级负向约束"
+
   - name: path
     type: _types.structures.object
     required: true
@@ -44,6 +49,7 @@ fields:
       - { name: trailing_slash, type: _types.basics.boolean, required: true, const: false, description: "是否允许尾斜杠" }
       - { name: segment, type: _types.basics.string, required: true, description: "普通路径段正则" }
       - { name: parameter, type: _types.basics.string, required: true, description: "路径参数正则" }
+
   - name: mount
     type: _types.structures.object
     required: true
@@ -51,6 +57,7 @@ fields:
     fields:
       - { name: version_prefix, type: _types.basics.string, required: true, const: forbidden, description: "路径中的版本前缀" }
       - { name: client_segment, type: _types.basics.string, required: true, const: paths, description: "client 段的位置" }
+
   - name: methods
     type: _types.structures.map<_types.structures.object>
     required: true
@@ -59,6 +66,7 @@ fields:
     item_fields:
       - { name: body, type: _types.basics.boolean, required: true, description: "是否允许请求体" }
       - { name: statuses, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "允许的 2xx 状态" }
+
   - name: access
     type: _types.structures.object
     required: true
@@ -66,6 +74,7 @@ fields:
     fields:
       - { name: binding_source, type: _types.basics.string, required: true, const: platform.security.access, description: "权限绑定来源" }
       - { name: deny_by_default, type: _types.basics.boolean, required: true, const: true, description: "默认拒绝" }
+
   - name: overview
     type: _types.structures.object
     required: true

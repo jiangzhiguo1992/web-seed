@@ -14,26 +14,31 @@ fields:
     required: true
     const: platform.http.errors
     description: "契约 ID"
+
   - name: summary
     type: _types.basics.string
     required: true
     description: "一句话说明"
+
   - name: schema_version
     type: _types.basics.integer.32
     required: true
     const: 1
     description: "格式版本"
+
   - name: stability
     type: _types.basics.string
     required: true
     enum: [ draft, stable, deprecated ]
     default: draft
     description: "稳定度"
+
   - name: do_not
     type: _types.structures.set<_types.basics.string>
     required: true
     unique: true
     description: "实例级负向约束"
+
   - name: ranges
     type: _types.structures.map<_types.structures.list<_types.structures.object>>
     required: true
@@ -42,6 +47,7 @@ fields:
     item_fields:
       - { name: min, type: _types.basics.integer.32, required: true, min: 1, max: 9999, description: "区间下界（含）" }
       - { name: max, type: _types.basics.integer.32, required: true, min: 1, max: 9999, description: "区间上界（含）" }
+
   - name: mapping_rules
     type: _types.structures.list<_types.structures.object>
     required: true
@@ -49,6 +55,7 @@ fields:
     item_fields:
       - { name: status, type: _types.basics.integer.32, required: true, min: 100, max: 599, description: "HTTP 状态码" }
       - { name: when, type: _types.basics.string, required: true, description: "适用场景" }
+
   - name: codes
     type: _types.structures.map<_types.structures.object>
     required: true
@@ -57,16 +64,19 @@ fields:
     item_fields:
       - { name: biz_code, type: _types.basics.integer.32, required: true, min: 1, max: 9999, description: "业务码；全局唯一且落在所属域区间" }
       - { name: status, type: _types.basics.integer.32, required: true, min: 100, max: 599, description: "HTTP 状态码；必须在 mapping_rules 中" }
+
   - name: internal_fallback
     type: _types.basics.string
     required: true
     pattern: '^platform\.errors\.base\.COMMON_[A-Z][A-Z0-9_]*$'
     description: "未声明的 internal 错误统一映射到的协议错误"
+
   - name: internal_mappings
     type: _types.structures.map<_types.structures.list<_types.basics.string>>
     required: true
     key_patterns: [ '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$' ]
     description: "wire 错误 ID → 映射到它的 internal 错误 ID 列表"
+
   - name: responses
     type: _types.structures.map<_types.basics.string>
     required: true

@@ -14,26 +14,31 @@ fields:
     required: true
     const: platform.http.versioning
     description: "契约 ID"
+
   - name: summary
     type: _types.basics.string
     required: true
     description: "一句话说明"
+
   - name: schema_version
     type: _types.basics.integer.32
     required: true
     const: 1
     description: "格式版本"
+
   - name: stability
     type: _types.basics.string
     required: true
     enum: [ draft, stable, deprecated ]
     default: draft
     description: "稳定度"
+
   - name: do_not
     type: _types.structures.set<_types.basics.string>
     required: true
     unique: true
     description: "实例级负向约束"
+
   - name: api
     type: _types.structures.object
     required: true
@@ -50,6 +55,7 @@ fields:
         item_fields:
           - { name: level, type: _types.basics.string, required: true, enum: [ experimental, stable, deprecated ], description: "级别" }
           - { name: note, type: _types.basics.string, required: true, description: "说明" }
+
   - name: contract
     type: _types.structures.object
     required: true
@@ -57,6 +63,7 @@ fields:
     fields:
       - { name: schema_version, type: _types.basics.integer.32, required: true, const: 1, description: "契约格式版本" }
       - { name: evolution, type: _types.basics.string, required: true, enum: [ additive_only ], description: "演进方式" }
+
   - name: compatibility
     type: _types.structures.object
     required: true
@@ -79,6 +86,7 @@ fields:
           - { name: definition, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "判定项" }
           - { name: requires, type: _types.basics.string, required: true, enum: [ major_version_bump ], description: "处置方式" }
       - { name: non_breaking, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "非破坏性变更" }
+
   - name: deprecation
     type: _types.structures.object
     required: true
@@ -96,6 +104,7 @@ fields:
           - { name: example, type: _types.basics.string, required: true, description: "示例值" }
       - { name: min_window_days, type: _types.basics.integer.32, required: true, min: 90, description: "最短弃用窗口" }
       - { name: process, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "弃用步骤" }
+
   - name: detection
     type: _types.structures.object
     required: true

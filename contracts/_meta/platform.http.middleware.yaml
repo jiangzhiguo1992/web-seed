@@ -14,26 +14,31 @@ fields:
     required: true
     const: platform.http.middleware
     description: "契约 ID"
+
   - name: summary
     type: _types.basics.string
     required: true
     description: "一句话说明"
+
   - name: schema_version
     type: _types.basics.integer.32
     required: true
     const: 1
     description: "格式版本"
+
   - name: stability
     type: _types.basics.string
     required: true
     enum: [ draft, stable, deprecated ]
     default: draft
     description: "稳定度"
+
   - name: do_not
     type: _types.structures.set<_types.basics.string>
     required: true
     unique: true
     description: "实例级负向约束"
+
   - name: chain
     type: _types.structures.list<_types.structures.object>
     required: true
@@ -47,6 +52,7 @@ fields:
         enum: [ request_id, problem_writer, real_ip, access_log, recoverer, security_headers, cors, body_limit, timeout, authentication, authorization, rate_limit, request_validation ]
         description: "中间件名"
       - { name: description, type: _types.basics.string, required: true, description: "中间件职责" }
+
   - name: auth
     type: _types.structures.object
     required: true
@@ -56,6 +62,7 @@ fields:
       - { name: header, type: _types.basics.string, required: true, pattern: '^[A-Za-z0-9_-]+$', description: "认证头" }
       - { name: security_scheme, type: _types.basics.string, required: true, pattern: '^[A-Za-z0-9_-]+$', description: "OpenAPI securityScheme 名" }
       - { name: injected_params, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "认证注入的 service 参数" }
+
   - name: authorization
     type: _types.structures.object
     required: true
@@ -63,6 +70,7 @@ fields:
     fields:
       - { name: binding_source, type: _types.basics.string, required: true, const: platform.security.access, description: "权限绑定来源契约" }
       - { name: deny_by_default, type: _types.basics.boolean, required: true, const: true, description: "默认拒绝" }
+
   - name: rate_limit
     type: _types.structures.object
     required: true
@@ -73,6 +81,7 @@ fields:
       - { name: fail_open, type: _types.basics.boolean, required: true, const: false, description: "存储故障时是否放行" }
       - { name: headers, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "限流响应头" }
       - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$', description: "超限错误" }
+
   - name: timeouts
     type: _types.structures.object
     required: true
@@ -84,6 +93,7 @@ fields:
       - { name: server_idle, type: _types.basics.string, required: true, pattern: '^[0-9]+(ms|s|m|h)$', description: "空闲连接超时" }
       - { name: handler, type: _types.basics.string, required: true, pattern: '^[0-9]+(ms|s|m|h)$', description: "单请求处理超时" }
       - { name: external_call, type: _types.basics.string, required: true, pattern: '^[0-9]+(ms|s|m|h)$', description: "外部调用超时" }
+
   - name: limits
     type: _types.structures.object
     required: true

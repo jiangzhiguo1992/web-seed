@@ -14,32 +14,38 @@ fields:
     required: true
     const: platform.http.wire
     description: "契约 ID"
+
   - name: summary
     type: _types.basics.string
     required: true
     description: "一句话说明"
+
   - name: schema_version
     type: _types.basics.integer.32
     required: true
     const: 1
     description: "格式版本"
+
   - name: stability
     type: _types.basics.string
     required: true
     enum: [ draft, stable, deprecated ]
     default: draft
     description: "稳定度"
+
   - name: do_not
     type: _types.structures.set<_types.basics.string>
     required: true
     unique: true
     description: "实例级负向约束"
+
   - name: response
     type: _types.structures.object
     required: true
     description: "成功响应的特殊形态"
     fields:
       - { name: empty_status, type: _types.basics.integer.32, required: true, const: 204, description: "无 body 的成功状态" }
+
   - name: envelope
     type: _types.structures.object
     required: true
@@ -49,6 +55,7 @@ fields:
       - { name: code_min, type: _types.basics.integer.32, required: true, const: 1000, description: "业务码下界" }
       - { name: code_max, type: _types.basics.integer.32, required: true, const: 9999, description: "业务码上界" }
       - { name: code_source, type: _types.basics.string, required: true, const: platform.http.errors, description: "业务码映射来源契约" }
+
   - name: status_codes
     type: _types.structures.object
     required: true
@@ -58,6 +65,7 @@ fields:
       - { name: client_error, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "客户端错误状态" }
       - { name: server_error, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "服务端错误状态" }
       - { name: forbidden_usage, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "禁止用法" }
+
   - name: error_responses
     type: _types.structures.object
     required: true
@@ -67,11 +75,13 @@ fields:
       - { name: secured, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "认证后注入" }
       - { name: body, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "带 body 时注入" }
       - { name: deprecated, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "弃用时注入" }
+
   - name: body_types
     type: _types.structures.map<_types.basics.string>
     required: true
     key_patterns: [ '^[a-z][a-z0-9_]*$' ]
     description: "body kind → media type；键集合必须等于 cap.protocols.http.request.body.kind"
+
   - name: pagination
     type: _types.structures.object
     required: true
