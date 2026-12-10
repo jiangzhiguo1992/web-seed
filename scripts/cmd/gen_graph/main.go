@@ -28,27 +28,44 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	if err := snap.AddEnums(abs); err != nil {
-		fail(err)
-	}
 	if *check {
+		// 先查 crud/used_by 等不依赖枚举的生成物，避免 stale crud 先在
+		// AddEnums 的 contract-check 里炸掉，丢失可操作的 drift 信息。
 		drift, err := snap.Check(abs)
 		if err != nil {
 			fail(err)
 		}
 		if len(drift) > 0 {
-			for _, d := range drift {
-				fmt.Fprintln(os.Stderr, "graph drift:", d)
-			}
-			os.Exit(1)
+			reportDrift(drift)
+		}
+		if err := snap.AddEnums(abs); err != nil {
+			fail(err)
+		}
+		drift, err = snap.Check(abs)
+		if err != nil {
+			fail(err)
+		}
+		if len(drift) > 0 {
+			reportDrift(drift)
 		}
 		fmt.Println("used_by: OK")
 		return
 	}
+	// 先写 query/crud 等反向索引，再计算枚举 used_by：checker 在 AddEnums 内
+	// 会校验完整契约，生成的 crud 必须先落盘，否则会被当成手写漂移。
 	changed, err := snap.Write(abs)
 	if err != nil {
 		fail(err)
 	}
+	if err := snap.AddEnums(abs); err != nil {
+		fail(err)
+	}
+	enumChanged, err := snap.Write(abs)
+	if err != nil {
+		fail(err)
+	}
+	changed = append(changed, enumChanged...)
+	changed = uniqueStrings(changed)
 	if len(changed) == 0 {
 		fmt.Println("used_by: up to date")
 		return
@@ -56,6 +73,27 @@ func main() {
 	for _, f := range changed {
 		fmt.Println("updated", f)
 	}
+}
+
+// uniqueStrings 按首次出现顺序去重，避免两次 Write 重复报告同一文件。
+func uniqueStrings(list []string) []string {
+	seen := map[string]bool{}
+	out := make([]string, 0, len(list))
+	for _, item := range list {
+		if seen[item] {
+			continue
+		}
+		seen[item] = true
+		out = append(out, item)
+	}
+	return out
+}
+
+func reportDrift(drift []string) {
+	for _, d := range drift {
+		fmt.Fprintln(os.Stderr, "graph drift:", d)
+	}
+	os.Exit(1)
 }
 
 func fail(err error) {

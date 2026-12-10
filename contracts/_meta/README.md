@@ -17,7 +17,7 @@
 | `data.storage.yaml` | 存储拓扑单例：权威引擎、缓存引擎、表级保留、缓存、归档 |
 | `data.enums.yaml` | 跨前后端枚举集合 |
 | `data.entities.yaml` | 读模型字段树与关系 |
-| `data.queries.yaml` | 查询接口（入参/结果/表/索引/缓存/归档），不写 SQL |
+| `data.queries.yaml` | 查询接口（入参/结果/表/索引/缓存/归档/列级 CRUD），不写 SQL |
 | `cap.services.yaml` | 服务与 steps（数据流、分支、事务） |
 | `cap.events.yaml` | 异步 topic（publish/subscribe）与 crons/dispatches |
 | `cap.lifecycles.yaml` | 实体状态机 |
@@ -135,7 +135,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | 命令 | 作用 |
 |---|---|
 | `make contract-new type=<type> name=<name> [module=...] [table=...] [service=...]` | 按 `_meta/<type>.yaml` 渲染最小骨架；`contract-new` 不支持的类型需手写 |
-| `make gen-graph` | 写回 `table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `indexes[].used_by` / `enums[].used_by` / 规则锚点（flow step 的 `rules[].implemented_by` 为全部直接实现 step 列表） / service step 的 `rules` 与 `errors`（sources 为非空列表；子 service 精确到 step，自身写 `self`） / 生命周期动作与 `gates[].implemented_by` / `topics[].publish.emitted_by` / `dispatches[].emitted_by`（均写 service step ID） / `errors[].used_by`（写直接引用该错误的契约文件 ID） |
+| `make gen-graph` | 写回 `table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `queries[].crud` / `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `indexes[].used_by` / `enums[].used_by` / 规则锚点（flow step 的 `rules[].implemented_by` 为全部直接实现 step 列表） / service step 的 `rules` 与 `errors`（sources 为非空列表；子 service 精确到 step，自身写 `self`） / 生命周期动作与 `gates[].implemented_by` / `topics[].publish.emitted_by` / `dispatches[].emitted_by`（均写 service step ID） / `errors[].used_by`（写直接引用该错误的契约文件 ID） |
 | `make gen-graph-check` | 只校验生成字段是否最新 |
 | `make contract-check` | 结构 / ID / 约束 / 索引 / 引用 / owner / 数据流 / 类型级规则 / service.used_by 与 gates[].implemented_by 对账 / 样式（基础值 / 语义颜色 / 品牌配色 / 属性词汇 / 引用 / 主题 / 配方 / 覆盖率 / 对比度） |
 | `make audit-types` | 审计全部契约 `type` 键：`_types.*` / 外部引用 / 显式例外，输出计数并以非零退出码报告裸类型 |

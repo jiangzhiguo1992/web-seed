@@ -11,11 +11,75 @@ do_not:
   - "list_units 只按 dimension 过滤；跨量纲换算不在查询层完成"
   - "list_unit_children 只返回直接子单位；不要递归展开整棵树"
 
+crud:
+  tables:
+    - data.storage.tables.postgres.unit
+  create:
+    unit.id: [ ]
+    unit.status: [ ]
+    unit.created_at: [ ]
+    unit.updated_at: [ ]
+    unit.deleted_at: [ ]
+    unit.parent_id: [ ]
+    unit.code: [ ]
+    unit.name: [ ]
+    unit.dimension: [ ]
+    unit.rate: [ ]
+    unit.symbol: [ ]
+    unit.step: [ ]
+    unit.sort: [ ]
+    unit.remark: [ ]
+  delete:
+    unit.id: [ ]
+    unit.status: [ ]
+    unit.created_at: [ ]
+    unit.updated_at: [ ]
+    unit.deleted_at: [ ]
+    unit.parent_id: [ ]
+    unit.code: [ ]
+    unit.name: [ ]
+    unit.dimension: [ ]
+    unit.rate: [ ]
+    unit.symbol: [ ]
+    unit.step: [ ]
+    unit.sort: [ ]
+    unit.remark: [ ]
+  update:
+    unit.id: [ ]
+    unit.status: [ ]
+    unit.created_at: [ ]
+    unit.updated_at: [ ]
+    unit.deleted_at: [ ]
+    unit.parent_id: [ ]
+    unit.code: [ ]
+    unit.name: [ ]
+    unit.dimension: [ ]
+    unit.rate: [ ]
+    unit.symbol: [ ]
+    unit.step: [ ]
+    unit.sort: [ ]
+    unit.remark: [ ]
+  read:
+    unit.id: [ get_unit_by_code, list_units, list_unit_children ]
+    unit.status: [ get_unit_by_code, list_units, list_unit_children ]
+    unit.created_at: [ get_unit_by_code, list_units, list_unit_children ]
+    unit.updated_at: [ get_unit_by_code, list_units, list_unit_children ]
+    unit.deleted_at: [ get_unit_by_code, list_units, list_unit_children ]
+    unit.parent_id: [ get_unit_by_code, list_units, list_unit_children ]
+    unit.code: [ get_unit_by_code, list_units, list_unit_children ]
+    unit.name: [ get_unit_by_code, list_units, list_unit_children ]
+    unit.dimension: [ get_unit_by_code, list_units, list_unit_children ]
+    unit.rate: [ get_unit_by_code, list_units, list_unit_children ]
+    unit.symbol: [ get_unit_by_code, list_units, list_unit_children ]
+    unit.step: [ get_unit_by_code, list_units, list_unit_children ]
+    unit.sort: [ get_unit_by_code, list_units, list_unit_children ]
+    unit.remark: [ get_unit_by_code, list_units, list_unit_children ]
+
 queries:
   - id: get_unit_by_code
     description: "按编码读取单个计量单位"
     tables:
-      - { table: data.storage.tables.postgres.unit }
+      - { table: data.storage.tables.postgres.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: code, type: _types.basics.string, column: data.tables.unit.columns.code }
@@ -31,7 +95,7 @@ queries:
   - id: list_units
     description: "按量纲分页列出计量单位"
     tables:
-      - { table: data.storage.tables.postgres.unit }
+      - { table: data.storage.tables.postgres.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: dimension, type: _types.basics.string, column: data.tables.unit.columns.dimension, nullable: true }
@@ -49,7 +113,7 @@ queries:
   - id: list_unit_children
     description: "按父单位列出直接子单位"
     tables:
-      - { table: data.storage.tables.postgres.unit }
+      - { table: data.storage.tables.postgres.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: parent_id, type: _types.customs.id, column: data.tables.unit.columns.parent_id }

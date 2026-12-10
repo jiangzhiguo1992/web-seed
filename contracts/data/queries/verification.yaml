@@ -9,11 +9,129 @@ do_not:
   - "get_latest_verification 等查询不要向非认证调用方返回 code_hash / content / input_hash"
   - "create_verification_action 只追加；不要提供更新或软删动作的查询"
 
+crud:
+  tables:
+    - data.storage.tables.postgres.verification_body
+    - data.storage.tables.postgres.verification_action
+  create:
+    verification_body.id: [ create_verification ]
+    verification_body.status: [ ]
+    verification_body.created_at: [ create_verification ]
+    verification_body.updated_at: [ create_verification ]
+    verification_body.deleted_at: [ ]
+    verification_body.account_id: [ create_verification ]
+    verification_body.auth_type: [ create_verification ]
+    verification_body.auth_id: [ create_verification ]
+    verification_body.purpose: [ create_verification ]
+    verification_body.code_hash: [ create_verification ]
+    verification_body.content: [ create_verification ]
+    verification_body.sent_at: [ ]
+    verification_body.expire_at: [ create_verification ]
+    verification_body.consumed_at: [ ]
+    verification_body.attempt_count: [ ]
+    verification_action.id: [ create_verification_action ]
+    verification_action.status: [ ]
+    verification_action.created_at: [ create_verification_action ]
+    verification_action.updated_at: [ create_verification_action ]
+    verification_action.deleted_at: [ ]
+    verification_action.verification_id: [ create_verification_action ]
+    verification_action.account_id: [ create_verification_action ]
+    verification_action.result: [ create_verification_action ]
+    verification_action.request_ip: [ create_verification_action ]
+    verification_action.device_id: [ create_verification_action ]
+    verification_action.location: [ create_verification_action ]
+    verification_action.input_hash: [ create_verification_action ]
+  delete:
+    verification_body.id: [ ]
+    verification_body.status: [ ]
+    verification_body.created_at: [ ]
+    verification_body.updated_at: [ ]
+    verification_body.deleted_at: [ ]
+    verification_body.account_id: [ ]
+    verification_body.auth_type: [ ]
+    verification_body.auth_id: [ ]
+    verification_body.purpose: [ ]
+    verification_body.code_hash: [ ]
+    verification_body.content: [ ]
+    verification_body.sent_at: [ ]
+    verification_body.expire_at: [ ]
+    verification_body.consumed_at: [ ]
+    verification_body.attempt_count: [ ]
+    verification_action.id: [ ]
+    verification_action.status: [ ]
+    verification_action.created_at: [ ]
+    verification_action.updated_at: [ ]
+    verification_action.deleted_at: [ ]
+    verification_action.verification_id: [ ]
+    verification_action.account_id: [ ]
+    verification_action.result: [ ]
+    verification_action.request_ip: [ ]
+    verification_action.device_id: [ ]
+    verification_action.location: [ ]
+    verification_action.input_hash: [ ]
+  update:
+    verification_body.id: [ ]
+    verification_body.status: [ mark_verification_sent, consume_verification, increment_verification_attempt, set_verification_status, expire_stale_verifications, revoke_exhausted_verifications, revoke_active_verifications_by_auth, revoke_active_verifications_by_account ]
+    verification_body.created_at: [ ]
+    verification_body.updated_at: [ mark_verification_sent, consume_verification, increment_verification_attempt, set_verification_status, expire_stale_verifications, revoke_exhausted_verifications, revoke_active_verifications_by_auth, revoke_active_verifications_by_account ]
+    verification_body.deleted_at: [ ]
+    verification_body.account_id: [ ]
+    verification_body.auth_type: [ ]
+    verification_body.auth_id: [ ]
+    verification_body.purpose: [ ]
+    verification_body.code_hash: [ ]
+    verification_body.content: [ ]
+    verification_body.sent_at: [ mark_verification_sent ]
+    verification_body.expire_at: [ ]
+    verification_body.consumed_at: [ consume_verification ]
+    verification_body.attempt_count: [ increment_verification_attempt ]
+    verification_action.id: [ ]
+    verification_action.status: [ ]
+    verification_action.created_at: [ ]
+    verification_action.updated_at: [ ]
+    verification_action.deleted_at: [ ]
+    verification_action.verification_id: [ ]
+    verification_action.account_id: [ ]
+    verification_action.result: [ ]
+    verification_action.request_ip: [ ]
+    verification_action.device_id: [ ]
+    verification_action.location: [ ]
+    verification_action.input_hash: [ ]
+  read:
+    verification_body.id: [ create_verification, mark_verification_sent, get_latest_verification, consume_verification, increment_verification_attempt, set_verification_status ]
+    verification_body.status: [ create_verification, get_latest_verification, expire_stale_verifications, revoke_exhausted_verifications, revoke_active_verifications_by_auth, revoke_active_verifications_by_account ]
+    verification_body.created_at: [ create_verification, get_latest_verification ]
+    verification_body.updated_at: [ create_verification, get_latest_verification ]
+    verification_body.deleted_at: [ create_verification, get_latest_verification, expire_stale_verifications, revoke_exhausted_verifications, revoke_active_verifications_by_auth ]
+    verification_body.account_id: [ create_verification, get_latest_verification, revoke_active_verifications_by_account ]
+    verification_body.auth_type: [ create_verification, get_latest_verification, revoke_active_verifications_by_auth ]
+    verification_body.auth_id: [ create_verification, get_latest_verification, revoke_active_verifications_by_auth ]
+    verification_body.purpose: [ create_verification, get_latest_verification, revoke_active_verifications_by_auth ]
+    verification_body.code_hash: [ create_verification, get_latest_verification ]
+    verification_body.content: [ create_verification, get_latest_verification ]
+    verification_body.sent_at: [ create_verification, get_latest_verification ]
+    verification_body.expire_at: [ create_verification, get_latest_verification, expire_stale_verifications ]
+    verification_body.consumed_at: [ create_verification, get_latest_verification ]
+    verification_body.attempt_count: [ create_verification, get_latest_verification, revoke_exhausted_verifications ]
+    verification_action.id: [ create_verification_action ]
+    verification_action.status: [ create_verification_action ]
+    verification_action.created_at: [ create_verification_action ]
+    verification_action.updated_at: [ create_verification_action ]
+    verification_action.deleted_at: [ create_verification_action ]
+    verification_action.verification_id: [ create_verification_action ]
+    verification_action.account_id: [ create_verification_action ]
+    verification_action.result: [ create_verification_action ]
+    verification_action.request_ip: [ create_verification_action ]
+    verification_action.device_id: [ create_verification_action ]
+    verification_action.location: [ create_verification_action ]
+    verification_action.input_hash: [ create_verification_action ]
+
 queries:
   - id: create_verification
     description: "创建验证体"
     tables:
-      - { table: data.storage.tables.postgres.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, kind: create, columns: [ id, created_at, updated_at, account_id, auth_type, auth_id, purpose, code_hash, content, expire_at ] }
+      - { table: data.storage.tables.postgres.verification_body, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, auth_type, auth_id, purpose, code_hash, content, sent_at, expire_at, consumed_at, attempt_count ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.verification_body.columns.id }
@@ -42,7 +160,8 @@ queries:
   - id: mark_verification_sent
     description: "标记验证体已发送"
     tables:
-      - { table: data.storage.tables.postgres.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, kind: update, columns: [ status, updated_at, sent_at ] }
+      - { table: data.storage.tables.postgres.verification_body, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.verification_body.columns.id }
@@ -63,7 +182,7 @@ queries:
   - id: get_latest_verification
     description: "读取指定认证目标的最新验证体"
     tables:
-      - { table: data.storage.tables.postgres.verification_body }
+      - { table: data.storage.tables.postgres.verification_body, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, auth_type, auth_id, purpose, code_hash, content, sent_at, expire_at, consumed_at, attempt_count ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id, column: data.tables.verification_body.columns.account_id }
@@ -82,7 +201,8 @@ queries:
   - id: consume_verification
     description: "消费验证体"
     tables:
-      - { table: data.storage.tables.postgres.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, kind: update, columns: [ status, updated_at, consumed_at ] }
+      - { table: data.storage.tables.postgres.verification_body, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.verification_body.columns.id }
@@ -106,7 +226,8 @@ queries:
   - id: increment_verification_attempt
     description: "递增验证失败次数并更新状态"
     tables:
-      - { table: data.storage.tables.postgres.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, kind: update, columns: [ status, updated_at, attempt_count ] }
+      - { table: data.storage.tables.postgres.verification_body, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.verification_body.columns.id }
@@ -126,7 +247,8 @@ queries:
   - id: set_verification_status
     description: "按 ID 设置验证体终态（如 failed）"
     tables:
-      - { table: data.storage.tables.postgres.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, kind: update, columns: [ status, updated_at ] }
+      - { table: data.storage.tables.postgres.verification_body, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.verification_body.columns.id }
@@ -145,7 +267,8 @@ queries:
   - id: expire_stale_verifications
     description: "把超过 expire_at 的 pending/sent 验证体置为 expired"
     tables:
-      - { table: data.storage.tables.postgres.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, kind: update, columns: [ status, updated_at ] }
+      - { table: data.storage.tables.postgres.verification_body, kind: read, columns: [ status, deleted_at, expire_at ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: now, type: _types.basics.timestamp.long }
@@ -165,7 +288,8 @@ queries:
   - id: revoke_exhausted_verifications
     description: "把尝试次数达到上限的 sent 验证体置为 revoked"
     tables:
-      - { table: data.storage.tables.postgres.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, kind: update, columns: [ status, updated_at ] }
+      - { table: data.storage.tables.postgres.verification_body, kind: read, columns: [ status, deleted_at, attempt_count ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: max_attempts, type: _types.basics.integer.32 }
@@ -185,7 +309,8 @@ queries:
   - id: revoke_active_verifications_by_auth
     description: "按认证目标作废活跃验证体"
     tables:
-      - { table: data.storage.tables.postgres.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, kind: update, columns: [ status, updated_at ] }
+      - { table: data.storage.tables.postgres.verification_body, kind: read, columns: [ status, deleted_at, auth_type, auth_id, purpose ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: auth_type, type: data.enums.account.enums.auth_type, column: data.tables.verification_body.columns.auth_type }
@@ -207,7 +332,8 @@ queries:
   - id: revoke_active_verifications_by_account
     description: "按账号作废活跃验证体"
     tables:
-      - { table: data.storage.tables.postgres.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, kind: update, columns: [ status, updated_at ] }
+      - { table: data.storage.tables.postgres.verification_body, kind: read, columns: [ status, account_id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id, column: data.tables.verification_body.columns.account_id }
@@ -226,7 +352,8 @@ queries:
   - id: create_verification_action
     description: "追加验证动作记录"
     tables:
-      - { table: data.storage.tables.postgres.verification_action, write: true }
+      - { table: data.storage.tables.postgres.verification_action, kind: create, columns: [ id, created_at, updated_at, verification_id, account_id, result, request_ip, device_id, location, input_hash ] }
+      - { table: data.storage.tables.postgres.verification_action, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, verification_id, account_id, result, request_ip, device_id, location, input_hash ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.verification_action.columns.id }

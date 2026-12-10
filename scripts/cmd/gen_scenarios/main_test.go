@@ -126,7 +126,7 @@ func TestBuildTables(t *testing.T) {
 queries:
   - id: create_thing
     tables:
-      - { table: data.tables.x, write: true }
+      - { table: data.tables.x, kind: create, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }

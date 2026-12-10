@@ -116,7 +116,51 @@ type queryFileScaffold struct {
 	SchemaVersion int                 `yaml:"schema_version"`
 	Stability     string              `yaml:"stability"`
 	DoNot         []string            `yaml:"do_not"`
+	CRUD          queryCRUDScaffold   `yaml:"crud"`
 	Queries       []queryItemScaffold `yaml:"queries"`
+}
+
+// queryCRUDScaffold 以固定键序输出 crud，避免 Go map 的随机顺序。
+type queryCRUDScaffold struct {
+	Tables []string
+	Create []queryCRUDEntry
+	Delete []queryCRUDEntry
+	Update []queryCRUDEntry
+	Read   []queryCRUDEntry
+}
+
+type queryCRUDEntry struct {
+	Key     string
+	Queries []string
+}
+
+// crudMapNode 以 flow mapping 输出一列：<table>.<column>: [ query ]。
+func crudMapNode(entries []queryCRUDEntry) *yaml.Node {
+	node := &yaml.Node{Kind: yaml.MappingNode}
+	for _, entry := range entries {
+		key := &yaml.Node{Kind: yaml.ScalarNode, Value: entry.Key}
+		queries := &yaml.Node{Kind: yaml.SequenceNode, Style: yaml.FlowStyle}
+		for _, q := range entry.Queries {
+			queries.Content = append(queries.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: q})
+		}
+		node.Content = append(node.Content, key, queries)
+	}
+	return node
+}
+
+// MarshalYAML 固定 crud 子键顺序：tables → create → delete → update → read。
+func (c queryCRUDScaffold) MarshalYAML() (any, error) {
+	tables := &yaml.Node{Kind: yaml.SequenceNode}
+	for _, table := range c.Tables {
+		tables.Content = append(tables.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: table})
+	}
+	return &yaml.Node{Kind: yaml.MappingNode, Content: []*yaml.Node{
+		{Kind: yaml.ScalarNode, Value: "tables"}, tables,
+		{Kind: yaml.ScalarNode, Value: "create"}, crudMapNode(c.Create),
+		{Kind: yaml.ScalarNode, Value: "delete"}, crudMapNode(c.Delete),
+		{Kind: yaml.ScalarNode, Value: "update"}, crudMapNode(c.Update),
+		{Kind: yaml.ScalarNode, Value: "read"}, crudMapNode(c.Read),
+	}}, nil
 }
 
 type queryItemScaffold struct {
@@ -150,8 +194,25 @@ func (r queryIndexRefScaffold) MarshalYAML() (any, error) {
 }
 
 type queryTableScaffold struct {
-	Table string `yaml:"table"`
-	Write bool   `yaml:"write,omitempty"`
+	Table   string
+	Kind    string
+	Columns []string
+}
+
+// MarshalYAML 以 flow mapping 输出单表：{ table, kind, columns }。
+func (r queryTableScaffold) MarshalYAML() (any, error) {
+	columns := &yaml.Node{Kind: yaml.SequenceNode, Style: yaml.FlowStyle}
+	for _, c := range r.Columns {
+		columns.Content = append(columns.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: c})
+	}
+	return &yaml.Node{Kind: yaml.MappingNode, Style: yaml.FlowStyle, Content: []*yaml.Node{
+		{Kind: yaml.ScalarNode, Value: "table"},
+		{Kind: yaml.ScalarNode, Value: r.Table},
+		{Kind: yaml.ScalarNode, Value: "kind"},
+		{Kind: yaml.ScalarNode, Value: r.Kind},
+		{Kind: yaml.ScalarNode, Value: "columns"},
+		columns,
+	}}, nil
 }
 
 type queryReturnScaffold struct {
@@ -370,7 +431,8 @@ func RenderEntity(s *Schema, name, tableID, ownerModule, summary string) ([]byte
 }
 
 // RenderQuery 生成查询文件的最小合法骨架：SELECT EXISTS 只依赖主键 id。
-func RenderQuery(s *Schema, name, module, tableID, summary string) ([]byte, error) {
+// columns 是该表的全部列（含继承列），用于生成覆盖完整的 crud 索引。
+func RenderQuery(s *Schema, name, module, tableID, summary string, columns []string) ([]byte, error) {
 	if s == nil || s.Contract != "data.queries" {
 		return nil, fmt.Errorf("RenderQuery: want data.queries schema")
 	}
@@ -380,9 +442,12 @@ func RenderQuery(s *Schema, name, module, tableID, summary string) ([]byte, erro
 	if strings.TrimSpace(summary) == "" {
 		return nil, fmt.Errorf("RenderQuery: summary must not be empty")
 	}
+	if len(columns) == 0 {
+		return nil, fmt.Errorf("RenderQuery: table columns must not be empty")
+	}
 	top := map[string]bool{
 		"schema_version": true, "id": true, "summary": true, "stability": true,
-		"owner_module": true, "do_not": true, "queries": true,
+		"owner_module": true, "do_not": true, "crud": true, "queries": true,
 	}
 	if err := requireSupported(s.Fields, top, "data.queries"); err != nil {
 		return nil, err
@@ -402,7 +467,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string) ([]byte, erro
 		return nil, fmt.Errorf("RenderQuery: tables is missing in schema")
 	}
 	if err := requireSupported(tablesField.ItemFields, map[string]bool{
-		"table": true, "write": true,
+		"table": true, "kind": true, "columns": true,
 	}, "data.queries.queries.tables"); err != nil {
 		return nil, err
 	}
@@ -428,6 +493,23 @@ func RenderQuery(s *Schema, name, module, tableID, summary string) ([]byte, erro
 	if fileID == "" {
 		return nil, fmt.Errorf("RenderQuery: cannot derive id from targets.id")
 	}
+	queryName := "exists_" + name
+	tableName := scaffoldTableName(tableID)
+	empty := func() []queryCRUDEntry {
+		entries := make([]queryCRUDEntry, 0, len(columns))
+		for _, column := range columns {
+			entries = append(entries, queryCRUDEntry{Key: tableName + "." + column})
+		}
+		return entries
+	}
+	read := make([]queryCRUDEntry, 0, len(columns))
+	for _, column := range columns {
+		entry := queryCRUDEntry{Key: tableName + "." + column}
+		if column == "id" {
+			entry.Queries = []string{queryName}
+		}
+		read = append(read, entry)
+	}
 	doc := queryFileScaffold{
 		SchemaVersion: intConst(s.Fields, "schema_version", 1),
 		ID:            fileID,
@@ -435,10 +517,17 @@ func RenderQuery(s *Schema, name, module, tableID, summary string) ([]byte, erro
 		Stability:     scaffoldStability,
 		OwnerModule:   OwnerModuleRef(module),
 		DoNot:         []string{},
+		CRUD: queryCRUDScaffold{
+			Tables: []string{tableID},
+			Create: empty(),
+			Delete: empty(),
+			Update: empty(),
+			Read:   read,
+		},
 		Queries: []queryItemScaffold{{
-			ID:          "exists_" + name,
+			ID:          queryName,
 			Description: "TODO: 查询语义",
-			Tables:      []queryTableScaffold{{Table: tableID}},
+			Tables:      []queryTableScaffold{{Table: tableID, Kind: "read", Columns: []string{"id"}}},
 			Params:      []queryParamScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "id", Type: "_types.customs.id"}},
 			Returns:     []queryReturnScaffold{{Name: "exists", Kind: "scalar", Type: "_types.basics.boolean"}, {Name: "err", Kind: "error"}},
 			Errors:      []string{},
@@ -452,6 +541,14 @@ func RenderQuery(s *Schema, name, module, tableID, summary string) ([]byte, erro
 	}
 	header := fmt.Sprintf("# %s\n\n", summary)
 	return append([]byte(header), b...), nil
+}
+
+// scaffoldTableName 取表 ID 的最后一段，与 crud 键的短表名一致。
+func scaffoldTableName(tableID string) string {
+	if i := strings.LastIndexByte(tableID, '.'); i >= 0 {
+		return tableID[i+1:]
+	}
+	return tableID
 }
 
 // normalizeScaffoldColumnType 把 contract-new 的 column_type 归一为具体类型引用：

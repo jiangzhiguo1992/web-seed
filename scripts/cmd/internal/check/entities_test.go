@@ -1172,7 +1172,7 @@ func TestRenderedQueryParamBindsIDColumn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := contractspec.RenderQuery(schema, "note", "notes", "data.tables.note", "备注查询")
+	b, err := contractspec.RenderQuery(schema, "note", "notes", "data.tables.note", "备注查询", []string{"id"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1319,40 +1319,59 @@ func TestQueryTableShape(t *testing.T) {
 			"data.tables.y": {"id": {typ: "string", primaryKey: true}},
 		},
 	}
-	q := &queryInfo{ID: "q", File: "q.yaml", Targets: []string{"data.tables.x", "data.tables.y"}}
+	q := &queryInfo{ID: "q", File: "q.yaml",
+		Targets: []string{"data.tables.x", "data.tables.y"},
+		TableRefs: []queryTableRef{
+			{Table: "data.tables.x", Kind: "read", Columns: []string{"id"}},
+			{Table: "data.tables.y", Kind: "read", Columns: []string{"id"}},
+		}}
 	c.checkQueryTable(q)
 	if len(c.errs) != 0 {
 		t.Fatalf("multi-table read reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	q = &queryInfo{ID: "q", File: "q.yaml", Targets: []string{"data.tables.base"}}
+	q = &queryInfo{ID: "q", File: "q.yaml",
+		Targets:   []string{"data.tables.base"},
+		TableRefs: []queryTableRef{{Table: "data.tables.base", Kind: "read", Columns: []string{"id"}}}}
 	c.checkQueryTable(q)
 	if got := entityErrs(c); !strings.Contains(got, "tables references data.tables.base") || !strings.Contains(got, "[query-table-shape]") {
 		t.Fatalf("base target not reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	q = &queryInfo{ID: "q", File: "q.yaml", Targets: []string{"data.tables.x", "data.tables.x"}}
+	q = &queryInfo{ID: "q", File: "q.yaml",
+		Targets: []string{"data.tables.x"},
+		TableRefs: []queryTableRef{
+			{Table: "data.tables.x", Kind: "update", Columns: []string{"id"}},
+			{Table: "data.tables.x", Kind: "update", Columns: []string{"id"}},
+		}}
 	c.checkQueryTable(q)
-	if !strings.Contains(entityErrs(c), "duplicate table data.tables.x") {
-		t.Fatalf("duplicate table not reported: %v", c.errs)
+	if !strings.Contains(entityErrs(c), "duplicate (table, kind) entry") || !strings.Contains(entityErrs(c), "[query-table-kind]") {
+		t.Fatalf("duplicate (table, kind) not reported: %v", c.errs)
 	}
 }
 
-func TestQueryTablesWriteFlag(t *testing.T) {
+func TestQueryTablesKinds(t *testing.T) {
 	q := parseQuery(map[string]any{
-		"name": "CreateX",
+		"id": "CreateX",
 		"tables": []any{
-			map[string]any{"table": "data.tables.x", "write": true},
-			map[string]any{"table": "data.tables.y"},
+			map[string]any{"table": "data.tables.x", "kind": "create", "columns": []any{"id", "name"}},
+			map[string]any{"table": "data.tables.x", "kind": "read", "columns": []any{"id"}},
+			map[string]any{"table": "data.tables.y", "kind": "read", "columns": []any{"id"}},
 		},
 	}, "q.yaml", "data.queries.x", "x")
 	if len(q.Targets) != 2 || q.Targets[0] != "data.tables.x" || q.Targets[1] != "data.tables.y" {
-		t.Fatalf("tables not parsed: %#v", q.Targets)
+		t.Fatalf("tables not parsed/deduped: %#v", q.Targets)
 	}
 	if len(q.Writes) != 1 || q.Writes[0] != "data.tables.x" {
-		t.Fatalf("write tables not parsed: %#v", q.Writes)
+		t.Fatalf("write tables not parsed/deduped: %#v", q.Writes)
+	}
+	if len(q.TableRefs) != 3 {
+		t.Fatalf("table refs not parsed: %#v", q.TableRefs)
+	}
+	if q.TableRefs[0].Kind != "create" || len(q.TableRefs[0].Columns) != 2 {
+		t.Fatalf("kind/columns not parsed: %#v", q.TableRefs[0])
 	}
 }
 

@@ -83,7 +83,7 @@ func main() {
 		if err != nil {
 			fail(err)
 		}
-		owner, tableID, err := loadTableContract(abs, tableSchema, *table)
+		owner, tableID, _, err := loadTableContract(abs, tableSchema, *table)
 		if err != nil {
 			fail(err)
 		}
@@ -98,11 +98,11 @@ func main() {
 		if err != nil {
 			fail(err)
 		}
-		_, tableID, err := loadTableContract(abs, tableSchema, *table)
+		_, tableID, columns, err := loadTableContract(abs, tableSchema, *table)
 		if err != nil {
 			fail(err)
 		}
-		b, err := contractspec.RenderQuery(schema, *name, *module, tableID, *summary)
+		b, err := contractspec.RenderQuery(schema, *name, *module, tableID, *summary, columns)
 		if err != nil {
 			fail(err)
 		}
@@ -208,34 +208,63 @@ func loadTableSchema(root string) (*contractspec.Schema, error) {
 	return schema, err
 }
 
-// loadTableContract 按 data.tables.targets 校验目标表契约存在，并返回 owner_module 与表契约 ID。
-func loadTableContract(root string, schema *contractspec.Schema, table string) (string, string, error) {
+// loadTableContract 按 data.tables.targets 校验目标表契约存在，并返回
+// owner_module、表契约 ID 与全部列（基类列 + 本表列）。
+func loadTableContract(root string, schema *contractspec.Schema, table string) (string, string, []string, error) {
 	if schema == nil || schema.Contract != "data.tables" || schema.Targets.Dir == "" {
-		return "", "", fmt.Errorf("data.tables targets are missing")
+		return "", "", nil, fmt.Errorf("data.tables targets are missing")
 	}
 	path := filepath.Join(root, schema.Targets.Dir, table+".yaml")
 	b, err := os.ReadFile(path)
 	if err != nil {
-		return "", "", fmt.Errorf("table contract not found: %s (create it first: make contract-new type=data.tables name=%s)", path, table)
+		return "", "", nil, fmt.Errorf("table contract not found: %s (create it first: make contract-new type=data.tables name=%s)", path, table)
 	}
 	var doc struct {
 		ID          string `yaml:"id"`
 		OwnerModule string `yaml:"owner_module"`
+		Columns     []struct {
+			ID string `yaml:"id"`
+		} `yaml:"columns"`
 	}
 	if err := yaml.Unmarshal(b, &doc); err != nil {
-		return "", "", fmt.Errorf("%s: %w", path, err)
+		return "", "", nil, fmt.Errorf("%s: %w", path, err)
 	}
 	wantID := schema.Targets.FileID(table + ".yaml")
 	if wantID == "" {
-		return "", "", fmt.Errorf("%s: cannot derive table id from targets.id", path)
+		return "", "", nil, fmt.Errorf("%s: cannot derive table id from targets.id", path)
 	}
 	if doc.ID != wantID {
-		return "", "", fmt.Errorf("%s: id must be %s, got %s", path, wantID, doc.ID)
+		return "", "", nil, fmt.Errorf("%s: id must be %s, got %s", path, wantID, doc.ID)
 	}
 	if doc.OwnerModule == "" {
-		return "", "", fmt.Errorf("%s: owner_module is required", path)
+		return "", "", nil, fmt.Errorf("%s: owner_module is required", path)
 	}
-	return doc.OwnerModule, doc.ID, nil
+	basePath := filepath.Join(root, schema.Targets.Dir, "_base.yaml")
+	baseBytes, err := os.ReadFile(basePath)
+	if err != nil {
+		return "", "", nil, fmt.Errorf("base table contract not found: %s", basePath)
+	}
+	var base struct {
+		Columns []struct {
+			ID string `yaml:"id"`
+		} `yaml:"columns"`
+	}
+	if err := yaml.Unmarshal(baseBytes, &base); err != nil {
+		return "", "", nil, fmt.Errorf("%s: %w", basePath, err)
+	}
+	seen := map[string]bool{}
+	columns := make([]string, 0, len(base.Columns)+len(doc.Columns))
+	for _, column := range append(base.Columns, doc.Columns...) {
+		if column.ID == "" || seen[column.ID] {
+			continue
+		}
+		seen[column.ID] = true
+		columns = append(columns, column.ID)
+	}
+	if len(columns) == 0 {
+		return "", "", nil, fmt.Errorf("%s: table has no columns", path)
+	}
+	return doc.OwnerModule, doc.ID, columns, nil
 }
 
 // registryClients 返回 platform.registry.clients 中全部 client 名。

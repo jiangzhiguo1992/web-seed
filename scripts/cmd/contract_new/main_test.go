@@ -142,23 +142,32 @@ func writeTable(t *testing.T, root, name, body string) {
 
 func TestLoadTableContract(t *testing.T) {
 	root := t.TempDir()
+	writeTable(t, root, "_base", `columns:
+  - id: id
+  - id: status
+`)
 	writeTable(t, root, "note", `id: data.tables.note
 owner_module: platform.registry.modules.notes
+columns:
+  - id: title
 `)
-	owner, tableID, err := loadTableContract(root, tableSchemaForTest(), "note")
+	owner, tableID, columns, err := loadTableContract(root, tableSchemaForTest(), "note")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if owner != "platform.registry.modules.notes" || tableID != "data.tables.note" {
 		t.Fatalf("owner/tableID = %q/%q, want platform.registry.modules.notes/data.tables.note", owner, tableID)
 	}
+	if strings.Join(columns, ",") != "id,status,title" {
+		t.Fatalf("columns = %v, want [id status title]", columns)
+	}
 
-	if _, _, err := loadTableContract(root, tableSchemaForTest(), "missing"); err == nil || !strings.Contains(err.Error(), "not found") {
+	if _, _, _, err := loadTableContract(root, tableSchemaForTest(), "missing"); err == nil || !strings.Contains(err.Error(), "not found") {
 		t.Fatalf("missing table not reported: %v", err)
 	}
 
 	writeTable(t, root, "bad", "id: data.tables.other\n")
-	if _, _, err := loadTableContract(root, tableSchemaForTest(), "bad"); err == nil || !strings.Contains(err.Error(), "id must be") {
+	if _, _, _, err := loadTableContract(root, tableSchemaForTest(), "bad"); err == nil || !strings.Contains(err.Error(), "id must be") {
 		t.Fatalf("id mismatch not reported: %v", err)
 	}
 }
@@ -182,7 +191,7 @@ func TestScaffoldPassesStructureCheck(t *testing.T) {
 			return contractspec.RenderEntity(s, "scaffold_note", "data.tables.account", "account", "备注实体")
 		}},
 		{"data.queries", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
-			return contractspec.RenderQuery(s, "scaffold_note", "account", "data.tables.account", "备注查询")
+			return contractspec.RenderQuery(s, "scaffold_note", "account", "data.tables.account", "备注查询", []string{"id", "status", "created_at", "updated_at", "deleted_at", "number", "nickname", "user_id"})
 		}},
 		{"cap.services", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderService(s, "scaffold_note", "account", "备注服务")
@@ -234,7 +243,7 @@ func TestScaffoldGenGraphSmoke(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	qb, err := contractspec.RenderQuery(qs, "scaffold", "account", "data.tables.account", "备注查询")
+	qb, err := contractspec.RenderQuery(qs, "scaffold", "account", "data.tables.account", "备注查询", []string{"id", "status", "created_at", "updated_at", "deleted_at", "number", "nickname", "user_id"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -449,7 +458,7 @@ func TestScaffoldCheckRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	qb, err := contractspec.RenderQuery(qs, "scaffold", "account", "data.tables.account", "备注查询")
+	qb, err := contractspec.RenderQuery(qs, "scaffold", "account", "data.tables.account", "备注查询", []string{"id", "status", "created_at", "updated_at", "deleted_at", "number", "nickname", "user_id"})
 	if err != nil {
 		t.Fatal(err)
 	}

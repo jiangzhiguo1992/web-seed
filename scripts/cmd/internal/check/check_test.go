@@ -1299,7 +1299,7 @@ func scaffoldRenderCases() []scaffoldRenderCase {
 			return contractspec.RenderEntity(s, "smoke", "data.tables.account", "account", "x")
 		}},
 		{"data.queries", true, func(s *contractspec.Schema) ([]byte, error) {
-			return contractspec.RenderQuery(s, "smoke", "smoke", "data.tables.account", "x")
+			return contractspec.RenderQuery(s, "smoke", "smoke", "data.tables.account", "x", []string{"id", "status", "created_at", "updated_at", "deleted_at", "number", "nickname", "user_id"})
 		}},
 		{"cap.services", true, func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderService(s, "smoke", "smoke", "x")

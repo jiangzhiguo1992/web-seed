@@ -33,7 +33,7 @@ var sharedFiles = map[string]bool{
 	"i18n.go": true, "secrets.go": true, "session.go": true, "slo.go": true, "tracing.go": true, "capabilities.go": true, "checker.go": true,
 	"entities.go": true, "enum_codes.go": true, "enums.go": true,
 	"errors.go": true, "flows.go": true, "modules.go": true, "registry_inventory.go": true, "order.go": true,
-	"placement.go": true, "code_placement.go": true, "queries.go": true, "query_indexes.go": true, "query_storage.go": true,
+	"placement.go": true, "code_placement.go": true, "queries.go": true, "query_crud.go": true, "query_indexes.go": true, "query_storage.go": true,
 	"redundancy.go": true, "references.go": true, "refs.go": true,
 	"rule_ids.go": true, "rule_ids_gen.go": true, "scaffold.go": true, "schema.go": true,
 	"platform.go": true, "platform_components.go": true,

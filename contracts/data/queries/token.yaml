@@ -8,11 +8,80 @@ stability: draft
 do_not:
   - "get_token_by_access 等查询不要向非认证调用方返回 access_token_hash / refresh_token_hash"
 
+crud:
+  tables:
+    - data.storage.tables.postgres.token
+  create:
+    token.id: [ create_token ]
+    token.status: [ ]
+    token.created_at: [ create_token ]
+    token.updated_at: [ create_token ]
+    token.deleted_at: [ ]
+    token.account_id: [ create_token ]
+    token.user_id: [ create_token ]
+    token.device_id: [ create_token ]
+    token.access_token_hash: [ create_token ]
+    token.refresh_token_hash: [ create_token ]
+    token.access_expire_at: [ create_token ]
+    token.refresh_expire_at: [ create_token ]
+    token.revoked_at: [ ]
+    token.revoke_reason: [ ]
+    token.replaced_by_id: [ ]
+  delete:
+    token.id: [ ]
+    token.status: [ ]
+    token.created_at: [ ]
+    token.updated_at: [ ]
+    token.deleted_at: [ delete_expired_tokens ]
+    token.account_id: [ ]
+    token.user_id: [ ]
+    token.device_id: [ ]
+    token.access_token_hash: [ ]
+    token.refresh_token_hash: [ ]
+    token.access_expire_at: [ ]
+    token.refresh_expire_at: [ delete_expired_tokens ]
+    token.revoked_at: [ ]
+    token.revoke_reason: [ ]
+    token.replaced_by_id: [ ]
+  update:
+    token.id: [ ]
+    token.status: [ revoke_token, revoke_tokens_by_account, expire_tokens ]
+    token.created_at: [ ]
+    token.updated_at: [ revoke_token, revoke_tokens_by_account, expire_tokens ]
+    token.deleted_at: [ ]
+    token.account_id: [ ]
+    token.user_id: [ ]
+    token.device_id: [ ]
+    token.access_token_hash: [ ]
+    token.refresh_token_hash: [ ]
+    token.access_expire_at: [ ]
+    token.refresh_expire_at: [ ]
+    token.revoked_at: [ revoke_token, revoke_tokens_by_account ]
+    token.revoke_reason: [ revoke_token, revoke_tokens_by_account ]
+    token.replaced_by_id: [ revoke_token ]
+  read:
+    token.id: [ create_token, get_token_by_refresh, get_token_by_access ]
+    token.status: [ create_token, get_token_by_refresh, get_token_by_access, revoke_tokens_by_account, expire_tokens ]
+    token.created_at: [ create_token, get_token_by_refresh, get_token_by_access ]
+    token.updated_at: [ create_token, get_token_by_refresh, get_token_by_access ]
+    token.deleted_at: [ create_token, get_token_by_refresh, get_token_by_access, revoke_tokens_by_account, expire_tokens, delete_expired_tokens ]
+    token.account_id: [ create_token, get_token_by_refresh, get_token_by_access, revoke_tokens_by_account ]
+    token.user_id: [ create_token, get_token_by_refresh, get_token_by_access ]
+    token.device_id: [ create_token, get_token_by_refresh, get_token_by_access ]
+    token.access_token_hash: [ create_token, get_token_by_refresh, get_token_by_access ]
+    token.refresh_token_hash: [ create_token, get_token_by_refresh, get_token_by_access, revoke_token ]
+    token.access_expire_at: [ create_token, get_token_by_refresh, get_token_by_access ]
+    token.refresh_expire_at: [ create_token, get_token_by_refresh, get_token_by_access, expire_tokens, delete_expired_tokens ]
+    token.revoked_at: [ create_token, get_token_by_refresh, get_token_by_access ]
+    token.revoke_reason: [ create_token, get_token_by_refresh, get_token_by_access ]
+    token.replaced_by_id: [ create_token, get_token_by_refresh, get_token_by_access ]
+
 queries:
   - id: create_token
     description: "创建访问与刷新令牌记录"
     tables:
-      - { table: data.storage.tables.postgres.token, write: true }
+      - { table: data.storage.tables.postgres.token, kind: create, columns: [ id, created_at, updated_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at ] }
+      - { table: data.storage.tables.postgres.token, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at, revoked_at, revoke_reason, replaced_by_id ] }
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
@@ -42,7 +111,7 @@ queries:
   - id: get_token_by_refresh
     description: "按刷新令牌哈希读取令牌"
     tables:
-      - { table: data.storage.tables.postgres.token }
+      - { table: data.storage.tables.postgres.token, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at, revoked_at, revoke_reason, replaced_by_id ] }
     archive:
       - { archive: data.storage.tables.postgres.token_archive, promotable: true, age_by: updated_at }
     params:
@@ -61,7 +130,7 @@ queries:
   - id: get_token_by_access
     description: "按访问 JWT 哈希读取令牌记录"
     tables:
-      - { table: data.storage.tables.postgres.token }
+      - { table: data.storage.tables.postgres.token, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at, revoked_at, revoke_reason, replaced_by_id ] }
     archive:
       - { archive: data.storage.tables.postgres.token_archive, promotable: true, age_by: updated_at }
     caches:
@@ -81,7 +150,8 @@ queries:
   - id: revoke_token
     description: "吊销单个令牌并记录原因"
     tables:
-      - { table: data.storage.tables.postgres.token, write: true }
+      - { table: data.storage.tables.postgres.token, kind: update, columns: [ status, updated_at, revoked_at, revoke_reason, replaced_by_id ] }
+      - { table: data.storage.tables.postgres.token, kind: read, columns: [ refresh_token_hash ] }
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
@@ -109,7 +179,8 @@ queries:
   - id: revoke_tokens_by_account
     description: "按账号批量吊销令牌"
     tables:
-      - { table: data.storage.tables.postgres.token, write: true }
+      - { table: data.storage.tables.postgres.token, kind: update, columns: [ status, updated_at, revoked_at, revoke_reason ] }
+      - { table: data.storage.tables.postgres.token, kind: read, columns: [ status, deleted_at, account_id ] }
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
@@ -134,7 +205,8 @@ queries:
   - id: expire_tokens
     description: "把超过 refresh_expire_at 的活跃令牌置为 expired"
     tables:
-      - { table: data.storage.tables.postgres.token, write: true }
+      - { table: data.storage.tables.postgres.token, kind: update, columns: [ status, updated_at ] }
+      - { table: data.storage.tables.postgres.token, kind: read, columns: [ status, deleted_at, refresh_expire_at ] }
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
@@ -156,7 +228,8 @@ queries:
   - id: delete_expired_tokens
     description: "物理清理已过期的令牌"
     tables:
-      - { table: data.storage.tables.postgres.token, write: true }
+      - { table: data.storage.tables.postgres.token, kind: delete, columns: [ deleted_at, refresh_expire_at ] }
+      - { table: data.storage.tables.postgres.token, kind: read, columns: [ deleted_at, refresh_expire_at ] }
     caches:
       - data.storage.caches.redis.web-seed-token
     params:

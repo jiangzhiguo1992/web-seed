@@ -11,11 +11,83 @@ do_not:
   - "create_attachment 等写查询必须复用 uq_attachment_object_key / idx_attachment_owner；不要为写路径新增重复索引"
   - "替换旧附件由 complete_upload 软删；不要在 create_attachment 里原地覆盖 object_key"
 
+crud:
+  tables:
+    - data.storage.tables.postgres.attachment
+  create:
+    attachment.id: [ create_attachment ]
+    attachment.status: [ create_attachment ]
+    attachment.created_at: [ create_attachment ]
+    attachment.updated_at: [ create_attachment ]
+    attachment.deleted_at: [ ]
+    attachment.owner_table_name: [ create_attachment ]
+    attachment.owner_id: [ create_attachment ]
+    attachment.purpose: [ create_attachment ]
+    attachment.sort: [ create_attachment ]
+    attachment.object_key: [ create_attachment ]
+    attachment.original_name: [ create_attachment ]
+    attachment.content_type: [ create_attachment ]
+    attachment.size_bytes: [ create_attachment ]
+    attachment.sha256: [ create_attachment ]
+    attachment.visibility: [ create_attachment ]
+    attachment.replaces_id: [ create_attachment ]
+  delete:
+    attachment.id: [ soft_delete_attachment ]
+    attachment.status: [ soft_delete_attachment, soft_delete_stale_uploads, soft_delete_stale_failed_uploads ]
+    attachment.created_at: [ soft_delete_stale_uploads, soft_delete_stale_failed_uploads ]
+    attachment.updated_at: [ soft_delete_attachment, soft_delete_stale_uploads, soft_delete_stale_failed_uploads ]
+    attachment.deleted_at: [ soft_delete_attachment, soft_delete_stale_uploads, soft_delete_stale_failed_uploads ]
+    attachment.owner_table_name: [ ]
+    attachment.owner_id: [ ]
+    attachment.purpose: [ ]
+    attachment.sort: [ ]
+    attachment.object_key: [ ]
+    attachment.original_name: [ ]
+    attachment.content_type: [ ]
+    attachment.size_bytes: [ ]
+    attachment.sha256: [ ]
+    attachment.visibility: [ ]
+    attachment.replaces_id: [ ]
+  update:
+    attachment.id: [ ]
+    attachment.status: [ set_attachment_status ]
+    attachment.created_at: [ ]
+    attachment.updated_at: [ set_attachment_status ]
+    attachment.deleted_at: [ ]
+    attachment.owner_table_name: [ ]
+    attachment.owner_id: [ ]
+    attachment.purpose: [ ]
+    attachment.sort: [ ]
+    attachment.object_key: [ ]
+    attachment.original_name: [ ]
+    attachment.content_type: [ ]
+    attachment.size_bytes: [ ]
+    attachment.sha256: [ ]
+    attachment.visibility: [ ]
+    attachment.replaces_id: [ ]
+  read:
+    attachment.id: [ list_attachments, get_attachment, create_attachment, set_attachment_status, soft_delete_attachment ]
+    attachment.status: [ list_attachments, get_attachment, create_attachment, set_attachment_status, soft_delete_stale_uploads, soft_delete_stale_failed_uploads ]
+    attachment.created_at: [ list_attachments, get_attachment, create_attachment, set_attachment_status, soft_delete_stale_uploads, soft_delete_stale_failed_uploads ]
+    attachment.updated_at: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
+    attachment.deleted_at: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
+    attachment.owner_table_name: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
+    attachment.owner_id: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
+    attachment.purpose: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
+    attachment.sort: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
+    attachment.object_key: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
+    attachment.original_name: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
+    attachment.content_type: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
+    attachment.size_bytes: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
+    attachment.sha256: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
+    attachment.visibility: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
+    attachment.replaces_id: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
+
 queries:
   - id: list_attachments
     description: "按所有者、用途列出附件并保持顺序"
     tables:
-      - { table: data.storage.tables.postgres.attachment }
+      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: owner_table_name, type: _types.basics.string, column: data.tables.attachment.columns.owner_table_name }
@@ -35,7 +107,7 @@ queries:
   - id: get_attachment
     description: "按 ID 读取附件"
     tables:
-      - { table: data.storage.tables.postgres.attachment }
+      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.attachment.columns.id }
@@ -55,7 +127,8 @@ queries:
   - id: create_attachment
     description: "创建附件元数据并返回实体；对象字节由客户端直传对象存储"
     tables:
-      - { table: data.storage.tables.postgres.attachment, write: true }
+      - { table: data.storage.tables.postgres.attachment, kind: create, columns: [ id, status, created_at, updated_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
+      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.attachment.columns.id }
@@ -86,7 +159,8 @@ queries:
   - id: set_attachment_status
     description: "设置附件状态并返回实体"
     tables:
-      - { table: data.storage.tables.postgres.attachment, write: true }
+      - { table: data.storage.tables.postgres.attachment, kind: update, columns: [ status, updated_at ] }
+      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.attachment.columns.id }
@@ -105,7 +179,8 @@ queries:
   - id: soft_delete_attachment
     description: "软删附件并同步 status 与 deleted_at；id 为 null 时视为无替换目标"
     tables:
-      - { table: data.storage.tables.postgres.attachment, write: true }
+      - { table: data.storage.tables.postgres.attachment, kind: delete, columns: [ id, status, updated_at, deleted_at ] }
+      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.attachment.columns.id, nullable: true }
@@ -124,7 +199,8 @@ queries:
   - id: soft_delete_stale_uploads
     description: "软删超过 cutoff 仍停留在 uploading 的附件"
     tables:
-      - { table: data.storage.tables.postgres.attachment, write: true }
+      - { table: data.storage.tables.postgres.attachment, kind: delete, columns: [ status, created_at, updated_at, deleted_at ] }
+      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ status, created_at ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: cutoff, type: _types.basics.timestamp.long }
@@ -141,7 +217,8 @@ queries:
   - id: soft_delete_stale_failed_uploads
     description: "软删超过 cutoff 仍停留在 failure 的附件"
     tables:
-      - { table: data.storage.tables.postgres.attachment, write: true }
+      - { table: data.storage.tables.postgres.attachment, kind: delete, columns: [ status, created_at, updated_at, deleted_at ] }
+      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ status, created_at ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: cutoff, type: _types.basics.timestamp.long }

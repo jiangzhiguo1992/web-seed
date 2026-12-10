@@ -54,9 +54,10 @@ type Snapshot struct {
 	TableSummaries map[string]string   // table ID → summary；storage 普通条目的 description
 	TableFiles     map[string]string
 	EntityFiles    map[string]string
-	QueryFiles     map[string][]string // query file → query IDs in item order
-	EnumFiles      map[string][]string // enum file → enum IDs in item order
-	Pages          map[string]PageRefs // page ID → 入边/出边
+	QueryFiles     map[string][]string   // query file → query IDs in item order
+	QueryCRUD      map[string]*QueryCRUD // query file → 列级 CRUD 反向索引
+	EnumFiles      map[string][]string   // enum file → enum IDs in item order
+	Pages          map[string]PageRefs   // page ID → 入边/出边
 	PageFiles      map[string]string
 	Anchors        *Anchors
 }
@@ -164,6 +165,7 @@ func Compute(root string) (*Snapshot, error) {
 	tableFiles := map[string]string{}
 	entityFiles := map[string]string{}
 	queryFiles := map[string][]string{}
+	queryCRUDEntries := map[string][]queryCRUDQuery{}
 	queryServices := map[string]map[string]bool{}
 	validationServices := map[string]map[string]bool{}
 	constraintQueries := map[string]map[string]bool{}
@@ -201,6 +203,10 @@ func Compute(root string) (*Snapshot, error) {
 			}
 		}
 		tableUnique[id] = unique
+	}
+	tableColumns, err := loadTableColumns(root, tableTarget.dir, tableDocs, storageRefs)
+	if err != nil {
+		return nil, err
 	}
 	// constraints：先登记全部声明的约束，再接收 query.constraints 入边。
 	for id, doc := range tableDocs {
@@ -327,6 +333,7 @@ func Compute(root string) (*Snapshot, error) {
 			seenQueries[qid] = rel(root, f)
 			fileRel := rel(root, f)
 			queryFiles[fileRel] = append(queryFiles[fileRel], qid)
+			queryCRUDEntries[fileRel] = append(queryCRUDEntries[fileRel], queryCRUDQuery{Name: name, Refs: queryTableEntries(m)})
 			for _, rawC := range asList(m["constraints"]) {
 				cid, _ := rawC.(string)
 				if cid == "" {
@@ -366,6 +373,15 @@ func Compute(root string) (*Snapshot, error) {
 				}
 			}
 		}
+	}
+
+	queryCRUD := map[string]*QueryCRUD{}
+	for file, queries := range queryCRUDEntries {
+		crud, err := buildQueryCRUD(file, queries, tableColumns, storageRefs)
+		if err != nil {
+			return nil, err
+		}
+		queryCRUD[file] = crud
 	}
 
 	for _, f := range glob(root, filepath.Join(serviceTarget.dir, serviceTarget.glob)) {
@@ -435,6 +451,7 @@ func Compute(root string) (*Snapshot, error) {
 		TableFiles:     tableFiles,
 		EntityFiles:    entityFiles,
 		QueryFiles:     queryFiles,
+		QueryCRUD:      queryCRUD,
 	}
 	for id, ts := range tables {
 		indexes := map[string][]string{}
@@ -619,6 +636,15 @@ func (s *Snapshot) Write(root string) ([]string, error) {
 		if ok {
 			changed = append(changed, file)
 		}
+		if crud := s.QueryCRUD[file]; crud != nil {
+			ok, err := syncQueryCRUDFile(filepath.Join(root, file), crud)
+			if err != nil {
+				return changed, err
+			}
+			if ok {
+				changed = append(changed, file)
+			}
+		}
 	}
 	for _, file := range sortedQueryFiles(s.EnumFiles) {
 		ids := s.EnumFiles[file]
@@ -766,6 +792,15 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 			want := s.Queries[qid]
 			if !sameSet(got[i], want) {
 				drift = append(drift, fmt.Sprintf("%s: %s.used_by must be %v, got %v", file, qid, want, got[i]))
+			}
+		}
+		if crud := s.QueryCRUD[file]; crud != nil {
+			msg, err := queryCRUDDrift(filepath.Join(root, file), file, crud)
+			if err != nil {
+				return nil, err
+			}
+			if msg != "" {
+				drift = append(drift, msg)
 			}
 		}
 	}
@@ -1295,7 +1330,7 @@ func asList(v any) []any {
 	return l
 }
 
-// queryTableRefs 读取查询的 tables；兼容旧 string 形状，生产契约使用 {table, write}。
+// queryTableRefs 读取查询的 tables；兼容旧 string 形状，生产契约使用 {table, kind, columns}。
 func queryTableRefs(m map[string]any) []string {
 	var out []string
 	for _, raw := range asList(m["tables"]) {

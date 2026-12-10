@@ -129,6 +129,9 @@
 | data.queries | query-name-unique | query-name-unique | 1 | 1 | 0 |
 | data.queries | query-shape | query-shape | 1 | 0 | 0 |
 | data.queries | query-table-shape | query-table-shape | 1 | 0 | 0 |
+| data.queries | query-table-kind | query-table-kind | 2 | 0 | 0 |
+| data.queries | query-crud-scope | query-crud-scope | 4 | 0 | 0 |
+| data.queries | query-crud-coverage | query-crud-coverage | 2 | 0 | 0 |
 | data.queries | query-params | query-params | 1 | 1 | 0 |
 | data.queries | query-param-column | query-param-column | 1 | 0 | 0 |
 | data.queries | query-pagination | query-pagination | 1 | 1 | 0 |

@@ -12,11 +12,67 @@ do_not:
   - "code 创建后不可变；update_dictionary 不得包含 code"
   - "bulk_create_dictionaries.items 的项结构由 params[].fields 强类型约束；SQL 不得依赖未声明字段"
 
+crud:
+  tables:
+    - data.storage.tables.postgres.dictionary
+  create:
+    dictionary.id: [ create_dictionary, bulk_create_dictionaries ]
+    dictionary.status: [ create_dictionary ]
+    dictionary.created_at: [ create_dictionary, bulk_create_dictionaries ]
+    dictionary.updated_at: [ create_dictionary, bulk_create_dictionaries ]
+    dictionary.deleted_at: [ ]
+    dictionary.parent_id: [ create_dictionary, bulk_create_dictionaries ]
+    dictionary.code: [ create_dictionary, bulk_create_dictionaries ]
+    dictionary.name: [ create_dictionary, bulk_create_dictionaries ]
+    dictionary.color: [ create_dictionary, bulk_create_dictionaries ]
+    dictionary.sort: [ create_dictionary, bulk_create_dictionaries ]
+    dictionary.remark: [ create_dictionary, bulk_create_dictionaries ]
+    dictionary.extra: [ create_dictionary, bulk_create_dictionaries ]
+  delete:
+    dictionary.id: [ soft_delete_dictionary ]
+    dictionary.status: [ soft_delete_dictionary ]
+    dictionary.created_at: [ ]
+    dictionary.updated_at: [ soft_delete_dictionary ]
+    dictionary.deleted_at: [ soft_delete_dictionary ]
+    dictionary.parent_id: [ ]
+    dictionary.code: [ ]
+    dictionary.name: [ ]
+    dictionary.color: [ ]
+    dictionary.sort: [ ]
+    dictionary.remark: [ ]
+    dictionary.extra: [ ]
+  update:
+    dictionary.id: [ ]
+    dictionary.status: [ set_dictionary_status ]
+    dictionary.created_at: [ ]
+    dictionary.updated_at: [ update_dictionary, set_dictionary_status, move_dictionary ]
+    dictionary.deleted_at: [ ]
+    dictionary.parent_id: [ move_dictionary ]
+    dictionary.code: [ ]
+    dictionary.name: [ update_dictionary ]
+    dictionary.color: [ update_dictionary ]
+    dictionary.sort: [ update_dictionary ]
+    dictionary.remark: [ update_dictionary ]
+    dictionary.extra: [ update_dictionary ]
+  read:
+    dictionary.id: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, soft_delete_dictionary, move_dictionary, bulk_create_dictionaries ]
+    dictionary.status: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
+    dictionary.created_at: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
+    dictionary.updated_at: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
+    dictionary.deleted_at: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, exists_dictionary_children, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
+    dictionary.parent_id: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, exists_dictionary_children, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
+    dictionary.code: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, exists_dictionary_code, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary, bulk_create_dictionaries ]
+    dictionary.name: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
+    dictionary.color: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
+    dictionary.sort: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
+    dictionary.remark: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
+    dictionary.extra: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
+
 queries:
   - id: list_root_dictionaries
     description: "分页读取顶级字典节点"
     tables:
-      - { table: data.storage.tables.postgres.dictionary }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
@@ -33,7 +89,7 @@ queries:
   - id: list_dictionary_children
     description: "按父节点列出子节点并保持展示顺序"
     tables:
-      - { table: data.storage.tables.postgres.dictionary }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: parent_id, type: _types.customs.id, column: data.tables.dictionary.columns.parent_id }
@@ -51,7 +107,7 @@ queries:
   - id: get_dictionary
     description: "按编码读取单个字典节点"
     tables:
-      - { table: data.storage.tables.postgres.dictionary }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: code, type: _types.basics.string, column: data.tables.dictionary.columns.code }
@@ -67,7 +123,7 @@ queries:
   - id: get_dictionary_by_id
     description: "按 ID 读取字典节点；调用方判断 deleted_at"
     tables:
-      - { table: data.storage.tables.postgres.dictionary }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id, nullable: true }
@@ -89,7 +145,7 @@ queries:
   - id: exists_dictionary_code
     description: "判断 code 是否已被占用（含软删行）"
     tables:
-      - { table: data.storage.tables.postgres.dictionary }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ code ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: code, type: _types.basics.string, column: data.tables.dictionary.columns.code }
@@ -105,7 +161,7 @@ queries:
   - id: exists_dictionary_children
     description: "判断是否存在未软删子节点"
     tables:
-      - { table: data.storage.tables.postgres.dictionary }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ deleted_at, parent_id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: parent_id, type: _types.customs.id, column: data.tables.dictionary.columns.parent_id }
@@ -121,7 +177,8 @@ queries:
   - id: create_dictionary
     description: "创建字典节点并返回实体"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, write: true }
+      - { table: data.storage.tables.postgres.dictionary, kind: create, columns: [ id, status, created_at, updated_at, parent_id, code, name, color, sort, remark, extra ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
@@ -148,7 +205,8 @@ queries:
   - id: update_dictionary
     description: "更新字典展示字段并返回实体；code 不在此查询中修改"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, write: true }
+      - { table: data.storage.tables.postgres.dictionary, kind: update, columns: [ updated_at, name, color, sort, remark, extra ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
@@ -170,7 +228,8 @@ queries:
   - id: set_dictionary_status
     description: "设置字典状态并返回实体"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, write: true }
+      - { table: data.storage.tables.postgres.dictionary, kind: update, columns: [ status, updated_at ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
@@ -188,7 +247,8 @@ queries:
   - id: soft_delete_dictionary
     description: "软删字典并同步 status 与 deleted_at"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, write: true }
+      - { table: data.storage.tables.postgres.dictionary, kind: delete, columns: [ id, status, updated_at, deleted_at ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
@@ -206,7 +266,8 @@ queries:
   - id: move_dictionary
     description: "移动字典节点到新父节点；parent_id 为 null 表示移到顶级"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, write: true }
+      - { table: data.storage.tables.postgres.dictionary, kind: update, columns: [ updated_at, parent_id ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
@@ -224,7 +285,8 @@ queries:
   - id: bulk_create_dictionaries
     description: "批量创建字典节点；items 是 {parent_id, code, name, color, sort, remark, extra} 的 JSON 数组"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, write: true }
+      - { table: data.storage.tables.postgres.dictionary, kind: create, columns: [ id, created_at, updated_at, parent_id, code, name, color, sort, remark, extra ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, code ] }
     params:
       - { id: ctx, type: context.Context }
       - id: items

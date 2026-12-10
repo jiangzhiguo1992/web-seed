@@ -145,7 +145,7 @@ func TestRenderEntity(t *testing.T) {
 
 func TestRenderQuery(t *testing.T) {
 	s := loadSchemaByType(t, "data.queries")
-	b, err := RenderQuery(s, "account", "account", "data.tables.account", "账号查询")
+	b, err := RenderQuery(s, "account", "account", "data.tables.account", "账号查询", []string{"id", "number"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,14 +199,42 @@ func TestRenderQuery(t *testing.T) {
 	}
 	targets, _ := q["tables"].([]any)
 	if len(targets) != 1 {
-		t.Fatalf("tables not scaffolded as {table, write}: %#v", q["tables"])
+		t.Fatalf("tables not scaffolded as {table, kind, columns}: %#v", q["tables"])
 	}
 	firstTarget, _ := targets[0].(map[string]any)
-	if firstTarget["table"] != "data.tables.account" {
-		t.Fatalf("tables not scaffolded as {table, write}: %#v", q["tables"])
+	if firstTarget["table"] != "data.tables.account" || firstTarget["kind"] != "read" {
+		t.Fatalf("tables not scaffolded as {table, kind, columns}: %#v", q["tables"])
 	}
-	if _, ok := firstTarget["write"]; ok {
-		t.Fatalf("read scaffold must omit write: %#v", firstTarget)
+	targetCols, _ := firstTarget["columns"].([]any)
+	if len(targetCols) != 1 || targetCols[0] != "id" {
+		t.Fatalf("table columns not scaffolded: %#v", firstTarget)
+	}
+	crudDoc, _ := doc["crud"].(map[string]any)
+	if crudDoc == nil {
+		t.Fatalf("crud not scaffolded: %#v", doc)
+	}
+	crudTables, _ := crudDoc["tables"].([]any)
+	if len(crudTables) != 1 || crudTables[0] != "data.tables.account" {
+		t.Fatalf("crud.tables not scaffolded: %#v", crudDoc["tables"])
+	}
+	for _, kind := range []string{"create", "delete", "update"} {
+		m, ok := crudDoc[kind].(map[string]any)
+		if !ok {
+			t.Fatalf("crud.%s must be a complete map: %#v", kind, crudDoc[kind])
+		}
+		for _, column := range []string{"id", "number"} {
+			got, ok := m["account."+column].([]any)
+			if !ok || len(got) != 0 {
+				t.Fatalf("crud.%s must declare account.%s with an empty list: %#v", kind, column, crudDoc[kind])
+			}
+		}
+	}
+	read, _ := crudDoc["read"].(map[string]any)
+	if got, _ := read["account.id"].([]any); len(got) != 1 || got[0] != "exists_account" {
+		t.Fatalf("crud.read does not cover id: %#v", read)
+	}
+	if got, ok := read["account.number"].([]any); !ok || len(got) != 0 {
+		t.Fatalf("crud.read must declare untouched columns with an empty list: %#v", read)
 	}
 	if _, ok := q["access"]; ok {
 		t.Fatalf("access must be omitted for read scaffold: %#v", q)
@@ -226,7 +254,7 @@ func TestRenderQuery(t *testing.T) {
 	if _, ok := q["sql"]; ok {
 		t.Fatalf("query must not scaffold sql: %#v", q)
 	}
-	if _, err := RenderQuery(s, "note", "notes", "", "x"); err == nil {
+	if _, err := RenderQuery(s, "note", "notes", "", "x", []string{"id"}); err == nil {
 		t.Fatal("empty table ID should fail")
 	}
 }
@@ -255,7 +283,7 @@ func TestRenderQueryRejectsUnsupportedReturnRequired(t *testing.T) {
 			}
 		}
 	}
-	if _, err := RenderQuery(s, "note", "notes", "data.tables.note", "备注查询"); err == nil || !strings.Contains(err.Error(), "new_required") {
+	if _, err := RenderQuery(s, "note", "notes", "data.tables.note", "备注查询", []string{"id"}); err == nil || !strings.Contains(err.Error(), "new_required") {
 		t.Fatalf("expected unsupported required return field to fail with field name, got %v", err)
 	}
 }
@@ -366,7 +394,7 @@ func TestScaffoldsNeverEmitStable(t *testing.T) {
 			return RenderEntity(s, "note", "data.tables.account", "account", "备注实体")
 		}},
 		{"data.queries", func(s *Schema) ([]byte, error) {
-			return RenderQuery(s, "note", "notes", "data.tables.account", "备注查询")
+			return RenderQuery(s, "note", "notes", "data.tables.account", "备注查询", []string{"id"})
 		}},
 		{"feature.pages", func(s *Schema) ([]byte, error) {
 			return RenderPage(s, "note_list", "备注列表页", "admin")

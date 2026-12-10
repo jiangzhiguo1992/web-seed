@@ -171,7 +171,7 @@ rules:
   - { id: table-queries-generated, text: "table.queries 由 make gen-graph 写入，禁止手改；只记 query 直接入边", implemented_by: [ table-queries-generated ] }
   - { id: table-entities, text: "table.entities 必须等于 model.tables 包含本表的 entity 集合；每个 entity 必须存在且确实映射本表", implemented_by: [ table-entities ] }
   - { id: table-referenced-by, text: "table.references 与 table.referenced_by 由 gen-graph 生成，禁止手改；references 必须等于本表 columns[].references.column 的目标列集合，referenced_by 必须等于所有指向本表列的 references 源列集合；两侧互为反向且每项必须是存在的列引用", implemented_by: [ table-referenced-by ] }
-  - { id: owner-write, text: "查询用 tables[].write:true 标记写表；有写表的查询必须出现在某个 service step 的 query 中", implemented_by: [ owner-write ] }
+  - { id: owner-write, text: "查询用 tables[].kind=create/delete/update 标记写表；有写表的查询必须出现在某个 service step 的 query 中", implemented_by: [ owner-write ] }
   - { id: physical-name-unique, text: "物理表名全局唯一", implemented_by: [ physical-name-unique ] }
   - { id: index-definition, text: "索引列必须是本表存在的列；unique 索引名用 uq_ 前缀，非唯一索引名用 idx_ 前缀", implemented_by: [ index-definition ] }
   - { id: index-used-by-ref, text: "index.used_by 由 gen-graph 写入，禁止手改；每项必须指向存在的 data.queries.* 项且该查询的 tables 包含当前表", implemented_by: [ index-used-by-ref ] }

@@ -54,6 +54,9 @@ table:
   extends: [ data.tables.base ]
   entities: [ data.entities.e1 ]
   queries: []
+columns:
+  - { id: id, type: integer, primary_key: true }
+  - { id: code, type: _types.basics.string }
 constraints:
   - id: ck_a_code
     expr: "code IS NOT NULL"
@@ -75,6 +78,7 @@ table:
   entities: []
   queries: []
 columns:
+  - { id: id, type: integer, primary_key: true }
   - { id: account_id, type: integer, references: { column: data.tables.a.columns.id, on_delete: cascade } }
 `)
 	writeFixture(t, root, "contracts/data/entities/e1.yaml", `# entity e1
@@ -107,7 +111,8 @@ queries:
   - id: get_a
     returns:
       - { id: e1, kind: entity, type: data.entities.e1 }
-    tables: [ data.tables.a ]
+    tables:
+      - { table: data.tables.a, kind: read, columns: [ code ] }
     constraints: [ data.tables.a.constraints.ck_a_code ]
     index_ref:
       - { index: data.tables.a.indexes.uq_a_code, columns: [ code ] }
@@ -115,7 +120,8 @@ queries:
   - id: get_b
     returns:
       - { id: exists, kind: scalar, type: boolean }
-    tables: [ data.tables.b ]
+    tables:
+      - { table: data.tables.b, kind: read, columns: [ account_id ] }
     used_by: []
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
@@ -181,6 +187,8 @@ func TestComputeUsesTargets(t *testing.T) {
 table:
   entities: [ data.entities.e1 ]
   queries: []
+columns:
+  - { id: code, type: _types.basics.string }
 `)
 	writeFixture(t, root, "custom/entities/e1.yaml", `id: data.entities.e1
 model:
@@ -193,7 +201,8 @@ queries:
   - id: get_a
     returns:
       - { id: e1, kind: entity, type: data.entities.e1 }
-    tables: [ data.tables.a ]
+    tables:
+      - { table: data.tables.a, kind: read, columns: [ code ] }
     used_by: []
 `)
 	snap, err := Compute(root)
@@ -308,6 +317,52 @@ func TestWriteAndCheck(t *testing.T) {
 	}
 	if len(changed) != 0 {
 		t.Fatalf("write is not idempotent: %v", changed)
+	}
+}
+
+func TestQueryCRUDGenerated(t *testing.T) {
+	root := fixtureRoot(t)
+	snap, err := Compute(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := snap.Write(root); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(root, "contracts/data/queries/q.yaml")
+	q, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"crud:\n  tables:\n    - data.tables.a\n    - data.tables.b\n",
+		"  read:\n    a.id: [ ]\n    a.code: [ get_a ]\n    b.id: [ ]\n    b.account_id: [ get_b ]\n",
+		"  create:\n    a.id: [ ]\n    a.code: [ ]\n    b.id: [ ]\n    b.account_id: [ ]\n",
+		"  update:\n    a.id: [ ]\n    a.code: [ ]\n    b.id: [ ]\n    b.account_id: [ ]\n",
+	} {
+		if !strings.Contains(string(q), want) {
+			t.Fatalf("generated crud missing %q:\n%s", want, q)
+		}
+	}
+
+	drift, err := snap.Check(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(drift) != 0 {
+		t.Fatalf("unexpected drift after write: %v", drift)
+	}
+
+	tampered := strings.Replace(string(q), "a.code: [ get_a ]", "a.code: [ ]", 1)
+	if err := os.WriteFile(path, []byte(tampered), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	drift, err = snap.Check(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(drift) != 1 || !strings.Contains(drift[0], "crud is stale") {
+		t.Fatalf("crud drift not reported: %v", drift)
 	}
 }
 
@@ -430,7 +485,7 @@ func TestDuplicateQueryIDs(t *testing.T) {
 	root := t.TempDir()
 	writeTargets(t, root, "contracts/data/tables", "contracts/data/entities", "contracts/data/queries")
 	ensureDirs(t, root, "contracts/data/tables", "contracts/data/entities", "contracts/data/queries")
-	writeFixture(t, root, "contracts/data/queries/a.yaml", "queries:\n  - id: get_account\n    tables: [ data.tables.a ]\n  - id: get_account\n    tables: [ data.tables.a ]\n")
+	writeFixture(t, root, "contracts/data/queries/a.yaml", "queries:\n  - id: get_account\n    tables: [ { table: data.tables.a, kind: read, columns: [ id ] } ]\n  - id: get_account\n    tables: [ { table: data.tables.a, kind: read, columns: [ id ] } ]\n")
 	if _, err := Compute(root); err == nil || !strings.Contains(err.Error(), "duplicate query id") {
 		t.Fatalf("duplicate derived query id not reported: %v", err)
 	}

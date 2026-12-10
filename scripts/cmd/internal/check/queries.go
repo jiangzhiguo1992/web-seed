@@ -45,6 +45,14 @@ type queryReturn struct {
 	Nullable   bool
 }
 
+// queryTableRef 是 tables 的一项：表、操作类型与该操作涉及的列。
+// 同一张表可以按不同 kind 重复出现，但 (table, kind) 唯一。
+type queryTableRef struct {
+	Table   string
+	Kind    string
+	Columns []string
+}
+
 // queryIndexRef 是 index_ref 的一项：索引 ID 与查询实际使用的索引列前缀。
 type queryIndexRef struct {
 	Index   string
@@ -66,6 +74,7 @@ type queryInfo struct {
 	OwnerModule string
 	Targets     []string
 	Writes      []string
+	TableRefs   []queryTableRef
 	HasTables   bool
 	Params      []queryParam
 	Returns     []queryReturn
@@ -82,6 +91,7 @@ type queryDoc struct {
 	rel    string
 	fileID string
 	doc    map[string]any
+	crud   *queryCRUD
 }
 
 // queryErrorSet 返回查询的完整错误集合：errors[] + 引用约束的 on_violation。
@@ -132,7 +142,7 @@ func (c *Checker) loadQueryIndex(schema *Schema) {
 		if fileID == "" {
 			fileID = strings.TrimSuffix(rel, filepath.Ext(rel))
 		}
-		c.queryDocs = append(c.queryDocs, queryDoc{rel: rel, fileID: fileID, doc: doc})
+		c.queryDocs = append(c.queryDocs, queryDoc{rel: rel, fileID: fileID, doc: doc, crud: parseQueryCRUD(doc)})
 		owner, _ := doc["owner_module"].(string)
 		for _, raw := range asList(doc["queries"]) {
 			m, ok := asMap(raw)
@@ -177,11 +187,17 @@ func parseQuery(m map[string]any, rel, fileID, owner string) *queryInfo {
 		if table == "" {
 			continue
 		}
+		ref := queryTableRef{Table: table}
+		ref.Kind, _ = tm["kind"].(string)
+		ref.Columns = stringList(tm["columns"])
+		q.TableRefs = append(q.TableRefs, ref)
 		q.Targets = append(q.Targets, table)
-		if write, _ := tm["write"].(bool); write {
+		if isQueryWriteKind(ref.Kind) {
 			q.Writes = append(q.Writes, table)
 		}
 	}
+	q.Targets = uniqueStrings(q.Targets)
+	q.Writes = uniqueStrings(q.Writes)
 	if _, ok := m["returns"]; ok {
 		q.HasReturns = true
 	}
@@ -299,6 +315,7 @@ func (c *Checker) checkQueries(schema *Schema) {
 		c.checkQueryReturns(q)
 		c.checkQueryErrors(q)
 	}
+	c.checkQueryCRUD()
 }
 
 func (c *Checker) checkQueryErrors(q *queryInfo) {
@@ -371,18 +388,13 @@ func (c *Checker) checkQueryShape(q *queryInfo) {
 
 func (c *Checker) checkQueryTable(q *queryInfo) {
 	where := fmt.Sprintf("%s: query %s", q.File, q.ID)
-	if len(q.Targets) == 0 {
+	if len(q.TableRefs) == 0 {
 		if q.HasTables {
 			c.rulef("query-table-shape", "%s: tables must not be empty", where)
 		}
 		return
 	}
-	seen := map[string]bool{}
 	for _, t := range q.Targets {
-		if seen[t] {
-			c.rulef("query-table-shape", "%s: duplicate table %s", where, t)
-		}
-		seen[t] = true
 		if t == c.baseID {
 			c.rulef("query-table-shape", "%s: tables references data.tables.base", where)
 			continue
@@ -391,6 +403,7 @@ func (c *Checker) checkQueryTable(q *queryInfo) {
 			c.rulef("query-table-shape", "%s: target table %s not found", where, t)
 		}
 	}
+	c.checkQueryTableKinds(q)
 }
 
 // checkQueryPagination 要求 list 返回声明标准分页参数，并校验保留参数形状。
