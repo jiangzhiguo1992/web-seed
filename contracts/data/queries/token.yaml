@@ -10,7 +10,7 @@ do_not:
 
 crud:
   tables:
-    - data.storage.tables.postgres.token
+    - { table: data.storage.tables.postgres.token, archives: [ data.storage.tables.postgres.token_archive ], caches: [ data.storage.caches.redis.web-seed-token ] }
   create:
     token.id: [ create_token ]
     token.status: [ ]

@@ -209,6 +209,15 @@ func (c *Checker) checkUsedBy(tableIDs map[string]string) {
 			if !sameSet(gotQueries, wantQueries) {
 				c.rulef("table-queries-generated", "%s: table.queries mismatch: declared %v, actual %v", rel, sortedKeys(gotQueries), sortedKeys(wantQueries))
 			}
+			files := map[string]bool{}
+			for qid := range gotQueries {
+				if q := c.queries[qid]; q != nil {
+					files[q.File] = true
+				}
+			}
+			if len(files) > 1 {
+				c.rulef("table-queries-single-file", "%s: table.queries spans multiple query files %v", rel, sortedKeys(files))
+			}
 		}
 	}
 }

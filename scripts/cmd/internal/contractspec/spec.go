@@ -31,16 +31,10 @@ type Schema struct {
 
 // SharedTypes 是 _meta/_types.yaml 的严格解析结果：类型族是元层词汇，
 // 由所有契约类型共享；项目级自定义类型在 contracts/data/types.yaml 的 customs。
-// Commons 是类型元层按类别共享的字段；当前只有 basics_params，后续可扩展。
-type Commons struct {
-	BasicsParams map[string]Field `yaml:"basics_params"`
-}
-
 type SharedTypes struct {
 	ID           string                     `yaml:"id"`
 	Title        string                     `yaml:"title"`
 	Targets      Targets                    `yaml:"targets"`
-	Commons      Commons                    `yaml:"commons"`
 	TypeFamilies map[string]ValueTypeFamily `yaml:"basics"`
 	Structures   map[string]Structure       `yaml:"structures"`
 	Schemas      map[string]SchemaKind      `yaml:"schemas"`
@@ -206,7 +200,6 @@ func (t Targets) FileID(file string) string {
 }
 
 type ValueTypes struct {
-	BasicsParams map[string]Field           `yaml:"basics_params"`
 	TypeFamilies map[string]ValueTypeFamily `yaml:"basics"`
 	CustomTypes  map[string]CustomValueType `yaml:"customs"`
 	Structures   map[string]Structure       `yaml:"structures"`
@@ -332,7 +325,7 @@ func LoadSchemaByType(root, typ string) (*Schema, string, error) {
 		if err != nil {
 			return nil, "", err
 		}
-		doc, err := LoadCustomTypes(root, shared.Targets.Dir, shared.Targets.Glob, found.ValueTypes.TypeFamilies, found.ValueTypes.BasicsParams)
+		doc, err := LoadCustomTypes(root, shared.Targets.Dir, shared.Targets.Glob, found.ValueTypes.TypeFamilies)
 		if err != nil {
 			return nil, "", err
 		}
@@ -392,16 +385,6 @@ func LoadSharedTypes(dir string) (*SharedTypes, error) {
 	if err := validateTypeFamilies(path, t.TypeFamilies); err != nil {
 		return nil, err
 	}
-	if err := validateBasicsParams(path, t.Commons.BasicsParams, t.TypeFamilies); err != nil {
-		return nil, err
-	}
-	for famName, fam := range t.TypeFamilies {
-		for pname := range t.Commons.BasicsParams {
-			if _, ok := fam.Params[pname]; ok {
-				return nil, fmt.Errorf("%s: family %s must not redeclare basics param %s", path, famName, pname)
-			}
-		}
-	}
 	if err := validateSchemas(path, t.Schemas); err != nil {
 		return nil, err
 	}
@@ -417,11 +400,6 @@ func LoadSharedTypes(dir string) (*SharedTypes, error) {
 // validateSharedPatterns 对 _types.yaml 自身的 pattern/key_patterns 执行同样的锚定校验；
 // 它不经过 _meta 字段树，必须单独覆盖。
 func validateSharedPatterns(path string, t *SharedTypes) error {
-	for name, def := range t.Commons.BasicsParams {
-		if err := validateFieldPattern(def, path+".commons.basics_params."+name); err != nil {
-			return err
-		}
-	}
 	for name, family := range t.TypeFamilies {
 		for param, def := range family.Params {
 			if err := validateFieldPattern(def, path+".basics."+name+".params."+param); err != nil {
@@ -448,7 +426,7 @@ func validateSharedPatterns(path string, t *SharedTypes) error {
 }
 
 // LoadCustomTypes 严格解析 _types targets.dir + targets.glob 指向的自定义类型文件；文件缺失视为没有自定义类型。
-func LoadCustomTypes(root, dir, glob string, families map[string]ValueTypeFamily, basicsParams map[string]Field) (*CustomTypesDoc, error) {
+func LoadCustomTypes(root, dir, glob string, families map[string]ValueTypeFamily) (*CustomTypesDoc, error) {
 	if dir == "" {
 		dir = "data"
 	}
@@ -498,7 +476,7 @@ func LoadCustomTypes(root, dir, glob string, families map[string]ValueTypeFamily
 			merged.CustomTypes[name] = typ
 		}
 	}
-	if err := validateCustomTypes(path, families, basicsParams, merged.CustomTypes); err != nil {
+	if err := validateCustomTypes(path, families, merged.CustomTypes); err != nil {
 		return nil, err
 	}
 	return merged, nil
@@ -759,7 +737,6 @@ func LoadSchema(path string) (*Schema, error) {
 	// LoadSchemaByType 再对依赖类型族的契约类型强制要求它存在。
 	if t, err := LoadSharedTypes(filepath.Dir(path)); err == nil {
 		s.ValueTypes = ValueTypes{
-			BasicsParams: t.Commons.BasicsParams,
 			TypeFamilies: t.TypeFamilies,
 			Structures:   t.Structures,
 			Schemas:      t.Schemas,
@@ -991,21 +968,14 @@ func injectFamilyParams(s *Schema) {
 	for _, f := range s.Fields[idx].ItemFields {
 		seen[f.Name] = true
 	}
-	for _, fam := range s.ValueTypes.TypeFamilies {
-		for name := range fam.Params {
-			if seen[name] {
+	for _, def := range s.ValueTypes.TypeFamilies {
+		for pname := range def.Params {
+			if seen[pname] {
 				continue
 			}
-			s.Fields[idx].ItemFields = append(s.Fields[idx].ItemFields, Field{Name: name, Type: "_types.basics.any", Required: false, Unordered: true})
-			seen[name] = true
+			s.Fields[idx].ItemFields = append(s.Fields[idx].ItemFields, Field{Name: pname, Type: "_types.basics.any", Required: false, Unordered: true})
+			seen[pname] = true
 		}
-	}
-	for name, def := range s.ValueTypes.BasicsParams {
-		if seen[name] {
-			continue
-		}
-		s.Fields[idx].ItemFields = append(s.Fields[idx].ItemFields, Field{Name: name, Type: def.Type, Required: def.Required, Unordered: true})
-		seen[name] = true
 	}
 }
 
@@ -1039,6 +1009,9 @@ func validateTypeFamilies(path string, families map[string]ValueTypeFamily) erro
 	for name, fam := range families {
 		if strings.TrimSpace(name) == "" || strings.TrimSpace(fam.Description) == "" {
 			return fmt.Errorf("%s: family %s must have a name and description", path, name)
+		}
+		if _, ok := fam.Params["default"]; ok {
+			return fmt.Errorf("%s: family %s must not redeclare shared param default", path, name)
 		}
 		if len(fam.Types) == 0 {
 			if name == "any" {
@@ -1106,24 +1079,6 @@ func containsString(list []string, want string) bool {
 	return false
 }
 
-func validateBasicsParams(path string, params map[string]Field, families map[string]ValueTypeFamily) error {
-	for name, def := range params {
-		if strings.TrimSpace(name) == "" || strings.TrimSpace(def.Description) == "" {
-			return fmt.Errorf("%s: basics param %s must have a name and description", path, name)
-		}
-		if def.Name != "" && def.Name != name {
-			return fmt.Errorf("%s: basics param %s has mismatched name %q", path, name, def.Name)
-		}
-		if err := validateBasicsRef(def.Type, families); err != nil {
-			return fmt.Errorf("%s: basics param %s: %w", path, name, err)
-		}
-		if def.Required && def.Default != nil {
-			return fmt.Errorf("%s: basics param %s: required and default are mutually exclusive", path, name)
-		}
-	}
-	return nil
-}
-
 // validateBasicsRef 要求引用具体到无歧义的类型：多变体族必须写 variant，
 // 单变体族可写族名；any 没有 variant。
 func validateBasicsRef(ref string, families map[string]ValueTypeFamily) error {
@@ -1176,7 +1131,7 @@ func sortedTypeKeys(types map[string]ConcreteType) []string {
 	return out
 }
 
-func validateCustomTypes(path string, families map[string]ValueTypeFamily, basicsParams map[string]Field, customs map[string]CustomValueType) error {
+func validateCustomTypes(path string, families map[string]ValueTypeFamily, customs map[string]CustomValueType) error {
 	for name, custom := range customs {
 		if strings.TrimSpace(name) == "" || strings.TrimSpace(custom.Description) == "" {
 			return fmt.Errorf("%s: custom type %s must have a name and description", path, name)
@@ -1193,22 +1148,16 @@ func validateCustomTypes(path string, families map[string]ValueTypeFamily, basic
 			if TableOnlyBasicsParams[pname] {
 				return fmt.Errorf("%s: custom type %s param %s is table-only", path, name, pname)
 			}
-			if _, ok := fam.Params[pname]; ok {
+			// default 是字面缺省值，所有类型族共享；其余参数必须由所属族声明。
+			if pname == "default" {
 				continue
 			}
-			if _, ok := basicsParams[pname]; ok {
+			if _, ok := fam.Params[pname]; ok {
 				continue
 			}
 			return fmt.Errorf("%s: custom type %s param %s not allowed by type %s", path, name, pname, custom.Type)
 		}
 		for pname, def := range fam.Params {
-			if def.Required {
-				if _, ok := custom.Params[pname]; !ok {
-					return fmt.Errorf("%s: custom type %s missing required param %s", path, name, pname)
-				}
-			}
-		}
-		for pname, def := range basicsParams {
 			if def.Required {
 				if _, ok := custom.Params[pname]; !ok {
 					return fmt.Errorf("%s: custom type %s missing required param %s", path, name, pname)

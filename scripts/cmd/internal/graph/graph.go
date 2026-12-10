@@ -172,13 +172,17 @@ func Compute(root string) (*Snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
+	archivesByTable, cachesByTable, err := loadStorageCRUDRefs(root)
+	if err != nil {
+		return nil, err
+	}
 	tables := map[string]*tableSet{}
 	entities := map[string]*entitySet{}
 	tableFiles := map[string]string{}
 	entityFiles := map[string]string{}
 	queryFiles := map[string][]string{}
 	queryCRUDEntries := map[string][]queryCRUDQuery{}
-	queryCRUDScopes := map[string][]string{}
+	queryCRUDScopes := map[string][]QueryCRUDTable{}
 	queryServices := map[string]map[string]bool{}
 	validationServices := map[string]map[string]bool{}
 	constraintQueries := map[string]map[string]bool{}
@@ -332,7 +336,7 @@ func Compute(root string) (*Snapshot, error) {
 		fileID := queryIDTemplate.FileID(filepath.Base(f))
 		fileRel := rel(root, f)
 		crudDoc, _ := asMap(doc["crud"])
-		queryCRUDScopes[fileRel] = stringList(crudDoc["tables"])
+		queryCRUDScopes[fileRel] = queryCRUDTableEntries(crudDoc)
 		for _, raw := range asList(doc["queries"]) {
 			m, ok := asMap(raw)
 			if !ok {
@@ -366,6 +370,12 @@ func Compute(root string) (*Snapshot, error) {
 				}
 				if ts := tables[t]; ts != nil {
 					ts.queries[qid] = true
+					// model.queries 是「操作本实体映射表的查询」：反向挂到该表映射的每个 entity。
+					for entityID := range ts.entities {
+						if es := entities[entityID]; es != nil {
+							es.queries[qid] = true
+						}
+					}
 				}
 			}
 			for _, rawRef := range asList(m["index_ref"]) {
@@ -382,17 +392,12 @@ func Compute(root string) (*Snapshot, error) {
 					ts.indexUsedBy[name][qid] = true
 				}
 			}
-			for _, e := range returnsEntities(m) {
-				if es := entities[e]; es != nil {
-					es.queries[qid] = true
-				}
-			}
 		}
 	}
 
 	queryCRUD := map[string]*QueryCRUD{}
 	for file, queries := range queryCRUDEntries {
-		crud, err := buildQueryCRUD(file, queryCRUDScopes[file], queries, tableColumns, storageRefs)
+		crud, err := buildQueryCRUD(file, queryCRUDScopes[file], queries, tableColumns, storageRefs, archivesByTable, cachesByTable)
 		if err != nil {
 			return nil, err
 		}
@@ -416,11 +421,15 @@ func Compute(root string) (*Snapshot, error) {
 			}
 			for _, rawStep := range asList(item["steps"]) {
 				step, _ := asMap(rawStep)
-				var qids []string
-				if qid, _ := step["query"].(string); qid != "" {
-					qids = append(qids, qid)
-				}
 				stepID, _ := step["id"].(string)
+				if kind, _ := step["kind"].(string); kind == "query" {
+					if qid, _ := step["query"].(string); qid != "" && stepID != "" {
+						if queryServices[qid] == nil {
+							queryServices[qid] = map[string]bool{}
+						}
+						queryServices[qid][contractid.ServiceStepID(fileID, name, stepID)] = true
+					}
+				}
 				for _, rawV := range asList(step["validations"]) {
 					vid, _ := rawV.(string)
 					if vid == "" {
@@ -431,14 +440,6 @@ func Compute(root string) (*Snapshot, error) {
 					}
 					if stepID != "" {
 						validationServices[vid][contractid.ServiceStepID(fileID, name, stepID)] = true
-					}
-				}
-				for _, qid := range qids {
-					if queryServices[qid] == nil {
-						queryServices[qid] = map[string]bool{}
-					}
-					if stepID != "" {
-						queryServices[qid][contractid.ServiceStepID(fileID, name, stepID)] = true
 					}
 				}
 			}
@@ -1364,22 +1365,6 @@ func queryTableRefs(m map[string]any) []string {
 	return out
 }
 
-func returnsEntities(m map[string]any) []string {
-	var out []string
-	for _, raw := range asList(m["returns"]) {
-		r, ok := asMap(raw)
-		if !ok {
-			continue
-		}
-		kind, _ := r["kind"].(string)
-		entity, _ := r["type"].(string)
-		if kind == "entity" && entity != "" {
-			out = append(out, entity)
-		}
-	}
-	return out
-}
-
 func stringList(v any) []string {
 	var out []string
 	for _, raw := range asList(v) {
@@ -1502,6 +1487,53 @@ func entityTypeID(typ string) string {
 		return typ
 	}
 	return ""
+}
+
+// loadStorageCRUDRefs 读取 storage 的归档/缓存反向索引：data.tables ID → storage ID 列表。
+// crud.tables[].archives/caches 由 storage 的 archive_of/cache_of 反推，不读手写值。
+func loadStorageCRUDRefs(root string) (map[string][]string, map[string][]string, error) {
+	doc, err := loadYAML(filepath.Join(root, "contracts/data/storage.yaml"))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return map[string][]string{}, map[string][]string{}, nil
+		}
+		return nil, nil, err
+	}
+	archives := map[string][]string{}
+	caches := map[string][]string{}
+	tables, _ := asMap(doc["tables"])
+	for engine, raw := range tables {
+		entries, _ := asMap(raw)
+		for key, rawEntry := range entries {
+			entry, _ := asMap(rawEntry)
+			if entry == nil {
+				continue
+			}
+			if source, _ := entry["archive_of"].(string); source != "" {
+				archives[source] = append(archives[source], contractid.StorageTableID(engine, key))
+			}
+		}
+	}
+	cacheEngines, _ := asMap(doc["caches"])
+	for engine, raw := range cacheEngines {
+		entries, _ := asMap(raw)
+		for key, rawEntry := range entries {
+			entry, _ := asMap(rawEntry)
+			if entry == nil {
+				continue
+			}
+			if source, _ := entry["cache_of"].(string); source != "" {
+				caches[source] = append(caches[source], contractid.StorageCacheID(engine, key))
+			}
+		}
+	}
+	for table := range archives {
+		sort.Strings(archives[table])
+	}
+	for table := range caches {
+		sort.Strings(caches[table])
+	}
+	return archives, caches, nil
 }
 
 // loadStorageRefs 读取 data.storage.tables 的 storage ID -> data.tables ID 映射。

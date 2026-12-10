@@ -1329,18 +1329,27 @@ func (c *Checker) lookupValidation(vid string) (*entityInfo, string, bool) {
 	return nil, "", false
 }
 
-// checkEntityUsedBy 在 query 解析完成后对账 model.queries。
+// checkEntityUsedBy 在 query 解析完成后对账 model.queries：
+// 期望值是「操作本实体映射表的 query 集合」，由 queries[].tables 经 table.entities 反推。
 func (c *Checker) checkEntityUsedBy() {
+	tableEntities := map[string]map[string]bool{}
+	for _, e := range c.entities {
+		for _, table := range e.Tables {
+			if tableEntities[table] == nil {
+				tableEntities[table] = map[string]bool{}
+			}
+			tableEntities[table][e.ID] = true
+		}
+	}
 	expectedQueries := map[string]map[string]bool{}
 	for _, q := range c.queries {
-		for _, r := range q.Returns {
-			if r.Kind != "entity" || r.Entity == "" {
-				continue
+		for table := range q.tableSet() {
+			for entityID := range tableEntities[table] {
+				if expectedQueries[entityID] == nil {
+					expectedQueries[entityID] = map[string]bool{}
+				}
+				expectedQueries[entityID][q.ID] = true
 			}
-			if expectedQueries[r.Entity] == nil {
-				expectedQueries[r.Entity] = map[string]bool{}
-			}
-			expectedQueries[r.Entity][q.ID] = true
 		}
 	}
 	for _, id := range c.entityOrder {

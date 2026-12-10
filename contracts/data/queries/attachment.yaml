@@ -13,7 +13,7 @@ do_not:
 
 crud:
   tables:
-    - data.storage.tables.postgres.attachment
+    - { table: data.storage.tables.postgres.attachment, archives: [ ], caches: [ ] }
   create:
     attachment.id: [ create_attachment ]
     attachment.status: [ create_attachment ]

@@ -11,7 +11,7 @@ do_not:
 
 crud:
   tables:
-    - data.storage.tables.postgres.account
+    - { table: data.storage.tables.postgres.account, archives: [ ], caches: [ data.storage.caches.redis.web-seed-account ] }
   create:
     account.id: [ create_account ]
     account.status: [ create_account ]

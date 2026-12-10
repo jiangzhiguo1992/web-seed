@@ -174,6 +174,39 @@ columns:
 
 // TestScaffoldPassesStructureCheck 验证 contract-new 的产物能通过结构、字段顺序与文件名校验。
 // generated 字段在 gen-graph 前允许为空；跨契约引用不在本测试范围。
+// TestQueryFileOwningTable 校验数据查询脚手架不会为已归属其他文件的表再建第二个查询集。
+func TestQueryFileOwningTable(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "contracts/data/queries/account.yaml")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(`id: data.queries.account
+crud:
+  tables:
+    - table: data.storage.tables.postgres.account
+      archives: [ ]
+      caches: [ ]
+queries: []
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	owner, err := queryFileOwningTable(root, "data.tables.account")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if owner != "contracts/data/queries/account.yaml" {
+		t.Fatalf("owner = %q", owner)
+	}
+	owner, err = queryFileOwningTable(root, "data.tables.token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if owner != "" {
+		t.Fatalf("unexpected owner for token: %q", owner)
+	}
+}
+
 func TestScaffoldPassesStructureCheck(t *testing.T) {
 	root, err := filepath.Abs("../../..")
 	if err != nil {
@@ -240,7 +273,8 @@ func TestScaffoldGenGraphSmoke(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	qb, err := contractspec.RenderQuery(qs, "scaffold", "account", "data.tables.account", "备注查询", []string{"id", "status", "created_at", "updated_at", "deleted_at", "number", "nickname", "user_id"})
+	tableID := addScaffoldTable(t, tmp)
+	qb, err := contractspec.RenderQuery(qs, "scaffold", "account", tableID, "备注查询", []string{"id", "status", "created_at", "updated_at", "deleted_at", "code"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -392,6 +426,84 @@ func copyContracts(t *testing.T, src, dst string) {
 }
 
 // addRegistryItem 在临时仓库的 registry 中向指定模块的列表追加 ID。
+// addScaffoldTable 在临时仓库新增一张独立表及实体、storage 登记与 index 条目。
+// data.queries 一张表只能属于一个查询集，脚手架必须使用自己的表。
+func addScaffoldTable(t *testing.T, root string) string {
+	t.Helper()
+	table := `id: data.tables.scaffold_note
+summary: "脚手架表"
+owner_module: platform.registry.modules.account
+schema_version: 1
+stability: draft
+do_not: [ ]
+table:
+  name: scaffold_note
+  extends:
+    - data.tables.base
+  entities: [ ]
+  references: [ ]
+  referenced_by: [ ]
+  queries: [ ]
+columns:
+  - { id: code, type: _types.basics.string, nullable: false, comment: "编码" }
+constraints: [ ]
+indexes: [ ]
+`
+	entity := `id: data.entities.scaffold_note
+summary: "脚手架实体"
+owner_module: platform.registry.modules.account
+schema_version: 1
+stability: draft
+do_not: [ ]
+model:
+  name: scaffoldNote
+  extends:
+    - data.entities.base
+  tables:
+    - data.tables.scaffold_note
+  includes: [ ]
+  included_by: [ ]
+  queries: [ ]
+fields:
+  - id: Code
+    description: "编码"
+    source: { column: data.tables.scaffold_note.columns.code }
+validation: [ ]
+`
+	for rel, body := range map[string]string{
+		"contracts/data/tables/scaffold_note.yaml":   table,
+		"contracts/data/entities/scaffold_note.yaml": entity,
+	} {
+		if err := os.WriteFile(filepath.Join(root, rel), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	replaceFile := func(rel, old, new string) {
+		t.Helper()
+		path := filepath.Join(root, rel)
+		b, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(b), old) {
+			t.Fatalf("%s: fixture anchor %q not found", rel, old)
+		}
+		if err := os.WriteFile(path, []byte(strings.Replace(string(b), old, new, 1)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	replaceFile("contracts/data/storage.yaml",
+		`    unit: { table: data.tables.unit, description: "计量单位表" }`,
+		`    unit: { table: data.tables.unit, description: "计量单位表" }
+    scaffold_note: { table: data.tables.scaffold_note, description: "脚手架表" }`)
+	replaceFile("contracts/index.yaml", "  # ---------- capabilities ----------", `  - { id: data.tables.scaffold_note, path: data/tables/scaffold_note.yaml, summary: "脚手架表", consumers: [ api ], enforcement: generated+tested, stability: draft }
+  - { id: data.entities.scaffold_note, path: data/entities/scaffold_note.yaml, summary: "脚手架实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
+  # ---------- capabilities ----------`)
+	addRegistryItem(t, root, "account", "tables", "data.tables.scaffold_note")
+	addRegistryItem(t, root, "account", "entities", "data.entities.scaffold_note")
+	return "data.tables.scaffold_note"
+}
+
 func addRegistryItem(t *testing.T, root, module, field, id string) {
 	t.Helper()
 	path := filepath.Join(root, "contracts/platform/registry.yaml")
@@ -455,7 +567,8 @@ func TestScaffoldCheckRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	qb, err := contractspec.RenderQuery(qs, "scaffold", "account", "data.tables.account", "备注查询", []string{"id", "status", "created_at", "updated_at", "deleted_at", "number", "nickname", "user_id"})
+	tableID := addScaffoldTable(t, tmp)
+	qb, err := contractspec.RenderQuery(qs, "scaffold", "account", tableID, "备注查询", []string{"id", "status", "created_at", "updated_at", "deleted_at", "code"})
 	if err != nil {
 		t.Fatal(err)
 	}

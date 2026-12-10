@@ -706,13 +706,14 @@ func TestEntityUsedByQueries(t *testing.T) {
 		entityOrder: []string{"data.entities.account"},
 		entities: map[string]*entityInfo{
 			"data.entities.account": {
-				ID:  "data.entities.account",
-				Rel: "account.yaml",
-				Doc: map[string]any{"model": map[string]any{"queries": []any{"data.queries.account.queries.get"}}},
+				ID:     "data.entities.account",
+				Rel:    "account.yaml",
+				Tables: []string{"data.tables.account"},
+				Doc:    map[string]any{"model": map[string]any{"queries": []any{"data.queries.account.queries.get"}}},
 			},
 		},
 		queries: map[string]*queryInfo{
-			"data.queries.account.queries.get": {ID: "data.queries.account.queries.get", Returns: []queryReturn{{Kind: "entity", Entity: "data.entities.account"}, {Name: "err", Kind: "error"}}},
+			"data.queries.account.queries.get": {ID: "data.queries.account.queries.get", Targets: []string{"data.tables.account"}, Returns: []queryReturn{{Kind: "entity", Entity: "data.entities.account"}, {Name: "err", Kind: "error"}}},
 		},
 	}
 	c.checkEntityUsedBy()
@@ -724,6 +725,42 @@ func TestEntityUsedByQueries(t *testing.T) {
 	c.checkEntityUsedBy()
 	if !strings.Contains(entityErrs(c), "[entity-used-by]") {
 		t.Fatalf("wrong model.queries not reported: %v", c.errs)
+	}
+}
+
+func TestEntityUsedByQueriesFollowTables(t *testing.T) {
+	c := &Checker{
+		entityOrder: []string{"data.entities.account", "data.entities.token"},
+		entities: map[string]*entityInfo{
+			"data.entities.account": {
+				ID:     "data.entities.account",
+				Rel:    "account.yaml",
+				Tables: []string{"data.tables.account"},
+				Doc:    map[string]any{"model": map[string]any{"queries": []any{"data.queries.account.queries.write_account"}}},
+			},
+			"data.entities.token": {
+				ID:     "data.entities.token",
+				Rel:    "token.yaml",
+				Tables: []string{"data.tables.token"},
+				Doc:    map[string]any{"model": map[string]any{"queries": []any{"data.queries.token.queries.read_token"}}},
+			},
+		},
+		queries: map[string]*queryInfo{
+			"data.queries.account.queries.write_account": {
+				ID:      "data.queries.account.queries.write_account",
+				Targets: []string{"data.tables.account"},
+				Returns: []queryReturn{{Name: "err", Kind: "error"}},
+			},
+			"data.queries.token.queries.read_token": {
+				ID:      "data.queries.token.queries.read_token",
+				Targets: []string{"data.tables.token"},
+				Returns: []queryReturn{{Kind: "entity", Entity: "data.entities.account"}, {Name: "err", Kind: "error"}},
+			},
+		},
+	}
+	c.checkEntityUsedBy()
+	if len(c.errs) != 0 {
+		t.Fatalf("model.queries must follow query tables, not returns: %v", c.errs)
 	}
 }
 

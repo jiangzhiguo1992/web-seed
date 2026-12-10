@@ -37,6 +37,67 @@ func TestMigrateErrorUsedBy(t *testing.T) {
 	}
 }
 
+func TestMigrateQueryCRUDTables(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "q.yaml")
+	write(t, path, `id: data.queries.q
+crud:
+  tables:
+    - data.storage.tables.postgres.a
+    - data.tables.b
+  read:
+    a.id: [ ]
+queries: []
+`)
+	changed, err := migrateQueryCRUDTables(path)
+	if err != nil || !changed {
+		t.Fatalf("migrate: changed=%v err=%v", changed, err)
+	}
+	b, _ := os.ReadFile(path)
+	got := string(b)
+	want := `crud:
+  tables:
+    - table: data.storage.tables.postgres.a
+      archives: [ ]
+      caches: [ ]
+    - table: data.tables.b
+      archives: [ ]
+      caches: [ ]
+  read:
+    a.id: [ ]
+queries: []`
+	if !strings.Contains(got, want) {
+		t.Fatalf("crud.tables not migrated:\n%s", got)
+	}
+	changed, err = migrateQueryCRUDTables(path)
+	if err != nil || changed {
+		t.Fatalf("second run must be a no-op: changed=%v err=%v", changed, err)
+	}
+
+	write(t, path, `id: data.queries.q
+crud:
+  tables:
+  - data.tables.a
+queries: []
+`)
+	changed, err = migrateQueryCRUDTables(path)
+	if err != nil || !changed {
+		t.Fatalf("two-space list: changed=%v err=%v", changed, err)
+	}
+	b, _ = os.ReadFile(path)
+	if !strings.Contains(string(b), "    - table: data.tables.a") {
+		t.Fatalf("two-space list not migrated:\n%s", b)
+	}
+
+	write(t, path, `id: data.queries.q
+crud:
+  tables: [ data.tables.a ]
+queries: []
+`)
+	if _, err := migrateQueryCRUDTables(path); err == nil || !strings.Contains(err.Error(), "migrate manually") {
+		t.Fatalf("inline tables must fail with a migration hint: %v", err)
+	}
+}
+
 func TestMigrateEnumLifecycles(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "enums.yaml")
 	write(t, path, `enums:

@@ -25,14 +25,13 @@ func AuditTypeVocabulary(root string) (*TypeAudit, error) {
 	if err != nil {
 		return nil, err
 	}
-	custom, err := contractspec.LoadCustomTypes(root, shared.Targets.Dir, shared.Targets.Glob, shared.TypeFamilies, shared.Commons.BasicsParams)
+	custom, err := contractspec.LoadCustomTypes(root, shared.Targets.Dir, shared.Targets.Glob, shared.TypeFamilies)
 	if err != nil {
 		return nil, err
 	}
 	c := &Checker{
 		root: root,
 		valueTypes: ValueTypes{
-			BasicsParams: shared.Commons.BasicsParams,
 			TypeFamilies: shared.TypeFamilies,
 			Structures:   shared.Structures,
 			Schemas:      shared.Schemas,

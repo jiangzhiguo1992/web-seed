@@ -133,7 +133,8 @@
 | data.queries | query-table-shape | query-table-shape | 1 | 0 | 0 |
 | data.queries | query-table-kind | query-table-kind | 2 | 0 | 0 |
 | data.queries | query-table-derived | query-table-derived | 1 | 0 | 0 |
-| data.queries | query-crud-scope | query-crud-scope | 4 | 0 | 0 |
+| data.queries | query-crud-scope | query-crud-scope | 5 | 0 | 0 |
+| data.queries | query-crud-storage | query-crud-storage | 2 | 0 | 0 |
 | data.queries | query-crud-coverage | query-crud-coverage | 2 | 0 | 0 |
 | data.queries | query-params | query-params | 1 | 1 | 0 |
 | data.queries | query-param-column | query-param-column | 1 | 0 | 0 |
@@ -184,6 +185,7 @@
 | data.tables | constraint-used-by | constraint-used-by | 1 | 0 | 0 |
 | data.tables | enum-code-literal | enum-code-literal | 1 | 1 | 0 |
 | data.tables | table-queries-generated | table-queries-generated | 1 | 1 | 0 |
+| data.tables | table-queries-single-file | table-queries-single-file | 1 | 0 | 0 |
 | data.tables | table-entities | table-entities | 1 | 0 | 0 |
 | data.tables | table-referenced-by | table-referenced-by | 2 | 1 | 0 |
 | data.tables | owner-write | owner-write | 1 | 0 | 0 |

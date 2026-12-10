@@ -22,8 +22,14 @@ func isQueryWriteKind(kind string) bool {
 }
 
 // queryCRUD 是一个查询文件的列级反向索引。
+type queryCRUDTable struct {
+	Table    string
+	Archives []string
+	Caches   []string
+}
+
 type queryCRUD struct {
-	Tables []string
+	Tables []queryCRUDTable
 	Kinds  map[string]map[string][]string // kind → "table.column" → 查询名
 }
 
@@ -35,7 +41,22 @@ func parseQueryCRUD(doc map[string]any) *queryCRUD {
 	if !ok {
 		return nil
 	}
-	crud := &queryCRUD{Tables: stringList(m["tables"]), Kinds: map[string]map[string][]string{}}
+	crud := &queryCRUD{Kinds: map[string]map[string][]string{}}
+	for _, raw := range asList(m["tables"]) {
+		om, ok := asMap(raw)
+		if !ok {
+			continue
+		}
+		table, _ := om["table"].(string)
+		if table == "" {
+			continue
+		}
+		crud.Tables = append(crud.Tables, queryCRUDTable{
+			Table:    table,
+			Archives: stringList(om["archives"]),
+			Caches:   stringList(om["caches"]),
+		})
+	}
 	for _, kind := range queryCRUDKinds {
 		entries := map[string][]string{}
 		raw, _ := asMap(m[kind])
@@ -93,8 +114,29 @@ func addKindColumn(set queryKindColumns, query, table, kind, column string) {
 	set[query][table][kind][column] = true
 }
 
-// checkQueryCRUD 对每个查询文件校验 crud 与 queries[].tables 的互逆关系。
+// checkQueryCRUD 对每个查询文件校验 crud 与 queries[].tables 的互逆关系，
+// 并保证一张物理表只属于一个查询文件。
 func (c *Checker) checkQueryCRUD() {
+	owners := map[string]string{}
+	for _, qd := range c.queryDocs {
+		if qd.crud == nil {
+			continue
+		}
+		for _, table := range qd.crud.Tables {
+			tableID := c.resolveTableID(table.Table)
+			if tableID == c.baseID {
+				continue
+			}
+			if _, ok := c.tableColumns[tableID]; !ok {
+				continue
+			}
+			if prev, ok := owners[tableID]; ok && prev != qd.rel {
+				c.rulef("query-crud-scope", "%s: table %s is already declared by %s; a table can belong to only one query file", qd.rel, tableID, prev)
+				continue
+			}
+			owners[tableID] = qd.rel
+		}
+	}
 	for _, qd := range c.queryDocs {
 		c.checkQueryCRUDDoc(qd)
 	}
@@ -125,14 +167,15 @@ func (c *Checker) checkQueryCRUDDoc(qd queryDoc) {
 
 	// crud.tables：全路径、去重、存在；短名必须能唯一解析。
 	crudTable := map[string]string{} // 短名 → 规范表 ID
-	for _, raw := range qd.crud.Tables {
-		tableID := c.resolveTableID(raw)
+	tableByShort := map[string]queryCRUDTable{}
+	for _, table := range qd.crud.Tables {
+		tableID := c.resolveTableID(table.Table)
 		if tableID == c.baseID {
 			c.rulef("query-crud-scope", "%s: crud.tables references data.tables.base", where)
 			continue
 		}
 		if _, ok := c.tableColumns[tableID]; !ok {
-			c.rulef("query-crud-scope", "%s: crud.tables target %s not found", where, raw)
+			c.rulef("query-crud-scope", "%s: crud.tables table %s not found", where, table.Table)
 			continue
 		}
 		name := tableShortName(tableID)
@@ -141,6 +184,11 @@ func (c *Checker) checkQueryCRUDDoc(qd queryDoc) {
 			continue
 		}
 		crudTable[name] = tableID
+		tableByShort[name] = table
+	}
+	// tables[].archives/caches 与 storage 的 archive_of/cache_of 双向对账。
+	for _, name := range sortedKeysOf(crudTable) {
+		c.checkCRUDStorage(where, name, crudTable[name], tableByShort[name])
 	}
 
 	// crud 键：表名必须解析到 crud.tables，列必须属于该表，查询名必须存在。
@@ -153,7 +201,7 @@ func (c *Checker) checkQueryCRUDDoc(qd queryDoc) {
 			}
 			tableID, ok := crudTable[tableName]
 			if !ok {
-				c.rulef("query-crud-scope", "%s: crud.%s key %s does not resolve to any crud.tables entry", where, kind, key)
+				c.rulef("query-crud-scope", "%s: crud.%s key %s does not resolve to any crud.tables table", where, kind, key)
 				continue
 			}
 			if _, ok := c.tableColumns[tableID][column]; !ok {
@@ -232,6 +280,62 @@ func (c *Checker) checkQueryCRUDDoc(qd queryDoc) {
 		}
 	}
 	c.compareQueryKinds(where, expected, actual)
+}
+
+// checkCRUDStorage 双向校验 crud.tables 的 archives/caches 与 storage 的 archive_of/cache_of：
+// 声明的每一项必须指向本表的存储副本，storage 中属于本表的每一项也必须被声明。
+func (c *Checker) checkCRUDStorage(where, name, tableID string, table queryCRUDTable) {
+	gotArchives := map[string]bool{}
+	for _, ref := range table.Archives {
+		gotArchives[ref] = true
+	}
+	wantArchives := map[string]bool{}
+	for ref, entry := range c.archiveEntries {
+		if c.resolveTableID(entry.source) == tableID {
+			wantArchives[ref] = true
+		}
+	}
+	for _, ref := range sortedKeys(gotArchives) {
+		entry, ok := c.archiveEntries[ref]
+		if !ok {
+			c.rulef("query-crud-storage", "%s: crud.tables %s archives %s is not declared in storage.tables", where, name, ref)
+			continue
+		}
+		if c.resolveTableID(entry.source) != tableID {
+			c.rulef("query-crud-storage", "%s: crud.tables %s archives %s has archive_of %s", where, name, ref, entry.source)
+		}
+	}
+	for _, ref := range sortedKeys(wantArchives) {
+		if !gotArchives[ref] {
+			c.rulef("query-crud-storage", "%s: crud.tables %s archives must include %s", where, name, ref)
+		}
+	}
+
+	gotCaches := map[string]bool{}
+	for _, ref := range table.Caches {
+		gotCaches[ref] = true
+	}
+	wantCaches := map[string]bool{}
+	for ref, entry := range c.cacheEntries {
+		if entry.table == tableID {
+			wantCaches[ref] = true
+		}
+	}
+	for _, ref := range sortedKeys(gotCaches) {
+		entry, ok := c.cacheEntries[ref]
+		if !ok {
+			c.rulef("query-crud-storage", "%s: crud.tables %s caches %s is not declared in storage.caches", where, name, ref)
+			continue
+		}
+		if entry.table != tableID {
+			c.rulef("query-crud-storage", "%s: crud.tables %s caches %s has cache_of %s", where, name, ref, entry.table)
+		}
+	}
+	for _, ref := range sortedKeys(wantCaches) {
+		if !gotCaches[ref] {
+			c.rulef("query-crud-storage", "%s: crud.tables %s caches must include %s", where, name, ref)
+		}
+	}
 }
 
 // isQueryKind 判断 kind 是否属于 crud 的四种操作；非法值由 schema.enum 报出。

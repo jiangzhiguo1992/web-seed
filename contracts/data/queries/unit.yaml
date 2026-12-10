@@ -13,7 +13,7 @@ do_not:
 
 crud:
   tables:
-    - data.storage.tables.postgres.unit
+    - { table: data.storage.tables.postgres.unit, archives: [ ], caches: [ ] }
   create:
     unit.id: [ ]
     unit.status: [ ]

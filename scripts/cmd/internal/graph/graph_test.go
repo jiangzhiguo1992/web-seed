@@ -109,8 +109,12 @@ model:
 	writeFixture(t, root, "contracts/data/queries/q.yaml", `id: data.queries.q
 crud:
   tables:
-    - data.tables.a
-    - data.tables.b
+    - table: data.tables.a
+      archives: [ ]
+      caches: [ ]
+    - table: data.tables.b
+      archives: [ ]
+      caches: [ ]
 queries:
   - id: get_a
     returns:
@@ -133,7 +137,7 @@ services:
   - id: get
     steps:
       - id: load
-        kind: logic
+        kind: query
         query: data.queries.q.queries.get_a
         validations: [ data.entities.e1.validation.v ]
 `)
@@ -184,6 +188,70 @@ func TestCompute(t *testing.T) {
 	}
 }
 
+func TestComputeEntityQueriesFollowTables(t *testing.T) {
+	root := fixtureRoot(t)
+	path := filepath.Join(root, "contracts/data/queries/q.yaml")
+	src, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src = []byte(strings.Replace(string(src), "  - id: get_b", `  - id: write_a
+    tables:
+      - { table: data.tables.a, kind: create, columns: [ code ] }
+    returns:
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
+    used_by: []
+  - id: get_b`, 1))
+	if err := os.WriteFile(path, src, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	snap, err := Compute(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := snap.Entities["data.entities.e1"].Queries
+	found := false
+	for _, qid := range got {
+		if qid == "data.queries.q.queries.write_a" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("entity queries must follow query tables, got %v", got)
+	}
+}
+
+func TestQueryCRUDTableDerivesStorage(t *testing.T) {
+	root := fixtureRoot(t)
+	writeFixture(t, root, "contracts/data/storage.yaml", `id: data.storage
+tables:
+  postgres:
+    a: { table: data.tables.a, description: "a" }
+    a_archive: { archive_of: data.tables.a, description: "a archive", promotable: false, age_by: created_at, after_unit: days, after: 30 }
+caches:
+  redis:
+    web-seed-a: { key: [ data.tables.a.columns.id ], cache_of: data.tables.a, retention: true, unit: days, cache_ttl: 1 }
+`)
+	snap, err := Compute(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	crud := snap.QueryCRUD["contracts/data/queries/q.yaml"]
+	if crud == nil || len(crud.Tables) != 2 {
+		t.Fatalf("crud tables = %#v", crud)
+	}
+	if got := crud.Tables[0].Archives; len(got) != 1 || got[0] != "data.storage.tables.postgres.a_archive" {
+		t.Fatalf("table a archives = %v", got)
+	}
+	if got := crud.Tables[0].Caches; len(got) != 1 || got[0] != "data.storage.caches.redis.web-seed-a" {
+		t.Fatalf("table a caches = %v", got)
+	}
+	if len(crud.Tables[1].Archives) != 0 || len(crud.Tables[1].Caches) != 0 {
+		t.Fatalf("table b must have no storage refs: %#v", crud.Tables[1])
+	}
+}
+
 func TestComputeUsesTargets(t *testing.T) {
 	root := t.TempDir()
 	writeTargets(t, root, "custom/tables", "custom/entities", "custom/queries")
@@ -203,7 +271,9 @@ model:
 	writeFixture(t, root, "custom/queries/q.yaml", `id: data.queries.q
 crud:
   tables:
-    - data.tables.a
+    - table: data.tables.a
+      archives: [ ]
+      caches: [ ]
 queries:
   - id: get_a
     returns:
@@ -344,7 +414,7 @@ columns:
 	if err != nil {
 		t.Fatal(err)
 	}
-	qsrc = []byte(strings.Replace(string(qsrc), "    - data.tables.b\nqueries:", "    - data.tables.b\n    - data.tables.c\nqueries:", 1))
+	qsrc = []byte(strings.Replace(string(qsrc), "    - table: data.tables.b\n      archives: [ ]\n      caches: [ ]\nqueries:", "    - table: data.tables.b\n      archives: [ ]\n      caches: [ ]\n    - table: data.tables.c\n      archives: [ ]\n      caches: [ ]\nqueries:", 1))
 	if err := os.WriteFile(path, qsrc, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -361,7 +431,7 @@ columns:
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"crud:\n  tables:\n    - data.tables.a\n    - data.tables.b\n    - data.tables.c\n",
+		"crud:\n  tables:\n    - { table: data.tables.a, archives: [ ], caches: [ ] }\n    - { table: data.tables.b, archives: [ ], caches: [ ] }\n    - { table: data.tables.c, archives: [ ], caches: [ ] }\n",
 		"  read:\n    a.id: [ ]\n    a.code: [ get_a ]\n    b.id: [ ]\n    b.account_id: [ get_b ]\n    c.id: [ ]\n",
 		"  create:\n    a.id: [ ]\n    a.code: [ ]\n    b.id: [ ]\n    b.account_id: [ ]\n    c.id: [ ]\n",
 		"  update:\n    a.id: [ ]\n    a.code: [ ]\n    b.id: [ ]\n    b.account_id: [ ]\n    c.id: [ ]\n",
@@ -393,13 +463,13 @@ columns:
 }
 
 func TestQueryCRUDRejectsTableOutsideScope(t *testing.T) {
-	_, err := buildQueryCRUD("q.yaml", []string{"data.tables.a"}, []queryCRUDQuery{{
+	_, err := buildQueryCRUD("q.yaml", []QueryCRUDTable{{Table: "data.tables.a"}}, []queryCRUDQuery{{
 		Name: "q",
 		Refs: []QueryTableRef{{Table: "data.tables.b", Kind: "read", Columns: []string{"id"}}},
 	}}, map[string][]string{
 		"data.tables.a": {"id"},
 		"data.tables.b": {"id"},
-	}, nil)
+	}, nil, nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "not listed in crud.tables") {
 		t.Fatalf("table outside hand-written scope not rejected: %v", err)
 	}

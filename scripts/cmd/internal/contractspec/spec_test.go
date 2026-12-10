@@ -262,6 +262,12 @@ func TestSharedTypesConcreteTypes(t *testing.T) {
 	if _, err := LoadSharedTypes(filepath.Join(root, "contracts/_meta")); err == nil || !strings.Contains(err.Error(), `invalid pg type "bogus"`) {
 		t.Fatalf("invalid pg type: %v", err)
 	}
+
+	body = strings.Replace(string(shared), `      pattern: { type: _types.basics.string, required: false, description: "写入前校验正则" }`, "      pattern: { type: _types.basics.string, required: false, description: \"写入前校验正则\" }\n      default: { type: _types.basics.any, required: false, description: \"x\" }", 1)
+	writeMeta(t, root, "_types.yaml", body)
+	if _, err := LoadSharedTypes(filepath.Join(root, "contracts/_meta")); err == nil || !strings.Contains(err.Error(), "must not redeclare shared param default") {
+		t.Fatalf("redeclared default accepted: %v", err)
+	}
 }
 
 func TestLoadCustomTypesRequiresConcreteType(t *testing.T) {
@@ -275,8 +281,8 @@ func TestLoadCustomTypesRequiresConcreteType(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := shared.Commons.BasicsParams["default"]; !ok {
-		t.Fatal("commons.basics_params.default is not declared")
+	if fam, ok := shared.TypeFamilies["any"]; !ok || len(fam.Params) != 0 || len(fam.Types) != 0 {
+		t.Fatalf("basics.any must be a plain unconstrained family: %#v", fam)
 	}
 
 	write := func(body string) error {
@@ -287,7 +293,7 @@ func TestLoadCustomTypesRequiresConcreteType(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, "types.yaml"), []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		_, err := LoadCustomTypes(root, "data", "types.yaml", shared.TypeFamilies, shared.Commons.BasicsParams)
+		_, err := LoadCustomTypes(root, "data", "types.yaml", shared.TypeFamilies)
 		return err
 	}
 

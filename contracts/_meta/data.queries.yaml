@@ -48,15 +48,18 @@ fields:
   - name: crud
     type: _types.structures.object
     required: true
-    description: "列级 CRUD 反向索引；tables 是手写范围，四个 kind 是生成字段"
+    description: "列级 CRUD 反向索引；tables 是手写范围，四个 kind 与 tables[].archives/caches 是生成字段"
     fields:
       - name: tables
-        type: _types.structures.list<_types.basics.string>
+        type: _types.structures.list<_types.structures.object>
         required: true
         min_items: 1
-        unique: true
-        pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$'
+        unique_key: table
         description: "手写：本查询集允许操作的表；全路径 ID；queries[].tables 必须全部落在其中，可预留尚未使用的表"
+        item_fields:
+          - { name: table, type: _types.basics.string, required: true, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "表 ID" }
+          - { name: archives, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^data\.storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "该表的全部归档（archive_of 指向本表）；由 gen-graph 写入" }
+          - { name: caches, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^data\.storage\.caches\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_:-]*$', description: "该表的全部逻辑缓存（cache_of 指向本表）；由 gen-graph 写入" }
       - name: create
         type: _types.structures.map<_types.structures.list<_types.basics.string>>
         required: true
@@ -165,7 +168,7 @@ fields:
         item_fields:
           - { name: index, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.indexes\.(pk|(idx|uq)_[a-z][a-z0-9_]*)$', description: "索引 ID：data.tables.<t>.pk 或 indexes[].id" }
           - { name: columns, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "查询使用的索引列" }
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*$', generated: true, write: forbidden, description: "引用本查询的 service step；至少一个，由 gen-graph 写入" }
+      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*$', generated: true, write: forbidden, description: "引用本查询的 kind=query service step；至少一个，由 gen-graph 写入" }
 
 rules:
   - { id: query-key-order, text: "查询契约字段顺序必须与 _meta/data.queries.yaml 的 fields 顺序一致；嵌套对象同序", implemented_by: [ query-key-order ] }
@@ -174,7 +177,8 @@ rules:
   - { id: query-table-shape, text: "tables 非空、每张表必须存在、不得指向 data.tables.base；第一项的表为主表；同一表可按 kind 重复", implemented_by: [ query-table-shape ] }
   - { id: query-table-kind, text: "tables[].kind 是 create/delete/update/read，同一 (table, kind) 只能出现一次；columns 非空、去重、必须属于该表；对每个查询，(table, kind, column) 三元组必须与 crud 四个映射中的归属双向完全一致，不得偏移或遗漏", implemented_by: [ query-table-kind ] }
   - { id: query-table-derived, text: "tables[].columns 必须包含可机械派生的列：read 包含同表（存在 read 项且不存在 create 项时）的 index_ref[].columns（create 的索引可能是 ON CONFLICT 冲突目标）、kind=columns 的返回列、entity 返回的实体表全部列；只读查询的 read 还包含 params[].column；create 包含 params[].column。update/delete 的语义列（updated_at/deleted_at/谓词/非参数写入）必须手写，不在派生范围", implemented_by: [ query-table-derived ] }
-  - { id: query-crud-scope, text: "crud.tables 是手写范围：全路径表 ID、去重；queries[].tables 的每张表必须落在其中（允许预留未使用的表）；crud 键的 <table> 必须唯一解析到 crud.tables，<column> 必须属于该表；值中的查询名必须存在且属于本文件", implemented_by: [ query-crud-scope ] }
+  - { id: query-crud-scope, text: "crud.tables 是手写范围：tables[].table 是全路径表 ID、去重、存在且不得指向 data.tables.base；每张物理表最多被一个查询文件的 crud.tables 声明；queries[].tables 的每张表必须落在其中（允许预留未使用的表）；crud 键的 <table> 必须唯一解析到 tables[].table，<column> 必须属于该表；值中的查询名必须存在且属于本文件", implemented_by: [ query-crud-scope ] }
+  - { id: query-crud-storage, text: "crud.tables[].archives/caches 由 gen-graph 写入，禁止手改；archives 必须等于 storage.tables 中 archive_of 指向本表的归档集合，caches 必须等于 storage.caches 中 cache_of 指向本表的缓存集合；每项必须存在且反向指向本表", implemented_by: [ query-crud-storage ] }
   - { id: query-crud-coverage, text: "crud 的四个 kind 映射中，每个映射都必须覆盖 crud.tables 中每张表（含预留表）的全部列（空列表表示该 kind 没有查询操作该列）；本文件每个查询必须至少出现在一个映射中", implemented_by: [ query-crud-coverage ] }
   - { id: query-params, text: "params 第一项必须是 ctx context.Context，ctx 不得绑定 column/expr/default/nullable 且不得声明 fields；params 的 id 不得重复；未绑定 column 时 type 必须是 _types.basics.*、_types.customs.* 或 data.enums.*；column/expr 互斥且 expr 非空；default 只在 nullable:true 时允许；type 为 _types.structures.object/_types.structures.list<_types.structures.object> 时必须声明非空 fields（name/type/required/nullable），且 fields[].type 必须是标量（_types.basics.* / _types.customs.* / data.enums.*），容器类型用新的对象参数表达；其他类型禁止 fields；checker 校验可判定的标量 default 类型/数组外层，枚举值与数组元素交给生成器", implemented_by: [ query-params ] }
   - { id: query-param-column, text: "params[].column 必须属于查询的 tables；param.type 的类型族必须与列类型族兼容（数组参数校验元素类型；data.enums.* 按 integer 列校验；integer 参数的位宽（类型 variant）必须等于列的位宽，_types.customs.id=64）；ctx 不参与列绑定", implemented_by: [ query-param-column ] }
@@ -190,5 +194,5 @@ rules:
   - { id: query-cache-write, text: "写查询必须列出每个被写表的全部逻辑缓存（写同步项不要求键出现在 params/index_ref）", implemented_by: [ query-cache-write ] }
   - { id: query-archive-ref, text: "query.archive 每项是 {archive, promotable, age_by}：archive 必须是 storage 已声明的归档（data.storage.tables.<engine>.<archive key>），源表在 query.tables 中；promotable 必须与 storage 条目一致；promotable:true 时 age_by 必填且与 storage 一致，false 时禁止 age_by", implemented_by: [ query-archive-ref ] }
   - { id: query-archive-used-by, text: "每个 storage promotable:true 的归档必须至少被一个 archive.promotable:true 的查询引用（回迁入口）；promotable:false 的归档不要求回迁入口", implemented_by: [ query-archive-used-by ] }
-  - { id: query-used-by, text: "query.used_by 必须等于 service steps 中引用本 query 的 step 集合，由 gen-graph 写入，禁止手改", implemented_by: [ query-used-by ] }
+  - { id: query-used-by, text: "query.used_by 必须等于 kind=query 的 service step 中引用本 query 的 step 集合，由 gen-graph 写入，禁止手改", implemented_by: [ query-used-by ] }
   - { id: query-do-not-specific, text: "do_not 每条必须含本查询集标识、owner_module 或任一 query 名；通用规则放组 README，禁止复制", implemented_by: [ query-do-not-specific ] }

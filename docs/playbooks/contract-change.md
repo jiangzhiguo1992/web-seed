@@ -19,7 +19,7 @@ targets: [opencode, claude, cursor]
 2. **一个 PR 内闭环**：契约 + 生成物 + 实现 + 测试。禁止"先合契约、实现下个 PR 补"。
 3. **单次最多改 5 个契约文件**。超过说明任务粒度太大，先拆任务。
 4. **写/改前读 `contracts/_meta/README.md` + `_meta/<type>.yaml`**，不要凭字段名猜语义。
-5. **派生项目升级生成字段**：`platform.errors.<module>.<CODE>.used_by` 等 `generated: true` 字段（`{ id, count }` 列表）是 `required`；旧派生项目若缺少，先运行 `make migrate-generated` 补齐空值字段，再运行 `make gen-graph`。不要先跑 `make gen`，它的 `contract-check` 前置会直接失败。
+5. **派生项目升级生成字段**：`platform.errors.<module>.<CODE>.used_by` 等 `generated: true` 字段（`{ id, count }` 列表）是 `required`；旧派生项目若缺少，先运行 `make migrate-generated` 补齐空值字段（同时把旧的 `queries[].crud.tables` 字符串列表迁移为对象列表），再运行 `make gen-graph`。不要先跑 `make gen`，它的 `contract-check` 前置会直接失败。
 
 ---
 
@@ -98,7 +98,9 @@ make contract-new type=feature.pages name=note_list summary="备注列表页" pr
 
 `column_type` 可选；指定后第一列使用该类型族（生成 `_types.basics.<name>`），并自动带出该族的 required/default 扩展字段（例如 `decimal` 带 `precision` / `scale`）。
 
-生成后替换所有 `<...>` 占位符以及 `TODO`/`FIXME`（`contract-check` 对所有 stability 都检查）；**新表还必须同步在 `contracts/data/storage.yaml` 的 `tables.<engine>` 列表下登记条目**（普通条目 `description` 由 `make gen-graph` 写为表 `summary`；归档条目手写 `description` 说明归档用途；`retention` 按需写在条目内；归档另写 `archive_of` 条目（key 是归档表名，不写 `table`）并声明 `promotable`，不建表契约；`promotable:true` 的归档必须被某个 `archive.promotable:true` 的查询引用并写 `on_conflict`，查询侧的 `age_by` 必须与 storage 一致；只读穿透写 `archive.promotable:false` 且不写 `age_by`），否则 `contract-check` 会报 `[storage-registry]`；`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `queries[].crud.{create,delete,update,read}` / `constraints[].used_by` / `validation[].used_by`（service step 级） 由 `make gen-graph` 维护，不要手改，由 checker 双向校验。约束/校验的消费方分别写在 query `constraints` 与 service step `validations`；没有消费方的约束/校验会在写回后报 `schema.generated-range`，必须补业务或删除。字段规范：`contracts/_meta/data.tables.yaml`；storage 条目：`contracts/_meta/data.storage.yaml`；类型族：`contracts/_meta/_types.yaml`；项目自定义类型：`contracts/data/types.yaml`。
+生成后替换所有 `<...>` 占位符以及 `TODO`/`FIXME`（`contract-check` 对所有 stability 都检查）；**新表还必须同步在 `contracts/data/storage.yaml` 的 `tables.<engine>` 列表下登记条目**（普通条目 `description` 由 `make gen-graph` 写为表 `summary`；归档条目手写 `description` 说明归档用途；`retention` 按需写在条目内；归档另写 `archive_of` 条目（key 是归档表名，不写 `table`）并声明 `promotable`，不建表契约；`promotable:true` 的归档必须被某个 `archive.promotable:true` 的查询引用并写 `on_conflict`，查询侧的 `age_by` 必须与 storage 一致；只读穿透写 `archive.promotable:false` 且不写 `age_by`），否则 `contract-check` 会报 `[storage-registry]`；`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `queries[].crud.tables[].archives/caches` / `queries[].crud.{create,delete,update,read}` / `constraints[].used_by` / `validation[].used_by`（service step 级） 由 `make gen-graph` 维护，不要手改，由 checker 双向校验。约束/校验的消费方分别写在 query `constraints` 与 service step `validations`；没有消费方的约束/校验会在写回后报 `schema.generated-range`，必须补业务或删除。字段规范：`contracts/_meta/data.tables.yaml`；storage 条目：`contracts/_meta/data.storage.yaml`；类型族：`contracts/_meta/_types.yaml`；项目自定义类型：`contracts/data/types.yaml`。
+
+新增查询时，一张物理表只能属于一个查询文件：`make contract-new type=data.queries` 会拒绝已归属其他文件的表；应在现有 `data.queries.<file>.yaml` 的 `queries` 列表中追加查询项，并同步补 service step 引用。
 
 ### 3.2 校验
 

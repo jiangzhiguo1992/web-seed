@@ -213,9 +213,19 @@ func TestRenderQuery(t *testing.T) {
 	if crudDoc == nil {
 		t.Fatalf("crud not scaffolded: %#v", doc)
 	}
-	crudTables, _ := crudDoc["tables"].([]any)
-	if len(crudTables) != 1 || crudTables[0] != "data.tables.account" {
+	crudObjs, _ := crudDoc["tables"].([]any)
+	if len(crudObjs) != 1 {
 		t.Fatalf("crud.tables not scaffolded: %#v", crudDoc["tables"])
+	}
+	firstObj, _ := crudObjs[0].(map[string]any)
+	if firstObj["table"] != "data.tables.account" {
+		t.Fatalf("crud.tables table not scaffolded: %#v", firstObj)
+	}
+	if archives, ok := firstObj["archives"].([]any); !ok || len(archives) != 0 {
+		t.Fatalf("crud.tables archives must be empty at scaffold time: %#v", firstObj)
+	}
+	if caches, ok := firstObj["caches"].([]any); !ok || len(caches) != 0 {
+		t.Fatalf("crud.tables caches must be empty at scaffold time: %#v", firstObj)
 	}
 	for _, kind := range []string{"create", "delete", "update"} {
 		m, ok := crudDoc[kind].(map[string]any)

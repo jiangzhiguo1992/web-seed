@@ -222,13 +222,12 @@ func (c *Checker) checkTypeVocabulary() {
 		c.rulef("schema.type-vocabulary", "load _types.yaml: %v", err)
 		return
 	}
-	custom, err := contractspec.LoadCustomTypes(c.root, shared.Targets.Dir, shared.Targets.Glob, shared.TypeFamilies, shared.Commons.BasicsParams)
+	custom, err := contractspec.LoadCustomTypes(c.root, shared.Targets.Dir, shared.Targets.Glob, shared.TypeFamilies)
 	if err != nil {
 		c.rulef("schema.type-vocabulary", "load _types.customs: %v", err)
 		return
 	}
 	c.valueTypes = ValueTypes{
-		BasicsParams: shared.Commons.BasicsParams,
 		TypeFamilies: shared.TypeFamilies,
 		Structures:   shared.Structures,
 		Schemas:      shared.Schemas,

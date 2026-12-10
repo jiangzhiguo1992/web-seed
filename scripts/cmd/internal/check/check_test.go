@@ -1598,6 +1598,33 @@ table:
 	}
 }
 
+func TestTableQueriesSingleFile(t *testing.T) {
+	root := t.TempDir()
+	p := filepath.Join(root, "contracts/data/tables/x.yaml")
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte(`id: data.tables.x
+table:
+  entities: [ data.entities.e ]
+  queries: [ data.queries.q.queries.get_x, data.queries.r.queries.read_x ]
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := &Checker{
+		root:     root,
+		entities: map[string]*entityInfo{"data.entities.e": {ID: "data.entities.e", Tables: []string{"data.tables.x"}}},
+		queries: map[string]*queryInfo{
+			"data.queries.q.queries.get_x":  {ID: "data.queries.q.queries.get_x", File: "contracts/data/queries/q.yaml", Targets: []string{"data.tables.x"}},
+			"data.queries.r.queries.read_x": {ID: "data.queries.r.queries.read_x", File: "contracts/data/queries/r.yaml", Targets: []string{"data.tables.x"}},
+		},
+	}
+	c.checkUsedBy(map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"})
+	if got := entityErrs(c); !strings.Contains(got, "[table-queries-single-file]") || !strings.Contains(got, "spans multiple query files") {
+		t.Fatalf("cross-file table.queries not reported: %v", c.errs)
+	}
+}
+
 func TestUsedByEntitiesAndQueries(t *testing.T) {
 	root := t.TempDir()
 	write := func(rel, body string) {

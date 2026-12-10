@@ -102,6 +102,13 @@ func main() {
 		if err != nil {
 			fail(err)
 		}
+		owner, err := queryFileOwningTable(abs, tableID)
+		if err != nil {
+			fail(err)
+		}
+		if owner != "" {
+			fail(fmt.Errorf("table %s is already declared by %s; add the query to that file instead of creating a second query set", tableID, owner))
+		}
 		b, err := contractspec.RenderQuery(schema, *name, *module, tableID, *summary, columns)
 		if err != nil {
 			fail(err)
@@ -199,6 +206,49 @@ func writeOut(out string, b []byte, next string) {
 func loadTableSchema(root string) (*contractspec.Schema, error) {
 	schema, _, err := contractspec.LoadSchemaByType(root, "data.tables")
 	return schema, err
+}
+
+// queryFileOwningTable 返回已经声明该表的查询文件；一张物理表只能属于一个查询集。
+func queryFileOwningTable(root, tableID string) (string, error) {
+	short := tableID
+	if i := strings.LastIndexByte(short, '.'); i >= 0 {
+		short = short[i+1:]
+	}
+	files, err := filepath.Glob(filepath.Join(root, "contracts/data/queries/*.yaml"))
+	if err != nil {
+		return "", err
+	}
+	sort.Strings(files)
+	for _, file := range files {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			return "", err
+		}
+		var doc struct {
+			Crud struct {
+				Tables []struct {
+					Table string `yaml:"table"`
+				} `yaml:"tables"`
+			} `yaml:"crud"`
+		}
+		if err := yaml.Unmarshal(b, &doc); err != nil {
+			return "", fmt.Errorf("%s: %w", file, err)
+		}
+		for _, table := range doc.Crud.Tables {
+			ref := table.Table
+			if i := strings.LastIndexByte(ref, '.'); i >= 0 {
+				ref = ref[i+1:]
+			}
+			if ref == short {
+				rel, err := filepath.Rel(root, file)
+				if err != nil {
+					return "", err
+				}
+				return rel, nil
+			}
+		}
+	}
+	return "", nil
 }
 
 // loadTableContract 按 data.tables.targets 校验目标表契约存在，并返回

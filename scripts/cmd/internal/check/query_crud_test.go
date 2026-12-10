@@ -35,7 +35,7 @@ func crudChecker(crud *queryCRUD, refs []queryTableRef) *Checker {
 // testCRUD 返回完整的列映射：每个 kind 都显式声明 x.id / x.name。
 func testCRUD() *queryCRUD {
 	return &queryCRUD{
-		Tables: []string{"data.tables.x"},
+		Tables: []queryCRUDTable{{Table: "data.tables.x"}},
 		Kinds: map[string]map[string][]string{
 			"create": {"x.id": {"q1"}, "x.name": {"q1"}},
 			"delete": {"x.id": {}, "x.name": {}},
@@ -105,13 +105,67 @@ func TestQueryCRUDScope(t *testing.T) {
 	c := crudChecker(crud, []queryTableRef{{Table: "data.tables.x", Kind: "create", Columns: []string{"id", "name"}}})
 	c.checkQueryCRUD()
 	got := entityErrs(c)
-	for _, want := range []string{"does not resolve to any crud.tables entry", "column missing not found", "unknown query ghost"} {
+	for _, want := range []string{"does not resolve to any crud.tables table", "column missing not found", "unknown query ghost"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("scope error %q missing from: %v", want, c.errs)
 		}
 	}
 	if !strings.Contains(got, "[query-crud-scope]") {
 		t.Fatalf("scope rule id missing: %v", c.errs)
+	}
+}
+
+func TestQueryCRUDStorageMirror(t *testing.T) {
+	crud := testCRUD()
+	crud.Tables = []queryCRUDTable{{
+		Table:    "data.tables.x",
+		Archives: []string{"data.storage.tables.postgres.x_archive"},
+		Caches:   []string{"data.storage.caches.redis.web-seed-x"},
+	}}
+	c := crudChecker(crud, []queryTableRef{
+		{Table: "data.tables.x", Kind: "create", Columns: []string{"id", "name"}},
+		{Table: "data.tables.x", Kind: "read", Columns: []string{"id"}},
+	})
+	c.archiveEntries = map[string]storageArchiveEntry{
+		"data.storage.tables.postgres.x_archive": {ref: "data.storage.tables.postgres.x_archive", source: "data.tables.x"},
+	}
+	c.cacheEntries = map[string]storageCacheEntry{
+		"data.storage.caches.redis.web-seed-x": {ref: "data.storage.caches.redis.web-seed-x", table: "data.tables.x"},
+	}
+	c.checkQueryCRUD()
+	if len(c.errs) != 0 {
+		t.Fatalf("valid crud storage mirror reported: %v", c.errs)
+	}
+
+	// storage 多出一条归档：crud.tables 必须列出。
+	c.errs = nil
+	c.archiveEntries["data.storage.tables.postgres.x_extra"] = storageArchiveEntry{ref: "data.storage.tables.postgres.x_extra", source: "data.tables.x"}
+	c.checkQueryCRUD()
+	if got := entityErrs(c); !strings.Contains(got, "archives must include data.storage.tables.postgres.x_extra") || !strings.Contains(got, "[query-crud-storage]") {
+		t.Fatalf("missing archive not reported: %v", c.errs)
+	}
+
+	// 归档反向不指向本表：必须报错。
+	c.errs = nil
+	delete(c.archiveEntries, "data.storage.tables.postgres.x_extra")
+	c.cacheEntries["data.storage.caches.redis.web-seed-x"] = storageCacheEntry{ref: "data.storage.caches.redis.web-seed-x", table: "data.tables.y"}
+	c.checkQueryCRUD()
+	if got := entityErrs(c); !strings.Contains(got, "caches data.storage.caches.redis.web-seed-x has cache_of data.tables.y") || !strings.Contains(got, "[query-crud-storage]") {
+		t.Fatalf("wrong cache_of not reported: %v", c.errs)
+	}
+}
+
+func TestQueryCRUDTableOwnedByOneFile(t *testing.T) {
+	c := crudChecker(testCRUD(), nil)
+	c.tableColumns["data.tables.y"] = map[string]columnMeta{"id": {typ: "integer", primaryKey: true}}
+	c.queryDocs = append(c.queryDocs, queryDoc{
+		rel:  "contracts/data/queries/y.yaml",
+		doc:  map[string]any{"queries": []any{}},
+		crud: &queryCRUD{Tables: []queryCRUDTable{{Table: "data.tables.x"}}, Kinds: map[string]map[string][]string{}},
+	})
+	c.checkQueryCRUD()
+	if got := entityErrs(c); !strings.Contains(got, "table data.tables.x is already declared by contracts/data/queries/x.yaml") || !strings.Contains(got, "[query-crud-scope]") {
+		t.Fatalf("table owned by two query files not reported: %v", c.errs)
 	}
 }
 
@@ -286,7 +340,7 @@ func TestQueryTableDerivedCreateReadConflictIndex(t *testing.T) {
 
 func TestQueryCRUDStorageTableIDs(t *testing.T) {
 	crud := testCRUD()
-	crud.Tables = []string{"data.storage.tables.postgres.x"}
+	crud.Tables[0] = queryCRUDTable{Table: "data.storage.tables.postgres.x"}
 	c := crudChecker(crud, []queryTableRef{
 		{Table: "data.storage.tables.postgres.x", Kind: "create", Columns: []string{"id", "name"}},
 		{Table: "data.storage.tables.postgres.x", Kind: "read", Columns: []string{"id"}},
@@ -300,20 +354,20 @@ func TestQueryCRUDStorageTableIDs(t *testing.T) {
 
 func TestQueryCRUDUnknownTable(t *testing.T) {
 	crud := testCRUD()
-	crud.Tables = append(crud.Tables, "data.tables.missing")
+	crud.Tables = append(crud.Tables, queryCRUDTable{Table: "data.tables.missing"})
 	c := crudChecker(crud, []queryTableRef{
 		{Table: "data.tables.x", Kind: "create", Columns: []string{"id", "name"}},
 		{Table: "data.tables.x", Kind: "read", Columns: []string{"id"}},
 	})
 	c.checkQueryCRUD()
-	if got := entityErrs(c); !strings.Contains(got, "crud.tables target data.tables.missing not found") || !strings.Contains(got, "[query-crud-scope]") {
+	if got := entityErrs(c); !strings.Contains(got, "crud.tables table data.tables.missing not found") || !strings.Contains(got, "[query-crud-scope]") {
 		t.Fatalf("unknown crud table not reported: %v", c.errs)
 	}
 }
 
 func TestQueryCRUDDuplicateTableName(t *testing.T) {
 	crud := testCRUD()
-	crud.Tables = []string{"data.tables.x", "data.storage.tables.postgres.x"}
+	crud.Tables = []queryCRUDTable{{Table: "data.tables.x"}, {Table: "data.storage.tables.postgres.x"}}
 	c := crudChecker(crud, []queryTableRef{
 		{Table: "data.tables.x", Kind: "create", Columns: []string{"id", "name"}},
 		{Table: "data.tables.x", Kind: "read", Columns: []string{"id"}},
@@ -349,7 +403,7 @@ func TestQueryCRUDTableScope(t *testing.T) {
 
 func TestQueryCRUDReservedTable(t *testing.T) {
 	crud := testCRUD()
-	crud.Tables = []string{"data.tables.x", "data.tables.y"}
+	crud.Tables = append(crud.Tables, queryCRUDTable{Table: "data.tables.y"})
 	for _, kind := range queryCRUDKinds {
 		crud.Kinds[kind]["y.id"] = []string{}
 		crud.Kinds[kind]["y.name"] = []string{}

@@ -14,7 +14,7 @@ do_not:
 
 crud:
   tables:
-    - data.storage.tables.postgres.dictionary
+    - { table: data.storage.tables.postgres.dictionary, archives: [ ], caches: [ ] }
   create:
     dictionary.id: [ create_dictionary, bulk_create_dictionaries ]
     dictionary.status: [ create_dictionary ]

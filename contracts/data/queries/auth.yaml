@@ -12,9 +12,9 @@ do_not:
 
 crud:
   tables:
-    - data.storage.tables.postgres.auth_pwd
-    - data.storage.tables.postgres.auth_phone
-    - data.storage.tables.postgres.auth_email
+    - { table: data.storage.tables.postgres.auth_pwd, archives: [ ], caches: [ ] }
+    - { table: data.storage.tables.postgres.auth_phone, archives: [ ], caches: [ ] }
+    - { table: data.storage.tables.postgres.auth_email, archives: [ ], caches: [ ] }
   create:
     auth_pwd.id: [ create_auth_pwd ]
     auth_pwd.status: [ create_auth_pwd ]

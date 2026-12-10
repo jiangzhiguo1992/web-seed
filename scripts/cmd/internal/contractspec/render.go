@@ -120,11 +120,18 @@ type queryFileScaffold struct {
 
 // queryCRUDScaffold 以固定键序输出 crud，避免 Go map 的随机顺序。
 type queryCRUDScaffold struct {
-	Tables []string
+	Tables []queryCRUDTableScaffold
 	Create []queryCRUDEntry
 	Delete []queryCRUDEntry
 	Update []queryCRUDEntry
 	Read   []queryCRUDEntry
+}
+
+// queryCRUDTableScaffold 是 crud.tables 的一项；archives/caches 由 gen-graph 写回。
+type queryCRUDTableScaffold struct {
+	Table    string
+	Archives []string
+	Caches   []string
 }
 
 type queryCRUDEntry struct {
@@ -150,7 +157,20 @@ func crudMapNode(entries []queryCRUDEntry) *yaml.Node {
 func (c queryCRUDScaffold) MarshalYAML() (any, error) {
 	tables := &yaml.Node{Kind: yaml.SequenceNode}
 	for _, table := range c.Tables {
-		tables.Content = append(tables.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: table})
+		archives := &yaml.Node{Kind: yaml.SequenceNode, Style: yaml.FlowStyle}
+		for _, ref := range table.Archives {
+			archives.Content = append(archives.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: ref})
+		}
+		caches := &yaml.Node{Kind: yaml.SequenceNode, Style: yaml.FlowStyle}
+		for _, ref := range table.Caches {
+			caches.Content = append(caches.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: ref})
+		}
+		tables.Content = append(tables.Content, &yaml.Node{Kind: yaml.MappingNode, Style: yaml.FlowStyle, Content: []*yaml.Node{
+			{Kind: yaml.ScalarNode, Value: "table"},
+			{Kind: yaml.ScalarNode, Value: table.Table},
+			{Kind: yaml.ScalarNode, Value: "archives"}, archives,
+			{Kind: yaml.ScalarNode, Value: "caches"}, caches,
+		}})
 	}
 	return &yaml.Node{Kind: yaml.MappingNode, Content: []*yaml.Node{
 		{Kind: yaml.ScalarNode, Value: "tables"}, tables,
@@ -513,7 +533,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string, columns []str
 		OwnerModule:   OwnerModuleRef(module),
 		DoNot:         []string{},
 		CRUD: queryCRUDScaffold{
-			Tables: []string{tableID},
+			Tables: []queryCRUDTableScaffold{{Table: tableID}},
 			Create: empty(),
 			Delete: empty(),
 			Update: empty(),

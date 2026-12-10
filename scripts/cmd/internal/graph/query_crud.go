@@ -19,10 +19,17 @@ type QueryTableRef struct {
 	Columns []string
 }
 
-// QueryCRUD 是一个查询文件由 queries[].tables 推导出的列级反向索引。
+// QueryCRUDTable 是 crud.tables 的一项：手写的表 + 生成的归档/缓存反向索引。
+type QueryCRUDTable struct {
+	Table    string
+	Archives []string
+	Caches   []string
+}
+
+// QueryCRUD 是一个查询文件由 crud.tables 与 queries[].tables 推导出的列级反向索引。
 // Kinds 与 Keys 分离：Kinds 存值，Keys 保留生成顺序（表顺序 + 列顺序）。
 type QueryCRUD struct {
-	Tables []string
+	Tables []QueryCRUDTable
 	Kinds  map[string]map[string][]string
 	Keys   map[string][]string
 }
@@ -36,36 +43,41 @@ func newQueryCRUD() *QueryCRUD {
 
 // buildQueryCRUD 把手写的 crud.tables 范围与 queries[].tables 展开成完整的列映射。
 // 每个 kind 都显式包含范围内所有表的全部列；没有查询操作的列写空列表。
-// crud.tables 是手写范围，可预留尚未被查询使用的表。
-func buildQueryCRUD(file string, scope []string, queries []queryCRUDQuery, tableColumns map[string][]string, storageRefs map[string]string) (*QueryCRUD, error) {
-	if len(scope) == 0 {
+// tables[].table 是手写范围，可预留尚未被查询使用的表；archives/caches 由 storage 反推。
+func buildQueryCRUD(file string, tables []QueryCRUDTable, queries []queryCRUDQuery, tableColumns map[string][]string, storageRefs map[string]string, archivesByTable, cachesByTable map[string][]string) (*QueryCRUD, error) {
+	if len(tables) == 0 {
 		return nil, fmt.Errorf("%s: crud.tables must not be empty", file)
 	}
 	crud := newQueryCRUD()
-	crud.Tables = append([]string{}, scope...)
 	for _, kind := range queryCRUDKinds {
 		crud.Kinds[kind] = map[string][]string{}
 	}
 	inScope := map[string]bool{}
 	shortByID := map[string]string{}
 	seenName := map[string]string{}
-	for _, raw := range scope {
-		tableID := storageRefs[raw]
+	for _, table := range tables {
+		tableID := storageRefs[table.Table]
 		if tableID == "" {
-			tableID = raw
+			tableID = table.Table
 		}
-		if _, ok := tableColumns[tableID]; !ok {
-			return nil, fmt.Errorf("%s: crud.tables entry %s is not a data.tables contract", file, raw)
+		columns, ok := tableColumns[tableID]
+		if !ok {
+			return nil, fmt.Errorf("%s: crud.tables entry %s is not a data.tables contract", file, table.Table)
 		}
-		short := tableShortName(raw)
+		short := tableShortName(table.Table)
 		if prev, ok := seenName[short]; ok && prev != tableID {
 			return nil, fmt.Errorf("%s: tables %s and %s share short name %s", file, prev, tableID, short)
 		}
 		seenName[short] = tableID
 		shortByID[tableID] = short
 		inScope[tableID] = true
+		crud.Tables = append(crud.Tables, QueryCRUDTable{
+			Table:    table.Table,
+			Archives: append([]string{}, archivesByTable[tableID]...),
+			Caches:   append([]string{}, cachesByTable[tableID]...),
+		})
 		for _, kind := range queryCRUDKinds {
-			for _, column := range tableColumns[tableID] {
+			for _, column := range columns {
 				key := short + "." + column
 				if _, exists := crud.Kinds[kind][key]; !exists {
 					crud.Kinds[kind][key] = []string{}
@@ -108,6 +120,23 @@ func buildQueryCRUD(file string, scope []string, queries []queryCRUDQuery, table
 type queryCRUDQuery struct {
 	Name string
 	Refs []QueryTableRef
+}
+
+// queryCRUDTableEntries 读取 crud.tables；只取手写的 table 字段，archives/caches 由 storage 重新生成。
+func queryCRUDTableEntries(crud map[string]any) []QueryCRUDTable {
+	var out []QueryCRUDTable
+	for _, raw := range asList(crud["tables"]) {
+		m, ok := asMap(raw)
+		if !ok {
+			continue
+		}
+		table, _ := m["table"].(string)
+		if table == "" {
+			continue
+		}
+		out = append(out, QueryCRUDTable{Table: table})
+	}
+	return out
 }
 
 // queryTableEntries 读取 queries[].tables；旧 string 形状不参与 crud 生成。
@@ -234,7 +263,7 @@ func uniqueStrings(list []string) []string {
 func renderQueryCRUDBlock(crud *QueryCRUD) []string {
 	lines := []string{"crud:", "  tables:"}
 	for _, table := range crud.Tables {
-		lines = append(lines, "    - "+table)
+		lines = append(lines, "    - { table: "+table.Table+", archives: "+renderCRUDFlowList(table.Archives)+", caches: "+renderCRUDFlowList(table.Caches)+" }")
 	}
 	for _, kind := range queryCRUDKinds {
 		lines = append(lines, "  "+kind+":")
@@ -248,6 +277,14 @@ func renderQueryCRUDBlock(crud *QueryCRUD) []string {
 		}
 	}
 	return lines
+}
+
+// renderCRUDFlowList 用契约统一的 flow list 写法；空列表写成 [ ]。
+func renderCRUDFlowList(values []string) string {
+	if len(values) == 0 {
+		return "[ ]"
+	}
+	return "[ " + strings.Join(values, ", ") + " ]"
 }
 
 // syncQueryCRUDFile 把 crud 写回查询文件；只替换该块，保留其余排版。

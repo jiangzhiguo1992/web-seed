@@ -11,8 +11,8 @@ do_not:
 
 crud:
   tables:
-    - data.storage.tables.postgres.verification_body
-    - data.storage.tables.postgres.verification_action
+    - { table: data.storage.tables.postgres.verification_body, archives: [ data.storage.tables.postgres.verification_body_archive ], caches: [ ] }
+    - { table: data.storage.tables.postgres.verification_action, archives: [ data.storage.tables.postgres.verification_action_archive ], caches: [ ] }
   create:
     verification_body.id: [ create_verification ]
     verification_body.status: [ ]

@@ -90,7 +90,68 @@ func migrate(root string) ([]string, error) {
 			changed = append(changed, file)
 		}
 	}
+	files, err = filepath.Glob(filepath.Join(root, "contracts/data/queries/*.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	for _, file := range files {
+		ok, err := migrateQueryCRUDTables(file)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			changed = append(changed, file)
+		}
+	}
 	return changed, nil
+}
+
+// migrateQueryCRUDTables 把旧的 crud.tables 字符串列表改成对象列表（key 仍是 tables）。
+// archives/caches 留空，随后由 make gen-graph 按 storage 写回。
+func migrateQueryCRUDTables(path string) (bool, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return false, err
+	}
+	lines := strings.Split(strings.TrimSuffix(string(b), "\n"), "\n")
+	inCRUD := false
+	tablesAt := -1
+	for i, line := range lines {
+		if line == "crud:" {
+			inCRUD = true
+			continue
+		}
+		if inCRUD && line != "" && !strings.HasPrefix(line, " ") {
+			break
+		}
+		if !inCRUD {
+			continue
+		}
+		if strings.HasPrefix(line, "  tables:") {
+			tablesAt = i
+		}
+	}
+	if !inCRUD || tablesAt < 0 {
+		return false, nil
+	}
+	end := tablesAt + 1
+	for end < len(lines) && strings.HasPrefix(strings.TrimSpace(lines[end]), "- ") {
+		end++
+	}
+	if end == tablesAt+1 {
+		return false, fmt.Errorf("%s: crud.tables is inline or not a block list; migrate manually to object items", path)
+	}
+	first := strings.TrimPrefix(strings.TrimSpace(lines[tablesAt+1]), "- ")
+	if strings.HasPrefix(first, "table:") || strings.HasPrefix(first, "{") {
+		return false, nil // 已经是对象项
+	}
+	block := []string{"  tables:"}
+	for _, line := range lines[tablesAt+1 : end] {
+		ref := strings.TrimPrefix(strings.TrimSpace(line), "- ")
+		block = append(block, "    - table: "+ref, "      archives: [ ]", "      caches: [ ]")
+	}
+	out := append(lines[:tablesAt], append(block, lines[end:]...)...)
+	return true, os.WriteFile(path, []byte(strings.Join(out, "\n")+"\n"), 0o644)
 }
 
 func migrateTableGenerated(path string) (bool, error) {

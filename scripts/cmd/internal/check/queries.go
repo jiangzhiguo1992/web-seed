@@ -901,6 +901,9 @@ func (c *Checker) checkQueryUsedBy() {
 			name, _ := item["id"].(string)
 			for _, rawStep := range asList(item["steps"]) {
 				step, _ := asMap(rawStep)
+				if kind, _ := step["kind"].(string); kind != "query" {
+					continue
+				}
 				var qids []string
 				for _, rawQ := range stepQueryItems(step) {
 					qo, _ := asMap(rawQ)
