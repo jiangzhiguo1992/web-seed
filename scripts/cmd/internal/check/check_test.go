@@ -110,8 +110,6 @@ id: data.enums
 stability: stable
 enums:
   - id: x
-    go_type: X
-    ts_type: X
     values:
       - { code: 0, value: x }
     used_by: { entities: [], capabilities: [] }
@@ -125,7 +123,7 @@ enums:
 		{Name: "schema_version"},
 		{Name: "stability"},
 		{Name: "enums", ItemFields: []Field{
-			{Name: "name"}, {Name: "go_type"}, {Name: "ts_type"},
+			{Name: "id"}, {Name: "description"}, {Name: "lifecycles"},
 			{Name: "values", ItemFields: []Field{{Name: "value"}, {Name: "code"}}},
 			{Name: "used_by", Fields: []Field{{Name: "entities"}, {Name: "capabilities"}}},
 		}},
@@ -1683,8 +1681,6 @@ schema_version: 1
 stability: stable
 enums:
   - name: x_status
-    go_type: XStatus
-    ts_type: XStatus
     values:
       - { value: active, code: 0 }
     used_by: { entities: [], capabilities: [] }
@@ -1693,6 +1689,30 @@ enums:
 	c.checkEnums(loadEnumSchemaForTest(t))
 	if !strings.Contains(strings.Join(c.errs, "\n"), `unknown field "name"`) {
 		t.Fatalf("enum item name must be rejected: %v", c.errs)
+	}
+}
+
+func TestEnumTypeFieldsRejected(t *testing.T) {
+	body := `
+id: data.enums.account
+summary: "x"
+owner_module: platform.registry.modules.account
+schema_version: 1
+stability: stable
+enums:
+  - id: x_status
+    description: "x"
+    go_type: XStatus
+    ts_type: XStatus
+    values:
+      - { value: active, code: 0 }
+    used_by: { entities: [], capabilities: [] }
+`
+	c := writeEnumContract(t, body)
+	c.checkEnums(loadEnumSchemaForTest(t))
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, `unknown field "go_type"`) || !strings.Contains(errs, `unknown field "ts_type"`) {
+		t.Fatalf("enum type-name fields must be rejected: %v", c.errs)
 	}
 }
 
@@ -1758,8 +1778,6 @@ schema_version: 1
 stability: stable
 enums:
   - id: x_status
-    go_type: XStatus
-    ts_type: XStatus
     values:
       - { value: active, code: 0 }
       - { value: disabled, code: 0 }
@@ -1797,8 +1815,6 @@ enums:
   - id: note_status
     description: "备注状态"
     lifecycles: []
-    go_type: NoteStatus
-    ts_type: NoteStatus
     values:
       - { value: active, code: 0, description: "有效" }
       - { value: deleted, code: 1, description: "已删" }
@@ -1840,8 +1856,6 @@ schema_version: 1
 stability: stable
 enums:
   - id: x_status
-    go_type: XStatus
-    ts_type: XStatus
     values:
       - { value: active, code: 0 }
       - { value: overflow, code: 2147483648 }
@@ -1895,8 +1909,6 @@ do_not:
   - "枚举值 code 不得复用"
 enums:
   - id: account_status
-    go_type: AccountStatus
-    ts_type: AccountStatus
     values:
       - { value: active, code: 0 }
     used_by: { entities: [], capabilities: [] }
@@ -1917,8 +1929,8 @@ enums:
 	body = strings.Replace(body, "account_status 删除值后 code 不得复用", "AccountStatus 删除值后 code 不得复用", 1)
 	c = writeEnumContract(t, body)
 	c.checkEnums(loadEnumSchemaForTest(t))
-	if strings.Contains(strings.Join(c.errs, "\n"), "[enum-do-not-specific]") {
-		t.Fatalf("go_type do_not reported: %v", c.errs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[enum-do-not-specific]") {
+		t.Fatalf("type-name-only do_not must be reported: %v", c.errs)
 	}
 }
 
@@ -1952,35 +1964,6 @@ fields:
 	}
 }
 
-func TestEnumTypeNamesUnique(t *testing.T) {
-	body := `
-id: data.enums.account
-summary: "x"
-owner_module: platform.registry.modules.account
-schema_version: 1
-stability: stable
-enums:
-  - id: x_status
-    go_type: Status
-    ts_type: Status
-    values:
-      - { value: active, code: 0 }
-    used_by: { entities: [], capabilities: [] }
-  - id: y_status
-    go_type: Status
-    ts_type: Status
-    values:
-      - { value: active, code: 0 }
-    used_by: { entities: [], capabilities: [] }
-`
-	c := writeEnumContract(t, body)
-	c.checkEnums(loadEnumSchemaForTest(t))
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[enum-type-unique]") || !strings.Contains(errs, "duplicate go_type Status") || !strings.Contains(errs, "duplicate ts_type Status") {
-		t.Fatalf("duplicate enum type names not reported: %v", c.errs)
-	}
-}
-
 func TestEnumDuplicateName(t *testing.T) {
 	body := `
 id: data.enums.account
@@ -1990,14 +1973,10 @@ schema_version: 1
 stability: stable
 enums:
   - id: x_status
-    go_type: XStatus
-    ts_type: XStatus
     values:
       - { value: active, code: 0 }
     used_by: { entities: [], capabilities: [] }
   - id: x_status
-    go_type: YStatus
-    ts_type: YStatus
     values:
       - { value: active, code: 0 }
     used_by: { entities: [], capabilities: [] }
@@ -2013,14 +1992,14 @@ enums:
 func TestEnumSchemaShape(t *testing.T) {
 	schema := &Schema{ID: "meta.data.enums", Fields: []Field{{
 		Name: "enums", Type: "_types.structures.list<_types.structures.object>", ItemFields: []Field{
-			{Name: "name", Required: true},
+			{Name: "id", Required: true},
 			{Name: "values", Required: true, ItemFields: []Field{{Name: "value", Required: true}}},
 		},
 	}}}
 	c := &Checker{}
 	c.checkEnumSchema(schema)
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "enums.go_type must be required") || !strings.Contains(errs, "values.code must be required") {
+	if !strings.Contains(errs, "enums.used_by must be required") || !strings.Contains(errs, "values.code must be required") {
 		t.Fatalf("enum schema erosion not reported: %v", c.errs)
 	}
 }
@@ -2034,8 +2013,6 @@ schema_version: 1
 stability: stable
 enums:
   - id: account_status
-    go_type: AccountStatus
-    ts_type: AccountStatus
     values:
       - { value: active, code: 0 }
     used_by:
@@ -2179,8 +2156,6 @@ schema_version: 1
 stability: stable
 enums:
   - id: x_status
-    go_type: XStatus
-    ts_type: XStatus
     values:
       - { value: active, code: 0 }
     used_by:
@@ -4171,8 +4146,6 @@ enums:
   - id: note_status
     description: "备注状态"
     lifecycles: []
-    go_type: NoteStatus
-    ts_type: NoteStatus
     values:
       - { value: active, code: 0, description: "有效" }
     used_by:
@@ -4391,7 +4364,6 @@ func TestEnumLifecyclesMissingFieldRejected(t *testing.T) {
 	}
 	item := map[string]any{
 		"id": "x_status", "description": "x",
-		"go_type": "XStatus", "ts_type": "XStatus",
 		"values":  []any{map[string]any{"value": "active", "code": 0, "description": "x"}},
 		"used_by": []any{"data.entities.x"},
 	}

@@ -71,8 +71,6 @@ type enumItemScaffold struct {
 	ID          string              `yaml:"id"`
 	Description string              `yaml:"description"`
 	Lifecycles  []string            `yaml:"lifecycles"`
-	GoType      string              `yaml:"go_type"`
-	TSType      string              `yaml:"ts_type"`
 	Values      []enumValueScaffold `yaml:"values"`
 	UsedBy      []string            `yaml:"used_by"`
 }
@@ -333,7 +331,7 @@ func RenderEnumItem(s *Schema, name, module string) ([]byte, error) {
 	enumsField, _ := FindField(s.Fields, "enums")
 	if err := requireSupported(enumsField.ItemFields, map[string]bool{
 		"id": true, "description": true, "lifecycles": true,
-		"go_type": true, "ts_type": true, "used_by": true, "values": true,
+		"used_by": true, "values": true,
 	}, s.Contract+".enums"); err != nil {
 		return nil, err
 	}
@@ -341,13 +339,10 @@ func RenderEnumItem(s *Schema, name, module string) ([]byte, error) {
 	if err := requireSupported(valuesField.ItemFields, map[string]bool{"value": true, "code": true, "description": true}, s.Contract+".enums.values"); err != nil {
 		return nil, err
 	}
-	pc := pascal(name)
 	doc := enumItemScaffold{
 		ID:          name,
 		Description: "TODO: 枚举用途",
 		Lifecycles:  []string{},
-		GoType:      pc,
-		TSType:      pc,
 		Values:      []enumValueScaffold{{Value: name, Code: -1, Description: "TODO: 枚举值说明"}},
 		UsedBy:      []string{},
 	}
@@ -732,17 +727,6 @@ func lowerCamel(s string) string {
 		}
 		if i == 0 {
 			parts[i] = strings.ToLower(p[:1]) + p[1:]
-			continue
-		}
-		parts[i] = strings.ToUpper(p[:1]) + p[1:]
-	}
-	return strings.Join(parts, "")
-}
-
-func pascal(s string) string {
-	parts := strings.Split(s, "_")
-	for i, p := range parts {
-		if p == "" {
 			continue
 		}
 		parts[i] = strings.ToUpper(p[:1]) + p[1:]

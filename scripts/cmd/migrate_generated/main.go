@@ -206,7 +206,7 @@ func migrateErrorUsedBy(path string) (bool, error) {
 }
 
 // migrateEnumLifecycles 处理 data.enums 的块状 enum 项：
-// 在 description 之后、go_type 之前插入 lifecycles: []；已有则跳过。
+// 在 description 之后、values 之前插入 lifecycles: []；已有则跳过。
 func migrateEnumLifecycles(path string) (bool, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -224,7 +224,7 @@ func migrateEnumLifecycles(path string) (bool, error) {
 		}
 		insert := -1
 		for j := itemStart + 1; j < len(out); j++ {
-			if strings.HasPrefix(out[j], "    go_type:") {
+			if strings.HasPrefix(out[j], "    values:") {
 				insert = j
 				break
 			}

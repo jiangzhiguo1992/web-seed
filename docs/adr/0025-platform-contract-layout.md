@@ -39,9 +39,7 @@ contracts/platform/
 ├── observability/               # 日志、指标、追踪、SLO
 ├── i18n/                        # _base.yaml + 按模块拆分的文案文件
 ├── architecture/
-├── quality/quality.yaml         # 验证策略：覆盖率、必测项、CI jobs/gates
-├── migrations/                  # 迁移策略（占位，契约待设计）
-└── ...
+└── quality/quality.yaml         # 验证策略：覆盖率、必测项、CI jobs/gates
 ```
 
 ## 理由

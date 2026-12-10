@@ -70,7 +70,6 @@ var knownRuleIDs = map[string]bool{
 	"enum-id":                     true,
 	"enum-key-order":              true,
 	"enum-owner-module":           true,
-	"enum-type-unique":            true,
 	"enum-used-by":                true,
 	"enum-values-unique":          true,
 	"env-consumers":               true,

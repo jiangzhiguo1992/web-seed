@@ -1,5 +1,5 @@
 // contract_compat 检查枚举契约的 append-only 兼容性：
-// 基线中的枚举名、value、go_type、ts_type 不得删除或改名，value 的 code 不得修改；
+// 基线中的枚举名、value 不得删除或改名，value 的 code 不得修改；
 // 新增 value/code 允许。
 //
 // 用法（在 scripts/cmd 下）：
@@ -27,9 +27,6 @@ type enumValue struct {
 
 type enumDef struct {
 	ID     string      `yaml:"id"`
-	Name   string      `yaml:"name"`
-	GoType string      `yaml:"go_type"`
-	TSType string      `yaml:"ts_type"`
 	Values []enumValue `yaml:"values"`
 }
 
@@ -40,8 +37,6 @@ type enumDoc struct {
 // enumInfo 是单个枚举的扁平视图。
 type enumInfo struct {
 	Values map[string]int
-	GoType string
-	TSType string
 }
 
 // enumSet 是 enum name -> enumInfo 的扁平视图。
@@ -163,20 +158,11 @@ func mergeEnums(dst enumSet, data []byte) error {
 	for _, enum := range doc.Enums {
 		key := enum.ID
 		if key == "" {
-			key = enum.Name
-		}
-		if key == "" {
 			continue
 		}
 		info := dst[key]
 		if info.Values == nil {
 			info.Values = map[string]int{}
-		}
-		if enum.GoType != "" {
-			info.GoType = enum.GoType
-		}
-		if enum.TSType != "" {
-			info.TSType = enum.TSType
 		}
 		for _, value := range enum.Values {
 			if value.Value != "" {
@@ -202,12 +188,6 @@ func compareEnums(before, after enumSet) []string {
 		if !ok {
 			violations = append(violations, fmt.Sprintf("enum %s was removed", name))
 			continue
-		}
-		if beforeEnum.GoType != "" && current.GoType != beforeEnum.GoType {
-			violations = append(violations, fmt.Sprintf("enum %s go_type changed from %s to %s", name, beforeEnum.GoType, current.GoType))
-		}
-		if beforeEnum.TSType != "" && current.TSType != beforeEnum.TSType {
-			violations = append(violations, fmt.Sprintf("enum %s ts_type changed from %s to %s", name, beforeEnum.TSType, current.TSType))
 		}
 		values := make([]string, 0, len(beforeEnum.Values))
 		for value := range beforeEnum.Values {

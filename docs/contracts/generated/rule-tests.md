@@ -121,7 +121,6 @@
 | data.enums | enum-id | enum-id | 0 | 1 | 0 |
 | data.enums | enum-values-unique | enum-values-unique | 0 | 1 | 0 |
 | data.enums | enum-code-unique | enum-code-unique | 1 | 0 | 0 |
-| data.enums | enum-type-unique | enum-type-unique | 1 | 0 | 0 |
 | data.enums | enum-used-by | enum-used-by | 3 | 0 | 0 |
 | data.enums | enum-owner-module | enum-owner-module | 1 | 0 | 0 |
 | data.enums | enum-do-not-specific | enum-do-not-specific | 3 | 0 | 0 |

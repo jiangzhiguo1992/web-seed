@@ -20,6 +20,7 @@ feature ──> capabilities ──> data
 - 本层不负责：业务不变量（`features/flows`）、写编排与跨模块调用（`capabilities/services`）、部署与运行时（`platform`）。
 - 表的写归属由 `owner_module` 决定；跨模块写必须走归属模块的 service，不直接写表（由 `cap.services` 的 `service-owner-write` 强制）。
 - 目录内只有五类实例契约，外加一份类型词汇表 `types.yaml`。没有第六类实例；表达力不足时先扩展本层字段或规则，不新增平行概念。
+- `migrations/` 预留迁移策略契约（顺序、回滚、零停机等；当前仅 `.gitkeep`），尚未定义契约类型；生成的 SQL 仍在 `apps/api/migrations/`，不在本目录。
 
 ---
 

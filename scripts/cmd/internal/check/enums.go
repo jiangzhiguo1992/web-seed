@@ -22,8 +22,6 @@ func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 	usages := c.enumUsages()
 	enums := map[string]map[string]bool{}
 	names := map[string]string{}
-	goTypes := map[string]string{}
-	tsTypes := map[string]string{}
 	for _, path := range files {
 		rel := relPath(c.root, path)
 		doc, err := loadYAML(path)
@@ -52,8 +50,6 @@ func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 			c.rulef("schema.non-empty", "%s: enums must not be empty", rel)
 		}
 		fileNames := map[string]bool{}
-		fileGoTypes := map[string]string{}
-		fileTSTypes := map[string]string{}
 		for i, raw := range rawEnums {
 			m, ok := asMap(raw)
 			if !ok {
@@ -67,14 +63,6 @@ func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 			}
 			names[name] = rel
 			fileNames[name] = true
-			if typ, _ := m["go_type"].(string); typ != "" {
-				fileGoTypes[typ] = name
-			}
-			if typ, _ := m["ts_type"].(string); typ != "" {
-				fileTSTypes[typ] = name
-			}
-			c.checkEnumTypeName(goTypes, "go_type", i, name, m, rel)
-			c.checkEnumTypeName(tsTypes, "ts_type", i, name, m, rel)
 			values := map[string]bool{}
 			codes := map[int]bool{}
 			rawValues := asList(m["values"])
@@ -106,7 +94,7 @@ func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 			c.enumCodes[id] = codes
 			c.checkEnumUsedBy(rel, i, id, m, usages[id])
 		}
-		c.checkEnumDoNot(doc, rel, fileID, fileNames, fileGoTypes, fileTSTypes)
+		c.checkEnumDoNot(doc, rel, fileID, fileNames)
 	}
 	return enums
 }
@@ -122,26 +110,20 @@ func (c *Checker) enumFiles(schema *Schema) []string {
 	return glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob))
 }
 
-// checkEnumDoNot 要求 do_not 命中集合 ID、枚举 name 或 go_type/ts_type，避免通用规则堆在实例。
-func (c *Checker) checkEnumDoNot(doc map[string]any, rel, setID string, enumNames map[string]bool, goTypes, tsTypes map[string]string) {
+// checkEnumDoNot 要求 do_not 命中集合 ID 或枚举 name，避免通用规则堆在实例。
+func (c *Checker) checkEnumDoNot(doc map[string]any, rel, setID string, enumNames map[string]bool) {
 	tokens := map[string]bool{setID: true}
 	for name := range enumNames {
 		if name != "" {
 			tokens[name] = true
 		}
 	}
-	for name := range goTypes {
-		tokens[name] = true
-	}
-	for name := range tsTypes {
-		tokens[name] = true
-	}
 	for _, v := range doNotViolations(asList(doc["do_not"]), tokens) {
 		if v.Empty {
 			c.rulef("enum-do-not-specific", "%s: do_not[%d] must not be empty", rel, v.Index)
 			continue
 		}
-		c.rulef("enum-do-not-specific", "%s: do_not[%d] must mention %s, an enum name, or go_type/ts_type: %s", rel, v.Index, setID, v.Text)
+		c.rulef("enum-do-not-specific", "%s: do_not[%d] must mention %s or an enum name: %s", rel, v.Index, setID, v.Text)
 	}
 }
 
@@ -166,7 +148,7 @@ func (c *Checker) checkEnumSchema(schema *Schema) {
 	if !enums.Required {
 		c.rulef("schema.meta", "%s: enums must be required", schema.ID)
 	}
-	for _, name := range []string{"id", "go_type", "ts_type", "used_by", "values"} {
+	for _, name := range []string{"id", "used_by", "values"} {
 		f, ok := contractspec.FindField(enums.ItemFields, name)
 		if !ok || !f.Required {
 			c.rulef("schema.meta", "%s: enums.%s must be required", schema.ID, name)
@@ -187,19 +169,6 @@ func (c *Checker) checkEnumSchema(schema *Schema) {
 			c.rulef("schema.meta", "%s: values.%s must be required", schema.ID, name)
 		}
 	}
-}
-
-// checkEnumTypeName 保证生成类型名在集合内唯一；重名会让 Go/TS 产物互相覆盖。
-func (c *Checker) checkEnumTypeName(seen map[string]string, field string, i int, name string, m map[string]any, rel string) {
-	typeName, _ := m[field].(string)
-	if typeName == "" {
-		return
-	}
-	if prev, ok := seen[typeName]; ok {
-		c.rulef("enum-type-unique", "%s: enums[%d] (%s): duplicate %s %s (also %s)", rel, i, name, field, typeName, prev)
-		return
-	}
-	seen[typeName] = name
 }
 
 // enumUsage 记录一个枚举被哪些 entity / capability 使用。

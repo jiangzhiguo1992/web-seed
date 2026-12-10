@@ -160,12 +160,11 @@ make test-web                # Playwright 组件验收（Table / Dialog）；无
 
 任一失败都不允许提交。
 
-> `contract-graph` / `contract-impact` 尚未实现，命令会明确失败；`contract-compat` 覆盖枚举名/value/go_type/ts_type/code 的 append-only；设置 `CONTRACT_BASELINE_REF` 时会读取基线 ref 的旧产物，或在临时 worktree 中重新生成基线 OpenAPI，再跑 oasdiff；当前闸门是 `contract-check` 与 `gen-check`。
+> `contract-graph` / `contract-impact` 尚未实现，命令会明确失败；`contract-compat` 覆盖枚举 id/value/code 的 append-only；设置 `CONTRACT_BASELINE_REF` 时会读取基线 ref 的旧产物，或在临时 worktree 中重新生成基线 OpenAPI，再跑 oasdiff；当前闸门是 `contract-check` 与 `gen-check`。
 
-枚举类型改名的影响：
+枚举改名的影响：
 
-- `go_type` 决定生成的 Go 类型名、常量前缀（`<Type><Value>`）以及 `Parse<Type>` / `String` / `MarshalJSON` / `UnmarshalJSON` 方法名。
-- `ts_type` 决定生成的 TS `export const` 与 `export type` 名。
+- 枚举 `id` 由 `gen_model` 硬编码派生为 PascalCase 类型名，决定 Go 类型名、常量前缀（`<Type><Value>`）以及 `Parse<Type>` / `String` / `MarshalJSON` / `UnmarshalJSON` 方法名，同时决定 TS `export const` 与 `export type` 名。
 - 改名不会改变 JSON wire 上的 value 字符串，但会破坏 `apps/api/internal/generated/model` 与 `apps/web/packages/api-client/src/generated/model.ts` 的消费者；前端编译/类型检查会暴露。
 - `contract-compat` 默认拒绝改名；确需改名必须按破坏性变更单独发布，并同步更新生成物与所有消费者；不要在同一 PR 里顺手改名。
 

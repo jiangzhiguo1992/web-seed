@@ -26,7 +26,7 @@ groups:
     layers: [ tables, protocols, pages ]
   platform:
     description: "平台约定：协议、注册表、运行时、错误、质量、安全、观测、架构。"
-    layers: [ protocol, runtime, errors, quality, security, observability, i18n, architecture, migrations ]
+    layers: [ protocol, runtime, errors, quality, security, observability, i18n, architecture ]
 
 # enforcement: generated | generated+tested | tested | review-only
 # stability: stable | draft | deprecated

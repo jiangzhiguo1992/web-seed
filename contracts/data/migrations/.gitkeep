@@ -1,0 +1,1 @@
+# TODO:GG 后续会做数据库迁移，记录fields的变更过程，旧的schema会移到docs里。migrations针对旧和新会做变更迁移记录，不写sql语句，只写契约。

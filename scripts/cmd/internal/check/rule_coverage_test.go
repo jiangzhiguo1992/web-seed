@@ -690,8 +690,6 @@ stability: draft
 do_not: []
 enums:
   - id: x
-    go_type: X
-    ts_type: X
     values:
       - { code: 0, value: a }
       - { code: 0, value: a }

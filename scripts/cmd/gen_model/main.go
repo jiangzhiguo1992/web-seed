@@ -370,10 +370,12 @@ func loadEnums(root string, schema *contractspec.Schema) (map[string]enumSpec, e
 			if name == "" {
 				continue
 			}
+			// Go / TS 类型名由枚举 id 硬编码派生，契约不再维护冗余字段。
+			typeName := pascal(name)
 			spec := enumSpec{
 				ID:     contractid.EnumID(fileID, name),
-				GoType: stringValue(m["go_type"]),
-				TSType: stringValue(m["ts_type"]),
+				GoType: typeName,
+				TSType: typeName,
 				Desc:   stringValue(m["description"]),
 			}
 			for _, rv := range asList(m["values"]) {

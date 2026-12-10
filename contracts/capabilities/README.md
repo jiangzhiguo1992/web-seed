@@ -38,6 +38,7 @@ features ──> capabilities ──> data
 | `protocols/<protocol>/<module>.yaml` | 同一能力如何通过某种协议暴露 | 一文件 = 一个模块的一种协议 | 不是业务契约 |
 
 文件级 ID：`cap.services.<file>` / `cap.lifecycles.<file>` / `cap.events.<file>` / `cap.protocols.http.<file>`。
+当前只有 `http` 定义了契约类型；`socket` / `websocket` / `rpc` / `graphql` 目录为占位，尚无 `_meta` 模板与文件 ID。
 
 - `cap.services` / `cap.lifecycles` / `cap.events` 文件头必须写 `owner_module`；`cap.protocols.*` 同时写 `owner_module` 与 `owner_client`，`owner_client` 必须属于 `mount.clients`。
 - `services` / `lifecycles` / `protocols` 必须登记到 `platform.registry.modules.<module>` 的对应列表；`module-inventory` 双向校验，悬空或遗漏都会失败。`cap.protocols.*` 还必须按 `owner_client` 登记到 `platform.registry.clients.<client>.protocols`，由 `client-inventory` 校验。`events` 目前只校验 `owner_module` 存在。

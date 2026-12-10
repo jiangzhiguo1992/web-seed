@@ -163,6 +163,33 @@ func TestTypeTableMatchesScalarMapping(t *testing.T) {
 	}
 }
 
+func TestLoadEnumsDerivesTypeNames(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "contracts/data/enums")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	body := `id: data.enums.account
+enums:
+  - id: account_status
+    description: "账号状态"
+    values:
+      - { value: active, code: 0, description: "有效" }
+`
+	if err := os.WriteFile(filepath.Join(dir, "account.yaml"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	schema := &contractspec.Schema{Targets: contractspec.Targets{Dir: "contracts/data/enums", Glob: "*.yaml"}}
+	enums, err := loadEnums(root, schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := enums["data.enums.account.enums.account_status"]
+	if got.GoType != "AccountStatus" || got.TSType != "AccountStatus" {
+		t.Fatalf("enum type names must derive from id: %#v", got)
+	}
+}
+
 func TestRenderDecimalUsesShopspring(t *testing.T) {
 	out, err := renderGo(nil, []entitySpec{{
 		ID:     "data.entities.x",
@@ -178,7 +205,7 @@ func TestRenderDecimalUsesShopspring(t *testing.T) {
 	}
 }
 
-func TestRenderEnumUsesContractTypes(t *testing.T) {
+func TestRenderEnumUsesSpecTypes(t *testing.T) {
 	enums := map[string]enumSpec{
 		"data.enums.account": {
 			ID:     "data.enums.account",

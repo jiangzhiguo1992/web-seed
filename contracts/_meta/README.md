@@ -172,7 +172,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 - 字段规范里的 `enum` / `const` / `default` / `examples` 值必须与字段类型兼容，并满足该字段的 `pattern` / `min_len` / `max_len` / `min` / `max`；`unique_key` 必须指向 string 字段；`unique` 只用于集合。
 - 嵌套键与类型严格配套：`_types.structures.object` 用 `fields` 或 `node_ref`，不得用 `item_fields`；`item_fields` / `node_ref` 只用于元素或值为 object 的 list/set/array/map；标量字段声明 `item_fields` / `node_ref` 直接报错。
 - `default` 对可选字段是语义默认值；对 `required: true` 字段是 `contract-new` 的骨架值（checker 仍要求实例显式声明，不会用 default 补值）。
-- 枚举兼容：`name` / `value` / `go_type` / `ts_type` / `code` 只能追加，不得删除或改名；`make contract-compat` 默认对比 `HEAD^1`，pre-commit 用 `make contract-compat-staged` 对比 index，CI 在完整历史 checkout 上执行。
+- 枚举兼容：`id` / `value` / `code` 只能追加，不得删除或改名；`make contract-compat` 默认对比 `HEAD^1`，pre-commit 用 `make contract-compat-staged` 对比 index，CI 在完整历史 checkout 上执行。
 - 实例结构由 `fields` / `item_fields` 的 `required` / `type` / `enum` / `pattern` / `unique` /
   `unique_key` / `min` / `max` / `min_items` / `min_len` / `max_len` / `len` / `const` / `types` / `key_patterns` 校验；
   `soft: true` 只放宽字段规范自身的值域（仅允许 `any`/`string`），不豁免实例的 `required` / `type` / `pattern` 校验。

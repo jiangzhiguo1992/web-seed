@@ -217,7 +217,7 @@ contract-impact: ## 影响面分析：make contract-impact id=<id>（P2）
 	@echo "contract-impact: 尚未实现（P2）"
 	@exit 1
 
-contract-compat: ## 兼容检测：enum append-only（name/value/type/code，默认 HEAD^1）；CONTRACT_BASELINE_REF 时对比 OpenAPI
+contract-compat: ## 兼容检测：enum append-only（id/value/code，默认 HEAD^1）；CONTRACT_BASELINE_REF 时对比 OpenAPI
 	./scripts/contract/compat.sh
 
 contract-compat-staged: ## pre-commit：只对 index 中的 enum 做 append-only（基线 HEAD）

@@ -42,15 +42,11 @@ func TestMigrateEnumLifecycles(t *testing.T) {
 	write(t, path, `enums:
   - id: status
     description: "x"
-    go_type: Status
-    ts_type: Status
     values: []
     used_by: []
   - id: other
     description: "y"
     lifecycles: []
-    go_type: Other
-    ts_type: Other
     values: []
     used_by: []
 `)
@@ -60,7 +56,7 @@ func TestMigrateEnumLifecycles(t *testing.T) {
 	}
 	b, _ := os.ReadFile(path)
 	got := string(b)
-	if !strings.Contains(got, "  - id: status\n    description: \"x\"\n    lifecycles: []\n    go_type: Status") {
+	if !strings.Contains(got, "  - id: status\n    description: \"x\"\n    lifecycles: []\n    values: []") {
 		t.Fatalf("lifecycles not inserted after description:\n%s", got)
 	}
 	if strings.Count(got, "lifecycles:") != 2 {

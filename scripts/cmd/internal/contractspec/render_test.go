@@ -445,8 +445,14 @@ func TestRenderEnumItem(t *testing.T) {
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatalf("generated YAML invalid: %v\n%s", err, b)
 	}
-	if doc["id"] != "note_status" || doc["go_type"] != "NoteStatus" {
+	if doc["id"] != "note_status" {
 		t.Fatalf("enum item must carry id: %#v", doc)
+	}
+	if _, ok := doc["go_type"]; ok {
+		t.Fatalf("enum item must not carry go_type: %#v", doc)
+	}
+	if _, ok := doc["ts_type"]; ok {
+		t.Fatalf("enum item must not carry ts_type: %#v", doc)
 	}
 }
 

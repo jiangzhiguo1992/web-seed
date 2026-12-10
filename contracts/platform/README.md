@@ -29,7 +29,6 @@ platform/
 ├── architecture/               # Go 分层、前端依赖方向、代码落点、ui-kit 组件清单
 ├── quality/
 │   └── quality.yaml            # 覆盖率门槛、必测项、CI gates
-├── migrations/                 # 迁移策略（占位，契约待设计）
 └── README.md
 ```
 

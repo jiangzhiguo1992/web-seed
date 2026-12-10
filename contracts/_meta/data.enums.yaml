@@ -53,8 +53,6 @@ fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "枚举名" }
       - { name: description, type: _types.basics.string, required: true, description: "枚举用途" }
       - { name: lifecycles, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*$', description: "引用该枚举的全部生命周期 ID；没有引用写空数组；由 make gen-graph 写入" }
-      - { name: go_type, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9]*$', description: "Go 类型名" }
-      - { name: ts_type, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9]*$', description: "TS 类型名" }
       - name: values
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -70,7 +68,6 @@ rules:
   - { id: enum-id, text: "文件 id 必须等于 targets 派生的 data.enums.<file>；枚举项 ID 固定为 data.enums.<file>.enums.<id>", implemented_by: [ enum-id ] }
   - { id: enum-values-unique, text: "同一枚举的 values 不得重复", implemented_by: [ enum-values-unique ] }
   - { id: enum-code-unique, text: "同一枚举的 code 不得重复", implemented_by: [ enum-code-unique ] }
-  - { id: enum-type-unique, text: "go_type / ts_type 在全部枚举文件中不得重复", implemented_by: [ enum-type-unique ] }
   - { id: enum-used-by, text: "used_by 必须等于 entity 字段与具体使用点的并集：service step、event topic/dispatch、http operation、flow step、page action step；不统计物理表/query；由 make gen-graph 写入，禁止手改", implemented_by: [ enum-used-by ] }
   - { id: enum-owner-module, text: "文件 stem 必须等于 owner_module；data.enums.<module> 的文件只能放该模块的枚举", implemented_by: [ enum-owner-module ] }
-  - { id: enum-do-not-specific, text: "do_not 每条必须含文件 ID data.enums.<file>、枚举 id 或 go_type/ts_type；通用规则放组 README，禁止复制", implemented_by: [ enum-do-not-specific ] }
+  - { id: enum-do-not-specific, text: "do_not 每条必须含文件 ID data.enums.<file> 或枚举 id；通用规则放组 README，禁止复制", implemented_by: [ enum-do-not-specific ] }

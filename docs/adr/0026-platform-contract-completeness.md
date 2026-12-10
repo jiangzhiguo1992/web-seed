@@ -35,7 +35,6 @@ platform 目录已经按变更轴拆成 protocol / registry / runtime / errors /
 | `platform.observability.slo` | `observability/slo.yaml` | SLI、错误预算与告警 |
 | `platform.runtime.backup` | `runtime/backup.yaml` | 备份目标、RPO/RTO 与恢复演练 |
 | `platform.runtime.secrets` | `runtime/secrets.yaml` | 密钥清单、轮换、owner 与消费方 |
-| `platform.migrations` | `migrations/`（占位） | 数据库迁移顺序、回滚、零停机与破坏性变更窗口 |
 
 ### 4. 本次补齐的既有契约
 

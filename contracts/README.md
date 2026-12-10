@@ -99,14 +99,19 @@ contracts/
 │   ├── queries/<scope>.yaml  #   读写形状：入参/返回/索引引用，不含 SQL
 │   ├── enums/<module>.yaml   #   跨端枚举：按 owner_module 拆分，integer code ↔ 名称
 │   ├── storage.yaml          #   单例：引擎归属 / 条目化的保留 / 归档 / 多 key 缓存
-│   └── types.yaml            #   单例：项目级值类型词汇（type + 固定参数）
+│   ├── types.yaml            #   单例：项目级值类型词汇（type + 固定参数）
+│   └── migrations/           #   迁移策略契约（占位；生成 SQL 在 apps/api/migrations）
 │
 ├── capabilities/             # ② 能力层：services + lifecycles + events（topics/subscribe、crons、dispatches）+ protocols
 │   ├── services/<module>.yaml #   服务：services + schemas（interface 名由 owner_module + file 派生）
 │   ├── lifecycles/<dimension>.yaml # 状态机生命周期：subjects(entity+field)、states、create/destroy/transitions，锚到 service step
 │   ├── events/<module>.yaml   #   异步主题与任务：topics（publish/subscribe）+ crons + dispatches
 │   └── protocols/
-│       └── http/<module>.yaml #   HTTP 绑定：只写协议差异，service 指回 service
+│       ├── http/<module>.yaml #   HTTP 绑定：只写协议差异，service 指回 service
+│       ├── socket/            #   占位：协议契约待设计
+│       ├── websocket/         #   占位：协议契约待设计
+│       ├── rpc/               #   占位：协议契约待设计
+│       └── graphql/           #   占位：协议契约待设计
 │
 ├── features/                 # ③ 功能契约（面向用户）
 │   ├── routes.yaml           #   路由、菜单、布局
@@ -125,7 +130,6 @@ contracts/
 │   ├── runtime/{environments.yaml,env.json,backup.yaml,secrets.yaml}
 │   ├── errors/               #   _base.yaml + 按模块拆分；errors[] + kind: wire|internal
 │   ├── quality/quality.yaml  #   测试策略与门槛
-│   ├── migrations/           #   迁移策略（占位，契约待设计）
 │   ├── architecture/{go_arch.yaml,web_deps.json,placement.yaml,components.yaml}
 │   ├── observability/{log_fields,metrics,tracing,slo}.yaml
 │   ├── i18n/                 #   _base.yaml + 按模块拆分的文案文件
@@ -407,7 +411,7 @@ table:
 
 ### 4.5.1 `do_not` 的去重规则
 
-每条 `do_not` 必须包含**该契约的具体标识**（表名、字段名、枚举 name 或 go_type/ts_type、方法名、规则名、页面名）。
+每条 `do_not` 必须包含**该契约的具体标识**（表名、字段名、枚举 name、方法名、规则名、页面名）。
 
 | 写法 | 判定 |
 |---|---|
@@ -509,14 +513,16 @@ AI 对负向约束的敏感度高于正向描述。
 
 ## 6. 数据契约的特殊说明
 
-**migrations 是生成物，不是真相源。**
+**生成的迁移 SQL（`apps/api/migrations/*.sql`）是产物，不是真相源；`data/migrations/` 只放迁移策略契约，不放 SQL。**
 
 ```
-data/tables/_base.yaml + tables/*.yaml ──> schema.sql（目标态）
-                                             ├─ diff 当前 DB ──> migrations/<ts>_<name>.sql
+data/tables/_base.yaml + tables/*.yaml ──> apps/api/schema.sql（目标态）
+                                             ├─ diff 当前 DB ──> apps/api/migrations/<ts>_<name>.sql
                                              └─> sqlc 输入
 data/storage.yaml ──> 按引擎分组的表条目 + 表级物理事实
 ```
+
+`data/migrations/` 预留给迁移顺序、回滚、零停机与破坏性变更窗口等策略契约（尚未定义契约类型），不参与 `gen-db` 生成。
 
 | 规则 | 说明 |
 |---|---|

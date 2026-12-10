@@ -12,8 +12,6 @@ enums:
     description: "账号状态"
     lifecycles:
       - cap.lifecycles.account
-    go_type: AccountStatus
-    ts_type: AccountStatus
     values:
       - { value: pending, code: 0, description: "待激活，不能登录" }
       - { value: active, code: 1, description: "正常，可登录" }
@@ -35,8 +33,6 @@ enums:
     lifecycles:
       - cap.lifecycles.auth_contact
       - cap.lifecycles.auth_pwd
-    go_type: AuthStatus
-    ts_type: AuthStatus
     values:
       - { value: unverified, code: 0, description: "未认证" }
       - { value: verified, code: 1, description: "已认证" }
@@ -71,8 +67,6 @@ enums:
     description: "令牌状态"
     lifecycles:
       - cap.lifecycles.token
-    go_type: TokenStatus
-    ts_type: TokenStatus
     values:
       - { value: active, code: 0, description: "有效" }
       - { value: revoked, code: 1, description: "已吊销" }
@@ -85,8 +79,6 @@ enums:
   - id: token_revoke_reason
     description: "令牌吊销原因"
     lifecycles: []
-    go_type: TokenRevokeReason
-    ts_type: TokenRevokeReason
     values:
       - { value: rotated, code: 0, description: "正常轮换" }
       - { value: reused, code: 1, description: "复用检测触发" }
@@ -105,8 +97,6 @@ enums:
   - id: auth_type
     description: "认证方式"
     lifecycles: []
-    go_type: AuthType
-    ts_type: AuthType
     values:
       - { value: pwd, code: 0, description: "密码认证" }
       - { value: phone, code: 1, description: "手机号认证" }
@@ -168,8 +158,6 @@ enums:
     description: "验证体状态"
     lifecycles:
       - cap.lifecycles.verification
-    go_type: VerificationStatus
-    ts_type: VerificationStatus
     values:
       - { value: pending, code: 0, description: "待发送" }
       - { value: sent, code: 1, description: "已发送，待验证" }
@@ -192,8 +180,6 @@ enums:
   - id: verification_purpose
     description: "验证用途"
     lifecycles: []
-    go_type: VerificationPurpose
-    ts_type: VerificationPurpose
     values:
       - { value: register, code: 0, description: "注册" }
       - { value: login, code: 1, description: "登录" }
@@ -234,8 +220,6 @@ enums:
   - id: verification_result
     description: "验证动作结果"
     lifecycles: []
-    go_type: VerificationResult
-    ts_type: VerificationResult
     values:
       - { value: success, code: 1, description: "验证码校验通过" }
       - { value: mismatch, code: 2, description: "验证码不匹配" }
@@ -250,8 +234,6 @@ enums:
   - id: auth_bind_action
     description: "认证绑定动作（手机/邮箱）"
     lifecycles: []
-    go_type: AuthBindAction
-    ts_type: AuthBindAction
     values:
       - { value: create, code: 0, description: "创建绑定" }
       - { value: enable, code: 1, description: "启用绑定" }
@@ -278,8 +260,6 @@ enums:
   - id: auth_password_action
     description: "密码认证绑定动作"
     lifecycles: []
-    go_type: AuthPasswordAction
-    ts_type: AuthPasswordAction
     values:
       - { value: create, code: 0, description: "创建密码" }
       - { value: update, code: 1, description: "修改密码" }
@@ -300,8 +280,6 @@ enums:
   - id: login_failed_reason
     description: "登录失败原因"
     lifecycles: []
-    go_type: LoginFailedReason
-    ts_type: LoginFailedReason
     values:
       - { value: bad_password, code: 0, description: "密码错误" }
       - { value: locked, code: 1, description: "账号锁定" }
