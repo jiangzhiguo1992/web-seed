@@ -1,5 +1,7 @@
 # 0025 平台契约目录按变更轴组织
 
+> 已被 ADR 0028 取代：`contracts/platform/protocol/http/` 拆分为 8 个变更轴文件，旧 `http_conventions.yaml` 与 `versioning.yaml` 已删除。本文保留当时的布局决策。
+
 - 状态：Accepted
 - 日期：2026-12-08
 - 关联：`contracts/platform/**`、`contracts/_meta/platform.*.yaml`、`contracts/index.yaml`
@@ -8,7 +10,7 @@
 
 `contracts/platform/` 直接平铺了 8 个根文件，混合了三种不同的变更轴：
 
-- 线上协议：`http_conventions.yaml`、`versioning.yaml`
+- 线上协议：`http/*.yaml`
 - 项目组成：`clients.yaml`、`modules.yaml`、`components.yaml`
 - 运行环境：`environments.yaml`、`env.json`、`backup.yaml`、`secrets.yaml`
 - 验证策略：`quality/quality.yaml`
@@ -23,8 +25,7 @@
 contracts/platform/
 ├── README.md
 ├── protocol/
-│   ├── http_conventions.yaml    # 信封、分页、header、状态码、平台组件
-│   └── versioning.yaml          # API 版本、兼容、弃用头
+│   └── http/*.yaml              # wire / errors / headers / middleware / security / routing / versioning / openapi
 ├── registry/
 │   ├── clients.yaml             # 消费端注册表
 │   ├── modules.yaml             # owner_module 注册表
@@ -48,15 +49,15 @@ contracts/platform/
 - **registry**：新增 app / 模块 / 组件时一起改；三个文件都是"项目里有什么、谁拥有/消费"的注册表。不叫 `project`，避免与 `contracts/project.yaml` 混淆。
 - **runtime**：部署形态与环境变量变更时一起改；`environments.yaml` 与 `env.json` 必须同目录才能保证 `APP_ENV` 枚举与 environments 同步。
 - **errors**：失败语义变更时改；它同时服务 wire 与 internal，不属于单一协议，因此不放进 `protocol/`。
-  - 2026-12-09 更新：错误词汇仍留在 `errors/`；HTTP `biz_code/status` 与 `internal_fallback` 已迁入 `protocol/http_conventions.error_codes`。
+  - 2026-12-09 更新：错误词汇仍留在 `errors/`；HTTP `biz_code/status` 与 `internal_fallback` 已迁入 `protocol/http/errors.yaml`。
 - **quality/quality.yaml**：验证策略是独立关注点，不属于 runtime，也不属于 environment；单文件先放独立目录，等真的拆 coverage/gates 再增文件。
 
 ## 身份与存储分离
 
 目录是物理存储，ID 是语义身份。本次只改 `targets.dir` 与文件路径；以下为当时的平台契约 ID（后续 ADR 0027 将 clients/modules 合并为 `platform.registry`，components 改为 `platform.architecture.components`）：
 
-- `platform.http_conventions`
-- `platform.versioning`
+- `platform.http.*`
+- `platform.http.versioning`
 - `platform.registry`（原 `platform.clients` + `platform.modules`）
 - `platform.architecture.components`（原 `platform.components`）
 - `platform.environments`

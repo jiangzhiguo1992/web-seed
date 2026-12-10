@@ -1,0 +1,101 @@
+# HTTP 报文：信封、状态码、媒体类型与分页。
+
+id: meta.platform.http.wire
+title: "HTTP 报文契约"
+targets:
+  dir: "contracts/platform/protocol/http"
+  glob: "wire.yaml"
+  id: "platform.http.wire"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: platform.http.wire
+    description: "契约 ID"
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+  - name: response
+    type: _types.structures.object
+    required: true
+    description: "成功响应的特殊形态"
+    fields:
+      - { name: empty_status, type: _types.basics.integer.32, required: true, const: 204, description: "无 body 的成功状态" }
+  - name: envelope
+    type: _types.structures.object
+    required: true
+    description: "信封与业务码范围；具体 code 映射在 platform.http.errors"
+    fields:
+      - { name: success_code, type: _types.basics.integer.32, required: true, const: 0, description: "成功业务码" }
+      - { name: code_min, type: _types.basics.integer.32, required: true, const: 1000, description: "业务码下界" }
+      - { name: code_max, type: _types.basics.integer.32, required: true, const: 9999, description: "业务码上界" }
+      - { name: code_source, type: _types.basics.string, required: true, const: platform.http.errors, description: "业务码映射来源契约" }
+  - name: status_codes
+    type: _types.structures.object
+    required: true
+    description: "状态码登记"
+    fields:
+      - { name: success, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "成功状态" }
+      - { name: client_error, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "客户端错误状态" }
+      - { name: server_error, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "服务端错误状态" }
+      - { name: forbidden_usage, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "禁止用法" }
+  - name: error_responses
+    type: _types.structures.object
+    required: true
+    description: "平台基线错误响应；状态到 OpenAPI 组件的映射在 platform.http.errors.responses"
+    fields:
+      - { name: always, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "总是注入" }
+      - { name: secured, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "认证后注入" }
+      - { name: body, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "带 body 时注入" }
+      - { name: deprecated, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "弃用时注入" }
+  - name: body_types
+    type: _types.structures.map<_types.basics.string>
+    required: true
+    key_patterns: [ '^[a-z][a-z0-9_]*$' ]
+    description: "body kind → media type；键集合必须等于 cap.protocols.http.request.body.kind"
+  - name: pagination
+    type: _types.structures.object
+    required: true
+    description: "分页约定；数值边界只在 data/types.yaml 的 page_offset/page_limit"
+    fields:
+      - { name: style, type: _types.basics.string, required: true, enum: [ offset ], description: "分页风格" }
+      - name: request
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        min_items: 2
+        description: "分页请求参数"
+        item_fields:
+          - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "参数名" }
+          - { name: in, type: _types.basics.string, required: true, enum: [ query ], description: "参数位置" }
+          - { name: required, type: _types.basics.boolean, required: true, description: "是否必填" }
+          - { name: type, type: _types.basics.string, required: true, pattern: '^_types\.customs\.[a-z][a-z0-9_]*$', description: "分页参数类型 ID" }
+      - name: response
+        type: _types.structures.object
+        required: true
+        description: "分页响应形状"
+        fields:
+          - { name: page_suffix, type: _types.basics.string, required: true, const: Page, description: "分页响应类型后缀" }
+          - { name: fields, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 4, description: "分页响应必须包含的字段" }
+
+rules:
+  - { id: http-wire, text: "status_codes 三段互斥、升序、落在 2xx/4xx/5xx；error_responses 的状态必须在 client_error/server_error；body_types 的键集合必须等于 cap.protocols.http.request.body.kind 的 enum 且媒体类型唯一；envelope.success_code=0、code_min/code_max 为业务码范围；code_source 必须指向已登记契约；分页参数必须是 offset/limit 且类型为 page_offset/page_limit；empty_status=204 且必须在 status_codes.success", implemented_by: [ http-wire, http-body-types ] }
+  - { id: http-pagination, text: "operation 的 offset/limit 必须成对出现且类型与 platform.http.wire.pagination 一致；禁止 page/page_size/per_page/skip/take/cursor 别名；带分页参数的 operation 的 2xx JSON 返回类型必须以 page_suffix 结尾并包含 fields 列出的全部字段", implemented_by: [ http-pagination ] }

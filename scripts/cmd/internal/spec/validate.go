@@ -6,30 +6,6 @@ import (
 	"strings"
 )
 
-// DefaultResponseName 返回默认错误状态码对应的 components.responses 名称。
-// 契约与生成器共用同一张表，避免默认响应被静默跳过。
-func DefaultResponseName(status int) (string, bool) {
-	name, ok := defaultResponseNames[status]
-	return name, ok
-}
-
-var defaultResponseNames = map[int]string{
-	400: "BadRequest",
-	401: "Unauthorized",
-	403: "Forbidden",
-	404: "NotFound",
-	405: "MethodNotAllowed",
-	409: "Conflict",
-	410: "Gone",
-	413: "PayloadTooLarge",
-	415: "UnsupportedMediaType",
-	422: "UnprocessableEntity",
-	423: "Locked",
-	429: "TooManyRequests",
-	500: "Internal",
-	503: "ServiceUnavailable",
-}
-
 // Validate 检查 spec 的关键结构：路径/参数/响应/请求体、operationId、$ref 与 required。
 func Validate(spec map[string]any) error {
 	if spec["openapi"] == nil {

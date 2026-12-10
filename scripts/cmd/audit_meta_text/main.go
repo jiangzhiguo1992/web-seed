@@ -51,7 +51,7 @@ var aliasRoots = map[string]bool{
 	"index": true, "model": true, "dispatch": true, "lifecycle": true, "field": true,
 	"then": true, "widget": true, "entity": true, "brand": true, "theme": true,
 	"protocols": true, "components": true, "body": true, "header": true, "response": true,
-	"request": true, "status": true, "content": true, "schema": true, "http_conventions": true,
+	"request": true, "status": true, "content": true, "schema": true, "wire": true, "middleware": true, "routing": true, "versioning": true,
 	"basics": true, "customs": true, "structures": true, "schemas": true, "renders": true,
 }
 

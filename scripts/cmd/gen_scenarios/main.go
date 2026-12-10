@@ -802,7 +802,7 @@ func loadHTTPOps(root string, policy scenarioPolicy) (map[string]httpInfo, error
 			return nil, err
 		}
 		contractid.NormalizeHTTPDoc(doc)
-		if err := openapispec.NormalizeHTTPDocument(doc, resolve, false, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes}); err != nil {
+		if err := openapispec.NormalizeHTTPDocument(doc, resolve, false, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ErrorCodes.Responses}); err != nil {
 			return nil, err
 		}
 		for path, rawItem := range asMap(doc["paths"]) {

@@ -111,6 +111,7 @@ type Checker struct {
 	serviceWrites             map[string]bool
 	httpOps                   map[string]httpOpInfo
 	httpFiles                 map[string]bool
+	authInjectedParams        map[string]bool
 	ruleIDSet                 map[string]bool
 	errorUsedBy               map[string][]i18nusage.Ref
 	flowIDs                   map[string]bool
@@ -384,7 +385,7 @@ var proseScalarFields = map[string]bool{
 }
 
 var proseListFields = map[string]bool{
-	"allowed_cases": true, "client_requirements": true, "common_mistakes": true,
+	"allowed_cases": true, "common_mistakes": true,
 	"definition": true, "do_not": true, "forbidden": true,
 	"forbidden_usage": true, "global_notes": true, "non_breaking": true,
 	"process": true, "scope": true,

@@ -1,0 +1,54 @@
+# HTTP 请求管线：中间件顺序、认证注入、限流、超时与体积。
+
+id: platform.http.middleware
+summary: "HTTP 请求管线：中间件顺序、认证注入、限流、超时与体积"
+schema_version: 1
+stability: draft
+do_not:
+  - "认证只负责验签与注入 account_id/access_token；权限由 authorization 读取 platform.security.access"
+  - "限流机制只在本文件定义；access 只写 per-service 的 requests/window_seconds"
+
+chain:
+  - { name: request_id, description: "服务端生成 request id，写入 context 与日志" }
+  - { name: problem_writer, description: "统一错误信封与 Retry-After 写入" }
+  - { name: real_ip, description: "仅在可信边缘代理之后解析来源 IP" }
+  - { name: access_log, description: "结构化访问日志" }
+  - { name: recoverer, description: "panic → COMMON_INTERNAL" }
+  - { name: security_headers, description: "读取 security.security_headers" }
+  - { name: cors, description: "读取 security.cors" }
+  - { name: body_limit, description: "读取 limits.max_body_bytes" }
+  - { name: timeout, description: "读取 timeouts.handler" }
+  - { name: authentication, description: "Bearer JWT 验签并注入 auth.injected_params" }
+  - { name: authorization, description: "读取 platform.security.access 的 permissions，deny by default" }
+  - { name: rate_limit, description: "读取 rate_limit 与 access 的 per-service 覆盖" }
+  - { name: request_validation, description: "OpenAPI strict-server + request validator" }
+
+auth:
+  scheme: Bearer
+  header: Authorization
+  security_scheme: Bearer
+  injected_params: [ account_id, access_token ]
+
+authorization:
+  binding_source: platform.security.access
+  deny_by_default: true
+
+rate_limit:
+  algorithm: sliding_window
+  key_by: [ ip, account ]
+  fail_open: false
+  headers: [ Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset ]
+  error: platform.errors.base.COMMON_RATE_LIMITED
+
+timeouts:
+  server_read_header: 5s
+  server_read: 15s
+  server_write: 30s
+  server_idle: 60s
+  handler: 10s
+  external_call: 3s
+
+limits:
+  max_body_bytes: 1048576
+  max_upload_bytes: 10485760
+  max_header_bytes: 16384

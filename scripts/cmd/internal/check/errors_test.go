@@ -136,7 +136,7 @@ modules:
   audit: { summary: "audit" }
   notification: { summary: "notification" }
 `)
-	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", `envelope: { success_code: 0 }
+	writeHTTPPolicyLegacy(t, root, `envelope: { success_code: 0 }
 error_codes:
   ranges: { base: [ { min: 1000, max: 1999 } ], account: [ { min: 2000, max: 2999 } ], system: [ { min: 7000, max: 9999 } ] }
   mapping_rules:
@@ -301,7 +301,7 @@ func TestErrorUsedByInternalFiles(t *testing.T) {
 	internal := "platform.errors.system.INFRA_DB_UNAVAILABLE"
 	c := &Checker{
 		internalErrFull: map[string]bool{internal: true},
-		errorUsedBy:     map[string][]i18nusage.Ref{internal: {{ID: "platform.http_conventions", Count: 1}}},
+		errorUsedBy:     map[string][]i18nusage.Ref{internal: {{ID: "platform.http.errors", Count: 1}}},
 	}
 	c.checkErrorUsedBy()
 	if len(c.errs) != 0 {
@@ -631,7 +631,7 @@ modules:
   common: { summary: "common" }
 `)
 	writeI18nModules(t, root, "common")
-	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", `envelope: { success_code: 0 }
+	writeHTTPPolicyLegacy(t, root, `envelope: { success_code: 0 }
 error_codes:
   ranges: { common: [ { min: 1000, max: 1999 } ] }
   mapping_rules:

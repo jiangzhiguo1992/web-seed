@@ -34,6 +34,22 @@ func testNormalizeOptions(transport ...string) HTTPNormalizeOptions {
 			"text":      "text/plain",
 			"binary":    "application/octet-stream",
 		},
+		ResponseNames: map[int]string{
+			400: "BadRequest",
+			401: "Unauthorized",
+			403: "Forbidden",
+			404: "NotFound",
+			405: "MethodNotAllowed",
+			409: "Conflict",
+			410: "Gone",
+			413: "PayloadTooLarge",
+			415: "UnsupportedMediaType",
+			422: "UnprocessableEntity",
+			423: "Locked",
+			429: "TooManyRequests",
+			500: "Internal",
+			503: "ServiceUnavailable",
+		},
 	}
 }
 

@@ -217,20 +217,18 @@ func TestVersioningRefs(t *testing.T) {
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
   admin: { kind: api, api_version: v1, client: admin, timeout_ms: 5000, includes: [] }
 `)
-	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", `headers: { response: [ { name: Deprecation } ] }
+	writeCapFile(t, root, "contracts/platform/protocol/http/headers.yaml", `response: [ { name: Deprecation, source: server, cors: true, description: "x" } ]
 `)
 	writeCapFile(t, root, "Makefile", "present:\n\ttrue\n")
-	writeCapFile(t, root, "contracts/platform/protocol/versioning.yaml", `schema_version: 1
-id: platform.versioning
+	writeCapFile(t, root, "contracts/platform/protocol/http/versioning.yaml", `schema_version: 1
+id: platform.http.versioning
 summary: "x"
 stability: draft
 do_not: []
-api: { current: v9 }
-type: {}
+api: { scheme: url_major, current: v9, supported: [ v1 ] }
 compatibility: {}
-deprecation: { headers: [ { name: Sunset } ] }
+deprecation: { headers: [ { name: Sunset, format: HTTP-date, example: "Wed, 11 Mar 2027 00:00:00 GMT" } ] }
 detection: { command: "make missing" }
-client_requirements: [x]
 `)
 	c := &Checker{root: root}
 	c.checkVersioning()

@@ -13,13 +13,13 @@ errors:
     kind: wire
     i18n: platform.i18n.base.bad_request
     used_by:
-      - { id: platform.http_conventions, count: 1 }
+      - { id: platform.http.errors, count: 1 }
 
   - id: COMMON_UNAUTHORIZED
     kind: wire
     i18n: platform.i18n.base.unauthorized
     used_by:
-      - { id: platform.http_conventions, count: 1 }
+      - { id: platform.http.errors, count: 1 }
 
   - id: COMMON_FORBIDDEN
     kind: wire
@@ -29,26 +29,26 @@ errors:
       - { id: feature.flows.account, count: 5 }
       - { id: feature.pages.account_detail, count: 3 }
       - { id: feature.pages.account_security, count: 1 }
-      - { id: platform.http_conventions, count: 1 }
+      - { id: platform.http.errors, count: 1 }
 
   - id: COMMON_NOT_FOUND
     kind: wire
     i18n: platform.i18n.base.not_found
     used_by:
-      - { id: platform.http_conventions, count: 1 }
+      - { id: platform.http.errors, count: 1 }
 
   - id: COMMON_CONFLICT
     kind: wire
     i18n: platform.i18n.base.conflict
     used_by:
-      - { id: platform.http_conventions, count: 1 }
+      - { id: platform.http.errors, count: 1 }
 
   - id: COMMON_RATE_LIMITED
     kind: wire
     i18n: platform.i18n.base.rate_limited
     used_by:
-      - { id: platform.http_conventions, count: 1 }
-      - { id: platform.security.access, count: 1 }
+      - { id: platform.http.errors, count: 1 }
+      - { id: platform.http.middleware, count: 1 }
 
   - id: COMMON_INTERNAL
     kind: wire
@@ -66,47 +66,47 @@ errors:
       - { id: feature.pages.account_security, count: 3 }
       - { id: feature.pages.current_account, count: 1 }
       - { id: feature.pages.login, count: 3 }
-      - { id: platform.http_conventions, count: 3 }
+      - { id: platform.http.errors, count: 3 }
 
   - id: COMMON_AUDIT_FAILED
     kind: wire
     i18n: platform.i18n.base.audit_failed
     used_by:
-      - { id: platform.http_conventions, count: 1 }
+      - { id: platform.http.errors, count: 1 }
       - { id: platform.security.audit, count: 1 }
 
   - id: COMMON_LOOP_EXHAUSTED
     kind: wire
     i18n: platform.i18n.base.loop_exhausted
     used_by:
-      - { id: platform.http_conventions, count: 1 }
+      - { id: platform.http.errors, count: 1 }
 
   - id: COMMON_UNAVAILABLE
     kind: wire
     i18n: platform.i18n.base.unavailable
     used_by:
-      - { id: platform.http_conventions, count: 2 }
+      - { id: platform.http.errors, count: 2 }
 
   - id: COMMON_PAYLOAD_TOO_LARGE
     kind: wire
     i18n: platform.i18n.base.payload_too_large
     used_by:
-      - { id: platform.http_conventions, count: 1 }
+      - { id: platform.http.errors, count: 1 }
 
   - id: COMMON_UNSUPPORTED_MEDIA_TYPE
     kind: wire
     i18n: platform.i18n.base.unsupported_media_type
     used_by:
-      - { id: platform.http_conventions, count: 1 }
+      - { id: platform.http.errors, count: 1 }
 
   - id: COMMON_GONE
     kind: wire
     i18n: platform.i18n.base.gone
     used_by:
-      - { id: platform.http_conventions, count: 1 }
+      - { id: platform.http.errors, count: 1 }
 
   - id: COMMON_METHOD_NOT_ALLOWED
     kind: wire
     i18n: platform.i18n.base.method_not_allowed
     used_by:
-      - { id: platform.http_conventions, count: 1 }
+      - { id: platform.http.errors, count: 1 }

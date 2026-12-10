@@ -4,7 +4,7 @@ SHELL := /bin/bash
 APP_API := apps/api
 
 .PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools lint-web-styles lint-web-boundaries typecheck \
-        gen gen-openapi gen-db gen-db-check gen-api-client gen-api-client-check gen-openapi-types gen-openapi-types-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
+        gen gen-openapi gen-http-routes gen-http-routes-check gen-db gen-db-check gen-api-client gen-api-client-check gen-openapi-types gen-openapi-types-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
         gen-rule-ids check-rule-ids gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage gen-i18n-usage-check coverage-api audit-types audit-meta-text dev api-dev web-dev compose-up compose-down doctor derive derive-smoke check-docs check-index
 
 help: ## 显示可用目标
@@ -60,6 +60,7 @@ gen: ## 重新生成契约产物
 	$(MAKE) contract-check
 	@echo "gen: 生成契约产物"
 	$(MAKE) gen-graph
+	$(MAKE) gen-http-routes SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-openapi-types SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-model
 	$(MAKE) gen-errors
@@ -72,6 +73,12 @@ gen: ## 重新生成契约产物
 
 gen-openapi: contract-check ## 合并 protocols/http/* → build/contracts/openapi
 	cd scripts/cmd && go run ./gen_openapi -root "$(CURDIR)"
+
+gen-http-routes: contract-check ## HTTP 契约 + access → docs/contracts/generated/http-routes.md
+	cd scripts/cmd && go run ./gen_http_routes -root "$(CURDIR)"
+
+gen-http-routes-check: ## 校验路由总览是否最新
+	cd scripts/cmd && go run ./gen_http_routes -root "$(CURDIR)" -check
 
 gen-api-client: contract-check ## HTTP 契约 → 前端 operation 清单
 	cd scripts/cmd && go run ./gen_api_client -root "$(CURDIR)"
@@ -106,6 +113,7 @@ gen-check-core: ## 校验除规则测试映射外的生成物；OpenAPI/scenario
 	$(MAKE) contract-check
 	$(MAKE) gen-widget-usage-check
 	$(MAKE) gen-graph-check
+	$(MAKE) gen-http-routes-check
 	$(MAKE) gen-openapi-types-check SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-model-check
 	$(MAKE) gen-errors-check

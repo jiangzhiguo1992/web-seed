@@ -7,26 +7,49 @@ import (
 	"testing"
 )
 
+func writePolicyFixture(t *testing.T, root string, files map[string]string) {
+	t.Helper()
+	names := []string{"wire", "errors", "headers", "middleware", "security", "routing", "versioning", "openapi"}
+	for _, name := range names {
+		body := "{}\n"
+		if files[name] != "" {
+			body = files[name]
+		}
+		path := filepath.Join(root, "contracts/platform/protocol/http", name+".yaml")
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if files["registry"] != "" {
+		path := filepath.Join(root, "contracts/platform/registry.yaml")
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(files["registry"]), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestLoadHTTPPolicy(t *testing.T) {
 	root := t.TempDir()
-	path := filepath.Join(root, "contracts/platform/protocol/http_conventions.yaml")
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(`clients: [admin, user]
+	writePolicyFixture(t, root, map[string]string{
+		"wire": `envelope: { success_code: 0 }
 error_responses:
   always: [400, 500]
   secured: [401]
   body: [413]
   deprecated: [410]
-transport_headers: [Connection, Content-Length, Expect]
 body_types:
   json: application/json
   text: text/plain
-  note: "mapping"
-`), 0o644); err != nil {
-		t.Fatal(err)
-	}
+`,
+		"headers":  "transport: [Connection, Content-Length, Expect]\n",
+		"registry": "clients: { admin: {}, user: {} }\n",
+	})
 	policy, err := LoadHTTPPolicy(root)
 	if err != nil {
 		t.Fatal(err)
@@ -54,27 +77,23 @@ body_types:
 
 func TestLoadHTTPPolicyInternalMappings(t *testing.T) {
 	root := t.TempDir()
-	path := filepath.Join(root, "contracts/platform/protocol/http_conventions.yaml")
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatal(err)
+	wire := `envelope: { success_code: 0, code_min: 1000, code_max: 9999, code_source: platform.http.errors }
+`
+	errors := func(extra string) string {
+		return `ranges: { common: [ { min: 1000, max: 1999 } ] }
+mapping_rules: [ { status: 503, when: "unavailable" } ]
+codes:
+  platform.errors.base.COMMON_UNAVAILABLE: { biz_code: 1010, status: 503 }
+internal_fallback: platform.errors.base.COMMON_INTERNAL
+internal_mappings:
+` + extra
 	}
-	write := func(body string) {
-		t.Helper()
-		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	write(`envelope: { success_code: 0 }
-error_codes:
-  ranges: { common: [ { min: 1000, max: 1999 } ] }
-  mapping_rules: [ { status: 503, when: "unavailable" } ]
-  codes:
-    platform.errors.base.COMMON_UNAVAILABLE: { biz_code: 1010, status: 503 }
-  internal_fallback: platform.errors.base.COMMON_INTERNAL
-  internal_mappings:
-    platform.errors.base.COMMON_UNAVAILABLE:
-      - platform.errors.system.INFRA_DB_UNAVAILABLE
-`)
+	writePolicyFixture(t, root, map[string]string{
+		"wire": wire,
+		"errors": errors(`  platform.errors.base.COMMON_UNAVAILABLE:
+    - platform.errors.system.INFRA_DB_UNAVAILABLE
+`),
+	})
 	policy, err := LoadHTTPPolicy(root)
 	if err != nil {
 		t.Fatal(err)
@@ -82,36 +101,77 @@ error_codes:
 	if got := policy.ErrorCodes.InternalMappings["platform.errors.base.COMMON_UNAVAILABLE"]; len(got) != 1 || got[0] != "platform.errors.system.INFRA_DB_UNAVAILABLE" {
 		t.Fatalf("internal mappings = %v", policy.ErrorCodes.InternalMappings)
 	}
-	write(`envelope: { success_code: 0 }
-error_codes:
-  ranges: { common: [ { min: 1000, max: 1999 } ] }
-  mapping_rules: [ { status: 503, when: "unavailable" } ]
-  codes:
-    platform.errors.base.COMMON_UNAVAILABLE: { biz_code: 1010, status: 503 }
-  internal_fallback: platform.errors.base.COMMON_INTERNAL
-  internal_mappings:
-    platform.errors.base.COMMON_UNAVAILABLE:
-      - platform.errors.system.INFRA_DB_UNAVAILABLE
-    platform.errors.base.COMMON_INTERNAL:
-      - platform.errors.system.INFRA_DB_UNAVAILABLE
-`)
+	writePolicyFixture(t, root, map[string]string{
+		"wire": wire,
+		"errors": errors(`  platform.errors.base.COMMON_UNAVAILABLE:
+    - platform.errors.system.INFRA_DB_UNAVAILABLE
+  platform.errors.base.COMMON_INTERNAL:
+    - platform.errors.system.INFRA_DB_UNAVAILABLE
+`),
+	})
 	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "mapped to both") {
 		t.Fatalf("duplicate internal mapping not rejected: %v", err)
 	}
 }
 
+func TestLoadHTTPPolicyAcceptsOrderedRanges(t *testing.T) {
+	root := t.TempDir()
+	writePolicyFixture(t, root, map[string]string{
+		"wire": "envelope: { success_code: 0, code_min: 1000, code_max: 9999, code_source: platform.http.errors }\n",
+		"errors": `ranges:
+  base:
+    - { min: 1000, max: 1999 }
+  account:
+    - { min: 2000, max: 2999 }
+internal_fallback: platform.errors.base.COMMON_INTERNAL
+`,
+	})
+	if _, err := LoadHTTPPolicy(root); err != nil {
+		t.Fatalf("ordered ranges rejected: %v", err)
+	}
+}
+
+func TestLoadHTTPPolicyRejectsUnorderedRanges(t *testing.T) {
+	root := t.TempDir()
+	writePolicyFixture(t, root, map[string]string{
+		"wire": "envelope: { success_code: 0, code_min: 1000, code_max: 9999, code_source: platform.http.errors }\n",
+		"errors": `ranges:
+  common:
+    - { min: 2000, max: 2999 }
+    - { min: 1000, max: 1999 }
+internal_fallback: platform.errors.base.COMMON_INTERNAL
+`,
+	})
+	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "must be ascending and non-overlapping") {
+		t.Fatalf("unordered ranges not rejected: %v", err)
+	}
+}
+
+func TestLoadHTTPPolicyRejectsOverlappingRanges(t *testing.T) {
+	root := t.TempDir()
+	writePolicyFixture(t, root, map[string]string{
+		"wire": "envelope: { success_code: 0, code_min: 1000, code_max: 9999, code_source: platform.http.errors }\n",
+		"errors": `ranges:
+  base:
+    - { min: 1000, max: 1999 }
+  account:
+    - { min: 1500, max: 2500 }
+internal_fallback: platform.errors.base.COMMON_INTERNAL
+`,
+	})
+	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "overlaps") {
+		t.Fatalf("overlapping ranges not rejected: %v", err)
+	}
+}
+
 func TestLoadHTTPPolicyRejectsDuplicateBodyMediaTypes(t *testing.T) {
 	root := t.TempDir()
-	path := filepath.Join(root, "contracts/platform/protocol/http_conventions.yaml")
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(`body_types:
+	writePolicyFixture(t, root, map[string]string{
+		"wire": `body_types:
   json: application/json
   text: application/json
-`), 0o644); err != nil {
-		t.Fatal(err)
-	}
+`,
+	})
 	_, err := LoadHTTPPolicy(root)
 	if err == nil || !strings.Contains(err.Error(), "share media type") {
 		t.Fatalf("duplicate body media type not rejected: %v", err)
@@ -130,14 +190,9 @@ func TestLoadHTTPPolicyValidatesTransportHeaders(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
-			path := filepath.Join(root, "contracts/platform/protocol/http_conventions.yaml")
-			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			body := "transport_headers: " + tc.headers + "\n"
-			if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-				t.Fatal(err)
-			}
+			writePolicyFixture(t, root, map[string]string{
+				"headers": "transport: " + tc.headers + "\n",
+			})
 			_, err := LoadHTTPPolicy(root)
 			if err == nil || !strings.Contains(err.Error(), tc.wantError) {
 				t.Fatalf("want %q, got %v", tc.wantError, err)

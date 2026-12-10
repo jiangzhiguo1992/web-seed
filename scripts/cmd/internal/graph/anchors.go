@@ -1929,7 +1929,7 @@ func pageErrorUsedBy(root string) map[string]map[string]int {
 // errorCodeSet 返回 protocol 中登记了 biz_code/status 的 wire 错误。
 func errorCodeSet(root string) map[string]bool {
 	out := map[string]bool{}
-	doc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http_conventions.yaml"))
+	doc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/errors.yaml"))
 	if err != nil {
 		return out
 	}

@@ -36,7 +36,7 @@ type httpOpInfo struct {
 	StatusErrors  map[int]map[string]bool
 }
 
-// httpPolicy 是 platform/protocol/http_conventions.yaml 中与 HTTP 绑定相关的硬约束。
+// httpPolicy 是 platform/protocol/http/*.yaml 中与 HTTP 绑定相关的硬约束。
 type httpPolicy = openapispec.HTTPPolicy
 
 // loadHTTPPolicy 读取平台基线错误状态与调用端；解析只在 internal/spec 一处。
@@ -529,14 +529,18 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 	}
 	policy, policyErr := c.loadHTTPPolicy()
 	if policyErr != nil && c.strictHTTP {
-		c.rulef("schema.load", "contracts/platform/protocol/http_conventions.yaml: %v", policyErr)
+		c.rulef("schema.load", "contracts/platform/protocol/http/*.yaml: %v", policyErr)
 	}
 	if policyErr == nil {
 		c.checkHTTPBodyTypes(schema, policy.BodyTypes)
+		c.authInjectedParams = map[string]bool{}
+		for _, name := range policy.Middleware.Auth.InjectedParams {
+			c.authInjectedParams[name] = true
+		}
 	}
 	platformComponents := asMapValue(policy.Components)
 	if platformComponents != nil {
-		c.checkHTTPComponents(platformComponents, "contracts/platform/protocol/http_conventions.yaml", true)
+		c.checkHTTPComponents(platformComponents, "contracts/platform/protocol/http/openapi.yaml", true)
 		for name := range asMapValue(platformComponents["schemas"]) {
 			httpSchemas[name] = true
 		}
@@ -600,9 +604,9 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		for _, op := range rawOps {
 			rawByID[op.ID] = op
 		}
-		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes}); err != nil {
+		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ErrorCodes.Responses}); err != nil {
 			if strings.Contains(err.Error(), "transport-managed") {
-				c.rulef("http-headers", "%s: %v", rel, err)
+				c.rulef("http-source-headers", "%s: %v", rel, err)
 			} else {
 				c.rulef("http-shape", "%s: %v", rel, err)
 			}
@@ -739,17 +743,17 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			c.rulef("http-retry-after", "components.headers.RetryAfter is required for 429/503 responses")
 		}
 		for _, status := range append(append(append(append([]int{}, policy.Always...), policy.Secured...), policy.Body...), policy.Deprecated...) {
-			name, ok := openapispec.DefaultResponseName(status)
+			name, ok := policy.ResponseName(status)
 			if !ok {
-				c.rulef("http-default-errors", "platform baseline status %d has no shared response mapping", status)
+				c.rulef("http-response-components", "platform baseline status %d has no shared response mapping", status)
 				continue
 			}
 			if !httpResponses[name] {
-				c.rulef("http-default-errors", "platform baseline status %d requires components.responses.%s", status, name)
+				c.rulef("http-response-components", "platform baseline status %d requires components.responses.%s", status, name)
 			}
 		}
 		for _, status := range []int{429, 503} {
-			name, _ := openapispec.DefaultResponseName(status)
+			name, _ := policy.ResponseName(status)
 			def, ok := httpResponseDefs[name]
 			if ok && !retryAfterHeader(def) {
 				c.rulef("http-retry-after", "components.responses.%s must declare Retry-After", name)
@@ -777,7 +781,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		for _, op := range rawOps {
 			rawByID[op.ID] = op
 		}
-		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes}); err != nil {
+		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ErrorCodes.Responses}); err != nil {
 			for _, op := range rawOps {
 				if op.Service == "" {
 					continue
@@ -967,8 +971,10 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				}
 				c.checkHTTPErrors(rel, method, path, op, target, responses, policy, fileStability == "deprecated")
 				c.checkHTTPOperationSecurity(rel, method, path, op, httpSecuritySchemes, serviceRef)
-				c.checkHTTPHeaders(rel, method, path, op)
+				c.checkHTTPRouteShape(rel, method, path, op, policy)
+				c.checkHTTPHeaders(rel, method, path, op, policy, fileStability == "deprecated")
 				c.checkHTTPRequest(rel, method, path, op, target, schemas, httpParameters, httpParameterDefs, policy.BodyTypes)
+				c.checkHTTPPagination(rel, method, path, op, target, schemas)
 			}
 		}
 	}
@@ -1182,11 +1188,11 @@ func (c *Checker) checkHTTPBodyTypes(schema *Schema, bodyTypes map[string]string
 	sort.Strings(platform)
 	if !sameStringSet(request, platform) {
 		sort.Strings(request)
-		c.rulef("http-body-types", "request.body.kind enum %v must equal platform.http_conventions.body_types keys %v", request, platform)
+		c.rulef("http-body-types", "request.body.kind enum %v must equal platform.http.wire.body_types keys %v", request, platform)
 	}
 	for _, kind := range response {
 		if _, ok := bodyTypes[kind]; !ok {
-			c.rulef("http-body-types", "response.body.kind %s is not declared in platform.http_conventions.body_types", kind)
+			c.rulef("http-body-types", "response.body.kind %s is not declared in platform.http.wire.body_types", kind)
 		}
 	}
 	if len(response) == 0 {
@@ -1246,7 +1252,7 @@ func (c *Checker) checkHTTPStatusCodes(rel, method, path string, responses map[s
 			allowed = policy.ServerErrorCodes
 		}
 		if allowed == nil || !containsInt(allowed, code) {
-			c.rulef("http-status", "%s %s %s: status %d is not declared in platform.http_conventions.status_codes", rel, method, path, code)
+			c.rulef("http-status", "%s %s %s: status %d is not declared in platform.http.wire.status_codes", rel, method, path, code)
 		}
 	}
 }
@@ -1307,7 +1313,7 @@ func singleMediaSchema(content map[string]any) (string, map[string]any) {
 	return "", nil
 }
 
-// bodyKindByMediaType 按 platform.http_conventions.body_types 反查 body.kind。
+// bodyKindByMediaType 按 platform.http.wire.body_types 反查 body.kind。
 func bodyKindByMediaType(bodyTypes map[string]string, mediaType string) string {
 	for kind, value := range bodyTypes {
 		if value == mediaType {
@@ -1807,19 +1813,21 @@ func (c *Checker) checkHTTPHeaderKind(where string, index int, raw any, request 
 	if value, ok := header["value"]; ok {
 		kinds++
 		if s, _ := value.(string); strings.TrimSpace(s) == "" {
-			c.rulef("http-headers", "%s[%d] (%s): value must not be empty", where, index, name)
+			c.rulef("http-source-headers", "%s[%d] (%s): value must not be empty", where, index, name)
 		}
 	}
 	if _, ok := header["type"]; ok {
 		kinds++
 	}
 	if kinds != 1 {
-		c.rulef("http-headers", "%s[%d] (%s): header must declare exactly one of auth/value/type", where, index, name)
+		c.rulef("http-source-headers", "%s[%d] (%s): header must declare exactly one of auth/value/type", where, index, name)
 	}
 }
 
 // checkHTTPHeaders 校验归一化后的 header 参数与响应头没有重复或误写。
-func (c *Checker) checkHTTPHeaders(rel, method, path string, op map[string]any) {
+func (c *Checker) checkHTTPHeaders(rel, method, path string, op map[string]any, policy openapispec.HTTPPolicy, deprecated bool) {
+	requestHeaders := headerNameSet(policy.Headers.Request)
+	responseHeaders := headerNameSet(policy.Headers.Response)
 	seen := map[string]bool{}
 	for _, raw := range asList(op["parameters"]) {
 		param, _ := asMap(raw)
@@ -1840,6 +1848,10 @@ func (c *Checker) checkHTTPHeaders(rel, method, path string, op map[string]any) 
 		seen[strings.ToLower(name)] = true
 		if strings.EqualFold(name, "Content-Type") || strings.EqualFold(name, "Authorization") {
 			c.rulef("http-headers", "%s %s %s: %s must be represented as body media type or security, not a header parameter", rel, method, path, name)
+			continue
+		}
+		if !requestHeaders[strings.ToLower(name)] {
+			c.rulef("http-headers", "%s %s %s: request header %s is not registered in platform.http.headers.request", rel, method, path, name)
 		}
 	}
 	responses, _ := asMap(op["responses"])
@@ -1849,8 +1861,27 @@ func (c *Checker) checkHTTPHeaders(rel, method, path string, op map[string]any) 
 			continue
 		}
 		for name := range asMapValue(resp["headers"]) {
-			if strings.EqualFold(name, "Content-Type") {
+			lower := strings.ToLower(name)
+			if lower == "content-type" {
 				c.rulef("http-headers", "%s %s %s: response %s Content-Type must be represented as body media type", rel, method, path, status)
+				continue
+			}
+			if !responseHeaders[lower] {
+				c.rulef("http-headers", "%s %s %s: response header %s is not registered in platform.http.headers.response", rel, method, path, name)
+			}
+			switch lower {
+			case "retry-after":
+				if status != "429" && status != "503" {
+					c.rulef("http-headers", "%s %s %s: Retry-After is only allowed on 429/503", rel, method, path)
+				}
+			case "location":
+				if status != "201" {
+					c.rulef("http-headers", "%s %s %s: Location is only allowed on 201", rel, method, path)
+				}
+			case "deprecation", "sunset":
+				if !deprecated {
+					c.rulef("http-headers", "%s %s %s: %s is only allowed on deprecated operations", rel, method, path, name)
+				}
 			}
 		}
 	}
@@ -1925,7 +1956,7 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 			if !exists || strings.Contains(paramPath, ".") {
 				c.rulef("http-service-type", "%s %s %s: body maps to unknown service parameter %s", rel, method, path, paramPath)
 			} else {
-				if isAuthInjectedParam(paramPath) {
+				if c.isAuthInjectedParam(paramPath) {
 					c.rulef("http-service-params", "%s %s %s: body must not map to auth-injected service parameter %s", rel, method, path, paramPath)
 				}
 				covered[paramPath] = true
@@ -1973,7 +2004,7 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 				c.rulef("http-service-params", "%s %s %s: form field %s must map to params.<service parameter path>, got %v", rel, method, path, from, to)
 				continue
 			}
-			if isAuthInjectedParam(strings.Split(servicePath, ".")[0]) {
+			if c.isAuthInjectedParam(strings.Split(servicePath, ".")[0]) {
 				c.rulef("http-service-params", "%s %s %s: form field %s must not map to auth-injected service parameter %s", rel, method, path, from, servicePath)
 				continue
 			}
@@ -2064,7 +2095,7 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 				c.rulef("http-service-params", "%s %s %s: %s parameter %s to must map to params.<service parameter path>, got %v", rel, method, path, location, from, to)
 				continue
 			}
-			if isAuthInjectedParam(strings.Split(servicePath, ".")[0]) {
+			if c.isAuthInjectedParam(strings.Split(servicePath, ".")[0]) {
 				c.rulef("http-service-params", "%s %s %s: %s parameter %s must not map to auth-injected service parameter %s", rel, method, path, location, from, servicePath)
 				continue
 			}
@@ -2103,7 +2134,7 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 		}
 	}
 	for name := range target.requiredParams {
-		if isAuthInjectedParam(name) {
+		if c.isAuthInjectedParam(name) {
 			if !bearerAuth {
 				c.rulef("http-service-params", "%s %s %s: auth-injected service parameter %s requires security.Bearer=true", rel, method, path, name)
 			}
@@ -2116,8 +2147,8 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 }
 
 // isAuthInjectedParam 判断 service 参数是否由 Bearer 中间件注入，而不是来自 HTTP 参数。
-func isAuthInjectedParam(name string) bool {
-	return name == "account_id" || name == "access_token"
+func (c *Checker) isAuthInjectedParam(name string) bool {
+	return c.authInjectedParams[name]
 }
 
 // securityDeclares 判断 operation.security 是否声明了某个 scheme。

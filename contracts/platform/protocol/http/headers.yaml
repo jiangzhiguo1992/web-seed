@@ -1,0 +1,54 @@
+# HTTP 头注册表：方向、来源、CORS 资格与禁用头。
+
+id: platform.http.headers
+summary: "HTTP 头注册表：方向、来源、CORS 资格与禁用头"
+schema_version: 1
+stability: draft
+do_not:
+  - "传输层头由 HTTP server/proxy 生成，不写进 request/response"
+  - "认证只使用 Authorization: Bearer；禁止 Cookie/Set-Cookie"
+
+request:
+  - { name: Authorization, source: auth, cors: true, description: "Bearer JWT；request.headers 中用 auth: Bearer 标记" }
+  - { name: Content-Type, source: body, cors: true, description: "有 body 时必填；值必须等于 body.kind 对应的媒体类型" }
+  - { name: Accept, source: client, cors: true, description: "可选；声明期望的响应媒体类型" }
+
+response:
+  - { name: Content-Type, source: body, cors: false, description: "有 body 时必填；由 body 媒体类型派生" }
+  - { name: Location, source: server, cors: false, description: "仅 201 的资源地址；API 不产生 3xx" }
+  - { name: Retry-After, source: server, cors: true, description: "429/503 必填" }
+  - { name: Cache-Control, source: server, cors: false, description: "缓存策略" }
+  - { name: ETag, source: server, cors: false, description: "实体标签" }
+  - { name: Last-Modified, source: server, cors: false, description: "最后修改时间" }
+  - { name: Deprecation, source: server, cors: true, description: "仅 deprecated operation" }
+  - { name: Sunset, source: server, cors: true, description: "仅 deprecated operation" }
+  - { name: X-RateLimit-Limit, source: server, cors: true, description: "限流上限" }
+  - { name: X-RateLimit-Remaining, source: server, cors: true, description: "剩余额度" }
+  - { name: X-RateLimit-Reset, source: server, cors: true, description: "重置时间" }
+
+transport:
+  - Connection
+  - Content-Length
+  - Expect
+  - Keep-Alive
+  - Proxy-Authenticate
+  - Proxy-Authorization
+  - Proxy-Connection
+  - TE
+  - Trailer
+  - Transfer-Encoding
+  - Upgrade
+
+forbidden:
+  - "Host"
+  - "Cookie"
+  - "Set-Cookie"
+  - "X-Forwarded-For"
+  - "X-Forwarded-Host"
+  - "X-Forwarded-Proto"
+  - "X-Real-IP"
+request_id:
+  source: server
+  header: X-Request-Id
+  echo: false
+  log_field: request_id

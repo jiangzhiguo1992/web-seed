@@ -12,6 +12,7 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
 	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/spectest"
 	"gopkg.in/yaml.v3"
 )
 
@@ -213,7 +214,7 @@ strings:
     texts:
       - { locale: zh-CN, text: "bad" }
 `)
-	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `envelope: { success_code: 0 }
+	writeHTTPPolicyFixture(t, root, `envelope: { success_code: 0 }
 error_codes:
   ranges:
     base: [ { min: 1000, max: 1999 } ]
@@ -257,6 +258,13 @@ func writeFixture(t *testing.T, root, rel, body string) {
 	if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func writeHTTPPolicyFixture(t *testing.T, root, body string) {
+	t.Helper()
+	spectest.WriteHTTPPolicy(body, func(rel, content string) {
+		writeFixture(t, root, rel, content)
+	})
 }
 
 func writeTypes(t *testing.T, root string) {
@@ -324,7 +332,7 @@ strings:
 
 func writeHTTPPolicy(t *testing.T, root, always, secured string) {
 	t.Helper()
-	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", fmt.Sprintf(`clients: [admin]
+	writeHTTPPolicyFixture(t, root, fmt.Sprintf(`clients: [admin]
 envelope: { success_code: 0 }
 error_responses:
   always: %s
@@ -446,7 +454,7 @@ enums: []
 func TestBuildAppsShareFiles(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
-	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
+	writeHTTPPolicyFixture(t, root, `clients: [admin]
 envelope: { success_code: 0 }
 error_codes:
   ranges:
@@ -859,7 +867,7 @@ enums: []
 func TestBuildInjectsPlatformBaseline(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
-	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
+	writeHTTPPolicyFixture(t, root, `clients: [admin]
 envelope: { success_code: 0 }
 error_codes:
   ranges:
@@ -975,7 +983,7 @@ enums: []
 func TestBuildInjectsPlatformComponents(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
-	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
+	writeHTTPPolicyFixture(t, root, `clients: [admin]
 envelope: { success_code: 0 }
 error_codes:
   ranges:
@@ -1089,7 +1097,7 @@ errors:
 func TestBuildEmitsErrorCodes(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
-	writeFixture(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
+	writeHTTPPolicyFixture(t, root, `clients: [admin]
 envelope: { success_code: 0 }
 error_codes:
   ranges:

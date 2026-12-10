@@ -1,0 +1,99 @@
+# HTTP 请求管线：中间件顺序、认证注入、限流、超时与体积。
+
+id: meta.platform.http.middleware
+title: "HTTP 中间件契约"
+targets:
+  dir: "contracts/platform/protocol/http"
+  glob: "middleware.yaml"
+  id: "platform.http.middleware"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: platform.http.middleware
+    description: "契约 ID"
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+  - name: chain
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    unique_key: name
+    min_items: 1
+    description: "中间件执行顺序；列表顺序即执行顺序"
+    item_fields:
+      - name: name
+        type: _types.basics.string
+        required: true
+        enum: [ request_id, problem_writer, real_ip, access_log, recoverer, security_headers, cors, body_limit, timeout, authentication, authorization, rate_limit, request_validation ]
+        description: "中间件名"
+      - { name: description, type: _types.basics.string, required: true, description: "中间件职责" }
+  - name: auth
+    type: _types.structures.object
+    required: true
+    description: "认证中间件：Bearer 验签与参数注入"
+    fields:
+      - { name: scheme, type: _types.basics.string, required: true, const: Bearer, description: "认证方案" }
+      - { name: header, type: _types.basics.string, required: true, pattern: '^[A-Za-z0-9_-]+$', description: "认证头" }
+      - { name: security_scheme, type: _types.basics.string, required: true, pattern: '^[A-Za-z0-9_-]+$', description: "OpenAPI securityScheme 名" }
+      - { name: injected_params, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "认证注入的 service 参数" }
+  - name: authorization
+    type: _types.structures.object
+    required: true
+    description: "授权中间件：读取 platform.security.access 的 per-service 绑定"
+    fields:
+      - { name: binding_source, type: _types.basics.string, required: true, const: platform.security.access, description: "权限绑定来源契约" }
+      - { name: deny_by_default, type: _types.basics.boolean, required: true, const: true, description: "默认拒绝" }
+  - name: rate_limit
+    type: _types.structures.object
+    required: true
+    description: "限流机制；per-service 覆盖在 platform.security.access"
+    fields:
+      - { name: algorithm, type: _types.basics.string, required: true, enum: [ fixed_window, sliding_window, token_bucket ], description: "限流算法" }
+      - { name: key_by, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, enum: [ ip, account, route, device ], description: "限流键" }
+      - { name: fail_open, type: _types.basics.boolean, required: true, const: false, description: "存储故障时是否放行" }
+      - { name: headers, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "限流响应头" }
+      - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$', description: "超限错误" }
+  - name: timeouts
+    type: _types.structures.object
+    required: true
+    description: "HTTP 超时预算"
+    fields:
+      - { name: server_read_header, type: _types.basics.string, required: true, pattern: '^[0-9]+(ms|s|m|h)$', description: "读取请求头超时" }
+      - { name: server_read, type: _types.basics.string, required: true, pattern: '^[0-9]+(ms|s|m|h)$', description: "读取请求超时" }
+      - { name: server_write, type: _types.basics.string, required: true, pattern: '^[0-9]+(ms|s|m|h)$', description: "写响应超时" }
+      - { name: server_idle, type: _types.basics.string, required: true, pattern: '^[0-9]+(ms|s|m|h)$', description: "空闲连接超时" }
+      - { name: handler, type: _types.basics.string, required: true, pattern: '^[0-9]+(ms|s|m|h)$', description: "单请求处理超时" }
+      - { name: external_call, type: _types.basics.string, required: true, pattern: '^[0-9]+(ms|s|m|h)$', description: "外部调用超时" }
+  - name: limits
+    type: _types.structures.object
+    required: true
+    description: "请求体积限制"
+    fields:
+      - { name: max_body_bytes, type: _types.basics.integer.32, required: true, min: 1, description: "请求体上限" }
+      - { name: max_upload_bytes, type: _types.basics.integer.32, required: true, min: 1, description: "上传上限" }
+      - { name: max_header_bytes, type: _types.basics.integer.32, required: true, min: 1, description: "请求头上限" }
+
+rules:
+  - { id: http-middleware, text: "chain 必须恰好包含受控词表的 13 个名字、顺序固定且不得重复；security_headers/cors/body_limit/timeout/authentication/authorization/rate_limit/request_validation 必须能在对应策略块中找到配置；auth.header 必须在 headers.request 注册为 source: auth；auth.security_scheme 必须存在于 openapi.components.securitySchemes；checker 的 auth-injected 参数集合读 auth.injected_params；authorization.binding_source 必须存在；rate_limit.headers 必须全部注册且 CORS 暴露；rate_limit.error 必须是 wire 且映射到 429；rate_limit.fail_open=false", implemented_by: [ http-middleware ] }
+  - { id: http-timeouts, text: "duration 必须可解析且为正；server_read_header < server_read ≤ server_write；handler < server_write；external_call ≤ handler", implemented_by: [ http-timeouts ] }
+  - { id: http-limits, text: "全部为正；max_body_bytes ≤ max_upload_bytes", implemented_by: [ http-limits ] }

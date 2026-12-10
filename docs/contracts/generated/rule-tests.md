@@ -41,14 +41,11 @@
 | cap.protocols.http | http-mount | http-mount | 1 | 1 | 0 |
 | cap.protocols.http | http-path-params | http-path-params | 1 | 1 | 0 |
 | cap.protocols.http | http-operation | http-operation | 2 | 1 | 0 |
-| cap.protocols.http | http-default-errors | http-default-errors | 1 | 1 | 0 |
 | cap.protocols.http | http-client | http-client | 2 | 1 | 0 |
 | cap.protocols.http | http-consumer | http-consumer | 1 | 1 | 0 |
 | cap.protocols.http | http-components | http-components | 1 | 1 | 0 |
-| cap.protocols.http | http-shared | http-shared | 1 | 1 | 0 |
 | cap.protocols.http | http-security | http-security | 1 | 1 | 0 |
-| cap.protocols.http | http-headers | http-headers | 2 | 1 | 0 |
-| cap.protocols.http | http-retry-after | http-retry-after | 1 | 1 | 0 |
+| cap.protocols.http | http-source-headers | http-source-headers, http-shape | 1 | 1 | 0 |
 | cap.protocols.http | http-service-type | http-service-type | 7 | 1 | 0 |
 | cap.protocols.http | http-service-params | http-service-params | 6 | 1 | 0 |
 | cap.protocols.http | http-service-return | http-service-return | 2 | 1 | 0 |
@@ -265,8 +262,24 @@
 | platform.errors | error-used-by | error-used-by | 4 | 0 | 0 |
 | platform.errors | error-reachable | error-reachable | 1 | 0 | 0 |
 | platform.errors | error-kind | error-kind | 2 | 0 | 0 |
-| platform.http_conventions | http-security-headers | http-security-headers | 1 | 0 | 0 |
-| platform.http_conventions | http-error-codes | http-error-codes, error-code-mapping | 1 | 0 | 0 |
+| platform.http.errors | http-error-codes | http-error-codes, error-code-mapping | 1 | 0 | 0 |
+| platform.http.errors | http-response-components | http-response-components, http-retry-after | 2 | 1 | 0 |
+| platform.http.headers | http-headers | http-headers, http-shape | 2 | 1 | 0 |
+| platform.http.headers | http-retry-after | http-retry-after | 1 | 1 | 0 |
+| platform.http.middleware | http-middleware | http-middleware | 1 | 0 | 0 |
+| platform.http.middleware | http-timeouts | http-timeouts | 1 | 0 | 0 |
+| platform.http.middleware | http-limits | http-limits | 1 | 0 | 0 |
+| platform.http.openapi | http-shared | http-shared | 1 | 1 | 0 |
+| platform.http.openapi | http-openapi | http-openapi | 1 | 0 | 0 |
+| platform.http.routing | http-routing | http-routing, access-coverage, http-security | 1 | 0 | 0 |
+| platform.http.security | https-policy | https-policy | 1 | 0 | 0 |
+| platform.http.security | cors-policy | cors-policy | 1 | 0 | 0 |
+| platform.http.security | csrf-policy | csrf-policy | 1 | 0 | 0 |
+| platform.http.security | xss-policy | xss-policy | 1 | 0 | 0 |
+| platform.http.security | http-security-headers | http-security-headers | 1 | 0 | 0 |
+| platform.http.versioning | versioning-refs | versioning-refs | 1 | 0 | 0 |
+| platform.http.wire | http-wire | http-wire, http-body-types | 1 | 0 | 0 |
+| platform.http.wire | http-pagination | http-pagination | 1 | 0 | 0 |
 | platform.i18n | i18n-file-placement | i18n-file-placement | 1 | 1 | 0 |
 | platform.i18n | i18n-file-registry | i18n-file-registry | 1 | 1 | 0 |
 | platform.i18n | i18n-owner-module | i18n-owner-module | 1 | 1 | 0 |
@@ -301,7 +314,6 @@
 | platform.security.roles | role-inheritance | role-inheritance | 1 | 0 | 0 |
 | platform.security.roles | role-permissions | role-permissions | 1 | 0 | 0 |
 | platform.security.session | session-policy | session-policy | 1 | 0 | 0 |
-| platform.versioning | versioning-refs | versioning-refs | 1 | 0 | 0 |
 | scenario.pages | page-scenario-structure | page-scenario-structure | 2 | 0 | 0 |
 | scenario.pages | page-scenario-refs | page-scenario-refs | 1 | 0 | 0 |
 | scenario.pages | page-scenario-protocols | page-scenario-protocols | 1 | 0 | 0 |

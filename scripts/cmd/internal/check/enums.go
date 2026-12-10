@@ -458,7 +458,7 @@ func (c *Checker) collectHTTPEnumRefs(doc map[string]any, fileID string, service
 			})
 		}
 	}
-	if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes}); err != nil {
+	if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ErrorCodes.Responses}); err != nil {
 		// 归一化会就地改写文档；失败时用归一化前收集的原始 operation 枚举引用，
 		// 避免 enum.used_by 因文件级格式错误丢掉整组使用点。
 		for opID, enumIDs := range rawEnums {

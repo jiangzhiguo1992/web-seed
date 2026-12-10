@@ -1,18 +1,18 @@
 # API 版本、弃用与兼容策略。
 
-id: meta.platform.versioning
-title: "版本与兼容策略"
+id: meta.platform.http.versioning
+title: "HTTP 版本与兼容契约"
 targets:
-  dir: "contracts/platform/protocol"
+  dir: "contracts/platform/protocol/http"
   glob: "versioning.yaml"
-  id: "platform.versioning"
+  id: "platform.http.versioning"
   naming: "snake_case"
 
 fields:
   - name: id
     type: _types.basics.string
     required: true
-    const: platform.versioning
+    const: platform.http.versioning
     description: "契约 ID"
   - name: summary
     type: _types.basics.string
@@ -39,8 +39,9 @@ fields:
     required: true
     description: "API 版本策略"
     fields:
-      - { name: scheme, type: _types.basics.string, required: true, description: "版本方案" }
+      - { name: scheme, type: _types.basics.string, required: true, enum: [ url_major ], description: "版本方案" }
       - { name: current, type: _types.basics.string, required: true, pattern: '^v[0-9]+$', description: "当前主版本" }
+      - { name: supported, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^v[0-9]+$', description: "当前支持的全部版本" }
       - name: stability_levels
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -93,7 +94,7 @@ fields:
           - { name: name, type: _types.basics.string, required: true, description: "header 名" }
           - { name: format, type: _types.basics.string, required: true, description: "header 值格式" }
           - { name: example, type: _types.basics.string, required: true, description: "示例值" }
-      - { name: min_window_days, type: _types.basics.integer.32, required: true, min: 0, description: "最短弃用窗口" }
+      - { name: min_window_days, type: _types.basics.integer.32, required: true, min: 90, description: "最短弃用窗口" }
       - { name: process, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "弃用步骤" }
   - name: detection
     type: _types.structures.object
@@ -106,11 +107,6 @@ fields:
       - { name: baseline, type: _types.basics.string, required: true, description: "基线引用" }
       - { name: fail_on, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "失败条件" }
       - { name: note, type: _types.basics.string, required: true, description: "说明" }
-  - name: client_requirements
-    type: _types.structures.list<_types.basics.string>
-    required: true
-    min_items: 1
-    description: "客户端要求"
 
 rules:
-  - { id: versioning-refs, text: "api.current 必须是某个 HTTP mount.api_version；detection.command 与 detection.baseline_command 为 make 目标时必须存在；deprecation.headers 必须已在 http_conventions 响应头登记，format 只允许 RFC9745/HTTP-date 且 example 必须匹配格式；accepted_breaking_changes 的 id 唯一、scope 必须是 HTTP mount.api_version", implemented_by: [ versioning-refs ] }
+  - { id: versioning-refs, text: "api.current 必须属于 api.supported；每个 HTTP mount.api_version 必须属于 api.supported；每个 supported 版本必须至少被一个 HTTP mount 使用；accepted_breaking_changes 的 id 唯一且 scope 属于 supported；deprecation.headers 必须在 platform.http.headers.response 登记，format 只允许 RFC9745/HTTP-date 且 example 必须匹配格式；min_window_days ≥ 90；detection.command 与 detection.baseline_command 为 make 目标时必须存在；project.yaml 的每个 api app 只能包含 supported 版本且同一 app 不混版本", implemented_by: [ versioning-refs ] }

@@ -275,7 +275,7 @@ func (c *Checker) checkErrorFiles() {
 	c.checkRules(schema)
 	policy, policyErr := openapispec.LoadHTTPPolicy(c.root)
 	if policyErr != nil {
-		c.rulef("http-error-codes", "contracts/platform/protocol/http_conventions.yaml: %v", policyErr)
+		c.rulef("http-error-codes", "contracts/platform/protocol/http/errors.yaml: %v", policyErr)
 	}
 	catalog, err := i18nusage.Load(c.root)
 	if err != nil {
@@ -372,7 +372,7 @@ func (c *Checker) checkErrorFiles() {
 	c.checkErrorCodeMapping(policy, wireErrors, internalErrors)
 	c.checkErrorLocales(catalog.Texts)
 	if policy.HasErrorCodes && policy.ErrorSuccessCode != 0 {
-		c.rulef("schema.limit", "contracts/platform/protocol/http_conventions.yaml: envelope.success_code must be 0")
+		c.rulef("schema.limit", "platform.http.wire: envelope.success_code must be 0")
 	}
 	if fallback := policy.ErrorCodes.InternalFallback; fallback != "" {
 		c.checkInternalFallback(fallback)
@@ -463,7 +463,7 @@ func (c *Checker) checkErrorCodeMapping(policy openapispec.HTTPPolicy, wireError
 	}
 	for module := range policy.ErrorCodes.Ranges {
 		if !wireModules[module] {
-			c.rulef("schema.ref", "contracts/platform/protocol/http_conventions.yaml: error_codes.ranges.%s has no wire errors", module)
+			c.rulef("schema.ref", "platform.http.errors: ranges.%s has no wire errors", module)
 		}
 	}
 }

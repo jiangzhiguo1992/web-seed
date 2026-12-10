@@ -25,7 +25,7 @@
 | 身份 | `platform.errors.<module>.<CODE>`，全局唯一 |
 | 归属 | 一个模块一个文件；文件 stem = 模块；`owner_module` 必须在 `platform.registry.modules` |
 | 类型 | `errors[].kind: wire | internal` |
-| 传输映射 | `platform.http_conventions.error_codes`：`codes.<module>.<CODE>` 的 `biz_code / status`；`internal_fallback`；`internal_mappings`；operation 的 `errors[].maps_from` |
+| 传输映射 | `platform.http.errors`：`codes.<module>.<CODE>` 的 `biz_code / status`；`internal_fallback`；`internal_mappings`；operation 的 `errors[].maps_from` |
 | 呈现 | `feature.pages` 的 action step：`show / sources` |
 
 ### 2. 单列表与暴露面
@@ -74,7 +74,7 @@ contracts/platform/errors/
 ### 4. code 映射不在错误目录
 
 ```yaml
-# contracts/platform/protocol/http_conventions.yaml
+# contracts/platform/protocol/http/errors.yaml
 error_codes:
   ranges:
     base:

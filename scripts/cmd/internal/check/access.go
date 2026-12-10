@@ -76,7 +76,6 @@ func (c *Checker) checkAccess(serviceIDs map[string]bool) {
 	}
 	c.accessBindings = map[string]accessPolicy{}
 	auditPolicy, _ := doc["audit_policy"].(string)
-	rateDefaults, _ := asMap(doc["rate_limit_defaults"])
 	anyAudit := false
 	anyRate := false
 	for i, raw := range asList(doc["bindings"]) {
@@ -153,7 +152,12 @@ func (c *Checker) checkAccess(serviceIDs map[string]bool) {
 			c.rulef("access-audit-policy", "%s: audit_policy %s is not a registered contract", rel, auditPolicy)
 		}
 	}
-	if anyRate && rateDefaults == nil {
-		c.rulef("access-rate-limit-policy", "%s: rate_limit requires rate_limit_defaults", rel)
+	if anyRate {
+		policy, err := c.loadHTTPPolicy()
+		if err != nil {
+			c.rulef("access-rate-limit-policy", "%s: rate_limit requires platform.http.middleware: %v", rel, err)
+		} else if !containsString(policy.Middleware.Chain, "rate_limit") {
+			c.rulef("access-rate-limit-policy", "%s: rate_limit requires the rate_limit middleware in platform.http.middleware.chain", rel)
+		}
 	}
 }

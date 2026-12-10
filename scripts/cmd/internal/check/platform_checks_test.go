@@ -79,14 +79,14 @@ func TestVersioningBaselineCommand(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "Makefile", "gen:\n\ttrue\ncontract-compat-baseline:\n\ttrue\n")
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", "mount: { api_version: v1 }\n")
-	body := "api: { current: v1 }\ndetection:\n  command: make gen\n  baseline_command: make contract-compat-baseline\ncompatibility: {}\ndeprecation: {}\n"
-	writeCapFile(t, root, "contracts/platform/protocol/versioning.yaml", body)
+	body := "api: { scheme: url_major, current: v1, supported: [ v1 ] }\ndetection:\n  command: make gen\n  baseline_command: make contract-compat-baseline\ncompatibility: {}\ndeprecation: {}\n"
+	writeCapFile(t, root, "contracts/platform/protocol/http/versioning.yaml", body)
 	c := &Checker{root: root}
 	c.checkVersioning()
 	if len(c.errs) != 0 {
 		t.Fatalf("valid baseline_command rejected: %v", c.errs)
 	}
-	writeCapFile(t, root, "contracts/platform/protocol/versioning.yaml", strings.Replace(body, "make contract-compat-baseline", "make nope", 1))
+	writeCapFile(t, root, "contracts/platform/protocol/http/versioning.yaml", strings.Replace(body, "make contract-compat-baseline", "make nope", 1))
 	c = &Checker{root: root}
 	c.checkVersioning()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "detection.baseline_command target nope is not in Makefile") {
@@ -152,7 +152,7 @@ func TestAuthPolicyProjectAudience(t *testing.T) {
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
   admin: { kind: api, client: platform.registry.clients.admin, generated: { spec: openapi/admin.yaml } }
 `)
-	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", "clients: [admin]\n")
+	writeHTTPPolicyLegacy(t, root, "clients: [admin]\n")
 	writeCapFile(t, root, "contracts/platform/security/auth_policy.yaml", `token:
   persistence: data.tables.missing
   issuer: ""
@@ -174,7 +174,13 @@ func TestVersioningDeprecationHeaderFormat(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "Makefile", "gen:\n\ttrue\n")
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", "mount: { api_version: v1 }\n")
-	writeCapFile(t, root, "contracts/platform/protocol/versioning.yaml", `api: { current: v1 }
+	writeCapFile(t, root, "contracts/platform/protocol/http/headers.yaml", `response:
+  - { name: Deprecation, source: server, cors: true, description: "x" }
+  - { name: Sunset, source: server, cors: true, description: "x" }
+  - { name: BadDate, source: server, cors: true, description: "x" }
+  - { name: Unknown, source: server, cors: true, description: "x" }
+`)
+	writeCapFile(t, root, "contracts/platform/protocol/http/versioning.yaml", `api: { scheme: url_major, current: v1, supported: [ v1 ] }
 detection: { command: make gen }
 compatibility: {}
 deprecation:

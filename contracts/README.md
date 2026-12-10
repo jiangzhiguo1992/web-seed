@@ -127,7 +127,7 @@ contracts/
 │   └── pages/<file>.yaml         # 页面动作 → 页面/数据 → 表数据（引用 protocols）
 │
 ├── platform/                 # ⑤ 平台契约（工程约束）
-│   ├── protocol/{http_conventions,versioning}.yaml
+│   ├── protocol/http/{wire,errors,headers,middleware,security,routing,versioning,openapi}.yaml
 │   ├── registry.yaml         #   终端与模块注册表
 │   ├── runtime/{environments.yaml,env.json,backup.yaml,secrets.yaml}
 │   ├── errors/               #   _base.yaml + 按模块拆分；errors[] + kind: wire|internal
@@ -189,7 +189,7 @@ contracts/
 | `platform/security/roles.yaml` | `platform.security.roles` | `platform.security.roles.roles.<id>` |
 | `platform/errors/<module>.yaml` | `platform.errors.<module>` | `platform.errors.<module>.<CODE>`（code 全局唯一，模块参与身份） |
 
-`platform.errors` 的项 ID 是 `platform.errors.<module>.<CODE>`：文件 stem 即模块，code 归属由文件决定；文件 stem 必须与 `platform.registry.modules` 一一对应，`owner_module` 必须登记。HTTP `biz_code/status` 映射在 `platform/protocol/http_conventions.yaml` 的 `error_codes`。
+`platform.errors` 的项 ID 是 `platform.errors.<module>.<CODE>`：文件 stem 即模块，code 归属由文件决定；文件 stem 必须与 `platform.registry.modules` 一一对应，`owner_module` 必须登记。HTTP `biz_code/status` 映射在 `platform/protocol/http/errors.yaml` 的 `codes`。
 
 所有带 `owner_module` 的契约文件（capabilities / data / platform.errors / platform.i18n）都必须指向已登记模块；`cap.services` / `cap.lifecycles` / `cap.protocols.*` 与 data 的 queries/entities/tables/enums 还必须登记在 `platform.registry.modules.<module>` 的对应列表，`module-inventory` 双向校验。`feature.pages` / `feature.flows` / `cap.protocols.*` 的 `owner_client` 必须是已登记 client，并分别登记在 `platform.registry.clients.<client>.pages/flows/protocols`，`client-inventory` 双向校验；协议同时登记到 module 的 `protocols`。
 
@@ -448,7 +448,7 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 
 | 产物 | 来源 | 消费者 | 生成 |
 |---|---|---|---|
-| `openapi/admin.yaml` | `capabilities/protocols/http/*.yaml` + `platform/protocol/http_conventions.yaml` + services/entities/enums/errors/topics | `gen_openapi_types`（读取 `build/contracts/openapi/admin.yaml`）、`contract-compat`（临时生成）、oapi-codegen、Swagger UI/Scalar | `make gen-openapi` |
+| `openapi/admin.yaml` | `capabilities/protocols/http/*.yaml` + `platform/protocol/http/{openapi,errors,wire}.yaml` + services/entities/enums/errors/topics | `gen_openapi_types`（读取 `build/contracts/openapi/admin.yaml`）、`contract-compat`（临时生成）、oapi-codegen、Swagger UI/Scalar | `make gen-openapi` |
 | `scenarios/tables.yaml` | `scenarios/tables/*.yaml` | table/seed 测试；独立 query runner（规划中） | `make gen-scenarios` |
 | `scenarios/protocols/http/manifest.yaml` | `scenarios/protocols/http/*.yaml` | `acceptance_http` | `make gen-scenarios` |
 | `scenarios/pages.yaml` | `scenarios/pages/*.yaml` | Playwright runner | `make gen-scenarios` |

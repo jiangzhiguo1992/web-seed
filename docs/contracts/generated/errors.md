@@ -1,6 +1,6 @@
 # 错误码
 
-> 本文件由 `contracts/platform/errors/*.yaml` + `platform/protocol/http_conventions.yaml.error_codes` + `capabilities/protocols/http/*.yaml` + `platform/i18n/*.yaml` 生成，禁止手改。生成命令：`make gen-errors`。
+> 本文件由 `contracts/platform/errors/*.yaml` + `platform/protocol/http/errors.yaml` + `capabilities/protocols/http/*.yaml` + `platform/i18n/*.yaml` 生成，禁止手改。生成命令：`make gen-errors`。
 
 **ID**: `platform.errors`
 
@@ -58,7 +58,7 @@
 
 ## 仅后端错误
 
-以下错误不会直接进入协议响应；边界在 `cap.protocols.http` 的 `maps_from` 或 `platform.http_conventions.error_codes.internal_mappings` 中映射为 wire 错误，并记录内部 code 与 cause。
+以下错误不会直接进入协议响应；边界在 `cap.protocols.http` 的 `maps_from` 或 `platform.http.errors.internal_mappings` 中映射为 wire 错误，并记录内部 code 与 cause。
 
 | code | log_level | wire | message |
 |---|---|---|---|

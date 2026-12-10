@@ -203,7 +203,14 @@ entries:
   - { id: platform.runtime.secrets, path: platform/runtime/secrets.yaml, summary: "密钥清单、轮换与消费方", consumers: [ api, ops ], enforcement: tested, stability: draft }
   - { id: platform.runtime.backup, path: platform/runtime/backup.yaml, summary: "备份目标、RPO/RTO 与恢复演练", consumers: [ ops ], enforcement: tested, stability: draft }
   - { id: platform.environments, path: platform/runtime/environments.yaml, summary: "环境清单与差异", consumers: [ ops, api, web/admin ], enforcement: tested, stability: draft }
-  - { id: platform.versioning, path: platform/protocol/versioning.yaml, summary: "版本与兼容策略", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }
+  - { id: platform.http.wire, path: platform/protocol/http/wire.yaml, summary: "HTTP 报文：信封、状态码、媒体类型与分页", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: platform.http.errors, path: platform/protocol/http/errors.yaml, summary: "错误码到 HTTP 传输的映射与响应组件", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: platform.http.headers, path: platform/protocol/http/headers.yaml, summary: "HTTP 头注册表", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
+  - { id: platform.http.middleware, path: platform/protocol/http/middleware.yaml, summary: "HTTP 请求管线、认证注入、限流与预算", consumers: [ api ], enforcement: tested, stability: draft }
+  - { id: platform.http.security, path: platform/protocol/http/security.yaml, summary: "HTTP 传输层安全：HTTPS、CORS、安全头、CSRF/XSS", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }
+  - { id: platform.http.routing, path: platform/protocol/http/routing.yaml, summary: "HTTP 路由约定与访问覆盖", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: platform.http.versioning, path: platform/protocol/http/versioning.yaml, summary: "HTTP 版本、兼容与弃用", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }
+  - { id: platform.http.openapi, path: platform/protocol/http/openapi.yaml, summary: "OpenAPI 3.1 文档与平台组件", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.base, path: platform/errors/_base.yaml, summary: "跨模块通用错误码（协议基线）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.common, path: platform/errors/common.yaml, summary: "通用业务错误码（字典、附件、单位）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.account, path: platform/errors/account.yaml, summary: "账号与认证错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
@@ -212,7 +219,6 @@ entries:
   - { id: platform.errors.notice, path: platform/errors/notice.yaml, summary: "通知错误码（暂无）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
   - { id: platform.registry, path: platform/registry.yaml, summary: "终端与模块注册表", consumers: [ api, web/admin, worker, tools ], enforcement: tested, stability: draft }
   - { id: platform.architecture.components, path: platform/architecture/components.yaml, summary: "ui-kit 实际组件清单", consumers: [ web/admin, tools ], enforcement: tested, stability: draft }
-  - { id: platform.http_conventions, path: platform/protocol/http_conventions.yaml, summary: "信封、分页、header、状态码与平台 HTTP 组件", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.quality, path: platform/quality/quality.yaml, summary: "测试策略与门槛", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.config.env, path: platform/runtime/env.json, summary: "环境变量 schema", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }
   - { id: platform.architecture.go_arch, path: platform/architecture/go_arch.yaml, summary: "Go 分层约束", consumers: [ tools ], enforcement: tested, stability: draft }
@@ -231,7 +237,7 @@ entries:
 
 # 跨文件的坑：不属于任何单一契约，但 AI 最容易犯
 global_notes:
-  - "业务错误按状态写在 response.<status>.errors，项为 {error, maps_from}；error 必须是 wire，maps_from 承载 internal；COMMON_* 只作为 internal 转换目标出现，其余 400/401/403/429/500/503 基线由 platform/protocol/http_conventions 管理"
+  - "业务错误按状态写在 response.<status>.errors，项为 {error, maps_from}；error 必须是 wire，maps_from 承载 internal；COMMON_* 只作为 internal 转换目标出现，其余 400/401/403/429/500/503 基线由 platform/protocol/http/errors.yaml 管理"
   - "data.entities 是读模型：字段必须投影回列，多表合成只读，JOIN 条件在 query；统计结果用 query.returns"
   - "data.entities 的字段名与表列名可能不同：entity 用 source.column 指明来源；query / service 返回 entity，不重复列映射"
   - "领域事件由 cap.topics 的 topics[].publish.emitted_by 与 topics[].subscribe 声明；crons / dispatches 在各自单文件契约中声明；service step 用 events 引用 topic 或 dispatch，不写 emits/event"
@@ -247,7 +253,14 @@ orphan_whitelist:
   - data.tables.base
   - data.storage
   - platform.environments
-  - platform.versioning
+  - platform.http.wire
+  - platform.http.errors
+  - platform.http.headers
+  - platform.http.middleware
+  - platform.http.security
+  - platform.http.routing
+  - platform.http.versioning
+  - platform.http.openapi
   - platform.quality
   - platform.architecture.go_arch
   - platform.architecture.web_deps
@@ -271,7 +284,10 @@ enforcement_gates:
     scenario.pages: [ make gen-scenarios ]
     project: [ make gen-openapi ]
     platform.errors: [ make gen-errors ]
-    platform.http_conventions: [ make gen-openapi, make gen-errors ]
+    platform.http.wire: [ make gen-openapi, make gen-http-routes ]
+    platform.http.errors: [ make gen-errors, make gen-openapi ]
+    platform.http.routing: [ make gen-http-routes ]
+    platform.http.openapi: [ make gen-openapi ]
     feature.widgets: [ make gen-widget-usage ]
   tested:
     platform.architecture.components: [ scripts/cmd/internal/check/platform_components_test.go ]
@@ -295,10 +311,16 @@ enforcement_gates:
     scenario.protocols.http: [ scripts/cmd/internal/check/scenario_test.go ]
     scenario.pages: [ scripts/cmd/internal/check/scenario_test.go ]
     platform.environments: [ scripts/cmd/internal/check/routes_test.go ]
-    platform.versioning: [ scripts/cmd/internal/check/routes_test.go ]
+    platform.http.versioning: [ scripts/cmd/internal/check/routes_test.go ]
     platform.errors: [ scripts/cmd/internal/check/errors_test.go ]
     platform.registry: [ scripts/cmd/internal/check/clients_test.go ]
-    platform.http_conventions: [ scripts/cmd/internal/check/http_conventions_test.go ]
+    platform.http.wire: [ scripts/cmd/internal/check/http_platform_test.go ]
+    platform.http.errors: [ scripts/cmd/internal/check/http_platform_test.go ]
+    platform.http.headers: [ scripts/cmd/internal/check/http_platform_test.go ]
+    platform.http.middleware: [ scripts/cmd/internal/check/http_platform_test.go ]
+    platform.http.security: [ scripts/cmd/internal/check/http_platform_test.go ]
+    platform.http.routing: [ scripts/cmd/internal/check/http_platform_test.go ]
+    platform.http.openapi: [ scripts/cmd/internal/check/http_platform_test.go ]
     platform.quality: [ scripts/cmd/internal/check/routes_test.go ]
     platform.config.env: [ scripts/cmd/internal/check/routes_test.go ]
     platform.architecture.go_arch: [ scripts/cmd/internal/check/routes_test.go ]

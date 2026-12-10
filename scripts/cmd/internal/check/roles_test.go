@@ -55,7 +55,7 @@ func TestPlatformMetaRejectsUnknownNestedField(t *testing.T) {
 			coverage, _ := asMap(doc["coverage"])
 			coverage["bogus"] = true
 		}},
-		{"platform.versioning", "contracts/platform/protocol/versioning.yaml", func(doc map[string]any) {
+		{"platform.http.versioning", "contracts/platform/protocol/http/versioning.yaml", func(doc map[string]any) {
 			api, _ := asMap(doc["api"])
 			api["bogus"] = true
 		}},
@@ -79,7 +79,7 @@ func TestPlatformMetaRejectsUnknownNestedField(t *testing.T) {
 			item, _ := asMap(envs[0])
 			item["bogus"] = true
 		}},
-		{"platform.http_conventions", "contracts/platform/protocol/http_conventions.yaml", func(doc map[string]any) {
+		{"platform.http.openapi", "contracts/platform/protocol/http/openapi.yaml", func(doc map[string]any) {
 			components, _ := asMap(doc["components"])
 			components["bogus"] = map[string]any{}
 		}},

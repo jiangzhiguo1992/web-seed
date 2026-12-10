@@ -132,6 +132,7 @@ func applyHTTPMount(doc map[string]any) error {
 type HTTPNormalizeOptions struct {
 	TransportHeaders []string
 	BodyTypes        map[string]string
+	ResponseNames    map[int]string
 }
 
 // NormalizeHTTPDocument 原地把 components.schemas.*.source 与 paths.*.* 的
@@ -140,9 +141,11 @@ func NormalizeHTTPDocument(doc map[string]any, resolve TypeResolver, strict bool
 	contractid.NormalizeHTTPDoc(doc)
 	var transport []string
 	bodyTypes := map[string]string{}
+	responseNames := map[int]string{}
 	if len(options) > 0 {
 		transport = options[0].TransportHeaders
 		bodyTypes = options[0].BodyTypes
+		responseNames = options[0].ResponseNames
 	}
 	if len(bodyTypes) == 0 {
 		return fmt.Errorf("body_types is required to normalize http bodies")
@@ -152,7 +155,7 @@ func NormalizeHTTPDocument(doc map[string]any, resolve TypeResolver, strict bool
 		return err
 	}
 	if doc["components"] != nil {
-		return fmt.Errorf("components is not a source field; platform components live in platform/protocol/http_conventions.yaml")
+		return fmt.Errorf("components is not a source field; platform components live in platform/protocol/http/openapi.yaml")
 	}
 	if shared := asMap(doc["shared"]); shared != nil {
 		// 兼容旧夹具；_meta 已移除 shared，真实契约会在 schema 校验阶段拒绝。
@@ -212,7 +215,7 @@ func NormalizeHTTPDocument(doc map[string]any, resolve TypeResolver, strict bool
 			if requestBody != nil {
 				op["requestBody"] = requestBody
 			}
-			responses, err := normalizeResponse(response, where, resolve, componentByID, strict, blocked, bodyTypes)
+			responses, err := normalizeResponse(response, where, resolve, componentByID, strict, blocked, bodyTypes, responseNames)
 			if err != nil {
 				return err
 			}
@@ -789,7 +792,7 @@ func normalizeResponseHeaders(raw []any, where, status string, resolve TypeResol
 	return headers, contentType, nil
 }
 
-func normalizeResponse(response map[string]any, where string, resolve TypeResolver, componentByID map[string]string, strict bool, blocked map[string]bool, bodyTypes map[string]string) (map[string]any, error) {
+func normalizeResponse(response map[string]any, where string, resolve TypeResolver, componentByID map[string]string, strict bool, blocked map[string]bool, bodyTypes map[string]string, responseNames map[int]string) (map[string]any, error) {
 	out := map[string]any{}
 	for status, raw := range response {
 		if !statusRe(status) {
@@ -812,7 +815,7 @@ func normalizeResponse(response map[string]any, where string, resolve TypeResolv
 			if resp["description"] != nil || resp["body"] != nil || len(asList(resp["headers"])) > 0 {
 				return nil, fmt.Errorf("%s: response %s only allows msg, errors and empty headers for non-2xx", where, status)
 			}
-			name, ok := DefaultResponseName(code)
+			name, ok := responseNames[code]
 			if !ok {
 				return nil, fmt.Errorf("%s: response %s has no shared response mapping", where, status)
 			}

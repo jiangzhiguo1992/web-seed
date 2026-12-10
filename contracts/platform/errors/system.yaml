@@ -14,14 +14,14 @@ errors:
     log_level: error
     message: "Database is not configured"
     used_by:
-      - { id: platform.http_conventions, count: 1 }
+      - { id: platform.http.errors, count: 1 }
 
   - id: INFRA_DB_UNAVAILABLE
     kind: internal
     log_level: error
     message: "Database is unavailable"
     used_by:
-      - { id: platform.http_conventions, count: 1 }
+      - { id: platform.http.errors, count: 1 }
 
   - id: INFRA_DB_CONSTRAINT_VIOLATED
     kind: internal
@@ -38,4 +38,4 @@ errors:
       - { id: data.tables.token, count: 5 }
       - { id: data.tables.verification_action, count: 4 }
       - { id: data.tables.verification_body, count: 6 }
-      - { id: platform.http_conventions, count: 1 }
+      - { id: platform.http.errors, count: 1 }

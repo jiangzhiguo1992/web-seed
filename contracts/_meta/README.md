@@ -1,6 +1,6 @@
 # 契约字段规范（_meta）
 
-> **字段命名铁律**：`type` 只承载数据类型（`_types.basics.*` / `_types.structures.*` / `data.*` / `context.Context` / `error` / `time.*`）；schema 结构节点用 `kind: _types.schemas.object|array|map` 判别，引用节点用 `type` 指向 entity/enum/本地 schema；`_meta/<type>.yaml` 的契约类型由 `id: meta.<type>` 派生，不再写 `contract`；`_widgets.yaml` / `_styles.yaml` 是元层词汇表，不写 `schema_version`；`platform/http_conventions` 的 OpenAPI 原生类型用 `json_type`，由生成器还原为 `type`。任何非数据类型的值都不得占用 `type`。
+> **字段命名铁律**：`type` 只承载数据类型（`_types.basics.*` / `_types.structures.*` / `data.*` / `context.Context` / `error` / `time.*`）；schema 结构节点用 `kind: _types.schemas.object|array|map` 判别，引用节点用 `type` 指向 entity/enum/本地 schema；`_meta/<type>.yaml` 的契约类型由 `id: meta.<type>` 派生，不再写 `contract`；`_widgets.yaml` / `_styles.yaml` 是元层词汇表，不写 `schema_version`；`platform/http/openapi.yaml` 的 OpenAPI 原生类型用 `json_type`，由生成器还原为 `type`。任何非数据类型的值都不得占用 `type`。
 > 本目录是**契约的单一源**：字段树、值域、类型级规则与校验入口。
 > 不是业务契约：不登记 `contracts/index.yaml`，不产生投影物。
 > 机器投影物写入仓库根 `build/contracts/`（gitignored）；人读生成视图在 `docs/contracts/generated/`。`contracts/` 只保留源。
@@ -37,8 +37,14 @@
 | `platform.registry.yaml` | 终端与模块注册表：clients（status/modules）+ modules（status/optional/clients）；owner_module 唯一来源 |
 | `platform.architecture.placement.yaml` | 代码落点：应用目录与目录级反向白名单 |
 | `platform.architecture.components.yaml` | ui-kit 实际组件清单；与 ui-kit 导出精确一致（落点 `platform/architecture/components.yaml`） |
-| `platform.http_conventions.yaml` | HTTP 信封、分页、header、状态码与平台组件 |
-| `platform.errors.yaml` | 错误码文件（单 `errors` 列表 + `kind: wire\|internal`；全局约定 + 分域错误；code 映射在 `platform.http_conventions.error_codes`） |
+| `platform.http.wire.yaml` | HTTP 信封、状态码、媒体类型与分页 |
+| `platform.http.errors.yaml` | 错误码到 HTTP 传输的映射 |
+| `platform.http.headers.yaml` | HTTP 头注册表 |
+| `platform.http.middleware.yaml` | 中间件链、认证注入、限流与预算 |
+| `platform.http.security.yaml` | HTTPS、CORS、安全头、CSRF/XSS |
+| `platform.http.routing.yaml` | 路径/方法约定与访问覆盖 |
+| `platform.http.openapi.yaml` | OpenAPI 文档约定与平台组件 |
+| `platform.errors.yaml` | 错误码文件（单 `errors` 列表 + `kind: wire\|internal`；全局约定 + 分域错误；code 映射在 `platform.http.errors`） |
 | `platform.security.permissions.yaml` | 权限点 |
 | `platform.security.roles.yaml` | 角色与权限映射 |
 | `platform.security.auth_policy.yaml` | JWT、token 表哈希、MFA 与密码策略 |
@@ -46,7 +52,7 @@
 | `platform.security.audit.yaml` | 审计事件、记录字段、存储与失败语义 |
 | `platform.security.session.yaml` | 会话并发、空闲超时与吊销触发 |
 | `platform.environments.yaml` | 环境清单、差异项与安全开关 |
-| `platform.versioning.yaml` | API 版本、兼容检测与弃用头 |
+| `platform.http.versioning.yaml` | API 版本、兼容检测与弃用头 |
 | `platform.quality.yaml` | 测试门槛、必测项、CI jobs 与 gates |
 | `platform.observability.log_fields.yaml` | 日志字段与 PII 规则 |
 | `platform.observability.tracing.yaml` | 追踪传播、采样与 span 词汇 |
@@ -106,9 +112,9 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 - 槽位键出现在节点位置报 `schema.slot-position`；
 - `_types.yaml` 用 `schemas.<kind>.keys` 描述自身；判别键与结构键必须 `required: true`；
 - `cap.topics` 的 `topics[].publish.payload` 投影为 `Event<Topic>` component；生成物只保留标准 schema，不携带事件扩展键。
-- `cap.protocols.http` 使用完整 OpenAPI 3.1，但源契约的 operation 直接写类型 ID；平台级组件在 `platform/http_conventions.components`，HTTP 文件可声明私有组件并由 `gen_openapi` 合并。`request` 写 headers/path/query/body，headers 独立于 body；path/query/body/form 用 `to` 指向 service 参数，值域字段统一叫 `type`；`response` 是以三位状态码为键的 map，写 msg/headers/body/errors；errors 项是 `{error, maps_from}`，`error` 必须是 wire，`maps_from` 承载转换为该 wire 的 internal；operation 字段顺序固定为 summary/service/request/response/used_by；operation ID 由文件 ID + path + method 派生，不写 id；header/query/body/body.fields 的 `required` 省略为 true，可选项写 false；认证用 `Authorization` header 的 `auth: Bearer`，不再有 security/mapping 字段。
+- `cap.protocols.http` 使用完整 OpenAPI 3.1，但源契约的 operation 直接写类型 ID；平台级组件在 `platform/http/openapi.yaml` 的 `components`，HTTP 文件可声明私有组件并由 `gen_openapi` 合并。`request` 写 headers/path/query/body，headers 独立于 body；path/query/body/form 用 `to` 指向 service 参数，值域字段统一叫 `type`；`response` 是以三位状态码为键的 map，写 msg/headers/body/errors；errors 项是 `{error, maps_from}`，`error` 必须是 wire，`maps_from` 承载转换为该 wire 的 internal；operation 字段顺序固定为 summary/service/request/response/used_by；operation ID 由文件 ID + path + method 派生，不写 id；header/query/body/body.fields 的 `required` 省略为 true，可选项写 false；认证用 `Authorization` header 的 `auth: Bearer`，不再有 security/mapping 字段。
 - `mount` 必须声明 `api_version` / `path` / `clients`：`api_version` 是 `v<数字>`，与 `mount.path`、`paths` key 一起由生成器派生 `servers: /<api_version>`；`paths` 必填且至少一个 operation。
-- `cap.protocols.http` 的文件级 `mount` 承载 `path` 与 `clients`：`path` 是公共资源前缀（`/account`）；client 段在 `paths`（`/admin`），`clients` 来自 `platform.registry.clients`；operation 的 `used_by` 必须精确等于调用该 protocol 的 flow step 集合，错误按 `platform.http_conventions.error_codes` 的 status 分组；`COMMON_*` 只作为 internal 的转换目标出现（`maps_from` 非空），其余基线由 `error_responses` 注入；平台级 internal 映射写在 `error_codes.internal_mappings`。
+- `cap.protocols.http` 的文件级 `mount` 承载 `path` 与 `clients`：`path` 是公共资源前缀（`/account`）；client 段在 `paths`（`/admin`），`clients` 来自 `platform.registry.clients`；operation 的 `used_by` 必须精确等于调用该 protocol 的 flow step 集合，错误按 `platform.http.errors` 的 `codes` status 分组；`COMMON_*` 只作为 internal 的转换目标出现（`maps_from` 非空），其余基线由 `error_responses` 注入；平台级 internal 映射写在 `platform.http.errors.internal_mappings`。
 - 槽位字段的值域可整体写 `types: [ _types.schemas.* ]`，即允许 `schemas` 下声明的全部节点种类；不要重复枚举节点种类。
 - `map` 节点的键固定为 string（JSON/OpenAPI 对象键没有其他类型），因此没有 `key` 字段；需要 integer key 的 Go/SQL 容器用 `_types.structures.map<_types.basics.integer.32, T>`（`structures.map`），不要写进 schema 节点。
 - `map` 与 `array` 对齐：`values` 是值域，`min_items` / `max_items` 约束键数，`key_patterns` 约束键名（全部匹配），`validation` 校验映射级规则且只能引用 `value`；生成到 OpenAPI 为 `additionalProperties` / `minProperties` / `maxProperties` / `propertyNames`。
@@ -180,7 +186,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
   `soft: true` 只放宽字段规范自身的值域（仅允许 `any`/`string`），不豁免实例的 `required` / `type` / `pattern` 校验。
 - 字段顺序以模板为准（`checkFieldOrder`）；新增字段只改 `_meta` 模板。
 - `contracts/**/*.yaml` 的文本字段必须双引号（`schema.quote`）；同一对象不得重复键。
-- `contracts/` 下所有 YAML（含 `_meta` 字段规范）的 `type` 值必须是 `_types.basics.*` / `_types.structures.*` 或已声明外部引用（`data.enums.*` / `data.entities.*` / `cap.services.*.schemas.*` / `data.tables.*.columns.*` / `context.Context` / `error` / `time.*`，其中 `context.Context` 与 `error` 只能裸值、不得指针或列表包装）；`_types.schemas.*` 只允许出现在字段规范的 `types` 节点种类列表里，不得作为 `type` 值。多变体 basics 族必须带具体 variant（缺 variant 报 `schema.type-concrete`）；单变体族必须裸写（带冗余 variant 也报 `schema.type-concrete`）；裸类型名报 `schema.type-vocabulary`，由 checker 扫描 `contracts/` 下全部 YAML；同一文件/路径已有更精确的领域错误时不重复报。`_meta` 顶层用 `id: meta.<type>`；`platform/http_conventions` 用 `json_type`，它不是 `type`，由专门规则校验。
+- `contracts/` 下所有 YAML（含 `_meta` 字段规范）的 `type` 值必须是 `_types.basics.*` / `_types.structures.*` 或已声明外部引用（`data.enums.*` / `data.entities.*` / `cap.services.*.schemas.*` / `data.tables.*.columns.*` / `context.Context` / `error` / `time.*`，其中 `context.Context` 与 `error` 只能裸值、不得指针或列表包装）；`_types.schemas.*` 只允许出现在字段规范的 `types` 节点种类列表里，不得作为 `type` 值。多变体 basics 族必须带具体 variant（缺 variant 报 `schema.type-concrete`）；单变体族必须裸写（带冗余 variant 也报 `schema.type-concrete`）；裸类型名报 `schema.type-vocabulary`，由 checker 扫描 `contracts/` 下全部 YAML；同一文件/路径已有更精确的领域错误时不重复报。`_meta` 顶层用 `id: meta.<type>`；`platform/http/openapi.yaml` 用 `json_type`，它不是 `type`，由专门规则校验。
 - 类型级 `rules` 的每条必须有 `implemented_by`，包含自身 ID，且每个 ID 都是 checker 实际输出的
   `[rule-id]`；反向检查所有非 `schema.*` 输出都必须被某条规则声明。
 - `rule_ids_gen.go` 由 `make gen-rule-ids` 从 `rulef("...")` 生成；独立二进制也带完整映射。

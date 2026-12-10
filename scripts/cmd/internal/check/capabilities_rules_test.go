@@ -376,16 +376,10 @@ func copyMeta(t *testing.T, root, typ string) *Schema {
 			writeCapFile(t, root, "contracts/_meta/"+name, string(shared))
 		}
 	}
-	policyPath := filepath.Join(root, "contracts/platform/protocol/http_conventions.yaml")
 	if typ == "cap.protocols.http" {
-		if _, err := os.Stat(policyPath); os.IsNotExist(err) {
-			writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
-body_types:
-  json: application/json
-  form: application/x-www-form-urlencoded
-  multipart: multipart/form-data
-  text: text/plain
-  binary: application/octet-stream
+		if _, err := os.Stat(filepath.Join(root, "contracts/platform/protocol/http/wire.yaml")); os.IsNotExist(err) {
+			writeHTTPPolicyLegacy(t, root, `clients: [admin]
+body_types: { json: application/json, form: application/x-www-form-urlencoded, multipart: multipart/form-data, text: text/plain, binary: application/octet-stream }
 transport_headers: []
 `)
 		}
@@ -795,7 +789,7 @@ errors:
 
 func TestHTTPInternalMappingConflictAcrossModules(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", `error_responses:
+	writeHTTPPolicyLegacy(t, root, `error_responses:
   always: [500]
 error_codes:
   success_code: 0
@@ -1082,7 +1076,7 @@ func TestHTTPHeadersRule(t *testing.T) {
 			"200": map[string]any{"headers": map[string]any{"Content-Type": map[string]any{}}},
 		},
 	}
-	c.checkHTTPHeaders("x.yaml", "get", "/x", op)
+	c.checkHTTPHeaders("x.yaml", "get", "/x", op, openapispec.HTTPPolicy{}, false)
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{"[http-headers]", "duplicate header", "response 200 Content-Type"} {
 		if !strings.Contains(got, want) {
@@ -1093,7 +1087,7 @@ func TestHTTPHeadersRule(t *testing.T) {
 
 func TestHTTPTransportHeadersRejectedAtSource(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", `transport_headers: [Connection, Content-Length]
+	writeHTTPPolicyLegacy(t, root, `transport_headers: [Connection, Content-Length]
 clients: [admin]
 body_types: { json: application/json, form: application/x-www-form-urlencoded, multipart: multipart/form-data, text: text/plain, binary: application/octet-stream }
 `)
@@ -1128,7 +1122,7 @@ paths:
 		"cap.services.x.services.get": {visibility: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[http-headers]") || !strings.Contains(got, "transport-managed") {
+	if !strings.Contains(got, "[http-source-headers]") || !strings.Contains(got, "transport-managed") {
 		t.Fatalf("source transport header not reported by http-headers: %v", c.errs)
 	}
 }
@@ -2974,7 +2968,7 @@ paths:
 func TestHTTPClientAndConsumer(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "cap.protocols.http")
-	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", `clients: [admin]
+	writeHTTPPolicyLegacy(t, root, `clients: [admin]
 body_types: { json: application/json, form: application/x-www-form-urlencoded, multipart: multipart/form-data, text: text/plain, binary: application/octet-stream }
 error_responses:
   always: [400, 409, 503]
@@ -3049,7 +3043,7 @@ paths:
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"[http-consumer]",
-		"[http-default-errors]",
+		"[http-response-components]",
 		"[http-retry-after]",
 	} {
 		if !strings.Contains(got, want) {

@@ -1,0 +1,109 @@
+# 错误码到 HTTP 传输的映射；错误身份与语义在 platform/errors。
+
+id: platform.http.errors
+summary: "错误码到 HTTP 传输的映射与响应组件"
+schema_version: 1
+stability: draft
+do_not:
+  - "错误身份与语义只在 platform/errors 定义；本文件只做传输映射"
+  - "internal 错误不得直接作为 HTTP error 返回"
+
+ranges:
+  base:
+    - { min: 1000, max: 1999 }
+  common:
+    - { min: 7000, max: 7999 }
+    - { min: 8000, max: 8999 }
+    - { min: 9000, max: 9999 }
+  account:
+    - { min: 2000, max: 5999 }
+
+mapping_rules:
+  - { status: 400, when: "请求体/参数校验失败" }
+  - { status: 401, when: "缺失或无效凭据、令牌无效/过期" }
+  - { status: 403, when: "已认证但无权限，或账号被封禁" }
+  - { status: 404, when: "资源不存在或对当前用户不可见" }
+  - { status: 405, when: "HTTP 方法不允许" }
+  - { status: 409, when: "版本冲突、状态冲突、唯一约束" }
+  - { status: 410, when: "端点已移除" }
+  - { status: 413, when: "请求体超过上限" }
+  - { status: 415, when: "不支持的 Content-Type" }
+  - { status: 422, when: "语义校验失败（格式正确但业务不接受）" }
+  - { status: 423, when: "认证锁定中" }
+  - { status: 429, when: "触发限流" }
+  - { status: 500, when: "未预期错误，必须记日志并含 request_id" }
+  - { status: 503, when: "依赖暂不可用或循环预算耗尽，可稍后重试；建议带 Retry-After" }
+
+codes:
+  platform.errors.base.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
+  platform.errors.base.COMMON_UNAUTHORIZED: { biz_code: 1002, status: 401 }
+  platform.errors.base.COMMON_FORBIDDEN: { biz_code: 1003, status: 403 }
+  platform.errors.base.COMMON_NOT_FOUND: { biz_code: 1004, status: 404 }
+  platform.errors.base.COMMON_CONFLICT: { biz_code: 1005, status: 409 }
+  platform.errors.base.COMMON_RATE_LIMITED: { biz_code: 1006, status: 429 }
+  platform.errors.base.COMMON_INTERNAL: { biz_code: 1007, status: 500 }
+  platform.errors.base.COMMON_AUDIT_FAILED: { biz_code: 1008, status: 500 }
+  platform.errors.base.COMMON_LOOP_EXHAUSTED: { biz_code: 1009, status: 503 }
+  platform.errors.base.COMMON_UNAVAILABLE: { biz_code: 1010, status: 503 }
+  platform.errors.base.COMMON_PAYLOAD_TOO_LARGE: { biz_code: 1011, status: 413 }
+  platform.errors.base.COMMON_UNSUPPORTED_MEDIA_TYPE: { biz_code: 1012, status: 415 }
+  platform.errors.base.COMMON_GONE: { biz_code: 1013, status: 410 }
+  platform.errors.base.COMMON_METHOD_NOT_ALLOWED: { biz_code: 1014, status: 405 }
+  platform.errors.account.ACCOUNT_NOT_FOUND: { biz_code: 2001, status: 404 }
+  platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
+  platform.errors.account.ACCOUNT_NUMBER_INVALID: { biz_code: 2003, status: 422 }
+  platform.errors.account.ACCOUNT_NICKNAME_INVALID: { biz_code: 2004, status: 422 }
+  platform.errors.account.ACCOUNT_SUSPENDED: { biz_code: 2005, status: 403 }
+  platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION: { biz_code: 2006, status: 409 }
+  platform.errors.account.ACCOUNT_ALREADY_DELETED: { biz_code: 2007, status: 409 }
+  platform.errors.account.AUTH_INVALID_CREDENTIALS: { biz_code: 3001, status: 401 }
+  platform.errors.account.AUTH_LOCKED: { biz_code: 3002, status: 423 }
+  platform.errors.account.AUTH_USERNAME_TAKEN: { biz_code: 3003, status: 409 }
+  platform.errors.account.AUTH_PHONE_TAKEN: { biz_code: 3004, status: 409 }
+  platform.errors.account.AUTH_EMAIL_TAKEN: { biz_code: 3005, status: 409 }
+  platform.errors.account.AUTH_PHONE_INVALID: { biz_code: 3006, status: 422 }
+  platform.errors.account.AUTH_EMAIL_INVALID: { biz_code: 3007, status: 422 }
+  platform.errors.account.AUTH_WEAK_PASSWORD: { biz_code: 3008, status: 422 }
+  platform.errors.account.AUTH_VERIFICATION_INVALID: { biz_code: 4001, status: 422 }
+  platform.errors.account.AUTH_VERIFICATION_EXPIRED: { biz_code: 4002, status: 422 }
+  platform.errors.account.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED: { biz_code: 4003, status: 423 }
+  platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID: { biz_code: 4004, status: 422 }
+  platform.errors.account.AUTH_TOKEN_INVALID: { biz_code: 5001, status: 401 }
+  platform.errors.account.AUTH_TOKEN_EXPIRED: { biz_code: 5002, status: 401 }
+  platform.errors.common.DICTIONARY_NOT_FOUND: { biz_code: 7001, status: 404 }
+  platform.errors.common.DICTIONARY_CODE_TAKEN: { biz_code: 7002, status: 409 }
+  platform.errors.common.DICTIONARY_INVALID: { biz_code: 7003, status: 422 }
+  platform.errors.common.DICTIONARY_PARENT_INVALID: { biz_code: 7004, status: 422 }
+  platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION: { biz_code: 7005, status: 409 }
+  platform.errors.common.DICTIONARY_HAS_CHILDREN: { biz_code: 7006, status: 409 }
+  platform.errors.common.ATTACHMENT_NOT_FOUND: { biz_code: 8001, status: 404 }
+  platform.errors.common.ATTACHMENT_OBJECT_KEY_TAKEN: { biz_code: 8002, status: 409 }
+  platform.errors.common.ATTACHMENT_OWNER_INVALID: { biz_code: 8003, status: 422 }
+  platform.errors.common.ATTACHMENT_INVALID: { biz_code: 8004, status: 422 }
+  platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION: { biz_code: 8005, status: 409 }
+  platform.errors.common.UNIT_NOT_FOUND: { biz_code: 9001, status: 404 }
+
+internal_fallback: platform.errors.base.COMMON_INTERNAL
+
+internal_mappings:
+  platform.errors.base.COMMON_INTERNAL:
+    - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+  platform.errors.base.COMMON_UNAVAILABLE:
+    - platform.errors.system.INFRA_DB_NOT_CONFIGURED
+    - platform.errors.system.INFRA_DB_UNAVAILABLE
+
+responses:
+  "400": BadRequest
+  "401": Unauthorized
+  "403": Forbidden
+  "404": NotFound
+  "405": MethodNotAllowed
+  "409": Conflict
+  "410": Gone
+  "413": PayloadTooLarge
+  "415": UnsupportedMediaType
+  "422": UnprocessableEntity
+  "423": Locked
+  "429": TooManyRequests
+  "500": Internal
+  "503": ServiceUnavailable

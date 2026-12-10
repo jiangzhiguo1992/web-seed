@@ -1,4 +1,7 @@
-// policy.go 是 platform/protocol/http_conventions.yaml 的唯一加载点，避免 checker 与生成器各自解析。
+// policy.go 是 platform/protocol/http/*.yaml 的唯一加载点，避免 checker 与生成器各自解析。
+//
+// 契约按变更轴拆成 8 个单例文件；HTTPPolicy 是它们的组合视图，
+// 保留 wire 的扁平字段供既有生成器使用，同时暴露 headers/middleware/security/routing/versioning 子结构。
 package spec
 
 import (
@@ -7,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -20,17 +24,153 @@ type WireErrorCode struct {
 	Status  int
 }
 
-// ErrorCodePolicy 是 platform.http_conventions.error_codes 的解析结果。
+// ErrorCodePolicy 是 platform.http.errors 的解析结果。
 type ErrorCodePolicy struct {
 	Ranges           map[string][][2]int
 	MappingRules     map[int]string
 	Codes            map[string]WireErrorCode
+	Responses        map[int]string
 	InternalFallback string
 	// InternalMappings 是平台级 internal → wire 转换：wire 错误 ID → 映射到它的 internal 错误 ID。
 	InternalMappings map[string][]string
 }
 
-// HTTPPolicy 是平台 HTTP 基线：client、按条件注入的错误状态与平台组件。
+// PaginationParam 是分页请求参数。
+type PaginationParam struct {
+	Name     string
+	In       string
+	Required bool
+	Type     string
+}
+
+// PaginationPolicy 是 platform.http.wire.pagination 的解析结果。
+type PaginationPolicy struct {
+	Style       string
+	Request     []PaginationParam
+	PageSuffix  string
+	Fields      []string
+	EmptyStatus int
+}
+
+// HeaderDef 是头注册表的一项。
+type HeaderDef struct {
+	Name        string
+	Source      string
+	CORS        bool
+	Description string
+}
+
+// RequestIDPolicy 是 request id 策略。
+type RequestIDPolicy struct {
+	Header   string
+	Echo     bool
+	LogField string
+}
+
+// HeaderPolicy 是 platform.http.headers 的解析结果。
+type HeaderPolicy struct {
+	Request   []HeaderDef
+	Response  []HeaderDef
+	Transport []string
+	Forbidden []string
+	RequestID RequestIDPolicy
+}
+
+// AuthPolicy 是认证中间件配置。
+type AuthPolicy struct {
+	Scheme         string
+	Header         string
+	SecurityScheme string
+	InjectedParams []string
+}
+
+// RateLimitPolicy 是限流机制配置。
+type RateLimitPolicy struct {
+	Algorithm string
+	KeyBy     []string
+	FailOpen  bool
+	Headers   []string
+	Error     string
+}
+
+// MiddlewarePolicy 是 platform.http.middleware 的解析结果。
+type MiddlewarePolicy struct {
+	Chain         []string
+	Auth          AuthPolicy
+	BindingSource string
+	DenyByDefault bool
+	RateLimit     RateLimitPolicy
+	Timeouts      map[string]string
+	Limits        map[string]int
+}
+
+// SecurityHeaderDef 是安全响应头。
+type SecurityHeaderDef struct {
+	Name         string
+	Value        string
+	Environments []string
+}
+
+// SecurityPolicy 是 platform.http.security 的解析结果。
+type SecurityPolicy struct {
+	RequiredEnvironments []string
+	TLSMinVersion        string
+	Termination          string
+	AllowedOriginsSource string
+	AllowCredentials     bool
+	CORSMaxAge           int
+	CORSAllowedMethods   []string
+	CORSAllowedHeaders   []string
+	CORSExposedHeaders   []string
+	SecurityHeaders      []SecurityHeaderDef
+	CSRFMode             string
+	CSRFReason           string
+	CSRFHeader           string
+	CSRFCookie           string
+	CSRFSafeMethods      []string
+	XSSResponseTypes     []string
+	XSSHTML              string
+}
+
+// MethodPolicy 是方法允许的 body 与 2xx。
+type MethodPolicy struct {
+	Body     bool
+	Statuses []int
+}
+
+// RoutingPolicy 是 platform.http.routing 的解析结果。
+type RoutingPolicy struct {
+	Segment         string
+	Parameter       string
+	TrailingSlash   bool
+	VersionPrefix   string
+	ClientSegment   string
+	Methods         map[string]MethodPolicy
+	BindingSource   string
+	DenyByDefault   bool
+	OverviewPath    string
+	OverviewColumns []string
+}
+
+// VersioningPolicy 是 platform.http.versioning 的解析结果。
+type VersioningPolicy struct {
+	Scheme    string
+	Current   string
+	Supported []string
+}
+
+// OpenAPIPolicy 是 platform.http.openapi 的文档级约定。
+type OpenAPIPolicy struct {
+	Version              string
+	ServersFrom          string
+	ServersPath          string
+	NamingSchema         string
+	NamingResponse       string
+	NamingHeader         string
+	NamingSecurityScheme string
+}
+
+// HTTPPolicy 是平台 HTTP 基线的组合视图。
 type HTTPPolicy struct {
 	Clients          []string
 	Always           []int
@@ -44,175 +184,484 @@ type HTTPPolicy struct {
 	BodyTypes        map[string]string
 	Components       map[string]any
 	ErrorSuccessCode int
+	CodeMin          int
+	CodeMax          int
 	ErrorCodes       ErrorCodePolicy
 	HasErrorCodes    bool
+
+	Pagination PaginationPolicy
+	Headers    HeaderPolicy
+	Middleware MiddlewarePolicy
+	Security   SecurityPolicy
+	Routing    RoutingPolicy
+	Versioning VersioningPolicy
+	OpenAPI    OpenAPIPolicy
 }
 
-// LoadHTTPPolicy 读取 contracts/platform/protocol/http_conventions.yaml；client 注册表在平台存在 contracts/platform/registry.yaml 时以其为准。
+// LoadHTTPPolicy 读取 contracts/platform/protocol/http/*.yaml；client 注册表在 platform/registry.yaml。
 func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
-	path := filepath.Join(root, "contracts/platform/protocol/http_conventions.yaml")
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return HTTPPolicy{}, err
-	}
-	var doc struct {
-		Clients  []string `yaml:"clients"`
+	base := filepath.Join(root, "contracts/platform/protocol/http")
+
+	var wire struct {
+		Response struct {
+			EmptyStatus int `yaml:"empty_status"`
+		} `yaml:"response"`
 		Envelope struct {
-			SuccessCode int `yaml:"success_code"`
+			SuccessCode int    `yaml:"success_code"`
+			CodeMin     int    `yaml:"code_min"`
+			CodeMax     int    `yaml:"code_max"`
+			CodeSource  string `yaml:"code_source"`
 		} `yaml:"envelope"`
+		StatusCodes struct {
+			Success     []int `yaml:"success"`
+			ClientError []int `yaml:"client_error"`
+			ServerError []int `yaml:"server_error"`
+		} `yaml:"status_codes"`
 		ErrorResponses struct {
 			Always     []int `yaml:"always"`
 			Secured    []int `yaml:"secured"`
 			Body       []int `yaml:"body"`
 			Deprecated []int `yaml:"deprecated"`
 		} `yaml:"error_responses"`
-		StatusCodes struct {
-			Success     []int `yaml:"success"`
-			ClientError []int `yaml:"client_error"`
-			ServerError []int `yaml:"server_error"`
-		} `yaml:"status_codes"`
-		ErrorCodes *struct {
-			Ranges map[string][]struct {
-				Min int `yaml:"min"`
-				Max int `yaml:"max"`
-			} `yaml:"ranges"`
-			MappingRules []struct {
-				Status int    `yaml:"status"`
-				When   string `yaml:"when"`
-			} `yaml:"mapping_rules"`
-			Codes map[string]struct {
-				BizCode int `yaml:"biz_code"`
-				Status  int `yaml:"status"`
-			} `yaml:"codes"`
-			InternalFallback string              `yaml:"internal_fallback"`
-			InternalMappings map[string][]string `yaml:"internal_mappings"`
-		} `yaml:"error_codes"`
-		TransportHeaders []string       `yaml:"transport_headers"`
-		BodyTypes        map[string]any `yaml:"body_types"`
-		Components       map[string]any `yaml:"components"`
+		BodyTypes  map[string]any `yaml:"body_types"`
+		Pagination struct {
+			Style   string `yaml:"style"`
+			Request []struct {
+				Name     string `yaml:"name"`
+				In       string `yaml:"in"`
+				Required bool   `yaml:"required"`
+				Type     string `yaml:"type"`
+			} `yaml:"request"`
+			Response struct {
+				PageSuffix string   `yaml:"page_suffix"`
+				Fields     []string `yaml:"fields"`
+			} `yaml:"response"`
+		} `yaml:"pagination"`
 	}
-	if err := yaml.Unmarshal(b, &doc); err != nil {
-		return HTTPPolicy{}, fmt.Errorf("%s: %w", path, err)
-	}
-	if clients, err := loadPlatformClients(root); err != nil {
+	if err := readYAML(filepath.Join(base, "wire.yaml"), &wire); err != nil {
 		return HTTPPolicy{}, err
-	} else if clients != nil {
-		doc.Clients = clients
 	}
-	seen := map[string]bool{}
-	for _, name := range doc.TransportHeaders {
-		if !validHeaderToken(name) {
-			return HTTPPolicy{}, fmt.Errorf("%s: transport_headers contains invalid header token %q", path, name)
-		}
-		key := strings.ToLower(name)
-		if seen[key] {
-			return HTTPPolicy{}, fmt.Errorf("%s: transport_headers contains duplicate header %q", path, name)
-		}
-		seen[key] = true
+
+	var errorsDoc struct {
+		Ranges map[string][]struct {
+			Min int `yaml:"min"`
+			Max int `yaml:"max"`
+		} `yaml:"ranges"`
+		MappingRules []struct {
+			Status int    `yaml:"status"`
+			When   string `yaml:"when"`
+		} `yaml:"mapping_rules"`
+		Codes map[string]struct {
+			BizCode int `yaml:"biz_code"`
+			Status  int `yaml:"status"`
+		} `yaml:"codes"`
+		InternalFallback string              `yaml:"internal_fallback"`
+		InternalMappings map[string][]string `yaml:"internal_mappings"`
+		Responses        map[string]string   `yaml:"responses"`
 	}
+	if err := readYAML(filepath.Join(base, "errors.yaml"), &errorsDoc); err != nil {
+		return HTTPPolicy{}, err
+	}
+
+	var headersDoc struct {
+		Request []struct {
+			Name        string `yaml:"name"`
+			Source      string `yaml:"source"`
+			CORS        bool   `yaml:"cors"`
+			Description string `yaml:"description"`
+		} `yaml:"request"`
+		Response []struct {
+			Name        string `yaml:"name"`
+			Source      string `yaml:"source"`
+			CORS        bool   `yaml:"cors"`
+			Description string `yaml:"description"`
+		} `yaml:"response"`
+		Transport []string `yaml:"transport"`
+		Forbidden []string `yaml:"forbidden"`
+		RequestID struct {
+			Source   string `yaml:"source"`
+			Header   string `yaml:"header"`
+			Echo     bool   `yaml:"echo"`
+			LogField string `yaml:"log_field"`
+		} `yaml:"request_id"`
+	}
+	if err := readYAML(filepath.Join(base, "headers.yaml"), &headersDoc); err != nil {
+		return HTTPPolicy{}, err
+	}
+
+	var middlewareDoc struct {
+		Chain []struct {
+			Name string `yaml:"name"`
+		} `yaml:"chain"`
+		Auth struct {
+			Scheme         string   `yaml:"scheme"`
+			Header         string   `yaml:"header"`
+			SecurityScheme string   `yaml:"security_scheme"`
+			InjectedParams []string `yaml:"injected_params"`
+		} `yaml:"auth"`
+		Authorization struct {
+			BindingSource string `yaml:"binding_source"`
+			DenyByDefault bool   `yaml:"deny_by_default"`
+		} `yaml:"authorization"`
+		RateLimit struct {
+			Algorithm string   `yaml:"algorithm"`
+			KeyBy     []string `yaml:"key_by"`
+			FailOpen  bool     `yaml:"fail_open"`
+			Headers   []string `yaml:"headers"`
+			Error     string   `yaml:"error"`
+		} `yaml:"rate_limit"`
+		Timeouts map[string]string `yaml:"timeouts"`
+		Limits   map[string]int    `yaml:"limits"`
+	}
+	if err := readYAML(filepath.Join(base, "middleware.yaml"), &middlewareDoc); err != nil {
+		return HTTPPolicy{}, err
+	}
+
+	var securityDoc struct {
+		HTTPS struct {
+			Termination          string   `yaml:"termination"`
+			RequiredEnvironments []string `yaml:"required_environments"`
+			TLSMinVersion        string   `yaml:"tls_min_version"`
+			Plaintext            string   `yaml:"plaintext"`
+			APIRedirect          string   `yaml:"api_redirect"`
+		} `yaml:"https"`
+		CORS struct {
+			AllowedOriginsSource string   `yaml:"allowed_origins_source"`
+			AllowCredentials     bool     `yaml:"allow_credentials"`
+			MaxAgeSeconds        int      `yaml:"max_age_seconds"`
+			AllowedMethods       []string `yaml:"allowed_methods"`
+			AllowedHeaders       []string `yaml:"allowed_headers"`
+			ExposedHeaders       []string `yaml:"exposed_headers"`
+		} `yaml:"cors"`
+		SecurityHeaders []struct {
+			Name         string   `yaml:"name"`
+			Value        string   `yaml:"value"`
+			Environments []string `yaml:"environments"`
+		} `yaml:"security_headers"`
+		CSRF struct {
+			Mode        string   `yaml:"mode"`
+			Reason      string   `yaml:"reason"`
+			TokenHeader string   `yaml:"token_header"`
+			TokenCookie string   `yaml:"token_cookie"`
+			SafeMethods []string `yaml:"safe_methods"`
+		} `yaml:"csrf"`
+		XSS struct {
+			ResponseMediaTypes []string `yaml:"response_media_types"`
+			HTML               string   `yaml:"html"`
+		} `yaml:"xss"`
+	}
+	if err := readYAML(filepath.Join(base, "security.yaml"), &securityDoc); err != nil {
+		return HTTPPolicy{}, err
+	}
+
+	var routingDoc struct {
+		Path struct {
+			Segment       string `yaml:"segment"`
+			Parameter     string `yaml:"parameter"`
+			TrailingSlash bool   `yaml:"trailing_slash"`
+		} `yaml:"path"`
+		Mount struct {
+			VersionPrefix string `yaml:"version_prefix"`
+			ClientSegment string `yaml:"client_segment"`
+		} `yaml:"mount"`
+		Methods map[string]struct {
+			Body     bool  `yaml:"body"`
+			Statuses []int `yaml:"statuses"`
+		} `yaml:"methods"`
+		Access struct {
+			BindingSource string `yaml:"binding_source"`
+			DenyByDefault bool   `yaml:"deny_by_default"`
+		} `yaml:"access"`
+		Overview struct {
+			Generated string   `yaml:"generated"`
+			Columns   []string `yaml:"columns"`
+		} `yaml:"overview"`
+	}
+	if err := readYAML(filepath.Join(base, "routing.yaml"), &routingDoc); err != nil {
+		return HTTPPolicy{}, err
+	}
+
+	var versioningDoc struct {
+		API struct {
+			Scheme    string   `yaml:"scheme"`
+			Current   string   `yaml:"current"`
+			Supported []string `yaml:"supported"`
+		} `yaml:"api"`
+	}
+	if err := readYAML(filepath.Join(base, "versioning.yaml"), &versioningDoc); err != nil {
+		return HTTPPolicy{}, err
+	}
+
+	var openapiDoc struct {
+		Version string `yaml:"version"`
+		Servers struct {
+			From string `yaml:"from"`
+			Path string `yaml:"path"`
+		} `yaml:"servers"`
+		Naming struct {
+			Schema         string `yaml:"schema"`
+			Response       string `yaml:"response"`
+			Header         string `yaml:"header"`
+			SecurityScheme string `yaml:"security_scheme"`
+		} `yaml:"naming"`
+		Components map[string]any `yaml:"components"`
+	}
+	if err := readYAML(filepath.Join(base, "openapi.yaml"), &openapiDoc); err != nil {
+		return HTTPPolicy{}, err
+	}
+
+	clients, err := loadPlatformClients(root)
+	if err != nil {
+		return HTTPPolicy{}, err
+	}
+
+	// wire
 	bodyTypes := map[string]string{}
 	mediaOwners := map[string]string{}
-	for kind, raw := range doc.BodyTypes {
+	for kind, raw := range wire.BodyTypes {
 		value, ok := raw.(string)
 		if !ok {
-			return HTTPPolicy{}, fmt.Errorf("%s: body_types.%s must be a string", path, kind)
-		}
-		if kind == "note" {
-			continue
+			return HTTPPolicy{}, fmt.Errorf("%s: body_types.%s must be a string", filepath.Join(base, "wire.yaml"), kind)
 		}
 		if kind == "" || strings.TrimSpace(value) == "" {
-			return HTTPPolicy{}, fmt.Errorf("%s: body_types.%s must be non-empty", path, kind)
+			return HTTPPolicy{}, fmt.Errorf("%s: body_types.%s must be non-empty", filepath.Join(base, "wire.yaml"), kind)
 		}
 		if owner, exists := mediaOwners[value]; exists {
-			return HTTPPolicy{}, fmt.Errorf("%s: body_types.%s and body_types.%s share media type %s", path, owner, kind, value)
+			return HTTPPolicy{}, fmt.Errorf("%s: body_types.%s and body_types.%s share media type %s", filepath.Join(base, "wire.yaml"), owner, kind, value)
 		}
 		mediaOwners[value] = kind
 		bodyTypes[kind] = value
 	}
-	policy := HTTPPolicy{
-		Clients:          doc.Clients,
-		Always:           doc.ErrorResponses.Always,
-		Secured:          doc.ErrorResponses.Secured,
-		Body:             doc.ErrorResponses.Body,
-		Deprecated:       doc.ErrorResponses.Deprecated,
-		SuccessCodes:     doc.StatusCodes.Success,
-		ClientErrorCodes: doc.StatusCodes.ClientError,
-		ServerErrorCodes: doc.StatusCodes.ServerError,
-		TransportHeaders: doc.TransportHeaders,
-		BodyTypes:        bodyTypes,
-		Components:       doc.Components,
-		ErrorSuccessCode: doc.Envelope.SuccessCode,
+	seenTransport := map[string]bool{}
+	for _, name := range headersDoc.Transport {
+		if !validHeaderToken(name) {
+			return HTTPPolicy{}, fmt.Errorf("%s: transport contains invalid header token %q", filepath.Join(base, "headers.yaml"), name)
+		}
+		key := strings.ToLower(name)
+		if seenTransport[key] {
+			return HTTPPolicy{}, fmt.Errorf("%s: transport contains duplicate header %q", filepath.Join(base, "headers.yaml"), name)
+		}
+		seenTransport[key] = true
 	}
-	if doc.ErrorCodes != nil {
+
+	// errors
+	policy := HTTPPolicy{
+		Clients:          clients,
+		Always:           wire.ErrorResponses.Always,
+		Secured:          wire.ErrorResponses.Secured,
+		Body:             wire.ErrorResponses.Body,
+		Deprecated:       wire.ErrorResponses.Deprecated,
+		SuccessCodes:     wire.StatusCodes.Success,
+		ClientErrorCodes: wire.StatusCodes.ClientError,
+		ServerErrorCodes: wire.StatusCodes.ServerError,
+		TransportHeaders: headersDoc.Transport,
+		BodyTypes:        bodyTypes,
+		Components:       openapiDoc.Components,
+		ErrorSuccessCode: wire.Envelope.SuccessCode,
+		CodeMin:          wire.Envelope.CodeMin,
+		CodeMax:          wire.Envelope.CodeMax,
+		Pagination: PaginationPolicy{
+			Style:       wire.Pagination.Style,
+			PageSuffix:  wire.Pagination.Response.PageSuffix,
+			Fields:      wire.Pagination.Response.Fields,
+			EmptyStatus: wire.Response.EmptyStatus,
+		},
+		Headers: HeaderPolicy{
+			Transport: headersDoc.Transport,
+			Forbidden: headersDoc.Forbidden,
+			RequestID: RequestIDPolicy{
+				Header:   headersDoc.RequestID.Header,
+				Echo:     headersDoc.RequestID.Echo,
+				LogField: headersDoc.RequestID.LogField,
+			},
+		},
+		Middleware: MiddlewarePolicy{
+			Auth: AuthPolicy{
+				Scheme:         middlewareDoc.Auth.Scheme,
+				Header:         middlewareDoc.Auth.Header,
+				SecurityScheme: middlewareDoc.Auth.SecurityScheme,
+				InjectedParams: middlewareDoc.Auth.InjectedParams,
+			},
+			BindingSource: middlewareDoc.Authorization.BindingSource,
+			DenyByDefault: middlewareDoc.Authorization.DenyByDefault,
+			RateLimit: RateLimitPolicy{
+				Algorithm: middlewareDoc.RateLimit.Algorithm,
+				KeyBy:     middlewareDoc.RateLimit.KeyBy,
+				FailOpen:  middlewareDoc.RateLimit.FailOpen,
+				Headers:   middlewareDoc.RateLimit.Headers,
+				Error:     middlewareDoc.RateLimit.Error,
+			},
+			Timeouts: middlewareDoc.Timeouts,
+			Limits:   middlewareDoc.Limits,
+		},
+		Security: SecurityPolicy{
+			RequiredEnvironments: securityDoc.HTTPS.RequiredEnvironments,
+			TLSMinVersion:        securityDoc.HTTPS.TLSMinVersion,
+			Termination:          securityDoc.HTTPS.Termination,
+			AllowedOriginsSource: securityDoc.CORS.AllowedOriginsSource,
+			AllowCredentials:     securityDoc.CORS.AllowCredentials,
+			CORSMaxAge:           securityDoc.CORS.MaxAgeSeconds,
+			CORSAllowedMethods:   securityDoc.CORS.AllowedMethods,
+			CORSAllowedHeaders:   securityDoc.CORS.AllowedHeaders,
+			CORSExposedHeaders:   securityDoc.CORS.ExposedHeaders,
+			CSRFMode:             securityDoc.CSRF.Mode,
+			CSRFReason:           securityDoc.CSRF.Reason,
+			CSRFHeader:           securityDoc.CSRF.TokenHeader,
+			CSRFCookie:           securityDoc.CSRF.TokenCookie,
+			CSRFSafeMethods:      securityDoc.CSRF.SafeMethods,
+			XSSResponseTypes:     securityDoc.XSS.ResponseMediaTypes,
+			XSSHTML:              securityDoc.XSS.HTML,
+		},
+		Routing: RoutingPolicy{
+			Segment:         routingDoc.Path.Segment,
+			Parameter:       routingDoc.Path.Parameter,
+			TrailingSlash:   routingDoc.Path.TrailingSlash,
+			VersionPrefix:   routingDoc.Mount.VersionPrefix,
+			ClientSegment:   routingDoc.Mount.ClientSegment,
+			BindingSource:   routingDoc.Access.BindingSource,
+			DenyByDefault:   routingDoc.Access.DenyByDefault,
+			OverviewPath:    routingDoc.Overview.Generated,
+			OverviewColumns: routingDoc.Overview.Columns,
+		},
+		Versioning: VersioningPolicy{
+			Scheme:    versioningDoc.API.Scheme,
+			Current:   versioningDoc.API.Current,
+			Supported: versioningDoc.API.Supported,
+		},
+		OpenAPI: OpenAPIPolicy{
+			Version:              openapiDoc.Version,
+			ServersFrom:          openapiDoc.Servers.From,
+			ServersPath:          openapiDoc.Servers.Path,
+			NamingSchema:         openapiDoc.Naming.Schema,
+			NamingResponse:       openapiDoc.Naming.Response,
+			NamingHeader:         openapiDoc.Naming.Header,
+			NamingSecurityScheme: openapiDoc.Naming.SecurityScheme,
+		},
+	}
+	for _, raw := range headersDoc.Request {
+		policy.Headers.Request = append(policy.Headers.Request, HeaderDef{Name: raw.Name, Source: raw.Source, CORS: raw.CORS, Description: raw.Description})
+	}
+	for _, raw := range headersDoc.Response {
+		policy.Headers.Response = append(policy.Headers.Response, HeaderDef{Name: raw.Name, Source: raw.Source, CORS: raw.CORS, Description: raw.Description})
+	}
+	for _, raw := range securityDoc.SecurityHeaders {
+		policy.Security.SecurityHeaders = append(policy.Security.SecurityHeaders, SecurityHeaderDef{Name: raw.Name, Value: raw.Value, Environments: raw.Environments})
+	}
+	for _, raw := range middlewareDoc.Chain {
+		policy.Middleware.Chain = append(policy.Middleware.Chain, raw.Name)
+	}
+	for method, raw := range routingDoc.Methods {
+		if policy.Routing.Methods == nil {
+			policy.Routing.Methods = map[string]MethodPolicy{}
+		}
+		policy.Routing.Methods[method] = MethodPolicy{Body: raw.Body, Statuses: raw.Statuses}
+	}
+	for _, raw := range wire.Pagination.Request {
+		policy.Pagination.Request = append(policy.Pagination.Request, PaginationParam{Name: raw.Name, In: raw.In, Required: raw.Required, Type: raw.Type})
+	}
+
+	// error code mapping
+	policy.ErrorCodes = ErrorCodePolicy{
+		Ranges:           map[string][][2]int{},
+		MappingRules:     map[int]string{},
+		Codes:            map[string]WireErrorCode{},
+		Responses:        map[int]string{},
+		InternalFallback: errorsDoc.InternalFallback,
+		InternalMappings: map[string][]string{},
+	}
+	for rawStatus, name := range errorsDoc.Responses {
+		status, err := strconv.Atoi(rawStatus)
+		if err != nil || status < 100 || status > 599 {
+			return HTTPPolicy{}, fmt.Errorf("%s: responses key %q must be a 3-digit HTTP status", filepath.Join(base, "errors.yaml"), rawStatus)
+		}
+		if strings.TrimSpace(name) == "" {
+			return HTTPPolicy{}, fmt.Errorf("%s: responses.%s must not be empty", filepath.Join(base, "errors.yaml"), rawStatus)
+		}
+		policy.ErrorCodes.Responses[status] = name
+	}
+	if wire.Envelope.CodeSource != "" {
 		policy.HasErrorCodes = true
-		policy.ErrorCodes = ErrorCodePolicy{
-			Ranges:           map[string][][2]int{},
-			MappingRules:     map[int]string{},
-			Codes:            map[string]WireErrorCode{},
-			InternalFallback: doc.ErrorCodes.InternalFallback,
-			InternalMappings: map[string][]string{},
+		type codeRange struct {
+			domain   string
+			min, max int
 		}
-		for domain, raw := range doc.ErrorCodes.Ranges {
+		var allRanges []codeRange
+		for domain, raw := range errorsDoc.Ranges {
 			if len(raw) == 0 {
-				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.ranges.%s must declare at least one interval", path, domain)
+				return HTTPPolicy{}, fmt.Errorf("%s: ranges.%s must declare at least one interval", filepath.Join(base, "errors.yaml"), domain)
 			}
-			for _, interval := range raw {
-				if interval.Min <= doc.Envelope.SuccessCode || interval.Max < interval.Min {
-					return HTTPPolicy{}, fmt.Errorf("%s: error_codes.ranges.%s must be increasing intervals above success code %d", path, domain, doc.Envelope.SuccessCode)
+			prevMax := wire.Envelope.SuccessCode
+			for i, interval := range raw {
+				if interval.Max < interval.Min {
+					return HTTPPolicy{}, fmt.Errorf("%s: ranges.%s[%d] max must be >= min", filepath.Join(base, "errors.yaml"), domain, i)
 				}
+				if interval.Min <= wire.Envelope.SuccessCode {
+					return HTTPPolicy{}, fmt.Errorf("%s: ranges.%s[%d] must start above success code %d", filepath.Join(base, "errors.yaml"), domain, i, wire.Envelope.SuccessCode)
+				}
+				if interval.Min <= prevMax {
+					return HTTPPolicy{}, fmt.Errorf("%s: ranges.%s must be ascending and non-overlapping", filepath.Join(base, "errors.yaml"), domain)
+				}
+				prevMax = interval.Max
 				policy.ErrorCodes.Ranges[domain] = append(policy.ErrorCodes.Ranges[domain], [2]int{interval.Min, interval.Max})
+				allRanges = append(allRanges, codeRange{domain: domain, min: interval.Min, max: interval.Max})
 			}
 		}
-		for _, rule := range doc.ErrorCodes.MappingRules {
+		sort.Slice(allRanges, func(i, j int) bool { return allRanges[i].min < allRanges[j].min })
+		for i := 1; i < len(allRanges); i++ {
+			if allRanges[i].min <= allRanges[i-1].max {
+				return HTTPPolicy{}, fmt.Errorf("%s: ranges.%s [%d,%d] overlaps ranges.%s [%d,%d]", filepath.Join(base, "errors.yaml"), allRanges[i].domain, allRanges[i].min, allRanges[i].max, allRanges[i-1].domain, allRanges[i-1].min, allRanges[i-1].max)
+			}
+		}
+		for _, rule := range errorsDoc.MappingRules {
 			if rule.Status < 100 || rule.Status > 599 {
-				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.mapping_rules status %d must be 100-599", path, rule.Status)
+				return HTTPPolicy{}, fmt.Errorf("%s: mapping_rules status %d must be 100-599", filepath.Join(base, "errors.yaml"), rule.Status)
 			}
 			if strings.TrimSpace(rule.When) == "" {
-				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.mapping_rules status %d requires when", path, rule.Status)
+				return HTTPPolicy{}, fmt.Errorf("%s: mapping_rules status %d requires when", filepath.Join(base, "errors.yaml"), rule.Status)
 			}
 			if _, exists := policy.ErrorCodes.MappingRules[rule.Status]; exists {
-				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.mapping_rules duplicate status %d", path, rule.Status)
+				return HTTPPolicy{}, fmt.Errorf("%s: mapping_rules duplicate status %d", filepath.Join(base, "errors.yaml"), rule.Status)
 			}
 			policy.ErrorCodes.MappingRules[rule.Status] = rule.When
 		}
 		seenBiz := map[int]string{}
-		for id, item := range doc.ErrorCodes.Codes {
+		for id, item := range errorsDoc.Codes {
 			if !errorCodeIDRe.MatchString(id) {
-				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.codes key %q must be platform.errors.<CODE>", path, id)
+				return HTTPPolicy{}, fmt.Errorf("%s: codes key %q must be platform.errors.<CODE>", filepath.Join(base, "errors.yaml"), id)
 			}
-			if item.BizCode <= doc.Envelope.SuccessCode {
-				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.codes.%s biz_code %d must be greater than success code %d", path, id, item.BizCode, doc.Envelope.SuccessCode)
+			if item.BizCode <= wire.Envelope.SuccessCode {
+				return HTTPPolicy{}, fmt.Errorf("%s: codes.%s biz_code %d must be greater than success code %d", filepath.Join(base, "errors.yaml"), id, item.BizCode, wire.Envelope.SuccessCode)
 			}
 			if _, exists := policy.ErrorCodes.MappingRules[item.Status]; !exists {
-				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.codes.%s status %d is not in mapping_rules", path, id, item.Status)
+				return HTTPPolicy{}, fmt.Errorf("%s: codes.%s status %d is not in mapping_rules", filepath.Join(base, "errors.yaml"), id, item.Status)
 			}
 			if prev, exists := seenBiz[item.BizCode]; exists {
-				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.codes.%s duplicates biz_code %d of %s", path, id, item.BizCode, prev)
+				return HTTPPolicy{}, fmt.Errorf("%s: codes.%s duplicates biz_code %d of %s", filepath.Join(base, "errors.yaml"), id, item.BizCode, prev)
 			}
 			seenBiz[item.BizCode] = id
 			policy.ErrorCodes.Codes[id] = WireErrorCode{BizCode: item.BizCode, Status: item.Status}
 		}
 		if !errorCodeIDRe.MatchString(policy.ErrorCodes.InternalFallback) || !strings.HasPrefix(policy.ErrorCodes.InternalFallback, "platform.errors.base.COMMON_") {
-			return HTTPPolicy{}, fmt.Errorf("%s: error_codes.internal_fallback must be platform.errors.base.COMMON_<CODE>", path)
+			return HTTPPolicy{}, fmt.Errorf("%s: internal_fallback must be platform.errors.base.COMMON_<CODE>", filepath.Join(base, "errors.yaml"))
 		}
 		seenInternal := map[string]string{}
-		for wire, internal := range doc.ErrorCodes.InternalMappings {
-			if !errorCodeIDRe.MatchString(wire) {
-				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.internal_mappings key %q must be platform.errors.<module>.<CODE>", path, wire)
+		for wireID, internal := range errorsDoc.InternalMappings {
+			if !errorCodeIDRe.MatchString(wireID) {
+				return HTTPPolicy{}, fmt.Errorf("%s: internal_mappings key %q must be platform.errors.<module>.<CODE>", filepath.Join(base, "errors.yaml"), wireID)
 			}
 			if len(internal) == 0 {
-				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.internal_mappings.%s must not be empty", path, wire)
+				return HTTPPolicy{}, fmt.Errorf("%s: internal_mappings.%s must not be empty", filepath.Join(base, "errors.yaml"), wireID)
 			}
 			for _, target := range internal {
 				if !errorCodeIDRe.MatchString(target) {
-					return HTTPPolicy{}, fmt.Errorf("%s: error_codes.internal_mappings.%s contains invalid internal error %q", path, wire, target)
+					return HTTPPolicy{}, fmt.Errorf("%s: internal_mappings.%s contains invalid internal error %q", filepath.Join(base, "errors.yaml"), wireID, target)
 				}
 				if prev, ok := seenInternal[target]; ok {
-					return HTTPPolicy{}, fmt.Errorf("%s: internal error %s is mapped to both %s and %s", path, target, prev, wire)
+					return HTTPPolicy{}, fmt.Errorf("%s: internal error %s is mapped to both %s and %s", filepath.Join(base, "errors.yaml"), target, prev, wireID)
 				}
-				seenInternal[target] = wire
+				seenInternal[target] = wireID
 			}
-			policy.ErrorCodes.InternalMappings[wire] = append([]string{}, internal...)
+			policy.ErrorCodes.InternalMappings[wireID] = append([]string{}, internal...)
 		}
 	}
 	return policy, nil
@@ -245,6 +694,12 @@ func (p HTTPPolicy) EffectiveStatuses(base []int, secured, hasBody, deprecated b
 	return out
 }
 
+// ResponseName 返回状态对应的 OpenAPI 组件名。
+func (p HTTPPolicy) ResponseName(status int) (string, bool) {
+	name, ok := p.ErrorCodes.Responses[status]
+	return name, ok
+}
+
 func validHeaderToken(name string) bool {
 	if name == "" {
 		return false
@@ -262,8 +717,19 @@ func validHeaderToken(name string) bool {
 	return true
 }
 
+func readYAML(path string, out any) error {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	if err := yaml.Unmarshal(b, out); err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
+	return nil
+}
+
 // loadPlatformClients 读取 contracts/platform/registry.yaml 中全部 client 名；
-// 文件缺失时返回 nil，兼容旧测试夹具直接读取 http_conventions.clients。
+// 文件缺失时返回 nil，兼容只复制 contracts/ 的夹具。
 func loadPlatformClients(root string) ([]string, error) {
 	path := filepath.Join(root, "contracts/platform/registry.yaml")
 	b, err := os.ReadFile(path)

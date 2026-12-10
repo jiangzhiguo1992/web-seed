@@ -1,0 +1,144 @@
+# OpenAPI 3.1 文档与平台组件。只写平台组件与文档规范，不写 operation。
+
+id: platform.http.openapi
+summary: "OpenAPI 3.1 文档与平台组件"
+schema_version: 1
+stability: draft
+do_not:
+  - "源 HTTP 契约不得声明 components；组件由 normalizer 生成"
+  - "非 platform schema 不得手写 properties"
+
+version: "3.1.0"
+
+servers:
+  from: mount.api_version
+  path: "/<api_version>"
+
+naming:
+  schema: "^[A-Z][A-Za-z0-9]*$"
+  response: "^[A-Z][A-Za-z0-9]*$"
+  header: "^[A-Z][A-Za-z0-9]*$"
+  security_scheme: "^[A-Z][A-Za-z0-9]*$"
+
+components:
+  schemas:
+    ApiErrorResponse:
+      json_type: object
+      additionalProperties: false
+      required:
+        - "code"
+        - "msg"
+        - "data"
+      properties:
+        code:
+          json_type: integer
+          minimum: 1000
+          maximum: 9999
+        msg:
+          json_type: string
+        data:
+          json_type: "null"
+  responses:
+    BadRequest:
+      description: "请求非法"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    Unauthorized:
+      description: "未认证"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    Forbidden:
+      description: "无权限"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    NotFound:
+      description: "资源不存在"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    MethodNotAllowed:
+      description: "方法不允许"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    Gone:
+      description: "端点已移除"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    PayloadTooLarge:
+      description: "请求体超过上限"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    UnsupportedMediaType:
+      description: "不支持的 Content-Type"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    Conflict:
+      description: "状态冲突"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    UnprocessableEntity:
+      description: "语义校验失败"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    Locked:
+      description: "认证锁定中，可稍后重试"
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    TooManyRequests:
+      description: "触发限流"
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    ServiceUnavailable:
+      description: "服务暂不可用或循环预算耗尽，可稍后重试"
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    Internal:
+      description: "服务端错误"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+  headers:
+    RetryAfter:
+      description: "建议重试等待秒数或 HTTP-date；非法值不发送，调用方记录参数错误"
+      schema:
+        json_type: string
+  securitySchemes:
+    Bearer:
+      json_type: http
+      scheme: bearer
+      bearerFormat: JWT

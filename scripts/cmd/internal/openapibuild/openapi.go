@@ -70,7 +70,7 @@ func Build(root string) (map[string][]byte, error) {
 			fileClientsByID[id] = mount.Clients
 			fileVersionByID[id] = mount.APIVersion
 			fileStabilityByID[id], _ = doc["stability"].(string)
-			if err := openapispec.NormalizeHTTPDocument(doc, httpTypeResolver(customTypeIdx), false, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes}); err != nil {
+			if err := openapispec.NormalizeHTTPDocument(doc, httpTypeResolver(customTypeIdx), false, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ErrorCodes.Responses}); err != nil {
 				return nil, fmt.Errorf("%s: %w", file, err)
 			}
 			byID[id] = doc
@@ -258,7 +258,7 @@ func Build(root string) (map[string][]byte, error) {
 						mergeBaselineCodes(existing, commonByStatus[status])
 						continue
 					}
-					name, ok := openapispec.DefaultResponseName(status)
+					name, ok := policy.ResponseName(status)
 					if !ok {
 						return nil, fmt.Errorf("app %s: baseline status %d has no response mapping", appName, status)
 					}
@@ -349,7 +349,7 @@ func copyValue(v any) any {
 }
 
 // restoreJSONTypes 把契约层的 json_type 还原为 OpenAPI 的 type；
-// platform/http_conventions 是唯一允许出现 OpenAPI 原生类型的平台组件岛。
+// platform/protocol/http/openapi.yaml 是唯一允许出现 OpenAPI 原生类型的平台组件岛。
 func restoreJSONTypes(v any) {
 	switch x := v.(type) {
 	case map[string]any:

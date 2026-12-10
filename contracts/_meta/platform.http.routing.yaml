@@ -1,0 +1,78 @@
+# HTTP 路由：路径/方法约定与访问覆盖。
+
+id: meta.platform.http.routing
+title: "HTTP 路由契约"
+targets:
+  dir: "contracts/platform/protocol/http"
+  glob: "routing.yaml"
+  id: "platform.http.routing"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: platform.http.routing
+    description: "契约 ID"
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+  - name: path
+    type: _types.structures.object
+    required: true
+    description: "路径命名约定"
+    fields:
+      - { name: case, type: _types.basics.string, required: true, const: lower, description: "路径大小写" }
+      - { name: separator, type: _types.basics.string, required: true, const: "-", description: "多词分隔符" }
+      - { name: trailing_slash, type: _types.basics.boolean, required: true, const: false, description: "是否允许尾斜杠" }
+      - { name: segment, type: _types.basics.string, required: true, description: "普通路径段正则" }
+      - { name: parameter, type: _types.basics.string, required: true, description: "路径参数正则" }
+  - name: mount
+    type: _types.structures.object
+    required: true
+    description: "文件级挂载约定"
+    fields:
+      - { name: version_prefix, type: _types.basics.string, required: true, const: forbidden, description: "路径中的版本前缀" }
+      - { name: client_segment, type: _types.basics.string, required: true, const: paths, description: "client 段的位置" }
+  - name: methods
+    type: _types.structures.map<_types.structures.object>
+    required: true
+    key_patterns: [ '^(get|post|put|patch|delete)$' ]
+    description: "方法 → 是否允许 body 与允许的 2xx"
+    item_fields:
+      - { name: body, type: _types.basics.boolean, required: true, description: "是否允许请求体" }
+      - { name: statuses, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "允许的 2xx 状态" }
+  - name: access
+    type: _types.structures.object
+    required: true
+    description: "访问覆盖约定"
+    fields:
+      - { name: binding_source, type: _types.basics.string, required: true, const: platform.security.access, description: "权限绑定来源" }
+      - { name: deny_by_default, type: _types.basics.boolean, required: true, const: true, description: "默认拒绝" }
+  - name: overview
+    type: _types.structures.object
+    required: true
+    description: "路由总览生成"
+    fields:
+      - { name: generated, type: _types.basics.string, required: true, const: docs/contracts/generated/http-routes.md, description: "生成物路径" }
+      - { name: columns, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "总览列" }
+
+rules:
+  - { id: http-routing, text: "path.segment/parameter 必须能编译且整体锚定；cap.protocols.http 的每个 path 段（除 {param}）必须匹配 segment，参数必须匹配 parameter；不得有尾斜杠/空段/扩展名；method 必须在 methods 中（HEAD/OPTIONS 直接拒绝）；body=false 的方法不得有 request body；2xx 必须在该方法允许的 statuses 中；非 2xx 必须是基线或 operation errors；每个 operation 的 service 必须有 access binding；有权限的 service 必须声明 Authorization；overview.columns 必须等于生成器的列集合；docs/contracts/generated/http-routes.md 必须最新", implemented_by: [ http-routing, access-coverage, http-security ] }
