@@ -222,15 +222,6 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 					if svc != "" && cid != "" {
 						a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], cid)
 						httpService[cid] = svc
-						response := asStringMap(op["response"])
-						for _, rawResp := range response {
-							resp, _ := asMap(rawResp)
-							for _, rawErr := range asList(resp["errors"]) {
-								if full, _ := rawErr.(string); full != "" {
-									a.ErrorUsedBy[full] = append(a.ErrorUsedBy[full], i18nusage.Ref{ID: fileID, Count: 1})
-								}
-							}
-						}
 					}
 				}
 			}
@@ -418,7 +409,6 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 		}
 	}
 	if errorTarget, err := resolveTarget(root, "platform.errors"); err == nil {
-		internalTargets := map[string]string{}
 		usage, err := i18nusage.ScanReferences(root, i18nusage.ErrorRefRe, []string{
 			filepath.Join(root, errorTarget.dir),
 			filepath.Join(root, "contracts/platform/i18n"),
@@ -440,17 +430,9 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 					continue
 				}
 				full := contractid.ErrorID(module, id)
-				if item["kind"] == "internal" {
-					target, _ := item["maps_to"].(string)
-					internalTargets[full] = target
-				} else {
-					a.ErrorUsedBy[full] = usage[full]
-				}
+				a.ErrorUsedBy[full] = usage[full]
 				a.ErrorFiles[relFile] = append(a.ErrorFiles[relFile], full)
 			}
-		}
-		for full, target := range internalTargets {
-			a.ErrorUsedBy[full] = usage[target]
 		}
 	}
 	eventTarget, err := resolveTarget(root, "cap.events")

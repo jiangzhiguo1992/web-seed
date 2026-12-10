@@ -34,20 +34,20 @@ paths:
         401:
           msg: "未认证"
           errors:
-            - platform.errors.account.AUTH_INVALID_CREDENTIALS
-            - platform.errors.account.AUTH_TOKEN_INVALID
+            - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, maps_from: [ ] }
+            - { error: platform.errors.account.AUTH_TOKEN_INVALID, maps_from: [ ] }
         403:
           msg: "无权限"
           errors:
-            - platform.errors.account.ACCOUNT_SUSPENDED
+            - { error: platform.errors.account.ACCOUNT_SUSPENDED, maps_from: [ ] }
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.account.AUTH_EMAIL_INVALID
+            - { error: platform.errors.account.AUTH_EMAIL_INVALID, maps_from: [ ] }
         423:
           msg: "认证锁定中，可稍后重试"
           errors:
-            - platform.errors.account.AUTH_LOCKED
+            - { error: platform.errors.account.AUTH_LOCKED, maps_from: [ ] }
       used_by:
         - feature.flows.auth.operations.login.steps.login
 
@@ -69,10 +69,10 @@ paths:
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.account.AUTH_EMAIL_INVALID
-            - platform.errors.account.AUTH_PHONE_INVALID
-            - platform.errors.account.AUTH_VERIFICATION_INVALID
-            - platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
+            - { error: platform.errors.account.AUTH_EMAIL_INVALID, maps_from: [ ] }
+            - { error: platform.errors.account.AUTH_PHONE_INVALID, maps_from: [ ] }
+            - { error: platform.errors.account.AUTH_VERIFICATION_INVALID, maps_from: [ ] }
+            - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
       used_by:
         - feature.flows.auth.operations.send_code.steps.send
 
@@ -94,19 +94,19 @@ paths:
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+            - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.account.AUTH_VERIFICATION_EXPIRED
-            - platform.errors.account.AUTH_VERIFICATION_INVALID
-            - platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
-            - platform.errors.account.AUTH_PHONE_INVALID
-            - platform.errors.account.AUTH_EMAIL_INVALID
+            - { error: platform.errors.account.AUTH_VERIFICATION_EXPIRED, maps_from: [ ] }
+            - { error: platform.errors.account.AUTH_VERIFICATION_INVALID, maps_from: [ ] }
+            - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
+            - { error: platform.errors.account.AUTH_PHONE_INVALID, maps_from: [ ] }
+            - { error: platform.errors.account.AUTH_EMAIL_INVALID, maps_from: [ ] }
         423:
           msg: "认证锁定中，可稍后重试"
           errors:
-            - platform.errors.account.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+            - { error: platform.errors.account.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, maps_from: [ ] }
       used_by:
         - feature.flows.auth.operations.verify_code.steps.verify
 
@@ -128,8 +128,8 @@ paths:
         401:
           msg: "未认证"
           errors:
-            - platform.errors.account.AUTH_TOKEN_EXPIRED
-            - platform.errors.account.AUTH_TOKEN_INVALID
+            - { error: platform.errors.account.AUTH_TOKEN_EXPIRED, maps_from: [ ] }
+            - { error: platform.errors.account.AUTH_TOKEN_INVALID, maps_from: [ ] }
       used_by:
         - feature.flows.auth.operations.refresh.steps.refresh
 
@@ -148,7 +148,7 @@ paths:
         401:
           msg: "未认证"
           errors:
-            - platform.errors.account.AUTH_TOKEN_INVALID
+            - { error: platform.errors.account.AUTH_TOKEN_INVALID, maps_from: [ ] }
       used_by:
         - feature.flows.auth.operations.logout.steps.logout
 
@@ -171,22 +171,22 @@ paths:
         401:
           msg: "未认证"
           errors:
-            - platform.errors.account.AUTH_INVALID_CREDENTIALS
+            - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, maps_from: [ ] }
         403:
           msg: "无权限"
           errors:
-            - platform.errors.account.ACCOUNT_SUSPENDED
+            - { error: platform.errors.account.ACCOUNT_SUSPENDED, maps_from: [ ] }
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
-            - platform.errors.account.ACCOUNT_ALREADY_DELETED
-            - platform.errors.account.AUTH_USERNAME_TAKEN
+            - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
+            - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
+            - { error: platform.errors.account.AUTH_USERNAME_TAKEN, maps_from: [ ] }
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
-            - platform.errors.account.AUTH_WEAK_PASSWORD
+            - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
+            - { error: platform.errors.account.AUTH_WEAK_PASSWORD, maps_from: [ ] }
       used_by:
         - feature.flows.auth.operations.bind_password.steps.bind
 
@@ -209,18 +209,18 @@ paths:
         403:
           msg: "无权限"
           errors:
-            - platform.errors.account.ACCOUNT_SUSPENDED
+            - { error: platform.errors.account.ACCOUNT_SUSPENDED, maps_from: [ ] }
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
-            - platform.errors.account.ACCOUNT_ALREADY_DELETED
-            - platform.errors.account.AUTH_PHONE_TAKEN
+            - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
+            - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
+            - { error: platform.errors.account.AUTH_PHONE_TAKEN, maps_from: [ ] }
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.account.AUTH_PHONE_INVALID
-            - platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
+            - { error: platform.errors.account.AUTH_PHONE_INVALID, maps_from: [ ] }
+            - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
       used_by:
         - feature.flows.auth.operations.bind_phone.steps.bind
 
@@ -243,18 +243,18 @@ paths:
         403:
           msg: "无权限"
           errors:
-            - platform.errors.account.ACCOUNT_SUSPENDED
+            - { error: platform.errors.account.ACCOUNT_SUSPENDED, maps_from: [ ] }
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
-            - platform.errors.account.ACCOUNT_ALREADY_DELETED
-            - platform.errors.account.AUTH_EMAIL_TAKEN
+            - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
+            - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
+            - { error: platform.errors.account.AUTH_EMAIL_TAKEN, maps_from: [ ] }
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.account.AUTH_EMAIL_INVALID
-            - platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
+            - { error: platform.errors.account.AUTH_EMAIL_INVALID, maps_from: [ ] }
+            - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
       used_by:
         - feature.flows.auth.operations.bind_email.steps.bind
 
@@ -275,7 +275,7 @@ paths:
         401:
           msg: "未认证"
           errors:
-            - platform.errors.account.AUTH_TOKEN_EXPIRED
-            - platform.errors.account.AUTH_TOKEN_INVALID
+            - { error: platform.errors.account.AUTH_TOKEN_EXPIRED, maps_from: [ ] }
+            - { error: platform.errors.account.AUTH_TOKEN_INVALID, maps_from: [ ] }
       used_by:
         - feature.flows.auth.operations.profile.steps.verify

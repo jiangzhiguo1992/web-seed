@@ -25,7 +25,7 @@
 | 身份 | `platform.errors.<module>.<CODE>`，全局唯一 |
 | 归属 | 一个模块一个文件；文件 stem = 模块；`owner_module` 必须在 `platform.registry.modules` |
 | 类型 | `errors[].kind: wire | internal` |
-| 传输映射 | `platform.http_conventions.error_codes`：`codes.<module>.<CODE>` 的 `biz_code / status`；`internal_fallback` |
+| 传输映射 | `platform.http_conventions.error_codes`：`codes.<module>.<CODE>` 的 `biz_code / status`；`internal_fallback`；`internal_mappings`；operation 的 `errors[].maps_from` |
 | 呈现 | `feature.pages` 的 action step：`show / sources` |
 
 ### 2. 单列表与暴露面
@@ -41,21 +41,16 @@ errors:
     kind: internal
     log_level: error
     message: "Account deletion notifier unavailable"
-    maps_to: platform.errors.common.COMMON_UNAVAILABLE
     used_by:
-      - { id: cap.protocols.http.account, count: 1 }
-      - { id: cap.protocols.http.attachment, count: 1 }
-      - { id: cap.protocols.http.auth, count: 1 }
-      - { id: cap.protocols.http.dictionary, count: 1 }
-      - { id: cap.protocols.http.unit, count: 1 }
+      - { id: cap.services.account, count: 1 }
 ```
 
-- `kind: wire` 是用户可见错误：包含后端协议错误与前端自产生错误，不保证都有 code；必须写 `i18n` 与非空 `used_by`，且禁止 `log_level/message/maps_to`。
-- `kind: internal` 的条目必须写 `log_level/message/maps_to/used_by`，且禁止 `i18n`。
-- `errors[].used_by` 是 `{ id, count }` 列表，由 `make gen-graph` 扫描 contracts 下所有引用该错误的契约文件头 ID 及次数写回（scenarios 不参与统计）；`internal` 条目的 `used_by` 跟随其 `maps_to` 目标的 `used_by`，所有条目都必须非空。
+- `kind: wire` 是用户可见错误：包含后端协议错误与前端自产生错误，不保证都有 code；必须写 `i18n` 与非空 `used_by`，且禁止 `log_level/message`。
+- `kind: internal` 的条目必须写 `log_level/message/used_by`，且禁止 `i18n`。
+- `errors[].used_by` 是 `{ id, count }` 列表，由 `make gen-graph` 扫描 contracts 下所有引用该错误的契约文件头 ID 及次数写回（scenarios 不参与统计）；wire 与 internal 都按直接引用统计，所有条目都必须非空。
 - 带 code 的非 `COMMON_*` wire 条目必须至少被一个 operation 返回；`COMMON_*` 是 HTTP 基线，按 status 注入；前端自产生的无 code wire 错误不参与可达性校验。
-- `internal` 条目的 `maps_to` 必须指向已存在且带 code 映射的全路径 wire 错误；`error_codes.internal_fallback` 仍必须是 common 模块的 `COMMON_*`。
-- `internal` 条目禁止被 operation / flow / page / scenario 引用。
+- internal 可以出现在 data/capabilities 的错误来源中（query/table/entity/lifecycle/service），但只能在 HTTP 边界通过 `response.<status>.errors[].maps_from` 或 `error_codes.internal_mappings` 转换为 wire；`errors[].error`、flow/page/scenario 只能引用 wire。
+- `error_codes.internal_mappings` 与 operation 的 `maps_from` 共同保证：同一 internal 错误全局只映射到一个 wire 错误；表约束的 `INFRA_DB_CONSTRAINT_VIOLATED` 由平台映射到 `COMMON_INTERNAL`，不在每个 operation 重复；`error_codes.internal_fallback` 仍必须是 common 模块的 `COMMON_*`。
 - 未声明的内部错误统一走 `error_codes.internal_fallback`（默认 `platform.errors.common.COMMON_INTERNAL`）。
 
 ### 3. 文件与模块
@@ -100,9 +95,9 @@ error_codes:
 
 ### 6. 运行时
 
-- 生成 Go catalog：`Catalog[code] = {Class, BizCode, Status, I18n, Message, MapsTo, LogLevel}`；`BizCode/Status` 由 protocol 映射 join，`Message` 取 i18n 默认 locale。
+- 生成 Go catalog：`Catalog[code] = {Class, BizCode, Status, I18n, Message, LogLevel}`；`BizCode/Status` 由 protocol 映射 join，`Message` 取 i18n 默认 locale；另生成 `InternalMappings[internal] = wire`。
 - 生成 Web map：`biz_code → { code, i18n, message }`；无 code 的前端 wire 错误只进入 code map，`i18n` 是全路径 key。
-- HTTP writer 只接受错误 code：wire 错误直接取 `status/biz_code/message`；internal 错误按 `maps_to` 输出并记录内部 code + cause；未知错误走 fallback。
+- HTTP writer 只接受错误 code：wire 错误直接取 `status/biz_code/message`；internal 错误按 `InternalMappings` 输出并记录内部 code + cause，未登记的 internal 走 `internal_fallback`；未知错误走 fallback。
 - `Problem` 不再由调用方同时提供 `Code / Status / Message`。
 
 ## 后果

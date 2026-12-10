@@ -52,7 +52,7 @@
 | cap.protocols.http | http-service-type | http-service-type | 7 | 1 | 0 |
 | cap.protocols.http | http-service-params | http-service-params | 6 | 1 | 0 |
 | cap.protocols.http | http-service-return | http-service-return | 2 | 1 | 0 |
-| cap.protocols.http | http-errors | http-errors | 2 | 1 | 0 |
+| cap.protocols.http | http-errors | http-errors, error-kind | 2 | 1 | 0 |
 | cap.services | service-used-by | service-used-by | 1 | 1 | 0 |
 | cap.services | service-id | service-id | 1 | 1 | 0 |
 | cap.services | service-signature | service-signature, service-output-value | 2 | 1 | 0 |
@@ -249,17 +249,16 @@
 | platform.errors | error-file-registry | error-file-registry | 1 | 0 | 0 |
 | platform.errors | error-owner-module | error-owner-module | 1 | 0 | 0 |
 | platform.errors | error-entry-variant | error-entry-variant | 3 | 0 | 0 |
-| platform.errors | error-code-mapping | error-code-mapping | 3 | 0 | 0 |
+| platform.errors | error-code-mapping | error-code-mapping | 6 | 0 | 0 |
 | platform.errors | error-i18n-derivation | error-i18n-derivation | 1 | 0 | 0 |
 | platform.errors | error-i18n-catalog | error-i18n-catalog | 2 | 0 | 0 |
 | platform.errors | error-entry-no-cjk | error-entry-no-cjk | 2 | 0 | 0 |
 | platform.errors | error-i18n-locale | error-i18n-locale | 1 | 0 | 0 |
-| platform.errors | error-used-by | error-used-by | 5 | 0 | 0 |
+| platform.errors | error-used-by | error-used-by | 4 | 0 | 0 |
 | platform.errors | error-reachable | error-reachable | 1 | 0 | 0 |
 | platform.errors | error-kind | error-kind | 2 | 0 | 0 |
-| platform.errors | error-maps-to | error-maps-to | 4 | 0 | 0 |
 | platform.http_conventions | http-security-headers | http-security-headers | 1 | 0 | 0 |
-| platform.http_conventions | http-error-codes | http-error-codes | 1 | 0 | 0 |
+| platform.http_conventions | http-error-codes | http-error-codes, error-code-mapping | 1 | 0 | 0 |
 | platform.i18n | i18n-file-placement | i18n-file-placement | 1 | 1 | 0 |
 | platform.i18n | i18n-file-registry | i18n-file-registry | 1 | 1 | 0 |
 | platform.i18n | i18n-owner-module | i18n-owner-module | 1 | 1 | 0 |

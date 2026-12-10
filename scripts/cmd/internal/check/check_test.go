@@ -3894,10 +3894,25 @@ func TestQueryErrors(t *testing.T) {
 
 	c.errs = nil
 	c.internalErrSet = map[string]bool{"INFRA_X": true}
+	c.internalErrFull = map[string]bool{"platform.errors.x.INFRA_X": true}
 	q.Errors = []string{"platform.errors.x.INFRA_X"}
 	c.checkQueryErrors(q)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[error-kind]") {
-		t.Fatalf("internal query error not reported: %v", c.errs)
+	if len(c.errs) != 0 {
+		t.Fatalf("internal query error must be allowed: %v", c.errs)
+	}
+}
+
+func TestQueryErrorSetIncludesConstraintViolations(t *testing.T) {
+	c := &Checker{constraintViolationErrors: map[string]string{
+		"data.tables.x.constraints.ck_x": "platform.errors.x.CONSTRAINT",
+	}}
+	q := &queryInfo{
+		Errors:      []string{"platform.errors.x.QUERY"},
+		Constraints: []string{"data.tables.x.constraints.ck_x"},
+	}
+	errs := c.queryErrorSet(q)
+	if !errs["platform.errors.x.QUERY"] || !errs["platform.errors.x.CONSTRAINT"] {
+		t.Fatalf("query error set = %v", errs)
 	}
 }
 

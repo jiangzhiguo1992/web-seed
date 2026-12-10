@@ -411,7 +411,9 @@ func TestNormalizeHTTPDocumentErrorCodes(t *testing.T) {
 		"request": map[string]any{},
 		"response": map[string]any{
 			"204": map[string]any{"msg": "ok"},
-			"409": map[string]any{"msg": "conflict", "errors": []any{"platform.errors.ACCOUNT_NUMBER_TAKEN"}},
+			"409": map[string]any{"msg": "conflict", "errors": []any{
+				map[string]any{"error": "platform.errors.ACCOUNT_NUMBER_TAKEN", "maps_from": []any{"platform.errors.account.ACCOUNT_NOTIFIER_UNAVAILABLE"}},
+			}},
 		},
 	})
 	if err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
@@ -423,11 +425,41 @@ func TestNormalizeHTTPDocumentErrorCodes(t *testing.T) {
 		t.Fatalf("409 must map to Conflict: %v", resp)
 	}
 	codes := asList(resp["x-error-codes"])
-	if len(codes) != 1 || codes[0] != "platform.errors.ACCOUNT_NUMBER_TAKEN" {
+	if len(codes) != 1 {
 		t.Fatalf("x-error-codes not preserved: %v", resp)
+	}
+	item := asMap(codes[0])
+	if item["error"] != "platform.errors.ACCOUNT_NUMBER_TAKEN" || len(asList(item["maps_from"])) != 1 {
+		t.Fatalf("x-error-codes object not preserved: %v", resp)
 	}
 	if resp["x-response-msg"] != "conflict" {
 		t.Fatalf("x-response-msg not preserved: %v", resp)
+	}
+}
+
+func TestNormalizeHTTPDocumentRejectsStringErrors(t *testing.T) {
+	doc := httpDoc(map[string]any{
+		"request": map[string]any{},
+		"response": map[string]any{
+			"409": map[string]any{"msg": "conflict", "errors": []any{"platform.errors.ACCOUNT_NUMBER_TAKEN"}},
+		},
+	})
+	err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions())
+	if err == nil || !strings.Contains(err.Error(), "{error, maps_from}") {
+		t.Fatalf("string errors not rejected: %v", err)
+	}
+}
+
+func TestNormalizeHTTPDocumentRejectsMissingMapsFrom(t *testing.T) {
+	doc := httpDoc(map[string]any{
+		"request": map[string]any{},
+		"response": map[string]any{
+			"409": map[string]any{"msg": "conflict", "errors": []any{map[string]any{"error": "platform.errors.ACCOUNT_NUMBER_TAKEN"}}},
+		},
+	})
+	err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions())
+	if err == nil || !strings.Contains(err.Error(), "requires maps_from") {
+		t.Fatalf("missing maps_from not rejected: %v", err)
 	}
 }
 

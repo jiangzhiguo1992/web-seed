@@ -41,7 +41,8 @@ type internalEntry struct {
 	Code     string
 	LogLevel string
 	Message  string
-	MapsTo   string
+	// Wire 是该 internal 错误在边界转换到的 wire 错误；没有转换目标时为空（仅异步/日志错误）。
+	Wire string
 }
 
 type errorEntry struct {
@@ -50,7 +51,6 @@ type errorEntry struct {
 	I18n     string `yaml:"i18n"`
 	LogLevel string `yaml:"log_level"`
 	Message  string `yaml:"message"`
-	MapsTo   string `yaml:"maps_to"`
 }
 
 type errorFile struct {
@@ -121,6 +121,10 @@ func load(root string) ([]wireEntry, []internalEntry, error) {
 	var wire []wireEntry
 	var internal []internalEntry
 	seen := map[string]bool{}
+	internalWire, err := loadInternalMappings(root, policy)
+	if err != nil {
+		return nil, nil, err
+	}
 	for _, file := range files {
 		b, err := os.ReadFile(file)
 		if err != nil {
@@ -164,7 +168,7 @@ func load(root string) ([]wireEntry, []internalEntry, error) {
 					Code:     entry.Code,
 					LogLevel: entry.LogLevel,
 					Message:  entry.Message,
-					MapsTo:   entry.MapsTo,
+					Wire:     internalWire[contractid.ErrorID(module, entry.Code)],
 				})
 			default:
 				return nil, nil, fmt.Errorf("%s: error %s has unknown kind %q", file, entry.Code, entry.Kind)
@@ -181,6 +185,66 @@ func load(root string) ([]wireEntry, []internalEntry, error) {
 	return wire, internal, nil
 }
 
+// loadInternalMappings 汇总平台基线与 HTTP operation 的 internal → wire 转换。
+// 同一 internal 错误只能映射到一个 wire 错误；冲突时直接失败，避免运行时映射不确定。
+func loadInternalMappings(root string, policy openapispec.HTTPPolicy) (map[string]string, error) {
+	out := map[string]string{}
+	add := func(wire, internal, where string) error {
+		if internal == "" || wire == "" {
+			return nil
+		}
+		if prev, ok := out[internal]; ok && prev != wire {
+			return fmt.Errorf("%s: internal error %s is mapped to both %s and %s", where, internal, prev, wire)
+		}
+		out[internal] = wire
+		return nil
+	}
+	for wire, internal := range policy.ErrorCodes.InternalMappings {
+		for _, target := range internal {
+			if err := add(wire, target, "http_conventions"); err != nil {
+				return nil, err
+			}
+		}
+	}
+	files, err := filepath.Glob(filepath.Join(root, "contracts/capabilities/protocols/http/*.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	for _, file := range files {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			return nil, err
+		}
+		var doc struct {
+			Paths map[string]map[string]struct {
+				Response map[string]struct {
+					Errors []struct {
+						Error    string   `yaml:"error"`
+						MapsFrom []string `yaml:"maps_from"`
+					} `yaml:"errors"`
+				} `yaml:"response"`
+			} `yaml:"paths"`
+		}
+		if err := yaml.Unmarshal(b, &doc); err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
+		for _, methods := range doc.Paths {
+			for _, op := range methods {
+				for status, resp := range op.Response {
+					for _, item := range resp.Errors {
+						for _, internal := range item.MapsFrom {
+							if err := add(item.Error, internal, file+" response "+status); err != nil {
+								return nil, err
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	return out, nil
+}
+
 func wireMapped(e wireEntry) bool { return e.BizCode != 0 }
 
 func hasUnmappedWire(wire []wireEntry) bool {
@@ -195,7 +259,7 @@ func hasUnmappedWire(wire []wireEntry) bool {
 func renderMarkdown(wire []wireEntry, internal []internalEntry) string {
 	var b strings.Builder
 	b.WriteString("# 错误码\n\n")
-	b.WriteString("> 本文件由 `contracts/platform/errors/*.yaml` + `platform/protocol/http_conventions.yaml.error_codes` + `platform/i18n/*.yaml` 生成，禁止手改。生成命令：`make gen-errors`。\n\n")
+	b.WriteString("> 本文件由 `contracts/platform/errors/*.yaml` + `platform/protocol/http_conventions.yaml.error_codes` + `capabilities/protocols/http/*.yaml` + `platform/i18n/*.yaml` 生成，禁止手改。生成命令：`make gen-errors`。\n\n")
 	b.WriteString("**ID**: `platform.errors`\n\n")
 	b.WriteString("## 协议可见错误\n\n")
 	b.WriteString("| code | biz_code | status | i18n | message |\n")
@@ -219,11 +283,17 @@ func renderMarkdown(wire []wireEntry, internal []internalEntry) string {
 		}
 	}
 	b.WriteString("\n## 仅后端错误\n\n")
-	b.WriteString("以下错误不会进入协议响应；边界按 `maps_to` 映射到已存在的 wire 错误，并记录内部 code 与 cause。\n\n")
-	b.WriteString("| code | log_level | maps_to | message |\n")
+	b.WriteString("以下错误不会直接进入协议响应；边界在 `cap.protocols.http` 的 `maps_from` 或 `platform.http_conventions.error_codes.internal_mappings` 中映射为 wire 错误，并记录内部 code 与 cause。\n\n")
+	b.WriteString("| code | log_level | wire | message |\n")
 	b.WriteString("|---|---|---|---|\n")
 	for _, e := range internal {
-		fmt.Fprintf(&b, "| `%s` | %s | `%s` | %s |\n", contractid.ErrorID(e.Module, e.Code), e.LogLevel, e.MapsTo, escape(e.Message))
+		wire := e.Wire
+		if wire == "" {
+			wire = "—"
+		} else {
+			wire = "`" + wire + "`"
+		}
+		fmt.Fprintf(&b, "| `%s` | %s | %s | %s |\n", contractid.ErrorID(e.Module, e.Code), e.LogLevel, wire, escape(e.Message))
 	}
 	return b.String()
 }
@@ -245,7 +315,6 @@ func renderGo(wire []wireEntry, internal []internalEntry) string {
 	b.WriteString("\tStatus    int\n")
 	b.WriteString("\tI18n      string\n")
 	b.WriteString("\tMessage   string\n")
-	b.WriteString("\tMapsTo    string\n")
 	b.WriteString("\tLogLevel  string\n")
 	b.WriteString("}\n\n")
 	b.WriteString("const (\n")
@@ -269,8 +338,27 @@ func renderGo(wire []wireEntry, internal []internalEntry) string {
 			goName(e.Code), e.BizCode, e.Status, e.I18n, e.Message)
 	}
 	for _, e := range internal {
-		fmt.Fprintf(&b, "\t%s: {Class: ClassInternal, Message: %q, MapsTo: %q, LogLevel: %q},\n",
-			goName(e.Code), e.Message, e.MapsTo, e.LogLevel)
+		fmt.Fprintf(&b, "\t%s: {Class: ClassInternal, Message: %q, LogLevel: %q},\n",
+			goName(e.Code), e.Message, e.LogLevel)
+	}
+	b.WriteString("}\n\n")
+	wireNames := map[string]string{}
+	for _, e := range wire {
+		if wireMapped(e) {
+			wireNames[contractid.ErrorID(e.Module, e.Code)] = goName(e.Code)
+		}
+	}
+	b.WriteString("// InternalMappings 是 internal 错误在 HTTP 边界的转换表；未登记的 internal 走 CommonInternal。\n")
+	b.WriteString("var InternalMappings = map[string]string{\n")
+	for _, e := range internal {
+		if e.Wire == "" {
+			continue
+		}
+		name, ok := wireNames[e.Wire]
+		if !ok {
+			fail(fmt.Errorf("internal error %s maps to %s without a Go constant", contractid.ErrorID(e.Module, e.Code), e.Wire))
+		}
+		fmt.Fprintf(&b, "\t%s: %s,\n", goName(e.Code), name)
 	}
 	b.WriteString("}\n\n")
 	b.WriteString("// LookupError 返回错误目录项。\n")

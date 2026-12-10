@@ -229,7 +229,7 @@ rules:
 - 页面动作不再声明 `rules`/`available_when`；动作权限由 operation 在 `platform.security.access` 的绑定决定。
 - `rules[]` 只保留 `id/summary/used_by`：`summary` 是软约束摘要（不可执行）；`used_by` 是引用该规则的 service step 或 flow step 集合，由 `gen-graph` 写回。
 - `operations[].implemented_by` 是实现该 operation 的页面 action step 集合，由 `gen-graph` 写回为多行列表；每个 operation 至少有一个页面入口。
-- `platform.errors.<module>.<CODE>` 的 `used_by` 是 `{ id, count }` 列表，记录 contracts 下引用该错误的契约文件头 ID 与次数（scenarios 不参与统计），由 `gen-graph` 写回并双向校验；`kind: internal` 的条目跟随其 `maps_to` 目标的 `used_by`。
+- `platform.errors.<module>.<CODE>` 的 `used_by` 是 `{ id, count }` 列表，记录 contracts 下引用该错误的契约文件头 ID 与次数（scenarios 不参与统计），由 `gen-graph` 写回并双向校验；wire 与 internal 都按直接引用统计。
 
 ## 5. 验收场景
 

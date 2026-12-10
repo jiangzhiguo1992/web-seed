@@ -816,15 +816,51 @@ func normalizeResponse(response map[string]any, where string, resolve TypeResolv
 			if !ok {
 				return nil, fmt.Errorf("%s: response %s has no shared response mapping", where, status)
 			}
-			for _, rawCode := range errs {
-				if value, _ := rawCode.(string); strings.TrimSpace(value) == "" {
-					return nil, fmt.Errorf("%s: response %s errors must be non-empty platform.errors.* IDs", where, status)
+			normalizedErrors := make([]any, 0, len(errs))
+			seenErrors := map[string]bool{}
+			for _, rawError := range errs {
+				item := asMap(rawError)
+				if item == nil {
+					return nil, fmt.Errorf("%s: response %s errors must be {error, maps_from} objects", where, status)
 				}
+				errorID, _ := item["error"].(string)
+				if strings.TrimSpace(errorID) == "" {
+					return nil, fmt.Errorf("%s: response %s errors must declare a non-empty error ID", where, status)
+				}
+				if seenErrors[errorID] {
+					return nil, fmt.Errorf("%s: response %s duplicate error %s", where, status, errorID)
+				}
+				seenErrors[errorID] = true
+				mapsFrom, hasMapsFrom := item["maps_from"]
+				if !hasMapsFrom {
+					return nil, fmt.Errorf("%s: response %s error %s requires maps_from (use [] when empty)", where, status, errorID)
+				}
+				mapsFromList, ok := mapsFrom.([]any)
+				if !ok {
+					return nil, fmt.Errorf("%s: response %s error %s maps_from must be a list", where, status, errorID)
+				}
+				seenInternal := map[string]bool{}
+				normalizedMapsFrom := []any{}
+				for _, rawTarget := range mapsFromList {
+					target, _ := rawTarget.(string)
+					if strings.TrimSpace(target) == "" {
+						return nil, fmt.Errorf("%s: response %s error %s maps_from must be non-empty platform.errors.* IDs", where, status, errorID)
+					}
+					if seenInternal[target] {
+						return nil, fmt.Errorf("%s: response %s error %s duplicate maps_from %s", where, status, errorID, target)
+					}
+					seenInternal[target] = true
+					normalizedMapsFrom = append(normalizedMapsFrom, target)
+				}
+				normalizedErrors = append(normalizedErrors, map[string]any{
+					"error":     errorID,
+					"maps_from": normalizedMapsFrom,
+				})
 			}
 			out[status] = map[string]any{
 				"$ref":           "#/components/responses/" + name,
 				"x-response-msg": msg,
-				"x-error-codes":  errs,
+				"x-error-codes":  normalizedErrors,
 			}
 			continue
 		}

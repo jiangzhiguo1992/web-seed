@@ -16,10 +16,10 @@ func wireError(id, i18n string) map[string]any {
 	}
 }
 
-func internalError(id, mapsTo string) map[string]any {
+func internalError(id string) map[string]any {
 	return map[string]any{
 		"id": id, "kind": "internal",
-		"log_level": "error", "message": "x", "maps_to": mapsTo,
+		"log_level": "error", "message": "x",
 	}
 }
 
@@ -30,7 +30,7 @@ func TestErrorFilePlacement(t *testing.T) {
 		want       string
 	}{
 		{"domain owner", "token", map[string]any{"errors": []any{wireError("TOKEN_X", "platform.i18n.auth.x")}}, "owner_module is required"},
-		{"common internal", "common", map[string]any{"owner_module": "common", "errors": []any{internalError("COMMON_X", "platform.errors.common.COMMON_INTERNAL")}}, "common.yaml only allows wire entries"},
+		{"common internal", "common", map[string]any{"owner_module": "common", "errors": []any{internalError("COMMON_X")}}, "common.yaml only allows wire entries"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -116,7 +116,7 @@ do_not: []
 owner_module: platform.registry.modules.account
 errors:
   - { id: ACCOUNT_X, kind: wire, i18n: platform.i18n.account.x, used_by: [] }
-  - { id: ACCOUNT_Y, kind: internal, log_level: error, message: "x", maps_to: platform.errors.common.COMMON_MISSING }
+  - { id: ACCOUNT_Y, kind: internal, log_level: error, message: "x", used_by: [] }
 `)
 	writeErrorModules(t, root, "system", "audit", "notification")
 	writeCapFile(t, root, "contracts/platform/registry.yaml", `id: platform.registry
@@ -143,7 +143,6 @@ error_codes:
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"duplicate \"COMMON_INTERNAL\"",
-		"[error-maps-to]",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
@@ -160,26 +159,39 @@ func TestErrorOwnerModule(t *testing.T) {
 	mustContainRule(t, c.errs, "error-file-registry")
 }
 
-func TestErrorMapsTo(t *testing.T) {
-	c := &Checker{errCodeSet: map[string]bool{"COMMON_UNAVAILABLE": true, "ACCOUNT_NOT_FOUND": true}, wireErrSet: map[string]bool{"platform.errors.account.ACCOUNT_NOT_FOUND": true, "platform.errors.common.COMMON_UNAVAILABLE": true}, errorStatus: map[string]int{"COMMON_UNAVAILABLE": 503, "ACCOUNT_NOT_FOUND": 404}}
-	c.checkMapsTo("INFRA_X", "platform.errors.account.ACCOUNT_NOT_FOUND")
-	if len(c.errs) != 0 {
-		t.Fatalf("non-common wire maps_to reported: %v", c.errs)
+func TestPlatformInternalMappings(t *testing.T) {
+	c := &Checker{
+		wireErrSet:         map[string]bool{"platform.errors.common.COMMON_UNAVAILABLE": true},
+		internalErrFull:    map[string]bool{"platform.errors.system.INFRA_X": true, "platform.errors.common.COMMON_INTERNAL": true},
+		internalWireTarget: map[string]string{},
+		errorStatus:        map[string]int{"COMMON_UNAVAILABLE": 503, "COMMON_INTERNAL": 500},
 	}
-	c.checkMapsTo("INFRA_X", "platform.errors.common.COMMON_UNAVAILABLE")
+	policy := openapispec.HTTPPolicy{Always: []int{503}, HasErrorCodes: true, ErrorCodes: openapispec.ErrorCodePolicy{
+		InternalMappings: map[string][]string{
+			"platform.errors.common.COMMON_UNAVAILABLE": {"platform.errors.system.INFRA_X"},
+		},
+	}}
+	c.checkPlatformInternalMappings(policy)
 	if len(c.errs) != 0 {
-		t.Fatalf("valid maps_to reported: %v", c.errs)
+		t.Fatalf("valid internal mapping reported: %v", c.errs)
 	}
-	c.checkMapsTo("INFRA_X", "platform.errors.account.MISSING")
-	mustContainRule(t, c.errs, "error-maps-to")
 	c.errs = nil
-	c.wireErrSet["platform.errors.account.FRONTEND"] = true
-	c.errCodeSet["FRONTEND"] = true
-	c.checkMapsTo("INFRA_X", "platform.errors.account.FRONTEND")
-	mustContainRule(t, c.errs, "error-maps-to")
+	c.checkPlatformInternalMappings(openapispec.HTTPPolicy{HasErrorCodes: true, ErrorCodes: openapispec.ErrorCodePolicy{
+		InternalMappings: map[string][]string{
+			"platform.errors.system.INFRA_X": {"platform.errors.common.COMMON_INTERNAL"},
+		},
+	}})
+	mustContainRule(t, c.errs, "error-code-mapping")
+	c.errs = nil
+	c.checkPlatformInternalMappings(openapispec.HTTPPolicy{HasErrorCodes: true, ErrorCodes: openapispec.ErrorCodePolicy{
+		InternalMappings: map[string][]string{
+			"platform.errors.common.COMMON_UNAVAILABLE": {"platform.errors.common.COMMON_UNAVAILABLE"},
+		},
+	}})
+	mustContainRule(t, c.errs, "error-code-mapping")
 	c.errs = nil
 	c.checkInternalFallback("platform.errors.account.ACCOUNT_NOT_FOUND")
-	mustContainRule(t, c.errs, "error-maps-to")
+	mustContainRule(t, c.errs, "error-code-mapping")
 	c.errs = nil
 	c.checkInternalFallback("platform.errors.common.COMMON_UNAVAILABLE")
 	if len(c.errs) != 0 {
@@ -188,8 +200,15 @@ func TestErrorMapsTo(t *testing.T) {
 }
 
 func TestErrorExposure(t *testing.T) {
-	c := &Checker{internalErrSet: map[string]bool{"INFRA_X": true}, errCodeSet: map[string]bool{}}
+	c := &Checker{internalErrSet: map[string]bool{"INFRA_X": true}, internalErrFull: map[string]bool{"platform.errors.system.INFRA_X": true}, errCodeSet: map[string]bool{}}
 	c.checkQueryErrors(&queryInfo{File: "x.yaml", ID: "data.queries.x.queries.q", Errors: []string{"platform.errors.system.INFRA_X"}})
+	if len(c.errs) != 0 {
+		t.Fatalf("internal query error reported: %v", c.errs)
+	}
+	c.errs = nil
+	c.checkHTTPErrors("x.yaml", "get", "/x", map[string]any{"x-service": "cap.services.x.services.get"}, serviceMeta{errors: map[string]bool{}}, map[string]any{
+		"500": map[string]any{"x-error-codes": []any{map[string]any{"error": "platform.errors.system.INFRA_X", "maps_from": []any{}}}},
+	}, openapispec.HTTPPolicy{}, false)
 	mustContainRule(t, c.errs, "error-kind")
 }
 
@@ -270,43 +289,15 @@ func TestErrorUsedByCommonFiles(t *testing.T) {
 }
 
 func TestErrorUsedByInternalFiles(t *testing.T) {
-	files := map[string]bool{"cap.protocols.http.account": true}
 	internal := "platform.errors.system.INFRA_DB_UNAVAILABLE"
 	c := &Checker{
-		httpFiles: files,
-		errorUsedBy: map[string][]i18nusage.Ref{"platform.errors.common.COMMON_UNAVAILABLE": {
-			{ID: "cap.protocols.http.account", Count: 1},
-		}},
-		internalErrUsedBy: map[string][]i18nusage.Ref{internal: {
-			{ID: "cap.protocols.http.account", Count: 1},
-		}},
-		errorMapsTo: map[string]string{"INFRA_DB_UNAVAILABLE": "platform.errors.common.COMMON_UNAVAILABLE"},
+		internalErrFull: map[string]bool{internal: true},
+		errorUsedBy:     map[string][]i18nusage.Ref{internal: {{ID: "platform.http_conventions", Count: 1}}},
 	}
 	c.checkErrorUsedBy()
 	if len(c.errs) != 0 {
 		t.Fatalf("valid internal used_by reported: %v", c.errs)
 	}
-}
-
-func TestErrorUsedByInternalFollowsTarget(t *testing.T) {
-	file := "cap.protocols.http.account"
-	target := "platform.errors.account.ACCOUNT_X"
-	internal := "platform.errors.system.INFRA_DB_UNAVAILABLE"
-	c := &Checker{
-		httpOps:           map[string]httpOpInfo{"op": {FileID: file, StatusErrors: map[int]map[string]bool{500: {target: true}}}},
-		errorStatus:       map[string]int{"ACCOUNT_X": 500},
-		errorUsedBy:       map[string][]i18nusage.Ref{target: {{ID: file, Count: 1}}},
-		internalErrUsedBy: map[string][]i18nusage.Ref{internal: {{ID: file, Count: 1}}},
-		errorMapsTo:       map[string]string{"INFRA_DB_UNAVAILABLE": target},
-	}
-	c.checkErrorUsedBy()
-	if len(c.errs) != 0 {
-		t.Fatalf("internal target files reported: %v", c.errs)
-	}
-	c.errs = nil
-	c.internalErrUsedBy[internal] = []i18nusage.Ref{{ID: "cap.protocols.http.auth", Count: 1}}
-	c.checkErrorUsedBy()
-	mustContainRule(t, c.errs, "error-used-by")
 }
 
 func TestErrorUsedByFrontendPage(t *testing.T) {
@@ -331,6 +322,83 @@ func TestErrorUsedByFrontendPage(t *testing.T) {
 	mustContainRule(t, c.errs, "error-used-by")
 }
 
+func TestHTTPErrorKindsAndInternalMapping(t *testing.T) {
+	wire := "platform.errors.account.ACCOUNT_X"
+	internal := "platform.errors.system.INFRA_X"
+	newChecker := func() *Checker {
+		return &Checker{
+			wireErrSet:         map[string]bool{wire: true},
+			internalErrFull:    map[string]bool{internal: true},
+			internalWireTarget: map[string]string{},
+			errorStatus:        map[string]int{"ACCOUNT_X": 500},
+		}
+	}
+	responses := func(err, mapsFrom string) map[string]any {
+		item := map[string]any{"error": err}
+		if mapsFrom == "" {
+			item["maps_from"] = []any{}
+		} else {
+			item["maps_from"] = []any{mapsFrom}
+		}
+		return map[string]any{"500": map[string]any{"x-error-codes": []any{item}}}
+	}
+	op := map[string]any{"x-service": "cap.services.x.services.get"}
+	target := serviceMeta{errors: map[string]bool{wire: true, internal: true}}
+
+	c := newChecker()
+	c.checkHTTPErrors("x.yaml", "get", "/x", op, target, responses(internal, ""), openapispec.HTTPPolicy{}, false)
+	mustContainRule(t, c.errs, "error-kind")
+
+	c = newChecker()
+	c.checkHTTPErrors("x.yaml", "get", "/x", op, target, responses(wire, wire), openapispec.HTTPPolicy{}, false)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "maps_from "+wire+" must be kind=internal") {
+		t.Fatalf("wire maps_from not reported: %v", c.errs)
+	}
+
+	c = newChecker()
+	c.checkHTTPErrors("x.yaml", "get", "/x", op, target, responses(wire, internal), openapispec.HTTPPolicy{}, false)
+	if len(c.errs) != 0 {
+		t.Fatalf("valid internal mapping reported: %v", c.errs)
+	}
+
+	c = newChecker()
+	c.checkHTTPErrors("x.yaml", "get", "/x", op, target, responses(wire, ""), openapispec.HTTPPolicy{}, false)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "internal error "+internal+" from service") {
+		t.Fatalf("unmapped internal error not reported: %v", c.errs)
+	}
+
+	c = newChecker()
+	c.wireErrSet["platform.errors.account.ACCOUNT_Y"] = true
+	c.errorStatus["ACCOUNT_Y"] = 500
+	other := map[string]any{"500": map[string]any{"x-error-codes": []any{map[string]any{"error": "platform.errors.account.ACCOUNT_Y", "maps_from": []any{internal}}}}}
+	c.checkHTTPErrors("x.yaml", "get", "/x", op, target, responses(wire, internal), openapispec.HTTPPolicy{}, false)
+	c.checkHTTPErrors("x.yaml", "get", "/x", op, target, other, openapispec.HTTPPolicy{}, false)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "is already mapped to "+wire) {
+		t.Fatalf("global mapping conflict not reported: %v", c.errs)
+	}
+
+	c = newChecker()
+	c.errorStatus = map[string]int{}
+	c.checkHTTPErrors("x.yaml", "get", "/x", op, serviceMeta{errors: map[string]bool{wire: true}}, responses(wire, ""), openapispec.HTTPPolicy{}, false)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "error "+wire+" has no error_codes mapping") {
+		t.Fatalf("unmapped wire error not reported: %v", c.errs)
+	}
+
+	c = newChecker()
+	c.platformInternalTarget = map[string]string{internal: "platform.errors.common.COMMON_INTERNAL"}
+	c.checkHTTPErrors("x.yaml", "get", "/x", op, target, responses(wire, ""), openapispec.HTTPPolicy{}, false)
+	if len(c.errs) != 0 {
+		t.Fatalf("platform-mapped internal must not require maps_from: %v", c.errs)
+	}
+
+	c = newChecker()
+	c.platformInternalTarget = map[string]string{internal: "platform.errors.common.COMMON_INTERNAL"}
+	c.checkHTTPErrors("x.yaml", "get", "/x", op, target, responses(wire, internal), openapispec.HTTPPolicy{}, false)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "already mapped by platform internal_mappings") {
+		t.Fatalf("platform mapping redundancy not reported: %v", c.errs)
+	}
+}
+
 func TestErrorEntryVariant(t *testing.T) {
 	c := &Checker{}
 	c.checkErrorEntryVariant("x.yaml", 0, map[string]any{
@@ -343,7 +411,7 @@ func TestErrorEntryVariant(t *testing.T) {
 	c.errs = nil
 	c.checkErrorEntryVariant("x.yaml", 0, map[string]any{
 		"id": "Y", "kind": "internal", "log_level": "error", "message": "x",
-		"maps_to": "platform.errors.common.COMMON_INTERNAL", "i18n": "platform.i18n.account.y",
+		"i18n": "platform.i18n.account.y",
 	})
 	mustContainRule(t, c.errs, "error-entry-variant")
 	c.errs = nil

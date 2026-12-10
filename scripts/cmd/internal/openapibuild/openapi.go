@@ -384,6 +384,7 @@ func loadHTTPPolicy(root string) (httpPolicy, error) {
 }
 
 // loadCommonErrors 按状态聚合 COMMON_* 错误，供基线响应注入。
+// 只输出错误 ID；maps_from 是源契约内部信息，不进入 OpenAPI 投影。
 func loadCommonErrors(root string, policy openapispec.HTTPPolicy, catalog i18nusage.Catalog) (map[int][]any, error) {
 	out := map[int][]any{}
 	files, err := globYAML(filepath.Join(root, "contracts/platform/errors"))
@@ -410,11 +411,9 @@ func loadCommonErrors(root string, policy openapispec.HTTPPolicy, catalog i18nus
 			if !ok {
 				continue
 			}
-			i18n, _ := item["i18n"].(string)
 			out[mapping.Status] = append(out[mapping.Status], map[string]any{
-				"code":     full,
-				"biz_code": mapping.BizCode,
-				"msg":      catalog.Texts[i18n][catalog.DefaultLocale],
+				"error":     full,
+				"maps_from": []any{},
 			})
 		}
 	}
@@ -422,6 +421,7 @@ func loadCommonErrors(root string, policy openapispec.HTTPPolicy, catalog i18nus
 }
 
 // mergeBaselineCodes 把基线 COMMON 错误并入已有 response 的 x-error-codes。
+// 以 error ID 去重：源契约显式声明同一个 COMMON_* 作为 internal 转换目标时不重复。
 func mergeBaselineCodes(raw any, codes []any) {
 	if len(codes) == 0 {
 		return
@@ -430,12 +430,42 @@ func mergeBaselineCodes(raw any, codes []any) {
 	if !ok {
 		return
 	}
-	existing, ok := response["x-error-codes"].([]any)
-	if !ok {
-		response["x-error-codes"] = codes
-		return
+	existing, _ := response["x-error-codes"].([]any)
+	seen := map[string]bool{}
+	merged := make([]any, 0, len(codes)+len(existing))
+	for _, item := range codes {
+		if id := errorItemID(item); id != "" && !seen[id] {
+			seen[id] = true
+			merged = append(merged, item)
+		}
 	}
-	response["x-error-codes"] = append(append([]any{}, codes...), existing...)
+	for _, item := range existing {
+		id := errorItemID(item)
+		if id != "" && seen[id] {
+			continue
+		}
+		if id != "" {
+			seen[id] = true
+		}
+		merged = append(merged, item)
+	}
+	response["x-error-codes"] = merged
+}
+
+// errorItemID 读取 x-error-codes 条目里的错误 ID；兼容源对象与已展开投影。
+func errorItemID(item any) string {
+	switch value := item.(type) {
+	case string:
+		return value
+	case map[string]any:
+		if id, _ := value["error"].(string); id != "" {
+			return id
+		}
+		if id, _ := value["code"].(string); id != "" {
+			return id
+		}
+	}
+	return ""
 }
 
 // errorInfo 是生成 OpenAPI x-error-codes 所需的错误元数据。
@@ -481,15 +511,20 @@ func loadErrorInfo(root string, policy openapispec.HTTPPolicy, catalog i18nusage
 	return out, nil
 }
 
-// expandErrorCodes 把源契约的错误 ID 列表转成 {code, biz_code, msg} 清单。
+// expandErrorCodes 把源契约的 {error, maps_from} 清单转成 {code, biz_code, msg} 投影。
+// maps_from 只用于契约内部转换校验，不暴露给 OpenAPI 消费者。
 func expandErrorCodes(resp map[string]any, raw any, infos map[string]errorInfo) error {
 	out := []any{}
+	seen := map[string]bool{}
 	for _, item := range asList(raw) {
-		if expanded, ok := item.(map[string]any); ok {
-			out = append(out, expanded)
+		id := errorItemID(item)
+		if id == "" {
+			return fmt.Errorf("x-error-codes item must declare error")
+		}
+		if seen[id] {
 			continue
 		}
-		id, _ := item.(string)
+		seen[id] = true
 		info, ok := infos[id]
 		if !ok {
 			return fmt.Errorf("x-error-codes references unknown %s", id)

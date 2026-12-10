@@ -55,12 +55,12 @@ paths:
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.common.DICTIONARY_CODE_TAKEN
+            - { error: platform.errors.common.DICTIONARY_CODE_TAKEN, maps_from: [ ] }
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.common.DICTIONARY_INVALID
-            - platform.errors.common.DICTIONARY_PARENT_INVALID
+            - { error: platform.errors.common.DICTIONARY_INVALID, maps_from: [ ] }
+            - { error: platform.errors.common.DICTIONARY_PARENT_INVALID, maps_from: [ ] }
       used_by:
         - feature.flows.dictionary.operations.create.steps.create
 
@@ -83,12 +83,12 @@ paths:
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.common.DICTIONARY_CODE_TAKEN
+            - { error: platform.errors.common.DICTIONARY_CODE_TAKEN, maps_from: [ ] }
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.common.DICTIONARY_INVALID
-            - platform.errors.common.DICTIONARY_PARENT_INVALID
+            - { error: platform.errors.common.DICTIONARY_INVALID, maps_from: [ ] }
+            - { error: platform.errors.common.DICTIONARY_PARENT_INVALID, maps_from: [ ] }
       used_by:
         - feature.flows.dictionary.operations.import.steps.import
 
@@ -111,7 +111,7 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.common.DICTIONARY_NOT_FOUND
+            - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
       used_by:
         - feature.flows.dictionary.operations.get_by_code.steps.get
 
@@ -134,7 +134,7 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.common.DICTIONARY_NOT_FOUND
+            - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
       used_by:
         - feature.flows.dictionary.operations.get.steps.get
 
@@ -158,11 +158,11 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.common.DICTIONARY_NOT_FOUND
+            - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.common.DICTIONARY_INVALID
+            - { error: platform.errors.common.DICTIONARY_INVALID, maps_from: [ ] }
       used_by:
         - feature.flows.dictionary.operations.update.steps.update
 
@@ -181,11 +181,11 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.common.DICTIONARY_NOT_FOUND
+            - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.common.DICTIONARY_HAS_CHILDREN
+            - { error: platform.errors.common.DICTIONARY_HAS_CHILDREN, maps_from: [ ] }
       used_by:
         - feature.flows.dictionary.operations.delete.steps.delete
 
@@ -232,11 +232,11 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.common.DICTIONARY_NOT_FOUND
+            - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION
+            - { error: platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION, maps_from: [ ] }
       used_by:
         - feature.flows.dictionary.operations.set_status.steps.set_status
 
@@ -261,10 +261,10 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.common.DICTIONARY_NOT_FOUND
+            - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.common.DICTIONARY_PARENT_INVALID
+            - { error: platform.errors.common.DICTIONARY_PARENT_INVALID, maps_from: [ ] }
       used_by:
         - feature.flows.dictionary.operations.move.steps.move

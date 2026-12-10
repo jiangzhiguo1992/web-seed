@@ -64,20 +64,20 @@ columns:
 constraints:
   - id: ck_auth_pwd_username_lowercase
     expr: "username = lower(username)"
-    on_violation: platform.errors.common.COMMON_INTERNAL
+    on_violation: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.auth.queries.create_auth_pwd
 
   - id: ck_auth_pwd_status
     expr: "status IN (1, 2)"
-    on_violation: platform.errors.common.COMMON_INTERNAL
+    on_violation: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.auth.queries.create_auth_pwd
       - data.queries.auth.queries.set_auth_pwd_status
 
   - id: ck_auth_pwd_account_live
     expr: "(deleted_at IS NULL) = (account_id IS NOT NULL)"
-    on_violation: platform.errors.common.COMMON_INTERNAL
+    on_violation: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.auth.queries.create_auth_pwd
       - data.queries.auth.queries.soft_delete_auth_pwd_by_account

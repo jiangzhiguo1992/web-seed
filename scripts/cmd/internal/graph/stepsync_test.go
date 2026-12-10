@@ -17,6 +17,7 @@ func TestStepClosureWriteAndCheck(t *testing.T) {
 		{"cap.services", "cap.services", "contracts/capabilities/services"},
 		{"data.queries", "data.queries", "contracts/data/queries"},
 		{"data.entities", "data.entities", "contracts/data/entities"},
+		{"data.tables", "data.tables", "contracts/data/tables"},
 		{"cap.lifecycles", "cap.lifecycles", "contracts/capabilities/lifecycles"},
 		{"cap.events", "cap.events", "contracts/capabilities/events"},
 	} {

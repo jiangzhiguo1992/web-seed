@@ -94,6 +94,36 @@ queries:
 	}
 }
 
+func TestQueryConstraintErrorsInClosure(t *testing.T) {
+	root := t.TempDir()
+	services := writeFile(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+services:
+  - id: s
+    steps:
+      - { id: write, kind: query, query: data.queries.x.queries.create, errors: [], rules: [] }
+`)
+	queries := writeFile(t, root, "contracts/data/queries/x.yaml", `id: data.queries.x
+queries:
+  - { id: create, errors: [ ], constraints: [ data.tables.x.constraints.ck_x_state ] }
+`)
+	tables := writeFile(t, root, "contracts/data/tables/x.yaml", `id: data.tables.x
+constraints:
+  - { id: ck_x_state, on_violation: platform.errors.account.STATE_INVALID }
+`)
+	model, err := Load(Sources{Services: []string{services}, Queries: []string{queries}, Tables: []string{tables}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	errs := model.ServiceErrors()["cap.services.x.services.s"]
+	if !errs["platform.errors.account.STATE_INVALID"] {
+		t.Fatalf("constraint error missing from service closure: %v", errs)
+	}
+	expected := model.ExpectedErrors("cap.services.x.services.s", "write")
+	if !expected["platform.errors.account.STATE_INVALID"]["data.queries.x.queries.create"] {
+		t.Fatalf("constraint error source missing: %v", expected)
+	}
+}
+
 func TestRuleImplementations(t *testing.T) {
 	root := t.TempDir()
 	services := writeFile(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x

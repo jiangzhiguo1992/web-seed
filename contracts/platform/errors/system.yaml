@@ -13,7 +13,6 @@ errors:
     kind: internal
     log_level: error
     message: "Database is not configured"
-    maps_to: platform.errors.common.COMMON_UNAVAILABLE
     used_by:
       - { id: platform.http_conventions, count: 1 }
 
@@ -21,6 +20,22 @@ errors:
     kind: internal
     log_level: error
     message: "Database is unavailable"
-    maps_to: platform.errors.common.COMMON_UNAVAILABLE
     used_by:
+      - { id: platform.http_conventions, count: 1 }
+
+  - id: INFRA_DB_CONSTRAINT_VIOLATED
+    kind: internal
+    log_level: error
+    message: "Database constraint violated"
+    used_by:
+      - { id: cap.services.account, count: 1 }
+      - { id: cap.services.auth, count: 27 }
+      - { id: cap.services.token, count: 7 }
+      - { id: cap.services.verification, count: 15 }
+      - { id: data.tables.auth_email, count: 3 }
+      - { id: data.tables.auth_phone, count: 2 }
+      - { id: data.tables.auth_pwd, count: 3 }
+      - { id: data.tables.token, count: 5 }
+      - { id: data.tables.verification_action, count: 4 }
+      - { id: data.tables.verification_body, count: 6 }
       - { id: platform.http_conventions, count: 1 }

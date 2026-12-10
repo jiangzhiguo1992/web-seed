@@ -9,10 +9,11 @@ func TestRenderGo(t *testing.T) {
 	out := renderGo(
 		[]wireEntry{
 			{Module: "common", Code: "COMMON_BAD_REQUEST", BizCode: 1001, Status: 400, I18n: "platform.i18n.common.bad_request", Message: "x"},
+			{Module: "common", Code: "COMMON_UNAVAILABLE", BizCode: 1010, Status: 503, I18n: "platform.i18n.common.unavailable", Message: "x"},
 			{Module: "auth", Code: "AUTH_TOKEN_INVALID", BizCode: 3001, Status: 401, I18n: "platform.i18n.auth.token_invalid", Message: "x"},
 		},
 		[]internalEntry{
-			{Module: "system", Code: "INFRA_DB_UNAVAILABLE", LogLevel: "error", Message: "x", MapsTo: "platform.errors.common.COMMON_UNAVAILABLE"},
+			{Module: "system", Code: "INFRA_DB_UNAVAILABLE", LogLevel: "error", Message: "x", Wire: "platform.errors.common.COMMON_UNAVAILABLE"},
 		},
 	)
 	for _, want := range []string{
@@ -24,7 +25,8 @@ func TestRenderGo(t *testing.T) {
 		`"platform.errors.system.INFRA_DB_UNAVAILABLE"`,
 		`Class: ClassWire`,
 		`Class: ClassInternal`,
-		`MapsTo: "platform.errors.common.COMMON_UNAVAILABLE"`,
+		`InternalMappings`,
+		`InfraDbUnavailable: CommonUnavailable,`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("renderGo missing %q:\n%s", want, out)
@@ -39,7 +41,7 @@ func TestRenderMarkdown(t *testing.T) {
 			{Module: "account", Code: "ACCOUNT_NOT_FOUND", BizCode: 2001, Status: 404, I18n: "platform.i18n.account.not_found", Message: "a|b"},
 		},
 		[]internalEntry{
-			{Module: "system", Code: "INFRA_DB_UNAVAILABLE", LogLevel: "error", Message: "x", MapsTo: "platform.errors.common.COMMON_UNAVAILABLE"},
+			{Module: "system", Code: "INFRA_DB_UNAVAILABLE", LogLevel: "error", Message: "x", Wire: "platform.errors.common.COMMON_UNAVAILABLE"},
 		},
 	)
 	for _, want := range []string{

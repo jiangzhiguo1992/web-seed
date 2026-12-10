@@ -26,6 +26,8 @@ type ErrorCodePolicy struct {
 	MappingRules     map[int]string
 	Codes            map[string]WireErrorCode
 	InternalFallback string
+	// InternalMappings 是平台级 internal → wire 转换：wire 错误 ID → 映射到它的 internal 错误 ID。
+	InternalMappings map[string][]string
 }
 
 // HTTPPolicy 是平台 HTTP 基线：client、按条件注入的错误状态与平台组件。
@@ -82,7 +84,8 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 				BizCode int `yaml:"biz_code"`
 				Status  int `yaml:"status"`
 			} `yaml:"codes"`
-			InternalFallback string `yaml:"internal_fallback"`
+			InternalFallback string              `yaml:"internal_fallback"`
+			InternalMappings map[string][]string `yaml:"internal_mappings"`
 		} `yaml:"error_codes"`
 		TransportHeaders []string       `yaml:"transport_headers"`
 		BodyTypes        map[string]any `yaml:"body_types"`
@@ -147,6 +150,7 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 			MappingRules:     map[int]string{},
 			Codes:            map[string]WireErrorCode{},
 			InternalFallback: doc.ErrorCodes.InternalFallback,
+			InternalMappings: map[string][]string{},
 		}
 		for domain, raw := range doc.ErrorCodes.Ranges {
 			if len(raw) == 0 {
@@ -190,6 +194,25 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		}
 		if !errorCodeIDRe.MatchString(policy.ErrorCodes.InternalFallback) || !strings.HasPrefix(policy.ErrorCodes.InternalFallback, "platform.errors.common.COMMON_") {
 			return HTTPPolicy{}, fmt.Errorf("%s: error_codes.internal_fallback must be platform.errors.COMMON_<CODE>", path)
+		}
+		seenInternal := map[string]string{}
+		for wire, internal := range doc.ErrorCodes.InternalMappings {
+			if !errorCodeIDRe.MatchString(wire) {
+				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.internal_mappings key %q must be platform.errors.<module>.<CODE>", path, wire)
+			}
+			if len(internal) == 0 {
+				return HTTPPolicy{}, fmt.Errorf("%s: error_codes.internal_mappings.%s must not be empty", path, wire)
+			}
+			for _, target := range internal {
+				if !errorCodeIDRe.MatchString(target) {
+					return HTTPPolicy{}, fmt.Errorf("%s: error_codes.internal_mappings.%s contains invalid internal error %q", path, wire, target)
+				}
+				if prev, ok := seenInternal[target]; ok {
+					return HTTPPolicy{}, fmt.Errorf("%s: internal error %s is mapped to both %s and %s", path, target, prev, wire)
+				}
+				seenInternal[target] = wire
+			}
+			policy.ErrorCodes.InternalMappings[wire] = append([]string{}, internal...)
 		}
 	}
 	return policy, nil

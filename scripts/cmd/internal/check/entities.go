@@ -1210,7 +1210,7 @@ func (c *Checker) checkEntityValidation(e *entityInfo) {
 		}
 		seen[name] = true
 		if code, _ := m["on_violation"].(string); code != "" {
-			if errs := c.errorCodes(); len(errs) > 0 && !c.errorCodeDeclared(code) {
+			if errs := c.errorCodes(); len(errs) > 0 && !c.errorDeclaredAny(code) {
 				c.rulef("entity-validation", "%s: unknown error code %s", where, code)
 			}
 		}
@@ -1408,4 +1408,9 @@ func (c *Checker) errorCodes() map[string]bool {
 func (c *Checker) errorCodeDeclared(ref string) bool {
 	_, code, ok := contractid.SplitError(ref)
 	return ok && c.errorCodes()[code]
+}
+
+// errorDeclaredAny 判断 wire 或 internal 错误是否已声明；供数据/能力层的错误来源使用。
+func (c *Checker) errorDeclaredAny(ref string) bool {
+	return c.errorCodeDeclared(ref) || c.errorIsInternalFull(ref)
 }

@@ -52,6 +52,54 @@ body_types:
 	}
 }
 
+func TestLoadHTTPPolicyInternalMappings(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "contracts/platform/protocol/http_conventions.yaml")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write := func(body string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(`envelope: { success_code: 0 }
+error_codes:
+  ranges: { common: [ { min: 1000, max: 1999 } ] }
+  mapping_rules: [ { status: 503, when: "unavailable" } ]
+  codes:
+    platform.errors.common.COMMON_UNAVAILABLE: { biz_code: 1010, status: 503 }
+  internal_fallback: platform.errors.common.COMMON_INTERNAL
+  internal_mappings:
+    platform.errors.common.COMMON_UNAVAILABLE:
+      - platform.errors.system.INFRA_DB_UNAVAILABLE
+`)
+	policy, err := LoadHTTPPolicy(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := policy.ErrorCodes.InternalMappings["platform.errors.common.COMMON_UNAVAILABLE"]; len(got) != 1 || got[0] != "platform.errors.system.INFRA_DB_UNAVAILABLE" {
+		t.Fatalf("internal mappings = %v", policy.ErrorCodes.InternalMappings)
+	}
+	write(`envelope: { success_code: 0 }
+error_codes:
+  ranges: { common: [ { min: 1000, max: 1999 } ] }
+  mapping_rules: [ { status: 503, when: "unavailable" } ]
+  codes:
+    platform.errors.common.COMMON_UNAVAILABLE: { biz_code: 1010, status: 503 }
+  internal_fallback: platform.errors.common.COMMON_INTERNAL
+  internal_mappings:
+    platform.errors.common.COMMON_UNAVAILABLE:
+      - platform.errors.system.INFRA_DB_UNAVAILABLE
+    platform.errors.common.COMMON_INTERNAL:
+      - platform.errors.system.INFRA_DB_UNAVAILABLE
+`)
+	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "mapped to both") {
+		t.Fatalf("duplicate internal mapping not rejected: %v", err)
+	}
+}
+
 func TestLoadHTTPPolicyRejectsDuplicateBodyMediaTypes(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, "contracts/platform/protocol/http_conventions.yaml")

@@ -16,17 +16,19 @@ type Sources struct {
 	Queries    []string
 	Entities   []string
 	Lifecycles []string
+	Tables     []string
 }
 
 // Model 是规则/错误闭包所需的契约事实。
 type Model struct {
-	Services     map[string]*Service
-	QueryErrors  map[string]map[string]bool
-	Validations  map[string]string
-	Actions      map[string]*Action
-	Gates        map[string]*Gate
-	Lifecycles   map[string]map[string]bool
-	ActionStates map[string]map[string]bool
+	Services         map[string]*Service
+	QueryErrors      map[string]map[string]bool
+	ConstraintErrors map[string]string
+	Validations      map[string]string
+	Actions          map[string]*Action
+	Gates            map[string]*Gate
+	Lifecycles       map[string]map[string]bool
+	ActionStates     map[string]map[string]bool
 
 	serviceErrors      map[string]map[string]bool
 	serviceRules       map[string]map[string]bool
@@ -80,6 +82,7 @@ func Load(s Sources) (*Model, error) {
 	m := &Model{
 		Services:           map[string]*Service{},
 		QueryErrors:        map[string]map[string]bool{},
+		ConstraintErrors:   map[string]string{},
 		Validations:        map[string]string{},
 		Actions:            map[string]*Action{},
 		Gates:              map[string]*Gate{},
@@ -91,6 +94,21 @@ func Load(s Sources) (*Model, error) {
 		stepRules:          map[string]map[string]bool{},
 		stepErrorProducers: map[string]map[string]map[string]bool{},
 		stepRuleProducers:  map[string]map[string]map[string]bool{},
+	}
+	for _, file := range s.Tables {
+		doc, err := loadYAML(file)
+		if err != nil {
+			return nil, err
+		}
+		fileID, _ := doc["id"].(string)
+		for _, raw := range asList(doc["constraints"]) {
+			c, _ := asMap(raw)
+			id, _ := c["id"].(string)
+			code, _ := c["on_violation"].(string)
+			if id != "" && code != "" {
+				m.ConstraintErrors[fileID+".constraints."+id] = code
+			}
+		}
 	}
 	for _, file := range s.Queries {
 		doc, err := loadYAML(file)
@@ -104,7 +122,13 @@ func Load(s Sources) (*Model, error) {
 			if id == "" {
 				continue
 			}
-			m.QueryErrors[fileID+".queries."+id] = stringSet(asList(q["errors"]))
+			errs := stringSet(asList(q["errors"]))
+			for _, cid := range stringList(q["constraints"]) {
+				if code := m.ConstraintErrors[cid]; code != "" {
+					errs[code] = true
+				}
+			}
+			m.QueryErrors[fileID+".queries."+id] = errs
 		}
 	}
 	for _, file := range s.Entities {

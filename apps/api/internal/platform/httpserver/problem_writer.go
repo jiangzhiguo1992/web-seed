@@ -25,7 +25,7 @@ type CodedError interface {
 	ErrorCode() string
 }
 
-// WriteCode 按错误 code 写响应；internal 错误沿 maps_to 映射并记录内部 code。
+// WriteCode 按错误 code 写响应；internal 错误按契约转换表映射并记录内部 code。
 func (pw ProblemWriter) WriteCode(w http.ResponseWriter, code string) {
 	problem, internal, ok := ProblemForCode(code)
 	if !ok {

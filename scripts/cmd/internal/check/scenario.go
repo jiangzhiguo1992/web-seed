@@ -96,7 +96,7 @@ func (c *Checker) checkTableScenarioItem(where, caseID string, sc map[string]any
 	}
 	expect, _ := asMap(sc["expect"])
 	code := stringValue(expect["error"])
-	errorSet := q.errorSet()
+	errorSet := c.queryErrorSet(q)
 	if code != "" && !errorSet[code] {
 		c.rulef("table-scenario-refs", "%s: expect.error %s is not declared by %s", where, code, queryID)
 	}

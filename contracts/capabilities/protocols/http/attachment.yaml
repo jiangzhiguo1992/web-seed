@@ -57,12 +57,12 @@ paths:
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.common.ATTACHMENT_OBJECT_KEY_TAKEN
+            - { error: platform.errors.common.ATTACHMENT_OBJECT_KEY_TAKEN, maps_from: [ ] }
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.common.ATTACHMENT_INVALID
-            - platform.errors.common.ATTACHMENT_OWNER_INVALID
+            - { error: platform.errors.common.ATTACHMENT_INVALID, maps_from: [ ] }
+            - { error: platform.errors.common.ATTACHMENT_OWNER_INVALID, maps_from: [ ] }
       used_by:
         - feature.flows.attachment.operations.create_upload.steps.create
 
@@ -85,7 +85,7 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.common.ATTACHMENT_NOT_FOUND
+            - { error: platform.errors.common.ATTACHMENT_NOT_FOUND, maps_from: [ ] }
       used_by:
         - feature.flows.attachment.operations.get.steps.get
 
@@ -104,11 +104,11 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.common.ATTACHMENT_NOT_FOUND
+            - { error: platform.errors.common.ATTACHMENT_NOT_FOUND, maps_from: [ ] }
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION
+            - { error: platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION, maps_from: [ ] }
       used_by:
         - feature.flows.attachment.operations.delete.steps.delete
 
@@ -131,15 +131,15 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.common.ATTACHMENT_NOT_FOUND
+            - { error: platform.errors.common.ATTACHMENT_NOT_FOUND, maps_from: [ ] }
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION
+            - { error: platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION, maps_from: [ ] }
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.common.ATTACHMENT_INVALID
+            - { error: platform.errors.common.ATTACHMENT_INVALID, maps_from: [ ] }
       used_by:
         - feature.flows.attachment.operations.complete.steps.complete
 
@@ -162,11 +162,11 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.common.ATTACHMENT_NOT_FOUND
+            - { error: platform.errors.common.ATTACHMENT_NOT_FOUND, maps_from: [ ] }
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION
+            - { error: platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION, maps_from: [ ] }
       used_by:
         - feature.flows.attachment.operations.download.steps.download
 
@@ -189,10 +189,10 @@ paths:
         404:
           msg: "附件不存在"
           errors:
-            - platform.errors.common.ATTACHMENT_NOT_FOUND
+            - { error: platform.errors.common.ATTACHMENT_NOT_FOUND, maps_from: [ ] }
         409:
           msg: "当前状态不允许标记失败"
           errors:
-            - platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION
+            - { error: platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION, maps_from: [ ] }
       used_by:
         - feature.flows.attachment.operations.fail.steps.fail

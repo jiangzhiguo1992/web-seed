@@ -55,7 +55,7 @@ paths:
         404:
           msg: "计量单位不存在"
           errors:
-            - platform.errors.common.UNIT_NOT_FOUND
+            - { error: platform.errors.common.UNIT_NOT_FOUND, maps_from: [ ] }
       used_by: [ ]
 
   /admin/{id}/children:

@@ -190,6 +190,8 @@ func TestProblemForCode(t *testing.T) {
 		{"wire", generated.AccountNotFound, 2001, 404, "", true},
 		{"common", generated.CommonUnauthorized, 1002, 401, "", true},
 		{"internal maps to unavailable", generated.InfraDbNotConfigured, 1010, http.StatusServiceUnavailable, generated.InfraDbNotConfigured, true},
+		{"constraint internal maps to common internal", generated.InfraDbConstraintViolated, 1007, 500, generated.InfraDbConstraintViolated, true},
+		{"internal without mapping falls back", generated.AccountNotifierUnavailable, 1007, 500, generated.AccountNotifierUnavailable, true},
 		{"unknown falls back", "platform.errors.common.NOT_REGISTERED", 1007, 500, "", false},
 	}
 	for _, tt := range tests {

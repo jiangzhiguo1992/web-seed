@@ -83,14 +83,14 @@ platform/
 | 身份 | `platform.errors.<module>.<CODE>` |
 | 归属 | 一个模块一个文件；文件 stem = 模块 = code 归属；`owner_module` 必须在 `platform.registry.modules` |
 | 类型 | `errors[].kind: wire \| internal` |
-| 传输映射 | `platform.http_conventions.error_codes`：`codes.<module>.<CODE>` 的 `biz_code / status`；`internal_fallback` |
+| 传输映射 | `platform.http_conventions.error_codes`：`codes.<module>.<CODE>` 的 `biz_code / status`；`internal_fallback`；`internal_mappings` |
 | 呈现 | `feature.pages` 的 action step（`show / sources`） |
 
 - `errors[]` 是单列表；文件 stem 必须与 `platform.registry.modules` 一一对应，不能多也不能少；`errors[]` 可为空，空模块文件必须保留。
-- `kind: wire` 是用户可见错误：包含后端协议错误与前端自产生错误，不保证都有 code；必须写 `i18n` 与非空 `used_by`，且禁止 `log_level/message/maps_to`。`i18n` 是 `platform.i18n.<module>.<business>` 全路径引用，由 code 派生；`used_by` 由 `make gen-graph` 扫描 contracts 下所有引用该错误的契约文件头 ID 与次数写回（scenarios 不参与统计）；`internal` 的 `used_by` 跟随其 `maps_to` 目标的 `used_by`。
-- `kind: internal` 的条目是仅后端错误：必须有 `log_level`、`message`（英文开发者文案，不进入 i18n）、`maps_to` 与 `used_by`；禁止 `i18n`，也禁止被 operation / flow / page / scenario 引用。
-- `maps_to` 必须指向已存在且带 code 映射的全路径 wire 错误；业务错误翻译（唯一约束冲突 → 域错误）必须发生在 service 层。`error_codes.internal_fallback` 仍必须是 `common` 模块的 `COMMON_*`。
-- 未声明的内部错误统一走 `platform.http_conventions.error_codes.internal_fallback`。
+- `kind: wire` 是用户可见错误：包含后端协议错误与前端自产生错误，不保证都有 code；必须写 `i18n` 与非空 `used_by`，且禁止 `log_level/message`。`i18n` 是 `platform.i18n.<module>.<business>` 全路径引用，由 code 派生；`used_by` 由 `make gen-graph` 扫描 contracts 下所有引用该错误的契约文件头 ID 与次数写回（scenarios 不参与统计）。
+- `kind: internal` 的条目是仅后端错误：必须有 `log_level`、`message`（英文开发者文案，不进入 i18n）与 `used_by`；禁止 `i18n`。internal 可以出现在 data/capabilities 的错误来源中，但只能通过协议的 `maps_from` 或平台 `error_codes.internal_mappings` 转换为 wire 后才能返回给用户；禁止直接出现在 HTTP `errors[].error`、flow/page/scenario 的 error 中。
+- internal → wire 的转换由 HTTP 边界声明：operation 的 `response.<status>.errors[].maps_from` 承载 service 闭包继承的 internal 错误；平台级 internal 错误（如 `INFRA_DB_*`）由 `error_codes.internal_mappings` 统一映射。表约束 `constraints[].on_violation` 产生的 `INFRA_DB_CONSTRAINT_VIOLATED` 属于平台级 internal，统一映射到 `COMMON_INTERNAL`，不要求每个 operation 重复声明。同一 internal 错误全局只能映射到一个 wire 错误。`error_codes.internal_fallback` 仍必须是 `common` 模块的 `COMMON_*`，承载未声明的 internal 错误。
+- 业务错误翻译（唯一约束冲突 → 域错误）必须发生在 service 层；tables/queries/lifecycles/entities 的 `on_violation` 可以是 wire 或 internal，internal 会在 HTTP 边界转换。
 - 错误 code 全局唯一；`COMMON_*` 是协议基线 code，业务码（`DICTIONARY_*` / `ATTACHMENT_*` / `UNIT_*` / `AUTH_*` 等）按所属模块归入 `common` / `account`。
 - `show` 是页面 step 的展示策略，不是错误属性；前端自产生的业务错误可以登记为 `kind: wire`，网络/超时/取消等运行时失败仍由前端运行时处理。
 

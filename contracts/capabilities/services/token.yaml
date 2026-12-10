@@ -120,6 +120,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.AUTH_TOKEN_INVALID, sources: [ cap.lifecycles.token.create ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.create_token ] }
         lifecycles:
           - cap.lifecycles.token.create
         query: data.queries.token.queries.create_token
@@ -205,6 +206,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
         goto: reject_reuse
@@ -326,6 +328,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.AUTH_TOKEN_INVALID, sources: [ cap.lifecycles.token.create ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.create_token ] }
         lifecycles:
           - cap.lifecycles.token.create
         query: data.queries.token.queries.create_token
@@ -343,6 +346,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.AUTH_TOKEN_INVALID, sources: [ data.queries.token.queries.revoke_token ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_token ] }
         lifecycles:
           - cap.lifecycles.token.transitions.revoke
           - cap.lifecycles.token.gates.from_active
@@ -433,6 +437,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.AUTH_TOKEN_INVALID, sources: [ data.queries.token.queries.revoke_token ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_token ] }
         lifecycles:
           - cap.lifecycles.token.transitions.revoke
           - cap.lifecycles.token.gates.from_active
@@ -490,6 +495,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_tokens_by_account ] }
         lifecycles:
           - cap.lifecycles.token.transitions.revoke
           - cap.lifecycles.token.gates.from_active
@@ -549,7 +555,8 @@ services:
           - { id: limit, value: cap.services.token.services.expire.steps.batch_limit.output.limit, description: "单批更新上限" }
         output:
           - { id: affected_rows, type: _types.basics.integer.32 }
-        errors: [ ]
+        errors:
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.expire_tokens ] }
         lifecycles:
           - cap.lifecycles.token.transitions.expire
           - cap.lifecycles.token.gates.from_active

@@ -769,7 +769,7 @@ paths:
         "500":
           msg: "internal"
           errors:
-            - "platform.errors.common.COMMON_INTERNAL"
+            - { error: platform.errors.common.COMMON_INTERNAL, maps_from: [ ] }
 shared:
   schemas: {}`)
 	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
@@ -787,6 +787,74 @@ errors:
 	}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[http-errors]") {
 		t.Fatalf("COMMON_* error not reported: %v", c.errs)
+	}
+}
+
+func TestHTTPInternalMappingConflictAcrossModules(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "contracts/platform/protocol/http_conventions.yaml", `error_responses:
+  always: [500]
+error_codes:
+  success_code: 0
+  mapping_rules:
+    - { status: 500, when: "服务端错误" }
+  codes:
+    platform.errors.a.A_WIRE: { biz_code: 1001, status: 500 }
+    platform.errors.b.B_WIRE: { biz_code: 1002, status: 500 }
+  ranges: {}
+  internal_fallback: platform.errors.common.COMMON_INTERNAL
+  internal_mappings: {}
+body_types:
+  json: application/json
+`)
+	for _, item := range []struct{ file, module, service, wire string }{
+		{file: "a", module: "a", service: "cap.services.a.services.get", wire: "platform.errors.a.A_WIRE"},
+		{file: "b", module: "b", service: "cap.services.b.services.get", wire: "platform.errors.b.B_WIRE"},
+	} {
+		writeCapFile(t, root, "contracts/capabilities/protocols/http/"+item.file+".yaml", `id: "cap.protocols.http.`+item.module+`"
+summary: "x"
+schema_version: 1
+stability: "draft"
+do_not: []
+paths:
+  /x:
+    get:
+      id: "getX"
+      contract:
+        id: "cap.protocols.http.`+item.module+`.get"
+        service: "`+item.service+`"
+      request: {}
+      response:
+        "204":
+          msg: "OK"
+        "500":
+          msg: "internal"
+          errors:
+            - { error: `+item.wire+`, maps_from: [ platform.errors.system.INFRA_SHARED ] }
+shared:
+  schemas: {}`)
+	}
+	schema := copyMeta(t, root, "cap.protocols.http")
+	c := &Checker{
+		root:               root,
+		wireErrSet:         map[string]bool{"platform.errors.a.A_WIRE": true, "platform.errors.b.B_WIRE": true},
+		internalErrFull:    map[string]bool{"platform.errors.system.INFRA_SHARED": true},
+		errorStatus:        map[string]int{"A_WIRE": 500, "B_WIRE": 500},
+		internalWireTarget: map[string]string{},
+	}
+	c.checkHTTPBindings(schema, map[string]serviceMeta{
+		"cap.services.a.services.get": {
+			visibility: "public",
+			errors:     map[string]bool{"platform.errors.a.A_WIRE": true, "platform.errors.system.INFRA_SHARED": true},
+		},
+		"cap.services.b.services.get": {
+			visibility: "public",
+			errors:     map[string]bool{"platform.errors.b.B_WIRE": true, "platform.errors.system.INFRA_SHARED": true},
+		},
+	}, map[string]bool{}, map[string]bool{})
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "internal error platform.errors.system.INFRA_SHARED is already mapped to platform.errors.a.A_WIRE") {
+		t.Fatalf("cross-module internal mapping conflict not reported: %v", c.errs)
 	}
 }
 
@@ -2047,18 +2115,19 @@ paths:
         "409":
           msg: "conflict"
           errors:
-            - "platform.errors.x.X"
+            - { error: platform.errors.x.X, maps_from: [ ] }
         "422":
           msg: "unprocessable"
           errors:
-            - "platform.errors.x.Y"
+            - { error: platform.errors.x.Y, maps_from: [ ] }
         "500":
           msg: "internal"
           errors:
-            - "platform.errors.common.COMMON_INTERNAL"
+            - { error: platform.errors.common.COMMON_INTERNAL, maps_from: [ ] }
       x-typo: true`)
 	c := &Checker{root: root,
 		errCodeSet:  map[string]bool{"X": true, "Y": true, "Z": true, "COMMON_INTERNAL": true},
+		wireErrSet:  map[string]bool{"platform.errors.x.X": true, "platform.errors.x.Y": true, "platform.errors.x.Z": true, "platform.errors.common.COMMON_INTERNAL": true},
 		errorStatus: map[string]int{"X": 409, "Y": 409, "COMMON_INTERNAL": 500},
 	}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{

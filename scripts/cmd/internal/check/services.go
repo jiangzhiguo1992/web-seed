@@ -361,7 +361,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			} else {
 				c.checkQueryInput(input, q, qid, rel, stepID, tc)
 				c.checkStepOutputTarget(step, c.queryReturnTypes[qid], "query "+qid, rel, stepID)
-				for code := range q.errorSet() {
+				for code := range c.queryErrorSet(q) {
 					addExpected(code, qid)
 				}
 				if txMode == "read_only" && (len(q.Writes) > 0 || queryReturnsAffectedRows(q)) {
@@ -479,9 +479,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			for _, source := range item.Sources {
 				declaredErrorSources[item.Code][source] = true
 			}
-			if c.errorIsInternal(item.Code) {
-				c.rulef("error-kind", "%s: step %s must not use internal error %s", rel, stepID, item.Code)
-			} else if !c.errorCodeDeclared(item.Code) {
+			if !c.errorDeclaredAny(item.Code) {
 				c.rulef("service-ref", "%s: step %s unknown error %s", rel, stepID, item.Code)
 			}
 			if len(item.Sources) == 0 {

@@ -76,13 +76,13 @@ func (c *Checker) checkErrorEntryVariant(rel string, i int, m map[string]any) {
 				c.rulef("error-entry-variant", "%s: errors[%d] (%s): wire entry requires %s", rel, i, m["id"], key)
 			}
 		}
-		for _, key := range []string{"log_level", "message", "maps_to"} {
+		for _, key := range []string{"log_level", "message"} {
 			if has(key) {
 				c.rulef("error-entry-variant", "%s: errors[%d] (%s): wire entry must not declare %s", rel, i, m["id"], key)
 			}
 		}
 	case "internal":
-		for _, key := range []string{"log_level", "message", "maps_to"} {
+		for _, key := range []string{"log_level", "message"} {
 			if !has(key) {
 				c.rulef("error-entry-variant", "%s: errors[%d] (%s): internal entry requires %s", rel, i, m["id"], key)
 			}
@@ -259,11 +259,12 @@ func (c *Checker) checkErrorFiles() {
 	c.errCodeSet = map[string]bool{}
 	c.wireErrSet = map[string]bool{}
 	c.internalErrSet = map[string]bool{}
-	c.internalErrUsedBy = map[string][]i18nusage.Ref{}
+	c.internalErrFull = map[string]bool{}
+	c.internalWireTarget = map[string]string{}
+	c.platformInternalTarget = map[string]string{}
 	c.errorStatus = map[string]int{}
 	c.errorBizCode = map[string]int{}
 	c.errorUsedBy = map[string][]i18nusage.Ref{}
-	c.errorMapsTo = map[string]string{}
 	modules, err := loadModuleNames(c.root)
 	if err != nil {
 		c.rulef("error-file-registry", "contracts/platform/registry.yaml: %v", err)
@@ -329,10 +330,9 @@ func (c *Checker) checkErrorFiles() {
 				}
 			case "internal":
 				c.internalErrSet[code] = true
-				c.internalErrUsedBy[fullID] = usedByRefs(m["used_by"])
+				c.internalErrFull[fullID] = true
 				internalErrors[fullID] = stem
-				mapsTo, _ := m["maps_to"].(string)
-				c.errorMapsTo[code] = mapsTo
+				c.errorUsedBy[fullID] = usedByRefs(m["used_by"])
 			}
 		}
 	}
@@ -345,8 +345,46 @@ func (c *Checker) checkErrorFiles() {
 	if fallback := policy.ErrorCodes.InternalFallback; fallback != "" {
 		c.checkInternalFallback(fallback)
 	}
-	for code, target := range c.errorMapsTo {
-		c.checkMapsTo(code, target)
+	c.checkPlatformInternalMappings(policy)
+}
+
+// checkPlatformInternalMappings 校验平台级 internal → wire 转换表。
+// kind 约束在这里硬校验：key 必须是 wire，值必须是 internal，且每个 internal 全局只能映射一次。
+func (c *Checker) checkPlatformInternalMappings(policy openapispec.HTTPPolicy) {
+	if c.internalWireTarget == nil {
+		c.internalWireTarget = map[string]string{}
+	}
+	if c.platformInternalTarget == nil {
+		c.platformInternalTarget = map[string]string{}
+	}
+	for wire, internal := range policy.ErrorCodes.InternalMappings {
+		if wire == "" || !c.wireErrSet[wire] {
+			c.rulef("error-code-mapping", "internal_mappings.%s must be a wire error", wire)
+			continue
+		}
+		module, short, ok := contractid.SplitError(wire)
+		if !ok || module != "common" || !strings.HasPrefix(short, "COMMON_") {
+			c.rulef("error-code-mapping", "internal_mappings.%s must be a common-module COMMON_* baseline error", wire)
+			continue
+		}
+		status := c.errorStatus[short]
+		if status == 0 {
+			c.rulef("error-code-mapping", "internal_mappings.%s must have an error_codes entry", wire)
+		} else if !containsInt(policy.Always, status) {
+			c.rulef("error-code-mapping", "internal_mappings.%s status %d must be an error_responses.always baseline", wire, status)
+		}
+		for _, target := range internal {
+			if !c.internalErrFull[target] {
+				c.rulef("error-code-mapping", "internal_mappings.%s: %s must be an internal error", wire, target)
+				continue
+			}
+			if prev, ok := c.internalWireTarget[target]; ok {
+				c.rulef("error-code-mapping", "%s is mapped to both %s and %s", target, prev, wire)
+				continue
+			}
+			c.internalWireTarget[target] = wire
+			c.platformInternalTarget[target] = wire
+		}
 	}
 }
 
@@ -408,19 +446,11 @@ func (c *Checker) hasProtocolUse(full string) bool {
 	return false
 }
 
-// checkMapsTo 校验内部错误的 maps_to 指向已存在且带 code 的 wire 错误。
-func (c *Checker) checkMapsTo(code, target string) {
-	_, short, ok := contractid.SplitError(target)
-	if !ok || !c.wireErrSet[target] || !c.errCodeSet[short] || c.errorStatus[short] == 0 {
-		c.rulef("error-maps-to", "%s: maps_to %s must be a wire error with a code mapping", code, target)
-	}
-}
-
 // checkInternalFallback 校验平台兜底仍指向 common 模块的 COMMON_* wire 错误。
 func (c *Checker) checkInternalFallback(target string) {
 	module, short, ok := contractid.SplitError(target)
 	if !ok || module != "common" || !strings.HasPrefix(short, "COMMON_") || !c.wireErrSet[target] || c.errorStatus[short] == 0 {
-		c.rulef("error-maps-to", "internal_fallback %s must be a common-module COMMON_* wire error with a code mapping", target)
+		c.rulef("error-code-mapping", "internal_fallback %s must be a common-module COMMON_* wire error with a code mapping", target)
 	}
 }
 
@@ -487,6 +517,8 @@ func (c *Checker) checkErrorUsedBy() {
 		switch {
 		case usage != nil:
 			want = usage[full]
+		case c.internalErrFull[full]:
+			want = got // 局部夹具没有 contracts 源文件，无法重新统计
 		case ok && strings.HasPrefix(code, "COMMON_"):
 			want = refsFromSet(files)
 		case ok && c.errorStatus[code] != 0:
@@ -496,19 +528,6 @@ func (c *Checker) checkErrorUsedBy() {
 		}
 		if !sameUseRefs(got, want) {
 			c.rulef("error-used-by", "%s: used_by %v must equal contract files %v", full, got, want)
-		}
-	}
-	for full, got := range c.internalErrUsedBy {
-		_, code, _ := contractid.SplitError(full)
-		target := c.errorMapsTo[code]
-		var want []i18nusage.Ref
-		if usage != nil {
-			want = usage[target]
-		} else {
-			want = c.errorUsedBy[target]
-		}
-		if !sameUseRefs(got, want) {
-			c.rulef("error-used-by", "%s: used_by %v must equal maps_to target files %v", full, got, want)
 		}
 	}
 	for full := range expected {
@@ -582,4 +601,9 @@ func sameUseRefs(a, b []i18nusage.Ref) bool {
 func (c *Checker) errorIsInternal(ref string) bool {
 	_, code, ok := contractid.SplitError(ref)
 	return ok && c.internalErrSet[code]
+}
+
+// errorIsInternalFull 判断全路径引用是否指向 internal 条目。
+func (c *Checker) errorIsInternalFull(ref string) bool {
+	return c.internalErrFull[ref]
 }

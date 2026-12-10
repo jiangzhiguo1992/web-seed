@@ -424,6 +424,43 @@ scenarios:
             removed: { }
             unchanged: strict
 
+  - id: create_account_illegal_transition
+    summary: "cap.protocols.http.account.paths./admin.post 反向 platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.account: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.account.paths./admin.post
+        tables: [ scenario.tables.account.scenarios.create_account, scenario.tables.account.scenarios.exists_account_number ]
+        when:
+          body:
+            number: "sample"
+            nickname: "sample"
+            user_id: "sample"
+        then:
+          error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+          response:
+            status: 409
+            body:
+              code: 2006
+              msg: "当前状态不允许该操作"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
   - id: create_account_nickname_invalid
     summary: "cap.protocols.http.account.paths./admin.post 反向 platform.errors.account.ACCOUNT_NICKNAME_INVALID（结构性；runner 待实现）"
     pending: true

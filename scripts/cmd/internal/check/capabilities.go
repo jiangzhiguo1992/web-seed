@@ -134,11 +134,16 @@ func (c *Checker) checkCapabilities() {
 
 	serviceFiles := glob(c.root, filepath.Join(serviceSchema.Targets.Dir, serviceSchema.Targets.Glob))
 	lifecycleFiles := glob(c.root, filepath.Join(lifecycleSchema.Targets.Dir, lifecycleSchema.Targets.Glob))
+	tableFiles := []string{}
+	if c.tableTargets.Dir != "" && c.tableTargets.Glob != "" {
+		tableFiles = glob(c.root, filepath.Join(c.tableTargets.Dir, c.tableTargets.Glob))
+	}
 	model, err := stepclosure.Load(stepclosure.Sources{
 		Services:   serviceFiles,
 		Queries:    c.queryFiles(),
 		Entities:   c.entityFiles(),
 		Lifecycles: lifecycleFiles,
+		Tables:     tableFiles,
 	})
 	if err != nil {
 		c.rulef("schema.load", "load step closure: %v", err)
@@ -265,7 +270,7 @@ func (c *Checker) checkCapabilities() {
 						qo, _ := asMap(rawQ)
 						qid, _ := qo["ref"].(string)
 						if q, ok := c.queries[qid]; ok {
-							for _, code := range q.Errors {
+							for code := range c.queryErrorSet(q) {
 								errs[code] = true
 							}
 						}

@@ -96,7 +96,7 @@ columns:
 constraints:
   - id: ck_verification_auth_type
     expr: "auth_type IN (1, 2)"
-    on_violation: platform.errors.common.COMMON_INTERNAL
+    on_violation: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.create_verification
 
@@ -108,7 +108,7 @@ constraints:
 
   - id: ck_verification_status
     expr: "status IN (0, 1, 2, 3, 4, 5)"
-    on_violation: platform.errors.common.COMMON_INTERNAL
+    on_violation: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.consume_verification
       - data.queries.verification.queries.create_verification
@@ -122,25 +122,25 @@ constraints:
 
   - id: ck_verification_expire_order
     expr: "expire_at > created_at"
-    on_violation: platform.errors.common.COMMON_INTERNAL
+    on_violation: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.create_verification
 
   - id: ck_verification_sent_order
     expr: "sent_at IS NULL OR (sent_at >= created_at AND sent_at < expire_at)"
-    on_violation: platform.errors.common.COMMON_INTERNAL
+    on_violation: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.mark_verification_sent
 
   - id: ck_verification_consumed_order
     expr: "consumed_at IS NULL OR (consumed_at >= created_at AND consumed_at <= expire_at AND (sent_at IS NULL OR consumed_at >= sent_at))"
-    on_violation: platform.errors.common.COMMON_INTERNAL
+    on_violation: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.consume_verification
 
   - id: ck_verification_consumed_status
     expr: "(status = 2) = (consumed_at IS NOT NULL)"
-    on_violation: platform.errors.common.COMMON_INTERNAL
+    on_violation: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.consume_verification
 

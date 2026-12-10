@@ -84,11 +84,17 @@ type queryDoc struct {
 	doc    map[string]any
 }
 
-// errorSet 返回查询的领域错误集合。
-func (q *queryInfo) errorSet() map[string]bool {
+// queryErrorSet 返回查询的完整错误集合：errors[] + 引用约束的 on_violation。
+// 约束错误是表结构事实，不要求 query 再手写一遍。
+func (c *Checker) queryErrorSet(q *queryInfo) map[string]bool {
 	out := map[string]bool{}
 	for _, code := range q.Errors {
 		out[code] = true
+	}
+	for _, cid := range q.Constraints {
+		if code := c.constraintViolationErrors[cid]; code != "" {
+			out[code] = true
+		}
 	}
 	return out
 }
@@ -297,11 +303,7 @@ func (c *Checker) checkQueries(schema *Schema) {
 
 func (c *Checker) checkQueryErrors(q *queryInfo) {
 	for _, code := range q.Errors {
-		if c.errorIsInternal(code) {
-			c.rulef("error-kind", "%s: query %s must not reference internal error %s", q.File, q.ID, code)
-			continue
-		}
-		if !c.errorCodeDeclared(code) {
+		if !c.errorDeclaredAny(code) {
 			c.rulef("query-errors", "%s: query %s references unknown error %s", q.File, q.ID, code)
 		}
 	}

@@ -289,7 +289,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 3. **request body 块状书写**：`request.body` 按模板顺序写 `kind` / `type` / `to`，`required` 省略为 true，不写成单行 flow mapping；response body 同样块状。格式不改变校验语义。
 4. **form 不独立于 body**：`form` / `multipart` 是 `body.kind` 的取值，与 `json` 互斥；`fields` 是表单字段列表，不新增独立的 `form` 顶层字段。
 5. **response 保持状态码 map**：键是三位 HTTP 状态码，值写 `msg` / `headers` / `body` / `errors`；`msg` 对应统一信封的 `msg`，所有状态码必填，非 2xx 也必填。多个状态码共享同一响应形状时重复声明；当前没有该需求，不引入 list 或 response alias。
-6. **错误字段保持 `errors: list<string>`**：`errors` 是“该状态允许出现的错误 ID 集合”，不是响应体；统一信封由 `platform/http_conventions.components.schemas.ApiErrorResponse` 定义一次。源契约只引用 `platform.errors.*`，生成 OpenAPI 时投影为 `x-error-codes: [{code, biz_code, msg}]`，`msg` 仍由 `platform.errors` 单一源维护。把 `errors` 改成 `list<object>` 会复制 code/msg 并与 `platform.errors` 产生双源漂移，因此不采用。
+6. **错误字段使用 `errors: list<{error, maps_from}>`**：`error` 是“该状态允许出现的 wire 错误 ID”，`maps_from` 是转换为该 wire 的 internal 错误 ID 列表；两者都只引用 `platform.errors.*`，不复制 code/msg。源契约生成 OpenAPI 时投影为 `x-error-codes: [{code, biz_code, msg}]`，`msg` 仍由 `platform.errors` 单一源维护。`maps_from` 只服务契约内部的 internal → wire 转换，不进入 OpenAPI，因此不会产生双源漂移。
 7. **operation 字段顺序**：固定为 `id` / `name` / `summary` / `service` / `request` / `response` / `used_by`；`used_by` 放最后，避免在 operation 主体中间打断请求/响应阅读。
 8. **认证方案名统一为 `Bearer`**：源契约 `auth: Bearer`，平台 `components.securitySchemes.Bearer` 同名；生成 OpenAPI 的 `security` 直接使用该名字，不再维护 `BearerAuth` 的额外映射。
 

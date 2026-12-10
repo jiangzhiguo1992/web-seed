@@ -56,7 +56,6 @@ fields:
       - { name: i18n, type: _types.basics.string, required: false, pattern: '^platform\.i18n\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*$', description: "wire 错误必填；全路径 i18n 引用，由 code 派生" }
       - { name: log_level, type: _types.basics.string, required: false, enum: [ debug, info, warn, error ], description: "internal 错误必填；记录级别" }
       - { name: message, type: _types.basics.string, required: false, min_len: 1, description: "internal 错误必填；仅后端的英文开发者文案；不进入 i18n" }
-      - { name: maps_to, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$', description: "internal 错误必填；边界映射到的带 code 映射的 wire 错误" }
       - name: used_by
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -73,13 +72,12 @@ rules:
   - { id: error-file-placement, text: "每个错误文件必须写 owner_module 与 errors（可为空）；common 只能写 wire 条目", implemented_by: [ error-file-placement ] }
   - { id: error-file-registry, text: "错误文件 stem 必须与 platform.registry.modules 一一对应，不能多也不能少", implemented_by: [ error-file-registry ] }
   - { id: error-owner-module, text: "每个错误文件的 owner_module 必须在 platform.registry.modules 中登记", implemented_by: [ error-owner-module ] }
-  - { id: error-entry-variant, text: "errors[] 必须写 used_by；wire 还必须写 i18n 且禁止 log_level/message/maps_to；internal 必须写 log_level/message/maps_to，且禁止 i18n", implemented_by: [ error-entry-variant ] }
-  - { id: error-code-mapping, text: "wire 条目只要出现在 platform.http_conventions.error_codes.codes 中，就必须满足 biz_code 全局唯一、大于 success_code 且落在所属模块区间，status 必须出现在 mapping_rules；前端自产生的 wire 错误可以没有 code；codes 不得引用 internal 或未登记的 wire；ranges 的每个模块至少有一个带 code 的 wire 错误；internal_fallback 必须指向 common 模块的 COMMON_* wire 错误", implemented_by: [ error-code-mapping ] }
+  - { id: error-entry-variant, text: "errors[] 必须写 used_by；wire 还必须写 i18n 且禁止 log_level/message；internal 必须写 log_level/message，且禁止 i18n", implemented_by: [ error-entry-variant ] }
+  - { id: error-code-mapping, text: "wire 条目只要出现在 platform.http_conventions.error_codes.codes 中，就必须满足 biz_code 全局唯一、大于 success_code 且落在所属模块区间，status 必须出现在 mapping_rules；前端自产生的 wire 错误可以没有 code；codes 不得引用 internal 或未登记的 wire；ranges 的每个模块至少有一个带 code 的 wire 错误；internal_fallback 必须指向 common 模块的 COMMON_* wire 错误；internal_mappings 的 key 必须是 error_responses.always 覆盖的 common COMMON_* wire，值必须是 internal，且每个 internal 全局只能出现一次", implemented_by: [ error-code-mapping ] }
   - { id: error-i18n-derivation, text: "wire 条目的 i18n 必须是 platform.i18n.<module>.<code 小写，首个 _ 换成 .，首段等于 module 时去掉>；internal 条目不引用 i18n", implemented_by: [ error-i18n-derivation ] }
   - { id: error-i18n-catalog, text: "wire 条目的 i18n 必须指向 platform.i18n 中存在的全路径条目，并覆盖全部 locale；internal 条目不引用 i18n", implemented_by: [ error-i18n-catalog ] }
   - { id: error-entry-no-cjk, text: "errors[] 的字段值不得包含 CJK 文本；wire 文案只允许通过 i18n 引用；internal 的 message 是开发者文案", implemented_by: [ error-entry-no-cjk ] }
   - { id: error-i18n-locale, text: "platform.i18n 文案在 apps/web/admin/src/shared/locales/<locale>.json 中的值必须等于对应 locale 文案；locale 集合必须覆盖 project.defaults.locales；internal 不进入 locale", implemented_by: [ error-i18n-locale ] }
-  - { id: error-used-by, text: "used_by 必须非空且等于 contracts 下引用该错误的契约文件 ID 与次数（scenarios 不参与统计）；COMMON_* 按全部协议文件计入；带 code 的 wire 按协议文件计入；无 code 的前端 wire 按页面文件计入；internal 的 used_by 必须等于其 maps_to 目标的 used_by；由 gen-graph 写入，禁止手改", implemented_by: [ error-used-by ] }
-  - { id: error-reachable, text: "带 code 的非 COMMON_* wire 条目必须至少被一个 HTTP operation 返回；前端自产生的无 code wire 错误与 COMMON_* 不参与该规则", implemented_by: [ error-reachable ] }
-  - { id: error-kind, text: "internal 条目不得被 operation / flow / page / scenario 引用；只有 wire 条目可以出现在协议与交互契约中", implemented_by: [ error-kind ] }
-  - { id: error-maps-to, text: "internal 条目的 maps_to 必须指向已存在且带 code 映射的全路径 wire 错误；error_codes.internal_fallback 仍必须是 common 模块的 COMMON_* wire code", implemented_by: [ error-maps-to ] }
+  - { id: error-used-by, text: "used_by 必须非空且等于 contracts 下引用该错误的契约文件 ID 与次数（scenarios 不参与统计）；wire 与 internal 一律按直接引用统计；由 gen-graph 写入，禁止手改", implemented_by: [ error-used-by ] }
+  - { id: error-reachable, text: "带 code 的非 COMMON_* wire 条目必须至少被一个 HTTP operation 返回；前端自产生的无 code wire 错误与 COMMON_* 不参与该规则；internal 只校验边界映射，不参与可达性", implemented_by: [ error-reachable ] }
+  - { id: error-kind, text: "internal 条目只能出现在 data/capabilities 的错误来源、协议的 maps_from 与平台 internal_mappings 中；不得作为 HTTP response.errors[].error、flow step error、page error 或 scenario error 返回", implemented_by: [ error-kind ] }

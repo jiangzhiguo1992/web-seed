@@ -889,7 +889,8 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 							info.StatusErrors[n] = map[string]bool{}
 						}
 						for _, code := range asList(respMap["x-error-codes"]) {
-							if value, ok := code.(string); ok {
+							item, _ := asMap(code)
+							if value, _ := item["error"].(string); value != "" {
 								info.Codes[value] = true
 								info.StatusErrors[n][value] = true
 							}
@@ -1466,9 +1467,18 @@ func errorCodeName(ref string) string {
 	return ref
 }
 
-// checkHTTPErrors 校验 response.<status>.errors 与 service 错误集精确一致。
+// checkHTTPErrors 校验 response.<status>.errors 与 service 错误闭包精确一致。
+// errors[].error 只能是 wire；errors[].maps_from 只能承载 internal，并精确覆盖闭包里的 internal。
 func (c *Checker) checkHTTPErrors(rel, method, path string, op map[string]any, target serviceMeta, responses map[string]any, policy httpPolicy, deprecated bool) {
-	got := map[string]bool{}
+	if c.internalWireTarget == nil {
+		c.internalWireTarget = map[string]string{}
+	}
+	if c.platformInternalTarget == nil {
+		c.platformInternalTarget = map[string]string{}
+	}
+	gotWire := map[string]bool{}
+	gotInternal := map[string]string{}
+	mappingTargets := map[string]bool{}
 	for status, rawResp := range responses {
 		resp, _ := asMap(rawResp)
 		code, err := strconv.Atoi(status)
@@ -1485,43 +1495,97 @@ func (c *Checker) checkHTTPErrors(rel, method, path string, op map[string]any, t
 		if !has {
 			continue
 		}
-		for _, item := range asList(codes) {
-			codeID, _ := item.(string)
+		for _, raw := range asList(codes) {
+			item, ok := asMap(raw)
+			if !ok {
+				c.rulef("http-errors", "%s %s %s: response %s errors must be {error, maps_from} objects", rel, method, path, status)
+				continue
+			}
+			codeID, _ := item["error"].(string)
 			if codeID == "" {
-				c.rulef("http-errors", "%s %s %s: response %s errors must be non-empty platform.errors.* IDs", rel, method, path, status)
+				c.rulef("http-errors", "%s %s %s: response %s error item requires error", rel, method, path, status)
 				continue
 			}
 			short := errorCodeName(codeID)
-			if !c.errorCodes()[short] {
-				if c.errorIsInternal(codeID) {
-					c.rulef("error-kind", "%s %s %s: internal error %s must not be returned over HTTP", rel, method, path, codeID)
+			if !c.wireErrSet[codeID] {
+				if c.errorIsInternalFull(codeID) {
+					c.rulef("error-kind", "%s %s %s: internal error %s must be converted through maps_from", rel, method, path, codeID)
 				} else {
 					c.rulef("http-errors", "%s %s %s: unknown error %s", rel, method, path, codeID)
 				}
 				continue
 			}
-			if strings.HasPrefix(short, "COMMON_") {
-				c.rulef("http-errors", "%s %s %s: %s is a platform error; do not list COMMON_*", rel, method, path, codeID)
-				continue
-			}
-			if got[codeID] {
+			if gotWire[codeID] {
 				c.rulef("http-errors", "%s %s %s: duplicate error %s", rel, method, path, codeID)
 				continue
 			}
-			got[codeID] = true
-			if !target.errors[codeID] {
-				c.rulef("http-errors", "%s %s %s: %s is not declared by service %s", rel, method, path, codeID, op["x-service"])
-			}
-			if want := c.errorStatus[short]; want != 0 && want != code {
+			gotWire[codeID] = true
+			if want := c.errorStatus[short]; want == 0 {
+				c.rulef("http-errors", "%s %s %s: error %s has no error_codes mapping", rel, method, path, codeID)
+			} else if want != code {
 				c.rulef("http-errors", "%s %s %s: %s has status %d but is listed under response %s", rel, method, path, codeID, want, status)
+			}
+			mapsFrom, hasMapsFrom := item["maps_from"]
+			if !hasMapsFrom {
+				c.rulef("http-errors", "%s %s %s: response %s error %s requires maps_from", rel, method, path, status, codeID)
+				continue
+			}
+			if strings.HasPrefix(short, "COMMON_") && len(asList(mapsFrom)) == 0 {
+				c.rulef("http-errors", "%s %s %s: %s is a platform error; do not list COMMON_*", rel, method, path, codeID)
+				continue
+			}
+			for _, rawInternal := range asList(mapsFrom) {
+				internalID, _ := rawInternal.(string)
+				if internalID == "" {
+					c.rulef("http-errors", "%s %s %s: response %s error %s maps_from must be non-empty platform.errors.* IDs", rel, method, path, status, codeID)
+					continue
+				}
+				if !c.errorIsInternalFull(internalID) {
+					if c.wireErrSet[internalID] {
+						c.rulef("http-errors", "%s %s %s: response %s maps_from %s must be kind=internal", rel, method, path, status, internalID)
+					} else {
+						c.rulef("http-errors", "%s %s %s: response %s maps_from references unknown error %s", rel, method, path, status, internalID)
+					}
+					continue
+				}
+				if !target.errors[internalID] {
+					c.rulef("http-errors", "%s %s %s: maps_from internal error %s is not declared by service %s", rel, method, path, internalID, op["x-service"])
+				}
+				if platformWire, ok := c.platformInternalTarget[internalID]; ok {
+					c.rulef("http-errors", "%s %s %s: internal error %s is already mapped by platform internal_mappings to %s", rel, method, path, internalID, platformWire)
+					continue
+				}
+				if prev, ok := gotInternal[internalID]; ok {
+					c.rulef("http-errors", "%s %s %s: internal error %s is mapped to both %s and %s", rel, method, path, internalID, prev, codeID)
+					continue
+				}
+				gotInternal[internalID] = codeID
+				mappingTargets[codeID] = true
+				if prev, ok := c.internalWireTarget[internalID]; ok && prev != codeID {
+					c.rulef("http-errors", "%s %s %s: internal error %s is already mapped to %s", rel, method, path, internalID, prev)
+				} else if !ok {
+					c.internalWireTarget[internalID] = codeID
+				}
+			}
+			if !target.errors[codeID] && !strings.HasPrefix(short, "COMMON_") && len(asList(mapsFrom)) == 0 {
+				c.rulef("http-errors", "%s %s %s: %s is not declared by service %s", rel, method, path, codeID, op["x-service"])
 			}
 		}
 	}
 	secured := len(asList(op["security"])) > 0
 	for code := range target.errors {
+		if c.errorIsInternalFull(code) {
+			if _, mapped := gotInternal[code]; !mapped {
+				if _, platformMapped := c.platformInternalTarget[code]; !platformMapped {
+					c.rulef("http-errors", "%s %s %s: internal error %s from service %s has no maps_from conversion", rel, method, path, code, op["x-service"])
+				}
+			}
+			continue
+		}
 		short := errorCodeName(code)
 		status := c.errorStatus[short]
 		if status == 0 {
+			c.rulef("http-errors", "%s %s %s: service error %s has no error_codes mapping", rel, method, path, code)
 			continue
 		}
 		hasBody := op["requestBody"] != nil
@@ -1537,18 +1601,22 @@ func (c *Checker) checkHTTPErrors(rel, method, path string, op map[string]any, t
 	}
 	want := map[string]bool{}
 	for code := range target.errors {
+		if c.errorIsInternalFull(code) {
+			continue
+		}
 		short := errorCodeName(code)
 		if !strings.HasPrefix(short, "COMMON_") {
 			want[code] = true
 		}
 	}
 	for code := range want {
-		if !got[code] {
+		if !gotWire[code] {
 			c.rulef("http-errors", "%s %s %s: missing error %s from responses.<status>.errors", rel, method, path, code)
 		}
 	}
-	for code := range got {
-		if !want[code] {
+	for code := range gotWire {
+		short := errorCodeName(code)
+		if !want[code] && !strings.HasPrefix(short, "COMMON_") && !mappingTargets[code] {
 			c.rulef("http-errors", "%s %s %s: unexpected error %s in responses", rel, method, path, code)
 		}
 	}

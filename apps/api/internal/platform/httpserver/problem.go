@@ -24,7 +24,7 @@ type Problem struct {
 	RetryAfter string `json:"-"`
 }
 
-// ProblemForCode 把错误 code 解析为契约信封；internal 错误沿 maps_to 映射到 wire 错误。
+// ProblemForCode 把错误 code 解析为契约信封；internal 错误按契约转换表映射到 wire 错误。
 // 第二个返回值是内部错误 code（用于日志）；wire 错误为空。
 func ProblemForCode(code string) (Problem, string, bool) {
 	entry, ok := generated.ErrorCatalog[code]
@@ -32,7 +32,7 @@ func ProblemForCode(code string) (Problem, string, bool) {
 		return fallbackProblem(), "", false
 	}
 	if entry.Class == generated.ClassInternal {
-		mapped, ok := generated.ErrorCatalog[entry.MapsTo]
+		mapped, ok := generated.ErrorCatalog[generated.InternalMappings[code]]
 		if !ok || mapped.Class != generated.ClassWire {
 			return fallbackProblem(), code, true
 		}

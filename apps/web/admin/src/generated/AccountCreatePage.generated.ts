@@ -210,6 +210,15 @@ export const pageMeta = {
                 "feature.flows.account.operations.create.steps.validate",
                 "feature.flows.account.operations.create.steps.create"
               ]
+            },
+            {
+              "error": "platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION",
+              "show": "toast",
+              "description": "当前状态不允许该操作",
+              "sources": [
+                "feature.flows.account.operations.create.steps.validate",
+                "feature.flows.account.operations.create.steps.create"
+              ]
             }
           ],
           "goto": "navigate"

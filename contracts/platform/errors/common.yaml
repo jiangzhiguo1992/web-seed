@@ -58,12 +58,6 @@ errors:
       - { id: cap.services.auth, count: 16 }
       - { id: cap.services.token, count: 3 }
       - { id: cap.services.verification, count: 8 }
-      - { id: data.tables.auth_email, count: 3 }
-      - { id: data.tables.auth_phone, count: 2 }
-      - { id: data.tables.auth_pwd, count: 3 }
-      - { id: data.tables.token, count: 5 }
-      - { id: data.tables.verification_action, count: 4 }
-      - { id: data.tables.verification_body, count: 6 }
       - { id: feature.flows.account, count: 1 }
       - { id: feature.flows.auth, count: 11 }
       - { id: feature.pages.account_delete_confirm, count: 1 }
@@ -72,7 +66,7 @@ errors:
       - { id: feature.pages.account_security, count: 3 }
       - { id: feature.pages.current_account, count: 1 }
       - { id: feature.pages.login, count: 3 }
-      - { id: platform.http_conventions, count: 2 }
+      - { id: platform.http_conventions, count: 3 }
 
   - id: COMMON_AUDIT_FAILED
     kind: wire
@@ -91,7 +85,7 @@ errors:
     kind: wire
     i18n: platform.i18n.common.unavailable
     used_by:
-      - { id: platform.http_conventions, count: 1 }
+      - { id: platform.http_conventions, count: 2 }
 
   - id: COMMON_PAYLOAD_TOO_LARGE
     kind: wire

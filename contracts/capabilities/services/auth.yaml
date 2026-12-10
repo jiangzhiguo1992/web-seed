@@ -279,6 +279,7 @@ services:
           - { id: tokens, type: cap.services.token.schemas.TokenPair, description: "service 返回的 tokens" }
         errors:
           - { error: platform.errors.account.AUTH_TOKEN_INVALID, sources: [ cap.services.token.services.issue.steps.check_account, cap.services.token.services.issue.steps.create_token ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.issue.steps.create_token ] }
         service: cap.services.token.services.issue
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: [ cap.services.token.services.issue.steps.check_account, cap.services.token.services.issue.steps.create_token ] }
@@ -458,6 +459,7 @@ services:
           - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_pwd.create ] }
           - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, sources: [ data.queries.auth.queries.create_auth_pwd ] }
           - { error: platform.errors.account.AUTH_USERNAME_TAKEN, sources: [ data.queries.auth.queries.create_auth_pwd ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_pwd ] }
         lifecycles:
           - cap.lifecycles.auth_pwd.create
         query: data.queries.auth.queries.create_auth_pwd
@@ -515,6 +517,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_pwd.transitions.enable ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_pwd_status ] }
         lifecycles:
           - cap.lifecycles.auth_pwd.transitions.enable
           - cap.lifecycles.auth_pwd.gates.from_disabled
@@ -541,6 +544,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_pwd.transitions.disable ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_pwd_status ] }
         lifecycles:
           - cap.lifecycles.auth_pwd.transitions.disable
           - cap.lifecycles.auth_pwd.gates.from_verified
@@ -559,6 +563,7 @@ services:
         errors:
           - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
         service: cap.services.verification.services.revoke_by_auth
         rules:
           - { rule: feature.flows.auth.rules.verification_auth_change, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
@@ -605,6 +610,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
         goto: $end
@@ -721,6 +727,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
         lifecycles:
           - cap.lifecycles.auth_contact.destroy
         query: data.queries.auth.queries.soft_delete_auth_phone_by_account
@@ -737,6 +744,7 @@ services:
         errors:
           - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
         service: cap.services.verification.services.revoke_by_auth
         rules:
           - { rule: feature.flows.auth.rules.verification_auth_change, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
@@ -764,6 +772,7 @@ services:
         errors:
           - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.create ] }
           - { error: platform.errors.account.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.create_auth_phone ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_phone ] }
         lifecycles:
           - cap.lifecycles.auth_contact.create
         query: data.queries.auth.queries.create_auth_phone
@@ -816,6 +825,7 @@ services:
         errors:
           - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.create ] }
           - { error: platform.errors.account.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.create_auth_phone ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_phone ] }
         lifecycles:
           - cap.lifecycles.auth_contact.create
         query: data.queries.auth.queries.create_auth_phone
@@ -841,6 +851,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.enable ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_phone_status ] }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.enable
           - cap.lifecycles.auth_contact.gates.from_disabled
@@ -867,6 +878,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.disable ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_phone_status ] }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.disable
           - cap.lifecycles.auth_contact.gates.from_verified
@@ -885,6 +897,7 @@ services:
         errors:
           - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
         service: cap.services.verification.services.revoke_by_auth
         rules:
           - { rule: feature.flows.auth.rules.verification_auth_change, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
@@ -943,6 +956,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
         goto: $end
@@ -1074,6 +1088,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
         lifecycles:
           - cap.lifecycles.auth_contact.destroy
         query: data.queries.auth.queries.soft_delete_auth_email_by_account
@@ -1090,6 +1105,7 @@ services:
         errors:
           - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
         service: cap.services.verification.services.revoke_by_auth
         rules:
           - { rule: feature.flows.auth.rules.verification_auth_change, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
@@ -1110,6 +1126,7 @@ services:
           - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.create ] }
           - { error: platform.errors.account.AUTH_EMAIL_INVALID, sources: [ data.queries.auth.queries.create_auth_email ] }
           - { error: platform.errors.account.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.create_auth_email ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_email ] }
         lifecycles:
           - cap.lifecycles.auth_contact.create
         query: data.queries.auth.queries.create_auth_email
@@ -1169,6 +1186,7 @@ services:
           - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.create ] }
           - { error: platform.errors.account.AUTH_EMAIL_INVALID, sources: [ data.queries.auth.queries.create_auth_email ] }
           - { error: platform.errors.account.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.create_auth_email ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_email ] }
         lifecycles:
           - cap.lifecycles.auth_contact.create
         query: data.queries.auth.queries.create_auth_email
@@ -1194,6 +1212,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.enable ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_email_status ] }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.enable
           - cap.lifecycles.auth_contact.gates.from_disabled
@@ -1220,6 +1239,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.disable ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_email_status ] }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.disable
           - cap.lifecycles.auth_contact.gates.from_verified
@@ -1238,6 +1258,7 @@ services:
         errors:
           - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
         service: cap.services.verification.services.revoke_by_auth
         rules:
           - { rule: feature.flows.auth.rules.verification_auth_change, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
@@ -1296,6 +1317,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
         goto: $end
@@ -1418,6 +1440,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_pwd.destroy ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_pwd_by_account ] }
         lifecycles:
           - cap.lifecycles.auth_pwd.destroy
         query: data.queries.auth.queries.soft_delete_auth_pwd_by_account
@@ -1432,6 +1455,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
         lifecycles:
           - cap.lifecycles.auth_contact.destroy
         query: data.queries.auth.queries.soft_delete_auth_phone_by_account
@@ -1446,6 +1470,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
         lifecycles:
           - cap.lifecycles.auth_contact.destroy
         query: data.queries.auth.queries.soft_delete_auth_email_by_account
@@ -1460,6 +1485,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
         goto: revoke_verifications
@@ -1471,6 +1497,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account ] }
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account ] }
         service: cap.services.verification.services.revoke_by_account
         rules: [ ]
         goto: $end

@@ -147,6 +147,9 @@ operations:
           - error: platform.errors.account.ACCOUNT_NUMBER_TAKEN
             sources:
               - cap.protocols.http.account.paths./admin.post.response.409
+          - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+            sources:
+              - cap.protocols.http.account.paths./admin.post.response.409
         rules:
           - { rule: feature.flows.account.rules.number_unique, implemented_by: [ cap.services.account.services.create.steps.check_unique ] }
           - { rule: feature.flows.account.rules.nickname_length, implemented_by: [ cap.services.account.services.create.steps.validate ] }
@@ -168,6 +171,9 @@ operations:
             sources:
               - cap.protocols.http.account.paths./admin.post.response.422
           - error: platform.errors.account.ACCOUNT_NUMBER_TAKEN
+            sources:
+              - cap.protocols.http.account.paths./admin.post.response.409
+          - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.account.paths./admin.post.response.409
         protocol: cap.protocols.http.account.paths./admin.post

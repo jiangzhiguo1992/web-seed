@@ -57,7 +57,7 @@ type DeleteNotifier interface {
 	NotifyDeleted(ctx context.Context, accountID int64, deletedAt int64) error
 }
 
-// ErrNotifierUnavailable 表示未装配注销通知投递器；内部错误，边界映射到 COMMON_UNAVAILABLE。
+// ErrNotifierUnavailable 表示未装配注销通知投递器；仅异步任务使用，不进入 HTTP 响应。
 var ErrNotifierUnavailable = &Error{Code: generated.AccountNotifierUnavailable}
 
 // Service 实现 cap.services.account.* 中已声明的能力。

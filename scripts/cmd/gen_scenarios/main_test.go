@@ -26,6 +26,23 @@ func TestCoverageGaps(t *testing.T) {
 	}
 }
 
+func TestErrorItemID(t *testing.T) {
+	cases := []struct {
+		item any
+		want string
+	}{
+		{"platform.errors.x.X", "platform.errors.x.X"},
+		{map[string]any{"error": "platform.errors.x.Y", "maps_from": []any{}}, "platform.errors.x.Y"},
+		{map[string]any{"code": "platform.errors.x.Z"}, "platform.errors.x.Z"},
+		{nil, ""},
+	}
+	for _, tc := range cases {
+		if got := errorItemID(tc.item); got != tc.want {
+			t.Fatalf("errorItemID(%v) = %q, want %q", tc.item, got, tc.want)
+		}
+	}
+}
+
 func TestLoadHTTPOpsRejectsTransportHeaders(t *testing.T) {
 	root := t.TempDir()
 	write := func(rel, body string) {

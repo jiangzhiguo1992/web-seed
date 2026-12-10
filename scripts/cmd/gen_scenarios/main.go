@@ -24,6 +24,22 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// errorItemID 读取 x-error-codes 条目里的错误 ID；兼容对象与旧字符串。
+func errorItemID(item any) string {
+	switch value := item.(type) {
+	case string:
+		return value
+	case map[string]any:
+		if id, _ := value["error"].(string); id != "" {
+			return id
+		}
+		if id, _ := value["code"].(string); id != "" {
+			return id
+		}
+	}
+	return ""
+}
+
 type httpInfo struct {
 	Method     string
 	Path       string
@@ -812,7 +828,7 @@ func loadHTTPOps(root string, policy scenarioPolicy) (map[string]httpInfo, error
 					}
 					resp := asMap(rawResp)
 					for _, raw := range asList(resp["x-error-codes"]) {
-						code, _ := raw.(string)
+						code := errorItemID(raw)
 						if code != "" {
 							info.Codes = append(info.Codes, code)
 							info.CodeStatus[code] = n

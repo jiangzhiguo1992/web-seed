@@ -16,7 +16,6 @@ type ErrorCode struct {
 	Status   int
 	I18n     string
 	Message  string
-	MapsTo   string
 	LogLevel string
 }
 
@@ -69,6 +68,7 @@ const (
 	AttachmentIllegalTransition      = "platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION"
 	UnitNotFound                     = "platform.errors.common.UNIT_NOT_FOUND"
 	AccountNotifierUnavailable       = "platform.errors.account.ACCOUNT_NOTIFIER_UNAVAILABLE"
+	InfraDbConstraintViolated        = "platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED"
 	InfraDbNotConfigured             = "platform.errors.system.INFRA_DB_NOT_CONFIGURED"
 	InfraDbUnavailable               = "platform.errors.system.INFRA_DB_UNAVAILABLE"
 )
@@ -122,9 +122,17 @@ var ErrorCatalog = map[string]ErrorCode{
 	AttachmentInvalid:                {Class: ClassWire, BizCode: 8004, Status: 422, I18n: "platform.i18n.common.attachment.invalid", Message: "附件字段不合法"},
 	AttachmentIllegalTransition:      {Class: ClassWire, BizCode: 8005, Status: 409, I18n: "platform.i18n.common.attachment.illegal_transition", Message: "当前状态不允许该操作"},
 	UnitNotFound:                     {Class: ClassWire, BizCode: 9001, Status: 404, I18n: "platform.i18n.common.unit.not_found", Message: "计量单位不存在"},
-	AccountNotifierUnavailable:       {Class: ClassInternal, Message: "Account deletion notifier unavailable", MapsTo: "platform.errors.common.COMMON_UNAVAILABLE", LogLevel: "error"},
-	InfraDbNotConfigured:             {Class: ClassInternal, Message: "Database is not configured", MapsTo: "platform.errors.common.COMMON_UNAVAILABLE", LogLevel: "error"},
-	InfraDbUnavailable:               {Class: ClassInternal, Message: "Database is unavailable", MapsTo: "platform.errors.common.COMMON_UNAVAILABLE", LogLevel: "error"},
+	AccountNotifierUnavailable:       {Class: ClassInternal, Message: "Account deletion notifier unavailable", LogLevel: "error"},
+	InfraDbConstraintViolated:        {Class: ClassInternal, Message: "Database constraint violated", LogLevel: "error"},
+	InfraDbNotConfigured:             {Class: ClassInternal, Message: "Database is not configured", LogLevel: "error"},
+	InfraDbUnavailable:               {Class: ClassInternal, Message: "Database is unavailable", LogLevel: "error"},
+}
+
+// InternalMappings 是 internal 错误在 HTTP 边界的转换表；未登记的 internal 走 CommonInternal。
+var InternalMappings = map[string]string{
+	InfraDbConstraintViolated: CommonInternal,
+	InfraDbNotConfigured:      CommonUnavailable,
+	InfraDbUnavailable:        CommonUnavailable,
 }
 
 // LookupError 返回错误目录项。

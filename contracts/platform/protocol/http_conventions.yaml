@@ -142,6 +142,12 @@ error_codes:
     platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION: { biz_code: 8005, status: 409 }
     platform.errors.common.UNIT_NOT_FOUND: { biz_code: 9001, status: 404 }
   internal_fallback: platform.errors.common.COMMON_INTERNAL
+  internal_mappings:
+    platform.errors.common.COMMON_INTERNAL:
+      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+    platform.errors.common.COMMON_UNAVAILABLE:
+      - platform.errors.system.INFRA_DB_NOT_CONFIGURED
+      - platform.errors.system.INFRA_DB_UNAVAILABLE
 
 transport_headers:
   - Connection

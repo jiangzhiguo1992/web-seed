@@ -442,7 +442,7 @@ paths:
         "409":
           msg: "conflict"
           errors:
-            - platform.errors.x.X
+            - { error: platform.errors.x.X, maps_from: [ ] }
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
@@ -989,7 +989,7 @@ paths:
             type: cap.services.x.schemas.X
         "409":
           msg: "conflict"
-          errors: [platform.errors.x.X]
+          errors: [ { error: platform.errors.x.X, maps_from: [ ] } ]
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas:
@@ -1082,7 +1082,7 @@ paths:
         "409":
           msg: "conflict"
           errors:
-            - platform.errors.account.ACCOUNT_NUMBER_TAKEN
+            - { error: platform.errors.account.ACCOUNT_NUMBER_TAKEN, maps_from: [ ] }
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas: {}

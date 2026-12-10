@@ -71,15 +71,16 @@ errors:
     used_by:
       - { id: cap.lifecycles.auth_contact, count: 4 }
       - { id: cap.lifecycles.auth_pwd, count: 3 }
-      - { id: cap.protocols.http.account, count: 3 }
+      - { id: cap.protocols.http.account, count: 4 }
       - { id: cap.protocols.http.auth, count: 4 }
-      - { id: cap.services.account, count: 6 }
+      - { id: cap.services.account, count: 7 }
       - { id: cap.services.auth, count: 11 }
       - { id: cap.services.verification, count: 2 }
       - { id: data.queries.account, count: 2 }
       - { id: data.tables.account, count: 1 }
-      - { id: feature.flows.account, count: 5 }
+      - { id: feature.flows.account, count: 7 }
       - { id: feature.flows.auth, count: 5 }
+      - { id: feature.pages.account_create, count: 1 }
       - { id: feature.pages.account_delete_confirm, count: 1 }
       - { id: feature.pages.account_detail, count: 3 }
       - { id: feature.pages.account_list, count: 2 }
@@ -109,9 +110,8 @@ errors:
     kind: internal
     log_level: error
     message: "Account deletion notifier unavailable"
-    maps_to: platform.errors.common.COMMON_UNAVAILABLE
     used_by:
-      - { id: platform.http_conventions, count: 1 }
+      - { id: cap.services.account, count: 1 }
 
   - id: AUTH_INVALID_CREDENTIALS
     kind: wire
