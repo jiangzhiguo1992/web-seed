@@ -964,7 +964,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.events.verification.crons.cleanup
+      - cap.crons.cleanup
 
   - id: revoke_by_auth
     summary: "换绑/解绑/停用认证绑定时作废对应未消费验证体"

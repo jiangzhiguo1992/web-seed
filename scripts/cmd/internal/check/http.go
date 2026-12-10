@@ -955,7 +955,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 					continue
 				}
 				if jobServices[serviceRef] {
-					c.rulef("async-service", "%s %s %s: service %s is used by a cap.events job and cannot be bound to http", rel, method, path, serviceRef)
+					c.rulef("async-service", "%s %s %s: service %s is used by an async job and cannot be bound to http", rel, method, path, serviceRef)
 					continue
 				}
 				if !servicePublic(target, "") {

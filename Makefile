@@ -123,7 +123,7 @@ gen-db: contract-check ## data/tables/* → PostgreSQL schema + migrations
 gen-db-check: ## 校验 PostgreSQL schema 与 migrations 是否为最新
 	cd scripts/cmd && go run ./gen_db -root "$(CURDIR)" -check
 
-gen-graph: ## 按引用写回生成字段（table/entity/query/service/constraint/index/enum/lifecycle/event）
+gen-graph: ## 按引用写回生成字段（table/entity/query/service/constraint/index/enum/lifecycle/topic/dispatch）
 	cd scripts/cmd && go run ./gen_graph -root "$(CURDIR)"
 
 gen-model: ## data/entities + data/enums → Go/TS 模型
@@ -186,7 +186,7 @@ gen-widgets: contract-check ## 结构性轴 → 固定组件 + 生成式 compute
 gen-widgets-check: ## 校验结构性组件生成物是否最新
 	cd scripts/cmd && go run ./gen_widgets -root "$(CURDIR)" -check
 
-contract-new: ## 生成契约骨架（data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|feature.flows|feature.pages|cap.events|cap.protocols.http）
+contract-new: ## 生成契约骨架（data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|feature.flows|feature.pages|cap.protocols.http）
 	@type="$(type)" name="$(name)" module="$(module)" summary="$(summary)" column_type="$(column_type)" table="$(table)" service="$(service)" path="$(path)" http_method="$(http_method)" preset="$(preset)" ./scripts/contract/scaffold.sh
 
 # gen / gen-check-core 先跑一次 contract-check；子目标带 SKIP_CONTRACT_CHECK=1，避免重复校验。

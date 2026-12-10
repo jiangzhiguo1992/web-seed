@@ -1311,9 +1311,6 @@ func scaffoldRenderCases() []scaffoldRenderCase {
 		{"feature.pages", true, func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderPage(s, "smoke", "x", "admin")
 		}},
-		{"cap.events", true, func(s *contractspec.Schema) ([]byte, error) {
-			return contractspec.RenderEvents(s, "smoke", "smoke", "x")
-		}},
 		{"cap.protocols.http", true, func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderHTTP(s, "smoke", "smoke", "x", "cap.services.smoke.services.get", "/smoke", "get")
 		}},

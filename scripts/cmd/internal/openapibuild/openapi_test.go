@@ -565,27 +565,27 @@ apps:
 			t.Fatal(err)
 		}
 	}
-	writeFixture(t, root, "contracts/capabilities/events/x.yaml", `id: cap.events.x
+	meta, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "cap.topics.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFixture(t, root, "contracts/_meta/cap.topics.yaml", string(meta))
+	writeFixture(t, root, "contracts/capabilities/topics.yaml", `id: cap.topics
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
 topics:
-  - id: cap.events.x.topics.created
-    name: x.created
-    version: 1
+  - id: created
     summary: "created"
+    idempotent: false
     publish:
       payload:
-        kind: _types.schemas.object
-        properties:
-          - { id: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
-          - { id: account, schema: { type: data.entities.account }, required: true, description: "account" }
-          - id: attributes
-            schema:
-              kind: _types.schemas.map
-              values: { type: _types.basics.string }
-              min_items: 1
-              max_items: 5
-              key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-            description: "attrs"
-      emitted_by: []
+        - { id: id, type: _types.basics.integer, required: true, description: "id" }
+        - { id: account, type: data.entities.account, required: true, description: "account" }
+      emitted_by: [ cap.services.x.services.get.steps.emit ]
+    subscribe:
+      - { id: consume, summary: "x", service: cap.services.x.services.get }
 `)
 	writeFixture(t, root, "contracts/data/entities/account.yaml", `id: data.entities.account
 fields:
@@ -597,12 +597,8 @@ fields:
 	}
 	out := string(files["openapi/x.yaml"])
 	for _, want := range []string{
-		"EventXCreated",
+		"EventCreated",
 		"additionalProperties:",
-		"minProperties: 1",
-		"maxProperties: 5",
-		"propertyNames:",
-		"pattern: ^[a-z][a-z0-9_]*$",
 		"Account:",
 		"$ref: '#/components/schemas/Account'",
 	} {

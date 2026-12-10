@@ -25,7 +25,7 @@ import (
 
 func main() {
 	root := flag.String("root", "../..", "repo root")
-	typ := flag.String("type", "", "contract type: data.tables | data.enums | data.entities | data.queries | cap.services | cap.lifecycles | feature.flows | feature.pages | cap.events | cap.protocols.http")
+	typ := flag.String("type", "", "contract type: data.tables | data.enums | data.entities | data.queries | cap.services | cap.lifecycles | feature.flows | feature.pages | cap.protocols.http")
 	name := flag.String("name", "", "snake_case name")
 	module := flag.String("module", "", "owner_module / query module (default: name)")
 	table := flag.String("table", "", "table stem (default: name)")
@@ -39,7 +39,7 @@ func main() {
 	flag.Parse()
 
 	if *typ == "" || *name == "" {
-		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|feature.flows|feature.pages|cap.events|cap.protocols.http -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <cap.services.*.*>] [-path </x>] [-http-method get] [-preset empty]")
+		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|feature.flows|feature.pages|cap.protocols.http -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <cap.services.*.*>] [-path </x>] [-http-method get] [-preset empty]")
 		os.Exit(2)
 	}
 	if *module == "" {
@@ -61,7 +61,7 @@ func main() {
 		fail(err)
 	}
 	switch *typ {
-	case "data.tables", "data.entities", "data.queries", "cap.services", "cap.lifecycles", "feature.flows", "feature.pages", "cap.events", "cap.protocols.http":
+	case "data.tables", "data.entities", "data.queries", "cap.services", "cap.lifecycles", "feature.flows", "feature.pages", "cap.protocols.http":
 		if *out == "auto" {
 			if schema.Targets.Dir == "" {
 				fail(fmt.Errorf("targets.dir is empty"))
@@ -146,13 +146,6 @@ func main() {
 			fail(err)
 		}
 		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; fill subjects/states/create/destroy/transitions; step refs are maintained by make gen-graph; register in contracts/index.yaml; make contract-check")
-
-	case "cap.events":
-		b, err := contractspec.RenderEvents(schema, *name, *module, *summary)
-		if err != nil {
-			fail(err)
-		}
-		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; add topics (and optional jobs); emitted_by/consumers are maintained by make gen-graph; register in contracts/index.yaml; make contract-check")
 
 	case "cap.protocols.http":
 		if *service == "" {

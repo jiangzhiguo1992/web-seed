@@ -17,7 +17,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 usage() {
   echo "usage: type=<type> name=<name> [module=<module>] [summary=<text>] [column_type=<family>] [table=<stem>] [service=<cap.services.*.*>] [path=</x>] [http_method=<verb>] [preset=<preset>] $0" >&2
   echo "       make contract-new type=<type> name=<name> [module=...] [summary=...] [service=...] [path=...] [preset=...]" >&2
-  echo "  type: data.tables | data.enums | data.entities | data.queries | cap.services | cap.lifecycles | feature.flows | feature.pages | cap.events | cap.protocols.http" >&2
+  echo "  type: data.tables | data.enums | data.entities | data.queries | cap.services | cap.lifecycles | feature.flows | feature.pages | cap.protocols.http" >&2
   exit 2
 }
 
@@ -77,10 +77,6 @@ case "$type" in
 
   cap.lifecycles)
     go run ./contract_new -root "$ROOT" -type cap.lifecycles -name "$name" -module "$module" -summary "$summary" -out auto
-    ;;
-
-  cap.events)
-    go run ./contract_new -root "$ROOT" -type cap.events -name "$name" -module "$module" -summary "$summary" -out auto
     ;;
 
   cap.protocols.http)

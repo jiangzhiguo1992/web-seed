@@ -1,4 +1,4 @@
-// capabilities.go 是 capabilities 的主流程与共享类型；各领域校验见 services/lifecycles/events/http/rules。
+// capabilities.go 是 capabilities 的主流程与共享类型；各领域校验见 services/lifecycles/topics/crons/dispatches/http/rules。
 package check
 
 import (
@@ -15,7 +15,7 @@ type returnType struct {
 }
 
 // addServiceUsedBy 记录一条指向 service 的入边：HTTP operation、异步任务或 kind=service step。
-// 放在共享文件，供 services/http/events 三个领域文件共同使用。
+// 放在共享文件，供 services/http/异步任务三个领域文件共同使用。
 func (c *Checker) addServiceUsedBy(serviceID, userID string) {
 	if serviceID == "" || userID == "" {
 		return
@@ -115,9 +115,19 @@ func (c *Checker) checkCapabilities() {
 		c.rulef("schema.load", "load cap.lifecycles schema: %v", err)
 		return
 	}
-	eventSchema, err := c.loadSchemaByType("cap.events")
+	topicSchema, err := c.loadSchemaByType("cap.topics")
 	if err != nil {
-		c.rulef("schema.load", "load cap.events schema: %v", err)
+		c.rulef("schema.load", "load cap.topics schema: %v", err)
+		return
+	}
+	cronSchema, err := c.loadSchemaByType("cap.crons")
+	if err != nil {
+		c.rulef("schema.load", "load cap.crons schema: %v", err)
+		return
+	}
+	dispatchSchema, err := c.loadSchemaByType("cap.dispatches")
+	if err != nil {
+		c.rulef("schema.load", "load cap.dispatches schema: %v", err)
 		return
 	}
 	httpSchema, err := c.loadSchemaByType("cap.protocols.http")
@@ -126,9 +136,15 @@ func (c *Checker) checkCapabilities() {
 		return
 	}
 	// feature.flows 的 rules/targets 由 checkFeatureFlows 统一校验，避免重复执行。
-	for _, s := range []*Schema{serviceSchema, lifecycleSchema, eventSchema, httpSchema} {
+	for _, s := range []*Schema{serviceSchema, lifecycleSchema, httpSchema} {
 		c.checkRules(s)
 		c.checkTargets(s)
+	}
+	for _, s := range []*Schema{topicSchema, cronSchema, dispatchSchema} {
+		c.checkRules(s)
+		if err := checkSingletonTargets(s); err != nil {
+			c.rulef("schema.targets", "%s: %v", s.ID, err)
+		}
 	}
 	c.checkServiceStepFields(serviceSchema)
 
@@ -417,7 +433,7 @@ func (c *Checker) checkCapabilities() {
 	}
 	c.checkSchemaCycles()
 
-	// rules / states / events 先收集 ID，再互相校验。
+	// rules / states / topics / dispatches 先收集 ID，再互相校验。
 	ruleIDs := map[string]bool{}
 	for _, file := range glob(c.root, filepath.Join(ruleSchema.Targets.Dir, ruleSchema.Targets.Glob)) {
 		doc, err := loadYAML(file)
@@ -440,32 +456,29 @@ func (c *Checker) checkCapabilities() {
 	c.ruleIDSet = ruleIDs
 	eventIDs := map[string]bool{}
 	c.eventPayloads = map[string]map[string]eventField{}
-	for _, file := range glob(c.root, filepath.Join(eventSchema.Targets.Dir, eventSchema.Targets.Glob)) {
-		doc, err := loadYAML(file)
-		if err != nil {
-			continue
-		}
-		contractid.NormalizeEventDoc(doc)
+	if doc, err := loadYAML(filepath.Join(c.root, topicSchema.Targets.Dir, topicSchema.Targets.Glob)); err == nil {
 		for _, raw := range asList(doc["topics"]) {
 			item, _ := asMap(raw)
-			id, _ := item["id"].(string)
+			id := stringValue(item["id"])
 			if id == "" {
 				continue
 			}
-			// 重复 ID 由 checkEventsDoc 的全局索引统一报出。
-			eventIDs[id] = true
+			full := contractid.TopicID(id)
+			eventIDs[full] = true
 			publish, _ := asMap(item["publish"])
-			c.eventPayloads[id] = topicPayloadFields(publish["payload"])
+			c.eventPayloads[full] = topicPayloadFields(publish["payload"])
 		}
+	}
+	if doc, err := loadYAML(filepath.Join(c.root, dispatchSchema.Targets.Dir, dispatchSchema.Targets.Glob)); err == nil {
 		for _, raw := range asList(doc["dispatches"]) {
 			item, _ := asMap(raw)
-			id, _ := item["id"].(string)
+			id := stringValue(item["id"])
 			if id == "" {
 				continue
 			}
-			// 重复 ID 由 checkEventsDoc 的全局索引统一报出。
-			eventIDs[id] = true
-			c.eventPayloads[id] = topicPayloadFields(item["payload"])
+			full := contractid.DispatchID(id)
+			eventIDs[full] = true
+			c.eventPayloads[full] = topicPayloadFields(item["payload"])
 		}
 	}
 	c.lifecycleSubjectTables = map[string]map[string]bool{}
@@ -574,7 +587,7 @@ func (c *Checker) checkCapabilities() {
 
 	c.checkServiceCycles(serviceEdges)
 
-	// pass 4：states / events；feature.flows 文档由 checkFeatureFlows 统一校验。
+	// pass 4：states / topics / crons / dispatches；feature.flows 文档由 checkFeatureFlows 统一校验。
 	for _, file := range glob(c.root, filepath.Join(lifecycleSchema.Targets.Dir, lifecycleSchema.Targets.Glob)) {
 		doc, err := loadYAML(file)
 		if err != nil {
@@ -582,7 +595,13 @@ func (c *Checker) checkCapabilities() {
 		}
 		c.checkLifecycleDoc(doc, relPath(c.root, file), lifecycleSchema, stepIDs, stepLifecycle, c.lifecycleStates)
 	}
-	jobServices := c.checkEventsDoc(eventSchema, serviceMetaByID, stepIDs)
+	jobServices := c.checkTopicsDoc(topicSchema, serviceMetaByID, stepIDs)
+	for svc := range c.checkCronsDoc(cronSchema, serviceMetaByID) {
+		jobServices[svc] = true
+	}
+	for svc := range c.checkDispatchesDoc(dispatchSchema, serviceMetaByID, stepIDs) {
+		jobServices[svc] = true
+	}
 	c.checkHTTPBindings(httpSchema, serviceMetaByID, typeNames, jobServices)
 	c.checkAccessTargets()
 	c.checkServiceUsedBy()

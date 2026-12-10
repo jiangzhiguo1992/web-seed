@@ -19,7 +19,6 @@ func TestStepClosureWriteAndCheck(t *testing.T) {
 		{"data.entities", "data.entities", "contracts/data/entities"},
 		{"data.tables", "data.tables", "contracts/data/tables"},
 		{"cap.lifecycles", "cap.lifecycles", "contracts/capabilities/lifecycles"},
-		{"cap.events", "cap.events", "contracts/capabilities/events"},
 	} {
 		writeFixture(t, root, "contracts/_meta/"+meta.name+".yaml", "id: meta."+meta.id+"\ntargets:\n  dir: "+meta.dir+"\n  glob: \"*.yaml\"\n  id: \""+meta.id+".<file>\"\n")
 	}

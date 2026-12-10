@@ -708,23 +708,22 @@ enums:
 	}
 }
 
-func TestAsyncStructureRule(t *testing.T) {
+func TestCronStructureRule(t *testing.T) {
 	root, err := filepath.Abs("../../../..")
 	if err != nil {
 		t.Fatal(err)
 	}
-	schema, err := loadSchema(filepath.Join(root, "contracts/_meta/cap.events.yaml"))
+	schema, err := loadSchema(filepath.Join(root, "contracts/_meta/cap.crons.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	tmp := t.TempDir()
-	dir := filepath.Join(tmp, "contracts/capabilities/events")
+	dir := filepath.Join(tmp, "contracts/capabilities")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body := `id: cap.events.a
-summary: "事件"
-owner_module: platform.registry.modules.a
+	body := `id: cap.crons
+summary: "周期任务"
 schema_version: 1
 stability: draft
 do_not: []
@@ -734,21 +733,20 @@ crons:
     service: cap.services.a.services.get
     schedule: "* * * * *"
     overlap: forbid
-  - id: job
+  - id: other
     summary: "x"
-    service: cap.services.a.services.other
+    service: cap.services.a.services.get
     schedule: "* * * * *"
     overlap: forbid
 `
-	if err := os.WriteFile(filepath.Join(dir, "a.yaml"), []byte(body), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "crons.yaml"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	c := &Checker{root: tmp}
-	c.checkEventsDoc(schema, map[string]serviceMeta{
-		"cap.services.a.services.get":   {module: "platform.registry.modules.a"},
-		"cap.services.a.services.other": {module: "platform.registry.modules.a"},
-	}, map[string]bool{})
-	mustContainRule(t, c.errs, "async-structure")
+	c.checkCronsDoc(schema, map[string]serviceMeta{
+		"cap.services.a.services.get": {module: "platform.registry.modules.a"},
+	})
+	mustContainRule(t, c.errs, "cron-structure")
 }
 
 func TestPhysicalNameUniqueRule(t *testing.T) {

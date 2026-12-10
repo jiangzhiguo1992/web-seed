@@ -1050,42 +1050,6 @@ type lifecycleSubjectScaffold struct {
 	Field  string `yaml:"field"`
 }
 
-type eventsFileScaffold struct {
-	ID            string               `yaml:"id"`
-	Summary       string               `yaml:"summary"`
-	OwnerModule   string               `yaml:"owner_module"`
-	SchemaVersion int                  `yaml:"schema_version"`
-	Stability     string               `yaml:"stability"`
-	DoNot         []string             `yaml:"do_not"`
-	Topics        []eventTopicScaffold `yaml:"topics,omitempty"`
-}
-
-type eventTopicScaffold struct {
-	ID         string                   `yaml:"id"`
-	Summary    string                   `yaml:"summary"`
-	Idempotent bool                     `yaml:"idempotent"`
-	Publish    eventPublishScaffold     `yaml:"publish"`
-	Subscribe  []eventSubscribeScaffold `yaml:"subscribe"`
-}
-
-type eventSubscribeScaffold struct {
-	ID      string `yaml:"id"`
-	Summary string `yaml:"summary"`
-	Service string `yaml:"service"`
-}
-
-type eventPublishScaffold struct {
-	Payload   []eventPayloadFieldScaffold `yaml:"payload"`
-	EmittedBy []string                    `yaml:"emitted_by"`
-}
-
-type eventPayloadFieldScaffold struct {
-	ID          string `yaml:"id"`
-	Type        string `yaml:"type"`
-	Required    bool   `yaml:"required"`
-	Description string `yaml:"description"`
-}
-
 type httpMountScaffold struct {
 	APIVersion string   `yaml:"api_version"`
 	Path       string   `yaml:"path"`
@@ -1427,66 +1391,6 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 			Requires:      []lifecycleRequireScaffold{},
 			ImplementedBy: []string{contractid.ServiceStepID(contractid.PrefixID("cap.services.", name), "create", "create")},
 		},
-	}
-	b, err := marshal2(doc)
-	if err != nil {
-		return nil, err
-	}
-	return append([]byte(fmt.Sprintf("# %s\n\n", summary)), b...), nil
-}
-
-// RenderEvents 生成 cap.events 的最小骨架：一个 topic + 一个订阅它的 job。
-func RenderEvents(s *Schema, name, module, summary string) ([]byte, error) {
-	if s == nil || s.Contract != "cap.events" {
-		return nil, fmt.Errorf("RenderEvents: want cap.events schema")
-	}
-	if !validName(name) || !validName(module) {
-		return nil, fmt.Errorf("RenderEvents: invalid name/module")
-	}
-	if err := requireSupported(s.Fields, map[string]bool{
-		"id": true, "summary": true, "owner_module": true, "schema_version": true,
-		"stability": true, "do_not": true, "topics": true, "crons": true, "dispatches": true,
-	}, "cap.events"); err != nil {
-		return nil, err
-	}
-	if f, ok := FindField(s.Fields, "topics"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{
-			"id": true, "name": true, "summary": true,
-			"idempotent": true, "publish": true, "subscribe": true,
-		}, "cap.events.topics"); err != nil {
-			return nil, err
-		}
-	}
-	fileID := s.Targets.FileID(name + ".yaml")
-	if fileID == "" {
-		return nil, fmt.Errorf("RenderEvents: cannot derive id from targets.id")
-	}
-	doc := eventsFileScaffold{
-		SchemaVersion: intConst(s.Fields, "schema_version", 1),
-		ID:            fileID,
-		Summary:       summary,
-		Stability:     scaffoldStability,
-		DoNot:         []string{"TODO: 实例级负向约束"},
-		OwnerModule:   OwnerModuleRef(module),
-		Topics: []eventTopicScaffold{{
-			ID:         "created",
-			Summary:    "TODO: 主题说明",
-			Idempotent: false,
-			Publish: eventPublishScaffold{
-				Payload: []eventPayloadFieldScaffold{{
-					ID:          "id",
-					Type:        "_types.customs.id",
-					Required:    true,
-					Description: "TODO: id 说明",
-				}},
-				EmittedBy: []string{},
-			},
-			Subscribe: []eventSubscribeScaffold{{
-				ID:      "consume_created",
-				Summary: "TODO: 消费者说明",
-				Service: "cap.services." + module + ".services.consume",
-			}},
-		}},
 	}
 	b, err := marshal2(doc)
 	if err != nil {

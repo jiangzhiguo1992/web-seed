@@ -12,17 +12,19 @@ import (
 // domainFiles 是 checker 内的领域文件。领域文件之间不得互相调用对方的函数；
 // 共享类型/主流程放在 sharedFiles，由 capabilities.go 统一编排。
 var domainFiles = map[string]string{
-	"services.go":      "services",
-	"service_chain.go": "services",
-	"service_types.go": "services",
-	"http.go":          "http",
-	"http_types.go":    "http",
-	"lifecycles.go":    "lifecycles",
-	"pages.go":         "pages",
-	"scenario.go":      "scenario",
-	"events.go":        "events",
-	"roles.go":         "roles",
-	"routes.go":        "routes",
+	"services.go":       "services",
+	"service_chain.go":  "services",
+	"service_types.go":  "services",
+	"http.go":           "http",
+	"http_types.go":     "http",
+	"lifecycles.go":     "lifecycles",
+	"pages.go":          "pages",
+	"scenario.go":       "scenario",
+	"cap_topics.go":     "async",
+	"cap_crons.go":      "async",
+	"cap_dispatches.go": "async",
+	"roles.go":          "roles",
+	"routes.go":         "routes",
 }
 
 var sharedFiles = map[string]bool{
@@ -45,7 +47,7 @@ var sharedFiles = map[string]bool{
 	"widget_usage.go":     true,
 	"widget_interface.go": true,
 	"widget_renderers.go": true,
-	"pages_support.go":    true, "topics.go": true, "clients.go": true, "flow_ops.go": true,
+	"pages_support.go":    true, "topics.go": true, "clients.go": true, "flow_ops.go": true, "async.go": true,
 }
 
 // TestCheckerFilesAreClassified 防止新增 checker 文件绕过领域归属。

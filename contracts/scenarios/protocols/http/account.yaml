@@ -385,7 +385,7 @@ scenarios:
             removed: { }
             unchanged: strict
           events:
-            - cap.events.account.dispatches.notify_deleted
+            - cap.dispatches.notify_deleted
   - id: create_account_number_taken
     summary: "cap.protocols.http.account.paths./admin.post 反向 platform.errors.account.ACCOUNT_NUMBER_TAKEN（结构性；runner 待实现）"
     pending: true

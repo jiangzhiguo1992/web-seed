@@ -1,0 +1,72 @@
+# 周期任务：无外部触发，按 cron 表达式运行。
+
+id: meta.cap.crons
+title: "周期任务"
+targets:
+  dir: "contracts/capabilities"
+  glob: "crons.yaml"
+  id: "cap.crons"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: cap.crons
+    description: "契约 ID"
+
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+
+  - name: crons
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    unique_key: id
+    description: "定时任务"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "任务名；全局唯一" }
+      - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
+      - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "同步 handler service" }
+      - { name: schedule, type: _types.basics.string, required: true, description: "5 字段 cron 表达式：分 时 日 月 周" }
+      - { name: overlap, type: _types.basics.string, required: true, enum: [ allow, forbid ], description: "上一次未结束时是否允许启动下一次：allow=允许，forbid=跳过本次" }
+      - name: retry
+        type: _types.structures.object
+        required: false
+        description: "重试与死信"
+        fields:
+          - { name: max_attempts, type: _types.basics.integer.32, required: true, min: 1, description: "最大尝试次数" }
+          - { name: backoff, type: _types.basics.string, required: true, enum: [ fixed, exponential ], description: "退避策略" }
+          - { name: dead_letter, type: _types.basics.boolean, required: true, description: "是否进入死信" }
+      - name: concurrency
+        type: _types.structures.object
+        required: false
+        description: "并发与分布式锁"
+        fields:
+          - { name: key, type: _types.basics.string, soft: true, required: true, description: "并发键模板" }
+          - { name: ttl, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "锁 TTL" }
+
+rules:
+  - { id: cron-structure, text: "同一 service 不得绑定多个 cron", implemented_by: [ cron-structure ] }
+  - { id: cron-service, text: "cron.service 必须存在", implemented_by: [ cron-service ] }
+  - { id: cron-schedule, text: "cron 必须有合法的 5 字段表达式（分 时 日 月 周），支持 *、*/n、a-b、a-b/n、a,b,c 与数字，且各字段在取值范围内", implemented_by: [ cron-schedule ] }

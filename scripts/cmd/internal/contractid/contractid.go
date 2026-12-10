@@ -57,19 +57,19 @@ func ServiceStepID(fileID, service, step string) string {
 	return PathID(ServiceID(fileID, service), "steps", step)
 }
 
-// EventTopicID 是主题 ID：<file>.topics.<id>。
-func EventTopicID(fileID, topic string) string { return PathID(fileID, "topics", topic) }
+// TopicID 是主题 ID：cap.topics.<id>。
+func TopicID(topic string) string { return PrefixID("cap.topics.", topic) }
 
-// EventSubscribeID 是订阅 ID：<file>.topics.<topic>.subscribe.<id>。
-func EventSubscribeID(fileID, topic, sub string) string {
-	return PathID(EventTopicID(fileID, topic), "subscribe", sub)
+// TopicSubscribeID 是订阅 ID：cap.topics.<topic>.subscribe.<id>。
+func TopicSubscribeID(topic, sub string) string {
+	return PathID(TopicID(topic), "subscribe", sub)
 }
 
-// EventCronID 是定时任务 ID：<file>.crons.<id>。
-func EventCronID(fileID, cron string) string { return PathID(fileID, "crons", cron) }
+// CronID 是定时任务 ID：cap.crons.<id>。
+func CronID(cron string) string { return PrefixID("cap.crons.", cron) }
 
-// EventDispatchID 是命令任务 ID：<file>.dispatches.<id>。
-func EventDispatchID(fileID, dispatch string) string { return PathID(fileID, "dispatches", dispatch) }
+// DispatchID 是命令任务 ID：cap.dispatches.<id>。
+func DispatchID(dispatch string) string { return PrefixID("cap.dispatches.", dispatch) }
 
 // HTTPOperationID 是 HTTP operation ID：<file>.paths.<path>.<method>。
 func HTTPOperationID(fileID, path, method string) string {
@@ -321,9 +321,8 @@ func leftOf(prefix, name string) string {
 	return strings.TrimSuffix(prefix, ".") + "." + name
 }
 
-// NormalizeEventDoc 原地补齐 cap.events 项的全限定 ID。
-func NormalizeEventDoc(doc map[string]any) {
-	fileID, _ := doc["id"].(string)
+// NormalizeTopicDoc 原地补齐 cap.topics 项的全限定 ID。
+func NormalizeTopicDoc(doc map[string]any) {
 	for _, item := range asList(doc["topics"]) {
 		node, _ := item.(map[string]any)
 		if node == nil {
@@ -333,8 +332,9 @@ func NormalizeEventDoc(doc map[string]any) {
 		if topicID == "" {
 			continue
 		}
-		node["name"] = topicID
-		node["id"] = EventTopicID(fileID, topicID)
+		topicName := strings.TrimPrefix(topicID, "cap.topics.")
+		node["name"] = topicName
+		node["id"] = TopicID(topicName)
 		for _, sub := range asList(node["subscribe"]) {
 			subNode, _ := sub.(map[string]any)
 			if subNode == nil {
@@ -344,22 +344,15 @@ func NormalizeEventDoc(doc map[string]any) {
 			if subID == "" {
 				continue
 			}
-			subNode["name"] = subID
-			subNode["id"] = EventSubscribeID(fileID, topicID, subID)
+			subName := strings.TrimPrefix(subID, "cap.topics."+topicName+".subscribe.")
+			subNode["name"] = subName
+			subNode["id"] = TopicSubscribeID(topicName, subName)
 		}
 	}
-	for _, item := range asList(doc["crons"]) {
-		node, _ := item.(map[string]any)
-		if node == nil {
-			continue
-		}
-		id, _ := node["id"].(string)
-		if id == "" {
-			continue
-		}
-		node["name"] = id
-		node["id"] = EventCronID(fileID, id)
-	}
+}
+
+// NormalizeDispatchDoc 原地补齐 cap.dispatches 项的全限定 ID。
+func NormalizeDispatchDoc(doc map[string]any) {
 	for _, item := range asList(doc["dispatches"]) {
 		node, _ := item.(map[string]any)
 		if node == nil {
@@ -369,8 +362,9 @@ func NormalizeEventDoc(doc map[string]any) {
 		if id == "" {
 			continue
 		}
-		node["name"] = id
-		node["id"] = EventDispatchID(fileID, id)
+		name := strings.TrimPrefix(id, "cap.dispatches.")
+		node["name"] = name
+		node["id"] = DispatchID(name)
 	}
 }
 

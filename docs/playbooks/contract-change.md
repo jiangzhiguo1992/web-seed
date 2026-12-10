@@ -68,12 +68,13 @@ make contract-impact id=<被修改的 ID>
 |---|---|
 | 接口 | `contracts/capabilities/protocols/http/<module>.yaml` |
 | 应用包含哪些接口 | `contracts/project.yaml` 的 `apps` 段 |
-| 定时任务 / 订阅 / 异步命令 | `contracts/capabilities/events/<module>.yaml` 的 `crons` / `topics[].subscribe` / `dispatches` |
+| 领域事件 | `contracts/capabilities/topics.yaml` 的 `topics[].subscribe` |
+| 定时任务 / 异步命令 | `contracts/capabilities/crons.yaml` / `contracts/capabilities/dispatches.yaml` |
 | 跨模块调用 | `contracts/capabilities/services/<module>.yaml` |
 | 表结构 / 表级物理事实 | `contracts/data/tables/<file>.yaml` + `contracts/data/storage.yaml` 的 `tables.<engine>.<id>` 普通条目（`table` / `description` / `retention`）；归档用 `archive_of` 条目（key 是归档表名，`archive_of` 后写 `description` + `promotable` 标明能否回迁，能回迁时必须写 `on_conflict`；不写 `table`） |
 | 查询 | `contracts/data/queries/<scope>.yaml` |
 | 枚举 | `contracts/data/enums/<module>.yaml` |
-| 实体 / 生命周期 / 事件 | `contracts/capabilities/{services,lifecycles,events}/**` |
+| 实体 / 生命周期 / 事件 | `contracts/capabilities/{services,lifecycles}/**` + `contracts/capabilities/{topics,crons,dispatches}.yaml` |
 | 路由 / 页面 / 跨页流程 / 规则 / 验收场景 | `contracts/features/**` |
 | 错误码 / 权限 / 配置 / 环境 | `contracts/platform/**` |
 

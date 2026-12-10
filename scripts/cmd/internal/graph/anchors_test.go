@@ -39,11 +39,11 @@ targets:
   glob: "*.yaml"
   id: "cap.lifecycles.<file>"
 `)
-	writeFixture(t, root, "contracts/_meta/cap.events.yaml", `id: meta.cap.events
+	writeFixture(t, root, "contracts/_meta/cap.topics.yaml", `id: meta.cap.topics
 targets:
-  dir: contracts/capabilities/events
-  glob: "*.yaml"
-  id: "cap.events.<file>"
+  dir: contracts/capabilities
+  glob: "topics.yaml"
+  id: "cap.topics"
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 owner_module: platform.registry.modules.x
@@ -56,7 +56,7 @@ services:
         lifecycles: [ cap.lifecycles.x.create ]
       - id: emit_created
         kind: events
-        events: [ cap.events.x.topics.created ]
+        events: [ cap.topics.created ]
   - id: activate
     steps:
       - id: transition
@@ -67,7 +67,7 @@ services:
           - cap.lifecycles.x.gates.from_pending
       - id: emit_activated
         kind: events
-        events: [ cap.events.x.topics.activated ]
+        events: [ cap.topics.activated ]
   - id: delete
     steps:
       - id: soft_delete
@@ -118,7 +118,7 @@ gates:
     values: [pending, active]
     implemented_by: []
 `)
-	writeFixture(t, root, "contracts/capabilities/events/x.yaml", `id: cap.events.x
+	writeFixture(t, root, "contracts/capabilities/topics.yaml", `id: cap.topics
 topics:
   - id: created
     summary: "x"
@@ -193,7 +193,7 @@ topics:
 			t.Fatalf("lifecycle missing %q:\n%s", want, lifecycle)
 		}
 	}
-	events, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/events/x.yaml"))
+	events, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/topics.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}

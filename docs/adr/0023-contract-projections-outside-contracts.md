@@ -24,7 +24,7 @@
 ## 决策
 
 1. `contracts/` 只保留源契约；删除 `contracts/generated/`。
-2. 删除 `async/manifest.yaml` 与 `features/flow-closure.yaml` 及其生成器；它们没有消费者。worker 落地时需要异步清单，再从 `cap.events` 重新生成。
+2. 删除 `async/manifest.yaml` 与 `features/flow-closure.yaml` 及其生成器；它们没有消费者。worker 落地时需要异步清单，再从 `cap.topics` / `cap.crons` / `cap.dispatches` 重新生成。
 3. `openapi` 与 `scenarios` 的投影器保留，且只有一份实现：`gen_openapi`、`gen_scenarios`。
 4. 投影物是构建产物，写入 gitignored 的 `build/contracts/`：
    - `build/contracts/openapi/<app>.yaml`
@@ -50,7 +50,7 @@ OpenAPI 工具（oapi-codegen、oasdiff、Swagger UI/Scalar）只认 OpenAPI 文
 
 ## 为什么不把 OpenAPI 内容搬到 platform/protocols
 
-`platform/protocol/http_conventions.yaml` 已经承载平台级 OpenAPI 规则与组件（envelope、pagination、headers、status codes、error_responses、ApiErrorResponse、RetryAfter、Bearer）。生成物里的其余 schema 全部来自 `cap.services.*.schemas`、`data.entities`、`data.enums`、`cap.events` payload。没有「只存在于 generated 的有用内容」；把它们搬进 `platform/protocols` 会把同一事实抄第二遍，才是真正的双源。
+`platform/protocol/http_conventions.yaml` 已经承载平台级 OpenAPI 规则与组件（envelope、pagination、headers、status codes、error_responses、ApiErrorResponse、RetryAfter、Bearer）。生成物里的其余 schema 全部来自 `cap.services.*.schemas`、`data.entities`、`data.enums`、`cap.topics` payload。没有「只存在于 generated 的有用内容」；把它们搬进 `platform/protocols` 会把同一事实抄第二遍，才是真正的双源。
 
 ## 后果
 

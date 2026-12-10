@@ -641,4 +641,4 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.events.attachment.crons.cleanup_stale_uploads
+      - cap.crons.cleanup_stale_uploads

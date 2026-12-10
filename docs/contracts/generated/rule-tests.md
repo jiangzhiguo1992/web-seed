@@ -18,11 +18,11 @@
 | meta.styles | style-role-usage | style-role-usage | 2 | 0 | 0 |
 | meta.styles | style-contrast | style-contrast | 2 | 0 | 0 |
 | meta.styles | style-a11y | style-a11y | 1 | 0 | 0 |
-| cap.events | event-structure | event-structure | 1 | 1 | 0 |
-| cap.events | event-file-shape | event-file-shape | 2 | 1 | 0 |
-| cap.events | async-service | async-service | 3 | 1 | 0 |
-| cap.events | async-structure | async-structure | 1 | 1 | 0 |
-| cap.events | event-cron-schedule | event-cron-schedule | 1 | 1 | 0 |
+| cap.crons | cron-structure | cron-structure | 2 | 2 | 0 |
+| cap.crons | cron-service | cron-service | 1 | 1 | 0 |
+| cap.crons | cron-schedule | cron-schedule | 1 | 1 | 0 |
+| cap.dispatches | dispatch-structure | dispatch-structure | 1 | 1 | 0 |
+| cap.dispatches | dispatch-service | dispatch-service | 1 | 1 | 0 |
 | cap.lifecycles | lifecycle-structure | lifecycle-structure | 1 | 1 | 0 |
 | cap.lifecycles | lifecycle-exhaustive | lifecycle-exhaustive | 2 | 1 | 0 |
 | cap.lifecycles | lifecycle-subject | lifecycle-subject | 2 | 1 | 0 |
@@ -86,6 +86,9 @@
 | cap.services | service-chain | service-chain, service-merge | 4 | 0 | 0 |
 | cap.services | service-merge | service-merge | 12 | 0 | 0 |
 | cap.services | service-transaction | service-transaction | 3 | 0 | 0 |
+| cap.topics | event-topic-structure | event-topic-structure | 1 | 1 | 0 |
+| cap.topics | topic-service | topic-service | 1 | 1 | 0 |
+| cap.topics | async-service | async-service | 1 | 1 | 0 |
 | data.entities | entity-base-file | entity-base-file | 1 | 1 | 0 |
 | data.entities | entity-base-shape | entity-base-shape | 1 | 0 | 0 |
 | data.entities | entity-base-only | entity-base-only | 0 | 1 | 0 |

@@ -205,9 +205,6 @@ func TestScaffoldPassesStructureCheck(t *testing.T) {
 		{"feature.pages", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderPage(s, "scaffold_note", "备注页面", "admin")
 		}},
-		{"cap.events", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
-			return contractspec.RenderEvents(s, "scaffold_note", "account", "备注事件")
-		}},
 		{"cap.protocols.http", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderHTTP(s, "scaffold_note", "account", "备注HTTP", "cap.services.account.services.get", "/scaffold_note", "get")
 		}},

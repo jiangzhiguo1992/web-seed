@@ -1,8 +1,7 @@
-# 账号领域异步任务。
+# 内部命令任务：service 投递、唯一消费者异步执行。
 
-id: cap.events.account
-summary: "账号领域异步命令"
-owner_module: platform.registry.modules.account
+id: cap.dispatches
+summary: "内部命令任务"
 schema_version: 1
 stability: draft
 do_not:

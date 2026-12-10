@@ -776,59 +776,60 @@ func loadServiceTypes(root string, customTypes map[string]contractspec.CustomVal
 	return out, nil
 }
 
-// loadEventPayloads 把 cap.events topics 的 payload 投影成 OpenAPI components。
-// 组件名：Event<File><TopicName>。
+// loadEventPayloads 把 cap.topics 的 payload 投影成 OpenAPI components。
+// 组件名：Event<TopicName>。
 func loadEventPayloads(root string, customTypes map[string]contractspec.CustomValueType, enums map[string][]any, known map[string]bool) (map[string]map[string]any, error) {
 	shared, err := contractspec.LoadSharedTypes(filepath.Join(root, "contracts/_meta"))
 	if err != nil {
 		return nil, err
 	}
 	kinds := shared.Schemas
-	dir := filepath.Join(root, "contracts/capabilities/events")
-	if _, err := os.Stat(dir); os.IsNotExist(err) {
+	// 只含部分契约的夹具/派生项目可能没有 topics 类型；没有模板就没有事件组件。
+	if _, err := os.Stat(filepath.Join(root, "contracts/_meta/cap.topics.yaml")); os.IsNotExist(err) {
 		return map[string]map[string]any{}, nil
 	}
-	files, err := globYAML(dir)
+	schema, _, err := contractspec.LoadSchemaByType(root, "cap.topics")
+	if err != nil {
+		return nil, err
+	}
+	path := filepath.Join(root, schema.Targets.Dir, schema.Targets.Glob)
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		return map[string]map[string]any{}, nil
+	}
+	doc, err := loadYAML(path)
 	if err != nil {
 		return nil, err
 	}
 	out := map[string]map[string]any{}
-	for _, file := range files {
-		doc, err := loadYAML(file)
+	for _, raw := range asList(doc["topics"]) {
+		topic := asMap(raw)
+		if topic == nil {
+			continue
+		}
+		name, _ := topic["id"].(string)
+		publish := asMap(topic["publish"])
+		payload := eventPayloadSchema(publish["payload"])
+		if name == "" || payload == nil {
+			continue
+		}
+		component := "Event" + pascal(name)
+		if _, exists := out[component]; exists {
+			return nil, fmt.Errorf("duplicate event component %s", component)
+		}
+		schema, err := renderSchemaNode(payload, customTypes, enums, known, kinds)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("event %s: %w", name, err)
 		}
-		stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
-		for _, raw := range asList(doc["topics"]) {
-			topic := asMap(raw)
-			if topic == nil {
-				continue
-			}
-			name, _ := topic["name"].(string)
-			publish := asMap(topic["publish"])
-			payload := eventPayloadSchema(publish["payload"])
-			if name == "" || payload == nil {
-				continue
-			}
-			component := "Event" + pascal(stem) + pascal(lastSegment(name))
-			if _, exists := out[component]; exists {
-				return nil, fmt.Errorf("duplicate event component %s", component)
-			}
-			schema, err := renderSchemaNode(payload, customTypes, enums, known, kinds)
-			if err != nil {
-				return nil, fmt.Errorf("event %s: %w", name, err)
-			}
-			if summary, _ := topic["summary"].(string); summary != "" {
-				schema["description"] = summary
-			}
-			out[component] = schema
+		if summary, _ := topic["summary"].(string); summary != "" {
+			schema["description"] = summary
 		}
+		out[component] = schema
 	}
 	return out, nil
 }
 
-// eventPayloadSchema 把 cap.events topic 的 payload 字段列表归一化为 object schema。
-// dispatch payload 仍是 _types.schemas.* 对象，原样返回。
+// eventPayloadSchema 把 topic payload 字段列表归一化为 object schema。
+// dispatch payload 是字段列表，不走 HTTP 组件投影。
 func eventPayloadSchema(raw any) map[string]any {
 	if node, ok := raw.(map[string]any); ok {
 		return node

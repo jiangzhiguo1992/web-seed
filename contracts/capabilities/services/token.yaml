@@ -147,7 +147,7 @@ services:
         output: [ ]
         errors: [ ]
         events:
-          - cap.events.token.topics.issued
+          - cap.topics.token_issued
         rules: [ ]
         goto: $end
     used_by:
@@ -564,7 +564,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.events.token.crons.expire_tokens
+      - cap.crons.expire_tokens
 
   - id: verify
     summary: "校验 access JWT 与令牌记录并返回账号"
@@ -659,10 +659,10 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.events.token.crons.purge_expired
+      - cap.crons.purge_expired
 
   - id: record_issued
-    summary: "消费 token.issued，记录签发审计"
+    summary: "消费 token_issued，记录签发审计"
     visibility: internal
     tx_mode: none
     params:
@@ -685,4 +685,4 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.events.token.topics.issued.subscribe.record_issued
+      - cap.topics.token_issued.subscribe.record_issued

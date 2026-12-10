@@ -135,7 +135,7 @@ type CustomTypesDoc struct {
 }
 
 // TableOnlyBasicsParams 是只允许出现在表列上的类型族参数。
-// 自定义类型、entity、query、service、event 都不得声明这些参数。
+// 自定义类型、entity、query、service、topic、dispatch 都不得声明这些参数。
 var TableOnlyBasicsParams = map[string]bool{
 	"auto_increment": true,
 }
@@ -344,7 +344,7 @@ func LoadSchemaByType(root, typ string) (*Schema, string, error) {
 // needsSharedTypes 标记依赖 `_meta/_types.yaml` 类型族的契约类型。
 func needsSharedTypes(typ string) bool {
 	switch typ {
-	case "data.tables", "data.entities", "data.queries", "cap.services", "cap.events":
+	case "data.tables", "data.entities", "data.queries", "cap.services", "cap.topics", "cap.crons", "cap.dispatches":
 		return true
 	}
 	return false
@@ -352,7 +352,7 @@ func needsSharedTypes(typ string) bool {
 
 func needsSharedSchemas(typ string) bool {
 	switch typ {
-	case "cap.services", "cap.events":
+	case "cap.services":
 		return true
 	}
 	return false

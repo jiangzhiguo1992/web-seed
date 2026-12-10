@@ -1,0 +1,82 @@
+# 内部命令任务：service 投递、唯一消费者异步执行。
+
+id: meta.cap.dispatches
+title: "内部命令任务"
+targets:
+  dir: "contracts/capabilities"
+  glob: "dispatches.yaml"
+  id: "cap.dispatches"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: cap.dispatches
+    description: "契约 ID"
+
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+
+  - name: dispatches
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    unique_key: id
+    description: "内部命令任务：service 投递、唯一消费者执行"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "任务名；全局唯一" }
+      - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
+      - name: payload
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        unique_key: id
+        description: "命令参数；字段必须与唯一消费者 service 的非 ctx 参数同名、required/nullable 一致且类型一致，不多不少"
+        item_fields:
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "载荷字段名" }
+          - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "载荷字段类型" }
+          - { name: required, type: _types.basics.boolean, required: true, description: "载荷字段是否必填" }
+          - { name: description, type: _types.basics.string, required: true, description: "载荷字段说明" }
+      - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "唯一消费者 service" }
+      - { name: emitted_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*$', description: "投递该命令的 service step；由 gen-graph 写入" }
+      - { name: delay, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "投递延迟" }
+      - { name: timeout, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "队列等待超时：入队后超过该时长未被消费则过期；不是执行超时" }
+      - name: retry
+        type: _types.structures.object
+        required: false
+        description: "重试与死信"
+        fields:
+          - { name: max_attempts, type: _types.basics.integer.32, required: true, min: 1, description: "最大尝试次数" }
+          - { name: backoff, type: _types.basics.string, required: true, enum: [ fixed, exponential ], description: "退避策略" }
+          - { name: dead_letter, type: _types.basics.boolean, required: true, description: "是否进入死信" }
+      - name: concurrency
+        type: _types.structures.object
+        required: false
+        description: "并发与分布式锁"
+        fields:
+          - { name: key, type: _types.basics.string, soft: true, required: true, description: "并发键模板" }
+          - { name: ttl, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "锁 TTL" }
+
+rules:
+  - { id: dispatch-structure, text: "payload 字段必须与唯一消费者 service 的非 ctx 参数同名、required 一致且类型一致，不多不少；emitted_by 必须指向存在的 cap.services.*.steps.*；同一 service 不得绑定多个 dispatch", implemented_by: [ dispatch-structure ] }
+  - { id: dispatch-service, text: "dispatch.service 必须存在", implemented_by: [ dispatch-service ] }

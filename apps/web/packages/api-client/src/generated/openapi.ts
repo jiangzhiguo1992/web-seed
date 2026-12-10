@@ -257,6 +257,13 @@ export interface OpenApiDictionaryPage {
   offset: number
 }
 
+export interface OpenApiEventTokenIssued {
+  account: OpenApiAccount
+  account_id: number
+  issued_at: number
+  token_id: number
+}
+
 export interface OpenApiImportResult {
   affected_rows: number
 }

@@ -83,9 +83,18 @@ type scanTarget struct {
 	id   string
 }
 
-// resolveTarget 从 contracts/_meta/*.yaml 读取类型 targets。
+// resolveTarget 从 contracts/_meta/*.yaml 读取按文件派生的类型 targets。
 // 生产路径必须严格：缺失/重复/解析失败/targets 不完整都直接报错，避免静默清空 used_by。
 func resolveTarget(root, typ string) (scanTarget, error) {
+	return resolveMetaTarget(root, typ, true)
+}
+
+// resolveSingletonTarget 读取单文件契约的 targets：id 固定，不包含 <file>。
+func resolveSingletonTarget(root, typ string) (scanTarget, error) {
+	return resolveMetaTarget(root, typ, false)
+}
+
+func resolveMetaTarget(root, typ string, requireFile bool) (scanTarget, error) {
 	files, err := filepath.Glob(filepath.Join(root, "contracts/_meta/*.yaml"))
 	if err != nil {
 		return scanTarget{}, err
@@ -117,8 +126,11 @@ func resolveTarget(root, typ string) (scanTarget, error) {
 		if head.Targets.Dir == "" || head.Targets.Glob == "" || head.Targets.ID == "" {
 			return scanTarget{}, fmt.Errorf("%s: targets.dir/glob/id must not be empty", file)
 		}
-		if !strings.Contains(head.Targets.ID, "<file>") {
+		if requireFile && !strings.Contains(head.Targets.ID, "<file>") {
 			return scanTarget{}, fmt.Errorf("%s: targets.id must contain <file>", file)
+		}
+		if !requireFile && (strings.Contains(head.Targets.ID, "<file>") || strings.Contains(head.Targets.Glob, "*")) {
+			return scanTarget{}, fmt.Errorf("%s: singleton targets must use a fixed file, got id=%q glob=%q", file, head.Targets.ID, head.Targets.Glob)
 		}
 		found = &scanTarget{dir: head.Targets.Dir, glob: head.Targets.Glob, id: head.Targets.ID}
 		foundPath = file

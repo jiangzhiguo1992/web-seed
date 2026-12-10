@@ -127,7 +127,7 @@ func TestProtocolScenarioRules(t *testing.T) {
 			"cap.services.x.services.get": {"feature.flows.x.rules.r1": true},
 		},
 		permissionSet: map[string]bool{"platform.security.permissions.x": true},
-		eventPayloads: map[string]map[string]eventField{"cap.events.x.topics.created": {}},
+		eventPayloads: map[string]map[string]eventField{"cap.topics.created": {}},
 	}
 	c.checkProtocolScenarioItem("where", "scenario.protocols.http.x.scenarios.bad", map[string]any{
 		"actor": map[string]any{"anonymous": false, "permissions": []any{"platform.security.permissions.missing"}},
@@ -147,7 +147,7 @@ func TestProtocolScenarioRules(t *testing.T) {
 					"removed":   map[string]any{},
 					"unchanged": "loose",
 				},
-				"events": []any{"cap.events.x.topics.missing"},
+				"events": []any{"cap.topics.missing"},
 			},
 		}},
 	}, map[string]bool{"platform.security.roles.admin": true})
@@ -226,7 +226,7 @@ func TestPageScenarioRules(t *testing.T) {
 		routePaths:      map[string]string{"feature.routes.admin.x": "/x/:id"},
 		pageRouteByPage: map[string]string{"feature.pages.x": "feature.routes.admin.x"},
 		permissionSet:   map[string]bool{"platform.security.permissions.x": true},
-		eventPayloads:   map[string]map[string]eventField{"cap.events.x.topics.created": {}},
+		eventPayloads:   map[string]map[string]eventField{"cap.topics.created": {}},
 	}
 	c.checkPageScenarioItem("where", map[string]any{
 		"flow":  "feature.flows.x",
@@ -255,7 +255,7 @@ func TestPageScenarioRules(t *testing.T) {
 					"removed":   map[string]any{},
 					"unchanged": "loose",
 				},
-				"events": []any{"cap.events.x.topics.missing"},
+				"events": []any{"cap.topics.missing"},
 			},
 		}},
 	}, map[string]bool{"platform.security.roles.admin": true})

@@ -1,8 +1,8 @@
-// anchors.go 从 service steps 反向生成 rules/lifecycles/events 的实现锚点。
+// anchors.go 从 service steps 反向生成 rules/lifecycles/topics/dispatches 的实现锚点。
 //
 // 生成物：feature.flows 的 operations[].implemented_by / steps[].rules[].implemented_by / rules[].used_by、
 // cap.services.services[].used_by、cap.lifecycles 的 create.services/destroy.services/transitions[].implemented_by、
-// cap.events 的 publish.emitted_by / dispatches[].emitted_by、platform.errors.errors[].used_by。
+// cap.topics 的 publish.emitted_by / cap.dispatches 的 emitted_by、platform.errors.errors[].used_by。
 // checker 负责结构，gen-graph 负责一致性。
 package graph
 
@@ -34,7 +34,7 @@ type lifecycleFileAction struct {
 	kind string // create / destroy / transition
 }
 
-// Anchors 保存 service step 对 rules / lifecycles / events 的反向索引。
+// Anchors 保存 service step 对 rules / lifecycles / topics / dispatches 的反向索引。
 type Anchors struct {
 	Rules          map[string][]string
 	LifecycleSteps map[string][]string
@@ -135,7 +135,7 @@ func errorFileModule(file string) string {
 	return stem
 }
 
-// computeAnchors 扫描 services 的 steps，并登记 rules/states/events 的文件归属。
+// computeAnchors 扫描 services 的 steps，并登记 rules/states/topics/dispatches 的文件归属。
 func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 	a := newAnchors()
 	model, err := loadStepClosure(root, serviceTarget)
@@ -236,33 +236,49 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			}
 		}
 	}
-	if eventTarget, err := resolveTarget(root, "cap.events"); err == nil {
-		for _, f := range glob(root, filepath.Join(eventTarget.dir, eventTarget.glob)) {
-			doc, err := loadYAML(f)
-			if err != nil {
-				return nil, err
-			}
-			contractid.NormalizeEventDoc(doc)
-			for _, raw := range asList(doc["topics"]) {
-				topic, _ := asMap(raw)
-				for _, rawSub := range asList(topic["subscribe"]) {
-					sub, _ := asMap(rawSub)
-					svc, _ := sub["service"].(string)
-					id, _ := sub["id"].(string)
-					if svc != "" && id != "" {
-						a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], id)
-					}
+	if topicTarget, err := resolveSingletonTarget(root, "cap.topics"); err == nil {
+		doc, err := loadYAML(filepath.Join(root, topicTarget.dir, topicTarget.glob))
+		if err != nil {
+			return nil, err
+		}
+		for _, raw := range asList(doc["topics"]) {
+			topic, _ := asMap(raw)
+			topicID, _ := topic["id"].(string)
+			for _, rawSub := range asList(topic["subscribe"]) {
+				sub, _ := asMap(rawSub)
+				svc, _ := sub["service"].(string)
+				if svc != "" && topicID != "" {
+					subID, _ := sub["id"].(string)
+					a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], contractid.TopicSubscribeID(topicID, subID))
 				}
 			}
-			for _, key := range []string{"crons", "dispatches"} {
-				for _, raw := range asList(doc[key]) {
-					item, _ := asMap(raw)
-					svc, _ := item["service"].(string)
-					id, _ := item["id"].(string)
-					if svc != "" && id != "" {
-						a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], id)
-					}
-				}
+		}
+	}
+	if cronTarget, err := resolveSingletonTarget(root, "cap.crons"); err == nil {
+		doc, err := loadYAML(filepath.Join(root, cronTarget.dir, cronTarget.glob))
+		if err != nil {
+			return nil, err
+		}
+		for _, raw := range asList(doc["crons"]) {
+			item, _ := asMap(raw)
+			svc, _ := item["service"].(string)
+			id, _ := item["id"].(string)
+			if svc != "" && id != "" {
+				a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], contractid.CronID(id))
+			}
+		}
+	}
+	if dispatchTarget, err := resolveSingletonTarget(root, "cap.dispatches"); err == nil {
+		doc, err := loadYAML(filepath.Join(root, dispatchTarget.dir, dispatchTarget.glob))
+		if err != nil {
+			return nil, err
+		}
+		for _, raw := range asList(doc["dispatches"]) {
+			item, _ := asMap(raw)
+			svc, _ := item["service"].(string)
+			id, _ := item["id"].(string)
+			if svc != "" && id != "" {
+				a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], contractid.DispatchID(id))
 			}
 		}
 	}
@@ -444,27 +460,31 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			}
 		}
 	}
-	eventTarget, err := resolveTarget(root, "cap.events")
-	if err == nil {
-		for _, f := range glob(root, filepath.Join(eventTarget.dir, eventTarget.glob)) {
-			doc, err := loadYAML(f)
-			if err != nil {
-				return nil, err
+	if topicTarget, err := resolveSingletonTarget(root, "cap.topics"); err == nil {
+		doc, err := loadYAML(filepath.Join(root, topicTarget.dir, topicTarget.glob))
+		if err != nil {
+			return nil, err
+		}
+		relFile := rel(root, filepath.Join(root, topicTarget.dir, topicTarget.glob))
+		for _, raw := range asList(doc["topics"]) {
+			item, _ := asMap(raw)
+			id, _ := item["id"].(string)
+			if id != "" {
+				a.EventFiles[relFile] = append(a.EventFiles[relFile], id)
 			}
-			relFile := rel(root, f)
-			for _, raw := range asList(doc["topics"]) {
-				item, _ := asMap(raw)
-				id, _ := item["id"].(string)
-				if id != "" {
-					a.EventFiles[relFile] = append(a.EventFiles[relFile], id)
-				}
-			}
-			for _, raw := range asList(doc["dispatches"]) {
-				item, _ := asMap(raw)
-				id, _ := item["id"].(string)
-				if id != "" {
-					a.DispatchFiles[relFile] = append(a.DispatchFiles[relFile], id)
-				}
+		}
+	}
+	if dispatchTarget, err := resolveSingletonTarget(root, "cap.dispatches"); err == nil {
+		doc, err := loadYAML(filepath.Join(root, dispatchTarget.dir, dispatchTarget.glob))
+		if err != nil {
+			return nil, err
+		}
+		relFile := rel(root, filepath.Join(root, dispatchTarget.dir, dispatchTarget.glob))
+		for _, raw := range asList(doc["dispatches"]) {
+			item, _ := asMap(raw)
+			id, _ := item["id"].(string)
+			if id != "" {
+				a.DispatchFiles[relFile] = append(a.DispatchFiles[relFile], id)
 			}
 		}
 	}
@@ -727,7 +747,7 @@ func syncErrorUsedBy(path, itemValue string, refs []i18nusage.Ref) (bool, error)
 	return false, fmt.Errorf("%s: item id=%s not found", path, itemValue)
 }
 
-// Write 把锚点写回 rules/states/events 文件。
+// Write 把锚点写回 rules/states/topics/dispatches 文件。
 func (a *Anchors) Write(root string) ([]string, error) {
 	var changed []string
 	for _, file := range sortedStringKeys(a.RuleFiles) {
@@ -815,9 +835,8 @@ func (a *Anchors) Write(root string) ([]string, error) {
 		}
 	}
 	for _, file := range sortedStringKeys(a.EventFiles) {
-		fileID := contractid.PrefixID("cap.events.", strings.TrimSuffix(filepath.Base(file), ".yaml"))
 		for _, id := range a.EventFiles[file] {
-			full := contractid.EventTopicID(fileID, id)
+			full := contractid.TopicID(id)
 			ok, err := syncItemNestedField(filepath.Join(root, file), "topics", "id", id, "publish", "emitted_by", a.Events[full])
 			if err != nil {
 				return changed, err
@@ -828,9 +847,8 @@ func (a *Anchors) Write(root string) ([]string, error) {
 		}
 	}
 	for _, file := range sortedStringKeys(a.DispatchFiles) {
-		fileID := contractid.PrefixID("cap.events.", strings.TrimSuffix(filepath.Base(file), ".yaml"))
 		for _, id := range a.DispatchFiles[file] {
-			full := contractid.EventDispatchID(fileID, id)
+			full := contractid.DispatchID(id)
 			ok, err := syncItemField(filepath.Join(root, file), "dispatches", "id", id, "emitted_by", a.Events[full])
 			if err != nil {
 				return changed, err
@@ -1045,7 +1063,6 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		fileID := contractid.PrefixID("cap.events.", strings.TrimSuffix(filepath.Base(file), ".yaml"))
 		for _, raw := range asList(doc["topics"]) {
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)
@@ -1057,7 +1074,7 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			if publish != nil {
 				got = stringList(publish["emitted_by"])
 			}
-			full := contractid.EventTopicID(fileID, id)
+			full := contractid.TopicID(id)
 			if !sameSet(got, a.Events[full]) {
 				drift = append(drift, fmt.Sprintf("%s: %s.publish.emitted_by must be %v, got %v", file, id, a.Events[full], got))
 			}
@@ -1068,7 +1085,6 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		fileID := contractid.PrefixID("cap.events.", strings.TrimSuffix(filepath.Base(file), ".yaml"))
 		for _, raw := range asList(doc["dispatches"]) {
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)
@@ -1076,7 +1092,7 @@ func (a *Anchors) Check(root string) ([]string, error) {
 				continue
 			}
 			got := stringList(item["emitted_by"])
-			full := contractid.EventDispatchID(fileID, id)
+			full := contractid.DispatchID(id)
 			if !sameSet(got, a.Events[full]) {
 				drift = append(drift, fmt.Sprintf("%s: %s.emitted_by must be %v, got %v", file, id, a.Events[full], got))
 			}

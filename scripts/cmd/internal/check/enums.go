@@ -221,8 +221,10 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 	}
 	for _, d := range docs {
 		switch {
-		case strings.HasPrefix(d.id, "cap.events."):
-			contractid.NormalizeEventDoc(d.doc)
+		case d.id == "cap.topics":
+			contractid.NormalizeTopicDoc(d.doc)
+		case d.id == "cap.dispatches":
+			contractid.NormalizeDispatchDoc(d.doc)
 		case strings.HasPrefix(d.id, "cap.protocols.http."):
 			contractid.NormalizeHTTPDoc(d.doc)
 		}
@@ -277,18 +279,20 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 					enumUsageFor(usages, enumID).lifecycles[d.id] = true
 				}
 			}
-		case strings.HasPrefix(d.id, "cap.events."):
-			for _, key := range []string{"topics", "crons", "dispatches"} {
-				for _, rawItem := range asList(d.doc[key]) {
-					item, _ := asMap(rawItem)
-					owner, _ := item["id"].(string)
-					if owner == "" {
-						continue
-					}
-					c.collectServiceEnumRefs(item, serviceSchemas, func(enumID string) {
-						add(enumID, owner)
-					})
+		case d.id == "cap.topics", d.id == "cap.dispatches":
+			key := "topics"
+			if d.id == "cap.dispatches" {
+				key = "dispatches"
+			}
+			for _, rawItem := range asList(d.doc[key]) {
+				item, _ := asMap(rawItem)
+				owner, _ := item["id"].(string)
+				if owner == "" {
+					continue
 				}
+				c.collectServiceEnumRefs(item, serviceSchemas, func(enumID string) {
+					add(enumID, owner)
+				})
 			}
 		case strings.HasPrefix(d.id, "cap.protocols.http."):
 			c.collectHTTPEnumRefs(d.doc, d.id, serviceSchemas, add)

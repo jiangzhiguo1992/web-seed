@@ -162,7 +162,7 @@ fields:
   - {name: persistence, type: _types.basics.any, description: "persistence"}
   - {name: services, type: _types.basics.any, description: "services"}
 `)
-	for _, typ := range []string{"feature.flows", "cap.lifecycles", "cap.events", "cap.protocols.http"} {
+	for _, typ := range []string{"feature.flows", "cap.lifecycles", "cap.protocols.http"} {
 		writeCapFile(t, root, "contracts/_meta/"+typ+".yaml", "id: meta."+typ+`
 targets:
   dir: contracts/features/unused
@@ -171,6 +171,9 @@ targets:
 fields:
   - {name: id, type: _types.basics.string, description: "id"}
 `)
+	}
+	for _, typ := range []string{"cap.topics", "cap.crons", "cap.dispatches"} {
+		copyMeta(t, root, typ)
 	}
 	writeCapFile(t, root, "contracts/capabilities/services/a.yaml", `id: cap.services.a
 summary: "a"
@@ -1463,7 +1466,7 @@ func TestLifecycleRequiresCycle(t *testing.T) {
 
 func TestLifecycleDimensionConflict(t *testing.T) {
 	root := t.TempDir()
-	for _, typ := range []string{"cap.services", "feature.flows", "cap.lifecycles", "cap.events", "cap.protocols.http"} {
+	for _, typ := range []string{"cap.services", "feature.flows", "cap.lifecycles", "cap.topics", "cap.crons", "cap.dispatches", "cap.protocols.http"} {
 		copyMeta(t, root, typ)
 	}
 	body := func(id, summary string) string {
@@ -1518,13 +1521,12 @@ func TestLifecycleEnumCoverage(t *testing.T) {
 	}
 }
 
-func TestCheckEventPayloadRef(t *testing.T) {
+func TestCheckTopicPayloadRef(t *testing.T) {
 	root := t.TempDir()
-	schema := copyMeta(t, root, "cap.events")
-	rel := "contracts/capabilities/events/x.yaml"
-	valid := `id: cap.events.x
+	schema := copyMeta(t, root, "cap.topics")
+	rel := "contracts/capabilities/topics.yaml"
+	valid := `id: cap.topics
 summary: "x"
-owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1547,26 +1549,25 @@ topics:
 		entities:       map[string]*entityInfo{"data.entities.account": {}},
 		methodTypeDefs: map[string]map[string]any{"AuthResult": {}},
 	}
-	c.checkEventsDoc(schema, map[string]serviceMeta{"cap.services.x.services.create": {module: "platform.registry.modules.x"}}, map[string]bool{"cap.services.x.services.create.steps.emit": true})
+	c.checkTopicsDoc(schema, map[string]serviceMeta{"cap.services.x.services.create": {}}, map[string]bool{"cap.services.x.services.create.steps.emit": true})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid ref reported: %v", c.errs)
 	}
 
 	writeCapFile(t, root, rel, strings.Replace(valid, "data.entities.account", "data.entities.missing", 1))
 	c.errs = nil
-	c.checkEventsDoc(schema, map[string]serviceMeta{"cap.services.x.services.create": {module: "platform.registry.modules.x"}}, map[string]bool{"cap.services.x.services.create.steps.emit": true})
+	c.checkTopicsDoc(schema, map[string]serviceMeta{"cap.services.x.services.create": {}}, map[string]bool{"cap.services.x.services.create.steps.emit": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[service-ref]") {
 		t.Fatalf("unknown ref not reported: %v", c.errs)
 	}
 }
 
-func TestCheckEventsDoc(t *testing.T) {
+func TestCheckTopicsDoc(t *testing.T) {
 	root := t.TempDir()
-	schema := copyMeta(t, root, "cap.events")
-	rel := "contracts/capabilities/events/x.yaml"
-	valid := `id: cap.events.x
+	schema := copyMeta(t, root, "cap.topics")
+	rel := "contracts/capabilities/topics.yaml"
+	valid := `id: cap.topics
 summary: "x"
-owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1586,52 +1587,47 @@ topics:
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
-		"cap.services.x.services.emit": {module: "platform.registry.modules.x"},
-		"cap.services.x.services.get":  {module: "platform.registry.modules.x"},
+		"cap.services.x.services.emit": {},
+		"cap.services.x.services.get":  {},
 	}
 	serviceIDs := map[string]bool{"cap.services.x.services.emit.steps.emit": true}
 	c := &Checker{root: root}
-	asyncServices := c.checkEventsDoc(schema, services, serviceIDs)
+	asyncServices := c.checkTopicsDoc(schema, services, serviceIDs)
 	if len(c.errs) != 0 {
-		t.Fatalf("valid events reported: %v", c.errs)
+		t.Fatalf("valid topics reported: %v", c.errs)
 	}
 	if !asyncServices["cap.services.x.services.get"] {
 		t.Fatalf("subscribe service not collected: %v", asyncServices)
 	}
 
-	writeCapFile(t, root, rel, strings.Replace(valid, "cap.services.x.services.get", "cap.services.y.services.get", 1))
+	writeCapFile(t, root, rel, strings.Replace(valid, "service: cap.services.x.services.get", "service: cap.services.y.services.get", 1))
 	c.errs = nil
-	yServices := map[string]serviceMeta{
-		"cap.services.x.services.emit": {module: "platform.registry.modules.x"},
-		"cap.services.y.services.get":  {module: "y"},
-	}
-	c.checkEventsDoc(schema, yServices, serviceIDs)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[async-service]") {
-		t.Fatalf("cross-module service not reported: %v", c.errs)
+	c.checkTopicsDoc(schema, services, serviceIDs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[topic-service]") {
+		t.Fatalf("unknown subscribe service not reported: %v", c.errs)
 	}
 
 	writeCapFile(t, root, rel, strings.Replace(valid, "emitted_by: [cap.services.x.services.emit.steps.emit]", "emitted_by: [cap.services.x.services.missing.steps.emit]", 1))
 	c.errs = nil
-	c.checkEventsDoc(schema, services, serviceIDs)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[event-structure]") {
+	c.checkTopicsDoc(schema, services, serviceIDs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[event-topic-structure]") {
 		t.Fatalf("unknown emitter not reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, rel, strings.Replace(valid, "service: cap.services.x.services.get", "service: cap.services.x.services.missing", 1))
+	writeCapFile(t, root, rel, strings.Replace(valid, "        service: cap.services.x.services.get", "        service: cap.services.x.services.get\n      - id: consume_again\n        summary: \"x\"\n        service: cap.services.x.services.get", 1))
 	c.errs = nil
-	c.checkEventsDoc(schema, services, serviceIDs)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[async-service]") {
-		t.Fatalf("unknown subscribe service not reported: %v", c.errs)
+	c.checkTopicsDoc(schema, services, serviceIDs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "duplicate topic created binding for service cap.services.x.services.get") {
+		t.Fatalf("duplicate subscribe binding not reported: %v", c.errs)
 	}
 }
 
-func TestCheckEventSubscribePayload(t *testing.T) {
+func TestCheckTopicSubscribePayload(t *testing.T) {
 	root := t.TempDir()
-	schema := copyMeta(t, root, "cap.events")
-	rel := "contracts/capabilities/events/x.yaml"
-	valid := `id: cap.events.x
+	schema := copyMeta(t, root, "cap.topics")
+	rel := "contracts/capabilities/topics.yaml"
+	valid := `id: cap.topics
 summary: "x"
-owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1654,44 +1650,43 @@ topics:
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
-		"cap.services.x.services.emit": {module: "platform.registry.modules.x"},
+		"cap.services.x.services.emit": {},
 		"cap.services.x.services.get": {
-			module: "platform.registry.modules.x", params: map[string]bool{"ctx": true, "id": true},
+			params:         map[string]bool{"ctx": true, "id": true},
 			requiredParams: map[string]bool{"id": true},
 			paramDecls:     map[string]string{"id": "_types.basics.integer"},
 		},
 		"cap.services.x.services.get2": {
-			module: "platform.registry.modules.x", params: map[string]bool{"ctx": true, "id": true},
+			params:         map[string]bool{"ctx": true, "id": true},
 			requiredParams: map[string]bool{"id": true},
 			paramDecls:     map[string]string{"id": "_types.basics.integer"},
 		},
 	}
 	serviceIDs := map[string]bool{"cap.services.x.services.emit.steps.emit": true}
 	c := &Checker{root: root}
-	c.checkEventsDoc(schema, services, serviceIDs)
+	c.checkTopicsDoc(schema, services, serviceIDs)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid subscribe payload reported: %v", c.errs)
 	}
 
 	services["cap.services.x.services.get"] = serviceMeta{
-		module: "platform.registry.modules.x", params: map[string]bool{"ctx": true, "missing": true},
+		params:         map[string]bool{"ctx": true, "missing": true},
 		requiredParams: map[string]bool{"missing": true},
 		paramDecls:     map[string]string{"missing": "_types.basics.string"},
 	}
 	c.errs = nil
-	c.checkEventsDoc(schema, services, serviceIDs)
+	c.checkTopicsDoc(schema, services, serviceIDs)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "consumer param missing has no payload field") {
 		t.Fatalf("subscribe param without payload field not reported: %v", c.errs)
 	}
 }
 
-func TestCheckEventSubscribeEntityPayload(t *testing.T) {
+func TestCheckTopicSubscribeEntityPayload(t *testing.T) {
 	root := t.TempDir()
-	schema := copyMeta(t, root, "cap.events")
-	rel := "contracts/capabilities/events/x.yaml"
-	writeCapFile(t, root, rel, `id: cap.events.x
+	schema := copyMeta(t, root, "cap.topics")
+	rel := "contracts/capabilities/topics.yaml"
+	writeCapFile(t, root, rel, `id: cap.topics
 summary: "x"
-owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1709,27 +1704,26 @@ topics:
         service: cap.services.x.services.get
 `)
 	services := map[string]serviceMeta{
-		"cap.services.x.services.emit": {module: "platform.registry.modules.x"},
+		"cap.services.x.services.emit": {},
 		"cap.services.x.services.get": {
-			module: "platform.registry.modules.x", params: map[string]bool{"ctx": true, "account": true},
+			params:         map[string]bool{"ctx": true, "account": true},
 			requiredParams: map[string]bool{"account": true},
 			paramDecls:     map[string]string{"account": "data.entities.account"},
 		},
 	}
 	c := &Checker{root: root, entities: map[string]*entityInfo{"data.entities.account": {}}}
-	c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.emit.steps.emit": true})
+	c.checkTopicsDoc(schema, services, map[string]bool{"cap.services.x.services.emit.steps.emit": true})
 	if len(c.errs) != 0 {
 		t.Fatalf("entity payload subscribe must not be statically field-matched: %v", c.errs)
 	}
 }
 
-func TestCheckEventsDispatch(t *testing.T) {
+func TestCheckDispatchesDoc(t *testing.T) {
 	root := t.TempDir()
-	schema := copyMeta(t, root, "cap.events")
-	rel := "contracts/capabilities/events/x.yaml"
-	valid := `id: cap.events.x
+	schema := copyMeta(t, root, "cap.dispatches")
+	rel := "contracts/capabilities/dispatches.yaml"
+	valid := `id: cap.dispatches
 summary: "x"
-owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1745,33 +1739,34 @@ dispatches:
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
 		"cap.services.x.services.send": {
-			module: "platform.registry.modules.x", params: map[string]bool{"ctx": true, "order_id": true},
+			params:         map[string]bool{"ctx": true, "order_id": true},
 			requiredParams: map[string]bool{"order_id": true},
 			paramDecls:     map[string]string{"order_id": "_types.basics.integer"},
 		},
-		"cap.services.x.services.issue": {module: "platform.registry.modules.x"},
+		"cap.services.x.services.issue": {},
 	}
 	c := &Checker{root: root}
-	async := c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true})
+	async := c.checkDispatchesDoc(schema, services, map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid dispatch reported: %v", c.errs)
 	}
 
 	c.errs = nil
 	writeCapFile(t, root, rel, strings.Replace(valid, "id: order_id", "id: missing", 1))
-	c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true})
+	c.checkDispatchesDoc(schema, services, map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "has no consumer param") {
 		t.Fatalf("unknown payload field not reported: %v", c.errs)
 	}
+	mustContainRule(t, c.errs, "dispatch-structure")
 
 	c.errs = nil
 	services["cap.services.x.services.send"] = serviceMeta{
-		module: "platform.registry.modules.x", params: map[string]bool{"ctx": true, "order_id": true, "extra": true},
+		params:         map[string]bool{"ctx": true, "order_id": true, "extra": true},
 		requiredParams: map[string]bool{"order_id": true, "extra": true},
 		paramDecls:     map[string]string{"order_id": "_types.basics.integer", "extra": "_types.basics.string"},
 	}
 	writeCapFile(t, root, rel, valid)
-	c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true})
+	c.checkDispatchesDoc(schema, services, map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "consumer param extra has no payload field") {
 		t.Fatalf("extra consumer param not reported: %v", c.errs)
 	}
@@ -1781,26 +1776,26 @@ dispatches:
 
 	c.errs = nil
 	writeCapFile(t, root, rel, strings.Replace(valid, "emitted_by: [ cap.services.x.services.issue.steps.emit ]", "emitted_by: [ ]", 1))
-	async = c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true})
+	c.checkDispatchesDoc(schema, services, map[string]bool{"cap.services.x.services.send.steps.emit": true, "cap.services.x.services.issue.steps.emit": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.generated-range]") {
 		t.Fatalf("empty dispatch emitted_by not reported: %v", c.errs)
 	}
 
 	writeCapFile(t, root, rel, strings.Replace(valid, "cap.services.x.services.send", "cap.services.y.services.send", 1))
 	c.errs = nil
-	c.checkEventsDoc(schema, map[string]serviceMeta{"cap.services.y.services.send": {module: "y"}}, map[string]bool{})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[async-service]") {
-		t.Fatalf("cross-module dispatch service not reported: %v", c.errs)
+	c.checkDispatchesDoc(schema, map[string]serviceMeta{}, map[string]bool{})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[dispatch-service]") {
+		t.Fatalf("unknown dispatch service not reported: %v", c.errs)
 	}
 }
 
 func TestCheckStepEventsAcceptsDispatch(t *testing.T) {
 	c := &Checker{eventPayloads: map[string]map[string]eventField{
-		"cap.events.x.topics.send": {"order_id": {typ: "_types.basics.integer", required: true}},
+		"cap.dispatches.send": {"order_id": {typ: "_types.basics.integer", required: true}},
 	}}
-	step := map[string]any{"events": []any{"cap.events.x.topics.send"}}
+	step := map[string]any{"events": []any{"cap.dispatches.send"}}
 	input := map[string]any{"order_id": "params.order_id"}
-	c.checkStepEvents(step, input, "x.yaml", "emit", map[string]bool{"cap.events.x.topics.send": true}, stepTypeContext{})
+	c.checkStepEvents(step, input, "x.yaml", "emit", map[string]bool{"cap.dispatches.send": true}, stepTypeContext{})
 	if len(c.errs) != 0 {
 		t.Fatalf("dispatch ref rejected: %v", c.errs)
 	}
@@ -1812,13 +1807,12 @@ func TestCheckStepEventsAcceptsDispatch(t *testing.T) {
 	}
 }
 
-func TestCheckEventsFileShape(t *testing.T) {
+func TestCheckTopicsShape(t *testing.T) {
 	root := t.TempDir()
-	schema := copyMeta(t, root, "cap.events")
-	rel := "contracts/capabilities/events/x.yaml"
-	valid := `id: cap.events.x
+	schema := copyMeta(t, root, "cap.topics")
+	rel := "contracts/capabilities/topics.yaml"
+	valid := `id: cap.topics
 summary: "x"
-owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1836,83 +1830,76 @@ topics:
         service: cap.services.x.services.get
 `
 	writeCapFile(t, root, rel, valid)
-	services := map[string]serviceMeta{"cap.services.x.services.get": {module: "platform.registry.modules.x"}}
+	services := map[string]serviceMeta{"cap.services.x.services.get": {}}
 	serviceIDs := map[string]bool{"cap.services.x.services.get.steps.emit": true}
 	c := &Checker{root: root}
-	c.checkEventsDoc(schema, services, serviceIDs)
+	c.checkTopicsDoc(schema, services, serviceIDs)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid file reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, rel, `id: cap.events.x
+	writeCapFile(t, root, rel, `id: cap.topics
 summary: "x"
-owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
+topics: []
 `)
 	c.errs = nil
-	c.checkEventsDoc(schema, services, serviceIDs)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[event-file-shape]") {
-		t.Fatalf("empty topics/crons/dispatches not reported: %v", c.errs)
+	c.checkTopicsDoc(schema, services, serviceIDs)
+	if len(c.errs) != 0 {
+		t.Fatalf("empty topics must be allowed: %v", c.errs)
 	}
 
-	writeCapFile(t, root, rel, `id: cap.events.x
-summary: "x"
-owner_module: platform.registry.modules.x
-schema_version: 1
-stability: draft
-do_not: []
-topics:
-  - id: created
+	writeCapFile(t, root, rel, valid+`  - id: created
     summary: "x"
     idempotent: false
     publish:
       payload:
         - { id: value, type: _types.basics.integer, required: true, description: "value" }
       emitted_by: [cap.services.x.services.get.steps.emit]
-crons:
-  - id: created
-    summary: "x"
-    service: cap.services.x.services.get
-    schedule: "0 3 * * *"
-    overlap: forbid
+    subscribe:
+      - id: consume
+        summary: "x"
+        service: cap.services.x.services.get
 `)
 	c.errs = nil
-	c.checkEventsDoc(schema, services, serviceIDs)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[event-file-shape]") {
-		t.Fatalf("topic/cron id collision not reported: %v", c.errs)
+	c.checkTopicsDoc(schema, services, serviceIDs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.unique]") {
+		t.Fatalf("duplicate topic id not reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, rel, `id: cap.events.x
-summary: "x"
-owner_module: platform.registry.modules.x
-schema_version: 1
-stability: draft
-do_not: []
-topics:
-  - id: created
-    summary: "x"
-    idempotent: false
-    publish:
-      payload:
-        - { id: value, type: _types.basics.integer, required: true, description: "value" }
-      emitted_by: []
-`)
+	writeCapFile(t, root, rel, strings.Replace(valid, "emitted_by: [cap.services.x.services.get.steps.emit]", "emitted_by: []", 1))
 	c.errs = nil
-	c.checkEventsDoc(schema, services, serviceIDs)
+	c.checkTopicsDoc(schema, services, serviceIDs)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.generated-range]") {
 		t.Fatalf("empty topic emitted_by not reported: %v", c.errs)
 	}
+
+	writeCapFile(t, root, rel, strings.Replace(valid, `        service: cap.services.x.services.get`, `        service: cap.services.x.services.get
+      - id: consume
+        summary: "x"
+        service: cap.services.x.services.get`, 1))
+	c.errs = nil
+	c.checkTopicsDoc(schema, services, serviceIDs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.unique]") {
+		t.Fatalf("duplicate subscribe id not reported: %v", c.errs)
+	}
+
+	writeCapFile(t, root, rel, strings.Replace(valid, `summary: "x"`, "summary: \"x\"\nowner_module: platform.registry.modules.x", 1))
+	c.errs = nil
+	c.checkTopicsDoc(schema, services, serviceIDs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.unknown-field]") {
+		t.Fatalf("owner_module must be rejected: %v", c.errs)
+	}
 }
 
-func TestCheckEventsCronSchedule(t *testing.T) {
+func TestCheckCronsDoc(t *testing.T) {
 	root := t.TempDir()
-	schema := copyMeta(t, root, "cap.events")
-	rel := "contracts/capabilities/events/x.yaml"
-	valid := `id: cap.events.x
+	schema := copyMeta(t, root, "cap.crons")
+	rel := "contracts/capabilities/crons.yaml"
+	valid := `id: cap.crons
 summary: "x"
-owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -1924,9 +1911,9 @@ crons:
     overlap: forbid
 `
 	writeCapFile(t, root, rel, valid)
-	services := map[string]serviceMeta{"cap.services.x.services.get": {module: "platform.registry.modules.x"}}
+	services := map[string]serviceMeta{"cap.services.x.services.get": {}}
 	c := &Checker{root: root}
-	c.checkEventsDoc(schema, services, map[string]bool{})
+	c.checkCronsDoc(schema, services)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid cron reported: %v", c.errs)
 	}
@@ -1934,10 +1921,29 @@ crons:
 	for _, bad := range []string{"0 * * *", "60 * * * *", "0 24 * * *", "0 0 0 * *", "0 0 * 13 *", "0 0 * * 8", "*/0 * * * *"} {
 		writeCapFile(t, root, rel, strings.Replace(valid, `"*/15 0-6 1,15 * 1-5"`, `"`+bad+`"`, 1))
 		c.errs = nil
-		c.checkEventsDoc(schema, services, map[string]bool{})
-		if !strings.Contains(strings.Join(c.errs, "\n"), "[event-cron-schedule]") {
+		c.checkCronsDoc(schema, services)
+		if !strings.Contains(strings.Join(c.errs, "\n"), "[cron-schedule]") {
 			t.Fatalf("bad cron %q not reported: %v", bad, c.errs)
 		}
+	}
+
+	writeCapFile(t, root, rel, strings.Replace(valid, "cap.services.x.services.get", "cap.services.x.services.missing", 1))
+	c.errs = nil
+	c.checkCronsDoc(schema, services)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[cron-service]") {
+		t.Fatalf("unknown cron service not reported: %v", c.errs)
+	}
+
+	writeCapFile(t, root, rel, valid+`  - id: cleanup_again
+    summary: "x"
+    service: cap.services.x.services.get
+    schedule: "0 * * * *"
+    overlap: forbid
+`)
+	c.errs = nil
+	c.checkCronsDoc(schema, services)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[cron-structure]") {
+		t.Fatalf("duplicate cron service not reported: %v", c.errs)
 	}
 }
 
@@ -1967,7 +1973,7 @@ shared:
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.job": {visibility: "public", paramTypes: map[string]bool{}},
 	}, map[string]bool{}, map[string]bool{"cap.services.x.services.job": true})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "used by a cap.events job") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[async-service]") {
 		t.Fatalf("job service http binding not reported: %v", c.errs)
 	}
 }
@@ -3691,16 +3697,16 @@ func TestServiceUsedByUnion(t *testing.T) {
 	c := &Checker{
 		serviceUsedBy: map[string]map[string]bool{
 			"cap.services.a.services.svc": {
-				"cap.protocols.http.x.get":            true,
-				"cap.events.x.topics.created.consume": true,
-				"cap.services.b.services.call":        true,
+				"cap.protocols.http.x.get":             true,
+				"cap.topics.created.subscribe.consume": true,
+				"cap.services.b.services.call":         true,
 			},
 		},
 		serviceUsedByDeclared: map[string]map[string]bool{
 			"cap.services.a.services.svc": {
-				"cap.protocols.http.x.get":            true,
-				"cap.events.x.topics.created.consume": true,
-				"cap.services.b.services.call":        true,
+				"cap.protocols.http.x.get":             true,
+				"cap.topics.created.subscribe.consume": true,
+				"cap.services.b.services.call":         true,
 			},
 		},
 	}

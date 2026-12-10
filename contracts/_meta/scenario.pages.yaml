@@ -141,7 +141,7 @@ fields:
                     required: false
                     description: "表 ID → 非确定 secret 列；runner 在 diff 前剔除这些列，expected 行不得再写它们"
                   - { name: unchanged, type: _types.basics.string, required: true, enum: [ strict ], description: "全库未声明变化必须为零" }
-              - { name: events, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^cap\.events\.[a-z][a-z0-9_]*\.(topics|dispatches)\.[a-z][a-z0-9_]*$', description: "本步骤期望发出的领域事件" }
+              - { name: events, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^(cap\.topics\.[a-z][a-z0-9_]*|cap\.dispatches\.[a-z][a-z0-9_]*)$', description: "本步骤期望发出的领域事件" }
 
 rules:
   - { id: page-scenario-structure, text: "id 必须由 targets 派生；场景 name 在文件内唯一；steps 非空且 step id 唯一；每个 step 必须有 dimension/operation/page/action/then 且 then.db.unchanged: strict；动作有 operations 步骤时 protocols 由 page-scenario-protocols 约束", implemented_by: [ page-scenario-structure ] }

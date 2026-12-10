@@ -231,7 +231,7 @@ scenarios:
             removed: { }
             unchanged: strict
           events:
-            - cap.events.account.dispatches.notify_deleted
+            - cap.dispatches.notify_deleted
 
   - id: delete_via_dialog
     summary: "详情页打开确认弹窗后软删账号"
@@ -285,7 +285,7 @@ scenarios:
             removed: { }
             unchanged: strict
           events:
-            - cap.events.account.dispatches.notify_deleted
+            - cap.dispatches.notify_deleted
 
   - id: list_activate_success
     summary: "列表行动作激活账号"
@@ -377,4 +377,4 @@ scenarios:
             removed: { }
             unchanged: strict
           events:
-            - cap.events.account.dispatches.notify_deleted
+            - cap.dispatches.notify_deleted

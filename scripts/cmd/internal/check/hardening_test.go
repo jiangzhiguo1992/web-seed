@@ -107,7 +107,7 @@ func TestEventPayloadListTypeMatchesConsumer(t *testing.T) {
 		requiredParams: map[string]bool{"items": true},
 		paramDecls:     map[string]string{"items": "_types.structures.list<data.entities.x>"},
 	}
-	c.checkPayloadConsumer("f", "d", fields, "cap.services.x.services.s", map[string]serviceMeta{"cap.services.x.services.s": meta}, true)
+	c.checkPayloadConsumer("dispatch-structure", "f", "d", fields, "cap.services.x.services.s", map[string]serviceMeta{"cap.services.x.services.s": meta}, true)
 	if len(c.errs) != 0 {
 		t.Fatalf("equivalent list types reported: %v", c.errs)
 	}

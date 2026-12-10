@@ -1,0 +1,27 @@
+# 领域事件主题：已发生的事实，异步广播给内部消费者。
+
+id: cap.topics
+summary: "领域事件主题"
+schema_version: 1
+stability: draft
+do_not:
+  - "payload 不得包含密码、令牌、邮箱、手机号原文"
+
+topics:
+  - id: token_issued
+    summary: "令牌签发"
+    idempotent: true
+    publish:
+      payload:
+        - { id: token_id, type: _types.customs.id, required: true, description: "令牌 ID" }
+        - { id: account_id, type: _types.customs.id, required: true, description: "账号 ID" }
+        - { id: account, type: data.entities.account, required: true, description: "账号实体" }
+        - { id: issued_at, type: _types.basics.timestamp.long, required: true, description: "签发时间" }
+      emitted_by:
+        - cap.services.token.services.issue.steps.emit_issued
+    subscribe:
+      - id: record_issued
+        summary: "消费 token_issued，记录签发审计"
+        service: cap.services.token.services.record_issued
+        retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
+        concurrency: { key: token_record_issued, ttl: 1m }

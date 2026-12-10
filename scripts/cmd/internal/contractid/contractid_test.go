@@ -11,10 +11,10 @@ func TestStrictIDs(t *testing.T) {
 		QueryItemID("data.queries.account", "get_account"):                  "data.queries.account.queries.get_account",
 		ServiceID("cap.services.account", "get"):                            "cap.services.account.services.get",
 		ServiceStepID("cap.services.account", "get", "get_account"):         "cap.services.account.services.get.steps.get_account",
-		EventTopicID("cap.events.account", "created"):                       "cap.events.account.topics.created",
-		EventSubscribeID("cap.events.account", "created", "consume"):        "cap.events.account.topics.created.subscribe.consume",
-		EventCronID("cap.events.token", "expire_tokens"):                    "cap.events.token.crons.expire_tokens",
-		EventDispatchID("cap.events.account", "notify_deleted"):             "cap.events.account.dispatches.notify_deleted",
+		TopicID("token_issued"):                                             "cap.topics.token_issued",
+		TopicSubscribeID("token_issued", "record_issued"):                   "cap.topics.token_issued.subscribe.record_issued",
+		CronID("expire_tokens"):                                             "cap.crons.expire_tokens",
+		DispatchID("notify_deleted"):                                        "cap.dispatches.notify_deleted",
 		HTTPOperationID("cap.protocols.http.account", "/admin/{id}", "get"): "cap.protocols.http.account.paths./admin/{id}.get",
 		FlowRuleID("account", "number_format"):                              "feature.flows.account.rules.number_format",
 		FlowOperationID("account", "create"):                                "feature.flows.account.operations.create",
@@ -50,9 +50,9 @@ func TestPathID(t *testing.T) {
 	}
 }
 
-func TestNormalizeEventDocQualifiesID(t *testing.T) {
-	doc := map[string]any{
-		"id": "cap.events.account",
+func TestNormalizeAsyncDocsQualifyID(t *testing.T) {
+	topics := map[string]any{
+		"id": "cap.topics",
 		"topics": []any{
 			map[string]any{
 				"id": "created",
@@ -62,14 +62,20 @@ func TestNormalizeEventDocQualifiesID(t *testing.T) {
 			},
 		},
 	}
-	NormalizeEventDoc(doc)
-	topic := doc["topics"].([]any)[0].(map[string]any)
-	if got := topic["id"]; got != "cap.events.account.topics.created" {
+	NormalizeTopicDoc(topics)
+	topic := topics["topics"].([]any)[0].(map[string]any)
+	if got := topic["id"]; got != "cap.topics.created" {
 		t.Fatalf("topic id = %v", got)
 	}
 	sub := topic["subscribe"].([]any)[0].(map[string]any)
-	if got := sub["id"]; got != "cap.events.account.topics.created.subscribe.consume" {
+	if got := sub["id"]; got != "cap.topics.created.subscribe.consume" {
 		t.Fatalf("subscribe id = %v", got)
+	}
+
+	dispatches := map[string]any{"dispatches": []any{map[string]any{"id": "notify"}}}
+	NormalizeDispatchDoc(dispatches)
+	if got := dispatches["dispatches"].([]any)[0].(map[string]any)["id"]; got != "cap.dispatches.notify" {
+		t.Fatalf("dispatch id = %v", got)
 	}
 }
 

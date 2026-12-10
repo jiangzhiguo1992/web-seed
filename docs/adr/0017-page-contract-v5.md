@@ -169,7 +169,7 @@ fields:
 
 ### 4. `topics`
 
-`topics` 是**前端页面内事件**，不要与 `cap.events`（后端领域事件、异步、跨进程）混用。
+`topics` 是**前端页面内事件**，不要与 `cap.topics`（后端领域事件、异步、跨进程）混用。
 
 ```yaml
 topics:
@@ -187,7 +187,7 @@ topics:
 - publisher step 的 `input` 必须覆盖 `payload` 的 required 字段，required 载荷必须写 `required: true`，且每项必须声明 `type`，类型同族兼容。
 - `subscribe` 只能引用本页动作；订阅动作不要求 widget trigger，也不能同时被 trigger 或 `on_init` 绑定。
 - 跨页订阅必须存在宿主↔dialog/drawer 的 `open_page` 关系，checker 双向校验，禁止全局广播；`page.refs` 会记录 `kind: topic` 的入边/出边。
-- 不把 `topics` 当作后端事件的别名；需要持久化/跨进程的通知仍走 `cap.events`。
+- 不把 `topics` 当作后端事件的别名；需要持久化/跨进程的通知仍走 `cap.topics`。
 
 ### 5. `actions.steps`
 
