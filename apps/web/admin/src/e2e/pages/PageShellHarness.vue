@@ -87,11 +87,11 @@ const api = {
       const error = Object.assign(new Error('forced failure'), { code: 'platform.errors.account.ACCOUNT_ALREADY_DELETED' })
       throw error
     }
-    if (operation === 'cap.protocols.http.account.paths./admin.post') return { id: 'A-101', number: 'A-101' }
-    if (operation === 'cap.protocols.http.dictionary.paths./admin.post') return { id: 'D-101', code: 'demo' }
-    if (operation === 'cap.protocols.http.account.paths./admin.get') return [{ nickname: '旧页面数据' }]
-    if (operation === 'cap.protocols.http.attachment.paths./admin/{id}.get') return { original_name: '刷新后的附件' }
-    if (operation === 'cap.protocols.http.attachment.paths./admin.get') return [{ original_name: '刷新后的附件' }]
+    if (operation === 'cap.protocols.http.account.paths.admin.v1.account.post') return { id: 'A-101', number: 'A-101' }
+    if (operation === 'cap.protocols.http.dictionary.paths.admin.v1.dictionary.post') return { id: 'D-101', code: 'demo' }
+    if (operation === 'cap.protocols.http.account.paths.admin.v1.account.get') return [{ nickname: '旧页面数据' }]
+    if (operation === 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get') return { original_name: '刷新后的附件' }
+    if (operation === 'cap.protocols.http.attachment.paths.admin.v1.attachment.get') return [{ original_name: '刷新后的附件' }]
     if (operation === 'probe.can_show') return false
     if (operation === 'probe.can_enable') return false
     if (operation === 'probe.created') { lifecycle.push('created'); return null }

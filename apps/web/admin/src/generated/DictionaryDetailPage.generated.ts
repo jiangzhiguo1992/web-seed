@@ -147,7 +147,7 @@ export const pageMeta = {
   },
   "operations": {
     "feature.flows.dictionary.operations.children": {
-      "http": "cap.protocols.http.dictionary.paths./admin/{id}/children.get",
+      "http": "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get",
       "returns": [
         "page"
       ],
@@ -156,13 +156,13 @@ export const pageMeta = {
       ]
     },
     "feature.flows.dictionary.operations.delete": {
-      "http": "cap.protocols.http.dictionary.paths./admin/{id}.delete",
+      "http": "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete",
       "permissions": [
         "platform.security.permissions.permissions.dictionary_delete"
       ]
     },
     "feature.flows.dictionary.operations.get": {
-      "http": "cap.protocols.http.dictionary.paths./admin/{id}.get",
+      "http": "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get",
       "returns": [
         "dictionary"
       ],
@@ -171,7 +171,7 @@ export const pageMeta = {
       ]
     },
     "feature.flows.dictionary.operations.move": {
-      "http": "cap.protocols.http.dictionary.paths./admin/{id}/move.post",
+      "http": "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post",
       "returns": [
         "dictionary"
       ],
@@ -180,7 +180,7 @@ export const pageMeta = {
       ]
     },
     "feature.flows.dictionary.operations.set_status": {
-      "http": "cap.protocols.http.dictionary.paths./admin/{id}/status.post",
+      "http": "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post",
       "returns": [
         "dictionary"
       ],
@@ -189,7 +189,7 @@ export const pageMeta = {
       ]
     },
     "feature.flows.dictionary.operations.update": {
-      "http": "cap.protocols.http.dictionary.paths./admin/{id}.patch",
+      "http": "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch",
       "returns": [
         "dictionary"
       ],

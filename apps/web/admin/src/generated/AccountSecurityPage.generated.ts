@@ -144,7 +144,7 @@ export const pageMeta = {
   },
   "operations": {
     "feature.flows.account.operations.view": {
-      "http": "cap.protocols.http.account.paths./admin/{id}.get",
+      "http": "cap.protocols.http.account.paths.admin.v1.account/{id}.get",
       "returns": [
         "account"
       ],
@@ -153,7 +153,7 @@ export const pageMeta = {
       ]
     },
     "feature.flows.auth.operations.bind_email": {
-      "http": "cap.protocols.http.auth.paths./bind/email.post",
+      "http": "cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post",
       "returns": [
         "binding"
       ],
@@ -162,7 +162,7 @@ export const pageMeta = {
       ]
     },
     "feature.flows.auth.operations.bind_password": {
-      "http": "cap.protocols.http.auth.paths./bind/password.post",
+      "http": "cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post",
       "returns": [
         "binding"
       ],
@@ -171,7 +171,7 @@ export const pageMeta = {
       ]
     },
     "feature.flows.auth.operations.bind_phone": {
-      "http": "cap.protocols.http.auth.paths./bind/phone.post",
+      "http": "cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post",
       "returns": [
         "binding"
       ],

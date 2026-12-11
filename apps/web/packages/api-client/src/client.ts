@@ -63,8 +63,10 @@ export function createApiClient(options: ApiOptions = {}): ApiClient {
       headers['Content-Type'] = 'application/json'
     }
 
-    const token = options.token?.()
-    if (token) headers.Authorization = `Bearer ${token}`
+    if (spec.auth === 'Bearer') {
+      const token = options.token?.()
+      if (token) headers.Authorization = `Bearer ${token}`
+    }
 
     const url = `${baseUrl}${path}${query.size > 0 ? `?${query.toString()}` : ''}`
     const response = await doFetch(url, {

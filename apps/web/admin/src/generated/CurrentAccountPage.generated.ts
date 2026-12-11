@@ -98,16 +98,16 @@ export const pageMeta = {
   },
   "operations": {
     "feature.flows.auth.operations.logout": {
-      "http": "cap.protocols.http.auth.paths./logout.post"
+      "http": "cap.protocols.http.auth.paths.admin.v1.auth/logout.post"
     },
     "feature.flows.auth.operations.profile": {
-      "http": "cap.protocols.http.auth.paths./me.get",
+      "http": "cap.protocols.http.auth.paths.admin.v1.auth/me.get",
       "returns": [
         "account"
       ]
     },
     "feature.flows.auth.operations.refresh": {
-      "http": "cap.protocols.http.auth.paths./refresh.post",
+      "http": "cap.protocols.http.auth.paths.admin.v1.auth/refresh.post",
       "returns": [
         "result"
       ]

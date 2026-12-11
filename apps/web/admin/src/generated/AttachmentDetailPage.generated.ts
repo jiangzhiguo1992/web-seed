@@ -126,7 +126,7 @@ export const pageMeta = {
   },
   "operations": {
     "feature.flows.attachment.operations.complete": {
-      "http": "cap.protocols.http.attachment.paths./admin/{id}/complete.post",
+      "http": "cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post",
       "returns": [
         "attachment"
       ],
@@ -135,13 +135,13 @@ export const pageMeta = {
       ]
     },
     "feature.flows.attachment.operations.delete": {
-      "http": "cap.protocols.http.attachment.paths./admin/{id}.delete",
+      "http": "cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete",
       "permissions": [
         "platform.security.permissions.permissions.attachment_delete"
       ]
     },
     "feature.flows.attachment.operations.download": {
-      "http": "cap.protocols.http.attachment.paths./admin/{id}/download.get",
+      "http": "cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get",
       "returns": [
         "signed"
       ],
@@ -150,7 +150,7 @@ export const pageMeta = {
       ]
     },
     "feature.flows.attachment.operations.fail": {
-      "http": "cap.protocols.http.attachment.paths./admin/{id}/fail.post",
+      "http": "cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post",
       "returns": [
         "attachment"
       ],
@@ -159,7 +159,7 @@ export const pageMeta = {
       ]
     },
     "feature.flows.attachment.operations.get": {
-      "http": "cap.protocols.http.attachment.paths./admin/{id}.get",
+      "http": "cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get",
       "returns": [
         "attachment"
       ],

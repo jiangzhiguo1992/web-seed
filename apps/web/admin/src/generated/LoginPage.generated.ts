@@ -111,19 +111,19 @@ export const pageMeta = {
   },
   "operations": {
     "feature.flows.auth.operations.login": {
-      "http": "cap.protocols.http.auth.paths./login.post",
+      "http": "cap.protocols.http.auth.paths.admin.v1.auth/login.post",
       "returns": [
         "result"
       ]
     },
     "feature.flows.auth.operations.send_code": {
-      "http": "cap.protocols.http.auth.paths./verification/send.post",
+      "http": "cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post",
       "returns": [
         "verification"
       ]
     },
     "feature.flows.auth.operations.verify_code": {
-      "http": "cap.protocols.http.auth.paths./verification/verify.post",
+      "http": "cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post",
       "returns": [
         "result"
       ]

@@ -106,7 +106,7 @@ export const pageMeta = {
   },
   "operations": {
     "feature.flows.attachment.operations.create_upload": {
-      "http": "cap.protocols.http.attachment.paths./admin.post",
+      "http": "cap.protocols.http.attachment.paths.admin.v1.attachment.post",
       "returns": [
         "ticket"
       ],

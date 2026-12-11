@@ -89,7 +89,7 @@ export const pageMeta = {
   },
   "operations": {
     "feature.flows.account.operations.delete": {
-      "http": "cap.protocols.http.account.paths./admin/{id}.delete",
+      "http": "cap.protocols.http.account.paths.admin.v1.account/{id}.delete",
       "permissions": [
         "platform.security.permissions.permissions.account_delete"
       ]

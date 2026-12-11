@@ -120,13 +120,13 @@ export const pageMeta = {
   },
   "operations": {
     "feature.flows.attachment.operations.delete": {
-      "http": "cap.protocols.http.attachment.paths./admin/{id}.delete",
+      "http": "cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete",
       "permissions": [
         "platform.security.permissions.permissions.attachment_delete"
       ]
     },
     "feature.flows.attachment.operations.list": {
-      "http": "cap.protocols.http.attachment.paths./admin.get",
+      "http": "cap.protocols.http.attachment.paths.admin.v1.attachment.get",
       "returns": [
         "page"
       ],

@@ -96,7 +96,7 @@ export const pageMeta = {
   },
   "operations": {
     "feature.flows.dictionary.operations.import": {
-      "http": "cap.protocols.http.dictionary.paths./admin/import.post",
+      "http": "cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post",
       "returns": [
         "result"
       ],

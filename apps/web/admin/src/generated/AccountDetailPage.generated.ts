@@ -129,7 +129,7 @@ export const pageMeta = {
   ],
   "operations": {
     "feature.flows.account.operations.activate": {
-      "http": "cap.protocols.http.account.paths./admin/{id}/activate.post",
+      "http": "cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post",
       "returns": [
         "account"
       ],
@@ -138,13 +138,13 @@ export const pageMeta = {
       ]
     },
     "feature.flows.account.operations.delete": {
-      "http": "cap.protocols.http.account.paths./admin/{id}.delete",
+      "http": "cap.protocols.http.account.paths.admin.v1.account/{id}.delete",
       "permissions": [
         "platform.security.permissions.permissions.account_delete"
       ]
     },
     "feature.flows.account.operations.suspend": {
-      "http": "cap.protocols.http.account.paths./admin/{id}/suspend.post",
+      "http": "cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post",
       "returns": [
         "account"
       ],
@@ -153,7 +153,7 @@ export const pageMeta = {
       ]
     },
     "feature.flows.account.operations.update": {
-      "http": "cap.protocols.http.account.paths./admin/{id}.patch",
+      "http": "cap.protocols.http.account.paths.admin.v1.account/{id}.patch",
       "returns": [
         "account"
       ],
@@ -162,7 +162,7 @@ export const pageMeta = {
       ]
     },
     "feature.flows.account.operations.view": {
-      "http": "cap.protocols.http.account.paths./admin/{id}.get",
+      "http": "cap.protocols.http.account.paths.admin.v1.account/{id}.get",
       "returns": [
         "account"
       ],

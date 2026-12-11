@@ -76,7 +76,7 @@ test('form input feeds action params', async ({ page }) => {
 
   const calls = await page.evaluate(() => (window as unknown as { __calls: { operation: string; params: Record<string, unknown> }[] }).__calls)
   expect(calls[0]).toMatchObject({
-    operation: 'cap.protocols.http.account.paths./admin.post',
+    operation: 'cap.protocols.http.account.paths.admin.v1.account.post',
     params: { number: 'A-101', nickname: 'Carol' },
   })
   await expect(page.locator('[data-page="account_detail"]')).toBeVisible()
@@ -96,8 +96,8 @@ test('refresh effect runs widget on_refreshed actions', async ({ page }) => {
       .map((call) => call.operation)
       .filter((operation) => operation.endsWith('.get'))))
     .toEqual([
-      'cap.protocols.http.attachment.paths./admin/{id}.get',
-      'cap.protocols.http.attachment.paths./admin/{id}/download.get',
+      'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get',
+      'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get',
     ])
 })
 
@@ -209,7 +209,7 @@ test('visible/enable guards and widget lifecycle execute', async ({ page }) => {
 })
 
 test('account detail widget lifecycle runs on_refreshed', async ({ page }) => {
-  const operation = 'cap.protocols.http.account.paths./admin/{id}.get'
+  const operation = 'cap.protocols.http.account.paths.admin.v1.account/{id}.get'
   const calls = () => page.evaluate(() => (window as unknown as { __calls: { operation: string }[] }).__calls.map((call) => call.operation))
   await page.goto('/e2e/pages.html?page=feature.pages.account_detail')
   await expect.poll(async () => (await calls()).filter((call) => call === operation).length).toBeGreaterThanOrEqual(2)

@@ -109,7 +109,7 @@ export const pageMeta = {
   },
   "operations": {
     "feature.flows.dictionary.operations.get_by_code": {
-      "http": "cap.protocols.http.dictionary.paths./admin/code/{code}.get",
+      "http": "cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get",
       "returns": [
         "dictionary"
       ],
