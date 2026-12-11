@@ -11,8 +11,7 @@ do_not:
   - "删除是软删；HTTP DELETE 成功返回 204"
 
 mount:
-  api_version: v1
-  path: /dictionary
+  sub_modules: [ dictionary ]
   services:
     - cap.services.dictionary.services.create
     - cap.services.dictionary.services.delete
@@ -26,255 +25,247 @@ mount:
     - cap.services.dictionary.services.update
 
 paths:
-  /admin:
-    get:
-      summary: "列出顶级字典"
-      service: cap.services.dictionary.services.list_roots
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-        query:
-          - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: params.offset }
-          - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: params.limit }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage }
-      used_by:
-        - feature.flows.dictionary.operations.list.steps.list
+  admin:
+    v1:
+      dictionary:
+        get:
+          summary: "列出顶级字典"
+          service: cap.services.dictionary.services.list_roots
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            query:
+              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: params.offset }
+              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: params.limit }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage }
+          used_by:
+            - feature.flows.dictionary.operations.list.steps.list
 
-    post:
-      summary: "创建字典"
-      service: cap.services.dictionary.services.create
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body: { kind: json, type: cap.services.dictionary.schemas.CreateDictionaryInput, to: params.input }
-      response:
-        201:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-            - { name: Location, required: false, type: _types.basics.string, description: "新字典资源地址" }
-          msg: "已创建"
-          body: { kind: json, type: data.entities.dictionary }
-        409:
-          msg: "状态冲突"
-          errors:
-            - { error: platform.errors.common.DICTIONARY_CODE_TAKEN, maps_from: [ ] }
-        422:
-          msg: "语义校验失败"
-          errors:
-            - { error: platform.errors.common.DICTIONARY_INVALID, maps_from: [ ] }
-            - { error: platform.errors.common.DICTIONARY_PARENT_INVALID, maps_from: [ ] }
-      used_by:
-        - feature.flows.dictionary.operations.create.steps.create
+        post:
+          summary: "创建字典"
+          service: cap.services.dictionary.services.create
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: cap.services.dictionary.schemas.CreateDictionaryInput, to: params.input }
+          response:
+            201:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                - { name: Location, required: false, type: _types.basics.string, description: "新字典资源地址" }
+              msg: "已创建"
+              body: { kind: json, type: data.entities.dictionary }
+            409:
+              msg: "状态冲突"
+              errors:
+                - { error: platform.errors.common.DICTIONARY_CODE_TAKEN, maps_from: [ ] }
+            422:
+              msg: "语义校验失败"
+              errors:
+                - { error: platform.errors.common.DICTIONARY_INVALID, maps_from: [ ] }
+                - { error: platform.errors.common.DICTIONARY_PARENT_INVALID, maps_from: [ ] }
+          used_by:
+            - feature.flows.dictionary.operations.create.steps.create
 
-  /admin/import:
-    post:
-      summary: "批量导入字典"
-      service: cap.services.dictionary.services.import
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body: { kind: json, type: cap.services.dictionary.schemas.DictionaryImportInput, to: params.input }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: cap.services.dictionary.schemas.ImportResult }
-        409:
-          msg: "状态冲突"
-          errors:
-            - { error: platform.errors.common.DICTIONARY_CODE_TAKEN, maps_from: [ ] }
-        422:
-          msg: "语义校验失败"
-          errors:
-            - { error: platform.errors.common.DICTIONARY_INVALID, maps_from: [ ] }
-            - { error: platform.errors.common.DICTIONARY_PARENT_INVALID, maps_from: [ ] }
-      used_by:
-        - feature.flows.dictionary.operations.import.steps.import
+      dictionary/import:
+        post:
+          summary: "批量导入字典"
+          service: cap.services.dictionary.services.import
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: cap.services.dictionary.schemas.DictionaryImportInput, to: params.input }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: cap.services.dictionary.schemas.ImportResult }
+            409:
+              msg: "状态冲突"
+              errors:
+                - { error: platform.errors.common.DICTIONARY_CODE_TAKEN, maps_from: [ ] }
+            422:
+              msg: "语义校验失败"
+              errors:
+                - { error: platform.errors.common.DICTIONARY_INVALID, maps_from: [ ] }
+                - { error: platform.errors.common.DICTIONARY_PARENT_INVALID, maps_from: [ ] }
+          used_by:
+            - feature.flows.dictionary.operations.import.steps.import
 
-  /admin/code/{code}:
-    get:
-      summary: "按编码获取字典"
-      service: cap.services.dictionary.services.get
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-        path:
-          - { name: code, type: _types.basics.string, description: "字典编码", to: params.code }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: data.entities.dictionary }
-        404:
-          msg: "资源不存在"
-          errors:
-            - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
-      used_by:
-        - feature.flows.dictionary.operations.get_by_code.steps.get
+      dictionary/code/{code}:
+        get:
+          summary: "按编码获取字典"
+          service: cap.services.dictionary.services.get
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            path:
+              - { name: code, type: _types.basics.string, description: "字典编码", to: params.code }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: data.entities.dictionary }
+            404:
+              msg: "资源不存在"
+              errors:
+                - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
+          used_by:
+            - feature.flows.dictionary.operations.get_by_code.steps.get
 
-  /admin/{id}:
-    get:
-      summary: "获取字典"
-      service: cap.services.dictionary.services.get_by_id
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-        path:
-          - { name: id, type: _types.customs.id, description: "字典 ID", to: params.id }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: data.entities.dictionary }
-        404:
-          msg: "资源不存在"
-          errors:
-            - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
-      used_by:
-        - feature.flows.dictionary.operations.get.steps.get
+      dictionary/{id}:
+        get:
+          summary: "获取字典"
+          service: cap.services.dictionary.services.get_by_id
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            path:
+              - { name: id, type: _types.customs.id, description: "字典 ID", to: params.id }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: data.entities.dictionary }
+            404:
+              msg: "资源不存在"
+              errors:
+                - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
+          used_by:
+            - feature.flows.dictionary.operations.get.steps.get
 
-    patch:
-      summary: "更新字典"
-      service: cap.services.dictionary.services.update
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        path:
-          - { name: id, type: _types.customs.id, description: "字典 ID", to: params.id }
-        body: { kind: json, type: cap.services.dictionary.schemas.UpdateDictionaryInput, to: params.input }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: data.entities.dictionary }
-        404:
-          msg: "资源不存在"
-          errors:
-            - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
-        422:
-          msg: "语义校验失败"
-          errors:
-            - { error: platform.errors.common.DICTIONARY_INVALID, maps_from: [ ] }
-      used_by:
-        - feature.flows.dictionary.operations.update.steps.update
+        patch:
+          summary: "更新字典"
+          service: cap.services.dictionary.services.update
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            path:
+              - { name: id, type: _types.customs.id, description: "字典 ID", to: params.id }
+            body: { kind: json, type: cap.services.dictionary.schemas.UpdateDictionaryInput, to: params.input }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: data.entities.dictionary }
+            404:
+              msg: "资源不存在"
+              errors:
+                - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
+            422:
+              msg: "语义校验失败"
+              errors:
+                - { error: platform.errors.common.DICTIONARY_INVALID, maps_from: [ ] }
+          used_by:
+            - feature.flows.dictionary.operations.update.steps.update
 
-    delete:
-      summary: "删除字典（软删）"
-      service: cap.services.dictionary.services.delete
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-        path:
-          - { name: id, type: _types.customs.id, description: "字典 ID", to: params.id }
-      response:
-        204:
-          msg: "已删除"
-        404:
-          msg: "资源不存在"
-          errors:
-            - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
-        409:
-          msg: "状态冲突"
-          errors:
-            - { error: platform.errors.common.DICTIONARY_HAS_CHILDREN, maps_from: [ ] }
-      used_by:
-        - feature.flows.dictionary.operations.delete.steps.delete
+        delete:
+          summary: "删除字典（软删）"
+          service: cap.services.dictionary.services.delete
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            path:
+              - { name: id, type: _types.customs.id, description: "字典 ID", to: params.id }
+          response:
+            204:
+              msg: "已删除"
+            404:
+              msg: "资源不存在"
+              errors:
+                - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
+            409:
+              msg: "状态冲突"
+              errors:
+                - { error: platform.errors.common.DICTIONARY_HAS_CHILDREN, maps_from: [ ] }
+          used_by:
+            - feature.flows.dictionary.operations.delete.steps.delete
 
-  /admin/{id}/children:
-    get:
-      summary: "列出字典子节点"
-      service: cap.services.dictionary.services.list_children
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-        path:
-          - { name: id, type: _types.customs.id, description: "父字典 ID", to: params.parent_id }
-        query:
-          - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: params.offset }
-          - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: params.limit }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage }
-      used_by:
-        - feature.flows.dictionary.operations.children.steps.children
+      dictionary/{id}/children:
+        get:
+          summary: "列出字典子节点"
+          service: cap.services.dictionary.services.list_children
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            path:
+              - { name: id, type: _types.customs.id, description: "父字典 ID", to: params.parent_id }
+            query:
+              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: params.offset }
+              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: params.limit }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage }
+          used_by:
+            - feature.flows.dictionary.operations.children.steps.children
 
-  /admin/{id}/status:
-    post:
-      summary: "启用或停用字典"
-      service: cap.services.dictionary.services.set_status
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        path:
-          - { name: id, type: _types.customs.id, description: "字典 ID", to: params.id }
-        body: { kind: json, type: cap.services.dictionary.schemas.SetDictionaryStatusInput, to: params.input }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: data.entities.dictionary }
-        404:
-          msg: "资源不存在"
-          errors:
-            - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
-        409:
-          msg: "状态冲突"
-          errors:
-            - { error: platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION, maps_from: [ ] }
-      used_by:
-        - feature.flows.dictionary.operations.set_status.steps.set_status
+      dictionary/{id}/status:
+        post:
+          summary: "启用或停用字典"
+          service: cap.services.dictionary.services.set_status
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            path:
+              - { name: id, type: _types.customs.id, description: "字典 ID", to: params.id }
+            body: { kind: json, type: cap.services.dictionary.schemas.SetDictionaryStatusInput, to: params.input }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: data.entities.dictionary }
+            404:
+              msg: "资源不存在"
+              errors:
+                - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
+            409:
+              msg: "状态冲突"
+              errors:
+                - { error: platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION, maps_from: [ ] }
+          used_by:
+            - feature.flows.dictionary.operations.set_status.steps.set_status
 
-  /admin/{id}/move:
-    post:
-      summary: "移动字典节点"
-      service: cap.services.dictionary.services.move
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        path:
-          - { name: id, type: _types.customs.id, description: "字典 ID", to: params.id }
-        body: { kind: json, type: cap.services.dictionary.schemas.MoveDictionaryInput, to: params.input }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: data.entities.dictionary }
-        404:
-          msg: "资源不存在"
-          errors:
-            - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
-        422:
-          msg: "语义校验失败"
-          errors:
-            - { error: platform.errors.common.DICTIONARY_PARENT_INVALID, maps_from: [ ] }
-      used_by:
-        - feature.flows.dictionary.operations.move.steps.move
+      dictionary/{id}/move:
+        post:
+          summary: "移动字典节点"
+          service: cap.services.dictionary.services.move
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            path:
+              - { name: id, type: _types.customs.id, description: "字典 ID", to: params.id }
+            body: { kind: json, type: cap.services.dictionary.schemas.MoveDictionaryInput, to: params.input }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: data.entities.dictionary }
+            404:
+              msg: "资源不存在"
+              errors:
+                - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
+            422:
+              msg: "语义校验失败"
+              errors:
+                - { error: platform.errors.common.DICTIONARY_PARENT_INVALID, maps_from: [ ] }
+          used_by:
+            - feature.flows.dictionary.operations.move.steps.move

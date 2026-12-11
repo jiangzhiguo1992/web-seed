@@ -11,8 +11,7 @@ do_not:
   - "JWT 只通过响应体和 Authorization header 传递"
 
 mount:
-  api_version: v1
-  path: /auth
+  sub_modules: [ auth ]
   services:
     - cap.services.auth.services.bind_email
     - cap.services.auth.services.bind_password
@@ -25,266 +24,264 @@ mount:
     - cap.services.verification.services.verify
 
 paths:
-  /login:
-    post:
-      summary: "登录"
-      service: cap.services.auth.services.login
-      request:
-        headers:
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body: { kind: json, type: cap.services.auth.schemas.LoginInput, to: params.input }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "登录成功"
-          body: { kind: json, type: cap.services.auth.schemas.AuthResult }
-        401:
-          msg: "未认证"
-          errors:
-            - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, maps_from: [ ] }
-            - { error: platform.errors.account.AUTH_TOKEN_INVALID, maps_from: [ ] }
-        403:
-          msg: "无权限"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_SUSPENDED, maps_from: [ ] }
-        422:
-          msg: "语义校验失败"
-          errors:
-            - { error: platform.errors.account.AUTH_EMAIL_INVALID, maps_from: [ ] }
-        423:
-          msg: "认证锁定中，可稍后重试"
-          errors:
-            - { error: platform.errors.account.AUTH_LOCKED, maps_from: [ ] }
-      used_by:
-        - feature.flows.auth.operations.login.steps.login
+  admin:
+    v1:
+      auth/login:
+        post:
+          summary: "登录"
+          service: cap.services.auth.services.login
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: cap.services.auth.schemas.LoginInput, to: params.input }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "登录成功"
+              body: { kind: json, type: cap.services.auth.schemas.AuthResult }
+            401:
+              msg: "未认证"
+              errors:
+                - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, maps_from: [ ] }
+                - { error: platform.errors.account.AUTH_TOKEN_INVALID, maps_from: [ ] }
+            403:
+              msg: "无权限"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_SUSPENDED, maps_from: [ ] }
+            422:
+              msg: "语义校验失败"
+              errors:
+                - { error: platform.errors.account.AUTH_EMAIL_INVALID, maps_from: [ ] }
+            423:
+              msg: "认证锁定中，可稍后重试"
+              errors:
+                - { error: platform.errors.account.AUTH_LOCKED, maps_from: [ ] }
+          used_by:
+            - feature.flows.auth.operations.login.steps.login
 
-  /verification/send:
-    post:
-      summary: "发送验证码"
-      service: cap.services.verification.services.send
-      request:
-        headers:
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body: { kind: json, type: cap.services.verification.schemas.SendVerificationInput, to: params.input }
-      response:
-        202:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "已受理"
-          body: { kind: json, type: cap.services.verification.schemas.VerificationSent }
-        422:
-          msg: "语义校验失败"
-          errors:
-            - { error: platform.errors.account.AUTH_EMAIL_INVALID, maps_from: [ ] }
-            - { error: platform.errors.account.AUTH_PHONE_INVALID, maps_from: [ ] }
-            - { error: platform.errors.account.AUTH_VERIFICATION_INVALID, maps_from: [ ] }
-            - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
-      used_by:
-        - feature.flows.auth.operations.send_code.steps.send
+      auth/verification/send:
+        post:
+          summary: "发送验证码"
+          service: cap.services.verification.services.send
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: cap.services.verification.schemas.SendVerificationInput, to: params.input }
+          response:
+            202:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "已受理"
+              body: { kind: json, type: cap.services.verification.schemas.VerificationSent }
+            422:
+              msg: "语义校验失败"
+              errors:
+                - { error: platform.errors.account.AUTH_EMAIL_INVALID, maps_from: [ ] }
+                - { error: platform.errors.account.AUTH_PHONE_INVALID, maps_from: [ ] }
+                - { error: platform.errors.account.AUTH_VERIFICATION_INVALID, maps_from: [ ] }
+                - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
+          used_by:
+            - feature.flows.auth.operations.send_code.steps.send
 
-  /verification/verify:
-    post:
-      summary: "校验验证码"
-      service: cap.services.verification.services.verify
-      request:
-        headers:
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body: { kind: json, type: cap.services.verification.schemas.VerifyCodeInput, to: params.input }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "校验成功"
-          body: { kind: json, type: cap.services.verification.schemas.VerificationResult }
-        409:
-          msg: "状态冲突"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
-        422:
-          msg: "语义校验失败"
-          errors:
-            - { error: platform.errors.account.AUTH_VERIFICATION_EXPIRED, maps_from: [ ] }
-            - { error: platform.errors.account.AUTH_VERIFICATION_INVALID, maps_from: [ ] }
-            - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
-            - { error: platform.errors.account.AUTH_PHONE_INVALID, maps_from: [ ] }
-            - { error: platform.errors.account.AUTH_EMAIL_INVALID, maps_from: [ ] }
-        423:
-          msg: "认证锁定中，可稍后重试"
-          errors:
-            - { error: platform.errors.account.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, maps_from: [ ] }
-      used_by:
-        - feature.flows.auth.operations.verify_code.steps.verify
+      auth/verification/verify:
+        post:
+          summary: "校验验证码"
+          service: cap.services.verification.services.verify
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: cap.services.verification.schemas.VerifyCodeInput, to: params.input }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "校验成功"
+              body: { kind: json, type: cap.services.verification.schemas.VerificationResult }
+            409:
+              msg: "状态冲突"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
+            422:
+              msg: "语义校验失败"
+              errors:
+                - { error: platform.errors.account.AUTH_VERIFICATION_EXPIRED, maps_from: [ ] }
+                - { error: platform.errors.account.AUTH_VERIFICATION_INVALID, maps_from: [ ] }
+                - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
+                - { error: platform.errors.account.AUTH_PHONE_INVALID, maps_from: [ ] }
+                - { error: platform.errors.account.AUTH_EMAIL_INVALID, maps_from: [ ] }
+            423:
+              msg: "认证锁定中，可稍后重试"
+              errors:
+                - { error: platform.errors.account.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, maps_from: [ ] }
+          used_by:
+            - feature.flows.auth.operations.verify_code.steps.verify
 
-  /refresh:
-    post:
-      summary: "刷新 JWT"
-      service: cap.services.token.services.refresh
-      request:
-        headers:
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body: { kind: json, type: cap.services.token.schemas.RefreshInput, to: params.input }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: cap.services.token.schemas.RefreshResult }
-        401:
-          msg: "未认证"
-          errors:
-            - { error: platform.errors.account.AUTH_TOKEN_EXPIRED, maps_from: [ ] }
-            - { error: platform.errors.account.AUTH_TOKEN_INVALID, maps_from: [ ] }
-      used_by:
-        - feature.flows.auth.operations.refresh.steps.refresh
+      auth/refresh:
+        post:
+          summary: "刷新 JWT"
+          service: cap.services.token.services.refresh
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: cap.services.token.schemas.RefreshInput, to: params.input }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: cap.services.token.schemas.RefreshResult }
+            401:
+              msg: "未认证"
+              errors:
+                - { error: platform.errors.account.AUTH_TOKEN_EXPIRED, maps_from: [ ] }
+                - { error: platform.errors.account.AUTH_TOKEN_INVALID, maps_from: [ ] }
+          used_by:
+            - feature.flows.auth.operations.refresh.steps.refresh
 
-  /logout:
-    post:
-      summary: "吊销 refresh JWT"
-      service: cap.services.token.services.logout
-      request:
-        headers:
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body: { kind: json, type: cap.services.token.schemas.RefreshInput, to: params.input }
-      response:
-        204:
-          msg: "已吊销"
-        401:
-          msg: "未认证"
-          errors:
-            - { error: platform.errors.account.AUTH_TOKEN_INVALID, maps_from: [ ] }
-      used_by:
-        - feature.flows.auth.operations.logout.steps.logout
+      auth/logout:
+        post:
+          summary: "吊销 refresh JWT"
+          service: cap.services.token.services.logout
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: cap.services.token.schemas.RefreshInput, to: params.input }
+          response:
+            204:
+              msg: "已吊销"
+            401:
+              msg: "未认证"
+              errors:
+                - { error: platform.errors.account.AUTH_TOKEN_INVALID, maps_from: [ ] }
+          used_by:
+            - feature.flows.auth.operations.logout.steps.logout
 
-  /bind/password:
-    post:
-      summary: "创建、修改或启停密码认证绑定"
-      service: cap.services.auth.services.bind_password
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body: { kind: json, type: cap.services.auth.schemas.BindPasswordInput, to: params.input }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
-        401:
-          msg: "未认证"
-          errors:
-            - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, maps_from: [ ] }
-        403:
-          msg: "无权限"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_SUSPENDED, maps_from: [ ] }
-        409:
-          msg: "状态冲突"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
-            - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
-            - { error: platform.errors.account.AUTH_USERNAME_TAKEN, maps_from: [ ] }
-        422:
-          msg: "语义校验失败"
-          errors:
-            - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
-            - { error: platform.errors.account.AUTH_WEAK_PASSWORD, maps_from: [ ] }
-      used_by:
-        - feature.flows.auth.operations.bind_password.steps.bind
+      auth/bind/password:
+        post:
+          summary: "创建、修改或启停密码认证绑定"
+          service: cap.services.auth.services.bind_password
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: cap.services.auth.schemas.BindPasswordInput, to: params.input }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
+            401:
+              msg: "未认证"
+              errors:
+                - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, maps_from: [ ] }
+            403:
+              msg: "无权限"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_SUSPENDED, maps_from: [ ] }
+            409:
+              msg: "状态冲突"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
+                - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
+                - { error: platform.errors.account.AUTH_USERNAME_TAKEN, maps_from: [ ] }
+            422:
+              msg: "语义校验失败"
+              errors:
+                - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
+                - { error: platform.errors.account.AUTH_WEAK_PASSWORD, maps_from: [ ] }
+          used_by:
+            - feature.flows.auth.operations.bind_password.steps.bind
 
-  /bind/phone:
-    post:
-      summary: "创建、换绑或启停手机号认证绑定"
-      service: cap.services.auth.services.bind_phone
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body: { kind: json, type: cap.services.auth.schemas.BindPhoneInput, to: params.input }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
-        403:
-          msg: "无权限"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_SUSPENDED, maps_from: [ ] }
-        409:
-          msg: "状态冲突"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
-            - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
-            - { error: platform.errors.account.AUTH_PHONE_TAKEN, maps_from: [ ] }
-        422:
-          msg: "语义校验失败"
-          errors:
-            - { error: platform.errors.account.AUTH_PHONE_INVALID, maps_from: [ ] }
-            - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
-      used_by:
-        - feature.flows.auth.operations.bind_phone.steps.bind
+      auth/bind/phone:
+        post:
+          summary: "创建、换绑或启停手机号认证绑定"
+          service: cap.services.auth.services.bind_phone
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: cap.services.auth.schemas.BindPhoneInput, to: params.input }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
+            403:
+              msg: "无权限"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_SUSPENDED, maps_from: [ ] }
+            409:
+              msg: "状态冲突"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
+                - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
+                - { error: platform.errors.account.AUTH_PHONE_TAKEN, maps_from: [ ] }
+            422:
+              msg: "语义校验失败"
+              errors:
+                - { error: platform.errors.account.AUTH_PHONE_INVALID, maps_from: [ ] }
+                - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
+          used_by:
+            - feature.flows.auth.operations.bind_phone.steps.bind
 
-  /bind/email:
-    post:
-      summary: "创建、换绑或启停邮箱认证绑定"
-      service: cap.services.auth.services.bind_email
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body: { kind: json, type: cap.services.auth.schemas.BindEmailInput, to: params.input }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
-        403:
-          msg: "无权限"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_SUSPENDED, maps_from: [ ] }
-        409:
-          msg: "状态冲突"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
-            - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
-            - { error: platform.errors.account.AUTH_EMAIL_TAKEN, maps_from: [ ] }
-        422:
-          msg: "语义校验失败"
-          errors:
-            - { error: platform.errors.account.AUTH_EMAIL_INVALID, maps_from: [ ] }
-            - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
-      used_by:
-        - feature.flows.auth.operations.bind_email.steps.bind
+      auth/bind/email:
+        post:
+          summary: "创建、换绑或启停邮箱认证绑定"
+          service: cap.services.auth.services.bind_email
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: cap.services.auth.schemas.BindEmailInput, to: params.input }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
+            403:
+              msg: "无权限"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_SUSPENDED, maps_from: [ ] }
+            409:
+              msg: "状态冲突"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
+                - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
+                - { error: platform.errors.account.AUTH_EMAIL_TAKEN, maps_from: [ ] }
+            422:
+              msg: "语义校验失败"
+              errors:
+                - { error: platform.errors.account.AUTH_EMAIL_INVALID, maps_from: [ ] }
+                - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
+          used_by:
+            - feature.flows.auth.operations.bind_email.steps.bind
 
-  /me:
-    get:
-      summary: "校验访问令牌并返回当前账号"
-      service: cap.services.token.services.verify
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: data.entities.account }
-        401:
-          msg: "未认证"
-          errors:
-            - { error: platform.errors.account.AUTH_TOKEN_EXPIRED, maps_from: [ ] }
-            - { error: platform.errors.account.AUTH_TOKEN_INVALID, maps_from: [ ] }
-      used_by:
-        - feature.flows.auth.operations.profile.steps.verify
+      auth/me:
+        get:
+          summary: "校验访问令牌并返回当前账号"
+          service: cap.services.token.services.verify
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: data.entities.account }
+            401:
+              msg: "未认证"
+              errors:
+                - { error: platform.errors.account.AUTH_TOKEN_EXPIRED, maps_from: [ ] }
+                - { error: platform.errors.account.AUTH_TOKEN_INVALID, maps_from: [ ] }
+          used_by:
+            - feature.flows.auth.operations.profile.steps.verify

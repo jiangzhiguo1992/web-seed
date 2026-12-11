@@ -54,18 +54,16 @@ fields:
   - name: mount
     type: _types.structures.object
     required: true
-    description: "文件级挂载：API 版本、公共资源前缀与本文件暴露的 service 集合"
+    description: "文件级挂载：本文件暴露的 service 与本文件覆盖的业务子模块；client/version 在 paths 逐条声明"
     fields:
-      - { name: api_version, type: _types.basics.string, required: true, pattern: '^v[0-9]+$', description: "API 主版本；生成器据此派生 OpenAPI servers: /<api_version>" }
-      - { name: path, type: _types.basics.string, required: true, pattern: '^/([A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+$|^/$', description: "公共资源前缀，如 /account；client 段写在 paths 里，不写 /account/admin" }
+      - { name: sub_modules, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^[a-z][a-z0-9_]*$', description: "paths 中业务路径首个 segment 的汇总；必须精确等于且每项都是 owner_module 下的 cap.services.<name>，由 gen-graph 写入" }
       - { name: services, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "paths 中全部 operation 绑定的 service 集合；必须精确等于引用集合且都属于同一 owner_module，由 gen-graph 写入" }
 
   - name: paths
-    type: _types.structures.map<_types.structures.object>
+    type: _types.structures.map<_types.structures.map<_types.structures.map<_types.structures.object>>>
     required: true
     min_items: 1
-    key_patterns: [ '^/([A-Za-z0-9_{}-]+/)*[A-Za-z0-9_{}-]+$|^/$' ]
-    description: "相对路径 → method → operation；完整 path = mount.path + key，版本由 servers 承载"
+    description: "client → version → 业务路径 → method → operation；client 是终端短名（不带 /），version 是 v<数字>，业务路径不带前导 /；OpenAPI path = /<业务路径>，版本由 servers 承载"
     item_fields:
       - name: get
         type: _types.structures.object
@@ -83,11 +81,10 @@ fields:
                 type: _types.structures.list<_types.structures.object>
                 required: true
                 unique_key: name
-                description: "HTTP 请求头；Authorization 用 auth 标记，Content-Type 用 value 标记"
+                description: "HTTP 请求头；Content-Type 用 value 标记；Authorization 由 cap.http_route.auth 统一派生，源契约不得声明"
                 item_fields:
                   - { name: name, type: _types.basics.string, required: true, pattern: '^[A-Za-z0-9_-]+$', description: "HTTP header 名" }
                   - { name: required, type: _types.basics.boolean, required: false, default: true, description: "是否必填；省略时默认 true" }
-                  - { name: auth, type: _types.basics.string, required: false, enum: [ Bearer ], description: "认证方案" }
                   - { name: value, type: _types.basics.string, required: false, description: "固定值；与 type 二选一" }
                   - { name: type, type: _types.basics.string, required: false, pattern: '^(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)$', description: "header 值类型 ID；与 value 二选一" }
                   - { name: description, type: _types.basics.string, required: true, description: "header 含义" }
@@ -203,20 +200,20 @@ fields:
 rules:
   - { id: http-file, text: "文件 id 必须由 targets 派生", implemented_by: [ http-file ] }
   - { id: http-status, text: "response 的 status 必须落在 platform.http.wire.status_codes 的 success/client_error/server_error 列表内；3xx 与未登记状态非法", implemented_by: [ http-status ] }
-  - { id: http-shape, text: "paths 必须是 path → method → operation；request 只允许 headers/path/query/body；header/query/body/body.fields 的 required 省略为 true，可选项写 false；GET 不得声明 request.body；response 的 key 是三位状态码，所有 response 必须写 msg；带 body 时必须同时在 headers 声明 Content-Type；204 不得声明 body/Content-Type；非 2xx 写 msg、空 headers 与非空 errors", implemented_by: [ http-shape ] }
+  - { id: http-shape, text: "paths 必须是 client → version → 业务路径 → method → operation；client 是已登记终端短名且等于文件 owner_client，version 匹配 v<数字>，业务路径不带前导 /，method 只能是 get/post/put/patch/delete；request 只允许 headers/path/query/body；header/query/body/body.fields 的 required 省略为 true，可选项写 false；GET 不得声明 request.body；response 的 key 是三位状态码，所有 response 必须写 msg；带 body 时必须同时在 headers 声明 Content-Type；204 不得声明 body/Content-Type；非 2xx 写 msg、空 headers 与非空 errors", implemented_by: [ http-shape ] }
   - { id: http-body-types, text: "request.body.kind 的 enum 必须与 platform.http.wire.body_types 的键集合完全一致；response.body.kind 必须是该集合的非空子集；normalizer 只读取平台 body_types 映射，不在代码里维护第二份媒体类型表", implemented_by: [ http-body-types ] }
-  - { id: http-version, text: "mount.api_version 必须是 v<数字>；mount.path 与 paths 的 key 不得以 /v<数字> 开头；生成器按 app 内各文件一致的 mount.api_version 派生 servers: /<version>，同一 app 不得混版本；project.yaml 的 api app 只校验 client 与 timeout_ms", implemented_by: [ http-version ] }
+  - { id: http-version, text: "paths 的 version key 必须属于 platform.http.versioning.api.supported，且每个 client 必须包含 platform.http.versioning.api.current；生成器按 current 派生 servers: /<version>；project.yaml 的 api app 只校验 client 与 timeout_ms", implemented_by: [ http-version ] }
   - { id: http-app-included, text: "每个 HTTP 契约文件必须被 project.yaml 至少一个 api app 的 includes 收录，否则不会生成 OpenAPI", implemented_by: [ http-app-included ] }
-  - { id: http-mount, text: "每个文件必须有 mount：api_version/path/services；mount.path 以 / 开头且只写公共资源前缀（如 /account，不写 /account/admin）；client 段放在 paths 的 key 里（如 /admin）；paths 的 key 是相对路径且以 / 开头；拼接后的 path 全局唯一；mount.services 必须精确等于 paths 中全部 service 集合（双向）", implemented_by: [ http-mount ] }
+  - { id: http-mount, text: "每个文件必须有 mount：services/sub_modules；mount.services 必须精确等于 paths 中全部 operation 的 service 集合（双向）；mount.sub_modules 必须精确等于 paths 中业务路径首个 segment 的集合（双向），每项必须存在 cap.services.<sub_module> 且其 owner_module 等于本文件 owner_module；mount.sub_modules 由 gen-graph 写入；完整路径与 cap.http_route 的对账由 http-route 规则负责", implemented_by: [ http-mount ] }
   - { id: http-module, text: "paths 中每个 operation 的 service 必须存在，且 owner_module 等于本 HTTP 文件的 owner_module；跨模块能力只能由模块内的 service 编排，HTTP 文件不得直接绑定其他模块的 service", implemented_by: [ http-module ] }
-  - { id: http-path-params, text: "paths 的 key 中每个 {name} 占位符必须是 [a-z][a-z0-9_]*，且与 request.path 的 name 一一对应；request.path 不得声明路径中不存在的参数", implemented_by: [ http-path-params ] }
-  - { id: http-operation, text: "每个 operation 必须有 service；全限定 ID 与 OpenAPI operationId 由 file+path+method 派生为 cap.protocols.http.<file>.paths.<path>.<method>；path+method 全局唯一；x-* 仅允许 normalizer 注册的键（x-contract-id/x-service/x-service-params/x-timeout-ms）；源契约不得声明 HEAD/OPTIONS，生成 OpenAPI 前删除；service 必须指向存在、public、且与本文件同 owner_module 的同步 service；是否同模块由 http-module 校验", implemented_by: [ http-operation, http-module ] }
-  - { id: http-client, text: "文件头 owner_client 必须是 platform.registry.clients 中已登记的 client；project.yaml 中 api app 的 client 必须等于其 include 的每个 HTTP 文件的 owner_client；HTTP 文件不再声明 mount.clients", implemented_by: [ http-client, owner-client ] }
+  - { id: http-path-params, text: "paths 的业务路径 key 中每个 {name} 占位符必须是 [a-z][a-z0-9_]*，且与 request.path 的 name 一一对应；request.path 不得声明路径中不存在的参数", implemented_by: [ http-path-params ] }
+  - { id: http-operation, text: "每个 operation 必须有 service；全限定 ID 与 OpenAPI operationId 由 file+client+version+业务路径+method 派生为 cap.protocols.http.<file>.paths.<client>.<version>.<业务路径>.<method>；client+version+业务路径+method 全局唯一；x-* 仅允许 normalizer 注册的键（x-contract-id/x-service/x-service-params/x-timeout-ms）；源契约不得声明 HEAD/OPTIONS，生成 OpenAPI 前删除；service 必须指向存在、public、且与本文件同 owner_module 的同步 service；是否同模块由 http-module 校验", implemented_by: [ http-operation, http-module ] }
+  - { id: http-client, text: "文件头 owner_client 必须是 platform.registry.clients 中已登记的 client；paths 的 client key 必须且只能等于 owner_client 的短名；project.yaml 中 api app 的 client 必须等于其 include 的每个 HTTP 文件的 owner_client", implemented_by: [ http-client, owner-client ] }
   - { id: http-consumer, text: "used_by 必填；API-only 写空列表；非空时必须精确等于引用该 operation 的 feature.flows operation step 集合（具体到 steps），并与 step.protocol 双向校验；每个 flow step 的 protocol 必须出现在该 operation 的 used_by；每个页面引用的 operation 必须至少被一个 operation 暴露；同一 service 不得被多个 operation 绑定", implemented_by: [ http-consumer ] }
   - { id: http-components, text: "所有 $ref 必须指向存在的 platform components；direct type ID 生成的 components.schemas 必须且只能声明一个 source 溯源键；非 platform schema 不得写 properties", implemented_by: [ http-components ] }
-  - { id: http-security, text: "request.headers 中 Authorization 必须且只能使用 auth: Bearer；有权限点的 service 必须声明 Authorization；认证存在时由 platform.http.middleware.auth.injected_params 声明的 service 参数由认证中间件注入，HTTP 参数不得映射到它们", implemented_by: [ http-security ] }
-  - { id: http-source-headers, text: "request.headers 与 response.headers 的 name 必须唯一且符合 HTTP token；每个 header 必须且只能声明 auth/value/type 之一，value 不得为空；不得声明 Connection/Content-Length/Expect/Transfer-Encoding 等传输层头；request 的 Authorization 只能出现一次，response 禁止 auth；源契约 headers 中的 Content-Type 由 normalizer 消费，归一化后不得再作为 header 参数或响应 header 出现，响应 Content-Type 由 body 媒体类型派生", implemented_by: [ http-source-headers, http-shape ] }
+  - { id: http-security, text: "认证与鉴权只由 cap.http_route 的 auth/permissions 声明并派生：auth=Bearer 的 operation 必须声明 Bearer security；auth=None 的 operation 不得声明 Bearer security；permissions 非空时 operation 必须声明 Bearer security", implemented_by: [ http-security ] }
+  - { id: http-source-headers, text: "request.headers 与 response.headers 的 name 必须唯一且符合 HTTP token；每个 header 必须且只能声明 value/type 之一，value 不得为空；不得声明 Connection/Content-Length/Expect/Transfer-Encoding 等传输层头；request 不得声明 Authorization（由 cap.http_route.auth 派生 security）；源契约 headers 中的 Content-Type 由 normalizer 消费，归一化后不得再作为 header 参数或响应 header 出现，响应 Content-Type 由 body 媒体类型派生", implemented_by: [ http-source-headers, http-shape ] }
   - { id: http-service-type, text: "request.body.kind 决定媒体类型；json 的 body.type 必须解析为具名 service schema；text/binary 的 body.type 必须是 string 类型 ID；form/multipart 的每个 field.to 必须指向具名 service 字段且 field.type 与 service 字段一致；不支持匿名 object", implemented_by: [ http-service-type ] }
-  - { id: http-service-params, text: "headers 不映射 service 参数；path/query 与 body/to 或 form/multipart fields/to 必须写 params.<service 参数路径>；每个路径/查询/表单参数必须声明 to；form 字段必须映射到 params.<input>.<field>；service 每个必填非 ctx 参数必须被覆盖（platform.http.middleware.auth.injected_params 声明的认证注入参数除外）；form 必须覆盖 service input 的 required 字段；映射两侧类型族必须一致，integer 位宽必须一致", implemented_by: [ http-service-params ] }
+  - { id: http-service-params, text: "headers 不映射 service 参数；path/query 与 body/to 或 form/multipart fields/to 必须写 params.<service 参数路径>；每个路径/查询/表单参数必须声明 to；form 字段必须映射到 params.<input>.<field>；service 每个必填非 ctx 参数必须被覆盖（platform.http.middleware.auth.injected_params 声明的认证注入参数除外）；form 必须覆盖 service input 的 required 字段；HTTP 参数不得映射到 platform.http.middleware.auth.injected_params 声明的认证注入参数；映射两侧类型族必须一致，integer 位宽必须一致", implemented_by: [ http-service-params ] }
   - { id: http-service-return, text: "2xx 带 body 的 response.<status>.body.type：json 必须直接引用 component，且该类型对应 service 的非 err return；text/binary 必须是 string 类型 ID，且对应 service 的 string return；204 要求 service 没有业务 return；禁止在 body 类型上写 x-service-return", implemented_by: [ http-service-return ] }
   - { id: http-errors, text: "每个 operation 的非 2xx response 必须写 msg 并以 errors 精确列出 service 错误闭包（由 service-errors 递归计算）去掉由平台基线覆盖的 COMMON_*（COMMON_* 只允许作为 non-empty maps_from 的转换目标），并按错误 status 分组；errors[].error 必须是 kind=wire 且带 code 映射，errors[].maps_from 必须是 kind=internal 且属于该 service 闭包；闭包中的每个 internal 错误必须且只能出现在一个 maps_from 中（平台基线已映射的除外，且不得重复声明平台映射），每个 internal 错误全局只能映射到一个 wire 错误；每个 error 的 status 必须等于所在 response 的 key；禁止把 internal 直接写进 error，禁止未知错误", implemented_by: [ http-errors, error-kind ] }

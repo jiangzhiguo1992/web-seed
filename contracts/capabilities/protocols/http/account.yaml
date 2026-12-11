@@ -10,8 +10,7 @@ do_not:
   - "响应禁止包含密码、手机号、邮箱、令牌；Account schema 不得加这些字段"
 
 mount:
-  api_version: v1
-  path: /account
+  sub_modules: [ account ]
   services:
     - cap.services.account.services.activate
     - cap.services.account.services.create
@@ -22,189 +21,184 @@ mount:
     - cap.services.account.services.update
 
 paths:
-  /admin:
-    get:
-      summary: "列出账号"
-      service: cap.services.account.services.list
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-        query:
-          - { name: status, required: false, type: data.enums.account.enums.account_status, description: "账号状态过滤", to: params.status }
-          - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: params.offset }
-          - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: params.limit }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: cap.services.account.schemas.AccountPage }
-      used_by:
-        - feature.flows.account.operations.browse.steps.list
+  admin:
+    v1:
+      account:
+        get:
+          summary: "列出账号"
+          service: cap.services.account.services.list
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            query:
+              - { name: status, required: false, type: data.enums.account.enums.account_status, description: "账号状态过滤", to: params.status }
+              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: params.offset }
+              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: params.limit }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: cap.services.account.schemas.AccountPage }
+          used_by:
+            - feature.flows.account.operations.browse.steps.list
 
-    post:
-      summary: "创建账号"
-      service: cap.services.account.services.create
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        body: { kind: json, type: cap.services.account.schemas.CreateAccountInput, to: params.input }
-      response:
-        201:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-            - { name: Location, required: false, type: _types.basics.string, description: "新账号资源地址" }
-          msg: "已创建"
-          body: { kind: json, type: data.entities.account }
-        409:
-          msg: "状态冲突"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_NUMBER_TAKEN, maps_from: [ ] }
-            - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
-        422:
-          msg: "语义校验失败"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_NICKNAME_INVALID, maps_from: [ ] }
-            - { error: platform.errors.account.ACCOUNT_NUMBER_INVALID, maps_from: [ ] }
-      used_by:
-        - feature.flows.account.operations.create.steps.create
+        post:
+          summary: "创建账号"
+          service: cap.services.account.services.create
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: cap.services.account.schemas.CreateAccountInput, to: params.input }
+          response:
+            201:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                - { name: Location, required: false, type: _types.basics.string, description: "新账号资源地址" }
+              msg: "已创建"
+              body: { kind: json, type: data.entities.account }
+            409:
+              msg: "状态冲突"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_NUMBER_TAKEN, maps_from: [ ] }
+                - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
+            422:
+              msg: "语义校验失败"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_NICKNAME_INVALID, maps_from: [ ] }
+                - { error: platform.errors.account.ACCOUNT_NUMBER_INVALID, maps_from: [ ] }
+          used_by:
+            - feature.flows.account.operations.create.steps.create
 
-  /admin/{id}:
-    get:
-      summary: "获取账号"
-      service: cap.services.account.services.get
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-        path:
-          - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: data.entities.account }
-        404:
-          msg: "资源不存在"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_NOT_FOUND, maps_from: [ ] }
-      used_by:
-        - feature.flows.account.operations.view.steps.read
+      account/{id}:
+        get:
+          summary: "获取账号"
+          service: cap.services.account.services.get
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            path:
+              - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: data.entities.account }
+            404:
+              msg: "资源不存在"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_NOT_FOUND, maps_from: [ ] }
+          used_by:
+            - feature.flows.account.operations.view.steps.read
 
-    patch:
-      summary: "更新账号资料"
-      service: cap.services.account.services.update
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        path:
-          - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
-        body: { kind: json, type: cap.services.account.schemas.UpdateAccountInput, to: params.input }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: data.entities.account }
-        404:
-          msg: "资源不存在"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_NOT_FOUND, maps_from: [ ] }
-        409:
-          msg: "状态冲突"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
-        422:
-          msg: "语义校验失败"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_NICKNAME_INVALID, maps_from: [ ] }
-      used_by:
-        - feature.flows.account.operations.update.steps.update
+        patch:
+          summary: "更新账号资料"
+          service: cap.services.account.services.update
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            path:
+              - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
+            body: { kind: json, type: cap.services.account.schemas.UpdateAccountInput, to: params.input }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: data.entities.account }
+            404:
+              msg: "资源不存在"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_NOT_FOUND, maps_from: [ ] }
+            409:
+              msg: "状态冲突"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
+            422:
+              msg: "语义校验失败"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_NICKNAME_INVALID, maps_from: [ ] }
+          used_by:
+            - feature.flows.account.operations.update.steps.update
 
-    delete:
-      summary: "删除账号（软删）"
-      service: cap.services.account.services.delete
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-        path:
-          - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
-      response:
-        204:
-          msg: "已删除"
-        404:
-          msg: "资源不存在"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_NOT_FOUND, maps_from: [ ] }
-        409:
-          msg: "状态冲突"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
-            - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
-      used_by:
-        - feature.flows.account.operations.delete.steps.delete
+        delete:
+          summary: "删除账号（软删）"
+          service: cap.services.account.services.delete
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            path:
+              - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
+          response:
+            204:
+              msg: "已删除"
+            404:
+              msg: "资源不存在"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_NOT_FOUND, maps_from: [ ] }
+            409:
+              msg: "状态冲突"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
+                - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
+          used_by:
+            - feature.flows.account.operations.delete.steps.delete
 
-  /admin/{id}/activate:
-    post:
-      summary: "激活账号"
-      service: cap.services.account.services.activate
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-        path:
-          - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: data.entities.account }
-        404:
-          msg: "资源不存在"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_NOT_FOUND, maps_from: [ ] }
-        409:
-          msg: "状态冲突"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
-            - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
-      used_by:
-        - feature.flows.account.operations.activate.steps.activate
+      account/{id}/activate:
+        post:
+          summary: "激活账号"
+          service: cap.services.account.services.activate
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            path:
+              - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: data.entities.account }
+            404:
+              msg: "资源不存在"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_NOT_FOUND, maps_from: [ ] }
+            409:
+              msg: "状态冲突"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
+                - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
+          used_by:
+            - feature.flows.account.operations.activate.steps.activate
 
-  /admin/{id}/suspend:
-    post:
-      summary: "封禁账号"
-      service: cap.services.account.services.suspend
-      request:
-        headers:
-          - { name: Authorization, auth: Bearer, description: "JWT access token" }
-          - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
-          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-        path:
-          - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
-        body: { kind: json, type: cap.services.account.schemas.SuspendAccountInput, to: params.input }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body: { kind: json, type: data.entities.account }
-        404:
-          msg: "资源不存在"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_NOT_FOUND, maps_from: [ ] }
-        409:
-          msg: "状态冲突"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
-            - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
-      used_by:
-        - feature.flows.account.operations.suspend.steps.suspend
+      account/{id}/suspend:
+        post:
+          summary: "封禁账号"
+          service: cap.services.account.services.suspend
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            path:
+              - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
+            body: { kind: json, type: cap.services.account.schemas.SuspendAccountInput, to: params.input }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body: { kind: json, type: data.entities.account }
+            404:
+              msg: "资源不存在"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_NOT_FOUND, maps_from: [ ] }
+            409:
+              msg: "状态冲突"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
+                - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
+          used_by:
+            - feature.flows.account.operations.suspend.steps.suspend
