@@ -370,17 +370,26 @@ operations:
 
   - id: profile
     summary: "读取当前账号"
-    params:
-      - { id: access_token, type: _types.basics.string, description: "访问令牌" }
+    params: [ ]
     returns:
       - { id: account, type: data.entities.account, value: feature.flows.auth.operations.profile.steps.verify.output.account, nullable: false, description: "当前账号" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
+      - id: readAccessToken
+        summary: "从本地会话读取访问令牌"
+        kind: frontend
+        input: [ ]
+        output:
+          - { id: access_token, type: _types.basics.string, nullable: false, description: "本地会话访问令牌" }
+        errors: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.session_token_from_local, implemented_by: [ self ] }
+        goto: verify
       - id: verify
         summary: "校验令牌并读取账号"
         kind: backend
         input:
-          - { id: access_token, value: params.access_token, description: "访问令牌" }
+          - { id: access_token, value: feature.flows.auth.operations.profile.steps.readAccessToken.output.access_token, description: "访问令牌" }
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "当前账号" }
         errors:
@@ -744,6 +753,10 @@ operations:
       - feature.pages.current_account.actions.logout.steps.call
 
 rules:
+  - id: session_token_from_local
+    summary: "前端从本地会话读取访问令牌，不依赖调用方传参"
+    used_by:
+      - feature.flows.auth.operations.profile.steps.readAccessToken
   - id: verification_one_time
     summary: "验证码只能消费一次"
     used_by:
