@@ -1,0 +1,83 @@
+# HTTP 路由注册表：全部路径、当前版本与访问策略；版本、认证与鉴权只在这里声明。
+
+id: meta.cap.http_route
+title: "HTTP 路由注册表"
+targets:
+  dir: "contracts/capabilities"
+  glob: "http_route.yaml"
+  id: "cap.http_route"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: cap.http_route
+    description: "契约 ID"
+
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+
+  - name: paths
+    type: _types.structures.map<_types.structures.map<_types.structures.map<_types.structures.object>>>
+    required: true
+    min_items: 1
+    description: "client → version → 业务路径 → method → 访问策略；业务路径是去掉 client 命名段后的 mount.path + paths，不带前导 /"
+    item_fields:
+      - name: get
+        type: _types.structures.object
+        required: false
+        description: "GET 访问策略"
+        fields: &route_policy
+          - { name: auth, type: _types.basics.string, required: true, enum: [ required, none ], description: "是否需要用户认证：required=必须携带 Bearer access token；none=公开" }
+          - { name: permissions, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 0, pattern: '^platform\.security\.permissions\.permissions\.[a-z][a-z0-9_]*$', description: "访问所需权限；空列表表示只认证不鉴权；非空时 auth 必须是 required" }
+
+      - name: post
+        type: _types.structures.object
+        required: false
+        description: "POST 访问策略"
+        fields: *route_policy
+
+      - name: put
+        type: _types.structures.object
+        required: false
+        description: "PUT 访问策略"
+        fields: *route_policy
+
+      - name: patch
+        type: _types.structures.object
+        required: false
+        description: "PATCH 访问策略"
+        fields: *route_policy
+
+      - name: delete
+        type: _types.structures.object
+        required: false
+        description: "DELETE 访问策略"
+        fields: *route_policy
+
+rules:
+  - { id: http-route, text: "paths 的 client/version/业务路径/method 集合必须与全部 cap.protocols.http operation 的 client + version 集合 + 去掉 client 段后的 mount.path + paths 双向精确一致；client key 必须是已登记 client；version key 必须匹配 v<数字>；业务路径 key 不带前导 /；每个 method 只能是 get/post/put/patch/delete；同一 client/version/业务路径内 method 唯一；路由条目不得指向不存在的 operation", implemented_by: [ http-route ] }
+  - { id: http-route-version, text: "每个 client 必须包含 platform.http.versioning.api.current；所有 version key 必须属于 api.supported；每个 supported version 至少被一个 client 使用", implemented_by: [ http-route-version ] }
+  - { id: http-route-access, text: "permissions 必须引用已登记的 platform.security.permissions；permissions 非空时 auth 必须是 required；service 的认证注入参数（platform.http.middleware.auth.injected_params）只在 auth=required 时允许", implemented_by: [ http-route-access ] }
