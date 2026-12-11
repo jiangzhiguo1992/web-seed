@@ -68,3 +68,4 @@ rules:
   - { id: inits-structure, text: "backend 方法 id 必须唯一；每项必须且只能声明 service / cron / rule 之一，rule 是非空描述字符串；frontend 的每个 client 方法列表 id 必须唯一；每项必须且只能声明 flow / rule 之一，rule 是非空描述字符串", implemented_by: [ inits-structure ] }
   - { id: inits-refs, text: "backend.service 必须是已存在的 cap.services 项；backend.cron 必须是已存在的 cap.crons 且同一 cron 只能出现一次；frontend.flow 必须是已存在的 feature.flows operation", implemented_by: [ inits-refs ] }
   - { id: inits-client, text: "frontend 的 map key 必须是已登记的 platform client 名；frontend 方法引用的 flow operation 所属 flow 的 owner_client 必须等于该 client", implemented_by: [ inits-client ] }
+  - { id: inits-params, text: "inits 不向被调用方法传参：backend.service 与 cron handler 只允许 ctx；frontend.flow operation 不得声明任何 params；inits 方法对象自身不得声明 params", implemented_by: [ inits-params ] }
