@@ -78,5 +78,5 @@ fields:
     description: "其他禁止出现在 operation 的头"
 
 rules:
-  - { id: http-headers, text: "注册表 direction/source 合法；transport/forbidden 不与注册表重叠；cap.protocols.http 用到的每个头必须在对应方向注册（Content-Type 例外，由 body 派生）；Authorization 只能 auth: Bearer 且请求中只出现一次（auth 值与重复声明由 normalizer 以 http-shape 报出）；operation 不得声明 Content-Type 或 X-Request-Id；Retry-After 仅 429/503；Location 仅 201；Deprecation/Sunset 仅 deprecated；X-Request-Id 必须以 source=server、cors=false 注册在 request 中，且不得出现在 response 或 CORS allowed/exposed", implemented_by: [ http-headers, http-shape ] }
+  - { id: http-headers, text: "注册表 direction/source 合法；transport/forbidden 不与注册表重叠；cap.protocols.http 用到的每个头必须在对应方向注册（Content-Type 例外，由 body 派生）；Authorization 由 cap.http_route.auth 派生，源契约不得声明（由 http-source-headers 报出）；operation 不得声明 Content-Type 或 X-Request-Id；Retry-After 仅 429/503；Location 仅 201；Deprecation/Sunset 仅 deprecated；X-Request-Id 必须以 source=server、cors=false 注册在 request 中，且不得出现在 response 或 CORS allowed/exposed", implemented_by: [ http-headers, http-shape ] }
   - { id: http-retry-after, text: "429 与 503 的 platform response 必须声明 Retry-After；operation 不得声明缺少 Retry-After 的 429/503 响应", implemented_by: [ http-retry-after ] }

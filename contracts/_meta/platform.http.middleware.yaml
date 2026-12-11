@@ -66,9 +66,9 @@ fields:
   - name: authorization
     type: _types.structures.object
     required: true
-    description: "授权中间件：读取 platform.security.access 的 per-service 绑定"
+    description: "授权中间件：读取 cap.http_route 的 path+method permissions"
     fields:
-      - { name: binding_source, type: _types.basics.string, required: true, const: platform.security.access, description: "权限绑定来源契约" }
+      - { name: binding_source, type: _types.basics.string, required: true, const: cap.http_route, description: "权限绑定来源契约" }
       - { name: deny_by_default, type: _types.basics.boolean, required: true, const: true, description: "默认拒绝" }
 
   - name: rate_limit
@@ -104,6 +104,6 @@ fields:
       - { name: max_header_bytes, type: _types.basics.integer.32, required: true, min: 1, description: "请求头上限" }
 
 rules:
-  - { id: http-middleware, text: "chain 必须恰好包含受控词表的 13 个名字、顺序固定且不得重复；security_headers/cors/body_limit/timeout/authentication/authorization/rate_limit/request_validation 必须能在对应策略块中找到配置；auth.header 必须在 headers.request 注册为 source: auth；auth.security_scheme 必须存在于 openapi.components.securitySchemes；checker 的 auth-injected 参数集合读 auth.injected_params；authorization.binding_source 必须存在；rate_limit.headers 必须全部注册且 CORS 暴露；rate_limit.error 必须是 wire 且映射到 429；rate_limit.fail_open=false", implemented_by: [ http-middleware ] }
+  - { id: http-middleware, text: "chain 必须恰好包含受控词表的 13 个名字、顺序固定且不得重复；security_headers/cors/body_limit/timeout/authentication/authorization/rate_limit/request_validation 必须能在对应策略块中找到配置；auth.header 必须在 headers.request 注册为 source: auth；auth.security_scheme 必须存在于 openapi.components.securitySchemes；checker 的 auth-injected 参数集合读 auth.injected_params；authorization.binding_source 必须存在且指向 cap.http_route；rate_limit.headers 必须全部注册且 CORS 暴露；rate_limit.error 必须是 wire 且映射到 429；rate_limit.fail_open=false", implemented_by: [ http-middleware ] }
   - { id: http-timeouts, text: "duration 必须可解析且为正；server_read_header < server_read ≤ server_write；handler < server_write；external_call ≤ handler", implemented_by: [ http-timeouts ] }
   - { id: http-limits, text: "全部为正；max_body_bytes ≤ max_upload_bytes", implemented_by: [ http-limits ] }

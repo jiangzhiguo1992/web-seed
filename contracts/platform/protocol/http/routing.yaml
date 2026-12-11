@@ -27,10 +27,10 @@ methods:
   delete: { body: false, statuses: [ 204 ] }
 
 access:
-  binding_source: platform.security.access
+  binding_source: cap.http_route
   deny_by_default: true
 
 overview:
   generated: docs/contracts/generated/http-routes.md
   # errors 列只列 operation 自己声明的业务错误；平台基线错误不逐行展开。
-  columns: [ method, path, service, owner, auth, permissions, audit, rate_limit, success, errors, deprecated ]
+  columns: [ method, path, version, service, owner, auth, permissions, audit, rate_limit, success, errors, deprecated ]

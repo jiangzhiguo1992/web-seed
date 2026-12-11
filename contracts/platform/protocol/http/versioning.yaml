@@ -58,4 +58,4 @@ detection:
   tool: oasdiff
   baseline: origin/main
   fail_on: [ breaking ]
-  note: "v2 需要独立的 mount.api_version: v2 文件；当前未提供 v2 契约，兼容检测只做 baseline 对比"
+  note: "版本在 cap.http_route 的 client/version key 声明；v2 需要为对应 client 增加 version 分组并走弃用窗口，当前未提供 v2 契约"

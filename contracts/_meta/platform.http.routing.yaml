@@ -72,7 +72,7 @@ fields:
     required: true
     description: "访问覆盖约定"
     fields:
-      - { name: binding_source, type: _types.basics.string, required: true, const: platform.security.access, description: "权限绑定来源" }
+      - { name: binding_source, type: _types.basics.string, required: true, const: cap.http_route, description: "认证与权限绑定来源" }
       - { name: deny_by_default, type: _types.basics.boolean, required: true, const: true, description: "默认拒绝" }
 
   - name: overview
@@ -84,4 +84,4 @@ fields:
       - { name: columns, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "总览列" }
 
 rules:
-  - { id: http-routing, text: "path.segment/parameter 必须能编译且整体锚定；cap.protocols.http 的每个 path 段（除 {param}）必须匹配 segment，参数必须匹配 parameter；不得有尾斜杠/空段/扩展名；method 必须在 methods 中（HEAD/OPTIONS 直接拒绝）；body=false 的方法不得有 request body；2xx 必须在该方法允许的 statuses 中；非 2xx 必须是基线或 operation errors；每个 operation 的 service 必须有 access binding；有权限的 service 必须声明 Authorization；overview.columns 必须等于生成器的列集合；docs/contracts/generated/http-routes.md 必须最新", implemented_by: [ http-routing, access-coverage, http-security ] }
+  - { id: http-routing, text: "path.segment/parameter 必须能编译且整体锚定；cap.protocols.http 的每个 path 段（除 {param}）必须匹配 segment，参数必须匹配 parameter；不得有尾斜杠/空段/扩展名；method 必须在 methods 中（HEAD/OPTIONS 直接拒绝）；body=false 的方法不得有 request body；2xx 必须在该方法允许的 statuses 中；非 2xx 必须是基线或 operation errors；每个 operation 的 service 必须有 cap.http_route 路由条目；overview.columns 必须等于生成器的列集合；docs/contracts/generated/http-routes.md 必须最新", implemented_by: [ http-routing, http-route, http-security ] }

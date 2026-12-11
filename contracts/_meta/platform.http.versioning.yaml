@@ -118,4 +118,4 @@ fields:
       - { name: note, type: _types.basics.string, required: true, description: "说明" }
 
 rules:
-  - { id: versioning-refs, text: "api.current 必须属于 api.supported；每个 HTTP mount.api_version 必须属于 api.supported；每个 supported 版本必须至少被一个 HTTP mount 使用；accepted_breaking_changes 的 id 唯一且 scope 属于 supported；deprecation.headers 必须在 platform.http.headers.response 登记，format 只允许 RFC9745/HTTP-date 且 example 必须匹配格式；min_window_days ≥ 90；detection.command 与 detection.baseline_command 为 make 目标时必须存在；project.yaml 的每个 api app 只能包含 supported 版本且同一 app 不混版本", implemented_by: [ versioning-refs ] }
+  - { id: versioning-refs, text: "api.current 必须属于 api.supported；cap.http_route 的每个 version key 必须属于 api.supported；每个 client 必须包含 api.current；每个 supported 版本至少被一个 client 使用；accepted_breaking_changes 的 id 唯一且 scope 属于 supported；deprecation.headers 必须在 platform.http.headers.response 登记，format 只允许 RFC9745/HTTP-date 且 example 必须匹配格式；min_window_days ≥ 90；detection.command 与 detection.baseline_command 为 make 目标时必须存在；project.yaml 的每个 api app client 包含 api.current", implemented_by: [ versioning-refs ] }

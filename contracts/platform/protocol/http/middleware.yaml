@@ -5,7 +5,7 @@ summary: "HTTP 请求管线：中间件顺序、认证注入、限流、超时�
 schema_version: 1
 stability: draft
 do_not:
-  - "认证只负责验签与注入 account_id/access_token；权限由 authorization 读取 platform.security.access"
+  - "认证只负责验签与注入 account_id/access_token；权限由 authorization 读取 cap.http_route"
   - "限流机制只在本文件定义；access 只写 per-service 的 requests/window_seconds"
 
 chain:
@@ -19,7 +19,7 @@ chain:
   - { name: body_limit, description: "读取 limits.max_body_bytes" }
   - { name: timeout, description: "读取 timeouts.handler" }
   - { name: authentication, description: "Bearer JWT 验签并注入 auth.injected_params" }
-  - { name: authorization, description: "读取 platform.security.access 的 permissions，deny by default" }
+  - { name: authorization, description: "读取 cap.http_route 的 permissions，deny by default" }
   - { name: rate_limit, description: "读取 rate_limit 与 access 的 per-service 覆盖" }
   - { name: request_validation, description: "OpenAPI strict-server + request validator" }
 
@@ -30,7 +30,7 @@ auth:
   injected_params: [ account_id, access_token ]
 
 authorization:
-  binding_source: platform.security.access
+  binding_source: cap.http_route
   deny_by_default: true
 
 rate_limit:
