@@ -18,7 +18,7 @@ crons:
     summary: "软删超过 24 小时仍停留在 uploading / failure 的附件"
     service: cap.services.attachment.services.cleanup_stale_uploads
     start_by:
-      - system
+      - platform.inits.backend.start_cleanup_stale_uploads
     stop_by: []
     schedule: "*/30 * * * *"
     overlap: forbid
@@ -29,7 +29,7 @@ crons:
     summary: "把超过 refresh_expire_at 的活跃令牌置为 expired"
     service: cap.services.token.services.expire
     start_by:
-      - system
+      - platform.inits.backend.start_expire_tokens
     stop_by: []
     schedule: "0 * * * *"
     overlap: forbid
@@ -40,7 +40,7 @@ crons:
     summary: "清理已过期令牌"
     service: cap.services.token.services.purge_expired
     start_by:
-      - system
+      - platform.inits.backend.start_purge_expired
     stop_by: []
     schedule: "30 3 * * *"
     overlap: forbid
@@ -51,7 +51,7 @@ crons:
     summary: "把过期或尝试超限的验证体置为终态"
     service: cap.services.verification.services.cleanup
     start_by:
-      - system
+      - platform.inits.backend.start_cleanup
     stop_by: []
     schedule: "*/15 * * * *"
     overlap: forbid
