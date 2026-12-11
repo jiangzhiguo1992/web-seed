@@ -1,0 +1,70 @@
+# 系统启动编排：后端直接列出初始化方法，前端按 client 列出初始化方法。
+
+id: meta.platform.inits
+title: "系统启动编排"
+targets:
+  dir: "contracts/platform"
+  glob: "inits.yaml"
+  id: "platform.inits"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: platform.inits
+    description: "契约 ID"
+
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+
+  - name: backend
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    unique_key: id
+    min_items: 0
+    description: "后端初始化方法；每项调用一个 service 或 cron，或引用一条软规则"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "方法 ID；同一文件内唯一" }
+      - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
+      - { name: service, type: _types.basics.string, required: false, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "初始化的 service 项；与 cron / rule 三选一" }
+      - { name: cron, type: _types.basics.string, required: false, pattern: '^cap\.crons\.[a-z][a-z0-9_]*$', description: "启动的周期任务；与 service / rule 三选一；同一 cron 只能出现一次" }
+      - { name: rule, type: _types.basics.string, required: false, description: "不在 service / cron 中的初始化方法，写要执行什么的描述；与 service / cron 三选一" }
+
+  - name: frontend
+    type: _types.structures.map<_types.structures.list<_types.structures.object>>
+    required: true
+    key_patterns: [ '^[a-z][a-z0-9-]*$' ]
+    min_items: 0
+    description: "前端初始化方法：client 名 → 方法列表"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "方法 ID；同一 client 内唯一" }
+      - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
+      - { name: flow, type: _types.basics.string, required: false, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*$', description: "初始化的 feature flow operation；与 rule 二选一" }
+      - { name: rule, type: _types.basics.string, required: false, description: "不在 flow 中的初始化方法，写要执行什么的描述；与 flow 二选一" }
+
+rules:
+  - { id: inits-structure, text: "backend 方法 id 必须唯一；每项必须且只能声明 service / cron / rule 之一，rule 是非空描述字符串；frontend 的每个 client 方法列表 id 必须唯一；每项必须且只能声明 flow / rule 之一，rule 是非空描述字符串", implemented_by: [ inits-structure ] }
+  - { id: inits-refs, text: "backend.service 必须是已存在的 cap.services 项；backend.cron 必须是已存在的 cap.crons 且同一 cron 只能出现一次；frontend.flow 必须是已存在的 feature.flows operation", implemented_by: [ inits-refs ] }
+  - { id: inits-client, text: "frontend 的 map key 必须是已登记的 platform client 名；frontend 方法引用的 flow operation 所属 flow 的 owner_client 必须等于该 client", implemented_by: [ inits-client ] }
