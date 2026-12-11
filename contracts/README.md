@@ -107,6 +107,7 @@ contracts/
 │   ├── lifecycles/<dimension>.yaml # 状态机生命周期：subjects(entity+field)、states、create/destroy/transitions，锚到 service step
 │   ├── queues.yaml               #   消息队列：event 广播 / command 点对点，不按模块拆分
 │   ├── crons.yaml            #   周期任务：全部 cron，不按模块拆分
+│   ├── http_route.yaml       #   HTTP 路由注册表：client / version / 业务路径 / auth / permissions
 │   └── protocols/
 │       ├── http/<module>.yaml #   HTTP 绑定：只写协议差异，service 指回 service
 │       ├── socket/            #   占位：协议契约待设计
@@ -126,6 +127,7 @@ contracts/
 │   └── pages/<file>.yaml         # 页面动作 → 页面/数据 → 表数据（引用 protocols）
 │
 ├── platform/                 # ⑤ 平台契约（工程约束）
+│   ├── inits.yaml            #   系统启动编排：后端初始化方法 + 前端 client 方法 map
 │   ├── protocol/http/{wire,errors,headers,middleware,security,routing,versioning,openapi}.yaml
 │   ├── registry.yaml         #   终端与模块注册表
 │   ├── runtime/{environments.yaml,env.json,backup.yaml,secrets.yaml}
@@ -166,7 +168,7 @@ contracts/
 | 组 | 示例 |
 |---|---|
 | data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.account_status`、`data.queries.account.queries.get_account`、`data.storage`、`data.tables.base` |
-| capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.queues.token_issued`、`cap.protocols.http.account.paths./admin.post` |
+| capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.queues.token_issued`、`cap.http_route`、`cap.protocols.http.account.paths.admin.v1.account.post` |
 | features | `feature.routes.admin.account_list`、`feature.pages.account_list` |
 | platform | `platform.errors.account.ACCOUNT_NOT_FOUND`、`platform.security.permissions.permissions.account_read`、`platform.security.roles.roles.admin`、`platform.observability.metrics.<metric>` |
 
@@ -202,9 +204,11 @@ feature ──> capabilities ──> data
               ├── services ──> lifecycles / rules / queues
               ├── lifecycles ──> services（step 锚点）
               └── queues / crons ──> services
+
+platform.inits ──> services / crons（backend 方法）/ feature.flows operation（frontend 方法）
 ```
 
-契约依赖只有这一条链，**没有反向**。capabilities 内部允许 `services → lifecycles/rules/queues`（业务依据）；`lifecycles/rules` 允许引用 `data.entities.*` 作为业务主体，但禁止引用 `data.tables` / `data.queries` / `data.storage`。
+除 `platform.inits` 这个启动入口例外，契约依赖只有这一条链，**没有反向**。capabilities 内部允许 `services → lifecycles/rules/queues`（业务依据）；`lifecycles/rules` 允许引用 `data.entities.*` 作为业务主体，但禁止引用 `data.tables` / `data.queries` / `data.storage`。
 
 | 环节 | 职责 | 锚点写在哪 |
 |---|---|---|
@@ -223,7 +227,7 @@ feature ──> capabilities ──> data
 | capabilities/services → capabilities/lifecycles | service steps | `lifecycles[]`（create/destroy/transitions.<id>） |
 | capabilities/lifecycles → capabilities/services | lifecycle action | `implemented_by`（由 step.lifecycles 生成） |
 | capabilities/services → capabilities/queues.yaml | service steps | `kind: queue` + `queue` |
-| capabilities/crons → capabilities/services | cron 声明 | `service` 只执行；`start_by` 至少一项，可为 `system` 或外部 `kind: cron_start`；`stop_by` 回写外部 `cron_stop`，可为空 |
+| capabilities/crons → capabilities/services | cron 声明 | `service` 只执行；`start_by` 至少一项，指向 `platform.inits.backend.<id>` 或外部 `kind: cron_start`；`stop_by` 回写外部 `cron_stop`，可为空 |
 | capabilities/queues.yaml + crons.yaml → capabilities/services | consumers/crons | `service` |
 | capabilities/services → data | service 契约 | `steps[].query` / query `errors` |
 | data.queries → data.tables | 查询项 | `tables`（kind/columns）/ `crud` / `index_ref` / `constraints` / `caches` / `archive` |
@@ -272,7 +276,7 @@ make contract-impact id=data.tables.account.columns.number
 feature.pages.account_list
   ├─ cap.protocols.http.account.list ─service→ cap.services.account.list
   │    └─ kind=logic → data.queries.account.queries.list_accounts
-  └─ cap.protocols.http.account.paths./admin.post ─service→ cap.services.account.create
+  └─ cap.protocols.http.account.paths.admin.v1.account.post ─service→ cap.services.account.create
        ├─ kind=logic → data.queries.account.queries.create_account
        └─ rules → feature.flows.account.rules.*
             └─ implemented_by → cap.services.account.create

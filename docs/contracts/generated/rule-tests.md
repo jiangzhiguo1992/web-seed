@@ -20,8 +20,11 @@
 | meta.styles | style-a11y | style-a11y | 1 | 0 | 0 |
 | cap.crons | cron-structure | cron-structure | 2 | 2 | 0 |
 | cap.crons | cron-service | cron-service, cron-structure, service-ref | 1 | 1 | 0 |
-| cap.crons | cron-marker | cron-marker | 1 | 1 | 0 |
+| cap.crons | cron-marker | cron-marker | 2 | 1 | 0 |
 | cap.crons | cron-schedule | cron-schedule | 1 | 1 | 0 |
+| cap.http_route | http-route | http-route | 2 | 0 | 0 |
+| cap.http_route | http-route-version | http-route-version | 1 | 0 | 0 |
+| cap.http_route | http-route-access | http-route-access | 1 | 0 | 0 |
 | cap.lifecycles | lifecycle-structure | lifecycle-structure | 1 | 1 | 0 |
 | cap.lifecycles | lifecycle-exhaustive | lifecycle-exhaustive | 2 | 1 | 0 |
 | cap.lifecycles | lifecycle-subject | lifecycle-subject | 2 | 1 | 0 |
@@ -37,14 +40,14 @@
 | cap.protocols.http | http-body-types | http-body-types | 1 | 1 | 0 |
 | cap.protocols.http | http-version | http-version | 3 | 1 | 0 |
 | cap.protocols.http | http-app-included | http-app-included | 1 | 0 | 0 |
-| cap.protocols.http | http-mount | http-mount | 2 | 1 | 0 |
+| cap.protocols.http | http-mount | http-mount | 1 | 1 | 0 |
 | cap.protocols.http | http-module | http-module | 1 | 1 | 0 |
 | cap.protocols.http | http-path-params | http-path-params | 1 | 1 | 0 |
 | cap.protocols.http | http-operation | http-operation, http-module | 2 | 1 | 0 |
-| cap.protocols.http | http-client | http-client, owner-client | 1 | 1 | 0 |
+| cap.protocols.http | http-client | http-client, owner-client | 2 | 1 | 0 |
 | cap.protocols.http | http-consumer | http-consumer | 1 | 1 | 0 |
 | cap.protocols.http | http-components | http-components | 1 | 1 | 0 |
-| cap.protocols.http | http-security | http-security | 1 | 1 | 0 |
+| cap.protocols.http | http-security | http-security | 1 | 0 | 0 |
 | cap.protocols.http | http-source-headers | http-source-headers, http-shape | 1 | 1 | 0 |
 | cap.protocols.http | http-service-type | http-service-type | 7 | 1 | 0 |
 | cap.protocols.http | http-service-params | http-service-params | 6 | 1 | 0 |
@@ -274,7 +277,7 @@
 | platform.http.middleware | http-limits | http-limits | 1 | 0 | 0 |
 | platform.http.openapi | http-shared | http-shared | 1 | 1 | 0 |
 | platform.http.openapi | http-openapi | http-openapi | 1 | 0 | 0 |
-| platform.http.routing | http-routing | http-routing, access-coverage, http-security | 1 | 0 | 0 |
+| platform.http.routing | http-routing | http-routing, http-route, http-security | 1 | 0 | 0 |
 | platform.http.security | https-policy | https-policy | 1 | 0 | 0 |
 | platform.http.security | cors-policy | cors-policy | 1 | 0 | 0 |
 | platform.http.security | csrf-policy | csrf-policy | 1 | 0 | 0 |
@@ -290,6 +293,10 @@
 | platform.i18n | i18n-catalog | i18n-catalog | 0 | 1 | 0 |
 | platform.i18n | i18n-used-by | i18n-used-by | 1 | 1 | 0 |
 | platform.i18n | i18n-formats | i18n-formats | 1 | 1 | 0 |
+| platform.inits | inits-structure | inits-structure | 4 | 0 | 0 |
+| platform.inits | inits-refs | inits-refs | 3 | 0 | 0 |
+| platform.inits | inits-client | inits-client | 2 | 0 | 0 |
+| platform.inits | inits-params | inits-params | 4 | 0 | 0 |
 | platform.observability.log_fields | log-field-refs | log-field-refs | 1 | 0 | 0 |
 | platform.observability.metrics | metric-shape | metric-shape | 1 | 0 | 0 |
 | platform.observability.slo | slo-refs | slo-refs | 1 | 0 | 0 |
@@ -303,7 +310,6 @@
 | platform.registry | owner-client | owner-client | 1 | 0 | 0 |
 | platform.runtime.backup | backup-refs | backup-refs | 1 | 0 | 0 |
 | platform.runtime.secrets | secrets-refs | secrets-refs | 2 | 0 | 0 |
-| platform.security.access | access-coverage | access-coverage | 1 | 1 | 0 |
 | platform.security.access | access-target | access-target | 1 | 0 | 0 |
 | platform.security.access | access-audit-policy | access-audit-policy | 0 | 1 | 0 |
 | platform.security.access | access-rate-limit-policy | access-rate-limit-policy | 0 | 1 | 0 |
@@ -356,6 +362,7 @@
 | feature.flows | feature.flows.attachment.rules.attachment_filter_format | feature.flows.attachment.operations.list.steps.validateAttachmentFilter | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.attachment_id_format | feature.flows.attachment.operations.complete.steps.load, feature.flows.attachment.operations.complete.steps.validateAttachmentId, feature.flows.attachment.operations.delete.steps.validateAttachmentId, feature.flows.attachment.operations.download.steps.validateAttachmentId, feature.flows.attachment.operations.fail.steps.validateAttachmentId, feature.flows.attachment.operations.get.steps.validateAttachmentId | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.upload_metadata_format | feature.flows.attachment.operations.create_upload.steps.validateUploadMetadata | 0 | 0 | 0 |
+| feature.flows | feature.flows.auth.rules.session_token_from_local | feature.flows.auth.operations.profile.steps.readAccessToken | 0 | 0 | 0 |
 | feature.flows | feature.flows.auth.rules.verification_one_time | cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 2 |
 | feature.flows | feature.flows.auth.rules.verification_expiry | cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 3 |
 | feature.flows | feature.flows.auth.rules.verification_attempts | cap.services.verification.services.verify.steps.check, feature.flows.auth.operations.verify_code.steps.validate | 0 | 0 | 3 |

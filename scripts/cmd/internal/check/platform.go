@@ -11,6 +11,7 @@ import (
 
 var platformSingletonTypes = []string{
 	"project",
+	"platform.inits",
 	"platform.environments",
 	"platform.runtime.backup",
 	"platform.runtime.secrets",

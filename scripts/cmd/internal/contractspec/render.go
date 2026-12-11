@@ -427,7 +427,7 @@ func RenderQueueItem(s *Schema, name, module, summary string) ([]byte, error) {
 		return nil, err
 	}
 	consumersField, _ := FindField(queuesField.ItemFields, "consumers")
-	if err := requireSupported(consumersField.ItemFields, map[string]bool{"id": true, "summary": true, "service": true, "retry": true, "concurrency": true}, s.Contract+".queues.consumers"); err != nil {
+	if err := requireSupported(consumersField.ItemFields, map[string]bool{"id": true, "summary": true, "service": true, "retry": true, "concurrency": true, "timeout": true}, s.Contract+".queues.consumers"); err != nil {
 		return nil, err
 	}
 	doc := queueItemScaffold{
@@ -1152,8 +1152,7 @@ type lifecycleSubjectScaffold struct {
 }
 
 type httpMountScaffold struct {
-	APIVersion string   `yaml:"api_version"`
-	Path       string   `yaml:"path"`
+	SubModules []string `yaml:"sub_modules"`
 	Services   []string `yaml:"services"`
 }
 
@@ -1290,7 +1289,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 			Params:     []methodArgScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "input", Type: fileID + ".schemas.GetInput"}},
 			Returns:    []methodArgScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Value: fileID + ".services.get.steps.load.output.value"}, {Name: "err", Type: "error", Value: "*"}},
 			TxMode:     "read_only",
-			UsedBy:     []string{contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "/"+name, "get")},
+			UsedBy:     []string{contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "admin", "v1", name, "get")},
 			Steps: []stepScaffold{
 				{
 					ID:      "load",
@@ -1401,7 +1400,7 @@ func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
 		OwnerClient:   OwnerClientRef("admin"),
 		Info: flowInfoScaffold{
 			Pages:     []string{"feature.pages." + name},
-			Protocols: []string{"cap.protocols.http." + name + ".paths./" + name + ".get"},
+			Protocols: []string{contractid.HTTPOperationID("cap.protocols.http."+name, "admin", "v1", name, "get")},
 			Pipelines: []pipelineScaffold{{ID: "example", Summary: "TODO: 流水线", Path: []pipelinePathScaffold{{Operation: "example"}}}},
 		},
 		Operations: []flowOperationScaffold{{
@@ -1426,7 +1425,7 @@ func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
 				Output:   []flowStepOutputScaffold{{ID: "value", Type: "cap.services." + name + ".schemas.GetOutput", Nullable: false, Description: "TODO: 产出说明"}},
 				Errors:   []string{},
 				Rules:    []flowOperationRuleScaffold{{Rule: contractid.FlowRuleID(name, "example"), ImplementedBy: []string{"self"}}},
-				Protocol: contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "/"+name, "get"),
+				Protocol: contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "admin", "v1", name, "get"),
 				Goto:     "$end",
 			}},
 			ImplementedBy: []string{},
@@ -1504,6 +1503,104 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 	return append([]byte(fmt.Sprintf("# %s\n\n", summary)), b...), nil
 }
 
+type httpRouteScaffold struct {
+	ID            string         `yaml:"id"`
+	Summary       string         `yaml:"summary"`
+	SchemaVersion int            `yaml:"schema_version"`
+	Stability     string         `yaml:"stability"`
+	DoNot         []string       `yaml:"do_not"`
+	Paths         map[string]any `yaml:"paths"`
+}
+
+// RenderHTTPRoute 生成 cap.http_route 的最小骨架；路径随后与 protocol operation 对齐。
+func RenderHTTPRoute(s *Schema, summary string) ([]byte, error) {
+	if s == nil || s.Contract != "cap.http_route" {
+		return nil, fmt.Errorf("RenderHTTPRoute: want cap.http_route schema")
+	}
+	if strings.TrimSpace(summary) == "" {
+		summary = "HTTP 路由注册表"
+	}
+	if err := requireSupported(s.Fields, map[string]bool{
+		"id": true, "summary": true, "schema_version": true,
+		"stability": true, "do_not": true, "paths": true,
+	}, "cap.http_route"); err != nil {
+		return nil, err
+	}
+	doc := httpRouteScaffold{
+		ID:            "cap.http_route",
+		Summary:       summary,
+		SchemaVersion: 1,
+		Stability:     scaffoldStability,
+		DoNot:         []string{"TODO: 路由级负向约束"},
+		Paths: map[string]any{
+			"admin": map[string]any{
+				"v1": map[string]any{
+					"example": map[string]any{
+						"get": map[string]any{"auth": "None", "permissions": []string{}},
+					},
+				},
+			},
+		},
+	}
+	b, err := marshal2(doc)
+	if err != nil {
+		return nil, err
+	}
+	return append([]byte("# HTTP 路由注册表：路径、版本与访问策略。\n\n"), b...), nil
+}
+
+type initsBackendMethodScaffold struct {
+	ID      string `yaml:"id"`
+	Summary string `yaml:"summary"`
+	Rule    string `yaml:"rule"`
+}
+
+type initsFrontendMethodScaffold struct {
+	ID      string `yaml:"id"`
+	Summary string `yaml:"summary"`
+	Rule    string `yaml:"rule"`
+}
+
+type initsScaffold struct {
+	ID            string                                   `yaml:"id"`
+	Summary       string                                   `yaml:"summary"`
+	SchemaVersion int                                      `yaml:"schema_version"`
+	Stability     string                                   `yaml:"stability"`
+	DoNot         []string                                 `yaml:"do_not"`
+	Backend       []initsBackendMethodScaffold             `yaml:"backend"`
+	Frontend      map[string][]initsFrontendMethodScaffold `yaml:"frontend"`
+}
+
+// RenderInits 生成 platform.inits 的最小启动编排骨架。
+func RenderInits(s *Schema, summary string) ([]byte, error) {
+	if s == nil || s.Contract != "platform.inits" {
+		return nil, fmt.Errorf("RenderInits: want platform.inits schema")
+	}
+	if strings.TrimSpace(summary) == "" {
+		summary = "系统启动编排"
+	}
+	if err := requireSupported(s.Fields, map[string]bool{
+		"id": true, "summary": true, "schema_version": true,
+		"stability": true, "do_not": true, "backend": true, "frontend": true,
+	}, "platform.inits"); err != nil {
+		return nil, err
+	}
+	doc := initsScaffold{
+		ID:            "platform.inits",
+		Summary:       summary,
+		SchemaVersion: 1,
+		Stability:     scaffoldStability,
+		DoNot:         []string{"TODO: 启动编排负向约束"},
+		Backend:       []initsBackendMethodScaffold{},
+		Frontend:      map[string][]initsFrontendMethodScaffold{"admin": {}},
+	}
+	b, err := marshal2(doc)
+	if err != nil {
+		return nil, err
+	}
+	return append([]byte("# 系统启动编排：后端初始化方法与前端按 client 的初始化方法。\n\n"), b...), nil
+}
+
 // RenderHTTP 生成 cap.protocols.http 的最小单 operation 骨架。
 func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod string) ([]byte, error) {
 	if s == nil || s.Contract != "cap.protocols.http" {
@@ -1521,14 +1618,13 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 	if !strings.HasPrefix(service, "cap.services.") {
 		return nil, fmt.Errorf("RenderHTTP: service must be cap.services.*")
 	}
-	if !strings.HasPrefix(path, "/") {
-		return nil, fmt.Errorf("RenderHTTP: path must start with /")
+	if path == "" || strings.HasPrefix(path, "/") {
+		return nil, fmt.Errorf("RenderHTTP: business path must not start with /")
 	}
 	if httpMethod == "" {
 		httpMethod = "get"
 	}
 	httpMethod = strings.ToLower(httpMethod)
-	_ = httpMethod
 	fileID := s.Targets.FileID(name + ".yaml")
 	if fileID == "" {
 		return nil, fmt.Errorf("RenderHTTP: cannot derive id from targets.id")
@@ -1566,6 +1662,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		Response: response,
 		UsedBy:   []string{},
 	}
+	subModule := strings.SplitN(path, "/", 2)[0]
 	doc := httpFileScaffold{
 		SchemaVersion: intConst(s.Fields, "schema_version", 1),
 		ID:            fileID,
@@ -1574,8 +1671,14 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		Stability:     scaffoldStability,
 		DoNot:         []string{},
 		OwnerModule:   OwnerModuleRef(module),
-		Mount:         httpMountScaffold{APIVersion: "v1", Path: "/", Services: []string{service}},
-		Paths:         map[string]any{path: map[string]any{httpMethod: op}},
+		Mount:         httpMountScaffold{Services: []string{service}, SubModules: []string{subModule}},
+		Paths: map[string]any{
+			"admin": map[string]any{
+				"v1": map[string]any{
+					path: map[string]any{httpMethod: op},
+				},
+			},
+		},
 	}
 	b, err := marshal2(doc)
 	if err != nil {

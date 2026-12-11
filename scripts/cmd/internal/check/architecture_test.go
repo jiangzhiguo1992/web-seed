@@ -27,7 +27,7 @@ var domainFiles = map[string]string{
 }
 
 var sharedFiles = map[string]bool{
-	"access.go": true, "architecture.go": true, "auth_policy.go": true,
+	"access.go": true, "architecture.go": true, "http_route.go": true, "auth_policy.go": true,
 	"observability.go": true, "quality.go": true, "versioning.go": true,
 	"config.go": true, "web_deps.go": true,
 	"audit.go": true, "audit_policy.go": true, "backup.go": true, "http_wire.go": true, "http_errors.go": true, "http_headers.go": true, "http_middleware.go": true, "http_security.go": true, "http_routing.go": true, "http_openapi.go": true,
@@ -46,7 +46,7 @@ var sharedFiles = map[string]bool{
 	"widget_usage.go":     true,
 	"widget_interface.go": true,
 	"widget_renderers.go": true,
-	"pages_support.go":    true, "topics.go": true, "clients.go": true, "flow_ops.go": true, "async.go": true,
+	"pages_support.go":    true, "topics.go": true, "clients.go": true, "flow_ops.go": true, "async.go": true, "platform_inits.go": true,
 }
 
 // TestCheckerFilesAreClassified 防止新增 checker 文件绕过领域归属。

@@ -22,9 +22,9 @@ func TestBuildTypesIncludeOperations(t *testing.T) {
 	for _, want := range []string{
 		"export interface OpenApiAccount {",
 		"export type OpenApiAccountStatus",
-		"\"cap.protocols.http.account.paths./admin/{id}.delete\": {",
+		"\"cap.protocols.http.account.paths.admin.v1.account/{id}.delete\": {",
 		"response: void",
-		"\"cap.protocols.http.account.paths./admin.post\": {",
+		"\"cap.protocols.http.account.paths.admin.v1.account.post\": {",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("openapi types are missing %q", want)

@@ -41,13 +41,13 @@ type Anchors struct {
 	Messages       map[string][]string
 	CronStarts     map[string][]string
 	CronStops      map[string][]string
-	CronSystem     map[string]bool
 	ServiceUsedBy  map[string][]string
 
 	FlowRuleUsedBy      map[string][]string
 	FlowOperationUsedBy map[string][]string
 	ErrorUsedBy         map[string][]i18nusage.Ref
 	MountServices       map[string][]string
+	MountSubModules     map[string][]string
 
 	RuleFiles          map[string][]string
 	OperationFiles     map[string][]string
@@ -68,12 +68,12 @@ func newAnchors() *Anchors {
 		Messages:            map[string][]string{},
 		CronStarts:          map[string][]string{},
 		CronStops:           map[string][]string{},
-		CronSystem:          map[string]bool{},
 		ServiceUsedBy:       map[string][]string{},
 		FlowRuleUsedBy:      map[string][]string{},
 		FlowOperationUsedBy: map[string][]string{},
 		ErrorUsedBy:         map[string][]i18nusage.Ref{},
 		MountServices:       map[string][]string{},
+		MountSubModules:     map[string][]string{},
 		RuleFiles:           map[string][]string{},
 		OperationFiles:      map[string][]string{},
 		OperationRuleFiles:  map[string][]operationRuleAnchor{},
@@ -137,13 +137,9 @@ func (a *Anchors) addCronStop(cronID, stepID string) {
 	addRef(a.CronStops, contractid.CronID(cronID), stepID)
 }
 
-// cronStartValues 合并外部 cron_start step 与手写常量 system。
+// cronStartValues 返回 platform.inits backend 方法与外部 cron_start step。
 func (a *Anchors) cronStartValues(cronID string) []string {
-	values := append([]string{}, a.CronStarts[cronID]...)
-	if a.CronSystem[cronID] {
-		values = append(values, "system")
-	}
-	return uniqueSorted(values)
+	return uniqueSorted(append([]string{}, a.CronStarts[cronID]...))
 }
 
 func contains(values []string, value string) bool {
@@ -254,30 +250,36 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			}
 			relFile := rel(root, f)
 			mountServices := map[string]bool{}
+			mountSubModules := map[string]bool{}
 			paths, _ := asMap(doc["paths"])
-			for _, rawOps := range paths {
-				ops, _ := asMap(rawOps)
-				for _, rawOp := range ops {
-					op, _ := asMap(rawOp)
-					svc, _ := op["service"].(string)
-					cid, _ := op["id"].(string)
-					if contract, ok := asMap(op["contract"]); ok {
-						svc, _ = contract["service"].(string)
-						cid, _ = contract["id"].(string)
-					}
-					if svc != "" && cid != "" {
-						a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], cid)
-						httpService[cid] = svc
-						mountServices[svc] = true
-					}
+			contractid.ForEachHTTPOperation(paths, func(client, version, business, method string, op map[string]any) {
+				svc, _ := op["service"].(string)
+				cid, _ := op["id"].(string)
+				if contract, ok := asMap(op["contract"]); ok {
+					svc, _ = contract["service"].(string)
+					cid, _ = contract["id"].(string)
 				}
-			}
+				if first := strings.SplitN(business, "/", 2)[0]; first != "" {
+					mountSubModules[first] = true
+				}
+				if svc != "" && cid != "" {
+					a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], cid)
+					httpService[cid] = svc
+					mountServices[svc] = true
+				}
+			})
 			services := make([]string, 0, len(mountServices))
 			for service := range mountServices {
 				services = append(services, service)
 			}
 			sort.Strings(services)
 			a.MountServices[relFile] = services
+			subModules := make([]string, 0, len(mountSubModules))
+			for sub := range mountSubModules {
+				subModules = append(subModules, sub)
+			}
+			sort.Strings(subModules)
+			a.MountSubModules[relFile] = subModules
 		}
 	}
 	if queuesTarget, err := resolveSingletonTarget(root, "cap.queues"); err == nil {
@@ -312,13 +314,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], contractid.CronID(id))
 			}
 			if id != "" {
-				full := contractid.CronID(id)
 				a.CronFiles[relFile] = append(a.CronFiles[relFile], id)
-				for _, value := range stringList(item["start_by"]) {
-					if value == "system" {
-						a.CronSystem[full] = true
-					}
-				}
 			}
 		}
 	}
@@ -336,6 +332,27 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 	}
 	for id := range a.CronStops {
 		a.CronStops[id] = uniqueSorted(a.CronStops[id])
+	}
+	if initsTarget, err := resolveSingletonTarget(root, "platform.inits"); err == nil {
+		initsPath := filepath.Join(root, initsTarget.dir, initsTarget.glob)
+		doc, err := loadYAML(initsPath)
+		if err != nil {
+			return nil, err
+		}
+		for _, raw := range asList(doc["backend"]) {
+			item, _ := asMap(raw)
+			id := stringValue(item["id"])
+			if id == "" {
+				continue
+			}
+			methodID := contractid.PathID("platform.inits", "backend", id)
+			if cron := stringValue(item["cron"]); cron != "" {
+				a.addCronStart(cron, methodID)
+			}
+			if service := stringValue(item["service"]); service != "" {
+				a.ServiceUsedBy[service] = append(a.ServiceUsedBy[service], methodID)
+			}
+		}
 	}
 	for id := range a.ServiceUsedBy {
 		a.ServiceUsedBy[id] = uniqueSorted(a.ServiceUsedBy[id])
@@ -906,6 +923,15 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			changed = append(changed, file)
 		}
 	}
+	for _, file := range sortedStringKeys(a.MountSubModules) {
+		ok, err := syncNestedField(filepath.Join(root, file), "mount", "sub_modules", a.MountSubModules[file])
+		if err != nil {
+			return changed, err
+		}
+		if ok {
+			changed = append(changed, file)
+		}
+	}
 	if serviceTarget, err := resolveTarget(root, "cap.services"); err == nil {
 		for _, f := range glob(root, filepath.Join(serviceTarget.dir, serviceTarget.glob)) {
 			doc, err := loadYAML(f)
@@ -1157,6 +1183,11 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		}
 		if !sameSet(got, a.MountServices[file]) {
 			drift = append(drift, fmt.Sprintf("%s: mount.services must be %v, got %v", file, a.MountServices[file], got))
+		}
+		if mount != nil {
+			if got := stringList(mount["sub_modules"]); !sameSet(got, a.MountSubModules[file]) {
+				drift = append(drift, fmt.Sprintf("%s: mount.sub_modules must be %v, got %v", file, a.MountSubModules[file], got))
+			}
 		}
 	}
 	if serviceTarget, err := resolveTarget(root, "cap.services"); err == nil {

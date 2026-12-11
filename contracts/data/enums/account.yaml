@@ -18,7 +18,7 @@ enums:
       - { value: suspended, code: 2, description: "已封禁，不能登录" }
       - { value: deleted, code: 3, description: "已软删，终态；与 deleted_at 同步" }
     used_by:
-      - cap.protocols.http.account.paths./admin.get
+      - cap.protocols.http.account.paths.admin.v1.account.get
       - cap.services.account.services.activate.steps.target_status
       - cap.services.account.services.create.steps.status_pending
       - cap.services.account.services.delete.steps.status_deleted
@@ -38,9 +38,9 @@ enums:
       - { value: verified, code: 1, description: "已认证" }
       - { value: disabled, code: 2, description: "已停用" }
     used_by:
-      - cap.protocols.http.auth.paths./bind/email.post
-      - cap.protocols.http.auth.paths./bind/password.post
-      - cap.protocols.http.auth.paths./bind/phone.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post
       - cap.services.auth.services.bind_email.steps.create_status
       - cap.services.auth.services.bind_email.steps.disable_status
       - cap.services.auth.services.bind_email.steps.enable_status
@@ -102,12 +102,12 @@ enums:
       - { value: phone, code: 1, description: "手机号认证" }
       - { value: email, code: 2, description: "邮箱认证" }
     used_by:
-      - cap.protocols.http.auth.paths./bind/email.post
-      - cap.protocols.http.auth.paths./bind/password.post
-      - cap.protocols.http.auth.paths./bind/phone.post
-      - cap.protocols.http.auth.paths./login.post
-      - cap.protocols.http.auth.paths./verification/send.post
-      - cap.protocols.http.auth.paths./verification/verify.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/login.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post
       - cap.services.auth.services.bind_email.steps.resolve
       - cap.services.auth.services.bind_email.steps.to_binding
       - cap.services.auth.services.bind_password.steps.resolve
@@ -192,8 +192,8 @@ enums:
       - { value: change_email, code: 8, description: "换绑邮箱" }
       - { value: delete_account, code: 9, description: "注销账号" }
     used_by:
-      - cap.protocols.http.auth.paths./verification/send.post
-      - cap.protocols.http.auth.paths./verification/verify.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post
       - cap.services.verification.services.revoke_by_auth.steps.no_purpose
       - cap.services.verification.services.send.steps.create
       - cap.services.verification.services.send.steps.normalize_target
@@ -240,8 +240,8 @@ enums:
       - { value: disable, code: 2, description: "停用绑定" }
       - { value: replace, code: 3, description: "换绑到新的手机号或邮箱" }
     used_by:
-      - cap.protocols.http.auth.paths./bind/email.post
-      - cap.protocols.http.auth.paths./bind/phone.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post
       - cap.services.auth.services.bind_email.steps.branch
       - cap.services.auth.services.bind_email.steps.create_email_target
       - cap.services.auth.services.bind_email.steps.merge_id
@@ -266,7 +266,7 @@ enums:
       - { value: enable, code: 2, description: "启用密码" }
       - { value: disable, code: 3, description: "停用密码" }
     used_by:
-      - cap.protocols.http.auth.paths./bind/password.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post
       - cap.services.auth.services.bind_password.steps.branch
       - cap.services.auth.services.bind_password.steps.check_password_create
       - cap.services.auth.services.bind_password.steps.check_password_update

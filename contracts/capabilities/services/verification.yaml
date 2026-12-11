@@ -366,7 +366,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.auth.paths./verification/send.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post
 
   - id: verify
     summary: "校验并消费验证码，记录每次校验动作"
@@ -825,7 +825,7 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_contact.transitions.verify ] }
         goto: $end
     used_by:
-      - cap.protocols.http.auth.paths./verification/verify.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post
 
   - id: record_failure
     summary: "独立事务记录失败校验动作"

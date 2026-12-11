@@ -68,9 +68,32 @@ func QueueConsumerID(queue, consumer string) string {
 // CronID 是定时任务 ID：cap.crons.<id>。
 func CronID(cron string) string { return PrefixID("cap.crons.", cron) }
 
-// HTTPOperationID 是 HTTP operation ID：<file>.paths.<path>.<method>。
-func HTTPOperationID(fileID, path, method string) string {
-	return PathID(fileID, "paths", path, method)
+// HTTPOperationID 是 HTTP operation ID：<file>.paths.<client>.<version>.<业务路径>.<method>。
+func HTTPOperationID(fileID, client, version, business, method string) string {
+	return PathID(fileID, "paths", client, version, business, method)
+}
+
+// ForEachHTTPOperation 遍历 cap.protocols.http 源契约的 paths.<client>.<version>.<业务路径>.<method>。
+func ForEachHTTPOperation(paths map[string]any, fn func(client, version, business, method string, op map[string]any)) {
+	for client, rawVersions := range paths {
+		versions, _ := rawVersions.(map[string]any)
+		for version, rawBusinesses := range versions {
+			businesses, _ := rawBusinesses.(map[string]any)
+			for business, rawMethods := range businesses {
+				methods, _ := rawMethods.(map[string]any)
+				for method, rawOp := range methods {
+					if !httpMethods[method] {
+						continue
+					}
+					op, _ := rawOp.(map[string]any)
+					if op == nil {
+						continue
+					}
+					fn(client, version, business, method, op)
+				}
+			}
+		}
+	}
 }
 
 // FlowRuleID 是流程规则 ID：feature.flows.<stem>.rules.<id>。
@@ -238,25 +261,25 @@ func SplitFlowOperation(ref string) (flow, id string, ok bool) {
 	return splitRef(ref, "feature.flows.", ".operations.")
 }
 
-// SplitHTTPOperation 拆 cap.protocols.http.<file>.paths.<path>.<method>。
-func SplitHTTPOperation(ref string) (fileID, path, method string, ok bool) {
+// SplitHTTPOperation 拆 cap.protocols.http.<file>.paths.<client>.<version>.<业务路径>.<method>。
+func SplitHTTPOperation(ref string) (fileID, client, version, business, method string, ok bool) {
 	if !strings.HasPrefix(ref, "cap.protocols.http.") {
-		return "", "", "", false
+		return "", "", "", "", "", false
 	}
 	rest := strings.TrimPrefix(ref, "cap.protocols.http.")
 	fileID, tail, found := strings.Cut(rest, ".paths.")
 	if !found || fileID == "" || tail == "" {
-		return "", "", "", false
+		return "", "", "", "", "", false
 	}
-	i := strings.LastIndexByte(tail, '.')
-	if i <= 0 || i == len(tail)-1 {
-		return "", "", "", false
+	parts := strings.Split(tail, ".")
+	if len(parts) != 4 || parts[0] == "" || parts[1] == "" || parts[2] == "" {
+		return "", "", "", "", "", false
 	}
-	path, method = tail[:i], tail[i+1:]
+	client, version, business, method = parts[0], parts[1], parts[2], parts[3]
 	if !httpMethods[method] {
-		return "", "", "", false
+		return "", "", "", "", "", false
 	}
-	return "cap.protocols.http." + fileID, path, method, true
+	return "cap.protocols.http." + fileID, client, version, business, method, true
 }
 
 // SplitStorageTable 拆 data.storage.tables.<engine>.<id>。
@@ -352,24 +375,14 @@ func NormalizeQueuesDoc(doc map[string]any) {
 func NormalizeHTTPDoc(doc map[string]any) {
 	fileID, _ := doc["id"].(string)
 	paths, _ := doc["paths"].(map[string]any)
-	for path, rawPath := range paths {
-		pathNode, _ := rawPath.(map[string]any)
-		for method, rawOp := range pathNode {
-			if !httpMethods[method] {
-				continue
+	ForEachHTTPOperation(paths, func(client, version, business, method string, op map[string]any) {
+		if contract, _ := op["contract"].(map[string]any); contract != nil {
+			if _, ok := contract["id"].(string); ok {
+				return
 			}
-			op, _ := rawOp.(map[string]any)
-			if op == nil {
-				continue
-			}
-			if contract, _ := op["contract"].(map[string]any); contract != nil {
-				if _, ok := contract["id"].(string); ok {
-					continue
-				}
-			}
-			op["id"] = HTTPOperationID(fileID, path, method)
 		}
-	}
+		op["id"] = HTTPOperationID(fileID, client, version, business, method)
+	})
 }
 
 // NormalizeFlowRules 原地把 flow 规则的 name 派生为全限定 ID。

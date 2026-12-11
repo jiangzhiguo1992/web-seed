@@ -15,9 +15,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 usage() {
-  echo "usage: type=<type> name=<name> [module=<module>] [summary=<text>] [column_type=<family>] [table=<stem>] [service=<cap.services.*.*>] [path=</x>] [http_method=<verb>] [preset=<preset>] $0" >&2
+  echo "usage: type=<type> name=<name> [module=<module>] [summary=<text>] [column_type=<family>] [table=<stem>] [service=<cap.services.*.*>] [path=<business>] [http_method=<verb>] [preset=<preset>] $0" >&2
   echo "       make contract-new type=<type> name=<name> [module=...] [summary=...] [service=...] [path=...] [preset=...]" >&2
-  echo "  type: data.tables | data.enums | data.entities | data.queries | cap.services | cap.lifecycles | cap.queues | feature.flows | feature.pages | cap.protocols.http" >&2
+  echo "  type: data.tables | data.enums | data.entities | data.queries | cap.services | cap.lifecycles | cap.queues | cap.http_route | platform.inits | feature.flows | feature.pages | cap.protocols.http" >&2
   exit 2
 }
 
@@ -33,7 +33,7 @@ summary="${summary:-${name}}"
 column_type="${column_type:-}"
 table="${table:-${name}}"
 service="${service:-}"
-path="${path:-/${name}}"
+path="${path:-${name}}"
 http_method="${http_method:-get}"
 preset="${preset:-empty}"
 
@@ -77,6 +77,14 @@ case "$type" in
 
   cap.lifecycles)
     go run ./contract_new -root "$ROOT" -type cap.lifecycles -name "$name" -module "$module" -summary "$summary" -out auto
+    ;;
+
+  cap.http_route)
+    go run ./contract_new -root "$ROOT" -type cap.http_route -name "$name" -summary "$summary"
+    ;;
+
+  platform.inits)
+    go run ./contract_new -root "$ROOT" -type platform.inits -name "$name" -summary "$summary"
     ;;
 
   cap.queues)

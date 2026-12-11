@@ -11,8 +11,8 @@ import (
 
 func TestMergeRefsSumsCounts(t *testing.T) {
 	refs := mergeRefs([]i18nusage.Ref{
-		{ID: "cap.protocols.http.x.paths./x.get", Count: 1},
-		{ID: "cap.protocols.http.x.paths./x.get", Count: 2},
+		{ID: "cap.protocols.http.x.paths.admin.v1.x.get", Count: 1},
+		{ID: "cap.protocols.http.x.paths.admin.v1.x.get", Count: 2},
 	})
 	if len(refs) != 1 || refs[0].Count != 3 {
 		t.Fatalf("mergeRefs = %v", refs)
@@ -68,7 +68,8 @@ crons:
   - id: cleanup
     summary: "x"
     service: cap.services.x.services.cleanup
-    start_by: [system]
+    start_by:
+      - cap.services.x.services.watch.steps.start
     stop_by: []
     schedule: "*/5 * * * *"
     overlap: forbid
@@ -86,9 +87,6 @@ crons:
 	if !sameSet(a.CronStarts["cap.crons.cleanup"], wantStarts) {
 		t.Fatalf("cron starts = %v, want %v", a.CronStarts["cap.crons.cleanup"], wantStarts)
 	}
-	if !a.CronSystem["cap.crons.cleanup"] {
-		t.Fatal("system start sentinel not detected")
-	}
 	if !sameSet(a.CronStops["cap.crons.cleanup"], wantStops) {
 		t.Fatalf("cron stops = %v, want %v", a.CronStops["cap.crons.cleanup"], wantStops)
 	}
@@ -99,7 +97,7 @@ crons:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(b), "    start_by:\n      - cap.services.x.services.watch.steps.start\n      - system\n    stop_by:\n      - cap.services.x.services.watch.steps.stop") {
+	if !strings.Contains(string(b), "    start_by:\n      - cap.services.x.services.watch.steps.start\n    stop_by:\n      - cap.services.x.services.watch.steps.stop") {
 		t.Fatalf("cron start_by/stop_by were not written:\n%s", b)
 	}
 	if drift, err := a.Check(root); err != nil {
@@ -115,44 +113,9 @@ crons:
 		t.Fatalf("cron field order changed after write:\n%s", svc)
 	}
 
-	// 移除 system 后，重新计算不应把它加回来。
-	writeFixture(t, root, "contracts/capabilities/crons.yaml", `id: cap.crons
-crons:
-  - id: cleanup
-    summary: "x"
-    service: cap.services.x.services.cleanup
-    start_by:
-      - cap.services.x.services.watch.steps.start
-    stop_by:
-      - cap.services.x.services.watch.steps.stop
-    schedule: "*/5 * * * *"
-    overlap: forbid
-`)
-	a, err = computeAnchors(root, target)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if a.CronSystem["cap.crons.cleanup"] {
-		t.Fatal("system sentinel must be cleared when removed")
-	}
-	if _, err := a.Write(root); err != nil {
-		t.Fatal(err)
-	}
-	b, err = os.ReadFile(filepath.Join(root, "contracts/capabilities/crons.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(string(b), "- system") {
-		t.Fatalf("removed system sentinel was re-added:\n%s", b)
-	}
-	if drift, err := a.Check(root); err != nil {
-		t.Fatal(err)
-	} else if len(drift) != 0 {
-		t.Fatalf("unexpected drift after removing system: %v", drift)
-	}
 }
 
-func TestCronStartStopSystemOnlyAndStale(t *testing.T) {
+func TestCronStartStopStale(t *testing.T) {
 	root := t.TempDir()
 	writeFixture(t, root, "contracts/_meta/cap.services.yaml", `id: meta.cap.services
 targets:
@@ -184,7 +147,7 @@ crons:
     summary: "x"
     service: cap.services.x.services.cleanup
     start_by:
-      - system
+      - cap.services.x.services.cleanup.steps.missing
     stop_by: []
     schedule: "*/5 * * * *"
     overlap: forbid
@@ -196,9 +159,6 @@ crons:
 	a, err := computeAnchors(root, target)
 	if err != nil {
 		t.Fatal(err)
-	}
-	if !a.CronSystem["cap.crons.cleanup"] {
-		t.Fatal("system sentinel not detected")
 	}
 	if _, err := a.Write(root); err != nil {
 		t.Fatal(err)
@@ -219,8 +179,8 @@ crons:
     summary: "x"
     service: cap.services.x.services.cleanup
     start_by:
-      - system
       - cap.services.x.services.cleanup.steps.missing
+      - cap.services.x.services.cleanup.steps.other
     stop_by: []
     schedule: "*/5 * * * *"
     overlap: forbid
@@ -353,18 +313,16 @@ services:
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
 mount:
-  api_version: v1
-  path: /
 
 paths:
-  /a:
-    get:
-      id: cap.protocols.http.x.paths./a.get
-      service: cap.services.x.services.create
-  /b:
-    post:
-      id: cap.protocols.http.x.paths./b.post
-      service: cap.services.x.services.consume
+  admin:
+    v1:
+      a:
+        get:
+          service: cap.services.x.services.create
+      b:
+        post:
+          service: cap.services.x.services.consume
 `)
 	target, err := resolveTarget(root, "cap.services")
 	if err != nil {
@@ -386,7 +344,7 @@ paths:
 		t.Fatal(err)
 	}
 	got := string(b)
-	if !strings.Contains(got, "  path: /\n  services:\n    - cap.services.x.services.consume\n    - cap.services.x.services.create\n\npaths:") {
+	if !strings.Contains(got, "mount:\n  services:\n    - cap.services.x.services.consume\n    - cap.services.x.services.create\n  sub_modules:\n    - a\n    - b\n\npaths:") {
 		t.Fatalf("mount.services was not inserted before the block separator:\n%s", got)
 	}
 	if drift, err := a.Check(root); err != nil {
@@ -735,5 +693,70 @@ func TestSyncStepRuleFieldInlineRules(t *testing.T) {
 	text := string(b)
 	if !strings.Contains(text, "          - { rule: feature.flows.x.rules.r1, implemented_by: [ cap.services.x.services.create ] }") {
 		t.Fatalf("inline rule not updated:\n%s", text)
+	}
+}
+
+func TestInitsBackendAnchors(t *testing.T) {
+	root := t.TempDir()
+	writeFixture(t, root, "contracts/_meta/cap.services.yaml", `id: meta.cap.services
+targets:
+  dir: contracts/capabilities/services
+  glob: "*.yaml"
+  id: "cap.services.<file>"
+`)
+	writeFixture(t, root, "contracts/_meta/cap.crons.yaml", `id: meta.cap.crons
+targets:
+  dir: contracts/capabilities
+  glob: crons.yaml
+  id: cap.crons
+`)
+	writeFixture(t, root, "contracts/_meta/platform.inits.yaml", `id: meta.platform.inits
+targets:
+  dir: contracts/platform
+  glob: inits.yaml
+  id: platform.inits
+`)
+	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+services:
+  - id: init_cache
+    steps:
+      - id: run
+        kind: logic
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        rules: [ ]
+        goto: $end
+`)
+	writeFixture(t, root, "contracts/capabilities/crons.yaml", `id: cap.crons
+crons:
+  - id: cleanup
+    summary: "x"
+    service: cap.services.x.services.init_cache
+    start_by: [ ]
+    stop_by: [ ]
+    schedule: "*/5 * * * *"
+    overlap: forbid
+`)
+	writeFixture(t, root, "contracts/platform/inits.yaml", `id: platform.inits
+backend:
+  - { id: init_cache, summary: "x", service: cap.services.x.services.init_cache }
+  - { id: start_cleanup, summary: "x", cron: cap.crons.cleanup }
+frontend:
+  admin: [ ]
+`)
+	target, err := resolveTarget(root, "cap.services")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := computeAnchors(root, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !sameSet(a.CronStarts["cap.crons.cleanup"], []string{"platform.inits.backend.start_cleanup"}) {
+		t.Fatalf("cron starts = %v", a.CronStarts["cap.crons.cleanup"])
+	}
+	if !sameSet(a.ServiceUsedBy["cap.services.x.services.init_cache"], []string{"cap.crons.cleanup", "platform.inits.backend.init_cache"}) {
+		t.Fatalf("service used_by = %v", a.ServiceUsedBy["cap.services.x.services.init_cache"])
 	}
 }

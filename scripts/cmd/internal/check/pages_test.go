@@ -345,7 +345,7 @@ actions:
       - {id: call, kind: operations, summary: "call", operation: feature.flows.x.operations.get, goto: $end}
 `))
 	c := &Checker{pageFlowOps: map[string]pageFlowOp{
-		"feature.flows.x.operations.get": {ID: "feature.flows.x.operations.get", Protocols: []string{"cap.protocols.http.x.paths./x.get"}},
+		"feature.flows.x.operations.get": {ID: "feature.flows.x.operations.get", Protocols: []string{"cap.protocols.http.x.paths.admin.v1.x.get"}},
 	}}
 	c.checkPageActionFlow("x.yaml", pi)
 	mustContainRule(t, c.errs, "page-action-flow")
@@ -689,7 +689,7 @@ func TestPageOperationMissingRequiredInput(t *testing.T) {
 				ID:            "feature.flows.x.operations.go",
 				Params:        map[string]string{"id": "_types.basics.string"},
 				ParamRequired: map[string]bool{"id": true},
-				Protocols:     []string{"cap.protocols.http.x.paths./go.post"},
+				Protocols:     []string{"cap.protocols.http.x.paths.admin.v1.go.post"},
 			},
 		},
 	}
@@ -720,7 +720,7 @@ func TestPageOperationOptionalInput(t *testing.T) {
 				ID:            "feature.flows.x.operations.go",
 				Params:        map[string]string{"id": "_types.basics.string"},
 				ParamRequired: map[string]bool{"id": false},
-				Protocols:     []string{"cap.protocols.http.x.paths./go.post"},
+				Protocols:     []string{"cap.protocols.http.x.paths.admin.v1.go.post"},
 			},
 		},
 	}

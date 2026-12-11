@@ -251,6 +251,9 @@ error_codes:
 
 func writeFixture(t *testing.T, root, rel, body string) {
 	t.Helper()
+	if strings.Contains(rel, "contracts/capabilities/protocols/http/") {
+		body = normalizeHTTPFixture(t, root, body)
+	}
 	p := filepath.Join(root, rel)
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		t.Fatal(err)
@@ -258,6 +261,77 @@ func writeFixture(t *testing.T, root, rel, body string) {
 	if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// normalizeHTTPFixture 按 operation 生成路由注册表。
+func normalizeHTTPFixture(t *testing.T, root, body string) string {
+	t.Helper()
+	var doc map[string]any
+	if err := yaml.Unmarshal([]byte(body), &doc); err != nil {
+		t.Fatalf("fixture yaml: %v", err)
+	}
+	paths, _ := doc["paths"].(map[string]any)
+	routePath := filepath.Join(root, "contracts/capabilities/http_route.yaml")
+	routeDoc := map[string]any{}
+	if b, err := os.ReadFile(routePath); err == nil {
+		if err := yaml.Unmarshal(b, &routeDoc); err != nil {
+			t.Fatalf("route fixture: %v", err)
+		}
+	}
+	routes, _ := routeDoc["paths"].(map[string]any)
+	if routes == nil {
+		routes = map[string]any{}
+	}
+	for client, rawVersions := range paths {
+		clientRoutes, _ := routes[client].(map[string]any)
+		if clientRoutes == nil {
+			clientRoutes = map[string]any{}
+			routes[client] = clientRoutes
+		}
+		for version, rawBusinesses := range rawVersions.(map[string]any) {
+			versionRoutes, _ := clientRoutes[version].(map[string]any)
+			if versionRoutes == nil {
+				versionRoutes = map[string]any{}
+				clientRoutes[version] = versionRoutes
+			}
+			for business, rawMethods := range rawBusinesses.(map[string]any) {
+				methods, _ := versionRoutes[business].(map[string]any)
+				if methods == nil {
+					methods = map[string]any{}
+					versionRoutes[business] = methods
+				}
+				for method := range rawMethods.(map[string]any) {
+					if _, ok := methods[method]; ok {
+						continue
+					}
+					methods[method] = map[string]any{"auth": "None", "permissions": []any{}}
+				}
+			}
+		}
+	}
+	if _, ok := routeDoc["id"]; !ok {
+		routeDoc = map[string]any{
+			"id": "cap.http_route", "summary": "x", "schema_version": 1,
+			"stability": "draft", "do_not": []any{"x"},
+		}
+	}
+	routeDoc["paths"] = routes
+
+	b, err := yaml.Marshal(routeDoc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(routePath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(routePath, b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err := yaml.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(out)
 }
 
 func writeHTTPPolicyFixture(t *testing.T, root, body string) {
@@ -395,7 +469,6 @@ func TestBuildExpandsServiceTypes(t *testing.T) {
 apps:
   api:
     kind: api
-    api_version: v1
     client: admin
     timeout_ms: 5000
     includes: [cap.protocols.http.x]
@@ -404,23 +477,23 @@ apps:
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
 owner_client: platform.registry.clients.admin
-mount:
-  api_version: v1
-  path: /
+mount: {}
 paths:
-  /x:
-    get:
-      id: "get"
-      service: "cap.services.x.services.get"
-      request: {}
-      response:
-        "200":
-          msg: "OK"
-          headers:
-            - { name: Content-Type, required: true, value: application/json, description: "响应体媒体类型" }
-          body:
-            kind: json
-            type: cap.services.x.schemas.X`)
+  admin:
+    v1:
+      x:
+        get:
+          id: "get"
+          service: "cap.services.x.services.get"
+          request: {}
+          response:
+            "200":
+              msg: "OK"
+              headers:
+                - { name: Content-Type, required: true, value: application/json, description: "响应体媒体类型" }
+              body:
+                kind: json
+                type: cap.services.x.schemas.X`)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas:
   X:
@@ -444,7 +517,7 @@ enums: []
 		t.Fatal(err)
 	}
 	out := string(files["openapi/x.yaml"])
-	for _, want := range []string{"openapi: 3.1.0", "cap.protocols.http.x.paths./x.get", "properties", "id:"} {
+	for _, want := range []string{"openapi: 3.1.0", "cap.protocols.http.x.paths.admin.v1.x.get", "properties", "id:"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("generated spec missing %q:\n%s", want, out)
 		}
@@ -499,22 +572,22 @@ apps:
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
 owner_client: platform.registry.clients.admin
-mount:
-  api_version: v1
-  path: /
+mount: {}
 paths:
-  /x:
-    get:
-      id: "get"
-      service: "cap.services.x.services.get"
-      request: {}
-      response:
-        "200":
-          msg: "OK"
-        "409":
-          msg: "conflict"
-          errors:
-            - { error: platform.errors.x.X, maps_from: [ ] }
+  admin:
+    v1:
+      x:
+        get:
+          id: "get"
+          service: "cap.services.x.services.get"
+          request: {}
+          response:
+            "200":
+              msg: "OK"
+            "409":
+              msg: "conflict"
+              errors:
+                - { error: platform.errors.x.X, maps_from: [ ] }
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
@@ -537,7 +610,7 @@ errors:
 		if !strings.Contains(out, "url: /v1") {
 			t.Fatalf("%s missing mount-derived server /v1:\n%s", key, out)
 		}
-		if !strings.Contains(out, "cap.protocols.http.x.paths./x.get") {
+		if !strings.Contains(out, "cap.protocols.http.x.paths.admin.v1.x.get") {
 			t.Fatalf("%s missing shared operation:\n%s", key, out)
 		}
 		if !strings.Contains(out, "biz_code: 9001") {
@@ -556,7 +629,6 @@ func TestBuildEventPayloads(t *testing.T) {
 apps:
   api:
     kind: api
-    api_version: v1
     client: admin
     timeout_ms: 5000
     includes: []
@@ -628,46 +700,28 @@ fields:
 	}
 }
 
-func TestBuildRejectsMixedMountVersions(t *testing.T) {
+func TestLoadHTTPRouteIndex(t *testing.T) {
 	root := t.TempDir()
-	writeTypes(t, root)
-	writeHTTPPolicy(t, root, "[]", "[]")
-	writeFixture(t, root, "contracts/project.yaml", `project:
-  name: test
-  version: "1"
-apps:
-  api:
-    kind: api
-    client: admin
-    timeout_ms: 5000
-    includes: [cap.protocols.http.a, cap.protocols.http.b]
-    generated:
-      spec: openapi/x.yaml
-`)
-	for _, item := range []struct{ name, version string }{{"a", "v1"}, {"b", "v2"}} {
-		writeFixture(t, root, "contracts/capabilities/protocols/http/"+item.name+`.yaml`, `id: "cap.protocols.http.`+item.name+`"
-owner_client: platform.registry.clients.admin
-mount:
-  api_version: `+item.version+`
-  path: /
+	writeFixture(t, root, "contracts/capabilities/http_route.yaml", `id: cap.http_route
+summary: x
+schema_version: 1
+stability: draft
+do_not: [ "x" ]
 paths:
-  /`+item.name+`:
-    get:
-      id: "cap.protocols.http.`+item.name+`.get"
-      service: "cap.services.x.services.get"
-      request: {}
-      response:
-        "204": { msg: "OK" }
+  admin:
+    v2:
+      x:
+        get: { auth: Bearer, permissions: [ p ] }
 `)
+	writeFixture(t, root, "contracts/platform/protocol/http/versioning.yaml", `api:
+  current: v2
+`)
+	version, routes, err := loadHTTPRouteIndex(root)
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, dir := range []string{"contracts/capabilities/services", "contracts/data/enums", "contracts/data/entities"} {
-		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	_, err := Build(root)
-	if err == nil || !strings.Contains(err.Error(), "includes mix mount.api_version") {
-		t.Fatalf("mixed mount versions not rejected: %v", err)
+	if version != "v2" || routes["admin\x00v2\x00x\x00get"] != "Bearer" {
+		t.Fatalf("route index = %q %v", version, routes)
 	}
 }
 
@@ -711,23 +765,23 @@ apps:
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
 owner_client: platform.registry.clients.admin
-mount:
-  api_version: v1
-  path: /
+mount: {}
 paths:
-  /x:
-    get:
-      id: get
-      service: cap.services.x.services.get
-      request: {}
-      response:
-        "200":
-          msg: "OK"
-          headers:
-            - { name: Content-Type, required: true, value: text/plain, description: "body" }
-          body:
-            kind: text
-            type: _types.basics.string
+  admin:
+    v1:
+      x:
+        get:
+          id: get
+          service: cap.services.x.services.get
+          request: {}
+          response:
+            "200":
+              msg: "OK"
+              headers:
+                - { name: Content-Type, required: true, value: text/plain, description: "body" }
+              body:
+                kind: text
+                type: _types.basics.string
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas: {}
@@ -762,7 +816,6 @@ func TestBuildFormBody(t *testing.T) {
 apps:
   api:
     kind: api
-    api_version: v1
     client: admin
     timeout_ms: 5000
     includes: [cap.protocols.http.x]
@@ -771,24 +824,24 @@ apps:
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
 owner_client: platform.registry.clients.admin
-mount:
-  api_version: v1
-  path: /
+mount: {}
 paths:
-  /x:
-    post:
-      id: cap.protocols.http.x.create
-      service: cap.services.x.services.create
-      request:
-        headers:
-          - { name: Content-Type, required: true, value: application/x-www-form-urlencoded, description: "body" }
-        body:
-          kind: form
-          fields:
-            - { name: username, type: _types.basics.string, required: true, description: "name", to: params.input.username }
-      response:
-        "204":
-          msg: "OK"
+  admin:
+    v1:
+      x:
+        post:
+          id: cap.protocols.http.x.create
+          service: cap.services.x.services.create
+          request:
+            headers:
+              - { name: Content-Type, required: true, value: application/x-www-form-urlencoded, description: "body" }
+            body:
+              kind: form
+              fields:
+                - { name: username, type: _types.basics.string, required: true, description: "name", to: params.input.username }
+          response:
+            "204":
+              msg: "OK"
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas:
@@ -826,7 +879,6 @@ func TestBuildMultipartBody(t *testing.T) {
 apps:
   api:
     kind: api
-    api_version: v1
     client: admin
     timeout_ms: 5000
     includes: [cap.protocols.http.x]
@@ -835,24 +887,24 @@ apps:
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
 owner_client: platform.registry.clients.admin
-mount:
-  api_version: v1
-  path: /
+mount: {}
 paths:
-  /x:
-    post:
-      id: cap.protocols.http.x.create
-      service: cap.services.x.services.create
-      request:
-        headers:
-          - { name: Content-Type, required: true, value: multipart/form-data, description: "body" }
-        body:
-          kind: multipart
-          fields:
-            - { name: avatar, kind: file, required: false, description: "file", to: params.input.avatar }
-      response:
-        "204":
-          msg: "OK"
+  admin:
+    v1:
+      x:
+        post:
+          id: cap.protocols.http.x.create
+          service: cap.services.x.services.create
+          request:
+            headers:
+              - { name: Content-Type, required: true, value: multipart/form-data, description: "body" }
+            body:
+              kind: multipart
+              fields:
+                - { name: avatar, kind: file, required: false, description: "file", to: params.input.avatar }
+          response:
+            "204":
+              msg: "OK"
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas: {}
@@ -930,22 +982,34 @@ apps:
     generated:
       spec: openapi/x.yaml
 `)
+	writeFixture(t, root, "contracts/capabilities/http_route.yaml", `id: cap.http_route
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: [ "x" ]
+paths:
+  admin:
+    v1:
+      a: { get: { auth: Bearer, permissions: [ ] } }
+      b: { get: { auth: None, permissions: [ ] } }
+`)
+	writeFixture(t, root, "contracts/platform/protocol/http/versioning.yaml", `api:
+  current: v1
+`)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/a.yaml", `id: "cap.protocols.http.a"
 owner_client: platform.registry.clients.admin
-mount:
-  api_version: v1
-  path: /
+mount: {}
 paths:
-  /a:
-    get:
-      id: "cap.protocols.http.a.paths./a.get"
-      service: "cap.services.x.services.get"
-      request:
-        headers:
-          - { name: Authorization, required: true, auth: Bearer, description: "JWT access token" }
-      response:
-        "200":
-          msg: "OK"
+  admin:
+    v1:
+      a:
+        get:
+          id: "cap.protocols.http.a.paths.admin.v1.a.get"
+          service: "cap.services.x.services.get"
+          request: {}
+          response:
+            "200":
+              msg: "OK"
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
@@ -953,18 +1017,18 @@ errors:
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/b.yaml", `id: "cap.protocols.http.b"
 owner_client: platform.registry.clients.admin
-mount:
-  api_version: v1
-  path: /
+mount: {}
 paths:
-  /b:
-    get:
-      id: "cap.protocols.http.b.get"
-      service: "cap.services.x.services.get"
-      request: {}
-      response:
-        "200":
-          msg: "OK"
+  admin:
+    v1:
+      b:
+        get:
+          id: "cap.protocols.http.b.get"
+          service: "cap.services.x.services.get"
+          request: {}
+          response:
+            "200":
+              msg: "OK"
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas: {}
@@ -1050,32 +1114,43 @@ apps:
     generated:
       spec: openapi/x.yaml
 `)
+	writeFixture(t, root, "contracts/capabilities/http_route.yaml", `id: cap.http_route
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: [ "x" ]
+paths:
+  admin:
+    v1:
+      a: { get: { auth: Bearer, permissions: [ ] } }
+`)
+	writeFixture(t, root, "contracts/platform/protocol/http/versioning.yaml", `api:
+  current: v1
+`)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/a.yaml", `id: "cap.protocols.http.a"
 owner_client: platform.registry.clients.admin
-mount:
-  api_version: v1
-  path: /
+mount: {}
 paths:
-  /a:
-    get:
-      id: cap.protocols.http.a.paths./a.get
-      service: cap.services.x.services.get
-      summary: "a"
-      used_by: [feature.pages.x]
-      request:
-        headers:
-          - { name: Authorization, required: true, auth: Bearer, description: "JWT access token" }
-      response:
-        "200":
-          msg: "OK"
-          headers:
-            - { name: Content-Type, required: true, value: application/json, description: "响应体媒体类型" }
-          body:
-            kind: json
-            type: cap.services.x.schemas.X
-        "409":
-          msg: "conflict"
-          errors: [ { error: platform.errors.x.X, maps_from: [ ] } ]
+  admin:
+    v1:
+      a:
+        get:
+          id: cap.protocols.http.a.paths.admin.v1.a.get
+          service: cap.services.x.services.get
+          summary: "a"
+          used_by: [feature.pages.x]
+          request: {}
+          response:
+            "200":
+              msg: "OK"
+              headers:
+                - { name: Content-Type, required: true, value: application/json, description: "响应体媒体类型" }
+              body:
+                kind: json
+                type: cap.services.x.schemas.X
+            "409":
+              msg: "conflict"
+              errors: [ { error: platform.errors.x.X, maps_from: [ ] } ]
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas:
@@ -1153,22 +1228,22 @@ apps:
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/a.yaml", `id: "cap.protocols.http.a"
 owner_client: platform.registry.clients.admin
-mount:
-  api_version: v1
-  path: /
+mount: {}
 paths:
-  /a:
-    post:
-      id: "cap.protocols.http.a.create"
-      service: "cap.services.x.services.create"
-      request: {}
-      response:
-        "204":
-          msg: "OK"
-        "409":
-          msg: "conflict"
-          errors:
-            - { error: platform.errors.account.ACCOUNT_NUMBER_TAKEN, maps_from: [ ] }
+  admin:
+    v1:
+      a:
+        post:
+          id: "cap.protocols.http.a.create"
+          service: "cap.services.x.services.create"
+          request: {}
+          response:
+            "204":
+              msg: "OK"
+            "409":
+              msg: "conflict"
+              errors:
+                - { error: platform.errors.account.ACCOUNT_NUMBER_TAKEN, maps_from: [ ] }
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas: {}
@@ -1206,7 +1281,6 @@ func TestBuildFiltersByClient(t *testing.T) {
 apps:
   admin:
     kind: api
-    api_version: v1
     client: admin
     timeout_ms: 5000
     includes: [cap.protocols.http.a, cap.protocols.http.b]
@@ -1215,33 +1289,33 @@ apps:
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/a.yaml", `id: "cap.protocols.http.a"
 owner_client: platform.registry.clients.admin
-mount:
-  api_version: v1
-  path: /
+mount: {}
 paths:
-  /admin:
-    get:
-      id: "admin"
-      service: "cap.services.x.services.get"
-      request: {}
-      response:
-        "204":
-          msg: "OK"
+  admin:
+    v1:
+      admin:
+        get:
+          id: "admin"
+          service: "cap.services.x.services.get"
+          request: {}
+          response:
+            "204":
+              msg: "OK"
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/b.yaml", `id: "cap.protocols.http.b"
 owner_client: platform.registry.clients.user
-mount:
-  api_version: v1
-  path: /
+mount: {}
 paths:
-  /user:
-    get:
-      id: "user"
-      service: "cap.services.x.services.get"
-      request: {}
-      response:
-        "204":
-          msg: "OK"
+  user:
+    v1:
+      user:
+        get:
+          id: "user"
+          service: "cap.services.x.services.get"
+          request: {}
+          response:
+            "204":
+              msg: "OK"
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas: {}
@@ -1258,10 +1332,10 @@ enums: []
 		t.Fatal(err)
 	}
 	out := string(files["openapi/admin.yaml"])
-	if !strings.Contains(out, "cap.protocols.http.a.paths./admin.get") {
+	if !strings.Contains(out, "cap.protocols.http.a.paths.admin.v1.admin.get") {
 		t.Fatalf("admin operation filtered out:\n%s", out)
 	}
-	if strings.Contains(out, "cap.protocols.http.b.paths./user.get") || strings.Contains(out, "/user:") {
+	if strings.Contains(out, "cap.protocols.http.b.paths.user.v1.user.get") || strings.Contains(out, "/user:") {
 		t.Fatalf("user operation leaked into admin spec:\n%s", out)
 	}
 }

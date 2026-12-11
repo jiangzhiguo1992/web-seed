@@ -13,13 +13,28 @@ func TestBuildIncludesOperationsAndErrorCodes(t *testing.T) {
 	}
 	text := string(body)
 	for _, want := range []string{
-		`"cap.protocols.http.account.paths./admin/{id}.delete"`,
-		`path: "/v1/account/admin/{id}"`,
+		`"cap.protocols.http.account.paths.admin.v1.account/{id}.delete"`,
+		`path: "/v1/account/{id}"`,
 		`bodyKey: "input"`,
+		`auth: "None"`,
+		`auth: "Bearer"`,
 		`2007: "platform.errors.account.ACCOUNT_ALREADY_DELETED"`,
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("manifest is missing %q", want)
+		}
+	}
+}
+
+func TestOperationPath(t *testing.T) {
+	cases := []struct{ version, business, want string }{
+		{"v1", "foo", "/v1/foo"},
+		{"v1", "account", "/v1/account"},
+		{"v2", "account/{id}", "/v2/account/{id}"},
+	}
+	for _, tc := range cases {
+		if got := operationPath(tc.version, tc.business); got != tc.want {
+			t.Fatalf("operationPath(%q, %q) = %q, want %q", tc.version, tc.business, got, tc.want)
 		}
 	}
 }

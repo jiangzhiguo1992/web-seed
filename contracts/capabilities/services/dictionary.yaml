@@ -108,7 +108,7 @@ services:
           - { rule: feature.flows.dictionary.rules.visible_only, source: [ self ] }
         goto: $end
     used_by:
-      - cap.protocols.http.dictionary.paths./admin.get
+      - cap.protocols.http.dictionary.paths.admin.v1.dictionary.get
 
   - id: list_children
     summary: "按父节点列出子节点"
@@ -150,7 +150,7 @@ services:
           - { rule: feature.flows.dictionary.rules.visible_only, source: [ self ] }
         goto: $end
     used_by:
-      - cap.protocols.http.dictionary.paths./admin/{id}/children.get
+      - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get
 
   - id: get
     summary: "按编码读取字典节点"
@@ -186,7 +186,7 @@ services:
           - { rule: feature.flows.dictionary.rules.visible_only, source: [ self ] }
         goto: $end
     used_by:
-      - cap.protocols.http.dictionary.paths./admin/code/{code}.get
+      - cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get
 
   - id: get_by_id
     summary: "按 ID 读取字典节点"
@@ -222,7 +222,7 @@ services:
           - { rule: feature.flows.dictionary.rules.visible_only, source: [ self ] }
         goto: $end
     used_by:
-      - cap.protocols.http.dictionary.paths./admin/{id}.get
+      - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get
 
   - id: create
     summary: "创建字典节点"
@@ -348,7 +348,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.dictionary.paths./admin.post
+      - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post
 
   - id: update
     summary: "更新字典展示字段"
@@ -414,7 +414,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.dictionary.paths./admin/{id}.patch
+      - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch
 
   - id: set_status
     summary: "启用或停用字典"
@@ -478,7 +478,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.dictionary.paths./admin/{id}/status.post
+      - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post
 
   - id: delete
     summary: "软删字典"
@@ -558,7 +558,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.dictionary.paths./admin/{id}.delete
+      - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete
 
   - id: move
     summary: "移动字典节点"
@@ -653,7 +653,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.dictionary.paths./admin/{id}/move.post
+      - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post
 
   - id: import
     summary: "批量导入字典"
@@ -702,4 +702,4 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.dictionary.paths./admin/import.post
+      - cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post

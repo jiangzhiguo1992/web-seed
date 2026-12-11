@@ -429,30 +429,21 @@ func (c *Checker) collectHTTPEnumRefs(doc map[string]any, fileID string, service
 	}
 	rawEnums := map[string][]string{}
 	rawPaths, _ := asMap(doc["paths"])
-	for _, rawPath := range rawPaths {
-		pathItem, _ := asMap(rawPath)
-		for method, rawOp := range pathItem {
-			switch method {
-			case "get", "post", "put", "patch", "delete", "head", "options":
-			default:
-				continue
+	contractid.ForEachHTTPOperation(rawPaths, func(client, version, business, method string, op map[string]any) {
+		opID, _ := op["id"].(string)
+		if opID == "" {
+			if contract, ok := asMap(op["contract"]); ok {
+				opID, _ = contract["id"].(string)
 			}
-			op, _ := asMap(rawOp)
-			opID, _ := op["id"].(string)
-			if opID == "" {
-				if contract, ok := asMap(op["contract"]); ok {
-					opID, _ = contract["id"].(string)
-				}
-			}
-			if opID == "" {
-				continue
-			}
-			c.collectServiceEnumRefs(op, serviceSchemas, func(enumID string) {
-				rawEnums[opID] = append(rawEnums[opID], enumID)
-			})
 		}
-	}
-	if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames()}); err != nil {
+		if opID == "" {
+			return
+		}
+		c.collectServiceEnumRefs(op, serviceSchemas, func(enumID string) {
+			rawEnums[opID] = append(rawEnums[opID], enumID)
+		})
+	})
+	if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames(), Version: c.httpRouteVersion}); err != nil {
 		// 归一化会就地改写文档；失败时用归一化前收集的原始 operation 枚举引用，
 		// 避免 enum.used_by 因文件级格式错误丢掉整组使用点。
 		for opID, enumIDs := range rawEnums {

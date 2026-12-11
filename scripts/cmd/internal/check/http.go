@@ -95,7 +95,7 @@ func containsInt(list []int, value int) bool {
 }
 
 // checkProjectApps 校验 project.yaml 的 api app 声明了合法的 client 与 timeout_ms。
-// API 版本由每个 HTTP 文件的 mount.api_version 声明。
+// API 版本由 platform.http.versioning.api.current 统一声明。
 func (c *Checker) checkProjectApps() {
 	doc, err := loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
 	if err != nil {
@@ -567,7 +567,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 	apiApps := c.loadAPIApps()
 	flowConsumers := c.flowStepConsumers()
 	ownerClientByFile := map[string]string{}
-	httpVersions := map[string]string{}
+	seenRoutes := map[string]bool{}
 	declaredHTTP := map[string]bool{}
 	for _, file := range httpFiles {
 		doc, err := loadYAML(file)
@@ -583,29 +583,20 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			c.checkFieldOrder(rel, schema.Fields, orderRules{})
 		}
 		contractid.NormalizeHTTPDoc(doc)
-		mount := openapispec.CollectHTTPMount(doc)
 		fileOwnerClient, _ := doc["owner_client"].(string)
-		rawPaths, _ := asMap(doc["paths"])
-		for path := range rawPaths {
-			if match(`^/v[0-9]+(/|$)`, path) {
-				c.rulef("http-version", "%s: path %s must not carry a version prefix; use mount.api_version", rel, path)
-			}
-		}
-		if c.strictHTTP {
-			c.checkHTTPMount(rel, mount, clients)
-		}
+		c.checkHTTPPaths(rel, doc, clients)
 		c.checkTargetFileName(schema, filepath.Base(rel), rel)
 		c.checkStability(doc, rel)
 		if want := schema.Targets.FileID(filepath.Base(rel)); doc["id"] != want {
 			c.rulef("http-file", "%s: id %q must be %q", rel, doc["id"], want)
 		}
 		fileStability, _ := doc["stability"].(string)
-		rawOps := rawHTTPOps(doc, mount, policy, fileStability)
+		rawOps := rawHTTPOps(doc, policy, fileStability, c.httpAuthRequired(doc))
 		rawByID := map[string]rawHTTPOperation{}
 		for _, op := range rawOps {
 			rawByID[op.ID] = op
 		}
-		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames()}); err != nil {
+		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames(), Version: c.httpRouteVersion, AuthRequired: c.httpAuthRequired(doc)}); err != nil {
 			if strings.Contains(err.Error(), "transport-managed") {
 				c.rulef("http-source-headers", "%s: %v", rel, err)
 			} else {
@@ -616,18 +607,17 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			fileID, _ := doc["id"].(string)
 			if fileID != "" {
 				c.httpFiles[fileID] = true
-				httpVersions[fileID] = mount.APIVersion
 				declaredHTTP[fileID] = true
 				ownerClientByFile[fileID] = fileOwnerClient
 			}
 			for _, op := range rawOps {
+				c.markSeenRoute(seenRoutes, op.Client, op.Version, op.Business, op.Method)
 				c.httpOps[op.ID] = httpOpInfo{FileID: fileID, Path: op.Path, Method: op.Method, Service: op.Service, Statuses: op.Statuses, Query: op.Query, RequiredQuery: op.RequiredQuery, ResponseTypes: op.ResponseTypes, OwnerClient: fileOwnerClient}
 				c.addServiceUsedBy(op.Service, op.ID)
 			}
 			continue
 		}
 		fileID, _ := doc["id"].(string)
-		httpVersions[fileID] = mount.APIVersion
 		if fileID != "" {
 			c.httpFiles[fileID] = true
 			declaredHTTP[fileID] = true
@@ -760,7 +750,6 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 	}
 	operationIDs := map[string]string{}
 	operations := map[string]string{}
-	exposedServices := map[string]bool{}
 	serviceOps := map[string][]string{}
 	for _, file := range httpFiles {
 		doc, err := loadYAML(file)
@@ -773,26 +762,29 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		opMeta := openapispec.CollectHTTPOperationMeta(doc)
 		mount := openapispec.CollectHTTPMount(doc)
 		ownerClient, _ := doc["owner_client"].(string)
+		fileOwnerClient := ownerClient
 		fileModule, _ := doc["owner_module"].(string)
 		referencedServices := map[string]bool{}
 		fileStability, _ := doc["stability"].(string)
-		rawOps := rawHTTPOps(doc, mount, policy, fileStability)
+		rawOps := rawHTTPOps(doc, policy, fileStability, c.httpAuthRequired(doc))
 		rawByID := map[string]rawHTTPOperation{}
+		subModules := map[string]bool{}
 		for _, op := range rawOps {
 			rawByID[op.ID] = op
+			subModules[strings.SplitN(op.Business, "/", 2)[0]] = true
 		}
-		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames()}); err != nil {
+		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames(), Version: c.httpRouteVersion, AuthRequired: c.httpAuthRequired(doc)}); err != nil {
 			for _, op := range rawOps {
 				if op.Service == "" {
 					continue
 				}
+				c.markSeenRoute(seenRoutes, op.Client, op.Version, op.Business, op.Method)
 				if _, ok := serviceMeta[op.Service]; !ok {
 					continue
 				}
 				if jobServices[op.Service] {
 					continue
 				}
-				exposedServices[op.Service] = true
 				serviceOps[op.Service] = append(serviceOps[op.Service], op.Method+" "+op.Path)
 			}
 			continue
@@ -823,10 +815,17 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 						c.rulef("http-operation", "%s %s %s: unknown operation extension %s", rel, method, path, key)
 					}
 				}
-				if prev, exists := operations[path+"\x00"+method]; exists {
+				contractID, _ := op["x-contract-id"].(string)
+				raw, hasRaw := rawByID[contractID]
+				client, version := "", ""
+				if hasRaw {
+					client, version = raw.Client, raw.Version
+				}
+				opKey := client + "\x00" + version + "\x00" + path + "\x00" + method
+				if prev, exists := operations[opKey]; exists {
 					c.rulef("http-operation", "%s %s %s: duplicate operation (%s)", rel, method, path, prev)
 				} else {
-					operations[path+"\x00"+method] = rel
+					operations[opKey] = rel
 				}
 				opID, _ := op["operationId"].(string)
 				if prev, exists := operationIDs[opID]; exists {
@@ -834,9 +833,8 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				} else {
 					operationIDs[opID] = rel
 				}
-				contractID, _ := op["x-contract-id"].(string)
-				if raw, ok := op["x-timeout-ms"]; ok {
-					if n, ok := toInt(raw); !ok || n <= 0 {
+				if timeout, ok := op["x-timeout-ms"]; ok {
+					if n, ok := toInt(timeout); !ok || n <= 0 {
 						c.rulef("http-operation", "%s %s %s: x-timeout-ms must be a positive integer", rel, method, path)
 					}
 				}
@@ -851,7 +849,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 					referencedServices[serviceID] = true
 				}
 				info := httpOpInfo{FileID: fileID, Path: path, Method: method, Service: serviceID, Statuses: map[int]bool{}, Codes: map[string]bool{}, UsedBy: append([]string{}, meta.UsedBy...), Query: map[string]bool{}, RequiredQuery: map[string]bool{}, ResponseTypes: map[int]string{}, OwnerClient: ownerClient, StatusErrors: map[int]map[string]bool{}}
-				if raw, ok := rawByID[contractID]; ok {
+				if hasRaw {
 					if len(raw.ResponseTypes) > 0 {
 						info.ResponseTypes = raw.ResponseTypes
 					}
@@ -959,12 +957,22 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				if !servicePublic(target, "") {
 					c.rulef("service-visibility", "%s %s %s: service %s is not public", rel, method, path, serviceRef)
 				}
-				exposedServices[serviceRef] = true
+				sourceClient, sourceVersion, sourceBusiness := shortRouteClient(fileOwnerClient), c.httpRouteVersion, strings.TrimPrefix(path, "/")
+				if hasRaw {
+					sourceClient, sourceVersion, sourceBusiness = raw.Client, raw.Version, raw.Business
+				}
+				c.markSeenRoute(seenRoutes, sourceClient, sourceVersion, sourceBusiness, method)
+				route, hasRoute := c.routePolicyForHTTP(sourceClient, sourceVersion, sourceBusiness, method)
+				if hasRoute {
+					if c.serviceHasAuthInjectedParam(target) && route.Auth != "Bearer" {
+						c.rulef("http-route-access", "%s %s %s: service %s has auth-injected parameters and requires auth: Bearer", rel, method, path, serviceRef)
+					}
+				}
 				if c.strictHTTP {
 					c.checkHTTPConsumer(rel, method, path, contractID, meta.UsedBy, flowConsumers[contractID])
 				}
 				c.checkHTTPErrors(rel, method, path, op, target, responses, policy, fileStability == "deprecated")
-				c.checkHTTPOperationSecurity(rel, method, path, op, httpSecuritySchemes, serviceRef)
+				c.checkHTTPOperationSecurity(rel, method, path, op, httpSecuritySchemes, route)
 				c.checkHTTPRouteShape(rel, method, path, op, policy)
 				c.checkHTTPHeaders(rel, method, path, op, policy, fileStability == "deprecated")
 				c.checkHTTPRequest(rel, method, path, op, target, schemas, httpParameters, httpParameterDefs, policy.BodyTypes)
@@ -973,23 +981,14 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		}
 		if c.strictHTTP {
 			c.checkHTTPMountServices(rel, mount, fileModule, serviceMeta, referencedServices)
+			c.checkHTTPMountSubModules(rel, mount, fileModule, subModules)
 		}
 	}
 	if c.strictHTTP {
 		includedHTTP := map[string]bool{}
 		for appName, app := range apiApps {
-			appVersion := ""
 			for include := range app.Includes {
 				includedHTTP[include] = true
-				version := httpVersions[include]
-				switch {
-				case version == "":
-					c.rulef("http-version", "project.yaml: app %s includes %s without mount.api_version", appName, include)
-				case appVersion == "":
-					appVersion = version
-				case appVersion != version:
-					c.rulef("http-version", "project.yaml: app %s includes mixed mount.api_version %s and %s", appName, appVersion, version)
-				}
 				owner := ownerClientByFile[include]
 				if owner == "" {
 					continue
@@ -1010,17 +1009,15 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				c.rulef("http-consumer", "service %s is bound by %d operations (%s); split the service or add explicit operation-level consumers", service, len(ops), strings.Join(ops, ", "))
 			}
 		}
-		for service := range exposedServices {
-			binding := c.accessBindings[service]
-			if len(binding.permissions) == 0 && !binding.audit && !binding.rateLimited {
-				c.rulef("access-coverage", "service %s is exposed by http but has no platform.security.access binding", service)
-			}
-		}
+		c.checkHTTPRouteCoverage(seenRoutes)
 	}
 }
 
 type rawHTTPOperation struct {
 	ID            string
+	Client        string
+	Version       string
+	Business      string
 	Service       string
 	Method        string
 	Path          string
@@ -1032,98 +1029,76 @@ type rawHTTPOperation struct {
 
 // rawHTTPOps 从源契约读取 operation 元数据；normalizer 失败时仍可用它登记
 // service/operation 的存在性，避免后续检查产生级联误报。
-func rawHTTPOps(doc map[string]any, mount openapispec.HTTPMount, policy httpPolicy, stability string) []rawHTTPOperation {
+func rawHTTPOps(doc map[string]any, policy httpPolicy, stability string, authRequired map[string]bool) []rawHTTPOperation {
 	fileID, _ := doc["id"].(string)
-	paths, _ := asMap(doc["paths"])
 	var out []rawHTTPOperation
-	for path, rawPath := range paths {
-		item, _ := asMap(rawPath)
-		for method, rawOp := range item {
-			switch method {
-			case "get", "post", "put", "patch", "delete", "head", "options":
-			default:
-				continue
-			}
-			op, _ := asMap(rawOp)
-			id, _ := op["id"].(string)
-			if id == "" {
-				if contract, ok := asMap(op["contract"]); ok {
-					id, _ = contract["id"].(string)
+	paths, _ := asMap(doc["paths"])
+	contractid.ForEachHTTPOperation(paths, func(client, version, business, method string, op map[string]any) {
+		service, _ := op["service"].(string)
+		query := map[string]bool{}
+		requiredQuery := map[string]bool{}
+		if request, ok := asMap(op["request"]); ok {
+			for _, rawQuery := range asList(request["query"]) {
+				param, _ := asMap(rawQuery)
+				name, _ := param["name"].(string)
+				if name == "" {
+					continue
+				}
+				query[name] = true
+				if required, _ := param["required"].(bool); required {
+					requiredQuery[name] = true
 				}
 			}
-			if id == "" {
-				continue
-			}
-			service, _ := op["service"].(string)
-			query := map[string]bool{}
-			requiredQuery := map[string]bool{}
-			if request, ok := asMap(op["request"]); ok {
-				for _, rawQuery := range asList(request["query"]) {
-					param, _ := asMap(rawQuery)
-					name, _ := param["name"].(string)
-					if name == "" {
-						continue
-					}
-					query[name] = true
-					if required, _ := param["required"].(bool); required {
-						requiredQuery[name] = true
-					}
+		}
+		statuses := map[int]bool{}
+		responseTypes := map[int]string{}
+		for status, rawResponse := range asMapValue(op["response"]) {
+			if n, err := strconv.Atoi(status); err == nil {
+				statuses[n] = true
+				response, _ := asMap(rawResponse)
+				body, _ := asMap(response["body"])
+				if bodyType, _ := body["type"].(string); bodyType != "" {
+					responseTypes[n] = bodyType
 				}
 			}
-			statuses := map[int]bool{}
-			responseTypes := map[int]string{}
-			for status, rawResponse := range asMapValue(op["response"]) {
-				if n, err := strconv.Atoi(status); err == nil {
-					statuses[n] = true
-					response, _ := asMap(rawResponse)
-					body, _ := asMap(response["body"])
-					if bodyType, _ := body["type"].(string); bodyType != "" {
-						responseTypes[n] = bodyType
-					}
-				}
-			}
-			for _, n := range policy.Always {
+		}
+		for _, n := range policy.Always {
+			statuses[n] = true
+		}
+		fullPath := "/" + business
+		secured := len(asList(op["security"])) > 0
+		if !secured && authRequired != nil {
+			secured = authRequired[routeKey(fullPath, method)]
+		}
+		if secured {
+			for _, n := range policy.Secured {
 				statuses[n] = true
 			}
-			secured := len(asList(op["security"])) > 0
-			if !secured {
-				if request, ok := asMap(op["request"]); ok {
-					for _, rawHeader := range asList(request["headers"]) {
-						header, _ := asMap(rawHeader)
-						if name, _ := header["name"].(string); strings.EqualFold(name, "Authorization") {
-							secured = true
-							break
-						}
-					}
-				}
-			}
-			if secured {
-				for _, n := range policy.Secured {
-					statuses[n] = true
-				}
-			}
-			if request, ok := asMap(op["request"]); ok && request["body"] != nil {
-				for _, n := range policy.Body {
-					statuses[n] = true
-				}
-			}
-			if stability == "deprecated" {
-				for _, n := range policy.Deprecated {
-					statuses[n] = true
-				}
-			}
-			out = append(out, rawHTTPOperation{
-				ID:            contractid.HTTPOperationID(fileID, path, method),
-				Service:       service,
-				Method:        method,
-				Path:          strings.TrimSuffix(mount.Path, "/") + path,
-				Statuses:      statuses,
-				Query:         query,
-				RequiredQuery: requiredQuery,
-				ResponseTypes: responseTypes,
-			})
 		}
-	}
+		if request, ok := asMap(op["request"]); ok && request["body"] != nil {
+			for _, n := range policy.Body {
+				statuses[n] = true
+			}
+		}
+		if stability == "deprecated" {
+			for _, n := range policy.Deprecated {
+				statuses[n] = true
+			}
+		}
+		out = append(out, rawHTTPOperation{
+			ID:            contractid.HTTPOperationID(fileID, client, version, business, method),
+			Client:        client,
+			Version:       version,
+			Business:      business,
+			Service:       service,
+			Method:        method,
+			Path:          fullPath,
+			Statuses:      statuses,
+			Query:         query,
+			RequiredQuery: requiredQuery,
+			ResponseTypes: responseTypes,
+		})
+	})
 	return out
 }
 
@@ -1131,29 +1106,20 @@ func rawHTTPOps(doc map[string]any, mount openapispec.HTTPMount, policy httpPoli
 // HTTP 语义默认必填；模板把该字段声明为 optional + default:true，源契约无需重复写 required: true。
 func applyHTTPRequiredDefaults(doc map[string]any) {
 	paths, _ := asMap(doc["paths"])
-	for _, rawPath := range paths {
-		pathItem, _ := asMap(rawPath)
-		for method, rawOp := range pathItem {
-			switch method {
-			case "get", "post", "put", "patch", "delete", "head", "options":
-			default:
-				continue
-			}
-			op, _ := asMap(rawOp)
-			request, _ := asMap(op["request"])
-			applyRequiredDefaults(request["headers"])
-			applyRequiredDefaults(request["query"])
-			if body, ok := asMap(request["body"]); ok {
-				setRequiredDefault(body)
-				applyRequiredDefaults(body["fields"])
-			}
-			responses, _ := asMap(op["response"])
-			for _, rawResp := range responses {
-				resp, _ := asMap(rawResp)
-				applyRequiredDefaults(resp["headers"])
-			}
+	contractid.ForEachHTTPOperation(paths, func(client, version, business, method string, op map[string]any) {
+		request, _ := asMap(op["request"])
+		applyRequiredDefaults(request["headers"])
+		applyRequiredDefaults(request["query"])
+		if body, ok := asMap(request["body"]); ok {
+			setRequiredDefault(body)
+			applyRequiredDefaults(body["fields"])
 		}
-	}
+		responses, _ := asMap(op["response"])
+		for _, rawResp := range responses {
+			resp, _ := asMap(rawResp)
+			applyRequiredDefaults(resp["headers"])
+		}
+	})
 }
 
 func applyRequiredDefaults(raw any) {
@@ -1353,8 +1319,8 @@ func httpComponentSource(comp map[string]any) (string, string) {
 	return "", ""
 }
 
-// checkHTTPOperationSecurity 校验 operation 的 security 声明。
-func (c *Checker) checkHTTPOperationSecurity(rel, method, path string, op map[string]any, schemes map[string]bool, serviceRef string) {
+// checkHTTPOperationSecurity 校验 operation 的 security 与 cap.http_route 策略一致。
+func (c *Checker) checkHTTPOperationSecurity(rel, method, path string, op map[string]any, schemes map[string]bool, route httpRoutePolicy) {
 	securityDeclared := false
 	if raw, ok := op["security"]; ok {
 		for _, item := range asList(raw) {
@@ -1372,8 +1338,13 @@ func (c *Checker) checkHTTPOperationSecurity(rel, method, path string, op map[st
 			}
 		}
 	}
-	if len(c.accessBindings[serviceRef].permissions) > 0 && !securityDeclared {
-		c.rulef("http-security", "%s %s %s: service %s has permissions and requires security", rel, method, path, serviceRef)
+	switch {
+	case route.Auth == "Bearer" && !securityDeclared:
+		c.rulef("http-security", "%s %s %s: route requires auth: Bearer but operation has no Bearer security", rel, method, path)
+	case route.Auth != "" && route.Auth != "Bearer" && securityDeclared:
+		c.rulef("http-security", "%s %s %s: route auth=%q but operation declares Bearer security", rel, method, path, route.Auth)
+	case len(route.Permissions) > 0 && !securityDeclared:
+		c.rulef("http-security", "%s %s %s: route permissions require Bearer security", rel, method, path)
 	}
 }
 
@@ -1679,15 +1650,114 @@ func (c *Checker) flowStepConsumers() map[string]map[string]bool {
 	return out
 }
 
-// checkHTTPMount 校验文件级挂载的语义：版本前缀与资源前缀。
-func (c *Checker) checkHTTPMount(rel string, mount openapispec.HTTPMount, clients map[string]bool) {
-	if match(`^/v[0-9]+(/|$)`, mount.Path) {
-		c.rulef("http-version", "%s: mount.path %s must not carry a version prefix; use mount.api_version", rel, mount.Path)
+// checkHTTPPaths 校验 paths 的 client/version/业务路径/ method 层级。
+func (c *Checker) checkHTTPPaths(rel string, doc map[string]any, clients map[string]bool) {
+	owner, _ := doc["owner_client"].(string)
+	owner = shortRouteClient(owner)
+	paths, _ := asMap(doc["paths"])
+	if len(paths) == 0 {
+		c.rulef("http-shape", "%s: paths must declare at least one client", rel)
+		return
 	}
-	for _, segment := range strings.Split(strings.TrimPrefix(mount.Path, "/"), "/") {
-		if clients[segment] {
-			c.rulef("http-mount", "%s: mount.path %s must be the common resource prefix; put client segment %s in paths, not mount", rel, mount.Path, segment)
-			break
+	if len(paths) != 1 {
+		c.rulef("http-client", "%s: paths must declare exactly one client, got %d", rel, len(paths))
+	}
+	current, supported := c.loadHTTPVersionSet()
+	for client, rawVersions := range paths {
+		if !clients[client] {
+			c.rulef("http-client", "%s: unknown client %s", rel, client)
+		}
+		if client != owner {
+			c.rulef("http-client", "%s: paths client %s must equal owner_client %s", rel, client, owner)
+		}
+		versions, _ := asMap(rawVersions)
+		if len(versions) == 0 {
+			c.rulef("http-shape", "%s: client %s must declare at least one version", rel, client)
+			continue
+		}
+		if current != "" && versions[current] == nil {
+			c.rulef("http-version", "%s: client %s is missing current version %s", rel, client, current)
+		}
+		for version, rawBusinesses := range versions {
+			if !match(`^v[0-9]+$`, version) {
+				c.rulef("http-version", "%s: client %s has invalid version key %q; expected v<number>", rel, client, version)
+				continue
+			}
+			if len(supported) > 0 && !supported[version] {
+				c.rulef("http-version", "%s: version %s is not in platform.http.versioning.api.supported", rel, version)
+			}
+			businesses, _ := asMap(rawBusinesses)
+			if len(businesses) == 0 {
+				c.rulef("http-shape", "%s: %s/%s must declare at least one business path", rel, client, version)
+				continue
+			}
+			for business, rawMethods := range businesses {
+				if business == "" || strings.HasPrefix(business, "/") || !match(`^[A-Za-z0-9_{}-]+(/[A-Za-z0-9_{}-]+)*$`, business) {
+					c.rulef("http-shape", "%s: %s/%s has invalid business path key %q; must not start with /", rel, client, version, business)
+					continue
+				}
+				methods, _ := asMap(rawMethods)
+				if len(methods) == 0 {
+					c.rulef("http-shape", "%s: %s/%s/%s must declare at least one method", rel, client, version, business)
+				}
+				for method := range methods {
+					switch method {
+					case "get", "post", "put", "patch", "delete":
+					default:
+						c.rulef("http-shape", "%s: %s/%s/%s has invalid method %q", rel, client, version, business, method)
+					}
+				}
+			}
+		}
+	}
+}
+
+// loadHTTPVersionSet 读取 platform.http.versioning 的 current 与 supported。
+func (c *Checker) loadHTTPVersionSet() (string, map[string]bool) {
+	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/protocol/http/versioning.yaml"))
+	if err != nil {
+		return "", nil
+	}
+	api, _ := asMap(doc["api"])
+	current, _ := api["current"].(string)
+	supported := map[string]bool{}
+	for _, raw := range asList(api["supported"]) {
+		if version, _ := raw.(string); version != "" {
+			supported[version] = true
+		}
+	}
+	return current, supported
+}
+
+// checkHTTPMountSubModules 校验 mount.sub_modules 与 paths 业务路径首段双向一致，
+// 且每个子模块都是 owner_module 下已登记的 cap.services。
+func (c *Checker) checkHTTPMountSubModules(rel string, mount openapispec.HTTPMount, module string, computed map[string]bool) {
+	declared := map[string]bool{}
+	for _, sub := range mount.SubModules {
+		if declared[sub] {
+			c.rulef("http-mount", "%s: mount.sub_modules repeats %s", rel, sub)
+			continue
+		}
+		declared[sub] = true
+		owner, ok := c.serviceOwner["cap.services."+sub]
+		if !ok {
+			if len(c.serviceOwner) > 0 {
+				c.rulef("http-mount", "%s: mount.sub_modules references unknown service set cap.services.%s", rel, sub)
+			}
+			continue
+		}
+		if module != "" && owner != module {
+			c.rulef("http-mount", "%s: mount.sub_modules %s belongs to %s, but the HTTP file belongs to %s", rel, sub, owner, module)
+		}
+	}
+	for sub := range computed {
+		if !declared[sub] {
+			c.rulef("http-mount", "%s: mount.sub_modules is missing %s", rel, sub)
+		}
+	}
+	for sub := range declared {
+		if !computed[sub] {
+			c.rulef("http-mount", "%s: mount.sub_modules contains unused sub-module %s", rel, sub)
 		}
 	}
 }
@@ -1771,29 +1841,20 @@ func (c *Checker) checkHTTPPathParams(rel, method, path string, op map[string]an
 // 归一化后的形式无法再区分三者来源，因此必须在契约层拦截。
 func (c *Checker) checkHTTPHeaderKinds(rel string, doc map[string]any) {
 	paths, _ := asMap(doc["paths"])
-	for path, rawPath := range paths {
-		pathItem, _ := asMap(rawPath)
-		for method, rawOp := range pathItem {
-			switch method {
-			case "get", "post", "put", "patch", "delete", "head", "options":
-			default:
-				continue
-			}
-			op, _ := asMap(rawOp)
-			where := fmt.Sprintf("%s %s %s", rel, strings.ToUpper(method), path)
-			request, _ := asMap(op["request"])
-			for i, raw := range asList(request["headers"]) {
-				c.checkHTTPHeaderKind(where+" request.headers", i, raw, true)
-			}
-			responses, _ := asMap(op["response"])
-			for status, rawResp := range responses {
-				resp, _ := asMap(rawResp)
-				for i, raw := range asList(resp["headers"]) {
-					c.checkHTTPHeaderKind(fmt.Sprintf("%s response.%s.headers", where, status), i, raw, false)
-				}
+	contractid.ForEachHTTPOperation(paths, func(client, version, business, method string, op map[string]any) {
+		where := fmt.Sprintf("%s %s %s/%s/%s", rel, strings.ToUpper(method), client, version, business)
+		request, _ := asMap(op["request"])
+		for i, raw := range asList(request["headers"]) {
+			c.checkHTTPHeaderKind(where+" request.headers", i, raw, true)
+		}
+		responses, _ := asMap(op["response"])
+		for status, rawResp := range responses {
+			resp, _ := asMap(rawResp)
+			for i, raw := range asList(resp["headers"]) {
+				c.checkHTTPHeaderKind(fmt.Sprintf("%s response.%s.headers", where, status), i, raw, false)
 			}
 		}
-	}
+	})
 }
 
 func (c *Checker) checkHTTPHeaderKind(where string, index int, raw any, request bool) {
@@ -1802,12 +1863,10 @@ func (c *Checker) checkHTTPHeaderKind(where string, index int, raw any, request 
 		return
 	}
 	name, _ := header["name"].(string)
-	kinds := 0
-	if request {
-		if _, ok := header["auth"]; ok {
-			kinds++
-		}
+	if request && strings.EqualFold(name, "Authorization") {
+		c.rulef("http-source-headers", "%s[%d]: Authorization must be declared via cap.http_route.auth, not in the protocol source", where, index)
 	}
+	kinds := 0
 	if value, ok := header["value"]; ok {
 		kinds++
 		if s, _ := value.(string); strings.TrimSpace(s) == "" {
@@ -1818,7 +1877,7 @@ func (c *Checker) checkHTTPHeaderKind(where string, index int, raw any, request 
 		kinds++
 	}
 	if kinds != 1 {
-		c.rulef("http-source-headers", "%s[%d] (%s): header must declare exactly one of auth/value/type", where, index, name)
+		c.rulef("http-source-headers", "%s[%d] (%s): header must declare exactly one of value/type", where, index, name)
 	}
 }
 

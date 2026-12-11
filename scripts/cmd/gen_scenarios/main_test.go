@@ -62,21 +62,23 @@ clients: [admin]
 body_types: { json: application/json, form: application/x-www-form-urlencoded, multipart: multipart/form-data, text: text/plain, binary: application/octet-stream }
 `, write)
 	write("contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
-mount: { api_version: v1, path: /, clients: [admin] }
+mount: {}
 paths:
-  /x:
-    get:
-      id: cap.protocols.http.x.get
-      name: getX
-      service: cap.services.x.services.get
-      summary: "x"
-      used_by: [feature.pages.x]
-      request:
-        headers:
-          - { name: Connection, required: false, value: keep-alive, description: "transport" }
-      response:
-        "204":
-          msg: "OK"
+  admin:
+    v1:
+      x:
+        get:
+          id: cap.protocols.http.x.get
+          name: getX
+          service: cap.services.x.services.get
+          summary: "x"
+          used_by: [feature.pages.x]
+          request:
+            headers:
+              - { name: Connection, required: false, value: keep-alive, description: "transport" }
+          response:
+            "204":
+              msg: "OK"
 `)
 	policy, err := loadPolicy(root)
 	if err != nil {

@@ -224,26 +224,31 @@ func loadWireMappings(root string, policy openapispec.HTTPPolicy) (map[string]st
 		if err != nil {
 			return nil, err
 		}
+		type errorResponse struct {
+			Response map[string]struct {
+				Errors []struct {
+					Error    string   `yaml:"error"`
+					MapsFrom []string `yaml:"maps_from"`
+				} `yaml:"errors"`
+			} `yaml:"response"`
+		}
 		var doc struct {
-			Paths map[string]map[string]struct {
-				Response map[string]struct {
-					Errors []struct {
-						Error    string   `yaml:"error"`
-						MapsFrom []string `yaml:"maps_from"`
-					} `yaml:"errors"`
-				} `yaml:"response"`
-			} `yaml:"paths"`
+			Paths map[string]map[string]map[string]map[string]errorResponse `yaml:"paths"`
 		}
 		if err := yaml.Unmarshal(b, &doc); err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
-		for _, methods := range doc.Paths {
-			for _, op := range methods {
-				for status, resp := range op.Response {
-					for _, item := range resp.Errors {
-						for _, internal := range item.MapsFrom {
-							if err := add(item.Error, internal, file+" response "+status); err != nil {
-								return nil, err
+		for _, versions := range doc.Paths {
+			for _, businesses := range versions {
+				for _, methods := range businesses {
+					for _, op := range methods {
+						for status, resp := range op.Response {
+							for _, item := range resp.Errors {
+								for _, internal := range item.MapsFrom {
+									if err := add(item.Error, internal, file+" response "+status); err != nil {
+										return nil, err
+									}
+								}
 							}
 						}
 					}

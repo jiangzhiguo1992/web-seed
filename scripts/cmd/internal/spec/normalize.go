@@ -37,39 +37,23 @@ type HTTPOperationMeta struct {
 // CollectHTTPOperationMeta 读取每个 operation 的 used_by，键是契约 ID。
 func CollectHTTPOperationMeta(doc map[string]any) map[string]HTTPOperationMeta {
 	out := map[string]HTTPOperationMeta{}
-	for path, rawItem := range asMap(doc["paths"]) {
-		for method, rawOp := range asMap(rawItem) {
-			op := asMap(rawOp)
-			if op == nil || !isHTTPMethod(method) {
-				continue
+	fileID, _ := doc["id"].(string)
+	contractid.ForEachHTTPOperation(asMap(doc["paths"]), func(client, version, business, method string, op map[string]any) {
+		id := contractid.HTTPOperationID(fileID, client, version, business, method)
+		meta := HTTPOperationMeta{}
+		for _, raw := range asList(op["used_by"]) {
+			if value, ok := raw.(string); ok {
+				meta.UsedBy = append(meta.UsedBy, value)
 			}
-			id, _ := op["id"].(string)
-			if id == "" {
-				if contract := asMap(op["contract"]); contract != nil {
-					id, _ = contract["id"].(string)
-				}
-			}
-			if id == "" {
-				continue
-			}
-			fileID, _ := doc["id"].(string)
-			id = contractid.HTTPOperationID(fileID, path, method)
-			meta := HTTPOperationMeta{}
-			for _, raw := range asList(op["used_by"]) {
-				if value, ok := raw.(string); ok {
-					meta.UsedBy = append(meta.UsedBy, value)
-				}
-			}
-			out[id] = meta
 		}
-	}
+		out[id] = meta
+	})
 	return out
 }
 
-// HTTPMount 是文件级挂载：API 版本、base path 与本文件暴露的 service 集合。
+// HTTPMount 是文件级挂载：本文件暴露的 service 与业务子模块；client/version 在 paths 逐条声明。
 type HTTPMount struct {
-	APIVersion string
-	Path       string
+	SubModules []string
 	Services   []string
 }
 
@@ -80,8 +64,11 @@ func CollectHTTPMount(doc map[string]any) HTTPMount {
 		return HTTPMount{}
 	}
 	out := HTTPMount{}
-	out.APIVersion, _ = mount["api_version"].(string)
-	out.Path, _ = mount["path"].(string)
+	for _, raw := range asList(mount["sub_modules"]) {
+		if value, ok := raw.(string); ok {
+			out.SubModules = append(out.SubModules, value)
+		}
+	}
 	for _, raw := range asList(mount["services"]) {
 		if value, ok := raw.(string); ok {
 			out.Services = append(out.Services, value)
@@ -90,38 +77,30 @@ func CollectHTTPMount(doc map[string]any) HTTPMount {
 	return out
 }
 
-// applyHTTPMount 把 paths 的相对 key 拼接到 mount.path，并删除 mount 源块。
-// mount.api_version 不进入 path；生成器据此派生 OpenAPI servers URL。
-func applyHTTPMount(doc map[string]any) error {
+// applyHTTPPaths 把 paths.<client>.<version>.<业务路径>.<method> 扁平化为 OpenAPI 的 /<业务路径> → method；
+// 只展开 version（非空时）对应的版本，并删除 mount 源块。
+func applyHTTPPaths(doc map[string]any, version string) error {
 	paths := asMap(doc["paths"])
 	if len(paths) == 0 {
 		return nil
 	}
-	mount := asMap(doc["mount"])
-	if mount == nil {
-		return fmt.Errorf("mount block required when paths is non-empty")
-	}
-	version, _ := mount["api_version"].(string)
-	if version == "" {
-		return fmt.Errorf("mount.api_version required")
-	}
-	base, _ := mount["path"].(string)
-	if base == "" || !strings.HasPrefix(base, "/") {
-		return fmt.Errorf("mount.path must start with /")
-	}
 	joined := map[string]any{}
-	for local, item := range paths {
-		if local == "" || !strings.HasPrefix(local, "/") {
-			return fmt.Errorf("path %q must start with /", local)
+	for _, rawVersions := range paths {
+		for clientVersion, rawBusinesses := range asMap(rawVersions) {
+			if version != "" && clientVersion != version {
+				continue
+			}
+			for business, rawMethods := range asMap(rawBusinesses) {
+				if business == "" || strings.HasPrefix(business, "/") {
+					return fmt.Errorf("business path %q must not start with /", business)
+				}
+				full := "/" + business
+				if _, exists := joined[full]; exists {
+					return fmt.Errorf("duplicate path %s after flattening", full)
+				}
+				joined[full] = rawMethods
+			}
 		}
-		full := base
-		if local != "/" {
-			full = strings.TrimSuffix(base, "/") + local
-		}
-		if _, exists := joined[full]; exists {
-			return fmt.Errorf("duplicate path %s after mount", full)
-		}
-		joined[full] = item
 	}
 	doc["paths"] = joined
 	delete(doc, "mount")
@@ -133,6 +112,11 @@ type HTTPNormalizeOptions struct {
 	TransportHeaders []string
 	BodyTypes        map[string]string
 	ResponseNames    map[int]string
+	// Version 非空时只展开该版本的 paths；OpenAPI 的版本由 servers 承载。
+	Version string
+	// AuthRequired 按「完整 path + \x00 + method」给出 cap.http_route 的认证策略；
+	// 非 nil 时 security 只由该映射派生，不再读取源契约 header。
+	AuthRequired map[string]bool
 }
 
 // NormalizeHTTPDocument 原地把 components.schemas.*.source 与 paths.*.* 的
@@ -142,16 +126,20 @@ func NormalizeHTTPDocument(doc map[string]any, resolve TypeResolver, strict bool
 	var transport []string
 	bodyTypes := map[string]string{}
 	responseNames := map[int]string{}
+	var authRequired map[string]bool
+	version := ""
 	if len(options) > 0 {
 		transport = options[0].TransportHeaders
 		bodyTypes = options[0].BodyTypes
 		responseNames = options[0].ResponseNames
+		version = options[0].Version
+		authRequired = options[0].AuthRequired
 	}
 	if len(bodyTypes) == 0 {
 		return fmt.Errorf("body_types is required to normalize http bodies")
 	}
 	blocked := headerSet(transport)
-	if err := applyHTTPMount(doc); err != nil {
+	if err := applyHTTPPaths(doc, version); err != nil {
 		return err
 	}
 	if doc["components"] != nil {
@@ -201,6 +189,9 @@ func NormalizeHTTPDocument(doc map[string]any, resolve TypeResolver, strict bool
 			parameters, requestBody, serviceParams, auth, err := normalizeRequest(request, where, resolve, componentByID, strict, blocked, bodyTypes)
 			if err != nil {
 				return err
+			}
+			if authRequired != nil {
+				auth = authRequired[path+"\x00"+method]
 			}
 			op["x-service-params"] = serviceParams
 			delete(op, "security")
@@ -533,7 +524,6 @@ func headerSet(lists ...[]string) map[string]bool {
 func normalizeRequestHeaders(raw []any, where string, resolve TypeResolver, componentByID map[string]string, strict bool, blocked map[string]bool) ([]any, string, bool, error) {
 	parameters := []any{}
 	contentType := ""
-	auth := false
 	for i, item := range raw {
 		header := asMap(item)
 		if header == nil {
@@ -555,18 +545,7 @@ func normalizeRequestHeaders(raw []any, where string, resolve TypeResolver, comp
 			continue
 		}
 		if strings.EqualFold(name, "Authorization") {
-			value, _ := header["auth"].(string)
-			if value != "Bearer" {
-				return nil, "", false, fmt.Errorf("%s: Authorization header requires auth: Bearer", where)
-			}
-			if auth {
-				return nil, "", false, fmt.Errorf("%s: Authorization declared twice", where)
-			}
-			auth = true
-			continue
-		}
-		if value, _ := header["auth"].(string); value != "" {
-			return nil, "", false, fmt.Errorf("%s: header %s must not declare auth", where, name)
+			return nil, "", false, fmt.Errorf("%s: Authorization must be declared via cap.http_route.auth, not in the protocol source", where)
 		}
 		if header["type"] != nil && header["value"] != nil {
 			return nil, "", false, fmt.Errorf("%s: header %s must declare type or value, not both", where, name)
@@ -588,7 +567,7 @@ func normalizeRequestHeaders(raw []any, where string, resolve TypeResolver, comp
 		}
 		parameters = append(parameters, param)
 	}
-	return parameters, contentType, auth, nil
+	return parameters, contentType, false, nil
 }
 
 func normalizeHeaderSchema(header map[string]any, resolve TypeResolver, componentByID map[string]string, strict bool) (map[string]any, error) {
@@ -762,9 +741,6 @@ func normalizeResponseHeaders(raw []any, where, status string, resolve TypeResol
 			}
 			contentType = value
 			continue
-		}
-		if value, _ := header["auth"].(string); value != "" {
-			return nil, "", fmt.Errorf("%s: response %s header %s must not declare auth", where, status, name)
 		}
 		if header["type"] != nil && header["value"] != nil {
 			return nil, "", fmt.Errorf("%s: response %s header %s must declare type or value, not both", where, status, name)

@@ -26,11 +26,7 @@ func (c *Checker) checkCronsDoc(schema *Schema, serviceMeta map[string]serviceMe
 		itemID := contractid.CronID(name)
 		declaredStarts := map[string]bool{}
 		for _, stepID := range stringList(item["start_by"]) {
-			if stepID == "system" {
-				declaredStarts[stepID] = true
-				continue
-			}
-			if c.serviceStepIDs != nil && !c.serviceStepIDs[stepID] {
+			if c.serviceStepIDs != nil && !c.serviceStepIDs[stepID] && !c.initsBackendIDs[stepID] {
 				c.rulef("cron-marker", "%s.%s: unknown start_by step %s", rel, name, stepID)
 				continue
 			}

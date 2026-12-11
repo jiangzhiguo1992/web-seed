@@ -272,7 +272,7 @@ gates:
 func TestVersioningRefs(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
-  admin: { kind: api, api_version: v1, client: admin, timeout_ms: 5000, includes: [] }
+  admin: { kind: api, client: admin, timeout_ms: 5000, includes: [] }
 `)
 	writeCapFile(t, root, "contracts/platform/protocol/http/headers.yaml", `response: [ { name: Deprecation, source: server, cors: true, description: "x" } ]
 `)

@@ -16,13 +16,8 @@ func (c *Checker) checkVersioning() {
 	}
 	rel := relPath(c.root, path)
 	versions := map[string]bool{}
-	for _, file := range glob(c.root, "contracts/capabilities/protocols/http/*.yaml") {
-		doc, err := loadYAML(file)
-		if err != nil {
-			continue
-		}
-		mount, _ := asMap(doc["mount"])
-		if version, _ := mount["api_version"].(string); version != "" {
+	for _, clientVersions := range c.httpRouteVersions {
+		for version := range clientVersions {
 			versions[version] = true
 		}
 	}
@@ -45,14 +40,17 @@ func (c *Checker) checkVersioning() {
 	}
 	for version := range versions {
 		if !supported[version] {
-			c.rulef("versioning-refs", "%s: mount.api_version %s is not in api.supported", rel, version)
+			c.rulef("versioning-refs", "%s: cap.http_route version %s is not in api.supported", rel, version)
 		}
 	}
-	for version := range supported {
-		if !versions[version] {
-			c.rulef("versioning-refs", "%s: supported version %s has no HTTP mount", rel, version)
+	if len(versions) > 0 {
+		for version := range supported {
+			if !versions[version] {
+				c.rulef("versioning-refs", "%s: supported version %s has no cap.http_route entry", rel, version)
+			}
 		}
 	}
+	c.checkHTTPRouteVersion(rel, current, supported)
 	c.checkProjectHTTPVersions(rel, supported)
 
 	detection, _ := asMap(doc["detection"])
@@ -126,43 +124,24 @@ func (c *Checker) checkProjectHTTPVersions(rel string, supported map[string]bool
 	if err != nil {
 		return
 	}
-	idVersion := map[string]string{}
-	for _, file := range glob(c.root, "contracts/capabilities/protocols/http/*.yaml") {
-		httpDoc, err := loadYAML(file)
-		if err != nil {
-			continue
-		}
-		id, _ := httpDoc["id"].(string)
-		mount, _ := asMap(httpDoc["mount"])
-		version, _ := mount["api_version"].(string)
-		if id != "" && version != "" {
-			idVersion[id] = version
-		}
-	}
 	apps, _ := asMap(doc["apps"])
 	for name, raw := range apps {
 		app, _ := asMap(raw)
 		if kind, _ := app["kind"].(string); kind != "api" {
 			continue
 		}
-		appVersion := ""
+		appClient, _ := app["client"].(string)
 		for _, rawInclude := range asList(app["includes"]) {
 			include, _ := rawInclude.(string)
 			if include == "" {
 				continue
 			}
-			version := idVersion[include]
-			if version == "" {
-				c.rulef("versioning-refs", "contracts/project.yaml: app %s include %s must declare mount.api_version", name, include)
-				continue
+			client := shortRouteClient(appClient)
+			if c.httpRouteVersion != "" && !supported[c.httpRouteVersion] {
+				c.rulef("versioning-refs", "contracts/project.yaml: app %s include %s uses version %s which is not in api.supported", name, include, c.httpRouteVersion)
 			}
-			if !supported[version] {
-				c.rulef("versioning-refs", "contracts/project.yaml: app %s include %s version %s is not in api.supported", name, include, version)
-			}
-			if appVersion == "" {
-				appVersion = version
-			} else if appVersion != version {
-				c.rulef("versioning-refs", "contracts/project.yaml: app %s mixes versions %s and %s", name, appVersion, version)
+			if c.httpRouteVersion != "" && !c.httpRouteVersions[client][c.httpRouteVersion] {
+				c.rulef("versioning-refs", "contracts/project.yaml: app %s client %s has no cap.http_route entry for current version %s", name, client, c.httpRouteVersion)
 			}
 		}
 	}

@@ -1675,23 +1675,19 @@ export type PageMeta = {
 
 // loadFlowOperationBindings 读取 flow operation → 页面运行时调用信息。
 func loadHTTPPermissions(root string) (map[string][]string, error) {
-	accessRaw, err := os.ReadFile(filepath.Join(root, "contracts/platform/security/access.yaml"))
+	routeRaw, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/http_route.yaml"))
 	if err != nil {
 		return nil, err
 	}
-	var access struct {
-		Bindings []struct {
-			Target      string   `yaml:"target"`
+	var routes struct {
+		Paths map[string]map[string]map[string]map[string]struct {
 			Permissions []string `yaml:"permissions"`
-		} `yaml:"bindings"`
+		} `yaml:"paths"`
 	}
-	if err := yaml.Unmarshal(accessRaw, &access); err != nil {
+	if err := yaml.Unmarshal(routeRaw, &routes); err != nil {
 		return nil, err
 	}
-	servicePermissions := map[string][]string{}
-	for _, binding := range access.Bindings {
-		servicePermissions[binding.Target] = binding.Permissions
-	}
+	current := loadPageAPIVersion(root)
 	entries, err := os.ReadDir(filepath.Join(root, "contracts/capabilities/protocols/http"))
 	if err != nil {
 		return nil, err
@@ -1707,23 +1703,49 @@ func loadHTTPPermissions(root string) (map[string][]string, error) {
 		}
 		var doc struct {
 			ID    string `yaml:"id"`
-			Paths map[string]map[string]struct {
+			Paths map[string]map[string]map[string]map[string]struct {
 				Service string `yaml:"service"`
 			} `yaml:"paths"`
 		}
 		if err := yaml.Unmarshal(raw, &doc); err != nil {
 			return nil, err
 		}
-		for path, methods := range doc.Paths {
-			for method, op := range methods {
-				if op.Service == "" {
+		for client, versions := range doc.Paths {
+			businessPaths := routes.Paths[client][current]
+			for version, businesses := range versions {
+				if version != current {
 					continue
 				}
-				out[contractid.HTTPOperationID(doc.ID, path, method)] = servicePermissions[op.Service]
+				for business, methods := range businesses {
+					for method, op := range methods {
+						if op.Service == "" {
+							continue
+						}
+						if policy, ok := businessPaths[business][method]; ok {
+							out[contractid.HTTPOperationID(doc.ID, client, version, business, method)] = policy.Permissions
+						}
+					}
+				}
 			}
 		}
 	}
 	return out, nil
+}
+
+func loadPageAPIVersion(root string) string {
+	raw, err := os.ReadFile(filepath.Join(root, "contracts/platform/protocol/http/versioning.yaml"))
+	if err != nil {
+		return "v1"
+	}
+	var doc struct {
+		API struct {
+			Current string `yaml:"current"`
+		} `yaml:"api"`
+	}
+	if yaml.Unmarshal(raw, &doc) != nil || doc.API.Current == "" {
+		return "v1"
+	}
+	return doc.API.Current
 }
 
 func loadFlowOperationBindings(root string) (map[string]pageOperationBinding, error) {

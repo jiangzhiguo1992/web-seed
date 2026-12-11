@@ -261,7 +261,7 @@ queues:
 	if u.capabilities["cap.queues"] {
 		t.Fatalf("file-level queue usage must not be recorded: %v", u.capabilities)
 	}
-	if !u.capabilities["cap.protocols.http.x.paths./x.get"] {
+	if !u.capabilities["cap.protocols.http.x.paths.admin.v1.x.get"] {
 		t.Fatalf("http operation usage missing: %v", u.capabilities)
 	}
 	if u.capabilities["cap.protocols.http.x"] {

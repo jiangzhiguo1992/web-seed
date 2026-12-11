@@ -103,6 +103,11 @@ func (c *Checker) checkFeatureFlows() {
 	c.flowOperationRules = map[string]map[string]map[string]bool{}
 	c.flowOperationBackend = map[string]map[string]map[string]bool{}
 	c.flowOperationProtocols = map[string]map[string]map[string]bool{}
+	c.flowOwnerClient = map[string]string{}
+	c.flowOpParams = map[string]map[string]string{}
+	c.flowOpParamRequired = map[string]map[string]bool{}
+	c.flowOpParamNullable = map[string]map[string]bool{}
+	c.flowOpReturns = map[string]map[string]returnType{}
 	c.loadPageIndex()
 	operationConsumers := c.pageOperationConsumers()
 	ruleOwners := map[string]string{}
@@ -218,7 +223,6 @@ func (c *Checker) checkFeatureFlows() {
 			}
 			c.flowOperationRules[fileID][operationID] = stepRuleSet
 			c.flowOperationBackend[fileID][operationID] = backendRules
-
 			paramTypes := map[string]string{}
 			paramRequired := map[string]bool{}
 			paramNullable := map[string]bool{}
@@ -238,6 +242,20 @@ func (c *Checker) checkFeatureFlows() {
 					c.checkDefaultNullable(fmt.Sprintf("%s.params.%s", where, name), in["default"], declaredNullable)
 				}
 			}
+
+			c.flowOpParams[operationKey] = paramTypes
+			c.flowOpParamRequired[operationKey] = paramRequired
+			c.flowOpParamNullable[operationKey] = paramNullable
+			returns := map[string]returnType{}
+			for _, raw := range asList(item["returns"]) {
+				o, _ := asMap(raw)
+				name := stringValue(o["id"])
+				if name == "" || name == "err" {
+					continue
+				}
+				returns[name] = returnType{typ: stringValue(o["type"]), nullable: boolValue(o["nullable"])}
+			}
+			c.flowOpReturns[operationKey] = returns
 
 			protocols := map[string]bool{}
 			for _, step := range steps {
@@ -280,18 +298,29 @@ func (c *Checker) checkFeatureFlows() {
 				fileProtocols[protocol] = true
 			}
 		}
-		expectedPages := map[string]bool{}
-		for operation, consumers := range c.pageOperationConsumers() {
-			if !strings.HasPrefix(operation, fileID+".operations.") {
+		fileOwnerClient, _ := doc["owner_client"].(string)
+		c.flowOwnerClient[fileID] = fileOwnerClient
+		for _, protocol := range sortedKeys(fileProtocols) {
+			op, ok := c.httpOps[protocol]
+			if !ok {
 				continue
 			}
-			for _, consumer := range consumers {
-				if pageID, _, _, ok := splitPageActionStep(consumer); ok {
-					expectedPages[pageID] = true
-				}
+			if op.OwnerClient != "" && op.OwnerClient != fileOwnerClient {
+				c.rulef("flow-info", "%s: protocol %s belongs to %s, but the flow belongs to %s", rel, protocol, op.OwnerClient, fileOwnerClient)
 			}
 		}
 		if info != nil {
+			expectedPages := map[string]bool{}
+			for operation, consumers := range c.pageOperationConsumers() {
+				if !strings.HasPrefix(operation, fileID+".operations.") {
+					continue
+				}
+				for _, consumer := range consumers {
+					if pageID, _, _, ok := splitPageActionStep(consumer); ok {
+						expectedPages[pageID] = true
+					}
+				}
+			}
 			declaredProtocols := stringSet(asList(info["protocols"]))
 			if !sameSet(declaredProtocols, fileProtocols) {
 				c.rulef("flow-info", "%s: info.protocols must be %v, got %v", rel, sortedKeys(fileProtocols), sortedKeys(declaredProtocols))
@@ -299,16 +328,6 @@ func (c *Checker) checkFeatureFlows() {
 			declaredPages := stringSet(asList(info["pages"]))
 			if !sameSet(declaredPages, expectedPages) {
 				c.rulef("flow-info", "%s: info.pages must be %v, got %v", rel, sortedKeys(expectedPages), sortedKeys(declaredPages))
-			}
-			fileOwnerClient, _ := doc["owner_client"].(string)
-			for _, protocol := range sortedKeys(fileProtocols) {
-				op, ok := c.httpOps[protocol]
-				if !ok {
-					continue
-				}
-				if op.OwnerClient != "" && op.OwnerClient != fileOwnerClient {
-					c.rulef("flow-info", "%s: protocol %s belongs to %s, but the flow belongs to %s", rel, protocol, op.OwnerClient, fileOwnerClient)
-				}
 			}
 		}
 		ruleDecls = append(ruleDecls, flowRuleDecl{rel: rel, fileID: fileID, rules: rules, ruleDocs: ruleDocs})

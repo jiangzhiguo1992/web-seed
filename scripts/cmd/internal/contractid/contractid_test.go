@@ -4,29 +4,29 @@ import "testing"
 
 func TestStrictIDs(t *testing.T) {
 	cases := map[string]string{
-		TableColumnID("data.tables.account", "number"):                      "data.tables.account.columns.number",
-		TableConstraintID("data.tables.account", "ck_account_deleted"):      "data.tables.account.constraints.ck_account_deleted",
-		TableIndexID("data.tables.account", "uq_account_number"):            "data.tables.account.indexes.uq_account_number",
-		TablePKID("data.tables.account"):                                    "data.tables.account.indexes.pk",
-		QueryItemID("data.queries.account", "get_account"):                  "data.queries.account.queries.get_account",
-		ServiceID("cap.services.account", "get"):                            "cap.services.account.services.get",
-		ServiceStepID("cap.services.account", "get", "get_account"):         "cap.services.account.services.get.steps.get_account",
-		QueueID("token_issued"):                                             "cap.queues.token_issued",
-		QueueConsumerID("token_issued", "record_issued"):                    "cap.queues.token_issued.consumers.record_issued",
-		CronID("expire_tokens"):                                             "cap.crons.expire_tokens",
-		HTTPOperationID("cap.protocols.http.account", "/admin/{id}", "get"): "cap.protocols.http.account.paths./admin/{id}.get",
-		FlowRuleID("account", "number_format"):                              "feature.flows.account.rules.number_format",
-		FlowOperationID("account", "create"):                                "feature.flows.account.operations.create",
-		EntityFieldID("data.entities.account", "number"):                    "data.entities.account.fields.number",
-		EntityValidationID("data.entities.account", "x"):                    "data.entities.account.validation.x",
-		EnumID("data.enums.account", "account_status"):                      "data.enums.account.enums.account_status",
-		ErrorID("account", "ACCOUNT_NOT_FOUND"):                             "platform.errors.account.ACCOUNT_NOT_FOUND",
-		PermissionID("account_read"):                                        "platform.security.permissions.permissions.account_read",
-		RoleID("admin"):                                                     "platform.security.roles.roles.admin",
-		RouteID("admin", "account_list"):                                    "feature.routes.admin.account_list",
-		ScenarioID("scenario.tables.account", "get_account"):                "scenario.tables.account.scenarios.get_account",
-		StorageTableID("postgres", "token_archive"):                         "data.storage.tables.postgres.token_archive",
-		StorageCacheID("redis", "token"):                                    "data.storage.caches.redis.token",
+		TableColumnID("data.tables.account", "number"):                                      "data.tables.account.columns.number",
+		TableConstraintID("data.tables.account", "ck_account_deleted"):                      "data.tables.account.constraints.ck_account_deleted",
+		TableIndexID("data.tables.account", "uq_account_number"):                            "data.tables.account.indexes.uq_account_number",
+		TablePKID("data.tables.account"):                                                    "data.tables.account.indexes.pk",
+		QueryItemID("data.queries.account", "get_account"):                                  "data.queries.account.queries.get_account",
+		ServiceID("cap.services.account", "get"):                                            "cap.services.account.services.get",
+		ServiceStepID("cap.services.account", "get", "get_account"):                         "cap.services.account.services.get.steps.get_account",
+		QueueID("token_issued"):                                                             "cap.queues.token_issued",
+		QueueConsumerID("token_issued", "record_issued"):                                    "cap.queues.token_issued.consumers.record_issued",
+		CronID("expire_tokens"):                                                             "cap.crons.expire_tokens",
+		HTTPOperationID("cap.protocols.http.account", "admin", "v1", "account/{id}", "get"): "cap.protocols.http.account.paths.admin.v1.account/{id}.get",
+		FlowRuleID("account", "number_format"):                                              "feature.flows.account.rules.number_format",
+		FlowOperationID("account", "create"):                                                "feature.flows.account.operations.create",
+		EntityFieldID("data.entities.account", "number"):                                    "data.entities.account.fields.number",
+		EntityValidationID("data.entities.account", "x"):                                    "data.entities.account.validation.x",
+		EnumID("data.enums.account", "account_status"):                                      "data.enums.account.enums.account_status",
+		ErrorID("account", "ACCOUNT_NOT_FOUND"):                                             "platform.errors.account.ACCOUNT_NOT_FOUND",
+		PermissionID("account_read"):                                                        "platform.security.permissions.permissions.account_read",
+		RoleID("admin"):                                                                     "platform.security.roles.roles.admin",
+		RouteID("admin", "account_list"):                                                    "feature.routes.admin.account_list",
+		ScenarioID("scenario.tables.account", "get_account"):                                "scenario.tables.account.scenarios.get_account",
+		StorageTableID("postgres", "token_archive"):                                         "data.storage.tables.postgres.token_archive",
+		StorageCacheID("redis", "token"):                                                    "data.storage.caches.redis.token",
 	}
 	for got, want := range cases {
 		if got != want {
@@ -37,10 +37,10 @@ func TestStrictIDs(t *testing.T) {
 
 func TestPathID(t *testing.T) {
 	cases := map[string]string{
-		PathID("data.tables.account", "columns", "number"):                        "data.tables.account.columns.number",
-		PathID("cap.services.account", "services", "get", "steps", "get_account"): "cap.services.account.services.get.steps.get_account",
-		PathID("cap.protocols.http.account", "paths", "/admin/{id}", "get"):       "cap.protocols.http.account.paths./admin/{id}.get",
-		PathID("cap.services.account", "schemas", "CreateAccountInput"):           "cap.services.account.schemas.CreateAccountInput",
+		PathID("data.tables.account", "columns", "number"):                                  "data.tables.account.columns.number",
+		PathID("cap.services.account", "services", "get", "steps", "get_account"):           "cap.services.account.services.get.steps.get_account",
+		PathID("cap.protocols.http.account", "paths", "admin", "v1", "account/{id}", "get"): "cap.protocols.http.account.paths.admin.v1.account/{id}.get",
+		PathID("cap.services.account", "schemas", "CreateAccountInput"):                     "cap.services.account.schemas.CreateAccountInput",
 	}
 	for got, want := range cases {
 		if got != want {
@@ -104,7 +104,7 @@ func TestSplitIDs(t *testing.T) {
 		{"cap.services.account.services.get.steps.load", "step", "cap.services.account|get|load"},
 		{"feature.flows.account.rules.number_format", "rule", "feature.flows.account|number_format"},
 		{"feature.flows.account.operations.create", "operation", "feature.flows.account|create"},
-		{"cap.protocols.http.account.paths./admin/{id}.get", "http", "cap.protocols.http.account|/admin/{id}|get"},
+		{"cap.protocols.http.account.paths.admin.v1.account/{id}.get", "http", "cap.protocols.http.account|admin|v1|account/{id}|get"},
 		{"data.storage.tables.postgres.token", "storage-table", "postgres|token"},
 		{"data.storage.caches.redis.token", "storage-cache", "redis|token"},
 		{"data.enums.account.enums.account_status", "enum", "data.enums.account|account_status"},
@@ -153,9 +153,9 @@ func TestSplitIDs(t *testing.T) {
 			a, b, ok = SplitFlowOperation(tc.ref)
 			got = a + "|" + b
 		case "http":
-			var a, b, c string
-			a, b, c, ok = SplitHTTPOperation(tc.ref)
-			got = a + "|" + b + "|" + c
+			var a, b, c, d, e string
+			a, b, c, d, e, ok = SplitHTTPOperation(tc.ref)
+			got = a + "|" + b + "|" + c + "|" + d + "|" + e
 		case "storage-table":
 			var a, b string
 			a, b, ok = SplitStorageTable(tc.ref)
@@ -192,7 +192,7 @@ func TestSplitRejectsMalformed(t *testing.T) {
 		"data.tables.account.columns",
 		"data.tables.account.columns.number.x",
 		"cap.services.account.services.get.steps",
-		"cap.protocols.http.account.paths./x",
+		"cap.protocols.http.account.paths.admin.v1.x",
 		"feature.flows.account.rules",
 		"data.storage.tables.postgres",
 	} {
@@ -202,7 +202,7 @@ func TestSplitRejectsMalformed(t *testing.T) {
 		if _, _, _, ok := SplitServiceStep(ref); ok && ref == "cap.services.account.services.get.steps" {
 			t.Fatalf("malformed step accepted: %s", ref)
 		}
-		if _, _, _, ok := SplitHTTPOperation(ref); ok && ref == "cap.protocols.http.account.paths./x" {
+		if _, _, _, _, _, ok := SplitHTTPOperation(ref); ok && ref == "cap.protocols.http.account.paths.admin.v1.x" {
 			t.Fatalf("malformed operation accepted: %s", ref)
 		}
 	}

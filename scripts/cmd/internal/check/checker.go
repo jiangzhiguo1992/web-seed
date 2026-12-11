@@ -114,9 +114,15 @@ type Checker struct {
 	pageParamTypes            map[string]map[string]string
 	pageTypeFamilies          map[string]string
 	pageFlowOps               map[string]pageFlowOp
+	serviceIDs                map[string]bool
+	serviceOwner              map[string]string
 	serviceWrites             map[string]bool
 	httpOps                   map[string]httpOpInfo
 	httpFiles                 map[string]bool
+	httpRouteVersion          string
+	httpRouteVersions         map[string]map[string]bool
+	httpRoutes                map[string]httpRoutePolicy
+	httpRouteRel              string
 	authInjectedParams        map[string]bool
 	ruleIDSet                 map[string]bool
 	errorUsedBy               map[string][]i18nusage.Ref
@@ -125,6 +131,10 @@ type Checker struct {
 	routePaths                map[string]string
 	pageRouteByPage           map[string]string
 	flowOperations            map[string]map[string]bool
+	flowOwnerClient           map[string]string
+	initsDoc                  map[string]any
+	initsRel                  string
+	initsBackendIDs           map[string]bool
 	tableCases                map[string]tableCaseInfo
 	protocolCases             map[string]map[string]bool
 	flowOperationRules        map[string]map[string]map[string]bool
@@ -295,6 +305,7 @@ func (c *Checker) run() {
 	c.checkFeatureTopics()
 	c.checkStyles()
 	c.checkFeatureFlows()
+	c.checkPlatformInits()
 	c.checkErrorUsedBy()
 	c.checkClientBindings()
 	c.checkFeatureDataBoundary()

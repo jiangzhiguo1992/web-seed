@@ -6,6 +6,11 @@
 
 > 本文记录拆分决策与字段级设计，已一次性落地：契约 + `_meta` + checker/generator + 测试 + 文档；旧文件删除，不做兼容。
 
+> 2026-12-10 修订：路由总览与访问策略的来源已改为 `contracts/capabilities/http_route.yaml`；`platform.http.routing.access.binding_source` 与 `platform.http.middleware.authorization.binding_source` 均指向 `cap.http_route`，`platform.security.access` 只保留审计与限流，生成列新增 `version`。
+>
+> 2026-12-11 修订：`cap.http_route.paths` 改为 `client → version → 业务路径 → method` 的嵌套 map；业务路径去掉 client 段且不带前导 `/`；当前版本由 `platform.http.versioning.api.current` 提供。
+>
+> 2026-12-11 修订：`cap.protocols.http.paths` 同步为 `client → version → 业务路径 → method`，`mount.path` 删除并由 gen-graph 写入 `mount.sub_modules`（业务路径首段集合，每项必须是同 `owner_module` 的 `cap.services.<name>`）；`cap.http_route.auth` 改为认证方式 `Bearer|None`；队列级消息存活时长恢复为 `timeout`。文中关于 `mount.path`、`mount.api_version` 与队列级 `ttl` 的段落仅保留历史语境。
 ---
 
 ## 1. 背景

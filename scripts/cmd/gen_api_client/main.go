@@ -18,12 +18,16 @@ import (
 )
 
 type protocolDoc struct {
-	ID    string `yaml:"id"`
-	Mount struct {
-		APIVersion string `yaml:"api_version"`
-		Path       string `yaml:"path"`
-	} `yaml:"mount"`
-	Paths map[string]map[string]operation `yaml:"paths"`
+	ID    string                                                `yaml:"id"`
+	Paths map[string]map[string]map[string]map[string]operation `yaml:"paths"`
+}
+
+type routeDoc struct {
+	Paths map[string]map[string]map[string]map[string]routePolicy `yaml:"paths"`
+}
+
+type routePolicy struct {
+	Auth string `yaml:"auth"`
 }
 
 type operation struct {
@@ -54,6 +58,7 @@ type operationSpec struct {
 	PathParams  []string
 	QueryParams []string
 	BodyKey     string
+	Auth        string
 }
 
 func main() {
@@ -92,6 +97,10 @@ func build(root string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	routes, err := loadRoutePolicies(root)
+	if err != nil {
+		return nil, err
+	}
 	specs := map[string]operationSpec{}
 	files, err := filepath.Glob(filepath.Join(root, "contracts/capabilities/protocols/http/*.yaml"))
 	if err != nil {
@@ -106,29 +115,37 @@ func build(root string) ([]byte, error) {
 		if err := yaml.Unmarshal(raw, &doc); err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
-		base := "/" + strings.Trim(doc.Mount.APIVersion, "/")
-		if doc.Mount.Path != "" {
-			base += "/" + strings.Trim(doc.Mount.Path, "/")
-		}
-		for path, methods := range doc.Paths {
-			for method, op := range methods {
-				if !isMethod(method) {
-					continue
-				}
-				pathParams := paramNames(op.Request.Path)
-				queryParams := paramNames(op.Request.Query)
-				bodyKey := ""
-				if op.Request.Body != nil {
-					bodyKey = lastSegment(op.Request.Body.To)
-				}
-				fullID := contractid.HTTPOperationID(doc.ID, path, method)
-				specs[fullID] = operationSpec{
-					ID:          fullID,
-					Method:      method,
-					Path:        base + "/" + strings.Trim(path, "/"),
-					PathParams:  pathParams,
-					QueryParams: queryParams,
-					BodyKey:     bodyKey,
+		for client, versions := range doc.Paths {
+			for version, businesses := range versions {
+				for business, methods := range businesses {
+					for method, op := range methods {
+						if !isMethod(method) {
+							continue
+						}
+						pathParams := paramNames(op.Request.Path)
+						queryParams := paramNames(op.Request.Query)
+						bodyKey := ""
+						if op.Request.Body != nil {
+							bodyKey = lastSegment(op.Request.Body.To)
+						}
+						route, ok := routes[client][version][business][method]
+						if !ok {
+							return nil, fmt.Errorf("%s: %s/%s/%s %s missing cap.http_route policy", file, client, version, business, method)
+						}
+						if route.Auth != "Bearer" && route.Auth != "None" {
+							return nil, fmt.Errorf("%s: %s/%s/%s %s has invalid cap.http_route auth %q", file, client, version, business, method, route.Auth)
+						}
+						fullID := contractid.HTTPOperationID(doc.ID, client, version, business, method)
+						specs[fullID] = operationSpec{
+							ID:          fullID,
+							Method:      method,
+							Path:        operationPath(version, business),
+							PathParams:  pathParams,
+							QueryParams: queryParams,
+							BodyKey:     bodyKey,
+							Auth:        route.Auth,
+						}
+					}
 				}
 			}
 		}
@@ -147,6 +164,7 @@ func build(root string) ([]byte, error) {
 	b.WriteString("  pathParams: string[]\n")
 	b.WriteString("  queryParams: string[]\n")
 	b.WriteString("  bodyKey: string | null\n")
+	b.WriteString("  auth: 'Bearer' | 'None'\n")
 	b.WriteString("}\n\n")
 	b.WriteString("export const operations: Record<string, OperationSpec> = {\n")
 	for _, id := range ids {
@@ -155,9 +173,9 @@ func build(root string) ([]byte, error) {
 		if spec.BodyKey != "" {
 			bodyKey = strconv.Quote(spec.BodyKey)
 		}
-		fmt.Fprintf(&b, "  %s: { method: %s, path: %s, pathParams: %s, queryParams: %s, bodyKey: %s },\n",
+		fmt.Fprintf(&b, "  %s: { method: %s, path: %s, pathParams: %s, queryParams: %s, bodyKey: %s, auth: %s },\n",
 			strconv.Quote(spec.ID), strconv.Quote(spec.Method), strconv.Quote(spec.Path),
-			quoteList(spec.PathParams), quoteList(spec.QueryParams), bodyKey)
+			quoteList(spec.PathParams), quoteList(spec.QueryParams), bodyKey, strconv.Quote(spec.Auth))
 	}
 	b.WriteString("}\n\n")
 	b.WriteString("export const errorCodes: Record<number, string> = {\n")
@@ -166,6 +184,24 @@ func build(root string) ([]byte, error) {
 	}
 	b.WriteString("}\n")
 	return b.Bytes(), nil
+}
+
+// loadRoutePolicies 读取 cap.http_route 的 client/version/业务路径/method → 访问策略。
+func loadRoutePolicies(root string) (map[string]map[string]map[string]map[string]routePolicy, error) {
+	raw, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/http_route.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	var doc routeDoc
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
+		return nil, fmt.Errorf("contracts/capabilities/http_route.yaml: %w", err)
+	}
+	return doc.Paths, nil
+}
+
+// operationPath 拼接 API 版本与业务路径。
+func operationPath(version, business string) string {
+	return "/" + strings.Trim(version, "/") + "/" + strings.Trim(business, "/")
 }
 
 func loadErrorCodes(policy openapispec.HTTPPolicy) map[int]string {

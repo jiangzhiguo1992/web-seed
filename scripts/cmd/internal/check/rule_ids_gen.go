@@ -4,7 +4,6 @@ package check
 
 var knownRuleIDs = map[string]bool{
 	"access-audit-policy":         true,
-	"access-coverage":             true,
 	"access-rate-limit-policy":    true,
 	"access-target":               true,
 	"architecture-module-deps":    true,
@@ -133,6 +132,9 @@ var knownRuleIDs = map[string]bool{
 	"http-path-params":            true,
 	"http-response-components":    true,
 	"http-retry-after":            true,
+	"http-route":                  true,
+	"http-route-access":           true,
+	"http-route-version":          true,
 	"http-routing":                true,
 	"http-security":               true,
 	"http-security-headers":       true,
@@ -158,6 +160,10 @@ var knownRuleIDs = map[string]bool{
 	"index-live-only":             true,
 	"index-name-unique":           true,
 	"index-used-by-ref":           true,
+	"inits-client":                true,
+	"inits-params":                true,
+	"inits-refs":                  true,
+	"inits-structure":             true,
 	"lifecycle-anchors":           true,
 	"lifecycle-dimension":         true,
 	"lifecycle-enum-coverage":     true,

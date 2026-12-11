@@ -69,7 +69,7 @@ services:
           - { rule: feature.flows.account.rules.self_only, source: [ self ] }
         goto: $end
     used_by:
-      - cap.protocols.http.account.paths./admin/{id}.get
+      - cap.protocols.http.account.paths.admin.v1.account/{id}.get
 
   - id: list
     summary: "列出账号（游标分页）"
@@ -111,7 +111,7 @@ services:
           - { rule: feature.flows.account.rules.visible_only, source: [ self ] }
         goto: $end
     used_by:
-      - cap.protocols.http.account.paths./admin.get
+      - cap.protocols.http.account.paths.admin.v1.account.get
 
   - id: create
     summary: "创建账号"
@@ -198,7 +198,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.account.paths./admin.post
+      - cap.protocols.http.account.paths.admin.v1.account.post
 
   - id: update
     summary: "更新账号资料"
@@ -253,7 +253,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.account.paths./admin/{id}.patch
+      - cap.protocols.http.account.paths.admin.v1.account/{id}.patch
 
   - id: delete
     summary: "软删账号，并清理认证绑定、验证体与令牌"
@@ -351,7 +351,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.account.paths./admin/{id}.delete
+      - cap.protocols.http.account.paths.admin.v1.account/{id}.delete
 
   - id: activate
     summary: "激活或解封账号"
@@ -415,7 +415,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.account.paths./admin/{id}/activate.post
+      - cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post
 
   - id: suspend
     summary: "封禁账号"
@@ -480,7 +480,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.account.paths./admin/{id}/suspend.post
+      - cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post
 
   - id: notify_deleted
     summary: "异步通知账号注销"

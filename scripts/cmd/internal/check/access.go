@@ -8,7 +8,6 @@ import (
 )
 
 type accessPolicy struct {
-	permissions []string
 	audit       bool
 	rateLimited bool
 }
@@ -92,23 +91,10 @@ func (c *Checker) checkAccess(serviceIDs map[string]bool) {
 		policy := accessPolicy{}
 		for key := range item {
 			switch key {
-			case "target", "permissions", "audit", "rate_limit":
+			case "target", "audit", "rate_limit":
 			default:
 				c.rulef("schema.unknown-field", "%s: %s binding has unknown field %s", rel, target, key)
 			}
-		}
-		if rawPerms, ok := item["permissions"]; ok {
-			if _, ok := rawPerms.([]any); !ok {
-				c.rulef("schema.type", "%s: %s permissions must be a list", rel, target)
-			}
-		}
-		for _, rawPerm := range asList(item["permissions"]) {
-			perm, _ := rawPerm.(string)
-			if !c.permissionExists(perm) {
-				c.rulef("schema.ref", "%s: %s references unknown permission %s", rel, target, perm)
-				continue
-			}
-			policy.permissions = append(policy.permissions, perm)
 		}
 		if rawAudit, ok := item["audit"]; ok {
 			audit, ok := rawAudit.(bool)
@@ -140,8 +126,8 @@ func (c *Checker) checkAccess(serviceIDs map[string]bool) {
 				anyRate = true
 			}
 		}
-		if len(policy.permissions) == 0 && !policy.audit && !policy.rateLimited {
-			c.rulef("schema.required", "%s: %s must declare permissions, audit, or rate_limit", rel, target)
+		if !policy.audit && !policy.rateLimited {
+			c.rulef("schema.required", "%s: %s must declare audit or rate_limit; permissions belong to cap.http_route", rel, target)
 		}
 		c.accessBindings[target] = policy
 	}

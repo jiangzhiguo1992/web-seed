@@ -66,16 +66,18 @@ make contract-impact id=<被修改的 ID>
 
 | 要改什么 | 改哪里 |
 |---|---|
-| 接口 | `contracts/capabilities/protocols/http/<module>.yaml` |
+| 接口形状 | `contracts/capabilities/protocols/http/<module>.yaml` |
+| 路径版本 / 认证 / 鉴权 | `contracts/capabilities/http_route.yaml`：client → version → 业务路径 → method；业务路径去掉 client 段且不带前导 / |
 | 应用包含哪些接口 | `contracts/project.yaml` 的 `apps` 段 |
-| 消息队列 | `contracts/capabilities/queues.yaml` 的 `queues[].consumers` |
-| 定时任务 | `contracts/capabilities/crons.yaml` |
+| 消息队列 | `contracts/capabilities/queues.yaml` 的 `queues[].consumers`；retry/concurrency/timeout 是消费者属性，队列级 `timeout` 是消息存活时长 |
+| 定时任务 | `contracts/capabilities/crons.yaml`；系统自启动写在 `contracts/platform/inits.yaml` 的 backend 方法 |
+| 启动编排 | `contracts/platform/inits.yaml`：backend 直接列 service/cron/rule 方法；frontend 是 client 名 → flow operation/rule 方法列表的 map；rule 为自由文本 |
 | 跨模块调用 | `contracts/capabilities/services/<module>.yaml` |
 | 表结构 / 表级物理事实 | `contracts/data/tables/<file>.yaml` + `contracts/data/storage.yaml` 的 `tables.<engine>.<id>` 普通条目（`table` / `description` / `retention`）；归档用 `archive_of` 条目（key 是归档表名，`archive_of` 后写 `description` + `promotable` 标明能否回迁，能回迁时必须写 `on_conflict`；不写 `table`） |
 | 查询 | `contracts/data/queries/<scope>.yaml` |
 | 枚举 | `contracts/data/enums/<module>.yaml` |
 | 实体 / 生命周期 / 消息队列 | `contracts/capabilities/{services,lifecycles}/**` + `contracts/capabilities/{queues,crons}.yaml` |
-| 路由 / 页面 / 跨页流程 / 规则 / 验收场景 | `contracts/features/**` |
+| 路由 / 页面 / 跨页流程 / 启动流程 / 规则 / 验收场景 | `contracts/features/**` |
 | 错误码 / 权限 / 配置 / 环境 | `contracts/platform/**` |
 
 改的时候：
@@ -95,6 +97,8 @@ make contract-new type=data.tables name=account_balance module=account summary="
 make contract-new type=data.enums name=note_status module=notes
 make contract-new type=feature.pages name=note_list summary="备注列表页" preset=list
 make contract-new type=cap.queues name=token_issued module=token summary="令牌签发"
+make contract-new type=cap.http_route name=http_route summary="HTTP 路由注册表"
+make contract-new type=platform.inits name=inits summary="系统启动编排"
 ```
 
 `column_type` 可选；指定后第一列使用该类型族（生成 `_types.basics.<name>`），并自动带出该族的 required/default 扩展字段（例如 `decimal` 带 `precision` / `scale`）。
@@ -113,7 +117,7 @@ make contract-check
 
 修改 `rules` 的 `implemented_by` 后，运行 `make gen-rule-ids` 更新 `rule_ids_gen.go`；`make contract-check` 会拒绝过期的生成文件。
 
-service step 的 `lifecycles` 使用 lifecycle ID 字符串列表；`errors` / `rules` 必须覆盖 query、子 service、lifecycle requires、validation `on_violation` 的闭包，本步自身产生时写 `sources: [self]`，派生项写 `sources`。lifecycle 只声明被 step 引用的 `gates`，`gates[].implemented_by` 由 `make gen-graph` 写回；gate 保留 `id`、`values` 与 `implemented_by`，是独立前置检查，可单独引用或与任意动作并存，`values` 不从动作推导；`states.values` 是纯状态名列表，不再生成 step 锚点。消息是异步边界：每个队列至少一个消费者，但 `queues` / `crons` 都不声明 errors，异步失败不进入发射 step 的同步错误闭包。cron 的 `start_by` / `stop_by` 由 `make gen-graph` 从外部 kind=cron_start / kind=cron_stop step 的 `cron` 引用反推；`start_by` 至少一项，可为 system 或外部 cron_start；`stop_by` 可为空；启停步骤不得位于 handler service。
+service step 的 `lifecycles` 使用 lifecycle ID 字符串列表；`errors` / `rules` 必须覆盖 query、子 service、lifecycle requires、validation `on_violation` 的闭包，本步自身产生时写 `sources: [self]`，派生项写 `sources`。lifecycle 只声明被 step 引用的 `gates`，`gates[].implemented_by` 由 `make gen-graph` 写回；gate 保留 `id`、`values` 与 `implemented_by`，是独立前置检查，可单独引用或与任意动作并存，`values` 不从动作推导；`states.values` 是纯状态名列表，不再生成 step 锚点。消息是异步边界：每个队列至少一个消费者，但 `queues` / `crons` 都不声明 errors，异步失败不进入发射 step 的同步错误闭包。cron 的 `start_by` / `stop_by` 由 `make gen-graph` 从 platform.inits backend 方法与外部 kind=cron_start / kind=cron_stop step 的 `cron` 引用反推；`start_by` 至少一项；`stop_by` 可为空；启停步骤不得位于 handler service。
 
 ---
 

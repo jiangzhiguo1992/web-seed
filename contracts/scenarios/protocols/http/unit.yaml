@@ -11,7 +11,7 @@ scenarios:
 
 
   - id: list_success_200
-    summary: "cap.protocols.http.unit.paths./admin.get 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.unit.paths.admin.v1.unit.get 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -27,7 +27,7 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.unit.paths./admin.get
+        operation: cap.protocols.http.unit.paths.admin.v1.unit.get
         tables: [ scenario.tables.unit.scenarios.list_units ]
         when:
           query:
@@ -44,7 +44,7 @@ scenarios:
             unchanged: strict
 
   - id: get_success_200
-    summary: "cap.protocols.http.unit.paths./admin/{code}.get 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.unit.paths.admin.v1.unit/{code}.get 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -60,7 +60,7 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.unit.paths./admin/{code}.get
+        operation: cap.protocols.http.unit.paths.admin.v1.unit/{code}.get
         tables: [ scenario.tables.unit.scenarios.get_unit_by_code ]
         when:
           path:
@@ -75,7 +75,7 @@ scenarios:
             unchanged: strict
 
   - id: get_unit_not_found
-    summary: "cap.protocols.http.unit.paths./admin/{code}.get 反向 platform.errors.common.UNIT_NOT_FOUND（结构性；runner 待实现）"
+    summary: "cap.protocols.http.unit.paths.admin.v1.unit/{code}.get 反向 platform.errors.common.UNIT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -90,7 +90,7 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.unit.paths./admin/{code}.get
+        operation: cap.protocols.http.unit.paths.admin.v1.unit/{code}.get
         tables: [ scenario.tables.unit.scenarios.get_unit_by_code ]
         when:
           path:
@@ -110,7 +110,7 @@ scenarios:
             unchanged: strict
 
   - id: list_children_success_200
-    summary: "cap.protocols.http.unit.paths./admin/{id}/children.get 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -126,7 +126,7 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.unit.paths./admin/{id}/children.get
+        operation: cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get
         tables: [ scenario.tables.unit.scenarios.list_unit_children ]
         when:
           path:

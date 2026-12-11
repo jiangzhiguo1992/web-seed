@@ -17,9 +17,15 @@ func httpDoc(operation map[string]any) map[string]any {
 		}
 	}
 	return map[string]any{
-		"mount": map[string]any{"api_version": "v1", "path": "/"},
-		"paths": map[string]any{
-			"/x": map[string]any{"post": operation},
+		"mount": map[string]any{},
+		"paths": httpPaths(map[string]any{"post": operation}),
+	}
+}
+
+func httpPaths(operations map[string]any) map[string]any {
+	return map[string]any{
+		"admin": map[string]any{
+			"v1": map[string]any{"x": operations},
 		},
 	}
 }
@@ -135,7 +141,6 @@ func TestNormalizeHTTPDocumentHeaders(t *testing.T) {
 	doc := httpDoc(map[string]any{
 		"request": map[string]any{
 			"headers": []any{
-				map[string]any{"name": "Authorization", "auth": "Bearer", "required": true, "description": "token"},
 				map[string]any{"name": "Content-Type", "value": "application/json", "required": true, "description": "body"},
 				map[string]any{"name": "Accept", "value": "application/json", "required": false, "description": "accept"},
 			},
@@ -147,9 +152,6 @@ func TestNormalizeHTTPDocumentHeaders(t *testing.T) {
 		t.Fatal(err)
 	}
 	op := asMap(asMap(asMap(doc["paths"])["/x"])["post"])
-	if got := asList(op["security"]); len(got) != 1 || asMap(got[0])["Bearer"] == nil {
-		t.Fatalf("security not derived from Authorization: %v", op["security"])
-	}
 	params := asList(op["parameters"])
 	if len(params) != 1 || asMap(params[0])["name"] != "Accept" {
 		t.Fatalf("non-special headers not normalized: %v", params)
@@ -234,21 +236,19 @@ func TestNormalizeHTTPDocumentQueryRequiredDefaultsTrue(t *testing.T) {
 func TestNormalizeHTTPDocumentAllowsOptionalContentType(t *testing.T) {
 	doc := map[string]any{
 		"id":    "cap.protocols.http.x",
-		"mount": map[string]any{"api_version": "v1", "path": "/"},
-		"paths": map[string]any{
-			"/x": map[string]any{"post": map[string]any{
-				"id":      "cap.protocols.http.x.post",
-				"name":    "postX",
-				"service": "cap.services.x.services.post",
-				"request": map[string]any{
-					"headers": []any{
-						map[string]any{"name": "Content-Type", "value": "application/json", "required": false, "description": "body"},
-					},
-					"body": map[string]any{"kind": "json", "type": "_types.basics.string", "to": "params.input"},
+		"mount": map[string]any{},
+		"paths": httpPaths(map[string]any{"post": map[string]any{
+			"id":      "cap.protocols.http.x.post",
+			"name":    "postX",
+			"service": "cap.services.x.services.post",
+			"request": map[string]any{
+				"headers": []any{
+					map[string]any{"name": "Content-Type", "value": "application/json", "required": false, "description": "body"},
 				},
-				"response": map[string]any{"204": map[string]any{"msg": "ok"}},
-			}},
-		},
+				"body": map[string]any{"kind": "json", "type": "_types.basics.string", "to": "params.input"},
+			},
+			"response": map[string]any{"204": map[string]any{"msg": "ok"}},
+		}}),
 	}
 	if err := NormalizeHTTPDocument(doc, testResolve, true, testNormalizeOptions()); err != nil {
 		t.Fatal(err)
@@ -258,21 +258,19 @@ func TestNormalizeHTTPDocumentAllowsOptionalContentType(t *testing.T) {
 func TestNormalizeHTTPDocumentRejectsLegacySchemaField(t *testing.T) {
 	doc := map[string]any{
 		"id":    "cap.protocols.http.x",
-		"mount": map[string]any{"api_version": "v1", "path": "/"},
-		"paths": map[string]any{
-			"/x": map[string]any{"post": map[string]any{
-				"id":      "cap.protocols.http.x.post",
-				"name":    "postX",
-				"service": "cap.services.x.services.post",
-				"request": map[string]any{
-					"headers": []any{
-						map[string]any{"name": "Content-Type", "value": "application/json", "description": "body"},
-					},
-					"body": map[string]any{"kind": "json", "schema": "_types.basics.string", "to": "params.input"},
+		"mount": map[string]any{},
+		"paths": httpPaths(map[string]any{"post": map[string]any{
+			"id":      "cap.protocols.http.x.post",
+			"name":    "postX",
+			"service": "cap.services.x.services.post",
+			"request": map[string]any{
+				"headers": []any{
+					map[string]any{"name": "Content-Type", "value": "application/json", "description": "body"},
 				},
-				"response": map[string]any{"204": map[string]any{"msg": "ok"}},
-			}},
-		},
+				"body": map[string]any{"kind": "json", "schema": "_types.basics.string", "to": "params.input"},
+			},
+			"response": map[string]any{"204": map[string]any{"msg": "ok"}},
+		}}),
 	}
 	err := NormalizeHTTPDocument(doc, testResolve, true, testNormalizeOptions())
 	if err == nil || !strings.Contains(err.Error(), "request.body.type") {
@@ -401,14 +399,12 @@ func TestNormalizeHTTPDocumentMultipartBody(t *testing.T) {
 
 func TestNormalizeHTTPDocumentSecurity(t *testing.T) {
 	doc := httpDoc(map[string]any{
-		"request": map[string]any{
-			"headers": []any{
-				map[string]any{"name": "Authorization", "auth": "Bearer", "required": true, "description": "token"},
-			},
-		},
+		"request":  map[string]any{},
 		"response": map[string]any{"204": map[string]any{"msg": "ok"}},
 	})
-	if err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
+	opts := testNormalizeOptions()
+	opts.AuthRequired = map[string]bool{"/x\x00post": true}
+	if err := NormalizeHTTPDocument(doc, testResolve, false, opts); err != nil {
 		t.Fatal(err)
 	}
 	op := asMap(asMap(asMap(doc["paths"])["/x"])["post"])
@@ -535,18 +531,16 @@ func TestNormalizeHTTPDocumentRejectsEmptyCodes(t *testing.T) {
 func TestCollectHTTPOperationMeta(t *testing.T) {
 	doc := map[string]any{
 		"id":    "cap.protocols.http.x",
-		"mount": map[string]any{"api_version": "v1", "path": "/"},
-		"paths": map[string]any{
-			"/x": map[string]any{
-				"get": map[string]any{
-					"id":      "cap.protocols.http.x.get",
-					"used_by": []any{"feature.pages.x"},
-				},
+		"mount": map[string]any{},
+		"paths": httpPaths(map[string]any{
+			"get": map[string]any{
+				"id":      "cap.protocols.http.x.get",
+				"used_by": []any{"feature.pages.x"},
 			},
-		},
+		}),
 	}
 	meta := CollectHTTPOperationMeta(doc)
-	got := meta["cap.protocols.http.x.paths./x.get"]
+	got := meta["cap.protocols.http.x.paths.admin.v1.x.get"]
 	if len(got.UsedBy) != 1 || got.UsedBy[0] != "feature.pages.x" {
 		t.Fatalf("used_by not collected: %v", got)
 	}

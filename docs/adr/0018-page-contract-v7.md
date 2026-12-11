@@ -4,6 +4,9 @@
 - 日期：2026-12-04
 - 替代：0017 中 `page` 身份块、`datas`、`actions.<name>.operation` 与 `subscribe` 的旧位置
 
+
+> 2026-12-10 修订：`gen_pages` 的 permissions 来源已改为 `cap.http_route`；`platform.security.access` 只保留审计与限流。
+
 ## 背景
 
 v6 仍有三类结构性问题：

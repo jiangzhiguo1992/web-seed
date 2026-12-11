@@ -18,6 +18,7 @@ var rulesAllowedPrefixes = []string{
 var rulesAllowedFiles = map[string]bool{
 	"contracts/platform/architecture/go_arch.yaml":     true,
 	"contracts/platform/observability/log_fields.yaml": true,
+	"contracts/platform/inits.yaml":                    true,
 }
 
 func (c *Checker) checkFieldPlacement() {

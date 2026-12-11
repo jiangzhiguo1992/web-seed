@@ -18,6 +18,7 @@ import (
 type route struct {
 	Method      string
 	Path        string
+	Version     string
 	Service     string
 	Owner       string
 	Auth        string
@@ -30,9 +31,8 @@ type route struct {
 }
 
 type binding struct {
-	Permissions []string
-	Audit       bool
-	RateLimit   *struct {
+	Audit     bool
+	RateLimit *struct {
 		Requests      int `yaml:"requests"`
 		WindowSeconds int `yaml:"window_seconds"`
 	}
@@ -73,58 +73,77 @@ func generate(root string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	policies, err := loadRoutes(filepath.Join(root, "contracts/capabilities/http_route.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	type opDoc struct {
+		Service    string
+		Owner      string
+		Op         map[string]any
+		Deprecated bool
+	}
+	ops := map[string]opDoc{}
 	files, err := filepath.Glob(filepath.Join(root, "contracts/capabilities/protocols/http/*.yaml"))
 	if err != nil {
 		return nil, err
 	}
 	sort.Strings(files)
-	routes := []route{}
 	for _, file := range files {
 		doc, err := loadYAML(file)
 		if err != nil {
 			return nil, err
 		}
-		mount, _ := asMap(doc["mount"])
-		basePath, _ := mount["path"].(string)
 		ownerClient, _ := doc["owner_client"].(string)
 		ownerModule, _ := doc["owner_module"].(string)
 		stability, _ := doc["stability"].(string)
 		paths, _ := asMap(doc["paths"])
-		for relPath, rawItem := range paths {
-			item, _ := asMap(rawItem)
-			for method, rawOp := range item {
-				op, _ := asMap(rawOp)
-				service, _ := op["service"].(string)
-				fullPath := strings.TrimRight(basePath, "/") + relPath
-				if fullPath == "" {
-					fullPath = "/"
-				}
-				r := route{
-					Method:      strings.ToUpper(method),
-					Path:        fullPath,
-					Service:     service,
-					Owner:       short(ownerClient) + "/" + short(ownerModule),
-					Auth:        "no",
-					Permissions: "",
-					Audit:       "no",
-					RateLimit:   "",
-					Success:     statuses(op, true),
-					Errors:      errorsOf(op),
-					Deprecated:  boolText(stability == "deprecated"),
-				}
-				if hasAuthHeader(op) {
-					r.Auth = "yes"
-				}
-				if b, ok := bindings[service]; ok {
-					r.Permissions = strings.Join(b.Permissions, ", ")
-					r.Audit = boolText(b.Audit)
-					if b.RateLimit != nil {
-						r.RateLimit = fmt.Sprintf("%d/%ds", b.RateLimit.Requests, b.RateLimit.WindowSeconds)
+		fallbackClient := short(ownerClient)
+		for client, rawVersions := range paths {
+			if client == "" {
+				client = fallbackClient
+			}
+			versions, _ := asMap(rawVersions)
+			for version, rawBusinesses := range versions {
+				businesses, _ := asMap(rawBusinesses)
+				for business, rawMethods := range businesses {
+					methods, _ := asMap(rawMethods)
+					for method, rawOp := range methods {
+						op, _ := asMap(rawOp)
+						service, _ := op["service"].(string)
+						ops[client+"\x00"+version+"\x00"+business+"\x00"+method] = opDoc{Service: service, Owner: client + "/" + short(ownerModule), Op: op, Deprecated: stability == "deprecated"}
 					}
 				}
-				routes = append(routes, r)
 			}
 		}
+	}
+	routes := []route{}
+	for key, policy := range policies {
+		client, version, business, method := splitRouteKey(key)
+		op, ok := ops[client+"\x00"+version+"\x00"+business+"\x00"+method]
+		if !ok {
+			continue
+		}
+		r := route{
+			Method:      strings.ToUpper(method),
+			Path:        client + "/" + version + "/" + business,
+			Version:     version,
+			Service:     op.Service,
+			Owner:       op.Owner,
+			Auth:        policy.Auth,
+			Permissions: strings.Join(policy.Permissions, ", "),
+			Audit:       "no",
+			Success:     statuses(op.Op, true),
+			Errors:      errorsOf(op.Op),
+			Deprecated:  boolText(op.Deprecated),
+		}
+		if b, ok := bindings[op.Service]; ok {
+			r.Audit = boolText(b.Audit)
+			if b.RateLimit != nil {
+				r.RateLimit = fmt.Sprintf("%d/%ds", b.RateLimit.Requests, b.RateLimit.WindowSeconds)
+			}
+		}
+		routes = append(routes, r)
 	}
 	sort.Slice(routes, func(i, j int) bool {
 		if routes[i].Path != routes[j].Path {
@@ -134,15 +153,63 @@ func generate(root string) ([]byte, error) {
 	})
 	var b strings.Builder
 	b.WriteString("# HTTP 路由总览\n\n")
-	b.WriteString("> 本文件由 `make gen-http-routes` 生成，禁止手改。来源：`contracts/capabilities/protocols/http/*.yaml` + `contracts/platform/security/access.yaml`。\n> `errors` 列只列 operation 声明的业务错误；平台基线错误不逐行展开。\n\n")
-	b.WriteString("| method | path | service | owner | auth | permissions | audit | rate_limit | success | errors | deprecated |\n")
-	b.WriteString("|---|---|---|---|---|---|---|---|---|---|---|\n")
+	b.WriteString("> 本文件由 `make gen-http-routes` 生成，禁止手改。来源：`contracts/capabilities/http_route.yaml` + `contracts/capabilities/protocols/http/*.yaml` + `contracts/platform/security/access.yaml`。\n> `errors` 列只列 operation 声明的业务错误；平台基线错误不逐行展开。\n\n")
+	b.WriteString("| method | path | version | service | owner | auth | permissions | audit | rate_limit | success | errors | deprecated |\n")
+	b.WriteString("|---|---|---|---|---|---|---|---|---|---|---|---|\n")
 	for _, r := range routes {
-		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n",
-			esc(r.Method), esc(r.Path), esc(r.Service), esc(r.Owner), esc(r.Auth),
+		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n",
+			esc(r.Method), esc(r.Path), esc(r.Version), esc(r.Service), esc(r.Owner), esc(r.Auth),
 			esc(r.Permissions), esc(r.Audit), esc(r.RateLimit), esc(r.Success), esc(r.Errors), esc(r.Deprecated))
 	}
 	return []byte(b.String()), nil
+}
+
+type routePolicy struct {
+	Auth        string
+	Permissions []string
+}
+
+// loadRoutes 读取 cap.http_route 的 client/version/业务路径/method → 策略。
+func loadRoutes(path string) (map[string]routePolicy, error) {
+	doc, err := loadYAML(path)
+	if err != nil {
+		return nil, err
+	}
+	policies := map[string]routePolicy{}
+	paths, _ := asMap(doc["paths"])
+	for client, rawVersions := range paths {
+		versions, _ := asMap(rawVersions)
+		for version, rawPaths := range versions {
+			businessPaths, _ := asMap(rawPaths)
+			for business, rawMethods := range businessPaths {
+				methods, _ := asMap(rawMethods)
+				for method, rawPolicy := range methods {
+					policy, _ := asMap(rawPolicy)
+					auth, _ := policy["auth"].(string)
+					permissions := []string{}
+					for _, rawPerm := range asList(policy["permissions"]) {
+						if perm, _ := rawPerm.(string); perm != "" {
+							permissions = append(permissions, perm)
+						}
+					}
+					policies[routeKey(client, version, business, method)] = routePolicy{Auth: auth, Permissions: permissions}
+				}
+			}
+		}
+	}
+	return policies, nil
+}
+
+func routeKey(client, version, business, method string) string {
+	return client + "\x00" + version + "\x00" + business + "\x00" + method
+}
+
+func splitRouteKey(key string) (client, version, business, method string) {
+	parts := strings.Split(key, "\x00")
+	for len(parts) < 4 {
+		parts = append(parts, "")
+	}
+	return parts[0], parts[1], parts[2], parts[3]
 }
 
 func loadBindings(path string) (map[string]binding, error) {
@@ -158,11 +225,6 @@ func loadBindings(path string) (map[string]binding, error) {
 			continue
 		}
 		b := binding{}
-		for _, rawPerm := range asList(item["permissions"]) {
-			if perm, _ := rawPerm.(string); perm != "" {
-				b.Permissions = append(b.Permissions, perm)
-			}
-		}
 		b.Audit, _ = item["audit"].(bool)
 		if rawLimit, ok := asMap(item["rate_limit"]); ok {
 			b.RateLimit = &struct {
@@ -175,17 +237,6 @@ func loadBindings(path string) (map[string]binding, error) {
 		out[target] = b
 	}
 	return out, nil
-}
-
-func hasAuthHeader(op map[string]any) bool {
-	request, _ := asMap(op["request"])
-	for _, raw := range asList(request["headers"]) {
-		header, _ := asMap(raw)
-		if name, _ := header["name"].(string); strings.EqualFold(name, "Authorization") {
-			return true
-		}
-	}
-	return false
 }
 
 func statuses(op map[string]any, success bool) string {

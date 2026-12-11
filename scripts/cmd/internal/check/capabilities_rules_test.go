@@ -128,9 +128,7 @@ func TestServiceOutputCoversReturns(t *testing.T) {
 
 func writeCapFile(t *testing.T, root, rel, body string) {
 	t.Helper()
-	if strings.Contains(body, "\npaths:") && !strings.Contains(body, "\nmount:") {
-		body = strings.Replace(body, "\npaths:", "\nmount:\n  api_version: v1\n  path: /\n\npaths:", 1)
-	}
+	body = upgradeHTTPFixture(rel, body)
 	p := filepath.Join(root, rel)
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		t.Fatal(err)
@@ -138,6 +136,91 @@ func writeCapFile(t *testing.T, root, rel, body string) {
 	if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// upgradeHTTPFixture 把夹具里的旧 paths 形状（/path → method）改写为
+// client → version → 业务路径 → method；生产契约不再接受旧形状。
+func upgradeHTTPFixture(rel, body string) string {
+	if !strings.Contains(rel, "contracts/capabilities/protocols/http/") || !strings.Contains(body, "\npaths:\n") {
+		return body
+	}
+	lines := strings.Split(body, "\n")
+	start := -1
+	for i, line := range lines {
+		if line == "paths:" {
+			start = i
+			break
+		}
+	}
+	if start < 0 {
+		return body
+	}
+	first := ""
+	for _, line := range lines[start+1:] {
+		if strings.TrimSpace(line) != "" {
+			first = line
+			break
+		}
+	}
+	if !strings.HasPrefix(strings.TrimSpace(first), "/") {
+		return body
+	}
+	end := len(lines)
+	for i := start + 1; i < len(lines); i++ {
+		if lines[i] != "" && !strings.HasPrefix(lines[i], " ") {
+			end = i
+			break
+		}
+	}
+	head := append([]string{}, lines[:start]...)
+	// 用空的 mount 替换整个 mount 块；mount 必须有，但路径已在 paths 中。
+	mountStart := -1
+	for i, line := range head {
+		if strings.TrimSpace(line) == "mount:" {
+			mountStart = i
+			break
+		}
+		if strings.HasPrefix(line, "mount:") {
+			head[i] = "mount: {}"
+			mountStart = -2
+			break
+		}
+	}
+	if mountStart == -2 {
+		// 单行 mount 已改写。
+	} else if mountStart >= 0 {
+		mountEnd := len(head)
+		for i := mountStart + 1; i < len(head); i++ {
+			if lines[i] != "" && !strings.HasPrefix(lines[i], " ") {
+				mountEnd = i
+				break
+			}
+		}
+		head = append(append([]string{}, head[:mountStart]...), append([]string{"mount: {}"}, head[mountEnd:]...)...)
+	} else {
+		head = append(head, "mount: {}")
+	}
+	tail := lines[start+1 : end]
+	out := make([]string, 0, len(tail))
+	for _, line := range tail {
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "/") {
+			if idx := strings.Index(trimmed, ":"); idx > 0 {
+				out = append(out, "      "+strings.TrimPrefix(trimmed[:idx], "/")+trimmed[idx:])
+				continue
+			}
+		}
+		if trimmed == "" {
+			out = append(out, line)
+		} else {
+			out = append(out, "    "+line)
+		}
+	}
+	merged := append([]string{}, head...)
+	merged = append(merged, "paths:", "  admin:", "    v1:")
+	merged = append(merged, out...)
+	merged = append(merged, lines[end:]...)
+	return strings.Join(merged, "\n")
 }
 
 func TestCheckCapabilitiesServiceCycle(t *testing.T) {
@@ -215,6 +298,7 @@ services:
 func TestHTTPRequestBodyType(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
+owner_client: platform.registry.clients.admin
 summary: "x"
 schema_version: 1
 stability: "draft"
@@ -262,6 +346,7 @@ shared:
 func TestHTTPRequestBodyTypeMultipleMedia(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
+owner_client: platform.registry.clients.admin
 summary: "x"
 schema_version: 1
 stability: "draft"
@@ -309,6 +394,7 @@ shared:
 func TestHTTPRequestBodyAnonymousRejected(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
+owner_client: platform.registry.clients.admin
 summary: "x"
 schema_version: 1
 stability: "draft"
@@ -683,31 +769,39 @@ func TestHTTPSharedValidation(t *testing.T) {
 
 func TestHTTPVersion(t *testing.T) {
 	root := t.TempDir()
+	schema := copyMeta(t, root, "cap.protocols.http")
+	writeCapFile(t, root, "contracts/platform/protocol/http/versioning.yaml", `api:
+  current: v1
+  supported: [ v1 ]
+`)
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
 summary: "x"
 schema_version: 1
 stability: "draft"
 do_not: []
+mount: {}
 paths:
-  /v1/x:
-    get:
-      id: "getX"
-      contract:
-        id: "cap.protocols.http.x.get"
-        service: "cap.services.x.services.get"
-      request: {}
-      response:
-        "204":
-          msg: "OK"
+  admin:
+    v2:
+      x:
+        get:
+          id: "getX"
+          contract:
+            id: "cap.protocols.http.x.get"
+            service: "cap.services.x.services.get"
+          request: {}
+          response:
+            "204":
+              msg: "OK"
 shared:
   schemas: {}`)
-	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.get": {visibility: "public"},
 	}, map[string]bool{}, map[string]bool{})
-	if got := strings.Count(strings.Join(c.errs, "\n"), "[http-version]"); got != 1 {
-		t.Fatalf("want 1 http-version error, got %d: %v", got, c.errs)
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "[http-version]") || !strings.Contains(got, "is not in platform.http.versioning.api.supported") {
+		t.Fatalf("want http-version error, got %v", c.errs)
 	}
 }
 
@@ -858,6 +952,7 @@ shared:
 
 func TestHTTPShape(t *testing.T) {
 	root := t.TempDir()
+	schema := copyMeta(t, root, "cap.protocols.http")
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
 summary: "x"
 schema_version: 1
@@ -877,7 +972,6 @@ paths:
           msg: "OK"
 shared:
   schemas: {}`)
-	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.get": {visibility: "public"},
@@ -933,7 +1027,7 @@ func TestProjectApps(t *testing.T) {
 	}
 }
 
-func TestHTTPSecurityNonBoolean(t *testing.T) {
+func TestHTTPAuthorizationHeaderRejected(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
 summary: "x"
@@ -959,45 +1053,15 @@ paths:
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.get": {visibility: "public"},
 	}, map[string]bool{}, map[string]bool{})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "Authorization header requires auth: Bearer") {
-		t.Fatalf("invalid Authorization header not reported: %v", c.errs)
-	}
-}
-
-func TestHTTPSecurityRequiresPermissions(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
-summary: "x"
-schema_version: 1
-stability: "draft"
-do_not: []
-paths:
-  /x:
-    get:
-      id: "getX"
-      contract:
-        id: "cap.protocols.http.x.get"
-        service: "cap.services.x.services.get"
-      request: {}
-      response:
-        "204":
-          msg: "OK"
-`)
-	schema := copyMeta(t, root, "cap.protocols.http")
-	c := &Checker{root: root, accessBindings: map[string]accessPolicy{
-		"cap.services.x.services.get": {permissions: []string{"x"}},
-	}}
-	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.get": {visibility: "public"},
-	}, map[string]bool{}, map[string]bool{})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[http-security]") {
-		t.Fatalf("permission-protected service without Bearer not reported: %v", c.errs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "Authorization must be declared via cap.http_route.auth") {
+		t.Fatalf("Authorization header not rejected: %v", c.errs)
 	}
 }
 
 func TestHTTPSecurityAuthInjection(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
+owner_client: platform.registry.clients.admin
 summary: "x"
 schema_version: 1
 stability: "draft"
@@ -1009,15 +1073,13 @@ paths:
       contract:
         id: "cap.protocols.http.x.post"
         service: "cap.services.x.services.post"
-      request:
-        headers:
-          - { name: Authorization, required: true, auth: Bearer, description: "token" }
+      request: {}
       response:
         "204":
           msg: "OK"
 `)
 	schema := copyMeta(t, root, "cap.protocols.http")
-	c := &Checker{root: root}
+	c := &Checker{root: root, httpRouteVersion: "v1", httpRouteVersions: map[string]map[string]bool{"admin": {"v1": true}}, httpRoutes: map[string]httpRoutePolicy{routeEntryKey("admin", "v1", "x", "post"): {Auth: "Bearer"}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.post": {
 			visibility:     "public",
@@ -1045,8 +1107,6 @@ paths:
         id: "cap.protocols.http.x.get"
         service: "cap.services.x.services.get"
       request:
-        headers:
-          - { name: Authorization, required: true, auth: Bearer, description: "token" }
         query:
           - { name: account_id, type: { type: integer }, required: true, description: "account", to: params.account_id }
       response:
@@ -1097,7 +1157,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: / }
+mount: { path: / }
 paths:
   /x:
     get:
@@ -2207,11 +2267,12 @@ bindings:
   - { target: cap.services.x.services.create, audit: "yes", rate_limt: { requests: 1, window_seconds: 1 } }
   - { target: cap.services.x.services.missing, audit: true }
 `)
-	c := &Checker{root: root, permissionSet: map[string]bool{}}
+	c := &Checker{root: root}
 	c.checkAccess(map[string]bool{"cap.services.x.services.get": true, "cap.services.x.services.create": true})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
-		"unknown permission platform.security.permissions.missing",
+		"unknown field permissions",
+		"must declare audit or rate_limit",
 		"is not a service item",
 		"unknown field rate_limt",
 		"audit must be a boolean",
@@ -3030,7 +3091,6 @@ schema_version: 1
 stability: draft
 do_not: []
 mount:
-  api_version: v1
   path: /
 paths:
   /ok:
@@ -3107,11 +3167,10 @@ owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: / }
+mount: { path: / }
 paths:
   /x:
     get:
-      id: get
       service: cap.services.x.services.get
       summary: "x"
       request: { headers: [] }
@@ -3129,17 +3188,36 @@ paths:
 	}
 }
 
-func TestHTTPMountOrder(t *testing.T) {
-	c := &Checker{}
-	clients := map[string]bool{"admin": true}
-	c.checkHTTPMount("x.yaml", openapispec.HTTPMount{APIVersion: "v1", Path: "/admin/account"}, clients)
-	c.checkHTTPMount("x.yaml", openapispec.HTTPMount{APIVersion: "v1", Path: "/v1/account"}, clients)
-	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[http-mount]") || !strings.Contains(got, "must be the common resource prefix") {
-		t.Fatalf("client-first mount not reported: %v", c.errs)
+func TestHTTPPathsValidation(t *testing.T) {
+	root := t.TempDir()
+	versioning := filepath.Join(root, "contracts/platform/protocol/http/versioning.yaml")
+	if err := os.MkdirAll(filepath.Dir(versioning), 0o755); err != nil {
+		t.Fatal(err)
 	}
-	if !strings.Contains(got, "[http-version]") {
-		t.Fatalf("versioned mount not reported: %v", c.errs)
+	if err := os.WriteFile(versioning, []byte("api:\n  current: v1\n  supported: [ v1 ]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := &Checker{root: root}
+	clients := map[string]bool{"admin": true}
+	c.checkHTTPPaths("x.yaml", map[string]any{
+		"owner_client": "platform.registry.clients.admin",
+		"paths": map[string]any{
+			"web": map[string]any{
+				"v2": map[string]any{
+					"account": map[string]any{"get": map[string]any{}},
+				},
+			},
+		},
+	}, clients)
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "[http-client]") || !strings.Contains(got, "must equal owner_client") {
+		t.Fatalf("client mismatch not reported: %v", c.errs)
+	}
+	if !strings.Contains(got, "[http-version]") || !strings.Contains(got, "missing current version") {
+		t.Fatalf("missing current version not reported: %v", c.errs)
+	}
+	if !strings.Contains(got, "is not in platform.http.versioning.api.supported") {
+		t.Fatalf("unsupported version not reported: %v", c.errs)
 	}
 }
 
@@ -3172,7 +3250,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: / }
+mount: { path: / }
 paths:
   /x:
     post:
@@ -3217,7 +3295,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: / }
+mount: { path: / }
 paths:
   /x:
     post:
@@ -3262,7 +3340,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: / }
+mount: { path: / }
 paths:
   /x:
     post:
@@ -3300,7 +3378,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: / }
+mount: { path: / }
 paths:
   /x:
     get:
@@ -3337,7 +3415,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: / }
+mount: { path: / }
 paths:
   /x:
     post:
@@ -3379,26 +3457,27 @@ owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /x }
+owner_client: platform.registry.clients.admin
+mount:
+  path: /x
+  services: [ cap.services.x.services.get ]
 paths:
   /a:
     get:
-      id: a
       summary: "a"
       service: cap.services.x.services.get
       request: { headers: [] }
       response:
         "204": { msg: OK }
-      used_by: [feature.pages.x]
+      used_by: [ ]
   /b:
     get:
-      id: b
       summary: "b"
       service: cap.services.x.services.get
       request: { headers: [] }
       response:
         "204": { msg: OK }
-      used_by: [feature.pages.x]
+      used_by: [ ]
 `)
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root, strictHTTP: true}
@@ -3407,9 +3486,6 @@ paths:
 	}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "bound by 2 operations") {
 		t.Fatalf("duplicate service binding not reported: %v", c.errs)
-	}
-	if !strings.Contains(strings.Join(c.errs, "\n"), "has no platform.security.access binding") || !strings.Contains(strings.Join(c.errs, "\n"), "[access-coverage]") {
-		t.Fatalf("access coverage not reported: %v", c.errs)
 	}
 }
 
@@ -3449,20 +3525,24 @@ func TestCustomTypeNameCollision(t *testing.T) {
 func TestHTTPHeaderKinds(t *testing.T) {
 	doc := map[string]any{
 		"paths": map[string]any{
-			"/x": map[string]any{
-				"get": map[string]any{
-					"request": map[string]any{
-						"headers": []any{
-							map[string]any{"name": "Authorization", "required": true, "auth": "Bearer"},
-							map[string]any{"name": "X-Both", "required": true, "value": "v", "type": "_types.basics.string"},
-							map[string]any{"name": "X-None", "required": true},
-							map[string]any{"name": "X-Empty", "required": true, "value": ""},
-						},
-					},
-					"response": map[string]any{
-						"200": map[string]any{
-							"headers": []any{
-								map[string]any{"name": "X-Ok", "required": true, "type": "_types.basics.string"},
+			"admin": map[string]any{
+				"v1": map[string]any{
+					"x": map[string]any{
+						"get": map[string]any{
+							"request": map[string]any{
+								"headers": []any{
+									map[string]any{"name": "Authorization", "required": true},
+									map[string]any{"name": "X-Both", "required": true, "value": "v", "type": "_types.basics.string"},
+									map[string]any{"name": "X-None", "required": true},
+									map[string]any{"name": "X-Empty", "required": true, "value": ""},
+								},
+							},
+							"response": map[string]any{
+								"200": map[string]any{
+									"headers": []any{
+										map[string]any{"name": "X-Ok", "required": true, "type": "_types.basics.string"},
+									},
+								},
 							},
 						},
 					},
@@ -3473,12 +3553,12 @@ func TestHTTPHeaderKinds(t *testing.T) {
 	c := &Checker{}
 	c.checkHTTPHeaderKinds("x.yaml", doc)
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"exactly one of auth/value/type", "X-None", "X-Both", "X-Empty", "value must not be empty"} {
+	for _, want := range []string{"exactly one of value/type", "X-None", "X-Both", "X-Empty", "value must not be empty", "Authorization must be declared via cap.http_route.auth"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in %v", want, c.errs)
 		}
 	}
-	if strings.Contains(got, "X-Ok") || strings.Contains(got, "Authorization") {
+	if strings.Contains(got, "X-Ok") {
 		t.Fatalf("valid headers reported: %v", c.errs)
 	}
 }
@@ -3486,17 +3566,21 @@ func TestHTTPHeaderKinds(t *testing.T) {
 func TestHTTPHeaderKindsResponseAuth(t *testing.T) {
 	doc := map[string]any{
 		"paths": map[string]any{
-			"/x": map[string]any{
-				"get": map[string]any{
-					"request": map[string]any{
-						"headers": []any{
-							map[string]any{"name": "Authorization", "required": true, "auth": "Bearer", "value": "v"},
-						},
-					},
-					"response": map[string]any{
-						"200": map[string]any{
-							"headers": []any{
-								map[string]any{"name": "X-Auth", "required": true, "auth": "Bearer"},
+			"admin": map[string]any{
+				"v1": map[string]any{
+					"x": map[string]any{
+						"get": map[string]any{
+							"request": map[string]any{
+								"headers": []any{
+									map[string]any{"name": "Authorization", "required": true, "value": "v"},
+								},
+							},
+							"response": map[string]any{
+								"200": map[string]any{
+									"headers": []any{
+										map[string]any{"name": "X-Auth", "required": true, "auth": "Bearer"},
+									},
+								},
 							},
 						},
 					},
@@ -3507,7 +3591,7 @@ func TestHTTPHeaderKindsResponseAuth(t *testing.T) {
 	c := &Checker{}
 	c.checkHTTPHeaderKinds("x.yaml", doc)
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"response.200.headers[0] (X-Auth)", "request.headers[0] (Authorization)"} {
+	for _, want := range []string{"response.200.headers[0] (X-Auth): header must declare exactly one of value/type", "Authorization must be declared via cap.http_route.auth"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in %v", want, c.errs)
 		}
@@ -3640,7 +3724,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: /x }
+mount: { path: /x }
 paths:
   /items:
     get:
@@ -3680,7 +3764,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-mount: { api_version: v1, path: / }
+mount: { path: / }
 paths:
   /x:
     post:
@@ -3839,18 +3923,18 @@ crons:
 		c.checkCronsDoc(schema, map[string]serviceMeta{svc: {}})
 		return c.errs
 	}
-	if errs := check("[system]", "[]", map[string]map[string]bool{}, map[string]map[string]bool{}, map[string]bool{}); len(errs) != 0 {
-		t.Fatalf("system cron with start_by [system] reported: %v", errs)
-	}
-	if errs := check("[]", "[]", map[string]map[string]bool{}, map[string]map[string]bool{}, map[string]bool{}); !strings.Contains(strings.Join(errs, "\n"), "min_items 1") {
-		t.Fatalf("empty start_by not reported: %v", errs)
-	}
-	if errs := check("[system, "+start+"]", "[]",
+	if errs := check("["+start+"]", "[]",
 		map[string]map[string]bool{cronKey: stepSet(start)},
 		map[string]map[string]bool{},
 		stepSet(start),
 	); len(errs) != 0 {
-		t.Fatalf("valid start_by with system reported: %v", errs)
+		t.Fatalf("valid start_by reported: %v", errs)
+	}
+	if errs := check("[]", "[]", map[string]map[string]bool{}, map[string]map[string]bool{}, map[string]bool{}); !strings.Contains(strings.Join(errs, "\n"), "min_items 1") {
+		t.Fatalf("empty start_by not reported: %v", errs)
+	}
+	if errs := check("[system]", "[]", map[string]map[string]bool{}, map[string]map[string]bool{}, map[string]bool{}); !strings.Contains(strings.Join(errs, "\n"), "[cron-marker]") {
+		t.Fatalf("system start_by not reported: %v", errs)
 	}
 	errs := check("["+start+"]", "[]",
 		map[string]map[string]bool{cronKey: stepSet(stop)},
@@ -3861,15 +3945,15 @@ crons:
 	if !strings.Contains(strings.Join(errs, "\n"), "start_by is missing "+stop) {
 		t.Fatalf("missing start_by entry not reported: %v", errs)
 	}
-	if errs := check("[system]", "["+stop+"]",
-		map[string]map[string]bool{},
+	if errs := check("["+start+"]", "["+stop+"]",
+		map[string]map[string]bool{cronKey: stepSet(start)},
 		map[string]map[string]bool{cronKey: stepSet(stop)},
-		stepSet(stop),
+		stepSet(start, stop),
 	); len(errs) != 0 {
 		t.Fatalf("valid stop_by reported: %v", errs)
 	}
-	if errs := check("[system]", "["+start+"]",
-		map[string]map[string]bool{},
+	if errs := check("["+start+"]", "["+start+"]",
+		map[string]map[string]bool{cronKey: stepSet(start)},
 		map[string]map[string]bool{cronKey: stepSet(stop)},
 		stepSet(start, stop),
 	); !strings.Contains(strings.Join(errs, "\n"), "stop_by "+start+" is not a kind=cron_stop step") {
@@ -4174,7 +4258,7 @@ queues:
 func TestQueueTiming(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "cap.queues")
-	body := func(delay, timeout string) string {
+	body := func(delay, ttl string) string {
 		return `id: cap.queues
 summary: "x"
 schema_version: 1
@@ -4188,7 +4272,7 @@ queues:
     payload: []
     emitted_by: [cap.services.x.services.emit.steps.emit]
     delay: ` + delay + `
-    timeout: ` + timeout + `
+    timeout: ` + ttl + `
     consumers:
       - id: send
         summary: "x"

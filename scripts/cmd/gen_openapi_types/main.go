@@ -312,16 +312,20 @@ func operationNames(root string) (map[string]string, error) {
 			return nil, err
 		}
 		var doc struct {
-			ID    string                    `yaml:"id"`
-			Paths map[string]map[string]any `yaml:"paths"`
+			ID    string                                          `yaml:"id"`
+			Paths map[string]map[string]map[string]map[string]any `yaml:"paths"`
 		}
 		if err := yaml.Unmarshal(raw, &doc); err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
-		for path, methods := range doc.Paths {
-			for method := range methods {
-				id := contractid.HTTPOperationID(doc.ID, path, method)
-				out[id] = id
+		for client, versions := range doc.Paths {
+			for version, businesses := range versions {
+				for business, methods := range businesses {
+					for method := range methods {
+						id := contractid.HTTPOperationID(doc.ID, client, version, business, method)
+						out[id] = id
+					}
+				}
 			}
 		}
 	}

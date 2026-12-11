@@ -150,7 +150,7 @@ func TestSyncItemFieldBlockPreservesSiblingField(t *testing.T) {
 }
 
 func TestYamlBlockScalarKeepsFlowPathsPlain(t *testing.T) {
-	path := "cap.protocols.http.account.paths./admin/{id}.get"
+	path := "cap.protocols.http.account.paths.admin.v1.account/{id}.get"
 	if got := yamlBlockScalar(path); got != path {
 		t.Fatalf("yamlBlockScalar(%q) = %q", path, got)
 	}
@@ -195,7 +195,6 @@ func TestSyncNestedFieldInsertsBeforeTrailingBlank(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "x.yaml")
 	src := `mount:
-  api_version: v1
   path: /
 
 paths:
@@ -216,7 +215,6 @@ paths:
 		t.Fatal(err)
 	}
 	want := `mount:
-  api_version: v1
   path: /
   services:
     - cap.services.x.services.a

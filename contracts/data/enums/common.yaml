@@ -34,7 +34,7 @@ enums:
       - { value: private, code: 0, description: "私有；只能通过签名 URL 访问" }
       - { value: public, code: 1, description: "公开；可直接访问" }
     used_by:
-      - cap.protocols.http.attachment.paths./admin.post
+      - cap.protocols.http.attachment.paths.admin.v1.attachment.post
       - cap.services.attachment.services.create_upload.steps.create_attachment
       - cap.services.attachment.services.create_upload.steps.new_object_key
       - cap.services.attachment.services.create_upload.steps.sign_upload
@@ -53,7 +53,7 @@ enums:
       - { value: disabled, code: 1, description: "停用；不可选择" }
       - { value: deleted, code: 2, description: "已软删；终态，不再读取" }
     used_by:
-      - cap.protocols.http.dictionary.paths./admin/{id}/status.post
+      - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post
       - cap.services.dictionary.services.create.steps.status_enabled
       - cap.services.dictionary.services.delete.steps.status_deleted
       - cap.services.dictionary.services.set_status.steps.set_dictionary_status

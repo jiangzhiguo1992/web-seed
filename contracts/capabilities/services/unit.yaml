@@ -51,7 +51,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.unit.paths./admin/{code}.get
+      - cap.protocols.http.unit.paths.admin.v1.unit/{code}.get
 
   - id: list
     summary: "按量纲分页列出计量单位"
@@ -92,7 +92,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.unit.paths./admin.get
+      - cap.protocols.http.unit.paths.admin.v1.unit.get
 
   - id: list_children
     summary: "按父单位列出直接子单位"
@@ -133,4 +133,4 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.unit.paths./admin/{id}/children.get
+      - cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get

@@ -41,7 +41,7 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 	}
 	cronStep := map[string]any{"id": "entry", "kind": "cron_start", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
 	stopStep := map[string]any{"id": "stop", "kind": "cron_stop", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
-	protocolStep := map[string]any{"id": "call", "kind": "protocol", "summary": "x", "protocol": "cap.protocols.internal.http.x.paths./a.get", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
+	protocolStep := map[string]any{"id": "call", "kind": "protocol", "summary": "x", "protocol": "cap.protocols.internal.http.x.paths.admin.v1.a.get", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
 	run := func(step map[string]any) string {
 		c := &Checker{
 			cronIDs:      map[string]bool{"cap.crons.cleanup": true},
@@ -143,7 +143,7 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 	for k, v := range protocolStep {
 		short[k] = v
 	}
-	short["protocol"] = "cap.protocols.http.x.paths./a.get"
+	short["protocol"] = "cap.protocols.http.x.paths.admin.v1.a.get"
 	if got := run(short); !strings.Contains(got, "must start with cap.protocols.internal.") {
 		t.Fatalf("non-internal protocol not reported: %s", got)
 	}

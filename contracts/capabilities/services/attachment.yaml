@@ -93,7 +93,7 @@ services:
           - { rule: feature.flows.attachment.rules.visible_only, source: [ self ] }
         goto: $end
     used_by:
-      - cap.protocols.http.attachment.paths./admin.get
+      - cap.protocols.http.attachment.paths.admin.v1.attachment.get
 
   - id: get
     summary: "按 ID 读取附件"
@@ -129,7 +129,7 @@ services:
           - { rule: feature.flows.attachment.rules.visible_only, source: [ self ] }
         goto: $end
     used_by:
-      - cap.protocols.http.attachment.paths./admin/{id}.get
+      - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get
 
   - id: create_upload
     summary: "创建附件元数据并返回预签名上传票据"
@@ -255,7 +255,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.attachment.paths./admin.post
+      - cap.protocols.http.attachment.paths.admin.v1.attachment.post
 
   - id: complete_upload
     summary: "完成上传，把附件置为 available"
@@ -376,7 +376,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.attachment.paths./admin/{id}/complete.post
+      - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post
 
   - id: fail_upload
     summary: "标记上传失败"
@@ -447,7 +447,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.attachment.paths./admin/{id}/fail.post
+      - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post
 
   - id: get_download_url
     summary: "为可用附件签发下载 URL"
@@ -516,7 +516,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.attachment.paths./admin/{id}/download.get
+      - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get
 
   - id: delete
     summary: "软删附件"
@@ -575,7 +575,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.attachment.paths./admin/{id}.delete
+      - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete
 
   - id: cleanup_stale_uploads
     summary: "软删长时间停留在 uploading 或 failure 的附件"

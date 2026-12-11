@@ -51,7 +51,7 @@ func (c *Checker) checkHTTPRoutingPolicy(rel string, doc map[string]any) {
 	if !policy.Routing.DenyByDefault {
 		c.rulef("http-routing", "%s: access.deny_by_default must be true", rel)
 	}
-	wantColumns := []string{"method", "path", "service", "owner", "auth", "permissions", "audit", "rate_limit", "success", "errors", "deprecated"}
+	wantColumns := []string{"method", "path", "version", "service", "owner", "auth", "permissions", "audit", "rate_limit", "success", "errors", "deprecated"}
 	if len(policy.Routing.OverviewColumns) != len(wantColumns) {
 		c.rulef("http-routing", "%s: overview.columns must be %v", rel, wantColumns)
 	} else {

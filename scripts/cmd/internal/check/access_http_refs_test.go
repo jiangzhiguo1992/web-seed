@@ -43,7 +43,6 @@ stability: draft
 do_not:
   - "x 只用于骨架校验"
 mount:
-  api_version: v1
   path: /x
   audience: [ admin ]
 paths:

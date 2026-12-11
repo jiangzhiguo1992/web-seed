@@ -2,6 +2,7 @@
 package check
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -96,6 +97,7 @@ type payloadField struct {
 func (c *Checker) checkCapabilities() {
 	c.validationRefs = map[string]map[string]bool{}
 	c.serviceStepIDs = map[string]bool{}
+	c.serviceOwner = map[string]string{}
 	c.serviceStepReturns = map[string]map[string]returnType{}
 	c.stepService = map[string]string{}
 	c.serviceUsedBy = map[string]map[string]bool{}
@@ -106,6 +108,7 @@ func (c *Checker) checkCapabilities() {
 	c.cronStartSteps = map[string]map[string]bool{}
 	c.cronStopSteps = map[string]map[string]bool{}
 	c.stepCronRefs = map[string]string{}
+	c.loadPlatformInitAnchors()
 	serviceSchema, err := c.loadSchemaByType("cap.services")
 	if err != nil {
 		c.rulef("schema.load", "load cap.services schema: %v", err)
@@ -136,6 +139,18 @@ func (c *Checker) checkCapabilities() {
 		c.rulef("schema.load", "load cap.protocols.http schema: %v", err)
 		return
 	}
+	routeRel := filepath.Join("contracts/capabilities", "http_route.yaml")
+	routeSchema, err := c.loadSchemaByType("cap.http_route")
+	if err != nil {
+		// 局部夹具可能只复制被检查类型的 meta；生产仓库同时存在路由实例时必须可加载。
+		if _, statErr := os.Stat(filepath.Join(c.root, routeRel)); statErr == nil {
+			c.rulef("schema.load", "load cap.http_route schema: %v", err)
+			return
+		}
+		routeSchema = nil
+	} else {
+		routeRel = filepath.Join(routeSchema.Targets.Dir, routeSchema.Targets.Glob)
+	}
 	// feature.flows 的 rules/targets 由 checkFeatureFlows 统一校验，避免重复执行。
 	for _, s := range []*Schema{serviceSchema, lifecycleSchema, httpSchema} {
 		c.checkRules(s)
@@ -145,6 +160,22 @@ func (c *Checker) checkCapabilities() {
 		c.checkRules(s)
 		if err := checkSingletonTargets(s); err != nil {
 			c.rulef("schema.targets", "%s: %v", s.ID, err)
+		}
+	}
+	routeInstance := filepath.Join(c.root, routeRel)
+	if _, statErr := os.Stat(routeInstance); os.IsNotExist(statErr) {
+		if c.contractIDs()["cap.http_route"] {
+			c.rulef("schema.load", "%s: missing while registered in contracts/index.yaml", relPath(c.root, routeInstance))
+		}
+		routeSchema = nil
+	}
+	if routeSchema != nil {
+		c.checkRules(routeSchema)
+		if err := checkSingletonTargets(routeSchema); err != nil {
+			c.rulef("schema.targets", "%s: %v", routeSchema.ID, err)
+		}
+		if !c.checkHTTPRoutes(routeSchema) {
+			return
 		}
 	}
 	c.checkServiceStepFields(serviceSchema)
@@ -224,6 +255,9 @@ func (c *Checker) checkCapabilities() {
 		}
 		fileID, _ := doc["id"].(string)
 		module, _ := doc["owner_module"].(string)
+		if fileID != "" {
+			c.serviceOwner[fileID] = module
+		}
 		for _, raw := range asList(doc["services"]) {
 			item, _ := asMap(raw)
 			name, _ := item["id"].(string)
@@ -447,6 +481,8 @@ func (c *Checker) checkCapabilities() {
 		}
 		c.queryReturnTypes[qid] = m
 	}
+
+	c.serviceIDs = serviceIDs
 
 	// pass 2：校验 services 文档。
 	for _, file := range serviceFiles {

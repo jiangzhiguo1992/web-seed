@@ -239,7 +239,7 @@ func TestScaffoldPassesStructureCheck(t *testing.T) {
 			return contractspec.RenderPage(s, "scaffold_note", "备注页面", "admin")
 		}},
 		{"cap.protocols.http", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
-			return contractspec.RenderHTTP(s, "scaffold_note", "account", "备注HTTP", "cap.services.account.services.get", "/scaffold_note", "get")
+			return contractspec.RenderHTTP(s, "scaffold_note", "account", "备注HTTP", "cap.services.account.services.get", "scaffold_note", "get")
 		}},
 	}
 	for _, tc := range cases {
@@ -307,6 +307,48 @@ func TestScaffoldQueueItem(t *testing.T) {
 	}
 }
 
+func TestRenderHTTPRoute(t *testing.T) {
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, _, err := contractspec.LoadSchemaByType(root, "cap.http_route")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := contractspec.RenderHTTPRoute(schema, "路由")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "admin:") || !strings.Contains(string(b), "v1:") || !strings.Contains(string(b), "auth: None") {
+		t.Fatalf("unexpected http_route scaffold:\n%s", b)
+	}
+	if errs := check.ValidateScaffold(root, "cap.http_route", b, "http_route.yaml"); len(errs) != 0 {
+		t.Fatalf("cap.http_route scaffold failed:\n%s", strings.Join(errs, "\n"))
+	}
+}
+
+func TestRenderInits(t *testing.T) {
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, _, err := contractspec.LoadSchemaByType(root, "platform.inits")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := contractspec.RenderInits(schema, "启动")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "backend:") || !strings.Contains(string(b), "frontend:") || !strings.Contains(string(b), "admin:") {
+		t.Fatalf("unexpected inits scaffold:\n%s", b)
+	}
+	if errs := check.ValidateScaffold(root, "platform.inits", b, "inits.yaml"); len(errs) != 0 {
+		t.Fatalf("platform.inits scaffold failed:\n%s", strings.Join(errs, "\n"))
+	}
+}
+
 // TestScaffoldGenGraphSmoke 验证 gen-graph 能解析 contract-new 生成的 query / feature.flows 骨架。
 // 生成字段在无 service 引用时保持空列表，不应导致 graph 失败。
 func TestScaffoldGenGraphSmoke(t *testing.T) {
@@ -340,7 +382,6 @@ func TestScaffoldGenGraphSmoke(t *testing.T) {
 		t.Fatal(err)
 	}
 	rb = []byte(strings.ReplaceAll(string(rb), "TODO", "说明"))
-	rb = []byte(strings.ReplaceAll(string(rb), "cap.protocols.http.scaffold.paths./scaffold.get", "cap.protocols.http.scaffold.paths./admin.get"))
 	rb = []byte(strings.ReplaceAll(string(rb), "implemented_by: []", "implemented_by: [ feature.pages.scaffold.actions.load.steps.load ]"))
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/flows/scaffold.yaml"), rb, 0o644); err != nil {
 		t.Fatal(err)
@@ -633,7 +674,6 @@ func TestScaffoldCheckRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	rb = []byte(strings.ReplaceAll(string(rb), "TODO", "说明"))
-	rb = []byte(strings.ReplaceAll(string(rb), "cap.protocols.http.scaffold.paths./scaffold.get", "cap.protocols.http.scaffold.paths./admin.get"))
 	rb = []byte(strings.ReplaceAll(string(rb), "implemented_by: []", "implemented_by: [ feature.pages.scaffold.actions.load.steps.load ]"))
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/flows/scaffold.yaml"), rb, 0o644); err != nil {
 		t.Fatal(err)
@@ -770,29 +810,31 @@ stability: draft
 do_not:
   - "只用于脚手架校验；不要暴露写操作"
 mount:
-  api_version: v1
-  path: /scaffold
+  sub_modules:
+    - scaffold
   services:
     - cap.services.scaffold.services.get
 paths:
-  /admin:
-    get:
-      summary: "读取脚手架查询"
-      service: cap.services.scaffold.services.get
-      request:
-        headers: []
-        query:
-          - { name: id, type: _types.customs.id, description: "主键", to: params.input.id }
-      response:
-        200:
-          headers:
-            - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-          msg: "成功"
-          body:
-            kind: json
-            type: cap.services.scaffold.schemas.GetOutput
-      used_by:
-        - feature.flows.scaffold.operations.example.steps.example
+  admin:
+    v1:
+      scaffold:
+        get:
+          summary: "读取脚手架查询"
+          service: cap.services.scaffold.services.get
+          request:
+            headers: []
+            query:
+              - { name: id, type: _types.customs.id, description: "主键", to: params.input.id }
+          response:
+            200:
+              headers:
+                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+              msg: "成功"
+              body:
+                kind: json
+                type: cap.services.scaffold.schemas.GetOutput
+          used_by:
+            - feature.flows.scaffold.operations.example.steps.example
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/capabilities/protocols/http/scaffold.yaml"), []byte(httpContract), 0o644); err != nil {
 		t.Fatal(err)
@@ -812,6 +854,7 @@ paths:
 		}
 	}
 	replaceFile("contracts/project.yaml", "      - cap.protocols.http.account", "      - cap.protocols.http.account\n      - cap.protocols.http.scaffold")
+	replaceFile("contracts/capabilities/http_route.yaml", "  admin:\n    v1:\n", "  admin:\n    v1:\n      scaffold:\n        get: { auth: Bearer, permissions: [ ] }\n")
 	replaceFile("contracts/platform/security/access.yaml", "bindings:\n", "bindings:\n  - { target: cap.services.scaffold.services.get, audit: true }\n")
 	replaceFile("contracts/platform/security/audit.yaml", "service_events:\n", "service_events:\n  - { service: cap.services.scaffold.services.get, event: audit.scaffold.get }\n")
 	replaceFile("contracts/features/routes.yaml", "admin:\n", "admin:\n  - {title: \"脚手架\", id: scaffold, path: /scaffold, page: feature.pages.scaffold}\n")

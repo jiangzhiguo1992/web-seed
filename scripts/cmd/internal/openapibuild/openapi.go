@@ -55,9 +55,12 @@ func Build(root string) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	routeVersion, routeAuth, err := loadHTTPRouteIndex(root)
+	if err != nil {
+		return nil, err
+	}
 	byID := map[string]map[string]any{}
 	fileOwnerByID := map[string]string{}
-	fileVersionByID := map[string]string{}
 	fileStabilityByID := map[string]string{}
 	for _, file := range httpFiles {
 		doc, err := loadYAML(file)
@@ -66,11 +69,10 @@ func Build(root string) (map[string][]byte, error) {
 		}
 		id, _ := doc["id"].(string)
 		if id != "" {
-			mount := openapispec.CollectHTTPMount(doc)
 			fileOwnerByID[id], _ = doc["owner_client"].(string)
-			fileVersionByID[id] = mount.APIVersion
 			fileStabilityByID[id], _ = doc["stability"].(string)
-			if err := openapispec.NormalizeHTTPDocument(doc, httpTypeResolver(customTypeIdx), false, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames()}); err != nil {
+			authRequired := httpAuthRequired(doc, routeVersion, routeAuth)
+			if err := openapispec.NormalizeHTTPDocument(doc, httpTypeResolver(customTypeIdx), false, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames(), Version: routeVersion, AuthRequired: authRequired}); err != nil {
 				return nil, fmt.Errorf("%s: %w", file, err)
 			}
 			byID[id] = doc
@@ -134,25 +136,12 @@ func Build(root string) (map[string][]byte, error) {
 		if app.TimeoutMS <= 0 {
 			return nil, fmt.Errorf("app %s: timeout_ms must be a positive integer", appName)
 		}
-		appVersion := ""
-		for _, include := range app.Includes {
-			version := fileVersionByID[include]
-			if version == "" {
-				return nil, fmt.Errorf("app %s: include %s must declare mount.api_version", appName, include)
+		if routeVersion == "" {
+			if len(app.Includes) > 0 {
+				return nil, fmt.Errorf("app %s: platform.http.versioning.api.current is required", appName)
 			}
-			if appVersion == "" {
-				appVersion = version
-				continue
-			}
-			if appVersion != version {
-				return nil, fmt.Errorf("app %s: includes mix mount.api_version %s and %s", appName, appVersion, version)
-			}
-		}
-		if appVersion == "" && len(app.Includes) > 0 {
-			return nil, fmt.Errorf("app %s: includes no HTTP file with mount.api_version", appName)
-		}
-		if appVersion != "" {
-			spec["servers"] = []any{map[string]any{"url": "/" + appVersion}}
+		} else {
+			spec["servers"] = []any{map[string]any{"url": "/" + routeVersion}}
 		}
 		policyComponents := copyDoc(policy.Components)
 		restoreJSONTypes(policyComponents)

@@ -62,7 +62,7 @@ page:
 sources:
   list:
     capability: cap.services.account.services.list
-    operation: cap.protocols.http.account.paths./admin.get
+    operation: cap.protocols.http.account.paths.admin.v1.account.get
     params:
       status: { from: query.status, enum: cap.lifecycles.account.states.values, optional: true }
 
@@ -103,7 +103,7 @@ actions:
         kind: call
         summary: "调用激活接口"
         capability: cap.services.account.services.activate
-        operation: cap.protocols.http.account.paths./admin/{id}/activate.post
+        operation: cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post
         input:
           - { id: id, value: row.id }
         output: [ ]
@@ -212,7 +212,7 @@ actions:
         kind: call
         summary: "调用创建接口"
         capability: cap.services.account.services.create
-        operation: cap.protocols.http.account.paths./admin.post
+        operation: cap.protocols.http.account.paths.admin.v1.account.post
         input:
           - { id: number, value: form.number }
           - { id: nickname, value: form.nickname }

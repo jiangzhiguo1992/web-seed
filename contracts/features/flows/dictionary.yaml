@@ -17,16 +17,16 @@ info:
     - feature.pages.dictionary_import
     - feature.pages.dictionary_list
   protocols:
-    - cap.protocols.http.dictionary.paths./admin.get
-    - cap.protocols.http.dictionary.paths./admin.post
-    - cap.protocols.http.dictionary.paths./admin/code/{code}.get
-    - cap.protocols.http.dictionary.paths./admin/import.post
-    - cap.protocols.http.dictionary.paths./admin/{id}.delete
-    - cap.protocols.http.dictionary.paths./admin/{id}.get
-    - cap.protocols.http.dictionary.paths./admin/{id}.patch
-    - cap.protocols.http.dictionary.paths./admin/{id}/children.get
-    - cap.protocols.http.dictionary.paths./admin/{id}/move.post
-    - cap.protocols.http.dictionary.paths./admin/{id}/status.post
+    - cap.protocols.http.dictionary.paths.admin.v1.dictionary.get
+    - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post
+    - cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get
+    - cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post
+    - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete
+    - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get
+    - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch
+    - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get
+    - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post
+    - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post
   pipelines:
     - id: browse
       summary: "浏览根节点与子节点"
@@ -83,7 +83,7 @@ operations:
         output:
           - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, nullable: false, description: "根节点分页" }
         errors: [ ]
-        protocol: cap.protocols.http.dictionary.paths./admin.get
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.get
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.list_roots.steps.paginate ] }
         goto: $end
@@ -122,7 +122,7 @@ operations:
         output:
           - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, nullable: false, description: "子节点分页" }
         errors: [ ]
-        protocol: cap.protocols.http.dictionary.paths./admin/{id}/children.get
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.list_children.steps.paginate ] }
         goto: $end
@@ -157,8 +157,8 @@ operations:
         errors:
           - error: platform.errors.common.DICTIONARY_NOT_FOUND
             sources:
-              - cap.protocols.http.dictionary.paths./admin/{id}.get.response.404
-        protocol: cap.protocols.http.dictionary.paths./admin/{id}.get
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get.response.404
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.get_by_id.steps.check ] }
         goto: $end
@@ -193,8 +193,8 @@ operations:
         errors:
           - error: platform.errors.common.DICTIONARY_NOT_FOUND
             sources:
-              - cap.protocols.http.dictionary.paths./admin/code/{code}.get.response.404
-        protocol: cap.protocols.http.dictionary.paths./admin/code/{code}.get
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get.response.404
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.get.steps.check ] }
         goto: $end
@@ -242,7 +242,7 @@ operations:
         errors:
           - error: platform.errors.common.DICTIONARY_INVALID
             sources:
-              - cap.protocols.http.dictionary.paths./admin.post.response.422
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.422
         rules:
           - { rule: feature.flows.dictionary.rules.code_format, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
@@ -264,14 +264,14 @@ operations:
         errors:
           - error: platform.errors.common.DICTIONARY_CODE_TAKEN
             sources:
-              - cap.protocols.http.dictionary.paths./admin.post.response.409
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.409
           - error: platform.errors.common.DICTIONARY_INVALID
             sources:
-              - cap.protocols.http.dictionary.paths./admin.post.response.422
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.422
           - error: platform.errors.common.DICTIONARY_PARENT_INVALID
             sources:
-              - cap.protocols.http.dictionary.paths./admin.post.response.422
-        protocol: cap.protocols.http.dictionary.paths./admin.post
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.422
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.post
         rules:
           - { rule: feature.flows.dictionary.rules.code_format, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
         goto: $end
@@ -318,7 +318,7 @@ operations:
         errors:
           - error: platform.errors.common.DICTIONARY_INVALID
             sources:
-              - cap.protocols.http.dictionary.paths./admin/{id}.patch.response.422
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch.response.422
         rules:
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
           - { rule: feature.flows.dictionary.rules.color_format, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
@@ -338,11 +338,11 @@ operations:
         errors:
           - error: platform.errors.common.DICTIONARY_INVALID
             sources:
-              - cap.protocols.http.dictionary.paths./admin/{id}.patch.response.422
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch.response.422
           - error: platform.errors.common.DICTIONARY_NOT_FOUND
             sources:
-              - cap.protocols.http.dictionary.paths./admin/{id}.patch.response.404
-        protocol: cap.protocols.http.dictionary.paths./admin/{id}.patch
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch.response.404
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch
         rules:
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
         goto: $end
@@ -380,11 +380,11 @@ operations:
         errors:
           - error: platform.errors.common.DICTIONARY_NOT_FOUND
             sources:
-              - cap.protocols.http.dictionary.paths./admin/{id}/move.post.response.404
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post.response.404
           - error: platform.errors.common.DICTIONARY_PARENT_INVALID
             sources:
-              - cap.protocols.http.dictionary.paths./admin/{id}/move.post.response.422
-        protocol: cap.protocols.http.dictionary.paths./admin/{id}/move.post
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post.response.422
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post
         rules:
           - { rule: feature.flows.dictionary.rules.move_acyclic, implemented_by: [ cap.services.dictionary.services.move.steps.validate_cycle ] }
         goto: $end
@@ -422,11 +422,11 @@ operations:
         errors:
           - error: platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION
             sources:
-              - cap.protocols.http.dictionary.paths./admin/{id}/status.post.response.409
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post.response.409
           - error: platform.errors.common.DICTIONARY_NOT_FOUND
             sources:
-              - cap.protocols.http.dictionary.paths./admin/{id}/status.post.response.404
-        protocol: cap.protocols.http.dictionary.paths./admin/{id}/status.post
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post.response.404
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post
         rules:
           - { rule: feature.flows.dictionary.rules.status_transition, implemented_by: [ cap.services.dictionary.services.set_status.steps.validate ] }
         goto: $end
@@ -459,11 +459,11 @@ operations:
         errors:
           - error: platform.errors.common.DICTIONARY_HAS_CHILDREN
             sources:
-              - cap.protocols.http.dictionary.paths./admin/{id}.delete.response.409
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete.response.409
           - error: platform.errors.common.DICTIONARY_NOT_FOUND
             sources:
-              - cap.protocols.http.dictionary.paths./admin/{id}.delete.response.404
-        protocol: cap.protocols.http.dictionary.paths./admin/{id}.delete
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete.response.404
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete
         rules:
           - { rule: feature.flows.dictionary.rules.delete_has_children, implemented_by: [ cap.services.dictionary.services.delete.steps.check_children ] }
         goto: $end
@@ -501,14 +501,14 @@ operations:
         errors:
           - error: platform.errors.common.DICTIONARY_CODE_TAKEN
             sources:
-              - cap.protocols.http.dictionary.paths./admin/import.post.response.409
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post.response.409
           - error: platform.errors.common.DICTIONARY_INVALID
             sources:
-              - cap.protocols.http.dictionary.paths./admin/import.post.response.422
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post.response.422
           - error: platform.errors.common.DICTIONARY_PARENT_INVALID
             sources:
-              - cap.protocols.http.dictionary.paths./admin/import.post.response.422
-        protocol: cap.protocols.http.dictionary.paths./admin/import.post
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post.response.422
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post
         rules:
           - { rule: feature.flows.dictionary.rules.import_codes_unique, implemented_by: [ cap.services.dictionary.services.import.steps.validate_import ] }
         goto: $end

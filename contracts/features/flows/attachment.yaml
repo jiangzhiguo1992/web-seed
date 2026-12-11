@@ -15,13 +15,13 @@ info:
     - feature.pages.attachment_list
     - feature.pages.attachment_upload
   protocols:
-    - cap.protocols.http.attachment.paths./admin.get
-    - cap.protocols.http.attachment.paths./admin.post
-    - cap.protocols.http.attachment.paths./admin/{id}.delete
-    - cap.protocols.http.attachment.paths./admin/{id}.get
-    - cap.protocols.http.attachment.paths./admin/{id}/complete.post
-    - cap.protocols.http.attachment.paths./admin/{id}/download.get
-    - cap.protocols.http.attachment.paths./admin/{id}/fail.post
+    - cap.protocols.http.attachment.paths.admin.v1.attachment.get
+    - cap.protocols.http.attachment.paths.admin.v1.attachment.post
+    - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete
+    - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get
+    - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post
+    - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get
+    - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post
   pipelines:
     - id: upload
       summary: "创建上传票据并完成上传"
@@ -79,7 +79,7 @@ operations:
         output:
           - { id: page, type: cap.services.attachment.schemas.AttachmentPage, nullable: false, description: "附件分页" }
         errors: [ ]
-        protocol: cap.protocols.http.attachment.paths./admin.get
+        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment.get
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.list.steps.paginate ] }
         goto: $end
@@ -114,8 +114,8 @@ operations:
         errors:
           - error: platform.errors.common.ATTACHMENT_NOT_FOUND
             sources:
-              - cap.protocols.http.attachment.paths./admin/{id}.get.response.404
-        protocol: cap.protocols.http.attachment.paths./admin/{id}.get
+              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get.response.404
+        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.get.steps.check ] }
         goto: $end
@@ -169,10 +169,10 @@ operations:
         errors:
           - error: platform.errors.common.ATTACHMENT_INVALID
             sources:
-              - cap.protocols.http.attachment.paths./admin.post.response.422
+              - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.422
           - error: platform.errors.common.ATTACHMENT_OBJECT_KEY_TAKEN
             sources:
-              - cap.protocols.http.attachment.paths./admin.post.response.409
+              - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.409
         rules:
           - { rule: feature.flows.attachment.rules.owner_table_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
           - { rule: feature.flows.attachment.rules.purpose_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
@@ -198,14 +198,14 @@ operations:
         errors:
           - error: platform.errors.common.ATTACHMENT_INVALID
             sources:
-              - cap.protocols.http.attachment.paths./admin.post.response.422
+              - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.422
           - error: platform.errors.common.ATTACHMENT_OBJECT_KEY_TAKEN
             sources:
-              - cap.protocols.http.attachment.paths./admin.post.response.409
+              - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.409
           - error: platform.errors.common.ATTACHMENT_OWNER_INVALID
             sources:
-              - cap.protocols.http.attachment.paths./admin.post.response.422
-        protocol: cap.protocols.http.attachment.paths./admin.post
+              - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.422
+        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment.post
         rules:
           - { rule: feature.flows.attachment.rules.owner_table_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
         goto: $end
@@ -255,14 +255,14 @@ operations:
         errors:
           - error: platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION
             sources:
-              - cap.protocols.http.attachment.paths./admin/{id}/complete.post.response.409
+              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.409
           - error: platform.errors.common.ATTACHMENT_INVALID
             sources:
-              - cap.protocols.http.attachment.paths./admin/{id}/complete.post.response.422
+              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.422
           - error: platform.errors.common.ATTACHMENT_NOT_FOUND
             sources:
-              - cap.protocols.http.attachment.paths./admin/{id}/complete.post.response.404
-        protocol: cap.protocols.http.attachment.paths./admin/{id}/complete.post
+              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.404
+        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post
         rules:
           - { rule: feature.flows.attachment.rules.complete_requires_uploading, implemented_by: [ cap.services.attachment.services.complete_upload.steps.check_status ] }
         goto: $end
@@ -297,11 +297,11 @@ operations:
         errors:
           - error: platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION
             sources:
-              - cap.protocols.http.attachment.paths./admin/{id}/download.get.response.409
+              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get.response.409
           - error: platform.errors.common.ATTACHMENT_NOT_FOUND
             sources:
-              - cap.protocols.http.attachment.paths./admin/{id}/download.get.response.404
-        protocol: cap.protocols.http.attachment.paths./admin/{id}/download.get
+              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get.response.404
+        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get
         rules:
           - { rule: feature.flows.attachment.rules.download_requires_available, implemented_by: [ cap.services.attachment.services.get_download_url.steps.check_available ] }
         goto: $end
@@ -334,11 +334,11 @@ operations:
         errors:
           - error: platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION
             sources:
-              - cap.protocols.http.attachment.paths./admin/{id}.delete.response.409
+              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete.response.409
           - error: platform.errors.common.ATTACHMENT_NOT_FOUND
             sources:
-              - cap.protocols.http.attachment.paths./admin/{id}.delete.response.404
-        protocol: cap.protocols.http.attachment.paths./admin/{id}.delete
+              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete.response.404
+        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.delete.steps.check ] }
         goto: $end
@@ -374,11 +374,11 @@ operations:
         errors:
           - error: platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION
             sources:
-              - cap.protocols.http.attachment.paths./admin/{id}/fail.post.response.409
+              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post.response.409
           - error: platform.errors.common.ATTACHMENT_NOT_FOUND
             sources:
-              - cap.protocols.http.attachment.paths./admin/{id}/fail.post.response.404
-        protocol: cap.protocols.http.attachment.paths./admin/{id}/fail.post
+              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post.response.404
+        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post
         rules:
           - { rule: feature.flows.attachment.rules.fail_requires_uploading, implemented_by: [ cap.services.attachment.services.fail_upload.steps.check_status ] }
         goto: $end

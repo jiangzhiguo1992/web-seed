@@ -159,7 +159,7 @@ summary: "账号流程"
 owner_client: platform.registry.clients.admin
 info:
   pages: [feature.pages.account_create, feature.pages.account_detail]
-  protocols: [cap.protocols.http.account.paths./admin.post]
+  protocols: [cap.protocols.http.account.paths.admin.v1.account.post]
   pipelines:
     - id: lifecycle
       summary: "主闭环"
@@ -197,14 +197,14 @@ operations:
           - { id: number, value: params.number, description: "账号编号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_NUMBER_TAKEN, sources: [ cap.protocols.http.account.paths./admin.post.response.409 ] }
+          - { error: platform.errors.account.ACCOUNT_NUMBER_TAKEN, sources: [ cap.protocols.http.account.paths.admin.v1.account.post.response.409 ] }
         rules:
           - { rule: feature.flows.account.rules.number_unique, implemented_by: [ cap.services.account.services.create.steps.check_unique ] }
         goto: create
       - id: create
         summary: "写入账号"
         kind: backend
-        protocol: cap.protocols.http.account.paths./admin.post
+        protocol: cap.protocols.http.account.paths.admin.v1.account.post
         input:
           - { id: number, value: params.number, description: "账号编号" }
         output:

@@ -25,7 +25,7 @@ import (
 
 func main() {
 	root := flag.String("root", "../..", "repo root")
-	typ := flag.String("type", "", "contract type: data.tables | data.enums | data.entities | data.queries | cap.services | cap.lifecycles | cap.queues | feature.flows | feature.pages | cap.protocols.http")
+	typ := flag.String("type", "", "contract type: data.tables | data.enums | data.entities | data.queries | cap.services | cap.lifecycles | cap.queues | cap.http_route | platform.inits | feature.flows | feature.pages | cap.protocols.http")
 	name := flag.String("name", "", "snake_case name")
 	module := flag.String("module", "", "owner_module / query module (default: name)")
 	table := flag.String("table", "", "table stem (default: name)")
@@ -33,13 +33,13 @@ func main() {
 	out := flag.String("out", "", "output file (data.tables/entities/queries); empty prints to stdout; auto uses targets.dir")
 	columnType := flag.String("column-type", "", "first column type family (default: schema default)")
 	service := flag.String("service", "", "cap.protocols.http: service item ID (cap.services.*.*)")
-	path := flag.String("path", "", "cap.protocols.http: URL path (default: /<name>)")
+	path := flag.String("path", "", "cap.protocols.http: business path without leading / (default: <name>)")
 	httpMethod := flag.String("http-method", "get", "cap.protocols.http: HTTP method")
 	preset := flag.String("preset", "empty", "feature.pages: scaffold preset (list/detail/form/dashboard/activity/auth/dialog/empty); non-empty scaffolds contain TODO capability/field placeholders")
 	flag.Parse()
 
 	if *typ == "" || *name == "" {
-		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|cap.queues|feature.flows|feature.pages|cap.protocols.http -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <cap.services.*.*>] [-path </x>] [-http-method get] [-preset empty]")
+		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|cap.queues|cap.http_route|platform.inits|feature.flows|feature.pages|cap.protocols.http -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <cap.services.*.*>] [-path <business>] [-http-method get] [-preset empty]")
 		os.Exit(2)
 	}
 	if *module == "" {
@@ -127,7 +127,7 @@ func main() {
 		if err != nil {
 			fail(err)
 		}
-		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; add services/steps/queries/rules; add permissions/audit/rate_limit to platform/security/access.yaml if needed; register in contracts/index.yaml; make gen-graph; make contract-check")
+		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; add services/steps/queries/rules; add permissions to contracts/capabilities/http_route.yaml and audit/rate_limit to platform/security/access.yaml if needed; register in contracts/index.yaml; make gen-graph; make contract-check")
 
 	case "feature.flows":
 		b, err := contractspec.RenderFlow(schema, *name, *module, *summary)
@@ -161,12 +161,26 @@ func main() {
 		}
 		os.Stdout.Write(b)
 
+	case "cap.http_route":
+		b, err := contractspec.RenderHTTPRoute(schema, *summary)
+		if err != nil {
+			fail(err)
+		}
+		writeScaffold(abs, *typ, *name, filepath.Join(abs, schema.Targets.Dir, schema.Targets.Glob), b, "next: replace TODO; keep paths in sync with cap.protocols.http; run make contract-check")
+
+	case "platform.inits":
+		b, err := contractspec.RenderInits(schema, *summary)
+		if err != nil {
+			fail(err)
+		}
+		writeScaffold(abs, *typ, *name, filepath.Join(abs, schema.Targets.Dir, schema.Targets.Glob), b, "next: replace TODO; reference cap.crons and feature.flows operations; run make gen-graph and make contract-check")
+
 	case "cap.protocols.http":
 		if *service == "" {
 			fail(fmt.Errorf("-service is required for cap.protocols.http"))
 		}
 		if *path == "" {
-			*path = "/" + *name
+			*path = *name
 		}
 		b, err := contractspec.RenderHTTP(schema, *name, *module, *summary, *service, *path, *httpMethod)
 		if err != nil {

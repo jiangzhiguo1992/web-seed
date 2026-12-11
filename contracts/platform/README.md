@@ -1,7 +1,9 @@
 # 平台契约（platform）
 
 > 平台层是工程约束：环境、版本、错误、HTTP 约定、质量门槛、配置、项目注册表、架构分层、观测、安全。
-> 这一层只被业务层引用，不反向引用 `data` / `capabilities` / `features`。
+> 这一层只被业务层引用，不反向引用 `data` / `capabilities` / `features`。例外：`platform.inits` 作为启动入口，允许引用 `cap.services`、`cap.crons` 与 `feature.flows`。
+>
+> `platform.inits` 的 `backend` 直接列出初始化方法，每项调用 `service` / `cron`，或用 `rule` 描述要执行什么；`frontend` 是 `client 名 -> 方法列表` 的 map，每项调用 `flow` 或用 `rule` 描述要执行什么。方法对象只保留 `id` / `summary` 与目标字段；`service` 写完整 service 项 ID，`flow` 写 `feature.flows.<name>.operations.<name>`，`rule` 是自由文本描述，不再引用规则表。调用链不传业务参数：backend service / cron handler 只允许 `ctx`，frontend flow operation 不得声明 `params`；token 等由前端步骤自行获取。
 
 ---
 
@@ -13,6 +15,7 @@
 platform/
 ├── protocol/
 │   └── http/                  # wire / errors / headers / middleware / security / routing / versioning / openapi
+├── inits.yaml                  # 系统启动编排：后端初始化方法 + 前端 client 方法 map
 ├── registry.yaml               # 终端与模块注册表：clients + modules
 ├── runtime/
 │   ├── environments.yaml       # 环境清单、域名、差异项、密钥来源
@@ -41,6 +44,7 @@ platform/
 | `protocol/http/routing.yaml` | 路径/方法约定与访问覆盖 | generated+tested |
 | `protocol/http/versioning.yaml` | API 版本、兼容与弃用 | tested |
 | `protocol/http/openapi.yaml` | OpenAPI 3.1 文档与平台组件 | generated+tested |
+| `inits.yaml` | 系统启动编排：backend 初始化方法、frontend client 方法 map | generated+tested（`inits-structure` / `inits-refs` / `inits-client`） |
 | `registry.yaml` | 终端与模块注册表：clients + modules；`owner_module` / `owner_client` 唯一来源；status 为 8 段生命周期 | tested（`client-module-binding` / `client-binding` / `client-inventory` / `module-inventory` / `owner-client` / `schema.ref`） |
 | `architecture/components.yaml` | ui-kit 实际组件清单 | tested（`component-registry`） |
 
@@ -52,7 +56,7 @@ platform/
 | `security/permissions.yaml` | 权限点 | tested |
 | `security/roles.yaml` | 角色 → 权限映射 | tested |
 | `security/auth_policy.yaml` | JWT、MFA、密码与存储策略 | tested |
-| `security/access.yaml` | 入口访问策略；HTTP service 覆盖、限流语义与审计开关 | tested（`access-coverage` / `access-audit-policy` / `access-rate-limit-policy`） |
+| `security/access.yaml` | 入口审计与限流；权限在 `cap.http_route` | tested（`access-target` / `access-audit-policy` / `access-rate-limit-policy`） |
 | `security/audit.yaml` | 审计事件、记录字段、存储与失败语义 | tested（`audit-policy`） |
 | `security/session.yaml` | 会话并发、空闲超时与吊销触发 | tested（`session-policy`） |
 | `observability/log_fields.yaml` | 日志字段、PII 规则 | tested（`log-field-refs`） |

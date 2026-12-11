@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
-	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 	"gopkg.in/yaml.v3"
 )
 
@@ -1312,7 +1311,7 @@ func scaffoldRenderCases() []scaffoldRenderCase {
 			return contractspec.RenderPage(s, "smoke", "x", "admin")
 		}},
 		{"cap.protocols.http", true, func(s *contractspec.Schema) ([]byte, error) {
-			return contractspec.RenderHTTP(s, "smoke", "smoke", "x", "cap.services.smoke.services.get", "/smoke", "get")
+			return contractspec.RenderHTTP(s, "smoke", "smoke", "x", "cap.services.smoke.services.get", "smoke", "get")
 		}},
 	}
 }
@@ -4196,7 +4195,7 @@ func TestHTTPNormalizeFailureDoesNotCascade(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const contentType = `          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+	const contentType = `              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
 `
 	if !strings.Contains(string(b), contentType) {
 		t.Fatalf("fixture Content-Type line not found")
@@ -4211,7 +4210,7 @@ func TestHTTPNormalizeFailureDoesNotCascade(t *testing.T) {
 	}
 	for _, forbidden := range []string{
 		"has no http operation",
-		"without mount.api_version",
+		"missing from cap.http_route",
 		"[enum-used-by]",
 		"is not an effective response of cap.protocols.http.account",
 	} {
@@ -4262,7 +4261,7 @@ func TestHTTPNormalizeFailureKeepsServiceSchemaEnums(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const contentType = `          - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+	const contentType = `              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
 `
 	if !strings.Contains(string(b), contentType) {
 		t.Fatalf("fixture Content-Type line not found")
@@ -4282,17 +4281,16 @@ func TestHTTPNormalizeFailureKeepsServiceSchemaEnums(t *testing.T) {
 
 func TestRawHTTPOpsSecuredStatuses(t *testing.T) {
 	doc := map[string]any{
-		"paths": map[string]any{"/x": map[string]any{"post": map[string]any{
+		"paths": map[string]any{"admin": map[string]any{"v1": map[string]any{"x": map[string]any{"post": map[string]any{
 			"id": "cap.protocols.http.x.create",
 			"request": map[string]any{
-				"headers": []any{map[string]any{"name": "Authorization", "auth": "Bearer"}},
-				"body":    map[string]any{"kind": "json"},
+				"body": map[string]any{"kind": "json"},
 			},
 			"response": map[string]any{"201": map[string]any{}},
-		}}},
+		}}}}},
 	}
 	policy := httpPolicy{Secured: []int{401, 403}, Body: []int{201}}
-	ops := rawHTTPOps(doc, openapispec.HTTPMount{}, policy, "stable")
+	ops := rawHTTPOps(doc, policy, "stable", map[string]bool{"/x\x00post": true})
 	if len(ops) != 1 {
 		t.Fatalf("raw ops = %v", ops)
 	}

@@ -13,6 +13,17 @@
 >
 > 2026-11-27 修订：场景已拆为 `scenario.tables` / `scenario.protocols.http` / `scenario.pages` 三层，生成清单为 `build/contracts/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}`。本文关于场景形状与单文件清单的描述已被 `docs/adr/0005-feature-contract-layers.md` 取代。
 
+
+> 2026-12-10 修订：HTTP 版本、认证与鉴权已从 `mount.api_version` / `Authorization` header / `platform.security.access.bindings.permissions` 收敛到 `contracts/capabilities/http_route.yaml`（`cap.http_route`）。`mount` 只保留 `path` 与 `services`；`platform.security.access` 只保留审计与限流。系统自启动 cron 改由 `cap.services.init` 启动，`crons[].start_by` 不再接受 `system`；队列 `retry` / `concurrency` / `timeout` 统一为消费者属性，队列级消息存活时长使用 `timeout`（与 `consumer.timeout` 同名但层级不同）。本文关于版本归属的旧结论仅保留历史语境。
+
+> 2026-12-11 修订：`cap.services.init` 与 `feature.flows.init` 已合并为 `contracts/platform/inits.yaml`（`platform.inits`）；`cap.services` / `feature.flows` 的 `kind` 字段删除，系统启动不再借用 service/flow 模板。
+>
+> 2026-12-11 修订：`platform.inits` 改为 `backend` 直接列初始化方法（`service` / `cron` / `rule`），`frontend` 为 `client 名 -> 方法列表` 的 map（`flow operation` / `rule`）；`rule` 是自由文本描述，不再维护规则表与 `used_by`。
+>
+> 2026-12-11 修订：`cap.http_route.paths` 改为 `client → version → 业务路径 → method` 的嵌套 map；业务路径去掉 client 段且不带前导 `/`；当前版本由 `platform.http.versioning.api.current` 提供。
+>
+> 2026-12-11 修订：`cap.protocols.http.paths` 同步为 `client → version → 业务路径 → method`；`mount.path` 删除，改为由 gen-graph 生成的 `mount.sub_modules`（业务路径首段集合，每项必须是同 `owner_module` 的 `cap.services.<name>`）。`cap.http_route.auth` 的取值改为认证方式 `Bearer|None`。队列级消息存活时长恢复为 `timeout`。本文关于 `mount.path`、app 级版本与队列级 `ttl` 的段落仅保留历史语境。
+
 ## 背景
 
 对 HTTP 契约提出六类问题：文件级 base_path 与版本、默认错误响应的归属、调用端（audience）、`used_by` 与页面串联、按状态聚合错误码、以及可百分百验收的测试数据。本文记录最终取舍、已落地范围与未实现边界。
@@ -191,8 +202,8 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 | 约束 | 载体 | 脚本 |
 |---|---|---|
 | 文件 ID / 文件名 | `_meta` targets + pattern | `http-file` |
-| 文件级 prefix / audience | `mount` 字段 | `http-mount` / `http-audience` |
-| 版本只在 app | `project.yaml` + `http-version` | `http-version` |
+| 文件级子模块 / services | `mount.sub_modules` / `mount.services`（生成） | `http-mount` |
+| 版本 | `paths.<client>.<version>` + `platform.http.versioning` | `http-version` |
 | operation 结构 | `paths` 固定 method + operation 字段 | `validateDoc` / `http-shape` |
 | `used_by` 非空 | 字段 `required` + `min_items` | 结构校验 |
 | `used_by` 精确集合 | 页面引用反查（省略表示 API-only） | `http-consumer` |

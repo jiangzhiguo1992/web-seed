@@ -78,7 +78,6 @@ func TestQualityBaseURLSource(t *testing.T) {
 func TestVersioningBaselineCommand(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "Makefile", "gen:\n\ttrue\ncontract-compat-baseline:\n\ttrue\n")
-	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", "mount: { api_version: v1 }\n")
 	body := "api: { scheme: url_major, current: v1, supported: [ v1 ] }\ndetection:\n  command: make gen\n  baseline_command: make contract-compat-baseline\ncompatibility: {}\ndeprecation: {}\n"
 	writeCapFile(t, root, "contracts/platform/protocol/http/versioning.yaml", body)
 	c := &Checker{root: root}
@@ -173,7 +172,6 @@ mfa: { required_for_roles: [] }
 func TestVersioningDeprecationHeaderFormat(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "Makefile", "gen:\n\ttrue\n")
-	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", "mount: { api_version: v1 }\n")
 	writeCapFile(t, root, "contracts/platform/protocol/http/headers.yaml", `response:
   - { name: Deprecation, source: server, cors: true, description: "x" }
   - { name: Sunset, source: server, cors: true, description: "x" }

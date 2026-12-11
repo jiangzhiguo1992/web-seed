@@ -364,7 +364,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.auth.paths./refresh.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/refresh.post
 
   - id: logout
     summary: "吊销刷新令牌"
@@ -444,7 +444,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.auth.paths./logout.post
+      - cap.protocols.http.auth.paths.admin.v1.auth/logout.post
 
   - id: revoke_by_account
     summary: "吊销账号的全部令牌"
@@ -624,7 +624,7 @@ services:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: [ self ] }
         goto: $end
     used_by:
-      - cap.protocols.http.auth.paths./me.get
+      - cap.protocols.http.auth.paths.admin.v1.auth/me.get
 
   - id: purge_expired
     summary: "清理已过期令牌"

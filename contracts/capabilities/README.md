@@ -37,8 +37,9 @@ features ──> capabilities ──> data
 | `queues.yaml` | 有哪些消息队列：事件广播与命令投递、谁发布、谁消费 | 一文件 = 全部 queue | 不是页面内 topic |
 | `crons.yaml` | 有哪些周期任务 | 一文件 = 全部 cron | 不是同步 service |
 | `protocols/<protocol>/<module>.yaml` | 同一能力如何通过某种协议暴露 | 一文件 = 一个模块的一种协议 | 不是业务契约 |
+| `http_route.yaml` | 全部 HTTP 路径的 client/version/业务路径、认证与鉴权 | 一文件 = 全部 path | 不写请求/响应形状 |
 
-文件级 ID：`cap.services.<file>` / `cap.lifecycles.<file>` / `cap.queues` / `cap.crons` / `cap.protocols.http.<file>`。
+文件级 ID：`cap.services.<file>` / `cap.lifecycles.<file>` / `cap.queues` / `cap.crons` / `cap.http_route` / `cap.protocols.http.<file>`。
 
 异步项 ID：`cap.queues.<queue>`、`cap.queues.<queue>.consumers.<id>`、`cap.crons.<id>`。
 当前只有 `http` 定义了契约类型；`socket` / `websocket` / `rpc` / `graphql` 目录为占位，尚无 `_meta` 模板与文件 ID。
@@ -59,6 +60,7 @@ features ──> capabilities ──> data
 ```
 features.pages ──capability──> services
 features.pages ──available_when──> lifecycles
+http_route ──双向对账 client/version/业务路径+method──> protocols（认证方式/鉴权）
 protocols ──service──> services
 services ──kind: query──> data.queries
 services ──kind: service──> services（跨模块必须 public）
@@ -71,6 +73,7 @@ queues / crons ──service──> services
 
 | 边 | 写在哪 | 字段 |
 |---|---|---|
+| http_route ↔ protocol | 两侧 `paths` 的 client/version/业务路径/method 精确一致 | `auth` / `permissions` |
 | protocol → service | `protocols/**` 的 operation | `service` |
 | service → query | `services/**` 的 step | `kind: query` + `query` |
 | service → service | `services/**` 的 step | `kind: service` + `service` |
@@ -146,11 +149,12 @@ queues / crons ──service──> services
 |---|---|---|---|---|
 | `cap.queues` + `kind: event` | `queues.yaml` | 已发生的事实，广播 | `consumers[]`（至少一个） | 多个消费者，或消费者需要独立演进；无消费者的消息不得发布 |
 | `cap.queues` + `kind: command` | `queues.yaml` | 内部命令，点对点 | `consumers[]`（恰好一个） | 需要延迟 / 重试 / 削峰，且只有一个消费者 |
-| `crons` | `crons.yaml` | 周期任务 | 一个同步 service（只执行） | `start_by` 至少一项：`system` 或外部 `cron_start`；`stop_by` 可为空 |
+| `crons` | `crons.yaml` | 周期任务 | 一个同步 service（只执行） | `start_by` 至少一项，指向 `platform.inits.backend.<id>` 或外部 `cron_start`；`stop_by` 可为空 |
 
-- 投递由 service step 的 `kind: queue` 声明，目标字段是单值 `queue`；`queues[].emitted_by` 由 `gen-graph` 反推，并与 step 双向校验。周期任务由 `kind: cron_start` / `kind: cron_stop` step 的单值 `cron` 引用声明，`crons[].start_by` / `stop_by` 同样由 `gen-graph` 反推；`start_by` 至少一项，可为 `system` 或外部 `cron_start` 步骤；`stop_by` 可为空。每个队列至少一个消费者；消息是异步边界，`queues` / `crons` 不声明 errors，异步失败不进入发射 step 的同步错误闭包。`[强制: queue-structure]`
+- 投递由 service step 的 `kind: queue` 声明，目标字段是单值 `queue`；`queues[].emitted_by` 由 `gen-graph` 反推，并与 step 双向校验。周期任务由 `kind: cron_start` / `kind: cron_stop` step 的单值 `cron` 引用声明，`crons[].start_by` / `stop_by` 同样由 `gen-graph` 反推；`start_by` 至少一项，指向 `platform.inits` backend 方法或外部 `cron_start` 步骤；`stop_by` 可为空。每个队列至少一个消费者；消息是异步边界，`queues` / `crons` 不声明 errors，异步失败不进入发射 step 的同步错误闭包。`[强制: queue-structure]`
 - `kind: event` 的每个 consumer 参数必须是 payload 的子集且 required/类型一致，payload 可多出字段；`kind: command` 的 payload 必须与唯一消费者的非 ctx 参数完全一致。`[强制: queue-structure]`
-- `idempotent: false` 的队列不得自动重投（`retry.max_attempts` 必须为 1 或省略）；`delay` 与 `timeout` 同时声明时 `delay < timeout`。`[强制: queue-idempotent]` `[强制: queue-timing]`
+- `retry` / `concurrency` / `timeout` 都挂在 `consumers[]` 上：重试与死信、消费并发、handler 执行超时都是订阅/消费者侧属性；发布方只控制 `delay`。队列级 `timeout` 是消息存活时长，`delay` 与 `timeout` 同时声明时 `delay < timeout`；`consumer.timeout` 与消息存活时长无关。`[强制: queue-timing]`
+- `idempotent: false` 的队列不得自动重投（`retry.max_attempts` 必须为 1 或省略）。`[强制: queue-idempotent]`
 - 周期任务由 `crons.yaml` 的 `service` 绑定 handler；handler 是执行内容，不得声明 `cron_start` / `cron_stop` 步骤。启停步骤位于其他 service，用 `cron` 引用该任务；`crons[].start_by` / `stop_by` 由 `gen-graph` 反推并与 step 双向对账。`[强制: cron-service]` `[强制: cron-marker]`
 - 异步 handler 必须存在，同一队列内不得重复绑定同一 service，同一 service 不得消费多个 command 队列，且不得再被 HTTP 绑定。`[强制: queue-service]` `[强制: cron-service]` `[强制: async-service]`
 - 本层是项目自持的异步机制，不直接对接 protocols。
@@ -158,8 +162,8 @@ queues / crons ──service──> services
 ### 4.4 protocols：只写协议差异
 
 - 每个 operation 必须绑定 `service`，且目标只能是 `public`、未被异步任务引用的同步 service。`[强制: http-operation]` `[强制: service-visibility]`
-- 文件级 `mount` 承载 `api_version` / 公共资源前缀 / `services`；`mount.services` 由 `gen-graph` 写回并精确等于 paths 中全部 service。版本只由 `mount.api_version` 声明，`paths` 不写版本前缀。`[强制: http-mount]` `[强制: http-version]`
-- 文件头 `owner_client` 是唯一 client 归属；app 的 `client` 必须等于其 include 的每个文件的 `owner_client`，不再声明 `mount.clients`。`[强制: http-client]` `[强制: owner-client]`
+- 文件级 `mount` 只承载 `services` 与业务子模块 `sub_modules`；两者都由 `gen-graph` 写回，`mount.services` 精确等于 paths 中全部 service，`mount.sub_modules` 精确等于业务路径首段且每项必须是同 `owner_module` 的 `cap.services.<name>`。`paths` 是 `client → version → 业务路径 → method`，业务路径不带前导 `/`；`auth` 与 `permissions` 统一在 `cap.http_route` 声明，protocol 文件不得声明 `Authorization`。`[强制: http-mount]` `[强制: http-version]` `[强制: http-route-access]`
+- 文件头 `owner_client` 是唯一 client 归属，`paths` 的 client key 必须且只能等于它；app 的 `client` 必须等于其 include 的每个文件的 `owner_client`。`[强制: http-client]` `[强制: owner-client]`
 - paths 中的 service 必须与 HTTP 文件同 `owner_module`；跨模块能力只能通过模块内 service 间接编排。`[强制: http-module]`
 - 只写协议差异：请求 / 响应形状与 header；权限、审计、限流、事务不在这里；信封、平台 header、基线状态由 `platform/protocol/http/*.yaml` 定义、生成器注入。
 - 错误只写 `platform.errors.*` 引用，按状态分组并由 checker 与 service 错误闭包对账。`[强制: http-errors]`

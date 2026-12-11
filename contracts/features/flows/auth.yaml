@@ -17,15 +17,15 @@ info:
     - feature.pages.current_account
     - feature.pages.login
   protocols:
-    - cap.protocols.http.auth.paths./bind/email.post
-    - cap.protocols.http.auth.paths./bind/password.post
-    - cap.protocols.http.auth.paths./bind/phone.post
-    - cap.protocols.http.auth.paths./login.post
-    - cap.protocols.http.auth.paths./logout.post
-    - cap.protocols.http.auth.paths./me.get
-    - cap.protocols.http.auth.paths./refresh.post
-    - cap.protocols.http.auth.paths./verification/send.post
-    - cap.protocols.http.auth.paths./verification/verify.post
+    - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post
+    - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post
+    - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post
+    - cap.protocols.http.auth.paths.admin.v1.auth/login.post
+    - cap.protocols.http.auth.paths.admin.v1.auth/logout.post
+    - cap.protocols.http.auth.paths.admin.v1.auth/me.get
+    - cap.protocols.http.auth.paths.admin.v1.auth/refresh.post
+    - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post
+    - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post
   pipelines:
     - id: login
       summary: "验证码登录到刷新令牌与登出"
@@ -93,13 +93,13 @@ operations:
         errors:
           - error: platform.errors.account.AUTH_EMAIL_INVALID
             sources:
-              - cap.protocols.http.auth.paths./verification/send.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422
           - error: platform.errors.account.AUTH_PHONE_INVALID
             sources:
-              - cap.protocols.http.auth.paths./verification/send.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422
           - error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
             sources:
-              - cap.protocols.http.auth.paths./verification/send.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422
         rules:
           - { rule: feature.flows.auth.rules.verification_target_normalization, implemented_by: [ cap.services.verification.services.send.steps.normalize_target, cap.services.verification.services.send.steps.resolve_auth_id ] }
         goto: validate
@@ -115,13 +115,13 @@ operations:
         errors:
           - error: platform.errors.base.COMMON_INTERNAL
             sources:
-              - cap.protocols.http.auth.paths./verification/send.post.response.500
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_INVALID
             sources:
-              - cap.protocols.http.auth.paths./verification/send.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422
           - error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
             sources:
-              - cap.protocols.http.auth.paths./verification/send.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422
         rules:
           - { rule: feature.flows.auth.rules.verification_no_enumeration, implemented_by: [ cap.services.verification.services.send.steps.resolve_auth_id ] }
           - { rule: feature.flows.auth.rules.verification_register_account, implemented_by: [ cap.services.verification.services.send.steps.resolve_auth_id ] }
@@ -143,20 +143,20 @@ operations:
         errors:
           - error: platform.errors.account.AUTH_EMAIL_INVALID
             sources:
-              - cap.protocols.http.auth.paths./verification/send.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422
           - error: platform.errors.account.AUTH_PHONE_INVALID
             sources:
-              - cap.protocols.http.auth.paths./verification/send.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422
           - error: platform.errors.base.COMMON_INTERNAL
             sources:
-              - cap.protocols.http.auth.paths./verification/send.post.response.500
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_INVALID
             sources:
-              - cap.protocols.http.auth.paths./verification/send.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422
           - error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
             sources:
-              - cap.protocols.http.auth.paths./verification/send.post.response.422
-        protocol: cap.protocols.http.auth.paths./verification/send.post
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422
+        protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post
         rules:
           - { rule: feature.flows.auth.rules.verification_target_normalization, implemented_by: [ cap.services.verification.services.send.steps.normalize_target, cap.services.verification.services.send.steps.resolve_auth_id ] }
         goto: $end
@@ -201,22 +201,22 @@ operations:
         errors:
           - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
             sources:
-              - cap.protocols.http.auth.paths./verification/verify.post.response.409
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.409
           - error: platform.errors.base.COMMON_INTERNAL
             sources:
-              - cap.protocols.http.auth.paths./verification/verify.post.response.500
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
             sources:
-              - cap.protocols.http.auth.paths./verification/verify.post.response.423
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.423
           - error: platform.errors.account.AUTH_VERIFICATION_EXPIRED
             sources:
-              - cap.protocols.http.auth.paths./verification/verify.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
           - error: platform.errors.account.AUTH_VERIFICATION_INVALID
             sources:
-              - cap.protocols.http.auth.paths./verification/verify.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
           - error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
             sources:
-              - cap.protocols.http.auth.paths./verification/verify.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, implemented_by: [ cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.apply_phone_verified ] }
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, implemented_by: [ cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.apply_phone_verified ] }
@@ -244,29 +244,29 @@ operations:
         errors:
           - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
             sources:
-              - cap.protocols.http.auth.paths./verification/verify.post.response.409
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.409
           - error: platform.errors.account.AUTH_EMAIL_INVALID
             sources:
-              - cap.protocols.http.auth.paths./verification/verify.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
           - error: platform.errors.account.AUTH_PHONE_INVALID
             sources:
-              - cap.protocols.http.auth.paths./verification/verify.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
           - error: platform.errors.base.COMMON_INTERNAL
             sources:
-              - cap.protocols.http.auth.paths./verification/verify.post.response.500
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
             sources:
-              - cap.protocols.http.auth.paths./verification/verify.post.response.423
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.423
           - error: platform.errors.account.AUTH_VERIFICATION_EXPIRED
             sources:
-              - cap.protocols.http.auth.paths./verification/verify.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
           - error: platform.errors.account.AUTH_VERIFICATION_INVALID
             sources:
-              - cap.protocols.http.auth.paths./verification/verify.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
           - error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
             sources:
-              - cap.protocols.http.auth.paths./verification/verify.post.response.422
-        protocol: cap.protocols.http.auth.paths./verification/verify.post
+              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
+        protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post
         rules:
           - { rule: feature.flows.auth.rules.verification_success_sets_verified, implemented_by: [ cap.services.verification.services.verify.steps.status_verified ] }
           - { rule: feature.flows.auth.rules.verification_action_recorded, implemented_by: [ cap.services.verification.services.verify.steps.record_done ] }
@@ -317,13 +317,13 @@ operations:
         errors:
           - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
-              - cap.protocols.http.auth.paths./login.post.response.403
+              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.403
           - error: platform.errors.account.AUTH_INVALID_CREDENTIALS
             sources:
-              - cap.protocols.http.auth.paths./login.post.response.401
+              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.401
           - error: platform.errors.account.AUTH_LOCKED
             sources:
-              - cap.protocols.http.auth.paths./login.post.response.423
+              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.423
         rules:
           - { rule: feature.flows.auth.rules.auth_login_requires_verified, implemented_by: [ cap.services.auth.services.login.steps.check ] }
           - { rule: feature.flows.auth.rules.auth_login_rejects_pending_account, implemented_by: [ cap.services.auth.services.login.steps.check ] }
@@ -345,23 +345,23 @@ operations:
         errors:
           - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
-              - cap.protocols.http.auth.paths./login.post.response.403
+              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.403
           - error: platform.errors.account.AUTH_EMAIL_INVALID
             sources:
-              - cap.protocols.http.auth.paths./login.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.422
           - error: platform.errors.account.AUTH_INVALID_CREDENTIALS
             sources:
-              - cap.protocols.http.auth.paths./login.post.response.401
+              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.401
           - error: platform.errors.account.AUTH_LOCKED
             sources:
-              - cap.protocols.http.auth.paths./login.post.response.423
+              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.423
           - error: platform.errors.base.COMMON_INTERNAL
             sources:
-              - cap.protocols.http.auth.paths./login.post.response.500
+              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.500
           - error: platform.errors.account.AUTH_TOKEN_INVALID
             sources:
-              - cap.protocols.http.auth.paths./login.post.response.401
-        protocol: cap.protocols.http.auth.paths./login.post
+              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.401
+        protocol: cap.protocols.http.auth.paths.admin.v1.auth/login.post
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, implemented_by: [ cap.services.token.services.issue.steps.check_account, cap.services.token.services.issue.steps.create_token ] }
         goto: $end
@@ -395,11 +395,11 @@ operations:
         errors:
           - error: platform.errors.account.AUTH_TOKEN_EXPIRED
             sources:
-              - cap.protocols.http.auth.paths./me.get.response.401
+              - cap.protocols.http.auth.paths.admin.v1.auth/me.get.response.401
           - error: platform.errors.account.AUTH_TOKEN_INVALID
             sources:
-              - cap.protocols.http.auth.paths./me.get.response.401
-        protocol: cap.protocols.http.auth.paths./me.get
+              - cap.protocols.http.auth.paths.admin.v1.auth/me.get.response.401
+        protocol: cap.protocols.http.auth.paths.admin.v1.auth/me.get
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, implemented_by: [ cap.services.token.services.verify.steps.verify ] }
         goto: $end
@@ -423,7 +423,7 @@ operations:
         errors:
           - error: platform.errors.account.AUTH_TOKEN_INVALID
             sources:
-              - cap.protocols.http.auth.paths./refresh.post.response.401
+              - cap.protocols.http.auth.paths.admin.v1.auth/refresh.post.response.401
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, implemented_by: [ cap.services.token.services.refresh.steps.check_account, cap.services.token.services.refresh.steps.create_token ] }
         goto: refresh
@@ -437,14 +437,14 @@ operations:
         errors:
           - error: platform.errors.base.COMMON_INTERNAL
             sources:
-              - cap.protocols.http.auth.paths./refresh.post.response.500
+              - cap.protocols.http.auth.paths.admin.v1.auth/refresh.post.response.500
           - error: platform.errors.account.AUTH_TOKEN_EXPIRED
             sources:
-              - cap.protocols.http.auth.paths./refresh.post.response.401
+              - cap.protocols.http.auth.paths.admin.v1.auth/refresh.post.response.401
           - error: platform.errors.account.AUTH_TOKEN_INVALID
             sources:
-              - cap.protocols.http.auth.paths./refresh.post.response.401
-        protocol: cap.protocols.http.auth.paths./refresh.post
+              - cap.protocols.http.auth.paths.admin.v1.auth/refresh.post.response.401
+        protocol: cap.protocols.http.auth.paths.admin.v1.auth/refresh.post
         rules:
           - { rule: feature.flows.auth.rules.refresh_reuse_detection, implemented_by: [ cap.services.token.services.refresh.steps.reject_reuse ] }
         goto: $end
@@ -491,13 +491,13 @@ operations:
         errors:
           - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
             sources:
-              - cap.protocols.http.auth.paths./bind/password.post.response.409
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.409
           - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
-              - cap.protocols.http.auth.paths./bind/password.post.response.403
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.403
           - error: platform.errors.account.AUTH_WEAK_PASSWORD
             sources:
-              - cap.protocols.http.auth.paths./bind/password.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.422
         rules:
           - { rule: feature.flows.auth.rules.password_strength, implemented_by: [ cap.services.auth.services.bind_password.steps.check_password_create, cap.services.auth.services.bind_password.steps.check_password_update ] }
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, implemented_by: [ cap.services.auth.services.bind_password.steps.check_account, cap.services.auth.services.bind_password.steps.create_auth_pwd, cap.services.auth.services.bind_password.steps.disable_pwd_status, cap.services.auth.services.bind_password.steps.enable_pwd_status ] }
@@ -516,29 +516,29 @@ operations:
         errors:
           - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
             sources:
-              - cap.protocols.http.auth.paths./bind/password.post.response.409
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.409
           - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
             sources:
-              - cap.protocols.http.auth.paths./bind/password.post.response.409
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.409
           - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
-              - cap.protocols.http.auth.paths./bind/password.post.response.403
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.403
           - error: platform.errors.account.AUTH_INVALID_CREDENTIALS
             sources:
-              - cap.protocols.http.auth.paths./bind/password.post.response.401
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.401
           - error: platform.errors.account.AUTH_USERNAME_TAKEN
             sources:
-              - cap.protocols.http.auth.paths./bind/password.post.response.409
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.409
           - error: platform.errors.account.AUTH_WEAK_PASSWORD
             sources:
-              - cap.protocols.http.auth.paths./bind/password.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.422
           - error: platform.errors.base.COMMON_INTERNAL
             sources:
-              - cap.protocols.http.auth.paths./bind/password.post.response.500
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
             sources:
-              - cap.protocols.http.auth.paths./bind/password.post.response.422
-        protocol: cap.protocols.http.auth.paths./bind/password.post
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.422
+        protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post
         rules:
           - { rule: feature.flows.auth.rules.verification_auth_change, implemented_by: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
         goto: $end
@@ -582,16 +582,16 @@ operations:
         errors:
           - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
             sources:
-              - cap.protocols.http.auth.paths./bind/phone.post.response.409
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.409
           - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
-              - cap.protocols.http.auth.paths./bind/phone.post.response.403
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.403
           - error: platform.errors.base.COMMON_INTERNAL
             sources:
-              - cap.protocols.http.auth.paths./bind/phone.post.response.500
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
             sources:
-              - cap.protocols.http.auth.paths./bind/phone.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.422
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, implemented_by: [ cap.services.auth.services.bind_phone.steps.check_account, cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.disable_phone_status, cap.services.auth.services.bind_phone.steps.enable_phone_status, cap.services.auth.services.bind_phone.steps.replace_create ] }
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, implemented_by: [ cap.services.auth.services.bind_phone.steps.check_account, cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.disable_phone_status, cap.services.auth.services.bind_phone.steps.enable_phone_status, cap.services.auth.services.bind_phone.steps.replace_create, cap.services.auth.services.bind_phone.steps.replace_soft_delete ] }
@@ -610,26 +610,26 @@ operations:
         errors:
           - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
             sources:
-              - cap.protocols.http.auth.paths./bind/phone.post.response.409
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.409
           - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
             sources:
-              - cap.protocols.http.auth.paths./bind/phone.post.response.409
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.409
           - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
-              - cap.protocols.http.auth.paths./bind/phone.post.response.403
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.403
           - error: platform.errors.account.AUTH_PHONE_INVALID
             sources:
-              - cap.protocols.http.auth.paths./bind/phone.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.422
           - error: platform.errors.account.AUTH_PHONE_TAKEN
             sources:
-              - cap.protocols.http.auth.paths./bind/phone.post.response.409
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.409
           - error: platform.errors.base.COMMON_INTERNAL
             sources:
-              - cap.protocols.http.auth.paths./bind/phone.post.response.500
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
             sources:
-              - cap.protocols.http.auth.paths./bind/phone.post.response.422
-        protocol: cap.protocols.http.auth.paths./bind/phone.post
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.422
+        protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, implemented_by: [ cap.services.auth.services.bind_phone.steps.check_account, cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.disable_phone_status, cap.services.auth.services.bind_phone.steps.enable_phone_status, cap.services.auth.services.bind_phone.steps.replace_create ] }
         goto: $end
@@ -674,16 +674,16 @@ operations:
         errors:
           - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
             sources:
-              - cap.protocols.http.auth.paths./bind/email.post.response.409
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.409
           - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
-              - cap.protocols.http.auth.paths./bind/email.post.response.403
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.403
           - error: platform.errors.base.COMMON_INTERNAL
             sources:
-              - cap.protocols.http.auth.paths./bind/email.post.response.500
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
             sources:
-              - cap.protocols.http.auth.paths./bind/email.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.422
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, implemented_by: [ cap.services.auth.services.bind_email.steps.check_account, cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.disable_email_status, cap.services.auth.services.bind_email.steps.enable_email_status, cap.services.auth.services.bind_email.steps.replace_create ] }
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, implemented_by: [ cap.services.auth.services.bind_email.steps.check_account, cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.disable_email_status, cap.services.auth.services.bind_email.steps.enable_email_status, cap.services.auth.services.bind_email.steps.replace_create, cap.services.auth.services.bind_email.steps.replace_soft_delete ] }
@@ -702,26 +702,26 @@ operations:
         errors:
           - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
             sources:
-              - cap.protocols.http.auth.paths./bind/email.post.response.409
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.409
           - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
             sources:
-              - cap.protocols.http.auth.paths./bind/email.post.response.409
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.409
           - error: platform.errors.account.ACCOUNT_SUSPENDED
             sources:
-              - cap.protocols.http.auth.paths./bind/email.post.response.403
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.403
           - error: platform.errors.account.AUTH_EMAIL_INVALID
             sources:
-              - cap.protocols.http.auth.paths./bind/email.post.response.422
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.422
           - error: platform.errors.account.AUTH_EMAIL_TAKEN
             sources:
-              - cap.protocols.http.auth.paths./bind/email.post.response.409
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.409
           - error: platform.errors.base.COMMON_INTERNAL
             sources:
-              - cap.protocols.http.auth.paths./bind/email.post.response.500
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.500
           - error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
             sources:
-              - cap.protocols.http.auth.paths./bind/email.post.response.422
-        protocol: cap.protocols.http.auth.paths./bind/email.post
+              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.422
+        protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, implemented_by: [ cap.services.auth.services.bind_email.steps.check_account, cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.disable_email_status, cap.services.auth.services.bind_email.steps.enable_email_status, cap.services.auth.services.bind_email.steps.replace_create ] }
         goto: $end
@@ -744,8 +744,8 @@ operations:
         errors:
           - error: platform.errors.account.AUTH_TOKEN_INVALID
             sources:
-              - cap.protocols.http.auth.paths./logout.post.response.401
-        protocol: cap.protocols.http.auth.paths./logout.post
+              - cap.protocols.http.auth.paths.admin.v1.auth/logout.post.response.401
+        protocol: cap.protocols.http.auth.paths.admin.v1.auth/logout.post
         rules:
           - { rule: feature.flows.auth.rules.logout_revokes_refresh, implemented_by: [ cap.services.token.services.logout.steps.validate ] }
         goto: $end

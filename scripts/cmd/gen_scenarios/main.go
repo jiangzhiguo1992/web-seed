@@ -732,16 +732,11 @@ func loadFlowOperationServices(root string) map[string][]string {
 			continue
 		}
 		contractid.NormalizeHTTPDoc(doc)
-		paths := asMap(doc["paths"])
-		for _, rawPath := range paths {
-			path := asMap(rawPath)
-			for _, rawOp := range path {
-				op := asMap(rawOp)
-				if id, service := stringValue(op["x-contract-id"]), stringValue(op["x-service"]); id != "" && service != "" {
-					protocolServices[id] = service
-				}
+		contractid.ForEachHTTPOperation(asMap(doc["paths"]), func(client, version, business, method string, op map[string]any) {
+			if id, service := stringValue(op["id"]), stringValue(op["service"]); id != "" && service != "" {
+				protocolServices[id] = service
 			}
-		}
+		})
 	}
 	out := map[string][]string{}
 	flowFiles, _ := filepath.Glob(filepath.Join(root, "contracts/features/flows/*.yaml"))
@@ -789,6 +784,19 @@ func effectiveStatuses(info httpInfo, policy scenarioPolicy) []int {
 	return policy.EffectiveStatuses(info.Statuses, info.Secured, info.HasBody, info.Deprecated)
 }
 
+// loadCurrentVersion 读取 platform.http.versioning.api.current。
+func loadCurrentVersion(root string) string {
+	doc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/versioning.yaml"))
+	if err != nil {
+		return "v1"
+	}
+	current := stringValue(asMap(doc["api"])["current"])
+	if current == "" {
+		return "v1"
+	}
+	return current
+}
+
 func loadHTTPOps(root string, policy scenarioPolicy) (map[string]httpInfo, error) {
 	files, err := filepath.Glob(filepath.Join(root, "contracts/capabilities/protocols/http/*.yaml"))
 	if err != nil {
@@ -802,7 +810,7 @@ func loadHTTPOps(root string, policy scenarioPolicy) (map[string]httpInfo, error
 			return nil, err
 		}
 		contractid.NormalizeHTTPDoc(doc)
-		if err := openapispec.NormalizeHTTPDocument(doc, resolve, false, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames()}); err != nil {
+		if err := openapispec.NormalizeHTTPDocument(doc, resolve, false, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames(), Version: loadCurrentVersion(root)}); err != nil {
 			return nil, err
 		}
 		for path, rawItem := range asMap(doc["paths"]) {
