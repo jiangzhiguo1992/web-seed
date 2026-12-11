@@ -43,15 +43,15 @@ fields:
     type: _types.structures.map<_types.structures.map<_types.structures.map<_types.structures.object>>>
     required: true
     min_items: 1
-    description: "client → version → 业务路径 → method → 访问策略；业务路径是去掉 client 命名段后的 mount.path + paths，不带前导 /"
+    description: "client → version → 业务路径 → method → 访问策略；业务路径与 cap.protocols.http 的 paths 第三层逐字一致，不带前导 /"
     item_fields:
       - name: get
         type: _types.structures.object
         required: false
         description: "GET 访问策略"
         fields: &route_policy
-          - { name: auth, type: _types.basics.string, required: true, enum: [ required, none ], description: "是否需要用户认证：required=必须携带 Bearer access token；none=公开" }
-          - { name: permissions, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 0, pattern: '^platform\.security\.permissions\.permissions\.[a-z][a-z0-9_]*$', description: "访问所需权限；空列表表示只认证不鉴权；非空时 auth 必须是 required" }
+          - { name: auth, type: _types.basics.string, required: true, enum: [ Bearer, None ], description: "认证方式：Bearer=必须携带 Bearer access token；None=公开" }
+          - { name: permissions, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 0, pattern: '^platform\.security\.permissions\.permissions\.[a-z][a-z0-9_]*$', description: "访问所需权限；空列表表示只认证不鉴权；非空时 auth 必须是 Bearer" }
 
       - name: post
         type: _types.structures.object
@@ -78,6 +78,6 @@ fields:
         fields: *route_policy
 
 rules:
-  - { id: http-route, text: "paths 的 client/version/业务路径/method 集合必须与全部 cap.protocols.http operation 的 client + version 集合 + 去掉 client 段后的 mount.path + paths 双向精确一致；client key 必须是已登记 client；version key 必须匹配 v<数字>；业务路径 key 不带前导 /；每个 method 只能是 get/post/put/patch/delete；同一 client/version/业务路径内 method 唯一；路由条目不得指向不存在的 operation", implemented_by: [ http-route ] }
+  - { id: http-route, text: "paths 的 client/version/业务路径/method 集合必须与全部 cap.protocols.http 的 paths 双向精确一致；client key 必须是已登记 client；version key 必须匹配 v<数字>；业务路径 key 不带前导 /；每个 method 只能是 get/post/put/patch/delete；同一 client/version/业务路径内 method 唯一；路由条目不得指向不存在的 operation", implemented_by: [ http-route ] }
   - { id: http-route-version, text: "每个 client 必须包含 platform.http.versioning.api.current；所有 version key 必须属于 api.supported；每个 supported version 至少被一个 client 使用", implemented_by: [ http-route-version ] }
-  - { id: http-route-access, text: "permissions 必须引用已登记的 platform.security.permissions；permissions 非空时 auth 必须是 required；service 的认证注入参数（platform.http.middleware.auth.injected_params）只在 auth=required 时允许", implemented_by: [ http-route-access ] }
+  - { id: http-route-access, text: "permissions 必须引用已登记的 platform.security.permissions；permissions 非空时 auth 必须是 Bearer；service 的认证注入参数（platform.http.middleware.auth.injected_params）只在 auth=Bearer 时允许", implemented_by: [ http-route-access ] }

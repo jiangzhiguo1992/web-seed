@@ -1,4 +1,4 @@
-# HTTP 路由注册表：client → version → 业务路径 → method 的访问策略；auth/permissions 是唯一入口访问来源。
+# HTTP 路由注册表：client → version → 业务路径 → method 的访问策略；auth/permissions 是唯一入口访问来源；auth 写认证方式（Bearer/None）。
 
 id: cap.http_route
 summary: "HTTP 路由注册表"
@@ -6,72 +6,72 @@ schema_version: 1
 stability: draft
 do_not:
   - "路径、版本、认证与鉴权只在此声明；cap.protocols.http 不得声明 api_version 或 Authorization"
-  - "permissions 非空时 auth 必须是 required；公开路径也必须显式写 auth: none"
+  - "permissions 非空时 auth 必须是 Bearer；公开路径也必须显式写 auth: None"
 
 paths:
   admin:
     v1:
-      account:
-        get: { auth: required, permissions: [ platform.security.permissions.permissions.account_read ] }
-        post: { auth: required, permissions: [ platform.security.permissions.permissions.account_write ] }
-      account/{id}:
-        get: { auth: required, permissions: [ platform.security.permissions.permissions.account_read ] }
-        patch: { auth: required, permissions: [ platform.security.permissions.permissions.account_write ] }
-        delete: { auth: required, permissions: [ platform.security.permissions.permissions.account_delete ] }
-      account/{id}/activate:
-        post: { auth: required, permissions: [ platform.security.permissions.permissions.account_write ] }
-      account/{id}/suspend:
-        post: { auth: required, permissions: [ platform.security.permissions.permissions.account_write ] }
-      attachment:
-        get: { auth: required, permissions: [ platform.security.permissions.permissions.attachment_read ] }
-        post: { auth: required, permissions: [ platform.security.permissions.permissions.attachment_write ] }
-      attachment/{id}:
-        get: { auth: required, permissions: [ platform.security.permissions.permissions.attachment_read ] }
-        delete: { auth: required, permissions: [ platform.security.permissions.permissions.attachment_delete ] }
-      attachment/{id}/complete:
-        post: { auth: required, permissions: [ platform.security.permissions.permissions.attachment_write ] }
-      attachment/{id}/download:
-        get: { auth: required, permissions: [ platform.security.permissions.permissions.attachment_read ] }
-      attachment/{id}/fail:
-        post: { auth: required, permissions: [ platform.security.permissions.permissions.attachment_write ] }
-      auth/bind/email:
-        post: { auth: required, permissions: [ platform.security.permissions.permissions.account_write ] }
-      auth/bind/password:
-        post: { auth: required, permissions: [ platform.security.permissions.permissions.account_write ] }
-      auth/bind/phone:
-        post: { auth: required, permissions: [ platform.security.permissions.permissions.account_write ] }
-      auth/login:
-        post: { auth: none, permissions: [ ] }
-      auth/logout:
-        post: { auth: none, permissions: [ ] }
-      auth/me:
-        get: { auth: required, permissions: [ ] }
-      auth/refresh:
-        post: { auth: none, permissions: [ ] }
-      auth/verification/send:
-        post: { auth: none, permissions: [ ] }
-      auth/verification/verify:
-        post: { auth: none, permissions: [ ] }
       dictionary:
-        get: { auth: required, permissions: [ platform.security.permissions.permissions.dictionary_read ] }
-        post: { auth: required, permissions: [ platform.security.permissions.permissions.dictionary_write ] }
+        get: { auth: Bearer, permissions: [ platform.security.permissions.permissions.dictionary_read ] }
+        post: { auth: Bearer, permissions: [ platform.security.permissions.permissions.dictionary_write ] }
       dictionary/code/{code}:
-        get: { auth: required, permissions: [ platform.security.permissions.permissions.dictionary_read ] }
+        get: { auth: Bearer, permissions: [ platform.security.permissions.permissions.dictionary_read ] }
       dictionary/import:
-        post: { auth: required, permissions: [ platform.security.permissions.permissions.dictionary_write ] }
+        post: { auth: Bearer, permissions: [ platform.security.permissions.permissions.dictionary_write ] }
       dictionary/{id}:
-        get: { auth: required, permissions: [ platform.security.permissions.permissions.dictionary_read ] }
-        patch: { auth: required, permissions: [ platform.security.permissions.permissions.dictionary_write ] }
-        delete: { auth: required, permissions: [ platform.security.permissions.permissions.dictionary_delete ] }
+        get: { auth: Bearer, permissions: [ platform.security.permissions.permissions.dictionary_read ] }
+        patch: { auth: Bearer, permissions: [ platform.security.permissions.permissions.dictionary_write ] }
+        delete: { auth: Bearer, permissions: [ platform.security.permissions.permissions.dictionary_delete ] }
       dictionary/{id}/children:
-        get: { auth: required, permissions: [ platform.security.permissions.permissions.dictionary_read ] }
+        get: { auth: Bearer, permissions: [ platform.security.permissions.permissions.dictionary_read ] }
       dictionary/{id}/move:
-        post: { auth: required, permissions: [ platform.security.permissions.permissions.dictionary_write ] }
+        post: { auth: Bearer, permissions: [ platform.security.permissions.permissions.dictionary_write ] }
       dictionary/{id}/status:
-        post: { auth: required, permissions: [ platform.security.permissions.permissions.dictionary_write ] }
+        post: { auth: Bearer, permissions: [ platform.security.permissions.permissions.dictionary_write ] }
+      attachment:
+        get: { auth: Bearer, permissions: [ platform.security.permissions.permissions.attachment_read ] }
+        post: { auth: Bearer, permissions: [ platform.security.permissions.permissions.attachment_write ] }
+      attachment/{id}:
+        get: { auth: Bearer, permissions: [ platform.security.permissions.permissions.attachment_read ] }
+        delete: { auth: Bearer, permissions: [ platform.security.permissions.permissions.attachment_delete ] }
+      attachment/{id}/complete:
+        post: { auth: Bearer, permissions: [ platform.security.permissions.permissions.attachment_write ] }
+      attachment/{id}/download:
+        get: { auth: Bearer, permissions: [ platform.security.permissions.permissions.attachment_read ] }
+      attachment/{id}/fail:
+        post: { auth: Bearer, permissions: [ platform.security.permissions.permissions.attachment_write ] }
       unit:
-        get: { auth: required, permissions: [ platform.security.permissions.permissions.unit_read ] }
+        get: { auth: Bearer, permissions: [ platform.security.permissions.permissions.unit_read ] }
       unit/{code}:
-        get: { auth: required, permissions: [ platform.security.permissions.permissions.unit_read ] }
+        get: { auth: Bearer, permissions: [ platform.security.permissions.permissions.unit_read ] }
       unit/{id}/children:
-        get: { auth: required, permissions: [ platform.security.permissions.permissions.unit_read ] }
+        get: { auth: Bearer, permissions: [ platform.security.permissions.permissions.unit_read ] }
+      account:
+        get: { auth: Bearer, permissions: [ platform.security.permissions.permissions.account_read ] }
+        post: { auth: Bearer, permissions: [ platform.security.permissions.permissions.account_write ] }
+      account/{id}:
+        get: { auth: Bearer, permissions: [ platform.security.permissions.permissions.account_read ] }
+        patch: { auth: Bearer, permissions: [ platform.security.permissions.permissions.account_write ] }
+        delete: { auth: Bearer, permissions: [ platform.security.permissions.permissions.account_delete ] }
+      account/{id}/activate:
+        post: { auth: Bearer, permissions: [ platform.security.permissions.permissions.account_write ] }
+      account/{id}/suspend:
+        post: { auth: Bearer, permissions: [ platform.security.permissions.permissions.account_write ] }
+      auth/bind/email:
+        post: { auth: Bearer, permissions: [ platform.security.permissions.permissions.account_write ] }
+      auth/bind/password:
+        post: { auth: Bearer, permissions: [ platform.security.permissions.permissions.account_write ] }
+      auth/bind/phone:
+        post: { auth: Bearer, permissions: [ platform.security.permissions.permissions.account_write ] }
+      auth/login:
+        post: { auth: None, permissions: [ ] }
+      auth/logout:
+        post: { auth: None, permissions: [ ] }
+      auth/me:
+        get: { auth: Bearer, permissions: [ ] }
+      auth/refresh:
+        post: { auth: None, permissions: [ ] }
+      auth/verification/send:
+        post: { auth: None, permissions: [ ] }
+      auth/verification/verify:
+        post: { auth: None, permissions: [ ] }
