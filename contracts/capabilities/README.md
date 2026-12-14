@@ -73,7 +73,7 @@ queues / crons ──service──> services
 
 | 边 | 写在哪 | 字段 |
 |---|---|---|
-| http_route ↔ protocol | 两侧 `paths` 的 client/version/业务路径/method 精确一致 | `auth` / `permissions` |
+| http_route ↔ protocol | 两侧 `paths` 的 client/version/业务路径/method 精确一致 | `auth` / `permissions` / `request.headers.Authorization` |
 | protocol → service | `protocols/**` 的 operation | `service` |
 | service → query | `services/**` 的 step | `kind: query` + `query` |
 | service → service | `services/**` 的 step | `kind: service` + `service` |
@@ -162,7 +162,7 @@ queues / crons ──service──> services
 ### 4.4 protocols：只写协议差异
 
 - 每个 operation 必须绑定 `service`，且目标只能是 `public`、未被异步任务引用的同步 service。`[强制: http-operation]` `[强制: service-visibility]`
-- 文件级 `mount` 只承载 `services` 与业务子模块 `sub_modules`；两者都由 `gen-graph` 写回，`mount.services` 精确等于 paths 中全部 service，`mount.sub_modules` 精确等于业务路径首段且每项必须是同 `owner_module` 的 `cap.services.<name>`。`paths` 是 `client → version → 业务路径 → method`，业务路径不带前导 `/`；`auth` 与 `permissions` 统一在 `cap.http_route` 声明，protocol 文件不得声明 `Authorization`。`[强制: http-mount]` `[强制: http-version]` `[强制: http-route-access]`
+- 文件级 `mount` 只承载 `services` 与业务子模块 `sub_modules`；两者都由 `gen-graph` 写回，`mount.services` 精确等于 paths 中全部 service，`mount.sub_modules` 精确等于业务路径首段且每项必须是同 `owner_module` 的 `cap.services.<name>`。`paths` 是 `client → version → 业务路径 → method`，业务路径不带前导 `/`；`auth` 与 `permissions` 统一在 `cap.http_route` 声明，protocol 文件的 `request.headers` 必须在 `auth=Bearer` 时声明 `Authorization`、`auth=None` 时不得声明，由脚本双向对账。`[强制: http-mount]` `[强制: http-version]` `[强制: http-route-access]` `[强制: http-route-auth-header]`
 - 文件头 `owner_client` 是唯一 client 归属，`paths` 的 client key 必须且只能等于它；app 的 `client` 必须等于其 include 的每个文件的 `owner_client`。`[强制: http-client]` `[强制: owner-client]`
 - paths 中的 service 必须与 HTTP 文件同 `owner_module`；跨模块能力只能通过模块内 service 间接编排。`[强制: http-module]`
 - 只写协议差异：请求 / 响应形状与 header；权限、审计、限流、事务不在这里；信封、平台 header、基线状态由 `platform/protocol/http/*.yaml` 定义、生成器注入。

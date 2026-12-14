@@ -784,17 +784,9 @@ func effectiveStatuses(info httpInfo, policy scenarioPolicy) []int {
 	return policy.EffectiveStatuses(info.Statuses, info.Secured, info.HasBody, info.Deprecated)
 }
 
-// loadCurrentVersion 读取 platform.http.route.api.current。
+// loadCurrentVersion 读取 cap.http_route 的当前版本。
 func loadCurrentVersion(root string) string {
-	doc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/route.yaml"))
-	if err != nil {
-		return "v1"
-	}
-	current := stringValue(asMap(doc["api"])["current"])
-	if current == "" {
-		return "v1"
-	}
-	return current
+	return openapispec.HTTPRouteCurrentVersion(root)
 }
 
 func loadHTTPOps(root string, policy scenarioPolicy) (map[string]httpInfo, error) {

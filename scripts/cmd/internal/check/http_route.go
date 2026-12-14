@@ -2,11 +2,14 @@
 package check
 
 import (
-	"path/filepath"
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 )
+
+// platformAuthInjectedParams 是 authentication 中间件注入的 service 参数；由平台基线固定。
+var platformAuthInjectedParams = []string{"account_id", "access_token"}
 
 // httpRoutePolicy 是一个 client/version/business path/method 的访问策略。
 type httpRoutePolicy struct {
@@ -44,7 +47,6 @@ func (c *Checker) checkHTTPRoutes(schema *Schema) bool {
 		return false
 	}
 	c.httpRouteRel = rel
-	c.httpRouteVersion = c.loadHTTPCurrentVersion()
 	c.httpRouteVersions = map[string]map[string]bool{}
 	c.httpRoutes = map[string]httpRoutePolicy{}
 	clients := c.validClients()
@@ -69,7 +71,8 @@ func (c *Checker) checkHTTPRoutes(schema *Schema) bool {
 			c.httpRouteVersions[client][version] = true
 			businessPaths, _ := asMap(rawPaths)
 			for business, rawMethods := range businessPaths {
-				if business == "" || strings.HasPrefix(business, "/") || !match(`^[A-Za-z0-9_{}-]+(/[A-Za-z0-9_{}-]+)*$`, business) {
+				c.checkHTTPPathStyle("http-route", rel, client+"/"+version+"/"+business, business)
+				if business == "" || strings.HasPrefix(business, "/") {
 					c.rulef("http-route", "%s: %s/%s has invalid business path key %q; must not start with /", rel, client, version, business)
 					continue
 				}
@@ -99,7 +102,29 @@ func (c *Checker) checkHTTPRoutes(schema *Schema) bool {
 			}
 		}
 	}
+	c.httpRouteVersion = openapispec.CurrentAPIVersion(c.commonRouteVersions())
+	c.checkHTTPRouteVersion(rel)
 	return true
+}
+
+// commonRouteVersions 汇总全部 client 共享的版本；current 取其中最高的 vN。
+func (c *Checker) commonRouteVersions() map[string]bool {
+	var out map[string]bool
+	for _, versions := range c.httpRouteVersions {
+		if out == nil {
+			out = map[string]bool{}
+			for version := range versions {
+				out[version] = true
+			}
+			continue
+		}
+		for version := range out {
+			if !versions[version] {
+				delete(out, version)
+			}
+		}
+	}
+	return out
 }
 
 // markSeenRoute 登记 operation 声明的 client/version/业务路径/method。
@@ -139,6 +164,36 @@ func (c *Checker) checkHTTPRouteCoverage(seen map[string]bool) {
 	}
 }
 
+// checkHTTPRouteAuthHeaders 双向校验 cap.http_route.auth 与 operation 的 Authorization 请求头。
+func (c *Checker) checkHTTPRouteAuthHeaders(rel string, doc map[string]any) {
+	if c.httpRoutes == nil {
+		return
+	}
+	paths, _ := asMap(doc["paths"])
+	contractid.ForEachHTTPOperation(paths, func(client, version, business, method string, op map[string]any) {
+		route, ok := c.routePolicyForHTTP(client, version, business, method)
+		if !ok {
+			return // http-route 覆盖校验已报告
+		}
+		request, _ := asMap(op["request"])
+		declared := false
+		for _, raw := range asList(request["headers"]) {
+			header, _ := asMap(raw)
+			if name, _ := header["name"].(string); strings.EqualFold(name, "Authorization") {
+				declared = true
+				break
+			}
+		}
+		where := client + "/" + version + "/" + business + " " + method
+		switch {
+		case route.Auth == "Bearer" && !declared:
+			c.rulef("http-route-auth-header", "%s %s: auth=Bearer requires Authorization in request.headers", rel, where)
+		case route.Auth == "None" && declared:
+			c.rulef("http-route-auth-header", "%s %s: auth=None must not declare Authorization in request.headers", rel, where)
+		}
+	})
+}
+
 // httpAuthRequired 为单个 HTTP 文件构建 normalizer 需要的认证映射。
 func (c *Checker) httpAuthRequired(doc map[string]any) map[string]bool {
 	if c.httpRoutes == nil {
@@ -167,32 +222,26 @@ func (c *Checker) serviceHasAuthInjectedParam(target serviceMeta) bool {
 	return false
 }
 
-// loadHTTPCurrentVersion 读取 platform.http.route.api.current。
-func (c *Checker) loadHTTPCurrentVersion() string {
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/protocol/http/route.yaml"))
-	if err != nil {
-		return ""
-	}
-	api, _ := asMap(doc["api"])
-	current, _ := api["current"].(string)
-	return current
-}
-
-// checkHTTPRouteVersion 校验每个 client 都包含当前版本。
-func (c *Checker) checkHTTPRouteVersion(rel string, current string, supported map[string]bool) {
+// checkHTTPRouteVersion 校验 current 是全部 client 共享的最高版本，且每个 client / api app 都包含 current。
+func (c *Checker) checkHTTPRouteVersion(rel string) {
 	if c.httpRouteVersion == "" {
+		if len(c.httpRouteVersions) > 0 {
+			c.rulef("http-route-version", "%s: no version is shared by all clients", rel)
+		}
 		return
 	}
 	for client, versions := range c.httpRouteVersions {
 		if !versions[c.httpRouteVersion] {
-			c.rulef("http-route-version", "%s: client %s is missing current version %s", c.httpRouteRel, client, c.httpRouteVersion)
+			c.rulef("http-route-version", "%s: client %s is missing current version %s", rel, client, c.httpRouteVersion)
 		}
 	}
-	if current != "" && c.httpRouteVersion != current {
-		c.rulef("http-route-version", "%s: current version %s must equal platform.http.route.api.current %s", c.httpRouteRel, c.httpRouteVersion, current)
+	for name, app := range c.loadAPIApps() {
+		client := shortRouteClient(app.Client)
+		if client == "" || len(app.Includes) == 0 {
+			continue
+		}
+		if !c.httpRouteVersions[client][c.httpRouteVersion] {
+			c.rulef("http-route-version", "contracts/project.yaml: api app %s client %s has no cap.http_route entry for current version %s", name, client, c.httpRouteVersion)
+		}
 	}
-	if len(supported) > 0 && !supported[c.httpRouteVersion] {
-		c.rulef("http-route-version", "%s: current version %s is not in platform.http.route.api.supported", c.httpRouteRel, c.httpRouteVersion)
-	}
-	_ = rel
 }

@@ -68,9 +68,6 @@ func (c *Checker) checkHTTPRequestPolicy(rel string, doc map[string]any) {
 	if responseHeaders[strings.ToLower(rid)] {
 		c.rulef("http-headers", "%s: %s must not be registered in response headers", rel, rid)
 	}
-	if containsFold(policy.Security.CORSAllowedHeaders, rid) || containsFold(policy.Security.CORSExposedHeaders, rid) {
-		c.rulef("http-headers", "%s: %s must not appear in CORS allowed/exposed headers", rel, rid)
-	}
 }
 
 func containsFold(values []string, want string) bool {
@@ -197,12 +194,11 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 // checkHTTPHeaderUsage 反向校验：operation 自有的注册头必须被至少一个
 // cap.protocols.http operation 使用；平台注入头不得出现在源契约。
 func (c *Checker) checkHTTPHeaderUsage(policy openapispec.HTTPPolicy) {
-	authHeader := strings.ToLower(policy.Middleware.Auth.Header)
 	for _, header := range policy.Headers.Request {
 		key := strings.ToLower(header.Name)
 		switch header.Source {
 		case "client":
-			if key == authHeader {
+			if key == "authorization" {
 				continue
 			}
 			if !c.httpUsedRequestHeaders[key] {
@@ -226,4 +222,20 @@ func (c *Checker) checkHTTPHeaderUsage(policy openapispec.HTTPPolicy) {
 
 func normalizeMediaType(value string) string {
 	return strings.ToLower(strings.TrimSpace(strings.SplitN(value, ";", 2)[0]))
+}
+
+func lowerStringSet(values []string) map[string]bool {
+	out := map[string]bool{}
+	for _, value := range values {
+		out[strings.ToLower(value)] = true
+	}
+	return out
+}
+
+func headerNameSet(headers []openapispec.HeaderDef) map[string]bool {
+	out := map[string]bool{}
+	for _, header := range headers {
+		out[strings.ToLower(header.Name)] = true
+	}
+	return out
 }

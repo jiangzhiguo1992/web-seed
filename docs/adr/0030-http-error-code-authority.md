@@ -1,5 +1,7 @@
 # ADR 0030：HTTP 错误码表与头来源的权威反转
 
+> **2026-12-14 修订**：`Authorization` 不再仅由 `cap.http_route.auth` 在生成层派生；`cap.protocols.http` 的 `request.headers` 必须在 auth=Bearer 时声明 Authorization、auth=None 时不得声明，由 `http-route-auth-header` 双向校验。`middleware.auth.header` 不再作为请求头注册表的例外来源。
+
 - 状态：已接受
 - 日期：2026-12-14
 - 修订：[ADR 0029](0029-http-platform-contract-consolidation.md) 的码表生成与头来源条款

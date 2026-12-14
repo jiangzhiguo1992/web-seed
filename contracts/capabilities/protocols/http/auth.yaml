@@ -152,6 +152,7 @@ paths:
           service: cap.services.auth.services.bind_password
           request:
             headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             body: { kind: json, type: cap.services.auth.schemas.BindPasswordInput, to: params.input }
@@ -182,6 +183,7 @@ paths:
           service: cap.services.auth.services.bind_phone
           request:
             headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             body: { kind: json, type: cap.services.auth.schemas.BindPhoneInput, to: params.input }
@@ -210,6 +212,7 @@ paths:
           service: cap.services.auth.services.bind_email
           request:
             headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             body: { kind: json, type: cap.services.auth.schemas.BindEmailInput, to: params.input }
@@ -238,6 +241,7 @@ paths:
           service: cap.services.token.services.verify
           request:
             headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
           response:
             200:

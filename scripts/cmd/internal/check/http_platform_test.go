@@ -9,50 +9,6 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/spectest"
 )
 
-func TestHTTPTimeoutBudgetOrdering(t *testing.T) {
-	c := &Checker{}
-	policy := openapispec.HTTPPolicy{}
-	policy.Middleware.Timeouts = map[string]string{
-		"server_read_header": "10s",
-		"server_read":        "5s",
-		"server_write":       "4s",
-		"server_idle":        "60s",
-		"handler":            "4s",
-		"external_call":      "6s",
-	}
-	c.checkHTTPTimeouts("h.yaml", policy)
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{
-		"server_read_header must be < server_read",
-		"server_read must be <= server_write",
-		"handler must be < server_write",
-		"external_call must be <= handler",
-	} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in %v", want, c.errs)
-		}
-	}
-	mustContainRule(t, c.errs, "http-timeouts")
-}
-
-func TestHTTPLimitBudgetOrdering(t *testing.T) {
-	c := &Checker{}
-	policy := openapispec.HTTPPolicy{}
-	policy.Middleware.Limits = map[string]int{
-		"max_body_bytes":   10,
-		"max_upload_bytes": 5,
-		"max_header_bytes": 0,
-	}
-	c.checkHTTPLimits("h.yaml", policy)
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"max_header_bytes must be positive", "max_body_bytes must be <= max_upload_bytes"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in %v", want, c.errs)
-		}
-	}
-	mustContainRule(t, c.errs, "http-limits")
-}
-
 func TestHTTPHeaderNameSet(t *testing.T) {
 	set := headerNameSet([]openapispec.HeaderDef{{Name: "Authorization"}, {Name: "Content-Type"}})
 	if !set["authorization"] || !set["content-type"] || set["accept"] {
@@ -142,7 +98,6 @@ cors:
 		"X-Request-Id source must be server",
 		"X-Request-Id cors must be false",
 		"X-Request-Id must not be registered in response headers",
-		"X-Request-Id must not appear in CORS allowed/exposed headers",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
@@ -183,8 +138,6 @@ header_values:
   accepts: [ application/json ]
   content-types: [ application/json ]
 `)
-	writeCapFile(t, root, "contracts/platform/protocol/http/route.yaml", `methods: { get: { body: false, statuses: [ 200 ] } }
-`)
 	writeCapFile(t, root, "contracts/platform/protocol/http/middleware.yaml", `{}`)
 	writeCapFile(t, root, "contracts/platform/protocol/http/openapi.yaml", `components:
   responses:
@@ -207,89 +160,43 @@ header_values:
 	}
 }
 
-func TestHTTPMiddlewareAuthHeaderSource(t *testing.T) {
-	root := t.TempDir()
-	writeHTTPPolicyLegacy(t, root, `headers:
-  request: [ { name: X-Auth, source: server, cors: true, description: "x" } ]
-  response: [ ]
-auth: { scheme: Bearer, header: X-Auth, security_scheme: Bearer, injected_params: [ account_id ] }
-cors: { allowed_headers: [ X-Auth ] }
-`)
-	doc, _ := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/middleware.yaml"))
-	c := &Checker{root: root}
-	c.checkHTTPMiddleware("middleware.yaml", doc)
+func TestHTTPRoutingShape(t *testing.T) {
+	c := &Checker{}
+	c.checkHTTPPathStyle("http-routing", "x.yaml", "get /Bad_Path/file.json/", "/Bad_Path/file.json/")
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "auth.header X-Auth must be registered with source client") {
-		t.Fatalf("missing auth header source check: %v", c.errs)
-	}
-	writeHTTPPolicyLegacy(t, root, `headers:
-  request: [ { name: X-Auth, source: client, cors: true, description: "x" } ]
-  response: [ ]
-auth: { scheme: Bearer, header: X-Auth, security_scheme: Bearer, injected_params: [ account_id ] }
-cors: { allowed_headers: [ X-Auth ] }
-`)
-	doc, _ = loadYAML(filepath.Join(root, "contracts/platform/protocol/http/middleware.yaml"))
-	c = &Checker{root: root}
-	c.checkHTTPMiddleware("middleware.yaml", doc)
-	for _, item := range c.errs {
-		if strings.Contains(item, "source client") {
-			t.Fatalf("auth source rejected: %v", c.errs)
+	for _, want := range []string{
+		"[http-routing]",
+		"trailing slash is forbidden",
+		"must not contain an extension",
+		"must match",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
 		}
 	}
-}
-
-func TestHTTPSecurityDoubleSubmitRequiresRegistration(t *testing.T) {
-	root := t.TempDir()
-	writeHTTPPolicyLegacy(t, root, `https: { termination: edge, required_environments: [], tls_min_version: "1.2", plaintext: forbidden, api_redirect: forbidden }
-cors: { allowed_origins_source: platform.environments, allow_credentials: true, max_age_seconds: 1, allowed_methods: [ GET ], allowed_headers: [ Authorization ], exposed_headers: [] }
-security_headers: [ { name: X-Test, value: x, environments: [ dev ] } ]
-csrf: { mode: double_submit, reason: "x", token_header: X-CSRF-Token, token_cookie: csrf, safe_methods: [ GET ] }
-xss: { response_media_types: [ application/json ], html: forbidden }
-`)
-	doc, _ := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/middleware.yaml"))
-	c := &Checker{root: root}
-	c.checkHTTPSecurity("middleware.yaml", doc)
-	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "double_submit requires Cookie in platform.http.request.headers and Set-Cookie in platform.http.response.headers") {
-		t.Fatalf("missing double_submit registration check: %v", c.errs)
+	c = &Checker{}
+	op := map[string]any{
+		"requestBody": map[string]any{"content": map[string]any{}},
+		"responses": map[string]any{
+			"201": map[string]any{},
+		},
 	}
-	writeHTTPPolicyLegacy(t, root, `headers:
-  request: [ { name: Cookie, source: client, cors: false, description: "x" }, { name: Authorization, source: client, cors: true, description: "x" }, { name: Content-Type, source: client, cors: true, description: "x" } ]
-  response: [ { name: Set-Cookie, source: server, cors: false, description: "x" } ]
-forbidden: [ "Host" ]
-https: { termination: edge, required_environments: [], tls_min_version: "1.2", plaintext: forbidden, api_redirect: forbidden }
-cors: { allowed_origins_source: platform.environments, allow_credentials: true, max_age_seconds: 1, allowed_methods: [ GET ], allowed_headers: [ Authorization, Content-Type ], exposed_headers: [] }
-security_headers: [ { name: X-Test, value: x, environments: [ dev ] } ]
-csrf: { mode: double_submit, reason: "x", token_header: X-CSRF-Token, token_cookie: csrf, safe_methods: [ GET ] }
-xss: { response_media_types: [ application/json ], html: forbidden }
-`)
-	doc, _ = loadYAML(filepath.Join(root, "contracts/platform/protocol/http/middleware.yaml"))
-	c = &Checker{root: root}
-	c.checkHTTPSecurity("middleware.yaml", doc)
-	for _, item := range c.errs {
-		if strings.Contains(item, "double_submit requires Cookie") {
-			t.Fatalf("registered double_submit rejected: %v", c.errs)
+	c.checkHTTPRouteShape("x.yaml", "get", "/x", op)
+	got = strings.Join(c.errs, "\n")
+	for _, want := range []string{
+		"[http-routing]",
+		"must not declare a request body",
+		"status 201 is not allowed for get",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
 		}
 	}
-}
-
-func TestHTTPSecurityRule(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/runtime/environments.yaml", "environments: [ { name: prod, security: { require_https: true } } ]\n")
-	writeHTTPPolicyLegacy(t, root, `https: { termination: edge, required_environments: [ dev ], tls_min_version: "1.2", plaintext: forbidden, api_redirect: forbidden }
-cors: { allowed_origins_source: platform.environments, allow_credentials: true, max_age_seconds: 1, allowed_methods: [ GET ], allowed_headers: [ Accept ], exposed_headers: [ ] }
-security_headers: [ ]
-csrf: { mode: not_applicable, reason: "x" }
-xss: { response_media_types: [ text/html ], html: forbidden }
-`)
-	doc, _ := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/middleware.yaml"))
-	c := &Checker{root: root}
-	c.checkHTTPSecurity("middleware.yaml", doc)
-	mustContainRule(t, c.errs, "https-policy")
-	mustContainRule(t, c.errs, "cors-policy")
-	mustContainRule(t, c.errs, "csrf-policy")
-	mustContainRule(t, c.errs, "xss-policy")
-	mustContainRule(t, c.errs, "http-security-headers")
+	c = &Checker{}
+	c.checkHTTPRouteShape("x.yaml", "head", "/x", map[string]any{})
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "method head is not allowed") {
+		t.Fatalf("HEAD not rejected: %v", c.errs)
+	}
 }
 
 func TestHTTPMiddlewareRule(t *testing.T) {
@@ -303,37 +210,6 @@ rate_limit: { algorithm: sliding_window, key_by: [ ip ], fail_open: false, heade
 	c := &Checker{root: root}
 	c.checkHTTPMiddleware("middleware.yaml", doc)
 	mustContainRule(t, c.errs, "http-middleware")
-}
-
-func TestHTTPRoutingRule(t *testing.T) {
-	root := t.TempDir()
-	writeHTTPPolicyLegacy(t, root, `path: { case: lower, separator: "-", trailing_slash: true, segment: "^[a-z]+$", parameter: "^[a-z]+$" }
-methods:
-  get: { body: false, statuses: [ 200 ] }
-access: { binding_source: ghost, deny_by_default: false }
-overview: { generated: wrong.md, columns: [ method ] }
-api: { scheme: url_major, current: v1, supported: [ v1 ], stability_levels: [ { level: stable, note: "x" } ] }
-`)
-	doc, _ := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/route.yaml"))
-	c := &Checker{root: root}
-	c.checkHTTPRoutingPolicy("route.yaml", doc)
-	mustContainRule(t, c.errs, "http-routing")
-}
-
-func TestHTTPVersioningRefs(t *testing.T) {
-	root := t.TempDir()
-	writeHTTPPolicyLegacy(t, root, `api:
-  scheme: url_major
-  current: v2
-  supported: [ v1 ]
-  stability_levels: [ { level: stable, note: "x" } ]
-`)
-	doc, _ := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/route.yaml"))
-	c := &Checker{root: root}
-	c.checkVersioning()
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "api.current v2 is not in api.supported") {
-		t.Fatalf("versioning ref not reported: %v\n%s", c.errs, doc)
-	}
 }
 
 func TestHTTPOpenAPIRule(t *testing.T) {

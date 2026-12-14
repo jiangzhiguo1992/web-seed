@@ -128,7 +128,7 @@ contracts/
 │
 ├── platform/                 # ⑤ 平台契约（工程约束）
 │   ├── inits.yaml            #   系统启动编排：后端初始化方法 + 前端 client 方法 map
-│   ├── protocol/http/{wire,errors,headers,middleware,security,routing,versioning,openapi}.yaml
+│   ├── protocol/http/{request,response,middleware,openapi}.yaml
 │   ├── registry.yaml         #   终端与模块注册表
 │   ├── runtime/{environments.yaml,env.json,backup.yaml,secrets.yaml}
 │   ├── errors/               #   _base.yaml + 按模块拆分；errors[] + kind: wire|internal

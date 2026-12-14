@@ -1,7 +1,7 @@
-# HTTP 中间件与传输层安全：管线、认证注入、限流、超时、体积、HTTPS、CORS、安全头、CSRF 与 XSS。
+# HTTP 中间件与请求管线：只声明链顺序与每个中间件的执行语义（软约束）。
 
 id: meta.platform.http.middleware
-title: "HTTP 中间件与安全契约"
+title: "HTTP 中间件契约"
 targets:
   dir: "contracts/platform/protocol/http"
   glob: "middleware.yaml"
@@ -51,116 +51,7 @@ fields:
         required: true
         enum: [ request_id, problem_writer, real_ip, access_log, recoverer, security_headers, cors, body_limit, timeout, authentication, authorization, rate_limit, request_validation ]
         description: "中间件名"
-      - { name: description, type: _types.basics.string, required: true, description: "中间件职责" }
-
-  - name: auth
-    type: _types.structures.object
-    required: true
-    description: "认证中间件：Bearer 验签与参数注入"
-    fields:
-      - { name: scheme, type: _types.basics.string, required: true, const: Bearer, description: "认证方案" }
-      - { name: header, type: _types.basics.string, required: true, pattern: '^[A-Za-z0-9_-]+$', description: "认证头" }
-      - { name: security_scheme, type: _types.basics.string, required: true, pattern: '^[A-Za-z0-9_-]+$', description: "OpenAPI securityScheme 名" }
-      - { name: injected_params, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "认证注入的 service 参数" }
-
-  - name: authorization
-    type: _types.structures.object
-    required: true
-    description: "授权中间件：读取 cap.http_route 的 path+method permissions"
-    fields:
-      - { name: binding_source, type: _types.basics.string, required: true, const: cap.http_route, description: "权限绑定来源契约" }
-      - { name: deny_by_default, type: _types.basics.boolean, required: true, const: true, description: "默认拒绝" }
-
-  - name: rate_limit
-    type: _types.structures.object
-    required: true
-    description: "限流机制；per-service 覆盖在 platform.security.access"
-    fields:
-      - { name: algorithm, type: _types.basics.string, required: true, enum: [ fixed_window, sliding_window, token_bucket ], description: "限流算法" }
-      - { name: key_by, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, enum: [ ip, account, route, device ], description: "限流键" }
-      - { name: fail_open, type: _types.basics.boolean, required: true, const: false, description: "存储故障时是否放行" }
-      - { name: headers, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "限流响应头" }
-      - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$', description: "超限错误" }
-
-  - name: timeouts
-    type: _types.structures.object
-    required: true
-    description: "HTTP 超时预算"
-    fields:
-      - { name: server_read_header, type: _types.basics.string, required: true, pattern: '^[0-9]+(ms|s|m|h)$', description: "读取请求头超时" }
-      - { name: server_read, type: _types.basics.string, required: true, pattern: '^[0-9]+(ms|s|m|h)$', description: "读取请求超时" }
-      - { name: server_write, type: _types.basics.string, required: true, pattern: '^[0-9]+(ms|s|m|h)$', description: "写响应超时" }
-      - { name: server_idle, type: _types.basics.string, required: true, pattern: '^[0-9]+(ms|s|m|h)$', description: "空闲连接超时" }
-      - { name: handler, type: _types.basics.string, required: true, pattern: '^[0-9]+(ms|s|m|h)$', description: "单请求处理超时" }
-      - { name: external_call, type: _types.basics.string, required: true, pattern: '^[0-9]+(ms|s|m|h)$', description: "外部调用超时" }
-
-  - name: limits
-    type: _types.structures.object
-    required: true
-    description: "请求体积限制"
-    fields:
-      - { name: max_body_bytes, type: _types.basics.integer.32, required: true, min: 1, description: "请求体上限" }
-      - { name: max_upload_bytes, type: _types.basics.integer.32, required: true, min: 1, description: "上传上限" }
-      - { name: max_header_bytes, type: _types.basics.integer.32, required: true, min: 1, description: "请求头上限" }
-
-  - name: https
-    type: _types.structures.object
-    required: true
-    description: "HTTPS/TLS 策略；证书由平台/边缘注入"
-    fields:
-      - { name: termination, type: _types.basics.string, required: true, const: edge, description: "TLS 终止位置" }
-      - { name: required_environments, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "强制 HTTPS 的环境" }
-      - { name: tls_min_version, type: _types.basics.string, required: true, enum: [ "1.2", "1.3" ], description: "TLS 最低版本" }
-      - { name: plaintext, type: _types.basics.string, required: true, const: forbidden, description: "明文 API" }
-      - { name: api_redirect, type: _types.basics.string, required: true, const: forbidden, description: "API 3xx 重定向" }
-
-  - name: cors
-    type: _types.structures.object
-    required: true
-    description: "CORS 策略"
-    fields:
-      - { name: allowed_origins_source, type: _types.basics.string, required: true, const: platform.environments, description: "允许来源的数据源" }
-      - { name: allow_credentials, type: _types.basics.boolean, required: true, description: "是否允许凭据" }
-      - { name: max_age_seconds, type: _types.basics.integer.32, required: true, min: 0, description: "预检缓存秒数" }
-      - { name: allowed_methods, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, enum: [ GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD ], description: "允许的方法" }
-      - { name: allowed_headers, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "允许的请求头" }
-      - { name: exposed_headers, type: _types.structures.list<_types.basics.string>, required: true, unique: true, description: "暴露的响应头" }
-
-  - name: security_headers
-    type: _types.structures.list<_types.structures.object>
-    required: true
-    unique_key: name
-    description: "安全响应头"
-    item_fields:
-      - { name: name, type: _types.basics.string, required: true, description: "header 名" }
-      - { name: value, type: _types.basics.string, required: true, description: "header 值" }
-      - { name: environments, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "生效环境" }
-
-  - name: csrf
-    type: _types.structures.object
-    required: true
-    description: "CSRF 决策；Bearer-only 时 not_applicable"
-    fields:
-      - { name: mode, type: _types.basics.string, required: true, enum: [ not_applicable, double_submit ], description: "CSRF 模式" }
-      - { name: reason, type: _types.basics.string, required: true, description: "决策原因" }
-      - { name: token_header, type: _types.basics.string, required: false, description: "同步 token header" }
-      - { name: token_cookie, type: _types.basics.string, required: false, description: "同步 token cookie" }
-      - { name: safe_methods, type: _types.structures.list<_types.basics.string>, required: false, unique: true, description: "无需 CSRF 校验的方法" }
-
-  - name: xss
-    type: _types.structures.object
-    required: true
-    description: "XSS 决策：响应媒体类型与 HTML 响应"
-    fields:
-      - { name: response_media_types, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "允许的响应媒体类型" }
-      - { name: html, type: _types.basics.string, required: true, const: forbidden, description: "HTML 响应" }
+      - { name: description, type: _types.basics.string, required: true, description: "中间件职责与执行语义；这是该中间件的唯一约束载体" }
 
 rules:
-  - { id: http-middleware, text: "chain 必须恰好包含受控词表的 13 个名字、顺序固定且不得重复；security_headers/cors/body_limit/timeout/authentication/authorization/rate_limit/request_validation 必须能在对应策略块中找到配置；auth.header 必须在 platform.http.request.headers 注册为 source: client；auth.security_scheme 必须存在于 openapi.components.securitySchemes；authorization.binding_source 必须存在且指向 cap.http_route；rate_limit.headers 必须全部注册且 CORS 暴露；rate_limit.error 必须是 wire 且映射到 429；rate_limit.fail_open=false", implemented_by: [ http-middleware ] }
-  - { id: http-timeouts, text: "duration 必须可解析且为正；server_read_header < server_read ≤ server_write；handler < server_write；external_call ≤ handler", implemented_by: [ http-timeouts ] }
-  - { id: http-limits, text: "全部为正；max_body_bytes ≤ max_upload_bytes", implemented_by: [ http-limits ] }
-  - { id: https-policy, text: "required_environments 集合必须等于 platform.environments 中 security.require_https=true 的环境集合；每个 HSTS 环境必须是 HTTPS 环境；termination=edge、plaintext=forbidden、api_redirect=forbidden", implemented_by: [ https-policy ] }
-  - { id: cors-policy, text: "allow_credentials=false（csrf.mode=double_submit 时允许 true）；allowed_methods 是 route.methods 的大写集合与 OPTIONS/HEAD 的子集；allowed_headers 是 platform.http.request.headers 名称的子集且必须含 Authorization/Content-Type；exposed_headers 是 platform.http.response.headers 名称的子集", implemented_by: [ cors-policy ] }
-  - { id: csrf-policy, text: "not_applicable 时 allow_credentials=false、请求头 forbidden 含 Cookie/Set-Cookie、token_*/safe_methods 不得出现；double_submit 时 token_header/token_cookie/safe_methods 必填，Cookie/Set-Cookie 必须注册而非禁用", implemented_by: [ csrf-policy ] }
-  - { id: xss-policy, text: "response_media_types 是平台固定媒体类型集合的子集且不含 text/html；html=forbidden", implemented_by: [ xss-policy ] }
-  - { id: http-security-headers, text: "security_headers.name 唯一；environments 必须已声明；staging/prod 必须包含 Strict-Transport-Security；CSP 必须含 frame-ancestors 'none' 与 object-src 'none'；nosniff 必须覆盖全部环境", implemented_by: [ http-security-headers ] }
+  - { id: http-middleware, text: "chain 必须恰好包含受控词表的 13 个名字、顺序固定且不得重复；每个 description 必须非空并完整描述该中间件的认证注入、授权、限流、超时、体积、安全头、CORS、HTTPS、CSRF 与 XSS 语义；这些语义是软约束，不做文本断言", implemented_by: [ http-middleware ] }

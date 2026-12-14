@@ -10,10 +10,6 @@ do_not:
 
 version: "3.1.0"
 
-servers:
-  from: platform.http.route.api.current
-  path: "/<api_version>"
-
 naming:
   schema: "^[A-Z][A-Za-z0-9]*$"
   response: "^[A-Z][A-Za-z0-9]*$"

@@ -75,24 +75,6 @@ func TestQualityBaseURLSource(t *testing.T) {
 	}
 }
 
-func TestVersioningBaselineCommand(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "Makefile", "gen:\n\ttrue\ncontract-compat-baseline:\n\ttrue\n")
-	body := "api: { scheme: url_major, current: v1, supported: [ v1 ] }\ndetection:\n  command: make gen\n  baseline_command: make contract-compat-baseline\ncompatibility: {}\ndeprecation: {}\n"
-	writeCapFile(t, root, "contracts/platform/protocol/http/route.yaml", body)
-	c := &Checker{root: root}
-	c.checkVersioning()
-	if len(c.errs) != 0 {
-		t.Fatalf("valid baseline_command rejected: %v", c.errs)
-	}
-	writeCapFile(t, root, "contracts/platform/protocol/http/route.yaml", strings.Replace(body, "make contract-compat-baseline", "make nope", 1))
-	c = &Checker{root: root}
-	c.checkVersioning()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "detection.baseline_command target nope is not in Makefile") {
-		t.Fatalf("unknown baseline target not reported: %v", c.errs)
-	}
-}
-
 func TestMetricsDuplicateLabel(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/observability/metrics.yaml", `label_rules: { forbidden_labels: [] }
@@ -166,42 +148,6 @@ mfa: { required_for_roles: [] }
 	c.checkAuthPolicy()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "is not a project api app client") {
 		t.Fatalf("unknown project client not reported: %v", c.errs)
-	}
-}
-
-func TestVersioningDeprecationHeaderFormat(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "Makefile", "gen:\n\ttrue\n")
-	writeCapFile(t, root, "contracts/platform/protocol/http/headers.yaml", `response:
-  - { name: Deprecation, source: server, cors: true, description: "x" }
-  - { name: Sunset, source: server, cors: true, description: "x" }
-  - { name: BadDate, source: server, cors: true, description: "x" }
-  - { name: Unknown, source: server, cors: true, description: "x" }
-`)
-	writeCapFile(t, root, "contracts/platform/protocol/http/route.yaml", `api: { scheme: url_major, current: v1, supported: [ v1 ] }
-detection: { command: make gen }
-compatibility: {}
-deprecation:
-  headers:
-    - { name: Deprecation, format: RFC9745, example: nope }
-    - { name: Sunset, format: HTTP-date, example: "Wed, 11 Mar 2027 00:00:00 GMT" }
-    - { name: BadDate, format: HTTP-date, example: nope }
-    - { name: Unknown, format: Foo, example: x }
-`)
-	c := &Checker{root: root}
-	c.checkVersioning()
-	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "must be @<unix-seconds>") {
-		t.Fatalf("bad RFC9745 example not reported: %v", c.errs)
-	}
-	if strings.Contains(got, "Sunset example") {
-		t.Fatalf("valid HTTP-date rejected: %v", c.errs)
-	}
-	if !strings.Contains(got, "BadDate example must be HTTP-date") {
-		t.Fatalf("bad HTTP-date not reported: %v", c.errs)
-	}
-	if !strings.Contains(got, `Unknown has unknown format "Foo"`) {
-		t.Fatalf("unknown format not reported: %v", c.errs)
 	}
 }
 

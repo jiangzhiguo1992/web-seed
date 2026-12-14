@@ -138,7 +138,7 @@ func Build(root string) (map[string][]byte, error) {
 		}
 		if routeVersion == "" {
 			if len(app.Includes) > 0 {
-				return nil, fmt.Errorf("app %s: platform.http.route.api.current is required", appName)
+				return nil, fmt.Errorf("app %s: cap.http_route version is required", appName)
 			}
 		} else {
 			spec["servers"] = []any{map[string]any{"url": "/" + routeVersion}}

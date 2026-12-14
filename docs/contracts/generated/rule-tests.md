@@ -25,6 +25,7 @@
 | cap.http_route | http-route | http-route | 2 | 0 | 0 |
 | cap.http_route | http-route-version | http-route-version | 1 | 0 | 0 |
 | cap.http_route | http-route-access | http-route-access | 1 | 0 | 0 |
+| cap.http_route | http-route-auth-header | http-route-auth-header | 1 | 0 | 0 |
 | cap.lifecycles | lifecycle-structure | lifecycle-structure | 1 | 1 | 0 |
 | cap.lifecycles | lifecycle-exhaustive | lifecycle-exhaustive | 2 | 1 | 0 |
 | cap.lifecycles | lifecycle-subject | lifecycle-subject | 2 | 1 | 0 |
@@ -48,7 +49,8 @@
 | cap.protocols.http | http-consumer | http-consumer | 1 | 1 | 0 |
 | cap.protocols.http | http-components | http-components | 1 | 1 | 0 |
 | cap.protocols.http | http-security | http-security | 1 | 0 | 0 |
-| cap.protocols.http | http-source-headers | http-source-headers, http-shape | 1 | 1 | 0 |
+| cap.protocols.http | http-source-headers | http-source-headers, http-shape, http-route-auth-header | 1 | 1 | 0 |
+| cap.protocols.http | http-routing | http-routing | 2 | 0 | 0 |
 | cap.protocols.http | http-service-type | http-service-type | 7 | 1 | 0 |
 | cap.protocols.http | http-service-params | http-service-params | 6 | 1 | 0 |
 | cap.protocols.http | http-service-return | http-service-return | 2 | 1 | 0 |
@@ -267,21 +269,12 @@
 | platform.errors | error-used-by | error-used-by | 1 | 0 | 0 |
 | platform.errors | error-kind | error-kind | 1 | 0 | 0 |
 | platform.http.middleware | http-middleware | http-middleware | 1 | 0 | 0 |
-| platform.http.middleware | http-timeouts | http-timeouts | 1 | 0 | 0 |
-| platform.http.middleware | http-limits | http-limits | 1 | 0 | 0 |
-| platform.http.middleware | https-policy | https-policy | 1 | 0 | 0 |
-| platform.http.middleware | cors-policy | cors-policy | 1 | 0 | 0 |
-| platform.http.middleware | csrf-policy | csrf-policy | 1 | 0 | 0 |
-| platform.http.middleware | xss-policy | xss-policy | 1 | 0 | 0 |
-| platform.http.middleware | http-security-headers | http-security-headers | 1 | 0 | 0 |
 | platform.http.openapi | http-shared | http-shared | 1 | 1 | 0 |
 | platform.http.openapi | http-openapi | http-openapi | 1 | 0 | 0 |
-| platform.http.request | http-headers | http-headers, http-shape | 2 | 1 | 0 |
+| platform.http.request | http-headers | http-headers, http-shape, http-route-auth-header | 2 | 1 | 0 |
 | platform.http.response | http-response-statuses | http-response-statuses, http-response-components, http-retry-after | 1 | 0 | 0 |
 | platform.http.response | http-error-codes | http-error-codes | 1 | 0 | 0 |
 | platform.http.response | http-pagination | http-pagination | 1 | 0 | 0 |
-| platform.http.route | http-routing | http-routing, http-route, http-security | 1 | 0 | 0 |
-| platform.http.route | versioning-refs | versioning-refs | 1 | 0 | 0 |
 | platform.i18n | i18n-file-placement | i18n-file-placement | 1 | 1 | 0 |
 | platform.i18n | i18n-file-registry | i18n-file-registry | 1 | 1 | 0 |
 | platform.i18n | i18n-owner-module | i18n-owner-module | 1 | 1 | 0 |

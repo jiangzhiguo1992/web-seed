@@ -55,10 +55,6 @@ func TestPlatformMetaRejectsUnknownNestedField(t *testing.T) {
 			coverage, _ := asMap(doc["coverage"])
 			coverage["bogus"] = true
 		}},
-		{"platform.http.route", "contracts/platform/protocol/http/route.yaml", func(doc map[string]any) {
-			api, _ := asMap(doc["api"])
-			api["bogus"] = true
-		}},
 		{"platform.observability.log_fields", "contracts/platform/observability/log_fields.yaml", func(doc map[string]any) {
 			fields := asList(doc["fields"])
 			item, _ := asMap(fields[0])

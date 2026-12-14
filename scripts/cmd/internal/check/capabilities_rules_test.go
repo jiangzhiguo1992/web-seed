@@ -896,10 +896,6 @@ func TestHTTPSharedValidation(t *testing.T) {
 func TestHTTPVersion(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "cap.protocols.http")
-	writeCapFile(t, root, "contracts/platform/protocol/http/route.yaml", `api:
-  current: v1
-  supported: [ v1 ]
-`)
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
 summary: "x"
 schema_version: 1
@@ -921,12 +917,12 @@ paths:
               msg: "OK"
 shared:
   schemas: {}`)
-	c := &Checker{root: root}
+	c := &Checker{root: root, httpRouteVersion: "v1", httpRouteVersions: map[string]map[string]bool{"admin": {"v1": true}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.get": {visibility: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[http-version]") || !strings.Contains(got, "is not in platform.http.route.api.supported") {
+	if !strings.Contains(got, "[http-version]") || !strings.Contains(got, "is not declared in cap.http_route") {
 		t.Fatalf("want http-version error, got %v", c.errs)
 	}
 }
@@ -1043,7 +1039,7 @@ func TestProjectApps(t *testing.T) {
 	}
 }
 
-func TestHTTPAuthorizationHeaderRejected(t *testing.T) {
+func TestHTTPAuthorizationHeaderAccepted(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
 summary: "x"
@@ -1059,7 +1055,7 @@ paths:
         service: "cap.services.x.services.get"
       request:
         headers:
-          - { name: Authorization, required: true, description: "token" }
+          - { name: Authorization, required: true, type: _types.basics.string, description: "token" }
       response:
         "204":
           msg: "OK"
@@ -1069,8 +1065,8 @@ paths:
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.get": {visibility: "public"},
 	}, map[string]bool{}, map[string]bool{})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "Authorization must be declared via cap.http_route.auth") {
-		t.Fatalf("Authorization header not rejected: %v", c.errs)
+	if got := strings.Join(c.errs, "\n"); strings.Contains(got, "Authorization must be declared via cap.http_route.auth") {
+		t.Fatalf("Authorization header rejected: %v", c.errs)
 	}
 }
 
@@ -3168,14 +3164,7 @@ paths:
 
 func TestHTTPPathsValidation(t *testing.T) {
 	root := t.TempDir()
-	versioning := filepath.Join(root, "contracts/platform/protocol/http/route.yaml")
-	if err := os.MkdirAll(filepath.Dir(versioning), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(versioning, []byte("api:\n  current: v1\n  supported: [ v1 ]\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	c := &Checker{root: root}
+	c := &Checker{root: root, httpRouteVersion: "v1", httpRouteVersions: map[string]map[string]bool{"web": {"v1": true}}}
 	clients := map[string]bool{"admin": true}
 	c.checkHTTPPaths("x.yaml", map[string]any{
 		"owner_client": "platform.registry.clients.admin",
@@ -3194,8 +3183,8 @@ func TestHTTPPathsValidation(t *testing.T) {
 	if !strings.Contains(got, "[http-version]") || !strings.Contains(got, "missing current version") {
 		t.Fatalf("missing current version not reported: %v", c.errs)
 	}
-	if !strings.Contains(got, "is not in platform.http.route.api.supported") {
-		t.Fatalf("unsupported version not reported: %v", c.errs)
+	if !strings.Contains(got, "is not declared in cap.http_route for client web") {
+		t.Fatalf("unused version not reported: %v", c.errs)
 	}
 }
 
@@ -3510,7 +3499,7 @@ func TestHTTPHeaderKinds(t *testing.T) {
 						"get": map[string]any{
 							"request": map[string]any{
 								"headers": []any{
-									map[string]any{"name": "Authorization", "required": true},
+									map[string]any{"name": "Authorization", "required": true, "value": "v"},
 									map[string]any{"name": "X-Both", "required": true, "value": "v", "type": "_types.basics.string"},
 									map[string]any{"name": "X-None", "required": true},
 									map[string]any{"name": "X-Empty", "required": true, "value": ""},
@@ -3532,7 +3521,7 @@ func TestHTTPHeaderKinds(t *testing.T) {
 	c := &Checker{}
 	c.checkHTTPHeaderKinds("x.yaml", doc)
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"exactly one of value/type", "X-None", "X-Both", "X-Empty", "value must not be empty", "Authorization must be declared via cap.http_route.auth"} {
+	for _, want := range []string{"exactly one of value/type", "X-None", "X-Both", "X-Empty", "value must not be empty", "Authorization must declare type, not a fixed value"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in %v", want, c.errs)
 		}
@@ -3572,7 +3561,7 @@ func TestHTTPHeaderKindsResponseAuth(t *testing.T) {
 	c := &Checker{}
 	c.checkHTTPHeaderKinds("x.yaml", doc)
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"response.200.headers[0] (X-Auth): header must declare exactly one of value/type", "Authorization must be declared via cap.http_route.auth"} {
+	for _, want := range []string{"response.200.headers[0] (X-Auth): header must declare exactly one of value/type", "Authorization must declare type, not a fixed value"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in %v", want, c.errs)
 		}

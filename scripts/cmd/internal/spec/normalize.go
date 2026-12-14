@@ -524,6 +524,7 @@ func headerSet(lists ...[]string) map[string]bool {
 func normalizeRequestHeaders(raw []any, where string, resolve TypeResolver, componentByID map[string]string, strict bool, blocked map[string]bool) ([]any, string, bool, error) {
 	parameters := []any{}
 	contentType := ""
+	auth := false
 	for i, item := range raw {
 		header := asMap(item)
 		if header == nil {
@@ -545,7 +546,8 @@ func normalizeRequestHeaders(raw []any, where string, resolve TypeResolver, comp
 			continue
 		}
 		if strings.EqualFold(name, "Authorization") {
-			return nil, "", false, fmt.Errorf("%s: Authorization must be declared via cap.http_route.auth, not in the protocol source", where)
+			auth = true
+			continue
 		}
 		if header["type"] != nil && header["value"] != nil {
 			return nil, "", false, fmt.Errorf("%s: header %s must declare type or value, not both", where, name)
@@ -567,7 +569,7 @@ func normalizeRequestHeaders(raw []any, where string, resolve TypeResolver, comp
 		}
 		parameters = append(parameters, param)
 	}
-	return parameters, contentType, false, nil
+	return parameters, contentType, auth, nil
 }
 
 func normalizeHeaderSchema(header map[string]any, resolve TypeResolver, componentByID map[string]string, strict bool) (map[string]any, error) {

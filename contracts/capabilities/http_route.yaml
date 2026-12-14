@@ -1,11 +1,12 @@
-# HTTP 路由注册表：client → version → 业务路径 → method 的访问策略；auth/permissions 是唯一入口访问来源；auth 写认证方式（Bearer/None）。
+# HTTP 路由注册表：client → version → 业务路径 → method 的访问策略；auth/permissions 是唯一入口访问来源；auth 写认证方式（Bearer/None），并由脚本与 cap.protocols.http 的 Authorization 请求头双向对账。
 
 id: cap.http_route
 summary: "HTTP 路由注册表"
 schema_version: 1
 stability: draft
 do_not:
-  - "路径、版本、认证与鉴权只在此声明；cap.protocols.http 不得声明 api_version 或 Authorization"
+  - "路径、版本、认证与鉴权只在此声明；cap.protocols.http 不得声明 api_version 或 permissions"
+  - "auth=Bearer 的 operation 必须在 request.headers 声明 Authorization；auth=None 的 operation 不得声明 Authorization"
   - "permissions 非空时 auth 必须是 Bearer；公开路径也必须显式写 auth: None"
 
 paths:

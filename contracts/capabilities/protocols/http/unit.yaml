@@ -26,6 +26,7 @@ paths:
           service: cap.services.unit.services.list
           request:
             headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             query:
               - { name: dimension, required: false, type: _types.basics.string, description: "量纲；省略表示全部", to: params.dimension }
@@ -46,6 +47,7 @@ paths:
           service: cap.services.unit.services.get
           request:
             headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
               - { name: code, type: _types.basics.string, description: "单位编码", to: params.code }
@@ -66,6 +68,7 @@ paths:
           service: cap.services.unit.services.list_children
           request:
             headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
               - { name: id, type: _types.customs.id, description: "父单位 ID", to: params.parent_id }

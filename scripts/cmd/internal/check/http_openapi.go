@@ -15,12 +15,6 @@ func (c *Checker) checkHTTPOpenAPI(rel string, doc map[string]any) {
 	if policy.OpenAPI.Version != "3.1.0" {
 		c.rulef("http-openapi", "%s: version must be 3.1.0", rel)
 	}
-	if policy.OpenAPI.ServersFrom != "platform.http.route.api.current" {
-		c.rulef("http-openapi", "%s: servers.from must be platform.http.route.api.current", rel)
-	}
-	if policy.OpenAPI.ServersPath != "/<api_version>" {
-		c.rulef("http-openapi", "%s: servers.path must be /<api_version>", rel)
-	}
 	naming := map[string]string{
 		"schema":          policy.OpenAPI.NamingSchema,
 		"response":        policy.OpenAPI.NamingResponse,

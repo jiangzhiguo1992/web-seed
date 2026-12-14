@@ -95,7 +95,7 @@ func containsInt(list []int, value int) bool {
 }
 
 // checkProjectApps 校验 project.yaml 的 api app 声明了合法的 client 与 timeout_ms。
-// API 版本由 platform.http.route.api.current 统一声明。
+// API 版本由 cap.http_route 全部 client 共享的最高 vN 统一派生。
 func (c *Checker) checkProjectApps() {
 	doc, err := loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
 	if err != nil {
@@ -536,10 +536,10 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 	}
 	if policyErr == nil {
 		c.checkHTTPBodyTypes(schema, policy.BodyTypes)
-		c.authInjectedParams = map[string]bool{}
-		for _, name := range policy.Middleware.Auth.InjectedParams {
-			c.authInjectedParams[name] = true
-		}
+	}
+	c.authInjectedParams = map[string]bool{}
+	for _, name := range platformAuthInjectedParams {
+		c.authInjectedParams[name] = true
 	}
 	platformComponents := asMapValue(policy.Components)
 	if platformComponents != nil {
@@ -590,6 +590,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		}
 		contractid.NormalizeHTTPDoc(doc)
 		fileOwnerClient, _ := doc["owner_client"].(string)
+		c.checkHTTPRouteAuthHeaders(rel, doc)
 		c.checkHTTPPaths(rel, doc, clients)
 		c.checkTargetFileName(schema, filepath.Base(rel), rel)
 		c.checkStability(doc, rel)
@@ -995,7 +996,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				ownerModule, _ := moduleName(fileModule)
 				c.checkHTTPResponseCodes(rel, method, path, ownerModule, responses, policy)
 				c.checkHTTPOperationSecurity(rel, method, path, op, httpSecuritySchemes, route)
-				c.checkHTTPRouteShape(rel, method, path, op, policy)
+				c.checkHTTPRouteShape(rel, method, path, op)
 				c.checkHTTPHeaders(rel, method, path, op, policy, fileStability == "deprecated")
 				c.checkHTTPRequest(rel, method, path, op, target, schemas, httpParameters, httpParameterDefs, policy.BodyTypes)
 				c.checkHTTPPagination(rel, method, path, op, target, schemas)
@@ -1618,7 +1619,7 @@ func (c *Checker) checkHTTPPaths(rel string, doc map[string]any, clients map[str
 	if len(paths) != 1 {
 		c.rulef("http-client", "%s: paths must declare exactly one client, got %d", rel, len(paths))
 	}
-	current, supported := c.loadHTTPVersionSet()
+	current := c.httpRouteVersion
 	for client, rawVersions := range paths {
 		if !clients[client] {
 			c.rulef("http-client", "%s: unknown client %s", rel, client)
@@ -1639,8 +1640,8 @@ func (c *Checker) checkHTTPPaths(rel string, doc map[string]any, clients map[str
 				c.rulef("http-version", "%s: client %s has invalid version key %q; expected v<number>", rel, client, version)
 				continue
 			}
-			if len(supported) > 0 && !supported[version] {
-				c.rulef("http-version", "%s: version %s is not in platform.http.route.api.supported", rel, version)
+			if c.httpRouteVersions != nil && !c.httpRouteVersions[client][version] {
+				c.rulef("http-version", "%s: version %s is not declared in cap.http_route for client %s", rel, version, client)
 			}
 			businesses, _ := asMap(rawBusinesses)
 			if len(businesses) == 0 {
@@ -1648,10 +1649,11 @@ func (c *Checker) checkHTTPPaths(rel string, doc map[string]any, clients map[str
 				continue
 			}
 			for business, rawMethods := range businesses {
-				if business == "" || strings.HasPrefix(business, "/") || !match(`^[A-Za-z0-9_{}-]+(/[A-Za-z0-9_{}-]+)*$`, business) {
+				if business == "" || strings.HasPrefix(business, "/") {
 					c.rulef("http-shape", "%s: %s/%s has invalid business path key %q; must not start with /", rel, client, version, business)
 					continue
 				}
+				c.checkHTTPPathStyle("http-routing", rel, client+"/"+version+"/"+business, business)
 				methods, _ := asMap(rawMethods)
 				if len(methods) == 0 {
 					c.rulef("http-shape", "%s: %s/%s/%s must declare at least one method", rel, client, version, business)
@@ -1666,23 +1668,6 @@ func (c *Checker) checkHTTPPaths(rel string, doc map[string]any, clients map[str
 			}
 		}
 	}
-}
-
-// loadHTTPVersionSet 读取 platform.http.route 的 current 与 supported。
-func (c *Checker) loadHTTPVersionSet() (string, map[string]bool) {
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/protocol/http/route.yaml"))
-	if err != nil {
-		return "", nil
-	}
-	api, _ := asMap(doc["api"])
-	current, _ := api["current"].(string)
-	supported := map[string]bool{}
-	for _, raw := range asList(api["supported"]) {
-		if version, _ := raw.(string); version != "" {
-			supported[version] = true
-		}
-	}
-	return current, supported
 }
 
 // checkHTTPMountSubModules 校验 mount.sub_modules 与 paths 业务路径首段双向一致，
@@ -1821,8 +1806,8 @@ func (c *Checker) checkHTTPHeaderKind(where string, index int, raw any, request 
 		return
 	}
 	name, _ := header["name"].(string)
-	if request && strings.EqualFold(name, "Authorization") {
-		c.rulef("http-source-headers", "%s[%d]: Authorization must be declared via cap.http_route.auth, not in the protocol source", where, index)
+	if request && strings.EqualFold(name, "Authorization") && header["value"] != nil {
+		c.rulef("http-source-headers", "%s[%d]: Authorization must declare type, not a fixed value", where, index)
 	}
 	kinds := 0
 	if value, ok := header["value"]; ok {

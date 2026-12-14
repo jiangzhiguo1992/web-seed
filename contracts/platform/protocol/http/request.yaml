@@ -11,7 +11,7 @@ do_not:
 
 headers:
   - { name: X-Request-Id, source: server, cors: false, description: "服务端生成，仅写入日志 request_id；忽略客户端值，不回写响应头" }
-  - { name: Authorization, source: client, cors: true, description: "Bearer JWT；由 cap.http_route.auth 派生 security，不在 request.headers 声明" }
+  - { name: Authorization, source: client, cors: true, description: "Bearer JWT；由 cap.http_route.auth 派生 security；auth=Bearer 的 operation 必须在 request.headers 声明，auth=None 不得声明" }
   - { name: Content-Type, source: client, cors: true, description: "有 body 时必填；值必须等于 body.kind 对应的媒体类型" }
   - { name: Accept, source: client, cors: true, description: "可选；声明期望的响应媒体类型" }
 

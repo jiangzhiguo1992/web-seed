@@ -16,6 +16,7 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
+	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 )
 
 // loadPageDisplay 读取项目默认 locale/timezone；缺省与 project.yaml 的当前值一致。
@@ -1733,19 +1734,10 @@ func loadHTTPPermissions(root string) (map[string][]string, error) {
 }
 
 func loadPageAPIVersion(root string) string {
-	raw, err := os.ReadFile(filepath.Join(root, "contracts/platform/protocol/http/route.yaml"))
-	if err != nil {
-		return "v1"
+	if current := openapispec.HTTPRouteCurrentVersion(root); current != "" {
+		return current
 	}
-	var doc struct {
-		API struct {
-			Current string `yaml:"current"`
-		} `yaml:"api"`
-	}
-	if yaml.Unmarshal(raw, &doc) != nil || doc.API.Current == "" {
-		return "v1"
-	}
-	return doc.API.Current
+	return "v1"
 }
 
 func loadFlowOperationBindings(root string) (map[string]pageOperationBinding, error) {

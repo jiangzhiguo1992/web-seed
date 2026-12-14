@@ -67,7 +67,7 @@ make contract-impact id=<被修改的 ID>
 | 要改什么 | 改哪里 |
 |---|---|
 | 接口形状 | `contracts/capabilities/protocols/http/<module>.yaml` |
-| 路径版本 / 认证 / 鉴权 | `contracts/capabilities/http_route.yaml`：client → version → 业务路径 → method；业务路径去掉 client 段且不带前导 / |
+| 路径版本 / 认证 / 鉴权 | `contracts/capabilities/http_route.yaml`：client → version → 业务路径 → method；业务路径去掉 client 段且不带前导 /；auth=Bearer 时 protocol 的 request.headers 必须声明 Authorization，auth=None 不得声明 |
 | 应用包含哪些接口 | `contracts/project.yaml` 的 `apps` 段 |
 | 消息队列 | `contracts/capabilities/queues.yaml` 的 `queues[].consumers`；retry/concurrency/timeout 是消费者属性，队列级 `timeout` 是消息存活时长 |
 | 定时任务 | `contracts/capabilities/crons.yaml`；系统自启动写在 `contracts/platform/inits.yaml` 的 backend 方法 |

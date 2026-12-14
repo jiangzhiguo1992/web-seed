@@ -750,9 +750,6 @@ paths:
       x:
         get: { auth: Bearer, permissions: [ p ] }
 `)
-	writeFixture(t, root, "contracts/platform/protocol/http/route.yaml", `api:
-  current: v2
-`)
 	version, routes, err := loadHTTPRouteIndex(root)
 	if err != nil {
 		t.Fatal(err)
@@ -1026,9 +1023,6 @@ paths:
   admin:
     v1:
       a: { get: { auth: Bearer, permissions: [ ] } }
-`)
-	writeFixture(t, root, "contracts/platform/protocol/http/route.yaml", `api:
-  current: v1
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/a.yaml", `id: "cap.protocols.http.a"
 owner_client: platform.registry.clients.admin

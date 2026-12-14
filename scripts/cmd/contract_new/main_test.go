@@ -823,6 +823,7 @@ paths:
           service: cap.services.scaffold.services.get
           request:
             headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌" }
               - { name: Accept, value: application/json, description: "期望响应媒体类型" }
             query:
               - { name: id, type: _types.customs.id, description: "主键", to: params.input.id }

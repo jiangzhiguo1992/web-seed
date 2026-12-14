@@ -45,14 +45,6 @@ fields:
     const: "3.1.0"
     description: "OpenAPI 版本"
 
-  - name: servers
-    type: _types.structures.object
-    required: true
-    description: "servers 派生规则"
-    fields:
-      - { name: from, type: _types.basics.string, required: true, const: platform.http.route.api.current, description: "版本来源字段" }
-      - { name: path, type: _types.basics.string, required: true, const: "/<api_version>", description: "server URL 模板" }
-
   - name: naming
     type: _types.structures.object
     required: true
@@ -81,4 +73,4 @@ fields:
 
 rules:
   - { id: http-shared, text: "components 只允许 schemas/responses/parameters/examples/requestBodies/headers/securitySchemes/links/callbacks/pathItems；securitySchemes 每项必须是受支持的 type（http/apiKey/oauth2/openIdConnect/mutualTLS），http 必须有 scheme，apiKey 必须有 name 与 header/query in，oauth2 必须有 flows，openIdConnect 必须有 openIdConnectUrl；responses 每项必须有非空 description，headers 必须是 $ref、字符串名或带 schema 的定义，content 每项必须有 schema；parameters 必须有 name/path-query-header in/schema 且 path 参数 required；headers 必须有 schema；非 $ref 的 schemas 必须是封闭 object；examples 必须且只能声明 value/externalValue 之一；requestBodies 必须有非空 content 且每项有 schema，required 若出现必须是 boolean；links 必须且只能声明 operationRef/operationId 之一；callbacks/pathItems 必须是非空对象且每项含 operation 或 $ref", implemented_by: [ http-shared ] }
-  - { id: http-openapi, text: "version=3.1.0；servers 由 platform.http.route.api.current 派生；naming 正则整体锚定且组件名匹配；components.securitySchemes.Bearer 必须存在且是 http/bearer/JWT；components.schemas.ApiErrorResponse 必须是封闭 object、required code/msg/data、code.minimum=code_mapping_rules.<module>.ranges 的最小值、code.maximum=最大值、data.type=null；components.headers.RetryAfter 必须存在且 schema 为 string；每个 responses 组件必须有非空 description 且 content schema $ref 指向 ApiErrorResponse；429/503 必须引用 RetryAfter", implemented_by: [ http-openapi ] }
+  - { id: http-openapi, text: "version=3.1.0；servers 由 cap.http_route 的 current 版本派生；naming 正则整体锚定且组件名匹配；components.securitySchemes.Bearer 必须存在且是 http/bearer/JWT；components.schemas.ApiErrorResponse 必须是封闭 object、required code/msg/data、code.minimum=code_mapping_rules.<module>.ranges 的最小值、code.maximum=最大值、data.type=null；components.headers.RetryAfter 必须存在且 schema 为 string；每个 responses 组件必须有非空 description 且 content schema $ref 指向 ApiErrorResponse；429/503 必须引用 RetryAfter", implemented_by: [ http-openapi ] }

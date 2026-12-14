@@ -290,7 +290,6 @@ func (c *Checker) run() {
 	c.checkCapabilities()
 	c.checkFeatureRoutes()
 	c.checkQuality()
-	c.checkVersioning()
 	c.checkLogFields()
 	c.checkMetrics()
 	c.checkArchitecture()

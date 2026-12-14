@@ -171,73 +171,12 @@ func WriteHTTPPolicy(legacy string, write func(rel, body string)) {
 	responseDoc["wire_mapping_fallback"] = fallback
 	responseDoc["wire_mappings"] = wireMappings
 
-	routeDoc := map[string]any{}
-	for _, key := range []string{"path", "mount", "methods", "access", "overview", "api", "contract", "compatibility", "deprecation", "detection"} {
-		if value, ok := doc[key]; ok {
-			routeDoc[key] = value
-		}
-	}
-	if _, ok := routeDoc["path"]; !ok {
-		routeDoc["path"] = map[string]any{"case": "lower", "separator": "-", "trailing_slash": false, "segment": "^[a-z0-9]+(-[a-z0-9]+)*$", "parameter": "^[a-z][a-z0-9_]*$"}
-	}
-	if _, ok := routeDoc["mount"]; !ok {
-		routeDoc["mount"] = map[string]any{"version_prefix": "forbidden", "client_segment": "paths"}
-	}
-	if _, ok := routeDoc["methods"]; !ok {
-		routeDoc["methods"] = map[string]any{
-			"get":    map[string]any{"body": false, "statuses": []any{200, 204}},
-			"post":   map[string]any{"body": true, "statuses": []any{200, 201, 202, 204}},
-			"put":    map[string]any{"body": true, "statuses": []any{200, 204}},
-			"patch":  map[string]any{"body": true, "statuses": []any{200, 204}},
-			"delete": map[string]any{"body": false, "statuses": []any{204}},
-		}
-	}
-	if _, ok := routeDoc["access"]; !ok {
-		routeDoc["access"] = map[string]any{"binding_source": "platform.security.access", "deny_by_default": true}
-	}
-	if _, ok := routeDoc["overview"]; !ok {
-		routeDoc["overview"] = map[string]any{"generated": "docs/contracts/generated/http-routes.md", "columns": []any{"method", "path", "service", "owner", "auth", "permissions", "audit", "rate_limit", "success", "errors", "deprecated"}}
-	}
-	if _, ok := routeDoc["api"]; !ok {
-		routeDoc["api"] = map[string]any{
-			"scheme": "url_major", "current": "v1", "supported": []any{"v1"},
-			"stability_levels": []any{map[string]any{"level": "stable", "note": "x"}},
-		}
-	}
-
 	middlewareDoc := map[string]any{}
-	for _, key := range []string{"chain", "auth", "authorization", "rate_limit", "timeouts", "limits", "https", "cors", "security_headers", "csrf", "xss"} {
-		if value, ok := doc[key]; ok {
-			middlewareDoc[key] = value
-		}
+	if value, ok := doc["chain"]; ok {
+		middlewareDoc["chain"] = value
 	}
 	if _, ok := middlewareDoc["chain"]; !ok {
 		middlewareDoc["chain"] = defaultChain()
-	}
-	if _, ok := middlewareDoc["auth"]; !ok {
-		middlewareDoc["auth"] = map[string]any{
-			"scheme": "Bearer", "header": "Authorization", "security_scheme": "Bearer",
-			"injected_params": []any{"account_id", "access_token"},
-		}
-	}
-	if _, ok := middlewareDoc["authorization"]; !ok {
-		middlewareDoc["authorization"] = map[string]any{"binding_source": "platform.security.access", "deny_by_default": true}
-	}
-	if _, ok := middlewareDoc["rate_limit"]; !ok {
-		middlewareDoc["rate_limit"] = map[string]any{
-			"algorithm": "sliding_window", "key_by": []any{"ip", "account"}, "fail_open": false,
-			"headers": []any{"Retry-After", "X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"},
-			"error":   "platform.errors.base.COMMON_RATE_LIMITED",
-		}
-	}
-	if _, ok := middlewareDoc["timeouts"]; !ok {
-		middlewareDoc["timeouts"] = map[string]any{
-			"server_read_header": "5s", "server_read": "15s", "server_write": "30s",
-			"server_idle": "60s", "handler": "10s", "external_call": "3s",
-		}
-	}
-	if _, ok := middlewareDoc["limits"]; !ok {
-		middlewareDoc["limits"] = map[string]any{"max_body_bytes": 1048576, "max_upload_bytes": 10485760, "max_header_bytes": 16384}
 	}
 
 	openapi := map[string]any{}
@@ -249,7 +188,7 @@ func WriteHTTPPolicy(legacy string, write func(rel, body string)) {
 		}
 	}
 	files := map[string]map[string]any{
-		"request": requestDoc, "response": responseDoc, "route": routeDoc,
+		"request": requestDoc, "response": responseDoc,
 		"middleware": middlewareDoc, "openapi": openapi,
 	}
 	for name, content := range files {

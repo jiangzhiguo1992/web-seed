@@ -1,6 +1,6 @@
 // policy.go 是 platform/protocol/http/*.yaml 的唯一加载点，避免 checker 与生成器各自解析。
 //
-// 契约按变更轴拆成 request/response/route/middleware/openapi 五个单例文件；
+// 契约按变更轴拆成 request/response/middleware/openapi 四个单例文件；
 // HTTPPolicy 是它们的组合视图，保留 checker 与生成器使用的扁平字段。
 package spec
 
@@ -99,94 +99,14 @@ type HeaderPolicy struct {
 	Forbidden []string
 }
 
-// AuthPolicy 是认证中间件配置。
-type AuthPolicy struct {
-	Scheme         string
-	Header         string
-	SecurityScheme string
-	InjectedParams []string
-}
-
-// RateLimitPolicy 是限流机制配置。
-type RateLimitPolicy struct {
-	Algorithm string
-	KeyBy     []string
-	FailOpen  bool
-	Headers   []string
-	Error     string
-}
-
 // MiddlewarePolicy 是 platform.http.middleware 的管线配置。
 type MiddlewarePolicy struct {
-	Chain         []string
-	Auth          AuthPolicy
-	BindingSource string
-	DenyByDefault bool
-	RateLimit     RateLimitPolicy
-	Timeouts      map[string]string
-	Limits        map[string]int
-}
-
-// SecurityHeaderDef 是安全响应头。
-type SecurityHeaderDef struct {
-	Name         string
-	Value        string
-	Environments []string
-}
-
-// SecurityPolicy 是 platform.http.middleware 的传输层安全配置。
-type SecurityPolicy struct {
-	RequiredEnvironments []string
-	TLSMinVersion        string
-	Termination          string
-	AllowedOriginsSource string
-	AllowCredentials     bool
-	CORSMaxAge           int
-	CORSAllowedMethods   []string
-	CORSAllowedHeaders   []string
-	CORSExposedHeaders   []string
-	SecurityHeaders      []SecurityHeaderDef
-	CSRFMode             string
-	CSRFReason           string
-	CSRFHeader           string
-	CSRFCookie           string
-	CSRFSafeMethods      []string
-	XSSResponseTypes     []string
-	XSSHTML              string
-}
-
-// MethodPolicy 是方法允许的 body 与 2xx。
-type MethodPolicy struct {
-	Body     bool
-	Statuses []int
-}
-
-// RoutingPolicy 是 platform.http.route 的路由配置。
-type RoutingPolicy struct {
-	Segment         string
-	Parameter       string
-	TrailingSlash   bool
-	VersionPrefix   string
-	ClientSegment   string
-	Methods         map[string]MethodPolicy
-	BindingSource   string
-	DenyByDefault   bool
-	OverviewPath    string
-	OverviewColumns []string
-}
-
-// VersioningPolicy 是 platform.http.route 的版本配置。
-type VersioningPolicy struct {
-	Scheme    string
-	Current   string
-	Supported []string
+	Chain []string
 }
 
 // OpenAPIPolicy 是 platform.http.openapi 的文档级约定。
 type OpenAPIPolicy struct {
 	Version              string
-	ServersFrom          string
-	ServersPath          string
 	NamingSchema         string
 	NamingResponse       string
 	NamingHeader         string
@@ -237,9 +157,6 @@ type HTTPPolicy struct {
 	Pagination PaginationPolicy
 	Headers    HeaderPolicy
 	Middleware MiddlewarePolicy
-	Security   SecurityPolicy
-	Routing    RoutingPolicy
-	Versioning VersioningPolicy
 	OpenAPI    OpenAPIPolicy
 }
 
@@ -250,7 +167,7 @@ type headerYAML struct {
 	Description string `yaml:"description"`
 }
 
-// LoadHTTPPolicy 读取 contracts/platform/protocol/http/{request,response,route,middleware,openapi}.yaml；
+// LoadHTTPPolicy 读取 contracts/platform/protocol/http/{request,response,middleware,openapi}.yaml；
 // client 注册表在 platform/registry.yaml。
 func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 	base := filepath.Join(root, "contracts/platform/protocol/http")
@@ -299,92 +216,10 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		return HTTPPolicy{}, err
 	}
 
-	var routeDoc struct {
-		Path struct {
-			Segment       string `yaml:"segment"`
-			Parameter     string `yaml:"parameter"`
-			TrailingSlash bool   `yaml:"trailing_slash"`
-		} `yaml:"path"`
-		Mount struct {
-			VersionPrefix string `yaml:"version_prefix"`
-			ClientSegment string `yaml:"client_segment"`
-		} `yaml:"mount"`
-		Methods map[string]struct {
-			Body     bool  `yaml:"body"`
-			Statuses []int `yaml:"statuses"`
-		} `yaml:"methods"`
-		Access struct {
-			BindingSource string `yaml:"binding_source"`
-			DenyByDefault bool   `yaml:"deny_by_default"`
-		} `yaml:"access"`
-		Overview struct {
-			Generated string   `yaml:"generated"`
-			Columns   []string `yaml:"columns"`
-		} `yaml:"overview"`
-		API struct {
-			Scheme    string   `yaml:"scheme"`
-			Current   string   `yaml:"current"`
-			Supported []string `yaml:"supported"`
-		} `yaml:"api"`
-	}
-	if err := readYAML(filepath.Join(base, "route.yaml"), &routeDoc); err != nil {
-		return HTTPPolicy{}, err
-	}
-
 	var middlewareDoc struct {
 		Chain []struct {
 			Name string `yaml:"name"`
 		} `yaml:"chain"`
-		Auth struct {
-			Scheme         string   `yaml:"scheme"`
-			Header         string   `yaml:"header"`
-			SecurityScheme string   `yaml:"security_scheme"`
-			InjectedParams []string `yaml:"injected_params"`
-		} `yaml:"auth"`
-		Authorization struct {
-			BindingSource string `yaml:"binding_source"`
-			DenyByDefault bool   `yaml:"deny_by_default"`
-		} `yaml:"authorization"`
-		RateLimit struct {
-			Algorithm string   `yaml:"algorithm"`
-			KeyBy     []string `yaml:"key_by"`
-			FailOpen  bool     `yaml:"fail_open"`
-			Headers   []string `yaml:"headers"`
-			Error     string   `yaml:"error"`
-		} `yaml:"rate_limit"`
-		Timeouts map[string]string `yaml:"timeouts"`
-		Limits   map[string]int    `yaml:"limits"`
-		HTTPS    struct {
-			Termination          string   `yaml:"termination"`
-			RequiredEnvironments []string `yaml:"required_environments"`
-			TLSMinVersion        string   `yaml:"tls_min_version"`
-			Plaintext            string   `yaml:"plaintext"`
-			APIRedirect          string   `yaml:"api_redirect"`
-		} `yaml:"https"`
-		CORS struct {
-			AllowedOriginsSource string   `yaml:"allowed_origins_source"`
-			AllowCredentials     bool     `yaml:"allow_credentials"`
-			MaxAgeSeconds        int      `yaml:"max_age_seconds"`
-			AllowedMethods       []string `yaml:"allowed_methods"`
-			AllowedHeaders       []string `yaml:"allowed_headers"`
-			ExposedHeaders       []string `yaml:"exposed_headers"`
-		} `yaml:"cors"`
-		SecurityHeaders []struct {
-			Name         string   `yaml:"name"`
-			Value        string   `yaml:"value"`
-			Environments []string `yaml:"environments"`
-		} `yaml:"security_headers"`
-		CSRF struct {
-			Mode        string   `yaml:"mode"`
-			Reason      string   `yaml:"reason"`
-			TokenHeader string   `yaml:"token_header"`
-			TokenCookie string   `yaml:"token_cookie"`
-			SafeMethods []string `yaml:"safe_methods"`
-		} `yaml:"csrf"`
-		XSS struct {
-			ResponseMediaTypes []string `yaml:"response_media_types"`
-			HTML               string   `yaml:"html"`
-		} `yaml:"xss"`
 	}
 	if err := readYAML(filepath.Join(base, "middleware.yaml"), &middlewareDoc); err != nil {
 		return HTTPPolicy{}, err
@@ -392,11 +227,7 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 
 	var openapiDoc struct {
 		Version string `yaml:"version"`
-		Servers struct {
-			From string `yaml:"from"`
-			Path string `yaml:"path"`
-		} `yaml:"servers"`
-		Naming struct {
+		Naming  struct {
 			Schema         string `yaml:"schema"`
 			Response       string `yaml:"response"`
 			Header         string `yaml:"header"`
@@ -448,62 +279,10 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 			Forbidden: requestDoc.Forbidden,
 		},
 		Middleware: MiddlewarePolicy{
-			Auth: AuthPolicy{
-				Scheme:         middlewareDoc.Auth.Scheme,
-				Header:         middlewareDoc.Auth.Header,
-				SecurityScheme: middlewareDoc.Auth.SecurityScheme,
-				InjectedParams: middlewareDoc.Auth.InjectedParams,
-			},
-			BindingSource: middlewareDoc.Authorization.BindingSource,
-			DenyByDefault: middlewareDoc.Authorization.DenyByDefault,
-			RateLimit: RateLimitPolicy{
-				Algorithm: middlewareDoc.RateLimit.Algorithm,
-				KeyBy:     middlewareDoc.RateLimit.KeyBy,
-				FailOpen:  middlewareDoc.RateLimit.FailOpen,
-				Headers:   middlewareDoc.RateLimit.Headers,
-				Error:     middlewareDoc.RateLimit.Error,
-			},
-			Timeouts: middlewareDoc.Timeouts,
-			Limits:   middlewareDoc.Limits,
-		},
-		Security: SecurityPolicy{
-			RequiredEnvironments: middlewareDoc.HTTPS.RequiredEnvironments,
-			TLSMinVersion:        middlewareDoc.HTTPS.TLSMinVersion,
-			Termination:          middlewareDoc.HTTPS.Termination,
-			AllowedOriginsSource: middlewareDoc.CORS.AllowedOriginsSource,
-			AllowCredentials:     middlewareDoc.CORS.AllowCredentials,
-			CORSMaxAge:           middlewareDoc.CORS.MaxAgeSeconds,
-			CORSAllowedMethods:   middlewareDoc.CORS.AllowedMethods,
-			CORSAllowedHeaders:   middlewareDoc.CORS.AllowedHeaders,
-			CORSExposedHeaders:   middlewareDoc.CORS.ExposedHeaders,
-			CSRFMode:             middlewareDoc.CSRF.Mode,
-			CSRFReason:           middlewareDoc.CSRF.Reason,
-			CSRFHeader:           middlewareDoc.CSRF.TokenHeader,
-			CSRFCookie:           middlewareDoc.CSRF.TokenCookie,
-			CSRFSafeMethods:      middlewareDoc.CSRF.SafeMethods,
-			XSSResponseTypes:     middlewareDoc.XSS.ResponseMediaTypes,
-			XSSHTML:              middlewareDoc.XSS.HTML,
-		},
-		Routing: RoutingPolicy{
-			Segment:         routeDoc.Path.Segment,
-			Parameter:       routeDoc.Path.Parameter,
-			TrailingSlash:   routeDoc.Path.TrailingSlash,
-			VersionPrefix:   routeDoc.Mount.VersionPrefix,
-			ClientSegment:   routeDoc.Mount.ClientSegment,
-			BindingSource:   routeDoc.Access.BindingSource,
-			DenyByDefault:   routeDoc.Access.DenyByDefault,
-			OverviewPath:    routeDoc.Overview.Generated,
-			OverviewColumns: routeDoc.Overview.Columns,
-		},
-		Versioning: VersioningPolicy{
-			Scheme:    routeDoc.API.Scheme,
-			Current:   routeDoc.API.Current,
-			Supported: routeDoc.API.Supported,
+			Chain: chainNames(middlewareDoc.Chain),
 		},
 		OpenAPI: OpenAPIPolicy{
 			Version:              openapiDoc.Version,
-			ServersFrom:          openapiDoc.Servers.From,
-			ServersPath:          openapiDoc.Servers.Path,
 			NamingSchema:         openapiDoc.Naming.Schema,
 			NamingResponse:       openapiDoc.Naming.Response,
 			NamingHeader:         openapiDoc.Naming.Header,
@@ -515,18 +294,6 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 	}
 	for _, raw := range responseDoc.Headers {
 		policy.Headers.Response = append(policy.Headers.Response, HeaderDef{Name: raw.Name, Source: raw.Source, CORS: raw.CORS, Description: raw.Description})
-	}
-	for _, raw := range middlewareDoc.SecurityHeaders {
-		policy.Security.SecurityHeaders = append(policy.Security.SecurityHeaders, SecurityHeaderDef{Name: raw.Name, Value: raw.Value, Environments: raw.Environments})
-	}
-	for _, raw := range middlewareDoc.Chain {
-		policy.Middleware.Chain = append(policy.Middleware.Chain, raw.Name)
-	}
-	for method, raw := range routeDoc.Methods {
-		if policy.Routing.Methods == nil {
-			policy.Routing.Methods = map[string]MethodPolicy{}
-		}
-		policy.Routing.Methods[method] = MethodPolicy{Body: raw.Body, Statuses: raw.Statuses}
 	}
 
 	// 错误码映射
@@ -826,4 +593,14 @@ func containsString(values map[string]string, want string) bool {
 		}
 	}
 	return false
+}
+
+func chainNames(items []struct {
+	Name string `yaml:"name"`
+}) []string {
+	out := make([]string, 0, len(items))
+	for _, item := range items {
+		out = append(out, item.Name)
+	}
+	return out
 }

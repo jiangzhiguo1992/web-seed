@@ -7,11 +7,15 @@ import (
 	"path/filepath"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 )
 
 // loadHTTPRouteIndex 返回当前版本与 client/version/业务路径/method → auth。
 func loadHTTPRouteIndex(root string) (string, map[string]string, error) {
-	current := loadCurrentAPIVersion(root)
+	current, _, err := openapispec.HTTPRouteVersions(root)
+	if err != nil {
+		return "", nil, err
+	}
 	path := filepath.Join(root, "contracts/capabilities/http_route.yaml")
 	doc, err := loadYAML(path)
 	if os.IsNotExist(err) {
@@ -56,17 +60,4 @@ func httpAuthRequired(doc map[string]any, version string, routes map[string]stri
 		out["/"+business+"\x00"+method] = routes[routeKey(client, pathVersion, business, method)] == "Bearer"
 	})
 	return out
-}
-
-func loadCurrentAPIVersion(root string) string {
-	doc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/route.yaml"))
-	if err != nil {
-		return ""
-	}
-	api := asMap(doc["api"])
-	current, _ := api["current"].(string)
-	if current == "" {
-		return "v1"
-	}
-	return current
 }

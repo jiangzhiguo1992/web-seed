@@ -29,10 +29,22 @@ func TestHTTPRouteCoverage(t *testing.T) {
 }
 
 func TestHTTPRouteVersion(t *testing.T) {
-	c := &Checker{httpRouteVersion: "v1", httpRouteRel: "contracts/capabilities/http_route.yaml", httpRouteVersions: map[string]map[string]bool{"admin": {"v1": true}}}
-	c.checkHTTPRouteVersion("versioning", "v2", map[string]bool{"v2": true})
-	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[http-route-version]") || !strings.Contains(got, "must equal") {
+	c := &Checker{
+		httpRouteVersion:  "v2",
+		httpRouteRel:      "contracts/capabilities/http_route.yaml",
+		httpRouteVersions: map[string]map[string]bool{"admin": {"v1": true, "v2": true}},
+	}
+	c.checkHTTPRouteVersion("route.yaml")
+	if len(c.errs) != 0 {
+		t.Fatalf("valid route version rejected: %v", c.errs)
+	}
+	c = &Checker{
+		httpRouteVersion:  "v2",
+		httpRouteRel:      "contracts/capabilities/http_route.yaml",
+		httpRouteVersions: map[string]map[string]bool{"admin": {"v1": true}},
+	}
+	c.checkHTTPRouteVersion("route.yaml")
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[http-route-version]") || !strings.Contains(got, "missing current version v2") {
 		t.Fatalf("expected http-route-version error, got %s", got)
 	}
 }
@@ -129,7 +141,6 @@ func TestHTTPRoutesParseClientVersions(t *testing.T) {
 	copyFile(t, "contracts/_meta/cap.http_route.yaml", filepath.Join(root, "contracts/_meta/cap.http_route.yaml"))
 	copyFile(t, "contracts/platform/registry.yaml", filepath.Join(root, "contracts/platform/registry.yaml"))
 	copyFile(t, "contracts/platform/security/permissions.yaml", filepath.Join(root, "contracts/platform/security/permissions.yaml"))
-	copyFile(t, "contracts/platform/protocol/http/route.yaml", filepath.Join(root, "contracts/platform/protocol/http/route.yaml"))
 	writeFile(t, filepath.Join(root, "contracts/capabilities/http_route.yaml"), `id: cap.http_route
 summary: "x"
 schema_version: 1
@@ -161,6 +172,9 @@ paths:
 	}
 	if !c.httpRouteVersions["admin"]["v1"] || !c.httpRouteVersions["admin"]["v2"] || !c.httpRouteVersions["web"]["v1"] {
 		t.Fatalf("route versions = %v", c.httpRouteVersions)
+	}
+	if c.httpRouteVersion != "v1" {
+		t.Fatalf("current version must be the highest shared version, got %q", c.httpRouteVersion)
 	}
 	if policy, ok := c.routePolicyAt("admin", "v2", "account", "get"); !ok || policy.Auth != "Bearer" {
 		t.Fatalf("admin v2 policy = %+v, ok=%v", policy, ok)
@@ -212,8 +226,45 @@ func TestHTTPRouteVersionRequiresCurrentPerClient(t *testing.T) {
 			"web":   {"v2": true},
 		},
 	}
-	c.checkHTTPRouteVersion("versioning", "v1", map[string]bool{"v1": true, "v2": true})
+	c.checkHTTPRouteVersion("route.yaml")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "client web is missing current version v1") {
 		t.Fatalf("per-client current version not checked: %v", c.errs)
+	}
+}
+
+func TestHTTPRouteAuthHeaderBidirectional(t *testing.T) {
+	c := &Checker{httpRoutes: map[string]httpRoutePolicy{
+		routeEntryKey("admin", "v1", "secure", "get"): {Auth: "Bearer"},
+		routeEntryKey("admin", "v1", "open", "post"):  {Auth: "None"},
+	}}
+	doc := map[string]any{"paths": map[string]any{"admin": map[string]any{"v1": map[string]any{
+		"secure": map[string]any{"get": map[string]any{"request": map[string]any{"headers": []any{}}}},
+		"open": map[string]any{"post": map[string]any{"request": map[string]any{"headers": []any{
+			map[string]any{"name": "Authorization"},
+		}}}},
+	}}}}
+	c.checkHTTPRouteAuthHeaders("x.yaml", doc)
+	got := strings.Join(c.errs, "\n")
+	mustContainRule(t, c.errs, "http-route-auth-header")
+	if !strings.Contains(got, "auth=Bearer requires Authorization") {
+		t.Fatalf("missing Bearer Authorization not reported: %v", c.errs)
+	}
+	if !strings.Contains(got, "auth=None must not declare Authorization") {
+		t.Fatalf("unexpected Authorization not reported: %v", c.errs)
+	}
+
+	c = &Checker{httpRoutes: map[string]httpRoutePolicy{
+		routeEntryKey("admin", "v1", "secure", "get"): {Auth: "Bearer"},
+		routeEntryKey("admin", "v1", "open", "post"):  {Auth: "None"},
+	}}
+	valid := map[string]any{"paths": map[string]any{"admin": map[string]any{"v1": map[string]any{
+		"secure": map[string]any{"get": map[string]any{"request": map[string]any{"headers": []any{
+			map[string]any{"name": "authorization"},
+		}}}},
+		"open": map[string]any{"post": map[string]any{"request": map[string]any{"headers": []any{}}}},
+	}}}}
+	c.checkHTTPRouteAuthHeaders("x.yaml", valid)
+	if len(c.errs) != 0 {
+		t.Fatalf("valid Authorization correspondence rejected: %v", c.errs)
 	}
 }

@@ -14,7 +14,7 @@
 ```text
 platform/
 ├── protocol/
-│   └── http/                  # wire / errors / headers / middleware / security / routing / versioning / openapi
+│   └── http/                  # request / response / middleware / openapi
 ├── inits.yaml                  # 系统启动编排：后端初始化方法 + 前端 client 方法 map
 ├── registry.yaml               # 终端与模块注册表：clients + modules
 ├── runtime/
@@ -38,8 +38,7 @@ platform/
 |---|---|---|
 | `protocol/http/request.yaml` | 请求头、传输层头与 header_values；cap 请求头必须在此注册，Accept 取自 accepts，request/response Content-Type 取自 content-types | tested |
 | `protocol/http/response.yaml` | 状态映射、错误码、响应头与码表；cap 响应头必须在此注册 | generated+tested |
-| `protocol/http/middleware.yaml` | 中间件链、认证注入、限流、预算与传输层安全（HTTPS/CORS/安全头/CSRF/XSS） | tested |
-| `protocol/http/route.yaml` | 路径/方法约定、访问覆盖、API 版本、兼容与弃用 | generated+tested |
+| `protocol/http/middleware.yaml` | 中间件链与每个中间件的执行语义（认证、限流、预算、HTTPS/CORS/安全头/CSRF/XSS，软约束） | tested |
 | `protocol/http/openapi.yaml` | OpenAPI 3.1 文档与平台组件 | generated+tested |
 | `inits.yaml` | 系统启动编排：backend 初始化方法、frontend client 方法 map | generated+tested（`inits-structure` / `inits-refs` / `inits-client`） |
 | `registry.yaml` | 终端与模块注册表：clients + modules；`owner_module` / `owner_client` 唯一来源；status 为 8 段生命周期 | tested（`client-module-binding` / `client-binding` / `client-inventory` / `module-inventory` / `owner-client` / `schema.ref`） |
@@ -145,5 +144,5 @@ platform/
 
 - `generated`：`platform.errors`（gen-errors → Go catalog / Web map / errors.md）、`platform.http.openapi`（gen-openapi）。
 - `generated+tested`：`platform.i18n`（`make gen-i18n-usage` + 契约测试）。
-- `tested`：`platform.environments`、`platform.http.route`、`platform.quality`、`platform.observability.log_fields`、`platform.observability.metrics`、`platform.architecture.go_arch`、`platform.security.access`、`platform.security.roles`、`platform.security.auth_policy`、`platform.security.permissions`、`platform.registry`、`platform.architecture.components`、`platform.architecture.placement`、`platform.config.env`、`platform.security.audit`、`platform.security.session`、`platform.observability.tracing`、`platform.observability.slo`、`platform.runtime.backup`、`platform.runtime.secrets`、`feature.routes`。
+- `tested`：`platform.environments`、`platform.quality`、`platform.observability.log_fields`、`platform.observability.metrics`、`platform.architecture.go_arch`、`platform.security.access`、`platform.security.roles`、`platform.security.auth_policy`、`platform.security.permissions`、`platform.registry`、`platform.architecture.components`、`platform.architecture.placement`、`platform.config.env`、`platform.security.audit`、`platform.security.session`、`platform.observability.tracing`、`platform.observability.slo`、`platform.runtime.backup`、`platform.runtime.secrets`、`feature.routes`。
 - `review-only`：当前无。`_meta/_styles.yaml` 是元层词汇，不登记 `index.yaml`；由 `contract-check` 与 `make gen-styles-check` 校验。

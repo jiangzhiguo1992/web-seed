@@ -1,86 +1,27 @@
-# HTTP 请求管线与传输层安全：中间件、认证注入、限流、超时、体积、HTTPS、CORS、安全头、CSRF 与 XSS。
+# HTTP 请求管线：中间件顺序与逐项执行语义；认证、限流、超时、HTTPS、CORS、安全头、CSRF/XSS 均为链上软约束。
 
 id: platform.http.middleware
-summary: "HTTP 请求管线与传输层安全：中间件、认证注入、限流、超时、体积、HTTPS、CORS、安全头、CSRF/XSS"
+summary: "HTTP 请求管线：中间件顺序与认证/限流/超时/HTTPS/CORS/安全头/CSRF/XSS 执行语义"
 schema_version: 1
 stability: draft
 do_not:
   - "认证只负责验签与注入 account_id/access_token；权限由 authorization 读取 cap.http_route"
-  - "限流机制只在本文件定义；access 只写 per-service 的 requests/window_seconds"
+  - "限流机制只在本文件描述；access 只写 per-service 的 requests/window_seconds"
   - "证书与私钥不进仓库；证书由平台/边缘注入"
   - "API 不产生 3xx 重定向；HTTPS 跳转只在边缘层"
   - "直接暴露公网时必须移除 RealIP；只在可信代理后启用"
 
 chain:
-  - { name: request_id, description: "服务端生成 request id，写入 context 与日志" }
-  - { name: problem_writer, description: "统一错误信封与 Retry-After 写入" }
-  - { name: real_ip, description: "仅在可信边缘代理之后解析来源 IP" }
-  - { name: access_log, description: "结构化访问日志" }
-  - { name: recoverer, description: "panic → COMMON_INTERNAL" }
-  - { name: security_headers, description: "读取 security_headers" }
-  - { name: cors, description: "读取 cors" }
-  - { name: body_limit, description: "读取 limits.max_body_bytes" }
-  - { name: timeout, description: "读取 timeouts.handler" }
-  - { name: authentication, description: "Bearer JWT 验签并注入 auth.injected_params" }
-  - { name: authorization, description: "读取 cap.http_route 的 permissions，deny by default" }
-  - { name: rate_limit, description: "读取 rate_limit 与 access 的 per-service 覆盖" }
-  - { name: request_validation, description: "OpenAPI strict-server + request validator" }
-
-auth:
-  scheme: Bearer
-  header: Authorization
-  security_scheme: Bearer
-  injected_params: [ account_id, access_token ]
-
-authorization:
-  binding_source: cap.http_route
-  deny_by_default: true
-
-rate_limit:
-  algorithm: sliding_window
-  key_by: [ ip, account ]
-  fail_open: false
-  headers: [ Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset ]
-  error: platform.errors.base.COMMON_RATE_LIMITED
-
-timeouts:
-  server_read_header: 5s
-  server_read: 15s
-  server_write: 30s
-  server_idle: 60s
-  handler: 10s
-  external_call: 3s
-
-limits:
-  max_body_bytes: 1048576
-  max_upload_bytes: 10485760
-  max_header_bytes: 16384
-
-https:
-  termination: edge
-  required_environments: [ staging, prod ]
-  tls_min_version: "1.2"
-  plaintext: forbidden
-  api_redirect: forbidden
-
-cors:
-  allowed_origins_source: platform.environments
-  allow_credentials: false
-  max_age_seconds: 600
-  allowed_methods: [ GET, POST, PUT, PATCH, DELETE, OPTIONS ]
-  allowed_headers: [ Authorization, Content-Type, Accept ]
-  exposed_headers: [ Deprecation, Sunset, Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset ]
-
-security_headers:
-  - { name: "X-Content-Type-Options", value: "nosniff", environments: [ dev, test, staging, prod ] }
-  - { name: "Referrer-Policy", value: "no-referrer", environments: [ dev, test, staging, prod ] }
-  - { name: "Content-Security-Policy", value: "default-src 'self'; frame-ancestors 'none'; object-src 'none'", environments: [ dev, test, staging, prod ] }
-  - { name: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains", environments: [ staging, prod ] }
-
-csrf:
-  mode: not_applicable
-  reason: "认证只使用 Authorization Bearer；不使用 Cookie，CSRF 不适用"
-
-xss:
-  response_media_types: [ application/json, text/plain, application/octet-stream ]
-  html: forbidden
+  - { name: request_id, description: "服务端生成 request id，写入 context 与结构化日志；响应头 X-Request-Id 由平台回显，客户端不得传入" }
+  - { name: problem_writer, description: "统一错误信封：code 为整数业务码、msg 为 i18n 文案、data 为 null；429/503 写入 Retry-After；错误体不携带堆栈或内部错误 ID" }
+  - { name: real_ip, description: "仅在可信边缘代理之后解析来源 IP；直连公网时移除 RealIP 信任。TLS 在边缘终止（最低 1.2），staging/prod 强制 HTTPS，明文 API 与 API 3xx 重定向禁止" }
+  - { name: access_log, description: "结构化访问日志：request_id/method/path/status/duration_ms/app/module/error_code；Authorization、请求体与响应体不得入日志" }
+  - { name: recoverer, description: "panic 恢复为 COMMON_INTERNAL，堆栈只写服务端日志，响应不暴露 panic 内容" }
+  - { name: security_headers, description: "注入安全响应头：X-Content-Type-Options nosniff、Referrer-Policy no-referrer、Content-Security-Policy default-src 'self'; frame-ancestors 'none'; object-src 'none' 覆盖全部环境；Strict-Transport-Security max-age=31536000; includeSubDomains 覆盖 staging/prod。XSS 防线：响应媒体类型只允许 application/json、text/plain、application/octet-stream，禁止 text/html" }
+  - { name: cors, description: "允许来源取自 platform.environments；allow_credentials=false；预检缓存 600s；允许方法为 GET/POST/PUT/PATCH/DELETE/OPTIONS；允许请求头 Authorization/Content-Type/Accept；暴露响应头 Deprecation/Sunset/Retry-After/X-RateLimit-Limit/X-RateLimit-Remaining/X-RateLimit-Reset" }
+  - { name: body_limit, description: "请求体上限 1 MiB，上传上限 10 MiB，请求头上限 16 KiB；请求体超限返回 413 COMMON_PAYLOAD_TOO_LARGE，请求头超限由服务器直接拒绝" }
+  - { name: timeout, description: "HTTP 服务读取请求头 5s、读取请求 15s、写响应 30s、空闲连接 60s；单请求处理 10s；外部调用 3s，且不得超过 handler 预算" }
+  - { name: authentication, description: "Bearer JWT：从 Authorization 请求头验签，注入 account_id 与 access_token；OpenAPI securityScheme 名为 Bearer。只负责认证，不判断权限。认证仅使用 Authorization Bearer，不使用 Cookie，CSRF 不适用" }
+  - { name: authorization, description: "读取 cap.http_route 的 permissions 并默认拒绝；auth=None 的公开路径跳过鉴权；认证方式与权限只在 cap.http_route 声明" }
+  - { name: rate_limit, description: "滑动窗口限流，按 ip 与 account 计数，存储故障时失败关闭；超限返回 429 platform.errors.base.COMMON_RATE_LIMITED；响应头 Retry-After/X-RateLimit-Limit/X-RateLimit-Remaining/X-RateLimit-Reset；per-service requests/window_seconds 覆盖在 platform.security.access" }
+  - { name: request_validation, description: "OpenAPI strict-server 解码 + request validator 校验：path/query/header/body 按生成 schema 验证，失败返回 400/422；未知字段按 schema 的 additionalProperties 拒绝" }

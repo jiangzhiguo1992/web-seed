@@ -269,34 +269,6 @@ gates:
 	}
 }
 
-func TestVersioningRefs(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/project.yaml", `apps:
-  admin: { kind: api, client: admin, timeout_ms: 5000, includes: [] }
-`)
-	writeCapFile(t, root, "contracts/platform/protocol/http/headers.yaml", `response: [ { name: Deprecation, source: server, cors: true, description: "x" } ]
-`)
-	writeCapFile(t, root, "Makefile", "present:\n\ttrue\n")
-	writeCapFile(t, root, "contracts/platform/protocol/http/route.yaml", `schema_version: 1
-id: platform.http.route
-summary: "x"
-stability: draft
-do_not: []
-api: { scheme: url_major, current: v9, supported: [ v1 ] }
-compatibility: {}
-deprecation: { headers: [ { name: Sunset, format: HTTP-date, example: "Wed, 11 Mar 2027 00:00:00 GMT" } ] }
-detection: { command: "make missing" }
-`)
-	c := &Checker{root: root}
-	c.checkVersioning()
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"api.current v9", "target missing", "header Sunset", "[versioning-refs]"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in:\n%s", want, got)
-		}
-	}
-}
-
 func TestObservabilityRefs(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/observability/log_fields.yaml", `fields:

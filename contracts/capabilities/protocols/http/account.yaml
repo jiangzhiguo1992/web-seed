@@ -29,6 +29,7 @@ paths:
           service: cap.services.account.services.list
           request:
             headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             query:
               - { name: status, required: false, type: data.enums.account.enums.account_status, description: "账号状态过滤", to: params.status }
@@ -49,6 +50,7 @@ paths:
           service: cap.services.account.services.create
           request:
             headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             body: { kind: json, type: cap.services.account.schemas.CreateAccountInput, to: params.input }
@@ -75,6 +77,7 @@ paths:
           service: cap.services.account.services.get
           request:
             headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
               - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
@@ -95,6 +98,7 @@ paths:
           service: cap.services.account.services.update
           request:
             headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             path:
@@ -121,6 +125,7 @@ paths:
           service: cap.services.account.services.delete
           request:
             headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
               - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
@@ -141,6 +146,7 @@ paths:
           service: cap.services.account.services.activate
           request:
             headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
               - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
@@ -165,6 +171,7 @@ paths:
           service: cap.services.account.services.suspend
           request:
             headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             path:
