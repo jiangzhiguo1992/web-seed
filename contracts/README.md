@@ -442,7 +442,7 @@ table:
 | `errors.md` | `platform/errors/*.yaml` | ✅ `make gen-errors` |
 | `permissions.md` | `platform/security/permissions.yaml` | ⬜ P2 |
 | `data.md` | `data/tables/*.yaml` | ⬜ P2 |
-| `lineage.md` | 按需生成的 graph | ⬜ P2 |
+| `lineage.md` | `make gen-graph`（当前含 `platform.configs` 参数消费关系） | ✅ |
 
 AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 
@@ -482,7 +482,7 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 
 | 生成器 | 输出 | 状态 |
 |---|---|---|
-| graph | `used_by` 写回；rules/states/queues 锚点 | ✅ 写回 / ⬜ lineage |
+| graph | `used_by` 写回；rules/states/queues 锚点；`lineage.md`（当前含 `platform.configs` 消费关系） | ✅ 写回 / ⬜ 全量 lineage |
 | errors | `platform/errors/*.yaml` → 错误码文档 | ✅ |
 | db | DDL / migrations / sqlc 输入 | ✅ `schema.sql` + `0001_baseline.sql`；增量 diff ⬜ P5 |
 | openapi | 合并 spec 并展开 service schemas | ✅ |

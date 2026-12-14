@@ -8,15 +8,15 @@ import (
 func sloConfigs(fastBurn string) string {
 	return `backend:
   operations.slo.http_availability:
-    - { name: objective, kind: number, default: 99.9, min: 0, max: 100, description: "x", used_by: [ platform.observability.slo ], sensitive: false, persist: committed, status: planned }
-    - { name: window, kind: duration, default: 30d, description: "x", used_by: [ platform.observability.slo ], sensitive: false, persist: committed, status: planned }
+    - { name: objective, kind: number, default: 99.9, min: 0, max: 100, description: "x", used_by: [ platform.observability.slo ] , persist: public }
+    - { name: window, kind: duration, default: 30d, description: "x", used_by: [ platform.observability.slo ] , persist: public }
   operations.slo.http_latency:
-    - { name: objective, kind: number, default: 99.0, min: 0, max: 100, description: "x", used_by: [ platform.observability.slo ], sensitive: false, persist: committed, status: planned }
-    - { name: window, kind: duration, default: 30d, description: "x", used_by: [ platform.observability.slo ], sensitive: false, persist: committed, status: planned }
-    - { name: threshold, kind: duration, default: 500ms, description: "x", used_by: [ platform.observability.slo ], sensitive: false, persist: committed, status: planned }
+    - { name: objective, kind: number, default: 99.0, min: 0, max: 100, description: "x", used_by: [ platform.observability.slo ] , persist: public }
+    - { name: window, kind: duration, default: 30d, description: "x", used_by: [ platform.observability.slo ] , persist: public }
+    - { name: threshold, kind: duration, default: 500ms, description: "x", used_by: [ platform.observability.slo ] , persist: public }
   operations.slo.error_budget:
-    - { name: fast_burn, kind: number, default: ` + fastBurn + `, min: 1, description: "x", used_by: [ platform.observability.slo ], sensitive: false, persist: committed, status: planned }
-    - { name: slow_burn, kind: number, default: 6, min: 1, description: "x", used_by: [ platform.observability.slo ], sensitive: false, persist: committed, status: planned }
+    - { name: fast_burn, kind: number, default: ` + fastBurn + `, min: 1, description: "x", used_by: [ platform.observability.slo ] , persist: public }
+    - { name: slow_burn, kind: number, default: 6, min: 1, description: "x", used_by: [ platform.observability.slo ] , persist: public }
 `
 }
 

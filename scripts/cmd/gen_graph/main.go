@@ -1,4 +1,5 @@
-// gengraph 计算并写回 table/entity 的 used_by，以及 HTTP 码表的模块键与区间。
+// gengraph 计算并写回 table/entity 的 used_by，以及 HTTP 码表的模块键与区间，
+// 并生成 platform.configs 参数消费血缘 docs/contracts/generated/lineage.md。
 //
 // 用法（在 scripts/cmd 下）：
 //
@@ -53,6 +54,13 @@ func main() {
 		if len(drift) > 0 {
 			reportDrift(drift)
 		}
+		lineageDrift, err := snap.CheckConfigLineage(abs)
+		if err != nil {
+			fail(err)
+		}
+		if len(lineageDrift) > 0 {
+			reportDrift(lineageDrift)
+		}
 		fmt.Println("used_by: OK")
 		return
 	}
@@ -69,6 +77,13 @@ func main() {
 		changed = append(changed, "contracts/platform/protocol/http/response.yaml")
 	}
 	changed = append(changed, written...)
+	lineageChanged, err := snap.WriteConfigLineage(abs)
+	if err != nil {
+		fail(err)
+	}
+	if lineageChanged {
+		changed = append(changed, graph.ConfigLineageFile)
+	}
 	if err := snap.AddEnums(abs); err != nil {
 		fail(err)
 	}

@@ -1,4 +1,5 @@
 # 角色与权限映射。生成常量；seed 由可选 rbac 模块提供。
+# 继承深度上限在 platform.configs.backend.security.roles.max_inheritance_depth 声明。
 
 id: platform.security.roles
 summary: "角色与权限映射"
@@ -6,6 +7,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "角色只增不改；删除必须走弃用流程"
+  - "最大继承深度只在 platform.configs.backend.security.roles.max_inheritance_depth 声明；本文件不重复写值"
 
 roles:
   - id: admin
@@ -37,7 +39,6 @@ roles:
       - platform.security.permissions.permissions.audit_read
 
 constraints:
-  max_inheritance_depth: 2
   cycle_forbidden: true
   unknown_permission_forbidden: true
 

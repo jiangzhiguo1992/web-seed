@@ -1,9 +1,10 @@
 // platform_configs.go 校验 platform.configs：参数唯一性、used_by 单向引用、
-// 敏感参数与密钥清单对齐、值域、跨参数关系与环境消费。
+// 敏感等级与密钥清单对齐、值域、跨参数关系与环境枚举。
 package check
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -13,22 +14,20 @@ import (
 )
 
 type configParam struct {
-	Domain    string
-	Group     string
-	Name      string
-	Path      string
-	ID        string
-	Kind      string
-	Env       string
-	Status    string
-	Sensitive bool
-	Persist   string
-	AppliesTo []string
-	Default   any
-	Values    []any
-	Min       *float64
-	Max       *float64
-	Pattern   string
+	Domain  string
+	Group   string
+	Name    string
+	Path    string
+	ID      string
+	Kind    string
+	Env     string
+	Persist string
+	UsedBy  []string
+	Default any
+	Values  []any
+	Min     *float64
+	Max     *float64
+	Pattern string
 }
 
 var configDurationRe = regexp.MustCompile(`^[1-9][0-9]*(ns|us|µs|ms|s|m|h|d)$`)
@@ -63,14 +62,12 @@ func newConfigParam(domain, group string, m map[string]any) configParam {
 	p.Name, _ = m["name"].(string)
 	p.Kind, _ = m["kind"].(string)
 	p.Env, _ = m["env"].(string)
-	p.Status, _ = m["status"].(string)
 	p.Persist, _ = m["persist"].(string)
-	p.Sensitive, _ = m["sensitive"].(bool)
 	p.Default = m["default"]
 	p.Pattern, _ = m["pattern"].(string)
 	for _, raw := range asList(m["used_by"]) {
 		if ref, _ := raw.(string); ref != "" {
-			p.AppliesTo = append(p.AppliesTo, ref)
+			p.UsedBy = append(p.UsedBy, ref)
 		}
 	}
 	p.Values = asList(m["values"])
@@ -133,9 +130,9 @@ func (c *Checker) configParamByPath(path string) (configParam, bool) {
 	return p, ok
 }
 
-// secretEnvStatuses 返回 platform.runtime.secrets 的 env → status。
-func (c *Checker) secretEnvStatuses() map[string]string {
-	out := map[string]string{}
+// secretEnvs 返回 platform.runtime.secrets 已登记的 env 集合。
+func (c *Checker) secretEnvs() map[string]bool {
+	out := map[string]bool{}
 	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/runtime/secrets.yaml"))
 	if err != nil {
 		return out
@@ -144,7 +141,7 @@ func (c *Checker) secretEnvStatuses() map[string]string {
 		item, _ := asMap(raw)
 		env, _ := item["env"].(string)
 		if env != "" {
-			out[env], _ = item["status"].(string)
+			out[env] = true
 		}
 	}
 	return out
@@ -152,7 +149,7 @@ func (c *Checker) secretEnvStatuses() map[string]string {
 
 func (c *Checker) checkPlatformConfigs(rel string, doc map[string]any) {
 	ids := c.contractIDs()
-	secrets := c.secretEnvStatuses()
+	secrets := c.secretEnvs()
 	params := map[string]configParam{}
 	seenPath := map[string]bool{}
 	seenEnv := map[string]bool{}
@@ -176,7 +173,7 @@ func (c *Checker) checkPlatformConfigs(rel string, doc map[string]any) {
 		}
 
 		if len(ids) > 0 {
-			for _, ref := range p.AppliesTo {
+			for _, ref := range p.UsedBy {
 				if !ids[ref] {
 					c.rulef("config-used-by", "%s: used_by %s is not a registered contract", paramRel, ref)
 				}
@@ -188,8 +185,52 @@ func (c *Checker) checkPlatformConfigs(rel string, doc map[string]any) {
 	})
 
 	c.checkConfigCross(rel, params)
-	c.checkConfigEnvConsumers(rel, doc)
 	c.checkConfigEnvEnums(rel, params)
+	c.checkConfigRefs(params)
+}
+
+var configPathRefRe = regexp.MustCompile(`platform\.configs\.(?:backend|frontend)(?:\.[a-z0-9_]+)+`)
+
+// checkConfigRefs 校验契约文本中出现的 platform.configs.* 路径命中已声明参数或分组前缀。
+func (c *Checker) checkConfigRefs(params map[string]configParam) {
+	if len(params) == 0 {
+		return
+	}
+	contractsRoot := filepath.Join(c.root, "contracts")
+	_ = filepath.WalkDir(contractsRoot, func(path string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil || d.IsDir() {
+			return nil
+		}
+		relPath, err := filepath.Rel(c.root, path)
+		if err != nil {
+			return nil
+		}
+		relPath = filepath.ToSlash(relPath)
+		if !strings.HasSuffix(relPath, ".yaml") || strings.HasPrefix(relPath, "contracts/_meta/") || relPath == "contracts/platform/configs.yaml" {
+			return nil
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return nil
+		}
+		for _, ref := range configPathRefRe.FindAllString(string(b), -1) {
+			paramPath := strings.TrimPrefix(strings.TrimSuffix(ref, "."), "platform.configs.")
+			if _, ok := params[paramPath]; ok {
+				continue
+			}
+			known := false
+			for p := range params {
+				if strings.HasPrefix(p, paramPath+".") {
+					known = true
+					break
+				}
+			}
+			if !known {
+				c.rulef("config-refs", "%s: references unknown config param %s", relPath, ref)
+			}
+		}
+		return nil
+	})
 }
 
 func (c *Checker) checkConfigParamValue(where string, p configParam) {
@@ -302,25 +343,24 @@ func (c *Checker) checkConfigParamValue(where string, p configParam) {
 	}
 }
 
-func (c *Checker) checkConfigParamSecret(where string, p configParam, secrets map[string]string) {
-	if !p.Sensitive {
-		if p.Persist != "committed" {
-			c.rulef("config-secret", "%s: non-sensitive param must use persist committed, got %q", where, p.Persist)
-		}
+func (c *Checker) checkConfigParamSecret(where string, p configParam, secrets map[string]bool) {
+	switch p.Persist {
+	case "public":
+		return
+	case "sensitive", "encrypted":
+	default:
+		c.rulef("config-secret", "%s: unknown persist %q", where, p.Persist)
 		return
 	}
 	if p.Env == "" {
-		c.rulef("config-secret", "%s: sensitive param must declare env", where)
+		c.rulef("config-secret", "%s: %s param must declare env", where, p.Persist)
 	}
 	if p.Default != nil {
-		c.rulef("config-secret", "%s: sensitive param must not declare default", where)
-	}
-	if p.Persist == "committed" || p.Persist == "" {
-		c.rulef("config-secret", "%s: sensitive param must use persist gitignored or encrypted", where)
+		c.rulef("config-secret", "%s: %s param must not declare default", where, p.Persist)
 	}
 	if p.Env != "" {
 		if _, ok := secrets[p.Env]; !ok {
-			c.rulef("config-secret", "%s: sensitive env %s is not registered in platform.runtime.secrets", where, p.Env)
+			c.rulef("config-secret", "%s: persist %s env %s is not registered in platform.runtime.secrets", where, p.Persist, p.Env)
 		}
 	}
 }
@@ -344,47 +384,13 @@ func (c *Checker) checkConfigCross(rel string, params map[string]configParam) {
 	requireOrder("backend.security.session.idle_timeout", "backend.security.session.absolute_timeout")
 }
 
-func (c *Checker) checkConfigEnvConsumers(rel string, doc map[string]any) {
-	if !c.appTreeExists() {
-		return
-	}
-	b, err := os.ReadFile(filepath.Join(c.root, "apps/api/internal/platform/config/config.go"))
-	if err != nil {
-		return
-	}
-	read := map[string]bool{}
-	re := regexp.MustCompile(`(?:getenv|os\.Getenv)\("([A-Z][A-Z0-9_]*)"`)
-	for _, match := range re.FindAllStringSubmatch(string(b), -1) {
-		read[match[1]] = true
-	}
-	eachConfigParam(doc, func(p configParam) {
-		if p.Domain != "backend" || p.Env == "" {
-			return
-		}
-		switch p.Status {
-		case "active":
-			if !read[p.Env] {
-				c.rulef("config-env-consumers", "%s: active env %s is not read by config.go", rel, p.Env)
-			}
-		case "planned":
-			if read[p.Env] {
-				c.rulef("config-env-consumers", "%s: planned env %s is already read by config.go", rel, p.Env)
-			}
-		}
-	})
-}
-
 func (c *Checker) checkConfigEnvEnums(rel string, params map[string]configParam) {
 	appEnv, appOK := params["backend.runtime.app_env"]
 	if !appOK {
 		c.rulef("config-env-enums", "%s: backend.runtime.app_env is required", rel)
-	} else if appEnv.Status != "active" {
-		c.rulef("config-env-enums", "%s: backend.runtime.app_env must be active", rel)
 	}
 	if _, ok := params["backend.runtime.http_addr"]; !ok {
 		c.rulef("config-env-enums", "%s: backend.runtime.http_addr is required", rel)
-	} else if params["backend.runtime.http_addr"].Status != "active" {
-		c.rulef("config-env-enums", "%s: backend.runtime.http_addr must be active", rel)
 	}
 	logLevel, logOK := params["backend.runtime.log_level"]
 	if !logOK {

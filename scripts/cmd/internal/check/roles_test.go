@@ -10,6 +10,10 @@ import (
 
 func TestRoles(t *testing.T) {
 	root := t.TempDir()
+	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
+  security.roles:
+    - { name: max_inheritance_depth, description: "x", kind: integer, default: 1, min: 0, persist: public, used_by: [ platform.security.roles ] }
+`)
 	writeCapFile(t, root, "contracts/platform/security/permissions.yaml", `id: platform.security.permissions
 summary: "x"
 schema_version: 1
@@ -29,7 +33,7 @@ roles:
   - { id: admin, name: "x", description: "x", inherits: [], permissions: ["*"] }
   - { id: a, name: "x", description: "x", inherits: [platform.security.roles.roles.b], permissions: [platform.security.permissions.permissions.missing] }
   - { id: b, name: "x", description: "x", inherits: [platform.security.roles.roles.a], permissions: ["*"] }
-constraints: { max_inheritance_depth: 1, cycle_forbidden: true, unknown_permission_forbidden: true }
+constraints: { cycle_forbidden: true, unknown_permission_forbidden: true }
 default_role: platform.security.roles.roles.missing
 `)
 	c := &Checker{root: root}
@@ -39,6 +43,48 @@ default_role: platform.security.roles.roles.missing
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
+	}
+}
+
+func TestRolesRequiresMaxDepthConfig(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "contracts/platform/security/permissions.yaml", `id: platform.security.permissions
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+permissions: []
+boundaries:
+  wildcard:
+    allowed_for: [platform.security.roles.roles.admin]
+`)
+	writeCapFile(t, root, "contracts/platform/security/roles.yaml", `id: platform.security.roles
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+roles:
+  - { id: admin, name: "x", description: "x", inherits: [], permissions: ["*"] }
+  - { id: viewer, name: "x", description: "x", inherits: [], permissions: [platform.security.permissions.permissions.read] }
+  - { id: op, name: "x", description: "x", inherits: [platform.security.roles.roles.viewer], permissions: [platform.security.permissions.permissions.read] }
+  - { id: lead, name: "x", description: "x", inherits: [platform.security.roles.roles.op], permissions: [platform.security.permissions.permissions.read] }
+constraints: { cycle_forbidden: true, unknown_permission_forbidden: true }
+default_role: platform.security.roles.roles.viewer
+`)
+	c := &Checker{root: root}
+	c.checkRoles()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "backend.security.roles.max_inheritance_depth is required") {
+		t.Fatalf("missing config param not reported: %v", c.errs)
+	}
+
+	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
+  security.roles:
+    - { name: max_inheritance_depth, description: "x", kind: integer, default: 1, min: 0, persist: public, used_by: [ platform.security.roles ] }
+`)
+	c = &Checker{root: root}
+	c.checkRoles()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "inheritance depth 2 exceeds 1") {
+		t.Fatalf("depth limit from configs not enforced: %v", c.errs)
 	}
 }
 

@@ -210,8 +210,8 @@ func (c *Checker) checkAuthSecretEnv(rel string, doc map[string]any) {
 		c.rulef("auth-policy-storage", "%s: verification.code.secret_env %s is not declared in platform.configs", rel, name)
 		return
 	}
-	if !found.Sensitive {
-		c.rulef("auth-policy-storage", "%s: verification.code.secret_env %s must be sensitive: true", rel, name)
+	if found.Persist != "sensitive" && found.Persist != "encrypted" {
+		c.rulef("auth-policy-storage", "%s: verification.code.secret_env %s must use persist sensitive or encrypted", rel, name)
 	}
 }
 

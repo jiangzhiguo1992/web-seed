@@ -2207,8 +2207,8 @@ func TestAccessRateLimit(t *testing.T) {
 	rel := "contracts/platform/security/access.yaml"
 	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
   security.rate_limit.list:
-    - { name: requests, kind: integer, default: 60, description: "x", applies_to: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
-    - { name: window_seconds, kind: integer, default: 60, description: "x", applies_to: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
+    - { name: requests, kind: integer, default: 60, description: "x", used_by: [ platform.security.access ] , persist: public }
+    - { name: window_seconds, kind: integer, default: 60, description: "x", used_by: [ platform.security.access ] , persist: public }
 `)
 	writeCapFile(t, root, rel, `id: platform.security.access
 summary: "x"

@@ -9,10 +9,10 @@ import (
 func backupConfigs(rpo int) string {
 	return `backend:
   operations.backup.postgres:
-    - { name: schedule, kind: string, default: "0 2 * * *", description: "x", used_by: [ platform.runtime.backup ], sensitive: false, persist: committed, status: planned }
-    - { name: retention_days, kind: integer, default: 30, min: 1, description: "x", used_by: [ platform.runtime.backup ], sensitive: false, persist: committed, status: planned }
-    - { name: rpo_minutes, kind: integer, default: ` + strconv.Itoa(rpo) + `, min: 1, description: "x", used_by: [ platform.runtime.backup ], sensitive: false, persist: committed, status: planned }
-    - { name: rto_minutes, kind: integer, default: 240, min: 1, description: "x", used_by: [ platform.runtime.backup ], sensitive: false, persist: committed, status: planned }
+    - { name: schedule, kind: string, default: "0 2 * * *", description: "x", used_by: [ platform.runtime.backup ] , persist: public }
+    - { name: retention_days, kind: integer, default: 30, min: 1, description: "x", used_by: [ platform.runtime.backup ] , persist: public }
+    - { name: rpo_minutes, kind: integer, default: ` + strconv.Itoa(rpo) + `, min: 1, description: "x", used_by: [ platform.runtime.backup ] , persist: public }
+    - { name: rto_minutes, kind: integer, default: 240, min: 1, description: "x", used_by: [ platform.runtime.backup ] , persist: public }
 `
 }
 

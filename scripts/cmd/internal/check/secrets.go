@@ -23,18 +23,12 @@ func (c *Checker) checkSecrets() {
 		secret, _ := asMap(rawSecret)
 		name, _ := secret["name"].(string)
 		env, _ := secret["env"].(string)
-		status, _ := secret["status"].(string)
 		if env != "" && len(envParams) > 0 {
 			p, ok := envParams[env]
 			if !ok {
 				c.rulef("secrets-refs", "%s: secrets[%d] env %s is not declared in platform.configs", rel, i, env)
-			} else {
-				if !p.Sensitive {
-					c.rulef("secrets-refs", "%s: secrets[%d] env %s must set sensitive: true in platform.configs", rel, i, env)
-				}
-				if p.Status != "" && status != "" && p.Status != status {
-					c.rulef("secrets-refs", "%s: secrets[%d] status %s must match platform.configs status %s for %s", rel, i, status, p.Status, env)
-				}
+			} else if p.Persist != "sensitive" && p.Persist != "encrypted" {
+				c.rulef("secrets-refs", "%s: secrets[%d] env %s must use persist sensitive or encrypted in platform.configs", rel, i, env)
 			}
 		}
 		if n, ok := toInt(secret["rotation_days"]); !ok || n < 1 {

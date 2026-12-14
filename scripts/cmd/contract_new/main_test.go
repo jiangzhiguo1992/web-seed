@@ -241,6 +241,9 @@ func TestScaffoldPassesStructureCheck(t *testing.T) {
 		{"cap.protocols.http", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderHTTP(s, "scaffold_note", "account", "备注HTTP", "cap.services.account.services.get", "scaffold_note", "get")
 		}},
+		{"platform.configs", "configs.yaml", func(s *contractspec.Schema) ([]byte, error) {
+			return contractspec.RenderConfigs(s, "平台配置参数")
+		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.typ, func(t *testing.T) {

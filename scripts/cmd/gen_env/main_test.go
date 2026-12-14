@@ -15,10 +15,10 @@ func TestGenerateEnvExample(t *testing.T) {
 	}
 	body := `backend:
   runtime:
-    - { name: app_env, env: APP_ENV, kind: string, default: dev, description: "运行环境", used_by: [ platform.environments ], sensitive: false, persist: committed, status: active }
-    - { name: jwt_secret, env: JWT_SECRET, kind: string, description: "签名密钥", used_by: [ platform.security.auth_policy ], sensitive: true, persist: encrypted, status: planned }
+    - { name: app_env, description: "运行环境", env: APP_ENV, kind: string, default: dev, persist: public, used_by: [ platform.environments ] }
+    - { name: jwt_secret, description: "签名密钥", env: JWT_SECRET, kind: string, persist: encrypted, used_by: [ platform.security.auth_policy ] }
   protocols.http.limits:
-    - { name: body_bytes, kind: bytes, default: 1048576, description: "请求体上限", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: planned }
+    - { name: body_bytes, description: "请求体上限", kind: bytes, default: 1048576, persist: public, used_by: [ platform.http.middleware ] }
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
@@ -31,8 +31,8 @@ func TestGenerateEnvExample(t *testing.T) {
 	for _, want := range []string{
 		"APP_ENV=dev\n",
 		"JWT_SECRET=\n",
-		"# status: planned; sensitive: true; persist: encrypted\n",
-		"# status: active\n",
+		"# persist: encrypted\n",
+		"# persist: public\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)

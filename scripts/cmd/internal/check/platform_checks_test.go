@@ -14,8 +14,8 @@ func TestAuthSecretEnv(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
   runtime:
-    - { name: auth_x, env: AUTH_X, kind: string, description: "x", applies_to: [ platform.security.auth_policy ], sensitive: true, persist: encrypted, status: planned }
-    - { name: plain, env: PLAIN, kind: string, description: "x", applies_to: [ platform.security.auth_policy ], sensitive: false, persist: committed, status: planned }
+    - { name: auth_x, env: AUTH_X, kind: string, description: "x", used_by: [ platform.security.auth_policy ] , persist: encrypted }
+    - { name: plain, env: PLAIN, kind: string, description: "x", used_by: [ platform.security.auth_policy ] , persist: public }
 `)
 	c := &Checker{root: root}
 	c.checkAuthSecretEnv("x.yaml", authSecretDoc("AUTH_X"))
@@ -24,8 +24,8 @@ func TestAuthSecretEnv(t *testing.T) {
 	}
 	c.errs = nil
 	c.checkAuthSecretEnv("x.yaml", authSecretDoc("PLAIN"))
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must be sensitive: true") {
-		t.Fatalf("non-sensitive env not reported: %v", c.errs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must use persist sensitive or encrypted") {
+		t.Fatalf("public env reported as secret not reported: %v", c.errs)
 	}
 	c.errs = nil
 	c.checkAuthSecretEnv("x.yaml", authSecretDoc("MISSING"))
@@ -187,8 +187,8 @@ func TestQualityCoverageAndMustTest(t *testing.T) {
 	writeCapFile(t, root, "contracts/index.yaml", "entries: []\n")
 	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
   operations.quality:
-    - { name: coverage_api_line, kind: integer, default: 70, description: "x", used_by: [ platform.quality ], sensitive: false, persist: committed, status: active }
-    - { name: coverage_web_line, kind: integer, default: 60, description: "x", used_by: [ platform.quality ], sensitive: false, persist: committed, status: active }
+    - { name: coverage_api_line, kind: integer, default: 70, description: "x", used_by: [ platform.quality ] , persist: public }
+    - { name: coverage_web_line, kind: integer, default: 60, description: "x", used_by: [ platform.quality ] , persist: public }
 `)
 	writeCapFile(t, root, "contracts/platform/quality/quality.yaml", `coverage:
   api: { packages: [internal/missing] }

@@ -11,6 +11,6 @@
 | `style-preview.html` | `contracts/_meta/_styles.yaml` + `contracts/_meta/_widgets.yaml` | ✅ `make gen-styles`（单文件预览） |
 | `permissions.md` | `contracts/platform/security/permissions.yaml` | ⬜ P2 |
 | `data.md` | `contracts/data/tables/*.yaml` | ⬜ P2 |
-| `lineage.md` | `make gen-graph`（按需生成） | ⬜ P2 |
+| `lineage.md` | `make gen-graph`（当前含 `platform.configs` 参数消费关系） | ✅ `make gen-graph` |
 
-`errors.md` 的漂移由 `make gen-errors-check` 拦截；`styles.md` / `style-preview.html` 由 `make gen-styles-check` 拦截；其余生成器落地后同样接入 CI diff。
+`errors.md` 的漂移由 `make gen-errors-check` 拦截；`styles.md` / `style-preview.html` 由 `make gen-styles-check` 拦截；`lineage.md` 由 `make gen-graph-check` 拦截；其余生成器落地后同样接入 CI diff。

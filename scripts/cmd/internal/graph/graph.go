@@ -60,6 +60,7 @@ type Snapshot struct {
 	Pages          map[string]PageRefs   // page ID → 入边/出边
 	PageFiles      map[string]string
 	Anchors        *Anchors
+	ConfigParams   map[string]ConfigParamLineage // 参数全路径（不含 platform.configs. 前缀）→ 消费契约
 }
 
 type tableSet struct {
@@ -454,10 +455,15 @@ func Compute(root string) (*Snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
+	configParams, err := loadConfigLineage(root)
+	if err != nil {
+		return nil, err
+	}
 	snap := &Snapshot{
 		Anchors:        anchors,
 		Pages:          pageRefs,
 		PageFiles:      pageFiles,
+		ConfigParams:   configParams,
 		Tables:         map[string]TableUsedBy{},
 		Entities:       map[string]EntityUsedBy{},
 		Queries:        map[string][]string{},

@@ -9,7 +9,7 @@ func TestSecretsRefs(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
   runtime:
-    - { name: jwt_secret, env: JWT_SECRET, kind: string, description: "x", applies_to: [ platform.security.auth_policy ], sensitive: true, persist: encrypted, status: active }
+    - { name: jwt_secret, env: JWT_SECRET, kind: string, description: "x", used_by: [ platform.security.auth_policy ] , persist: encrypted }
 `)
 	writeCapFile(t, root, "contracts/platform/registry.yaml", `clients:
   admin: { modules: [] }
@@ -35,21 +35,21 @@ func TestSecretsRefs(t *testing.T) {
 	c.errs = nil
 	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
   runtime:
-    - { name: jwt_secret, env: JWT_SECRET, kind: string, description: "x", applies_to: [ platform.security.auth_policy ], sensitive: false, persist: committed, status: planned }
+    - { name: jwt_secret, env: JWT_SECRET, kind: string, description: "x", used_by: [ platform.security.auth_policy ] , persist: public }
 `)
 	writeCapFile(t, root, "contracts/platform/runtime/secrets.yaml", valid)
 	c = &Checker{root: root}
 	c.checkSecrets()
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "must set sensitive: true") || !strings.Contains(got, "must match platform.configs status") {
-		t.Fatalf("sensitive/status mismatch not reported: %v", c.errs)
+	if !strings.Contains(got, "must use persist sensitive or encrypted") {
+		t.Fatalf("persist mismatch not reported: %v", c.errs)
 	}
 	mustContainRule(t, c.errs, "secrets-refs")
 
 	c.errs = nil
 	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
   runtime:
-    - { name: jwt_secret, env: JWT_SECRET, kind: string, description: "x", applies_to: [ platform.security.auth_policy ], sensitive: true, persist: encrypted, status: active }
+    - { name: jwt_secret, env: JWT_SECRET, kind: string, description: "x", used_by: [ platform.security.auth_policy ] , persist: encrypted }
 `)
 	writeCapFile(t, root, "contracts/platform/runtime/secrets.yaml", valid)
 	writeCapFile(t, root, "contracts/platform/runtime/secrets.yaml", strings.Replace(valid, "platform.registry.clients.admin", "platform.registry.clients.ghost", 1))

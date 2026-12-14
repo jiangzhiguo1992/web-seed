@@ -26,7 +26,12 @@ func (c *Checker) checkRoles() {
 		order = append(order, contractid.RoleID(code))
 	}
 	constraints, _ := asMap(doc["constraints"])
-	maxDepth, _ := toInt(constraints["max_inheritance_depth"])
+	maxDepth := 0
+	if p, ok := c.configParamByPath("backend.security.roles.max_inheritance_depth"); ok {
+		maxDepth, _ = toInt(p.Default)
+	} else {
+		c.rulef("role-inheritance", "%s: backend.security.roles.max_inheritance_depth is required in platform.configs", rel)
+	}
 	cycleForbidden, _ := constraints["cycle_forbidden"].(bool)
 	unknownForbidden, _ := constraints["unknown_permission_forbidden"].(bool)
 	depth := map[string]int{}

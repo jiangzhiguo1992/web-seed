@@ -12,8 +12,8 @@ func TestAccessAuditAndRateLimitPolicy(t *testing.T) {
 `)
 	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
   security.rate_limit.small:
-    - { name: requests, kind: integer, default: 1, description: "x", applies_to: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
-    - { name: window_seconds, kind: integer, default: 60, description: "x", applies_to: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
+    - { name: requests, kind: integer, default: 1, description: "x", used_by: [ platform.security.access ] , persist: public }
+    - { name: window_seconds, kind: integer, default: 60, description: "x", used_by: [ platform.security.access ] , persist: public }
 `)
 	c := &Checker{root: root}
 	c.checkAccess(map[string]bool{"cap.services.x.services.y": true})

@@ -1,4 +1,4 @@
-# 平台配置参数注册表：只登记参数定义、默认值与敏感性，不登记敏感值。
+# 平台配置参数注册表：只登记参数定义、默认值与敏感等级，不登记敏感值。
 
 id: meta.platform.configs
 title: "平台配置参数"
@@ -50,6 +50,10 @@ fields:
         required: true
         pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$'
         description: "参数名；单位进名字（_bytes/_seconds/_days），全路径 = 域名.组名.name"
+      - name: description
+        type: _types.basics.string
+        required: true
+        description: "参数含义与消费语义"
       - name: env
         type: _types.basics.string
         required: false
@@ -63,7 +67,7 @@ fields:
       - name: default
         type: _types.basics.any
         required: false
-        description: "默认值；敏感参数禁止声明默认值"
+        description: "默认值；persist 为 sensitive/encrypted 时禁止声明默认值"
       - name: values
         type: _types.structures.list<_types.basics.any>
         required: false
@@ -81,10 +85,11 @@ fields:
         type: _types.basics.string
         required: false
         description: "字符串值域正则；必须整体锚定，只允许 string"
-      - name: description
+      - name: persist
         type: _types.basics.string
         required: true
-        description: "参数含义与消费语义"
+        enum: [ public, sensitive, encrypted ]
+        description: "存储与敏感等级：public=明文入库；sensitive=敏感且被 gitignore；encrypted=敏感且加密后上传"
       - name: used_by
         type: _types.structures.list<_types.basics.string>
         required: true
@@ -92,20 +97,6 @@ fields:
         min_items: 1
         pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$'
         description: "消费该参数的契约文件 ID；只做单向存在性校验"
-      - name: sensitive
-        type: _types.basics.boolean
-        required: true
-        description: "是否敏感；敏感参数必须声明 env 并登记在 platform.runtime.secrets"
-      - name: persist
-        type: _types.basics.string
-        required: true
-        enum: [ committed, gitignored, encrypted ]
-        description: "存储方式：明文入库 / 被 gitignore / 加密后上传"
-      - name: status
-        type: _types.basics.string
-        required: true
-        enum: [ active, planned ]
-        description: "active=实现已读取；planned=契约目标，实现待接"
 
   - name: frontend
     type: _types.structures.map<_types.basics.string, _types.structures.list<_types.structures.object>>
@@ -118,6 +109,10 @@ fields:
         required: true
         pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$'
         description: "参数名；单位进名字，全路径 = 域名.组名.name"
+      - name: description
+        type: _types.basics.string
+        required: true
+        description: "参数含义与消费语义"
       - name: env
         type: _types.basics.string
         required: false
@@ -131,7 +126,7 @@ fields:
       - name: default
         type: _types.basics.any
         required: false
-        description: "默认值；敏感参数禁止声明默认值"
+        description: "默认值；persist 为 sensitive/encrypted 时禁止声明默认值"
       - name: values
         type: _types.structures.list<_types.basics.any>
         required: false
@@ -149,10 +144,11 @@ fields:
         type: _types.basics.string
         required: false
         description: "字符串值域正则；必须整体锚定"
-      - name: description
+      - name: persist
         type: _types.basics.string
         required: true
-        description: "参数含义与消费语义"
+        enum: [ public, sensitive, encrypted ]
+        description: "存储与敏感等级：public=明文入库；sensitive=敏感且被 gitignore；encrypted=敏感且加密后上传"
       - name: used_by
         type: _types.structures.list<_types.basics.string>
         required: true
@@ -160,26 +156,12 @@ fields:
         min_items: 1
         pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$'
         description: "消费该参数的前端契约文件 ID；只做单向存在性校验"
-      - name: sensitive
-        type: _types.basics.boolean
-        required: true
-        description: "是否敏感"
-      - name: persist
-        type: _types.basics.string
-        required: true
-        enum: [ committed, gitignored, encrypted ]
-        description: "存储方式"
-      - name: status
-        type: _types.basics.string
-        required: true
-        enum: [ active, planned ]
-        description: "active=实现已读取；planned=契约目标，实现待接"
 
 rules:
   - { id: config-unique, text: "backend/frontend 下参数全路径（域名.组名.name）唯一；env 全局唯一且只能属于一个参数", implemented_by: [ config-unique ] }
   - { id: config-used-by, text: "used_by 每项必须是 contracts/index.yaml 已登记的契约 ID；只做单向存在性校验，不要求目标契约反向声明", implemented_by: [ config-used-by ] }
-  - { id: config-secret, text: "sensitive=true 必须声明 env、禁止 default、persist 不得为 committed，并必须在 platform.runtime.secrets 登记；sensitive=false 时 persist 必须为 committed", implemented_by: [ config-secret ] }
-  - { id: config-value, text: "kind 与 default/values/min/max/pattern 必须兼容；duration 只允许正时长（ns/us/µs/ms/s/m/h/d）；bytes 只允许正整数；pattern 必须整体锚定且可编译；min 不得大于 max", implemented_by: [ config-value ] }
+  - { id: config-secret, text: "persist 为 sensitive 或 encrypted 时必须声明 env、禁止 default，并必须在 platform.runtime.secrets 登记；persist 为 public 时无此要求", implemented_by: [ config-secret ] }
+  - { id: config-value, text: "kind 与 default/values/min/max/pattern 必须兼容：pattern 只允许 string 且整体锚定可编译；min/max 只允许 integer/number/bytes 且 min 不得大于 max；list 不允许 values；values 去重且元素符合 kind；default 必须在 values 中；duration 只允许正时长（ns/us/µs/ms/s/m/h/d）；bytes 只允许正整数", implemented_by: [ config-value ] }
   - { id: config-cross, text: "backend.security.auth.access_ttl 必须小于 backend.security.auth.refresh_ttl；backend.security.session.idle_timeout 必须小于 backend.security.session.absolute_timeout；四个参数必须存在", implemented_by: [ config-cross ] }
-  - { id: config-env-consumers, text: "backend 中带 env 且 status=active 的参数必须被 apps/api 的 config.go 读取；status=planned 的参数不得被读取", implemented_by: [ config-env-consumers ] }
-  - { id: config-env-enums, text: "backend.runtime.app_env 与 backend.runtime.http_addr 必须存在且 active；app_env.values 必须等于 platform.environments 的环境名；backend.runtime.log_level.values 必须等于 platform.observability.log_fields 的 level 枚举", implemented_by: [ config-env-enums ] }
+  - { id: config-env-enums, text: "backend.runtime.app_env、backend.runtime.http_addr、backend.runtime.log_level 必须存在；app_env.values 必须等于 platform.environments 的环境名；log_level.values 必须等于 platform.observability.log_fields 的 level 枚举", implemented_by: [ config-env-enums ] }
+  - { id: config-refs, text: "契约文本中出现的 platform.configs.<backend|frontend>.* 路径必须命中已声明参数全路径或其分组前缀（通配符与 <...> 占位符按前缀校验）", implemented_by: [ config-refs ] }

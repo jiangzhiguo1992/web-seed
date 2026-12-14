@@ -1604,6 +1604,7 @@ func RenderInits(s *Schema, summary string) ([]byte, error) {
 
 type configParamScaffold struct {
 	Name        string   `yaml:"name"`
+	Description string   `yaml:"description"`
 	Env         string   `yaml:"env,omitempty"`
 	Kind        string   `yaml:"kind"`
 	Default     any      `yaml:"default,omitempty"`
@@ -1611,11 +1612,8 @@ type configParamScaffold struct {
 	Min         *int     `yaml:"min,omitempty"`
 	Max         *int     `yaml:"max,omitempty"`
 	Pattern     string   `yaml:"pattern,omitempty"`
-	Description string   `yaml:"description"`
-	AppliesTo   []string `yaml:"used_by"`
-	Sensitive   bool     `yaml:"sensitive"`
 	Persist     string   `yaml:"persist"`
-	Status      string   `yaml:"status"`
+	UsedBy      []string `yaml:"used_by"`
 }
 
 type configsScaffold struct {
@@ -1650,16 +1648,14 @@ func RenderConfigs(s *Schema, summary string) ([]byte, error) {
 		DoNot:         []string{"TODO: 配置参数负向约束"},
 		Backend: map[string][]configParamScaffold{
 			"runtime": {{
-				Name: "app_env", Env: "APP_ENV", Kind: "string", Default: "dev", Values: []any{"dev"},
-				Description: "运行环境", AppliesTo: []string{"platform.environments"},
-				Sensitive: false, Persist: "committed", Status: "active",
+				Name: "app_env", Description: "运行环境", Env: "APP_ENV", Kind: "string", Default: "dev", Values: []any{"dev"},
+				Persist: "public", UsedBy: []string{"platform.environments"},
 			}},
 		},
 		Frontend: map[string][]configParamScaffold{
 			"security.token": {{
-				Name: "access_storage", Kind: "string", Default: "memory", Values: []any{"memory"},
-				Description: "access JWT 只存内存", AppliesTo: []string{"platform.security.auth_policy"},
-				Sensitive: false, Persist: "committed", Status: "planned",
+				Name: "access_storage", Description: "access JWT 只存内存", Kind: "string", Default: "memory", Values: []any{"memory"},
+				Persist: "public", UsedBy: []string{"platform.security.auth_policy"},
 			}},
 		},
 	}

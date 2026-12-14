@@ -54,9 +54,8 @@ fields:
   - name: constraints
     type: _types.structures.object
     required: true
-    description: "角色约束"
+    description: "角色约束；最大继承深度取 platform.configs.backend.security.roles.max_inheritance_depth"
     fields:
-      - { name: max_inheritance_depth, type: _types.basics.integer.32, required: true, min: 0, description: "最大继承深度" }
       - { name: cycle_forbidden, type: _types.basics.boolean, required: true, description: "是否禁止继承环" }
       - { name: unknown_permission_forbidden, type: _types.basics.boolean, required: true, description: "是否禁止未知权限" }
 
@@ -67,5 +66,5 @@ fields:
     description: "默认角色 ID"
 
 rules:
-  - { id: role-inheritance, text: "inherits 必须指向已声明角色；禁止自继承与环；继承深度不得超过 constraints.max_inheritance_depth", implemented_by: [ role-inheritance ] }
+  - { id: role-inheritance, text: "inherits 必须指向已声明角色；禁止自继承与环；继承深度不得超过 platform.configs.backend.security.roles.max_inheritance_depth，该参数必须存在", implemented_by: [ role-inheritance ] }
   - { id: role-permissions, text: "permissions 必须是已声明权限；仅 permissions.boundaries.wildcard.allowed_for 中的角色可使用 *；default_role 必须存在", implemented_by: [ role-permissions ] }

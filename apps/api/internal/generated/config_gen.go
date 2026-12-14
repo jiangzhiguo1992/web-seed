@@ -71,6 +71,7 @@ var ConfigDefaults = map[string]ConfigDefault{
 	"backend.security.rate_limit.verification_send.window_seconds":    {Value: "60", Min: "1"},
 	"backend.security.rate_limit.verification_verify.requests":        {Value: "10", Min: "1"},
 	"backend.security.rate_limit.verification_verify.window_seconds":  {Value: "60", Min: "1"},
+	"backend.security.roles.max_inheritance_depth":                    {Value: "2", Min: "0"},
 	"backend.security.session.absolute_timeout":                       {Value: "30d"},
 	"backend.security.session.idle_timeout":                           {Value: "30m"},
 	"backend.security.session.max_concurrent":                         {Value: "5", Min: "1"},

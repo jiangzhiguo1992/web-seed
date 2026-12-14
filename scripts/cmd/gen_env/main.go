@@ -26,9 +26,7 @@ type configParam struct {
 	Env         string `yaml:"env"`
 	Default     any    `yaml:"default"`
 	Description string `yaml:"description"`
-	Sensitive   bool   `yaml:"sensitive"`
 	Persist     string `yaml:"persist"`
-	Status      string `yaml:"status"`
 }
 
 func main() {
@@ -82,13 +80,9 @@ func generate(root string) ([]byte, error) {
 				continue
 			}
 			fmt.Fprintf(&out, "\n# backend.%s.%s: %s\n", group, p.Name, p.Description)
-			if p.Sensitive {
-				fmt.Fprintf(&out, "# status: %s; sensitive: true; persist: %s\n", p.Status, p.Persist)
-			} else {
-				fmt.Fprintf(&out, "# status: %s\n", p.Status)
-			}
+			fmt.Fprintf(&out, "# persist: %s\n", p.Persist)
 			value := ""
-			if !p.Sensitive && p.Default != nil {
+			if p.Persist == "public" && p.Default != nil {
 				value, err = scalarString(p.Default)
 				if err != nil {
 					return nil, fmt.Errorf("backend.%s.%s default: %w", group, p.Name, err)

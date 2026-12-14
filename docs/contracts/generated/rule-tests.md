@@ -258,11 +258,11 @@
 | platform.architecture.placement | placement-registry | placement-registry | 6 | 0 | 0 |
 | platform.configs | config-unique | config-unique | 2 | 0 | 0 |
 | platform.configs | config-used-by | config-used-by | 1 | 0 | 0 |
-| platform.configs | config-secret | config-secret | 2 | 0 | 0 |
+| platform.configs | config-secret | config-secret | 3 | 0 | 0 |
 | platform.configs | config-value | config-value | 1 | 0 | 0 |
 | platform.configs | config-cross | config-cross | 2 | 0 | 0 |
-| platform.configs | config-env-consumers | config-env-consumers | 1 | 0 | 0 |
 | platform.configs | config-env-enums | config-env-enums | 2 | 0 | 0 |
+| platform.configs | config-refs | config-refs | 1 | 0 | 0 |
 | platform.environments | environment-shape | environment-shape | 1 | 0 | 0 |
 | platform.errors | error-file-placement | error-file-placement | 2 | 0 | 0 |
 | platform.errors | error-file-registry | error-file-registry | 1 | 0 | 0 |

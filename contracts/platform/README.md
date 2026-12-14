@@ -43,13 +43,13 @@ platform/
 | `registry.yaml` | 终端与模块注册表：clients + modules；`owner_module` / `owner_client` 唯一来源；status 为 8 段生命周期 | tested（`client-module-binding` / `client-binding` / `client-inventory` / `module-inventory` / `owner-client` / `schema.ref`） |
 | `architecture/components.yaml` | ui-kit 实际组件清单 | tested（`component-registry`） |
 
-| `configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数；`used_by` 单向引用消费契约；`sensitive`/`persist` 标注敏感与存储方式；生成 Go 默认值投影与 `.env.example` | generated+tested（`make gen-config` / `make gen-env` + `config-unique` / `config-used-by` / `config-secret` / `config-value` / `config-cross` / `config-env-consumers` / `config-env-enums`） |
+| `configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数；`persist`（`public`/`sensitive`/`encrypted`）标注敏感与存储等级；`used_by` 单向引用消费契约；生成 Go 默认值投影、`.env.example` 与 `lineage.md` 消费链路 | generated+tested（`make gen-config` / `make gen-env` / `make gen-graph` + `config-unique` / `config-used-by` / `config-secret` / `config-value` / `config-cross` / `config-env-enums` / `config-refs`） |
 | `runtime/environments.yaml` | 环境清单、域名、差异项、密钥来源 | tested（schema + environment-shape） |
 | `runtime/backup.yaml` | 备份目标与恢复演练；调度、保留与 RPO/RTO 数值在 `platform.configs.backend.operations.backup.<engine>.*` | tested（`backup-refs`） |
 | `runtime/secrets.yaml` | 密钥清单、轮换与消费方 | tested（`secrets-refs`） |
 | `errors/` | 错误码：`errors[].kind` 区分 wire / internal；code 映射在 `protocol/http/response.yaml` | generated+tested |
 | `security/permissions.yaml` | 权限点 | tested |
-| `security/roles.yaml` | 角色 → 权限映射 | tested |
+| `security/roles.yaml` | 角色 → 权限映射；最大继承深度在 `platform.configs.backend.security.roles.max_inheritance_depth` | tested |
 | `security/auth_policy.yaml` | JWT、MFA、密码与存储策略 | tested |
 | `security/access.yaml` | 入口审计与限流；权限在 `cap.http_route` | tested（`access-target` / `access-audit-policy` / `access-rate-limit-policy`） |
 | `security/audit.yaml` | 审计事件、记录字段、存储与失败语义 | tested（`audit-policy`） |
@@ -82,12 +82,12 @@ platform/
 `platform/configs.yaml` 是平台配置参数的唯一注册表：顶层固定 `backend` / `frontend` 两个域，其下按功能分组（如 `protocols.http.server`、`security.rate_limit.list`）→ 参数列表。参数全路径 = `platform.configs.<域>.<组名>.<name>`，其他契约只引用该路径，不重复写值。
 
 - `used_by` 只做单向检查：每项必须是 `index.yaml` 已登记的契约文件 ID；不要求目标契约反向声明。
-- `env` 非空表示该参数可由环境变量覆盖；`status: active` 必须被 `apps/api/internal/platform/config/config.go` 读取，`planned` 不得已被读取。
-- `sensitive: true` 的参数必须声明 `env`、禁止 `default`、`persist` 只能是 `gitignored` 或 `encrypted`，并登记在 `platform.runtime.secrets`；`secrets.env` 反向要求对应参数 `sensitive: true` 且状态一致。
+- `env` 非空表示该参数可由环境变量覆盖。
+- `persist` 是唯一敏感等级：`public`=明文入库；`sensitive`=敏感且被 gitignore；`encrypted`=敏感且加密后上传。`sensitive`/`encrypted` 必须声明 `env`、禁止 `default`，并登记在 `platform.runtime.secrets`；`secrets.env` 反向要求对应参数 `persist` 为 `sensitive` 或 `encrypted`。
 - 跨参数关系（`access_ttl < refresh_ttl`、`idle_timeout < absolute_timeout`）由 `config-cross` 校验。
+- 契约文本中引用 `platform.configs.<backend|frontend>.*` 的路径必须命中参数全路径或分组前缀，由 `config-refs` 校验；`make gen-graph` 把参数与消费契约写入 `docs/contracts/generated/lineage.md`。
 - 环境差异值仍在 `platform.runtime.environments`；配置只登记参数定义与默认值，不登记敏感值。
-- `make gen-config` 把 backend 默认值与边界投影为 `apps/api/internal/generated/config_gen.go`，由 `config.Load()` 使用；`make gen-env` 把带 `env` 的参数投影为 `.env.example`（敏感参数只输出空值）。两个生成物都由 `make gen-check` 校验是否最新。
-- `make gen-config` 把 backend 默认值与边界投影为 `apps/api/internal/generated/config_gen.go`，由 `config.Load()` 使用；`make gen-env` 把带 `env` 的参数投影为 `.env.example`（敏感参数只输出空值）。两个生成物都由 `make gen-check` 校验是否最新。
+- `make gen-config` 把 backend 默认值与边界投影为 `apps/api/internal/generated/config_gen.go`，由 `config.Load()` 使用；`make gen-env` 把带 `env` 的参数投影为 `.env.example`（`sensitive`/`encrypted` 只输出空值）。两个生成物都由 `make gen-check` 校验是否最新。
 
 ## 2. 错误码模型
 
