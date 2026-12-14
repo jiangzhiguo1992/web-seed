@@ -16,36 +16,6 @@ func (c *Checker) checkHTTPResponsePolicy(rel string, doc map[string]any) {
 		c.rulef("schema.load", "%s: %v", rel, err)
 		return
 	}
-	if policy.ErrorSuccessCode != 0 {
-		c.rulef("http-wire", "%s: envelope.success_code must be 0", rel)
-	}
-	wantBodyTypes := map[string]bool{"json": true, "form": true, "multipart": true, "text": true, "binary": true}
-	if len(policy.BodyTypes) != len(wantBodyTypes) {
-		c.rulef("http-wire", "%s: body_types must declare exactly json/form/multipart/text/binary", rel)
-	}
-	for kind := range wantBodyTypes {
-		if _, ok := policy.BodyTypes[kind]; !ok {
-			c.rulef("http-wire", "%s: body_types.%s is required", rel, kind)
-		}
-	}
-	if policy.Pagination.EmptyStatus != 204 {
-		c.rulef("http-wire", "%s: response.empty_status must be 204", rel)
-	} else if _, ok := policy.ErrorCodes.StatusMappingRules[policy.Pagination.EmptyStatus]; !ok {
-		c.rulef("http-wire", "%s: response.empty_status 204 must be in status_mapping_rules", rel)
-	}
-	if policy.Pagination.PageSuffix != "Page" {
-		c.rulef("http-wire", "%s: pagination.response.page_suffix must be Page", rel)
-	}
-	fields := map[string]bool{}
-	for _, field := range policy.Pagination.Fields {
-		fields[field] = true
-	}
-	for _, field := range []string{"items", "offset", "limit", "has_more"} {
-		if !fields[field] {
-			c.rulef("http-wire", "%s: pagination.response.fields missing %s", rel, field)
-		}
-	}
-
 	// status_mapping_rules：key 覆盖 1xx-5xx，4xx/5xx 必须绑定响应组件。
 	components := asMapValue(policy.Components)
 	componentResponses := asMapValue(components["responses"])
@@ -79,21 +49,6 @@ func (c *Checker) checkHTTPResponsePolicy(rel string, doc map[string]any) {
 		}
 		if used[name] > 1 {
 			c.rulef("http-response-statuses", "%s: components.responses.%s is used by multiple status_mapping_rules entries", rel, name)
-		}
-	}
-	for group, values := range map[string][]int{"always": policy.Always, "secured": policy.Secured, "body": policy.Body, "deprecated": policy.Deprecated} {
-		for _, status := range values {
-			rule, ok := policy.ErrorCodes.StatusMappingRules[status]
-			if !ok {
-				c.rulef("http-wire", "%s: error_responses.%s status %d must be in status_mapping_rules", rel, group, status)
-				continue
-			}
-			if status < 400 {
-				c.rulef("http-wire", "%s: error_responses.%s status %d must be a client/server error", rel, group, status)
-			}
-			if strings.TrimSpace(rule.Response) == "" {
-				c.rulef("http-wire", "%s: error_responses.%s status %d must declare a response component", rel, group, status)
-			}
 		}
 	}
 	if policy.HasErrorCodes {
@@ -342,8 +297,10 @@ func (c *Checker) checkHTTPCodeMappingPolicy(rel string, policy openapispec.HTTP
 		if mapping, ok := policy.ErrorCodes.Codes[wire]; ok {
 			status = mapping.Status
 		}
-		if status != 0 && !containsInt(policy.Always, status) {
-			c.rulef("http-error-codes", "%s: wire_mappings.%s status %d must be an error_responses.always baseline", rel, wire, status)
+		if status != 0 {
+			if _, ok := policy.ErrorCodes.StatusMappingRules[status]; !ok {
+				c.rulef("http-error-codes", "%s: wire_mappings.%s status %d is not in status_mapping_rules", rel, wire, status)
+			}
 		}
 		for _, target := range targets {
 			if !c.internalErrFull[target] {

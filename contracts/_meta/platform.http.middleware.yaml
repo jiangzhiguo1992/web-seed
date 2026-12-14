@@ -162,5 +162,5 @@ rules:
   - { id: https-policy, text: "required_environments 集合必须等于 platform.environments 中 security.require_https=true 的环境集合；每个 HSTS 环境必须是 HTTPS 环境；termination=edge、plaintext=forbidden、api_redirect=forbidden", implemented_by: [ https-policy ] }
   - { id: cors-policy, text: "allow_credentials=false（csrf.mode=double_submit 时允许 true）；allowed_methods 是 route.methods 的大写集合与 OPTIONS/HEAD 的子集；allowed_headers 是 platform.http.request.headers 名称的子集且必须含 Authorization/Content-Type；exposed_headers 是 platform.http.response.headers 名称的子集", implemented_by: [ cors-policy ] }
   - { id: csrf-policy, text: "not_applicable 时 allow_credentials=false、请求头 forbidden 含 Cookie/Set-Cookie、token_*/safe_methods 不得出现；double_submit 时 token_header/token_cookie/safe_methods 必填，Cookie/Set-Cookie 必须注册而非禁用", implemented_by: [ csrf-policy ] }
-  - { id: xss-policy, text: "response_media_types 是 platform.http.response.body_types 值集合的子集且不含 text/html；html=forbidden", implemented_by: [ xss-policy ] }
+  - { id: xss-policy, text: "response_media_types 是平台固定媒体类型集合的子集且不含 text/html；html=forbidden", implemented_by: [ xss-policy ] }
   - { id: http-security-headers, text: "security_headers.name 唯一；environments 必须已声明；staging/prod 必须包含 Strict-Transport-Security；CSP 必须含 frame-ancestors 'none' 与 object-src 'none'；nosniff 必须覆盖全部环境", implemented_by: [ http-security-headers ] }

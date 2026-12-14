@@ -68,60 +68,8 @@ func WriteHTTPPolicy(legacy string, write func(rel, body string)) {
 		panic(fmt.Sprintf("spectest: invalid fixture: %v", err))
 	}
 
-	legacyPagination, _ := asMap(doc["pagination"])
 	requestDoc := map[string]any{}
 	responseDoc := map[string]any{}
-
-	for _, key := range []string{"response", "body_types"} {
-		if value, ok := doc[key]; ok {
-			responseDoc[key] = value
-		}
-	}
-	envelope := map[string]any{"success_code": 0}
-	if raw, ok := asMap(doc["envelope"]); ok {
-		if value, exists := raw["success_code"]; exists {
-			envelope["success_code"] = value
-		}
-	}
-	responseDoc["envelope"] = envelope
-	if _, ok := responseDoc["body_types"]; !ok {
-		responseDoc["body_types"] = map[string]any{
-			"json": "application/json", "form": "application/x-www-form-urlencoded",
-			"multipart": "multipart/form-data", "text": "text/plain", "binary": "application/octet-stream",
-		}
-	}
-	if _, ok := responseDoc["response"]; !ok {
-		responseDoc["response"] = map[string]any{"empty_status": 204}
-	}
-	if value, ok := doc["error_responses"]; ok {
-		responseDoc["error_responses"] = value
-	} else {
-		responseDoc["error_responses"] = map[string]any{
-			"always": []any{400, 405, 429, 500, 503}, "secured": []any{401, 403},
-			"body": []any{413, 415}, "deprecated": []any{410},
-		}
-	}
-	if value, ok := legacyPagination["style"]; ok {
-		requestDoc["pagination"] = map[string]any{"style": value}
-		if request, ok := legacyPagination["request"]; ok {
-			requestDoc["pagination"].(map[string]any)["request"] = request
-		}
-	} else {
-		requestDoc["pagination"] = map[string]any{
-			"style": "offset",
-			"request": []any{
-				map[string]any{"name": "offset", "in": "query", "required": false, "type": "_types.customs.page_offset"},
-				map[string]any{"name": "limit", "in": "query", "required": false, "type": "_types.customs.page_limit"},
-			},
-		}
-	}
-	if response, ok := legacyPagination["response"]; ok {
-		responseDoc["pagination"] = map[string]any{"response": response}
-	} else {
-		responseDoc["pagination"] = map[string]any{
-			"response": map[string]any{"page_suffix": "Page", "fields": []any{"items", "offset", "limit", "has_more"}},
-		}
-	}
 
 	headers := map[string]any{}
 	if value, ok := doc["transport_headers"]; ok {

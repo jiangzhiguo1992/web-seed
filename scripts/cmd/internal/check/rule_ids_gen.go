@@ -146,7 +146,6 @@ var knownRuleIDs = map[string]bool{
 	"http-status":                 true,
 	"http-timeouts":               true,
 	"http-version":                true,
-	"http-wire":                   true,
 	"https-policy":                true,
 	"i18n-catalog":                true,
 	"i18n-file-placement":         true,

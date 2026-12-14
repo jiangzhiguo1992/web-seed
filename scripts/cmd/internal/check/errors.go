@@ -285,6 +285,7 @@ func (c *Checker) checkErrorFiles() {
 	for key := range catalog.Texts {
 		c.i18nTexts[key] = true
 	}
+	c.errorI18n = map[string]string{}
 
 	c.errCodeSet = map[string]bool{}
 	c.wireErrSet = map[string]bool{}

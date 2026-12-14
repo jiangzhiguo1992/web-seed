@@ -175,7 +175,7 @@ func (c *Checker) checkHTTPSecurity(rel string, doc map[string]any) {
 	}
 	for _, media := range policy.Security.XSSResponseTypes {
 		if !bodyTypes[media] {
-			c.rulef("xss-policy", "%s: response_media_types %s is not a platform.http.response.body_types value", rel, media)
+			c.rulef("xss-policy", "%s: response_media_types %s is not a platform media type", rel, media)
 		}
 		if strings.EqualFold(media, "text/html") {
 			c.rulef("xss-policy", "%s: text/html is forbidden", rel)

@@ -160,30 +160,12 @@ forbidden: [ "Host" ]
 	mustContainRule(t, c.errs, "http-headers")
 }
 
-func TestHTTPResponsePolicyEmptyStatus(t *testing.T) {
-	root := t.TempDir()
-	writeHTTPPolicyLegacy(t, root, `response: { empty_status: 200 }
-`)
-	doc, _ := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/response.yaml"))
-	c := &Checker{root: root}
-	c.checkHTTPResponsePolicy("response.yaml", doc)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "response.empty_status must be 204") {
-		t.Fatalf("empty status not reported: %v", c.errs)
-	}
-}
-
 func TestHTTPResponsePolicyStatusComponents(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/protocol/http/response.yaml", `response: { empty_status: 204 }
-envelope: { success_code: 0 }
-status_mapping_rules:
+	writeCapFile(t, root, "contracts/platform/protocol/http/response.yaml", `status_mapping_rules:
   400: { when: "bad", response: BadRequest }
   500: { when: "internal", response: BadRequest }
   503: { when: "unavailable", response: Missing }
-error_responses: { always: [ 400 ], secured: [ ], body: [ ], deprecated: [ ] }
-body_types: { json: application/json, form: application/x-www-form-urlencoded, multipart: multipart/form-data, text: text/plain, binary: application/octet-stream }
-pagination:
-  response: { page_suffix: Page, fields: [ items, offset, limit, has_more ] }
 headers: [ ]
 code_mapping_rules: { }
 codes: { }
@@ -193,7 +175,6 @@ wire_mappings: { }
 	writeCapFile(t, root, "contracts/platform/protocol/http/request.yaml", `headers: [ ]
 transport: [ Connection ]
 forbidden: [ Host ]
-pagination: { style: offset, request: [ { name: offset, in: query, required: false, type: _types.customs.page_offset }, { name: limit, in: query, required: false, type: _types.customs.page_limit } ] }
 `)
 	writeCapFile(t, root, "contracts/platform/protocol/http/route.yaml", `methods: { get: { body: false, statuses: [ 200 ] } }
 `)
@@ -217,17 +198,6 @@ pagination: { style: offset, request: [ { name: offset, in: query, required: fal
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
 	}
-}
-
-func TestHTTPResponsePolicyRule(t *testing.T) {
-	root := t.TempDir()
-	writeHTTPPolicyLegacy(t, root, `body_types:
-  json: application/json
-`)
-	doc, _ := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/response.yaml"))
-	c := &Checker{root: root}
-	c.checkHTTPResponsePolicy("response.yaml", doc)
-	mustContainRule(t, c.errs, "http-wire")
 }
 
 func TestHTTPMiddlewareAuthHeaderSource(t *testing.T) {
@@ -419,5 +389,64 @@ func TestHTTPStatusCoverage(t *testing.T) {
 	c.checkHTTPStatusCoverage(policy)
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "status 410 is not used") {
 		t.Fatalf("unused status not reported: %v", c.errs)
+	}
+}
+
+func TestHTTPHeaderRegistryForwardAndUsage(t *testing.T) {
+	policy := openapispec.HTTPPolicy{Headers: openapispec.HeaderPolicy{
+		Request: []openapispec.HeaderDef{
+			{Name: "Accept", Source: "client", CORS: true},
+			{Name: "X-Request-Id", Source: "server", CORS: false},
+		},
+		Response: []openapispec.HeaderDef{
+			{Name: "Content-Type", Source: "body", CORS: false},
+			{Name: "ETag", Source: "server", CORS: false},
+		},
+	}}
+	doc := map[string]any{"paths": map[string]any{"admin": map[string]any{"v1": map[string]any{"x": map[string]any{"get": map[string]any{
+		"request": map[string]any{"headers": []any{
+			map[string]any{"name": "Accept"},
+			map[string]any{"name": "X-Request-Id"},
+			map[string]any{"name": "X-Unknown"},
+		}},
+		"response": map[string]any{"200": []any{map[string]any{"headers": []any{
+			map[string]any{"name": "Content-Type"},
+			map[string]any{"name": "X-Unknown-Response"},
+		}}}},
+	}}}}}}
+	c := &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
+	c.checkHTTPHeaderRegistry("x.yaml", doc, policy)
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{"X-Unknown is not registered", "X-Unknown-Response is not registered"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in %v", want, c.errs)
+		}
+	}
+	if !c.httpUsedRequestHeaders["accept"] || !c.httpUsedResponseHeaders["content-type"] {
+		t.Fatalf("usage not recorded: %v %v", c.httpUsedRequestHeaders, c.httpUsedResponseHeaders)
+	}
+	if c.httpUsedRequestHeaders["etag"] {
+		t.Fatalf("unexpected response header in request usage")
+	}
+	c.errs = nil
+	c.checkHTTPHeaderUsage(policy)
+	got = strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "platform.http.request.headers.X-Request-Id is platform-managed") {
+		t.Fatalf("platform-managed request header not reported: %v", c.errs)
+	}
+}
+
+func TestHTTPHeaderUsageRequiresUsedOperationHeader(t *testing.T) {
+	policy := openapispec.HTTPPolicy{Headers: openapispec.HeaderPolicy{
+		Request:  []openapispec.HeaderDef{{Name: "Accept", Source: "client", CORS: true}},
+		Response: []openapispec.HeaderDef{{Name: "Content-Type", Source: "body", CORS: false}},
+	}}
+	c := &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
+	c.checkHTTPHeaderUsage(policy)
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{"request.headers.Accept is registered but not used", "response.headers.Content-Type is registered but not used"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in %v", want, c.errs)
+		}
 	}
 }

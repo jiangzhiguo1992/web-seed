@@ -133,7 +133,7 @@ var WireMappings = map[string]string{
 	AccountNotifierUnavailable: CommonInternal,
 	InfraDbConstraintViolated:  CommonInternal,
 	InfraDbNotConfigured:       CommonUnavailable,
-	InfraDbUnavailable:         CommonInternal,
+	InfraDbUnavailable:         CommonUnavailable,
 }
 
 // LookupError 返回错误目录项。

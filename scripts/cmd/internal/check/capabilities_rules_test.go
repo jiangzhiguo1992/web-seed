@@ -3119,7 +3119,6 @@ paths:
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"[http-consumer]",
-		"[http-response-components]",
 		"[http-retry-after]",
 	} {
 		if !strings.Contains(got, want) {

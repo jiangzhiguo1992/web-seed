@@ -1067,15 +1067,16 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 						continue
 					}
 					n, convErr := strconv.Atoi(status)
-					if convErr != nil || !info.Statuses[n] {
+					if convErr != nil {
+						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s has invalid response status", where, step.ID, err.Code, source)
+						continue
+					}
+					baseline := strings.HasPrefix(err.Code, "platform.errors.base.COMMON_")
+					if !info.Statuses[n] && (!baseline || c.errorStatus[errorCodeName(err.Code)] != n) {
 						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s has unknown response status", where, step.ID, err.Code, source)
 						continue
 					}
-					if strings.HasPrefix(err.Code, "platform.errors.") {
-						if !info.Statuses[n] {
-							c.rulef("flow-step-errors", "%s.steps.%s: baseline error %s status %d is not injected", where, step.ID, err.Code, n)
-						}
-					} else if !info.StatusErrors[n][err.Code] {
+					if !baseline && !info.StatusErrors[n][err.Code] {
 						c.rulef("flow-step-errors", "%s.steps.%s: error %s is not declared in response %s", where, step.ID, err.Code, source)
 					}
 					if step.Kind == "frontend" {

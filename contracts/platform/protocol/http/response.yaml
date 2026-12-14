@@ -1,7 +1,7 @@
-# HTTP 响应：信封、状态映射、错误码、媒体类型、分页响应与响应头。只写规则，不写 operation。
+# HTTP 响应：状态映射、错误码、响应头与码表。只写规则，不写 operation。
 
 id: platform.http.response
-summary: "HTTP 响应：信封、状态映射、错误码、媒体类型、分页与响应头"
+summary: "HTTP 响应：状态映射、错误码、响应头与码表"
 schema_version: 1
 stability: draft
 do_not:
@@ -9,12 +9,6 @@ do_not:
   - "业务错误不得用 200 返回；成功响应 code 必须为 0"
   - "text/binary 响应不包 JSON 信封；204 与 text/binary 是仅有的不包信封的成功响应"
   - "wire 错误的身份与语义只在 platform/errors 定义；本文件只做传输映射"
-
-response:
-  empty_status: 204
-
-envelope:
-  success_code: 0
 
 status_mapping_rules:
   200: { when: "请求成功，返回响应体" }
@@ -35,24 +29,6 @@ status_mapping_rules:
   429: { when: "触发限流", response: TooManyRequests }
   500: { when: "未预期错误，必须记日志并含 request_id", response: Internal }
   503: { when: "依赖暂不可用或循环预算耗尽，可稍后重试；建议带 Retry-After", response: ServiceUnavailable }
-
-error_responses:
-  always: [ 400, 405, 429, 500, 503 ]
-  secured: [ 401, 403 ]
-  body: [ 413, 415 ]
-  deprecated: [ 410 ]
-
-body_types:
-  json: application/json
-  form: application/x-www-form-urlencoded
-  multipart: multipart/form-data
-  text: "text/plain"
-  binary: application/octet-stream
-
-pagination:
-  response:
-    page_suffix: Page
-    fields: [ items, offset, limit, has_more ]
 
 headers:
   - { name: Content-Type, source: body, cors: false, description: "有 body 时必填；由 body 媒体类型派生" }
@@ -133,6 +109,7 @@ code_mapping_rules:
       - { code: 60019, description: "验证目标格式不合法" }
       - { code: 60020, description: "令牌无效" }
       - { code: 60021, description: "令牌已过期" }
+
 codes:
   platform.errors.account.ACCOUNT_ALREADY_DELETED: { code: 60007, status: 409 }
   platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION: { code: 60006, status: 409 }
@@ -181,12 +158,13 @@ codes:
   platform.errors.common.DICTIONARY_NOT_FOUND: { code: 30001, status: 404 }
   platform.errors.common.DICTIONARY_PARENT_INVALID: { code: 30004, status: 422 }
   platform.errors.common.UNIT_NOT_FOUND: { code: 30012, status: 404 }
+
 wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 
 wire_mappings:
   platform.errors.base.COMMON_INTERNAL:
     - platform.errors.account.ACCOUNT_NOTIFIER_UNAVAILABLE
     - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
-    - platform.errors.system.INFRA_DB_UNAVAILABLE
   platform.errors.base.COMMON_UNAVAILABLE:
     - platform.errors.system.INFRA_DB_NOT_CONFIGURED
+    - platform.errors.system.INFRA_DB_UNAVAILABLE

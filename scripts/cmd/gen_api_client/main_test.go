@@ -19,6 +19,8 @@ func TestBuildIncludesOperationsAndErrorCodes(t *testing.T) {
 		`auth: "None"`,
 		`auth: "Bearer"`,
 		`60007: "platform.errors.account.ACCOUNT_ALREADY_DELETED"`,
+		`"cap.protocols.http.account.paths.admin.v1.account.get": { method: "get", path: "/v1/account", pathParams: [], queryParams: ["status", "offset", "limit"], bodyKey: null, auth: "Bearer" }`,
+		`"cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get": { method: "get", path: "/v1/dictionary/{id}/children", pathParams: ["id"], queryParams: ["offset", "limit"], bodyKey: null, auth: "Bearer" }`,
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("manifest is missing %q", want)

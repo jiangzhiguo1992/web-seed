@@ -1,4 +1,4 @@
-# HTTP 请求侧契约：请求头、传输层头与分页请求参数。
+# HTTP 请求侧契约：请求头与传输层头。
 
 id: meta.platform.http.request
 title: "HTTP 请求契约"
@@ -66,22 +66,5 @@ fields:
     pattern: '^[A-Za-z0-9_-]+$'
     description: "禁止出现在 operation 的头"
 
-  - name: pagination
-    type: _types.structures.object
-    required: true
-    description: "分页请求约定；数值边界只在 data/types.yaml 的 page_offset/page_limit"
-    fields:
-      - { name: style, type: _types.basics.string, required: true, enum: [ offset ], description: "分页风格" }
-      - name: request
-        type: _types.structures.list<_types.structures.object>
-        required: true
-        min_items: 2
-        description: "分页请求参数"
-        item_fields:
-          - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "参数名" }
-          - { name: in, type: _types.basics.string, required: true, enum: [ query ], description: "参数位置" }
-          - { name: required, type: _types.basics.boolean, required: true, description: "是否必填" }
-          - { name: type, type: _types.basics.string, required: true, pattern: '^_types\.customs\.[a-z][a-z0-9_]*$', description: "分页参数类型 ID" }
-
 rules:
-  - { id: http-headers, text: "注册表 source 合法；transport/forbidden 不与请求头注册表重叠；cap.protocols.http 用到的每个请求头必须注册（Content-Type 例外，由 body 派生）；Authorization 由 cap.http_route.auth 派生，源契约不得声明；operation 不得声明 Content-Type 或 X-Request-Id；X-Request-Id 必须以 source=server、cors=false 注册，且不得出现在响应头或 CORS allowed/exposed", implemented_by: [ http-headers, http-shape ] }
+  - { id: http-headers, text: "注册表 source 合法；transport/forbidden 不与请求头注册表重叠；cap.protocols.http 的每个请求头必须在 platform.http.request.headers 注册，每个响应头必须在 platform.http.response.headers 注册；source=client/body 的请求头与 source=body 的响应头必须至少被一个 operation 使用（双向）；auth/server/proxy 头由平台注入，不得由源契约声明；Authorization 由 cap.http_route.auth 派生；X-Request-Id 必须以 source=server、cors=false 注册，且不得出现在响应头或 CORS allowed/exposed", implemented_by: [ http-headers, http-shape ] }

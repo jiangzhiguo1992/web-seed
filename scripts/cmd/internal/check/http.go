@@ -513,6 +513,9 @@ func (c *Checker) checkComponentRefs(rel, where string, v any, names map[string]
 }
 
 func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]serviceMeta, typeNames map[string]bool, jobServices map[string]bool) {
+	c.httpUsedCodes = map[string]bool{}
+	c.httpUsedRequestHeaders = map[string]bool{}
+	c.httpUsedResponseHeaders = map[string]bool{}
 	httpFiles := glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob))
 	httpSchemas := map[string]bool{}
 	httpHeaders := map[string]bool{}
@@ -582,6 +585,9 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			c.checkHTTPHeaderKinds(rel, doc)
 			c.checkFieldOrder(rel, schema.Fields, orderRules{})
 		}
+		if policyErr == nil {
+			c.checkHTTPHeaderRegistry(rel, doc, policy)
+		}
 		contractid.NormalizeHTTPDoc(doc)
 		fileOwnerClient, _ := doc["owner_client"].(string)
 		c.checkHTTPPaths(rel, doc, clients)
@@ -597,9 +603,10 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			rawByID[op.ID] = op
 		}
 		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames(), Version: c.httpRouteVersion, AuthRequired: c.httpAuthRequired(doc)}); err != nil {
-			if strings.Contains(err.Error(), "transport-managed") {
+			switch {
+			case strings.Contains(err.Error(), "transport-managed"):
 				c.rulef("http-source-headers", "%s: %v", rel, err)
-			} else {
+			default:
 				c.rulef("http-shape", "%s: %v", rel, err)
 			}
 			// 归一化失败仍登记原始 operation 元数据，避免下游把“文件格式错误”
@@ -696,6 +703,9 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			}
 			c.checkClosedObjects(s, rel, "components.schemas."+name)
 		}
+	}
+	if policyErr == nil {
+		c.checkHTTPHeaderUsage(policy)
 	}
 	for _, file := range httpFiles {
 		doc, err := loadYAML(file)
@@ -888,6 +898,17 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 								info.StatusErrors[n][value] = true
 							}
 						}
+						for _, rawVariant := range asList(respMap["x-biz-codes"]) {
+							variant, _ := asMap(rawVariant)
+							biz, _ := toInt(variant["code"])
+							for full, mapping := range policy.ErrorCodes.Codes {
+								if mapping.Status == n && mapping.Code == biz {
+									info.Codes[full] = true
+									info.StatusErrors[n][full] = true
+									break
+								}
+							}
+						}
 					}
 				}
 				for _, n := range policy.Always {
@@ -1012,11 +1033,26 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		}
 		c.checkHTTPRouteCoverage(seenRoutes)
 		c.checkHTTPStatusCoverage(policy)
+		c.checkHTTPCodeUsage(policy)
+	}
+}
+
+// checkHTTPCodeUsage 校验非 base 模块的每个 code 至少被一个 operation 使用；
+// base 的 COMMON_* 由平台统一承载，不要求出现在具体 operation。
+func (c *Checker) checkHTTPCodeUsage(policy httpPolicy) {
+	for full, mapping := range policy.ErrorCodes.Codes {
+		module := errorModuleOf(full)
+		if module == "base" || module == "" {
+			continue
+		}
+		if !c.httpUsedCodes[full] {
+			c.rulef("http-error-codes", "contracts/platform/protocol/http/response.yaml: code %d of %s is not used by any operation", mapping.Code, full)
+		}
 	}
 }
 
 // checkHTTPStatusCoverage 校验 status_mapping_rules 的每个状态都被 operation 使用，
-// 或被 error_responses 的基线分组注入。
+// 或由 codes 的 status 覆盖。
 func (c *Checker) checkHTTPStatusCoverage(policy httpPolicy) {
 	if len(policy.ErrorCodes.StatusMappingRules) == 0 {
 		return
@@ -1027,14 +1063,12 @@ func (c *Checker) checkHTTPStatusCoverage(policy httpPolicy) {
 			used[status] = true
 		}
 	}
-	for _, group := range [][]int{policy.Always, policy.Secured, policy.Body, policy.Deprecated} {
-		for _, status := range group {
-			used[status] = true
-		}
+	for _, mapping := range policy.ErrorCodes.Codes {
+		used[mapping.Status] = true
 	}
 	for status := range policy.ErrorCodes.StatusMappingRules {
 		if !used[status] {
-			c.rulef("http-response-statuses", "contracts/platform/protocol/http/response.yaml: status %d is not used by any operation or error_responses", status)
+			c.rulef("http-response-statuses", "contracts/platform/protocol/http/response.yaml: status %d is not used by any operation or code", status)
 		}
 	}
 }
@@ -1166,7 +1200,7 @@ func setRequiredDefault(value map[string]any) {
 	}
 }
 
-// checkHTTPBodyTypes 校验模板里的 body.kind 枚举与平台的 body_types 映射不漂移。
+// checkHTTPBodyTypes 校验模板里的 body.kind 枚举与平台固定媒体类型不漂移。
 func (c *Checker) checkHTTPBodyTypes(schema *Schema, bodyTypes map[string]string) {
 	request, response := httpBodyKindEnums(schema)
 	platform := make([]string, 0, len(bodyTypes))
@@ -1176,11 +1210,11 @@ func (c *Checker) checkHTTPBodyTypes(schema *Schema, bodyTypes map[string]string
 	sort.Strings(platform)
 	if !sameStringSet(request, platform) {
 		sort.Strings(request)
-		c.rulef("http-body-types", "request.body.kind enum %v must equal platform.http.response.body_types keys %v", request, platform)
+		c.rulef("http-body-types", "request.body.kind enum %v must equal platform media types %v", request, platform)
 	}
 	for _, kind := range response {
 		if _, ok := bodyTypes[kind]; !ok {
-			c.rulef("http-body-types", "response.body.kind %s is not declared in platform.http.response.body_types", kind)
+			c.rulef("http-body-types", "response.body.kind %s is not declared in platform media types", kind)
 		}
 	}
 	if len(response) == 0 {
@@ -1292,7 +1326,7 @@ func singleMediaSchema(content map[string]any) (string, map[string]any) {
 	return "", nil
 }
 
-// bodyKindByMediaType 按 platform.http.response.body_types 反查 body.kind。
+// bodyKindByMediaType 按平台固定媒体类型反查 body.kind。
 func bodyKindByMediaType(bodyTypes map[string]string, mediaType string) string {
 	for kind, value := range bodyTypes {
 		if value == mediaType {
@@ -1444,7 +1478,7 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 		if mediaType == "" {
 			c.rulef("http-service-return", "%s %s %s: %s response content type is missing", rel, method, path, status)
 		} else {
-			c.rulef("http-service-return", "%s %s %s: %s response media type %s is not declared in platform.body_types", rel, method, path, status, mediaType)
+			c.rulef("http-service-return", "%s %s %s: %s response media type %s is not declared in platform media types", rel, method, path, status, mediaType)
 		}
 	}
 }
@@ -1454,6 +1488,9 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 // 成功响应 code 必须为 0；非 2xx 的 code 必须来自 owner_module 的码表，
 // 且 status+code 必须能唯一定位一个 wire 错误。
 func (c *Checker) checkHTTPResponseCodes(rel, method, path, ownerModule string, responses map[string]any, policy httpPolicy) {
+	if c.httpUsedCodes == nil {
+		c.httpUsedCodes = map[string]bool{}
+	}
 	pairs := map[string]string{}
 	for full, mapping := range policy.ErrorCodes.Codes {
 		pairs[fmt.Sprintf("%d/%d", mapping.Status, mapping.Code)] = full
@@ -1495,11 +1532,16 @@ func (c *Checker) checkHTTPResponseCodes(rel, method, path, ownerModule string, 
 				c.rulef("http-errors", "%s %s %s: status %d + code %d is not a platform.http.response.codes entry", rel, method, path, statusCode, biz)
 				continue
 			}
+			c.httpUsedCodes[full] = true
 			if got := errorModuleOf(full); got != ownerModule {
 				c.rulef("http-errors", "%s %s %s: code %d belongs to module %s, not %s", rel, method, path, biz, got, ownerModule)
 			}
-			if msg, _ := variant["msg"].(string); !strings.HasPrefix(msg, "platform.i18n.") || (c.i18nTexts != nil && !c.i18nTexts[msg]) {
+			msg, _ := variant["msg"].(string)
+			if !strings.HasPrefix(msg, "platform.i18n.") || (c.i18nTexts != nil && !c.i18nTexts[msg]) {
 				c.rulef("http-errors", "%s %s %s: response %s code %d msg %q must be an existing platform.i18n reference", rel, method, path, status, biz, msg)
+			}
+			if want := c.errorI18n[full]; want != "" && want != msg {
+				c.rulef("http-errors", "%s %s %s: response %s code %d msg %q must equal %s", rel, method, path, status, biz, msg, want)
 			}
 		}
 	}
@@ -1799,8 +1841,6 @@ func (c *Checker) checkHTTPHeaderKind(where string, index int, raw any, request 
 
 // checkHTTPHeaders 校验归一化后的 header 参数与响应头没有重复或误写。
 func (c *Checker) checkHTTPHeaders(rel, method, path string, op map[string]any, policy openapispec.HTTPPolicy, deprecated bool) {
-	requestHeaders := headerNameSet(policy.Headers.Request)
-	responseHeaders := headerNameSet(policy.Headers.Response)
 	transport := map[string]bool{}
 	for _, name := range policy.Headers.Transport {
 		transport[strings.ToLower(name)] = true
@@ -1835,9 +1875,6 @@ func (c *Checker) checkHTTPHeaders(rel, method, path string, op map[string]any, 
 			c.rulef("http-headers", "%s %s %s: %s is server-generated and must not be a header parameter", rel, method, path, name)
 			continue
 		}
-		if !requestHeaders[strings.ToLower(name)] {
-			c.rulef("http-headers", "%s %s %s: request header %s is not registered in platform.http.request.headers", rel, method, path, name)
-		}
 	}
 	responses, _ := asMap(op["responses"])
 	for status, raw := range responses {
@@ -1850,9 +1887,6 @@ func (c *Checker) checkHTTPHeaders(rel, method, path string, op map[string]any, 
 			if lower == "content-type" {
 				c.rulef("http-headers", "%s %s %s: response %s Content-Type must be represented as body media type", rel, method, path, status)
 				continue
-			}
-			if !responseHeaders[lower] {
-				c.rulef("http-headers", "%s %s %s: response header %s is not registered in platform.http.response.headers", rel, method, path, name)
 			}
 			switch lower {
 			case "retry-after":
@@ -1913,7 +1947,7 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 			if mediaType == "" {
 				c.rulef("http-service-type", "%s %s %s: requestBody content type is missing", rel, method, path)
 			} else {
-				c.rulef("http-service-type", "%s %s %s: requestBody media type %s is not declared in platform.body_types", rel, method, path, mediaType)
+				c.rulef("http-service-type", "%s %s %s: requestBody media type %s is not declared in platform media types", rel, method, path, mediaType)
 			}
 		}
 	}

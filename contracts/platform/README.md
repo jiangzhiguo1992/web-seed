@@ -36,8 +36,8 @@ platform/
 
 | 关注点 | 内容 | enforcement |
 |---|---|---|
-| `protocol/http/request.yaml` | 请求头、传输层头与分页参数 | tested |
-| `protocol/http/response.yaml` | 信封、状态映射、错误码、媒体类型、分页与响应头 | generated+tested |
+| `protocol/http/request.yaml` | 请求头与传输层头；cap 请求头必须在此注册，source=client/body 必须被使用 | tested |
+| `protocol/http/response.yaml` | 状态映射、错误码、响应头与码表；cap 响应头必须在此注册 | generated+tested |
 | `protocol/http/middleware.yaml` | 中间件链、认证注入、限流、预算与传输层安全（HTTPS/CORS/安全头/CSRF/XSS） | tested |
 | `protocol/http/route.yaml` | 路径/方法约定、访问覆盖、API 版本、兼容与弃用 | generated+tested |
 | `protocol/http/openapi.yaml` | OpenAPI 3.1 文档与平台组件 | generated+tested |
@@ -94,7 +94,7 @@ platform/
 - `errors[]` 是单列表；`_base.yaml` 必须存在且承载跨模块通用错误（不写 `owner_module`）；其他文件 stem 必须与 `platform.registry.modules` 一一对应，不能多也不能少；`errors[]` 可为空，空模块文件必须保留。
 - `kind: wire` 是用户可见错误：包含后端协议错误与前端自产生错误；后端 wire 错误统一登记到 `platform.http.response.codes` 并分配模块区间内的 `code`，前端自产生错误可以没有 code；必须写 `i18n` 与非空 `used_by`，且禁止 `log_level/message`。`i18n` 是 `platform.i18n.<module>.<business>` 全路径引用，由 code 派生；`used_by` 由 `make gen-graph` 扫描 contracts 下所有引用该错误的契约文件头 ID 与次数写回（scenarios 不参与统计）。
 - `kind: internal` 的条目是仅后端错误：必须有 `log_level`、`message`（英文开发者文案，不进入 i18n）与 `used_by`；禁止 `i18n`。internal 可以出现在 data/capabilities 的错误来源中，但只能通过 `platform.http.response.wire_mappings` 转换为 wire 后才能返回给用户；禁止直接出现在 HTTP `response.<status>[].code`、flow/page/scenario 的 error 中。
-- internal → wire 的转换只在 HTTP 边界声明：`wire_mappings` 必须覆盖平台全部 `kind: internal` 错误，每个 internal 全局只能映射到一个 wire 错误，映射目标必须是非 2xx 的 wire 错误。表约束 `constraints[].on_violation` 产生的 `INFRA_DB_CONSTRAINT_VIOLATED` 属于平台级 internal，统一映射到 `COMMON_INTERNAL`。`wire_mapping_fallback` 必须是 `base` 模块的 `COMMON_*` 且 status 必须被 `error_responses.always` 覆盖，承载未声明的 internal 错误。
+- internal → wire 的转换只在 HTTP 边界声明：`wire_mappings` 必须覆盖平台全部 `kind: internal` 错误，每个 internal 全局只能映射到一个 wire 错误，映射目标必须是非 2xx 的 wire 错误。表约束 `constraints[].on_violation` 产生的 `INFRA_DB_CONSTRAINT_VIOLATED` 属于平台级 internal，统一映射到 `COMMON_INTERNAL`。`wire_mapping_fallback` 必须是 `base` 模块的 `COMMON_*`，承载运行时未声明的 internal 错误；契约中的 internal 必须全部出现在 `wire_mappings` 中。
 - 业务错误翻译（唯一约束冲突 → 域错误）必须发生在 service 层；tables/queries/lifecycles/entities 的 `on_violation` 可以是 wire 或 internal，internal 会在 HTTP 边界转换。
 - 错误 code 全局唯一；`COMMON_*` 是跨模块协议基线 code，归入 `_base.yaml`；业务码（`DICTIONARY_*` / `ATTACHMENT_*` / `UNIT_*` / `AUTH_*` 等）按所属模块归入 `common` / `account`，且必须落在该模块的 `code_mapping_rules.<module>.ranges` 内（每模块 10000 宽）；status 必须来自 `status_mapping_rules`；`status + code` 全局唯一。
 - `show` 是页面 step 的展示策略，不是错误属性；前端自产生的业务错误可以登记为 `kind: wire`，网络/超时/取消等运行时失败仍由前端运行时处理。

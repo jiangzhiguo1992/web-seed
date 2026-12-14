@@ -1,11 +1,15 @@
-// http_headers.go 校验 platform.http.request 的请求头注册表与分页请求参数。
+// http_headers.go 校验 platform.http.request/response 的头部注册表与 cap 头部的双向引用。
 package check
 
 import (
+	"fmt"
 	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 )
 
-// checkHTTPRequestPolicy 校验请求头、传输层头、禁用头与分页请求参数。
+// checkHTTPRequestPolicy 校验请求头、传输层头与禁用头。
 func (c *Checker) checkHTTPRequestPolicy(rel string, doc map[string]any) {
 	policy, err := c.loadHTTPPolicy()
 	if err != nil {
@@ -62,26 +66,6 @@ func (c *Checker) checkHTTPRequestPolicy(rel string, doc map[string]any) {
 	if containsFold(policy.Security.CORSAllowedHeaders, rid) || containsFold(policy.Security.CORSExposedHeaders, rid) {
 		c.rulef("http-headers", "%s: %s must not appear in CORS allowed/exposed headers", rel, rid)
 	}
-
-	names := []string{}
-	for _, param := range policy.Pagination.Request {
-		names = append(names, param.Name)
-	}
-	if len(names) != 2 || names[0] != "offset" || names[1] != "limit" {
-		c.rulef("http-pagination", "%s: pagination.request must be exactly offset,limit", rel)
-	}
-	wantTypes := map[string]string{"offset": "_types.customs.page_offset", "limit": "_types.customs.page_limit"}
-	for _, param := range policy.Pagination.Request {
-		if want := wantTypes[param.Name]; want != "" && param.Type != want {
-			c.rulef("http-pagination", "%s: pagination.request.%s.type must be %s", rel, param.Name, want)
-		}
-		if param.Required {
-			c.rulef("http-pagination", "%s: pagination.request.%s must be optional", rel, param.Name)
-		}
-	}
-	if policy.Pagination.Style != "offset" {
-		c.rulef("http-pagination", "%s: pagination.style must be offset", rel)
-	}
 }
 
 func containsFold(values []string, want string) bool {
@@ -91,4 +75,71 @@ func containsFold(values []string, want string) bool {
 		}
 	}
 	return false
+}
+
+// checkHTTPHeaderRegistry 校验 cap.protocols.http 声明的请求/响应头都能在
+// platform.http.request/response.headers 中找到，并记录实际使用。
+func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy openapispec.HTTPPolicy) {
+	requestHeaders := headerNameSet(policy.Headers.Request)
+	responseHeaders := headerNameSet(policy.Headers.Response)
+	paths, _ := asMap(doc["paths"])
+	contractid.ForEachHTTPOperation(paths, func(client, version, business, method string, op map[string]any) {
+		where := fmt.Sprintf("%s %s %s/%s/%s", rel, strings.ToUpper(method), client, version, business)
+		request, _ := asMap(op["request"])
+		for i, raw := range asList(request["headers"]) {
+			header, _ := asMap(raw)
+			name, _ := header["name"].(string)
+			if name == "" {
+				continue
+			}
+			key := strings.ToLower(name)
+			c.httpUsedRequestHeaders[key] = true
+			if !requestHeaders[key] {
+				c.rulef("http-headers", "%s request.headers[%d]: header %s is not registered in platform.http.request.headers", where, i, name)
+			}
+		}
+		for status, rawResponse := range asMapValue(op["response"]) {
+			for variantIndex, rawVariant := range asList(rawResponse) {
+				variant, _ := asMap(rawVariant)
+				for i, raw := range asList(variant["headers"]) {
+					header, _ := asMap(raw)
+					name, _ := header["name"].(string)
+					if name == "" {
+						continue
+					}
+					key := strings.ToLower(name)
+					c.httpUsedResponseHeaders[key] = true
+					if !responseHeaders[key] {
+						c.rulef("http-headers", "%s response.%s[%d].headers[%d]: header %s is not registered in platform.http.response.headers", where, status, variantIndex, i, name)
+					}
+				}
+			}
+		}
+	})
+}
+
+// checkHTTPHeaderUsage 反向校验：operation 自有的注册头必须被至少一个
+// cap.protocols.http operation 使用；平台注入头不得出现在源契约。
+func (c *Checker) checkHTTPHeaderUsage(policy openapispec.HTTPPolicy) {
+	for _, header := range policy.Headers.Request {
+		key := strings.ToLower(header.Name)
+		switch header.Source {
+		case "client", "body":
+			if !c.httpUsedRequestHeaders[key] {
+				c.rulef("http-headers", "platform.http.request.headers.%s is registered but not used by any cap.protocols.http request", header.Name)
+			}
+		case "auth", "server", "proxy":
+			if c.httpUsedRequestHeaders[key] {
+				c.rulef("http-headers", "platform.http.request.headers.%s is platform-managed and must not be declared in cap.protocols.http", header.Name)
+			}
+		}
+	}
+	for _, header := range policy.Headers.Response {
+		if header.Source != "body" {
+			continue
+		}
+		if !c.httpUsedResponseHeaders[strings.ToLower(header.Name)] {
+			c.rulef("http-headers", "platform.http.response.headers.%s is registered but not used by any cap.protocols.http response", header.Name)
+		}
+	}
 }

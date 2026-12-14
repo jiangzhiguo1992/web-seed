@@ -1,7 +1,7 @@
-# HTTP 请求：请求头、传输层头与分页参数。只写规则，不写 operation。
+# HTTP 请求：请求头与传输层头。只写规则，不写 operation。
 
 id: platform.http.request
-summary: "HTTP 请求：请求头、传输层头与分页参数"
+summary: "HTTP 请求：请求头与传输层头"
 schema_version: 1
 stability: draft
 do_not:
@@ -36,9 +36,3 @@ forbidden:
   - "X-Forwarded-Host"
   - "X-Forwarded-Proto"
   - "X-Real-IP"
-
-pagination:
-  style: offset
-  request:
-    - { name: offset, in: query, required: false, type: _types.customs.page_offset }
-    - { name: limit, in: query, required: false, type: _types.customs.page_limit }

@@ -65,4 +65,4 @@
 | `platform.errors.account.ACCOUNT_NOTIFIER_UNAVAILABLE` | error | `platform.errors.base.COMMON_INTERNAL` | Account deletion notifier unavailable |
 | `platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED` | error | `platform.errors.base.COMMON_INTERNAL` | Database constraint violated |
 | `platform.errors.system.INFRA_DB_NOT_CONFIGURED` | error | `platform.errors.base.COMMON_UNAVAILABLE` | Database is not configured |
-| `platform.errors.system.INFRA_DB_UNAVAILABLE` | error | `platform.errors.base.COMMON_INTERNAL` | Database is unavailable |
+| `platform.errors.system.INFRA_DB_UNAVAILABLE` | error | `platform.errors.base.COMMON_UNAVAILABLE` | Database is unavailable |

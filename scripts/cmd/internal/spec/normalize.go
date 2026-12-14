@@ -136,7 +136,7 @@ func NormalizeHTTPDocument(doc map[string]any, resolve TypeResolver, strict bool
 		authRequired = options[0].AuthRequired
 	}
 	if len(bodyTypes) == 0 {
-		return fmt.Errorf("body_types is required to normalize http bodies")
+		return fmt.Errorf("platform body media types are required to normalize http bodies")
 	}
 	blocked := headerSet(transport)
 	if err := applyHTTPPaths(doc, version); err != nil {

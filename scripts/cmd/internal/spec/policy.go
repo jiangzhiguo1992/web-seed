@@ -187,6 +187,16 @@ type OpenAPIPolicy struct {
 }
 
 // HTTPPolicy 是平台 HTTP 基线的组合视图。
+func defaultHTTPBodyTypes() map[string]string {
+	return map[string]string{
+		"json":      "application/json",
+		"form":      "application/x-www-form-urlencoded",
+		"multipart": "multipart/form-data",
+		"text":      "text/plain",
+		"binary":    "application/octet-stream",
+	}
+}
+
 type HTTPPolicy struct {
 	Clients          []string
 	Always           []int
@@ -224,47 +234,19 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 	base := filepath.Join(root, "contracts/platform/protocol/http")
 
 	var requestDoc struct {
-		Headers    []headerYAML `yaml:"headers"`
-		Transport  []string     `yaml:"transport"`
-		Forbidden  []string     `yaml:"forbidden"`
-		Pagination struct {
-			Style   string `yaml:"style"`
-			Request []struct {
-				Name     string `yaml:"name"`
-				In       string `yaml:"in"`
-				Required bool   `yaml:"required"`
-				Type     string `yaml:"type"`
-			} `yaml:"request"`
-		} `yaml:"pagination"`
+		Headers   []headerYAML `yaml:"headers"`
+		Transport []string     `yaml:"transport"`
+		Forbidden []string     `yaml:"forbidden"`
 	}
 	if err := readYAML(filepath.Join(base, "request.yaml"), &requestDoc); err != nil {
 		return HTTPPolicy{}, err
 	}
 
 	var responseDoc struct {
-		Response struct {
-			EmptyStatus int `yaml:"empty_status"`
-		} `yaml:"response"`
-		Envelope struct {
-			SuccessCode int `yaml:"success_code"`
-		} `yaml:"envelope"`
 		StatusMappingRules map[string]struct {
 			When     string `yaml:"when"`
 			Response string `yaml:"response"`
 		} `yaml:"status_mapping_rules"`
-		ErrorResponses struct {
-			Always     []int `yaml:"always"`
-			Secured    []int `yaml:"secured"`
-			Body       []int `yaml:"body"`
-			Deprecated []int `yaml:"deprecated"`
-		} `yaml:"error_responses"`
-		BodyTypes  map[string]any `yaml:"body_types"`
-		Pagination struct {
-			Response struct {
-				PageSuffix string   `yaml:"page_suffix"`
-				Fields     []string `yaml:"fields"`
-			} `yaml:"response"`
-		} `yaml:"pagination"`
 		Headers          []headerYAML `yaml:"headers"`
 		CodeMappingRules map[string]struct {
 			Ranges struct {
@@ -402,22 +384,7 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		return HTTPPolicy{}, err
 	}
 
-	bodyTypes := map[string]string{}
-	mediaOwners := map[string]string{}
-	for kind, raw := range responseDoc.BodyTypes {
-		value, ok := raw.(string)
-		if !ok {
-			return HTTPPolicy{}, fmt.Errorf("%s: body_types.%s must be a string", filepath.Join(base, "response.yaml"), kind)
-		}
-		if kind == "" || strings.TrimSpace(value) == "" {
-			return HTTPPolicy{}, fmt.Errorf("%s: body_types.%s must be non-empty", filepath.Join(base, "response.yaml"), kind)
-		}
-		if owner, exists := mediaOwners[value]; exists {
-			return HTTPPolicy{}, fmt.Errorf("%s: body_types.%s and body_types.%s share media type %s", filepath.Join(base, "response.yaml"), owner, kind, value)
-		}
-		mediaOwners[value] = kind
-		bodyTypes[kind] = value
-	}
+	bodyTypes := defaultHTTPBodyTypes()
 	seenTransport := map[string]bool{}
 	for _, name := range requestDoc.Transport {
 		if !validHeaderToken(name) {
@@ -432,19 +399,15 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 
 	policy := HTTPPolicy{
 		Clients:          clients,
-		Always:           responseDoc.ErrorResponses.Always,
-		Secured:          responseDoc.ErrorResponses.Secured,
-		Body:             responseDoc.ErrorResponses.Body,
-		Deprecated:       responseDoc.ErrorResponses.Deprecated,
 		TransportHeaders: requestDoc.Transport,
 		BodyTypes:        bodyTypes,
 		Components:       openapiDoc.Components,
-		ErrorSuccessCode: responseDoc.Envelope.SuccessCode,
+		ErrorSuccessCode: 0,
 		Pagination: PaginationPolicy{
-			Style:       requestDoc.Pagination.Style,
-			PageSuffix:  responseDoc.Pagination.Response.PageSuffix,
-			Fields:      responseDoc.Pagination.Response.Fields,
-			EmptyStatus: responseDoc.Response.EmptyStatus,
+			Style:       "offset",
+			PageSuffix:  "Page",
+			Fields:      []string{"items", "offset", "limit", "has_more"},
+			EmptyStatus: 204,
 		},
 		Headers: HeaderPolicy{
 			Transport: requestDoc.Transport,
@@ -531,9 +494,6 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		}
 		policy.Routing.Methods[method] = MethodPolicy{Body: raw.Body, Statuses: raw.Statuses}
 	}
-	for _, raw := range requestDoc.Pagination.Request {
-		policy.Pagination.Request = append(policy.Pagination.Request, PaginationParam{Name: raw.Name, In: raw.In, Required: raw.Required, Type: raw.Type})
-	}
 
 	// 错误码映射
 	policy.ErrorCodes = ErrorCodePolicy{
@@ -577,8 +537,8 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 			if interval.Max < interval.Min {
 				return HTTPPolicy{}, fmt.Errorf("%s: code_mapping_rules.%s.ranges max must be >= min", filepath.Join(base, "response.yaml"), module)
 			}
-			if interval.Min <= responseDoc.Envelope.SuccessCode {
-				return HTTPPolicy{}, fmt.Errorf("%s: code_mapping_rules.%s.ranges.min must be greater than success code %d", filepath.Join(base, "response.yaml"), module, responseDoc.Envelope.SuccessCode)
+			if interval.Min <= 0 {
+				return HTTPPolicy{}, fmt.Errorf("%s: code_mapping_rules.%s.ranges.min must be greater than success code %d", filepath.Join(base, "response.yaml"), module, 0)
 			}
 			policy.ErrorCodes.CodeMappingRules.Ranges[module] = BizRange{Min: interval.Min, Max: interval.Max}
 			allRanges = append(allRanges, codeRange{domain: module, min: interval.Min, max: interval.Max})
@@ -629,8 +589,8 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 			if !errorCodeIDRe.MatchString(id) {
 				return HTTPPolicy{}, fmt.Errorf("%s: codes key %q must be platform.errors.<module>.<CODE>", filepath.Join(base, "response.yaml"), id)
 			}
-			if item.Code <= responseDoc.Envelope.SuccessCode {
-				return HTTPPolicy{}, fmt.Errorf("%s: codes.%s code %d must be greater than success code %d", filepath.Join(base, "response.yaml"), id, item.Code, responseDoc.Envelope.SuccessCode)
+			if item.Code <= 0 {
+				return HTTPPolicy{}, fmt.Errorf("%s: codes.%s code %d must be greater than success code %d", filepath.Join(base, "response.yaml"), id, item.Code, 0)
 			}
 			if _, exists := policy.ErrorCodes.StatusMappingRules[item.Status]; !exists {
 				return HTTPPolicy{}, fmt.Errorf("%s: codes.%s status %d is not in status_mapping_rules", filepath.Join(base, "response.yaml"), id, item.Status)

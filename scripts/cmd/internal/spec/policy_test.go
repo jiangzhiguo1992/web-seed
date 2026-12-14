@@ -67,18 +67,11 @@ body_types:
 	if len(policy.TransportHeaders) != 3 || policy.TransportHeaders[2] != "Expect" {
 		t.Fatalf("transport_headers = %v", policy.TransportHeaders)
 	}
-	if len(policy.BodyTypes) != 2 || policy.BodyTypes["json"] != "application/json" || policy.BodyTypes["text"] != "text/plain" {
+	if len(policy.BodyTypes) != 5 || policy.BodyTypes["json"] != "application/json" {
 		t.Fatalf("body_types = %v", policy.BodyTypes)
 	}
-	got := policy.EffectiveStatuses([]int{201}, true, true, false)
-	want := []int{201, 400, 401, 413, 500}
-	if len(got) != len(want) {
-		t.Fatalf("statuses = %v", got)
-	}
-	for i := range want {
-		if got[i] != want[i] {
-			t.Fatalf("statuses = %v", got)
-		}
+	if policy.ErrorSuccessCode != 0 {
+		t.Fatalf("success code = %d", policy.ErrorSuccessCode)
 	}
 }
 
@@ -191,20 +184,6 @@ wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 	})
 	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "requires response") {
 		t.Fatalf("missing response not rejected: %v", err)
-	}
-}
-
-func TestLoadHTTPPolicyRejectsDuplicateBodyMediaTypes(t *testing.T) {
-	root := t.TempDir()
-	writePolicyFixture(t, root, map[string]string{
-		"response": `body_types:
-  json: application/json
-  text: application/json
-`,
-	})
-	_, err := LoadHTTPPolicy(root)
-	if err == nil || !strings.Contains(err.Error(), "share media type") {
-		t.Fatalf("duplicate body media type not rejected: %v", err)
 	}
 }
 

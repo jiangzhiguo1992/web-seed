@@ -231,6 +231,15 @@ func TestHTTPResponseCodePolicy(t *testing.T) {
 		t.Fatalf("valid response code reported: %v", c.errs)
 	}
 	c.errs = nil
+	c.errorI18n = map[string]string{wire: "platform.i18n.account.x"}
+	c.checkHTTPResponseCodes("x.yaml", "post", "/x", "account", map[string]any{
+		"400": map[string]any{"x-biz-codes": []any{map[string]any{"code": 2001, "msg": "platform.i18n.account.wrong"}}},
+	}, policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "must equal platform.i18n.account.x") {
+		t.Fatalf("code/msg mismatch not reported: %v", c.errs)
+	}
+	c.errs = nil
+	c.errorI18n = nil
 	c.checkHTTPResponseCodes("x.yaml", "post", "/x", "account", map[string]any{
 		"200": map[string]any{"x-biz-code": 1},
 		"400": map[string]any{"x-biz-codes": []any{map[string]any{"code": 9999, "msg": "platform.i18n.account.x"}}},
@@ -558,5 +567,16 @@ func TestHTTPCodeMappingRequiresWideRange(t *testing.T) {
 	c.checkHTTPCodeMappingPolicy("response.yaml", policy)
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "code_mapping_rules.base.ranges must span exactly 10000 codes") {
 		t.Fatalf("narrow range not reported: %v", c.errs)
+	}
+}
+
+func TestHTTPCodeUsageRequiresOperation(t *testing.T) {
+	policy := openapispec.HTTPPolicy{ErrorCodes: openapispec.ErrorCodePolicy{Codes: map[string]openapispec.WireErrorCode{
+		"platform.errors.account.UNUSED": {Code: 60001, Status: 409},
+	}}}
+	c := &Checker{httpUsedCodes: map[string]bool{}}
+	c.checkHTTPCodeUsage(policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "code 60001 of platform.errors.account.UNUSED is not used") {
+		t.Fatalf("unused code not reported: %v", c.errs)
 	}
 }

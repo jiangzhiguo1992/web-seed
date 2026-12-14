@@ -92,25 +92,7 @@ func computeHTTPResponseCodes(root string) (httpResponseCodes, error) {
 		Descriptions:   map[string]string{},
 		Fallback:       current.Fallback,
 	}
-	out.Ranges["base"] = [2]int{10000, 19999}
-	bands := map[int]bool{10000: true}
-	for _, module := range registryOrder {
-		if bounds, ok := current.Ranges[module]; ok && bounds[1]-bounds[0]+1 == 10000 && !bands[bounds[0]] {
-			out.Ranges[module] = bounds
-			bands[bounds[0]] = true
-		}
-	}
-	nextMin := 20000
-	for _, module := range registryOrder {
-		if _, ok := out.Ranges[module]; ok {
-			continue
-		}
-		for bands[nextMin] {
-			nextMin += 10000
-		}
-		out.Ranges[module] = [2]int{nextMin, nextMin + 9999}
-		bands[nextMin] = true
-	}
+	out.Ranges = assignModuleRanges(registryOrder, current.Ranges)
 	files, err := filepath.Glob(filepath.Join(root, "contracts/platform/errors/*.yaml"))
 	if err != nil {
 		return httpResponseCodes{}, err
@@ -158,20 +140,14 @@ func computeHTTPResponseCodes(root string) (httpResponseCodes, error) {
 			out.Status[full] = 500
 		}
 	}
-	// wire_mappings 目标必须是已映射且 status 为 always 的 wire；否则回落到 fallback。
-	always := map[int]bool{}
-	for _, raw := range current.Always {
-		if n, ok := asInt(raw); ok {
-			always[n] = true
-		}
-	}
+	// wire_mappings 目标必须是已映射且 status 在 status_mapping_rules 中的 wire；否则回落到 fallback。
 	fallback := out.Fallback
-	if fallback == "" || out.Status[fallback] == 0 || !always[out.Status[fallback]] {
+	if fallback == "" || out.Status[fallback] == 0 {
 		fallback = "platform.errors.base.COMMON_INTERNAL"
 	}
 	out.Fallback = fallback
 	for internal, target := range out.InternalTarget {
-		if target == "" || out.Status[target] == 0 || !always[out.Status[target]] {
+		if target == "" || out.Status[target] == 0 {
 			out.InternalTarget[internal] = fallback
 		}
 	}
@@ -185,7 +161,6 @@ type responseCodesState struct {
 	Status       map[string]int
 	WireMappings map[string]string
 	Fallback     string
-	Always       []any
 }
 
 func loadResponseCodesState(root string) (responseCodesState, error) {
@@ -228,15 +203,36 @@ func loadResponseCodesState(root string) (responseCodesState, error) {
 	}
 	wireMappings, _ := asMap(doc["wire_mappings"])
 	for wire, raw := range wireMappings {
-		list := asList(raw)
-		if len(list) > 0 {
-			out.WireMappings[stringValue(list[0])] = wire
+		for _, rawInternal := range asList(raw) {
+			if internal := stringValue(rawInternal); internal != "" {
+				out.WireMappings[internal] = wire
+			}
 		}
 	}
-	if errorsResp, ok := asMap(doc["error_responses"]); ok {
-		out.Always = asList(errorsResp["always"])
-	}
 	return out, nil
+}
+
+func assignModuleRanges(order []string, current map[string][2]int) map[string][2]int {
+	out := map[string][2]int{"base": {10000, 19999}}
+	bands := map[int]bool{10000: true}
+	for _, module := range order {
+		if bounds, ok := current[module]; ok && bounds[1]-bounds[0]+1 == 10000 && !bands[bounds[0]] {
+			out[module] = bounds
+			bands[bounds[0]] = true
+		}
+	}
+	nextMin := 20000
+	for _, module := range order {
+		if _, ok := out[module]; ok {
+			continue
+		}
+		for bands[nextMin] {
+			nextMin += 10000
+		}
+		out[module] = [2]int{nextMin, nextMin + 9999}
+		bands[nextMin] = true
+	}
+	return out
 }
 
 func (c httpResponseCodes) codeMappingRulesBlock() string {
@@ -367,9 +363,27 @@ func assignHTTPErrorCodes(ranges map[string][2]int, order []string, byModule map
 func retiredCodes(ranges map[string][2]int, current map[string]int, existing map[string][]int, wireSeen map[string]bool) map[string][]int {
 	out := map[string][]int{}
 	seen := map[string]map[int]bool{}
+	active := map[string]map[int]bool{}
+	for full, code := range current {
+		if !wireSeen[full] {
+			continue
+		}
+		module := errorCodeModule(full)
+		bounds, ok := ranges[module]
+		if !ok || code < bounds[0] || code > bounds[1] {
+			continue
+		}
+		if active[module] == nil {
+			active[module] = map[int]bool{}
+		}
+		active[module][code] = true
+	}
 	add := func(module string, code int) {
 		bounds, ok := ranges[module]
 		if !ok || code < bounds[0] || code > bounds[1] {
+			return
+		}
+		if active[module][code] {
 			return
 		}
 		if seen[module] == nil {

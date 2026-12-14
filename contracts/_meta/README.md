@@ -38,8 +38,8 @@
 | `platform.inits.yaml` | 系统启动编排：backend service/cron/rule 方法列表、frontend client→flow/rule 方法 map；rule 为自由文本 |
 | `platform.architecture.placement.yaml` | 代码落点：应用目录与目录级反向白名单 |
 | `platform.architecture.components.yaml` | ui-kit 实际组件清单；与 ui-kit 导出精确一致（落点 `platform/architecture/components.yaml`） |
-| `platform.http.request.yaml` | HTTP 请求头、传输层头与分页参数 |
-| `platform.http.response.yaml` | HTTP 信封、状态映射、错误码、媒体类型、分页与响应头 |
+| `platform.http.request.yaml` | HTTP 请求头与传输层头 |
+| `platform.http.response.yaml` | HTTP 状态映射、错误码、响应头与码表 |
 | `platform.http.middleware.yaml` | 中间件链、认证注入、限流、预算与传输层安全 |
 | `platform.http.route.yaml` | 路径/方法约定、访问覆盖、API 版本、兼容与弃用 |
 | `platform.http.openapi.yaml` | OpenAPI 文档约定与平台组件 |
@@ -111,9 +111,9 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 - 槽位键出现在节点位置报 `schema.slot-position`；
 - `_types.yaml` 用 `schemas.<kind>.keys` 描述自身；判别键与结构键必须 `required: true`；
 - `cap.queues` 中 `kind: event` 队列的 `queues[].payload` 投影为 `Event<Queue>` component；生成物只保留标准 schema，不携带消息扩展键。
-- `cap.protocols.http` 使用完整 OpenAPI 3.1，但源契约的 operation 直接写类型 ID；平台级组件在 `platform/http/openapi.yaml` 的 `components`，HTTP 文件可声明私有组件并由 `gen_openapi` 合并。`request` 写 headers/path/query/body，headers 独立于 body；path/query/body/form 用 `to` 指向 service 参数，值域字段统一叫 `type`；`response` 是以三位状态码为键的 map，值为响应变体列表；每个变体写 code/msg 与可选 headers/body；2xx 只能有一个 `code=0` 变体，非 2xx 每个业务错误一个变体，`code` 必须来自 `platform.http.response.code_mapping_rules.<owner_module>.codes`，`msg` 必须是存在的 `platform.i18n` 引用，status 必须来自 `status_mapping_rules`；operation 字段顺序固定为 summary/service/request/response/used_by；operation ID 由文件 ID + client + version + 业务路径 + method 派生，不写 id；header/query/body/body.fields 的 `required` 省略为 true，可选项写 false；认证与鉴权不在 HTTP 文件声明：`cap.http_route` 的 `auth`（Bearer/None）派生 Bearer security，`permissions` 声明鉴权。
+- `cap.protocols.http` 使用完整 OpenAPI 3.1，但源契约的 operation 直接写类型 ID；平台级组件在 `platform/http/openapi.yaml` 的 `components`，HTTP 文件可声明私有组件并由 `gen_openapi` 合并。`request` 写 headers/path/query/body，headers 独立于 body；cap 的请求头/响应头只能引用 `platform.http.request.headers` / `platform.http.response.headers`，source=client/body 的注册头必须至少被一个 operation 使用，auth/server/proxy 头由平台注入、源契约不得声明；path/query/body/form 用 `to` 指向 service 参数，值域字段统一叫 `type`；`response` 是以三位状态码为键的 map，值为响应变体列表；每个变体写 code/msg 与可选 headers/body；2xx 只能有一个 `code=0` 变体，非 2xx 每个业务错误一个变体，`code` 必须来自 `platform.http.response.code_mapping_rules.<owner_module>.codes`，`msg` 必须是存在的 `platform.i18n` 引用，status 必须来自 `status_mapping_rules`；operation 字段顺序固定为 summary/service/request/response/used_by；operation ID 由文件 ID + client + version + 业务路径 + method 派生，不写 id；header/query/body/body.fields 的 `required` 省略为 true，可选项写 false；认证与鉴权不在 HTTP 文件声明：`cap.http_route` 的 `auth`（Bearer/None）派生 Bearer security，`permissions` 声明鉴权。
 - `mount` 只声明 `services` / `sub_modules`：两者都由 `gen-graph` 写回；`services` 精确等于 paths 中全部 service，`sub_modules` 精确等于业务路径首段且每项必须是同 `owner_module` 的 `cap.services.<name>`；`paths` 是 `client → version → 业务路径 → method`，client/version/业务路径必须与 `cap.http_route.paths` 一一对应；版本由 `platform.http.route.api.current` 派生 `servers: /<version>`。
-- `cap.protocols.http` 的 `paths` 是 `client → version → 业务路径 → method`：client 是终端短名且必须等于文件头 `owner_client`，业务路径不带前导 `/`；文件归属由 `owner_client` 唯一声明，project app 的 client 必须与之相等；paths 中的 service 必须与文件同 `owner_module`；operation 的 `used_by` 必须精确等于调用该 protocol 的 flow step 集合，响应 `code` 与 status 必须与 `platform.http.response` 的码表和状态映射一致；平台基线状态由 `error_responses` 注入；internal → wire 映射写在 `platform.http.response.wire_mappings`。
+- `cap.protocols.http` 的 `paths` 是 `client → version → 业务路径 → method`：client 是终端短名且必须等于文件头 `owner_client`，业务路径不带前导 `/`；文件归属由 `owner_client` 唯一声明，project app 的 client 必须与之相等；paths 中的 service 必须与文件同 `owner_module`；operation 的 `used_by` 必须精确等于调用该 protocol 的 flow step 集合，响应 `code` 与 status 必须与 `platform.http.response` 的码表和状态映射一致；平台基线状态不再注入，operation 只声明实际返回的 status；internal → wire 映射写在 `platform.http.response.wire_mappings`。
 - 槽位字段的值域可整体写 `types: [ _types.schemas.* ]`，即允许 `schemas` 下声明的全部节点种类；不要重复枚举节点种类。
 - `map` 节点的键固定为 string（JSON/OpenAPI 对象键没有其他类型），因此没有 `key` 字段；需要 integer key 的 Go/SQL 容器用 `_types.structures.map<_types.basics.integer.32, T>`（`structures.map`），不要写进 schema 节点。
 - `map` 与 `array` 对齐：`values` 是值域，`min_items` / `max_items` 约束键数，`key_patterns` 约束键名（全部匹配），`validation` 校验映射级规则且只能引用 `value`；生成到 OpenAPI 为 `additionalProperties` / `minProperties` / `maxProperties` / `propertyNames`。

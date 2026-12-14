@@ -1,4 +1,4 @@
-# HTTP 响应侧契约：信封、状态映射、错误码、媒体类型、分页响应与响应头。
+# HTTP 响应侧契约：状态映射、错误码、响应头与码表。
 
 id: meta.platform.http.response
 title: "HTTP 响应契约"
@@ -39,20 +39,6 @@ fields:
     unique: true
     description: "实例级负向约束"
 
-  - name: response
-    type: _types.structures.object
-    required: true
-    description: "成功响应的特殊形态"
-    fields:
-      - { name: empty_status, type: _types.basics.integer.32, required: true, const: 204, description: "无 body 的成功状态" }
-
-  - name: envelope
-    type: _types.structures.object
-    required: true
-    description: "统一响应信封的业务码常量"
-    fields:
-      - { name: success_code, type: _types.basics.integer.32, required: true, const: 0, description: "成功业务码" }
-
   - name: status_mapping_rules
     type: _types.structures.map<_types.structures.object>
     required: true
@@ -61,35 +47,6 @@ fields:
     item_fields:
       - { name: when, type: _types.basics.string, required: true, description: "适用场景" }
       - { name: response, type: _types.basics.string, required: false, pattern: '^[A-Z][A-Za-z0-9]*$', description: "OpenAPI components.responses 组件名；4xx/5xx 必填" }
-
-  - name: error_responses
-    type: _types.structures.object
-    required: true
-    description: "平台基线错误响应的注入策略"
-    fields:
-      - { name: always, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "总是注入" }
-      - { name: secured, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "认证后注入" }
-      - { name: body, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "带 body 时注入" }
-      - { name: deprecated, type: _types.structures.list<_types.basics.integer.32>, required: true, min_items: 1, description: "弃用时注入" }
-
-  - name: body_types
-    type: _types.structures.map<_types.basics.string>
-    required: true
-    key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-    description: "body kind → media type；键集合必须等于 cap.protocols.http.request.body.kind 的 enum"
-
-  - name: pagination
-    type: _types.structures.object
-    required: true
-    description: "分页响应形状；分页请求参数在 platform.http.request"
-    fields:
-      - name: response
-        type: _types.structures.object
-        required: true
-        description: "分页响应形状"
-        fields:
-          - { name: page_suffix, type: _types.basics.string, required: true, const: Page, description: "分页响应类型后缀" }
-          - { name: fields, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 4, description: "分页响应必须包含的字段" }
 
   - name: headers
     type: _types.structures.list<_types.structures.object>
@@ -159,7 +116,6 @@ fields:
     description: "wire 错误 → 映射到它的 internal 错误列表；必须覆盖全部 internal 错误，由 gen-graph 写入"
 
 rules:
-  - { id: http-wire, text: "error_responses 的状态必须在 status_mapping_rules 且是 4xx/5xx；body_types 的键集合必须等于 cap.protocols.http.request.body.kind 的 enum 且媒体类型唯一；envelope.success_code=0；分页响应 page_suffix=Page、fields 完整；empty_status=204 且是成功响应", implemented_by: [ http-wire, http-body-types ] }
-  - { id: http-response-statuses, text: "status_mapping_rules 的 key 必须是 100-599；when 非空；4xx/5xx 必须写 response 且组件在 platform.http.openapi.components.responses 中存在；每个组件必须被恰好一个状态引用；429/503 组件必须声明 Retry-After；cap.protocols.http 的每个 response status 必须在该表中，表中每个 key 必须被 operation 使用或被 error_responses 注入（双向）", implemented_by: [ http-response-statuses, http-response-components, http-retry-after ] }
-  - { id: http-error-codes, text: "code_mapping_rules 的 key 集合必须等于 base 加 platform.registry.modules；每个模块的 ranges 互不重叠、宽度 10000、min 大于 success_code；codes 必须覆盖 platform.errors 的全部 wire 错误且不重复，code 落在模块区间内，status 在 status_mapping_rules 中，status+code 全局唯一；wire_mapping_fallback 必须是 base 的 COMMON_*；wire_mappings 必须覆盖 platform.errors 的全部 internal 错误且每个 internal 只出现一次，目标必须是 always 基线覆盖的 wire 错误", implemented_by: [ http-error-codes ] }
-  - { id: http-pagination, text: "operation 的 offset/limit 必须成对出现且类型与 platform.http.request.pagination 一致；禁止 page/page_size/per_page/skip/take/cursor 别名；带分页参数的 operation 的 2xx JSON 返回类型必须以 page_suffix 结尾并包含 fields 列出的全部字段", implemented_by: [ http-pagination ] }
+  - { id: http-response-statuses, text: "status_mapping_rules 的 key 必须是 100-599；when 非空；4xx/5xx 必须写 response 且组件在 platform.http.openapi.components.responses 中存在；每个组件必须被恰好一个状态引用；429/503 组件必须声明 Retry-After；cap.protocols.http 的每个 response status 必须在该表中；表中每个 key 必须被至少一个 operation 或 codes 使用（双向）", implemented_by: [ http-response-statuses, http-response-components, http-retry-after ] }
+  - { id: http-error-codes, text: "code_mapping_rules 的 key 集合必须等于 base 加 platform.registry.modules；每个模块的 ranges 互不重叠、宽度 10000、min 大于 success_code；codes 必须覆盖 platform.errors 的全部 wire 错误且不重复，code 落在模块区间内，status 在 status_mapping_rules 中，status+code 全局唯一；wire_mapping_fallback 必须是 base 的 COMMON_*；wire_mappings 必须覆盖 platform.errors 的全部 internal 错误且每个 internal 只出现一次，目标必须是 status_mapping_rules 覆盖的非 2xx wire 错误", implemented_by: [ http-error-codes ] }
+  - { id: http-pagination, text: "offset/limit 是保留分页参数名，必须成对出现且类型固定（page_offset/page_limit）；禁止 page/page_size/per_page/skip/take/cursor 别名；带分页参数的 operation 的 2xx JSON 返回类型必须以 Page 结尾并包含 items/offset/limit/has_more", implemented_by: [ http-pagination ] }

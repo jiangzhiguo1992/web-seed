@@ -127,6 +127,10 @@ type Checker struct {
 	ruleIDSet                 map[string]bool
 	errorUsedBy               map[string][]i18nusage.Ref
 	i18nTexts                 map[string]bool
+	errorI18n                 map[string]string
+	httpUsedCodes             map[string]bool
+	httpUsedRequestHeaders    map[string]bool
+	httpUsedResponseHeaders   map[string]bool
 	flowIDs                   map[string]bool
 	routeIDSet                map[string]bool
 	routePaths                map[string]string
