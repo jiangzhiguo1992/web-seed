@@ -2,7 +2,7 @@
 
 > 本组回答四件事：模块能提供哪些**可调用单元**（services）、实体状态如何随时间变化（lifecycles）、
 > 哪些**异步事实与任务**存在（queues / crons）、这些能力如何通过协议暴露（protocols）。
-> 业务规则在 `features/flows`，持久化形状在 `data`，入口限流与审计在 `platform/security/access.yaml`。
+> 业务规则在 `features/flows`，持久化形状在 `data`，入口限流与审计在 `platform/access.yaml`。
 
 **本文件只写**组级心智模型、放错层的判据、以及无法机器校验的组级约束。
 
@@ -24,7 +24,7 @@ features ──> capabilities ──> data
 
 - **对上游**：`features` 通过 service ID 使用能力（`capability`），通过 `available_when` 引用状态机动作；页面不描述实现。
 - **对下游**：service 的 `kind: query` step 落到 `data.queries`；写表由 query 反推，service 不单独声明。
-- **不属于本组**：业务规则 → `features/flows`；表 / 索引 / 查询形状 → `data`；入口限流 / 审计 → `platform/security/access.yaml`（入口权限 → `cap.http_route`）；HTTP 信封 / 状态码 / header → `platform/protocol/http/*.yaml`。
+- **不属于本组**：业务规则 → `features/flows`；表 / 索引 / 查询形状 → `data`；入口限流 / 审计 → `platform/access.yaml`（入口权限 → `cap.http_route`）；HTTP 信封 / 状态码 / header → `platform/protocol/http/*.yaml`。
 
 ---
 
@@ -99,7 +99,7 @@ queues / crons ──service──> services
 
 | 能力层需要 | 来自 | 绑定方式 |
 |---|---|---|
-| 入口限流 / 审计（权限在 `cap.http_route`） | `platform/security/access.yaml` | `bindings[].target: cap.services.*`；service 不重复声明 |
+| 入口限流 / 审计（权限在 `cap.http_route`） | `platform/access.yaml` | `bindings[].target: cap.services.*`；service 不重复声明 |
 | HTTP 信封、状态码、平台 header 与组件 | `platform/protocol/http/*.yaml` | 生成器注入；protocol 文件不写私有约定 |
 | 错误码 | `platform/errors/*.yaml` | service step `errors`；protocol 只投影，不维护文案 |
 | 实体字段校验 | `data/entities/*.yaml` | step `validations[]`；`used_by` 由 `gen-graph` 反推 |

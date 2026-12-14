@@ -2,7 +2,7 @@
 
 - 状态：Accepted（2026-12-14 已实施）
 - 日期：2026-12-14
-- 关联：`contracts/platform/observability/monitoring.yaml`、`contracts/platform/security/access.yaml`、`contracts/platform/security/rbac.yaml`、`contracts/platform/configs.yaml`、`contracts/platform/protocol/http/middleware.yaml`、`apps/api/internal/platform/httpserver/server.go`
+- 关联：`contracts/platform/monitoring.yaml`、`contracts/platform/access.yaml`、`contracts/platform/rbac.yaml`、`contracts/platform/configs.yaml`、`contracts/platform/protocol/http/middleware.yaml`、`apps/api/internal/platform/httpserver/server.go`
 
 ## 背景
 
@@ -12,7 +12,7 @@
 - `platform.runtime.secrets` 的敏感参数已由 `platform.configs` 的 `persist` 承担，其他敏感内容应由所属模块声明；
 - `platform.observability.tracing` 的追踪职责由 HTTP 中间件承担，且示例 API 未接入 OTel；
 - `platform.observability.metrics` 与 `platform.observability.slo` 字段与语义高度重合；
-- `platform.security.access` 与 `platform.security.audit` 描述同一入口策略的两半；
+- `platform.access` 与 `platform.security.audit` 描述同一入口策略的两半；
 - `platform.security.permissions` 与 `platform.security.roles` 都是 RBAC 映射；
 - `platform.security.auth_policy` 与 `platform.security.session` 的结构约束没有独立、可机检的消费者。
 
@@ -20,11 +20,11 @@
 
 1. **删除** `platform.runtime.backup`、`platform.runtime.secrets`、`platform.observability.tracing`、`platform.security.auth_policy`、`platform.security.session` 及其 `_meta`、checker、测试与文档；不做旧 ID 兼容。
 2. **合并**为三个契约：
-   - `platform.observability.monitoring`：指标、标签、导出、SLI、错误预算与告警；SLO 数值仍在 `platform.configs.backend.operations.slo.*`。
-   - `platform.security.access`：`bindings[]` 同时承载 `event`（审计）与 `rate_limit`（限流档引用）；审计记录、存储、脱敏与失败语义在同一文件；权限仍在 `cap.http_route`。
-   - `platform.security.rbac`：权限点、边界、角色与继承约束；最大继承深度在 `platform.configs.backend.security.roles.max_inheritance_depth`。
+   - `platform.monitoring`：指标、标签、导出、SLI、错误预算与告警；SLO 数值仍在 `platform.configs.backend.operations.slo.*`。
+   - `platform.access`：`bindings[]` 同时承载 `event`（审计）与 `rate_limit`（限流档引用）；审计记录、存储、脱敏与失败语义在同一文件；权限仍在 `cap.http_route`。
+   - `platform.rbac`：权限点、边界、角色与继承约束；最大继承深度在 `platform.configs.backend.security.roles.max_inheritance_depth`。
 3. **参数归集到 configs（唯一真相源）**：`platform.configs` 是代码配置与 `.env.example` 的单一来源，恢复被删除契约中有用的参数：`backend.security.auth/password/verification/mfa/session.*`（含 TTL、密码策略、MFA、会话与吊销开关）、`backend.observability.tracing.*`、`backend.runtime.otel_exporter*`、`backend.operations.backup.postgres.*` 与 `frontend.security.token.*`；补充 `backend.protocols.http.server.shutdown_timeout`。`used_by` 允许空列表表达仅代码/运维消费的参数；恢复 `config-cross` 校验 TTL、超时与数据库连接池大小关系；`config-secret` 只校验 `persist` 与 `env/default`。
-4. **追踪**：`request_id` 保留为服务端请求 ID；在 HTTP 中间件链新增 `trace_id`（服务端生成 32 位小写十六进制，写入 context 与结构化日志，出站 HTTP 用 `traceparent` 传播），忽略客户端 `traceparent`，响应不回写。`platform.observability.log_fields` 删除未使用的 `span_id`。
+4. **追踪**：`request_id` 保留为服务端请求 ID；在 HTTP 中间件链新增 `trace_id`（服务端生成 32 位小写十六进制，写入 context 与结构化日志，出站 HTTP 用 `traceparent` 传播），忽略客户端 `traceparent`，响应不回写。`platform.logs` 删除未使用的 `span_id`。
 5. **脚本与生成物同步**：checker 合并为 `observability.go`（`checkMonitoring`）、`access.go`（`checkAccess`）、`rbac.go`（`checkRbac`）；`gen_http_routes`、`gen_pages`、`contract-new`、graph 血缘、规则 ID 映射与生成文档全部按新 ID 重生成。
 
 ## 否决方案

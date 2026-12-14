@@ -10,7 +10,7 @@ import (
 )
 
 func (c *Checker) checkQuality() {
-	path := filepath.Join(c.root, "contracts/platform/quality/quality.yaml")
+	path := filepath.Join(c.root, "contracts/platform/quality.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
 		return

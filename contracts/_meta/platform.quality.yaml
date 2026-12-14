@@ -3,7 +3,7 @@
 id: meta.platform.quality
 title: "测试策略与门槛"
 targets:
-  dir: "contracts/platform/quality"
+  dir: "contracts/platform"
   glob: "quality.yaml"
   id: "platform.quality"
   naming: "snake_case"

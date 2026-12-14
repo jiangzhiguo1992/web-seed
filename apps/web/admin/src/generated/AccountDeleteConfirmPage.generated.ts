@@ -91,7 +91,7 @@ export const pageMeta = {
     "feature.flows.account.operations.delete": {
       "http": "cap.protocols.http.account.paths.admin.v1.account/{id}.delete",
       "permissions": [
-        "platform.security.rbac.permissions.account_delete"
+        "platform.rbac.permissions.account_delete"
       ]
     }
   },

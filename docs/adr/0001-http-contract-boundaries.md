@@ -18,7 +18,7 @@
 > 2026-11-27 修订：场景已拆为 `scenario.tables` / `scenario.protocols.http` / `scenario.pages` 三层，生成清单为 `build/contracts/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}`。本文关于场景形状与单文件清单的描述已被 `docs/adr/0005-feature-contract-layers.md` 取代。
 
 
-> 2026-12-10 修订：HTTP 版本、认证与鉴权已从 `mount.api_version` / `Authorization` header / `platform.security.access.bindings.permissions` 收敛到 `contracts/capabilities/http_route.yaml`（`cap.http_route`）。`mount` 只保留 `path` 与 `services`；`platform.security.access` 只保留审计与限流。系统自启动 cron 改由 `cap.services.init` 启动，`crons[].start_by` 不再接受 `system`；队列 `retry` / `concurrency` / `timeout` 统一为消费者属性，队列级消息存活时长使用 `timeout`（与 `consumer.timeout` 同名但层级不同）。本文关于版本归属的旧结论仅保留历史语境。
+> 2026-12-10 修订：HTTP 版本、认证与鉴权已从 `mount.api_version` / `Authorization` header / `platform.access.bindings.permissions` 收敛到 `contracts/capabilities/http_route.yaml`（`cap.http_route`）。`mount` 只保留 `path` 与 `services`；`platform.access` 只保留审计与限流。系统自启动 cron 改由 `cap.services.init` 启动，`crons[].start_by` 不再接受 `system`；队列 `retry` / `concurrency` / `timeout` 统一为消费者属性，队列级消息存活时长使用 `timeout`（与 `consumer.timeout` 同名但层级不同）。本文关于版本归属的旧结论仅保留历史语境。
 
 > 2026-12-11 修订：`cap.services.init` 与 `feature.flows.init` 已合并为 `contracts/platform/inits.yaml`（`platform.inits`）；`cap.services` / `feature.flows` 的 `kind` 字段删除，系统启动不再借用 service/flow 模板。
 >
@@ -129,7 +129,7 @@ id: scenario.http.account
 scenarios:
   - name: create_success
     operation: cap.protocols.http.account.create
-    actor: { anonymous: false, permissions: [platform.security.rbac.permissions.account_write] }
+    actor: { anonymous: false, permissions: [platform.rbac.permissions.account_write] }
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [1001]
@@ -239,8 +239,8 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 
 - `feature.routes` 新增 `_meta` 与 `route-structure` / `route-redirect` 校验；route id/path/name 唯一，page/permission/layout/redirect/not_found 引用闭合。
 - `feature.pages.actions` 新增 `params`；`page-params` 校验 data/actions.params 的 key 必须来自 service 参数或对象字段，并校验类型族；`page-action-target` 校验 `on_success` 只允许 `navigate`/`close_and_redirect` 到已声明 route。
-- access 新增 `_meta/platform.security.access.yaml` 与 `access-coverage`：每个被 HTTP 暴露的 service 必须有 permissions/audit/rate_limit binding；补齐 token.refresh、token.verify、auth.bind_* 五个绑定。
-- `feature.routes`、`platform.environments`、`platform.security.access` 纳入 `checkPlatformContracts`；roles 增加继承环/深度/未知权限/默认角色校验。
+- access 新增 `_meta/platform.access.yaml` 与 `access-coverage`：每个被 HTTP 暴露的 service 必须有 permissions/audit/rate_limit binding；补齐 token.refresh、token.verify、auth.bind_* 五个绑定。
+- `feature.routes`、`platform.env`、`platform.access` 纳入 `checkPlatformContracts`；roles 增加继承环/深度/未知权限/默认角色校验。
 - `platform.http.wire.status_codes` 由 `http-status` 脚本化；`*Page` schema 由 `service-page-schema` 强制 items/offset/limit/has_more。
 - 密码强度规则 `feature.flows.auth.rules.password_strength` 接入 bind_password create/update step，`AUTH_WEAK_PASSWORD` 进入 HTTP 422。
 - `index.yaml` 的 enforcement 与 README 真相表对齐：无 checker/generator 的 platform 契约降为 `review-only`，不再宣称 tested/generated。
@@ -258,7 +258,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 - `quality-refs` 只校验 `required_scenarios` 存在、make 目标存在、`must_test.id` 唯一；不判断 gate 是否真的 blocking，也不执行命令。
 - `versioning-refs` 只校验 `api.current`、`detection.command` 与弃用头；不校验 `accepted_breaking_changes` 的语义。
 - `analytics-refs` 校验事件名/HTTP ref/page/forbidden，并校验 `common_properties` 的 forbidden/命名/重复、事件内 property 重名、`trigger: mount` 必须有 page、`trigger: api_success` 必须有 ref；`analytics-types` 校验 property.type 是标量 basic type、`_types.customs` 自定义类型或 `data.enums` 枚举名，拒绝 `_types.basics.any` / `_types.basics.json`；不校验 property 的值域约束是否与业务字段一致。值域映射刻意不建模：property 是事件载荷，不保证等于表列/实体字段；直接按名字映射会产生 `account_id(string)` vs 表列 `integer` 这类假阳性；能确定枚举来源的属性（如 `page.account_list_viewed.filter_status`）已改为 `data.enums.account_status`，其余保持事件载荷类型。
-- `analytics-pii` 校验 forbidden 名单 snake_case、同一 property 在 common/event 中的 type/pii 一致、pii:true 不得出现在 forbidden，并要求 `pii: true` 的属性被 `log_fields.never_log` 覆盖（`pii: false` 不得命中 never_log）；不把 property 自动映射到表列 sensitivity，表列覆盖由 `log-field-refs` 单独校验。`session_id`/`account_id` 当前按非 PII 关联 ID 处理，合规要求变化时需显式改 `pii: true`。
+- `analytics-pii` 校验 forbidden 名单 snake_case、同一 property 在 common/event 中的 type/pii 一致、pii:true 不得出现在 forbidden，并要求 `pii: true` 的属性被 `platform.logs.never_log` 覆盖（`pii: false` 不得命中 never_log）；不把 property 自动映射到表列 sensitivity，表列覆盖由 `log-field-refs` 单独校验。`session_id`/`account_id` 当前按非 PII 关联 ID 处理，合规要求变化时需显式改 `pii: true`。
 - `log-field-refs` 校验字段名与 `required_for` 枚举、`never_log` 条目格式/重复，并反查 `data/tables/*.yaml` 中 `sensitivity: pii|secret` 的列是否被 `never_log` 覆盖；不校验日志调用点是否真的使用这些字段。`never_log` 的 `*_body` 曾把 analytics 的 `has_body` 误判为正文，已将属性改名为 `has_payload`；同类布尔字段（如未来的 `has_token`）会命中 `*_token`，命名时必须避开敏感后缀。`TestNeverLogPatterns` 固定了当前 glob 语义：`*_token` 命中 `access_token` 但不命中 `token_type`，`*_email` 命中 `contact_email` 但不命中 `email_verified`。
 - `metric-shape` 只校验指标名唯一、kind、forbidden labels；不强制 counter/histogram 的命名后缀。
 - `architecture-refs` 校验层/模块引用；不生成或执行 go-arch-lint / dependency-cruiser。

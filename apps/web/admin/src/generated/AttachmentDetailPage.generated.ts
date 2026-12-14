@@ -131,13 +131,13 @@ export const pageMeta = {
         "attachment"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.attachment_write"
+        "platform.rbac.permissions.attachment_write"
       ]
     },
     "feature.flows.attachment.operations.delete": {
       "http": "cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete",
       "permissions": [
-        "platform.security.rbac.permissions.attachment_delete"
+        "platform.rbac.permissions.attachment_delete"
       ]
     },
     "feature.flows.attachment.operations.download": {
@@ -146,7 +146,7 @@ export const pageMeta = {
         "signed"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.attachment_read"
+        "platform.rbac.permissions.attachment_read"
       ]
     },
     "feature.flows.attachment.operations.fail": {
@@ -155,7 +155,7 @@ export const pageMeta = {
         "attachment"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.attachment_write"
+        "platform.rbac.permissions.attachment_write"
       ]
     },
     "feature.flows.attachment.operations.get": {
@@ -164,7 +164,7 @@ export const pageMeta = {
         "attachment"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.attachment_read"
+        "platform.rbac.permissions.attachment_read"
       ]
     }
   },

@@ -1649,7 +1649,7 @@ func RenderConfigs(s *Schema, summary string) ([]byte, error) {
 		Backend: map[string][]configParamScaffold{
 			"runtime": {{
 				Name: "app_env", Description: "运行环境", Env: "APP_ENV", Kind: "string", Default: "dev", Values: []any{"dev"},
-				Persist: "public", UsedBy: []string{"platform.environments"},
+				Persist: "public", UsedBy: []string{"platform.env"},
 			}},
 		},
 		Frontend: map[string][]configParamScaffold{},

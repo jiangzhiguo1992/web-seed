@@ -11,7 +11,7 @@ func TestConfigLineage(t *testing.T) {
 	root := fixtureRoot(t)
 	writeFixture(t, root, "contracts/platform/configs.yaml", `backend:
   runtime:
-    - { name: app_env, description: "x", kind: string, default: dev, persist: public, used_by: [ platform.environments, platform.http.middleware ] }
+    - { name: app_env, description: "x", kind: string, default: dev, persist: public, used_by: [ platform.env, platform.http.middleware ] }
 frontend:
   security.token:
     - { name: access_storage, description: "x", kind: string, default: memory, persist: public, used_by: [ platform.http.middleware ] }
@@ -25,9 +25,9 @@ frontend:
 	}
 	md := string(snap.configLineageMarkdown())
 	for _, want := range []string{
-		"| `platform.configs.backend.runtime.app_env` | string | public | `platform.environments`, `platform.http.middleware` |",
+		"| `platform.configs.backend.runtime.app_env` | string | public | `platform.env`, `platform.http.middleware` |",
 		"| `platform.configs.frontend.security.token.access_storage` | string | public | `platform.http.middleware` |",
-		"| `platform.environments` | `platform.configs.backend.runtime.app_env` |",
+		"| `platform.env` | `platform.configs.backend.runtime.app_env` |",
 		"| `platform.http.middleware` | `platform.configs.backend.runtime.app_env`, `platform.configs.frontend.security.token.access_storage` |",
 	} {
 		if !strings.Contains(md, want) {

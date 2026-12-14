@@ -389,7 +389,7 @@ func (c *Checker) checkConfigEnvEnums(rel string, params map[string]configParam)
 	}
 
 	envs := map[string]bool{}
-	if env, err := loadYAML(filepath.Join(c.root, "contracts/platform/runtime/environments.yaml")); err == nil {
+	if env, err := loadYAML(filepath.Join(c.root, "contracts/platform/env.yaml")); err == nil {
 		for _, raw := range asList(env["environments"]) {
 			item, _ := asMap(raw)
 			if name, _ := item["name"].(string); name != "" {
@@ -398,11 +398,11 @@ func (c *Checker) checkConfigEnvEnums(rel string, params map[string]configParam)
 		}
 	}
 	if appOK && len(envs) > 0 {
-		c.compareConfigValues(rel, "app_env", "platform.environments", appEnv.Values, envs)
+		c.compareConfigValues(rel, "app_env", "platform.env", appEnv.Values, envs)
 	}
 
 	levels := map[string]bool{}
-	if lf, err := loadYAML(filepath.Join(c.root, "contracts/platform/observability/log_fields.yaml")); err == nil {
+	if lf, err := loadYAML(filepath.Join(c.root, "contracts/platform/logs.yaml")); err == nil {
 		for _, raw := range asList(lf["required"]) {
 			item, _ := asMap(raw)
 			if name, _ := item["name"].(string); name == "level" {
@@ -415,7 +415,7 @@ func (c *Checker) checkConfigEnvEnums(rel string, params map[string]configParam)
 		}
 	}
 	if logOK && len(levels) > 0 {
-		c.compareConfigValues(rel, "log_level", "platform.observability.log_fields level", logLevel.Values, levels)
+		c.compareConfigValues(rel, "log_level", "platform.logs level", logLevel.Values, levels)
 	}
 }
 

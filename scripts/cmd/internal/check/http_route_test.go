@@ -62,7 +62,7 @@ func TestHTTPRouteAccessRejectsPermissionsWithoutAuth(t *testing.T) {
 	root := t.TempDir()
 	copyFile(t, "contracts/_meta/_types.yaml", filepath.Join(root, "contracts/_meta/_types.yaml"))
 	copyFile(t, "contracts/_meta/cap.http_route.yaml", filepath.Join(root, "contracts/_meta/cap.http_route.yaml"))
-	copyFile(t, "contracts/platform/security/rbac.yaml", filepath.Join(root, "contracts/platform/security/rbac.yaml"))
+	copyFile(t, "contracts/platform/rbac.yaml", filepath.Join(root, "contracts/platform/rbac.yaml"))
 	writeFile(t, filepath.Join(root, "contracts/capabilities/http_route.yaml"), `id: cap.http_route
 summary: "x"
 schema_version: 1
@@ -73,7 +73,7 @@ paths:
   admin:
     v1:
       account:
-        get: { auth: None, permissions: [ platform.security.rbac.permissions.account_read ] }
+        get: { auth: None, permissions: [ platform.rbac.permissions.account_read ] }
 `)
 	c := &Checker{root: root, strictHTTP: true}
 	schema, _, err := contractspec.LoadSchemaByType(root, "cap.http_route")
@@ -140,7 +140,7 @@ func TestHTTPRoutesParseClientVersions(t *testing.T) {
 	copyFile(t, "contracts/_meta/_types.yaml", filepath.Join(root, "contracts/_meta/_types.yaml"))
 	copyFile(t, "contracts/_meta/cap.http_route.yaml", filepath.Join(root, "contracts/_meta/cap.http_route.yaml"))
 	copyFile(t, "contracts/platform/registry.yaml", filepath.Join(root, "contracts/platform/registry.yaml"))
-	copyFile(t, "contracts/platform/security/rbac.yaml", filepath.Join(root, "contracts/platform/security/rbac.yaml"))
+	copyFile(t, "contracts/platform/rbac.yaml", filepath.Join(root, "contracts/platform/rbac.yaml"))
 	writeFile(t, filepath.Join(root, "contracts/capabilities/http_route.yaml"), `id: cap.http_route
 summary: "x"
 schema_version: 1
@@ -150,10 +150,10 @@ paths:
   admin:
     v1:
       account:
-        get: { auth: Bearer, permissions: [ platform.security.rbac.permissions.account_read ] }
+        get: { auth: Bearer, permissions: [ platform.rbac.permissions.account_read ] }
     v2:
       account:
-        get: { auth: Bearer, permissions: [ platform.security.rbac.permissions.account_read ] }
+        get: { auth: Bearer, permissions: [ platform.rbac.permissions.account_read ] }
   web:
     v1:
       home:

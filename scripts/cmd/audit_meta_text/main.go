@@ -285,7 +285,7 @@ func skipToken(segs []string, enumValues map[string]bool) bool {
 
 func pathMatches(tok []string, paths map[string]bool) bool {
 	if len(tok) > 1 && (tok[0] == "permissions" && tok[1] == "boundaries") {
-		return true // platform.security.rbac 的跨契约路径
+		return true // platform.rbac 的跨契约路径
 	}
 	candidates := [][]string{tok}
 	if len(tok) > 1 {

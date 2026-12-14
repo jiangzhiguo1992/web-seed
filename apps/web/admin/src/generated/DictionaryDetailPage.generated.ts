@@ -152,13 +152,13 @@ export const pageMeta = {
         "page"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.dictionary_read"
+        "platform.rbac.permissions.dictionary_read"
       ]
     },
     "feature.flows.dictionary.operations.delete": {
       "http": "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete",
       "permissions": [
-        "platform.security.rbac.permissions.dictionary_delete"
+        "platform.rbac.permissions.dictionary_delete"
       ]
     },
     "feature.flows.dictionary.operations.get": {
@@ -167,7 +167,7 @@ export const pageMeta = {
         "dictionary"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.dictionary_read"
+        "platform.rbac.permissions.dictionary_read"
       ]
     },
     "feature.flows.dictionary.operations.move": {
@@ -176,7 +176,7 @@ export const pageMeta = {
         "dictionary"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.dictionary_write"
+        "platform.rbac.permissions.dictionary_write"
       ]
     },
     "feature.flows.dictionary.operations.set_status": {
@@ -185,7 +185,7 @@ export const pageMeta = {
         "dictionary"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.dictionary_write"
+        "platform.rbac.permissions.dictionary_write"
       ]
     },
     "feature.flows.dictionary.operations.update": {
@@ -194,7 +194,7 @@ export const pageMeta = {
         "dictionary"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.dictionary_write"
+        "platform.rbac.permissions.dictionary_write"
       ]
     }
   },

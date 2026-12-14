@@ -9,7 +9,7 @@
 | `rule-tests.md` | `_meta/*.yaml` 的 `rules` | ✅ `make gen-rule-tests` |
 | `styles.md` | `contracts/_meta/_styles.yaml` + `contracts/_meta/_widgets.yaml` | ✅ `make gen-styles` |
 | `style-preview.html` | `contracts/_meta/_styles.yaml` + `contracts/_meta/_widgets.yaml` | ✅ `make gen-styles`（单文件预览） |
-| `rbac.md` | `contracts/platform/security/rbac.yaml` | ⬜ P2 |
+| `rbac.md` | `contracts/platform/rbac.yaml` | ⬜ P2 |
 | `data.md` | `contracts/data/tables/*.yaml` | ⬜ P2 |
 | `lineage.md` | `make gen-graph`（当前含 `platform.configs` 参数消费关系） | ✅ `make gen-graph` |
 

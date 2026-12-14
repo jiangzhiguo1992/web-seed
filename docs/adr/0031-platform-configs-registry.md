@@ -4,7 +4,7 @@
 
 - 状态：Accepted（2026-12-14 已实施）
 - 日期：2026-12-14
-- 关联：`contracts/platform/configs.yaml`、`contracts/_meta/platform.configs.yaml`、`contracts/platform/runtime/secrets.yaml`、`contracts/_meta/platform.environments.yaml`、`scripts/cmd/internal/check/platform_configs.go`
+- 关联：`contracts/platform/configs.yaml`、`contracts/_meta/platform.configs.yaml`、`contracts/platform/runtime/secrets.yaml`、`contracts/_meta/platform.env.yaml`、`scripts/cmd/internal/check/platform_configs.go`
 
 ## 背景
 
@@ -27,7 +27,7 @@
 ### 2. 退役 env.json
 
 - 删除 `contracts/platform/runtime/env.json` 与契约 ID `platform.config.env`；环境变量参数迁入 `backend.runtime.*`，`env` 字段承载原名。
-- 原 APP_ENV/LOG_LEVEL 枚举对齐迁为 `config-env-enums`：`app_env` / `http_addr` / `log_level` 必须存在，`app_env.values` 等于 `platform.environments` 环境名，`log_level.values` 等于 `log_fields` 的 level 枚举。
+- 原 APP_ENV/LOG_LEVEL 枚举对齐迁为 `config-env-enums`：`app_env` / `http_addr` / `log_level` 必须存在，`app_env.values` 等于 `platform.env` 环境名，`log_level.values` 等于 `platform.logs` 的 level 枚举。
 - `secrets-refs` 与 `auth-policy-storage` 的「env 必须存在」检查改为读取 `platform.configs`。
 
 ### 3. 迁移清单
@@ -36,9 +36,9 @@
 - `env.json` 全部 17 项 → `backend.runtime.*`。
 - `platform.security.auth_policy`：access/refresh TTL、密码最小长度/最大失败次数/锁定、验证码长度/TTL/最大尝试次数、MFA 恢复码 → `backend.security.auth/password/verification/mfa.*`；结构字段保留在 auth_policy。
 - `platform.security.session`：并发、空闲超时、绝对超时 → `backend.security.session.*`；吊销触发布尔策略保留在 session。
-- `platform.security.access`：保留天数 → `backend.security.audit.retention_days`。
+- `platform.access`：保留天数 → `backend.security.audit.retention_days`。
 - `platform.observability.tracing`：采样比与 parent_based → `backend.observability.tracing.*`；exporter 与 `OTEL_EXPORTER` 合并。
-- `platform.security.access`：per-service 限流数值 → `backend.security.rate_limit.<profile>.{requests,window_seconds}`，binding 只写档引用 `platform.configs.backend.security.rate_limit.<profile>`（`access-rate-limit-profile` 校验档存在且字段为 integer）。
+- `platform.access`：per-service 限流数值 → `backend.security.rate_limit.<profile>.{requests,window_seconds}`，binding 只写档引用 `platform.configs.backend.security.rate_limit.<profile>`（`access-rate-limit-profile` 校验档存在且字段为 integer）。
 - `platform.security.auth_policy` 的 do_not 中前端 token 存储位置 → `frontend.security.token.{access_storage,refresh_storage}`。
 
 - 运维与质量数值：`backup` 的 `schedule/retention_days/rpo_minutes/rto_minutes` → `backend.operations.backup.<engine>.*`；`slo` 的 `slis[].{objective,window,threshold}` 与 `error_budget.{fast_burn,slow_burn}` → `backend.operations.slo.<sli>.*` / `backend.operations.slo.error_budget.*`，alert condition 改写为引用参数路径；`quality` 的覆盖率阈值 → `backend.operations.quality.coverage_{api,web}_line`，`coverage_check` 改读 `platform.configs`；`roles.constraints.max_inheritance_depth` → `backend.security.roles.max_inheritance_depth`，`role-inheritance` 从 configs 读取。
@@ -57,7 +57,7 @@
 
 ## 后果
 
-- `index.yaml` 移除 `platform.config.env`，新增 `platform.configs`（tested gate + orphan_whitelist）；`_meta/platform.environments.yaml` 的 `env-consumers` 规则与 `platform.security.session` 的 `session-policy` 规则删除（数值关系改由 `config-cross` 承担）。
+- `index.yaml` 移除 `platform.config.env`，新增 `platform.configs`（tested gate + orphan_whitelist）；`_meta/platform.env.yaml` 的 `env-consumers` 规则与 `platform.security.session` 的 `session-policy` 规则删除（数值关系改由 `config-cross` 承担）。
 - `scripts/cmd/internal/check/config.go`、`session.go` 删除；`secrets.go`、`auth_policy.go` 改为读取 `platform.configs`；`gen_http_routes` 从 `platform.configs` 解析限流档。
 - 平台文档与 `_meta/README.md` 更新；`scripts/gen-env.sh` 改为调用 `scripts/cmd/gen_env`，`config.go` 注释的来源改为 `platform/configs.yaml`。
 - 字段 `used_by` 替代 `applies_to`，规则 ID 为 `config-used-by`；`platform.configs` 的 index enforcement 为 `generated+tested`，`gen-check-core` 新增 `gen-config-check` / `gen-env-check`。

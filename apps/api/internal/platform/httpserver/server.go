@@ -210,7 +210,7 @@ func recoverer(log *slog.Logger) func(http.Handler) http.Handler {
 	}
 }
 
-// requestLogger 输出结构化访问日志，字段名与 contracts/platform/observability/log_fields.yaml 对齐。
+// requestLogger 输出结构化访问日志，字段名与 contracts/platform/logs.yaml 对齐。
 // 它包在 recoverer 外层，panic 被 recoverer 接住后仍会输出访问日志。
 func requestLogger(log *slog.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {

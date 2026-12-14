@@ -51,7 +51,7 @@ e2e:
     - scenario.pages.auth.scenarios.login_submit_success
     - scenario.pages.auth.scenarios.current_account_refresh_success
     - scenario.pages.auth.scenarios.account_security_bind_email_success
-  base_url_source: platform.environments
+  base_url_source: platform.env
 
 ci:
   workflow: .github/workflows/ci.yml

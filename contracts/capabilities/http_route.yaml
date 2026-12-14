@@ -13,57 +13,57 @@ paths:
   admin:
     v1:
       dictionary:
-        get: { auth: Bearer, permissions: [ platform.security.rbac.permissions.dictionary_read ] }
-        post: { auth: Bearer, permissions: [ platform.security.rbac.permissions.dictionary_write ] }
+        get: { auth: Bearer, permissions: [ platform.rbac.permissions.dictionary_read ] }
+        post: { auth: Bearer, permissions: [ platform.rbac.permissions.dictionary_write ] }
       dictionary/code/{code}:
-        get: { auth: Bearer, permissions: [ platform.security.rbac.permissions.dictionary_read ] }
+        get: { auth: Bearer, permissions: [ platform.rbac.permissions.dictionary_read ] }
       dictionary/import:
-        post: { auth: Bearer, permissions: [ platform.security.rbac.permissions.dictionary_write ] }
+        post: { auth: Bearer, permissions: [ platform.rbac.permissions.dictionary_write ] }
       dictionary/{id}:
-        get: { auth: Bearer, permissions: [ platform.security.rbac.permissions.dictionary_read ] }
-        patch: { auth: Bearer, permissions: [ platform.security.rbac.permissions.dictionary_write ] }
-        delete: { auth: Bearer, permissions: [ platform.security.rbac.permissions.dictionary_delete ] }
+        get: { auth: Bearer, permissions: [ platform.rbac.permissions.dictionary_read ] }
+        patch: { auth: Bearer, permissions: [ platform.rbac.permissions.dictionary_write ] }
+        delete: { auth: Bearer, permissions: [ platform.rbac.permissions.dictionary_delete ] }
       dictionary/{id}/children:
-        get: { auth: Bearer, permissions: [ platform.security.rbac.permissions.dictionary_read ] }
+        get: { auth: Bearer, permissions: [ platform.rbac.permissions.dictionary_read ] }
       dictionary/{id}/move:
-        post: { auth: Bearer, permissions: [ platform.security.rbac.permissions.dictionary_write ] }
+        post: { auth: Bearer, permissions: [ platform.rbac.permissions.dictionary_write ] }
       dictionary/{id}/status:
-        post: { auth: Bearer, permissions: [ platform.security.rbac.permissions.dictionary_write ] }
+        post: { auth: Bearer, permissions: [ platform.rbac.permissions.dictionary_write ] }
       attachment:
-        get: { auth: Bearer, permissions: [ platform.security.rbac.permissions.attachment_read ] }
-        post: { auth: Bearer, permissions: [ platform.security.rbac.permissions.attachment_write ] }
+        get: { auth: Bearer, permissions: [ platform.rbac.permissions.attachment_read ] }
+        post: { auth: Bearer, permissions: [ platform.rbac.permissions.attachment_write ] }
       attachment/{id}:
-        get: { auth: Bearer, permissions: [ platform.security.rbac.permissions.attachment_read ] }
-        delete: { auth: Bearer, permissions: [ platform.security.rbac.permissions.attachment_delete ] }
+        get: { auth: Bearer, permissions: [ platform.rbac.permissions.attachment_read ] }
+        delete: { auth: Bearer, permissions: [ platform.rbac.permissions.attachment_delete ] }
       attachment/{id}/complete:
-        post: { auth: Bearer, permissions: [ platform.security.rbac.permissions.attachment_write ] }
+        post: { auth: Bearer, permissions: [ platform.rbac.permissions.attachment_write ] }
       attachment/{id}/download:
-        get: { auth: Bearer, permissions: [ platform.security.rbac.permissions.attachment_read ] }
+        get: { auth: Bearer, permissions: [ platform.rbac.permissions.attachment_read ] }
       attachment/{id}/fail:
-        post: { auth: Bearer, permissions: [ platform.security.rbac.permissions.attachment_write ] }
+        post: { auth: Bearer, permissions: [ platform.rbac.permissions.attachment_write ] }
       unit:
-        get: { auth: Bearer, permissions: [ platform.security.rbac.permissions.unit_read ] }
+        get: { auth: Bearer, permissions: [ platform.rbac.permissions.unit_read ] }
       unit/{code}:
-        get: { auth: Bearer, permissions: [ platform.security.rbac.permissions.unit_read ] }
+        get: { auth: Bearer, permissions: [ platform.rbac.permissions.unit_read ] }
       unit/{id}/children:
-        get: { auth: Bearer, permissions: [ platform.security.rbac.permissions.unit_read ] }
+        get: { auth: Bearer, permissions: [ platform.rbac.permissions.unit_read ] }
       account:
-        get: { auth: Bearer, permissions: [ platform.security.rbac.permissions.account_read ] }
-        post: { auth: Bearer, permissions: [ platform.security.rbac.permissions.account_write ] }
+        get: { auth: Bearer, permissions: [ platform.rbac.permissions.account_read ] }
+        post: { auth: Bearer, permissions: [ platform.rbac.permissions.account_write ] }
       account/{id}:
-        get: { auth: Bearer, permissions: [ platform.security.rbac.permissions.account_read ] }
-        patch: { auth: Bearer, permissions: [ platform.security.rbac.permissions.account_write ] }
-        delete: { auth: Bearer, permissions: [ platform.security.rbac.permissions.account_delete ] }
+        get: { auth: Bearer, permissions: [ platform.rbac.permissions.account_read ] }
+        patch: { auth: Bearer, permissions: [ platform.rbac.permissions.account_write ] }
+        delete: { auth: Bearer, permissions: [ platform.rbac.permissions.account_delete ] }
       account/{id}/activate:
-        post: { auth: Bearer, permissions: [ platform.security.rbac.permissions.account_write ] }
+        post: { auth: Bearer, permissions: [ platform.rbac.permissions.account_write ] }
       account/{id}/suspend:
-        post: { auth: Bearer, permissions: [ platform.security.rbac.permissions.account_write ] }
+        post: { auth: Bearer, permissions: [ platform.rbac.permissions.account_write ] }
       auth/bind/email:
-        post: { auth: Bearer, permissions: [ platform.security.rbac.permissions.account_write ] }
+        post: { auth: Bearer, permissions: [ platform.rbac.permissions.account_write ] }
       auth/bind/password:
-        post: { auth: Bearer, permissions: [ platform.security.rbac.permissions.account_write ] }
+        post: { auth: Bearer, permissions: [ platform.rbac.permissions.account_write ] }
       auth/bind/phone:
-        post: { auth: Bearer, permissions: [ platform.security.rbac.permissions.account_write ] }
+        post: { auth: Bearer, permissions: [ platform.rbac.permissions.account_write ] }
       auth/login:
         post: { auth: None, permissions: [ ] }
       auth/logout:

@@ -15,7 +15,7 @@ func TestGenerateEnvExample(t *testing.T) {
 	}
 	body := `backend:
   runtime:
-    - { name: app_env, description: "运行环境", env: APP_ENV, kind: string, default: dev, persist: public, used_by: [ platform.environments ] }
+    - { name: app_env, description: "运行环境", env: APP_ENV, kind: string, default: dev, persist: public, used_by: [ platform.env ] }
     - { name: jwt_secret, description: "签名密钥", env: JWT_SECRET, kind: string, persist: encrypted, used_by: [ platform.http.middleware ] }
   protocols.http.limits:
     - { name: body_bytes, description: "请求体上限", kind: bytes, default: 1048576, persist: public, used_by: [ platform.http.middleware ] }

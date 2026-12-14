@@ -25,8 +25,8 @@ groups:
     description: "三层验收场景：query、HTTP 协议与页面动作。"
     layers: [ tables, protocols, pages ]
   platform:
-    description: "平台约定：启动编排、协议、注册表、运行时、错误、质量、安全、观测、架构。"
-    layers: [ inits, protocol, runtime, errors, quality, security, observability, i18n, architecture ]
+    description: "平台约定：启动编排、环境、日志、监控、访问、权限、质量、协议、注册表、错误、架构。"
+    layers: [ inits, env, logs, monitoring, access, rbac, quality, protocol, errors, i18n, architecture ]
 
 # enforcement: generated | generated+tested | tested | review-only
 # stability: stable | draft | deprecated
@@ -201,7 +201,7 @@ entries:
   - { id: platform.i18n.system, path: platform/i18n/system.yaml, summary: "系统级运行时错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
   - { id: platform.i18n.stats, path: platform/i18n/stats.yaml, summary: "审计与统计错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
   - { id: platform.i18n.notice, path: platform/i18n/notice.yaml, summary: "通知错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: platform.environments, path: platform/runtime/environments.yaml, summary: "环境清单与差异", consumers: [ ops, api, web/admin ], enforcement: tested, stability: draft }
+  - { id: platform.env, path: platform/env.yaml, summary: "环境清单与差异", consumers: [ ops, api, web/admin ], enforcement: tested, stability: draft }
   - { id: platform.http.request, path: platform/protocol/http/request.yaml, summary: "HTTP 请求：请求头、传输层头与分页参数", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
   - { id: platform.http.response, path: platform/protocol/http/response.yaml, summary: "HTTP 响应：信封、状态映射、错误码、媒体类型、分页与响应头", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.http.middleware, path: platform/protocol/http/middleware.yaml, summary: "HTTP 请求管线：中间件顺序与认证/限流/超时/HTTPS/CORS/安全头/CSRF/XSS 执行语义", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }
@@ -213,15 +213,15 @@ entries:
   - { id: platform.errors.notice, path: platform/errors/notice.yaml, summary: "通知错误码（暂无）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
   - { id: platform.registry, path: platform/registry.yaml, summary: "终端与模块注册表", consumers: [ api, web/admin, worker, tools ], enforcement: tested, stability: draft }
   - { id: platform.architecture.components, path: platform/architecture/components.yaml, summary: "ui-kit 实际组件清单", consumers: [ web/admin, tools ], enforcement: tested, stability: draft }
-  - { id: platform.quality, path: platform/quality/quality.yaml, summary: "测试策略与门槛", consumers: [ tools ], enforcement: tested, stability: draft }
+  - { id: platform.quality, path: platform/quality.yaml, summary: "测试策略与门槛", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.configs, path: platform/configs.yaml, summary: "平台配置参数注册表（backend / frontend）", consumers: [ api, web/admin, ops ], enforcement: generated+tested, stability: draft }
   - { id: platform.architecture.go_arch, path: platform/architecture/go_arch.yaml, summary: "Go 分层约束", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.architecture.web_deps, path: platform/architecture/web_deps.json, summary: "前端依赖方向约束", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.architecture.placement, path: platform/architecture/placement.yaml, summary: "代码落点与目录级反向白名单", consumers: [ tools ], enforcement: tested, stability: draft }
-  - { id: platform.observability.log_fields, path: platform/observability/log_fields.yaml, summary: "日志字段与 PII 规则", consumers: [ api, ops ], enforcement: tested, stability: draft }
-  - { id: platform.observability.monitoring, path: platform/observability/monitoring.yaml, summary: "指标、SLO、错误预算与告警", consumers: [ api, ops ], enforcement: tested, stability: draft }
-  - { id: platform.security.access, path: platform/security/access.yaml, summary: "入口访问策略：限流与审计事件记录", consumers: [ api, worker, tools ], enforcement: tested, stability: draft }
-  - { id: platform.security.rbac, path: platform/security/rbac.yaml, summary: "权限点与角色映射", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
+  - { id: platform.logs, path: platform/logs.yaml, summary: "日志字段与 PII 规则", consumers: [ api, ops ], enforcement: tested, stability: draft }
+  - { id: platform.monitoring, path: platform/monitoring.yaml, summary: "指标、SLO、错误预算与告警", consumers: [ api, ops ], enforcement: tested, stability: draft }
+  - { id: platform.access, path: platform/access.yaml, summary: "入口访问策略：限流与审计事件记录", consumers: [ api, worker, tools ], enforcement: tested, stability: draft }
+  - { id: platform.rbac, path: platform/rbac.yaml, summary: "权限点与角色映射", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
 
 # 跨文件的坑：不属于任何单一契约，但 AI 最容易犯
 global_notes:
@@ -243,7 +243,7 @@ orphan_whitelist:
   - cap.http_route
   - data.tables.base
   - data.storage
-  - platform.environments
+  - platform.env
   - platform.http.request
   - platform.http.response
   - platform.http.middleware
@@ -299,7 +299,7 @@ enforcement_gates:
     scenario.tables: [ scripts/cmd/internal/check/scenario_test.go ]
     scenario.protocols.http: [ scripts/cmd/internal/check/scenario_test.go ]
     scenario.pages: [ scripts/cmd/internal/check/scenario_test.go ]
-    platform.environments: [ scripts/cmd/internal/check/routes_test.go ]
+    platform.env: [ scripts/cmd/internal/check/routes_test.go ]
     platform.errors: [ scripts/cmd/internal/check/errors_test.go ]
     platform.registry: [ scripts/cmd/internal/check/clients_test.go ]
     platform.http.request: [ scripts/cmd/internal/check/http_platform_test.go ]
@@ -310,9 +310,9 @@ enforcement_gates:
     platform.architecture.go_arch: [ scripts/cmd/internal/check/routes_test.go ]
     platform.architecture.web_deps: [ scripts/cmd/internal/check/routes_test.go ]
     platform.architecture.placement: [ scripts/cmd/internal/check/code_placement_test.go ]
-    platform.observability.log_fields: [ scripts/cmd/internal/check/routes_test.go ]
-    platform.observability.monitoring: [ scripts/cmd/internal/check/monitoring_test.go ]
-    platform.security.access: [ scripts/cmd/internal/check/access_test.go ]
+    platform.logs: [ scripts/cmd/internal/check/routes_test.go ]
+    platform.monitoring: [ scripts/cmd/internal/check/monitoring_test.go ]
+    platform.access: [ scripts/cmd/internal/check/access_test.go ]
     platform.i18n: [ scripts/cmd/internal/check/i18n_test.go ]
-    platform.security.rbac: [ scripts/cmd/internal/check/rbac_test.go ]
+    platform.rbac: [ scripts/cmd/internal/check/rbac_test.go ]
     project: [ scripts/cmd/internal/check/capabilities_rules_test.go ]

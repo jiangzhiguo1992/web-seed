@@ -1,6 +1,6 @@
 # 日志字段与 PII 规则。
 
-id: platform.observability.log_fields
+id: platform.logs
 summary: "日志字段与 PII 规则"
 schema_version: 1
 stability: draft

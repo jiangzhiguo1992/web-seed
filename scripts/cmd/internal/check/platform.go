@@ -12,19 +12,19 @@ import (
 var platformSingletonTypes = []string{
 	"project",
 	"platform.inits",
-	"platform.environments",
+	"platform.env",
 	"platform.registry",
 	"platform.architecture.components",
 	"platform.quality",
 	"platform.http.request",
 	"platform.http.response",
 	"platform.http.middleware",
-	"platform.observability.log_fields",
-	"platform.observability.monitoring",
+	"platform.logs",
+	"platform.monitoring",
 	"platform.architecture.go_arch",
 	"platform.architecture.placement",
-	"platform.security.access",
-	"platform.security.rbac",
+	"platform.access",
+	"platform.rbac",
 	"platform.configs",
 }
 
@@ -55,7 +55,7 @@ func (c *Checker) checkPlatformContracts() {
 		if id, _ := doc["id"].(string); id != schema.Targets.ID {
 			c.rulef("schema.id-from-file", "%s: id must be %s, got %q", rel, schema.Targets.ID, id)
 		}
-		if typ == "platform.environments" {
+		if typ == "platform.env" {
 			c.checkEnvironmentShape(rel, doc)
 		}
 		if typ == "platform.architecture.components" {

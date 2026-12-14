@@ -128,16 +128,18 @@ contracts/
 │
 ├── platform/                 # ⑤ 平台契约（工程约束）
 │   ├── inits.yaml            #   系统启动编排：后端初始化方法 + 前端 client 方法 map
+│   ├── env.yaml              #   环境清单、域名、差异项、密钥来源
+│   ├── logs.yaml             #   日志字段与 PII 规则
+│   ├── monitoring.yaml       #   指标、SLO、错误预算与告警
+│   ├── access.yaml           #   入口限流与审计策略
+│   ├── rbac.yaml             #   权限点与角色映射
+│   ├── quality.yaml          #   测试策略与门槛
 │   ├── protocol/http/{request,response,middleware}.yaml
 │   ├── registry.yaml         #   终端与模块注册表
 │   ├── configs.yaml          #   平台配置参数注册表（backend / frontend）
-│   ├── runtime/environments.yaml
 │   ├── errors/               #   _base.yaml + 按模块拆分；errors[] + kind: wire|internal
-│   ├── quality/quality.yaml  #   测试策略与门槛
 │   ├── architecture/{go_arch.yaml,web_deps.json,placement.yaml,components.yaml}
-│   ├── observability/{log_fields,monitoring}.yaml
-│   ├── i18n/                 #   _base.yaml + 按模块拆分的文案文件
-│   └── security/{rbac,access}.yaml
+│   └── i18n/                 #   _base.yaml + 按模块拆分的文案文件
 ```
 
 人读视图（`lineage.md` / `data.md` / `errors.md` / `rbac.md`）在 `docs/contracts/generated/`。
@@ -171,7 +173,7 @@ contracts/
 | data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.account_status`、`data.queries.account.queries.get_account`、`data.storage`、`data.tables.base` |
 | capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.queues.token_issued`、`cap.http_route`、`cap.protocols.http.account.paths.admin.v1.account.post` |
 | features | `feature.routes.admin.account_list`、`feature.pages.account_list` |
-| platform | `platform.errors.account.ACCOUNT_NOT_FOUND`、`platform.security.rbac.permissions.account_read`、`platform.security.rbac.roles.admin`、`platform.observability.monitoring.<metric>` |
+| platform | `platform.errors.account.ACCOUNT_NOT_FOUND`、`platform.rbac.permissions.account_read`、`platform.rbac.roles.admin`、`platform.monitoring.<metric>` |
 
 规则：
 
@@ -187,7 +189,7 @@ contracts/
 | `data/tables/<file>.yaml` | `data.tables.<file>` | `data.tables.<file>.columns.<column>` / `data.tables.<file>.constraints.<name>` |
 | `data/queries/<scope>.yaml` | `data.queries.<scope>` | `data.queries.<scope>.queries.<id>`（id 显式） |
 | `data/enums/<module>.yaml` | `data.enums.<module>` | `data.enums.<module>.enums.<id>`（id 显式；跨文件全局唯一） |
-| `platform/security/rbac.yaml` | `platform.security.rbac` | `platform.security.rbac.permissions.<id>` / `platform.security.rbac.roles.<id>` |
+| `platform/rbac.yaml` | `platform.rbac` | `platform.rbac.permissions.<id>` / `platform.rbac.roles.<id>` |
 | `platform/errors/<module>.yaml` | `platform.errors.<module>` | `platform.errors.<module>.<CODE>`（code 全局唯一，模块参与身份） |
 
 `platform.errors` 的项 ID 是 `platform.errors.<module>.<CODE>`：文件 stem 即模块，code 归属由文件决定；文件 stem 必须与 `platform.registry.modules` 一一对应，`owner_module` 必须登记。业务码的分配真相源是 `platform/protocol/http/response.yaml` 的 `code_mapping_rules.<module>.codes`（已下线码进 `reserved`），`codes` 登记每个 wire 错误的 `code / status`，status 来自 `status_mapping_rules`。
@@ -403,7 +405,7 @@ table:
 | **实例级** | 契约正文 `do_not` | "account.status 使用 integer；枚举只在 entity"、"游标分页要有 tiebreaker" | 就近，只写本文件特有约束 |
 | **全局** | `index.yaml` 的 `global_notes` | "错误响应由生成器注入" | 跨文件坑，极少 |
 
-例外：`features/flows/*`、`platform/architecture/go_arch.yaml`、`platform/observability/log_fields.yaml` 的 `rules` 是领域规则集正文，不是类型规则清单；除此以外具体契约禁止顶层 `rules`；嵌套的数据属性可以叫 `rules`，不视为契约规则。
+例外：`features/flows/*`、`platform/architecture/go_arch.yaml`、`platform/logs.yaml` 的 `rules` 是领域规则集正文，不是类型规则清单；除此以外具体契约禁止顶层 `rules`；嵌套的数据属性可以叫 `rules`，不视为契约规则。
 
 **不建目录级 index 汇总约束**，原因：
 
@@ -439,7 +441,7 @@ table:
 | 文件 | 来源 | 状态 |
 |---|---|---|
 | `errors.md` | `platform/errors/*.yaml` | ✅ `make gen-errors` |
-| `rbac.md` | `platform/security/rbac.yaml` | ⬜ P2 |
+| `rbac.md` | `platform/rbac.yaml` | ⬜ P2 |
 | `data.md` | `data/tables/*.yaml` | ⬜ P2 |
 | `lineage.md` | `make gen-graph`（当前含 `platform.configs` 参数消费关系） | ✅ |
 

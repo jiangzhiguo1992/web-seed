@@ -7,7 +7,7 @@ import (
 
 func TestMonitoringMetricShape(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/observability/monitoring.yaml", `naming: { pattern: "x", unit_suffixes: [_total, _seconds] }
+	writeCapFile(t, root, "contracts/platform/monitoring.yaml", `naming: { pattern: "x", unit_suffixes: [_total, _seconds] }
 label_rules: { forbidden_labels: [user_id] }
 metrics:
   - { name: bad_counter, kind: counter, labels: [], description: "x" }
@@ -47,15 +47,15 @@ alerts: []
 func sloConfigs(fastBurn string) string {
 	return `backend:
   operations.slo.http_availability:
-    - { name: objective, kind: number, default: 99.9, min: 0, max: 100, description: "x", used_by: [ platform.observability.monitoring ] , persist: public }
-    - { name: window, kind: duration, default: 30d, description: "x", used_by: [ platform.observability.monitoring ] , persist: public }
+    - { name: objective, kind: number, default: 99.9, min: 0, max: 100, description: "x", used_by: [ platform.monitoring ] , persist: public }
+    - { name: window, kind: duration, default: 30d, description: "x", used_by: [ platform.monitoring ] , persist: public }
   operations.slo.http_latency:
-    - { name: objective, kind: number, default: 99.0, min: 0, max: 100, description: "x", used_by: [ platform.observability.monitoring ] , persist: public }
-    - { name: window, kind: duration, default: 30d, description: "x", used_by: [ platform.observability.monitoring ] , persist: public }
-    - { name: threshold, kind: duration, default: 500ms, description: "x", used_by: [ platform.observability.monitoring ] , persist: public }
+    - { name: objective, kind: number, default: 99.0, min: 0, max: 100, description: "x", used_by: [ platform.monitoring ] , persist: public }
+    - { name: window, kind: duration, default: 30d, description: "x", used_by: [ platform.monitoring ] , persist: public }
+    - { name: threshold, kind: duration, default: 500ms, description: "x", used_by: [ platform.monitoring ] , persist: public }
   operations.slo.error_budget:
-    - { name: fast_burn, kind: number, default: ` + fastBurn + `, min: 1, description: "x", used_by: [ platform.observability.monitoring ] , persist: public }
-    - { name: slow_burn, kind: number, default: 6, min: 1, description: "x", used_by: [ platform.observability.monitoring ] , persist: public }
+    - { name: fast_burn, kind: number, default: ` + fastBurn + `, min: 1, description: "x", used_by: [ platform.monitoring ] , persist: public }
+    - { name: slow_burn, kind: number, default: 6, min: 1, description: "x", used_by: [ platform.monitoring ] , persist: public }
 `
 }
 
@@ -74,17 +74,17 @@ slis:
 error_budget: { policy: burn_rate }
 alerts: [ { name: high_error_rate, severity: page, condition: "x", runbook: "x" } ]
 `
-	writeCapFile(t, root, "contracts/platform/observability/monitoring.yaml", valid)
+	writeCapFile(t, root, "contracts/platform/monitoring.yaml", valid)
 	c := &Checker{root: root}
 	c.checkMonitoring()
 	if len(c.errs) != 0 {
 		t.Fatalf("valid monitoring rejected: %v", c.errs)
 	}
 	c.errs = nil
-	writeCapFile(t, root, "contracts/platform/observability/monitoring.yaml", strings.Replace(valid, "http_requests_total", "missing_metric", 1))
+	writeCapFile(t, root, "contracts/platform/monitoring.yaml", strings.Replace(valid, "http_requests_total", "missing_metric", 1))
 	c = &Checker{root: root}
 	c.checkMonitoring()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "not in platform.observability.monitoring metrics") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "not in platform.monitoring metrics") {
 		t.Fatalf("unknown metric not reported: %v", c.errs)
 	}
 	mustContainRule(t, c.errs, "slo-refs")
@@ -108,7 +108,7 @@ alerts: [ { name: high_error_rate, severity: page, condition: "x", runbook: "x" 
 	mustContainRule(t, c.errs, "slo-refs")
 	c.errs = nil
 	writeCapFile(t, root, "contracts/platform/configs.yaml", sloConfigs("14.4"))
-	writeCapFile(t, root, "contracts/platform/observability/monitoring.yaml", strings.Replace(valid, "alerts: [ { name: high_error_rate, severity: page, condition: \"x\", runbook: \"x\" } ]", "alerts:\n  - { name: dup, severity: page, condition: \"x\", runbook: \"x\" }\n  - { name: dup, severity: warn, condition: \"y\", runbook: \"y\" }", 1))
+	writeCapFile(t, root, "contracts/platform/monitoring.yaml", strings.Replace(valid, "alerts: [ { name: high_error_rate, severity: page, condition: \"x\", runbook: \"x\" } ]", "alerts:\n  - { name: dup, severity: page, condition: \"x\", runbook: \"x\" }\n  - { name: dup, severity: warn, condition: \"y\", runbook: \"y\" }", 1))
 	c = &Checker{root: root}
 	c.checkMonitoring()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "duplicate dup") {

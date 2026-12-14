@@ -861,7 +861,7 @@ paths:
 	}
 	replaceFile("contracts/project.yaml", "      - cap.protocols.http.account", "      - cap.protocols.http.account\n      - cap.protocols.http.scaffold")
 	replaceFile("contracts/capabilities/http_route.yaml", "  admin:\n    v1:\n", "  admin:\n    v1:\n      scaffold:\n        get: { auth: Bearer, permissions: [ ] }\n")
-	replaceFile("contracts/platform/security/access.yaml", "bindings:\n", "bindings:\n  - { target: cap.services.scaffold.services.get, event: audit.scaffold.get }\n")
+	replaceFile("contracts/platform/access.yaml", "bindings:\n", "bindings:\n  - { target: cap.services.scaffold.services.get, event: audit.scaffold.get }\n")
 	replaceFile("contracts/features/routes.yaml", "admin:\n", "admin:\n  - {title: \"脚手架\", id: scaffold, path: /scaffold, page: feature.pages.scaffold}\n")
 	for field, id := range map[string]string{
 		"pages": "feature.pages.scaffold", "flows": "feature.flows.scaffold",
@@ -928,7 +928,7 @@ func TestTypeVocabularyCrossFileCheckRun(t *testing.T) {
 	}
 	tmp := t.TempDir()
 	copyContracts(t, filepath.Join(root, "contracts"), filepath.Join(tmp, "contracts"))
-	dir := filepath.Join(tmp, "contracts/platform/observability")
+	dir := filepath.Join(tmp, "contracts/platform")
 	for _, name := range []string{"zz_probe_a.yaml", "zz_probe_b.yaml"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte("probe:\n  type: string\n"), 0o644); err != nil {
 			t.Fatal(err)

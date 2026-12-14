@@ -1,18 +1,18 @@
 # 监控：指标、SLO、错误预算与告警。
 
-id: meta.platform.observability.monitoring
+id: meta.platform.monitoring
 title: "指标与 SLO"
 targets:
-  dir: "contracts/platform/observability"
+  dir: "contracts/platform"
   glob: "monitoring.yaml"
-  id: "platform.observability.monitoring"
+  id: "platform.monitoring"
   naming: "snake_case"
 
 fields:
   - name: id
     type: _types.basics.string
     required: true
-    const: platform.observability.monitoring
+    const: platform.monitoring
     description: "契约 ID"
   - name: summary
     type: _types.basics.string

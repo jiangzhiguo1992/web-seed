@@ -134,13 +134,13 @@ export const pageMeta = {
         "account"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.account_write"
+        "platform.rbac.permissions.account_write"
       ]
     },
     "feature.flows.account.operations.delete": {
       "http": "cap.protocols.http.account.paths.admin.v1.account/{id}.delete",
       "permissions": [
-        "platform.security.rbac.permissions.account_delete"
+        "platform.rbac.permissions.account_delete"
       ]
     },
     "feature.flows.account.operations.suspend": {
@@ -149,7 +149,7 @@ export const pageMeta = {
         "account"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.account_write"
+        "platform.rbac.permissions.account_write"
       ]
     },
     "feature.flows.account.operations.update": {
@@ -158,7 +158,7 @@ export const pageMeta = {
         "account"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.account_write"
+        "platform.rbac.permissions.account_write"
       ]
     },
     "feature.flows.account.operations.view": {
@@ -167,7 +167,7 @@ export const pageMeta = {
         "account"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.account_read"
+        "platform.rbac.permissions.account_read"
       ]
     }
   },

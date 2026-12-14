@@ -1,18 +1,18 @@
 # 角色权限映射：权限点唯一来源，角色通过继承映射权限。
 
-id: meta.platform.security.rbac
+id: meta.platform.rbac
 title: "权限点与角色映射"
 targets:
-  dir: "contracts/platform/security"
+  dir: "contracts/platform"
   glob: "rbac.yaml"
-  id: "platform.security.rbac"
+  id: "platform.rbac"
   naming: "snake_case"
 
 fields:
   - name: id
     type: _types.basics.string
     required: true
-    const: platform.security.rbac
+    const: platform.rbac
     description: "契约 ID"
 
   - name: summary
@@ -75,7 +75,7 @@ fields:
         required: true
         description: "通配权限说明"
         fields:
-          - { name: allowed_for, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.security\.rbac\.roles\.[a-z][a-z0-9_]*$', description: "允许使用 * 的角色" }
+          - { name: allowed_for, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.rbac\.roles\.[a-z][a-z0-9_]*$', description: "允许使用 * 的角色" }
           - { name: note, type: _types.basics.string, required: true, description: "通配使用说明" }
 
   - name: roles
@@ -88,8 +88,8 @@ fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "角色 ID" }
       - { name: name, type: _types.basics.string, required: true, description: "展示名" }
       - { name: description, type: _types.basics.string, required: true, description: "角色说明" }
-      - { name: inherits, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^platform\.security\.rbac\.roles\.[a-z][a-z0-9_]*$', description: "继承的角色 ID 列表" }
-      - { name: permissions, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(\*|platform\.security\.rbac\.permissions\.[a-z][a-z0-9_]*)$', description: "权限 ID 列表；* 表示全部" }
+      - { name: inherits, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^platform\.rbac\.roles\.[a-z][a-z0-9_]*$', description: "继承的角色 ID 列表" }
+      - { name: permissions, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(\*|platform\.rbac\.permissions\.[a-z][a-z0-9_]*)$', description: "权限 ID 列表；* 表示全部" }
 
   - name: constraints
     type: _types.structures.object
@@ -102,7 +102,7 @@ fields:
   - name: default_role
     type: _types.basics.string
     required: true
-    pattern: '^platform\.security\.rbac\.roles\.[a-z][a-z0-9_]*$'
+    pattern: '^platform\.rbac\.roles\.[a-z][a-z0-9_]*$'
     description: "默认角色 ID"
 
 rules:

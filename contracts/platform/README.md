@@ -1,6 +1,6 @@
 # 平台契约（platform）
 
-> 平台层是工程约束：环境、版本、错误、HTTP 约定、质量门槛、配置、项目注册表、架构分层、观测、安全。
+> 平台层是工程约束：环境、日志、监控、访问、权限、版本、错误、HTTP 约定、质量门槛、配置、项目注册表、架构分层。
 > 这一层只被业务层引用，不反向引用 `data` / `capabilities` / `features`。例外：`platform.inits` 作为启动入口，允许引用 `cap.services`、`cap.crons` 与 `feature.flows`。
 >
 > `platform.inits` 的 `backend` 直接列出初始化方法，每项调用 `service` / `cron`，或用 `rule` 描述要执行什么；`frontend` 是 `client 名 -> 方法列表` 的 map，每项调用 `flow` 或用 `rule` 描述要执行什么。方法对象只保留 `id` / `summary` 与目标字段；`service` 写完整 service 项 ID，`flow` 写 `feature.flows.<name>.operations.<name>`，`rule` 是自由文本描述，不再引用规则表。调用链不传业务参数：backend service / cron handler 只允许 `ctx`，frontend flow operation 不得声明 `params`；token 等由前端步骤自行获取。
@@ -18,17 +18,17 @@ platform/
 ├── configs.yaml                # 平台配置参数注册表：backend / frontend → 功能分组 → 参数
 ├── inits.yaml                  # 系统启动编排：后端初始化方法 + 前端 client 方法 map
 ├── registry.yaml               # 终端与模块注册表：clients + modules
-├── runtime/
-│   └── environments.yaml       # 环境清单、域名、差异项、密钥来源
+├── env.yaml                    # 环境清单、域名、差异项、密钥来源
+├── logs.yaml                   # 日志字段与 PII 规则
+├── monitoring.yaml             # 指标 / SLO / 告警
+├── access.yaml                 # 入口访问策略：限流与审计
+├── rbac.yaml                   # 权限点与角色映射
+├── quality.yaml                # 覆盖率门槛、必测项、CI gates
 ├── errors/                     # `_base.yaml` 通用错误 + 按模块拆分；wire + internal 条目
-├── security/                   # 权限与角色、入口限流与审计
-├── observability/              # 日志字段、监控（指标 / SLO / 告警）
 ├── i18n/
 │   ├── _base.yaml              # locale、回退、展示格式与通用文案
 │   └── <module>.yaml           # 按模块拆分的文案目录
 ├── architecture/               # Go 分层、前端依赖方向、代码落点、ui-kit 组件清单
-├── quality/
-│   └── quality.yaml            # 覆盖率门槛、必测项、CI gates
 └── README.md
 ```
 
@@ -42,17 +42,17 @@ platform/
 | `architecture/components.yaml` | ui-kit 实际组件清单 | tested（`component-registry`） |
 
 | `configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数；`persist`（`public`/`sensitive`/`encrypted`）标注敏感与存储等级；`used_by` 单向引用消费契约；生成 Go 默认值投影、`.env.example` 与 `lineage.md` 消费链路 | generated+tested（`make gen-config` / `make gen-env` / `make gen-graph` + `config-unique` / `config-used-by` / `config-secret` / `config-value` / `config-cross` / `config-env-enums` / `config-refs`） |
-| `runtime/environments.yaml` | 环境清单、域名、差异项、密钥来源 | tested（schema + environment-shape） |
+| `env.yaml` | 环境清单、域名、差异项、密钥来源 | tested（schema + environment-shape） |
 | `errors/` | 错误码：`errors[].kind` 区分 wire / internal；code 映射在 `protocol/http/response.yaml` | generated+tested |
-| `security/rbac.yaml` | 权限点与角色映射；最大继承深度在 `platform.configs.backend.security.roles.max_inheritance_depth` | tested（`permission-code-shape` / `role-inheritance` / `role-permissions`） |
-| `security/access.yaml` | 入口限流绑定、审计事件、记录字段、存储与失败语义；权限在 `cap.http_route`；保留天数在 `platform.configs.backend.security.audit.retention_days` | tested（`access-target` / `access-rate-limit-policy` / `access-rate-limit-profile` / `audit-policy`） |
-| `observability/log_fields.yaml` | 日志字段、PII 规则 | tested（`log-field-refs`） |
-| `observability/monitoring.yaml` | 指标名、标签、SLO、错误预算与告警；目标/窗口/阈值在 `platform.configs.backend.operations.slo.*` | tested（`metric-shape` / `slo-refs`） |
+| `rbac.yaml` | 权限点与角色映射；最大继承深度在 `platform.configs.backend.security.roles.max_inheritance_depth` | tested（`permission-code-shape` / `role-inheritance` / `role-permissions`） |
+| `access.yaml` | 入口限流绑定、审计事件、记录字段、存储与失败语义；权限在 `cap.http_route`；保留天数在 `platform.configs.backend.security.audit.retention_days` | tested（`access-target` / `access-rate-limit-policy` / `access-rate-limit-profile` / `audit-policy`） |
+| `logs.yaml` | 日志字段、PII 规则 | tested（`log-field-refs`） |
+| `monitoring.yaml` | 指标名、标签、SLO、错误预算与告警；目标/窗口/阈值在 `platform.configs.backend.operations.slo.*` | tested（`metric-shape` / `slo-refs`） |
 | `i18n/_base.yaml` + `i18n/<module>.yaml` | locale 策略、通用文案与按模块拆分的错误文案 | generated+tested（`i18n-file-placement` / `i18n-file-registry` / `i18n-owner-module` / `i18n-refs` / `i18n-catalog` / `i18n-used-by` / `i18n-formats`） |
 | `architecture/go_arch.yaml` | Go 分层与模块边界 | tested（`architecture-refs`） |
 | `architecture/web_deps.json` | 前端依赖方向 | tested |
 | `architecture/placement.yaml` | 代码落点：应用目录与目录级反向白名单 | tested（`placement-registry`） |
-| `quality/quality.yaml` | 必测路径、CI jobs 与 gates；覆盖率阈值在 `platform.configs.backend.operations.quality.*` | tested（`quality-refs` / `quality-ci`） |
+| `quality.yaml` | 必测路径、CI jobs 与 gates；覆盖率阈值在 `platform.configs.backend.operations.quality.*` | tested（`quality-refs` / `quality-ci`） |
 
 `platform/registry.yaml` 同时记录终端与模块；client 侧记录 `summary`、`status`、`modules`，以及 `pages / flows / protocols` 的完整 ID 索引，不再绑定 `project.yaml` 应用或 API client；应用拓扑由 `project.yaml` 独立维护。module 侧记录 `summary`、`status`、`clients`，以及 `protocols / services / lifecycles / queries / entities / tables / enums` 的完整 ID 索引。registry 内部的 `clients.*.modules` / `modules.*.clients` 使用 name；`status` 是 8 段生命周期（planning / planned / developing / developed / testing / tested / preview / released，对应规划中 / 规划完 / 开发中 / 开发完 / 测试中 / 测试完 / 预览版 / 正式版），只是进度元数据，不参与引用或目录校验；其他契约统一使用 `platform.registry.clients.<name>` / `platform.registry.modules.<name>` 全路径；`feature.routes` 顶层键保留 client 名，`pages` / `protocol` / `project` 使用全路径。
 
@@ -64,7 +64,7 @@ platform/
 
 代码落点不在 registry：`architecture/placement.yaml` 按 `project.yaml` 的 app 声明代码目录，`dirs[].scan: true` 做目录级反向白名单（该目录下新增子目录必须登记，文件不逐个登记，`.gitkeep` / `.DS_Store` 等占位文件豁免）；`modules.root` 的一级目录必须是 `platform.registry.modules` 中登记的模块；模块目录存在性不按 status 推断。registry 只保留身份、模块归属与进度。
 
-字段规范在 `contracts/_meta/platform.*.yaml`：目录移动只改 `targets.dir`，契约 ID 不随路径变化。
+字段规范在 `contracts/_meta/platform.*.yaml`：`targets` 与契约 ID 在 `_meta` 中声明。
 设计样式不在 `platform/` 下：源在 `contracts/_meta/_styles.yaml`，生成物在 `apps/web/packages/design-system/` 与 `docs/contracts/generated/`。
 
 ### 配置参数模型
@@ -77,7 +77,7 @@ platform/
 - `persist` 是唯一敏感等级：`public`=明文入库；`sensitive`=敏感且被 gitignore；`encrypted`=敏感且加密后上传。`sensitive`/`encrypted` 必须声明 `env`、禁止 `default`。
 - 契约文本中引用 `platform.configs.<backend|frontend>.*` 的路径必须命中参数全路径或分组前缀，由 `config-refs` 校验；`make gen-graph` 把参数与消费契约写入 `docs/contracts/generated/lineage.md`。
 - 跨参数关系（`access_ttl < refresh_ttl`、`idle_timeout < absolute_timeout`、`database_max_idle_conns <= database_max_conns`）由 `config-cross` 校验。
-- 环境差异值仍在 `platform.runtime.environments`；配置只登记参数定义与默认值，不登记敏感值。
+- 环境差异值仍在 `platform.env`；配置只登记参数定义与默认值，不登记敏感值。
 - `make gen-config` 把 backend 默认值与边界投影为 `apps/api/internal/generated/config_gen.go`，由 `config.Load()` 使用；`make gen-env` 把带 `env` 的参数投影为 `.env.example`（`sensitive`/`encrypted` 只输出空值）。两个生成物都由 `make gen-check` 校验是否最新。
 
 ## 2. 错误码模型
@@ -138,7 +138,7 @@ platform/
 | 机器可校验的配置与常量 | 解释、背景、决策 |
 | 改了会影响构建或运行时 | 改了只影响阅读 |
 
-例如：`quality/quality.yaml` 是门槛（改了就影响 CI），`docs/guides/testing.md` 是解释怎么测。
+例如：`quality.yaml` 是门槛（改了就影响 CI），`docs/guides/testing.md` 是解释怎么测。
 
 ## 5. enforcement 真相
 
@@ -146,5 +146,5 @@ platform/
 
 - `generated`：当前无纯生成契约。
 - `generated+tested`：`platform.i18n`（`make gen-i18n-usage` + 契约测试）、`platform.http.response`（`make gen-openapi` + 契约测试）、`platform.errors`（`make gen-errors` + 契约测试）。
-- `tested`：`platform.environments`、`platform.quality`、`platform.observability.log_fields`、`platform.observability.monitoring`、`platform.architecture.go_arch`、`platform.architecture.web_deps`、`platform.architecture.placement`、`platform.security.access`、`platform.security.rbac`、`platform.registry`、`platform.architecture.components`、`platform.configs`、`platform.inits`、`platform.http.request`、`platform.http.response`、`platform.http.middleware`、`platform.errors`、`platform.i18n`、`feature.routes`。
+- `tested`：`platform.env`、`platform.quality`、`platform.logs`、`platform.monitoring`、`platform.architecture.go_arch`、`platform.architecture.web_deps`、`platform.architecture.placement`、`platform.access`、`platform.rbac`、`platform.registry`、`platform.architecture.components`、`platform.configs`、`platform.inits`、`platform.http.request`、`platform.http.response`、`platform.http.middleware`、`platform.errors`、`platform.i18n`、`feature.routes`。
 - `review-only`：当前无。`_meta/_styles.yaml` 是元层词汇，不登记 `index.yaml`；由 `contract-check` 与 `make gen-styles-check` 校验。

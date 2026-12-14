@@ -126,11 +126,11 @@ func TestProtocolScenarioRules(t *testing.T) {
 		serviceRules: map[string]map[string]bool{
 			"cap.services.x.services.get": {"feature.flows.x.rules.r1": true},
 		},
-		permissionSet: map[string]bool{"platform.security.rbac.permissions.x": true},
+		permissionSet: map[string]bool{"platform.rbac.permissions.x": true},
 		queuePayloads: map[string]map[string]payloadField{"cap.queues.created": {}},
 	}
 	c.checkProtocolScenarioItem("where", "scenario.protocols.http.x.scenarios.bad", map[string]any{
-		"actor": map[string]any{"anonymous": false, "permissions": []any{"platform.security.rbac.permissions.missing"}},
+		"actor": map[string]any{"anonymous": false, "permissions": []any{"platform.rbac.permissions.missing"}},
 		"given": map[string]any{"db": map[string]any{"data.tables.other": []any{}}},
 		"steps": []any{map[string]any{
 			"id":        "get",
@@ -150,7 +150,7 @@ func TestProtocolScenarioRules(t *testing.T) {
 				"events": []any{"cap.queues.missing"},
 			},
 		}},
-	}, map[string]bool{"platform.security.rbac.roles.admin": true})
+	}, map[string]bool{"platform.rbac.roles.admin": true})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{"[protocol-scenario-refs]", "[protocol-scenario-db]", "[protocol-scenario-structure]", "[protocol-scenario-tables]", "[protocol-scenario-dimension]", "unknown table scenario", "write table data.tables.x is not covered", "unknown permission"} {
 		if !strings.Contains(got, want) {
@@ -225,12 +225,12 @@ func TestPageScenarioRules(t *testing.T) {
 		routeIDSet:      map[string]bool{"feature.routes.admin.x": true},
 		routePaths:      map[string]string{"feature.routes.admin.x": "/x/:id"},
 		pageRouteByPage: map[string]string{"feature.pages.x": "feature.routes.admin.x"},
-		permissionSet:   map[string]bool{"platform.security.rbac.permissions.x": true},
+		permissionSet:   map[string]bool{"platform.rbac.permissions.x": true},
 		queuePayloads:   map[string]map[string]payloadField{"cap.queues.created": {}},
 	}
 	c.checkPageScenarioItem("where", map[string]any{
 		"flow":  "feature.flows.x",
-		"actor": map[string]any{"anonymous": false, "permissions": []any{"platform.security.rbac.permissions.missing"}},
+		"actor": map[string]any{"anonymous": false, "permissions": []any{"platform.rbac.permissions.missing"}},
 		"given": map[string]any{"db": map[string]any{"data.tables.other": []any{}}},
 		"steps": []any{map[string]any{
 			"id":          "create",
@@ -258,7 +258,7 @@ func TestPageScenarioRules(t *testing.T) {
 				"events": []any{"cap.queues.missing"},
 			},
 		}},
-	}, map[string]bool{"platform.security.rbac.roles.admin": true})
+	}, map[string]bool{"platform.rbac.roles.admin": true})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{"[page-scenario-refs]", "[page-scenario-structure]", "[page-scenario-protocols]", "[page-scenario-db]", "[page-scenario-dimension]", "unknown permission", "does not invoke"} {
 		if !strings.Contains(got, want) {

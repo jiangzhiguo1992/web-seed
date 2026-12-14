@@ -10,15 +10,15 @@ import (
 
 func TestQualityBaseURLSource(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/index.yaml", "entries:\n  - { id: platform.environments }\n")
-	body := "e2e:\n  required_scenarios: []\n  base_url_source: platform.environments\ngates: []\nmust_test: []\n"
-	writeCapFile(t, root, "contracts/platform/quality/quality.yaml", body)
+	writeCapFile(t, root, "contracts/index.yaml", "entries:\n  - { id: platform.env }\n")
+	body := "e2e:\n  required_scenarios: []\n  base_url_source: platform.env\ngates: []\nmust_test: []\n"
+	writeCapFile(t, root, "contracts/platform/quality.yaml", body)
 	c := &Checker{root: root}
 	c.checkQuality()
 	if len(c.errs) != 0 {
 		t.Fatalf("valid base_url_source rejected: %v", c.errs)
 	}
-	writeCapFile(t, root, "contracts/platform/quality/quality.yaml", strings.Replace(body, "platform.environments", "platform.missing", 1))
+	writeCapFile(t, root, "contracts/platform/quality.yaml", strings.Replace(body, "platform.env", "platform.missing", 1))
 	c = &Checker{root: root}
 	c.checkQuality()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "e2e.base_url_source references unknown contract") {
@@ -52,16 +52,16 @@ func TestPlatformMetaRejectsUnknownNestedField(t *testing.T) {
 		typ, rel string
 		mutate   func(map[string]any)
 	}{
-		{"platform.quality", "contracts/platform/quality/quality.yaml", func(doc map[string]any) {
+		{"platform.quality", "contracts/platform/quality.yaml", func(doc map[string]any) {
 			coverage, _ := asMap(doc["coverage"])
 			coverage["bogus"] = true
 		}},
-		{"platform.observability.log_fields", "contracts/platform/observability/log_fields.yaml", func(doc map[string]any) {
+		{"platform.logs", "contracts/platform/logs.yaml", func(doc map[string]any) {
 			fields := asList(doc["fields"])
 			item, _ := asMap(fields[0])
 			item["bogus"] = true
 		}},
-		{"platform.observability.monitoring", "contracts/platform/observability/monitoring.yaml", func(doc map[string]any) {
+		{"platform.monitoring", "contracts/platform/monitoring.yaml", func(doc map[string]any) {
 			metrics := asList(doc["metrics"])
 			item, _ := asMap(metrics[0])
 			item["bogus"] = true
@@ -71,7 +71,7 @@ func TestPlatformMetaRejectsUnknownNestedField(t *testing.T) {
 			item, _ := asMap(layers[0])
 			item["bogus"] = true
 		}},
-		{"platform.environments", "contracts/platform/runtime/environments.yaml", func(doc map[string]any) {
+		{"platform.env", "contracts/platform/env.yaml", func(doc map[string]any) {
 			envs := asList(doc["environments"])
 			item, _ := asMap(envs[0])
 			item["bogus"] = true
@@ -112,7 +112,7 @@ func TestQualityCoverageAndMustTest(t *testing.T) {
     - { name: coverage_api_line, kind: integer, default: 70, description: "x", used_by: [ platform.quality ] , persist: public }
     - { name: coverage_web_line, kind: integer, default: 60, description: "x", used_by: [ platform.quality ] , persist: public }
 `)
-	writeCapFile(t, root, "contracts/platform/quality/quality.yaml", `coverage:
+	writeCapFile(t, root, "contracts/platform/quality.yaml", `coverage:
   api: { packages: [internal/missing] }
   web: { packages: [src/missing] }
   exclude: []

@@ -225,7 +225,7 @@ func TestEnvironmentShape(t *testing.T) {
 
 func TestQualityRefs(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/quality/quality.yaml", `schema_version: 1
+	writeCapFile(t, root, "contracts/platform/quality.yaml", `schema_version: 1
 id: platform.quality
 summary: "x"
 stability: draft
@@ -250,7 +250,7 @@ gates:
 		}
 	}
 
-	writeCapFile(t, root, "contracts/platform/quality/quality.yaml", `schema_version: 1
+	writeCapFile(t, root, "contracts/platform/quality.yaml", `schema_version: 1
 id: platform.quality
 summary: "x"
 stability: draft
@@ -271,12 +271,12 @@ gates:
 
 func TestObservabilityRefs(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/observability/log_fields.yaml", `fields:
+	writeCapFile(t, root, "contracts/platform/logs.yaml", `fields:
   - { name: x, required_for: [bogus] }
   - { name: x }
 level_field: ghost
 `)
-	writeCapFile(t, root, "contracts/platform/observability/monitoring.yaml", `label_rules: { forbidden_labels: [user_id] }
+	writeCapFile(t, root, "contracts/platform/monitoring.yaml", `label_rules: { forbidden_labels: [user_id] }
 metrics:
   - { name: x, kind: gauge, labels: [user_id] }
   - { name: x, kind: bogus }
@@ -365,7 +365,7 @@ func TestWebDepsInvalid(t *testing.T) {
 
 func TestLogFieldsNeverLog(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/observability/log_fields.yaml", `fields:
+	writeCapFile(t, root, "contracts/platform/logs.yaml", `fields:
   - { name: password, type: _types.basics.string, pii: false }
 never_log: [password, "*_hash", "Email Address"]
 `)

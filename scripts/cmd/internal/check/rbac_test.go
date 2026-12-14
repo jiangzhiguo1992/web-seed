@@ -7,7 +7,7 @@ import (
 
 func TestPermissionCodeShape(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/security/rbac.yaml", `naming:
+	writeCapFile(t, root, "contracts/platform/rbac.yaml", `naming:
   pattern: "<resource>_<action>"
   actions: [read, write]
 permissions:
@@ -31,7 +31,7 @@ permissions:
 
 func TestPermissionPatternShape(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/security/rbac.yaml", `naming:
+	writeCapFile(t, root, "contracts/platform/rbac.yaml", `naming:
   pattern: "<resource>.<action>"
   actions: [read]
 permissions:
@@ -48,9 +48,9 @@ func TestRBACRoles(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
   security.roles:
-    - { name: max_inheritance_depth, description: "x", kind: integer, default: 1, min: 0, persist: public, used_by: [ platform.security.rbac ] }
+    - { name: max_inheritance_depth, description: "x", kind: integer, default: 1, min: 0, persist: public, used_by: [ platform.rbac ] }
 `)
-	writeCapFile(t, root, "contracts/platform/security/rbac.yaml", `id: platform.security.rbac
+	writeCapFile(t, root, "contracts/platform/rbac.yaml", `id: platform.rbac
 summary: "x"
 schema_version: 1
 stability: draft
@@ -59,13 +59,13 @@ naming: { pattern: "<resource>_<action>", actions: [read] }
 permissions: [ { id: account_read, resource: account, action: read, description: "x" } ]
 boundaries:
   wildcard:
-    allowed_for: [ platform.security.rbac.roles.admin ]
+    allowed_for: [ platform.rbac.roles.admin ]
 roles:
   - { id: admin, name: "x", description: "x", inherits: [], permissions: ["*"] }
-  - { id: a, name: "x", description: "x", inherits: [platform.security.rbac.roles.b], permissions: [platform.security.rbac.permissions.missing] }
-  - { id: b, name: "x", description: "x", inherits: [platform.security.rbac.roles.a], permissions: ["*"] }
+  - { id: a, name: "x", description: "x", inherits: [platform.rbac.roles.b], permissions: [platform.rbac.permissions.missing] }
+  - { id: b, name: "x", description: "x", inherits: [platform.rbac.roles.a], permissions: ["*"] }
 constraints: { cycle_forbidden: true, unknown_permission_forbidden: true }
-default_role: platform.security.rbac.roles.missing
+default_role: platform.rbac.roles.missing
 `)
 	c := &Checker{root: root}
 	c.checkRbac()
@@ -79,7 +79,7 @@ default_role: platform.security.rbac.roles.missing
 
 func TestRBACRequiresMaxDepthConfig(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/security/rbac.yaml", `id: platform.security.rbac
+	writeCapFile(t, root, "contracts/platform/rbac.yaml", `id: platform.rbac
 summary: "x"
 schema_version: 1
 stability: draft
@@ -88,14 +88,14 @@ naming: { pattern: "<resource>_<action>", actions: [read] }
 permissions: [ { id: read, resource: "read", action: read, description: "x" } ]
 boundaries:
   wildcard:
-    allowed_for: [ platform.security.rbac.roles.admin ]
+    allowed_for: [ platform.rbac.roles.admin ]
 roles:
   - { id: admin, name: "x", description: "x", inherits: [], permissions: ["*"] }
-  - { id: viewer, name: "x", description: "x", inherits: [], permissions: [platform.security.rbac.permissions.read] }
-  - { id: op, name: "x", description: "x", inherits: [platform.security.rbac.roles.viewer], permissions: [platform.security.rbac.permissions.read] }
-  - { id: lead, name: "x", description: "x", inherits: [platform.security.rbac.roles.op], permissions: [platform.security.rbac.permissions.read] }
+  - { id: viewer, name: "x", description: "x", inherits: [], permissions: [platform.rbac.permissions.read] }
+  - { id: op, name: "x", description: "x", inherits: [platform.rbac.roles.viewer], permissions: [platform.rbac.permissions.read] }
+  - { id: lead, name: "x", description: "x", inherits: [platform.rbac.roles.op], permissions: [platform.rbac.permissions.read] }
 constraints: { cycle_forbidden: true, unknown_permission_forbidden: true }
-default_role: platform.security.rbac.roles.viewer
+default_role: platform.rbac.roles.viewer
 `)
 	c := &Checker{root: root}
 	c.checkRbac()
@@ -105,7 +105,7 @@ default_role: platform.security.rbac.roles.viewer
 
 	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
   security.roles:
-    - { name: max_inheritance_depth, description: "x", kind: integer, default: 1, min: 0, persist: public, used_by: [ platform.security.rbac ] }
+    - { name: max_inheritance_depth, description: "x", kind: integer, default: 1, min: 0, persist: public, used_by: [ platform.rbac ] }
 `)
 	c = &Checker{root: root}
 	c.checkRbac()

@@ -18,7 +18,7 @@ func TestQualityCIAlignment(t *testing.T) {
   jobs:
     - { name: api, commands: [ "go test ./..." ], blocking: true }
 `
-	writeCapFile(t, root, "contracts/platform/quality/quality.yaml", valid)
+	writeCapFile(t, root, "contracts/platform/quality.yaml", valid)
 	c := &Checker{root: root}
 	c.checkQuality()
 	if len(c.errs) != 0 {
@@ -26,7 +26,7 @@ func TestQualityCIAlignment(t *testing.T) {
 	}
 
 	c.errs = nil
-	writeCapFile(t, root, "contracts/platform/quality/quality.yaml", strings.Replace(valid, "go test ./...", "echo ok", 1))
+	writeCapFile(t, root, "contracts/platform/quality.yaml", strings.Replace(valid, "go test ./...", "echo ok", 1))
 	c = &Checker{root: root}
 	c.checkQuality()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "is not present in workflow run steps") {

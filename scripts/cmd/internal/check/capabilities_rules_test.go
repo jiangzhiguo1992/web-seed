@@ -2175,14 +2175,14 @@ paths:
 
 func TestAccessBindings(t *testing.T) {
 	root := t.TempDir()
-	rel := "contracts/platform/security/access.yaml"
-	writeCapFile(t, root, rel, `id: platform.security.access
+	rel := "contracts/platform/access.yaml"
+	writeCapFile(t, root, rel, `id: platform.access
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
 bindings:
-  - { target: cap.services.x.services.get, permissions: [platform.security.rbac.permissions.missing] }
+  - { target: cap.services.x.services.get, permissions: [platform.rbac.permissions.missing] }
   - { target: cap.services.x.services.create, event: true, rate_limt: { requests: 1, window_seconds: 1 } }
   - { target: cap.services.x.services.missing, event: audit.x.missing }
 event_naming: "audit.<resource>.<action>"
@@ -2212,13 +2212,13 @@ redaction:
 
 func TestAccessRateLimit(t *testing.T) {
 	root := t.TempDir()
-	rel := "contracts/platform/security/access.yaml"
+	rel := "contracts/platform/access.yaml"
 	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
   security.rate_limit.list:
-    - { name: requests, kind: integer, default: 60, description: "x", used_by: [ platform.security.access ] , persist: public }
-    - { name: window_seconds, kind: integer, default: 60, description: "x", used_by: [ platform.security.access ] , persist: public }
+    - { name: requests, kind: integer, default: 60, description: "x", used_by: [ platform.access ] , persist: public }
+    - { name: window_seconds, kind: integer, default: 60, description: "x", used_by: [ platform.access ] , persist: public }
 `)
-	writeCapFile(t, root, rel, `id: platform.security.access
+	writeCapFile(t, root, rel, `id: platform.access
 summary: "x"
 schema_version: 1
 stability: draft

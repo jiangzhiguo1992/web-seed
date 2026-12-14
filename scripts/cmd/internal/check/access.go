@@ -1,4 +1,4 @@
-// access.go 校验 platform.security.access：入口限流绑定与审计事件/记录/存储策略。
+// access.go 校验 platform.access：入口限流绑定与审计事件/记录/存储策略。
 package check
 
 import (
@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	accessRel             = "contracts/platform/security/access.yaml"
+	accessRel             = "contracts/platform/access.yaml"
 	accessRateLimitPrefix = "platform.configs.backend.security.rate_limit."
 	accessEventIDPattern  = `^audit\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`
 	accessTargetIDPattern = `^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$`
@@ -66,7 +66,7 @@ func (c *Checker) checkAccessTargets() {
 }
 
 func (c *Checker) checkAccess(serviceIDs map[string]bool) {
-	if schema, err := c.loadSchemaByType("platform.security.access"); err == nil {
+	if schema, err := c.loadSchemaByType("platform.access"); err == nil {
 		c.checkRules(schema)
 	}
 	path := filepath.Join(c.root, accessRel)
@@ -76,8 +76,8 @@ func (c *Checker) checkAccess(serviceIDs map[string]bool) {
 		return
 	}
 	rel := accessRel
-	if s, _ := doc["id"].(string); s != "platform.security.access" {
-		c.rulef("schema.required", "%s: id must be platform.security.access", rel)
+	if s, _ := doc["id"].(string); s != "platform.access" {
+		c.rulef("schema.required", "%s: id must be platform.access", rel)
 	}
 	if s, _ := doc["summary"].(string); s == "" {
 		c.rulef("schema.required", "%s: summary must not be empty", rel)

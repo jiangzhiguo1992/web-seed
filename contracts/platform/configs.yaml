@@ -14,9 +14,9 @@ do_not:
 
 backend:
   runtime:
-    - { name: app_env, description: "运行环境；必须与 platform.environments 的环境名一致", env: APP_ENV, kind: string, default: dev, values: [ dev, test, staging, prod ], persist: public, used_by: [ platform.environments ] }
+    - { name: app_env, description: "运行环境；必须与 platform.env 的环境名一致", env: APP_ENV, kind: string, default: dev, values: [ dev, test, staging, prod ], persist: public, used_by: [ platform.env ] }
     - { name: http_addr, description: "HTTP 监听地址", env: HTTP_ADDR, kind: string, default: ":8080", pattern: '^(:[0-9]{2,5}|[0-9.]+:[0-9]{2,5})$', persist: public, used_by: [ platform.http.middleware ] }
-    - { name: log_level, description: "日志级别；取值与 platform.observability.log_fields 的 level 枚举一致", env: LOG_LEVEL, kind: string, default: info, values: [ debug, info, warn, error ], persist: public, used_by: [ platform.observability.log_fields ] }
+    - { name: log_level, description: "日志级别；取值与 platform.logs 的 level 枚举一致", env: LOG_LEVEL, kind: string, default: info, values: [ debug, info, warn, error ], persist: public, used_by: [ platform.logs ] }
     - { name: database_url, description: "数据库连接串；生产由平台注入", env: DATABASE_URL, kind: string, persist: sensitive, used_by: [ data.storage ] }
     - { name: database_max_conns, description: "数据库连接池上限", env: DATABASE_MAX_CONNS, kind: integer, default: 20, min: 1, max: 200, persist: public, used_by: [ data.storage ] }
     - { name: database_max_idle_conns, description: "数据库连接池最大空闲连接数", env: DATABASE_MAX_IDLE_CONNS, kind: integer, default: 10, min: 0, max: 200, persist: public, used_by: [ data.storage ] }
@@ -24,11 +24,11 @@ backend:
     - { name: database_conn_max_idle_time, description: "数据库连接最长空闲时间", env: DATABASE_CONN_MAX_IDLE_TIME, kind: duration, default: "5m", persist: public, used_by: [ data.storage ] }
     - { name: jwt_secret, description: "HS256 签名密钥；生产由密钥管理注入", env: JWT_SECRET, kind: string, persist: encrypted, used_by: [ cap.services.token ] }
     - { name: auth_verification_secret, description: "验证码 HMAC 密钥；生产由密钥管理注入", env: AUTH_VERIFICATION_SECRET, kind: string, persist: encrypted, used_by: [ cap.services.verification ] }
-    - { name: http_cors_origins, description: "逗号分隔的允许来源；默认取 platform.environments", env: HTTP_CORS_ORIGINS, kind: string, persist: public, used_by: [ platform.http.middleware ] }
-    - { name: otel_exporter, description: "追踪导出器；默认不外发", env: OTEL_EXPORTER, kind: string, default: none, values: [ none, otlp ], persist: public, used_by: [ platform.http.middleware, platform.observability.monitoring ] }
+    - { name: http_cors_origins, description: "逗号分隔的允许来源；默认取 platform.env", env: HTTP_CORS_ORIGINS, kind: string, persist: public, used_by: [ platform.http.middleware ] }
+    - { name: otel_exporter, description: "追踪导出器；默认不外发", env: OTEL_EXPORTER, kind: string, default: none, values: [ none, otlp ], persist: public, used_by: [ platform.http.middleware, platform.monitoring ] }
     - { name: account_notify_endpoint, description: "账号注销通知 webhook URL；为空时投递返回未配置错误", env: ACCOUNT_NOTIFY_ENDPOINT, kind: string, default: "", persist: public, used_by: [ cap.services.account ] }
     - { name: account_notify_timeout, description: "账号注销通知 HTTP 超时", env: ACCOUNT_NOTIFY_TIMEOUT, kind: duration, default: "10s", persist: public, used_by: [ cap.services.account ] }
-    - { name: otel_exporter_otlp_endpoint, description: "OTLP 导出端点；OTEL_EXPORTER=otlp 时读取", env: OTEL_EXPORTER_OTLP_ENDPOINT, kind: string, persist: public, used_by: [ platform.http.middleware, platform.observability.monitoring ] }
+    - { name: otel_exporter_otlp_endpoint, description: "OTLP 导出端点；OTEL_EXPORTER=otlp 时读取", env: OTEL_EXPORTER_OTLP_ENDPOINT, kind: string, persist: public, used_by: [ platform.http.middleware, platform.monitoring ] }
     - { name: redis_url, description: "Redis 连接串；缓存启用后读取", env: REDIS_URL, kind: string, persist: public, used_by: [ data.storage ] }
     - { name: object_storage_endpoint, description: "对象存储端点；附件对象存储启用后读取", env: OBJECT_STORAGE_ENDPOINT, kind: string, persist: public, used_by: [ cap.services.attachment ] }
     - { name: object_storage_bucket, description: "对象存储 bucket；附件对象存储启用后读取", env: OBJECT_STORAGE_BUCKET, kind: string, persist: public, used_by: [ cap.services.attachment ] }
@@ -91,42 +91,42 @@ backend:
     - { name: revoke_on_password_change, description: "修改密码后是否吊销已有会话", kind: boolean, default: true, persist: public, used_by: [ platform.http.middleware ] }
     - { name: revoke_on_role_change, description: "角色变更后是否吊销已有会话", kind: boolean, default: true, persist: public, used_by: [ platform.http.middleware ] }
   security.roles:
-    - { name: max_inheritance_depth, description: "角色最大继承深度；role-inheritance 校验读取", kind: integer, default: 2, min: 0, persist: public, used_by: [ platform.security.rbac ] }
+    - { name: max_inheritance_depth, description: "角色最大继承深度；role-inheritance 校验读取", kind: integer, default: 2, min: 0, persist: public, used_by: [ platform.rbac ] }
   security.audit:
-    - { name: retention_days, description: "审计记录保留天数", kind: integer, default: 365, min: 1, persist: public, used_by: [ platform.security.access ] }
+    - { name: retention_days, description: "审计记录保留天数", kind: integer, default: 365, min: 1, persist: public, used_by: [ platform.access ] }
   security.rate_limit.list:
-    - { name: requests, description: "窗口内请求数；列表类接口共用的限流档", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.security.access ] }
-    - { name: window_seconds, description: "窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.security.access ] }
+    - { name: requests, description: "窗口内请求数；列表类接口共用的限流档", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.access ] }
+    - { name: window_seconds, description: "窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.access ] }
   security.rate_limit.login:
-    - { name: requests, description: "登录接口限流请求数", kind: integer, default: 10, min: 1, persist: public, used_by: [ platform.security.access ] }
-    - { name: window_seconds, description: "登录限流窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.security.access ] }
+    - { name: requests, description: "登录接口限流请求数", kind: integer, default: 10, min: 1, persist: public, used_by: [ platform.access ] }
+    - { name: window_seconds, description: "登录限流窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.access ] }
   security.rate_limit.verification_send:
-    - { name: requests, description: "验证码发送限流请求数", kind: integer, default: 5, min: 1, persist: public, used_by: [ platform.security.access ] }
-    - { name: window_seconds, description: "验证码发送限流窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.security.access ] }
+    - { name: requests, description: "验证码发送限流请求数", kind: integer, default: 5, min: 1, persist: public, used_by: [ platform.access ] }
+    - { name: window_seconds, description: "验证码发送限流窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.access ] }
   security.rate_limit.verification_verify:
-    - { name: requests, description: "验证码校验限流请求数", kind: integer, default: 10, min: 1, persist: public, used_by: [ platform.security.access ] }
-    - { name: window_seconds, description: "验证码校验限流窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.security.access ] }
+    - { name: requests, description: "验证码校验限流请求数", kind: integer, default: 10, min: 1, persist: public, used_by: [ platform.access ] }
+    - { name: window_seconds, description: "验证码校验限流窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.access ] }
   security.rate_limit.token_refresh:
-    - { name: requests, description: "令牌刷新限流请求数", kind: integer, default: 30, min: 1, persist: public, used_by: [ platform.security.access ] }
-    - { name: window_seconds, description: "令牌刷新限流窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.security.access ] }
+    - { name: requests, description: "令牌刷新限流请求数", kind: integer, default: 30, min: 1, persist: public, used_by: [ platform.access ] }
+    - { name: window_seconds, description: "令牌刷新限流窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.access ] }
   security.rate_limit.token_verify:
-    - { name: requests, description: "令牌校验限流请求数", kind: integer, default: 120, min: 1, persist: public, used_by: [ platform.security.access ] }
-    - { name: window_seconds, description: "令牌校验限流窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.security.access ] }
+    - { name: requests, description: "令牌校验限流请求数", kind: integer, default: 120, min: 1, persist: public, used_by: [ platform.access ] }
+    - { name: window_seconds, description: "令牌校验限流窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.access ] }
   operations.backup.postgres:
     - { name: schedule, description: "PostgreSQL 备份 cron 表达式", kind: string, default: "0 2 * * *", persist: public, used_by: [ ] }
     - { name: retention_days, description: "PostgreSQL 备份保留天数", kind: integer, default: 30, min: 1, persist: public, used_by: [ ] }
     - { name: rpo_minutes, description: "恢复点目标（分钟）；必须小于 rto_minutes", kind: integer, default: 60, min: 1, persist: public, used_by: [ ] }
     - { name: rto_minutes, description: "恢复时间目标（分钟）；必须大于 rpo_minutes", kind: integer, default: 240, min: 1, persist: public, used_by: [ ] }
   operations.slo.http_availability:
-    - { name: objective, description: "HTTP 可用性目标百分比", kind: number, default: 99.9, min: 0, max: 100, persist: public, used_by: [ platform.observability.monitoring ] }
-    - { name: window, description: "HTTP 可用性统计窗口", kind: duration, default: "30d", persist: public, used_by: [ platform.observability.monitoring ] }
+    - { name: objective, description: "HTTP 可用性目标百分比", kind: number, default: 99.9, min: 0, max: 100, persist: public, used_by: [ platform.monitoring ] }
+    - { name: window, description: "HTTP 可用性统计窗口", kind: duration, default: "30d", persist: public, used_by: [ platform.monitoring ] }
   operations.slo.http_latency:
-    - { name: objective, description: "HTTP 延迟目标百分比", kind: number, default: 99.0, min: 0, max: 100, persist: public, used_by: [ platform.observability.monitoring ] }
-    - { name: window, description: "HTTP 延迟统计窗口", kind: duration, default: "30d", persist: public, used_by: [ platform.observability.monitoring ] }
-    - { name: threshold, description: "HTTP 延迟阈值", kind: duration, default: "500ms", persist: public, used_by: [ platform.observability.monitoring ] }
+    - { name: objective, description: "HTTP 延迟目标百分比", kind: number, default: 99.0, min: 0, max: 100, persist: public, used_by: [ platform.monitoring ] }
+    - { name: window, description: "HTTP 延迟统计窗口", kind: duration, default: "30d", persist: public, used_by: [ platform.monitoring ] }
+    - { name: threshold, description: "HTTP 延迟阈值", kind: duration, default: "500ms", persist: public, used_by: [ platform.monitoring ] }
   operations.slo.error_budget:
-    - { name: fast_burn, description: "快速燃烧阈值；必须大于 slow_burn", kind: number, default: 14.4, min: 1, persist: public, used_by: [ platform.observability.monitoring ] }
-    - { name: slow_burn, description: "慢速燃烧阈值；必须小于 fast_burn", kind: number, default: 6, min: 1, persist: public, used_by: [ platform.observability.monitoring ] }
+    - { name: fast_burn, description: "快速燃烧阈值；必须大于 slow_burn", kind: number, default: 14.4, min: 1, persist: public, used_by: [ platform.monitoring ] }
+    - { name: slow_burn, description: "慢速燃烧阈值；必须小于 fast_burn", kind: number, default: 6, min: 1, persist: public, used_by: [ platform.monitoring ] }
   operations.quality:
     - { name: coverage_api_line, description: "API 行覆盖率门槛百分比；make coverage-api 读取", kind: integer, default: 70, min: 0, max: 100, persist: public, used_by: [ platform.quality ] }
     - { name: coverage_web_line, description: "Web 行覆盖率门槛百分比", kind: integer, default: 60, min: 0, max: 100, persist: public, used_by: [ platform.quality ] }

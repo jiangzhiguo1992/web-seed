@@ -111,7 +111,7 @@ export const pageMeta = {
         "ticket"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.attachment_write"
+        "platform.rbac.permissions.attachment_write"
       ]
     }
   },

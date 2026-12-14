@@ -72,8 +72,8 @@ errors:
     kind: wire
     i18n: platform.i18n.base.audit_failed
     used_by:
+      - { id: platform.access, count: 1 }
       - { id: platform.http.response, count: 1 }
-      - { id: platform.security.access, count: 1 }
 
   - id: COMMON_LOOP_EXHAUSTED
     kind: wire

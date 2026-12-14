@@ -1,18 +1,18 @@
 # 日志字段与 PII 规则。
 
-id: meta.platform.observability.log_fields
+id: meta.platform.logs
 title: "日志字段与 PII 规则"
 targets:
-  dir: "contracts/platform/observability"
-  glob: "log_fields.yaml"
-  id: "platform.observability.log_fields"
+  dir: "contracts/platform"
+  glob: "logs.yaml"
+  id: "platform.logs"
   naming: "snake_case"
 
 fields:
   - name: id
     type: _types.basics.string
     required: true
-    const: platform.observability.log_fields
+    const: platform.logs
     description: "契约 ID"
   - name: summary
     type: _types.basics.string

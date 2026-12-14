@@ -1,4 +1,4 @@
-// rbac.go 校验 platform.security.rbac：权限码形状、角色继承、权限映射与约束。
+// rbac.go 校验 platform.rbac：权限码形状、角色继承、权限映射与约束。
 package check
 
 import (
@@ -10,7 +10,7 @@ import (
 func (c *Checker) permissionExists(id string) bool {
 	if c.permissionSet == nil {
 		c.permissionSet = map[string]bool{}
-		doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/security/rbac.yaml"))
+		doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/rbac.yaml"))
 		if err == nil {
 			for _, raw := range asList(doc["permissions"]) {
 				if m, ok := asMap(raw); ok {
@@ -24,10 +24,10 @@ func (c *Checker) permissionExists(id string) bool {
 	return c.permissionSet[id]
 }
 
-// roleIDs 读取 platform.security.rbac 的角色 ID 集合。
+// roleIDs 读取 platform.rbac 的角色 ID 集合。
 func (c *Checker) roleIDs() map[string]bool {
 	out := map[string]bool{}
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/security/rbac.yaml"))
+	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/rbac.yaml"))
 	if err != nil {
 		return out
 	}
@@ -42,7 +42,7 @@ func (c *Checker) roleIDs() map[string]bool {
 
 func (c *Checker) checkRbac() {
 	c.checkPermissions()
-	path := filepath.Join(c.root, "contracts/platform/security/rbac.yaml")
+	path := filepath.Join(c.root, "contracts/platform/rbac.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
 		return
@@ -132,7 +132,7 @@ func (c *Checker) checkRbac() {
 
 // checkPermissions 校验权限码由 <resource>_<action> 组成，action 来自 naming.actions。
 func (c *Checker) checkPermissions() {
-	path := filepath.Join(c.root, "contracts/platform/security/rbac.yaml")
+	path := filepath.Join(c.root, "contracts/platform/rbac.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
 		return
@@ -169,7 +169,7 @@ func (c *Checker) checkPermissions() {
 // wildcardRoles 读取 boundaries.wildcard.allowed_for，并校验其角色引用。
 func (c *Checker) wildcardRoles(rel string, roles map[string]map[string]any) map[string]bool {
 	out := map[string]bool{}
-	path := filepath.Join(c.root, "contracts/platform/security/rbac.yaml")
+	path := filepath.Join(c.root, "contracts/platform/rbac.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
 		return out

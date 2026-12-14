@@ -5,7 +5,7 @@
 - 替代：0017 中 `page` 身份块、`datas`、`actions.<name>.operation` 与 `subscribe` 的旧位置
 
 
-> 2026-12-10 修订：`gen_pages` 的 permissions 来源已改为 `cap.http_route`；`platform.security.access` 只保留审计与限流。
+> 2026-12-10 修订：`gen_pages` 的 permissions 来源已改为 `cap.http_route`；`platform.access` 只保留审计与限流。
 
 ## 背景
 
@@ -123,4 +123,4 @@ actions:
 
 - 页面 YAML、`feature.flows` meta、`gen_pages`、`gen_scenarios`、`gen_graph`、`PageShell`、contract checker 与 contract-new 脚手架同步升级。
 - `actions.steps` 的 `goto` 由 checker 保证只向前跳转；`when` 表达式只允许 `input.<name>`、字面量与比较/布尔运算符。
-- `gen_pages` 从 `platform.security.access` 把 operation 的 permissions 写进页面 meta；`PageShell` 在执行动作前调用 `api.can`，失败时只把当前页面置为 `forbidden`，读侧 source 不触发权限拦截。
+- `gen_pages` 从 `platform.access` 把 operation 的 permissions 写进页面 meta；`PageShell` 在执行动作前调用 `api.can`，失败时只把当前页面置为 `forbidden`，读侧 source 不触发权限拦截。

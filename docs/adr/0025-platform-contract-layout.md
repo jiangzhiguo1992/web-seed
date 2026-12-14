@@ -62,7 +62,7 @@ contracts/platform/
 - `platform.http.versioning`
 - `platform.registry`（原 `platform.clients` + `platform.modules`）
 - `platform.architecture.components`（原 `platform.components`）
-- `platform.environments`
+- `platform.env`
 - `platform.config.env`
 - `platform.quality`
 

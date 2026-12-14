@@ -1,6 +1,6 @@
 # 监控：指标名、标签、导出、SLO、错误预算与告警；目标与阈值在 platform.configs.backend.operations.slo.*。
 
-id: platform.observability.monitoring
+id: platform.monitoring
 summary: "指标、SLO、错误预算与告警"
 schema_version: 1
 stability: draft

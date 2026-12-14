@@ -10,7 +10,7 @@ import (
 )
 
 func (c *Checker) checkLogFields() {
-	path := filepath.Join(c.root, "contracts/platform/observability/log_fields.yaml")
+	path := filepath.Join(c.root, "contracts/platform/logs.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
 		return
@@ -96,7 +96,7 @@ func (c *Checker) checkLogFields() {
 }
 
 func (c *Checker) checkMonitoring() {
-	path := filepath.Join(c.root, "contracts/platform/observability/monitoring.yaml")
+	path := filepath.Join(c.root, "contracts/platform/monitoring.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
 		return
@@ -189,7 +189,7 @@ func (c *Checker) checkMonitoring() {
 		id, _ := sli["id"].(string)
 		metric, _ := sli["metric"].(string)
 		if metric != "" && !seen[metric] {
-			c.rulef("slo-refs", "%s: slis[%d] metric %s is not in platform.observability.monitoring metrics", rel, i, metric)
+			c.rulef("slo-refs", "%s: slis[%d] metric %s is not in platform.monitoring metrics", rel, i, metric)
 		}
 		if id == "" {
 			continue

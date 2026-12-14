@@ -149,7 +149,7 @@ export const pageMeta = {
         "account"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.account_read"
+        "platform.rbac.permissions.account_read"
       ]
     },
     "feature.flows.auth.operations.bind_email": {
@@ -158,7 +158,7 @@ export const pageMeta = {
         "binding"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.account_write"
+        "platform.rbac.permissions.account_write"
       ]
     },
     "feature.flows.auth.operations.bind_password": {
@@ -167,7 +167,7 @@ export const pageMeta = {
         "binding"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.account_write"
+        "platform.rbac.permissions.account_write"
       ]
     },
     "feature.flows.auth.operations.bind_phone": {
@@ -176,7 +176,7 @@ export const pageMeta = {
         "binding"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.account_write"
+        "platform.rbac.permissions.account_write"
       ]
     }
   },

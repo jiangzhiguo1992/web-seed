@@ -127,13 +127,13 @@ func ErrorFileID(module string) string { return PathID("platform.errors", module
 // ErrorID 是错误码全限定 ID：platform.errors.<module>.<CODE>。
 func ErrorID(module, code string) string { return PathID("platform.errors", module, code) }
 
-// PermissionID 是权限 ID：platform.security.rbac.permissions.<id>。
+// PermissionID 是权限 ID：platform.rbac.permissions.<id>。
 func PermissionID(id string) string {
-	return PathID("platform.security.rbac", "permissions", id)
+	return PathID("platform.rbac", "permissions", id)
 }
 
-// RoleID 是角色 ID：platform.security.rbac.roles.<id>。
-func RoleID(id string) string { return PathID("platform.security.rbac", "roles", id) }
+// RoleID 是角色 ID：platform.rbac.roles.<id>。
+func RoleID(id string) string { return PathID("platform.rbac", "roles", id) }
 
 // RouteID 是路由 ID：feature.routes.<client>.<id>。
 func RouteID(client, id string) string { return PathID("feature.routes", client, id) }

@@ -1,6 +1,6 @@
 # 权限点与角色映射；继承深度上限在 platform.configs.backend.security.roles.max_inheritance_depth 声明。
 
-id: platform.security.rbac
+id: platform.rbac
 summary: "权限点与角色映射"
 schema_version: 1
 stability: draft
@@ -44,7 +44,7 @@ boundaries:
     example: "见 feature.flows.account.rules.self_only"
 
   wildcard:
-    allowed_for: [ platform.security.rbac.roles.admin ]
+    allowed_for: [ platform.rbac.roles.admin ]
     note: "仅 admin 角色可使用 *"
 
 roles:
@@ -57,27 +57,27 @@ roles:
   - id: operator
     name: 运营
     description: "可管理账号，不可删除"
-    inherits: [ platform.security.rbac.roles.viewer ]
+    inherits: [ platform.rbac.roles.viewer ]
     permissions:
-      - platform.security.rbac.permissions.account_read
-      - platform.security.rbac.permissions.account_write
+      - platform.rbac.permissions.account_read
+      - platform.rbac.permissions.account_write
 
   - id: viewer
     name: 只读
     description: "仅查看"
     inherits: [ ]
     permissions:
-      - platform.security.rbac.permissions.account_read
+      - platform.rbac.permissions.account_read
 
   - id: auditor
     name: 审计员
     description: "只读 + 审计日志"
-    inherits: [ platform.security.rbac.roles.viewer ]
+    inherits: [ platform.rbac.roles.viewer ]
     permissions:
-      - platform.security.rbac.permissions.audit_read
+      - platform.rbac.permissions.audit_read
 
 constraints:
   cycle_forbidden: true
   unknown_permission_forbidden: true
 
-default_role: platform.security.rbac.roles.viewer
+default_role: platform.rbac.roles.viewer

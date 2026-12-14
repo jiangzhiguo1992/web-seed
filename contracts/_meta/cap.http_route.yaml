@@ -51,7 +51,7 @@ fields:
         description: "GET 访问策略"
         fields: &route_policy
           - { name: auth, type: _types.basics.string, required: true, enum: [ Bearer, None ], description: "认证方式：Bearer=必须携带 Bearer access token；None=公开" }
-          - { name: permissions, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 0, pattern: '^platform\.security\.rbac\.permissions\.[a-z][a-z0-9_]*$', description: "访问所需权限；空列表表示只认证不鉴权；非空时 auth 必须是 Bearer" }
+          - { name: permissions, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 0, pattern: '^platform\.rbac\.permissions\.[a-z][a-z0-9_]*$', description: "访问所需权限；空列表表示只认证不鉴权；非空时 auth 必须是 Bearer" }
 
       - name: post
         type: _types.structures.object
@@ -80,5 +80,5 @@ fields:
 rules:
   - { id: http-route, text: "paths 的 client/version/业务路径/method 集合必须与全部 cap.protocols.http 的 paths 双向精确一致；client key 必须是已登记 client；version key 必须匹配 v<数字>；业务路径不带前导 /，每个 segment 必须匹配 ^[a-z0-9]+(-[a-z0-9]+)*$，{param} 必须匹配 ^[a-z][a-z0-9_]*$，不得有尾斜杠/空段/扩展名；每个 method 只能是 get/post/put/patch/delete；同一 client/version/业务路径内 method 唯一；路由条目不得指向不存在的 operation", implemented_by: [ http-route ] }
   - { id: http-route-version, text: "version key 必须匹配 v<数字>；current 是全部 client 共享版本中数值最大的 vN，没有共享版本时报错；每个 client 必须包含 current；project.yaml 的每个 api app client 必须包含 current", implemented_by: [ http-route-version ] }
-  - { id: http-route-access, text: "permissions 必须引用已登记的 platform.security.rbac；permissions 非空时 auth 必须是 Bearer；service 的认证注入参数 account_id/access_token 只在 auth=Bearer 时允许", implemented_by: [ http-route-access ] }
+  - { id: http-route-access, text: "permissions 必须引用已登记的 platform.rbac；permissions 非空时 auth 必须是 Bearer；service 的认证注入参数 account_id/access_token 只在 auth=Bearer 时允许", implemented_by: [ http-route-access ] }
   - { id: http-route-auth-header, text: "auth=Bearer 的 operation 必须在 cap.protocols.http 的 request.headers 声明 Authorization（用 type，不得用固定 value；required 不得为 false；multiple 不得为 true；同一 operation 只能声明一次，大小写不敏感）；auth=None 的 operation 不得声明 Authorization；声明 Authorization 的 operation 必须 auth=Bearer；双向一一对应，不得错位", implemented_by: [ http-route-auth-header ] }

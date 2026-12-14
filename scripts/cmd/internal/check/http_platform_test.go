@@ -187,7 +187,7 @@ func TestHTTPMiddlewareDescriptionsComplete(t *testing.T) {
 		"access_log":         {"Authorization", "duration_ms"},
 		"recoverer":          {"COMMON_INTERNAL"},
 		"security_headers":   {"X-Content-Type-Options", "Content-Security-Policy", "Strict-Transport-Security", "text/html"},
-		"cors":               {"allow_credentials", "platform.configs.backend.protocols.http.cors", "platform.environments"},
+		"cors":               {"allow_credentials", "platform.configs.backend.protocols.http.cors", "platform.env"},
 		"body_limit":         {"platform.configs.backend.protocols.http.limits", "COMMON_PAYLOAD_TOO_LARGE"},
 		"timeout":            {"platform.configs.backend.protocols.http.server", "handler_timeout"},
 		"authentication":     {"account_id", "access_token", "securityScheme", "CSRF"},

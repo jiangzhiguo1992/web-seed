@@ -116,7 +116,7 @@ export const pageMeta = {
         "page"
       ],
       "permissions": [
-        "platform.security.rbac.permissions.dictionary_read"
+        "platform.rbac.permissions.dictionary_read"
       ]
     }
   },

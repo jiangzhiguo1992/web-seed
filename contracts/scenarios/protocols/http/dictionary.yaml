@@ -17,7 +17,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_read
+        - platform.rbac.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -49,7 +49,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_write
+        - platform.rbac.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -87,7 +87,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_write
+        - platform.rbac.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -129,7 +129,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_write
+        - platform.rbac.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -171,7 +171,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_write
+        - platform.rbac.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -213,7 +213,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_write
+        - platform.rbac.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -246,7 +246,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_write
+        - platform.rbac.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -283,7 +283,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_write
+        - platform.rbac.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -320,7 +320,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_write
+        - platform.rbac.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -357,7 +357,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_read
+        - platform.rbac.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -388,7 +388,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_read
+        - platform.rbac.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -423,7 +423,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_read
+        - platform.rbac.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -454,7 +454,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_read
+        - platform.rbac.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -489,7 +489,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_write
+        - platform.rbac.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -529,7 +529,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_write
+        - platform.rbac.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -570,7 +570,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_write
+        - platform.rbac.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -612,7 +612,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_delete
+        - platform.rbac.permissions.account_delete
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -646,7 +646,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_delete
+        - platform.rbac.permissions.account_delete
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -681,7 +681,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_delete
+        - platform.rbac.permissions.account_delete
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -718,7 +718,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_read
+        - platform.rbac.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -752,7 +752,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_write
+        - platform.rbac.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -788,7 +788,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_write
+        - platform.rbac.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -825,7 +825,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_write
+        - platform.rbac.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -863,7 +863,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_write
+        - platform.rbac.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -900,7 +900,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_write
+        - platform.rbac.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -937,7 +937,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.rbac.permissions.account_write
+        - platform.rbac.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
