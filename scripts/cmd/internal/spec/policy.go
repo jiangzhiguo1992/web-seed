@@ -271,7 +271,7 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 	var responseDoc struct {
 		StatusMappingRules map[string]struct {
 			When              string `yaml:"when"`
-			OpenAPIComponents string `yaml:"openapi-components"`
+			OpenAPIComponents string `yaml:"openapi_components"`
 		} `yaml:"status_mapping_rules"`
 		Headers          []headerYAML `yaml:"headers"`
 		CodeMappingRules map[string]struct {
@@ -550,7 +550,7 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 			return HTTPPolicy{}, fmt.Errorf("%s: status_mapping_rules.%s requires when", filepath.Join(base, "response.yaml"), rawStatus)
 		}
 		if status >= 400 && strings.TrimSpace(rule.OpenAPIComponents) == "" {
-			return HTTPPolicy{}, fmt.Errorf("%s: status_mapping_rules.%s requires openapi-components", filepath.Join(base, "response.yaml"), rawStatus)
+			return HTTPPolicy{}, fmt.Errorf("%s: status_mapping_rules.%s requires openapi_components", filepath.Join(base, "response.yaml"), rawStatus)
 		}
 		policy.ErrorCodes.StatusMappingRules[status] = StatusMappingRule{When: rule.When, OpenAPIComponents: rule.OpenAPIComponents}
 	}

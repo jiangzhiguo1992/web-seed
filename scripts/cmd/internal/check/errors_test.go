@@ -138,7 +138,7 @@ modules:
 	writeHTTPPolicyLegacy(t, root, `envelope: { success_code: 0 }
 error_codes:
   code_mapping_rules:
-    "500": { when: "internal", openapi-components: Internal }
+    "500": { when: "internal", openapi_components: Internal }
   code_biz_ranges:
     base: { min: 1000, max: 1999 }
     account: { min: 2000, max: 2999 }

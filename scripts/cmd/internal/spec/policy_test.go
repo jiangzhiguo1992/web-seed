@@ -49,11 +49,11 @@ func TestLoadHTTPPolicy(t *testing.T) {
 		"response": `envelope: { success_code: 0 }
 status_mapping_rules:
   201: { when: "created" }
-  400: { when: "bad", openapi-components: BadRequest }
-  401: { when: "unauthorized", openapi-components: Unauthorized }
-  413: { when: "large", openapi-components: PayloadTooLarge }
-  410: { when: "gone", openapi-components: Gone }
-  500: { when: "internal", openapi-components: Internal }
+  400: { when: "bad", openapi_components: BadRequest }
+  401: { when: "unauthorized", openapi_components: Unauthorized }
+  413: { when: "large", openapi_components: PayloadTooLarge }
+  410: { when: "gone", openapi_components: Gone }
+  500: { when: "internal", openapi_components: Internal }
 error_responses:
   always: [400, 500]
   secured: [401]
@@ -87,7 +87,7 @@ func TestLoadHTTPPolicyWireMappings(t *testing.T) {
 	root := t.TempDir()
 	response := func(extra string) string {
 		return `status_mapping_rules:
-  503: { when: "unavailable", openapi-components: ServiceUnavailable }
+  503: { when: "unavailable", openapi_components: ServiceUnavailable }
 code_mapping_rules:
   base:
     ranges: { min: 10000, max: 19999 }
@@ -190,15 +190,15 @@ func TestLoadHTTPPolicyRejectsStatusRuleWithoutOpenAPIComponents(t *testing.T) {
 wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 `,
 	})
-	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "requires openapi-components") {
-		t.Fatalf("missing openapi-components not rejected: %v", err)
+	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "requires openapi_components") {
+		t.Fatalf("missing openapi_components not rejected: %v", err)
 	}
 }
 
 func TestLoadHTTPPolicyReservedCodes(t *testing.T) {
 	response := func(reserved string) string {
 		return `status_mapping_rules:
-  409: { when: "conflict", openapi-components: Conflict }
+  409: { when: "conflict", openapi_components: Conflict }
 code_mapping_rules:
   base:
     ranges: { min: 10000, max: 19999 }

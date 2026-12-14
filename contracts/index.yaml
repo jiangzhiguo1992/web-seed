@@ -285,7 +285,7 @@ enforcement_gates:
     project: [ make gen-openapi ]
     platform.errors: [ make gen-errors ]
     platform.http.request: [ make gen-openapi, make gen-http-routes ]
-    platform.http.response: [ make gen-errors, make gen-openapi ]
+    platform.http.response: [ make gen-graph, make gen-errors, make gen-openapi ]
     platform.http.route: [ make gen-http-routes, make gen-openapi ]
     platform.http.openapi: [ make gen-openapi ]
     feature.widgets: [ make gen-widget-usage ]

@@ -10,14 +10,15 @@ ADR 0029 让 `gen-graph` 从 `platform.errors` 与 `platform.registry` 生成 `p
 
 ## 决策
 
-- `headers[].source` 在 request 与 response 中统一为 `client / proxy / server`。`client` 请求头（`middleware.auth.header` 除外）与 `client` 响应头必须至少被一个 operation 使用；`proxy / server` 请求头由平台注入，源契约不得声明。Authorization 以 `source: client` 注册但由 `cap.http_route.auth` 派生；request Content-Type 以 `client`、response Content-Type 以 `server` 注册。
-- `status_mapping_rules.<status>` 的 OpenAPI 组件字段改名为 `openapi-components`，不再使用含义过宽的 `response`。
+- `headers[].source` 在 request 与 response 中统一为 `client / proxy / server`。`client` 请求头（`middleware.auth.header` 除外）必须至少被一个 operation 使用；`client` 响应头由平台原样回显，源契约不得声明；`proxy / server` 请求头由平台注入，源契约不得声明。Authorization 以 `source: client` 注册但由 `cap.http_route.auth` 派生；request Content-Type 以 `client`、response Content-Type 以 `server` 注册。
+- `status_mapping_rules.<status>` 的 OpenAPI 组件字段改名为 `openapi_components`，不再使用含义过宽的 `response`。
 - `code_mapping_rules.<module>.codes` 与 `reserved` 是手工维护的第一真相源，每项写 `code + description`；`reserved` 是 `list<object>`，记录已下线业务码，不得与 `codes` 重复。
 - `codes`（wire 错误 → `code / status`）手工维护，`code` 必须取自所属模块的 `codes`，`status` 必须来自 `status_mapping_rules`。
 - `wire_mappings`（wire 错误 → internal 错误列表）手工维护，必须覆盖 `platform.errors` 的全部 internal 错误且每个 internal 只出现一次。
-- `gen-graph` 不再写 `platform.http.response`；`platform.errors`、`cap.protocols.http` 与 `codes` 全部改为按上述真相源反向校验。
+- `gen-graph` 只补齐 `code_mapping_rules` 的 module key 与 ranges（key 集合 = `base` + `platform.registry.modules`），不写 `codes`/`reserved`/顶层 `codes`/`wire_mappings`；`platform.errors`、`cap.protocols.http` 与 `codes` 全部改为按上述真相源反向校验。
 
 ## 后果
 
 - 新增 wire 错误必须手工分配模块区间内的 code 并写入 `codes`；删除错误必须把旧 code 连同说明移入 `reserved`，新错误不得复用。
+- 新增 `platform.registry.modules` 时 `gen-graph` 自动补 `code_mapping_rules` 的 module key 与空闲 ranges，`codes`/`reserved` 保持手工。
 - `contract-check` 的 `http-error-codes` 规则反向核对 `platform.errors` 的 wire/internal 集合与码表、映射表，漂移不再通过生成物掩盖。

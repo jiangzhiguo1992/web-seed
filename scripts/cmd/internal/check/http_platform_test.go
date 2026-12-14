@@ -167,9 +167,9 @@ forbidden: [ "Host" ]
 func TestHTTPResponsePolicyStatusComponents(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/protocol/http/response.yaml", `status_mapping_rules:
-  400: { when: "bad", openapi-components: BadRequest }
-  500: { when: "internal", openapi-components: BadRequest }
-  503: { when: "unavailable", openapi-components: Missing }
+  400: { when: "bad", openapi_components: BadRequest }
+  500: { when: "internal", openapi_components: BadRequest }
+  503: { when: "unavailable", openapi_components: Missing }
 headers: [ ]
 code_mapping_rules: { }
 codes: { }
@@ -443,7 +443,7 @@ func TestHTTPHeaderRegistryForwardAndUsage(t *testing.T) {
 	}
 }
 
-func TestHTTPHeaderUsageRequiresUsedOperationHeader(t *testing.T) {
+func TestHTTPHeaderUsageAndPlatformEcho(t *testing.T) {
 	policy := openapispec.HTTPPolicy{Headers: openapispec.HeaderPolicy{
 		Request:  []openapispec.HeaderDef{{Name: "Accept", Source: "client", CORS: true}},
 		Response: []openapispec.HeaderDef{{Name: "X-Correlation-Id", Source: "client", CORS: false}},
@@ -451,10 +451,17 @@ func TestHTTPHeaderUsageRequiresUsedOperationHeader(t *testing.T) {
 	c := &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
 	c.checkHTTPHeaderUsage(policy)
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"request.headers.Accept is registered but not used", "response.headers.X-Correlation-Id is registered but not used"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in %v", want, c.errs)
-		}
+	if !strings.Contains(got, "request.headers.Accept is registered but not used") {
+		t.Fatalf("unused request header not reported: %v", c.errs)
+	}
+	if strings.Contains(got, "X-Correlation-Id") {
+		t.Fatalf("unused platform echo must not be reported: %v", c.errs)
+	}
+	c.errs = nil
+	c.httpUsedResponseHeaders["x-correlation-id"] = true
+	c.checkHTTPHeaderUsage(policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "X-Correlation-Id is platform-echoed and must not be declared") {
+		t.Fatalf("declared platform echo not reported: %v", c.errs)
 	}
 }
 

@@ -1,6 +1,6 @@
 # ADR 0029：HTTP 平台契约合并为 request / response / route / middleware
 
-> **部分被 [ADR 0030](0030-http-error-code-authority.md) 修订**：`code_mapping_rules`、`codes`、`wire_mappings` 改为手工维护的第一真相源；头来源统一为 `client / proxy / server`；`status_mapping_rules` 的组件字段改名为 `openapi-components`。本文中的生成方向与旧来源描述仅作历史记录。
+> **部分被 [ADR 0030](0030-http-error-code-authority.md) 修订**：`code_mapping_rules`、`codes`、`wire_mappings` 改为手工维护的第一真相源；头来源统一为 `client / proxy / server`；`status_mapping_rules` 的组件字段改名为 `openapi_components`。本文中的生成方向与旧来源描述仅作历史记录。
 
 - 状态：已接受（码表生成与头来源条款由 ADR 0030 修订）
 - 日期：2026-12-14
@@ -38,7 +38,7 @@ HTTP 平台契约收敛为四份：
 
 ## 后果
 
-- ~~`gen-graph` 从 `platform.registry` 与 `platform.errors` 生成 `ranges`、`codes`、`wire_mappings`，人工只维护模块区间边界。~~ 该生成方向已由 ADR 0030 反转：`ranges`、`code_mapping_rules.codes/reserved`、`codes`、`wire_mappings` 均手工维护。
+- ~~`gen-graph` 从 `platform.registry` 与 `platform.errors` 生成 `ranges`、`codes`、`wire_mappings`，人工只维护模块区间边界。~~ 该生成方向已由 ADR 0030 反转为手工真相源；`gen-graph` 只保留 `code_mapping_rules` 的 module key 与 ranges 生成，`codes`/`reserved`/`codes` 映射/`wire_mappings` 均手工维护。
 - `contract-check` 双向校验：status 与 component、code 与区间、wire 与 internal 覆盖、operation `code` 与 `codes`、cap 请求/响应头与平台注册表。
-- `cap.protocols.http` 的请求/响应头统一由平台注册表约束；`source=client` 的注册头（`middleware.auth.header` 除外）必须被至少一个 operation 使用，`proxy/server` 请求头由平台注入；`platform.http.request.header_values` 的 accepts 声明响应 Accept 媒体类型，content-types 声明 request/response Content-Type 媒体类型，cap 必须取自此表并保持 Accept 与响应 Content-Type 对应。
+- `cap.protocols.http` 的请求/响应头统一由平台注册表约束；`source=client` 的请求头（`middleware.auth.header` 除外）必须被至少一个 operation 使用，`source=client` 的响应头由平台原样回显、源契约不得声明，`proxy/server` 请求头由平台注入；`platform.http.request.header_values` 的 accepts 声明响应 Accept 媒体类型，content-types 声明 request/response Content-Type 媒体类型，cap 必须取自此表并保持 Accept 与响应 Content-Type 对应。
 - 旧的 `platform.http.wire` / `errors` / `headers` / `security` / `routing` / `versioning` 类型与文件全部删除，不做兼容层。

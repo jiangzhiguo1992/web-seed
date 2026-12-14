@@ -217,7 +217,7 @@ strings:
 	writeHTTPPolicyFixture(t, root, `envelope: { success_code: 0 }
 error_codes:
   code_mapping_rules:
-    "400": { when: "bad", openapi-components: BadRequest }
+    "400": { when: "bad", openapi_components: BadRequest }
   code_biz_ranges:
     base: { min: 1000, max: 1999 }
   codes:
@@ -451,7 +451,7 @@ error_responses:
   secured: %s
 error_codes:
   code_mapping_rules:
-    "409": { when: "conflict", openapi-components: Conflict }
+    "409": { when: "conflict", openapi_components: Conflict }
   code_biz_ranges:
     common: { min: 1000, max: 1999 }
     account: { min: 2000, max: 2999 }
@@ -569,7 +569,7 @@ func TestBuildAppsShareFiles(t *testing.T) {
 envelope: { success_code: 0 }
 error_codes:
   code_mapping_rules:
-    "409": { when: "conflict", openapi-components: Conflict }
+    "409": { when: "conflict", openapi_components: Conflict }
   code_biz_ranges:
     common: { min: 1000, max: 1999 }
     account: { min: 2000, max: 2999 }
@@ -972,7 +972,7 @@ func TestBuildInjectsPlatformComponents(t *testing.T) {
 envelope: { success_code: 0 }
 error_codes:
   code_mapping_rules:
-    "409": { when: "conflict", openapi-components: Conflict }
+    "409": { when: "conflict", openapi_components: Conflict }
   code_biz_ranges:
     common: { min: 1000, max: 1999 }
     account: { min: 2000, max: 2999 }
@@ -1097,7 +1097,7 @@ func TestBuildEmitsErrorCodes(t *testing.T) {
 envelope: { success_code: 0 }
 error_codes:
   code_mapping_rules:
-    "409": { when: "conflict", openapi-components: Conflict }
+    "409": { when: "conflict", openapi_components: Conflict }
   code_biz_ranges:
     common: { min: 1000, max: 1999 }
     account: { min: 2000, max: 2999 }

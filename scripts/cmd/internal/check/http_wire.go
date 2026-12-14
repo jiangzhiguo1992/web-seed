@@ -32,7 +32,7 @@ func (c *Checker) checkHTTPResponsePolicy(rel string, doc map[string]any) {
 			continue
 		}
 		if strings.TrimSpace(rule.OpenAPIComponents) == "" {
-			c.rulef("http-response-statuses", "%s: status_mapping_rules.%d.openapi-components must not be empty", rel, status)
+			c.rulef("http-response-statuses", "%s: status_mapping_rules.%d.openapi_components must not be empty", rel, status)
 			continue
 		}
 		used[rule.OpenAPIComponents]++

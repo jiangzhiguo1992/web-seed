@@ -218,8 +218,8 @@ func (c *Checker) checkHTTPHeaderUsage(policy openapispec.HTTPPolicy) {
 		if header.Source != "client" {
 			continue
 		}
-		if !c.httpUsedResponseHeaders[strings.ToLower(header.Name)] {
-			c.rulef("http-headers", "platform.http.response.headers.%s is registered but not used by any cap.protocols.http response", header.Name)
+		if c.httpUsedResponseHeaders[strings.ToLower(header.Name)] {
+			c.rulef("http-headers", "platform.http.response.headers.%s is platform-echoed and must not be declared in cap.protocols.http", header.Name)
 		}
 	}
 }

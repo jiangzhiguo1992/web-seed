@@ -55,7 +55,7 @@ func defaultStatusMappingRules() map[string]any {
 		out[status] = map[string]any{"when": "x"}
 	}
 	for status, response := range names {
-		out[status] = map[string]any{"when": "x", "openapi-components": response}
+		out[status] = map[string]any{"when": "x", "openapi_components": response}
 	}
 	return out
 }

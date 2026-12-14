@@ -1,4 +1,4 @@
-// gengraph 计算并写回 table/entity 的 used_by。
+// gengraph 计算并写回 table/entity 的 used_by，以及 HTTP 码表的模块键与区间。
 //
 // 用法（在 scripts/cmd 下）：
 //
@@ -29,6 +29,13 @@ func main() {
 		fail(err)
 	}
 	if *check {
+		httpDrift, err := graph.CheckHTTPResponseModules(abs)
+		if err != nil {
+			fail(err)
+		}
+		if len(httpDrift) > 0 {
+			reportDrift(httpDrift)
+		}
 		drift, err := snap.Check(abs)
 		if err != nil {
 			fail(err)
@@ -49,11 +56,18 @@ func main() {
 		fmt.Println("used_by: OK")
 		return
 	}
+	httpChanged, err := graph.SyncHTTPResponseModules(abs)
+	if err != nil {
+		fail(err)
+	}
 	written, err := snap.Write(abs)
 	if err != nil {
 		fail(err)
 	}
 	var changed []string
+	if httpChanged {
+		changed = append(changed, "contracts/platform/protocol/http/response.yaml")
+	}
 	changed = append(changed, written...)
 	if err := snap.AddEnums(abs); err != nil {
 		fail(err)
