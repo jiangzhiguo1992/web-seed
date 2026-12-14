@@ -1,11 +1,40 @@
-# API 版本、弃用与兼容策略。
+# HTTP 路由与版本：路径/方法约定、访问覆盖、版本、兼容与弃用。
 
-id: platform.http.versioning
-summary: "HTTP API 版本、弃用与兼容策略"
+id: platform.http.route
+summary: "HTTP 路由与版本：路径/方法约定、访问覆盖、版本、兼容与弃用"
 schema_version: 1
 stability: draft
 do_not:
+  - "路径段只允许小写 kebab；参数只允许 snake_case"
+  - "HEAD/OPTIONS 不在源契约声明；由框架/生成器处理"
   - "弃用窗口内不得移除端点；只能标记 deprecated"
+
+path:
+  case: lower
+  separator: "-"
+  trailing_slash: false
+  segment: "^[a-z0-9]+(-[a-z0-9]+)*$"
+  parameter: "^[a-z][a-z0-9_]*$"
+
+mount:
+  version_prefix: forbidden
+  client_segment: paths
+
+methods:
+  get: { body: false, statuses: [ 200, 204 ] }
+  post: { body: true, statuses: [ 200, 201, 202, 204 ] }
+  put: { body: true, statuses: [ 200, 204 ] }
+  patch: { body: true, statuses: [ 200, 204 ] }
+  delete: { body: false, statuses: [ 204 ] }
+
+access:
+  binding_source: cap.http_route
+  deny_by_default: true
+
+overview:
+  generated: docs/contracts/generated/http-routes.md
+  # errors 列只列 operation 的 code 对应的业务错误；平台基线错误不逐行展开。
+  columns: [ method, path, version, service, owner, auth, permissions, audit, rate_limit, success, errors, deprecated ]
 
 api:
   scheme: url_major

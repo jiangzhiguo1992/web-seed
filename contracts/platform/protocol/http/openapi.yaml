@@ -11,7 +11,7 @@ do_not:
 version: "3.1.0"
 
 servers:
-  from: platform.http.versioning.api.current
+  from: platform.http.route.api.current
   path: "/<api_version>"
 
 naming:
@@ -32,8 +32,8 @@ components:
       properties:
         code:
           json_type: integer
-          minimum: 1000
-          maximum: 9999
+          minimum: 10000
+          maximum: 69999
         msg:
           json_type: string
         data:

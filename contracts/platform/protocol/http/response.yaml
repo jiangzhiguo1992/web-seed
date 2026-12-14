@@ -1,0 +1,192 @@
+# HTTP 响应：信封、状态映射、错误码、媒体类型、分页响应与响应头。只写规则，不写 operation。
+
+id: platform.http.response
+summary: "HTTP 响应：信封、状态映射、错误码、媒体类型、分页与响应头"
+schema_version: 1
+stability: draft
+do_not:
+  - "响应信封不得改写；data 只在成功时非 null"
+  - "业务错误不得用 200 返回；成功响应 code 必须为 0"
+  - "text/binary 响应不包 JSON 信封；204 与 text/binary 是仅有的不包信封的成功响应"
+  - "wire 错误的身份与语义只在 platform/errors 定义；本文件只做传输映射"
+
+response:
+  empty_status: 204
+
+envelope:
+  success_code: 0
+
+status_mapping_rules:
+  200: { when: "请求成功，返回响应体" }
+  201: { when: "资源创建成功，Location 指向新资源" }
+  202: { when: "请求已受理，结果异步返回" }
+  204: { when: "成功且无响应体" }
+  400: { when: "请求体/参数校验失败", response: BadRequest }
+  401: { when: "缺失或无效凭据、令牌无效/过期", response: Unauthorized }
+  403: { when: "已认证但无权限，或账号被封禁", response: Forbidden }
+  404: { when: "资源不存在或对当前用户不可见", response: NotFound }
+  405: { when: "HTTP 方法不允许", response: MethodNotAllowed }
+  409: { when: "版本冲突、状态冲突、唯一约束", response: Conflict }
+  410: { when: "端点已移除", response: Gone }
+  413: { when: "请求体超过上限", response: PayloadTooLarge }
+  415: { when: "不支持的 Content-Type", response: UnsupportedMediaType }
+  422: { when: "语义校验失败（格式正确但业务不接受）", response: UnprocessableEntity }
+  423: { when: "认证锁定中", response: Locked }
+  429: { when: "触发限流", response: TooManyRequests }
+  500: { when: "未预期错误，必须记日志并含 request_id", response: Internal }
+  503: { when: "依赖暂不可用或循环预算耗尽，可稍后重试；建议带 Retry-After", response: ServiceUnavailable }
+
+error_responses:
+  always: [ 400, 405, 429, 500, 503 ]
+  secured: [ 401, 403 ]
+  body: [ 413, 415 ]
+  deprecated: [ 410 ]
+
+body_types:
+  json: application/json
+  form: application/x-www-form-urlencoded
+  multipart: multipart/form-data
+  text: "text/plain"
+  binary: application/octet-stream
+
+pagination:
+  response:
+    page_suffix: Page
+    fields: [ items, offset, limit, has_more ]
+
+headers:
+  - { name: Content-Type, source: body, cors: false, description: "有 body 时必填；由 body 媒体类型派生" }
+  - { name: Location, source: server, cors: false, description: "仅 201 的资源地址；API 不产生 3xx" }
+  - { name: Retry-After, source: server, cors: true, description: "429/503 必填" }
+  - { name: Cache-Control, source: server, cors: false, description: "缓存策略" }
+  - { name: ETag, source: server, cors: false, description: "实体标签" }
+  - { name: Last-Modified, source: server, cors: false, description: "最后修改时间" }
+  - { name: Deprecation, source: server, cors: true, description: "仅 deprecated operation" }
+  - { name: Sunset, source: server, cors: true, description: "仅 deprecated operation" }
+  - { name: X-RateLimit-Limit, source: server, cors: true, description: "限流上限" }
+  - { name: X-RateLimit-Remaining, source: server, cors: true, description: "剩余额度" }
+  - { name: X-RateLimit-Reset, source: server, cors: true, description: "重置时间" }
+
+code_mapping_rules:
+  base:
+    ranges: { min: 10000, max: 19999 }
+    codes:
+      - { code: 10001, description: "请求参数不合法" }
+      - { code: 10002, description: "未认证" }
+      - { code: 10003, description: "无权限" }
+      - { code: 10004, description: "资源不存在" }
+      - { code: 10005, description: "状态冲突" }
+      - { code: 10006, description: "请求过于频繁" }
+      - { code: 10007, description: "服务端错误" }
+      - { code: 10008, description: "审计写入失败" }
+      - { code: 10009, description: "循环次数超过上限，请稍后重试" }
+      - { code: 10010, description: "服务暂不可用" }
+      - { code: 10011, description: "请求体超过 {max_kb} KB 上限" }
+      - { code: 10012, description: "不支持的 Content-Type" }
+      - { code: 10013, description: "端点已移除" }
+      - { code: 10014, description: "方法不允许" }
+  system:
+    ranges: { min: 20000, max: 29999 }
+    codes: [ ]
+  common:
+    ranges: { min: 30000, max: 39999 }
+    codes:
+      - { code: 30001, description: "字典不存在" }
+      - { code: 30002, description: "字典编码已被使用" }
+      - { code: 30003, description: "字典字段不合法" }
+      - { code: 30004, description: "父节点不存在或不可用" }
+      - { code: 30005, description: "当前状态不允许该操作" }
+      - { code: 30006, description: "字典存在子节点，不能删除" }
+      - { code: 30007, description: "附件不存在" }
+      - { code: 30008, description: "对象 key 已被占用" }
+      - { code: 30009, description: "附件所有者不存在或不可用" }
+      - { code: 30010, description: "附件字段不合法" }
+      - { code: 30011, description: "当前状态不允许该操作" }
+      - { code: 30012, description: "计量单位不存在" }
+  stats:
+    ranges: { min: 40000, max: 49999 }
+    codes: [ ]
+  notice:
+    ranges: { min: 50000, max: 59999 }
+    codes: [ ]
+  account:
+    ranges: { min: 60000, max: 69999 }
+    codes:
+      - { code: 60001, description: "账号不存在" }
+      - { code: 60002, description: "账号编号已被使用" }
+      - { code: 60003, description: "账号编号格式不合法" }
+      - { code: 60004, description: "昵称长度不合法" }
+      - { code: 60005, description: "账号已被封禁" }
+      - { code: 60006, description: "当前状态不允许该操作" }
+      - { code: 60007, description: "账号已删除" }
+      - { code: 60008, description: "账号标识或凭据不正确" }
+      - { code: 60009, description: "认证已锁定，请稍后再试" }
+      - { code: 60010, description: "登录名已被使用" }
+      - { code: 60011, description: "手机号已被绑定" }
+      - { code: 60012, description: "邮箱已被绑定" }
+      - { code: 60013, description: "手机号格式不合法" }
+      - { code: 60014, description: "邮箱格式不合法" }
+      - { code: 60015, description: "密码强度不足" }
+      - { code: 60016, description: "验证码不正确" }
+      - { code: 60017, description: "验证码已过期" }
+      - { code: 60018, description: "验证码尝试次数过多" }
+      - { code: 60019, description: "验证目标格式不合法" }
+      - { code: 60020, description: "令牌无效" }
+      - { code: 60021, description: "令牌已过期" }
+codes:
+  platform.errors.account.ACCOUNT_ALREADY_DELETED: { code: 60007, status: 409 }
+  platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION: { code: 60006, status: 409 }
+  platform.errors.account.ACCOUNT_NICKNAME_INVALID: { code: 60004, status: 422 }
+  platform.errors.account.ACCOUNT_NOT_FOUND: { code: 60001, status: 404 }
+  platform.errors.account.ACCOUNT_NUMBER_INVALID: { code: 60003, status: 422 }
+  platform.errors.account.ACCOUNT_NUMBER_TAKEN: { code: 60002, status: 409 }
+  platform.errors.account.ACCOUNT_SUSPENDED: { code: 60005, status: 403 }
+  platform.errors.account.AUTH_EMAIL_INVALID: { code: 60014, status: 422 }
+  platform.errors.account.AUTH_EMAIL_TAKEN: { code: 60012, status: 409 }
+  platform.errors.account.AUTH_INVALID_CREDENTIALS: { code: 60008, status: 401 }
+  platform.errors.account.AUTH_LOCKED: { code: 60009, status: 423 }
+  platform.errors.account.AUTH_PHONE_INVALID: { code: 60013, status: 422 }
+  platform.errors.account.AUTH_PHONE_TAKEN: { code: 60011, status: 409 }
+  platform.errors.account.AUTH_TOKEN_EXPIRED: { code: 60021, status: 401 }
+  platform.errors.account.AUTH_TOKEN_INVALID: { code: 60020, status: 401 }
+  platform.errors.account.AUTH_USERNAME_TAKEN: { code: 60010, status: 409 }
+  platform.errors.account.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED: { code: 60018, status: 423 }
+  platform.errors.account.AUTH_VERIFICATION_EXPIRED: { code: 60017, status: 422 }
+  platform.errors.account.AUTH_VERIFICATION_INVALID: { code: 60016, status: 422 }
+  platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID: { code: 60019, status: 422 }
+  platform.errors.account.AUTH_WEAK_PASSWORD: { code: 60015, status: 422 }
+  platform.errors.base.COMMON_AUDIT_FAILED: { code: 10008, status: 500 }
+  platform.errors.base.COMMON_BAD_REQUEST: { code: 10001, status: 400 }
+  platform.errors.base.COMMON_CONFLICT: { code: 10005, status: 409 }
+  platform.errors.base.COMMON_FORBIDDEN: { code: 10003, status: 403 }
+  platform.errors.base.COMMON_GONE: { code: 10013, status: 410 }
+  platform.errors.base.COMMON_INTERNAL: { code: 10007, status: 500 }
+  platform.errors.base.COMMON_LOOP_EXHAUSTED: { code: 10009, status: 503 }
+  platform.errors.base.COMMON_METHOD_NOT_ALLOWED: { code: 10014, status: 405 }
+  platform.errors.base.COMMON_NOT_FOUND: { code: 10004, status: 404 }
+  platform.errors.base.COMMON_PAYLOAD_TOO_LARGE: { code: 10011, status: 413 }
+  platform.errors.base.COMMON_RATE_LIMITED: { code: 10006, status: 429 }
+  platform.errors.base.COMMON_UNAUTHORIZED: { code: 10002, status: 401 }
+  platform.errors.base.COMMON_UNAVAILABLE: { code: 10010, status: 503 }
+  platform.errors.base.COMMON_UNSUPPORTED_MEDIA_TYPE: { code: 10012, status: 415 }
+  platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION: { code: 30011, status: 409 }
+  platform.errors.common.ATTACHMENT_INVALID: { code: 30010, status: 422 }
+  platform.errors.common.ATTACHMENT_NOT_FOUND: { code: 30007, status: 404 }
+  platform.errors.common.ATTACHMENT_OBJECT_KEY_TAKEN: { code: 30008, status: 409 }
+  platform.errors.common.ATTACHMENT_OWNER_INVALID: { code: 30009, status: 422 }
+  platform.errors.common.DICTIONARY_CODE_TAKEN: { code: 30002, status: 409 }
+  platform.errors.common.DICTIONARY_HAS_CHILDREN: { code: 30006, status: 409 }
+  platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION: { code: 30005, status: 409 }
+  platform.errors.common.DICTIONARY_INVALID: { code: 30003, status: 422 }
+  platform.errors.common.DICTIONARY_NOT_FOUND: { code: 30001, status: 404 }
+  platform.errors.common.DICTIONARY_PARENT_INVALID: { code: 30004, status: 422 }
+  platform.errors.common.UNIT_NOT_FOUND: { code: 30012, status: 404 }
+wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+
+wire_mappings:
+  platform.errors.base.COMMON_INTERNAL:
+    - platform.errors.account.ACCOUNT_NOTIFIER_UNAVAILABLE
+    - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+    - platform.errors.system.INFRA_DB_UNAVAILABLE
+  platform.errors.base.COMMON_UNAVAILABLE:
+    - platform.errors.system.INFRA_DB_NOT_CONFIGURED

@@ -1,0 +1,44 @@
+# HTTP 请求：请求头、传输层头与分页参数。只写规则，不写 operation。
+
+id: platform.http.request
+summary: "HTTP 请求：请求头、传输层头与分页参数"
+schema_version: 1
+stability: draft
+do_not:
+  - "传输层头由 HTTP server/proxy 生成，不写进 request/response"
+  - "认证只使用 Authorization: Bearer；禁止 Cookie/Set-Cookie"
+  - "请求头注册表只登记服务端会消费的头；operation 自己声明实际使用"
+
+headers:
+  - { name: X-Request-Id, source: server, cors: false, description: "服务端生成，仅写入日志 request_id；忽略客户端值，不回写响应头" }
+  - { name: Authorization, source: auth, cors: true, description: "Bearer JWT；由 cap.http_route.auth 派生 security，不在 request.headers 声明" }
+  - { name: Content-Type, source: body, cors: true, description: "有 body 时必填；值必须等于 body.kind 对应的媒体类型" }
+  - { name: Accept, source: client, cors: true, description: "可选；声明期望的响应媒体类型" }
+
+transport:
+  - Connection
+  - Content-Length
+  - Expect
+  - Keep-Alive
+  - Proxy-Authenticate
+  - Proxy-Authorization
+  - Proxy-Connection
+  - TE
+  - Trailer
+  - Transfer-Encoding
+  - Upgrade
+
+forbidden:
+  - "Host"
+  - "Cookie"
+  - "Set-Cookie"
+  - "X-Forwarded-For"
+  - "X-Forwarded-Host"
+  - "X-Forwarded-Proto"
+  - "X-Real-IP"
+
+pagination:
+  style: offset
+  request:
+    - { name: offset, in: query, required: false, type: _types.customs.page_offset }
+    - { name: limit, in: query, required: false, type: _types.customs.page_limit }
