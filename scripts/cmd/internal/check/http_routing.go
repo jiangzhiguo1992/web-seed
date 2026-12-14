@@ -1,4 +1,4 @@
-// http_routing.go 校验 platform.http.routing 的路径/方法约定。
+// http_routing.go 校验 platform.http.route 的路径/方法约定。
 package check
 
 import (
@@ -120,7 +120,7 @@ func (c *Checker) checkHTTPRouteShape(rel, method, path string, op map[string]an
 			continue
 		}
 		resp, _ := asMap(raw)
-		if len(asList(resp["x-error-codes"])) > 0 {
+		if len(asList(resp["x-error-codes"])) > 0 || resp["x-biz-code"] != nil || len(asList(resp["x-biz-codes"])) > 0 {
 			continue
 		}
 		if containsInt(policy.Always, code) || containsInt(policy.Secured, code) ||

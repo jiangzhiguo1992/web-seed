@@ -45,5 +45,9 @@
   "platform.i18n.base.unauthorized": "Not authenticated",
   "platform.i18n.base.unavailable": "Service unavailable",
   "platform.i18n.common.unit.not_found": "Unit not found",
-  "platform.i18n.base.unsupported_media_type": "Unsupported media type"
+  "platform.i18n.base.unsupported_media_type": "Unsupported media type",
+  "platform.i18n.base.ok": "OK",
+  "platform.i18n.base.created": "Created",
+  "platform.i18n.base.accepted": "Accepted",
+  "platform.i18n.base.no_content": "No Content"
 }

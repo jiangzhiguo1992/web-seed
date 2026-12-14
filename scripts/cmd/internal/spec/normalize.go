@@ -774,117 +774,95 @@ func normalizeResponse(response map[string]any, where string, resolve TypeResolv
 		if !statusRe(status) {
 			return nil, fmt.Errorf("%s: response status %q must be a 3-digit HTTP status", where, status)
 		}
-		resp := asMap(raw)
-		if resp == nil {
-			return nil, fmt.Errorf("%s: response %s must be an object", where, status)
+		items := asList(raw)
+		if len(items) == 0 {
+			return nil, fmt.Errorf("%s: response %s must declare at least one variant", where, status)
 		}
-		code, _ := strconv.Atoi(status)
-		msg, _ := resp["msg"].(string)
-		if strings.TrimSpace(msg) == "" {
-			return nil, fmt.Errorf("%s: response %s msg required", where, status)
-		}
-		if code < 200 || code >= 300 {
-			errs := asList(resp["errors"])
-			if len(errs) == 0 {
-				return nil, fmt.Errorf("%s: response %s requires non-empty errors", where, status)
+		statusCode, _ := strconv.Atoi(status)
+		if statusCode >= 200 && statusCode < 300 {
+			if len(items) != 1 {
+				return nil, fmt.Errorf("%s: 2xx response %s must declare exactly one variant", where, status)
 			}
-			if resp["description"] != nil || resp["body"] != nil || len(asList(resp["headers"])) > 0 {
-				return nil, fmt.Errorf("%s: response %s only allows msg, errors and empty headers for non-2xx", where, status)
+			resp := asMap(items[0])
+			if resp == nil {
+				return nil, fmt.Errorf("%s: response %s variant must be an object", where, status)
 			}
-			name, ok := responseNames[code]
-			if !ok {
-				return nil, fmt.Errorf("%s: response %s has no shared response mapping", where, status)
+			msg, _ := resp["msg"].(string)
+			if !strings.HasPrefix(msg, "platform.i18n.") {
+				return nil, fmt.Errorf("%s: response %s msg must be a platform.i18n reference", where, status)
 			}
-			normalizedErrors := make([]any, 0, len(errs))
-			seenErrors := map[string]bool{}
-			for _, rawError := range errs {
-				item := asMap(rawError)
-				if item == nil {
-					return nil, fmt.Errorf("%s: response %s errors must be {error, maps_from} objects", where, status)
-				}
-				errorID, _ := item["error"].(string)
-				if strings.TrimSpace(errorID) == "" {
-					return nil, fmt.Errorf("%s: response %s errors must declare a non-empty error ID", where, status)
-				}
-				if seenErrors[errorID] {
-					return nil, fmt.Errorf("%s: response %s duplicate error %s", where, status, errorID)
-				}
-				seenErrors[errorID] = true
-				mapsFrom, hasMapsFrom := item["maps_from"]
-				if !hasMapsFrom {
-					return nil, fmt.Errorf("%s: response %s error %s requires maps_from (use [] when empty)", where, status, errorID)
-				}
-				mapsFromList, ok := mapsFrom.([]any)
-				if !ok {
-					return nil, fmt.Errorf("%s: response %s error %s maps_from must be a list", where, status, errorID)
-				}
-				seenInternal := map[string]bool{}
-				normalizedMapsFrom := []any{}
-				for _, rawTarget := range mapsFromList {
-					target, _ := rawTarget.(string)
-					if strings.TrimSpace(target) == "" {
-						return nil, fmt.Errorf("%s: response %s error %s maps_from must be non-empty platform.errors.* IDs", where, status, errorID)
-					}
-					if seenInternal[target] {
-						return nil, fmt.Errorf("%s: response %s error %s duplicate maps_from %s", where, status, errorID, target)
-					}
-					seenInternal[target] = true
-					normalizedMapsFrom = append(normalizedMapsFrom, target)
-				}
-				normalizedErrors = append(normalizedErrors, map[string]any{
-					"error":     errorID,
-					"maps_from": normalizedMapsFrom,
-				})
+			bizCode, ok := toInt(resp["code"])
+			if !ok || bizCode != 0 {
+				return nil, fmt.Errorf("%s: 2xx response %s code must be 0", where, status)
 			}
-			out[status] = map[string]any{
-				"$ref":           "#/components/responses/" + name,
-				"x-response-msg": msg,
-				"x-error-codes":  normalizedErrors,
+			normalized := map[string]any{"description": msg, "x-biz-code": bizCode}
+			body := asMap(resp["body"])
+			headers, contentType, err := normalizeResponseHeaders(asList(resp["headers"]), where, status, resolve, componentByID, strict, blocked)
+			if err != nil {
+				return nil, err
 			}
+			if len(headers) > 0 {
+				normalized["headers"] = headers
+			}
+			if statusCode == 204 && (body != nil || contentType != "") {
+				return nil, fmt.Errorf("%s: response %s must not declare body or Content-Type", where, status)
+			}
+			if body != nil {
+				kind, _ := body["kind"].(string)
+				if kind == "" {
+					return nil, fmt.Errorf("%s: response %s body.kind required", where, status)
+				}
+				want, ok := bodyTypes[kind]
+				if !ok || kind == "form" || kind == "multipart" {
+					return nil, fmt.Errorf("%s: response %s unsupported body.kind %s", where, status, kind)
+				}
+				if contentType == "" {
+					return nil, fmt.Errorf("%s: response %s body requires Content-Type header", where, status)
+				}
+				if contentType != want {
+					return nil, fmt.Errorf("%s: response %s Content-Type %s does not match body.kind %s (%s)", where, status, contentType, kind, want)
+				}
+				schema, err := normalizeHTTPSchema(body["type"], resolve, componentByID, strict)
+				if err != nil {
+					return nil, fmt.Errorf("%s: response %s body.type: %w", where, status, err)
+				}
+				if kind == "binary" {
+					schema["format"] = "binary"
+				}
+				normalized["content"] = map[string]any{contentType: map[string]any{"schema": schema}}
+			} else if contentType != "" {
+				return nil, fmt.Errorf("%s: response %s Content-Type declared without body", where, status)
+			}
+			out[status] = normalized
 			continue
 		}
-		if resp["errors"] != nil {
-			return nil, fmt.Errorf("%s: response %s is 2xx and must not declare errors", where, status)
+		name, ok := responseNames[statusCode]
+		if !ok {
+			return nil, fmt.Errorf("%s: response %s has no shared response mapping", where, status)
 		}
-		normalized := map[string]any{"description": msg}
-		body := asMap(resp["body"])
-		headers, contentType, err := normalizeResponseHeaders(asList(resp["headers"]), where, status, resolve, componentByID, strict, blocked)
-		if err != nil {
-			return nil, err
+		variants := make([]any, 0, len(items))
+		for i, rawItem := range items {
+			resp := asMap(rawItem)
+			if resp == nil {
+				return nil, fmt.Errorf("%s: response %s variants[%d] must be an object", where, status, i)
+			}
+			if resp["description"] != nil || resp["body"] != nil || len(asList(resp["headers"])) > 0 || resp["errors"] != nil {
+				return nil, fmt.Errorf("%s: response %s variants[%d] only allows code and msg", where, status, i)
+			}
+			bizCode, ok := toInt(resp["code"])
+			if !ok || bizCode <= 0 {
+				return nil, fmt.Errorf("%s: non-2xx response %s variants[%d] code must be greater than 0", where, status, i)
+			}
+			msg, _ := resp["msg"].(string)
+			if !strings.HasPrefix(msg, "platform.i18n.") {
+				return nil, fmt.Errorf("%s: response %s variants[%d] msg must be a platform.i18n reference", where, status, i)
+			}
+			variants = append(variants, map[string]any{"code": bizCode, "msg": msg})
 		}
-		if len(headers) > 0 {
-			normalized["headers"] = headers
+		out[status] = map[string]any{
+			"$ref":        "#/components/responses/" + name,
+			"x-biz-codes": variants,
 		}
-		if code == 204 && (body != nil || contentType != "") {
-			return nil, fmt.Errorf("%s: response %s must not declare body or Content-Type", where, status)
-		}
-		if body != nil {
-			kind, _ := body["kind"].(string)
-			if kind == "" {
-				return nil, fmt.Errorf("%s: response %s body.kind required", where, status)
-			}
-			want, ok := bodyTypes[kind]
-			if !ok || kind == "form" || kind == "multipart" {
-				return nil, fmt.Errorf("%s: response %s unsupported body.kind %s", where, status, kind)
-			}
-			if contentType == "" {
-				return nil, fmt.Errorf("%s: response %s body requires Content-Type header", where, status)
-			}
-			if contentType != want {
-				return nil, fmt.Errorf("%s: response %s Content-Type %s does not match body.kind %s (%s)", where, status, contentType, kind, want)
-			}
-			schema, err := normalizeHTTPSchema(body["type"], resolve, componentByID, strict)
-			if err != nil {
-				return nil, fmt.Errorf("%s: response %s body.type: %w", where, status, err)
-			}
-			if kind == "binary" {
-				schema["format"] = "binary"
-			}
-			normalized["content"] = map[string]any{contentType: map[string]any{"schema": schema}}
-		} else if contentType != "" {
-			return nil, fmt.Errorf("%s: response %s Content-Type declared without body", where, status)
-		}
-		out[status] = normalized
 	}
 	return out, nil
 }

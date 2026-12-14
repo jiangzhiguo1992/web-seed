@@ -1,3 +1,5 @@
+> **已被 [ADR 0029](0029-http-platform-contract-consolidation.md) 取代**：HTTP 平台契约已合并为 `request` / `response` / `route` / `middleware`，本文中的旧文件路径与类型名仅作历史记录。
+
 # ADR 0026：平台契约完整性、目录边界与延期项
 
 > 已被 ADR 0028 取代：限流机制迁入 `platform.http.middleware`，HTTP 安全头与 CORS 迁入 `platform.http.security`。本文保留当时的完整性盘点。

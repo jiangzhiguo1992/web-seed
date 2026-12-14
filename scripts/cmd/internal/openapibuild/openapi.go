@@ -138,7 +138,7 @@ func Build(root string) (map[string][]byte, error) {
 		}
 		if routeVersion == "" {
 			if len(app.Includes) > 0 {
-				return nil, fmt.Errorf("app %s: platform.http.versioning.api.current is required", appName)
+				return nil, fmt.Errorf("app %s: platform.http.route.api.current is required", appName)
 			}
 		} else {
 			spec["servers"] = []any{map[string]any{"url": "/" + routeVersion}}
@@ -262,6 +262,32 @@ func Build(root string) (map[string][]byte, error) {
 				}
 				for status, rawResp := range resp {
 					response := asMap(rawResp)
+					if biz, ok := toInt(response["x-biz-code"]); ok {
+						code, _ := strconv.Atoi(status)
+						if code < 400 {
+							delete(response, "x-biz-code")
+						} else {
+							id := errorByStatusCode(policy, code, biz)
+							if id == "" {
+								return nil, fmt.Errorf("app %s: %s %s %s: status %d + biz code %d has no error", appName, method, path, status, code, biz)
+							}
+							response["x-error-codes"] = mergeErrorCodeItem(response["x-error-codes"], id)
+							delete(response, "x-biz-code")
+						}
+					}
+					if rawCodes, ok := response["x-biz-codes"]; ok {
+						code, _ := strconv.Atoi(status)
+						for _, rawVariant := range asList(rawCodes) {
+							variant := asMap(rawVariant)
+							biz, _ := toInt(variant["code"])
+							id := errorByStatusCode(policy, code, biz)
+							if id == "" {
+								return nil, fmt.Errorf("app %s: %s %s %s: status %d + biz code %d has no error", appName, method, path, status, code, biz)
+							}
+							response["x-error-codes"] = mergeErrorCodeItem(response["x-error-codes"], id)
+						}
+						delete(response, "x-biz-codes")
+					}
 					rawCodes, ok := response["x-error-codes"]
 					if !ok {
 						continue
@@ -460,6 +486,27 @@ func errorItemID(item any) string {
 	return ""
 }
 
+// errorByStatusCode 按 status+code 反查唯一的错误 ID。
+func errorByStatusCode(policy openapispec.HTTPPolicy, status, code int) string {
+	for full, mapping := range policy.ErrorCodes.Codes {
+		if mapping.Status == status && mapping.Code == code {
+			return full
+		}
+	}
+	return ""
+}
+
+// mergeErrorCodeItem 把单个错误并入 x-error-codes 列表；已存在时保持原样。
+func mergeErrorCodeItem(raw any, id string) []any {
+	items := asList(raw)
+	for _, item := range items {
+		if errorItemID(item) == id {
+			return items
+		}
+	}
+	return append(items, map[string]any{"error": id, "maps_from": []any{}})
+}
+
 // errorInfo 是生成 OpenAPI x-error-codes 所需的错误元数据。
 type errorInfo struct {
 	BizCode int
@@ -500,7 +547,7 @@ func loadErrorInfo(root string, policy openapispec.HTTPPolicy, catalog i18nusage
 				continue
 			}
 			i18n, _ := item["i18n"].(string)
-			out[full] = errorInfo{BizCode: mapping.BizCode, Message: catalog.Texts[i18n][catalog.DefaultLocale]}
+			out[full] = errorInfo{BizCode: mapping.Code, Message: catalog.Texts[i18n][catalog.DefaultLocale]}
 		}
 	}
 	return out, nil

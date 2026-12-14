@@ -664,7 +664,7 @@ type errorBizCodes struct {
 func loadErrorBizCodes(policy openapispec.HTTPPolicy) errorBizCodes {
 	out := errorBizCodes{code: map[string]int{}, status: map[string]int{}}
 	for id, mapping := range policy.ErrorCodes.Codes {
-		out.code[id] = mapping.BizCode
+		out.code[id] = mapping.Code
 		out.status[id] = mapping.Status
 	}
 	return out
@@ -784,9 +784,9 @@ func effectiveStatuses(info httpInfo, policy scenarioPolicy) []int {
 	return policy.EffectiveStatuses(info.Statuses, info.Secured, info.HasBody, info.Deprecated)
 }
 
-// loadCurrentVersion 读取 platform.http.versioning.api.current。
+// loadCurrentVersion 读取 platform.http.route.api.current。
 func loadCurrentVersion(root string) string {
-	doc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/versioning.yaml"))
+	doc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/route.yaml"))
 	if err != nil {
 		return "v1"
 	}

@@ -18,7 +18,7 @@ func TestBuildIncludesOperationsAndErrorCodes(t *testing.T) {
 		`bodyKey: "input"`,
 		`auth: "None"`,
 		`auth: "Bearer"`,
-		`2007: "platform.errors.account.ACCOUNT_ALREADY_DELETED"`,
+		`60007: "platform.errors.account.ACCOUNT_ALREADY_DELETED"`,
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("manifest is missing %q", want)

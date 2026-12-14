@@ -129,7 +129,7 @@ func TestHTTPRoutesParseClientVersions(t *testing.T) {
 	copyFile(t, "contracts/_meta/cap.http_route.yaml", filepath.Join(root, "contracts/_meta/cap.http_route.yaml"))
 	copyFile(t, "contracts/platform/registry.yaml", filepath.Join(root, "contracts/platform/registry.yaml"))
 	copyFile(t, "contracts/platform/security/permissions.yaml", filepath.Join(root, "contracts/platform/security/permissions.yaml"))
-	copyFile(t, "contracts/platform/protocol/http/versioning.yaml", filepath.Join(root, "contracts/platform/protocol/http/versioning.yaml"))
+	copyFile(t, "contracts/platform/protocol/http/route.yaml", filepath.Join(root, "contracts/platform/protocol/http/route.yaml"))
 	writeFile(t, filepath.Join(root, "contracts/capabilities/http_route.yaml"), `id: cap.http_route
 summary: "x"
 schema_version: 1

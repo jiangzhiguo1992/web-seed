@@ -327,6 +327,44 @@ func normalizeHTTPFixture(t *testing.T, root, body string) string {
 	if err := os.WriteFile(routePath, b, 0o644); err != nil {
 		t.Fatal(err)
 	}
+	for _, rawVersions := range paths {
+		versions, _ := rawVersions.(map[string]any)
+		for _, rawBusinesses := range versions {
+			businesses, _ := rawBusinesses.(map[string]any)
+			for _, rawMethods := range businesses {
+				methods, _ := rawMethods.(map[string]any)
+				for _, rawOp := range methods {
+					op, _ := rawOp.(map[string]any)
+					if op == nil {
+						continue
+					}
+					response, _ := op["response"].(map[string]any)
+					for status, rawResp := range response {
+						if _, ok := rawResp.([]any); ok {
+							continue
+						}
+						resp, _ := rawResp.(map[string]any)
+						if resp == nil {
+							continue
+						}
+						code := 0
+						fmt.Sscanf(status, "%d", &code)
+						if code < 200 || code >= 300 {
+							if _, ok := resp["code"]; !ok {
+								resp["code"] = 1
+							}
+						} else {
+							resp["code"] = 0
+						}
+						if msg, _ := resp["msg"].(string); !strings.HasPrefix(msg, "platform.i18n.") {
+							resp["msg"] = "platform.i18n.base.ok"
+						}
+						response[status] = []any{resp}
+					}
+				}
+			}
+		}
+	}
 	out, err := yaml.Marshal(doc)
 	if err != nil {
 		t.Fatal(err)
@@ -585,9 +623,8 @@ paths:
             "200":
               msg: "OK"
             "409":
+              code: 9001
               msg: "conflict"
-              errors:
-                - { error: platform.errors.x.X, maps_from: [ ] }
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
@@ -713,7 +750,7 @@ paths:
       x:
         get: { auth: Bearer, permissions: [ p ] }
 `)
-	writeFixture(t, root, "contracts/platform/protocol/http/versioning.yaml", `api:
+	writeFixture(t, root, "contracts/platform/protocol/http/route.yaml", `api:
   current: v2
 `)
 	version, routes, err := loadHTTPRouteIndex(root)
@@ -993,7 +1030,7 @@ paths:
       a: { get: { auth: Bearer, permissions: [ ] } }
       b: { get: { auth: None, permissions: [ ] } }
 `)
-	writeFixture(t, root, "contracts/platform/protocol/http/versioning.yaml", `api:
+	writeFixture(t, root, "contracts/platform/protocol/http/route.yaml", `api:
   current: v1
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/a.yaml", `id: "cap.protocols.http.a"
@@ -1124,7 +1161,7 @@ paths:
     v1:
       a: { get: { auth: Bearer, permissions: [ ] } }
 `)
-	writeFixture(t, root, "contracts/platform/protocol/http/versioning.yaml", `api:
+	writeFixture(t, root, "contracts/platform/protocol/http/route.yaml", `api:
   current: v1
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/a.yaml", `id: "cap.protocols.http.a"
@@ -1149,8 +1186,8 @@ paths:
                 kind: json
                 type: cap.services.x.schemas.X
             "409":
+              code: 9001
               msg: "conflict"
-              errors: [ { error: platform.errors.x.X, maps_from: [ ] } ]
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas:
@@ -1241,9 +1278,8 @@ paths:
             "204":
               msg: "OK"
             "409":
+              code: 2002
               msg: "conflict"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_NUMBER_TAKEN, maps_from: [ ] }
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas: {}
@@ -1264,7 +1300,7 @@ errors:
 		t.Fatal(err)
 	}
 	out := string(files["openapi/x.yaml"])
-	for _, want := range []string{"x-response-msg: conflict", "x-error-codes:", "code: platform.errors.account.ACCOUNT_NUMBER_TAKEN", "biz_code: 2002", "msg: taken"} {
+	for _, want := range []string{"x-error-codes:", "code: platform.errors.account.ACCOUNT_NUMBER_TAKEN", "biz_code: 2002", "msg: taken"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("generated spec missing %q:\n%s", want, out)
 		}

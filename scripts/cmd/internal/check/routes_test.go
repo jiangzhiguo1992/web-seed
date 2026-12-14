@@ -277,8 +277,8 @@ func TestVersioningRefs(t *testing.T) {
 	writeCapFile(t, root, "contracts/platform/protocol/http/headers.yaml", `response: [ { name: Deprecation, source: server, cors: true, description: "x" } ]
 `)
 	writeCapFile(t, root, "Makefile", "present:\n\ttrue\n")
-	writeCapFile(t, root, "contracts/platform/protocol/http/versioning.yaml", `schema_version: 1
-id: platform.http.versioning
+	writeCapFile(t, root, "contracts/platform/protocol/http/route.yaml", `schema_version: 1
+id: platform.http.route
 summary: "x"
 stability: draft
 do_not: []

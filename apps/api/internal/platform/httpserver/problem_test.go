@@ -56,7 +56,7 @@ func TestWriteProblem(t *testing.T) {
 			name:        "code outside contract range falls back to internal",
 			in:          Problem{Code: 0, Status: 400},
 			wantStatus:  400,
-			wantCode:    1007,
+			wantCode:    10007,
 			wantMessage: "Bad Request",
 		},
 	}
@@ -187,12 +187,12 @@ func TestProblemForCode(t *testing.T) {
 		internal string
 		ok       bool
 	}{
-		{"wire", generated.AccountNotFound, 2001, 404, "", true},
-		{"common", generated.CommonUnauthorized, 1002, 401, "", true},
-		{"internal maps to unavailable", generated.InfraDbNotConfigured, 1010, http.StatusServiceUnavailable, generated.InfraDbNotConfigured, true},
-		{"constraint internal maps to common internal", generated.InfraDbConstraintViolated, 1007, 500, generated.InfraDbConstraintViolated, true},
-		{"internal without mapping falls back", generated.AccountNotifierUnavailable, 1007, 500, generated.AccountNotifierUnavailable, true},
-		{"unknown falls back", "platform.errors.common.NOT_REGISTERED", 1007, 500, "", false},
+		{"wire", generated.AccountNotFound, 60001, 404, "", true},
+		{"common", generated.CommonUnauthorized, 10002, 401, "", true},
+		{"internal maps to unavailable", generated.InfraDbNotConfigured, 10010, http.StatusServiceUnavailable, generated.InfraDbNotConfigured, true},
+		{"constraint internal maps to common internal", generated.InfraDbConstraintViolated, 10007, 500, generated.InfraDbConstraintViolated, true},
+		{"internal without mapping falls back", generated.AccountNotifierUnavailable, 10007, 500, generated.AccountNotifierUnavailable, true},
+		{"unknown falls back", "platform.errors.common.NOT_REGISTERED", 10007, 500, "", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -219,8 +219,8 @@ func TestProblemWriterWriteError(t *testing.T) {
 		wantCode int
 		wantHTTP int
 	}{
-		{"coded", codedTestError{code: generated.AccountNotFound}, 2001, 404},
-		{"uncoded", codedTestError{code: ""}, 1007, 500},
+		{"coded", codedTestError{code: generated.AccountNotFound}, 60001, 404},
+		{"uncoded", codedTestError{code: ""}, 10007, 500},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()

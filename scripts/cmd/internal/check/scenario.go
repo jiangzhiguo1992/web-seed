@@ -414,8 +414,17 @@ func (c *Checker) checkProtocolScenarioItem(where, caseID string, sc map[string]
 			}
 		}
 		code := stringValue(then["error"])
-		if code != "" && !op.Codes[code] {
-			c.rulef("protocol-scenario-refs", "%s: then.error %s is not a business error of %s", whereStep, code, opID)
+		if code != "" {
+			short := errorCodeName(code)
+			want := c.errorStatus[short]
+			switch {
+			case !c.wireErrSet[code]:
+				c.rulef("protocol-scenario-refs", "%s: then.error %s is not a wire error", whereStep, code)
+			case want == 0:
+				c.rulef("protocol-scenario-refs", "%s: then.error %s has no status mapping", whereStep, code)
+			case status >= 400 && want != status:
+				c.rulef("protocol-scenario-refs", "%s: then.error %s maps to status %d, not %d", whereStep, code, want, status)
+			}
 		}
 		dimension := stringValue(step["dimension"])
 		if dimension == "positive" {

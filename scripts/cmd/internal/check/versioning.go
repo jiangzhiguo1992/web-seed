@@ -9,7 +9,7 @@ import (
 )
 
 func (c *Checker) checkVersioning() {
-	path := filepath.Join(c.root, "contracts/platform/protocol/http/versioning.yaml")
+	path := filepath.Join(c.root, "contracts/platform/protocol/http/route.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
 		return
@@ -63,8 +63,8 @@ func (c *Checker) checkVersioning() {
 		}
 	}
 	headers := map[string]bool{}
-	if conventions, err := loadYAML(filepath.Join(c.root, "contracts/platform/protocol/http/headers.yaml")); err == nil {
-		for _, raw := range asList(conventions["response"]) {
+	if conventions, err := loadYAML(filepath.Join(c.root, "contracts/platform/protocol/http/response.yaml")); err == nil {
+		for _, raw := range asList(conventions["headers"]) {
 			item, _ := asMap(raw)
 			if name, _ := item["name"].(string); name != "" {
 				headers[name] = true
@@ -95,7 +95,7 @@ func (c *Checker) checkVersioning() {
 	for _, raw := range asList(deprecation["headers"]) {
 		item, _ := asMap(raw)
 		if name, _ := item["name"].(string); name != "" && !headers[name] {
-			c.rulef("versioning-refs", "%s: deprecation header %s is not registered in platform.http.headers.response", rel, name)
+			c.rulef("versioning-refs", "%s: deprecation header %s is not registered in platform.http.response.headers", rel, name)
 		}
 		format, _ := item["format"].(string)
 		example, _ := item["example"].(string)

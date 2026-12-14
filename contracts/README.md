@@ -190,7 +190,7 @@ contracts/
 | `platform/security/roles.yaml` | `platform.security.roles` | `platform.security.roles.roles.<id>` |
 | `platform/errors/<module>.yaml` | `platform.errors.<module>` | `platform.errors.<module>.<CODE>`（code 全局唯一，模块参与身份） |
 
-`platform.errors` 的项 ID 是 `platform.errors.<module>.<CODE>`：文件 stem 即模块，code 归属由文件决定；文件 stem 必须与 `platform.registry.modules` 一一对应，`owner_module` 必须登记。HTTP `biz_code/status` 映射在 `platform/protocol/http/errors.yaml` 的 `codes`。
+`platform.errors` 的项 ID 是 `platform.errors.<module>.<CODE>`：文件 stem 即模块，code 归属由文件决定；文件 stem 必须与 `platform.registry.modules` 一一对应，`owner_module` 必须登记。HTTP `code/status` 映射在 `platform/protocol/http/response.yaml` 的 `codes`，status 来自 `status_mapping_rules`。
 
 所有带 `owner_module` 的契约文件（capabilities / data / platform.errors / platform.i18n）都必须指向已登记模块；`cap.services` / `cap.lifecycles` / `cap.protocols.*` 与 data 的 queries/entities/tables/enums 还必须登记在 `platform.registry.modules.<module>` 的对应列表，`module-inventory` 双向校验。`feature.pages` / `feature.flows` / `cap.protocols.*` 的 `owner_client` 必须是已登记 client，并分别登记在 `platform.registry.clients.<client>.pages/flows/protocols`，`client-inventory` 双向校验；协议同时登记到 module 的 `protocols`。
 

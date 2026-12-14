@@ -3355,7 +3355,7 @@ scenarios:
 
 
   - id: bind_phone_account_illegal_transition
-    summary: "cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post 反向 platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post 反向 platform.errors.account.ACCOUNT_SUSPENDED（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
@@ -3419,7 +3419,7 @@ scenarios:
             code: "+86"
             number: "13900139002"
         then:
-          error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+          error: platform.errors.account.ACCOUNT_SUSPENDED
           response:
             status: 403
             body:

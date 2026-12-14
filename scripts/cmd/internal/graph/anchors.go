@@ -1935,15 +1935,14 @@ func pageErrorUsedBy(root string) map[string]map[string]int {
 	return out
 }
 
-// errorCodeSet 返回 protocol 中登记了 biz_code/status 的 wire 错误。
+// errorCodeSet 返回 response 中登记了 code/status 的 wire 错误。
 func errorCodeSet(root string) map[string]bool {
 	out := map[string]bool{}
-	doc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/errors.yaml"))
+	doc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/response.yaml"))
 	if err != nil {
 		return out
 	}
-	errorCodes, _ := asMap(doc["error_codes"])
-	codes, _ := asMap(errorCodes["codes"])
+	codes, _ := asMap(doc["codes"])
 	for full := range codes {
 		out[full] = true
 	}

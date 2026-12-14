@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 	"gopkg.in/yaml.v3"
 )
 
@@ -70,6 +71,10 @@ func main() {
 
 func generate(root string) ([]byte, error) {
 	bindings, err := loadBindings(filepath.Join(root, "contracts/platform/security/access.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	httpPolicy, err := openapispec.LoadHTTPPolicy(root)
 	if err != nil {
 		return nil, err
 	}
@@ -134,7 +139,7 @@ func generate(root string) ([]byte, error) {
 			Permissions: strings.Join(policy.Permissions, ", "),
 			Audit:       "no",
 			Success:     statuses(op.Op, true),
-			Errors:      errorsOf(op.Op),
+			Errors:      errorsOf(op.Op, httpPolicy),
 			Deprecated:  boolText(op.Deprecated),
 		}
 		if b, ok := bindings[op.Service]; ok {
@@ -153,7 +158,7 @@ func generate(root string) ([]byte, error) {
 	})
 	var b strings.Builder
 	b.WriteString("# HTTP 路由总览\n\n")
-	b.WriteString("> 本文件由 `make gen-http-routes` 生成，禁止手改。来源：`contracts/capabilities/http_route.yaml` + `contracts/capabilities/protocols/http/*.yaml` + `contracts/platform/security/access.yaml`。\n> `errors` 列只列 operation 声明的业务错误；平台基线错误不逐行展开。\n\n")
+	b.WriteString("> 本文件由 `make gen-http-routes` 生成，禁止手改。来源：`contracts/capabilities/http_route.yaml` + `contracts/capabilities/protocols/http/*.yaml` + `contracts/platform/security/access.yaml`。\n> `errors` 列只列 operation 的 code 对应的业务错误；平台基线错误不逐行展开。\n\n")
 	b.WriteString("| method | path | version | service | owner | auth | permissions | audit | rate_limit | success | errors | deprecated |\n")
 	b.WriteString("|---|---|---|---|---|---|---|---|---|---|---|---|\n")
 	for _, r := range routes {
@@ -255,15 +260,23 @@ func statuses(op map[string]any, success bool) string {
 	return strings.Join(out, ", ")
 }
 
-func errorsOf(op map[string]any) string {
+func errorsOf(op map[string]any, policy openapispec.HTTPPolicy) string {
+	byPair := map[string]string{}
+	for full, mapping := range policy.ErrorCodes.Codes {
+		byPair[fmt.Sprintf("%d/%d", mapping.Status, mapping.Code)] = full
+	}
 	response, _ := asMap(op["response"])
 	seen := map[string]bool{}
 	out := []string{}
-	for _, raw := range response {
-		resp, _ := asMap(raw)
-		for _, rawErr := range asList(resp["errors"]) {
-			item, _ := asMap(rawErr)
-			if id, _ := item["error"].(string); id != "" && !seen[id] {
+	for status, raw := range response {
+		for _, rawVariant := range asList(raw) {
+			variant, _ := asMap(rawVariant)
+			biz, ok := toInt(variant["code"])
+			if !ok {
+				continue
+			}
+			id := byPair[fmt.Sprintf("%s/%d", status, biz)]
+			if id != "" && !seen[id] {
 				seen[id] = true
 				out = append(out, id)
 			}

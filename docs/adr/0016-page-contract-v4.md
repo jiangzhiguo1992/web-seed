@@ -1,3 +1,5 @@
+> **已被 [ADR 0029](0029-http-platform-contract-consolidation.md) 取代**：HTTP 平台契约已合并为 `request` / `response` / `route` / `middleware`，本文中的旧文件路径与类型名仅作历史记录。
+
 # ADR 0016：页面契约 v4——ui.slots 作为唯一页面骨架
 
 > 后续修订（2026-12-03）：本 ADR 的 `ui.slots` / `ui.sources` 已由 ADR 0017 改为 `page` 对象 + `ui` 五槽位 + 顶层 `sources`；本文保留为历史决策记录。

@@ -33,10 +33,11 @@ paths:
               - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: params.limit }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: cap.services.unit.schemas.UnitPage }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: cap.services.unit.schemas.UnitPage }
           used_by: [ ]
 
       unit/{code}:
@@ -50,14 +51,13 @@ paths:
               - { name: code, type: _types.basics.string, description: "单位编码", to: params.code }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: data.entities.unit }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: data.entities.unit }
             404:
-              msg: "计量单位不存在"
-              errors:
-                - { error: platform.errors.common.UNIT_NOT_FOUND, maps_from: [ ] }
+              - { code: 30012, msg: platform.i18n.common.unit.not_found }
           used_by: [ ]
 
       unit/{id}/children:
@@ -74,8 +74,9 @@ paths:
               - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: params.limit }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: cap.services.unit.schemas.UnitPage }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: cap.services.unit.schemas.UnitPage }
           used_by: [ ]

@@ -46,7 +46,7 @@ func fallbackProblem() Problem {
 	if entry, ok := generated.ErrorCatalog[generated.CommonInternal]; ok {
 		return Problem{Code: entry.BizCode, Message: entry.Message, Status: entry.Status}
 	}
-	return Problem{Code: 1007, Message: http.StatusText(http.StatusInternalServerError), Status: http.StatusInternalServerError}
+	return Problem{Code: 10007, Message: http.StatusText(http.StatusInternalServerError), Status: http.StatusInternalServerError}
 }
 
 // writeProblem 输出 application/json 错误信封；handler 统一通过 ProblemWriter 调用。
@@ -58,7 +58,7 @@ func writeProblem(w http.ResponseWriter, p Problem) error {
 		p.Status = http.StatusInternalServerError
 	}
 	fallback := fallbackProblem()
-	if p.Code < 1000 || p.Code > 9999 {
+	if p.Code < 1000 || p.Code > 99999 {
 		p.Code = fallback.Code
 	}
 	if p.Message == "" {

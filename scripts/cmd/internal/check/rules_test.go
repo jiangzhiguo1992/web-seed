@@ -210,23 +210,32 @@ services:
 `)
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
 summary: "x"
+owner_client: platform.registry.clients.admin
+owner_module: platform.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
+mount:
+  sub_modules: [ x ]
+  services: [ cap.services.x.services.get ]
 paths:
-  /x:
-    get:
-      id: list
-      service: cap.services.x.services.get
-      request:
-        query:
-          - name: status
-            type: data.enums.x.enums.x_status
-            required: false
-            description: "status"
-            to: params.filter.status
-      response:
-        "204": { msg: OK }
+  admin:
+    v1:
+      x:
+        get:
+          summary: "x"
+          service: cap.services.x.services.get
+          request:
+            query:
+              - name: status
+                type: data.enums.x.enums.x_status
+                required: false
+                description: "status"
+                to: params.filter.status
+          response:
+            204:
+              - { code: 0, msg: platform.i18n.base.no_content }
+          used_by: []
 `)
 	writeCapFile(t, root, "contracts/capabilities/queues.yaml", `id: cap.queues
 summary: "x"

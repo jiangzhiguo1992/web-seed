@@ -126,6 +126,7 @@ type Checker struct {
 	authInjectedParams        map[string]bool
 	ruleIDSet                 map[string]bool
 	errorUsedBy               map[string][]i18nusage.Ref
+	i18nTexts                 map[string]bool
 	flowIDs                   map[string]bool
 	routeIDSet                map[string]bool
 	routePaths                map[string]string

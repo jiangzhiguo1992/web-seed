@@ -1158,6 +1158,7 @@ type httpMountScaffold struct {
 
 type httpResponseScaffold struct {
 	Headers []any  `yaml:"headers"`
+	Code    int    `yaml:"code"`
 	Msg     string `yaml:"msg"`
 	Body    any    `yaml:"body,omitempty"`
 }
@@ -1176,11 +1177,11 @@ type httpQueryScaffold struct {
 }
 
 type httpOperationScaffold struct {
-	Summary  string                          `yaml:"summary"`
-	Service  string                          `yaml:"service"`
-	Request  map[string]any                  `yaml:"request"`
-	Response map[string]httpResponseScaffold `yaml:"response"`
-	UsedBy   []string                        `yaml:"used_by"`
+	Summary  string                            `yaml:"summary"`
+	Service  string                            `yaml:"service"`
+	Request  map[string]any                    `yaml:"request"`
+	Response map[string][]httpResponseScaffold `yaml:"response"`
+	UsedBy   []string                          `yaml:"used_by"`
 }
 
 type httpFileScaffold struct {
@@ -1629,16 +1630,18 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 	if fileID == "" {
 		return nil, fmt.Errorf("RenderHTTP: cannot derive id from targets.id")
 	}
-	response := map[string]httpResponseScaffold{
-		"204": {
-			Msg:     "OK",
+	response := map[string][]httpResponseScaffold{
+		"204": {{
+			Code:    0,
+			Msg:     "platform.i18n.base.no_content",
 			Headers: []any{},
-		},
+		}},
 	}
 	if strings.HasSuffix(service, ".services.get") {
-		response = map[string]httpResponseScaffold{
-			"200": {
-				Msg: "OK",
+		response = map[string][]httpResponseScaffold{
+			"200": {{
+				Code: 0,
+				Msg:  "platform.i18n.base.ok",
 				Headers: []any{
 					httpHeaderScaffold{Name: "Content-Type", Value: "application/json", Description: "响应体媒体类型"},
 				},
@@ -1646,7 +1649,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 					"kind": "json",
 					"type": strings.TrimSuffix(service, ".services.get") + ".schemas.GetOutput",
 				},
-			},
+			}},
 		}
 	}
 	request := map[string]any{"headers": []any{}}

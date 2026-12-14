@@ -1,3 +1,5 @@
+> **已被 [ADR 0029](0029-http-platform-contract-consolidation.md) 取代**：HTTP 平台契约已合并为 `request` / `response` / `route` / `middleware`，本文中的旧文件路径与类型名仅作历史记录。
+
 # 0025 平台契约目录按变更轴组织
 
 > 已被 ADR 0028 取代：`contracts/platform/protocol/http/` 拆分为 8 个变更轴文件，旧 `http_conventions.yaml` 与 `versioning.yaml` 已删除。本文保留当时的布局决策。

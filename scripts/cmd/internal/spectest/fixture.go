@@ -1,10 +1,13 @@
-// Package spectest 提供契约测试夹具：把旧的合并式 HTTP 策略文档拆分到 8 个单例契约。
+// Package spectest 提供契约测试夹具：把合并式 HTTP 策略文档拆分为
+// request / response / route / middleware / openapi 五个单例契约。
 //
 // 仅用于测试；生产代码不依赖本包。
 package spectest
 
 import (
 	"fmt"
+	"sort"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -40,7 +43,7 @@ func defaultChain() []any {
 	return out
 }
 
-func defaultCodeMappingRules() map[string]any {
+func defaultStatusMappingRules() map[string]any {
 	names := map[string]string{
 		"400": "BadRequest", "401": "Unauthorized", "403": "Forbidden", "404": "NotFound",
 		"405": "MethodNotAllowed", "409": "Conflict", "410": "Gone", "413": "PayloadTooLarge",
@@ -48,6 +51,9 @@ func defaultCodeMappingRules() map[string]any {
 		"429": "TooManyRequests", "500": "Internal", "503": "ServiceUnavailable",
 	}
 	out := map[string]any{}
+	for _, status := range []string{"200", "201", "202", "204"} {
+		out[status] = map[string]any{"when": "x"}
+	}
 	for status, response := range names {
 		out[status] = map[string]any{"when": "x", "response": response}
 	}
@@ -61,84 +67,67 @@ func WriteHTTPPolicy(legacy string, write func(rel, body string)) {
 	if err := yaml.Unmarshal([]byte(legacy), &doc); err != nil {
 		panic(fmt.Sprintf("spectest: invalid fixture: %v", err))
 	}
-	wire := map[string]any{}
-	for _, key := range []string{"response", "envelope", "status_codes", "error_responses", "body_types", "pagination"} {
+
+	legacyPagination, _ := asMap(doc["pagination"])
+	requestDoc := map[string]any{}
+	responseDoc := map[string]any{}
+
+	for _, key := range []string{"response", "body_types"} {
 		if value, ok := doc[key]; ok {
-			wire[key] = value
+			responseDoc[key] = value
 		}
 	}
-	errorsDoc := map[string]any{}
-	hasErrorCodes := false
-	if raw, ok := doc["error_codes"]; ok {
-		hasErrorCodes = true
-		if block, ok := raw.(map[string]any); ok {
-			for key, value := range block {
-				errorsDoc[key] = value
-			}
+	envelope := map[string]any{"success_code": 0}
+	if raw, ok := asMap(doc["envelope"]); ok {
+		if value, exists := raw["success_code"]; exists {
+			envelope["success_code"] = value
 		}
 	}
-	if _, ok := errorsDoc["wire_mapping_fallback"]; !ok && hasErrorCodes {
-		errorsDoc["wire_mapping_fallback"] = "platform.errors.base.COMMON_INTERNAL"
-	}
-	if _, ok := errorsDoc["code_mapping_rules"]; !ok {
-		errorsDoc["code_mapping_rules"] = defaultCodeMappingRules()
-	}
-	if hasErrorCodes {
-		envelope, _ := wire["envelope"].(map[string]any)
-		if envelope == nil {
-			envelope = map[string]any{}
-			wire["envelope"] = envelope
-		}
-		if _, ok := envelope["success_code"]; !ok {
-			envelope["success_code"] = 0
-		}
-		if _, ok := envelope["code_min"]; !ok {
-			envelope["code_min"] = 1000
-		}
-		if _, ok := envelope["code_max"]; !ok {
-			envelope["code_max"] = 9999
-		}
-		if _, ok := envelope["code_source"]; !ok {
-			envelope["code_source"] = "platform.http.errors"
-		}
-	}
-	if _, ok := wire["body_types"]; !ok {
-		wire["body_types"] = map[string]any{
+	responseDoc["envelope"] = envelope
+	if _, ok := responseDoc["body_types"]; !ok {
+		responseDoc["body_types"] = map[string]any{
 			"json": "application/json", "form": "application/x-www-form-urlencoded",
 			"multipart": "multipart/form-data", "text": "text/plain", "binary": "application/octet-stream",
 		}
 	}
-	if _, ok := wire["status_codes"]; !ok {
-		wire["status_codes"] = map[string]any{
-			"success":         []any{200, 201, 202, 204},
-			"client_error":    []any{400, 401, 403, 404, 405, 409, 410, 413, 415, 422, 423, 429},
-			"server_error":    []any{500, 502, 503, 504},
-			"forbidden_usage": []any{"200 for errors"},
-		}
+	if _, ok := responseDoc["response"]; !ok {
+		responseDoc["response"] = map[string]any{"empty_status": 204}
 	}
-	if _, ok := wire["error_responses"]; !ok {
-		wire["error_responses"] = map[string]any{
+	if value, ok := doc["error_responses"]; ok {
+		responseDoc["error_responses"] = value
+	} else {
+		responseDoc["error_responses"] = map[string]any{
 			"always": []any{400, 405, 429, 500, 503}, "secured": []any{401, 403},
 			"body": []any{413, 415}, "deprecated": []any{410},
 		}
 	}
-	if _, ok := wire["pagination"]; !ok {
-		wire["pagination"] = map[string]any{
+	if value, ok := legacyPagination["style"]; ok {
+		requestDoc["pagination"] = map[string]any{"style": value}
+		if request, ok := legacyPagination["request"]; ok {
+			requestDoc["pagination"].(map[string]any)["request"] = request
+		}
+	} else {
+		requestDoc["pagination"] = map[string]any{
 			"style": "offset",
 			"request": []any{
 				map[string]any{"name": "offset", "in": "query", "required": false, "type": "_types.customs.page_offset"},
 				map[string]any{"name": "limit", "in": "query", "required": false, "type": "_types.customs.page_limit"},
 			},
+		}
+	}
+	if response, ok := legacyPagination["response"]; ok {
+		responseDoc["pagination"] = map[string]any{"response": response}
+	} else {
+		responseDoc["pagination"] = map[string]any{
 			"response": map[string]any{"page_suffix": "Page", "fields": []any{"items", "offset", "limit", "has_more"}},
 		}
 	}
+
 	headers := map[string]any{}
 	if value, ok := doc["transport_headers"]; ok {
 		headers["transport"] = value
 	}
 	if value, ok := doc["headers"]; ok {
-		headers["request"] = nil
-		headers["response"] = nil
 		if block, ok := value.(map[string]any); ok {
 			if request, ok := block["request"]; ok {
 				headers["request"] = request
@@ -148,72 +137,105 @@ func WriteHTTPPolicy(legacy string, write func(rel, body string)) {
 			}
 		}
 	}
-	if _, ok := headers["request"]; !ok || headers["request"] == nil {
+	if _, ok := headers["request"]; !ok {
 		headers["request"] = defaultRequestHeaders()
 	}
-	if _, ok := headers["response"]; !ok || headers["response"] == nil {
+	if _, ok := headers["response"]; !ok {
 		headers["response"] = defaultResponseHeaders()
 	}
 	if _, ok := headers["transport"]; !ok {
 		headers["transport"] = []any{"Connection", "Content-Length", "Expect", "Keep-Alive", "Transfer-Encoding"}
 	}
+	if value, ok := doc["forbidden"]; ok {
+		headers["forbidden"] = value
+	}
 	if _, ok := headers["forbidden"]; !ok {
 		headers["forbidden"] = []any{"Host", "Cookie", "Set-Cookie", "X-Forwarded-For", "X-Real-IP"}
 	}
-	security := map[string]any{}
-	for _, key := range []string{"https", "cors", "security_headers", "csrf", "xss"} {
+	requestDoc["headers"] = headers["request"]
+	requestDoc["transport"] = headers["transport"]
+	requestDoc["forbidden"] = headers["forbidden"]
+	responseDoc["headers"] = headers["response"]
+
+	statusRules := defaultStatusMappingRules()
+	codeMapping := map[string]any{}
+	ranges := map[string]any{}
+	codes := map[string]any{}
+	fallback := "platform.errors.base.COMMON_INTERNAL"
+	wireMappings := map[string]any{}
+	if raw, ok := asMap(doc["error_codes"]); ok {
+		if status, ok := asMap(raw["code_mapping_rules"]); ok {
+			for key, value := range status {
+				statusRules[key] = value
+			}
+		}
+		if explicit, ok := asMap(raw["code_biz_ranges"]); ok {
+			for module, bounds := range explicit {
+				ranges[module] = bounds
+			}
+		}
+		if rawCodes, ok := asMap(raw["codes"]); ok {
+			for id, rawItem := range rawCodes {
+				item, _ := asMap(rawItem)
+				biz, _ := intValue(item["biz_code"])
+				if biz == 0 {
+					biz, _ = intValue(item["code"])
+				}
+				status, _ := intValue(item["status"])
+				codes[id] = map[string]any{"code": biz, "status": status}
+			}
+		}
+		if value, ok := raw["wire_mapping_fallback"]; ok {
+			fallback = fmt.Sprint(value)
+		}
+		if mappings, ok := asMap(raw["wire_mappings"]); ok {
+			wireMappings = mappings
+		}
+	}
+	// 从 codes 反推模块码表与缺失区间。
+	moduleCodes := map[string][]map[string]any{}
+	for id, rawItem := range codes {
+		item, _ := asMap(rawItem)
+		biz, _ := intValue(item["code"])
+		module := errorModule(id)
+		if module == "" || biz == 0 {
+			continue
+		}
+		moduleCodes[module] = append(moduleCodes[module], map[string]any{"code": biz, "description": "x"})
+	}
+	for module, items := range moduleCodes {
+		sort.Slice(items, func(i, j int) bool {
+			a, _ := intValue(items[i]["code"])
+			b, _ := intValue(items[j]["code"])
+			return a < b
+		})
+		if _, ok := ranges[module]; !ok {
+			first, _ := intValue(items[0]["code"])
+			last, _ := intValue(items[len(items)-1]["code"])
+			ranges[module] = map[string]any{"min": first, "max": last}
+		}
+		codeMapping[module] = map[string]any{"ranges": ranges[module], "codes": items}
+	}
+	responseDoc["status_mapping_rules"] = statusRules
+	responseDoc["code_mapping_rules"] = codeMapping
+	responseDoc["codes"] = codes
+	responseDoc["wire_mapping_fallback"] = fallback
+	responseDoc["wire_mappings"] = wireMappings
+
+	routeDoc := map[string]any{}
+	for _, key := range []string{"path", "mount", "methods", "access", "overview", "api", "contract", "compatibility", "deprecation", "detection"} {
 		if value, ok := doc[key]; ok {
-			security[key] = value
+			routeDoc[key] = value
 		}
 	}
-	middleware := map[string]any{}
-	for _, key := range []string{"chain", "auth", "authorization", "rate_limit", "timeouts", "limits"} {
-		if value, ok := doc[key]; ok {
-			middleware[key] = value
-		}
+	if _, ok := routeDoc["path"]; !ok {
+		routeDoc["path"] = map[string]any{"case": "lower", "separator": "-", "trailing_slash": false, "segment": "^[a-z0-9]+(-[a-z0-9]+)*$", "parameter": "^[a-z][a-z0-9_]*$"}
 	}
-	if _, ok := middleware["chain"]; !ok {
-		middleware["chain"] = defaultChain()
+	if _, ok := routeDoc["mount"]; !ok {
+		routeDoc["mount"] = map[string]any{"version_prefix": "forbidden", "client_segment": "paths"}
 	}
-	if _, ok := middleware["auth"]; !ok {
-		middleware["auth"] = map[string]any{
-			"scheme": "Bearer", "header": "Authorization", "security_scheme": "Bearer",
-			"injected_params": []any{"account_id", "access_token"},
-		}
-	}
-	if _, ok := middleware["authorization"]; !ok {
-		middleware["authorization"] = map[string]any{"binding_source": "platform.security.access", "deny_by_default": true}
-	}
-	if _, ok := middleware["rate_limit"]; !ok {
-		middleware["rate_limit"] = map[string]any{
-			"algorithm": "sliding_window", "key_by": []any{"ip", "account"}, "fail_open": false,
-			"headers": []any{"Retry-After", "X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"},
-			"error":   "platform.errors.base.COMMON_RATE_LIMITED",
-		}
-	}
-	if _, ok := middleware["timeouts"]; !ok {
-		middleware["timeouts"] = map[string]any{
-			"server_read_header": "5s", "server_read": "15s", "server_write": "30s",
-			"server_idle": "60s", "handler": "10s", "external_call": "3s",
-		}
-	}
-	if _, ok := middleware["limits"]; !ok {
-		middleware["limits"] = map[string]any{"max_body_bytes": 1048576, "max_upload_bytes": 10485760, "max_header_bytes": 16384}
-	}
-	routing := map[string]any{}
-	for _, key := range []string{"path", "mount", "methods", "access", "overview"} {
-		if value, ok := doc[key]; ok {
-			routing[key] = value
-		}
-	}
-	if _, ok := routing["path"]; !ok {
-		routing["path"] = map[string]any{"case": "lower", "separator": "-", "trailing_slash": false, "segment": "^[a-z0-9]+(-[a-z0-9]+)*$", "parameter": "^[a-z][a-z0-9_]*$"}
-	}
-	if _, ok := routing["mount"]; !ok {
-		routing["mount"] = map[string]any{"version_prefix": "forbidden", "client_segment": "paths"}
-	}
-	if _, ok := routing["methods"]; !ok {
-		routing["methods"] = map[string]any{
+	if _, ok := routeDoc["methods"]; !ok {
+		routeDoc["methods"] = map[string]any{
 			"get":    map[string]any{"body": false, "statuses": []any{200, 204}},
 			"post":   map[string]any{"body": true, "statuses": []any{200, 201, 202, 204}},
 			"put":    map[string]any{"body": true, "statuses": []any{200, 204}},
@@ -221,18 +243,54 @@ func WriteHTTPPolicy(legacy string, write func(rel, body string)) {
 			"delete": map[string]any{"body": false, "statuses": []any{204}},
 		}
 	}
-	if _, ok := routing["access"]; !ok {
-		routing["access"] = map[string]any{"binding_source": "platform.security.access", "deny_by_default": true}
+	if _, ok := routeDoc["access"]; !ok {
+		routeDoc["access"] = map[string]any{"binding_source": "platform.security.access", "deny_by_default": true}
 	}
-	if _, ok := routing["overview"]; !ok {
-		routing["overview"] = map[string]any{"generated": "docs/contracts/generated/http-routes.md", "columns": []any{"method", "path", "service", "owner", "auth", "permissions", "audit", "rate_limit", "success", "errors", "deprecated"}}
+	if _, ok := routeDoc["overview"]; !ok {
+		routeDoc["overview"] = map[string]any{"generated": "docs/contracts/generated/http-routes.md", "columns": []any{"method", "path", "service", "owner", "auth", "permissions", "audit", "rate_limit", "success", "errors", "deprecated"}}
 	}
-	versioning := map[string]any{}
-	for _, key := range []string{"api", "contract", "compatibility", "deprecation", "detection"} {
-		if value, ok := doc[key]; ok {
-			versioning[key] = value
+	if _, ok := routeDoc["api"]; !ok {
+		routeDoc["api"] = map[string]any{
+			"scheme": "url_major", "current": "v1", "supported": []any{"v1"},
+			"stability_levels": []any{map[string]any{"level": "stable", "note": "x"}},
 		}
 	}
+
+	middlewareDoc := map[string]any{}
+	for _, key := range []string{"chain", "auth", "authorization", "rate_limit", "timeouts", "limits", "https", "cors", "security_headers", "csrf", "xss"} {
+		if value, ok := doc[key]; ok {
+			middlewareDoc[key] = value
+		}
+	}
+	if _, ok := middlewareDoc["chain"]; !ok {
+		middlewareDoc["chain"] = defaultChain()
+	}
+	if _, ok := middlewareDoc["auth"]; !ok {
+		middlewareDoc["auth"] = map[string]any{
+			"scheme": "Bearer", "header": "Authorization", "security_scheme": "Bearer",
+			"injected_params": []any{"account_id", "access_token"},
+		}
+	}
+	if _, ok := middlewareDoc["authorization"]; !ok {
+		middlewareDoc["authorization"] = map[string]any{"binding_source": "platform.security.access", "deny_by_default": true}
+	}
+	if _, ok := middlewareDoc["rate_limit"]; !ok {
+		middlewareDoc["rate_limit"] = map[string]any{
+			"algorithm": "sliding_window", "key_by": []any{"ip", "account"}, "fail_open": false,
+			"headers": []any{"Retry-After", "X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"},
+			"error":   "platform.errors.base.COMMON_RATE_LIMITED",
+		}
+	}
+	if _, ok := middlewareDoc["timeouts"]; !ok {
+		middlewareDoc["timeouts"] = map[string]any{
+			"server_read_header": "5s", "server_read": "15s", "server_write": "30s",
+			"server_idle": "60s", "handler": "10s", "external_call": "3s",
+		}
+	}
+	if _, ok := middlewareDoc["limits"]; !ok {
+		middlewareDoc["limits"] = map[string]any{"max_body_bytes": 1048576, "max_upload_bytes": 10485760, "max_header_bytes": 16384}
+	}
+
 	openapi := map[string]any{}
 	if value, ok := doc["components"]; ok {
 		openapi["components"] = value
@@ -242,8 +300,8 @@ func WriteHTTPPolicy(legacy string, write func(rel, body string)) {
 		}
 	}
 	files := map[string]map[string]any{
-		"wire": wire, "errors": errorsDoc, "headers": headers, "middleware": middleware,
-		"security": security, "routing": routing, "versioning": versioning, "openapi": openapi,
+		"request": requestDoc, "response": responseDoc, "route": routeDoc,
+		"middleware": middlewareDoc, "openapi": openapi,
 	}
 	for name, content := range files {
 		b, err := yaml.Marshal(content)
@@ -262,4 +320,46 @@ func WriteHTTPPolicy(legacy string, write func(rel, body string)) {
 		b, _ := yaml.Marshal(map[string]any{"clients": registry})
 		write("contracts/platform/registry.yaml", string(b))
 	}
+}
+
+func asMap(v any) (map[string]any, bool) {
+	switch value := v.(type) {
+	case map[string]any:
+		return value, true
+	case map[any]any:
+		out := map[string]any{}
+		for key, child := range value {
+			out[fmt.Sprint(key)] = child
+		}
+		return out, true
+	}
+	return nil, false
+}
+
+func intValue(v any) (int, bool) {
+	switch value := v.(type) {
+	case int:
+		return value, true
+	case int64:
+		return int(value), true
+	case float64:
+		return int(value), true
+	case string:
+		if value == "" {
+			return 0, false
+		}
+		var n int
+		if _, err := fmt.Sscanf(value, "%d", &n); err == nil {
+			return n, true
+		}
+	}
+	return 0, false
+}
+
+func errorModule(id string) string {
+	parts := strings.Split(id, ".")
+	if len(parts) != 4 || parts[0] != "platform" || parts[1] != "errors" {
+		return ""
+	}
+	return parts[2]
 }

@@ -45,5 +45,9 @@
   "platform.i18n.base.unauthorized": "未认证",
   "platform.i18n.base.unavailable": "服务暂不可用",
   "platform.i18n.common.unit.not_found": "计量单位不存在",
-  "platform.i18n.base.unsupported_media_type": "不支持的 Content-Type"
+  "platform.i18n.base.unsupported_media_type": "不支持的 Content-Type",
+  "platform.i18n.base.ok": "成功",
+  "platform.i18n.base.created": "已创建",
+  "platform.i18n.base.accepted": "请求已受理",
+  "platform.i18n.base.no_content": "无内容"
 }

@@ -36,13 +36,10 @@ platform/
 
 | 关注点 | 内容 | enforcement |
 |---|---|---|
-| `protocol/http/wire.yaml` | 信封、状态码、媒体类型与分页 | generated+tested |
-| `protocol/http/errors.yaml` | 错误码到 HTTP 传输的映射与响应组件 | generated+tested |
-| `protocol/http/headers.yaml` | 头注册表、来源与 CORS 资格 | tested |
-| `protocol/http/middleware.yaml` | 中间件链、认证注入、限流、超时与体积 | tested |
-| `protocol/http/security.yaml` | HTTPS、CORS、安全头、CSRF/XSS | tested |
-| `protocol/http/routing.yaml` | 路径/方法约定与访问覆盖 | generated+tested |
-| `protocol/http/versioning.yaml` | API 版本、兼容与弃用 | tested |
+| `protocol/http/request.yaml` | 请求头、传输层头与分页参数 | tested |
+| `protocol/http/response.yaml` | 信封、状态映射、错误码、媒体类型、分页与响应头 | generated+tested |
+| `protocol/http/middleware.yaml` | 中间件链、认证注入、限流、预算与传输层安全（HTTPS/CORS/安全头/CSRF/XSS） | tested |
+| `protocol/http/route.yaml` | 路径/方法约定、访问覆盖、API 版本、兼容与弃用 | generated+tested |
 | `protocol/http/openapi.yaml` | OpenAPI 3.1 文档与平台组件 | generated+tested |
 | `inits.yaml` | 系统启动编排：backend 初始化方法、frontend client 方法 map | generated+tested（`inits-structure` / `inits-refs` / `inits-client`） |
 | `registry.yaml` | 终端与模块注册表：clients + modules；`owner_module` / `owner_client` 唯一来源；status 为 8 段生命周期 | tested（`client-module-binding` / `client-binding` / `client-inventory` / `module-inventory` / `owner-client` / `schema.ref`） |
@@ -52,7 +49,7 @@ platform/
 | `runtime/env.json` | 环境变量 schema；`x-status` 区分 active/planned | tested（JSON Schema + 环境枚举 + env-consumers） |
 | `runtime/backup.yaml` | 备份目标、RPO/RTO 与恢复演练 | tested（`backup-refs`） |
 | `runtime/secrets.yaml` | 密钥清单、轮换与消费方 | tested（`secrets-refs`） |
-| `errors/` | 错误码：`errors[].kind` 区分 wire / internal；code 映射在 `protocol/http/errors.yaml` | generated+tested |
+| `errors/` | 错误码：`errors[].kind` 区分 wire / internal；code 映射在 `protocol/http/response.yaml` | generated+tested |
 | `security/permissions.yaml` | 权限点 | tested |
 | `security/roles.yaml` | 角色 → 权限映射 | tested |
 | `security/auth_policy.yaml` | JWT、MFA、密码与存储策略 | tested |
@@ -91,15 +88,15 @@ platform/
 | 身份 | `platform.errors.<module>.<CODE>` |
 | 归属 | 一个模块一个文件；文件 stem = 模块 = code 归属；`_base.yaml` 承载跨模块通用错误且不写 `owner_module` |
 | 类型 | `errors[].kind: wire \| internal` |
-| 传输映射 | `platform.http.errors`：`codes.<module>.<CODE>` 的 `biz_code / status`；`wire_mapping_fallback`；`wire_mappings` |
+| 传输映射 | `platform.http.response`：`codes.<error>` 的 `code / status`；`status_mapping_rules`；`wire_mapping_fallback`；`wire_mappings` |
 | 呈现 | `feature.pages` 的 action step（`show / sources`） |
 
 - `errors[]` 是单列表；`_base.yaml` 必须存在且承载跨模块通用错误（不写 `owner_module`）；其他文件 stem 必须与 `platform.registry.modules` 一一对应，不能多也不能少；`errors[]` 可为空，空模块文件必须保留。
-- `kind: wire` 是用户可见错误：包含后端协议错误与前端自产生错误，不保证都有 code；必须写 `i18n` 与非空 `used_by`，且禁止 `log_level/message`。`i18n` 是 `platform.i18n.<module>.<business>` 全路径引用，由 code 派生；`used_by` 由 `make gen-graph` 扫描 contracts 下所有引用该错误的契约文件头 ID 与次数写回（scenarios 不参与统计）。
-- `kind: internal` 的条目是仅后端错误：必须有 `log_level`、`message`（英文开发者文案，不进入 i18n）与 `used_by`；禁止 `i18n`。internal 可以出现在 data/capabilities 的错误来源中，但只能通过协议的 `maps_from` 或平台 `wire_mappings` 转换为 wire 后才能返回给用户；禁止直接出现在 HTTP `errors[].error`、flow/page/scenario 的 error 中。
-- internal → wire 的转换由 HTTP 边界声明：operation 的 `response.<status>.errors[].maps_from` 承载 service 闭包继承的 internal 错误；平台级 internal 错误（如 `INFRA_DB_*`）由 `wire_mappings` 统一映射。表约束 `constraints[].on_violation` 产生的 `INFRA_DB_CONSTRAINT_VIOLATED` 属于平台级 internal，统一映射到 `COMMON_INTERNAL`，不要求每个 operation 重复声明。同一 internal 错误全局只能映射到一个 wire 错误。`wire_mapping_fallback` 仍必须是 `base` 模块的 `COMMON_*` 且 status 必须被 `error_responses.always` 覆盖，承载未声明的 internal 错误。
+- `kind: wire` 是用户可见错误：包含后端协议错误与前端自产生错误；后端 wire 错误统一登记到 `platform.http.response.codes` 并分配模块区间内的 `code`，前端自产生错误可以没有 code；必须写 `i18n` 与非空 `used_by`，且禁止 `log_level/message`。`i18n` 是 `platform.i18n.<module>.<business>` 全路径引用，由 code 派生；`used_by` 由 `make gen-graph` 扫描 contracts 下所有引用该错误的契约文件头 ID 与次数写回（scenarios 不参与统计）。
+- `kind: internal` 的条目是仅后端错误：必须有 `log_level`、`message`（英文开发者文案，不进入 i18n）与 `used_by`；禁止 `i18n`。internal 可以出现在 data/capabilities 的错误来源中，但只能通过 `platform.http.response.wire_mappings` 转换为 wire 后才能返回给用户；禁止直接出现在 HTTP `response.<status>[].code`、flow/page/scenario 的 error 中。
+- internal → wire 的转换只在 HTTP 边界声明：`wire_mappings` 必须覆盖平台全部 `kind: internal` 错误，每个 internal 全局只能映射到一个 wire 错误，映射目标必须是非 2xx 的 wire 错误。表约束 `constraints[].on_violation` 产生的 `INFRA_DB_CONSTRAINT_VIOLATED` 属于平台级 internal，统一映射到 `COMMON_INTERNAL`。`wire_mapping_fallback` 必须是 `base` 模块的 `COMMON_*` 且 status 必须被 `error_responses.always` 覆盖，承载未声明的 internal 错误。
 - 业务错误翻译（唯一约束冲突 → 域错误）必须发生在 service 层；tables/queries/lifecycles/entities 的 `on_violation` 可以是 wire 或 internal，internal 会在 HTTP 边界转换。
-- 错误 code 全局唯一；`COMMON_*` 是跨模块协议基线 code，归入 `_base.yaml`；业务码（`DICTIONARY_*` / `ATTACHMENT_*` / `UNIT_*` / `AUTH_*` 等）按所属模块归入 `common` / `account`。
+- 错误 code 全局唯一；`COMMON_*` 是跨模块协议基线 code，归入 `_base.yaml`；业务码（`DICTIONARY_*` / `ATTACHMENT_*` / `UNIT_*` / `AUTH_*` 等）按所属模块归入 `common` / `account`，且必须落在该模块的 `code_mapping_rules.<module>.ranges` 内（每模块 10000 宽）；status 必须来自 `status_mapping_rules`；`status + code` 全局唯一。
 - `show` 是页面 step 的展示策略，不是错误属性；前端自产生的业务错误可以登记为 `kind: wire`，网络/超时/取消等运行时失败仍由前端运行时处理。
 
 详见 `docs/adr/0024-error-taxonomy.md`。
@@ -118,7 +115,7 @@ platform/
 
 ## 3. 硬规则
 
-1. **错误码只增不改**：改变含义必须新建 code；`platform.errors` 的条目 ID 是 code 本身，不编码文件位置。`COMMON_*` 从 `common` 迁到 `base` 只改全路径 ID，`biz_code / status / message` 不变，HTTP body 仍只携带数字 `code`，因此 wire 消费者不受影响；受影响契约均为 `stability: draft`。当前没有错误别名机制；若未来 stable ID 必须改名，应新增 `aliases` 并在生成层输出旧 ID → 新 ID 的兼容映射，禁止静默复用旧 ID。
+1. **错误码只增不改**：改变含义必须新建 code；`platform.errors` 的条目 ID 是 code 本身，不编码文件位置。`COMMON_*` 从 `common` 迁到 `base` 只改全路径 ID，`code / status / message` 不变，HTTP body 仍只携带数字 `code`，因此 wire 消费者不受影响；受影响契约均为 `stability: draft`。当前没有错误别名机制；若未来 stable ID 必须改名，应新增 `aliases` 并在生成层输出旧 ID → 新 ID 的兼容映射，禁止静默复用旧 ID。
 2. **日志字段名必须登记**，未登记键由 `_meta` 校验报错；标 `pii: true` 的字段禁止进入日志。
 3. **权限点只增不改**；删除权限点必须走弃用流程。
 4. **架构规则是契约**，`go-arch-lint` / `dependency-cruiser` 违反即 CI 失败。
@@ -148,5 +145,5 @@ platform/
 
 - `generated`：`platform.errors`（gen-errors → Go catalog / Web map / errors.md）、`platform.http.openapi`（gen-openapi）。
 - `generated+tested`：`platform.i18n`（`make gen-i18n-usage` + 契约测试）。
-- `tested`：`platform.environments`、`platform.http.versioning`、`platform.quality`、`platform.observability.log_fields`、`platform.observability.metrics`、`platform.architecture.go_arch`、`platform.security.access`、`platform.security.roles`、`platform.security.auth_policy`、`platform.security.permissions`、`platform.registry`、`platform.architecture.components`、`platform.architecture.placement`、`platform.config.env`、`platform.security.audit`、`platform.security.session`、`platform.observability.tracing`、`platform.observability.slo`、`platform.runtime.backup`、`platform.runtime.secrets`、`feature.routes`。
+- `tested`：`platform.environments`、`platform.http.route`、`platform.quality`、`platform.observability.log_fields`、`platform.observability.metrics`、`platform.architecture.go_arch`、`platform.security.access`、`platform.security.roles`、`platform.security.auth_policy`、`platform.security.permissions`、`platform.registry`、`platform.architecture.components`、`platform.architecture.placement`、`platform.config.env`、`platform.security.audit`、`platform.security.session`、`platform.observability.tracing`、`platform.observability.slo`、`platform.runtime.backup`、`platform.runtime.secrets`、`feature.routes`。
 - `review-only`：当前无。`_meta/_styles.yaml` 是元层词汇，不登记 `index.yaml`；由 `contract-check` 与 `make gen-styles-check` 校验。

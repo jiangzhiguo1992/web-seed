@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
 	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 )
 
@@ -153,12 +152,8 @@ error_codes:
 	c := &Checker{root: root}
 	c.checkErrorFiles()
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{
-		"duplicate \"COMMON_INTERNAL\"",
-	} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in:\n%s", want, got)
-		}
+	if !strings.Contains(got, "duplicate \"COMMON_INTERNAL\"") {
+		t.Fatalf("missing duplicate error in:\n%s", got)
 	}
 }
 
@@ -171,248 +166,147 @@ func TestErrorOwnerModule(t *testing.T) {
 	mustContainRule(t, c.errs, "error-file-registry")
 }
 
-func TestPlatformWireMappings(t *testing.T) {
-	c := &Checker{
-		wireErrSet:         map[string]bool{"platform.errors.base.COMMON_UNAVAILABLE": true},
-		internalErrFull:    map[string]bool{"platform.errors.system.INFRA_X": true, "platform.errors.base.COMMON_INTERNAL": true},
-		internalWireTarget: map[string]string{},
-		errorStatus:        map[string]int{"COMMON_UNAVAILABLE": 503, "COMMON_INTERNAL": 500},
-	}
-	policy := openapispec.HTTPPolicy{Always: []int{503}, HasErrorCodes: true, ErrorCodes: openapispec.ErrorCodePolicy{
-		WireMappings: map[string][]string{
-			"platform.errors.base.COMMON_UNAVAILABLE": {"platform.errors.system.INFRA_X"},
-		},
-	}}
-	c.checkWireMappings(policy)
-	if len(c.errs) != 0 {
-		t.Fatalf("valid internal mapping reported: %v", c.errs)
-	}
-	c.errs = nil
-	c.checkWireMappings(openapispec.HTTPPolicy{HasErrorCodes: true, ErrorCodes: openapispec.ErrorCodePolicy{
-		WireMappings: map[string][]string{
-			"platform.errors.system.INFRA_X": {"platform.errors.base.COMMON_INTERNAL"},
-		},
-	}})
-	mustContainRule(t, c.errs, "error-code-mapping")
-	c.errs = nil
-	c.checkWireMappings(openapispec.HTTPPolicy{HasErrorCodes: true, ErrorCodes: openapispec.ErrorCodePolicy{
-		WireMappings: map[string][]string{
-			"platform.errors.base.COMMON_UNAVAILABLE": {"platform.errors.base.COMMON_UNAVAILABLE"},
-		},
-	}})
-	mustContainRule(t, c.errs, "error-code-mapping")
-	c.errs = nil
-	c.checkWireMappingFallback(openapispec.HTTPPolicy{}, "platform.errors.account.ACCOUNT_NOT_FOUND")
-	mustContainRule(t, c.errs, "error-code-mapping")
-	c.errs = nil
-	c.checkWireMappingFallback(openapispec.HTTPPolicy{Always: []int{503}}, "platform.errors.base.COMMON_UNAVAILABLE")
-	if len(c.errs) != 0 {
-		t.Fatalf("valid wire_mapping_fallback reported: %v", c.errs)
-	}
-	c.errs = nil
-	c.checkWireMappingFallback(openapispec.HTTPPolicy{Always: []int{500}}, "platform.errors.base.COMMON_UNAVAILABLE")
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "must be an error_responses.always baseline") {
-		t.Fatalf("non-always wire_mapping_fallback not reported: %v", c.errs)
-	}
-}
-
-func TestErrorExposure(t *testing.T) {
-	c := &Checker{internalErrSet: map[string]bool{"INFRA_X": true}, internalErrFull: map[string]bool{"platform.errors.system.INFRA_X": true}, errCodeSet: map[string]bool{}}
-	c.checkQueryErrors(&queryInfo{File: "x.yaml", ID: "data.queries.x.queries.q", Errors: []string{"platform.errors.system.INFRA_X"}})
-	if len(c.errs) != 0 {
-		t.Fatalf("internal query error reported: %v", c.errs)
-	}
-	c.errs = nil
-	c.checkHTTPErrors("x.yaml", "get", "/x", map[string]any{"x-service": "cap.services.x.services.get"}, serviceMeta{errors: map[string]bool{}}, map[string]any{
-		"500": map[string]any{"x-error-codes": []any{map[string]any{"error": "platform.errors.system.INFRA_X", "maps_from": []any{}}}},
-	}, openapispec.HTTPPolicy{}, false)
-	mustContainRule(t, c.errs, "error-kind")
-}
-
-func TestErrorReachable(t *testing.T) {
-	c := &Checker{
-		errCodeSet:     map[string]bool{"ACCOUNT_X": true, "COMMON_INTERNAL": true},
-		internalErrSet: map[string]bool{},
-		httpOps:        map[string]httpOpInfo{},
-		errorStatus:    map[string]int{"ACCOUNT_X": 500},
-		errorUsedBy: map[string][]i18nusage.Ref{
-			"platform.errors.account.ACCOUNT_X":    {},
-			"platform.errors.base.COMMON_INTERNAL": {},
+func TestHTTPCodeMappingPolicy(t *testing.T) {
+	policy := openapispec.HTTPPolicy{
+		HasErrorCodes: true,
+		Always:        []int{500},
+		ErrorCodes: openapispec.ErrorCodePolicy{
+			CodeMappingRules: openapispec.CodeMappingRules{
+				Ranges: map[string]openapispec.BizRange{"base": {Min: 10000, Max: 19999}, "account": {Min: 20000, Max: 29999}, "system": {Min: 30000, Max: 39999}},
+				Codes: map[string][]openapispec.ModuleCode{
+					"base":    {{Code: 10001, Description: "x"}},
+					"account": {{Code: 20001, Description: "x"}},
+					"system":  {},
+				},
+			},
+			StatusMappingRules: map[int]openapispec.StatusMappingRule{500: {When: "internal", Response: "Internal"}},
+			Codes: map[string]openapispec.WireErrorCode{
+				"platform.errors.base.COMMON_INTERNAL": {Code: 10001, Status: 500},
+				"platform.errors.account.ACCOUNT_X":    {Code: 20001, Status: 500},
+			},
+			WireMappings: map[string][]string{
+				"platform.errors.base.COMMON_INTERNAL": {"platform.errors.system.INFRA_X"},
+			},
 		},
 	}
-	c.checkErrorUsedBy()
-	mustContainRule(t, c.errs, "error-reachable")
-	for _, err := range c.errs {
-		if strings.Contains(err, "COMMON_INTERNAL") {
-			t.Fatalf("COMMON_* must not be reported as unreachable: %v", c.errs)
-		}
-	}
-}
-
-func TestErrorUsedByOperations(t *testing.T) {
-	file := "cap.protocols.http.account"
 	c := &Checker{
-		errCodeSet:  map[string]bool{"ACCOUNT_X": true},
-		errorStatus: map[string]int{"ACCOUNT_X": 500},
-		httpOps:     map[string]httpOpInfo{"op": {FileID: file, StatusErrors: map[int]map[string]bool{500: {"platform.errors.account.ACCOUNT_X": true}}}},
-		errorUsedBy: map[string][]i18nusage.Ref{},
+		root:            t.TempDir(),
+		wireErrSet:      map[string]bool{"platform.errors.base.COMMON_INTERNAL": true, "platform.errors.account.ACCOUNT_X": true},
+		internalErrFull: map[string]bool{"platform.errors.system.INFRA_X": true},
 	}
-	c.checkErrorUsedBy()
-	mustContainRule(t, c.errs, "error-used-by")
-	c.errs = nil
-	c.errorUsedBy = map[string][]i18nusage.Ref{"platform.errors.account.ACCOUNT_X": {{ID: file, Count: 1}}}
-	c.checkErrorUsedBy()
+	writeCapFile(t, c.root, "contracts/platform/registry.yaml", "modules:\n  account: { summary: \"account\" }\n  system: { summary: \"system\" }\n")
+	c.checkHTTPCodeMappingPolicy("response.yaml", policy)
 	if len(c.errs) != 0 {
-		t.Fatalf("valid used_by reported: %v", c.errs)
-	}
-}
-
-func TestErrorUsedByCount(t *testing.T) {
-	errID := "platform.errors.account.ACCOUNT_X"
-	file := "cap.protocols.http.account"
-	c := &Checker{
-		errCodeSet:  map[string]bool{"ACCOUNT_X": true},
-		errorStatus: map[string]int{"ACCOUNT_X": 409},
-		httpOps: map[string]httpOpInfo{"op": {FileID: file, StatusErrors: map[int]map[string]bool{
-			409: {errID: true},
-			422: {errID: true},
-		}}},
-		errorUsedBy: map[string][]i18nusage.Ref{errID: {{ID: file, Count: 2}}},
-	}
-	c.checkErrorUsedBy()
-	if len(c.errs) != 0 {
-		t.Fatalf("count 2 rejected: %v", c.errs)
+		t.Fatalf("valid code mapping reported: %v", c.errs)
 	}
 	c.errs = nil
-	c.errorUsedBy[errID] = []i18nusage.Ref{{ID: file, Count: 1}}
-	c.checkErrorUsedBy()
-	mustContainRule(t, c.errs, "error-used-by")
-}
-
-func TestErrorUsedByBaseFiles(t *testing.T) {
-	files := map[string]bool{"cap.protocols.http.account": true, "cap.protocols.http.auth": true}
-	base := "platform.errors.base.COMMON_INTERNAL"
-	c := &Checker{
-		httpFiles: files,
-		errorUsedBy: map[string][]i18nusage.Ref{base: {
-			{ID: "cap.protocols.http.account", Count: 1},
-			{ID: "cap.protocols.http.auth", Count: 1},
-		}},
-	}
-	c.checkErrorUsedBy()
-	if len(c.errs) != 0 {
-		t.Fatalf("valid common used_by reported: %v", c.errs)
-	}
-}
-
-func TestErrorUsedByInternalFiles(t *testing.T) {
-	internal := "platform.errors.system.INFRA_DB_UNAVAILABLE"
-	c := &Checker{
-		internalErrFull: map[string]bool{internal: true},
-		errorUsedBy:     map[string][]i18nusage.Ref{internal: {{ID: "platform.http.errors", Count: 1}}},
-	}
-	c.checkErrorUsedBy()
-	if len(c.errs) != 0 {
-		t.Fatalf("valid internal used_by reported: %v", c.errs)
-	}
-}
-
-func TestErrorUsedByFrontendPage(t *testing.T) {
-	pageID := "feature.pages.frontend"
-	frontend := "platform.errors.common.FRONTEND_INVALID"
-	c := &Checker{
-		pages: map[string]*pageInfo{pageID: {
-			ID: pageID,
-			Actions: map[string]pageActionInfo{"submit": {Steps: []pageStepInfo{{
-				Errors: []pageErrorInfo{{Code: frontend}},
-			}}}},
-		}},
-		errorUsedBy: map[string][]i18nusage.Ref{frontend: {{ID: pageID, Count: 1}}},
-	}
-	c.checkErrorUsedBy()
-	if len(c.errs) != 0 {
-		t.Fatalf("frontend page used_by reported: %v", c.errs)
-	}
+	policy.ErrorCodes.Codes["platform.errors.account.ACCOUNT_Y"] = openapispec.WireErrorCode{Code: 20002, Status: 500}
+	c.checkHTTPCodeMappingPolicy("response.yaml", policy)
+	mustContainRule(t, c.errs, "http-error-codes")
 	c.errs = nil
-	c.errorUsedBy[frontend] = []i18nusage.Ref{{ID: "feature.pages.other", Count: 1}}
-	c.checkErrorUsedBy()
-	mustContainRule(t, c.errs, "error-used-by")
+	delete(policy.ErrorCodes.Codes, "platform.errors.account.ACCOUNT_Y")
+	policy.ErrorCodes.WireMappings = map[string][]string{}
+	c.checkHTTPCodeMappingPolicy("response.yaml", policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "internal error platform.errors.system.INFRA_X has no wire_mappings entry") {
+		t.Fatalf("unmapped internal not reported: %v", c.errs)
+	}
 }
 
-func TestHTTPErrorKindsAndInternalMapping(t *testing.T) {
+func TestHTTPResponseCodePolicy(t *testing.T) {
 	wire := "platform.errors.account.ACCOUNT_X"
-	internal := "platform.errors.system.INFRA_X"
-	newChecker := func() *Checker {
-		return &Checker{
-			wireErrSet:         map[string]bool{wire: true},
-			internalErrFull:    map[string]bool{internal: true},
-			internalWireTarget: map[string]string{},
-			errorStatus:        map[string]int{"ACCOUNT_X": 500},
+	policy := openapispec.HTTPPolicy{
+		ErrorSuccessCode: 0,
+		ErrorCodes: openapispec.ErrorCodePolicy{Codes: map[string]openapispec.WireErrorCode{
+			wire:                                {Code: 2001, Status: 400},
+			"platform.errors.account.ACCOUNT_Y": {Code: 2002, Status: 400},
+			"platform.errors.base.COMMON_BAD_REQUEST": {Code: 1001, Status: 400},
+		}},
+	}
+	c := &Checker{}
+	c.checkHTTPResponseCodes("x.yaml", "post", "/x", "account", map[string]any{
+		"200": map[string]any{"x-biz-code": 0},
+		"400": map[string]any{"x-biz-codes": []any{map[string]any{"code": 2001, "msg": "platform.i18n.account.x"}}},
+	}, policy)
+	if len(c.errs) != 0 {
+		t.Fatalf("valid response code reported: %v", c.errs)
+	}
+	c.errs = nil
+	c.checkHTTPResponseCodes("x.yaml", "post", "/x", "account", map[string]any{
+		"200": map[string]any{"x-biz-code": 1},
+		"400": map[string]any{"x-biz-codes": []any{map[string]any{"code": 9999, "msg": "platform.i18n.account.x"}}},
+	}, policy)
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{"2xx response 200 code must be 0", "status 400 + code 9999 is not a platform.http.response.codes entry"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
 		}
 	}
-	responses := func(err, mapsFrom string) map[string]any {
-		item := map[string]any{"error": err}
-		if mapsFrom == "" {
-			item["maps_from"] = []any{}
-		} else {
-			item["maps_from"] = []any{mapsFrom}
-		}
-		return map[string]any{"500": map[string]any{"x-error-codes": []any{item}}}
+	c.errs = nil
+	c.checkHTTPResponseCodes("x.yaml", "post", "/x", "common", map[string]any{
+		"400": map[string]any{"x-biz-codes": []any{map[string]any{"code": 2001, "msg": "platform.i18n.account.x"}}},
+	}, policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "belongs to module account, not common") {
+		t.Fatalf("owner module mismatch not reported: %v", c.errs)
 	}
-	op := map[string]any{"x-service": "cap.services.x.services.get"}
-	target := serviceMeta{errors: map[string]bool{wire: true, internal: true}}
-
-	c := newChecker()
-	c.checkHTTPErrors("x.yaml", "get", "/x", op, target, responses(internal, ""), openapispec.HTTPPolicy{}, false)
-	mustContainRule(t, c.errs, "error-kind")
-
-	c = newChecker()
-	c.checkHTTPErrors("x.yaml", "get", "/x", op, target, responses(wire, wire), openapispec.HTTPPolicy{}, false)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "maps_from "+wire+" must be kind=internal") {
-		t.Fatalf("wire maps_from not reported: %v", c.errs)
+	c.errs = nil
+	c.checkHTTPResponseCodes("x.yaml", "post", "/x", "account", map[string]any{
+		"400": map[string]any{"x-biz-codes": []any{map[string]any{"code": 2001, "msg": "platform.i18n.account.x"}}, "errors": []any{}},
+	}, policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "must not declare errors") {
+		t.Fatalf("errors not rejected: %v", c.errs)
 	}
+}
 
-	c = newChecker()
-	c.checkHTTPErrors("x.yaml", "get", "/x", op, target, responses(wire, internal), openapispec.HTTPPolicy{}, false)
+func TestHTTPResponseCodeVariant(t *testing.T) {
+	wire := "platform.errors.account.ACCOUNT_X"
+	policy := openapispec.HTTPPolicy{ErrorSuccessCode: 0, ErrorCodes: openapispec.ErrorCodePolicy{Codes: map[string]openapispec.WireErrorCode{wire: {Code: 2001, Status: 400}}}}
+	c := &Checker{}
+	c.checkHTTPResponseCodes("x.yaml", "post", "/x", "account", map[string]any{
+		"400": map[string]any{"x-biz-codes": []any{map[string]any{"code": 0, "msg": "platform.i18n.account.x"}}},
+	}, policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "variants[0] code must be greater than 0") {
+		t.Fatalf("zero non-2xx code not reported: %v", c.errs)
+	}
+	c.errs = nil
+	c.checkHTTPResponseCodes("x.yaml", "post", "/x", "account", map[string]any{
+		"400": map[string]any{},
+	}, policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "response 400 requires at least one code") {
+		t.Fatalf("missing code not reported: %v", c.errs)
+	}
+}
+
+func TestHTTPCodeMappingRanges(t *testing.T) {
+	policy := openapispec.HTTPPolicy{
+		HasErrorCodes: true,
+		Always:        []int{500},
+		ErrorCodes: openapispec.ErrorCodePolicy{
+			CodeMappingRules: openapispec.CodeMappingRules{
+				Ranges: map[string]openapispec.BizRange{"base": {Min: 10000, Max: 19999}, "account": {Min: 20000, Max: 29999}},
+				Codes:  map[string][]openapispec.ModuleCode{"base": {{Code: 10001, Description: "x"}}, "account": {{Code: 20001, Description: "x"}}},
+			},
+			StatusMappingRules: map[int]openapispec.StatusMappingRule{500: {When: "internal", Response: "Internal"}},
+			Codes: map[string]openapispec.WireErrorCode{
+				"platform.errors.base.COMMON_INTERNAL": {Code: 10001, Status: 500},
+				"platform.errors.account.ACCOUNT_X":    {Code: 20001, Status: 500},
+			},
+		},
+	}
+	c := &Checker{
+		root:            t.TempDir(),
+		wireErrSet:      map[string]bool{"platform.errors.account.ACCOUNT_X": true, "platform.errors.base.COMMON_INTERNAL": true},
+		internalErrFull: map[string]bool{},
+	}
+	writeCapFile(t, c.root, "contracts/platform/registry.yaml", "modules:\n  account: { summary: \"account\" }\n")
+	c.checkHTTPCodeMappingPolicy("response.yaml", policy)
 	if len(c.errs) != 0 {
-		t.Fatalf("valid internal mapping reported: %v", c.errs)
+		t.Fatalf("valid mapping reported: %v", c.errs)
 	}
-
-	c = newChecker()
-	c.checkHTTPErrors("x.yaml", "get", "/x", op, target, responses(wire, ""), openapispec.HTTPPolicy{}, false)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "internal error "+internal+" from service") {
-		t.Fatalf("unmapped internal error not reported: %v", c.errs)
-	}
-
-	c = newChecker()
-	c.wireErrSet["platform.errors.account.ACCOUNT_Y"] = true
-	c.errorStatus["ACCOUNT_Y"] = 500
-	other := map[string]any{"500": map[string]any{"x-error-codes": []any{map[string]any{"error": "platform.errors.account.ACCOUNT_Y", "maps_from": []any{internal}}}}}
-	c.checkHTTPErrors("x.yaml", "get", "/x", op, target, responses(wire, internal), openapispec.HTTPPolicy{}, false)
-	c.checkHTTPErrors("x.yaml", "get", "/x", op, target, other, openapispec.HTTPPolicy{}, false)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "is already mapped to "+wire) {
-		t.Fatalf("global mapping conflict not reported: %v", c.errs)
-	}
-
-	c = newChecker()
-	c.errorStatus = map[string]int{}
-	c.checkHTTPErrors("x.yaml", "get", "/x", op, serviceMeta{errors: map[string]bool{wire: true}}, responses(wire, ""), openapispec.HTTPPolicy{}, false)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "error "+wire+" has no error_codes mapping") {
-		t.Fatalf("unmapped wire error not reported: %v", c.errs)
-	}
-
-	c = newChecker()
-	c.platformInternalTarget = map[string]string{internal: "platform.errors.base.COMMON_INTERNAL"}
-	c.checkHTTPErrors("x.yaml", "get", "/x", op, target, responses(wire, ""), openapispec.HTTPPolicy{}, false)
-	if len(c.errs) != 0 {
-		t.Fatalf("platform-mapped internal must not require maps_from: %v", c.errs)
-	}
-
-	c = newChecker()
-	c.platformInternalTarget = map[string]string{internal: "platform.errors.base.COMMON_INTERNAL"}
-	c.checkHTTPErrors("x.yaml", "get", "/x", op, target, responses(wire, internal), openapispec.HTTPPolicy{}, false)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "already mapped by platform wire_mappings") {
-		t.Fatalf("platform mapping redundancy not reported: %v", c.errs)
+	c.errs = nil
+	policy.ErrorCodes.CodeMappingRules.Ranges["account"] = openapispec.BizRange{Min: 30000, Max: 39999}
+	c.checkHTTPCodeMappingPolicy("response.yaml", policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "code 20001 is outside [30000,39999]") {
+		t.Fatalf("range mismatch not reported: %v", c.errs)
 	}
 }
 
@@ -438,49 +332,6 @@ func TestErrorEntryVariant(t *testing.T) {
 	if len(c.errs) != 0 {
 		t.Fatalf("valid wire variant reported: %v", c.errs)
 	}
-}
-
-func TestErrorCodeMapping(t *testing.T) {
-	policy := openapispec.HTTPPolicy{
-		HasErrorCodes: true,
-		ErrorCodes: openapispec.ErrorCodePolicy{
-			CodeBizRanges:    map[string]openapispec.BizRange{"account": {Min: 2000, Max: 2999}},
-			CodeMappingRules: map[int]openapispec.CodeMappingRule{500: {When: "internal", Response: "Internal"}},
-			Codes:            map[string]openapispec.WireErrorCode{"platform.errors.account.ACCOUNT_X": {BizCode: 2001, Status: 500}},
-		},
-	}
-	c := &Checker{errCodeSet: map[string]bool{"ACCOUNT_X": true}, internalErrSet: map[string]bool{"ACCOUNT_Y": true}}
-	wire := map[string]string{"platform.errors.account.ACCOUNT_X": "account"}
-	c.checkErrorCodeMapping(policy, wire, nil)
-	if len(c.errs) != 0 {
-		t.Fatalf("valid mapping reported: %v", c.errs)
-	}
-	c.errs = nil
-	c.checkErrorCodeMapping(policy, map[string]string{"platform.errors.account.ACCOUNT_X": "account", "platform.errors.account.ACCOUNT_FRONTEND": "account"}, nil)
-	if len(c.errs) != 0 {
-		t.Fatalf("unmapped frontend wire error rejected: %v", c.errs)
-	}
-	c.errs = nil
-	policy.ErrorCodes.Codes["platform.errors.account.ACCOUNT_UNKNOWN"] = openapispec.WireErrorCode{BizCode: 2002, Status: 500}
-	c.checkErrorCodeMapping(policy, wire, nil)
-	mustContainRule(t, c.errs, "error-code-mapping")
-	delete(policy.ErrorCodes.Codes, "platform.errors.account.ACCOUNT_UNKNOWN")
-
-	c.errs = nil
-	policy.ErrorCodes.Codes["platform.errors.account.ACCOUNT_X"] = openapispec.WireErrorCode{BizCode: 1999, Status: 500}
-	c.checkErrorCodeMapping(policy, wire, nil)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "biz_code 1999 is not in code_biz_ranges.account") {
-		t.Fatalf("range mismatch not reported: %v", c.errs)
-	}
-	mustContainRule(t, c.errs, "error-code-mapping")
-
-	c.errs = nil
-	policy.ErrorCodes.Codes["platform.errors.account.ACCOUNT_Y"] = openapispec.WireErrorCode{BizCode: 2002, Status: 500}
-	c.checkErrorCodeMapping(policy, wire, map[string]string{"platform.errors.account.ACCOUNT_Y": "account"})
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "internal error must not have an error_codes.codes entry") {
-		t.Fatalf("internal mapping not reported: %v", c.errs)
-	}
-	mustContainRule(t, c.errs, "error-code-mapping")
 }
 
 func TestErrorI18nDerivation(t *testing.T) {
@@ -622,34 +473,90 @@ func TestPlatformErrorUsedByRequired(t *testing.T) {
 	mustContainRule(t, c.errs, "error-entry-variant")
 }
 
-func TestHTTPErrorCodes(t *testing.T) {
-	root := t.TempDir()
-	copyMeta(t, root, "platform.errors")
-	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
-summary: "x"
-schema_version: 1
-stability: stable
-do_not: []
-owner_module: platform.registry.modules.common
-errors:
-  - { id: COMMON_INTERNAL, kind: wire, i18n: platform.i18n.base.internal }
-`)
-	writeCapFile(t, root, "contracts/platform/registry.yaml", `id: platform.registry
-modules:
-  common: { summary: "common" }
-`)
-	writeI18nModules(t, root, "common")
-	writeHTTPPolicyLegacy(t, root, `envelope: { success_code: 0 }
-error_codes:
-  code_mapping_rules:
-    "500": { when: "internal", response: Internal }
-  code_biz_ranges:
-    common: { min: 1000, max: 1999 }
-  codes:
-    platform.errors.base.COMMON_INTERNAL: { biz_code: 1001, status: 409 }
-  wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
-`)
-	c := &Checker{root: root}
-	c.checkErrorFiles()
-	mustContainRule(t, c.errs, "http-error-codes")
+func TestFlowRejectsInternalError(t *testing.T) {
+	c := &Checker{internalErrSet: map[string]bool{"INFRA_X": true}}
+	c.checkFlowOperationErrors("feature.flows.x.operations.op", "feature.flows.x", "op", []flowStep{{
+		ID:   "step",
+		Kind: "backend",
+		Errors: []flowStepError{{
+			Code:    "platform.errors.system.INFRA_X",
+			Sources: []string{"self"},
+		}},
+	}}, nil, "")
+	mustContainRule(t, c.errs, "error-kind")
+}
+
+func TestHTTPCodeMappingRejectsDuplicateCode(t *testing.T) {
+	policy := openapispec.HTTPPolicy{
+		HasErrorCodes: true,
+		ErrorCodes: openapispec.ErrorCodePolicy{
+			CodeMappingRules: openapispec.CodeMappingRules{
+				Ranges: map[string]openapispec.BizRange{"base": {Min: 10000, Max: 19999}},
+				Codes:  map[string][]openapispec.ModuleCode{"base": {{Code: 1001, Description: "x"}}},
+			},
+			Codes: map[string]openapispec.WireErrorCode{
+				"platform.errors.base.A": {Code: 10001, Status: 500},
+				"platform.errors.base.B": {Code: 10001, Status: 500},
+			},
+		},
+	}
+	c := &Checker{
+		root:            t.TempDir(),
+		wireErrSet:      map[string]bool{"platform.errors.base.A": true, "platform.errors.base.B": true},
+		internalErrFull: map[string]bool{},
+	}
+	writeCapFile(t, c.root, "contracts/platform/registry.yaml", "modules: {}\n")
+	c.checkHTTPCodeMappingPolicy("response.yaml", policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "code 10001 of platform.errors.base.B duplicates platform.errors.base.A") {
+		t.Fatalf("duplicate code not reported: %v", c.errs)
+	}
+}
+
+func TestHTTPCodeMappingRequiresModuleCodes(t *testing.T) {
+	policy := openapispec.HTTPPolicy{
+		HasErrorCodes: true,
+		ErrorCodes: openapispec.ErrorCodePolicy{
+			CodeMappingRules: openapispec.CodeMappingRules{
+				Ranges: map[string]openapispec.BizRange{"base": {Min: 10000, Max: 19999}},
+				Codes:  map[string][]openapispec.ModuleCode{"base": {}},
+			},
+			Codes: map[string]openapispec.WireErrorCode{
+				"platform.errors.base.A": {Code: 10001, Status: 500},
+			},
+		},
+	}
+	c := &Checker{
+		root:            t.TempDir(),
+		wireErrSet:      map[string]bool{"platform.errors.base.A": true},
+		internalErrFull: map[string]bool{},
+	}
+	writeCapFile(t, c.root, "contracts/platform/registry.yaml", "modules: {}\n")
+	c.checkHTTPCodeMappingPolicy("response.yaml", policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "code_mapping_rules.base.codes is missing wire code 10001") {
+		t.Fatalf("missing module code not reported: %v", c.errs)
+	}
+}
+
+func TestHTTPCodeMappingRequiresWideRange(t *testing.T) {
+	policy := openapispec.HTTPPolicy{
+		HasErrorCodes: true,
+		ErrorCodes: openapispec.ErrorCodePolicy{
+			CodeMappingRules: openapispec.CodeMappingRules{
+				Ranges: map[string]openapispec.BizRange{"base": {Min: 1000, Max: 1999}},
+				Codes:  map[string][]openapispec.ModuleCode{"base": {{Code: 1001, Description: "x"}}},
+			},
+			StatusMappingRules: map[int]openapispec.StatusMappingRule{500: {When: "internal", Response: "Internal"}},
+			Codes:              map[string]openapispec.WireErrorCode{"platform.errors.base.A": {Code: 1001, Status: 500}},
+		},
+	}
+	c := &Checker{
+		root:            t.TempDir(),
+		wireErrSet:      map[string]bool{"platform.errors.base.A": true},
+		internalErrFull: map[string]bool{},
+	}
+	writeCapFile(t, c.root, "contracts/platform/registry.yaml", "modules: {}\n")
+	c.checkHTTPCodeMappingPolicy("response.yaml", policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "code_mapping_rules.base.ranges must span exactly 10000 codes") {
+		t.Fatalf("narrow range not reported: %v", c.errs)
+	}
 }

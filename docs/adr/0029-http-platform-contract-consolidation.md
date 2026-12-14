@@ -1,0 +1,40 @@
+# ADR 0029：HTTP 平台契约合并为 request / response / route / middleware
+
+- 状态：已接受
+- 日期：2026-12-14
+- 取代：[ADR 0028](0028-http-platform-contract-split.md)
+
+## 背景
+
+ADR 0028 把 HTTP 平台契约拆成 `wire` / `errors` / `headers` / `middleware` / `security` / `routing` / `versioning` 七份。拆分后出现三类重复与漂移：
+
+- `wire` 与 `errors` 都描述响应信封和错误返回，operation 侧还要维护 `errors[].maps_from`，internal → wire 的映射分散在 operation 与平台两处。
+- `headers` 同时承载请求头与响应头，`security` 与 `middleware` 都声明请求管线，`routing` 与 `versioning` 都约束路径和版本。
+- 业务码与状态码缺少双向校验，模块区间、码表、wire/internal 覆盖关系无法从一个契约完整推导。
+
+## 决策
+
+HTTP 平台契约收敛为四份：
+
+| 文件 | 类型 | 内容 |
+|---|---|---|
+| `platform/protocol/http/request.yaml` | `platform.http.request` | 请求头、传输层头、分页请求参数 |
+| `platform/protocol/http/response.yaml` | `platform.http.response` | 响应信封、`status_mapping_rules`、`code_mapping_rules`、`codes`、`wire_mappings`、媒体类型、分页响应、响应头 |
+| `platform/protocol/http/route.yaml` | `platform.http.route` | 路径/方法约定、访问覆盖、版本、兼容与弃用 |
+| `platform/protocol/http/middleware.yaml` | `platform.http.middleware` | 中间件链、认证注入、限流、预算、HTTPS/CORS/安全头/CSRF/XSS |
+
+具体规则：
+
+- `status_mapping_rules` 登记全部可返回的 HTTP status；每个 status 必须绑定一个 OpenAPI response component，component 不得复用。
+- `code_mapping_rules` 直接以 `base` + `platform.registry.modules` 为 key，每个模块一个 10000 宽的连续闭区间 `ranges`，`codes` 汇总该模块全部 wire 错误。
+- `codes` 汇总全部 `kind: wire` 错误，值为 `{code, status}`；`code` 必须落在所属模块区间，`status` 必须来自 `status_mapping_rules`，`status + code` 全局唯一。
+- `code_mapping_rules.<module>` 直接包含 `ranges` 与 `codes`，每个模块区间宽 10000；删除错误时旧 code 进入 `reserved`，新错误不复用旧码。
+- 操作响应不再声明 `errors`；`response.<status>` 是变体列表，每项为 `{code, msg, headers?, body?}`。2xx 只有一个 `code=0` 变体；非 2xx 每个业务错误一个变体，`code` 来自 `codes`，`msg` 必须是 `platform.i18n` 引用。
+- `wire_mappings` 汇总全部 `kind: internal` 错误，每个 internal 恰好映射到一个非 2xx wire 错误；不兼容旧的 operation 级 `maps_from`。
+- 响应头进 `response.yaml`，传输层头与分页请求参数进 `request.yaml`；版本与路由合并进 `route.yaml`；安全与中间件合并进 `middleware.yaml`。
+
+## 后果
+
+- `gen-graph` 从 `platform.registry` 与 `platform.errors` 生成 `ranges`、`codes`、`wire_mappings`，人工只维护模块区间边界。
+- `contract-check` 双向校验：status 与 component、code 与区间、wire 与 internal 覆盖、operation `code` 与 `codes`。
+- 旧的 `platform.http.wire` / `errors` / `headers` / `security` / `routing` / `versioning` 类型与文件全部删除，不做兼容层。

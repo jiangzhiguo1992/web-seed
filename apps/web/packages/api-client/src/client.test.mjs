@@ -28,9 +28,9 @@ test('builds path, query and wrapped body from contract operation', async () => 
   assert.deepEqual(JSON.parse(calls[1].init.body), { input: { nickname: 'Alice' } })
 })
 
-test('maps numeric biz code to the contract error symbol', async () => {
+test('maps numeric code to the contract error symbol', async () => {
   const client = createApiClient({
-    fetch: async () => response({ code: 2007, msg: '账号已删除' }, 409),
+    fetch: async () => response({ code: 60007, msg: '账号已删除' }, 409),
   })
 
   await assert.rejects(

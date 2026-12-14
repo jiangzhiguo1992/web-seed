@@ -167,9 +167,9 @@ func (c *Checker) serviceHasAuthInjectedParam(target serviceMeta) bool {
 	return false
 }
 
-// loadHTTPCurrentVersion 读取 platform.http.versioning.api.current。
+// loadHTTPCurrentVersion 读取 platform.http.route.api.current。
 func (c *Checker) loadHTTPCurrentVersion() string {
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/protocol/http/versioning.yaml"))
+	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/protocol/http/route.yaml"))
 	if err != nil {
 		return ""
 	}
@@ -189,10 +189,10 @@ func (c *Checker) checkHTTPRouteVersion(rel string, current string, supported ma
 		}
 	}
 	if current != "" && c.httpRouteVersion != current {
-		c.rulef("http-route-version", "%s: current version %s must equal platform.http.versioning.api.current %s", c.httpRouteRel, c.httpRouteVersion, current)
+		c.rulef("http-route-version", "%s: current version %s must equal platform.http.route.api.current %s", c.httpRouteRel, c.httpRouteVersion, current)
 	}
 	if len(supported) > 0 && !supported[c.httpRouteVersion] {
-		c.rulef("http-route-version", "%s: current version %s is not in platform.http.versioning.api.supported", c.httpRouteRel, c.httpRouteVersion)
+		c.rulef("http-route-version", "%s: current version %s is not in platform.http.route.api.supported", c.httpRouteRel, c.httpRouteVersion)
 	}
 	_ = rel
 }

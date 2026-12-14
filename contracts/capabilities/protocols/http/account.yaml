@@ -36,10 +36,11 @@ paths:
               - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: params.limit }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: cap.services.account.schemas.AccountPage }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: cap.services.account.schemas.AccountPage }
           used_by:
             - feature.flows.account.operations.browse.steps.list
 
@@ -53,21 +54,18 @@ paths:
             body: { kind: json, type: cap.services.account.schemas.CreateAccountInput, to: params.input }
           response:
             201:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-                - { name: Location, required: false, type: _types.basics.string, description: "新账号资源地址" }
-              msg: "已创建"
-              body: { kind: json, type: data.entities.account }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                  - { name: Location, required: false, type: _types.basics.string, description: "新账号资源地址" }
+                code: 0
+                msg: platform.i18n.base.created
+                body: { kind: json, type: data.entities.account }
             409:
-              msg: "状态冲突"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_NUMBER_TAKEN, maps_from: [ ] }
-                - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
+              - { code: 60002, msg: platform.i18n.account.number_taken }
+              - { code: 60006, msg: platform.i18n.account.illegal_transition }
             422:
-              msg: "语义校验失败"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_NICKNAME_INVALID, maps_from: [ ] }
-                - { error: platform.errors.account.ACCOUNT_NUMBER_INVALID, maps_from: [ ] }
+              - { code: 60003, msg: platform.i18n.account.number_invalid }
+              - { code: 60004, msg: platform.i18n.account.nickname_invalid }
           used_by:
             - feature.flows.account.operations.create.steps.create
 
@@ -82,14 +80,13 @@ paths:
               - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: data.entities.account }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: data.entities.account }
             404:
-              msg: "资源不存在"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_NOT_FOUND, maps_from: [ ] }
+              - { code: 60001, msg: platform.i18n.account.not_found }
           used_by:
             - feature.flows.account.operations.view.steps.read
 
@@ -105,22 +102,17 @@ paths:
             body: { kind: json, type: cap.services.account.schemas.UpdateAccountInput, to: params.input }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: data.entities.account }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: data.entities.account }
             404:
-              msg: "资源不存在"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_NOT_FOUND, maps_from: [ ] }
+              - { code: 60001, msg: platform.i18n.account.not_found }
             409:
-              msg: "状态冲突"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
+              - { code: 60007, msg: platform.i18n.account.already_deleted }
             422:
-              msg: "语义校验失败"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_NICKNAME_INVALID, maps_from: [ ] }
+              - { code: 60004, msg: platform.i18n.account.nickname_invalid }
           used_by:
             - feature.flows.account.operations.update.steps.update
 
@@ -134,16 +126,12 @@ paths:
               - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
           response:
             204:
-              msg: "已删除"
+              - { code: 0, msg: platform.i18n.base.no_content }
             404:
-              msg: "资源不存在"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_NOT_FOUND, maps_from: [ ] }
+              - { code: 60001, msg: platform.i18n.account.not_found }
             409:
-              msg: "状态冲突"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
-                - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
+              - { code: 60006, msg: platform.i18n.account.illegal_transition }
+              - { code: 60007, msg: platform.i18n.account.already_deleted }
           used_by:
             - feature.flows.account.operations.delete.steps.delete
 
@@ -158,19 +146,16 @@ paths:
               - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: data.entities.account }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: data.entities.account }
             404:
-              msg: "资源不存在"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_NOT_FOUND, maps_from: [ ] }
+              - { code: 60001, msg: platform.i18n.account.not_found }
             409:
-              msg: "状态冲突"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
-                - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
+              - { code: 60006, msg: platform.i18n.account.illegal_transition }
+              - { code: 60007, msg: platform.i18n.account.already_deleted }
           used_by:
             - feature.flows.account.operations.activate.steps.activate
 
@@ -187,18 +172,15 @@ paths:
             body: { kind: json, type: cap.services.account.schemas.SuspendAccountInput, to: params.input }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: data.entities.account }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: data.entities.account }
             404:
-              msg: "资源不存在"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_NOT_FOUND, maps_from: [ ] }
+              - { code: 60001, msg: platform.i18n.account.not_found }
             409:
-              msg: "状态冲突"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
-                - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
+              - { code: 60006, msg: platform.i18n.account.illegal_transition }
+              - { code: 60007, msg: platform.i18n.account.already_deleted }
           used_by:
             - feature.flows.account.operations.suspend.steps.suspend

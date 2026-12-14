@@ -37,27 +37,20 @@ paths:
             body: { kind: json, type: cap.services.auth.schemas.LoginInput, to: params.input }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "登录成功"
-              body: { kind: json, type: cap.services.auth.schemas.AuthResult }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: cap.services.auth.schemas.AuthResult }
             401:
-              msg: "未认证"
-              errors:
-                - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, maps_from: [ ] }
-                - { error: platform.errors.account.AUTH_TOKEN_INVALID, maps_from: [ ] }
+              - { code: 60008, msg: platform.i18n.account.auth.invalid_credentials }
+              - { code: 60020, msg: platform.i18n.account.auth.token_invalid }
             403:
-              msg: "无权限"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_SUSPENDED, maps_from: [ ] }
+              - { code: 60005, msg: platform.i18n.account.suspended }
             422:
-              msg: "语义校验失败"
-              errors:
-                - { error: platform.errors.account.AUTH_EMAIL_INVALID, maps_from: [ ] }
+              - { code: 60014, msg: platform.i18n.account.auth.email_invalid }
             423:
-              msg: "认证锁定中，可稍后重试"
-              errors:
-                - { error: platform.errors.account.AUTH_LOCKED, maps_from: [ ] }
+              - { code: 60009, msg: platform.i18n.account.auth.locked }
           used_by:
             - feature.flows.auth.operations.login.steps.login
 
@@ -72,17 +65,16 @@ paths:
             body: { kind: json, type: cap.services.verification.schemas.SendVerificationInput, to: params.input }
           response:
             202:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "已受理"
-              body: { kind: json, type: cap.services.verification.schemas.VerificationSent }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.accepted
+                body: { kind: json, type: cap.services.verification.schemas.VerificationSent }
             422:
-              msg: "语义校验失败"
-              errors:
-                - { error: platform.errors.account.AUTH_EMAIL_INVALID, maps_from: [ ] }
-                - { error: platform.errors.account.AUTH_PHONE_INVALID, maps_from: [ ] }
-                - { error: platform.errors.account.AUTH_VERIFICATION_INVALID, maps_from: [ ] }
-                - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
+              - { code: 60013, msg: platform.i18n.account.auth.phone_invalid }
+              - { code: 60014, msg: platform.i18n.account.auth.email_invalid }
+              - { code: 60016, msg: platform.i18n.account.auth.verification_invalid }
+              - { code: 60019, msg: platform.i18n.account.auth.verification_target_invalid }
           used_by:
             - feature.flows.auth.operations.send_code.steps.send
 
@@ -97,26 +89,21 @@ paths:
             body: { kind: json, type: cap.services.verification.schemas.VerifyCodeInput, to: params.input }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "校验成功"
-              body: { kind: json, type: cap.services.verification.schemas.VerificationResult }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: cap.services.verification.schemas.VerificationResult }
             409:
-              msg: "状态冲突"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
+              - { code: 60006, msg: platform.i18n.account.illegal_transition }
             422:
-              msg: "语义校验失败"
-              errors:
-                - { error: platform.errors.account.AUTH_VERIFICATION_EXPIRED, maps_from: [ ] }
-                - { error: platform.errors.account.AUTH_VERIFICATION_INVALID, maps_from: [ ] }
-                - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
-                - { error: platform.errors.account.AUTH_PHONE_INVALID, maps_from: [ ] }
-                - { error: platform.errors.account.AUTH_EMAIL_INVALID, maps_from: [ ] }
+              - { code: 60013, msg: platform.i18n.account.auth.phone_invalid }
+              - { code: 60014, msg: platform.i18n.account.auth.email_invalid }
+              - { code: 60016, msg: platform.i18n.account.auth.verification_invalid }
+              - { code: 60017, msg: platform.i18n.account.auth.verification_expired }
+              - { code: 60019, msg: platform.i18n.account.auth.verification_target_invalid }
             423:
-              msg: "认证锁定中，可稍后重试"
-              errors:
-                - { error: platform.errors.account.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, maps_from: [ ] }
+              - { code: 60018, msg: platform.i18n.account.auth.verification_attempts_exceeded }
           used_by:
             - feature.flows.auth.operations.verify_code.steps.verify
 
@@ -131,15 +118,14 @@ paths:
             body: { kind: json, type: cap.services.token.schemas.RefreshInput, to: params.input }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: cap.services.token.schemas.RefreshResult }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: cap.services.token.schemas.RefreshResult }
             401:
-              msg: "未认证"
-              errors:
-                - { error: platform.errors.account.AUTH_TOKEN_EXPIRED, maps_from: [ ] }
-                - { error: platform.errors.account.AUTH_TOKEN_INVALID, maps_from: [ ] }
+              - { code: 60020, msg: platform.i18n.account.auth.token_invalid }
+              - { code: 60021, msg: platform.i18n.account.auth.token_expired }
           used_by:
             - feature.flows.auth.operations.refresh.steps.refresh
 
@@ -154,11 +140,9 @@ paths:
             body: { kind: json, type: cap.services.token.schemas.RefreshInput, to: params.input }
           response:
             204:
-              msg: "已吊销"
+              - { code: 0, msg: platform.i18n.base.no_content }
             401:
-              msg: "未认证"
-              errors:
-                - { error: platform.errors.account.AUTH_TOKEN_INVALID, maps_from: [ ] }
+              - { code: 60020, msg: platform.i18n.account.auth.token_invalid }
           used_by:
             - feature.flows.auth.operations.logout.steps.logout
 
@@ -173,29 +157,22 @@ paths:
             body: { kind: json, type: cap.services.auth.schemas.BindPasswordInput, to: params.input }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
             401:
-              msg: "未认证"
-              errors:
-                - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, maps_from: [ ] }
+              - { code: 60008, msg: platform.i18n.account.auth.invalid_credentials }
             403:
-              msg: "无权限"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_SUSPENDED, maps_from: [ ] }
+              - { code: 60005, msg: platform.i18n.account.suspended }
             409:
-              msg: "状态冲突"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
-                - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
-                - { error: platform.errors.account.AUTH_USERNAME_TAKEN, maps_from: [ ] }
+              - { code: 60006, msg: platform.i18n.account.illegal_transition }
+              - { code: 60007, msg: platform.i18n.account.already_deleted }
+              - { code: 60010, msg: platform.i18n.account.auth.username_taken }
             422:
-              msg: "语义校验失败"
-              errors:
-                - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
-                - { error: platform.errors.account.AUTH_WEAK_PASSWORD, maps_from: [ ] }
+              - { code: 60015, msg: platform.i18n.account.auth.weak_password }
+              - { code: 60019, msg: platform.i18n.account.auth.verification_target_invalid }
           used_by:
             - feature.flows.auth.operations.bind_password.steps.bind
 
@@ -210,25 +187,20 @@ paths:
             body: { kind: json, type: cap.services.auth.schemas.BindPhoneInput, to: params.input }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
             403:
-              msg: "无权限"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_SUSPENDED, maps_from: [ ] }
+              - { code: 60005, msg: platform.i18n.account.suspended }
             409:
-              msg: "状态冲突"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
-                - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
-                - { error: platform.errors.account.AUTH_PHONE_TAKEN, maps_from: [ ] }
+              - { code: 60006, msg: platform.i18n.account.illegal_transition }
+              - { code: 60007, msg: platform.i18n.account.already_deleted }
+              - { code: 60011, msg: platform.i18n.account.auth.phone_taken }
             422:
-              msg: "语义校验失败"
-              errors:
-                - { error: platform.errors.account.AUTH_PHONE_INVALID, maps_from: [ ] }
-                - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
+              - { code: 60013, msg: platform.i18n.account.auth.phone_invalid }
+              - { code: 60019, msg: platform.i18n.account.auth.verification_target_invalid }
           used_by:
             - feature.flows.auth.operations.bind_phone.steps.bind
 
@@ -243,25 +215,20 @@ paths:
             body: { kind: json, type: cap.services.auth.schemas.BindEmailInput, to: params.input }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
             403:
-              msg: "无权限"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_SUSPENDED, maps_from: [ ] }
+              - { code: 60005, msg: platform.i18n.account.suspended }
             409:
-              msg: "状态冲突"
-              errors:
-                - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, maps_from: [ ] }
-                - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, maps_from: [ ] }
-                - { error: platform.errors.account.AUTH_EMAIL_TAKEN, maps_from: [ ] }
+              - { code: 60006, msg: platform.i18n.account.illegal_transition }
+              - { code: 60007, msg: platform.i18n.account.already_deleted }
+              - { code: 60012, msg: platform.i18n.account.auth.email_taken }
             422:
-              msg: "语义校验失败"
-              errors:
-                - { error: platform.errors.account.AUTH_EMAIL_INVALID, maps_from: [ ] }
-                - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, maps_from: [ ] }
+              - { code: 60014, msg: platform.i18n.account.auth.email_invalid }
+              - { code: 60019, msg: platform.i18n.account.auth.verification_target_invalid }
           used_by:
             - feature.flows.auth.operations.bind_email.steps.bind
 
@@ -274,14 +241,13 @@ paths:
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: data.entities.account }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: data.entities.account }
             401:
-              msg: "未认证"
-              errors:
-                - { error: platform.errors.account.AUTH_TOKEN_EXPIRED, maps_from: [ ] }
-                - { error: platform.errors.account.AUTH_TOKEN_INVALID, maps_from: [ ] }
+              - { code: 60020, msg: platform.i18n.account.auth.token_invalid }
+              - { code: 60021, msg: platform.i18n.account.auth.token_expired }
           used_by:
             - feature.flows.auth.operations.profile.steps.verify

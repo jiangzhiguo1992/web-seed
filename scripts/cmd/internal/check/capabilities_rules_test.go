@@ -153,7 +153,7 @@ func upgradeHTTPFixture(rel, body string) string {
 		}
 	}
 	if start < 0 {
-		return body
+		return upgradeHTTPResponseList(body)
 	}
 	first := ""
 	for _, line := range lines[start+1:] {
@@ -163,7 +163,7 @@ func upgradeHTTPFixture(rel, body string) string {
 		}
 	}
 	if !strings.HasPrefix(strings.TrimSpace(first), "/") {
-		return body
+		return upgradeHTTPResponseList(body)
 	}
 	end := len(lines)
 	for i := start + 1; i < len(lines); i++ {
@@ -220,7 +220,133 @@ func upgradeHTTPFixture(rel, body string) string {
 	merged = append(merged, "paths:", "  admin:", "    v1:")
 	merged = append(merged, out...)
 	merged = append(merged, lines[end:]...)
-	return strings.Join(merged, "\n")
+	return upgradeHTTPResponseList(strings.Join(merged, "\n"))
+}
+
+// upgradeHTTPResponseList 把测试夹具里的 response.<status> 单对象改写成变体列表。
+// 生产契约只接受列表；这里仅服务于旧夹具的可读性与渐进迁移。
+func upgradeHTTPResponseList(body string) string {
+	if !strings.Contains(body, "response:\n") {
+		return body
+	}
+	lines := strings.Split(body, "\n")
+	out := make([]string, 0, len(lines))
+	indentOf := func(s string) int { return len(s) - len(strings.TrimLeft(s, " ")) }
+	for i := 0; i < len(lines); i++ {
+		line := lines[i]
+		if strings.TrimSpace(line) != "response:" {
+			out = append(out, line)
+			continue
+		}
+		respIndent := indentOf(line)
+		out = append(out, line)
+		j := i + 1
+		for j < len(lines) {
+			if strings.TrimSpace(lines[j]) == "" {
+				out = append(out, lines[j])
+				j++
+				continue
+			}
+			if indentOf(lines[j]) <= respIndent {
+				break
+			}
+			statusLine := lines[j]
+			status := strings.Trim(strings.TrimSpace(statusLine), `"':`)
+			statusCode := 0
+			fmt.Sscanf(status, "%d", &statusCode)
+			if idx := strings.Index(statusLine, "{"); idx >= 0 {
+				out = append(out, strings.TrimRight(statusLine[:idx], " "))
+				msgRef := "platform.i18n.base.bad_request"
+				code := 1
+				switch statusCode {
+				case 200:
+					msgRef, code = "platform.i18n.base.ok", 0
+				case 201:
+					msgRef, code = "platform.i18n.base.created", 0
+				case 202:
+					msgRef, code = "platform.i18n.base.accepted", 0
+				case 204:
+					msgRef, code = "platform.i18n.base.no_content", 0
+				}
+				out = append(out, strings.Repeat(" ", respIndent+4)+fmt.Sprintf("- { code: %d, msg: %s }", code, msgRef))
+				j++
+				continue
+			}
+			out = append(out, statusLine)
+			k := j + 1
+			block := []string{}
+			for k < len(lines) {
+				if strings.TrimSpace(lines[k]) == "" {
+					block = append(block, lines[k])
+					k++
+					continue
+				}
+				if indentOf(lines[k]) <= respIndent+2 {
+					break
+				}
+				block = append(block, lines[k])
+				k++
+			}
+			first := ""
+			for _, item := range block {
+				if strings.TrimSpace(item) != "" {
+					first = strings.TrimSpace(item)
+					break
+				}
+			}
+			if strings.HasPrefix(first, "- ") {
+				out = append(out, block...)
+				j = k
+				continue
+			}
+			hasCode := false
+			for _, item := range block {
+				if strings.HasPrefix(strings.TrimSpace(item), "code:") {
+					hasCode = true
+				}
+			}
+			if !hasCode && (first == "" || strings.HasPrefix(first, "msg:")) {
+				code := 1
+				if statusCode >= 200 && statusCode < 300 {
+					code = 0
+				}
+				block = append([]string{strings.Repeat(" ", respIndent+4) + "code: " + fmt.Sprint(code)}, block...)
+			}
+			msgRef := "platform.i18n.base.bad_request"
+			switch statusCode {
+			case 200:
+				msgRef = "platform.i18n.base.ok"
+			case 201:
+				msgRef = "platform.i18n.base.created"
+			case 202:
+				msgRef = "platform.i18n.base.accepted"
+			case 204:
+				msgRef = "platform.i18n.base.no_content"
+			}
+			wrapped := []string{}
+			firstField := true
+			for _, item := range block {
+				if strings.TrimSpace(item) == "" {
+					wrapped = append(wrapped, item)
+					continue
+				}
+				trimmed := strings.TrimSpace(item)
+				if strings.HasPrefix(trimmed, "msg:") {
+					trimmed = "msg: " + msgRef
+				}
+				if firstField {
+					wrapped = append(wrapped, strings.Repeat(" ", respIndent+4)+"- "+trimmed)
+					firstField = false
+				} else {
+					wrapped = append(wrapped, strings.Repeat(" ", indentOf(item)+2)+trimmed)
+				}
+			}
+			out = append(out, wrapped...)
+			j = k
+		}
+		i = j - 1
+	}
+	return strings.Join(out, "\n")
 }
 
 func TestCheckCapabilitiesServiceCycle(t *testing.T) {
@@ -770,7 +896,7 @@ func TestHTTPSharedValidation(t *testing.T) {
 func TestHTTPVersion(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "cap.protocols.http")
-	writeCapFile(t, root, "contracts/platform/protocol/http/versioning.yaml", `api:
+	writeCapFile(t, root, "contracts/platform/protocol/http/route.yaml", `api:
   current: v1
   supported: [ v1 ]
 `)
@@ -800,7 +926,7 @@ shared:
 		"cap.services.x.services.get": {visibility: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[http-version]") || !strings.Contains(got, "is not in platform.http.versioning.api.supported") {
+	if !strings.Contains(got, "[http-version]") || !strings.Contains(got, "is not in platform.http.route.api.supported") {
 		t.Fatalf("want http-version error, got %v", c.errs)
 	}
 }
@@ -837,116 +963,6 @@ paths:
 	}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[http-service-params]") {
 		t.Fatalf("unknown service field not reported: %v", c.errs)
-	}
-}
-
-func TestHTTPErrors(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
-summary: "x"
-schema_version: 1
-stability: "draft"
-do_not: []
-paths:
-  /x:
-    get:
-      id: "getX"
-      contract:
-        id: "cap.protocols.http.x.get"
-        service: "cap.services.x.services.get"
-      request: {}
-      response:
-        "204":
-          msg: "OK"
-        "500":
-          msg: "internal"
-          errors:
-            - { error: platform.errors.base.COMMON_INTERNAL, maps_from: [ ] }
-shared:
-  schemas: {}`)
-	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
-module: common
-errors:
-  - { id: COMMON_INTERNAL, kind: wire, i18n: platform.i18n.base.internal, used_by: [] }
-`)
-	schema := copyMeta(t, root, "cap.protocols.http")
-	c := &Checker{root: root}
-	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.get": {
-			visibility: "public",
-			errors:     map[string]bool{"platform.errors.base.COMMON_INTERNAL": true},
-		},
-	}, map[string]bool{}, map[string]bool{})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[http-errors]") {
-		t.Fatalf("COMMON_* error not reported: %v", c.errs)
-	}
-}
-
-func TestHTTPInternalMappingConflictAcrossModules(t *testing.T) {
-	root := t.TempDir()
-	writeHTTPPolicyLegacy(t, root, `error_responses:
-  always: [500]
-error_codes:
-  success_code: 0
-  code_mapping_rules:
-    "500": { when: "服务端错误", response: Internal }
-  codes:
-    platform.errors.a.A_WIRE: { biz_code: 1001, status: 500 }
-    platform.errors.b.B_WIRE: { biz_code: 1002, status: 500 }
-  code_biz_ranges: {}
-  wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
-  wire_mappings: {}
-body_types:
-  json: application/json
-`)
-	for _, item := range []struct{ file, module, service, wire string }{
-		{file: "a", module: "a", service: "cap.services.a.services.get", wire: "platform.errors.a.A_WIRE"},
-		{file: "b", module: "b", service: "cap.services.b.services.get", wire: "platform.errors.b.B_WIRE"},
-	} {
-		writeCapFile(t, root, "contracts/capabilities/protocols/http/"+item.file+".yaml", `id: "cap.protocols.http.`+item.module+`"
-summary: "x"
-schema_version: 1
-stability: "draft"
-do_not: []
-paths:
-  /x:
-    get:
-      id: "getX"
-      contract:
-        id: "cap.protocols.http.`+item.module+`.get"
-        service: "`+item.service+`"
-      request: {}
-      response:
-        "204":
-          msg: "OK"
-        "500":
-          msg: "internal"
-          errors:
-            - { error: `+item.wire+`, maps_from: [ platform.errors.system.INFRA_SHARED ] }
-shared:
-  schemas: {}`)
-	}
-	schema := copyMeta(t, root, "cap.protocols.http")
-	c := &Checker{
-		root:               root,
-		wireErrSet:         map[string]bool{"platform.errors.a.A_WIRE": true, "platform.errors.b.B_WIRE": true},
-		internalErrFull:    map[string]bool{"platform.errors.system.INFRA_SHARED": true},
-		errorStatus:        map[string]int{"A_WIRE": 500, "B_WIRE": 500},
-		internalWireTarget: map[string]string{},
-	}
-	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.a.services.get": {
-			visibility: "public",
-			errors:     map[string]bool{"platform.errors.a.A_WIRE": true, "platform.errors.system.INFRA_SHARED": true},
-		},
-		"cap.services.b.services.get": {
-			visibility: "public",
-			errors:     map[string]bool{"platform.errors.b.B_WIRE": true, "platform.errors.system.INFRA_SHARED": true},
-		},
-	}, map[string]bool{}, map[string]bool{})
-	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "internal error platform.errors.system.INFRA_SHARED is already mapped to platform.errors.a.A_WIRE") {
-		t.Fatalf("cross-module internal mapping conflict not reported: %v", c.errs)
 	}
 }
 
@@ -1147,45 +1163,15 @@ func TestHTTPHeadersRule(t *testing.T) {
 }
 
 func TestHTTPTransportHeadersRejectedAtSource(t *testing.T) {
-	root := t.TempDir()
-	writeHTTPPolicyLegacy(t, root, `transport_headers: [Connection, Content-Length]
-clients: [admin]
-body_types: { json: application/json, form: application/x-www-form-urlencoded, multipart: multipart/form-data, text: text/plain, binary: application/octet-stream }
-`)
-	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
-summary: "x"
-schema_version: 1
-stability: draft
-do_not: []
-mount: { path: / }
-paths:
-  /x:
-    get:
-      id: get
-      service: cap.services.x.services.get
-      summary: "x"
-      used_by: [feature.pages.x]
-      request:
-        headers:
-          - { name: Connection, required: false, value: keep-alive, description: "transport" }
-      response:
-        "200":
-          msg: "OK"
-          headers:
-            - { name: Content-Length, required: false, type: _types.basics.integer, description: "length" }
-          body:
-            kind: json
-            type: _types.basics.string
-`)
-	schema := copyMeta(t, root, "cap.protocols.http")
-	c := &Checker{root: root, strictHTTP: true}
-	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.get": {visibility: "public"},
-	}, map[string]bool{}, map[string]bool{})
-	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[http-source-headers]") || !strings.Contains(got, "transport-managed") {
-		t.Fatalf("source transport header not reported by http-headers: %v", c.errs)
+	c := &Checker{}
+	policy := openapispec.HTTPPolicy{Headers: openapispec.HeaderPolicy{Transport: []string{"Connection", "Content-Length"}}}
+	c.checkHTTPHeaders("x.yaml", "get", "/x", map[string]any{
+		"parameters": []any{map[string]any{"name": "Connection", "in": "header"}},
+	}, policy, false)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "transport-managed") {
+		t.Fatalf("source transport header not reported: %v", c.errs)
 	}
+	mustContainRule(t, c.errs, "http-source-headers")
 }
 
 func TestHTTPPathParams(t *testing.T) {
@@ -2198,53 +2184,46 @@ func TestHTTPResponseCodes(t *testing.T) {
 	schema := copyMeta(t, root, "cap.protocols.http")
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
 summary: "x"
+owner_client: platform.registry.clients.admin
+owner_module: platform.registry.modules.account
 schema_version: 1
 stability: "draft"
 do_not: []
+mount:
+  sub_modules: [ x ]
+  services: [ cap.services.x.services.get ]
 paths:
-  /x:
-    get:
-      id: get
-      service: "cap.services.x.services.get"
-      request: {}
-      response:
-        "204":
-          msg: "OK"
-        "409":
-          msg: "conflict"
-          errors:
-            - { error: platform.errors.x.X, maps_from: [ ] }
-        "422":
-          msg: "unprocessable"
-          errors:
-            - { error: platform.errors.x.Y, maps_from: [ ] }
-        "500":
-          msg: "internal"
-          errors:
-            - { error: platform.errors.base.COMMON_INTERNAL, maps_from: [ ] }
-      x-typo: true`)
+  admin:
+    v1:
+      x:
+        get:
+          summary: "x"
+          service: "cap.services.x.services.get"
+          request: {}
+          response:
+            "204":
+              code: 0
+              msg: "OK"
+            "409":
+              code: 2001
+              msg: "conflict"
+            "422":
+              code: 2002
+              msg: "unprocessable"
+          used_by: []
+          x-typo: true`)
 	c := &Checker{root: root,
-		errCodeSet:  map[string]bool{"X": true, "Y": true, "Z": true, "COMMON_INTERNAL": true},
-		wireErrSet:  map[string]bool{"platform.errors.x.X": true, "platform.errors.x.Y": true, "platform.errors.x.Z": true, "platform.errors.base.COMMON_INTERNAL": true},
-		errorStatus: map[string]int{"X": 409, "Y": 409, "COMMON_INTERNAL": 500},
+		wireErrSet:       map[string]bool{"platform.errors.x.X": true, "platform.errors.x.Y": true},
+		internalErrFull:  map[string]bool{},
+		httpRouteVersion: "v1",
 	}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.get": {
-			visibility: "public",
-			errors: map[string]bool{
-				"platform.errors.x.X":                  true,
-				"platform.errors.x.Y":                  true,
-				"platform.errors.x.Z":                  true,
-				"platform.errors.base.COMMON_INTERNAL": true,
-			},
-		},
+		"cap.services.x.services.get": {visibility: "public", errors: map[string]bool{}},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"unknown operation extension x-typo",
-		"platform.errors.base.COMMON_INTERNAL is a platform error",
-		"platform.errors.x.Y has status 409 but is listed under response 422",
-		"missing error platform.errors.x.Z",
+		"status 422 + code 2002 is not a platform.http.response.codes entry",
 		"[http-errors]",
 		"[http-operation]",
 	} {
@@ -3190,7 +3169,7 @@ paths:
 
 func TestHTTPPathsValidation(t *testing.T) {
 	root := t.TempDir()
-	versioning := filepath.Join(root, "contracts/platform/protocol/http/versioning.yaml")
+	versioning := filepath.Join(root, "contracts/platform/protocol/http/route.yaml")
 	if err := os.MkdirAll(filepath.Dir(versioning), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -3216,7 +3195,7 @@ func TestHTTPPathsValidation(t *testing.T) {
 	if !strings.Contains(got, "[http-version]") || !strings.Contains(got, "missing current version") {
 		t.Fatalf("missing current version not reported: %v", c.errs)
 	}
-	if !strings.Contains(got, "is not in platform.http.versioning.api.supported") {
+	if !strings.Contains(got, "is not in platform.http.route.api.supported") {
 		t.Fatalf("unsupported version not reported: %v", c.errs)
 	}
 }
@@ -3495,9 +3474,10 @@ func TestHTTPStatusCodes(t *testing.T) {
 		"200": map[string]any{"description": "ok"},
 		"418": map[string]any{"description": "teapot"},
 	}, httpPolicy{
-		SuccessCodes:     []int{200},
-		ClientErrorCodes: []int{400},
-		ServerErrorCodes: []int{500},
+		ErrorCodes: openapispec.ErrorCodePolicy{StatusMappingRules: map[int]openapispec.StatusMappingRule{
+			200: {When: "ok"},
+			400: {When: "bad", Response: "BadRequest"},
+		}},
 	})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "status 418") || !strings.Contains(strings.Join(c.errs, "\n"), "[http-status]") {
 		t.Fatalf("unlisted status not reported: %v", c.errs)
@@ -3576,9 +3556,11 @@ func TestHTTPHeaderKindsResponseAuth(t *testing.T) {
 								},
 							},
 							"response": map[string]any{
-								"200": map[string]any{
-									"headers": []any{
-										map[string]any{"name": "X-Auth", "required": true, "auth": "Bearer"},
+								"200": []any{
+									map[string]any{
+										"headers": []any{
+											map[string]any{"name": "X-Auth", "required": true, "auth": "Bearer"},
+										},
 									},
 								},
 							},

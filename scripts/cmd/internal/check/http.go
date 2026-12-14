@@ -95,7 +95,7 @@ func containsInt(list []int, value int) bool {
 }
 
 // checkProjectApps 校验 project.yaml 的 api app 声明了合法的 client 与 timeout_ms。
-// API 版本由 platform.http.versioning.api.current 统一声明。
+// API 版本由 platform.http.route.api.current 统一声明。
 func (c *Checker) checkProjectApps() {
 	doc, err := loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
 	if err != nil {
@@ -971,7 +971,8 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				if c.strictHTTP {
 					c.checkHTTPConsumer(rel, method, path, contractID, meta.UsedBy, flowConsumers[contractID])
 				}
-				c.checkHTTPErrors(rel, method, path, op, target, responses, policy, fileStability == "deprecated")
+				ownerModule, _ := moduleName(fileModule)
+				c.checkHTTPResponseCodes(rel, method, path, ownerModule, responses, policy)
 				c.checkHTTPOperationSecurity(rel, method, path, op, httpSecuritySchemes, route)
 				c.checkHTTPRouteShape(rel, method, path, op, policy)
 				c.checkHTTPHeaders(rel, method, path, op, policy, fileStability == "deprecated")
@@ -1010,6 +1011,31 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			}
 		}
 		c.checkHTTPRouteCoverage(seenRoutes)
+		c.checkHTTPStatusCoverage(policy)
+	}
+}
+
+// checkHTTPStatusCoverage 校验 status_mapping_rules 的每个状态都被 operation 使用，
+// 或被 error_responses 的基线分组注入。
+func (c *Checker) checkHTTPStatusCoverage(policy httpPolicy) {
+	if len(policy.ErrorCodes.StatusMappingRules) == 0 {
+		return
+	}
+	used := map[int]bool{}
+	for _, op := range c.httpOps {
+		for status := range op.Statuses {
+			used[status] = true
+		}
+	}
+	for _, group := range [][]int{policy.Always, policy.Secured, policy.Body, policy.Deprecated} {
+		for _, status := range group {
+			used[status] = true
+		}
+	}
+	for status := range policy.ErrorCodes.StatusMappingRules {
+		if !used[status] {
+			c.rulef("http-response-statuses", "contracts/platform/protocol/http/response.yaml: status %d is not used by any operation or error_responses", status)
+		}
 	}
 }
 
@@ -1055,10 +1081,12 @@ func rawHTTPOps(doc map[string]any, policy httpPolicy, stability string, authReq
 		for status, rawResponse := range asMapValue(op["response"]) {
 			if n, err := strconv.Atoi(status); err == nil {
 				statuses[n] = true
-				response, _ := asMap(rawResponse)
-				body, _ := asMap(response["body"])
-				if bodyType, _ := body["type"].(string); bodyType != "" {
-					responseTypes[n] = bodyType
+				for _, rawVariant := range asList(rawResponse) {
+					response, _ := asMap(rawVariant)
+					body, _ := asMap(response["body"])
+					if bodyType, _ := body["type"].(string); bodyType != "" {
+						responseTypes[n] = bodyType
+					}
 				}
 			}
 		}
@@ -1114,10 +1142,12 @@ func applyHTTPRequiredDefaults(doc map[string]any) {
 			setRequiredDefault(body)
 			applyRequiredDefaults(body["fields"])
 		}
-		responses, _ := asMap(op["response"])
+		responses := asMapValue(op["response"])
 		for _, rawResp := range responses {
-			resp, _ := asMap(rawResp)
-			applyRequiredDefaults(resp["headers"])
+			for _, rawVariant := range asList(rawResp) {
+				resp, _ := asMap(rawVariant)
+				applyRequiredDefaults(resp["headers"])
+			}
 		}
 	})
 }
@@ -1146,11 +1176,11 @@ func (c *Checker) checkHTTPBodyTypes(schema *Schema, bodyTypes map[string]string
 	sort.Strings(platform)
 	if !sameStringSet(request, platform) {
 		sort.Strings(request)
-		c.rulef("http-body-types", "request.body.kind enum %v must equal platform.http.wire.body_types keys %v", request, platform)
+		c.rulef("http-body-types", "request.body.kind enum %v must equal platform.http.response.body_types keys %v", request, platform)
 	}
 	for _, kind := range response {
 		if _, ok := bodyTypes[kind]; !ok {
-			c.rulef("http-body-types", "response.body.kind %s is not declared in platform.http.wire.body_types", kind)
+			c.rulef("http-body-types", "response.body.kind %s is not declared in platform.http.response.body_types", kind)
 		}
 	}
 	if len(response) == 0 {
@@ -1192,7 +1222,7 @@ func httpBodyKindEnums(schema *Schema) (request, response []string) {
 }
 
 func (c *Checker) checkHTTPStatusCodes(rel, method, path string, responses map[string]any, policy httpPolicy) {
-	if len(policy.SuccessCodes) == 0 && len(policy.ClientErrorCodes) == 0 && len(policy.ServerErrorCodes) == 0 {
+	if len(policy.ErrorCodes.StatusMappingRules) == 0 {
 		return
 	}
 	for status := range responses {
@@ -1200,17 +1230,8 @@ func (c *Checker) checkHTTPStatusCodes(rel, method, path string, responses map[s
 		if err != nil {
 			continue
 		}
-		var allowed []int
-		switch {
-		case code >= 200 && code < 300:
-			allowed = policy.SuccessCodes
-		case code >= 400 && code < 500:
-			allowed = policy.ClientErrorCodes
-		case code >= 500 && code < 600:
-			allowed = policy.ServerErrorCodes
-		}
-		if allowed == nil || !containsInt(allowed, code) {
-			c.rulef("http-status", "%s %s %s: status %d is not declared in platform.http.wire.status_codes", rel, method, path, code)
+		if _, ok := policy.ErrorCodes.StatusMappingRules[code]; !ok {
+			c.rulef("http-status", "%s %s %s: status %d is not declared in platform.http.response.status_mapping_rules", rel, method, path, code)
 		}
 	}
 }
@@ -1271,7 +1292,7 @@ func singleMediaSchema(content map[string]any) (string, map[string]any) {
 	return "", nil
 }
 
-// bodyKindByMediaType 按 platform.http.wire.body_types 反查 body.kind。
+// bodyKindByMediaType 按 platform.http.response.body_types 反查 body.kind。
 func bodyKindByMediaType(bodyTypes map[string]string, mediaType string) string {
 	for kind, value := range bodyTypes {
 		if value == mediaType {
@@ -1429,164 +1450,57 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 }
 
 // errorCodeName 取错误码短名；错误码必须是全限定 platform.errors.<module>.<CODE>。
-func errorCodeName(ref string) string {
-	if _, code, ok := contractid.SplitError(ref); ok {
-		return code
+// checkHTTPResponseCodes 校验 response.<status>.code 与平台码表一致。
+// 成功响应 code 必须为 0；非 2xx 的 code 必须来自 owner_module 的码表，
+// 且 status+code 必须能唯一定位一个 wire 错误。
+func (c *Checker) checkHTTPResponseCodes(rel, method, path, ownerModule string, responses map[string]any, policy httpPolicy) {
+	pairs := map[string]string{}
+	for full, mapping := range policy.ErrorCodes.Codes {
+		pairs[fmt.Sprintf("%d/%d", mapping.Status, mapping.Code)] = full
 	}
-	return ref
-}
-
-// checkHTTPErrors 校验 response.<status>.errors 与 service 错误闭包精确一致。
-// errors[].error 只能是 wire；errors[].maps_from 只能承载 internal，并精确覆盖闭包里的 internal。
-func (c *Checker) checkHTTPErrors(rel, method, path string, op map[string]any, target serviceMeta, responses map[string]any, policy httpPolicy, deprecated bool) {
-	if c.internalWireTarget == nil {
-		c.internalWireTarget = map[string]string{}
-	}
-	if c.platformInternalTarget == nil {
-		c.platformInternalTarget = map[string]string{}
-	}
-	gotWire := map[string]bool{}
-	gotInternal := map[string]string{}
-	mappingTargets := map[string]bool{}
 	for status, rawResp := range responses {
-		resp, _ := asMap(rawResp)
-		code, err := strconv.Atoi(status)
+		statusCode, err := strconv.Atoi(status)
 		if err != nil {
 			continue
 		}
-		codes, has := resp["x-error-codes"]
-		if code >= 200 && code < 300 {
-			if has {
-				c.rulef("http-errors", "%s %s %s: 2xx response %s must not declare errors", rel, method, path, status)
-			}
-			continue
+		resp, _ := asMap(rawResp)
+		if resp["errors"] != nil {
+			c.rulef("http-errors", "%s %s %s: response %s must not declare errors; declare code instead", rel, method, path, status)
 		}
-		if !has {
-			continue
-		}
-		for _, raw := range asList(codes) {
-			item, ok := asMap(raw)
+		if statusCode >= 200 && statusCode < 300 {
+			biz, ok := toInt(resp["x-biz-code"])
 			if !ok {
-				c.rulef("http-errors", "%s %s %s: response %s errors must be {error, maps_from} objects", rel, method, path, status)
+				c.rulef("http-errors", "%s %s %s: response %s requires code", rel, method, path, status)
 				continue
 			}
-			codeID, _ := item["error"].(string)
-			if codeID == "" {
-				c.rulef("http-errors", "%s %s %s: response %s error item requires error", rel, method, path, status)
-				continue
-			}
-			short := errorCodeName(codeID)
-			if !c.wireErrSet[codeID] {
-				if c.errorIsInternalFull(codeID) {
-					c.rulef("error-kind", "%s %s %s: internal error %s must be converted through maps_from", rel, method, path, codeID)
-				} else {
-					c.rulef("http-errors", "%s %s %s: unknown error %s", rel, method, path, codeID)
-				}
-				continue
-			}
-			if gotWire[codeID] {
-				c.rulef("http-errors", "%s %s %s: duplicate error %s", rel, method, path, codeID)
-				continue
-			}
-			gotWire[codeID] = true
-			if want := c.errorStatus[short]; want == 0 {
-				c.rulef("http-errors", "%s %s %s: error %s has no error_codes mapping", rel, method, path, codeID)
-			} else if want != code {
-				c.rulef("http-errors", "%s %s %s: %s has status %d but is listed under response %s", rel, method, path, codeID, want, status)
-			}
-			mapsFrom, hasMapsFrom := item["maps_from"]
-			if !hasMapsFrom {
-				c.rulef("http-errors", "%s %s %s: response %s error %s requires maps_from", rel, method, path, status, codeID)
-				continue
-			}
-			if strings.HasPrefix(short, "COMMON_") && len(asList(mapsFrom)) == 0 {
-				c.rulef("http-errors", "%s %s %s: %s is a platform error; do not list COMMON_*", rel, method, path, codeID)
-				continue
-			}
-			for _, rawInternal := range asList(mapsFrom) {
-				internalID, _ := rawInternal.(string)
-				if internalID == "" {
-					c.rulef("http-errors", "%s %s %s: response %s error %s maps_from must be non-empty platform.errors.* IDs", rel, method, path, status, codeID)
-					continue
-				}
-				if !c.errorIsInternalFull(internalID) {
-					if c.wireErrSet[internalID] {
-						c.rulef("http-errors", "%s %s %s: response %s maps_from %s must be kind=internal", rel, method, path, status, internalID)
-					} else {
-						c.rulef("http-errors", "%s %s %s: response %s maps_from references unknown error %s", rel, method, path, status, internalID)
-					}
-					continue
-				}
-				if !target.errors[internalID] {
-					c.rulef("http-errors", "%s %s %s: maps_from internal error %s is not declared by service %s", rel, method, path, internalID, op["x-service"])
-				}
-				if platformWire, ok := c.platformInternalTarget[internalID]; ok {
-					c.rulef("http-errors", "%s %s %s: internal error %s is already mapped by platform wire_mappings to %s", rel, method, path, internalID, platformWire)
-					continue
-				}
-				if prev, ok := gotInternal[internalID]; ok {
-					c.rulef("http-errors", "%s %s %s: internal error %s is mapped to both %s and %s", rel, method, path, internalID, prev, codeID)
-					continue
-				}
-				gotInternal[internalID] = codeID
-				mappingTargets[codeID] = true
-				if prev, ok := c.internalWireTarget[internalID]; ok && prev != codeID {
-					c.rulef("http-errors", "%s %s %s: internal error %s is already mapped to %s", rel, method, path, internalID, prev)
-				} else if !ok {
-					c.internalWireTarget[internalID] = codeID
-				}
-			}
-			if !target.errors[codeID] && !strings.HasPrefix(short, "COMMON_") && len(asList(mapsFrom)) == 0 {
-				c.rulef("http-errors", "%s %s %s: %s is not declared by service %s", rel, method, path, codeID, op["x-service"])
-			}
-		}
-	}
-	secured := len(asList(op["security"])) > 0
-	for code := range target.errors {
-		if c.errorIsInternalFull(code) {
-			if _, mapped := gotInternal[code]; !mapped {
-				if _, platformMapped := c.platformInternalTarget[code]; !platformMapped {
-					c.rulef("http-errors", "%s %s %s: internal error %s from service %s has no maps_from conversion", rel, method, path, code, op["x-service"])
-				}
+			if biz != policy.ErrorSuccessCode {
+				c.rulef("http-errors", "%s %s %s: 2xx response %s code must be %d, got %d", rel, method, path, status, policy.ErrorSuccessCode, biz)
 			}
 			continue
 		}
-		short := errorCodeName(code)
-		status := c.errorStatus[short]
-		if status == 0 {
-			c.rulef("http-errors", "%s %s %s: service error %s has no error_codes mapping", rel, method, path, code)
+		variants := asList(resp["x-biz-codes"])
+		if len(variants) == 0 {
+			c.rulef("http-errors", "%s %s %s: non-2xx response %s requires at least one code", rel, method, path, status)
 			continue
 		}
-		hasBody := op["requestBody"] != nil
-		covered := containsInt(policy.Always, status) ||
-			(secured && containsInt(policy.Secured, status)) ||
-			(hasBody && containsInt(policy.Body, status)) ||
-			(deprecated && containsInt(policy.Deprecated, status))
-		if !covered {
-			if _, ok := responses[fmt.Sprint(status)]; !ok {
-				c.rulef("http-errors", "%s %s %s: service error %s status %d has no response (baseline or errors)", rel, method, path, code, status)
+		for index, rawVariant := range variants {
+			variant, _ := asMap(rawVariant)
+			biz, ok := toInt(variant["code"])
+			if !ok || biz <= policy.ErrorSuccessCode {
+				c.rulef("http-errors", "%s %s %s: non-2xx response %s variants[%d] code must be greater than %d", rel, method, path, status, index, policy.ErrorSuccessCode)
+				continue
 			}
-		}
-	}
-	want := map[string]bool{}
-	for code := range target.errors {
-		if c.errorIsInternalFull(code) {
-			continue
-		}
-		short := errorCodeName(code)
-		if !strings.HasPrefix(short, "COMMON_") {
-			want[code] = true
-		}
-	}
-	for code := range want {
-		if !gotWire[code] {
-			c.rulef("http-errors", "%s %s %s: missing error %s from responses.<status>.errors", rel, method, path, code)
-		}
-	}
-	for code := range gotWire {
-		short := errorCodeName(code)
-		if !want[code] && !strings.HasPrefix(short, "COMMON_") && !mappingTargets[code] {
-			c.rulef("http-errors", "%s %s %s: unexpected error %s in responses", rel, method, path, code)
+			full, ok := pairs[fmt.Sprintf("%d/%d", statusCode, biz)]
+			if !ok {
+				c.rulef("http-errors", "%s %s %s: status %d + code %d is not a platform.http.response.codes entry", rel, method, path, statusCode, biz)
+				continue
+			}
+			if got := errorModuleOf(full); got != ownerModule {
+				c.rulef("http-errors", "%s %s %s: code %d belongs to module %s, not %s", rel, method, path, biz, got, ownerModule)
+			}
+			if msg, _ := variant["msg"].(string); !strings.HasPrefix(msg, "platform.i18n.") || (c.i18nTexts != nil && !c.i18nTexts[msg]) {
+				c.rulef("http-errors", "%s %s %s: response %s code %d msg %q must be an existing platform.i18n reference", rel, method, path, status, biz, msg)
+			}
 		}
 	}
 }
@@ -1684,7 +1598,7 @@ func (c *Checker) checkHTTPPaths(rel string, doc map[string]any, clients map[str
 				continue
 			}
 			if len(supported) > 0 && !supported[version] {
-				c.rulef("http-version", "%s: version %s is not in platform.http.versioning.api.supported", rel, version)
+				c.rulef("http-version", "%s: version %s is not in platform.http.route.api.supported", rel, version)
 			}
 			businesses, _ := asMap(rawBusinesses)
 			if len(businesses) == 0 {
@@ -1712,9 +1626,9 @@ func (c *Checker) checkHTTPPaths(rel string, doc map[string]any, clients map[str
 	}
 }
 
-// loadHTTPVersionSet 读取 platform.http.versioning 的 current 与 supported。
+// loadHTTPVersionSet 读取 platform.http.route 的 current 与 supported。
 func (c *Checker) loadHTTPVersionSet() (string, map[string]bool) {
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/protocol/http/versioning.yaml"))
+	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/protocol/http/route.yaml"))
 	if err != nil {
 		return "", nil
 	}
@@ -1847,11 +1761,13 @@ func (c *Checker) checkHTTPHeaderKinds(rel string, doc map[string]any) {
 		for i, raw := range asList(request["headers"]) {
 			c.checkHTTPHeaderKind(where+" request.headers", i, raw, true)
 		}
-		responses, _ := asMap(op["response"])
+		responses := asMapValue(op["response"])
 		for status, rawResp := range responses {
-			resp, _ := asMap(rawResp)
-			for i, raw := range asList(resp["headers"]) {
-				c.checkHTTPHeaderKind(fmt.Sprintf("%s response.%s.headers", where, status), i, raw, false)
+			for _, rawVariant := range asList(rawResp) {
+				resp, _ := asMap(rawVariant)
+				for i, raw := range asList(resp["headers"]) {
+					c.checkHTTPHeaderKind(fmt.Sprintf("%s response.%s.headers", where, status), i, raw, false)
+				}
 			}
 		}
 	})
@@ -1885,6 +1801,10 @@ func (c *Checker) checkHTTPHeaderKind(where string, index int, raw any, request 
 func (c *Checker) checkHTTPHeaders(rel, method, path string, op map[string]any, policy openapispec.HTTPPolicy, deprecated bool) {
 	requestHeaders := headerNameSet(policy.Headers.Request)
 	responseHeaders := headerNameSet(policy.Headers.Response)
+	transport := map[string]bool{}
+	for _, name := range policy.Headers.Transport {
+		transport[strings.ToLower(name)] = true
+	}
 	seen := map[string]bool{}
 	for _, raw := range asList(op["parameters"]) {
 		param, _ := asMap(raw)
@@ -1903,6 +1823,10 @@ func (c *Checker) checkHTTPHeaders(rel, method, path string, op map[string]any, 
 			c.rulef("http-headers", "%s %s %s: duplicate header %s", rel, method, path, name)
 		}
 		seen[strings.ToLower(name)] = true
+		if transport[strings.ToLower(name)] {
+			c.rulef("http-source-headers", "%s %s %s: header %s is transport-managed and must not be declared", rel, method, path, name)
+			continue
+		}
 		if strings.EqualFold(name, "Content-Type") || strings.EqualFold(name, "Authorization") {
 			c.rulef("http-headers", "%s %s %s: %s must be represented as body media type or security, not a header parameter", rel, method, path, name)
 			continue
@@ -1912,7 +1836,7 @@ func (c *Checker) checkHTTPHeaders(rel, method, path string, op map[string]any, 
 			continue
 		}
 		if !requestHeaders[strings.ToLower(name)] {
-			c.rulef("http-headers", "%s %s %s: request header %s is not registered in platform.http.headers.request", rel, method, path, name)
+			c.rulef("http-headers", "%s %s %s: request header %s is not registered in platform.http.request.headers", rel, method, path, name)
 		}
 	}
 	responses, _ := asMap(op["responses"])
@@ -1928,7 +1852,7 @@ func (c *Checker) checkHTTPHeaders(rel, method, path string, op map[string]any, 
 				continue
 			}
 			if !responseHeaders[lower] {
-				c.rulef("http-headers", "%s %s %s: response header %s is not registered in platform.http.headers.response", rel, method, path, name)
+				c.rulef("http-headers", "%s %s %s: response header %s is not registered in platform.http.response.headers", rel, method, path, name)
 			}
 			switch lower {
 			case "retry-after":

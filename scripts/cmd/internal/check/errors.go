@@ -275,11 +275,15 @@ func (c *Checker) checkErrorFiles() {
 	c.checkRules(schema)
 	policy, policyErr := openapispec.LoadHTTPPolicy(c.root)
 	if policyErr != nil {
-		c.rulef("http-error-codes", "contracts/platform/protocol/http/errors.yaml: %v", policyErr)
+		c.rulef("http-error-codes", "contracts/platform/protocol/http/response.yaml: %v", policyErr)
 	}
 	catalog, err := i18nusage.Load(c.root)
 	if err != nil {
 		c.rulef("error-i18n-catalog", "contracts/platform/i18n: %v", err)
+	}
+	c.i18nTexts = map[string]bool{}
+	for key := range catalog.Texts {
+		c.i18nTexts[key] = true
 	}
 
 	c.errCodeSet = map[string]bool{}
@@ -298,8 +302,6 @@ func (c *Checker) checkErrorFiles() {
 	}
 	seenCode := map[string]string{}
 	fileSet := map[string]bool{}
-	wireErrors := map[string]string{}
-	internalErrors := map[string]string{}
 	for _, file := range files {
 		rel := relPath(c.root, file)
 		stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
@@ -352,162 +354,26 @@ func (c *Checker) checkErrorFiles() {
 			case "wire":
 				c.errCodeSet[code] = true
 				c.wireErrSet[fullID] = true
-				wireErrors[fullID] = module
 				c.errorUsedBy[fullID] = usedByRefs(m["used_by"])
 				c.checkErrorI18n(rel, i, m, module)
 				c.checkErrorI18nCatalog(rel, i, m, catalog.Texts, catalog.Locales)
 				if mapping, ok := policy.ErrorCodes.Codes[fullID]; ok {
 					c.errorStatus[code] = mapping.Status
-					c.errorBizCode[code] = mapping.BizCode
+					c.errorBizCode[code] = mapping.Code
 				}
 			case "internal":
 				c.internalErrSet[code] = true
 				c.internalErrFull[fullID] = true
-				internalErrors[fullID] = module
 				c.errorUsedBy[fullID] = usedByRefs(m["used_by"])
 			}
 		}
 	}
 	c.checkErrorFileRegistry(modules, fileSet)
-	c.checkErrorCodeMapping(policy, wireErrors, internalErrors)
 	c.checkErrorLocales(catalog.Texts)
-	if policy.HasErrorCodes && policy.ErrorSuccessCode != 0 {
-		c.rulef("schema.limit", "platform.http.wire: envelope.success_code must be 0")
-	}
-	if fallback := policy.ErrorCodes.WireMappingFallback; fallback != "" {
-		c.checkWireMappingFallback(policy, fallback)
-	}
-	c.checkWireMappings(policy)
 }
 
-// checkWireMappings 校验平台级 internal → wire 转换表。
-// kind 约束在这里硬校验：key 必须是 wire，值必须是 internal，且每个 internal 全局只能映射一次。
-func (c *Checker) checkWireMappings(policy openapispec.HTTPPolicy) {
-	if c.internalWireTarget == nil {
-		c.internalWireTarget = map[string]string{}
-	}
-	if c.platformInternalTarget == nil {
-		c.platformInternalTarget = map[string]string{}
-	}
-	for wire, internal := range policy.ErrorCodes.WireMappings {
-		if wire == "" || !c.wireErrSet[wire] {
-			c.rulef("error-code-mapping", "wire_mappings.%s must be a wire error", wire)
-			continue
-		}
-		module, short, ok := contractid.SplitError(wire)
-		if !ok || module != "base" || !strings.HasPrefix(short, "COMMON_") {
-			c.rulef("error-code-mapping", "wire_mappings.%s must be a base-module COMMON_* baseline error", wire)
-			continue
-		}
-		status := c.errorStatus[short]
-		if status == 0 {
-			c.rulef("error-code-mapping", "wire_mappings.%s must have an error_codes entry", wire)
-		} else if !containsInt(policy.Always, status) {
-			c.rulef("error-code-mapping", "wire_mappings.%s status %d must be an error_responses.always baseline", wire, status)
-		}
-		for _, target := range internal {
-			if !c.internalErrFull[target] {
-				c.rulef("error-code-mapping", "wire_mappings.%s: %s must be an internal error", wire, target)
-				continue
-			}
-			if prev, ok := c.internalWireTarget[target]; ok {
-				c.rulef("error-code-mapping", "%s is mapped to both %s and %s", target, prev, wire)
-				continue
-			}
-			c.internalWireTarget[target] = wire
-			c.platformInternalTarget[target] = wire
-		}
-	}
-}
-
-// checkErrorCodeMapping 校验 wire errors 与 protocol 的 code 映射一一对应。
-func (c *Checker) checkErrorCodeMapping(policy openapispec.HTTPPolicy, wireErrors, internalErrors map[string]string) {
-	if !policy.HasErrorCodes {
-		return
-	}
-	wireModules := map[string]bool{}
-	for full, module := range wireErrors {
-		mapping, ok := policy.ErrorCodes.Codes[full]
-		if !ok {
-			if c.hasProtocolUse(full) {
-				c.rulef("error-code-mapping", "%s: backend wire error has no error_codes.codes entry", full)
-			}
-			continue
-		}
-		bounds, ok := policy.ErrorCodes.CodeBizRanges[module]
-		if !ok {
-			c.rulef("error-code-mapping", "%s: code_biz_ranges.%s is missing", full, module)
-			continue
-		}
-		if mapping.BizCode < bounds.Min || mapping.BizCode > bounds.Max {
-			c.rulef("error-code-mapping", "%s: biz_code %d is not in code_biz_ranges.%s [%d,%d]", full, mapping.BizCode, module, bounds.Min, bounds.Max)
-		}
-		wireModules[module] = true
-	}
-	for full := range policy.ErrorCodes.Codes {
-		if _, ok := wireErrors[full]; !ok {
-			c.rulef("error-code-mapping", "%s: error_codes.codes must reference a wire error", full)
-		}
-	}
-	for full := range internalErrors {
-		if _, ok := policy.ErrorCodes.Codes[full]; ok {
-			c.rulef("error-code-mapping", "%s: internal error must not have an error_codes.codes entry", full)
-		}
-	}
-	for module := range policy.ErrorCodes.CodeBizRanges {
-		if !wireModules[module] {
-			c.rulef("schema.ref", "platform.http.errors: code_biz_ranges.%s has no wire errors", module)
-		}
-	}
-}
-
-// hasProtocolUse 判断错误是否被协议契约引用。
-func (c *Checker) hasProtocolUse(full string) bool {
-	for _, ref := range c.errorUsedBy[full] {
-		if strings.HasPrefix(ref.ID, "cap.protocols.") {
-			return true
-		}
-	}
-	return false
-}
-
-// checkWireMappingFallback 校验平台兜底仍指向 common 模块的 COMMON_* wire 错误，且状态是 always 基线。
-func (c *Checker) checkWireMappingFallback(policy openapispec.HTTPPolicy, target string) {
-	module, short, ok := contractid.SplitError(target)
-	if !ok || module != "base" || !strings.HasPrefix(short, "COMMON_") || !c.wireErrSet[target] || c.errorStatus[short] == 0 {
-		c.rulef("error-code-mapping", "wire_mapping_fallback %s must be a base-module COMMON_* wire error with a code mapping", target)
-		return
-	}
-	if status := c.errorStatus[short]; !containsInt(policy.Always, status) {
-		c.rulef("error-code-mapping", "wire_mapping_fallback %s status %d must be an error_responses.always baseline", target, status)
-	}
-}
-
-// checkErrorUsedBy 校验 errors[].used_by 等于 contracts 下引用该错误的契约文件集合与次数，并检查可达性。
-// 在 HTTP bindings 加载后调用。
-func (c *Checker) pageErrorUsedBy() map[string]map[string]int {
-	out := map[string]map[string]int{}
-	for _, page := range c.pages {
-		if page == nil || page.ID == "" {
-			continue
-		}
-		for _, action := range page.Actions {
-			for _, step := range action.Steps {
-				for _, entry := range step.Errors {
-					if entry.Code == "" {
-						continue
-					}
-					if out[entry.Code] == nil {
-						out[entry.Code] = map[string]int{}
-					}
-					out[entry.Code][page.ID]++
-				}
-			}
-		}
-	}
-	return out
-}
-
+// checkErrorUsedBy 校验 errors[].used_by 等于 contracts 下引用该错误的契约文件集合与次数。
+// platform.http.response 的 codes / wire_mappings 会直接引用全部错误，因此这里只做直接扫描。
 func (c *Checker) checkErrorUsedBy() {
 	var usage map[string][]i18nusage.Ref
 	if c.root != "" {
@@ -521,56 +387,13 @@ func (c *Checker) checkErrorUsedBy() {
 			usage = nil
 		}
 	}
-	expected := map[string]map[string]int{}
-	pageExpected := c.pageErrorUsedBy()
-	files := map[string]bool{}
-	for file := range c.httpFiles {
-		files[file] = true
-	}
-	for _, info := range c.httpOps {
-		if info.FileID != "" {
-			files[info.FileID] = true
-		}
-		for _, codes := range info.StatusErrors {
-			for full := range codes {
-				if expected[full] == nil {
-					expected[full] = map[string]int{}
-				}
-				expected[full][info.FileID]++
-			}
-		}
-	}
 	for full, got := range c.errorUsedBy {
-		_, code, ok := contractid.SplitError(full)
-		var want []i18nusage.Ref
-		switch {
-		case usage != nil:
-			want = usage[full]
-		case c.internalErrFull[full]:
-			want = got // 局部夹具没有 contracts 源文件，无法重新统计
-		case ok && strings.HasPrefix(code, "COMMON_"):
-			want = refsFromSet(files)
-		case ok && c.errorStatus[code] != 0:
-			want = refsFromCounts(expected[full])
-		default:
-			want = refsFromCounts(pageExpected[full])
+		if usage == nil {
+			continue // 局部夹具没有 contracts 源文件，无法重新统计
 		}
+		want := usage[full]
 		if !sameUseRefs(got, want) {
 			c.rulef("error-used-by", "%s: used_by %v must equal contract files %v", full, got, want)
-		}
-	}
-	for full := range expected {
-		if _, ok := c.errorUsedBy[full]; !ok {
-			c.rulef("error-used-by", "%s: used_by is missing but a protocol file references it", full)
-		}
-	}
-	for full := range c.errorUsedBy {
-		_, code, ok := contractid.SplitError(full)
-		if !ok || strings.HasPrefix(code, "COMMON_") || c.errorStatus[code] == 0 {
-			continue
-		}
-		if len(expected[full]) == 0 {
-			c.rulef("error-reachable", "%s: no HTTP operation returns this non-COMMON error", full)
 		}
 	}
 }

@@ -1,3 +1,5 @@
+> **已被 [ADR 0029](0029-http-platform-contract-consolidation.md) 取代**：HTTP 平台契约已合并为 `request` / `response` / `route` / `middleware`，本文中的旧文件路径与类型名仅作历史记录。
+
 # 0024 错误分类与错误契约
 
 - 状态：Accepted

@@ -79,5 +79,5 @@ fields:
 
 rules:
   - { id: http-route, text: "paths 的 client/version/业务路径/method 集合必须与全部 cap.protocols.http 的 paths 双向精确一致；client key 必须是已登记 client；version key 必须匹配 v<数字>；业务路径 key 不带前导 /；每个 method 只能是 get/post/put/patch/delete；同一 client/version/业务路径内 method 唯一；路由条目不得指向不存在的 operation", implemented_by: [ http-route ] }
-  - { id: http-route-version, text: "每个 client 必须包含 platform.http.versioning.api.current；所有 version key 必须属于 api.supported；每个 supported version 至少被一个 client 使用", implemented_by: [ http-route-version ] }
+  - { id: http-route-version, text: "每个 client 必须包含 platform.http.route.api.current；所有 version key 必须属于 api.supported；每个 supported version 至少被一个 client 使用", implemented_by: [ http-route-version ] }
   - { id: http-route-access, text: "permissions 必须引用已登记的 platform.security.permissions；permissions 非空时 auth 必须是 Bearer；service 的认证注入参数（platform.http.middleware.auth.injected_params）只在 auth=Bearer 时允许", implemented_by: [ http-route-access ] }

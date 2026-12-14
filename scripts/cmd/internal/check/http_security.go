@@ -1,4 +1,4 @@
-// http_security.go 校验 platform.http.security：HTTPS、CORS、安全头、CSRF 与 XSS。
+// http_security.go 校验 platform.http.middleware：HTTPS、CORS、安全头、CSRF 与 XSS。
 package check
 
 import (
@@ -44,12 +44,12 @@ func (c *Checker) checkHTTPSecurity(rel string, doc map[string]any) {
 	responseHeaders := headerNameSet(policy.Headers.Response)
 	for _, name := range policy.Security.CORSAllowedHeaders {
 		if !requestHeaders[strings.ToLower(name)] {
-			c.rulef("cors-policy", "%s: allowed_headers %s is not registered in headers.request", rel, name)
+			c.rulef("cors-policy", "%s: allowed_headers %s is not registered in platform.http.request.headers", rel, name)
 		}
 	}
 	for _, name := range policy.Security.CORSExposedHeaders {
 		if !responseHeaders[strings.ToLower(name)] {
-			c.rulef("cors-policy", "%s: exposed_headers %s is not registered in headers.response", rel, name)
+			c.rulef("cors-policy", "%s: exposed_headers %s is not registered in platform.http.response.headers", rel, name)
 		}
 	}
 	for _, method := range policy.Security.CORSAllowedMethods {
@@ -58,7 +58,7 @@ func (c *Checker) checkHTTPSecurity(rel string, doc map[string]any) {
 			continue
 		}
 		if _, ok := policy.Routing.Methods[lower]; !ok {
-			c.rulef("cors-policy", "%s: allowed_methods %s is not declared in routing.methods", rel, method)
+			c.rulef("cors-policy", "%s: allowed_methods %s is not declared in platform.http.route.methods", rel, method)
 		}
 	}
 	if policy.Security.AllowCredentials && policy.Security.CSRFMode == "not_applicable" {
@@ -147,7 +147,7 @@ func (c *Checker) checkHTTPSecurity(rel string, doc map[string]any) {
 		}
 		for _, name := range []string{"Cookie", "Set-Cookie"} {
 			if !forbidden[strings.ToLower(name)] {
-				c.rulef("csrf-policy", "%s: not_applicable requires headers.forbidden to contain %s", rel, name)
+				c.rulef("csrf-policy", "%s: not_applicable requires platform.http.request.forbidden to contain %s", rel, name)
 			}
 		}
 		if policy.Security.CSRFHeader != "" || policy.Security.CSRFCookie != "" || len(policy.Security.CSRFSafeMethods) > 0 {
@@ -163,7 +163,7 @@ func (c *Checker) checkHTTPSecurity(rel string, doc map[string]any) {
 			}
 		}
 		if !requestHeaders[strings.ToLower("Cookie")] || !responseHeaders[strings.ToLower("Set-Cookie")] {
-			c.rulef("csrf-policy", "%s: double_submit requires Cookie in headers.request and Set-Cookie in headers.response", rel)
+			c.rulef("csrf-policy", "%s: double_submit requires Cookie in platform.http.request.headers and Set-Cookie in platform.http.response.headers", rel)
 		}
 	default:
 		c.rulef("csrf-policy", "%s: unknown csrf.mode %q", rel, policy.Security.CSRFMode)
@@ -175,7 +175,7 @@ func (c *Checker) checkHTTPSecurity(rel string, doc map[string]any) {
 	}
 	for _, media := range policy.Security.XSSResponseTypes {
 		if !bodyTypes[media] {
-			c.rulef("xss-policy", "%s: response_media_types %s is not a wire.body_types value", rel, media)
+			c.rulef("xss-policy", "%s: response_media_types %s is not a platform.http.response.body_types value", rel, media)
 		}
 		if strings.EqualFold(media, "text/html") {
 			c.rulef("xss-policy", "%s: text/html is forbidden", rel)

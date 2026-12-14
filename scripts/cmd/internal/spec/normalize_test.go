@@ -69,6 +69,53 @@ func testResolve(name string) (map[string]any, error) {
 	return nil, fmt.Errorf("unknown type %s", name)
 }
 
+func normalizeTestDocument(doc map[string]any, resolve TypeResolver, strict bool, options ...HTTPNormalizeOptions) error {
+	expandTestResponseMaps(doc)
+	return NormalizeHTTPDocument(doc, resolve, strict, options...)
+}
+
+func expandTestResponseMaps(doc map[string]any) {
+	paths, _ := doc["paths"].(map[string]any)
+	for _, rawVersions := range paths {
+		versions, _ := rawVersions.(map[string]any)
+		for _, rawBusinesses := range versions {
+			businesses, _ := rawBusinesses.(map[string]any)
+			for _, rawMethods := range businesses {
+				methods, _ := rawMethods.(map[string]any)
+				for _, rawOp := range methods {
+					op, _ := rawOp.(map[string]any)
+					if op == nil {
+						continue
+					}
+					response, _ := op["response"].(map[string]any)
+					for status, rawResp := range response {
+						if _, ok := rawResp.([]any); ok {
+							continue
+						}
+						resp, _ := rawResp.(map[string]any)
+						if resp == nil {
+							continue
+						}
+						code := 0
+						fmt.Sscanf(status, "%d", &code)
+						if _, ok := resp["code"]; !ok {
+							if code >= 200 && code < 300 {
+								resp["code"] = 0
+							} else {
+								resp["code"] = 1
+							}
+						}
+						if msg, _ := resp["msg"].(string); !strings.HasPrefix(msg, "platform.i18n.") {
+							resp["msg"] = "platform.i18n.base.ok"
+						}
+						response[status] = []any{resp}
+					}
+				}
+			}
+		}
+	}
+}
+
 func TestNormalizeHTTPDocumentGrouped(t *testing.T) {
 	doc := httpDoc(map[string]any{
 		"request": map[string]any{
@@ -97,7 +144,7 @@ func TestNormalizeHTTPDocumentGrouped(t *testing.T) {
 			},
 		},
 	})
-	if err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
+	if err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
 		t.Fatal(err)
 	}
 	op := asMap(asMap(asMap(doc["paths"])["/x"])["post"])
@@ -148,7 +195,7 @@ func TestNormalizeHTTPDocumentHeaders(t *testing.T) {
 		},
 		"response": map[string]any{"204": map[string]any{"msg": "ok"}},
 	})
-	if err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
+	if err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
 		t.Fatal(err)
 	}
 	op := asMap(asMap(asMap(doc["paths"])["/x"])["post"])
@@ -174,7 +221,7 @@ func TestNormalizeHTTPDocumentResponseHeaders(t *testing.T) {
 			},
 		},
 	})
-	if err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
+	if err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
 		t.Fatal(err)
 	}
 	op := asMap(asMap(asMap(doc["paths"])["/x"])["post"])
@@ -204,7 +251,7 @@ func TestNormalizeHTTPDocumentHeaderRequiredDefaultsTrue(t *testing.T) {
 		},
 		"response": map[string]any{"204": map[string]any{"msg": "ok"}},
 	})
-	if err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
+	if err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
 		t.Fatal(err)
 	}
 	op := asMap(asMap(asMap(doc["paths"])["/x"])["post"])
@@ -223,7 +270,7 @@ func TestNormalizeHTTPDocumentQueryRequiredDefaultsTrue(t *testing.T) {
 		},
 		"response": map[string]any{"204": map[string]any{"msg": "ok"}},
 	})
-	if err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
+	if err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
 		t.Fatal(err)
 	}
 	op := asMap(asMap(asMap(doc["paths"])["/x"])["post"])
@@ -250,7 +297,7 @@ func TestNormalizeHTTPDocumentAllowsOptionalContentType(t *testing.T) {
 			"response": map[string]any{"204": map[string]any{"msg": "ok"}},
 		}}),
 	}
-	if err := NormalizeHTTPDocument(doc, testResolve, true, testNormalizeOptions()); err != nil {
+	if err := normalizeTestDocument(doc, testResolve, true, testNormalizeOptions()); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -272,7 +319,7 @@ func TestNormalizeHTTPDocumentRejectsLegacySchemaField(t *testing.T) {
 			"response": map[string]any{"204": map[string]any{"msg": "ok"}},
 		}}),
 	}
-	err := NormalizeHTTPDocument(doc, testResolve, true, testNormalizeOptions())
+	err := normalizeTestDocument(doc, testResolve, true, testNormalizeOptions())
 	if err == nil || !strings.Contains(err.Error(), "request.body.type") {
 		t.Fatalf("legacy request.body.schema must be rejected: %v", err)
 	}
@@ -293,7 +340,7 @@ func TestNormalizeHTTPDocumentFormBody(t *testing.T) {
 		},
 		"response": map[string]any{"204": map[string]any{"msg": "ok"}},
 	})
-	if err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
+	if err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
 		t.Fatal(err)
 	}
 	op := asMap(asMap(asMap(doc["paths"])["/x"])["post"])
@@ -341,7 +388,7 @@ func TestNormalizeHTTPDocumentRejectsTransportHeaders(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			doc := httpDoc(tc.op)
-			err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions("Connection", "Content-Length", "Expect"))
+			err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions("Connection", "Content-Length", "Expect"))
 			if err == nil || !strings.Contains(err.Error(), "transport-managed") {
 				t.Fatalf("transport header not rejected: %v", err)
 			}
@@ -358,7 +405,7 @@ func TestNormalizeHTTPDocumentAllowsUpgradeInsecureRequests(t *testing.T) {
 		},
 		"response": map[string]any{"204": map[string]any{"msg": "ok"}},
 	})
-	if err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions("Connection", "Content-Length", "Expect")); err != nil {
+	if err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions("Connection", "Content-Length", "Expect")); err != nil {
 		t.Fatal(err)
 	}
 	op := asMap(asMap(asMap(doc["paths"])["/x"])["post"])
@@ -384,7 +431,7 @@ func TestNormalizeHTTPDocumentMultipartBody(t *testing.T) {
 		},
 		"response": map[string]any{"204": map[string]any{"msg": "ok"}},
 	})
-	if err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
+	if err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
 		t.Fatal(err)
 	}
 	op := asMap(asMap(asMap(doc["paths"])["/x"])["post"])
@@ -404,7 +451,7 @@ func TestNormalizeHTTPDocumentSecurity(t *testing.T) {
 	})
 	opts := testNormalizeOptions()
 	opts.AuthRequired = map[string]bool{"/x\x00post": true}
-	if err := NormalizeHTTPDocument(doc, testResolve, false, opts); err != nil {
+	if err := normalizeTestDocument(doc, testResolve, false, opts); err != nil {
 		t.Fatal(err)
 	}
 	op := asMap(asMap(asMap(doc["paths"])["/x"])["post"])
@@ -422,13 +469,11 @@ func TestNormalizeHTTPDocumentErrorCodes(t *testing.T) {
 	doc := httpDoc(map[string]any{
 		"request": map[string]any{},
 		"response": map[string]any{
-			"204": map[string]any{"msg": "ok"},
-			"409": map[string]any{"msg": "conflict", "errors": []any{
-				map[string]any{"error": "platform.errors.ACCOUNT_NUMBER_TAKEN", "maps_from": []any{"platform.errors.account.ACCOUNT_NOTIFIER_UNAVAILABLE"}},
-			}},
+			"204": map[string]any{"msg": "ok", "code": 0},
+			"409": map[string]any{"msg": "conflict", "code": 2002},
 		},
 	})
-	if err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
+	if err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
 		t.Fatal(err)
 	}
 	responses := asMap(asMap(asMap(doc["paths"])["/x"])["post"])["responses"]
@@ -436,42 +481,38 @@ func TestNormalizeHTTPDocumentErrorCodes(t *testing.T) {
 	if resp["$ref"] != "#/components/responses/Conflict" {
 		t.Fatalf("409 must map to Conflict: %v", resp)
 	}
-	codes := asList(resp["x-error-codes"])
-	if len(codes) != 1 {
-		t.Fatalf("x-error-codes not preserved: %v", resp)
+	variants := asList(resp["x-biz-codes"])
+	if len(variants) != 1 {
+		t.Fatalf("x-biz-codes not preserved: %v", resp)
 	}
-	item := asMap(codes[0])
-	if item["error"] != "platform.errors.ACCOUNT_NUMBER_TAKEN" || len(asList(item["maps_from"])) != 1 {
-		t.Fatalf("x-error-codes object not preserved: %v", resp)
-	}
-	if resp["x-response-msg"] != "conflict" {
-		t.Fatalf("x-response-msg not preserved: %v", resp)
+	if got, _ := toInt(asMap(variants[0])["code"]); got != 2002 {
+		t.Fatalf("x-biz-codes code not preserved: %v", resp)
 	}
 }
 
-func TestNormalizeHTTPDocumentRejectsStringErrors(t *testing.T) {
+func TestNormalizeHTTPDocumentRejectsErrors(t *testing.T) {
 	doc := httpDoc(map[string]any{
 		"request": map[string]any{},
 		"response": map[string]any{
-			"409": map[string]any{"msg": "conflict", "errors": []any{"platform.errors.ACCOUNT_NUMBER_TAKEN"}},
+			"409": map[string]any{"msg": "conflict", "code": 2002, "errors": []any{map[string]any{"error": "platform.errors.account.ACCOUNT_NUMBER_TAKEN"}}},
 		},
 	})
-	err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions())
-	if err == nil || !strings.Contains(err.Error(), "{error, maps_from}") {
-		t.Fatalf("string errors not rejected: %v", err)
+	err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions())
+	if err == nil || !strings.Contains(err.Error(), "only allows code and msg") {
+		t.Fatalf("errors not rejected: %v", err)
 	}
 }
 
-func TestNormalizeHTTPDocumentRejectsMissingMapsFrom(t *testing.T) {
+func TestNormalizeHTTPDocumentRejects2xxNonZeroCode(t *testing.T) {
 	doc := httpDoc(map[string]any{
 		"request": map[string]any{},
 		"response": map[string]any{
-			"409": map[string]any{"msg": "conflict", "errors": []any{map[string]any{"error": "platform.errors.ACCOUNT_NUMBER_TAKEN"}}},
+			"200": []any{map[string]any{"msg": "platform.i18n.base.ok", "code": 2002}},
 		},
 	})
-	err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions())
-	if err == nil || !strings.Contains(err.Error(), "requires maps_from") {
-		t.Fatalf("missing maps_from not rejected: %v", err)
+	err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions())
+	if err == nil || !strings.Contains(err.Error(), "code must be 0") {
+		t.Fatalf("2xx non-zero code not rejected: %v", err)
 	}
 }
 
@@ -479,11 +520,11 @@ func TestNormalizeHTTPDocumentResponseMsgRequired(t *testing.T) {
 	doc := httpDoc(map[string]any{
 		"request": map[string]any{},
 		"response": map[string]any{
-			"204": map[string]any{},
+			"204": []any{map[string]any{}},
 		},
 	})
-	err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions())
-	if err == nil || !strings.Contains(err.Error(), "msg required") {
+	err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions())
+	if err == nil || !strings.Contains(err.Error(), "msg must be a platform.i18n reference") {
 		t.Fatalf("missing msg not rejected: %v", err)
 	}
 }
@@ -492,15 +533,15 @@ func TestNormalizeHTTPDocumentResponseMsgBecomesDescription(t *testing.T) {
 	doc := httpDoc(map[string]any{
 		"request": map[string]any{},
 		"response": map[string]any{
-			"200": map[string]any{"msg": "成功"},
+			"200": []any{map[string]any{"msg": "platform.i18n.base.ok", "code": 0}},
 		},
 	})
-	if err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
+	if err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
 		t.Fatal(err)
 	}
 	resp := asMap(asMap(asMap(asMap(doc["paths"])["/x"])["post"])["responses"])["200"]
 	respMap, _ := resp.(map[string]any)
-	if respMap["description"] != "成功" {
+	if respMap["description"] != "platform.i18n.base.ok" {
 		t.Fatalf("msg must become OpenAPI description: %v", resp)
 	}
 }
@@ -511,20 +552,20 @@ func TestNormalizeHTTPDocumentRejectsFlatErrors(t *testing.T) {
 		"response": map[string]any{"204": map[string]any{"msg": "ok"}},
 		"errors":   []any{"platform.errors.ACCOUNT_NOT_FOUND"},
 	})
-	err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions())
+	err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions())
 	if err == nil || !strings.Contains(err.Error(), "response.<status>.errors") {
 		t.Fatalf("flat errors not rejected: %v", err)
 	}
 }
 
-func TestNormalizeHTTPDocumentRejectsEmptyCodes(t *testing.T) {
+func TestNormalizeHTTPDocumentRejectsMissingNon2xxCode(t *testing.T) {
 	doc := httpDoc(map[string]any{
 		"request":  map[string]any{},
-		"response": map[string]any{"409": map[string]any{"msg": "conflict", "errors": []any{}}},
+		"response": map[string]any{"409": []any{map[string]any{"msg": "platform.i18n.account.illegal_transition"}}},
 	})
-	err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions())
-	if err == nil || !strings.Contains(err.Error(), "requires non-empty errors") {
-		t.Fatalf("empty errors not rejected: %v", err)
+	err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions())
+	if err == nil || !strings.Contains(err.Error(), "code must be greater than 0") {
+		t.Fatalf("missing non-2xx code not rejected: %v", err)
 	}
 }
 
@@ -548,7 +589,7 @@ func TestCollectHTTPOperationMeta(t *testing.T) {
 
 func TestNormalizeHTTPDocumentRejectsComponents(t *testing.T) {
 	doc := map[string]any{"components": map[string]any{}}
-	err := NormalizeHTTPDocument(doc, nil, true, testNormalizeOptions())
+	err := normalizeTestDocument(doc, nil, true, testNormalizeOptions())
 	if err == nil || !strings.Contains(err.Error(), "components") {
 		t.Fatalf("components not rejected: %v", err)
 	}
@@ -582,7 +623,7 @@ func TestNormalizeHTTPRequiredDefaults(t *testing.T) {
 			},
 		},
 	})
-	if err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
+	if err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
 		t.Fatal(err)
 	}
 	op := asMap(asMap(asMap(doc["paths"])["/x"])["post"])

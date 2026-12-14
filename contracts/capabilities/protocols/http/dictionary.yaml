@@ -39,10 +39,11 @@ paths:
               - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: params.limit }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage }
           used_by:
             - feature.flows.dictionary.operations.list.steps.list
 
@@ -56,20 +57,17 @@ paths:
             body: { kind: json, type: cap.services.dictionary.schemas.CreateDictionaryInput, to: params.input }
           response:
             201:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-                - { name: Location, required: false, type: _types.basics.string, description: "新字典资源地址" }
-              msg: "已创建"
-              body: { kind: json, type: data.entities.dictionary }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                  - { name: Location, required: false, type: _types.basics.string, description: "新字典资源地址" }
+                code: 0
+                msg: platform.i18n.base.created
+                body: { kind: json, type: data.entities.dictionary }
             409:
-              msg: "状态冲突"
-              errors:
-                - { error: platform.errors.common.DICTIONARY_CODE_TAKEN, maps_from: [ ] }
+              - { code: 30002, msg: platform.i18n.common.dictionary.code_taken }
             422:
-              msg: "语义校验失败"
-              errors:
-                - { error: platform.errors.common.DICTIONARY_INVALID, maps_from: [ ] }
-                - { error: platform.errors.common.DICTIONARY_PARENT_INVALID, maps_from: [ ] }
+              - { code: 30003, msg: platform.i18n.common.dictionary.invalid }
+              - { code: 30004, msg: platform.i18n.common.dictionary.parent_invalid }
           used_by:
             - feature.flows.dictionary.operations.create.steps.create
 
@@ -84,19 +82,16 @@ paths:
             body: { kind: json, type: cap.services.dictionary.schemas.DictionaryImportInput, to: params.input }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: cap.services.dictionary.schemas.ImportResult }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: cap.services.dictionary.schemas.ImportResult }
             409:
-              msg: "状态冲突"
-              errors:
-                - { error: platform.errors.common.DICTIONARY_CODE_TAKEN, maps_from: [ ] }
+              - { code: 30002, msg: platform.i18n.common.dictionary.code_taken }
             422:
-              msg: "语义校验失败"
-              errors:
-                - { error: platform.errors.common.DICTIONARY_INVALID, maps_from: [ ] }
-                - { error: platform.errors.common.DICTIONARY_PARENT_INVALID, maps_from: [ ] }
+              - { code: 30003, msg: platform.i18n.common.dictionary.invalid }
+              - { code: 30004, msg: platform.i18n.common.dictionary.parent_invalid }
           used_by:
             - feature.flows.dictionary.operations.import.steps.import
 
@@ -111,14 +106,13 @@ paths:
               - { name: code, type: _types.basics.string, description: "字典编码", to: params.code }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: data.entities.dictionary }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: data.entities.dictionary }
             404:
-              msg: "资源不存在"
-              errors:
-                - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
+              - { code: 30001, msg: platform.i18n.common.dictionary.not_found }
           used_by:
             - feature.flows.dictionary.operations.get_by_code.steps.get
 
@@ -133,14 +127,13 @@ paths:
               - { name: id, type: _types.customs.id, description: "字典 ID", to: params.id }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: data.entities.dictionary }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: data.entities.dictionary }
             404:
-              msg: "资源不存在"
-              errors:
-                - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
+              - { code: 30001, msg: platform.i18n.common.dictionary.not_found }
           used_by:
             - feature.flows.dictionary.operations.get.steps.get
 
@@ -156,18 +149,15 @@ paths:
             body: { kind: json, type: cap.services.dictionary.schemas.UpdateDictionaryInput, to: params.input }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: data.entities.dictionary }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: data.entities.dictionary }
             404:
-              msg: "资源不存在"
-              errors:
-                - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
+              - { code: 30001, msg: platform.i18n.common.dictionary.not_found }
             422:
-              msg: "语义校验失败"
-              errors:
-                - { error: platform.errors.common.DICTIONARY_INVALID, maps_from: [ ] }
+              - { code: 30003, msg: platform.i18n.common.dictionary.invalid }
           used_by:
             - feature.flows.dictionary.operations.update.steps.update
 
@@ -181,15 +171,11 @@ paths:
               - { name: id, type: _types.customs.id, description: "字典 ID", to: params.id }
           response:
             204:
-              msg: "已删除"
+              - { code: 0, msg: platform.i18n.base.no_content }
             404:
-              msg: "资源不存在"
-              errors:
-                - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
+              - { code: 30001, msg: platform.i18n.common.dictionary.not_found }
             409:
-              msg: "状态冲突"
-              errors:
-                - { error: platform.errors.common.DICTIONARY_HAS_CHILDREN, maps_from: [ ] }
+              - { code: 30006, msg: platform.i18n.common.dictionary.has_children }
           used_by:
             - feature.flows.dictionary.operations.delete.steps.delete
 
@@ -207,10 +193,11 @@ paths:
               - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: params.limit }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage }
           used_by:
             - feature.flows.dictionary.operations.children.steps.children
 
@@ -227,18 +214,15 @@ paths:
             body: { kind: json, type: cap.services.dictionary.schemas.SetDictionaryStatusInput, to: params.input }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: data.entities.dictionary }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: data.entities.dictionary }
             404:
-              msg: "资源不存在"
-              errors:
-                - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
+              - { code: 30001, msg: platform.i18n.common.dictionary.not_found }
             409:
-              msg: "状态冲突"
-              errors:
-                - { error: platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION, maps_from: [ ] }
+              - { code: 30005, msg: platform.i18n.common.dictionary.illegal_transition }
           used_by:
             - feature.flows.dictionary.operations.set_status.steps.set_status
 
@@ -255,17 +239,14 @@ paths:
             body: { kind: json, type: cap.services.dictionary.schemas.MoveDictionaryInput, to: params.input }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body: { kind: json, type: data.entities.dictionary }
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body: { kind: json, type: data.entities.dictionary }
             404:
-              msg: "资源不存在"
-              errors:
-                - { error: platform.errors.common.DICTIONARY_NOT_FOUND, maps_from: [ ] }
+              - { code: 30001, msg: platform.i18n.common.dictionary.not_found }
             422:
-              msg: "语义校验失败"
-              errors:
-                - { error: platform.errors.common.DICTIONARY_PARENT_INVALID, maps_from: [ ] }
+              - { code: 30004, msg: platform.i18n.common.dictionary.parent_invalid }
           used_by:
             - feature.flows.dictionary.operations.move.steps.move

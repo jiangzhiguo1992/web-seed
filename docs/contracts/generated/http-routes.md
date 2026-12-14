@@ -1,7 +1,7 @@
 # HTTP 路由总览
 
 > 本文件由 `make gen-http-routes` 生成，禁止手改。来源：`contracts/capabilities/http_route.yaml` + `contracts/capabilities/protocols/http/*.yaml` + `contracts/platform/security/access.yaml`。
-> `errors` 列只列 operation 声明的业务错误；平台基线错误不逐行展开。
+> `errors` 列只列 operation 的 code 对应的业务错误；平台基线错误不逐行展开。
 
 | method | path | version | service | owner | auth | permissions | audit | rate_limit | success | errors | deprecated |
 |---|---|---|---|---|---|---|---|---|---|---|---|

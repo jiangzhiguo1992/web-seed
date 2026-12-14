@@ -53,7 +53,7 @@ func (c *Checker) checkHTTPMiddleware(rel string, doc map[string]any) {
 	requestHeaders := headerNameSet(policy.Headers.Request)
 	if auth := policy.Middleware.Auth; auth.Header != "" {
 		if !requestHeaders[strings.ToLower(auth.Header)] {
-			c.rulef("http-middleware", "%s: auth.header %s is not registered in headers.request", rel, auth.Header)
+			c.rulef("http-middleware", "%s: auth.header %s is not registered in platform.http.request.headers", rel, auth.Header)
 		} else {
 			for _, header := range policy.Headers.Request {
 				if strings.EqualFold(header.Name, auth.Header) && header.Source != "auth" {
@@ -85,7 +85,7 @@ func (c *Checker) checkHTTPMiddleware(rel string, doc map[string]any) {
 	exposed := lowerStringSet(policy.Security.CORSExposedHeaders)
 	for _, name := range policy.Middleware.RateLimit.Headers {
 		if !responseHeaders[strings.ToLower(name)] {
-			c.rulef("http-middleware", "%s: rate_limit header %s is not registered in headers.response", rel, name)
+			c.rulef("http-middleware", "%s: rate_limit header %s is not registered in platform.http.response.headers", rel, name)
 		}
 		if !exposed[strings.ToLower(name)] {
 			c.rulef("http-middleware", "%s: rate_limit header %s is not CORS exposed", rel, name)
@@ -103,6 +103,7 @@ func (c *Checker) checkHTTPMiddleware(rel string, doc map[string]any) {
 
 	c.checkHTTPTimeouts(rel, policy)
 	c.checkHTTPLimits(rel, policy)
+	c.checkHTTPSecurity(rel, doc)
 }
 
 func (c *Checker) checkHTTPTimeouts(rel string, policy openapispec.HTTPPolicy) {

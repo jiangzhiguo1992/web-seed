@@ -827,12 +827,13 @@ paths:
               - { name: id, type: _types.customs.id, description: "主键", to: params.input.id }
           response:
             200:
-              headers:
-                - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-              msg: "成功"
-              body:
-                kind: json
-                type: cap.services.scaffold.schemas.GetOutput
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: platform.i18n.base.ok
+                body:
+                  kind: json
+                  type: cap.services.scaffold.schemas.GetOutput
           used_by:
             - feature.flows.scaffold.operations.example.steps.example
 `
@@ -888,6 +889,19 @@ paths:
 	}
 	if _, err := snap.Write(tmp); err != nil {
 		t.Fatalf("gen-graph write: %v", err)
+	}
+
+	i18nPath := filepath.Join(tmp, "contracts/platform/i18n/_base.yaml")
+	i18nBytes, err := os.ReadFile(i18nPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i18nText := strings.Replace(string(i18nBytes), "      - { id: cap.protocols.http.unit, count: 3 }", "      - { id: cap.protocols.http.scaffold, count: 1 }\n      - { id: cap.protocols.http.unit, count: 3 }", 1)
+	if !strings.Contains(i18nText, "cap.protocols.http.scaffold") {
+		t.Fatalf("i18n scaffold usage injection failed:\n%s", i18nText)
+	}
+	if err := os.WriteFile(i18nPath, []byte(i18nText), 0o644); err != nil {
+		t.Fatal(err)
 	}
 
 	var unexpected []string

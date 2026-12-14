@@ -79,13 +79,13 @@ func TestVersioningBaselineCommand(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "Makefile", "gen:\n\ttrue\ncontract-compat-baseline:\n\ttrue\n")
 	body := "api: { scheme: url_major, current: v1, supported: [ v1 ] }\ndetection:\n  command: make gen\n  baseline_command: make contract-compat-baseline\ncompatibility: {}\ndeprecation: {}\n"
-	writeCapFile(t, root, "contracts/platform/protocol/http/versioning.yaml", body)
+	writeCapFile(t, root, "contracts/platform/protocol/http/route.yaml", body)
 	c := &Checker{root: root}
 	c.checkVersioning()
 	if len(c.errs) != 0 {
 		t.Fatalf("valid baseline_command rejected: %v", c.errs)
 	}
-	writeCapFile(t, root, "contracts/platform/protocol/http/versioning.yaml", strings.Replace(body, "make contract-compat-baseline", "make nope", 1))
+	writeCapFile(t, root, "contracts/platform/protocol/http/route.yaml", strings.Replace(body, "make contract-compat-baseline", "make nope", 1))
 	c = &Checker{root: root}
 	c.checkVersioning()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "detection.baseline_command target nope is not in Makefile") {
@@ -178,7 +178,7 @@ func TestVersioningDeprecationHeaderFormat(t *testing.T) {
   - { name: BadDate, source: server, cors: true, description: "x" }
   - { name: Unknown, source: server, cors: true, description: "x" }
 `)
-	writeCapFile(t, root, "contracts/platform/protocol/http/versioning.yaml", `api: { scheme: url_major, current: v1, supported: [ v1 ] }
+	writeCapFile(t, root, "contracts/platform/protocol/http/route.yaml", `api: { scheme: url_major, current: v1, supported: [ v1 ] }
 detection: { command: make gen }
 compatibility: {}
 deprecation:

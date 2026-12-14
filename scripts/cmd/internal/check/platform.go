@@ -18,13 +18,10 @@ var platformSingletonTypes = []string{
 	"platform.registry",
 	"platform.architecture.components",
 	"platform.quality",
-	"platform.http.wire",
-	"platform.http.errors",
-	"platform.http.headers",
+	"platform.http.request",
+	"platform.http.response",
 	"platform.http.middleware",
-	"platform.http.security",
-	"platform.http.routing",
-	"platform.http.versioning",
+	"platform.http.route",
 	"platform.http.openapi",
 	"platform.observability.slo",
 	"platform.observability.tracing",
@@ -74,17 +71,13 @@ func (c *Checker) checkPlatformContracts() {
 			c.checkPlatformComponents(rel, doc)
 		}
 		switch typ {
-		case "platform.http.wire":
-			c.checkHTTPWire(rel, doc)
-		case "platform.http.errors":
-			c.checkHTTPErrorPolicy(rel, doc)
-		case "platform.http.headers":
-			c.checkHTTPHeaderRegistry(rel, doc)
+		case "platform.http.request":
+			c.checkHTTPRequestPolicy(rel, doc)
+		case "platform.http.response":
+			c.checkHTTPResponsePolicy(rel, doc)
 		case "platform.http.middleware":
 			c.checkHTTPMiddleware(rel, doc)
-		case "platform.http.security":
-			c.checkHTTPSecurity(rel, doc)
-		case "platform.http.routing":
+		case "platform.http.route":
 			c.checkHTTPRoutingPolicy(rel, doc)
 		case "platform.http.openapi":
 			c.checkHTTPOpenAPI(rel, doc)

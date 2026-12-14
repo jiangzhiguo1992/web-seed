@@ -1733,7 +1733,7 @@ func loadHTTPPermissions(root string) (map[string][]string, error) {
 }
 
 func loadPageAPIVersion(root string) string {
-	raw, err := os.ReadFile(filepath.Join(root, "contracts/platform/protocol/http/versioning.yaml"))
+	raw, err := os.ReadFile(filepath.Join(root, "contracts/platform/protocol/http/route.yaml"))
 	if err != nil {
 		return "v1"
 	}

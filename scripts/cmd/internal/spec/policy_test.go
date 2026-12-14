@@ -9,7 +9,7 @@ import (
 
 func writePolicyFixture(t *testing.T, root string, files map[string]string) {
 	t.Helper()
-	names := []string{"wire", "errors", "headers", "middleware", "security", "routing", "versioning", "openapi"}
+	names := []string{"request", "response", "route", "middleware", "openapi"}
 	for _, name := range names {
 		body := "{}\n"
 		if files[name] != "" {
@@ -37,7 +37,15 @@ func writePolicyFixture(t *testing.T, root string, files map[string]string) {
 func TestLoadHTTPPolicy(t *testing.T) {
 	root := t.TempDir()
 	writePolicyFixture(t, root, map[string]string{
-		"wire": `envelope: { success_code: 0 }
+		"request": "transport: [Connection, Content-Length, Expect]\n",
+		"response": `envelope: { success_code: 0 }
+status_mapping_rules:
+  201: { when: "created" }
+  400: { when: "bad", response: BadRequest }
+  401: { when: "unauthorized", response: Unauthorized }
+  413: { when: "large", response: PayloadTooLarge }
+  410: { when: "gone", response: Gone }
+  500: { when: "internal", response: Internal }
 error_responses:
   always: [400, 500]
   secured: [401]
@@ -47,7 +55,6 @@ body_types:
   json: application/json
   text: text/plain
 `,
-		"headers":  "transport: [Connection, Content-Length, Expect]\n",
 		"registry": "clients: { admin: {}, user: {} }\n",
 	})
 	policy, err := LoadHTTPPolicy(root)
@@ -77,20 +84,21 @@ body_types:
 
 func TestLoadHTTPPolicyWireMappings(t *testing.T) {
 	root := t.TempDir()
-	wire := `envelope: { success_code: 0, code_min: 1000, code_max: 9999, code_source: platform.http.errors }
-`
-	errors := func(extra string) string {
-		return `code_biz_ranges: { common: { min: 1000, max: 1999 } }
-code_mapping_rules: { "503": { when: "unavailable", response: ServiceUnavailable } }
+	response := func(extra string) string {
+		return `status_mapping_rules:
+  503: { when: "unavailable", response: ServiceUnavailable }
+code_mapping_rules:
+  base:
+    ranges: { min: 10000, max: 19999 }
+    codes: [ { code: 10010, description: "x" } ]
 codes:
-  platform.errors.base.COMMON_UNAVAILABLE: { biz_code: 1010, status: 503 }
+  platform.errors.base.COMMON_UNAVAILABLE: { code: 10010, status: 503 }
 wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 wire_mappings:
 ` + extra
 	}
 	writePolicyFixture(t, root, map[string]string{
-		"wire": wire,
-		"errors": errors(`  platform.errors.base.COMMON_UNAVAILABLE:
+		"response": response(`  platform.errors.base.COMMON_UNAVAILABLE:
     - platform.errors.system.INFRA_DB_UNAVAILABLE
 `),
 	})
@@ -105,8 +113,7 @@ wire_mappings:
 		t.Fatalf("response name = %q, %v", name, ok)
 	}
 	writePolicyFixture(t, root, map[string]string{
-		"wire": wire,
-		"errors": errors(`  platform.errors.base.COMMON_UNAVAILABLE:
+		"response": response(`  platform.errors.base.COMMON_UNAVAILABLE:
     - platform.errors.system.INFRA_DB_UNAVAILABLE
   platform.errors.base.COMMON_INTERNAL:
     - platform.errors.system.INFRA_DB_UNAVAILABLE
@@ -120,10 +127,15 @@ wire_mappings:
 func TestLoadHTTPPolicyAcceptsBizRanges(t *testing.T) {
 	root := t.TempDir()
 	writePolicyFixture(t, root, map[string]string{
-		"wire": "envelope: { success_code: 0, code_min: 1000, code_max: 9999, code_source: platform.http.errors }\n",
-		"errors": `code_biz_ranges:
-  base: { min: 1000, max: 1999 }
-  account: { min: 2000, max: 2999 }
+		"response": `status_mapping_rules:
+  200: { when: "ok" }
+code_mapping_rules:
+  base:
+    ranges: { min: 10000, max: 19999 }
+    codes: [ ]
+  account:
+    ranges: { min: 20000, max: 29999 }
+    codes: [ ]
 wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 `,
 	})
@@ -135,9 +147,12 @@ wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 func TestLoadHTTPPolicyRejectsInvalidBizRange(t *testing.T) {
 	root := t.TempDir()
 	writePolicyFixture(t, root, map[string]string{
-		"wire": "envelope: { success_code: 0, code_min: 1000, code_max: 9999, code_source: platform.http.errors }\n",
-		"errors": `code_biz_ranges:
-  common: { min: 2000, max: 1999 }
+		"response": `status_mapping_rules:
+  200: { when: "ok" }
+code_mapping_rules:
+  common:
+    ranges: { min: 20000, max: 19999 }
+    codes: [ ]
 wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 `,
 	})
@@ -149,10 +164,15 @@ wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 func TestLoadHTTPPolicyRejectsOverlappingRanges(t *testing.T) {
 	root := t.TempDir()
 	writePolicyFixture(t, root, map[string]string{
-		"wire": "envelope: { success_code: 0, code_min: 1000, code_max: 9999, code_source: platform.http.errors }\n",
-		"errors": `code_biz_ranges:
-  base: { min: 1000, max: 1999 }
-  account: { min: 1500, max: 2500 }
+		"response": `status_mapping_rules:
+  200: { when: "ok" }
+code_mapping_rules:
+  base:
+    ranges: { min: 10000, max: 19999 }
+    codes: [ ]
+  account:
+    ranges: { min: 15000, max: 24999 }
+    codes: [ ]
 wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 `,
 	})
@@ -161,11 +181,11 @@ wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 	}
 }
 
-func TestLoadHTTPPolicyRejectsCodeMappingRuleWithoutResponse(t *testing.T) {
+func TestLoadHTTPPolicyRejectsStatusRuleWithoutResponse(t *testing.T) {
 	root := t.TempDir()
 	writePolicyFixture(t, root, map[string]string{
-		"wire": "envelope: { success_code: 0, code_min: 1000, code_max: 9999, code_source: platform.http.errors }\n",
-		"errors": `code_mapping_rules: { "500": { when: "internal" } }
+		"response": `status_mapping_rules:
+  500: { when: "internal" }
 wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 `,
 	})
@@ -177,7 +197,7 @@ wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 func TestLoadHTTPPolicyRejectsDuplicateBodyMediaTypes(t *testing.T) {
 	root := t.TempDir()
 	writePolicyFixture(t, root, map[string]string{
-		"wire": `body_types:
+		"response": `body_types:
   json: application/json
   text: application/json
 `,
@@ -201,7 +221,7 @@ func TestLoadHTTPPolicyValidatesTransportHeaders(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
 			writePolicyFixture(t, root, map[string]string{
-				"headers": "transport: " + tc.headers + "\n",
+				"request": "transport: " + tc.headers + "\n",
 			})
 			_, err := LoadHTTPPolicy(root)
 			if err == nil || !strings.Contains(err.Error(), tc.wantError) {

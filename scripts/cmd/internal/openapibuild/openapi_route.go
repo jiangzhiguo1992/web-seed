@@ -59,7 +59,7 @@ func httpAuthRequired(doc map[string]any, version string, routes map[string]stri
 }
 
 func loadCurrentAPIVersion(root string) string {
-	doc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/versioning.yaml"))
+	doc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/route.yaml"))
 	if err != nil {
 		return ""
 	}
