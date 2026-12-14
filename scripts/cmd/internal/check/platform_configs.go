@@ -130,26 +130,8 @@ func (c *Checker) configParamByPath(path string) (configParam, bool) {
 	return p, ok
 }
 
-// secretEnvs 返回 platform.runtime.secrets 已登记的 env 集合。
-func (c *Checker) secretEnvs() map[string]bool {
-	out := map[string]bool{}
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/runtime/secrets.yaml"))
-	if err != nil {
-		return out
-	}
-	for _, raw := range asList(doc["secrets"]) {
-		item, _ := asMap(raw)
-		env, _ := item["env"].(string)
-		if env != "" {
-			out[env] = true
-		}
-	}
-	return out
-}
-
 func (c *Checker) checkPlatformConfigs(rel string, doc map[string]any) {
 	ids := c.contractIDs()
-	secrets := c.secretEnvs()
 	params := map[string]configParam{}
 	seenPath := map[string]bool{}
 	seenEnv := map[string]bool{}
@@ -181,10 +163,9 @@ func (c *Checker) checkPlatformConfigs(rel string, doc map[string]any) {
 		}
 
 		c.checkConfigParamValue(paramRel, p)
-		c.checkConfigParamSecret(paramRel, p, secrets)
+		c.checkConfigParamSecret(paramRel, p)
 	})
 
-	c.checkConfigCross(rel, params)
 	c.checkConfigEnvEnums(rel, params)
 	c.checkConfigRefs(params)
 }
@@ -343,7 +324,7 @@ func (c *Checker) checkConfigParamValue(where string, p configParam) {
 	}
 }
 
-func (c *Checker) checkConfigParamSecret(where string, p configParam, secrets map[string]bool) {
+func (c *Checker) checkConfigParamSecret(where string, p configParam) {
 	switch p.Persist {
 	case "public":
 		return
@@ -358,30 +339,6 @@ func (c *Checker) checkConfigParamSecret(where string, p configParam, secrets ma
 	if p.Default != nil {
 		c.rulef("config-secret", "%s: %s param must not declare default", where, p.Persist)
 	}
-	if p.Env != "" {
-		if _, ok := secrets[p.Env]; !ok {
-			c.rulef("config-secret", "%s: persist %s env %s is not registered in platform.runtime.secrets", where, p.Persist, p.Env)
-		}
-	}
-}
-
-// checkConfigCross 校验跨参数关系；参数缺失时同样报错，避免关系被静默跳过。
-func (c *Checker) checkConfigCross(rel string, params map[string]configParam) {
-	requireOrder := func(lessPath, greaterPath string) {
-		less, lessOK := params[lessPath]
-		greater, greaterOK := params[greaterPath]
-		if !lessOK || !greaterOK {
-			c.rulef("config-cross", "%s: %s and %s must both exist", rel, lessPath, greaterPath)
-			return
-		}
-		lessN, lessParsed := parseConfigDuration(less.Default)
-		greaterN, greaterParsed := parseConfigDuration(greater.Default)
-		if lessParsed && greaterParsed && lessN >= greaterN {
-			c.rulef("config-cross", "%s: %s must be shorter than %s", rel, lessPath, greaterPath)
-		}
-	}
-	requireOrder("backend.security.auth.access_ttl", "backend.security.auth.refresh_ttl")
-	requireOrder("backend.security.session.idle_timeout", "backend.security.session.absolute_timeout")
 }
 
 func (c *Checker) checkConfigEnvEnums(rel string, params map[string]configParam) {

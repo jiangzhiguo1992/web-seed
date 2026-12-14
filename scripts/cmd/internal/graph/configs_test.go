@@ -14,7 +14,7 @@ func TestConfigLineage(t *testing.T) {
     - { name: app_env, description: "x", kind: string, default: dev, persist: public, used_by: [ platform.environments, platform.http.middleware ] }
 frontend:
   security.token:
-    - { name: access_storage, description: "x", kind: string, default: memory, persist: public, used_by: [ platform.security.auth_policy ] }
+    - { name: access_storage, description: "x", kind: string, default: memory, persist: public, used_by: [ platform.http.middleware ] }
 `)
 	snap, err := Compute(root)
 	if err != nil {
@@ -26,9 +26,9 @@ frontend:
 	md := string(snap.configLineageMarkdown())
 	for _, want := range []string{
 		"| `platform.configs.backend.runtime.app_env` | string | public | `platform.environments`, `platform.http.middleware` |",
-		"| `platform.configs.frontend.security.token.access_storage` | string | public | `platform.security.auth_policy` |",
+		"| `platform.configs.frontend.security.token.access_storage` | string | public | `platform.http.middleware` |",
 		"| `platform.environments` | `platform.configs.backend.runtime.app_env` |",
-		"| `platform.security.auth_policy` | `platform.configs.frontend.security.token.access_storage` |",
+		"| `platform.http.middleware` | `platform.configs.backend.runtime.app_env`, `platform.configs.frontend.security.token.access_storage` |",
 	} {
 		if !strings.Contains(md, want) {
 			t.Fatalf("lineage missing %q:\n%s", want, md)

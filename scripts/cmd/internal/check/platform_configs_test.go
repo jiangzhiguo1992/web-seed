@@ -12,15 +12,11 @@ func configsFixture() string {
     - { name: app_env, env: APP_ENV, kind: string, default: dev, values: [ dev, prod ], description: "环境", used_by: [ platform.environments ], persist: public }
     - { name: http_addr, env: HTTP_ADDR, kind: string, default: ":8080", description: "监听地址", used_by: [ platform.http.middleware ], persist: public }
     - { name: log_level, env: LOG_LEVEL, kind: string, default: info, values: [ info ], description: "日志级别", used_by: [ platform.observability.log_fields ], persist: public }
-  security.auth:
-    - { name: access_ttl, kind: duration, default: 15m, description: "access 有效期", used_by: [ platform.security.auth_policy ], persist: public }
-    - { name: refresh_ttl, kind: duration, default: 30d, description: "refresh 有效期", used_by: [ platform.security.auth_policy ], persist: public }
-  security.session:
-    - { name: idle_timeout, kind: duration, default: 30m, description: "空闲超时", used_by: [ platform.security.session ], persist: public }
-    - { name: absolute_timeout, kind: duration, default: 30d, description: "绝对超时", used_by: [ platform.security.session ], persist: public }
+  security.roles:
+    - { name: max_inheritance_depth, kind: integer, default: 2, description: "角色最大继承深度", used_by: [ platform.security.rbac ], persist: public }
 frontend:
-  security.token:
-    - { name: access_storage, kind: string, default: memory, values: [ memory ], description: "access 存储", used_by: [ platform.security.auth_policy ], persist: public }
+  layout:
+    - { name: nav_width, kind: integer, default: 240, description: "导航宽度", used_by: [ platform.http.middleware ], persist: public }
 `
 }
 
@@ -32,13 +28,10 @@ func configsFixtureRoot(t *testing.T) string {
   - { id: platform.environments }
   - { id: platform.http.middleware }
   - { id: platform.observability.log_fields }
-  - { id: platform.security.auth_policy }
-  - { id: platform.security.session }
-  - { id: platform.security.access }
+  - { id: platform.security.rbac }
 `)
 	writeCapFile(t, root, "contracts/platform/runtime/environments.yaml", "environments: [ { name: dev }, { name: prod } ]\n")
 	writeCapFile(t, root, "contracts/platform/observability/log_fields.yaml", "required: [ { name: level, enum: [ info ] } ]\n")
-	writeCapFile(t, root, "contracts/platform/runtime/secrets.yaml", "secrets: [ ]\n")
 	writeCapFile(t, root, "apps/api/internal/platform/config/config.go", "package config\nfunc load() { getenv(\"APP_ENV\", \"\"); getenv(\"HTTP_ADDR\", \"\") }\n")
 	return root
 }
@@ -63,7 +56,7 @@ func TestPlatformConfigsValid(t *testing.T) {
 
 func TestPlatformConfigsUnique(t *testing.T) {
 	root := configsFixtureRoot(t)
-	writeCapFile(t, root, "contracts/platform/configs.yaml", configsFixture()+`    - { name: access_storage, kind: string, default: memory, description: "重复", used_by: [ platform.security.auth_policy ], persist: public }
+	writeCapFile(t, root, "contracts/platform/configs.yaml", configsFixture()+`    - { name: nav_width, kind: integer, default: 240, description: "重复", used_by: [ platform.http.middleware ], persist: public }
 `)
 	errs := runPlatformConfigs(t, root)
 	mustContainRule(t, errs, "config-unique")
@@ -87,19 +80,17 @@ func TestPlatformConfigsUsedBy(t *testing.T) {
 
 func TestPlatformConfigsSecret(t *testing.T) {
 	root := configsFixtureRoot(t)
-	writeCapFile(t, root, "contracts/platform/configs.yaml", configsFixture()+`    - { name: token_secret, description: "敏感参数", env: TOKEN_SECRET, kind: string, default: x, persist: sensitive, used_by: [ platform.security.auth_policy ] }
+	writeCapFile(t, root, "contracts/platform/configs.yaml", configsFixture()+`    - { name: token_secret, description: "敏感参数", env: TOKEN_SECRET, kind: string, default: x, persist: sensitive, used_by: [ platform.security.rbac ] }
 `)
 	errs := runPlatformConfigs(t, root)
 	got := strings.Join(errs, "\n")
-	for _, want := range []string{"must not declare default", "is not registered in platform.runtime.secrets"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in:\n%s", want, got)
-		}
+	if !strings.Contains(got, "must not declare default") {
+		t.Fatalf("secret default not reported:\n%s", got)
 	}
 	mustContainRule(t, errs, "config-secret")
 
 	root = configsFixtureRoot(t)
-	writeCapFile(t, root, "contracts/platform/configs.yaml", configsFixture()+`    - { name: plain_secret, description: "未知等级", env: PLAIN_SECRET, kind: string, persist: weird, used_by: [ platform.security.auth_policy ] }
+	writeCapFile(t, root, "contracts/platform/configs.yaml", configsFixture()+`    - { name: plain_secret, description: "未知等级", env: PLAIN_SECRET, kind: string, persist: weird, used_by: [ platform.security.rbac ] }
 `)
 	errs = runPlatformConfigs(t, root)
 	if !strings.Contains(strings.Join(errs, "\n"), "unknown persist") {
@@ -108,7 +99,7 @@ func TestPlatformConfigsSecret(t *testing.T) {
 	mustContainRule(t, errs, "config-secret")
 
 	root = configsFixtureRoot(t)
-	writeCapFile(t, root, "contracts/platform/configs.yaml", configsFixture()+`    - { name: no_env_secret, description: "缺少 env", kind: string, persist: encrypted, used_by: [ platform.security.auth_policy ] }
+	writeCapFile(t, root, "contracts/platform/configs.yaml", configsFixture()+`    - { name: no_env_secret, description: "缺少 env", kind: string, persist: encrypted, used_by: [ platform.security.rbac ] }
 `)
 	errs = runPlatformConfigs(t, root)
 	if !strings.Contains(strings.Join(errs, "\n"), "encrypted param must declare env") {
@@ -148,8 +139,8 @@ func TestPlatformConfigsRefs(t *testing.T) {
 	writeCapFile(t, root, "contracts/platform/protocol/http/middleware.yaml", `id: platform.http.middleware
 summary: "x"
 do_not:
-  - "超时取 platform.configs.backend.runtime.http_addr 与 platform.configs.backend.security.auth.*"
-  - "占位写法 platform.configs.backend.security.auth.<name>.*"
+  - "超时取 platform.configs.backend.runtime.http_addr 与 platform.configs.backend.security.roles.max_inheritance_depth"
+  - "占位写法 platform.configs.backend.runtime.<name>.*"
 `)
 	if errs := runPlatformConfigs(t, root); len(errs) != 0 {
 		t.Fatalf("valid config refs rejected: %v", errs)
@@ -157,36 +148,17 @@ do_not:
 	writeCapFile(t, root, "contracts/platform/protocol/http/middleware.yaml", `id: platform.http.middleware
 summary: "x"
 do_not:
-  - "错误路径 platform.configs.backend.security.auth.missing_ttl"
-  - "错误分组 platform.configs.frontend.security.token.ghost.*"
+  - "错误路径 platform.configs.backend.security.roles.missing"
+  - "错误分组 platform.configs.frontend.layout.ghost"
 `)
 	errs := runPlatformConfigs(t, root)
 	got := strings.Join(errs, "\n")
-	for _, want := range []string{"platform.configs.backend.security.auth.missing_ttl", "platform.configs.frontend.security.token.ghost"} {
+	for _, want := range []string{"platform.configs.backend.security.roles.missing", "platform.configs.frontend.layout.ghost"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
 	}
 	mustContainRule(t, errs, "config-refs")
-}
-
-func TestPlatformConfigsCross(t *testing.T) {
-	root := configsFixtureRoot(t)
-	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
-  runtime:
-    - { name: app_env, env: APP_ENV, kind: string, default: dev, values: [ dev, prod ], description: "环境", used_by: [ platform.environments ], persist: public }
-    - { name: http_addr, env: HTTP_ADDR, kind: string, default: ":8080", description: "监听地址", used_by: [ platform.http.middleware ], persist: public }
-    - { name: log_level, env: LOG_LEVEL, kind: string, default: info, values: [ info ], description: "日志级别", used_by: [ platform.observability.log_fields ], persist: public }
-  security.auth:
-    - { name: access_ttl, kind: duration, default: 30d, description: "access 有效期", used_by: [ platform.security.auth_policy ], persist: public }
-    - { name: refresh_ttl, kind: duration, default: 15m, description: "refresh 有效期", used_by: [ platform.security.auth_policy ], persist: public }
-  security.session:
-    - { name: idle_timeout, kind: duration, default: 30d, description: "空闲超时", used_by: [ platform.security.session ], persist: public }
-    - { name: absolute_timeout, kind: duration, default: 30m, description: "绝对超时", used_by: [ platform.security.session ], persist: public }
-frontend: { }
-`)
-	errs := runPlatformConfigs(t, root)
-	mustContainRule(t, errs, "config-cross")
 }
 
 func TestPlatformConfigsEnvEnums(t *testing.T) {
@@ -205,14 +177,4 @@ func TestPlatformConfigsEnvEnums(t *testing.T) {
 		}
 	}
 	mustContainRule(t, errs, "config-env-enums")
-}
-
-func TestPlatformConfigsCrossMissing(t *testing.T) {
-	root := configsFixtureRoot(t)
-	writeCapFile(t, root, "contracts/platform/configs.yaml", "backend:\n  runtime:\n    - { name: app_env, env: APP_ENV, kind: string, default: dev, values: [ dev, prod ], description: \"环境\", used_by: [ platform.environments ], persist: public }\n    - { name: http_addr, env: HTTP_ADDR, kind: string, default: \":8080\", description: \"监听地址\", used_by: [ platform.http.middleware ], persist: public }\n    - { name: log_level, env: LOG_LEVEL, kind: string, default: info, values: [ info ], description: \"日志级别\", used_by: [ platform.observability.log_fields ], persist: public }\nfrontend: { }\n")
-	errs := runPlatformConfigs(t, root)
-	if !strings.Contains(strings.Join(errs, "\n"), "must both exist") {
-		t.Fatalf("missing cross params not reported: %v", errs)
-	}
-	mustContainRule(t, errs, "config-cross")
 }

@@ -57,7 +57,11 @@ func TestLoadHTTPOpsRejectsTransportHeaders(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	spectest.WriteHTTPPolicy(`transport_headers: [Connection]
+	sourceRoot, err := filepath.Abs(filepath.Join("..", "..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	spectest.WriteHTTPPolicy(sourceRoot, `transport_headers: [Connection]
 clients: [admin]
 body_types: { json: application/json, form: application/x-www-form-urlencoded, multipart: multipart/form-data, text: text/plain, binary: application/octet-stream }
 `, write)

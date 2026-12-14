@@ -1652,12 +1652,7 @@ func RenderConfigs(s *Schema, summary string) ([]byte, error) {
 				Persist: "public", UsedBy: []string{"platform.environments"},
 			}},
 		},
-		Frontend: map[string][]configParamScaffold{
-			"security.token": {{
-				Name: "access_storage", Description: "access JWT 只存内存", Kind: "string", Default: "memory", Values: []any{"memory"},
-				Persist: "public", UsedBy: []string{"platform.security.auth_policy"},
-			}},
-		},
+		Frontend: map[string][]configParamScaffold{},
 	}
 	b, err := marshal2(doc)
 	if err != nil {

@@ -452,7 +452,7 @@ func (c *Checker) checkCapabilities() {
 		}
 		c.serviceCalls[caller] = set
 	}
-	c.checkAccess(serviceItemIDs)
+	c.checkAccessAudit(serviceItemIDs)
 
 	// query 返回类型：供 step 输出路径解析；err 不参与结果形状。
 	c.queryReturnTypes = map[string]map[string]returnType{}

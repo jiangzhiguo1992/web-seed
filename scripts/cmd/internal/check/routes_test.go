@@ -276,7 +276,7 @@ func TestObservabilityRefs(t *testing.T) {
   - { name: x }
 level_field: ghost
 `)
-	writeCapFile(t, root, "contracts/platform/observability/metrics.yaml", `label_rules: { forbidden_labels: [user_id] }
+	writeCapFile(t, root, "contracts/platform/observability/monitoring.yaml", `label_rules: { forbidden_labels: [user_id] }
 metrics:
   - { name: x, kind: gauge, labels: [user_id] }
   - { name: x, kind: bogus }
@@ -284,7 +284,7 @@ exporter: { default: ghost, options: [none] }
 `)
 	c := &Checker{root: root}
 	c.checkLogFields()
-	c.checkMetrics()
+	c.checkMonitoring()
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{"[log-field-refs]", "[metric-shape]", "level_field ghost", "exporter.default ghost"} {
 		if !strings.Contains(got, want) {
@@ -312,31 +312,6 @@ forbidden_imports:
 	got := strings.Join(c.errs, "\n")
 	if strings.Count(got, "[architecture-refs]") < 3 {
 		t.Fatalf("architecture refs not reported: %v", c.errs)
-	}
-}
-
-func TestAuthPolicyRefs(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/registry.yaml", `clients:
-  admin: { }
-`)
-	writeCapFile(t, root, "contracts/platform/security/auth_policy.yaml", `token:
-  persistence: data.tables.missing
-  issuer: ""
-  access: { format: opaque, audience: [ghost], pii_in_token: true, claims_required: [] }
-  refresh: { format: opaque, table: data.tables.missing, pii_in_token: true, claims_required: [] }
-  revocation: { strategy: server, note: "x" }
-password: { min_length: 12, hash_field: data.tables.missing.columns.password_hash }
-verification: { table: data.tables.missing }
-mfa: { required_for_roles: [ghost] }
-`)
-	c := &Checker{root: root}
-	c.checkAuthPolicy()
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"[auth-policy-jwt]", "[auth-policy-audience]", "[auth-policy-storage]", "[auth-policy-mfa]"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in:\n%s", want, got)
-		}
 	}
 }
 

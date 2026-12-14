@@ -95,8 +95,8 @@ func (c *Checker) checkLogFields() {
 	}
 }
 
-func (c *Checker) checkMetrics() {
-	path := filepath.Join(c.root, "contracts/platform/observability/metrics.yaml")
+func (c *Checker) checkMonitoring() {
+	path := filepath.Join(c.root, "contracts/platform/observability/monitoring.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
 		return
@@ -173,6 +173,56 @@ func (c *Checker) checkMetrics() {
 		if len(options) > 0 && !options[def] {
 			c.rulef("metric-shape", "%s: exporter.default %s is not in exporter.options", rel, def)
 		}
+	}
+	alertSeen := map[string]bool{}
+	for i, raw := range asList(doc["alerts"]) {
+		alert, _ := asMap(raw)
+		if name, _ := alert["name"].(string); name != "" {
+			if alertSeen[name] {
+				c.rulef("slo-refs", "%s: alerts[%d] duplicate %s", rel, i, name)
+			}
+			alertSeen[name] = true
+		}
+	}
+	for i, raw := range asList(doc["slis"]) {
+		sli, _ := asMap(raw)
+		id, _ := sli["id"].(string)
+		metric, _ := sli["metric"].(string)
+		if metric != "" && !seen[metric] {
+			c.rulef("slo-refs", "%s: slis[%d] metric %s is not in platform.observability.monitoring metrics", rel, i, metric)
+		}
+		if id == "" {
+			continue
+		}
+		prefix := "backend.operations.slo." + id + "."
+		for _, name := range []string{"objective", "window"} {
+			p, ok := c.configParamByPath(prefix + name)
+			if !ok {
+				c.rulef("slo-refs", "%s: slis[%d] requires %s%s in platform.configs", rel, i, prefix, name)
+				continue
+			}
+			wantKind := "duration"
+			if name == "objective" {
+				wantKind = "number"
+			}
+			if p.Kind != wantKind {
+				c.rulef("slo-refs", "%s: slis[%d] %s%s must be %s, got %s", rel, i, prefix, name, wantKind, p.Kind)
+			}
+		}
+		if p, ok := c.configParamByPath(prefix + "threshold"); ok && p.Kind != "duration" {
+			c.rulef("slo-refs", "%s: slis[%d] %sthreshold must be duration, got %s", rel, i, prefix, p.Kind)
+		}
+	}
+	fast, fastOK := c.configParamByPath("backend.operations.slo.error_budget.fast_burn")
+	slow, slowOK := c.configParamByPath("backend.operations.slo.error_budget.slow_burn")
+	if !fastOK || !slowOK {
+		c.rulef("slo-refs", "%s: error_budget requires backend.operations.slo.error_budget.{fast_burn,slow_burn} in platform.configs", rel)
+		return
+	}
+	fastN, fastParsed := toFloat(fast.Default)
+	slowN, slowParsed := toFloat(slow.Default)
+	if fastParsed && slowParsed && fastN <= slowN {
+		c.rulef("slo-refs", "%s: error_budget.fast_burn must be greater than slow_burn", rel)
 	}
 }
 

@@ -2175,26 +2175,34 @@ paths:
 
 func TestAccessBindings(t *testing.T) {
 	root := t.TempDir()
-	rel := "contracts/platform/security/access.yaml"
-	writeCapFile(t, root, rel, `id: platform.security.access
+	rel := "contracts/platform/security/access_audit.yaml"
+	writeCapFile(t, root, rel, `id: platform.security.access_audit
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
 bindings:
-  - { target: cap.services.x.services.get, permissions: [platform.security.permissions.missing] }
-  - { target: cap.services.x.services.create, audit: "yes", rate_limt: { requests: 1, window_seconds: 1 } }
-  - { target: cap.services.x.services.missing, audit: true }
+  - { target: cap.services.x.services.get, permissions: [platform.security.rbac.permissions.missing] }
+  - { target: cap.services.x.services.create, event: true, rate_limt: { requests: 1, window_seconds: 1 } }
+  - { target: cap.services.x.services.missing, event: audit.x.missing }
+event_naming: "audit.<resource>.<action>"
+record:
+  required: [ event_id, actor_id, action, target_type, target_id, result, request_id, occurred_at ]
+storage: { engine: postgres, table: audit_log, status: planned, mode: append_only }
+failure_policy: fail_closed
+failure_error: platform.errors.base.COMMON_AUDIT_FAILED
+redaction:
+  forbidden: [ "password", "token", "authorization", "secret", "email", "phone" ]
 `)
 	c := &Checker{root: root}
-	c.checkAccess(map[string]bool{"cap.services.x.services.get": true, "cap.services.x.services.create": true})
+	c.checkAccessAudit(map[string]bool{"cap.services.x.services.get": true, "cap.services.x.services.create": true})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"unknown field permissions",
-		"must declare audit or rate_limit",
+		"must declare event or rate_limit",
 		"is not a service item",
 		"unknown field rate_limt",
-		"audit must be a boolean",
+		"event must be a string",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
@@ -2204,13 +2212,13 @@ bindings:
 
 func TestAccessRateLimit(t *testing.T) {
 	root := t.TempDir()
-	rel := "contracts/platform/security/access.yaml"
+	rel := "contracts/platform/security/access_audit.yaml"
 	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
   security.rate_limit.list:
-    - { name: requests, kind: integer, default: 60, description: "x", used_by: [ platform.security.access ] , persist: public }
-    - { name: window_seconds, kind: integer, default: 60, description: "x", used_by: [ platform.security.access ] , persist: public }
+    - { name: requests, kind: integer, default: 60, description: "x", used_by: [ platform.security.access_audit ] , persist: public }
+    - { name: window_seconds, kind: integer, default: 60, description: "x", used_by: [ platform.security.access_audit ] , persist: public }
 `)
-	writeCapFile(t, root, rel, `id: platform.security.access
+	writeCapFile(t, root, rel, `id: platform.security.access_audit
 summary: "x"
 schema_version: 1
 stability: draft
@@ -2221,7 +2229,7 @@ bindings:
   - { target: cap.services.x.services.create, rate_limit: { requests: 60, window_seconds: 60 } }
 `)
 	c := &Checker{root: root}
-	c.checkAccess(map[string]bool{
+	c.checkAccessAudit(map[string]bool{
 		"cap.services.x.services.list":   true,
 		"cap.services.x.services.get":    true,
 		"cap.services.x.services.create": true,

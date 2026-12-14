@@ -3,7 +3,6 @@
 package check
 
 var knownRuleIDs = map[string]bool{
-	"access-audit-policy":         true,
 	"access-rate-limit-policy":    true,
 	"access-rate-limit-profile":   true,
 	"access-target":               true,
@@ -11,12 +10,6 @@ var knownRuleIDs = map[string]bool{
 	"architecture-refs":           true,
 	"async-service":               true,
 	"audit-policy":                true,
-	"auth-policy-audience":        true,
-	"auth-policy-hardening":       true,
-	"auth-policy-jwt":             true,
-	"auth-policy-mfa":             true,
-	"auth-policy-storage":         true,
-	"backup-refs":                 true,
 	"base-columns":                true,
 	"base-file":                   true,
 	"base-only":                   true,
@@ -26,7 +19,6 @@ var knownRuleIDs = map[string]bool{
 	"column-type":                 true,
 	"column-type-supported":       true,
 	"component-registry":          true,
-	"config-cross":                true,
 	"config-env-enums":            true,
 	"config-refs":                 true,
 	"config-secret":               true,
@@ -292,7 +284,6 @@ var knownRuleIDs = map[string]bool{
 	"schema.unique-names":         true,
 	"schema.unknown-field":        true,
 	"schema.validation":           true,
-	"secrets-refs":                true,
 	"service-chain":               true,
 	"service-cycle":               true,
 	"service-errors":              true,
@@ -369,7 +360,6 @@ var knownRuleIDs = map[string]bool{
 	"table-scenario-returns":      true,
 	"table-scenario-structure":    true,
 	"topic-structure":             true,
-	"tracing-refs":                true,
 	"widget-render-interface":     true,
 	"widget-usage-coverage":       true,
 }

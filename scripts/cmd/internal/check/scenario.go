@@ -936,22 +936,6 @@ func (c *Checker) ignoreFieldError(bodyType, path string) string {
 	return ""
 }
 
-// roleIDs 读取 platform.security.roles 的 code 集合。
-func (c *Checker) roleIDs() map[string]bool {
-	out := map[string]bool{}
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/security/roles.yaml"))
-	if err != nil {
-		return out
-	}
-	for _, raw := range asList(doc["roles"]) {
-		item, _ := asMap(raw)
-		if code, _ := item["id"].(string); code != "" {
-			out[contractid.RoleID(code)] = true
-		}
-	}
-	return out
-}
-
 // routeExists 判断 feature.routes.* 是否存在。
 func (c *Checker) routeExists(routeID string) bool {
 	return c.routeIDSet[routeID]

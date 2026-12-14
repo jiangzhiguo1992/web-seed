@@ -4,62 +4,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
-
-func authSecretDoc(name string) map[string]any {
-	return map[string]any{"verification": map[string]any{"code": map[string]any{"secret_env": name}}}
-}
-
-func TestAuthSecretEnv(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
-  runtime:
-    - { name: auth_x, env: AUTH_X, kind: string, description: "x", used_by: [ platform.security.auth_policy ] , persist: encrypted }
-    - { name: plain, env: PLAIN, kind: string, description: "x", used_by: [ platform.security.auth_policy ] , persist: public }
-`)
-	c := &Checker{root: root}
-	c.checkAuthSecretEnv("x.yaml", authSecretDoc("AUTH_X"))
-	if len(c.errs) != 0 {
-		t.Fatalf("valid secret env rejected: %v", c.errs)
-	}
-	c.errs = nil
-	c.checkAuthSecretEnv("x.yaml", authSecretDoc("PLAIN"))
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must use persist sensitive or encrypted") {
-		t.Fatalf("public env reported as secret not reported: %v", c.errs)
-	}
-	c.errs = nil
-	c.checkAuthSecretEnv("x.yaml", authSecretDoc("MISSING"))
-	if !strings.Contains(strings.Join(c.errs, "\n"), "is not declared in platform.configs") {
-		t.Fatalf("unknown env not reported: %v", c.errs)
-	}
-}
-
-func TestAuthHashFieldSensitivity(t *testing.T) {
-	c := &Checker{
-		root:        t.TempDir(),
-		tableOwners: map[string]string{"data.tables.x": "platform.registry.modules.x"},
-		tableColumns: map[string]map[string]columnMeta{
-			"data.tables.x": {"h": {sensitivity: "public"}},
-		},
-	}
-	doc := map[string]any{"password": map[string]any{"hash_field": "data.tables.x.columns.h"}}
-	c.checkAuthStorage("x.yaml", doc)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must have sensitivity: secret") {
-		t.Fatalf("public hash field not reported: %v", c.errs)
-	}
-	c.errs = nil
-	c.tableColumns["data.tables.x"]["h"] = columnMeta{sensitivity: "pii"}
-	c.checkAuthStorage("x.yaml", doc)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must have sensitivity: secret") {
-		t.Fatalf("pii hash field not reported: %v", c.errs)
-	}
-	c.errs = nil
-	c.tableColumns["data.tables.x"]["h"] = columnMeta{sensitivity: "secret"}
-	c.checkAuthStorage("x.yaml", doc)
-	if len(c.errs) != 0 {
-		t.Fatalf("secret hash field rejected: %v", c.errs)
-	}
-}
 
 func TestQualityBaseURLSource(t *testing.T) {
 	root := t.TempDir()
@@ -76,20 +23,6 @@ func TestQualityBaseURLSource(t *testing.T) {
 	c.checkQuality()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "e2e.base_url_source references unknown contract") {
 		t.Fatalf("unknown base_url_source not reported: %v", c.errs)
-	}
-}
-
-func TestMetricsDuplicateLabel(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/observability/metrics.yaml", `label_rules: { forbidden_labels: [] }
-metrics:
-  - { name: x, kind: counter, labels: [a, a], description: "x" }
-exporter: { default: none, options: [none] }
-`)
-	c := &Checker{root: root}
-	c.checkMetrics()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "duplicate label a") {
-		t.Fatalf("duplicate label not reported: %v", c.errs)
 	}
 }
 
@@ -110,73 +43,62 @@ func TestProjectContractRejectsUnknownField(t *testing.T) {
 	}
 }
 
-func TestAuthPolicyHardening(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/security/auth_policy.yaml", `token:
-  persistence: data.tables.token
-  storage: hash
-  issuer: web-seed
-  access: { format: jwt, algorithm: HS256, audience: [admin], pii_in_token: false, claims_required: [iss, sub, aud, exp, iat, jti] }
-  refresh: { format: jwt, algorithm: RS256, storage: none, audience: [admin], pii_in_token: false, claims_required: [iss, sub, aud, exp, iat, jti], rotation: false, reuse_detection: true, table: data.tables.token }
-  revocation: { strategy: server }
-password: { require_mixed_case: false }
-verification: { }
-mfa: { }
-authorization: { deny_by_default: false }
-`)
-	c := &Checker{root: root}
-	c.checkAuthPolicy()
-	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[auth-policy-hardening]") || !strings.Contains(got, "access.algorithm and token.refresh.algorithm must match") || !strings.Contains(got, "token.storage and token.refresh.storage must match") || !strings.Contains(got, "reuse_detection requires refresh.rotation") || !strings.Contains(got, "deny_by_default must be true") {
-		t.Fatalf("auth hardening not reported: %v", c.errs)
+func TestPlatformMetaRejectsUnknownNestedField(t *testing.T) {
+	root, err := filepath.Abs("../../../..")
+	if err != nil {
+		t.Fatal(err)
 	}
-}
-
-func TestAuthPolicyProjectAudience(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/project.yaml", `apps:
-  admin: { kind: api, client: platform.registry.clients.admin, generated: { spec: openapi/admin.yaml } }
-`)
-	writeHTTPPolicyLegacy(t, root, "clients: [admin]\n")
-	writeCapFile(t, root, "contracts/platform/security/auth_policy.yaml", `token:
-  persistence: data.tables.missing
-  issuer: ""
-  access: { format: opaque, audience: [ platform.registry.clients.ghost ], pii_in_token: true, claims_required: [] }
-  refresh: { format: opaque, table: data.tables.missing, pii_in_token: true, claims_required: [] }
-  revocation: { strategy: none }
-password: { min_length: 12, hash_field: data.tables.missing.columns.password_hash }
-verification: { table: data.tables.missing }
-mfa: { required_for_roles: [] }
-`)
-	c := &Checker{root: root}
-	c.checkAuthPolicy()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "is not a project api app client") {
-		t.Fatalf("unknown project client not reported: %v", c.errs)
+	cases := []struct {
+		typ, rel string
+		mutate   func(map[string]any)
+	}{
+		{"platform.quality", "contracts/platform/quality/quality.yaml", func(doc map[string]any) {
+			coverage, _ := asMap(doc["coverage"])
+			coverage["bogus"] = true
+		}},
+		{"platform.observability.log_fields", "contracts/platform/observability/log_fields.yaml", func(doc map[string]any) {
+			fields := asList(doc["fields"])
+			item, _ := asMap(fields[0])
+			item["bogus"] = true
+		}},
+		{"platform.observability.monitoring", "contracts/platform/observability/monitoring.yaml", func(doc map[string]any) {
+			metrics := asList(doc["metrics"])
+			item, _ := asMap(metrics[0])
+			item["bogus"] = true
+		}},
+		{"platform.architecture.go_arch", "contracts/platform/architecture/go_arch.yaml", func(doc map[string]any) {
+			layers := asList(doc["layers"])
+			item, _ := asMap(layers[0])
+			item["bogus"] = true
+		}},
+		{"platform.environments", "contracts/platform/runtime/environments.yaml", func(doc map[string]any) {
+			envs := asList(doc["environments"])
+			item, _ := asMap(envs[0])
+			item["bogus"] = true
+		}},
+		{"platform.errors", "contracts/platform/errors/account.yaml", func(doc map[string]any) {
+			errs := asList(doc["errors"])
+			item, _ := asMap(errs[0])
+			item["bogus"] = true
+		}},
 	}
-}
-
-func TestMetricNaming(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/observability/metrics.yaml", `naming: { pattern: "x", unit_suffixes: [_total, _seconds] }
-label_rules: { forbidden_labels: [] }
-metrics:
-  - { name: bad_counter, kind: counter, labels: [], description: "x" }
-  - { name: bad_histogram, kind: histogram, labels: [], buckets: [1, 0], description: "x" }
-  - { name: good_counter_total, kind: counter, labels: [], description: "x" }
-  - { name: good_duration_seconds, kind: histogram, labels: [], buckets: [0.1, 1], description: "x" }
-  - { name: bad_histogram_total, kind: histogram, labels: [], description: "x" }
-exporter: { default: none, options: [none] }
-`)
-	c := &Checker{root: root}
-	c.checkMetrics()
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"metrics[0]: counter name must end with _total", "metrics[1]: histogram name must end with a unit suffix", "metrics[1]: buckets[1] must be positive and strictly increasing", "metrics[4]: histogram name must end with a unit suffix"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in %v", want, c.errs)
-		}
-	}
-	if strings.Contains(got, "good_counter_total") || strings.Contains(got, "good_duration_seconds") {
-		t.Fatalf("valid metric reported: %v", c.errs)
+	for _, tc := range cases {
+		t.Run(tc.typ, func(t *testing.T) {
+			schema, _, err := contractspec.LoadSchemaByType(root, tc.typ)
+			if err != nil {
+				t.Fatal(err)
+			}
+			doc, err := loadYAML(filepath.Join(root, tc.rel))
+			if err != nil {
+				t.Fatal(err)
+			}
+			tc.mutate(doc)
+			c := &Checker{root: root, valueTypes: schema.ValueTypes, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys}
+			c.validateDoc(doc, schema.Fields, tc.rel)
+			if !strings.Contains(strings.Join(c.errs, "\n"), "schema.unknown-field") {
+				t.Fatalf("unknown nested field was accepted: %v", c.errs)
+			}
+		})
 	}
 }
 

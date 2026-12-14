@@ -6,6 +6,8 @@ package spectest
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -34,13 +36,20 @@ func defaultResponseHeaders() []any {
 	}
 }
 
-func defaultChain() []any {
-	names := []string{"request_id", "problem_writer", "real_ip", "access_log", "recoverer", "security_headers", "cors", "body_limit", "timeout", "authentication", "authorization", "rate_limit", "request_validation"}
-	out := make([]any, 0, len(names))
-	for _, name := range names {
-		out = append(out, map[string]any{"name": name, "description": name})
+// loadMiddlewareChain 从实际契约读取默认 chain，避免测试夹具维护第二份中间件词表。
+func loadMiddlewareChain(sourceRoot string) []any {
+	path := filepath.Join(sourceRoot, "contracts/platform/protocol/http/middleware.yaml")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		panic(fmt.Sprintf("spectest: read middleware contract: %v", err))
 	}
-	return out
+	var doc struct {
+		Chain []any `yaml:"chain"`
+	}
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		panic(fmt.Sprintf("spectest: parse middleware contract: %v", err))
+	}
+	return doc.Chain
 }
 
 func defaultStatusMappingRules() map[string]any {
@@ -61,8 +70,9 @@ func defaultStatusMappingRules() map[string]any {
 }
 
 // WriteHTTPPolicy 把合并式 fixture 拆分写入新的 platform HTTP 契约文件。
+// sourceRoot 是仓库根：fixture 未显式声明 chain 时读取实际的 middleware.yaml 契约。
 // write 收到相对仓库根的路径与文件内容；测试用 writeCapFile/writeFixture 落盘。
-func WriteHTTPPolicy(legacy string, write func(rel, body string)) {
+func WriteHTTPPolicy(sourceRoot, legacy string, write func(rel, body string)) {
 	var doc map[string]any
 	if err := yaml.Unmarshal([]byte(legacy), &doc); err != nil {
 		panic(fmt.Sprintf("spectest: invalid fixture: %v", err))
@@ -176,7 +186,7 @@ func WriteHTTPPolicy(legacy string, write func(rel, body string)) {
 		middlewareDoc["chain"] = value
 	}
 	if _, ok := middlewareDoc["chain"]; !ok {
-		middlewareDoc["chain"] = defaultChain()
+		middlewareDoc["chain"] = loadMiddlewareChain(sourceRoot)
 	}
 
 	files := map[string]map[string]any{

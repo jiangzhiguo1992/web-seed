@@ -374,7 +374,11 @@ func normalizeHTTPFixture(t *testing.T, root, body string) string {
 
 func writeHTTPPolicyFixture(t *testing.T, root, body string) {
 	t.Helper()
-	spectest.WriteHTTPPolicy(body, func(rel, content string) {
+	sourceRoot, err := filepath.Abs(filepath.Join("..", "..", "..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	spectest.WriteHTTPPolicy(sourceRoot, body, func(rel, content string) {
 		writeFixture(t, root, rel, content)
 	})
 }

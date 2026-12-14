@@ -322,7 +322,7 @@ func TestHTTPHeaderRequestIDNotParameter(t *testing.T) {
 
 func writeHTTPPolicyLegacy(t *testing.T, root, body string) {
 	t.Helper()
-	spectest.WriteHTTPPolicy(body, func(rel, content string) {
+	spectest.WriteHTTPPolicy(repoRoot(t), body, func(rel, content string) {
 		writeCapFile(t, root, rel, content)
 	})
 }

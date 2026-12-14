@@ -1,14 +1,48 @@
-// roles.go 校验角色继承、权限与约束。
+// rbac.go 校验 platform.security.rbac：权限码形状、角色继承、权限映射与约束。
 package check
 
 import (
-	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"path/filepath"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
-func (c *Checker) checkRoles() {
+func (c *Checker) permissionExists(id string) bool {
+	if c.permissionSet == nil {
+		c.permissionSet = map[string]bool{}
+		doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/security/rbac.yaml"))
+		if err == nil {
+			for _, raw := range asList(doc["permissions"]) {
+				if m, ok := asMap(raw); ok {
+					if code, _ := m["id"].(string); code != "" {
+						c.permissionSet[contractid.PermissionID(code)] = true
+					}
+				}
+			}
+		}
+	}
+	return c.permissionSet[id]
+}
+
+// roleIDs 读取 platform.security.rbac 的角色 ID 集合。
+func (c *Checker) roleIDs() map[string]bool {
+	out := map[string]bool{}
+	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/security/rbac.yaml"))
+	if err != nil {
+		return out
+	}
+	for _, raw := range asList(doc["roles"]) {
+		item, _ := asMap(raw)
+		if code, _ := item["id"].(string); code != "" {
+			out[contractid.RoleID(code)] = true
+		}
+	}
+	return out
+}
+
+func (c *Checker) checkRbac() {
 	c.checkPermissions()
-	path := filepath.Join(c.root, "contracts/platform/security/roles.yaml")
+	path := filepath.Join(c.root, "contracts/platform/security/rbac.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
 		return
@@ -75,14 +109,14 @@ func (c *Checker) checkRoles() {
 			c.rulef("role-inheritance", "%s: role %s inheritance depth %d exceeds %d", rel, id, d, maxDepth)
 		}
 	}
-	allowedWildcard := c.wildcardRoles(roles)
+	allowedWildcard := c.wildcardRoles(rel, roles)
 	for _, id := range order {
 		item := roles[id]
 		for _, raw := range asList(item["permissions"]) {
 			perm, _ := raw.(string)
 			if perm == "*" {
 				if !allowedWildcard[id] {
-					c.rulef("role-permissions", "%s: role %s uses wildcard but is not in permissions.boundaries.wildcard.allowed_for", rel, id)
+					c.rulef("role-permissions", "%s: role %s uses wildcard but is not in boundaries.wildcard.allowed_for", rel, id)
 				}
 				continue
 			}
@@ -98,7 +132,7 @@ func (c *Checker) checkRoles() {
 
 // checkPermissions 校验权限码由 <resource>_<action> 组成，action 来自 naming.actions。
 func (c *Checker) checkPermissions() {
-	path := filepath.Join(c.root, "contracts/platform/security/permissions.yaml")
+	path := filepath.Join(c.root, "contracts/platform/security/rbac.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
 		return
@@ -132,10 +166,10 @@ func (c *Checker) checkPermissions() {
 	}
 }
 
-// wildcardRoles 读取 permissions.boundaries.wildcard.allowed_for，并校验其角色引用。
-func (c *Checker) wildcardRoles(roles map[string]map[string]any) map[string]bool {
+// wildcardRoles 读取 boundaries.wildcard.allowed_for，并校验其角色引用。
+func (c *Checker) wildcardRoles(rel string, roles map[string]map[string]any) map[string]bool {
 	out := map[string]bool{}
-	path := filepath.Join(c.root, "contracts/platform/security/permissions.yaml")
+	path := filepath.Join(c.root, "contracts/platform/security/rbac.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
 		return out
@@ -149,7 +183,7 @@ func (c *Checker) wildcardRoles(roles map[string]map[string]any) map[string]bool
 		}
 		out[id] = true
 		if roles[id] == nil {
-			c.rulef("role-permissions", "%s: wildcard allowed_for references unknown role %s", relPath(c.root, path), id)
+			c.rulef("role-permissions", "%s: wildcard allowed_for references unknown role %s", rel, id)
 		}
 	}
 	return out
