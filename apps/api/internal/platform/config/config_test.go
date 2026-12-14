@@ -1,6 +1,9 @@
 package config
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestLoad_Defaults(t *testing.T) {
 	t.Setenv("APP_ENV", "")
@@ -87,8 +90,9 @@ func TestLoad_DatabaseMaxConns(t *testing.T) {
 }
 
 func TestLoad_DatabasePoolOverrides(t *testing.T) {
+	t.Setenv("DATABASE_MAX_CONNS", "100")
 	t.Setenv("DATABASE_MAX_IDLE_CONNS", "50")
-	t.Setenv("DATABASE_CONN_MAX_LIFETIME", "1h")
+	t.Setenv("DATABASE_CONN_MAX_LIFETIME", "1d")
 	t.Setenv("DATABASE_CONN_MAX_IDLE_TIME", "2m")
 	cfg, err := Load()
 	if err != nil {
@@ -97,8 +101,12 @@ func TestLoad_DatabasePoolOverrides(t *testing.T) {
 	if cfg.DatabaseMaxIdleConns != 50 {
 		t.Fatalf("DatabaseMaxIdleConns = %d, want 50", cfg.DatabaseMaxIdleConns)
 	}
-	if cfg.DatabaseConnMaxLifetime.String() != "1h0m0s" || cfg.DatabaseConnMaxIdleTime.String() != "2m0s" {
-		t.Fatalf("DatabaseConnMaxLifetime/IdleTime = %s/%s, want 1h/2m", cfg.DatabaseConnMaxLifetime, cfg.DatabaseConnMaxIdleTime)
+	if cfg.DatabaseConnMaxLifetime.String() != "24h0m0s" || cfg.DatabaseConnMaxIdleTime.String() != "2m0s" {
+		t.Fatalf("DatabaseConnMaxLifetime/IdleTime = %s/%s, want 24h/2m", cfg.DatabaseConnMaxLifetime, cfg.DatabaseConnMaxIdleTime)
+	}
+	t.Setenv("DATABASE_MAX_IDLE_CONNS", "101")
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() with DATABASE_MAX_IDLE_CONNS > DATABASE_MAX_CONNS error = nil, want error")
 	}
 	t.Setenv("DATABASE_MAX_IDLE_CONNS", "201")
 	if _, err := Load(); err == nil {
@@ -108,6 +116,33 @@ func TestLoad_DatabasePoolOverrides(t *testing.T) {
 	t.Setenv("DATABASE_CONN_MAX_LIFETIME", "soon")
 	if _, err := Load(); err == nil {
 		t.Fatal("Load() with invalid DATABASE_CONN_MAX_LIFETIME error = nil, want error")
+	}
+}
+
+func TestLoad_DurationGrammar(t *testing.T) {
+	for _, raw := range []string{
+		"1.5s", "1h30m", "0s", "00s", "+5s", "-1m", " 5s", "5S", "1d2h", "1.5d",
+		"106752d", "2562048h", "9223372036854775808ns", "99999999999999999999d",
+	} {
+		t.Setenv("DATABASE_CONN_MAX_LIFETIME", raw)
+		if _, err := Load(); err == nil {
+			t.Fatalf("Load() with DATABASE_CONN_MAX_LIFETIME=%q error = nil, want error", raw)
+		}
+	}
+	for raw, want := range map[string]time.Duration{
+		"30d":     720 * time.Hour,
+		"106751d": 106751 * 24 * time.Hour,
+		"1h":      time.Hour,
+		"500ms":   500 * time.Millisecond,
+	} {
+		t.Setenv("DATABASE_CONN_MAX_LIFETIME", raw)
+		cfg, err := Load()
+		if err != nil {
+			t.Fatalf("Load() with %q error = %v", raw, err)
+		}
+		if cfg.DatabaseConnMaxLifetime != want {
+			t.Fatalf("DatabaseConnMaxLifetime(%q) = %s, want %s", raw, cfg.DatabaseConnMaxLifetime, want)
+		}
 	}
 }
 

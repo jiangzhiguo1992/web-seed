@@ -15,6 +15,7 @@ import (
 
 // HTTPNotifier 是 cap.services.account.notify_deleted 的 HTTP webhook 投递实现。
 // 非 2xx 返回 error，由 dispatch 的 retry/dead_letter 策略重试或转死信。
+// ctx 带 trace_id 时按 W3C traceparent 传播，供下游日志关联；不要求下游实现。
 type HTTPNotifier struct {
 	Endpoint string
 	Client   *http.Client
@@ -33,9 +34,11 @@ type deletePayload struct {
 func newSpanID() string {
 	var buf [8]byte
 	if _, err := rand.Read(buf[:]); err == nil {
-		return hex.EncodeToString(buf[:])
+		if id := hex.EncodeToString(buf[:]); id != "0000000000000000" {
+			return id
+		}
 	}
-	return fmt.Sprintf("%016x", uint64(time.Now().UnixNano()))
+	return fmt.Sprintf("%016x", uint64(time.Now().UnixNano())|1)
 }
 
 func (n *HTTPNotifier) NotifyDeleted(ctx context.Context, accountID int64, deletedAt int64) error {

@@ -22,7 +22,7 @@
 - 敏感模型：`persist` 单字段三态——`public`=明文入库，`sensitive`=敏感且被 gitignore，`encrypted`=敏感且加密上传。`sensitive`/`encrypted` 必须声明 `env`、禁止 `default`，并必须登记在 `platform.runtime.secrets`；`secrets.env` 反向要求参数 `persist` 为 `sensitive` 或 `encrypted`。
 - 参数名全路径唯一；`env` 全局唯一。
 - 值域：`duration` 只允许正时长（`ns/us/µs/ms/s/m/h/d`），`bytes` 只允许正整数，`pattern` 必须整体锚定，`min ≤ max`，`default` 必须在 `values` 内。
-- 跨参数关系：`backend.security.auth.access_ttl < refresh_ttl`、`backend.security.session.idle_timeout < absolute_timeout` 由 `config-cross` 校验，参数缺失同样报错。
+- 跨参数关系：`backend.security.auth.access_ttl < refresh_ttl`、`backend.security.session.idle_timeout < absolute_timeout`、`backend.runtime.database_max_idle_conns <= database_max_conns` 由 `config-cross` 校验，参数缺失同样报错。
 
 ### 2. 退役 env.json
 

@@ -21,7 +21,9 @@ package config
 import (
 	"fmt"
 	"os"
+	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/yourorg/web-seed/apps/api/internal/generated"
@@ -76,6 +78,9 @@ func Load() (Config, error) {
 	maxIdle, err := parseBoundedInt(maxIdleRaw, "DATABASE_MAX_IDLE_CONNS", "backend.runtime.database_max_idle_conns")
 	if err != nil {
 		return Config{}, err
+	}
+	if maxIdle > cfg.DatabaseMaxConns {
+		return Config{}, fmt.Errorf("config: DATABASE_MAX_IDLE_CONNS %d exceeds DATABASE_MAX_CONNS %d", maxIdle, cfg.DatabaseMaxConns)
 	}
 	cfg.DatabaseMaxIdleConns = maxIdle
 	connMaxLifetime, err := parseDurationValue(getenv("DATABASE_CONN_MAX_LIFETIME", configDefault("backend.runtime.database_conn_max_lifetime")), "DATABASE_CONN_MAX_LIFETIME")
@@ -149,7 +154,25 @@ func parseBoundedInt(raw, name, path string) (int, error) {
 	return value, nil
 }
 
+// configDurationRe 与 platform.configs 的 config-value 规则保持同一 duration 文法：
+// 正整数 + 单一单位（ns/us/µs/ms/s/m/h/d），拒绝小数、多单位与 0/负值。
+var configDurationRe = regexp.MustCompile(`^[1-9][0-9]*(ns|us|µs|ms|s|m|h|d)$`)
+
 func parseDurationValue(raw, name string) (time.Duration, error) {
+	if !configDurationRe.MatchString(raw) {
+		return 0, fmt.Errorf("config: invalid %s %q", name, raw)
+	}
+	if strings.HasSuffix(raw, "d") {
+		days, err := strconv.ParseInt(strings.TrimSuffix(raw, "d"), 10, 64)
+		if err != nil {
+			return 0, fmt.Errorf("config: invalid %s %q", name, raw)
+		}
+		const maxDays = int64(^uint64(0)>>1) / int64(24*time.Hour)
+		if days > maxDays {
+			return 0, fmt.Errorf("config: invalid %s %q", name, raw)
+		}
+		return time.Duration(days) * 24 * time.Hour, nil
+	}
 	value, err := time.ParseDuration(raw)
 	if err != nil || value <= 0 {
 		return 0, fmt.Errorf("config: invalid %s %q", name, raw)

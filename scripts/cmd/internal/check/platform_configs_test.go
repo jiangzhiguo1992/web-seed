@@ -12,6 +12,8 @@ func configsFixture() string {
     - { name: app_env, env: APP_ENV, kind: string, default: dev, values: [ dev, prod ], description: "环境", used_by: [ platform.environments ], persist: public }
     - { name: http_addr, env: HTTP_ADDR, kind: string, default: ":8080", description: "监听地址", used_by: [ platform.http.middleware ], persist: public }
     - { name: log_level, env: LOG_LEVEL, kind: string, default: info, values: [ info ], description: "日志级别", used_by: [ platform.observability.log_fields ], persist: public }
+    - { name: database_max_conns, kind: integer, default: 20, min: 1, max: 200, description: "数据库连接池上限", used_by: [ data.storage ], persist: public }
+    - { name: database_max_idle_conns, kind: integer, default: 10, min: 0, max: 200, description: "数据库连接池最大空闲连接数", used_by: [ data.storage ], persist: public }
   security.auth:
     - { name: access_ttl, kind: duration, default: 15m, description: "access 有效期", used_by: [ platform.http.middleware ], persist: public }
     - { name: refresh_ttl, kind: duration, default: 30d, description: "refresh 有效期", used_by: [ platform.http.middleware ], persist: public }
@@ -33,6 +35,7 @@ func configsFixtureRoot(t *testing.T) string {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/configs.yaml", configsFixture())
 	writeCapFile(t, root, "contracts/index.yaml", `entries:
+  - { id: data.storage }
   - { id: platform.environments }
   - { id: platform.http.middleware }
   - { id: platform.observability.log_fields }
@@ -178,6 +181,16 @@ func TestPlatformConfigsCross(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
+	}
+	mustContainRule(t, errs, "config-cross")
+}
+
+func TestPlatformConfigsCrossDatabasePool(t *testing.T) {
+	root := configsFixtureRoot(t)
+	writeCapFile(t, root, "contracts/platform/configs.yaml", strings.Replace(configsFixture(), "name: database_max_idle_conns, kind: integer, default: 10", "name: database_max_idle_conns, kind: integer, default: 30", 1))
+	errs := runPlatformConfigs(t, root)
+	if !strings.Contains(strings.Join(errs, "\n"), "backend.runtime.database_max_idle_conns must not exceed backend.runtime.database_max_conns") {
+		t.Fatalf("idle > max not reported: %v", errs)
 	}
 	mustContainRule(t, errs, "config-cross")
 }

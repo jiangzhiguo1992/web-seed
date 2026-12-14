@@ -259,7 +259,7 @@
 | platform.configs | config-unique | config-unique | 2 | 0 | 0 |
 | platform.configs | config-used-by | config-used-by | 1 | 0 | 0 |
 | platform.configs | config-secret | config-secret | 3 | 0 | 0 |
-| platform.configs | config-cross | config-cross | 2 | 0 | 0 |
+| platform.configs | config-cross | config-cross | 3 | 0 | 0 |
 | platform.configs | config-value | config-value | 1 | 0 | 0 |
 | platform.configs | config-env-enums | config-env-enums | 2 | 0 | 0 |
 | platform.configs | config-refs | config-refs | 1 | 0 | 0 |

@@ -63,8 +63,8 @@ func TestHTTPNotifierPropagatesTraceID(t *testing.T) {
 		t.Fatal(err)
 	}
 	parts := strings.Split(gotHeader, "-")
-	if len(parts) != 4 || parts[0] != "00" || parts[1] != traceID || len(parts[2]) != 16 || parts[3] != "01" {
-		t.Fatalf("traceparent = %q, want 00-%s-<16 hex>-01", gotHeader, traceID)
+	if len(parts) != 4 || parts[0] != "00" || parts[1] != traceID || len(parts[2]) != 16 || parts[2] == "0000000000000000" || parts[3] != "01" {
+		t.Fatalf("traceparent = %q, want 00-%s-<16 hex non-zero>-01", gotHeader, traceID)
 	}
 }
 

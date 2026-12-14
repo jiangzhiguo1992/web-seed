@@ -76,7 +76,7 @@ platform/
 - `env` 非空表示该参数可由环境变量覆盖。
 - `persist` 是唯一敏感等级：`public`=明文入库；`sensitive`=敏感且被 gitignore；`encrypted`=敏感且加密后上传。`sensitive`/`encrypted` 必须声明 `env`、禁止 `default`。
 - 契约文本中引用 `platform.configs.<backend|frontend>.*` 的路径必须命中参数全路径或分组前缀，由 `config-refs` 校验；`make gen-graph` 把参数与消费契约写入 `docs/contracts/generated/lineage.md`。
-- 跨参数关系（`access_ttl < refresh_ttl`、`idle_timeout < absolute_timeout`）由 `config-cross` 校验。
+- 跨参数关系（`access_ttl < refresh_ttl`、`idle_timeout < absolute_timeout`、`database_max_idle_conns <= database_max_conns`）由 `config-cross` 校验。
 - 环境差异值仍在 `platform.runtime.environments`；配置只登记参数定义与默认值，不登记敏感值。
 - `make gen-config` 把 backend 默认值与边界投影为 `apps/api/internal/generated/config_gen.go`，由 `config.Load()` 使用；`make gen-env` 把带 `env` 的参数投影为 `.env.example`（`sensitive`/`encrypted` 只输出空值）。两个生成物都由 `make gen-check` 校验是否最新。
 

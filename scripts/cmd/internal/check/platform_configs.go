@@ -359,6 +359,20 @@ func (c *Checker) checkConfigCross(rel string, params map[string]configParam) {
 	}
 	requireOrder("backend.security.auth.access_ttl", "backend.security.auth.refresh_ttl")
 	requireOrder("backend.security.session.idle_timeout", "backend.security.session.absolute_timeout")
+	requireNotExceed := func(smallerPath, largerPath string) {
+		smaller, smallerOK := params[smallerPath]
+		larger, largerOK := params[largerPath]
+		if !smallerOK || !largerOK {
+			c.rulef("config-cross", "%s: %s and %s must both exist", rel, smallerPath, largerPath)
+			return
+		}
+		smallerN, smallerParsed := toFloat(smaller.Default)
+		largerN, largerParsed := toFloat(larger.Default)
+		if smallerParsed && largerParsed && smallerN > largerN {
+			c.rulef("config-cross", "%s: %s must not exceed %s", rel, smallerPath, largerPath)
+		}
+	}
+	requireNotExceed("backend.runtime.database_max_idle_conns", "backend.runtime.database_max_conns")
 }
 
 func (c *Checker) checkConfigEnvEnums(rel string, params map[string]configParam) {
