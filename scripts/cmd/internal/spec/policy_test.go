@@ -49,11 +49,11 @@ func TestLoadHTTPPolicy(t *testing.T) {
 		"response": `envelope: { success_code: 0 }
 status_mapping_rules:
   201: { when: "created" }
-  400: { when: "bad", response: BadRequest }
-  401: { when: "unauthorized", response: Unauthorized }
-  413: { when: "large", response: PayloadTooLarge }
-  410: { when: "gone", response: Gone }
-  500: { when: "internal", response: Internal }
+  400: { when: "bad", openapi-components: BadRequest }
+  401: { when: "unauthorized", openapi-components: Unauthorized }
+  413: { when: "large", openapi-components: PayloadTooLarge }
+  410: { when: "gone", openapi-components: Gone }
+  500: { when: "internal", openapi-components: Internal }
 error_responses:
   always: [400, 500]
   secured: [401]
@@ -87,7 +87,7 @@ func TestLoadHTTPPolicyWireMappings(t *testing.T) {
 	root := t.TempDir()
 	response := func(extra string) string {
 		return `status_mapping_rules:
-  503: { when: "unavailable", response: ServiceUnavailable }
+  503: { when: "unavailable", openapi-components: ServiceUnavailable }
 code_mapping_rules:
   base:
     ranges: { min: 10000, max: 19999 }
@@ -182,7 +182,7 @@ wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 	}
 }
 
-func TestLoadHTTPPolicyRejectsStatusRuleWithoutResponse(t *testing.T) {
+func TestLoadHTTPPolicyRejectsStatusRuleWithoutOpenAPIComponents(t *testing.T) {
 	root := t.TempDir()
 	writePolicyFixture(t, root, map[string]string{
 		"response": `status_mapping_rules:
@@ -190,8 +190,54 @@ func TestLoadHTTPPolicyRejectsStatusRuleWithoutResponse(t *testing.T) {
 wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 `,
 	})
-	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "requires response") {
-		t.Fatalf("missing response not rejected: %v", err)
+	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "requires openapi-components") {
+		t.Fatalf("missing openapi-components not rejected: %v", err)
+	}
+}
+
+func TestLoadHTTPPolicyReservedCodes(t *testing.T) {
+	response := func(reserved string) string {
+		return `status_mapping_rules:
+  409: { when: "conflict", openapi-components: Conflict }
+code_mapping_rules:
+  base:
+    ranges: { min: 10000, max: 19999 }
+    codes: [ { code: 10001, description: "x" } ]
+` + reserved + `
+codes:
+  platform.errors.base.COMMON_CONFLICT: { code: 10001, status: 409 }
+wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+`
+	}
+	root := t.TempDir()
+	writePolicyFixture(t, root, map[string]string{
+		"response": response(`    reserved: [ { code: 10002, description: "retired" } ]`),
+	})
+	policy, err := LoadHTTPPolicy(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reserved := policy.ErrorCodes.CodeMappingRules.Reserved["base"]
+	if len(reserved) != 1 || reserved[0].Code != 10002 || reserved[0].Description != "retired" {
+		t.Fatalf("reserved = %v", reserved)
+	}
+	for _, tc := range []struct {
+		name      string
+		reserved  string
+		wantError string
+	}{
+		{"missing description", `    reserved: [ { code: 10002 } ]`, "requires description"},
+		{"outside range", `    reserved: [ { code: 20001, description: "x" } ]`, "outside range"},
+		{"duplicate", `    reserved: [ { code: 10002, description: "x" }, { code: 10002, description: "y" } ]`, "duplicated"},
+		{"active code", `    reserved: [ { code: 10001, description: "x" } ]`, "collides with an active code"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			writePolicyFixture(t, root, map[string]string{"response": response(tc.reserved)})
+			if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("want %q, got %v", tc.wantError, err)
+			}
+		})
 	}
 }
 

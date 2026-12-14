@@ -121,9 +121,11 @@ func TestHTTPRequestPolicyHeaders(t *testing.T) {
 	writeHTTPPolicyLegacy(t, root, `headers:
   request:
     - { name: X-Request-Id, source: client, cors: true, description: "x" }
-    - { name: Authorization, source: client, cors: true, description: "x" }
+    - { name: Authorization, source: server, cors: true, description: "x" }
+    - { name: Content-Type, source: server, cors: true, description: "x" }
   response:
     - { name: X-Request-Id, source: server, cors: false, description: "x" }
+    - { name: Content-Type, source: client, cors: false, description: "x" }
 transport_headers: [ Connection ]
 cors:
   allowed_headers: [ X-Request-Id ]
@@ -134,7 +136,9 @@ cors:
 	c.checkHTTPRequestPolicy("request.yaml", doc)
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
-		"Authorization source must be auth",
+		"Authorization source must be client",
+		"Content-Type source must be client",
+		"response Content-Type source must be server",
 		"X-Request-Id source must be server",
 		"X-Request-Id cors must be false",
 		"X-Request-Id must not be registered in response headers",
@@ -163,9 +167,9 @@ forbidden: [ "Host" ]
 func TestHTTPResponsePolicyStatusComponents(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/protocol/http/response.yaml", `status_mapping_rules:
-  400: { when: "bad", response: BadRequest }
-  500: { when: "internal", response: BadRequest }
-  503: { when: "unavailable", response: Missing }
+  400: { when: "bad", openapi-components: BadRequest }
+  500: { when: "internal", openapi-components: BadRequest }
+  503: { when: "unavailable", openapi-components: Missing }
 headers: [ ]
 code_mapping_rules: { }
 codes: { }
@@ -206,7 +210,7 @@ header_values:
 func TestHTTPMiddlewareAuthHeaderSource(t *testing.T) {
 	root := t.TempDir()
 	writeHTTPPolicyLegacy(t, root, `headers:
-  request: [ { name: X-Auth, source: client, cors: true, description: "x" } ]
+  request: [ { name: X-Auth, source: server, cors: true, description: "x" } ]
   response: [ ]
 auth: { scheme: Bearer, header: X-Auth, security_scheme: Bearer, injected_params: [ account_id ] }
 cors: { allowed_headers: [ X-Auth ] }
@@ -215,11 +219,11 @@ cors: { allowed_headers: [ X-Auth ] }
 	c := &Checker{root: root}
 	c.checkHTTPMiddleware("middleware.yaml", doc)
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "auth.header X-Auth must be registered with source auth") {
+	if !strings.Contains(got, "auth.header X-Auth must be registered with source client") {
 		t.Fatalf("missing auth header source check: %v", c.errs)
 	}
 	writeHTTPPolicyLegacy(t, root, `headers:
-  request: [ { name: X-Auth, source: auth, cors: true, description: "x" } ]
+  request: [ { name: X-Auth, source: client, cors: true, description: "x" } ]
   response: [ ]
 auth: { scheme: Bearer, header: X-Auth, security_scheme: Bearer, injected_params: [ account_id ] }
 cors: { allowed_headers: [ X-Auth ] }
@@ -228,7 +232,7 @@ cors: { allowed_headers: [ X-Auth ] }
 	c = &Checker{root: root}
 	c.checkHTTPMiddleware("middleware.yaml", doc)
 	for _, item := range c.errs {
-		if strings.Contains(item, "source auth") {
+		if strings.Contains(item, "source client") {
 			t.Fatalf("auth source rejected: %v", c.errs)
 		}
 	}
@@ -250,7 +254,7 @@ xss: { response_media_types: [ application/json ], html: forbidden }
 		t.Fatalf("missing double_submit registration check: %v", c.errs)
 	}
 	writeHTTPPolicyLegacy(t, root, `headers:
-  request: [ { name: Cookie, source: client, cors: false, description: "x" }, { name: Authorization, source: auth, cors: true, description: "x" }, { name: Content-Type, source: body, cors: true, description: "x" } ]
+  request: [ { name: Cookie, source: client, cors: false, description: "x" }, { name: Authorization, source: client, cors: true, description: "x" }, { name: Content-Type, source: client, cors: true, description: "x" } ]
   response: [ { name: Set-Cookie, source: server, cors: false, description: "x" } ]
 forbidden: [ "Host" ]
 https: { termination: edge, required_environments: [], tls_min_version: "1.2", plaintext: forbidden, api_redirect: forbidden }
@@ -385,8 +389,8 @@ func TestHTTPStatusCoverage(t *testing.T) {
 		Always: []int{500},
 		ErrorCodes: openapispec.ErrorCodePolicy{StatusMappingRules: map[int]openapispec.StatusMappingRule{
 			200: {When: "ok"},
-			500: {When: "internal", Response: "Internal"},
-			410: {When: "gone", Response: "Gone"},
+			500: {When: "internal", OpenAPIComponents: "Internal"},
+			410: {When: "gone", OpenAPIComponents: "Gone"},
 		}},
 	}
 	c.checkHTTPStatusCoverage(policy)
@@ -402,7 +406,7 @@ func TestHTTPHeaderRegistryForwardAndUsage(t *testing.T) {
 			{Name: "X-Request-Id", Source: "server", CORS: false},
 		},
 		Response: []openapispec.HeaderDef{
-			{Name: "Content-Type", Source: "body", CORS: false},
+			{Name: "Content-Type", Source: "server", CORS: false},
 			{Name: "ETag", Source: "server", CORS: false},
 		},
 	}}
@@ -442,12 +446,12 @@ func TestHTTPHeaderRegistryForwardAndUsage(t *testing.T) {
 func TestHTTPHeaderUsageRequiresUsedOperationHeader(t *testing.T) {
 	policy := openapispec.HTTPPolicy{Headers: openapispec.HeaderPolicy{
 		Request:  []openapispec.HeaderDef{{Name: "Accept", Source: "client", CORS: true}},
-		Response: []openapispec.HeaderDef{{Name: "Content-Type", Source: "body", CORS: false}},
+		Response: []openapispec.HeaderDef{{Name: "X-Correlation-Id", Source: "client", CORS: false}},
 	}}
 	c := &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
 	c.checkHTTPHeaderUsage(policy)
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"request.headers.Accept is registered but not used", "response.headers.Content-Type is registered but not used"} {
+	for _, want := range []string{"request.headers.Accept is registered but not used", "response.headers.X-Correlation-Id is registered but not used"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in %v", want, c.errs)
 		}
@@ -457,7 +461,7 @@ func TestHTTPHeaderUsageRequiresUsedOperationHeader(t *testing.T) {
 func TestHTTPAcceptCorrespondence(t *testing.T) {
 	policy := openapispec.HTTPPolicy{HeaderValues: openapispec.HeaderValues{Accepts: []string{"application/json", "text/plain"}, ContentTypes: []string{"application/json", "text/plain"}}, Headers: openapispec.HeaderPolicy{
 		Request:  []openapispec.HeaderDef{{Name: "Accept", Source: "client"}},
-		Response: []openapispec.HeaderDef{{Name: "Content-Type", Source: "body"}},
+		Response: []openapispec.HeaderDef{{Name: "Content-Type", Source: "server"}},
 	}}
 	c := &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
 	c.checkHTTPHeaderRegistry("x.yaml", acceptDoc("application/json", "text/plain"), policy)
@@ -507,7 +511,7 @@ func TestHTTPHeaderValuesBodyKind(t *testing.T) {
 		BodyTypes: map[string]string{"json": "application/json", "text": "text/plain"},
 		Headers: openapispec.HeaderPolicy{
 			Request:  []openapispec.HeaderDef{{Name: "Accept", Source: "client"}},
-			Response: []openapispec.HeaderDef{{Name: "Content-Type", Source: "body"}},
+			Response: []openapispec.HeaderDef{{Name: "Content-Type", Source: "server"}},
 		},
 	}
 	check := func(doc map[string]any) []string {
@@ -546,7 +550,7 @@ func TestHTTPHeaderValuesRequestContentType(t *testing.T) {
 			ContentTypes: []string{"application/json", "application/x-www-form-urlencoded"},
 		},
 		Headers: openapispec.HeaderPolicy{
-			Request: []openapispec.HeaderDef{{Name: "Content-Type", Source: "body"}},
+			Request: []openapispec.HeaderDef{{Name: "Content-Type", Source: "client"}},
 		},
 	}
 	doc := func(contentType string) map[string]any {

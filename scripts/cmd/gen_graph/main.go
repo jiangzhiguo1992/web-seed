@@ -29,15 +29,6 @@ func main() {
 		fail(err)
 	}
 	if *check {
-		// 先查 crud/used_by 等不依赖枚举的生成物，避免 stale crud 先在
-		// AddEnums 的 contract-check 里炸掉，丢失可操作的 drift 信息。
-		httpDrift, err := graph.CheckHTTPResponseCodes(abs)
-		if err != nil {
-			fail(err)
-		}
-		if len(httpDrift) > 0 {
-			reportDrift(httpDrift)
-		}
 		drift, err := snap.Check(abs)
 		if err != nil {
 			fail(err)
@@ -58,20 +49,11 @@ func main() {
 		fmt.Println("used_by: OK")
 		return
 	}
-	// 先同步 HTTP 码表，再写 query/crud 等反向索引：checker 会校验完整契约，
-	// 生成物必须先落盘，否则会被当成手写漂移。
-	httpChanged, err := graph.SyncHTTPResponseCodes(abs)
-	if err != nil {
-		fail(err)
-	}
-	var changed []string
-	if httpChanged {
-		changed = append(changed, "contracts/platform/protocol/http/response.yaml")
-	}
 	written, err := snap.Write(abs)
 	if err != nil {
 		fail(err)
 	}
+	var changed []string
 	changed = append(changed, written...)
 	if err := snap.AddEnums(abs); err != nil {
 		fail(err)

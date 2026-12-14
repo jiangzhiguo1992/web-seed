@@ -11,7 +11,7 @@ do_not:
   - "wire 错误的身份与语义只在 platform/errors 定义；本文件只做传输映射"
 
 headers:
-  - { name: Content-Type, source: body, cors: false, description: "有 body 时必填；由 body 媒体类型派生" }
+  - { name: Content-Type, source: server, cors: false, description: "有 body 时必填；由 body 媒体类型生成" }
   - { name: Location, source: server, cors: false, description: "仅 201 的资源地址；API 不产生 3xx" }
   - { name: Retry-After, source: server, cors: true, description: "429/503 必填" }
   - { name: Cache-Control, source: server, cors: false, description: "缓存策略" }
@@ -28,20 +28,20 @@ status_mapping_rules:
   201: { when: "资源创建成功，Location 指向新资源" }
   202: { when: "请求已受理，结果异步返回" }
   204: { when: "成功且无响应体" }
-  400: { when: "请求体/参数校验失败", response: BadRequest }
-  401: { when: "缺失或无效凭据、令牌无效/过期", response: Unauthorized }
-  403: { when: "已认证但无权限，或账号被封禁", response: Forbidden }
-  404: { when: "资源不存在或对当前用户不可见", response: NotFound }
-  405: { when: "HTTP 方法不允许", response: MethodNotAllowed }
-  409: { when: "版本冲突、状态冲突、唯一约束", response: Conflict }
-  410: { when: "端点已移除", response: Gone }
-  413: { when: "请求体超过上限", response: PayloadTooLarge }
-  415: { when: "不支持的 Content-Type", response: UnsupportedMediaType }
-  422: { when: "语义校验失败（格式正确但业务不接受）", response: UnprocessableEntity }
-  423: { when: "认证锁定中", response: Locked }
-  429: { when: "触发限流", response: TooManyRequests }
-  500: { when: "未预期错误，必须记日志并含 request_id", response: Internal }
-  503: { when: "依赖暂不可用或循环预算耗尽，可稍后重试；建议带 Retry-After", response: ServiceUnavailable }
+  400: { when: "请求体/参数校验失败", openapi-components: BadRequest }
+  401: { when: "缺失或无效凭据、令牌无效/过期", openapi-components: Unauthorized }
+  403: { when: "已认证但无权限，或账号被封禁", openapi-components: Forbidden }
+  404: { when: "资源不存在或对当前用户不可见", openapi-components: NotFound }
+  405: { when: "HTTP 方法不允许", openapi-components: MethodNotAllowed }
+  409: { when: "版本冲突、状态冲突、唯一约束", openapi-components: Conflict }
+  410: { when: "端点已移除", openapi-components: Gone }
+  413: { when: "请求体超过上限", openapi-components: PayloadTooLarge }
+  415: { when: "不支持的 Content-Type", openapi-components: UnsupportedMediaType }
+  422: { when: "语义校验失败（格式正确但业务不接受）", openapi-components: UnprocessableEntity }
+  423: { when: "认证锁定中", openapi-components: Locked }
+  429: { when: "触发限流", openapi-components: TooManyRequests }
+  500: { when: "未预期错误，必须记日志并含 request_id", openapi-components: Internal }
+  503: { when: "依赖暂不可用或循环预算耗尽，可稍后重试；建议带 Retry-After", openapi-components: ServiceUnavailable }
 
 code_mapping_rules:
   base:

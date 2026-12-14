@@ -56,8 +56,8 @@ func (c *Checker) checkHTTPMiddleware(rel string, doc map[string]any) {
 			c.rulef("http-middleware", "%s: auth.header %s is not registered in platform.http.request.headers", rel, auth.Header)
 		} else {
 			for _, header := range policy.Headers.Request {
-				if strings.EqualFold(header.Name, auth.Header) && header.Source != "auth" {
-					c.rulef("http-middleware", "%s: auth.header %s must be registered with source auth", rel, auth.Header)
+				if strings.EqualFold(header.Name, auth.Header) && header.Source != "client" {
+					c.rulef("http-middleware", "%s: auth.header %s must be registered with source client", rel, auth.Header)
 				}
 			}
 		}

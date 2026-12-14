@@ -101,7 +101,7 @@ func (c *Checker) checkHTTPOpenAPI(rel string, doc map[string]any) {
 		c.rulef("http-openapi", "%s: components.headers.RetryAfter.schema must be string", rel)
 	}
 	for status, rule := range policy.ErrorCodes.StatusMappingRules {
-		name := rule.Response
+		name := rule.OpenAPIComponents
 		response := asMapValue(asMapValue(components["responses"])[name])
 		if response == nil {
 			continue // http-response-components 报

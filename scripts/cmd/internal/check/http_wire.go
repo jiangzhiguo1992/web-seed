@@ -31,16 +31,16 @@ func (c *Checker) checkHTTPResponsePolicy(rel string, doc map[string]any) {
 		if status < 400 {
 			continue
 		}
-		if strings.TrimSpace(rule.Response) == "" {
-			c.rulef("http-response-statuses", "%s: status_mapping_rules.%d.response must not be empty", rel, status)
+		if strings.TrimSpace(rule.OpenAPIComponents) == "" {
+			c.rulef("http-response-statuses", "%s: status_mapping_rules.%d.openapi-components must not be empty", rel, status)
 			continue
 		}
-		used[rule.Response]++
-		if componentResponses[rule.Response] == nil {
-			c.rulef("http-response-statuses", "%s: status_mapping_rules.%d references missing component %s", rel, status, rule.Response)
+		used[rule.OpenAPIComponents]++
+		if componentResponses[rule.OpenAPIComponents] == nil {
+			c.rulef("http-response-statuses", "%s: status_mapping_rules.%d references missing component %s", rel, status, rule.OpenAPIComponents)
 		}
-		if (status == 429 || status == 503) && !componentHasRetryAfter(asMapValue(componentResponses[rule.Response])) {
-			c.rulef("http-response-components", "%s: components.responses.%s must declare Retry-After", rel, rule.Response)
+		if (status == 429 || status == 503) && !componentHasRetryAfter(asMapValue(componentResponses[rule.OpenAPIComponents])) {
+			c.rulef("http-response-components", "%s: components.responses.%s must declare Retry-After", rel, rule.OpenAPIComponents)
 		}
 	}
 	for name := range componentResponses {

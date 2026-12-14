@@ -23,11 +23,16 @@ func (c *Checker) checkHTTPRequestPolicy(rel string, doc map[string]any) {
 			c.rulef("http-headers", "%s: headers[%d] duplicate header %s", rel, i, name)
 		}
 		seenReq[strings.ToLower(name)] = true
-		if name == "Authorization" && header.Source != "auth" {
-			c.rulef("http-headers", "%s: Authorization source must be auth", rel)
+		if name == "Authorization" && header.Source != "client" {
+			c.rulef("http-headers", "%s: Authorization source must be client", rel)
 		}
-		if name == "Content-Type" && header.Source != "body" {
-			c.rulef("http-headers", "%s: Content-Type source must be body", rel)
+		if name == "Content-Type" && header.Source != "client" {
+			c.rulef("http-headers", "%s: Content-Type source must be client", rel)
+		}
+	}
+	for _, header := range policy.Headers.Response {
+		if strings.EqualFold(header.Name, "Content-Type") && header.Source != "server" {
+			c.rulef("http-headers", "%s: response Content-Type source must be server", rel)
 		}
 	}
 	responseHeaders := headerNameSet(policy.Headers.Response)
@@ -192,21 +197,25 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 // checkHTTPHeaderUsage 反向校验：operation 自有的注册头必须被至少一个
 // cap.protocols.http operation 使用；平台注入头不得出现在源契约。
 func (c *Checker) checkHTTPHeaderUsage(policy openapispec.HTTPPolicy) {
+	authHeader := strings.ToLower(policy.Middleware.Auth.Header)
 	for _, header := range policy.Headers.Request {
 		key := strings.ToLower(header.Name)
 		switch header.Source {
-		case "client", "body":
+		case "client":
+			if key == authHeader {
+				continue
+			}
 			if !c.httpUsedRequestHeaders[key] {
 				c.rulef("http-headers", "platform.http.request.headers.%s is registered but not used by any cap.protocols.http request", header.Name)
 			}
-		case "auth", "server", "proxy":
+		case "proxy", "server":
 			if c.httpUsedRequestHeaders[key] {
 				c.rulef("http-headers", "platform.http.request.headers.%s is platform-managed and must not be declared in cap.protocols.http", header.Name)
 			}
 		}
 	}
 	for _, header := range policy.Headers.Response {
-		if header.Source != "body" {
+		if header.Source != "client" {
 			continue
 		}
 		if !c.httpUsedResponseHeaders[strings.ToLower(header.Name)] {

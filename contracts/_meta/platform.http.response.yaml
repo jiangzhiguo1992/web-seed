@@ -46,7 +46,7 @@ fields:
     description: "响应头注册表"
     item_fields:
       - { name: name, type: _types.basics.string, required: true, pattern: '^[A-Za-z0-9_-]+$', description: "header 名" }
-      - { name: source, type: _types.basics.string, required: true, enum: [ server, proxy, body ], description: "头来源" }
+      - { name: source, type: _types.basics.string, required: true, enum: [ client, proxy, server ], description: "头来源；client 表示客户端请求头原样回显，proxy 由可信代理注入，server 由服务端生成" }
       - { name: cors, type: _types.basics.boolean, required: true, description: "是否暴露给浏览器" }
       - { name: description, type: _types.basics.string, required: true, description: "header 含义" }
 
@@ -57,15 +57,13 @@ fields:
     description: "HTTP 状态 → 适用场景与 OpenAPI 响应组件；key 覆盖平台实际可返回的全部状态"
     item_fields:
       - { name: when, type: _types.basics.string, required: true, description: "适用场景" }
-      - { name: response, type: _types.basics.string, required: false, pattern: '^[A-Z][A-Za-z0-9]*$', description: "OpenAPI components.responses 组件名；4xx/5xx 必填" }
+      - { name: openapi-components, type: _types.basics.string, required: false, pattern: '^[A-Z][A-Za-z0-9]*$', description: "OpenAPI components.responses 组件名；4xx/5xx 必填" }
 
   - name: code_mapping_rules
     type: _types.structures.map<_types.structures.object>
     required: true
-    generated: true
-    write: forbidden
     key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-    description: "module → 业务码区间与码表；key 集合等于 base 加 platform.registry.modules，由 gen-graph 写入"
+    description: "module → 业务码区间与码表；key 集合等于 base 加 platform.registry.modules；codes/reserved 是手工维护的第一真相源"
     item_fields:
       - name: ranges
         type: _types.structures.object
@@ -77,26 +75,23 @@ fields:
       - name: codes
         type: _types.structures.list<_types.structures.object>
         required: true
-        generated: true
-        write: forbidden
-        description: "该模块全部业务 code 与说明；由 gen-graph 从 platform.errors 生成"
+        description: "该模块全部业务 code 与说明；第一真相源，platform.errors 的 wire 错误必须与之一一对应"
         item_fields:
           - { name: code, type: _types.basics.integer.32, required: true, min: 1, max: 99999, description: "业务码" }
           - { name: description, type: _types.basics.string, required: true, description: "业务码说明" }
       - name: reserved
-        type: _types.structures.list<_types.basics.integer.32>
+        type: _types.structures.list<_types.structures.object>
         required: false
-        generated: true
-        write: forbidden
-        description: "已删除错误保留的 code；不得与 codes 重复，由 gen-graph 维护"
+        description: "已下线业务 code 与说明；第一真相源，不得与 codes 重复，新错误不得复用"
+        item_fields:
+          - { name: code, type: _types.basics.integer.32, required: true, min: 1, max: 99999, description: "已下线业务码" }
+          - { name: description, type: _types.basics.string, required: true, description: "下线原因或原业务码说明" }
 
   - name: codes
     type: _types.structures.map<_types.structures.object>
     required: true
-    generated: true
-    write: forbidden
     key_patterns: [ '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$' ]
-    description: "wire 错误 → 业务码与 HTTP 状态；由 gen-graph 从 platform.errors 生成"
+    description: "wire 错误 → 业务码与 HTTP 状态；手工维护，code 必须取自 code_mapping_rules.<module>.codes，status 必须取自 status_mapping_rules"
     item_fields:
       - { name: code, type: _types.basics.integer.32, required: true, min: 1, max: 99999, description: "业务码；必须在该模块 code_mapping_rules.<module>.codes 中" }
       - { name: status, type: _types.basics.integer.32, required: true, min: 100, max: 599, description: "HTTP 状态；必须在 status_mapping_rules 中" }
@@ -110,12 +105,10 @@ fields:
   - name: wire_mappings
     type: _types.structures.map<_types.structures.list<_types.basics.string>>
     required: true
-    generated: true
-    write: forbidden
     key_patterns: [ '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$' ]
-    description: "wire 错误 → 映射到它的 internal 错误列表；必须覆盖全部 internal 错误，由 gen-graph 写入"
+    description: "wire 错误 → 映射到它的 internal 错误列表；手工维护，必须覆盖全部 internal 错误且每个 internal 只出现一次"
 
 rules:
-  - { id: http-response-statuses, text: "status_mapping_rules 的 key 必须是 100-599；when 非空；4xx/5xx 必须写 response 且组件在 platform.http.openapi.components.responses 中存在；每个组件必须被恰好一个状态引用；429/503 组件必须声明 Retry-After；cap.protocols.http 的每个 response status 必须在该表中；表中每个 key 必须被至少一个 operation 或 codes 使用（双向）", implemented_by: [ http-response-statuses, http-response-components, http-retry-after ] }
-  - { id: http-error-codes, text: "code_mapping_rules 的 key 集合必须等于 base 加 platform.registry.modules；每个模块的 ranges 互不重叠、宽度 10000、min 大于 success_code；codes 必须覆盖 platform.errors 的全部 wire 错误且不重复，code 落在模块区间内，status 在 status_mapping_rules 中，status+code 全局唯一；wire_mapping_fallback 必须是 base 的 COMMON_*；wire_mappings 必须覆盖 platform.errors 的全部 internal 错误且每个 internal 只出现一次，目标必须是 status_mapping_rules 覆盖的非 2xx wire 错误", implemented_by: [ http-error-codes ] }
+  - { id: http-response-statuses, text: "status_mapping_rules 的 key 必须是 100-599；when 非空；4xx/5xx 必须写 openapi-components 且组件在 platform.http.openapi.components.responses 中存在；每个组件必须被恰好一个状态引用；429/503 组件必须声明 Retry-After；cap.protocols.http 的每个 response status 必须在该表中；表中每个 key 必须被至少一个 operation 或 codes 使用（双向）", implemented_by: [ http-response-statuses, http-response-components, http-retry-after ] }
+  - { id: http-error-codes, text: "code_mapping_rules 的 key 集合必须等于 base 加 platform.registry.modules；每个模块的 ranges 互不重叠、宽度 10000、min 大于 success_code；code_mapping_rules.<module>.codes 与 reserved 是手工维护的第一真相源，每项写 code+description，不得重复且 code 落在模块区间内，reserved 不得与 codes 重复；platform.errors 的每个 wire 错误必须在所属模块 codes 中恰好登记一次，codes 不得登记不存在的 wire 错误；codes 的 code 必须取自所属模块 codes，status 在 status_mapping_rules 中，status+code 全局唯一；wire_mapping_fallback 必须是 base 的 COMMON_*；wire_mappings 是手工维护的 internal→wire 第一真相源，必须覆盖 platform.errors 的全部 internal 错误且每个 internal 只出现一次，目标必须是已映射的非 2xx wire 错误", implemented_by: [ http-error-codes ] }
   - { id: http-pagination, text: "offset/limit 是保留分页参数名，必须成对出现且类型固定（page_offset/page_limit）；禁止 page/page_size/per_page/skip/take/cursor 别名；带分页参数的 operation 的 2xx JSON 返回类型必须以 Page 结尾并包含 items/offset/limit/has_more", implemented_by: [ http-pagination ] }

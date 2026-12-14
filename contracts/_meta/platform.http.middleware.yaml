@@ -156,7 +156,7 @@ fields:
       - { name: html, type: _types.basics.string, required: true, const: forbidden, description: "HTML 响应" }
 
 rules:
-  - { id: http-middleware, text: "chain 必须恰好包含受控词表的 13 个名字、顺序固定且不得重复；security_headers/cors/body_limit/timeout/authentication/authorization/rate_limit/request_validation 必须能在对应策略块中找到配置；auth.header 必须在 platform.http.request.headers 注册为 source: auth；auth.security_scheme 必须存在于 openapi.components.securitySchemes；authorization.binding_source 必须存在且指向 cap.http_route；rate_limit.headers 必须全部注册且 CORS 暴露；rate_limit.error 必须是 wire 且映射到 429；rate_limit.fail_open=false", implemented_by: [ http-middleware ] }
+  - { id: http-middleware, text: "chain 必须恰好包含受控词表的 13 个名字、顺序固定且不得重复；security_headers/cors/body_limit/timeout/authentication/authorization/rate_limit/request_validation 必须能在对应策略块中找到配置；auth.header 必须在 platform.http.request.headers 注册为 source: client；auth.security_scheme 必须存在于 openapi.components.securitySchemes；authorization.binding_source 必须存在且指向 cap.http_route；rate_limit.headers 必须全部注册且 CORS 暴露；rate_limit.error 必须是 wire 且映射到 429；rate_limit.fail_open=false", implemented_by: [ http-middleware ] }
   - { id: http-timeouts, text: "duration 必须可解析且为正；server_read_header < server_read ≤ server_write；handler < server_write；external_call ≤ handler", implemented_by: [ http-timeouts ] }
   - { id: http-limits, text: "全部为正；max_body_bytes ≤ max_upload_bytes", implemented_by: [ http-limits ] }
   - { id: https-policy, text: "required_environments 集合必须等于 platform.environments 中 security.require_https=true 的环境集合；每个 HSTS 环境必须是 HTTPS 环境；termination=edge、plaintext=forbidden、api_redirect=forbidden", implemented_by: [ https-policy ] }

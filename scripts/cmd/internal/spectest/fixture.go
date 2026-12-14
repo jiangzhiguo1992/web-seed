@@ -15,15 +15,15 @@ import (
 func defaultRequestHeaders() []any {
 	return []any{
 		map[string]any{"name": "X-Request-Id", "source": "server", "cors": false, "description": "x"},
-		map[string]any{"name": "Authorization", "source": "auth", "cors": true, "description": "x"},
-		map[string]any{"name": "Content-Type", "source": "body", "cors": true, "description": "x"},
+		map[string]any{"name": "Authorization", "source": "client", "cors": true, "description": "x"},
+		map[string]any{"name": "Content-Type", "source": "client", "cors": true, "description": "x"},
 		map[string]any{"name": "Accept", "source": "client", "cors": true, "description": "x"},
 	}
 }
 
 func defaultResponseHeaders() []any {
 	return []any{
-		map[string]any{"name": "Content-Type", "source": "body", "cors": false, "description": "x"},
+		map[string]any{"name": "Content-Type", "source": "server", "cors": false, "description": "x"},
 		map[string]any{"name": "Location", "source": "server", "cors": false, "description": "x"},
 		map[string]any{"name": "Retry-After", "source": "server", "cors": true, "description": "x"},
 		map[string]any{"name": "Deprecation", "source": "server", "cors": true, "description": "x"},
@@ -55,7 +55,7 @@ func defaultStatusMappingRules() map[string]any {
 		out[status] = map[string]any{"when": "x"}
 	}
 	for status, response := range names {
-		out[status] = map[string]any{"when": "x", "response": response}
+		out[status] = map[string]any{"when": "x", "openapi-components": response}
 	}
 	return out
 }

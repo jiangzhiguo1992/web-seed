@@ -3475,7 +3475,7 @@ func TestHTTPStatusCodes(t *testing.T) {
 	}, httpPolicy{
 		ErrorCodes: openapispec.ErrorCodePolicy{StatusMappingRules: map[int]openapispec.StatusMappingRule{
 			200: {When: "ok"},
-			400: {When: "bad", Response: "BadRequest"},
+			400: {When: "bad", OpenAPIComponents: "BadRequest"},
 		}},
 	})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "status 418") || !strings.Contains(strings.Join(c.errs, "\n"), "[http-status]") {
