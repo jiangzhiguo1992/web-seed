@@ -13,7 +13,7 @@ do_not:
 
 chain:
   - { name: request_id, description: "服务端生成 request id，写入 context 与结构化日志 request_id；忽略客户端传入的 X-Request-Id，响应不回写" }
-  - { name: trace_id, description: "服务端生成 W3C trace id（32 位小写十六进制），写入 context 与结构化日志 trace_id；忽略客户端传入的 traceparent，不信任客户端追踪标识；响应不回写" }
+  - { name: trace_id, description: "服务端生成 W3C trace id（32 位小写十六进制），写入 context 与结构化日志 trace_id，出站 HTTP 请求用 traceparent 传播；忽略客户端传入的 traceparent，不信任客户端追踪标识；响应不回写" }
   - { name: problem_writer, description: "统一错误信封：code 为整数业务码、msg 为 i18n 文案、data 为 null；423/429/503 写入 Retry-After；错误体不携带堆栈或内部错误 ID" }
   - { name: real_ip, description: "仅在可信边缘代理之后解析来源 IP；直连公网时移除 RealIP 信任。TLS 在边缘终止，最低版本取 platform.configs.backend.protocols.http.tls.min_version；staging/prod 强制 HTTPS（platform.environments），明文 API 与 API 3xx 重定向禁止" }
   - { name: access_log, description: "结构化访问日志：request_id/trace_id/method/path/status/duration_ms/app/module/error_code；Authorization、请求体与响应体不得入日志" }

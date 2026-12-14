@@ -29,19 +29,22 @@ import (
 
 // Config 是进程启动所需的全部配置。
 type Config struct {
-	AppEnv                string
-	HTTPAddr              string
-	LogLevel              string
-	DatabaseURL           string
-	DatabaseMaxConns      int
-	AccountNotifyEndpoint string
-	AccountNotifyTimeout  time.Duration
-	HTTPReadHeaderTimeout time.Duration
-	HTTPReadTimeout       time.Duration
-	HTTPWriteTimeout      time.Duration
-	HTTPIdleTimeout       time.Duration
-	HTTPShutdownTimeout   time.Duration
-	HTTPMaxHeaderBytes    int
+	AppEnv                  string
+	HTTPAddr                string
+	LogLevel                string
+	DatabaseURL             string
+	DatabaseMaxConns        int
+	DatabaseMaxIdleConns    int
+	DatabaseConnMaxLifetime time.Duration
+	DatabaseConnMaxIdleTime time.Duration
+	AccountNotifyEndpoint   string
+	AccountNotifyTimeout    time.Duration
+	HTTPReadHeaderTimeout   time.Duration
+	HTTPReadTimeout         time.Duration
+	HTTPWriteTimeout        time.Duration
+	HTTPIdleTimeout         time.Duration
+	HTTPShutdownTimeout     time.Duration
+	HTTPMaxHeaderBytes      int
 }
 
 // Load 读取并校验配置，缺失项使用 platform.configs 声明的默认值。
@@ -69,6 +72,22 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	cfg.DatabaseMaxConns = maxConns
+	maxIdleRaw := getenv("DATABASE_MAX_IDLE_CONNS", configDefault("backend.runtime.database_max_idle_conns"))
+	maxIdle, err := parseBoundedInt(maxIdleRaw, "DATABASE_MAX_IDLE_CONNS", "backend.runtime.database_max_idle_conns")
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.DatabaseMaxIdleConns = maxIdle
+	connMaxLifetime, err := parseDurationValue(getenv("DATABASE_CONN_MAX_LIFETIME", configDefault("backend.runtime.database_conn_max_lifetime")), "DATABASE_CONN_MAX_LIFETIME")
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.DatabaseConnMaxLifetime = connMaxLifetime
+	connMaxIdleTime, err := parseDurationValue(getenv("DATABASE_CONN_MAX_IDLE_TIME", configDefault("backend.runtime.database_conn_max_idle_time")), "DATABASE_CONN_MAX_IDLE_TIME")
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.DatabaseConnMaxIdleTime = connMaxIdleTime
 	rawTimeout := getenv("ACCOUNT_NOTIFY_TIMEOUT", configDefault("backend.runtime.account_notify_timeout"))
 	timeout, err := parseDurationValue(rawTimeout, "ACCOUNT_NOTIFY_TIMEOUT")
 	if err != nil {

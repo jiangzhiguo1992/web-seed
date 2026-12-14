@@ -344,7 +344,7 @@ paths:
 		t.Fatal(err)
 	}
 	got := string(b)
-	if !strings.Contains(got, "mount:\n  services:\n    - cap.services.x.services.consume\n    - cap.services.x.services.create\n  sub_modules:\n    - a\n    - b\n\npaths:") {
+	if !strings.Contains(got, "mount:\n  services:\n    - cap.services.x.services.consume\n    - cap.services.x.services.create\n  sub_modules: [ a, b ]\n\npaths:") {
 		t.Fatalf("mount.services was not inserted before the block separator:\n%s", got)
 	}
 	if drift, err := a.Check(root); err != nil {

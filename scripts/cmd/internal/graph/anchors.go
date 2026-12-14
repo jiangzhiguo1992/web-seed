@@ -924,7 +924,7 @@ func (a *Anchors) Write(root string) ([]string, error) {
 		}
 	}
 	for _, file := range sortedStringKeys(a.MountSubModules) {
-		ok, err := syncNestedField(filepath.Join(root, file), "mount", "sub_modules", a.MountSubModules[file])
+		ok, err := syncNestedFieldFlow(filepath.Join(root, file), "mount", "sub_modules", a.MountSubModules[file])
 		if err != nil {
 			return changed, err
 		}
@@ -1262,6 +1262,23 @@ func sortedLifecycleFileKeys(m map[string][]lifecycleFileAction) []string {
 
 // syncNestedField 在 top-level objectKey 块内设置字段（块风格列表）。
 func syncNestedField(path, objectKey, field string, values []string) (bool, error) {
+	rendered := []string{"  " + field + ":"}
+	if len(values) == 0 {
+		rendered = []string{"  " + field + ": []"}
+	} else {
+		for _, value := range values {
+			rendered = append(rendered, "    - "+value)
+		}
+	}
+	return syncNestedFieldLines(path, objectKey, field, rendered)
+}
+
+// syncNestedFieldFlow 在 top-level objectKey 块内设置字段（单行 flow 列表，如 [ a, b ]）。
+func syncNestedFieldFlow(path, objectKey, field string, values []string) (bool, error) {
+	return syncNestedFieldLines(path, objectKey, field, []string{"  " + field + ": " + renderFlowList(values)})
+}
+
+func syncNestedFieldLines(path, objectKey, field string, rendered []string) (bool, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return false, err
@@ -1282,14 +1299,6 @@ func syncNestedField(path, objectKey, field string, values []string) (bool, erro
 		if lines[i] != "" && !strings.HasPrefix(lines[i], " ") {
 			end = i
 			break
-		}
-	}
-	rendered := []string{"  " + field + ":"}
-	if len(values) == 0 {
-		rendered = []string{"  " + field + ": []"}
-	} else {
-		for _, value := range values {
-			rendered = append(rendered, "    - "+value)
 		}
 	}
 	for i := objStart + 1; i < end; i++ {

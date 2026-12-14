@@ -27,6 +27,7 @@ import (
 
 	"github.com/yourorg/web-seed/apps/api/internal/generated"
 	"github.com/yourorg/web-seed/apps/api/internal/platform/acceptancefaults"
+	"github.com/yourorg/web-seed/apps/api/internal/platform/trace"
 )
 
 // Options 是启动 HTTP 服务所需的参数。
@@ -164,19 +165,16 @@ func serverRequestID(next http.Handler) http.Handler {
 	})
 }
 
-type traceIDKey struct{}
-
 // TraceIDFrom 返回服务端为当前请求生成的 trace id。
 func TraceIDFrom(ctx context.Context) string {
-	value, _ := ctx.Value(traceIDKey{}).(string)
-	return value
+	return trace.TraceIDFrom(ctx)
 }
 
 // serverTraceID 为每个请求生成 W3C trace id（32 位小写十六进制），写入 context 与结构化日志。
 // 忽略客户端传入的 traceparent，不信任客户端追踪标识；响应不回写。
 func serverTraceID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx := context.WithValue(r.Context(), traceIDKey{}, newTraceID())
+		ctx := trace.WithTraceID(r.Context(), newTraceID())
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

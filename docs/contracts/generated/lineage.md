@@ -46,7 +46,10 @@
 | `platform.configs.backend.runtime.account_notify_timeout` | duration | public | `cap.services.account` |
 | `platform.configs.backend.runtime.app_env` | string | public | `platform.environments` |
 | `platform.configs.backend.runtime.auth_verification_secret` | string | encrypted | `cap.services.verification` |
+| `platform.configs.backend.runtime.database_conn_max_idle_time` | duration | public | `data.storage` |
+| `platform.configs.backend.runtime.database_conn_max_lifetime` | duration | public | `data.storage` |
 | `platform.configs.backend.runtime.database_max_conns` | integer | public | `data.storage` |
+| `platform.configs.backend.runtime.database_max_idle_conns` | integer | public | `data.storage` |
 | `platform.configs.backend.runtime.database_url` | string | sensitive | `data.storage` |
 | `platform.configs.backend.runtime.http_addr` | string | public | `platform.http.middleware` |
 | `platform.configs.backend.runtime.http_cors_origins` | string | public | `platform.http.middleware` |
@@ -107,7 +110,7 @@
 | `cap.services.auth` | `platform.configs.backend.security.auth.access_ttl`, `platform.configs.backend.security.auth.refresh_ttl`, `platform.configs.backend.security.mfa.enrollment_required`, `platform.configs.backend.security.mfa.recovery_codes`, `platform.configs.backend.security.mfa.verify_first`, `platform.configs.backend.security.password.breach_check`, `platform.configs.backend.security.password.lockout`, `platform.configs.backend.security.password.max_attempts`, `platform.configs.backend.security.password.min_length`, `platform.configs.backend.security.password.require_mixed_case` |
 | `cap.services.token` | `platform.configs.backend.runtime.jwt_secret`, `platform.configs.backend.security.auth.access_ttl`, `platform.configs.backend.security.auth.issuer`, `platform.configs.backend.security.auth.refresh_rotation`, `platform.configs.backend.security.auth.refresh_ttl`, `platform.configs.backend.security.auth.reuse_detection` |
 | `cap.services.verification` | `platform.configs.backend.runtime.auth_verification_secret`, `platform.configs.backend.security.verification.code_length`, `platform.configs.backend.security.verification.max_attempts`, `platform.configs.backend.security.verification.ttl` |
-| `data.storage` | `platform.configs.backend.runtime.database_max_conns`, `platform.configs.backend.runtime.database_url`, `platform.configs.backend.runtime.redis_url` |
+| `data.storage` | `platform.configs.backend.runtime.database_conn_max_idle_time`, `platform.configs.backend.runtime.database_conn_max_lifetime`, `platform.configs.backend.runtime.database_max_conns`, `platform.configs.backend.runtime.database_max_idle_conns`, `platform.configs.backend.runtime.database_url`, `platform.configs.backend.runtime.redis_url` |
 | `feature.flows.auth` | `platform.configs.backend.security.auth.reuse_detection`, `platform.configs.backend.security.password.min_length`, `platform.configs.backend.security.password.require_mixed_case`, `platform.configs.frontend.security.token.access_storage`, `platform.configs.frontend.security.token.refresh_storage` |
 | `feature.pages.login` | `platform.configs.frontend.security.token.access_storage`, `platform.configs.frontend.security.token.refresh_storage` |
 | `platform.environments` | `platform.configs.backend.runtime.app_env` |

@@ -7,6 +7,9 @@ func TestLoad_Defaults(t *testing.T) {
 	t.Setenv("HTTP_ADDR", "")
 	t.Setenv("LOG_LEVEL", "")
 	t.Setenv("DATABASE_MAX_CONNS", "")
+	t.Setenv("DATABASE_MAX_IDLE_CONNS", "")
+	t.Setenv("DATABASE_CONN_MAX_LIFETIME", "")
+	t.Setenv("DATABASE_CONN_MAX_IDLE_TIME", "")
 	t.Setenv("ACCOUNT_NOTIFY_ENDPOINT", "")
 	t.Setenv("ACCOUNT_NOTIFY_TIMEOUT", "")
 
@@ -25,6 +28,12 @@ func TestLoad_Defaults(t *testing.T) {
 	}
 	if cfg.DatabaseMaxConns != 20 {
 		t.Fatalf("DatabaseMaxConns = %d, want 20", cfg.DatabaseMaxConns)
+	}
+	if cfg.DatabaseMaxIdleConns != 10 {
+		t.Fatalf("DatabaseMaxIdleConns = %d, want 10", cfg.DatabaseMaxIdleConns)
+	}
+	if cfg.DatabaseConnMaxLifetime.String() != "30m0s" || cfg.DatabaseConnMaxIdleTime.String() != "5m0s" {
+		t.Fatalf("DatabaseConnMaxLifetime/IdleTime = %s/%s, want 30m/5m", cfg.DatabaseConnMaxLifetime, cfg.DatabaseConnMaxIdleTime)
 	}
 	if cfg.AccountNotifyEndpoint != "" {
 		t.Fatalf("AccountNotifyEndpoint = %q, want empty", cfg.AccountNotifyEndpoint)
@@ -74,6 +83,31 @@ func TestLoad_DatabaseMaxConns(t *testing.T) {
 		if _, err := Load(); err == nil {
 			t.Fatalf("Load() with DATABASE_MAX_CONNS=%q error = nil, want error", raw)
 		}
+	}
+}
+
+func TestLoad_DatabasePoolOverrides(t *testing.T) {
+	t.Setenv("DATABASE_MAX_IDLE_CONNS", "50")
+	t.Setenv("DATABASE_CONN_MAX_LIFETIME", "1h")
+	t.Setenv("DATABASE_CONN_MAX_IDLE_TIME", "2m")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.DatabaseMaxIdleConns != 50 {
+		t.Fatalf("DatabaseMaxIdleConns = %d, want 50", cfg.DatabaseMaxIdleConns)
+	}
+	if cfg.DatabaseConnMaxLifetime.String() != "1h0m0s" || cfg.DatabaseConnMaxIdleTime.String() != "2m0s" {
+		t.Fatalf("DatabaseConnMaxLifetime/IdleTime = %s/%s, want 1h/2m", cfg.DatabaseConnMaxLifetime, cfg.DatabaseConnMaxIdleTime)
+	}
+	t.Setenv("DATABASE_MAX_IDLE_CONNS", "201")
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() with DATABASE_MAX_IDLE_CONNS=201 error = nil, want error")
+	}
+	t.Setenv("DATABASE_MAX_IDLE_CONNS", "10")
+	t.Setenv("DATABASE_CONN_MAX_LIFETIME", "soon")
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() with invalid DATABASE_CONN_MAX_LIFETIME error = nil, want error")
 	}
 }
 

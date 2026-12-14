@@ -3,10 +3,14 @@ package account
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"time"
+
+	"github.com/yourorg/web-seed/apps/api/internal/platform/trace"
 )
 
 // HTTPNotifier 是 cap.services.account.notify_deleted 的 HTTP webhook 投递实现。
@@ -26,6 +30,14 @@ type deletePayload struct {
 	DeletedAt int64 `json:"deleted_at"`
 }
 
+func newSpanID() string {
+	var buf [8]byte
+	if _, err := rand.Read(buf[:]); err == nil {
+		return hex.EncodeToString(buf[:])
+	}
+	return fmt.Sprintf("%016x", uint64(time.Now().UnixNano()))
+}
+
 func (n *HTTPNotifier) NotifyDeleted(ctx context.Context, accountID int64, deletedAt int64) error {
 	if n.Endpoint == "" {
 		return ErrNotifierUnavailable
@@ -39,6 +51,9 @@ func (n *HTTPNotifier) NotifyDeleted(ctx context.Context, accountID int64, delet
 		return fmt.Errorf("account: build delete notification: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
+	if traceID := trace.TraceIDFrom(ctx); traceID != "" {
+		req.Header.Set("traceparent", "00-"+traceID+"-"+newSpanID()+"-01")
+	}
 	client := n.Client
 	if client == nil {
 		client = http.DefaultClient

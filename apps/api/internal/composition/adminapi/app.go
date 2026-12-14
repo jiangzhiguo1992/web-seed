@@ -48,6 +48,9 @@ func New(cfg config.Config, log *slog.Logger) *App {
 	if cfg.DatabaseURL != "" {
 		if db, err := sql.Open("pgx", cfg.DatabaseURL); err == nil {
 			db.SetMaxOpenConns(cfg.DatabaseMaxConns)
+			db.SetMaxIdleConns(cfg.DatabaseMaxIdleConns)
+			db.SetConnMaxLifetime(cfg.DatabaseConnMaxLifetime)
+			db.SetConnMaxIdleTime(cfg.DatabaseConnMaxIdleTime)
 			app.DB = db
 		} else {
 			log.Error("open database", "err", err)

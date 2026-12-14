@@ -19,6 +19,9 @@ backend:
     - { name: log_level, description: "日志级别；取值与 platform.observability.log_fields 的 level 枚举一致", env: LOG_LEVEL, kind: string, default: info, values: [ debug, info, warn, error ], persist: public, used_by: [ platform.observability.log_fields ] }
     - { name: database_url, description: "数据库连接串；生产由平台注入", env: DATABASE_URL, kind: string, persist: sensitive, used_by: [ data.storage ] }
     - { name: database_max_conns, description: "数据库连接池上限", env: DATABASE_MAX_CONNS, kind: integer, default: 20, min: 1, max: 200, persist: public, used_by: [ data.storage ] }
+    - { name: database_max_idle_conns, description: "数据库连接池最大空闲连接数", env: DATABASE_MAX_IDLE_CONNS, kind: integer, default: 10, min: 0, max: 200, persist: public, used_by: [ data.storage ] }
+    - { name: database_conn_max_lifetime, description: "数据库连接最长存活时间", env: DATABASE_CONN_MAX_LIFETIME, kind: duration, default: "30m", persist: public, used_by: [ data.storage ] }
+    - { name: database_conn_max_idle_time, description: "数据库连接最长空闲时间", env: DATABASE_CONN_MAX_IDLE_TIME, kind: duration, default: "5m", persist: public, used_by: [ data.storage ] }
     - { name: jwt_secret, description: "HS256 签名密钥；生产由密钥管理注入", env: JWT_SECRET, kind: string, persist: encrypted, used_by: [ cap.services.token ] }
     - { name: auth_verification_secret, description: "验证码 HMAC 密钥；生产由密钥管理注入", env: AUTH_VERIFICATION_SECRET, kind: string, persist: encrypted, used_by: [ cap.services.verification ] }
     - { name: http_cors_origins, description: "逗号分隔的允许来源；默认取 platform.environments", env: HTTP_CORS_ORIGINS, kind: string, persist: public, used_by: [ platform.http.middleware ] }

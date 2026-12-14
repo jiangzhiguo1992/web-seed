@@ -6,7 +6,10 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/apps/api/internal/platform/trace"
 )
 
 func TestHTTPNotifierPostsPayload(t *testing.T) {
@@ -28,6 +31,40 @@ func TestHTTPNotifierPostsPayload(t *testing.T) {
 	}
 	if got.AccountID != 42 || got.DeletedAt != deletedAt {
 		t.Fatalf("payload = %#v", got)
+	}
+}
+
+func TestHTTPNotifierNoTraceIDNoTraceparent(t *testing.T) {
+	var gotHeader string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotHeader = r.Header.Get("traceparent")
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer srv.Close()
+	if err := NewHTTPNotifier(srv.URL).NotifyDeleted(context.Background(), 42, 1); err != nil {
+		t.Fatal(err)
+	}
+	if gotHeader != "" {
+		t.Fatalf("traceparent = %q, want empty without trace id", gotHeader)
+	}
+}
+
+func TestHTTPNotifierPropagatesTraceID(t *testing.T) {
+	const traceID = "0123456789abcdef0123456789abcdef"
+	var gotHeader string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotHeader = r.Header.Get("traceparent")
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer srv.Close()
+
+	ctx := trace.WithTraceID(context.Background(), traceID)
+	if err := NewHTTPNotifier(srv.URL).NotifyDeleted(ctx, 42, 1); err != nil {
+		t.Fatal(err)
+	}
+	parts := strings.Split(gotHeader, "-")
+	if len(parts) != 4 || parts[0] != "00" || parts[1] != traceID || len(parts[2]) != 16 || parts[3] != "01" {
+		t.Fatalf("traceparent = %q, want 00-%s-<16 hex>-01", gotHeader, traceID)
 	}
 }
 

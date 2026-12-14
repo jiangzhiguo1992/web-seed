@@ -227,6 +227,46 @@ paths:
 	}
 }
 
+func TestSyncNestedFieldFlowRendersInlineList(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "x.yaml")
+	src := `mount:
+  sub_modules:
+    - account
+  services:
+    - cap.services.account.services.get
+`
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := syncNestedFieldFlow(path, "mount", "sub_modules", []string{"account"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !changed {
+		t.Fatal("block style sub_modules must be rewritten to flow style")
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `mount:
+  sub_modules: [ account ]
+  services:
+    - cap.services.account.services.get
+`
+	if string(got) != want {
+		t.Fatalf("unexpected flow list output:\n%s", got)
+	}
+	changed, err = syncNestedFieldFlow(path, "mount", "sub_modules", []string{"account"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if changed {
+		t.Fatal("already inline sub_modules must not change")
+	}
+}
+
 func TestSyncNestedFieldReplacesInternalBlankLine(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "x.yaml")
