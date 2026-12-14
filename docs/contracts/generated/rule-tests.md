@@ -269,10 +269,8 @@
 | platform.errors | error-used-by | error-used-by | 1 | 0 | 0 |
 | platform.errors | error-kind | error-kind | 1 | 0 | 0 |
 | platform.http.middleware | http-middleware | http-middleware | 1 | 0 | 0 |
-| platform.http.openapi | http-shared | http-shared | 1 | 1 | 0 |
-| platform.http.openapi | http-openapi | http-openapi | 1 | 0 | 0 |
 | platform.http.request | http-headers | http-headers, http-shape, http-route-auth-header | 2 | 1 | 0 |
-| platform.http.response | http-response-statuses | http-response-statuses, http-response-components, http-retry-after | 1 | 0 | 0 |
+| platform.http.response | http-response-statuses | http-response-statuses | 1 | 0 | 0 |
 | platform.http.response | http-error-codes | http-error-codes | 1 | 0 | 0 |
 | platform.http.response | http-pagination | http-pagination | 1 | 0 | 0 |
 | platform.i18n | i18n-file-placement | i18n-file-placement | 1 | 1 | 0 |

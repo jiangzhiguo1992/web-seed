@@ -119,47 +119,6 @@ forbidden: [ "Host" ]
 	mustContainRule(t, c.errs, "http-headers")
 }
 
-func TestHTTPResponsePolicyStatusComponents(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/protocol/http/response.yaml", `status_mapping_rules:
-  400: { when: "bad", openapi_components: BadRequest }
-  500: { when: "internal", openapi_components: BadRequest }
-  503: { when: "unavailable", openapi_components: Missing }
-headers: [ ]
-code_mapping_rules: { }
-codes: { }
-wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
-wire_mappings: { }
-`)
-	writeCapFile(t, root, "contracts/platform/protocol/http/request.yaml", `headers: [ ]
-transport: [ Connection ]
-forbidden: [ Host ]
-header_values:
-  accepts: [ application/json ]
-  content-types: [ application/json ]
-`)
-	writeCapFile(t, root, "contracts/platform/protocol/http/middleware.yaml", `{}`)
-	writeCapFile(t, root, "contracts/platform/protocol/http/openapi.yaml", `components:
-  responses:
-    BadRequest: { description: "bad" }
-    NotFound: { description: "unused" }
-`)
-	doc, _ := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/response.yaml"))
-	c := &Checker{root: root}
-	c.checkHTTPResponsePolicy("response.yaml", doc)
-	mustContainRule(t, c.errs, "http-response-statuses")
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{
-		"status_mapping_rules.503 references missing component Missing",
-		"components.responses.BadRequest is used by multiple status_mapping_rules entries",
-		"components.responses.NotFound is not used by any status_mapping_rules entry",
-	} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in:\n%s", want, got)
-		}
-	}
-}
-
 func TestHTTPRoutingShape(t *testing.T) {
 	c := &Checker{}
 	c.checkHTTPPathStyle("http-routing", "x.yaml", "get /Bad_Path/file.json/", "/Bad_Path/file.json/")
@@ -261,17 +220,22 @@ rate_limit: { algorithm: sliding_window, key_by: [ ip ], fail_open: false, heade
 	mustContainRule(t, c.errs, "http-middleware")
 }
 
-func TestHTTPOpenAPIRule(t *testing.T) {
-	root := t.TempDir()
-	writeHTTPPolicyLegacy(t, root, `version: "3.0.0"
-servers: { from: wrong, path: "/x" }
-naming: { schema: "[A-Z", response: "x", header: "x", security_scheme: "x" }
-components: {}
-`)
-	doc, _ := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/openapi.yaml"))
-	c := &Checker{root: root}
-	c.checkHTTPOpenAPI("openapi.yaml", doc)
-	mustContainRule(t, c.errs, "http-openapi")
+func TestHTTPHeadersRetryAfterStatuses(t *testing.T) {
+	c := &Checker{}
+	op := map[string]any{"responses": map[string]any{
+		"423": map[string]any{"headers": map[string]any{"Retry-After": map[string]any{"schema": map[string]any{"type": "string"}}}},
+		"429": map[string]any{"headers": map[string]any{"Retry-After": map[string]any{"schema": map[string]any{"type": "string"}}}},
+		"503": map[string]any{"headers": map[string]any{"Retry-After": map[string]any{"schema": map[string]any{"type": "string"}}}},
+		"500": map[string]any{"headers": map[string]any{"Retry-After": map[string]any{"schema": map[string]any{"type": "string"}}}},
+	}}
+	c.checkHTTPHeaders("x.yaml", "get", "/x", op, openapispec.HTTPPolicy{}, false)
+	got := strings.Join(c.errs, "\n")
+	if strings.Count(got, "Retry-After is only allowed on 423/429/503") != 1 {
+		t.Fatalf("Retry-After status validation = %v", c.errs)
+	}
+	if !strings.Contains(got, "get /x: Retry-After is only allowed on 423/429/503") {
+		t.Fatalf("500 Retry-After not reported: %v", c.errs)
+	}
 }
 
 func TestHTTPHeaderRequestIDNotParameter(t *testing.T) {
@@ -290,15 +254,6 @@ func TestHTTPHeaderRequestIDNotParameter(t *testing.T) {
 	}
 }
 
-func TestHTTPOpenAPINamingSections(t *testing.T) {
-	for _, section := range []string{"parameters", "examples", "requestBodies", "links", "callbacks", "pathItems"} {
-		if got := sectionPattern(section); got != "schema" {
-			t.Fatalf("sectionPattern(%s) = %q, want schema", section, got)
-		}
-	}
-}
-
-// writeHTTPPolicyLegacy 把旧式合并 fixture 拆分写入新的 5 个单例契约。
 func writeHTTPPolicyLegacy(t *testing.T, root, body string) {
 	t.Helper()
 	spectest.WriteHTTPPolicy(body, func(rel, content string) {
@@ -319,6 +274,7 @@ func TestHTTPStatusCoverage(t *testing.T) {
 		}},
 	}
 	c.checkHTTPStatusCoverage(policy)
+	mustContainRule(t, c.errs, "http-response-statuses")
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "status 410 is not used") {
 		t.Fatalf("unused status not reported: %v", c.errs)
 	}

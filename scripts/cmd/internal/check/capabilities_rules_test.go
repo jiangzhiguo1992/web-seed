@@ -590,7 +590,7 @@ func copyMeta(t *testing.T, root, typ string) *Schema {
 		}
 	}
 	if typ == "cap.protocols.http" {
-		if _, err := os.Stat(filepath.Join(root, "contracts/platform/protocol/http/wire.yaml")); os.IsNotExist(err) {
+		if _, err := os.Stat(filepath.Join(root, "contracts/platform/protocol/http/request.yaml")); os.IsNotExist(err) {
 			writeHTTPPolicyLegacy(t, root, `clients: [admin]
 body_types: { json: application/json, form: application/x-www-form-urlencoded, multipart: multipart/form-data, text: text/plain, binary: application/octet-stream }
 transport_headers: []
@@ -834,62 +834,6 @@ shared:
 	}
 	if strings.Contains(got, "[http-service-type]") {
 		t.Fatalf("component properties must not be compared as a service type: %v", c.errs)
-	}
-}
-
-func TestHTTPSharedValidation(t *testing.T) {
-	c := &Checker{}
-	c.checkHTTPComponents(map[string]any{
-		"securitySchemes": map[string]any{
-			"BadHTTP": map[string]any{"type": "http"},
-			"BadKey":  map[string]any{"type": "apiKey", "in": "path"},
-			"BadOAuth": map[string]any{
-				"type":  "oauth2",
-				"flows": map[string]any{"authorizationCode": map[string]any{}},
-			},
-		},
-		"responses": map[string]any{
-			"NoDescription": map[string]any{},
-			"NoSchema": map[string]any{
-				"description": "x",
-				"content":     map[string]any{"application/json": map[string]any{}},
-			},
-		},
-		"parameters": map[string]any{
-			"BadParam": map[string]any{"name": "id", "in": "path"},
-		},
-		"headers": map[string]any{
-			"BadHeader": map[string]any{},
-		},
-		"schemas": map[string]any{
-			"NoSource": map[string]any{"type": "object"},
-			"Both": map[string]any{
-				"source": map[string]any{"enum": "data.enums.x.enums.x", "entity": "data.entities.x"},
-			},
-		},
-	}, "x.yaml", false)
-	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[http-shared]") {
-		t.Fatalf("shared errors not tagged: %v", c.errs)
-	}
-	for _, want := range []string{
-		"BadHTTP.scheme required",
-		"BadKey.name required",
-		"BadKey.in must be",
-		"BadOAuth.flows.authorizationCode.authorizationUrl required",
-		"BadOAuth.flows.authorizationCode.tokenUrl required",
-		"BadOAuth.flows.authorizationCode.scopes required",
-		"NoDescription.description required",
-		"NoSchema.content.application/json.schema required",
-		"BadParam.schema required",
-		"BadParam.required must be true",
-		"BadHeader.schema required",
-		"NoSource.source required",
-		"Both.source must declare exactly one source key",
-	} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in %v", want, c.errs)
-		}
 	}
 }
 
@@ -3115,7 +3059,6 @@ paths:
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"[http-consumer]",
-		"[http-retry-after]",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)

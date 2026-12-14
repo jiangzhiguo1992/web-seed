@@ -143,7 +143,7 @@ func NormalizeHTTPDocument(doc map[string]any, resolve TypeResolver, strict bool
 		return err
 	}
 	if doc["components"] != nil {
-		return fmt.Errorf("components is not a source field; platform components live in platform/protocol/http/openapi.yaml")
+		return fmt.Errorf("components is not a source field; platform components are generated from platform.http.response")
 	}
 	if shared := asMap(doc["shared"]); shared != nil {
 		// 兼容旧夹具；_meta 已移除 shared，真实契约会在 schema 校验阶段拒绝。

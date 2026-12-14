@@ -113,6 +113,12 @@ func TestWriteProblemRetryAfter(t *testing.T) {
 			wantHeader: "30",
 		},
 		{
+			name:       "423 writes header",
+			problem:    Problem{Code: 60009, Status: http.StatusLocked, RetryAfter: "60"},
+			wantStatus: http.StatusLocked,
+			wantHeader: "60",
+		},
+		{
 			name:       "429 writes header",
 			problem:    Problem{Code: 1006, Status: http.StatusTooManyRequests, RetryAfter: "120"},
 			wantStatus: http.StatusTooManyRequests,

@@ -37,8 +37,8 @@ func TestContractTypeFieldsAreDataTypes(t *testing.T) {
 						if key == "type" && !strings.HasSuffix(where, ".views") && !isDataTypeRef(s) {
 							t.Errorf("%s: type %q is not a data type", childWhere, s)
 						}
-						if key == "json_type" && rel != "contracts/platform/protocol/http/openapi.yaml" {
-							t.Errorf("%s: json_type is only allowed in contracts/platform/protocol/http/openapi.yaml", childWhere)
+						if key == "json_type" {
+							t.Errorf("%s: json_type is not allowed; OpenAPI components are generated from contracts", childWhere)
 						}
 					}
 					walk(child, childWhere)

@@ -1,6 +1,6 @@
 // policy.go 是 platform/protocol/http/*.yaml 的唯一加载点，避免 checker 与生成器各自解析。
 //
-// 契约按变更轴拆成 request/response/middleware/openapi 四个单例文件；
+// 契约按变更轴拆成 request/response/middleware 三个单例文件；
 // HTTPPolicy 是它们的组合视图，保留 checker 与生成器使用的扁平字段。
 package spec
 
@@ -104,15 +104,6 @@ type MiddlewarePolicy struct {
 	Chain []string
 }
 
-// OpenAPIPolicy 是 platform.http.openapi 的文档级约定。
-type OpenAPIPolicy struct {
-	Version              string
-	NamingSchema         string
-	NamingResponse       string
-	NamingHeader         string
-	NamingSecurityScheme string
-}
-
 // HTTPPolicy 是平台 HTTP 基线的组合视图。
 func defaultHTTPBodyTypes() map[string]string {
 	return map[string]string{
@@ -147,7 +138,6 @@ type HTTPPolicy struct {
 	TransportHeaders []string
 	HeaderValues     HeaderValues
 	BodyTypes        map[string]string
-	Components       map[string]any
 	ErrorSuccessCode int
 	CodeMin          int
 	CodeMax          int
@@ -157,7 +147,6 @@ type HTTPPolicy struct {
 	Pagination PaginationPolicy
 	Headers    HeaderPolicy
 	Middleware MiddlewarePolicy
-	OpenAPI    OpenAPIPolicy
 }
 
 type headerYAML struct {
@@ -167,7 +156,7 @@ type headerYAML struct {
 	Description string `yaml:"description"`
 }
 
-// LoadHTTPPolicy 读取 contracts/platform/protocol/http/{request,response,middleware,openapi}.yaml；
+// LoadHTTPPolicy 读取 contracts/platform/protocol/http/{request,response,middleware}.yaml；
 // client 注册表在 platform/registry.yaml。
 func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 	base := filepath.Join(root, "contracts/platform/protocol/http")
@@ -225,20 +214,6 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		return HTTPPolicy{}, err
 	}
 
-	var openapiDoc struct {
-		Version string `yaml:"version"`
-		Naming  struct {
-			Schema         string `yaml:"schema"`
-			Response       string `yaml:"response"`
-			Header         string `yaml:"header"`
-			SecurityScheme string `yaml:"security_scheme"`
-		} `yaml:"naming"`
-		Components map[string]any `yaml:"components"`
-	}
-	if err := readYAML(filepath.Join(base, "openapi.yaml"), &openapiDoc); err != nil {
-		return HTTPPolicy{}, err
-	}
-
 	clients, err := loadPlatformClients(root)
 	if err != nil {
 		return HTTPPolicy{}, err
@@ -266,7 +241,6 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		TransportHeaders: requestDoc.Transport,
 		HeaderValues:     headerValues,
 		BodyTypes:        bodyTypes,
-		Components:       openapiDoc.Components,
 		ErrorSuccessCode: 0,
 		Pagination: PaginationPolicy{
 			Style:       "offset",
@@ -280,13 +254,6 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		},
 		Middleware: MiddlewarePolicy{
 			Chain: chainNames(middlewareDoc.Chain),
-		},
-		OpenAPI: OpenAPIPolicy{
-			Version:              openapiDoc.Version,
-			NamingSchema:         openapiDoc.Naming.Schema,
-			NamingResponse:       openapiDoc.Naming.Response,
-			NamingHeader:         openapiDoc.Naming.Header,
-			NamingSecurityScheme: openapiDoc.Naming.SecurityScheme,
 		},
 	}
 	for _, raw := range requestDoc.Headers {

@@ -224,14 +224,6 @@ func normalizeMediaType(value string) string {
 	return strings.ToLower(strings.TrimSpace(strings.SplitN(value, ";", 2)[0]))
 }
 
-func lowerStringSet(values []string) map[string]bool {
-	out := map[string]bool{}
-	for _, value := range values {
-		out[strings.ToLower(value)] = true
-	}
-	return out
-}
-
 func headerNameSet(headers []openapispec.HeaderDef) map[string]bool {
 	out := map[string]bool{}
 	for _, header := range headers {

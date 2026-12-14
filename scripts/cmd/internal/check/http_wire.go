@@ -16,9 +16,7 @@ func (c *Checker) checkHTTPResponsePolicy(rel string, doc map[string]any) {
 		c.rulef("schema.load", "%s: %v", rel, err)
 		return
 	}
-	// status_mapping_rules：key 覆盖 1xx-5xx，4xx/5xx 必须绑定响应组件。
-	components := asMapValue(policy.Components)
-	componentResponses := asMapValue(components["responses"])
+	// status_mapping_rules：key 覆盖 1xx-5xx，4xx/5xx 必须绑定 OpenAPI 响应组件。
 	used := map[string]int{}
 	for status, rule := range policy.ErrorCodes.StatusMappingRules {
 		if status < 100 || status > 599 {
@@ -28,25 +26,14 @@ func (c *Checker) checkHTTPResponsePolicy(rel string, doc map[string]any) {
 		if strings.TrimSpace(rule.When) == "" {
 			c.rulef("http-response-statuses", "%s: status_mapping_rules.%d.when must not be empty", rel, status)
 		}
-		if status < 400 {
+		name := strings.TrimSpace(rule.OpenAPIComponents)
+		if name == "" {
+			if status >= 400 {
+				c.rulef("http-response-statuses", "%s: status_mapping_rules.%d.openapi_components must not be empty", rel, status)
+			}
 			continue
 		}
-		if strings.TrimSpace(rule.OpenAPIComponents) == "" {
-			c.rulef("http-response-statuses", "%s: status_mapping_rules.%d.openapi_components must not be empty", rel, status)
-			continue
-		}
-		used[rule.OpenAPIComponents]++
-		if componentResponses[rule.OpenAPIComponents] == nil {
-			c.rulef("http-response-statuses", "%s: status_mapping_rules.%d references missing component %s", rel, status, rule.OpenAPIComponents)
-		}
-		if (status == 429 || status == 503) && !componentHasRetryAfter(asMapValue(componentResponses[rule.OpenAPIComponents])) {
-			c.rulef("http-response-components", "%s: components.responses.%s must declare Retry-After", rel, rule.OpenAPIComponents)
-		}
-	}
-	for name := range componentResponses {
-		if used[name] == 0 {
-			c.rulef("http-response-statuses", "%s: components.responses.%s is not used by any status_mapping_rules entry", rel, name)
-		}
+		used[name]++
 		if used[name] > 1 {
 			c.rulef("http-response-statuses", "%s: components.responses.%s is used by multiple status_mapping_rules entries", rel, name)
 		}
@@ -54,15 +41,6 @@ func (c *Checker) checkHTTPResponsePolicy(rel string, doc map[string]any) {
 	if policy.HasErrorCodes {
 		c.checkHTTPCodeMappingPolicy(rel, policy)
 	}
-}
-
-// componentHasRetryAfter 判断 platform response 组件是否声明 Retry-After。
-func componentHasRetryAfter(node map[string]any) bool {
-	if node == nil {
-		return false
-	}
-	headers := asMapValue(node["headers"])
-	return headers["Retry-After"] != nil
 }
 
 // checkHTTPPagination 校验 operation 的分页参数与 Page 响应。

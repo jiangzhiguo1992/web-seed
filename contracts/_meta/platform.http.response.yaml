@@ -54,10 +54,10 @@ fields:
     type: _types.structures.map<_types.structures.object>
     required: true
     key_patterns: [ '^[1-5][0-9]{2}$' ]
-    description: "HTTP 状态 → 适用场景与 OpenAPI 响应组件；key 覆盖平台实际可返回的全部状态"
+    description: "HTTP 状态 → 适用场景与 OpenAPI 响应组件；key 覆盖平台实际可返回的全部状态；423/429/503 的组件自动带 Retry-After"
     item_fields:
-      - { name: when, type: _types.basics.string, required: true, description: "适用场景" }
-      - { name: openapi_components, type: _types.basics.string, required: false, pattern: '^[A-Z][A-Za-z0-9]*$', description: "OpenAPI components.responses 组件名；4xx/5xx 必填" }
+      - { name: when, type: _types.basics.string, required: true, description: "适用场景；同时作为生成的 OpenAPI response description" }
+      - { name: openapi_components, type: _types.basics.string, required: false, pattern: '^[A-Z][A-Za-z0-9]*$', description: "OpenAPI components.responses 组件名；4xx/5xx 必填；由本字段生成响应组件" }
 
   - name: code_mapping_rules
     type: _types.structures.map<_types.structures.object>
@@ -109,6 +109,6 @@ fields:
     description: "wire 错误 → 映射到它的 internal 错误列表；手工维护，必须覆盖全部 internal 错误且每个 internal 只出现一次"
 
 rules:
-  - { id: http-response-statuses, text: "status_mapping_rules 的 key 必须是 100-599；when 非空；4xx/5xx 必须写 openapi_components 且组件在 platform.http.openapi.components.responses 中存在；每个组件必须被恰好一个状态引用；429/503 组件必须声明 Retry-After；cap.protocols.http 的每个 response status 必须在该表中；表中每个 key 必须被至少一个 operation 或 codes 使用（双向）", implemented_by: [ http-response-statuses, http-response-components, http-retry-after ] }
+  - { id: http-response-statuses, text: "status_mapping_rules 的 key 必须是 100-599；when 非空；4xx/5xx 必须写 openapi_components 且组件名不得被多个状态复用；表中每个 key 必须被至少一个 operation 或 codes 使用；cap.protocols.http 与 codes 的 status 必须在该表中（分别由 http-status / http-error-codes 校验）", implemented_by: [ http-response-statuses ] }
   - { id: http-error-codes, text: "code_mapping_rules 的 key 集合必须等于 base 加 platform.registry.modules，module key 与 ranges 由 gen-graph 按 registry 补齐；每个模块的 ranges 互不重叠、宽度 10000、min 大于 success_code；code_mapping_rules.<module>.codes 与 reserved 是手工维护的第一真相源，每项写 code+description，不得重复且 code 落在模块区间内，reserved 不得与 codes 重复；platform.errors 的每个 wire 错误必须在所属模块 codes 中恰好登记一次，codes 不得登记不存在的 wire 错误；codes 的 code 必须取自所属模块 codes，status 在 status_mapping_rules 中，status+code 全局唯一；wire_mapping_fallback 必须是 base 的 COMMON_*；wire_mappings 是手工维护的 internal→wire 第一真相源，必须覆盖 platform.errors 的全部 internal 错误且每个 internal 只出现一次，目标必须是已映射的非 2xx wire 错误", implemented_by: [ http-error-codes ] }
   - { id: http-pagination, text: "offset/limit 是保留分页参数名，必须成对出现且类型固定（page_offset/page_limit）；禁止 page/page_size/per_page/skip/take/cursor 别名；带分页参数的 operation 的 2xx JSON 返回类型必须以 Page 结尾并包含 items/offset/limit/has_more", implemented_by: [ http-pagination ] }

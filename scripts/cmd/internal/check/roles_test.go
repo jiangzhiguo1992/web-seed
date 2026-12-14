@@ -75,10 +75,6 @@ func TestPlatformMetaRejectsUnknownNestedField(t *testing.T) {
 			item, _ := asMap(envs[0])
 			item["bogus"] = true
 		}},
-		{"platform.http.openapi", "contracts/platform/protocol/http/openapi.yaml", func(doc map[string]any) {
-			components, _ := asMap(doc["components"])
-			components["bogus"] = map[string]any{}
-		}},
 		{"platform.errors", "contracts/platform/errors/account.yaml", func(doc map[string]any) {
 			errs := asList(doc["errors"])
 			item, _ := asMap(errs[0])

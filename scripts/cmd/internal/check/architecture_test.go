@@ -28,9 +28,9 @@ var domainFiles = map[string]string{
 
 var sharedFiles = map[string]bool{
 	"access.go": true, "architecture.go": true, "http_route.go": true, "auth_policy.go": true,
-	"observability.go": true, "quality.go": true, "versioning.go": true,
+	"observability.go": true, "quality.go": true,
 	"config.go": true, "web_deps.go": true,
-	"audit.go": true, "audit_policy.go": true, "backup.go": true, "http_wire.go": true, "http_errors.go": true, "http_headers.go": true, "http_middleware.go": true, "http_security.go": true, "http_routing.go": true, "http_openapi.go": true,
+	"audit.go": true, "audit_policy.go": true, "backup.go": true, "http_wire.go": true, "http_errors.go": true, "http_headers.go": true, "http_middleware.go": true, "http_security.go": true, "http_routing.go": true,
 	"i18n.go": true, "secrets.go": true, "session.go": true, "slo.go": true, "tracing.go": true, "capabilities.go": true, "checker.go": true,
 	"entities.go": true, "enum_codes.go": true, "enums.go": true,
 	"errors.go": true, "flows.go": true, "modules.go": true, "registry_inventory.go": true, "order.go": true,

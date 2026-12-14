@@ -179,17 +179,9 @@ func WriteHTTPPolicy(legacy string, write func(rel, body string)) {
 		middlewareDoc["chain"] = defaultChain()
 	}
 
-	openapi := map[string]any{}
-	if value, ok := doc["components"]; ok {
-		openapi["components"] = value
-	} else {
-		openapi["components"] = map[string]any{
-			"securitySchemes": map[string]any{"Bearer": map[string]any{"json_type": "http", "scheme": "bearer", "bearerFormat": "JWT"}},
-		}
-	}
 	files := map[string]map[string]any{
 		"request": requestDoc, "response": responseDoc,
-		"middleware": middlewareDoc, "openapi": openapi,
+		"middleware": middlewareDoc,
 	}
 	for name, content := range files {
 		b, err := yaml.Marshal(content)

@@ -116,7 +116,7 @@ func Build(root string) (map[string][]byte, error) {
 			continue
 		}
 		spec := map[string]any{
-			"openapi": "3.1.0",
+			"openapi": openapispec.PlatformOpenAPIVersion,
 			"info": map[string]any{
 				"title":   pj.Project.Name + " " + appName + " API",
 				"version": pj.Project.Version,
@@ -143,8 +143,7 @@ func Build(root string) (map[string][]byte, error) {
 		} else {
 			spec["servers"] = []any{map[string]any{"url": "/" + routeVersion}}
 		}
-		policyComponents := copyDoc(policy.Components)
-		restoreJSONTypes(policyComponents)
+		policyComponents := openapispec.PlatformHTTPComponents(policy)
 		mergeMap(components, policyComponents)
 		deprecatedOps := map[string]bool{}
 		for _, include := range app.Includes {
@@ -361,27 +360,6 @@ func copyValue(v any) any {
 		return out
 	}
 	return v
-}
-
-// restoreJSONTypes 把契约层的 json_type 还原为 OpenAPI 的 type；
-// platform/protocol/http/openapi.yaml 是唯一允许出现 OpenAPI 原生类型的平台组件岛。
-func restoreJSONTypes(v any) {
-	switch x := v.(type) {
-	case map[string]any:
-		if jt, ok := x["json_type"]; ok {
-			if _, exists := x["type"]; !exists {
-				x["type"] = jt
-			}
-			delete(x, "json_type")
-		}
-		for _, child := range x {
-			restoreJSONTypes(child)
-		}
-	case []any:
-		for _, child := range x {
-			restoreJSONTypes(child)
-		}
-	}
 }
 
 func copyDoc(doc map[string]any) map[string]any {

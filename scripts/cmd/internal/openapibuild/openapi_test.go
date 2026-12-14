@@ -970,6 +970,7 @@ envelope: { success_code: 0 }
 error_codes:
   code_mapping_rules:
     "409": { when: "conflict", openapi_components: Conflict }
+    "423": { when: "locked", openapi_components: Locked }
   code_biz_ranges:
     common: { min: 1000, max: 1999 }
     account: { min: 2000, max: 2999 }
@@ -985,7 +986,7 @@ body_types:
   text: text/plain
   binary: application/octet-stream
 error_responses:
-  always: [409]
+  always: [409, 423]
 components:
   securitySchemes:
     Bearer: { type: http, scheme: bearer }
@@ -1071,11 +1072,20 @@ errors:
 		t.Fatal(err)
 	}
 	out := string(files["openapi/x.yaml"])
+	var spec map[string]any
+	if err := yaml.Unmarshal(files["openapi/x.yaml"], &spec); err != nil {
+		t.Fatal(err)
+	}
+	locked := asMap(asMap(asMap(spec["components"])["responses"])["Locked"])
+	if asMap(locked["headers"])["Retry-After"] == nil {
+		t.Fatalf("423 Locked must declare Retry-After:\n%s", out)
+	}
 	for _, want := range []string{
 		"/a:",
 		"Bearer:",
 		"ApiErrorResponse:",
 		"Conflict:",
+		"Locked:",
 		"url: /v1",
 	} {
 		if !strings.Contains(out, want) {

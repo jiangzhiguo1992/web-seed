@@ -128,7 +128,7 @@ contracts/
 │
 ├── platform/                 # ⑤ 平台契约（工程约束）
 │   ├── inits.yaml            #   系统启动编排：后端初始化方法 + 前端 client 方法 map
-│   ├── protocol/http/{request,response,middleware,openapi}.yaml
+│   ├── protocol/http/{request,response,middleware}.yaml
 │   ├── registry.yaml         #   终端与模块注册表
 │   ├── runtime/{environments.yaml,env.json,backup.yaml,secrets.yaml}
 │   ├── errors/               #   _base.yaml + 按模块拆分；errors[] + kind: wire|internal
@@ -451,7 +451,7 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 
 | 产物 | 来源 | 消费者 | 生成 |
 |---|---|---|---|
-| `openapi/admin.yaml` | `capabilities/protocols/http/*.yaml` + `platform/protocol/http/{openapi,errors,wire}.yaml` + services/entities/enums/errors/queues | `gen_openapi_types`（读取 `build/contracts/openapi/admin.yaml`）、`contract-compat`（临时生成）、oapi-codegen、Swagger UI/Scalar | `make gen-openapi` |
+| `openapi/admin.yaml` | `capabilities/protocols/http/*.yaml` + `platform/protocol/http/{request,response,middleware}.yaml` + services/entities/enums/errors/queues | `gen_openapi_types`（读取 `build/contracts/openapi/admin.yaml`）、`contract-compat`（临时生成）、oapi-codegen、Swagger UI/Scalar | `make gen-openapi` |
 | `scenarios/tables.yaml` | `scenarios/tables/*.yaml` | table/seed 测试；独立 query runner（规划中） | `make gen-scenarios` |
 | `scenarios/protocols/http/manifest.yaml` | `scenarios/protocols/http/*.yaml` | `acceptance_http` | `make gen-scenarios` |
 | `scenarios/pages.yaml` | `scenarios/pages/*.yaml` | Playwright runner | `make gen-scenarios` |

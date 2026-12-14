@@ -21,7 +21,6 @@ var platformSingletonTypes = []string{
 	"platform.http.request",
 	"platform.http.response",
 	"platform.http.middleware",
-	"platform.http.openapi",
 	"platform.observability.slo",
 	"platform.observability.tracing",
 	"platform.observability.log_fields",
@@ -76,8 +75,6 @@ func (c *Checker) checkPlatformContracts() {
 			c.checkHTTPResponsePolicy(rel, doc)
 		case "platform.http.middleware":
 			c.checkHTTPMiddleware(rel, doc)
-		case "platform.http.openapi":
-			c.checkHTTPOpenAPI(rel, doc)
 		}
 	}
 }

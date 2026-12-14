@@ -138,380 +138,6 @@ func (c *Checker) checkProjectApps() {
 	}
 }
 
-// checkHTTPComponents 校验平台 HTTP 组件的外层结构；
-// schemas 在平台侧是普通 OpenAPI 对象，在文件侧必须是单一 source 溯源。
-
-func restoreJSONTypes(v any) {
-	switch x := v.(type) {
-	case map[string]any:
-		if jt, ok := x["json_type"]; ok {
-			if _, exists := x["type"]; !exists {
-				x["type"] = jt
-			}
-			delete(x, "json_type")
-		}
-		for _, child := range x {
-			restoreJSONTypes(child)
-		}
-	case []any:
-		for _, child := range x {
-			restoreJSONTypes(child)
-		}
-	}
-}
-
-func (c *Checker) checkHTTPComponents(components map[string]any, rel string, isPlatform bool) {
-	if components == nil {
-		return
-	}
-	restoreJSONTypes(components)
-	sections := []string{"schemas", "responses", "parameters", "examples", "requestBodies", "headers", "securitySchemes", "links", "callbacks", "pathItems"}
-	names := map[string]map[string]bool{}
-	for _, section := range sections {
-		names[section] = map[string]bool{}
-		for name := range asMapValue(components[section]) {
-			names[section][name] = true
-		}
-	}
-	schemes := asMapValue(components["securitySchemes"])
-	for name, raw := range schemes {
-		scheme := asMapValue(raw)
-		if scheme == nil {
-			c.rulef("http-shared", "%s: components.securitySchemes.%s must be an object", rel, name)
-			continue
-		}
-		if _, ref := scheme["$ref"]; ref {
-			continue
-		}
-		typ, _ := scheme["type"].(string)
-		if typ == "" {
-			c.rulef("http-shared", "%s: components.securitySchemes.%s.type required", rel, name)
-			continue
-		}
-		switch typ {
-		case "http":
-			if v, _ := scheme["scheme"].(string); strings.TrimSpace(v) == "" {
-				c.rulef("http-shared", "%s: components.securitySchemes.%s.scheme required for http", rel, name)
-			}
-		case "apiKey":
-			if v, _ := scheme["name"].(string); strings.TrimSpace(v) == "" {
-				c.rulef("http-shared", "%s: components.securitySchemes.%s.name required for apiKey", rel, name)
-			}
-			if v, _ := scheme["in"].(string); v != "header" && v != "query" {
-				c.rulef("http-shared", "%s: components.securitySchemes.%s.in must be header/query", rel, name)
-			}
-		case "oauth2":
-			flows := asMapValue(scheme["flows"])
-			if flows == nil {
-				c.rulef("http-shared", "%s: components.securitySchemes.%s.flows required for oauth2", rel, name)
-				continue
-			}
-			for flowName, rawFlow := range flows {
-				flow := asMapValue(rawFlow)
-				if flow == nil {
-					c.rulef("http-shared", "%s: components.securitySchemes.%s.flows.%s must be an object", rel, name, flowName)
-					continue
-				}
-				switch flowName {
-				case "implicit":
-					if v, _ := flow["authorizationUrl"].(string); strings.TrimSpace(v) == "" {
-						c.rulef("http-shared", "%s: components.securitySchemes.%s.flows.%s.authorizationUrl required", rel, name, flowName)
-					}
-				case "password", "clientCredentials":
-					if v, _ := flow["tokenUrl"].(string); strings.TrimSpace(v) == "" {
-						c.rulef("http-shared", "%s: components.securitySchemes.%s.flows.%s.tokenUrl required", rel, name, flowName)
-					}
-				case "authorizationCode":
-					if v, _ := flow["authorizationUrl"].(string); strings.TrimSpace(v) == "" {
-						c.rulef("http-shared", "%s: components.securitySchemes.%s.flows.%s.authorizationUrl required", rel, name, flowName)
-					}
-					if v, _ := flow["tokenUrl"].(string); strings.TrimSpace(v) == "" {
-						c.rulef("http-shared", "%s: components.securitySchemes.%s.flows.%s.tokenUrl required", rel, name, flowName)
-					}
-				default:
-					c.rulef("http-shared", "%s: components.securitySchemes.%s.flows.%s is not an oauth2 flow", rel, name, flowName)
-				}
-				if flow["scopes"] == nil {
-					c.rulef("http-shared", "%s: components.securitySchemes.%s.flows.%s.scopes required", rel, name, flowName)
-				}
-			}
-		case "openIdConnect":
-			if v, _ := scheme["openIdConnectUrl"].(string); strings.TrimSpace(v) == "" {
-				c.rulef("http-shared", "%s: components.securitySchemes.%s.openIdConnectUrl required", rel, name)
-			}
-		case "mutualTLS":
-		default:
-			c.rulef("http-shared", "%s: components.securitySchemes.%s.type %q is not supported", rel, name, typ)
-		}
-	}
-	responses := asMapValue(components["responses"])
-	for name, raw := range responses {
-		response := asMapValue(raw)
-		if response == nil {
-			c.rulef("http-shared", "%s: components.responses.%s must be an object", rel, name)
-			continue
-		}
-		if _, ref := response["$ref"]; ref {
-			continue
-		}
-		if v, _ := response["description"].(string); strings.TrimSpace(v) == "" {
-			c.rulef("http-shared", "%s: components.responses.%s.description required", rel, name)
-		}
-		for header, rawHeader := range asMapValue(response["headers"]) {
-			switch value := rawHeader.(type) {
-			case string:
-				if strings.TrimSpace(value) == "" {
-					c.rulef("http-shared", "%s: components.responses.%s.headers.%s must not be empty", rel, name, header)
-				}
-			case map[string]any:
-				if _, isRef := value["$ref"]; isRef {
-					continue
-				}
-				if value["schema"] == nil {
-					c.rulef("http-shared", "%s: components.responses.%s.headers.%s.schema required", rel, name, header)
-				}
-			default:
-				c.rulef("http-shared", "%s: components.responses.%s.headers.%s must be a name or object", rel, name, header)
-			}
-		}
-		for contentType, rawMedia := range asMapValue(response["content"]) {
-			media := asMapValue(rawMedia)
-			if media == nil || media["schema"] == nil {
-				c.rulef("http-shared", "%s: components.responses.%s.content.%s.schema required", rel, name, contentType)
-			}
-		}
-	}
-	for name, raw := range asMapValue(components["parameters"]) {
-		parameter := asMapValue(raw)
-		if parameter == nil {
-			c.rulef("http-shared", "%s: components.parameters.%s must be an object", rel, name)
-			continue
-		}
-		if _, ref := parameter["$ref"]; ref {
-			continue
-		}
-		if v, _ := parameter["name"].(string); strings.TrimSpace(v) == "" {
-			c.rulef("http-shared", "%s: components.parameters.%s.name required", rel, name)
-		}
-		in, _ := parameter["in"].(string)
-		if in != "path" && in != "query" && in != "header" {
-			c.rulef("http-shared", "%s: components.parameters.%s.in must be path/query/header", rel, name)
-		}
-		if parameter["schema"] == nil {
-			c.rulef("http-shared", "%s: components.parameters.%s.schema required", rel, name)
-		}
-		if in == "path" {
-			if required, _ := parameter["required"].(bool); !required {
-				c.rulef("http-shared", "%s: components.parameters.%s.required must be true for path", rel, name)
-			}
-		}
-	}
-	for name, raw := range asMapValue(components["headers"]) {
-		header := asMapValue(raw)
-		if header == nil {
-			c.rulef("http-shared", "%s: components.headers.%s must be an object", rel, name)
-			continue
-		}
-		if _, ref := header["$ref"]; ref {
-			continue
-		}
-		if header["schema"] == nil {
-			c.rulef("http-shared", "%s: components.headers.%s.schema required", rel, name)
-		}
-	}
-	for name, raw := range asMapValue(components["schemas"]) {
-		schema := asMapValue(raw)
-		if schema == nil {
-			c.rulef("http-shared", "%s: components.schemas.%s must be an object", rel, name)
-			continue
-		}
-		if _, ref := schema["$ref"]; ref {
-			continue
-		}
-		if isPlatform {
-			if typ, _ := schema["type"].(string); typ != "object" {
-				c.rulef("http-shared", "%s: components.schemas.%s must be type object", rel, name)
-			}
-			c.checkClosedObjects(schema, rel, "components.schemas."+name)
-			continue
-		}
-		source := asMapValue(schema["source"])
-		if source == nil {
-			c.rulef("http-shared", "%s: components.schemas.%s.source required", rel, name)
-			continue
-		}
-		count := 0
-		for key, value := range source {
-			switch key {
-			case "service_type", "enum", "entity":
-				if v, _ := value.(string); strings.TrimSpace(v) == "" {
-					c.rulef("http-shared", "%s: components.schemas.%s.source.%s must not be empty", rel, name, key)
-				}
-				count++
-			case "platform":
-				if v, _ := value.(bool); !v {
-					c.rulef("http-shared", "%s: components.schemas.%s.source.platform must be true", rel, name)
-				}
-				count++
-			default:
-				c.rulef("http-shared", "%s: components.schemas.%s.source.%s is not a source key", rel, name, key)
-			}
-		}
-		if count != 1 {
-			c.rulef("http-shared", "%s: components.schemas.%s.source must declare exactly one source key", rel, name)
-		}
-		if schema["properties"] != nil {
-			if platform, _ := source["platform"].(bool); !platform {
-				c.rulef("http-shared", "%s: components.schemas.%s.properties only allowed for platform schemas", rel, name)
-			}
-		}
-	}
-	for name, raw := range asMapValue(components["examples"]) {
-		example := asMapValue(raw)
-		if example == nil {
-			c.rulef("http-shared", "%s: components.examples.%s must be an object", rel, name)
-			continue
-		}
-		if _, ref := example["$ref"]; ref {
-			continue
-		}
-		_, hasValue := example["value"]
-		_, hasExternal := example["externalValue"]
-		if hasValue == hasExternal {
-			c.rulef("http-shared", "%s: components.examples.%s must declare exactly one of value/externalValue", rel, name)
-		}
-	}
-	for name, raw := range asMapValue(components["requestBodies"]) {
-		body := asMapValue(raw)
-		if body == nil {
-			c.rulef("http-shared", "%s: components.requestBodies.%s must be an object", rel, name)
-			continue
-		}
-		if _, ref := body["$ref"]; ref {
-			continue
-		}
-		content := asMapValue(body["content"])
-		if len(content) == 0 {
-			c.rulef("http-shared", "%s: components.requestBodies.%s.content required", rel, name)
-		}
-		for contentType, rawMedia := range content {
-			media := asMapValue(rawMedia)
-			if media == nil || media["schema"] == nil {
-				c.rulef("http-shared", "%s: components.requestBodies.%s.content.%s.schema required", rel, name, contentType)
-			}
-		}
-		if v, ok := body["required"]; ok {
-			if _, ok := v.(bool); !ok {
-				c.rulef("http-shared", "%s: components.requestBodies.%s.required must be a boolean", rel, name)
-			}
-		}
-	}
-	for name, raw := range asMapValue(components["links"]) {
-		link := asMapValue(raw)
-		if link == nil {
-			c.rulef("http-shared", "%s: components.links.%s must be an object", rel, name)
-			continue
-		}
-		if _, ref := link["$ref"]; ref {
-			continue
-		}
-		opRef, _ := link["operationRef"].(string)
-		opID, _ := link["operationId"].(string)
-		if (opRef == "") == (opID == "") {
-			c.rulef("http-shared", "%s: components.links.%s must declare exactly one of operationRef/operationId", rel, name)
-		}
-	}
-	for name, raw := range asMapValue(components["callbacks"]) {
-		callback := asMapValue(raw)
-		if callback == nil {
-			c.rulef("http-shared", "%s: components.callbacks.%s must be an object", rel, name)
-			continue
-		}
-		if _, ref := callback["$ref"]; ref {
-			continue
-		}
-		if len(callback) == 0 {
-			c.rulef("http-shared", "%s: components.callbacks.%s must not be empty", rel, name)
-		}
-		for expr, rawItem := range callback {
-			item := asMapValue(rawItem)
-			if item == nil {
-				c.rulef("http-shared", "%s: components.callbacks.%s.%s must be an object", rel, name, expr)
-				continue
-			}
-			if !hasOperation(item) {
-				c.rulef("http-shared", "%s: components.callbacks.%s.%s must contain an operation or $ref", rel, name, expr)
-			}
-		}
-	}
-	for name, raw := range asMapValue(components["pathItems"]) {
-		item := asMapValue(raw)
-		if item == nil {
-			c.rulef("http-shared", "%s: components.pathItems.%s must be an object", rel, name)
-			continue
-		}
-		if !hasOperation(item) {
-			c.rulef("http-shared", "%s: components.pathItems.%s must contain an operation or $ref", rel, name)
-		}
-	}
-	if isPlatform {
-		for section, raw := range components {
-			c.checkComponentRefs(rel, "components."+section, raw, names)
-		}
-	}
-}
-
-// hasOperation 判断 Path Item 是否声明了至少一个 HTTP operation 或 $ref。
-func hasOperation(item map[string]any) bool {
-	if _, ok := item["$ref"]; ok {
-		return true
-	}
-	for _, method := range []string{"get", "put", "post", "delete", "options", "head", "patch", "trace"} {
-		if _, ok := item[method]; ok {
-			return true
-		}
-	}
-	return false
-}
-
-// isDataNode 判断字段值是否为任意 JSON 数据，其中的 $ref 只是数据而非引用。
-func isDataNode(key string, child any) bool {
-	if strings.HasPrefix(key, "x-") {
-		return true
-	}
-	switch key {
-	case "value", "example", "default", "enum", "const":
-		return true
-	case "examples":
-		_, list := child.([]any)
-		return list
-	}
-	return false
-}
-
-// checkComponentRefs 递归校验平台组件内的本地 $ref 目标存在。
-func (c *Checker) checkComponentRefs(rel, where string, v any, names map[string]map[string]bool) {
-	switch x := v.(type) {
-	case map[string]any:
-		if ref, _ := x["$ref"].(string); strings.HasPrefix(ref, "#/components/") {
-			parts := strings.SplitN(strings.TrimPrefix(ref, "#/components/"), "/", 2)
-			if len(parts) != 2 || names[parts[0]] == nil || !names[parts[0]][parts[1]] {
-				c.rulef("http-shared", "%s: %s $ref %s does not resolve", rel, where, ref)
-			}
-		}
-		for key, child := range x {
-			if key == "$ref" || isDataNode(key, child) {
-				continue
-			}
-			c.checkComponentRefs(rel, where+"."+key, child, names)
-		}
-	case []any:
-		for i, child := range x {
-			c.checkComponentRefs(rel, fmt.Sprintf("%s[%d]", where, i), child, names)
-		}
-	}
-}
-
 func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]serviceMeta, typeNames map[string]bool, jobServices map[string]bool) {
 	c.httpUsedCodes = map[string]bool{}
 	c.httpUsedRequestHeaders = map[string]bool{}
@@ -523,7 +149,6 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 	httpParameterDefs := map[string]map[string]any{}
 	httpSecuritySchemes := map[string]bool{}
 	httpResponses := map[string]bool{}
-	httpResponseDefs := map[string]map[string]any{}
 	if c.httpOps == nil {
 		c.httpOps = map[string]httpOpInfo{}
 	}
@@ -541,29 +166,19 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 	for _, name := range platformAuthInjectedParams {
 		c.authInjectedParams[name] = true
 	}
-	platformComponents := asMapValue(policy.Components)
-	if platformComponents != nil {
-		c.checkHTTPComponents(platformComponents, "contracts/platform/protocol/http/openapi.yaml", true)
+	if policyErr == nil {
+		platformComponents := openapispec.PlatformHTTPComponents(policy)
 		for name := range asMapValue(platformComponents["schemas"]) {
 			httpSchemas[name] = true
 		}
 		for name := range asMapValue(platformComponents["headers"]) {
 			httpHeaders[name] = true
 		}
-		for name, raw := range asMapValue(platformComponents["parameters"]) {
-			httpParameters[name] = true
-			if def, ok := asMap(raw); ok {
-				httpParameterDefs[name] = def
-			}
-		}
 		for name := range asMapValue(platformComponents["securitySchemes"]) {
 			httpSecuritySchemes[name] = true
 		}
-		for name, raw := range asMapValue(platformComponents["responses"]) {
+		for name := range asMapValue(platformComponents["responses"]) {
 			httpResponses[name] = true
-			if def, ok := asMap(raw); ok {
-				httpResponseDefs[name] = def
-			}
 		}
 	}
 	clients := c.validClients()
@@ -651,11 +266,8 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			httpSecuritySchemes[name] = true
 		}
 		responses, _ := asMap(components["responses"])
-		for name, raw := range responses {
+		for name := range responses {
 			httpResponses[name] = true
-			if def, ok := asMap(raw); ok {
-				httpResponseDefs[name] = def
-			}
 		}
 		schemas, _ := asMap(components["schemas"])
 		for name, raw := range schemas {
@@ -736,28 +348,6 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				c.rulef("http-components", "%s: unsupported $ref %s; use #/components/{schemas,headers,parameters,responses}/<Name>", rel, ref)
 			}
 		})
-	}
-	if c.strictHTTP {
-		if !httpHeaders["RetryAfter"] {
-			c.rulef("http-retry-after", "components.headers.RetryAfter is required for 429/503 responses")
-		}
-		for _, status := range append(append(append(append([]int{}, policy.Always...), policy.Secured...), policy.Body...), policy.Deprecated...) {
-			name, ok := policy.ResponseName(status)
-			if !ok {
-				c.rulef("http-response-components", "platform baseline status %d has no shared response mapping", status)
-				continue
-			}
-			if !httpResponses[name] {
-				c.rulef("http-response-components", "platform baseline status %d requires components.responses.%s", status, name)
-			}
-		}
-		for _, status := range []int{429, 503} {
-			name, _ := policy.ResponseName(status)
-			def, ok := httpResponseDefs[name]
-			if ok && !retryAfterHeader(def) {
-				c.rulef("http-retry-after", "components.responses.%s must declare Retry-After", name)
-			}
-		}
 	}
 	operationIDs := map[string]string{}
 	operations := map[string]string{}
@@ -1301,20 +891,6 @@ func (c *Checker) checkClosedObjects(v any, rel, where string) {
 	}
 }
 
-func retryAfterHeader(resp map[string]any) bool {
-	headers, _ := asMap(resp["headers"])
-	ra, _ := asMap(headers["Retry-After"])
-	if ra == nil {
-		return false
-	}
-	if ref, _ := ra["$ref"].(string); ref != "" {
-		return ref == "#/components/headers/RetryAfter"
-	}
-	_, ok := asMap(ra["schema"])
-	return ok
-}
-
-// singleMediaSchema 返回唯一的媒体类型及其 schema；body 只允许一个媒体类型。
 func singleMediaSchema(content map[string]any) (string, map[string]any) {
 	if len(content) != 1 {
 		return "", nil
@@ -1875,8 +1451,8 @@ func (c *Checker) checkHTTPHeaders(rel, method, path string, op map[string]any, 
 			}
 			switch lower {
 			case "retry-after":
-				if status != "429" && status != "503" {
-					c.rulef("http-headers", "%s %s %s: Retry-After is only allowed on 429/503", rel, method, path)
+				if status != "423" && status != "429" && status != "503" {
+					c.rulef("http-headers", "%s %s %s: Retry-After is only allowed on 423/429/503", rel, method, path)
 				}
 			case "location":
 				if status != "201" {

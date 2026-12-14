@@ -1,6 +1,6 @@
 # ADR 0029：HTTP 平台契约合并为 request / response / route / middleware
 
-> **2026-12-14 修订**：`platform.http.route` 已删除；版本从 `cap.http_route.paths` 的最高 vN 派生，路径/方法/认证约束并入 `cap.http_route` 与 `cap.protocols.http` 的规则；`platform.http.middleware` 只保留 chain 与逐项描述。本文中的四份契约与 `route.yaml` 描述仅作历史记录。
+> **2026-12-14 修订**：`platform.http.route` 与 `platform.http.openapi` 已删除；版本从 `cap.http_route.paths` 的最高共享 vN 派生，路径/方法/认证约束并入 `cap.http_route` 与 `cap.protocols.http` 的规则；标准 OpenAPI 组件由 `platform.http.response` 生成；`platform.http.middleware` 只保留 chain 与逐项描述。本文中的四份契约与 `route.yaml`/`openapi.yaml` 描述仅作历史记录。
 
 > **部分被 [ADR 0030](0030-http-error-code-authority.md) 修订**：`code_mapping_rules`、`codes`、`wire_mappings` 改为手工维护的第一真相源；头来源统一为 `client / proxy / server`；`status_mapping_rules` 的组件字段改名为 `openapi_components`。本文中的生成方向与旧来源描述仅作历史记录。
 

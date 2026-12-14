@@ -10,10 +10,10 @@ import (
 	"github.com/yourorg/web-seed/apps/api/internal/generated"
 )
 
-// Problem 是 contracts/platform/protocol/http/openapi.yaml 的 ApiErrorResponse 实现。
+// Problem 是 platform.http.response 生成的 OpenAPI ApiErrorResponse 实现。
 //
 // 错误信封固定为 {code, msg, data}；HTTP status 只写响应行，不进入 body。
-// 业务错误码映射表见 contracts/platform/protocol/http/errors.yaml 的 codes。
+// 业务错误码映射表见 contracts/platform/protocol/http/response.yaml 的 codes。
 type Problem struct {
 	Code    int    `json:"code"`
 	Message string `json:"msg"`
@@ -51,7 +51,7 @@ func fallbackProblem() Problem {
 
 // writeProblem 输出 application/json 错误信封；handler 统一通过 ProblemWriter 调用。
 // 非法状态码回退为 500，避免 WriteHeader(0) panic。
-// 429/503 且 RetryAfter 格式合法时写 Retry-After 响应头；该字段不进入 body。
+// 423/429/503 且 RetryAfter 格式合法时写 Retry-After 响应头；该字段不进入 body。
 // RetryAfter 非空但格式非法时仍写响应，但返回参数错误供调用方记录。
 func writeProblem(w http.ResponseWriter, p Problem) error {
 	if p.Status < 100 || p.Status > 599 {
@@ -67,7 +67,7 @@ func writeProblem(w http.ResponseWriter, p Problem) error {
 	// 契约错误信封的 data 固定为 null；错误详情通过 msg 与 platform.errors 表达。
 	p.Data = nil
 	var retryErr error
-	if p.RetryAfter != "" && (p.Status == http.StatusTooManyRequests || p.Status == http.StatusServiceUnavailable) {
+	if p.RetryAfter != "" && (p.Status == http.StatusLocked || p.Status == http.StatusTooManyRequests || p.Status == http.StatusServiceUnavailable) {
 		if validRetryAfter(p.RetryAfter) {
 			w.Header().Set("Retry-After", p.RetryAfter)
 		} else {

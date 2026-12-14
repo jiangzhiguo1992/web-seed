@@ -3937,39 +3937,6 @@ func TestMethodTypeRefs(t *testing.T) {
 	}
 }
 
-func TestRetryAfterHeader(t *testing.T) {
-	cases := []struct {
-		name string
-		resp map[string]any
-		want bool
-	}{
-		{"missing headers", map[string]any{}, false},
-		{"missing retry-after", map[string]any{"headers": map[string]any{}}, false},
-		{
-			"ref",
-			map[string]any{"headers": map[string]any{"Retry-After": map[string]any{"$ref": "#/components/headers/RetryAfter"}}},
-			true,
-		},
-		{
-			"wrong ref",
-			map[string]any{"headers": map[string]any{"Retry-After": map[string]any{"$ref": "#/components/headers/Other"}}},
-			false,
-		},
-		{
-			"inline schema",
-			map[string]any{"headers": map[string]any{"Retry-After": map[string]any{"schema": map[string]any{"type": "string"}}}},
-			true,
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := retryAfterHeader(tc.resp); got != tc.want {
-				t.Fatalf("retryAfterHeader() = %v, want %v", got, tc.want)
-			}
-		})
-	}
-}
-
 func TestTableTextLengthLimits(t *testing.T) {
 	root, err := filepath.Abs("../../../..")
 	if err != nil {

@@ -3,11 +3,13 @@
 # ADR 0001：HTTP 契约的边界与验收模型
 
 > 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `build/contracts/`，`async/manifest.yaml` 与 `features/flow-closure.yaml` 已删除；`project.yaml` 的 `user` app 已移除，模板默认只有 `admin`。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
+>
+> 2026-12-14 修订：`platform.http.openapi` 已删除，平台级 OpenAPI 组件由 `platform.http.response` 派生；`shared`/`components` 源字段与 `http-shared` 规则不再存在。本文中旧 `openapi.yaml`、`shared` 与 `http-shared` 描述仅作历史记录。
 
 - 状态：已采纳（mount、错误模型、audience、consumer、多 app、模板封闭化、错误闭包、覆盖率报告已实现；acceptance runner 待实现）
 - 修订：文末「2026-11-23 决策修订」「2026-11-23 JWT 认证决策」「2026-11-25 `_types.customs.id` 决策」分别取代本文关于版本归属、`shared.yaml`、`_types.basics.any`、`request.idempotency`、旧认证方案以及 `_types.basics.positive_integer` 的结论。
 - 日期：2026-11-23
-- 关联：`contracts/capabilities/protocols/http/*.yaml`、`contracts/platform/protocol/http/openapi.yaml`、`contracts/_meta/cap.protocols.http.yaml`、`contracts/_meta/scenario.protocols.http.yaml`
+- 关联：`contracts/capabilities/protocols/http/*.yaml`、`contracts/platform/protocol/http/response.yaml`、`contracts/_meta/cap.protocols.http.yaml`、`contracts/_meta/scenario.protocols.http.yaml`
 
 > 2026-12-04 修订：`platform.analytics.events` 能力已删除，`analytics-refs` / `analytics-types` / `analytics-pii` 规则不再存在；本文相关段落仅保留历史。
 
@@ -72,7 +74,7 @@ paths:
 - `COMMON_*` 不在 operation 重复；基线状态由生成器注入。
 - 业务错误可以补在基线状态上（如受保护端点的 403 补 `ACCOUNT_SUSPENDED`），但不得写空的错误 response。
 - 生成 OpenAPI 时，业务响应附带 `x-error-codes: [{code, biz_code, msg}]`，客户端/AI 可直接看到错误清单。
-- 429/503 的 shared response 必须声明 `Retry-After`；423/429/503 的 shared response 已覆盖。
+- 423/429/503 的 shared response 必须声明 `Retry-After`；生成器对这三个状态自动注入该头。
 - 410/413/415 已补齐 `platform.errors`（`COMMON_GONE`/`COMMON_PAYLOAD_TOO_LARGE`/`COMMON_UNSUPPORTED_MEDIA_TYPE`）与 `shared.responses`。
 
 结果：`listAccounts` 不再声称 404/409/422；`login` 公开、无 401/403 基线，但保留自身 401/403/423 业务码。
@@ -195,7 +197,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 仍然保留的 `_types.basics.any` 只有两处，且都是**多态叶子**：
 
 - `request.body.type` / `response.body.type`：可以是类型 ID 字符串，也可以是匿名 object；`http-service-type` / `http-service-return` 负责语义。
-- `shared.*`：OpenAPI 组件片段；`http-components` / `http-shared` 负责逐项校验。
+- `shared.*`（历史）：OpenAPI 组件片段；随 `shared`/`components` 源字段移除，平台组件现由 `platform.http.response` 派生。
 
 这两处不是“懒得定义”，而是 YAML 类型系统没有 union；如果强行拆成两个字段，会让 AI 在两种写法之间选择，反而增加漂移。边界写在这里，而不是藏在模板里。
 
@@ -211,8 +213,8 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 | `used_by` 精确集合 | 页面引用反查（省略表示 API-only） | `http-consumer` |
 | 错误码聚合 | service 错误闭包 | `service-errors` + `http-errors` |
 | 入参/出参映射 | 参数级 `to` + 类型 ID | `http-service-params` / `http-service-type` / `http-service-return` |
-| 基线错误 | `platform.http.wire.error_responses` | `http-response-components` |
-| 共享组件 | `shared` | `http-components` / `http-shared` |
+| 基线错误（历史） | `platform.http.wire.error_responses` | `http-response-components` |
+| 共享组件（历史） | `shared` | `http-components` / `http-shared` |
 
 ## 脚本不做什么
 
@@ -270,7 +272,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 后续实现推翻并取代了本文多项旧结论：
 
 1. **版本归属**：`mount.api_version`（必填，`v<数字>`）成为唯一版本源；生成器按 app 内 include 文件的版本派生 `servers: /<api_version>`，`mount.path` 与 `paths` 不写版本。`project.yaml` 的 `app.api_version` 已删除；同一 app 混版本会被 checker/generator 拒绝。在没有 v2 mount 的情况下，`admin_v2` app 与生成物一并移除，待 v2 契约重做后再加回。
-2. **共享组件**：删除 `protocols/http/shared.yaml`，HTTP 文件也不再保留 `shared`。平台级 securityScheme / schema / parameter / header / response 全部在 `platform/protocol/http/openapi.yaml` 的 `components`，由 `gen_openapi` 注入每个 api app；HTTP 文件只引用组件名，不再定义文件私有组件。
+2. **共享组件**：删除 `protocols/http/shared.yaml`，HTTP 文件也不再保留 `shared`。平台级 securityScheme / schema / parameter / header / response 由 `platform.http.response` 派生（2026-12-14 起；旧 `openapi.yaml` 已删除），由 `gen_openapi` 注入每个 api app；HTTP 文件只引用组件名，不再定义文件私有组件。
 3. **`_types.basics.any` 退场**：`cap.protocols.http` 不再有 `_types.basics.any`。`request` / `response` 都有独立 `headers`；path/query 参数是带 `name` / `type` / `description` / `to` 的对象列表；body 用 `kind` 区分 json/form/multipart/text/binary；body 类型必须是具名类型 ID，匿名 object 请求体被 `http-service-type` 拒绝。
 4. **客户端幂等键删除**：幂等键 header、OpenAPI components 与场景字段全部删除；幂等由 API 内部按业务语义决定，不由客户端传入的 header 控制。
 5. **平台链路头删除**：客户端链路头不再写入 HTTP 契约、不接收客户端值、不回传响应；服务端在收到请求时生成内部 request id，注入日志与下游调用。HTTP 契约的 `request.headers` / `response.headers` 保留为独立字段，`Authorization` 通过 header 的 `auth: Bearer` 表达。
