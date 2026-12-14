@@ -176,19 +176,31 @@ func (c *Checker) checkHTTPRouteAuthHeaders(rel string, doc map[string]any) {
 			return // http-route 覆盖校验已报告
 		}
 		request, _ := asMap(op["request"])
-		declared := false
+		count := 0
+		var authHeader map[string]any
 		for _, raw := range asList(request["headers"]) {
 			header, _ := asMap(raw)
 			if name, _ := header["name"].(string); strings.EqualFold(name, "Authorization") {
-				declared = true
-				break
+				count++
+				authHeader = header
 			}
 		}
 		where := client + "/" + version + "/" + business + " " + method
+		if count > 1 {
+			c.rulef("http-route-auth-header", "%s %s: Authorization must be declared at most once", rel, where)
+		}
+		if count == 1 {
+			if required, ok := authHeader["required"].(bool); ok && !required {
+				c.rulef("http-route-auth-header", "%s %s: Authorization must be required", rel, where)
+			}
+			if multiple, _ := authHeader["multiple"].(bool); multiple {
+				c.rulef("http-route-auth-header", "%s %s: Authorization must not allow multiple values", rel, where)
+			}
+		}
 		switch {
-		case route.Auth == "Bearer" && !declared:
+		case route.Auth == "Bearer" && count == 0:
 			c.rulef("http-route-auth-header", "%s %s: auth=Bearer requires Authorization in request.headers", rel, where)
-		case route.Auth == "None" && declared:
+		case route.Auth == "None" && count > 0:
 			c.rulef("http-route-auth-header", "%s %s: auth=None must not declare Authorization in request.headers", rel, where)
 		}
 	})

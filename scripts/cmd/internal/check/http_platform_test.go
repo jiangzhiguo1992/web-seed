@@ -199,6 +199,55 @@ func TestHTTPRoutingShape(t *testing.T) {
 	}
 }
 
+func TestHTTPMiddlewareDescriptionsComplete(t *testing.T) {
+	root, err := filepath.Abs("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/middleware.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, removed := range []string{"auth", "authorization", "rate_limit", "timeouts", "limits", "https", "cors", "security_headers", "csrf", "xss"} {
+		if doc[removed] != nil {
+			t.Fatalf("middleware contract must not declare %s below chain", removed)
+		}
+	}
+	descriptions := map[string]string{}
+	for _, raw := range asList(doc["chain"]) {
+		item, _ := asMap(raw)
+		name, _ := item["name"].(string)
+		description, _ := item["description"].(string)
+		descriptions[name] = description
+	}
+	want := map[string][]string{
+		"request_id":         {"request id", "X-Request-Id"},
+		"problem_writer":     {"Retry-After", "code"},
+		"real_ip":            {"TLS", "staging/prod", "3xx"},
+		"access_log":         {"Authorization", "duration_ms"},
+		"recoverer":          {"COMMON_INTERNAL"},
+		"security_headers":   {"X-Content-Type-Options", "Content-Security-Policy", "Strict-Transport-Security", "text/html"},
+		"cors":               {"allow_credentials=false", "600s", "Authorization"},
+		"body_limit":         {"1 MiB", "10 MiB", "16 KiB"},
+		"timeout":            {"5s", "15s", "30s", "60s", "10s", "3s"},
+		"authentication":     {"account_id", "access_token", "securityScheme", "CSRF"},
+		"authorization":      {"cap.http_route", "默认拒绝"},
+		"rate_limit":         {"滑动窗口", "ip", "account", "失败关闭", "COMMON_RATE_LIMITED"},
+		"request_validation": {"strict-server", "400/422"},
+	}
+	for name, tokens := range want {
+		description, ok := descriptions[name]
+		if !ok {
+			t.Fatalf("middleware chain missing %s", name)
+		}
+		for _, token := range tokens {
+			if !strings.Contains(description, token) {
+				t.Fatalf("middleware %s description missing %q: %s", name, token, description)
+			}
+		}
+	}
+}
+
 func TestHTTPMiddlewareRule(t *testing.T) {
 	root := t.TempDir()
 	writeHTTPPolicyLegacy(t, root, `chain: [ { name: request_id, description: "x" } ]

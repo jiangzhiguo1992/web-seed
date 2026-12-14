@@ -232,6 +232,20 @@ func TestHTTPRouteVersionRequiresCurrentPerClient(t *testing.T) {
 	}
 }
 
+func TestHTTPRouteVersionRequiresSharedVersion(t *testing.T) {
+	c := &Checker{
+		httpRouteRel: "contracts/capabilities/http_route.yaml",
+		httpRouteVersions: map[string]map[string]bool{
+			"admin": {"v1": true},
+			"web":   {"v2": true},
+		},
+	}
+	c.checkHTTPRouteVersion("route.yaml")
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "no version is shared by all clients") {
+		t.Fatalf("missing shared version not reported: %v", c.errs)
+	}
+}
+
 func TestHTTPRouteAuthHeaderBidirectional(t *testing.T) {
 	c := &Checker{httpRoutes: map[string]httpRoutePolicy{
 		routeEntryKey("admin", "v1", "secure", "get"): {Auth: "Bearer"},
@@ -266,5 +280,45 @@ func TestHTTPRouteAuthHeaderBidirectional(t *testing.T) {
 	c.checkHTTPRouteAuthHeaders("x.yaml", valid)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid Authorization correspondence rejected: %v", c.errs)
+	}
+
+	c = &Checker{httpRoutes: map[string]httpRoutePolicy{
+		routeEntryKey("admin", "v1", "secure", "get"): {Auth: "Bearer"},
+	}}
+	duplicate := map[string]any{"paths": map[string]any{"admin": map[string]any{"v1": map[string]any{
+		"secure": map[string]any{"get": map[string]any{"request": map[string]any{"headers": []any{
+			map[string]any{"name": "Authorization"},
+			map[string]any{"name": "authorization"},
+		}}}},
+	}}}}
+	c.checkHTTPRouteAuthHeaders("x.yaml", duplicate)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "Authorization must be declared at most once") {
+		t.Fatalf("duplicate Authorization not reported: %v", c.errs)
+	}
+
+	c = &Checker{httpRoutes: map[string]httpRoutePolicy{
+		routeEntryKey("admin", "v1", "secure", "get"): {Auth: "Bearer"},
+	}}
+	optional := map[string]any{"paths": map[string]any{"admin": map[string]any{"v1": map[string]any{
+		"secure": map[string]any{"get": map[string]any{"request": map[string]any{"headers": []any{
+			map[string]any{"name": "Authorization", "required": false},
+		}}}},
+	}}}}
+	c.checkHTTPRouteAuthHeaders("x.yaml", optional)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "Authorization must be required") {
+		t.Fatalf("optional Authorization not reported: %v", c.errs)
+	}
+
+	c = &Checker{httpRoutes: map[string]httpRoutePolicy{
+		routeEntryKey("admin", "v1", "secure", "get"): {Auth: "Bearer"},
+	}}
+	multiple := map[string]any{"paths": map[string]any{"admin": map[string]any{"v1": map[string]any{
+		"secure": map[string]any{"get": map[string]any{"request": map[string]any{"headers": []any{
+			map[string]any{"name": "Authorization", "multiple": true},
+		}}}},
+	}}}}
+	c.checkHTTPRouteAuthHeaders("x.yaml", multiple)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "Authorization must not allow multiple values") {
+		t.Fatalf("multiple Authorization not reported: %v", c.errs)
 	}
 }
