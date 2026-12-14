@@ -74,8 +74,6 @@ func (c *Checker) checkPlatformContracts() {
 			c.checkHTTPRequestPolicy(rel, doc)
 		case "platform.http.response":
 			c.checkHTTPResponsePolicy(rel, doc)
-		case "platform.http.middleware":
-			c.checkHTTPMiddleware(rel, doc)
 		case "platform.configs":
 			c.checkPlatformConfigs(rel, doc)
 		}

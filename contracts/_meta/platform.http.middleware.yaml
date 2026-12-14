@@ -49,9 +49,5 @@ fields:
       - name: name
         type: _types.basics.string
         required: true
-        enum: [ request_id, problem_writer, real_ip, access_log, recoverer, security_headers, cors, body_limit, timeout, authentication, authorization, rate_limit, request_validation ]
         description: "中间件名"
       - { name: description, type: _types.basics.string, required: true, description: "中间件职责与执行语义；这是该中间件的唯一约束载体" }
-
-rules:
-  - { id: http-middleware, text: "chain 必须恰好包含受控词表的 13 个名字、顺序固定且不得重复；每个 description 必须非空并完整描述该中间件的认证注入、授权、限流、超时、体积、安全头、CORS、HTTPS、CSRF 与 XSS 语义；这些语义是软约束，不做文本断言", implemented_by: [ http-middleware ] }

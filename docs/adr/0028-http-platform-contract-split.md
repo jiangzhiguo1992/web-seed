@@ -15,6 +15,8 @@
 > 2026-12-11 修订：`cap.protocols.http.paths` 同步为 `client → version → 业务路径 → method`，`mount.path` 删除并由 gen-graph 写入 `mount.sub_modules`（业务路径首段集合，每项必须是同 `owner_module` 的 `cap.services.<name>`）；`cap.http_route.auth` 改为认证方式 `Bearer|None`；队列级消息存活时长恢复为 `timeout`。文中关于 `mount.path`、`mount.api_version` 与队列级 `ttl` 的段落仅保留历史语境。
 >
 > 2026-12-14 修订：`platform.http.openapi` 与 `platform/protocol/http/openapi.yaml` 已删除；标准 OpenAPI 组件由 `platform.http.response` 派生（`status_mapping_rules.openapi_components` → `components.responses`，码表区间 → `ApiErrorResponse.code`，`Bearer` 为固定协议常量，`RetryAfter` 覆盖 423/429/503）。`http-openapi`、`http-shared`、`http-response-components`、`http-retry-after` 规则与 `json_type` 已删除；本文 §3.8、§3.2、§3.4 的规则正文已按现行实现改写，旧 `openapi.yaml`/`shared` 文件路径仅作历史语境。
+>
+> 2026-12-14 修订：`platform.http.middleware.chain[].name` 不再用模板 enum 固定词表，`http-middleware` 固定 13 项名称/顺序规则删除，chain 变为开放列表（非空、name 唯一、description 非空由字段规范校验）；`platform.http.response` 的 `code_mapping_rules.ranges.min/max`、模块 `codes/reserved.code`、顶层 `codes.code` 与 `cap.protocols.http.response[].code` 不再声明固定 min/max，码值边界与合法性由 ranges 与码表真相源校验。
 ---
 
 ## 1. 背景
@@ -390,7 +392,7 @@ stability: string, required, enum [draft, stable, deprecated]
 do_not: set<string>, required, unique
 chain: list<object>, required, unique_key name, min_items 1
   item_fields:
-    name: string, required, enum [request_id, problem_writer, real_ip, access_log, recoverer, security_headers, cors, body_limit, timeout, authentication, authorization, rate_limit, request_validation]
+    name: string, required（开放词表，模板不枚举）
     description: string, required
 auth: object, required
   scheme: string, required, const Bearer
@@ -472,7 +474,7 @@ limits:
 
 **rules**
 
-- `http-middleware`：chain 必须恰好包含受控词表的 13 个名字，顺序固定且不得重复；每个 description 必须非空并完整描述认证注入、授权、限流、超时、体积、安全头、CORS、HTTPS、CSRF 与 XSS 语义（软约束）。`cap.http_route.auth=Bearer` 派生 Bearer securityScheme；`Authorization` 必须在 `platform.http.request.headers` 注册，`account_id`/`access_token` 由认证中间件注入；`permissions` 从 `cap.http_route` 读取，默认拒绝；限流错误必须是 wire 且映射到 429。
+- `http-middleware` 已删除：`chain[].name` 是开放词表，由契约列表声明顺序与种类，新增中间件不改模板；chain 非空、name 唯一、description 非空由字段规范校验，每个 description 完整描述认证注入、授权、限流、超时、体积、安全头、CORS、HTTPS、CSRF 与 XSS 语义（软约束）。`cap.http_route.auth=Bearer` 派生 Bearer securityScheme；`Authorization` 必须在 `platform.http.request.headers` 注册，`account_id`/`access_token` 由认证中间件注入；`permissions` 从 `cap.http_route` 读取，默认拒绝；限流错误必须是 wire 且映射到 429。
 - `http-timeouts` 已删除：超时数值只在 `platform.http.middleware` 的 `timeout` description 中作为软约束。
 - `http-limits` 已删除：体积限制只在 `body_limit` description 中作为软约束。
 - `access-rate-limit-policy`（现行）：任何 binding 带 `rate_limit` 时，`platform.http.middleware.chain` 必须包含 `rate_limit`；具体机制在 description 中作为软约束。
@@ -764,7 +766,7 @@ api:
 |---|---|---|
 | `request` | 分页参数名/类型；headers 注册；body 媒体类型 | 每个 header 必须注册；每个 body.kind 必须在 body_types；分页 operation 必须返回 `Page`；`Authorization` 必须与 `auth=Bearer` 双向对账 |
 | `response` | 状态映射、错误码与响应头 | 每个 response status 必须在 `status_mapping_rules`；每个非 2xx 变体必须能唯一定位 `codes` 中的 wire 错误；响应头必须注册 |
-| `middleware` | 13 项 chain、认证/授权、限流、超时、体积、CORS/安全头软约束 | 有权限的 service 必须 `Authorization`；auth 注入参数不得来自 HTTP 参数；限流错误必须映射到 429 |
+| `middleware` | chain 列表（开放词表，契约声明顺序）、认证/授权、限流、超时、体积、CORS/安全头软约束 | 有权限的 service 必须 `Authorization`；auth 注入参数不得来自 HTTP 参数；限流错误必须映射到 429 |
 | `cap.http_route` | 路径/版本/method 与 HTTP paths 双向一致；auth/permissions 派生 security | 每个 operation 必须有路由条目；`current` 是全部 client 共享的最高 vN |
 | `openapi`（生成物，无独立契约） | 生成物中的 `$ref` 必须解析；源契约不得声明 `components` | `Bearer`/`ApiErrorResponse`/`RetryAfter` 由 `platform.http.response` 派生，不参与契约双射 |
 

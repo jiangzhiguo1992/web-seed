@@ -1,6 +1,7 @@
 package graph
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -121,5 +122,33 @@ func TestAllocateModuleRangesFillsLowestFreeBand(t *testing.T) {
 	}
 	if got["new"] != [2]int{20000, 29999} {
 		t.Fatalf("new module must take the lowest free band: %v", got)
+	}
+}
+
+func TestAllocateModuleRangesScalesPastFiveDigits(t *testing.T) {
+	order := []string{"base"}
+	for i := 0; i < 100; i++ {
+		order = append(order, fmt.Sprintf("module_%03d", i))
+	}
+	got := allocateModuleRanges(order, map[string][2]int{})
+	if got["base"] != [2]int{10000, 19999} {
+		t.Fatalf("base range = %v", got["base"])
+	}
+	seen := map[int]bool{}
+	for _, module := range order {
+		bounds, ok := got[module]
+		if !ok {
+			t.Fatalf("missing range for %s", module)
+		}
+		if bounds[0] <= 0 || bounds[1]-bounds[0]+1 != 10000 {
+			t.Fatalf("%s range = %v", module, bounds)
+		}
+		if seen[bounds[0]] {
+			t.Fatalf("%s overlaps existing band at %d", module, bounds[0])
+		}
+		seen[bounds[0]] = true
+	}
+	if got["module_099"][1] <= 99999 {
+		t.Fatalf("100 modules must be able to exceed five digits: %v", got["module_099"])
 	}
 }

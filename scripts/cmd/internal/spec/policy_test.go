@@ -291,3 +291,29 @@ func TestLoadHTTPPolicyHeaderValues(t *testing.T) {
 		t.Fatalf("duplicate accepts not rejected: %v", err)
 	}
 }
+
+func TestLoadHTTPPolicyAllowsFiveDigitPlusCodes(t *testing.T) {
+	root := t.TempDir()
+	writePolicyFixture(t, root, map[string]string{
+		"response": `status_mapping_rules:
+  409: { when: "conflict", openapi_components: Conflict }
+code_mapping_rules:
+  base:
+    ranges: { min: 1000000, max: 1009999 }
+    codes: [ { code: 1000001, description: "x" } ]
+  account:
+    ranges: { min: 1010000, max: 1019999 }
+    codes: [ ]
+codes:
+  platform.errors.base.COMMON_CONFLICT: { code: 1000001, status: 409 }
+wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+`,
+	})
+	policy, err := LoadHTTPPolicy(root)
+	if err != nil {
+		t.Fatalf("five-digit-plus ranges rejected: %v", err)
+	}
+	if policy.CodeMin != 1000000 || policy.CodeMax != 1019999 {
+		t.Fatalf("code bounds = [%d,%d]", policy.CodeMin, policy.CodeMax)
+	}
+}

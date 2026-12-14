@@ -58,7 +58,7 @@ func writeProblem(w http.ResponseWriter, p Problem) error {
 		p.Status = http.StatusInternalServerError
 	}
 	fallback := fallbackProblem()
-	if p.Code < 1000 || p.Code > 99999 {
+	if p.Code <= 0 {
 		p.Code = fallback.Code
 	}
 	if p.Message == "" {

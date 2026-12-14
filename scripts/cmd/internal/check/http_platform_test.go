@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/spectest"
 )
@@ -207,17 +208,82 @@ func TestHTTPMiddlewareDescriptionsComplete(t *testing.T) {
 	}
 }
 
-func TestHTTPMiddlewareRule(t *testing.T) {
-	root := t.TempDir()
-	writeHTTPPolicyLegacy(t, root, `chain: [ { name: request_id, description: "x" } ]
-auth: { scheme: Bearer, header: Authorization, security_scheme: Bearer, injected_params: [ account_id ] }
-authorization: { binding_source: platform.security.access, deny_by_default: true }
-rate_limit: { algorithm: sliding_window, key_by: [ ip ], fail_open: false, headers: [ Retry-After ], error: platform.errors.base.COMMON_RATE_LIMITED }
-`)
-	doc, _ := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/middleware.yaml"))
-	c := &Checker{root: root}
-	c.checkHTTPMiddleware("middleware.yaml", doc)
-	mustContainRule(t, c.errs, "http-middleware")
+func TestHTTPMiddlewareChainNamesAreOpenVocabulary(t *testing.T) {
+	root, err := filepath.Abs("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, _, err := contractspec.LoadSchemaByType(root, "platform.http.middleware")
+	if err != nil {
+		t.Fatal(err)
+	}
+	chain := mustFindField(t, schema.Fields, "chain")
+	name := mustFindField(t, chain.ItemFields, "name")
+	if len(name.Enum) != 0 {
+		t.Fatalf("chain.name must not constrain values with enum: %v", name.Enum)
+	}
+	doc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/middleware.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	items := append(asList(doc["chain"]), map[string]any{"name": "compression", "description": "压缩响应体"})
+	doc["chain"] = items
+	c := &Checker{root: root, valueTypes: schema.ValueTypes, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys}
+	c.validateDoc(doc, schema.Fields, "contracts/platform/protocol/http/middleware.yaml")
+	if len(c.errs) != 0 {
+		t.Fatalf("custom middleware chain name rejected: %v", c.errs)
+	}
+}
+
+func TestHTTPCodeFieldsHaveNoFixedBounds(t *testing.T) {
+	root, err := filepath.Abs("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	responseSchema, _, err := contractspec.LoadSchemaByType(root, "platform.http.response")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules := mustFindField(t, responseSchema.Fields, "code_mapping_rules")
+	ranges := mustFindField(t, rules.ItemFields, "ranges")
+	moduleCodes := mustFindField(t, rules.ItemFields, "codes")
+	reserved := mustFindField(t, rules.ItemFields, "reserved")
+	topCodes := mustFindField(t, responseSchema.Fields, "codes")
+	fields := []struct {
+		name  string
+		field Field
+	}{
+		{"ranges.min", mustFindField(t, ranges.Fields, "min")},
+		{"ranges.max", mustFindField(t, ranges.Fields, "max")},
+		{"code_mapping_rules.codes.code", mustFindField(t, moduleCodes.ItemFields, "code")},
+		{"code_mapping_rules.reserved.code", mustFindField(t, reserved.ItemFields, "code")},
+		{"codes.code", mustFindField(t, topCodes.ItemFields, "code")},
+	}
+	httpSchema, _, err := contractspec.LoadSchemaByType(root, "cap.protocols.http")
+	if err != nil {
+		t.Fatal(err)
+	}
+	paths := mustFindField(t, httpSchema.Fields, "paths")
+	get := mustFindField(t, paths.ItemFields, "get")
+	response := mustFindField(t, get.Fields, "response")
+	fields = append(fields, struct {
+		name  string
+		field Field
+	}{"cap.protocols.http.response.code", mustFindField(t, response.ItemFields, "code")})
+	for _, tc := range fields {
+		if tc.field.Min != nil || tc.field.Max != nil {
+			t.Fatalf("%s must not declare fixed min/max bounds: min=%v max=%v", tc.name, tc.field.Min, tc.field.Max)
+		}
+	}
+}
+
+func mustFindField(t *testing.T, fields []Field, name string) Field {
+	t.Helper()
+	field, ok := contractspec.FindField(fields, name)
+	if !ok {
+		t.Fatalf("field %s not found", name)
+	}
+	return field
 }
 
 func TestHTTPHeadersRetryAfterStatuses(t *testing.T) {

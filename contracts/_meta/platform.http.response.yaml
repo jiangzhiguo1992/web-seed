@@ -70,21 +70,21 @@ fields:
         required: true
         description: "该模块的业务 code 连续闭区间"
         fields:
-          - { name: min, type: _types.basics.integer.32, required: true, min: 1, max: 99999, description: "区间下界（含）" }
-          - { name: max, type: _types.basics.integer.32, required: true, min: 1, max: 99999, description: "区间上界（含）" }
+          - { name: min, type: _types.basics.integer.32, required: true, description: "区间下界（含）" }
+          - { name: max, type: _types.basics.integer.32, required: true, description: "区间上界（含）" }
       - name: codes
         type: _types.structures.list<_types.structures.object>
         required: true
         description: "该模块全部业务 code 与说明；第一真相源，platform.errors 的 wire 错误必须与之一一对应"
         item_fields:
-          - { name: code, type: _types.basics.integer.32, required: true, min: 1, max: 99999, description: "业务码" }
+          - { name: code, type: _types.basics.integer.32, required: true, description: "业务码" }
           - { name: description, type: _types.basics.string, required: true, description: "业务码说明" }
       - name: reserved
         type: _types.structures.list<_types.structures.object>
         required: false
         description: "已下线业务 code 与说明；第一真相源，不得与 codes 重复，新错误不得复用"
         item_fields:
-          - { name: code, type: _types.basics.integer.32, required: true, min: 1, max: 99999, description: "已下线业务码" }
+          - { name: code, type: _types.basics.integer.32, required: true, description: "已下线业务码" }
           - { name: description, type: _types.basics.string, required: true, description: "下线原因或原业务码说明" }
 
   - name: codes
@@ -93,7 +93,7 @@ fields:
     key_patterns: [ '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$' ]
     description: "wire 错误 → 业务码与 HTTP 状态；手工维护，code 必须取自 code_mapping_rules.<module>.codes，status 必须取自 status_mapping_rules"
     item_fields:
-      - { name: code, type: _types.basics.integer.32, required: true, min: 1, max: 99999, description: "业务码；必须在该模块 code_mapping_rules.<module>.codes 中" }
+      - { name: code, type: _types.basics.integer.32, required: true, description: "业务码；必须在该模块 code_mapping_rules.<module>.codes 中" }
       - { name: status, type: _types.basics.integer.32, required: true, min: 100, max: 599, description: "HTTP 状态；必须在 status_mapping_rules 中" }
 
   - name: wire_mapping_fallback

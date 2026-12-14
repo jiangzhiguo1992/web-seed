@@ -149,7 +149,7 @@ fields:
                   - { name: type, type: _types.basics.string, required: false, pattern: '^(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)$', description: "header 值类型 ID" }
                   - { name: description, type: _types.basics.string, required: true, description: "header 含义" }
                   - { name: multiple, type: _types.basics.boolean, required: false, default: false, description: "是否允许重复；如 Link" }
-              - { name: code, type: _types.basics.integer.32, required: true, min: 0, max: 99999, description: "业务码；2xx 必须是 0，非 2xx 必须取自 owner_module 的 code_mapping_rules.<module>.codes" }
+              - { name: code, type: _types.basics.integer.32, required: true, description: "业务码；2xx 必须是 0，非 2xx 必须取自 owner_module 的 code_mapping_rules.<module>.codes" }
               - { name: msg, type: _types.basics.string, required: true, pattern: '^platform\.i18n\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*$', description: "响应默认消息的 i18n 引用；必须是 platform.i18n 中存在的文案" }
               - name: body
                 type: _types.structures.object

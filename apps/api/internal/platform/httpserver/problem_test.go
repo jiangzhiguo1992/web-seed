@@ -53,11 +53,18 @@ func TestWriteProblem(t *testing.T) {
 			wantMessage: "Conflict",
 		},
 		{
-			name:        "code outside contract range falls back to internal",
+			name:        "non-positive code falls back to internal",
 			in:          Problem{Code: 0, Status: 400},
 			wantStatus:  400,
 			wantCode:    10007,
 			wantMessage: "Bad Request",
+		},
+		{
+			name:        "code above five digits is preserved",
+			in:          Problem{Code: 1000001, Message: "large code", Status: 400},
+			wantStatus:  400,
+			wantCode:    1000001,
+			wantMessage: "large code",
 		},
 	}
 

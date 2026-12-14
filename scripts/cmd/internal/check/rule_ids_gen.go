@@ -125,7 +125,6 @@ var knownRuleIDs = map[string]bool{
 	"http-errors":                 true,
 	"http-file":                   true,
 	"http-headers":                true,
-	"http-middleware":             true,
 	"http-module":                 true,
 	"http-mount":                  true,
 	"http-operation":              true,
