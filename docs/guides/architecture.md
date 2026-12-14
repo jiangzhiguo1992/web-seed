@@ -424,7 +424,7 @@ apps:
 
 | 项 | 约定 |
 |---|---|
-| 请求 ID | 服务端收到请求时生成，贯穿日志与下游调用；契约在 `headers.request` 注册 `X-Request-Id`（source=server、cors=false），不进入响应头与 CORS，不回传客户端 |
+| 请求 ID / 追踪 ID | 服务端收到请求时分别生成 request_id 与 trace_id（32 位小写十六进制），贯穿 context 与结构化日志；忽略客户端 `X-Request-Id` / `traceparent`，不进入响应头与 CORS，不回传客户端 |
 | 超时 | server read/write、handler context、外部调用三层各有默认值 |
 | 体积 | 请求体上限可配，超限返回 413 |
 | 幂等 | 由 API 内部按业务语义决定，不使用客户端幂等键 |

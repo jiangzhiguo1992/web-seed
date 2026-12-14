@@ -12,8 +12,16 @@ func configsFixture() string {
     - { name: app_env, env: APP_ENV, kind: string, default: dev, values: [ dev, prod ], description: "环境", used_by: [ platform.environments ], persist: public }
     - { name: http_addr, env: HTTP_ADDR, kind: string, default: ":8080", description: "监听地址", used_by: [ platform.http.middleware ], persist: public }
     - { name: log_level, env: LOG_LEVEL, kind: string, default: info, values: [ info ], description: "日志级别", used_by: [ platform.observability.log_fields ], persist: public }
+  security.auth:
+    - { name: access_ttl, kind: duration, default: 15m, description: "access 有效期", used_by: [ platform.http.middleware ], persist: public }
+    - { name: refresh_ttl, kind: duration, default: 30d, description: "refresh 有效期", used_by: [ platform.http.middleware ], persist: public }
+  security.session:
+    - { name: idle_timeout, kind: duration, default: 30m, description: "空闲超时", used_by: [ platform.http.middleware ], persist: public }
+    - { name: absolute_timeout, kind: duration, default: 30d, description: "绝对超时", used_by: [ platform.http.middleware ], persist: public }
   security.roles:
     - { name: max_inheritance_depth, kind: integer, default: 2, description: "角色最大继承深度", used_by: [ platform.security.rbac ], persist: public }
+  operations.backup.postgres:
+    - { name: schedule, kind: string, default: "0 2 * * *", description: "备份计划", used_by: [ ], persist: public }
 frontend:
   layout:
     - { name: nav_width, kind: integer, default: 240, description: "导航宽度", used_by: [ platform.http.middleware ], persist: public }
@@ -159,6 +167,29 @@ do_not:
 		}
 	}
 	mustContainRule(t, errs, "config-refs")
+}
+
+func TestPlatformConfigsCross(t *testing.T) {
+	root := configsFixtureRoot(t)
+	writeCapFile(t, root, "contracts/platform/configs.yaml", strings.Replace(strings.Replace(configsFixture(), "name: access_ttl, kind: duration, default: 15m", "name: access_ttl, kind: duration, default: 30d", 1), "name: idle_timeout, kind: duration, default: 30m", "name: idle_timeout, kind: duration, default: 30d", 1))
+	errs := runPlatformConfigs(t, root)
+	got := strings.Join(errs, "\n")
+	for _, want := range []string{"backend.security.auth.access_ttl must be shorter than backend.security.auth.refresh_ttl", "backend.security.session.idle_timeout must be shorter than backend.security.session.absolute_timeout"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+	mustContainRule(t, errs, "config-cross")
+}
+
+func TestPlatformConfigsCrossMissing(t *testing.T) {
+	root := configsFixtureRoot(t)
+	writeCapFile(t, root, "contracts/platform/configs.yaml", "backend:\n  runtime:\n    - { name: app_env, env: APP_ENV, kind: string, default: dev, values: [ dev, prod ], description: \"环境\", used_by: [ platform.environments ], persist: public }\n    - { name: http_addr, env: HTTP_ADDR, kind: string, default: \":8080\", description: \"监听地址\", used_by: [ platform.http.middleware ], persist: public }\n    - { name: log_level, env: LOG_LEVEL, kind: string, default: info, values: [ info ], description: \"日志级别\", used_by: [ platform.observability.log_fields ], persist: public }\nfrontend: { }\n")
+	errs := runPlatformConfigs(t, root)
+	if !strings.Contains(strings.Join(errs, "\n"), "must both exist") {
+		t.Fatalf("missing cross params not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "config-cross")
 }
 
 func TestPlatformConfigsEnvEnums(t *testing.T) {

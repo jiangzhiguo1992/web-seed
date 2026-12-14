@@ -94,9 +94,9 @@ fields:
         type: _types.structures.list<_types.basics.string>
         required: true
         unique: true
-        min_items: 1
+        min_items: 0
         pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$'
-        description: "消费该参数的契约文件 ID；只做单向存在性校验"
+        description: "消费该参数的契约文件 ID；仅代码或运维脚本消费时为空列表；只做单向存在性校验"
 
   - name: frontend
     type: _types.structures.map<_types.basics.string, _types.structures.list<_types.structures.object>>
@@ -153,14 +153,15 @@ fields:
         type: _types.structures.list<_types.basics.string>
         required: true
         unique: true
-        min_items: 1
+        min_items: 0
         pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$'
-        description: "消费该参数的前端契约文件 ID；只做单向存在性校验"
+        description: "消费该参数的前端契约文件 ID；仅代码消费时为空列表；只做单向存在性校验"
 
 rules:
   - { id: config-unique, text: "backend/frontend 下参数全路径（域名.组名.name）唯一；env 全局唯一且只能属于一个参数", implemented_by: [ config-unique ] }
-  - { id: config-used-by, text: "used_by 每项必须是 contracts/index.yaml 已登记的契约 ID；只做单向存在性校验，不要求目标契约反向声明", implemented_by: [ config-used-by ] }
+  - { id: config-used-by, text: "used_by 每项必须是 contracts/index.yaml 已登记的契约 ID；仅代码或运维脚本消费时允许空列表；只做单向存在性校验，不要求目标契约反向声明", implemented_by: [ config-used-by ] }
   - { id: config-secret, text: "persist 为 sensitive 或 encrypted 时必须声明 env、禁止 default；persist 为 public 时无此要求", implemented_by: [ config-secret ] }
+  - { id: config-cross, text: "platform.configs.backend.security.auth.access_ttl 必须小于 platform.configs.backend.security.auth.refresh_ttl；platform.configs.backend.security.session.idle_timeout 必须小于 platform.configs.backend.security.session.absolute_timeout；四个参数必须存在且为可比较的 duration", implemented_by: [ config-cross ] }
   - { id: config-value, text: "kind 与 default/values/min/max/pattern 必须兼容：pattern 只允许 string 且整体锚定可编译；min/max 只允许 integer/number/bytes 且 min 不得大于 max；list 不允许 values；values 去重且元素符合 kind；default 必须在 values 中；duration 只允许正时长（ns/us/µs/ms/s/m/h/d）；bytes 只允许正整数", implemented_by: [ config-value ] }
   - { id: config-env-enums, text: "backend.runtime.app_env、backend.runtime.http_addr、backend.runtime.log_level 必须存在；app_env.values 必须等于 platform.environments 的环境名；log_level.values 必须等于 platform.observability.log_fields 的 level 枚举", implemented_by: [ config-env-enums ] }
   - { id: config-refs, text: "契约文本中出现的 platform.configs.<backend|frontend>.* 路径必须命中已声明参数全路径或其分组前缀（通配符与 <...> 占位符按前缀校验）", implemented_by: [ config-refs ] }

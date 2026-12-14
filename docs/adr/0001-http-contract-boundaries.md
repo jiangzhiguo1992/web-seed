@@ -18,7 +18,7 @@
 > 2026-11-27 修订：场景已拆为 `scenario.tables` / `scenario.protocols.http` / `scenario.pages` 三层，生成清单为 `build/contracts/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}`。本文关于场景形状与单文件清单的描述已被 `docs/adr/0005-feature-contract-layers.md` 取代。
 
 
-> 2026-12-10 修订：HTTP 版本、认证与鉴权已从 `mount.api_version` / `Authorization` header / `platform.security.access_audit.bindings.permissions` 收敛到 `contracts/capabilities/http_route.yaml`（`cap.http_route`）。`mount` 只保留 `path` 与 `services`；`platform.security.access_audit` 只保留审计与限流。系统自启动 cron 改由 `cap.services.init` 启动，`crons[].start_by` 不再接受 `system`；队列 `retry` / `concurrency` / `timeout` 统一为消费者属性，队列级消息存活时长使用 `timeout`（与 `consumer.timeout` 同名但层级不同）。本文关于版本归属的旧结论仅保留历史语境。
+> 2026-12-10 修订：HTTP 版本、认证与鉴权已从 `mount.api_version` / `Authorization` header / `platform.security.access.bindings.permissions` 收敛到 `contracts/capabilities/http_route.yaml`（`cap.http_route`）。`mount` 只保留 `path` 与 `services`；`platform.security.access` 只保留审计与限流。系统自启动 cron 改由 `cap.services.init` 启动，`crons[].start_by` 不再接受 `system`；队列 `retry` / `concurrency` / `timeout` 统一为消费者属性，队列级消息存活时长使用 `timeout`（与 `consumer.timeout` 同名但层级不同）。本文关于版本归属的旧结论仅保留历史语境。
 
 > 2026-12-11 修订：`cap.services.init` 与 `feature.flows.init` 已合并为 `contracts/platform/inits.yaml`（`platform.inits`）；`cap.services` / `feature.flows` 的 `kind` 字段删除，系统启动不再借用 service/flow 模板。
 >
@@ -239,8 +239,8 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 
 - `feature.routes` 新增 `_meta` 与 `route-structure` / `route-redirect` 校验；route id/path/name 唯一，page/permission/layout/redirect/not_found 引用闭合。
 - `feature.pages.actions` 新增 `params`；`page-params` 校验 data/actions.params 的 key 必须来自 service 参数或对象字段，并校验类型族；`page-action-target` 校验 `on_success` 只允许 `navigate`/`close_and_redirect` 到已声明 route。
-- access 新增 `_meta/platform.security.access_audit.yaml` 与 `access-coverage`：每个被 HTTP 暴露的 service 必须有 permissions/audit/rate_limit binding；补齐 token.refresh、token.verify、auth.bind_* 五个绑定。
-- `feature.routes`、`platform.environments`、`platform.security.access_audit` 纳入 `checkPlatformContracts`；roles 增加继承环/深度/未知权限/默认角色校验。
+- access 新增 `_meta/platform.security.access.yaml` 与 `access-coverage`：每个被 HTTP 暴露的 service 必须有 permissions/audit/rate_limit binding；补齐 token.refresh、token.verify、auth.bind_* 五个绑定。
+- `feature.routes`、`platform.environments`、`platform.security.access` 纳入 `checkPlatformContracts`；roles 增加继承环/深度/未知权限/默认角色校验。
 - `platform.http.wire.status_codes` 由 `http-status` 脚本化；`*Page` schema 由 `service-page-schema` 强制 items/offset/limit/has_more。
 - 密码强度规则 `feature.flows.auth.rules.password_strength` 接入 bind_password create/update step，`AUTH_WEAK_PASSWORD` 进入 HTTP 422。
 - `index.yaml` 的 enforcement 与 README 真相表对齐：无 checker/generator 的 platform 契约降为 `review-only`，不再宣称 tested/generated。

@@ -949,7 +949,7 @@ rules:
       - cap.services.auth.services.record_login_failure.steps.lock_until
       - feature.flows.auth.operations.login.steps.validate
   - id: password_strength
-    summary: "create 时用户名与密码必填；create/update 时密码必须满足 auth_policy.password"
+    summary: "create 时用户名与密码必填；create/update 时密码必须满足 platform.configs.backend.security.password"
     used_by:
       - cap.services.auth.services.bind_password.steps.check_password_create
       - cap.services.auth.services.bind_password.steps.check_password_update

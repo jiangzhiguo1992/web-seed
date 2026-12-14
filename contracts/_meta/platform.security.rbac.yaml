@@ -108,4 +108,4 @@ fields:
 rules:
   - { id: permission-code-shape, text: "naming.pattern 必须是 <resource>_<action>；permissions[].id 必须等于 <resource>_<action>；action 必须在 naming.actions", implemented_by: [ permission-code-shape ] }
   - { id: role-inheritance, text: "inherits 必须指向已声明角色；禁止自继承与环；继承深度不得超过 platform.configs.backend.security.roles.max_inheritance_depth，该参数必须存在", implemented_by: [ role-inheritance ] }
-  - { id: role-permissions, text: "permissions 必须是已声明权限；仅 boundaries.wildcard.allowed_for 中的角色可使用 *；default_role 必须存在", implemented_by: [ role-permissions ] }
+  - { id: role-permissions, text: "constraints.unknown_permission_forbidden 为 true 时 permissions 必须是已声明权限；仅 boundaries.wildcard.allowed_for 中的角色可使用 *；default_role 必须存在", implemented_by: [ role-permissions ] }

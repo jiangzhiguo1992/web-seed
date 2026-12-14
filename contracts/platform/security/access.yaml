@@ -1,6 +1,6 @@
 # 入口访问与审计策略：bindings 同时声明限流档与审计事件；审计记录只追加。
 
-id: platform.security.access_audit
+id: platform.security.access
 summary: "入口访问策略：限流与审计事件记录"
 schema_version: 1
 stability: draft

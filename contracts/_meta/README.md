@@ -34,7 +34,7 @@
 | `feature.pages.yaml` | 页面契约：info（名称、标题、入参/出参、routes、topics、inits；client 归属在文件头 owner_client）、sources（具名来源 → actions/widgets）、五槽位 ui（header/footer/nav/aside/body）、widget props/triggers/container/children、actions.params/returns/steps（operations/actions/broadcasts/views/when/providers）；widget 递归节点定义在 `nodes.page_widget` |
 | `feature.routes.yaml` | 路由；顶层按 client 分组，route/page 引用 |
 | `feature.flows.yaml` | 用户功能流程：多条 pipelines 路径（可组合本流程/跨流程的 operation 与 pipeline）、operation 的 input/output/steps（每步 rules、when/goto）、分层规则；页面通过 actions.steps[kind=operations] 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
-| `platform.configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数（name/description/env/kind/default/values/min/max/pattern/persist/used_by）；`persist: public\|sensitive\|encrypted` 标注敏感与存储等级；`used_by` 单向引用消费契约 |
+| `platform.configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数（name/description/env/kind/default/values/min/max/pattern/persist/used_by）；`persist: public\|sensitive\|encrypted` 标注敏感与存储等级；`used_by` 单向引用消费契约（仅代码消费可为空）；`config-cross` 校验跨参数关系 |
 | `platform.registry.yaml` | 终端与模块注册表：clients（status/modules）+ modules（status/optional/clients）；owner_module 唯一来源 |
 | `platform.inits.yaml` | 系统启动编排：backend service/cron/rule 方法列表、frontend client→flow/rule 方法 map；rule 为自由文本 |
 | `platform.architecture.placement.yaml` | 代码落点：应用目录与目录级反向白名单 |
@@ -44,7 +44,7 @@
 | `platform.http.middleware.yaml` | 中间件链与每个中间件的执行语义（认证、限流、预算、HTTPS/CORS/安全头/CSRF/XSS，软约束） |
 | `platform.errors.yaml` | 错误码文件（单 `errors` 列表 + `kind: wire\|internal`；全局约定 + 分域错误；code 映射在 `platform.http.response`） |
 | `platform.security.rbac.yaml` | 权限点与角色映射；最大继承深度取 `platform.configs.backend.security.roles.max_inheritance_depth` |
-| `platform.security.access_audit.yaml` | 入口访问策略：HTTP service 覆盖、限流档引用与审计事件/记录/存储/失败语义；保留天数在 `platform.configs` |
+| `platform.security.access.yaml` | 入口访问策略：HTTP service 覆盖、限流档引用与审计事件/记录/存储/失败语义；保留天数在 `platform.configs` |
 | `platform.environments.yaml` | 环境清单、差异项与安全开关 |
 | `platform.quality.yaml` | 测试门槛、必测项、CI jobs 与 gates |
 | `platform.observability.log_fields.yaml` | 日志字段与 PII 规则 |

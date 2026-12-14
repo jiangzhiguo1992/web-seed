@@ -7,8 +7,8 @@ schema_version: 1
 stability: draft
 do_not:
   - "参数值只在本文件声明；其他契约引用参数名，不重复写值"
-  - "used_by 只做单向引用；不存在的契约文件 ID 不得登记"
-  - "persist 为 sensitive/encrypted 的参数必须声明 env、不得写默认值，并登记在 platform.runtime.secrets"
+  - "used_by 只做单向引用；不存在的契约文件 ID 不得登记；仅代码或运维消费的参数写空列表"
+  - "persist 为 sensitive/encrypted 的参数必须声明 env、不得写默认值"
   - "参数名必须与组名拼接为全路径后唯一；env 只能属于一个参数"
   - "backend 与 frontend 互不复制参数；前端参数只登记前端契约消费的项"
 
@@ -19,13 +19,13 @@ backend:
     - { name: log_level, description: "日志级别；取值与 platform.observability.log_fields 的 level 枚举一致", env: LOG_LEVEL, kind: string, default: info, values: [ debug, info, warn, error ], persist: public, used_by: [ platform.observability.log_fields ] }
     - { name: database_url, description: "数据库连接串；生产由平台注入", env: DATABASE_URL, kind: string, persist: sensitive, used_by: [ data.storage ] }
     - { name: database_max_conns, description: "数据库连接池上限", env: DATABASE_MAX_CONNS, kind: integer, default: 20, min: 1, max: 200, persist: public, used_by: [ data.storage ] }
-    - { name: jwt_secret, description: "HS256 签名密钥；生产由密钥管理注入", env: JWT_SECRET, kind: string, persist: encrypted, used_by: [ platform.security.auth_policy ] }
-    - { name: auth_verification_secret, description: "验证码 HMAC 密钥；生产由密钥管理注入", env: AUTH_VERIFICATION_SECRET, kind: string, persist: encrypted, used_by: [ platform.security.auth_policy ] }
+    - { name: jwt_secret, description: "HS256 签名密钥；生产由密钥管理注入", env: JWT_SECRET, kind: string, persist: encrypted, used_by: [ cap.services.token ] }
+    - { name: auth_verification_secret, description: "验证码 HMAC 密钥；生产由密钥管理注入", env: AUTH_VERIFICATION_SECRET, kind: string, persist: encrypted, used_by: [ cap.services.verification ] }
     - { name: http_cors_origins, description: "逗号分隔的允许来源；默认取 platform.environments", env: HTTP_CORS_ORIGINS, kind: string, persist: public, used_by: [ platform.http.middleware ] }
-    - { name: otel_exporter, description: "追踪导出器；默认不外发", env: OTEL_EXPORTER, kind: string, default: none, values: [ none, otlp ], persist: public, used_by: [ platform.observability.tracing ] }
+    - { name: otel_exporter, description: "追踪导出器；默认不外发", env: OTEL_EXPORTER, kind: string, default: none, values: [ none, otlp ], persist: public, used_by: [ platform.http.middleware, platform.observability.monitoring ] }
     - { name: account_notify_endpoint, description: "账号注销通知 webhook URL；为空时投递返回未配置错误", env: ACCOUNT_NOTIFY_ENDPOINT, kind: string, default: "", persist: public, used_by: [ cap.services.account ] }
     - { name: account_notify_timeout, description: "账号注销通知 HTTP 超时", env: ACCOUNT_NOTIFY_TIMEOUT, kind: duration, default: "10s", persist: public, used_by: [ cap.services.account ] }
-    - { name: otel_exporter_otlp_endpoint, description: "OTLP 导出端点；tracing 启用后读取", env: OTEL_EXPORTER_OTLP_ENDPOINT, kind: string, persist: public, used_by: [ platform.observability.tracing ] }
+    - { name: otel_exporter_otlp_endpoint, description: "OTLP 导出端点；OTEL_EXPORTER=otlp 时读取", env: OTEL_EXPORTER_OTLP_ENDPOINT, kind: string, persist: public, used_by: [ platform.http.middleware, platform.observability.monitoring ] }
     - { name: redis_url, description: "Redis 连接串；缓存启用后读取", env: REDIS_URL, kind: string, persist: public, used_by: [ data.storage ] }
     - { name: object_storage_endpoint, description: "对象存储端点；附件对象存储启用后读取", env: OBJECT_STORAGE_ENDPOINT, kind: string, persist: public, used_by: [ cap.services.attachment ] }
     - { name: object_storage_bucket, description: "对象存储 bucket；附件对象存储启用后读取", env: OBJECT_STORAGE_BUCKET, kind: string, persist: public, used_by: [ cap.services.attachment ] }
@@ -38,6 +38,7 @@ backend:
     - { name: idle_timeout, description: "空闲连接超时", kind: duration, default: "60s", persist: public, used_by: [ platform.http.middleware ] }
     - { name: handler_timeout, description: "单请求处理预算；外部调用不得超过该预算", kind: duration, default: "10s", persist: public, used_by: [ platform.http.middleware ] }
     - { name: external_call_timeout, description: "外部调用超时；不得超过 handler_timeout", kind: duration, default: "3s", persist: public, used_by: [ platform.http.middleware ] }
+    - { name: shutdown_timeout, description: "优雅关闭等待在途请求完成的最长时间", kind: duration, default: "10s", persist: public, used_by: [ platform.http.middleware ] }
   protocols.http.limits:
     - { name: body_bytes, description: "请求体上限；超限返回 413 COMMON_PAYLOAD_TOO_LARGE", kind: bytes, default: 1048576, persist: public, used_by: [ platform.http.middleware ] }
     - { name: upload_bytes, description: "上传请求体上限", kind: bytes, default: 10485760, persist: public, used_by: [ platform.http.middleware ] }
@@ -55,27 +56,41 @@ backend:
     - { name: hsts_include_subdomains, description: "Strict-Transport-Security includeSubDomains；staging/prod 生效", kind: boolean, default: true, persist: public, used_by: [ platform.http.middleware ] }
   protocols.http.deprecation:
     - { name: min_window_days, description: "端点弃用窗口下限；窗口内不得移除", kind: integer, default: 90, min: 1, persist: public, used_by: [ platform.http.middleware ] }
+  observability.tracing:
+    - { name: default_sampling_ratio, description: "默认采样比", kind: number, default: 0.1, min: 0, max: 1, persist: public, used_by: [ platform.http.middleware ] }
+    - { name: error_sampling_ratio, description: "错误请求采样比", kind: number, default: 1.0, min: 0, max: 1, persist: public, used_by: [ platform.http.middleware ] }
+    - { name: parent_based, description: "是否沿用上游采样决策", kind: boolean, default: true, persist: public, used_by: [ platform.http.middleware ] }
   security.auth:
-    - { name: access_ttl, description: "access JWT 有效期；必须小于 refresh_ttl", kind: duration, default: "15m", persist: public, used_by: [ platform.security.auth_policy ] }
-    - { name: refresh_ttl, description: "refresh JWT 有效期；必须大于 access_ttl", kind: duration, default: "30d", persist: public, used_by: [ platform.security.auth_policy ] }
+    - { name: issuer, description: "JWT issuer", kind: string, default: web-seed, persist: public, used_by: [ cap.services.token ] }
+    - { name: access_ttl, description: "access JWT 有效期；必须小于 refresh_ttl", kind: duration, default: "15m", persist: public, used_by: [ cap.services.token, cap.services.auth ] }
+    - { name: refresh_ttl, description: "refresh JWT 有效期；必须大于 access_ttl", kind: duration, default: "30d", persist: public, used_by: [ cap.services.token, cap.services.auth ] }
+    - { name: refresh_rotation, description: "refresh 时是否轮换 refresh JWT", kind: boolean, default: true, persist: public, used_by: [ cap.services.token ] }
+    - { name: reuse_detection, description: "检测已轮换 refresh JWT 的重放并吊销令牌族", kind: boolean, default: true, persist: public, used_by: [ cap.services.token, feature.flows.auth ] }
   security.password:
-    - { name: min_length, description: "密码最小长度", kind: integer, default: 12, min: 1, persist: public, used_by: [ platform.security.auth_policy ] }
-    - { name: max_attempts, description: "密码认证最大失败次数", kind: integer, default: 5, min: 1, persist: public, used_by: [ platform.security.auth_policy ] }
-    - { name: lockout, description: "失败次数超限后的锁定时长", kind: duration, default: "15m", persist: public, used_by: [ platform.security.auth_policy ] }
+    - { name: min_length, description: "密码最小长度", kind: integer, default: 12, min: 1, persist: public, used_by: [ cap.services.auth, feature.flows.auth ] }
+    - { name: max_attempts, description: "密码认证最大失败次数", kind: integer, default: 5, min: 1, persist: public, used_by: [ cap.services.auth ] }
+    - { name: lockout, description: "失败次数超限后的锁定时长", kind: duration, default: "15m", persist: public, used_by: [ cap.services.auth ] }
+    - { name: require_mixed_case, description: "密码是否必须包含大小写混合", kind: boolean, default: false, persist: public, used_by: [ cap.services.auth, feature.flows.auth ] }
+    - { name: breach_check, description: "密码是否执行泄露口令检查", kind: boolean, default: true, persist: public, used_by: [ cap.services.auth ] }
   security.verification:
-    - { name: code_length, description: "验证码长度", kind: integer, default: 6, min: 1, persist: public, used_by: [ platform.security.auth_policy ] }
-    - { name: ttl, description: "验证码有效期", kind: duration, default: "10m", persist: public, used_by: [ platform.security.auth_policy ] }
-    - { name: max_attempts, description: "验证码最大尝试次数", kind: integer, default: 5, min: 1, persist: public, used_by: [ platform.security.auth_policy ] }
+    - { name: code_length, description: "验证码长度", kind: integer, default: 6, min: 1, persist: public, used_by: [ cap.services.verification ] }
+    - { name: ttl, description: "验证码有效期", kind: duration, default: "10m", persist: public, used_by: [ cap.services.verification ] }
+    - { name: max_attempts, description: "验证码最大尝试次数", kind: integer, default: 5, min: 1, persist: public, used_by: [ cap.services.verification ] }
   security.mfa:
-    - { name: recovery_codes, description: "MFA 恢复码数量", kind: integer, default: 10, min: 1, persist: public, used_by: [ platform.security.auth_policy ] }
+    - { name: recovery_codes, description: "MFA 恢复码数量", kind: integer, default: 10, min: 1, persist: public, used_by: [ cap.services.auth ] }
+    - { name: enrollment_required, description: "是否要求账号完成 MFA 注册", kind: boolean, default: true, persist: public, used_by: [ cap.services.auth ] }
+    - { name: verify_first, description: "MFA 注册是否必须先完成一次验证", kind: boolean, default: true, persist: public, used_by: [ cap.services.auth ] }
   security.session:
-    - { name: max_concurrent, description: "同一账号最大并发会话", kind: integer, default: 5, min: 1, persist: public, used_by: [ platform.security.session ] }
-    - { name: idle_timeout, description: "会话空闲超时；必须小于 absolute_timeout", kind: duration, default: "30m", persist: public, used_by: [ platform.security.session ] }
-    - { name: absolute_timeout, description: "会话绝对超时；必须大于 idle_timeout", kind: duration, default: "30d", persist: public, used_by: [ platform.security.session ] }
+    - { name: max_concurrent, description: "同一账号最大并发会话", kind: integer, default: 5, min: 1, persist: public, used_by: [ platform.http.middleware ] }
+    - { name: idle_timeout, description: "会话空闲超时；必须小于 absolute_timeout", kind: duration, default: "30m", persist: public, used_by: [ platform.http.middleware ] }
+    - { name: absolute_timeout, description: "会话绝对超时；必须大于 idle_timeout", kind: duration, default: "30d", persist: public, used_by: [ platform.http.middleware ] }
+    - { name: device_binding, description: "会话是否绑定设备标识", kind: boolean, default: true, persist: public, used_by: [ platform.http.middleware ] }
+    - { name: revoke_on_password_change, description: "修改密码后是否吊销已有会话", kind: boolean, default: true, persist: public, used_by: [ platform.http.middleware ] }
+    - { name: revoke_on_role_change, description: "角色变更后是否吊销已有会话", kind: boolean, default: true, persist: public, used_by: [ platform.http.middleware ] }
   security.roles:
-    - { name: max_inheritance_depth, description: "角色最大继承深度；role-inheritance 校验读取", kind: integer, default: 2, min: 0, persist: public, used_by: [ platform.security.roles ] }
+    - { name: max_inheritance_depth, description: "角色最大继承深度；role-inheritance 校验读取", kind: integer, default: 2, min: 0, persist: public, used_by: [ platform.security.rbac ] }
   security.audit:
-    - { name: retention_days, description: "审计记录保留天数", kind: integer, default: 365, min: 1, persist: public, used_by: [ platform.security.audit ] }
+    - { name: retention_days, description: "审计记录保留天数", kind: integer, default: 365, min: 1, persist: public, used_by: [ platform.security.access ] }
   security.rate_limit.list:
     - { name: requests, description: "窗口内请求数；列表类接口共用的限流档", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.security.access ] }
     - { name: window_seconds, description: "窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.security.access ] }
@@ -94,30 +109,26 @@ backend:
   security.rate_limit.token_verify:
     - { name: requests, description: "令牌校验限流请求数", kind: integer, default: 120, min: 1, persist: public, used_by: [ platform.security.access ] }
     - { name: window_seconds, description: "令牌校验限流窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.security.access ] }
-  observability.tracing:
-    - { name: default_sampling_ratio, description: "默认采样比", kind: number, default: 0.1, min: 0, max: 1, persist: public, used_by: [ platform.observability.tracing ] }
-    - { name: error_sampling_ratio, description: "错误请求采样比", kind: number, default: 1.0, min: 0, max: 1, persist: public, used_by: [ platform.observability.tracing ] }
-    - { name: parent_based, description: "是否沿用上游采样决策", kind: boolean, default: true, persist: public, used_by: [ platform.observability.tracing ] }
   operations.backup.postgres:
-    - { name: schedule, description: "PostgreSQL 备份 cron 表达式", kind: string, default: "0 2 * * *", persist: public, used_by: [ platform.runtime.backup ] }
-    - { name: retention_days, description: "PostgreSQL 备份保留天数", kind: integer, default: 30, min: 1, persist: public, used_by: [ platform.runtime.backup ] }
-    - { name: rpo_minutes, description: "恢复点目标（分钟）；必须小于 rto_minutes", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.runtime.backup ] }
-    - { name: rto_minutes, description: "恢复时间目标（分钟）；必须大于 rpo_minutes", kind: integer, default: 240, min: 1, persist: public, used_by: [ platform.runtime.backup ] }
+    - { name: schedule, description: "PostgreSQL 备份 cron 表达式", kind: string, default: "0 2 * * *", persist: public, used_by: [ ] }
+    - { name: retention_days, description: "PostgreSQL 备份保留天数", kind: integer, default: 30, min: 1, persist: public, used_by: [ ] }
+    - { name: rpo_minutes, description: "恢复点目标（分钟）；必须小于 rto_minutes", kind: integer, default: 60, min: 1, persist: public, used_by: [ ] }
+    - { name: rto_minutes, description: "恢复时间目标（分钟）；必须大于 rpo_minutes", kind: integer, default: 240, min: 1, persist: public, used_by: [ ] }
   operations.slo.http_availability:
-    - { name: objective, description: "HTTP 可用性目标百分比", kind: number, default: 99.9, min: 0, max: 100, persist: public, used_by: [ platform.observability.slo ] }
-    - { name: window, description: "HTTP 可用性统计窗口", kind: duration, default: "30d", persist: public, used_by: [ platform.observability.slo ] }
+    - { name: objective, description: "HTTP 可用性目标百分比", kind: number, default: 99.9, min: 0, max: 100, persist: public, used_by: [ platform.observability.monitoring ] }
+    - { name: window, description: "HTTP 可用性统计窗口", kind: duration, default: "30d", persist: public, used_by: [ platform.observability.monitoring ] }
   operations.slo.http_latency:
-    - { name: objective, description: "HTTP 延迟目标百分比", kind: number, default: 99.0, min: 0, max: 100, persist: public, used_by: [ platform.observability.slo ] }
-    - { name: window, description: "HTTP 延迟统计窗口", kind: duration, default: "30d", persist: public, used_by: [ platform.observability.slo ] }
-    - { name: threshold, description: "HTTP 延迟阈值", kind: duration, default: "500ms", persist: public, used_by: [ platform.observability.slo ] }
+    - { name: objective, description: "HTTP 延迟目标百分比", kind: number, default: 99.0, min: 0, max: 100, persist: public, used_by: [ platform.observability.monitoring ] }
+    - { name: window, description: "HTTP 延迟统计窗口", kind: duration, default: "30d", persist: public, used_by: [ platform.observability.monitoring ] }
+    - { name: threshold, description: "HTTP 延迟阈值", kind: duration, default: "500ms", persist: public, used_by: [ platform.observability.monitoring ] }
   operations.slo.error_budget:
-    - { name: fast_burn, description: "快速燃烧阈值；必须大于 slow_burn", kind: number, default: 14.4, min: 1, persist: public, used_by: [ platform.observability.slo ] }
-    - { name: slow_burn, description: "慢速燃烧阈值；必须小于 fast_burn", kind: number, default: 6, min: 1, persist: public, used_by: [ platform.observability.slo ] }
+    - { name: fast_burn, description: "快速燃烧阈值；必须大于 slow_burn", kind: number, default: 14.4, min: 1, persist: public, used_by: [ platform.observability.monitoring ] }
+    - { name: slow_burn, description: "慢速燃烧阈值；必须小于 fast_burn", kind: number, default: 6, min: 1, persist: public, used_by: [ platform.observability.monitoring ] }
   operations.quality:
     - { name: coverage_api_line, description: "API 行覆盖率门槛百分比；make coverage-api 读取", kind: integer, default: 70, min: 0, max: 100, persist: public, used_by: [ platform.quality ] }
     - { name: coverage_web_line, description: "Web 行覆盖率门槛百分比", kind: integer, default: 60, min: 0, max: 100, persist: public, used_by: [ platform.quality ] }
 
 frontend:
   security.token:
-    - { name: access_storage, description: "access JWT 只存内存，不落 localStorage 或 URL", kind: string, default: memory, values: [ memory ], persist: public, used_by: [ platform.security.auth_policy ] }
-    - { name: refresh_storage, description: "refresh JWT 由 auth 层存储：浏览器 localStorage / 移动端 Keychain", kind: string, default: local_storage, values: [ local_storage, keychain ], persist: public, used_by: [ platform.security.auth_policy ] }
+    - { name: access_storage, description: "access JWT 只存内存，不落 localStorage 或 URL", kind: string, default: memory, values: [ memory ], persist: public, used_by: [ feature.flows.auth, feature.pages.login ] }
+    - { name: refresh_storage, description: "refresh JWT 由 auth 层存储：浏览器 localStorage / 移动端 Keychain", kind: string, default: local_storage, values: [ local_storage, keychain ], persist: public, used_by: [ feature.flows.auth, feature.pages.login ] }

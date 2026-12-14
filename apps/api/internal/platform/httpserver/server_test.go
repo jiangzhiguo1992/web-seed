@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -110,6 +111,28 @@ func TestNewRouter_MethodNotAllowed(t *testing.T) {
 	}
 	if got := rec.Header().Get("Content-Type"); got != "application/json" {
 		t.Fatalf("Content-Type = %q, want application/json", got)
+	}
+}
+
+func TestRequestLoggerLogsTraceID(t *testing.T) {
+	log, buf := testLogger()
+	handler := serverRequestID(serverTraceID(requestLogger(log)(recoverer(log)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})))))
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("traceparent", "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
+	handler.ServeHTTP(rec, req)
+
+	logged := buf.String()
+	rid := regexp.MustCompile(`request_id=([0-9a-f]{32})`).FindStringSubmatch(logged)
+	tid := regexp.MustCompile(`trace_id=([0-9a-f]{32})`).FindStringSubmatch(logged)
+	if len(rid) != 2 || len(tid) != 2 {
+		t.Fatalf("access log missing generated ids: %s", logged)
+	}
+	if tid[1] == "4bf92f3577b34da6a3ce929d0e0e4736" {
+		t.Fatalf("trace_id reused client traceparent: %s", logged)
 	}
 }
 

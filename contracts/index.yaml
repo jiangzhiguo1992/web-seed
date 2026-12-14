@@ -220,7 +220,7 @@ entries:
   - { id: platform.architecture.placement, path: platform/architecture/placement.yaml, summary: "代码落点与目录级反向白名单", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.observability.log_fields, path: platform/observability/log_fields.yaml, summary: "日志字段与 PII 规则", consumers: [ api, ops ], enforcement: tested, stability: draft }
   - { id: platform.observability.monitoring, path: platform/observability/monitoring.yaml, summary: "指标、SLO、错误预算与告警", consumers: [ api, ops ], enforcement: tested, stability: draft }
-  - { id: platform.security.access_audit, path: platform/security/access_audit.yaml, summary: "入口访问策略：限流与审计事件记录", consumers: [ api, worker, tools ], enforcement: tested, stability: draft }
+  - { id: platform.security.access, path: platform/security/access.yaml, summary: "入口访问策略：限流与审计事件记录", consumers: [ api, worker, tools ], enforcement: tested, stability: draft }
   - { id: platform.security.rbac, path: platform/security/rbac.yaml, summary: "权限点与角色映射", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
 
 # 跨文件的坑：不属于任何单一契约，但 AI 最容易犯
@@ -312,7 +312,7 @@ enforcement_gates:
     platform.architecture.placement: [ scripts/cmd/internal/check/code_placement_test.go ]
     platform.observability.log_fields: [ scripts/cmd/internal/check/routes_test.go ]
     platform.observability.monitoring: [ scripts/cmd/internal/check/monitoring_test.go ]
-    platform.security.access_audit: [ scripts/cmd/internal/check/access_audit_test.go ]
+    platform.security.access: [ scripts/cmd/internal/check/access_test.go ]
     platform.i18n: [ scripts/cmd/internal/check/i18n_test.go ]
     platform.security.rbac: [ scripts/cmd/internal/check/rbac_test.go ]
     project: [ scripts/cmd/internal/check/capabilities_rules_test.go ]

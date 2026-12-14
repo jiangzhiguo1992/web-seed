@@ -39,7 +39,7 @@ label_rules:
 exporter:
   default: none
   options: [ none, otlp ]
-  config_source: platform.configs
+  config_source: platform.configs.backend.runtime.otel_exporter
 
 slis:
   - { id: http_availability, metric: http_requests_total }

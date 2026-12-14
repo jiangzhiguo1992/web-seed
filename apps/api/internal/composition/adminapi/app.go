@@ -80,6 +80,7 @@ func (a *App) Run(ctx context.Context) error {
 		ReadTimeout:       a.cfg.HTTPReadTimeout,
 		WriteTimeout:      a.cfg.HTTPWriteTimeout,
 		IdleTimeout:       a.cfg.HTTPIdleTimeout,
+		ShutdownTimeout:   a.cfg.HTTPShutdownTimeout,
 		MaxHeaderBytes:    a.cfg.HTTPMaxHeaderBytes,
 	})
 }

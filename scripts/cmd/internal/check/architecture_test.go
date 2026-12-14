@@ -26,7 +26,7 @@ var domainFiles = map[string]string{
 }
 
 var sharedFiles = map[string]bool{
-	"access_audit.go": true, "architecture.go": true, "http_route.go": true, "rbac.go": true,
+	"access.go": true, "architecture.go": true, "http_route.go": true, "rbac.go": true,
 	"observability.go": true, "quality.go": true,
 	"platform_configs.go": true, "web_deps.go": true,
 	"audit.go": true, "http_wire.go": true, "http_errors.go": true, "http_headers.go": true, "http_security.go": true, "http_routing.go": true,

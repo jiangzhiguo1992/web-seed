@@ -1,5 +1,5 @@
 // platform_configs.go 校验 platform.configs：参数唯一性、used_by 单向引用、
-// 敏感等级与密钥清单对齐、值域、跨参数关系与环境枚举。
+// 敏感等级与值域、跨参数关系与环境枚举。
 package check
 
 import (
@@ -166,6 +166,7 @@ func (c *Checker) checkPlatformConfigs(rel string, doc map[string]any) {
 		c.checkConfigParamSecret(paramRel, p)
 	})
 
+	c.checkConfigCross(rel, params)
 	c.checkConfigEnvEnums(rel, params)
 	c.checkConfigRefs(params)
 }
@@ -339,6 +340,25 @@ func (c *Checker) checkConfigParamSecret(where string, p configParam) {
 	if p.Default != nil {
 		c.rulef("config-secret", "%s: %s param must not declare default", where, p.Persist)
 	}
+}
+
+// checkConfigCross 校验跨参数关系；参数缺失时同样报错，避免关系被静默跳过。
+func (c *Checker) checkConfigCross(rel string, params map[string]configParam) {
+	requireOrder := func(lessPath, greaterPath string) {
+		less, lessOK := params[lessPath]
+		greater, greaterOK := params[greaterPath]
+		if !lessOK || !greaterOK {
+			c.rulef("config-cross", "%s: %s and %s must both exist", rel, lessPath, greaterPath)
+			return
+		}
+		lessN, lessParsed := parseConfigDuration(less.Default)
+		greaterN, greaterParsed := parseConfigDuration(greater.Default)
+		if lessParsed && greaterParsed && lessN >= greaterN {
+			c.rulef("config-cross", "%s: %s must be shorter than %s", rel, lessPath, greaterPath)
+		}
+	}
+	requireOrder("backend.security.auth.access_ttl", "backend.security.auth.refresh_ttl")
+	requireOrder("backend.security.session.idle_timeout", "backend.security.session.absolute_timeout")
 }
 
 func (c *Checker) checkConfigEnvEnums(rel string, params map[string]configParam) {

@@ -259,6 +259,7 @@
 | platform.configs | config-unique | config-unique | 2 | 0 | 0 |
 | platform.configs | config-used-by | config-used-by | 1 | 0 | 0 |
 | platform.configs | config-secret | config-secret | 3 | 0 | 0 |
+| platform.configs | config-cross | config-cross | 2 | 0 | 0 |
 | platform.configs | config-value | config-value | 1 | 0 | 0 |
 | platform.configs | config-env-enums | config-env-enums | 2 | 0 | 0 |
 | platform.configs | config-refs | config-refs | 1 | 0 | 0 |
@@ -298,10 +299,10 @@
 | platform.registry | client-inventory | client-inventory | 1 | 0 | 0 |
 | platform.registry | module-inventory | module-inventory | 1 | 0 | 0 |
 | platform.registry | owner-client | owner-client | 1 | 0 | 0 |
-| platform.security.access_audit | access-target | access-target | 1 | 0 | 0 |
-| platform.security.access_audit | access-rate-limit-policy | access-rate-limit-policy | 1 | 0 | 0 |
-| platform.security.access_audit | access-rate-limit-profile | access-rate-limit-profile | 1 | 0 | 0 |
-| platform.security.access_audit | audit-policy | audit-policy | 5 | 0 | 0 |
+| platform.security.access | access-target | access-target | 1 | 0 | 0 |
+| platform.security.access | access-rate-limit-policy | access-rate-limit-policy | 1 | 0 | 0 |
+| platform.security.access | access-rate-limit-profile | access-rate-limit-profile | 1 | 0 | 0 |
+| platform.security.access | audit-policy | audit-policy | 5 | 0 | 0 |
 | platform.security.rbac | permission-code-shape | permission-code-shape | 1 | 0 | 0 |
 | platform.security.rbac | role-inheritance | role-inheritance | 1 | 0 | 0 |
 | platform.security.rbac | role-permissions | role-permissions | 1 | 0 | 0 |

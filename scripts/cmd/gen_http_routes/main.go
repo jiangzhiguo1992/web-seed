@@ -158,7 +158,7 @@ func generate(root string) ([]byte, error) {
 	})
 	var b strings.Builder
 	b.WriteString("# HTTP 路由总览\n\n")
-	b.WriteString("> 本文件由 `make gen-http-routes` 生成，禁止手改。来源：`contracts/capabilities/http_route.yaml` + `contracts/capabilities/protocols/http/*.yaml` + `contracts/platform/security/access_audit.yaml`。\n> `errors` 列只列 operation 的 code 对应的业务错误；平台基线错误不逐行展开。\n\n")
+	b.WriteString("> 本文件由 `make gen-http-routes` 生成，禁止手改。来源：`contracts/capabilities/http_route.yaml` + `contracts/capabilities/protocols/http/*.yaml` + `contracts/platform/security/access.yaml`。\n> `errors` 列只列 operation 的 code 对应的业务错误；平台基线错误不逐行展开。\n\n")
 	b.WriteString("| method | path | version | service | owner | auth | permissions | audit | rate_limit | success | errors | deprecated |\n")
 	b.WriteString("|---|---|---|---|---|---|---|---|---|---|---|---|\n")
 	for _, r := range routes {
@@ -218,7 +218,7 @@ func splitRouteKey(key string) (client, version, business, method string) {
 }
 
 func loadBindings(root string) (map[string]binding, error) {
-	doc, err := loadYAML(filepath.Join(root, "contracts/platform/security/access_audit.yaml"))
+	doc, err := loadYAML(filepath.Join(root, "contracts/platform/security/access.yaml"))
 	if err != nil {
 		return nil, err
 	}

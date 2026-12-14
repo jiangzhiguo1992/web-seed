@@ -23,7 +23,7 @@ var platformSingletonTypes = []string{
 	"platform.observability.monitoring",
 	"platform.architecture.go_arch",
 	"platform.architecture.placement",
-	"platform.security.access_audit",
+	"platform.security.access",
 	"platform.security.rbac",
 	"platform.configs",
 }

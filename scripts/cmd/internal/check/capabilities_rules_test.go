@@ -2175,8 +2175,8 @@ paths:
 
 func TestAccessBindings(t *testing.T) {
 	root := t.TempDir()
-	rel := "contracts/platform/security/access_audit.yaml"
-	writeCapFile(t, root, rel, `id: platform.security.access_audit
+	rel := "contracts/platform/security/access.yaml"
+	writeCapFile(t, root, rel, `id: platform.security.access
 summary: "x"
 schema_version: 1
 stability: draft
@@ -2195,7 +2195,7 @@ redaction:
   forbidden: [ "password", "token", "authorization", "secret", "email", "phone" ]
 `)
 	c := &Checker{root: root}
-	c.checkAccessAudit(map[string]bool{"cap.services.x.services.get": true, "cap.services.x.services.create": true})
+	c.checkAccess(map[string]bool{"cap.services.x.services.get": true, "cap.services.x.services.create": true})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"unknown field permissions",
@@ -2212,13 +2212,13 @@ redaction:
 
 func TestAccessRateLimit(t *testing.T) {
 	root := t.TempDir()
-	rel := "contracts/platform/security/access_audit.yaml"
+	rel := "contracts/platform/security/access.yaml"
 	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
   security.rate_limit.list:
-    - { name: requests, kind: integer, default: 60, description: "x", used_by: [ platform.security.access_audit ] , persist: public }
-    - { name: window_seconds, kind: integer, default: 60, description: "x", used_by: [ platform.security.access_audit ] , persist: public }
+    - { name: requests, kind: integer, default: 60, description: "x", used_by: [ platform.security.access ] , persist: public }
+    - { name: window_seconds, kind: integer, default: 60, description: "x", used_by: [ platform.security.access ] , persist: public }
 `)
-	writeCapFile(t, root, rel, `id: platform.security.access_audit
+	writeCapFile(t, root, rel, `id: platform.security.access
 summary: "x"
 schema_version: 1
 stability: draft
@@ -2229,7 +2229,7 @@ bindings:
   - { target: cap.services.x.services.create, rate_limit: { requests: 60, window_seconds: 60 } }
 `)
 	c := &Checker{root: root}
-	c.checkAccessAudit(map[string]bool{
+	c.checkAccess(map[string]bool{
 		"cap.services.x.services.list":   true,
 		"cap.services.x.services.get":    true,
 		"cap.services.x.services.create": true,

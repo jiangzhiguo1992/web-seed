@@ -6,7 +6,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "认证只负责验签与注入 account_id/access_token；权限由 authorization 读取 cap.http_route"
-  - "限流机制只在本文件描述；access 只写 per-service 的 requests/window_seconds"
+  - "限流机制只在本文件描述；platform.security.access 只绑定 rate_limit 档引用（platform.configs.backend.security.rate_limit.*），不重复写数值"
   - "证书与私钥不进仓库；证书由平台/边缘注入"
   - "API 不产生 3xx 重定向；HTTPS 跳转只在边缘层"
   - "直接暴露公网时必须移除 RealIP；只在可信代理后启用"
@@ -24,5 +24,5 @@ chain:
   - { name: timeout, description: "HTTP 服务与单请求预算取 platform.configs.backend.protocols.http.server.*；外部调用取 external_call_timeout，且不得超过 handler_timeout" }
   - { name: authentication, description: "Bearer JWT：从 Authorization 请求头验签，注入 account_id 与 access_token；OpenAPI securityScheme 名为 Bearer。只负责认证，不判断权限。认证仅使用 Authorization Bearer，不使用 Cookie，CSRF 不适用" }
   - { name: authorization, description: "读取 cap.http_route 的 permissions 并默认拒绝；auth=None 的公开路径跳过鉴权；认证方式与权限只在 cap.http_route 声明" }
-  - { name: rate_limit, description: "滑动窗口限流，按 ip 与 account 计数，存储故障时失败关闭；超限返回 429 platform.errors.base.COMMON_RATE_LIMITED；响应头 Retry-After/X-RateLimit-Limit/X-RateLimit-Remaining/X-RateLimit-Reset；per-service 限流档在 platform.security.access_audit 绑定，档值取 platform.configs.backend.security.rate_limit.*" }
+  - { name: rate_limit, description: "滑动窗口限流，按 ip 与 account 计数，存储故障时失败关闭；超限返回 429 platform.errors.base.COMMON_RATE_LIMITED；响应头 Retry-After/X-RateLimit-Limit/X-RateLimit-Remaining/X-RateLimit-Reset；per-service 限流档在 platform.security.access 绑定，档值取 platform.configs.backend.security.rate_limit.*" }
   - { name: request_validation, description: "OpenAPI strict-server 解码 + request validator 校验：path/query/header/body 按生成 schema 验证，失败返回 400/422；未知字段按 schema 的 additionalProperties 拒绝" }

@@ -19,6 +19,7 @@ var knownRuleIDs = map[string]bool{
 	"column-type":                 true,
 	"column-type-supported":       true,
 	"component-registry":          true,
+	"config-cross":                true,
 	"config-env-enums":            true,
 	"config-refs":                 true,
 	"config-secret":               true,

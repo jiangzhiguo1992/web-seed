@@ -111,5 +111,5 @@ pii_source: "checker 汇总 data/tables/*.yaml 中 sensitivity: pii|secret 的�
 
 rules:
   - "路径记录路由模板（/v1/account/{id}），不记录实际值"
-  - "错误日志必须带 request_id 与 error_code"
+  - "错误日志必须带 request_id、trace_id 与 error_code"
   - "生产 level >= warn，debug 仅 dev 环境"

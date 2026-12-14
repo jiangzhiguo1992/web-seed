@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-const validAccessAuditDoc = `id: platform.security.access_audit
+const validAccessDoc = `id: platform.security.access
 summary: "x"
 schema_version: 1
 stability: draft
@@ -24,7 +24,7 @@ redaction:
   forbidden: [ "password", "token", "authorization", "secret", "email", "phone" ]
 `
 
-func writeAccessAuditSupport(t *testing.T, root string) {
+func writeAccessSupport(t *testing.T, root string) {
 	t.Helper()
 	writeCapFile(t, root, "contracts/data/storage.yaml", "supported_engines: [ postgres ]\n")
 	for _, name := range []string{"request.yaml", "response.yaml", "middleware.yaml"} {
@@ -32,19 +32,19 @@ func writeAccessAuditSupport(t *testing.T, root string) {
 	}
 	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
   security.rate_limit.small:
-    - { name: requests, kind: integer, default: 1, description: "x", used_by: [ platform.security.access_audit ] , persist: public }
-    - { name: window_seconds, kind: integer, default: 60, description: "x", used_by: [ platform.security.access_audit ] , persist: public }
+    - { name: requests, kind: integer, default: 1, description: "x", used_by: [ platform.security.access ] , persist: public }
+    - { name: window_seconds, kind: integer, default: 60, description: "x", used_by: [ platform.security.access ] , persist: public }
 `)
 }
 
-func TestAccessAuditValid(t *testing.T) {
+func TestAccessValid(t *testing.T) {
 	root := t.TempDir()
-	writeAccessAuditSupport(t, root)
-	writeCapFile(t, root, "contracts/platform/security/access_audit.yaml", validAccessAuditDoc)
+	writeAccessSupport(t, root)
+	writeCapFile(t, root, "contracts/platform/security/access.yaml", validAccessDoc)
 	c := &Checker{root: root}
-	c.checkAccessAudit(map[string]bool{"cap.services.x.services.get": true})
+	c.checkAccess(map[string]bool{"cap.services.x.services.get": true})
 	if len(c.errs) != 0 {
-		t.Fatalf("valid access_audit rejected: %v", c.errs)
+		t.Fatalf("valid access rejected: %v", c.errs)
 	}
 	policy := c.accessBindings["cap.services.x.services.get"]
 	if !policy.audit || !policy.rateLimited {
@@ -52,12 +52,12 @@ func TestAccessAuditValid(t *testing.T) {
 	}
 }
 
-func TestAccessAuditPolicyRules(t *testing.T) {
+func TestAccessPolicyRules(t *testing.T) {
 	root := t.TempDir()
-	writeAccessAuditSupport(t, root)
-	writeCapFile(t, root, "contracts/platform/security/access_audit.yaml", strings.Replace(validAccessAuditDoc, "event_naming: \"audit.<resource>.<action>\"", "event_naming: \"audit.event\"", 1))
+	writeAccessSupport(t, root)
+	writeCapFile(t, root, "contracts/platform/security/access.yaml", strings.Replace(validAccessDoc, "event_naming: \"audit.<resource>.<action>\"", "event_naming: \"audit.event\"", 1))
 	c := &Checker{root: root}
-	c.checkAccessAudit(map[string]bool{"cap.services.x.services.get": true})
+	c.checkAccess(map[string]bool{"cap.services.x.services.get": true})
 	got := strings.Join(c.errs, "\n")
 	if !strings.Contains(got, "event_naming must contain <resource>") {
 		t.Fatalf("missing event_naming token not reported: %v", c.errs)
@@ -65,61 +65,61 @@ func TestAccessAuditPolicyRules(t *testing.T) {
 	mustContainRule(t, c.errs, "audit-policy")
 
 	root = t.TempDir()
-	writeAccessAuditSupport(t, root)
-	writeCapFile(t, root, "contracts/platform/security/access_audit.yaml", strings.Replace(validAccessAuditDoc, "engine: postgres", "engine: mysql", 1))
+	writeAccessSupport(t, root)
+	writeCapFile(t, root, "contracts/platform/security/access.yaml", strings.Replace(validAccessDoc, "engine: postgres", "engine: mysql", 1))
 	c = &Checker{root: root}
-	c.checkAccessAudit(map[string]bool{"cap.services.x.services.get": true})
+	c.checkAccess(map[string]bool{"cap.services.x.services.get": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "not in data.storage.supported_engines") {
 		t.Fatalf("unknown engine not reported: %v", c.errs)
 	}
 	mustContainRule(t, c.errs, "audit-policy")
 
 	root = t.TempDir()
-	writeAccessAuditSupport(t, root)
-	writeCapFile(t, root, "contracts/platform/security/access_audit.yaml", strings.Replace(validAccessAuditDoc, "  required: [ event_id, actor_id, action, target_type, target_id, result, request_id, occurred_at ]", "  required: [ event_id ]", 1))
+	writeAccessSupport(t, root)
+	writeCapFile(t, root, "contracts/platform/security/access.yaml", strings.Replace(validAccessDoc, "  required: [ event_id, actor_id, action, target_type, target_id, result, request_id, occurred_at ]", "  required: [ event_id ]", 1))
 	c = &Checker{root: root}
-	c.checkAccessAudit(map[string]bool{"cap.services.x.services.get": true})
+	c.checkAccess(map[string]bool{"cap.services.x.services.get": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "missing actor_id") {
 		t.Fatalf("missing record field not reported: %v", c.errs)
 	}
 	mustContainRule(t, c.errs, "audit-policy")
 
 	root = t.TempDir()
-	writeAccessAuditSupport(t, root)
-	writeCapFile(t, root, "contracts/platform/security/access_audit.yaml", strings.Replace(validAccessAuditDoc, "failure_error: platform.errors.base.COMMON_AUDIT_FAILED", "failure_error: platform.errors.base.COMMON_INTERNAL", 1))
+	writeAccessSupport(t, root)
+	writeCapFile(t, root, "contracts/platform/security/access.yaml", strings.Replace(validAccessDoc, "failure_error: platform.errors.base.COMMON_AUDIT_FAILED", "failure_error: platform.errors.base.COMMON_INTERNAL", 1))
 	c = &Checker{root: root}
-	c.checkAccessAudit(map[string]bool{"cap.services.x.services.get": true})
+	c.checkAccess(map[string]bool{"cap.services.x.services.get": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "fail_closed must map to COMMON_AUDIT_FAILED") {
 		t.Fatalf("bad failure error not reported: %v", c.errs)
 	}
 	mustContainRule(t, c.errs, "audit-policy")
 }
 
-func TestAccessAuditRateLimitPolicy(t *testing.T) {
+func TestAccessRateLimitPolicy(t *testing.T) {
 	root := t.TempDir()
-	writeAccessAuditSupport(t, root)
+	writeAccessSupport(t, root)
 	writeCapFile(t, root, "contracts/platform/protocol/http/middleware.yaml", "id: platform.http.middleware\nchain:\n  - { name: request_id }\n")
-	writeCapFile(t, root, "contracts/platform/security/access_audit.yaml", validAccessAuditDoc)
+	writeCapFile(t, root, "contracts/platform/security/access.yaml", validAccessDoc)
 	c := &Checker{root: root}
-	c.checkAccessAudit(map[string]bool{"cap.services.x.services.get": true})
+	c.checkAccess(map[string]bool{"cap.services.x.services.get": true})
 	mustContainRule(t, c.errs, "access-rate-limit-policy")
 }
 
-func TestAccessAuditRateLimitProfileMissing(t *testing.T) {
+func TestAccessRateLimitProfileMissing(t *testing.T) {
 	root := t.TempDir()
-	writeAccessAuditSupport(t, root)
+	writeAccessSupport(t, root)
 	writeCapFile(t, root, "contracts/platform/configs.yaml", "backend: { }\n")
-	writeCapFile(t, root, "contracts/platform/security/access_audit.yaml", validAccessAuditDoc)
+	writeCapFile(t, root, "contracts/platform/security/access.yaml", validAccessDoc)
 	c := &Checker{root: root}
-	c.checkAccessAudit(map[string]bool{"cap.services.x.services.get": true})
+	c.checkAccess(map[string]bool{"cap.services.x.services.get": true})
 	mustContainRule(t, c.errs, "access-rate-limit-profile")
 }
 
-func TestAccessAuditBindings(t *testing.T) {
+func TestAccessBindingValidation(t *testing.T) {
 	root := t.TempDir()
-	writeAccessAuditSupport(t, root)
-	rel := "contracts/platform/security/access_audit.yaml"
-	writeCapFile(t, root, rel, `id: platform.security.access_audit
+	writeAccessSupport(t, root)
+	rel := "contracts/platform/security/access.yaml"
+	writeCapFile(t, root, rel, `id: platform.security.access
 summary: "x"
 schema_version: 1
 stability: draft
@@ -138,7 +138,7 @@ redaction:
   forbidden: [ "password", "token", "authorization", "secret", "email", "phone" ]
 `)
 	c := &Checker{root: root}
-	c.checkAccessAudit(map[string]bool{"cap.services.x.services.get": true, "cap.services.x.services.create": true})
+	c.checkAccess(map[string]bool{"cap.services.x.services.get": true, "cap.services.x.services.create": true})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"unknown field permissions",
@@ -153,12 +153,12 @@ redaction:
 	}
 }
 
-func TestAccessAuditDuplicateEvent(t *testing.T) {
+func TestAccessDuplicateEvent(t *testing.T) {
 	root := t.TempDir()
-	writeAccessAuditSupport(t, root)
-	writeCapFile(t, root, "contracts/platform/security/access_audit.yaml", strings.Replace(validAccessAuditDoc, "bindings:\n  - { target: cap.services.x.services.get, event: audit.x.get, rate_limit: platform.configs.backend.security.rate_limit.small }", "bindings:\n  - { target: cap.services.x.services.get, event: audit.x.get }\n  - { target: cap.services.x.services.list, event: audit.x.get }", 1))
+	writeAccessSupport(t, root)
+	writeCapFile(t, root, "contracts/platform/security/access.yaml", strings.Replace(validAccessDoc, "bindings:\n  - { target: cap.services.x.services.get, event: audit.x.get, rate_limit: platform.configs.backend.security.rate_limit.small }", "bindings:\n  - { target: cap.services.x.services.get, event: audit.x.get }\n  - { target: cap.services.x.services.list, event: audit.x.get }", 1))
 	c := &Checker{root: root}
-	c.checkAccessAudit(map[string]bool{"cap.services.x.services.get": true, "cap.services.x.services.list": true})
+	c.checkAccess(map[string]bool{"cap.services.x.services.get": true, "cap.services.x.services.list": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "duplicate audit event audit.x.get") {
 		t.Fatalf("duplicate event not reported: %v", c.errs)
 	}

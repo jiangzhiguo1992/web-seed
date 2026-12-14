@@ -40,6 +40,7 @@ type Config struct {
 	HTTPReadTimeout       time.Duration
 	HTTPWriteTimeout      time.Duration
 	HTTPIdleTimeout       time.Duration
+	HTTPShutdownTimeout   time.Duration
 	HTTPMaxHeaderBytes    int
 }
 
@@ -82,6 +83,7 @@ func Load() (Config, error) {
 		{&cfg.HTTPReadTimeout, "backend.protocols.http.server.read_timeout"},
 		{&cfg.HTTPWriteTimeout, "backend.protocols.http.server.write_timeout"},
 		{&cfg.HTTPIdleTimeout, "backend.protocols.http.server.idle_timeout"},
+		{&cfg.HTTPShutdownTimeout, "backend.protocols.http.server.shutdown_timeout"},
 	} {
 		value, err := parseDurationValue(configDefault(item.path), item.path)
 		if err != nil {

@@ -137,7 +137,7 @@ contracts/
 │   ├── architecture/{go_arch.yaml,web_deps.json,placement.yaml,components.yaml}
 │   ├── observability/{log_fields,monitoring}.yaml
 │   ├── i18n/                 #   _base.yaml + 按模块拆分的文案文件
-│   └── security/{rbac,access_audit}.yaml
+│   └── security/{rbac,access}.yaml
 ```
 
 人读视图（`lineage.md` / `data.md` / `errors.md` / `rbac.md`）在 `docs/contracts/generated/`。

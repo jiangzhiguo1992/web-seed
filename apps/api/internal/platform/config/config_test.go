@@ -37,6 +37,9 @@ func TestLoad_Defaults(t *testing.T) {
 		t.Fatalf("HTTP timeouts = %s/%s/%s/%s, want 5s/15s/30s/60s",
 			cfg.HTTPReadHeaderTimeout, cfg.HTTPReadTimeout, cfg.HTTPWriteTimeout, cfg.HTTPIdleTimeout)
 	}
+	if cfg.HTTPShutdownTimeout.String() != "10s" {
+		t.Fatalf("HTTPShutdownTimeout = %s, want 10s", cfg.HTTPShutdownTimeout)
+	}
 	if cfg.HTTPMaxHeaderBytes != 16384 {
 		t.Fatalf("HTTPMaxHeaderBytes = %d, want 16384", cfg.HTTPMaxHeaderBytes)
 	}

@@ -1,4 +1,4 @@
-// access_audit.go 校验 platform.security.access_audit：入口限流绑定与审计事件/记录/存储策略。
+// access.go 校验 platform.security.access：入口限流绑定与审计事件/记录/存储策略。
 package check
 
 import (
@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	accessAuditRel        = "contracts/platform/security/access_audit.yaml"
+	accessRel             = "contracts/platform/security/access.yaml"
 	accessRateLimitPrefix = "platform.configs.backend.security.rate_limit."
 	accessEventIDPattern  = `^audit\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`
 	accessTargetIDPattern = `^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$`
@@ -60,24 +60,24 @@ func (c *Checker) checkAccessTargets() {
 	}
 	for target := range c.accessBindings {
 		if !exposed[target] {
-			c.rulef("access-target", accessAuditRel+": %s is not exposed by any http operation", target)
+			c.rulef("access-target", accessRel+": %s is not exposed by any http operation", target)
 		}
 	}
 }
 
-func (c *Checker) checkAccessAudit(serviceIDs map[string]bool) {
-	if schema, err := c.loadSchemaByType("platform.security.access_audit"); err == nil {
+func (c *Checker) checkAccess(serviceIDs map[string]bool) {
+	if schema, err := c.loadSchemaByType("platform.security.access"); err == nil {
 		c.checkRules(schema)
 	}
-	path := filepath.Join(c.root, accessAuditRel)
+	path := filepath.Join(c.root, accessRel)
 	doc, err := loadYAML(path)
 	if err != nil {
-		c.rulef("schema.load", "%s: %v", accessAuditRel, err)
+		c.rulef("schema.load", "%s: %v", accessRel, err)
 		return
 	}
-	rel := accessAuditRel
-	if s, _ := doc["id"].(string); s != "platform.security.access_audit" {
-		c.rulef("schema.required", "%s: id must be platform.security.access_audit", rel)
+	rel := accessRel
+	if s, _ := doc["id"].(string); s != "platform.security.access" {
+		c.rulef("schema.required", "%s: id must be platform.security.access", rel)
 	}
 	if s, _ := doc["summary"].(string); s == "" {
 		c.rulef("schema.required", "%s: summary must not be empty", rel)
