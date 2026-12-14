@@ -1652,7 +1652,11 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 			}},
 		}
 	}
-	request := map[string]any{"headers": []any{}}
+	requestHeaders := []any{}
+	if strings.HasSuffix(service, ".services.get") {
+		requestHeaders = append(requestHeaders, httpHeaderScaffold{Name: "Accept", Value: "application/json", Description: "期望响应媒体类型"})
+	}
+	request := map[string]any{"headers": requestHeaders}
 	if strings.HasSuffix(service, ".services.get") {
 		request["query"] = []httpQueryScaffold{
 			{Name: "id", Type: "_types.customs.id", Description: "主键", To: "params.input.id"},

@@ -15,6 +15,18 @@ headers:
   - { name: Content-Type, source: body, cors: true, description: "有 body 时必填；值必须等于 body.kind 对应的媒体类型" }
   - { name: Accept, source: client, cors: true, description: "可选；声明期望的响应媒体类型" }
 
+header_values:
+  accepts:
+    - application/json
+    - text/plain
+    - application/octet-stream
+  content-types:
+    - application/json
+    - application/x-www-form-urlencoded
+    - multipart/form-data
+    - text/plain
+    - application/octet-stream
+
 transport:
   - Connection
   - Content-Length

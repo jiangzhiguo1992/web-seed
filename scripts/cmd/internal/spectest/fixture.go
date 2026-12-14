@@ -70,6 +70,7 @@ func WriteHTTPPolicy(legacy string, write func(rel, body string)) {
 
 	requestDoc := map[string]any{}
 	responseDoc := map[string]any{}
+	requestDoc["header_values"] = map[string]any{"accepts": []any{"application/json"}, "content-types": []any{"application/json"}}
 
 	headers := map[string]any{}
 	if value, ok := doc["transport_headers"]; ok {

@@ -50,6 +50,26 @@ fields:
       - { name: cors, type: _types.basics.boolean, required: true, description: "是否允许出现在 CORS allowed_headers" }
       - { name: description, type: _types.basics.string, required: true, description: "header 含义" }
 
+  - name: header_values
+    type: _types.structures.object
+    required: true
+    description: "请求/响应头允许的取值集合；accepts 约束 Accept，content-types 约束 request/response Content-Type"
+    fields:
+      - name: accepts
+        type: _types.structures.list<_types.basics.string>
+        required: true
+        unique: true
+        min_items: 1
+        pattern: '^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$'
+        description: "Accept 允许的响应媒体类型；cap 的 Accept.value 只能取这里的值，且必须覆盖该 operation 响应声明的 Content-Type"
+      - name: content-types
+        type: _types.structures.list<_types.basics.string>
+        required: true
+        unique: true
+        min_items: 1
+        pattern: '^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$'
+        description: "Content-Type 允许的媒体类型；cap 的每个 request/response Content-Type 只能取这里的值"
+
   - name: transport
     type: _types.structures.list<_types.basics.string>
     required: true
@@ -67,4 +87,4 @@ fields:
     description: "禁止出现在 operation 的头"
 
 rules:
-  - { id: http-headers, text: "注册表 source 合法；transport/forbidden 不与请求头注册表重叠；cap.protocols.http 的每个请求头必须在 platform.http.request.headers 注册，每个响应头必须在 platform.http.response.headers 注册；source=client/body 的请求头与 source=body 的响应头必须至少被一个 operation 使用（双向）；auth/server/proxy 头由平台注入，不得由源契约声明；Authorization 由 cap.http_route.auth 派生；X-Request-Id 必须以 source=server、cors=false 注册，且不得出现在响应头或 CORS allowed/exposed", implemented_by: [ http-headers, http-shape ] }
+  - { id: http-headers, text: "注册表 source 合法；transport/forbidden 不与请求头注册表重叠；cap.protocols.http 的每个请求头必须在 platform.http.request.headers 注册，每个响应头必须在 platform.http.response.headers 注册；source=client/body 的请求头与 source=body 的响应头必须至少被一个 operation 使用（双向）；Accept.value 必须取自 header_values.accepts 且覆盖该 operation 响应声明的 Content-Type；request/response Content-Type 必须取自 header_values.content-types；auth/server/proxy 头由平台注入，不得由源契约声明；Authorization 由 cap.http_route.auth 派生；X-Request-Id 必须以 source=server、cors=false 注册，且不得出现在响应头或 CORS allowed/exposed", implemented_by: [ http-headers, http-shape ] }

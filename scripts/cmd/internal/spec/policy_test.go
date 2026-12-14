@@ -15,6 +15,14 @@ func writePolicyFixture(t *testing.T, root string, files map[string]string) {
 		if files[name] != "" {
 			body = files[name]
 		}
+		if name == "request" {
+			if strings.TrimSpace(body) == "{}" {
+				body = ""
+			}
+			if !strings.Contains(body, "header_values:") {
+				body += "header_values:\n  accepts: [ application/json ]\n  content-types: [ application/json ]\n"
+			}
+		}
 		path := filepath.Join(root, "contracts/platform/protocol/http", name+".yaml")
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
@@ -207,5 +215,33 @@ func TestLoadHTTPPolicyValidatesTransportHeaders(t *testing.T) {
 				t.Fatalf("want %q, got %v", tc.wantError, err)
 			}
 		})
+	}
+}
+
+func TestLoadHTTPPolicyHeaderValues(t *testing.T) {
+	response := "status_mapping_rules: { 200: { when: \"ok\" } }\n"
+	root := t.TempDir()
+	writePolicyFixture(t, root, map[string]string{
+		"response": response,
+		"request":  "header_values:\n  accepts: [ application/xml ]\n  content-types: [ application/json ]\n",
+	})
+	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "not a platform response media type") {
+		t.Fatalf("invalid accepts not rejected: %v", err)
+	}
+	root = t.TempDir()
+	writePolicyFixture(t, root, map[string]string{
+		"response": response,
+		"request":  "header_values:\n  accepts: [ application/json ]\n  content-types: [ application/xml ]\n",
+	})
+	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "not a platform body media type") {
+		t.Fatalf("invalid content type accepted: %v", err)
+	}
+	root = t.TempDir()
+	writePolicyFixture(t, root, map[string]string{
+		"response": response,
+		"request":  "header_values:\n  accepts: [ application/json, application/json ]\n  content-types: [ application/json ]\n",
+	})
+	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "duplicate value") {
+		t.Fatalf("duplicate accepts not rejected: %v", err)
 	}
 }

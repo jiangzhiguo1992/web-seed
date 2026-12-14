@@ -36,7 +36,7 @@ platform/
 
 | 关注点 | 内容 | enforcement |
 |---|---|---|
-| `protocol/http/request.yaml` | 请求头与传输层头；cap 请求头必须在此注册，source=client/body 必须被使用 | tested |
+| `protocol/http/request.yaml` | 请求头、传输层头与 header_values；cap 请求头必须在此注册，Accept 取自 accepts，request/response Content-Type 取自 content-types | tested |
 | `protocol/http/response.yaml` | 状态映射、错误码、响应头与码表；cap 响应头必须在此注册 | generated+tested |
 | `protocol/http/middleware.yaml` | 中间件链、认证注入、限流、预算与传输层安全（HTTPS/CORS/安全头/CSRF/XSS） | tested |
 | `protocol/http/route.yaml` | 路径/方法约定、访问覆盖、API 版本、兼容与弃用 | generated+tested |

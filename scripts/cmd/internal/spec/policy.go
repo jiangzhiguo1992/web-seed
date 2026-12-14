@@ -17,6 +17,7 @@ import (
 )
 
 var errorCodeIDRe = regexp.MustCompile(`^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$`)
+var mediaTypeRe = regexp.MustCompile(`^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$`)
 
 // WireErrorCode 是错误 code 到 HTTP 业务码与状态的映射。
 type WireErrorCode struct {
@@ -197,6 +198,20 @@ func defaultHTTPBodyTypes() map[string]string {
 	}
 }
 
+// defaultHTTPResponseMediaTypes 是平台可返回的响应媒体类型；form/multipart 只用于请求体。
+func defaultHTTPResponseMediaTypes() map[string]string {
+	return map[string]string{
+		"json":   "application/json",
+		"text":   "text/plain",
+		"binary": "application/octet-stream",
+	}
+}
+
+type HeaderValues struct {
+	Accepts      []string
+	ContentTypes []string
+}
+
 type HTTPPolicy struct {
 	Clients          []string
 	Always           []int
@@ -204,6 +219,7 @@ type HTTPPolicy struct {
 	Body             []int
 	Deprecated       []int
 	TransportHeaders []string
+	HeaderValues     HeaderValues
 	BodyTypes        map[string]string
 	Components       map[string]any
 	ErrorSuccessCode int
@@ -234,9 +250,13 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 	base := filepath.Join(root, "contracts/platform/protocol/http")
 
 	var requestDoc struct {
-		Headers   []headerYAML `yaml:"headers"`
-		Transport []string     `yaml:"transport"`
-		Forbidden []string     `yaml:"forbidden"`
+		Headers      []headerYAML `yaml:"headers"`
+		Transport    []string     `yaml:"transport"`
+		Forbidden    []string     `yaml:"forbidden"`
+		HeaderValues struct {
+			Accepts      []string `yaml:"accepts"`
+			ContentTypes []string `yaml:"content-types"`
+		} `yaml:"header_values"`
 	}
 	if err := readYAML(filepath.Join(base, "request.yaml"), &requestDoc); err != nil {
 		return HTTPPolicy{}, err
@@ -396,10 +416,15 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		}
 		seenTransport[key] = true
 	}
+	headerValues := HeaderValues{Accepts: requestDoc.HeaderValues.Accepts, ContentTypes: requestDoc.HeaderValues.ContentTypes}
+	if err := validateHeaderValues(base, headerValues); err != nil {
+		return HTTPPolicy{}, err
+	}
 
 	policy := HTTPPolicy{
 		Clients:          clients,
 		TransportHeaders: requestDoc.Transport,
+		HeaderValues:     headerValues,
 		BodyTypes:        bodyTypes,
 		Components:       openapiDoc.Components,
 		ErrorSuccessCode: 0,
@@ -751,4 +776,42 @@ func loadPlatformClients(root string) ([]string, error) {
 	}
 	sort.Strings(out)
 	return out, nil
+}
+
+func validateHeaderValues(base string, values HeaderValues) error {
+	for field, list := range map[string][]string{"accepts": values.Accepts, "content-types": values.ContentTypes} {
+		if len(list) == 0 {
+			return fmt.Errorf("%s: header_values.%s must not be empty", filepath.Join(base, "request.yaml"), field)
+		}
+		seen := map[string]bool{}
+		for _, value := range list {
+			if !mediaTypeRe.MatchString(value) {
+				return fmt.Errorf("%s: header_values.%s value %q must be a media type", filepath.Join(base, "request.yaml"), field, value)
+			}
+			key := strings.ToLower(value)
+			if seen[key] {
+				return fmt.Errorf("%s: header_values.%s duplicate value %q", filepath.Join(base, "request.yaml"), field, value)
+			}
+			seen[key] = true
+			allowed := defaultHTTPResponseMediaTypes()
+			kind := "response"
+			if field == "content-types" {
+				allowed = defaultHTTPBodyTypes()
+				kind = "body"
+			}
+			if !containsString(allowed, value) {
+				return fmt.Errorf("%s: header_values.%s value %q is not a platform %s media type", filepath.Join(base, "request.yaml"), field, value, kind)
+			}
+		}
+	}
+	return nil
+}
+
+func containsString(values map[string]string, want string) bool {
+	for _, value := range values {
+		if strings.EqualFold(value, want) {
+			return true
+		}
+	}
+	return false
 }

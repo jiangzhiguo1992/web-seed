@@ -38,5 +38,5 @@ HTTP 平台契约收敛为四份：
 
 - `gen-graph` 从 `platform.registry` 与 `platform.errors` 生成 `ranges`、`codes`、`wire_mappings`，人工只维护模块区间边界。
 - `contract-check` 双向校验：status 与 component、code 与区间、wire 与 internal 覆盖、operation `code` 与 `codes`、cap 请求/响应头与平台注册表。
-- `cap.protocols.http` 的请求/响应头统一由平台注册表约束；`source=client/body` 的注册头必须被至少一个 operation 使用，`auth/server/proxy` 头由平台注入。
+- `cap.protocols.http` 的请求/响应头统一由平台注册表约束；`source=client/body` 的注册头必须被至少一个 operation 使用，`auth/server/proxy` 头由平台注入；`platform.http.request.header_values` 的 accepts 声明响应 Accept 媒体类型，content-types 声明 request/response Content-Type 媒体类型，cap 必须取自此表并保持 Accept 与响应 Content-Type 对应。
 - 旧的 `platform.http.wire` / `errors` / `headers` / `security` / `routing` / `versioning` 类型与文件全部删除，不做兼容层。

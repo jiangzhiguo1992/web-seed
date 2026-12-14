@@ -822,7 +822,8 @@ paths:
           summary: "读取脚手架查询"
           service: cap.services.scaffold.services.get
           request:
-            headers: []
+            headers:
+              - { name: Accept, value: application/json, description: "期望响应媒体类型" }
             query:
               - { name: id, type: _types.customs.id, description: "主键", to: params.input.id }
           response:

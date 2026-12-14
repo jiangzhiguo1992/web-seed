@@ -175,6 +175,9 @@ wire_mappings: { }
 	writeCapFile(t, root, "contracts/platform/protocol/http/request.yaml", `headers: [ ]
 transport: [ Connection ]
 forbidden: [ Host ]
+header_values:
+  accepts: [ application/json ]
+  content-types: [ application/json ]
 `)
 	writeCapFile(t, root, "contracts/platform/protocol/http/route.yaml", `methods: { get: { body: false, statuses: [ 200 ] } }
 `)
@@ -393,7 +396,7 @@ func TestHTTPStatusCoverage(t *testing.T) {
 }
 
 func TestHTTPHeaderRegistryForwardAndUsage(t *testing.T) {
-	policy := openapispec.HTTPPolicy{Headers: openapispec.HeaderPolicy{
+	policy := openapispec.HTTPPolicy{HeaderValues: openapispec.HeaderValues{Accepts: []string{"application/json"}, ContentTypes: []string{"application/json"}}, Headers: openapispec.HeaderPolicy{
 		Request: []openapispec.HeaderDef{
 			{Name: "Accept", Source: "client", CORS: true},
 			{Name: "X-Request-Id", Source: "server", CORS: false},
@@ -405,12 +408,12 @@ func TestHTTPHeaderRegistryForwardAndUsage(t *testing.T) {
 	}}
 	doc := map[string]any{"paths": map[string]any{"admin": map[string]any{"v1": map[string]any{"x": map[string]any{"get": map[string]any{
 		"request": map[string]any{"headers": []any{
-			map[string]any{"name": "Accept"},
+			map[string]any{"name": "Accept", "value": "application/json"},
 			map[string]any{"name": "X-Request-Id"},
 			map[string]any{"name": "X-Unknown"},
 		}},
 		"response": map[string]any{"200": []any{map[string]any{"headers": []any{
-			map[string]any{"name": "Content-Type"},
+			map[string]any{"name": "Content-Type", "value": "application/json"},
 			map[string]any{"name": "X-Unknown-Response"},
 		}}}},
 	}}}}}}
@@ -448,5 +451,120 @@ func TestHTTPHeaderUsageRequiresUsedOperationHeader(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in %v", want, c.errs)
 		}
+	}
+}
+
+func TestHTTPAcceptCorrespondence(t *testing.T) {
+	policy := openapispec.HTTPPolicy{HeaderValues: openapispec.HeaderValues{Accepts: []string{"application/json", "text/plain"}, ContentTypes: []string{"application/json", "text/plain"}}, Headers: openapispec.HeaderPolicy{
+		Request:  []openapispec.HeaderDef{{Name: "Accept", Source: "client"}},
+		Response: []openapispec.HeaderDef{{Name: "Content-Type", Source: "body"}},
+	}}
+	c := &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
+	c.checkHTTPHeaderRegistry("x.yaml", acceptDoc("application/json", "text/plain"), policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "response Content-Type text/plain is not accepted by request Accept") {
+		t.Fatalf("content-type mismatch not reported: %v", c.errs)
+	}
+	c.errs = nil
+	c.checkHTTPHeaderRegistry("x.yaml", acceptDoc("application/xml", ""), policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "Accept value application/xml is not in platform.http.request.header_values.accepts") {
+		t.Fatalf("unknown Accept not reported: %v", c.errs)
+	}
+	c.errs = nil
+	c.checkHTTPHeaderRegistry("x.yaml", acceptDoc("", "application/json"), policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "operation declares response Content-Type but request.headers has no Accept") {
+		t.Fatalf("missing Accept not reported: %v", c.errs)
+	}
+	c.errs = nil
+	narrow := openapispec.HTTPPolicy{HeaderValues: openapispec.HeaderValues{
+		Accepts:      []string{"text/plain"},
+		ContentTypes: []string{"application/json"},
+	}, Headers: policy.Headers}
+	c.checkHTTPHeaderRegistry("x.yaml", acceptDoc("text/plain", "text/plain"), narrow)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "Content-Type text/plain is not in platform.http.request.header_values.content-types") {
+		t.Fatalf("unregistered Content-Type not reported: %v", c.errs)
+	}
+}
+
+func acceptDoc(accept, contentType string) map[string]any {
+	headers := []any{}
+	if accept != "" {
+		headers = append(headers, map[string]any{"name": "Accept", "value": accept})
+	}
+	response := map[string]any{"204": []any{map[string]any{}}}
+	if contentType != "" {
+		response = map[string]any{"200": []any{map[string]any{"headers": []any{map[string]any{"name": "Content-Type", "value": contentType}}}}}
+	}
+	op := map[string]any{"request": map[string]any{"headers": headers}, "response": response}
+	return map[string]any{"paths": map[string]any{"admin": map[string]any{"v1": map[string]any{"x": map[string]any{"get": op}}}}}
+}
+
+func TestHTTPHeaderValuesBodyKind(t *testing.T) {
+	policy := openapispec.HTTPPolicy{
+		HeaderValues: openapispec.HeaderValues{
+			Accepts:      []string{"application/json", "text/plain"},
+			ContentTypes: []string{"application/json", "text/plain"},
+		},
+		BodyTypes: map[string]string{"json": "application/json", "text": "text/plain"},
+		Headers: openapispec.HeaderPolicy{
+			Request:  []openapispec.HeaderDef{{Name: "Accept", Source: "client"}},
+			Response: []openapispec.HeaderDef{{Name: "Content-Type", Source: "body"}},
+		},
+	}
+	check := func(doc map[string]any) []string {
+		c := &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
+		c.checkHTTPHeaderRegistry("x.yaml", doc, policy)
+		return c.errs
+	}
+	if errs := check(bodyDoc("application/json", "application/json", "text")); !strings.Contains(strings.Join(errs, "\n"), "must equal body kind media type text/plain") {
+		t.Fatalf("body kind mismatch not reported: %v", errs)
+	}
+	if errs := check(bodyDoc("application/json", "text/plain", "text")); !strings.Contains(strings.Join(errs, "\n"), "response Content-Type text/plain is not accepted by request Accept") {
+		t.Fatalf("text body not checked against Accept: %v", errs)
+	}
+	if errs := check(bodyDoc("text/plain", "text/plain", "text")); len(errs) != 0 {
+		t.Fatalf("valid text body rejected: %v", errs)
+	}
+}
+
+func bodyDoc(accept, contentType, kind string) map[string]any {
+	headers := []any{}
+	if accept != "" {
+		headers = append(headers, map[string]any{"name": "Accept", "value": accept})
+	}
+	variant := map[string]any{"body": map[string]any{"kind": kind}}
+	if contentType != "" {
+		variant["headers"] = []any{map[string]any{"name": "Content-Type", "value": contentType}}
+	}
+	op := map[string]any{"request": map[string]any{"headers": headers}, "response": map[string]any{"200": []any{variant}}}
+	return map[string]any{"paths": map[string]any{"admin": map[string]any{"v1": map[string]any{"x": map[string]any{"get": op}}}}}
+}
+
+func TestHTTPHeaderValuesRequestContentType(t *testing.T) {
+	policy := openapispec.HTTPPolicy{
+		HeaderValues: openapispec.HeaderValues{
+			Accepts:      []string{"application/json"},
+			ContentTypes: []string{"application/json", "application/x-www-form-urlencoded"},
+		},
+		Headers: openapispec.HeaderPolicy{
+			Request: []openapispec.HeaderDef{{Name: "Content-Type", Source: "body"}},
+		},
+	}
+	doc := func(contentType string) map[string]any {
+		op := map[string]any{
+			"request":  map[string]any{"headers": []any{map[string]any{"name": "Content-Type", "value": contentType}}},
+			"response": map[string]any{"204": []any{map[string]any{}}},
+		}
+		return map[string]any{"paths": map[string]any{"admin": map[string]any{"v1": map[string]any{"x": map[string]any{"post": op}}}}}
+	}
+	c := &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
+	c.checkHTTPHeaderRegistry("x.yaml", doc("application/x-www-form-urlencoded"), policy)
+	if len(c.errs) != 0 {
+		t.Fatalf("registered form content type rejected: %v", c.errs)
+	}
+	policy.HeaderValues.ContentTypes = []string{"application/json"}
+	c = &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
+	c.checkHTTPHeaderRegistry("x.yaml", doc("application/x-www-form-urlencoded"), policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "request.headers[0]: Content-Type application/x-www-form-urlencoded is not in platform.http.request.header_values.content-types") {
+		t.Fatalf("unregistered form content type not reported: %v", c.errs)
 	}
 }
