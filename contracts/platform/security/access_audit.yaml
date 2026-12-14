@@ -1,0 +1,76 @@
+# 入口访问与审计策略：bindings 同时声明限流档与审计事件；审计记录只追加。
+
+id: platform.security.access_audit
+summary: "入口访问策略：限流与审计事件记录"
+schema_version: 1
+stability: draft
+do_not:
+  - "入口审计与限流只在此绑定；权限只在 cap.http_route 声明"
+  - "审计只追加，不更新、不软删"
+  - "审计记录不得包含密码、令牌、密钥或验证码原文"
+
+bindings:
+  - { target: cap.services.account.services.list, rate_limit: platform.configs.backend.security.rate_limit.list }
+  - { target: cap.services.account.services.create, event: audit.account.create }
+  - { target: cap.services.account.services.update, event: audit.account.update }
+  - { target: cap.services.account.services.delete, event: audit.account.delete }
+  - { target: cap.services.account.services.activate, event: audit.account.activate }
+  - { target: cap.services.account.services.suspend, event: audit.account.suspend }
+  - { target: cap.services.auth.services.login, event: audit.auth.login, rate_limit: platform.configs.backend.security.rate_limit.login }
+  - { target: cap.services.verification.services.send, event: audit.verification.send, rate_limit: platform.configs.backend.security.rate_limit.verification_send }
+  - { target: cap.services.verification.services.verify, event: audit.verification.verify, rate_limit: platform.configs.backend.security.rate_limit.verification_verify }
+  - { target: cap.services.token.services.logout, event: audit.token.logout }
+  - { target: cap.services.token.services.refresh, event: audit.token.refresh, rate_limit: platform.configs.backend.security.rate_limit.token_refresh }
+  - { target: cap.services.dictionary.services.list_roots, rate_limit: platform.configs.backend.security.rate_limit.list }
+  - { target: cap.services.dictionary.services.create, event: audit.dictionary.create }
+  - { target: cap.services.dictionary.services.update, event: audit.dictionary.update }
+  - { target: cap.services.dictionary.services.import, event: audit.dictionary.import }
+  - { target: cap.services.dictionary.services.move, event: audit.dictionary.move }
+  - { target: cap.services.dictionary.services.set_status, event: audit.dictionary.set_status }
+  - { target: cap.services.dictionary.services.delete, event: audit.dictionary.delete }
+  - { target: cap.services.attachment.services.list, rate_limit: platform.configs.backend.security.rate_limit.list }
+  - { target: cap.services.attachment.services.create_upload, event: audit.attachment.create_upload }
+  - { target: cap.services.attachment.services.complete_upload, event: audit.attachment.complete_upload }
+  - { target: cap.services.attachment.services.delete, event: audit.attachment.delete }
+  - { target: cap.services.attachment.services.fail_upload, event: audit.attachment.fail_upload }
+  - { target: cap.services.unit.services.list, rate_limit: platform.configs.backend.security.rate_limit.list }
+  - { target: cap.services.token.services.verify, rate_limit: platform.configs.backend.security.rate_limit.token_verify }
+  - { target: cap.services.auth.services.bind_password, event: audit.auth.bind_password }
+  - { target: cap.services.auth.services.bind_phone, event: audit.auth.bind_phone }
+  - { target: cap.services.auth.services.bind_email, event: audit.auth.bind_email }
+
+event_naming: "audit.<resource>.<action>"
+
+record:
+  required:
+    - event_id
+    - actor_id
+    - action
+    - target_type
+    - target_id
+    - result
+    - request_id
+    - occurred_at
+  optional:
+    - before
+    - after
+    - ip
+    - device_id
+
+storage:
+  engine: postgres
+  table: audit_log
+  status: planned
+  mode: append_only
+
+failure_policy: fail_closed
+failure_error: platform.errors.base.COMMON_AUDIT_FAILED
+
+redaction:
+  forbidden:
+    - "password"
+    - "token"
+    - "authorization"
+    - "secret"
+    - "email"
+    - "phone"

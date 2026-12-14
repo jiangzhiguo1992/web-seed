@@ -232,7 +232,7 @@ rules:
 - 带 protocol 的 step：input/output 的 id 必须复用目标 service 的参数/返回名；input 必须覆盖 protocol 的必填 query 与目标 service 的必填参数；service 的 `input` 对象参数由同名 step input 组装，required 属性必须齐全；output 必须是目标 returns 的子集，type 同族兼容。
 - 每个 step 显式列出 `errors: [{ error, sources: [ ... ] }]`，sources 必填且非空列表：backend sources 必须是 `cap.protocols.<proto>...response.<status>`；flow 调用源的 sources 必须是被调 operation 的具体 step ID；frontend 本地错误的 source 是本步 rule ID 或 `self`。无 protocol 的 backend sources 是本步声明的直接实现 step，不要求列出 implemented_by 的全部错误。operation 内所有 step.errors 的并集必须覆盖 protocol 声明的错误；每个错误在该 status 下必须被 protocol 声明。
 - `steps[].rules` 必须有非空；允许跨 flow 引用已声明的 rules。backend step 的每条 rule 的 `implemented_by` 是必填的非空列表，由 `gen-graph` 写回 operation 闭包内该规则的全部直接实现 step ID；无 protocol 的 backend step 该列表只作完整实现展示，errors 仍以本步声明的 sources 为准。frontend step 的 `implemented_by` 固定为 `[ self ]`，本地函数名由 operation 名 + step 名派生。
-- 页面动作不再声明 `rules`/`available_when`；动作权限由 operation 在 `platform.security.access` 的绑定决定。
+- 页面动作不再声明 `rules`/`available_when`；动作权限由 operation 在 `cap.http_route` 的 `permissions` 决定。
 - `rules[]` 只保留 `id/summary/used_by`：`summary` 是软约束摘要（不可执行）；`used_by` 是引用该规则的 service step 或 flow step 集合，由 `gen-graph` 写回。
 - `operations[].implemented_by` 是实现该 operation 的页面 action step 集合，由 `gen-graph` 写回为多行列表；每个 operation 至少有一个页面入口。
 - `platform.errors.<module>.<CODE>` 的 `used_by` 是 `{ id, count }` 列表，记录 contracts 下引用该错误的契约文件头 ID 与次数（scenarios 不参与统计），由 `gen-graph` 写回并双向校验；wire 与 internal 都按直接引用统计。

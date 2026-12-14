@@ -1,43 +1,73 @@
-# 审计事件策略：定义记录内容、存储与失败语义。
+# 入口访问策略；binding 目标必须是 service item，event 声明审计、rate_limit 声明限流。
 
-id: meta.platform.security.audit
-title: "审计策略"
+id: meta.platform.security.access_audit
+title: "入口访问与审计策略"
 targets:
   dir: "contracts/platform/security"
-  glob: "audit.yaml"
-  id: "platform.security.audit"
+  glob: "access_audit.yaml"
+  id: "platform.security.access_audit"
   naming: "snake_case"
 
 fields:
   - name: id
     type: _types.basics.string
     required: true
-    const: platform.security.audit
+    const: platform.security.access_audit
     description: "契约 ID"
+
   - name: summary
     type: _types.basics.string
     required: true
     description: "一句话说明"
+
   - name: schema_version
     type: _types.basics.integer.32
     required: true
     const: 1
     description: "格式版本"
+
   - name: stability
     type: _types.basics.string
     required: true
     enum: [ draft, stable, deprecated ]
     default: draft
     description: "稳定度"
+
   - name: do_not
     type: _types.structures.set<_types.basics.string>
     required: true
     unique: true
     description: "实例级负向约束"
+
+  - name: bindings
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    min_items: 1
+    description: "入口策略绑定"
+    item_fields:
+      - name: target
+        type: _types.basics.string
+        required: true
+        pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$'
+        description: "service item ID"
+
+      - name: event
+        type: _types.basics.string
+        required: false
+        pattern: '^audit\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$'
+        description: "审计事件 ID；存在即写审计；与 rate_limit 至少声明一项"
+
+      - name: rate_limit
+        type: _types.basics.string
+        required: false
+        pattern: '^platform\.configs\.backend\.security\.rate_limit\.[a-z][a-z0-9_]*$'
+        description: "限流档引用：platform.configs.backend.security.rate_limit.<profile>；档内必须声明 requests 与 window_seconds"
+
   - name: event_naming
     type: _types.basics.string
     required: true
     description: "事件 ID 模板；必须包含 <resource> 与 <action>"
+
   - name: record
     type: _types.structures.object
     required: true
@@ -45,15 +75,7 @@ fields:
     fields:
       - { name: required, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "必填字段" }
       - { name: optional, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "可选字段" }
-  - name: service_events
-    type: _types.structures.list<_types.structures.object>
-    required: true
-    min_items: 1
-    unique_key: service
-    description: "审计 service → 事件映射"
-    item_fields:
-      - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "被审计的 service ID" }
-      - { name: event, type: _types.basics.string, required: true, pattern: '^audit\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "审计事件 ID" }
+
   - name: storage
     type: _types.structures.object
     required: true
@@ -63,16 +85,19 @@ fields:
       - { name: table, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "物理表名；数据契约落地时对齐" }
       - { name: status, type: _types.basics.string, required: true, enum: [ active, planned ], description: "active=表已存在；planned=待补数据契约" }
       - { name: mode, type: _types.basics.string, required: true, enum: [ append_only ], description: "追加写；不更新、不软删；保留天数取 platform.configs.backend.security.audit.retention_days" }
+
   - name: failure_policy
     type: _types.basics.string
     required: true
     enum: [ fail_closed, fail_open ]
     description: "审计写入失败时的处理：fail_closed 返回 COMMON_AUDIT_FAILED"
+
   - name: failure_error
     type: _types.basics.string
     required: true
     pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$'
     description: "失败时返回的协议错误"
+
   - name: redaction
     type: _types.structures.object
     required: true
@@ -81,4 +106,7 @@ fields:
       - { name: forbidden, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "禁止字段名" }
 
 rules:
-  - { id: audit-policy, text: "audit.storage.engine 必须在 data.storage.supported_engines；storage.status=active 时表必须存在；record.required 必须包含 event_id/actor_id/action/target_type/target_id/result/request_id/occurred_at；event_naming 必须包含 <resource> 与 <action>；service_events 必须与 access.audit=true 的 service 集合双向一致；redaction.forbidden 必须覆盖核心凭据字段；fail_closed 必须映射到 COMMON_AUDIT_FAILED", implemented_by: [ audit-policy ] }
+  - { id: access-target, text: "platform.security.access_audit 的每个 target 必须被至少一个 HTTP operation 暴露；未暴露的 service 不应声明入口策略", implemented_by: [ access-target ] }
+  - { id: access-rate-limit-policy, text: "有任意 rate_limit 的 binding 时，platform.http.middleware 必须声明 rate_limit 并把 rate_limit 放进 chain；机制字段（algorithm/key_by/fail_open/headers/error）只在 platform.http.middleware 定义", implemented_by: [ access-rate-limit-policy ] }
+  - { id: access-rate-limit-profile, text: "rate_limit 必须引用 platform.configs.backend.security.rate_limit.<profile>，且该档在 platform.configs 声明了 integer 类型的 requests 与 window_seconds", implemented_by: [ access-rate-limit-profile ] }
+  - { id: audit-policy, text: "storage.engine 必须在 data.storage.supported_engines；storage.status=active 时表必须存在；record.required 必须包含 event_id/actor_id/action/target_type/target_id/result/request_id/occurred_at；event_naming 必须包含 <resource> 与 <action>；bindings 的 target 唯一且至少声明 event 或 rate_limit；redaction.forbidden 必须覆盖核心凭据字段；fail_closed 必须映射到 COMMON_AUDIT_FAILED", implemented_by: [ audit-policy ] }

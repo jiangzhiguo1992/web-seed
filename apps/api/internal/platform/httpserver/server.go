@@ -55,7 +55,7 @@ func NewRouter(log *slog.Logger) chi.Router {
 
 // NewRouterWithOptions 构造路由与中间件链。
 //
-// 中间件顺序即为执行顺序：请求 ID（服务端生成）→ ProblemWriter → RealIP → 访问日志 → Recoverer → 请求校验。
+// 中间件顺序即为执行顺序：请求 ID（服务端生成）→ trace ID（服务端生成）→ ProblemWriter → RealIP → 访问日志 → Recoverer → 请求校验。
 // RequestValidator 由 composition 注入生成的 OpenAPI 校验器；为空时跳过。
 func NewRouterWithOptions(opts Options) chi.Router {
 	log := opts.Log
@@ -64,6 +64,7 @@ func NewRouterWithOptions(opts Options) chi.Router {
 	}
 	r := chi.NewRouter()
 	r.Use(serverRequestID)
+	r.Use(serverTraceID)
 	r.Use(acceptancefaults.Middleware)
 	r.Use(WithProblemWriter(log))
 	// RealIP 信任 X-Forwarded-For / X-Real-IP，仅在可信反代之后启用。
@@ -163,7 +164,32 @@ func serverRequestID(next http.Handler) http.Handler {
 	})
 }
 
+type traceIDKey struct{}
+
+// TraceIDFrom 返回服务端为当前请求生成的 trace id。
+func TraceIDFrom(ctx context.Context) string {
+	value, _ := ctx.Value(traceIDKey{}).(string)
+	return value
+}
+
+// serverTraceID 为每个请求生成 W3C trace id（32 位小写十六进制），写入 context 与结构化日志。
+// 忽略客户端传入的 traceparent，不信任客户端追踪标识；响应不回写。
+func serverTraceID(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), traceIDKey{}, newTraceID())
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
 func newRequestID() string {
+	return newHexID()
+}
+
+func newTraceID() string {
+	return newHexID()
+}
+
+func newHexID() string {
 	var buf [16]byte
 	if _, err := rand.Read(buf[:]); err == nil {
 		return hex.EncodeToString(buf[:])
@@ -177,7 +203,7 @@ func recoverer(log *slog.Logger) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			defer func() {
 				if rec := recover(); rec != nil {
-					log.Error("http panic", "error", rec, "stack", string(debug.Stack()), "request_id", middleware.GetReqID(r.Context()))
+					log.Error("http panic", "error", rec, "stack", string(debug.Stack()), "request_id", middleware.GetReqID(r.Context()), "trace_id", TraceIDFrom(r.Context()))
 					ProblemWriterFrom(r.Context()).WriteCode(w, generated.CommonInternal)
 				}
 			}()
@@ -186,7 +212,7 @@ func recoverer(log *slog.Logger) func(http.Handler) http.Handler {
 	}
 }
 
-// requestLogger 输出结构化访问日志，字段名与 contracts/platform/observability/log-fields.yaml 对齐。
+// requestLogger 输出结构化访问日志，字段名与 contracts/platform/observability/log_fields.yaml 对齐。
 // 它包在 recoverer 外层，panic 被 recoverer 接住后仍会输出访问日志。
 func requestLogger(log *slog.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
@@ -198,6 +224,7 @@ func requestLogger(log *slog.Logger) func(http.Handler) http.Handler {
 
 			log.Info("http request",
 				"request_id", middleware.GetReqID(r.Context()),
+				"trace_id", TraceIDFrom(r.Context()),
 				"method", r.Method,
 				"path", r.URL.Path,
 				"status", ww.Status(),

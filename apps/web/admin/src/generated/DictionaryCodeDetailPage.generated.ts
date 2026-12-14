@@ -114,7 +114,7 @@ export const pageMeta = {
         "dictionary"
       ],
       "permissions": [
-        "platform.security.permissions.permissions.dictionary_read"
+        "platform.security.rbac.permissions.dictionary_read"
       ]
     }
   },

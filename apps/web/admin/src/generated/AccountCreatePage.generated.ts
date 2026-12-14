@@ -100,7 +100,7 @@ export const pageMeta = {
         "account"
       ],
       "permissions": [
-        "platform.security.permissions.permissions.account_write"
+        "platform.security.rbac.permissions.account_write"
       ]
     }
   },

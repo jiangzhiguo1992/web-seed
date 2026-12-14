@@ -4,11 +4,11 @@
 
 - 状态：Accepted（2026-12-10 已实施）
 - 日期：2026-12-10
-- 关联：`contracts/platform/protocol/**`、`contracts/_meta/platform.http.*.yaml`、`contracts/_meta/cap.protocols.http.yaml`、`contracts/_meta/platform.errors.yaml`、`contracts/_meta/platform.security.access.yaml`、`contracts/index.yaml`
+- 关联：`contracts/platform/protocol/**`、`contracts/_meta/platform.http.*.yaml`、`contracts/_meta/cap.protocols.http.yaml`、`contracts/_meta/platform.errors.yaml`、`contracts/_meta/platform.security.access_audit.yaml`、`contracts/index.yaml`
 
 > 本文记录拆分决策与字段级设计，已一次性落地：契约 + `_meta` + checker/generator + 测试 + 文档；旧文件删除，不做兼容。
 
-> 2026-12-10 修订：路由总览与访问策略的来源已改为 `contracts/capabilities/http_route.yaml`；`platform.http.routing.access.binding_source` 与 `platform.http.middleware.authorization.binding_source` 均指向 `cap.http_route`，`platform.security.access` 只保留审计与限流，生成列新增 `version`。
+> 2026-12-10 修订：路由总览与访问策略的来源已改为 `contracts/capabilities/http_route.yaml`；`platform.http.routing.access.binding_source` 与 `platform.http.middleware.authorization.binding_source` 均指向 `cap.http_route`，`platform.security.access_audit` 只保留审计与限流，生成列新增 `version`。
 >
 > 2026-12-11 修订：`cap.http_route.paths` 改为 `client → version → 业务路径 → method` 的嵌套 map；业务路径去掉 client 段且不带前导 `/`；当前版本由 `platform.http.versioning.api.current` 提供。
 >
@@ -37,7 +37,7 @@
 
 - 改一个错误码要打开“HTTP 总契约”；
 - 改一个 header 要读 CORS、安全头、传输层头三块；
-- 限流机制错放在 `platform.security.access.rate_limit_defaults`；
+- 限流机制错放在 `platform.security.access_audit.rate_limit_defaults`；
 - 状态码 → OpenAPI 响应名在 `spec/validate.go` 有一份 Go 硬编码表；
 - `X-Request-Id` 在 CORS 中声明但运行时从不回写；
 - `body_types` 里的 `note` 伪键混进了媒体类型 map；
@@ -98,7 +98,7 @@ _meta/platform.http.openapi.yaml（2026-12-14 已删除）
 | 域名、`APP_ENV`、HTTPS 开关、MFA 开关 | `platform/runtime/environments.yaml` | HTTP 契约 |
 | 环境变量 schema、密钥 | `runtime/env.json`、`runtime/secrets.yaml` | HTTP 契约 |
 | TLS 终止、最低版本、HSTS、CORS、CSP、CSRF/XSS 决策 | `http/security.yaml` | `environments` |
-| 中间件链、认证注入、限流机制、超时、体积 | `http/middleware.yaml` | `platform.security.access` |
+| 中间件链、认证注入、限流机制、超时、体积 | `http/middleware.yaml` | `platform.security.access_audit` |
 | 分页参数名与类型 | `http/wire.yaml` | `environments` |
 | 分页数值边界/默认值 | `data/types.yaml` 的 `page_offset/page_limit` | `http/wire.yaml` |
 | token 格式/TTL/claims/吊销 | `platform/security/auth_policy.yaml` | `http/middleware.yaml` |
@@ -400,7 +400,7 @@ auth: object, required
   security_scheme: string, required, pattern ^[A-Za-z0-9_-]+$
   injected_params: list<string>, required, unique, min_items 1, pattern ^[a-z][a-z0-9_]*$
 authorization: object, required
-  binding_source: string, required, const platform.security.access
+  binding_source: string, required, const platform.security.access_audit
   deny_by_default: boolean, required, const true
 rate_limit: object, required
   algorithm: string, required, enum [fixed_window, sliding_window, token_bucket]
@@ -429,7 +429,7 @@ summary: "HTTP 请求管线：中间件顺序、认证注入、限流、超时�
 schema_version: 1
 stability: draft
 do_not:
-  - "认证只负责验签与注入 account_id/access_token；权限由 authorization 读取 platform.security.access"
+  - "认证只负责验签与注入 account_id/access_token；权限由 authorization 读取 platform.security.access_audit"
   - "限流机制只在本文件定义；access 只写 per-service 的 requests/window_seconds"
 chain:
   - { name: request_id, description: "服务端生成 request id，写入 context 与日志" }
@@ -442,7 +442,7 @@ chain:
   - { name: body_limit, description: "读取 limits.max_body_bytes" }
   - { name: timeout, description: "读取 timeouts.handler" }
   - { name: authentication, description: "Bearer JWT 验签并注入 auth.injected_params" }
-  - { name: authorization, description: "读取 platform.security.access 的 permissions，deny by default" }
+  - { name: authorization, description: "读取 platform.security.access_audit 的 permissions，deny by default" }
   - { name: rate_limit, description: "读取 rate_limit 与 access 的 per-service 覆盖" }
   - { name: request_validation, description: "OpenAPI strict-server + request validator" }
 auth:
@@ -451,7 +451,7 @@ auth:
   security_scheme: Bearer
   injected_params: [ account_id, access_token ]
 authorization:
-  binding_source: platform.security.access
+  binding_source: platform.security.access_audit
   deny_by_default: true
 rate_limit:
   algorithm: sliding_window
@@ -483,7 +483,7 @@ limits:
 
 **删除/搬迁**
 
-- `platform.security.access.rate_limit_defaults` 删除；`_meta/platform.security.access.yaml` 对应字段与规则删除。
+- `platform.security.access_audit.rate_limit_defaults` 删除；`_meta/platform.security.access_audit.yaml` 对应字段与规则删除。
 - checker 的 `isAuthInjectedParam()` 删除，改读 `auth.injected_params`。
 
 ---
@@ -601,7 +601,7 @@ methods: map<object>, required, key_patterns ^(get|post|put|patch|delete)$
     body: boolean, required
     statuses: list<integer.32>, required, min_items 1
 access: object, required
-  binding_source: string, required, const platform.security.access
+  binding_source: string, required, const platform.security.access_audit
   deny_by_default: boolean, required, const true
 overview: object, required
   generated: string, required, const docs/contracts/generated/http-routes.md
@@ -634,7 +634,7 @@ methods:
   patch: { body: true, statuses: [ 200, 204 ] }
   delete: { body: false, statuses: [ 204 ] }
 access:
-  binding_source: platform.security.access
+  binding_source: platform.security.access_audit
   deny_by_default: true
 overview:
   generated: docs/contracts/generated/http-routes.md
@@ -647,7 +647,7 @@ overview:
 
 **路由总览生成规则**
 
-- 输入：`cap.protocols.http` 原始契约 + `platform.security.access` + `platform.http.{wire,headers,middleware,versioning}`。
+- 输入：`cap.protocols.http` 原始契约 + `platform.security.access_audit` + `platform.http.{wire,headers,middleware,versioning}`。
 - 排序：path 字典序，再 method 字典序；输出字节级稳定。
 - 列：`method | path | service | owner | auth | permissions | audit | rate_limit | success | errors | deprecated`。
 - `auth` = operation 是否声明 `Authorization`；`permissions/audit/rate_limit` 取 access binding；`rate_limit` 写 `requests/window_seconds`；`success` 写排序后的 2xx；`errors` 写非 2xx 的 `error` ID（排序）；`deprecated` = 文件或 operation `stability: deprecated`。
@@ -806,7 +806,7 @@ api:
   - `http-errors` → `platform.http.response` 的 `codes` + `wire_mappings`
   - `http-default-errors` 由 `http-response-statuses` 承接
 - `_meta/platform.errors.yaml`：`error-code-mapping` → `platform.http.errors`
-- `_meta/platform.security.access.yaml`：`access-rate-limit-policy` → `platform.http.middleware.rate_limit`
+- `_meta/platform.security.access_audit.yaml`：`access-rate-limit-policy` → `platform.http.middleware.rate_limit`
 - `gen_errors/main.go`：文件头与 `errors.md` 模板里的 `platform/protocol/http_conventions.yaml` → `platform/protocol/http/errors.yaml`
 - `httpserver/problem.go`、`httpserver/server.go`：注释里的旧路径改为 `platform.http.response` / `status_mapping_rules`
 - `docs/contracts/generated/errors.md`、`apps/api/internal/generated/errors_gen.go`、`apps/web/admin/src/generated/errors.ts`：由 `make gen-errors` 重新生成
@@ -842,7 +842,7 @@ api:
 - `check/http_openapi.go`
 - `check/http_conventions.go`（拆分后删除）
 - `spec.DefaultResponseName` 与 `defaultResponseNames`
-- `platform.security.access.rate_limit_defaults`（契约 + `_meta` + checker）
+- `platform.security.access_audit.rate_limit_defaults`（契约 + `_meta` + checker）
 - `isAuthInjectedParam()` 硬编码
 - `_meta/cap.protocols.http.yaml` 的 `http-default-errors` 规则（由 `http-response-statuses` 承接）
 - `body_types` 里的 `note` 键

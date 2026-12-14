@@ -103,7 +103,7 @@
 - [x] 契约元规范：`_meta/<type>.yaml` 覆盖全部契约类型 + `make contract-new` + `make contract-check`（结构 / ID / 约束 / 索引 / 引用 / 数据流 / 类型级规则）
 - [ ] `data/queries/*.yaml` → `queries/*.sql` → sqlc 代码
 - [ ] `data/enums/<module>.yaml` → Go 常量 + TS union + entity 整数映射
-- [ ] `platform/errors/*.yaml` + `platform/security/permissions.yaml` → 两端常量
+- [ ] `platform/errors/*.yaml` + `platform/security/rbac.yaml` → 两端常量
 - [x] `platform/configs.yaml` → `.env.example`（`make gen-env`）+ Go 默认值投影 `config_gen.go`（`make gen-config`）
 - [x] `_meta/_styles.yaml` → CSS variables / design-system.json / 样式指南 / 预览（`make gen-styles`）
 - [ ] `capabilities/{lifecycles,queues,crons}` + `features/flows/**` → 生命周期常量 / 状态常量 + 断言 + 测试骨架
@@ -469,7 +469,7 @@ src/
 | 层 | 载体 | 默认 |
 |---|---|---|
 
-| 后端指标 | `platform/observability/metrics.yaml` | 注册不导出 |
+| 后端指标 | `platform/observability/monitoring.yaml` | 注册不导出 |
 | 审计 | `stats` 模块（含审计） | 开启 |
 
 规则：事件名 `<domain>.<past_tense>`；属性 snake_case；`pii: true` 字段生成时剔除；未登记事件编译失败。

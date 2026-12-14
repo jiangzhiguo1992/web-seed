@@ -6,7 +6,7 @@ owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
-  - "auth_pwd 不写密码强度规则；规则在 platform/security/auth_policy"
+  - "auth_pwd 不写密码强度规则；密码策略由认证代码实现"
 
 model:
   name: authPwd

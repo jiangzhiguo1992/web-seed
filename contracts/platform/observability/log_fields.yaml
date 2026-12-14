@@ -26,9 +26,6 @@ fields:
     type: _types.basics.string
     pii: false
     required_for: [ http ]
-  - name: span_id
-    type: _types.basics.string
-    pii: false
   - name: method
     type: _types.basics.string
     pii: false

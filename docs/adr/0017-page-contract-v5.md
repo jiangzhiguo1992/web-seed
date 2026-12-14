@@ -96,7 +96,7 @@ actions:
   activate:
     summary: "激活账号"
     operation: feature.flows.account.operations.activate
-    permission: platform.security.permissions.permissions.account_write
+    permission: platform.security.rbac.permissions.account_write
     available_when: { transitions: [ cap.lifecycles.account.transitions.activate ] }
     steps:
       - id: call
@@ -198,7 +198,7 @@ actions:
   save:
     summary: "保存账号"
     operation: feature.flows.account.operations.create
-    permission: platform.security.permissions.permissions.account_write
+    permission: platform.security.rbac.permissions.account_write
     steps:
       - id: validate
         kind: frontend

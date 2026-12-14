@@ -1,11 +1,13 @@
-# 指标名、标签与导出配置。
+# 监控：指标名、标签、导出、SLO、错误预算与告警；目标与阈值在 platform.configs.backend.operations.slo.*。
 
-id: platform.observability.metrics
-summary: "指标名与标签"
+id: platform.observability.monitoring
+summary: "指标、SLO、错误预算与告警"
 schema_version: 1
 stability: draft
 do_not:
   - "指标名与标签只使用本文件登记的项；不得临时新增未登记指标"
+  - "SLO 只使用本文件 metrics 已登记的指标"
+  - "SLO 目标、窗口、延迟阈值与燃烧阈值只在 platform.configs 声明；本文件不重复写值"
 
 naming:
   pattern: "<subsystem>_<name>[_<unit>]"
@@ -38,3 +40,14 @@ exporter:
   default: none
   options: [ none, otlp ]
   config_source: platform.configs
+
+slis:
+  - { id: http_availability, metric: http_requests_total }
+  - { id: http_latency, metric: http_request_duration_seconds }
+
+error_budget:
+  policy: burn_rate
+
+alerts:
+  - { name: high_error_rate, severity: page, condition: "burn_rate > platform.configs.backend.operations.slo.error_budget.fast_burn", runbook: "docs/playbooks/incident-response.md" }
+  - { name: latency_degraded, severity: ticket, condition: "burn_rate > platform.configs.backend.operations.slo.error_budget.slow_burn", runbook: "docs/playbooks/incident-response.md" }

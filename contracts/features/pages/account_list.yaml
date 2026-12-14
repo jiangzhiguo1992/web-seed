@@ -5,7 +5,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "状态筛选的取值必须来自 cap.lifecycles.account.states.values，不要硬编码"
-  - "forbidden 态依赖 platform.security.permissions.permissions.account_read，不可省略"
+  - "forbidden 态依赖 platform.security.rbac.permissions.account_read，不可省略"
 
 info:
   name: account_list

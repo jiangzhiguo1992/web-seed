@@ -34,7 +34,7 @@
 | `feature.pages.yaml` | 页面契约：info（名称、标题、入参/出参、routes、topics、inits；client 归属在文件头 owner_client）、sources（具名来源 → actions/widgets）、五槽位 ui（header/footer/nav/aside/body）、widget props/triggers/container/children、actions.params/returns/steps（operations/actions/broadcasts/views/when/providers）；widget 递归节点定义在 `nodes.page_widget` |
 | `feature.routes.yaml` | 路由；顶层按 client 分组，route/page 引用 |
 | `feature.flows.yaml` | 用户功能流程：多条 pipelines 路径（可组合本流程/跨流程的 operation 与 pipeline）、operation 的 input/output/steps（每步 rules、when/goto）、分层规则；页面通过 actions.steps[kind=operations] 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
-| `platform.configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数（name/description/env/kind/default/values/min/max/pattern/persist/used_by）；`persist: public\|sensitive\|encrypted` 标注敏感与存储等级；`used_by` 单向引用消费契约；敏感参数与 `platform.runtime.secrets` 对齐；`config-cross` 校验跨参数关系 |
+| `platform.configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数（name/description/env/kind/default/values/min/max/pattern/persist/used_by）；`persist: public\|sensitive\|encrypted` 标注敏感与存储等级；`used_by` 单向引用消费契约 |
 | `platform.registry.yaml` | 终端与模块注册表：clients（status/modules）+ modules（status/optional/clients）；owner_module 唯一来源 |
 | `platform.inits.yaml` | 系统启动编排：backend service/cron/rule 方法列表、frontend client→flow/rule 方法 map；rule 为自由文本 |
 | `platform.architecture.placement.yaml` | 代码落点：应用目录与目录级反向白名单 |
@@ -43,24 +43,16 @@
 | `platform.http.response.yaml` | HTTP 状态映射、错误码、响应头与码表 |
 | `platform.http.middleware.yaml` | 中间件链与每个中间件的执行语义（认证、限流、预算、HTTPS/CORS/安全头/CSRF/XSS，软约束） |
 | `platform.errors.yaml` | 错误码文件（单 `errors` 列表 + `kind: wire\|internal`；全局约定 + 分域错误；code 映射在 `platform.http.response`） |
-| `platform.security.permissions.yaml` | 权限点 |
-| `platform.security.roles.yaml` | 角色与权限映射；最大继承深度取 `platform.configs.backend.security.roles.max_inheritance_depth` |
-| `platform.security.auth_policy.yaml` | JWT 格式、token 表哈希、MFA 与密码/验证码结构；TTL 与数值在 `platform.configs` |
-| `platform.security.access.yaml` | 入口访问策略；HTTP service 覆盖、限流档引用与审计开关 |
-| `platform.security.audit.yaml` | 审计事件、记录字段、存储与失败语义；保留天数在 `platform.configs` |
-| `platform.security.session.yaml` | 会话吊销触发；并发与超时数值在 `platform.configs` |
+| `platform.security.rbac.yaml` | 权限点与角色映射；最大继承深度取 `platform.configs.backend.security.roles.max_inheritance_depth` |
+| `platform.security.access_audit.yaml` | 入口访问策略：HTTP service 覆盖、限流档引用与审计事件/记录/存储/失败语义；保留天数在 `platform.configs` |
 | `platform.environments.yaml` | 环境清单、差异项与安全开关 |
 | `platform.quality.yaml` | 测试门槛、必测项、CI jobs 与 gates |
 | `platform.observability.log_fields.yaml` | 日志字段与 PII 规则 |
-| `platform.observability.tracing.yaml` | 追踪传播、采样与 span 词汇 |
-| `platform.observability.slo.yaml` | SLO、错误预算与告警 |
-| `platform.observability.metrics.yaml` | 指标名、标签与导出 |
+| `platform.observability.monitoring.yaml` | 指标名、标签、导出、SLO、错误预算与告警；目标/窗口/阈值取 `platform.configs.backend.operations.slo.*` |
 | `platform.architecture.go_arch.yaml` | Go 分层与模块依赖 |
-| `platform.runtime.backup.yaml` | 备份目标、RPO/RTO 与恢复演练 |
-| `platform.runtime.secrets.yaml` | 密钥清单、轮换与消费方 |
 | `platform.i18n.yaml` | 错误文案：`_base.yaml` 放 locale 策略与展示格式，业务域文件放 `strings` |
 
-**引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`_types.customs.<id>`、`_types.structures.<id>`、`_types.schemas.<id>`、`_types.basics.<name>`、`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.queues.<queue>`、`cap.queues.<queue>.consumers.<id>`、`cap.crons.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.operations.<id>`、`feature.routes.<client>.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<module>.<CODE>`（文件 stem 即模块）、`platform.security.permissions.permissions.<id>`、`platform.security.roles.roles.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`。
+**引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`_types.customs.<id>`、`_types.structures.<id>`、`_types.schemas.<id>`、`_types.basics.<name>`、`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.queues.<queue>`、`cap.queues.<queue>.consumers.<id>`、`cap.crons.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.operations.<id>`、`feature.routes.<client>.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<module>.<CODE>`（文件 stem 即模块）、`platform.security.rbac.permissions.<id>`、`platform.security.rbac.roles.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`。
 
 所有 ID 的构造与拆解只在 `scripts/cmd/internal/contractid` 维护一份；字段能放哪些 ID、允许哪些格式，优先由 `_meta/<type>.yaml` 的 `pattern` / `enum` / `item_fields` 声明；checker 只保留 pattern 无法表达的存在性、跨契约语义与有限枚举白名单，新增白名单必须同时有代码↔模板对账测试。
 

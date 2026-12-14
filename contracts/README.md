@@ -131,16 +131,16 @@ contracts/
 │   ├── protocol/http/{request,response,middleware}.yaml
 │   ├── registry.yaml         #   终端与模块注册表
 │   ├── configs.yaml          #   平台配置参数注册表（backend / frontend）
-│   ├── runtime/{environments.yaml,backup.yaml,secrets.yaml}
+│   ├── runtime/environments.yaml
 │   ├── errors/               #   _base.yaml + 按模块拆分；errors[] + kind: wire|internal
 │   ├── quality/quality.yaml  #   测试策略与门槛
 │   ├── architecture/{go_arch.yaml,web_deps.json,placement.yaml,components.yaml}
-│   ├── observability/{log_fields,metrics,tracing,slo}.yaml
+│   ├── observability/{log_fields,monitoring}.yaml
 │   ├── i18n/                 #   _base.yaml + 按模块拆分的文案文件
-│   └── security/{permissions,roles,auth_policy,access,audit,session}.yaml
+│   └── security/{rbac,access_audit}.yaml
 ```
 
-人读视图（`lineage.md` / `data.md` / `errors.md` / `permissions.md`）在 `docs/contracts/generated/`。
+人读视图（`lineage.md` / `data.md` / `errors.md` / `rbac.md`）在 `docs/contracts/generated/`。
 机器投影物（OpenAPI / 验收场景）由 `make gen-openapi` / `make gen-scenarios` 写入 `build/contracts/`，不入库；见 4.7。
 
 ### 2.1 组 README 索引
@@ -171,7 +171,7 @@ contracts/
 | data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.account_status`、`data.queries.account.queries.get_account`、`data.storage`、`data.tables.base` |
 | capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.queues.token_issued`、`cap.http_route`、`cap.protocols.http.account.paths.admin.v1.account.post` |
 | features | `feature.routes.admin.account_list`、`feature.pages.account_list` |
-| platform | `platform.errors.account.ACCOUNT_NOT_FOUND`、`platform.security.permissions.permissions.account_read`、`platform.security.roles.roles.admin`、`platform.observability.metrics.<metric>` |
+| platform | `platform.errors.account.ACCOUNT_NOT_FOUND`、`platform.security.rbac.permissions.account_read`、`platform.security.rbac.roles.admin`、`platform.observability.monitoring.<metric>` |
 
 规则：
 
@@ -187,8 +187,7 @@ contracts/
 | `data/tables/<file>.yaml` | `data.tables.<file>` | `data.tables.<file>.columns.<column>` / `data.tables.<file>.constraints.<name>` |
 | `data/queries/<scope>.yaml` | `data.queries.<scope>` | `data.queries.<scope>.queries.<id>`（id 显式） |
 | `data/enums/<module>.yaml` | `data.enums.<module>` | `data.enums.<module>.enums.<id>`（id 显式；跨文件全局唯一） |
-| `platform/security/permissions.yaml` | `platform.security.permissions` | `platform.security.permissions.permissions.<id>` |
-| `platform/security/roles.yaml` | `platform.security.roles` | `platform.security.roles.roles.<id>` |
+| `platform/security/rbac.yaml` | `platform.security.rbac` | `platform.security.rbac.permissions.<id>` / `platform.security.rbac.roles.<id>` |
 | `platform/errors/<module>.yaml` | `platform.errors.<module>` | `platform.errors.<module>.<CODE>`（code 全局唯一，模块参与身份） |
 
 `platform.errors` 的项 ID 是 `platform.errors.<module>.<CODE>`：文件 stem 即模块，code 归属由文件决定；文件 stem 必须与 `platform.registry.modules` 一一对应，`owner_module` 必须登记。业务码的分配真相源是 `platform/protocol/http/response.yaml` 的 `code_mapping_rules.<module>.codes`（已下线码进 `reserved`），`codes` 登记每个 wire 错误的 `code / status`，status 来自 `status_mapping_rules`。
@@ -440,7 +439,7 @@ table:
 | 文件 | 来源 | 状态 |
 |---|---|---|
 | `errors.md` | `platform/errors/*.yaml` | ✅ `make gen-errors` |
-| `permissions.md` | `platform/security/permissions.yaml` | ⬜ P2 |
+| `rbac.md` | `platform/security/rbac.yaml` | ⬜ P2 |
 | `data.md` | `data/tables/*.yaml` | ⬜ P2 |
 | `lineage.md` | `make gen-graph`（当前含 `platform.configs` 参数消费关系） | ✅ |
 

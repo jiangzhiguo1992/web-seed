@@ -126,7 +126,7 @@ export const pageMeta = {
         "account"
       ],
       "permissions": [
-        "platform.security.permissions.permissions.account_write"
+        "platform.security.rbac.permissions.account_write"
       ]
     },
     "feature.flows.account.operations.browse": {
@@ -135,13 +135,13 @@ export const pageMeta = {
         "page"
       ],
       "permissions": [
-        "platform.security.permissions.permissions.account_read"
+        "platform.security.rbac.permissions.account_read"
       ]
     },
     "feature.flows.account.operations.delete": {
       "http": "cap.protocols.http.account.paths.admin.v1.account/{id}.delete",
       "permissions": [
-        "platform.security.permissions.permissions.account_delete"
+        "platform.security.rbac.permissions.account_delete"
       ]
     }
   },

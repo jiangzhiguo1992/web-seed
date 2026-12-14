@@ -56,8 +56,8 @@ fields:
         fields:
           - { name: anonymous, type: _types.basics.boolean, required: true, description: "是否匿名" }
           - { name: account_id, type: _types.basics.integer.64, required: false, description: "验收注入的当前账号 ID；对应 X-Acceptance-Account-ID" }
-          - { name: role, type: _types.basics.string, required: false, pattern: '^platform\.security\.roles\.roles\.[a-z][a-z0-9_]*$', description: "角色" }
-          - { name: permissions, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^platform\.security\.permissions\.permissions\.[a-z][a-z0-9_]*$', description: "额外权限" }
+          - { name: role, type: _types.basics.string, required: false, pattern: '^platform\.security\.rbac\.roles\.[a-z][a-z0-9_]*$', description: "角色" }
+          - { name: permissions, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^platform\.security\.rbac\.permissions\.[a-z][a-z0-9_]*$', description: "额外权限" }
       - name: given
         type: _types.structures.object
         required: true

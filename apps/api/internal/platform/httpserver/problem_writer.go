@@ -18,6 +18,7 @@ type problemWriterKey struct{}
 type ProblemWriter struct {
 	Log       *slog.Logger
 	RequestID string
+	TraceID   string
 }
 
 // CodedError 让模块错误把 catalog code 沿 error 链传上来。
@@ -77,7 +78,7 @@ func (pw ProblemWriter) log(level slog.Level, msg string, args ...any) {
 	if pw.Log == nil {
 		return
 	}
-	args = append(args, "request_id", pw.RequestID)
+	args = append(args, "request_id", pw.RequestID, "trace_id", pw.TraceID)
 	pw.Log.Log(context.Background(), level, msg, args...)
 }
 
@@ -85,7 +86,7 @@ func (pw ProblemWriter) log(level slog.Level, msg string, args ...any) {
 func WithProblemWriter(log *slog.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ctx := context.WithValue(r.Context(), problemWriterKey{}, ProblemWriter{Log: log, RequestID: middleware.GetReqID(r.Context())})
+			ctx := context.WithValue(r.Context(), problemWriterKey{}, ProblemWriter{Log: log, RequestID: middleware.GetReqID(r.Context()), TraceID: TraceIDFrom(r.Context())})
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}

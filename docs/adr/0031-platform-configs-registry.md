@@ -1,3 +1,5 @@
+> **部分内容已被 [ADR 0032](0032-platform-contract-consolidation.md) 取代**：`platform.runtime.secrets`、`auth_policy`、`session`、`tracing` 等契约已删除；`config-cross`、`secrets-refs` 及无消费方的 auth/session/tracing/backup 参数已移除。本文保留当时的配置收敛决策。
+
 # 0031 平台配置参数收敛到 platform.configs
 
 - 状态：Accepted（2026-12-14 已实施）
@@ -34,9 +36,9 @@
 - `env.json` 全部 17 项 → `backend.runtime.*`。
 - `platform.security.auth_policy`：access/refresh TTL、密码最小长度/最大失败次数/锁定、验证码长度/TTL/最大尝试次数、MFA 恢复码 → `backend.security.auth/password/verification/mfa.*`；结构字段保留在 auth_policy。
 - `platform.security.session`：并发、空闲超时、绝对超时 → `backend.security.session.*`；吊销触发布尔策略保留在 session。
-- `platform.security.audit`：保留天数 → `backend.security.audit.retention_days`。
+- `platform.security.access_audit`：保留天数 → `backend.security.audit.retention_days`。
 - `platform.observability.tracing`：采样比与 parent_based → `backend.observability.tracing.*`；exporter 与 `OTEL_EXPORTER` 合并。
-- `platform.security.access`：per-service 限流数值 → `backend.security.rate_limit.<profile>.{requests,window_seconds}`，binding 只写档引用 `platform.configs.backend.security.rate_limit.<profile>`（`access-rate-limit-profile` 校验档存在且字段为 integer）。
+- `platform.security.access_audit`：per-service 限流数值 → `backend.security.rate_limit.<profile>.{requests,window_seconds}`，binding 只写档引用 `platform.configs.backend.security.rate_limit.<profile>`（`access-rate-limit-profile` 校验档存在且字段为 integer）。
 - `platform.security.auth_policy` 的 do_not 中前端 token 存储位置 → `frontend.security.token.{access_storage,refresh_storage}`。
 
 - 运维与质量数值：`backup` 的 `schedule/retention_days/rpo_minutes/rto_minutes` → `backend.operations.backup.<engine>.*`；`slo` 的 `slis[].{objective,window,threshold}` 与 `error_budget.{fast_burn,slow_burn}` → `backend.operations.slo.<sli>.*` / `backend.operations.slo.error_budget.*`，alert condition 改写为引用参数路径；`quality` 的覆盖率阈值 → `backend.operations.quality.coverage_{api,web}_line`，`coverage_check` 改读 `platform.configs`；`roles.constraints.max_inheritance_depth` → `backend.security.roles.max_inheritance_depth`，`role-inheritance` 从 configs 读取。

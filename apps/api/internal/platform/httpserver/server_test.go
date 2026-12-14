@@ -79,6 +79,27 @@ func TestServerRequestIDIgnoresClientHeader(t *testing.T) {
 	}
 }
 
+func TestServerTraceIDIgnoresClientTraceparent(t *testing.T) {
+	var got string
+	h := serverTraceID(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = TraceIDFrom(r.Context())
+	}))
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("traceparent", "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
+	h.ServeHTTP(rec, req)
+
+	if len(got) != 32 {
+		t.Fatalf("trace id = %q, want 32 lowercase hex chars", got)
+	}
+	if got == "4bf92f3577b34da6a3ce929d0e0e4736" {
+		t.Fatalf("trace id must not reuse client traceparent: %q", got)
+	}
+	if rec.Header().Get("traceparent") != "" {
+		t.Fatalf("response must not echo traceparent: %q", rec.Header().Get("traceparent"))
+	}
+}
+
 func TestNewRouter_MethodNotAllowed(t *testing.T) {
 	r := NewRouter(quietLog())
 	rec := httptest.NewRecorder()

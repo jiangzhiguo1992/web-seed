@@ -122,7 +122,7 @@ export const pageMeta = {
     "feature.flows.attachment.operations.delete": {
       "http": "cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete",
       "permissions": [
-        "platform.security.permissions.permissions.attachment_delete"
+        "platform.security.rbac.permissions.attachment_delete"
       ]
     },
     "feature.flows.attachment.operations.list": {
@@ -131,7 +131,7 @@ export const pageMeta = {
         "page"
       ],
       "permissions": [
-        "platform.security.permissions.permissions.attachment_read"
+        "platform.security.rbac.permissions.attachment_read"
       ]
     }
   },

@@ -1,12 +1,14 @@
-# 权限点唯一来源。
+# 权限点与角色映射；继承深度上限在 platform.configs.backend.security.roles.max_inheritance_depth 声明。
 
-id: platform.security.permissions
-summary: "权限点"
+id: platform.security.rbac
+summary: "权限点与角色映射"
 schema_version: 1
 stability: draft
 do_not:
   - "权限点只增不改；删除必须走弃用流程"
   - "资源级权限不要只靠权限点，必须在 features/flows 声明"
+  - "角色只增不改；删除必须走弃用流程"
+  - "最大继承深度只在 platform.configs.backend.security.roles.max_inheritance_depth 声明；本文件不重复写值"
 
 naming:
   pattern: "<resource>_<action>"
@@ -42,5 +44,40 @@ boundaries:
     example: "见 feature.flows.account.rules.self_only"
 
   wildcard:
-    allowed_for: [ platform.security.roles.roles.admin ]
+    allowed_for: [ platform.security.rbac.roles.admin ]
     note: "仅 admin 角色可使用 *"
+
+roles:
+  - id: admin
+    name: 管理员
+    description: "全部权限"
+    inherits: [ ]
+    permissions: [ "*" ]
+
+  - id: operator
+    name: 运营
+    description: "可管理账号，不可删除"
+    inherits: [ platform.security.rbac.roles.viewer ]
+    permissions:
+      - platform.security.rbac.permissions.account_read
+      - platform.security.rbac.permissions.account_write
+
+  - id: viewer
+    name: 只读
+    description: "仅查看"
+    inherits: [ ]
+    permissions:
+      - platform.security.rbac.permissions.account_read
+
+  - id: auditor
+    name: 审计员
+    description: "只读 + 审计日志"
+    inherits: [ platform.security.rbac.roles.viewer ]
+    permissions:
+      - platform.security.rbac.permissions.audit_read
+
+constraints:
+  cycle_forbidden: true
+  unknown_permission_forbidden: true
+
+default_role: platform.security.rbac.roles.viewer
