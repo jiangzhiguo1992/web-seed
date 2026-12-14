@@ -13,134 +13,122 @@ errors:
     kind: wire
     i18n: platform.i18n.common.dictionary.not_found
     used_by:
-      - { id: cap.protocols.http.dictionary, count: 6 }
       - { id: cap.services.dictionary, count: 6 }
       - { id: feature.flows.dictionary, count: 6 }
       - { id: feature.pages.dictionary_code_detail, count: 1 }
       - { id: feature.pages.dictionary_detail, count: 5 }
-      - { id: platform.http.errors, count: 1 }
+      - { id: platform.http.response, count: 1 }
 
   - id: DICTIONARY_CODE_TAKEN
     kind: wire
     i18n: platform.i18n.common.dictionary.code_taken
     used_by:
-      - { id: cap.protocols.http.dictionary, count: 2 }
       - { id: cap.services.dictionary, count: 3 }
       - { id: data.queries.dictionary, count: 2 }
       - { id: feature.flows.dictionary, count: 2 }
       - { id: feature.pages.dictionary_create, count: 1 }
       - { id: feature.pages.dictionary_import, count: 1 }
-      - { id: platform.http.errors, count: 1 }
+      - { id: platform.http.response, count: 1 }
 
   - id: DICTIONARY_INVALID
     kind: wire
     i18n: platform.i18n.common.dictionary.invalid
     used_by:
-      - { id: cap.protocols.http.dictionary, count: 3 }
       - { id: cap.services.dictionary, count: 6 }
       - { id: data.queries.dictionary, count: 3 }
       - { id: feature.flows.dictionary, count: 8 }
       - { id: feature.pages.dictionary_create, count: 1 }
       - { id: feature.pages.dictionary_detail, count: 1 }
       - { id: feature.pages.dictionary_import, count: 1 }
-      - { id: platform.http.errors, count: 1 }
+      - { id: platform.http.response, count: 1 }
 
   - id: DICTIONARY_PARENT_INVALID
     kind: wire
     i18n: platform.i18n.common.dictionary.parent_invalid
     used_by:
-      - { id: cap.protocols.http.dictionary, count: 3 }
       - { id: cap.services.dictionary, count: 6 }
       - { id: data.queries.dictionary, count: 3 }
       - { id: feature.flows.dictionary, count: 3 }
       - { id: feature.pages.dictionary_create, count: 1 }
       - { id: feature.pages.dictionary_detail, count: 1 }
       - { id: feature.pages.dictionary_import, count: 1 }
-      - { id: platform.http.errors, count: 1 }
+      - { id: platform.http.response, count: 1 }
 
   - id: DICTIONARY_ILLEGAL_TRANSITION
     kind: wire
     i18n: platform.i18n.common.dictionary.illegal_transition
     used_by:
-      - { id: cap.protocols.http.dictionary, count: 1 }
       - { id: cap.services.dictionary, count: 2 }
       - { id: data.queries.dictionary, count: 1 }
       - { id: feature.flows.dictionary, count: 1 }
       - { id: feature.pages.dictionary_detail, count: 1 }
-      - { id: platform.http.errors, count: 1 }
+      - { id: platform.http.response, count: 1 }
 
   - id: DICTIONARY_HAS_CHILDREN
     kind: wire
     i18n: platform.i18n.common.dictionary.has_children
     used_by:
-      - { id: cap.protocols.http.dictionary, count: 1 }
       - { id: cap.services.dictionary, count: 2 }
       - { id: data.queries.dictionary, count: 1 }
       - { id: feature.flows.dictionary, count: 1 }
       - { id: feature.pages.dictionary_detail, count: 1 }
-      - { id: platform.http.errors, count: 1 }
+      - { id: platform.http.response, count: 1 }
 
   - id: ATTACHMENT_NOT_FOUND
     kind: wire
     i18n: platform.i18n.common.attachment.not_found
     used_by:
-      - { id: cap.protocols.http.attachment, count: 5 }
       - { id: cap.services.attachment, count: 5 }
       - { id: feature.flows.attachment, count: 6 }
       - { id: feature.pages.attachment_detail, count: 5 }
       - { id: feature.pages.attachment_list, count: 1 }
-      - { id: platform.http.errors, count: 1 }
+      - { id: platform.http.response, count: 1 }
 
   - id: ATTACHMENT_OBJECT_KEY_TAKEN
     kind: wire
     i18n: platform.i18n.common.attachment.object_key_taken
     used_by:
-      - { id: cap.protocols.http.attachment, count: 1 }
       - { id: cap.services.attachment, count: 2 }
       - { id: data.queries.attachment, count: 1 }
       - { id: feature.flows.attachment, count: 2 }
       - { id: feature.pages.attachment_upload, count: 1 }
-      - { id: platform.http.errors, count: 1 }
+      - { id: platform.http.response, count: 1 }
 
   - id: ATTACHMENT_OWNER_INVALID
     kind: wire
     i18n: platform.i18n.common.attachment.owner_invalid
     used_by:
-      - { id: cap.protocols.http.attachment, count: 1 }
       - { id: cap.services.attachment, count: 2 }
       - { id: data.queries.attachment, count: 1 }
       - { id: feature.flows.attachment, count: 1 }
       - { id: feature.pages.attachment_upload, count: 1 }
-      - { id: platform.http.errors, count: 1 }
+      - { id: platform.http.response, count: 1 }
 
   - id: ATTACHMENT_INVALID
     kind: wire
     i18n: platform.i18n.common.attachment.invalid
     used_by:
-      - { id: cap.protocols.http.attachment, count: 2 }
       - { id: cap.services.attachment, count: 3 }
       - { id: data.queries.attachment, count: 1 }
       - { id: feature.flows.attachment, count: 4 }
       - { id: feature.pages.attachment_detail, count: 1 }
       - { id: feature.pages.attachment_upload, count: 1 }
-      - { id: platform.http.errors, count: 1 }
+      - { id: platform.http.response, count: 1 }
 
   - id: ATTACHMENT_ILLEGAL_TRANSITION
     kind: wire
     i18n: platform.i18n.common.attachment.illegal_transition
     used_by:
-      - { id: cap.protocols.http.attachment, count: 4 }
       - { id: cap.services.attachment, count: 7 }
       - { id: data.queries.attachment, count: 2 }
       - { id: feature.flows.attachment, count: 4 }
       - { id: feature.pages.attachment_detail, count: 4 }
       - { id: feature.pages.attachment_list, count: 1 }
-      - { id: platform.http.errors, count: 1 }
+      - { id: platform.http.response, count: 1 }
 
   - id: UNIT_NOT_FOUND
     kind: wire
     i18n: platform.i18n.common.unit.not_found
     used_by:
-      - { id: cap.protocols.http.unit, count: 1 }
       - { id: cap.services.unit, count: 1 }
-      - { id: platform.http.errors, count: 1 }
+      - { id: platform.http.response, count: 1 }

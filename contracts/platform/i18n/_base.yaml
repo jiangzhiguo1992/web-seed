@@ -10,7 +10,7 @@ do_not:
   - "调用方只能选择 formats 注册的格式名；不得在代码里写日期/数字 pattern"
   - "params[].kind 与 formats[].kind 使用同一枚举"
   - "strings 只放所有模块共享的通用文案；模块文案归对应模块文件"
-  - "strings 只能被 platform.errors 契约引用；其他契约不得直接引用错误文案"
+  - "strings 只能被 platform.errors 与 cap.protocols.http.response.msg 引用；其他契约不得直接引用错误文案"
   - "strings[].used_by 由 gen-i18n-usage 写入；禁止手改"
 
 default_locale: zh-CN
@@ -112,6 +112,43 @@ strings:
       - { locale: en, text: "Invalid request parameters" }
     used_by:
       - { id: platform.errors.base, count: 1 }
+
+  - id: ok
+    texts:
+      - { locale: zh-CN, text: "成功" }
+      - { locale: en, text: "OK" }
+    used_by:
+      - { id: cap.protocols.http.account, count: 5 }
+      - { id: cap.protocols.http.attachment, count: 5 }
+      - { id: cap.protocols.http.auth, count: 7 }
+      - { id: cap.protocols.http.dictionary, count: 8 }
+      - { id: cap.protocols.http.unit, count: 3 }
+
+  - id: created
+    texts:
+      - { locale: zh-CN, text: "已创建" }
+      - { locale: en, text: "Created" }
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
+
+  - id: accepted
+    texts:
+      - { locale: zh-CN, text: "请求已受理" }
+      - { locale: en, text: "Accepted" }
+    used_by:
+      - { id: cap.protocols.http.auth, count: 1 }
+
+  - id: no_content
+    texts:
+      - { locale: zh-CN, text: "无内容" }
+      - { locale: en, text: "No Content" }
+    used_by:
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.dictionary, count: 1 }
 
   - id: conflict
     texts:
