@@ -34,21 +34,6 @@ fields:
     required: true
     unique: true
     description: "实例级负向约束"
-  - name: max_concurrent
-    type: _types.basics.integer.32
-    required: true
-    min: 1
-    description: "同一账号最大并发会话"
-  - name: idle_timeout
-    type: _types.basics.string
-    required: true
-    pattern: ^[1-9][0-9]*(s|m|h|d)$
-    description: "空闲超时"
-  - name: absolute_timeout
-    type: _types.basics.string
-    required: true
-    pattern: ^[1-9][0-9]*(s|m|h|d)$
-    description: "绝对超时"
   - name: device_binding
     type: _types.basics.boolean
     required: true
@@ -61,6 +46,3 @@ fields:
     type: _types.basics.boolean
     required: true
     description: "角色变更后是否吊销会话"
-
-rules:
-  - { id: session-policy, text: "idle_timeout 必须小于 absolute_timeout；max_concurrent 必须大于 0", implemented_by: [ session-policy ] }

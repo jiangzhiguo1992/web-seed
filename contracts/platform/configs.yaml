@@ -1,0 +1,145 @@
+# 平台配置参数注册表：只登记参数定义、默认值与敏感性，不登记敏感值。
+# 参数引用写法：platform.configs.<backend|frontend>.<组名>.<name>。
+
+id: platform.configs
+summary: "平台配置参数注册表（backend / frontend）"
+schema_version: 1
+stability: draft
+do_not:
+  - "参数值只在本文件声明；其他契约引用参数名，不重复写值"
+  - "used_by 只做单向引用；不存在的契约文件 ID 不得登记"
+  - "敏感参数不得提交明文；storage 不得为 committed"
+  - "参数名必须与组名拼接为全路径后唯一；env 只能属于一个参数"
+  - "backend 与 frontend 互不复制参数；前端参数只登记前端契约消费的项"
+
+backend:
+  runtime:
+    - { name: app_env, env: APP_ENV, kind: string, default: dev, values: [ dev, test, staging, prod ], description: "运行环境；必须与 platform.environments 的环境名一致", used_by: [ platform.environments ], sensitive: false, persist: committed, status: active }
+    - { name: http_addr, env: HTTP_ADDR, kind: string, default: ":8080", pattern: '^(:[0-9]{2,5}|[0-9.]+:[0-9]{2,5})$', description: "HTTP 监听地址", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: active }
+    - { name: log_level, env: LOG_LEVEL, kind: string, default: info, values: [ debug, info, warn, error ], description: "日志级别；取值与 platform.observability.log_fields 的 level 枚举一致", used_by: [ platform.observability.log_fields ], sensitive: false, persist: committed, status: active }
+    - { name: database_url, env: DATABASE_URL, kind: string, description: "数据库连接串；生产由平台注入", used_by: [ data.storage ], sensitive: true, persist: gitignored, status: active }
+    - { name: database_max_conns, env: DATABASE_MAX_CONNS, kind: integer, default: 20, min: 1, max: 200, description: "数据库连接池上限", used_by: [ data.storage ], sensitive: false, persist: committed, status: active }
+    - { name: jwt_secret, env: JWT_SECRET, kind: string, description: "HS256 签名密钥；生产由密钥管理注入", used_by: [ platform.security.auth_policy ], sensitive: true, persist: encrypted, status: planned }
+    - { name: auth_verification_secret, env: AUTH_VERIFICATION_SECRET, kind: string, description: "验证码 HMAC 密钥；生产由密钥管理注入", used_by: [ platform.security.auth_policy ], sensitive: true, persist: encrypted, status: planned }
+    - { name: http_cors_origins, env: HTTP_CORS_ORIGINS, kind: string, description: "逗号分隔的允许来源；默认取 platform.environments", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: planned }
+    - { name: otel_exporter, env: OTEL_EXPORTER, kind: string, default: none, values: [ none, otlp ], description: "追踪导出器；默认不外发", used_by: [ platform.observability.tracing ], sensitive: false, persist: committed, status: planned }
+    - { name: account_notify_endpoint, env: ACCOUNT_NOTIFY_ENDPOINT, kind: string, default: "", description: "账号注销通知 webhook URL；为空时投递返回未配置错误", used_by: [ cap.services.account ], sensitive: false, persist: committed, status: active }
+    - { name: account_notify_timeout, env: ACCOUNT_NOTIFY_TIMEOUT, kind: duration, default: 10s, description: "账号注销通知 HTTP 超时", used_by: [ cap.services.account ], sensitive: false, persist: committed, status: active }
+    - { name: otel_exporter_otlp_endpoint, env: OTEL_EXPORTER_OTLP_ENDPOINT, kind: string, description: "OTLP 导出端点；tracing 启用后读取", used_by: [ platform.observability.tracing ], sensitive: false, persist: committed, status: planned }
+    - { name: redis_url, env: REDIS_URL, kind: string, description: "Redis 连接串；缓存启用后读取", used_by: [ data.storage ], sensitive: false, persist: committed, status: planned }
+    - { name: object_storage_endpoint, env: OBJECT_STORAGE_ENDPOINT, kind: string, description: "对象存储端点；附件对象存储启用后读取", used_by: [ cap.services.attachment ], sensitive: false, persist: committed, status: planned }
+    - { name: object_storage_bucket, env: OBJECT_STORAGE_BUCKET, kind: string, description: "对象存储 bucket；附件对象存储启用后读取", used_by: [ cap.services.attachment ], sensitive: false, persist: committed, status: planned }
+    - { name: object_storage_access_key, env: OBJECT_STORAGE_ACCESS_KEY, kind: string, description: "对象存储 access key；附件对象存储启用后读取", used_by: [ cap.services.attachment ], sensitive: true, persist: encrypted, status: planned }
+    - { name: object_storage_secret_key, env: OBJECT_STORAGE_SECRET_KEY, kind: string, description: "对象存储 secret key；附件对象存储启用后读取", used_by: [ cap.services.attachment ], sensitive: true, persist: encrypted, status: planned }
+
+  protocols.http.server:
+    - { name: read_header_timeout, kind: duration, default: 5s, description: "读取请求头超时", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: active }
+    - { name: read_timeout, kind: duration, default: 15s, description: "读取请求超时", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: active }
+    - { name: write_timeout, kind: duration, default: 30s, description: "写响应超时", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: active }
+    - { name: idle_timeout, kind: duration, default: 60s, description: "空闲连接超时", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: active }
+    - { name: handler_timeout, kind: duration, default: 10s, description: "单请求处理预算；外部调用不得超过该预算", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: planned }
+    - { name: external_call_timeout, kind: duration, default: 3s, description: "外部调用超时；不得超过 handler_timeout", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: planned }
+
+  protocols.http.limits:
+    - { name: body_bytes, kind: bytes, default: 1048576, description: "请求体上限；超限返回 413 COMMON_PAYLOAD_TOO_LARGE", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: planned }
+    - { name: upload_bytes, kind: bytes, default: 10485760, description: "上传请求体上限", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: planned }
+    - { name: header_bytes, kind: bytes, default: 16384, description: "请求头上限；超限由服务器直接拒绝", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: active }
+
+  protocols.http.cors:
+    - { name: max_age_seconds, kind: integer, default: 600, min: 0, description: "预检缓存秒数", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: planned }
+    - { name: allow_credentials, kind: boolean, default: false, description: "是否允许携带凭据；认证只用 Bearer，固定 false", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: planned }
+    - { name: allowed_methods, kind: list, default: [ GET, POST, PUT, PATCH, DELETE, OPTIONS ], description: "允许的跨域方法", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: planned }
+    - { name: allowed_headers, kind: list, default: [ Authorization, Content-Type, Accept ], description: "允许的跨域请求头", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: planned }
+    - { name: exposed_headers, kind: list, default: [ Deprecation, Sunset, Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset ], description: "暴露给浏览器的响应头", used_by: [ platform.http.middleware, platform.http.response ], sensitive: false, persist: committed, status: planned }
+
+  protocols.http.tls:
+    - { name: min_version, kind: string, default: "1.2", values: [ "1.2", "1.3" ], description: "边缘终止最低 TLS 版本", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: planned }
+
+  protocols.http.security_headers:
+    - { name: hsts_max_age_seconds, kind: integer, default: 31536000, min: 0, description: "Strict-Transport-Security max-age；staging/prod 生效", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: planned }
+    - { name: hsts_include_subdomains, kind: boolean, default: true, description: "Strict-Transport-Security includeSubDomains；staging/prod 生效", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: planned }
+
+  protocols.http.deprecation:
+    - { name: min_window_days, kind: integer, default: 90, min: 1, description: "端点弃用窗口下限；窗口内不得移除", used_by: [ platform.http.middleware ], sensitive: false, persist: committed, status: planned }
+
+  security.auth:
+    - { name: access_ttl, kind: duration, default: 15m, description: "access JWT 有效期；必须小于 refresh_ttl", used_by: [ platform.security.auth_policy ], sensitive: false, persist: committed, status: planned }
+    - { name: refresh_ttl, kind: duration, default: 30d, description: "refresh JWT 有效期；必须大于 access_ttl", used_by: [ platform.security.auth_policy ], sensitive: false, persist: committed, status: planned }
+
+  security.password:
+    - { name: min_length, kind: integer, default: 12, min: 1, description: "密码最小长度", used_by: [ platform.security.auth_policy ], sensitive: false, persist: committed, status: planned }
+    - { name: max_attempts, kind: integer, default: 5, min: 1, description: "密码认证最大失败次数", used_by: [ platform.security.auth_policy ], sensitive: false, persist: committed, status: planned }
+    - { name: lockout, kind: duration, default: 15m, description: "失败次数超限后的锁定时长", used_by: [ platform.security.auth_policy ], sensitive: false, persist: committed, status: planned }
+
+  security.verification:
+    - { name: code_length, kind: integer, default: 6, min: 1, description: "验证码长度", used_by: [ platform.security.auth_policy ], sensitive: false, persist: committed, status: planned }
+    - { name: ttl, kind: duration, default: 10m, description: "验证码有效期", used_by: [ platform.security.auth_policy ], sensitive: false, persist: committed, status: planned }
+    - { name: max_attempts, kind: integer, default: 5, min: 1, description: "验证码最大尝试次数", used_by: [ platform.security.auth_policy ], sensitive: false, persist: committed, status: planned }
+
+  security.mfa:
+    - { name: recovery_codes, kind: integer, default: 10, min: 1, description: "MFA 恢复码数量", used_by: [ platform.security.auth_policy ], sensitive: false, persist: committed, status: planned }
+
+  security.session:
+    - { name: max_concurrent, kind: integer, default: 5, min: 1, description: "同一账号最大并发会话", used_by: [ platform.security.session ], sensitive: false, persist: committed, status: planned }
+    - { name: idle_timeout, kind: duration, default: 30m, description: "会话空闲超时；必须小于 absolute_timeout", used_by: [ platform.security.session ], sensitive: false, persist: committed, status: planned }
+    - { name: absolute_timeout, kind: duration, default: 30d, description: "会话绝对超时；必须大于 idle_timeout", used_by: [ platform.security.session ], sensitive: false, persist: committed, status: planned }
+
+  security.audit:
+    - { name: retention_days, kind: integer, default: 365, min: 1, description: "审计记录保留天数", used_by: [ platform.security.audit ], sensitive: false, persist: committed, status: planned }
+
+  security.rate_limit.list:
+    - { name: requests, kind: integer, default: 60, min: 1, description: "窗口内请求数；列表类接口共用的限流档", used_by: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
+    - { name: window_seconds, kind: integer, default: 60, min: 1, description: "窗口秒数", used_by: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
+
+  security.rate_limit.login:
+    - { name: requests, kind: integer, default: 10, min: 1, description: "登录接口限流请求数", used_by: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
+    - { name: window_seconds, kind: integer, default: 60, min: 1, description: "登录限流窗口秒数", used_by: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
+
+  security.rate_limit.verification_send:
+    - { name: requests, kind: integer, default: 5, min: 1, description: "验证码发送限流请求数", used_by: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
+    - { name: window_seconds, kind: integer, default: 60, min: 1, description: "验证码发送限流窗口秒数", used_by: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
+
+  security.rate_limit.verification_verify:
+    - { name: requests, kind: integer, default: 10, min: 1, description: "验证码校验限流请求数", used_by: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
+    - { name: window_seconds, kind: integer, default: 60, min: 1, description: "验证码校验限流窗口秒数", used_by: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
+
+  security.rate_limit.token_refresh:
+    - { name: requests, kind: integer, default: 30, min: 1, description: "令牌刷新限流请求数", used_by: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
+    - { name: window_seconds, kind: integer, default: 60, min: 1, description: "令牌刷新限流窗口秒数", used_by: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
+
+  security.rate_limit.token_verify:
+    - { name: requests, kind: integer, default: 120, min: 1, description: "令牌校验限流请求数", used_by: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
+    - { name: window_seconds, kind: integer, default: 60, min: 1, description: "令牌校验限流窗口秒数", used_by: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
+
+  observability.tracing:
+    - { name: default_sampling_ratio, kind: number, default: 0.1, min: 0, max: 1, description: "默认采样比", used_by: [ platform.observability.tracing ], sensitive: false, persist: committed, status: planned }
+    - { name: error_sampling_ratio, kind: number, default: 1.0, min: 0, max: 1, description: "错误请求采样比", used_by: [ platform.observability.tracing ], sensitive: false, persist: committed, status: planned }
+    - { name: parent_based, kind: boolean, default: true, description: "是否沿用上游采样决策", used_by: [ platform.observability.tracing ], sensitive: false, persist: committed, status: planned }
+
+  operations.backup.postgres:
+    - { name: schedule, kind: string, default: "0 2 * * *", description: "PostgreSQL 备份 cron 表达式", used_by: [ platform.runtime.backup ], sensitive: false, persist: committed, status: planned }
+    - { name: retention_days, kind: integer, default: 30, min: 1, description: "PostgreSQL 备份保留天数", used_by: [ platform.runtime.backup ], sensitive: false, persist: committed, status: planned }
+    - { name: rpo_minutes, kind: integer, default: 60, min: 1, description: "恢复点目标（分钟）；必须小于 rto_minutes", used_by: [ platform.runtime.backup ], sensitive: false, persist: committed, status: planned }
+    - { name: rto_minutes, kind: integer, default: 240, min: 1, description: "恢复时间目标（分钟）；必须大于 rpo_minutes", used_by: [ platform.runtime.backup ], sensitive: false, persist: committed, status: planned }
+
+  operations.slo.http_availability:
+    - { name: objective, kind: number, default: 99.9, min: 0, max: 100, description: "HTTP 可用性目标百分比", used_by: [ platform.observability.slo ], sensitive: false, persist: committed, status: planned }
+    - { name: window, kind: duration, default: 30d, description: "HTTP 可用性统计窗口", used_by: [ platform.observability.slo ], sensitive: false, persist: committed, status: planned }
+
+  operations.slo.http_latency:
+    - { name: objective, kind: number, default: 99.0, min: 0, max: 100, description: "HTTP 延迟目标百分比", used_by: [ platform.observability.slo ], sensitive: false, persist: committed, status: planned }
+    - { name: window, kind: duration, default: 30d, description: "HTTP 延迟统计窗口", used_by: [ platform.observability.slo ], sensitive: false, persist: committed, status: planned }
+    - { name: threshold, kind: duration, default: 500ms, description: "HTTP 延迟阈值", used_by: [ platform.observability.slo ], sensitive: false, persist: committed, status: planned }
+
+  operations.slo.error_budget:
+    - { name: fast_burn, kind: number, default: 14.4, min: 1, description: "快速燃烧阈值；必须大于 slow_burn", used_by: [ platform.observability.slo ], sensitive: false, persist: committed, status: planned }
+    - { name: slow_burn, kind: number, default: 6, min: 1, description: "慢速燃烧阈值；必须小于 fast_burn", used_by: [ platform.observability.slo ], sensitive: false, persist: committed, status: planned }
+
+  operations.quality:
+    - { name: coverage_api_line, kind: integer, default: 70, min: 0, max: 100, description: "API 行覆盖率门槛百分比；make coverage-api 读取", used_by: [ platform.quality ], sensitive: false, persist: committed, status: active }
+    - { name: coverage_web_line, kind: integer, default: 60, min: 0, max: 100, description: "Web 行覆盖率门槛百分比", used_by: [ platform.quality ], sensitive: false, persist: committed, status: active }
+
+frontend:
+  security.token:
+    - { name: access_storage, kind: string, default: memory, values: [ memory ], description: "access JWT 只存内存，不落 localStorage 或 URL", used_by: [ platform.security.auth_policy ], sensitive: false, persist: committed, status: planned }
+    - { name: refresh_storage, kind: string, default: local_storage, values: [ local_storage, keychain ], description: "refresh JWT 由 auth 层存储：浏览器 localStorage / 移动端 Keychain", used_by: [ platform.security.auth_policy ], sensitive: false, persist: committed, status: planned }

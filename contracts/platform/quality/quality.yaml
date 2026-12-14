@@ -5,11 +5,12 @@ summary: "测试策略与门槛"
 schema_version: 1
 stability: draft
 do_not:
-  - "测试门槛只在本文件声明；CI job 集合必须与 ci.jobs 对齐，本地测试门槛在 gates"
+  - "覆盖率数值门槛只在 platform.configs.backend.operations.quality.* 声明；本文件只保留统计包与排除模式"
+  - "CI job 集合必须与 ci.jobs 对齐，本地测试门槛在 gates"
 
 coverage:
-  api: { line: 70, packages: [ internal/modules, internal/platform ] }
-  web: { line: 60, packages: [ src/features, src/shared/lib ] }
+  api: { packages: [ internal/modules, internal/platform ] }
+  web: { packages: [ src/features, src/shared/lib ] }
   exclude:
     - "**/generated/**"
     - "**/*.gen.go"

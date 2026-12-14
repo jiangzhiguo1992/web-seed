@@ -175,6 +175,13 @@ func main() {
 		}
 		writeScaffold(abs, *typ, *name, filepath.Join(abs, schema.Targets.Dir, schema.Targets.Glob), b, "next: replace TODO; reference cap.crons and feature.flows operations; run make gen-graph and make contract-check")
 
+	case "platform.configs":
+		b, err := contractspec.RenderConfigs(schema, *summary)
+		if err != nil {
+			fail(err)
+		}
+		writeScaffold(abs, *typ, *name, filepath.Join(abs, schema.Targets.Dir, schema.Targets.Glob), b, "next: replace TODO; add params under backend/frontend groups; run make contract-check")
+
 	case "cap.protocols.http":
 		if *service == "" {
 			fail(fmt.Errorf("-service is required for cap.protocols.http"))

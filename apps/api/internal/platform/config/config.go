@@ -1,9 +1,9 @@
 // Package config 负责进程配置的加载与校验。
 //
 // 设计决策：
-//   - 12-factor：只从环境变量读取，不从文件读
+//   - 12-factor：只从环境变量读取，不从文件读；默认值与边界来自 platform.configs 的生成投影
 //   - fail-fast：非法值直接返回错误，由 main 终止进程
-//   - P2 起由 contracts/platform/runtime/env.json 作为真相源，测试断言 key 集合一致
+//   - 配置参数真相源是 contracts/platform/configs.yaml；env 参数由 contract-check 校验
 //
 // 职责边界：
 //   - 只做读取与校验，不持有全局状态
@@ -21,38 +21,119 @@ package config
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"time"
+
+	"github.com/yourorg/web-seed/apps/api/internal/generated"
 )
 
 // Config 是进程启动所需的全部配置。
 type Config struct {
 	AppEnv                string
 	HTTPAddr              string
+	LogLevel              string
 	DatabaseURL           string
+	DatabaseMaxConns      int
 	AccountNotifyEndpoint string
 	AccountNotifyTimeout  time.Duration
+	HTTPReadHeaderTimeout time.Duration
+	HTTPReadTimeout       time.Duration
+	HTTPWriteTimeout      time.Duration
+	HTTPIdleTimeout       time.Duration
+	HTTPMaxHeaderBytes    int
 }
 
-// Load 读取并校验环境变量，缺失项使用开发默认值。
+// Load 读取并校验配置，缺失项使用 platform.configs 声明的默认值。
 func Load() (Config, error) {
 	cfg := Config{
-		AppEnv:                getenv("APP_ENV", "dev"),
-		HTTPAddr:              getenv("HTTP_ADDR", ":8080"),
+		AppEnv:                getenv("APP_ENV", configDefault("backend.runtime.app_env")),
+		HTTPAddr:              getenv("HTTP_ADDR", configDefault("backend.runtime.http_addr")),
+		LogLevel:              getenv("LOG_LEVEL", configDefault("backend.runtime.log_level")),
 		DatabaseURL:           getenv("DATABASE_URL", ""),
-		AccountNotifyEndpoint: getenv("ACCOUNT_NOTIFY_ENDPOINT", ""),
+		AccountNotifyEndpoint: getenv("ACCOUNT_NOTIFY_ENDPOINT", configDefault("backend.runtime.account_notify_endpoint")),
 	}
 	switch cfg.AppEnv {
 	case "dev", "test", "staging", "prod":
 	default:
 		return Config{}, fmt.Errorf("config: invalid APP_ENV %q", cfg.AppEnv)
 	}
-	rawTimeout := getenv("ACCOUNT_NOTIFY_TIMEOUT", "10s")
-	timeout, err := time.ParseDuration(rawTimeout)
-	if err != nil || timeout <= 0 {
-		return Config{}, fmt.Errorf("config: invalid ACCOUNT_NOTIFY_TIMEOUT %q", rawTimeout)
+	switch cfg.LogLevel {
+	case "debug", "info", "warn", "error":
+	default:
+		return Config{}, fmt.Errorf("config: invalid LOG_LEVEL %q", cfg.LogLevel)
+	}
+	maxConnsRaw := getenv("DATABASE_MAX_CONNS", configDefault("backend.runtime.database_max_conns"))
+	maxConns, err := parseBoundedInt(maxConnsRaw, "DATABASE_MAX_CONNS", "backend.runtime.database_max_conns")
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.DatabaseMaxConns = maxConns
+	rawTimeout := getenv("ACCOUNT_NOTIFY_TIMEOUT", configDefault("backend.runtime.account_notify_timeout"))
+	timeout, err := parseDurationValue(rawTimeout, "ACCOUNT_NOTIFY_TIMEOUT")
+	if err != nil {
+		return Config{}, err
 	}
 	cfg.AccountNotifyTimeout = timeout
+	for _, item := range []struct {
+		target *time.Duration
+		path   string
+	}{
+		{&cfg.HTTPReadHeaderTimeout, "backend.protocols.http.server.read_header_timeout"},
+		{&cfg.HTTPReadTimeout, "backend.protocols.http.server.read_timeout"},
+		{&cfg.HTTPWriteTimeout, "backend.protocols.http.server.write_timeout"},
+		{&cfg.HTTPIdleTimeout, "backend.protocols.http.server.idle_timeout"},
+	} {
+		value, err := parseDurationValue(configDefault(item.path), item.path)
+		if err != nil {
+			return Config{}, err
+		}
+		*item.target = value
+	}
+	maxHeaderBytes, err := parseBoundedInt(configDefault("backend.protocols.http.limits.header_bytes"), "backend.protocols.http.limits.header_bytes", "backend.protocols.http.limits.header_bytes")
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.HTTPMaxHeaderBytes = maxHeaderBytes
 	return cfg, nil
+}
+
+func configDefault(path string) string {
+	return generated.ConfigDefaults[path].Value
+}
+
+func parseBoundedInt(raw, name, path string) (int, error) {
+	value, err := strconv.Atoi(raw)
+	if err != nil {
+		return 0, fmt.Errorf("config: invalid %s %q", name, raw)
+	}
+	bounds := generated.ConfigDefaults[path]
+	if bounds.Min != "" {
+		min, err := strconv.Atoi(bounds.Min)
+		if err != nil {
+			return 0, fmt.Errorf("config: invalid %s min %q", path, bounds.Min)
+		}
+		if value < min {
+			return 0, fmt.Errorf("config: %s %d below min %d", name, value, min)
+		}
+	}
+	if bounds.Max != "" {
+		max, err := strconv.Atoi(bounds.Max)
+		if err != nil {
+			return 0, fmt.Errorf("config: invalid %s max %q", path, bounds.Max)
+		}
+		if value > max {
+			return 0, fmt.Errorf("config: %s %d above max %d", name, value, max)
+		}
+	}
+	return value, nil
+}
+
+func parseDurationValue(raw, name string) (time.Duration, error) {
+	value, err := time.ParseDuration(raw)
+	if err != nil || value <= 0 {
+		return 0, fmt.Errorf("config: invalid %s %q", name, raw)
+	}
+	return value, nil
 }
 
 func getenv(key, fallback string) string {

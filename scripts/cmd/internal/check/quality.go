@@ -17,8 +17,16 @@ func (c *Checker) checkQuality() {
 	}
 	rel := relPath(c.root, path)
 	hasApps := c.appTreeExists()
+	coverage := asMapValue(doc["coverage"])
 	if hasApps {
-		c.checkCoveragePackages(rel, asMapValue(doc["coverage"]))
+		c.checkCoveragePackages(rel, coverage)
+	}
+	for _, kind := range []string{"api", "web"} {
+		if part, ok := asMap(coverage[kind]); ok && part != nil {
+			if _, exists := c.configParamByPath("backend.operations.quality.coverage_" + kind + "_line"); !exists {
+				c.rulef("quality-refs", "%s: coverage.%s requires backend.operations.quality.coverage_%s_line in platform.configs", rel, kind, kind)
+			}
+		}
 	}
 	scenarios := c.scenarioIDs()
 	if e2e, _ := asMap(doc["e2e"]); e2e != nil {

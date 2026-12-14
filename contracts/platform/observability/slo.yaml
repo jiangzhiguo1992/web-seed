@@ -1,4 +1,4 @@
-# 运行时 SLO；当前只定义目标，不接告警实现。
+# 运行时 SLO；目标、窗口与燃烧阈值在 platform.configs.backend.operations.slo.*。
 
 id: platform.observability.slo
 summary: "运行时 SLO、错误预算与告警"
@@ -6,13 +6,12 @@ schema_version: 1
 stability: draft
 do_not:
   - "SLO 只使用 platform.observability.metrics 已登记的指标"
+  - "SLO 目标、窗口、延迟阈值与燃烧阈值只在 platform.configs 声明；本文件不重复写值"
 slis:
-  - { id: http_availability, metric: http_requests_total, objective: 99.9, window: 30d }
-  - { id: http_latency, metric: http_request_duration_seconds, objective: 99.0, window: 30d, threshold: "500ms" }
+  - { id: http_availability, metric: http_requests_total }
+  - { id: http_latency, metric: http_request_duration_seconds }
 error_budget:
   policy: burn_rate
-  fast_burn: 14.4
-  slow_burn: 6
 alerts:
-  - { name: high_error_rate, severity: page, condition: "fast_burn > 14.4", runbook: "docs/playbooks/incident-response.md" }
-  - { name: latency_degraded, severity: ticket, condition: "slow_burn > 6", runbook: "docs/playbooks/incident-response.md" }
+  - { name: high_error_rate, severity: page, condition: "burn_rate > platform.configs.backend.operations.slo.error_budget.fast_burn", runbook: "docs/playbooks/incident-response.md" }
+  - { name: latency_degraded, severity: ticket, condition: "burn_rate > platform.configs.backend.operations.slo.error_budget.slow_burn", runbook: "docs/playbooks/incident-response.md" }

@@ -530,8 +530,8 @@ func (c *Checker) checkEnforcementGates(rel string, entries []any, doc map[strin
 // contractTypes 返回可映射的契约类型：_meta 注册类型 + 无 _meta 的单例类型。
 func (c *Checker) contractTypes() map[string]bool {
 	out := map[string]bool{
-		"project":             true,
-		"platform.config.env": true, "platform.architecture.web_deps": true,
+		"project":                        true,
+		"platform.architecture.web_deps": true,
 	}
 	files, _ := filepath.Glob(filepath.Join(c.root, "contracts/_meta/*.yaml"))
 	for _, file := range files {

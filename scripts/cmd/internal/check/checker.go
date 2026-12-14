@@ -171,6 +171,8 @@ type Checker struct {
 	queryReturnTypes          map[string]map[string]returnType
 	queuePayloads             map[string]map[string]payloadField
 	accessBindings            map[string]accessPolicy
+	configParams              map[string]configParam
+	configParamsLoaded        bool
 	inlineSeq                 int
 	nodeKinds                 map[string]contractspec.SchemaKind
 	propertyKeys              []contractspec.Field
@@ -301,8 +303,6 @@ func (c *Checker) run() {
 	c.checkSLO()
 	c.checkBackup()
 	c.checkSecrets()
-	c.checkSession()
-	c.checkConfigEnv()
 	c.checkWebDeps()
 	c.checkFeaturePages()
 	c.checkFeatureWidgets()

@@ -40,6 +40,12 @@ type Options struct {
 	RequestValidator func(http.Handler) http.Handler
 	// ShutdownTimeout 为空或非正数时使用 10s。
 	ShutdownTimeout time.Duration
+	// HTTP 服务器超时；为空或非正数时使用内置兜底值。
+	ReadHeaderTimeout time.Duration
+	ReadTimeout       time.Duration
+	WriteTimeout      time.Duration
+	IdleTimeout       time.Duration
+	MaxHeaderBytes    int
 }
 
 // NewRouter 构造路由与中间件链。
@@ -105,10 +111,11 @@ func Run(ctx context.Context, opts Options) error {
 	srv := &http.Server{
 		Addr:              opts.Addr,
 		Handler:           handler,
-		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      30 * time.Second,
-		IdleTimeout:       60 * time.Second,
+		ReadHeaderTimeout: durationOr(opts.ReadHeaderTimeout, 5*time.Second),
+		ReadTimeout:       durationOr(opts.ReadTimeout, 15*time.Second),
+		WriteTimeout:      durationOr(opts.WriteTimeout, 30*time.Second),
+		IdleTimeout:       durationOr(opts.IdleTimeout, 60*time.Second),
+		MaxHeaderBytes:    intOr(opts.MaxHeaderBytes, 16<<10),
 	}
 
 	errCh := make(chan error, 1)
@@ -131,6 +138,20 @@ func Run(ctx context.Context, opts Options) error {
 		}
 		return fmt.Errorf("httpserver: listen: %w", err)
 	}
+}
+
+func durationOr(value, fallback time.Duration) time.Duration {
+	if value > 0 {
+		return value
+	}
+	return fallback
+}
+
+func intOr(value, fallback int) int {
+	if value > 0 {
+		return value
+	}
+	return fallback
 }
 
 // serverRequestID 为每个请求生成服务端 request id，写入 context 供日志与下游调用使用。

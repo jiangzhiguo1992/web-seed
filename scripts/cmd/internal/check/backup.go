@@ -1,4 +1,4 @@
-// backup.go 校验备份目标与 RPO/RTO。
+// backup.go 校验备份目标与 platform.configs 中的 RPO/RTO。
 package check
 
 import (
@@ -23,16 +23,34 @@ func (c *Checker) checkBackup() {
 	for i, raw := range asList(doc["targets"]) {
 		target, _ := asMap(raw)
 		engine, _ := target["engine"].(string)
-		if engine != "" && len(engines) > 0 && !engines[engine] {
+		if engine == "" {
+			continue
+		}
+		if len(engines) > 0 && !engines[engine] {
 			c.rulef("backup-refs", "%s: targets[%d] engine %s is not in data.storage.supported_engines", rel, i, engine)
 		}
-		rpo, rpoOK := toInt(target["rpo_minutes"])
-		rto, rtoOK := toInt(target["rto_minutes"])
-		if rpoOK && rtoOK && rpo >= rto {
-			c.rulef("backup-refs", "%s: targets[%d] rpo_minutes must be less than rto_minutes", rel, i)
+		params := map[string]configParam{}
+		for _, name := range []string{"schedule", "retention_days", "rpo_minutes", "rto_minutes"} {
+			p, ok := c.configParamByPath("backend.operations.backup." + engine + "." + name)
+			if !ok {
+				c.rulef("backup-refs", "%s: targets[%d] requires backend.operations.backup.%s.%s in platform.configs", rel, i, engine, name)
+				continue
+			}
+			params[name] = p
 		}
-		if n, ok := toInt(target["retention_days"]); !ok || n < 1 {
-			c.rulef("backup-refs", "%s: targets[%d] retention_days must be >= 1", rel, i)
+		if rpo, ok := params["rpo_minutes"]; ok {
+			if rto, ok := params["rto_minutes"]; ok {
+				rpoN, rpoOK := toInt(rpo.Default)
+				rtoN, rtoOK := toInt(rto.Default)
+				if rpoOK && rtoOK && rpoN >= rtoN {
+					c.rulef("backup-refs", "%s: targets[%d] rpo_minutes must be less than rto_minutes", rel, i)
+				}
+			}
+		}
+		if retention, ok := params["retention_days"]; ok {
+			if n, ok := toInt(retention.Default); !ok || n < 1 {
+				c.rulef("backup-refs", "%s: targets[%d] retention_days must be >= 1", rel, i)
+			}
 		}
 	}
 }

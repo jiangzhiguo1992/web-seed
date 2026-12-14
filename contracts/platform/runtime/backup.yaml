@@ -6,8 +6,9 @@ schema_version: 1
 stability: draft
 do_not:
   - "备份保留期不得短于 RPO"
+  - "备份调度、保留与 RPO/RTO 数值只在 platform.configs.backend.operations.backup.<engine>.* 声明；本文件不重复写值"
 targets:
-  - { engine: postgres, schedule: "0 2 * * *", retention_days: 30, rpo_minutes: 60, rto_minutes: 240 }
+  - { engine: postgres }
 restore_drill:
   cadence: quarterly
   last_verified: ""

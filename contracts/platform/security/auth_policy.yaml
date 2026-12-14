@@ -7,8 +7,9 @@ stability: draft
 do_not:
   - "认证只依赖 JWT 与 Authorization header"
   - "token 表只存 JWT 哈希与吊销/轮换元数据，不存 JWT 原文"
-  - "浏览器端 access JWT 只存内存；refresh JWT 由 auth 层存储（browser localStorage / mobile Keychain），不进入页面组件状态或 URL"
+  - "浏览器端 access JWT 只存内存；refresh JWT 由 auth 层存储（browser localStorage / mobile Keychain），不进入页面组件状态或 URL；存储位置取 platform.configs.frontend.security.token.*"
   - "页面不得解析 JWT 或自行实现刷新逻辑"
+  - "token TTL、密码与验证码数值在 platform.configs.backend.security.* 声明，本文件不重复写值"
 
 token:
   persistence: data.storage.tables.postgres.token
@@ -18,14 +19,12 @@ token:
   access:
     format: jwt
     algorithm: HS256
-    ttl: 15m
     claims_required: [ iss, sub, aud, exp, iat, jti ]
     audience: [ platform.registry.clients.admin ]
     pii_in_token: false
   refresh:
     format: jwt
     algorithm: HS256
-    ttl: 30d
     claims_required: [ iss, sub, aud, exp, iat, jti ]
     audience: [ platform.registry.clients.admin ]
     pii_in_token: false
@@ -40,22 +39,16 @@ token:
 password:
   algorithm: argon2id
   hash_field: data.tables.auth_pwd.columns.password_hash
-  min_length: 12
   require_mixed_case: false
-  max_attempts: 5
-  lockout: 15m
   breach_check: true
 
 verification:
   table: data.storage.tables.postgres.verification_body
   code:
-    length: 6
     charset: digits
     storage: "hash"
     hash_algorithm: hmac-sha256
     secret_env: AUTH_VERIFICATION_SECRET
-  ttl: 10m
-  max_attempts: 5
   target_normalization:
     phone: e164
     email: lowercase
@@ -63,7 +56,6 @@ verification:
 mfa:
   required_for_roles: [ platform.security.roles.roles.admin ]
   methods: [ totp ]
-  recovery_codes: 10
   storage: { table: mfa_secret, status: planned }
   enrollment: { required: true, verify_first: true }
 

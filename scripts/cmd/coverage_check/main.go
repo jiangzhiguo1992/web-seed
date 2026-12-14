@@ -1,4 +1,4 @@
-// coverage_check 读取 contracts/platform/quality/quality.yaml 的覆盖率门槛，
+// coverage_check 读取 contracts/platform/configs.yaml 的覆盖率门槛，
 // 对 Go cover profile 做总语句覆盖率比较；只用于 CI/本地门槛，不生成产物。
 package main
 
@@ -13,8 +13,13 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-type qualityDoc struct {
-	Coverage map[string]any `yaml:"coverage"`
+type configsDoc struct {
+	Backend map[string][]configParam `yaml:"backend"`
+}
+
+type configParam struct {
+	Name    string `yaml:"name"`
+	Default any    `yaml:"default"`
 }
 
 func main() {
@@ -38,27 +43,31 @@ func main() {
 		fail(err)
 	}
 	if got < float64(threshold) {
-		fail(fmt.Errorf("coverage %s %.1f%% is below quality.yaml threshold %d%%", *kind, got, threshold))
+		fail(fmt.Errorf("coverage %s %.1f%% is below platform.configs threshold %d%%", *kind, got, threshold))
 	}
 	fmt.Printf("coverage %s: %.1f%% >= %d%%\n", *kind, got, threshold)
 }
 
 func loadThreshold(root, kind string) (int, error) {
-	path := filepath.Join(root, "contracts/platform/quality/quality.yaml")
+	path := filepath.Join(root, "contracts/platform/configs.yaml")
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return 0, err
 	}
-	var doc qualityDoc
+	var doc configsDoc
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		return 0, fmt.Errorf("%s: %w", path, err)
 	}
-	part, _ := doc.Coverage[kind].(map[string]any)
-	line, _ := part["line"].(int)
-	if line <= 0 {
-		return 0, fmt.Errorf("%s: coverage.%s.line is required", path, kind)
+	want := "coverage_" + kind + "_line"
+	for _, param := range doc.Backend["operations.quality"] {
+		if param.Name != want {
+			continue
+		}
+		if line, ok := param.Default.(int); ok && line > 0 {
+			return line, nil
+		}
 	}
-	return line, nil
+	return 0, fmt.Errorf("%s: backend.operations.quality.%s is required", path, want)
 }
 
 // totalCoverage 返回 cover profile 的总语句覆盖率百分比。

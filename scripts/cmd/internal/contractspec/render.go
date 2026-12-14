@@ -1602,6 +1602,74 @@ func RenderInits(s *Schema, summary string) ([]byte, error) {
 	return append([]byte("# 系统启动编排：后端初始化方法与前端按 client 的初始化方法。\n\n"), b...), nil
 }
 
+type configParamScaffold struct {
+	Name        string   `yaml:"name"`
+	Env         string   `yaml:"env,omitempty"`
+	Kind        string   `yaml:"kind"`
+	Default     any      `yaml:"default,omitempty"`
+	Values      []any    `yaml:"values,omitempty"`
+	Min         *int     `yaml:"min,omitempty"`
+	Max         *int     `yaml:"max,omitempty"`
+	Pattern     string   `yaml:"pattern,omitempty"`
+	Description string   `yaml:"description"`
+	AppliesTo   []string `yaml:"used_by"`
+	Sensitive   bool     `yaml:"sensitive"`
+	Persist     string   `yaml:"persist"`
+	Status      string   `yaml:"status"`
+}
+
+type configsScaffold struct {
+	ID            string                           `yaml:"id"`
+	Summary       string                           `yaml:"summary"`
+	SchemaVersion int                              `yaml:"schema_version"`
+	Stability     string                           `yaml:"stability"`
+	DoNot         []string                         `yaml:"do_not"`
+	Backend       map[string][]configParamScaffold `yaml:"backend"`
+	Frontend      map[string][]configParamScaffold `yaml:"frontend"`
+}
+
+// RenderConfigs 生成 platform.configs 的最小双域骨架。
+func RenderConfigs(s *Schema, summary string) ([]byte, error) {
+	if s == nil || s.Contract != "platform.configs" {
+		return nil, fmt.Errorf("RenderConfigs: want platform.configs schema")
+	}
+	if strings.TrimSpace(summary) == "" {
+		summary = "平台配置参数注册表（backend / frontend）"
+	}
+	if err := requireSupported(s.Fields, map[string]bool{
+		"id": true, "summary": true, "schema_version": true,
+		"stability": true, "do_not": true, "backend": true, "frontend": true,
+	}, "platform.configs"); err != nil {
+		return nil, err
+	}
+	doc := configsScaffold{
+		ID:            "platform.configs",
+		Summary:       summary,
+		SchemaVersion: 1,
+		Stability:     scaffoldStability,
+		DoNot:         []string{"TODO: 配置参数负向约束"},
+		Backend: map[string][]configParamScaffold{
+			"runtime": {{
+				Name: "app_env", Env: "APP_ENV", Kind: "string", Default: "dev", Values: []any{"dev"},
+				Description: "运行环境", AppliesTo: []string{"platform.environments"},
+				Sensitive: false, Persist: "committed", Status: "active",
+			}},
+		},
+		Frontend: map[string][]configParamScaffold{
+			"security.token": {{
+				Name: "access_storage", Kind: "string", Default: "memory", Values: []any{"memory"},
+				Description: "access JWT 只存内存", AppliesTo: []string{"platform.security.auth_policy"},
+				Sensitive: false, Persist: "committed", Status: "planned",
+			}},
+		},
+	}
+	b, err := marshal2(doc)
+	if err != nil {
+		return nil, err
+	}
+	return append([]byte("# 平台配置参数注册表：只登记参数定义、默认值与敏感性；敏感值不入库。\n\n"), b...), nil
+}
+
 // RenderHTTP 生成 cap.protocols.http 的最小单 operation 骨架。
 func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod string) ([]byte, error) {
 	if s == nil || s.Contract != "cap.protocols.http" {

@@ -1,9 +1,7 @@
-// secrets.go 校验密钥清单与 env schema。
+// secrets.go 校验密钥清单与 platform.configs 的敏感参数对齐。
 package check
 
 import (
-	"encoding/json"
-	"os"
 	"path/filepath"
 )
 
@@ -14,13 +12,10 @@ func (c *Checker) checkSecrets() {
 		return
 	}
 	rel := relPath(c.root, path)
-	envProps := map[string]any{}
-	if b, err := os.ReadFile(filepath.Join(c.root, "contracts/platform/runtime/env.json")); err == nil {
-		var raw map[string]any
-		if json.Unmarshal(b, &raw) == nil {
-			if props, ok := raw["properties"].(map[string]any); ok {
-				envProps = props
-			}
+	envParams := map[string]configParam{}
+	for _, p := range c.platformConfigParams() {
+		if p.Env != "" {
+			envParams[p.Env] = p
 		}
 	}
 	clients := c.loadClients()
@@ -28,9 +23,18 @@ func (c *Checker) checkSecrets() {
 		secret, _ := asMap(rawSecret)
 		name, _ := secret["name"].(string)
 		env, _ := secret["env"].(string)
-		if env != "" && len(envProps) > 0 {
-			if _, ok := envProps[env]; !ok {
-				c.rulef("secrets-refs", "%s: secrets[%d] env %s is not in platform.config.env", rel, i, env)
+		status, _ := secret["status"].(string)
+		if env != "" && len(envParams) > 0 {
+			p, ok := envParams[env]
+			if !ok {
+				c.rulef("secrets-refs", "%s: secrets[%d] env %s is not declared in platform.configs", rel, i, env)
+			} else {
+				if !p.Sensitive {
+					c.rulef("secrets-refs", "%s: secrets[%d] env %s must set sensitive: true in platform.configs", rel, i, env)
+				}
+				if p.Status != "" && status != "" && p.Status != status {
+					c.rulef("secrets-refs", "%s: secrets[%d] status %s must match platform.configs status %s for %s", rel, i, status, p.Status, env)
+				}
 			}
 		}
 		if n, ok := toInt(secret["rotation_days"]); !ok || n < 1 {

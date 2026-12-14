@@ -27,11 +27,11 @@ example/b.go:1.1,2.2 2 0
 
 func TestLoadThreshold(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, "contracts/platform/quality/quality.yaml")
+	path := filepath.Join(dir, "contracts/platform/configs.yaml")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body := "coverage:\n  api: { line: 70 }\n"
+	body := "backend:\n  operations.quality:\n    - { name: coverage_api_line, default: 70 }\n"
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}

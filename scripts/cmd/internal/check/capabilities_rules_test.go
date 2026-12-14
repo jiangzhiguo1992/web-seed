@@ -2205,28 +2205,35 @@ bindings:
 func TestAccessRateLimit(t *testing.T) {
 	root := t.TempDir()
 	rel := "contracts/platform/security/access.yaml"
+	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
+  security.rate_limit.list:
+    - { name: requests, kind: integer, default: 60, description: "x", applies_to: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
+    - { name: window_seconds, kind: integer, default: 60, description: "x", applies_to: [ platform.security.access ], sensitive: false, persist: committed, status: planned }
+`)
 	writeCapFile(t, root, rel, `id: platform.security.access
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
 bindings:
-  - { target: cap.services.x.services.list, rate_limit: { requests: 60, window_seconds: 60 } }
-  - { target: cap.services.x.services.get, rate_limit: { requests: 0, window_seconds: 0, extra: 1 } }
+  - { target: cap.services.x.services.list, rate_limit: platform.configs.backend.security.rate_limit.list }
+  - { target: cap.services.x.services.get, rate_limit: platform.configs.backend.security.rate_limit.ghost }
+  - { target: cap.services.x.services.create, rate_limit: { requests: 60, window_seconds: 60 } }
 `)
 	c := &Checker{root: root}
 	c.checkAccess(map[string]bool{
-		"cap.services.x.services.list": true,
-		"cap.services.x.services.get":  true,
+		"cap.services.x.services.list":   true,
+		"cap.services.x.services.get":    true,
+		"cap.services.x.services.create": true,
 	})
 	if !c.accessBindings["cap.services.x.services.list"].rateLimited {
 		t.Fatalf("valid rate_limit not recorded: %v", c.errs)
 	}
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
-		"rate_limit.extra is not allowed",
-		"rate_limit.requests must be >= 1",
-		"rate_limit.window_seconds must be >= 1",
+		"rate_limit profile ghost is missing requests",
+		"rate_limit profile ghost is missing window_seconds",
+		"rate_limit must be a profile reference string",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)

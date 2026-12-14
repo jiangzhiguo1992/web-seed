@@ -33,6 +33,7 @@ var platformSingletonTypes = []string{
 	"platform.security.permissions",
 	"platform.security.roles",
 	"platform.security.auth_policy",
+	"platform.configs",
 }
 
 func (c *Checker) checkPlatformContracts() {
@@ -75,6 +76,8 @@ func (c *Checker) checkPlatformContracts() {
 			c.checkHTTPResponsePolicy(rel, doc)
 		case "platform.http.middleware":
 			c.checkHTTPMiddleware(rel, doc)
+		case "platform.configs":
+			c.checkPlatformConfigs(rel, doc)
 		}
 	}
 }

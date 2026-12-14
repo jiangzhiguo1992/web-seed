@@ -15,11 +15,11 @@
 platform/
 ├── protocol/
 │   └── http/                  # request / response / middleware
+├── configs.yaml                # 平台配置参数注册表：backend / frontend → 功能分组 → 参数
 ├── inits.yaml                  # 系统启动编排：后端初始化方法 + 前端 client 方法 map
 ├── registry.yaml               # 终端与模块注册表：clients + modules
 ├── runtime/
 │   ├── environments.yaml       # 环境清单、域名、差异项、密钥来源
-│   ├── env.json                # 环境变量 schema
 │   ├── backup.yaml             # 备份目标、RPO/RTO 与恢复演练
 │   └── secrets.yaml            # 密钥清单、轮换与消费方
 ├── errors/                     # `_base.yaml` 通用错误 + 按模块拆分；wire + internal 条目
@@ -43,9 +43,9 @@ platform/
 | `registry.yaml` | 终端与模块注册表：clients + modules；`owner_module` / `owner_client` 唯一来源；status 为 8 段生命周期 | tested（`client-module-binding` / `client-binding` / `client-inventory` / `module-inventory` / `owner-client` / `schema.ref`） |
 | `architecture/components.yaml` | ui-kit 实际组件清单 | tested（`component-registry`） |
 
+| `configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数；`used_by` 单向引用消费契约；`sensitive`/`persist` 标注敏感与存储方式；生成 Go 默认值投影与 `.env.example` | generated+tested（`make gen-config` / `make gen-env` + `config-unique` / `config-used-by` / `config-secret` / `config-value` / `config-cross` / `config-env-consumers` / `config-env-enums`） |
 | `runtime/environments.yaml` | 环境清单、域名、差异项、密钥来源 | tested（schema + environment-shape） |
-| `runtime/env.json` | 环境变量 schema；`x-status` 区分 active/planned | tested（JSON Schema + 环境枚举 + env-consumers） |
-| `runtime/backup.yaml` | 备份目标、RPO/RTO 与恢复演练 | tested（`backup-refs`） |
+| `runtime/backup.yaml` | 备份目标与恢复演练；调度、保留与 RPO/RTO 数值在 `platform.configs.backend.operations.backup.<engine>.*` | tested（`backup-refs`） |
 | `runtime/secrets.yaml` | 密钥清单、轮换与消费方 | tested（`secrets-refs`） |
 | `errors/` | 错误码：`errors[].kind` 区分 wire / internal；code 映射在 `protocol/http/response.yaml` | generated+tested |
 | `security/permissions.yaml` | 权限点 | tested |
@@ -57,12 +57,12 @@ platform/
 | `observability/log_fields.yaml` | 日志字段、PII 规则 | tested（`log-field-refs`） |
 | `observability/metrics.yaml` | 指标名与标签 | tested（`metric-shape`） |
 | `observability/tracing.yaml` | 追踪传播、采样与 span 词汇 | tested（`tracing-refs`） |
-| `observability/slo.yaml` | SLO、错误预算与告警 | tested（`slo-refs`） |
+| `observability/slo.yaml` | SLO 指标绑定、错误预算策略与告警；目标/窗口/阈值在 `platform.configs.backend.operations.slo.*` | tested（`slo-refs`） |
 | `i18n/_base.yaml` + `i18n/<module>.yaml` | locale 策略、通用文案与按模块拆分的错误文案 | generated+tested（`i18n-file-placement` / `i18n-file-registry` / `i18n-owner-module` / `i18n-refs` / `i18n-catalog` / `i18n-used-by` / `i18n-formats`） |
 | `architecture/go_arch.yaml` | Go 分层与模块边界 | tested（`architecture-refs`） |
 | `architecture/web_deps.json` | 前端依赖方向 | tested |
 | `architecture/placement.yaml` | 代码落点：应用目录与目录级反向白名单 | tested（`placement-registry`） |
-| `quality/quality.yaml` | 覆盖率门槛、必测路径、CI jobs 与 gates | tested（`quality-refs` / `quality-ci`） |
+| `quality/quality.yaml` | 必测路径、CI jobs 与 gates；覆盖率阈值在 `platform.configs.backend.operations.quality.*` | tested（`quality-refs` / `quality-ci`） |
 
 `platform/registry.yaml` 同时记录终端与模块；client 侧记录 `summary`、`status`、`modules`，以及 `pages / flows / protocols` 的完整 ID 索引，不再绑定 `project.yaml` 应用或 API client；应用拓扑由 `project.yaml` 独立维护。module 侧记录 `summary`、`status`、`clients`，以及 `protocols / services / lifecycles / queries / entities / tables / enums` 的完整 ID 索引。registry 内部的 `clients.*.modules` / `modules.*.clients` 使用 name；`status` 是 8 段生命周期（planning / planned / developing / developed / testing / tested / preview / released，对应规划中 / 规划完 / 开发中 / 开发完 / 测试中 / 测试完 / 预览版 / 正式版），只是进度元数据，不参与引用或目录校验；其他契约统一使用 `platform.registry.clients.<name>` / `platform.registry.modules.<name>` 全路径；`feature.routes` 顶层键保留 client 名，`pages` / `protocol` / `project` 使用全路径。
 
@@ -76,6 +76,18 @@ platform/
 
 字段规范在 `contracts/_meta/platform.*.yaml`：目录移动只改 `targets.dir`，契约 ID 不随路径变化。
 设计样式不在 `platform/` 下：源在 `contracts/_meta/_styles.yaml`，生成物在 `apps/web/packages/design-system/` 与 `docs/contracts/generated/`。
+
+### 配置参数模型
+
+`platform/configs.yaml` 是平台配置参数的唯一注册表：顶层固定 `backend` / `frontend` 两个域，其下按功能分组（如 `protocols.http.server`、`security.rate_limit.list`）→ 参数列表。参数全路径 = `platform.configs.<域>.<组名>.<name>`，其他契约只引用该路径，不重复写值。
+
+- `used_by` 只做单向检查：每项必须是 `index.yaml` 已登记的契约文件 ID；不要求目标契约反向声明。
+- `env` 非空表示该参数可由环境变量覆盖；`status: active` 必须被 `apps/api/internal/platform/config/config.go` 读取，`planned` 不得已被读取。
+- `sensitive: true` 的参数必须声明 `env`、禁止 `default`、`persist` 只能是 `gitignored` 或 `encrypted`，并登记在 `platform.runtime.secrets`；`secrets.env` 反向要求对应参数 `sensitive: true` 且状态一致。
+- 跨参数关系（`access_ttl < refresh_ttl`、`idle_timeout < absolute_timeout`）由 `config-cross` 校验。
+- 环境差异值仍在 `platform.runtime.environments`；配置只登记参数定义与默认值，不登记敏感值。
+- `make gen-config` 把 backend 默认值与边界投影为 `apps/api/internal/generated/config_gen.go`，由 `config.Load()` 使用；`make gen-env` 把带 `env` 的参数投影为 `.env.example`（敏感参数只输出空值）。两个生成物都由 `make gen-check` 校验是否最新。
+- `make gen-config` 把 backend 默认值与边界投影为 `apps/api/internal/generated/config_gen.go`，由 `config.Load()` 使用；`make gen-env` 把带 `env` 的参数投影为 `.env.example`（敏感参数只输出空值）。两个生成物都由 `make gen-check` 校验是否最新。
 
 ## 2. 错误码模型
 
@@ -143,5 +155,5 @@ platform/
 
 - `generated`：当前无纯生成契约。
 - `generated+tested`：`platform.i18n`（`make gen-i18n-usage` + 契约测试）、`platform.http.response`（`make gen-openapi` + 契约测试）、`platform.errors`（`make gen-errors` + 契约测试）。
-- `tested`：`platform.environments`、`platform.quality`、`platform.observability.log_fields`、`platform.observability.metrics`、`platform.architecture.go_arch`、`platform.security.access`、`platform.security.roles`、`platform.security.auth_policy`、`platform.security.permissions`、`platform.registry`、`platform.architecture.components`、`platform.architecture.placement`、`platform.config.env`、`platform.security.audit`、`platform.security.session`、`platform.observability.tracing`、`platform.observability.slo`、`platform.runtime.backup`、`platform.runtime.secrets`、`feature.routes`。
+- `tested`：`platform.environments`、`platform.quality`、`platform.observability.log_fields`、`platform.observability.metrics`、`platform.architecture.go_arch`、`platform.security.access`、`platform.security.roles`、`platform.security.auth_policy`、`platform.security.permissions`、`platform.registry`、`platform.architecture.components`、`platform.architecture.placement`、`platform.configs`、`platform.security.audit`、`platform.security.session`、`platform.observability.tracing`、`platform.observability.slo`、`platform.runtime.backup`、`platform.runtime.secrets`、`feature.routes`。
 - `review-only`：当前无。`_meta/_styles.yaml` 是元层词汇，不登记 `index.yaml`；由 `contract-check` 与 `make gen-styles-check` 校验。

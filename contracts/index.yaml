@@ -216,7 +216,7 @@ entries:
   - { id: platform.registry, path: platform/registry.yaml, summary: "终端与模块注册表", consumers: [ api, web/admin, worker, tools ], enforcement: tested, stability: draft }
   - { id: platform.architecture.components, path: platform/architecture/components.yaml, summary: "ui-kit 实际组件清单", consumers: [ web/admin, tools ], enforcement: tested, stability: draft }
   - { id: platform.quality, path: platform/quality/quality.yaml, summary: "测试策略与门槛", consumers: [ tools ], enforcement: tested, stability: draft }
-  - { id: platform.config.env, path: platform/runtime/env.json, summary: "环境变量 schema", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }
+  - { id: platform.configs, path: platform/configs.yaml, summary: "平台配置参数注册表（backend / frontend）", consumers: [ api, web/admin, ops ], enforcement: generated+tested, stability: draft }
   - { id: platform.architecture.go_arch, path: platform/architecture/go_arch.yaml, summary: "Go 分层约束", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.architecture.web_deps, path: platform/architecture/web_deps.json, summary: "前端依赖方向约束", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.architecture.placement, path: platform/architecture/placement.yaml, summary: "代码落点与目录级反向白名单", consumers: [ tools ], enforcement: tested, stability: draft }
@@ -256,6 +256,7 @@ orphan_whitelist:
   - platform.http.response
   - platform.http.middleware
   - platform.quality
+  - platform.configs
   - platform.architecture.go_arch
   - platform.architecture.web_deps
   - platform.architecture.placement
@@ -280,6 +281,7 @@ enforcement_gates:
     scenario.pages: [ make gen-scenarios ]
     project: [ make gen-openapi ]
     platform.errors: [ make gen-errors ]
+    platform.configs: [ make gen-config, make gen-env ]
     platform.http.request: [ make gen-openapi, make gen-http-routes ]
     platform.http.response: [ make gen-graph, make gen-errors, make gen-openapi ]
     feature.widgets: [ make gen-widget-usage ]
@@ -312,7 +314,7 @@ enforcement_gates:
     platform.http.response: [ scripts/cmd/internal/check/http_platform_test.go, scripts/cmd/internal/check/errors_test.go ]
     platform.http.middleware: [ scripts/cmd/internal/check/http_platform_test.go ]
     platform.quality: [ scripts/cmd/internal/check/routes_test.go ]
-    platform.config.env: [ scripts/cmd/internal/check/routes_test.go ]
+    platform.configs: [ scripts/cmd/internal/check/platform_configs_test.go ]
     platform.architecture.go_arch: [ scripts/cmd/internal/check/routes_test.go ]
     platform.architecture.web_deps: [ scripts/cmd/internal/check/routes_test.go ]
     platform.architecture.placement: [ scripts/cmd/internal/check/code_placement_test.go ]
@@ -320,7 +322,7 @@ enforcement_gates:
     platform.observability.metrics: [ scripts/cmd/internal/check/routes_test.go ]
     platform.security.access: [ scripts/cmd/internal/check/access_policy_test.go ]
     platform.security.audit: [ scripts/cmd/internal/check/audit_policy_test.go ]
-    platform.security.session: [ scripts/cmd/internal/check/session_test.go ]
+    platform.security.session: [ scripts/cmd/internal/check/platform_configs_test.go ]
     platform.i18n: [ scripts/cmd/internal/check/i18n_test.go ]
     platform.observability.tracing: [ scripts/cmd/internal/check/tracing_test.go ]
     platform.observability.slo: [ scripts/cmd/internal/check/slo_test.go ]

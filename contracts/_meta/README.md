@@ -24,7 +24,7 @@
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定；只写协议形状，版本/认证/鉴权在 cap.http_route |
 | `cap.http_route.yaml` | HTTP 路由注册表：client → version → 业务路径 → method 的 auth 与 permissions |
-| `_widgets.yaml` | 前端 widget 与字段配方契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个条目必须声明 `renders`：`component`（Vue 组件名）、`props`（页面属性 → 组件 prop/slot 映射）、`slots`、结构性 `variants`；`GenericWidget` 用 `tag` + `attrs: true`，`gen_widgets` 据此生成 `widgetRenderers`/`widgetTags` 与结构组件；条目同时承载结构（`props` 的 name/kind/required、`triggers` 的触发通道、`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。每个条目用 `placements` 声明使用面（`page`/`field_control`/`field_render`）；页面 widget 条目新增 `props`/`triggers`；字段控件/展示条目的 `applies_to` 同时被 `gen_styles` 与 `gen_pages` 消费；嵌套只允许 `container: {scroll, overflow, stretch, items: [{id, layout}]}` + `children`，items 与 children 必须一一对应；slot composition 不进入 widget 词汇。页面只能从这里声明的 props/triggers/variants 中选择，引用必须写成 `_widgets.<group>.<widget>.variants.<variant>...`；越界直接报错。`renders` 由 `gen_widgets` 生成 `widgetRenderers`/`widgetTags` 注册表，`gen_pages` 按该注册表与标签渲染。 |
+| `_widgets.yaml` | 前端 widget 与字段配方契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个条目必须声明 `renders`：`component`（Vue 组件名）、`props`（页面属性 → 组件 prop/slot 映射）、`slots`、结构性 `variants`；`GenericWidget` 用 `tag` + `attrs: true`，`gen_widgets` 据此生成 `widgetRenderers`/`widgetTags` 与结构组件；条目同时承载结构（`props` 的 name/kind/required、`triggers` 的触发通道、`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。每个条目用 `placements` 声明使用面（`page`/`field_control`/`field_render`）；页面 widget 条目新增 `props`/`triggers`；字段控件/展示条目的 `used_by` 同时被 `gen_styles` 与 `gen_pages` 消费；嵌套只允许 `container: {scroll, overflow, stretch, items: [{id, layout}]}` + `children`，items 与 children 必须一一对应；slot composition 不进入 widget 词汇。页面只能从这里声明的 props/triggers/variants 中选择，引用必须写成 `_widgets.<group>.<widget>.variants.<variant>...`；越界直接报错。`renders` 由 `gen_widgets` 生成 `widgetRenderers`/`widgetTags` 注册表，`gen_pages` 按该注册表与标签渲染。 |
 | `_styles.yaml` | 前端全局样式契约：内部原始值（`primitives`）、语义角色（`semantics`）、品牌配色（`brands`）、主题（`themes`）、配方属性词汇（`vocabularies`）与无障碍；`primitives`/`semantics` 可被 `_widgets` 的组件/字段配方引用；`themes` 只做解析上下文；外部实现只能引用 `semantics` 与 `ui-*`。组件与字段配方全部在 `_widgets.yaml` |
 | `scenario.tables.yaml` | 数据层验收：query 入参 → 返回 → 表数据变化 |
 | `scenario.protocols.http.yaml` | 协议层验收：operation → 请求/响应 → 表数据变化，并引用 tables 场景 |
@@ -34,6 +34,7 @@
 | `feature.pages.yaml` | 页面契约：info（名称、标题、入参/出参、routes、topics、inits；client 归属在文件头 owner_client）、sources（具名来源 → actions/widgets）、五槽位 ui（header/footer/nav/aside/body）、widget props/triggers/container/children、actions.params/returns/steps（operations/actions/broadcasts/views/when/providers）；widget 递归节点定义在 `nodes.page_widget` |
 | `feature.routes.yaml` | 路由；顶层按 client 分组，route/page 引用 |
 | `feature.flows.yaml` | 用户功能流程：多条 pipelines 路径（可组合本流程/跨流程的 operation 与 pipeline）、operation 的 input/output/steps（每步 rules、when/goto）、分层规则；页面通过 actions.steps[kind=operations] 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
+| `platform.configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数（name/env/kind/default/values/min/max/pattern/description/used_by/sensitive/persist/status）；`used_by` 单向引用消费契约；敏感参数与 `platform.runtime.secrets` 对齐；`config-cross` 校验跨参数关系 |
 | `platform.registry.yaml` | 终端与模块注册表：clients（status/modules）+ modules（status/optional/clients）；owner_module 唯一来源 |
 | `platform.inits.yaml` | 系统启动编排：backend service/cron/rule 方法列表、frontend client→flow/rule 方法 map；rule 为自由文本 |
 | `platform.architecture.placement.yaml` | 代码落点：应用目录与目录级反向白名单 |
@@ -44,10 +45,10 @@
 | `platform.errors.yaml` | 错误码文件（单 `errors` 列表 + `kind: wire\|internal`；全局约定 + 分域错误；code 映射在 `platform.http.response`） |
 | `platform.security.permissions.yaml` | 权限点 |
 | `platform.security.roles.yaml` | 角色与权限映射 |
-| `platform.security.auth_policy.yaml` | JWT、token 表哈希、MFA 与密码策略 |
-| `platform.security.access.yaml` | 入口访问策略；HTTP service 覆盖、限流语义与审计开关 |
-| `platform.security.audit.yaml` | 审计事件、记录字段、存储与失败语义 |
-| `platform.security.session.yaml` | 会话并发、空闲超时与吊销触发 |
+| `platform.security.auth_policy.yaml` | JWT 格式、token 表哈希、MFA 与密码/验证码结构；TTL 与数值在 `platform.configs` |
+| `platform.security.access.yaml` | 入口访问策略；HTTP service 覆盖、限流档引用与审计开关 |
+| `platform.security.audit.yaml` | 审计事件、记录字段、存储与失败语义；保留天数在 `platform.configs` |
+| `platform.security.session.yaml` | 会话吊销触发；并发与超时数值在 `platform.configs` |
 | `platform.environments.yaml` | 环境清单、差异项与安全开关 |
 | `platform.quality.yaml` | 测试门槛、必测项、CI jobs 与 gates |
 | `platform.observability.log_fields.yaml` | 日志字段与 PII 规则 |

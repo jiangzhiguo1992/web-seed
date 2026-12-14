@@ -54,7 +54,6 @@ fields:
         fields:
           - { name: format, type: _types.basics.string, required: true, const: jwt, description: "固定 JWT" }
           - { name: algorithm, type: _types.basics.string, required: true, enum: [ HS256, RS256, ES256 ], description: "签名算法" }
-          - { name: ttl, type: _types.basics.string, required: true, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "有效期" }
           - { name: claims_required, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 6, pattern: '^[a-z][a-z0-9_]*$', description: "必须包含的 claims；集合见 auth-policy-jwt" }
           - { name: audience, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.registry\.clients\.[a-z][a-z0-9-]*$', description: "允许的 audience 全路径 client ID" }
           - { name: pii_in_token, type: _types.basics.boolean, required: true, description: "是否允许 PII 进入 token" }
@@ -65,7 +64,6 @@ fields:
         fields:
           - { name: format, type: _types.basics.string, required: true, const: jwt, description: "固定 JWT" }
           - { name: algorithm, type: _types.basics.string, required: true, enum: [ HS256, RS256, ES256 ], description: "签名算法" }
-          - { name: ttl, type: _types.basics.string, required: true, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "有效期" }
           - { name: claims_required, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 6, pattern: '^[a-z][a-z0-9_]*$', description: "必须包含的 claims；集合见 auth-policy-jwt" }
           - { name: audience, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.registry\.clients\.[a-z][a-z0-9-]*$', description: "允许的 audience 全路径 client ID" }
           - { name: pii_in_token, type: _types.basics.boolean, required: true, description: "是否允许 PII 进入 token" }
@@ -88,10 +86,7 @@ fields:
     fields:
       - { name: algorithm, type: _types.basics.string, required: true, enum: [ argon2id ], description: "密码哈希算法" }
       - { name: hash_field, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "密码哈希列" }
-      - { name: min_length, type: _types.basics.integer.32, required: true, min: 1, description: "最小长度" }
       - { name: require_mixed_case, type: _types.basics.boolean, required: true, description: "是否要求大小写混合" }
-      - { name: max_attempts, type: _types.basics.integer.32, required: true, min: 1, description: "最大失败次数" }
-      - { name: lockout, type: _types.basics.string, required: true, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "锁定时长" }
       - { name: breach_check, type: _types.basics.boolean, required: true, description: "是否检查泄露库" }
 
   - name: verification
@@ -105,13 +100,10 @@ fields:
         required: true
         description: "验证码形态"
         fields:
-          - { name: length, type: _types.basics.integer.32, required: true, min: 1, description: "验证码长度" }
           - { name: charset, type: _types.basics.string, required: true, enum: [ digits, alphanumeric ], description: "字符集" }
           - { name: storage, type: _types.basics.string, required: true, enum: [ hash ], description: "存储形态" }
           - { name: hash_algorithm, type: _types.basics.string, required: true, enum: [ hmac-sha256, sha256 ], description: "哈希算法" }
           - { name: secret_env, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Z0-9_]*$', description: "密钥环境变量名" }
-      - { name: ttl, type: _types.basics.string, required: true, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "有效期" }
-      - { name: max_attempts, type: _types.basics.integer.32, required: true, min: 1, description: "最大尝试次数" }
       - name: target_normalization
         type: _types.structures.object
         required: true
@@ -127,7 +119,6 @@ fields:
     fields:
       - { name: required_for_roles, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.security\.roles\.roles\.[a-z][a-z0-9_]*$', description: "强制 MFA 的角色 ID" }
       - { name: methods, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, enum: [ totp ], description: "MFA 方法" }
-      - { name: recovery_codes, type: _types.basics.integer.32, required: true, min: 0, description: "恢复码数量" }
       - name: storage
         type: _types.structures.object
         required: true
@@ -155,6 +146,6 @@ fields:
 rules:
   - { id: auth-policy-jwt, text: "token.access/refresh 必须是 jwt，issuer 非空，claims_required 必须精确包含 iss/sub/aud/exp/iat/jti，pii_in_token 必须为 false，revocation.strategy=refresh_token 时 persistence/table 必须存在且一致", implemented_by: [ auth-policy-jwt ] }
   - { id: auth-policy-audience, text: "token.access/refresh.audience 必须来自 platform.registry.clients 与 project.yaml api app client", implemented_by: [ auth-policy-audience ] }
-  - { id: auth-policy-storage, text: "token.persistence、token.refresh.table、verification.table 与 password.hash_field 指向的表/列必须存在；password.hash_field 必须 sensitivity: secret；verification.code.secret_env 必须在 platform/runtime/env.json 登记且 secret: true", implemented_by: [ auth-policy-storage ] }
+  - { id: auth-policy-storage, text: "token.persistence、token.refresh.table、verification.table 与 password.hash_field 指向的表/列必须存在；password.hash_field 必须 sensitivity: secret；verification.code.secret_env 必须在 platform.configs 登记且 sensitive: true", implemented_by: [ auth-policy-storage ] }
   - { id: auth-policy-mfa, text: "mfa.required_for_roles 中的角色 ID 必须存在于 platform.security.roles；角色契约不得再声明 mfa_required", implemented_by: [ auth-policy-mfa ] }
-  - { id: auth-policy-hardening, text: "token.access.ttl 必须短于 token.refresh.ttl；access/refresh.algorithm 必须一致；token.storage 与 refresh.storage 必须一致；refresh.rotation=false 时 reuse_detection 不得为 true；password.lockout 与 verification.ttl 必须是正时长；mfa.recovery_codes 必须大于 0；authorization.deny_by_default 必须为 true", implemented_by: [ auth-policy-hardening ] }
+  - { id: auth-policy-hardening, text: "access/refresh.algorithm 必须一致；token.storage 与 refresh.storage 必须一致；refresh.rotation=false 时 reuse_detection 不得为 true；authorization.deny_by_default 必须为 true；TTL、密码、验证码与恢复码数值在 platform.configs 声明并由 config-cross/config-value 校验", implemented_by: [ auth-policy-hardening ] }

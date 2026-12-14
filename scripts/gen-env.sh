@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# P2 实现：从 contracts/platform/runtime/env.json 生成 .env.example。
+# 从 contracts/platform/configs.yaml 生成 .env.example（走 scripts/cmd/gen_env）。
 set -euo pipefail
-cd "$(dirname "$0")/.."
 
-echo "gen-env: 尚未实现（P2）。真相源将是 contracts/platform/runtime/env.json。"
-exit 1
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT/scripts/cmd"
+exec go run ./gen_env -root "$ROOT" "$@"

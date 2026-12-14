@@ -130,7 +130,8 @@ contracts/
 │   ├── inits.yaml            #   系统启动编排：后端初始化方法 + 前端 client 方法 map
 │   ├── protocol/http/{request,response,middleware}.yaml
 │   ├── registry.yaml         #   终端与模块注册表
-│   ├── runtime/{environments.yaml,env.json,backup.yaml,secrets.yaml}
+│   ├── configs.yaml          #   平台配置参数注册表（backend / frontend）
+│   ├── runtime/{environments.yaml,backup.yaml,secrets.yaml}
 │   ├── errors/               #   _base.yaml + 按模块拆分；errors[] + kind: wire|internal
 │   ├── quality/quality.yaml  #   测试策略与门槛
 │   ├── architecture/{go_arch.yaml,web_deps.json,placement.yaml,components.yaml}

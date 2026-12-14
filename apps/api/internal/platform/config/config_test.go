@@ -5,6 +5,8 @@ import "testing"
 func TestLoad_Defaults(t *testing.T) {
 	t.Setenv("APP_ENV", "")
 	t.Setenv("HTTP_ADDR", "")
+	t.Setenv("LOG_LEVEL", "")
+	t.Setenv("DATABASE_MAX_CONNS", "")
 	t.Setenv("ACCOUNT_NOTIFY_ENDPOINT", "")
 	t.Setenv("ACCOUNT_NOTIFY_TIMEOUT", "")
 
@@ -18,11 +20,57 @@ func TestLoad_Defaults(t *testing.T) {
 	if cfg.HTTPAddr != ":8080" {
 		t.Fatalf("HTTPAddr = %q, want :8080", cfg.HTTPAddr)
 	}
+	if cfg.LogLevel != "info" {
+		t.Fatalf("LogLevel = %q, want info", cfg.LogLevel)
+	}
+	if cfg.DatabaseMaxConns != 20 {
+		t.Fatalf("DatabaseMaxConns = %d, want 20", cfg.DatabaseMaxConns)
+	}
 	if cfg.AccountNotifyEndpoint != "" {
 		t.Fatalf("AccountNotifyEndpoint = %q, want empty", cfg.AccountNotifyEndpoint)
 	}
 	if cfg.AccountNotifyTimeout.String() != "10s" {
 		t.Fatalf("AccountNotifyTimeout = %s, want 10s", cfg.AccountNotifyTimeout)
+	}
+	if cfg.HTTPReadHeaderTimeout.String() != "5s" || cfg.HTTPReadTimeout.String() != "15s" ||
+		cfg.HTTPWriteTimeout.String() != "30s" || cfg.HTTPIdleTimeout.String() != "1m0s" {
+		t.Fatalf("HTTP timeouts = %s/%s/%s/%s, want 5s/15s/30s/60s",
+			cfg.HTTPReadHeaderTimeout, cfg.HTTPReadTimeout, cfg.HTTPWriteTimeout, cfg.HTTPIdleTimeout)
+	}
+	if cfg.HTTPMaxHeaderBytes != 16384 {
+		t.Fatalf("HTTPMaxHeaderBytes = %d, want 16384", cfg.HTTPMaxHeaderBytes)
+	}
+}
+
+func TestLoad_LogLevel(t *testing.T) {
+	t.Setenv("LOG_LEVEL", "debug")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.LogLevel != "debug" {
+		t.Fatalf("LogLevel = %q, want debug", cfg.LogLevel)
+	}
+	t.Setenv("LOG_LEVEL", "verbose")
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() error = nil, want invalid LOG_LEVEL error")
+	}
+}
+
+func TestLoad_DatabaseMaxConns(t *testing.T) {
+	t.Setenv("DATABASE_MAX_CONNS", "50")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.DatabaseMaxConns != 50 {
+		t.Fatalf("DatabaseMaxConns = %d, want 50", cfg.DatabaseMaxConns)
+	}
+	for _, raw := range []string{"0", "201", "many"} {
+		t.Setenv("DATABASE_MAX_CONNS", raw)
+		if _, err := Load(); err == nil {
+			t.Fatalf("Load() with DATABASE_MAX_CONNS=%q error = nil, want error", raw)
+		}
 	}
 }
 

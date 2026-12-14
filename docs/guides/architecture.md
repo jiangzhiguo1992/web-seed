@@ -104,7 +104,7 @@
 - [ ] `data/queries/*.yaml` → `queries/*.sql` → sqlc 代码
 - [ ] `data/enums/<module>.yaml` → Go 常量 + TS union + entity 整数映射
 - [ ] `platform/errors/*.yaml` + `platform/security/permissions.yaml` → 两端常量
-- [ ] `platform/runtime/env.json` → `.env.example`（`gen-env.sh`）
+- [x] `platform/configs.yaml` → `.env.example`（`make gen-env`）+ Go 默认值投影 `config_gen.go`（`make gen-config`）
 - [x] `_meta/_styles.yaml` → CSS variables / design-system.json / 样式指南 / 预览（`make gen-styles`）
 - [ ] `capabilities/{lifecycles,queues,crons}` + `features/flows/**` → 生命周期常量 / 状态常量 + 断言 + 测试骨架
 - [ ] `features/**` → 路由表 + 页面骨架 + 类型

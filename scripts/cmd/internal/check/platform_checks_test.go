@@ -12,7 +12,11 @@ func authSecretDoc(name string) map[string]any {
 
 func TestAuthSecretEnv(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/runtime/env.json", `{"properties":{"AUTH_X":{"secret":true},"PLAIN":{"secret":false}}}`)
+	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
+  runtime:
+    - { name: auth_x, env: AUTH_X, kind: string, description: "x", applies_to: [ platform.security.auth_policy ], sensitive: true, persist: encrypted, status: planned }
+    - { name: plain, env: PLAIN, kind: string, description: "x", applies_to: [ platform.security.auth_policy ], sensitive: false, persist: committed, status: planned }
+`)
 	c := &Checker{root: root}
 	c.checkAuthSecretEnv("x.yaml", authSecretDoc("AUTH_X"))
 	if len(c.errs) != 0 {
@@ -20,12 +24,12 @@ func TestAuthSecretEnv(t *testing.T) {
 	}
 	c.errs = nil
 	c.checkAuthSecretEnv("x.yaml", authSecretDoc("PLAIN"))
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must set secret: true") {
-		t.Fatalf("non-secret env not reported: %v", c.errs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must be sensitive: true") {
+		t.Fatalf("non-sensitive env not reported: %v", c.errs)
 	}
 	c.errs = nil
 	c.checkAuthSecretEnv("x.yaml", authSecretDoc("MISSING"))
-	if !strings.Contains(strings.Join(c.errs, "\n"), "is not declared") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "is not declared in platform.configs") {
 		t.Fatalf("unknown env not reported: %v", c.errs)
 	}
 }
@@ -112,18 +116,18 @@ func TestAuthPolicyHardening(t *testing.T) {
   persistence: data.tables.token
   storage: hash
   issuer: web-seed
-  access: { format: jwt, algorithm: HS256, ttl: 30d, audience: [admin], pii_in_token: false, claims_required: [iss, sub, aud, exp, iat, jti] }
-  refresh: { format: jwt, algorithm: RS256, storage: none, ttl: 15m, audience: [admin], pii_in_token: false, claims_required: [iss, sub, aud, exp, iat, jti], rotation: false, reuse_detection: true, table: data.tables.token }
+  access: { format: jwt, algorithm: HS256, audience: [admin], pii_in_token: false, claims_required: [iss, sub, aud, exp, iat, jti] }
+  refresh: { format: jwt, algorithm: RS256, storage: none, audience: [admin], pii_in_token: false, claims_required: [iss, sub, aud, exp, iat, jti], rotation: false, reuse_detection: true, table: data.tables.token }
   revocation: { strategy: server }
-password: { min_length: 12, lockout: 0m }
-verification: { ttl: nope }
-mfa: { recovery_codes: 0 }
+password: { require_mixed_case: false }
+verification: { }
+mfa: { }
 authorization: { deny_by_default: false }
 `)
 	c := &Checker{root: root}
 	c.checkAuthPolicy()
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[auth-policy-hardening]") || !strings.Contains(got, "access.ttl must be shorter") || !strings.Contains(got, "access.algorithm and token.refresh.algorithm must match") || !strings.Contains(got, "token.storage and token.refresh.storage must match") || !strings.Contains(got, "reuse_detection requires refresh.rotation") || !strings.Contains(got, "password.lockout must be a positive duration") || !strings.Contains(got, "verification.ttl must be a positive duration") || !strings.Contains(got, "mfa.recovery_codes must be greater than 0") || !strings.Contains(got, "deny_by_default must be true") {
+	if !strings.Contains(got, "[auth-policy-hardening]") || !strings.Contains(got, "access.algorithm and token.refresh.algorithm must match") || !strings.Contains(got, "token.storage and token.refresh.storage must match") || !strings.Contains(got, "reuse_detection requires refresh.rotation") || !strings.Contains(got, "deny_by_default must be true") {
 		t.Fatalf("auth hardening not reported: %v", c.errs)
 	}
 }
@@ -181,9 +185,14 @@ func TestQualityCoverageAndMustTest(t *testing.T) {
 	writeCapFile(t, root, "apps/api/.keep", "")
 	writeCapFile(t, root, "apps/web/admin/.keep", "")
 	writeCapFile(t, root, "contracts/index.yaml", "entries: []\n")
+	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
+  operations.quality:
+    - { name: coverage_api_line, kind: integer, default: 70, description: "x", used_by: [ platform.quality ], sensitive: false, persist: committed, status: active }
+    - { name: coverage_web_line, kind: integer, default: 60, description: "x", used_by: [ platform.quality ], sensitive: false, persist: committed, status: active }
+`)
 	writeCapFile(t, root, "contracts/platform/quality/quality.yaml", `coverage:
-  api: { line: 1, packages: [internal/missing] }
-  web: { line: 1, packages: [src/missing] }
+  api: { packages: [internal/missing] }
+  web: { packages: [src/missing] }
   exclude: []
 must_test:
   - { id: required_missing, why: "x", where: apps/api/missing_test.go, status: required }

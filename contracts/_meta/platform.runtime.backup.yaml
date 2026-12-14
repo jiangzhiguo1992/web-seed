@@ -41,11 +41,7 @@ fields:
     unique_key: engine
     description: "备份目标"
     item_fields:
-      - { name: engine, type: _types.basics.string, required: true, enum: [ postgres ], description: "存储引擎" }
-      - { name: schedule, type: _types.basics.string, required: true, description: "cron 表达式" }
-      - { name: retention_days, type: _types.basics.integer.32, required: true, min: 1, description: "备份保留天数" }
-      - { name: rpo_minutes, type: _types.basics.integer.32, required: true, min: 1, description: "恢复点目标（分钟）" }
-      - { name: rto_minutes, type: _types.basics.integer.32, required: true, min: 1, description: "恢复时间目标（分钟）" }
+      - { name: engine, type: _types.basics.string, required: true, enum: [ postgres ], description: "存储引擎；调度、保留与 RPO/RTO 取 platform.configs.backend.operations.backup.<engine>.*" }
   - name: restore_drill
     type: _types.structures.object
     required: true
@@ -55,4 +51,4 @@ fields:
       - { name: last_verified, type: _types.basics.string, required: false, description: "最近一次成功演练日期；未演练为空字符串" }
 
 rules:
-  - { id: backup-refs, text: "targets.engine 必须在 data.storage.supported_engines；rpo_minutes 必须小于 rto_minutes；retention_days 必须大于 0", implemented_by: [ backup-refs ] }
+  - { id: backup-refs, text: "targets.engine 必须在 data.storage.supported_engines；每个 engine 必须在 platform.configs 声明 backend.operations.backup.<engine>.{schedule,retention_days,rpo_minutes,rto_minutes}，且 rpo_minutes 必须小于 rto_minutes、retention_days 必须大于 0", implemented_by: [ backup-refs ] }

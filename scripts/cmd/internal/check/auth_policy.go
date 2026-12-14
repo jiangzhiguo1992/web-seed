@@ -2,41 +2,13 @@
 package check
 
 import (
-	"encoding/json"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
-	"os"
 	"path/filepath"
-	"strconv"
 )
 
 var jwtRequiredClaims = map[string]bool{
 	"iss": true, "sub": true, "aud": true,
 	"exp": true, "iat": true, "jti": true,
-}
-
-// authTTLSeconds 解析认证策略中的正时长（s/m/h/d）。
-func authTTLSeconds(raw any) (int64, bool) {
-	value, _ := raw.(string)
-	if value == "" {
-		return 0, false
-	}
-	unit := value[len(value)-1]
-	number, err := strconv.ParseInt(value[:len(value)-1], 10, 64)
-	if err != nil || number <= 0 {
-		return 0, false
-	}
-	switch unit {
-	case 's':
-		return number, true
-	case 'm':
-		return number * 60, true
-	case 'h':
-		return number * 3600, true
-	case 'd':
-		return number * 86400, true
-	default:
-		return 0, false
-	}
 }
 
 func (c *Checker) checkAuthPolicy() {
@@ -82,11 +54,6 @@ func (c *Checker) checkAuthPolicy() {
 	}
 	access, _ := asMap(token["access"])
 	refresh, _ := asMap(token["refresh"])
-	accessTTL, accessOK := authTTLSeconds(access["ttl"])
-	refreshTTL, refreshOK := authTTLSeconds(refresh["ttl"])
-	if accessOK && refreshOK && accessTTL >= refreshTTL {
-		c.rulef("auth-policy-hardening", "%s: token.access.ttl must be shorter than token.refresh.ttl", rel)
-	}
 	if accessAlg, _ := access["algorithm"].(string); accessAlg != "" {
 		if refreshAlg, _ := refresh["algorithm"].(string); refreshAlg != "" && accessAlg != refreshAlg {
 			c.rulef("auth-policy-hardening", "%s: token.access.algorithm and token.refresh.algorithm must match", rel)
@@ -141,23 +108,9 @@ func (c *Checker) checkAuthPolicy() {
 		}
 	}
 
-	password, _ := asMap(doc["password"])
-	if _, ok := authTTLSeconds(password["lockout"]); !ok {
-		c.rulef("auth-policy-hardening", "%s: password.lockout must be a positive duration", rel)
-	}
-	if verification, _ := asMap(doc["verification"]); verification != nil {
-		if _, ok := authTTLSeconds(verification["ttl"]); !ok {
-			c.rulef("auth-policy-hardening", "%s: verification.ttl must be a positive duration", rel)
-		}
-	}
 	if authorization, _ := asMap(doc["authorization"]); authorization != nil {
 		if deny, _ := authorization["deny_by_default"].(bool); !deny {
 			c.rulef("auth-policy-hardening", "%s: authorization.deny_by_default must be true", rel)
-		}
-	}
-	if mfa, _ := asMap(doc["mfa"]); mfa != nil {
-		if codes, ok := toInt(mfa["recovery_codes"]); ok && codes <= 0 {
-			c.rulef("auth-policy-hardening", "%s: mfa.recovery_codes must be greater than 0", rel)
 		}
 	}
 	c.checkAuthMFA(rel, doc)
@@ -237,7 +190,7 @@ func (c *Checker) checkAuthStorage(rel string, doc map[string]any) {
 	}
 }
 
-// checkAuthSecretEnv 校验验证码 secret 环境变量已在 platform/runtime/env.json 登记且标记 secret。
+// checkAuthSecretEnv 校验验证码 secret 环境变量已在 platform.configs 登记且标记敏感。
 func (c *Checker) checkAuthSecretEnv(rel string, doc map[string]any) {
 	verification, _ := asMap(doc["verification"])
 	code, _ := asMap(verification["code"])
@@ -245,25 +198,20 @@ func (c *Checker) checkAuthSecretEnv(rel string, doc map[string]any) {
 	if name == "" {
 		return
 	}
-	b, err := os.ReadFile(filepath.Join(c.root, "contracts/platform/runtime/env.json"))
-	if err != nil {
+	var found *configParam
+	for _, p := range c.platformConfigParams() {
+		if p.Env == name {
+			param := p
+			found = &param
+			break
+		}
+	}
+	if found == nil {
+		c.rulef("auth-policy-storage", "%s: verification.code.secret_env %s is not declared in platform.configs", rel, name)
 		return
 	}
-	var schema struct {
-		Properties map[string]struct {
-			Secret bool `json:"secret"`
-		} `json:"properties"`
-	}
-	if err := json.Unmarshal(b, &schema); err != nil {
-		return
-	}
-	prop, ok := schema.Properties[name]
-	if !ok {
-		c.rulef("auth-policy-storage", "%s: verification.code.secret_env %s is not declared in platform/runtime/env.json", rel, name)
-		return
-	}
-	if !prop.Secret {
-		c.rulef("auth-policy-storage", "%s: verification.code.secret_env %s must set secret: true", rel, name)
+	if !found.Sensitive {
+		c.rulef("auth-policy-storage", "%s: verification.code.secret_env %s must be sensitive: true", rel, name)
 	}
 }
 

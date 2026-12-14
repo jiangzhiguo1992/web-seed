@@ -70,7 +70,7 @@ func main() {
 }
 
 func generate(root string) ([]byte, error) {
-	bindings, err := loadBindings(filepath.Join(root, "contracts/platform/security/access.yaml"))
+	bindings, err := loadBindings(root)
 	if err != nil {
 		return nil, err
 	}
@@ -217,8 +217,12 @@ func splitRouteKey(key string) (client, version, business, method string) {
 	return parts[0], parts[1], parts[2], parts[3]
 }
 
-func loadBindings(path string) (map[string]binding, error) {
-	doc, err := loadYAML(path)
+func loadBindings(root string) (map[string]binding, error) {
+	doc, err := loadYAML(filepath.Join(root, "contracts/platform/security/access.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	profiles, err := loadRateLimitProfiles(filepath.Join(root, "contracts/platform/configs.yaml"))
 	if err != nil {
 		return nil, err
 	}
@@ -231,15 +235,47 @@ func loadBindings(path string) (map[string]binding, error) {
 		}
 		b := binding{}
 		b.Audit, _ = item["audit"].(bool)
-		if rawLimit, ok := asMap(item["rate_limit"]); ok {
-			b.RateLimit = &struct {
-				Requests      int `yaml:"requests"`
-				WindowSeconds int `yaml:"window_seconds"`
-			}{}
-			b.RateLimit.Requests, _ = toInt(rawLimit["requests"])
-			b.RateLimit.WindowSeconds, _ = toInt(rawLimit["window_seconds"])
+		if ref, ok := item["rate_limit"].(string); ok {
+			if profile, ok := strings.CutPrefix(ref, "platform.configs.backend.security.rate_limit."); ok {
+				if pair, ok := profiles[profile]; ok {
+					b.RateLimit = &struct {
+						Requests      int `yaml:"requests"`
+						WindowSeconds int `yaml:"window_seconds"`
+					}{Requests: pair[0], WindowSeconds: pair[1]}
+				}
+			}
 		}
 		out[target] = b
+	}
+	return out, nil
+}
+
+// loadRateLimitProfiles 从 platform.configs 读取 backend.security.rate_limit.<profile> 档。
+func loadRateLimitProfiles(path string) (map[string][2]int, error) {
+	doc, err := loadYAML(path)
+	if err != nil {
+		return nil, err
+	}
+	groups, _ := asMap(doc["backend"])
+	out := map[string][2]int{}
+	for group, raw := range groups {
+		profile, ok := strings.CutPrefix(fmt.Sprint(group), "security.rate_limit.")
+		if !ok {
+			continue
+		}
+		var pair [2]int
+		for _, rawParam := range asList(raw) {
+			param, _ := asMap(rawParam)
+			name, _ := param["name"].(string)
+			value, _ := toInt(param["default"])
+			switch name {
+			case "requests":
+				pair[0] = value
+			case "window_seconds":
+				pair[1] = value
+			}
+		}
+		out[profile] = pair
 	}
 	return out, nil
 }

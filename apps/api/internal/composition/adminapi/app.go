@@ -47,6 +47,7 @@ func New(cfg config.Config, log *slog.Logger) *App {
 	app := &App{cfg: cfg, log: log, AccountNotifier: notifier}
 	if cfg.DatabaseURL != "" {
 		if db, err := sql.Open("pgx", cfg.DatabaseURL); err == nil {
+			db.SetMaxOpenConns(cfg.DatabaseMaxConns)
 			app.DB = db
 		} else {
 			log.Error("open database", "err", err)
@@ -72,9 +73,14 @@ func (a *App) Run(ctx context.Context) error {
 	router.Post("/v1/account/admin/{id}/activate", a.activateAccount)
 	router.Post("/v1/account/admin/{id}/suspend", a.suspendAccount)
 	return httpserver.Run(ctx, httpserver.Options{
-		Addr:    a.cfg.HTTPAddr,
-		Log:     a.log,
-		Handler: router,
+		Addr:              a.cfg.HTTPAddr,
+		Log:               a.log,
+		Handler:           router,
+		ReadHeaderTimeout: a.cfg.HTTPReadHeaderTimeout,
+		ReadTimeout:       a.cfg.HTTPReadTimeout,
+		WriteTimeout:      a.cfg.HTTPWriteTimeout,
+		IdleTimeout:       a.cfg.HTTPIdleTimeout,
+		MaxHeaderBytes:    a.cfg.HTTPMaxHeaderBytes,
 	})
 }
 

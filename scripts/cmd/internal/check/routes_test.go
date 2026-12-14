@@ -340,30 +340,6 @@ mfa: { required_for_roles: [ghost] }
 	}
 }
 
-func TestConfigEnvValid(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/runtime/env.json", `{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "object",
-  "additionalProperties": false,
-  "required": ["APP_ENV", "HTTP_ADDR"],
-  "properties": {
-    "APP_ENV": { "type": "string", "enum": ["dev"], "x-status": "active" },
-    "HTTP_ADDR": { "type": "string", "x-status": "active" },
-    "LOG_LEVEL": { "type": "string", "enum": ["info"], "x-status": "planned" }
-  }
-}`)
-	writeCapFile(t, root, "contracts/platform/runtime/environments.yaml", `environments: [ { name: dev } ]
-`)
-	writeCapFile(t, root, "contracts/platform/observability/log_fields.yaml", `required: [ { name: level, enum: [info] } ]
-`)
-	c := &Checker{root: root}
-	c.checkConfigEnv()
-	if len(c.errs) != 0 {
-		t.Fatalf("valid config env reported: %v", c.errs)
-	}
-}
-
 func TestWebDepsValid(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/architecture/web_deps.json", `{
@@ -383,21 +359,6 @@ func TestWebDepsValid(t *testing.T) {
 	c.checkWebDeps()
 	if len(c.errs) != 0 {
 		t.Fatalf("valid web deps reported: %v", c.errs)
-	}
-}
-
-func TestConfigEnvInvalid(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/runtime/env.json", `{
-  "type": "object",
-  "properties": { "APP_ENV": { "type": "string", "enum": ["ghost"] } }
-}`)
-	writeCapFile(t, root, "contracts/platform/runtime/environments.yaml", `environments: [ { name: dev } ]
-`)
-	c := &Checker{root: root}
-	c.checkConfigEnv()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "APP_ENV enum ghost") {
-		t.Fatalf("invalid config env not reported: %v", c.errs)
 	}
 }
 

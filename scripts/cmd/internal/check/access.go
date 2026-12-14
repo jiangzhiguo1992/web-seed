@@ -3,9 +3,12 @@ package check
 
 import (
 	"path/filepath"
+	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
+
+const accessRateLimitPrefix = "platform.configs.backend.security.rate_limit."
 
 type accessPolicy struct {
 	audit       bool
@@ -27,6 +30,25 @@ func (c *Checker) permissionExists(id string) bool {
 		}
 	}
 	return c.permissionSet[id]
+}
+
+// checkAccessRateLimitProfile 校验 rate_limit 引用的限流档在 platform.configs 中存在。
+func (c *Checker) checkAccessRateLimitProfile(rel, target, ref string) {
+	if !strings.HasPrefix(ref, accessRateLimitPrefix) || !match(`^platform\.configs\.backend\.security\.rate_limit\.[a-z][a-z0-9_]*$`, ref) {
+		c.rulef("access-rate-limit-profile", "%s: %s rate_limit %q must reference a profile under %s", rel, target, ref, accessRateLimitPrefix)
+		return
+	}
+	profile := strings.TrimPrefix(ref, accessRateLimitPrefix)
+	for _, field := range []string{"requests", "window_seconds"} {
+		p, ok := c.configParamByPath("backend.security.rate_limit." + profile + "." + field)
+		if !ok {
+			c.rulef("access-rate-limit-profile", "%s: %s rate_limit profile %s is missing %s in platform.configs", rel, target, profile, field)
+			continue
+		}
+		if p.Kind != "integer" {
+			c.rulef("access-rate-limit-profile", "%s: %s rate_limit profile %s.%s must be integer, got %s", rel, target, profile, field, p.Kind)
+		}
+	}
 }
 
 // checkAccessTargets 校验入口策略的 target 必须被至少一个 HTTP operation 暴露。
@@ -107,21 +129,11 @@ func (c *Checker) checkAccess(serviceIDs map[string]bool) {
 			}
 		}
 		if rawRL, ok := item["rate_limit"]; ok {
-			rl, ok := asMap(rawRL)
+			ref, ok := rawRL.(string)
 			if !ok {
-				c.rulef("schema.type", "%s: %s rate_limit must be an object", rel, target)
+				c.rulef("schema.type", "%s: %s rate_limit must be a profile reference string", rel, target)
 			} else {
-				for key := range rl {
-					if key != "requests" && key != "window_seconds" {
-						c.rulef("schema.unknown-field", "%s: %s rate_limit.%s is not allowed", rel, target, key)
-					}
-				}
-				if n, ok := toInt(rl["requests"]); !ok || n < 1 {
-					c.rulef("schema.required", "%s: %s rate_limit.requests must be >= 1", rel, target)
-				}
-				if n, ok := toInt(rl["window_seconds"]); !ok || n < 1 {
-					c.rulef("schema.required", "%s: %s rate_limit.window_seconds must be >= 1", rel, target)
-				}
+				c.checkAccessRateLimitProfile(rel, target, ref)
 				policy.rateLimited = true
 				anyRate = true
 			}

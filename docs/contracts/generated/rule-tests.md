@@ -256,7 +256,13 @@
 | platform.architecture.go_arch | architecture-refs | architecture-refs | 1 | 0 | 0 |
 | platform.architecture.go_arch | architecture-module-deps | architecture-module-deps | 1 | 0 | 0 |
 | platform.architecture.placement | placement-registry | placement-registry | 6 | 0 | 0 |
-| platform.environments | env-consumers | env-consumers | 2 | 0 | 0 |
+| platform.configs | config-unique | config-unique | 2 | 0 | 0 |
+| platform.configs | config-used-by | config-used-by | 1 | 0 | 0 |
+| platform.configs | config-secret | config-secret | 2 | 0 | 0 |
+| platform.configs | config-value | config-value | 1 | 0 | 0 |
+| platform.configs | config-cross | config-cross | 2 | 0 | 0 |
+| platform.configs | config-env-consumers | config-env-consumers | 1 | 0 | 0 |
+| platform.configs | config-env-enums | config-env-enums | 2 | 0 | 0 |
 | platform.environments | environment-shape | environment-shape | 1 | 0 | 0 |
 | platform.errors | error-file-placement | error-file-placement | 2 | 0 | 0 |
 | platform.errors | error-file-registry | error-file-registry | 1 | 0 | 0 |
@@ -286,7 +292,7 @@
 | platform.inits | inits-params | inits-params | 4 | 0 | 0 |
 | platform.observability.log_fields | log-field-refs | log-field-refs | 1 | 0 | 0 |
 | platform.observability.metrics | metric-shape | metric-shape | 1 | 0 | 0 |
-| platform.observability.slo | slo-refs | slo-refs | 1 | 0 | 0 |
+| platform.observability.slo | slo-refs | slo-refs | 2 | 0 | 0 |
 | platform.observability.tracing | tracing-refs | tracing-refs | 1 | 0 | 0 |
 | platform.quality | quality-refs | quality-refs | 1 | 0 | 0 |
 | platform.quality | quality-ci | quality-ci | 1 | 0 | 0 |
@@ -295,11 +301,12 @@
 | platform.registry | client-inventory | client-inventory | 1 | 0 | 0 |
 | platform.registry | module-inventory | module-inventory | 1 | 0 | 0 |
 | platform.registry | owner-client | owner-client | 1 | 0 | 0 |
-| platform.runtime.backup | backup-refs | backup-refs | 1 | 0 | 0 |
-| platform.runtime.secrets | secrets-refs | secrets-refs | 2 | 0 | 0 |
+| platform.runtime.backup | backup-refs | backup-refs | 2 | 0 | 0 |
+| platform.runtime.secrets | secrets-refs | secrets-refs | 3 | 0 | 0 |
 | platform.security.access | access-target | access-target | 1 | 0 | 0 |
 | platform.security.access | access-audit-policy | access-audit-policy | 0 | 1 | 0 |
 | platform.security.access | access-rate-limit-policy | access-rate-limit-policy | 0 | 1 | 0 |
+| platform.security.access | access-rate-limit-profile | access-rate-limit-profile | 2 | 1 | 0 |
 | platform.security.audit | audit-policy | audit-policy | 1 | 0 | 0 |
 | platform.security.auth_policy | auth-policy-jwt | auth-policy-jwt | 1 | 0 | 0 |
 | platform.security.auth_policy | auth-policy-audience | auth-policy-audience | 1 | 0 | 0 |
@@ -309,7 +316,6 @@
 | platform.security.permissions | permission-code-shape | permission-code-shape | 1 | 0 | 0 |
 | platform.security.roles | role-inheritance | role-inheritance | 1 | 0 | 0 |
 | platform.security.roles | role-permissions | role-permissions | 1 | 0 | 0 |
-| platform.security.session | session-policy | session-policy | 1 | 0 | 0 |
 | scenario.pages | page-scenario-structure | page-scenario-structure | 2 | 0 | 0 |
 | scenario.pages | page-scenario-refs | page-scenario-refs | 1 | 0 | 0 |
 | scenario.pages | page-scenario-protocols | page-scenario-protocols | 1 | 0 | 0 |

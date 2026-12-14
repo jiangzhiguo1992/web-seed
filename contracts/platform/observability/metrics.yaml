@@ -37,4 +37,4 @@ label_rules:
 exporter:
   default: none
   options: [ none, otlp ]
-  config_source: platform.config.env
+  config_source: platform.configs

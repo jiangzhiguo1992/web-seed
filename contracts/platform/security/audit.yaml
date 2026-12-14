@@ -52,7 +52,6 @@ storage:
   table: audit_log
   status: planned
   mode: append_only
-  retention_days: 365
 failure_policy: fail_closed
 failure_error: platform.errors.base.COMMON_AUDIT_FAILED
 redaction:
