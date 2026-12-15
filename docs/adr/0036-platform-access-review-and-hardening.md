@@ -1,6 +1,7 @@
 # 0036 platform.access 第三轮：深度复核、审计失败隔离与前端上报收紧
 
 - 状态：Accepted（2026-12-15 已实施）
+- 后续：[0037](0037-platform-access-error-exit-and-limit-window.md) 已处理本文遗留的错误出口审计（`on_error`）、`prepare_audit` 显式输入、operation 级 `limits.protocols` 与 `window_seconds`；[0038](0038-platform-access-api-level-audit.md) 随后将审计整体迁至 API/middleware 级并删除 service 审计步骤，冲突以 0038 为准。
 - 日期：2026-12-15
 - 关联：[0035](0035-platform-access-audit-loop.md)、`contracts/platform/access.yaml`、`contracts/_meta/platform.access.yaml`、`scripts/cmd/internal/check/access.go`、`contracts/platform/logs.yaml`、`contracts/_meta/platform.logs.yaml`、`contracts/platform/quality.yaml`、`scripts/cmd/internal/check/observability.go`、`contracts/capabilities/services/audit.yaml`、`contracts/capabilities/protocols/http/audit.yaml`、`contracts/data/tables/audit_log.yaml`、`contracts/data/queries/audit.yaml`、`contracts/scenarios/protocols/http/audit.yaml`
 
@@ -88,7 +89,7 @@
 ## 4. 仍未解决（后续）
 
 1. **指标**：monitoring 延期，无审计失败指标/告警；quality 负向验收为 planned，无真实 runtime 测试。
-2. **限流（上一轮选项 3）**：`window_seconds`、operation 粒度、429 响应仍未做。
+2. **限流（上一轮选项 3）**：`window_seconds` 与 operation 粒度已由 [0037](0037-platform-access-error-exit-and-limit-window.md) 处理；429 响应仍未做。
 3. `prepare_audit` 无输入/失败路径 result 语义未枚举；coverage 仍只覆盖非 GET HTTP。
 4. 去重唯一键的冲突语义、前端其他字段（request_id/occurred_at/target_id 等）仍由请求体自报；actor_id 已由 Bearer 注入。
 5. `audit_log` append-only 无 DB 级约束（仅无 update/delete query + do_not）；无索引读路径/清理任务/保留期机器对账。

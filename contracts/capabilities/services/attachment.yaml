@@ -253,25 +253,6 @@ services:
           - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, description: "上传票据" }
         errors: [ ]
         rules: [ ]
-        goto: prepare_audit
-      - id: prepare_audit
-        kind: logic
-        summary: "组装审计记录"
-        input: [ ]
-        output:
-          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
-        errors: [ ]
-        rules: [ ]
-        goto: emit_audit
-      - id: emit_audit
-        kind: queue
-        summary: "投递审计事件"
-        input:
-          - { id: record, value: cap.services.attachment.services.create_upload.steps.prepare_audit.output.record, description: "审计事件记录" }
-        output: [ ]
-        errors: [ ]
-        queue: cap.queues.audit_event
-        rules: [ ]
         goto: $end
     used_by:
       - cap.protocols.http.attachment.paths.admin.v1.attachment.post
@@ -376,7 +357,7 @@ services:
         when:
           - input: replaces_id
             expr: "input.replaces_id == null"
-            goto: prepare_audit
+            goto: $end
         rules: [ ]
         goto: soft_delete_old
       - id: soft_delete_old
@@ -392,25 +373,6 @@ services:
           - cap.lifecycles.attachment.destroy
           - cap.lifecycles.attachment.gates.from_available_failure_uploading
         query: data.queries.attachment.queries.soft_delete_attachment
-        rules: [ ]
-        goto: prepare_audit
-      - id: prepare_audit
-        kind: logic
-        summary: "组装审计记录"
-        input: [ ]
-        output:
-          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
-        errors: [ ]
-        rules: [ ]
-        goto: emit_audit
-      - id: emit_audit
-        kind: queue
-        summary: "投递审计事件"
-        input:
-          - { id: record, value: cap.services.attachment.services.complete_upload.steps.prepare_audit.output.record, description: "审计事件记录" }
-        output: [ ]
-        errors: [ ]
-        queue: cap.queues.audit_event
         rules: [ ]
         goto: $end
     used_by:
@@ -482,25 +444,6 @@ services:
           - cap.lifecycles.attachment.transitions.fail
           - cap.lifecycles.attachment.gates.from_uploading
         query: data.queries.attachment.queries.set_attachment_status
-        rules: [ ]
-        goto: prepare_audit
-      - id: prepare_audit
-        kind: logic
-        summary: "组装审计记录"
-        input: [ ]
-        output:
-          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
-        errors: [ ]
-        rules: [ ]
-        goto: emit_audit
-      - id: emit_audit
-        kind: queue
-        summary: "投递审计事件"
-        input:
-          - { id: record, value: cap.services.attachment.services.fail_upload.steps.prepare_audit.output.record, description: "审计事件记录" }
-        output: [ ]
-        errors: [ ]
-        queue: cap.queues.audit_event
         rules: [ ]
         goto: $end
     used_by:
@@ -629,25 +572,6 @@ services:
           - cap.lifecycles.attachment.destroy
           - cap.lifecycles.attachment.gates.from_available_failure_uploading
         query: data.queries.attachment.queries.soft_delete_attachment
-        rules: [ ]
-        goto: prepare_audit
-      - id: prepare_audit
-        kind: logic
-        summary: "组装审计记录"
-        input: [ ]
-        output:
-          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
-        errors: [ ]
-        rules: [ ]
-        goto: emit_audit
-      - id: emit_audit
-        kind: queue
-        summary: "投递审计事件"
-        input:
-          - { id: record, value: cap.services.attachment.services.delete.steps.prepare_audit.output.record, description: "审计事件记录" }
-        output: [ ]
-        errors: [ ]
-        queue: cap.queues.audit_event
         rules: [ ]
         goto: $end
     used_by:

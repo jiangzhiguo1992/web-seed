@@ -262,15 +262,14 @@
 | feature.routes | route-redirect | route-redirect | 1 | 0 | 0 |
 | feature.topics | topic-structure | topic-structure, schema.range, schema.pattern | 2 | 0 | 0 |
 | feature.widgets | widget-usage-coverage | widget-usage-coverage | 4 | 0 | 0 |
-| platform.access | access-audit | access-audit | 5 | 1 | 0 |
-| platform.access | access-audit-fields | access-audit-fields | 5 | 0 | 0 |
-| platform.access | access-coverage | access-coverage | 2 | 0 | 0 |
-| platform.access | audit-terminal-paths | audit-terminal-paths | 2 | 0 | 0 |
-| platform.access | audit-failure-isolation | audit-failure-isolation | 8 | 0 | 0 |
-| platform.access | access-audit-storage | access-audit-storage | 5 | 1 | 0 |
-| platform.access | audit-policy | audit-policy | 1 | 1 | 0 |
-| platform.access | access-limit | access-limit | 1 | 1 | 0 |
-| platform.access | access-rate-limit-policy | access-rate-limit-policy | 2 | 0 | 0 |
+| platform.access | access-audit | access-audit | 1 | 2 | 0 |
+| platform.access | access-audit-fields | access-audit-fields | 1 | 1 | 0 |
+| platform.access | access-coverage | access-coverage | 1 | 1 | 0 |
+| platform.access | access-audit-policy | access-audit-policy | 6 | 1 | 0 |
+| platform.access | access-audit-storage | access-audit-storage | 2 | 2 | 0 |
+| platform.access | audit-policy | audit-policy | 1 | 2 | 0 |
+| platform.access | access-limit | access-limit | 1 | 2 | 0 |
+| platform.access | access-rate-limit-policy | access-rate-limit-policy | 2 | 1 | 0 |
 | platform.architecture.components | component-registry | component-registry | 2 | 0 | 0 |
 | platform.architecture.go_arch | architecture-refs | architecture-refs | 1 | 0 | 0 |
 | platform.architecture.go_arch | architecture-module-deps | architecture-module-deps | 1 | 0 | 0 |

@@ -1,7 +1,7 @@
 # 0035 platform.access 第二轮：分端审计、覆盖基线、字段来源与审计落库闭环
 
 - 状态：Accepted（2026-12-15 已实施）
-- 后续：[0036](0036-platform-access-review-and-hardening.md) 深度复核了本文的“终态审计”与字段来源实现，补充规则并修正了若干过强表述。
+- 后续：[0036](0036-platform-access-review-and-hardening.md) 深度复核了本文的“终态审计”与字段来源实现，补充规则并修正了若干过强表述；[0037](0037-platform-access-error-exit-and-limit-window.md) 进一步补错误出口 `on_error`、prepare 显式输入与 operation 级限流；[0038](0038-platform-access-api-level-audit.md) 将审计迁至 API/middleware 级并删除 service 审计步骤，本文 service 级审计描述已由 0038 取代。
 - 日期：2026-12-15
 - 关联：`contracts/platform/access.yaml`、`contracts/_meta/platform.access.yaml`、`scripts/cmd/internal/check/access.go`、`contracts/data/tables/audit_log.yaml`、`contracts/data/entities/audit_log.yaml`、`contracts/data/queries/audit.yaml`、`contracts/capabilities/services/audit.yaml`、`contracts/capabilities/protocols/http/audit.yaml`、`contracts/capabilities/services/*.yaml`、`contracts/capabilities/queues.yaml`、`contracts/platform/logs.yaml`、`contracts/platform/rbac.yaml`、`contracts/platform/registry.yaml`、`contracts/project.yaml`、`contracts/capabilities/http_route.yaml`
 

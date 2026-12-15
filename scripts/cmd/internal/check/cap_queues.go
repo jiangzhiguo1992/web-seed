@@ -7,6 +7,8 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
+const accessAuditMiddlewareEmitter = "platform.protocol.http.middleware.audits"
+
 // checkQueuesDoc 校验队列的投递者、kind 语义、消费者与 payload。
 func (c *Checker) checkQueuesDoc(schema *Schema, serviceMeta map[string]serviceMeta, stepIDs map[string]bool) map[string]bool {
 	doc, rel, ok := c.loadAsyncDoc(schema)
@@ -27,6 +29,14 @@ func (c *Checker) checkQueuesDoc(schema *Schema, serviceMeta map[string]serviceM
 		full := contractid.QueueID(name)
 		declaredEmitters := map[string]bool{}
 		for _, emitter := range stringList(item["emitted_by"]) {
+			if emitter == accessAuditMiddlewareEmitter {
+				if full != contractid.QueueID("audit_event") {
+					c.rulef("queue-structure", "%s.%s: middleware emitter %s is only allowed for cap.queues.audit_event", rel, name, emitter)
+					continue
+				}
+				declaredEmitters[emitter] = true
+				continue
+			}
 			if !stepIDs[emitter] {
 				c.rulef("queue-structure", "%s.%s: unknown emitter %s", rel, name, emitter)
 				continue

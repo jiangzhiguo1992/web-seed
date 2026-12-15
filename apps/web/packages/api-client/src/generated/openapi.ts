@@ -162,9 +162,11 @@ export interface OpenApiAuditReportInput {
   device_id?: string | null
   event_id: string
   ip?: string | null
+  module: string
   occurred_at: number
   request_id: string
   result: string
+  sub_module: string
   target_id: string
   target_type: string
 }
@@ -520,9 +522,11 @@ export type OperationTypes = {
       device_id?: string | null
       event_id: string
       ip?: string | null
+      module: string
       occurred_at: number
       request_id: string
       result: string
+      sub_module: string
       target_id: string
       target_type: string
     }

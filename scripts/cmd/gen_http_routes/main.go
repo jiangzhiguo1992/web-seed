@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 	"gopkg.in/yaml.v3"
 )
@@ -32,8 +33,8 @@ type route struct {
 }
 
 type accessSummary struct {
-	auditByService   map[string][]string
-	limitsByProtocol map[string][]string
+	auditByProtocol   map[string][]string
+	limitsByOperation map[string][]string
 }
 
 func main() {
@@ -80,6 +81,7 @@ func generate(root string) ([]byte, error) {
 		return nil, err
 	}
 	type opDoc struct {
+		ID         string
 		Service    string
 		Protocol   string
 		Owner      string
@@ -114,7 +116,7 @@ func generate(root string) ([]byte, error) {
 					for method, rawOp := range methods {
 						op, _ := asMap(rawOp)
 						service, _ := op["service"].(string)
-						ops[client+"\x00"+version+"\x00"+business+"\x00"+method] = opDoc{Service: service, Protocol: stringValue(doc["id"]), Owner: client + "/" + short(ownerModule), Op: op, Deprecated: stability == "deprecated"}
+						ops[client+"\x00"+version+"\x00"+business+"\x00"+method] = opDoc{ID: contractid.HTTPOperationID(stringValue(doc["id"]), client, version, business, method), Service: service, Protocol: stringValue(doc["id"]), Owner: client + "/" + short(ownerModule), Op: op, Deprecated: stability == "deprecated"}
 					}
 				}
 			}
@@ -135,8 +137,8 @@ func generate(root string) ([]byte, error) {
 			Owner:       op.Owner,
 			Auth:        policy.Auth,
 			Permissions: strings.Join(policy.Permissions, ", "),
-			Audit:       joinOrDash(access.auditByService[op.Service]),
-			Limits:      joinOrDash(access.limitsByProtocol[op.Protocol]),
+			Audit:       joinOrDash(access.auditByProtocol[op.ID]),
+			Limits:      joinOrDash(access.limitsByOperation[op.ID]),
 			Success:     statuses(op.Op, true),
 			Errors:      errorsOf(op.Op, httpPolicy),
 			Deprecated:  boolText(op.Deprecated),
@@ -152,7 +154,7 @@ func generate(root string) ([]byte, error) {
 	var b strings.Builder
 	b.WriteString("# HTTP 路由总览\n\n")
 	b.WriteString("> 本文件由 `make gen-http-routes` 生成，禁止手改。来源：`contracts/capabilities/http_route.yaml` + `contracts/capabilities/protocols/http/*.yaml` + `contracts/platform/access.yaml`。\n> `errors` 列只列 operation 的 code 对应的业务错误；平台基线错误不逐行展开。\n\n")
-	b.WriteString("> `audit` 列只列该 operation 的 service 被 `platform.access.audits.backend[].service` 命中的审计 id（不展开跨 service 调用，也不含 `audits.frontend` 的 topic 计数上报）；`limits` 列列出该协议契约在 `platform.access.limits` 中声明的入口级别与计数。\n\n")
+	b.WriteString("> `audit` 列只列 `platform.access.audits.backend[].protocol` 命中该 operation 的审计 id（不含 `audits.frontend` 的 topic 计数上报）；`limits` 列列出该 operation 在 `platform.access.limits` 中声明的入口级别/计数/窗口（`kind=count/window_seconds`）。\n\n")
 	b.WriteString("| method | path | version | service | owner | auth | permissions | audit | limits | success | errors | deprecated |\n")
 	b.WriteString("|---|---|---|---|---|---|---|---|---|---|---|---|\n")
 	for _, r := range routes {
@@ -211,11 +213,11 @@ func splitRouteKey(key string) (client, version, business, method string) {
 	return parts[0], parts[1], parts[2], parts[3]
 }
 
-// loadAccessSummary 读取 platform.access：按 service 汇总 backend 审计 ID，按协议契约汇总入口限流。
+// loadAccessSummary 读取 platform.access：按 HTTP operation 汇总 backend 审计 ID 与入口限流。
 func loadAccessSummary(root string) (accessSummary, error) {
 	out := accessSummary{
-		auditByService:   map[string][]string{},
-		limitsByProtocol: map[string][]string{},
+		auditByProtocol:   map[string][]string{},
+		limitsByOperation: map[string][]string{},
 	}
 	doc, err := loadYAML(filepath.Join(root, "contracts/platform/access.yaml"))
 	if err != nil {
@@ -225,34 +227,35 @@ func loadAccessSummary(root string) (accessSummary, error) {
 	for _, raw := range asList(audits["backend"]) {
 		item, _ := asMap(raw)
 		auditID := stringValue(item["id"])
-		service := stringValue(item["service"])
-		if auditID == "" || service == "" {
+		protocol := stringValue(item["protocol"])
+		if auditID == "" || protocol == "" {
 			continue
 		}
-		out.auditByService[service] = append(out.auditByService[service], auditID)
+		out.auditByProtocol[protocol] = append(out.auditByProtocol[protocol], auditID)
 	}
-	for service, ids := range out.auditByService {
+	for protocol, ids := range out.auditByProtocol {
 		sort.Strings(ids)
-		out.auditByService[service] = uniqueStrings(ids)
+		out.auditByProtocol[protocol] = uniqueStrings(ids)
 	}
 	for _, raw := range asList(doc["limits"]) {
 		item, _ := asMap(raw)
 		kind := stringValue(item["kind"])
 		count, ok := toInt(item["count"])
-		if kind == "" || !ok {
+		window, windowOK := toInt(item["window_seconds"])
+		if kind == "" || !ok || !windowOK {
 			continue
 		}
-		for _, rawProtocol := range asList(item["protocols"]) {
-			protocol := stringValue(rawProtocol)
-			if protocol == "" {
+		for _, rawOperation := range asList(item["protocols"]) {
+			operation := stringValue(rawOperation)
+			if operation == "" {
 				continue
 			}
-			out.limitsByProtocol[protocol] = append(out.limitsByProtocol[protocol], fmt.Sprintf("%s=%d", kind, count))
+			out.limitsByOperation[operation] = append(out.limitsByOperation[operation], fmt.Sprintf("%s=%d/%ds", kind, count, window))
 		}
 	}
-	for protocol, limits := range out.limitsByProtocol {
+	for operation, limits := range out.limitsByOperation {
 		sort.Strings(limits)
-		out.limitsByProtocol[protocol] = limits
+		out.limitsByOperation[operation] = limits
 	}
 	return out, nil
 }

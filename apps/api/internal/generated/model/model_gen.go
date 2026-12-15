@@ -994,6 +994,8 @@ type auditLog struct {
 	EventID    string          `json:"event_id"`
 	ActorID    string          `json:"actor_id"`
 	Action     string          `json:"action"`
+	Module     string          `json:"module"`
+	SubModule  string          `json:"sub_module"`
 	TargetType string          `json:"target_type"`
 	TargetID   string          `json:"target_id"`
 	Result     string          `json:"result"`

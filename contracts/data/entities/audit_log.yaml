@@ -33,6 +33,14 @@ fields:
     description: "动作标识；如 account.create"
     source: { column: data.tables.audit_log.columns.action }
 
+  - id: Module
+    description: "业务模块"
+    source: { column: data.tables.audit_log.columns.module }
+
+  - id: SubModule
+    description: "业务子模块"
+    source: { column: data.tables.audit_log.columns.sub_module }
+
   - id: TargetType
     description: "目标资源类型"
     source: { column: data.tables.audit_log.columns.target_type }

@@ -229,6 +229,16 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 		}
 	}
 	if a.StepClosure != nil {
+		// platform.access.audits.backend[].event 由 HTTP audits 中间件投递（不再由 service step 投递）。
+		if accessDoc, err := loadYAML(filepath.Join(root, "contracts/platform/access.yaml")); err == nil {
+			audits, _ := asMap(accessDoc["audits"])
+			for _, rawAudit := range asList(audits["backend"]) {
+				audit, _ := asMap(rawAudit)
+				if event := stringValue(audit["event"]); strings.HasPrefix(event, "cap.queues.") {
+					a.addMessage(event, "platform.protocol.http.middleware.audits")
+				}
+			}
+		}
 		for actionID, rules := range a.StepClosure.ActionRules() {
 			for rule := range rules {
 				for _, stepID := range a.LifecycleSteps[actionID] {

@@ -17,6 +17,8 @@ schemas:
       - { id: event_id, schema: { type: _types.basics.string }, required: true, description: "审计事件 ID" }
       - { id: actor_id, schema: { type: _types.basics.string }, required: true, description: "操作者标识；系统事件写 system" }
       - { id: action, schema: { type: _types.basics.string }, required: true, description: "动作标识；如 account.create" }
+      - { id: module, schema: { type: _types.basics.string }, required: true, description: "业务模块" }
+      - { id: sub_module, schema: { type: _types.basics.string }, required: true, description: "业务子模块" }
       - { id: target_type, schema: { type: _types.basics.string }, required: true, description: "目标资源类型" }
       - { id: target_id, schema: { type: _types.basics.string }, required: true, description: "目标资源 ID 快照" }
       - { id: result, schema: { type: _types.basics.string }, required: true, description: "执行结果；如 success / failure" }
@@ -32,6 +34,8 @@ schemas:
     properties:
       - { id: event_id, schema: { type: _types.basics.string }, required: true, description: "审计事件 ID" }
       - { id: action, schema: { type: _types.basics.string }, required: true, description: "动作标识；如 account.create" }
+      - { id: module, schema: { type: _types.basics.string }, required: true, description: "业务模块" }
+      - { id: sub_module, schema: { type: _types.basics.string }, required: true, description: "业务子模块" }
       - { id: target_type, schema: { type: _types.basics.string }, required: true, description: "目标资源类型" }
       - { id: target_id, schema: { type: _types.basics.string }, required: true, description: "目标资源 ID 快照" }
       - { id: result, schema: { type: _types.basics.string }, required: true, description: "执行结果；如 success / failure" }
@@ -71,6 +75,8 @@ services:
           - { id: event_id, value: params.record.event_id, description: "审计事件 ID" }
           - { id: actor_id, value: params.record.actor_id, description: "操作者标识" }
           - { id: action, value: params.record.action, description: "动作标识" }
+          - { id: module, value: params.record.module, description: "业务模块" }
+          - { id: sub_module, value: params.record.sub_module, description: "业务子模块" }
           - { id: target_type, value: params.record.target_type, description: "目标资源类型" }
           - { id: target_id, value: params.record.target_id, description: "目标资源 ID 快照" }
           - { id: result, value: params.record.result, description: "执行结果" }
@@ -128,6 +134,8 @@ services:
           - { id: event_id, value: params.input.event_id, description: "审计事件 ID" }
           - { id: actor_id, value: cap.services.audit.services.report.steps.prepare_record.output.record.actor_id, description: "操作者标识；由 Bearer 注入的 account_id 生成" }
           - { id: action, value: params.input.action, description: "动作标识" }
+          - { id: module, value: params.input.module, description: "业务模块" }
+          - { id: sub_module, value: params.input.sub_module, description: "业务子模块" }
           - { id: target_type, value: params.input.target_type, description: "目标资源类型" }
           - { id: target_id, value: params.input.target_id, description: "目标资源 ID 快照" }
           - { id: result, value: params.input.result, description: "执行结果" }

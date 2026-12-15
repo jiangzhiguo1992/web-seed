@@ -1,4 +1,4 @@
-// access.go 校验 platform.access：分端审计绑定、协议入口限流与记录字段来源。
+// access.go 校验 platform.access：API 级审计绑定、协议入口限流与记录字段来源。
 package check
 
 import (
@@ -13,11 +13,8 @@ import (
 const (
 	accessRel                  = "contracts/platform/access.yaml"
 	accessAuditIDPattern       = `^[a-z][a-z0-9_]*$`
-	accessServicePattern       = `^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$`
-	accessProtocolIDPattern    = `^cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`
 	accessProtocolOpPattern    = `^cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}:-]+$`
 	accessQueueIDPattern       = `^cap\.queues\.[a-z][a-z0-9_]*$`
-	accessCronIDPattern        = `^cap\.crons\.[a-z][a-z0-9_]*$`
 	accessTopicIDPattern       = `^feature\.topics\.broadcasts\.[a-z][a-z0-9_]*$`
 	accessMiddlewareRel        = "contracts/platform/protocol/http/middleware.yaml"
 	accessLimitsReferenceToken = "platform.access.limits"
@@ -34,7 +31,7 @@ var accessLimitKinds = map[string]bool{
 }
 
 var accessRequiredRecordFields = []string{
-	"event_id", "actor_id", "action", "target_type", "target_id", "result", "request_id", "occurred_at",
+	"event_id", "actor_id", "action", "module", "sub_module", "target_type", "target_id", "result", "request_id", "occurred_at",
 }
 
 var accessForbiddenRecordFields = []string{
@@ -66,23 +63,10 @@ type accessColumn struct {
 	nullable bool
 }
 
-// accessStep 是 service 内参与审计载体校验的步骤。
-type accessStep struct {
-	id          string
-	kind        string
-	queue       string
-	cron        string
-	serviceCall string
-	errors      []string
-	gotoTarget  string
-	whenEnds    bool
-}
-
 type accessAudit struct {
 	id       string
 	backend  bool
 	event    string
-	service  string
 	protocol string
 	table    string
 	fields   map[string]string
@@ -102,9 +86,14 @@ type accessSchemaProp struct {
 }
 
 type accessProtocolOp struct {
-	id      string
-	method  string
-	service string
+	id          string
+	method      string
+	service     string
+	module      string
+	subModule   string
+	pathParams  map[string]accessSchemaProp
+	queryParams map[string]accessSchemaProp
+	bodyType    string
 }
 
 type accessRecords struct {
@@ -113,7 +102,7 @@ type accessRecords struct {
 	forbidden map[string]bool
 }
 
-// checkAccess 校验 platform.access 的审计绑定、字段来源、覆盖基线、协议入口限流与存储约束。
+// checkAccess 校验 platform.access 的 API 级审计绑定、字段来源、覆盖基线、协议入口限流与存储约束。
 func (c *Checker) checkAccess() {
 	if schema, err := c.loadSchemaByType("platform.access"); err == nil {
 		c.checkRules(schema)
@@ -137,77 +126,24 @@ func (c *Checker) checkAccess() {
 		}
 	}
 
-	_, serviceSteps := c.loadAccessSteps()
 	queueIDs, queuePayloads := c.loadAccessQueues()
-	cronIDs := c.loadAccessEventIDs("contracts/capabilities/crons.yaml", "crons", contractid.CronID)
 	topics := c.loadTopics()
-	protocolIDs, protocolOps := c.loadAccessProtocols()
+	protocolOps := c.loadAccessProtocols()
 	schemas := c.loadAccessSchemas()
 	tableColumns := c.loadAccessTableColumns()
 
 	storage, _ := asMap(doc["storage"])
 	tables := c.checkAccessStorageTables(rel, storage)
 	records := c.parseAccessRecords(rel, storage)
-	audits := c.checkAccessAudits(rel, doc, serviceSteps, queueIDs, queuePayloads, cronIDs, topics, protocolOps, tables, records, schemas, tableColumns)
+	audits := c.checkAccessAudits(rel, doc, queueIDs, queuePayloads, topics, protocolOps, tables, records, schemas, tableColumns)
 	c.checkAccessAuditStorage(rel, storage, audits, tables)
 	c.checkAccessStorageColumns(rel, storage, records, tableColumns)
 	c.checkAccessRecords(rel, records)
 	c.checkAccessCoverage(rel, audits, protocolOps)
-	c.checkAccessTerminalPaths(rel, audits, serviceSteps)
-	c.checkAccessFailureIsolation(rel, audits, serviceSteps)
-	c.checkAccessLimits(rel, doc, protocolIDs)
+	c.checkAccessAuditPolicy(rel)
+	c.checkAccessLimits(rel, doc, protocolOps)
 }
 
-// loadAccessSteps 收集 service 步骤并按 service 项分组，供 backend 审计校验载体 kind 与字段。
-func (c *Checker) loadAccessSteps() (map[string]accessStep, map[string][]accessStep) {
-	byID := map[string]accessStep{}
-	byService := map[string][]accessStep{}
-	for _, file := range glob(c.root, "contracts/capabilities/services/*.yaml") {
-		doc, err := loadYAML(file)
-		if err != nil {
-			continue
-		}
-		fileID := stringValue(doc["id"])
-		for _, rawService := range asList(doc["services"]) {
-			service, _ := asMap(rawService)
-			serviceID := contractid.ServiceID(fileID, stringValue(service["id"]))
-			for _, rawStep := range asList(service["steps"]) {
-				step, _ := asMap(rawStep)
-				stepName := stringValue(step["id"])
-				if stepName == "" {
-					continue
-				}
-				id := contractid.PathID(serviceID, "steps", stepName)
-				whenEnds := false
-				for _, rawWhen := range asList(step["when"]) {
-					when, _ := asMap(rawWhen)
-					if stringValue(when["goto"]) == "$end" {
-						whenEnds = true
-					}
-				}
-				errs := make([]string, 0)
-				for _, ref := range stepErrors(step["errors"]) {
-					errs = append(errs, ref.Code)
-				}
-				s := accessStep{
-					id:          stepName,
-					kind:        stringValue(step["kind"]),
-					queue:       stringValue(step["queue"]),
-					cron:        stringValue(step["cron"]),
-					serviceCall: stringValue(step["service"]),
-					errors:      errs,
-					gotoTarget:  stringValue(step["goto"]),
-					whenEnds:    whenEnds,
-				}
-				byID[id] = s
-				byService[serviceID] = append(byService[serviceID], s)
-			}
-		}
-	}
-	return byID, byService
-}
-
-// loadAccessQueues 返回 queue 全限定 ID 集合与每个 queue 的 payload 字段表（字段→类型/是否必填）。
 func (c *Checker) loadAccessQueues() (map[string]bool, map[string]map[string]accessPayloadField) {
 	ids := map[string]bool{}
 	payloads := map[string]map[string]accessPayloadField{}
@@ -238,25 +174,16 @@ func (c *Checker) loadAccessQueues() (map[string]bool, map[string]map[string]acc
 	return ids, payloads
 }
 
-// loadAccessEventIDs 读取 queue 或 cron 列表的本地 id，转为全限定 ID 集合。
-func (c *Checker) loadAccessEventIDs(rel, listKey string, fullID func(string) string) map[string]bool {
-	out := map[string]bool{}
-	doc, err := loadYAML(filepath.Join(c.root, rel))
-	if err != nil {
-		return out
+// lastAccessSegment 返回以 . 分隔的 ID 最后一段。
+func lastAccessSegment(s string) string {
+	if i := strings.LastIndex(s, "."); i >= 0 {
+		return s[i+1:]
 	}
-	for _, raw := range asList(doc[listKey]) {
-		item, _ := asMap(raw)
-		if name := stringValue(item["id"]); name != "" {
-			out[fullID(name)] = true
-		}
-	}
-	return out
+	return s
 }
 
-// loadAccessProtocols 返回已声明协议契约 ID 与全部 protocol operation（id → 方法/服务）。
-func (c *Checker) loadAccessProtocols() (map[string]bool, map[string]accessProtocolOp) {
-	ids := map[string]bool{}
+// loadAccessProtocols 解析全部 HTTP protocol operation（operation ID → 方法/服务/模块/请求 schema 元数据）。
+func (c *Checker) loadAccessProtocols() map[string]accessProtocolOp {
 	ops := map[string]accessProtocolOp{}
 	for _, file := range glob(c.root, "contracts/capabilities/protocols/*/*.yaml") {
 		doc, err := loadYAML(file)
@@ -267,7 +194,7 @@ func (c *Checker) loadAccessProtocols() (map[string]bool, map[string]accessProto
 		if !strings.HasPrefix(fileID, "cap.protocols.") {
 			continue
 		}
-		ids[fileID] = true
+		module := lastAccessSegment(stringValue(doc["owner_module"]))
 		paths, _ := asMap(doc["paths"])
 		for client, rawVersions := range paths {
 			versions, _ := asMap(rawVersions)
@@ -277,21 +204,486 @@ func (c *Checker) loadAccessProtocols() (map[string]bool, map[string]accessProto
 					methods, _ := asMap(rawMethods)
 					for method, rawOp := range methods {
 						op, _ := asMap(rawOp)
+						req, _ := asMap(op["request"])
+						pathParams := map[string]accessSchemaProp{}
+						for _, rawParam := range asList(req["path"]) {
+							param, _ := asMap(rawParam)
+							if name := stringValue(param["name"]); name != "" {
+								pathParams[name] = accessSchemaProp{typ: stringValue(param["type"]), required: true}
+							}
+						}
+						queryParams := map[string]accessSchemaProp{}
+						for _, rawParam := range asList(req["query"]) {
+							param, _ := asMap(rawParam)
+							name := stringValue(param["name"])
+							if name == "" {
+								continue
+							}
+							required := true
+							if v, ok := param["required"].(bool); ok {
+								required = v
+							}
+							queryParams[name] = accessSchemaProp{typ: stringValue(param["type"]), required: required}
+						}
+						bodyType := ""
+						if body, ok := asMap(req["body"]); ok {
+							bodyType = stringValue(body["type"])
+						}
 						id := contractid.HTTPOperationID(fileID, client, version, business, method)
 						ops[id] = accessProtocolOp{
-							id:      id,
-							method:  strings.ToLower(method),
-							service: stringValue(op["service"]),
+							id:          id,
+							method:      strings.ToLower(method),
+							service:     stringValue(op["service"]),
+							module:      module,
+							subModule:   strings.SplitN(business, "/", 2)[0],
+							pathParams:  pathParams,
+							queryParams: queryParams,
+							bodyType:    bodyType,
 						}
 					}
 				}
 			}
 		}
 	}
-	return ids, ops
+	return ops
 }
 
-// loadAccessSchemas 收集 service schemas 的对象属性（类型/必填/可空），供 event.<path> 来源解析。
+// checkAccessAudits 解析并校验 audits.backend / audits.frontend（API/protocol 级绑定）。
+func (c *Checker) checkAccessAudits(rel string, doc map[string]any, queueIDs map[string]bool, queuePayloads map[string]map[string]accessPayloadField, topics map[string]*topicInfo, protocolOps map[string]accessProtocolOp, tables map[string]int, records accessRecords, schemas map[string]map[string]accessSchemaProp, tableColumns map[string]map[string]accessColumn) []accessAudit {
+	audits := []accessAudit{}
+	auditsMap, ok := asMap(doc["audits"])
+	if !ok {
+		return audits
+	}
+	for key := range auditsMap {
+		switch key {
+		case "backend", "frontend":
+		default:
+			c.rulef("schema.unknown-field", "%s: audits has unknown field %s", rel, key)
+		}
+	}
+	frontendProtocols := map[string]bool{}
+	for _, raw := range asList(auditsMap["frontend"]) {
+		item, _ := asMap(raw)
+		if p := stringValue(item["protocol"]); p != "" {
+			frontendProtocols[p] = true
+		}
+	}
+	seenIDs := map[string]string{}
+	decode := func(list string, i int, raw any, backend bool) (accessAudit, string, bool) {
+		where := fmt.Sprintf("audits.%s[%d]", list, i)
+		item, _ := asMap(raw)
+		allowed := map[string]bool{"id": true, "event": true, "protocol": true, "table": true, "fields": true}
+		if backend {
+			allowed["interval_seconds"] = false
+			allowed["batch_size"] = false
+		} else {
+			allowed["interval_seconds"] = true
+			allowed["batch_size"] = true
+		}
+		for key := range item {
+			if backend && (key == "interval_seconds" || key == "batch_size") {
+				c.rulef("schema.unknown-field", "%s: %s has unknown field %s", rel, where, key)
+				continue
+			}
+			if !allowed[key] {
+				c.rulef("schema.unknown-field", "%s: %s has unknown field %s", rel, where, key)
+			}
+		}
+		audit := accessAudit{backend: backend}
+		audit.id = c.accessAuditString(rel, where, "id", item["id"])
+		if audit.id == "" || !match(accessAuditIDPattern, audit.id) {
+			c.rulef("access-audit", "%s: %s.id %q must match %s", rel, where, audit.id, accessAuditIDPattern)
+		}
+		if prev, exists := seenIDs[audit.id]; exists && audit.id != "" {
+			c.rulef("access-audit", "%s: duplicate audit id %q (already declared at %s)", rel, audit.id, prev)
+		} else if audit.id != "" {
+			seenIDs[audit.id] = where
+		}
+		audit.event = c.accessAuditString(rel, where, "event", item["event"])
+		audit.protocol = c.accessAuditString(rel, where, "protocol", item["protocol"])
+		audit.table = c.accessAuditString(rel, where, "table", item["table"])
+		audit.fields = c.accessAuditFieldMap(rel, where, item["fields"])
+		if !backend {
+			interval, intervalOK := toInt(item["interval_seconds"])
+			batch, batchOK := toInt(item["batch_size"])
+			audit.interval, audit.batch = interval, batch
+			if !intervalOK || interval <= 0 {
+				c.rulef("access-audit", "%s: %s.interval_seconds must be a positive integer, got %v", rel, where, item["interval_seconds"])
+			}
+			if !batchOK || batch <= 0 {
+				c.rulef("access-audit", "%s: %s.batch_size must be a positive integer, got %v", rel, where, item["batch_size"])
+			}
+		}
+		if audit.table != "" {
+			if _, exists := tables[audit.table]; !exists {
+				c.rulef("access-audit-storage", "%s: %s.table %q is not declared in storage.tables", rel, where, audit.table)
+			}
+		}
+		return audit, where, true
+	}
+	for i, raw := range asList(auditsMap["backend"]) {
+		audit, where, _ := decode("backend", i, raw, true)
+		c.checkAccessBackendAudit(rel, where, audit, queueIDs, queuePayloads, protocolOps, frontendProtocols)
+		c.checkAccessAuditFields(rel, where, audit, records, protocolOps, schemas, tableColumns)
+		audits = append(audits, audit)
+	}
+	for i, raw := range asList(auditsMap["frontend"]) {
+		audit, where, _ := decode("frontend", i, raw, false)
+		c.checkAccessFrontendAudit(rel, where, audit, topics, protocolOps)
+		c.checkAccessAuditFields(rel, where, audit, records, protocolOps, schemas, tableColumns)
+		audits = append(audits, audit)
+	}
+	return audits
+}
+
+// accessAuditString 读取审计项字符串字段；类型不符按 access-audit 报错。
+func (c *Checker) accessAuditString(rel, where, field string, raw any) string {
+	if raw == nil {
+		return ""
+	}
+	s, ok := raw.(string)
+	if !ok {
+		c.rulef("access-audit", "%s: %s.%s must be a string", rel, where, field)
+		return ""
+	}
+	return s
+}
+
+// accessAuditFieldMap 读取 fields 映射；非 map 或非 string 值按 access-audit-fields 报错。
+func (c *Checker) accessAuditFieldMap(rel, where string, raw any) map[string]string {
+	out := map[string]string{}
+	fields, ok := asMap(raw)
+	if !ok {
+		if raw != nil {
+			c.rulef("access-audit-fields", "%s: %s.fields must be a map of record field to source", rel, where)
+		}
+		return out
+	}
+	for field, rawSource := range fields {
+		source, ok := rawSource.(string)
+		if !ok {
+			c.rulef("access-audit-fields", "%s: %s.fields.%s must be a string source", rel, where, field)
+			continue
+		}
+		out[field] = source
+	}
+	return out
+}
+
+// checkAccessBackendAudit 校验 backend：绑定已声明的非 GET HTTP operation，event 是审计 sink 队列。
+func (c *Checker) checkAccessBackendAudit(rel, where string, audit accessAudit, queueIDs map[string]bool, queuePayloads map[string]map[string]accessPayloadField, protocolOps map[string]accessProtocolOp, frontendProtocols map[string]bool) {
+	if !match(accessProtocolOpPattern, audit.protocol) {
+		c.rulef("access-audit", "%s: %s.protocol %q must reference a declared HTTP operation ID", rel, where, audit.protocol)
+		return
+	}
+	op, ok := protocolOps[audit.protocol]
+	if !ok {
+		c.rulef("access-audit", "%s: %s.protocol %q is not a declared HTTP operation", rel, where, audit.protocol)
+		return
+	}
+	if op.method == "get" || op.method == "" {
+		c.rulef("access-audit", "%s: %s.protocol %q must be a non-GET HTTP operation", rel, where, audit.protocol)
+	}
+	if frontendProtocols[audit.protocol] {
+		c.rulef("access-audit", "%s: %s.protocol %q must not also be used by audits.frontend", rel, where, audit.protocol)
+	}
+	if !match(accessQueueIDPattern, audit.event) {
+		c.rulef("access-audit", "%s: %s.event %q must reference a cap.queues.* audit sink queue", rel, where, audit.event)
+		return
+	}
+	if !queueIDs[audit.event] {
+		c.rulef("access-audit", "%s: %s.event %q is not a declared cap.queues queue", rel, where, audit.event)
+		return
+	}
+	record, hasRecord := queuePayloads[audit.event]["record"]
+	if !hasRecord || record.typ != "cap.services.audit.schemas.AuditEvent" {
+		c.rulef("access-audit", "%s: %s.event %q is not an audit sink: payload must carry record: cap.services.audit.schemas.AuditEvent", rel, where, audit.event)
+	}
+}
+
+// checkAccessFrontendAudit 校验 frontend：event 为 topic，protocol 为已经声明的 POST report operation。
+func (c *Checker) checkAccessFrontendAudit(rel, where string, audit accessAudit, topics map[string]*topicInfo, protocolOps map[string]accessProtocolOp) {
+	if !match(accessTopicIDPattern, audit.event) {
+		c.rulef("access-audit", "%s: %s: frontend event %q must reference a feature.topics.broadcasts.* topic", rel, where, audit.event)
+	} else if _, ok := topics[strings.TrimPrefix(audit.event, "feature.topics.broadcasts.")]; !ok {
+		c.rulef("access-audit", "%s: %s: frontend event %q is not a declared feature.topics.broadcasts topic", rel, where, audit.event)
+	}
+	if !match(accessProtocolOpPattern, audit.protocol) {
+		c.rulef("access-audit", "%s: %s: frontend protocol %q must reference a declared protocol operation ID", rel, where, audit.protocol)
+		return
+	}
+	op, ok := protocolOps[audit.protocol]
+	if !ok {
+		c.rulef("access-audit", "%s: %s: frontend protocol %q is not a declared protocol operation", rel, where, audit.protocol)
+		return
+	}
+	if op.method != "post" {
+		c.rulef("access-audit", "%s: %s: frontend protocol %q must be a POST operation to report audit counts", rel, where, audit.protocol)
+	}
+	if op.service != accessAuditReportService {
+		c.rulef("access-audit", "%s: %s: frontend protocol %q must be served by %s", rel, where, audit.protocol, accessAuditReportService)
+	}
+}
+
+// accessSourceTypeMatches 校验来源静态类型与 audit_log 列类型；target_id 允许标量类型（由中间件字符串化）。
+func accessSourceTypeMatches(field, srcType, colType string) bool {
+	if srcType == colType {
+		return true
+	}
+	if field == "target_id" && (strings.HasPrefix(srcType, "_types.basics.") || strings.HasPrefix(srcType, "_types.customs.")) {
+		return true
+	}
+	return false
+}
+
+// resolveAccessSchemaPath 沿 schema 属性路径解析类型/required/nullable。
+func (c *Checker) resolveAccessSchemaPath(start string, segs []string, schemas map[string]map[string]accessSchemaProp) (accessSchemaProp, bool) {
+	typ := start
+	prop := accessSchemaProp{}
+	for _, seg := range segs {
+		props, ok := schemas[typ]
+		if !ok {
+			return accessSchemaProp{}, false
+		}
+		next, ok := props[seg]
+		if !ok {
+			return accessSchemaProp{}, false
+		}
+		prop = next
+		typ = next.typ
+	}
+	return prop, true
+}
+
+// resolveAccessRequestSource 解析 request.path|query|body.<...> 来源，返回源码静态类型/required/nullable。
+func (c *Checker) resolveAccessRequestSource(op accessProtocolOp, path string, schemas map[string]map[string]accessSchemaProp) (accessSchemaProp, bool) {
+	parts := strings.Split(path, ".")
+	if len(parts) < 2 {
+		return accessSchemaProp{}, false
+	}
+	switch parts[0] {
+	case "path":
+		if len(parts) != 2 {
+			return accessSchemaProp{}, false
+		}
+		p, ok := op.pathParams[parts[1]]
+		return p, ok
+	case "query":
+		if len(parts) != 2 {
+			return accessSchemaProp{}, false
+		}
+		p, ok := op.queryParams[parts[1]]
+		return p, ok
+	case "body":
+		if op.bodyType == "" {
+			return accessSchemaProp{}, false
+		}
+		return c.resolveAccessSchemaPath(op.bodyType, parts[1:], schemas)
+	}
+	return accessSchemaProp{}, false
+}
+
+// checkAccessAuditFields 校验 fields 映射：required 全覆盖、只映射 required/optional、来源可解析且与列类型对账。
+func (c *Checker) checkAccessAuditFields(rel, where string, audit accessAudit, records accessRecords, protocolOps map[string]accessProtocolOp, schemas map[string]map[string]accessSchemaProp, tableColumns map[string]map[string]accessColumn) {
+	columns := tableColumns[audit.table]
+	for field := range records.required {
+		if _, ok := audit.fields[field]; !ok {
+			c.rulef("access-audit-fields", "%s: %s.fields is missing source for required record field %s", rel, where, field)
+		}
+	}
+	op := protocolOps[audit.protocol]
+	for field, source := range audit.fields {
+		if records.forbidden[field] {
+			c.rulef("access-audit-fields", "%s: %s.fields must not map forbidden field %s", rel, where, field)
+			continue
+		}
+		if !records.required[field] && !records.optional[field] {
+			c.rulef("access-audit-fields", "%s: %s.fields maps field %s that is not in storage.records.required/optional", rel, where, field)
+		}
+		if audit.backend {
+			switch field {
+			case "event_id", "action", "target_type":
+				if !strings.HasPrefix(source, "literal.") {
+					c.rulef("access-audit-fields", "%s: %s.fields.%s must use literal.* for a backend audit", rel, where, field)
+				}
+			case "actor_id":
+				if source != "ctx.actor_id" {
+					c.rulef("access-audit-fields", "%s: %s.fields.actor_id source %q must be ctx.actor_id", rel, where, source)
+				}
+			case "result":
+				if source != "ctx.result" {
+					c.rulef("access-audit-fields", "%s: %s.fields.result source %q must be ctx.result", rel, where, source)
+				}
+			case "request_id":
+				if source != "ctx.request_id" {
+					c.rulef("access-audit-fields", "%s: %s.fields.request_id source %q must be ctx.request_id", rel, where, source)
+				}
+			case "occurred_at":
+				if source != "ctx.occurred_at" {
+					c.rulef("access-audit-fields", "%s: %s.fields.occurred_at source %q must be ctx.occurred_at", rel, where, source)
+				}
+			case "module":
+				if source != "protocol.module" {
+					c.rulef("access-audit-fields", "%s: %s.fields.module source %q must be protocol.module", rel, where, source)
+				}
+			case "sub_module":
+				if source != "protocol.sub_module" {
+					c.rulef("access-audit-fields", "%s: %s.fields.sub_module source %q must be protocol.sub_module", rel, where, source)
+				}
+			}
+		} else {
+			if field == "actor_id" {
+				if source != "ctx.actor_id" {
+					c.rulef("access-audit-fields", "%s: %s.fields.actor_id source %q must be ctx.actor_id (Bearer-injected account)", rel, where, source)
+				}
+			} else if source != "input."+field {
+				c.rulef("access-audit-fields", "%s: %s.fields.%s source %q must be input.%s for a frontend audit", rel, where, field, source, field)
+			}
+		}
+		srcType := ""
+		required, nullable := true, false
+		resolved := true
+		switch {
+		case strings.HasPrefix(source, "literal."):
+			if strings.TrimPrefix(source, "literal.") == "" {
+				c.rulef("access-audit-fields", "%s: %s.fields.%s literal source must not be empty", rel, where, field)
+				resolved = false
+			}
+		case strings.HasPrefix(source, "ctx."):
+			key := strings.TrimPrefix(source, "ctx.")
+			if !accessContextSourceKeys[key] {
+				c.rulef("access-audit-fields", "%s: %s.fields.%s ctx source key %q is not in the hardcoded context whitelist (actor_id/request_id/result/occurred_at/target_id/before/after/ip/device_id/count)", rel, where, field, key)
+				resolved = false
+				break
+			}
+			srcType = accessContextSourceTypes[key]
+		case strings.HasPrefix(source, "protocol."):
+			key := strings.TrimPrefix(source, "protocol.")
+			if !audit.backend {
+				c.rulef("access-audit-fields", "%s: %s.fields.%s protocol source is only allowed for backend audits", rel, where, field)
+				resolved = false
+				break
+			}
+			if key != "module" && key != "sub_module" {
+				c.rulef("access-audit-fields", "%s: %s.fields.%s protocol source %q must be protocol.module or protocol.sub_module", rel, where, field, source)
+				resolved = false
+				break
+			}
+			srcType = "_types.basics.string"
+		case strings.HasPrefix(source, "request."):
+			if !audit.backend {
+				c.rulef("access-audit-fields", "%s: %s.fields.%s request source is only allowed for backend audits", rel, where, field)
+				resolved = false
+				break
+			}
+			prop, ok := c.resolveAccessRequestSource(op, strings.TrimPrefix(source, "request."), schemas)
+			if !ok {
+				c.rulef("access-audit-fields", "%s: %s.fields.%s source %q does not resolve in the protocol request path/query/body schema", rel, where, field, source)
+				resolved = false
+				break
+			}
+			srcType, required, nullable = prop.typ, prop.required, prop.nullable
+		case strings.HasPrefix(source, "input."):
+			if audit.backend {
+				c.rulef("access-audit-fields", "%s: %s.fields.%s input source is only allowed for frontend audits", rel, where, field)
+				resolved = false
+				break
+			}
+			path := strings.TrimPrefix(source, "input.")
+			prop, ok := schemas["cap.services.audit.schemas.AuditReportInput"][path]
+			if !ok {
+				c.rulef("access-audit-fields", "%s: %s.fields.%s input source %q does not resolve in cap.services.audit.schemas.AuditReportInput", rel, where, field, source)
+				resolved = false
+				break
+			}
+			srcType, required, nullable = prop.typ, prop.required, prop.nullable
+		default:
+			c.rulef("access-audit-fields", "%s: %s.fields.%s source %q must start with ctx., protocol., request., input., or literal.", rel, where, field, source)
+			resolved = false
+		}
+		if !resolved {
+			continue
+		}
+		if records.required[field] && (!required || nullable) {
+			c.rulef("access-audit-fields", "%s: %s.fields.%s source %q must be required and non-null for a required record field", rel, where, field, source)
+		}
+		if col, ok := columns[field]; ok && srcType != "" && col.typ != "" && !accessSourceTypeMatches(field, srcType, col.typ) {
+			c.rulef("access-audit-fields", "%s: %s.fields.%s source %s type %s does not match %s column %s type %s", rel, where, field, source, srcType, audit.table, field, col.typ)
+		}
+	}
+}
+
+// checkAccessCoverage 校验所有非 GET HTTP operation 被 backend protocol 覆盖（frontend report 除外）。
+func (c *Checker) checkAccessCoverage(rel string, audits []accessAudit, protocolOps map[string]accessProtocolOp) {
+	covered := map[string]bool{}
+	frontendProtocols := map[string]bool{}
+	for _, audit := range audits {
+		if audit.backend {
+			covered[audit.protocol] = true
+		} else {
+			frontendProtocols[audit.protocol] = true
+		}
+	}
+	ids := make([]string, 0, len(protocolOps))
+	for id := range protocolOps {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		op := protocolOps[id]
+		if op.method == "get" || op.method == "" {
+			continue
+		}
+		if frontendProtocols[id] && op.service == accessAuditReportService {
+			continue
+		}
+		if !covered[id] {
+			c.rulef("access-coverage", "%s: %s HTTP operation %s service %s has no audits.backend coverage", rel, strings.ToUpper(op.method), id, op.service)
+		}
+	}
+}
+
+// checkAccessAuditPolicy 校验 audits 中间件、日志字段与负向验收。
+func (c *Checker) checkAccessAuditPolicy(rel string) {
+	path := filepath.Join(c.root, accessMiddlewareRel)
+	doc, err := loadYAML(path)
+	if err != nil {
+		c.rulef("access-audit-policy", "%s: audits require %s: %v", rel, accessMiddlewareRel, err)
+		return
+	}
+	order := map[string]int{}
+	description := ""
+	for i, raw := range asList(doc["chain"]) {
+		item, _ := asMap(raw)
+		name := stringValue(item["name"])
+		if name == "" {
+			continue
+		}
+		order[name] = i
+		if name == "audits" {
+			description = stringValue(item["description"])
+		}
+	}
+	if _, ok := order["audits"]; !ok {
+		c.rulef("access-audit-policy", "%s: audits middleware is missing from %s.chain", rel, accessMiddlewareRel)
+	} else {
+		if idxAuthn, ok := order["authentication"]; ok && order["audits"] <= idxAuthn {
+			c.rulef("access-audit-policy", "%s: audits middleware must run after authentication", rel)
+		}
+		if idxAuthz, ok := order["authorization"]; ok && order["audits"] >= idxAuthz {
+			c.rulef("access-audit-policy", "%s: audits middleware must run before authorization", rel)
+		}
+		for _, token := range []string{"platform.access.audits", "cap.queues.audit_event", "成功", "失败", "anonymous", "access_log", "不影响"} {
+			if !strings.Contains(description, token) {
+				c.rulef("access-audit-policy", "%s: audits middleware description must contain %q", rel, token)
+			}
+		}
+	}
+	c.checkAuditFailureLogFields(rel)
+	c.checkAuditFailureQuality(rel)
+}
+
 func (c *Checker) loadAccessSchemas() map[string]map[string]accessSchemaProp {
 	out := map[string]map[string]accessSchemaProp{}
 	for _, file := range glob(c.root, "contracts/capabilities/services/*.yaml") {
@@ -353,313 +745,6 @@ func (c *Checker) loadAccessTableColumns() map[string]map[string]accessColumn {
 	return out
 }
 
-// checkAccessAudits 解析并校验 audits.backend / audits.frontend 的 id、引用、载体与字段映射。
-func (c *Checker) checkAccessAudits(rel string, doc map[string]any, serviceSteps map[string][]accessStep, queueIDs map[string]bool, queuePayloads map[string]map[string]accessPayloadField, cronIDs map[string]bool, topics map[string]*topicInfo, protocolOps map[string]accessProtocolOp, tables map[string]int, records accessRecords, schemas map[string]map[string]accessSchemaProp, tableColumns map[string]map[string]accessColumn) []accessAudit {
-	audits := []accessAudit{}
-	seenIDs := map[string]int{}
-	auditsMap, ok := asMap(doc["audits"])
-	if !ok {
-		return audits
-	}
-	for key := range auditsMap {
-		switch key {
-		case "backend", "frontend":
-		default:
-			c.rulef("schema.unknown-field", "%s: audits has unknown field %s", rel, key)
-		}
-	}
-	lists := []struct {
-		end        string
-		raw        any
-		backend    bool
-		itemFields map[string]bool
-	}{
-		{"backend", auditsMap["backend"], true, map[string]bool{"id": true, "event": true, "service": true, "table": true, "fields": true}},
-		{"frontend", auditsMap["frontend"], false, map[string]bool{"id": true, "event": true, "protocol": true, "interval_seconds": true, "batch_size": true, "table": true, "fields": true}},
-	}
-	for _, list := range lists {
-		for i, raw := range asList(list.raw) {
-			where := fmt.Sprintf("audits.%s[%d]", list.end, i)
-			item, _ := asMap(raw)
-			for key := range item {
-				if !list.itemFields[key] {
-					c.rulef("schema.unknown-field", "%s: %s has unknown field %s", rel, where, key)
-				}
-			}
-			audit := accessAudit{
-				backend: list.backend,
-				id:      c.accessAuditString(rel, where, "id", item["id"]),
-				event:   c.accessAuditString(rel, where, "event", item["event"]),
-				table:   c.accessAuditString(rel, where, "table", item["table"]),
-				fields:  c.accessAuditFieldMap(rel, where, item["fields"]),
-			}
-			if list.backend {
-				audit.service = c.accessAuditString(rel, where, "service", item["service"])
-			} else {
-				audit.protocol = c.accessAuditString(rel, where, "protocol", item["protocol"])
-				interval, intervalOK := toInt(item["interval_seconds"])
-				batch, batchOK := toInt(item["batch_size"])
-				audit.interval, audit.batch = interval, batch
-				if !intervalOK || interval <= 0 {
-					c.rulef("access-audit", "%s: %s.interval_seconds must be a positive integer, got %v", rel, where, item["interval_seconds"])
-				}
-				if !batchOK || batch <= 0 {
-					c.rulef("access-audit", "%s: %s.batch_size must be a positive integer, got %v", rel, where, item["batch_size"])
-				}
-			}
-			if audit.id == "" || !match(accessAuditIDPattern, audit.id) {
-				c.rulef("access-audit", "%s: %s.id %q must match %s", rel, where, audit.id, accessAuditIDPattern)
-			}
-			if prev, ok := seenIDs[audit.id]; ok && audit.id != "" {
-				c.rulef("access-audit", "%s: duplicate audit id %q (%s and audits index %d)", rel, audit.id, where, prev)
-			} else if audit.id != "" {
-				seenIDs[audit.id] = i
-			}
-			if audit.table != "" {
-				if _, ok := tables[audit.table]; !ok {
-					c.rulef("access-audit-storage", "%s: %s.table %q is not declared in storage.tables", rel, where, audit.table)
-				}
-			}
-			if list.backend {
-				c.checkAccessBackendAudit(rel, where, audit, serviceSteps, queueIDs, queuePayloads, cronIDs)
-			} else {
-				c.checkAccessFrontendAudit(rel, where, audit, topics, protocolOps)
-			}
-			c.checkAccessAuditFields(rel, where, audit, records, queueIDs, queuePayloads, cronIDs, topics, schemas, tableColumns)
-			audits = append(audits, audit)
-		}
-	}
-	return audits
-}
-
-// accessAuditString 读取审计项字符串字段；类型不符按 access-audit 报错。
-func (c *Checker) accessAuditString(rel, where, field string, raw any) string {
-	if raw == nil {
-		return ""
-	}
-	s, ok := raw.(string)
-	if !ok {
-		c.rulef("access-audit", "%s: %s.%s must be a string", rel, where, field)
-		return ""
-	}
-	return s
-}
-
-// accessAuditFieldMap 读取 fields 映射；非 map 或非 string 值按 access-audit-fields 报错。
-func (c *Checker) accessAuditFieldMap(rel, where string, raw any) map[string]string {
-	out := map[string]string{}
-	fields, ok := asMap(raw)
-	if !ok {
-		if raw != nil {
-			c.rulef("access-audit-fields", "%s: %s.fields must be a map of record field to source", rel, where)
-		}
-		return out
-	}
-	for field, rawSource := range fields {
-		source, ok := rawSource.(string)
-		if !ok {
-			c.rulef("access-audit-fields", "%s: %s.fields.%s must be a string source", rel, where, field)
-			continue
-		}
-		out[field] = source
-	}
-	return out
-}
-
-// checkAccessBackendAudit 校验 backend：event 为审计 sink 的 queue/cron，service 内存在 kind 与载体字段匹配的步骤。
-func (c *Checker) checkAccessBackendAudit(rel, where string, audit accessAudit, serviceSteps map[string][]accessStep, queueIDs map[string]bool, queuePayloads map[string]map[string]accessPayloadField, cronIDs map[string]bool) {
-	steps, serviceOK := serviceSteps[audit.service]
-	if audit.service == "" || !match(accessServicePattern, audit.service) {
-		c.rulef("access-audit", "%s: %s.service %q must reference a service item (cap.services.<file>.services.<id>)", rel, where, audit.service)
-		return
-	}
-	if !serviceOK {
-		c.rulef("access-audit", "%s: %s.service %q is not a declared service item", rel, where, audit.service)
-		return
-	}
-	switch {
-	case match(accessQueueIDPattern, audit.event):
-		if !queueIDs[audit.event] {
-			c.rulef("access-audit", "%s: %s.event %q is not a declared cap.queues queue", rel, where, audit.event)
-			return
-		}
-		record, hasRecord := queuePayloads[audit.event]["record"]
-		if !hasRecord || record.typ != "cap.services.audit.schemas.AuditEvent" {
-			c.rulef("access-audit", "%s: %s.event %q is not an audit sink: payload must carry record: cap.services.audit.schemas.AuditEvent", rel, where, audit.event)
-			return
-		}
-		for _, step := range steps {
-			if step.kind == "queue" && step.queue == audit.event {
-				return
-			}
-		}
-		c.rulef("access-audit", "%s: %s: service %q does not trigger queue event %s: need a kind=queue step with queue=%s", rel, where, audit.service, audit.event, audit.event)
-	case match(accessCronIDPattern, audit.event):
-		if !cronIDs[audit.event] {
-			c.rulef("access-audit", "%s: %s.event %q is not a declared cap.crons cron", rel, where, audit.event)
-			return
-		}
-		for _, step := range steps {
-			if (step.kind == "cron_start" || step.kind == "cron_stop") && step.cron == audit.event {
-				return
-			}
-		}
-		c.rulef("access-audit", "%s: %s: service %q does not trigger cron event %s: need a kind=cron_start or cron_stop step with cron=%s", rel, where, audit.service, audit.event, audit.event)
-	case match(accessTopicIDPattern, audit.event):
-		c.rulef("access-audit", "%s: %s: backend event %q must be a queue or cron; topic events belong to audits.frontend", rel, where, audit.event)
-	default:
-		c.rulef("access-audit", "%s: %s: backend event %q must reference a cap.queues.* or cap.crons.* id", rel, where, audit.event)
-	}
-}
-
-// checkAccessFrontendAudit 校验 frontend：event 为 topic，protocol 为已声明的 POST protocol operation。
-func (c *Checker) checkAccessFrontendAudit(rel, where string, audit accessAudit, topics map[string]*topicInfo, protocolOps map[string]accessProtocolOp) {
-	if !match(accessTopicIDPattern, audit.event) {
-		c.rulef("access-audit", "%s: %s: frontend event %q must reference a feature.topics.broadcasts.* topic", rel, where, audit.event)
-	} else if _, ok := topics[strings.TrimPrefix(audit.event, "feature.topics.broadcasts.")]; !ok {
-		c.rulef("access-audit", "%s: %s: frontend event %q is not a declared feature.topics.broadcasts topic", rel, where, audit.event)
-	}
-	if !match(accessProtocolOpPattern, audit.protocol) {
-		c.rulef("access-audit", "%s: %s: frontend protocol %q must reference a declared protocol operation ID", rel, where, audit.protocol)
-		return
-	}
-	op, ok := protocolOps[audit.protocol]
-	if !ok {
-		c.rulef("access-audit", "%s: %s: frontend protocol %q is not a declared protocol operation", rel, where, audit.protocol)
-		return
-	}
-	if op.method != "post" {
-		c.rulef("access-audit", "%s: %s: frontend protocol %q must be a POST operation to report audit counts", rel, where, audit.protocol)
-	}
-}
-
-// checkAccessAuditFields 校验 fields 映射：required 全覆盖、只映射 required/optional、来源可解析且类型对齐。
-func (c *Checker) checkAccessAuditFields(rel, where string, audit accessAudit, records accessRecords, queueIDs map[string]bool, queuePayloads map[string]map[string]accessPayloadField, cronIDs map[string]bool, topics map[string]*topicInfo, schemas map[string]map[string]accessSchemaProp, tableColumns map[string]map[string]accessColumn) {
-	columns := tableColumns[audit.table]
-	for field := range records.required {
-		if _, ok := audit.fields[field]; !ok {
-			c.rulef("access-audit-fields", "%s: %s.fields is missing source for required record field %s", rel, where, field)
-		}
-	}
-	for field, source := range audit.fields {
-		if records.forbidden[field] {
-			c.rulef("access-audit-fields", "%s: %s.fields must not map forbidden field %s", rel, where, field)
-			continue
-		}
-		if !records.required[field] && !records.optional[field] {
-			c.rulef("access-audit-fields", "%s: %s.fields maps field %s that is not in storage.records.required/optional", rel, where, field)
-		}
-		if audit.backend && match(accessQueueIDPattern, audit.event) {
-			want := "event.record." + field
-			if source != want {
-				c.rulef("access-audit-fields", "%s: %s.fields.%s source %q must be %q for a backend queue audit", rel, where, field, source, want)
-			}
-		}
-		if !audit.backend && field == "actor_id" && source != "ctx.actor_id" {
-			c.rulef("access-audit-fields", "%s: %s.fields.actor_id source %q must be ctx.actor_id (Bearer-injected account)", rel, where, source)
-		}
-		col, hasCol := columns[field]
-		switch {
-		case strings.HasPrefix(source, "literal."):
-			if strings.TrimPrefix(source, "literal.") == "" {
-				c.rulef("access-audit-fields", "%s: %s.fields.%s literal source must not be empty", rel, where, field)
-			}
-		case strings.HasPrefix(source, "ctx."):
-			key := strings.TrimPrefix(source, "ctx.")
-			if !accessContextSourceKeys[key] {
-				c.rulef("access-audit-fields", "%s: %s.fields.%s ctx source key %q is not in the hardcoded context whitelist (actor_id/request_id/result/occurred_at/target_id/before/after/ip/device_id/count)", rel, where, field, key)
-				continue
-			}
-			if hasCol && accessContextSourceTypes[key] != "" && accessContextSourceTypes[key] != col.typ {
-				c.rulef("access-audit-fields", "%s: %s.fields.%s ctx source %s type %s does not match %s column %s type %s", rel, where, field, source, accessContextSourceTypes[key], audit.table, field, col.typ)
-			}
-		case strings.HasPrefix(source, "input."):
-			if audit.backend {
-				c.rulef("access-audit-fields", "%s: %s.fields.%s input source is only allowed for frontend audits", rel, where, field)
-				continue
-			}
-			path := strings.TrimPrefix(source, "input.")
-			prop, ok := schemas["cap.services.audit.schemas.AuditReportInput"][path]
-			if !ok {
-				c.rulef("access-audit-fields", "%s: %s.fields.%s input source %q does not resolve in cap.services.audit.schemas.AuditReportInput", rel, where, field, source)
-				continue
-			}
-			if records.required[field] && (!prop.required || prop.nullable) {
-				c.rulef("access-audit-fields", "%s: %s.fields.%s source %q must be required and non-null for a required record field", rel, where, field, source)
-			}
-			if hasCol && prop.typ != "" && prop.typ != col.typ {
-				c.rulef("access-audit-fields", "%s: %s.fields.%s input source %s type %s does not match %s column %s type %s", rel, where, field, source, prop.typ, audit.table, field, col.typ)
-			}
-		case strings.HasPrefix(source, "event."):
-			path := strings.TrimPrefix(source, "event.")
-			prop, ok := c.resolveAccessEventSource(audit, path, queueIDs, queuePayloads, cronIDs, topics, schemas)
-			if !ok {
-				c.rulef("access-audit-fields", "%s: %s.fields.%s source %q does not resolve in the event payload/schema", rel, where, field, source)
-				continue
-			}
-			if records.required[field] && (!prop.required || prop.nullable) {
-				c.rulef("access-audit-fields", "%s: %s.fields.%s source %q must be required and non-null for a required record field", rel, where, field, source)
-			}
-			if hasCol && strings.HasPrefix(source, "event.record.") && prop.typ != "" && prop.typ != col.typ {
-				c.rulef("access-audit-fields", "%s: %s.fields.%s source %s type %s does not match %s column %s type %s", rel, where, field, source, prop.typ, audit.table, field, col.typ)
-			}
-		default:
-			c.rulef("access-audit-fields", "%s: %s.fields.%s source %q must start with event., ctx., input., or literal.", rel, where, field, source)
-		}
-	}
-}
-
-// resolveAccessEventSource 解析 event.<path>：queue payload / topic payload / 嵌套 service schema。
-func (c *Checker) resolveAccessEventSource(audit accessAudit, path string, queueIDs map[string]bool, queuePayloads map[string]map[string]accessPayloadField, cronIDs map[string]bool, topics map[string]*topicInfo, schemas map[string]map[string]accessSchemaProp) (accessSchemaProp, bool) {
-	segs := strings.Split(path, ".")
-	if len(segs) == 0 || segs[0] == "" {
-		return accessSchemaProp{}, false
-	}
-	var typ string
-	prop := accessSchemaProp{}
-	switch {
-	case match(accessQueueIDPattern, audit.event):
-		if !queueIDs[audit.event] {
-			return accessSchemaProp{}, false
-		}
-		field, ok := queuePayloads[audit.event][segs[0]]
-		if !ok {
-			return accessSchemaProp{}, false
-		}
-		typ, prop.required = field.typ, field.required
-	case match(accessTopicIDPattern, audit.event):
-		topic := topics[strings.TrimPrefix(audit.event, "feature.topics.broadcasts.")]
-		if topic == nil {
-			return accessSchemaProp{}, false
-		}
-		valueType, ok := topic.Payload[segs[0]]
-		if !ok {
-			return accessSchemaProp{}, false
-		}
-		typ, prop.required = valueType, topic.PayloadRequired[segs[0]]
-	case match(accessCronIDPattern, audit.event):
-		if !cronIDs[audit.event] {
-			return accessSchemaProp{}, false
-		}
-		return accessSchemaProp{}, false
-	default:
-		return accessSchemaProp{}, false
-	}
-	for _, seg := range segs[1:] {
-		props, ok := schemas[typ]
-		if !ok {
-			return accessSchemaProp{}, false
-		}
-		next, ok := props[seg]
-		if !ok {
-			return accessSchemaProp{}, false
-		}
-		typ, prop.typ, prop.required, prop.nullable = next.typ, next.typ, next.required, next.nullable
-	}
-	return prop, true
-}
-
-// checkAccessStorageTables 解析 storage.tables，返回 table → 列表下标；校验重复表名与字段。
 func (c *Checker) checkAccessStorageTables(rel string, storage map[string]any) map[string]int {
 	out := map[string]int{}
 	for key := range storage {
@@ -833,177 +918,11 @@ func (c *Checker) checkAccessRecords(rel string, rec accessRecords) {
 	}
 }
 
-// checkAccessCoverage 校验所有非 GET 且非前端审计上报的 HTTP operation 的 service 都被 audits.backend 覆盖。
-func (c *Checker) checkAccessCoverage(rel string, audits []accessAudit, protocolOps map[string]accessProtocolOp) {
-	covered := map[string]bool{}
-	frontendProtocols := map[string]bool{}
-	for _, audit := range audits {
-		if audit.backend && audit.service != "" {
-			covered[audit.service] = true
-		}
-		if !audit.backend && audit.protocol != "" {
-			frontendProtocols[audit.protocol] = true
-		}
-	}
-	ids := make([]string, 0, len(protocolOps))
-	for id := range protocolOps {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	for _, id := range ids {
-		op := protocolOps[id]
-		if op.method == "get" || op.method == "" || op.service == "" {
-			continue
-		}
-		// 只有 audits.frontend[].protocol 指向审计上报 service 时才豁免覆盖；普通写 operation 不能靠伪造成前端 protocol 绕过审计。
-		if frontendProtocols[id] && op.service == accessAuditReportService {
-			continue
-		}
-		if !covered[op.service] {
-			c.rulef("access-coverage", "%s: %s HTTP operation %s service %s has no audits.backend coverage", rel, strings.ToUpper(op.method), id, op.service)
-		}
-	}
-}
-
-// stepMatchesAuditEvent 判断步骤是否是指定 queue/cron 事件的载体步骤。
-func stepMatchesAuditEvent(step accessStep, event string) bool {
-	switch {
-	case match(accessQueueIDPattern, event):
-		return step.kind == "queue" && step.queue == event
-	case match(accessCronIDPattern, event):
-		return (step.kind == "cron_start" || step.kind == "cron_stop") && step.cron == event
-	}
-	return false
-}
-
-// checkAccessTerminalPaths 保证被 audits.backend 覆盖的 service 的所有 $end 终态都由匹配的载体步骤结束，不能绕过审计。
-func (c *Checker) checkAccessTerminalPaths(rel string, audits []accessAudit, serviceSteps map[string][]accessStep) {
-	eventsByService := map[string]map[string]bool{}
-	for _, audit := range audits {
-		if !audit.backend || audit.service == "" || audit.event == "" {
-			continue
-		}
-		if eventsByService[audit.service] == nil {
-			eventsByService[audit.service] = map[string]bool{}
-		}
-		eventsByService[audit.service][audit.event] = true
-	}
-	services := make([]string, 0, len(eventsByService))
-	for service := range eventsByService {
-		services = append(services, service)
-	}
-	sort.Strings(services)
-	for _, service := range services {
-		steps := serviceSteps[service]
-		if len(steps) == 0 {
-			continue
-		}
-		terminals := 0
-		for _, step := range steps {
-			if step.gotoTarget != "$end" && !step.whenEnds {
-				continue
-			}
-			terminals++
-			matched := false
-			for event := range eventsByService[service] {
-				if stepMatchesAuditEvent(step, event) {
-					matched = true
-					break
-				}
-			}
-			if !matched {
-				c.rulef("audit-terminal-paths", "%s: service %q terminal step %q bypasses its backend audit events: terminal steps must be carrier steps matching audits.backend[].event", rel, service, step.id)
-			}
-		}
-		if terminals == 0 {
-			c.rulef("audit-terminal-paths", "%s: service %q has backend audits but no terminal carrier step (no $end route)", rel, service)
-		}
-	}
-}
-
-// checkAccessFailureIsolation 校验审计失败不被业务感知：不进入同步调用/错误闭包，日志与负向验收契约存在。
-func (c *Checker) checkAccessFailureIsolation(rel string, audits []accessAudit, serviceSteps map[string][]accessStep) {
-	services := make([]string, 0, len(serviceSteps))
-	for service := range serviceSteps {
-		services = append(services, service)
-	}
-	sort.Strings(services)
-	for _, service := range services {
-		directAudit := false
-		for _, step := range serviceSteps[service] {
-			if step.kind == "service" && strings.HasPrefix(step.serviceCall, "cap.services.audit.") {
-				c.rulef("audit-failure-isolation", "%s: service %q step %q synchronously calls audit service %q; audit writes must stay async/isolated", rel, service, step.id, step.serviceCall)
-				directAudit = true
-			}
-			for _, code := range step.errors {
-				if strings.Contains(strings.ToUpper(code), "AUDIT") {
-					c.rulef("audit-failure-isolation", "%s: service %q step %q declares audit failure error %q; audit failure must not enter business error closure", rel, service, step.id, code)
-				}
-			}
-			if strings.HasPrefix(service, "cap.services.audit.") && len(step.errors) > 0 {
-				c.rulef("audit-failure-isolation", "%s: audit service %q step %q must not declare errors; writer failures are log-only", rel, service, step.id)
-			}
-			if (strings.HasPrefix(step.id, "prepare_audit") || strings.HasPrefix(step.id, "emit_audit")) && len(step.errors) > 0 {
-				c.rulef("audit-failure-isolation", "%s: audit chain step %q of service %q must declare errors: []; audit failure must not fail the business operation", rel, step.id, service)
-			}
-		}
-		if !directAudit && !strings.HasPrefix(service, "cap.services.audit.") {
-			if target := c.accessServiceReachesAudit(service, serviceSteps); target != "" {
-				c.rulef("audit-failure-isolation", "%s: service %q synchronously reaches audit service %q via service calls; audit writes must stay async/isolated", rel, service, target)
-			}
-		}
-	}
-	for _, audit := range audits {
-		if !audit.backend || audit.service == "" {
-			continue
-		}
-		for _, step := range serviceSteps[audit.service] {
-			if !stepMatchesAuditEvent(step, audit.event) {
-				continue
-			}
-			if len(step.errors) > 0 {
-				c.rulef("audit-failure-isolation", "%s: audit trigger step %q of service %q must declare errors: []; audit event delivery must not fail the business operation", rel, step.id, audit.service)
-			}
-		}
-	}
-	c.checkAuditFailureLogFields(rel)
-	c.checkAuditFailureQuality(rel)
-}
-
-// accessServiceReachesAudit 沿 kind=service 调用图查找 service 是否同步可达某个 audit service。
-func (c *Checker) accessServiceReachesAudit(start string, serviceSteps map[string][]accessStep) string {
-	visited := map[string]bool{}
-	stack := []string{}
-	for _, step := range serviceSteps[start] {
-		if step.kind == "service" && step.serviceCall != "" {
-			stack = append(stack, step.serviceCall)
-		}
-	}
-	for len(stack) > 0 {
-		cur := stack[len(stack)-1]
-		stack = stack[:len(stack)-1]
-		if visited[cur] {
-			continue
-		}
-		visited[cur] = true
-		if strings.HasPrefix(cur, "cap.services.audit.") {
-			return cur
-		}
-		for _, step := range serviceSteps[cur] {
-			if step.kind == "service" && step.serviceCall != "" {
-				stack = append(stack, step.serviceCall)
-			}
-		}
-	}
-	return ""
-}
-
-// checkAuditFailureLogFields 校验 platform.logs 已登记审计失败日志字段（audit_event/audit_action/audit_error）。
 func (c *Checker) checkAuditFailureLogFields(rel string) {
 	path := filepath.Join(c.root, "contracts/platform/logs.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
-		c.rulef("audit-failure-isolation", "%s: audit failure logging requires contracts/platform/logs.yaml: %v", rel, err)
+		c.rulef("access-audit-policy", "%s: audit failure logging requires contracts/platform/logs.yaml: %v", rel, err)
 		return
 	}
 	required := []string{"audit_event", "audit_action", "audit_error"}
@@ -1020,7 +939,7 @@ func (c *Checker) checkAuditFailureLogFields(rel string) {
 			}
 			pii, _ := item["pii"].(bool)
 			if pii {
-				c.rulef("audit-failure-isolation", "%s: platform.logs field %s must be pii: false", rel, want)
+				c.rulef("access-audit-policy", "%s: platform.logs field %s must be pii: false", rel, want)
 			}
 			hasScope := false
 			for _, rawScope := range asList(item["required_for"]) {
@@ -1029,14 +948,14 @@ func (c *Checker) checkAuditFailureLogFields(rel string) {
 				}
 			}
 			if !hasScope {
-				c.rulef("audit-failure-isolation", "%s: platform.logs field %s must declare required_for: [ audit ]", rel, want)
+				c.rulef("access-audit-policy", "%s: platform.logs field %s must declare required_for: [ audit ]", rel, want)
 			}
 			found[want] = true
 		}
 	}
 	for _, want := range required {
 		if !found[want] {
-			c.rulef("audit-failure-isolation", "%s: platform.logs.fields is missing audit failure field %s", rel, want)
+			c.rulef("access-audit-policy", "%s: platform.logs.fields is missing audit failure field %s", rel, want)
 		}
 	}
 }
@@ -1046,7 +965,7 @@ func (c *Checker) checkAuditFailureQuality(rel string) {
 	path := filepath.Join(c.root, "contracts/platform/quality.yaml")
 	doc, err := loadYAML(path)
 	if err != nil {
-		c.rulef("audit-failure-isolation", "%s: audit failure acceptance requires contracts/platform/quality.yaml: %v", rel, err)
+		c.rulef("access-audit-policy", "%s: audit failure acceptance requires contracts/platform/quality.yaml: %v", rel, err)
 		return
 	}
 	for _, raw := range asList(doc["must_test"]) {
@@ -1055,11 +974,11 @@ func (c *Checker) checkAuditFailureQuality(rel string) {
 			return
 		}
 	}
-	c.rulef("audit-failure-isolation", "%s: platform.quality.must_test is missing audit_failure_isolated negative acceptance", rel)
+	c.rulef("access-audit-policy", "%s: platform.quality.must_test is missing audit_failure_isolated negative acceptance", rel)
 }
 
-// checkAccessLimits 校验 limits[]：id 唯一、protocols 数组引用、kind/count 与 (protocol, kind) 唯一性。
-func (c *Checker) checkAccessLimits(rel string, doc map[string]any, protocolIDs map[string]bool) {
+// checkAccessLimits 校验 limits[]：id 唯一、protocols 数组引用具体 HTTP operation、kind/count/window_seconds 与 (operation, kind) 唯一性。
+func (c *Checker) checkAccessLimits(rel string, doc map[string]any, protocolOps map[string]accessProtocolOp) {
 	seenIDs := map[string]int{}
 	seenProtocolKind := map[string]string{}
 	coveredProtocols := map[string]bool{}
@@ -1067,7 +986,7 @@ func (c *Checker) checkAccessLimits(rel string, doc map[string]any, protocolIDs 
 		item, _ := asMap(raw)
 		for key := range item {
 			switch key {
-			case "id", "protocols", "kind", "count":
+			case "id", "protocols", "kind", "count", "window_seconds":
 			default:
 				c.rulef("schema.unknown-field", "%s: limits[%d] has unknown field %s", rel, i, key)
 			}
@@ -1075,6 +994,7 @@ func (c *Checker) checkAccessLimits(rel string, doc map[string]any, protocolIDs 
 		id, _ := item["id"].(string)
 		kind, _ := item["kind"].(string)
 		count, countOK := toInt(item["count"])
+		window, windowOK := toInt(item["window_seconds"])
 		if id == "" || !match(accessAuditIDPattern, id) {
 			c.rulef("access-limit", "%s: limits[%d].id %q must match %s", rel, i, id, accessAuditIDPattern)
 		}
@@ -1089,44 +1009,47 @@ func (c *Checker) checkAccessLimits(rel string, doc map[string]any, protocolIDs 
 		if !countOK || count <= 0 {
 			c.rulef("access-limit", "%s: limits[%d].count must be a positive integer, got %v", rel, i, item["count"])
 		}
+		if !windowOK || window <= 0 {
+			c.rulef("access-limit", "%s: limits[%d].window_seconds must be a positive integer, got %v", rel, i, item["window_seconds"])
+		}
 		protocols, _ := asList2(item["protocols"])
 		if len(protocols) == 0 {
-			c.rulef("access-limit", "%s: limits[%d].protocols must be a non-empty array of protocol contract ids", rel, i)
+			c.rulef("access-limit", "%s: limits[%d].protocols must be a non-empty array of concrete HTTP operation ids", rel, i)
 		}
 		seenInItem := map[string]bool{}
 		for _, rawProtocol := range protocols {
 			protocol, _ := rawProtocol.(string)
-			if protocol == "" || !match(accessProtocolIDPattern, protocol) {
-				c.rulef("access-limit", "%s: limits[%d].protocols item %q must reference a concrete protocol contract id (cap.protocols.<proto>.<file>), not a protocol type", rel, i, protocol)
+			if protocol == "" || !match(accessProtocolOpPattern, protocol) {
+				c.rulef("access-limit", "%s: limits[%d].protocols item %q must reference a concrete HTTP operation id (cap.protocols.<proto>.<file>.paths.<...>.<method>), not a protocol file contract or protocol type", rel, i, protocol)
 				continue
 			}
-			if !protocolIDs[protocol] {
-				c.rulef("access-limit", "%s: limits[%d].protocols item %q is not a declared protocol contract", rel, i, protocol)
+			if _, ok := protocolOps[protocol]; !ok {
+				c.rulef("access-limit", "%s: limits[%d].protocols item %q is not a declared HTTP operation", rel, i, protocol)
 				continue
 			}
 			if seenInItem[protocol] {
-				c.rulef("access-limit", "%s: limits[%d].protocols has duplicate protocol %s", rel, i, protocol)
+				c.rulef("access-limit", "%s: limits[%d].protocols has duplicate operation %s", rel, i, protocol)
 			}
 			seenInItem[protocol] = true
 			coveredProtocols[protocol] = true
 			key := protocol + "\x00" + kind
 			if kind != "" {
 				if prev, ok := seenProtocolKind[key]; ok {
-					c.rulef("access-limit", "%s: duplicate limit for protocol %s kind %s (limits[%s] and limits[%d])", rel, protocol, kind, prev, i)
+					c.rulef("access-limit", "%s: duplicate limit for operation %s kind %s (limits[%s] and limits[%d])", rel, protocol, kind, prev, i)
 				} else {
 					seenProtocolKind[key] = fmt.Sprint(i)
 				}
 			}
 		}
 	}
-	ids := make([]string, 0, len(protocolIDs))
-	for id := range protocolIDs {
+	ids := make([]string, 0, len(protocolOps))
+	for id := range protocolOps {
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
 	for _, id := range ids {
 		if !coveredProtocols[id] {
-			c.rulef("access-limit", "%s: protocol %s has no limits entry; every declared protocol must declare at least one limit", rel, id)
+			c.rulef("access-limit", "%s: HTTP operation %s has no limits entry; every declared HTTP operation must declare at least one limit", rel, id)
 		}
 	}
 	if len(asList(doc["limits"])) > 0 {

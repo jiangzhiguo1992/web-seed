@@ -22,6 +22,8 @@ scenarios:
       event_id: "evt-1001"
       actor_id: "1001"
       action: "account.create"
+      module: "account"
+      sub_module: "account"
       target_type: "account"
       target_id: "1001"
       result: "success"
@@ -38,7 +40,7 @@ scenarios:
       db:
         added:
           data.storage.tables.postgres.audit_log:
-            - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, event_id: "evt-1001", actor_id: "1001", action: "account.create", target_type: "account", target_id: "1001", result: "success", request_id: "req-1001", occurred_at: 0, before: null, after: null, ip: "127.0.0.1", device_id: "device-1001", count: 1 }
+            - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, event_id: "evt-1001", actor_id: "1001", action: "account.create", module: "account", sub_module: "account", target_type: "account", target_id: "1001", result: "success", request_id: "req-1001", occurred_at: 0, before: null, after: null, ip: "127.0.0.1", device_id: "device-1001", count: 1 }
         changed: { }
         removed: { }
         unchanged: strict

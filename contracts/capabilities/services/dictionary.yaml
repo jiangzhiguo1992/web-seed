@@ -348,25 +348,6 @@ services:
           - cap.lifecycles.dictionary.create
         query: data.queries.dictionary.queries.create_dictionary
         rules: [ ]
-        goto: prepare_audit
-      - id: prepare_audit
-        kind: logic
-        summary: "组装审计记录"
-        input: [ ]
-        output:
-          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
-        errors: [ ]
-        rules: [ ]
-        goto: emit_audit
-      - id: emit_audit
-        kind: queue
-        summary: "投递审计事件"
-        input:
-          - { id: record, value: cap.services.dictionary.services.create.steps.prepare_audit.output.record, description: "审计事件记录" }
-        output: [ ]
-        errors: [ ]
-        queue: cap.queues.audit_event
-        rules: [ ]
         goto: $end
     used_by:
       - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post
@@ -433,25 +414,6 @@ services:
           - { error: platform.errors.common.DICTIONARY_INVALID, sources: [ data.queries.dictionary.queries.update_dictionary ] }
         query: data.queries.dictionary.queries.update_dictionary
         rules: [ ]
-        goto: prepare_audit
-      - id: prepare_audit
-        kind: logic
-        summary: "组装审计记录"
-        input: [ ]
-        output:
-          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
-        errors: [ ]
-        rules: [ ]
-        goto: emit_audit
-      - id: emit_audit
-        kind: queue
-        summary: "投递审计事件"
-        input:
-          - { id: record, value: cap.services.dictionary.services.update.steps.prepare_audit.output.record, description: "审计事件记录" }
-        output: [ ]
-        errors: [ ]
-        queue: cap.queues.audit_event
-        rules: [ ]
         goto: $end
     used_by:
       - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch
@@ -515,25 +477,6 @@ services:
           - cap.lifecycles.dictionary.transitions.disable
           - cap.lifecycles.dictionary.gates.from_disabled_enabled
         query: data.queries.dictionary.queries.set_dictionary_status
-        rules: [ ]
-        goto: prepare_audit
-      - id: prepare_audit
-        kind: logic
-        summary: "组装审计记录"
-        input: [ ]
-        output:
-          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
-        errors: [ ]
-        rules: [ ]
-        goto: emit_audit
-      - id: emit_audit
-        kind: queue
-        summary: "投递审计事件"
-        input:
-          - { id: record, value: cap.services.dictionary.services.set_status.steps.prepare_audit.output.record, description: "审计事件记录" }
-        output: [ ]
-        errors: [ ]
-        queue: cap.queues.audit_event
         rules: [ ]
         goto: $end
     used_by:
@@ -614,25 +557,6 @@ services:
           - cap.lifecycles.dictionary.destroy
           - cap.lifecycles.dictionary.gates.from_disabled_enabled
         query: data.queries.dictionary.queries.soft_delete_dictionary
-        rules: [ ]
-        goto: prepare_audit
-      - id: prepare_audit
-        kind: logic
-        summary: "组装审计记录"
-        input: [ ]
-        output:
-          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
-        errors: [ ]
-        rules: [ ]
-        goto: emit_audit
-      - id: emit_audit
-        kind: queue
-        summary: "投递审计事件"
-        input:
-          - { id: record, value: cap.services.dictionary.services.delete.steps.prepare_audit.output.record, description: "审计事件记录" }
-        output: [ ]
-        errors: [ ]
-        queue: cap.queues.audit_event
         rules: [ ]
         goto: $end
     used_by:
@@ -729,25 +653,6 @@ services:
           - { error: platform.errors.common.DICTIONARY_PARENT_INVALID, sources: [ data.queries.dictionary.queries.move_dictionary ] }
         query: data.queries.dictionary.queries.move_dictionary
         rules: [ ]
-        goto: prepare_audit
-      - id: prepare_audit
-        kind: logic
-        summary: "组装审计记录"
-        input: [ ]
-        output:
-          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
-        errors: [ ]
-        rules: [ ]
-        goto: emit_audit
-      - id: emit_audit
-        kind: queue
-        summary: "投递审计事件"
-        input:
-          - { id: record, value: cap.services.dictionary.services.move.steps.prepare_audit.output.record, description: "审计事件记录" }
-        output: [ ]
-        errors: [ ]
-        queue: cap.queues.audit_event
-        rules: [ ]
         goto: $end
     used_by:
       - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post
@@ -796,25 +701,6 @@ services:
         output:
           - { id: result, type: cap.services.dictionary.schemas.ImportResult, description: "导入结果" }
         errors: [ ]
-        rules: [ ]
-        goto: prepare_audit
-      - id: prepare_audit
-        kind: logic
-        summary: "组装审计记录"
-        input: [ ]
-        output:
-          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
-        errors: [ ]
-        rules: [ ]
-        goto: emit_audit
-      - id: emit_audit
-        kind: queue
-        summary: "投递审计事件"
-        input:
-          - { id: record, value: cap.services.dictionary.services.import.steps.prepare_audit.output.record, description: "审计事件记录" }
-        output: [ ]
-        errors: [ ]
-        queue: cap.queues.audit_event
         rules: [ ]
         goto: $end
     used_by:

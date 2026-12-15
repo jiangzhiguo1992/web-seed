@@ -9,7 +9,7 @@ do_not:
   - "audit_log 只追加：不提供更新或软删查询，不得修改历史审计行"
   - "audit_log 只允许 insert_audit_log 写入；写入失败只记日志，不得阻断业务"
   - "audit_log.before / audit_log.after 不得包含密码、令牌、密钥、邮箱、手机号等敏感原文"
-  - "audit_log 的 event_id/actor_id/action/target_type/target_id/result/request_id/occurred_at 不得为空"
+  - "audit_log 的 event_id/actor_id/action/module/sub_module/target_type/target_id/result/request_id/occurred_at 不得为空"
 
 table:
   name: audit_log
@@ -37,6 +37,16 @@ columns:
     type: _types.basics.string
     nullable: false
     comment: "动作标识；如 account.create"
+
+  - id: module
+    type: _types.basics.string
+    nullable: false
+    comment: "业务模块"
+
+  - id: sub_module
+    type: _types.basics.string
+    nullable: false
+    comment: "业务子模块"
 
   - id: target_type
     type: _types.basics.string

@@ -80,6 +80,8 @@ CREATE TABLE "audit_log" (
   "event_id" TEXT NOT NULL,
   "actor_id" TEXT NOT NULL,
   "action" TEXT NOT NULL,
+  "module" TEXT NOT NULL,
+  "sub_module" TEXT NOT NULL,
   "target_type" TEXT NOT NULL,
   "target_id" TEXT NOT NULL,
   "result" TEXT NOT NULL,
@@ -101,6 +103,8 @@ COMMENT ON COLUMN "audit_log"."deleted_at" IS '软删时间；应用层写入；
 COMMENT ON COLUMN "audit_log"."event_id" IS '审计事件 ID；同一业务事件全局唯一';
 COMMENT ON COLUMN "audit_log"."actor_id" IS '操作者标识；系统事件写 system';
 COMMENT ON COLUMN "audit_log"."action" IS '动作标识；如 account.create';
+COMMENT ON COLUMN "audit_log"."module" IS '业务模块';
+COMMENT ON COLUMN "audit_log"."sub_module" IS '业务子模块';
 COMMENT ON COLUMN "audit_log"."target_type" IS '目标资源类型';
 COMMENT ON COLUMN "audit_log"."target_id" IS '目标资源 ID 快照；不建外键，允许业务清理后悬空';
 COMMENT ON COLUMN "audit_log"."result" IS '执行结果；如 success / failure';

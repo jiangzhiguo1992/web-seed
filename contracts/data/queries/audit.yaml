@@ -22,6 +22,8 @@ crud:
     audit_log.event_id: [ insert_audit_log ]
     audit_log.actor_id: [ insert_audit_log ]
     audit_log.action: [ insert_audit_log ]
+    audit_log.module: [ insert_audit_log ]
+    audit_log.sub_module: [ insert_audit_log ]
     audit_log.target_type: [ insert_audit_log ]
     audit_log.target_id: [ insert_audit_log ]
     audit_log.result: [ insert_audit_log ]
@@ -41,6 +43,8 @@ crud:
     audit_log.event_id: [ ]
     audit_log.actor_id: [ ]
     audit_log.action: [ ]
+    audit_log.module: [ ]
+    audit_log.sub_module: [ ]
     audit_log.target_type: [ ]
     audit_log.target_id: [ ]
     audit_log.result: [ ]
@@ -60,6 +64,8 @@ crud:
     audit_log.event_id: [ ]
     audit_log.actor_id: [ ]
     audit_log.action: [ ]
+    audit_log.module: [ ]
+    audit_log.sub_module: [ ]
     audit_log.target_type: [ ]
     audit_log.target_id: [ ]
     audit_log.result: [ ]
@@ -79,6 +85,8 @@ crud:
     audit_log.event_id: [ ]
     audit_log.actor_id: [ ]
     audit_log.action: [ ]
+    audit_log.module: [ ]
+    audit_log.sub_module: [ ]
     audit_log.target_type: [ ]
     audit_log.target_id: [ ]
     audit_log.result: [ ]
@@ -94,13 +102,15 @@ queries:
   - id: insert_audit_log
     description: "追加一条审计日志记录"
     tables:
-      - { table: data.storage.tables.postgres.audit_log, kind: create, columns: [ id, event_id, actor_id, action, target_type, target_id, result, request_id, occurred_at, before, after, ip, device_id, count ] }
+      - { table: data.storage.tables.postgres.audit_log, kind: create, columns: [ id, event_id, actor_id, action, module, sub_module, target_type, target_id, result, request_id, occurred_at, before, after, ip, device_id, count ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.audit_log.columns.id }
       - { id: event_id, type: _types.basics.string, column: data.tables.audit_log.columns.event_id }
       - { id: actor_id, type: _types.basics.string, column: data.tables.audit_log.columns.actor_id }
       - { id: action, type: _types.basics.string, column: data.tables.audit_log.columns.action }
+      - { id: module, type: _types.basics.string, column: data.tables.audit_log.columns.module }
+      - { id: sub_module, type: _types.basics.string, column: data.tables.audit_log.columns.sub_module }
       - { id: target_type, type: _types.basics.string, column: data.tables.audit_log.columns.target_type }
       - { id: target_id, type: _types.basics.string, column: data.tables.audit_log.columns.target_id }
       - { id: result, type: _types.basics.string, column: data.tables.audit_log.columns.result }
