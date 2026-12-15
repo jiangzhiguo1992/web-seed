@@ -239,6 +239,21 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				}
 			}
 		}
+		// queues.emitted_by 允许任意 platform.protocol.http.* 声明；保留这些手写条目，不作为漂移删除。
+		if queueDoc, err := loadYAML(filepath.Join(root, "contracts/capabilities/queues.yaml")); err == nil {
+			for _, rawQueue := range asList(queueDoc["queues"]) {
+				queue, _ := asMap(rawQueue)
+				queueID := stringValue(queue["id"])
+				if queueID == "" {
+					continue
+				}
+				for _, emitter := range stringList(queue["emitted_by"]) {
+					if strings.HasPrefix(emitter, "platform.protocol.http.") {
+						a.addMessage(contractid.QueueID(queueID), emitter)
+					}
+				}
+			}
+		}
 		for actionID, rules := range a.StepClosure.ActionRules() {
 			for rule := range rules {
 				for _, stepID := range a.LifecycleSteps[actionID] {

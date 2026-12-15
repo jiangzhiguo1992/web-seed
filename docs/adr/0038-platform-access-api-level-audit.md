@@ -59,9 +59,9 @@
   - 认证失败的 401 不写审计（由 access_log 负责）；无认证入口 `actor_id` 写 `anonymous`；
   - 审计入队失败只记 error 日志，不影响响应，不返回审计错误码；`before/after` 可由 handler 通过 context 提供。
 - `audit_event` 的 emitter 不再是 service step：`emitted_by` 生成值改为 `platform.protocol.http.middleware.audits`。
-  - `cap.queues` meta 的 `emitted_by` 允许该 middleware ID（仅 audit_event）；
-  - `checkQueuesDoc` 识别 middleware emitter 并校验仅用于 `audit_event`；
-  - `gen-graph` 从 `platform.access.audits.backend[].event` 反推 middleware emitter 写回 `emitted_by`。
+  - `cap.queues` meta 的 `emitted_by` 允许任意 `platform.protocol.http.*`（不限于 audits，也不限 audit_event）；
+  - `checkQueuesDoc` 接受 `platform.protocol.http.*` emitter，不再硬编码 audits；
+  - `gen-graph` 从 `platform.access.audits.backend[].event` 反推 audits middleware emitter 写回 `emitted_by`，并保留队列中已声明的其它 `platform.protocol.http.*` 条目。
 
 ## 5. limits 展示与字段顺序
 
