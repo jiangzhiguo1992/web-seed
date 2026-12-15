@@ -47,7 +47,6 @@ fields:
       - name: backend
         type: _types.structures.list<_types.structures.object>
         required: true
-        min_items: 1
         description: "后端审计项：按 HTTP operation（protocol）绑定；HTTP 审计中间件在成功/失败时按 fields 组装 AuditEvent 并投递 event 队列；记录字段来源见 fields"
         item_fields:
           - name: id
@@ -83,7 +82,6 @@ fields:
       - name: frontend
         type: _types.structures.list<_types.structures.object>
         required: true
-        min_items: 1
         description: "前端审计项：通过 topic 统计本地审计计数，按固定规律（固定周期/批量）发送 protocol 回传后端；protocol 为审计上报 operation ID，count 记录本地计数"
         item_fields:
           - name: id
@@ -131,7 +129,6 @@ fields:
   - name: limits
     type: _types.structures.list<_types.structures.object>
     required: true
-    min_items: 1
     description: "协议入口限流清单；每项有独立 id，protocols 数组内是具体 HTTP operation ID，数组内 operation 共享同一套限流规则与计数"
     item_fields:
       - name: id
@@ -176,13 +173,12 @@ fields:
         required: true
         description: "审计记录字段约束"
         fields:
-          - { name: required, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "必填字段；必须覆盖 event_id/actor_id/action/module/sub_module/target_type/target_id/result/request_id/occurred_at" }
+          - { name: required, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "必填字段；必须覆盖 event_id/actor_id/action/module/sub_module/target_type/target_id/result/request_id/occurred_at" }
           - { name: optional, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "可选字段；不得与 required 或 forbidden 重名；含 before/after/ip/device_id/count（count 用于前端本地审计计数）" }
-          - { name: forbidden, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "禁止写入审计记录的字段；必须覆盖 password/token/authorization/secret/email/phone" }
+          - { name: forbidden, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "禁止写入审计记录的字段；必须覆盖 password/token/authorization/secret/email/phone" }
       - name: tables
         type: _types.structures.list<_types.structures.object>
         required: true
-        min_items: 1
         description: "审计落表清单；table 必须被 audits[].table 引用"
         item_fields:
           - name: table
