@@ -119,6 +119,7 @@
 | data.entities | entity-relation-via | entity-relation-via | 1 | 0 | 0 |
 | data.entities | entity-relation-cardinality | entity-relation-cardinality | 1 | 1 | 0 |
 | data.entities | entity-validation | entity-validation | 1 | 0 | 0 |
+| data.entities | entity-error-owner | entity-error-owner | 1 | 0 | 0 |
 | data.entities | entity-validation-ref | entity-validation-ref | 2 | 0 | 0 |
 | data.entities | entity-validation-used-by | entity-validation-used-by | 1 | 0 | 0 |
 | data.entities | entity-used-by | entity-used-by | 1 | 0 | 0 |
@@ -132,6 +133,7 @@
 | data.enums | enum-used-by | enum-used-by | 3 | 0 | 0 |
 | data.enums | enum-owner-module | enum-owner-module | 1 | 0 | 0 |
 | data.enums | enum-do-not-specific | enum-do-not-specific | 3 | 0 | 0 |
+| data.enums | enum-error-owner | enum-error-owner | 1 | 0 | 0 |
 | data.queries | query-key-order | query-key-order | 0 | 1 | 0 |
 | data.queries | query-name-unique | query-name-unique | 1 | 1 | 0 |
 | data.queries | query-shape | query-shape | 1 | 0 | 0 |
@@ -148,6 +150,11 @@
 | data.queries | query-return-columns | query-return-columns | 1 | 1 | 0 |
 | data.queries | query-sensitive-columns | query-sensitive-columns | 5 | 0 | 0 |
 | data.queries | query-errors | query-errors | 1 | 1 | 0 |
+| data.queries | query-error-sources | query-error-sources | 1 | 0 | 0 |
+| data.queries | query-error-owner | query-error-owner | 1 | 0 | 0 |
+| data.queries | query-order-by | query-order-by | 1 | 0 | 0 |
+| data.queries | query-table-references | query-table-references | 1 | 0 | 0 |
+| data.queries | query-table-redundancy | query-table-redundancy | 1 | 0 | 0 |
 | data.queries | query-index-ref | query-index-ref | 1 | 0 | 0 |
 | data.queries | query-index-used-by | query-index-used-by | 1 | 1 | 0 |
 | data.queries | query-cache-ref | query-cache-ref | 1 | 0 | 0 |
@@ -186,6 +193,8 @@
 | data.tables | column-type-supported | column-type-supported | 3 | 1 | 0 |
 | data.tables | index-live-only | index-live-only | 1 | 0 | 0 |
 | data.tables | constraint-fields | constraint-fields | 1 | 0 | 0 |
+| data.tables | index-errors | index-errors | 1 | 0 | 0 |
+| data.tables | table-error-owner | table-error-owner | 1 | 0 | 0 |
 | data.tables | constraint-ref | constraint-ref | 2 | 0 | 0 |
 | data.tables | constraint-used-by | constraint-used-by | 1 | 0 | 0 |
 | data.tables | enum-code-literal | enum-code-literal | 1 | 1 | 0 |
@@ -198,9 +207,10 @@
 | data.tables | index-definition | index-definition | 1 | 0 | 0 |
 | data.tables | index-used-by-ref | index-used-by-ref | 1 | 1 | 0 |
 | data.tables | index-name-unique | index-name-unique | 1 | 0 | 0 |
-| data.tables | redundant-group | redundant-group | 1 | 0 | 0 |
+| data.tables | redundant-group | redundant-group | 2 | 0 | 0 |
 | data.tables | redundant-ref | redundant-ref | 3 | 0 | 0 |
-| data.tables | reference-target | reference-target | 2 | 0 | 0 |
+| data.tables | reference-target | reference-target | 3 | 0 | 0 |
+| data.tables | reference-group | reference-group | 1 | 0 | 0 |
 | data.tables | reference-on-delete | reference-on-delete | 1 | 0 | 0 |
 | data.tables | reference-join | reference-join | 1 | 0 | 0 |
 | data.tables | default-type | default-type | 2 | 0 | 0 |

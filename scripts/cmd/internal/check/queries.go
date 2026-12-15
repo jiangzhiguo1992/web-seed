@@ -48,9 +48,14 @@ type queryReturn struct {
 // queryTableRef 是 tables 的一项：表、操作类型与该操作涉及的列。
 // 同一张表可以按不同 kind 重复出现，但 (table, kind) 唯一。
 type queryTableRef struct {
-	Table   string
-	Kind    string
-	Columns []string
+	Table         string
+	Kind          string
+	Columns       []string
+	Join          string
+	References    []string
+	HasReferences bool
+	Redundancy    []string
+	HasRedundancy bool
 }
 
 // queryIndexRef 是 index_ref 的一项：索引 ID 与查询实际使用的索引列前缀。
@@ -83,6 +88,8 @@ type queryInfo struct {
 	Caches      []string
 	Archive     []queryArchiveRef
 	Errors      []string
+	OrderBy     []string
+	HasOrderBy  bool
 	Constraints []string
 	UsedBy      []string
 }
@@ -190,6 +197,11 @@ func parseQuery(m map[string]any, rel, fileID, owner string) *queryInfo {
 		ref := queryTableRef{Table: table}
 		ref.Kind, _ = tm["kind"].(string)
 		ref.Columns = stringList(tm["columns"])
+		ref.Join, _ = tm["join"].(string)
+		ref.References = stringList(tm["references"])
+		_, ref.HasReferences = tm["references"]
+		ref.Redundancy = stringList(tm["redundancy"])
+		_, ref.HasRedundancy = tm["redundancy"]
 		q.TableRefs = append(q.TableRefs, ref)
 		q.Targets = append(q.Targets, table)
 		if isQueryWriteKind(ref.Kind) {
@@ -224,6 +236,8 @@ func parseQuery(m map[string]any, rel, fileID, owner string) *queryInfo {
 		q.Archive = append(q.Archive, ref)
 	}
 	q.Errors = stringList(m["errors"])
+	q.OrderBy = stringList(m["order_by"])
+	_, q.HasOrderBy = m["order_by"]
 	q.Constraints = stringList(m["constraints"])
 	q.UsedBy = stringList(m["used_by"])
 	for _, raw := range asList(m["params"]) {
@@ -314,16 +328,112 @@ func (c *Checker) checkQueries(schema *Schema) {
 		c.checkQueryParamColumns(q)
 		c.checkQueryReturns(q)
 		c.checkQueryErrors(q)
+		c.checkQueryOrderBy(q)
 	}
 	c.checkQueryCRUD()
 }
 
 func (c *Checker) checkQueryErrors(q *queryInfo) {
+	where := fmt.Sprintf("%s: query %s", q.File, q.ID)
+	present := map[string]bool{}
 	for _, code := range q.Errors {
+		present[code] = true
 		if !c.errorDeclaredAny(code) {
-			c.rulef("query-errors", "%s: query %s references unknown error %s", q.File, q.ID, code)
+			c.rulef("query-errors", "%s: references unknown error %s", where, code)
+		} else if c.errorOwnerMismatch(code, q.OwnerModule) {
+			c.rulef("query-error-owner", "%s: error %s must belong to %s or platform.errors.base/system", where, code, q.OwnerModule)
 		}
 	}
+	required := map[string]string{}
+	for _, cid := range q.Constraints {
+		if code := c.constraintViolationErrors[cid]; code != "" {
+			required[code] = cid
+		}
+	}
+	for _, ref := range q.TableRefs {
+		if ref.Kind != "create" && ref.Kind != "update" {
+			continue
+		}
+		tableID := c.resolveTableID(ref.Table)
+		for _, iref := range q.IndexRef {
+			idxTable, idxName, ok := contractid.SplitTableIndex(iref.Index)
+			if !ok || idxTable != tableID || idxName == "pk" {
+				continue
+			}
+			idx := c.findTableIndex(idxTable, idxName)
+			if idx == nil {
+				continue
+			}
+			for _, code := range idx.errors {
+				required[code] = contractid.TableIndexID(idxTable, idxName)
+			}
+		}
+	}
+	for _, code := range sortedKeysOf(required) {
+		if !present[code] {
+			c.rulef("query-error-sources", "%s: errors must include %s (required by %s)", where, code, required[code])
+		}
+	}
+}
+
+// checkQueryOrderBy 校验 order_by：列存在、非空时与某条 index_ref 的索引列尾部有序对齐，
+// 且不得与 params[].column 绑定的过滤列冲突（where 优先）。
+func (c *Checker) checkQueryOrderBy(q *queryInfo) {
+	if len(q.OrderBy) == 0 {
+		return
+	}
+	where := fmt.Sprintf("%s: query %s", q.File, q.ID)
+	columns := map[string]bool{}
+	for _, ref := range q.TableRefs {
+		for _, col := range ref.Columns {
+			columns[col] = true
+		}
+	}
+	seen := map[string]bool{}
+	for _, col := range q.OrderBy {
+		if seen[col] {
+			c.rulef("query-order-by", "%s: order_by repeats column %s", where, col)
+		}
+		seen[col] = true
+		if !columns[col] {
+			c.rulef("query-order-by", "%s: order_by column %s is not in tables[].columns", where, col)
+		}
+	}
+	matched := false
+	for _, idx := range q.IndexRef {
+		if isColumnSuffix(q.OrderBy, idx.Columns) {
+			matched = true
+			break
+		}
+	}
+	if !matched {
+		c.rulef("query-order-by", "%s: order_by %v must be a suffix of some index_ref columns", where, q.OrderBy)
+	}
+	for _, p := range q.Params {
+		if p.Column == "" {
+			continue
+		}
+		_, col, ok := contractid.SplitTableColumn(p.Column)
+		if !ok {
+			continue
+		}
+		if seen[col] {
+			c.rulef("query-order-by", "%s: order_by column %s conflicts with filter param %s (where first)", where, col, p.Name)
+		}
+	}
+}
+
+func isColumnSuffix(part, all []string) bool {
+	if len(part) == 0 || len(part) > len(all) {
+		return false
+	}
+	offset := len(all) - len(part)
+	for i := range part {
+		if part[i] != all[offset+i] {
+			return false
+		}
+	}
+	return true
 }
 
 func (c *Checker) checkQueryDoNot(qd queryDoc) {
@@ -405,6 +515,7 @@ func (c *Checker) checkQueryTable(q *queryInfo) {
 	}
 	c.checkQueryTableKinds(q)
 	c.checkQueryTableDerived(q)
+	c.checkQueryTableGenerated(q)
 }
 
 // checkQueryPagination 要求 list 返回声明标准分页参数，并校验保留参数形状。
@@ -941,6 +1052,36 @@ func (c *Checker) checkQueryUsedBy() {
 		}
 		if !sameSet(got, want) {
 			c.rulef("query-used-by", "%s: used_by must be %v, got %v", qid, sortedKeys(want), sortedKeys(got))
+		}
+	}
+}
+
+// checkQueryTableGenerated 对账 tables[].references / tables[].redundancy 的生成字段：
+// 仅 kind=delete 带 references，仅 kind=update 带 redundancy，内容必须与表契约推导一致。
+func (c *Checker) checkQueryTableGenerated(q *queryInfo) {
+	where := fmt.Sprintf("%s: query %s", q.File, q.ID)
+	storageRefByTable := StorageRefByTable(c.storageTables)
+	for _, ref := range q.TableRefs {
+		tableID := c.resolveTableID(ref.Table)
+		if ref.Kind == "delete" {
+			want := QueryTableDeleteReferences(c.tableDocs, storageRefByTable, tableID)
+			if !ref.HasReferences {
+				c.rulef("query-table-references", "%s: table %s kind=delete must declare references", where, ref.Table)
+			} else if !sameStringSet(ref.References, want) {
+				c.rulef("query-table-references", "%s: table %s references must be %v, got %v", where, ref.Table, want, ref.References)
+			}
+		} else if ref.HasReferences {
+			c.rulef("query-table-references", "%s: table %s references is only allowed on kind=delete", where, ref.Table)
+		}
+		if ref.Kind == "update" {
+			want := QueryTableUpdateRedundancy(c.tableDocs, storageRefByTable, tableID)
+			if !ref.HasRedundancy {
+				c.rulef("query-table-redundancy", "%s: table %s kind=update must declare redundancy", where, ref.Table)
+			} else if !sameStringSet(ref.Redundancy, want) {
+				c.rulef("query-table-redundancy", "%s: table %s redundancy must be %v, got %v", where, ref.Table, want, ref.Redundancy)
+			}
+		} else if ref.HasRedundancy {
+			c.rulef("query-table-redundancy", "%s: table %s redundancy is only allowed on kind=update", where, ref.Table)
 		}
 	}
 }

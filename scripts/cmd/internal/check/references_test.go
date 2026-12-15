@@ -61,7 +61,7 @@ func referenceTestTables() map[string]string {
 func TestReferencesValidWithJoin(t *testing.T) {
 	c := referenceTestChecker(map[string]any{
 		"id":         "a_id",
-		"references": map[string]any{"column": "data.tables.a.columns.id", "on_delete": "cascade"},
+		"references": map[string]any{"column": "data.tables.a.columns.id", "group": "g", "on_delete": "cascade"},
 	}, []any{"data.tables.b.columns.a_id"})
 	c.entities = map[string]*entityInfo{
 		"data.entities.a": {
@@ -84,7 +84,7 @@ func TestReferencesTargetRejectsIntegerWidthMismatch(t *testing.T) {
 		"id":         "a_id",
 		"type":       "_types.basics.integer",
 		"bits":       32,
-		"references": map[string]any{"column": "data.tables.a.columns.id", "on_delete": "cascade"},
+		"references": map[string]any{"column": "data.tables.a.columns.id", "group": "g", "on_delete": "cascade"},
 	}, []any{"data.tables.b.columns.a_id"})
 	c.checkReferences(referenceTestTables())
 	if got := entityErrs(c); !strings.Contains(got, "integer bits 32 must equal target data.tables.a.columns.id bits 64") || !strings.Contains(got, "[reference-target]") {
@@ -95,7 +95,7 @@ func TestReferencesTargetRejectsIntegerWidthMismatch(t *testing.T) {
 func TestReferencesTargetMustBeUnique(t *testing.T) {
 	c := referenceTestChecker(map[string]any{
 		"id":         "a_code",
-		"references": map[string]any{"column": "data.tables.a.columns.code", "on_delete": "set_null"},
+		"references": map[string]any{"column": "data.tables.a.columns.code", "group": "g", "on_delete": "set_null"},
 	}, []any{"data.tables.b.columns.a_code"})
 	c.checkReferences(referenceTestTables())
 	if got := entityErrs(c); !strings.Contains(got, "target column data.tables.a.columns.code must be a primary key or globally unique single-column index") || !strings.Contains(got, "[reference-target]") {
@@ -109,7 +109,7 @@ func TestReferencesTargetMustBeUnique(t *testing.T) {
 func TestReferencesTargetRejectsLiveOnlyUnique(t *testing.T) {
 	c := referenceTestChecker(map[string]any{
 		"id":         "a_code",
-		"references": map[string]any{"column": "data.tables.a.columns.code", "on_delete": "no_action"},
+		"references": map[string]any{"column": "data.tables.a.columns.code", "group": "g", "on_delete": "no_action"},
 	}, []any{"data.tables.b.columns.a_code"})
 	c.tableIndexes["data.tables.a"] = []tableIndex{
 		{name: "uq_a_code", columns: []string{"code"}, unique: true, liveOnly: true},
@@ -123,7 +123,7 @@ func TestReferencesTargetRejectsLiveOnlyUnique(t *testing.T) {
 func TestReferencesTargetAcceptsGlobalUnique(t *testing.T) {
 	c := referenceTestChecker(map[string]any{
 		"id":         "a_code",
-		"references": map[string]any{"column": "data.tables.a.columns.code", "on_delete": "no_action"},
+		"references": map[string]any{"column": "data.tables.a.columns.code", "group": "g", "on_delete": "no_action"},
 	}, []any{"data.tables.b.columns.a_code"})
 	c.tableIndexes["data.tables.a"] = []tableIndex{
 		{name: "uq_a_code", columns: []string{"code"}, unique: true, liveOnly: false},
@@ -147,7 +147,7 @@ func TestReferencesTargetAcceptsGlobalUnique(t *testing.T) {
 func TestReferencesTypeMismatch(t *testing.T) {
 	c := referenceTestChecker(map[string]any{
 		"id":         "opt_id",
-		"references": map[string]any{"column": "data.tables.a.columns.code", "on_delete": "no_action"},
+		"references": map[string]any{"column": "data.tables.a.columns.code", "group": "g", "on_delete": "no_action"},
 	}, []any{"data.tables.b.columns.opt_id"})
 	c.checkReferences(referenceTestTables())
 	if !strings.Contains(entityErrs(c), "does not match target data.tables.a.columns.code type string") {
@@ -158,7 +158,7 @@ func TestReferencesTypeMismatch(t *testing.T) {
 func TestReferencesSourceMustBeOwnColumn(t *testing.T) {
 	c := referenceTestChecker(map[string]any{
 		"id":         "id",
-		"references": map[string]any{"column": "data.tables.a.columns.id", "on_delete": "cascade"},
+		"references": map[string]any{"column": "data.tables.a.columns.id", "group": "g", "on_delete": "cascade"},
 	}, []any{"data.tables.b.columns.id"})
 	c.checkReferences(referenceTestTables())
 	if !strings.Contains(entityErrs(c), "source data.tables.b.columns.id must be declared on its own table") {
@@ -169,7 +169,7 @@ func TestReferencesSourceMustBeOwnColumn(t *testing.T) {
 func TestReferencesTargetMustExist(t *testing.T) {
 	c := referenceTestChecker(map[string]any{
 		"id":         "a_id",
-		"references": map[string]any{"column": "data.tables.a.columns.missing", "on_delete": "cascade"},
+		"references": map[string]any{"column": "data.tables.a.columns.missing", "group": "g", "on_delete": "cascade"},
 	}, []any{"data.tables.b.columns.a_id"})
 	c.checkReferences(referenceTestTables())
 	if !strings.Contains(entityErrs(c), "target column data.tables.a.columns.missing not found") {
@@ -180,7 +180,7 @@ func TestReferencesTargetMustExist(t *testing.T) {
 func TestReferencesRequireEntityJoin(t *testing.T) {
 	c := referenceTestChecker(map[string]any{
 		"id":         "a_id",
-		"references": map[string]any{"column": "data.tables.a.columns.id", "on_delete": "cascade"},
+		"references": map[string]any{"column": "data.tables.a.columns.id", "group": "g", "on_delete": "cascade"},
 	}, []any{"data.tables.b.columns.a_id"})
 	c.checkReferences(referenceTestTables())
 	if got := entityErrs(c); !strings.Contains(got, "no entity relation join covers data.tables.b.columns.a_id -> data.tables.a.columns.id") || !strings.Contains(got, "[reference-join]") {
@@ -209,7 +209,7 @@ func TestEntityJoinRequiresReferences(t *testing.T) {
 func TestTableReferencedByMismatch(t *testing.T) {
 	c := referenceTestChecker(map[string]any{
 		"id":         "a_id",
-		"references": map[string]any{"column": "data.tables.a.columns.id", "on_delete": "cascade"},
+		"references": map[string]any{"column": "data.tables.a.columns.id", "group": "g", "on_delete": "cascade"},
 	}, []any{})
 	c.checkReferences(referenceTestTables())
 	if !strings.Contains(entityErrs(c), "table.referenced_by must be [data.tables.b.columns.a_id], got []") {
@@ -218,7 +218,7 @@ func TestTableReferencedByMismatch(t *testing.T) {
 
 	c = referenceTestChecker(map[string]any{
 		"id":         "a_id",
-		"references": map[string]any{"column": "data.tables.a.columns.id", "on_delete": "cascade"},
+		"references": map[string]any{"column": "data.tables.a.columns.id", "group": "g", "on_delete": "cascade"},
 	}, []any{"data.tables.b.columns.opt_id"})
 	c.checkReferences(referenceTestTables())
 	if !strings.Contains(entityErrs(c), "table.referenced_by must be [data.tables.b.columns.a_id], got [data.tables.b.columns.opt_id]") {
@@ -229,7 +229,7 @@ func TestTableReferencedByMismatch(t *testing.T) {
 func TestTableReferencesMismatch(t *testing.T) {
 	c := referenceTestChecker(map[string]any{
 		"id":         "a_id",
-		"references": map[string]any{"column": "data.tables.a.columns.id", "on_delete": "cascade"},
+		"references": map[string]any{"column": "data.tables.a.columns.id", "group": "g", "on_delete": "cascade"},
 	}, []any{"data.tables.b.columns.a_id"})
 	c.tableDocs["data.tables.b"]["table"] = map[string]any{
 		"references":    []any{"data.tables.a.columns.code"},
@@ -248,7 +248,7 @@ func TestReferencesCoexistWithRedundancy(t *testing.T) {
 			map[string]any{"column": "data.tables.a.columns.id", "source": true},
 			map[string]any{"column": "data.tables.b.columns.a_id", "source": false},
 		},
-		"references": map[string]any{"column": "data.tables.a.columns.id", "on_delete": "cascade"},
+		"references": map[string]any{"column": "data.tables.a.columns.id", "group": "g", "on_delete": "cascade"},
 	}, []any{"data.tables.b.columns.a_id"})
 	c.entities = map[string]*entityInfo{
 		"data.entities.a": {

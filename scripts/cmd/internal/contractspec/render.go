@@ -188,6 +188,7 @@ type queryItemScaffold struct {
 	Params      []queryParamScaffold    `yaml:"params"`
 	Returns     []queryReturnScaffold   `yaml:"returns"`
 	Errors      []string                `yaml:"errors"`
+	OrderBy     []string                `yaml:"order_by"`
 	IndexRef    []queryIndexRefScaffold `yaml:"index_ref"`
 	UsedBy      []string                `yaml:"used_by"`
 }
@@ -217,7 +218,7 @@ type queryTableScaffold struct {
 	Columns []string
 }
 
-// MarshalYAML 以 flow mapping 输出单表：{ table, kind, columns }。
+// MarshalYAML 以 flow mapping 输出单表：{ table, kind, columns, join }。
 func (r queryTableScaffold) MarshalYAML() (any, error) {
 	columns := &yaml.Node{Kind: yaml.SequenceNode, Style: yaml.FlowStyle}
 	for _, c := range r.Columns {
@@ -230,6 +231,8 @@ func (r queryTableScaffold) MarshalYAML() (any, error) {
 		{Kind: yaml.ScalarNode, Value: r.Kind},
 		{Kind: yaml.ScalarNode, Value: "columns"},
 		columns,
+		{Kind: yaml.ScalarNode, Value: "join"},
+		{Kind: yaml.ScalarNode, Value: "none"},
 	}}, nil
 }
 
@@ -550,7 +553,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string, columns []str
 	}
 	if err := requireSupported(queriesField.ItemFields, map[string]bool{
 		"id": true, "description": true, "tables": true,
-		"params": true, "returns": true, "errors": true, "index_ref": true, "used_by": true,
+		"params": true, "returns": true, "errors": true, "order_by": true, "index_ref": true, "used_by": true,
 	}, "data.queries.queries"); err != nil {
 		return nil, err
 	}
@@ -559,7 +562,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string, columns []str
 		return nil, fmt.Errorf("RenderQuery: tables is missing in schema")
 	}
 	if err := requireSupported(tablesField.ItemFields, map[string]bool{
-		"table": true, "kind": true, "columns": true,
+		"table": true, "kind": true, "columns": true, "join": true, "references": true, "redundancy": true,
 	}, "data.queries.queries.tables"); err != nil {
 		return nil, err
 	}
@@ -623,6 +626,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string, columns []str
 			Params:      []queryParamScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "id", Type: "_types.customs.id"}},
 			Returns:     []queryReturnScaffold{{Name: "exists", Kind: "scalar", Type: "_types.basics.boolean"}, {Name: "err", Kind: "error"}},
 			Errors:      []string{},
+			OrderBy:     []string{},
 			IndexRef:    []queryIndexRefScaffold{{Index: tableID + ".indexes.pk", Columns: []string{"id"}}},
 			UsedBy:      []string{},
 		}},

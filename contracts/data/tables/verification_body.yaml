@@ -39,7 +39,7 @@ columns:
     type: _types.customs.id
     nullable: false
     comment: "账号 ID；验证体不早于 account 存在，不建数据库外键"
-    references: { column: data.tables.account.columns.id, on_delete: cascade }
+    references: { column: data.tables.account.columns.id, group: verification_body_account, on_delete: cascade }
 
   - id: auth_type
     type: _types.basics.integer.32
@@ -148,6 +148,7 @@ indexes:
   - id: idx_verification_auth_purpose
     columns: [ deleted_at, auth_type, auth_id, purpose, created_at ]
     comment: "按认证绑定与用途查最新验证码、重发作废"
+    errors: [ ]
     used_by:
       - data.queries.verification.queries.get_latest_verification
       - data.queries.verification.queries.revoke_active_verifications_by_auth
@@ -155,17 +156,20 @@ indexes:
   - id: idx_verification_account_id
     columns: [ account_id ]
     comment: "账号软删时作废该账号未消费的验证体"
+    errors: [ ]
     used_by:
       - data.queries.verification.queries.revoke_active_verifications_by_account
 
   - id: idx_verification_expire_at
     columns: [ deleted_at, expire_at ]
     comment: "清理过期验证体"
+    errors: [ ]
     used_by:
       - data.queries.verification.queries.expire_stale_verifications
 
   - id: idx_verification_status_attempt
     columns: [ deleted_at, status, attempt_count ]
     comment: "作废尝试次数超限的验证体"
+    errors: [ ]
     used_by:
       - data.queries.verification.queries.revoke_exhausted_verifications

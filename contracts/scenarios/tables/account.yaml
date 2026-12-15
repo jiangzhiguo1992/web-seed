@@ -241,3 +241,27 @@ scenarios:
         changed: { }
         removed: { }
         unchanged: strict
+
+  - id: create_account_account_illegal_transition
+    summary: "create_account 反向 platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.account.queries.create_account
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.account:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+    input:
+      id: 1001
+      status: 0
+      number: "A-001"
+      nickname: "Alice"
+      user_id: null
+    expect:
+      error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict

@@ -27,6 +27,7 @@ errors:
     used_by:
       - { id: cap.services.account, count: 2 }
       - { id: data.queries.account, count: 1 }
+      - { id: data.tables.account, count: 1 }
       - { id: feature.flows.account, count: 2 }
       - { id: feature.pages.account_create, count: 1 }
       - { id: platform.http.response, count: 1 }
@@ -69,7 +70,7 @@ errors:
       - { id: cap.services.account, count: 7 }
       - { id: cap.services.auth, count: 11 }
       - { id: cap.services.verification, count: 2 }
-      - { id: data.queries.account, count: 2 }
+      - { id: data.queries.account, count: 3 }
       - { id: data.tables.account, count: 1 }
       - { id: feature.flows.account, count: 7 }
       - { id: feature.flows.auth, count: 5 }
@@ -132,6 +133,7 @@ errors:
     used_by:
       - { id: cap.services.auth, count: 1 }
       - { id: data.queries.auth, count: 1 }
+      - { id: data.tables.auth_pwd, count: 1 }
       - { id: feature.flows.auth, count: 1 }
       - { id: feature.pages.account_security, count: 1 }
       - { id: platform.http.response, count: 1 }
@@ -142,6 +144,7 @@ errors:
     used_by:
       - { id: cap.services.auth, count: 2 }
       - { id: data.queries.auth, count: 1 }
+      - { id: data.tables.auth_phone, count: 2 }
       - { id: feature.flows.auth, count: 1 }
       - { id: feature.pages.account_security, count: 1 }
       - { id: platform.http.response, count: 1 }
@@ -152,6 +155,7 @@ errors:
     used_by:
       - { id: cap.services.auth, count: 2 }
       - { id: data.queries.auth, count: 1 }
+      - { id: data.tables.auth_email, count: 2 }
       - { id: feature.flows.auth, count: 1 }
       - { id: feature.pages.account_security, count: 1 }
       - { id: platform.http.response, count: 1 }

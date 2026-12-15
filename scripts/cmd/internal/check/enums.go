@@ -41,6 +41,13 @@ func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 				c.rulef("enum-owner-module", "%s: owner_module %s must equal platform.registry.modules.%s", rel, owner, stem)
 			}
 		}
+		errRefs := map[string]bool{}
+		collectErrorRefs(doc, errRefs)
+		for _, ref := range sortedKeys(errRefs) {
+			if c.errorOwnerMismatch(ref, owner) {
+				c.rulef("enum-error-owner", "%s: error %s must belong to %s or platform.errors.base/system", rel, ref, owner)
+			}
+		}
 		fileID := schema.Targets.FileID(filepath.Base(path))
 		if id, ok := doc["id"].(string); ok && id != fileID {
 			c.rulef("enum-id", "%s: id must be %s", rel, fileID)

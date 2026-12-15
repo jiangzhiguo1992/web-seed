@@ -520,6 +520,7 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 			c.checkFamilyParams(m, t, rel, i, name, schema)
 		}
 	}
+	owner, _ := doc["owner_module"].(string)
 	constraintNames := map[string]bool{}
 	for i, raw := range asList(doc["constraints"]) {
 		m, ok := asMap(raw)
@@ -536,6 +537,8 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 		if code, _ := m["on_violation"].(string); code != "" {
 			if errs := c.errorCodes(); len(errs) > 0 && !c.errorDeclaredAny(code) {
 				c.rulef("constraint-fields", "%s: constraints[%d] (%s): unknown error code %s", rel, i, name, code)
+			} else if c.errorOwnerMismatch(code, owner) {
+				c.rulef("table-error-owner", "%s: constraints[%d] (%s): error %s must belong to %s or platform.errors.base/system", rel, i, name, code, owner)
 			}
 			if c.constraintViolationErrors == nil {
 				c.constraintViolationErrors = map[string]string{}
@@ -572,6 +575,17 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 			}
 			if !allCols[col] {
 				c.rulef("index-definition", "%s: unknown column %q", where, col)
+			}
+		}
+		for _, rawErr := range asList(m["errors"]) {
+			code, _ := rawErr.(string)
+			if code == "" {
+				continue
+			}
+			if errs := c.errorCodes(); len(errs) > 0 && !c.errorDeclaredAny(code) {
+				c.rulef("index-errors", "%s: indexes[%d] (%s): unknown error code %s", rel, i, name, code)
+			} else if c.errorOwnerMismatch(code, owner) {
+				c.rulef("table-error-owner", "%s: indexes[%d] (%s): error %s must belong to %s or platform.errors.base/system", rel, i, name, code, owner)
 			}
 		}
 		unique, _ := m["unique"].(bool)

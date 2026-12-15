@@ -30,7 +30,7 @@ columns:
     type: _types.customs.id
     nullable: true
     comment: "关联账号"
-    references: { column: data.tables.account.columns.id, on_delete: cascade }
+    references: { column: data.tables.account.columns.id, group: auth_phone_account, on_delete: cascade }
 
   - id: code
     type: _types.customs.phone_code
@@ -69,6 +69,7 @@ indexes:
     columns: [ code, number ]
     unique: true
     comment: "手机号全局唯一；软删后不释放"
+    errors: [ platform.errors.account.AUTH_PHONE_TAKEN ]
     used_by:
       - data.queries.auth.queries.create_auth_phone
       - data.queries.auth.queries.get_auth_phone_by_number
@@ -78,6 +79,7 @@ indexes:
     columns: [ account_id ]
     unique: true
     comment: "账号绑定全局唯一；软删行 account_id 置 NULL 后释放"
+    errors: [ platform.errors.account.AUTH_PHONE_TAKEN ]
     used_by:
       - data.queries.auth.queries.create_auth_phone
       - data.queries.auth.queries.soft_delete_auth_phone_by_account

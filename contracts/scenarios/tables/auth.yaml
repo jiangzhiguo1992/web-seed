@@ -675,3 +675,201 @@ scenarios:
         changed: { }
         removed: { }
         unchanged: strict
+
+  - id: create_auth_email_infra_db_constraint_violated
+    summary: "create_auth_email 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.queries.create_auth_email
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+    input:
+      id: 1001
+      account_id: 1001
+      status: 1
+      username: "alice"
+      domain: "example.com"
+      entity: null
+      tld: null
+    expect:
+      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - id: create_auth_phone_infra_db_constraint_violated
+    summary: "create_auth_phone 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.queries.create_auth_phone
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+    input:
+      id: 1001
+      account_id: 1001
+      status: 1
+      code: "+86"
+      number: "13900139000"
+      operator: null
+    expect:
+      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - id: create_auth_pwd_infra_db_constraint_violated
+    summary: "create_auth_pwd 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.queries.create_auth_pwd
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+    input:
+      id: 1001
+      account_id: 1001
+      status: 1
+      username: "alice"
+      password_hash: "hash"
+    expect:
+      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - id: set_auth_email_status_infra_db_constraint_violated
+    summary: "set_auth_email_status 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.queries.set_auth_email_status
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+    input:
+      id: 1001
+      status: 2
+    expect:
+      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - id: set_auth_phone_status_infra_db_constraint_violated
+    summary: "set_auth_phone_status 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.queries.set_auth_phone_status
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+    input:
+      id: 1001
+      status: 2
+    expect:
+      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - id: set_auth_pwd_status_infra_db_constraint_violated
+    summary: "set_auth_pwd_status 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.queries.set_auth_pwd_status
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+    input:
+      id: 1001
+      status: 2
+    expect:
+      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - id: soft_delete_auth_email_by_account_infra_db_constraint_violated
+    summary: "soft_delete_auth_email_by_account 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.queries.soft_delete_auth_email_by_account
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+    input:
+      account_id: 1001
+    expect:
+      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - id: soft_delete_auth_phone_by_account_infra_db_constraint_violated
+    summary: "soft_delete_auth_phone_by_account 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.queries.soft_delete_auth_phone_by_account
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+    input:
+      account_id: 1001
+    expect:
+      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - id: soft_delete_auth_pwd_by_account_infra_db_constraint_violated
+    summary: "soft_delete_auth_pwd_by_account 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.queries.soft_delete_auth_pwd_by_account
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+    input:
+      account_id: 1001
+    expect:
+      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict

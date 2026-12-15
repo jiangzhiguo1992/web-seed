@@ -3276,7 +3276,7 @@ func TestRedundancyValidation(t *testing.T) {
 		return map[string]any{"id": name, "redundancy": redundancy}
 	}
 	ref := func(column string, source bool) map[string]any {
-		return map[string]any{"column": column, "source": source}
+		return map[string]any{"column": column, "group": "g", "source": source}
 	}
 	newChecker := func(docs map[string]map[string]any, cols map[string]map[string]columnMeta) *Checker {
 		return &Checker{tableDocs: docs, tableColumns: cols}

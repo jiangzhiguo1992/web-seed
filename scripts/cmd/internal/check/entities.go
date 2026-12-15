@@ -1212,6 +1212,8 @@ func (c *Checker) checkEntityValidation(e *entityInfo) {
 		if code, _ := m["on_violation"].(string); code != "" {
 			if errs := c.errorCodes(); len(errs) > 0 && !c.errorDeclaredAny(code) {
 				c.rulef("entity-validation", "%s: unknown error code %s", where, code)
+			} else if c.errorOwnerMismatch(code, e.OwnerModule) {
+				c.rulef("entity-error-owner", "%s: error %s must belong to %s or platform.errors.base/system", where, code, e.OwnerModule)
 			}
 		}
 		c.checkEntityValidationUsedBy(e, m, where, name)

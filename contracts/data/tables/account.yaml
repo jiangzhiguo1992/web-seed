@@ -49,8 +49,8 @@ columns:
     nullable: true
     comment: "关联用户 ID；不做数据库外键"
     redundancy:
-      - { column: data.tables.account.columns.user_id, source: true }
-      - { column: data.tables.token.columns.user_id, source: false }
+      - { column: data.tables.account.columns.user_id, group: account_user_id, source: true }
+      - { column: data.tables.token.columns.user_id, group: account_user_id, source: false }
 
 constraints:
   - id: ck_account_deleted_consistent
@@ -66,6 +66,7 @@ indexes:
     columns: [ number ]
     unique: true
     comment: "账号编号全局唯一；软删后不释放"
+    errors: [ platform.errors.account.ACCOUNT_NUMBER_TAKEN ]
     used_by:
       - data.queries.account.queries.create_account
       - data.queries.account.queries.exists_account_number
@@ -73,5 +74,6 @@ indexes:
   - id: idx_account_created_at_id
     columns: [ deleted_at, created_at, id ]
     comment: "列表游标分页"
+    errors: [ ]
     used_by:
       - data.queries.account.queries.list_accounts

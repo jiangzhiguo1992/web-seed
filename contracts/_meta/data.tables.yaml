@@ -114,16 +114,18 @@ fields:
         type: _types.structures.list<_types.structures.object>
         required: false
         min_items: 2
-        description: "同组冗余列"
+        description: "同组冗余列；同 group 的条目构成一个冗余组"
         item_fields:
           - { name: column, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "同组列引用" }
+          - { name: group, type: _types.basics.string, required: true, description: "冗余组标识；同 group 的条目算一个冗余组" }
           - { name: source, type: _types.basics.boolean, required: true, description: "权威列" }
       - name: references
         type: _types.structures.object
         required: false
-        description: "逻辑外键：本列指向目标表唯一列；不建数据库外键"
+        description: "逻辑外键：本列指向目标表列；同 group 组成一个逻辑外键组（可复合）；不建数据库外键"
         fields:
           - { name: column, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "目标列" }
+          - { name: group, type: _types.basics.string, required: true, description: "逻辑外键组标识；同 group 的条目算一个逻辑外键" }
           - { name: on_delete, type: _types.basics.string, required: true, enum: [ cascade, restrict, set_null, no_action ], description: "硬删动作" }
 
   - name: constraints
@@ -147,6 +149,7 @@ fields:
       - { name: unique, type: _types.basics.boolean, required: false, default: false, description: "是否唯一" }
       - { name: live_only, type: _types.basics.boolean, required: false, default: false, description: "只约束未软删行" }
       - { name: comment, type: _types.basics.string, required: true, description: "索引用途" }
+      - { name: errors, type: _types.structures.set<_types.basics.string>, required: true, unique: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$', description: "唯一索引冲突映射的错误码；无冲突语义写 []" }
       - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', description: "使用该索引的 query 项 ID；至少一个，由 gen-graph 写入" }
 
 rules:
@@ -165,6 +168,8 @@ rules:
   - { id: column-type-supported, text: "表列类型必须能被唯一引擎生成确定性 DDL：禁止 _types.basics.any；auto_increment 只允许 integer 列并选择 smallserial/serial/bigserial，且与 default/default_sql 互斥、要求 nullable:false", implemented_by: [ column-type-supported ] }
   - { id: index-live-only, text: "live_only 只有 unique 索引可设为 true；设为 true 时要求表存在 nullable 的 deleted_at 列", implemented_by: [ index-live-only ] }
   - { id: constraint-fields, text: "on_violation 必须是存在的 platform.errors.*", implemented_by: [ constraint-fields ] }
+  - { id: index-errors, text: "indexes[].errors 每项必须是存在的 platform.errors.*；无冲突语义写 []", implemented_by: [ index-errors ] }
+  - { id: table-error-owner, text: "constraints[].on_violation 与 indexes[].errors 的错误必须属于本表 owner_module，或 _base（platform.errors.base）与 system", implemented_by: [ table-error-owner ] }
   - { id: constraint-ref, text: "query.constraints[] 必须指向查询写表上的 ck_ 约束", implemented_by: [ constraint-ref ] }
   - { id: constraint-used-by, text: "constraints[].used_by 必须等于 query.constraints[] 中引用本约束的查询集合；由 gen-graph 写入，禁止手改", implemented_by: [ constraint-used-by ] }
   - { id: enum-code-literal, text: "表 CHECK 以 = / <> / != / IN / NOT IN / = ANY(ARRAY[...]) / <> ALL(ARRAY[...]) 引用枚举列时，字面量必须是该枚举的 code；范围比较不校验", implemented_by: [ enum-code-literal ] }
@@ -177,9 +182,10 @@ rules:
   - { id: index-definition, text: "索引列必须是本表存在的列；unique 索引名用 uq_ 前缀，非唯一索引名用 idx_ 前缀", implemented_by: [ index-definition ] }
   - { id: index-used-by-ref, text: "index.used_by 由 gen-graph 写入，禁止手改；每项必须指向存在的 data.queries.* 项且该查询的 tables 包含当前表", implemented_by: [ index-used-by-ref ] }
   - { id: index-name-unique, text: "索引名同一 schema 内必须全局唯一", implemented_by: [ index-name-unique ] }
-  - { id: redundant-group, text: "columns[].redundancy 每组必须恰好一个 source 且包含声明列自身；组内每列必须声明完全相同的列表；同一列不得跨组；列表不得重复列；基类列不得声明 redundancy", implemented_by: [ redundant-group ] }
+  - { id: redundant-group, text: "columns[].redundancy 按 group 分组：同 group 的条目算一个冗余组；每组必须恰好一个 source 且包含声明列自身；组内每列必须声明完全相同的列表；同一列不得跨组；列表不得重复列；基类列不得声明 redundancy", implemented_by: [ redundant-group ] }
   - { id: redundant-ref, text: "redundancy 的 column 必须是存在的物理表自声明列（继承列/基类列不允许）；copy 与 source 的 type/nullable 必须一致，copy 的 sensitivity 不得低于 source", implemented_by: [ redundant-ref ] }
-  - { id: reference-target, text: "references.column 必须是已存在的物理表列；源列必须是本表自声明列；目标列必须是目标表主键或全局唯一（live_only: false）的单列索引列；两端类型族一致，integer 列的位宽（类型 variant）必须相等", implemented_by: [ reference-target ] }
+  - { id: reference-target, text: "references.column 必须是已存在的物理表列；源列必须是本表自声明列；单列 group 的目标列必须是目标表主键或全局唯一（live_only: false）的单列索引列，多列 group 的目标列集合必须等于目标表一个全局唯一（live_only: false）索引的列集合；两端类型族一致，integer 列的位宽（类型 variant）必须相等", implemented_by: [ reference-target ] }
+  - { id: reference-group, text: "references 按 group 分组：同 group 的条目算一个逻辑外键（可复合）；同 group 必须属于同一源表与同一目标表，on_delete 必须一致；同 group 的源列与目标列不得重复", implemented_by: [ reference-group ] }
   - { id: reference-on-delete, text: "on_delete 只约束硬删：cascade 级联删除、restrict 拒绝删除、set_null 置空、no_action 保留悬空；set_null 要求源列 nullable；软删不由此字段表达", implemented_by: [ reference-on-delete ] }
   - { id: reference-join, text: "references 与 entity 关系字段的 join 列对必须双向一致：每条 references 必须有同列对的 join，每个 join 必须有同列对的 references（列对比较不看 from/to 方向）", implemented_by: [ reference-join ] }
   - { id: default-type, text: "列 default 的 YAML 类型必须与列类型族兼容（列类型引用会解析到目标族）；字符串长度/范围按本列声明的 min_len/max_len/min/max 校验，不展开引用目标的长度/范围", implemented_by: [ default-type ] }

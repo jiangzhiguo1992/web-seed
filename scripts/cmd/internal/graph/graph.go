@@ -44,23 +44,24 @@ type EntityUsedBy struct {
 }
 
 type Snapshot struct {
-	Tables         map[string]TableUsedBy
-	Entities       map[string]EntityUsedBy
-	Queries        map[string][]string // query ID → service item IDs
-	Enums          map[string][]string // enum ID → entity/capability/step IDs
-	EnumLifecycles map[string][]string // enum ID → lifecycle IDs
-	Validations    map[string][]string // validation ID → service item IDs
-	Constraints    map[string][]string // constraint ID → query IDs
-	TableSummaries map[string]string   // table ID → summary；storage 普通条目的 description
-	TableFiles     map[string]string
-	EntityFiles    map[string]string
-	QueryFiles     map[string][]string   // query file → query IDs in item order
-	QueryCRUD      map[string]*QueryCRUD // query file → 列级 CRUD 反向索引
-	EnumFiles      map[string][]string   // enum file → enum IDs in item order
-	Pages          map[string]PageRefs   // page ID → 入边/出边
-	PageFiles      map[string]string
-	Anchors        *Anchors
-	ConfigParams   map[string]ConfigParamLineage // 参数全路径（不含 platform.configs. 前缀）→ 消费契约
+	Tables           map[string]TableUsedBy
+	Entities         map[string]EntityUsedBy
+	Queries          map[string][]string // query ID → service item IDs
+	Enums            map[string][]string // enum ID → entity/capability/step IDs
+	EnumLifecycles   map[string][]string // enum ID → lifecycle IDs
+	Validations      map[string][]string // validation ID → service item IDs
+	Constraints      map[string][]string // constraint ID → query IDs
+	TableSummaries   map[string]string   // table ID → summary；storage 普通条目的 description
+	TableFiles       map[string]string
+	EntityFiles      map[string]string
+	QueryFiles       map[string][]string           // query file → query IDs in item order
+	QueryCRUD        map[string]*QueryCRUD         // query file → 列级 CRUD 反向索引
+	QueryTableFields map[string][]QueryTableFields // query file → 每查询的生成表字段
+	EnumFiles        map[string][]string           // enum file → enum IDs in item order
+	Pages            map[string]PageRefs           // page ID → 入边/出边
+	PageFiles        map[string]string
+	Anchors          *Anchors
+	ConfigParams     map[string]ConfigParamLineage // 参数全路径（不含 platform.configs. 前缀）→ 消费契约
 }
 
 type tableSet struct {
@@ -173,6 +174,7 @@ func Compute(root string) (*Snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
+	storageRefByTable := check.StorageRefByTable(storageRefs)
 	archivesByTable, cachesByTable, err := loadStorageCRUDRefs(root)
 	if err != nil {
 		return nil, err
@@ -182,6 +184,7 @@ func Compute(root string) (*Snapshot, error) {
 	tableFiles := map[string]string{}
 	entityFiles := map[string]string{}
 	queryFiles := map[string][]string{}
+	queryTableFields := map[string][]QueryTableFields{}
 	queryCRUDEntries := map[string][]queryCRUDQuery{}
 	queryCRUDScopes := map[string][]QueryCRUDTable{}
 	queryServices := map[string]map[string]bool{}
@@ -354,6 +357,28 @@ func Compute(root string) (*Snapshot, error) {
 			seenQueries[qid] = rel(root, f)
 			queryFiles[fileRel] = append(queryFiles[fileRel], qid)
 			queryCRUDEntries[fileRel] = append(queryCRUDEntries[fileRel], queryCRUDQuery{Name: name, Refs: queryTableEntries(m)})
+			tableFields := QueryTableFields{ID: name}
+			for _, rawTable := range asList(m["tables"]) {
+				tm, _ := asMap(rawTable)
+				table, _ := tm["table"].(string)
+				kind, _ := tm["kind"].(string)
+				if table == "" {
+					continue
+				}
+				resolved := storageRefs[table]
+				if resolved == "" {
+					resolved = table
+				}
+				entry := QueryTableFieldsEntry{Kind: kind}
+				switch kind {
+				case "delete":
+					entry.References = check.QueryTableDeleteReferences(tableDocs, storageRefByTable, resolved)
+				case "update":
+					entry.Redundancy = check.QueryTableUpdateRedundancy(tableDocs, storageRefByTable, resolved)
+				}
+				tableFields.Tables = append(tableFields.Tables, entry)
+			}
+			queryTableFields[fileRel] = append(queryTableFields[fileRel], tableFields)
 			for _, rawC := range asList(m["constraints"]) {
 				cid, _ := rawC.(string)
 				if cid == "" {
@@ -460,20 +485,21 @@ func Compute(root string) (*Snapshot, error) {
 		return nil, err
 	}
 	snap := &Snapshot{
-		Anchors:        anchors,
-		Pages:          pageRefs,
-		PageFiles:      pageFiles,
-		ConfigParams:   configParams,
-		Tables:         map[string]TableUsedBy{},
-		Entities:       map[string]EntityUsedBy{},
-		Queries:        map[string][]string{},
-		Validations:    map[string][]string{},
-		Constraints:    map[string][]string{},
-		TableSummaries: tableSummaries,
-		TableFiles:     tableFiles,
-		EntityFiles:    entityFiles,
-		QueryFiles:     queryFiles,
-		QueryCRUD:      queryCRUD,
+		Anchors:          anchors,
+		Pages:            pageRefs,
+		PageFiles:        pageFiles,
+		ConfigParams:     configParams,
+		Tables:           map[string]TableUsedBy{},
+		Entities:         map[string]EntityUsedBy{},
+		Queries:          map[string][]string{},
+		Validations:      map[string][]string{},
+		Constraints:      map[string][]string{},
+		TableSummaries:   tableSummaries,
+		TableFiles:       tableFiles,
+		EntityFiles:      entityFiles,
+		QueryFiles:       queryFiles,
+		QueryCRUD:        queryCRUD,
+		QueryTableFields: queryTableFields,
 	}
 	for id, ts := range tables {
 		indexes := map[string][]string{}
@@ -667,6 +693,15 @@ func (s *Snapshot) Write(root string) ([]string, error) {
 				changed = append(changed, file)
 			}
 		}
+		if fields := s.QueryTableFields[file]; fields != nil {
+			ok, err := syncQueryTableFieldsFile(filepath.Join(root, file), fields)
+			if err != nil {
+				return changed, err
+			}
+			if ok {
+				changed = append(changed, file)
+			}
+		}
 	}
 	for _, file := range sortedQueryFiles(s.EnumFiles) {
 		ids := s.EnumFiles[file]
@@ -818,6 +853,15 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 		}
 		if crud := s.QueryCRUD[file]; crud != nil {
 			msg, err := queryCRUDDrift(filepath.Join(root, file), file, crud)
+			if err != nil {
+				return nil, err
+			}
+			if msg != "" {
+				drift = append(drift, msg)
+			}
+		}
+		if fields := s.QueryTableFields[file]; fields != nil {
+			msg, err := queryTableFieldsDrift(filepath.Join(root, file), file, fields)
 			if err != nil {
 				return nil, err
 			}

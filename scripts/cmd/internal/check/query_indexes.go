@@ -13,6 +13,7 @@ type tableIndex struct {
 	columns  []string
 	unique   bool
 	liveOnly bool
+	errors   []string
 	usedBy   map[string]bool
 }
 
@@ -56,7 +57,7 @@ func (c *Checker) loadTableIndexes(tableIDs map[string]string) {
 			unique, _ := m["unique"].(bool)
 			liveOnly, _ := m["live_only"].(bool)
 			c.tableIndexes[tableID] = append(c.tableIndexes[tableID], tableIndex{
-				name: name, columns: cols, unique: unique, liveOnly: liveOnly, usedBy: used,
+				name: name, columns: cols, unique: unique, liveOnly: liveOnly, errors: stringList(m["errors"]), usedBy: used,
 			})
 		}
 	}

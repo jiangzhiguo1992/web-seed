@@ -71,3 +71,4 @@ rules:
   - { id: enum-used-by, text: "used_by 必须等于 entity 字段与具体使用点的并集：service step、event topic/dispatch、http operation、flow step、page action step；不统计物理表/query；由 make gen-graph 写入，禁止手改", implemented_by: [ enum-used-by ] }
   - { id: enum-owner-module, text: "文件 stem 必须等于 owner_module；data.enums.<module> 的文件只能放该模块的枚举", implemented_by: [ enum-owner-module ] }
   - { id: enum-do-not-specific, text: "do_not 每条必须含文件 ID data.enums.<file> 或枚举 id；通用规则放组 README，禁止复制", implemented_by: [ enum-do-not-specific ] }
+  - { id: enum-error-owner, text: "枚举契约内出现的错误引用必须属于本文件 owner_module，或 _base（platform.errors.base）与 system", implemented_by: [ enum-error-owner ] }

@@ -450,6 +450,37 @@ func sameUseRefs(a, b []i18nusage.Ref) bool {
 	return true
 }
 
+// errorOwnerMismatch 判断错误码归属是否越界：允许 _base（base）与 system，其余必须等于 owner_module 的模块名。
+func (c *Checker) errorOwnerMismatch(ref, ownerModule string) bool {
+	module, _, ok := contractid.SplitError(ref)
+	if !ok || module == "base" || module == "system" {
+		return false
+	}
+	owner, ok := moduleName(ownerModule)
+	if !ok {
+		return false
+	}
+	return module != owner
+}
+
+// collectErrorRefs 递归收集任意 YAML 值中的 platform.errors.* 全路径引用。
+func collectErrorRefs(v any, out map[string]bool) {
+	switch x := v.(type) {
+	case map[string]any:
+		for _, child := range x {
+			collectErrorRefs(child, out)
+		}
+	case []any:
+		for _, child := range x {
+			collectErrorRefs(child, out)
+		}
+	case string:
+		for _, match := range i18nusage.ErrorRefRe.FindAllString(x, -1) {
+			out[match] = true
+		}
+	}
+}
+
 // errorIsInternal 判断引用是否指向 internal 条目。
 func (c *Checker) errorIsInternal(ref string) bool {
 	_, code, ok := contractid.SplitError(ref)

@@ -33,7 +33,7 @@ columns:
     type: _types.customs.id
     nullable: true
     comment: "父单位；顶级为 NULL"
-    references: { column: data.tables.unit.columns.id, on_delete: restrict }
+    references: { column: data.tables.unit.columns.id, group: unit_parent, on_delete: restrict }
 
   - id: code
     type: _types.basics.string
@@ -97,17 +97,20 @@ indexes:
     columns: [ code ]
     unique: true
     comment: "单位编码全局唯一；停用或软删后不释放"
+    errors: [ platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED ]
     used_by:
       - data.queries.unit.queries.get_unit_by_code
 
   - id: idx_unit_dimension_sort
     columns: [ deleted_at, dimension, sort, id ]
     comment: "按量纲列出单位并保持展示顺序"
+    errors: [ ]
     used_by:
       - data.queries.unit.queries.list_units
 
   - id: idx_unit_parent
     columns: [ parent_id ]
     comment: "按父单位列出直接子单位"
+    errors: [ ]
     used_by:
       - data.queries.unit.queries.list_unit_children

@@ -30,7 +30,7 @@ columns:
     type: _types.customs.id
     nullable: true
     comment: "关联账号"
-    references: { column: data.tables.account.columns.id, on_delete: cascade }
+    references: { column: data.tables.account.columns.id, group: auth_email_account, on_delete: cascade }
 
   - id: username
     type: _types.customs.email_username
@@ -87,6 +87,7 @@ indexes:
     columns: [ username, domain ]
     unique: true
     comment: "邮箱全局唯一；软删后不释放"
+    errors: [ platform.errors.account.AUTH_EMAIL_TAKEN ]
     used_by:
       - data.queries.auth.queries.create_auth_email
       - data.queries.auth.queries.get_auth_email_by_username_domain
@@ -96,6 +97,7 @@ indexes:
     columns: [ account_id ]
     unique: true
     comment: "账号绑定全局唯一；软删行 account_id 置 NULL 后释放"
+    errors: [ platform.errors.account.AUTH_EMAIL_TAKEN ]
     used_by:
       - data.queries.auth.queries.create_auth_email
       - data.queries.auth.queries.soft_delete_auth_email_by_account

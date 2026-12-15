@@ -40,7 +40,7 @@ columns:
     type: _types.customs.id
     nullable: true
     comment: "父节点；顶级为 NULL"
-    references: { column: data.tables.dictionary.columns.id, on_delete: restrict }
+    references: { column: data.tables.dictionary.columns.id, group: dictionary_parent, on_delete: restrict }
 
   - id: code
     type: _types.basics.string
@@ -90,6 +90,7 @@ indexes:
     columns: [ code ]
     unique: true
     comment: "字典编码全局唯一；停用或软删后不释放"
+    errors: [ platform.errors.common.DICTIONARY_CODE_TAKEN ]
     used_by:
       - data.queries.dictionary.queries.bulk_create_dictionaries
       - data.queries.dictionary.queries.create_dictionary
@@ -99,6 +100,7 @@ indexes:
   - id: idx_dictionary_parent_sort
     columns: [ deleted_at, parent_id, sort, id ]
     comment: "按父节点列出子节点并保持展示顺序"
+    errors: [ ]
     used_by:
       - data.queries.dictionary.queries.exists_dictionary_children
       - data.queries.dictionary.queries.list_dictionary_children

@@ -75,20 +75,20 @@ tables / entities / queries ──type──> types
 | service → entity validation | capabilities | `steps[].validations[]` |
 | rule / lifecycle → entity | features / capabilities | `entity`（constraint）/ `subjects[].entity` |
 | capability / feature → enum | capabilities / features | 参数 / 返回 / schema 的类型；页面 `enum` |
-| query → table | queries | `tables`（kind/columns）/ `crud` / `index_ref` |
+| query → table | queries | `tables`（kind/columns/join/references/redundancy）/ `order_by` / `crud` / `index_ref` |
 | query → entity | queries | `returns` |
 | query → enum | queries | `params[].type` / `returns[].type` |
 | query → storage | queries | `caches` / `archive` |
 | entity → table | entities | `model.tables` / `source.column` / `source.join` |
 | entity → entity | entities | 关系字段 `type` / `source.join` |
 | entity → enum | entities | field `type` |
-| table → table | tables | `table.extends` / `columns[].references` / `columns[].redundancy` |
+| table → table | tables | `table.extends` / `columns[].references`（按 `group` 分组，可复合）/ `columns[].redundancy`（按 `group` 分组） |
 | storage → table | storage | `table` / `cache_of` / `archive_of` |
 | table / entity / query → type | data | `type` |
 
-`indexes[].used_by` 与其余反向索引字段（`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `queries[].used_by` / `queries[].crud.tables[].archives/caches` / `queries[].crud.{create,delete,update,read}` / `enums[].used_by` / `constraints[].used_by` / `validation[].used_by` 等）由 `make gen-graph` 写回，禁止手改；它们只记直接关系，不展开传递闭包。完整清单见 [`contracts/_meta/README.md`](../_meta/README.md)。
+`indexes[].used_by` 与其余反向索引字段（`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `queries[].used_by` / `queries[].crud.tables[].archives/caches` / `queries[].crud.{create,delete,update,read}` / `queries[].tables[].references`（仅 kind=delete）/ `queries[].tables[].redundancy`（仅 kind=update）/ `enums[].used_by` / `constraints[].used_by` / `validation[].used_by` 等）由 `make gen-graph` 写回，禁止手改；它们只记直接关系，不展开传递闭包。完整清单见 [`contracts/_meta/README.md`](../_meta/README.md)。
 
-`queries[].tables` 是列级操作的正向声明（手写）：同一张表可按 `kind`（`create` / `delete` / `update` / `read`）重复出现，每项用 `columns` 列出该操作涉及的列，同一 `(table, kind)` 只允许一项。`crud.tables` 是手写的允许操作表范围（全路径 ID），可以预留尚未被查询使用的表；一张物理表只能属于一个查询集，`table.queries` 因此只能来自同一个查询文件。`crud.tables[].archives` / `caches` 与 `crud.create` / `delete` / `update` / `read` 由 `make gen-graph` 生成（禁止手改）：前者由 `storage.tables.*.archive_of` / `storage.caches.*.cache_of` 反推并与 storage 双向对账，后者把 `<table>.<column>` 映射到执行该操作的查询名，每个 kind 都显式覆盖范围内全部表的全部列，空列表表示该 kind 没有查询操作该列。正向声明与生成索引必须完全互逆，且查询表不得超出 `crud.tables`；由 `query-table-kind` / `query-table-derived` / `query-crud-scope` / `query-crud-storage` / `query-crud-coverage` / `table-queries-single-file` 强制。`read` 列是查询实际读取的列：过滤/排序/显式投影，以及返回实体时整行扫描的列（包含实体内部使用的 secret 列）；`create` / `delete` / `update` 只列该操作写入、软删墓碑或删除定位涉及的列。create 查询的 `index_ref` 可能是 `ON CONFLICT` 冲突目标，不强制计入 `read`。
+`queries[].tables` 是列级操作的正向声明（手写）：同一张表可按 `kind`（`create` / `delete` / `update` / `read`）重复出现，每项用 `columns` 列出该操作涉及的列，同一 `(table, kind)` 只允许一项。每项可写 `join`（`inner`/`left`/`right`/`full`/`cross`/`self`/`none`，默认 `none`）；`references` 只随 `kind=delete` 出现并由 `gen-graph` 写回引用本表的物理表，`redundancy` 只随 `kind=update` 出现并写回与本表同冗余组的其他物理表。`queries[].order_by` 是必填的可排序字段列表（按顺序）；非空时必须与某条 `index_ref` 的索引列尾部有序对齐，且不得与 `params[].column` 绑定的过滤列冲突（where 优先）。`crud.tables` 是手写的允许操作表范围（全路径 ID），可以预留尚未被查询使用的表；一张物理表只能属于一个查询集，`table.queries` 因此只能来自同一个查询文件。`crud.tables[].archives` / `caches` 与 `crud.create` / `delete` / `update` / `read` 由 `make gen-graph` 生成（禁止手改）：前者由 `storage.tables.*.archive_of` / `storage.caches.*.cache_of` 反推并与 storage 双向对账，后者把 `<table>.<column>` 映射到执行该操作的查询名，每个 kind 都显式覆盖范围内全部表的全部列，空列表表示该 kind 没有查询操作该列。正向声明与生成索引必须完全互逆，且查询表不得超出 `crud.tables`；由 `query-table-kind` / `query-table-derived` / `query-crud-scope` / `query-crud-storage` / `query-crud-coverage` / `table-queries-single-file` 强制。`read` 列是查询实际读取的列：过滤/排序/显式投影，以及返回实体时整行扫描的列（包含实体内部使用的 secret 列）；`create` / `delete` / `update` 只列该操作写入、软删墓碑或删除定位涉及的列。create 查询的 `index_ref` 可能是 `ON CONFLICT` 冲突目标，不强制计入 `read`。`queries[].errors` 必须覆盖 `constraints[].on_violation` 与 create/update 写表所用 `indexes[].errors`；`tables` / `entities` / `queries` / `enums` 中出现的错误引用只能属于自身 `owner_module`，或 `platform.errors.base` / `platform.errors.system`。`columns[].redundancy` 与 `columns[].references` 的条目按 `group` 组成冗余组/逻辑外键组（可复合），同组 `source` 标记与 `on_delete` 必须一致。
 
 ---
 

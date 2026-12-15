@@ -33,15 +33,15 @@ columns:
     type: _types.customs.id
     nullable: false
     comment: "关联账号"
-    references: { column: data.tables.account.columns.id, on_delete: cascade }
+    references: { column: data.tables.account.columns.id, group: token_account, on_delete: cascade }
 
   - id: user_id
     type: _types.customs.id
     nullable: true
     comment: "关联用户 ID"
     redundancy:
-      - { column: data.tables.account.columns.user_id, source: true }
-      - { column: data.tables.token.columns.user_id, source: false }
+      - { column: data.tables.account.columns.user_id, group: account_user_id, source: true }
+      - { column: data.tables.token.columns.user_id, group: account_user_id, source: false }
 
   - id: device_id
     type: _types.customs.device_id
@@ -130,6 +130,7 @@ indexes:
     columns: [ access_token_hash ]
     unique: true
     comment: "访问令牌哈希全局唯一查找"
+    errors: [ platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED ]
     used_by:
       - data.queries.token.queries.create_token
       - data.queries.token.queries.get_token_by_access
@@ -138,6 +139,7 @@ indexes:
     columns: [ refresh_token_hash ]
     unique: true
     comment: "刷新令牌哈希全局唯一查找"
+    errors: [ platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED ]
     used_by:
       - data.queries.token.queries.create_token
       - data.queries.token.queries.get_token_by_refresh
@@ -146,12 +148,14 @@ indexes:
   - id: idx_token_account_status
     columns: [ deleted_at, account_id, status ]
     comment: "按账号与状态列出/吊销令牌"
+    errors: [ ]
     used_by:
       - data.queries.token.queries.revoke_tokens_by_account
 
   - id: idx_token_refresh_expire_at
     columns: [ deleted_at, refresh_expire_at ]
     comment: "过期令牌清理"
+    errors: [ ]
     used_by:
       - data.queries.token.queries.delete_expired_tokens
       - data.queries.token.queries.expire_tokens

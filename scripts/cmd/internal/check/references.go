@@ -17,6 +17,7 @@ type referenceDecl struct {
 	source   string
 	target   string
 	onDelete string
+	group    string
 	where    string
 }
 
@@ -56,11 +57,15 @@ func (c *Checker) checkReferences(tableIDs map[string]string) {
 			}
 			target, _ := ref["column"].(string)
 			onDelete, _ := ref["on_delete"].(string)
+			group, _ := ref["group"].(string)
 			if target == "" || onDelete == "" {
 				continue
 			}
 			source := contractid.TableColumnID(id, name)
-			decls = append(decls, referenceDecl{source: source, target: target, onDelete: onDelete, where: where})
+			if group == "" {
+				group = source
+			}
+			decls = append(decls, referenceDecl{source: source, target: target, onDelete: onDelete, group: group, where: where})
 			if targetTable, _, ok := contractid.SplitTableColumn(target); ok {
 				if inbound[targetTable] == nil {
 					inbound[targetTable] = map[string]bool{}
@@ -74,6 +79,7 @@ func (c *Checker) checkReferences(tableIDs map[string]string) {
 			c.checkReferenceDecl(source, target, onDelete, where)
 		}
 	}
+	c.checkReferenceGroups(decls)
 	c.checkTableReferences(tableIDs, outbound)
 	c.checkTableReferencedBy(tableIDs, inbound)
 	c.checkReferenceJoins(decls)
@@ -143,9 +149,6 @@ func (c *Checker) checkReferenceDecl(source, target, onDelete, where string) {
 		c.rulef("reference-target", "%s: target column %s not found", where, target)
 		return
 	}
-	if !c.columnStableUnique(targetTable, targetCol) {
-		c.rulef("reference-target", "%s: target column %s must be a primary key or globally unique single-column index", where, target)
-	}
 	if c.resolvedColumnType(sourceMeta.typ) != c.resolvedColumnType(targetMeta.typ) {
 		c.rulef("reference-target", "%s: source %s type %s does not match target %s type %s", where, source, c.resolvedColumnType(sourceMeta.typ), target, c.resolvedColumnType(targetMeta.typ))
 	} else if c.resolvedColumnType(sourceMeta.typ) == "integer" {
@@ -158,6 +161,84 @@ func (c *Checker) checkReferenceDecl(source, target, onDelete, where string) {
 	if onDelete == "set_null" && !sourceMeta.nullable {
 		c.rulef("reference-on-delete", "%s: set_null requires nullable source column %s", where, source)
 	}
+}
+
+// checkReferenceGroups 校验同 group 的逻辑外键：on_delete 与源/目标表一致、列不重复，
+// 单列组指向单列唯一目标，多列组指向目标表的全局唯一复合索引。
+func (c *Checker) checkReferenceGroups(decls []referenceDecl) {
+	groups := map[string][]referenceDecl{}
+	for _, d := range decls {
+		groups[d.group] = append(groups[d.group], d)
+	}
+	for _, group := range sortedKeysOf(groups) {
+		list := groups[group]
+		first := list[0]
+		sourceTable, _, sourceOK := contractid.SplitTableColumn(first.source)
+		targetTable, _, targetOK := contractid.SplitTableColumn(first.target)
+		onDelete := first.onDelete
+		seenSource := map[string]bool{}
+		seenTarget := map[string]bool{}
+		targetSet := map[string]bool{}
+		for _, d := range list {
+			if d.onDelete != onDelete {
+				c.rulef("reference-group", "%s: group %s on_delete %s must equal %s", d.where, group, d.onDelete, onDelete)
+			}
+			st, _, stOK := contractid.SplitTableColumn(d.source)
+			tt, targetCol, ttOK := contractid.SplitTableColumn(d.target)
+			if sourceOK && stOK && st != sourceTable {
+				c.rulef("reference-group", "%s: group %s source table %s must equal %s", d.where, group, st, sourceTable)
+			}
+			if targetOK && ttOK && tt != targetTable {
+				c.rulef("reference-group", "%s: group %s target table %s must equal %s", d.where, group, tt, targetTable)
+			}
+			if seenSource[d.source] {
+				c.rulef("reference-group", "%s: group %s repeats source column %s", d.where, group, d.source)
+			}
+			seenSource[d.source] = true
+			if targetCol != "" {
+				if seenTarget[targetCol] {
+					c.rulef("reference-group", "%s: group %s repeats target column %s", d.where, group, d.target)
+				}
+				seenTarget[targetCol] = true
+				targetSet[targetCol] = true
+			}
+		}
+		if !sourceOK || !targetOK {
+			continue
+		}
+		if len(list) == 1 {
+			_, targetCol, ok := contractid.SplitTableColumn(first.target)
+			if ok && !c.columnStableUnique(targetTable, targetCol) {
+				c.rulef("reference-target", "%s: target column %s must be a primary key or globally unique single-column index", first.where, first.target)
+			}
+			continue
+		}
+		cols := make([]string, 0, len(targetSet))
+		for col := range targetSet {
+			cols = append(cols, col)
+		}
+		sort.Strings(cols)
+		if !c.columnsStableUnique(targetTable, cols) {
+			c.rulef("reference-target", "%s: group %s target columns %v must equal a globally unique index on %s", first.where, group, cols, targetTable)
+		}
+	}
+}
+
+// columnsStableUnique 判断列集合是否等于目标表的全局唯一（live_only: false）索引列集合。
+func (c *Checker) columnsStableUnique(table string, cols []string) bool {
+	want := map[string]bool{}
+	for _, col := range cols {
+		want[col] = true
+	}
+	for _, idx := range c.tableIndexes[table] {
+		if !idx.unique || idx.liveOnly || len(idx.columns) != len(want) {
+			continue
+		}
+		if sameStringSet(idx.columns, cols) {
+			return true
+		}
+	}
+	return false
 }
 
 // columnStableUnique 判断列是否为主键或全局唯一（live_only: false）的单列索引。

@@ -1,5 +1,5 @@
 // redundancy.go 校验 columns[].redundancy：
-// 列直接列出同组全部列引用，source 标记权威列；组内各列必须声明完全相同的列表。
+// 条目按 group 分组成冗余组；组内 source 标记权威列，组内各列必须声明一致的列表与 source。
 package check
 
 import (
@@ -13,6 +13,7 @@ import (
 // redundancyRef 是 columns[].redundancy 的一项。
 type redundancyRef struct {
 	column string
+	group  string
 	source bool
 }
 
@@ -21,12 +22,13 @@ type redundancyDecl struct {
 	owner      string
 	refs       []redundancyRef
 	key        string
+	group      string
 	wellFormed bool
 }
 
 // checkRedundancy 校验冗余列组：
-//   - 每组恰好一个 source，声明列必须列出自身；
-//   - 组内每列必须声明相同的列表，同一列不得跨组；
+//   - 同 group 的条目算一个冗余组；每组恰好一个 source，声明列必须列出自身；
+//   - 同组每列必须声明相同的列表与 source 标记，同一列不得跨组；
 //   - 列引用必须存在，copy 与 source 的 type/nullable 必须一致。
 func (c *Checker) checkRedundancy(tableIDs map[string]string) {
 	decls := map[string]*redundancyDecl{}
@@ -49,8 +51,10 @@ func (c *Checker) checkRedundancy(tableIDs map[string]string) {
 			if !ok {
 				continue // 结构错误由 schema 校验报出
 			}
+			owner := contractid.TableColumnID(id, name)
 			refs := make([]redundancyRef, 0, len(list))
 			valid := true
+			groups := map[string]bool{}
 			for _, item := range list {
 				entry, ok := asMap(item)
 				if !ok {
@@ -58,19 +62,29 @@ func (c *Checker) checkRedundancy(tableIDs map[string]string) {
 					break
 				}
 				column, _ := entry["column"].(string)
+				group, _ := entry["group"].(string)
 				source, _ := entry["source"].(bool)
-				if column == "" {
+				if column == "" || group == "" {
 					valid = false
 					break
 				}
-				refs = append(refs, redundancyRef{column: column, source: source})
+				groups[group] = true
+				refs = append(refs, redundancyRef{column: column, group: group, source: source})
 			}
 			if !valid {
 				continue // 结构错误由 schema 校验报出
 			}
-			owner := contractid.TableColumnID(id, name)
+			group := ""
+			if len(groups) == 1 {
+				for g := range groups {
+					group = g
+				}
+			} else if len(groups) > 1 {
+				c.rulef("redundant-group", "%s: redundancy list must declare a single group, got %v", owner, sortedKeys(groups))
+				valid = false
+			}
 			key := redundancyKey(refs)
-			wellFormed := len(refs) >= 2
+			wellFormed := valid && len(refs) >= 2
 			seen := map[string]bool{}
 			for _, ref := range refs {
 				if seen[ref.column] {
@@ -79,7 +93,7 @@ func (c *Checker) checkRedundancy(tableIDs map[string]string) {
 				}
 				seen[ref.column] = true
 			}
-			decls[owner] = &redundancyDecl{owner: owner, refs: refs, key: key, wellFormed: wellFormed}
+			decls[owner] = &redundancyDecl{owner: owner, refs: refs, key: key, group: group, wellFormed: wellFormed}
 			order = append(order, owner)
 		}
 	}
@@ -89,6 +103,7 @@ func (c *Checker) checkRedundancy(tableIDs map[string]string) {
 	reportedRef := map[string]bool{}
 	reportedUndeclared := map[string]bool{}
 	reportedMismatch := map[string]bool{}
+	columnGroup := map[string]string{}
 	for _, owner := range order {
 		decl := decls[owner]
 		// 结构非法（空/单成员/重复列）的声明不参与组比较，避免一个根因级联出 list differs。
@@ -104,9 +119,17 @@ func (c *Checker) checkRedundancy(tableIDs map[string]string) {
 			if !self {
 				c.rulef("redundant-group", "%s: redundancy must include the declaring column itself", owner)
 			}
+			for _, ref := range decl.refs {
+				if prev, ok := columnGroup[ref.column]; ok && prev != decl.group {
+					c.rulef("redundant-group", "%s: column %s belongs to multiple redundancy groups (%s, %s)", owner, ref.column, prev, decl.group)
+				} else {
+					columnGroup[ref.column] = decl.group
+				}
+			}
 		}
-		if decl.wellFormed && !checkedGroup[decl.key] {
-			checkedGroup[decl.key] = true
+		groupKey := decl.group + "\x00" + decl.key
+		if decl.wellFormed && !checkedGroup[groupKey] {
+			checkedGroup[groupKey] = true
 			sources := 0
 			sourceRef := ""
 			for _, ref := range decl.refs {
@@ -140,13 +163,13 @@ func (c *Checker) checkRedundancy(tableIDs map[string]string) {
 			if !other.wellFormed {
 				continue // 对方结构非法，已由 schema/duplicate 报出
 			}
-			if other.key != decl.key {
+			if other.key != decl.key || other.group != decl.group {
 				pair := owner + "\x00" + ref.column
 				if owner > ref.column {
 					pair = ref.column + "\x00" + owner
 				}
 				if !reportedMismatch[pair] {
-					c.rulef("redundant-group", "%s: redundancy list differs from %s", owner, ref.column)
+					c.rulef("redundant-group", "%s: redundancy list differs from %s (same group requires identical columns and source flags)", owner, ref.column)
 					reportedMismatch[pair] = true
 				}
 			}
@@ -217,7 +240,7 @@ func (c *Checker) checkRedundancyRef(owner, ref string, reported map[string]bool
 	return table, col, true
 }
 
-// redundancyKey 生成与顺序无关的组标识：列引用 + source 标记。
+// redundancyKey 生成与顺序无关的成员/来源键：列引用 + source 标记。
 func redundancyKey(refs []redundancyRef) string {
 	items := make([]string, 0, len(refs))
 	for _, ref := range refs {
