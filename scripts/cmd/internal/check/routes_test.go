@@ -199,22 +199,20 @@ func TestServicePageSchema(t *testing.T) {
 func TestEnvironmentShape(t *testing.T) {
 	c := &Checker{}
 	c.checkEnvironmentShape("x.yaml", map[string]any{
-		"environments": []any{
+		"configs": []any{
 			map[string]any{"name": "dev"},
-			map[string]any{"name": "prod"},
+			map[string]any{"name": "dev"},
+			map[string]any{
+				"name": "prod", "api_base_url": "http://api.example.com",
+				"web_base_url": "https://admin.example.com",
+				"security":     map[string]any{"require_https": true},
+			},
 		},
-		"differences": []any{map[string]any{
-			"key":          "debug",
-			"environments": []any{"ghost"},
-		}},
-		"secrets_source": map[string]any{"staging": "x"},
 	})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
-		"unknown environment ghost",
-		"secrets_source.staging is not a declared environment",
-		"missing environment dev",
-		"missing environment prod",
+		"duplicate environment dev",
+		"api_base_url must use https",
 		"[environment-shape]",
 	} {
 		if !strings.Contains(got, want) {

@@ -1,5 +1,5 @@
-// platform_configs.go 校验 platform.configs：参数唯一性、used_by 单向引用、
-// 敏感等级与值域、跨参数关系与环境枚举。
+// platform_configs.go 校验 platform.configs：参数唯一性、applies_to 形状、
+// 敏感等级与值域、跨参数关系、环境枚举与 env 单一配置源。
 package check
 
 import (
@@ -14,20 +14,20 @@ import (
 )
 
 type configParam struct {
-	Domain  string
-	Group   string
-	Name    string
-	Path    string
-	ID      string
-	Kind    string
-	Env     string
-	Persist string
-	UsedBy  []string
-	Default any
-	Values  []any
-	Min     *float64
-	Max     *float64
-	Pattern string
+	Domain    string
+	Group     string
+	Name      string
+	Path      string
+	ID        string
+	Kind      string
+	Env       string
+	Persist   string
+	AppliesTo []string
+	Default   any
+	Values    []any
+	Min       *float64
+	Max       *float64
+	Pattern   string
 }
 
 var configDurationRe = regexp.MustCompile(`^[1-9][0-9]*(ns|us|µs|ms|s|m|h|d)$`)
@@ -65,9 +65,9 @@ func newConfigParam(domain, group string, m map[string]any) configParam {
 	p.Persist, _ = m["persist"].(string)
 	p.Default = m["default"]
 	p.Pattern, _ = m["pattern"].(string)
-	for _, raw := range asList(m["used_by"]) {
+	for _, raw := range asList(m["applies_to"]) {
 		if ref, _ := raw.(string); ref != "" {
-			p.UsedBy = append(p.UsedBy, ref)
+			p.AppliesTo = append(p.AppliesTo, ref)
 		}
 	}
 	p.Values = asList(m["values"])
@@ -131,7 +131,6 @@ func (c *Checker) configParamByPath(path string) (configParam, bool) {
 }
 
 func (c *Checker) checkPlatformConfigs(rel string, doc map[string]any) {
-	ids := c.contractIDs()
 	params := map[string]configParam{}
 	seenPath := map[string]bool{}
 	seenEnv := map[string]bool{}
@@ -154,14 +153,6 @@ func (c *Checker) checkPlatformConfigs(rel string, doc map[string]any) {
 			seenEnv[p.Env] = true
 		}
 
-		if len(ids) > 0 {
-			for _, ref := range p.UsedBy {
-				if !ids[ref] {
-					c.rulef("config-used-by", "%s: used_by %s is not a registered contract", paramRel, ref)
-				}
-			}
-		}
-
 		c.checkConfigParamValue(paramRel, p)
 		c.checkConfigParamSecret(paramRel, p)
 		if p.Group == "protocols.http.cors" && (p.Name == "allowed_headers" || p.Name == "exposed_headers") {
@@ -171,7 +162,39 @@ func (c *Checker) checkPlatformConfigs(rel string, doc map[string]any) {
 
 	c.checkConfigCross(rel, params)
 	c.checkConfigEnvEnums(rel, params)
+	c.checkConfigSingleSource(rel, params)
 	c.checkConfigRefs(params)
+}
+
+// checkConfigSingleSource 校验 platform.env.configs[] 中声明的环境配置字段
+// 没有在 platform.configs 中重复登记为同名参数。
+func (c *Checker) checkConfigSingleSource(rel string, params map[string]configParam) {
+	env, err := loadYAML(filepath.Join(c.root, "contracts/platform/env.yaml"))
+	if err != nil {
+		return
+	}
+	envFields := map[string]bool{}
+	for _, raw := range asList(env["configs"]) {
+		item, _ := asMap(raw)
+		for key := range item {
+			if key == "name" || key == "description" {
+				continue
+			}
+			envFields[key] = true
+		}
+	}
+	if len(envFields) == 0 {
+		return
+	}
+	byName := map[string][]string{}
+	for path, p := range params {
+		byName[p.Name] = append(byName[p.Name], path)
+	}
+	for _, name := range sortedKeys(envFields) {
+		for _, path := range byName[name] {
+			c.rulef("config-single-source", "%s: config param %s duplicates platform.env.configs field %s", rel, path, name)
+		}
+	}
 }
 
 var configPathRefRe = regexp.MustCompile(`platform\.configs\.(?:backend|frontend)(?:\.[a-z0-9_]+)+`)
@@ -405,7 +428,7 @@ func (c *Checker) checkConfigEnvEnums(rel string, params map[string]configParam)
 
 	envs := map[string]bool{}
 	if env, err := loadYAML(filepath.Join(c.root, "contracts/platform/env.yaml")); err == nil {
-		for _, raw := range asList(env["environments"]) {
+		for _, raw := range asList(env["configs"]) {
 			item, _ := asMap(raw)
 			if name, _ := item["name"].(string); name != "" {
 				envs[name] = true

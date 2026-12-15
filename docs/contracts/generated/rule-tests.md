@@ -274,7 +274,7 @@
 | platform.architecture.go_arch | architecture-module-deps | architecture-module-deps | 1 | 0 | 0 |
 | platform.architecture.placement | placement-registry | placement-registry | 6 | 0 | 0 |
 | platform.configs | config-unique | config-unique | 2 | 0 | 0 |
-| platform.configs | config-used-by | config-used-by | 1 | 0 | 0 |
+| platform.configs | config-single-source | config-single-source | 1 | 0 | 0 |
 | platform.configs | config-secret | config-secret | 3 | 0 | 0 |
 | platform.configs | config-cross | config-cross | 4 | 1 | 0 |
 | platform.configs | config-value | config-value | 1 | 0 | 0 |

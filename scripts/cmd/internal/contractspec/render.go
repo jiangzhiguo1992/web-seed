@@ -1615,7 +1615,7 @@ type configParamScaffold struct {
 	Max         *int     `yaml:"max,omitempty"`
 	Pattern     string   `yaml:"pattern,omitempty"`
 	Persist     string   `yaml:"persist"`
-	UsedBy      []string `yaml:"used_by"`
+	AppliesTo   []string `yaml:"applies_to"`
 }
 
 type configsScaffold struct {
@@ -1651,7 +1651,7 @@ func RenderConfigs(s *Schema, summary string) ([]byte, error) {
 		Backend: map[string][]configParamScaffold{
 			"runtime": {{
 				Name: "app_env", Description: "运行环境", Env: "APP_ENV", Kind: "string", Default: "dev", Values: []any{"dev"},
-				Persist: "public", UsedBy: []string{"platform.env"},
+				Persist: "public", AppliesTo: []string{"platform.env"},
 			}},
 		},
 		Frontend: map[string][]configParamScaffold{},

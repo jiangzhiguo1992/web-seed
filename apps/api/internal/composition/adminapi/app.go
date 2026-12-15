@@ -45,8 +45,8 @@ func New(cfg config.Config, log *slog.Logger) *App {
 		notifier.Client.Timeout = cfg.AccountNotifyTimeout
 	}
 	app := &App{cfg: cfg, log: log, AccountNotifier: notifier}
-	if cfg.DatabaseURL != "" {
-		if db, err := sql.Open("pgx", cfg.DatabaseURL); err == nil {
+	if cfg.PostgresURL != "" {
+		if db, err := sql.Open("pgx", cfg.PostgresURL); err == nil {
 			db.SetMaxOpenConns(cfg.DatabaseMaxConns)
 			db.SetMaxIdleConns(cfg.DatabaseMaxIdleConns)
 			db.SetConnMaxLifetime(cfg.DatabaseConnMaxLifetime)

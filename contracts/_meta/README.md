@@ -34,7 +34,7 @@
 | `feature.pages.yaml` | 页面契约：info（名称、标题、入参/出参、routes、topics、inits；client 归属在文件头 owner_client）、sources（具名来源 → actions/widgets）、五槽位 ui（header/footer/nav/aside/body）、widget props/triggers/container/children、actions.params/returns/steps（operations/actions/broadcasts/views/when/providers）；widget 递归节点定义在 `nodes.page_widget` |
 | `feature.routes.yaml` | 路由；顶层按 client 分组，route/page 引用 |
 | `feature.flows.yaml` | 用户功能流程：多条 pipelines 路径（可组合本流程/跨流程的 operation 与 pipeline）、operation 的 input/output/steps（每步 rules、when/goto）、分层规则；页面通过 actions.steps[kind=operations] 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
-| `platform.configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数（name/description/env/kind/default/values/min/max/pattern/persist/used_by）；`persist: public\|sensitive\|encrypted` 标注敏感与存储等级；`used_by` 单向引用消费契约（仅代码消费可为空）；`config-cross` 校验 `access_ttl < refresh_ttl`、`idle_timeout < absolute_timeout` 与 `database_max_idle_conns <= database_max_conns` |
+| `platform.configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数（name/description/env/kind/default/values/min/max/pattern/persist/applies_to）；`persist: public\|sensitive\|encrypted` 标注敏感与存储等级；`applies_to` 指向参数将要应用到的契约或位置（至少一项；目标无需已登记或已实现，不做存在性校验）；`config-cross` 校验 `access_ttl < refresh_ttl`、`idle_timeout < absolute_timeout` 与 `database_max_idle_conns <= database_max_conns`；`config-single-source` 校验环境切换配置未在 `platform.configs` 重复登记 |
 | `platform.registry.yaml` | 终端与模块注册表：clients（status/modules）+ modules（status/optional/clients）；owner_module 唯一来源 |
 | `platform.inits.yaml` | 系统启动编排：backend service/cron/rule 方法列表、frontend client→flow/rule 方法 map；rule 为自由文本 |
 | `platform.architecture.placement.yaml` | 代码落点：应用目录与目录级反向白名单 |
@@ -45,7 +45,7 @@
 | `platform.errors.yaml` | 错误码文件（单 `errors` 列表 + `kind: frontend\|wire\|backend`；全局约定 + 分域错误；code 映射在 `platform.protocol.http.response`） |
 | `platform.rbac.yaml` | 权限点与角色映射；最大继承深度取 `platform.configs.backend.security.roles.max_inheritance_depth` |
 | `platform.access.yaml` | 入口访问策略：`audits.backend` 绑定 protocol（非 GET HTTP operation）+ 审计 sink 事件 + `audit_backend_log`；`audits.frontend` 通过 topic 与具体到 step 的单值 `action`（`feature.pages.<page>.actions.<action>.steps.<step>`）绑定 + `audit_frontend_log`；`limits` 用 `id`/`kind`/`count`/`window_seconds`/`protocols`（具体 HTTP operation ID 数组，`kind` 取 global/ip/account/device）声明入口限流；`storage.records` 约束审计字段（含 module/sub_module）、`storage.tables` 与 `audits.id` 双向引用；`access-coverage` 覆盖除 audit report service 的 POST operation 外的全部非 GET HTTP operation；`access-audit-policy` 要求 audits 中间件与日志/质量登记；保留天数在 `platform.configs` |
-| `platform.env.yaml` | 环境清单、差异项与安全开关 |
+| `platform.env.yaml` | 环境清单与部署配置：`configs[]` 按环境声明域名、连接串、密钥占位、日志与安全开关；随部署环境切换的配置只在此声明 |
 | `platform.quality.yaml` | 测试门槛、必测项、CI jobs 与 gates |
 | `platform.logs.yaml` | 日志字段与 PII 规则 |
 | `platform.architecture.go_arch.yaml` | Go 分层与模块依赖 |

@@ -1,6 +1,8 @@
 > **部分内容已被 [ADR 0032](0032-platform-contract-consolidation.md) 取代**：`platform.runtime.secrets`、`auth_policy`、`session`、`tracing` 等契约已删除；其有用参数已按 ADR 0032 归集回 `platform.configs`，`secrets-refs` 已移除。本文保留当时的配置收敛决策。
 
 > **2026-12-15 修订**：CORS 的 `allowed_headers`/`exposed_headers` 配置参数已删除，改以 `headers[].cors` 为唯一真相源；middleware 配置边界见 [ADR 0033](0033-platform-error-kinds-and-http-contract.md)。
+
+> **2026-12-15 修订**：[ADR 0040](0040-platform-config-applies-to-and-env-configs.md) 将参数项 `used_by` 改为 `applies_to`（不要求目标已登记，`min_items: 1`），并把随部署环境切换的配置迁入 `platform.env.configs`；本文关于 `used_by` 与空列表的表述已被取代。
 # 0031 平台配置参数收敛到 platform.configs
 
 - 状态：Accepted（2026-12-14 已实施）

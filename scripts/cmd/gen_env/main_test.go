@@ -15,10 +15,10 @@ func TestGenerateEnvExample(t *testing.T) {
 	}
 	body := `backend:
   runtime:
-    - { name: app_env, description: "运行环境", env: APP_ENV, kind: string, default: dev, persist: public, used_by: [ platform.env ] }
-    - { name: jwt_secret, description: "签名密钥", env: JWT_SECRET, kind: string, persist: encrypted, used_by: [ platform.protocol.http.middleware ] }
+    - { name: app_env, description: "运行环境", env: APP_ENV, kind: string, default: dev, persist: public, applies_to: [ platform.env ] }
+    - { name: jwt_secret, description: "签名密钥", env: JWT_SECRET, kind: string, persist: encrypted, applies_to: [ platform.protocol.http.middleware ] }
   protocols.http.limits:
-    - { name: body_bytes, description: "请求体上限", kind: bytes, default: 1048576, persist: public, used_by: [ platform.protocol.http.middleware ] }
+    - { name: body_bytes, description: "请求体上限", kind: bytes, default: 1048576, persist: public, applies_to: [ platform.protocol.http.middleware ] }
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)

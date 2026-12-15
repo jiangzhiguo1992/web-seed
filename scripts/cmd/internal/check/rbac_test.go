@@ -48,7 +48,7 @@ func TestRBACRoles(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
   security.roles:
-    - { name: max_inheritance_depth, description: "x", kind: integer, default: 1, min: 0, persist: public, used_by: [ platform.rbac ] }
+    - { name: max_inheritance_depth, description: "x", kind: integer, default: 1, min: 0, persist: public, applies_to: [ platform.rbac ] }
 `)
 	writeCapFile(t, root, "contracts/platform/rbac.yaml", `id: platform.rbac
 summary: "x"
@@ -105,7 +105,7 @@ default_role: platform.rbac.roles.viewer
 
 	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
   security.roles:
-    - { name: max_inheritance_depth, description: "x", kind: integer, default: 1, min: 0, persist: public, used_by: [ platform.rbac ] }
+    - { name: max_inheritance_depth, description: "x", kind: integer, default: 1, min: 0, persist: public, applies_to: [ platform.rbac ] }
 `)
 	c = &Checker{root: root}
 	c.checkRbac()

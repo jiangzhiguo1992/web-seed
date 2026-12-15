@@ -210,7 +210,7 @@ entries:
   - { id: platform.i18n.system, path: platform/i18n/system.yaml, summary: "系统级运行时错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
   - { id: platform.i18n.stats, path: platform/i18n/stats.yaml, summary: "审计与统计错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
   - { id: platform.i18n.notice, path: platform/i18n/notice.yaml, summary: "通知错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: platform.env, path: platform/env.yaml, summary: "环境清单与差异", consumers: [ ops, api, web/admin ], enforcement: tested, stability: draft }
+  - { id: platform.env, path: platform/env.yaml, summary: "环境清单与部署配置", consumers: [ ops, api, web/admin ], enforcement: tested, stability: draft }
   - { id: platform.protocol.http.request, path: platform/protocol/http/request.yaml, summary: "HTTP 请求：请求头与传输层头", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
   - { id: platform.protocol.http.response, path: platform/protocol/http/response.yaml, summary: "HTTP 响应：状态映射、错误码、响应头与码表", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.protocol.http.middleware, path: platform/protocol/http/middleware.yaml, summary: "HTTP 请求管线：中间件顺序与认证/限流/超时/HTTPS/CORS/安全头/CSRF/XSS 执行语义", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }

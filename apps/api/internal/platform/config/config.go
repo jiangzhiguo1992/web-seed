@@ -34,7 +34,7 @@ type Config struct {
 	AppEnv                  string
 	HTTPAddr                string
 	LogLevel                string
-	DatabaseURL             string
+	PostgresURL             string
 	DatabaseMaxConns        int
 	DatabaseMaxIdleConns    int
 	DatabaseConnMaxLifetime time.Duration
@@ -55,8 +55,8 @@ func Load() (Config, error) {
 		AppEnv:                getenv("APP_ENV", configDefault("backend.runtime.app_env")),
 		HTTPAddr:              getenv("HTTP_ADDR", configDefault("backend.runtime.http_addr")),
 		LogLevel:              getenv("LOG_LEVEL", configDefault("backend.runtime.log_level")),
-		DatabaseURL:           getenv("DATABASE_URL", ""),
-		AccountNotifyEndpoint: getenv("ACCOUNT_NOTIFY_ENDPOINT", configDefault("backend.runtime.account_notify_endpoint")),
+		PostgresURL:           getenv("POSTGRES_URL", ""),
+		AccountNotifyEndpoint: getenv("ACCOUNT_NOTIFY_ENDPOINT", ""),
 	}
 	switch cfg.AppEnv {
 	case "dev", "test", "staging", "prod":

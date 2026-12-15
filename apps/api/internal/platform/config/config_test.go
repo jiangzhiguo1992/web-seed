@@ -200,3 +200,14 @@ func TestLoad_HTTPAddrOverride(t *testing.T) {
 		t.Fatalf("HTTPAddr = %q, want 127.0.0.1:9090", cfg.HTTPAddr)
 	}
 }
+
+func TestLoad_PostgresURLOverride(t *testing.T) {
+	t.Setenv("POSTGRES_URL", "postgres://webseed@localhost:5432/webseed")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.PostgresURL != "postgres://webseed@localhost:5432/webseed" {
+		t.Fatalf("PostgresURL = %q", cfg.PostgresURL)
+	}
+}

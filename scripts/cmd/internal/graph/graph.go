@@ -61,7 +61,7 @@ type Snapshot struct {
 	Pages            map[string]PageRefs           // page ID → 入边/出边
 	PageFiles        map[string]string
 	Anchors          *Anchors
-	ConfigParams     map[string]ConfigParamLineage // 参数全路径（不含 platform.configs. 前缀）→ 消费契约
+	ConfigParams     map[string]ConfigParamLineage // 参数全路径（不含 platform.configs. 前缀）→ 计划应用位置
 }
 
 type tableSet struct {

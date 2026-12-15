@@ -128,7 +128,7 @@ contracts/
 │
 ├── platform/                 # ⑤ 平台契约（工程约束）
 │   ├── inits.yaml            #   系统启动编排：后端初始化方法 + 前端 client 方法 map
-│   ├── env.yaml              #   环境清单、域名、差异项、密钥来源
+│   ├── env.yaml              #   环境清单与部署配置（域名、连接串、密钥占位、安全开关）
 │   ├── logs.yaml             #   日志字段与 PII 规则
 │   ├── monitoring/           #   占位（.gitkeep）：监控契约待实现
 │   ├── access.yaml           #   入口限流与审计策略
@@ -443,7 +443,7 @@ table:
 | `errors.md` | `platform/errors/*.yaml` | ✅ `make gen-errors` |
 | `rbac.md` | `platform/rbac.yaml` | ⬜ P2 |
 | `data.md` | `data/tables/*.yaml` | ⬜ P2 |
-| `lineage.md` | `make gen-graph`（当前含 `platform.configs` 参数消费关系） | ✅ |
+| `lineage.md` | `make gen-graph`（当前含 `platform.configs` 参数 `applies_to` 应用关系） | ✅ |
 
 AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 
@@ -483,7 +483,7 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 
 | 生成器 | 输出 | 状态 |
 |---|---|---|
-| graph | `used_by` 写回；rules/states/queues 锚点；`lineage.md`（当前含 `platform.configs` 消费关系） | ✅ 写回 / ⬜ 全量 lineage |
+| graph | `used_by` 写回；rules/states/queues 锚点；`lineage.md`（当前含 `platform.configs` 的 `applies_to` 应用关系） | ✅ 写回 / ⬜ 全量 lineage |
 | errors | `platform/errors/*.yaml` → 错误码文档 | ✅ |
 | db | DDL / migrations / sqlc 输入 | ✅ `schema.sql` + `0001_baseline.sql`；增量 diff ⬜ P5 |
 | openapi | 合并 spec 并展开 service schemas | ✅ |

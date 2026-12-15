@@ -12,12 +12,12 @@ import (
 // ConfigLineageFile 是由 gen-graph 生成并校验的配置参数血缘视图。
 const ConfigLineageFile = "docs/contracts/generated/lineage.md"
 
-// ConfigParamLineage 是 platform.configs 中一个参数及其消费契约。
+// ConfigParamLineage 是 platform.configs 中一个参数及其计划应用位置。
 type ConfigParamLineage struct {
-	ID      string
-	Kind    string
-	Persist string
-	UsedBy  []string
+	ID        string
+	Kind      string
+	Persist   string
+	AppliesTo []string
 }
 
 // loadConfigLineage 读取 platform.configs；文件缺失时返回空集合（测试夹具可只含数据契约）。
@@ -47,10 +47,10 @@ func loadConfigLineage(root string) (map[string]ConfigParamLineage, error) {
 				kind, _ := item["kind"].(string)
 				persist, _ := item["persist"].(string)
 				out[path] = ConfigParamLineage{
-					ID:      "platform.configs." + path,
-					Kind:    kind,
-					Persist: persist,
-					UsedBy:  stringList(item["used_by"]),
+					ID:        "platform.configs." + path,
+					Kind:      kind,
+					Persist:   persist,
+					AppliesTo: stringList(item["applies_to"]),
 				}
 			}
 		}
@@ -58,14 +58,14 @@ func loadConfigLineage(root string) (map[string]ConfigParamLineage, error) {
 	return out, nil
 }
 
-// configLineageMarkdown 渲染 platform.configs 参数与消费契约的双向链路。
+// configLineageMarkdown 渲染 platform.configs 参数与计划应用位置的双向链路。
 func (s *Snapshot) configLineageMarkdown() []byte {
 	var b strings.Builder
 	b.WriteString("# 契约血缘\n\n")
 	b.WriteString("> 由 `make gen-graph` 生成，禁止手写；`make gen-graph-check` 校验是否最新。\n")
-	b.WriteString("> 当前覆盖：`platform.configs` 参数与消费契约（来自参数 `used_by`）。\n\n")
-	b.WriteString("## 参数 → 消费契约\n\n")
-	b.WriteString("| 参数 | kind | persist | used_by |\n")
+	b.WriteString("> 当前覆盖：`platform.configs` 参数与计划应用位置（来自参数 `applies_to`）。\n\n")
+	b.WriteString("## 参数 → 应用位置\n\n")
+	b.WriteString("| 参数 | kind | persist | applies_to |\n")
 	b.WriteString("|---|---|---|---|\n")
 	paths := make([]string, 0, len(s.ConfigParams))
 	for path := range s.ConfigParams {
@@ -75,14 +75,14 @@ func (s *Snapshot) configLineageMarkdown() []byte {
 	reverse := map[string][]string{}
 	for _, path := range paths {
 		p := s.ConfigParams[path]
-		consumers := sortedUnique(p.UsedBy)
-		for _, consumer := range consumers {
-			reverse[consumer] = append(reverse[consumer], p.ID)
+		targets := sortedUnique(p.AppliesTo)
+		for _, target := range targets {
+			reverse[target] = append(reverse[target], p.ID)
 		}
-		fmt.Fprintf(&b, "| `%s` | %s | %s | %s |\n", p.ID, p.Kind, p.Persist, codeList(consumers))
+		fmt.Fprintf(&b, "| `%s` | %s | %s | %s |\n", p.ID, p.Kind, p.Persist, codeList(targets))
 	}
-	b.WriteString("\n## 契约 → 参数\n\n")
-	b.WriteString("| 契约 | 参数 |\n")
+	b.WriteString("\n## 应用位置 → 参数\n\n")
+	b.WriteString("| 应用位置 | 参数 |\n")
 	b.WriteString("|---|---|\n")
 	consumers := make([]string, 0, len(reverse))
 	for consumer := range reverse {

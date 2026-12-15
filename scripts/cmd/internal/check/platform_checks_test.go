@@ -83,7 +83,7 @@ func TestPlatformMetaRejectsUnknownNestedField(t *testing.T) {
 			item["bogus"] = true
 		}},
 		{"platform.env", "contracts/platform/env.yaml", func(doc map[string]any) {
-			envs := asList(doc["environments"])
+			envs := asList(doc["configs"])
 			item, _ := asMap(envs[0])
 			item["bogus"] = true
 		}},
@@ -120,8 +120,8 @@ func TestQualityCoverageAndMustTest(t *testing.T) {
 	writeCapFile(t, root, "contracts/index.yaml", "entries: []\n")
 	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
   operations.quality:
-    - { name: coverage_api_line, kind: integer, default: 70, description: "x", used_by: [ platform.quality ] , persist: public }
-    - { name: coverage_web_line, kind: integer, default: 60, description: "x", used_by: [ platform.quality ] , persist: public }
+    - { name: coverage_api_line, kind: integer, default: 70, description: "x", applies_to: [ platform.quality ] , persist: public }
+    - { name: coverage_web_line, kind: integer, default: 60, description: "x", applies_to: [ platform.quality ] , persist: public }
 `)
 	writeCapFile(t, root, "contracts/platform/quality.yaml", `coverage:
   api: { packages: [internal/missing] }
