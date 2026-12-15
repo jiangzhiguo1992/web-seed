@@ -178,3 +178,11 @@ strings:
     used_by:
       - { id: cap.protocols.http.auth, count: 1 }
       - { id: platform.errors.account, count: 1 }
+
+  - id: user_id_invalid
+    texts:
+      - { locale: zh-CN, text: "关联用户 ID 格式不合法" }
+      - { locale: en, text: "Invalid user ID format" }
+    used_by:
+      - { id: platform.errors.account, count: 1 }
+
