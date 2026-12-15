@@ -1,6 +1,7 @@
 # 0038 审计迁移至 API / middleware 级，新增 module/sub_module 与 limits 顺序调整
 
 - 状态：Accepted（2026-12-15 已实施）
+- 后续：[0039](0039-platform-access-audit-split.md) 删除 `audits[].fields`、`frontend.protocol`/`interval_seconds`/`batch_size` 与 `limits.kind` 的 `token`/`session`，`frontend` 改绑页面 action step，并把 `audit_log` 拆为 `audit_backend_log`/`audit_frontend_log`。
 - 日期：2026-12-15
 - 关联：[0037](0037-platform-access-error-exit-and-limit-window.md)、[0035](0035-platform-access-audit-loop.md)、`contracts/platform/access.yaml`、`contracts/_meta/platform.access.yaml`、`contracts/platform/protocol/http/middleware.yaml`、`contracts/capabilities/services/{account,attachment,auth,dictionary,token,verification,audit}.yaml`、`contracts/capabilities/queues.yaml`、`contracts/data/tables/audit_log.yaml`、`contracts/data/queries/audit.yaml`、`scripts/cmd/internal/check/access.go`、`scripts/cmd/internal/graph/anchors.go`
 

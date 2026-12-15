@@ -15,7 +15,8 @@ tables:
     dictionary: { table: data.tables.dictionary, description: "字典表" }
     attachment: { table: data.tables.attachment, description: "附件表" }
     unit: { table: data.tables.unit, description: "计量单位表" }
-    audit_log: { table: data.tables.audit_log, description: "审计日志表" }
+    audit_backend_log: { table: data.tables.audit_backend_log, description: "后端审计日志表" }
+    audit_frontend_log: { table: data.tables.audit_frontend_log, description: "前端审计日志表" }
     account: { table: data.tables.account, description: "账号主表" }
     token: { table: data.tables.token, description: "令牌表" }
     auth_pwd: { table: data.tables.auth_pwd, description: "密码认证表" }

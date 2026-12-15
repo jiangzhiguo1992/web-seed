@@ -105,6 +105,7 @@ fields:
   - name: wire_mappings
     type: _types.structures.map<_types.structures.list<_types.basics.string>>
     required: true
+    min_items: 1
     key_patterns: [ '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$' ]
     description: "wire 错误 → 映射到它的 backend 错误（原 internal）列表；手工维护，min_items=1，必须覆盖全部 backend 错误且每个 backend 只出现一次"
 

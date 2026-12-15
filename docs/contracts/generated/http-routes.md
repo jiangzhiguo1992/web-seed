@@ -3,7 +3,7 @@
 > 本文件由 `make gen-http-routes` 生成，禁止手改。来源：`contracts/capabilities/http_route.yaml` + `contracts/capabilities/protocols/http/*.yaml` + `contracts/platform/access.yaml`。
 > `errors` 列只列 operation 的 code 对应的业务错误；平台基线错误不逐行展开。
 
-> `audit` 列只列 `platform.access.audits.backend[].protocol` 命中该 operation 的审计 id（不含 `audits.frontend` 的 topic 计数上报）；`limits` 列列出该 operation 在 `platform.access.limits` 中声明的入口级别/计数/窗口（`kind=count/window_seconds`）。
+> `audit` 列只列 `platform.access.audits.backend[].protocol` 命中该 operation 的审计 id（不含 `audits.frontend` 的 topic/action 审计）；`limits` 列列出该 operation 在 `platform.access.limits` 中声明的入口级别/计数/窗口（`kind=count/window_seconds`）。
 
 | method | path | version | service | owner | auth | permissions | audit | limits | success | errors | deprecated |
 |---|---|---|---|---|---|---|---|---|---|---|---|

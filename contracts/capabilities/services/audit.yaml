@@ -49,7 +49,7 @@ schemas:
 
 services:
   - id: record
-    summary: "消费 audit_event，写入审计日志"
+    summary: "消费 audit_event，写入后端审计日志"
     visibility: internal
     tx_mode: none
     params:
@@ -66,10 +66,10 @@ services:
           - { id: id, type: _types.customs.id, description: "新审计日志主键 ID" }
         errors: [ ]
         rules: [ ]
-        goto: insert_audit_log
-      - id: insert_audit_log
+        goto: insert_audit_backend_log
+      - id: insert_audit_backend_log
         kind: query
-        summary: "调用 data.queries.audit.queries.insert_audit_log 追加审计日志"
+        summary: "调用 data.queries.audit.queries.insert_audit_backend_log 追加后端审计日志"
         input:
           - { id: id, value: cap.services.audit.services.record.steps.new_id.output.id, description: "审计日志主键 ID" }
           - { id: event_id, value: params.record.event_id, description: "审计事件 ID" }
@@ -89,14 +89,14 @@ services:
           - { id: count, value: params.record.count, description: "审计计数" }
         output: [ ]
         errors: [ ]
-        query: data.queries.audit.queries.insert_audit_log
+        query: data.queries.audit.queries.insert_audit_backend_log
         rules: [ ]
         goto: $end
     used_by:
       - cap.queues.audit_event.consumers.record
 
   - id: report
-    summary: "接收前端审计上报并写入审计日志"
+    summary: "接收前端审计上报并写入前端审计日志"
     visibility: public
     tx_mode: none
     params:
@@ -125,10 +125,10 @@ services:
           - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "补齐 actor_id 的审计事件记录" }
         errors: [ ]
         rules: [ ]
-        goto: insert_audit_log
-      - id: insert_audit_log
+        goto: insert_audit_frontend_log
+      - id: insert_audit_frontend_log
         kind: query
-        summary: "调用 data.queries.audit.queries.insert_audit_log 追加审计日志"
+        summary: "调用 data.queries.audit.queries.insert_audit_frontend_log 追加前端审计日志"
         input:
           - { id: id, value: cap.services.audit.services.report.steps.new_id.output.id, description: "审计日志主键 ID" }
           - { id: event_id, value: params.input.event_id, description: "审计事件 ID" }
@@ -148,7 +148,7 @@ services:
           - { id: count, value: params.input.count, description: "审计计数" }
         output: [ ]
         errors: [ ]
-        query: data.queries.audit.queries.insert_audit_log
+        query: data.queries.audit.queries.insert_audit_frontend_log
         rules: [ ]
         goto: $end
     used_by:

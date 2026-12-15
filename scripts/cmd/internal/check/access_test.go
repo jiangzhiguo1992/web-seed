@@ -15,46 +15,12 @@ audits:
     - id: x_post
       event: cap.queues.audit_event
       protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.post'
-      table: audit_log
-      fields:
-        event_id: literal.audit.x.post
-        actor_id: ctx.actor_id
-        action: literal.x.post
-        module: protocol.module
-        sub_module: protocol.sub_module
-        target_type: literal.x
-        target_id: request.body.code
-        result: ctx.result
-        request_id: ctx.request_id
-        occurred_at: ctx.occurred_at
-        before: ctx.before
-        after: ctx.after
-        ip: ctx.ip
-        device_id: ctx.device_id
-        count: ctx.count
+      table: audit_backend_log
   frontend:
     - id: x_frontend
       event: feature.topics.broadcasts.event_t
-      protocol: cap.protocols.http.x.paths.admin.v1.audit/report.post
-      interval_seconds: 60
-      batch_size: 100
-      table: audit_log
-      fields:
-        event_id: input.event_id
-        actor_id: ctx.actor_id
-        action: input.action
-        module: input.module
-        sub_module: input.sub_module
-        target_type: input.target_type
-        target_id: input.target_id
-        result: input.result
-        request_id: input.request_id
-        occurred_at: input.occurred_at
-        before: input.before
-        after: input.after
-        ip: input.ip
-        device_id: input.device_id
-        count: input.count
+      actions: [ feature.pages.p.actions.notify.steps.notifying ]
+      table: audit_frontend_log
 limits:
   - { id: x_global, kind: global, count: 100, window_seconds: 60, protocols: [ 'cap.protocols.http.x.paths.admin.v1.x/{id}.post', cap.protocols.http.x.paths.admin.v1.x.get, cap.protocols.http.x.paths.admin.v1.audit/report.post ] }
   - { id: x_account, kind: account, count: 10, window_seconds: 60, protocols: [ 'cap.protocols.http.x.paths.admin.v1.x/{id}.post' ] }
@@ -64,8 +30,10 @@ storage:
     optional: [ before, after, ip, device_id, count ]
     forbidden: [ "password", "token", "authorization", "secret", "email", "phone" ]
   tables:
-    - table: audit_log
-      used_by: [ x_post, x_frontend ]
+    - table: audit_backend_log
+      used_by: [ x_post ]
+    - table: audit_frontend_log
+      used_by: [ x_frontend ]
 `
 
 const accessAuditSchema = `id: cap.services.audit
@@ -116,11 +84,14 @@ schemas:
       - { id: note, schema: { type: _types.basics.string }, required: false, nullable: true }
 `
 
-func writeAccessSupport(t *testing.T, root string) {
-	t.Helper()
-	writeCapFile(t, root, "contracts/data/tables/audit_log.yaml", `table:
-  name: audit_log
-columns:
+const accessPageDoc = `id: feature.pages.p
+actions:
+  notify:
+    steps:
+      - { id: notifying, kind: broadcasts, broadcast: feature.topics.broadcasts.event_t }
+`
+
+const accessAuditColumns = `columns:
   - { id: event_id, type: _types.basics.string, nullable: false }
   - { id: actor_id, type: _types.basics.string, nullable: false }
   - { id: action, type: _types.basics.string, nullable: false }
@@ -136,7 +107,13 @@ columns:
   - { id: ip, type: _types.basics.string, nullable: true }
   - { id: device_id, type: _types.basics.string, nullable: true }
   - { id: count, type: _types.basics.integer.32, nullable: true }
-`)
+`
+
+func writeAccessSupport(t *testing.T, root string) {
+	t.Helper()
+	for _, name := range []string{"audit_backend_log", "audit_frontend_log"} {
+		writeCapFile(t, root, "contracts/data/tables/"+name+".yaml", "table:\n  name: "+name+"\n"+accessAuditColumns)
+	}
 	writeCapFile(t, root, "contracts/capabilities/services/audit.yaml", accessAuditSchema)
 	writeCapFile(t, root, "contracts/capabilities/services/x.yaml", accessXSchema)
 	writeCapFile(t, root, "contracts/capabilities/queues.yaml", `queues:
@@ -154,6 +131,7 @@ columns:
     publishers:
       - feature.pages.p.actions.notify.steps.notifying
 `)
+	writeCapFile(t, root, "contracts/features/pages/p.yaml", accessPageDoc)
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
 owner_module: platform.registry.modules.account
 paths:
@@ -195,6 +173,22 @@ must_test:
 `)
 }
 
+func loadAccessPagesForTest(t *testing.T, root string) map[string]*pageInfo {
+	t.Helper()
+	out := map[string]*pageInfo{}
+	for _, file := range glob(root, "contracts/features/pages/*.yaml") {
+		doc, err := loadYAML(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := stringValue(doc["id"])
+		if id != "" {
+			out[id] = buildPageInfo(id, doc)
+		}
+	}
+	return out
+}
+
 func accessErrors(t *testing.T, doc string) []string {
 	t.Helper()
 	return accessErrorsWithSupport(t, doc, "", "")
@@ -209,6 +203,7 @@ func accessErrorsWithSupport(t *testing.T, doc, rel, body string) []string {
 	}
 	writeCapFile(t, root, "contracts/platform/access.yaml", doc)
 	c := &Checker{root: root}
+	c.pages = loadAccessPagesForTest(t, root)
 	c.checkAccess()
 	return c.errs
 }
@@ -216,11 +211,6 @@ func accessErrorsWithSupport(t *testing.T, doc, rel, body string) []string {
 func TestAccessValid(t *testing.T) {
 	if errs := accessErrors(t, validAccessDoc); len(errs) != 0 {
 		t.Fatalf("valid access rejected: %v", errs)
-	}
-	// request.path.<name> 也是后端 target_id 的合法来源。
-	pathSource := strings.Replace(validAccessDoc, "target_id: request.body.code", "target_id: request.path.id", 1)
-	if errs := accessErrors(t, pathSource); len(errs) != 0 {
-		t.Fatalf("request.path target source rejected: %v", errs)
 	}
 }
 
@@ -270,18 +260,6 @@ func TestAccessAuditReferences(t *testing.T) {
 			want: "is not a declared feature.topics.broadcasts topic",
 		},
 		{
-			name: "frontend protocol must be POST",
-			old:  "protocol: cap.protocols.http.x.paths.admin.v1.audit/report.post",
-			new:  "protocol: cap.protocols.http.x.paths.admin.v1.x.get",
-			want: "must be a POST operation to report audit counts",
-		},
-		{
-			name: "frontend protocol must be report service",
-			old:  "protocol: cap.protocols.http.x.paths.admin.v1.audit/report.post",
-			new:  "protocol: " + postProto,
-			want: "must be served by cap.services.audit.services.report",
-		},
-		{
 			name: "duplicate audit id",
 			old:  "- id: x_frontend",
 			new:  "- id: x_post",
@@ -289,16 +267,28 @@ func TestAccessAuditReferences(t *testing.T) {
 		},
 		{
 			name: "service field is gone",
-			old:  "      protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.post'\n      table: audit_log",
-			new:  "      protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.post'\n      service: cap.services.x.services.post\n      table: audit_log",
+			old:  "      protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.post'\n      table: audit_backend_log",
+			new:  "      protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.post'\n      service: cap.services.x.services.post\n      table: audit_backend_log",
 			want: "has unknown field service",
 			rule: "schema.unknown-field",
 		},
 		{
-			name: "interval must be positive",
-			old:  "interval_seconds: 60",
-			new:  "interval_seconds: 0",
-			want: "interval_seconds must be a positive integer",
+			name: "backend table must be audit_backend_log",
+			old:  "      table: audit_backend_log",
+			new:  "      table: audit_frontend_log",
+			want: "must be audit_backend_log for a backend audit",
+		},
+		{
+			name: "frontend table must be audit_frontend_log",
+			old:  "      table: audit_frontend_log",
+			new:  "      table: audit_backend_log",
+			want: "must be audit_frontend_log for a frontend audit",
+		},
+		{
+			name: "backend protocol must be unique",
+			old:  "  backend:\n    - id: x_post",
+			new:  "  backend:\n    - id: x_post_dup\n      event: cap.queues.audit_event\n      protocol: " + postProto + "\n      table: audit_backend_log\n    - id: x_post",
+			want: "is already used by audits.backend[0]",
 		},
 	}
 	for _, tc := range cases {
@@ -319,20 +309,7 @@ func TestAccessAuditReferences(t *testing.T) {
 	}
 }
 
-func TestAccessAuditSinkQueue(t *testing.T) {
-	queues := `queues:
-  - id: audit_event
-    payload:
-      - { id: record, type: cap.services.x.schemas.CreateXInput, required: true }
-`
-	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/queues.yaml", queues)
-	if !strings.Contains(strings.Join(errs, "\n"), "is not an audit sink: payload must carry record: cap.services.audit.schemas.AuditEvent") {
-		t.Fatalf("non-sink queue not reported: %v", errs)
-	}
-	mustContainRule(t, errs, "access-audit")
-}
-
-func TestAccessAuditFields(t *testing.T) {
+func TestAccessRemovedAuditFields(t *testing.T) {
 	cases := []struct {
 		name string
 		old  string
@@ -340,82 +317,34 @@ func TestAccessAuditFields(t *testing.T) {
 		want string
 	}{
 		{
-			name: "missing required module source",
-			old:  "        module: protocol.module\n",
-			new:  "",
-			want: "missing source for required record field module",
+			name: "backend fields is gone",
+			old:  "      table: audit_backend_log\n  frontend:",
+			new:  "      fields: { }\n      table: audit_backend_log\n  frontend:",
+			want: "audits.backend[0] has unknown field fields",
 		},
 		{
-			name: "forbidden field mapped",
-			old:  "        count: ctx.count",
-			new:  "        count: ctx.count\n        password: literal.x",
-			want: "must not map forbidden field password",
+			name: "frontend fields is gone",
+			old:  "      table: audit_frontend_log\nlimit",
+			new:  "      fields: { }\n      table: audit_frontend_log\nlimit",
+			want: "audits.frontend[0] has unknown field fields",
 		},
 		{
-			name: "unknown field mapped",
-			old:  "        count: ctx.count",
-			new:  "        count: ctx.count\n        foo: literal.x",
-			want: "maps field foo that is not in storage.records.required/optional",
+			name: "frontend protocol is gone",
+			old:  "      actions: [ feature.pages.p.actions.notify.steps.notifying ]",
+			new:  "      protocol: cap.protocols.http.audit.paths.admin.v1.audit/report.post\n      actions: [ feature.pages.p.actions.notify.steps.notifying ]",
+			want: "audits.frontend[0] has unknown field protocol",
 		},
 		{
-			name: "invalid source prefix",
-			old:  "        result: ctx.result",
-			new:  "        result: payload.result",
-			want: "must start with ctx., protocol., request., input., or literal.",
+			name: "frontend interval_seconds is gone",
+			old:  "      actions: [ feature.pages.p.actions.notify.steps.notifying ]",
+			new:  "      interval_seconds: 60\n      actions: [ feature.pages.p.actions.notify.steps.notifying ]",
+			want: "audits.frontend[0] has unknown field interval_seconds",
 		},
 		{
-			name: "backend actor must come from ctx",
-			old:  "        actor_id: ctx.actor_id",
-			new:  "        actor_id: literal.x",
-			want: "must be ctx.actor_id",
-		},
-		{
-			name: "backend module must come from protocol",
-			old:  "        module: protocol.module",
-			new:  "        module: literal.account",
-			want: "must be protocol.module",
-		},
-		{
-			name: "backend event id must be literal",
-			old:  "        event_id: literal.audit.x.post",
-			new:  "        event_id: ctx.actor_id",
-			want: "must use literal.* for a backend audit",
-		},
-		{
-			name: "request body source missing",
-			old:  "        target_id: request.body.code",
-			new:  "        target_id: request.body.ghost",
-			want: "does not resolve in the protocol request path/query/body schema",
-		},
-		{
-			name: "required record field cannot use optional body source",
-			old:  "        target_id: request.body.code",
-			new:  "        target_id: request.body.note",
-			want: "must be required and non-null for a required record field",
-		},
-		{
-			name: "source type must match audit_log column",
-			old:  "        before: ctx.before",
-			new:  "        before: ctx.actor_id",
-			want: "does not match audit_log column before type _types.basics.json",
-		},
-		{
-			name: "frontend actor must come from ctx",
-			old:  "        actor_id: ctx.actor_id\n        action: input.action",
-			new:  "        actor_id: input.action\n        action: input.action",
-			want: "must be ctx.actor_id (Bearer-injected account)",
-		},
-		{
-			name: "frontend input source missing",
-			old:  "        module: input.module",
-			new:  "        module: input.ghost",
-			want: "does not resolve in cap.services.audit.schemas.AuditReportInput",
-		},
-		{
-			name: "frontend module must come from input",
-			old:  "        module: input.module",
-			new:  "        module: literal.account",
-			want: "must be input.module for a frontend audit",
+			name: "frontend batch_size is gone",
+			old:  "      actions: [ feature.pages.p.actions.notify.steps.notifying ]",
+			new:  "      batch_size: 100\n      actions: [ feature.pages.p.actions.notify.steps.notifying ]",
+			want: "audits.frontend[0] has unknown field batch_size",
 		},
 	}
 	for _, tc := range cases {
@@ -427,9 +356,98 @@ func TestAccessAuditFields(t *testing.T) {
 			if !strings.Contains(strings.Join(errs, "\n"), tc.want) {
 				t.Fatalf("missing %q in:\n%s", tc.want, strings.Join(errs, "\n"))
 			}
-			mustContainRule(t, errs, "access-audit-fields")
+			mustContainRule(t, errs, "schema.unknown-field")
 		})
 	}
+}
+
+func TestAccessFrontendActions(t *testing.T) {
+	cases := []struct {
+		name string
+		old  string
+		new  string
+		want string
+	}{
+		{
+			name: "action step must be specific to step",
+			old:  "actions: [ feature.pages.p.actions.notify.steps.notifying ]",
+			new:  "actions: [ feature.pages.p.actions.notify ]",
+			want: "must be a page action step ID",
+		},
+		{
+			name: "unknown page",
+			old:  "actions: [ feature.pages.p.actions.notify.steps.notifying ]",
+			new:  "actions: [ feature.pages.ghost.actions.notify.steps.notifying ]",
+			want: "references unknown page",
+		},
+		{
+			name: "unknown action",
+			old:  "actions: [ feature.pages.p.actions.notify.steps.notifying ]",
+			new:  "actions: [ feature.pages.p.actions.ghost.steps.notifying ]",
+			want: "references unknown action",
+		},
+		{
+			name: "unknown step",
+			old:  "actions: [ feature.pages.p.actions.notify.steps.notifying ]",
+			new:  "actions: [ feature.pages.p.actions.notify.steps.ghost ]",
+			want: "references unknown step",
+		},
+		{
+			name: "actions must not be empty",
+			old:  "actions: [ feature.pages.p.actions.notify.steps.notifying ]",
+			new:  "actions: [ ]",
+			want: "frontend actions must be a non-empty array of page action step IDs",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if !strings.Contains(validAccessDoc, tc.old) {
+				t.Fatalf("fixture anchor missing: %q", tc.old)
+			}
+			errs := accessErrors(t, strings.Replace(validAccessDoc, tc.old, tc.new, 1))
+			if !strings.Contains(strings.Join(errs, "\n"), tc.want) {
+				t.Fatalf("missing %q in:\n%s", tc.want, strings.Join(errs, "\n"))
+			}
+			mustContainRule(t, errs, "access-audit")
+		})
+	}
+
+	notBroadcast := `id: feature.pages.p
+actions:
+  notify:
+    steps:
+      - { id: notifying, kind: views, views: { kind: close_self } }
+`
+	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/features/pages/p.yaml", notBroadcast)
+	if !strings.Contains(strings.Join(errs, "\n"), "must be a broadcasts step for feature.topics.broadcasts.event_t") {
+		t.Fatalf("non-broadcast action not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "access-audit")
+
+	wrongTopic := `id: feature.pages.p
+actions:
+  notify:
+    steps:
+      - { id: notifying, kind: broadcasts, broadcast: feature.topics.broadcasts.other_t }
+`
+	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/features/pages/p.yaml", wrongTopic)
+	if !strings.Contains(strings.Join(errs, "\n"), "must be a broadcasts step for feature.topics.broadcasts.event_t") {
+		t.Fatalf("wrong-topic action not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "access-audit")
+}
+
+func TestAccessAuditSinkQueue(t *testing.T) {
+	queues := `queues:
+  - id: audit_event
+    payload:
+      - { id: record, type: cap.services.x.schemas.CreateXInput, required: true }
+`
+	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/queues.yaml", queues)
+	if !strings.Contains(strings.Join(errs, "\n"), "is not an audit sink: payload must carry record: cap.services.audit.schemas.AuditEvent") {
+		t.Fatalf("non-sink queue not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "access-audit")
 }
 
 func TestAccessCoverage(t *testing.T) {
@@ -461,6 +479,13 @@ paths:
 		t.Fatalf("uncovered write operation not reported: %v", errs)
 	}
 	mustContainRule(t, errs, "access-coverage")
+
+	notReport := strings.Replace(protocol, "service: cap.services.audit.services.report", "service: cap.services.x.services.get", 1)
+	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/protocols/http/x.yaml", notReport)
+	if !strings.Contains(strings.Join(errs, "\n"), "HTTP operation cap.protocols.http.x.paths.admin.v1.audit/report.post service cap.services.x.services.get has no audits.backend coverage") {
+		t.Fatalf("audit report service exemption must be service-bound: %v", errs)
+	}
+	mustContainRule(t, errs, "access-coverage")
 }
 
 func TestAccessAuditStorage(t *testing.T) {
@@ -471,26 +496,35 @@ func TestAccessAuditStorage(t *testing.T) {
 		want string
 	}{
 		{
-			name: "used_by missing audit",
-			old:  "used_by: [ x_post, x_frontend ]",
-			new:  "used_by: [ x_post ]",
+			name: "used_by missing backend audit",
+			old:  "    - table: audit_backend_log\n      used_by: [ x_post ]",
+			new:  "    - table: audit_backend_log\n      used_by: [ ]",
+			want: "used_by is missing audit \"x_post\"",
+		},
+		{
+			name: "used_by missing frontend audit",
+			old:  "    - table: audit_frontend_log\n      used_by: [ x_frontend ]",
+			new:  "    - table: audit_frontend_log\n      used_by: [ ]",
 			want: "used_by is missing audit \"x_frontend\"",
 		},
 		{
 			name: "used_by ghost",
-			old:  "used_by: [ x_post, x_frontend ]",
-			new:  "used_by: [ x_post, x_frontend, ghost ]",
+			old:  "      used_by: [ x_post ]",
+			new:  "      used_by: [ x_post, ghost ]",
 			want: "used_by \"ghost\" is not an audit id",
 		},
 		{
 			name: "undeclared audit table",
-			old:  "      table: audit_log\n      fields:\n        event_id: literal.audit.x.post",
-			new:  "      table: missing_log\n      fields:\n        event_id: literal.audit.x.post",
+			old:  "      table: audit_backend_log",
+			new:  "      table: missing_log",
 			want: "table \"missing_log\" is not declared in storage.tables",
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			if !strings.Contains(validAccessDoc, tc.old) {
+				t.Fatalf("fixture anchor missing: %q", tc.old)
+			}
 			errs := accessErrors(t, strings.Replace(validAccessDoc, tc.old, tc.new, 1))
 			if !strings.Contains(strings.Join(errs, "\n"), tc.want) {
 				t.Fatalf("missing %q in: %v", tc.want, errs)
@@ -501,30 +535,17 @@ func TestAccessAuditStorage(t *testing.T) {
 }
 
 func TestAccessStorageColumnConsistency(t *testing.T) {
-	table := `table:
-  name: audit_log
-columns:
-  - { id: event_id, type: _types.basics.string, nullable: false }
-  - { id: actor_id, type: _types.basics.string, nullable: false }
-  - { id: action, type: _types.basics.string, nullable: false }
-  - { id: module, type: _types.basics.string, nullable: false }
-  - { id: sub_module, type: _types.basics.string, nullable: false }
-  - { id: target_type, type: _types.basics.string, nullable: false }
-  - { id: target_id, type: _types.basics.string, nullable: false }
-  - { id: result, type: _types.basics.string, nullable: false }
-  - { id: request_id, type: _types.basics.string, nullable: false }
-  - { id: occurred_at, type: _types.basics.timestamp.long, nullable: true }
-  - { id: before, type: _types.basics.json, nullable: true }
-  - { id: after, type: _types.basics.json, nullable: true }
-  - { id: ip, type: _types.basics.string, nullable: true }
-  - { id: device_id, type: _types.basics.string, nullable: true }
-  - { id: count, type: _types.basics.integer.32, nullable: true }
-`
-	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/data/tables/audit_log.yaml", table)
-	if !strings.Contains(strings.Join(errs, "\n"), "storage.records.required field occurred_at must map to a non-null column of audit_log") {
-		t.Fatalf("non-null required column not enforced: %v", errs)
+	for _, name := range []string{"audit_backend_log", "audit_frontend_log"} {
+		t.Run(name, func(t *testing.T) {
+			table := "table:\n  name: " + name + "\n" + strings.Replace(accessAuditColumns, "occurred_at, type: _types.basics.timestamp.long, nullable: false", "occurred_at, type: _types.basics.timestamp.long, nullable: true", 1)
+			errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/data/tables/"+name+".yaml", table)
+			want := "storage.records.required field occurred_at must map to a non-null column of " + name
+			if !strings.Contains(strings.Join(errs, "\n"), want) {
+				t.Fatalf("non-null required column not enforced: %v", errs)
+			}
+			mustContainRule(t, errs, "access-audit-storage")
+		})
 	}
-	mustContainRule(t, errs, "access-audit-storage")
 }
 
 func TestAccessRecordsPolicy(t *testing.T) {
@@ -630,7 +651,7 @@ func TestAccessLimits(t *testing.T) {
 			name: "unknown limit kind",
 			old:  "kind: global",
 			new:  "kind: tenant",
-			want: "must be one of global/ip/account/token/session/device",
+			want: "must be one of global/ip/account/device",
 		},
 		{
 			name: "non-positive count",
@@ -656,6 +677,15 @@ func TestAccessLimits(t *testing.T) {
 			errs := accessErrors(t, strings.Replace(validAccessDoc, tc.old, tc.new, 1))
 			if !strings.Contains(strings.Join(errs, "\n"), tc.want) {
 				t.Fatalf("missing %q in: %v", tc.want, errs)
+			}
+			mustContainRule(t, errs, "access-limit")
+		})
+	}
+	for _, kind := range []string{"token", "session"} {
+		t.Run("removed limit kind "+kind, func(t *testing.T) {
+			errs := accessErrors(t, strings.Replace(validAccessDoc, "kind: global", "kind: "+kind, 1))
+			if !strings.Contains(strings.Join(errs, "\n"), "must be one of global/ip/account/device") {
+				t.Fatalf("removed kind %s accepted: %v", kind, errs)
 			}
 			mustContainRule(t, errs, "access-limit")
 		})
@@ -752,7 +782,7 @@ must_test:
 }
 
 func TestAccessUnknownFields(t *testing.T) {
-	extraAudit := strings.Replace(validAccessDoc, "      table: audit_log\n      fields:\n        event_id: literal.audit.x.post", "      table: audit_log\n      permissions: [ ]\n      fields:\n        event_id: literal.audit.x.post", 1)
+	extraAudit := strings.Replace(validAccessDoc, "      table: audit_backend_log\n  frontend:", "      permissions: [ ]\n      table: audit_backend_log\n  frontend:", 1)
 	errs := accessErrors(t, extraAudit)
 	if !strings.Contains(strings.Join(errs, "\n"), "audits.backend[0] has unknown field permissions") {
 		t.Fatalf("unknown audit field not reported: %v", errs)

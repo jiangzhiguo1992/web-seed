@@ -1,0 +1,84 @@
+# 前端审计日志数据实体。
+
+id: data.entities.audit_frontend_log
+summary: "前端审计日志数据实体"
+owner_module: platform.registry.modules.stats
+schema_version: 1
+stability: draft
+do_not:
+  - "audit_frontend_log 实体只读映射；不暴露给前端页面或普通 API 响应"
+  - "audit_frontend_log 的 Before / After 字段不得包含密码、令牌、密钥、邮箱、手机号等敏感原文"
+
+model:
+  name: auditFrontendLog
+  extends:
+    - data.entities.base
+  tables:
+    - data.storage.tables.postgres.audit_frontend_log
+  includes: [ ]
+  included_by: [ ]
+  queries:
+    - data.queries.audit.queries.insert_audit_frontend_log
+
+fields:
+  - id: EventID
+    description: "审计事件 ID"
+    source: { column: data.tables.audit_frontend_log.columns.event_id }
+
+  - id: ActorID
+    description: "操作者标识；系统事件写 system"
+    source: { column: data.tables.audit_frontend_log.columns.actor_id }
+
+  - id: Action
+    description: "动作标识；如 account.create"
+    source: { column: data.tables.audit_frontend_log.columns.action }
+
+  - id: Module
+    description: "业务模块"
+    source: { column: data.tables.audit_frontend_log.columns.module }
+
+  - id: SubModule
+    description: "业务子模块"
+    source: { column: data.tables.audit_frontend_log.columns.sub_module }
+
+  - id: TargetType
+    description: "目标资源类型"
+    source: { column: data.tables.audit_frontend_log.columns.target_type }
+
+  - id: TargetID
+    description: "目标资源 ID 快照"
+    source: { column: data.tables.audit_frontend_log.columns.target_id }
+
+  - id: Result
+    description: "执行结果；如 success / failure"
+    source: { column: data.tables.audit_frontend_log.columns.result }
+
+  - id: RequestID
+    description: "请求追踪 ID"
+    source: { column: data.tables.audit_frontend_log.columns.request_id }
+
+  - id: OccurredAt
+    description: "事件发生时间"
+    source: { column: data.tables.audit_frontend_log.columns.occurred_at }
+
+  - id: Before
+    description: "变更前快照；无可记录快照时为空"
+    source: { column: data.tables.audit_frontend_log.columns.before }
+
+  - id: After
+    description: "变更后快照；无可记录快照时为空"
+    source: { column: data.tables.audit_frontend_log.columns.after }
+
+  - id: IP
+    description: "来源 IP；前端上报时可为空"
+    source: { column: data.tables.audit_frontend_log.columns.ip }
+
+  - id: DeviceID
+    description: "客户端设备标识；前端上报时可为空"
+    source: { column: data.tables.audit_frontend_log.columns.device_id }
+
+  - id: Count
+    description: "前端本地审计计数"
+    source: { column: data.tables.audit_frontend_log.columns.count }
+
+validation: [ ]

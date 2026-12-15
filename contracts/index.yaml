@@ -77,7 +77,8 @@ entries:
   - { id: data.tables.dictionary, path: data/tables/dictionary.yaml, summary: "字典表结构", consumers: [ api ], enforcement: generated+tested, stability: draft }
   - { id: data.tables.attachment, path: data/tables/attachment.yaml, summary: "附件表结构", consumers: [ api ], enforcement: generated+tested, stability: draft }
   - { id: data.tables.unit, path: data/tables/unit.yaml, summary: "计量单位表结构", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.tables.audit_log, path: data/tables/audit_log.yaml, summary: "审计日志表结构（只追加）", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
+  - { id: data.tables.audit_backend_log, path: data/tables/audit_backend_log.yaml, summary: "后端审计日志表结构（只追加）", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
+  - { id: data.tables.audit_frontend_log, path: data/tables/audit_frontend_log.yaml, summary: "前端审计日志表结构（只追加）", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
   - { id: data.entities.account, path: data/entities/account.yaml, summary: "账号数据实体与关系", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: data.entities.token, path: data/entities/token.yaml, summary: "令牌数据实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
   - { id: data.entities.auth_pwd, path: data/entities/auth_pwd.yaml, summary: "密码认证数据实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
@@ -88,7 +89,8 @@ entries:
   - { id: data.entities.dictionary, path: data/entities/dictionary.yaml, summary: "字典数据实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
   - { id: data.entities.unit, path: data/entities/unit.yaml, summary: "计量单位实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
   - { id: data.entities.attachment, path: data/entities/attachment.yaml, summary: "附件数据实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.entities.audit_log, path: data/entities/audit_log.yaml, summary: "审计日志数据实体（只追加）", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
+  - { id: data.entities.audit_backend_log, path: data/entities/audit_backend_log.yaml, summary: "后端审计日志数据实体（只追加）", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
+  - { id: data.entities.audit_frontend_log, path: data/entities/audit_frontend_log.yaml, summary: "前端审计日志数据实体（只追加）", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
   - { id: data.queries.account, path: data/queries/account.yaml, summary: "账号查询集", consumers: [ api ], enforcement: tested, stability: draft }
   - { id: data.queries.token, path: data/queries/token.yaml, summary: "令牌查询集", consumers: [ api ], enforcement: tested, stability: draft }
   - { id: data.queries.auth, path: data/queries/auth.yaml, summary: "认证查询集（密码/手机/邮箱）", consumers: [ api ], enforcement: tested, stability: draft }

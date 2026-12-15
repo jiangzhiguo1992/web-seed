@@ -130,9 +130,11 @@ modules:
     queries:
       - data.queries.audit
     entities:
-      - data.entities.audit_log
+      - data.entities.audit_backend_log
+      - data.entities.audit_frontend_log
     tables:
-      - data.tables.audit_log
+      - data.tables.audit_backend_log
+      - data.tables.audit_frontend_log
     enums: [ ]
 
   notice:

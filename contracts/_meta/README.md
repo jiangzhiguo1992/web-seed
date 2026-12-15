@@ -44,7 +44,7 @@
 | `platform.protocol.http.middleware.yaml` | 中间件链与每个中间件的执行语义（认证、限流、预算、HTTPS/CORS/安全头/CSRF/XSS，软约束） |
 | `platform.errors.yaml` | 错误码文件（单 `errors` 列表 + `kind: frontend\|wire\|backend`；全局约定 + 分域错误；code 映射在 `platform.protocol.http.response`） |
 | `platform.rbac.yaml` | 权限点与角色映射；最大继承深度取 `platform.configs.backend.security.roles.max_inheritance_depth` |
-| `platform.access.yaml` | 入口访问策略：`audits.backend` 绑定 protocol（非 GET HTTP operation）+审计 sink 事件 + fields 来源；`audits.frontend`（topic 计数 → report protocol）；`fields` 支持 `ctx`/`protocol.module|sub_module`/`request`/`input`/`literal`；`limits` 用 `id`/`kind`/`count`/`window_seconds`/`protocols`（具体 HTTP operation ID 数组）声明入口限流；`storage.records` 约束审计字段（含 module/sub_module）、`storage.tables` 与 `audits.id` 双向引用；`access-coverage` 覆盖全部非 GET HTTP operation；`access-audit-policy` 要求 audits 中间件与日志/质量登记；保留天数在 `platform.configs` |
+| `platform.access.yaml` | 入口访问策略：`audits.backend` 绑定 protocol（非 GET HTTP operation）+ 审计 sink 事件 + `audit_backend_log`；`audits.frontend` 通过 topic 与具体到 step 的页面 action（`feature.pages.<page>.actions.<action>.steps.<step>`）绑定 + `audit_frontend_log`；`limits` 用 `id`/`kind`/`count`/`window_seconds`/`protocols`（具体 HTTP operation ID 数组，`kind` 取 global/ip/account/device）声明入口限流；`storage.records` 约束审计字段（含 module/sub_module）、`storage.tables` 与 `audits.id` 双向引用；`access-coverage` 覆盖除 audit report service 外的全部非 GET HTTP operation；`access-audit-policy` 要求 audits 中间件与日志/质量登记；保留天数在 `platform.configs` |
 | `platform.env.yaml` | 环境清单、差异项与安全开关 |
 | `platform.quality.yaml` | 测试门槛、必测项、CI jobs 与 gates |
 | `platform.logs.yaml` | 日志字段与 PII 规则 |

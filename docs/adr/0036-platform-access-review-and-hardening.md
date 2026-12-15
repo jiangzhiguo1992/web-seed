@@ -1,7 +1,7 @@
 # 0036 platform.access 第三轮：深度复核、审计失败隔离与前端上报收紧
 
 - 状态：Accepted（2026-12-15 已实施）
-- 后续：[0037](0037-platform-access-error-exit-and-limit-window.md) 已处理本文遗留的错误出口审计（`on_error`）、`prepare_audit` 显式输入、operation 级 `limits.protocols` 与 `window_seconds`；[0038](0038-platform-access-api-level-audit.md) 随后将审计整体迁至 API/middleware 级并删除 service 审计步骤，冲突以 0038 为准。
+- 后续：[0037](0037-platform-access-error-exit-and-limit-window.md) 已处理本文遗留的错误出口审计（`on_error`）、`prepare_audit` 显式输入、operation 级 `limits.protocols` 与 `window_seconds`；[0038](0038-platform-access-api-level-audit.md) 随后将审计整体迁至 API/middleware 级并删除 service 审计步骤，冲突以 0038 为准；[0039](0039-platform-access-audit-split.md) 又删除 `audits[].fields` 与 `frontend.interval_seconds`/`batch_size`，将 `frontend.protocol` 改为 `actions`，并拆分前后端审计落表。
 - 日期：2026-12-15
 - 关联：[0035](0035-platform-access-audit-loop.md)、`contracts/platform/access.yaml`、`contracts/_meta/platform.access.yaml`、`scripts/cmd/internal/check/access.go`、`contracts/platform/logs.yaml`、`contracts/_meta/platform.logs.yaml`、`contracts/platform/quality.yaml`、`scripts/cmd/internal/check/observability.go`、`contracts/capabilities/services/audit.yaml`、`contracts/capabilities/protocols/http/audit.yaml`、`contracts/data/tables/audit_log.yaml`、`contracts/data/queries/audit.yaml`、`contracts/scenarios/protocols/http/audit.yaml`
 

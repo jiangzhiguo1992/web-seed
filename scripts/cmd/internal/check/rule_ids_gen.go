@@ -4,7 +4,6 @@ package check
 
 var knownRuleIDs = map[string]bool{
 	"access-audit":                true,
-	"access-audit-fields":         true,
 	"access-audit-policy":         true,
 	"access-audit-storage":        true,
 	"access-coverage":             true,

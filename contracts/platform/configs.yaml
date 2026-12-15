@@ -34,6 +34,7 @@ backend:
     - { name: object_storage_bucket, description: "对象存储 bucket；附件对象存储启用后读取", env: OBJECT_STORAGE_BUCKET, kind: string, persist: public, used_by: [ cap.services.attachment ] }
     - { name: object_storage_access_key, description: "对象存储 access key；附件对象存储启用后读取", env: OBJECT_STORAGE_ACCESS_KEY, kind: string, persist: encrypted, used_by: [ cap.services.attachment ] }
     - { name: object_storage_secret_key, description: "对象存储 secret key；附件对象存储启用后读取", env: OBJECT_STORAGE_SECRET_KEY, kind: string, persist: encrypted, used_by: [ cap.services.attachment ] }
+
   protocols.http.server:
     - { name: read_header_timeout, description: "读取请求头超时", kind: duration, default: "5s", persist: public, used_by: [ platform.protocol.http.middleware ] }
     - { name: read_timeout, description: "读取请求超时", kind: duration, default: "15s", persist: public, used_by: [ platform.protocol.http.middleware ] }
@@ -42,45 +43,56 @@ backend:
     - { name: handler_timeout, description: "单请求处理预算；外部调用不得超过该预算", kind: duration, default: "10s", persist: public, used_by: [ platform.protocol.http.middleware ] }
     - { name: external_call_timeout, description: "外部调用超时；不得超过 handler_timeout", kind: duration, default: "3s", persist: public, used_by: [ platform.protocol.http.middleware ] }
     - { name: shutdown_timeout, description: "优雅关闭等待在途请求完成的最长时间", kind: duration, default: "10s", persist: public, used_by: [ platform.protocol.http.middleware ] }
+
   protocols.http.limits:
     - { name: body_bytes, description: "请求体上限；超限返回 platform.errors.base.COMMON_PAYLOAD_TOO_LARGE", kind: bytes, default: 1048576, persist: public, used_by: [ platform.protocol.http.middleware ] }
     - { name: upload_bytes, description: "上传请求体上限", kind: bytes, default: 10485760, persist: public, used_by: [ platform.protocol.http.middleware ] }
     - { name: header_bytes, description: "请求头上限；超限由服务器直接拒绝", kind: bytes, default: 16384, persist: public, used_by: [ platform.protocol.http.middleware ] }
+
   protocols.http.cors:
     - { name: max_age_seconds, description: "预检缓存秒数", kind: integer, default: 600, min: 0, persist: public, used_by: [ platform.protocol.http.middleware ] }
     - { name: allow_credentials, description: "是否允许携带凭据；认证只用 Bearer，固定 false", kind: boolean, default: false, persist: public, used_by: [ platform.protocol.http.middleware ] }
     - { name: allowed_methods, description: "允许的跨域方法", kind: list, default: [ GET, POST, PUT, PATCH, DELETE, OPTIONS ], persist: public, used_by: [ platform.protocol.http.middleware ] }
+
   protocols.http.tls:
     - { name: min_version, description: "边缘终止最低 TLS 版本", kind: string, default: "1.2", values: [ "1.2", "1.3" ], persist: public, used_by: [ platform.protocol.http.middleware ] }
+
   protocols.http.security_headers:
     - { name: hsts_max_age_seconds, description: "Strict-Transport-Security max-age；staging/prod 生效", kind: integer, default: 31536000, min: 0, persist: public, used_by: [ platform.protocol.http.middleware ] }
     - { name: hsts_include_subdomains, description: "Strict-Transport-Security includeSubDomains；staging/prod 生效", kind: boolean, default: true, persist: public, used_by: [ platform.protocol.http.middleware ] }
+
   protocols.http.deprecation:
     - { name: min_window_days, description: "端点弃用窗口下限；窗口内不得移除", kind: integer, default: 90, min: 1, persist: public, used_by: [ platform.protocol.http.middleware ] }
+
   observability.tracing:
     - { name: default_sampling_ratio, description: "默认采样比", kind: number, default: 0.1, min: 0, max: 1, persist: public, used_by: [ platform.protocol.http.middleware ] }
     - { name: error_sampling_ratio, description: "错误请求采样比", kind: number, default: 1.0, min: 0, max: 1, persist: public, used_by: [ platform.protocol.http.middleware ] }
     - { name: parent_based, description: "是否沿用上游采样决策", kind: boolean, default: true, persist: public, used_by: [ platform.protocol.http.middleware ] }
+
   security.auth:
     - { name: issuer, description: "JWT issuer", kind: string, default: web-seed, persist: public, used_by: [ cap.services.token ] }
     - { name: access_ttl, description: "access JWT 有效期；必须小于 refresh_ttl", kind: duration, default: "15m", persist: public, used_by: [ cap.services.token, cap.services.auth ] }
     - { name: refresh_ttl, description: "refresh JWT 有效期；必须大于 access_ttl", kind: duration, default: "30d", persist: public, used_by: [ cap.services.token, cap.services.auth ] }
     - { name: refresh_rotation, description: "refresh 时是否轮换 refresh JWT", kind: boolean, default: true, persist: public, used_by: [ cap.services.token ] }
     - { name: reuse_detection, description: "检测已轮换 refresh JWT 的重放并吊销令牌族", kind: boolean, default: true, persist: public, used_by: [ cap.services.token, feature.flows.auth ] }
+
   security.password:
     - { name: min_length, description: "密码最小长度", kind: integer, default: 12, min: 1, persist: public, used_by: [ cap.services.auth, feature.flows.auth ] }
     - { name: max_attempts, description: "密码认证最大失败次数", kind: integer, default: 5, min: 1, persist: public, used_by: [ cap.services.auth ] }
     - { name: lockout, description: "失败次数超限后的锁定时长", kind: duration, default: "15m", persist: public, used_by: [ cap.services.auth ] }
     - { name: require_mixed_case, description: "密码是否必须包含大小写混合", kind: boolean, default: false, persist: public, used_by: [ cap.services.auth, feature.flows.auth ] }
     - { name: breach_check, description: "密码是否执行泄露口令检查", kind: boolean, default: true, persist: public, used_by: [ cap.services.auth ] }
+
   security.verification:
     - { name: code_length, description: "验证码长度", kind: integer, default: 6, min: 1, persist: public, used_by: [ cap.services.verification ] }
     - { name: ttl, description: "验证码有效期", kind: duration, default: "10m", persist: public, used_by: [ cap.services.verification ] }
     - { name: max_attempts, description: "验证码最大尝试次数", kind: integer, default: 5, min: 1, persist: public, used_by: [ cap.services.verification ] }
+
   security.mfa:
     - { name: recovery_codes, description: "MFA 恢复码数量", kind: integer, default: 10, min: 1, persist: public, used_by: [ cap.services.auth ] }
     - { name: enrollment_required, description: "是否要求账号完成 MFA 注册", kind: boolean, default: true, persist: public, used_by: [ cap.services.auth ] }
     - { name: verify_first, description: "MFA 注册是否必须先完成一次验证", kind: boolean, default: true, persist: public, used_by: [ cap.services.auth ] }
+
   security.session:
     - { name: max_concurrent, description: "同一账号最大并发会话", kind: integer, default: 5, min: 1, persist: public, used_by: [ platform.protocol.http.middleware ] }
     - { name: idle_timeout, description: "会话空闲超时；必须小于 absolute_timeout", kind: duration, default: "30m", persist: public, used_by: [ platform.protocol.http.middleware ] }
@@ -88,15 +100,19 @@ backend:
     - { name: device_binding, description: "会话是否绑定设备标识", kind: boolean, default: true, persist: public, used_by: [ platform.protocol.http.middleware ] }
     - { name: revoke_on_password_change, description: "修改密码后是否吊销已有会话", kind: boolean, default: true, persist: public, used_by: [ platform.protocol.http.middleware ] }
     - { name: revoke_on_role_change, description: "角色变更后是否吊销已有会话", kind: boolean, default: true, persist: public, used_by: [ platform.protocol.http.middleware ] }
+
   security.roles:
     - { name: max_inheritance_depth, description: "角色最大继承深度；role-inheritance 校验读取", kind: integer, default: 2, min: 0, persist: public, used_by: [ platform.rbac ] }
+
   security.audit:
     - { name: retention_days, description: "审计记录保留天数", kind: integer, default: 365, min: 1, persist: public, used_by: [ platform.access ] }
+
   operations.backup.postgres:
     - { name: schedule, description: "PostgreSQL 备份 cron 表达式", kind: string, default: "0 2 * * *", persist: public, used_by: [ ] }
     - { name: retention_days, description: "PostgreSQL 备份保留天数", kind: integer, default: 30, min: 1, persist: public, used_by: [ ] }
     - { name: rpo_minutes, description: "恢复点目标（分钟）；必须小于 rto_minutes", kind: integer, default: 60, min: 1, persist: public, used_by: [ ] }
     - { name: rto_minutes, description: "恢复时间目标（分钟）；必须大于 rpo_minutes", kind: integer, default: 240, min: 1, persist: public, used_by: [ ] }
+
   operations.quality:
     - { name: coverage_api_line, description: "API 行覆盖率门槛百分比；make coverage-api 读取", kind: integer, default: 70, min: 0, max: 100, persist: public, used_by: [ platform.quality ] }
     - { name: coverage_web_line, description: "Web 行覆盖率门槛百分比", kind: integer, default: 60, min: 0, max: 100, persist: public, used_by: [ platform.quality ] }

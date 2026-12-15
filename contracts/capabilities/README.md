@@ -99,7 +99,7 @@ queues / crons ──service──> services
 
 | 能力层需要 | 来自 | 绑定方式 |
 |---|---|---|
-| 入口限流 / 审计（权限在 `cap.http_route`） | `platform/access.yaml` | `audits.backend` 以 `protocol` 绑定具体 HTTP operation、由 `audits` HTTP 中间件统一成功/失败审计并投递 `audit_event`；`audits.frontend` 以 topic 计数并经 protocol 上报；`limits[]` 用具体 HTTP operation ID 的 `protocols` 数组共享限流规则/计数/`window_seconds`；service 不承担审计/限流 |
+| 入口限流 / 审计（权限在 `cap.http_route`） | `platform/access.yaml` | `audits.backend` 以 `protocol` 绑定具体 HTTP operation、由 `audits` HTTP 中间件统一成功/失败审计并投递 `audit_event`，落 `audit_backend_log`；`audits.frontend` 以 topic 与具体到 step 的页面 action 绑定并落 `audit_frontend_log`；`limits[]` 用具体 HTTP operation ID 的 `protocols` 数组共享限流规则/计数/`window_seconds`；service 不承担审计/限流 |
 | HTTP 信封、状态码、平台 header 与组件 | `platform/protocol/http/*.yaml` | 生成器注入；protocol 文件不写私有约定 |
 | 错误码 | `platform/errors/*.yaml` | service step `errors`；protocol 只投影，不维护文案 |
 | 实体字段校验 | `data/entities/*.yaml` | step `validations[]`；`used_by` 由 `gen-graph` 反推 |

@@ -211,8 +211,8 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		{
 			name:     "access audit storage used_by must not omit audited table user",
 			file:     "contracts/platform/access.yaml",
-			old:      "        - auth_bind_email\n        - account_delete_broadcast",
-			new:      "        - auth_bind_email",
+			old:      "      used_by:\n        - account_delete_broadcast",
+			new:      "      used_by: [ ]",
 			wantRule: "access-audit-storage",
 			wantText: "used_by is missing audit \"account_delete_broadcast\"",
 		},

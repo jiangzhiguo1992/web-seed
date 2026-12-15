@@ -20,7 +20,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.audit_log: [ ]
+        data.storage.tables.postgres.audit_frontend_log: [ ]
       request:
         ip: "127.0.0.1"
         device_id: "device-1001"
@@ -28,7 +28,7 @@ scenarios:
       - id: step
         dimension: positive
         operation: cap.protocols.http.audit.paths.admin.v1.audit/report.post
-        tables: [ scenario.tables.audit.scenarios.insert_audit_log ]
+        tables: [ scenario.tables.audit.scenarios.insert_audit_frontend_log ]
         when:
           body:
             event_id: "evt-1001"
@@ -50,7 +50,7 @@ scenarios:
             status: 204
           db:
             added:
-              data.storage.tables.postgres.audit_log:
+              data.storage.tables.postgres.audit_frontend_log:
                 - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, event_id: "evt-1001", actor_id: "1001", action: "account.create", module: "account", sub_module: "account", target_type: "account", target_id: "1001", result: "success", request_id: "req-1001", occurred_at: 0, before: null, after: null, ip: "127.0.0.1", device_id: "device-1001", count: 1 }
             changed: { }
             removed: { }
