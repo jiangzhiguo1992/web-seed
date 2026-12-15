@@ -224,7 +224,7 @@ func TestHTTPMiddlewareDescriptionsComplete(t *testing.T) {
 		"timeout":            {"platform.configs.backend.protocols.http.server", "handler_timeout"},
 		"authentication":     {"account_id", "access_token", "securityScheme", "CSRF"},
 		"authorization":      {"cap.http_route", "默认拒绝"},
-		"rate_limit":         {"滑动窗口", "ip", "account", "失败关闭", "COMMON_RATE_LIMITED"},
+		"rate_limit":         {"滑动窗口", "platform.access.limits", "kind", "count", "ip", "account", "失败关闭", "COMMON_RATE_LIMITED"},
 		"request_validation": {"strict-server", "400/422"},
 	}
 	for name, tokens := range want {

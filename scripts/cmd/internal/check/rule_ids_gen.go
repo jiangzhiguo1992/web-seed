@@ -3,9 +3,10 @@
 package check
 
 var knownRuleIDs = map[string]bool{
+	"access-audit":                true,
+	"access-audit-storage":        true,
+	"access-limit":                true,
 	"access-rate-limit-policy":    true,
-	"access-rate-limit-profile":   true,
-	"access-target":               true,
 	"architecture-module-deps":    true,
 	"architecture-refs":           true,
 	"async-service":               true,

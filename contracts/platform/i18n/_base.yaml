@@ -99,13 +99,6 @@ formats:
       en: { style: percent, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
 
 strings:
-  - id: audit_failed
-    texts:
-      - { locale: zh-CN, text: "审计写入失败" }
-      - { locale: en, text: "Failed to write audit log" }
-    used_by:
-      - { id: platform.errors.base, count: 1 }
-
   - id: bad_request
     texts:
       - { locale: zh-CN, text: "请求参数不合法" }

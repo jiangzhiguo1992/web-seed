@@ -99,7 +99,7 @@ queues / crons ──service──> services
 
 | 能力层需要 | 来自 | 绑定方式 |
 |---|---|---|
-| 入口限流 / 审计（权限在 `cap.http_route`） | `platform/access.yaml` | `bindings[].target: cap.services.*`；service 不重复声明 |
+| 入口限流 / 审计（权限在 `cap.http_route`） | `platform/access.yaml` | `audits[]` 绑定 `event`（queue/topic/cron）→ 触发 `step` → `table`；`limits[]` 用 `protocol` 引用具体协议契约 ID；service 不重复声明 |
 | HTTP 信封、状态码、平台 header 与组件 | `platform/protocol/http/*.yaml` | 生成器注入；protocol 文件不写私有约定 |
 | 错误码 | `platform/errors/*.yaml` | service step `errors`；protocol 只投影，不维护文案 |
 | 实体字段校验 | `data/entities/*.yaml` | step `validations[]`；`used_by` 由 `gen-graph` 反推 |

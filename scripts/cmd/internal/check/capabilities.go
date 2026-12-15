@@ -452,7 +452,7 @@ func (c *Checker) checkCapabilities() {
 		}
 		c.serviceCalls[caller] = set
 	}
-	c.checkAccess(serviceItemIDs)
+	c.checkAccess()
 
 	// query 返回类型：供 step 输出路径解析；err 不参与结果形状。
 	c.queryReturnTypes = map[string]map[string]returnType{}
@@ -661,6 +661,5 @@ func (c *Checker) checkCapabilities() {
 		jobServices[svc] = true
 	}
 	c.checkHTTPBindings(httpSchema, serviceMetaByID, typeNames, jobServices)
-	c.checkAccessTargets()
 	c.checkServiceUsedBy()
 }

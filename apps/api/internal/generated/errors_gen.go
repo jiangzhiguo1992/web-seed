@@ -28,7 +28,6 @@ const (
 	CommonConflict                   = "platform.errors.base.COMMON_CONFLICT"
 	CommonRateLimited                = "platform.errors.base.COMMON_RATE_LIMITED"
 	CommonInternal                   = "platform.errors.base.COMMON_INTERNAL"
-	CommonAuditFailed                = "platform.errors.base.COMMON_AUDIT_FAILED"
 	CommonLoopExhausted              = "platform.errors.base.COMMON_LOOP_EXHAUSTED"
 	CommonUnavailable                = "platform.errors.base.COMMON_UNAVAILABLE"
 	CommonPayloadTooLarge            = "platform.errors.base.COMMON_PAYLOAD_TOO_LARGE"
@@ -84,7 +83,6 @@ var ErrorCatalog = map[string]ErrorCode{
 	CommonConflict:                   {Class: ClassWire, BizCode: 10005, Status: 409, I18n: "platform.i18n.base.conflict", Message: "状态冲突"},
 	CommonRateLimited:                {Class: ClassWire, BizCode: 10006, Status: 429, I18n: "platform.i18n.base.rate_limited", Message: "请求过于频繁"},
 	CommonInternal:                   {Class: ClassWire, BizCode: 10007, Status: 500, I18n: "platform.i18n.base.internal", Message: "服务端错误"},
-	CommonAuditFailed:                {Class: ClassWire, BizCode: 10008, Status: 500, I18n: "platform.i18n.base.audit_failed", Message: "审计写入失败"},
 	CommonLoopExhausted:              {Class: ClassWire, BizCode: 10009, Status: 503, I18n: "platform.i18n.base.loop_exhausted", Message: "循环次数超过上限，请稍后重试"},
 	CommonUnavailable:                {Class: ClassWire, BizCode: 10010, Status: 503, I18n: "platform.i18n.base.unavailable", Message: "服务暂不可用"},
 	CommonPayloadTooLarge:            {Class: ClassWire, BizCode: 10011, Status: 413, I18n: "platform.i18n.base.payload_too_large", Message: "请求体超过 {max_kb} KB 上限"},

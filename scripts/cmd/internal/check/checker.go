@@ -172,7 +172,6 @@ type Checker struct {
 	lifecycleSubjectEntities  map[string]map[string]bool
 	queryReturnTypes          map[string]map[string]returnType
 	queuePayloads             map[string]map[string]payloadField
-	accessBindings            map[string]accessPolicy
 	configParams              map[string]configParam
 	configParamsLoaded        bool
 	inlineSeq                 int

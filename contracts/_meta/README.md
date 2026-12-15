@@ -44,7 +44,7 @@
 | `platform.protocol.http.middleware.yaml` | 中间件链与每个中间件的执行语义（认证、限流、预算、HTTPS/CORS/安全头/CSRF/XSS，软约束） |
 | `platform.errors.yaml` | 错误码文件（单 `errors` 列表 + `kind: frontend\|wire\|backend`；全局约定 + 分域错误；code 映射在 `platform.protocol.http.response`） |
 | `platform.rbac.yaml` | 权限点与角色映射；最大继承深度取 `platform.configs.backend.security.roles.max_inheritance_depth` |
-| `platform.access.yaml` | 入口访问策略：HTTP service 覆盖、限流档引用与审计事件/记录/存储/失败语义；保留天数在 `platform.configs` |
+| `platform.access.yaml` | 入口访问策略：`audits` 把 queue/topic/cron 事件绑定到触发步骤与落表，`limits` 声明协议入口限流（`protocol`/`kind`/`count`），`storage.records` 约束审计字段、`storage.tables` 与 `audits.id` 双向引用；审计失败只记日志；保留天数在 `platform.configs` |
 | `platform.env.yaml` | 环境清单、差异项与安全开关 |
 | `platform.quality.yaml` | 测试门槛、必测项、CI jobs 与 gates |
 | `platform.logs.yaml` | 日志字段与 PII 规则 |

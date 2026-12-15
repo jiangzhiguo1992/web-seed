@@ -25,18 +25,15 @@ type route struct {
 	Auth        string
 	Permissions string
 	Audit       string
-	RateLimit   string
+	Limits      string
 	Success     string
 	Errors      string
 	Deprecated  string
 }
 
-type binding struct {
-	Audit     bool
-	RateLimit *struct {
-		Requests      int `yaml:"requests"`
-		WindowSeconds int `yaml:"window_seconds"`
-	}
+type accessSummary struct {
+	auditByService   map[string][]string
+	limitsByProtocol map[string][]string
 }
 
 func main() {
@@ -70,7 +67,7 @@ func main() {
 }
 
 func generate(root string) ([]byte, error) {
-	bindings, err := loadBindings(root)
+	access, err := loadAccessSummary(root)
 	if err != nil {
 		return nil, err
 	}
@@ -84,6 +81,7 @@ func generate(root string) ([]byte, error) {
 	}
 	type opDoc struct {
 		Service    string
+		Protocol   string
 		Owner      string
 		Op         map[string]any
 		Deprecated bool
@@ -116,7 +114,7 @@ func generate(root string) ([]byte, error) {
 					for method, rawOp := range methods {
 						op, _ := asMap(rawOp)
 						service, _ := op["service"].(string)
-						ops[client+"\x00"+version+"\x00"+business+"\x00"+method] = opDoc{Service: service, Owner: client + "/" + short(ownerModule), Op: op, Deprecated: stability == "deprecated"}
+						ops[client+"\x00"+version+"\x00"+business+"\x00"+method] = opDoc{Service: service, Protocol: stringValue(doc["id"]), Owner: client + "/" + short(ownerModule), Op: op, Deprecated: stability == "deprecated"}
 					}
 				}
 			}
@@ -137,16 +135,11 @@ func generate(root string) ([]byte, error) {
 			Owner:       op.Owner,
 			Auth:        policy.Auth,
 			Permissions: strings.Join(policy.Permissions, ", "),
-			Audit:       "no",
+			Audit:       joinOrDash(access.auditByService[op.Service]),
+			Limits:      joinOrDash(access.limitsByProtocol[op.Protocol]),
 			Success:     statuses(op.Op, true),
 			Errors:      errorsOf(op.Op, httpPolicy),
 			Deprecated:  boolText(op.Deprecated),
-		}
-		if b, ok := bindings[op.Service]; ok {
-			r.Audit = boolText(b.Audit)
-			if b.RateLimit != nil {
-				r.RateLimit = fmt.Sprintf("%d/%ds", b.RateLimit.Requests, b.RateLimit.WindowSeconds)
-			}
 		}
 		routes = append(routes, r)
 	}
@@ -159,12 +152,13 @@ func generate(root string) ([]byte, error) {
 	var b strings.Builder
 	b.WriteString("# HTTP 路由总览\n\n")
 	b.WriteString("> 本文件由 `make gen-http-routes` 生成，禁止手改。来源：`contracts/capabilities/http_route.yaml` + `contracts/capabilities/protocols/http/*.yaml` + `contracts/platform/access.yaml`。\n> `errors` 列只列 operation 的 code 对应的业务错误；平台基线错误不逐行展开。\n\n")
-	b.WriteString("| method | path | version | service | owner | auth | permissions | audit | rate_limit | success | errors | deprecated |\n")
+	b.WriteString("> `audit` 列只列该 operation 的 service 直接 step 命中的 `platform.access.audits[].id`（不展开跨 service 调用与页面 broadcasts）；`limits` 列列出该协议契约在 `platform.access.limits` 中声明的入口级别与计数。\n\n")
+	b.WriteString("| method | path | version | service | owner | auth | permissions | audit | limits | success | errors | deprecated |\n")
 	b.WriteString("|---|---|---|---|---|---|---|---|---|---|---|---|\n")
 	for _, r := range routes {
 		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n",
 			esc(r.Method), esc(r.Path), esc(r.Version), esc(r.Service), esc(r.Owner), esc(r.Auth),
-			esc(r.Permissions), esc(r.Audit), esc(r.RateLimit), esc(r.Success), esc(r.Errors), esc(r.Deprecated))
+			esc(r.Permissions), esc(r.Audit), esc(r.Limits), esc(r.Success), esc(r.Errors), esc(r.Deprecated))
 	}
 	return []byte(b.String()), nil
 }
@@ -217,69 +211,78 @@ func splitRouteKey(key string) (client, version, business, method string) {
 	return parts[0], parts[1], parts[2], parts[3]
 }
 
-func loadBindings(root string) (map[string]binding, error) {
+// loadAccessSummary 读取 platform.access：按 service 汇总直接命中的审计 ID，按协议契约汇总入口限流。
+func loadAccessSummary(root string) (accessSummary, error) {
+	out := accessSummary{
+		auditByService:   map[string][]string{},
+		limitsByProtocol: map[string][]string{},
+	}
 	doc, err := loadYAML(filepath.Join(root, "contracts/platform/access.yaml"))
 	if err != nil {
-		return nil, err
+		return out, err
 	}
-	profiles, err := loadRateLimitProfiles(filepath.Join(root, "contracts/platform/configs.yaml"))
-	if err != nil {
-		return nil, err
-	}
-	out := map[string]binding{}
-	for _, raw := range asList(doc["bindings"]) {
+	for _, raw := range asList(doc["audits"]) {
 		item, _ := asMap(raw)
-		target, _ := item["target"].(string)
-		if target == "" {
+		auditID := stringValue(item["id"])
+		service := serviceOfStep(stringValue(item["step"]))
+		if auditID == "" || service == "" {
 			continue
 		}
-		b := binding{}
-		if event, ok := item["event"].(string); ok && event != "" {
-			b.Audit = true
+		out.auditByService[service] = append(out.auditByService[service], auditID)
+	}
+	for service, ids := range out.auditByService {
+		sort.Strings(ids)
+		out.auditByService[service] = uniqueStrings(ids)
+	}
+	for _, raw := range asList(doc["limits"]) {
+		item, _ := asMap(raw)
+		protocol := stringValue(item["protocol"])
+		kind := stringValue(item["kind"])
+		count, ok := toInt(item["count"])
+		if protocol == "" || kind == "" || !ok {
+			continue
 		}
-		if ref, ok := item["rate_limit"].(string); ok {
-			if profile, ok := strings.CutPrefix(ref, "platform.configs.backend.security.rate_limit."); ok {
-				if pair, ok := profiles[profile]; ok {
-					b.RateLimit = &struct {
-						Requests      int `yaml:"requests"`
-						WindowSeconds int `yaml:"window_seconds"`
-					}{Requests: pair[0], WindowSeconds: pair[1]}
-				}
-			}
-		}
-		out[target] = b
+		out.limitsByProtocol[protocol] = append(out.limitsByProtocol[protocol], fmt.Sprintf("%s=%d", kind, count))
+	}
+	for protocol, limits := range out.limitsByProtocol {
+		sort.Strings(limits)
+		out.limitsByProtocol[protocol] = limits
 	}
 	return out, nil
 }
 
-// loadRateLimitProfiles 从 platform.configs 读取 backend.security.rate_limit.<profile> 档。
-func loadRateLimitProfiles(path string) (map[string][2]int, error) {
-	doc, err := loadYAML(path)
-	if err != nil {
-		return nil, err
+// serviceOfStep 把 cap.services.<file>.services.<service>.steps.<step> 截回 service ID；非 service step 返回空。
+func serviceOfStep(step string) string {
+	if !strings.HasPrefix(step, "cap.services.") {
+		return ""
 	}
-	groups, _ := asMap(doc["backend"])
-	out := map[string][2]int{}
-	for group, raw := range groups {
-		profile, ok := strings.CutPrefix(fmt.Sprint(group), "security.rate_limit.")
-		if !ok {
-			continue
-		}
-		var pair [2]int
-		for _, rawParam := range asList(raw) {
-			param, _ := asMap(rawParam)
-			name, _ := param["name"].(string)
-			value, _ := toInt(param["default"])
-			switch name {
-			case "requests":
-				pair[0] = value
-			case "window_seconds":
-				pair[1] = value
-			}
-		}
-		out[profile] = pair
+	idx := strings.LastIndex(step, ".steps.")
+	if idx < 0 {
+		return ""
 	}
-	return out, nil
+	return step[:idx]
+}
+
+func uniqueStrings(items []string) []string {
+	out := make([]string, 0, len(items))
+	for i, item := range items {
+		if i == 0 || item != items[i-1] {
+			out = append(out, item)
+		}
+	}
+	return out
+}
+
+func joinOrDash(items []string) string {
+	if len(items) == 0 {
+		return "-"
+	}
+	return strings.Join(items, ", ")
+}
+
+func stringValue(v any) string {
+	s, _ := v.(string)
+	return s
 }
 
 func statuses(op map[string]any, success bool) string {

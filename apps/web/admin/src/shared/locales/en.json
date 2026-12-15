@@ -25,7 +25,6 @@
   "platform.i18n.common.attachment.not_found": "Attachment not found",
   "platform.i18n.common.attachment.object_key_taken": "Object key already in use",
   "platform.i18n.common.attachment.owner_invalid": "Attachment owner not found or unavailable",
-  "platform.i18n.base.audit_failed": "Failed to write audit log",
   "platform.i18n.base.bad_request": "Invalid request parameters",
   "platform.i18n.base.conflict": "Conflict",
   "platform.i18n.common.dictionary.code_taken": "Dictionary code already in use",

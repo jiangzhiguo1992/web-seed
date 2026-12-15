@@ -74,18 +74,6 @@
 | `platform.configs.backend.security.password.max_attempts` | integer | public | `cap.services.auth` |
 | `platform.configs.backend.security.password.min_length` | integer | public | `cap.services.auth`, `feature.flows.auth` |
 | `platform.configs.backend.security.password.require_mixed_case` | boolean | public | `cap.services.auth`, `feature.flows.auth` |
-| `platform.configs.backend.security.rate_limit.list.requests` | integer | public | `platform.access` |
-| `platform.configs.backend.security.rate_limit.list.window_seconds` | integer | public | `platform.access` |
-| `platform.configs.backend.security.rate_limit.login.requests` | integer | public | `platform.access` |
-| `platform.configs.backend.security.rate_limit.login.window_seconds` | integer | public | `platform.access` |
-| `platform.configs.backend.security.rate_limit.token_refresh.requests` | integer | public | `platform.access` |
-| `platform.configs.backend.security.rate_limit.token_refresh.window_seconds` | integer | public | `platform.access` |
-| `platform.configs.backend.security.rate_limit.token_verify.requests` | integer | public | `platform.access` |
-| `platform.configs.backend.security.rate_limit.token_verify.window_seconds` | integer | public | `platform.access` |
-| `platform.configs.backend.security.rate_limit.verification_send.requests` | integer | public | `platform.access` |
-| `platform.configs.backend.security.rate_limit.verification_send.window_seconds` | integer | public | `platform.access` |
-| `platform.configs.backend.security.rate_limit.verification_verify.requests` | integer | public | `platform.access` |
-| `platform.configs.backend.security.rate_limit.verification_verify.window_seconds` | integer | public | `platform.access` |
 | `platform.configs.backend.security.roles.max_inheritance_depth` | integer | public | `platform.rbac` |
 | `platform.configs.backend.security.session.absolute_timeout` | duration | public | `platform.protocol.http.middleware` |
 | `platform.configs.backend.security.session.device_binding` | boolean | public | `platform.protocol.http.middleware` |
@@ -111,7 +99,7 @@
 | `data.storage` | `platform.configs.backend.runtime.database_conn_max_idle_time`, `platform.configs.backend.runtime.database_conn_max_lifetime`, `platform.configs.backend.runtime.database_max_conns`, `platform.configs.backend.runtime.database_max_idle_conns`, `platform.configs.backend.runtime.database_url`, `platform.configs.backend.runtime.redis_url` |
 | `feature.flows.auth` | `platform.configs.backend.security.auth.reuse_detection`, `platform.configs.backend.security.password.min_length`, `platform.configs.backend.security.password.require_mixed_case`, `platform.configs.frontend.security.token.access_storage`, `platform.configs.frontend.security.token.refresh_storage` |
 | `feature.pages.login` | `platform.configs.frontend.security.token.access_storage`, `platform.configs.frontend.security.token.refresh_storage` |
-| `platform.access` | `platform.configs.backend.security.audit.retention_days`, `platform.configs.backend.security.rate_limit.list.requests`, `platform.configs.backend.security.rate_limit.list.window_seconds`, `platform.configs.backend.security.rate_limit.login.requests`, `platform.configs.backend.security.rate_limit.login.window_seconds`, `platform.configs.backend.security.rate_limit.token_refresh.requests`, `platform.configs.backend.security.rate_limit.token_refresh.window_seconds`, `platform.configs.backend.security.rate_limit.token_verify.requests`, `platform.configs.backend.security.rate_limit.token_verify.window_seconds`, `platform.configs.backend.security.rate_limit.verification_send.requests`, `platform.configs.backend.security.rate_limit.verification_send.window_seconds`, `platform.configs.backend.security.rate_limit.verification_verify.requests`, `platform.configs.backend.security.rate_limit.verification_verify.window_seconds` |
+| `platform.access` | `platform.configs.backend.security.audit.retention_days` |
 | `platform.env` | `platform.configs.backend.runtime.app_env` |
 | `platform.logs` | `platform.configs.backend.runtime.log_level` |
 | `platform.monitoring` | `platform.configs.backend.operations.slo.error_budget.fast_burn`, `platform.configs.backend.operations.slo.error_budget.slow_burn`, `platform.configs.backend.operations.slo.http_availability.objective`, `platform.configs.backend.operations.slo.http_availability.window`, `platform.configs.backend.operations.slo.http_latency.objective`, `platform.configs.backend.operations.slo.http_latency.threshold`, `platform.configs.backend.operations.slo.http_latency.window`, `platform.configs.backend.runtime.otel_exporter`, `platform.configs.backend.runtime.otel_exporter_otlp_endpoint` |

@@ -56,7 +56,6 @@ export const errorCodes: Record<number, string> = {
   10005: "platform.errors.base.COMMON_CONFLICT",
   10006: "platform.errors.base.COMMON_RATE_LIMITED",
   10007: "platform.errors.base.COMMON_INTERNAL",
-  10008: "platform.errors.base.COMMON_AUDIT_FAILED",
   10009: "platform.errors.base.COMMON_LOOP_EXHAUSTED",
   10010: "platform.errors.base.COMMON_UNAVAILABLE",
   10011: "platform.errors.base.COMMON_PAYLOAD_TOO_LARGE",

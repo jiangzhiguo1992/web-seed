@@ -15,7 +15,6 @@
 | `platform.errors.base.COMMON_CONFLICT` | 10005 | 409 | `platform.i18n.base.conflict` | 状态冲突 |
 | `platform.errors.base.COMMON_RATE_LIMITED` | 10006 | 429 | `platform.i18n.base.rate_limited` | 请求过于频繁 |
 | `platform.errors.base.COMMON_INTERNAL` | 10007 | 500 | `platform.i18n.base.internal` | 服务端错误 |
-| `platform.errors.base.COMMON_AUDIT_FAILED` | 10008 | 500 | `platform.i18n.base.audit_failed` | 审计写入失败 |
 | `platform.errors.base.COMMON_LOOP_EXHAUSTED` | 10009 | 503 | `platform.i18n.base.loop_exhausted` | 循环次数超过上限，请稍后重试 |
 | `platform.errors.base.COMMON_UNAVAILABLE` | 10010 | 503 | `platform.i18n.base.unavailable` | 服务暂不可用 |
 | `platform.errors.base.COMMON_PAYLOAD_TOO_LARGE` | 10011 | 413 | `platform.i18n.base.payload_too_large` | 请求体超过 {max_kb} KB 上限 |

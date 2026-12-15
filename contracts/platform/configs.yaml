@@ -92,24 +92,6 @@ backend:
     - { name: max_inheritance_depth, description: "角色最大继承深度；role-inheritance 校验读取", kind: integer, default: 2, min: 0, persist: public, used_by: [ platform.rbac ] }
   security.audit:
     - { name: retention_days, description: "审计记录保留天数", kind: integer, default: 365, min: 1, persist: public, used_by: [ platform.access ] }
-  security.rate_limit.list:
-    - { name: requests, description: "窗口内请求数；列表类接口共用的限流档", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.access ] }
-    - { name: window_seconds, description: "窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.access ] }
-  security.rate_limit.login:
-    - { name: requests, description: "登录接口限流请求数", kind: integer, default: 10, min: 1, persist: public, used_by: [ platform.access ] }
-    - { name: window_seconds, description: "登录限流窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.access ] }
-  security.rate_limit.verification_send:
-    - { name: requests, description: "验证码发送限流请求数", kind: integer, default: 5, min: 1, persist: public, used_by: [ platform.access ] }
-    - { name: window_seconds, description: "验证码发送限流窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.access ] }
-  security.rate_limit.verification_verify:
-    - { name: requests, description: "验证码校验限流请求数", kind: integer, default: 10, min: 1, persist: public, used_by: [ platform.access ] }
-    - { name: window_seconds, description: "验证码校验限流窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.access ] }
-  security.rate_limit.token_refresh:
-    - { name: requests, description: "令牌刷新限流请求数", kind: integer, default: 30, min: 1, persist: public, used_by: [ platform.access ] }
-    - { name: window_seconds, description: "令牌刷新限流窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.access ] }
-  security.rate_limit.token_verify:
-    - { name: requests, description: "令牌校验限流请求数", kind: integer, default: 120, min: 1, persist: public, used_by: [ platform.access ] }
-    - { name: window_seconds, description: "令牌校验限流窗口秒数", kind: integer, default: 60, min: 1, persist: public, used_by: [ platform.access ] }
   operations.backup.postgres:
     - { name: schedule, description: "PostgreSQL 备份 cron 表达式", kind: string, default: "0 2 * * *", persist: public, used_by: [ ] }
     - { name: retention_days, description: "PostgreSQL 备份保留天数", kind: integer, default: 30, min: 1, persist: public, used_by: [ ] }

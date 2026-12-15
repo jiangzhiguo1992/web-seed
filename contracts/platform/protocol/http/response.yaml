@@ -54,7 +54,6 @@ code_mapping_rules:
       - { code: 10005, description: "状态冲突" }
       - { code: 10006, description: "请求过于频繁" }
       - { code: 10007, description: "服务端错误" }
-      - { code: 10008, description: "审计写入失败" }
       - { code: 10009, description: "循环次数超过上限，请稍后重试" }
       - { code: 10010, description: "服务暂不可用" }
       - { code: 10011, description: "请求体超过 {max_kb} KB 上限" }
@@ -132,7 +131,6 @@ codes:
   platform.errors.account.AUTH_VERIFICATION_INVALID: { code: 60016, status: 422 }
   platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID: { code: 60019, status: 422 }
   platform.errors.account.AUTH_WEAK_PASSWORD: { code: 60015, status: 422 }
-  platform.errors.base.COMMON_AUDIT_FAILED: { code: 10008, status: 500 }
   platform.errors.base.COMMON_BAD_REQUEST: { code: 10001, status: 400 }
   platform.errors.base.COMMON_CONFLICT: { code: 10005, status: 409 }
   platform.errors.base.COMMON_FORBIDDEN: { code: 10003, status: 403 }
