@@ -54,7 +54,7 @@ fields:
     description: "所属账号"
     source:
       join:
-        from: data.tables.auth_phone.columns.account_id
-        to: data.tables.account.columns.id
+        from: [ data.tables.auth_phone.columns.account_id ]
+        to: [ data.tables.account.columns.id ]
 
 validation: [ ]

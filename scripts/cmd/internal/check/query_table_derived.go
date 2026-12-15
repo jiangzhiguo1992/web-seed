@@ -64,15 +64,15 @@ func QueryTableDeleteReferences(tableDocs map[string]map[string]any, storageRefB
 	return sortedKeys(set)
 }
 
-// QueryTableUpdateRedundancy 返回与 targetTable 同处任一冗余组的其他物理表（去重排序），
+// QueryTableUpdateRedundancy 返回触及冗余组对应的其他物理表（去重排序），
 // 以及本次 update 的 updatedColumns 是否触及任一冗余组。
+// 冗余组按 group 聚合全部表的声明（含非本表声明列），输出为触及组内其他表的并集。
 func QueryTableUpdateRedundancy(tableDocs map[string]map[string]any, storageRefByTable map[string]string, targetTable string, updatedColumns []string) ([]string, bool) {
 	updated := map[string]bool{}
 	for _, col := range updatedColumns {
 		updated[col] = true
 	}
-	set := map[string]bool{}
-	touched := false
+	groups := map[string]map[string]bool{}
 	for _, tableID := range sortedTableDocKeys(tableDocs) {
 		if tableID == baseContractID {
 			continue
@@ -82,37 +82,55 @@ func QueryTableUpdateRedundancy(tableDocs map[string]map[string]any, storageRefB
 			if !ok {
 				continue
 			}
+			owner, _ := col["id"].(string)
 			list, ok := asList2(col["redundancy"])
 			if !ok {
 				continue
 			}
-			memberTables := map[string]bool{}
-			groupTouches := false
 			for _, item := range list {
 				entry, ok := asMap(item)
 				if !ok {
 					continue
 				}
 				column, _ := entry["column"].(string)
-				memberTable, memberCol, ok := contractid.SplitTableColumn(column)
-				if !ok {
+				group, _ := entry["group"].(string)
+				if column == "" || group == "" {
 					continue
 				}
-				memberTables[memberTable] = true
-				if memberTable == targetTable && updated[memberCol] {
-					groupTouches = true
+				if groups[group] == nil {
+					groups[group] = map[string]bool{}
+				}
+				groups[group][column] = true
+				if owner != "" {
+					groups[group][contractid.TableColumnID(tableID, owner)] = true
 				}
 			}
-			if !groupTouches {
+		}
+	}
+	set := map[string]bool{}
+	touched := false
+	for _, group := range sortedKeysOf(groups) {
+		groupTouches := false
+		memberTables := map[string]bool{}
+		for ref := range groups[group] {
+			memberTable, memberCol, ok := contractid.SplitTableColumn(ref)
+			if !ok {
 				continue
 			}
-			touched = true
-			for member := range memberTables {
-				if member == targetTable {
-					continue
-				}
-				set[tableRefID(storageRefByTable, member)] = true
+			memberTables[memberTable] = true
+			if memberTable == targetTable && updated[memberCol] {
+				groupTouches = true
 			}
+		}
+		if !groupTouches {
+			continue
+		}
+		touched = true
+		for member := range memberTables {
+			if member == targetTable {
+				continue
+			}
+			set[tableRefID(storageRefByTable, member)] = true
 		}
 	}
 	return sortedKeys(set), touched

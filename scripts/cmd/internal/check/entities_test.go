@@ -32,11 +32,17 @@ func baseScalarField(name, typ string) entityFieldInfo {
 }
 
 func relationField(name, targetEntity, fromTable, fromCol, toTable, toCol, load string) entityFieldInfo {
+	fromRef := fromTable + ".columns." + fromCol
+	toRef := toTable + ".columns." + toCol
 	f := entityFieldInfo{
 		Name: name, IsRelation: true, HasJoin: true,
 		Type: targetEntity, HasType: true,
-		JoinFromRef: fromTable + ".columns." + fromCol, JoinFromTable: fromTable, JoinFromColumn: fromCol,
-		JoinToRef: toTable + ".columns." + toCol, JoinToTable: toTable, JoinToColumn: toCol,
+		JoinFromRefs: []string{fromRef},
+		JoinToRefs:   []string{toRef},
+		JoinPairs: []entityJoinPair{{
+			FromRef: fromRef, FromTable: fromTable, FromColumn: fromCol,
+			ToRef: toRef, ToTable: toTable, ToColumn: toCol,
+		}},
 		Description: name,
 	}
 	f.TargetID = targetEntity
@@ -366,8 +372,8 @@ func TestEntityRelationDirectionAndEager(t *testing.T) {
 		t.Fatalf("valid many_to_one reported: %v", c.errs)
 	}
 	if got := c.relationCardinality(&entityFieldInfo{
-		JoinFromTable: "data.tables.notes", JoinFromColumn: "account_id",
-		JoinToTable: "data.tables.notes", JoinToColumn: "account_id",
+		JoinFromRefs: []string{"data.tables.notes.columns.account_id"},
+		JoinToRefs:   []string{"data.tables.notes.columns.account_id"},
 	}); got != "" {
 		t.Fatalf("non-unique both sides should be invalid, got %s", got)
 	}
@@ -1664,12 +1670,12 @@ func TestEntityManyToManyThrough(t *testing.T) {
 		"type":        "_types.structures.list<data.entities.role>",
 		"description": "roles",
 		"source": map[string]any{"join": map[string]any{
-			"from": "data.tables.user.columns.id",
-			"to":   "data.tables.role.columns.id",
+			"from": []any{"data.tables.user.columns.id"},
+			"to":   []any{"data.tables.role.columns.id"},
 			"through": map[string]any{
 				"table": "data.tables.user_role",
-				"from":  "data.tables.user_role.columns.user_id",
-				"to":    "data.tables.user_role.columns.role_id",
+				"from":  []any{"data.tables.user_role.columns.user_id"},
+				"to":    []any{"data.tables.user_role.columns.role_id"},
 			},
 		}},
 	})
@@ -1695,8 +1701,7 @@ func TestEntityManyToManyThrough(t *testing.T) {
 	}
 
 	c.errs = nil
-	f.ThroughToRef = "data.tables.user_role.columns.user_id"
-	f.ThroughToTable, f.ThroughToColumn = "data.tables.user_role", "user_id"
+	f.ThroughToRefs = []string{"data.tables.user_role.columns.user_id"}
 	c.checkRelationThrough(f, "x")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "must reference data.tables.role.columns.id") {
 		t.Fatalf("wrong through target not reported: %v", c.errs)
@@ -1832,5 +1837,55 @@ func TestEntityFieldSensitivityInheritsAndMustNotBeLowered(t *testing.T) {
 	c.checkEntityFields(e)
 	if !strings.Contains(entityErrs(c), "[entity-field-sensitive]") {
 		t.Fatalf("lowered sensitivity not reported: %v", c.errs)
+	}
+}
+
+func TestEntityCompositeJoinThroughShape(t *testing.T) {
+	f := parseEntityField(map[string]any{
+		"id":          "Items",
+		"type":        "_types.structures.list<data.entities.b>",
+		"description": "items",
+		"source": map[string]any{"join": map[string]any{
+			"from": []any{"data.tables.a.columns.code", "data.tables.a.columns.region"},
+			"to":   []any{"data.tables.b.columns.a_code", "data.tables.b.columns.a_region"},
+			"through": map[string]any{
+				"table": "data.tables.ab",
+				"from":  []any{"data.tables.ab.columns.a_code", "data.tables.ab.columns.a_region"},
+				"to":    []any{"data.tables.ab.columns.b_code", "data.tables.ab.columns.b_region"},
+			},
+		}},
+	})
+	c := &Checker{
+		tableColumns: map[string]map[string]columnMeta{
+			"data.tables.a":  {"code": {typ: "string"}, "region": {typ: "string"}},
+			"data.tables.b":  {"a_code": {typ: "string"}, "a_region": {typ: "string"}},
+			"data.tables.ab": {"a_code": {typ: "string"}, "a_region": {typ: "string"}, "b_code": {typ: "string"}, "b_region": {typ: "string"}},
+		},
+		tableDocs: map[string]map[string]any{
+			"data.tables.ab": {"columns": []any{
+				map[string]any{"id": "a_code", "references": map[string]any{"column": "data.tables.a.columns.code"}},
+				map[string]any{"id": "a_region", "references": map[string]any{"column": "data.tables.a.columns.region"}},
+				map[string]any{"id": "b_code", "references": map[string]any{"column": "data.tables.b.columns.a_code"}},
+				map[string]any{"id": "b_region", "references": map[string]any{"column": "data.tables.b.columns.a_region"}},
+			}},
+		},
+	}
+	c.checkRelationFieldShape(*f, "x")
+	if len(c.errs) != 0 {
+		t.Fatalf("valid composite relation shape reported: %v", c.errs)
+	}
+	c.checkRelationThrough(f, "x")
+	if len(c.errs) != 0 {
+		t.Fatalf("valid composite through reported: %v", c.errs)
+	}
+	if got := c.relationCardinality(f); got != "many_to_many" {
+		t.Fatalf("composite through cardinality = %q", got)
+	}
+
+	c.errs = nil
+	f.ThroughFromRefs = []string{"data.tables.ab.columns.a_code"}
+	c.checkRelationFieldShape(*f, "x")
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[entity-field-variant]") || !strings.Contains(got, "must align with join.from/to") {
+		t.Fatalf("through length mismatch not reported: %v", c.errs)
 	}
 }

@@ -76,15 +76,15 @@ fields:
     description: "父单位；顶级为 null"
     source:
       join:
-        from: data.tables.unit.columns.parent_id
-        to: data.tables.unit.columns.id
+        from: [ data.tables.unit.columns.parent_id ]
+        to: [ data.tables.unit.columns.id ]
 
   - id: Children
     type: _types.structures.list<data.entities.unit>
     description: "直接子单位列表"
     source:
       join:
-        from: data.tables.unit.columns.id
-        to: data.tables.unit.columns.parent_id
+        from: [ data.tables.unit.columns.id ]
+        to: [ data.tables.unit.columns.parent_id ]
 
 validation: [ ]

@@ -77,15 +77,15 @@ fields:
     description: "父节点；顶级为 null"
     source:
       join:
-        from: data.tables.dictionary.columns.parent_id
-        to: data.tables.dictionary.columns.id
+        from: [ data.tables.dictionary.columns.parent_id ]
+        to: [ data.tables.dictionary.columns.id ]
 
   - id: Children
     type: _types.structures.list<data.entities.dictionary>
     description: "直接子节点列表"
     source:
       join:
-        from: data.tables.dictionary.columns.id
-        to: data.tables.dictionary.columns.parent_id
+        from: [ data.tables.dictionary.columns.id ]
+        to: [ data.tables.dictionary.columns.parent_id ]
 
 validation: [ ]

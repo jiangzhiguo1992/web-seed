@@ -394,10 +394,13 @@ func (c *Checker) checkQueryOrderBy(q *queryInfo) {
 		}
 	}
 	matched := false
+	matchedTables := map[string]bool{}
 	for _, idx := range q.IndexRef {
 		if isColumnSuffix(q.OrderBy, idx.Columns) {
 			matched = true
-			break
+			if table, _, ok := contractid.SplitTableIndex(idx.Index); ok {
+				matchedTables[table] = true
+			}
 		}
 	}
 	if !matched {
@@ -407,11 +410,11 @@ func (c *Checker) checkQueryOrderBy(q *queryInfo) {
 		if p.Column == "" {
 			continue
 		}
-		_, col, ok := contractid.SplitTableColumn(p.Column)
-		if !ok {
+		table, col, ok := contractid.SplitTableColumn(p.Column)
+		if !ok || !seen[col] {
 			continue
 		}
-		if seen[col] {
+		if len(matchedTables) == 0 || matchedTables[table] {
 			c.rulef("query-order-by", "%s: order_by column %s conflicts with filter param %s (where first)", where, col, p.Name)
 		}
 	}

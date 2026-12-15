@@ -86,7 +86,7 @@ fields:
     description: "所属账号；账号硬删时验证体级联删除"
     source:
       join:
-        from: data.tables.verification_body.columns.account_id
-        to: data.tables.account.columns.id
+        from: [ data.tables.verification_body.columns.account_id ]
+        to: [ data.tables.account.columns.id ]
 
 validation: [ ]

@@ -90,7 +90,7 @@ model:
   queries: []
   included_by: []
 fields:
-  - { id: E2, type: data.entities.e2, source: { join: { from: data.tables.a.columns.id, to: data.tables.b.columns.id } }, description: "e2" }
+  - { id: E2, type: data.entities.e2, source: { join: { from: [ data.tables.a.columns.id ], to: [ data.tables.b.columns.id ] } }, description: "e2" }
 validation:
   - id: v
     expr: "id > 0"
@@ -677,5 +677,114 @@ columns:
 `)
 	if _, err := Compute(root); err == nil || !strings.Contains(err.Error(), "is not a data.tables contract") {
 		t.Fatalf("unknown reference target not reported: %v", err)
+	}
+}
+
+func TestRelationCardinalityCompositeJoin(t *testing.T) {
+	field := map[string]any{"source": map[string]any{"join": map[string]any{
+		"from": []any{"data.tables.a.columns.code", "data.tables.a.columns.region"},
+		"to":   []any{"data.tables.b.columns.a_code", "data.tables.b.columns.a_region"},
+	}}}
+	sets := map[string][][]string{
+		"data.tables.a": {{"id"}, {"code", "region"}},
+		"data.tables.b": {{"id"}},
+	}
+	if got := relationCardinalityFromDoc(field, sets); got != "one_to_many" {
+		t.Fatalf("composite one_to_many = %q", got)
+	}
+	sets["data.tables.b"] = append(sets["data.tables.b"], []string{"a_region", "a_code"})
+	if got := relationCardinalityFromDoc(field, sets); got != "one_to_one" {
+		t.Fatalf("composite one_to_one = %q", got)
+	}
+	field["source"] = map[string]any{"join": map[string]any{
+		"from": []any{"data.tables.a.columns.code"},
+		"to":   []any{"data.tables.b.columns.a_code", "data.tables.b.columns.a_region"},
+	}}
+	if got := relationCardinalityFromDoc(field, sets); got != "" {
+		t.Fatalf("mismatched column count should be invalid, got %q", got)
+	}
+}
+
+func TestComputeRelationCardinalityUniqueScope(t *testing.T) {
+	cases := []struct {
+		name      string
+		indexLine string
+		want      string
+	}{
+		{"live_only unique excluded", "    unique: true\n    live_only: true\n", "many_to_one"},
+		{"expression unique excluded", "    unique: true\n    expression: \"lower(code)\"\n", "many_to_one"},
+		{"global unique included", "    unique: true\n", "one_to_one"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root := fixtureRoot(t)
+			writeFixture(t, root, "contracts/data/tables/a.yaml", `# table a
+id: data.tables.a
+summary: "a"
+table:
+  comment: "a"
+  extends: [ data.tables.base ]
+  entities: [ data.entities.e1 ]
+  queries: []
+columns:
+  - { id: id, type: integer, primary_key: true }
+  - { id: code, type: _types.basics.string }
+  - { id: deleted_at, type: _types.basics.timestamp.long, nullable: true }
+constraints:
+  - id: ck_a_code
+    expr: "code IS NOT NULL"
+    on_violation: platform.errors.COMMON_INTERNAL
+    used_by: []
+indexes:
+  - id: uq_a_code
+    columns: [ code ]
+`+tc.indexLine+`    comment: "code unique"
+    used_by: []
+`)
+			writeFixture(t, root, "contracts/data/tables/b.yaml", `# table b
+id: data.tables.b
+summary: "b"
+table:
+  comment: "b"
+  extends: [ data.tables.base ]
+  entities: []
+  queries: []
+columns:
+  - { id: id, type: integer, primary_key: true }
+  - { id: code, type: _types.basics.string }
+  - { id: deleted_at, type: _types.basics.timestamp.long, nullable: true }
+  - { id: account_id, type: integer, references: { column: data.tables.a.columns.id, on_delete: cascade } }
+indexes:
+  - id: uq_b_code
+    columns: [ code ]
+    unique: true
+    comment: "code unique"
+    used_by: []
+`)
+			writeFixture(t, root, "contracts/data/entities/e1.yaml", `# entity e1
+id: data.entities.e1
+model:
+  name: e1
+  extends: [ data.entities.base ]
+  tables: [ data.tables.a ]
+  queries: []
+  included_by: []
+fields:
+  - { id: E2, type: data.entities.e2, source: { join: { from: [ data.tables.a.columns.code ], to: [ data.tables.b.columns.code ] } }, description: "e2" }
+validation:
+  - id: v
+    expr: "id > 0"
+    on_violation: platform.errors.COMMON_INTERNAL
+    used_by: []
+`)
+			snap, err := Compute(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := snap.Entities["data.entities.e1"].Includes
+			if len(got) != 1 || got[0].Entity != "data.entities.e2" || got[0].Cardinality != tc.want {
+				t.Fatalf("e1 includes = %v, want %s", got, tc.want)
+			}
+		})
 	}
 }

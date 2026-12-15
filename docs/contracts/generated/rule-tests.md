@@ -108,7 +108,7 @@
 | data.entities | entity-key-order | entity-key-order | 0 | 1 | 0 |
 | data.entities | entity-model-order | entity-model-order | 0 | 1 | 0 |
 | data.entities | entity-id | entity-id | 1 | 1 | 0 |
-| data.entities | entity-field-variant | entity-field-variant | 2 | 0 | 0 |
+| data.entities | entity-field-variant | entity-field-variant | 3 | 0 | 0 |
 | data.entities | entity-field-source | entity-field-source | 1 | 0 | 0 |
 | data.entities | entity-field-type | entity-field-type | 2 | 0 | 0 |
 | data.entities | entity-field-column | entity-field-column | 1 | 1 | 0 |
@@ -152,7 +152,7 @@
 | data.queries | query-errors | query-errors | 1 | 1 | 0 |
 | data.queries | query-error-sources | query-error-sources | 2 | 0 | 0 |
 | data.queries | query-error-owner | query-error-owner | 1 | 0 | 0 |
-| data.queries | query-order-by | query-order-by | 1 | 0 | 0 |
+| data.queries | query-order-by | query-order-by | 2 | 0 | 0 |
 | data.queries | query-table-references | query-table-references | 1 | 0 | 0 |
 | data.queries | query-table-redundancy | query-table-redundancy | 1 | 0 | 0 |
 | data.queries | query-index-ref | query-index-ref | 1 | 0 | 0 |

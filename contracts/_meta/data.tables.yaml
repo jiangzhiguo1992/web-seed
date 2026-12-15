@@ -184,10 +184,10 @@ rules:
   - { id: index-name-unique, text: "索引名同一 schema 内必须全局唯一", implemented_by: [ index-name-unique ] }
   - { id: redundant-group, text: "columns[].redundancy 按 group 分组：同 group 的条目算一个冗余组；每组必须恰好一个 source 且包含声明列自身；组内每列必须声明完全相同的列表；同一列不得跨组；列表不得重复列；基类列不得声明 redundancy", implemented_by: [ redundant-group ] }
   - { id: redundant-ref, text: "redundancy 的 column 必须是存在的物理表自声明列（继承列/基类列不允许）；copy 与 source 的 type/nullable 必须一致，copy 的 sensitivity 不得低于 source", implemented_by: [ redundant-ref ] }
-  - { id: reference-target, text: "references.column 必须是已存在的物理表列；源列必须是本表自声明列；单列 group 的目标列必须是目标表主键或全局唯一（live_only: false）的单列索引列，多列 group 的目标列集合必须等于目标表一个全局唯一（live_only: false）索引的列集合；两端类型族一致，integer 列的位宽（类型 variant）必须相等", implemented_by: [ reference-target ] }
+  - { id: reference-target, text: "references.column 必须是已存在的物理表列；源列必须是本表自声明列；单列 group 的目标列必须是目标表主键或全局唯一（live_only: false 且无 expression 附加键）的单列索引列，多列 group 的目标列集合必须等于目标表一个全局唯一（live_only: false 且无 expression 附加键）索引的列集合；两端类型族一致，integer 列的位宽（类型 variant）必须相等", implemented_by: [ reference-target ] }
   - { id: reference-group, text: "references 按 group 分组：同 group 的条目算一个逻辑外键（可复合）；同 group 必须属于同一源表与同一目标表，on_delete 必须一致；同 group 的源列与目标列不得重复", implemented_by: [ reference-group ] }
   - { id: reference-on-delete, text: "on_delete 只约束硬删：cascade 级联删除、restrict 拒绝删除、set_null 置空、no_action 保留悬空；set_null 要求源列 nullable；软删不由此字段表达", implemented_by: [ reference-on-delete ] }
-  - { id: reference-join, text: "references 与 entity 关系字段的 join 列对必须双向一致：每条 references 必须有同列对的 join，每个 join 必须有同列对的 references（列对比较不看 from/to 方向）", implemented_by: [ reference-join ] }
+  - { id: reference-join, text: "references 与 entity 关系字段的 join 列对必须双向一致：每条 references 必须有同列对的 join，每个 join 必须有同列对的 references（列对比较不看 from/to 方向）；复合 join 必须在单个关系字段内完整覆盖同一 reference group，多个关系字段可共享同一完整组，但不得按字段拆分部分覆盖或跨 group 混搭", implemented_by: [ reference-join ] }
   - { id: default-type, text: "列 default 的 YAML 类型必须与列类型族兼容（列类型引用会解析到目标族）；字符串长度/范围按本列声明的 min_len/max_len/min/max 校验，不展开引用目标的长度/范围", implemented_by: [ default-type ] }
   - { id: default-vs-default-sql, text: "default 与 default_sql 互斥", implemented_by: [ default-vs-default-sql ] }
   - { id: physical-primary-key, text: "物理表不得声明 primary_key；主键统一由基类 id 提供", implemented_by: [ physical-primary-key ] }

@@ -32,45 +32,48 @@ type columnMeta struct {
 	sensitivity string
 }
 
+// entityJoinPair 是一对按位置配对的连接列，用于支持单列与复合关系 join。
+type entityJoinPair struct {
+	FromRef    string
+	FromTable  string
+	FromColumn string
+	ToRef      string
+	ToTable    string
+	ToColumn   string
+}
+
 // entityFieldInfo 是实体字段（标量或关系）的解析结果。
 type entityFieldInfo struct {
-	Name              string
-	ColumnTable       string
-	Column            string
-	SourceColumnRef   string
-	SourceComputed    string
-	SourceSoft        string
-	HasSource         bool
-	HasType           bool
-	Type              string
-	Nullable          bool
-	HasNullable       bool
-	Sensitivity       string
-	HasSensitivity    bool
-	JSONName          string
-	Description       string
-	HasDescription    bool
-	IsRelation        bool
-	IsList            bool
-	TargetID          string
-	HasJoin           bool
-	JoinFromRef       string
-	JoinFromTable     string
-	JoinFromColumn    string
-	JoinToRef         string
-	JoinToTable       string
-	JoinToColumn      string
-	HasThrough        bool
-	ThroughTable      string
-	ThroughFromRef    string
-	ThroughFromTable  string
-	ThroughFromColumn string
-	ThroughToRef      string
-	ThroughToTable    string
-	ThroughToColumn   string
-	FromBase          bool
-	OverridesBase     bool
-	BaseRedeclared    bool
+	Name            string
+	ColumnTable     string
+	Column          string
+	SourceColumnRef string
+	SourceComputed  string
+	SourceSoft      string
+	HasSource       bool
+	HasType         bool
+	Type            string
+	Nullable        bool
+	HasNullable     bool
+	Sensitivity     string
+	HasSensitivity  bool
+	JSONName        string
+	Description     string
+	HasDescription  bool
+	IsRelation      bool
+	IsList          bool
+	TargetID        string
+	HasJoin         bool
+	JoinFromRefs    []string
+	JoinToRefs      []string
+	JoinPairs       []entityJoinPair
+	HasThrough      bool
+	ThroughTable    string
+	ThroughFromRefs []string
+	ThroughToRefs   []string
+	FromBase        bool
+	OverridesBase   bool
+	BaseRedeclared  bool
 }
 
 // entityInfo 保存单个 entity 的解析结果，供跨文件检查复用。
@@ -264,29 +267,22 @@ func parseEntityField(m map[string]any) *entityFieldInfo {
 		}
 		if join, ok := asMap(src["join"]); ok {
 			f.HasJoin = true
-			if v, ok := join["from"].(string); ok && v != "" {
-				f.JoinFromRef, f.IsRelation = v, true
-				if t, col, ok := contractid.SplitTableColumn(v); ok {
-					f.JoinFromTable, f.JoinFromColumn = t, col
-				}
+			f.JoinFromRefs = stringList(join["from"])
+			f.JoinToRefs = stringList(join["to"])
+			if len(f.JoinFromRefs) > 0 || len(f.JoinToRefs) > 0 {
+				f.IsRelation = true
 			}
-			if v, ok := join["to"].(string); ok && v != "" {
-				f.JoinToRef, f.IsRelation = v, true
-				if t, col, ok := contractid.SplitTableColumn(v); ok {
-					f.JoinToTable, f.JoinToColumn = t, col
-				}
+			for i := 0; i < len(f.JoinFromRefs) && i < len(f.JoinToRefs); i++ {
+				pair := entityJoinPair{FromRef: f.JoinFromRefs[i], ToRef: f.JoinToRefs[i]}
+				pair.FromTable, pair.FromColumn, _ = contractid.SplitTableColumn(pair.FromRef)
+				pair.ToTable, pair.ToColumn, _ = contractid.SplitTableColumn(pair.ToRef)
+				f.JoinPairs = append(f.JoinPairs, pair)
 			}
 			if through, ok := asMap(join["through"]); ok {
 				f.HasThrough = true
 				f.ThroughTable, _ = through["table"].(string)
-				f.ThroughFromRef, _ = through["from"].(string)
-				f.ThroughToRef, _ = through["to"].(string)
-				if t, col, ok := contractid.SplitTableColumn(f.ThroughFromRef); ok {
-					f.ThroughFromTable, f.ThroughFromColumn = t, col
-				}
-				if t, col, ok := contractid.SplitTableColumn(f.ThroughToRef); ok {
-					f.ThroughToTable, f.ThroughToColumn = t, col
-				}
+				f.ThroughFromRefs = stringList(through["from"])
+				f.ThroughToRefs = stringList(through["to"])
 			}
 		}
 	}
@@ -760,12 +756,19 @@ func (c *Checker) checkRelationFieldShape(f entityFieldInfo, where string) {
 	if f.HasNullable {
 		c.rulef("entity-field-variant", "%s: relation field must not declare nullable", where)
 	}
-	if !f.HasType || f.JoinFromRef == "" || f.JoinToRef == "" {
+	if !f.HasType || len(f.JoinFromRefs) == 0 || len(f.JoinToRefs) == 0 {
 		c.rulef("entity-field-variant", "%s: relation field requires type/source.join.from/source.join.to", where)
 		return
 	}
-	if f.HasThrough && (f.ThroughTable == "" || f.ThroughFromRef == "" || f.ThroughToRef == "") {
-		c.rulef("entity-field-variant", "%s: source.join.through requires table/from/to", where)
+	if len(f.JoinFromRefs) != len(f.JoinToRefs) {
+		c.rulef("entity-field-variant", "%s: source.join.from/to must have same number of columns, got %d and %d", where, len(f.JoinFromRefs), len(f.JoinToRefs))
+	}
+	if f.HasThrough {
+		if f.ThroughTable == "" || len(f.ThroughFromRefs) == 0 || len(f.ThroughToRefs) == 0 {
+			c.rulef("entity-field-variant", "%s: source.join.through requires table/from/to", where)
+		} else if len(f.ThroughFromRefs) != len(f.JoinFromRefs) || len(f.ThroughToRefs) != len(f.JoinToRefs) {
+			c.rulef("entity-field-variant", "%s: source.join.through.from/to must align with join.from/to column counts", where)
+		}
 	}
 	if _, ok := entityRef(f.Type); !ok || strings.Contains(f.Type, "*") {
 		c.rulef("entity-relation-type", "%s: relation type must be data.entities.* or _types.structures.list<data.entities.*>, got %s", where, f.Type)
@@ -989,38 +992,68 @@ func (c *Checker) checkEntityRelations(e *entityInfo, expected map[string]map[st
 			c.rulef("entity-relation-target", "%s: type %s is not an entity", where, r.Type)
 			continue
 		}
-		if r.JoinToTable == "" || c.tableColumns[r.JoinToTable] == nil {
-			c.rulef("entity-relation-target", "%s: source.join.to table %s not found", where, r.JoinToTable)
+		if len(r.JoinPairs) == 0 || len(r.JoinFromRefs) != len(r.JoinToRefs) {
+			c.rulef("entity-relation-via", "%s: source.join.from/to must be non-empty equal-length column lists", where)
 			continue
 		}
-		if !containsString(target.Tables, r.JoinToTable) {
-			c.rulef("entity-relation-target", "%s: source.join.to table %s is not mapped by %s", where, r.JoinToTable, targetID)
-			continue
-		}
-		fromMeta, fromOK := c.tableColumns[r.JoinFromTable][r.JoinFromColumn]
-		if !fromOK {
-			c.rulef("entity-relation-via", "%s: source.join.from %s not found", where, r.JoinFromRef)
-			continue
-		}
-		toMeta, toOK := c.tableColumns[r.JoinToTable][r.JoinToColumn]
-		if !toOK {
-			c.rulef("entity-relation-via", "%s: source.join.to %s not found", where, r.JoinToRef)
-			continue
-		}
-		if !containsString(e.Tables, r.JoinFromTable) {
-			c.rulef("entity-relation-via", "%s: source.join.from table %s is not mapped by %s", where, r.JoinFromTable, e.ID)
-			continue
-		}
-		if c.resolvedColumnType(fromMeta.typ) != c.resolvedColumnType(toMeta.typ) {
-			c.rulef("entity-relation-via", "%s: join column type %s does not match %s type %s", where, c.resolvedColumnType(fromMeta.typ), r.JoinToRef, c.resolvedColumnType(toMeta.typ))
-			continue
-		}
-		if !r.HasThrough {
-			fromRef := c.columnReferenceTarget(r.JoinFromTable, r.JoinFromColumn)
-			toRef := c.columnReferenceTarget(r.JoinToTable, r.JoinToColumn)
-			if fromRef != r.JoinToRef && toRef != r.JoinFromRef {
-				c.rulef("entity-relation-via", "%s: join columns must be linked by column-level references", where)
+		fromTable := r.JoinPairs[0].FromTable
+		toTable := r.JoinPairs[0].ToTable
+		shapeOK := true
+		for _, pair := range r.JoinPairs {
+			if pair.FromTable != fromTable || pair.ToTable != toTable {
+				c.rulef("entity-relation-via", "%s: join columns must belong to one source table (%s) and one target table (%s)", where, fromTable, toTable)
+				shapeOK = false
+				break
 			}
+		}
+		if !shapeOK {
+			continue
+		}
+		if fromTable == "" || c.tableColumns[fromTable] == nil {
+			c.rulef("entity-relation-via", "%s: source.join.from table %s not found", where, fromTable)
+			continue
+		}
+		if toTable == "" || c.tableColumns[toTable] == nil {
+			c.rulef("entity-relation-target", "%s: source.join.to table %s not found", where, toTable)
+			continue
+		}
+		if !containsString(target.Tables, toTable) {
+			c.rulef("entity-relation-target", "%s: source.join.to table %s is not mapped by %s", where, toTable, targetID)
+			continue
+		}
+		if !containsString(e.Tables, fromTable) {
+			c.rulef("entity-relation-via", "%s: source.join.from table %s is not mapped by %s", where, fromTable, e.ID)
+			continue
+		}
+		fatalOK := true
+		for _, pair := range r.JoinPairs {
+			fromMeta, fromOK := c.tableColumns[pair.FromTable][pair.FromColumn]
+			if !fromOK {
+				c.rulef("entity-relation-via", "%s: source.join.from %s not found", where, pair.FromRef)
+				fatalOK = false
+				continue
+			}
+			toMeta, toOK := c.tableColumns[pair.ToTable][pair.ToColumn]
+			if !toOK {
+				c.rulef("entity-relation-via", "%s: source.join.to %s not found", where, pair.ToRef)
+				fatalOK = false
+				continue
+			}
+			if c.resolvedColumnType(fromMeta.typ) != c.resolvedColumnType(toMeta.typ) {
+				c.rulef("entity-relation-via", "%s: join column type %s does not match %s type %s", where, c.resolvedColumnType(fromMeta.typ), pair.ToRef, c.resolvedColumnType(toMeta.typ))
+				fatalOK = false
+				continue
+			}
+			if !r.HasThrough {
+				fromRef := c.columnReferenceTarget(pair.FromTable, pair.FromColumn)
+				toRef := c.columnReferenceTarget(pair.ToTable, pair.ToColumn)
+				if fromRef != pair.ToRef && toRef != pair.FromRef {
+					c.rulef("entity-relation-via", "%s: join columns must be linked by column-level references", where)
+				}
+			}
+		}
+		if !fatalOK {
+			continue
 		}
 		if r.HasThrough {
 			c.checkRelationThrough(r, where)
@@ -1043,41 +1076,64 @@ func (c *Checker) checkEntityRelations(e *entityInfo, expected map[string]map[st
 	}
 }
 
-// checkRelationThrough 校验多对多中间表：两列必须属于中间表，并分别 references 到关系两端。
+// checkRelationThrough 校验多对多中间表：两列列表等长、逐位置属于中间表，
+// 且分别 references 到 join.from/to 对应位置的列。
 func (c *Checker) checkRelationThrough(r *entityFieldInfo, where string) {
-	if r.ThroughTable == "" || r.ThroughFromRef == "" || r.ThroughToRef == "" {
+	if r.ThroughTable == "" || len(r.ThroughFromRefs) == 0 || len(r.ThroughToRefs) == 0 {
 		c.rulef("entity-relation-via", "%s: source.join.through requires table/from/to", where)
 		return
 	}
-	r.ThroughTable = c.resolveTableID(r.ThroughTable)
-	if c.tableColumns[r.ThroughTable] == nil {
+	if len(r.ThroughFromRefs) != len(r.JoinFromRefs) || len(r.ThroughToRefs) != len(r.JoinToRefs) {
+		c.rulef("entity-relation-via", "%s: source.join.through.from/to must align with join.from/to column counts", where)
+		return
+	}
+	throughTable := c.resolveTableID(r.ThroughTable)
+	if c.tableColumns[throughTable] == nil {
 		c.rulef("entity-relation-via", "%s: through table %s not found", where, r.ThroughTable)
 		return
 	}
-	for _, ref := range []string{r.ThroughFromRef, r.ThroughToRef} {
-		t, _, ok := contractid.SplitTableColumn(ref)
-		if !ok || t != r.ThroughTable {
-			c.rulef("entity-relation-via", "%s: through column %s must belong to %s", where, ref, r.ThroughTable)
+	for i := range r.JoinRefs() {
+		throughFrom := r.ThroughFromRefs[i]
+		throughTo := r.ThroughToRefs[i]
+		fromTable, fromCol, okFrom := contractid.SplitTableColumn(throughFrom)
+		if !okFrom || fromTable != throughTable {
+			c.rulef("entity-relation-via", "%s: through column %s must belong to %s", where, throughFrom, throughTable)
 			return
 		}
+		toTable, toCol, okTo := contractid.SplitTableColumn(throughTo)
+		if !okTo || toTable != throughTable {
+			c.rulef("entity-relation-via", "%s: through column %s must belong to %s", where, throughTo, throughTable)
+			return
+		}
+		if target := c.columnReferenceTarget(fromTable, fromCol); target != r.JoinFromRefs[i] {
+			c.rulef("entity-relation-via", "%s: through.from %s must reference %s, got %s", where, throughFrom, r.JoinFromRefs[i], target)
+		}
+		if target := c.columnReferenceTarget(toTable, toCol); target != r.JoinToRefs[i] {
+			c.rulef("entity-relation-via", "%s: through.to %s must reference %s, got %s", where, throughTo, r.JoinToRefs[i], target)
+		}
+		fromMeta, fromOK := c.tableColumns[fromTable][fromCol]
+		toMeta, toOK := c.tableColumns[toTable][toCol]
+		if !fromOK || !toOK {
+			continue
+		}
+		joinFromTable, joinFromCol, okJoinFrom := contractid.SplitTableColumn(r.JoinFromRefs[i])
+		joinToTable, joinToCol, okJoinTo := contractid.SplitTableColumn(r.JoinToRefs[i])
+		if okJoinFrom {
+			if srcMeta, ok := c.tableColumns[joinFromTable][joinFromCol]; ok && c.resolvedColumnType(fromMeta.typ) != c.resolvedColumnType(srcMeta.typ) {
+				c.rulef("entity-relation-via", "%s: through.from type %s does not match %s type %s", where, c.resolvedColumnType(fromMeta.typ), r.JoinFromRefs[i], c.resolvedColumnType(srcMeta.typ))
+			}
+		}
+		if okJoinTo {
+			if dstMeta, ok := c.tableColumns[joinToTable][joinToCol]; ok && c.resolvedColumnType(toMeta.typ) != c.resolvedColumnType(dstMeta.typ) {
+				c.rulef("entity-relation-via", "%s: through.to type %s does not match %s type %s", where, c.resolvedColumnType(toMeta.typ), r.JoinToRefs[i], c.resolvedColumnType(dstMeta.typ))
+			}
+		}
 	}
-	if target := c.columnReferenceTarget(r.ThroughFromTable, r.ThroughFromColumn); target != r.JoinFromRef {
-		c.rulef("entity-relation-via", "%s: through.from %s must reference %s, got %s", where, r.ThroughFromRef, r.JoinFromRef, target)
-	}
-	if target := c.columnReferenceTarget(r.ThroughToTable, r.ThroughToColumn); target != r.JoinToRef {
-		c.rulef("entity-relation-via", "%s: through.to %s must reference %s, got %s", where, r.ThroughToRef, r.JoinToRef, target)
-	}
-	fromMeta, fromOK := c.tableColumns[r.ThroughFromTable][r.ThroughFromColumn]
-	toMeta, toOK := c.tableColumns[r.ThroughToTable][r.ThroughToColumn]
-	if !fromOK || !toOK {
-		return
-	}
-	if srcMeta, ok := c.tableColumns[r.JoinFromTable][r.JoinFromColumn]; ok && c.resolvedColumnType(fromMeta.typ) != c.resolvedColumnType(srcMeta.typ) {
-		c.rulef("entity-relation-via", "%s: through.from type %s does not match %s type %s", where, c.resolvedColumnType(fromMeta.typ), r.JoinFromRef, c.resolvedColumnType(srcMeta.typ))
-	}
-	if dstMeta, ok := c.tableColumns[r.JoinToTable][r.JoinToColumn]; ok && c.resolvedColumnType(toMeta.typ) != c.resolvedColumnType(dstMeta.typ) {
-		c.rulef("entity-relation-via", "%s: through.to type %s does not match %s type %s", where, c.resolvedColumnType(toMeta.typ), r.JoinToRef, c.resolvedColumnType(dstMeta.typ))
-	}
+}
+
+// JoinRefs 返回按位置配对后的连接列引用列表，便于与 through 对齐。
+func (r *entityFieldInfo) JoinRefs() []entityJoinPair {
+	return r.JoinPairs
 }
 
 // columnReferenceTarget 返回列级 references 的目标列；未声明时返回空。
@@ -1114,8 +1170,8 @@ func (c *Checker) relationCardinality(r *entityFieldInfo) string {
 	if r.HasThrough {
 		return "many_to_many"
 	}
-	fromUnique := c.columnUnique(r.JoinFromTable, r.JoinFromColumn)
-	toUnique := c.columnUnique(r.JoinToTable, r.JoinToColumn)
+	fromUnique := c.joinSideUnique(r.JoinFromRefs)
+	toUnique := c.joinSideUnique(r.JoinToRefs)
 	switch {
 	case fromUnique && toUnique:
 		return "one_to_one"
@@ -1127,17 +1183,28 @@ func (c *Checker) relationCardinality(r *entityFieldInfo) string {
 	return ""
 }
 
-// columnUnique 判断列是否为主键或单列唯一索引。
-func (c *Checker) columnUnique(table, col string) bool {
-	if meta, ok := c.tableColumns[table][col]; ok && meta.primaryKey {
-		return true
+// joinSideUnique 判断连接列集合是否构成主键或全局唯一（live_only: false）索引（单列或复合，忽略列顺序）。
+// live_only 唯一索引只在未软删行内唯一，不推出关系基数；nullable 列不改变判定（NULL 不参与等值连接）。
+func (c *Checker) joinSideUnique(refs []string) bool {
+	if len(refs) == 0 {
+		return false
 	}
-	for _, idx := range c.tableIndexes[table] {
-		if idx.unique && !idx.liveOnly && len(idx.columns) == 1 && idx.columns[0] == col {
-			return true
+	table := ""
+	var cols []string
+	seen := map[string]bool{}
+	for _, ref := range refs {
+		t, col, ok := contractid.SplitTableColumn(ref)
+		if !ok || (table != "" && t != table) || seen[col] {
+			return false
 		}
+		table = t
+		seen[col] = true
+		cols = append(cols, col)
 	}
-	return false
+	if len(cols) == 1 {
+		return c.columnStableUnique(table, cols[0])
+	}
+	return c.columnsStableUnique(table, cols)
 }
 
 // resolvedColumnTypeName 把列引用链解析为最终列声明的类型串（可能是自定义类型）；

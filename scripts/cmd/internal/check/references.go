@@ -224,14 +224,15 @@ func (c *Checker) checkReferenceGroups(decls []referenceDecl) {
 	}
 }
 
-// columnsStableUnique 判断列集合是否等于目标表的全局唯一（live_only: false）索引列集合。
+// columnsStableUnique 判断列集合是否等于目标表的全局唯一（live_only: false，且无 expression 附加键）索引列集合。
+// 带 expression 的唯一索引唯一性覆盖列 + 表达式，不能推出列集合本身唯一。
 func (c *Checker) columnsStableUnique(table string, cols []string) bool {
 	want := map[string]bool{}
 	for _, col := range cols {
 		want[col] = true
 	}
 	for _, idx := range c.tableIndexes[table] {
-		if !idx.unique || idx.liveOnly || len(idx.columns) != len(want) {
+		if !idx.unique || idx.liveOnly || idx.expression != "" || len(idx.columns) != len(want) {
 			continue
 		}
 		if sameStringSet(idx.columns, cols) {
@@ -241,14 +242,14 @@ func (c *Checker) columnsStableUnique(table string, cols []string) bool {
 	return false
 }
 
-// columnStableUnique 判断列是否为主键或全局唯一（live_only: false）的单列索引。
-// 逻辑外键必须指向稳定身份：live_only 唯一列在软删后可重复，不能作为引用目标。
+// columnStableUnique 判断列是否为主键或全局唯一（live_only: false 且无 expression 附加键）的单列索引。
+// 逻辑外键必须指向稳定身份：live_only 唯一列在软删后可重复；带 expression 的唯一索引覆盖列 + 表达式，均不能作为引用目标。
 func (c *Checker) columnStableUnique(table, col string) bool {
 	if meta, ok := c.tableColumns[table][col]; ok && meta.primaryKey {
 		return true
 	}
 	for _, idx := range c.tableIndexes[table] {
-		if idx.unique && !idx.liveOnly && len(idx.columns) == 1 && idx.columns[0] == col {
+		if idx.unique && !idx.liveOnly && idx.expression == "" && len(idx.columns) == 1 && idx.columns[0] == col {
 			return true
 		}
 	}
@@ -331,23 +332,50 @@ func (c *Checker) findColumnDecl(table, col string, seen map[string]bool) (map[s
 }
 
 // checkReferenceJoins 对账 references 与 entity 关系字段的 join 列对。
-// 比较不看 from/to 方向：子侧 references 与父侧 join 指向同一对列。
+// 单列 join 以 pair 为单位对齐；复合 join 必须完整覆盖同一 reference group 的全部列对（按位置配对），
+// 不允许部分覆盖或跨 group 混搭。比较不看 from/to 方向。
 func (c *Checker) checkReferenceJoins(decls []referenceDecl) {
+	type joinField struct {
+		where string
+		keys  map[string]bool
+	}
+	var joinFields []joinField
 	joinWhere := map[string][]string{}
+	groupPairs := map[string]map[string]bool{}
+	pairGroup := map[string]string{}
+	for _, d := range decls {
+		key := referencePairKey(d.source, d.target)
+		if groupPairs[d.group] == nil {
+			groupPairs[d.group] = map[string]bool{}
+		}
+		groupPairs[d.group][key] = true
+		pairGroup[key] = d.group
+	}
 	for _, id := range c.entityOrder {
 		e := c.entities[id]
 		for _, f := range e.Fields {
-			if !f.IsRelation || !f.HasJoin || f.JoinFromRef == "" || f.JoinToRef == "" {
+			if !f.IsRelation || !f.HasJoin || len(f.JoinPairs) == 0 {
 				continue
 			}
-			if _, ok := c.tableColumns[f.JoinFromTable][f.JoinFromColumn]; !ok {
+			keys := map[string]bool{}
+			valid := true
+			for _, pair := range f.JoinPairs {
+				if _, ok := c.tableColumns[pair.FromTable][pair.FromColumn]; !ok {
+					valid = false
+					break
+				}
+				if _, ok := c.tableColumns[pair.ToTable][pair.ToColumn]; !ok {
+					valid = false
+					break
+				}
+				key := referencePairKey(pair.FromRef, pair.ToRef)
+				keys[key] = true
+				joinWhere[key] = append(joinWhere[key], fmt.Sprintf("%s: fields.%s", e.Rel, f.Name))
+			}
+			if !valid || len(keys) == 0 {
 				continue
 			}
-			if _, ok := c.tableColumns[f.JoinToTable][f.JoinToColumn]; !ok {
-				continue
-			}
-			key := referencePairKey(f.JoinFromRef, f.JoinToRef)
-			joinWhere[key] = append(joinWhere[key], fmt.Sprintf("%s: fields.%s", e.Rel, f.Name))
+			joinFields = append(joinFields, joinField{where: fmt.Sprintf("%s: fields.%s", e.Rel, f.Name), keys: keys})
 		}
 	}
 
@@ -357,6 +385,26 @@ func (c *Checker) checkReferenceJoins(decls []referenceDecl) {
 		refPairs[key] = true
 		if _, ok := joinWhere[key]; !ok {
 			c.rulef("reference-join", "%s: no entity relation join covers %s -> %s", d.where, d.source, d.target)
+		}
+	}
+	for _, jf := range joinFields {
+		groups := map[string]bool{}
+		for key := range jf.keys {
+			if g, ok := pairGroup[key]; ok {
+				groups[g] = true
+			}
+		}
+		if len(groups) > 1 {
+			c.rulef("reference-join", "%s: join columns span multiple reference groups %v", jf.where, sortedKeys(groups))
+			continue
+		}
+		if len(groups) == 1 {
+			for g := range groups {
+				want := groupPairs[g]
+				if !sameSet(jf.keys, want) {
+					c.rulef("reference-join", "%s: join columns must cover full reference group %s (%v), got %v", jf.where, g, sortedKeys(want), sortedKeys(jf.keys))
+				}
+			}
 		}
 	}
 	keys := make([]string, 0, len(joinWhere))

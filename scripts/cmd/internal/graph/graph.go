@@ -194,7 +194,7 @@ func Compute(root string) (*Snapshot, error) {
 	tableIDTemplate := contractspec.Targets{ID: tableTarget.id}
 	tableDocs := map[string]map[string]any{}
 	tableSummaries := map[string]string{}
-	tableUnique := map[string]map[string]bool{}
+	tableUnique := map[string][][]string{}
 	for _, f := range glob(root, filepath.Join(tableTarget.dir, tableTarget.glob)) {
 		if filepath.Base(f) == "_base.yaml" {
 			continue
@@ -213,17 +213,18 @@ func Compute(root string) (*Snapshot, error) {
 		}
 		tables[id] = &tableSet{entities: map[string]bool{}, queries: map[string]bool{}, references: map[string]bool{}, referencedBy: map[string]bool{}, indexUsedBy: map[string]map[string]bool{}}
 		tableFiles[id] = rel(root, f)
-		unique := map[string]bool{"id": true}
+		uniqueSets := [][]string{{"id"}}
 		for _, raw := range asList(doc["indexes"]) {
 			idx, _ := asMap(raw)
 			uniqueFlag, _ := idx["unique"].(bool)
 			liveOnly, _ := idx["live_only"].(bool)
+			expression, _ := idx["expression"].(string)
 			cols := stringList(idx["columns"])
-			if uniqueFlag && !liveOnly && len(cols) == 1 {
-				unique[cols[0]] = true
+			if uniqueFlag && !liveOnly && strings.TrimSpace(expression) == "" && len(cols) > 0 {
+				uniqueSets = append(uniqueSets, cols)
 			}
 		}
-		tableUnique[id] = unique
+		tableUnique[id] = uniqueSets
 	}
 	tableColumns, err := loadTableColumns(root, tableTarget.dir, tableDocs, storageRefs)
 	if err != nil {
@@ -1487,7 +1488,8 @@ func sameSet(a, b []string) bool {
 }
 
 // relationCardinalityFromDoc 从实体字段与表唯一索引推导关系基数；through 固定 many_to_many。
-func relationCardinalityFromDoc(field map[string]any, tableUnique map[string]map[string]bool) string {
+// join.from/to 为等长列列表，按列集合匹配单列或复合唯一索引。
+func relationCardinalityFromDoc(field map[string]any, tableUnique map[string][][]string) string {
 	src, _ := asMap(field["source"])
 	join, _ := asMap(src["join"])
 	if join == nil {
@@ -1496,15 +1498,18 @@ func relationCardinalityFromDoc(field map[string]any, tableUnique map[string]map
 	if _, ok := asMap(join["through"]); ok {
 		return "many_to_many"
 	}
-	from, _ := join["from"].(string)
-	to, _ := join["to"].(string)
-	fromTable, fromCol, ok1 := contractid.SplitTableColumn(from)
-	toTable, toCol, ok2 := contractid.SplitTableColumn(to)
+	from := stringList(join["from"])
+	to := stringList(join["to"])
+	if len(from) == 0 || len(from) != len(to) {
+		return ""
+	}
+	fromTable, fromCols, ok1 := joinSideColumns(from)
+	toTable, toCols, ok2 := joinSideColumns(to)
 	if !ok1 || !ok2 {
 		return ""
 	}
-	fromUnique := tableUnique[fromTable][fromCol]
-	toUnique := tableUnique[toTable][toCol]
+	fromUnique := uniqueSetExists(tableUnique[fromTable], fromCols)
+	toUnique := uniqueSetExists(tableUnique[toTable], toCols)
 	switch {
 	case fromUnique && toUnique:
 		return "one_to_one"
@@ -1514,6 +1519,43 @@ func relationCardinalityFromDoc(field map[string]any, tableUnique map[string]map
 		return "many_to_one"
 	}
 	return ""
+}
+
+func joinSideColumns(refs []string) (string, []string, bool) {
+	table := ""
+	var cols []string
+	for _, ref := range refs {
+		t, col, ok := contractid.SplitTableColumn(ref)
+		if !ok || (table != "" && t != table) {
+			return "", nil, false
+		}
+		table = t
+		cols = append(cols, col)
+	}
+	return table, cols, table != "" && len(cols) > 0
+}
+
+func uniqueSetExists(sets [][]string, cols []string) bool {
+	want := map[string]bool{}
+	for _, c := range cols {
+		want[c] = true
+	}
+	for _, set := range sets {
+		if len(set) != len(want) {
+			continue
+		}
+		ok := true
+		for _, c := range set {
+			if !want[c] {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			return true
+		}
+	}
+	return false
 }
 
 func inverseCardinality(card string) string {

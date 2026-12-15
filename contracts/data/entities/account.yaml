@@ -59,31 +59,31 @@ fields:
     description: "账号的设备令牌列表"
     source:
       join:
-        from: data.tables.account.columns.id
-        to: data.tables.token.columns.account_id
+        from: [ data.tables.account.columns.id ]
+        to: [ data.tables.token.columns.account_id ]
 
   - id: AuthPwd
     type: data.entities.auth_pwd
     description: "账号的密码认证记录"
     source:
       join:
-        from: data.tables.account.columns.id
-        to: data.tables.auth_pwd.columns.account_id
+        from: [ data.tables.account.columns.id ]
+        to: [ data.tables.auth_pwd.columns.account_id ]
 
   - id: AuthPhone
     type: data.entities.auth_phone
     description: "账号绑定的手机号"
     source:
       join:
-        from: data.tables.account.columns.id
-        to: data.tables.auth_phone.columns.account_id
+        from: [ data.tables.account.columns.id ]
+        to: [ data.tables.auth_phone.columns.account_id ]
 
   - id: AuthEmail
     type: data.entities.auth_email
     description: "账号绑定的邮箱"
     source:
       join:
-        from: data.tables.account.columns.id
-        to: data.tables.auth_email.columns.account_id
+        from: [ data.tables.account.columns.id ]
+        to: [ data.tables.auth_email.columns.account_id ]
 
 validation: [ ]

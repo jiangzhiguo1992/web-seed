@@ -401,3 +401,289 @@ func TestQueryTableJoinSchemaOmitsNone(t *testing.T) {
 		t.Fatalf("omitted join reported: %v", c.errs)
 	}
 }
+
+func TestQueryTableUpdateRedundancyGroups(t *testing.T) {
+	docs := map[string]map[string]any{
+		"data.tables.a": {"columns": []any{
+			map[string]any{"id": "id"},
+			map[string]any{"id": "x", "redundancy": []any{
+				map[string]any{"column": "data.tables.a.columns.x", "group": "g1", "source": true},
+				map[string]any{"column": "data.tables.b.columns.y", "group": "g1", "source": false},
+			}},
+			map[string]any{"id": "w", "redundancy": []any{
+				map[string]any{"column": "data.tables.a.columns.w", "group": "g2", "source": true},
+				map[string]any{"column": "data.tables.c.columns.z", "group": "g2", "source": false},
+			}},
+		}},
+		"data.tables.b": {"columns": []any{
+			map[string]any{"id": "y", "redundancy": []any{
+				map[string]any{"column": "data.tables.a.columns.x", "group": "g1", "source": true},
+				map[string]any{"column": "data.tables.b.columns.y", "group": "g1", "source": false},
+				map[string]any{"column": "data.tables.d.columns.q", "group": "g1", "source": false},
+			}},
+		}},
+		"data.tables.c": {"columns": []any{map[string]any{"id": "z"}}},
+		"data.tables.d": {"columns": []any{map[string]any{"id": "q"}}},
+	}
+	got, touched := QueryTableUpdateRedundancy(docs, map[string]string{}, "data.tables.a", []string{"x"})
+	if !touched || len(got) != 2 || got[0] != "data.tables.b" || got[1] != "data.tables.d" {
+		t.Fatalf("non-target group declaration not covered: touched=%v got=%v", touched, got)
+	}
+	got, touched = QueryTableUpdateRedundancy(docs, map[string]string{}, "data.tables.a", []string{"id"})
+	if touched || len(got) != 0 {
+		t.Fatalf("non-redundancy column touched: touched=%v got=%v", touched, got)
+	}
+	got, touched = QueryTableUpdateRedundancy(docs, map[string]string{}, "data.tables.a", []string{"x", "w"})
+	if !touched || len(got) != 3 || got[0] != "data.tables.b" || got[1] != "data.tables.c" || got[2] != "data.tables.d" {
+		t.Fatalf("multi-group union mismatch: touched=%v got=%v", touched, got)
+	}
+}
+
+func TestQueryTableDeleteReferencesCompositeGroup(t *testing.T) {
+	docs := map[string]map[string]any{
+		"data.tables.a": {"columns": []any{
+			map[string]any{"id": "id"},
+			map[string]any{"id": "code"},
+			map[string]any{"id": "region"},
+		}},
+		"data.tables.b": {"columns": []any{
+			map[string]any{"id": "id"},
+			map[string]any{"id": "a_code", "references": map[string]any{
+				"column": "data.tables.a.columns.code", "group": "fk_a", "on_delete": "cascade",
+			}},
+			map[string]any{"id": "a_region", "references": map[string]any{
+				"column": "data.tables.a.columns.region", "group": "fk_a", "on_delete": "cascade",
+			}},
+		}},
+		"data.tables.c": {"columns": []any{map[string]any{"id": "id"}}},
+	}
+	got := QueryTableDeleteReferences(docs, StorageRefByTable(map[string]string{
+		"data.storage.tables.postgres.b": "data.tables.b",
+	}), "data.tables.a")
+	if len(got) != 1 || got[0] != "data.storage.tables.postgres.b" {
+		t.Fatalf("composite reference group delete references = %v", got)
+	}
+}
+
+func TestQueryOrderByMultiColumnWherePrefix(t *testing.T) {
+	c := &Checker{}
+	q := &queryInfo{
+		ID:   "data.queries.x.queries.list",
+		File: "contracts/data/queries/x.yaml",
+		TableRefs: []queryTableRef{
+			{Table: "data.tables.x", Kind: "read", Columns: []string{"id", "tenant_id", "status", "created_at"}},
+			{Table: "data.tables.y", Kind: "read", Columns: []string{"id", "created_at"}},
+		},
+		IndexRef: []queryIndexRef{{
+			Index: "data.tables.x.indexes.idx_x_list", Columns: []string{"deleted_at", "tenant_id", "status", "created_at", "id"},
+		}},
+		Params: []queryParam{
+			{Name: "tenant_id", Column: "data.tables.x.columns.tenant_id"},
+			{Name: "status", Column: "data.tables.x.columns.status"},
+			{Name: "other_created_at", Column: "data.tables.y.columns.created_at"},
+		},
+		OrderBy: []string{"created_at", "id"},
+	}
+	c.checkQueryOrderBy(q)
+	if len(c.errs) != 0 {
+		t.Fatalf("multi-column where prefix + order_by tail reported: %v", c.errs)
+	}
+
+	c.errs = nil
+	q.OrderBy = []string{"created_at"}
+	c.checkQueryOrderBy(q)
+	mustContainRule(t, c.errs, "query-order-by")
+
+	c.errs = nil
+	q.OrderBy = []string{"created_at", "id"}
+	q.Params = append(q.Params, queryParam{Name: "status", Column: "data.tables.x.columns.status"})
+	q.OrderBy = []string{"status", "created_at", "id"}
+	c.checkQueryOrderBy(q)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "conflicts with filter param") {
+		t.Fatalf("where/order conflict on same table not reported: %v", c.errs)
+	}
+}
+
+func TestCompositeReferenceJoinsAndCardinality(t *testing.T) {
+	field := parseEntityField(map[string]any{
+		"id": "Items", "type": "_types.structures.list<data.entities.b>", "description": "items",
+		"source": map[string]any{"join": map[string]any{
+			"from": []any{"data.tables.a.columns.code", "data.tables.a.columns.region"},
+			"to":   []any{"data.tables.b.columns.a_code", "data.tables.b.columns.a_region"},
+		}},
+	})
+	cols := map[string]map[string]columnMeta{
+		"data.tables.a": {"code": {typ: "string"}, "region": {typ: "string"}},
+		"data.tables.b": {"a_code": {typ: "string"}, "a_region": {typ: "string"}},
+	}
+	c := &Checker{
+		tableColumns: cols,
+		entities: map[string]*entityInfo{
+			"data.entities.a": {ID: "data.entities.a", Rel: "a.yaml", Fields: []entityFieldInfo{*field}},
+		},
+		entityOrder: []string{"data.entities.a"},
+	}
+	decls := []referenceDecl{
+		{group: "fk_a_code_region", source: "data.tables.b.columns.a_code", target: "data.tables.a.columns.code", where: "t1"},
+		{group: "fk_a_code_region", source: "data.tables.b.columns.a_region", target: "data.tables.a.columns.region", where: "t2"},
+	}
+	c.checkReferenceJoins(decls)
+	if len(c.errs) != 0 {
+		t.Fatalf("valid composite join reported: %v", c.errs)
+	}
+
+	c.errs = nil
+	c.entities["data.entities.a"].Fields[0].JoinFromRefs = []string{"data.tables.a.columns.code"}
+	c.entities["data.entities.a"].Fields[0].JoinToRefs = []string{"data.tables.b.columns.a_code"}
+	c.entities["data.entities.a"].Fields[0].JoinPairs = []entityJoinPair{{
+		FromRef: "data.tables.a.columns.code", FromTable: "data.tables.a", FromColumn: "code",
+		ToRef: "data.tables.b.columns.a_code", ToTable: "data.tables.b", ToColumn: "a_code",
+	}}
+	c.checkReferenceJoins(decls)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "must cover full reference group fk_a_code_region") {
+		t.Fatalf("partial composite join not reported: %v", c.errs)
+	}
+
+	c2 := &Checker{
+		tableColumns: cols,
+		tableIndexes: map[string][]tableIndex{
+			"data.tables.a": {{name: "uq_a_code_region", columns: []string{"code", "region"}, unique: true}},
+		},
+	}
+	if !c2.joinSideUnique([]string{"data.tables.a.columns.code", "data.tables.a.columns.region"}) {
+		t.Fatal("composite unique join side should be unique")
+	}
+	if c2.joinSideUnique([]string{"data.tables.a.columns.code"}) {
+		t.Fatal("single column of composite unique index must not be unique")
+	}
+	rel := &entityFieldInfo{
+		JoinFromRefs: []string{"data.tables.a.columns.code", "data.tables.a.columns.region"},
+		JoinToRefs:   []string{"data.tables.b.columns.a_code", "data.tables.b.columns.a_region"},
+	}
+	if got := c2.relationCardinality(rel); got != "one_to_many" {
+		t.Fatalf("composite cardinality = %q", got)
+	}
+}
+
+func TestCompositeReferenceJoinSharingAndSplit(t *testing.T) {
+	mkField := func(name string, fromCols, toCols []string) entityFieldInfo {
+		src := map[string]any{
+			"join": map[string]any{
+				"from": toAnySlice(fromCols),
+				"to":   toAnySlice(toCols),
+			},
+		}
+		return *parseEntityField(map[string]any{
+			"id": name, "type": "data.entities.b", "description": name,
+			"source": src,
+		})
+	}
+	cols := map[string]map[string]columnMeta{
+		"data.tables.a": {"code": {typ: "string"}, "region": {typ: "string"}},
+		"data.tables.b": {"a_code": {typ: "string"}, "a_region": {typ: "string"}},
+	}
+	decls := []referenceDecl{
+		{group: "fk_a_code_region", source: "data.tables.b.columns.a_code", target: "data.tables.a.columns.code", where: "t1"},
+		{group: "fk_a_code_region", source: "data.tables.b.columns.a_region", target: "data.tables.a.columns.region", where: "t2"},
+	}
+	newChecker := func(fields ...entityFieldInfo) *Checker {
+		return &Checker{
+			tableColumns: cols,
+			entities: map[string]*entityInfo{
+				"data.entities.a": {ID: "data.entities.a", Rel: "a.yaml", Fields: fields},
+			},
+			entityOrder: []string{"data.entities.a"},
+		}
+	}
+	fullFrom := []string{"data.tables.a.columns.code", "data.tables.a.columns.region"}
+	fullTo := []string{"data.tables.b.columns.a_code", "data.tables.b.columns.a_region"}
+
+	// 多个关系字段各自完整覆盖同一复合组：允许共享。
+	c := newChecker(
+		mkField("Primary", fullFrom, fullTo),
+		mkField("Alias", fullFrom, fullTo),
+	)
+	c.checkReferenceJoins(decls)
+	if len(c.errs) != 0 {
+		t.Fatalf("shared full group fields reported: %v", c.errs)
+	}
+
+	// 按字段拆分覆盖同一复合组：每个字段都只部分覆盖，必须拒绝。
+	c = newChecker(
+		mkField("CodeOnly", []string{"data.tables.a.columns.code"}, []string{"data.tables.b.columns.a_code"}),
+		mkField("RegionOnly", []string{"data.tables.a.columns.region"}, []string{"data.tables.b.columns.a_region"}),
+	)
+	c.checkReferenceJoins(decls)
+	got := strings.Join(c.errs, "\n")
+	if n := strings.Count(got, "must cover full reference group fk_a_code_region"); n != 2 {
+		t.Fatalf("split partial fields must each be reported, got %d: %v", n, c.errs)
+	}
+}
+
+func TestJoinSideUniqueBoundaries(t *testing.T) {
+	c := &Checker{
+		tableColumns: map[string]map[string]columnMeta{
+			"data.tables.a": {
+				"id":       {typ: "integer", primaryKey: true},
+				"code":     {typ: "string"},
+				"region":   {typ: "string", nullable: true},
+				"live":     {typ: "string"},
+				"live_a":   {typ: "string"},
+				"live_b":   {typ: "string", nullable: true},
+				"nullable": {typ: "string", nullable: true},
+				"expr_col": {typ: "string"},
+				"expr_a":   {typ: "string"},
+				"expr_b":   {typ: "string"},
+			},
+			"data.tables.b": {"code": {typ: "string"}},
+		},
+		tableIndexes: map[string][]tableIndex{
+			"data.tables.a": {
+				{name: "uq_code", columns: []string{"code"}, unique: true},
+				{name: "uq_code_region", columns: []string{"code", "region"}, unique: true},
+				{name: "uq_nullable", columns: []string{"nullable"}, unique: true},
+				{name: "uq_live", columns: []string{"live"}, unique: true, liveOnly: true},
+				{name: "uq_live_ab", columns: []string{"live_a", "live_b"}, unique: true, liveOnly: true},
+				{name: "uq_expr_col", columns: []string{"expr_col"}, unique: true, expression: "lower(expr_col)"},
+				{name: "uq_expr_ab", columns: []string{"expr_a", "expr_b"}, unique: true, expression: "lower(expr_a)"},
+			},
+		},
+	}
+	refs := func(cols ...string) []string {
+		out := make([]string, 0, len(cols))
+		for _, col := range cols {
+			out = append(out, "data.tables.a.columns."+col)
+		}
+		return out
+	}
+	for _, tc := range []struct {
+		name string
+		cols []string
+		want bool
+	}{
+		{"primary key", refs("id"), true},
+		{"global single unique", refs("code"), true},
+		{"global composite unique ignores order", refs("region", "code"), true},
+		{"nullable global unique", refs("nullable"), true},
+		{"nullable composite global unique", refs("region", "code"), true},
+		{"live_only single unique excluded", refs("live"), false},
+		{"live_only composite unique excluded", refs("live_a", "live_b"), false},
+		{"expression single unique excluded", refs("expr_col"), false},
+		{"expression composite unique excluded", refs("expr_a", "expr_b"), false},
+		{"non-unique", refs("region"), false},
+		{"duplicate column", refs("code", "code"), false},
+		{"cross-table columns", []string{"data.tables.a.columns.code", "data.tables.b.columns.code"}, false},
+	} {
+		if got := c.joinSideUnique(tc.cols); got != tc.want {
+			t.Fatalf("%s: joinSideUnique(%v) = %v, want %v", tc.name, tc.cols, got, tc.want)
+		}
+	}
+}
+
+func toAnySlice(values []string) []any {
+	out := make([]any, 0, len(values))
+	for _, value := range values {
+		out = append(out, value)
+	}
+	return out
+}

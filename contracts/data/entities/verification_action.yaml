@@ -59,7 +59,7 @@ fields:
     description: "所属账号快照；账号硬删后允许悬空"
     source:
       join:
-        from: data.tables.verification_action.columns.account_id
-        to: data.tables.account.columns.id
+        from: [ data.tables.verification_action.columns.account_id ]
+        to: [ data.tables.account.columns.id ]
 
 validation: [ ]

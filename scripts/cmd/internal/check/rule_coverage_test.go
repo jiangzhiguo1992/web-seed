@@ -121,7 +121,7 @@ func TestEntityFieldColumnRule(t *testing.T) {
 
 func TestEntityRelationTypeRule(t *testing.T) {
 	c := &Checker{}
-	c.checkRelationFieldShape(entityFieldInfo{Name: "B", IsRelation: true, Type: "string", HasType: true, JoinFromRef: "a", JoinToRef: "b"}, "where")
+	c.checkRelationFieldShape(entityFieldInfo{Name: "B", IsRelation: true, Type: "string", HasType: true, JoinFromRefs: []string{"a"}, JoinToRefs: []string{"b"}}, "where")
 	mustContainRule(t, c.errs, "entity-relation-type")
 }
 
@@ -149,8 +149,11 @@ func TestEntityRelationCardinalityRule(t *testing.T) {
 		ID: "data.entities.a", Rel: "a.yaml", Tables: []string{"data.tables.a"},
 		Fields: []entityFieldInfo{{
 			Name: "B", IsRelation: true, Type: "data.entities.b", TargetID: "data.entities.b",
-			JoinFromTable: "data.tables.a", JoinFromColumn: "b_id",
-			JoinToTable: "data.tables.b", JoinToColumn: "id",
+			JoinFromRefs: []string{"data.tables.a.columns.b_id"}, JoinToRefs: []string{"data.tables.b.columns.id"},
+			JoinPairs: []entityJoinPair{{
+				FromRef: "data.tables.a.columns.b_id", FromTable: "data.tables.a", FromColumn: "b_id",
+				ToRef: "data.tables.b.columns.id", ToTable: "data.tables.b", ToColumn: "id",
+			}},
 		}},
 	}
 	c.checkEntityRelations(e, map[string]map[string]entityRelationEntry{})

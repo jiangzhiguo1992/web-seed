@@ -85,7 +85,7 @@ fields:
     description: "被替换的旧附件"
     source:
       join:
-        from: data.tables.attachment.columns.replaces_id
-        to: data.tables.attachment.columns.id
+        from: [ data.tables.attachment.columns.replaces_id ]
+        to: [ data.tables.attachment.columns.id ]
 
 validation: [ ]
