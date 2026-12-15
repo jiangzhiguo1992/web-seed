@@ -264,8 +264,8 @@
 | feature.widgets | widget-usage-coverage | widget-usage-coverage | 4 | 0 | 0 |
 | platform.access | access-target | access-target | 1 | 0 | 0 |
 | platform.access | access-rate-limit-policy | access-rate-limit-policy | 1 | 0 | 0 |
-| platform.access | access-rate-limit-profile | access-rate-limit-profile | 1 | 0 | 0 |
-| platform.access | audit-policy | audit-policy | 5 | 0 | 0 |
+| platform.access | access-rate-limit-profile | access-rate-limit-profile | 2 | 0 | 0 |
+| platform.access | audit-policy | audit-policy | 8 | 1 | 0 |
 | platform.architecture.components | component-registry | component-registry | 2 | 0 | 0 |
 | platform.architecture.go_arch | architecture-refs | architecture-refs | 1 | 0 | 0 |
 | platform.architecture.go_arch | architecture-module-deps | architecture-module-deps | 1 | 0 | 0 |
@@ -297,14 +297,14 @@
 | platform.i18n | i18n-used-by | i18n-used-by | 1 | 1 | 0 |
 | platform.i18n | i18n-ref-owner | i18n-ref-owner | 1 | 1 | 0 |
 | platform.i18n | i18n-formats | i18n-formats | 1 | 1 | 0 |
-| platform.inits | inits-structure | inits-structure | 4 | 0 | 0 |
+| platform.inits | inits-structure | inits-structure | 5 | 1 | 0 |
 | platform.inits | inits-refs | inits-refs | 3 | 0 | 0 |
 | platform.inits | inits-client | inits-client | 2 | 0 | 0 |
-| platform.inits | inits-params | inits-params | 4 | 0 | 0 |
+| platform.inits | inits-params | inits-params | 7 | 1 | 0 |
 | platform.logs | log-field-refs | log-field-refs | 2 | 1 | 0 |
 | platform.monitoring | metric-shape | metric-shape | 3 | 1 | 0 |
 | platform.monitoring | slo-refs | slo-refs | 3 | 1 | 0 |
-| platform.protocol.http.request | http-headers | http-headers, http-shape, http-route-auth-header | 4 | 2 | 0 |
+| platform.protocol.http.request | http-headers | http-headers, http-shape, http-route-auth-header | 5 | 2 | 0 |
 | platform.protocol.http.response | http-response-statuses | http-response-statuses | 1 | 0 | 0 |
 | platform.protocol.http.response | http-error-codes | http-error-codes | 1 | 1 | 0 |
 | platform.protocol.http.response | http-pagination | http-pagination | 1 | 0 | 0 |

@@ -53,7 +53,7 @@ fields:
   - name: header_values
     type: _types.structures.object
     required: true
-    description: "请求/响应头允许的取值集合；accepts 约束 Accept 及其对应允许的响应 Content-Type，content-types 约束 Content-Type 与 body.kind 的映射"
+    description: "请求/响应头允许的取值集合；accepts 约束 Accept 及其对应允许的响应 Content-Type，content-types 同时约束 request 与 response 的 Content-Type 及各自 body.kind 的映射"
     fields:
       - name: accepts
         type: _types.structures.list<_types.structures.object>
@@ -67,7 +67,7 @@ fields:
         type: _types.structures.list<_types.structures.object>
         required: true
         min_items: 1
-        description: "Content-Type 允许的媒体类型与 body.kind 映射"
+        description: "request 与 response 的 Content-Type 允许的媒体类型及其各自 body.kind 映射"
         item_fields:
           - { name: value, type: _types.basics.string, required: true, pattern: '^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$', description: "媒体类型值；cap 的 request/response Content-Type 只能取这里的值" }
           - { name: kind, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "body.kind；该媒体类型在 cap.protocols.http request/response body 中对应的 kind" }
@@ -89,4 +89,4 @@ fields:
     description: "禁止出现在 operation 的头"
 
 rules:
-  - { id: http-headers, text: "注册表 source 只能是 client/proxy/server；transport/forbidden 不与请求头注册表重叠；cap.protocols.http 的每个请求头必须在 platform.protocol.http.request.headers 注册，每个响应头必须在 platform.protocol.http.response.headers 注册；source=client 的请求头必须至少被一个 operation 使用（Authorization 除外，它由 http-route-auth-header 对账）；source=client 的响应头由平台原样回显，源契约不得声明；request Content-Type 必须以 source=client 注册，其值必须取 header_values.content-types 且 kind 必须与 request.body.kind 对应；response Content-Type 必须以 source=server 注册，其值必须取 header_values.content-types 且 kind 必须与 response.body.kind 对应；proxy/server 请求头由平台注入，不得由源契约声明；Accept 必须 source=client 且 cors 取自 headers[].cors，Accept.value 必须取自 header_values.accepts，header_values.accepts[].value 必须包含在其 response_content_types 中，且该 operation 响应声明的每个 Content-Type 必须在已声明 Accept 值的 header_values.accepts[].response_content_types 中，其 kind 必须属于 response.body.kind；CORS allowed_headers 仅来源于请求头 headers[].cors=true，CORS exposed_headers 仅来源于响应头 headers[].cors=true；X-Request-Id 必须以 source=server、cors=false 注册，且不得出现在响应头或 CORS 暴露头中；201 响应必须声明 required=true 的 Location 头，423/429/503 的 Retry-After 由平台响应组件自动注入且 response.yaml 必须注册，deprecated operation 的 2xx 响应必须声明 required=true 的 Deprecation 与 Sunset 头（非 2xx 平台响应组件不携带）", implemented_by: [ http-headers, http-shape, http-route-auth-header ] }
+  - { id: http-headers, text: "注册表 source 只能是 client/proxy/server；transport/forbidden 不与请求头注册表重叠；cap.protocols.http 的每个请求头必须在 platform.protocol.http.request.headers 注册，每个响应头必须在 platform.protocol.http.response.headers 注册；source=client 的请求头必须至少被一个 operation 使用（Authorization 除外，它由 http-route-auth-header 对账）；source=client 的响应头由平台原样回显，源契约不得声明；request Content-Type 必须以 source=client 注册，其值必须取 header_values.content-types 且 kind 必须与 request.body.kind 对应；response Content-Type 必须以 source=server 注册，其值必须取同一张 header_values.content-types 且 kind 必须与 response.body.kind 对应；proxy/server 请求头由平台注入，不得由源契约声明；Accept 必须 source=client 且 cors 取自 headers[].cors，Accept.value 必须取自 header_values.accepts，header_values.accepts[].value 必须包含在其 response_content_types 中，且该 operation 响应声明的每个 Content-Type 必须在已声明 Accept 值的 header_values.accepts[].response_content_types 中，其 kind 必须属于 response.body.kind；CORS allowed_headers 仅来源于请求头 headers[].cors=true，CORS exposed_headers 仅来源于响应头 headers[].cors=true；X-Request-Id 必须以 source=server、cors=false 注册，且不得出现在响应头或 CORS 暴露头中；201 响应必须声明 required=true 的 Location 头，423/429/503 的 Retry-After 由平台响应组件自动注入且 response.yaml 必须注册，deprecated operation 的 2xx 响应必须声明 required=true 的 Deprecation 与 Sunset 头（非 2xx 平台响应组件不携带）", implemented_by: [ http-headers, http-shape, http-route-auth-header ] }

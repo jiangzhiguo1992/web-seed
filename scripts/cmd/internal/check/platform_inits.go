@@ -78,11 +78,14 @@ func (c *Checker) checkPlatformInits() {
 		if targets != 1 {
 			c.rulef("inits-structure", "%s: backend method %s must declare exactly one of service, cron, rule", rel, id)
 		}
+		if _, ok := item["params"]; ok {
+			c.rulef("inits-params", "%s: backend method %s must not declare params", rel, id)
+		}
 		if service != "" && !c.serviceIDs[service] {
 			c.rulef("inits-refs", "%s: backend method %s references unknown service %s", rel, id, service)
 		}
-		if service != "" && c.serviceHasBusinessParams(service) {
-			c.rulef("inits-params", "%s: backend method %s references service %s with business params", rel, id, service)
+		if service != "" && c.serviceIDs[service] && !c.initServiceHasOnlyCtx(service) {
+			c.rulef("inits-params", "%s: backend method %s references service %s which must declare only ctx", rel, id, service)
 		}
 		if cron != "" {
 			if !c.cronIDs[cron] {
@@ -92,8 +95,8 @@ func (c *Checker) checkPlatformInits() {
 				c.rulef("inits-refs", "%s: cron %s is started more than once", rel, cron)
 			}
 			seenCrons[cron] = true
-			if handler := c.cronServices[cron]; handler != "" && c.serviceHasBusinessParams(handler) {
-				c.rulef("inits-params", "%s: backend method %s starts cron %s whose handler has business params", rel, id, cron)
+			if handler := c.cronServices[cron]; handler != "" && !c.initServiceHasOnlyCtx(handler) {
+				c.rulef("inits-params", "%s: backend method %s starts cron %s whose handler must declare only ctx", rel, id, cron)
 			}
 		}
 	}
@@ -104,6 +107,7 @@ func (c *Checker) checkPlatformInits() {
 			c.rulef("inits-client", "%s: frontend client %s is not a registered platform client", rel, client)
 		}
 		seenMethods := map[string]bool{}
+		seenFlows := map[string]bool{}
 		for _, raw := range asList(rawMethods) {
 			item, _ := asMap(raw)
 			id := stringValue(item["id"])
@@ -111,6 +115,9 @@ func (c *Checker) checkPlatformInits() {
 				c.rulef("inits-structure", "%s: duplicate frontend method %s.%s", rel, client, id)
 			}
 			seenMethods[id] = true
+			if _, ok := item["params"]; ok {
+				c.rulef("inits-params", "%s: frontend method %s.%s must not declare params", rel, client, id)
+			}
 			flow := stringValue(item["flow"])
 			rule := strings.TrimSpace(stringValue(item["rule"]))
 			targets := 0
@@ -124,6 +131,10 @@ func (c *Checker) checkPlatformInits() {
 				c.rulef("inits-structure", "%s: frontend method %s.%s must declare exactly one of flow, rule", rel, client, id)
 			}
 			if flow != "" {
+				if seenFlows[flow] {
+					c.rulef("inits-structure", "%s: duplicate frontend flow %s.%s", rel, client, flow)
+				}
+				seenFlows[flow] = true
 				flowID := flowOperationOwner(flow)
 				opID := strings.TrimPrefix(flow, flowID+".operations.")
 				if flowID == "" || opID == flow || !c.flowOperations[flowID][opID] {
@@ -141,17 +152,14 @@ func (c *Checker) checkPlatformInits() {
 	}
 }
 
-// serviceHasBusinessParams 报告 service 是否声明 ctx 之外的参数。
-func (c *Checker) serviceHasBusinessParams(id string) bool {
+// initServiceHasOnlyCtx 报告 service 是否恰好只声明 ctx 参数。
+func (c *Checker) initServiceHasOnlyCtx(id string) bool {
 	params := c.serviceParamDecls[id]
-	if len(params) == 0 {
+	if len(params) != 1 {
 		return false
 	}
-	if len(params) == 1 {
-		_, ok := params["ctx"]
-		return !ok
-	}
-	return true
+	_, ok := params["ctx"]
+	return ok
 }
 
 // flowOperationHasParams 报告 flow operation 是否声明 params。

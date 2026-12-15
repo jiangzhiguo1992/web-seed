@@ -11,7 +11,7 @@ do_not:
   - "wire 错误的身份与语义只在 platform/errors 定义；本文件只做传输映射"
 
 headers:
-  - { name: Content-Type, source: server, cors: false, description: "有 body 时必填；由 body 媒体类型生成" }
+  - { name: Content-Type, source: server, cors: false, description: "有 body 时必填；值必须取 platform.protocol.http.request.header_values.content-types 且 kind 等于响应 body.kind" }
   - { name: Location, source: server, cors: false, description: "201 必填的资源地址；API 不产生 3xx" }
   - { name: Retry-After, source: server, cors: true, description: "423/429/503 必填，由平台响应组件自动注入；423 锁定、429 限流、503 不可用" }
   - { name: Cache-Control, source: server, cors: false, description: "缓存策略" }

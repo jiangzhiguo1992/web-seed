@@ -43,6 +43,11 @@ func (c *Checker) checkAccessRateLimitProfile(rel, target, ref string) {
 		}
 		if p.Kind != "integer" {
 			c.rulef("access-rate-limit-profile", "%s: %s rate_limit profile %s.%s must be integer, got %s", rel, target, profile, field, p.Kind)
+			continue
+		}
+		n, ok := toInt(p.Default)
+		if p.Default == nil || !ok || n <= 0 {
+			c.rulef("access-rate-limit-profile", "%s: %s rate_limit profile %s.%s must declare a positive integer default", rel, target, profile, field)
 		}
 	}
 }
@@ -169,6 +174,9 @@ func (c *Checker) checkAuditFields(rel string, doc map[string]any) {
 	if status == "active" && table != "" && !c.hasTable("data.tables."+table) {
 		c.rulef("audit-policy", "%s: storage.table %s has status active but no data.tables.%s contract", rel, table, table)
 	}
+	if status == "planned" && table != "" && c.hasTable("data.tables."+table) {
+		c.rulef("audit-policy", "%s: storage.table %s must not exist while status is planned", rel, table)
+	}
 	if engine != "" {
 		if sdoc, err := loadYAML(filepath.Join(c.root, "contracts/data/storage.yaml")); err == nil {
 			allowed := false
@@ -188,11 +196,19 @@ func (c *Checker) checkAuditFields(rel string, doc map[string]any) {
 			c.rulef("audit-policy", "%s: event_naming must contain %s", rel, token)
 		}
 	}
+	if naming != "" && naming != "audit.<resource>.<action>" {
+		c.rulef("audit-policy", "%s: event_naming must be audit.<resource>.<action>, got %q", rel, naming)
+	}
 	record, _ := asMap(doc["record"])
 	required := map[string]bool{}
 	for _, raw := range asList(record["required"]) {
 		if name, _ := raw.(string); name != "" {
 			required[name] = true
+		}
+	}
+	for _, raw := range asList(record["optional"]) {
+		if name, _ := raw.(string); name != "" && required[name] {
+			c.rulef("audit-policy", "%s: record.optional field %s must not duplicate required", rel, name)
 		}
 	}
 	for _, name := range auditRequiredRecordFields {

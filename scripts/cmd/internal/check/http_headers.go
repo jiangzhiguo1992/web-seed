@@ -41,15 +41,22 @@ func (c *Checker) checkHTTPRequestPolicy(rel string, doc map[string]any) {
 		c.rulef("http-headers", "%s: Accept must be registered in request headers with source client", rel)
 	}
 	seenResp := map[string]bool{}
+	responseContentType := false
 	for _, header := range policy.Headers.Response {
 		key := strings.ToLower(header.Name)
 		if seenResp[key] {
 			c.rulef("http-headers", "%s: headers duplicate response header %s", rel, header.Name)
 		}
 		seenResp[key] = true
-		if strings.EqualFold(header.Name, "Content-Type") && header.Source != "server" {
-			c.rulef("http-headers", "%s: response Content-Type source must be server", rel)
+		if strings.EqualFold(header.Name, "Content-Type") {
+			responseContentType = true
+			if header.Source != "server" {
+				c.rulef("http-headers", "%s: response Content-Type source must be server", rel)
+			}
 		}
+	}
+	if !responseContentType {
+		c.rulef("http-headers", "%s: response headers must register Content-Type with source server", rel)
 	}
 	responseHeaders := headerNameSet(policy.Headers.Response)
 	for _, name := range policy.Headers.Transport {

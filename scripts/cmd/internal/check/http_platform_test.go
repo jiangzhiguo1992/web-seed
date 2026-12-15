@@ -567,6 +567,26 @@ func bodyRequestDoc(contentType, kind string) map[string]any {
 	return map[string]any{"paths": map[string]any{"admin": map[string]any{"v1": map[string]any{"x": map[string]any{"post": op}}}}}
 }
 
+func TestHTTPResponseContentTypeFromSharedTable(t *testing.T) {
+	policy := openapispec.HTTPPolicy{
+		HeaderValues: openapispec.HeaderValues{
+			Accepts:      []string{"application/json"},
+			ContentTypes: []string{"application/json"},
+		},
+		Headers: openapispec.HeaderPolicy{
+			Request:  []openapispec.HeaderDef{{Name: "Accept", Source: "client"}},
+			Response: []openapispec.HeaderDef{{Name: "Content-Type", Source: "server"}},
+		},
+	}
+	doc := acceptDoc("application/json", "text/plain")
+	c := &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
+	c.checkHTTPHeaderRegistry("x.yaml", doc, policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "response.200[0].headers[0]: Content-Type text/plain is not in platform.protocol.http.request.header_values.content-types") {
+		t.Fatalf("unregistered response Content-Type not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "http-headers")
+}
+
 func TestHTTPHeaderValuesRequestContentType(t *testing.T) {
 	policy := openapispec.HTTPPolicy{
 		HeaderValues: openapispec.HeaderValues{

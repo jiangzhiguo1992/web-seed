@@ -25,10 +25,13 @@ func validInitsDoc() map[string]any {
 
 func initsChecker(doc map[string]any) *Checker {
 	return &Checker{
-		initsDoc:        doc,
-		initsRel:        "contracts/platform/inits.yaml",
-		cronIDs:         map[string]bool{"cap.crons.x": true},
-		serviceIDs:      map[string]bool{"cap.services.token.services.init": true},
+		initsDoc:   doc,
+		initsRel:   "contracts/platform/inits.yaml",
+		cronIDs:    map[string]bool{"cap.crons.x": true},
+		serviceIDs: map[string]bool{"cap.services.token.services.init": true},
+		serviceParamDecls: map[string]map[string]string{
+			"cap.services.token.services.init": {"ctx": "context.Context"},
+		},
 		flowOperations:  map[string]map[string]bool{"feature.flows.auth": {"profile": true}},
 		flowOwnerClient: map[string]string{"feature.flows.auth": "platform.registry.clients.admin"},
 		clients:         map[string]clientInfo{"admin": {Name: "admin"}},
@@ -245,4 +248,48 @@ func TestPlatformInitsParamsIntegration(t *testing.T) {
 	if !strings.Contains(got, "[inits-params]") {
 		t.Fatalf("missing inits-params rule:\n%s", got)
 	}
+}
+
+func TestPlatformInitsRejectsDuplicateFrontendFlow(t *testing.T) {
+	doc := validInitsDoc()
+	methods := doc["frontend"].(map[string]any)["admin"].([]any)
+	methods = append(methods, map[string]any{"id": "profile2", "summary": "x", "flow": "feature.flows.auth.operations.profile"})
+	doc["frontend"].(map[string]any)["admin"] = methods
+	c := initsChecker(doc)
+	c.checkPlatformInits()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "duplicate frontend flow") {
+		t.Fatalf("duplicate frontend flow not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "inits-structure")
+}
+
+func TestPlatformInitsRejectsMethodParamsField(t *testing.T) {
+	doc := validInitsDoc()
+	backend := doc["backend"].([]any)
+	backend[0].(map[string]any)["params"] = []any{}
+	c := initsChecker(doc)
+	c.checkPlatformInits()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must not declare params") {
+		t.Fatalf("method params not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "inits-params")
+	doc = validInitsDoc()
+	methods := doc["frontend"].(map[string]any)["admin"].([]any)
+	methods[0].(map[string]any)["params"] = []any{}
+	c = initsChecker(doc)
+	c.checkPlatformInits()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must not declare params") {
+		t.Fatalf("frontend method params not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "inits-params")
+}
+
+func TestPlatformInitsRejectsServiceWithoutCtx(t *testing.T) {
+	c := initsChecker(validInitsDoc())
+	c.serviceParamDecls = map[string]map[string]string{"cap.services.token.services.init": {}}
+	c.checkPlatformInits()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must declare only ctx") {
+		t.Fatalf("missing ctx not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "inits-params")
 }

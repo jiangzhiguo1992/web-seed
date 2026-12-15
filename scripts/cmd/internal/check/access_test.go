@@ -1,6 +1,7 @@
 package check
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -163,4 +164,56 @@ func TestAccessDuplicateEvent(t *testing.T) {
 		t.Fatalf("duplicate event not reported: %v", c.errs)
 	}
 	mustContainRule(t, c.errs, "audit-policy")
+}
+
+func TestAccessAuditStricterPolicies(t *testing.T) {
+	root := t.TempDir()
+	writeAccessSupport(t, root)
+	writeCapFile(t, root, "contracts/platform/access.yaml", strings.Replace(validAccessDoc, "  optional: [ before, after ]", "  optional: [ before, event_id ]", 1))
+	c := &Checker{root: root}
+	c.checkAccess(map[string]bool{"cap.services.x.services.get": true})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "record.optional field event_id must not duplicate required") {
+		t.Fatalf("optional/required overlap not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "audit-policy")
+
+	root = t.TempDir()
+	writeAccessSupport(t, root)
+	writeCapFile(t, root, "contracts/platform/access.yaml", strings.Replace(validAccessDoc, "event_naming: \"audit.<resource>.<action>\"", "event_naming: \"audit.<action>.<resource>\"", 1))
+	c = &Checker{root: root}
+	c.checkAccess(map[string]bool{"cap.services.x.services.get": true})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "event_naming must be audit.<resource>.<action>") {
+		t.Fatalf("wrong event_naming order not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "audit-policy")
+
+	root = t.TempDir()
+	writeAccessSupport(t, root)
+	writeCapFile(t, root, "contracts/platform/configs.yaml", strings.Replace(mustReadString(t, root, "contracts/platform/configs.yaml"), "name: requests, kind: integer, default: 1", "name: requests, kind: integer, default: 0", 1))
+	writeCapFile(t, root, "contracts/platform/access.yaml", validAccessDoc)
+	c = &Checker{root: root}
+	c.checkAccess(map[string]bool{"cap.services.x.services.get": true})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "requests must declare a positive integer default") {
+		t.Fatalf("zero profile default not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "access-rate-limit-profile")
+
+	root = t.TempDir()
+	writeAccessSupport(t, root)
+	c = &Checker{root: root, tableOwners: map[string]string{"data.tables.audit_log": "platform.registry.modules.stats"}}
+	writeCapFile(t, root, "contracts/platform/access.yaml", validAccessDoc)
+	c.checkAccess(map[string]bool{"cap.services.x.services.get": true})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must not exist while status is planned") {
+		t.Fatalf("planned existing table not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "audit-policy")
+}
+
+func mustReadString(t *testing.T, root, rel string) string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(root, rel))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
 }
