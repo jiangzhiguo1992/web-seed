@@ -17,7 +17,7 @@ errors:
       - { id: feature.flows.dictionary, count: 6 }
       - { id: feature.pages.dictionary_code_detail, count: 1 }
       - { id: feature.pages.dictionary_detail, count: 5 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: DICTIONARY_CODE_TAKEN
     kind: wire
@@ -29,7 +29,7 @@ errors:
       - { id: feature.flows.dictionary, count: 2 }
       - { id: feature.pages.dictionary_create, count: 1 }
       - { id: feature.pages.dictionary_import, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: DICTIONARY_INVALID
     kind: wire
@@ -41,7 +41,7 @@ errors:
       - { id: feature.pages.dictionary_create, count: 1 }
       - { id: feature.pages.dictionary_detail, count: 1 }
       - { id: feature.pages.dictionary_import, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: DICTIONARY_PARENT_INVALID
     kind: wire
@@ -53,7 +53,7 @@ errors:
       - { id: feature.pages.dictionary_create, count: 1 }
       - { id: feature.pages.dictionary_detail, count: 1 }
       - { id: feature.pages.dictionary_import, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: DICTIONARY_ILLEGAL_TRANSITION
     kind: wire
@@ -63,7 +63,7 @@ errors:
       - { id: data.queries.dictionary, count: 1 }
       - { id: feature.flows.dictionary, count: 1 }
       - { id: feature.pages.dictionary_detail, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: DICTIONARY_HAS_CHILDREN
     kind: wire
@@ -73,7 +73,7 @@ errors:
       - { id: data.queries.dictionary, count: 1 }
       - { id: feature.flows.dictionary, count: 1 }
       - { id: feature.pages.dictionary_detail, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: ATTACHMENT_NOT_FOUND
     kind: wire
@@ -83,7 +83,7 @@ errors:
       - { id: feature.flows.attachment, count: 6 }
       - { id: feature.pages.attachment_detail, count: 5 }
       - { id: feature.pages.attachment_list, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: ATTACHMENT_OBJECT_KEY_TAKEN
     kind: wire
@@ -94,7 +94,7 @@ errors:
       - { id: data.tables.attachment, count: 1 }
       - { id: feature.flows.attachment, count: 2 }
       - { id: feature.pages.attachment_upload, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: ATTACHMENT_OWNER_INVALID
     kind: wire
@@ -104,7 +104,7 @@ errors:
       - { id: data.queries.attachment, count: 1 }
       - { id: feature.flows.attachment, count: 1 }
       - { id: feature.pages.attachment_upload, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: ATTACHMENT_INVALID
     kind: wire
@@ -115,7 +115,7 @@ errors:
       - { id: feature.flows.attachment, count: 4 }
       - { id: feature.pages.attachment_detail, count: 1 }
       - { id: feature.pages.attachment_upload, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: ATTACHMENT_ILLEGAL_TRANSITION
     kind: wire
@@ -126,11 +126,11 @@ errors:
       - { id: feature.flows.attachment, count: 4 }
       - { id: feature.pages.attachment_detail, count: 4 }
       - { id: feature.pages.attachment_list, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: UNIT_NOT_FOUND
     kind: wire
     i18n: platform.i18n.common.unit.not_found
     used_by:
       - { id: cap.services.unit, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }

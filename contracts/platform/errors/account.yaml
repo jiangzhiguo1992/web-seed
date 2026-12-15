@@ -19,7 +19,7 @@ errors:
       - { id: feature.pages.account_detail, count: 6 }
       - { id: feature.pages.account_list, count: 2 }
       - { id: feature.pages.account_security, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: ACCOUNT_NUMBER_TAKEN
     kind: wire
@@ -30,7 +30,7 @@ errors:
       - { id: data.tables.account, count: 1 }
       - { id: feature.flows.account, count: 2 }
       - { id: feature.pages.account_create, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: ACCOUNT_NUMBER_INVALID
     kind: wire
@@ -39,7 +39,7 @@ errors:
       - { id: cap.services.account, count: 1 }
       - { id: feature.flows.account, count: 3 }
       - { id: feature.pages.account_create, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: ACCOUNT_NICKNAME_INVALID
     kind: wire
@@ -49,7 +49,7 @@ errors:
       - { id: feature.flows.account, count: 7 }
       - { id: feature.pages.account_create, count: 1 }
       - { id: feature.pages.account_detail, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: ACCOUNT_SUSPENDED
     kind: wire
@@ -59,7 +59,7 @@ errors:
       - { id: feature.flows.auth, count: 8 }
       - { id: feature.pages.account_security, count: 3 }
       - { id: feature.pages.login, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: ACCOUNT_ILLEGAL_TRANSITION
     kind: wire
@@ -80,7 +80,7 @@ errors:
       - { id: feature.pages.account_list, count: 2 }
       - { id: feature.pages.account_security, count: 3 }
       - { id: feature.pages.login, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: ACCOUNT_ALREADY_DELETED
     kind: wire
@@ -96,15 +96,15 @@ errors:
       - { id: feature.pages.account_detail, count: 4 }
       - { id: feature.pages.account_list, count: 2 }
       - { id: feature.pages.account_security, count: 3 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: ACCOUNT_NOTIFIER_UNAVAILABLE
-    kind: internal
+    kind: backend
     log_level: error
     message: "Account deletion notifier unavailable"
     used_by:
       - { id: cap.services.account, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_INVALID_CREDENTIALS
     kind: wire
@@ -115,7 +115,7 @@ errors:
       - { id: feature.flows.auth, count: 5 }
       - { id: feature.pages.account_security, count: 1 }
       - { id: feature.pages.login, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_LOCKED
     kind: wire
@@ -125,7 +125,7 @@ errors:
       - { id: data.entities.auth_pwd, count: 1 }
       - { id: feature.flows.auth, count: 2 }
       - { id: feature.pages.login, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_USERNAME_TAKEN
     kind: wire
@@ -136,7 +136,7 @@ errors:
       - { id: data.tables.auth_pwd, count: 1 }
       - { id: feature.flows.auth, count: 1 }
       - { id: feature.pages.account_security, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_PHONE_TAKEN
     kind: wire
@@ -149,7 +149,7 @@ errors:
       - { id: data.tables.auth_phone, count: 2 }
       - { id: feature.flows.auth, count: 1 }
       - { id: feature.pages.account_security, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_EMAIL_TAKEN
     kind: wire
@@ -162,7 +162,7 @@ errors:
       - { id: data.tables.auth_email, count: 2 }
       - { id: feature.flows.auth, count: 1 }
       - { id: feature.pages.account_security, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_PHONE_INVALID
     kind: wire
@@ -174,7 +174,7 @@ errors:
       - { id: feature.flows.auth, count: 6 }
       - { id: feature.pages.account_security, count: 1 }
       - { id: feature.pages.login, count: 2 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_EMAIL_INVALID
     kind: wire
@@ -188,7 +188,7 @@ errors:
       - { id: feature.flows.auth, count: 7 }
       - { id: feature.pages.account_security, count: 1 }
       - { id: feature.pages.login, count: 3 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_WEAK_PASSWORD
     kind: wire
@@ -197,7 +197,7 @@ errors:
       - { id: cap.services.auth, count: 2 }
       - { id: feature.flows.auth, count: 3 }
       - { id: feature.pages.account_security, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_VERIFICATION_INVALID
     kind: wire
@@ -208,7 +208,7 @@ errors:
       - { id: data.queries.verification, count: 1 }
       - { id: feature.flows.auth, count: 5 }
       - { id: feature.pages.login, count: 2 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_VERIFICATION_EXPIRED
     kind: wire
@@ -217,7 +217,7 @@ errors:
       - { id: cap.services.verification, count: 2 }
       - { id: feature.flows.auth, count: 2 }
       - { id: feature.pages.login, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
     kind: wire
@@ -226,7 +226,7 @@ errors:
       - { id: cap.services.verification, count: 2 }
       - { id: feature.flows.auth, count: 2 }
       - { id: feature.pages.login, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
 
   - id: AUTH_VERIFICATION_TARGET_INVALID
@@ -241,7 +241,7 @@ errors:
       - { id: feature.flows.auth, count: 11 }
       - { id: feature.pages.account_security, count: 3 }
       - { id: feature.pages.login, count: 2 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_TOKEN_INVALID
     kind: wire
@@ -254,7 +254,7 @@ errors:
       - { id: feature.flows.auth, count: 5 }
       - { id: feature.pages.current_account, count: 3 }
       - { id: feature.pages.login, count: 1 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_TOKEN_EXPIRED
     kind: wire
@@ -263,4 +263,12 @@ errors:
       - { id: cap.services.token, count: 2 }
       - { id: feature.flows.auth, count: 2 }
       - { id: feature.pages.current_account, count: 2 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
+
+  - id: ACCOUNT_USER_ID_INVALID
+    kind: frontend
+    i18n: platform.i18n.account.user_id_invalid
+    used_by:
+      - { id: feature.flows.account, count: 1 }
+      - { id: feature.pages.account_create, count: 1 }
+

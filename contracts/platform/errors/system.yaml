@@ -6,25 +6,25 @@ owner_module: platform.registry.modules.system
 schema_version: 1
 stability: draft
 do_not:
-  - "系统错误码只描述运行时与基础设施；仅 INFRA_* internal 条目"
+  - "系统错误码只描述运行时与基础设施；仅 INFRA_* backend 内部条目"
 
 errors:
   - id: INFRA_DB_NOT_CONFIGURED
-    kind: internal
+    kind: backend
     log_level: error
     message: "Database is not configured"
     used_by:
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: INFRA_DB_UNAVAILABLE
-    kind: internal
+    kind: backend
     log_level: error
     message: "Database is unavailable"
     used_by:
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
 
   - id: INFRA_DB_CONSTRAINT_VIOLATED
-    kind: internal
+    kind: backend
     log_level: error
     message: "Database constraint violated"
     used_by:
@@ -44,4 +44,4 @@ errors:
       - { id: data.tables.unit, count: 1 }
       - { id: data.tables.verification_action, count: 4 }
       - { id: data.tables.verification_body, count: 6 }
-      - { id: platform.http.response, count: 1 }
+      - { id: platform.protocol.http.response, count: 1 }
