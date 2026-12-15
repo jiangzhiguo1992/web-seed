@@ -368,7 +368,7 @@ func (c *Checker) checkAccessCoverage(rel string, audits []accessAudit, protocol
 	}
 }
 
-// checkAccessAuditPolicy 校验 audits 中间件、日志字段与负向验收。
+// checkAccessAuditPolicy 校验 audits 中间件与负向验收。
 func (c *Checker) checkAccessAuditPolicy(rel string) {
 	path := filepath.Join(c.root, accessMiddlewareRel)
 	doc, err := loadYAML(path)
@@ -404,7 +404,6 @@ func (c *Checker) checkAccessAuditPolicy(rel string) {
 			}
 		}
 	}
-	c.checkAuditFailureLogFields(rel)
 	c.checkAuditFailureQuality(rel)
 }
 
@@ -605,48 +604,6 @@ func (c *Checker) checkAccessRecords(rel string, rec accessRecords) {
 	for _, name := range accessForbiddenRecordFields {
 		if !rec.forbidden[name] {
 			c.rulef("audit-policy", "%s: storage.records.forbidden must include %s", rel, name)
-		}
-	}
-}
-
-func (c *Checker) checkAuditFailureLogFields(rel string) {
-	path := filepath.Join(c.root, "contracts/platform/logs.yaml")
-	doc, err := loadYAML(path)
-	if err != nil {
-		c.rulef("access-audit-policy", "%s: audit failure logging requires contracts/platform/logs.yaml: %v", rel, err)
-		return
-	}
-	required := []string{"audit_event", "audit_action", "audit_error"}
-	found := map[string]bool{}
-	for _, raw := range asList(doc["fields"]) {
-		item, _ := asMap(raw)
-		name := stringValue(item["name"])
-		if name == "" {
-			continue
-		}
-		for _, want := range required {
-			if name != want {
-				continue
-			}
-			pii, _ := item["pii"].(bool)
-			if pii {
-				c.rulef("access-audit-policy", "%s: platform.logs field %s must be pii: false", rel, want)
-			}
-			hasScope := false
-			for _, rawScope := range asList(item["required_for"]) {
-				if stringValue(rawScope) == "audit" {
-					hasScope = true
-				}
-			}
-			if !hasScope {
-				c.rulef("access-audit-policy", "%s: platform.logs field %s must declare required_for: [ audit ]", rel, want)
-			}
-			found[want] = true
-		}
-	}
-	for _, want := range required {
-		if !found[want] {
-			c.rulef("access-audit-policy", "%s: platform.logs.fields is missing audit failure field %s", rel, want)
 		}
 	}
 }

@@ -1,5 +1,7 @@
 # 0038 审计迁移至 API / middleware 级，新增 module/sub_module 与 limits 顺序调整
 
+> 2026-12-16 修订：[ADR 0041](0041-platform-logs-aspect-fields.md) 后 `platform.access` 不再校验 `platform.logs` 的审计失败字段；审计失败三字段改由 `platform.logs.fields.services` 登记，`platform.quality.must_test.audit_failure_isolated` 校验仍保留。
+
 - 状态：Accepted（2026-12-15 已实施）
 - 后续：[0039](0039-platform-access-audit-split.md) 删除 `audits[].fields`、`frontend.protocol`/`interval_seconds`/`batch_size` 与 `limits.kind` 的 `token`/`session`，`frontend` 改绑页面 action step，并把 `audit_log` 拆为 `audit_backend_log`/`audit_frontend_log`。
 - 日期：2026-12-15

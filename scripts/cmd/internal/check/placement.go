@@ -17,7 +17,6 @@ var rulesAllowedPrefixes = []string{
 
 var rulesAllowedFiles = map[string]bool{
 	"contracts/platform/architecture/go_arch.yaml": true,
-	"contracts/platform/logs.yaml":                 true,
 	"contracts/platform/inits.yaml":                true,
 }
 

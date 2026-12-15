@@ -227,7 +227,7 @@ entries:
   - { id: platform.architecture.go_arch, path: platform/architecture/go_arch.yaml, summary: "Go 分层约束", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.architecture.web_deps, path: platform/architecture/web_deps.json, summary: "前端依赖方向约束", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.architecture.placement, path: platform/architecture/placement.yaml, summary: "代码落点与目录级反向白名单", consumers: [ tools ], enforcement: tested, stability: draft }
-  - { id: platform.logs, path: platform/logs.yaml, summary: "日志字段与 PII 规则", consumers: [ api, ops ], enforcement: tested, stability: draft }
+  - { id: platform.logs, path: platform/logs.yaml, summary: "实现层日志字段切面", consumers: [ api, ops ], enforcement: tested, stability: draft }
   - { id: platform.access, path: platform/access.yaml, summary: "入口访问策略：协议入口限流与审计事件记录", consumers: [ api, worker, tools ], enforcement: tested, stability: draft }
   - { id: platform.rbac, path: platform/rbac.yaml, summary: "权限点与角色映射", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
 
@@ -318,7 +318,7 @@ enforcement_gates:
     platform.architecture.go_arch: [ scripts/cmd/internal/check/routes_test.go ]
     platform.architecture.web_deps: [ scripts/cmd/internal/check/routes_test.go ]
     platform.architecture.placement: [ scripts/cmd/internal/check/code_placement_test.go ]
-    platform.logs: [ scripts/cmd/internal/check/routes_test.go ]
+    platform.logs: [ scripts/cmd/internal/check/observability_test.go ]
     platform.access: [ scripts/cmd/internal/check/access_test.go ]
     platform.i18n: [ scripts/cmd/internal/check/i18n_test.go ]
     platform.rbac: [ scripts/cmd/internal/check/rbac_test.go ]

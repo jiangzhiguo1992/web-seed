@@ -216,7 +216,7 @@ func TestHTTPMiddlewareDescriptionsComplete(t *testing.T) {
 		"request_id":         {"request id", "X-Request-Id"},
 		"problem_writer":     {"Retry-After", "code"},
 		"real_ip":            {"TLS", "staging/prod", "3xx"},
-		"access_log":         {"Authorization", "duration_ms"},
+		"access_log":         {"Authorization", "platform.logs.fields.protocols"},
 		"recoverer":          {"COMMON_INTERNAL"},
 		"security_headers":   {"X-Content-Type-Options", "Content-Security-Policy", "Strict-Transport-Security", "text/html"},
 		"cors":               {"allow_credentials", "platform.configs.backend.protocols.http.cors", "platform.env"},

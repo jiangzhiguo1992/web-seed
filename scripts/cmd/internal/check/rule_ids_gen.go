@@ -169,7 +169,7 @@ var knownRuleIDs = map[string]bool{
 	"lifecycle-requires":          true,
 	"lifecycle-structure":         true,
 	"lifecycle-subject":           true,
-	"log-field-refs":              true,
+	"log-field-groups":            true,
 	"module-inventory":            true,
 	"no-base-columns":             true,
 	"owner-client":                true,

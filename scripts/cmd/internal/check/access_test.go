@@ -161,12 +161,6 @@ chain:
   - { name: authorization, description: "x" }
   - { name: rate_limit, description: "限流取 platform.access.limits" }
 `)
-	writeCapFile(t, root, "contracts/platform/logs.yaml", `id: platform.logs
-fields:
-  - { name: audit_event, type: _types.basics.string, pii: false, required_for: [ audit ] }
-  - { name: audit_action, type: _types.basics.string, pii: false, required_for: [ audit ] }
-  - { name: audit_error, type: _types.basics.string, pii: false, required_for: [ audit ] }
-`)
 	writeCapFile(t, root, "contracts/platform/quality.yaml", `id: platform.quality
 must_test:
   - { id: audit_failure_isolated, why: "审计失败不影响业务", where: apps/api/internal/modules/audit/*_test.go, status: planned }
@@ -787,30 +781,7 @@ chain:
 	}
 	mustContainRule(t, missingToken, "access-audit-policy")
 
-	missingLogField := `id: platform.logs
-fields:
-  - { name: audit_event, type: _types.basics.string, pii: false, required_for: [ audit ] }
-  - { name: audit_action, type: _types.basics.string, pii: false, required_for: [ audit ] }
-`
-	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/logs.yaml", missingLogField)
-	if !strings.Contains(strings.Join(errs, "\n"), "missing audit failure field audit_error") {
-		t.Fatalf("missing audit log field not reported: %v", errs)
-	}
-	mustContainRule(t, errs, "access-audit-policy")
-
-	piiLogField := `id: platform.logs
-fields:
-  - { name: audit_event, type: _types.basics.string, pii: false, required_for: [ audit ] }
-  - { name: audit_action, type: _types.basics.string, pii: false, required_for: [ audit ] }
-  - { name: audit_error, type: _types.basics.string, pii: true, required_for: [ audit ] }
-`
-	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/logs.yaml", piiLogField)
-	if !strings.Contains(strings.Join(errs, "\n"), "audit_error must be pii: false") {
-		t.Fatalf("pii audit log field not reported: %v", errs)
-	}
-	mustContainRule(t, errs, "access-audit-policy")
-
-	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/quality.yaml", `id: platform.quality
+	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/quality.yaml", `id: platform.quality
 must_test:
   - { id: other_test, why: "x", where: x, status: planned }
 `)

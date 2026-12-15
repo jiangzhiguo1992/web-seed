@@ -267,23 +267,6 @@ gates:
 	}
 }
 
-func TestLogFieldRefs(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/logs.yaml", `fields:
-  - { name: x, required_for: [bogus] }
-  - { name: x }
-level_field: ghost
-`)
-	c := &Checker{root: root}
-	c.checkLogFields()
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"[log-field-refs]", "level_field ghost"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in:\n%s", want, got)
-		}
-	}
-}
-
 func TestArchitectureRefs(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/registry.yaml", `modules:
@@ -351,48 +334,6 @@ func TestWebDepsInvalid(t *testing.T) {
 	got := strings.Join(c.errs, "\n")
 	if !strings.Contains(got, "mayDependOn missing") || !strings.Contains(got, "duplicate x") {
 		t.Fatalf("invalid web deps not reported: %v", c.errs)
-	}
-}
-
-func TestLogFieldsNeverLog(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/logs.yaml", `fields:
-  - { name: password, type: _types.basics.string, pii: false }
-never_log: [password, "*_hash", "Email Address"]
-`)
-	writeCapFile(t, root, "contracts/data/tables/x.yaml", `id: data.tables.x
-columns:
-  - { id: request_ip, sensitivity: pii }
-  - { id: password_hash, sensitivity: secret }
-`)
-	c := &Checker{root: root}
-	c.checkLogFields()
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"request_ip", "not covered", "must be snake_case", "pii=false but is covered by never_log"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in:\n%s", want, got)
-		}
-	}
-}
-
-func TestNeverLogPatterns(t *testing.T) {
-	patterns := []string{"*_body", "*_hash", "*_token", "*_password", "*_email", "*_phone", "email"}
-	cases := map[string]bool{
-		"has_body":       true,
-		"body_count":     false,
-		"password_hash":  true,
-		"access_token":   true,
-		"token_type":     false,
-		"old_password":   true,
-		"contact_email":  true,
-		"email_verified": false,
-		"primary_phone":  true,
-		"phone_code":     false,
-	}
-	for name, want := range cases {
-		if got := matchesNeverLog(name, patterns); got != want {
-			t.Fatalf("matchesNeverLog(%q) = %v, want %v", name, got, want)
-		}
 	}
 }
 

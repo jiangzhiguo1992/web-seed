@@ -129,7 +129,7 @@ contracts/
 ├── platform/                 # ⑤ 平台契约（工程约束）
 │   ├── inits.yaml            #   系统启动编排：后端初始化方法 + 前端 client 方法 map
 │   ├── env.yaml              #   环境清单与部署配置（域名、连接串、密钥占位、安全开关）
-│   ├── logs.yaml             #   日志字段与 PII 规则
+│   ├── logs.yaml             #   实现层日志字段切面（queries / services / protocols / flows / actions）
 │   ├── monitoring/           #   占位（.gitkeep）：监控契约待实现
 │   ├── access.yaml           #   入口限流与审计策略
 │   ├── rbac.yaml             #   权限点与角色映射
@@ -405,7 +405,7 @@ table:
 | **实例级** | 契约正文 `do_not` | "account.status 使用 integer；枚举只在 entity"、"游标分页要有 tiebreaker" | 就近，只写本文件特有约束 |
 | **全局** | `index.yaml` 的 `global_notes` | "错误响应由生成器注入" | 跨文件坑，极少 |
 
-例外：`features/flows/*`、`platform/architecture/go_arch.yaml`、`platform/logs.yaml` 的 `rules` 是领域规则集正文，不是类型规则清单；除此以外具体契约禁止顶层 `rules`；嵌套的数据属性可以叫 `rules`，不视为契约规则。
+例外：`features/flows/*`、`platform/architecture/go_arch.yaml` 的 `rules` 是领域规则集正文，不是类型规则清单；除此以外具体契约禁止顶层 `rules`；嵌套的数据属性可以叫 `rules`，不视为契约规则。
 
 **不建目录级 index 汇总约束**，原因：
 

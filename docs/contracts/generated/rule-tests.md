@@ -264,7 +264,7 @@
 | feature.widgets | widget-usage-coverage | widget-usage-coverage | 4 | 0 | 0 |
 | platform.access | access-audit | access-audit | 5 | 2 | 0 |
 | platform.access | access-coverage | access-coverage | 3 | 1 | 0 |
-| platform.access | access-audit-policy | access-audit-policy | 6 | 1 | 0 |
+| platform.access | access-audit-policy | access-audit-policy | 4 | 1 | 0 |
 | platform.access | access-audit-storage | access-audit-storage | 2 | 2 | 0 |
 | platform.access | audit-policy | audit-policy | 1 | 2 | 0 |
 | platform.access | access-limit | access-limit | 2 | 2 | 0 |
@@ -304,7 +304,7 @@
 | platform.inits | inits-refs | inits-refs | 3 | 0 | 0 |
 | platform.inits | inits-client | inits-client | 2 | 0 | 0 |
 | platform.inits | inits-params | inits-params | 7 | 1 | 0 |
-| platform.logs | log-field-refs | log-field-refs | 2 | 1 | 0 |
+| platform.logs | log-field-groups | log-field-groups | 2 | 1 | 0 |
 | platform.protocol.http.request | http-headers | http-headers, http-shape, http-route-auth-header | 5 | 2 | 0 |
 | platform.protocol.http.response | http-response-statuses | http-response-statuses | 1 | 0 | 0 |
 | platform.protocol.http.response | http-error-codes | http-error-codes | 1 | 1 | 0 |

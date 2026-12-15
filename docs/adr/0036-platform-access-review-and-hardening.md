@@ -1,5 +1,7 @@
 # 0036 platform.access 第三轮：深度复核、审计失败隔离与前端上报收紧
 
+> 2026-12-16 修订：[ADR 0041](0041-platform-logs-aspect-fields.md) 把 `platform.logs` 改为按实现层分组的字段切面，删除 `required_for: [audit]` 与 `platform.access` 对日志字段形状的校验；本文关于日志字段与 `log-field-refs` 的表述仅作历史记录。
+
 - 状态：Accepted（2026-12-15 已实施）
 - 后续：[0037](0037-platform-access-error-exit-and-limit-window.md) 已处理本文遗留的错误出口审计（`on_error`）、`prepare_audit` 显式输入、operation 级 `limits.protocols` 与 `window_seconds`；[0038](0038-platform-access-api-level-audit.md) 随后将审计整体迁至 API/middleware 级并删除 service 审计步骤，冲突以 0038 为准；[0039](0039-platform-access-audit-split.md) 又删除 `audits[].fields` 与 `frontend.interval_seconds`/`batch_size`，将 `frontend.protocol` 改为 `actions`，并拆分前后端审计落表。
 - 日期：2026-12-15

@@ -1,134 +1,87 @@
-# 日志字段与 PII 规则。
+# 实现层日志字段切面：每个分组声明对应实现层日志需要输出的字段。
+# 只约束日志字段，不修改 data.queries / cap.services / cap.protocols /
+# feature.flows / feature.pages 契约的内容；公共信封字段在 required。
 
 id: platform.logs
-summary: "日志字段与 PII 规则"
+summary: "实现层日志字段切面"
 schema_version: 1
 stability: draft
 do_not:
-  - "日志字段只使用本文件登记的字段；不得临时新增未登记字段"
-
-format: json
-timestamp: RFC3339Nano
-level_field: level
+  - "日志只输出 required 与当前实现层切面分组登记的字段；不得临时新增未登记字段"
+  - "路径只记录路由模板（/v1/account/{id}），不记录实际参数值"
+  - "错误日志必须带 request_id、trace_id 与 error_code"
+  - "审计写入失败必须记录 error 级日志，至少带 audit_event、audit_action、audit_error；失败只记日志，不得影响业务结果或返回审计错误码"
+  - "生产 level >= warn，debug 仅 dev 环境"
+  - "Authorization、请求体与响应体不得入日志"
 
 required:
-  - { name: time, type: _types.basics.string, format: date-time }
+  - { name: time, type: _types.basics.string }
   - { name: level, type: _types.basics.string, enum: [ debug, info, warn, error ] }
   - { name: msg, type: _types.basics.string }
 
 fields:
-  # ---------- 请求上下文 ----------
-  - name: request_id
-    type: _types.basics.string
-    pii: false
-    required_for: [ http ]
-  - name: trace_id
-    type: _types.basics.string
-    pii: false
-    required_for: [ http ]
-  - name: method
-    type: _types.basics.string
-    pii: false
-    required_for: [ http ]
-  - name: path
-    type: _types.basics.string
-    pii: false
-    required_for: [ http ]
-    note: "只记录路由模板，不记录真实参数"
-  - name: status
-    type: _types.basics.integer.32
-    pii: false
-    required_for: [ http ]
-  - name: duration_ms
-    type: _types.basics.integer.32
-    pii: false
-    required_for: [ http ]
-  - name: bytes
-    type: _types.basics.integer.32
-    pii: false
+  queries:
+    - { name: query, type: _types.basics.string, pii: false, note: "查询项 ID：data.queries.<file>.queries.<id>", ref: "data.queries" }
+    - { name: query_kind, type: _types.basics.string, enum: [ create, delete, update, read ], pii: false, note: "查询操作类型；取自 queries[].tables[].kind" }
+    - { name: table, type: _types.basics.string, pii: false, note: "查询涉及的表标识；取自 queries[].tables[].table" }
+    - { name: rows_affected, type: _types.basics.integer.64, pii: false, note: "写查询影响行数；非写查询省略" }
+    - { name: cache_hit, type: _types.basics.boolean, pii: false, note: "命中该查询声明的 cache 时为 true；未声明 cache 时省略" }
+    - { name: duration_ms, type: _types.basics.integer.32, pii: false, note: "查询执行耗时（毫秒）" }
+    - { name: error_code, type: _types.basics.string, pii: false, note: "失败时的错误码（platform.errors.<module>.<CODE>）", ref: "platform.errors" }
+    - { name: trace_id, type: _types.basics.string, pii: false, note: "所属调用链的 trace_id" }
+    - { name: request_id, type: _types.basics.string, pii: false, note: "所属请求的 request_id" }
 
-  # ---------- 身份 ----------
-  - name: user_id
-    type: _types.basics.string
-    pii: true
-    note: "仅记录哈希或 ID，不记录邮箱/手机号"
-  - name: role
-    type: _types.basics.string
-    pii: false
-  - name: app
-    type: _types.basics.string
-    pii: false
-    required_for: [ http, job ]
+  services:
+    - { name: service, type: _types.basics.string, pii: false, note: "service 项 ID：cap.services.<file>.services.<id>", ref: "cap.services" }
+    - { name: step, type: _types.basics.string, pii: false, note: "service step ID：<service ID>.steps.<step id>" }
+    - { name: step_kind, type: _types.basics.string, enum: [ query, service, queue, cron_start, cron_stop, protocol, when, logic ], pii: false, note: "service step 类型；取自 steps[].kind" }
+    - { name: tx_mode, type: _types.basics.string, enum: [ required, read_only, none ], pii: false, note: "service 事务模式；取自 services[].tx_mode" }
+    - { name: attempt, type: _types.basics.integer.32, pii: false, note: "当前执行尝试次数；队列消费重试时递增" }
+    - { name: job, type: _types.basics.string, pii: false, note: "后台作业名；由 cron 或队列消费者触发的 service 执行携带" }
+    - { name: app, type: _types.basics.string, pii: false, note: "应用名；取自 project.apps 的 key" }
+    - { name: module, type: _types.basics.string, pii: false, note: "业务模块名；取自 platform.registry.modules 的 key" }
+    - { name: entity, type: _types.basics.string, pii: false, note: "业务实体名；取自 data.entities.<entity>" }
+    - { name: entity_id, type: _types.basics.string, pii: false, note: "业务实体 ID" }
+    - { name: audit_event, type: _types.basics.string, pii: false, note: "审计写入失败日志：审计事件 ID（AuditEvent.event_id）" }
+    - { name: audit_action, type: _types.basics.string, pii: false, note: "审计写入失败日志：审计动作（AuditEvent.action）" }
+    - { name: audit_error, type: _types.basics.string, pii: false, note: "审计写入失败原因；不得包含敏感字段原文" }
+    - { name: duration_ms, type: _types.basics.integer.32, pii: false, note: "service step 执行耗时（毫秒）" }
+    - { name: error_code, type: _types.basics.string, pii: false, note: "失败时的错误码（platform.errors.<module>.<CODE>）", ref: "platform.errors" }
+    - { name: trace_id, type: _types.basics.string, pii: false, note: "所属调用链的 trace_id" }
+    - { name: request_id, type: _types.basics.string, pii: false, note: "所属请求的 request_id" }
 
-  # ---------- 业务 ----------
-  - name: module
-    type: _types.basics.string
-    pii: false
-  - name: entity
-    type: _types.basics.string
-    pii: false
-  - name: entity_id
-    type: _types.basics.string
-    pii: false
-  - name: error_code
-    type: _types.basics.string
-    pii: false
-    ref: platform.errors
-  - name: job
-    type: _types.basics.string
-    pii: false
-    required_for: [ job ]
-  - name: attempt
-    type: _types.basics.integer.32
-    pii: false
-    required_for: [ job ]
+  protocols:
+    - { name: request_id, type: _types.basics.string, pii: false, note: "服务端生成的 request_id" }
+    - { name: trace_id, type: _types.basics.string, pii: false, note: "服务端生成的 trace_id" }
+    - { name: method, type: _types.basics.string, pii: false, note: "HTTP 方法" }
+    - { name: path, type: _types.basics.string, pii: false, note: "只记录路由模板，不记录真实参数" }
+    - { name: status, type: _types.basics.integer.32, pii: false, note: "HTTP 响应状态码" }
+    - { name: duration_ms, type: _types.basics.integer.32, pii: false, note: "请求处理耗时（毫秒）" }
+    - { name: bytes, type: _types.basics.integer.32, pii: false, note: "响应体字节数" }
+    - { name: app, type: _types.basics.string, pii: false, note: "应用名；取自 project.apps 的 key" }
+    - { name: module, type: _types.basics.string, pii: false, note: "业务模块名；取自 platform.registry.modules 的 key" }
+    - { name: error_code, type: _types.basics.string, pii: false, note: "失败时的错误码（platform.errors.<module>.<CODE>）", ref: "platform.errors" }
+    - { name: user_id, type: _types.basics.string, pii: true, note: "已认证主体的内部 ID；不得写邮箱或手机号" }
+    - { name: role, type: _types.basics.string, pii: false, note: "已认证主体的 RBAC 角色" }
 
-  # ---------- 审计 ----------
-  - name: audit_event
-    type: _types.basics.string
-    pii: false
-    required_for: [ audit ]
-    note: "审计写入失败日志：审计事件 ID（AuditEvent.event_id）"
-  - name: audit_action
-    type: _types.basics.string
-    pii: false
-    required_for: [ audit ]
-    note: "审计写入失败日志：审计动作（AuditEvent.action）"
-  - name: audit_error
-    type: _types.basics.string
-    pii: false
-    required_for: [ audit ]
-    note: "审计写入失败原因；不得包含敏感字段原文"
+  flows:
+    - { name: flow, type: _types.basics.string, pii: false, note: "flow 项 ID：feature.flows.<file>", ref: "feature.flows" }
+    - { name: operation, type: _types.basics.string, pii: false, note: "flow operation ID：feature.flows.<file>.operations.<id>" }
+    - { name: flow_step, type: _types.basics.string, pii: false, note: "flow step ID：<operation ID>.steps.<step id>" }
+    - { name: side, type: _types.basics.string, enum: [ frontend, backend, when ], pii: false, note: "flow step 执行侧；取自 steps[].kind" }
+    - { name: pipeline, type: _types.basics.string, pii: false, note: "所属流程管线 ID：feature.flows.<file>.pipelines.<id>" }
+    - { name: duration_ms, type: _types.basics.integer.32, pii: false, note: "flow operation 执行耗时（毫秒）" }
+    - { name: error_code, type: _types.basics.string, pii: false, note: "失败时的错误码（platform.errors.<module>.<CODE>）", ref: "platform.errors" }
+    - { name: trace_id, type: _types.basics.string, pii: false, note: "所属调用链的 trace_id" }
+    - { name: request_id, type: _types.basics.string, pii: false, note: "所属请求的 request_id" }
 
-never_log:
-  - password
-  - token
-  - authorization
-  - secret
-  - email
-  - phone
-  - request_ip
-  - ip
-  - device_id
-  - location
-  - username
-  - nickname
-  - number
-  - content
-  - "*_title"         # 任何 pii: true 的标题字段
-  - "*_body"          # 用户正文内容；has_body 这类布尔字段必须改名
-  - "*_hash"          # 密码/令牌/验证码哈希
-  - "*_token"         # access_token/refresh_token 等
-  - "*_password"      # old_password/new_password 等
-  - "*_secret"        # client_secret 等
-  - "*_authorization" # proxy_authorization 等
-  - "*_email"         # contact_email/primary_email 等
-  - "*_phone"         # contact_phone/primary_phone 等
-
-pii_source: "checker 汇总 data/tables/*.yaml 中 sensitivity: pii|secret 的列，必须被 never_log 覆盖"
-
-rules:
-  - "路径记录路由模板（/v1/account/{id}），不记录实际值"
-  - "错误日志必须带 request_id、trace_id 与 error_code"
-  - "审计写入失败必须记录 error 级日志，至少带 audit_event、audit_action、audit_error；失败只记日志，不得影响业务结果或返回审计错误码"
-  - "生产 level >= warn，debug 仅 dev 环境"
+  actions:
+    - { name: page, type: _types.basics.string, pii: false, note: "页面 ID：feature.pages.<page>", ref: "feature.pages" }
+    - { name: action, type: _types.basics.string, pii: false, note: "页面动作 ID：feature.pages.<page>.actions.<id>" }
+    - { name: action_step, type: _types.basics.string, pii: false, note: "页面动作 step ID：<action ID>.steps.<step id>" }
+    - { name: action_step_kind, type: _types.basics.string, enum: [ actions, operations, broadcasts, providers, views, when ], pii: false, note: "页面动作 step 类型；取自 actions.<action>.steps[].kind" }
+    - { name: event, type: _types.basics.string, pii: false, note: "触发该页面动作的交互事件名（如 click）" }
+    - { name: duration_ms, type: _types.basics.integer.32, pii: false, note: "页面动作执行耗时（毫秒）" }
+    - { name: error_code, type: _types.basics.string, pii: false, note: "失败时的错误码（platform.errors.<module>.<CODE>）", ref: "platform.errors" }
+    - { name: trace_id, type: _types.basics.string, pii: false, note: "所属调用链的 trace_id" }
+    - { name: request_id, type: _types.basics.string, pii: false, note: "所属请求的 request_id" }

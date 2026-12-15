@@ -19,7 +19,7 @@ platform/
 ├── inits.yaml                  # 系统启动编排：后端初始化方法 + 前端 client 方法 map
 ├── registry.yaml               # 终端与模块注册表：clients + modules
 ├── env.yaml                    # 环境清单与部署配置（域名、连接串、密钥占位、安全开关）
-├── logs.yaml                   # 日志字段与 PII 规则
+├── logs.yaml                   # 实现层日志字段切面（queries / services / protocols / flows / actions）
 ├── monitoring/                 # 占位（.gitkeep）：指标 / SLO / 告警待实现
 ├── access.yaml                 # 入口访问策略：协议入口限流与审计
 ├── rbac.yaml                   # 权限点与角色映射
@@ -45,8 +45,8 @@ platform/
 | `env.yaml` | 环境清单与部署配置：`configs[]` 按环境声明域名、连接串、密钥占位、日志与安全开关；随部署环境切换的配置只在此声明 | tested（schema + environment-shape） |
 | `errors/` | 错误码：`errors[].kind` 区分 wire / backend / frontend；wire 必须在 `protocol/http/response.yaml` 有 code；code 映射在 `protocol/http/response.yaml` | generated+tested |
 | `rbac.yaml` | 权限点与角色映射；最大继承深度在 `platform.configs.backend.security.roles.max_inheritance_depth` | tested（`permission-code-shape` / `role-inheritance` / `role-permissions`） |
-| `access.yaml` | API 级审计：`audits.backend` 以 `protocol` 绑定具体非 GET HTTP operation、`event` 指向 `cap.queues.audit_event` 审计 sink、`table` 指向 `audit_backend_log`；`audits.frontend` 以 topic 与单值 `action`（具体到 step 的 `feature.pages.<page>.actions.<action>.steps.<step>`，必须是广播该 topic 的 broadcasts step）绑定、`table` 指向 `audit_frontend_log`；`audits` HTTP 中间件位于 `authentication` 之后、`authorization` 之前，对 2xx 成功与非 2xx 失败统一构造 `AuditEvent` 并投递 `audit_event`；`limits` 以 `id`/`kind`/`count`/`window_seconds`/`protocols`（具体 HTTP operation ID 数组，kind 取 global/ip/account/device）声明入口限流；`storage.records` 字段约束（required 含 `module`/`sub_module`）与 `storage.tables` ↔ `audits.id` 双向引用；`access-coverage` 要求除 audit report service 的 POST operation 外的所有非 GET 写 operation 被 backend protocol 覆盖，`access-audit-policy` 校验 audits 中间件、日志字段与质量必测项；权限在 `cap.http_route`；保留天数在 `platform.configs.backend.security.audit.retention_days` | tested（`access-audit` / `access-coverage` / `access-audit-policy` / `access-audit-storage` / `audit-policy` / `access-limit` / `access-rate-limit-policy`） |
-| `logs.yaml` | 日志字段、PII 规则 | tested（`log-field-refs`） |
+| `access.yaml` | API 级审计：`audits.backend` 以 `protocol` 绑定具体非 GET HTTP operation、`event` 指向 `cap.queues.audit_event` 审计 sink、`table` 指向 `audit_backend_log`；`audits.frontend` 以 topic 与单值 `action`（具体到 step 的 `feature.pages.<page>.actions.<action>.steps.<step>`，必须是广播该 topic 的 broadcasts step）绑定、`table` 指向 `audit_frontend_log`；`audits` HTTP 中间件位于 `authentication` 之后、`authorization` 之前，对 2xx 成功与非 2xx 失败统一构造 `AuditEvent` 并投递 `audit_event`；`limits` 以 `id`/`kind`/`count`/`window_seconds`/`protocols`（具体 HTTP operation ID 数组，kind 取 global/ip/account/device）声明入口限流；`storage.records` 字段约束（required 含 `module`/`sub_module`）与 `storage.tables` ↔ `audits.id` 双向引用；`access-coverage` 要求除 audit report service 的 POST operation 外的所有非 GET 写 operation 被 backend protocol 覆盖，`access-audit-policy` 校验 audits 中间件与质量必测项；权限在 `cap.http_route`；保留天数在 `platform.configs.backend.security.audit.retention_days` | tested（`access-audit` / `access-coverage` / `access-audit-policy` / `access-audit-storage` / `audit-policy` / `access-limit` / `access-rate-limit-policy`） |
+| `logs.yaml` | 实现层日志字段切面：`fields` 下固定 `queries` / `services` / `protocols` / `flows` / `actions` 五组，各自声明对应实现层日志输出的字段；`required` 为全层公共信封字段 | tested（`log-field-groups`） |
 | `i18n/_base.yaml` + `i18n/<module>.yaml` | locale 策略、通用文案与按模块拆分的错误文案；引用同 owner_module 或 base/system | generated+tested（`i18n-file-placement` / `i18n-file-registry` / `i18n-owner-module` / `i18n-refs` / `i18n-catalog` / `i18n-used-by` / `i18n-formats` / `i18n-ref-owner`） |
 | `architecture/go_arch.yaml` | Go 分层与模块边界 | tested（`architecture-refs`） |
 | `architecture/web_deps.json` | 前端依赖方向 | tested |
@@ -118,7 +118,7 @@ platform/
 ## 3. 硬规则
 
 1. **错误码只增不改**：改变含义必须新建 code；`platform.errors` 的条目 ID 是 code 本身，不编码文件位置。`COMMON_*` 从 `common` 迁到 `base` 只改全路径 ID，`code / status / message` 不变，HTTP body 仍只携带数字 `code`，因此 wire 消费者不受影响；受影响契约均为 `stability: draft`。当前没有错误别名机制；若未来 stable ID 必须改名，应新增 `aliases` 并在生成层输出旧 ID → 新 ID 的兼容映射，禁止静默复用旧 ID。
-2. **日志字段名必须登记**，未登记键由 `_meta` 校验报错；标 `pii: true` 的字段禁止进入日志。
+2. **日志字段按实现层切面登记**：`fields` 固定 `queries` / `services` / `protocols` / `flows` / `actions` 五组，对应实现层日志只输出 `required` 与所属分组登记的字段；未登记字段由 `_meta` 校验报错；`pii: true` 字段必须按脱敏要求输出。
 3. **权限点只增不改**；删除权限点必须走弃用流程。
 4. **架构规则是契约**，`go-arch-lint` / `dependency-cruiser` 违反即 CI 失败。
 5. **设计样式只来自 `_meta/_styles.yaml`**；页面契约不声明样式，recipe/control 禁止裸值（`contract-check`）。实现侧由 `make lint-web-styles` 禁止裸色值与任意 Tailwind 值。

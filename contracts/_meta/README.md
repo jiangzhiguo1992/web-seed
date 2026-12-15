@@ -44,10 +44,10 @@
 | `platform.protocol.http.middleware.yaml` | 中间件链与每个中间件的执行语义（认证、限流、预算、HTTPS/CORS/安全头/CSRF/XSS，软约束） |
 | `platform.errors.yaml` | 错误码文件（单 `errors` 列表 + `kind: frontend\|wire\|backend`；全局约定 + 分域错误；code 映射在 `platform.protocol.http.response`） |
 | `platform.rbac.yaml` | 权限点与角色映射；最大继承深度取 `platform.configs.backend.security.roles.max_inheritance_depth` |
-| `platform.access.yaml` | 入口访问策略：`audits.backend` 绑定 protocol（非 GET HTTP operation）+ 审计 sink 事件 + `audit_backend_log`；`audits.frontend` 通过 topic 与具体到 step 的单值 `action`（`feature.pages.<page>.actions.<action>.steps.<step>`）绑定 + `audit_frontend_log`；`limits` 用 `id`/`kind`/`count`/`window_seconds`/`protocols`（具体 HTTP operation ID 数组，`kind` 取 global/ip/account/device）声明入口限流；`storage.records` 约束审计字段（含 module/sub_module）、`storage.tables` 与 `audits.id` 双向引用；`access-coverage` 覆盖除 audit report service 的 POST operation 外的全部非 GET HTTP operation；`access-audit-policy` 要求 audits 中间件与日志/质量登记；保留天数在 `platform.configs` |
+| `platform.access.yaml` | 入口访问策略：`audits.backend` 绑定 protocol（非 GET HTTP operation）+ 审计 sink 事件 + `audit_backend_log`；`audits.frontend` 通过 topic 与具体到 step 的单值 `action`（`feature.pages.<page>.actions.<action>.steps.<step>`）绑定 + `audit_frontend_log`；`limits` 用 `id`/`kind`/`count`/`window_seconds`/`protocols`（具体 HTTP operation ID 数组，`kind` 取 global/ip/account/device）声明入口限流；`storage.records` 约束审计字段（含 module/sub_module）、`storage.tables` 与 `audits.id` 双向引用；`access-coverage` 覆盖除 audit report service 的 POST operation 外的全部非 GET HTTP operation；`access-audit-policy` 要求 audits 中间件与质量登记；保留天数在 `platform.configs` |
 | `platform.env.yaml` | 环境清单与部署配置：`configs[]` 按环境声明域名、连接串、密钥占位、日志与安全开关；随部署环境切换的配置只在此声明 |
 | `platform.quality.yaml` | 测试门槛、必测项、CI jobs 与 gates |
-| `platform.logs.yaml` | 日志字段与 PII 规则 |
+| `platform.logs.yaml` | 实现层日志字段切面：`fields` 固定 `queries` / `services` / `protocols` / `flows` / `actions` 五组；`required` 为全层公共信封字段；`log-field-groups` 校验分组非空、组内唯一、跨组同名定义一致与每组定制化 |
 | `platform.architecture.go_arch.yaml` | Go 分层与模块依赖 |
 | `platform.i18n.yaml` | 错误文案：`_base.yaml` 放 locale 策略与展示格式，业务域文件放 `strings` |
 
@@ -179,7 +179,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
   `[rule-id]`；反向检查所有非 `schema.*` 输出都必须被某条规则声明。
 - `rule_ids_gen.go` 由 `make gen-rule-ids` 从 `rulef("...")` 生成；独立二进制也带完整映射。
 - `docs/contracts/generated/rule-tests.md` 由 `make gen-rule-tests` 生成，`refs` 为 0 表示该规则只有实现、没有测试直接断言；`make gen-check` 会阻止映射表过期，并按 `-max-zero` 阈值阻止新增未覆盖规则。
-- `rules` 只允许出现在 `_meta`（`features/flows`、`platform/architecture/go_arch`、`platform/logs` 等领域规则集除外）；`do_not` 只允许出现在具体契约。规则 ID 全局唯一，跨类型重复声明直接报错。
+- `rules` 只允许出现在 `_meta`（`features/flows`、`platform/architecture/go_arch` 等领域规则集除外）；`do_not` 只允许出现在具体契约。规则 ID 全局唯一，跨类型重复声明直接报错。
 - `do_not` 是显式 soft zone：数据类契约额外要求每条提到本契约标识（`do-not-specific` 等），cap/feature 类只做跨文件去重，不强制 token；其标识常是嵌套的 service/topic/page/action，token 启发式会误伤，因此不升级为硬约束。
 - 生成物中的 YAML（OpenAPI 与 scenarios）按语义比较，忽略空白、键顺序与 flow/block 排版；TS/Go/SQL 仍按字节比较。
 - `generated: true` 字段必须同时 `write: forbidden`；由 `make gen-graph` 写入，checker 对账。

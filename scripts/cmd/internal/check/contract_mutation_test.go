@@ -153,12 +153,12 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			wantText: "backend.security.auth.access_ttl must declare a parseable duration default",
 		},
 		{
-			name:     "logs required fields must be unique",
+			name:     "log aspect fields must be unique inside a group",
 			file:     "contracts/platform/logs.yaml",
-			old:      "required:\n  - { name: time, type: _types.basics.string, format: date-time }\n",
-			new:      "required:\n  - { name: time, type: _types.basics.string, format: date-time }\n  - { name: time, type: _types.basics.string, format: date-time }\n",
-			wantRule: "log-field-refs",
-			wantText: "required[1] duplicate time",
+			old:      "  queries:\n",
+			new:      "  queries:\n    - { name: query, type: _types.basics.string, pii: false }\n",
+			wantRule: "log-field-groups",
+			wantText: "fields.queries[1] duplicate query",
 		},
 		{
 			name:     "backend message must be ASCII English",

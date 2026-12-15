@@ -1,11 +1,31 @@
-// observability.go 校验日志字段。
+// observability.go 校验实现层日志字段切面的分组语义。
 package check
 
 import (
-	"path"
+	"fmt"
 	"path/filepath"
-	"regexp"
+	"sort"
+	"strings"
 )
+
+// logFieldAspectGroups 是 platform.logs.fields 的固定切面分组，顺序即契约字段顺序。
+var logFieldAspectGroups = []string{"queries", "services", "protocols", "flows", "actions"}
+
+type logFieldShape struct {
+	typ  string
+	pii  bool
+	enum string
+}
+
+func logFieldShapeOf(item map[string]any) logFieldShape {
+	enum := make([]string, 0, len(asList(item["enum"])))
+	for _, raw := range asList(item["enum"]) {
+		enum = append(enum, fmt.Sprint(raw))
+	}
+	sort.Strings(enum)
+	pii, _ := item["pii"].(bool)
+	return logFieldShape{typ: stringValue(item["type"]), pii: pii, enum: strings.Join(enum, "\x00")}
+}
 
 func (c *Checker) checkLogFields() {
 	path := filepath.Join(c.root, "contracts/platform/logs.yaml")
@@ -14,115 +34,102 @@ func (c *Checker) checkLogFields() {
 		return
 	}
 	rel := relPath(c.root, path)
-	seen := map[string]bool{}
-	allowed := map[string]bool{"http": true, "job": true, "worker": true, "cli": true, "test": true, "audit": true}
-	neverSeen := map[string]bool{}
-	neverPatternRe := regexp.MustCompile(`^(\*_[a-z][a-z0-9_]*|[a-z][a-z0-9_]*)$`)
-	for i, raw := range asList(doc["never_log"]) {
-		name, _ := raw.(string)
-		if name == "" {
-			continue
-		}
-		if !neverPatternRe.MatchString(name) {
-			c.rulef("log-field-refs", "%s: never_log[%d] %s must be snake_case or *suffix", rel, i, name)
-		}
-		if neverSeen[name] {
-			c.rulef("log-field-refs", "%s: never_log[%d] duplicate %s", rel, i, name)
-		}
-		neverSeen[name] = true
-	}
-	neverLog := neverLogPatterns(doc)
-	if len(neverLog) > 0 {
-		files, _ := filepath.Glob(filepath.Join(c.root, "contracts/data/tables/*.yaml"))
-		for _, file := range files {
-			if filepath.Base(file) == "_base.yaml" {
-				continue
-			}
-			table, err := loadYAML(file)
-			if err != nil {
-				continue
-			}
-			tableID, _ := table["id"].(string)
-			for _, rawCol := range asList(table["columns"]) {
-				col, _ := asMap(rawCol)
-				sensitivity, _ := col["sensitivity"].(string)
-				if sensitivity != "pii" && sensitivity != "secret" {
-					continue
-				}
-				name, _ := col["id"].(string)
-				if name != "" && !matchesNeverLog(name, neverLog) {
-					c.rulef("log-field-refs", "%s: %s column %s (%s) is not covered by never_log", rel, tableID, name, sensitivity)
-				}
-			}
-		}
-	}
-	for i, raw := range asList(doc["fields"]) {
-		item, _ := asMap(raw)
-		name, _ := item["name"].(string)
-		if name == "" {
-			continue
-		}
-		if seen[name] {
-			c.rulef("log-field-refs", "%s: fields[%d] duplicate %s", rel, i, name)
-		}
-		seen[name] = true
-		if pii, _ := item["pii"].(bool); !pii && matchesNeverLog(name, neverLog) {
-			c.rulef("log-field-refs", "%s: fields[%d] (%s): pii=false but is covered by never_log", rel, i, name)
-		}
-		for _, rawScope := range asList(item["required_for"]) {
-			scope, _ := rawScope.(string)
-			if scope != "" && !allowed[scope] {
-				c.rulef("log-field-refs", "%s: fields[%d] unknown required_for %s", rel, i, scope)
-			}
-		}
-	}
-	requiredSeen := map[string]bool{}
+
+	required := map[string]bool{}
 	for i, raw := range asList(doc["required"]) {
 		item, _ := asMap(raw)
-		name, _ := item["name"].(string)
+		name := stringValue(item["name"])
 		if name == "" {
 			continue
 		}
-		if requiredSeen[name] {
-			c.rulef("log-field-refs", "%s: required[%d] duplicate %s", rel, i, name)
+		if required[name] {
+			c.rulef("log-field-groups", "%s: required[%d] duplicate %s", rel, i, name)
 		}
-		requiredSeen[name] = true
-		if seen[name] {
-			c.rulef("log-field-refs", "%s: required[%d] (%s) must not duplicate fields", rel, i, name)
+		required[name] = true
+	}
+
+	fields, ok := asMap(doc["fields"])
+	if !ok {
+		c.rulef("log-field-groups", "%s: fields must be an object keyed by the five implementation-layer aspect groups", rel)
+		return
+	}
+	known := map[string]bool{}
+	for _, group := range logFieldAspectGroups {
+		known[group] = true
+	}
+	allGroups := make([]string, 0, len(fields))
+	for group := range fields {
+		allGroups = append(allGroups, group)
+	}
+	sort.Strings(allGroups)
+	for _, group := range allGroups {
+		if !known[group] {
+			c.rulef("log-field-groups", "%s: fields has unknown aspect group %s", rel, group)
 		}
 	}
-	levelField, _ := doc["level_field"].(string)
-	if levelField != "" && !seen[levelField] {
-		declared := false
-		for _, raw := range asList(doc["required"]) {
-			if item, ok := asMap(raw); ok {
-				if name, _ := item["name"].(string); name == levelField {
-					declared = true
+
+	groupFields := map[string]map[string]bool{}
+	shapes := map[string]logFieldShape{}
+	owners := map[string]string{}
+	for _, group := range logFieldAspectGroups {
+		rawGroup, exists := fields[group]
+		if !exists {
+			c.rulef("log-field-groups", "%s: fields is missing aspect group %s", rel, group)
+			continue
+		}
+		items := asList(rawGroup)
+		if len(items) == 0 {
+			c.rulef("log-field-groups", "%s: fields.%s must declare at least one field", rel, group)
+			continue
+		}
+		seen := map[string]bool{}
+		for i, raw := range items {
+			item, _ := asMap(raw)
+			name := stringValue(item["name"])
+			if name == "" {
+				continue
+			}
+			if seen[name] {
+				c.rulef("log-field-groups", "%s: fields.%s[%d] duplicate %s", rel, group, i, name)
+			}
+			seen[name] = true
+			if required[name] {
+				c.rulef("log-field-groups", "%s: fields.%s[%d] (%s) must not duplicate required", rel, group, i, name)
+			}
+			shape := logFieldShapeOf(item)
+			if prev, exists := shapes[name]; exists {
+				if prev != shape {
+					c.rulef("log-field-groups", "%s: fields.%s[%d] (%s) conflicts with fields.%s definition: type/enum/pii must match across groups", rel, group, i, name, owners[name])
+				}
+			} else {
+				shapes[name] = shape
+				owners[name] = group
+			}
+		}
+		groupFields[group] = seen
+	}
+
+	for _, group := range logFieldAspectGroups {
+		fieldsInGroup := groupFields[group]
+		if len(fieldsInGroup) == 0 {
+			continue
+		}
+		customized := false
+		for name := range fieldsInGroup {
+			shared := false
+			for _, other := range logFieldAspectGroups {
+				if other != group && groupFields[other][name] {
+					shared = true
 					break
 				}
 			}
+			if !shared {
+				customized = true
+				break
+			}
 		}
-		if !declared {
-			c.rulef("log-field-refs", "%s: level_field %s is not declared in required or fields", rel, levelField)
-		}
-	}
-}
-
-func neverLogPatterns(doc map[string]any) []string {
-	out := make([]string, 0, len(asList(doc["never_log"])))
-	for _, raw := range asList(doc["never_log"]) {
-		if name, _ := raw.(string); name != "" {
-			out = append(out, name)
+		if !customized {
+			c.rulef("log-field-groups", "%s: fields.%s must declare at least one field unique to this implementation layer (customize fields per layer)", rel, group)
 		}
 	}
-	return out
-}
-
-func matchesNeverLog(name string, patterns []string) bool {
-	for _, pattern := range patterns {
-		if ok, _ := path.Match(pattern, name); ok {
-			return true
-		}
-	}
-	return false
 }
