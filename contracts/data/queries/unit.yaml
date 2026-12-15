@@ -79,7 +79,7 @@ queries:
   - id: get_unit_by_code
     description: "按编码读取单个计量单位"
     tables:
-      - { table: data.storage.tables.postgres.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
+      - { table: data.storage.tables.postgres.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ], join: none }
     params:
       - { id: ctx, type: context.Context }
       - { id: code, type: _types.basics.string, column: data.tables.unit.columns.code }
@@ -87,6 +87,7 @@ queries:
       - { id: unit, kind: entity, type: data.entities.unit, nullable: true }
       - { id: err, kind: error }
     errors: [ ]
+    order_by: [ ]
     index_ref:
       - { index: data.tables.unit.indexes.uq_unit_code, columns: [ code ] }
     used_by:
@@ -95,7 +96,7 @@ queries:
   - id: list_units
     description: "按量纲分页列出计量单位"
     tables:
-      - { table: data.storage.tables.postgres.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
+      - { table: data.storage.tables.postgres.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ], join: none }
     params:
       - { id: ctx, type: context.Context }
       - { id: dimension, type: _types.basics.string, column: data.tables.unit.columns.dimension, nullable: true }
@@ -105,6 +106,7 @@ queries:
       - { id: units, list: true, kind: entity, type: data.entities.unit }
       - { id: err, kind: error }
     errors: [ ]
+    order_by: [ sort, id ]
     index_ref:
       - { index: data.tables.unit.indexes.idx_unit_dimension_sort, columns: [ deleted_at, dimension, sort, id ] }
     used_by:
@@ -113,7 +115,7 @@ queries:
   - id: list_unit_children
     description: "按父单位列出直接子单位"
     tables:
-      - { table: data.storage.tables.postgres.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
+      - { table: data.storage.tables.postgres.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ], join: none }
     params:
       - { id: ctx, type: context.Context }
       - { id: parent_id, type: _types.customs.id, column: data.tables.unit.columns.parent_id }
@@ -123,6 +125,7 @@ queries:
       - { id: units, list: true, kind: entity, type: data.entities.unit }
       - { id: err, kind: error }
     errors: [ ]
+    order_by: [ ]
     index_ref:
       - { index: data.tables.unit.indexes.idx_unit_parent, columns: [ parent_id ] }
     used_by:

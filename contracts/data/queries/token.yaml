@@ -80,8 +80,8 @@ queries:
   - id: create_token
     description: "创建访问与刷新令牌记录"
     tables:
-      - { table: data.storage.tables.postgres.token, kind: create, columns: [ id, created_at, updated_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at ] }
-      - { table: data.storage.tables.postgres.token, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at, revoked_at, revoke_reason, replaced_by_id ] }
+      - { table: data.storage.tables.postgres.token, kind: create, columns: [ id, created_at, updated_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at ], join: none }
+      - { table: data.storage.tables.postgres.token, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at, revoked_at, revoke_reason, replaced_by_id ], join: none }
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
@@ -97,7 +97,9 @@ queries:
     returns:
       - { id: row, kind: entity, type: data.entities.token }
       - { id: err, kind: error }
-    errors: [ ]
+    errors:
+      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+    order_by: [ ]
     constraints:
       - data.tables.token.constraints.ck_token_expire_order
       - data.tables.token.constraints.ck_token_status
@@ -111,7 +113,7 @@ queries:
   - id: get_token_by_refresh
     description: "按刷新令牌哈希读取令牌"
     tables:
-      - { table: data.storage.tables.postgres.token, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at, revoked_at, revoke_reason, replaced_by_id ] }
+      - { table: data.storage.tables.postgres.token, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at, revoked_at, revoke_reason, replaced_by_id ], join: none }
     archive:
       - { archive: data.storage.tables.postgres.token_archive, promotable: true, age_by: updated_at }
     params:
@@ -121,6 +123,7 @@ queries:
       - { id: row, kind: entity, type: data.entities.token }
       - { id: err, kind: error }
     errors: [ ]
+    order_by: [ ]
     index_ref:
       - { index: data.tables.token.indexes.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
     used_by:
@@ -130,7 +133,7 @@ queries:
   - id: get_token_by_access
     description: "按访问 JWT 哈希读取令牌记录"
     tables:
-      - { table: data.storage.tables.postgres.token, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at, revoked_at, revoke_reason, replaced_by_id ] }
+      - { table: data.storage.tables.postgres.token, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at, revoked_at, revoke_reason, replaced_by_id ], join: none }
     archive:
       - { archive: data.storage.tables.postgres.token_archive, promotable: true, age_by: updated_at }
     caches:
@@ -142,6 +145,7 @@ queries:
       - { id: row, kind: entity, type: data.entities.token }
       - { id: err, kind: error }
     errors: [ ]
+    order_by: [ ]
     index_ref:
       - { index: data.tables.token.indexes.uq_token_access_hash, columns: [ access_token_hash ] }
     used_by:
@@ -150,8 +154,8 @@ queries:
   - id: revoke_token
     description: "吊销单个令牌并记录原因"
     tables:
-      - { table: data.storage.tables.postgres.token, kind: update, columns: [ status, updated_at, revoked_at, revoke_reason, replaced_by_id ] }
-      - { table: data.storage.tables.postgres.token, kind: read, columns: [ refresh_token_hash ] }
+      - { table: data.storage.tables.postgres.token, kind: update, columns: [ status, updated_at, revoked_at, revoke_reason, replaced_by_id ], join: none, redundancy: [ data.storage.tables.postgres.account ] }
+      - { table: data.storage.tables.postgres.token, kind: read, columns: [ refresh_token_hash ], join: none }
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
@@ -165,6 +169,8 @@ queries:
       - { id: err, kind: error }
     errors:
       - platform.errors.account.AUTH_TOKEN_INVALID
+      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+    order_by: [ ]
     constraints:
       - data.tables.token.constraints.ck_token_replaced_by_self
       - data.tables.token.constraints.ck_token_revoke_reason_consistent
@@ -179,8 +185,8 @@ queries:
   - id: revoke_tokens_by_account
     description: "按账号批量吊销令牌"
     tables:
-      - { table: data.storage.tables.postgres.token, kind: update, columns: [ status, updated_at, revoked_at, revoke_reason ] }
-      - { table: data.storage.tables.postgres.token, kind: read, columns: [ status, deleted_at, account_id ] }
+      - { table: data.storage.tables.postgres.token, kind: update, columns: [ status, updated_at, revoked_at, revoke_reason ], join: none, redundancy: [ data.storage.tables.postgres.account ] }
+      - { table: data.storage.tables.postgres.token, kind: read, columns: [ status, deleted_at, account_id ], join: none }
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
@@ -192,7 +198,9 @@ queries:
     returns:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
-    errors: [ ]
+    errors:
+      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+    order_by: [ ]
     constraints:
       - data.tables.token.constraints.ck_token_revoke_reason_consistent
       - data.tables.token.constraints.ck_token_revoked_consistent
@@ -205,8 +213,8 @@ queries:
   - id: expire_tokens
     description: "把超过 refresh_expire_at 的活跃令牌置为 expired"
     tables:
-      - { table: data.storage.tables.postgres.token, kind: update, columns: [ status, updated_at ] }
-      - { table: data.storage.tables.postgres.token, kind: read, columns: [ status, deleted_at, refresh_expire_at ] }
+      - { table: data.storage.tables.postgres.token, kind: update, columns: [ status, updated_at ], join: none, redundancy: [ data.storage.tables.postgres.account ] }
+      - { table: data.storage.tables.postgres.token, kind: read, columns: [ status, deleted_at, refresh_expire_at ], join: none }
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
@@ -217,7 +225,9 @@ queries:
     returns:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
-    errors: [ ]
+    errors:
+      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+    order_by: [ ]
     constraints:
       - data.tables.token.constraints.ck_token_status
     index_ref:
@@ -228,8 +238,8 @@ queries:
   - id: delete_expired_tokens
     description: "物理清理已过期的令牌"
     tables:
-      - { table: data.storage.tables.postgres.token, kind: delete, columns: [ deleted_at, refresh_expire_at ] }
-      - { table: data.storage.tables.postgres.token, kind: read, columns: [ deleted_at, refresh_expire_at ] }
+      - { table: data.storage.tables.postgres.token, kind: delete, columns: [ deleted_at, refresh_expire_at ], join: none, references: [ ] }
+      - { table: data.storage.tables.postgres.token, kind: read, columns: [ deleted_at, refresh_expire_at ], join: none }
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
@@ -239,6 +249,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors: [ ]
+    order_by: [ ]
     index_ref:
       - { index: data.tables.token.indexes.idx_token_refresh_expire_at, columns: [ deleted_at, refresh_expire_at ] }
     used_by:

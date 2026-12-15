@@ -72,7 +72,7 @@ queries:
   - id: list_root_dictionaries
     description: "分页读取顶级字典节点"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ], join: none }
     params:
       - { id: ctx, type: context.Context }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
@@ -81,6 +81,7 @@ queries:
       - { id: dictionaries, list: true, kind: entity, type: data.entities.dictionary }
       - { id: err, kind: error }
     errors: [ ]
+    order_by: [ sort, id ]
     index_ref:
       - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
     used_by:
@@ -89,7 +90,7 @@ queries:
   - id: list_dictionary_children
     description: "按父节点列出子节点并保持展示顺序"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ], join: none }
     params:
       - { id: ctx, type: context.Context }
       - { id: parent_id, type: _types.customs.id, column: data.tables.dictionary.columns.parent_id }
@@ -99,6 +100,7 @@ queries:
       - { id: children, list: true, kind: entity, type: data.entities.dictionary }
       - { id: err, kind: error }
     errors: [ ]
+    order_by: [ sort, id ]
     index_ref:
       - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
     used_by:
@@ -107,7 +109,7 @@ queries:
   - id: get_dictionary
     description: "按编码读取单个字典节点"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ], join: none }
     params:
       - { id: ctx, type: context.Context }
       - { id: code, type: _types.basics.string, column: data.tables.dictionary.columns.code }
@@ -115,6 +117,7 @@ queries:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, nullable: true }
       - { id: err, kind: error }
     errors: [ ]
+    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
@@ -123,7 +126,7 @@ queries:
   - id: get_dictionary_by_id
     description: "按 ID 读取字典节点；调用方判断 deleted_at"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ], join: none }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id, nullable: true }
@@ -131,6 +134,7 @@ queries:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, nullable: true }
       - { id: err, kind: error }
     errors: [ ]
+    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
@@ -145,7 +149,7 @@ queries:
   - id: exists_dictionary_code
     description: "判断 code 是否已被占用（含软删行）"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ code ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ code ], join: none }
     params:
       - { id: ctx, type: context.Context }
       - { id: code, type: _types.basics.string, column: data.tables.dictionary.columns.code }
@@ -153,6 +157,7 @@ queries:
       - { id: exists, kind: scalar, type: _types.basics.boolean }
       - { id: err, kind: error }
     errors: [ ]
+    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
@@ -161,7 +166,7 @@ queries:
   - id: exists_dictionary_children
     description: "判断是否存在未软删子节点"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ deleted_at, parent_id ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ deleted_at, parent_id ], join: none }
     params:
       - { id: ctx, type: context.Context }
       - { id: parent_id, type: _types.customs.id, column: data.tables.dictionary.columns.parent_id }
@@ -169,6 +174,7 @@ queries:
       - { id: exists, kind: scalar, type: _types.basics.boolean }
       - { id: err, kind: error }
     errors: [ ]
+    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id ] }
     used_by:
@@ -177,8 +183,8 @@ queries:
   - id: create_dictionary
     description: "创建字典节点并返回实体"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, kind: create, columns: [ id, status, created_at, updated_at, parent_id, code, name, color, sort, remark, extra ] }
-      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: create, columns: [ id, status, created_at, updated_at, parent_id, code, name, color, sort, remark, extra ], join: none }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ], join: none }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
@@ -197,6 +203,7 @@ queries:
       - platform.errors.common.DICTIONARY_CODE_TAKEN
       - platform.errors.common.DICTIONARY_PARENT_INVALID
       - platform.errors.common.DICTIONARY_INVALID
+    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
@@ -205,8 +212,8 @@ queries:
   - id: update_dictionary
     description: "更新字典展示字段并返回实体；code 不在此查询中修改"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, kind: update, columns: [ updated_at, name, color, sort, remark, extra ] }
-      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: update, columns: [ updated_at, name, color, sort, remark, extra ], join: none, redundancy: [ ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ], join: none }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
@@ -220,6 +227,7 @@ queries:
       - { id: err, kind: error }
     errors:
       - platform.errors.common.DICTIONARY_INVALID
+    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
@@ -228,8 +236,8 @@ queries:
   - id: set_dictionary_status
     description: "设置字典状态并返回实体"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, kind: update, columns: [ status, updated_at ] }
-      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: update, columns: [ status, updated_at ], join: none, redundancy: [ ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ], join: none }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
@@ -239,6 +247,7 @@ queries:
       - { id: err, kind: error }
     errors:
       - platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION
+    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
@@ -247,8 +256,8 @@ queries:
   - id: soft_delete_dictionary
     description: "软删字典并同步 status 与 deleted_at"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, kind: delete, columns: [ id, status, updated_at, deleted_at ] }
-      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: delete, columns: [ id, status, updated_at, deleted_at ], join: none, references: [ data.storage.tables.postgres.dictionary ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id ], join: none }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
@@ -258,6 +267,7 @@ queries:
       - { id: err, kind: error }
     errors:
       - platform.errors.common.DICTIONARY_HAS_CHILDREN
+    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
@@ -266,8 +276,8 @@ queries:
   - id: move_dictionary
     description: "移动字典节点到新父节点；parent_id 为 null 表示移到顶级"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, kind: update, columns: [ updated_at, parent_id ] }
-      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: update, columns: [ updated_at, parent_id ], join: none, redundancy: [ ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ], join: none }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
@@ -277,6 +287,7 @@ queries:
       - { id: err, kind: error }
     errors:
       - platform.errors.common.DICTIONARY_PARENT_INVALID
+    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
@@ -285,8 +296,8 @@ queries:
   - id: bulk_create_dictionaries
     description: "批量创建字典节点；items 是 {parent_id, code, name, color, sort, remark, extra} 的 JSON 数组"
     tables:
-      - { table: data.storage.tables.postgres.dictionary, kind: create, columns: [ id, created_at, updated_at, parent_id, code, name, color, sort, remark, extra ] }
-      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, code ] }
+      - { table: data.storage.tables.postgres.dictionary, kind: create, columns: [ id, created_at, updated_at, parent_id, code, name, color, sort, remark, extra ], join: none }
+      - { table: data.storage.tables.postgres.dictionary, kind: read, columns: [ id, code ], join: none }
     params:
       - { id: ctx, type: context.Context }
       - id: items
@@ -306,6 +317,7 @@ queries:
       - platform.errors.common.DICTIONARY_CODE_TAKEN
       - platform.errors.common.DICTIONARY_PARENT_INVALID
       - platform.errors.common.DICTIONARY_INVALID
+    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
