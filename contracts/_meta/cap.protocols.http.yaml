@@ -150,7 +150,7 @@ fields:
                   - { name: description, type: _types.basics.string, required: true, description: "header 含义" }
                   - { name: multiple, type: _types.basics.boolean, required: false, default: false, description: "是否允许重复；如 Link" }
               - { name: code, type: _types.basics.integer.32, required: true, description: "业务码；2xx 必须是 0，非 2xx 必须取自 owner_module 的 code_mapping_rules.<module>.codes" }
-              - { name: msg, type: _types.basics.string, required: true, pattern: '^platform\.i18n\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*$', description: "响应默认消息的 i18n 引用；必须是 platform.i18n 中存在的文案" }
+              - { name: msg, type: _types.basics.string, required: true, pattern: '^platform\.i18n\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*$', description: "响应消息的 i18n 引用；2xx 必须是存在的 platform.i18n 文案；非 2xx 必须等于 status+code 对应 wire 错误的 i18n" }
               - name: body
                 type: _types.structures.object
                 required: false
@@ -186,9 +186,9 @@ fields:
 
 rules:
   - { id: http-file, text: "文件 id 必须由 targets 派生", implemented_by: [ http-file ] }
-  - { id: http-status, text: "response 的 status 必须落在 platform.http.response.status_mapping_rules 内；未登记状态非法", implemented_by: [ http-status ] }
+  - { id: http-status, text: "response 的 status 必须落在 platform.protocol.http.response.status_mapping_rules 内；未登记状态非法", implemented_by: [ http-status ] }
   - { id: http-shape, text: "paths 必须是 client → version → 业务路径 → method → operation；client 是已登记终端短名且等于文件 owner_client，version 匹配 v<数字>，业务路径不带前导 /，method 只能是 get/post/put/patch/delete；request 只允许 headers/path/query/body；header/query/body/body.fields 的 required 省略为 true，可选项写 false；GET 不得声明 request.body；response 的 key 是三位状态码，所有 response 必须写 msg 与 code；2xx code 必须为 0；带 body 时必须同时在 headers 声明 Content-Type；204 不得声明 body/Content-Type；非 2xx 写 msg、code 与空 headers", implemented_by: [ http-shape ] }
-  - { id: http-body-types, text: "request.body.kind 的 enum 必须与平台固定的 json/form/multipart/text/binary 媒体类型集合一致；response.body.kind 必须是该集合的非空子集；媒体类型只在 checker/normalizer 维护一份常量", implemented_by: [ http-body-types ] }
+  - { id: http-body-types, text: "request.body.kind 的 enum 必须等于 platform.protocol.http.request.header_values.content-types[].kind 的集合；response.body.kind 必须是该集合的非空子集；body.kind ↔ 媒体类型映射只取 header_values.content-types，request/response 的 Content-Type 必须与 body.kind 对应的 value 一致", implemented_by: [ http-body-types, http-headers ] }
   - { id: http-version, text: "paths 的 version key 必须匹配 v<数字>，且与 cap.http_route 中同 client 的 version key 一致；current 是 cap.http_route 全部 client 共享版本中数值最大的 vN，每个 client 必须包含 current；生成器按 current 派生 servers: /<version>；project.yaml 的 api app 只校验 client 与 timeout_ms", implemented_by: [ http-version ] }
   - { id: http-app-included, text: "每个 HTTP 契约文件必须被 project.yaml 至少一个 api app 的 includes 收录，否则不会生成 OpenAPI", implemented_by: [ http-app-included ] }
   - { id: http-mount, text: "每个文件必须有 mount：services/sub_modules；mount.services 必须精确等于 paths 中全部 operation 的 service 集合（双向）；mount.sub_modules 必须精确等于 paths 中业务路径首个 segment 的集合（双向），每项必须存在 cap.services.<sub_module> 且其 owner_module 等于本文件 owner_module；mount.sub_modules 由 gen-graph 写入；完整路径与 cap.http_route 的对账由 http-route 规则负责", implemented_by: [ http-mount ] }
@@ -204,4 +204,4 @@ rules:
   - { id: http-service-type, text: "request.body.kind 决定媒体类型；json 的 body.type 必须解析为具名 service schema；text/binary 的 body.type 必须是 string 类型 ID；form/multipart 的每个 field.to 必须指向具名 service 字段且 field.type 与 service 字段一致；不支持匿名 object", implemented_by: [ http-service-type ] }
   - { id: http-service-params, text: "headers 不映射 service 参数；path/query 与 body/to 或 form/multipart fields/to 必须写 params.<service 参数路径>；每个路径/查询/表单参数必须声明 to；form 字段必须映射到 params.<input>.<field>；service 每个必填非 ctx 参数必须被覆盖（account_id/access_token 认证注入参数除外）；form 必须覆盖 service input 的 required 字段；HTTP 参数不得映射到 account_id/access_token 认证注入参数；映射两侧类型族必须一致，integer 位宽必须一致", implemented_by: [ http-service-params ] }
   - { id: http-service-return, text: "2xx 带 body 的 response.<status>.body.type：json 必须直接引用 component，且该类型对应 service 的非 err return；text/binary 必须是 string 类型 ID，且对应 service 的 string return；204 要求 service 没有业务 return；禁止在 body 类型上写 x-service-return", implemented_by: [ http-service-return ] }
-  - { id: http-errors, text: "每个 operation 的 response.<status> 是响应变体列表：2xx 只能有一个变体且 code=0；非 2xx 每个变体写 code 与 msg，code 必须取自 platform.http.response.code_mapping_rules.<module>.codes 中该文件 owner_module 的码表，msg 必须是存在的 platform.i18n 引用；status+code 必须能唯一定位 platform.http.response.codes 中的一个 wire 错误，且其 status 等于 response 的 key；response 不得再声明 errors", implemented_by: [ http-errors ] }
+  - { id: http-errors, text: "每个 operation 的 response.<status> 是响应变体列表：2xx 只能有一个变体且 code=0，msg 必须是存在的 platform.i18n 引用；非 2xx 每个变体写 code 与 msg，code 必须取自 platform.protocol.http.response.code_mapping_rules.<module>.codes 中该文件 owner_module 的码表，status+code 必须能唯一定位 platform.protocol.http.response.codes 中的一个 kind=wire 错误且其 status 等于 response 的 key，msg 必须等于该 wire 错误的 i18n 引用；response 不得再声明 errors", implemented_by: [ http-errors ] }
