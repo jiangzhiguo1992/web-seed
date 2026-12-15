@@ -154,6 +154,21 @@ export interface OpenApiAttachmentPage {
   offset: number
 }
 
+export interface OpenApiAuditReportInput {
+  action: string
+  after?: Record<string, unknown> | null
+  before?: Record<string, unknown> | null
+  count?: number | null
+  device_id?: string | null
+  event_id: string
+  ip?: string | null
+  occurred_at: number
+  request_id: string
+  result: string
+  target_id: string
+  target_type: string
+}
+
 export interface OpenApiAuthAttributes {
   auth_type: "pwd" | "phone" | "email"
   device_id?: string | null
@@ -494,6 +509,24 @@ export type OperationTypes = {
       id: number
     }
     response: OpenApiApiAttachmentResponse
+  }
+  "cap.protocols.http.audit.paths.admin.v1.audit/report.post": {
+    request: {
+      Accept?: "application/json"
+      action: string
+      after?: Record<string, unknown> | null
+      before?: Record<string, unknown> | null
+      count?: number | null
+      device_id?: string | null
+      event_id: string
+      ip?: string | null
+      occurred_at: number
+      request_id: string
+      result: string
+      target_id: string
+      target_type: string
+    }
+    response: void
   }
   "cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post": {
     request: {

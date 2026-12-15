@@ -71,6 +71,49 @@ COMMENT ON INDEX "idx_attachment_owner" IS '按所有者与用途列出附件并
 CREATE INDEX "idx_attachment_stale_upload" ON "attachment" ("status", "created_at");
 COMMENT ON INDEX "idx_attachment_stale_upload" IS '定位长时间停留在 uploading 或 failure 的附件';
 
+CREATE TABLE "audit_log" (
+  "id" BIGINT NOT NULL,
+  "status" INTEGER NOT NULL DEFAULT 0,
+  "created_at" TIMESTAMP(6) NOT NULL DEFAULT (now()),
+  "updated_at" TIMESTAMP(6) NOT NULL DEFAULT (now()),
+  "deleted_at" TIMESTAMP(6),
+  "event_id" TEXT NOT NULL,
+  "actor_id" TEXT NOT NULL,
+  "action" TEXT NOT NULL,
+  "target_type" TEXT NOT NULL,
+  "target_id" TEXT NOT NULL,
+  "result" TEXT NOT NULL,
+  "request_id" TEXT NOT NULL,
+  "occurred_at" TIMESTAMP(6) NOT NULL,
+  "before" JSONB,
+  "after" JSONB,
+  "ip" TEXT,
+  "device_id" TEXT,
+  "count" INTEGER DEFAULT 1,
+  PRIMARY KEY ("id")
+);
+COMMENT ON TABLE "audit_log" IS '审计日志表';
+COMMENT ON COLUMN "audit_log"."id" IS '主键 integer.64；生成方式由实现决定';
+COMMENT ON COLUMN "audit_log"."status" IS '业务状态整数码；枚举映射在 entity 层';
+COMMENT ON COLUMN "audit_log"."created_at" IS '创建时间；数据库默认 now()';
+COMMENT ON COLUMN "audit_log"."updated_at" IS '更新时间；应用层写入';
+COMMENT ON COLUMN "audit_log"."deleted_at" IS '软删时间；应用层写入；为空表示未删除';
+COMMENT ON COLUMN "audit_log"."event_id" IS '审计事件 ID；同一业务事件全局唯一';
+COMMENT ON COLUMN "audit_log"."actor_id" IS '操作者标识；系统事件写 system';
+COMMENT ON COLUMN "audit_log"."action" IS '动作标识；如 account.create';
+COMMENT ON COLUMN "audit_log"."target_type" IS '目标资源类型';
+COMMENT ON COLUMN "audit_log"."target_id" IS '目标资源 ID 快照；不建外键，允许业务清理后悬空';
+COMMENT ON COLUMN "audit_log"."result" IS '执行结果；如 success / failure';
+COMMENT ON COLUMN "audit_log"."request_id" IS '请求追踪 ID';
+COMMENT ON COLUMN "audit_log"."occurred_at" IS '事件发生时间';
+COMMENT ON COLUMN "audit_log"."before" IS '变更前快照；无可记录快照时为空';
+COMMENT ON COLUMN "audit_log"."after" IS '变更后快照；无可记录快照时为空';
+COMMENT ON COLUMN "audit_log"."ip" IS '来源 IP；前端上报时可为空';
+COMMENT ON COLUMN "audit_log"."device_id" IS '客户端设备标识；前端上报时可为空';
+COMMENT ON COLUMN "audit_log"."count" IS '前端本地审计计数；服务端事件为 1';
+CREATE UNIQUE INDEX "uq_audit_log_event_request" ON "audit_log" ("event_id", "request_id");
+COMMENT ON INDEX "uq_audit_log_event_request" IS '同一事件 + 同一请求幂等；队列重试与前端上报批次去重';
+
 CREATE TABLE "auth_email" (
   "id" BIGINT NOT NULL,
   "status" INTEGER NOT NULL DEFAULT 0,

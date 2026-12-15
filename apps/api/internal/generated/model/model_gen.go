@@ -984,6 +984,28 @@ type Attachment struct {
 	ReplacesID     *int64               `json:"replaces_id"`
 }
 
+// auditLog 是 data.entities.audit_log 的内部标量投影；关系字段按需加载。
+type auditLog struct {
+	ID         int64           `json:"id"`
+	Status     int32           `json:"status"`
+	CreatedAt  int64           `json:"created_at"`
+	UpdatedAt  int64           `json:"updated_at"`
+	DeletedAt  *int64          `json:"deleted_at"`
+	EventID    string          `json:"event_id"`
+	ActorID    string          `json:"actor_id"`
+	Action     string          `json:"action"`
+	TargetType string          `json:"target_type"`
+	TargetID   string          `json:"target_id"`
+	Result     string          `json:"result"`
+	RequestID  string          `json:"request_id"`
+	OccurredAt int64           `json:"occurred_at"`
+	Before     json.RawMessage `json:"before"`
+	After      json.RawMessage `json:"after"`
+	IP         *string         `json:"ip"`
+	DeviceID   *string         `json:"device_id"`
+	Count      *int32          `json:"count"`
+}
+
 // authEmail 是 data.entities.auth_email 的内部标量投影；关系字段按需加载。
 type authEmail struct {
 	ID        int64      `json:"id"`

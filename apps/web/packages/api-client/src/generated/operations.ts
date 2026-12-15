@@ -24,6 +24,7 @@ export const operations: Record<string, OperationSpec> = {
   "cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post": { method: "post", path: "/v1/attachment/{id}/complete", pathParams: ["id"], queryParams: [], bodyKey: null, auth: "Bearer" },
   "cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get": { method: "get", path: "/v1/attachment/{id}/download", pathParams: ["id"], queryParams: [], bodyKey: null, auth: "Bearer" },
   "cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post": { method: "post", path: "/v1/attachment/{id}/fail", pathParams: ["id"], queryParams: [], bodyKey: null, auth: "Bearer" },
+  "cap.protocols.http.audit.paths.admin.v1.audit/report.post": { method: "post", path: "/v1/audit/report", pathParams: [], queryParams: [], bodyKey: "input", auth: "Bearer" },
   "cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post": { method: "post", path: "/v1/auth/bind/email", pathParams: [], queryParams: [], bodyKey: "input", auth: "Bearer" },
   "cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post": { method: "post", path: "/v1/auth/bind/password", pathParams: [], queryParams: [], bodyKey: "input", auth: "Bearer" },
   "cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post": { method: "post", path: "/v1/auth/bind/phone", pathParams: [], queryParams: [], bodyKey: "input", auth: "Bearer" },
