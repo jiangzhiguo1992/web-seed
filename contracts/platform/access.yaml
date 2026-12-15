@@ -1,4 +1,4 @@
-# 入口访问策略：audits 把审计事件绑定到触发步骤与落表；limits 声明协议入口限流；审计失败只记日志。
+# 入口访问策略：audits 分 backend/frontend；limits 按协议入口声明；审计失败只记日志。
 
 id: platform.access
 summary: "入口访问策略：协议入口限流与审计事件记录"
@@ -13,22 +13,479 @@ do_not:
   - "审计记录保留天数取 platform.configs.backend.security.audit.retention_days"
 
 audits:
-  - { id: account_delete, event: cap.queues.notify_deleted, step: cap.services.account.services.delete.steps.notify_deleted, table: audit_log }
-  - { id: account_delete_broadcast, event: feature.topics.broadcasts.account_deleted, step: feature.pages.account_delete_confirm.actions.confirm.steps.notify, table: audit_log }
-  - { id: token_issue, event: cap.queues.token_issued, step: cap.services.token.services.issue.steps.emit_issued, table: audit_log }
+  backend:
+    - id: account_create
+      event: cap.queues.audit_event
+      service: cap.services.account.services.create
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: account_update
+      event: cap.queues.audit_event
+      service: cap.services.account.services.update
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: account_delete
+      event: cap.queues.audit_event
+      service: cap.services.account.services.delete
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: account_activate
+      event: cap.queues.audit_event
+      service: cap.services.account.services.activate
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: account_suspend
+      event: cap.queues.audit_event
+      service: cap.services.account.services.suspend
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: auth_login
+      event: cap.queues.audit_event
+      service: cap.services.auth.services.login
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: verification_send
+      event: cap.queues.audit_event
+      service: cap.services.verification.services.send
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: verification_verify
+      event: cap.queues.audit_event
+      service: cap.services.verification.services.verify
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: token_logout
+      event: cap.queues.audit_event
+      service: cap.services.token.services.logout
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: token_refresh
+      event: cap.queues.audit_event
+      service: cap.services.token.services.refresh
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: dictionary_create
+      event: cap.queues.audit_event
+      service: cap.services.dictionary.services.create
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: dictionary_update
+      event: cap.queues.audit_event
+      service: cap.services.dictionary.services.update
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: dictionary_import
+      event: cap.queues.audit_event
+      service: cap.services.dictionary.services.import
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: dictionary_move
+      event: cap.queues.audit_event
+      service: cap.services.dictionary.services.move
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: dictionary_set_status
+      event: cap.queues.audit_event
+      service: cap.services.dictionary.services.set_status
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: dictionary_delete
+      event: cap.queues.audit_event
+      service: cap.services.dictionary.services.delete
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: attachment_create_upload
+      event: cap.queues.audit_event
+      service: cap.services.attachment.services.create_upload
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: attachment_complete_upload
+      event: cap.queues.audit_event
+      service: cap.services.attachment.services.complete_upload
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: attachment_delete
+      event: cap.queues.audit_event
+      service: cap.services.attachment.services.delete
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: attachment_fail_upload
+      event: cap.queues.audit_event
+      service: cap.services.attachment.services.fail_upload
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: auth_bind_password
+      event: cap.queues.audit_event
+      service: cap.services.auth.services.bind_password
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: auth_bind_phone
+      event: cap.queues.audit_event
+      service: cap.services.auth.services.bind_phone
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: auth_bind_email
+      event: cap.queues.audit_event
+      service: cap.services.auth.services.bind_email
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+    - id: token_issue
+      event: cap.queues.audit_event
+      service: cap.services.token.services.issue
+      table: audit_log
+      fields:
+        event_id: event.record.event_id
+        actor_id: event.record.actor_id
+        action: event.record.action
+        target_type: event.record.target_type
+        target_id: event.record.target_id
+        result: event.record.result
+        request_id: event.record.request_id
+        occurred_at: event.record.occurred_at
+        before: event.record.before
+        after: event.record.after
+        ip: event.record.ip
+        device_id: event.record.device_id
+        count: event.record.count
+
+  frontend:
+    - id: account_delete_broadcast
+      event: feature.topics.broadcasts.account_deleted
+      protocol: cap.protocols.http.audit.paths.admin.v1.audit/report.post
+      interval_seconds: 60
+      batch_size: 100
+      table: audit_log
+      fields:
+        event_id: input.event_id
+        actor_id: ctx.actor_id
+        action: input.action
+        target_type: input.target_type
+        target_id: input.target_id
+        result: input.result
+        request_id: input.request_id
+        occurred_at: input.occurred_at
+        before: input.before
+        after: input.after
+        ip: input.ip
+        device_id: input.device_id
+        count: input.count
 
 limits:
-  - { protocol: cap.protocols.http.account, kind: global, count: 600 }
-  - { protocol: cap.protocols.http.account, kind: account, count: 60 }
-  - { protocol: cap.protocols.http.attachment, kind: global, count: 600 }
-  - { protocol: cap.protocols.http.attachment, kind: account, count: 60 }
-  - { protocol: cap.protocols.http.auth, kind: global, count: 600 }
-  - { protocol: cap.protocols.http.auth, kind: ip, count: 60 }
-  - { protocol: cap.protocols.http.auth, kind: account, count: 10 }
-  - { protocol: cap.protocols.http.dictionary, kind: global, count: 600 }
-  - { protocol: cap.protocols.http.dictionary, kind: account, count: 60 }
-  - { protocol: cap.protocols.http.unit, kind: global, count: 600 }
-  - { protocol: cap.protocols.http.unit, kind: account, count: 60 }
+  - id: http_global
+    protocols: [ cap.protocols.http.account, cap.protocols.http.attachment, cap.protocols.http.audit, cap.protocols.http.auth, cap.protocols.http.dictionary, cap.protocols.http.unit ]
+    kind: global
+    count: 600
+  - id: http_account_shared
+    protocols: [ cap.protocols.http.account, cap.protocols.http.attachment, cap.protocols.http.audit, cap.protocols.http.dictionary, cap.protocols.http.unit ]
+    kind: account
+    count: 60
+  - id: auth_ip
+    protocols: [ cap.protocols.http.auth ]
+    kind: ip
+    count: 60
+  - id: auth_account
+    protocols: [ cap.protocols.http.auth ]
+    kind: account
+    count: 10
 
 storage:
   records:
@@ -46,6 +503,7 @@ storage:
       - after
       - ip
       - device_id
+      - count
     forbidden:
       - "password"
       - "token"
@@ -56,6 +514,28 @@ storage:
   tables:
     - table: audit_log
       used_by:
+        - account_create
+        - account_update
         - account_delete
-        - account_delete_broadcast
+        - account_activate
+        - account_suspend
+        - auth_login
+        - verification_send
+        - verification_verify
+        - token_logout
+        - token_refresh
+        - dictionary_create
+        - dictionary_update
+        - dictionary_import
+        - dictionary_move
+        - dictionary_set_status
+        - dictionary_delete
+        - attachment_create_upload
+        - attachment_complete_upload
+        - attachment_delete
+        - attachment_fail_upload
+        - auth_bind_password
+        - auth_bind_phone
+        - auth_bind_email
         - token_issue
+        - account_delete_broadcast

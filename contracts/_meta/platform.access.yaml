@@ -40,46 +40,113 @@ fields:
     description: "实例级负向约束"
 
   - name: audits
-    type: _types.structures.list<_types.structures.object>
+    type: _types.structures.object
     required: true
-    min_items: 1
-    description: "审计绑定清单；每条把事件、触发步骤与落表绑定起来，id 是本地短名"
-    item_fields:
-      - name: id
-        type: _types.basics.string
+    description: "审计绑定：分 backend / frontend 两端；backend 直接绑定事件与服务，frontend 通过 topic 统计本地审计计数并按固定规律发送 protocol 回传后端"
+    fields:
+      - name: backend
+        type: _types.structures.list<_types.structures.object>
         required: true
-        pattern: '^[a-z][a-z0-9_]*$'
-        description: "审计绑定 ID（如 account_list）；全局唯一，被 storage.tables[].used_by 引用"
+        min_items: 1
+        description: "后端审计项：event（queue/cron）由 service 内对应 kind 与载体字段的步骤触发；记录字段来源见 fields"
+        item_fields:
+          - name: id
+            type: _types.basics.string
+            required: true
+            pattern: '^[a-z][a-z0-9_]*$'
+            description: "审计绑定 ID（如 account_list）；两端全局唯一，被 storage.tables[].used_by 引用"
 
-      - name: event
-        type: _types.basics.string
-        required: true
-        pattern: '^(cap\.queues\.[a-z][a-z0-9_]*|cap\.crons\.[a-z][a-z0-9_]*|feature\.topics\.broadcasts\.[a-z][a-z0-9_]*)$'
-        description: "触发审计的事件 ID：cap.queues.* 队列 / feature.topics.broadcasts.* 广播 topic / cap.crons.* 周期任务三者之一"
+          - name: event
+            type: _types.basics.string
+            required: true
+            pattern: '^(cap\.queues\.[a-z][a-z0-9_]*|cap\.crons\.[a-z][a-z0-9_]*)$'
+            description: "后端触发审计的事件 ID：queue 或 cron"
 
-      - name: step
-        type: _types.basics.string
-        required: true
-        pattern: '^(cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*|feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*)$'
-        description: "触发 event 的步骤：queue/cron 事件指向 service step；topic 事件指向发布它的 page action step；kind 与载体字段必须与 event 类型对应"
+          - name: service
+            type: _types.basics.string
+            required: true
+            pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$'
+            description: "触发该事件的服务项；其 steps 中必须存在 kind 与载体字段匹配 event 的步骤（queue→kind=queue 且 queue=event；cron→kind=cron_start 或 cron_stop 且 cron=event）"
 
-      - name: table
-        type: _types.basics.string
+          - name: table
+            type: _types.basics.string
+            required: true
+            pattern: '^[a-z][a-z0-9_]*$'
+            description: "审计落表名；必须命中 storage.tables[].table"
+
+          - name: fields
+            type: _types.structures.map<_types.basics.string>
+            required: true
+            key_patterns: [ '^[a-z][a-z0-9_]*$' ]
+            description: "审计记录字段→来源映射：键为 storage.records 的字段名；backend queue 事件必须为 event.record.<同名字段>，cron 事件可用 ctx.<key>/literal.<value>；必须覆盖 records.required，只可映射 required/optional 且不得映射 forbidden"
+
+      - name: frontend
+        type: _types.structures.list<_types.structures.object>
         required: true
-        pattern: '^[a-z][a-z0-9_]*$'
-        description: "审计落表名；必须命中 storage.tables[].table"
+        min_items: 1
+        description: "前端审计项：通过 topic 统计本地审计计数，按固定规律（固定周期/批量）发送 protocol 回传后端；protocol 为审计上报 operation ID，count 记录本地计数"
+        item_fields:
+          - name: id
+            type: _types.basics.string
+            required: true
+            pattern: '^[a-z][a-z0-9_]*$'
+            description: "审计绑定 ID（如 account_delete_broadcast）；两端全局唯一，被 storage.tables[].used_by 引用"
+
+          - name: event
+            type: _types.basics.string
+            required: true
+            pattern: '^feature\.topics\.broadcasts\.[a-z][a-z0-9_]*$'
+            description: "前端审计统计的 topic ID（feature.topics.broadcasts.*）"
+
+          - name: protocol
+            type: _types.basics.string
+            required: true
+            pattern: '^cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}:-]+$'
+            description: "前端回传审计计数使用的协议 operation ID（如 cap.protocols.http.audit.paths.admin.v1.audit/report.post）"
+
+          - name: interval_seconds
+            type: _types.basics.integer.32
+            required: true
+            min: 1
+            description: "前端本地审计计数的固定上报周期（秒）；固定规律的时间阈值"
+
+          - name: batch_size
+            type: _types.basics.integer.32
+            required: true
+            min: 1
+            description: "单次上报的最大累计审计计数/批量上限；达到周期或批量阈值即发送 protocol"
+
+          - name: table
+            type: _types.basics.string
+            required: true
+            pattern: '^[a-z][a-z0-9_]*$'
+            description: "审计落表名；必须命中 storage.tables[].table"
+
+          - name: fields
+            type: _types.structures.map<_types.basics.string>
+            required: true
+            key_patterns: [ '^[a-z][a-z0-9_]*$' ]
+            description: "审计记录字段→来源映射：键为 storage.records 的字段名，值为 input.<AuditReportInput 字段> / ctx.<key> / literal.<value>；actor_id 必须来自 ctx.actor_id；必须覆盖 records.required，只可映射 required/optional 且不得映射 forbidden"
 
   - name: limits
     type: _types.structures.list<_types.structures.object>
     required: true
     min_items: 1
-    description: "协议入口限流清单；按具体协议契约声明，不绑定 service"
+    description: "协议入口限流清单；每项有独立 id，protocols 数组内的协议共享同一套限流规则与计数"
     item_fields:
-      - name: protocol
+      - name: id
         type: _types.basics.string
         required: true
+        pattern: '^[a-z][a-z0-9_]*$'
+        description: "限流项 ID（如 read_protocols_global）；全局唯一"
+
+      - name: protocols
+        type: _types.structures.list<_types.basics.string>
+        required: true
+        unique: true
+        min_items: 1
         pattern: '^cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$'
-        description: "具体协议契约 ID 引用（如 cap.protocols.http.account）；不得写 http 等协议类型"
+        description: "共享本项规则与计数的具体协议契约 ID 数组（如 [cap.protocols.http.account, cap.protocols.http.dictionary]）；不得写 http 等协议类型"
 
       - name: kind
         type: _types.basics.string
@@ -104,7 +171,7 @@ fields:
         description: "审计记录字段约束"
         fields:
           - { name: required, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "必填字段；必须覆盖 event_id/actor_id/action/target_type/target_id/result/request_id/occurred_at" }
-          - { name: optional, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "可选字段；不得与 required 或 forbidden 重名" }
+          - { name: optional, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "可选字段；不得与 required 或 forbidden 重名；含 before/after/ip/device_id/count（count 用于前端本地审计计数）" }
           - { name: forbidden, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "禁止写入审计记录的字段；必须覆盖 password/token/authorization/secret/email/phone" }
       - name: tables
         type: _types.structures.list<_types.structures.object>
@@ -127,8 +194,12 @@ fields:
             description: "引用该表的审计绑定 id 集合；必须与 audits[].table 双向精确一致"
 
 rules:
-  - { id: access-audit, text: "audits[].id 唯一且为 snake_case 短名；audits[].event 必须命中 cap.queues.* / feature.topics.broadcasts.* / cap.crons.* 中已声明的 ID；audits[].step 必须存在且是触发该事件的载体步骤：queue 事件要求 step.kind=queue 且 step.queue=event，cron 事件要求 step.kind=cron_start 或 cron_stop 且 step.cron=event，topic 事件要求 step.kind=broadcasts、step.broadcast=event 且该 step 在 topic 的 publishers 中；audits[].table 必须在 storage.tables 中声明", implemented_by: [ access-audit ] }
+  - { id: access-audit, text: "audits.backend/frontend 的 id 两端全局唯一且为 snake_case 短名；backend.event 必须是已声明的 cap.queues.* 或 cap.crons.*；queue 事件必须是审计 sink（payload 的 record 字段类型为 cap.services.audit.schemas.AuditEvent）；backend.service 必须存在且其 steps 中至少有一个 kind/载体字段匹配 event 的步骤（queue→kind=queue 且 queue=event；cron→kind=cron_start 或 cron_stop 且 cron=event）；frontend.event 必须是已声明的 feature.topics.broadcasts.* topic；frontend.protocol 必须是已声明的 POST protocol operation ID；frontend.interval_seconds 与 frontend.batch_size 必须为正整数（固定周期/批量上报规律）；两端 table 必须在 storage.tables 中声明", implemented_by: [ access-audit ] }
+  - { id: access-audit-fields, text: "audits.backend/frontend[].fields 必须为 storage.records.required 的每个字段提供来源，只可映射 required/optional 字段且不得映射 forbidden 字段；backend queue 事件必须用 event.record.<同名字段> 且与 data.tables 列的 type 一致；cron 事件可用 ctx.<key>（白名单 actor_id/request_id/result/occurred_at/target_id/before/after/ip/device_id/count）/literal.<value>；frontend 使用 input.<AuditReportInput 字段>（必须解析且 required/non-null）、ctx.<key>（actor_id 必须来自 ctx.actor_id）与 literal.<value>；event 来源解析到事件载体 payload/schema，ctx 来源按硬编码类型表与 audit_log 列对账", implemented_by: [ access-audit-fields ] }
+  - { id: access-coverage, text: "每个非 GET、且不是 audits.frontend[].protocol 指向 cap.services.audit.services.report 的 HTTP operation 的 service 必须被至少一条 audits.backend[].service 覆盖（service 精确相等）；旧 23 个写操作审计基线由本规则不倒退校验", implemented_by: [ access-coverage ] }
+  - { id: audit-terminal-paths, text: "每个被 audits.backend 覆盖的 service 必须存在至少一个 $end 终态步骤，且所有 goto: $end / when 分支 goto: $end 的非错误终态步骤都必须是匹配其审计事件的载体步骤（kind=queue+queue=event 或 kind=cron_start|cron_stop+cron=event）；不得存在绕过审计步骤的非错误早退终态（errors 声明的错误路径是独立出口，不在本规则范围）", implemented_by: [ audit-terminal-paths ] }
+  - { id: audit-failure-isolation, text: "审计失败不得影响业务：业务 service 不得直接或经 service 调用闭包同步调用 cap.services.audit.*；审计链步骤（prepare_audit/emit_audit）与审计触发步骤 errors 必须为空；不得声明含 AUDIT 的失败错误码；cap.services.audit.* 各步骤 errors 必须为空；platform.logs.fields 必须登记 pii:false 且 required_for:[audit] 的 audit_event/audit_action/audit_error；platform.quality.must_test 必须声明 audit_failure_isolated 负向验收", implemented_by: [ audit-failure-isolation ] }
   - { id: access-audit-storage, text: "storage.tables[].table 唯一；audits[].table 与 storage.tables[].used_by 双向精确一致：每条 audit 的 table 对应的 used_by 必须包含其 id；used_by 每项必须是存在的 audit id 且该 audit 的 table 等于当前表；不得遗漏或多余", implemented_by: [ access-audit-storage ] }
   - { id: audit-policy, text: "storage.records.required 必须包含 event_id/actor_id/action/target_type/target_id/result/request_id/occurred_at；optional 不得与 required 或 forbidden 重名；forbidden 必须覆盖 password/token/authorization/secret/email/phone；审计只追加，写入失败只记日志、不影响业务结果", implemented_by: [ audit-policy ] }
-  - { id: access-limit, text: "limits[].protocol 必须引用已存在的协议契约 ID（cap.protocols.<proto>.<file>），不得写协议类型；同一 (protocol, kind) 唯一；kind 取 global/ip/account/token/session/device；count 为正整数", implemented_by: [ access-limit ] }
+  - { id: access-limit, text: "limits[].id 唯一且为 snake_case；limits[].protocols 每项必须引用已存在的协议契约 ID（cap.protocols.<proto>.<file>），不得写协议类型，数组内协议共享本项规则与计数；每个已声明协议必须至少出现在一条 limits 中；同一 (protocol, kind) 唯一；kind 取 global/ip/account/token/session/device；count 为正整数", implemented_by: [ access-limit ] }
   - { id: access-rate-limit-policy, text: "limits 非空时 platform.protocol.http.middleware 的 chain 必须包含 rate_limit，且 rate_limit 项的 description 必须引用 platform.access.limits；限流算法/响应头/错误只在 middleware 定义", implemented_by: [ access-rate-limit-policy ] }
