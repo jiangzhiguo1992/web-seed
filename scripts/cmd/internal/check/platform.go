@@ -20,7 +20,6 @@ var platformSingletonTypes = []string{
 	"platform.protocol.http.response",
 	"platform.protocol.http.middleware",
 	"platform.logs",
-	"platform.monitoring",
 	"platform.architecture.go_arch",
 	"platform.architecture.placement",
 	"platform.access",

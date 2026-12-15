@@ -130,7 +130,7 @@ contracts/
 │   ├── inits.yaml            #   系统启动编排：后端初始化方法 + 前端 client 方法 map
 │   ├── env.yaml              #   环境清单、域名、差异项、密钥来源
 │   ├── logs.yaml             #   日志字段与 PII 规则
-│   ├── monitoring.yaml       #   指标、SLO、错误预算与告警
+│   ├── monitoring/           #   占位（.gitkeep）：监控契约待实现
 │   ├── access.yaml           #   入口限流与审计策略
 │   ├── rbac.yaml             #   权限点与角色映射
 │   ├── quality.yaml          #   测试策略与门槛
@@ -173,7 +173,7 @@ contracts/
 | data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.account_status`、`data.queries.account.queries.get_account`、`data.storage`、`data.tables.base` |
 | capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.queues.token_issued`、`cap.http_route`、`cap.protocols.http.account.paths.admin.v1.account.post` |
 | features | `feature.routes.admin.account_list`、`feature.pages.account_list` |
-| platform | `platform.errors.account.ACCOUNT_NOT_FOUND`、`platform.rbac.permissions.account_read`、`platform.rbac.roles.admin`、`platform.monitoring.<metric>` |
+| platform | `platform.errors.account.ACCOUNT_NOT_FOUND`、`platform.rbac.permissions.account_read`、`platform.rbac.roles.admin` |
 
 规则：
 

@@ -311,7 +311,7 @@ services:
           - { id: result, type: cap.services.auth.schemas.AuthResult, description: "登录结果" }
         errors: [ ]
         rules: [ ]
-        goto: $end
+        goto: prepare_audit
       - id: reject
         kind: logic
         summary: "按失败原因返回统一登录错误"
@@ -323,7 +323,7 @@ services:
           - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
           - { error: platform.errors.account.AUTH_LOCKED, sources: [ self ] }
         rules: [ ]
-        goto: $end
+        goto: prepare_audit
       - id: reject_type
         kind: logic
         summary: "拒绝不支持的认证类型"
@@ -331,6 +331,25 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
+        rules: [ ]
+        goto: prepare_audit
+      - id: prepare_audit
+        kind: logic
+        summary: "组装审计记录"
+        input: [ ]
+        output:
+          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
+        errors: [ ]
+        rules: [ ]
+        goto: emit_audit
+      - id: emit_audit
+        kind: queue
+        summary: "投递审计事件"
+        input:
+          - { id: record, value: cap.services.auth.services.login.steps.prepare_audit.output.record, description: "审计事件记录" }
+        output: [ ]
+        errors: [ ]
+        queue: cap.queues.audit_event
         rules: [ ]
         goto: $end
     used_by:
@@ -406,7 +425,7 @@ services:
             expr: "input.action == 'disable'"
             goto: disable_status
         rules: [ ]
-        goto: $end
+        goto: prepare_audit
       - id: create_status
         kind: logic
         summary: "创建密码绑定即 verified"
@@ -604,7 +623,7 @@ services:
             expr: "input.action == 'update' || input.action == 'disable'"
             goto: revoke_tokens
         rules: [ ]
-        goto: $end
+        goto: prepare_audit
       - id: revoke_tokens
         kind: service
         summary: "吊销账号全部令牌"
@@ -615,6 +634,25 @@ services:
           - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
+        rules: [ ]
+        goto: prepare_audit
+      - id: prepare_audit
+        kind: logic
+        summary: "组装审计记录"
+        input: [ ]
+        output:
+          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
+        errors: [ ]
+        rules: [ ]
+        goto: emit_audit
+      - id: emit_audit
+        kind: queue
+        summary: "投递审计事件"
+        input:
+          - { id: record, value: cap.services.auth.services.bind_password.steps.prepare_audit.output.record, description: "审计事件记录" }
+        output: [ ]
+        errors: [ ]
+        queue: cap.queues.audit_event
         rules: [ ]
         goto: $end
     used_by:
@@ -699,7 +737,7 @@ services:
             expr: "input.action == 'replace'"
             goto: replace_status
         rules: [ ]
-        goto: $end
+        goto: prepare_audit
       - id: replace_status
         kind: logic
         summary: "换绑手机后状态回到 unverified"
@@ -951,7 +989,7 @@ services:
             expr: "input.action == 'replace' || input.action == 'disable'"
             goto: revoke_tokens
         rules: [ ]
-        goto: $end
+        goto: prepare_audit
       - id: revoke_tokens
         kind: service
         summary: "吊销账号全部令牌"
@@ -962,6 +1000,25 @@ services:
           - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
+        rules: [ ]
+        goto: prepare_audit
+      - id: prepare_audit
+        kind: logic
+        summary: "组装审计记录"
+        input: [ ]
+        output:
+          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
+        errors: [ ]
+        rules: [ ]
+        goto: emit_audit
+      - id: emit_audit
+        kind: queue
+        summary: "投递审计事件"
+        input:
+          - { id: record, value: cap.services.auth.services.bind_phone.steps.prepare_audit.output.record, description: "审计事件记录" }
+        output: [ ]
+        errors: [ ]
+        queue: cap.queues.audit_event
         rules: [ ]
         goto: $end
     used_by:
@@ -1047,7 +1104,7 @@ services:
             expr: "input.action == 'replace'"
             goto: replace_status
         rules: [ ]
-        goto: $end
+        goto: prepare_audit
       - id: replace_status
         kind: logic
         summary: "换绑邮箱后状态回到 unverified"
@@ -1313,7 +1370,7 @@ services:
             expr: "input.action == 'replace' || input.action == 'disable'"
             goto: revoke_tokens
         rules: [ ]
-        goto: $end
+        goto: prepare_audit
       - id: revoke_tokens
         kind: service
         summary: "吊销账号全部令牌"
@@ -1324,6 +1381,25 @@ services:
           - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
+        rules: [ ]
+        goto: prepare_audit
+      - id: prepare_audit
+        kind: logic
+        summary: "组装审计记录"
+        input: [ ]
+        output:
+          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
+        errors: [ ]
+        rules: [ ]
+        goto: emit_audit
+      - id: emit_audit
+        kind: queue
+        summary: "投递审计事件"
+        input:
+          - { id: record, value: cap.services.auth.services.bind_email.steps.prepare_audit.output.record, description: "审计事件记录" }
+        output: [ ]
+        errors: [ ]
+        queue: cap.queues.audit_event
         rules: [ ]
         goto: $end
     used_by:

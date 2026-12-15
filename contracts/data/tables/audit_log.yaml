@@ -1,0 +1,103 @@
+# 审计日志表（只追加）。
+
+id: data.tables.audit_log
+summary: "审计日志表"
+owner_module: platform.registry.modules.stats
+schema_version: 1
+stability: draft
+do_not:
+  - "audit_log 只追加：不提供更新或软删查询，不得修改历史审计行"
+  - "audit_log 只允许 insert_audit_log 写入；写入失败只记日志，不得阻断业务"
+  - "audit_log.before / audit_log.after 不得包含密码、令牌、密钥、邮箱、手机号等敏感原文"
+  - "audit_log 的 event_id/actor_id/action/target_type/target_id/result/request_id/occurred_at 不得为空"
+
+table:
+  name: audit_log
+  extends:
+    - data.tables.base
+  entities:
+    - data.entities.audit_log
+  references: [ ]
+  referenced_by: [ ]
+  queries:
+    - data.queries.audit.queries.insert_audit_log
+
+columns:
+  - id: event_id
+    type: _types.basics.string
+    nullable: false
+    comment: "审计事件 ID；同一业务事件全局唯一"
+
+  - id: actor_id
+    type: _types.basics.string
+    nullable: false
+    comment: "操作者标识；系统事件写 system"
+
+  - id: action
+    type: _types.basics.string
+    nullable: false
+    comment: "动作标识；如 account.create"
+
+  - id: target_type
+    type: _types.basics.string
+    nullable: false
+    comment: "目标资源类型"
+
+  - id: target_id
+    type: _types.basics.string
+    nullable: false
+    comment: "目标资源 ID 快照；不建外键，允许业务清理后悬空"
+
+  - id: result
+    type: _types.basics.string
+    nullable: false
+    comment: "执行结果；如 success / failure"
+
+  - id: request_id
+    type: _types.basics.string
+    nullable: false
+    comment: "请求追踪 ID"
+
+  - id: occurred_at
+    type: _types.basics.timestamp.long
+    nullable: false
+    comment: "事件发生时间"
+
+  - id: before
+    type: _types.basics.json
+    nullable: true
+    comment: "变更前快照；无可记录快照时为空"
+
+  - id: after
+    type: _types.basics.json
+    nullable: true
+    comment: "变更后快照；无可记录快照时为空"
+
+  - id: ip
+    type: _types.basics.string
+    nullable: true
+    sensitivity: pii
+    comment: "来源 IP；前端上报时可为空"
+
+  - id: device_id
+    type: _types.basics.string
+    nullable: true
+    sensitivity: pii
+    comment: "客户端设备标识；前端上报时可为空"
+
+  - id: count
+    type: _types.basics.integer.32
+    nullable: true
+    default: 1
+    comment: "前端本地审计计数；服务端事件为 1"
+
+constraints: [ ]
+
+indexes:
+  - id: uq_audit_log_event_request
+    columns: [ event_id, request_id ]
+    unique: true
+    comment: "同一事件 + 同一请求幂等；队列重试与前端上报批次去重"
+    errors: [ ]
+    used_by:
+      - data.queries.audit.queries.insert_audit_log

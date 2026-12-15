@@ -30,6 +30,7 @@ apps:
       - cap.protocols.http.attachment
       - cap.protocols.http.dictionary
       - cap.protocols.http.unit
+      - cap.protocols.http.audit
     generated:
       spec: openapi/admin.yaml
 

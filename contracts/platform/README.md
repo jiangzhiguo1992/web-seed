@@ -1,6 +1,6 @@
 # 平台契约（platform）
 
-> 平台层是工程约束：环境、日志、监控、访问、权限、版本、错误、HTTP 约定、质量门槛、配置、项目注册表、架构分层。
+> 平台层是工程约束：环境、日志、访问、权限、版本、错误、HTTP 约定、质量门槛、配置、项目注册表、架构分层。
 > 这一层只被业务层引用，不反向引用 `data` / `capabilities` / `features`。例外：`platform.inits` 作为启动入口，允许引用 `cap.services`、`cap.crons` 与 `feature.flows`。
 >
 > `platform.inits` 的 `backend` 直接列出初始化方法，每项调用 `service` / `cron`，或用 `rule` 描述要执行什么；`frontend` 是 `client 名 -> 方法列表` 的 map，每项调用 `flow` 或用 `rule` 描述要执行什么。方法对象只保留 `id` / `summary` 与目标字段；`service` 写完整 service 项 ID，`flow` 写 `feature.flows.<name>.operations.<name>`，`rule` 是自由文本描述，不再引用规则表。调用链不传业务参数：backend service / cron handler 只允许 `ctx`，frontend flow operation 不得声明 `params`；token 等由前端步骤自行获取。
@@ -20,7 +20,7 @@ platform/
 ├── registry.yaml               # 终端与模块注册表：clients + modules
 ├── env.yaml                    # 环境清单、域名、差异项、密钥来源
 ├── logs.yaml                   # 日志字段与 PII 规则
-├── monitoring.yaml             # 指标 / SLO / 告警
+├── monitoring/                 # 占位（.gitkeep）：指标 / SLO / 告警待实现
 ├── access.yaml                 # 入口访问策略：协议入口限流与审计
 ├── rbac.yaml                   # 权限点与角色映射
 ├── quality.yaml                # 覆盖率门槛、必测项、CI gates
@@ -45,9 +45,8 @@ platform/
 | `env.yaml` | 环境清单、域名、差异项、密钥来源 | tested（schema + environment-shape） |
 | `errors/` | 错误码：`errors[].kind` 区分 wire / backend / frontend；wire 必须在 `protocol/http/response.yaml` 有 code；code 映射在 `protocol/http/response.yaml` | generated+tested |
 | `rbac.yaml` | 权限点与角色映射；最大继承深度在 `platform.configs.backend.security.roles.max_inheritance_depth` | tested（`permission-code-shape` / `role-inheritance` / `role-permissions`） |
-| `access.yaml` | 协议入口限流（`limits`：`protocol`/`kind`/`count`）、审计事件绑定（`audits`：`id`/`event`/`step`/`table`）与审计存储（`storage.records` 字段约束、`storage.tables` 与 `audits.id` 双向引用）；审计失败只记日志；权限在 `cap.http_route`；保留天数在 `platform.configs.backend.security.audit.retention_days` | tested（`access-audit` / `access-audit-storage` / `access-limit` / `access-rate-limit-policy` / `audit-policy`） |
+| `access.yaml` | 分端审计：`audits.backend` 绑定 `event`(queue/cron 审计 sink)+`service`+`table`+`fields`，`audits.frontend` 通过 `event`(topic) 统计本地计数并按 `interval_seconds`/`batch_size` 经 `protocol`(POST operation) 回传；`limits` 以 `id`/`protocols` 数组（共享规则与计数）/`kind`/`count` 声明协议入口限流；`storage.records` 字段约束与 `storage.tables` ↔ `audits.id` 双向引用；`access-audit-fields` 校验来源（backend queue=event.record 同名字段，frontend=input/ctx，类型对齐 audit_log 列），`access-coverage` 要求非 GET 写 operation 被 backend 审计覆盖，`audit-terminal-paths` 要求非错误终态经过载体步骤；`audit-failure-isolation` 要求审计失败不入业务错误闭包并登记日志字段/质量必测项；权限在 `cap.http_route`；保留天数在 `platform.configs.backend.security.audit.retention_days` | tested（`access-audit` / `access-audit-fields` / `access-coverage` / `audit-terminal-paths` / `audit-failure-isolation` / `access-audit-storage` / `access-limit` / `access-rate-limit-policy` / `audit-policy`） |
 | `logs.yaml` | 日志字段、PII 规则 | tested（`log-field-refs`） |
-| `monitoring.yaml` | 指标名、标签、SLO、错误预算与告警；目标/窗口/阈值在 `platform.configs.backend.operations.slo.*` | tested（`metric-shape` / `slo-refs`） |
 | `i18n/_base.yaml` + `i18n/<module>.yaml` | locale 策略、通用文案与按模块拆分的错误文案；引用同 owner_module 或 base/system | generated+tested（`i18n-file-placement` / `i18n-file-registry` / `i18n-owner-module` / `i18n-refs` / `i18n-catalog` / `i18n-used-by` / `i18n-formats` / `i18n-ref-owner`） |
 | `architecture/go_arch.yaml` | Go 分层与模块边界 | tested（`architecture-refs`） |
 | `architecture/web_deps.json` | 前端依赖方向 | tested |
@@ -69,7 +68,7 @@ platform/
 
 ### 配置参数模型
 
-`platform/configs.yaml` 是平台配置参数的唯一注册表：顶层固定 `backend` / `frontend` 两个域，其下按功能分组（如 `protocols.http.server`、`security.audit`）→ 参数列表。参数全路径 = `platform.configs.<域>.<组名>.<name>`，其他契约只引用该路径，不重复写值。 HTTP 中间件的超时、体积上限、CORS 数值/TLS/HSTS/弃用窗口等数值参数统一归 `platform.configs`；协议入口限流的协议、级别与计数归 `platform.access.limits`；HTTP 状态码、错误码及 `Retry-After` 等协议状态语义归 `platform.protocol.http.response`；`platform.protocol.http.middleware` 只描述执行语义并引用两者，不重复写数值。
+`platform/configs.yaml` 是平台配置参数的唯一注册表：顶层固定 `backend` / `frontend` 两个域，其下按功能分组（如 `protocols.http.server`、`security.audit`）→ 参数列表。参数全路径 = `platform.configs.<域>.<组名>.<name>`，其他契约只引用该路径，不重复写值。 HTTP 中间件的超时、体积上限、CORS 数值/TLS/HSTS/弃用窗口等数值参数统一归 `platform.configs`；协议入口限流的 `id`、`protocols` 数组、级别与计数归 `platform.access.limits`；HTTP 状态码、错误码及 `Retry-After` 等协议状态语义归 `platform.protocol.http.response`；`platform.protocol.http.middleware` 只描述执行语义并引用两者，不重复写数值。审计表结构、插入查询与 writer/上报服务由 `data.tables.audit_log`、`data.queries.audit`、`cap.services.audit`、`cap.protocols.http.audit` 承载。
 
 - `used_by` 只做单向检查：每项必须是 `index.yaml` 已登记的契约文件 ID；仅代码或运维脚本消费的参数写空列表；不要求目标契约反向声明。
 - 代码侧运行时配置（含认证/会话/追踪/备份/前端 token 存储等无契约直接引用的参数）统一在此登记；后续实现不得另起配置名或硬编码默认值。
@@ -148,5 +147,5 @@ platform/
 
 - `generated`：当前无纯生成契约。
 - `generated+tested`：`platform.i18n`（`make gen-i18n-usage` + 契约测试）、`platform.protocol.http.response`（`make gen-openapi` + 契约测试）、`platform.errors`（`make gen-errors` + 契约测试）。
-- `tested`：`platform.env`、`platform.quality`、`platform.logs`、`platform.monitoring`、`platform.architecture.go_arch`、`platform.architecture.web_deps`、`platform.architecture.placement`、`platform.access`、`platform.rbac`、`platform.registry`、`platform.architecture.components`、`platform.configs`、`platform.inits`、`platform.protocol.http.request`、`platform.protocol.http.response`、`platform.protocol.http.middleware`、`platform.errors`、`platform.i18n`、`feature.routes`。
+- `tested`：`platform.env`、`platform.quality`、`platform.logs`、`platform.architecture.go_arch`、`platform.architecture.web_deps`、`platform.architecture.placement`、`platform.access`、`platform.rbac`、`platform.registry`、`platform.architecture.components`、`platform.configs`、`platform.inits`、`platform.protocol.http.request`、`platform.protocol.http.response`、`platform.protocol.http.middleware`、`platform.errors`、`platform.i18n`、`feature.routes`。
 - `review-only`：当前无。`_meta/_styles.yaml` 是元层词汇，不登记 `index.yaml`；由 `contract-check` 与 `make gen-styles-check` 校验。

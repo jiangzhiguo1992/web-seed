@@ -197,6 +197,25 @@ services:
           - cap.lifecycles.account.create
         query: data.queries.account.queries.create_account
         rules: [ ]
+        goto: prepare_audit
+      - id: prepare_audit
+        kind: logic
+        summary: "组装审计记录"
+        input: [ ]
+        output:
+          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
+        errors: [ ]
+        rules: [ ]
+        goto: emit_audit
+      - id: emit_audit
+        kind: queue
+        summary: "投递审计事件"
+        input:
+          - { id: record, value: cap.services.account.services.create.steps.prepare_audit.output.record, description: "审计事件记录" }
+        output: [ ]
+        errors: [ ]
+        queue: cap.queues.audit_event
+        rules: [ ]
         goto: $end
     used_by:
       - cap.protocols.http.account.paths.admin.v1.account.post
@@ -251,6 +270,25 @@ services:
           - { id: account, type: data.entities.account }
         errors: [ ]
         query: data.queries.account.queries.update_account
+        rules: [ ]
+        goto: prepare_audit
+      - id: prepare_audit
+        kind: logic
+        summary: "组装审计记录"
+        input: [ ]
+        output:
+          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
+        errors: [ ]
+        rules: [ ]
+        goto: emit_audit
+      - id: emit_audit
+        kind: queue
+        summary: "投递审计事件"
+        input:
+          - { id: record, value: cap.services.account.services.update.steps.prepare_audit.output.record, description: "审计事件记录" }
+        output: [ ]
+        errors: [ ]
+        queue: cap.queues.audit_event
         rules: [ ]
         goto: $end
     used_by:
@@ -352,6 +390,25 @@ services:
         errors: [ ]
         queue: cap.queues.notify_deleted
         rules: [ ]
+        goto: prepare_audit
+      - id: prepare_audit
+        kind: logic
+        summary: "组装审计记录"
+        input: [ ]
+        output:
+          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
+        errors: [ ]
+        rules: [ ]
+        goto: emit_audit
+      - id: emit_audit
+        kind: queue
+        summary: "投递审计事件"
+        input:
+          - { id: record, value: cap.services.account.services.delete.steps.prepare_audit.output.record, description: "审计事件记录" }
+        output: [ ]
+        errors: [ ]
+        queue: cap.queues.audit_event
+        rules: [ ]
         goto: $end
     used_by:
       - cap.protocols.http.account.paths.admin.v1.account/{id}.delete
@@ -415,6 +472,25 @@ services:
           - cap.lifecycles.account.transitions.reactivate
           - cap.lifecycles.account.gates.from_pending_suspended
         query: data.queries.account.queries.set_account_status
+        rules: [ ]
+        goto: prepare_audit
+      - id: prepare_audit
+        kind: logic
+        summary: "组装审计记录"
+        input: [ ]
+        output:
+          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
+        errors: [ ]
+        rules: [ ]
+        goto: emit_audit
+      - id: emit_audit
+        kind: queue
+        summary: "投递审计事件"
+        input:
+          - { id: record, value: cap.services.account.services.activate.steps.prepare_audit.output.record, description: "审计事件记录" }
+        output: [ ]
+        errors: [ ]
+        queue: cap.queues.audit_event
         rules: [ ]
         goto: $end
     used_by:
@@ -480,6 +556,25 @@ services:
           - cap.lifecycles.account.transitions.suspend
           - cap.lifecycles.account.gates.from_active
         query: data.queries.account.queries.set_account_status
+        rules: [ ]
+        goto: prepare_audit
+      - id: prepare_audit
+        kind: logic
+        summary: "组装审计记录"
+        input: [ ]
+        output:
+          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
+        errors: [ ]
+        rules: [ ]
+        goto: emit_audit
+      - id: emit_audit
+        kind: queue
+        summary: "投递审计事件"
+        input:
+          - { id: record, value: cap.services.account.services.suspend.steps.prepare_audit.output.record, description: "审计事件记录" }
+        output: [ ]
+        errors: [ ]
+        queue: cap.queues.audit_event
         rules: [ ]
         goto: $end
     used_by:

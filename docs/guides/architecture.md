@@ -469,7 +469,7 @@ src/
 | 层 | 载体 | 默认 |
 |---|---|---|
 
-| 后端指标 | `platform/monitoring.yaml` | 注册不导出 |
+| 后端指标 | `contracts/platform/monitoring/`（占位，暂未实现） | — |
 | 审计 | `stats` 模块（含审计） | 开启 |
 
 规则：事件名 `<domain>.<past_tense>`；属性 snake_case；`pii: true` 字段生成时剔除；未登记事件编译失败。

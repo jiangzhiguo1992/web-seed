@@ -16,13 +16,6 @@
 | `platform.configs.backend.operations.backup.postgres.schedule` | string | public |  |
 | `platform.configs.backend.operations.quality.coverage_api_line` | integer | public | `platform.quality` |
 | `platform.configs.backend.operations.quality.coverage_web_line` | integer | public | `platform.quality` |
-| `platform.configs.backend.operations.slo.error_budget.fast_burn` | number | public | `platform.monitoring` |
-| `platform.configs.backend.operations.slo.error_budget.slow_burn` | number | public | `platform.monitoring` |
-| `platform.configs.backend.operations.slo.http_availability.objective` | number | public | `platform.monitoring` |
-| `platform.configs.backend.operations.slo.http_availability.window` | duration | public | `platform.monitoring` |
-| `platform.configs.backend.operations.slo.http_latency.objective` | number | public | `platform.monitoring` |
-| `platform.configs.backend.operations.slo.http_latency.threshold` | duration | public | `platform.monitoring` |
-| `platform.configs.backend.operations.slo.http_latency.window` | duration | public | `platform.monitoring` |
 | `platform.configs.backend.protocols.http.cors.allow_credentials` | boolean | public | `platform.protocol.http.middleware` |
 | `platform.configs.backend.protocols.http.cors.allowed_methods` | list | public | `platform.protocol.http.middleware` |
 | `platform.configs.backend.protocols.http.cors.max_age_seconds` | integer | public | `platform.protocol.http.middleware` |
@@ -57,8 +50,8 @@
 | `platform.configs.backend.runtime.object_storage_bucket` | string | public | `cap.services.attachment` |
 | `platform.configs.backend.runtime.object_storage_endpoint` | string | public | `cap.services.attachment` |
 | `platform.configs.backend.runtime.object_storage_secret_key` | string | encrypted | `cap.services.attachment` |
-| `platform.configs.backend.runtime.otel_exporter` | string | public | `platform.monitoring`, `platform.protocol.http.middleware` |
-| `platform.configs.backend.runtime.otel_exporter_otlp_endpoint` | string | public | `platform.monitoring`, `platform.protocol.http.middleware` |
+| `platform.configs.backend.runtime.otel_exporter` | string | public | `platform.protocol.http.middleware` |
+| `platform.configs.backend.runtime.otel_exporter_otlp_endpoint` | string | public | `platform.protocol.http.middleware` |
 | `platform.configs.backend.runtime.redis_url` | string | public | `data.storage` |
 | `platform.configs.backend.security.audit.retention_days` | integer | public | `platform.access` |
 | `platform.configs.backend.security.auth.access_ttl` | duration | public | `cap.services.auth`, `cap.services.token` |
@@ -102,7 +95,6 @@
 | `platform.access` | `platform.configs.backend.security.audit.retention_days` |
 | `platform.env` | `platform.configs.backend.runtime.app_env` |
 | `platform.logs` | `platform.configs.backend.runtime.log_level` |
-| `platform.monitoring` | `platform.configs.backend.operations.slo.error_budget.fast_burn`, `platform.configs.backend.operations.slo.error_budget.slow_burn`, `platform.configs.backend.operations.slo.http_availability.objective`, `platform.configs.backend.operations.slo.http_availability.window`, `platform.configs.backend.operations.slo.http_latency.objective`, `platform.configs.backend.operations.slo.http_latency.threshold`, `platform.configs.backend.operations.slo.http_latency.window`, `platform.configs.backend.runtime.otel_exporter`, `platform.configs.backend.runtime.otel_exporter_otlp_endpoint` |
 | `platform.protocol.http.middleware` | `platform.configs.backend.observability.tracing.default_sampling_ratio`, `platform.configs.backend.observability.tracing.error_sampling_ratio`, `platform.configs.backend.observability.tracing.parent_based`, `platform.configs.backend.protocols.http.cors.allow_credentials`, `platform.configs.backend.protocols.http.cors.allowed_methods`, `platform.configs.backend.protocols.http.cors.max_age_seconds`, `platform.configs.backend.protocols.http.deprecation.min_window_days`, `platform.configs.backend.protocols.http.limits.body_bytes`, `platform.configs.backend.protocols.http.limits.header_bytes`, `platform.configs.backend.protocols.http.limits.upload_bytes`, `platform.configs.backend.protocols.http.security_headers.hsts_include_subdomains`, `platform.configs.backend.protocols.http.security_headers.hsts_max_age_seconds`, `platform.configs.backend.protocols.http.server.external_call_timeout`, `platform.configs.backend.protocols.http.server.handler_timeout`, `platform.configs.backend.protocols.http.server.idle_timeout`, `platform.configs.backend.protocols.http.server.read_header_timeout`, `platform.configs.backend.protocols.http.server.read_timeout`, `platform.configs.backend.protocols.http.server.shutdown_timeout`, `platform.configs.backend.protocols.http.server.write_timeout`, `platform.configs.backend.protocols.http.tls.min_version`, `platform.configs.backend.runtime.http_addr`, `platform.configs.backend.runtime.http_cors_origins`, `platform.configs.backend.runtime.otel_exporter`, `platform.configs.backend.runtime.otel_exporter_otlp_endpoint`, `platform.configs.backend.security.session.absolute_timeout`, `platform.configs.backend.security.session.device_binding`, `platform.configs.backend.security.session.idle_timeout`, `platform.configs.backend.security.session.max_concurrent`, `platform.configs.backend.security.session.revoke_on_password_change`, `platform.configs.backend.security.session.revoke_on_role_change` |
 | `platform.quality` | `platform.configs.backend.operations.quality.coverage_api_line`, `platform.configs.backend.operations.quality.coverage_web_line` |
 | `platform.rbac` | `platform.configs.backend.security.roles.max_inheritance_depth` |

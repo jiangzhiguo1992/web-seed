@@ -152,7 +152,7 @@ func generate(root string) ([]byte, error) {
 	var b strings.Builder
 	b.WriteString("# HTTP 路由总览\n\n")
 	b.WriteString("> 本文件由 `make gen-http-routes` 生成，禁止手改。来源：`contracts/capabilities/http_route.yaml` + `contracts/capabilities/protocols/http/*.yaml` + `contracts/platform/access.yaml`。\n> `errors` 列只列 operation 的 code 对应的业务错误；平台基线错误不逐行展开。\n\n")
-	b.WriteString("> `audit` 列只列该 operation 的 service 直接 step 命中的 `platform.access.audits[].id`（不展开跨 service 调用与页面 broadcasts）；`limits` 列列出该协议契约在 `platform.access.limits` 中声明的入口级别与计数。\n\n")
+	b.WriteString("> `audit` 列只列该 operation 的 service 被 `platform.access.audits.backend[].service` 命中的审计 id（不展开跨 service 调用，也不含 `audits.frontend` 的 topic 计数上报）；`limits` 列列出该协议契约在 `platform.access.limits` 中声明的入口级别与计数。\n\n")
 	b.WriteString("| method | path | version | service | owner | auth | permissions | audit | limits | success | errors | deprecated |\n")
 	b.WriteString("|---|---|---|---|---|---|---|---|---|---|---|---|\n")
 	for _, r := range routes {
@@ -211,7 +211,7 @@ func splitRouteKey(key string) (client, version, business, method string) {
 	return parts[0], parts[1], parts[2], parts[3]
 }
 
-// loadAccessSummary 读取 platform.access：按 service 汇总直接命中的审计 ID，按协议契约汇总入口限流。
+// loadAccessSummary 读取 platform.access：按 service 汇总 backend 审计 ID，按协议契约汇总入口限流。
 func loadAccessSummary(root string) (accessSummary, error) {
 	out := accessSummary{
 		auditByService:   map[string][]string{},
@@ -221,10 +221,11 @@ func loadAccessSummary(root string) (accessSummary, error) {
 	if err != nil {
 		return out, err
 	}
-	for _, raw := range asList(doc["audits"]) {
+	audits, _ := asMap(doc["audits"])
+	for _, raw := range asList(audits["backend"]) {
 		item, _ := asMap(raw)
 		auditID := stringValue(item["id"])
-		service := serviceOfStep(stringValue(item["step"]))
+		service := stringValue(item["service"])
 		if auditID == "" || service == "" {
 			continue
 		}
@@ -236,31 +237,24 @@ func loadAccessSummary(root string) (accessSummary, error) {
 	}
 	for _, raw := range asList(doc["limits"]) {
 		item, _ := asMap(raw)
-		protocol := stringValue(item["protocol"])
 		kind := stringValue(item["kind"])
 		count, ok := toInt(item["count"])
-		if protocol == "" || kind == "" || !ok {
+		if kind == "" || !ok {
 			continue
 		}
-		out.limitsByProtocol[protocol] = append(out.limitsByProtocol[protocol], fmt.Sprintf("%s=%d", kind, count))
+		for _, rawProtocol := range asList(item["protocols"]) {
+			protocol := stringValue(rawProtocol)
+			if protocol == "" {
+				continue
+			}
+			out.limitsByProtocol[protocol] = append(out.limitsByProtocol[protocol], fmt.Sprintf("%s=%d", kind, count))
+		}
 	}
 	for protocol, limits := range out.limitsByProtocol {
 		sort.Strings(limits)
 		out.limitsByProtocol[protocol] = limits
 	}
 	return out, nil
-}
-
-// serviceOfStep 把 cap.services.<file>.services.<service>.steps.<step> 截回 service ID；非 service step 返回空。
-func serviceOfStep(step string) string {
-	if !strings.HasPrefix(step, "cap.services.") {
-		return ""
-	}
-	idx := strings.LastIndex(step, ".steps.")
-	if idx < 0 {
-		return ""
-	}
-	return step[:idx]
 }
 
 func uniqueStrings(items []string) []string {

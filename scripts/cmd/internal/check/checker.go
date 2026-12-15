@@ -294,7 +294,6 @@ func (c *Checker) run() {
 	c.checkFeatureRoutes()
 	c.checkQuality()
 	c.checkLogFields()
-	c.checkMonitoring()
 	c.checkArchitecture()
 	c.checkPlacement()
 	c.checkI18n()

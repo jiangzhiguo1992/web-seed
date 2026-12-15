@@ -50,6 +50,7 @@ clients:
         - cap.protocols.http.auth
         - cap.protocols.http.dictionary
         - cap.protocols.http.unit
+        - cap.protocols.http.audit
 
   web:
     summary: "网页端"
@@ -120,12 +121,18 @@ modules:
     summary: "审计与统计"
     status: planning
     clients: [ admin, web ]
-    protocols: { }
-    services: [ ]
+    protocols:
+      http:
+        - cap.protocols.http.audit
+    services:
+      - cap.services.audit
     lifecycles: [ ]
-    queries: [ ]
-    entities: [ ]
-    tables: [ ]
+    queries:
+      - data.queries.audit
+    entities:
+      - data.entities.audit_log
+    tables:
+      - data.tables.audit_log
     enums: [ ]
 
   notice:

@@ -25,10 +25,10 @@ backend:
     - { name: jwt_secret, description: "HS256 签名密钥；生产由密钥管理注入", env: JWT_SECRET, kind: string, persist: encrypted, used_by: [ cap.services.token ] }
     - { name: auth_verification_secret, description: "验证码 HMAC 密钥；生产由密钥管理注入", env: AUTH_VERIFICATION_SECRET, kind: string, persist: encrypted, used_by: [ cap.services.verification ] }
     - { name: http_cors_origins, description: "逗号分隔的允许来源；默认取 platform.env", env: HTTP_CORS_ORIGINS, kind: string, persist: public, used_by: [ platform.protocol.http.middleware ] }
-    - { name: otel_exporter, description: "追踪导出器；默认不外发", env: OTEL_EXPORTER, kind: string, default: none, values: [ none, otlp ], persist: public, used_by: [ platform.protocol.http.middleware, platform.monitoring ] }
+    - { name: otel_exporter, description: "追踪导出器；默认不外发", env: OTEL_EXPORTER, kind: string, default: none, values: [ none, otlp ], persist: public, used_by: [ platform.protocol.http.middleware ] }
     - { name: account_notify_endpoint, description: "账号注销通知 webhook URL；为空时投递返回未配置错误", env: ACCOUNT_NOTIFY_ENDPOINT, kind: string, default: "", persist: public, used_by: [ cap.services.account ] }
     - { name: account_notify_timeout, description: "账号注销通知 HTTP 超时", env: ACCOUNT_NOTIFY_TIMEOUT, kind: duration, default: "10s", persist: public, used_by: [ cap.services.account ] }
-    - { name: otel_exporter_otlp_endpoint, description: "OTLP 导出端点；OTEL_EXPORTER=otlp 时读取", env: OTEL_EXPORTER_OTLP_ENDPOINT, kind: string, persist: public, used_by: [ platform.protocol.http.middleware, platform.monitoring ] }
+    - { name: otel_exporter_otlp_endpoint, description: "OTLP 导出端点；OTEL_EXPORTER=otlp 时读取", env: OTEL_EXPORTER_OTLP_ENDPOINT, kind: string, persist: public, used_by: [ platform.protocol.http.middleware ] }
     - { name: redis_url, description: "Redis 连接串；缓存启用后读取", env: REDIS_URL, kind: string, persist: public, used_by: [ data.storage ] }
     - { name: object_storage_endpoint, description: "对象存储端点；附件对象存储启用后读取", env: OBJECT_STORAGE_ENDPOINT, kind: string, persist: public, used_by: [ cap.services.attachment ] }
     - { name: object_storage_bucket, description: "对象存储 bucket；附件对象存储启用后读取", env: OBJECT_STORAGE_BUCKET, kind: string, persist: public, used_by: [ cap.services.attachment ] }
@@ -97,16 +97,6 @@ backend:
     - { name: retention_days, description: "PostgreSQL 备份保留天数", kind: integer, default: 30, min: 1, persist: public, used_by: [ ] }
     - { name: rpo_minutes, description: "恢复点目标（分钟）；必须小于 rto_minutes", kind: integer, default: 60, min: 1, persist: public, used_by: [ ] }
     - { name: rto_minutes, description: "恢复时间目标（分钟）；必须大于 rpo_minutes", kind: integer, default: 240, min: 1, persist: public, used_by: [ ] }
-  operations.slo.http_availability:
-    - { name: objective, description: "HTTP 可用性目标百分比", kind: number, default: 99.9, min: 0, max: 100, persist: public, used_by: [ platform.monitoring ] }
-    - { name: window, description: "HTTP 可用性统计窗口", kind: duration, default: "30d", persist: public, used_by: [ platform.monitoring ] }
-  operations.slo.http_latency:
-    - { name: objective, description: "HTTP 延迟目标百分比", kind: number, default: 99.0, min: 0, max: 100, persist: public, used_by: [ platform.monitoring ] }
-    - { name: window, description: "HTTP 延迟统计窗口", kind: duration, default: "30d", persist: public, used_by: [ platform.monitoring ] }
-    - { name: threshold, description: "HTTP 延迟阈值", kind: duration, default: "500ms", persist: public, used_by: [ platform.monitoring ] }
-  operations.slo.error_budget:
-    - { name: fast_burn, description: "快速燃烧阈值；必须大于 slow_burn", kind: number, default: 14.4, min: 1, persist: public, used_by: [ platform.monitoring ] }
-    - { name: slow_burn, description: "慢速燃烧阈值；必须小于 fast_burn", kind: number, default: 6, min: 1, persist: public, used_by: [ platform.monitoring ] }
   operations.quality:
     - { name: coverage_api_line, description: "API 行覆盖率门槛百分比；make coverage-api 读取", kind: integer, default: 70, min: 0, max: 100, persist: public, used_by: [ platform.quality ] }
     - { name: coverage_web_line, description: "Web 行覆盖率门槛百分比", kind: integer, default: 60, min: 0, max: 100, persist: public, used_by: [ platform.quality ] }

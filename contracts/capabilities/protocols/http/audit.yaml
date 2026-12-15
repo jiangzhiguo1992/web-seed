@@ -1,0 +1,34 @@
+# 审计 HTTP 接口。
+
+id: cap.protocols.http.audit
+summary: "审计 HTTP 接口"
+owner_client: platform.registry.clients.admin
+owner_module: platform.registry.modules.stats
+schema_version: 1
+stability: draft
+do_not:
+  - "审计上报只追加写；不要新增审计查询或修改接口"
+  - "审计上报固定返回 204；不得返回响应体或审计错误码"
+
+mount:
+  sub_modules: [ audit ]
+  services:
+    - cap.services.audit.services.report
+
+paths:
+  admin:
+    v1:
+      audit/report:
+        post:
+          summary: "上报审计事件"
+          service: cap.services.audit.services.report
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: cap.services.audit.schemas.AuditReportInput, to: params.input }
+          response:
+            204:
+              - { code: 0, msg: platform.i18n.base.no_content }
+          used_by: [ ]

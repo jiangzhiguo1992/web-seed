@@ -83,6 +83,23 @@ fields:
     pii: false
     required_for: [ job ]
 
+  # ---------- 审计 ----------
+  - name: audit_event
+    type: _types.basics.string
+    pii: false
+    required_for: [ audit ]
+    note: "审计写入失败日志：审计事件 ID（AuditEvent.event_id）"
+  - name: audit_action
+    type: _types.basics.string
+    pii: false
+    required_for: [ audit ]
+    note: "审计写入失败日志：审计动作（AuditEvent.action）"
+  - name: audit_error
+    type: _types.basics.string
+    pii: false
+    required_for: [ audit ]
+    note: "审计写入失败原因；不得包含敏感字段原文"
+
 never_log:
   - password
   - token
@@ -91,6 +108,7 @@ never_log:
   - email
   - phone
   - request_ip
+  - ip
   - device_id
   - location
   - username
@@ -112,4 +130,5 @@ pii_source: "checker 汇总 data/tables/*.yaml 中 sensitivity: pii|secret 的�
 rules:
   - "路径记录路由模板（/v1/account/{id}），不记录实际值"
   - "错误日志必须带 request_id、trace_id 与 error_code"
+  - "审计写入失败必须记录 error 级日志，至少带 audit_event、audit_action、audit_error；失败只记日志，不得影响业务结果或返回审计错误码"
   - "生产 level >= warn，debug 仅 dev 环境"

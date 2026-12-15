@@ -38,6 +38,7 @@ permissions:
 
   # ---------- 审计 ----------
   - { id: audit_read, resource: audit, action: "read", description: "查看审计日志" }
+  - { id: audit_write, resource: audit, action: "write", description: "上报审计事件" }
 
 boundaries:
   resource_level:

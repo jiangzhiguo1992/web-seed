@@ -1,5 +1,7 @@
 # 事故响应
 
+> **状态：延期。** `platform.monitoring` 契约尚未实现，本手册待监控与告警落地后启用；以下内容仅作后续设计参考。
+
 ## 触发
 
 `platform.monitoring` 的告警触发时使用本手册：`high_error_rate`（快速燃烧）与 `latency_degraded`（慢速燃烧）。

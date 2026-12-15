@@ -1,0 +1,147 @@
+# 审计服务。
+
+id: cap.services.audit
+summary: "审计服务：消费审计事件与上报落库"
+owner_module: platform.registry.modules.stats
+schema_version: 1
+stability: draft
+do_not:
+  - "审计写入失败只记 error 日志，不影响业务结果，也不返回审计错误码"
+  - "audit 服务只写不读；不要新增审计查询、修改或删除历史记录的服务"
+  - "AuditEvent 不得包含密码、令牌、密钥、邮箱、手机号等敏感原文"
+
+schemas:
+  AuditEvent:
+    kind: _types.schemas.object
+    properties:
+      - { id: event_id, schema: { type: _types.basics.string }, required: true, description: "审计事件 ID" }
+      - { id: actor_id, schema: { type: _types.basics.string }, required: true, description: "操作者标识；系统事件写 system" }
+      - { id: action, schema: { type: _types.basics.string }, required: true, description: "动作标识；如 account.create" }
+      - { id: target_type, schema: { type: _types.basics.string }, required: true, description: "目标资源类型" }
+      - { id: target_id, schema: { type: _types.basics.string }, required: true, description: "目标资源 ID 快照" }
+      - { id: result, schema: { type: _types.basics.string }, required: true, description: "执行结果；如 success / failure" }
+      - { id: request_id, schema: { type: _types.basics.string }, required: true, description: "请求追踪 ID" }
+      - { id: occurred_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "事件发生时间" }
+      - { id: before, schema: { type: _types.basics.json }, nullable: true, description: "变更前快照；无可记录快照时为空" }
+      - { id: after, schema: { type: _types.basics.json }, nullable: true, description: "变更后快照；无可记录快照时为空" }
+      - { id: ip, schema: { type: _types.basics.string }, nullable: true, description: "来源 IP；前端上报时可为空" }
+      - { id: device_id, schema: { type: _types.basics.string }, nullable: true, description: "客户端设备标识；前端上报时可为空" }
+      - { id: count, schema: { type: _types.basics.integer.32 }, nullable: true, description: "前端本地审计计数；服务端事件为 1" }
+  AuditReportInput:
+    kind: _types.schemas.object
+    properties:
+      - { id: event_id, schema: { type: _types.basics.string }, required: true, description: "审计事件 ID" }
+      - { id: action, schema: { type: _types.basics.string }, required: true, description: "动作标识；如 account.create" }
+      - { id: target_type, schema: { type: _types.basics.string }, required: true, description: "目标资源类型" }
+      - { id: target_id, schema: { type: _types.basics.string }, required: true, description: "目标资源 ID 快照" }
+      - { id: result, schema: { type: _types.basics.string }, required: true, description: "执行结果；如 success / failure" }
+      - { id: request_id, schema: { type: _types.basics.string }, required: true, description: "请求追踪 ID" }
+      - { id: occurred_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "事件发生时间" }
+      - { id: before, schema: { type: _types.basics.json }, nullable: true, description: "变更前快照；无可记录快照时为空" }
+      - { id: after, schema: { type: _types.basics.json }, nullable: true, description: "变更后快照；无可记录快照时为空" }
+      - { id: ip, schema: { type: _types.basics.string }, nullable: true, description: "来源 IP；前端上报时可为空" }
+      - { id: device_id, schema: { type: _types.basics.string }, nullable: true, description: "客户端设备标识；前端上报时可为空" }
+      - { id: count, schema: { type: _types.basics.integer.32 }, nullable: true, description: "前端本地审计计数；服务端事件为 1" }
+
+services:
+  - id: record
+    summary: "消费 audit_event，写入审计日志"
+    visibility: internal
+    tx_mode: none
+    params:
+      - { id: ctx, type: context.Context }
+      - { id: record, type: cap.services.audit.schemas.AuditEvent }
+    returns:
+      - { id: err, type: error, value: "*" }
+    steps:
+      - id: new_id
+        kind: logic
+        summary: "生成审计日志主键 ID"
+        input: [ ]
+        output:
+          - { id: id, type: _types.customs.id, description: "新审计日志主键 ID" }
+        errors: [ ]
+        rules: [ ]
+        goto: insert_audit_log
+      - id: insert_audit_log
+        kind: query
+        summary: "调用 data.queries.audit.queries.insert_audit_log 追加审计日志"
+        input:
+          - { id: id, value: cap.services.audit.services.record.steps.new_id.output.id, description: "审计日志主键 ID" }
+          - { id: event_id, value: params.record.event_id, description: "审计事件 ID" }
+          - { id: actor_id, value: params.record.actor_id, description: "操作者标识" }
+          - { id: action, value: params.record.action, description: "动作标识" }
+          - { id: target_type, value: params.record.target_type, description: "目标资源类型" }
+          - { id: target_id, value: params.record.target_id, description: "目标资源 ID 快照" }
+          - { id: result, value: params.record.result, description: "执行结果" }
+          - { id: request_id, value: params.record.request_id, description: "请求追踪 ID" }
+          - { id: occurred_at, value: params.record.occurred_at, description: "事件发生时间" }
+          - { id: before, value: params.record.before, description: "变更前快照" }
+          - { id: after, value: params.record.after, description: "变更后快照" }
+          - { id: ip, value: params.record.ip, description: "来源 IP" }
+          - { id: device_id, value: params.record.device_id, description: "客户端设备标识" }
+          - { id: count, value: params.record.count, description: "审计计数" }
+        output: [ ]
+        errors: [ ]
+        query: data.queries.audit.queries.insert_audit_log
+        rules: [ ]
+        goto: $end
+    used_by:
+      - cap.queues.audit_event.consumers.record
+
+  - id: report
+    summary: "接收前端审计上报并写入审计日志"
+    visibility: public
+    tx_mode: none
+    params:
+      - { id: ctx, type: context.Context }
+      - { id: account_id, type: _types.customs.id }
+      - { id: input, type: cap.services.audit.schemas.AuditReportInput }
+    returns:
+      - { id: err, type: error, value: "*" }
+    steps:
+      - id: new_id
+        kind: logic
+        summary: "生成审计日志主键 ID"
+        input: [ ]
+        output:
+          - { id: id, type: _types.customs.id, description: "新审计日志主键 ID" }
+        errors: [ ]
+        rules: [ ]
+        goto: prepare_record
+      - id: prepare_record
+        kind: logic
+        summary: "用 Bearer 注入的 account_id 覆盖 actor_id 并组装完整审计记录"
+        input:
+          - { id: account_id, value: params.account_id, description: "认证注入的当前账号 ID" }
+          - { id: input, value: params.input, description: "前端上报的审计事件输入" }
+        output:
+          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "补齐 actor_id 的审计事件记录" }
+        errors: [ ]
+        rules: [ ]
+        goto: insert_audit_log
+      - id: insert_audit_log
+        kind: query
+        summary: "调用 data.queries.audit.queries.insert_audit_log 追加审计日志"
+        input:
+          - { id: id, value: cap.services.audit.services.report.steps.new_id.output.id, description: "审计日志主键 ID" }
+          - { id: event_id, value: params.input.event_id, description: "审计事件 ID" }
+          - { id: actor_id, value: cap.services.audit.services.report.steps.prepare_record.output.record.actor_id, description: "操作者标识；由 Bearer 注入的 account_id 生成" }
+          - { id: action, value: params.input.action, description: "动作标识" }
+          - { id: target_type, value: params.input.target_type, description: "目标资源类型" }
+          - { id: target_id, value: params.input.target_id, description: "目标资源 ID 快照" }
+          - { id: result, value: params.input.result, description: "执行结果" }
+          - { id: request_id, value: params.input.request_id, description: "请求追踪 ID" }
+          - { id: occurred_at, value: params.input.occurred_at, description: "事件发生时间" }
+          - { id: before, value: params.input.before, description: "变更前快照" }
+          - { id: after, value: params.input.after, description: "变更后快照" }
+          - { id: ip, value: params.input.ip, description: "来源 IP" }
+          - { id: device_id, value: params.input.device_id, description: "客户端设备标识" }
+          - { id: count, value: params.input.count, description: "审计计数" }
+        output: [ ]
+        errors: [ ]
+        query: data.queries.audit.queries.insert_audit_log
+        rules: [ ]
+        goto: $end
+    used_by:
+      - cap.protocols.http.audit.paths.admin.v1.audit/report.post

@@ -1,0 +1,124 @@
+# 审计查询集。
+
+id: data.queries.audit
+summary: "审计日志查询集"
+owner_module: platform.registry.modules.stats
+schema_version: 1
+stability: draft
+do_not:
+  - "insert_audit_log 只追加写入；不要为 data.queries.audit 新增更新、删除或读取历史审计的查询"
+  - "insert_audit_log 的 count 默认 1；前端本地审计计数由调用方合并上报"
+  - "insert_audit_log 写入失败只由调用方记录日志，不返回审计错误码"
+
+crud:
+  tables:
+    - { table: data.storage.tables.postgres.audit_log, archives: [ ], caches: [ ] }
+  create:
+    audit_log.id: [ insert_audit_log ]
+    audit_log.status: [ ]
+    audit_log.created_at: [ ]
+    audit_log.updated_at: [ ]
+    audit_log.deleted_at: [ ]
+    audit_log.event_id: [ insert_audit_log ]
+    audit_log.actor_id: [ insert_audit_log ]
+    audit_log.action: [ insert_audit_log ]
+    audit_log.target_type: [ insert_audit_log ]
+    audit_log.target_id: [ insert_audit_log ]
+    audit_log.result: [ insert_audit_log ]
+    audit_log.request_id: [ insert_audit_log ]
+    audit_log.occurred_at: [ insert_audit_log ]
+    audit_log.before: [ insert_audit_log ]
+    audit_log.after: [ insert_audit_log ]
+    audit_log.ip: [ insert_audit_log ]
+    audit_log.device_id: [ insert_audit_log ]
+    audit_log.count: [ insert_audit_log ]
+  delete:
+    audit_log.id: [ ]
+    audit_log.status: [ ]
+    audit_log.created_at: [ ]
+    audit_log.updated_at: [ ]
+    audit_log.deleted_at: [ ]
+    audit_log.event_id: [ ]
+    audit_log.actor_id: [ ]
+    audit_log.action: [ ]
+    audit_log.target_type: [ ]
+    audit_log.target_id: [ ]
+    audit_log.result: [ ]
+    audit_log.request_id: [ ]
+    audit_log.occurred_at: [ ]
+    audit_log.before: [ ]
+    audit_log.after: [ ]
+    audit_log.ip: [ ]
+    audit_log.device_id: [ ]
+    audit_log.count: [ ]
+  update:
+    audit_log.id: [ ]
+    audit_log.status: [ ]
+    audit_log.created_at: [ ]
+    audit_log.updated_at: [ ]
+    audit_log.deleted_at: [ ]
+    audit_log.event_id: [ ]
+    audit_log.actor_id: [ ]
+    audit_log.action: [ ]
+    audit_log.target_type: [ ]
+    audit_log.target_id: [ ]
+    audit_log.result: [ ]
+    audit_log.request_id: [ ]
+    audit_log.occurred_at: [ ]
+    audit_log.before: [ ]
+    audit_log.after: [ ]
+    audit_log.ip: [ ]
+    audit_log.device_id: [ ]
+    audit_log.count: [ ]
+  read:
+    audit_log.id: [ ]
+    audit_log.status: [ ]
+    audit_log.created_at: [ ]
+    audit_log.updated_at: [ ]
+    audit_log.deleted_at: [ ]
+    audit_log.event_id: [ ]
+    audit_log.actor_id: [ ]
+    audit_log.action: [ ]
+    audit_log.target_type: [ ]
+    audit_log.target_id: [ ]
+    audit_log.result: [ ]
+    audit_log.request_id: [ ]
+    audit_log.occurred_at: [ ]
+    audit_log.before: [ ]
+    audit_log.after: [ ]
+    audit_log.ip: [ ]
+    audit_log.device_id: [ ]
+    audit_log.count: [ ]
+
+queries:
+  - id: insert_audit_log
+    description: "追加一条审计日志记录"
+    tables:
+      - { table: data.storage.tables.postgres.audit_log, kind: create, columns: [ id, event_id, actor_id, action, target_type, target_id, result, request_id, occurred_at, before, after, ip, device_id, count ] }
+    params:
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.customs.id, column: data.tables.audit_log.columns.id }
+      - { id: event_id, type: _types.basics.string, column: data.tables.audit_log.columns.event_id }
+      - { id: actor_id, type: _types.basics.string, column: data.tables.audit_log.columns.actor_id }
+      - { id: action, type: _types.basics.string, column: data.tables.audit_log.columns.action }
+      - { id: target_type, type: _types.basics.string, column: data.tables.audit_log.columns.target_type }
+      - { id: target_id, type: _types.basics.string, column: data.tables.audit_log.columns.target_id }
+      - { id: result, type: _types.basics.string, column: data.tables.audit_log.columns.result }
+      - { id: request_id, type: _types.basics.string, column: data.tables.audit_log.columns.request_id }
+      - { id: occurred_at, type: _types.basics.timestamp.long, column: data.tables.audit_log.columns.occurred_at }
+      - { id: before, type: _types.basics.json, column: data.tables.audit_log.columns.before, nullable: true }
+      - { id: after, type: _types.basics.json, column: data.tables.audit_log.columns.after, nullable: true }
+      - { id: ip, type: _types.basics.string, column: data.tables.audit_log.columns.ip, nullable: true }
+      - { id: device_id, type: _types.basics.string, column: data.tables.audit_log.columns.device_id, nullable: true }
+      - { id: count, type: _types.basics.integer.32, column: data.tables.audit_log.columns.count, nullable: true, default: 1 }
+    returns:
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
+    errors: [ ]
+    order_by: [ ]
+    index_ref:
+      - { index: data.tables.audit_log.indexes.pk, columns: [ id ] }
+      - { index: data.tables.audit_log.indexes.uq_audit_log_event_request, columns: [ event_id, request_id ] }
+    used_by:
+      - cap.services.audit.services.record.steps.insert_audit_log
+      - cap.services.audit.services.report.steps.insert_audit_log

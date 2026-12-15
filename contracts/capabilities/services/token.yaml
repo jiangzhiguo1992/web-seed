@@ -148,6 +148,25 @@ services:
         errors: [ ]
         queue: cap.queues.token_issued
         rules: [ ]
+        goto: prepare_audit
+      - id: prepare_audit
+        kind: logic
+        summary: "组装审计记录"
+        input: [ ]
+        output:
+          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
+        errors: [ ]
+        rules: [ ]
+        goto: emit_audit
+      - id: emit_audit
+        kind: queue
+        summary: "投递审计事件"
+        input:
+          - { id: record, value: cap.services.token.services.issue.steps.prepare_audit.output.record, description: "审计事件记录" }
+        output: [ ]
+        errors: [ ]
+        queue: cap.queues.audit_event
+        rules: [ ]
         goto: $end
     used_by:
       - cap.services.auth.services.login
@@ -219,7 +238,7 @@ services:
           - { error: platform.errors.account.AUTH_TOKEN_INVALID, sources: [ self ] }
         rules:
           - { rule: feature.flows.auth.rules.refresh_reuse_detection, source: [ self ] }
-        goto: $end
+        goto: prepare_audit
       - id: load_account
         kind: query
         summary: "读取旧令牌归属账号"
@@ -363,6 +382,25 @@ services:
           - { id: result, type: cap.services.token.schemas.RefreshResult, description: "刷新结果" }
         errors: [ ]
         rules: [ ]
+        goto: prepare_audit
+      - id: prepare_audit
+        kind: logic
+        summary: "组装审计记录"
+        input: [ ]
+        output:
+          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
+        errors: [ ]
+        rules: [ ]
+        goto: emit_audit
+      - id: emit_audit
+        kind: queue
+        summary: "投递审计事件"
+        input:
+          - { id: record, value: cap.services.token.services.refresh.steps.prepare_audit.output.record, description: "审计事件记录" }
+        output: [ ]
+        errors: [ ]
+        queue: cap.queues.audit_event
+        rules: [ ]
         goto: $end
     used_by:
       - cap.protocols.http.auth.paths.admin.v1.auth/refresh.post
@@ -443,6 +481,25 @@ services:
           - cap.lifecycles.token.transitions.revoke
           - cap.lifecycles.token.gates.from_active
         query: data.queries.token.queries.revoke_token
+        rules: [ ]
+        goto: prepare_audit
+      - id: prepare_audit
+        kind: logic
+        summary: "组装审计记录"
+        input: [ ]
+        output:
+          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
+        errors: [ ]
+        rules: [ ]
+        goto: emit_audit
+      - id: emit_audit
+        kind: queue
+        summary: "投递审计事件"
+        input:
+          - { id: record, value: cap.services.token.services.logout.steps.prepare_audit.output.record, description: "审计事件记录" }
+        output: [ ]
+        errors: [ ]
+        queue: cap.queues.audit_event
         rules: [ ]
         goto: $end
     used_by:

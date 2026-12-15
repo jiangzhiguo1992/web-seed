@@ -1,12 +1,28 @@
 package check
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
+
+func TestMonitoringContractDeferred(t *testing.T) {
+	root := repoRoot(t)
+	for _, rel := range []string{
+		"contracts/platform/monitoring.yaml",
+		"contracts/_meta/platform.monitoring.yaml",
+	} {
+		if _, err := os.Stat(filepath.Join(root, rel)); !os.IsNotExist(err) {
+			t.Fatalf("%s must be removed while monitoring is deferred", rel)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(root, "contracts/platform/monitoring/.gitkeep")); err != nil {
+		t.Fatalf("contracts/platform/monitoring/.gitkeep must keep the placeholder directory: %v", err)
+	}
+}
 
 func TestQualityBaseURLSource(t *testing.T) {
 	root := t.TempDir()
@@ -59,11 +75,6 @@ func TestPlatformMetaRejectsUnknownNestedField(t *testing.T) {
 		{"platform.logs", "contracts/platform/logs.yaml", func(doc map[string]any) {
 			fields := asList(doc["fields"])
 			item, _ := asMap(fields[0])
-			item["bogus"] = true
-		}},
-		{"platform.monitoring", "contracts/platform/monitoring.yaml", func(doc map[string]any) {
-			metrics := asList(doc["metrics"])
-			item, _ := asMap(metrics[0])
 			item["bogus"] = true
 		}},
 		{"platform.architecture.go_arch", "contracts/platform/architecture/go_arch.yaml", func(doc map[string]any) {

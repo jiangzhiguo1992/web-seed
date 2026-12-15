@@ -47,6 +47,8 @@ paths:
         get: { auth: Bearer, permissions: [ platform.rbac.permissions.unit_read ] }
       unit/{id}/children:
         get: { auth: Bearer, permissions: [ platform.rbac.permissions.unit_read ] }
+      audit/report:
+        post: { auth: Bearer, permissions: [ platform.rbac.permissions.audit_write ] }
       account:
         get: { auth: Bearer, permissions: [ platform.rbac.permissions.account_read ] }
         post: { auth: Bearer, permissions: [ platform.rbac.permissions.account_write ] }

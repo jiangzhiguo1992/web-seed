@@ -1,6 +1,7 @@
 # 0034 platform.access 重构：audits / limits / storage 双向绑定
 
 - 状态：Accepted（2026-12-15 已实施）
+- 后续：[0035](0035-platform-access-audit-loop.md) 已执行本文 P0 的 1/3，并调整 `audits` 分端与 `limits` 字段；与本文冲突处以 0035 为准。
 - 日期：2026-12-15
 - 关联：`contracts/platform/access.yaml`、`contracts/_meta/platform.access.yaml`、`scripts/cmd/internal/check/access.go`、`scripts/cmd/gen_http_routes/main.go`、`contracts/platform/protocol/http/middleware.yaml`、`contracts/platform/configs.yaml`、`contracts/platform/errors/_base.yaml`、`contracts/platform/i18n/_base.yaml`、`contracts/platform/protocol/http/response.yaml`
 

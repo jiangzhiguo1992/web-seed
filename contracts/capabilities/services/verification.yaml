@@ -305,7 +305,7 @@ services:
         errors:
           - { error: platform.errors.account.AUTH_VERIFICATION_INVALID, sources: [ self ] }
         rules: [ ]
-        goto: $end
+        goto: prepare_audit
       - id: send
         kind: logic
         summary: "下发验证码并返回发送是否成功"
@@ -331,7 +331,7 @@ services:
             expr: "input.delivered == false"
             goto: status_failed
         rules: [ ]
-        goto: $end
+        goto: prepare_audit
       - id: status_failed
         kind: logic
         summary: "构造验证体目标状态：发送失败"
@@ -365,6 +365,25 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
+        rules: [ ]
+        goto: prepare_audit
+      - id: prepare_audit
+        kind: logic
+        summary: "组装审计记录"
+        input: [ ]
+        output:
+          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
+        errors: [ ]
+        rules: [ ]
+        goto: emit_audit
+      - id: emit_audit
+        kind: queue
+        summary: "投递审计事件"
+        input:
+          - { id: record, value: cap.services.verification.services.send.steps.prepare_audit.output.record, description: "审计事件记录" }
+        output: [ ]
+        errors: [ ]
+        queue: cap.queues.audit_event
         rules: [ ]
         goto: $end
     used_by:
@@ -711,7 +730,7 @@ services:
         errors:
           - { error: platform.errors.account.AUTH_VERIFICATION_EXPIRED, sources: [ self ] }
         rules: [ ]
-        goto: $end
+        goto: prepare_audit
       - id: deny_attempts
         kind: logic
         summary: "尝试次数超限，返回超限错误"
@@ -720,7 +739,7 @@ services:
         errors:
           - { error: platform.errors.account.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, sources: [ self ] }
         rules: [ ]
-        goto: $end
+        goto: prepare_audit
       - id: deny_invalid
         kind: logic
         summary: "验证体状态非法，返回统一验证错误"
@@ -729,7 +748,7 @@ services:
         errors:
           - { error: platform.errors.account.AUTH_VERIFICATION_INVALID, sources: [ self ] }
         rules: [ ]
-        goto: $end
+        goto: prepare_audit
       - id: record_done
         kind: logic
         summary: "汇总校验结果"
@@ -769,7 +788,7 @@ services:
         when:
           - input: verified
             expr: "input.verified == false"
-            goto: $end
+            goto: prepare_audit
         rules: [ ]
         goto: dispatch
       - id: dispatch
@@ -787,7 +806,7 @@ services:
             expr: "input.auth_type == 'email'"
             goto: apply_email_verified
         rules: [ ]
-        goto: $end
+        goto: prepare_audit
       - id: apply_phone_verified
         kind: query
         summary: "验证成功且 auth_type=phone 时把手机绑定置为 verified"
@@ -807,7 +826,7 @@ services:
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: [ cap.lifecycles.auth_contact.transitions.verify ] }
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_contact.transitions.verify ] }
-        goto: $end
+        goto: prepare_audit
       - id: apply_email_verified
         kind: query
         summary: "验证成功且 auth_type=email 时把邮箱绑定置为 verified"
@@ -827,6 +846,25 @@ services:
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: [ cap.lifecycles.auth_contact.transitions.verify ] }
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_contact.transitions.verify ] }
+        goto: prepare_audit
+      - id: prepare_audit
+        kind: logic
+        summary: "组装审计记录"
+        input: [ ]
+        output:
+          - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "审计事件记录" }
+        errors: [ ]
+        rules: [ ]
+        goto: emit_audit
+      - id: emit_audit
+        kind: queue
+        summary: "投递审计事件"
+        input:
+          - { id: record, value: cap.services.verification.services.verify.steps.prepare_audit.output.record, description: "审计事件记录" }
+        output: [ ]
+        errors: [ ]
+        queue: cap.queues.audit_event
+        rules: [ ]
         goto: $end
     used_by:
       - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post

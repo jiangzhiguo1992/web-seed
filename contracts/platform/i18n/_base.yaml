@@ -140,6 +140,7 @@ strings:
     used_by:
       - { id: cap.protocols.http.account, count: 1 }
       - { id: cap.protocols.http.attachment, count: 1 }
+      - { id: cap.protocols.http.audit, count: 1 }
       - { id: cap.protocols.http.auth, count: 1 }
       - { id: cap.protocols.http.dictionary, count: 1 }
 

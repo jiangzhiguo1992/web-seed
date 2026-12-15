@@ -42,3 +42,41 @@ queues:
         service: cap.services.account.services.notify_deleted
         retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
         concurrency: { key: account_notify_deleted, ttl: 5m }
+
+  - id: audit_event
+    summary: "审计事件异步落库"
+    kind: command
+    idempotent: true
+    payload:
+      - { id: record, type: cap.services.audit.schemas.AuditEvent, required: true, description: "审计事件记录" }
+    emitted_by:
+      - cap.services.account.services.activate.steps.emit_audit
+      - cap.services.account.services.create.steps.emit_audit
+      - cap.services.account.services.delete.steps.emit_audit
+      - cap.services.account.services.suspend.steps.emit_audit
+      - cap.services.account.services.update.steps.emit_audit
+      - cap.services.attachment.services.complete_upload.steps.emit_audit
+      - cap.services.attachment.services.create_upload.steps.emit_audit
+      - cap.services.attachment.services.delete.steps.emit_audit
+      - cap.services.attachment.services.fail_upload.steps.emit_audit
+      - cap.services.auth.services.bind_email.steps.emit_audit
+      - cap.services.auth.services.bind_password.steps.emit_audit
+      - cap.services.auth.services.bind_phone.steps.emit_audit
+      - cap.services.auth.services.login.steps.emit_audit
+      - cap.services.dictionary.services.create.steps.emit_audit
+      - cap.services.dictionary.services.delete.steps.emit_audit
+      - cap.services.dictionary.services.import.steps.emit_audit
+      - cap.services.dictionary.services.move.steps.emit_audit
+      - cap.services.dictionary.services.set_status.steps.emit_audit
+      - cap.services.dictionary.services.update.steps.emit_audit
+      - cap.services.token.services.issue.steps.emit_audit
+      - cap.services.token.services.logout.steps.emit_audit
+      - cap.services.token.services.refresh.steps.emit_audit
+      - cap.services.verification.services.send.steps.emit_audit
+      - cap.services.verification.services.verify.steps.emit_audit
+    consumers:
+      - id: record
+        summary: "消费 audit_event，写入审计日志"
+        service: cap.services.audit.services.record
+        retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
+        concurrency: { key: audit_record_event, ttl: 1m }

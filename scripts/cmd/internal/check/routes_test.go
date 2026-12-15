@@ -269,24 +269,17 @@ gates:
 	}
 }
 
-func TestObservabilityRefs(t *testing.T) {
+func TestLogFieldRefs(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/logs.yaml", `fields:
   - { name: x, required_for: [bogus] }
   - { name: x }
 level_field: ghost
 `)
-	writeCapFile(t, root, "contracts/platform/monitoring.yaml", `label_rules: { forbidden_labels: [user_id] }
-metrics:
-  - { name: x, kind: gauge, labels: [user_id] }
-  - { name: x, kind: bogus }
-exporter: { default: ghost, options: [none] }
-`)
 	c := &Checker{root: root}
 	c.checkLogFields()
-	c.checkMonitoring()
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"[log-field-refs]", "[metric-shape]", "level_field ghost", "exporter.default ghost"} {
+	for _, want := range []string{"[log-field-refs]", "level_field ghost"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}

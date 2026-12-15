@@ -25,8 +25,8 @@ groups:
     description: "三层验收场景：query、HTTP 协议与页面动作。"
     layers: [ tables, protocols, pages ]
   platform:
-    description: "平台约定：启动编排、环境、日志、监控、访问、权限、质量、协议、注册表、错误、架构。"
-    layers: [ inits, env, logs, monitoring, access, rbac, quality, protocol, errors, i18n, architecture ]
+    description: "平台约定：启动编排、环境、日志、访问、权限、质量、协议、注册表、错误、架构。"
+    layers: [ inits, env, logs, access, rbac, quality, protocol, errors, i18n, architecture ]
 
 # enforcement: generated | generated+tested | tested | review-only
 # stability: stable | draft | deprecated
@@ -77,6 +77,7 @@ entries:
   - { id: data.tables.dictionary, path: data/tables/dictionary.yaml, summary: "字典表结构", consumers: [ api ], enforcement: generated+tested, stability: draft }
   - { id: data.tables.attachment, path: data/tables/attachment.yaml, summary: "附件表结构", consumers: [ api ], enforcement: generated+tested, stability: draft }
   - { id: data.tables.unit, path: data/tables/unit.yaml, summary: "计量单位表结构", consumers: [ api ], enforcement: generated+tested, stability: draft }
+  - { id: data.tables.audit_log, path: data/tables/audit_log.yaml, summary: "审计日志表结构（只追加）", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
   - { id: data.entities.account, path: data/entities/account.yaml, summary: "账号数据实体与关系", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: data.entities.token, path: data/entities/token.yaml, summary: "令牌数据实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
   - { id: data.entities.auth_pwd, path: data/entities/auth_pwd.yaml, summary: "密码认证数据实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
@@ -87,6 +88,7 @@ entries:
   - { id: data.entities.dictionary, path: data/entities/dictionary.yaml, summary: "字典数据实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
   - { id: data.entities.unit, path: data/entities/unit.yaml, summary: "计量单位实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
   - { id: data.entities.attachment, path: data/entities/attachment.yaml, summary: "附件数据实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
+  - { id: data.entities.audit_log, path: data/entities/audit_log.yaml, summary: "审计日志数据实体（只追加）", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
   - { id: data.queries.account, path: data/queries/account.yaml, summary: "账号查询集", consumers: [ api ], enforcement: tested, stability: draft }
   - { id: data.queries.token, path: data/queries/token.yaml, summary: "令牌查询集", consumers: [ api ], enforcement: tested, stability: draft }
   - { id: data.queries.auth, path: data/queries/auth.yaml, summary: "认证查询集（密码/手机/邮箱）", consumers: [ api ], enforcement: tested, stability: draft }
@@ -94,6 +96,7 @@ entries:
   - { id: data.queries.dictionary, path: data/queries/dictionary.yaml, summary: "字典查询集", consumers: [ api ], enforcement: tested, stability: draft }
   - { id: data.queries.unit, path: data/queries/unit.yaml, summary: "计量单位查询集", consumers: [ api ], enforcement: tested, stability: draft }
   - { id: data.queries.attachment, path: data/queries/attachment.yaml, summary: "附件查询集", consumers: [ api ], enforcement: tested, stability: draft }
+  - { id: data.queries.audit, path: data/queries/audit.yaml, summary: "审计日志查询集（只追加写入）", consumers: [ api, worker ], enforcement: tested, stability: draft }
   - { id: data.enums.account, path: data/enums/account.yaml, summary: "账号域跨端枚举集合", consumers: [ api, web/admin, worker ], enforcement: generated+tested, stability: draft }
   - { id: data.enums.common, path: data/enums/common.yaml, summary: "通用业务跨端枚举集合", consumers: [ api, web/admin, worker ], enforcement: generated+tested, stability: draft }
 
@@ -113,12 +116,14 @@ entries:
   - { id: cap.protocols.http.attachment, path: capabilities/protocols/http/attachment.yaml, summary: "附件 HTTP 接口（上传、下载与失败回调）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: cap.protocols.http.dictionary, path: capabilities/protocols/http/dictionary.yaml, summary: "字典 HTTP 接口", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: cap.protocols.http.unit, path: capabilities/protocols/http/unit.yaml, summary: "计量单位 HTTP 接口", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: cap.protocols.http.audit, path: capabilities/protocols/http/audit.yaml, summary: "审计 HTTP 接口（前端审计计数上报）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: cap.services.account, path: capabilities/services/account.yaml, summary: "账号服务：查询、创建、更新、状态转换与软删编排", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: cap.services.auth, path: capabilities/services/auth.yaml, summary: "认证服务：登录、认证绑定与账号注销编排", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: cap.services.token, path: capabilities/services/token.yaml, summary: "令牌服务：JWT 签发、刷新与校验", consumers: [ api ], enforcement: generated+tested, stability: draft }
   - { id: cap.services.verification, path: capabilities/services/verification.yaml, summary: "验证码服务：发送、校验与作废", consumers: [ api ], enforcement: generated+tested, stability: draft }
   - { id: cap.services.dictionary, path: capabilities/services/dictionary.yaml, summary: "字典读写服务", consumers: [ api ], enforcement: tested, stability: draft }
   - { id: cap.services.unit, path: capabilities/services/unit.yaml, summary: "计量单位读取服务", consumers: [ api ], enforcement: tested, stability: draft }
+  - { id: cap.services.audit, path: capabilities/services/audit.yaml, summary: "审计服务：事件消费与 HTTP 上报落库", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
   - { id: cap.http_route, path: capabilities/http_route.yaml, summary: "HTTP 路由注册表：client / version / 业务路径与访问策略", consumers: [ api, web/admin, tools ], enforcement: generated+tested, stability: draft }
   - { id: cap.lifecycles.dictionary, path: capabilities/lifecycles/dictionary.yaml, summary: "字典生命周期", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: cap.lifecycles.attachment, path: capabilities/lifecycles/attachment.yaml, summary: "附件生命周期", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
@@ -185,11 +190,13 @@ entries:
   - { id: scenario.tables.auth, path: scenarios/tables/auth.yaml, summary: "认证数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
   - { id: scenario.tables.token, path: scenarios/tables/token.yaml, summary: "令牌数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
   - { id: scenario.tables.verification, path: scenarios/tables/verification.yaml, summary: "验证数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
+  - { id: scenario.tables.audit, path: scenarios/tables/audit.yaml, summary: "审计数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
   - { id: scenario.protocols.http.account, path: scenarios/protocols/http/account.yaml, summary: "账号 HTTP 协议验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: scenario.protocols.http.attachment, path: scenarios/protocols/http/attachment.yaml, summary: "附件 HTTP 协议验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: scenario.protocols.http.dictionary, path: scenarios/protocols/http/dictionary.yaml, summary: "字典 HTTP 协议验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: scenario.protocols.http.unit, path: scenarios/protocols/http/unit.yaml, summary: "单位 HTTP 协议验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: scenario.protocols.http.auth, path: scenarios/protocols/http/auth.yaml, summary: "认证 HTTP 协议验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: scenario.protocols.http.audit, path: scenarios/protocols/http/audit.yaml, summary: "审计 HTTP 协议验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: scenario.pages.account, path: scenarios/pages/account.yaml, summary: "账号页面验收场景", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
   - { id: scenario.pages.auth, path: scenarios/pages/auth.yaml, summary: "认证页面验收场景", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
 
@@ -219,7 +226,6 @@ entries:
   - { id: platform.architecture.web_deps, path: platform/architecture/web_deps.json, summary: "前端依赖方向约束", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.architecture.placement, path: platform/architecture/placement.yaml, summary: "代码落点与目录级反向白名单", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.logs, path: platform/logs.yaml, summary: "日志字段与 PII 规则", consumers: [ api, ops ], enforcement: tested, stability: draft }
-  - { id: platform.monitoring, path: platform/monitoring.yaml, summary: "指标、SLO、错误预算与告警", consumers: [ api, ops ], enforcement: tested, stability: draft }
   - { id: platform.access, path: platform/access.yaml, summary: "入口访问策略：协议入口限流与审计事件记录", consumers: [ api, worker, tools ], enforcement: tested, stability: draft }
   - { id: platform.rbac, path: platform/rbac.yaml, summary: "权限点与角色映射", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
 
@@ -311,7 +317,6 @@ enforcement_gates:
     platform.architecture.web_deps: [ scripts/cmd/internal/check/routes_test.go ]
     platform.architecture.placement: [ scripts/cmd/internal/check/code_placement_test.go ]
     platform.logs: [ scripts/cmd/internal/check/routes_test.go ]
-    platform.monitoring: [ scripts/cmd/internal/check/monitoring_test.go ]
     platform.access: [ scripts/cmd/internal/check/access_test.go ]
     platform.i18n: [ scripts/cmd/internal/check/i18n_test.go ]
     platform.rbac: [ scripts/cmd/internal/check/rbac_test.go ]

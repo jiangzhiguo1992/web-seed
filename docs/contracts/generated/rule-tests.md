@@ -262,8 +262,12 @@
 | feature.routes | route-redirect | route-redirect | 1 | 0 | 0 |
 | feature.topics | topic-structure | topic-structure, schema.range, schema.pattern | 2 | 0 | 0 |
 | feature.widgets | widget-usage-coverage | widget-usage-coverage | 4 | 0 | 0 |
-| platform.access | access-audit | access-audit | 3 | 1 | 0 |
-| platform.access | access-audit-storage | access-audit-storage | 4 | 1 | 0 |
+| platform.access | access-audit | access-audit | 5 | 1 | 0 |
+| platform.access | access-audit-fields | access-audit-fields | 5 | 0 | 0 |
+| platform.access | access-coverage | access-coverage | 2 | 0 | 0 |
+| platform.access | audit-terminal-paths | audit-terminal-paths | 2 | 0 | 0 |
+| platform.access | audit-failure-isolation | audit-failure-isolation | 8 | 0 | 0 |
+| platform.access | access-audit-storage | access-audit-storage | 5 | 1 | 0 |
 | platform.access | audit-policy | audit-policy | 1 | 1 | 0 |
 | platform.access | access-limit | access-limit | 1 | 1 | 0 |
 | platform.access | access-rate-limit-policy | access-rate-limit-policy | 2 | 0 | 0 |
@@ -303,8 +307,6 @@
 | platform.inits | inits-client | inits-client | 2 | 0 | 0 |
 | platform.inits | inits-params | inits-params | 7 | 1 | 0 |
 | platform.logs | log-field-refs | log-field-refs | 2 | 1 | 0 |
-| platform.monitoring | metric-shape | metric-shape | 3 | 1 | 0 |
-| platform.monitoring | slo-refs | slo-refs | 3 | 1 | 0 |
 | platform.protocol.http.request | http-headers | http-headers, http-shape, http-route-auth-header | 5 | 2 | 0 |
 | platform.protocol.http.response | http-response-statuses | http-response-statuses | 1 | 0 | 0 |
 | platform.protocol.http.response | http-error-codes | http-error-codes | 1 | 1 | 0 |
