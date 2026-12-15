@@ -1,6 +1,6 @@
 # HTTP 响应：状态映射、错误码、响应头与码表。只写规则，不写 operation。
 
-id: platform.http.response
+id: platform.protocol.http.response
 summary: "HTTP 响应：状态映射、错误码、响应头与码表"
 schema_version: 1
 stability: draft
@@ -12,13 +12,13 @@ do_not:
 
 headers:
   - { name: Content-Type, source: server, cors: false, description: "有 body 时必填；由 body 媒体类型生成" }
-  - { name: Location, source: server, cors: false, description: "仅 201 的资源地址；API 不产生 3xx" }
-  - { name: Retry-After, source: server, cors: true, description: "423/429/503 必填；423 锁定、429 限流、503 不可用" }
+  - { name: Location, source: server, cors: false, description: "201 必填的资源地址；API 不产生 3xx" }
+  - { name: Retry-After, source: server, cors: true, description: "423/429/503 必填，由平台响应组件自动注入；423 锁定、429 限流、503 不可用" }
   - { name: Cache-Control, source: server, cors: false, description: "缓存策略" }
   - { name: ETag, source: server, cors: false, description: "实体标签" }
   - { name: Last-Modified, source: server, cors: false, description: "最后修改时间" }
-  - { name: Deprecation, source: server, cors: true, description: "仅 deprecated operation" }
-  - { name: Sunset, source: server, cors: true, description: "仅 deprecated operation" }
+  - { name: Deprecation, source: server, cors: true, description: "deprecated operation 的 2xx 响应必填；非 2xx 平台组件不携带" }
+  - { name: Sunset, source: server, cors: true, description: "deprecated operation 的 2xx 响应必填；非 2xx 平台组件不携带" }
   - { name: X-RateLimit-Limit, source: server, cors: true, description: "限流上限" }
   - { name: X-RateLimit-Remaining, source: server, cors: true, description: "剩余额度" }
   - { name: X-RateLimit-Reset, source: server, cors: true, description: "重置时间" }

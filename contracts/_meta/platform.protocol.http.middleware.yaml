@@ -1,18 +1,18 @@
 # HTTP 中间件与请求管线：只声明链顺序与每个中间件的执行语义（软约束）。
 
-id: meta.platform.http.middleware
+id: meta.platform.protocol.http.middleware
 title: "HTTP 中间件契约"
 targets:
   dir: "contracts/platform/protocol/http"
   glob: "middleware.yaml"
-  id: "platform.http.middleware"
+  id: "platform.protocol.http.middleware"
   naming: "snake_case"
 
 fields:
   - name: id
     type: _types.basics.string
     required: true
-    const: platform.http.middleware
+    const: platform.protocol.http.middleware
     description: "契约 ID"
 
   - name: summary
