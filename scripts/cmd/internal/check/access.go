@@ -46,7 +46,7 @@ type accessAudit struct {
 	backend  bool
 	event    string
 	protocol string
-	actions  []string
+	action   string
 	table    string
 }
 
@@ -187,6 +187,7 @@ func (c *Checker) checkAccessAudits(rel string, doc map[string]any, queueIDs map
 	}
 	seenIDs := map[string]string{}
 	seenBackendProtocols := map[string]string{}
+	seenFrontendActions := map[string]string{}
 	decode := func(list string, i int, raw any, backend bool) (accessAudit, string) {
 		where := fmt.Sprintf("audits.%s[%d]", list, i)
 		item, _ := asMap(raw)
@@ -194,7 +195,7 @@ func (c *Checker) checkAccessAudits(rel string, doc map[string]any, queueIDs map
 		if backend {
 			allowed["protocol"] = true
 		} else {
-			allowed["actions"] = true
+			allowed["action"] = true
 		}
 		for key := range item {
 			if !allowed[key] {
@@ -219,7 +220,7 @@ func (c *Checker) checkAccessAudits(rel string, doc map[string]any, queueIDs map
 				c.rulef("access-audit", "%s: %s.table %q must be audit_backend_log for a backend audit", rel, where, audit.table)
 			}
 		} else {
-			audit.actions = accessAuditStringList(item["actions"])
+			audit.action = c.accessAuditString(rel, where, "action", item["action"])
 			if audit.table != "" && audit.table != "audit_frontend_log" {
 				c.rulef("access-audit", "%s: %s.table %q must be audit_frontend_log for a frontend audit", rel, where, audit.table)
 			}
@@ -245,6 +246,13 @@ func (c *Checker) checkAccessAudits(rel string, doc map[string]any, queueIDs map
 	}
 	for i, raw := range asList(auditsMap["frontend"]) {
 		audit, where := decode("frontend", i, raw, false)
+		if audit.action != "" {
+			if prev, exists := seenFrontendActions[audit.action]; exists {
+				c.rulef("access-audit", "%s: %s.action %q is already used by %s", rel, where, audit.action, prev)
+			} else {
+				seenFrontendActions[audit.action] = where
+			}
+		}
 		c.checkAccessFrontendAudit(rel, where, audit, topics)
 		audits = append(audits, audit)
 	}
@@ -262,17 +270,6 @@ func (c *Checker) accessAuditString(rel, where, field string, raw any) string {
 		return ""
 	}
 	return s
-}
-
-// accessAuditStringList 读取 page action step 引用数组；元素类型由 schema 校验负责。
-func accessAuditStringList(raw any) []string {
-	out := []string{}
-	for _, item := range asList(raw) {
-		if s, ok := item.(string); ok {
-			out = append(out, s)
-		}
-	}
-	return out
 }
 
 // checkAccessBackendAudit 校验 backend：绑定已声明的非 GET HTTP operation，event 是审计 sink 队列。
@@ -303,20 +300,18 @@ func (c *Checker) checkAccessBackendAudit(rel, where string, audit accessAudit, 
 	}
 }
 
-// checkAccessFrontendAudit 校验 frontend：event 为 topic，actions 为广播该 topic 的页面动作 step。
+// checkAccessFrontendAudit 校验 frontend：event 为 topic，action 为广播该 topic 的页面动作 step。
 func (c *Checker) checkAccessFrontendAudit(rel, where string, audit accessAudit, topics map[string]*topicInfo) {
 	if !match(accessTopicIDPattern, audit.event) {
 		c.rulef("access-audit", "%s: %s: frontend event %q must reference a feature.topics.broadcasts.* topic", rel, where, audit.event)
 	} else if _, ok := topics[strings.TrimPrefix(audit.event, "feature.topics.broadcasts.")]; !ok {
 		c.rulef("access-audit", "%s: %s: frontend event %q is not a declared feature.topics.broadcasts topic", rel, where, audit.event)
 	}
-	if len(audit.actions) == 0 {
-		c.rulef("access-audit", "%s: %s: frontend actions must be a non-empty array of page action step IDs", rel, where)
+	if audit.action == "" {
+		c.rulef("access-audit", "%s: %s: frontend action must be a page action step ID", rel, where)
 		return
 	}
-	for _, ref := range audit.actions {
-		c.checkAccessFrontendAction(rel, where, audit.event, ref)
-	}
+	c.checkAccessFrontendAction(rel, where, audit.event, audit.action)
 }
 
 // checkAccessFrontendAction 校验 page action step 引用存在，且是广播 event topic 的 broadcasts step。
@@ -364,7 +359,7 @@ func (c *Checker) checkAccessCoverage(rel string, audits []accessAudit, protocol
 		if op.method == "get" || op.method == "" {
 			continue
 		}
-		if op.service == accessAuditReportService {
+		if op.service == accessAuditReportService && op.method == "post" {
 			continue
 		}
 		if !covered[id] {

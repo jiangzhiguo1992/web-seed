@@ -19,7 +19,7 @@ audits:
   frontend:
     - id: x_frontend
       event: feature.topics.broadcasts.event_t
-      actions: [ feature.pages.p.actions.notify.steps.notifying ]
+      action: feature.pages.p.actions.notify.steps.notifying
       table: audit_frontend_log
 limits:
   - { id: x_global, kind: global, count: 100, window_seconds: 60, protocols: [ 'cap.protocols.http.x.paths.admin.v1.x/{id}.post', cap.protocols.http.x.paths.admin.v1.x.get, cap.protocols.http.x.paths.admin.v1.audit/report.post ] }
@@ -330,21 +330,27 @@ func TestAccessRemovedAuditFields(t *testing.T) {
 		},
 		{
 			name: "frontend protocol is gone",
-			old:  "      actions: [ feature.pages.p.actions.notify.steps.notifying ]",
-			new:  "      protocol: cap.protocols.http.audit.paths.admin.v1.audit/report.post\n      actions: [ feature.pages.p.actions.notify.steps.notifying ]",
+			old:  "      action: feature.pages.p.actions.notify.steps.notifying",
+			new:  "      protocol: cap.protocols.http.audit.paths.admin.v1.audit/report.post\n      action: feature.pages.p.actions.notify.steps.notifying",
 			want: "audits.frontend[0] has unknown field protocol",
 		},
 		{
 			name: "frontend interval_seconds is gone",
-			old:  "      actions: [ feature.pages.p.actions.notify.steps.notifying ]",
-			new:  "      interval_seconds: 60\n      actions: [ feature.pages.p.actions.notify.steps.notifying ]",
+			old:  "      action: feature.pages.p.actions.notify.steps.notifying",
+			new:  "      interval_seconds: 60\n      action: feature.pages.p.actions.notify.steps.notifying",
 			want: "audits.frontend[0] has unknown field interval_seconds",
 		},
 		{
 			name: "frontend batch_size is gone",
-			old:  "      actions: [ feature.pages.p.actions.notify.steps.notifying ]",
-			new:  "      batch_size: 100\n      actions: [ feature.pages.p.actions.notify.steps.notifying ]",
+			old:  "      action: feature.pages.p.actions.notify.steps.notifying",
+			new:  "      batch_size: 100\n      action: feature.pages.p.actions.notify.steps.notifying",
 			want: "audits.frontend[0] has unknown field batch_size",
+		},
+		{
+			name: "frontend actions list field is gone",
+			old:  "      action: feature.pages.p.actions.notify.steps.notifying\n      table: audit_frontend_log",
+			new:  "      actions: [ feature.pages.p.actions.notify.steps.notifying ]\n      action: feature.pages.p.actions.notify.steps.notifying\n      table: audit_frontend_log",
+			want: "audits.frontend[0] has unknown field actions",
 		},
 	}
 	for _, tc := range cases {
@@ -370,33 +376,39 @@ func TestAccessFrontendActions(t *testing.T) {
 	}{
 		{
 			name: "action step must be specific to step",
-			old:  "actions: [ feature.pages.p.actions.notify.steps.notifying ]",
-			new:  "actions: [ feature.pages.p.actions.notify ]",
+			old:  "action: feature.pages.p.actions.notify.steps.notifying",
+			new:  "action: feature.pages.p.actions.notify",
 			want: "must be a page action step ID",
 		},
 		{
 			name: "unknown page",
-			old:  "actions: [ feature.pages.p.actions.notify.steps.notifying ]",
-			new:  "actions: [ feature.pages.ghost.actions.notify.steps.notifying ]",
+			old:  "action: feature.pages.p.actions.notify.steps.notifying",
+			new:  "action: feature.pages.ghost.actions.notify.steps.notifying",
 			want: "references unknown page",
 		},
 		{
 			name: "unknown action",
-			old:  "actions: [ feature.pages.p.actions.notify.steps.notifying ]",
-			new:  "actions: [ feature.pages.p.actions.ghost.steps.notifying ]",
+			old:  "action: feature.pages.p.actions.notify.steps.notifying",
+			new:  "action: feature.pages.p.actions.ghost.steps.notifying",
 			want: "references unknown action",
 		},
 		{
 			name: "unknown step",
-			old:  "actions: [ feature.pages.p.actions.notify.steps.notifying ]",
-			new:  "actions: [ feature.pages.p.actions.notify.steps.ghost ]",
+			old:  "action: feature.pages.p.actions.notify.steps.notifying",
+			new:  "action: feature.pages.p.actions.notify.steps.ghost",
 			want: "references unknown step",
 		},
 		{
-			name: "actions must not be empty",
-			old:  "actions: [ feature.pages.p.actions.notify.steps.notifying ]",
-			new:  "actions: [ ]",
-			want: "frontend actions must be a non-empty array of page action step IDs",
+			name: "action must not be empty",
+			old:  "action: feature.pages.p.actions.notify.steps.notifying",
+			new:  `action: ""`,
+			want: "frontend action must be a page action step ID",
+		},
+		{
+			name: "action must be a string, not a list",
+			old:  "action: feature.pages.p.actions.notify.steps.notifying",
+			new:  "action: [ feature.pages.p.actions.notify.steps.notifying ]",
+			want: "audits.frontend[0].action must be a string",
 		},
 	}
 	for _, tc := range cases {
@@ -433,6 +445,26 @@ actions:
 	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/features/pages/p.yaml", wrongTopic)
 	if !strings.Contains(strings.Join(errs, "\n"), "must be a broadcasts step for feature.topics.broadcasts.event_t") {
 		t.Fatalf("wrong-topic action not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "access-audit")
+}
+
+func TestAccessFrontendActionUnique(t *testing.T) {
+	frontendBlock := `  frontend:
+    - id: x_frontend
+      event: feature.topics.broadcasts.event_t
+      action: feature.pages.p.actions.notify.steps.notifying
+      table: audit_frontend_log
+`
+	doc := strings.Replace(validAccessDoc, frontendBlock, frontendBlock+`    - id: x_frontend_dup
+      event: feature.topics.broadcasts.event_t
+      action: feature.pages.p.actions.notify.steps.notifying
+      table: audit_frontend_log
+`, 1)
+	doc = strings.Replace(doc, "      used_by: [ x_frontend ]", "      used_by: [ x_frontend, x_frontend_dup ]", 1)
+	errs := accessErrors(t, doc)
+	if !strings.Contains(strings.Join(errs, "\n"), "is already used by audits.frontend[0]") {
+		t.Fatalf("duplicate frontend action not reported: %v", errs)
 	}
 	mustContainRule(t, errs, "access-audit")
 }
@@ -484,6 +516,13 @@ paths:
 	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/protocols/http/x.yaml", notReport)
 	if !strings.Contains(strings.Join(errs, "\n"), "HTTP operation cap.protocols.http.x.paths.admin.v1.audit/report.post service cap.services.x.services.get has no audits.backend coverage") {
 		t.Fatalf("audit report service exemption must be service-bound: %v", errs)
+	}
+	mustContainRule(t, errs, "access-coverage")
+
+	reportPatch := strings.Replace(protocol, "      audit/report:\n        post:\n", "      audit/report:\n        patch:\n", 1)
+	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/protocols/http/x.yaml", reportPatch)
+	if !strings.Contains(strings.Join(errs, "\n"), "HTTP operation cap.protocols.http.x.paths.admin.v1.audit/report.patch service cap.services.audit.services.report has no audits.backend coverage") {
+		t.Fatalf("audit report service exemption must be POST-only: %v", errs)
 	}
 	mustContainRule(t, errs, "access-coverage")
 }

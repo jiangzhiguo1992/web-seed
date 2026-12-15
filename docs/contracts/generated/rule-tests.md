@@ -262,8 +262,8 @@
 | feature.routes | route-redirect | route-redirect | 1 | 0 | 0 |
 | feature.topics | topic-structure | topic-structure, schema.range, schema.pattern | 2 | 0 | 0 |
 | feature.widgets | widget-usage-coverage | widget-usage-coverage | 4 | 0 | 0 |
-| platform.access | access-audit | access-audit | 4 | 2 | 0 |
-| platform.access | access-coverage | access-coverage | 2 | 1 | 0 |
+| platform.access | access-audit | access-audit | 5 | 2 | 0 |
+| platform.access | access-coverage | access-coverage | 3 | 1 | 0 |
 | platform.access | access-audit-policy | access-audit-policy | 6 | 1 | 0 |
 | platform.access | access-audit-storage | access-audit-storage | 2 | 2 | 0 |
 | platform.access | audit-policy | audit-policy | 1 | 2 | 0 |
