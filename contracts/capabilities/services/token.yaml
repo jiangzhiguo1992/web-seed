@@ -180,7 +180,8 @@ services:
           - { id: refresh_token_hash, value: cap.services.token.services.refresh.steps.hash_old.output.refresh_token_hash, description: "待换新的刷新令牌哈希" }
         output:
           - { id: row, type: data.entities.token }
-        errors: [ ]
+        errors:
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.get_token_by_refresh ] }
         query: data.queries.token.queries.get_token_by_refresh
         rules: [ ]
         goto: check_reuse
@@ -411,7 +412,8 @@ services:
           - { id: refresh_token_hash, value: cap.services.token.services.logout.steps.hash.output.refresh_token_hash, description: "待吊销的刷新令牌哈希" }
         output:
           - { id: row, type: data.entities.token }
-        errors: [ ]
+        errors:
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.get_token_by_refresh ] }
         query: data.queries.token.queries.get_token_by_refresh
         rules: [ ]
         goto: validate
@@ -593,7 +595,8 @@ services:
           - { id: access_token_hash, value: cap.services.token.services.verify.steps.hash.output.access_token_hash, description: "待校验的访问令牌哈希" }
         output:
           - { id: row, type: data.entities.token }
-        errors: [ ]
+        errors:
+          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.get_token_by_access ] }
         query: data.queries.token.queries.get_token_by_access
         rules: [ ]
         goto: get_account

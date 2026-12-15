@@ -374,7 +374,11 @@ func Compute(root string) (*Snapshot, error) {
 				case "delete":
 					entry.References = check.QueryTableDeleteReferences(tableDocs, storageRefByTable, resolved)
 				case "update":
-					entry.Redundancy = check.QueryTableUpdateRedundancy(tableDocs, storageRefByTable, resolved)
+					redundancy, touched := check.QueryTableUpdateRedundancy(tableDocs, storageRefByTable, resolved, stringList(tm["columns"]))
+					if touched {
+						entry.Redundancy = redundancy
+						entry.EmitRedundancy = true
+					}
 				}
 				tableFields.Tables = append(tableFields.Tables, entry)
 			}

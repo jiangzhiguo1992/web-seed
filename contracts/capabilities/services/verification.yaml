@@ -96,6 +96,8 @@ services:
           - { error: platform.errors.account.AUTH_EMAIL_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
           - { error: platform.errors.account.AUTH_PHONE_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
+          - { error: platform.errors.account.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.resolve_verification_target ] }
+          - { error: platform.errors.account.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.resolve_verification_target ] }
         query: data.queries.auth.queries.resolve_verification_target
         rules: [ ]
         goto: resolve_auth_id
@@ -414,6 +416,8 @@ services:
           - { error: platform.errors.account.AUTH_EMAIL_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
           - { error: platform.errors.account.AUTH_PHONE_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
           - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
+          - { error: platform.errors.account.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.resolve_verification_target ] }
+          - { error: platform.errors.account.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.resolve_verification_target ] }
         query: data.queries.auth.queries.resolve_verification_target
         rules: [ ]
         goto: resolve_auth_id

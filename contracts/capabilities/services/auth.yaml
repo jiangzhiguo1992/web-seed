@@ -130,7 +130,8 @@ services:
           - { id: username, value: params.input.identifier, description: "用户名" }
         output:
           - { id: row, type: data.entities.auth_pwd }
-        errors: [ ]
+        errors:
+          - { error: platform.errors.account.AUTH_USERNAME_TAKEN, sources: [ data.queries.auth.queries.get_auth_pwd_by_username ] }
         query: data.queries.auth.queries.get_auth_pwd_by_username
         rules: [ ]
         goto: load
@@ -142,7 +143,8 @@ services:
           - { id: number, value: params.input.identifier, description: "手机号" }
         output:
           - { id: row, type: data.entities.auth_phone }
-        errors: [ ]
+        errors:
+          - { error: platform.errors.account.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.get_auth_phone_by_number ] }
         query: data.queries.auth.queries.get_auth_phone_by_number
         rules: [ ]
         goto: load
@@ -154,7 +156,8 @@ services:
           - { id: domain, value: cap.services.auth.services.login.steps.split_identifier.output.domain, description: "邮箱域名" }
         output:
           - { id: row, type: data.entities.auth_email }
-        errors: [ ]
+        errors:
+          - { error: platform.errors.account.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.get_auth_email_by_username_domain ] }
         query: data.queries.auth.queries.get_auth_email_by_username_domain
         rules: [ ]
         goto: load
@@ -728,6 +731,7 @@ services:
         errors:
           - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
+          - { error: platform.errors.account.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
         lifecycles:
           - cap.lifecycles.auth_contact.destroy
         query: data.queries.auth.queries.soft_delete_auth_phone_by_account
@@ -1089,6 +1093,7 @@ services:
         errors:
           - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
+          - { error: platform.errors.account.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
         lifecycles:
           - cap.lifecycles.auth_contact.destroy
         query: data.queries.auth.queries.soft_delete_auth_email_by_account
@@ -1456,6 +1461,7 @@ services:
         errors:
           - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
+          - { error: platform.errors.account.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
         lifecycles:
           - cap.lifecycles.auth_contact.destroy
         query: data.queries.auth.queries.soft_delete_auth_phone_by_account
@@ -1471,6 +1477,7 @@ services:
         errors:
           - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
           - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
+          - { error: platform.errors.account.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
         lifecycles:
           - cap.lifecycles.auth_contact.destroy
         query: data.queries.auth.queries.soft_delete_auth_email_by_account

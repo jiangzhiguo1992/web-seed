@@ -30,10 +30,12 @@ errors:
     used_by:
       - { id: cap.services.account, count: 1 }
       - { id: cap.services.auth, count: 27 }
-      - { id: cap.services.token, count: 7 }
+      - { id: cap.services.token, count: 10 }
+      - { id: cap.services.unit, count: 1 }
       - { id: cap.services.verification, count: 15 }
       - { id: data.queries.auth, count: 9 }
-      - { id: data.queries.token, count: 4 }
+      - { id: data.queries.token, count: 6 }
+      - { id: data.queries.unit, count: 1 }
       - { id: data.queries.verification, count: 10 }
       - { id: data.tables.auth_email, count: 3 }
       - { id: data.tables.auth_phone, count: 2 }

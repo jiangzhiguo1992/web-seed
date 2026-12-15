@@ -265,3 +265,23 @@ scenarios:
         changed: { }
         removed: { }
         unchanged: strict
+
+  - id: exists_account_number_account_number_taken
+    summary: "exists_account_number 反向 platform.errors.account.ACCOUNT_NUMBER_TAKEN（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.account.queries.exists_account_number
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.account:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+    input:
+      number: "A-001"
+    expect:
+      error: platform.errors.account.ACCOUNT_NUMBER_TAKEN
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict

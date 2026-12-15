@@ -218,7 +218,7 @@ type queryTableScaffold struct {
 	Columns []string
 }
 
-// MarshalYAML 以 flow mapping 输出单表：{ table, kind, columns, join }。
+// MarshalYAML 以 flow mapping 输出单表：{ table, kind, columns }；无连接时不写 join。
 func (r queryTableScaffold) MarshalYAML() (any, error) {
 	columns := &yaml.Node{Kind: yaml.SequenceNode, Style: yaml.FlowStyle}
 	for _, c := range r.Columns {
@@ -231,8 +231,6 @@ func (r queryTableScaffold) MarshalYAML() (any, error) {
 		{Kind: yaml.ScalarNode, Value: r.Kind},
 		{Kind: yaml.ScalarNode, Value: "columns"},
 		columns,
-		{Kind: yaml.ScalarNode, Value: "join"},
-		{Kind: yaml.ScalarNode, Value: "none"},
 	}}, nil
 }
 

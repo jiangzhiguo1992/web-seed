@@ -302,3 +302,43 @@ scenarios:
         changed: { }
         removed: { }
         unchanged: strict
+
+  - id: get_token_by_access_infra_db_constraint_violated
+    summary: "get_token_by_access 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.token.queries.get_token_by_access
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    input:
+      access_token_hash: "access-hash"
+    expect:
+      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - id: get_token_by_refresh_infra_db_constraint_violated
+    summary: "get_token_by_refresh 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.token.queries.get_token_by_refresh
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    input:
+      refresh_token_hash: "refresh-hash"
+    expect:
+      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict

@@ -23,8 +23,8 @@ errors:
     kind: wire
     i18n: platform.i18n.common.dictionary.code_taken
     used_by:
-      - { id: cap.services.dictionary, count: 3 }
-      - { id: data.queries.dictionary, count: 2 }
+      - { id: cap.services.dictionary, count: 5 }
+      - { id: data.queries.dictionary, count: 4 }
       - { id: data.tables.dictionary, count: 1 }
       - { id: feature.flows.dictionary, count: 2 }
       - { id: feature.pages.dictionary_create, count: 1 }

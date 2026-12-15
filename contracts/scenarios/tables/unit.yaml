@@ -77,3 +77,23 @@ scenarios:
         changed: { }
         removed: { }
         unchanged: strict
+
+  - id: get_unit_by_code_infra_db_constraint_violated
+    summary: "get_unit_by_code 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.unit.queries.get_unit_by_code
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.unit:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", dimension: "sample", rate: null, symbol: null, step: 0, sort: 0, remark: null }
+    input:
+      code: "sample_code"
+    expect:
+      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict

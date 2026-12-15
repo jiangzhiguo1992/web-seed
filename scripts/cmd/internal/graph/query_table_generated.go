@@ -15,9 +15,10 @@ type QueryTableFields struct {
 
 // QueryTableFieldsEntry 记录 kind=delete/update 时 gen-graph 写回的派生字段。
 type QueryTableFieldsEntry struct {
-	Kind       string
-	References []string
-	Redundancy []string
+	Kind           string
+	References     []string
+	Redundancy     []string
+	EmitRedundancy bool
 }
 
 var (
@@ -111,7 +112,9 @@ func rewriteQueryTableLine(line string, entry QueryTableFieldsEntry) (string, er
 	case "delete":
 		add = ", references: " + renderFlowValueList(entry.References)
 	case "update":
-		add = ", redundancy: " + renderFlowValueList(entry.Redundancy)
+		if entry.EmitRedundancy {
+			add = ", redundancy: " + renderFlowValueList(entry.Redundancy)
+		}
 	}
 	if add == "" && body == original {
 		return original, nil

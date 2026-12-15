@@ -350,23 +350,17 @@ func (c *Checker) checkQueryErrors(q *queryInfo) {
 			required[code] = cid
 		}
 	}
-	for _, ref := range q.TableRefs {
-		if ref.Kind != "create" && ref.Kind != "update" {
+	for _, iref := range q.IndexRef {
+		idxTable, idxName, ok := contractid.SplitTableIndex(iref.Index)
+		if !ok || idxName == "pk" {
 			continue
 		}
-		tableID := c.resolveTableID(ref.Table)
-		for _, iref := range q.IndexRef {
-			idxTable, idxName, ok := contractid.SplitTableIndex(iref.Index)
-			if !ok || idxTable != tableID || idxName == "pk" {
-				continue
-			}
-			idx := c.findTableIndex(idxTable, idxName)
-			if idx == nil {
-				continue
-			}
-			for _, code := range idx.errors {
-				required[code] = contractid.TableIndexID(idxTable, idxName)
-			}
+		idx := c.findTableIndex(idxTable, idxName)
+		if idx == nil {
+			continue
+		}
+		for _, code := range idx.errors {
+			required[code] = contractid.TableIndexID(idxTable, idxName)
 		}
 	}
 	for _, code := range sortedKeysOf(required) {
@@ -1074,11 +1068,15 @@ func (c *Checker) checkQueryTableGenerated(q *queryInfo) {
 			c.rulef("query-table-references", "%s: table %s references is only allowed on kind=delete", where, ref.Table)
 		}
 		if ref.Kind == "update" {
-			want := QueryTableUpdateRedundancy(c.tableDocs, storageRefByTable, tableID)
-			if !ref.HasRedundancy {
-				c.rulef("query-table-redundancy", "%s: table %s kind=update must declare redundancy", where, ref.Table)
-			} else if !sameStringSet(ref.Redundancy, want) {
-				c.rulef("query-table-redundancy", "%s: table %s redundancy must be %v, got %v", where, ref.Table, want, ref.Redundancy)
+			want, touched := QueryTableUpdateRedundancy(c.tableDocs, storageRefByTable, tableID, ref.Columns)
+			if touched {
+				if !ref.HasRedundancy {
+					c.rulef("query-table-redundancy", "%s: table %s kind=update touches redundancy columns and must declare redundancy", where, ref.Table)
+				} else if !sameStringSet(ref.Redundancy, want) {
+					c.rulef("query-table-redundancy", "%s: table %s redundancy must be %v, got %v", where, ref.Table, want, ref.Redundancy)
+				}
+			} else if ref.HasRedundancy {
+				c.rulef("query-table-redundancy", "%s: table %s kind=update does not touch redundancy columns and must not declare redundancy", where, ref.Table)
 			}
 		} else if ref.HasRedundancy {
 			c.rulef("query-table-redundancy", "%s: table %s redundancy is only allowed on kind=update", where, ref.Table)

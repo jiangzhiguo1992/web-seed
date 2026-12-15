@@ -170,7 +170,8 @@ services:
           - { id: code, value: params.code, description: "字典编码" }
         output:
           - { id: dictionary, type: data.entities.dictionary, description: "字典节点；不存在时为 null", nullable: true }
-        errors: [ ]
+        errors:
+          - { error: platform.errors.common.DICTIONARY_CODE_TAKEN, sources: [ data.queries.dictionary.queries.get_dictionary ] }
         query: data.queries.dictionary.queries.get_dictionary
         rules: [ ]
         goto: check
@@ -275,7 +276,8 @@ services:
           - { id: code, value: params.input.code, description: "待创建字典编码" }
         output:
           - { id: exists, type: _types.basics.boolean }
-        errors: [ ]
+        errors:
+          - { error: platform.errors.common.DICTIONARY_CODE_TAKEN, sources: [ data.queries.dictionary.queries.exists_dictionary_code ] }
         query: data.queries.dictionary.queries.exists_dictionary_code
         rules: [ ]
         goto: check_code

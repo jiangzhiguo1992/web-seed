@@ -53,7 +53,7 @@ queries:
   - id: get_account
     description: "按 ID 读取账号实体"
     tables:
-      - { table: data.storage.tables.postgres.account, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, number, nickname, user_id ], join: none }
+      - { table: data.storage.tables.postgres.account, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, number, nickname, user_id ] }
     caches:
       - data.storage.caches.redis.web-seed-account
     params:
@@ -85,14 +85,15 @@ queries:
   - id: exists_account_number
     description: "判断账号编号是否已被占用（含软删账号）"
     tables:
-      - { table: data.storage.tables.postgres.account, kind: read, columns: [ number ], join: none }
+      - { table: data.storage.tables.postgres.account, kind: read, columns: [ number ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: number, type: _types.basics.string, column: data.tables.account.columns.number }
     returns:
       - { id: exists, kind: scalar, type: _types.basics.boolean }
       - { id: err, kind: error }
-    errors: [ ]
+    errors:
+      - platform.errors.account.ACCOUNT_NUMBER_TAKEN
     order_by: [ ]
     index_ref:
       - { index: data.tables.account.indexes.uq_account_number, columns: [ number ] }
@@ -102,7 +103,7 @@ queries:
   - id: list_accounts
     description: "按状态与归属筛选账号列表"
     tables:
-      - { table: data.storage.tables.postgres.account, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, number, nickname, user_id ], join: none }
+      - { table: data.storage.tables.postgres.account, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, number, nickname, user_id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: status, type: _types.basics.integer.32, column: data.tables.account.columns.status, nullable: true }
@@ -121,8 +122,8 @@ queries:
   - id: create_account
     description: "创建账号并返回实体"
     tables:
-      - { table: data.storage.tables.postgres.account, kind: create, columns: [ id, status, created_at, updated_at, number, nickname, user_id ], join: none }
-      - { table: data.storage.tables.postgres.account, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, number, nickname, user_id ], join: none }
+      - { table: data.storage.tables.postgres.account, kind: create, columns: [ id, status, created_at, updated_at, number, nickname, user_id ] }
+      - { table: data.storage.tables.postgres.account, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, number, nickname, user_id ] }
     caches:
       - data.storage.caches.redis.web-seed-account
     params:
@@ -149,8 +150,8 @@ queries:
   - id: update_account
     description: "更新账号昵称并返回更新后的实体"
     tables:
-      - { table: data.storage.tables.postgres.account, kind: update, columns: [ updated_at, nickname ], join: none, redundancy: [ data.storage.tables.postgres.token ] }
-      - { table: data.storage.tables.postgres.account, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, number, nickname, user_id ], join: none }
+      - { table: data.storage.tables.postgres.account, kind: update, columns: [ updated_at, nickname ] }
+      - { table: data.storage.tables.postgres.account, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, number, nickname, user_id ] }
     caches:
       - data.storage.caches.redis.web-seed-account
     params:
@@ -170,8 +171,8 @@ queries:
   - id: set_account_status
     description: "设置账号状态并返回更新后的实体；用于激活与封禁"
     tables:
-      - { table: data.storage.tables.postgres.account, kind: update, columns: [ status, updated_at ], join: none, redundancy: [ data.storage.tables.postgres.token ] }
-      - { table: data.storage.tables.postgres.account, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, number, nickname, user_id ], join: none }
+      - { table: data.storage.tables.postgres.account, kind: update, columns: [ status, updated_at ] }
+      - { table: data.storage.tables.postgres.account, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, number, nickname, user_id ] }
     caches:
       - data.storage.caches.redis.web-seed-account
     params:
@@ -195,8 +196,8 @@ queries:
   - id: soft_delete_account
     description: "软删账号并同步 status 与 deleted_at"
     tables:
-      - { table: data.storage.tables.postgres.account, kind: delete, columns: [ id, status, updated_at, deleted_at ], join: none, references: [ data.storage.tables.postgres.auth_email, data.storage.tables.postgres.auth_phone, data.storage.tables.postgres.auth_pwd, data.storage.tables.postgres.token, data.storage.tables.postgres.verification_action, data.storage.tables.postgres.verification_body ] }
-      - { table: data.storage.tables.postgres.account, kind: read, columns: [ id ], join: none }
+      - { table: data.storage.tables.postgres.account, kind: delete, columns: [ id, status, updated_at, deleted_at ], references: [ data.storage.tables.postgres.auth_email, data.storage.tables.postgres.auth_phone, data.storage.tables.postgres.auth_pwd, data.storage.tables.postgres.token, data.storage.tables.postgres.verification_action, data.storage.tables.postgres.verification_body ] }
+      - { table: data.storage.tables.postgres.account, kind: read, columns: [ id ] }
     caches:
       - data.storage.caches.redis.web-seed-account
     params:

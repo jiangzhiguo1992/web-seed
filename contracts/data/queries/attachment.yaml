@@ -87,7 +87,7 @@ queries:
   - id: list_attachments
     description: "按所有者、用途列出附件并保持顺序"
     tables:
-      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ], join: none }
+      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: owner_table_name, type: _types.basics.string, column: data.tables.attachment.columns.owner_table_name }
@@ -108,7 +108,7 @@ queries:
   - id: get_attachment
     description: "按 ID 读取附件"
     tables:
-      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ], join: none }
+      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.attachment.columns.id }
@@ -129,8 +129,8 @@ queries:
   - id: create_attachment
     description: "创建附件元数据并返回实体；对象字节由客户端直传对象存储"
     tables:
-      - { table: data.storage.tables.postgres.attachment, kind: create, columns: [ id, status, created_at, updated_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ], join: none }
-      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ], join: none }
+      - { table: data.storage.tables.postgres.attachment, kind: create, columns: [ id, status, created_at, updated_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
+      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.attachment.columns.id }
@@ -162,8 +162,8 @@ queries:
   - id: set_attachment_status
     description: "设置附件状态并返回实体"
     tables:
-      - { table: data.storage.tables.postgres.attachment, kind: update, columns: [ status, updated_at ], join: none, redundancy: [ ] }
-      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ], join: none }
+      - { table: data.storage.tables.postgres.attachment, kind: update, columns: [ status, updated_at ] }
+      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.attachment.columns.id }
@@ -183,8 +183,8 @@ queries:
   - id: soft_delete_attachment
     description: "软删附件并同步 status 与 deleted_at；id 为 null 时视为无替换目标"
     tables:
-      - { table: data.storage.tables.postgres.attachment, kind: delete, columns: [ id, status, updated_at, deleted_at ], join: none, references: [ data.storage.tables.postgres.attachment ] }
-      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ id ], join: none }
+      - { table: data.storage.tables.postgres.attachment, kind: delete, columns: [ id, status, updated_at, deleted_at ], references: [ data.storage.tables.postgres.attachment ] }
+      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.attachment.columns.id, nullable: true }
@@ -204,8 +204,8 @@ queries:
   - id: soft_delete_stale_uploads
     description: "软删超过 cutoff 仍停留在 uploading 的附件"
     tables:
-      - { table: data.storage.tables.postgres.attachment, kind: delete, columns: [ status, created_at, updated_at, deleted_at ], join: none, references: [ data.storage.tables.postgres.attachment ] }
-      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ status, created_at ], join: none }
+      - { table: data.storage.tables.postgres.attachment, kind: delete, columns: [ status, created_at, updated_at, deleted_at ], references: [ data.storage.tables.postgres.attachment ] }
+      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ status, created_at ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: cutoff, type: _types.basics.timestamp.long }
@@ -223,8 +223,8 @@ queries:
   - id: soft_delete_stale_failed_uploads
     description: "软删超过 cutoff 仍停留在 failure 的附件"
     tables:
-      - { table: data.storage.tables.postgres.attachment, kind: delete, columns: [ status, created_at, updated_at, deleted_at ], join: none, references: [ data.storage.tables.postgres.attachment ] }
-      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ status, created_at ], join: none }
+      - { table: data.storage.tables.postgres.attachment, kind: delete, columns: [ status, created_at, updated_at, deleted_at ], references: [ data.storage.tables.postgres.attachment ] }
+      - { table: data.storage.tables.postgres.attachment, kind: read, columns: [ status, created_at ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: cutoff, type: _types.basics.timestamp.long }

@@ -109,9 +109,9 @@ fields:
           - { name: table, type: _types.basics.string, required: true, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "表 ID" }
           - { name: kind, type: _types.basics.string, required: true, enum: [ create, delete, update, read ], description: "操作类型；同一 (table, kind) 只能出现一次" }
           - { name: columns, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "该操作涉及的列名；必须与 crud 中该查询的逐列归属完全一致" }
-          - { name: join, type: _types.basics.string, required: false, default: none, enum: [ inner, left, right, full, cross, self, none ], description: "表连接方式；省略等价 none" }
+          - { name: join, type: _types.basics.string, required: false, enum: [ inner, left, right, full, cross, self ], description: "表连接方式；不连接时省略该字段" }
           - { name: references, type: _types.structures.list<_types.basics.string>, required: false, unique: true, generated: true, write: forbidden, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "仅 kind=delete 出现；由 gen-graph 写入引用本表的逻辑外键表集合" }
-          - { name: redundancy, type: _types.structures.list<_types.basics.string>, required: false, unique: true, generated: true, write: forbidden, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "仅 kind=update 出现；由 gen-graph 写入与本表同冗余组的其他表集合" }
+          - { name: redundancy, type: _types.structures.list<_types.basics.string>, required: false, unique: true, generated: true, write: forbidden, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "仅 kind=update 且 columns 触及冗余组时出现；由 gen-graph 写入与本表同冗余组的其他表集合" }
       - name: archive
         type: _types.structures.list<_types.structures.object>
         required: false
@@ -191,11 +191,11 @@ rules:
   - { id: query-return-columns, text: "kind=columns 的 columns（data.tables.<t>.columns.<c>）必须是查询表上的列", implemented_by: [ query-return-columns ] }
   - { id: query-sensitive-columns, text: "sensitivity: secret 的列/字段不得被跨模块查询返回或绑定为参数；kind=columns 的 secret 只有同模块可显式列出；entity 默认投影由生成器排除 secret，computed secret 跨模块一律拒绝", implemented_by: [ query-sensitive-columns ] }
   - { id: query-errors, text: "errors 每项必须是存在的 platform.errors.*；[] 表示无错误", implemented_by: [ query-errors ] }
-  - { id: query-error-sources, text: "每个 query 的 errors 必须包含其 constraints[] 的 on_violation，以及 create/update 写表所引用 index_ref 索引的 indexes[].errors；允许额外领域错误", implemented_by: [ query-error-sources ] }
+  - { id: query-error-sources, text: "每个 query 的 errors 必须包含其 constraints[] 的 on_violation，以及 index_ref 所引用索引的 indexes[].errors；允许额外领域错误", implemented_by: [ query-error-sources ] }
   - { id: query-error-owner, text: "queries[].errors 的每项错误必须属于本查询文件 owner_module，或 _base（platform.errors.base）与 system", implemented_by: [ query-error-owner ] }
   - { id: query-order-by, text: "order_by 每项必须是查询 tables[].columns 中存在的列名且不得重复；非空时必须严格等于某条 index_ref 的 columns 尾部连续子序列（顺序一致），且不得与 params[].column 绑定的 where 过滤列冲突（where 列优先）", implemented_by: [ query-order-by ] }
   - { id: query-table-references, text: "tables[].references 只在 kind=delete 出现且必须存在（无则 []）；由 gen-graph 从 columns[].references 反向写回引用本表的物理表集合；其他 kind 禁止出现", implemented_by: [ query-table-references ] }
-  - { id: query-table-redundancy, text: "tables[].redundancy 只在 kind=update 出现且必须存在（无则 []）；由 gen-graph 从 columns[].redundancy 组反向写回与本表同冗余组的其他物理表集合；其他 kind 禁止出现", implemented_by: [ query-table-redundancy ] }
+  - { id: query-table-redundancy, text: "tables[].redundancy 只在 kind=update 且 columns 触及冗余组时出现，必须等于由 gen-graph 从 columns[].redundancy 组反向写回的与本表同冗余组的其他物理表集合；其他 kind 或 columns 未触及冗余组时禁止出现", implemented_by: [ query-table-redundancy ] }
   - { id: query-index-ref, text: "index_ref 每项必须指向查询表的 PK 或 indexes[].id；columns 非空、去重且必须等于该索引列的最左前缀（顺序一致，PK 列为 id）；显式索引的 used_by 必须包含该查询（由 gen-graph 写入）", implemented_by: [ query-index-ref ] }
   - { id: query-index-used-by, text: "index.used_by 的每个查询必须在 index_ref 中引用该索引", implemented_by: [ query-index-used-by ] }
   - { id: query-cache-ref, text: "query.caches 每项必须是 storage.caches 已登记的逻辑缓存（data.storage.caches.<engine>.<key>），且 cache_of 在 query.tables 中", implemented_by: [ query-cache-ref ] }

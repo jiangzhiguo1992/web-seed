@@ -79,14 +79,15 @@ queries:
   - id: get_unit_by_code
     description: "按编码读取单个计量单位"
     tables:
-      - { table: data.storage.tables.postgres.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ], join: none }
+      - { table: data.storage.tables.postgres.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: code, type: _types.basics.string, column: data.tables.unit.columns.code }
     returns:
       - { id: unit, kind: entity, type: data.entities.unit, nullable: true }
       - { id: err, kind: error }
-    errors: [ ]
+    errors:
+      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     index_ref:
       - { index: data.tables.unit.indexes.uq_unit_code, columns: [ code ] }
@@ -96,7 +97,7 @@ queries:
   - id: list_units
     description: "按量纲分页列出计量单位"
     tables:
-      - { table: data.storage.tables.postgres.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ], join: none }
+      - { table: data.storage.tables.postgres.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: dimension, type: _types.basics.string, column: data.tables.unit.columns.dimension, nullable: true }
@@ -115,7 +116,7 @@ queries:
   - id: list_unit_children
     description: "按父单位列出直接子单位"
     tables:
-      - { table: data.storage.tables.postgres.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ], join: none }
+      - { table: data.storage.tables.postgres.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: parent_id, type: _types.customs.id, column: data.tables.unit.columns.parent_id }

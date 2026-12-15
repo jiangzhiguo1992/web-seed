@@ -873,3 +873,159 @@ scenarios:
         changed: { }
         removed: { }
         unchanged: strict
+
+  - id: get_auth_email_by_username_domain_auth_email_taken
+    summary: "get_auth_email_by_username_domain 反向 platform.errors.account.AUTH_EMAIL_TAKEN（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.queries.get_auth_email_by_username_domain
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+    input:
+      username: "alice"
+      domain: "example.com"
+    expect:
+      error: platform.errors.account.AUTH_EMAIL_TAKEN
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - id: get_auth_phone_by_number_auth_phone_taken
+    summary: "get_auth_phone_by_number 反向 platform.errors.account.AUTH_PHONE_TAKEN（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.queries.get_auth_phone_by_number
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+    input:
+      code: "+86"
+      number: "13900139000"
+    expect:
+      error: platform.errors.account.AUTH_PHONE_TAKEN
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - id: get_auth_pwd_by_username_auth_username_taken
+    summary: "get_auth_pwd_by_username 反向 platform.errors.account.AUTH_USERNAME_TAKEN（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.queries.get_auth_pwd_by_username
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+    input:
+      username: "alice"
+    expect:
+      error: platform.errors.account.AUTH_USERNAME_TAKEN
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - id: resolve_verification_target_auth_email_taken
+    summary: "resolve_verification_target 反向 platform.errors.account.AUTH_EMAIL_TAKEN（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.queries.resolve_verification_target
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.storage.tables.postgres.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+    input:
+      auth_type: 0
+      account_id: 1001
+      code: "+86"
+      number: "13900139000"
+      username: "alice"
+      domain: "example.com"
+    expect:
+      error: platform.errors.account.AUTH_EMAIL_TAKEN
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - id: resolve_verification_target_auth_phone_taken
+    summary: "resolve_verification_target 反向 platform.errors.account.AUTH_PHONE_TAKEN（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.queries.resolve_verification_target
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.storage.tables.postgres.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+    input:
+      auth_type: 0
+      account_id: 1001
+      code: "+86"
+      number: "13900139000"
+      username: "alice"
+      domain: "example.com"
+    expect:
+      error: platform.errors.account.AUTH_PHONE_TAKEN
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - id: soft_delete_auth_email_by_account_auth_email_taken
+    summary: "soft_delete_auth_email_by_account 反向 platform.errors.account.AUTH_EMAIL_TAKEN（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.queries.soft_delete_auth_email_by_account
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+    input:
+      account_id: 1001
+    expect:
+      error: platform.errors.account.AUTH_EMAIL_TAKEN
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - id: soft_delete_auth_phone_by_account_auth_phone_taken
+    summary: "soft_delete_auth_phone_by_account 反向 platform.errors.account.AUTH_PHONE_TAKEN（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.queries.soft_delete_auth_phone_by_account
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+    input:
+      account_id: 1001
+    expect:
+      error: platform.errors.account.AUTH_PHONE_TAKEN
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict

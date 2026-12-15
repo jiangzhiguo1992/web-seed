@@ -25,8 +25,8 @@ errors:
     kind: wire
     i18n: platform.i18n.account.number_taken
     used_by:
-      - { id: cap.services.account, count: 2 }
-      - { id: data.queries.account, count: 1 }
+      - { id: cap.services.account, count: 3 }
+      - { id: data.queries.account, count: 2 }
       - { id: data.tables.account, count: 1 }
       - { id: feature.flows.account, count: 2 }
       - { id: feature.pages.account_create, count: 1 }
@@ -131,8 +131,8 @@ errors:
     kind: wire
     i18n: platform.i18n.account.auth.username_taken
     used_by:
-      - { id: cap.services.auth, count: 1 }
-      - { id: data.queries.auth, count: 1 }
+      - { id: cap.services.auth, count: 2 }
+      - { id: data.queries.auth, count: 2 }
       - { id: data.tables.auth_pwd, count: 1 }
       - { id: feature.flows.auth, count: 1 }
       - { id: feature.pages.account_security, count: 1 }
@@ -142,8 +142,10 @@ errors:
     kind: wire
     i18n: platform.i18n.account.auth.phone_taken
     used_by:
-      - { id: cap.services.auth, count: 2 }
-      - { id: data.queries.auth, count: 1 }
+      - { id: cap.services.account, count: 1 }
+      - { id: cap.services.auth, count: 5 }
+      - { id: cap.services.verification, count: 2 }
+      - { id: data.queries.auth, count: 4 }
       - { id: data.tables.auth_phone, count: 2 }
       - { id: feature.flows.auth, count: 1 }
       - { id: feature.pages.account_security, count: 1 }
@@ -153,8 +155,10 @@ errors:
     kind: wire
     i18n: platform.i18n.account.auth.email_taken
     used_by:
-      - { id: cap.services.auth, count: 2 }
-      - { id: data.queries.auth, count: 1 }
+      - { id: cap.services.account, count: 1 }
+      - { id: cap.services.auth, count: 5 }
+      - { id: cap.services.verification, count: 2 }
+      - { id: data.queries.auth, count: 4 }
       - { id: data.tables.auth_email, count: 2 }
       - { id: feature.flows.auth, count: 1 }
       - { id: feature.pages.account_security, count: 1 }

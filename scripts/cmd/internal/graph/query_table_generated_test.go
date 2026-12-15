@@ -42,6 +42,12 @@ func TestQueryTableGeneratedFieldsSyncAndCheck(t *testing.T) {
     returns:
       - { id: err, kind: error }
     used_by: []
+  - id: update_a_id
+    tables:
+      - { table: data.tables.a, kind: update, columns: [ id ], redundancy: [ data.tables.b ] }
+    returns:
+      - { id: err, kind: error }
+    used_by: []
   - id: delete_a
     tables:
       - { table: data.tables.a, kind: delete, columns: [ code ] }
@@ -58,13 +64,18 @@ func TestQueryTableGeneratedFieldsSyncAndCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var sawUpdate, sawDelete bool
+	var sawUpdate, sawDelete, sawNoTouch bool
 	for _, q := range snap.QueryTableFields["contracts/data/queries/q.yaml"] {
 		switch q.ID {
 		case "update_a":
 			sawUpdate = true
-			if len(q.Tables) != 1 || len(q.Tables[0].Redundancy) != 1 || q.Tables[0].Redundancy[0] != "data.tables.b" {
+			if len(q.Tables) != 1 || !q.Tables[0].EmitRedundancy || len(q.Tables[0].Redundancy) != 1 || q.Tables[0].Redundancy[0] != "data.tables.b" {
 				t.Fatalf("update_a generated fields = %#v", q.Tables)
+			}
+		case "update_a_id":
+			sawNoTouch = true
+			if len(q.Tables) != 1 || q.Tables[0].EmitRedundancy || len(q.Tables[0].Redundancy) != 0 {
+				t.Fatalf("update_a_id generated fields = %#v", q.Tables)
 			}
 		case "delete_a":
 			sawDelete = true
@@ -73,7 +84,7 @@ func TestQueryTableGeneratedFieldsSyncAndCheck(t *testing.T) {
 			}
 		}
 	}
-	if !sawUpdate || !sawDelete {
+	if !sawUpdate || !sawDelete || !sawNoTouch {
 		t.Fatalf("missing generated query entries: %#v", snap.QueryTableFields)
 	}
 	drift, err := snap.Check(root)
@@ -97,6 +108,14 @@ func TestQueryTableGeneratedFieldsSyncAndCheck(t *testing.T) {
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("generated field %q not written:\n%s", want, text)
+		}
+	}
+	for _, forbidden := range []string{
+		"columns: [ id ], redundancy",
+		"columns: [ id ], join",
+	} {
+		if strings.Contains(text, forbidden) {
+			t.Fatalf("unexpected field %q remained:\n%s", forbidden, text)
 		}
 	}
 	drift, err = snap.Check(root)

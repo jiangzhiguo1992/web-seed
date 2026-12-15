@@ -64,9 +64,15 @@ func QueryTableDeleteReferences(tableDocs map[string]map[string]any, storageRefB
 	return sortedKeys(set)
 }
 
-// QueryTableUpdateRedundancy 返回与 targetTable 同处任一冗余组的其他物理表（去重排序）。
-func QueryTableUpdateRedundancy(tableDocs map[string]map[string]any, storageRefByTable map[string]string, targetTable string) []string {
+// QueryTableUpdateRedundancy 返回与 targetTable 同处任一冗余组的其他物理表（去重排序），
+// 以及本次 update 的 updatedColumns 是否触及任一冗余组。
+func QueryTableUpdateRedundancy(tableDocs map[string]map[string]any, storageRefByTable map[string]string, targetTable string, updatedColumns []string) ([]string, bool) {
+	updated := map[string]bool{}
+	for _, col := range updatedColumns {
+		updated[col] = true
+	}
 	set := map[string]bool{}
+	touched := false
 	for _, tableID := range sortedTableDocKeys(tableDocs) {
 		if tableID == baseContractID {
 			continue
@@ -81,25 +87,26 @@ func QueryTableUpdateRedundancy(tableDocs map[string]map[string]any, storageRefB
 				continue
 			}
 			memberTables := map[string]bool{}
-			hasTarget := false
+			groupTouches := false
 			for _, item := range list {
 				entry, ok := asMap(item)
 				if !ok {
 					continue
 				}
 				column, _ := entry["column"].(string)
-				memberTable, _, ok := contractid.SplitTableColumn(column)
+				memberTable, memberCol, ok := contractid.SplitTableColumn(column)
 				if !ok {
 					continue
 				}
 				memberTables[memberTable] = true
-				if memberTable == targetTable {
-					hasTarget = true
+				if memberTable == targetTable && updated[memberCol] {
+					groupTouches = true
 				}
 			}
-			if !hasTarget {
+			if !groupTouches {
 				continue
 			}
+			touched = true
 			for member := range memberTables {
 				if member == targetTable {
 					continue
@@ -108,7 +115,7 @@ func QueryTableUpdateRedundancy(tableDocs map[string]map[string]any, storageRefB
 			}
 		}
 	}
-	return sortedKeys(set)
+	return sortedKeys(set), touched
 }
 
 func sortedTableDocKeys(m map[string]map[string]any) []string {

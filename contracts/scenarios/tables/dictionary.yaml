@@ -534,3 +534,43 @@ scenarios:
         changed: { }
         removed: { }
         unchanged: strict
+
+  - id: exists_dictionary_code_dictionary_code_taken
+    summary: "exists_dictionary_code 反向 platform.errors.common.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.dictionary.queries.exists_dictionary_code
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      code: "sample_code"
+    expect:
+      error: platform.errors.common.DICTIONARY_CODE_TAKEN
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - id: get_dictionary_dictionary_code_taken
+    summary: "get_dictionary 反向 platform.errors.common.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.dictionary.queries.get_dictionary
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.storage.tables.postgres.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      code: "sample_code"
+    expect:
+      error: platform.errors.common.DICTIONARY_CODE_TAKEN
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict

@@ -150,7 +150,7 @@
 | data.queries | query-return-columns | query-return-columns | 1 | 1 | 0 |
 | data.queries | query-sensitive-columns | query-sensitive-columns | 5 | 0 | 0 |
 | data.queries | query-errors | query-errors | 1 | 1 | 0 |
-| data.queries | query-error-sources | query-error-sources | 1 | 0 | 0 |
+| data.queries | query-error-sources | query-error-sources | 2 | 0 | 0 |
 | data.queries | query-error-owner | query-error-owner | 1 | 0 | 0 |
 | data.queries | query-order-by | query-order-by | 1 | 0 | 0 |
 | data.queries | query-table-references | query-table-references | 1 | 0 | 0 |

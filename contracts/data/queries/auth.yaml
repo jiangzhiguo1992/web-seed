@@ -140,14 +140,15 @@ queries:
   - id: get_auth_pwd_by_username
     description: "按登录名读取密码认证记录"
     tables:
-      - { table: data.storage.tables.postgres.auth_pwd, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, password_hash, failed_login_count, locked_until ], join: none }
+      - { table: data.storage.tables.postgres.auth_pwd, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, password_hash, failed_login_count, locked_until ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: username, type: _types.basics.string, column: data.tables.auth_pwd.columns.username }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_pwd }
       - { id: err, kind: error }
-    errors: [ ]
+    errors:
+      - platform.errors.account.AUTH_USERNAME_TAKEN
     order_by: [ ]
     index_ref:
       - { index: data.tables.auth_pwd.indexes.uq_auth_pwd_username, columns: [ username ] }
@@ -157,8 +158,8 @@ queries:
   - id: create_auth_pwd
     description: "创建密码认证记录"
     tables:
-      - { table: data.storage.tables.postgres.auth_pwd, kind: create, columns: [ id, status, created_at, updated_at, account_id, username, password_hash ], join: none }
-      - { table: data.storage.tables.postgres.auth_pwd, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, password_hash, failed_login_count, locked_until ], join: none }
+      - { table: data.storage.tables.postgres.auth_pwd, kind: create, columns: [ id, status, created_at, updated_at, account_id, username, password_hash ] }
+      - { table: data.storage.tables.postgres.auth_pwd, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, password_hash, failed_login_count, locked_until ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }
@@ -187,8 +188,8 @@ queries:
   - id: update_auth_pwd_hash
     description: "更新密码哈希"
     tables:
-      - { table: data.storage.tables.postgres.auth_pwd, kind: update, columns: [ updated_at, password_hash ], join: none, redundancy: [ ] }
-      - { table: data.storage.tables.postgres.auth_pwd, kind: read, columns: [ id ], join: none }
+      - { table: data.storage.tables.postgres.auth_pwd, kind: update, columns: [ updated_at, password_hash ] }
+      - { table: data.storage.tables.postgres.auth_pwd, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }
@@ -206,8 +207,8 @@ queries:
   - id: record_auth_pwd_login_success
     description: "记录登录成功并清零失败计数"
     tables:
-      - { table: data.storage.tables.postgres.auth_pwd, kind: update, columns: [ updated_at, failed_login_count ], join: none, redundancy: [ ] }
-      - { table: data.storage.tables.postgres.auth_pwd, kind: read, columns: [ id ], join: none }
+      - { table: data.storage.tables.postgres.auth_pwd, kind: update, columns: [ updated_at, failed_login_count ] }
+      - { table: data.storage.tables.postgres.auth_pwd, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }
@@ -224,8 +225,8 @@ queries:
   - id: record_auth_pwd_login_failure
     description: "记录登录失败并写入锁定时间"
     tables:
-      - { table: data.storage.tables.postgres.auth_pwd, kind: update, columns: [ updated_at, failed_login_count, locked_until ], join: none, redundancy: [ ] }
-      - { table: data.storage.tables.postgres.auth_pwd, kind: read, columns: [ id ], join: none }
+      - { table: data.storage.tables.postgres.auth_pwd, kind: update, columns: [ updated_at, failed_login_count, locked_until ] }
+      - { table: data.storage.tables.postgres.auth_pwd, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }
@@ -243,7 +244,7 @@ queries:
   - id: get_auth_phone_by_number
     description: "按区号与手机号读取认证记录"
     tables:
-      - { table: data.storage.tables.postgres.auth_phone, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, code, number, operator ], join: none }
+      - { table: data.storage.tables.postgres.auth_phone, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, code, number, operator ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: code, type: _types.basics.string, column: data.tables.auth_phone.columns.code }
@@ -251,7 +252,8 @@ queries:
     returns:
       - { id: row, kind: entity, type: data.entities.auth_phone }
       - { id: err, kind: error }
-    errors: [ ]
+    errors:
+      - platform.errors.account.AUTH_PHONE_TAKEN
     order_by: [ ]
     index_ref:
       - { index: data.tables.auth_phone.indexes.uq_auth_phone_number, columns: [ code, number ] }
@@ -261,8 +263,8 @@ queries:
   - id: create_auth_phone
     description: "创建手机号认证记录"
     tables:
-      - { table: data.storage.tables.postgres.auth_phone, kind: create, columns: [ id, status, created_at, updated_at, account_id, code, number, operator ], join: none }
-      - { table: data.storage.tables.postgres.auth_phone, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, code, number, operator ], join: none }
+      - { table: data.storage.tables.postgres.auth_phone, kind: create, columns: [ id, status, created_at, updated_at, account_id, code, number, operator ] }
+      - { table: data.storage.tables.postgres.auth_phone, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, code, number, operator ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.auth_phone.columns.id }
@@ -291,8 +293,8 @@ queries:
   - id: resolve_verification_target
     description: "按认证类型与归一化接收目标解析认证绑定、所属账号 ID 与绑定状态"
     tables:
-      - { table: data.storage.tables.postgres.auth_phone, kind: read, columns: [ id, status, account_id, code, number ], join: none }
-      - { table: data.storage.tables.postgres.auth_email, kind: read, columns: [ id, status, account_id, username, domain ], join: none }
+      - { table: data.storage.tables.postgres.auth_phone, kind: read, columns: [ id, status, account_id, code, number ] }
+      - { table: data.storage.tables.postgres.auth_email, kind: read, columns: [ id, status, account_id, username, domain ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: auth_type, type: data.enums.account.enums.auth_type }
@@ -310,6 +312,8 @@ queries:
       - platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
       - platform.errors.account.AUTH_PHONE_INVALID
       - platform.errors.account.AUTH_EMAIL_INVALID
+      - platform.errors.account.AUTH_EMAIL_TAKEN
+      - platform.errors.account.AUTH_PHONE_TAKEN
     order_by: [ ]
     index_ref:
       - { index: data.tables.auth_phone.indexes.uq_auth_phone_number, columns: [ code, number ] }
@@ -321,7 +325,7 @@ queries:
   - id: get_auth_email_by_username_domain
     description: "按本地部分与域名读取邮箱认证记录"
     tables:
-      - { table: data.storage.tables.postgres.auth_email, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, domain, entity, tld ], join: none }
+      - { table: data.storage.tables.postgres.auth_email, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, domain, entity, tld ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: username, type: _types.basics.string, column: data.tables.auth_email.columns.username }
@@ -329,7 +333,8 @@ queries:
     returns:
       - { id: row, kind: entity, type: data.entities.auth_email }
       - { id: err, kind: error }
-    errors: [ ]
+    errors:
+      - platform.errors.account.AUTH_EMAIL_TAKEN
     order_by: [ ]
     index_ref:
       - { index: data.tables.auth_email.indexes.uq_auth_email_username_domain, columns: [ username, domain ] }
@@ -339,8 +344,8 @@ queries:
   - id: create_auth_email
     description: "创建邮箱认证记录"
     tables:
-      - { table: data.storage.tables.postgres.auth_email, kind: create, columns: [ id, status, created_at, updated_at, account_id, username, domain, entity, tld ], join: none }
-      - { table: data.storage.tables.postgres.auth_email, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, domain, entity, tld ], join: none }
+      - { table: data.storage.tables.postgres.auth_email, kind: create, columns: [ id, status, created_at, updated_at, account_id, username, domain, entity, tld ] }
+      - { table: data.storage.tables.postgres.auth_email, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, domain, entity, tld ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.auth_email.columns.id }
@@ -373,7 +378,7 @@ queries:
   - id: get_auth_pwd_by_id
     description: "按 ID 读取密码认证记录"
     tables:
-      - { table: data.storage.tables.postgres.auth_pwd, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, password_hash, failed_login_count, locked_until ], join: none }
+      - { table: data.storage.tables.postgres.auth_pwd, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, password_hash, failed_login_count, locked_until ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }
@@ -390,7 +395,7 @@ queries:
   - id: get_auth_phone_by_id
     description: "按 ID 读取手机号认证记录"
     tables:
-      - { table: data.storage.tables.postgres.auth_phone, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, code, number, operator ], join: none }
+      - { table: data.storage.tables.postgres.auth_phone, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, code, number, operator ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.auth_phone.columns.id }
@@ -407,7 +412,7 @@ queries:
   - id: get_auth_email_by_id
     description: "按 ID 读取邮箱认证记录"
     tables:
-      - { table: data.storage.tables.postgres.auth_email, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, domain, entity, tld ], join: none }
+      - { table: data.storage.tables.postgres.auth_email, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, domain, entity, tld ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.auth_email.columns.id }
@@ -424,8 +429,8 @@ queries:
   - id: soft_delete_auth_pwd_by_account
     description: "按账号软删全部密码认证记录"
     tables:
-      - { table: data.storage.tables.postgres.auth_pwd, kind: delete, columns: [ status, updated_at, deleted_at, account_id ], join: none, references: [ ] }
-      - { table: data.storage.tables.postgres.auth_pwd, kind: read, columns: [ account_id ], join: none }
+      - { table: data.storage.tables.postgres.auth_pwd, kind: delete, columns: [ status, updated_at, deleted_at, account_id ], references: [ ] }
+      - { table: data.storage.tables.postgres.auth_pwd, kind: read, columns: [ account_id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id, column: data.tables.auth_pwd.columns.account_id }
@@ -445,8 +450,8 @@ queries:
   - id: soft_delete_auth_phone_by_account
     description: "按账号软删全部手机号认证记录"
     tables:
-      - { table: data.storage.tables.postgres.auth_phone, kind: delete, columns: [ status, updated_at, deleted_at, account_id ], join: none, references: [ ] }
-      - { table: data.storage.tables.postgres.auth_phone, kind: read, columns: [ account_id ], join: none }
+      - { table: data.storage.tables.postgres.auth_phone, kind: delete, columns: [ status, updated_at, deleted_at, account_id ], references: [ ] }
+      - { table: data.storage.tables.postgres.auth_phone, kind: read, columns: [ account_id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id, column: data.tables.auth_phone.columns.account_id }
@@ -455,6 +460,7 @@ queries:
       - { id: err, kind: error }
     errors:
       - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.account.AUTH_PHONE_TAKEN
     order_by: [ ]
     constraints:
       - data.tables.auth_phone.constraints.ck_auth_phone_account_live
@@ -467,8 +473,8 @@ queries:
   - id: soft_delete_auth_email_by_account
     description: "按账号软删全部邮箱认证记录"
     tables:
-      - { table: data.storage.tables.postgres.auth_email, kind: delete, columns: [ status, updated_at, deleted_at, account_id ], join: none, references: [ ] }
-      - { table: data.storage.tables.postgres.auth_email, kind: read, columns: [ account_id ], join: none }
+      - { table: data.storage.tables.postgres.auth_email, kind: delete, columns: [ status, updated_at, deleted_at, account_id ], references: [ ] }
+      - { table: data.storage.tables.postgres.auth_email, kind: read, columns: [ account_id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id, column: data.tables.auth_email.columns.account_id }
@@ -477,6 +483,7 @@ queries:
       - { id: err, kind: error }
     errors:
       - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.account.AUTH_EMAIL_TAKEN
     order_by: [ ]
     constraints:
       - data.tables.auth_email.constraints.ck_auth_email_account_live
@@ -489,8 +496,8 @@ queries:
   - id: set_auth_phone_status
     description: "设置手机号认证状态"
     tables:
-      - { table: data.storage.tables.postgres.auth_phone, kind: update, columns: [ status, updated_at ], join: none, redundancy: [ ] }
-      - { table: data.storage.tables.postgres.auth_phone, kind: read, columns: [ id ], join: none }
+      - { table: data.storage.tables.postgres.auth_phone, kind: update, columns: [ status, updated_at ] }
+      - { table: data.storage.tables.postgres.auth_phone, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.auth_phone.columns.id }
@@ -513,8 +520,8 @@ queries:
   - id: set_auth_email_status
     description: "设置邮箱认证状态"
     tables:
-      - { table: data.storage.tables.postgres.auth_email, kind: update, columns: [ status, updated_at ], join: none, redundancy: [ ] }
-      - { table: data.storage.tables.postgres.auth_email, kind: read, columns: [ id ], join: none }
+      - { table: data.storage.tables.postgres.auth_email, kind: update, columns: [ status, updated_at ] }
+      - { table: data.storage.tables.postgres.auth_email, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.auth_email.columns.id }
@@ -537,8 +544,8 @@ queries:
   - id: set_auth_pwd_status
     description: "设置密码认证状态"
     tables:
-      - { table: data.storage.tables.postgres.auth_pwd, kind: update, columns: [ status, updated_at ], join: none, redundancy: [ ] }
-      - { table: data.storage.tables.postgres.auth_pwd, kind: read, columns: [ id ], join: none }
+      - { table: data.storage.tables.postgres.auth_pwd, kind: update, columns: [ status, updated_at ] }
+      - { table: data.storage.tables.postgres.auth_pwd, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }

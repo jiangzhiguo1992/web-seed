@@ -1,8 +1,11 @@
 package check
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
 func TestQueryErrorsMustCoverConstraintAndIndexErrors(t *testing.T) {
@@ -50,6 +53,26 @@ func TestQueryErrorsMustCoverConstraintAndIndexErrors(t *testing.T) {
 	c.checkQueryErrors(q)
 	if len(c.errs) != 0 {
 		t.Fatalf("covered errors reported: %v", c.errs)
+	}
+
+	// read 查询同样必须覆盖 index_ref 索引的 errors。
+	c.errs = nil
+	readQ := &queryInfo{
+		ID:          "data.queries.account.queries.get_account_by_number",
+		File:        "contracts/data/queries/account.yaml",
+		OwnerModule: "platform.registry.modules.account",
+		TableRefs:   []queryTableRef{{Table: "data.storage.tables.postgres.account", Kind: "read", Columns: []string{"number"}}},
+		IndexRef:    []queryIndexRef{{Index: "data.tables.account.indexes.uq_account_number", Columns: []string{"number"}}},
+	}
+	c.checkQueryErrors(readQ)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[query-error-sources]") || !strings.Contains(got, "ACCOUNT_NUMBER_TAKEN") {
+		t.Fatalf("read query index errors not required: %v", c.errs)
+	}
+	readQ.Errors = []string{"platform.errors.account.ACCOUNT_NUMBER_TAKEN"}
+	c.errs = nil
+	c.checkQueryErrors(readQ)
+	if len(c.errs) != 0 {
+		t.Fatalf("covered read errors reported: %v", c.errs)
 	}
 }
 
@@ -160,6 +183,26 @@ func TestQueryTableGeneratedFields(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in %v", want, c.errs)
 		}
+	}
+
+	// update 未触及冗余列时不得带 redundancy 字段；触及冗余列才要求带。
+	c.errs = nil
+	noTouch := &queryInfo{
+		ID:   "data.queries.x.queries.update_id",
+		File: "contracts/data/queries/x.yaml",
+		TableRefs: []queryTableRef{
+			{Table: "data.tables.a", Kind: "update", Columns: []string{"id"}},
+		},
+	}
+	c.checkQueryTableGenerated(noTouch)
+	if len(c.errs) != 0 {
+		t.Fatalf("update without redundancy columns reported: %v", c.errs)
+	}
+	noTouch.TableRefs[0].Redundancy = []string{"data.tables.c"}
+	noTouch.TableRefs[0].HasRedundancy = true
+	c.checkQueryTableGenerated(noTouch)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "does not touch redundancy columns") {
+		t.Fatalf("stale redundancy on non-touch update not reported: %v", c.errs)
 	}
 }
 
@@ -317,4 +360,44 @@ func TestReferenceGroupValidation(t *testing.T) {
 	c.tableIndexes["data.tables.a"] = []tableIndex{{name: "uq_a_code", columns: []string{"code"}, unique: true}}
 	c.checkReferenceGroups(decls)
 	mustContainRule(t, c.errs, "reference-target")
+}
+
+func TestQueryTableJoinSchemaOmitsNone(t *testing.T) {
+	root, err := filepath.Abs("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, err := loadSchema(filepath.Join(root, "contracts/_meta/data.queries.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	queriesField, ok := contractspec.FindField(schema.Fields, "queries")
+	if !ok {
+		t.Fatal("queries field missing")
+	}
+	tablesField, ok := contractspec.FindField(queriesField.ItemFields, "tables")
+	if !ok {
+		t.Fatal("tables field missing")
+	}
+	joinField, ok := contractspec.FindField(tablesField.ItemFields, "join")
+	if !ok {
+		t.Fatal("join field missing")
+	}
+	if joinField.Required {
+		t.Fatal("join must be optional")
+	}
+	for _, value := range joinField.Enum {
+		if value == "none" {
+			t.Fatalf("join enum must not include none: %v", joinField.Enum)
+		}
+	}
+
+	c := &Checker{valueTypes: schema.ValueTypes}
+	c.validateValue([]any{map[string]any{"table": "data.tables.x", "kind": "read", "columns": []any{"id"}, "join": "none"}}, tablesField, "tables")
+	mustContainRule(t, c.errs, "schema.enum")
+	c.errs = nil
+	c.validateValue([]any{map[string]any{"table": "data.tables.x", "kind": "read", "columns": []any{"id"}}}, tablesField, "tables")
+	if len(c.errs) != 0 {
+		t.Fatalf("omitted join reported: %v", c.errs)
+	}
 }
