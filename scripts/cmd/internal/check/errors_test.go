@@ -17,8 +17,8 @@ func wireError(id, i18n string) map[string]any {
 
 func internalError(id string) map[string]any {
 	return map[string]any{
-		"id": id, "kind": "internal",
-		"log_level": "error", "message": "x",
+		"id": id, "kind": "backend",
+		"log_level": "error", "message": "x", "used_by": []any{},
 	}
 }
 
@@ -124,7 +124,7 @@ do_not: []
 owner_module: platform.registry.modules.account
 errors:
   - { id: ACCOUNT_X, kind: wire, i18n: platform.i18n.account.x, used_by: [] }
-  - { id: ACCOUNT_Y, kind: internal, log_level: error, message: "x", used_by: [] }
+  - { id: ACCOUNT_Y, kind: backend, log_level: error, message: "x", used_by: [] }
 `)
 	writeErrorModules(t, root, "system", "audit", "notification")
 	writeCapFile(t, root, "contracts/platform/registry.yaml", `id: platform.registry
@@ -159,8 +159,18 @@ error_codes:
 
 func TestErrorOwnerModule(t *testing.T) {
 	c := &Checker{}
-	c.checkErrorOwnerModule("token.yaml", "ghost", moduleSet{"account": true})
+	c.checkErrorOwnerModule("token.yaml", "token", "ghost", moduleSet{"account": true})
 	mustContainRule(t, c.errs, "error-owner-module")
+	c.errs = nil
+	c.checkErrorOwnerModule("token.yaml", "token", "platform.registry.modules.auth", moduleSet{"auth": true, "token": true})
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "must equal platform.registry.modules.token") {
+		t.Fatalf("owner stem mismatch not reported: %v", c.errs)
+	}
+	c.errs = nil
+	c.checkErrorOwnerModule("token.yaml", "token", "platform.registry.modules.token", moduleSet{"token": true})
+	if len(c.errs) != 0 {
+		t.Fatalf("valid owner rejected: %v", c.errs)
+	}
 	c.errs = nil
 	c.checkErrorFileRegistry(moduleSet{"account": true, "auth": true}, map[string]bool{"account": true})
 	mustContainRule(t, c.errs, "error-file-registry")
@@ -190,9 +200,9 @@ func TestHTTPCodeMappingPolicy(t *testing.T) {
 		},
 	}
 	c := &Checker{
-		root:            t.TempDir(),
-		wireErrSet:      map[string]bool{"platform.errors.base.COMMON_INTERNAL": true, "platform.errors.account.ACCOUNT_X": true},
-		internalErrFull: map[string]bool{"platform.errors.system.INFRA_X": true},
+		root:           t.TempDir(),
+		wireErrSet:     map[string]bool{"platform.errors.base.COMMON_INTERNAL": true, "platform.errors.account.ACCOUNT_X": true},
+		backendErrFull: map[string]bool{"platform.errors.system.INFRA_X": true},
 	}
 	writeCapFile(t, c.root, "contracts/platform/registry.yaml", "modules:\n  account: { summary: \"account\" }\n  system: { summary: \"system\" }\n")
 	c.checkHTTPCodeMappingPolicy("response.yaml", policy)
@@ -221,7 +231,7 @@ func TestHTTPCodeMappingPolicy(t *testing.T) {
 	c.errs = nil
 	policy.ErrorCodes.WireMappings = map[string][]string{}
 	c.checkHTTPCodeMappingPolicy("response.yaml", policy)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "internal error platform.errors.system.INFRA_X has no wire_mappings entry") {
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "backend error platform.errors.system.INFRA_X has no wire_mappings entry") {
 		t.Fatalf("unmapped internal not reported: %v", c.errs)
 	}
 }
@@ -259,7 +269,7 @@ func TestHTTPResponseCodePolicy(t *testing.T) {
 		"400": map[string]any{"x-biz-codes": []any{map[string]any{"code": 9999, "msg": "platform.i18n.account.x"}}},
 	}, policy)
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"2xx response 200 code must be 0", "status 400 + code 9999 is not a platform.http.response.codes entry"} {
+	for _, want := range []string{"2xx response 200 code must be 0", "status 400 + code 9999 is not a platform.protocol.http.response.codes entry"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
@@ -316,9 +326,9 @@ func TestHTTPCodeMappingRanges(t *testing.T) {
 		},
 	}
 	c := &Checker{
-		root:            t.TempDir(),
-		wireErrSet:      map[string]bool{"platform.errors.account.ACCOUNT_X": true, "platform.errors.base.COMMON_INTERNAL": true},
-		internalErrFull: map[string]bool{},
+		root:           t.TempDir(),
+		wireErrSet:     map[string]bool{"platform.errors.account.ACCOUNT_X": true, "platform.errors.base.COMMON_INTERNAL": true},
+		backendErrFull: map[string]bool{},
 	}
 	writeCapFile(t, c.root, "contracts/platform/registry.yaml", "modules:\n  account: { summary: \"account\" }\n")
 	c.checkHTTPCodeMappingPolicy("response.yaml", policy)
@@ -333,6 +343,109 @@ func TestHTTPCodeMappingRanges(t *testing.T) {
 	}
 }
 
+func TestErrorEntryFrontendVariant(t *testing.T) {
+	c := &Checker{}
+	c.checkErrorEntryVariant("x.yaml", 0, map[string]any{
+		"id": "X", "kind": "frontend", "i18n": "platform.i18n.account.x", "used_by": []any{},
+	})
+	if len(c.errs) != 0 {
+		t.Fatalf("valid frontend variant reported: %v", c.errs)
+	}
+	c.errs = nil
+	c.checkErrorEntryVariant("x.yaml", 0, map[string]any{
+		"id": "Y", "kind": "frontend", "i18n": "platform.i18n.account.y", "log_level": "error", "used_by": []any{},
+	})
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "frontend entry must not declare log_level") {
+		t.Fatalf("frontend log_level not rejected: %v", c.errs)
+	}
+	c.errs = nil
+	c.checkErrorEntryVariant("x.yaml", 0, map[string]any{
+		"id": "Z", "kind": "frontend", "used_by": []any{},
+	})
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "frontend entry requires i18n") {
+		t.Fatalf("frontend missing i18n not rejected: %v", c.errs)
+	}
+}
+
+func TestErrorFilesPopulatesWireI18n(t *testing.T) {
+	root := t.TempDir()
+	copyMeta(t, root, "platform.errors")
+	writeCapFile(t, root, "contracts/platform/errors/_base.yaml", `id: platform.errors.base
+summary: "x"
+schema_version: 1
+stability: stable
+do_not: []
+errors: []
+`)
+	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
+summary: "x"
+owner_module: platform.registry.modules.common
+schema_version: 1
+stability: stable
+do_not: []
+errors: []
+`)
+	writeCapFile(t, root, "contracts/platform/errors/account.yaml", `id: platform.errors.account
+summary: "x"
+owner_module: platform.registry.modules.account
+schema_version: 1
+stability: stable
+do_not: []
+errors:
+  - { id: ACCOUNT_X, kind: wire, i18n: platform.i18n.account.x, used_by: [] }
+  - { id: FRONTEND_Y, kind: frontend, i18n: platform.i18n.account.frontend_y, used_by: [] }
+  - { id: BACKEND_Z, kind: backend, log_level: error, message: "boom", used_by: [] }
+`)
+	writeErrorModules(t, root, "system")
+	writeCapFile(t, root, "contracts/platform/registry.yaml", `id: platform.registry
+modules:
+  common: { summary: "common" }
+  account: { summary: "account" }
+  system: { summary: "system" }
+`)
+	writeHTTPPolicyLegacy(t, root, `envelope: { success_code: 0 }
+error_codes:
+  code_mapping_rules:
+    "500": { when: "internal", openapi_components: Internal }
+  code_biz_ranges:
+    base: { min: 1000, max: 1999 }
+    account: { min: 2000, max: 2999 }
+    system: { min: 7000, max: 9999 }
+  codes:
+    platform.errors.account.ACCOUNT_X: { biz_code: 2001, status: 400 }
+  wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+`)
+	writeI18nModules(t, root, "common", "account", "system")
+	writeCapFile(t, root, "contracts/platform/i18n/account.yaml", `id: platform.i18n.account
+summary: "x"
+owner_module: platform.registry.modules.account
+schema_version: 1
+stability: draft
+do_not: []
+strings:
+  - id: x
+    texts: [ { locale: zh-CN, text: "x" } ]
+    used_by: [ { id: platform.errors.account, count: 1 } ]
+  - id: frontend_y
+    texts: [ { locale: zh-CN, text: "y" } ]
+    used_by: [ { id: platform.errors.account, count: 1 } ]
+`)
+	c := &Checker{root: root}
+	c.checkErrorFiles()
+	if got := c.errorI18n["platform.errors.account.ACCOUNT_X"]; got != "platform.i18n.account.x" {
+		t.Fatalf("wire i18n not populated: %q (%v)", got, c.errs)
+	}
+	if got := c.errorI18n["platform.errors.account.FRONTEND_Y"]; got != "platform.i18n.account.frontend_y" {
+		t.Fatalf("frontend i18n not populated: %q", got)
+	}
+	if !c.wireErrSet["platform.errors.account.ACCOUNT_X"] || !c.frontendErrFull["platform.errors.account.FRONTEND_Y"] || !c.backendErrFull["platform.errors.account.BACKEND_Z"] {
+		t.Fatalf("kind sets wrong: wire=%v frontend=%v backend=%v", c.wireErrSet, c.frontendErrFull, c.backendErrFull)
+	}
+	if _, ok := c.errorI18n["platform.errors.account.BACKEND_Z"]; ok {
+		t.Fatalf("backend error must not have i18n")
+	}
+}
+
 func TestErrorEntryVariant(t *testing.T) {
 	c := &Checker{}
 	c.checkErrorEntryVariant("x.yaml", 0, map[string]any{
@@ -344,8 +457,8 @@ func TestErrorEntryVariant(t *testing.T) {
 	}
 	c.errs = nil
 	c.checkErrorEntryVariant("x.yaml", 0, map[string]any{
-		"id": "Y", "kind": "internal", "log_level": "error", "message": "x",
-		"i18n": "platform.i18n.account.y",
+		"id": "Y", "kind": "backend", "log_level": "error", "message": "x",
+		"i18n": "platform.i18n.account.y", "used_by": []any{},
 	})
 	mustContainRule(t, c.errs, "error-entry-variant")
 	c.errs = nil
@@ -410,6 +523,15 @@ func TestErrorEntryNoCJK(t *testing.T) {
 	c.checkErrorEntryText("auth.yaml", "errors", 0, map[string]any{"id": "AUTH_X", "message": "中文"})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[error-entry-no-cjk]") {
 		t.Fatalf("CJK entry text not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "error-entry-no-cjk")
+}
+
+func TestErrorBackendMessageASCII(t *testing.T) {
+	c := &Checker{}
+	c.checkErrorEntryText("system.yaml", "errors", 0, map[string]any{"id": "INFRA_X", "kind": "backend", "message": "Database d\u00e9grad\u00e9"})
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "message must be ASCII English developer wording") {
+		t.Fatalf("non-ASCII backend message not reported: %v", c.errs)
 	}
 	mustContainRule(t, c.errs, "error-entry-no-cjk")
 }
@@ -497,7 +619,7 @@ func TestPlatformErrorUsedByRequired(t *testing.T) {
 }
 
 func TestFlowRejectsInternalError(t *testing.T) {
-	c := &Checker{internalErrSet: map[string]bool{"INFRA_X": true}}
+	c := &Checker{backendErrSet: map[string]bool{"INFRA_X": true}}
 	c.checkFlowOperationErrors("feature.flows.x.operations.op", "feature.flows.x", "op", []flowStep{{
 		ID:   "step",
 		Kind: "backend",
@@ -524,9 +646,9 @@ func TestHTTPCodeMappingRejectsDuplicateCode(t *testing.T) {
 		},
 	}
 	c := &Checker{
-		root:            t.TempDir(),
-		wireErrSet:      map[string]bool{"platform.errors.base.A": true, "platform.errors.base.B": true},
-		internalErrFull: map[string]bool{},
+		root:           t.TempDir(),
+		wireErrSet:     map[string]bool{"platform.errors.base.A": true, "platform.errors.base.B": true},
+		backendErrFull: map[string]bool{},
 	}
 	writeCapFile(t, c.root, "contracts/platform/registry.yaml", "modules: {}\n")
 	c.checkHTTPCodeMappingPolicy("response.yaml", policy)
@@ -549,9 +671,9 @@ func TestHTTPCodeMappingRequiresModuleCodes(t *testing.T) {
 		},
 	}
 	c := &Checker{
-		root:            t.TempDir(),
-		wireErrSet:      map[string]bool{"platform.errors.base.A": true},
-		internalErrFull: map[string]bool{},
+		root:           t.TempDir(),
+		wireErrSet:     map[string]bool{"platform.errors.base.A": true},
+		backendErrFull: map[string]bool{},
 	}
 	writeCapFile(t, c.root, "contracts/platform/registry.yaml", "modules: {}\n")
 	c.checkHTTPCodeMappingPolicy("response.yaml", policy)
@@ -573,9 +695,9 @@ func TestHTTPCodeMappingRequiresWideRange(t *testing.T) {
 		},
 	}
 	c := &Checker{
-		root:            t.TempDir(),
-		wireErrSet:      map[string]bool{"platform.errors.base.A": true},
-		internalErrFull: map[string]bool{},
+		root:           t.TempDir(),
+		wireErrSet:     map[string]bool{"platform.errors.base.A": true},
+		backendErrFull: map[string]bool{},
 	}
 	writeCapFile(t, c.root, "contracts/platform/registry.yaml", "modules: {}\n")
 	c.checkHTTPCodeMappingPolicy("response.yaml", policy)
@@ -592,5 +714,54 @@ func TestHTTPCodeUsageRequiresOperation(t *testing.T) {
 	c.checkHTTPCodeUsage(policy)
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "code 60001 of platform.errors.account.UNUSED is not used") {
 		t.Fatalf("unused code not reported: %v", c.errs)
+	}
+}
+
+func TestHTTPCodeMappingRejectsNonWireKinds(t *testing.T) {
+	policy := openapispec.HTTPPolicy{
+		HasErrorCodes: true,
+		ErrorCodes: openapispec.ErrorCodePolicy{
+			CodeMappingRules: openapispec.CodeMappingRules{
+				Ranges: map[string]openapispec.BizRange{"base": {Min: 10000, Max: 19999}, "account": {Min: 20000, Max: 29999}, "system": {Min: 30000, Max: 39999}},
+				Codes:  map[string][]openapispec.ModuleCode{"base": {{Code: 10001, Description: "x"}}, "account": {}, "system": {}},
+			},
+			StatusMappingRules:  map[int]openapispec.StatusMappingRule{500: {When: "x", OpenAPIComponents: "Internal"}},
+			Codes:               map[string]openapispec.WireErrorCode{"platform.errors.base.COMMON_INTERNAL": {Code: 10001, Status: 500}, "platform.errors.account.FRONTEND_X": {Code: 20001, Status: 500}},
+			WireMappingFallback: "platform.errors.base.MISSING",
+			WireMappings:        map[string][]string{"platform.errors.base.COMMON_INTERNAL": {}},
+		},
+	}
+	c := &Checker{
+		root:            t.TempDir(),
+		wireErrSet:      map[string]bool{"platform.errors.base.COMMON_INTERNAL": true},
+		frontendErrFull: map[string]bool{"platform.errors.account.FRONTEND_X": true},
+		backendErrFull:  map[string]bool{"platform.errors.system.BACKEND_Y": true},
+	}
+	writeCapFile(t, c.root, "contracts/platform/registry.yaml", "modules:\n  account: { summary: \"account\" }\n  system: { summary: \"system\" }\n")
+	policy.ErrorCodes.StatusMappingRules[500] = openapispec.StatusMappingRule{When: "x", OpenAPIComponents: "Internal"}
+	policy.ErrorCodes.CodeMappingRules.Codes["account"] = []openapispec.ModuleCode{{Code: 20001, Description: "x"}}
+	c.checkHTTPCodeMappingPolicy("response.yaml", policy)
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{
+		"codes.platform.errors.account.FRONTEND_X must be a wire error",
+		"wire_mapping_fallback platform.errors.base.MISSING must be declared in codes",
+		"wire_mappings.platform.errors.base.COMMON_INTERNAL must have at least one target",
+		"backend error platform.errors.system.BACKEND_Y has no wire_mappings entry",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+}
+
+func TestFlowFrontendErrorKind(t *testing.T) {
+	c := &Checker{frontendErrSet: map[string]bool{"FRONTEND_X": true}}
+	c.checkFlowOperationErrors("feature.flows.x.operations.op", "feature.flows.x", "op", []flowStep{{
+		ID:     "step",
+		Kind:   "backend",
+		Errors: []flowStepError{{Code: "platform.errors.account.FRONTEND_X", Sources: []string{"self"}}},
+	}}, nil, "")
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[error-kind]") || !strings.Contains(got, "frontend error") {
+		t.Fatalf("frontend error in backend step not reported: %v", c.errs)
 	}
 }

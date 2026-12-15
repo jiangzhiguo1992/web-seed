@@ -2,7 +2,7 @@
 
 # ADR 0026：平台契约完整性、目录边界与延期项
 
-> 已被 ADR 0028 取代：限流机制迁入 `platform.http.middleware`，HTTP 安全头与 CORS 迁入 `platform.http.security`。本文保留当时的完整性盘点。
+> 已被 ADR 0028 取代：限流机制迁入 `platform.protocol.http.middleware`，HTTP 安全头与 CORS 迁入 `platform.protocol.http.security`。本文保留当时的完整性盘点。
 
 
 - 状态：已采纳
@@ -14,7 +14,7 @@
 platform 目录已经按变更轴拆成 protocol / registry / runtime / errors / security / observability / architecture。仍有三类问题：
 
 1. `quality.yaml` 是平台根目录里唯一的契约文件，和“目录承载关注点”不一致。
-2. 多个平台契约只写了策略，没有定义失败语义、存储落点或消费方：`access.audit`、`platform.http.middleware.rate_limit`、`platform.http.security.cors`、`env.json` 的 `LOG_LEVEL`/`JWT_SECRET` 等。
+2. 多个平台契约只写了策略，没有定义失败语义、存储落点或消费方：`access.audit`、`platform.protocol.http.middleware.rate_limit`、`platform.protocol.http.security.cors`、`env.json` 的 `LOG_LEVEL`/`JWT_SECRET` 等。
 3. P0/P1 缺口（审计、追踪、SLO、备份、密钥、i18n、会话）没有契约；P2 的按需项如果现在建空文件，会违反“契约必须有 enforcement”的规则。
 
 ## 决策
@@ -43,7 +43,7 @@ platform 目录已经按变更轴拆成 protocol / registry / runtime / errors /
 
 ### 4. 本次补齐的既有契约
 
-- `access.yaml`：`audit_policy`；限流机制在 `platform.http.middleware.rate_limit`（key_by / algorithm / fail_open / headers / error）。
+- `access.yaml`：`audit_policy`；限流机制在 `platform.protocol.http.middleware.rate_limit`（key_by / algorithm / fail_open / headers / error）。
 - `platform/protocol/http/security.yaml`：CORS 的 allowed_methods / allowed_headers / exposed_headers；`security_headers`（CSP、HSTS、nosniff、Referrer-Policy）。
 - `env.json`：每个键加 `x-status: active|planned`；补 `REDIS_URL`、`OBJECT_STORAGE_*`、`OTEL_EXPORTER_OTLP_ENDPOINT`；active 键必须被 `config.go` 读取。
 - `go_arch.yaml`：补 `system` 模块依赖；checker 要求每个 module 都有依赖声明。
@@ -69,7 +69,7 @@ platform 目录已经按变更轴拆成 protocol / registry / runtime / errors /
 
 - `audit_log` 表、审计写入中间件；`mfa_secret` 表与 MFA 流程。
 - Redis / 对象存储的真实连接与 compose 服务。
-- `platform.http.middleware.limits.max_header_bytes` / `max_body_bytes` / `platform.http.middleware.timeouts.handler` 的实际接线。
+- `platform.protocol.http.middleware.limits.max_header_bytes` / `max_body_bytes` / `platform.protocol.http.middleware.timeouts.handler` 的实际接线。
 - 限流中间件、CORS 中间件、安全响应头中间件。
 - OTEL tracing、metrics 导出、SLO 告警。
 - i18n provider 与页面文案迁移。

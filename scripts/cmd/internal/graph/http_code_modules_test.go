@@ -25,7 +25,7 @@ func writeHTTPCodeFixture(t *testing.T, root, response, registry string) {
 	}
 }
 
-const httpCodeResponseFixture = `id: platform.http.response
+const httpCodeResponseFixture = `id: platform.protocol.http.response
 summary: "x"
 schema_version: 1
 stability: draft

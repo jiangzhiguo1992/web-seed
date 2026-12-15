@@ -1,4 +1,4 @@
-// http_headers.go 校验 platform.http.request/response 的头部注册表与 cap 头部的双向引用。
+// http_headers.go 校验 platform.protocol.http.request/response 的头部注册表与 cap 头部的双向引用。
 package check
 
 import (
@@ -17,20 +17,36 @@ func (c *Checker) checkHTTPRequestPolicy(rel string, doc map[string]any) {
 		return
 	}
 	seenReq := map[string]bool{}
+	acceptRegistered := false
 	for i, header := range policy.Headers.Request {
 		name := header.Name
 		if seenReq[strings.ToLower(name)] {
 			c.rulef("http-headers", "%s: headers[%d] duplicate header %s", rel, i, name)
 		}
 		seenReq[strings.ToLower(name)] = true
-		if name == "Authorization" && header.Source != "client" {
+		if strings.EqualFold(name, "Authorization") && header.Source != "client" {
 			c.rulef("http-headers", "%s: Authorization source must be client", rel)
 		}
-		if name == "Content-Type" && header.Source != "client" {
+		if strings.EqualFold(name, "Content-Type") && header.Source != "client" {
 			c.rulef("http-headers", "%s: Content-Type source must be client", rel)
 		}
+		if strings.EqualFold(name, "Accept") {
+			acceptRegistered = true
+			if header.Source != "client" {
+				c.rulef("http-headers", "%s: Accept source must be client", rel)
+			}
+		}
 	}
+	if !acceptRegistered {
+		c.rulef("http-headers", "%s: Accept must be registered in request headers with source client", rel)
+	}
+	seenResp := map[string]bool{}
 	for _, header := range policy.Headers.Response {
+		key := strings.ToLower(header.Name)
+		if seenResp[key] {
+			c.rulef("http-headers", "%s: headers duplicate response header %s", rel, header.Name)
+		}
+		seenResp[key] = true
 		if strings.EqualFold(header.Name, "Content-Type") && header.Source != "server" {
 			c.rulef("http-headers", "%s: response Content-Type source must be server", rel)
 		}
@@ -80,24 +96,48 @@ func containsFold(values []string, want string) bool {
 }
 
 // checkHTTPHeaderRegistry 校验 cap.protocols.http 声明的请求/响应头都能在
-// platform.http.request/response.headers 中找到，并记录实际使用。
+// platform.protocol.http.request/response.headers 中找到，并记录实际使用。
 func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy openapispec.HTTPPolicy) {
 	requestHeaders := headerNameSet(policy.Headers.Request)
 	responseHeaders := headerNameSet(policy.Headers.Response)
 	paths, _ := asMap(doc["paths"])
 	acceptSet := map[string]bool{}
+	acceptResponses := map[string]map[string]bool{}
 	for _, accept := range policy.HeaderValues.Accepts {
-		acceptSet[strings.ToLower(accept)] = true
+		key := strings.ToLower(strings.TrimSpace(accept))
+		acceptSet[key] = true
+		allowed := policy.HeaderValues.AcceptResponseContentTypes[key]
+		if len(allowed) == 0 {
+			allowed = []string{accept}
+		}
+		set := map[string]bool{}
+		for _, value := range allowed {
+			set[strings.ToLower(strings.TrimSpace(value))] = true
+		}
+		acceptResponses[key] = set
 	}
 	contentTypeSet := map[string]bool{}
 	for _, contentType := range policy.HeaderValues.ContentTypes {
-		contentTypeSet[strings.ToLower(contentType)] = true
+		contentTypeSet[strings.ToLower(strings.TrimSpace(contentType))] = true
+	}
+	contentTypeKind := func(mediaType string) string {
+		if kind := policy.HeaderValues.ContentTypeKinds[strings.ToLower(mediaType)]; kind != "" {
+			return kind
+		}
+		for kind, value := range policy.BodyTypes {
+			if strings.EqualFold(value, mediaType) {
+				return kind
+			}
+		}
+		return ""
 	}
 	contractid.ForEachHTTPOperation(paths, func(client, version, business, method string, op map[string]any) {
 		where := fmt.Sprintf("%s %s %s/%s/%s", rel, strings.ToUpper(method), client, version, business)
 		request, _ := asMap(op["request"])
 		accepted := map[string]bool{}
 		acceptDeclared := false
+		requestBody, _ := asMap(request["body"])
+		requestBodyKind, _ := requestBody["kind"].(string)
 		for i, raw := range asList(request["headers"]) {
 			header, _ := asMap(raw)
 			name, _ := header["name"].(string)
@@ -107,12 +147,16 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 			key := strings.ToLower(name)
 			c.httpUsedRequestHeaders[key] = true
 			if !requestHeaders[key] {
-				c.rulef("http-headers", "%s request.headers[%d]: header %s is not registered in platform.http.request.headers", where, i, name)
+				c.rulef("http-headers", "%s request.headers[%d]: header %s is not registered in platform.protocol.http.request.headers", where, i, name)
 			}
 			if key == "content-type" {
 				value, _ := header["value"].(string)
-				if mediaType := normalizeMediaType(value); mediaType != "" && !contentTypeSet[mediaType] {
-					c.rulef("http-headers", "%s request.headers[%d]: Content-Type %s is not in platform.http.request.header_values.content-types", where, i, mediaType)
+				if mediaType := normalizeMediaType(value); mediaType != "" {
+					if !contentTypeSet[mediaType] {
+						c.rulef("http-headers", "%s request.headers[%d]: Content-Type %s is not in platform.protocol.http.request.header_values.content-types", where, i, mediaType)
+					} else if kind := contentTypeKind(mediaType); kind != "" && requestBodyKind != "" && kind != requestBodyKind {
+						c.rulef("http-headers", "%s request.headers[%d]: Content-Type %s maps to kind %s, must equal request.body.kind %s", where, i, mediaType, kind, requestBodyKind)
+					}
 				}
 			}
 			if key != "accept" {
@@ -121,7 +165,7 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 			acceptDeclared = true
 			value, _ := header["value"].(string)
 			if strings.TrimSpace(value) == "" {
-				c.rulef("http-headers", "%s request.headers[%d]: Accept must declare a value from platform.http.request.header_values.accepts", where, i)
+				c.rulef("http-headers", "%s request.headers[%d]: Accept must declare a value from platform.protocol.http.request.header_values.accepts", where, i)
 				continue
 			}
 			for _, rawToken := range strings.Split(value, ",") {
@@ -130,9 +174,12 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 					continue
 				}
 				if !acceptSet[token] {
-					c.rulef("http-headers", "%s request.headers[%d]: Accept value %s is not in platform.http.request.header_values.accepts", where, i, token)
+					c.rulef("http-headers", "%s request.headers[%d]: Accept value %s is not in platform.protocol.http.request.header_values.accepts", where, i, token)
+					continue
 				}
-				accepted[token] = true
+				for responseType := range acceptResponses[token] {
+					accepted[responseType] = true
+				}
 			}
 		}
 		var contentTypes []string
@@ -140,11 +187,12 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 			for variantIndex, rawVariant := range asList(rawResponse) {
 				variant, _ := asMap(rawVariant)
 				expected := ""
+				bodyKind := ""
 				if body, _ := asMap(variant["body"]); body != nil {
-					kind, _ := body["kind"].(string)
-					expected = policy.BodyTypes[kind]
-					if expected != "" && !contentTypeSet[expected] {
-						c.rulef("http-headers", "%s response.%s[%d]: body kind %s media type %s is not in platform.http.request.header_values.content-types", where, status, variantIndex, kind, expected)
+					bodyKind, _ = body["kind"].(string)
+					expected = policy.BodyTypes[bodyKind]
+					if expected != "" && !contentTypeSet[strings.ToLower(expected)] {
+						c.rulef("http-headers", "%s response.%s[%d]: body kind %s media type %s is not in platform.protocol.http.request.header_values.content-types", where, status, variantIndex, bodyKind, expected)
 					}
 				}
 				declared := ""
@@ -157,26 +205,31 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 					key := strings.ToLower(name)
 					c.httpUsedResponseHeaders[key] = true
 					if !responseHeaders[key] {
-						c.rulef("http-headers", "%s response.%s[%d].headers[%d]: header %s is not registered in platform.http.response.headers", where, status, variantIndex, i, name)
+						c.rulef("http-headers", "%s response.%s[%d].headers[%d]: header %s is not registered in platform.protocol.http.response.headers", where, status, variantIndex, i, name)
 					}
 					if key == "content-type" {
 						value, _ := header["value"].(string)
 						if mediaType := normalizeMediaType(value); mediaType != "" {
 							declared = mediaType
 							if !contentTypeSet[mediaType] {
-								c.rulef("http-headers", "%s response.%s[%d].headers[%d]: Content-Type %s is not in platform.http.request.header_values.content-types", where, status, variantIndex, i, mediaType)
+								c.rulef("http-headers", "%s response.%s[%d].headers[%d]: Content-Type %s is not in platform.protocol.http.request.header_values.content-types", where, status, variantIndex, i, mediaType)
+							} else if bodyKind != "" {
+								if kind := contentTypeKind(mediaType); kind != "" && kind != bodyKind {
+									c.rulef("http-headers", "%s response.%s[%d].headers[%d]: Content-Type %s maps to kind %s, must equal response.body.kind %s", where, status, variantIndex, i, mediaType, kind, bodyKind)
+								}
 							}
 							contentTypes = append(contentTypes, mediaType)
 						}
 					}
 				}
-				if expected != "" {
-					if declared != "" && declared != expected {
-						c.rulef("http-headers", "%s response.%s[%d]: Content-Type %s must equal body kind media type %s", where, status, variantIndex, declared, expected)
-					}
-					if declared == "" {
-						contentTypes = append(contentTypes, expected)
-					}
+				if expected != "" && declared != "" && declared != strings.ToLower(expected) {
+					c.rulef("http-headers", "%s response.%s[%d]: Content-Type %s must equal body kind media type %s", where, status, variantIndex, declared, expected)
+				}
+				switch {
+				case declared != "":
+					contentTypes = append(contentTypes, declared)
+				case expected != "":
+					contentTypes = append(contentTypes, strings.ToLower(expected))
 				}
 			}
 		}
@@ -202,11 +255,11 @@ func (c *Checker) checkHTTPHeaderUsage(policy openapispec.HTTPPolicy) {
 				continue
 			}
 			if !c.httpUsedRequestHeaders[key] {
-				c.rulef("http-headers", "platform.http.request.headers.%s is registered but not used by any cap.protocols.http request", header.Name)
+				c.rulef("http-headers", "platform.protocol.http.request.headers.%s is registered but not used by any cap.protocols.http request", header.Name)
 			}
 		case "proxy", "server":
 			if c.httpUsedRequestHeaders[key] {
-				c.rulef("http-headers", "platform.http.request.headers.%s is platform-managed and must not be declared in cap.protocols.http", header.Name)
+				c.rulef("http-headers", "platform.protocol.http.request.headers.%s is platform-managed and must not be declared in cap.protocols.http", header.Name)
 			}
 		}
 	}
@@ -215,7 +268,7 @@ func (c *Checker) checkHTTPHeaderUsage(policy openapispec.HTTPPolicy) {
 			continue
 		}
 		if c.httpUsedResponseHeaders[strings.ToLower(header.Name)] {
-			c.rulef("http-headers", "platform.http.response.headers.%s is platform-echoed and must not be declared in cap.protocols.http", header.Name)
+			c.rulef("http-headers", "platform.protocol.http.response.headers.%s is platform-echoed and must not be declared in cap.protocols.http", header.Name)
 		}
 	}
 }

@@ -78,6 +78,21 @@ func (c *Checker) checkLogFields() {
 			}
 		}
 	}
+	requiredSeen := map[string]bool{}
+	for i, raw := range asList(doc["required"]) {
+		item, _ := asMap(raw)
+		name, _ := item["name"].(string)
+		if name == "" {
+			continue
+		}
+		if requiredSeen[name] {
+			c.rulef("log-field-refs", "%s: required[%d] duplicate %s", rel, i, name)
+		}
+		requiredSeen[name] = true
+		if seen[name] {
+			c.rulef("log-field-refs", "%s: required[%d] (%s) must not duplicate fields", rel, i, name)
+		}
+	}
 	levelField, _ := doc["level_field"].(string)
 	if levelField != "" && !seen[levelField] {
 		declared := false
@@ -110,6 +125,10 @@ func (c *Checker) checkMonitoring() {
 		}
 	}
 	naming, _ := asMap(doc["naming"])
+	if pattern, _ := naming["pattern"].(string); pattern != "<subsystem>_<name>[_<unit>]" {
+		c.rulef("metric-shape", "%s: naming.pattern must be <subsystem>_<name>[_<unit>], got %q", rel, pattern)
+	}
+	metricNameRe := regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z][a-z0-9]*)+$`)
 	unitSuffixes := stringSet(asList(naming["unit_suffixes"]))
 	seen := map[string]bool{}
 	for i, raw := range asList(doc["metrics"]) {
@@ -123,6 +142,9 @@ func (c *Checker) checkMonitoring() {
 			c.rulef("metric-shape", "%s: duplicate metric %s", where, name)
 		}
 		seen[name] = true
+		if !metricNameRe.MatchString(name) {
+			c.rulef("metric-shape", "%s: metric name %s must match naming.pattern <subsystem>_<name>[_<unit>]", where, name)
+		}
 		kind, _ := item["kind"].(string)
 		if kind != "" && kind != "counter" && kind != "gauge" && kind != "histogram" {
 			c.rulef("metric-shape", "%s: unknown kind %s", where, kind)
@@ -168,10 +190,42 @@ func (c *Checker) checkMonitoring() {
 		}
 	}
 	exporter, _ := asMap(doc["exporter"])
+	options := stringSet(asList(exporter["options"]))
 	if def, _ := exporter["default"].(string); def != "" {
-		options := stringSet(asList(exporter["options"]))
 		if len(options) > 0 && !options[def] {
 			c.rulef("metric-shape", "%s: exporter.default %s is not in exporter.options", rel, def)
+		}
+	}
+	configSource, _ := exporter["config_source"].(string)
+	if strings.TrimSpace(configSource) == "" {
+		c.rulef("metric-shape", "%s: exporter.config_source is required", rel)
+	} else if !strings.HasPrefix(configSource, "platform.configs.") {
+		c.rulef("metric-shape", "%s: exporter.config_source %s must be a platform.configs parameter", rel, configSource)
+	} else {
+		p, ok := c.configParamByPath(strings.TrimPrefix(configSource, "platform.configs."))
+		if !ok {
+			c.rulef("metric-shape", "%s: exporter.config_source %s is not declared in platform.configs", rel, configSource)
+		} else {
+			if p.Kind != "string" {
+				c.rulef("metric-shape", "%s: exporter.config_source %s must have kind string, got %s", rel, configSource, p.Kind)
+			}
+			if len(options) > 0 {
+				values := stringSet(p.Values)
+				if len(values) == 0 {
+					c.rulef("metric-shape", "%s: exporter.config_source %s must declare values matching exporter.options", rel, configSource)
+				} else {
+					for value := range options {
+						if !values[value] {
+							c.rulef("metric-shape", "%s: exporter.config_source %s is missing option %s", rel, configSource, value)
+						}
+					}
+					for value := range values {
+						if !options[value] {
+							c.rulef("metric-shape", "%s: exporter.config_source %s has option %s not in exporter.options", rel, configSource, value)
+						}
+					}
+				}
+			}
 		}
 	}
 	alertSeen := map[string]bool{}
@@ -220,7 +274,13 @@ func (c *Checker) checkMonitoring() {
 		return
 	}
 	fastN, fastParsed := toFloat(fast.Default)
+	if fast.Default == nil || !fastParsed {
+		c.rulef("slo-refs", "%s: error_budget.fast_burn must declare a numeric default", rel)
+	}
 	slowN, slowParsed := toFloat(slow.Default)
+	if slow.Default == nil || !slowParsed {
+		c.rulef("slo-refs", "%s: error_budget.slow_burn must declare a numeric default", rel)
+	}
 	if fastParsed && slowParsed && fastN <= slowN {
 		c.rulef("slo-refs", "%s: error_budget.fast_burn must be greater than slow_burn", rel)
 	}

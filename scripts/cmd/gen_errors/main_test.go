@@ -12,7 +12,8 @@ func TestRenderGo(t *testing.T) {
 			{Module: "base", Code: "COMMON_UNAVAILABLE", BizCode: 1010, Status: 503, I18n: "platform.i18n.base.unavailable", Message: "x"},
 			{Module: "auth", Code: "AUTH_TOKEN_INVALID", BizCode: 3001, Status: 401, I18n: "platform.i18n.auth.token_invalid", Message: "x"},
 		},
-		[]internalEntry{
+		[]frontendEntry{{Module: "account", Code: "FORM_INVALID", I18n: "platform.i18n.account.form_invalid", Message: "x"}},
+		[]backendEntry{
 			{Module: "system", Code: "INFRA_DB_UNAVAILABLE", LogLevel: "error", Message: "x", Wire: "platform.errors.base.COMMON_UNAVAILABLE"},
 		},
 	)
@@ -24,7 +25,9 @@ func TestRenderGo(t *testing.T) {
 		`InfraDbUnavailable`,
 		`"platform.errors.system.INFRA_DB_UNAVAILABLE"`,
 		`Class: ClassWire`,
-		`Class: ClassInternal`,
+		`Class: ClassBackend`,
+		`Class: ClassFrontend`,
+		`FormInvalid`,
 		`WireMappings`,
 		`InfraDbUnavailable: CommonUnavailable,`,
 	} {
@@ -40,7 +43,8 @@ func TestRenderMarkdown(t *testing.T) {
 			{Module: "base", Code: "COMMON_BAD_REQUEST", BizCode: 1001, Status: 400, I18n: "platform.i18n.base.bad_request", Message: "请求参数不合法"},
 			{Module: "account", Code: "ACCOUNT_NOT_FOUND", BizCode: 2001, Status: 404, I18n: "platform.i18n.account.not_found", Message: "a|b"},
 		},
-		[]internalEntry{
+		[]frontendEntry{{Module: "account", Code: "FORM_INVALID", I18n: "platform.i18n.account.form_invalid", Message: "x"}},
+		[]backendEntry{
 			{Module: "system", Code: "INFRA_DB_UNAVAILABLE", LogLevel: "error", Message: "x", Wire: "platform.errors.base.COMMON_UNAVAILABLE"},
 		},
 	)
@@ -60,7 +64,7 @@ func TestRenderMarkdown(t *testing.T) {
 }
 
 func TestRenderTS(t *testing.T) {
-	out := renderTS([]wireEntry{{Module: "base", Code: "COMMON_BAD_REQUEST", BizCode: 1001, Status: 400, I18n: "platform.i18n.base.bad_request", Message: "x"}})
+	out := renderTS([]wireEntry{{Module: "base", Code: "COMMON_BAD_REQUEST", BizCode: 1001, Status: 400, I18n: "platform.i18n.base.bad_request", Message: "x"}}, nil)
 	for _, want := range []string{
 		`1001: { code: "platform.errors.base.COMMON_BAD_REQUEST"`,
 		`"platform.errors.base.COMMON_BAD_REQUEST": { code: "platform.errors.base.COMMON_BAD_REQUEST"`,
@@ -72,18 +76,18 @@ func TestRenderTS(t *testing.T) {
 	}
 }
 
-func TestRenderFrontendWire(t *testing.T) {
-	frontend := wireEntry{Module: "account", Code: "FRONTEND_INVALID", I18n: "platform.i18n.account.frontend_invalid", Message: "x"}
-	goOut := renderGo([]wireEntry{frontend}, nil)
-	if strings.Contains(goOut, "FrontendInvalid") {
-		t.Fatalf("frontend wire must not enter Go catalog:\n%s", goOut)
+func TestRenderFrontend(t *testing.T) {
+	frontend := []frontendEntry{{Module: "account", Code: "FRONTEND_INVALID", I18n: "platform.i18n.account.frontend_invalid", Message: "x"}}
+	goOut := renderGo(nil, frontend, nil)
+	if !strings.Contains(goOut, "FrontendInvalid") || !strings.Contains(goOut, "Class: ClassFrontend") {
+		t.Fatalf("frontend error missing from Go catalog:\n%s", goOut)
 	}
-	mdOut := renderMarkdown([]wireEntry{frontend}, nil)
-	if !strings.Contains(mdOut, "前端 wire 错误") || !strings.Contains(mdOut, "platform.errors.account.FRONTEND_INVALID") {
-		t.Fatalf("frontend wire missing from markdown:\n%s", mdOut)
+	mdOut := renderMarkdown(nil, frontend, nil)
+	if !strings.Contains(mdOut, "前端错误（frontend）") || !strings.Contains(mdOut, "platform.errors.account.FRONTEND_INVALID") {
+		t.Fatalf("frontend error missing from markdown:\n%s", mdOut)
 	}
-	tsOut := renderTS([]wireEntry{frontend})
+	tsOut := renderTS(nil, frontend)
 	if !strings.Contains(tsOut, "bizCode?: number") || !strings.Contains(tsOut, `"platform.errors.account.FRONTEND_INVALID": { code: "platform.errors.account.FRONTEND_INVALID", i18n:`) {
-		t.Fatalf("frontend wire missing from TS:\n%s", tsOut)
+		t.Fatalf("frontend error missing from TS:\n%s", tsOut)
 	}
 }

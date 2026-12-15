@@ -64,6 +64,9 @@ func (c *Checker) checkI18n() {
 	if fallback != "" && !locales[fallback] {
 		c.rulef("i18n-refs", "%s: fallback %s is not in locales", baseRel, fallback)
 	}
+	if fallback != "" && defaultLocale != "" && fallback != defaultLocale {
+		c.rulef("i18n-refs", "%s: fallback %s must equal default_locale %s", baseRel, fallback, defaultLocale)
+	}
 
 	if project, err := loadYAML(filepath.Join(c.root, "contracts/project.yaml")); err == nil {
 		defaults, _ := asMap(project["defaults"])
@@ -121,7 +124,7 @@ func (c *Checker) checkI18n() {
 			c.rulef("schema.id-from-file", "%s: id must be %s, got %q", rel, wantID, id)
 		}
 		owner, _ := doc["owner_module"].(string)
-		c.checkI18nOwnerModule(rel, owner, modules)
+		c.checkI18nOwnerModule(rel, stem, owner, modules)
 		fileSet[stem] = true
 		total += c.checkI18nStrings(rel, stem, doc, locales, formatKinds, seen)
 	}
@@ -161,14 +164,18 @@ func (c *Checker) checkI18nFilePlacement(rel, stem string, doc map[string]any) {
 
 }
 
-// checkI18nOwnerModule 校验文案文件的 owner_module 已登记。
-func (c *Checker) checkI18nOwnerModule(rel, owner string, modules moduleSet) {
+// checkI18nOwnerModule 校验文案文件的 owner_module 已登记且等于文件名 stem 对应的模块。
+func (c *Checker) checkI18nOwnerModule(rel, stem, owner string, modules moduleSet) {
 	if owner == "" {
 		return
 	}
 	name, ok := moduleName(owner)
 	if !ok || !modules[name] {
 		c.rulef("i18n-owner-module", "%s: owner_module %s is not in platform.registry.modules", rel, owner)
+		return
+	}
+	if name != stem {
+		c.rulef("i18n-owner-module", "%s: owner_module %s must equal platform.registry.modules.%s (file stem)", rel, owner, stem)
 	}
 }
 

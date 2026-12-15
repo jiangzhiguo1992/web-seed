@@ -1,5 +1,6 @@
 > **部分内容已被 [ADR 0032](0032-platform-contract-consolidation.md) 取代**：`platform.runtime.secrets`、`auth_policy`、`session`、`tracing` 等契约已删除；其有用参数已按 ADR 0032 归集回 `platform.configs`，`secrets-refs` 已移除。本文保留当时的配置收敛决策。
 
+> **2026-12-15 修订**：CORS 的 `allowed_headers`/`exposed_headers` 配置参数已删除，改以 `headers[].cors` 为唯一真相源；middleware 配置边界见 [ADR 0033](0033-platform-error-kinds-and-http-contract.md)。
 # 0031 平台配置参数收敛到 platform.configs
 
 - 状态：Accepted（2026-12-14 已实施）
@@ -8,7 +9,7 @@
 
 ## 背景
 
-`platform.http` 的若干参数（超时、体积上限、CORS、TLS、HSTS、弃用窗口）与 `platform/runtime/env.json` 的环境变量只有「映射到 config」的意义，没有可由 checker 证明的规则约束；把它们写进语义契约只会制造看似可校验、实际不可判定的字段。与此同时，`env.json` 与 `secrets.yaml`、`auth_policy.yaml`、`session.yaml`、`access.yaml`、`tracing.yaml`、`audit.yaml` 各自散落数值参数，配置真相被拆在多个文件。
+`platform.protocol.http` 的若干参数（超时、体积上限、CORS、TLS、HSTS、弃用窗口）与 `platform/runtime/env.json` 的环境变量只有「映射到 config」的意义，没有可由 checker 证明的规则约束；把它们写进语义契约只会制造看似可校验、实际不可判定的字段。与此同时，`env.json` 与 `secrets.yaml`、`auth_policy.yaml`、`session.yaml`、`access.yaml`、`tracing.yaml`、`audit.yaml` 各自散落数值参数，配置真相被拆在多个文件。
 
 ## 决策
 
@@ -32,7 +33,7 @@
 
 ### 3. 迁移清单
 
-- `platform.http.middleware` 描述中的数值：超时、体积上限、CORS、TLS 最低版本、HSTS、弃用窗口 → `backend.protocols.http.*`，描述只引用参数名。
+- `platform.protocol.http.middleware` 描述中的数值：超时、体积上限、CORS、TLS 最低版本、HSTS、弃用窗口 → `backend.protocols.http.*`，描述只引用参数名。
 - `env.json` 全部 17 项 → `backend.runtime.*`。
 - `platform.security.auth_policy`：access/refresh TTL、密码最小长度/最大失败次数/锁定、验证码长度/TTL/最大尝试次数、MFA 恢复码 → `backend.security.auth/password/verification/mfa.*`；结构字段保留在 auth_policy。
 - `platform.security.session`：并发、空闲超时、绝对超时 → `backend.security.session.*`；吊销触发布尔策略保留在 session。

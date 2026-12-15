@@ -164,6 +164,9 @@ func (c *Checker) checkPlatformConfigs(rel string, doc map[string]any) {
 
 		c.checkConfigParamValue(paramRel, p)
 		c.checkConfigParamSecret(paramRel, p)
+		if p.Group == "protocols.http.cors" && (p.Name == "allowed_headers" || p.Name == "exposed_headers") {
+			c.rulef("http-headers", "%s: CORS %s must be derived from headers[].cors, not configured separately", paramRel, p.Name)
+		}
 	})
 
 	c.checkConfigCross(rel, params)
@@ -352,7 +355,13 @@ func (c *Checker) checkConfigCross(rel string, params map[string]configParam) {
 			return
 		}
 		lessN, lessParsed := parseConfigDuration(less.Default)
+		if less.Default == nil || !lessParsed {
+			c.rulef("config-cross", "%s: %s must declare a parseable duration default", rel, lessPath)
+		}
 		greaterN, greaterParsed := parseConfigDuration(greater.Default)
+		if greater.Default == nil || !greaterParsed {
+			c.rulef("config-cross", "%s: %s must declare a parseable duration default", rel, greaterPath)
+		}
 		if lessParsed && greaterParsed && lessN >= greaterN {
 			c.rulef("config-cross", "%s: %s must be shorter than %s", rel, lessPath, greaterPath)
 		}
@@ -367,7 +376,13 @@ func (c *Checker) checkConfigCross(rel string, params map[string]configParam) {
 			return
 		}
 		smallerN, smallerParsed := toFloat(smaller.Default)
+		if smaller.Default == nil || !smallerParsed {
+			c.rulef("config-cross", "%s: %s must declare a numeric default", rel, smallerPath)
+		}
 		largerN, largerParsed := toFloat(larger.Default)
+		if larger.Default == nil || !largerParsed {
+			c.rulef("config-cross", "%s: %s must declare a numeric default", rel, largerPath)
+		}
 		if smallerParsed && largerParsed && smallerN > largerN {
 			c.rulef("config-cross", "%s: %s must not exceed %s", rel, smallerPath, largerPath)
 		}

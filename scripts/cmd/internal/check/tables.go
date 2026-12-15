@@ -535,7 +535,9 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 			c.rulef("schema.unique-names", "%s: constraints[%d]: duplicate constraint %q", rel, i, name)
 		}
 		if code, _ := m["on_violation"].(string); code != "" {
-			if errs := c.errorCodes(); len(errs) > 0 && !c.errorDeclaredAny(code) {
+			if c.errorIsFrontendFull(code) {
+				c.rulef("error-kind", "%s: constraints[%d] (%s): frontend error %s must not be referenced by backend", rel, i, name, code)
+			} else if errs := c.errorCodes(); len(errs) > 0 && !c.errorDeclaredAny(code) {
 				c.rulef("constraint-fields", "%s: constraints[%d] (%s): unknown error code %s", rel, i, name, code)
 			} else if c.errorOwnerMismatch(code, owner) {
 				c.rulef("table-error-owner", "%s: constraints[%d] (%s): error %s must belong to %s or platform.errors.base/system", rel, i, name, code, owner)
@@ -582,7 +584,9 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 			if code == "" {
 				continue
 			}
-			if errs := c.errorCodes(); len(errs) > 0 && !c.errorDeclaredAny(code) {
+			if c.errorIsFrontendFull(code) {
+				c.rulef("error-kind", "%s: indexes[%d] (%s): frontend error %s must not be referenced by backend", rel, i, name, code)
+			} else if errs := c.errorCodes(); len(errs) > 0 && !c.errorDeclaredAny(code) {
 				c.rulef("index-errors", "%s: indexes[%d] (%s): unknown error code %s", rel, i, name, code)
 			} else if c.errorOwnerMismatch(code, owner) {
 				c.rulef("table-error-owner", "%s: indexes[%d] (%s): error %s must belong to %s or platform.errors.base/system", rel, i, name, code, owner)

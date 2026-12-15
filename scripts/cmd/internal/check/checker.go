@@ -71,8 +71,10 @@ type Checker struct {
 	enumIDs                   map[string]bool
 	errCodeSet                map[string]bool
 	wireErrSet                map[string]bool
-	internalErrSet            map[string]bool
-	internalErrFull           map[string]bool
+	frontendErrSet            map[string]bool
+	frontendErrFull           map[string]bool
+	backendErrSet             map[string]bool
+	backendErrFull            map[string]bool
 	internalWireTarget        map[string]string
 	platformInternalTarget    map[string]string
 	errorStatus               map[string]int
@@ -305,6 +307,7 @@ func (c *Checker) run() {
 	c.checkFeatureFlows()
 	c.checkPlatformInits()
 	c.checkErrorUsedBy()
+	c.checkReferenceOwners()
 	c.checkClientBindings()
 	c.checkFeatureDataBoundary()
 	c.checkScenarioContracts()

@@ -269,6 +269,8 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 			}
 			if code, _ := rm["on_violation"].(string); code == "" {
 				c.rulef("lifecycle-requires", "%s: %s requires on_violation", rel, actionID)
+			} else if c.errorIsFrontendFull(code) {
+				c.rulef("error-kind", "%s: %s requires frontend error %s which must not be referenced by backend", rel, actionID, code)
 			} else if errs := c.errorCodes(); len(errs) > 0 && !c.errorDeclaredAny(code) {
 				c.rulef("lifecycle-requires", "%s: %s requires unknown error %s", rel, actionID, code)
 			}

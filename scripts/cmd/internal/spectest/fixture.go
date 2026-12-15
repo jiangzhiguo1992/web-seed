@@ -80,7 +80,20 @@ func WriteHTTPPolicy(sourceRoot, legacy string, write func(rel, body string)) {
 
 	requestDoc := map[string]any{}
 	responseDoc := map[string]any{}
-	requestDoc["header_values"] = map[string]any{"accepts": []any{"application/json"}, "content-types": []any{"application/json"}}
+	requestDoc["header_values"] = map[string]any{
+		"accepts": []any{
+			map[string]any{"value": "application/json", "response_content_types": []any{"application/json"}},
+			map[string]any{"value": "text/plain", "response_content_types": []any{"text/plain"}},
+			map[string]any{"value": "application/octet-stream", "response_content_types": []any{"application/octet-stream"}},
+		},
+		"content-types": []any{
+			map[string]any{"value": "application/json", "kind": "json"},
+			map[string]any{"value": "application/x-www-form-urlencoded", "kind": "form"},
+			map[string]any{"value": "multipart/form-data", "kind": "multipart"},
+			map[string]any{"value": "text/plain", "kind": "text"},
+			map[string]any{"value": "application/octet-stream", "kind": "binary"},
+		},
+	}
 
 	headers := map[string]any{}
 	if value, ok := doc["transport_headers"]; ok {

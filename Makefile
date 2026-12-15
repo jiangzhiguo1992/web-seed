@@ -36,6 +36,7 @@ coverage-api: ## API 覆盖率门槛（读取 platform.quality）
 test-web: ## 前端单元测试与组件验收（Playwright，无 DB）
 	pnpm -C apps/web/packages/ui-kit test:unit
 	pnpm -C apps/web/packages/api-client test:unit
+	pnpm -C apps/web/admin test:unit
 	pnpm -C apps/web/admin test:ui
 
 lint: lint-api lint-tools lint-web-styles lint-web-boundaries typecheck ## 静态检查

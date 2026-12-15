@@ -1,4 +1,4 @@
-// http_wire.go 校验 platform.http.response 与分页约定。
+// http_wire.go 校验 platform.protocol.http.response 与分页约定。
 package check
 
 import (
@@ -38,6 +38,27 @@ func (c *Checker) checkHTTPResponsePolicy(rel string, doc map[string]any) {
 			c.rulef("http-response-statuses", "%s: components.responses.%s is used by multiple status_mapping_rules entries", rel, name)
 		}
 	}
+	requireHeader := func(name string) {
+		for _, header := range policy.Headers.Response {
+			if strings.EqualFold(header.Name, name) {
+				if header.Source != "server" {
+					c.rulef("http-headers", "%s: response header %s must have source server", rel, name)
+				}
+				return
+			}
+		}
+		c.rulef("http-headers", "%s: response headers must register %s", rel, name)
+	}
+	if _, ok := policy.ErrorCodes.StatusMappingRules[201]; ok {
+		requireHeader("Location")
+	}
+	for _, status := range []int{423, 429, 503} {
+		if _, ok := policy.ErrorCodes.StatusMappingRules[status]; ok {
+			requireHeader("Retry-After")
+		}
+	}
+	requireHeader("Deprecation")
+	requireHeader("Sunset")
 	if policy.HasErrorCodes {
 		c.checkHTTPCodeMappingPolicy(rel, policy)
 	}
@@ -143,9 +164,9 @@ func (c *Checker) checkPageSchema(rel, method, path, typeID string, target servi
 }
 
 // checkHTTPCodeMappingPolicy 校验 response.yaml 的码表与 platform.errors 的双向覆盖。
-// 在 checkErrorFiles 之后调用，c.wireErrSet / c.internalErrFull 已就绪。
+// 在 checkErrorFiles 之后调用，c.wireErrSet / c.backendErrFull 已就绪。
 func (c *Checker) checkHTTPCodeMappingPolicy(rel string, policy openapispec.HTTPPolicy) {
-	if c.wireErrSet == nil || c.internalErrFull == nil {
+	if c.wireErrSet == nil || c.backendErrFull == nil {
 		return // 局部夹具未加载 platform.errors
 	}
 	modules, err := loadModuleNames(c.root)
@@ -254,7 +275,15 @@ func (c *Checker) checkHTTPCodeMappingPolicy(rel string, policy openapispec.HTTP
 			}
 		}
 	}
-	// 每个 wire 错误都必须有 code 映射；internal 不得出现。
+	if fallback := policy.ErrorCodes.WireMappingFallback; fallback != "" {
+		if _, ok := policy.ErrorCodes.Codes[fallback]; !ok {
+			c.rulef("http-error-codes", "%s: wire_mapping_fallback %s must be declared in codes", rel, fallback)
+		}
+		if !c.wireErrSet[fallback] {
+			c.rulef("http-error-codes", "%s: wire_mapping_fallback %s must be a wire error", rel, fallback)
+		}
+	}
+	// 每个 wire 错误都必须有 code 映射；backend/frontend 不得出现。
 	for full := range c.wireErrSet {
 		if _, ok := policy.ErrorCodes.Codes[full]; !ok {
 			c.rulef("http-error-codes", "%s: wire error %s has no codes entry", rel, full)
@@ -265,11 +294,17 @@ func (c *Checker) checkHTTPCodeMappingPolicy(rel string, policy openapispec.HTTP
 			c.rulef("http-error-codes", "%s: codes.%s must be a wire error", rel, full)
 		}
 	}
-	// wire_mappings 必须覆盖全部 internal 错误。
+	// wire_mappings 必须覆盖全部 backend 错误；键必须已登记 wire，目标列表非空且唯一映射。
 	mapped := map[string]bool{}
 	for wire, targets := range policy.ErrorCodes.WireMappings {
 		if _, ok := policy.ErrorCodes.Codes[wire]; !ok {
 			c.rulef("http-error-codes", "%s: wire_mappings.%s must be a mapped wire error", rel, wire)
+		}
+		if !c.wireErrSet[wire] {
+			c.rulef("http-error-codes", "%s: wire_mappings.%s must be a wire error", rel, wire)
+		}
+		if len(targets) == 0 {
+			c.rulef("http-error-codes", "%s: wire_mappings.%s must have at least one target", rel, wire)
 		}
 		status := 0
 		if mapping, ok := policy.ErrorCodes.Codes[wire]; ok {
@@ -281,19 +316,19 @@ func (c *Checker) checkHTTPCodeMappingPolicy(rel string, policy openapispec.HTTP
 			}
 		}
 		for _, target := range targets {
-			if !c.internalErrFull[target] {
-				c.rulef("http-error-codes", "%s: wire_mappings.%s target %s must be an internal error", rel, wire, target)
+			if !c.backendErrFull[target] {
+				c.rulef("http-error-codes", "%s: wire_mappings.%s target %s must be a backend error", rel, wire, target)
 				continue
 			}
 			if mapped[target] {
-				c.rulef("http-error-codes", "%s: internal error %s is mapped more than once", rel, target)
+				c.rulef("http-error-codes", "%s: backend error %s is mapped more than once", rel, target)
 			}
 			mapped[target] = true
 		}
 	}
-	for full := range c.internalErrFull {
+	for full := range c.backendErrFull {
 		if !mapped[full] {
-			c.rulef("http-error-codes", "%s: internal error %s has no wire_mappings entry", rel, full)
+			c.rulef("http-error-codes", "%s: backend error %s has no wire_mappings entry", rel, full)
 		}
 	}
 }

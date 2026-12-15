@@ -1,10 +1,10 @@
 # 错误码
 
-> 本文件由 `contracts/platform/errors/*.yaml` + `platform/protocol/http/response.yaml` + `capabilities/protocols/http/*.yaml` + `platform/i18n/*.yaml` 生成，禁止手改。生成命令：`make gen-errors`。
+> 本文件由 `contracts/platform/errors/*.yaml` + `platform/protocol/http/response.yaml` + `platform/i18n/*.yaml` 生成，禁止手改。生成命令：`make gen-errors`。
 
 **ID**: `platform.errors`
 
-## 协议可见错误
+## 协议可见错误（wire）
 
 | code | biz_code | status | i18n | message |
 |---|---|---|---|---|
@@ -56,9 +56,17 @@
 | `platform.errors.account.AUTH_TOKEN_INVALID` | 60020 | 401 | `platform.i18n.account.auth.token_invalid` | 令牌无效 |
 | `platform.errors.account.AUTH_TOKEN_EXPIRED` | 60021 | 401 | `platform.i18n.account.auth.token_expired` | 令牌已过期 |
 
-## 仅后端错误
+## 前端错误（frontend）
 
-以下错误不会直接进入协议响应；边界在 `cap.protocols.http` 的 `maps_from` 或 `platform.http.response.wire_mappings` 中映射为 wire 错误，并记录内部 code 与 cause。
+以下错误由前端自产生并展示给用户，不进入 HTTP 协议，因此没有 biz_code/status。
+
+| code | i18n | message |
+|---|---|---|
+| `platform.errors.account.ACCOUNT_USER_ID_INVALID` | `platform.i18n.account.user_id_invalid` | 关联用户 ID 格式不合法 |
+
+## 仅后端错误（backend）
+
+以下错误不会直接进入协议响应；边界在 `cap.protocols.http` 的 `maps_from` 或 `platform.protocol.http.response.wire_mappings` 中映射为 wire 错误，并记录内部 code 与 cause。
 
 | code | log_level | wire | message |
 |---|---|---|---|

@@ -10,7 +10,7 @@ import (
 	"github.com/yourorg/web-seed/apps/api/internal/generated"
 )
 
-// Problem 是 platform.http.response 生成的 OpenAPI ApiErrorResponse 实现。
+// Problem 是 platform.protocol.http.response 生成的 OpenAPI ApiErrorResponse 实现。
 //
 // 错误信封固定为 {code, msg, data}；HTTP status 只写响应行，不进入 body。
 // 业务错误码映射表见 contracts/platform/protocol/http/response.yaml 的 codes。
@@ -24,21 +24,25 @@ type Problem struct {
 	RetryAfter string `json:"-"`
 }
 
-// ProblemForCode 把错误 code 解析为契约信封；internal 错误按契约转换表映射到 wire 错误。
-// 第二个返回值是内部错误 code（用于日志）；wire 错误为空。
+// ProblemForCode 把错误 code 解析为契约信封；backend 错误按契约转换表映射到 wire 错误。
+// 第二个返回值是后端错误 code（用于日志）；wire 错误为空。
 func ProblemForCode(code string) (Problem, string, bool) {
 	entry, ok := generated.ErrorCatalog[code]
 	if !ok {
 		return fallbackProblem(), "", false
 	}
-	if entry.Class == generated.ClassInternal {
+	switch entry.Class {
+	case generated.ClassBackend:
 		mapped, ok := generated.ErrorCatalog[generated.WireMappings[code]]
 		if !ok || mapped.Class != generated.ClassWire {
 			return fallbackProblem(), code, true
 		}
 		return Problem{Code: mapped.BizCode, Message: mapped.Message, Status: mapped.Status}, code, true
+	case generated.ClassWire:
+		return Problem{Code: entry.BizCode, Message: entry.Message, Status: entry.Status}, "", true
+	default:
+		return fallbackProblem(), code, true
 	}
-	return Problem{Code: entry.BizCode, Message: entry.Message, Status: entry.Status}, "", true
 }
 
 // fallbackProblem 返回未声明/未知错误的统一 500 信封。

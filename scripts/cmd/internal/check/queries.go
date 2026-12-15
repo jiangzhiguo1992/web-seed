@@ -338,7 +338,9 @@ func (c *Checker) checkQueryErrors(q *queryInfo) {
 	present := map[string]bool{}
 	for _, code := range q.Errors {
 		present[code] = true
-		if !c.errorDeclaredAny(code) {
+		if c.errorIsFrontendFull(code) {
+			c.rulef("error-kind", "%s: query %s frontend error %s must not be referenced by backend", where, q.ID, code)
+		} else if !c.errorDeclaredAny(code) {
 			c.rulef("query-errors", "%s: references unknown error %s", where, code)
 		} else if c.errorOwnerMismatch(code, q.OwnerModule) {
 			c.rulef("query-error-owner", "%s: error %s must belong to %s or platform.errors.base/system", where, code, q.OwnerModule)

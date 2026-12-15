@@ -169,3 +169,50 @@ refs:
 		t.Fatalf("scenario reference counted: %+v", refs)
 	}
 }
+
+func TestScanSkipsProseCommentsAndSelf(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "contracts/platform/i18n/common.yaml", `id: platform.i18n.common
+module: common
+description: "self reference platform.i18n.common.a"
+strings:
+  - id: a
+    texts:
+      - { locale: zh-CN, text: "a platform.i18n.common.a" }
+`)
+	write(t, root, "contracts/features/x.yaml", `id: feature.x
+summary: "platform.i18n.common.a"
+description: "platform.i18n.common.a"
+do_not:
+  - "platform.i18n.common.a"
+# platform.i18n.common.a
+refs:
+  - platform.i18n.common.a
+`)
+	write(t, root, "contracts/features/y.yaml", `id: feature.y
+# platform.i18n.common.a
+do_not:
+  - "platform.i18n.common.a"
+`)
+	usage, err := Scan(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	refs := usage["platform.i18n.common.a"]
+	if len(refs) != 1 || refs[0].ID != "feature.x" || refs[0].Count != 1 {
+		t.Fatalf("prose/comment/self references counted: %+v", refs)
+	}
+	files, err := ScanFileReferences(root, I18nRefRe, nil, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	foundDesc := false
+	for _, file := range files {
+		if file.FileID == "feature.x" && file.Counts["platform.i18n.common.a"] >= 2 {
+			foundDesc = true
+		}
+	}
+	if !foundDesc {
+		t.Fatalf("includeProse should scan description fields: %+v", files)
+	}
+}

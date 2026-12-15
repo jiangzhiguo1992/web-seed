@@ -49,5 +49,6 @@
   "platform.i18n.base.ok": "OK",
   "platform.i18n.base.created": "Created",
   "platform.i18n.base.accepted": "Accepted",
-  "platform.i18n.base.no_content": "No Content"
+  "platform.i18n.base.no_content": "No Content",
+  "platform.i18n.account.user_id_invalid": "Invalid user ID format"
 }

@@ -4,7 +4,7 @@
 
 > 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `build/contracts/`，`async/manifest.yaml` 与 `features/flow-closure.yaml` 已删除；`project.yaml` 的 `user` app 已移除，模板默认只有 `admin`。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
 >
-> 2026-12-14 修订：`platform.http.openapi` 已删除，平台级 OpenAPI 组件由 `platform.http.response` 派生；`shared`/`components` 源字段与 `http-shared` 规则不再存在。本文中旧 `openapi.yaml`、`shared` 与 `http-shared` 描述仅作历史记录。
+> 2026-12-14 修订：`platform.protocol.http.openapi` 已删除，平台级 OpenAPI 组件由 `platform.protocol.http.response` 派生；`shared`/`components` 源字段与 `http-shared` 规则不再存在。本文中旧 `openapi.yaml`、`shared` 与 `http-shared` 描述仅作历史记录。
 
 - 状态：已采纳（mount、错误模型、audience、consumer、多 app、模板封闭化、错误闭包、覆盖率报告已实现；acceptance runner 待实现）
 - 修订：文末「2026-11-23 决策修订」「2026-11-23 JWT 认证决策」「2026-11-25 `_types.customs.id` 决策」分别取代本文关于版本归属、`shared.yaml`、`_types.basics.any`、`request.idempotency`、旧认证方案以及 `_types.basics.positive_integer` 的结论。
@@ -24,7 +24,7 @@
 >
 > 2026-12-11 修订：`platform.inits` 改为 `backend` 直接列初始化方法（`service` / `cron` / `rule`），`frontend` 为 `client 名 -> 方法列表` 的 map（`flow operation` / `rule`）；`rule` 是自由文本描述，不再维护规则表与 `used_by`。
 >
-> 2026-12-11 修订：`cap.http_route.paths` 改为 `client → version → 业务路径 → method` 的嵌套 map；业务路径去掉 client 段且不带前导 `/`；当前版本由 `platform.http.versioning.api.current` 提供。
+> 2026-12-11 修订：`cap.http_route.paths` 改为 `client → version → 业务路径 → method` 的嵌套 map；业务路径去掉 client 段且不带前导 `/`；当前版本由 `platform.protocol.http.versioning.api.current` 提供。
 >
 > 2026-12-11 修订：`cap.protocols.http.paths` 同步为 `client → version → 业务路径 → method`；`mount.path` 删除，改为由 gen-graph 生成的 `mount.sub_modules`（业务路径首段集合，每项必须是同 `owner_module` 的 `cap.services.<name>`）。`cap.http_route.auth` 的取值改为认证方式 `Bearer|None`。队列级消息存活时长恢复为 `timeout`。本文关于 `mount.path`、app 级版本与队列级 `ttl` 的段落仅保留历史语境。
 
@@ -47,7 +47,7 @@ paths:
 
 - `mount.path` 是公共资源前缀，`paths` 的 key 是相对路径；生成 OpenAPI 时拼接为完整 path。
 - audience 段属于 `paths`，不属于 `mount`：`mount: /account` + `paths: /admin` 生成 `/account/admin`；`mount.path` 出现 audience 段会被 `http-mount` 拒绝。
-- `mount.audience` 是文件级默认调用端；operation 可覆盖。值必须在 `platform.http.routing` 中。
+- `mount.audience` 是文件级默认调用端；operation 可覆盖。值必须在 `platform.protocol.http.routing` 中。
 - **版本仍只在 `project.yaml` 的 `app.api_version`**。`mount.path` 不写 `/v1`；生成器输出 `servers: [{url: /v1}]`。版本是 app 级事实，同一文件可被 v1/v2 app 复用；写进文件会迫使同一 app 的所有 include 再做版本一致性校验。
 - `shared.yaml` 没有 `paths`，因此没有 `mount`；它只提供 `shared` 组件。
 - 模板不再有 `components` 源字段：`shared` 是唯一源，生成时规范化为 OpenAPI `components`。
@@ -95,7 +95,7 @@ paths:
 
 ## 决策 3：audience 是生成过滤器，不是标签
 
-- `platform.http.routing` 是 audience 相关路由约束的来源（当前 HTTP 契约已移除独立 audience 字段）。
+- `platform.protocol.http.routing` 是 audience 相关路由约束的来源（当前 HTTP 契约已移除独立 audience 字段）。
 - HTTP 文件在 `mount.audience` 写默认端，operation 可覆盖。
 - `project.yaml` 的 api app 必须声明 `audience`，且必须在其 include 的每个 HTTP 文件中至少命中一个 operation。
 - `gen_openapi` 按 `app.audience` 过滤 operation；不匹配的端点不进入该 app 的 spec。
@@ -197,7 +197,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 仍然保留的 `_types.basics.any` 只有两处，且都是**多态叶子**：
 
 - `request.body.type` / `response.body.type`：可以是类型 ID 字符串，也可以是匿名 object；`http-service-type` / `http-service-return` 负责语义。
-- `shared.*`（历史）：OpenAPI 组件片段；随 `shared`/`components` 源字段移除，平台组件现由 `platform.http.response` 派生。
+- `shared.*`（历史）：OpenAPI 组件片段；随 `shared`/`components` 源字段移除，平台组件现由 `platform.protocol.http.response` 派生。
 
 这两处不是“懒得定义”，而是 YAML 类型系统没有 union；如果强行拆成两个字段，会让 AI 在两种写法之间选择，反而增加漂移。边界写在这里，而不是藏在模板里。
 
@@ -207,13 +207,13 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 |---|---|---|
 | 文件 ID / 文件名 | `_meta` targets + pattern | `http-file` |
 | 文件级子模块 / services | `mount.sub_modules` / `mount.services`（生成） | `http-mount` |
-| 版本 | `paths.<client>.<version>` + `platform.http.versioning` | `http-version` |
+| 版本 | `paths.<client>.<version>` + `platform.protocol.http.versioning` | `http-version` |
 | operation 结构 | `paths` 固定 method + operation 字段 | `validateDoc` / `http-shape` |
 | `used_by` 非空 | 字段 `required` + `min_items` | 结构校验 |
 | `used_by` 精确集合 | 页面引用反查（省略表示 API-only） | `http-consumer` |
 | 错误码聚合 | service 错误闭包 | `service-errors` + `http-errors` |
 | 入参/出参映射 | 参数级 `to` + 类型 ID | `http-service-params` / `http-service-type` / `http-service-return` |
-| 基线错误（历史） | `platform.http.wire.error_responses` | `http-response-components` |
+| 基线错误（历史） | `platform.protocol.http.wire.error_responses` | `http-response-components` |
 | 共享组件（历史） | `shared` | `http-components` / `http-shared` |
 
 ## 脚本不做什么
@@ -241,7 +241,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 - `feature.pages.actions` 新增 `params`；`page-params` 校验 data/actions.params 的 key 必须来自 service 参数或对象字段，并校验类型族；`page-action-target` 校验 `on_success` 只允许 `navigate`/`close_and_redirect` 到已声明 route。
 - access 新增 `_meta/platform.access.yaml` 与 `access-coverage`：每个被 HTTP 暴露的 service 必须有 permissions/audit/rate_limit binding；补齐 token.refresh、token.verify、auth.bind_* 五个绑定。
 - `feature.routes`、`platform.env`、`platform.access` 纳入 `checkPlatformContracts`；roles 增加继承环/深度/未知权限/默认角色校验。
-- `platform.http.wire.status_codes` 由 `http-status` 脚本化；`*Page` schema 由 `service-page-schema` 强制 items/offset/limit/has_more。
+- `platform.protocol.http.wire.status_codes` 由 `http-status` 脚本化；`*Page` schema 由 `service-page-schema` 强制 items/offset/limit/has_more。
 - 密码强度规则 `feature.flows.auth.rules.password_strength` 接入 bind_password create/update step，`AUTH_WEAK_PASSWORD` 进入 HTTP 422。
 - `index.yaml` 的 enforcement 与 README 真相表对齐：无 checker/generator 的 platform 契约降为 `review-only`，不再宣称 tested/generated。
 
@@ -272,7 +272,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 后续实现推翻并取代了本文多项旧结论：
 
 1. **版本归属**：`mount.api_version`（必填，`v<数字>`）成为唯一版本源；生成器按 app 内 include 文件的版本派生 `servers: /<api_version>`，`mount.path` 与 `paths` 不写版本。`project.yaml` 的 `app.api_version` 已删除；同一 app 混版本会被 checker/generator 拒绝。在没有 v2 mount 的情况下，`admin_v2` app 与生成物一并移除，待 v2 契约重做后再加回。
-2. **共享组件**：删除 `protocols/http/shared.yaml`，HTTP 文件也不再保留 `shared`。平台级 securityScheme / schema / parameter / header / response 由 `platform.http.response` 派生（2026-12-14 起；旧 `openapi.yaml` 已删除），由 `gen_openapi` 注入每个 api app；HTTP 文件只引用组件名，不再定义文件私有组件。
+2. **共享组件**：删除 `protocols/http/shared.yaml`，HTTP 文件也不再保留 `shared`。平台级 securityScheme / schema / parameter / header / response 由 `platform.protocol.http.response` 派生（2026-12-14 起；旧 `openapi.yaml` 已删除），由 `gen_openapi` 注入每个 api app；HTTP 文件只引用组件名，不再定义文件私有组件。
 3. **`_types.basics.any` 退场**：`cap.protocols.http` 不再有 `_types.basics.any`。`request` / `response` 都有独立 `headers`；path/query 参数是带 `name` / `type` / `description` / `to` 的对象列表；body 用 `kind` 区分 json/form/multipart/text/binary；body 类型必须是具名类型 ID，匿名 object 请求体被 `http-service-type` 拒绝。
 4. **客户端幂等键删除**：幂等键 header、OpenAPI components 与场景字段全部删除；幂等由 API 内部按业务语义决定，不由客户端传入的 header 控制。
 5. **平台链路头删除**：客户端链路头不再写入 HTTP 契约、不接收客户端值、不回传响应；服务端在收到请求时生成内部 request id，注入日志与下游调用。HTTP 契约的 `request.headers` / `response.headers` 保留为独立字段，`Authorization` 通过 header 的 `auth: Bearer` 表达。

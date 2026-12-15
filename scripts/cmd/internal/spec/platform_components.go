@@ -1,4 +1,4 @@
-// platform_components.go 从 platform.http.response 派生平台级 OpenAPI 组件。
+// platform_components.go 从 platform.protocol.http.response 派生平台级 OpenAPI 组件。
 //
 // 标准错误组件不再有独立契约：组件集合由 status_mapping_rules 决定，
 // 错误信封与安全方案是平台固定协议常量。

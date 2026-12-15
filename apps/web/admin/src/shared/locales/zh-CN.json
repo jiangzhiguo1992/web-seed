@@ -49,5 +49,6 @@
   "platform.i18n.base.ok": "成功",
   "platform.i18n.base.created": "已创建",
   "platform.i18n.base.accepted": "请求已受理",
-  "platform.i18n.base.no_content": "无内容"
+  "platform.i18n.base.no_content": "无内容",
+  "platform.i18n.account.user_id_invalid": "关联用户 ID 格式不合法"
 }

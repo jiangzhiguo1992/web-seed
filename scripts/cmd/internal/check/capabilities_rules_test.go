@@ -2154,7 +2154,7 @@ paths:
           x-typo: true`)
 	c := &Checker{root: root,
 		wireErrSet:       map[string]bool{"platform.errors.x.X": true, "platform.errors.x.Y": true},
-		internalErrFull:  map[string]bool{},
+		backendErrFull:   map[string]bool{},
 		httpRouteVersion: "v1",
 	}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
@@ -2163,7 +2163,7 @@ paths:
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"unknown operation extension x-typo",
-		"status 422 + code 2002 is not a platform.http.response.codes entry",
+		"status 422 + code 2002 is not a platform.protocol.http.response.codes entry",
 		"[http-errors]",
 		"[http-operation]",
 	} {

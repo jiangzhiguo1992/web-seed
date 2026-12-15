@@ -71,7 +71,7 @@ ui:
 
 ### 6. 分页只保留页大小
 
-- 删除 `ui.pagination.style` 与 `ui.pagination.param` 这两个固定为 `offset` 的字段；分页协议由 `platform.http.wire` 统一约定。
+- 删除 `ui.pagination.style` 与 `ui.pagination.param` 这两个固定为 `offset` 的字段；分页协议由 `platform.protocol.http.wire` 统一约定。
 - 页面只声明 `limit_default` / `limit_max`。
 
 ## 后果

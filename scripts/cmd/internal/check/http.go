@@ -161,6 +161,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 	}
 	if policyErr == nil {
 		c.checkHTTPBodyTypes(schema, policy.BodyTypes)
+		c.checkHTTPHeaderValueKinds(schema, policy)
 	}
 	c.authInjectedParams = map[string]bool{}
 	for _, name := range platformAuthInjectedParams {
@@ -791,7 +792,7 @@ func setRequiredDefault(value map[string]any) {
 	}
 }
 
-// checkHTTPBodyTypes 校验模板里的 body.kind 枚举与平台固定媒体类型不漂移。
+// checkHTTPBodyTypes 校验模板里的 body.kind 枚举与 header_values.content-types 的 kind 集合不漂移。
 func (c *Checker) checkHTTPBodyTypes(schema *Schema, bodyTypes map[string]string) {
 	request, response := httpBodyKindEnums(schema)
 	platform := make([]string, 0, len(bodyTypes))
@@ -801,15 +802,37 @@ func (c *Checker) checkHTTPBodyTypes(schema *Schema, bodyTypes map[string]string
 	sort.Strings(platform)
 	if !sameStringSet(request, platform) {
 		sort.Strings(request)
-		c.rulef("http-body-types", "request.body.kind enum %v must equal platform media types %v", request, platform)
+		c.rulef("http-body-types", "request.body.kind enum %v must equal header_values.content-types kinds %v", request, platform)
 	}
 	for _, kind := range response {
 		if _, ok := bodyTypes[kind]; !ok {
-			c.rulef("http-body-types", "response.body.kind %s is not declared in platform media types", kind)
+			c.rulef("http-body-types", "response.body.kind %s is not declared in header_values.content-types kinds", kind)
 		}
 	}
 	if len(response) == 0 {
 		c.rulef("http-body-types", "response.body.kind enum must not be empty")
+	}
+}
+
+// checkHTTPHeaderValueKinds 校验 accepts 对应的 response_content_types 与 content-types 映射的 kind
+// 都属于 response.body.kind 允许集合。
+func (c *Checker) checkHTTPHeaderValueKinds(schema *Schema, policy httpPolicy) {
+	_, responseKinds := httpBodyKindEnums(schema)
+	allowed := map[string]bool{}
+	for _, kind := range responseKinds {
+		allowed[kind] = true
+	}
+	for _, accept := range policy.HeaderValues.Accepts {
+		key := strings.ToLower(strings.TrimSpace(accept))
+		if kind := policy.HeaderValues.ContentTypeKinds[key]; kind != "" && !allowed[kind] {
+			c.rulef("http-headers", "platform.protocol.http.request.header_values.accepts %s maps to kind %s which is not in response.body.kind", accept, kind)
+		}
+		for _, responseType := range policy.HeaderValues.AcceptResponseContentTypes[key] {
+			kind := policy.HeaderValues.ContentTypeKinds[strings.ToLower(strings.TrimSpace(responseType))]
+			if kind != "" && !allowed[kind] {
+				c.rulef("http-headers", "platform.protocol.http.request.header_values.accepts %s response_content_types %s maps to kind %s which is not in response.body.kind", accept, responseType, kind)
+			}
+		}
 	}
 }
 
@@ -856,7 +879,7 @@ func (c *Checker) checkHTTPStatusCodes(rel, method, path string, responses map[s
 			continue
 		}
 		if _, ok := policy.ErrorCodes.StatusMappingRules[code]; !ok {
-			c.rulef("http-status", "%s %s %s: status %d is not declared in platform.http.response.status_mapping_rules", rel, method, path, code)
+			c.rulef("http-status", "%s %s %s: status %d is not declared in platform.protocol.http.response.status_mapping_rules", rel, method, path, code)
 		}
 	}
 }
@@ -1090,6 +1113,11 @@ func (c *Checker) checkHTTPResponseCodes(rel, method, path, ownerModule string, 
 			if biz != policy.ErrorSuccessCode {
 				c.rulef("http-errors", "%s %s %s: 2xx response %s code must be %d, got %d", rel, method, path, status, policy.ErrorSuccessCode, biz)
 			}
+			if len(c.i18nTexts) > 0 {
+				if msg, _ := resp["description"].(string); msg == "" || !c.i18nTexts[msg] {
+					c.rulef("http-errors", "%s %s %s: 2xx response %s msg %q must be an existing platform.i18n reference", rel, method, path, status, msg)
+				}
+			}
 			continue
 		}
 		variants := asList(resp["x-biz-codes"])
@@ -1106,7 +1134,7 @@ func (c *Checker) checkHTTPResponseCodes(rel, method, path, ownerModule string, 
 			}
 			full, ok := pairs[fmt.Sprintf("%d/%d", statusCode, biz)]
 			if !ok {
-				c.rulef("http-errors", "%s %s %s: status %d + code %d is not a platform.http.response.codes entry", rel, method, path, statusCode, biz)
+				c.rulef("http-errors", "%s %s %s: status %d + code %d is not a platform.protocol.http.response.codes entry", rel, method, path, statusCode, biz)
 				continue
 			}
 			c.httpUsedCodes[full] = true
@@ -1117,8 +1145,13 @@ func (c *Checker) checkHTTPResponseCodes(rel, method, path, ownerModule string, 
 			if !strings.HasPrefix(msg, "platform.i18n.") || (c.i18nTexts != nil && !c.i18nTexts[msg]) {
 				c.rulef("http-errors", "%s %s %s: response %s code %d msg %q must be an existing platform.i18n reference", rel, method, path, status, biz, msg)
 			}
-			if want := c.errorI18n[full]; want != "" && want != msg {
-				c.rulef("http-errors", "%s %s %s: response %s code %d msg %q must equal %s", rel, method, path, status, biz, msg, want)
+			if c.errorI18n != nil {
+				want, ok := c.errorI18n[full]
+				if !ok || want == "" {
+					c.rulef("http-errors", "%s %s %s: response %s code %d msg must equal the wire error i18n, but %s has no i18n", rel, method, path, status, biz, full)
+				} else if want != msg {
+					c.rulef("http-errors", "%s %s %s: response %s code %d msg %q must equal %s", rel, method, path, status, biz, msg, want)
+				}
 			}
 		}
 	}
@@ -1464,7 +1497,40 @@ func (c *Checker) checkHTTPHeaders(rel, method, path string, op map[string]any, 
 				}
 			}
 		}
+		if status == "201" {
+			exists, required := responseHeaderRequired(resp, "Location")
+			if !exists {
+				c.rulef("http-headers", "%s %s %s: 201 response must declare Location header", rel, method, path)
+			} else if !required {
+				c.rulef("http-headers", "%s %s %s: 201 response Location must be required", rel, method, path)
+			}
+		}
+		if deprecated {
+			if code, err := strconv.Atoi(status); err == nil && code >= 200 && code < 300 {
+				for _, name := range []string{"Deprecation", "Sunset"} {
+					exists, required := responseHeaderRequired(resp, name)
+					if !exists {
+						c.rulef("http-headers", "%s %s %s: deprecated operation 2xx response must declare %s header", rel, method, path, name)
+					} else if !required {
+						c.rulef("http-headers", "%s %s %s: deprecated operation 2xx response %s must be required", rel, method, path, name)
+					}
+				}
+			}
+		}
 	}
+}
+
+func responseHeaderRequired(resp map[string]any, want string) (bool, bool) {
+	headers, _ := asMap(resp["headers"])
+	for name, raw := range headers {
+		if !strings.EqualFold(name, want) {
+			continue
+		}
+		header, _ := asMap(raw)
+		required, _ := header["required"].(bool)
+		return true, required
+	}
+	return false, false
 }
 
 // checkHTTPRequest 校验请求体与 HTTP 参数都来自 x-service 的 params，且覆盖全部必填参数。

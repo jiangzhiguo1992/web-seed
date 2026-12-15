@@ -1036,8 +1036,12 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 				c.rulef("flow-step-errors", "%s.steps.%s: error %s requires non-empty source list", where, step.ID, err.Code)
 				continue
 			}
-			if c.errorIsInternal(err.Code) {
-				c.rulef("error-kind", "%s.steps.%s: internal error %s must not be returned by a flow", where, step.ID, err.Code)
+			if c.errorIsBackend(err.Code) {
+				c.rulef("error-kind", "%s.steps.%s: backend error %s must not be returned by a flow", where, step.ID, err.Code)
+			} else if c.errorIsFrontend(err.Code) {
+				if step.Kind != "frontend" {
+					c.rulef("error-kind", "%s.steps.%s: frontend error %s must not be returned by a backend flow step", where, step.ID, err.Code)
+				}
 			} else if !c.errorCodeDeclared(err.Code) {
 				c.rulef("flow-step-errors", "%s.steps.%s: unknown error %s", where, step.ID, err.Code)
 			}

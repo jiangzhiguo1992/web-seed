@@ -1,4 +1,4 @@
-// http_code_modules.go 只维护 platform.http.response 的 code_mapping_rules 模块键与区间。
+// http_code_modules.go 只维护 platform.protocol.http.response 的 code_mapping_rules 模块键与区间。
 // codes/reserved 是手工维护的第一真相源，生成器不得改写。
 package graph
 

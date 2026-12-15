@@ -138,3 +138,29 @@ gates: []
 		t.Fatalf("planned test reported: %v", c.errs)
 	}
 }
+
+func TestLogFieldsRequiredUniqueAndDisjoint(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "contracts/platform/logs.yaml", `format: json
+timestamp: RFC3339Nano
+level_field: level
+required:
+  - { name: time, type: _types.basics.string, format: date-time }
+  - { name: time, type: _types.basics.string, format: date-time }
+  - { name: level, type: _types.basics.string, enum: [ info ] }
+  - { name: msg, type: _types.basics.string }
+fields:
+  - { name: request_id, type: _types.basics.string, pii: false }
+  - { name: level, type: _types.basics.string, pii: false }
+never_log: [ password ]
+`)
+	c := &Checker{root: root}
+	c.checkLogFields()
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{"required[1] duplicate time", "required[2] (level) must not duplicate fields"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+	mustContainRule(t, c.errs, "log-field-refs")
+}

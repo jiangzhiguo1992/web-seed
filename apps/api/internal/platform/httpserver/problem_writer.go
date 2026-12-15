@@ -26,7 +26,7 @@ type CodedError interface {
 	ErrorCode() string
 }
 
-// WriteCode 按错误 code 写响应；internal 错误按契约转换表映射并记录内部 code。
+// WriteCode 按错误 code 写响应；backend 错误按契约转换表映射并记录后端 code。
 func (pw ProblemWriter) WriteCode(w http.ResponseWriter, code string) {
 	problem, internal, ok := ProblemForCode(code)
 	if !ok {
@@ -71,7 +71,7 @@ func (pw ProblemWriter) logInternal(code string) {
 	case "warn":
 		level = slog.LevelWarn
 	}
-	pw.log(level, "internal error", "code", code)
+	pw.log(level, "backend error", "code", code)
 }
 
 func (pw ProblemWriter) log(level slog.Level, msg string, args ...any) {

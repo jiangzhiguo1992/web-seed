@@ -4,19 +4,19 @@
 
 - 状态：Accepted（2026-12-10 已实施）
 - 日期：2026-12-10
-- 关联：`contracts/platform/protocol/**`、`contracts/_meta/platform.http.*.yaml`、`contracts/_meta/cap.protocols.http.yaml`、`contracts/_meta/platform.errors.yaml`、`contracts/_meta/platform.access.yaml`、`contracts/index.yaml`
+- 关联：`contracts/platform/protocol/**`、`contracts/_meta/platform.protocol.http.*.yaml`、`contracts/_meta/cap.protocols.http.yaml`、`contracts/_meta/platform.errors.yaml`、`contracts/_meta/platform.access.yaml`、`contracts/index.yaml`
 
 > 本文记录拆分决策与字段级设计，已一次性落地：契约 + `_meta` + checker/generator + 测试 + 文档；旧文件删除，不做兼容。
 
-> 2026-12-10 修订：路由总览与访问策略的来源已改为 `contracts/capabilities/http_route.yaml`；`platform.http.routing.access.binding_source` 与 `platform.http.middleware.authorization.binding_source` 均指向 `cap.http_route`，`platform.access` 只保留审计与限流，生成列新增 `version`。
+> 2026-12-10 修订：路由总览与访问策略的来源已改为 `contracts/capabilities/http_route.yaml`；`platform.protocol.http.routing.access.binding_source` 与 `platform.protocol.http.middleware.authorization.binding_source` 均指向 `cap.http_route`，`platform.access` 只保留审计与限流，生成列新增 `version`。
 >
-> 2026-12-11 修订：`cap.http_route.paths` 改为 `client → version → 业务路径 → method` 的嵌套 map；业务路径去掉 client 段且不带前导 `/`；当前版本由 `platform.http.versioning.api.current` 提供。
+> 2026-12-11 修订：`cap.http_route.paths` 改为 `client → version → 业务路径 → method` 的嵌套 map；业务路径去掉 client 段且不带前导 `/`；当前版本由 `platform.protocol.http.versioning.api.current` 提供。
 >
 > 2026-12-11 修订：`cap.protocols.http.paths` 同步为 `client → version → 业务路径 → method`，`mount.path` 删除并由 gen-graph 写入 `mount.sub_modules`（业务路径首段集合，每项必须是同 `owner_module` 的 `cap.services.<name>`）；`cap.http_route.auth` 改为认证方式 `Bearer|None`；队列级消息存活时长恢复为 `timeout`。文中关于 `mount.path`、`mount.api_version` 与队列级 `ttl` 的段落仅保留历史语境。
 >
-> 2026-12-14 修订：`platform.http.openapi` 与 `platform/protocol/http/openapi.yaml` 已删除；标准 OpenAPI 组件由 `platform.http.response` 派生（`status_mapping_rules.openapi_components` → `components.responses`，码表区间 → `ApiErrorResponse.code`，`Bearer` 为固定协议常量，`RetryAfter` 覆盖 423/429/503）。`http-openapi`、`http-shared`、`http-response-components`、`http-retry-after` 规则与 `json_type` 已删除；本文 §3.8、§3.2、§3.4 的规则正文已按现行实现改写，旧 `openapi.yaml`/`shared` 文件路径仅作历史语境。
+> 2026-12-14 修订：`platform.protocol.http.openapi` 与 `platform/protocol/http/openapi.yaml` 已删除；标准 OpenAPI 组件由 `platform.protocol.http.response` 派生（`status_mapping_rules.openapi_components` → `components.responses`，码表区间 → `ApiErrorResponse.code`，`Bearer` 为固定协议常量，`RetryAfter` 覆盖 423/429/503）。`http-openapi`、`http-shared`、`http-response-components`、`http-retry-after` 规则与 `json_type` 已删除；本文 §3.8、§3.2、§3.4 的规则正文已按现行实现改写，旧 `openapi.yaml`/`shared` 文件路径仅作历史语境。
 >
-> 2026-12-14 修订：`platform.http.middleware.chain[].name` 不再用模板 enum 固定词表，`http-middleware` 固定 13 项名称/顺序规则删除，chain 变为开放列表（非空、name 唯一、description 非空由字段规范校验）；`platform.http.response` 的 `code_mapping_rules.ranges.min/max`、模块 `codes/reserved.code`、顶层 `codes.code` 与 `cap.protocols.http.response[].code` 不再声明固定 min/max，码值边界与合法性由 ranges 与码表真相源校验。
+> 2026-12-14 修订：`platform.protocol.http.middleware.chain[].name` 不再用模板 enum 固定词表，`http-middleware` 固定 13 项名称/顺序规则删除，chain 变为开放列表（非空、name 唯一、description 非空由字段规范校验）；`platform.protocol.http.response` 的 `code_mapping_rules.ranges.min/max`、模块 `codes/reserved.code`、顶层 `codes.code` 与 `cap.protocols.http.response[].code` 不再声明固定 min/max，码值边界与合法性由 ranges 与码表真相源校验。
 ---
 
 ## 1. 背景
@@ -49,13 +49,13 @@
 
 | 旧规则 / 旧文件 | 现行归属 |
 |---|---|
-| `http-wire`、`http-default-errors` | `platform.http.response` 的 `status_mapping_rules` / `codes`；由 `http-status`、`http-error-codes` 校验 |
+| `http-wire`、`http-default-errors` | `platform.protocol.http.response` 的 `status_mapping_rules` / `codes`；由 `http-status`、`http-error-codes` 校验 |
 | `http-response-components` | `http-response-statuses` + `PlatformHTTPComponents` 派生组件 |
 | `http-retry-after` | 由 `PlatformHTTPComponents` 对 423/429/503 固定生成，不再单独校验 |
-| `http-openapi`、`http-shared` | 删除；标准组件由 `platform.http.response` 派生，无独立契约 |
-| `http-timeouts`、`http-limits`、`https-policy`、`cors-policy`、`csrf-policy`、`xss-policy`、`http-security-headers` | `platform.http.middleware` 的逐项 description（软约束） |
+| `http-openapi`、`http-shared` | 删除；标准组件由 `platform.protocol.http.response` 派生，无独立契约 |
+| `http-timeouts`、`http-limits`、`https-policy`、`cors-policy`、`csrf-policy`、`xss-policy`、`http-security-headers` | `platform.protocol.http.middleware` 的逐项 description（软约束） |
 | `versioning-refs` | `cap.http_route` 的 `http-route-version` |
-| `platform.http.wire/errors/headers/security/routing/versioning` 文件 | 合并为 `request` / `response` / `middleware`（见 ADR 0029） |
+| `platform.protocol.http.wire/errors/headers/security/routing/versioning` 文件 | 合并为 `request` / `response` / `middleware`（见 ADR 0029） |
 
 ---
 
@@ -66,30 +66,30 @@
 ```text
 contracts/platform/protocol/
 └── http/
-    ├── wire.yaml        # platform.http.wire
-    ├── errors.yaml      # platform.http.errors
-    ├── headers.yaml     # platform.http.headers
-    ├── middleware.yaml  # platform.http.middleware
-    ├── security.yaml    # platform.http.security
-    ├── routing.yaml     # platform.http.routing
-    ├── versioning.yaml  # platform.http.versioning
-    └── openapi.yaml     # platform.http.openapi（2026-12-14 已删除）
+    ├── wire.yaml        # platform.protocol.http.wire
+    ├── errors.yaml      # platform.protocol.http.errors
+    ├── headers.yaml     # platform.protocol.http.headers
+    ├── middleware.yaml  # platform.protocol.http.middleware
+    ├── security.yaml    # platform.protocol.http.security
+    ├── routing.yaml     # platform.protocol.http.routing
+    ├── versioning.yaml  # platform.protocol.http.versioning
+    └── openapi.yaml     # platform.protocol.http.openapi（2026-12-14 已删除）
 ```
 
 `contracts/_meta/` 保持扁平，新增：
 
 ```text
-_meta/platform.http.wire.yaml
-_meta/platform.http.errors.yaml
-_meta/platform.http.headers.yaml
-_meta/platform.http.middleware.yaml
-_meta/platform.http.security.yaml
-_meta/platform.http.routing.yaml
-_meta/platform.http.versioning.yaml
-_meta/platform.http.openapi.yaml（2026-12-14 已删除）
+_meta/platform.protocol.http.wire.yaml
+_meta/platform.protocol.http.errors.yaml
+_meta/platform.protocol.http.headers.yaml
+_meta/platform.protocol.http.middleware.yaml
+_meta/platform.protocol.http.security.yaml
+_meta/platform.protocol.http.routing.yaml
+_meta/platform.protocol.http.versioning.yaml
+_meta/platform.protocol.http.openapi.yaml（2026-12-14 已删除）
 ```
 
-删除：`_meta/platform.http_conventions.yaml`、`_meta/platform.versioning.yaml`。
+删除：`_meta/platform.protocol.http_conventions.yaml`、`_meta/platform.versioning.yaml`。
 
 ### 2.2 职责矩阵
 
@@ -105,7 +105,7 @@ _meta/platform.http.openapi.yaml（2026-12-14 已删除）
 | 权限点、角色、per-service 绑定 | `platform/security/{permissions,roles,access}.yaml` | `http/middleware.yaml` |
 | 错误身份与语义 | `platform/errors/*.yaml` | `http/errors.yaml` |
 | 错误 → HTTP code | `http/errors.yaml` | `platform/errors` |
-| OpenAPI 组件 | `platform.http.response` 派生（无独立契约） | `http/wire.yaml` |
+| OpenAPI 组件 | `platform.protocol.http.response` 派生（无独立契约） | `http/wire.yaml` |
 | 路径/方法/访问覆盖 | `http/routing.yaml` | `cap.protocols.http` |
 
 ---
@@ -114,16 +114,16 @@ _meta/platform.http.openapi.yaml（2026-12-14 已删除）
 
 > 记法：`name: type, required|optional, 约束 — 说明`。每个文件的实例 key 顺序必须与 `fields` 顺序一致。
 >
-> 字段分级：结构化字段（`status`/`source`/`type`/`mode`/`enabled`/`error`/`headers` 等）一律脚本校验；`summary`/`do_not`/`description`/`reason` 是文档与软区，不承载可判定的规则。上一版 `response.success/error/error_msg/raw`、`envelope.code/msg/data`、`pagination.response.shape/ordering` 这类“规则型 prose”已删除，语义分别由 checker 规则、`platform.http.response` 派生的 OpenAPI 组件和 `data.queries` 的排序校验承担。
+> 字段分级：结构化字段（`status`/`source`/`type`/`mode`/`enabled`/`error`/`headers` 等）一律脚本校验；`summary`/`do_not`/`description`/`reason` 是文档与软区，不承载可判定的规则。上一版 `response.success/error/error_msg/raw`、`envelope.code/msg/data`、`pagination.response.shape/ordering` 这类“规则型 prose”已删除，语义分别由 checker 规则、`platform.protocol.http.response` 派生的 OpenAPI 组件和 `data.queries` 的排序校验承担。
 
-### 3.1 `platform.http.wire`
+### 3.1 `platform.protocol.http.wire`
 
-`targets`: `dir=contracts/platform/protocol/http`、`glob=wire.yaml`、`id=platform.http.wire`
+`targets`: `dir=contracts/platform/protocol/http`、`glob=wire.yaml`、`id=platform.protocol.http.wire`
 
 **fields（顺序）**
 
 ```text
-id: string, required, const platform.http.wire
+id: string, required, const platform.protocol.http.wire
 summary: string, required
 schema_version: integer.32, required, const 1
 stability: string, required, enum [draft, stable, deprecated]
@@ -134,7 +134,7 @@ envelope: object, required
   success_code: integer.32, required, const 0
   code_min: integer.32, required, const 1000
   code_max: integer.32, required, const 9999
-  code_source: string, required, const platform.http.errors
+  code_source: string, required, const platform.protocol.http.errors
 status_codes: object, required
   success: list<integer.32>, required, min_items 1
   client_error: list<integer.32>, required, min_items 1
@@ -161,7 +161,7 @@ pagination: object, required
 **实例骨架**
 
 ```yaml
-id: platform.http.wire
+id: platform.protocol.http.wire
 summary: "HTTP 报文：信封、状态码、媒体类型与分页"
 schema_version: 1
 stability: draft
@@ -175,7 +175,7 @@ envelope:
   success_code: 0
   code_min: 1000
   code_max: 9999
-  code_source: platform.http.errors
+  code_source: platform.protocol.http.errors
 status_codes:
   success: [ 200, 201, 202, 204 ]
   client_error: [ 400, 401, 403, 404, 405, 409, 410, 413, 415, 422, 423, 429 ]
@@ -218,14 +218,14 @@ pagination:
 
 ---
 
-### 3.2 `platform.http.errors`
+### 3.2 `platform.protocol.http.errors`
 
-`targets`: `dir=contracts/platform/protocol/http`、`glob=errors.yaml`、`id=platform.http.errors`
+`targets`: `dir=contracts/platform/protocol/http`、`glob=errors.yaml`、`id=platform.protocol.http.errors`
 
 **fields（顺序）**
 
 ```text
-id: string, required, const platform.http.errors
+id: string, required, const platform.protocol.http.errors
 summary: string, required
 schema_version: integer.32, required, const 1
 stability: string, required, enum [draft, stable, deprecated]
@@ -249,7 +249,7 @@ wire_mappings: map<list<string>>, required, key_patterns ^platform\.errors\.[a-z
 **实例骨架**
 
 ```yaml
-id: platform.http.errors
+id: platform.protocol.http.errors
 summary: "错误码到 HTTP 传输的映射与基线响应"
 schema_version: 1
 stability: draft
@@ -283,18 +283,18 @@ wire_mappings:
 **删除/搬迁**
 
 - `spec/validate.go` 的 `defaultResponseNames` 删除；`normalize.go`、`openapibuild`、`check/http.go` 改读 `status_mapping_rules` / `codes`。
-- `platform.errors._meta` 的 `error-code-mapping` 规则文本改为引用 `platform.http.errors`。
+- `platform.errors._meta` 的 `error-code-mapping` 规则文本改为引用 `platform.protocol.http.errors`。
 
 ---
 
-### 3.3 `platform.http.headers`
+### 3.3 `platform.protocol.http.headers`
 
-`targets`: `dir=contracts/platform/protocol/http`、`glob=headers.yaml`、`id=platform.http.headers`
+`targets`: `dir=contracts/platform/protocol/http`、`glob=headers.yaml`、`id=platform.protocol.http.headers`
 
 **fields（顺序）**
 
 ```text
-id: string, required, const platform.http.headers
+id: string, required, const platform.protocol.http.headers
 summary: string, required
 schema_version: integer.32, required, const 1
 stability: string, required, enum [draft, stable, deprecated]
@@ -318,7 +318,7 @@ forbidden: list<string>, required, unique, min_items 1
 **实例骨架**
 
 ```yaml
-id: platform.http.headers
+id: platform.protocol.http.headers
 summary: "HTTP 头注册表：方向、来源、CORS 资格与禁用头"
 schema_version: 1
 stability: draft
@@ -368,7 +368,7 @@ forbidden:
 
 - `http-headers`：注册表 direction/source 合法；`transport`/`forbidden` 不与注册表重叠；`cap.protocols.http` 用到的每个头必须在对应方向注册（`Content-Type` 例外，由 body 派生）；`Authorization` 只能 `auth: Bearer` 且请求中只出现一次；`Content-Type` 或 `X-Request-Id` 不得作为 header 参数/响应头出现；`Retry-After` 仅 423/429/503；`Location` 仅 201；`Deprecation`/`Sunset` 仅 deprecated；`X-Request-Id` 必须以 source=server、cors=false 注册在 request 中，且不得出现在 response 或 CORS allowed/exposed。
 - `http-retry-after` 已删除：423/429/503 的 `Retry-After` 由 `PlatformHTTPComponents` 固定生成；`http-headers` 仍限制该头只能出现在这三个状态。
-- `cors-policy` 已删除：CORS 语义只在 `platform.http.middleware` 的 `cors` description 中作为软约束。
+- `cors-policy` 已删除：CORS 语义只在 `platform.protocol.http.middleware` 的 `cors` description 中作为软约束。
 
 **删除/搬迁**
 
@@ -378,14 +378,14 @@ forbidden:
 
 ---
 
-### 3.4 `platform.http.middleware`
+### 3.4 `platform.protocol.http.middleware`
 
-`targets`: `dir=contracts/platform/protocol/http`、`glob=middleware.yaml`、`id=platform.http.middleware`
+`targets`: `dir=contracts/platform/protocol/http`、`glob=middleware.yaml`、`id=platform.protocol.http.middleware`
 
 **fields（顺序）**
 
 ```text
-id: string, required, const platform.http.middleware
+id: string, required, const platform.protocol.http.middleware
 summary: string, required
 schema_version: integer.32, required, const 1
 stability: string, required, enum [draft, stable, deprecated]
@@ -424,7 +424,7 @@ limits: object, required
 **实例骨架**
 
 ```yaml
-id: platform.http.middleware
+id: platform.protocol.http.middleware
 summary: "HTTP 请求管线：中间件顺序、认证注入、限流、超时与体积"
 schema_version: 1
 stability: draft
@@ -474,10 +474,10 @@ limits:
 
 **rules**
 
-- `http-middleware` 已删除：`chain[].name` 是开放词表，由契约列表声明顺序与种类，新增中间件不改模板；chain 非空、name 唯一、description 非空由字段规范校验，每个 description 完整描述认证注入、授权、限流、超时、体积、安全头、CORS、HTTPS、CSRF 与 XSS 语义（软约束）。`cap.http_route.auth=Bearer` 派生 Bearer securityScheme；`Authorization` 必须在 `platform.http.request.headers` 注册，`account_id`/`access_token` 由认证中间件注入；`permissions` 从 `cap.http_route` 读取，默认拒绝；限流错误必须是 wire 且映射到 429。
-- `http-timeouts` 已删除：超时数值只在 `platform.http.middleware` 的 `timeout` description 中作为软约束。
+- `http-middleware` 已删除：`chain[].name` 是开放词表，由契约列表声明顺序与种类，新增中间件不改模板；chain 非空、name 唯一、description 非空由字段规范校验，每个 description 完整描述认证注入、授权、限流、超时、体积、安全头、CORS、HTTPS、CSRF 与 XSS 语义（软约束）。`cap.http_route.auth=Bearer` 派生 Bearer securityScheme；`Authorization` 必须在 `platform.protocol.http.request.headers` 注册，`account_id`/`access_token` 由认证中间件注入；`permissions` 从 `cap.http_route` 读取，默认拒绝；限流错误必须是 wire 且映射到 429。
+- `http-timeouts` 已删除：超时数值只在 `platform.protocol.http.middleware` 的 `timeout` description 中作为软约束。
 - `http-limits` 已删除：体积限制只在 `body_limit` description 中作为软约束。
-- `access-rate-limit-policy`（现行）：任何 binding 带 `rate_limit` 时，`platform.http.middleware.chain` 必须包含 `rate_limit`；具体机制在 description 中作为软约束。
+- `access-rate-limit-policy`（现行）：任何 binding 带 `rate_limit` 时，`platform.protocol.http.middleware.chain` 必须包含 `rate_limit`；具体机制在 description 中作为软约束。
 
 > `chain` 是目标管线顺序，不是当前 `server.go` 的逐行快照。`security_headers/cors/body_limit/timeout/authentication/authorization/rate_limit` 尚未接线，由 ADR 0026 的实现待接项跟踪；契约先固定顺序与配置，checker 只校验契约内部的引用完整性，不解析 Go 源码。
 
@@ -488,14 +488,14 @@ limits:
 
 ---
 
-### 3.5 `platform.http.security`
+### 3.5 `platform.protocol.http.security`
 
-`targets`: `dir=contracts/platform/protocol/http`、`glob=security.yaml`、`id=platform.http.security`
+`targets`: `dir=contracts/platform/protocol/http`、`glob=security.yaml`、`id=platform.protocol.http.security`
 
 **fields（顺序）**
 
 ```text
-id: string, required, const platform.http.security
+id: string, required, const platform.protocol.http.security
 summary: string, required
 schema_version: integer.32, required, const 1
 stability: string, required, enum [draft, stable, deprecated]
@@ -532,7 +532,7 @@ xss: object, required
 **实例骨架**
 
 ```yaml
-id: platform.http.security
+id: platform.protocol.http.security
 summary: "HTTP 传输层安全：HTTPS、CORS、安全头、CSRF 与 XSS 决策"
 schema_version: 1
 stability: draft
@@ -575,14 +575,14 @@ xss:
 
 ---
 
-### 3.6 `platform.http.routing`
+### 3.6 `platform.protocol.http.routing`
 
-`targets`: `dir=contracts/platform/protocol/http`、`glob=routing.yaml`、`id=platform.http.routing`
+`targets`: `dir=contracts/platform/protocol/http`、`glob=routing.yaml`、`id=platform.protocol.http.routing`
 
 **fields（顺序）**
 
 ```text
-id: string, required, const platform.http.routing
+id: string, required, const platform.protocol.http.routing
 summary: string, required
 schema_version: integer.32, required, const 1
 stability: string, required, enum [draft, stable, deprecated]
@@ -611,7 +611,7 @@ overview: object, required
 **实例骨架**
 
 ```yaml
-id: platform.http.routing
+id: platform.protocol.http.routing
 summary: "HTTP 路由：路径/方法约定与访问覆盖"
 schema_version: 1
 stability: draft
@@ -647,7 +647,7 @@ overview:
 
 **路由总览生成规则**
 
-- 输入：`cap.protocols.http` 原始契约 + `platform.access` + `platform.http.{wire,headers,middleware,versioning}`。
+- 输入：`cap.protocols.http` 原始契约 + `platform.access` + `platform.protocol.http.{wire,headers,middleware,versioning}`。
 - 排序：path 字典序，再 method 字典序；输出字节级稳定。
 - 列：`method | path | service | owner | auth | permissions | audit | rate_limit | success | errors | deprecated`。
 - `auth` = operation 是否声明 `Authorization`；`permissions/audit/rate_limit` 取 access binding；`rate_limit` 写 `requests/window_seconds`；`success` 写排序后的 2xx；`errors` 写非 2xx 的 `error` ID（排序）；`deprecated` = 文件或 operation `stability: deprecated`。
@@ -657,14 +657,14 @@ overview:
 
 ---
 
-### 3.7 `platform.http.versioning`
+### 3.7 `platform.protocol.http.versioning`
 
-`targets`: `dir=contracts/platform/protocol/http`、`glob=versioning.yaml`、`id=platform.http.versioning`
+`targets`: `dir=contracts/platform/protocol/http`、`glob=versioning.yaml`、`id=platform.protocol.http.versioning`
 
 **fields（顺序）**
 
 ```text
-id: string, required, const platform.http.versioning
+id: string, required, const platform.protocol.http.versioning
 summary: string, required
 schema_version: integer.32, required, const 1
 stability: string, required, enum [draft, stable, deprecated]
@@ -734,9 +734,9 @@ api:
 
 ---
 
-### 3.8 `platform.http.openapi`（已删除）
+### 3.8 `platform.protocol.http.openapi`（已删除）
 
-2026-12-14 起不再有独立 OpenAPI 契约，`contracts/platform/protocol/http/openapi.yaml` 与 `_meta/platform.http.openapi.yaml` 均删除。标准组件由 `platform.http.response` 与固定协议常量生成：
+2026-12-14 起不再有独立 OpenAPI 契约，`contracts/platform/protocol/http/openapi.yaml` 与 `_meta/platform.protocol.http.openapi.yaml` 均删除。标准组件由 `platform.protocol.http.response` 与固定协议常量生成：
 
 **响应组件**
 
@@ -748,7 +748,7 @@ api:
 **固定组件**
 
 - `ApiErrorResponse`：封闭 object，required `code/msg/data`；`code` 的 minimum/maximum 取 `code_mapping_rules` 全部区间的全局 min/max（无码表时 10000/69999）；`data` 为 `null`。
-- `RetryAfter`：header schema 为 string，description 取 `platform.http.response.headers` 中 `Retry-After` 的注册描述。
+- `RetryAfter`：header schema 为 string，description 取 `platform.protocol.http.response.headers` 中 `Retry-After` 的注册描述。
 - `Bearer`：`type: http`、`scheme: bearer`、`bearerFormat: JWT`。
 - OpenAPI 版本固定 `3.1.0`。
 
@@ -768,7 +768,7 @@ api:
 | `response` | 状态映射、错误码与响应头 | 每个 response status 必须在 `status_mapping_rules`；每个非 2xx 变体必须能唯一定位 `codes` 中的 wire 错误；响应头必须注册 |
 | `middleware` | chain 列表（开放词表，契约声明顺序）、认证/授权、限流、超时、体积、CORS/安全头软约束 | 有权限的 service 必须 `Authorization`；auth 注入参数不得来自 HTTP 参数；限流错误必须映射到 429 |
 | `cap.http_route` | 路径/版本/method 与 HTTP paths 双向一致；auth/permissions 派生 security | 每个 operation 必须有路由条目；`current` 是全部 client 共享的最高 vN |
-| `openapi`（生成物，无独立契约） | 生成物中的 `$ref` 必须解析；源契约不得声明 `components` | `Bearer`/`ApiErrorResponse`/`RetryAfter` 由 `platform.http.response` 派生，不参与契约双射 |
+| `openapi`（生成物，无独立契约） | 生成物中的 `$ref` 必须解析；源契约不得声明 `components` | `Bearer`/`ApiErrorResponse`/`RetryAfter` 由 `platform.protocol.http.response` 派生，不参与契约双射 |
 
 ---
 
@@ -799,16 +799,16 @@ api:
 **规则文本引用更新（容易漏）**
 
 - `_meta/cap.protocols.http.yaml`：
-  - 所有 `platform.http_conventions` 字样替换为新契约路径
-  - `http-status` → `platform.http.response.status_mapping_rules`
-  - `http-body-types` → `platform.http.request/response` 的 body_types
-  - `http-shared` / `http-openapi` 删除，平台组件由 `platform.http.response` 派生
-  - `http-errors` → `platform.http.response` 的 `codes` + `wire_mappings`
+  - 所有 `platform.protocol.http_conventions` 字样替换为新契约路径
+  - `http-status` → `platform.protocol.http.response.status_mapping_rules`
+  - `http-body-types` → `platform.protocol.http.request/response` 的 body_types
+  - `http-shared` / `http-openapi` 删除，平台组件由 `platform.protocol.http.response` 派生
+  - `http-errors` → `platform.protocol.http.response` 的 `codes` + `wire_mappings`
   - `http-default-errors` 由 `http-response-statuses` 承接
-- `_meta/platform.errors.yaml`：`error-code-mapping` → `platform.http.errors`
-- `_meta/platform.access.yaml`：`access-rate-limit-policy` → `platform.http.middleware.rate_limit`
+- `_meta/platform.errors.yaml`：`error-code-mapping` → `platform.protocol.http.errors`
+- `_meta/platform.access.yaml`：`access-rate-limit-policy` → `platform.protocol.http.middleware.rate_limit`
 - `gen_errors/main.go`：文件头与 `errors.md` 模板里的 `platform/protocol/http_conventions.yaml` → `platform/protocol/http/errors.yaml`
-- `httpserver/problem.go`、`httpserver/server.go`：注释里的旧路径改为 `platform.http.response` / `status_mapping_rules`
+- `httpserver/problem.go`、`httpserver/server.go`：注释里的旧路径改为 `platform.protocol.http.response` / `status_mapping_rules`
 - `docs/contracts/generated/errors.md`、`apps/api/internal/generated/errors_gen.go`、`apps/web/admin/src/generated/errors.ts`：由 `make gen-errors` 重新生成
 - `docs/adr/{0001,0016,0023,0024,0025,0026}`：顶部加一行历史路径说明或 `Superseded by 0028`；不改写历史正文
 - `check/type_scan_test.go`：`json_type` 已删除，任何出现都报错
@@ -835,10 +835,10 @@ api:
 
 - `contracts/platform/protocol/http_conventions.yaml`
 - `contracts/platform/protocol/versioning.yaml`
-- `contracts/_meta/platform.http_conventions.yaml`
+- `contracts/_meta/platform.protocol.http_conventions.yaml`
 - `contracts/_meta/platform.versioning.yaml`
 - `contracts/platform/protocol/http/openapi.yaml`
-- `contracts/_meta/platform.http.openapi.yaml`
+- `contracts/_meta/platform.protocol.http.openapi.yaml`
 - `check/http_openapi.go`
 - `check/http_conventions.go`（拆分后删除）
 - `spec.DefaultResponseName` 与 `defaultResponseNames`

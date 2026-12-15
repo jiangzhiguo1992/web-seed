@@ -14,7 +14,7 @@ func TestWriteHTTPPolicyDefaultsChainFromContract(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	contract := `id: platform.http.middleware
+	contract := `id: platform.protocol.http.middleware
 chain:
   - { name: custom_middleware, description: "来自契约" }
 `

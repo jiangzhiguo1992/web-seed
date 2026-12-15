@@ -54,14 +54,18 @@ func (c *Checker) checkErrorFilePlacement(rel, stem string, doc map[string]any) 
 	}
 }
 
-// checkErrorOwnerModule 校验错误文件的 owner_module 已登记。
-func (c *Checker) checkErrorOwnerModule(rel, owner string, modules moduleSet) {
+// checkErrorOwnerModule 校验错误文件的 owner_module 已登记且等于文件名 stem 对应的模块。
+func (c *Checker) checkErrorOwnerModule(rel, stem, owner string, modules moduleSet) {
 	if owner == "" {
 		return
 	}
 	name, ok := moduleName(owner)
 	if !ok || !modules[name] {
 		c.rulef("error-owner-module", "%s: owner_module %s is not in platform.registry.modules", rel, owner)
+		return
+	}
+	if name != stem {
+		c.rulef("error-owner-module", "%s: owner_module %s must equal platform.registry.modules.%s (file stem)", rel, owner, stem)
 	}
 }
 
@@ -85,42 +89,57 @@ func (c *Checker) checkErrorFileRegistry(modules moduleSet, fileSet map[string]b
 	}
 }
 
-// checkErrorEntryVariant 校验单列表的暴露面字段组合。
+// checkErrorEntryVariant 校验单条目的字段组合。
 func (c *Checker) checkErrorEntryVariant(rel string, i int, m map[string]any) {
 	has := func(key string) bool { _, ok := m[key]; return ok }
 	kind, _ := m["kind"].(string)
+	if !has("used_by") {
+		c.rulef("error-entry-variant", "%s: errors[%d] (%s): %s entry requires used_by", rel, i, m["id"], kind)
+	}
 	switch kind {
-	case "wire":
-		for _, key := range []string{"i18n", "used_by"} {
-			if !has(key) {
-				c.rulef("error-entry-variant", "%s: errors[%d] (%s): wire entry requires %s", rel, i, m["id"], key)
-			}
+	case "wire", "frontend":
+		if !has("i18n") {
+			c.rulef("error-entry-variant", "%s: errors[%d] (%s): %s entry requires i18n", rel, i, m["id"], kind)
 		}
 		for _, key := range []string{"log_level", "message"} {
 			if has(key) {
-				c.rulef("error-entry-variant", "%s: errors[%d] (%s): wire entry must not declare %s", rel, i, m["id"], key)
+				c.rulef("error-entry-variant", "%s: errors[%d] (%s): %s entry must not declare %s", rel, i, m["id"], kind, key)
 			}
 		}
-	case "internal":
+	case "backend":
 		for _, key := range []string{"log_level", "message"} {
 			if !has(key) {
-				c.rulef("error-entry-variant", "%s: errors[%d] (%s): internal entry requires %s", rel, i, m["id"], key)
+				c.rulef("error-entry-variant", "%s: errors[%d] (%s): backend entry requires %s", rel, i, m["id"], key)
 			}
 		}
 		if has("i18n") {
-			c.rulef("error-entry-variant", "%s: errors[%d] (%s): internal entry must not declare i18n", rel, i, m["id"])
+			c.rulef("error-entry-variant", "%s: errors[%d] (%s): backend entry must not declare i18n", rel, i, m["id"])
 		}
+	default:
+		c.rulef("error-entry-variant", "%s: errors[%d] (%s): unknown kind %q", rel, i, m["id"], kind)
 	}
 }
 
 // checkErrorEntryText 禁止错误条目的字段值出现 CJK 文本；wire 文案只能走 i18n 引用。
 func (c *Checker) checkErrorEntryText(rel, label string, i int, m map[string]any) {
+	kind, _ := m["kind"].(string)
 	for field, raw := range m {
 		value, ok := raw.(string)
-		if !ok || !containsCJK(value) {
+		if !ok {
 			continue
 		}
-		c.rulef("error-entry-no-cjk", "%s: %s[%d] (%s): field %s must not contain CJK text; use an i18n reference", rel, label, i, m["id"], field)
+		if containsCJK(value) {
+			c.rulef("error-entry-no-cjk", "%s: %s[%d] (%s): field %s must not contain CJK text; use an i18n reference", rel, label, i, m["id"], field)
+			continue
+		}
+		if kind == "backend" && field == "message" {
+			for _, r := range value {
+				if r < 0x20 || r > 0x7e {
+					c.rulef("error-entry-no-cjk", "%s: %s[%d] (%s): field message must be ASCII English developer wording", rel, label, i, m["id"])
+					break
+				}
+			}
+		}
 	}
 }
 
@@ -259,7 +278,7 @@ func flattenLocale(v any, prefix string, out map[string]string) {
 	}
 }
 
-// checkErrorFiles 读取全部错误文件，建立 wire/internal 集合与传输映射索引。
+// checkErrorFiles 读取全部错误文件，建立 wire/frontend/backend 集合与传输映射索引。
 func (c *Checker) checkErrorFiles() {
 	files := glob(c.root, "contracts/platform/errors/*.yaml")
 	if len(files) == 0 {
@@ -289,8 +308,10 @@ func (c *Checker) checkErrorFiles() {
 
 	c.errCodeSet = map[string]bool{}
 	c.wireErrSet = map[string]bool{}
-	c.internalErrSet = map[string]bool{}
-	c.internalErrFull = map[string]bool{}
+	c.frontendErrSet = map[string]bool{}
+	c.frontendErrFull = map[string]bool{}
+	c.backendErrSet = map[string]bool{}
+	c.backendErrFull = map[string]bool{}
 	c.internalWireTarget = map[string]string{}
 	c.platformInternalTarget = map[string]string{}
 	c.errorStatus = map[string]int{}
@@ -330,7 +351,7 @@ func (c *Checker) checkErrorFiles() {
 		}
 		if stem != "_base" {
 			owner, _ := doc["owner_module"].(string)
-			c.checkErrorOwnerModule(rel, owner, modules)
+			c.checkErrorOwnerModule(rel, stem, owner, modules)
 		}
 		fileSet[stem] = true
 		entries := asList(doc["errors"])
@@ -358,13 +379,25 @@ func (c *Checker) checkErrorFiles() {
 				c.errorUsedBy[fullID] = usedByRefs(m["used_by"])
 				c.checkErrorI18n(rel, i, m, module)
 				c.checkErrorI18nCatalog(rel, i, m, catalog.Texts, catalog.Locales)
+				if i18n, _ := m["i18n"].(string); i18n != "" {
+					c.errorI18n[fullID] = i18n
+				}
 				if mapping, ok := policy.ErrorCodes.Codes[fullID]; ok {
 					c.errorStatus[code] = mapping.Status
 					c.errorBizCode[code] = mapping.Code
 				}
-			case "internal":
-				c.internalErrSet[code] = true
-				c.internalErrFull[fullID] = true
+			case "frontend":
+				c.frontendErrSet[code] = true
+				c.frontendErrFull[fullID] = true
+				c.errorUsedBy[fullID] = usedByRefs(m["used_by"])
+				c.checkErrorI18n(rel, i, m, module)
+				c.checkErrorI18nCatalog(rel, i, m, catalog.Texts, catalog.Locales)
+				if i18n, _ := m["i18n"].(string); i18n != "" {
+					c.errorI18n[fullID] = i18n
+				}
+			case "backend":
+				c.backendErrSet[code] = true
+				c.backendErrFull[fullID] = true
 				c.errorUsedBy[fullID] = usedByRefs(m["used_by"])
 			}
 		}
@@ -374,7 +407,7 @@ func (c *Checker) checkErrorFiles() {
 }
 
 // checkErrorUsedBy 校验 errors[].used_by 等于 contracts 下引用该错误的契约文件集合与次数。
-// platform.http.response 的 codes / wire_mappings 会直接引用全部错误，因此这里只做直接扫描。
+// platform.protocol.http.response 的 codes / wire_mappings 会直接引用全部错误，因此这里只做直接扫描。
 func (c *Checker) checkErrorUsedBy() {
 	var usage map[string][]i18nusage.Ref
 	if c.root != "" {
@@ -481,13 +514,24 @@ func collectErrorRefs(v any, out map[string]bool) {
 	}
 }
 
-// errorIsInternal 判断引用是否指向 internal 条目。
-func (c *Checker) errorIsInternal(ref string) bool {
+// errorIsBackend 判断引用是否指向 backend 条目（仅后端，不随协议返回）。
+func (c *Checker) errorIsBackend(ref string) bool {
 	_, code, ok := contractid.SplitError(ref)
-	return ok && c.internalErrSet[code]
+	return ok && c.backendErrSet[code]
 }
 
-// errorIsInternalFull 判断全路径引用是否指向 internal 条目。
-func (c *Checker) errorIsInternalFull(ref string) bool {
-	return c.internalErrFull[ref]
+// errorIsBackendFull 判断全路径引用是否指向 backend 条目。
+func (c *Checker) errorIsBackendFull(ref string) bool {
+	return c.backendErrFull[ref]
+}
+
+// errorIsFrontend 判断引用是否指向 frontend 条目。
+func (c *Checker) errorIsFrontend(ref string) bool {
+	_, code, ok := contractid.SplitError(ref)
+	return ok && c.frontendErrSet[code]
+}
+
+// errorIsFrontendFull 判断全路径引用是否指向 frontend 条目。
+func (c *Checker) errorIsFrontendFull(ref string) bool {
+	return c.frontendErrFull[ref]
 }

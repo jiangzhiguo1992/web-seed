@@ -140,7 +140,10 @@ operations:
         input:
           - { id: user_id, value: params.user_id, description: "关联用户 ID" }
         output: [ ]
-        errors: [ ]
+        errors:
+          - error: platform.errors.account.ACCOUNT_USER_ID_INVALID
+            sources:
+              - feature.flows.account.rules.account_id_format
         rules:
           - { rule: feature.flows.account.rules.account_id_format, implemented_by: [ self ] }
         goto: validate

@@ -1277,7 +1277,9 @@ func (c *Checker) checkEntityValidation(e *entityInfo) {
 		}
 		seen[name] = true
 		if code, _ := m["on_violation"].(string); code != "" {
-			if errs := c.errorCodes(); len(errs) > 0 && !c.errorDeclaredAny(code) {
+			if c.errorIsFrontendFull(code) {
+				c.rulef("error-kind", "%s: frontend error %s must not be referenced by backend validation", where, code)
+			} else if errs := c.errorCodes(); len(errs) > 0 && !c.errorDeclaredAny(code) {
 				c.rulef("entity-validation", "%s: unknown error code %s", where, code)
 			} else if c.errorOwnerMismatch(code, e.OwnerModule) {
 				c.rulef("entity-error-owner", "%s: error %s must belong to %s or platform.errors.base/system", where, code, e.OwnerModule)
@@ -1482,13 +1484,13 @@ func (c *Checker) errorCodes() map[string]bool {
 	return c.errCodeSet
 }
 
-// errorCodeDeclared 判断协议可见错误是否已声明；internal 条目由 errorIsInternal 单独识别。
+// errorCodeDeclared 判断 wire 错误是否已声明；frontend/backend 条目由各自 helper 识别。
 func (c *Checker) errorCodeDeclared(ref string) bool {
 	_, code, ok := contractid.SplitError(ref)
 	return ok && c.errorCodes()[code]
 }
 
-// errorDeclaredAny 判断 wire 或 internal 错误是否已声明；供数据/能力层的错误来源使用。
+// errorDeclaredAny 判断 wire 或 backend 错误是否已声明；供数据/能力层的错误来源使用。
 func (c *Checker) errorDeclaredAny(ref string) bool {
-	return c.errorCodeDeclared(ref) || c.errorIsInternalFull(ref)
+	return c.errorCodeDeclared(ref) || c.errorIsBackendFull(ref)
 }

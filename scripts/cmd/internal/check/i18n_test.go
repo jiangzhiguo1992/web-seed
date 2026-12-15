@@ -137,6 +137,12 @@ func TestI18nRefs(t *testing.T) {
 		t.Fatalf("fallback outside locales accepted: %v", errs)
 	}
 	mustContainRule(t, errs, "i18n-refs")
+
+	errs = runI18n(t, strings.Replace(i18nBase, "fallback: zh-CN", "fallback: en", 1), i18nProject)
+	if !strings.Contains(strings.Join(errs, "\n"), "fallback en must equal default_locale zh-CN") {
+		t.Fatalf("fallback != default_locale accepted: %v", errs)
+	}
+	mustContainRule(t, errs, "i18n-refs")
 }
 
 func TestI18nCatalog(t *testing.T) {
@@ -257,6 +263,11 @@ func TestI18nFileRegistry(t *testing.T) {
 func TestI18nOwnerModule(t *testing.T) {
 	errs := runI18nWithOwner(t, i18nBase, i18nProject, "ghost")
 	mustContainRule(t, errs, "i18n-owner-module")
+	c := &Checker{}
+	c.checkI18nOwnerModule("account.yaml", "account", "platform.registry.modules.common", moduleSet{"account": true, "common": true})
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "must equal platform.registry.modules.account") {
+		t.Fatalf("i18n owner stem mismatch not reported: %v", c.errs)
+	}
 }
 
 func TestI18nOwner(t *testing.T) {

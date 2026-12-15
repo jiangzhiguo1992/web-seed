@@ -148,9 +148,9 @@ func (c *Checker) checkAccess(serviceIDs map[string]bool) {
 	if anyRate {
 		policy, err := c.loadHTTPPolicy()
 		if err != nil {
-			c.rulef("access-rate-limit-policy", "%s: rate_limit requires platform.http.middleware: %v", rel, err)
+			c.rulef("access-rate-limit-policy", "%s: rate_limit requires platform.protocol.http.middleware: %v", rel, err)
 		} else if !containsString(policy.Middleware.Chain, "rate_limit") {
-			c.rulef("access-rate-limit-policy", "%s: rate_limit requires the rate_limit middleware in platform.http.middleware.chain", rel)
+			c.rulef("access-rate-limit-policy", "%s: rate_limit requires the rate_limit middleware in platform.protocol.http.middleware.chain", rel)
 		}
 	}
 	c.checkAuditFields(rel, doc)

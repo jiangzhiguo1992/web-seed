@@ -3891,8 +3891,8 @@ func TestQueryErrors(t *testing.T) {
 	}
 
 	c.errs = nil
-	c.internalErrSet = map[string]bool{"INFRA_X": true}
-	c.internalErrFull = map[string]bool{"platform.errors.x.INFRA_X": true}
+	c.backendErrSet = map[string]bool{"INFRA_X": true}
+	c.backendErrFull = map[string]bool{"platform.errors.x.INFRA_X": true}
 	q.Errors = []string{"platform.errors.x.INFRA_X"}
 	c.checkQueryErrors(q)
 	if len(c.errs) != 0 {

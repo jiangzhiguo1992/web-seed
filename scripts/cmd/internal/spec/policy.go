@@ -56,13 +56,13 @@ type CodeMappingRules struct {
 	Reserved map[string][]ReservedCode
 }
 
-// ErrorCodePolicy 是 platform.http.response 的错误映射解析结果。
+// ErrorCodePolicy 是 platform.protocol.http.response 的错误映射解析结果。
 type ErrorCodePolicy struct {
 	CodeMappingRules    CodeMappingRules
 	StatusMappingRules  map[int]StatusMappingRule
 	Codes               map[string]WireErrorCode
 	WireMappingFallback string
-	// WireMappings 是平台级 internal → wire 转换：wire 错误 ID → 映射到它的 internal 错误 ID。
+	// WireMappings 是平台级 backend → wire 转换：wire 错误 ID → 映射到它的 backend 错误 ID。
 	WireMappings map[string][]string
 }
 
@@ -99,34 +99,17 @@ type HeaderPolicy struct {
 	Forbidden []string
 }
 
-// MiddlewarePolicy 是 platform.http.middleware 的管线配置。
+// MiddlewarePolicy 是 platform.protocol.http.middleware 的管线配置。
 type MiddlewarePolicy struct {
 	Chain []string
 }
 
 // HTTPPolicy 是平台 HTTP 基线的组合视图。
-func defaultHTTPBodyTypes() map[string]string {
-	return map[string]string{
-		"json":      "application/json",
-		"form":      "application/x-www-form-urlencoded",
-		"multipart": "multipart/form-data",
-		"text":      "text/plain",
-		"binary":    "application/octet-stream",
-	}
-}
-
-// defaultHTTPResponseMediaTypes 是平台可返回的响应媒体类型；form/multipart 只用于请求体。
-func defaultHTTPResponseMediaTypes() map[string]string {
-	return map[string]string{
-		"json":   "application/json",
-		"text":   "text/plain",
-		"binary": "application/octet-stream",
-	}
-}
-
 type HeaderValues struct {
-	Accepts      []string
-	ContentTypes []string
+	Accepts                    []string
+	ContentTypes               []string
+	AcceptResponseContentTypes map[string][]string
+	ContentTypeKinds           map[string]string
 }
 
 type HTTPPolicy struct {
@@ -166,8 +149,14 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		Transport    []string     `yaml:"transport"`
 		Forbidden    []string     `yaml:"forbidden"`
 		HeaderValues struct {
-			Accepts      []string `yaml:"accepts"`
-			ContentTypes []string `yaml:"content-types"`
+			Accepts []struct {
+				Value                string   `yaml:"value"`
+				ResponseContentTypes []string `yaml:"response_content_types"`
+			} `yaml:"accepts"`
+			ContentTypes []struct {
+				Value string `yaml:"value"`
+				Kind  string `yaml:"kind"`
+			} `yaml:"content-types"`
 		} `yaml:"header_values"`
 	}
 	if err := readYAML(filepath.Join(base, "request.yaml"), &requestDoc); err != nil {
@@ -219,7 +208,6 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		return HTTPPolicy{}, err
 	}
 
-	bodyTypes := defaultHTTPBodyTypes()
 	seenTransport := map[string]bool{}
 	for _, name := range requestDoc.Transport {
 		if !validHeaderToken(name) {
@@ -231,8 +219,8 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		}
 		seenTransport[key] = true
 	}
-	headerValues := HeaderValues{Accepts: requestDoc.HeaderValues.Accepts, ContentTypes: requestDoc.HeaderValues.ContentTypes}
-	if err := validateHeaderValues(base, headerValues); err != nil {
+	headerValues, bodyTypes, err := validateHeaderValues(base, requestDoc.HeaderValues.Accepts, requestDoc.HeaderValues.ContentTypes)
+	if err != nil {
 		return HTTPPolicy{}, err
 	}
 
@@ -384,23 +372,23 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 			return HTTPPolicy{}, fmt.Errorf("%s: wire_mapping_fallback must be platform.errors.base.COMMON_<CODE>", filepath.Join(base, "response.yaml"))
 		}
 		seenInternal := map[string]string{}
-		for wireID, internal := range responseDoc.WireMappings {
+		for wireID, targets := range responseDoc.WireMappings {
 			if !errorCodeIDRe.MatchString(wireID) {
 				return HTTPPolicy{}, fmt.Errorf("%s: wire_mappings key %q must be platform.errors.<module>.<CODE>", filepath.Join(base, "response.yaml"), wireID)
 			}
-			if len(internal) == 0 {
+			if len(targets) == 0 {
 				return HTTPPolicy{}, fmt.Errorf("%s: wire_mappings.%s must not be empty", filepath.Join(base, "response.yaml"), wireID)
 			}
-			for _, target := range internal {
+			for _, target := range targets {
 				if !errorCodeIDRe.MatchString(target) {
-					return HTTPPolicy{}, fmt.Errorf("%s: wire_mappings.%s contains invalid internal error %q", filepath.Join(base, "response.yaml"), wireID, target)
+					return HTTPPolicy{}, fmt.Errorf("%s: wire_mappings.%s contains invalid backend error %q", filepath.Join(base, "response.yaml"), wireID, target)
 				}
 				if prev, ok := seenInternal[target]; ok {
-					return HTTPPolicy{}, fmt.Errorf("%s: internal error %s is mapped to both %s and %s", filepath.Join(base, "response.yaml"), target, prev, wireID)
+					return HTTPPolicy{}, fmt.Errorf("%s: backend error %s is mapped to both %s and %s", filepath.Join(base, "response.yaml"), target, prev, wireID)
 				}
 				seenInternal[target] = wireID
 			}
-			policy.ErrorCodes.WireMappings[wireID] = append([]string{}, internal...)
+			policy.ErrorCodes.WireMappings[wireID] = append([]string{}, targets...)
 		}
 	}
 	return policy, nil
@@ -524,33 +512,84 @@ func loadPlatformClients(root string) ([]string, error) {
 	return out, nil
 }
 
-func validateHeaderValues(base string, values HeaderValues) error {
-	for field, list := range map[string][]string{"accepts": values.Accepts, "content-types": values.ContentTypes} {
-		if len(list) == 0 {
-			return fmt.Errorf("%s: header_values.%s must not be empty", filepath.Join(base, "request.yaml"), field)
-		}
-		seen := map[string]bool{}
-		for _, value := range list {
-			if !mediaTypeRe.MatchString(value) {
-				return fmt.Errorf("%s: header_values.%s value %q must be a media type", filepath.Join(base, "request.yaml"), field, value)
-			}
-			key := strings.ToLower(value)
-			if seen[key] {
-				return fmt.Errorf("%s: header_values.%s duplicate value %q", filepath.Join(base, "request.yaml"), field, value)
-			}
-			seen[key] = true
-			allowed := defaultHTTPResponseMediaTypes()
-			kind := "response"
-			if field == "content-types" {
-				allowed = defaultHTTPBodyTypes()
-				kind = "body"
-			}
-			if !containsString(allowed, value) {
-				return fmt.Errorf("%s: header_values.%s value %q is not a platform %s media type", filepath.Join(base, "request.yaml"), field, value, kind)
-			}
-		}
+func validateHeaderValues(base string, accepts []struct {
+	Value                string   `yaml:"value"`
+	ResponseContentTypes []string `yaml:"response_content_types"`
+}, contentTypes []struct {
+	Value string `yaml:"value"`
+	Kind  string `yaml:"kind"`
+}) (HeaderValues, map[string]string, error) {
+	if len(accepts) == 0 {
+		return HeaderValues{}, nil, fmt.Errorf("%s: header_values.accepts must not be empty", filepath.Join(base, "request.yaml"))
 	}
-	return nil
+	if len(contentTypes) == 0 {
+		return HeaderValues{}, nil, fmt.Errorf("%s: header_values.content-types must not be empty", filepath.Join(base, "request.yaml"))
+	}
+	kindRe := regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+	values := HeaderValues{
+		AcceptResponseContentTypes: map[string][]string{},
+		ContentTypeKinds:           map[string]string{},
+	}
+	bodyTypes := map[string]string{}
+	kindSource := map[string]string{}
+	for _, item := range contentTypes {
+		value := item.Value
+		if !mediaTypeRe.MatchString(value) {
+			return HeaderValues{}, nil, fmt.Errorf("%s: header_values.content-types value %q must be a media type", filepath.Join(base, "request.yaml"), value)
+		}
+		if !kindRe.MatchString(item.Kind) {
+			return HeaderValues{}, nil, fmt.Errorf("%s: header_values.content-types kind %q must be snake_case", filepath.Join(base, "request.yaml"), item.Kind)
+		}
+		key := strings.ToLower(value)
+		if _, ok := values.ContentTypeKinds[key]; ok {
+			return HeaderValues{}, nil, fmt.Errorf("%s: header_values.content-types duplicate value %q", filepath.Join(base, "request.yaml"), value)
+		}
+		if prev, ok := kindSource[item.Kind]; ok && strings.ToLower(prev) != key {
+			return HeaderValues{}, nil, fmt.Errorf("%s: header_values.content-types kind %s maps to both %s and %s", filepath.Join(base, "request.yaml"), item.Kind, prev, value)
+		}
+		kindSource[item.Kind] = value
+		values.ContentTypes = append(values.ContentTypes, value)
+		values.ContentTypeKinds[key] = item.Kind
+		bodyTypes[item.Kind] = value
+	}
+	seenAccept := map[string]bool{}
+	for _, item := range accepts {
+		value := item.Value
+		if !mediaTypeRe.MatchString(value) {
+			return HeaderValues{}, nil, fmt.Errorf("%s: header_values.accepts value %q must be a media type", filepath.Join(base, "request.yaml"), value)
+		}
+		key := strings.ToLower(value)
+		if seenAccept[key] {
+			return HeaderValues{}, nil, fmt.Errorf("%s: header_values.accepts duplicate value %q", filepath.Join(base, "request.yaml"), value)
+		}
+		seenAccept[key] = true
+		if _, ok := values.ContentTypeKinds[key]; !ok {
+			return HeaderValues{}, nil, fmt.Errorf("%s: header_values.accepts value %q is not declared in content-types", filepath.Join(base, "request.yaml"), value)
+		}
+		if len(item.ResponseContentTypes) == 0 {
+			return HeaderValues{}, nil, fmt.Errorf("%s: header_values.accepts.%s requires response_content_types", filepath.Join(base, "request.yaml"), value)
+		}
+		seenResponse := map[string]bool{}
+		for _, responseType := range item.ResponseContentTypes {
+			if !mediaTypeRe.MatchString(responseType) {
+				return HeaderValues{}, nil, fmt.Errorf("%s: header_values.accepts.%s response_content_types value %q must be a media type", filepath.Join(base, "request.yaml"), value, responseType)
+			}
+			rkey := strings.ToLower(responseType)
+			if seenResponse[rkey] {
+				return HeaderValues{}, nil, fmt.Errorf("%s: header_values.accepts.%s duplicate response_content_types %q", filepath.Join(base, "request.yaml"), value, responseType)
+			}
+			seenResponse[rkey] = true
+			if _, ok := values.ContentTypeKinds[rkey]; !ok {
+				return HeaderValues{}, nil, fmt.Errorf("%s: header_values.accepts.%s response_content_types %q is not declared in content-types", filepath.Join(base, "request.yaml"), value, responseType)
+			}
+		}
+		if !seenResponse[key] {
+			return HeaderValues{}, nil, fmt.Errorf("%s: header_values.accepts.%s value must be included in its response_content_types", filepath.Join(base, "request.yaml"), value)
+		}
+		values.Accepts = append(values.Accepts, value)
+		values.AcceptResponseContentTypes[key] = append([]string{}, item.ResponseContentTypes...)
+	}
+	return values, bodyTypes, nil
 }
 
 func containsString(values map[string]string, want string) bool {

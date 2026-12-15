@@ -2,7 +2,7 @@
 
 export type ApiError = {
   code: string
-  bizCode: number
+  bizCode?: number
   i18n: string
   message: string
 }
@@ -105,6 +105,7 @@ export const apiErrorsByCode: Record<string, ApiError> = {
   "platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID": { code: "platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID", bizCode: 60019, i18n: "platform.i18n.account.auth.verification_target_invalid", message: "验证目标格式不合法" },
   "platform.errors.account.AUTH_TOKEN_INVALID": { code: "platform.errors.account.AUTH_TOKEN_INVALID", bizCode: 60020, i18n: "platform.i18n.account.auth.token_invalid", message: "令牌无效" },
   "platform.errors.account.AUTH_TOKEN_EXPIRED": { code: "platform.errors.account.AUTH_TOKEN_EXPIRED", bizCode: 60021, i18n: "platform.i18n.account.auth.token_expired", message: "令牌已过期" },
+  "platform.errors.account.ACCOUNT_USER_ID_INVALID": { code: "platform.errors.account.ACCOUNT_USER_ID_INVALID", i18n: "platform.i18n.account.user_id_invalid", message: "关联用户 ID 格式不合法" },
 }
 
 export function apiError(code: string | undefined): ApiError | undefined {

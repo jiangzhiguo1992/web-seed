@@ -3010,9 +3010,9 @@ func (c *Checker) checkPageOperationsStep(where string, step pageStepInfo, pi *p
 		if !op.Errors[entry.Code] {
 			c.rulef("page-lifecycle", "%s: error %s is not in operation %s error closure", where, entry.Code, operation)
 		}
-		if c.errorIsInternal(entry.Code) {
-			c.rulef("error-kind", "%s: error %s is internal and must not be shown by a page", where, entry.Code)
-		} else if !c.errorCodeDeclared(entry.Code) {
+		if c.errorIsBackend(entry.Code) {
+			c.rulef("error-kind", "%s: backend error %s must not be shown by a page", where, entry.Code)
+		} else if !c.errorCodeDeclared(entry.Code) && !c.errorIsFrontendFull(entry.Code) {
 			c.rulef("page-lifecycle", "%s: error %s is not declared in platform.errors", where, entry.Code)
 		}
 		if len(entry.Sources) == 0 {
@@ -3901,9 +3901,9 @@ func (c *Checker) checkPageActionCallStep(where string, step pageStepInfo, pi *p
 		if len(expected[entry.Code]) == 0 {
 			c.rulef("page-action-call", "%s: error %s is not in %s error closure", where, entry.Code, step.Action)
 		}
-		if c.errorIsInternal(entry.Code) {
-			c.rulef("error-kind", "%s: error %s is internal and must not be shown by a page", where, entry.Code)
-		} else if !c.errorCodeDeclared(entry.Code) {
+		if c.errorIsBackend(entry.Code) {
+			c.rulef("error-kind", "%s: backend error %s must not be shown by a page", where, entry.Code)
+		} else if !c.errorCodeDeclared(entry.Code) && !c.errorIsFrontendFull(entry.Code) {
 			c.rulef("page-action-call", "%s: error %s is not declared in platform.errors", where, entry.Code)
 		}
 		if len(entry.Sources) == 0 {

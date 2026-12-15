@@ -36,12 +36,19 @@ type wireEntry struct {
 	Message string
 }
 
-type internalEntry struct {
+type frontendEntry struct {
+	Module  string
+	Code    string
+	I18n    string
+	Message string
+}
+
+type backendEntry struct {
 	Module   string
 	Code     string
 	LogLevel string
 	Message  string
-	// Wire 是该 internal 错误在边界转换到的 wire 错误；没有转换目标时为空（仅异步/日志错误）。
+	// Wire 是该 backend 错误在边界转换到的 wire 错误；没有转换目标时为空（仅异步/日志错误）。
 	Wire string
 }
 
@@ -68,14 +75,14 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	wire, internal, err := load(abs)
+	wire, frontend, backend, err := load(abs)
 	if err != nil {
 		fail(err)
 	}
 	files := map[string]string{
-		filepath.Join(abs, "docs/contracts/generated/errors.md"):        renderMarkdown(wire, internal),
-		filepath.Join(abs, "apps/api/internal/generated/errors_gen.go"): renderGo(wire, internal),
-		filepath.Join(abs, "apps/web/admin/src/generated/errors.ts"):    renderTS(wire),
+		filepath.Join(abs, "docs/contracts/generated/errors.md"):        renderMarkdown(wire, frontend, backend),
+		filepath.Join(abs, "apps/api/internal/generated/errors_gen.go"): renderGo(wire, frontend, backend),
+		filepath.Join(abs, "apps/web/admin/src/generated/errors.ts"):    renderTS(wire, frontend),
 	}
 	if *check {
 		for path, want := range files {
@@ -110,38 +117,39 @@ func errorFileModule(file string) string {
 	return stem
 }
 
-func load(root string) ([]wireEntry, []internalEntry, error) {
+func load(root string) ([]wireEntry, []frontendEntry, []backendEntry, error) {
 	policy, err := openapispec.LoadHTTPPolicy(root)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	catalog, err := i18nusage.Load(root)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	dir := filepath.Join(root, "contracts/platform/errors")
 	files, err := filepath.Glob(filepath.Join(dir, "*.yaml"))
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if len(files) == 0 {
-		return nil, nil, fmt.Errorf("%s: no error files", dir)
+		return nil, nil, nil, fmt.Errorf("%s: no error files", dir)
 	}
 	var wire []wireEntry
-	var internal []internalEntry
+	var frontend []frontendEntry
+	var backend []backendEntry
 	seen := map[string]bool{}
-	internalWire, err := loadWireMappings(root, policy)
+	backendWire, err := loadWireMappings(root, policy)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	for _, file := range files {
 		b, err := os.ReadFile(file)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		var doc errorFile
 		if err := yaml.Unmarshal(b, &doc); err != nil {
-			return nil, nil, fmt.Errorf("%s: %w", file, err)
+			return nil, nil, nil, fmt.Errorf("%s: %w", file, err)
 		}
 		module := errorFileModule(file)
 		for _, entry := range doc.Errors {
@@ -149,38 +157,46 @@ func load(root string) ([]wireEntry, []internalEntry, error) {
 				continue
 			}
 			if seen[entry.Code] {
-				return nil, nil, fmt.Errorf("%s: duplicate error code %s", file, entry.Code)
+				return nil, nil, nil, fmt.Errorf("%s: duplicate error code %s", file, entry.Code)
 			}
 			seen[entry.Code] = true
-			switch entry.Kind {
-			case "wire":
-				full := contractid.ErrorID(module, entry.Code)
-				mapping, mapped := policy.ErrorCodes.Codes[full]
+			full := contractid.ErrorID(module, entry.Code)
+			loadText := func() (string, error) {
 				message := catalog.Texts[entry.I18n][catalog.DefaultLocale]
 				if message == "" {
-					return nil, nil, fmt.Errorf("%s: wire error %s i18n %s has no default-locale text", file, full, entry.I18n)
+					return "", fmt.Errorf("%s: error %s i18n %s has no default-locale text", file, full, entry.I18n)
 				}
-				item := wireEntry{
-					Module:  module,
-					Code:    entry.Code,
-					I18n:    entry.I18n,
-					Message: message,
+				return message, nil
+			}
+			switch entry.Kind {
+			case "wire":
+				mapping, mapped := policy.ErrorCodes.Codes[full]
+				message, err := loadText()
+				if err != nil {
+					return nil, nil, nil, err
 				}
+				item := wireEntry{Module: module, Code: entry.Code, I18n: entry.I18n, Message: message}
 				if mapped {
 					item.BizCode = mapping.Code
 					item.Status = mapping.Status
 				}
 				wire = append(wire, item)
-			case "internal":
-				internal = append(internal, internalEntry{
+			case "frontend":
+				message, err := loadText()
+				if err != nil {
+					return nil, nil, nil, err
+				}
+				frontend = append(frontend, frontendEntry{Module: module, Code: entry.Code, I18n: entry.I18n, Message: message})
+			case "backend":
+				backend = append(backend, backendEntry{
 					Module:   module,
 					Code:     entry.Code,
 					LogLevel: entry.LogLevel,
 					Message:  entry.Message,
-					Wire:     internalWire[contractid.ErrorID(module, entry.Code)],
+					Wire:     backendWire[full],
 				})
 			default:
-				return nil, nil, fmt.Errorf("%s: error %s has unknown kind %q", file, entry.Code, entry.Kind)
+				return nil, nil, nil, fmt.Errorf("%s: error %s has unknown kind %q", file, entry.Code, entry.Kind)
 			}
 		}
 	}
@@ -190,27 +206,28 @@ func load(root string) ([]wireEntry, []internalEntry, error) {
 		}
 		return wire[i].BizCode < wire[j].BizCode
 	})
-	sort.Slice(internal, func(i, j int) bool { return internal[i].Code < internal[j].Code })
-	return wire, internal, nil
+	sort.Slice(frontend, func(i, j int) bool { return frontend[i].Code < frontend[j].Code })
+	sort.Slice(backend, func(i, j int) bool { return backend[i].Code < backend[j].Code })
+	return wire, frontend, backend, nil
 }
 
-// loadWireMappings 汇总平台级的 internal → wire 转换。
-// 同一 internal 错误只能映射到一个 wire 错误；冲突时直接失败，避免运行时映射不确定。
+// loadWireMappings 汇总平台级的 backend → wire 转换。
+// 同一 backend 错误只能映射到一个 wire 错误；冲突时直接失败，避免运行时映射不确定。
 func loadWireMappings(root string, policy openapispec.HTTPPolicy) (map[string]string, error) {
 	out := map[string]string{}
-	add := func(wire, internal, where string) error {
-		if internal == "" || wire == "" {
+	add := func(wire, backendErr, where string) error {
+		if backendErr == "" || wire == "" {
 			return nil
 		}
-		if prev, ok := out[internal]; ok && prev != wire {
-			return fmt.Errorf("%s: internal error %s is mapped to both %s and %s", where, internal, prev, wire)
+		if prev, ok := out[backendErr]; ok && prev != wire {
+			return fmt.Errorf("%s: backend error %s is mapped to both %s and %s", where, backendErr, prev, wire)
 		}
-		out[internal] = wire
+		out[backendErr] = wire
 		return nil
 	}
-	for wire, internal := range policy.ErrorCodes.WireMappings {
-		for _, target := range internal {
-			if err := add(wire, target, "platform.http.response"); err != nil {
+	for wire, targets := range policy.ErrorCodes.WireMappings {
+		for _, target := range targets {
+			if err := add(wire, target, "platform.protocol.http.response"); err != nil {
 				return nil, err
 			}
 		}
@@ -229,12 +246,12 @@ func hasUnmappedWire(wire []wireEntry) bool {
 	return false
 }
 
-func renderMarkdown(wire []wireEntry, internal []internalEntry) string {
+func renderMarkdown(wire []wireEntry, frontend []frontendEntry, backend []backendEntry) string {
 	var b strings.Builder
 	b.WriteString("# 错误码\n\n")
-	b.WriteString("> 本文件由 `contracts/platform/errors/*.yaml` + `platform/protocol/http/response.yaml` + `capabilities/protocols/http/*.yaml` + `platform/i18n/*.yaml` 生成，禁止手改。生成命令：`make gen-errors`。\n\n")
+	b.WriteString("> 本文件由 `contracts/platform/errors/*.yaml` + `platform/protocol/http/response.yaml` + `platform/i18n/*.yaml` 生成，禁止手改。生成命令：`make gen-errors`。\n\n")
 	b.WriteString("**ID**: `platform.errors`\n\n")
-	b.WriteString("## 协议可见错误\n\n")
+	b.WriteString("## 协议可见错误（wire）\n\n")
 	b.WriteString("| code | biz_code | status | i18n | message |\n")
 	b.WriteString("|---|---|---|---|---|\n")
 	for _, e := range wire {
@@ -244,8 +261,8 @@ func renderMarkdown(wire []wireEntry, internal []internalEntry) string {
 		fmt.Fprintf(&b, "| `%s` | %d | %d | `%s` | %s |\n", contractid.ErrorID(e.Module, e.Code), e.BizCode, e.Status, e.I18n, escape(e.Message))
 	}
 	if hasUnmappedWire(wire) {
-		b.WriteString("\n## 前端 wire 错误\n\n")
-		b.WriteString("以下错误由前端产生，不进入 HTTP 协议，因此没有 biz_code/status。\n\n")
+		b.WriteString("\n## 未映射的 wire 错误\n\n")
+		b.WriteString("以下 wire 错误尚未登记 HTTP 协议码表。\n\n")
 		b.WriteString("| code | i18n | message |\n")
 		b.WriteString("|---|---|---|\n")
 		for _, e := range wire {
@@ -255,11 +272,18 @@ func renderMarkdown(wire []wireEntry, internal []internalEntry) string {
 			fmt.Fprintf(&b, "| `%s` | `%s` | %s |\n", contractid.ErrorID(e.Module, e.Code), e.I18n, escape(e.Message))
 		}
 	}
-	b.WriteString("\n## 仅后端错误\n\n")
-	b.WriteString("以下错误不会直接进入协议响应；边界在 `cap.protocols.http` 的 `maps_from` 或 `platform.http.response.wire_mappings` 中映射为 wire 错误，并记录内部 code 与 cause。\n\n")
+	b.WriteString("\n## 前端错误（frontend）\n\n")
+	b.WriteString("以下错误由前端自产生并展示给用户，不进入 HTTP 协议，因此没有 biz_code/status。\n\n")
+	b.WriteString("| code | i18n | message |\n")
+	b.WriteString("|---|---|---|\n")
+	for _, e := range frontend {
+		fmt.Fprintf(&b, "| `%s` | `%s` | %s |\n", contractid.ErrorID(e.Module, e.Code), e.I18n, escape(e.Message))
+	}
+	b.WriteString("\n## 仅后端错误（backend）\n\n")
+	b.WriteString("以下错误不会直接进入协议响应；边界在 `cap.protocols.http` 的 `maps_from` 或 `platform.protocol.http.response.wire_mappings` 中映射为 wire 错误，并记录内部 code 与 cause。\n\n")
 	b.WriteString("| code | log_level | wire | message |\n")
 	b.WriteString("|---|---|---|---|\n")
-	for _, e := range internal {
+	for _, e := range backend {
 		wire := e.Wire
 		if wire == "" {
 			wire = "—"
@@ -271,15 +295,16 @@ func renderMarkdown(wire []wireEntry, internal []internalEntry) string {
 	return b.String()
 }
 
-func renderGo(wire []wireEntry, internal []internalEntry) string {
+func renderGo(wire []wireEntry, frontend []frontendEntry, backend []backendEntry) string {
 	var b strings.Builder
 	b.WriteString("// Code generated by gen-errors from contracts/platform/errors/*.yaml and platform/protocol/http/response.yaml; DO NOT EDIT.\n")
 	b.WriteString("package generated\n\n")
-	b.WriteString("// ErrorClass 区分协议可见错误与仅后端错误。\n")
+	b.WriteString("// ErrorClass 区分协议可见错误、前端错误与仅后端错误。\n")
 	b.WriteString("type ErrorClass string\n\n")
 	b.WriteString("const (\n")
 	b.WriteString("\tClassWire     ErrorClass = \"wire\"\n")
-	b.WriteString("\tClassInternal ErrorClass = \"internal\"\n")
+	b.WriteString("\tClassFrontend ErrorClass = \"frontend\"\n")
+	b.WriteString("\tClassBackend  ErrorClass = \"backend\"\n")
 	b.WriteString(")\n\n")
 	b.WriteString("// ErrorCode 是错误目录项。\n")
 	b.WriteString("type ErrorCode struct {\n")
@@ -297,7 +322,10 @@ func renderGo(wire []wireEntry, internal []internalEntry) string {
 		}
 		fmt.Fprintf(&b, "\t%s = %q\n", goName(e.Code), contractid.ErrorID(e.Module, e.Code))
 	}
-	for _, e := range internal {
+	for _, e := range frontend {
+		fmt.Fprintf(&b, "\t%s = %q\n", goName(e.Code), contractid.ErrorID(e.Module, e.Code))
+	}
+	for _, e := range backend {
 		fmt.Fprintf(&b, "\t%s = %q\n", goName(e.Code), contractid.ErrorID(e.Module, e.Code))
 	}
 	b.WriteString(")\n\n")
@@ -310,8 +338,12 @@ func renderGo(wire []wireEntry, internal []internalEntry) string {
 		fmt.Fprintf(&b, "\t%s: {Class: ClassWire, BizCode: %d, Status: %d, I18n: %q, Message: %q},\n",
 			goName(e.Code), e.BizCode, e.Status, e.I18n, e.Message)
 	}
-	for _, e := range internal {
-		fmt.Fprintf(&b, "\t%s: {Class: ClassInternal, Message: %q, LogLevel: %q},\n",
+	for _, e := range frontend {
+		fmt.Fprintf(&b, "\t%s: {Class: ClassFrontend, I18n: %q, Message: %q},\n",
+			goName(e.Code), e.I18n, e.Message)
+	}
+	for _, e := range backend {
+		fmt.Fprintf(&b, "\t%s: {Class: ClassBackend, Message: %q, LogLevel: %q},\n",
 			goName(e.Code), e.Message, e.LogLevel)
 	}
 	b.WriteString("}\n\n")
@@ -321,15 +353,15 @@ func renderGo(wire []wireEntry, internal []internalEntry) string {
 			wireNames[contractid.ErrorID(e.Module, e.Code)] = goName(e.Code)
 		}
 	}
-	b.WriteString("// WireMappings 是 internal 错误在 HTTP 边界的转换表；未登记的 internal 走 CommonInternal。\n")
+	b.WriteString("// WireMappings 是 backend 错误在 HTTP 边界的转换表；未登记的 backend 走 CommonInternal。\n")
 	b.WriteString("var WireMappings = map[string]string{\n")
-	for _, e := range internal {
+	for _, e := range backend {
 		if e.Wire == "" {
 			continue
 		}
 		name, ok := wireNames[e.Wire]
 		if !ok {
-			fail(fmt.Errorf("internal error %s maps to %s without a Go constant", contractid.ErrorID(e.Module, e.Code), e.Wire))
+			fail(fmt.Errorf("backend error %s maps to %s without a Go constant", contractid.ErrorID(e.Module, e.Code), e.Wire))
 		}
 		fmt.Fprintf(&b, "\t%s: %s,\n", goName(e.Code), name)
 	}
@@ -346,12 +378,12 @@ func renderGo(wire []wireEntry, internal []internalEntry) string {
 	return string(out)
 }
 
-func renderTS(wire []wireEntry) string {
+func renderTS(wire []wireEntry, frontend []frontendEntry) string {
 	var b strings.Builder
 	b.WriteString("// Code generated by gen-errors from contracts/platform/errors/*.yaml and platform/protocol/http/response.yaml; DO NOT EDIT.\n\n")
 	b.WriteString("export type ApiError = {\n")
 	b.WriteString("  code: string\n")
-	if hasUnmappedWire(wire) {
+	if hasUnmappedWire(wire) || len(frontend) > 0 {
 		b.WriteString("  bizCode?: number\n")
 	} else {
 		b.WriteString("  bizCode: number\n")
@@ -376,6 +408,10 @@ func renderTS(wire []wireEntry) string {
 		} else {
 			fmt.Fprintf(&b, "  %q: { code: %q, i18n: %q, message: %q },\n", code, code, e.I18n, e.Message)
 		}
+	}
+	for _, e := range frontend {
+		code := contractid.ErrorID(e.Module, e.Code)
+		fmt.Fprintf(&b, "  %q: { code: %q, i18n: %q, message: %q },\n", code, code, e.I18n, e.Message)
 	}
 	b.WriteString("}\n\n")
 	b.WriteString("export function apiError(code: string | undefined): ApiError | undefined {\n")

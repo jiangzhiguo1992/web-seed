@@ -38,7 +38,7 @@
 | cap.protocols.http | http-file | http-file | 1 | 1 | 0 |
 | cap.protocols.http | http-status | http-status | 1 | 1 | 0 |
 | cap.protocols.http | http-shape | http-shape | 3 | 1 | 0 |
-| cap.protocols.http | http-body-types | http-body-types | 1 | 1 | 0 |
+| cap.protocols.http | http-body-types | http-body-types, http-headers | 1 | 1 | 0 |
 | cap.protocols.http | http-version | http-version | 3 | 1 | 0 |
 | cap.protocols.http | http-app-included | http-app-included | 1 | 0 | 0 |
 | cap.protocols.http | http-mount | http-mount | 1 | 1 | 0 |
@@ -54,7 +54,7 @@
 | cap.protocols.http | http-service-type | http-service-type | 7 | 1 | 0 |
 | cap.protocols.http | http-service-params | http-service-params | 6 | 1 | 0 |
 | cap.protocols.http | http-service-return | http-service-return | 2 | 1 | 0 |
-| cap.protocols.http | http-errors | http-errors | 1 | 1 | 0 |
+| cap.protocols.http | http-errors | http-errors | 1 | 2 | 0 |
 | cap.queues | queue-structure | queue-structure | 7 | 1 | 0 |
 | cap.queues | queue-service | queue-service | 3 | 1 | 0 |
 | cap.queues | queue-timing | queue-timing | 2 | 1 | 0 |
@@ -273,7 +273,7 @@
 | platform.configs | config-unique | config-unique | 2 | 0 | 0 |
 | platform.configs | config-used-by | config-used-by | 1 | 0 | 0 |
 | platform.configs | config-secret | config-secret | 3 | 0 | 0 |
-| platform.configs | config-cross | config-cross | 3 | 0 | 0 |
+| platform.configs | config-cross | config-cross | 4 | 1 | 0 |
 | platform.configs | config-value | config-value | 1 | 0 | 0 |
 | platform.configs | config-env-enums | config-env-enums | 2 | 0 | 0 |
 | platform.configs | config-refs | config-refs | 1 | 0 | 0 |
@@ -284,28 +284,30 @@
 | platform.errors | error-entry-variant | error-entry-variant | 3 | 0 | 0 |
 | platform.errors | error-i18n-derivation | error-i18n-derivation | 1 | 0 | 0 |
 | platform.errors | error-i18n-catalog | error-i18n-catalog | 2 | 0 | 0 |
-| platform.errors | error-entry-no-cjk | error-entry-no-cjk | 2 | 0 | 0 |
+| platform.errors | error-entry-no-cjk | error-entry-no-cjk | 3 | 1 | 0 |
 | platform.errors | error-i18n-locale | error-i18n-locale | 1 | 0 | 0 |
 | platform.errors | error-used-by | error-used-by | 1 | 0 | 0 |
-| platform.errors | error-kind | error-kind | 1 | 0 | 0 |
-| platform.http.request | http-headers | http-headers, http-shape, http-route-auth-header | 2 | 1 | 0 |
-| platform.http.response | http-response-statuses | http-response-statuses | 1 | 0 | 0 |
-| platform.http.response | http-error-codes | http-error-codes | 1 | 0 | 0 |
-| platform.http.response | http-pagination | http-pagination | 1 | 0 | 0 |
+| platform.errors | error-kind | error-kind | 2 | 1 | 0 |
+| platform.errors | error-ref-owner | error-ref-owner | 1 | 1 | 0 |
 | platform.i18n | i18n-file-placement | i18n-file-placement | 1 | 1 | 0 |
 | platform.i18n | i18n-file-registry | i18n-file-registry | 1 | 1 | 0 |
 | platform.i18n | i18n-owner-module | i18n-owner-module | 1 | 1 | 0 |
-| platform.i18n | i18n-refs | i18n-refs | 3 | 1 | 0 |
+| platform.i18n | i18n-refs | i18n-refs | 4 | 2 | 0 |
 | platform.i18n | i18n-catalog | i18n-catalog | 0 | 1 | 0 |
 | platform.i18n | i18n-used-by | i18n-used-by | 1 | 1 | 0 |
+| platform.i18n | i18n-ref-owner | i18n-ref-owner | 1 | 1 | 0 |
 | platform.i18n | i18n-formats | i18n-formats | 1 | 1 | 0 |
 | platform.inits | inits-structure | inits-structure | 4 | 0 | 0 |
 | platform.inits | inits-refs | inits-refs | 3 | 0 | 0 |
 | platform.inits | inits-client | inits-client | 2 | 0 | 0 |
 | platform.inits | inits-params | inits-params | 4 | 0 | 0 |
-| platform.logs | log-field-refs | log-field-refs | 1 | 0 | 0 |
-| platform.monitoring | metric-shape | metric-shape | 2 | 0 | 0 |
-| platform.monitoring | slo-refs | slo-refs | 2 | 0 | 0 |
+| platform.logs | log-field-refs | log-field-refs | 2 | 1 | 0 |
+| platform.monitoring | metric-shape | metric-shape | 3 | 1 | 0 |
+| platform.monitoring | slo-refs | slo-refs | 3 | 1 | 0 |
+| platform.protocol.http.request | http-headers | http-headers, http-shape, http-route-auth-header | 4 | 2 | 0 |
+| platform.protocol.http.response | http-response-statuses | http-response-statuses | 1 | 0 | 0 |
+| platform.protocol.http.response | http-error-codes | http-error-codes | 1 | 1 | 0 |
+| platform.protocol.http.response | http-pagination | http-pagination | 1 | 0 | 0 |
 | platform.quality | quality-refs | quality-refs | 1 | 0 | 0 |
 | platform.quality | quality-ci | quality-ci | 1 | 0 | 0 |
 | platform.rbac | permission-code-shape | permission-code-shape | 1 | 0 | 0 |

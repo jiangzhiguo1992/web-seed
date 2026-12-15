@@ -27,27 +27,49 @@ type Catalog struct {
 	Texts         map[string]map[string]string
 }
 
-var refRe = regexp.MustCompile(`platform\.i18n\.([a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*)`)
+// I18nRefRe 匹配 platform.i18n 全路径文案 ID。
+var I18nRefRe = regexp.MustCompile(`platform\.i18n\.([a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*)`)
 
 // ErrorRefRe 匹配 platform.errors 全路径错误 ID。
 var ErrorRefRe = regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*`)
 
+// proseKeys 是不参与 used_by 引用统计的说明性字段；YAML 注释本身不会进入节点树，天然被跳过。
+var proseKeys = map[string]bool{
+	"description": true, "do_not": true, "summary": true, "comment": true, "note": true,
+	"title": true, "label": true, "message": true, "when": true, "text": true,
+	"caution": true, "consistency": true, "display_name": true, "error_copy_uniform": true,
+	"explanation": true, "generates": true, "handling": true, "id_policy": true,
+	"instead": true, "naming": true, "on_failure": true, "ordering": true, "rationale": true,
+	"rate_limit_hint": true, "reason": true, "route_label": true, "semantics": true,
+	"storage": true, "ui": true, "why": true, "allowed_cases": true, "common_mistakes": true,
+	"definition": true, "forbidden": true, "forbidden_usage": true, "global_notes": true,
+	"non_breaking": true, "process": true, "scope": true, "examples": true,
+}
+
 // Scan 返回 string id -> 引用契约列表（按 id 排序）；scenarios 不参与统计。
 func Scan(root string) (map[string][]Ref, error) {
-	return ScanReferences(root, refRe, []string{
+	return ScanReferences(root, I18nRefRe, []string{
 		filepath.Join(root, "contracts/platform/i18n"),
 		filepath.Join(root, "contracts/scenarios"),
 	})
 }
 
-// ScanReferences 扫描 contracts 下的 YAML 标量，按正则收集引用及契约文件头 ID。
+// FileReferences 是单个契约文件的引用统计。
+type FileReferences struct {
+	FileID string
+	Path   string
+	Counts map[string]int
+}
+
+// ScanFileReferences 按文件返回引用统计；includeProse=false 时跳过说明性字段（用于 used_by 计数），
+// includeProse=true 时扫描全部 YAML 标量（用于归属校验，YAML 注释永远不算）。
 // _meta、generated、scenarios 与 skipDirs 指定的目录不参与统计。
-func ScanReferences(root string, re *regexp.Regexp, skipDirs []string) (map[string][]Ref, error) {
+func ScanFileReferences(root string, re *regexp.Regexp, skipDirs []string, includeProse bool) ([]FileReferences, error) {
 	skip := map[string]bool{}
 	for _, dir := range skipDirs {
 		skip[filepath.Clean(dir)] = true
 	}
-	raw := map[string]map[string]int{}
+	var out []FileReferences
 	err := filepath.WalkDir(filepath.Join(root, "contracts"), func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -77,22 +99,42 @@ func ScanReferences(root string, re *regexp.Regexp, skipDirs []string) (map[stri
 		if fileID == "" {
 			return nil
 		}
-		walkScalars(&doc, func(s string) {
+		counts := map[string]int{}
+		walkContractScalars(&doc, !includeProse, func(s string) {
 			for _, match := range re.FindAllString(s, -1) {
 				key := strings.TrimRight(match, ".")
-				if key == "" {
-					continue
+				if key != "" {
+					counts[key]++
 				}
-				if raw[key] == nil {
-					raw[key] = map[string]int{}
-				}
-				raw[key][fileID]++
 			}
 		})
+		if len(counts) > 0 {
+			out = append(out, FileReferences{FileID: fileID, Path: path, Counts: counts})
+		}
 		return nil
 	})
 	if err != nil {
 		return nil, err
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
+	return out, nil
+}
+
+// ScanReferences 扫描 contracts 下的 YAML 契约字段，按正则收集引用及契约文件头 ID；
+// 说明性文本不计入引用次数。
+func ScanReferences(root string, re *regexp.Regexp, skipDirs []string) (map[string][]Ref, error) {
+	files, err := ScanFileReferences(root, re, skipDirs, false)
+	if err != nil {
+		return nil, err
+	}
+	raw := map[string]map[string]int{}
+	for _, f := range files {
+		for key, count := range f.Counts {
+			if raw[key] == nil {
+				raw[key] = map[string]int{}
+			}
+			raw[key][f.FileID] += count
+		}
 	}
 	out := map[string][]Ref{}
 	for key, counts := range raw {
@@ -366,17 +408,29 @@ func topLevelID(n *yaml.Node) string {
 	return ""
 }
 
-func walkScalars(n *yaml.Node, fn func(string)) {
+func walkContractScalars(n *yaml.Node, skipProse bool, fn func(string)) {
 	if n == nil {
 		return
 	}
-	if n.Kind == yaml.ScalarNode {
+	switch n.Kind {
+	case yaml.DocumentNode, yaml.SequenceNode:
+		for _, child := range n.Content {
+			walkContractScalars(child, skipProse, fn)
+		}
+	case yaml.MappingNode:
+		for i := 0; i+1 < len(n.Content); i += 2 {
+			key, value := n.Content[i], n.Content[i+1]
+			if skipProse && key.Kind == yaml.ScalarNode && proseKeys[key.Value] {
+				continue
+			}
+			if key.Kind == yaml.ScalarNode && key.Tag == "!!str" {
+				fn(key.Value)
+			}
+			walkContractScalars(value, skipProse, fn)
+		}
+	case yaml.ScalarNode:
 		if n.Tag == "!!str" {
 			fn(n.Value)
 		}
-		return
-	}
-	for _, child := range n.Content {
-		walkScalars(child, fn)
 	}
 }

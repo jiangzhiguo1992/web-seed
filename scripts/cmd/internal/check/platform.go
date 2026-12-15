@@ -16,9 +16,9 @@ var platformSingletonTypes = []string{
 	"platform.registry",
 	"platform.architecture.components",
 	"platform.quality",
-	"platform.http.request",
-	"platform.http.response",
-	"platform.http.middleware",
+	"platform.protocol.http.request",
+	"platform.protocol.http.response",
+	"platform.protocol.http.middleware",
 	"platform.logs",
 	"platform.monitoring",
 	"platform.architecture.go_arch",
@@ -62,9 +62,9 @@ func (c *Checker) checkPlatformContracts() {
 			c.checkPlatformComponents(rel, doc)
 		}
 		switch typ {
-		case "platform.http.request":
+		case "platform.protocol.http.request":
 			c.checkHTTPRequestPolicy(rel, doc)
-		case "platform.http.response":
+		case "platform.protocol.http.response":
 			c.checkHTTPResponsePolicy(rel, doc)
 		case "platform.configs":
 			c.checkPlatformConfigs(rel, doc)

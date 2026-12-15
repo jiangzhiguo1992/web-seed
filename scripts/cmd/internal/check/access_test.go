@@ -98,7 +98,7 @@ func TestAccessPolicyRules(t *testing.T) {
 func TestAccessRateLimitPolicy(t *testing.T) {
 	root := t.TempDir()
 	writeAccessSupport(t, root)
-	writeCapFile(t, root, "contracts/platform/protocol/http/middleware.yaml", "id: platform.http.middleware\nchain:\n  - { name: request_id }\n")
+	writeCapFile(t, root, "contracts/platform/protocol/http/middleware.yaml", "id: platform.protocol.http.middleware\nchain:\n  - { name: request_id }\n")
 	writeCapFile(t, root, "contracts/platform/access.yaml", validAccessDoc)
 	c := &Checker{root: root}
 	c.checkAccess(map[string]bool{"cap.services.x.services.get": true})

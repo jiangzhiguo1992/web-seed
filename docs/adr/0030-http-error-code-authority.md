@@ -1,5 +1,6 @@
 # ADR 0030：HTTP 错误码表与头来源的权威反转
 
+> **2026-12-15 修订**：`internal` 已更名为 `backend`，前端自产生错误使用 `frontend`，所有 `wire` 必须在 `codes` 登记；`wire_mappings` 为 `wire 错误 → backend 错误列表` 且 `min_items=1`；完整现行规则见 [ADR 0033](0033-platform-error-kinds-and-http-contract.md)。
 > **2026-12-14 修订**：`Authorization` 不再仅由 `cap.http_route.auth` 在生成层派生；`cap.protocols.http` 的 `request.headers` 必须在 auth=Bearer 时声明 Authorization、auth=None 时不得声明，由 `http-route-auth-header` 双向校验。`middleware.auth.header` 不再作为请求头注册表的例外来源。
 
 - 状态：已接受
@@ -8,7 +9,7 @@
 
 ## 背景
 
-ADR 0029 让 `gen-graph` 从 `platform.errors` 与 `platform.registry` 生成 `platform.http.response` 的 `code_mapping_rules`、`codes` 与 `wire_mappings`。这把权威方向写反了：业务码分配、下线码保留与 internal → wire 转换应当是人工决策的第一真相源，`platform.errors` 和 `cap.protocols.http` 只能引用并接受反向校验。头来源里的 `auth` / `body` 也把传输语义混进了来源分类，无法用 `client / proxy / server` 三个稳定来源表达。
+ADR 0029 让 `gen-graph` 从 `platform.errors` 与 `platform.registry` 生成 `platform.protocol.http.response` 的 `code_mapping_rules`、`codes` 与 `wire_mappings`。这把权威方向写反了：业务码分配、下线码保留与 internal → wire 转换应当是人工决策的第一真相源，`platform.errors` 和 `cap.protocols.http` 只能引用并接受反向校验。头来源里的 `auth` / `body` 也把传输语义混进了来源分类，无法用 `client / proxy / server` 三个稳定来源表达。
 
 ## 决策
 

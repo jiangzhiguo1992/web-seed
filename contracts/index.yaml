@@ -202,9 +202,9 @@ entries:
   - { id: platform.i18n.stats, path: platform/i18n/stats.yaml, summary: "审计与统计错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
   - { id: platform.i18n.notice, path: platform/i18n/notice.yaml, summary: "通知错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
   - { id: platform.env, path: platform/env.yaml, summary: "环境清单与差异", consumers: [ ops, api, web/admin ], enforcement: tested, stability: draft }
-  - { id: platform.http.request, path: platform/protocol/http/request.yaml, summary: "HTTP 请求：请求头、传输层头与分页参数", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
-  - { id: platform.http.response, path: platform/protocol/http/response.yaml, summary: "HTTP 响应：信封、状态映射、错误码、媒体类型、分页与响应头", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: platform.http.middleware, path: platform/protocol/http/middleware.yaml, summary: "HTTP 请求管线：中间件顺序与认证/限流/超时/HTTPS/CORS/安全头/CSRF/XSS 执行语义", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }
+  - { id: platform.protocol.http.request, path: platform/protocol/http/request.yaml, summary: "HTTP 请求：请求头与传输层头", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
+  - { id: platform.protocol.http.response, path: platform/protocol/http/response.yaml, summary: "HTTP 响应：状态映射、错误码、响应头与码表", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: platform.protocol.http.middleware, path: platform/protocol/http/middleware.yaml, summary: "HTTP 请求管线：中间件顺序与认证/限流/超时/HTTPS/CORS/安全头/CSRF/XSS 执行语义", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }
   - { id: platform.errors.base, path: platform/errors/_base.yaml, summary: "跨模块通用错误码（协议基线）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.common, path: platform/errors/common.yaml, summary: "通用业务错误码（字典、附件、单位）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.account, path: platform/errors/account.yaml, summary: "账号与认证错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
@@ -244,9 +244,9 @@ orphan_whitelist:
   - data.tables.base
   - data.storage
   - platform.env
-  - platform.http.request
-  - platform.http.response
-  - platform.http.middleware
+  - platform.protocol.http.request
+  - platform.protocol.http.response
+  - platform.protocol.http.middleware
   - platform.quality
   - platform.configs
   - platform.architecture.go_arch
@@ -274,8 +274,8 @@ enforcement_gates:
     project: [ make gen-openapi ]
     platform.errors: [ make gen-errors ]
     platform.configs: [ make gen-config, make gen-env ]
-    platform.http.request: [ make gen-openapi, make gen-http-routes ]
-    platform.http.response: [ make gen-graph, make gen-errors, make gen-openapi ]
+    platform.protocol.http.request: [ make gen-openapi, make gen-http-routes ]
+    platform.protocol.http.response: [ make gen-graph, make gen-errors, make gen-openapi ]
     feature.widgets: [ make gen-widget-usage ]
   tested:
     platform.architecture.components: [ scripts/cmd/internal/check/platform_components_test.go ]
@@ -302,9 +302,9 @@ enforcement_gates:
     platform.env: [ scripts/cmd/internal/check/routes_test.go ]
     platform.errors: [ scripts/cmd/internal/check/errors_test.go ]
     platform.registry: [ scripts/cmd/internal/check/clients_test.go ]
-    platform.http.request: [ scripts/cmd/internal/check/http_platform_test.go ]
-    platform.http.response: [ scripts/cmd/internal/check/http_platform_test.go, scripts/cmd/internal/check/errors_test.go ]
-    platform.http.middleware: [ scripts/cmd/internal/check/http_platform_test.go ]
+    platform.protocol.http.request: [ scripts/cmd/internal/check/http_platform_test.go ]
+    platform.protocol.http.response: [ scripts/cmd/internal/check/http_platform_test.go, scripts/cmd/internal/check/errors_test.go ]
+    platform.protocol.http.middleware: [ scripts/cmd/internal/check/http_platform_test.go ]
     platform.quality: [ scripts/cmd/internal/check/routes_test.go ]
     platform.configs: [ scripts/cmd/internal/check/platform_configs_test.go ]
     platform.architecture.go_arch: [ scripts/cmd/internal/check/routes_test.go ]

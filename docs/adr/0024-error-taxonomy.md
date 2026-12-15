@@ -1,5 +1,7 @@
 > **已被 [ADR 0029](0029-http-platform-contract-consolidation.md) 取代**：HTTP 平台契约已合并为 `request` / `response` / `route` / `middleware`，本文中的旧文件路径与类型名仅作历史记录。
 
+
+> **2026-12-15 修订**：`errors[].kind` 调整为 `frontend | wire | backend`：wire 为后端产生且随协议返回前端（必须映射 `platform.protocol.http.response.codes`），backend 为后端产生且不随协议返回（原 internal，可经 `wire_mappings` 转 wire），frontend 为前端自产生并展示给用户（不进入 HTTP 协议）。引用归属约束覆盖全部契约层（同 owner_module 或 base/system），`used_by` 只统计契约字段引用（排除 description/do_not/comment/自身文件/scenarios）。
 # 0024 错误分类与错误契约
 
 - 状态：Accepted
@@ -27,7 +29,7 @@
 | 身份 | `platform.errors.<module>.<CODE>`，全局唯一 |
 | 归属 | 一个模块一个文件；文件 stem = 模块；`owner_module` 必须在 `platform.registry.modules` |
 | 类型 | `errors[].kind: wire | internal` |
-| 传输映射 | `platform.http.errors`：`codes.<module>.<CODE>` 的 `biz_code / status`；`wire_mapping_fallback`；`wire_mappings`；operation 的 `errors[].maps_from` |
+| 传输映射 | `platform.protocol.http.errors`：`codes.<module>.<CODE>` 的 `biz_code / status`；`wire_mapping_fallback`；`wire_mappings`；operation 的 `errors[].maps_from` |
 | 呈现 | `feature.pages` 的 action step：`show / sources` |
 
 ### 2. 单列表与暴露面

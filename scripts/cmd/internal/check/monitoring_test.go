@@ -7,7 +7,11 @@ import (
 
 func TestMonitoringMetricShape(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/monitoring.yaml", `naming: { pattern: "x", unit_suffixes: [_total, _seconds] }
+	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
+  runtime:
+    - { name: otel_exporter, kind: string, default: none, values: [ none ], description: "x", used_by: [ platform.monitoring ], persist: public }
+`)
+	writeCapFile(t, root, "contracts/platform/monitoring.yaml", `naming: { pattern: "<subsystem>_<name>[_<unit>]", unit_suffixes: [_total, _seconds] }
 label_rules: { forbidden_labels: [user_id] }
 metrics:
   - { name: bad_counter, kind: counter, labels: [], description: "x" }
@@ -17,7 +21,7 @@ metrics:
   - { name: bad_histogram_total, kind: histogram, labels: [], description: "x" }
   - { name: dup_labels, kind: counter, labels: [a, a, user_id], description: "x" }
   - { name: bogus_kind, kind: bogus, labels: [], description: "x" }
-exporter: { default: ghost, options: [none] }
+exporter: { default: ghost, options: [none], config_source: platform.configs.backend.runtime.otel_exporter }
 slis: []
 alerts: []
 `)
@@ -44,8 +48,40 @@ alerts: []
 	}
 }
 
+func TestMonitoringExporterSourceAndMetricName(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
+  runtime:
+    - { name: otel_exporter, kind: string, default: none, values: [ none ], description: "x", used_by: [ platform.monitoring ], persist: public }
+`)
+	body := `naming: { pattern: "<subsystem>_<name>[_<unit>]", unit_suffixes: [_total, _seconds] }
+label_rules: { forbidden_labels: [] }
+metrics:
+  - { name: http_requests_total, kind: counter, labels: [], description: "x" }
+  - { name: bad, kind: gauge, labels: [], description: "x" }
+exporter: { default: none, options: [ none ], config_source: platform.configs.backend.runtime.missing }
+slis: []
+alerts: []
+`
+	writeCapFile(t, root, "contracts/platform/monitoring.yaml", body)
+	c := &Checker{root: root}
+	c.checkMonitoring()
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{
+		"metric name bad must match naming.pattern",
+		"exporter.config_source platform.configs.backend.runtime.missing is not declared in platform.configs",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+	mustContainRule(t, c.errs, "metric-shape")
+}
+
 func sloConfigs(fastBurn string) string {
 	return `backend:
+  runtime:
+    - { name: otel_exporter, kind: string, default: none, values: [ none ], description: "x", used_by: [ platform.monitoring ], persist: public }
   operations.slo.http_availability:
     - { name: objective, kind: number, default: 99.9, min: 0, max: 100, description: "x", used_by: [ platform.monitoring ] , persist: public }
     - { name: window, kind: duration, default: 30d, description: "x", used_by: [ platform.monitoring ] , persist: public }
@@ -62,12 +98,12 @@ func sloConfigs(fastBurn string) string {
 func TestMonitoringSLORefs(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/configs.yaml", sloConfigs("14.4"))
-	valid := `naming: { pattern: "x", unit_suffixes: [_total, _seconds] }
+	valid := `naming: { pattern: "<subsystem>_<name>[_<unit>]", unit_suffixes: [_total, _seconds] }
 label_rules: { forbidden_labels: [] }
 metrics:
   - { name: http_requests_total, kind: counter, labels: [], description: "x" }
   - { name: http_request_duration_seconds, kind: histogram, labels: [], buckets: [0.1, 1], description: "x" }
-exporter: { default: none, options: [none] }
+exporter: { default: none, options: [none], config_source: platform.configs.backend.runtime.otel_exporter }
 slis:
   - { id: http_availability, metric: http_requests_total }
   - { id: http_latency, metric: http_request_duration_seconds }
@@ -114,4 +150,12 @@ alerts: [ { name: high_error_rate, severity: page, condition: "x", runbook: "x" 
 	if !strings.Contains(strings.Join(c.errs, "\n"), "duplicate dup") {
 		t.Fatalf("duplicate alert not reported: %v", c.errs)
 	}
+	c.errs = nil
+	writeCapFile(t, root, "contracts/platform/configs.yaml", strings.Replace(sloConfigs("14.4"), "name: fast_burn, kind: number, default: 14.4,", "name: fast_burn, kind: number,", 1))
+	c = &Checker{root: root}
+	c.checkMonitoring()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "fast_burn must declare a numeric default") {
+		t.Fatalf("missing SLO default not reported: %v", c.errs)
+	}
+	mustContainRule(t, c.errs, "slo-refs")
 }

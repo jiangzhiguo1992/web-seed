@@ -520,7 +520,9 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			for _, source := range item.Sources {
 				declaredErrorSources[item.Code][source] = true
 			}
-			if !c.errorDeclaredAny(item.Code) {
+			if c.errorIsFrontendFull(item.Code) {
+				c.rulef("error-kind", "%s: step %s frontend error %s must not be returned by a backend service", rel, stepID, item.Code)
+			} else if !c.errorDeclaredAny(item.Code) {
 				c.rulef("service-ref", "%s: step %s unknown error %s", rel, stepID, item.Code)
 			}
 			if len(item.Sources) == 0 {

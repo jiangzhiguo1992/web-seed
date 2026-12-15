@@ -50,7 +50,7 @@ OpenAPI 工具（oapi-codegen、oasdiff、Swagger UI/Scalar）只认 OpenAPI 文
 
 ## 为什么不把 OpenAPI 内容搬到 platform/protocols
 
-`contracts/platform/protocol/http/response.yaml`（`platform.http.response`）已经承载平台级 OpenAPI 规则，标准组件由它派生（envelope、pagination、headers、status codes、error_responses、ApiErrorResponse、RetryAfter；`Bearer` 为固定协议常量）。生成物里的其余 schema 全部来自 `cap.services.*.schemas`、`data.entities`、`data.enums`、`cap.queues` 的 event payload。没有「只存在于 generated 的有用内容」；把它们搬进 `contracts/platform` 会把同一事实抄第二遍，才是真正的双源。
+`contracts/platform/protocol/http/response.yaml`（`platform.protocol.http.response`）已经承载平台级 OpenAPI 规则，标准组件由它派生（envelope、pagination、headers、status codes、error_responses、ApiErrorResponse、RetryAfter；`Bearer` 为固定协议常量）。生成物里的其余 schema 全部来自 `cap.services.*.schemas`、`data.entities`、`data.enums`、`cap.queues` 的 event payload。没有「只存在于 generated 的有用内容」；把它们搬进 `contracts/platform` 会把同一事实抄第二遍，才是真正的双源。
 
 ## 后果
 

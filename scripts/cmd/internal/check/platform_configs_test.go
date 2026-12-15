@@ -10,23 +10,23 @@ func configsFixture() string {
 	return `backend:
   runtime:
     - { name: app_env, env: APP_ENV, kind: string, default: dev, values: [ dev, prod ], description: "环境", used_by: [ platform.env ], persist: public }
-    - { name: http_addr, env: HTTP_ADDR, kind: string, default: ":8080", description: "监听地址", used_by: [ platform.http.middleware ], persist: public }
+    - { name: http_addr, env: HTTP_ADDR, kind: string, default: ":8080", description: "监听地址", used_by: [ platform.protocol.http.middleware ], persist: public }
     - { name: log_level, env: LOG_LEVEL, kind: string, default: info, values: [ info ], description: "日志级别", used_by: [ platform.logs ], persist: public }
     - { name: database_max_conns, kind: integer, default: 20, min: 1, max: 200, description: "数据库连接池上限", used_by: [ data.storage ], persist: public }
     - { name: database_max_idle_conns, kind: integer, default: 10, min: 0, max: 200, description: "数据库连接池最大空闲连接数", used_by: [ data.storage ], persist: public }
   security.auth:
-    - { name: access_ttl, kind: duration, default: 15m, description: "access 有效期", used_by: [ platform.http.middleware ], persist: public }
-    - { name: refresh_ttl, kind: duration, default: 30d, description: "refresh 有效期", used_by: [ platform.http.middleware ], persist: public }
+    - { name: access_ttl, kind: duration, default: 15m, description: "access 有效期", used_by: [ platform.protocol.http.middleware ], persist: public }
+    - { name: refresh_ttl, kind: duration, default: 30d, description: "refresh 有效期", used_by: [ platform.protocol.http.middleware ], persist: public }
   security.session:
-    - { name: idle_timeout, kind: duration, default: 30m, description: "空闲超时", used_by: [ platform.http.middleware ], persist: public }
-    - { name: absolute_timeout, kind: duration, default: 30d, description: "绝对超时", used_by: [ platform.http.middleware ], persist: public }
+    - { name: idle_timeout, kind: duration, default: 30m, description: "空闲超时", used_by: [ platform.protocol.http.middleware ], persist: public }
+    - { name: absolute_timeout, kind: duration, default: 30d, description: "绝对超时", used_by: [ platform.protocol.http.middleware ], persist: public }
   security.roles:
     - { name: max_inheritance_depth, kind: integer, default: 2, description: "角色最大继承深度", used_by: [ platform.rbac ], persist: public }
   operations.backup.postgres:
     - { name: schedule, kind: string, default: "0 2 * * *", description: "备份计划", used_by: [ ], persist: public }
 frontend:
   layout:
-    - { name: nav_width, kind: integer, default: 240, description: "导航宽度", used_by: [ platform.http.middleware ], persist: public }
+    - { name: nav_width, kind: integer, default: 240, description: "导航宽度", used_by: [ platform.protocol.http.middleware ], persist: public }
 `
 }
 
@@ -37,7 +37,7 @@ func configsFixtureRoot(t *testing.T) string {
 	writeCapFile(t, root, "contracts/index.yaml", `entries:
   - { id: data.storage }
   - { id: platform.env }
-  - { id: platform.http.middleware }
+  - { id: platform.protocol.http.middleware }
   - { id: platform.logs }
   - { id: platform.rbac }
 `)
@@ -67,7 +67,7 @@ func TestPlatformConfigsValid(t *testing.T) {
 
 func TestPlatformConfigsUnique(t *testing.T) {
 	root := configsFixtureRoot(t)
-	writeCapFile(t, root, "contracts/platform/configs.yaml", configsFixture()+`    - { name: nav_width, kind: integer, default: 240, description: "重复", used_by: [ platform.http.middleware ], persist: public }
+	writeCapFile(t, root, "contracts/platform/configs.yaml", configsFixture()+`    - { name: nav_width, kind: integer, default: 240, description: "重复", used_by: [ platform.protocol.http.middleware ], persist: public }
 `)
 	errs := runPlatformConfigs(t, root)
 	mustContainRule(t, errs, "config-unique")
@@ -75,7 +75,7 @@ func TestPlatformConfigsUnique(t *testing.T) {
 
 func TestPlatformConfigsUniqueEnv(t *testing.T) {
 	root := configsFixtureRoot(t)
-	writeCapFile(t, root, "contracts/platform/configs.yaml", configsFixture()+`    - { name: another_addr, env: HTTP_ADDR, kind: string, default: ":9090", description: "重复 env", used_by: [ platform.http.middleware ], persist: public }
+	writeCapFile(t, root, "contracts/platform/configs.yaml", configsFixture()+`    - { name: another_addr, env: HTTP_ADDR, kind: string, default: ":9090", description: "重复 env", used_by: [ platform.protocol.http.middleware ], persist: public }
 `)
 	errs := runPlatformConfigs(t, root)
 	mustContainRule(t, errs, "config-unique")
@@ -121,19 +121,19 @@ func TestPlatformConfigsSecret(t *testing.T) {
 
 func TestPlatformConfigsValue(t *testing.T) {
 	root := configsFixtureRoot(t)
-	writeCapFile(t, root, "contracts/platform/configs.yaml", configsFixture()+`    - { name: bad_duration, kind: duration, default: 0s, description: "非法时长", used_by: [ platform.http.middleware ], persist: public }
-    - { name: bad_bytes, kind: bytes, default: -1, description: "非法字节数", used_by: [ platform.http.middleware ], persist: public }
-    - { name: bad_range, kind: integer, default: 5, min: 10, max: 20, description: "min 大于 max", used_by: [ platform.http.middleware ], persist: public }
-    - { name: bad_pattern, kind: string, default: abc, pattern: "[a-z", description: "非法正则", used_by: [ platform.http.middleware ], persist: public }
-    - { name: loose_pattern, kind: string, default: abc, pattern: "[a-z]+", description: "未锚定正则", used_by: [ platform.http.middleware ], persist: public }
-    - { name: bad_kind, kind: whatever, description: "未知 kind", used_by: [ platform.http.middleware ], persist: public }
-    - { name: list_enum, kind: list, default: [ a ], values: [ a ], description: "list 不允许 values", used_by: [ platform.http.middleware ], persist: public }
-    - { name: dup_values, kind: string, default: dev, values: [ dev, dev ], description: "重复枚举", used_by: [ platform.http.middleware ], persist: public }
-    - { name: default_off, kind: string, default: dev, values: [ prod ], description: "默认值不在枚举", used_by: [ platform.http.middleware ], persist: public }
-    - { name: fractional, kind: duration, default: 1.5s, description: "小数时长", used_by: [ platform.http.middleware ], persist: public }
-    - { name: min_on_string, kind: string, default: a, min: 1, description: "string 不允许 min", used_by: [ platform.http.middleware ], persist: public }
-    - { name: pattern_on_integer, kind: integer, default: 1, pattern: '^[0-9]+$', description: "integer 不允许 pattern", used_by: [ platform.http.middleware ], persist: public }
-    - { name: bad_value_type, kind: integer, default: 1, values: [ a ], description: "values 元素类型不符", used_by: [ platform.http.middleware ], persist: public }
+	writeCapFile(t, root, "contracts/platform/configs.yaml", configsFixture()+`    - { name: bad_duration, kind: duration, default: 0s, description: "非法时长", used_by: [ platform.protocol.http.middleware ], persist: public }
+    - { name: bad_bytes, kind: bytes, default: -1, description: "非法字节数", used_by: [ platform.protocol.http.middleware ], persist: public }
+    - { name: bad_range, kind: integer, default: 5, min: 10, max: 20, description: "min 大于 max", used_by: [ platform.protocol.http.middleware ], persist: public }
+    - { name: bad_pattern, kind: string, default: abc, pattern: "[a-z", description: "非法正则", used_by: [ platform.protocol.http.middleware ], persist: public }
+    - { name: loose_pattern, kind: string, default: abc, pattern: "[a-z]+", description: "未锚定正则", used_by: [ platform.protocol.http.middleware ], persist: public }
+    - { name: bad_kind, kind: whatever, description: "未知 kind", used_by: [ platform.protocol.http.middleware ], persist: public }
+    - { name: list_enum, kind: list, default: [ a ], values: [ a ], description: "list 不允许 values", used_by: [ platform.protocol.http.middleware ], persist: public }
+    - { name: dup_values, kind: string, default: dev, values: [ dev, dev ], description: "重复枚举", used_by: [ platform.protocol.http.middleware ], persist: public }
+    - { name: default_off, kind: string, default: dev, values: [ prod ], description: "默认值不在枚举", used_by: [ platform.protocol.http.middleware ], persist: public }
+    - { name: fractional, kind: duration, default: 1.5s, description: "小数时长", used_by: [ platform.protocol.http.middleware ], persist: public }
+    - { name: min_on_string, kind: string, default: a, min: 1, description: "string 不允许 min", used_by: [ platform.protocol.http.middleware ], persist: public }
+    - { name: pattern_on_integer, kind: integer, default: 1, pattern: '^[0-9]+$', description: "integer 不允许 pattern", used_by: [ platform.protocol.http.middleware ], persist: public }
+    - { name: bad_value_type, kind: integer, default: 1, values: [ a ], description: "values 元素类型不符", used_by: [ platform.protocol.http.middleware ], persist: public }
 `)
 	errs := runPlatformConfigs(t, root)
 	got := strings.Join(errs, "\n")
@@ -147,7 +147,7 @@ func TestPlatformConfigsValue(t *testing.T) {
 
 func TestPlatformConfigsRefs(t *testing.T) {
 	root := configsFixtureRoot(t)
-	writeCapFile(t, root, "contracts/platform/protocol/http/middleware.yaml", `id: platform.http.middleware
+	writeCapFile(t, root, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
 summary: "x"
 do_not:
   - "超时取 platform.configs.backend.runtime.http_addr 与 platform.configs.backend.security.roles.max_inheritance_depth"
@@ -156,7 +156,7 @@ do_not:
 	if errs := runPlatformConfigs(t, root); len(errs) != 0 {
 		t.Fatalf("valid config refs rejected: %v", errs)
 	}
-	writeCapFile(t, root, "contracts/platform/protocol/http/middleware.yaml", `id: platform.http.middleware
+	writeCapFile(t, root, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
 summary: "x"
 do_not:
   - "错误路径 platform.configs.backend.security.roles.missing"
@@ -197,10 +197,20 @@ func TestPlatformConfigsCrossDatabasePool(t *testing.T) {
 
 func TestPlatformConfigsCrossMissing(t *testing.T) {
 	root := configsFixtureRoot(t)
-	writeCapFile(t, root, "contracts/platform/configs.yaml", "backend:\n  runtime:\n    - { name: app_env, env: APP_ENV, kind: string, default: dev, values: [ dev, prod ], description: \"环境\", used_by: [ platform.env ], persist: public }\n    - { name: http_addr, env: HTTP_ADDR, kind: string, default: \":8080\", description: \"监听地址\", used_by: [ platform.http.middleware ], persist: public }\n    - { name: log_level, env: LOG_LEVEL, kind: string, default: info, values: [ info ], description: \"日志级别\", used_by: [ platform.logs ], persist: public }\nfrontend: { }\n")
+	writeCapFile(t, root, "contracts/platform/configs.yaml", "backend:\n  runtime:\n    - { name: app_env, env: APP_ENV, kind: string, default: dev, values: [ dev, prod ], description: \"环境\", used_by: [ platform.env ], persist: public }\n    - { name: http_addr, env: HTTP_ADDR, kind: string, default: \":8080\", description: \"监听地址\", used_by: [ platform.protocol.http.middleware ], persist: public }\n    - { name: log_level, env: LOG_LEVEL, kind: string, default: info, values: [ info ], description: \"日志级别\", used_by: [ platform.logs ], persist: public }\nfrontend: { }\n")
 	errs := runPlatformConfigs(t, root)
 	if !strings.Contains(strings.Join(errs, "\n"), "must both exist") {
 		t.Fatalf("missing cross params not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "config-cross")
+}
+
+func TestPlatformConfigsCrossMissingDefault(t *testing.T) {
+	root := configsFixtureRoot(t)
+	writeCapFile(t, root, "contracts/platform/configs.yaml", strings.Replace(configsFixture(), `name: access_ttl, kind: duration, default: 15m`, `name: access_ttl, kind: duration`, 1))
+	errs := runPlatformConfigs(t, root)
+	if !strings.Contains(strings.Join(errs, "\n"), "backend.security.auth.access_ttl must declare a parseable duration default") {
+		t.Fatalf("missing cross default not reported: %v", errs)
 	}
 	mustContainRule(t, errs, "config-cross")
 }
@@ -221,4 +231,18 @@ func TestPlatformConfigsEnvEnums(t *testing.T) {
 		}
 	}
 	mustContainRule(t, errs, "config-env-enums")
+}
+
+func TestPlatformConfigsCORSFromHeaders(t *testing.T) {
+	root := configsFixtureRoot(t)
+	fixture := strings.Replace(configsFixture(), "  security.auth:", `  protocols.http.cors:
+    - { name: allowed_headers, kind: list, default: [ Authorization ], description: "重复真相源", used_by: [ platform.protocol.http.middleware ], persist: public }
+  security.auth:`, 1)
+	writeCapFile(t, root, "contracts/platform/configs.yaml", fixture)
+	errs := runPlatformConfigs(t, root)
+	got := strings.Join(errs, "\n")
+	if !strings.Contains(got, "must be derived from headers[].cors") {
+		t.Fatalf("cors config duplication not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "http-headers")
 }
