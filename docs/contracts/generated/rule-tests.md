@@ -271,14 +271,13 @@
 | platform.access | access-record-scenario | access-record-scenario | 1 | 0 | 0 |
 | platform.access | access-limit | access-limit | 2 | 2 | 0 |
 | platform.access | access-rate-limit-policy | access-rate-limit-policy | 2 | 1 | 0 |
-| platform.architecture | architecture-tree | architecture-tree | 4 | 0 | 0 |
+| platform.architecture | architecture-tree | architecture-tree | 5 | 0 | 0 |
 | platform.architecture | architecture-ignore | architecture-ignore | 1 | 0 | 0 |
-| platform.architecture | architecture-growth | architecture-growth | 6 | 0 | 0 |
+| platform.architecture | architecture-growth | architecture-growth | 7 | 0 | 0 |
 | platform.architecture | architecture-public | architecture-public | 2 | 0 | 0 |
-| platform.architecture | architecture-relation | architecture-relation | 2 | 0 | 0 |
+| platform.architecture | architecture-relation | architecture-relation | 3 | 0 | 0 |
 | platform.architecture | architecture-dependency | architecture-dependency | 2 | 0 | 0 |
-| platform.architecture | architecture-boundary | architecture-boundary | 2 | 0 | 0 |
-| platform.architecture | architecture-import | architecture-import | 5 | 0 | 0 |
+| platform.architecture | architecture-boundary | architecture-boundary | 3 | 0 | 0 |
 | platform.configs | config-unique | config-unique | 2 | 0 | 0 |
 | platform.configs | config-single-source | config-single-source | 1 | 0 | 0 |
 | platform.configs | config-secret | config-secret | 3 | 0 | 0 |
@@ -332,7 +331,6 @@
 | platform.versions | versions-toolchain | versions-toolchain | 3 | 0 | 0 |
 | platform.versions | versions-image | versions-image | 3 | 0 | 0 |
 | platform.versions | versions-library | versions-library | 2 | 0 | 0 |
-| platform.versions | versions-coverage | versions-coverage | 1 | 0 | 0 |
 | scenario.pages | page-scenario-structure | page-scenario-structure | 2 | 0 | 0 |
 | scenario.pages | page-scenario-refs | page-scenario-refs | 1 | 0 | 0 |
 | scenario.pages | page-scenario-protocols | page-scenario-protocols | 1 | 0 | 0 |

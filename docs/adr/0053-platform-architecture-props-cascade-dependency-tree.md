@@ -2,6 +2,7 @@
 
 - 状态：已采纳（取代 ADR 0052 中节点平铺字段、显式 sources/targets relations 与四集合 dependencies 的模型）
 - 日期：2026-12-16
+- 2026-12-16 后续变更：[ADR 0054](0054-platform-architecture-compact-tree-and-directory-deps.md) 将开放目录改为隐式文件枚举、mapped 改为单行 flow 列表、dependencies 去掉 props/imports 并限定目录级；本文全量文件枚举与 imports 细节仅作历史记录
 - 关联：`contracts/platform/architecture.yaml`、`contracts/_meta/platform.architecture.yaml`、`scripts/cmd/internal/check/architecture.go`、`scripts/cmd/internal/check/architecture_dependencies.go`、`scripts/cmd/internal/check/architecture_contract_test.go`
 
 ## 背景
@@ -13,7 +14,7 @@
 1. **tree 节点只保留 `id` / `props` / `children`**。`props` 承载 description/kind/fixed/ignore/public 与目录增长字段，且必须在 YAML 中写成单行 flow mapping `{ ... }`；`kind` 与 `ignore` 的值不加引号（description 继续双引号）。删除 `role`、`max_files`、`max_dirs`：`role` 的可推导职责（`.gitkeep`、ignore 子树、契约路径）已由路径/ignore/kind 表达，数量硬上限与目录增长规则重叠且难以维护。checker 新增样式校验并用 `architecture-tree` 规则报告违反。
 2. **relations 只描述模式化级联映射**。每项只有 `id` / `description` / `primary` / `mapped`：`primary` 是权威侧文件路径模板，`mapped` 是跟随它的路径模板列表。模板用 `{name}` 占位符批量覆盖同类文件；`mapped` 支持 `{name:pascal|camel|snake|kebab}` 可逆大小写变换，占位符集合必须与 primary 一致。无占位符的字面路径只允许用于孤立/特殊关系。删除 `kind`/`kinds`、`sources`/`targets`/`source`、`command`、`cardinality`。checker 双向校验完整性：primary 存在而 mapped 缺失时报错要求按 primary 重建；primary 缺失而 mapped 仍在 tree 或磁盘时报错要求跟随 primary 删除。现有页面 renderer、表↔实体、错误↔i18n、服务↔查询、协议↔场景、服务↔表场景关系均用模式声明。
 3. **dependencies 改为单向依赖树（森林）**。节点同样是 `id` / `props` / `children`；`id` 直接是 tree 的目录/文件 path ID（删除 `target`），`props` 只保留 `description`/`imports`/可选 `forbidden_imports`。`children` 是依赖父节点的下一层，节点只能依赖自身与祖先链节点（父节点是唯一直接依赖下层、祖先可传递），父节点不得反向依赖子节点，兄弟/后代/其它树根互不可依赖；未列出的边一律禁止。删除 `depends_on`/`depended_by`/`forbidden_depends_on`/`forbidden_depended_by`。受管源码仍按最长匹配 `id` 归属作用域并必须全覆盖；外部 import 仍按该作用域的 `imports`/`forbidden_imports` 白名单校验。
-4. 契约 `schema_version` 升级为 3，不保留任何旧字段兼容分支；同步 checker、audit_architecture、规则文本、测试与平台文档。
+4. 契约 `schema_version` 固定为 1（全仓契约统一约定），不保留任何旧字段兼容分支；同步 checker、audit_architecture、规则文本、测试与平台文档。
 
 ## 后果
 

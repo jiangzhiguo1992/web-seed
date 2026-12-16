@@ -7,7 +7,6 @@ stability: draft
 do_not:
   - "工具链、镜像与依赖库版本只在本文件登记；go.mod / package.json / Dockerfile / compose / CI 不得声明未登记或不同版本"
   - "精确传递依赖由 go.sum 与 pnpm-lock.yaml 锁定，不在本文件逐条重复"
-  - "platform.architecture 的 dependencies[].imports 允许的第三方库必须在本文件有版本登记"
 
 images:
   - { id: golang, description: "Go 后端多阶段构建镜像", version: 1.27-alpine, manifests: [ deploys/api/Dockerfile ] }

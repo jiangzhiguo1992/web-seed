@@ -427,28 +427,6 @@ func (c *Checker) checkVersions() {
 		}
 	}
 
-	// ---- architecture allowed packages must be versioned ----
-	for _, dep := range c.archDependencyImportItems() {
-		for _, pkg := range dep.Imports {
-			if pkg == "std" || strings.HasPrefix(pkg, "node:") || strings.HasPrefix(pkg, "@webseed/") {
-				continue
-			}
-			// 显式列出的 Go 标准库包（如 context/time）不是外部库，不需要版本行。
-			if dep.Language == "go" && isGoStdlib(pkg) {
-				continue
-			}
-			found := false
-			for source := range librarySources {
-				if pkg == source || strings.HasPrefix(pkg, source+"/") {
-					found = true
-					break
-				}
-			}
-			if !found {
-				c.rulef("versions-coverage", "%s: dependency %s allows package %s but platform.versions.libraries has no version row; 在对应分组 libraries.<group> 登记 source 并把该包列入 manifests 声明", rel, dep.ID, pkg)
-			}
-		}
-	}
 }
 
 // archSplitImageRef 把 id:tag 拆成 id 与 tag（按最后一个冒号）。

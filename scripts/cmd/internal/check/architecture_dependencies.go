@@ -1,5 +1,5 @@
 // architecture_dependencies.go 校验 platform.architecture 的 dependencies：
-// 单向依赖树、源码覆盖、祖先链依赖边界、public 访问与 imports 白名单。
+// 目录级单向依赖树、源码覆盖、祖先链依赖边界与 public 访问。
 package check
 
 import (
@@ -17,10 +17,8 @@ import (
 )
 
 type archDependency struct {
-	ID               string
-	Description      string
-	Imports          []string
-	ForbiddenImports []string
+	ID          string
+	Description string
 	// AllowedOwners 是自身 + 依赖树上的全部祖先节点 ID；节点只能依赖这些作用域。
 	AllowedOwners []string
 }
@@ -48,21 +46,8 @@ func archLanguageForPath(p string) string {
 	return ""
 }
 
-func validArchImportPattern(p string) bool {
-	return p != "" && p == strings.TrimSpace(p) && !strings.ContainsAny(p, " \t\r\n") &&
-		!strings.HasPrefix(p, "/") && !strings.Contains(p, "\\")
-}
-
-func archPathListHas(paths []string, target string) bool {
-	for _, p := range paths {
-		if p == target {
-			return true
-		}
-	}
-	return false
-}
-
-// checkArchDependencyDefs 校验单向依赖树：节点 id 即 tree 的 path ID，children 是允许依赖的下层节点。
+// checkArchDependencyDefs 校验目录级单向依赖树：节点只有 id/description/children，
+// id 是 tree 中已声明的目录 path ID；children 是允许依赖的下层目录节点。
 func (c *Checker) checkArchDependencyDefs(t *archTree, doc map[string]any) []archDependency {
 	rel := t.rel
 	seenID := map[string]bool{}
@@ -73,15 +58,9 @@ func (c *Checker) checkArchDependencyDefs(t *archTree, doc map[string]any) []arc
 		if item == nil {
 			return
 		}
-		props, _ := asMap(item["props"])
-		if props == nil {
-			props = map[string]any{}
-		}
 		d := archDependency{
-			ID:               stringValue(item["id"]),
-			Description:      stringValue(props["description"]),
-			Imports:          archStringList(props["imports"]),
-			ForbiddenImports: archStringList(props["forbidden_imports"]),
+			ID:          stringValue(item["id"]),
+			Description: stringValue(item["description"]),
 		}
 		allowed := append([]string{}, ancestors...)
 		if d.ID != "" {
@@ -102,27 +81,18 @@ func (c *Checker) checkArchDependencyDefs(t *archTree, doc map[string]any) []arc
 		if strings.TrimSpace(d.Description) == "" {
 			c.rulef("architecture-dependency", "%s: description must not be empty", where)
 		}
+		if _, hasProps := item["props"]; hasProps {
+			c.rulef("architecture-dependency", "%s: props is not allowed; use top-level id/description/children", where)
+		}
 		tn, ok := t.byPath[d.ID]
 		if !ok || d.ID == "" {
 			c.rulef("architecture-dependency", "%s: id is not declared in tree", where)
-		} else if tn.effectiveIgnored {
-			c.rulef("architecture-dependency", "%s: id %s must not be ignored by ignore=git/all", where, d.ID)
-		}
-		if item["props"] == nil {
-			c.rulef("architecture-dependency", "%s: missing required props", where)
 		} else {
-			if _, ok := props["imports"]; !ok {
-				c.rulef("architecture-dependency", "%s: missing required field imports", where)
+			if tn.effectiveIgnored {
+				c.rulef("architecture-dependency", "%s: id %s must not be ignored by ignore=git/all", where, d.ID)
 			}
-		}
-		for _, p := range d.Imports {
-			if !validArchImportPattern(p) {
-				c.rulef("architecture-dependency", "%s: invalid imports pattern %q", where, p)
-			}
-		}
-		for _, p := range d.ForbiddenImports {
-			if !validArchImportPattern(p) {
-				c.rulef("architecture-dependency", "%s: invalid forbidden_imports pattern %q", where, p)
+			if tn.Kind != "dir" {
+				c.rulef("architecture-dependency", "%s: id %s must be a directory in tree; file-level dependencies are not allowed", where, d.ID)
 			}
 		}
 		deps = append(deps, d)
@@ -134,13 +104,13 @@ func (c *Checker) checkArchDependencyDefs(t *archTree, doc map[string]any) []arc
 		walk(raw, nil)
 	}
 
-	// 受管源码（Go/Web）必须被某个 dependency.id 覆盖；同一作用域取最长路径作为归属。
+	// 受管源码（Go/Web）必须被某个目录级 dependency.id 覆盖；同一作用域取最长路径作为归属。
 	for _, n := range t.ordered {
 		if n.Kind != "file" || n.effectiveIgnored || archLanguageForPath(n.Path) == "" {
 			continue
 		}
 		if owner := archOwnerDependency(n.Path, deps); owner == nil {
-			c.rulef("architecture-dependency", "%s: source file %s is not covered by any dependency scope", rel, n.Path)
+			c.rulef("architecture-dependency", "%s: source file %s is not covered by any dependency directory scope", rel, n.Path)
 		}
 	}
 	return deps
@@ -196,15 +166,6 @@ func (c *Checker) archCheckPublic(t *archTree, source, target string, targetIsDi
 	}
 }
 
-func archFirstContaining(paths []string, target string) string {
-	for _, p := range paths {
-		if isArchPathWithin(target, p) {
-			return p
-		}
-	}
-	return ""
-}
-
 func (c *Checker) archCheckAllowedDependency(rel string, dep, targetDep *archDependency, source, target string) {
 	if archPathInList(dep.AllowedOwners, targetDep.ID) {
 		return
@@ -212,19 +173,8 @@ func (c *Checker) archCheckAllowedDependency(rel string, dep, targetDep *archDep
 	c.rulef("architecture-boundary", "%s: dependency %s (%s) may not depend on dependency %s (%s) via %s; only ancestors in the dependency tree may be depended on", rel, dep.ID, dep.ID, targetDep.ID, targetDep.ID, target)
 }
 
-func (c *Checker) archCheckExternalImport(rel, source string, dep *archDependency, spec, language string) {
-	for _, pat := range dep.ForbiddenImports {
-		if archForbiddenImportMatches(pat, spec) {
-			c.rulef("architecture-import", "%s: %s imports %s in dependency %s which is forbidden (matched %s)", rel, source, spec, dep.ID, pat)
-			return
-		}
-	}
-	if !archPackageAllowed(dep.Imports, spec, language) {
-		c.rulef("architecture-import", "%s: %s imports package %s not allowed by dependency %s; add it to imports", rel, source, spec, dep.ID)
-	}
-}
-
-// checkArchImports 扫描真实 Go/Web import，执行 public、依赖边界与 imports 白名单校验。
+// checkArchImports 扫描真实 Go/Web import，执行 public 与目录级祖先链依赖边界校验。
+// architecture 不再约束外部库清单（dependencies 已无 imports/forbidden_imports），外部库按解析结果跳过。
 func (c *Checker) checkArchImports(t *archTree, deps []archDependency) {
 	rel := t.rel
 	if len(deps) == 0 {
@@ -251,7 +201,7 @@ func (c *Checker) checkArchImports(t *archTree, deps []archDependency) {
 		}
 		imports, err := c.archImportsForFile(n.Path, lang)
 		if err != nil {
-			c.rulef("architecture-import", "%s: %s: parse imports: %v", rel, n.Path, err)
+			c.rulef("architecture-boundary", "%s: %s: parse imports: %v", rel, n.Path, err)
 			continue
 		}
 		for _, spec := range imports {
@@ -272,14 +222,13 @@ func (c *Checker) checkArchImports(t *archTree, deps []archDependency) {
 					c.archCheckPublic(t, n.Path, targetDir, true, rel)
 					targetDep := archOwnerDependency(targetDir, deps)
 					if targetDep == nil {
-						c.rulef("architecture-boundary", "%s: %s imports internal package %s which is not covered by any dependency target", rel, n.Path, targetDir)
+						c.rulef("architecture-boundary", "%s: %s imports internal package %s which is not covered by any dependency directory scope", rel, n.Path, targetDir)
 						continue
 					}
 					c.archCheckAllowedDependency(rel, dep, targetDep, n.Path, targetDir)
 					continue
 				}
-				// 标准库与第三方库统一走外部 import 白名单；std 只放行 Go 标准库。
-				c.archCheckExternalImport(rel, n.Path, dep, spec, "go")
+				// 外部库（标准库/第三方）不再由 architecture 白名单约束。
 				continue
 			}
 			// web
@@ -306,7 +255,7 @@ func (c *Checker) checkArchImports(t *archTree, deps []archDependency) {
 				c.archCheckAllowedDependency(rel, dep, targetDep, n.Path, target)
 				continue
 			}
-			c.archCheckExternalImport(rel, n.Path, dep, spec, "web")
+			// 裸模块与 node: 内置包不再由 architecture 白名单约束。
 		}
 	}
 }
@@ -384,44 +333,6 @@ func goModFor(file string, mods map[string]archGoMod) (string, archGoMod, bool) 
 		}
 	}
 	return "", archGoMod{}, false
-}
-
-func isGoStdlib(importPath string) bool {
-	first := importPath
-	if i := strings.Index(first, "/"); i >= 0 {
-		first = first[:i]
-	}
-	return first != "" && !strings.Contains(first, ".")
-}
-
-func archPackageAllowed(packages []string, spec, language string) bool {
-	for _, p := range packages {
-		if p == "std" {
-			// std 是 Go 标准库的聚合别名；需要细粒度约束时改为逐个列出标准库包名，
-			// 此时不能再同时声明 std，否则聚合别名会放行未列出的标准库包。
-			if language == "go" && isGoStdlib(spec) {
-				return true
-			}
-			continue
-		}
-		if strings.ContainsAny(p, "*?[") {
-			if archMatch(p, spec) {
-				return true
-			}
-			continue
-		}
-		if p == spec || strings.HasPrefix(spec, p+"/") {
-			return true
-		}
-	}
-	return false
-}
-
-func archForbiddenImportMatches(pattern, spec string) bool {
-	if strings.ContainsAny(pattern, "*?[") {
-		return archMatch(pattern, spec)
-	}
-	return pattern == spec || strings.HasPrefix(spec, pattern+"/")
 }
 
 func (c *Checker) archImportsForFile(rel, language string) ([]string, error) {

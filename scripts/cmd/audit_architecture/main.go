@@ -1,5 +1,5 @@
 // audit_architecture 只读巡检 platform.architecture 的 tree 与真实文件系统的差异，
-// 输出缺失节点、未声明条目、kind 不符，并给出可直接粘贴到契约的节点建议。
+// 输出缺失节点、未声明条目、kind 不符、relations 双向完整性差异，并给出修复提示。
 // 本命令不修改任何文件；契约源的更新仍由人工完成并交给 contract-check 校验。
 package main
 
@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/check"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -45,7 +46,7 @@ type contractDoc struct {
 }
 
 type Drift struct {
-	Kind       string // missing / undeclared / kind-mismatch
+	Kind       string // missing / undeclared / kind-mismatch / relation-mapped-missing / relation-orphan-mapped
 	Path       string
 	Detail     string
 	Suggestion *Suggestion
@@ -152,6 +153,10 @@ func audit(root string) (*Report, error) {
 				rep.add(Drift{Kind: "undeclared", Path: childRel, Detail: err.Error()})
 				continue
 			}
+			// can_create_files=true 的目录按 file_naming/file_formats 隐式声明普通文件（含 .gitkeep），无需在 tree 枚举。
+			if !info.IsDir() && auditImplicitFileAllowed(n, name) {
+				continue
+			}
 			sug := suggestNode(childRel, info.IsDir(), n)
 			rep.add(Drift{Kind: "undeclared", Path: childRel, Detail: "actual entry is not declared in tree", Suggestion: sug})
 		}
@@ -208,7 +213,37 @@ func audit(root string) (*Report, error) {
 		}
 		rep.add(Drift{Kind: "missing", Path: name, Detail: fmt.Sprintf("declared %s not found on disk", n.Props.Kind)})
 	}
+	for _, f := range check.ArchitectureRelationFindings(root) {
+		kind := "relation-orphan-mapped"
+		if f.Kind == "mapped-missing" {
+			kind = "relation-mapped-missing"
+		}
+		rep.add(Drift{Kind: kind, Path: f.Mapped, Detail: f.Detail})
+	}
 	return rep, nil
+}
+
+// auditImplicitFileAllowed 判断开放目录下的实际文件是否被 file_naming/file_formats 规则隐式覆盖。
+func auditImplicitFileAllowed(parent *archNode, name string) bool {
+	if parent == nil || !parent.Props.CanCreateFiles {
+		return false
+	}
+	if name == ".gitkeep" {
+		return true
+	}
+	if parent.Props.FileNamePattern == "" || len(parent.Props.FileFormats) == 0 {
+		return false
+	}
+	re, err := regexp.Compile(parent.Props.FileNamePattern)
+	if err != nil || !re.MatchString(name) {
+		return false
+	}
+	for _, f := range parent.Props.FileFormats {
+		if formatMatches(name, f) {
+			return true
+		}
+	}
+	return false
 }
 
 func formatMatches(name, format string) bool {

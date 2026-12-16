@@ -1,12 +1,12 @@
 id: "platform.architecture"
-summary: "架构约束：仓库全量文件/目录树、模式化级联映射、目录增长规则与单向依赖/导入边界"
-schema_version: 3
+summary: "架构约束：精简文件/目录树（开放目录隐式枚举文件）、模式化级联映射、目录增长规则与目录级单向依赖"
+schema_version: 1
 stability: "draft"
 do_not:
-  - "禁止在 tree 之外新增任何文件或目录；新增/移动/删除前先改 tree 对应节点，并遵守父目录的 can_create_files / can_create_dirs 命名与格式规则"
+  - "禁止在 tree 之外新增任何文件或目录；新增/移动/删除前先改 tree 对应节点；can_create_files=true 的目录按 file_naming/file_formats 隐式覆盖普通文件，子目录与固定/忽略等特殊文件仍需显式声明"
   - "fixed=true 的条目不可删除、改名或移动；生成物缺失时必须按 relations 的 primary 重新生成，primary 删除时 mapped 必须同步删除"
-  - "relations 只声明模式化级联映射：使用 {name} 占位符覆盖整批文件，不得把同类文件逐个写死；无占位符的字面路径仅限孤立/特殊关系"
-  - "依赖方向只能沿 dependencies 树向祖先链单向依赖；未列出的依赖一律禁止，imports 白名单之外的库一律不得引入"
+  - "relations 只声明模式化级联映射：使用 {name} 占位符覆盖整批文件，不得把同类文件逐个写死；mapped 必须单行 flow 列表展示；无占位符的字面路径仅限孤立/特殊关系"
+  - "依赖方向只能沿 dependencies 目录级树向祖先链单向依赖；只有目录可作为依赖节点，未列出的依赖一律禁止；外部库由 platform.versions 对账，不在 architecture 中声明 imports/forbidden_imports"
   - "public=false 的文件/目录不得被其允许访问范围之外的源码 import"
 
 tree:
@@ -17,8 +17,6 @@ tree:
   - id: ".github"
     props: { description: "GitHub 配置与 CI 工作流根目录", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md)$", file_formats: [.md], can_create_dirs: false }
     children:
-      - id: "PULL_REQUEST_TEMPLATE.md"
-        props: { description: "PR 模板：改动说明与自检清单", kind: file, fixed: false, ignore: none, public: false }
       - id: "workflows"
         props: { description: "GitHub Actions 工作流目录", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yml)$", file_formats: [.yml], can_create_dirs: false }
         children:
@@ -46,8 +44,6 @@ tree:
       - id: "api"
         props: { description: "Go 后端 API 应用：入口、模块、平台适配、生成物与数据库产物", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_.][A-Za-z0-9_.-]*$", file_formats: [.dockerignore, .mod, .sql, .sum], can_create_dirs: false }
         children:
-          - id: ".dockerignore"
-            props: { description: "API 镜像构建上下文忽略规则", kind: file, fixed: false, ignore: none, public: false }
           - id: "cmd"
             props: { description: "后端命令入口根目录；每个可执行程序一个子目录", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md|yaml)$", file_formats: [.md, .yaml], can_create_dirs: false }
             children:
@@ -71,15 +67,8 @@ tree:
                   - id: "adminapi"
                     props: { description: "adminapi 应用装配：配置、日志、HTTP 服务与模块挂载", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
                     children:
-                      - id: "app.go"
-                        props: { description: "Package adminapi 是面向管理端的 API 应用装配层。 设计决策： - 只做\"选择模块 + 挂路由 + 配中间件 + 聚合 handler\" - 业务能力全部来自 internal/modules，本层不写业务分支 - P2 起 handlers/ 子包实现生成契约的 StrictServerIn...", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "app_test.go"
-                        props: { description: "覆盖「Package adminapi 是面向管理端的 API 应用装配层」的测试：TestNewWiresAccountNotifier", kind: file, fixed: false, ignore: none, public: false }
                       - id: "handlers"
                         props: { description: "adminapi 处理器装配占位目录（当前为空）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md|yaml)$", file_formats: [.md, .yaml], can_create_dirs: false }
-                        children:
-                          - id: ".gitkeep"
-                            props: { description: "apps/api/internal/composition/adminapi/handlers 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
               - id: "generated"
                 props: { description: "契约生成的 Go 产物目录（禁止手改）", kind: dir, fixed: true, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
                 children:
@@ -93,96 +82,31 @@ tree:
                     props: { description: "由 make gen-errors 生成：错误码、i18n 与 HTTP 码表派生三端错误目录与 Go 错误常量", kind: file, fixed: false, ignore: none, public: false }
                   - id: "model"
                     props: { description: "契约生成的 Go 读模型目录（禁止手改）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                    children:
-                      - id: "model_gen.go"
-                        props: { description: "由 make gen-model 生成：实体与枚举契约派生 Go/TS 读模型", kind: file, fixed: false, ignore: none, public: false }
               - id: "modules"
                 props: { description: "业务模块根目录：每个模块一个子目录，目录名必须与 platform.registry.modules 对齐", kind: dir, fixed: true, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md|yaml)$", file_formats: [.md, .yaml], can_create_dirs: true, dir_naming: "^[a-z][a-z0-9_]*$", dir_file_formats: [.go] }
                 children:
-                  - id: ".gitkeep"
-                    props: { description: "apps/api/internal/modules 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
                   - id: "account"
                     props: { description: "账号与认证模块：业务逻辑、PostgreSQL 适配与 HTTP webhook 投递", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                    children:
-                      - id: "account.go"
-                        props: { description: "Package account 是 cap.services.account 的最小实现。 当前只实现 get：Repository 可替换为 sqlc/DB 实现，Get 的契约签名与 cap.services.account.get 保持一致。Actor 由上层中间件注入 ctx； 没有 actor 时视为系...", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "account_test.go"
-                        props: { description: "覆盖「Package account 是 cap.services.account 的最小实现」的测试：TestNotifyDeletedDelegatesToNotifier, TestNotifyDeletedPropagatesFailure, TestNotifyDeletedRequiresNotifier", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "notifier.go"
-                        props: { description: "Go 实现（notifier.go）：HTTPNotifier, NewHTTPNotifier, deletePayload 等", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "notifier_test.go"
-                        props: { description: "覆盖「Go 实现（notifier.go）：HTTPNotifier, NewHTTPNotifier, deletePayload 等」的测试：TestHTTPNotifierPostsPayload, TestHTTPNotifierNoTraceIDNoTraceparent, TestHTTPNotifierPropagatesTraceID 等", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "postgres.go"
-                        props: { description: "Go 实现（postgres.go）：PostgresRepository, NewPostgresRepository, GetAccount 等", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "verification_purpose.go"
-                        props: { description: "Go 实现（verification_purpose.go）：BindingStatusAllowed, CheckBindingStatus", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "verification_purpose_test.go"
-                        props: { description: "覆盖「Go 实现（verification_purpose.go）：BindingStatusAllowed, CheckBindingStatus」的测试：TestBindingStatusAllowedMatrix, TestBindingStatusRejectsUnknownStatus, TestCheckBindingStatusMapsTargetInvalid", kind: file, fixed: false, ignore: none, public: false }
               - id: "platform"
                 props: { description: "平台适配层：配置、HTTP 服务器、可观测性与验收故障注入", kind: dir, fixed: true, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md|yaml)$", file_formats: [.md, .yaml], can_create_dirs: false }
                 children:
                   - id: "acceptancefaults"
                     props: { description: "验收故障注入开关（仅 ACCEPTANCE_FAULTS=1 启用）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                    children:
-                      - id: "faults.go"
-                        props: { description: "Package acceptancefaults 提供仅用于验收的故障注入开关。 启用条件：环境变量 ACCEPTANCE_FAULTS=1。生产默认关闭，请求头被忽略。 验收 runner 通过 X-Acceptance-Faults 传入故障名；业务模块用 Enabled 判断。", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "faults_test.go"
-                        props: { description: "覆盖「Package acceptancefaults 提供仅用于验收的故障注入开关」的测试：TestMiddlewareDisabled, TestMiddlewareEnabled", kind: file, fixed: false, ignore: none, public: false }
                   - id: "config"
                     props: { description: "平台配置加载与校验（消费生成的 config_gen.go）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                    children:
-                      - id: "config.go"
-                        props: { description: "Package config 负责进程配置的加载与校验。 设计决策： - 12-factor：只从环境变量读取，不从文件读；默认值与边界来自 platform.configs 的生成投影 - fail-fast：非法值直接返回错误，由 main 终止进程 - 配置参数真相源是 contracts/platform...", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "config_test.go"
-                        props: { description: "覆盖「Package config 负责进程配置的加载与校验」的测试：TestLoad_Defaults, TestLoad_LogLevel, TestLoad_DatabaseMaxConns 等", kind: file, fixed: false, ignore: none, public: false }
                   - id: "httpserver"
                     props: { description: "HTTP 服务器装配、problem 响应与请求管线适配", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                    children:
-                      - id: "problem.go"
-                        props: { description: "本文件定义契约统一错误信封（application/json）。", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "problem_test.go"
-                        props: { description: "覆盖「本文件定义契约统一错误信封（application/json）」的测试：TestWriteProblem, TestWriteProblemRetryAfter, TestProblemForCode 等", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "problem_usage_test.go"
-                        props: { description: "覆盖「本文件定义契约统一错误信封（application/json）」的测试：TestProblemWriterOnlyViaContext", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "problem_writer.go"
-                        props: { description: "Go 实现（problem_writer.go）：problemWriterKey, ProblemWriter, CodedError 等", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "problem_writer_test.go"
-                        props: { description: "覆盖「Go 实现（problem_writer.go）：problemWriterKey, ProblemWriter, CodedError 等」的测试：TestProblemWriterLogsInvalidRetryAfter, TestProblemWriterValidRetryAfterNoLog, TestProblemWriterMiddlewareInjects 等", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "server.go"
-                        props: { description: "Package httpserver 提供 HTTP 服务的地基：路由、中间件、错误信封、生命周期。 设计决策： - 使用 chi：零反射、贴近 net/http，必要时可退化为标准库 - 错误响应统一契约信封 {code,msg,data}（application/json） - 健康检查分离：/healthz...", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "server_test.go"
-                        props: { description: "覆盖「Package httpserver 提供 HTTP 服务的地基：路由、中间件、错误信封、生命周期」的测试：TestNewRouter_Health, TestNewRouter_NotFound, TestNewRouterWithOptionsRequestValidator 等", kind: file, fixed: false, ignore: none, public: false }
                   - id: "observability"
                     props: { description: "平台可观测性适配占位目录（当前为空）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md|yaml)$", file_formats: [.md, .yaml], can_create_dirs: false }
-                    children:
-                      - id: ".gitkeep"
-                        props: { description: "apps/api/internal/platform/observability 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
                   - id: "trace"
                     props: { description: "W3C traceparent 追踪上下文与请求关联工具", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                    children:
-                      - id: "trace.go"
-                        props: { description: "Package trace 在 context 中传递服务端生成的 trace id。", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "trace_test.go"
-                        props: { description: "覆盖「Package trace 在 context 中传递服务端生成的 trace id」的测试：TestTraceIDContext", kind: file, fixed: false, ignore: none, public: false }
           - id: "migrations"
             props: { description: "数据库迁移产物目录（goose 基线由 gen-db 生成，禁止手改）", kind: dir, fixed: true, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](sql)$", file_formats: [.sql], can_create_dirs: false }
-            children:
-              - id: ".gitkeep"
-                props: { description: "apps/api/migrations 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
-              - id: "0001_baseline.sql"
-                props: { description: "由 make gen-db 生成：表与存储契约派生 PostgreSQL schema.sql 与基线迁移 0001_baseline.sql", kind: file, fixed: false, ignore: none, public: false }
           - id: "queries"
             props: { description: "SQL 查询文件目录（sqlc 输入；占位）", kind: dir, fixed: true, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](sql)$", file_formats: [.sql], can_create_dirs: false }
-            children:
-              - id: ".gitkeep"
-                props: { description: "apps/api/queries 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
-          - id: "schema.sql"
-            props: { description: "由数据契约生成的 PostgreSQL 目标态 DDL（sqlc 输入）", kind: file, fixed: false, ignore: none, public: false }
       - id: "web"
         props: { description: "前端 Web 工作区根目录（pnpm workspace）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_.][A-Za-z0-9_.-]*$", file_formats: [.dockerignore, .json, .nvmrc, .yaml], can_create_dirs: false }
         children:
-          - id: ".dockerignore"
-            props: { description: "Web 镜像构建上下文忽略规则", kind: file, fixed: false, ignore: none, public: false }
           - id: ".nvmrc"
             props: { description: "Web 工作区 Node 版本声明", kind: file, fixed: true, ignore: none, public: false }
           - id: "admin"
@@ -192,73 +116,29 @@ tree:
                 props: { description: "管理端 Vite 构建产物（忽略）", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
               - id: "e2e"
                 props: { description: "管理端 Playwright E2E 与 UI 验收脚本", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](html|ts)$", file_formats: [.html, .ts], can_create_dirs: false }
-                children:
-                  - id: "a11y.spec.ts"
-                    props: { description: "前端测试（a11y.spec.ts）：ui kit page has no axe violations 等 2 项", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "db.spec.ts"
-                    props: { description: "前端测试（db.spec.ts）：page db reset/seed/snapshot/diff against real PostgreSQL", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "db.ts"
-                    props: { description: "E2E 数据库夹具：连接 PostgreSQL、准备/清理测试数据", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "manifest.ts"
-                    props: { description: "E2E 页面场景清单类型与加载辅助", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "page-runtime.spec.ts"
-                    props: { description: "前端测试（page-runtime.spec.ts）：root path redirects to account list 等 22 项", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "pages.html"
-                    props: { description: "Playwright 验收承载页 pages.html", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "scenario.spec.ts"
-                    props: { description: "前端测试（scenario.spec.ts）：page scenarios skipped", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "ui.html"
-                    props: { description: "Playwright 验收承载页 ui.html", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "ui.spec.ts"
-                    props: { description: "前端测试（ui.spec.ts）：ui-kit table and dialog 等 8 项", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "widgets.generated.spec.ts"
-                    props: { description: "由 make gen-widgets 生成：widget 结构定义派生 ui-kit 组件生成物与测试承载页", kind: file, fixed: false, ignore: none, public: false }
-              - id: "index.html"
-                props: { description: "管理端 Vite HTML 入口", kind: file, fixed: false, ignore: none, public: false }
               - id: "node_modules"
                 props: { description: "管理端依赖目录（忽略）", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
               - id: "package.json"
                 props: { description: "管理端应用包配置与脚本/依赖声明", kind: file, fixed: true, ignore: none, public: false }
-              - id: "playwright.config.ts"
-                props: { description: "管理端 Playwright 验收配置", kind: file, fixed: false, ignore: none, public: false }
               - id: "src"
                 props: { description: "管理端源码根目录（入口、页面生成物、共享组件与 E2E 承载页）", kind: dir, fixed: true, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](css|ts|vue)$", file_formats: [.css, .ts, .vue], can_create_dirs: true, dir_naming: "^[a-z][a-z0-9-]*$", dir_file_formats: [.css, .gitkeep, .json, .mjs, .ts, .vue] }
                 children:
-                  - id: "App.vue"
-                    props: { description: "管理端根组件：路由/页面宿主、全局示例装配与账户动作入口", kind: file, fixed: false, ignore: none, public: false }
                   - id: "app"
                     props: { description: "应用级布局/Provider/路由扩展占位目录", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](ts|tsx|vue|mjs|css|json)$", file_formats: [.ts, .tsx, .vue, .mjs, .css, .json], can_create_dirs: true, dir_naming: "^[a-z][a-z0-9-]*$", dir_file_formats: [.gitkeep] }
                     children:
                       - id: "layouts"
                         props: { description: "应用布局占位目录（当前为空）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](ts|tsx|vue|mjs|css|json)$", file_formats: [.ts, .tsx, .vue, .mjs, .css, .json], can_create_dirs: false }
-                        children:
-                          - id: ".gitkeep"
-                            props: { description: "apps/web/admin/src/app/layouts 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
                       - id: "providers"
                         props: { description: "应用 Provider 占位目录（当前为空）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](ts|tsx|vue|mjs|css|json)$", file_formats: [.ts, .tsx, .vue, .mjs, .css, .json], can_create_dirs: false }
-                        children:
-                          - id: ".gitkeep"
-                            props: { description: "apps/web/admin/src/app/providers 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
                       - id: "router"
                         props: { description: "应用路由占位目录（当前为空）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](ts|tsx|vue|mjs|css|json)$", file_formats: [.ts, .tsx, .vue, .mjs, .css, .json], can_create_dirs: false }
-                        children:
-                          - id: ".gitkeep"
-                            props: { description: "apps/web/admin/src/app/router 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
                   - id: "e2e"
                     props: { description: "管理端 E2E 页面承载实现", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](ts|tsx|vue|mjs|css|json)$", file_formats: [.ts, .tsx, .vue, .mjs, .css, .json], can_create_dirs: false }
                     children:
                       - id: "pages"
                         props: { description: "E2E 页面承载（PageShellHarness）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](ts|vue)$", file_formats: [.ts, .vue], can_create_dirs: false }
-                        children:
-                          - id: "PageShellHarness.vue"
-                            props: { description: "E2E 页面承载组件：用 PageShell 渲染契约页面以执行运行时验收", kind: file, fixed: false, ignore: none, public: false }
-                          - id: "main.ts"
-                            props: { description: "E2E 页面承载入口：挂载 PageShellHarness 并引入全局样式", kind: file, fixed: false, ignore: none, public: false }
                   - id: "features"
                     props: { description: "管理端功能模块目录（占位）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](ts|tsx|vue|mjs|css|json)$", file_formats: [.ts, .tsx, .vue, .mjs, .css, .json], can_create_dirs: true, dir_naming: "^[a-z][a-z0-9-]*$", dir_file_formats: [.gitkeep] }
-                    children:
-                      - id: ".gitkeep"
-                        props: { description: "apps/web/admin/src/features 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
                   - id: "generated"
                     props: { description: "契约生成的页面 renderer、页面元数据、错误与组件产物（禁止手改）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
                     children:
@@ -306,63 +186,23 @@ tree:
                         props: { description: "由 make gen-pages 生成：页面与路由契约派生页面 renderer、页面元数据与路由注册表；删除页面契约目录或修改契约必须级联清理/更新生成物", kind: file, fixed: false, ignore: none, public: true }
                       - id: "page-types.ts"
                         props: { description: "由 make gen-pages 生成：页面与路由契约派生页面 renderer、页面元数据与路由注册表；删除页面契约目录或修改契约必须级联清理/更新生成物", kind: file, fixed: false, ignore: none, public: true }
-                  - id: "main.ts"
-                    props: { description: "管理端应用入口：挂载 App.vue 并引入全局样式", kind: file, fixed: false, ignore: none, public: false }
                   - id: "pages"
                     props: { description: "管理端页面组件目录（占位）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](ts|tsx|vue|mjs|css|json)$", file_formats: [.ts, .tsx, .vue, .mjs, .css, .json], can_create_dirs: true, dir_naming: "^[a-z][a-z0-9-]*$", dir_file_formats: [.gitkeep] }
-                    children:
-                      - id: ".gitkeep"
-                        props: { description: "apps/web/admin/src/pages 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
                   - id: "shared"
                     props: { description: "管理端共享视图、路由辅助、错误模型与测试工具", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](mjs|ts|vue)$", file_formats: [.mjs, .ts, .vue], can_create_dirs: true, dir_naming: "^[a-z][a-z0-9-]*$", dir_file_formats: [.gitkeep, .json, .mjs, .ts, .vue] }
                     children:
-                      - id: "CurrentAccountHost.vue"
-                        props: { description: "当前账号宿主组件：异步加载 CurrentAccountPage 并桥接账户动作", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "PageShell.vue"
-                        props: { description: "页面外壳：按页面契约加载并渲染五槽位 UI、动作步骤、弹窗与错误提示", kind: file, fixed: false, ignore: none, public: true }
                       - id: "api"
                         props: { description: "共享 API 适配占位目录（当前为空）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](ts|tsx|vue|mjs|css|json)$", file_formats: [.ts, .tsx, .vue, .mjs, .css, .json], can_create_dirs: false }
-                        children:
-                          - id: ".gitkeep"
-                            props: { description: "apps/web/admin/src/shared/api 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "frontend-error.test.mjs"
-                        props: { description: "前端测试（frontend-error.test.mjs）：consumes frontend error from generated errors.ts 等 3 项", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "frontend-error.ts"
-                        props: { description: "TS/JS 模块（frontend-error.ts）：导出 frontendError, frontendErrorMessage", kind: file, fixed: false, ignore: none, public: false }
                       - id: "lib"
                         props: { description: "共享工具库占位目录（当前为空）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](ts|tsx|vue|mjs|css|json)$", file_formats: [.ts, .tsx, .vue, .mjs, .css, .json], can_create_dirs: false }
-                        children:
-                          - id: ".gitkeep"
-                            props: { description: "apps/web/admin/src/shared/lib 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
                       - id: "locales"
                         props: { description: "前端 i18n 文案投影（JSON，按 locale 分文件）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](json)$", file_formats: [.json], can_create_dirs: false }
-                        children:
-                          - id: "en.json"
-                            props: { description: "en 文案投影（platform.i18n 生成的 JSON 字典）", kind: file, fixed: false, ignore: none, public: false }
-                          - id: "zh-CN.json"
-                            props: { description: "zh-CN 文案投影（platform.i18n 生成的 JSON 字典）", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "page-route.ts"
-                        props: { description: "TS/JS 模块（page-route.ts）：导出 MatchedPage, pageRouteFromPath, pageFromPath 等", kind: file, fixed: false, ignore: none, public: true }
                       - id: "testing"
                         props: { description: "前端测试辅助（testid 定位）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](ts)$", file_formats: [.ts], can_create_dirs: false }
-                        children:
-                          - id: "testid.ts"
-                            props: { description: "页面契约五槽位 widget 的稳定 testid 锚点映射（E2E 专用）", kind: file, fixed: false, ignore: none, public: true }
                       - id: "ui"
                         props: { description: "共享 UI 组件占位目录（当前为空）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](ts|tsx|vue|mjs|css|json)$", file_formats: [.ts, .tsx, .vue, .mjs, .css, .json], can_create_dirs: false }
-                        children:
-                          - id: ".gitkeep"
-                            props: { description: "apps/web/admin/src/shared/ui 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "useAccountActions.ts"
-                        props: { description: "TS/JS 模块（useAccountActions.ts）：导出 useAccountActions", kind: file, fixed: false, ignore: none, public: true }
-                  - id: "style.css"
-                    props: { description: "管理端全局样式入口（Tailwind 与设计令牌）", kind: file, fixed: false, ignore: none, public: true }
               - id: "test-results"
                 props: { description: "Playwright 验收测试结果（忽略）", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
-              - id: "tsconfig.json"
-                props: { description: "管理端 TypeScript 编译配置（包含 src、vite/playwright 配置）", kind: file, fixed: false, ignore: none, public: false }
-              - id: "vite.config.ts"
-                props: { description: "管理端 Vite 构建与开发服务器配置", kind: file, fixed: false, ignore: none, public: false }
           - id: "node_modules"
             props: { description: "前端 workspace 依赖目录（忽略）", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
           - id: "package.json"
@@ -373,17 +213,9 @@ tree:
               - id: "api-client"
                 props: { description: "前端契约 API 客户端 workspace 包", kind: dir, fixed: true, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](json)$", file_formats: [.json], can_create_dirs: false }
                 children:
-                  - id: "package.json"
-                    props: { description: "API client workspace 包配置（测试/类型检查脚本）", kind: file, fixed: false, ignore: none, public: false }
                   - id: "src"
                     props: { description: "API client 源码、OpenAPI/operation 生成物与测试", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](mjs|ts)$", file_formats: [.mjs, .ts], can_create_dirs: false }
                     children:
-                      - id: "client.test.mjs"
-                        props: { description: "前端测试（client.test.mjs）：builds path, query and wrapped body from contract operation 等 4 项", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "client.ts"
-                        props: { description: "TS/JS 模块（client.ts）：导出 ApiOptions, ApiError, ApiClient 等", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "client.typecheck.ts"
-                        props: { description: "API client 编译期类型校验（operation 请求/响应类型来自生成契约）", kind: file, fixed: false, ignore: none, public: false }
                       - id: "generated"
                         props: { description: "契约生成的 API 类型与 operation 清单（禁止手改）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
                         children:
@@ -393,95 +225,20 @@ tree:
                             props: { description: "由 make gen-openapi-types 生成：HTTP 协议契约派生前端 OpenAPI 类型", kind: file, fixed: false, ignore: none, public: true }
                           - id: "operations.ts"
                             props: { description: "由 make gen-api-client 生成：HTTP 协议与路由契约派生前端 operation 清单", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "index.ts"
-                        props: { description: "API client 包入口：导出生成的类型/operation 与 fetch client", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "tsconfig.json"
-                    props: { description: "API client 包的 TypeScript 编译配置", kind: file, fixed: false, ignore: none, public: false }
               - id: "design-system"
                 props: { description: "设计系统投影包（theme.css / design-system.json，生成物禁止手改）", kind: dir, fixed: true, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](css|json)$", file_formats: [.css, .json], can_create_dirs: false }
-                children:
-                  - id: "design-system.json"
-                    props: { description: "由 make gen-styles 生成：样式与 widget 词汇派生主题 CSS、设计系统清单、样式文档与预览页", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "package.json"
-                    props: { description: "设计系统投影包配置", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "theme.css"
-                    props: { description: "由 make gen-styles 生成：样式与 widget 词汇派生主题 CSS、设计系统清单、样式文档与预览页", kind: file, fixed: false, ignore: none, public: false }
               - id: "eslint-config"
                 props: { description: "前端共享 ESLint 配置 workspace 包", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](js|json)$", file_formats: [.js, .json], can_create_dirs: false }
-                children:
-                  - id: "index.js"
-                    props: { description: "共享 ESLint 扁平配置导出", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "package.json"
-                    props: { description: "共享 ESLint 配置 workspace 包清单", kind: file, fixed: false, ignore: none, public: false }
               - id: "tsconfig"
                 props: { description: "前端共享 TypeScript 配置 workspace 包", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](json)$", file_formats: [.json], can_create_dirs: false }
-                children:
-                  - id: "base.json"
-                    props: { description: "前端共享 TypeScript 基础编译配置", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "package.json"
-                    props: { description: "共享 tsconfig workspace 包配置", kind: file, fixed: false, ignore: none, public: false }
               - id: "ui-kit"
                 props: { description: "前端共享 UI Kit workspace 包（组件、样式与生成物）", kind: dir, fixed: true, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](css|json|md)$", file_formats: [.css, .json, .md], can_create_dirs: false }
                 children:
-                  - id: "README.md"
-                    props: { description: "@webseed/ui-kit", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "components.json"
-                    props: { description: "UI Kit 组件生成/校验配置", kind: file, fixed: false, ignore: none, public: false }
                   - id: "node_modules"
                     props: { description: "UI Kit 包依赖目录（忽略）", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
-                  - id: "package.json"
-                    props: { description: "UI Kit workspace 包配置（组件、测试与构建脚本）", kind: file, fixed: false, ignore: none, public: false }
                   - id: "src"
                     props: { description: "UI Kit 组件源码、类型、工具与生成物入口", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](mjs|ts|vue)$", file_formats: [.mjs, .ts, .vue], can_create_dirs: false }
                     children:
-                      - id: "Avatar.vue"
-                        props: { description: "UI Kit 头像组件：图片或首字母 fallback，支持 sm/md/lg 尺寸", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "Badge.vue"
-                        props: { description: "UI Kit 徽标组件：按语义 variant 显示状态/计数文本", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "Breadcrumb.vue"
-                        props: { description: "UI Kit 面包屑导航：渲染带链接/当前页的条目列表", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "Button.vue"
-                        props: { description: "UI Kit 按钮组件：基于 style recipe 的 intent/size/icon/loading 变体", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "Chart.vue"
-                        props: { description: "UI Kit 图表组件：基于 Chart.js 渲染线/柱/饼等 series", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "CommandPalette.vue"
-                        props: { description: "UI Kit 命令面板：可搜索键盘命令列表与选择回调", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "DataGrid.vue"
-                        props: { description: "UI Kit 可勾选数据网格：列/行渲染、选择与空态（区别于只读 Table）", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "DatePicker.vue"
-                        props: { description: "UI Kit 日期选择器：基于 @internationalized/date 与 Reka UI 日历弹层", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "Dialog.vue"
-                        props: { description: "UI Kit 模态对话框：Reka UI 无障碍行为 + style recipe 视觉", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "Drawer.vue"
-                        props: { description: "UI Kit 抽屉面板：left/right/bottom 侧滑对话框", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "DropdownMenu.vue"
-                        props: { description: "UI Kit 下拉菜单：菜单项列表与选择回调", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "Popover.vue"
-                        props: { description: "UI Kit 浮层：触发器 slot 与弹出内容 slot", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "Progress.vue"
-                        props: { description: "UI Kit 进度条：value/max 百分比与 variant 状态", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "Select.vue"
-                        props: { description: "UI Kit 下拉选择器：选项列表、受控 v-model 与 Reka UI 弹层", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "Spinner.vue"
-                        props: { description: "UI Kit 加载指示器：sm/md/lg 尺寸与 aria 状态", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "Switch.vue"
-                        props: { description: "UI Kit 开关组件：受控 boolean 切换与禁用态", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "Table.vue"
-                        props: { description: "UI Kit 公开表格组件：固定默认视图（list/tree 由生成组件提供）", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "TableCore.vue"
-                        props: { description: "UI Kit 表格核心：表头/行/单元格 slot 投影、空态与样式 parts", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "Tabs.vue"
-                        props: { description: "UI Kit 标签页：标签列表、受控选中值与面板 slot", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "Toast.vue"
-                        props: { description: "UI Kit 全局 toast 视口：展示提示、自动消失与悬停暂停", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "Tooltip.vue"
-                        props: { description: "UI Kit 文本提示气泡：hover/focus 显示 content", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "chart-slices.test.mjs"
-                        props: { description: "前端测试（chart-slices.test.mjs）：pieSlices keeps up to the categorical color limit 等 2 项", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "chart-slices.ts"
-                        props: { description: "TS/JS 模块（chart-slices.ts）：导出 MAX_PIE_SLICES, PieSlices, pieSlices", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "cn.ts"
-                        props: { description: "UI Kit 类名合并工具（cn：clsx + tailwind-merge）", kind: file, fixed: false, ignore: none, public: true }
                       - id: "generated"
                         props: { description: "widget 结构生成的 UI Kit 组件（禁止手改）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
                         children:
@@ -495,21 +252,8 @@ tree:
                             props: { description: "由 make gen-widgets 生成：widget 结构定义派生 ui-kit 组件生成物与测试承载页", kind: file, fixed: false, ignore: none, public: true }
                           - id: "table.ts"
                             props: { description: "由 make gen-widgets 生成：widget 结构定义派生 ui-kit 组件生成物与测试承载页", kind: file, fixed: false, ignore: none, public: true }
-                      - id: "index.ts"
-                        props: { description: "UI Kit 公开导出入口（组件、生成变体与渲染器；page-widget-renderer 据此推导组件清单）", kind: file, fixed: false, ignore: none, public: false }
                       - id: "lib"
                         props: { description: "UI Kit 内部工具函数（cn 等）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](ts)$", file_formats: [.ts], can_create_dirs: false }
-                        children:
-                          - id: "utils.ts"
-                            props: { description: "UI Kit 工具：cn() 类名合并", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "toast.ts"
-                        props: { description: "TS/JS 模块（toast.ts）：导出 ToastTone, ToastItem, toast 等", kind: file, fixed: false, ignore: none, public: false }
-                      - id: "types.ts"
-                        props: { description: "TS/JS 模块（types.ts）：导出 TableAlign, SelectOption, TabItem 等", kind: file, fixed: false, ignore: none, public: true }
-                  - id: "styles.css"
-                    props: { description: "UI Kit 全局样式与生成组件样式入口", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "tsconfig.json"
-                    props: { description: "UI Kit 包的 TypeScript 编译配置", kind: file, fixed: false, ignore: none, public: false }
           - id: "pnpm-lock.yaml"
             props: { description: "前端 pnpm 精确依赖锁定", kind: file, fixed: true, ignore: none, public: false }
           - id: "pnpm-workspace.yaml"
@@ -525,466 +269,92 @@ tree:
   - id: "contracts"
     props: { description: "契约根目录：全仓库唯一真相源（业务契约、字段规范与索引）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md|yaml)$", file_formats: [.md, .yaml], can_create_dirs: false }
     children:
-      - id: "README.md"
-        props: { description: "契约层（contracts）", kind: file, fixed: false, ignore: none, public: false }
       - id: "_meta"
         props: { description: "契约字段规范与元词汇目录（_meta；非业务契约，不登记 index）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md|yaml)$", file_formats: [.md, .yaml], can_create_dirs: false }
         children:
           - id: "README.md"
             props: { description: "契约字段规范（_meta）", kind: file, fixed: true, ignore: none, public: false }
-          - id: "_styles.yaml"
-            props: { description: "前端全局样式契约：内部原始值（primitives）、语义角色（semantics）、品牌配色（brands）、主题（themes）、配方属性词汇、字段控件/展示配方与可计算的无障碍约束；组件视觉配方在 _meta/_widgets.yaml 的 widget 条目。", kind: file, fixed: false, ignore: none, public: false }
           - id: "_types.yaml"
             props: { description: "统一类型注册表", kind: file, fixed: true, ignore: none, public: false }
-          - id: "_widgets.yaml"
-            props: { description: "前端 widget 契约：按 page/layout/navigation/input/display/feedback/action 一级分组，每个条目声明 renders（component/tag/attrs/props/slots/variants）与结构（props/triggers/variant）/视觉配方（base/parts/sizes 等）。", kind: file, fixed: false, ignore: none, public: false }
-          - id: "cap.crons.yaml"
-            props: { description: "周期任务", kind: file, fixed: false, ignore: none, public: false }
-          - id: "cap.http_route.yaml"
-            props: { description: "HTTP 路由注册表", kind: file, fixed: false, ignore: none, public: false }
-          - id: "cap.lifecycles.yaml"
-            props: { description: "实体状态生命周期契约", kind: file, fixed: false, ignore: none, public: false }
-          - id: "cap.protocols.http.yaml"
-            props: { description: "HTTP 协议绑定契约", kind: file, fixed: false, ignore: none, public: false }
-          - id: "cap.queues.yaml"
-            props: { description: "消息队列", kind: file, fixed: false, ignore: none, public: false }
-          - id: "cap.services.yaml"
-            props: { description: "服务契约", kind: file, fixed: false, ignore: none, public: false }
-          - id: "data.entities.yaml"
-            props: { description: "逻辑数据实体契约", kind: file, fixed: false, ignore: none, public: false }
-          - id: "data.enums.yaml"
-            props: { description: "枚举集合契约", kind: file, fixed: false, ignore: none, public: false }
-          - id: "data.queries.yaml"
-            props: { description: "数据查询契约", kind: file, fixed: false, ignore: none, public: false }
-          - id: "data.storage.yaml"
-            props: { description: "存储拓扑契约", kind: file, fixed: false, ignore: none, public: false }
-          - id: "data.tables.yaml"
-            props: { description: "物理表契约", kind: file, fixed: false, ignore: none, public: false }
-          - id: "feature.flows.yaml"
-            props: { description: "用户功能流程契约", kind: file, fixed: false, ignore: none, public: false }
-          - id: "feature.pages.yaml"
-            props: { description: "页面契约", kind: file, fixed: false, ignore: none, public: false }
-          - id: "feature.routes.yaml"
-            props: { description: "路由（feature.routes.yaml）", kind: file, fixed: false, ignore: none, public: false }
-          - id: "feature.topics.yaml"
-            props: { description: "全局 topic 注册", kind: file, fixed: false, ignore: none, public: false }
-          - id: "feature.widgets.yaml"
-            props: { description: "页面 widget 使用注册", kind: file, fixed: false, ignore: none, public: false }
-          - id: "platform.access.yaml"
-            props: { description: "入口访问与审计策略", kind: file, fixed: false, ignore: none, public: false }
           - id: "platform.architecture.yaml"
-            props: { description: "架构约束：目录/文件树、模式化级联映射与单向依赖树", kind: file, fixed: true, ignore: none, public: false }
-          - id: "platform.configs.yaml"
-            props: { description: "平台配置参数", kind: file, fixed: false, ignore: none, public: false }
-          - id: "platform.env.yaml"
-            props: { description: "环境清单与部署配置", kind: file, fixed: false, ignore: none, public: false }
-          - id: "platform.errors.yaml"
-            props: { description: "错误码契约", kind: file, fixed: false, ignore: none, public: false }
-          - id: "platform.i18n.yaml"
-            props: { description: "错误文案本地化与展示格式", kind: file, fixed: false, ignore: none, public: false }
-          - id: "platform.inits.yaml"
-            props: { description: "系统启动编排", kind: file, fixed: false, ignore: none, public: false }
-          - id: "platform.logs.yaml"
-            props: { description: "实现层日志字段切面", kind: file, fixed: false, ignore: none, public: false }
-          - id: "platform.protocol.http.middleware.yaml"
-            props: { description: "HTTP 中间件契约", kind: file, fixed: false, ignore: none, public: false }
-          - id: "platform.protocol.http.request.yaml"
-            props: { description: "HTTP 请求契约", kind: file, fixed: false, ignore: none, public: false }
-          - id: "platform.protocol.http.response.yaml"
-            props: { description: "HTTP 响应契约", kind: file, fixed: false, ignore: none, public: false }
-          - id: "platform.quality.yaml"
-            props: { description: "测试策略与门槛", kind: file, fixed: false, ignore: none, public: false }
-          - id: "platform.rbac.yaml"
-            props: { description: "RBAC 权限点目录与权限要求索引", kind: file, fixed: false, ignore: none, public: false }
-          - id: "platform.registry.yaml"
-            props: { description: "终端与模块注册表", kind: file, fixed: false, ignore: none, public: false }
-          - id: "platform.versions.yaml"
-            props: { description: "开发环境与依赖库版本矩阵", kind: file, fixed: false, ignore: none, public: false }
-          - id: "project.yaml"
-            props: { description: "项目元信息", kind: file, fixed: false, ignore: none, public: false }
-          - id: "scenario.pages.yaml"
-            props: { description: "页面验收场景", kind: file, fixed: false, ignore: none, public: false }
-          - id: "scenario.protocols.http.yaml"
-            props: { description: "HTTP 协议验收场景", kind: file, fixed: false, ignore: none, public: false }
-          - id: "scenario.tables.yaml"
-            props: { description: "数据层验收场景", kind: file, fixed: false, ignore: none, public: false }
+            props: { description: "架构约束：精简文件/目录树（开放目录隐式枚举）、模式化级联映射与目录级单向依赖树", kind: file, fixed: true, ignore: none, public: false }
       - id: "capabilities"
         props: { description: "能力层契约：services、lifecycles、queues、crons、http_route、protocols", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md|yaml)$", file_formats: [.md, .yaml], can_create_dirs: false }
         children:
-          - id: "README.md"
-            props: { description: "能力契约（capabilities）", kind: file, fixed: false, ignore: none, public: false }
-          - id: "crons.yaml"
-            props: { description: "周期任务", kind: file, fixed: false, ignore: none, public: false }
-          - id: "http_route.yaml"
-            props: { description: "HTTP 路由注册表", kind: file, fixed: false, ignore: none, public: false }
           - id: "lifecycles"
             props: { description: "生命周期状态机契约（按维度拆分）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml)$", file_formats: [.yaml], can_create_dirs: false }
-            children:
-              - id: "account.yaml"
-                props: { description: "账号生命周期", kind: file, fixed: false, ignore: none, public: false }
-              - id: "attachment.yaml"
-                props: { description: "附件生命周期", kind: file, fixed: false, ignore: none, public: false }
-              - id: "auth_contact.yaml"
-                props: { description: "手机/邮箱认证绑定生命周期", kind: file, fixed: false, ignore: none, public: false }
-              - id: "auth_pwd.yaml"
-                props: { description: "密码认证绑定生命周期", kind: file, fixed: false, ignore: none, public: false }
-              - id: "dictionary.yaml"
-                props: { description: "字典生命周期", kind: file, fixed: false, ignore: none, public: false }
-              - id: "token.yaml"
-                props: { description: "令牌生命周期", kind: file, fixed: false, ignore: none, public: false }
-              - id: "verification.yaml"
-                props: { description: "验证体生命周期", kind: file, fixed: false, ignore: none, public: false }
           - id: "protocols"
             props: { description: "协议绑定契约根目录（http 已落地，其他协议占位）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml|md)$", file_formats: [.yaml, .md], can_create_dirs: false }
             children:
               - id: "graphql"
                 props: { description: "GraphQL 协议契约占位目录（.gitkeep）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml|md)$", file_formats: [.yaml, .md], can_create_dirs: false }
-                children:
-                  - id: ".gitkeep"
-                    props: { description: "contracts/capabilities/protocols/graphql 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
               - id: "http"
                 props: { description: "HTTP 协议绑定契约（按模块拆分）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml)$", file_formats: [.yaml], can_create_dirs: false }
-                children:
-                  - id: "account.yaml"
-                    props: { description: "账号 HTTP 接口", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "attachment.yaml"
-                    props: { description: "附件 HTTP 接口（预签名上传、下载与失败回调）", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "audit.yaml"
-                    props: { description: "审计 HTTP 接口", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "auth.yaml"
-                    props: { description: "认证 HTTP 接口", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "dictionary.yaml"
-                    props: { description: "字典 HTTP 接口", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "unit.yaml"
-                    props: { description: "计量单位 HTTP 接口", kind: file, fixed: false, ignore: none, public: false }
               - id: "internal"
                 props: { description: "内部协议契约目录", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml|md)$", file_formats: [.yaml, .md], can_create_dirs: false }
-                children:
-                  - id: ".gitkeep"
-                    props: { description: "contracts/capabilities/protocols/internal 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
               - id: "rpc"
                 props: { description: "RPC 协议契约占位目录（.gitkeep）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml|md)$", file_formats: [.yaml, .md], can_create_dirs: false }
-                children:
-                  - id: ".gitkeep"
-                    props: { description: "contracts/capabilities/protocols/rpc 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
               - id: "socket"
                 props: { description: "Socket 协议契约占位目录（.gitkeep）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml|md)$", file_formats: [.yaml, .md], can_create_dirs: false }
-                children:
-                  - id: ".gitkeep"
-                    props: { description: "contracts/capabilities/protocols/socket 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
               - id: "websocket"
                 props: { description: "WebSocket 协议契约占位目录（.gitkeep）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml|md)$", file_formats: [.yaml, .md], can_create_dirs: false }
-                children:
-                  - id: ".gitkeep"
-                    props: { description: "contracts/capabilities/protocols/websocket 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
-          - id: "queues.yaml"
-            props: { description: "消息队列", kind: file, fixed: false, ignore: none, public: false }
           - id: "services"
             props: { description: "服务契约（按模块拆分：params、steps、schemas）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml)$", file_formats: [.yaml], can_create_dirs: false }
-            children:
-              - id: "account.yaml"
-                props: { description: "账号服务：查询、创建、更新、状态转换与软删编排", kind: file, fixed: false, ignore: none, public: false }
-              - id: "attachment.yaml"
-                props: { description: "附件读写服务：上传票据、完成/失败、下载签名、读取与软删", kind: file, fixed: false, ignore: none, public: false }
-              - id: "audit.yaml"
-                props: { description: "审计服务：消费审计事件与上报落库", kind: file, fixed: false, ignore: none, public: false }
-              - id: "auth.yaml"
-                props: { description: "认证服务：登录、认证绑定与账号注销编排", kind: file, fixed: false, ignore: none, public: false }
-              - id: "dictionary.yaml"
-                props: { description: "字典读写服务", kind: file, fixed: false, ignore: none, public: false }
-              - id: "token.yaml"
-                props: { description: "JWT 令牌服务：签发、刷新、吊销与校验", kind: file, fixed: false, ignore: none, public: false }
-              - id: "unit.yaml"
-                props: { description: "计量单位读取服务", kind: file, fixed: false, ignore: none, public: false }
-              - id: "verification.yaml"
-                props: { description: "验证码服务：发送、校验与作废", kind: file, fixed: false, ignore: none, public: false }
       - id: "data"
         props: { description: "数据层契约：tables、entities、enums、queries、types、storage、migrations", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md|yaml)$", file_formats: [.md, .yaml], can_create_dirs: false }
         children:
-          - id: "README.md"
-            props: { description: "数据契约（data）", kind: file, fixed: false, ignore: none, public: false }
           - id: "entities"
             props: { description: "读模型（entity）契约（按模块拆分，_base 为基类）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml)$", file_formats: [.yaml], can_create_dirs: false }
-            children:
-              - id: "_base.yaml"
-                props: { description: "实体字段基类", kind: file, fixed: false, ignore: none, public: false }
-              - id: "account.yaml"
-                props: { description: "账号数据实体", kind: file, fixed: false, ignore: none, public: false }
-              - id: "attachment.yaml"
-                props: { description: "附件实体", kind: file, fixed: false, ignore: none, public: false }
-              - id: "audit_backend_log.yaml"
-                props: { description: "后端审计日志数据实体", kind: file, fixed: false, ignore: none, public: false }
-              - id: "audit_frontend_log.yaml"
-                props: { description: "前端审计日志数据实体", kind: file, fixed: false, ignore: none, public: false }
-              - id: "auth_email.yaml"
-                props: { description: "邮箱认证数据实体", kind: file, fixed: false, ignore: none, public: false }
-              - id: "auth_phone.yaml"
-                props: { description: "手机号认证数据实体", kind: file, fixed: false, ignore: none, public: false }
-              - id: "auth_pwd.yaml"
-                props: { description: "密码认证数据实体", kind: file, fixed: false, ignore: none, public: false }
-              - id: "dictionary.yaml"
-                props: { description: "字典实体", kind: file, fixed: false, ignore: none, public: false }
-              - id: "token.yaml"
-                props: { description: "令牌数据实体", kind: file, fixed: false, ignore: none, public: false }
-              - id: "unit.yaml"
-                props: { description: "计量单位实体", kind: file, fixed: false, ignore: none, public: false }
-              - id: "verification_action.yaml"
-                props: { description: "验证动作数据实体", kind: file, fixed: false, ignore: none, public: false }
-              - id: "verification_body.yaml"
-                props: { description: "验证体数据实体", kind: file, fixed: false, ignore: none, public: false }
           - id: "enums"
             props: { description: "跨端枚举契约（按模块拆分）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml)$", file_formats: [.yaml], can_create_dirs: false }
-            children:
-              - id: "account.yaml"
-                props: { description: "账号域跨端枚举集合", kind: file, fixed: false, ignore: none, public: false }
-              - id: "common.yaml"
-                props: { description: "通用业务跨端枚举集合", kind: file, fixed: false, ignore: none, public: false }
           - id: "migrations"
             props: { description: "迁移策略契约占位目录（迁移 SQL 生成到 apps/api/migrations）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml|md)$", file_formats: [.yaml, .md], can_create_dirs: false }
-            children:
-              - id: ".gitkeep"
-                props: { description: "contracts/data/migrations 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
           - id: "queries"
             props: { description: "查询契约（按范围拆分）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml)$", file_formats: [.yaml], can_create_dirs: false }
-            children:
-              - id: "account.yaml"
-                props: { description: "账号查询集", kind: file, fixed: false, ignore: none, public: false }
-              - id: "attachment.yaml"
-                props: { description: "附件查询集", kind: file, fixed: false, ignore: none, public: false }
-              - id: "audit.yaml"
-                props: { description: "审计日志查询集", kind: file, fixed: false, ignore: none, public: false }
-              - id: "auth.yaml"
-                props: { description: "认证查询集", kind: file, fixed: false, ignore: none, public: false }
-              - id: "dictionary.yaml"
-                props: { description: "字典查询集", kind: file, fixed: false, ignore: none, public: false }
-              - id: "token.yaml"
-                props: { description: "令牌查询集", kind: file, fixed: false, ignore: none, public: false }
-              - id: "unit.yaml"
-                props: { description: "计量单位查询集", kind: file, fixed: false, ignore: none, public: false }
-              - id: "verification.yaml"
-                props: { description: "验证查询集（验证体与验证动作）", kind: file, fixed: false, ignore: none, public: false }
-          - id: "storage.yaml"
-            props: { description: "数据存储约束", kind: file, fixed: false, ignore: none, public: false }
           - id: "tables"
             props: { description: "物理表契约（每表一个 YAML，_base 为基类）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml)$", file_formats: [.yaml], can_create_dirs: false }
-            children:
-              - id: "_base.yaml"
-                props: { description: "表结构基类", kind: file, fixed: false, ignore: none, public: false }
-              - id: "account.yaml"
-                props: { description: "账号主表", kind: file, fixed: false, ignore: none, public: false }
-              - id: "attachment.yaml"
-                props: { description: "附件表（attachment.yaml）", kind: file, fixed: false, ignore: none, public: false }
-              - id: "audit_backend_log.yaml"
-                props: { description: "后端审计日志表", kind: file, fixed: false, ignore: none, public: false }
-              - id: "audit_frontend_log.yaml"
-                props: { description: "前端审计日志表", kind: file, fixed: false, ignore: none, public: false }
-              - id: "auth_email.yaml"
-                props: { description: "邮箱认证表", kind: file, fixed: false, ignore: none, public: false }
-              - id: "auth_phone.yaml"
-                props: { description: "手机号认证表", kind: file, fixed: false, ignore: none, public: false }
-              - id: "auth_pwd.yaml"
-                props: { description: "密码认证表", kind: file, fixed: false, ignore: none, public: false }
-              - id: "dictionary.yaml"
-                props: { description: "字典表（dictionary.yaml）", kind: file, fixed: false, ignore: none, public: false }
-              - id: "token.yaml"
-                props: { description: "令牌表（token.yaml）", kind: file, fixed: false, ignore: none, public: false }
-              - id: "unit.yaml"
-                props: { description: "计量单位表", kind: file, fixed: false, ignore: none, public: false }
-              - id: "verification_action.yaml"
-                props: { description: "验证动作（校验请求记录）", kind: file, fixed: false, ignore: none, public: false }
-              - id: "verification_body.yaml"
-                props: { description: "验证体（一次性验证凭证与消息快照）", kind: file, fixed: false, ignore: none, public: false }
-          - id: "types.yaml"
-            props: { description: "项目级值类型词汇", kind: file, fixed: false, ignore: none, public: false }
       - id: "features"
         props: { description: "功能层契约：routes、pages、flows、widgets、topics", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md|yaml)$", file_formats: [.md, .yaml], can_create_dirs: false }
         children:
-          - id: "README.md"
-            props: { description: "功能契约（features）", kind: file, fixed: false, ignore: none, public: false }
           - id: "flows"
             props: { description: "用户流程契约（按流程拆分）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml)$", file_formats: [.yaml], can_create_dirs: false }
-            children:
-              - id: "account.yaml"
-                props: { description: "账号功能流程", kind: file, fixed: false, ignore: none, public: false }
-              - id: "attachment.yaml"
-                props: { description: "附件功能流程", kind: file, fixed: false, ignore: none, public: false }
-              - id: "auth.yaml"
-                props: { description: "认证功能流程", kind: file, fixed: false, ignore: none, public: false }
-              - id: "dictionary.yaml"
-                props: { description: "字典功能流程", kind: file, fixed: false, ignore: none, public: false }
           - id: "pages"
             props: { description: "页面契约（每页一个 YAML，owner_client 归属）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml)$", file_formats: [.yaml], can_create_dirs: false }
-            children:
-              - id: "account_create.yaml"
-                props: { description: "新建账号页", kind: file, fixed: false, ignore: none, public: false }
-              - id: "account_delete_confirm.yaml"
-                props: { description: "删除账号确认弹窗", kind: file, fixed: false, ignore: none, public: false }
-              - id: "account_detail.yaml"
-                props: { description: "账号详情页", kind: file, fixed: false, ignore: none, public: false }
-              - id: "account_filter_drawer.yaml"
-                props: { description: "账号筛选抽屉", kind: file, fixed: false, ignore: none, public: false }
-              - id: "account_list.yaml"
-                props: { description: "账号列表页", kind: file, fixed: false, ignore: none, public: false }
-              - id: "account_security.yaml"
-                props: { description: "账号认证安全页", kind: file, fixed: false, ignore: none, public: false }
-              - id: "attachment_detail.yaml"
-                props: { description: "附件详情页", kind: file, fixed: false, ignore: none, public: false }
-              - id: "attachment_list.yaml"
-                props: { description: "附件列表页", kind: file, fixed: false, ignore: none, public: false }
-              - id: "attachment_upload.yaml"
-                props: { description: "附件上传弹窗", kind: file, fixed: false, ignore: none, public: false }
-              - id: "current_account.yaml"
-                props: { description: "当前账号页", kind: file, fixed: false, ignore: none, public: false }
-              - id: "dictionary_code_detail.yaml"
-                props: { description: "字典编码详情页", kind: file, fixed: false, ignore: none, public: false }
-              - id: "dictionary_create.yaml"
-                props: { description: "新建字典弹窗", kind: file, fixed: false, ignore: none, public: false }
-              - id: "dictionary_detail.yaml"
-                props: { description: "字典详情页", kind: file, fixed: false, ignore: none, public: false }
-              - id: "dictionary_import.yaml"
-                props: { description: "批量导入字典弹窗", kind: file, fixed: false, ignore: none, public: false }
-              - id: "dictionary_list.yaml"
-                props: { description: "字典列表页", kind: file, fixed: false, ignore: none, public: false }
-              - id: "login.yaml"
-                props: { description: "登录页（login.yaml）", kind: file, fixed: false, ignore: none, public: false }
-              - id: "not_found.yaml"
-                props: { description: "404 页", kind: file, fixed: false, ignore: none, public: false }
-          - id: "routes.yaml"
-            props: { description: "路由（routes.yaml）", kind: file, fixed: false, ignore: none, public: false }
-          - id: "topics.yaml"
-            props: { description: "全局 topic 注册", kind: file, fixed: false, ignore: none, public: false }
-          - id: "widgets.yaml"
-            props: { description: "页面 widget 使用注册", kind: file, fixed: false, ignore: none, public: false }
       - id: "index.yaml"
         props: { description: "contracts 下的契约文件 index.yaml", kind: file, fixed: true, ignore: none, public: false }
       - id: "platform"
         props: { description: "平台契约：配置、启动、日志、权限、访问、版本、错误、i18n、质量与架构", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md|yaml)$", file_formats: [.md, .yaml], can_create_dirs: false }
         children:
-          - id: "README.md"
-            props: { description: "平台契约（platform）", kind: file, fixed: false, ignore: none, public: false }
-          - id: "access.yaml"
-            props: { description: "入口访问策略：协议入口限流与 API 级审计事件记录", kind: file, fixed: false, ignore: none, public: false }
           - id: "architecture.yaml"
-            props: { description: "架构约束：仓库全量文件/目录树、条目关系、目录增长规则与依赖/导入边界", kind: file, fixed: true, ignore: none, public: false }
-          - id: "configs.yaml"
-            props: { description: "平台配置参数注册表（backend / frontend）", kind: file, fixed: false, ignore: none, public: false }
-          - id: "env.yaml"
-            props: { description: "环境清单与部署配置", kind: file, fixed: false, ignore: none, public: false }
+            props: { description: "架构约束：精简文件/目录树（开放目录隐式枚举）、模式化级联映射、目录增长规则与目录级单向依赖边界", kind: file, fixed: true, ignore: none, public: false }
           - id: "errors"
             props: { description: "错误码契约（_base 为通用错误，其余按模块拆分）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml)$", file_formats: [.yaml], can_create_dirs: false }
-            children:
-              - id: "_base.yaml"
-                props: { description: "跨模块通用错误码（协议基线）", kind: file, fixed: false, ignore: none, public: false }
-              - id: "account.yaml"
-                props: { description: "账号与认证错误码", kind: file, fixed: false, ignore: none, public: false }
-              - id: "common.yaml"
-                props: { description: "通用业务错误码（字典、附件、单位）", kind: file, fixed: false, ignore: none, public: false }
-              - id: "notice.yaml"
-                props: { description: "通知错误码", kind: file, fixed: false, ignore: none, public: false }
-              - id: "stats.yaml"
-                props: { description: "审计与统计错误码", kind: file, fixed: false, ignore: none, public: false }
-              - id: "system.yaml"
-                props: { description: "系统级运行时错误码", kind: file, fixed: false, ignore: none, public: false }
           - id: "i18n"
             props: { description: "错误与通用文案契约（_base 为通用文案，其余按模块拆分）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml)$", file_formats: [.yaml], can_create_dirs: false }
-            children:
-              - id: "_base.yaml"
-                props: { description: "locale 策略、展示格式与跨模块通用文案", kind: file, fixed: false, ignore: none, public: false }
-              - id: "account.yaml"
-                props: { description: "账号与认证错误文案", kind: file, fixed: false, ignore: none, public: false }
-              - id: "common.yaml"
-                props: { description: "通用业务错误文案（字典、附件、单位）", kind: file, fixed: false, ignore: none, public: false }
-              - id: "notice.yaml"
-                props: { description: "通知错误文案", kind: file, fixed: false, ignore: none, public: false }
-              - id: "stats.yaml"
-                props: { description: "审计与统计错误文案", kind: file, fixed: false, ignore: none, public: false }
-              - id: "system.yaml"
-                props: { description: "系统级运行时错误文案", kind: file, fixed: false, ignore: none, public: false }
-          - id: "inits.yaml"
-            props: { description: "系统启动编排", kind: file, fixed: false, ignore: none, public: false }
-          - id: "logs.yaml"
-            props: { description: "实现层日志字段切面", kind: file, fixed: false, ignore: none, public: false }
           - id: "monitoring"
             props: { description: "监控契约占位目录（当前仅 .gitkeep）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml|md)$", file_formats: [.yaml, .md], can_create_dirs: false }
-            children:
-              - id: ".gitkeep"
-                props: { description: "contracts/platform/monitoring 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
           - id: "protocol"
             props: { description: "平台协议约定根目录", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml|md)$", file_formats: [.yaml, .md], can_create_dirs: false }
             children:
               - id: "http"
                 props: { description: "平台 HTTP 约定：request / response / middleware", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml)$", file_formats: [.yaml], can_create_dirs: false }
-                children:
-                  - id: "middleware.yaml"
-                    props: { description: "HTTP 请求管线：中间件顺序与认证/限流/超时/HTTPS/CORS/安全头/CSRF/XSS 执行语义", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "request.yaml"
-                    props: { description: "HTTP 请求：请求头与传输层头", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "response.yaml"
-                    props: { description: "HTTP 响应：状态映射、错误码、响应头与码表", kind: file, fixed: false, ignore: none, public: false }
-          - id: "quality.yaml"
-            props: { description: "测试策略与门槛", kind: file, fixed: false, ignore: none, public: false }
-          - id: "rbac.yaml"
-            props: { description: "RBAC 权限点目录与权限要求索引", kind: file, fixed: false, ignore: none, public: false }
-          - id: "registry.yaml"
-            props: { description: "终端与模块注册表", kind: file, fixed: false, ignore: none, public: false }
-          - id: "versions.yaml"
-            props: { description: "开发环境与依赖库版本矩阵：工具链、镜像与直接依赖版本", kind: file, fixed: false, ignore: none, public: false }
       - id: "project.yaml"
         props: { description: "contracts 下的契约文件 project.yaml", kind: file, fixed: true, ignore: none, public: false }
       - id: "scenarios"
         props: { description: "验收场景契约：tables / protocols / pages 三层证据", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md)$", file_formats: [.md], can_create_dirs: false }
         children:
-          - id: "README.md"
-            props: { description: "验收场景契约（scenarios）", kind: file, fixed: false, ignore: none, public: false }
           - id: "pages"
             props: { description: "页面层验收场景（按页面拆分）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml)$", file_formats: [.yaml], can_create_dirs: false }
-            children:
-              - id: "account.yaml"
-                props: { description: "账号页面验收场景", kind: file, fixed: false, ignore: none, public: false }
-              - id: "auth.yaml"
-                props: { description: "认证页面验收场景", kind: file, fixed: false, ignore: none, public: false }
           - id: "protocols"
             props: { description: "协议层验收场景根目录", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml|md)$", file_formats: [.yaml, .md], can_create_dirs: false }
             children:
               - id: "http"
                 props: { description: "HTTP 协议层验收场景（按模块拆分）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml)$", file_formats: [.yaml], can_create_dirs: false }
-                children:
-                  - id: "account.yaml"
-                    props: { description: "账号 HTTP 验收场景", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "attachment.yaml"
-                    props: { description: "协议层验收场景", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "audit.yaml"
-                    props: { description: "协议层验收场景", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "auth.yaml"
-                    props: { description: "认证 HTTP 验收场景", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "dictionary.yaml"
-                    props: { description: "协议层验收场景", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "unit.yaml"
-                    props: { description: "协议层验收场景", kind: file, fixed: false, ignore: none, public: false }
           - id: "tables"
             props: { description: "数据层验收场景（按查询域拆分）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](yaml)$", file_formats: [.yaml], can_create_dirs: false }
-            children:
-              - id: "account.yaml"
-                props: { description: "数据层验收场景", kind: file, fixed: false, ignore: none, public: false }
-              - id: "attachment.yaml"
-                props: { description: "数据层验收场景", kind: file, fixed: false, ignore: none, public: false }
-              - id: "audit.yaml"
-                props: { description: "数据层验收场景", kind: file, fixed: false, ignore: none, public: false }
-              - id: "auth.yaml"
-                props: { description: "数据层验收场景", kind: file, fixed: false, ignore: none, public: false }
-              - id: "dictionary.yaml"
-                props: { description: "数据层验收场景", kind: file, fixed: false, ignore: none, public: false }
-              - id: "token.yaml"
-                props: { description: "数据层验收场景", kind: file, fixed: false, ignore: none, public: false }
-              - id: "unit.yaml"
-                props: { description: "数据层验收场景", kind: file, fixed: false, ignore: none, public: false }
-              - id: "verification.yaml"
-                props: { description: "数据层验收场景", kind: file, fixed: false, ignore: none, public: false }
   - id: "deploys"
     props: { description: "部署编排目录：compose 与 api/web 镜像构建上下文", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md|yaml)$", file_formats: [.md, .yaml], can_create_dirs: false }
     children:
-      - id: "README.md"
-        props: { description: "deploys", kind: file, fixed: false, ignore: none, public: false }
       - id: "api"
         props: { description: "后端镜像构建目录（Dockerfile）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*$", file_formats: [Dockerfile], can_create_dirs: false }
         children:
@@ -1002,115 +372,6 @@ tree:
     children:
       - id: "adr"
         props: { description: "架构决策记录（ADR）与占位 .gitkeep", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md)$", file_formats: [.md], can_create_dirs: false }
-        children:
-          - id: ".gitkeep"
-            props: { description: "docs/adr 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0001-http-contract-boundaries.md"
-            props: { description: "ADR 0001：HTTP 契约的边界与验收模型", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0002-feature-contract-closure.md"
-            props: { description: "ADR 0002：feature 契约的闭环、页面元素与双类场景", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0003-acceptance-runners.md"
-            props: { description: "ADR 0003：契约驱动的 HTTP / 页面验收执行器", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0004-nondeterministic-column-assertions.md"
-            props: { description: "ADR 0004：认证场景的非确定列断言", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0005-feature-contract-layers.md"
-            props: { description: "ADR 0005：feature 契约的分层、唯一权威与三层验收", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0006-style-contract.md"
-            props: { description: "ADR 0006：样式契约——内部原始值、唯一语义层、字段/组件配方", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0007-chart-data-binding.md"
-            props: { description: "ADR 0007：图表的数据绑定与可访问回退", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0008-page-widget-renderer.md"
-            props: { description: "ADR 0008：页面由契约生成 render function", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0009-recipe-namespaces.md"
-            props: { description: "ADR 0009：按用途拆分 widgets / typography / commons", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0010-brand-color-schemes.md"
-            props: { description: "ADR 0010：品牌配色——primary/secondary/accent 与固定色分离", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0011-widget-recipes-in-widget-contract.md"
-            props: { description: "ADR 0011：组件配方并入 `_widgets`，契约只保留硬约束", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0012-field-recipes-in-widgets.md"
-            props: { description: "ADR 0012：一个 widget 注册表，用 placements 表达字段使用面", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0013-page-contract-v3.md"
-            props: { description: "ADR 0013：页面契约 v3——presentation/layout 两轴、widget 实例绑定与页面联动", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0014-flow-operation-rules.md"
-            props: { description: "ADR 0014：flow 的 operation 命名、step 规则组装与 step 数据流", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0015-flow-rule-soft-index.md"
-            props: { description: "ADR 0015：flow 的 params/returns、step errors 与软规则索引", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0016-page-contract-v4.md"
-            props: { description: "ADR 0016：页面契约 v4——ui.slots 作为唯一页面骨架", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0017-page-contract-v5.md"
-            props: { description: "ADR 0017：页面契约 v5——页面对象、字段级绑定、动作步骤与页面内事件", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0018-page-contract-v7.md"
-            props: { description: "0018. 页面契约 v7：广播接收、动作编排与硬约束", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0019-page-contract-v8.md"
-            props: { description: "0019. 页面契约 v8：sources/actions 双向引用与 props 化 widget", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0020-page-contract-v9.md"
-            props: { description: "0020. 页面契约 v9：info 收敛、routes/topics 硬引用与五槽位骨架", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0021-page-contract-v10.md"
-            props: { description: "0021. 页面契约 v10：on_refreshed 刷新钩子", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0022-widget-usage-registry.md"
-            props: { description: "ADR 0022：widget renders 进契约与全局使用注册表", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0023-contract-projections-outside-contracts.md"
-            props: { description: "契约投影物不入库：contracts/ 只保留源", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0024-error-taxonomy.md"
-            props: { description: "0024 错误分类与错误契约", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0025-platform-contract-layout.md"
-            props: { description: "0025 平台契约目录按变更轴组织", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0026-platform-contract-completeness.md"
-            props: { description: "ADR 0026：平台契约完整性、目录边界与延期项", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0027-registry-placement-split.md"
-            props: { description: "0027 registry 与 placement 分责", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0028-http-platform-contract-split.md"
-            props: { description: "0028 HTTP 平台契约拆分（字段级草案）", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0029-http-platform-contract-consolidation.md"
-            props: { description: "ADR 0029：HTTP 平台契约合并为 request / response / route / middleware", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0030-http-error-code-authority.md"
-            props: { description: "ADR 0030：HTTP 错误码表与头来源的权威反转", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0031-platform-configs-registry.md"
-            props: { description: "0031 平台配置参数收敛到 platform.configs", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0032-platform-contract-consolidation.md"
-            props: { description: "0032 platform 契约收敛：删除、合并与参数迁移", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0033-platform-error-kinds-and-http-contract.md"
-            props: { description: "0033 platform 错误分类与 HTTP 平台契约收敛", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0034-platform-access-redesign.md"
-            props: { description: "0034 platform.access 重构：audits / limits / storage 双向绑定", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0035-platform-access-audit-loop.md"
-            props: { description: "0035 platform.access 第二轮：分端审计、覆盖基线、字段来源与审计落库闭环", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0036-platform-access-review-and-hardening.md"
-            props: { description: "0036 platform.access 第三轮：深度复核、审计失败隔离与前端上报收紧", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0037-platform-access-error-exit-and-limit-window.md"
-            props: { description: "0037 审计错误出口、prepare 显式输入与 operation 级限流", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0038-platform-access-api-level-audit.md"
-            props: { description: "0038 审计迁移至 API / middleware 级，新增 module/sub_module 与 limits 顺序调整", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0039-platform-access-audit-split.md"
-            props: { description: "0039 platform.access 审计瘦身、页面 action 绑定与前后端审计落表拆分", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0040-platform-config-applies-to-and-env-configs.md"
-            props: { description: "0040 platform.configs 的 applies_to 与 platform.env.configs 单一配置源", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0041-platform-logs-aspect-fields.md"
-            props: { description: "0041 platform.logs 改为按实现层划分的日志字段切面", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0042-platform-env-logs-access-records-and-full-ids.md"
-            props: { description: "0042 platform.env / platform.logs 收口、access 双端记录与完整 ID 路径", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0043-audit-record-wiring-and-scenario-coverage.md"
-            props: { description: "0043 审计记录字段的赋值链与验收场景覆盖校验", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0044-rbac-dynamic-roles-permission-entry-points.md"
-            props: { description: "0044 RBAC 重构：动态角色、权限类型与权限入口点", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0045-rbac-requirements-perm-step-and-route-permissions.md"
-            props: { description: "0045 RBAC 三次调整：requirements 三组索引、perm step 与 route permissions", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0046-rbac-permission-used-by.md"
-            props: { description: "0046 RBAC：permissions 允许为空、`used_by` 反向索引与 requirements ID 路径", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0047-rbac-used-count-and-access-storage-used-by-generation.md"
-            props: { description: "0047 RBAC used_count、min_count 与 access storage.tables.used_by 自动生成", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0048-architecture-contract-consolidation.md"
-            props: { description: "ADR 0048：architecture 契约收敛为 layout 与 dependencies", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0049-platform-versions-groups-and-identifiers.md"
-            props: { description: "0049 platform.versions：条目 id、用途说明、依赖分组与 forbidden", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0050-tools-yaml-v4-migration.md"
-            props: { description: "0050 契约工具链 YAML 解析统一迁移到 go.yaml.in/yaml/v4", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0051-derive-uikit-components-from-exports.md"
-            props: { description: "ADR 0051：删除 platform.components，由 ui-kit 导出自动推导组件", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0052-platform-architecture-tree-contract.md"
-            props: { description: "ADR 0052：platform.architecture 改为全量文件目录树 + 关系 + 依赖约束", kind: file, fixed: false, ignore: none, public: false }
-          - id: "0053-platform-architecture-props-cascade-dependency-tree.md"
-            props: { description: "ADR 0053：tree 节点收敛为 id/props/children、relations 模式化级联映射与 dependencies 单向依赖树", kind: file, fixed: false, ignore: none, public: false }
       - id: "contracts"
         props: { description: "契约人读生成视图根目录", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md)$", file_formats: [.md], can_create_dirs: false }
         children:
@@ -1143,846 +404,201 @@ tree:
             children:
               - id: "contracts"
                 props: { description: "数据契约摘要文档（按契约输出）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md)$", file_formats: [.md], can_create_dirs: false }
-                children:
-                  - id: "v1.md"
-                    props: { description: "契约重构 v1：表 / 实体 / 查询", kind: file, fixed: false, ignore: none, public: false }
       - id: "guides"
         props: { description: "工程指南（架构、设计、测试等）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md)$", file_formats: [.md], can_create_dirs: false }
-        children:
-          - id: "architecture.md"
-            props: { description: "web-seed 架构设计与实施方案", kind: file, fixed: false, ignore: none, public: false }
-      - id: "index.md"
-        props: { description: "文档地图", kind: file, fixed: false, ignore: none, public: false }
       - id: "playbooks"
         props: { description: "AI 执行任务的步骤化操作手册", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md)$", file_formats: [.md], can_create_dirs: false }
-        children:
-          - id: ".gitkeep"
-            props: { description: "docs/playbooks 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
-          - id: "acceptance-pages.md"
-            props: { description: "页面验收执行", kind: file, fixed: false, ignore: none, public: false }
-          - id: "acceptance-protocols.md"
-            props: { description: "协议验收执行", kind: file, fixed: false, ignore: none, public: false }
-          - id: "acceptance-tables.md"
-            props: { description: "数据层验收", kind: file, fixed: false, ignore: none, public: false }
-          - id: "add-feature.md"
-            props: { description: "新增或修改用户功能", kind: file, fixed: false, ignore: none, public: false }
-          - id: "contract-change.md"
-            props: { description: "修改契约", kind: file, fixed: false, ignore: none, public: false }
-          - id: "design-styles.md"
-            props: { description: "修改设计样式", kind: file, fixed: false, ignore: none, public: false }
-          - id: "incident-response.md"
-            props: { description: "事故响应", kind: file, fixed: false, ignore: none, public: false }
       - id: "reference"
         props: { description: "参考手册（术语、命名、依赖等）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](md)$", file_formats: [.md], can_create_dirs: false }
-        children:
-          - id: ".gitkeep"
-            props: { description: "docs/reference 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
-          - id: "glossary.md"
-            props: { description: "术语表（glossary.md）", kind: file, fixed: false, ignore: none, public: false }
   - id: "lefthook.yml"
     props: { description: "Git 提交/推送钩子配置", kind: file, fixed: true, ignore: none, public: false }
   - id: "scripts"
     props: { description: "仓库脚本根目录：契约校验/生成工具与运维脚本", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](sh)$", file_formats: [.sh], can_create_dirs: false }
     children:
-      - id: "check-deploys.sh"
-        props: { description: "部署资产校验：Dockerfile 构建上下文静态检查 + docker compose config（+ 可选实际 docker build）。", kind: file, fixed: false, ignore: none, public: false }
-      - id: "check-docs.sh"
-        props: { description: "检查文档与仓库关键路径是否一致。", kind: file, fixed: false, ignore: none, public: false }
       - id: "cmd"
         props: { description: "独立 Go module 的契约工具链命令目录（check、gen_*、derive 等）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](mod|sum)$", file_formats: [.mod, .sum], can_create_dirs: false }
         children:
           - id: "acceptance_http"
             props: { description: "命令入口：acceptance_http 执行 scenario.protocols.http 清单", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "acceptance_http 执行 scenario.protocols.http 清单。 前置： - 一个一次性 PostgreSQL 库（库名含 acceptance/test，或显式 ACCEPTANCE_ALLOW_DESTRUCTIVE=1） - 一个运行中的 API（实现需识别 X-Acceptan...", kind: file, fixed: false, ignore: none, public: false }
           - id: "audit_architecture"
             props: { description: "命令入口：audit_architecture 只读巡检 platform.architecture 的 tree 与真实文件系统的差异， 输出缺失节点、未声明条目、kind 不符，并给出可直接粘贴到契约的节点建议", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "audit_architecture 只读巡检 platform.architecture 的 tree 与真实文件系统的差异， 输出缺失节点、未声明条目、kind 不符，并给出可直接粘贴到契约的节点建议。 本命令不修改任何文件；契约源的更新仍由人工完成并交给 contract-check 校验。", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「audit_architecture 只读巡检 platform.architecture 的 tree 与真实文件系统的差异， 输出缺失...」的测试：TestAuditCleanTreeIgnoresIgnoredSubtree, TestAuditReportsMissingUndeclaredAndSuggests, TestAuditReportsKindMismatch", kind: file, fixed: false, ignore: none, public: false }
           - id: "audit_meta_text"
             props: { description: "命令入口：audit_meta_text 审计 _meta 规则文本中的字段路径与已移除词汇", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "audit_meta_text 审计 _meta 规则文本中的字段路径与已移除词汇。 只做静态提示，不进入 contract-check 闸门；用于发现“规则文本还在描述已删除字段”的残留。", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「audit_meta_text 审计 _meta 规则文本中的字段路径与已移除词汇」的测试：TestExtractTokens, TestPathMatchesSuffixAndSingular, TestSpecKeyIsNotSingularized 等", kind: file, fixed: false, ignore: none, public: false }
           - id: "audit_types"
             props: { description: "命令入口：audit_types 输出契约 type 词汇审计报告；非法值以非零退出码失败", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "audit_types 输出契约 type 词汇审计报告；非法值以非零退出码失败。", kind: file, fixed: false, ignore: none, public: false }
           - id: "contract_check"
             props: { description: "命令入口：contract_check 是契约校验命令入口", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "contract_check 是契约校验命令入口。 结构校验在 internal/check；OpenAPI 投影由 gen_openapi 构建并校验（make gen / gen-check 覆盖）。 命令层只负责 flag、root、输出与 contracts/generated 迁移拒绝。", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「contract_check 是契约校验命令入口」的测试：TestValidateNoGeneratedDir", kind: file, fixed: false, ignore: none, public: false }
           - id: "contract_compat"
             props: { description: "命令入口：contract_compat 检查枚举契约的 append-only 兼容性： 基线中的枚举名、value 不得删除或改名，value 的 code 不得修改； 新增 value/code 允许", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "contract_compat 检查枚举契约的 append-only 兼容性： 基线中的枚举名、value 不得删除或改名，value 的 code 不得修改； 新增 value/code 允许。 用法（在 scripts/cmd 下）： go run ./contract_compat -root ../.....", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「contract_compat 检查枚举契约的 append-only 兼容性： 基线中的枚举名、value 不得删除或改名，value ...」的测试：TestCompareEnumsAppendOnly, TestCompareEnumsRejectsRemovalAndCodeChange, TestMergeEnums 等", kind: file, fixed: false, ignore: none, public: false }
           - id: "contract_new"
             props: { description: "命令入口：contractnew 从 _meta 字段规范渲染契约骨架", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "contractnew 从 _meta 字段规范渲染契约骨架。 用法（在 scripts/cmd 下）： go run ./contract_new -root ../.. -type data.tables -name note -module notes -summary \"备注表\" go run ./con...", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「contractnew 从 _meta 字段规范渲染契约骨架」的测试：TestLoadTableContract, TestQueryFileOwningTable, TestScaffoldPassesStructureCheck 等", kind: file, fixed: false, ignore: none, public: false }
           - id: "coverage_check"
             props: { description: "命令入口：coverage_check 读取 contracts/platform/configs.yaml 的覆盖率门槛， 对 Go cover profile 做总语句覆盖率比较；只用于 CI/本地门槛，不生成产物", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "coverage_check 读取 contracts/platform/configs.yaml 的覆盖率门槛， 对 Go cover profile 做总语句覆盖率比较；只用于 CI/本地门槛，不生成产物。", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「coverage_check 读取 contracts/platform/configs.yaml 的覆盖率门槛， 对 Go cover ...」的测试：TestTotalCoverage, TestLoadThreshold", kind: file, fixed: false, ignore: none, public: false }
           - id: "deploy_check"
             props: { description: "命令入口：deploy_check 静态校验部署资产：Dockerfile 构建上下文注释与 COPY 源路径存在性", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "deploy_check 静态校验部署资产：Dockerfile 构建上下文注释与 COPY 源路径存在性。 用法： go run ./deploy_check -root ../.. 实际的 compose config 与 docker build 由 scripts/check-deploys.sh 执行。", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「deploy_check 静态校验部署资产：Dockerfile 构建上下文注释与 COPY 源路径存在性」的测试：TestDeployCheckFixturePasses, TestDeployCheckMissingCopySource, TestDeployCheckRequiresContextComment 等", kind: file, fixed: false, ignore: none, public: false }
           - id: "derive"
             props: { description: "命令入口：derive 从模板派生新项目：读取 contracts/project.yaml 的 derive 区块， 替换模板标识、删除模板文件并写入 docs/DERIVED.md", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "link_other.go"
-                props: { description: "Go 实现（link_other.go）：hasMultipleLinks, openNoFollow", kind: file, fixed: false, ignore: none, public: false }
-              - id: "link_unix.go"
-                props: { description: "Go 实现（link_unix.go）：hasMultipleLinks, openNoFollow", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main.go"
-                props: { description: "derive 从模板派生新项目：读取 contracts/project.yaml 的 derive 区块， 替换模板标识、删除模板文件并写入 docs/DERIVED.md。 用法（在 scripts/cmd 下）： go run ./derive -root ../.. -project demo -modu...", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「derive 从模板派生新项目：读取 contracts/project.yaml 的 derive 区块， 替换模板标识、删除模板文件并...」的测试：TestRunReplacesDeletesAndWritesDerived, TestRunDryRunWritesNothing, TestRunRejectsEscapingDeletePath 等", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_api_client"
             props: { description: "命令入口：gen_api_client 把 cap.protocols.http 契约编译成前端可执行的 operation 清单", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "gen_api_client 把 cap.protocols.http 契约编译成前端可执行的 operation 清单。 前端只按契约 operation ID 调用，不手写 URL/method。", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「gen_api_client 把 cap.protocols.http 契约编译成前端可执行的 operation 清单」的测试：TestBuildIncludesOperationsAndErrorCodes, TestOperationPath", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_config"
             props: { description: "命令入口：gen_config 把 contracts/platform/configs.yaml 的后端参数默认值与边界投影为 Go 代码", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "gen_config 把 contracts/platform/configs.yaml 的后端参数默认值与边界投影为 Go 代码。 生成物：apps/api/internal/generated/config_gen.go；手改即漂移，由 gen-config-check 拦截。", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「gen_config 把 contracts/platform/configs.yaml 的后端参数默认值与边界投影为 Go 代码」的测试：TestRenderConfigGen, TestGenerateReadsContract", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_db"
             props: { description: "命令入口：Command gen_db 从 contracts/data/tables 生成 PostgreSQL 目标 schema 与初始迁移基线", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "Command gen_db 从 contracts/data/tables 生成 PostgreSQL 目标 schema 与初始迁移基线。 输出： - apps/api/schema.sql：当前契约的 PostgreSQL 目标态 DDL（sqlc 输入） - apps/api/migrations/000...", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「Command gen_db 从 contracts/data/tables 生成 PostgreSQL 目标 schema 与初始迁移基线」的测试：TestColumnSQL, TestRenderVerificationResultConstraint, TestRenderConstraintErrors 等", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_env"
             props: { description: "命令入口：gen_env 把 contracts/platform/configs.yaml 中带 env 的全局后端参数投影为 build/contracts/env.example； 随部署环境切换的配置在 contracts/platform/env.yaml 的 configs 中按环境声明", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "gen_env 把 contracts/platform/configs.yaml 中带 env 的全局后端参数投影为 build/contracts/env.example； 随部署环境切换的配置在 contracts/platform/env.yaml 的 configs 中按环境声明。 敏感参数只输出空值；...", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「gen_env 把 contracts/platform/configs.yaml 中带 env 的全局后端参数投影为 build/con...」的测试：TestGenerateEnvExample, TestRunWritesBuildContractProjection", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_errors"
             props: { description: "命令入口：generrors 从 contracts/platform/errors/*.yaml 生成三端投影： - docs/contracts/generated/errors.md - apps/api/internal/generated/errors_gen.go - apps/web/admin/src/ge...", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "generrors 从 contracts/platform/errors/*.yaml 生成三端投影： - docs/contracts/generated/errors.md - apps/api/internal/generated/errors_gen.go - apps/web/admin/src/ge...", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「generrors 从 contracts/platform/errors/*.yaml 生成三端投影： - docs/contracts...」的测试：TestRenderGo, TestRenderMarkdown, TestRenderTS 等", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_graph"
             props: { description: "命令入口：gengraph 计算并写回 table/entity 的 used_by，以及 HTTP 码表的模块键与区间， 并生成 platform.configs 参数消费血缘 docs/contracts/generated/lineage.md", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "gengraph 计算并写回 table/entity 的 used_by，以及 HTTP 码表的模块键与区间， 并生成 platform.configs 参数消费血缘 docs/contracts/generated/lineage.md。 用法（在 scripts/cmd 下）： go run ./gen_g...", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_http_routes"
             props: { description: "命令入口：gen_http_routes 把 HTTP 契约 + 入口策略投影为路由总览", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "gen_http_routes 把 HTTP 契约 + 入口策略投影为路由总览。 只读 contracts/；生成物写 docs/contracts/generated/http-routes.md。", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_i18n_usage"
             props: { description: "命令入口：gen_i18n_usage 扫描 contracts 中的 platform.i18n.* 引用， 写回 platform.i18n strings[].used_by（契约文件头 ID + 次数，scenarios 不统计）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "gen_i18n_usage 扫描 contracts 中的 platform.i18n.* 引用， 写回 platform.i18n strings[].used_by（契约文件头 ID + 次数，scenarios 不统计）。 用法（在 scripts/cmd 下）： go run ./gen_i18n_us...", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_model"
             props: { description: "命令入口：Command gen_model 从 data.entities / data.enums / data.tables 生成 Go 与 TS 模型", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "Command gen_model 从 data.entities / data.enums / data.tables 生成 Go 与 TS 模型。 输出： - apps/api/internal/generated/model/model_gen.go（全部实体 + 枚举） - apps/web/packag...", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「Command gen_model 从 data.entities / data.enums / data.tables 生成 Go 与 ...」的测试：TestGeneratedFilesUpToDate, TestScalarMapping, TestResolveColumnSpecRefs 等", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_openapi"
             props: { description: "命令入口：gen_openapi 把 OpenAPI 投影物写入构建目录；不提供 -check，产物不入库", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "gen_openapi 把 OpenAPI 投影物写入构建目录；不提供 -check，产物不入库。", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「gen_openapi 把 OpenAPI 投影物写入构建目录」的测试：TestWriteSpecsRemovesStaleSpecs", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_openapi_types"
             props: { description: "命令入口：gen_openapi_types 读取 build/contracts/openapi/admin.yaml，编译成前端可用的 TypeScript 类型", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "gen_openapi_types 读取 build/contracts/openapi/admin.yaml，编译成前端可用的 TypeScript 类型。 只生成契约实际暴露的 schema 与 operation 请求/响应，不手写 API 形状。", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「gen_openapi_types 读取 build/contracts/openapi/admin.yaml，编译成前端可用的 Type...」的测试：TestBuildTypesIncludeOperations, TestBuildMissingProjection", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_pages"
             props: { description: "命令入口：gen_pages 为每个 feature.pages 生成 render function；页面结构只来自 feature.pages 契约", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "component.go"
-                props: { description: "Go 实现（component.go）：loadPageDisplay, pageFieldRender, renderPriority 等", kind: file, fixed: false, ignore: none, public: false }
-              - id: "enums.go"
-                props: { description: "Go 实现（enums.go）：pageEnumOption, loadPageEnums, enumOptions 等", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main.go"
-                props: { description: "gen_pages 为每个 feature.pages 生成 render function；页面结构只来自 feature.pages 契约。", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「gen_pages 为每个 feature.pages 生成 render function」的测试：TestPageFieldRenderByType, TestPageFieldEnum, TestLoadPageDisplayUsesProjectDefaults 等", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_rbac"
             props: { description: "命令入口：gen_rbac 把 platform.rbac 投影为人读的 RBAC 总览（权限点目录与三类权限要求索引）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "gen_rbac 把 platform.rbac 投影为人读的 RBAC 总览（权限点目录与三类权限要求索引）。 只读 contracts/；生成物写 docs/contracts/generated/rbac.md。", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_rule_ids"
             props: { description: "命令入口：gen_rule_ids 从 check 源码的 rulef(\"...\") 调用生成 rule_ids_gen.go", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "gen_rule_ids 从 check 源码的 rulef(\"...\") 调用生成 rule_ids_gen.go。 用法（在 scripts/cmd 下）： go run ./gen_rule_ids go run ./gen_rule_ids -check", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_rule_tests"
             props: { description: "命令入口：gen_rule_tests 生成规则 → 测试映射，暴露没有直接测试断言的规则", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "gen_rule_tests 生成规则 → 测试映射，暴露没有直接测试断言的规则。 用法（在 scripts/cmd 下）： go run ./gen_rule_tests -root ../.. go run ./gen_rule_tests -root ../.. -check", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「gen_rule_tests 生成规则 → 测试映射，暴露没有直接测试断言的规则」的测试：TestLoadRowsIncludesStyleRegistryRules, TestLoadTestRefs, TestAssert 等", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_scenarios"
             props: { description: "命令入口：gen_scenarios 把 contracts/scenarios/{tables,protocols/http,pages} 投影为验收清单", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "gen_scenarios 把 contracts/scenarios/{tables,protocols/http,pages} 投影为验收清单。 输出是构建产物，写入 build/contracts/scenarios/，不入库；不提供 -check。 用法（在 scripts/cmd 下）： go run ...", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「gen_scenarios 把 contracts/scenarios/{tables,protocols/http,pages} 投影为...」的测试：TestCoverageGaps, TestErrorItemID, TestLoadHTTPOpsRejectsTransportHeaders 等", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_styles"
             props: { description: "命令入口：gen_styles 从 contracts/_meta/_styles.yaml 与 _widgets.yaml 的组件条目生成前端样式产物与人读视图", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "gen_styles 从 contracts/_meta/_styles.yaml 与 _widgets.yaml 的组件条目生成前端样式产物与人读视图。 用法（在 scripts/cmd 下）： go run ./gen_styles -root ../.. go run ./gen_styles -root ...", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「gen_styles 从 contracts/_meta/_styles.yaml 与 _widgets.yaml 的组件条目生成前端样式...」的测试：TestThemeCSSRendersCompositeParts, TestAnimationVocabularyHasKeyframes, TestThemeCSSRendersGridColumns 等", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_widget_usage"
             props: { description: "命令入口：gen_widget_usage 把页面 ui 的 widget 引用投影为 contracts/features/widgets.yaml", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "gen_widget_usage 把页面 ui 的 widget 引用投影为 contracts/features/widgets.yaml。 feature.widgets 只记录“哪个页面使用了哪个 widget”；widget 定义、renders、 placements 与 variants 都留在 co...", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「gen_widget_usage 把页面 ui 的 widget 引用投影为 contracts/features/widgets.yaml」的测试：TestRenderWritesAllWidgetsAndFullPaths", kind: file, fixed: false, ignore: none, public: false }
           - id: "gen_widgets"
             props: { description: "命令入口：gen_widgets 把结构性轴生成固定组件与契约测试，页面不再手选结构 variant", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "gen_widgets 把结构性轴生成固定组件与契约测试，页面不再手选结构 variant。", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「gen_widgets 把结构性轴生成固定组件与契约测试，页面不再手选结构 variant」的测试：TestRenderWidgets, TestVariantComponentsComeFromContract, TestRendererComponentsRejectsUnexportedComponent 等", kind: file, fixed: false, ignore: none, public: false }
           - id: "go.mod"
             props: { description: "契约工具链 Go module 定义与直接依赖清单", kind: file, fixed: true, ignore: none, public: false }
-          - id: "go.sum"
-            props: { description: "契约工具链依赖校验和锁定", kind: file, fixed: false, ignore: none, public: false }
           - id: "internal"
             props: { description: "契约工具内部共享库根目录", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
             children:
               - id: "acceptance"
                 props: { description: "协议验收执行器内部库：加载 HTTP 场景清单、连接 PostgreSQL 与种子数据", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                children:
-                  - id: "acceptance.go"
-                    props: { description: "Package acceptance 是 scenario.protocols.http 的验收执行器。 依赖注入：HTTP 客户端与数据库快照/种子由调用方提供，便于单测； CLI 用 pgx 接真实 PG。执行器只做：构造请求、记录响应、比较持久数据差异。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "acceptance_pg_test.go"
-                    props: { description: "覆盖「Package acceptance 是 scenario.protocols.http 的验收执行器」的测试：TestPGRunnerAgainstTestServer", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "acceptance_seed_test.go"
-                    props: { description: "覆盖「Package acceptance 是 scenario.protocols.http 的验收执行器」的测试：TestGeneratedScenarioSeeds, TestTableManifestTablesExist, TestGeneratedTableScenarioSeeds", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "acceptance_test.go"
-                    props: { description: "覆盖「Package acceptance 是 scenario.protocols.http 的验收执行器」的测试：TestRunScenarioPasses, TestRunScenarioDetectsMismatch, TestDiffSnapshots 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "pg.go"
-                    props: { description: "PG 验收存储适配：连接 PostgreSQL 获取表快照、写入场景种子与清理临时库", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "table_names_test.go"
-                    props: { description: "验收场景表名加载测试：storage table ID 与清单表名一致性", kind: file, fixed: false, ignore: none, public: false }
               - id: "check"
                 props: { description: "契约 checker 核心：schema 校验、规则实现与跨契约对账", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                children:
-                  - id: "access.go"
-                    props: { description: "access.go 校验 platform.access：API 级审计绑定、协议入口限流与审计存储约束。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "access_http_refs_test.go"
-                    props: { description: "覆盖「校验 platform.access：API 级审计绑定、协议入口限流与审计存储约束」的测试：TestHTTPAppIncludedRule", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "access_record_paths_test.go"
-                    props: { description: "覆盖「校验 platform.access：API 级审计绑定、协议入口限流与审计存储约束」的测试：TestAuditRecordWiringAndScenariosValid, TestAuditRecordWiringRejectsBrokenFieldPath, TestAuditRecordScenariosRejectMissingFields 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "access_test.go"
-                    props: { description: "覆盖「校验 platform.access：API 级审计绑定、协议入口限流与审计存储约束」的测试：TestAccessValid, TestAccessAuditReferences, TestAccessRemovedAuditFields 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "admin_pages_test.go"
-                    props: { description: "管理端页面渲染约束测试：页面只能消费生成的 renderer", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "architecture.go"
-                    props: { description: "architecture.go 校验 platform.architecture： 仓库全量文件/目录树（id/props/children 单行 props）、忽略模式、目录增长规则、public 访问与模式化级联映射。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "architecture_contract_test.go"
-                    props: { description: "覆盖「校验 platform.architecture： 仓库全量文件/目录树、条目角色与忽略模式、目录增长规则、public 访问与关系定义」的测试：TestArchitectureTreeValidAndUndeclared, TestArchitectureTreeMissingWrongKindAndRole, TestArchitectureTreeDuplicateIDAndInvalidName 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "architecture_dependencies.go"
-                    props: { description: "architecture_dependencies.go 校验 platform.architecture 的 dependencies： 单向依赖树、源码覆盖、祖先链依赖边界、public 访问与 imports 白名单。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "architecture_glob_test.go"
-                    props: { description: "覆盖「校验 platform.architecture： 仓库全量文件/目录树、条目角色与忽略模式、目录增长规则、public 访问与关系定义」的测试：TestArchMatchBoundaries, TestValidGlobsRejectBadSyntax", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "architecture_test.go"
-                    props: { description: "覆盖「校验 platform.architecture： 仓库全量文件/目录树、条目角色与忽略模式、目录增长规则、public 访问与关系定义」的测试：TestCheckerFilesAreClassified, TestDomainFilesDoNotCallOtherDomains", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "async.go"
-                    props: { description: "async.go 是 queues/crons 两个异步契约的共享校验工具。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "audit.go"
-                    props: { description: "audit.go 暴露契约 type 词汇审计，供 make audit-types 与 CI 输出报告。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "audit_test.go"
-                    props: { description: "覆盖「暴露契约 type 词汇审计，供 make audit-types 与 CI 输出报告」的测试：TestAuditTypeVocabularyRepo", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "cap_crons.go"
-                    props: { description: "cap_crons.go 校验 cap.crons：cron 表达式与 handler service。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "cap_queues.go"
-                    props: { description: "cap_queues.go 校验 cap.queues：投递者、消费者语义、payload 与投递参数。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "capabilities.go"
-                    props: { description: "capabilities.go 是 capabilities 的主流程与共享类型；各领域校验见 services/lifecycles/queues/crons/http/rules。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "capabilities_order_test.go"
-                    props: { description: "覆盖「是 capabilities 的主流程与共享类型」的测试：TestCapabilityFileFieldOrder", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "capabilities_rules_test.go"
-                    props: { description: "覆盖「是 capabilities 的主流程与共享类型」的测试：TestServiceCycle, TestServiceParamExpr, TestServiceOutputCoversReturns 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "check_test.go"
-                    props: { description: "checker 基础校验测试：列类型/字段类型/枚举默认值与文件结构", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "checker.go"
-                    props: { description: "Package check 实现契约校验：结构、ID、引用、写归属与生成字段一致性。 覆盖 data.*、capabilities.*、features.* 的字段规范、索引登记与交叉引用； 不覆盖 OpenAPI 结构、SQL 语义与生成物 diff（分别由 gen_openapi、sqlc、make gen-...", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "clients.go"
-                    props: { description: "clients.go 校验 platform.registry.clients 注册表及其与 routes/pages 的绑定。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "clients_test.go"
-                    props: { description: "覆盖「校验 platform.registry.clients 注册表及其与 routes/pages 的绑定」的测试：TestClientSetIncludesAllStatuses, TestClientModuleBindingSymmetry, TestClientModuleBindingUnknownModule 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "contract_mutation_test.go"
-                    props: { description: "契约规则变异测试：违反规则时端到端必须报错", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "contract_shape_v10_test.go"
-                    props: { description: "页面契约 v10 字段形状合规测试", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "data_rules_test.go"
-                    props: { description: "数据契约规则测试：查询错误覆盖、owner 范围与排序键", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "docs_rule_refs_test.go"
-                    props: { description: "文档规则引用测试：[强制: rule] 必须指向真实 checker 规则", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "entities.go"
-                    props: { description: "entities.go 校验 data.entities：实体到表的投影、字段、身份、关系、校验与反向索引。 实体是读模型：字段必须能投影回物理列；多表合成只读，JOIN 由 query 负责。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "entities_test.go"
-                    props: { description: "覆盖「校验 data.entities：实体到表的投影、字段、身份、关系、校验与反向索引」的测试：TestEntityFieldProjectionRules, TestEntityComputedField, TestEntityComputedNullableFlag 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "enum_codes.go"
-                    props: { description: "enum_codes.go 校验表 CHECK 中引用枚举列时的整数码是否存在于 data.enums。 映射来源：entity 字段 type: data.enums.* + source.column；表 CHECK 只允许用整数码。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "enums.go"
-                    props: { description: "enums.go 校验 data.enums 集合结构、名称/类型名唯一性、code 唯一性、used_by 与全仓枚举引用。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "errors.go"
-                    props: { description: "errors.go 校验 contracts/platform/errors 下的错误码文件与 protocol 的 code 映射。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "errors_test.go"
-                    props: { description: "覆盖「校验 contracts/platform/errors 下的错误码文件与 protocol 的 code 映射」的测试：TestErrorFilePlacement, TestErrorFiles, TestErrorOwnerModule 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "flow_ops.go"
-                    props: { description: "flow_ops.go 校验 flow operation 之间的调用、协议数据流与错误/规则闭包。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "flows.go"
-                    props: { description: "flows.go 校验 feature.flows：流水线、operation 的 params/returns 与规则组装、 分层步骤的数据流、页面动作反向认领、规则/错误/页面反向索引。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "flows_rules_test.go"
-                    props: { description: "覆盖「校验 feature.flows：流水线、operation 的 params/returns 与规则组装、 分层步骤的数据流、页面动作反...」的测试：TestFlowValid, TestFlowParamValueGrammar, TestFlowOperationAndRuleUsedBy 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "hardening_test.go"
-                    props: { description: "schema DSL 加固测试：忽略属性、根 map 边界与布尔枚举", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "http.go"
-                    props: { description: "http.go 校验 cap.protocols.http 的 OpenAPI 绑定。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "http_headers.go"
-                    props: { description: "http_headers.go 校验 platform.protocol.http.request/response 的头部注册表与 cap 头部的双向引用。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "http_platform_test.go"
-                    props: { description: "覆盖「校验 cap.protocols.http 的 OpenAPI 绑定」的测试：TestHTTPHeaderNameSet, TestHTTPPaginationRule, TestHTTPPaginationRequiresBounds 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "http_route.go"
-                    props: { description: "http_route.go 校验 cap.http_route：按 client/version/业务路径登记全部 HTTP 入口策略。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "http_route_test.go"
-                    props: { description: "覆盖「校验 cap.http_route：按 client/version/业务路径登记全部 HTTP 入口策略」的测试：TestHTTPRouteCoverage, TestHTTPRouteVersion, TestHTTPRouteRequiresBearerSecurity 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "http_routing.go"
-                    props: { description: "http_routing.go 校验 cap.protocols.http 的路径与方法约定。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "http_types.go"
-                    props: { description: "HTTP 契约类型引用解析：把类型 ID 映射为 OpenAPI 标量 schema", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "http_wire.go"
-                    props: { description: "http_wire.go 校验 platform.protocol.http.response 与分页约定。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "i18n.go"
-                    props: { description: "i18n.go 校验 platform.i18n 的 locale 策略、命名格式注册表、跨模块通用文案与按业务域拆分的文案目录。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "i18n_test.go"
-                    props: { description: "覆盖「校验 platform.i18n 的 locale 策略、命名格式注册表、跨模块通用文案与按业务域拆分的文案目录」的测试：TestI18nRefs, TestI18nCatalog, TestI18nKindEnumsMatch 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "lifecycles.go"
-                    props: { description: "lifecycles.go 校验 cap.lifecycles 的状态维度与转换。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "meta_counterexample_test.go"
-                    props: { description: "meta 字段规范反例矩阵测试：错误形状必须被拒绝", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "meta_refs_test.go"
-                    props: { description: "meta 引用/最小项与 step 字段对账测试", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "modules.go"
-                    props: { description: "modules.go 校验模块注册表，并拒绝未登记的 owner_module / owner_client。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "modules_test.go"
-                    props: { description: "覆盖「校验模块注册表，并拒绝未登记的 owner_module / owner_client」的测试：TestModuleRegistryOwnerModuleUsesModules", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "observability.go"
-                    props: { description: "observability.go 校验实现层日志字段切面的分组语义。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "observability_test.go"
-                    props: { description: "覆盖「校验实现层日志字段切面的分组语义」的测试：TestLogFieldGroupsValid, TestLogFieldGroupsRequireAllLayers, TestLogFieldGroupsMustBeCustomizedPerLayer 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "order.go"
-                    props: { description: "order.go 按 _meta 模板的字段顺序校验契约实例的 YAML 键顺序。 模板是唯一顺序源：新增字段只改 _meta/<type>.yaml，不在 checker 里维护第二份顺序表。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "order_test.go"
-                    props: { description: "覆盖「按 _meta 模板的字段顺序校验契约实例的 YAML 键顺序」的测试：TestNestedMapEntryOrder, TestSchemaNodeOrderUsesKind", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "page_route_binding_test.go"
-                    props: { description: "页面路由挂载与页面上下文解析测试", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "pages.go"
-                    props: { description: "pages.go 校验 feature.pages 的 info 签名、顶层 widget 放置、动作绑定、数据绑定与协议绑定。 顶层与 map/list 槽位结构由 _meta/feature.pages.yaml 的 validateDoc 校验； 这里负责：widget 注册表与完整引用、页面容器推导、字段...", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "pages_rules_new_test.go"
-                    props: { description: "覆盖「校验 feature.pages 的 info 签名、顶层 widget 放置、动作绑定、数据绑定与协议绑定」的测试：TestPageInitsMustDeclarePageParams, TestPageOutboundMustPointToCloseStep, TestPageContainerItemsMatchChildren 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "pages_support.go"
-                    props: { description: "页面校验辅助：加载页面索引与路由条目、解析契约根 map 结构", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "pages_test.go"
-                    props: { description: "覆盖「校验 feature.pages 的 info 签名、顶层 widget 放置、动作绑定、数据绑定与协议绑定」的测试：TestPageTypeCompatibleIntegerWidth, TestPageActionStepsRejectsBackwardGoto, TestPageActionStepsValidatesWhenExpr 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "parts_test.go"
-                    props: { description: "样式 parts 到 DOM 绑定的契约测试", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "patterns_test.go"
-                    props: { description: "schema map key pattern 与类型全限定测试", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "placement.go"
-                    props: { description: "placement.go 固化 rules / do_not 的位置：rules 只在 _meta（领域规则集除外）， do_not 只在具体契约；_meta 下不得出现 do_not。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "placement_test.go"
-                    props: { description: "覆盖「固化 rules / do_not 的位置：rules 只在 _meta（领域规则集除外）， do_not 只在具体契约」的测试：TestMetaHeaderMustBeOneLine", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "platform.go"
-                    props: { description: "platform.go 校验无实例增长的单例契约（project + platform.*）的字段规范与字段顺序。 这些契约 targets 使用固定文件而不是 <file> 模板； 语义检查仍由 modules/access/errors 等领域文件负责。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "platform_checks_test.go"
-                    props: { description: "覆盖「校验无实例增长的单例契约（project + platform.*）的字段规范与字段顺序」的测试：TestMonitoringContractDeferred, TestQualityBaseURLSource, TestProjectContractRejectsUnknownField 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "platform_configs.go"
-                    props: { description: "platform_configs.go 校验 platform.configs：参数唯一性、applies_to 形状、 敏感等级与值域、跨参数关系、环境枚举与 env 单一配置源。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "platform_configs_test.go"
-                    props: { description: "覆盖「校验 platform.configs：参数唯一性、applies_to 形状、 敏感等级与值域、跨参数关系、环境枚举与 env 单一配置源」的测试：TestPlatformConfigsValid, TestPlatformConfigsUnique, TestPlatformConfigsUniqueEnv 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "platform_inits.go"
-                    props: { description: "platform_inits.go 校验 platform.inits：后端初始化方法与前端按 client 的初始化方法。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "platform_inits_test.go"
-                    props: { description: "覆盖「校验 platform.inits：后端初始化方法与前端按 client 的初始化方法」的测试：TestPlatformInitsValid, TestPlatformInitsRejectsUnknownService, TestPlatformInitsRejectsUnknownCron 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "platform_test.go"
-                    props: { description: "覆盖「校验无实例增长的单例契约（project + platform.*）的字段规范与字段顺序」的测试：TestEnvironmentConfigsMayDiffer, TestEnvironmentHTTPS, TestEnvironmentDuplicateName", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "platform_versions.go"
-                    props: { description: "platform_versions.go 校验 platform.versions：工具链、镜像与依赖库版本矩阵 与实际清单（go.mod / .nvmrc / package.json / Dockerfile / compose / CI）一致且无遗漏。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "quality.go"
-                    props: { description: "quality.go 校验测试门槛引用的场景与 Make 目标。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "quality_ci_test.go"
-                    props: { description: "覆盖「校验测试门槛引用的场景与 Make 目标」的测试：TestQualityCIAlignment", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "queries.go"
-                    props: { description: "queries.go 校验 data.queries：接口契约（入参/结果/目标表/索引/读写归属）。 SQL 如何执行不在契约里；checker 只验证可机械判定的事实。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "query_crud.go"
-                    props: { description: "query_crud.go 校验 data.queries 的列级 CRUD 索引。 queries[].tables 是手写的正向声明：(table, kind) → columns； crud 是 gen-graph 生成的列级反向索引：kind → <table>.<column> → 查询名。 两者必须完...", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "query_crud_test.go"
-                    props: { description: "覆盖「校验 data.queries 的列级 CRUD 索引」的测试：TestQueryCRUDValid, TestQueryCRUDCoverage, TestQueryCRUDQueryNotPlaced 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "query_indexes.go"
-                    props: { description: "query_indexes.go 校验 query.index_ref 与表索引的双向引用。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "query_storage.go"
-                    props: { description: "query_storage.go 校验 query.caches / query.archive 与 storage 声明的双向一致。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "query_storage_test.go"
-                    props: { description: "覆盖「校验 query.caches / query.archive 与 storage 声明的双向一致」的测试：TestQueryCacheRefs, TestQueryArchiveRefs", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "query_table_derived.go"
-                    props: { description: "query_table_derived.go 提供 tables[].references / tables[].redundancy 的生成规则， 供 checker 对账与 gen-graph 写回共用同一份推导，避免两处口径漂移。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "rbac.go"
-                    props: { description: "rbac.go 校验 platform.rbac：权限点目录与 requirements 三组索引，并与三类权限载体双向精确对账。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "rbac_test.go"
-                    props: { description: "覆盖「校验 platform.rbac：权限点目录与 requirements 三组索引，并与三类权限载体双向精确对账」的测试：TestRBACPermissionCodeShape, TestRBACPermissionCatalog, TestRBACPermissionUsedCount 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "redundancy.go"
-                    props: { description: "redundancy.go 校验 columns[].redundancy： 条目按 group 分组成冗余组；组内 source 标记权威列，组内各列必须声明一致的列表与 source。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "ref_owner.go"
-                    props: { description: "ref_owner.go 校验契约中 platform.errors / platform.i18n 引用的 owner_module 归属。 业务模块只能引用自身、base、system；描述性文本也要检查，YAML 注释天然不参与。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "ref_owner_test.go"
-                    props: { description: "覆盖「校验契约中 platform.errors / platform.i18n 引用的 owner_module 归属」的测试：TestReferenceOwnerConstraints", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "references.go"
-                    props: { description: "references.go 校验 columns[].references（逻辑外键）： 目标列唯一、两端类型一致、set_null 要求源列可空； 并与 entity 关系字段的 join 列对双向对账，防止表侧级联策略与实体关系漂移。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "references_test.go"
-                    props: { description: "覆盖「校验 columns[].references（逻辑外键）： 目标列唯一、两端类型一致、set_null 要求源列可空」的测试：TestReferencesValidWithJoin, TestReferencesTargetRejectsIntegerWidthMismatch, TestReferencesTargetMustBeUnique 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "refs.go"
-                    props: { description: "refs.go 校验 capabilities 的表/写查询引用、used_by 与 index.yaml。 entity/query 自身的表引用由 entities.go / queries.go 的类型级规则负责。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "refs_gates_test.go"
-                    props: { description: "覆盖「校验 capabilities 的表/写查询引用、used_by 与 index.yaml」的测试：TestEnforcementGates, TestEnforcementGateRequiresRuleAssertion, TestQueriesEnforcementFollowsSQLC", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "registry_inventory.go"
-                    props: { description: "registry_inventory.go 校验 platform.registry.modules 与各契约文件的双向归属。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "registry_inventory_test.go"
-                    props: { description: "覆盖「校验 platform.registry.modules 与各契约文件的双向归属」的测试：TestInventoryPasses, TestClientInventoryMissingAndDangling, TestModuleInventoryOwnerModuleMismatch 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "routes.go"
-                    props: { description: "routes.go 校验 feature.routes 的结构、唯一性与页面/redirect 引用。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "routes_test.go"
-                    props: { description: "覆盖「校验 feature.routes 的结构、唯一性与页面/redirect 引用」的测试：TestPageOwnerClientRegistered, TestFeatureRoutesOwnerClientMismatch, TestFeatureRoutes 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "rule_coverage_test.go"
-                    props: { description: "规则覆盖、字段顺序与引用反向索引测试", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "rule_ids.go"
-                    props: { description: "rule_ids.go 校验 rules.implemented_by 与生成文件 rule_ids_gen.go 的一致性。 knownRuleIDs 由 gen_rule_ids 从 check 源码的 rulef(\"...\") 调用生成， 因此独立二进制也带完整映射，不依赖运行时读取源码。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "rule_ids_gen.go"
-                    props: { description: "由 make gen-rule-ids 生成：checker rulef 调用清单派生规则 ID 映射 rule_ids_gen.go（AST 扫描，生成物禁止手改）", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "rules_test.go"
-                    props: { description: "类型级 rules、软约束与类型表达式测试", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "scaffold.go"
-                    props: { description: "scaffold.go 校验 contract-new 生成的契约骨架。 骨架只保证结构与字段顺序；generated 字段在 gen-graph 之前允许为空， 跨契约引用由 make contract-check 在用户补齐后校验。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "scenario.go"
-                    props: { description: "scenario.go 校验三层验收场景： scenario.tables          query 入参 → 返回 → 表数据 scenario.protocols.http  operation → 响应 → 表数据（引用 tables） scenario.pages           页面动作 → 页...", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "scenario_test.go"
-                    props: { description: "覆盖「校验三层验收场景： scenario.tables          query 入参 → 返回 → 表数据 scenario.proto...」的测试：TestTableScenarioRules, TestProtocolScenarioRules, TestPageScenarioRules 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "schema.go"
-                    props: { description: "schema.go 校验受限 schema DSL：两层语法。 schema 节点（object / array / map / scalar / ref）只描述值域； property 条目（name + schema + 槽位注解）只允许出现在 object.properties[]。 槽位键出现在节点位置直...", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "schema_validation_test.go"
-                    props: { description: "覆盖「校验受限 schema DSL：两层语法」的测试：TestValueValidationLiterals, TestObjectValidationLiterals", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "sensitivity.go"
-                    props: { description: "sensitivity.go 定义列/实体字段的敏感级别与比较规则。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "service_branch_matrix_test.go"
-                    props: { description: "service_branch_matrix_test.go 覆盖 service-merge / service-chain 的分支边界。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "service_chain.go"
-                    props: { description: "service_chain.go 校验 service 的参数、返回值、调用链与事务。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "service_types.go"
-                    props: { description: "service_types.go 解析并校验 service 的本地 schema 类型。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "services.go"
-                    props: { description: "services.go 校验 cap.services 的文档、服务项与步骤。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "services_chain_test.go"
-                    props: { description: "services_chain_test.go 覆盖 service steps 的输入/输出数据链硬约束。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "step_fields.go"
-                    props: { description: "step_fields.go 解析 step 的引用型字段，并对账 kind→字段白名单与模板。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "storage.go"
-                    props: { description: "storage.go 校验 data/storage.yaml 的存储拓扑： tables 按引擎分组；普通条目内聚 description/retention/ttl，归档条目用 archive_of； caches 记录非权威副本及其缓存保留；引擎版本、连接池、部署拓扑等运行时配置不在契约内。 gen_db ...", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "styles.go"
-                    props: { description: "styles.go 校验 _meta/_styles.yaml：基础值、换色方案、引用、主题、配方、覆盖率与无障碍。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "styles_test.go"
-                    props: { description: "覆盖「校验 _meta/_styles.yaml：基础值、换色方案、引用、主题、配方、覆盖率与无障碍」的测试：TestStyleControlAppliesToUnique, TestStyleRegistryCoversCommonControls, TestStyleRecipesOnlyReferenceInternalLayers 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "tables.go"
-                    props: { description: "tables.go 校验 data.tables：基类、列、约束、索引与物理表名。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "targets.go"
-                    props: { description: "targets.go 统一按 _meta targets 扫描契约文件。 run() 会把各类型 targets 注入 Checker；单元测试直接构造 Checker 时回退到规范路径。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "topics.go"
-                    props: { description: "feature.topics 契约加载与参与者索引辅助", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "topics_test.go"
-                    props: { description: "覆盖「feature.topics 契约加载与参与者索引辅助」的测试：TestTopicRegistry, TestTopicStructureRuleID, TestTopicParticipantsBidirectional 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "type_scan_test.go"
-                    props: { description: "契约 type 字段的数据类型词汇扫描测试", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "typevocab.go"
-                    props: { description: "typevocab.go 通用类型词汇校验。 契约里所有 type 值只允许两种来源： - _types.<basics|customs|structures|schemas>.<name>（类型族/自定义类型、容器、schema 节点判别键） - 已声明的外部引用：data.enums.* / data.ent...", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "typevocab_test.go"
-                    props: { description: "覆盖「通用类型词汇校验」的测试：TestTypeVocabulary, TestTypeVocabularyWalksUnvalidatedFiles, TestTypeVocabularyExternalRefs 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "ui_kit_test.go"
-                    props: { description: "UI Kit 变体/类名/公开导出与契约一致性测试", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "util.go"
-                    props: { description: "checker 通用工具：YAML/集合/路径/排序辅助函数", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "validate.go"
-                    props: { description: "checker 通用字段树 schema 校验：类型、范围、枚举、唯一与文案引号", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "validate_test.go"
-                    props: { description: "覆盖「checker 通用字段树 schema 校验：类型、范围、枚举、唯一与文案引号」的测试：TestGeneratedFieldMarkers, TestStringLengthBounds, TestLengthKeysRequireLengthType 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "validation_constraint_refs_test.go"
-                    props: { description: "validation/constraint 引用完整性与 generated 范围漂移测试", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "versions_test.go"
-                    props: { description: "platform.versions 版本矩阵一致性测试", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "when.go"
-                    props: { description: "when 条件表达式词法分析与求值（checker 与场景校验共用分支条件语义）", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "when_matrix_test.go"
-                    props: { description: "when_matrix_test.go 用矩阵覆盖 service-when-types 的分支字面量类型。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "when_test.go"
-                    props: { description: "覆盖「when 条件表达式词法分析与求值（checker 与场景校验共用分支条件语义）」的测试：TestEvalWhen, TestWhenRejectsUnsupportedSyntax, TestWhenDiscriminatorValues", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "widget_interface.go"
-                    props: { description: "widget_interface.go 把 renders.props/slots 与 ui-kit 组件的真实接口对账。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "widget_order.go"
-                    props: { description: "widget 契约键顺序校验：组、组件与变体条目顺序", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "widget_renderers.go"
-                    props: { description: "widget_renderers.go 校验 _widgets.renders 的组件是真实存在的 Vue 组件导出。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "widget_usage.go"
-                    props: { description: "widget_usage.go 校验 feature.widgets：只记录页面实际使用的 widget 与 pages。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "widget_usage_test.go"
-                    props: { description: "覆盖「校验 feature.widgets：只记录页面实际使用的 widget 与 pages」的测试：TestFeatureWidgetsContract, TestWidgetUsageRegistryPageMismatch, TestWidgetUsageRegistryMissingWidget 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "widgets_test.go"
-                    props: { description: "widget 注册表结构、样式路径与组件覆盖测试", kind: file, fixed: false, ignore: none, public: false }
               - id: "contractid"
                 props: { description: "契约 ID 解析与构造的唯一共享实现", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                children:
-                  - id: "contractid.go"
-                    props: { description: "Package contractid 统一实现契约实例项 ID 的“本地名 → 全限定 ID”派生。 严格规则：fileID + YAML 字段名序列 + 项 id；不得使用缩写、别名或大小写派生。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "contractid_test.go"
-                    props: { description: "覆盖「Package contractid 统一实现契约实例项 ID 的“本地名 → 全限定 ID”派生」的测试：TestStrictIDs, TestPathID, TestNormalizeQueuesDocQualifiesID 等", kind: file, fixed: false, ignore: none, public: false }
               - id: "contractspec"
                 props: { description: "契约字段规范加载、校验与 contract-new 字段树渲染", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                children:
-                  - id: "naming.go"
-                    props: { description: "naming.go 是契约命名约定的单一实现：query 项 ID 与 snake_case 派生。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "render.go"
-                    props: { description: "render.go 从 _meta 字段规范渲染 contract-new 的最小骨架。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "render_page.go"
-                    props: { description: "contract-new 页面契约骨架渲染：页面 info/routes/actions 等最小结构", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "render_test.go"
-                    props: { description: "覆盖「从 _meta 字段规范渲染 contract-new 的最小骨架」的测试：TestRenderTableUsesSchemaDefaults, TestRenderEntity, TestRenderQuery 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "spec.go"
-                    props: { description: "Package contractspec 定义 _meta 字段规范的共享类型与加载入口。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "spec_test.go"
-                    props: { description: "覆盖「Package contractspec 定义 _meta 字段规范的共享类型与加载入口」的测试：TestLoadSchemaByType, TestLoadSchemaByTypeRequiresSharedTypes, TestLoadSchemaByTypeDuplicate 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "yaml_v4_test.go"
-                    props: { description: "contractspec YAML v4 编解码与契约骨架排版测试", kind: file, fixed: false, ignore: none, public: false }
               - id: "graph"
                 props: { description: "gen_graph 共享实现：used_by 锚点、生成字段写回与血缘", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                children:
-                  - id: "access.go"
-                    props: { description: "gen-graph 同步 platform.access.storage.tables[].used_by 并检测漂移", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "access_test.go"
-                    props: { description: "覆盖「gen-graph 同步 platform.access.storage.tables[].used_by 并检测漂移」的测试：TestAccessStorageUsedBySync", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "anchors.go"
-                    props: { description: "anchors.go 从 service steps 反向生成 rules/lifecycles/queues 的实现锚点。 生成物：feature.flows 的 operations[].implemented_by / steps[].rules[].implemented_by / rules[].use...", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "anchors_test.go"
-                    props: { description: "覆盖「从 service steps 反向生成 rules/lifecycles/queues 的实现锚点」的测试：TestMergeRefsSumsCounts, TestCronStartStopWriteAndCheck, TestCronStartStopStale 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "configs.go"
-                    props: { description: "gen-graph 生成 platform.configs 参数血缘文档 lineage.md（加载、渲染、漂移检查）", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "configs_test.go"
-                    props: { description: "覆盖「gen-graph 生成 platform.configs 参数血缘文档 lineage.md（加载、渲染、漂移检查）」的测试：TestConfigLineage, TestConfigLineageWithoutConfigs", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "error_used_by_test.go"
-                    props: { description: "gen_graph errors[].used_by 写回与漂移测试", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "format_preserve_test.go"
-                    props: { description: "gen_graph YAML 写回格式保持测试（空行/块列表）", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "graph.go"
-                    props: { description: "Package graph 计算 query 入边并写回 table/model/query 的反向索引。 gen-graph 维护生成物 table.entities、table.references/referenced_by、table.queries、 model.includes/included_by...", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "graph_test.go"
-                    props: { description: "覆盖「Package graph 计算 query 入边并写回 table/model/query 的反向索引」的测试：TestCompute, TestComputeEntityQueriesFollowTables, TestQueryCRUDTableDerivesStorage 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "http_code_modules.go"
-                    props: { description: "http_code_modules.go 只维护 platform.protocol.http.response 的 code_mapping_rules 模块键与区间。 codes/reserved 是手工维护的第一真相源，生成器不得改写。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "http_code_modules_test.go"
-                    props: { description: "覆盖「只维护 platform.protocol.http.response 的 code_mapping_rules 模块键与区间」的测试：TestSyncHTTPResponseModulesKeepsManualTables, TestCheckHTTPResponseModulesReportsMissingKey, TestAllocateModuleRangesFillsLowestFreeBand 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "pages.go"
-                    props: { description: "pages.go 生成 feature.pages 的 info.routes 跨页引用索引。 入边来自 actions.steps 的 navigate/open_page（具体到 step），出边只来自 close_self； 手写内容由 gen-graph 覆盖，checker 与 gen-graph -c...", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "pages_test.go"
-                    props: { description: "覆盖「生成 feature.pages 的 info.routes 跨页引用索引」的测试：TestComputePageRefs, TestRenderPageRefsNavUsesActionTargetOrder, TestApplyPageRefsPreservesInfoOrder", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "query_crud.go"
-                    props: { description: "gen-graph query tables 列级 CRUD 派生数据的加载/渲染/写回", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "query_table_generated.go"
-                    props: { description: "gen-graph 解析并写回 tables[].references/redundancy 生成字段", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "query_table_generated_test.go"
-                    props: { description: "覆盖「gen-graph 解析并写回 tables[].references/redundancy 生成字段」的测试：TestQueryTableGeneratedFieldsSyncAndCheck", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "rbac.go"
-                    props: { description: "gen-graph 统计并写回 platform.rbac.permissions[].used_count", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "rbac_test.go"
-                    props: { description: "覆盖「gen-graph 统计并写回 platform.rbac.permissions[].used_count」的测试：TestPermissionUsedCountSync, TestPermissionUsedCountEdgeCases", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "stepsync.go"
-                    props: { description: "gen-graph 同步 service/flow step 闭包、rules 与 errors 锚点", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "stepsync_test.go"
-                    props: { description: "覆盖「gen-graph 同步 service/flow step 闭包、rules 与 errors 锚点」的测试：TestStepClosureWriteAndCheck", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "storage.go"
-                    props: { description: "gen-graph 同步 data.storage 普通条目 description 并检测漂移", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "storage_test.go"
-                    props: { description: "覆盖「gen-graph 同步 data.storage 普通条目 description 并检测漂移」的测试：TestSyncStorageDescriptionsFormats, TestSyncStorageDescriptionsMissingDescription, TestSyncStorageDescriptions", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "sync_flow_test.go"
-                    props: { description: "gen_graph flow 列表写回格式测试", kind: file, fixed: false, ignore: none, public: false }
               - id: "i18nusage"
                 props: { description: "i18n 文案引用扫描与 used_by 统计", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                children:
-                  - id: "i18nusage.go"
-                    props: { description: "Package i18nusage 扫描 contracts 中的 platform.i18n.* 引用（scenarios 除外）， 计算每个文案的 used_by（契约文件 ID + 引用次数），并读取 _base 与按业务域拆分的文案目录。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "i18nusage_test.go"
-                    props: { description: "覆盖「Package i18nusage 扫描 contracts 中的 platform.i18n.* 引用（scenarios 除外）， 计...」的测试：TestScanCounts, TestSyncAndCheck, TestSyncRejectsOrphan 等", kind: file, fixed: false, ignore: none, public: false }
               - id: "openapibuild"
                 props: { description: "OpenAPI 3.1 文档构建与合并", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                children:
-                  - id: "openapi.go"
-                    props: { description: "Package openapibuild 把 contracts/project.yaml 声明的 HTTP 契约合并为 OpenAPI 3.1 spec。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "openapi_route.go"
-                    props: { description: "openapi_route.go 读取 cap.http_route，为 OpenAPI 生成提供当前版本与认证策略。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "openapi_test.go"
-                    props: { description: "覆盖「Package openapibuild 把 contracts/project.yaml 声明的 HTTP 契约合并为 OpenAPI ...」的测试：TestGeneratedOpenAPISeparatesSourceVocabulary, TestLoadTableColumnsResolvesContractRefs, TestTypeSchemaContainers 等", kind: file, fixed: false, ignore: none, public: false }
               - id: "pages"
                 props: { description: "feature.pages 页面契约模型与页面渲染数据构建", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                children:
-                  - id: "renderers.go"
-                    props: { description: "Package pages 共享 gen_pages 的页面渲染能力清单，避免生成器与 checker 各维护一份。", kind: file, fixed: false, ignore: none, public: false }
               - id: "ruletests"
                 props: { description: "规则 → 测试引用统计", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                children:
-                  - id: "refs.go"
-                    props: { description: "Package ruletests 统计测试文件对 rule ID 的断言引用。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "refs_test.go"
-                    props: { description: "覆盖「Package ruletests 统计测试文件对 rule ID 的断言引用」的测试：TestRefsInIgnoresComments, TestX", kind: file, fixed: false, ignore: none, public: false }
               - id: "spec"
                 props: { description: "契约结构辅助规范（HTTP 路由/策略）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                children:
-                  - id: "normalize.go"
-                    props: { description: "normalize.go 把源契约的扁平 operation 与直接类型引用投影为 OpenAPI 形状。 源契约只写 name/id/service/request/response/errors；x-*、parameters、 requestBody、responses 由这里生成，保证 checker 与生...", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "normalize_test.go"
-                    props: { description: "覆盖「把源契约的扁平 operation 与直接类型引用投影为 OpenAPI 形状」的测试：TestNormalizeHTTPDocumentGrouped, TestNormalizeHTTPDocumentHeaders, TestNormalizeHTTPDocumentResponseHeaders 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "platform_components.go"
-                    props: { description: "platform_components.go 从 platform.protocol.http.response 派生平台级 OpenAPI 组件。 标准错误组件不再有独立契约：组件集合由 status_mapping_rules 决定， 错误信封与安全方案是平台固定协议常量。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "platform_components_test.go"
-                    props: { description: "覆盖「从 platform.protocol.http.response 派生平台级 OpenAPI 组件」的测试：TestPlatformHTTPComponentsDeriveFromResponse, TestPlatformHTTPComponentsFallbackCodeBounds", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "policy.go"
-                    props: { description: "policy.go 是 platform/protocol/http/*.yaml 的唯一加载点，避免 checker 与生成器各自解析。 契约按变更轴拆成 request/response/middleware 三个单例文件； HTTPPolicy 是它们的组合视图，保留 checker 与生成器使用的扁平字段。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "policy_test.go"
-                    props: { description: "覆盖「是 platform/protocol/http/*.yaml 的唯一加载点，避免 checker 与生成器各自解析」的测试：TestLoadHTTPPolicy, TestLoadHTTPPolicyWireMappings, TestLoadHTTPPolicyAcceptsBizRanges 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "routes.go"
-                    props: { description: "routes.go 从 cap.http_route 派生 HTTP 版本；版本不再有独立的平台单例契约。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "routes_test.go"
-                    props: { description: "覆盖「从 cap.http_route 派生 HTTP 版本」的测试：TestHTTPRouteVersionsUsesHighestCommonVersion, TestHTTPRouteVersionsAdvancesWhenAllClientsShare, TestHTTPRouteVersionsRejectsDisjointClients", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "validate.go"
-                    props: { description: "Package spec 校验生成的 OpenAPI 3.1 spec 结构。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "validate_test.go"
-                    props: { description: "覆盖「Package spec 校验生成的 OpenAPI 3.1 spec 结构」的测试：TestValidateRejectsDanglingRef, TestValidateRejectsMissingRequired, TestValidateAcceptsMinimalSpec 等", kind: file, fixed: false, ignore: none, public: false }
               - id: "spectest"
                 props: { description: "契约测试夹具与投影快照辅助", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                children:
-                  - id: "fixture.go"
-                    props: { description: "Package spectest 提供契约测试夹具：把合并式 HTTP 策略文档拆分为 request / response / route / middleware / openapi 五个单例契约。 仅用于测试；生产代码不依赖本包。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "fixture_test.go"
-                    props: { description: "覆盖「Package spectest 提供契约测试夹具：把合并式 HTTP 策略文档拆分为 request / response / rout...」的测试：TestWriteHTTPPolicyDefaultsChainFromContract", kind: file, fixed: false, ignore: none, public: false }
               - id: "stepclosure"
                 props: { description: "service/flow step 依赖闭包与锚点解析", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                children:
-                  - id: "model.go"
-                    props: { description: "Package stepclosure 计算 service step 的规则/错误闭包。 checker 用它校验，gen-graph 用它写回派生条目，避免两套推导逻辑漂移。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "model_test.go"
-                    props: { description: "覆盖「Package stepclosure 计算 service step 的规则/错误闭包」的测试：TestServiceClosureCycle, TestServiceClosure, TestQueryConstraintErrorsInClosure 等", kind: file, fixed: false, ignore: none, public: false }
               - id: "styles"
                 props: { description: "样式与 widget 词汇模型、主题 CSS/预览/文档生成", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                children:
-                  - id: "styles.go"
-                    props: { description: "Package styles 解析并校验 contracts/_meta/_styles.yaml。 该文件是前端样式的唯一真相源：primitives/brands -> semantics -> recipe；themes 只做解析上下文。 引用边界：primitives 可被 semantics 与契约内部...", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "styles_test.go"
-                    props: { description: "覆盖「Package styles 解析并校验 contracts/_meta/_styles.yaml」的测试：TestContrastRatio, TestParsePx, TestParseDurationMS 等", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "widget_fields.go"
-                    props: { description: "Package styles 的 widget 字段矩阵：checker 用它拒绝“声明了但生成器不消费”的字段。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "widget_fields_test.go"
-                    props: { description: "覆盖「Package styles 的 widget 字段矩阵：checker 用它拒绝“声明了但生成器不消费”的字段」的测试：TestAllowedWidgetFieldsByPlacement", kind: file, fixed: false, ignore: none, public: false }
               - id: "uikit"
                 props: { description: "ui-kit 组件公开导出与渲染元数据推导", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                children:
-                  - id: "uikit.go"
-                    props: { description: "Package uikit 从 @webseed/ui-kit 的公开索引导出组件清单，不维护手抄清单。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "uikit_test.go"
-                    props: { description: "覆盖「Package uikit 从 @webseed/ui-kit 的公开索引导出组件清单，不维护手抄清单」的测试：TestDiscoverRealUIKitExports, TestDiscoverRejectsInvalidExports, TestDiscoverIgnoresTypesAndNonComponents 等", kind: file, fixed: false, ignore: none, public: false }
               - id: "yamlcmp"
                 props: { description: "YAML 语义比较（忽略空白、键序与 flow/block 风格）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-                children:
-                  - id: "yamlcmp.go"
-                    props: { description: "Package yamlcmp 比较两份 YAML 的内容，忽略空白、缩进、flow/block 排版与键顺序。 生成物检查只关心数据是否一致；格式化器把 `[]` 改成 `[ ]` 不应视为过期。 解析失败时退回字节比较，避免掩盖真实的格式损坏。", kind: file, fixed: false, ignore: none, public: false }
-                  - id: "yamlcmp_test.go"
-                    props: { description: "覆盖「Package yamlcmp 比较两份 YAML 的内容，忽略空白、缩进、flow/block 排版与键顺序」的测试：TestEqualIgnoresFormatting, TestEqualDetectsContentDrift, TestEqualDistinguishesQuotedScalarFromNumber", kind: file, fixed: false, ignore: none, public: false }
           - id: "lint_web_boundaries"
             props: { description: "命令入口：lint_web_boundaries 封闭页面入口：页面及其传递依赖不得绕过生成页面直接使用 ui-kit/class/style/原生结构", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "lint_web_boundaries 封闭页面入口：页面及其传递依赖不得绕过生成页面直接使用 ui-kit/class/style/原生结构。", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「lint_web_boundaries 封闭页面入口：页面及其传递依赖不得绕过生成页面直接使用 ui-kit/class/style/原生结构」的测试：TestScanRejectsPageBypass, TestScanRejectsTransitiveBypass", kind: file, fixed: false, ignore: none, public: false }
           - id: "lint_web_styles"
             props: { description: "命令入口：lint_web_styles 扫描 apps/web 的源码，禁止裸色值与任意 Tailwind 值", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "lint_web_styles 扫描 apps/web 的源码，禁止裸色值与任意 Tailwind 值。 契约层负责基础值 / 换色方案 / 属性词汇 / recipe / 对比度；本工具负责实现层不绕过契约： - 禁止十六进制、rgb()/hsl() 字面量； - 禁止任意 Tailwind 值（bg-[#ff...", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「lint_web_styles 扫描 apps/web 的源码，禁止裸色值与任意 Tailwind 值」的测试：TestScanAllowsContractClasses, TestScanRejectsHexColor, TestScanRejectsRGBColor 等", kind: file, fixed: false, ignore: none, public: false }
           - id: "migrate_generated"
             props: { description: "命令入口：migrate_generated 为旧派生项目补齐当前版本新增、允许空值的生成字段", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "migrate_generated 为旧派生项目补齐当前版本新增、允许空值的生成字段。 只做结构性补齐；真实 used_by / lifecycles 仍由 make gen-graph 计算。", kind: file, fixed: false, ignore: none, public: false }
-              - id: "main_test.go"
-                props: { description: "覆盖「migrate_generated 为旧派生项目补齐当前版本新增、允许空值的生成字段」的测试：TestMigrateErrorUsedBy, TestMigrateQueryCRUDTables, TestMigrateEnumLifecycles", kind: file, fixed: false, ignore: none, public: false }
-              - id: "table_entity_test.go"
-                props: { description: "Go 测试用例（table_entity_test.go）：TestMigrateTableGenerated, TestMigrateEntityGenerated", kind: file, fixed: false, ignore: none, public: false }
           - id: "tmp_enum_probe"
             props: { description: "临时 YAML 枚举类型探测命令目录（只读调试用途）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "临时 YAML 枚举类型探测命令（验证 yaml.v4 标量解析）", kind: file, fixed: false, ignore: none, public: false }
           - id: "versions_report"
             props: { description: "命令入口：versions_report 打印 platform.versions 摘要，并给出 versions-* 漂移的分组与必填字段提示", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$", file_formats: [.go], can_create_dirs: false }
-            children:
-              - id: "main.go"
-                props: { description: "versions_report 打印 platform.versions 摘要，并给出 versions-* 漂移的分组与必填字段提示。 用法： go run ./versions_report -root ../.. 发现漂移时退出码为 1；无漂移时退出码为 0。", kind: file, fixed: false, ignore: none, public: false }
       - id: "contract"
         props: { description: "契约工具链的薄 shell 适配器（validate / scaffold / compat）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](sh)$", file_formats: [.sh], can_create_dirs: false }
         children:
-          - id: "compat.sh"
-            props: { description: "契约兼容性：enum append-only（枚举 id/value/code；默认 HEAD^1）；配置 CONTRACT_BASELINE_REF 时对比生成 OpenAPI。", kind: file, fixed: false, ignore: none, public: false }
-          - id: "scaffold.sh"
-            props: { description: "按 contracts/_meta 字段规范生成契约骨架。", kind: file, fixed: false, ignore: none, public: false }
           - id: "validate.sh"
             props: { description: "契约校验的薄 shell 适配器（make contract-check）", kind: file, fixed: true, ignore: none, public: false }
-      - id: "derive-smoke.sh"
-        props: { description: "派生烟雾测试：复制工作树到临时目录，执行 derive 后校验契约、生成物与文档。", kind: file, fixed: false, ignore: none, public: false }
-      - id: "derive.sh"
-        props: { description: "从模板派生新项目：读取 contracts/project.yaml 的 derive 区块。", kind: file, fixed: false, ignore: none, public: false }
-      - id: "doctor.sh"
-        props: { description: "仓库健康检查：编译、静态检查、格式、文档、生成物。", kind: file, fixed: false, ignore: none, public: false }
-      - id: "gen-env.sh"
-        props: { description: "从 contracts/platform/configs.yaml 生成 build/contracts/env.example（走 scripts/cmd/gen_env）。", kind: file, fixed: false, ignore: none, public: false }
 
 dependencies:
   - id: "apps/api/internal/generated"
-    props: { description: "契约生成的 Go 产物：只允许标准库，不依赖任何业务/平台包", imports: [std] }
+    description: "契约生成的 Go 产物：依赖树根作用域，不依赖任何业务或平台内部模块"
     children:
       - id: "apps/api/internal/platform"
-        props: { description: "平台适配层的依赖约束：可依赖 generated，允许 chi，不反向依赖业务模块", imports: [std, github.com/go-chi/chi/v5] }
+        description: "平台适配层的依赖约束：可沿祖先链依赖 generated，不反向依赖业务模块"
         children:
           - id: "apps/api/internal/modules/account"
-            props: { description: "account 子目录级约束：仅允许 context/database/sql/errors/testing/time，并显式禁止 net/http 与 os/exec", imports: [context, database/sql, errors, testing, time], forbidden_imports: [net/http, os/exec] }
+            description: "account 子目录级约束：位于 platform 之下、modules 之上，可沿祖先链依赖 platform/generated，不依赖同级或上层业务模块"
             children:
-              - id: "apps/api/internal/modules/account/notifier.go"
-                props: { description: "业务模块 account 的 webhook HTTP 投递器文件级例外：仅放宽 net/http，标准库白名单逐项列出，仍禁止 os/exec", imports: [bytes, context, crypto/rand, encoding/hex, encoding/json, fmt, net/http, time], forbidden_imports: [os/exec] }
-              - id: "apps/api/internal/modules/account/notifier_test.go"
-                props: { description: "业务模块 account 的 webhook 投递器测试文件级例外：仅放宽 net/http 与 net/http/httptest，标准库白名单逐项列出，仍禁止 os/exec", imports: [context, encoding/json, errors, net/http, net/http/httptest, strings, testing], forbidden_imports: [os/exec] }
               - id: "apps/api/internal/modules"
-                props: { description: "业务模块目录级约束：仅允许显式列出的标准库，并禁止 net/http 与 os/exec（account 子目录有更窄白名单，webhook 两个实现文件为文件级例外）", imports: [bytes, context, crypto/rand, database/sql, encoding/hex, encoding/json, errors, fmt, strings, testing, time], forbidden_imports: [net/http, os/exec] }
+                description: "业务模块目录级约束：位于 account 之下，可沿祖先链依赖 account/platform/generated，业务模块不直接承担 HTTP 传输"
                 children:
                   - id: "apps/api/internal/composition"
-                    props: { description: "后端应用装配层的依赖约束：可组合 modules、platform 与 generated，允许 chi 与 pgx", imports: [std, github.com/go-chi/chi/v5, github.com/jackc/pgx/v5] }
+                    description: "后端应用装配层的依赖约束：可沿祖先链组合 account/modules/platform/generated"
                     children:
                       - id: "apps/api/cmd"
-                        props: { description: "后端命令入口的依赖约束：只做启动装配，沿依赖树祖先链可依赖 composition、modules、platform 等下层，不直接写业务", imports: [std] }
+                        description: "后端命令入口的依赖约束：只做启动装配，沿依赖树祖先链可依赖 composition、modules、platform 等下层，不直接写业务"
   - id: "scripts/cmd"
-    props: { description: "契约工具链（scripts/cmd）的依赖约束：可互相引用内部库，允许清单中声明的第三方库", imports: [std, github.com/getkin/kin-openapi/openapi3, github.com/jackc/pgx/v5, go.yaml.in/yaml/v4] }
+    description: "契约工具链（scripts/cmd）的目录级依赖约束：内部包可互相引用，不依赖应用代码"
+  - id: "apps/web/admin"
+    description: "管理端根目录：目录级依赖作用域，覆盖 admin 根目录直属 TypeScript 配置文件（vite/playwright），不依赖任何内部模块"
   - id: "apps/web/admin/src/generated"
-    props: { description: "管理端生成物：只允许 vue 与 ui-kit，不依赖任何手写模块", imports: [vue, "@webseed/ui-kit"] }
+    description: "管理端生成物：依赖树根作用域，不依赖任何手写内部模块"
     children:
       - id: "apps/web/admin/src/shared"
-        props: { description: "管理端共享层的依赖约束：可依赖 generated，允许 ui-kit/api-client 与 node:test 断言", imports: [vue, "@webseed/ui-kit", "@webseed/api-client", "node:assert/strict", "node:test"] }
+        description: "管理端共享层的依赖约束：可依赖 generated，允许 ui-kit/api-client 与 node:test 断言"
         children:
           - id: "apps/web/admin/src/features"
-            props: { description: "管理端功能模块目录的依赖约束", imports: [vue, "@webseed/ui-kit", "@webseed/api-client"] }
+            description: "管理端功能模块目录的依赖约束"
             children:
               - id: "apps/web/admin/src/pages"
-                props: { description: "管理端页面代码目录的依赖约束", imports: [vue, "@webseed/ui-kit", "@webseed/api-client"] }
+                description: "管理端页面代码目录的依赖约束"
                 children:
                   - id: "apps/web/admin/src/app"
-                    props: { description: "管理端 app 子目录（布局/Provider/路由）的依赖约束", imports: [vue] }
+                    description: "管理端 app 子目录（布局/Provider/路由）的依赖约束"
                     children:
                       - id: "apps/web/admin/src"
-                        props: { description: "管理端源码根的入口文件（App.vue/main.ts）依赖约束：可引用各功能子目录与 generated，允许 vue 与 ui-kit/api-client", imports: [vue, "@webseed/ui-kit", "@webseed/api-client"] }
+                        description: "管理端源码根目录的入口文件（App.vue/main.ts）依赖约束：可沿祖先链引用各功能子目录与 generated"
           - id: "apps/web/admin/e2e"
-            props: { description: "管理端 E2E 验收脚本的依赖约束：可引用 shared/generated，允许 Playwright/pg/yaml 与 Node fs/path，不引入前端框架", imports: ["@axe-core/playwright", "@playwright/test", "node:fs", "node:path", pg, yaml] }
+            description: "管理端 E2E 验收脚本的依赖约束：可沿祖先链引用 shared/generated，不引入前端框架"
           - id: "apps/web/admin/src/e2e"
-            props: { description: "管理端 E2E 页面承载（src/e2e）的依赖约束：只使用 vue 渲染验收页面，可引用 shared/generated", imports: [vue] }
-  - id: "apps/web/admin/playwright.config.ts"
-    props: { description: "Playwright 配置文件的依赖约束：只允许 @playwright/test", imports: ["@playwright/test"] }
-  - id: "apps/web/admin/vite.config.ts"
-    props: { description: "Vite 配置文件的依赖约束：只允许 Vite/Vue/Tailwind 构建插件", imports: ["@tailwindcss/vite", "@vitejs/plugin-vue", vite] }
+            description: "管理端 E2E 页面承载（src/e2e）的依赖约束：可沿祖先链引用 shared/generated"
   - id: "apps/web/packages/ui-kit"
-    props: { description: "UI Kit 包：组件、样式与生成物只允许声明的 UI 依赖", imports: ["@internationalized/date", chart.js, class-variance-authority, clsx, "node:assert/strict", "node:test", reka-ui, tailwind-merge, vue] }
+    description: "UI Kit 包：依赖树根作用域，不依赖内部应用模块"
   - id: "apps/web/packages/api-client"
-    props: { description: "API 客户端包：只允许标准测试断言，不引入 UI 框架", imports: ["node:assert/strict", "node:test"] }
+    description: "API 客户端包：依赖树根作用域，不依赖内部应用模块"
   - id: "apps/web/packages/eslint-config"
-    props: { description: "共享 ESLint 配置包：不引入额外外部依赖", imports: [] }
+    description: "共享 ESLint 配置包：依赖树根作用域，不依赖内部应用模块"
 
 relations:
   - id: "table-entity"
     description: "数据表契约与同名声明的领域实体契约一一对应；表契约缺失时实体契约必须同步删除，实体契约缺失时必须按表契约重建"
     primary: "contracts/data/tables/{name}.yaml"
-    mapped:
-      - "contracts/data/entities/{name}.yaml"
+    mapped: [ "contracts/data/entities/{name}.yaml" ]
   - id: "error-i18n"
     description: "错误契约与同名 i18n 文案契约一一对应；错误契约缺失时文案契约必须同步删除，文案契约缺失时必须按错误契约重建"
     primary: "contracts/platform/errors/{name}.yaml"
-    mapped:
-      - "contracts/platform/i18n/{name}.yaml"
+    mapped: [ "contracts/platform/i18n/{name}.yaml" ]
   - id: "service-query"
     description: "能力服务契约与同名数据查询契约一一对应；服务契约缺失时查询契约必须同步删除，查询契约缺失时必须按服务契约重建"
     primary: "contracts/capabilities/services/{name}.yaml"
-    mapped:
-      - "contracts/data/queries/{name}.yaml"
+    mapped: [ "contracts/data/queries/{name}.yaml" ]
   - id: "http-protocol-scenario"
     description: "HTTP 协议契约与同名协议验收场景一一对应；协议契约缺失时场景必须同步删除，场景缺失时必须按协议契约重建"
     primary: "contracts/capabilities/protocols/http/{name}.yaml"
-    mapped:
-      - "contracts/scenarios/protocols/http/{name}.yaml"
+    mapped: [ "contracts/scenarios/protocols/http/{name}.yaml" ]
   - id: "service-scenario"
     description: "能力服务契约与同名表数据验收场景一一对应；服务契约缺失时场景必须同步删除，场景缺失时必须按服务契约重建"
     primary: "contracts/capabilities/services/{name}.yaml"
-    mapped:
-      - "contracts/scenarios/tables/{name}.yaml"
+    mapped: [ "contracts/scenarios/tables/{name}.yaml" ]
   - id: "page-renderer"
     description: "页面契约与同名的生成页面 renderer 一一对应；删除页面契约必须同步删除对应 renderer，renderer 缺失时必须按页面契约重新生成"
     primary: "contracts/features/pages/{name}.yaml"
-    mapped:
-      - "apps/web/admin/src/generated/{name:pascal}Page.generated.ts"
+    mapped: [ "apps/web/admin/src/generated/{name:pascal}Page.generated.ts" ]

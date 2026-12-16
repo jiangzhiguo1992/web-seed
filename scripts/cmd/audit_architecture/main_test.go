@@ -20,7 +20,7 @@ func writeFixture(t *testing.T, root, rel, body string) {
 
 const auditContract = `id: platform.architecture
 summary: "audit fixture"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not: [ "x" ]
 tree:
@@ -125,5 +125,97 @@ func TestAuditReportsKindMismatch(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("kind mismatch not reported: %+v", rep.Drifts)
+	}
+}
+
+func TestAuditAcceptsImplicitOpenDirectoryFile(t *testing.T) {
+	root := fixtureRoot(t)
+	writeFixture(t, root, "src/good_name.go", "package src\n")
+	rep, err := audit(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Drifts) != 0 {
+		t.Fatalf("implicit file matching file_naming/file_formats reported drift: %+v", rep.Drifts)
+	}
+}
+
+const relationAuditContract = `id: platform.architecture
+summary: "audit relation fixture"
+schema_version: 1
+stability: draft
+do_not: [ "x" ]
+tree:
+  - id: contracts
+    props: { description: "contracts dir", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: true, dir_naming: "^[a-z]+$", dir_file_formats: [.yaml] }
+    children:
+      - id: platform
+        props: { description: "platform dir", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+        children:
+          - id: architecture.yaml
+            props: { description: "architecture contract", kind: file, fixed: false, ignore: none, public: false }
+  - id: src
+    props: { description: "source dir", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[a-z][a-z0-9_]*[.]go$", file_formats: [.go], can_create_dirs: false }
+  - id: out
+    props: { description: "mapped dir", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[a-z][a-z0-9_]*[.]txt$", file_formats: [.txt], can_create_dirs: false }
+relations:
+  - id: src-out
+    description: "src 与 out 同名映射"
+    primary: "src/{name}.go"
+    mapped: [ "out/{name}.txt" ]
+`
+
+func relationFixtureRoot(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	writeFixture(t, root, "contracts/platform/architecture.yaml", relationAuditContract)
+	return root
+}
+
+func TestAuditRelationsBidirectionalTips(t *testing.T) {
+	root := relationFixtureRoot(t)
+	writeFixture(t, root, "src/a.go", "package src\n")
+	writeFixture(t, root, "out/a.txt", "x\n")
+	rep, err := audit(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Drifts) != 0 {
+		t.Fatalf("clean relation fixture reported drift: %+v", rep.Drifts)
+	}
+
+	if err := os.Remove(filepath.Join(root, "out/a.txt")); err != nil {
+		t.Fatal(err)
+	}
+	rep, err = audit(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var missing *Drift
+	for i := range rep.Drifts {
+		if rep.Drifts[i].Kind == "relation-mapped-missing" {
+			missing = &rep.Drifts[i]
+		}
+	}
+	if missing == nil || missing.Path != "out/a.txt" || !strings.Contains(missing.Detail, "recreate it from primary") {
+		t.Fatalf("missing mapped relation drift not reported: %+v", rep.Drifts)
+	}
+
+	if err := os.Remove(filepath.Join(root, "src/a.go")); err != nil {
+		t.Fatal(err)
+	}
+	writeFixture(t, root, "out/orphan.txt", "x\n")
+	rep, err = audit(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var orphan *Drift
+	for i := range rep.Drifts {
+		if rep.Drifts[i].Kind == "relation-orphan-mapped" {
+			orphan = &rep.Drifts[i]
+		}
+	}
+	if orphan == nil || orphan.Path != "out/orphan.txt" || !strings.Contains(orphan.Detail, "must be deleted") {
+		t.Fatalf("orphan mapped relation drift not reported: %+v", rep.Drifts)
 	}
 }

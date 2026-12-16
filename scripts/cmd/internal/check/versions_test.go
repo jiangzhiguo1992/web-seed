@@ -599,33 +599,6 @@ func TestVersionsLibraryGroups(t *testing.T) {
 	})
 }
 
-func TestVersionsArchitectureCoverage(t *testing.T) {
-	root := versionsFixture(t, versionsTestContract)
-	writeCapFile(t, root, "contracts/platform/architecture.yaml", `id: platform.architecture
-summary: "x"
-schema_version: 3
-stability: draft
-do_not: [ "x" ]
-tree:
-  - id: src
-    props: { description: "测试源码目录", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^.*$", file_formats: [.go], can_create_dirs: false }
-    children:
-      - id: a.go
-        props: { description: "测试源码文件", kind: file, fixed: false, ignore: none, public: false }
-dependencies:
-  - id: src
-    props: { description: "测试依赖", imports: ["std", "context", "example.com/unversioned"] }
-`)
-	c := &Checker{root: root}
-	c.checkVersions()
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-coverage]") || !strings.Contains(got, "example.com/unversioned") {
-		t.Fatalf("unversioned architecture package not reported: %v", c.errs)
-	}
-	if got := strings.Join(c.errs, "\n"); strings.Contains(got, "allows package context") {
-		t.Fatalf("explicit Go stdlib package must not require a platform.versions row: %s", got)
-	}
-}
-
 func TestVersionsContractOnRepo(t *testing.T) {
 	root := repoRoot(t)
 	c := &Checker{root: root}

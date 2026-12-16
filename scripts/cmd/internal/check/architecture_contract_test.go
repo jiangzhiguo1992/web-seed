@@ -91,14 +91,8 @@ func archRel(id, primary string, mapped ...string) map[string]any {
 	}
 }
 
-func archDep(id string, imports []string, children ...map[string]any) map[string]any {
-	node := map[string]any{
-		"id": id,
-		"props": map[string]any{
-			"description": "测试依赖说明",
-			"imports":     imports,
-		},
-	}
+func archDep(id string, children ...map[string]any) map[string]any {
+	node := map[string]any{"id": id, "description": "测试依赖说明"}
 	if len(children) > 0 {
 		archChildren(node, children...)
 	}
@@ -443,7 +437,7 @@ func TestArchitecturePublicDirectoryFlagForGoImport(t *testing.T) {
 		),
 	}
 	doc := archDoc(tree, nil, []map[string]any{
-		archDep("api", []string{"std"}),
+		archDep("api"),
 	})
 	got := strings.Join(checkArchImportsFixture(t, root, doc), "\n")
 	if !strings.Contains(got, "[architecture-public]") || !strings.Contains(got, "non-public directory api/internal") {
@@ -452,6 +446,24 @@ func TestArchitecturePublicDirectoryFlagForGoImport(t *testing.T) {
 }
 
 // ---------- news relations ----------
+
+func TestArchitectureRelationCaseFilters(t *testing.T) {
+	cases := map[string]string{
+		"pascal": "FooBarBaz",
+		"camel":  "fooBarBaz",
+		"snake":  "foo_bar_baz",
+		"kebab":  "foo-bar-baz",
+	}
+	for filter, want := range cases {
+		got, err := archApplyCase("foo_bar_baz", filter)
+		if err != nil || got != want {
+			t.Fatalf("archApplyCase(%q) = %q, %v; want %q", filter, got, err, want)
+		}
+	}
+	if got, err := archApplyCase("foo_bar_baz", ""); err != nil || got != "foo_bar_baz" {
+		t.Fatalf("empty filter should keep raw value: %q, %v", got, err)
+	}
+}
 
 func TestArchitectureRelationPatternCascade(t *testing.T) {
 	root := t.TempDir()
@@ -558,13 +570,82 @@ func TestArchitectureRelationTemplateValidation(t *testing.T) {
 	}
 }
 
+func TestArchitectureRelationMultiPlaceholderCascade(t *testing.T) {
+	root := t.TempDir()
+	files := []string{
+		"contracts/account/user_profile.yaml",
+		"contracts/account/unused.yaml",
+		"out/account/UserProfile.txt",
+		"out/account/Unused.txt",
+	}
+	archWriteFiles(t, root, files...)
+	rel := archRel("multi", "contracts/{domain}/{name}.yaml", "out/{domain}/{name:pascal}.txt")
+	doc := archDoc(archFileTree(files...), []map[string]any{rel}, nil)
+	if errs := checkArchRelationsFixture(t, root, doc); len(errs) != 0 {
+		t.Fatalf("valid multi-placeholder relation reported: %v", errs)
+	}
+	// 删除第二个 mapped：只有对应的 primary 命中缺失提示，另一个实例保持合法。
+	root2 := t.TempDir()
+	missing := files[:3]
+	archWriteFiles(t, root2, missing...)
+	got := strings.Join(checkArchRelationsFixture(t, root2, archDoc(archFileTree(missing...), []map[string]any{rel}, nil)), "\n")
+	if !strings.Contains(got, "out/account/Unused.txt is missing") || strings.Contains(got, "UserProfile.txt is missing") {
+		t.Fatalf("multi-placeholder missing mapped attribution wrong: %s", got)
+	}
+}
+
+func TestArchitectureRelationInverseCandidatesAvoidFalseOrphan(t *testing.T) {
+	root := t.TempDir()
+	files := []string{
+		"contracts/foo-bar.yaml",
+		"out/FooBar.txt",
+	}
+	archWriteFiles(t, root, files...)
+	rel := archRel("ambiguous-case", "contracts/{name}.yaml", "out/{name:pascal}.txt")
+	got := strings.Join(checkArchRelationsFixture(t, root, archDoc(archFileTree(files...), []map[string]any{rel}, nil)), "\n")
+	if got != "" {
+		t.Fatalf("kebab primary must be recognized while snake candidate is absent: %s", got)
+	}
+	// 真正缺失 primary 时仍报告孤儿。
+	root2 := t.TempDir()
+	archWriteFiles(t, root2, "out/FooBar.txt")
+	got = strings.Join(checkArchRelationsFixture(t, root2, archDoc(archFileTree("out/FooBar.txt"), []map[string]any{rel}, nil)), "\n")
+	if !strings.Contains(got, "orphaned and must be deleted") {
+		t.Fatalf("orphan mapped file not reported when all primary candidates missing: %s", got)
+	}
+}
+
+func TestArchitectureRelationMappedCollisionAndDuplicateRender(t *testing.T) {
+	root := t.TempDir()
+	files := []string{
+		"contracts/foo_bar.yaml",
+		"contracts/foo-bar.yaml",
+		"out/FooBar.txt",
+	}
+	archWriteFiles(t, root, files...)
+	rel := archRel("collision", "contracts/{name}.yaml", "out/{name:pascal}.txt")
+	got := strings.Join(checkArchRelationsFixture(t, root, archDoc(archFileTree(files...), []map[string]any{rel}, nil)), "\n")
+	if !strings.Contains(got, "mapped path out/FooBar.txt is produced by both") {
+		t.Fatalf("mapped collision not reported: %s", got)
+	}
+
+	root2 := t.TempDir()
+	files2 := []string{"contracts/foo_bar.yaml", "out/foo_bar.txt"}
+	archWriteFiles(t, root2, files2...)
+	rel2 := archRel("dup-render", "contracts/{name}.yaml", "out/{name}.txt", "out/{name:snake}.txt")
+	got = strings.Join(checkArchRelationsFixture(t, root2, archDoc(archFileTree(files2...), []map[string]any{rel2}, nil)), "\n")
+	if !strings.Contains(got, "mapped path out/foo_bar.txt is rendered more than once") {
+		t.Fatalf("duplicate mapped render from same primary not reported: %s", got)
+	}
+}
+
 // ---------- node layout style ----------
 
 func TestArchitectureNodeStyleEnforced(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/architecture.yaml", `id: platform.architecture
 summary: "x"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not: [ "x" ]
 tree:
@@ -577,9 +658,7 @@ tree:
       public: true
 dependencies:
   - id: a.txt
-    props:
-      description: "测试依赖说明"
-      imports: [ std ]
+    description: "测试依赖说明"
 `)
 	c := &Checker{root: root}
 	c.checkArchNodeStyle()
@@ -591,7 +670,7 @@ dependencies:
 	}
 	writeCapFile(t, root, "contracts/platform/architecture.yaml", `id: platform.architecture
 summary: "x"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not: [ "x" ]
 tree:
@@ -599,12 +678,50 @@ tree:
     props: { description: "测试节点用途说明", kind: file, fixed: false, ignore: none, public: true }
 dependencies:
   - id: a.txt
-    props: { description: "测试依赖说明", imports: [std] }
+    description: "测试依赖说明"
 `)
 	c2 := &Checker{root: root}
 	c2.checkArchNodeStyle()
 	if len(c2.errs) != 0 {
 		t.Fatalf("valid inline style reported: %v", c2.errs)
+	}
+}
+
+func TestArchitectureMappedFlowStyleEnforced(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "contracts/platform/architecture.yaml", `id: platform.architecture
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: [ "x" ]
+relations:
+  - id: rel
+    description: "测试关系说明"
+    primary: "a/{name}.yaml"
+    mapped:
+      - "b/{name}.yaml"
+`)
+	c := &Checker{root: root}
+	c.checkArchNodeStyle()
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "[architecture-relation]") || !strings.Contains(got, "mapped must be a single-line flow sequence") {
+		t.Fatalf("block mapped sequence not reported: %s", got)
+	}
+	writeCapFile(t, root, "contracts/platform/architecture.yaml", `id: platform.architecture
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: [ "x" ]
+relations:
+  - id: rel
+    description: "测试关系说明"
+    primary: "a/{name}.yaml"
+    mapped: [ "b/{name}.yaml", "c/{name}.yaml" ]
+`)
+	c2 := &Checker{root: root}
+	c2.checkArchNodeStyle()
+	if len(c2.errs) != 0 {
+		t.Fatalf("valid inline mapped flow sequence reported: %v", c2.errs)
 	}
 }
 
@@ -614,23 +731,31 @@ func TestArchitectureDependencyCoverageAndDefinitions(t *testing.T) {
 	root := t.TempDir()
 	tree := archFileTree("src/a/main.go", "src/b/b.go")
 	doc := archDoc(tree, nil, []map[string]any{
-		archDep("src/a", []string{"std"}),
+		archDep("src/a"),
 	})
 	errs, _ := checkArchDepsFixture(t, root, doc)
 	got := strings.Join(errs, "\n")
-	if !strings.Contains(got, "[architecture-dependency]") || !strings.Contains(got, "src/b/b.go is not covered by any dependency scope") {
+	if !strings.Contains(got, "[architecture-dependency]") || !strings.Contains(got, "src/b/b.go is not covered by any dependency directory scope") {
 		t.Fatalf("uncovered source not reported: %s", got)
 	}
+	legacy := map[string]any{"id": "src/b", "description": "旧模型", "props": map[string]any{"description": "旧属性"}}
+	fileLevel := map[string]any{"id": "src/a/main.go", "description": "文件级依赖"}
+	emptyDesc := map[string]any{"id": "src/c", "description": ""}
 	doc2 := archDoc(tree, nil, []map[string]any{
-		archDep("missing", []string{"bad pattern"}),
-		archDep("src/a", []string{"std"}),
-		archDep("src/a", []string{"std"}),
+		archDep("missing"),
+		archDep("src/a"),
+		archDep("src/a"),
+		legacy,
+		fileLevel,
+		emptyDesc,
 	})
 	errs, _ = checkArchDepsFixture(t, root, doc2)
 	got = strings.Join(errs, "\n")
 	for _, want := range []string{
 		"[architecture-dependency]", "id is not declared in tree",
-		"invalid imports pattern", "duplicate dependency id",
+		"duplicate dependency id", "props is not allowed",
+		"must be a directory in tree; file-level dependencies are not allowed",
+		"description must not be empty",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
@@ -642,9 +767,9 @@ func TestArchitectureDependencyCoverageAndDefinitions(t *testing.T) {
 	}
 	ignTree[0] = archSet(ignTree[0], "ignore", "all")
 	errs, _ = checkArchDepsFixture(t, root, archDoc(ignTree, nil, []map[string]any{
-		archDep("src", []string{"std"}),
-		archDep("node_modules", []string{"std"}),
-		archDep("src/a/missing.go", []string{"std"}),
+		archDep("src"),
+		archDep("node_modules"),
+		archDep("src/a/missing.go"),
 	}))
 	got = strings.Join(errs, "\n")
 	for _, want := range []string{"id node_modules must not be ignored", "id is not declared in tree"} {
@@ -654,11 +779,11 @@ func TestArchitectureDependencyCoverageAndDefinitions(t *testing.T) {
 	}
 }
 
-func TestArchitectureDependencyMostSpecificIDWins(t *testing.T) {
+func TestArchitectureDependencyMostSpecificDirectoryWins(t *testing.T) {
 	root := t.TempDir()
-	tree := archFileTree("src/main.go", "src/special.go")
+	tree := archFileTree("src/main.go", "src/sub/special.go")
 	doc := archDoc(tree, nil, []map[string]any{
-		archDep("src", []string{"std"}, archDep("src/special.go", []string{"std", "net/http"})),
+		archDep("src", archDep("src/sub")),
 	})
 	errs, deps := checkArchDepsFixture(t, root, doc)
 	if len(errs) != 0 {
@@ -667,8 +792,74 @@ func TestArchitectureDependencyMostSpecificIDWins(t *testing.T) {
 	if got := archOwnerDependency("src/main.go", deps); got == nil || got.ID != "src" {
 		t.Fatalf("main.go owner = %v, want src", got)
 	}
-	if got := archOwnerDependency("src/special.go", deps); got == nil || got.ID != "src/special.go" {
-		t.Fatalf("special.go owner = %v, want src/special.go", got)
+	if got := archOwnerDependency("src/sub/special.go", deps); got == nil || got.ID != "src/sub" {
+		t.Fatalf("special.go owner = %v, want src/sub", got)
+	}
+}
+
+// ---------- implicit files in open directories ----------
+
+func TestArchitectureOpenDirectoryImplicitFiles(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "src/ok.go", "package src\n")
+	writeCapFile(t, root, "src/extra.txt", "x\n")
+	writeCapFile(t, root, "src/sub/ghost.go", "package sub\n")
+	dir := archSet(archTestNode("src", "dir"),
+		"can_create_files", true,
+		"file_naming", "^[a-z][a-z0-9_]*[.]go$",
+		"file_formats", []string{".go"},
+	)
+	doc := archDoc([]map[string]any{dir}, nil, nil)
+	c := &Checker{root: root}
+	tr := c.loadExpandedArchTree(doc)
+	if _, ok := tr.byPath["src/ok.go"]; !ok {
+		t.Fatalf("matching open-directory file was not expanded as implicit node")
+	}
+	if n := tr.byPath["src/ok.go"]; n != nil && (!n.Implicit || !n.Public || n.Kind != "file") {
+		t.Fatalf("implicit node defaults wrong: %+v", n)
+	}
+	c.checkArchTree(tr)
+	c.checkArchGrowth(tr)
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "[architecture-growth]") || !strings.Contains(got, "src/extra.txt") {
+		t.Fatalf("mismatched implicit file not reported by growth rule: %s", got)
+	}
+	if !strings.Contains(got, "[architecture-tree]") || !strings.Contains(got, "src/sub") {
+		t.Fatalf("undeclared directory not reported: %s", got)
+	}
+	if strings.Contains(got, "src/ok.go") {
+		t.Fatalf("matching implicit file must be accepted: %s", got)
+	}
+}
+
+func TestArchitectureImplicitFilesSatisfyRelationsAndDependencies(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "src/a.go", "package src\n")
+	writeCapFile(t, root, "out/a.txt", "x\n")
+	src := archSet(archTestNode("src", "dir"),
+		"can_create_files", true,
+		"file_naming", "^[a-z][a-z0-9_]*[.]go$",
+		"file_formats", []string{".go"},
+	)
+	outDir := archSet(archTestNode("out", "dir"),
+		"can_create_files", true,
+		"file_naming", "^[a-z][a-z0-9_]*[.]txt$",
+		"file_formats", []string{".txt"},
+	)
+	doc := archDoc([]map[string]any{src, outDir}, []map[string]any{
+		archRel("go-txt", "src/{name}.go", "out/{name}.txt"),
+	}, []map[string]any{
+		archDep("src", archDep("out")),
+	})
+	c := &Checker{root: root}
+	tr := c.loadExpandedArchTree(doc)
+	c.checkArchTree(tr)
+	c.checkArchGrowth(tr)
+	c.checkArchRelations(tr, doc)
+	deps := c.checkArchDependencyDefs(tr, doc)
+	c.checkArchImports(tr, deps)
+	if len(c.errs) != 0 {
+		t.Fatalf("implicit files should satisfy tree/growth/relations/dependencies: %v", c.errs)
 	}
 }
 
@@ -682,8 +873,8 @@ func TestArchitectureBoundaryGoImports(t *testing.T) {
 	tree := archFileTree("api/go.mod", "api/a/a.go", "api/b/b.go")
 	// 兄弟节点互不可依赖。
 	siblings := []map[string]any{
-		archDep("api/a", []string{"std"}),
-		archDep("api/b", []string{"std"}),
+		archDep("api/a"),
+		archDep("api/b"),
 	}
 	got := strings.Join(checkArchImportsFixture(t, root, archDoc(tree, nil, siblings)), "\n")
 	if !strings.Contains(got, "[architecture-boundary]") || !strings.Contains(got, "may not depend on dependency api/b") {
@@ -691,14 +882,14 @@ func TestArchitectureBoundaryGoImports(t *testing.T) {
 	}
 	// api/a 作为 api/b 的子节点可以沿父链依赖 api/b。
 	allowed := []map[string]any{
-		archDep("api/b", []string{"std"}, archDep("api/a", []string{"std"})),
+		archDep("api/b", archDep("api/a")),
 	}
 	if errs := checkArchImportsFixture(t, root, archDoc(tree, nil, allowed)); len(errs) != 0 {
 		t.Fatalf("allowed ancestor Go dependency reported: %v", errs)
 	}
 	// 父节点不得反向依赖后代节点。
 	reverse := []map[string]any{
-		archDep("api/a", []string{"std"}, archDep("api/b", []string{"std"})),
+		archDep("api/a", archDep("api/b")),
 	}
 	got = strings.Join(checkArchImportsFixture(t, root, archDoc(tree, nil, reverse)), "\n")
 	if !strings.Contains(got, "may not depend on dependency api/b") {
@@ -712,8 +903,8 @@ func TestArchitectureBoundaryWebRelativeImports(t *testing.T) {
 	writeCapFile(t, root, "src/b/lib.ts", "export const b = 1\n")
 	tree := archFileTree("src/a/main.ts", "src/b/lib.ts")
 	siblings := []map[string]any{
-		archDep("src/a", []string{}),
-		archDep("src/b", []string{}),
+		archDep("src/a"),
+		archDep("src/b"),
 	}
 	got := strings.Join(checkArchImportsFixture(t, root, archDoc(tree, nil, siblings)), "\n")
 	if !strings.Contains(got, "[architecture-boundary]") || !strings.Contains(got, "may not depend on dependency src/b") || !strings.Contains(got, "cannot resolve relative import ./nope") {
@@ -723,76 +914,25 @@ func TestArchitectureBoundaryWebRelativeImports(t *testing.T) {
 	writeCapFile(t, root2, "src/a/main.ts", "import { b } from '../b/lib'\nconsole.log(b)\n")
 	writeCapFile(t, root2, "src/b/lib.ts", "export const b = 1\n")
 	allowed := []map[string]any{
-		archDep("src/b", []string{}, archDep("src/a", []string{})),
+		archDep("src/b", archDep("src/a")),
 	}
 	if errs := checkArchImportsFixture(t, root2, archDoc(archFileTree("src/a/main.ts", "src/b/lib.ts"), nil, allowed)); len(errs) != 0 {
 		t.Fatalf("valid web relative dependency reported: %v", errs)
 	}
 }
 
-func TestArchitectureBoundaryGoFileLevelForbiddenImport(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "api/go.mod", "module example.com/demo\n\ngo 1.27.0\n")
-	writeCapFile(t, root, "api/p/a.go", "package p\n\nimport \"net/http\"\n\nvar _ = http.MethodGet\n")
-	writeCapFile(t, root, "api/p/special.go", "package p\n\nimport \"net/http\"\n\nvar _ = http.MethodPost\n")
-	tree := archFileTree("api/go.mod", "api/p/a.go", "api/p/special.go")
-	base := archDep("api/p", []string{"std"})
-	archProps(base)["forbidden_imports"] = []string{"net/http"}
-	special := archDep("api/p/special.go", []string{"std"})
-	archChildren(base, special)
-	got := strings.Join(checkArchImportsFixture(t, root, archDoc(tree, nil, []map[string]any{base})), "\n")
-	if !strings.Contains(got, "[architecture-import]") || !strings.Contains(got, "api/p/a.go") || strings.Contains(got, "api/p/special.go") {
-		t.Fatalf("file-level forbidden_imports exception not applied correctly: %s", got)
-	}
-}
-
-func TestArchitectureImportWhitelistAndForbidden(t *testing.T) {
+func TestArchitectureExternalImportsNotRestricted(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "api/go.mod", "module example.com/demo\n\ngo 1.27.0\n")
 	writeCapFile(t, root, "api/a/a.go", "package a\n\nimport (\n\t\"net/http\"\n\t\"example.com/third/pkg\"\n)\n\nvar _ = http.MethodGet\nvar _ = pkg.V\n")
-	writeCapFile(t, root, "web/main.ts", "import { x } from 'axios'\nimport { y } from 'vue'\nconsole.log(x, y)\n")
+	writeCapFile(t, root, "web/main.ts", "import { x } from 'axios'\nconsole.log(x)\n")
 	tree := archFileTree("api/go.mod", "api/a/a.go", "web/main.ts")
 	deps := []map[string]any{
-		archDep("api/a", []string{"std"}),
-		archDep("web", []string{"vue"}),
+		archDep("api/a"),
+		archDep("web"),
 	}
-	got := strings.Join(checkArchImportsFixture(t, root, archDoc(tree, nil, deps)), "\n")
-	if !strings.Contains(got, "[architecture-import]") || !strings.Contains(got, "not allowed by dependency api/a") || !strings.Contains(got, "not allowed by dependency web") {
-		t.Fatalf("import whitelist violations not reported: %s", got)
-	}
-	depForbidden := archDep("api/a", []string{"std"})
-	archProps(depForbidden)["forbidden_imports"] = []string{"net/http"}
-	deps2 := []map[string]any{
-		depForbidden,
-		archDep("web", []string{"vue", "axios"}),
-	}
-	got = strings.Join(checkArchImportsFixture(t, root, archDoc(tree, nil, deps2)), "\n")
-	if !strings.Contains(got, "[architecture-import]") || !strings.Contains(got, "imports net/http in dependency api/a") {
-		t.Fatalf("forbidden_imports not reported: %s", got)
-	}
-	if strings.Contains(got, "axios") {
-		t.Fatalf("allowed axios import must not be reported: %s", got)
-	}
-}
-
-func TestArchitectureImportExplicitStdlibWhitelist(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "api/go.mod", "module example.com/demo\n\ngo 1.27.0\n")
-	writeCapFile(t, root, "api/a/a.go", "package a\n\nimport (\n\t\"context\"\n\t\"os/exec\"\n)\n\nvar _ = context.Background\nvar _ = exec.Command\n")
-	tree := archFileTree("api/go.mod", "api/a/a.go")
-	deps := []map[string]any{
-		archDep("api/a", []string{"context"}),
-	}
-	got := strings.Join(checkArchImportsFixture(t, root, archDoc(tree, nil, deps)), "\n")
-	if !strings.Contains(got, "[architecture-import]") || !strings.Contains(got, "imports package os/exec not allowed") || strings.Contains(got, "imports package context") {
-		t.Fatalf("explicit stdlib whitelist not enforced correctly: %s", got)
-	}
-	depsBoth := []map[string]any{
-		archDep("api/a", []string{"std", "context"}),
-	}
-	got = strings.Join(checkArchImportsFixture(t, root, archDoc(tree, nil, depsBoth)), "\n")
-	if strings.Contains(got, "imports package os/exec") {
-		t.Fatalf("std alias should allow stdlib in this fixture: %s", got)
+	if errs := checkArchImportsFixture(t, root, archDoc(tree, nil, deps)); len(errs) != 0 {
+		t.Fatalf("external imports must not be restricted by architecture: %v", errs)
 	}
 }
 
@@ -800,9 +940,9 @@ func TestArchitectureImportParseFailure(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "a/bad.go", "package a\n\nimport (\n")
 	tree := archFileTree("a/bad.go")
-	deps := []map[string]any{archDep("a", []string{"std"})}
+	deps := []map[string]any{archDep("a")}
 	got := strings.Join(checkArchImportsFixture(t, root, archDoc(tree, nil, deps)), "\n")
-	if !strings.Contains(got, "[architecture-import]") || !strings.Contains(got, "parse imports") {
+	if !strings.Contains(got, "[architecture-boundary]") || !strings.Contains(got, "parse imports") {
 		t.Fatalf("Go import parse failure not reported: %s", got)
 	}
 }
@@ -832,8 +972,8 @@ func TestArchitectureContractOnRepo(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load architecture contract: %v", err)
 	}
-	if fmt.Sprint(doc["schema_version"]) != "3" {
-		t.Fatalf("schema_version = %v, want 3", doc["schema_version"])
+	if fmt.Sprint(doc["schema_version"]) != "1" {
+		t.Fatalf("schema_version = %v, want 1", doc["schema_version"])
 	}
 	forbidden := map[string]bool{
 		"role": true, "max_files": true, "max_dirs": true,
@@ -841,6 +981,7 @@ func TestArchitectureContractOnRepo(t *testing.T) {
 		"command": true, "cardinality": true,
 		"target": true, "depends_on": true, "depended_by": true,
 		"forbidden_depends_on": true, "forbidden_depended_by": true,
+		"imports": true, "forbidden_imports": true,
 	}
 	var walk func(v any)
 	walk = func(v any) {
@@ -859,4 +1000,17 @@ func TestArchitectureContractOnRepo(t *testing.T) {
 		}
 	}
 	walk(doc)
+	var checkDeps func(any)
+	checkDeps = func(v any) {
+		for _, raw := range asList(v) {
+			node, _ := asMap(raw)
+			for k := range node {
+				if k != "id" && k != "description" && k != "children" {
+					t.Fatalf("dependencies node has legacy field %q; only id/description/children are allowed", k)
+				}
+			}
+			checkDeps(node["children"])
+		}
+	}
+	checkDeps(doc["dependencies"])
 }

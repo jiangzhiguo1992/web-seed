@@ -139,7 +139,7 @@ contracts/
 │   ├── configs.yaml          #   平台配置参数注册表（backend / frontend）
 │   ├── errors/               #   _base.yaml + 按模块拆分；errors[] + kind: frontend|wire|backend
 │   ├── versions.yaml        #   开发环境与依赖库版本矩阵（工具链 / 镜像 / 直接依赖）
-│   ├── architecture.yaml      #   架构约束：全量文件/目录树 + 模式化级联映射 + 单向依赖树
+│   ├── architecture.yaml      #   架构约束：精简文件/目录树（开放目录隐式枚举）+ 模式化级联映射 + 目录级单向依赖树
 │   └── i18n/                 #   _base.yaml + 按模块拆分的文案文件
 ```
 
