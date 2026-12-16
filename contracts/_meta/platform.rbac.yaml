@@ -1,7 +1,7 @@
-# 角色权限映射：权限点唯一来源，角色通过继承映射权限。
+# RBAC 权限点目录与权限要求索引：权限点在最底层声明，三类载体各自声明 permissions，本契约以 requirements 三组做双向索引。
 
 id: meta.platform.rbac
-title: "权限点与角色映射"
+title: "RBAC 权限点目录与权限要求索引"
 targets:
   dir: "contracts/platform"
   glob: "rbac.yaml"
@@ -39,73 +39,53 @@ fields:
     unique: true
     description: "实例级负向约束"
 
-  - name: naming
-    type: _types.structures.object
-    required: true
-    description: "权限命名约定"
-    fields:
-      - { name: pattern, type: _types.basics.string, required: true, description: "权限码模板" }
-      - { name: actions, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, enum: [ read, write, delete, manage ], description: "允许的动作" }
-
   - name: permissions
     type: _types.structures.list<_types.structures.object>
     required: true
     min_items: 1
     unique_key: id
-    description: "权限点列表"
+    description: "权限点目录；权限点是功能授权的最小单元，不表达数据范围"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "权限 ID" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "权限 ID，必须等于 <resource>_<action>" }
       - { name: resource, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "资源名" }
-      - { name: action, type: _types.basics.string, required: true, enum: [ read, write, delete, manage ], description: "动作" }
-      - { name: description, type: _types.basics.string, required: true, description: "权限用途" }
+      - { name: action, type: _types.basics.string, required: true, enum: [ create, read, update, delete ], description: "权限类型：create=增、read=查、update=改、delete=删" }
+      - { name: description, type: _types.basics.string, required: true, description: "权限点用途" }
 
-  - name: boundaries
+  - name: requirements
     type: _types.structures.object
     required: true
-    description: "权限边界说明"
+    description: "权限要求索引：按 actions / protocols / services 三组列举全部权限载体，与载体声明的 permissions 双向完全一致"
     fields:
-      - name: resource_level
-        type: _types.structures.object
+      - name: actions
+        type: _types.structures.list<_types.structures.object>
         required: true
-        description: "资源级权限说明"
-        fields:
-          - { name: example, type: _types.basics.string, required: true, description: "资源级规则示例" }
-      - name: wildcard
-        type: _types.structures.object
+        unique_key: action
+        description: "页面动作 step 权限要求索引；对应 feature.pages actions.steps 中 kind=perm 的 step"
+        item_fields:
+          - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "页面 action step 全限定 ID（具体到 step）；该 step 必须为 kind=perm" }
+          - { name: permissions, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.rbac\.permissions\.[a-z][a-z0-9_]*$', description: "本入口要求的权限点全限定 ID 集合（全部满足，AND）；必须与对应 step 的 permissions 完全一致" }
+
+      - name: protocols
+        type: _types.structures.list<_types.structures.object>
         required: true
-        description: "通配权限说明"
-        fields:
-          - { name: allowed_for, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.rbac\.roles\.[a-z][a-z0-9_]*$', description: "允许使用 * 的角色" }
-          - { name: note, type: _types.basics.string, required: true, description: "通配使用说明" }
+        unique_key: protocol
+        description: "协议入口权限要求索引；对应 cap.http_route 的 route_policy.permissions"
+        item_fields:
+          - { name: protocol, type: _types.basics.string, required: true, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}:-]+$', description: "HTTP operation 全限定 ID（具体到 path 与 method）；该 operation 必须存在且 auth=Bearer" }
+          - { name: permissions, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.rbac\.permissions\.[a-z][a-z0-9_]*$', description: "该 operation 的权限点全限定 ID 集合（全部满足，AND）；必须与 cap.http_route 同路径 route_policy.permissions 完全一致" }
 
-  - name: roles
-    type: _types.structures.list<_types.structures.object>
-    required: true
-    min_items: 1
-    unique_key: id
-    description: "角色列表"
-    item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "角色 ID" }
-      - { name: name, type: _types.basics.string, required: true, description: "展示名" }
-      - { name: description, type: _types.basics.string, required: true, description: "角色说明" }
-      - { name: inherits, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^platform\.rbac\.roles\.[a-z][a-z0-9_]*$', description: "继承的角色 ID 列表" }
-      - { name: permissions, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(\*|platform\.rbac\.permissions\.[a-z][a-z0-9_]*)$', description: "权限 ID 列表；* 表示全部" }
-
-  - name: constraints
-    type: _types.structures.object
-    required: true
-    description: "角色约束；最大继承深度取 platform.configs.backend.security.roles.max_inheritance_depth"
-    fields:
-      - { name: cycle_forbidden, type: _types.basics.boolean, required: true, description: "是否禁止继承环" }
-      - { name: unknown_permission_forbidden, type: _types.basics.boolean, required: true, description: "是否禁止未知权限" }
-
-  - name: default_role
-    type: _types.basics.string
-    required: true
-    pattern: '^platform\.rbac\.roles\.[a-z][a-z0-9_]*$'
-    description: "默认角色 ID"
+      - name: services
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        unique_key: service
+        description: "service step 权限要求索引；对应 cap.services services.steps 中 kind=perm 的 step"
+        item_fields:
+          - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*$', description: "service step 全限定 ID（具体到 step）；该 step 必须为 kind=perm" }
+          - { name: permissions, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.rbac\.permissions\.[a-z][a-z0-9_]*$', description: "本入口要求的权限点全限定 ID 集合（全部满足，AND）；必须与对应 step 的 permissions 完全一致" }
 
 rules:
-  - { id: permission-code-shape, text: "naming.pattern 必须是 <resource>_<action>；permissions[].id 必须等于 <resource>_<action>；action 必须在 naming.actions", implemented_by: [ permission-code-shape ] }
-  - { id: role-inheritance, text: "inherits 必须指向已声明角色；禁止自继承与环；继承深度不得超过 platform.configs.backend.security.roles.max_inheritance_depth，该参数必须存在", implemented_by: [ role-inheritance ] }
-  - { id: role-permissions, text: "constraints.unknown_permission_forbidden 为 true 时 permissions 必须是已声明权限；仅 boundaries.wildcard.allowed_for 中的角色可使用 *；default_role 必须存在", implemented_by: [ role-permissions ] }
+  - { id: permission-code-shape, text: "permissions[].id 必须等于 <resource>_<action>；permissions[].action 只能是 create/read/update/delete", implemented_by: [ permission-code-shape ] }
+  - { id: permission-catalog, text: "requirements.actions/protocols/services[].permissions 与三类载体 step/route_policy 的 permissions 必须引用已声明权限；每个 permission 至少被 requirements 中一条引用；create/read/update/delete 每种权限类型至少被一个 permission 使用", implemented_by: [ permission-catalog ] }
+  - { id: permission-requirement-sync, text: "platform.rbac.requirements 与三类权限载体双向一致：actions ↔ feature.pages 的 kind=perm step、services ↔ cap.services 的 kind=perm step、protocols ↔ cap.http_route 的 route_policy（operation 必须存在且 auth=Bearer）；每个载体与每条 requirement 恰好互相出现一次，permissions 集合完全相等；不允许悬空引用、漏登记或漂移", implemented_by: [ permission-requirement-sync ] }
+  - { id: permission-coverage, text: "每个 auth=Bearer 且 method 非 get 的 HTTP operation 必须在 cap.http_route 声明非空 permissions", implemented_by: [ permission-coverage ] }
+  - { id: permission-step, text: "kind=perm step 必须声明非空 permissions 集合；when 只允许 kind=when 或 kind=perm；kind=perm 不得声明本 kind 的 target 字段（page 的 action/operation/broadcast/views，service 的 query/service/queue/cron/protocol）；page kind=perm 的 output/errors 必须为空，service kind=perm 的 output 必须为空；其他 kind 不得声明 permissions", implemented_by: [ permission-step ] }

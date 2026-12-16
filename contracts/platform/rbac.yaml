@@ -1,84 +1,84 @@
-# 权限点与角色映射；继承深度上限在 platform.configs.backend.security.roles.max_inheritance_depth 声明。
+# RBAC：权限点目录与权限要求索引。权限点是唯一授权词表；三类载体各自声明 permissions，
+# requirements 三组对全部载体做双向全量索引；具体角色由项目自己实现，不在本契约出现。
 
 id: platform.rbac
-summary: "权限点与角色映射"
+summary: "RBAC 权限点目录与权限要求索引"
 schema_version: 1
 stability: draft
 do_not:
+  - "不得在本契约声明具体角色、角色继承、默认角色或角色分配；角色是项目动态数据"
   - "权限点只增不改；删除必须走弃用流程"
   - "资源级权限不要只靠权限点，必须在 features/flows 声明"
-  - "角色只增不改；删除必须走弃用流程"
-  - "最大继承深度只在 platform.configs.backend.security.roles.max_inheritance_depth 声明；本文件不重复写值"
-
-naming:
-  pattern: "<resource>_<action>"
-  actions: [ read, write, delete, manage ]
+  - "权限只在三类载体声明：cap.http_route 的 route_policy.permissions、feature.pages 的 kind=perm step、cap.services 的 kind=perm step；requirements 只做双向索引"
+  - "requirements 的 actions/protocols/services 与载体 permissions 必须完全一致；不得只改一侧"
+  - "permissions 是全部满足（AND）的权限点集合；禁止通配"
 
 permissions:
   # ---------- 字典 ----------
-  - { id: dictionary_read, resource: dictionary, action: "read", description: "查看字典" }
-  - { id: dictionary_write, resource: dictionary, action: "write", description: "创建与编辑字典" }
-  - { id: dictionary_delete, resource: dictionary, action: "delete", description: "删除字典" }
+  - { id: dictionary_create, resource: dictionary, action: create, description: "创建字典" }
+  - { id: dictionary_read, resource: dictionary, action: read, description: "查看字典" }
+  - { id: dictionary_update, resource: dictionary, action: update, description: "修改字典（含导入、移动、启停）" }
+  - { id: dictionary_delete, resource: dictionary, action: delete, description: "删除字典" }
 
   # ---------- 附件 ----------
-  - { id: attachment_read, resource: attachment, action: "read", description: "查看附件" }
-  - { id: attachment_write, resource: attachment, action: "write", description: "上传、替换与标记失败" }
-  - { id: attachment_delete, resource: attachment, action: "delete", description: "删除附件" }
-
-  # ---------- 账号 ----------
-  - { id: account_read, resource: account, action: "read", description: "查看账号" }
-  - { id: account_write, resource: account, action: "write", description: "创建与编辑账号" }
-  - { id: account_delete, resource: account, action: "delete", description: "删除账号" }
+  - { id: attachment_create, resource: attachment, action: create, description: "上传附件（创建）" }
+  - { id: attachment_read, resource: attachment, action: read, description: "查看与下载附件" }
+  - { id: attachment_update, resource: attachment, action: update, description: "完成或标记附件上传" }
+  - { id: attachment_delete, resource: attachment, action: delete, description: "删除附件" }
 
   # ---------- 计量单位 ----------
-  - { id: unit_read, resource: unit, action: "read", description: "查看计量单位" }
-
-  # ---------- 角色 ----------
-  - { id: role_manage, resource: role, action: "manage", description: "管理角色与权限" }
+  - { id: unit_read, resource: unit, action: read, description: "查看计量单位" }
 
   # ---------- 审计 ----------
-  - { id: audit_read, resource: audit, action: "read", description: "查看审计日志" }
-  - { id: audit_write, resource: audit, action: "write", description: "上报审计事件" }
+  - { id: audit_create, resource: audit, action: create, description: "上报审计事件" }
 
-boundaries:
-  resource_level:
-    example: "见 feature.flows.account.rules.self_only"
+  # ---------- 账号 ----------
+  - { id: account_create, resource: account, action: create, description: "创建账号" }
+  - { id: account_read, resource: account, action: read, description: "查看账号" }
+  - { id: account_update, resource: account, action: update, description: "修改账号（含激活、封禁、绑定认证）" }
+  - { id: account_delete, resource: account, action: delete, description: "删除账号" }
 
-  wildcard:
-    allowed_for: [ platform.rbac.roles.admin ]
-    note: "仅 admin 角色可使用 *"
+requirements:
+  actions: [ ]
 
-roles:
-  - id: admin
-    name: 管理员
-    description: "全部权限"
-    inherits: [ ]
-    permissions: [ "*" ]
+  protocols:
+  # 每个受保护 HTTP operation 的唯一权限要求：protocol 必须在 protocols 中登记，permissions 为全部满足（AND）。
+  # ---------- dictionary ----------
+  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary.get', permissions: [ platform.rbac.permissions.dictionary_read ] }
+  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary.post', permissions: [ platform.rbac.permissions.dictionary_create ] }
+  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get', permissions: [ platform.rbac.permissions.dictionary_read ] }
+  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post', permissions: [ platform.rbac.permissions.dictionary_update ] }
+  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get', permissions: [ platform.rbac.permissions.dictionary_read ] }
+  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch', permissions: [ platform.rbac.permissions.dictionary_update ] }
+  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete', permissions: [ platform.rbac.permissions.dictionary_delete ] }
+  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get', permissions: [ platform.rbac.permissions.dictionary_read ] }
+  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post', permissions: [ platform.rbac.permissions.dictionary_update ] }
+  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post', permissions: [ platform.rbac.permissions.dictionary_update ] }
+  # ---------- attachment ----------
+  - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment.get', permissions: [ platform.rbac.permissions.attachment_read ] }
+  - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment.post', permissions: [ platform.rbac.permissions.attachment_create ] }
+  - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get', permissions: [ platform.rbac.permissions.attachment_read ] }
+  - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete', permissions: [ platform.rbac.permissions.attachment_delete ] }
+  - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post', permissions: [ platform.rbac.permissions.attachment_update ] }
+  - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get', permissions: [ platform.rbac.permissions.attachment_read ] }
+  - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post', permissions: [ platform.rbac.permissions.attachment_update ] }
+  # ---------- unit ----------
+  - { protocol: 'cap.protocols.http.unit.paths.admin.v1.unit.get', permissions: [ platform.rbac.permissions.unit_read ] }
+  - { protocol: 'cap.protocols.http.unit.paths.admin.v1.unit/{code}.get', permissions: [ platform.rbac.permissions.unit_read ] }
+  - { protocol: 'cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get', permissions: [ platform.rbac.permissions.unit_read ] }
+  # ---------- audit ----------
+  - { protocol: 'cap.protocols.http.audit.paths.admin.v1.audit/report.post', permissions: [ platform.rbac.permissions.audit_create ] }
+  # ---------- account ----------
+  - { protocol: 'cap.protocols.http.account.paths.admin.v1.account.get', permissions: [ platform.rbac.permissions.account_read ] }
+  - { protocol: 'cap.protocols.http.account.paths.admin.v1.account.post', permissions: [ platform.rbac.permissions.account_create ] }
+  - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.get', permissions: [ platform.rbac.permissions.account_read ] }
+  - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.patch', permissions: [ platform.rbac.permissions.account_update ] }
+  - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.delete', permissions: [ platform.rbac.permissions.account_delete ] }
+  - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post', permissions: [ platform.rbac.permissions.account_update ] }
+  - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post', permissions: [ platform.rbac.permissions.account_update ] }
+  # ---------- auth ----------
+  - { protocol: 'cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post', permissions: [ platform.rbac.permissions.account_update ] }
+  - { protocol: 'cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post', permissions: [ platform.rbac.permissions.account_update ] }
+  - { protocol: 'cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post', permissions: [ platform.rbac.permissions.account_update ] }
 
-  - id: operator
-    name: 运营
-    description: "可管理账号，不可删除"
-    inherits: [ platform.rbac.roles.viewer ]
-    permissions:
-      - platform.rbac.permissions.account_read
-      - platform.rbac.permissions.account_write
-
-  - id: viewer
-    name: 只读
-    description: "仅查看"
-    inherits: [ ]
-    permissions:
-      - platform.rbac.permissions.account_read
-
-  - id: auditor
-    name: 审计员
-    description: "只读 + 审计日志"
-    inherits: [ platform.rbac.roles.viewer ]
-    permissions:
-      - platform.rbac.permissions.audit_read
-
-constraints:
-  cycle_forbidden: true
-  unknown_permission_forbidden: true
-
-default_role: platform.rbac.roles.viewer
+  services: [ ]
