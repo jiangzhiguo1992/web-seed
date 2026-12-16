@@ -13,26 +13,31 @@ fields:
     required: true
     const: platform.architecture.dependencies
     description: "契约 ID"
+
   - name: summary
     type: _types.basics.string
     required: true
     description: "一句话说明"
+
   - name: schema_version
     type: _types.basics.integer.32
     required: true
     const: 1
     description: "格式版本"
+
   - name: stability
     type: _types.basics.string
     required: true
     enum: [ draft, stable, deprecated ]
     default: draft
     description: "稳定度"
+
   - name: do_not
     type: _types.structures.set<_types.basics.string>
     required: true
     unique: true
     description: "实例级负向约束"
+
   - name: layers
     type: _types.structures.list<_types.structures.object>
     required: true
@@ -46,6 +51,7 @@ fields:
       - { name: exclude, type: _types.structures.list<_types.basics.string>, required: false, description: "可选：从本层 in 命中结果中剔除的源文件 glob；用于单文件层拆分或显式例外" }
       - { name: may_use, type: _types.structures.list<_types.basics.string>, required: true, description: "允许依赖的其他层名（同层依赖总是允许）" }
       - { name: packages, type: _types.structures.list<_types.basics.string>, required: true, description: "允许导入的外部库白名单：std 代表 Go 标准库；包名精确匹配或前缀/子路径匹配；未列出即禁止" }
+
   - name: forbidden_imports
     type: _types.structures.list<_types.structures.object>
     required: true

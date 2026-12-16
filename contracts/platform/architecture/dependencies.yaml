@@ -8,6 +8,7 @@ do_not:
   - "新增源文件必须归属唯一 layer；跨层依赖只能通过 may_use 声明"
   - "layer.packages 是该层全部导入库的白名单；std 仅代表 Go 标准库，不自动放行第三方库"
   - "禁止导入的库不得绕过分层；例外必须逐文件写入 except 并由代码评审说明原因"
+
 layers:
   - name: api-cmd
     language: go
@@ -104,6 +105,7 @@ layers:
     in: "apps/web/packages/eslint-config/**"
     may_use: [ ]
     packages: [ ]
+
 forbidden_imports:
   - from: "apps/api/internal/modules/**"
     import: "net/http"

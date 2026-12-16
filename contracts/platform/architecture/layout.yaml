@@ -8,6 +8,7 @@ do_not:
   - "根目录只允许 root.entries 与 root.local 列出的条目；依赖目录与部署编排不得落在根目录"
   - "固定路径不可改名、移动或删除；派生目标只能由对应生成命令写入"
   - "open 区允许创建命中 files/dirs 规则的目录与文件，closed 区不得新增条目"
+
 root:
   entries:
     - ".gitattributes"
@@ -33,6 +34,7 @@ root:
     - ".ruff_cache"
     - ".vscode"
     - "build"
+
 ignore:
   - "**/.cache/**"
   - "**/.DS_Store"
@@ -50,6 +52,7 @@ ignore:
   - "**/playwright-report/**"
   - "**/test-results/**"
   - "**/*.tsbuildinfo"
+
 fixed:
   - { path: "AGENTS.md", kind: file }
   - { path: "Makefile", kind: file }
@@ -83,8 +86,10 @@ fixed:
   - { path: "deploys/web/Dockerfile", kind: file }
   - { path: "scripts/contract/validate.sh", kind: file }
   - { path: "scripts/cmd/go.mod", kind: file }
+
 modules:
   root: "apps/api/internal/modules"
+
 zones:
   - path: "contracts/platform/architecture"
     policy: closed
@@ -129,6 +134,7 @@ zones:
     recursive: true
     files: [ "**/*.yml", "**/*.yaml", "**/*.md" ]
     dirs: [ "**" ]
+
 relations:
   - kind: derives
     from: [ "contracts/data/tables/*.yaml", "contracts/data/storage.yaml" ]

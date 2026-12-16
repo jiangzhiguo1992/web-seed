@@ -13,26 +13,31 @@ fields:
     required: true
     const: platform.architecture.layout
     description: "契约 ID"
+
   - name: summary
     type: _types.basics.string
     required: true
     description: "一句话说明"
+
   - name: schema_version
     type: _types.basics.integer.32
     required: true
     const: 1
     description: "格式版本"
+
   - name: stability
     type: _types.basics.string
     required: true
     enum: [ draft, stable, deprecated ]
     default: draft
     description: "稳定度"
+
   - name: do_not
     type: _types.structures.set<_types.basics.string>
     required: true
     unique: true
     description: "实例级负向约束"
+
   - name: root
     type: _types.structures.object
     required: true
@@ -40,10 +45,12 @@ fields:
     fields:
       - { name: entries, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, unique: true, description: "根目录允许且必须存在的条目名（精确匹配）" }
       - { name: local, type: _types.structures.list<_types.basics.string>, required: true, unique: true, description: "根目录允许但不要求存在的本地条目名（glob）" }
+
   - name: ignore
     type: _types.structures.list<_types.basics.string>
     required: true
     description: "zone/关系扫描忽略的本地与占位路径 glob（仓库相对路径）；不适用于根目录 entries 校验"
+
   - name: fixed
     type: _types.structures.list<_types.structures.object>
     required: true
@@ -53,12 +60,14 @@ fields:
     item_fields:
       - { name: path, type: _types.basics.string, required: true, description: "仓库相对路径" }
       - { name: kind, type: _types.basics.string, required: true, enum: [ file, dir ], description: "期望的文件系统类型" }
+
   - name: modules
     type: _types.structures.object
     required: true
     description: "业务模块代码根：一级目录必须是 platform.registry.modules 中登记的模块"
     fields:
       - { name: root, type: _types.basics.string, required: true, description: "模块代码根目录" }
+
   - name: zones
     type: _types.structures.list<_types.structures.object>
     required: true
@@ -72,6 +81,7 @@ fields:
       - { name: allow, type: _types.structures.list<_types.basics.string>, required: false, description: "closed 区允许的直接子项名（glob）" }
       - { name: files, type: _types.structures.list<_types.basics.string>, required: false, description: "open 区允许的文件相对路径 glob（支持 **）" }
       - { name: dirs, type: _types.structures.list<_types.basics.string>, required: false, description: "open 区允许的目录相对路径 glob（支持 **）" }
+
   - name: relations
     type: _types.structures.list<_types.structures.object>
     required: true
