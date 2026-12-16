@@ -69,10 +69,11 @@ ci:
     - { name: docs, commands: [ "./scripts/check-docs.sh" ], blocking: true }
     - { name: tools, commands: [ "go build ./...", "go vet ./...", "gofmt -l .", "go test ./...", "make lint-web-styles", "make lint-web-boundaries" ], blocking: true }
     - { name: acceptance-seed, commands: [ "make test-acceptance-seed" ], blocking: true }
-    - { name: contracts, commands: [ "make check-rule-ids", "make audit-types", "make contract-check", "make check-index", "make gen-check-core" ], blocking: true }
+    - { name: contracts, commands: [ "make check-rule-ids", "make audit-types", "make contract-check", "make versions-report", "make check-index", "make gen-check-core" ], blocking: true }
     - { name: derive-smoke, commands: [ "make derive-smoke" ], blocking: true }
     - { name: contract-compat, commands: [ "make contract-compat" ], blocking: true }
     - { name: rule-tests, commands: [ "make gen-rule-tests-check" ], blocking: true }
+    - { name: deploys, commands: [ "make deploy-check" ], blocking: true }
 
 forbidden:
   - "测试里 sleep 固定时长（除显式超时测试）"

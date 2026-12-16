@@ -4,6 +4,8 @@
 - 日期：2026-12-08（同日修订：`renderer` 进 `_widgets`；`feature.widgets` 改为页面使用索引；二次修订：`variant_components`、组件清单与生成器写回；三次修订：`renders` 收拢、GenericWidget、props/slots 对账）
 - 关联：`contracts/_meta/_widgets.yaml`、`contracts/_meta/feature.widgets.yaml`、`contracts/features/widgets.yaml`、`contracts/_meta/feature.pages.yaml`、`scripts/cmd/gen_widgets`、`scripts/cmd/gen_pages`、`scripts/cmd/gen_widget_usage`
 
+> 2026-12-16 修订：[ADR 0048](0048-architecture-contract-consolidation.md) 将组件清单从 architecture 移出，现行 ID 为 `platform.components`（`contracts/platform/components.yaml`）；第 8 节已按现行归属更新。
+
 ## 背景
 
 `_widgets.yaml` 是页面组件的封闭词汇表与视觉配方注册表，但“条目由哪个 Vue 组件实现”只存在于 `gen_pages` 的 switch、`gen_widgets` 的结构组件清单和 ui-kit 的导出中。契约 YAML 是第一真相源，脚本与生成器不应各自维护一份隐式的 widget→组件映射。
@@ -128,13 +130,13 @@ flex:
 
 `applies_to` 由此从“design-system 元数据”变成 `gen_pages` 的实际输入。
 
-### 8. 全量组件清单归 `platform.architecture.components`
+### 8. 全量组件清单归 `platform.components`
 
-`feature.widgets` 不登记组件。ui-kit 的实际组件清单（SFC 文件名与 `generated/*.ts` 的 PascalCase `export const`）放在独立的 `contracts/platform/architecture/components.yaml`：
+`feature.widgets` 不登记组件。ui-kit 的实际组件清单（SFC 文件名与 `generated/*.ts` 的 PascalCase `export const`）放在独立的 `contracts/platform/components.yaml`：
 
 - `component-registry` 校验清单与 ui-kit 导出精确一致、`path` 存在；
 - `_widgets.renders.component` / `renders.variants` 必须已登记；
-- 新增/删除组件只改 `platform.architecture.components`，不触碰 `feature.widgets`。
+- 新增/删除组件只改 `platform.components`，不触碰 `feature.widgets`。
 
 ## 否决方案
 

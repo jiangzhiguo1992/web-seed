@@ -37,8 +37,10 @@
 | `platform.configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数（name/description/env/kind/default/values/min/max/pattern/persist/applies_to）；`persist: public\|sensitive\|encrypted` 标注敏感与存储等级；`applies_to` 指向参数将要应用到的契约或位置（至少一项；目标无需已登记或已实现，不做存在性校验）；`config-cross` 校验 `access_ttl < refresh_ttl`、`idle_timeout < absolute_timeout` 与 `database_max_idle_conns <= database_max_conns`；`config-single-source` 校验环境切换配置未在 `platform.configs` 重复登记 |
 | `platform.registry.yaml` | 终端与模块注册表：clients（status/modules）+ modules（status/optional/clients）；owner_module 唯一来源 |
 | `platform.inits.yaml` | 系统启动编排：backend service/cron/rule 方法列表、frontend client→flow/rule 方法 map；rule 为自由文本 |
-| `platform.architecture.placement.yaml` | 代码落点：应用目录与目录级反向白名单 |
-| `platform.architecture.components.yaml` | ui-kit 实际组件清单；与 ui-kit 导出精确一致（落点 `platform/architecture/components.yaml`） |
+| `platform.architecture.layout.yaml` | 仓库布局：根目录白名单、固定路径、目录增长策略（open/closed/模块目录）、派生与关联关系 |
+| `platform.architecture.dependencies.yaml` | 依赖约束：Go/Web 源文件分层、层间依赖、每层允许导入的库、禁止导入与文件级例外 |
+| `platform.components.yaml` | ui-kit 实际组件清单；与 ui-kit 导出精确一致（落点 `platform/components.yaml`） |
+| `platform.versions.yaml` | 开发环境与依赖库版本矩阵：工具链（go/node/pnpm）、镜像、直接依赖；与清单文件双向覆盖对账 |
 | `platform.protocol.http.request.yaml` | HTTP 请求头与传输层头 |
 | `platform.protocol.http.response.yaml` | HTTP 状态映射、错误码、响应头与码表 |
 | `platform.protocol.http.middleware.yaml` | 中间件链与每个中间件的执行语义（认证、限流、预算、HTTPS/CORS/安全头/CSRF/XSS，软约束） |
@@ -48,7 +50,6 @@
 | `platform.env.yaml` | 环境清单与部署配置：`configs[]` 按环境声明域名、连接串、密钥占位、日志与安全开关；随部署环境切换的配置只在此声明 |
 | `platform.quality.yaml` | 测试门槛、必测项、CI jobs 与 gates |
 | `platform.logs.yaml` | 实现层日志字段切面：`fields` 固定 `queries` / `services` / `protocols` / `flows` / `actions` 五组；`required` 为全层公共信封字段；`log-field-groups` 校验分组非空、组内唯一、跨组同名定义一致与每组定制化 |
-| `platform.architecture.go_arch.yaml` | Go 分层与模块依赖 |
 | `platform.i18n.yaml` | 错误文案：`_base.yaml` 放 locale 策略与展示格式，业务域文件放 `strings` |
 
 **引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生，也不能缺少分组字段名（如 `cap.queues.queues.<id>`、`cap.crons.crons.<id>`、`platform.errors.<module>.errors.<CODE>`、`platform.i18n.<module>.strings.<id>`）。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`_types.customs.<id>`、`_types.structures.<id>`、`_types.schemas.<id>`、`_types.basics.<name>`、`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.queues.queues.<queue>`、`cap.queues.queues.<queue>.consumers.<id>`、`cap.crons.crons.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.operations.<id>`、`feature.routes.<client>.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<module>.errors.<CODE>`（文件 stem 即模块）、`platform.i18n.<module>.strings.<id>`、`platform.rbac.permissions.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`。
@@ -179,7 +180,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
   `[rule-id]`；反向检查所有非 `schema.*` 输出都必须被某条规则声明。
 - `rule_ids_gen.go` 由 `make gen-rule-ids` 从 `rulef("...")` 生成；独立二进制也带完整映射。
 - `docs/contracts/generated/rule-tests.md` 由 `make gen-rule-tests` 生成，`refs` 为 0 表示该规则只有实现、没有测试直接断言；`make gen-check` 会阻止映射表过期，并按 `-max-zero` 阈值阻止新增未覆盖规则。
-- `rules` 只允许出现在 `_meta`（`features/flows`、`platform/architecture/go_arch` 等领域规则集除外）；`do_not` 只允许出现在具体契约。规则 ID 全局唯一，跨类型重复声明直接报错。
+- `rules` 只允许出现在 `_meta`（`features/flows` 等领域规则集除外）；`do_not` 只允许出现在具体契约。规则 ID 全局唯一，跨类型重复声明直接报错。
 - `do_not` 是显式 soft zone：数据类契约额外要求每条提到本契约标识（`do-not-specific` 等），cap/feature 类只做跨文件去重，不强制 token；其标识常是嵌套的 service/topic/page/action，token 启发式会误伤，因此不升级为硬约束。
 - 生成物中的 YAML（OpenAPI 与 scenarios）按语义比较，忽略空白、键顺序与 flow/block 排版；TS/Go/SQL 仍按字节比较。
 - `generated: true` 字段必须同时 `write: forbidden`；由 `make gen-graph` 写入，checker 对账。

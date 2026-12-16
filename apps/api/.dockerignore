@@ -1,0 +1,12 @@
+# 构建上下文：apps/api（docker build -f deploys/api/Dockerfile apps/api）
+
+.git
+.gitignore
+.gitattributes
+.idea
+.vscode
+*.out
+*.test
+*.log
+.DS_Store
+tmp

@@ -26,14 +26,15 @@ var domainFiles = map[string]string{
 }
 
 var sharedFiles = map[string]bool{
-	"access.go": true, "architecture.go": true, "http_route.go": true, "rbac.go": true,
+	"access.go": true, "http_route.go": true, "rbac.go": true,
 	"observability.go": true, "quality.go": true,
-	"platform_configs.go": true, "web_deps.go": true,
+	"platform_configs.go": true, "platform_versions.go": true,
+	"architecture_layout.go": true, "architecture_dependencies.go": true,
 	"audit.go": true, "http_wire.go": true, "http_errors.go": true, "http_headers.go": true, "http_security.go": true, "http_routing.go": true,
 	"i18n.go": true, "capabilities.go": true, "checker.go": true,
 	"entities.go": true, "enum_codes.go": true, "enums.go": true,
 	"errors.go": true, "flows.go": true, "modules.go": true, "registry_inventory.go": true, "order.go": true,
-	"placement.go": true, "code_placement.go": true, "queries.go": true, "query_crud.go": true, "query_indexes.go": true, "query_storage.go": true, "query_table_derived.go": true,
+	"placement.go": true, "queries.go": true, "query_crud.go": true, "query_indexes.go": true, "query_storage.go": true, "query_table_derived.go": true,
 	"redundancy.go": true, "references.go": true, "refs.go": true,
 	"rule_ids.go": true, "rule_ids_gen.go": true, "scaffold.go": true, "schema.go": true,
 	"platform.go": true, "platform_components.go": true, "ref_owner.go": true,

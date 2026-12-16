@@ -78,9 +78,9 @@ func TestPlatformMetaRejectsUnknownNestedField(t *testing.T) {
 			item, _ := asMap(queries[0])
 			item["bogus"] = true
 		}},
-		{"platform.architecture.go_arch", "contracts/platform/architecture/go_arch.yaml", func(doc map[string]any) {
-			layers := asList(doc["layers"])
-			item, _ := asMap(layers[0])
+		{"platform.architecture.layout", "contracts/platform/architecture/layout.yaml", func(doc map[string]any) {
+			zones := asList(doc["zones"])
+			item, _ := asMap(zones[0])
 			item["bogus"] = true
 		}},
 		{"platform.env", "contracts/platform/env.yaml", func(doc map[string]any) {

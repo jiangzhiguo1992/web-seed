@@ -1,6 +1,8 @@
 # 0027 registry 与 placement 分责
 
 > 2026-12-10 修订：`feature.pages.info.clients` 与 `cap.protocols.http.mount.clients` 已删除；文件头 `owner_client` 是唯一 client 归属，页面/流程/HTTP 文件与 routes、协议、project app 的一致性由 checker 直接对账。
+>
+> 2026-12-16 状态：本文由 [ADR 0048](0048-architecture-contract-consolidation.md) 取代。`platform.architecture.placement` 已改为 `platform.architecture.layout`，`go_arch` / `web_deps` 合并为 `platform.architecture.dependencies`，旧规则 `placement-registry` / `architecture-refs` / `architecture-module-deps` 与旧 checker 已删除；下文保留历史决策。
 
 - 状态：已采纳
 - 日期：2026-12-09

@@ -1,0 +1,111 @@
+# 依赖方向与导入库约束：源文件分层、层间依赖、每层可导入的库与禁止导入。
+
+id: platform.architecture.dependencies
+summary: "依赖约束：Go/Web 源文件分层、层间依赖、每层允许导入的库与禁止导入"
+schema_version: 1
+stability: draft
+do_not:
+  - "新增源文件必须归属唯一 layer；跨层依赖只能通过 may_use 声明"
+  - "layer.packages 是该层全部导入库的白名单；std 仅代表 Go 标准库，不自动放行第三方库"
+  - "禁止导入的库不得绕过分层；例外必须逐文件写入 except 并由代码评审说明原因"
+layers:
+  - name: api-cmd
+    language: go
+    in: "apps/api/cmd/**"
+    may_use: [ "api-composition", "api-platform" ]
+    packages: [ "std" ]
+  - name: api-composition
+    language: go
+    in: "apps/api/internal/composition/**"
+    may_use: [ "api-modules", "api-platform", "api-generated" ]
+    packages: [ "std", "github.com/go-chi/chi/v5", "github.com/jackc/pgx/v5" ]
+  - name: api-modules
+    language: go
+    in: "apps/api/internal/modules/**"
+    may_use: [ "api-platform", "api-generated" ]
+    packages: [ "std" ]
+  - name: api-platform
+    language: go
+    in: "apps/api/internal/platform/**"
+    may_use: [ "api-generated" ]
+    packages: [ "std", "github.com/go-chi/chi/v5" ]
+  - name: api-generated
+    language: go
+    in: "apps/api/internal/generated/**"
+    may_use: [ ]
+    packages: [ "std" ]
+  - name: tools
+    language: go
+    in: "scripts/cmd/**"
+    may_use: [ ]
+    packages: [ "std", "github.com/getkin/kin-openapi/openapi3", "github.com/jackc/pgx/v5", "gopkg.in/yaml.v3" ]
+  - name: web-admin-entry
+    language: web
+    in: "apps/web/admin/src/*"
+    may_use: [ "web-admin-app", "web-admin-pages", "web-admin-features", "web-admin-shared", "web-admin-generated" ]
+    packages: [ "vue", "@webseed/ui-kit", "@webseed/api-client" ]
+  - name: web-admin-app
+    language: web
+    in: "apps/web/admin/src/app/**"
+    may_use: [ "web-admin-pages", "web-admin-features", "web-admin-shared", "web-admin-generated" ]
+    packages: [ "vue" ]
+  - name: web-admin-pages
+    language: web
+    in: "apps/web/admin/src/pages/**"
+    may_use: [ "web-admin-features", "web-admin-shared", "web-admin-generated" ]
+    packages: [ "vue", "@webseed/ui-kit", "@webseed/api-client" ]
+  - name: web-admin-features
+    language: web
+    in: "apps/web/admin/src/features/**"
+    may_use: [ "web-admin-shared", "web-admin-generated" ]
+    packages: [ "vue", "@webseed/ui-kit", "@webseed/api-client" ]
+  - name: web-admin-shared
+    language: web
+    in: "apps/web/admin/src/shared/**"
+    may_use: [ "web-admin-generated" ]
+    packages: [ "vue", "@webseed/ui-kit", "@webseed/api-client", "node:assert/strict", "node:test" ]
+  - name: web-admin-generated
+    language: web
+    in: "apps/web/admin/src/generated/**"
+    may_use: [ ]
+    packages: [ "vue", "@webseed/ui-kit" ]
+  - name: web-admin-e2e
+    language: web
+    in: "apps/web/admin/e2e/**"
+    may_use: [ "web-admin-shared", "web-admin-generated" ]
+    packages: [ "@axe-core/playwright", "@playwright/test", "node:fs", "node:path", "pg", "vue", "yaml" ]
+  - name: web-admin-e2e-pages
+    language: web
+    in: "apps/web/admin/src/e2e/**"
+    may_use: [ "web-admin-shared", "web-admin-generated" ]
+    packages: [ "@axe-core/playwright", "@playwright/test", "node:fs", "node:path", "pg", "vue", "yaml" ]
+  - name: web-admin-e2e-config
+    language: web
+    in: "apps/web/admin/playwright.config.ts"
+    may_use: [ "web-admin-e2e", "web-admin-e2e-pages" ]
+    packages: [ "@playwright/test", "node:path" ]
+  - name: web-admin-config
+    language: web
+    in: "apps/web/admin/vite.config.ts"
+    may_use: [ ]
+    packages: [ "@tailwindcss/vite", "@vitejs/plugin-vue", "vite" ]
+  - name: web-ui-kit
+    language: web
+    in: "apps/web/packages/ui-kit/**"
+    may_use: [ ]
+    packages: [ "@internationalized/date", "chart.js", "class-variance-authority", "clsx", "node:assert/strict", "node:test", "reka-ui", "tailwind-merge", "vue" ]
+  - name: web-api-client
+    language: web
+    in: "apps/web/packages/api-client/**"
+    may_use: [ ]
+    packages: [ "node:assert/strict", "node:test" ]
+  - name: web-eslint-config
+    language: web
+    in: "apps/web/packages/eslint-config/**"
+    may_use: [ ]
+    packages: [ ]
+forbidden_imports:
+  - from: "apps/api/internal/modules/**"
+    import: "net/http"
+    except: [ "apps/api/internal/modules/account/notifier.go", "apps/api/internal/modules/account/notifier_test.go" ]
+    reason: "业务模块不得直接承担 HTTP 传输；webhook 投递适配器作为显式例外逐文件登记"

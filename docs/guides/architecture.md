@@ -89,7 +89,7 @@
 - [x] `apps/api` 骨架（`cmd/` `internal/{platform,modules,composition,generated}`、`composition/<app>/handlers/`、`migrations/` `queries/`）
 - [x] `apps/web/admin` 骨架（`src/{app,pages,features,shared}`）
 - [x] `apps/web/packages/{api-client,ui-kit,design-system,tsconfig,eslint-config}`
-- [x] `compose.yaml`（profiles: core/data/mail/object/observability）
+- [x] `deploys/compose.yaml`（profiles: core/data/mail/object/observability）
 - [x] `scripts/{derive,doctor,check-docs,gen-env}.sh` 空壳 + `make help`
 - [x] `Makefile` 预留 `gen` target（P2 实现），空跑时提示未配置
 
@@ -283,7 +283,7 @@ web-seed/
 │   ├── capabilities/                 #   services / lifecycles / queues / crons / protocols
 │   ├── features/                     #   routes / pages / flows
 │   ├── scenarios/                    #   tables / protocols / pages
-│   └── platform/                     #   环境/版本/错误/枚举/HTTP/质量/配置/架构/设计/观测/埋点/安全
+│   └── platform/                     #   环境/版本矩阵/错误/HTTP/质量/配置/架构/组件清单（architecture/{layout,dependencies}）
 ├── docs/
 │   ├── index.md                      # 唯一地图（AI 入口）
 │   ├── adr/                          # 决策记录（含 Rejected alternatives）
@@ -303,16 +303,17 @@ web-seed/
 │   │   │   ├── composition/adminapi/  # app.go / routes.go / routes_test.go
 │   │   │   └── generated/            # 生成物入库
 │   │   ├── migrations/  queries/      # 生成物：来自 contracts/data
-│   │   ├── sqlc.yaml  codegen/  Dockerfile
+│   │   ├── sqlc.yaml  codegen/  .dockerignore
 │   │   └── ...
 │   └── web/
 │       ├── admin/                    [C] 模板默认端
-│       │   ├── AGENTS.md  vite.config.ts  Dockerfile
+│       │   ├── AGENTS.md  vite.config.ts
 │       │   └── src/{app,pages,features,shared}
 │       │   # user 端为派生时按需新增（非模板默认）
 │       └── packages/{api-client,ui-kit,design-system,tsconfig,eslint-config}
 │
-├── compose.yaml                      [O] profiles: core/data/mail/object/observability
+├── deploys/                          [C] compose.yaml + api/Dockerfile + web/Dockerfile
+├── apps/web/.dockerignore            # Web 构建上下文忽略文件（apps/api/.dockerignore 同理）
 ├── scripts/{derive,doctor,check-docs,gen-env}.sh
 ├── scripts/contract/{scaffold,validate}.sh
 ├── scripts/cmd/                    # 契约工具 Go module
@@ -500,6 +501,7 @@ contract: gen-diff → contract-graph → oasdiff
 api:      lint → arch-lint → test → build → schema-verify
 web:      lint → typecheck → test → build → client-coverage
 e2e:      compose up → playwright
+deploys:  deploy-check（Dockerfile 上下文静态检查 + compose config）→ deploy-build（手动/发布前，需 daemon + registry）
 docs:     check-docs
 self:     doctor（模板自身健康）
 ```
@@ -512,7 +514,14 @@ self:     doctor（模板自身健康）
 
 ### 7.4 版本锁定
 
-`go.mod` 的 go 指令 + `package.json` 的 `packageManager` + `.nvmrc`，零新工具。
+`contracts/platform/versions.yaml`（`platform.versions`）是版本矩阵唯一真相源：工具链（go/node/pnpm）、镜像与直接依赖逐项登记；
+`contract-check` 将它与 `go.mod` 的 go/require 指令、`.nvmrc`、`package.json` 的 engines/packageManager/依赖声明、Dockerfile 的 FROM、
+`deploys/compose.yaml` 与 CI 的 image 声明双向对账；未登记或版本漂移直接失败。`go.sum` / `pnpm-lock.yaml` 仍负责精确传递依赖锁定。
+版本矩阵属平台契约（`platform/versions.yaml`），不属于 `platform/architecture/`。
+
+升级提示：升级 Go/Node/pnpm 或依赖后运行 `make versions-report`；它打印矩阵摘要，并对漂移行给出可直接补入 `contracts/platform/versions.yaml` 的 YAML 片段（`versions-*` 规则同样出现在 `make contract-check` 输出）。`lefthook` 的 `contracts-tools` 钩子已覆盖 `deploys/**`、`.nvmrc`、`scripts/cmd/go.{mod,sum}` 与 `.github/workflows/**`，CI 的 `contracts` job 在 `contract-check` 后运行 `versions-report`。
+
+部署校验：`make deploy-check` 运行 `deploy_check` 静态解析 Dockerfile 的构建上下文与 `COPY` 源路径，并执行 `docker compose --profile core -f deploys/compose.yaml config -q`；CI `deploys` job 执行这一步。`make deploy-build`（`scripts/check-deploys.sh --build`）额外执行真实 `docker build`，需要 Docker daemon 与镜像仓库网络，作为手动/发布前验证。
 
 ---
 

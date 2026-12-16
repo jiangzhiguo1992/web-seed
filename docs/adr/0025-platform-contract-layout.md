@@ -3,6 +3,8 @@
 # 0025 平台契约目录按变更轴组织
 
 > 已被 ADR 0028 取代：`contracts/platform/protocol/http/` 拆分为 8 个变更轴文件，旧 `http_conventions.yaml` 与 `versioning.yaml` 已删除。本文保留当时的布局决策。
+>
+> 2026-12-16 补充：架构契约已由 [ADR 0048](0048-architecture-contract-consolidation.md) 收敛为 `architecture/layout.yaml` + `architecture/dependencies.yaml`，组件清单归 `platform.components`，版本矩阵归 `platform.versions`。本文中的旧 ID 与路径仅作历史记录。
 
 - 状态：Accepted
 - 日期：2026-12-08

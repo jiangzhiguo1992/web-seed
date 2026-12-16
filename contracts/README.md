@@ -138,7 +138,9 @@ contracts/
 │   ├── registry.yaml         #   终端与模块注册表
 │   ├── configs.yaml          #   平台配置参数注册表（backend / frontend）
 │   ├── errors/               #   _base.yaml + 按模块拆分；errors[] + kind: frontend|wire|backend
-│   ├── architecture/{go_arch.yaml,web_deps.json,placement.yaml,components.yaml}
+│   ├── components.yaml      #   ui-kit 实际组件清单
+│   ├── versions.yaml        #   开发环境与依赖库版本矩阵（工具链 / 镜像 / 直接依赖）
+│   ├── architecture/{layout.yaml,dependencies.yaml}
 │   └── i18n/                 #   _base.yaml + 按模块拆分的文案文件
 ```
 
@@ -405,7 +407,7 @@ table:
 | **实例级** | 契约正文 `do_not` | "account.status 使用 integer；枚举只在 entity"、"游标分页要有 tiebreaker" | 就近，只写本文件特有约束 |
 | **全局** | `index.yaml` 的 `global_notes` | "错误响应由生成器注入" | 跨文件坑，极少 |
 
-例外：`features/flows/*`、`platform/architecture/go_arch.yaml` 的 `rules` 是领域规则集正文，不是类型规则清单；除此以外具体契约禁止顶层 `rules`；嵌套的数据属性可以叫 `rules`，不视为契约规则。
+例外：`features/flows/*` 的 `rules` 是领域规则集正文，不是类型规则清单；除此以外具体契约禁止顶层 `rules`；嵌套的数据属性可以叫 `rules`，不视为契约规则。
 
 **不建目录级 index 汇总约束**，原因：
 

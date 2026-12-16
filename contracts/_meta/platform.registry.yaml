@@ -61,7 +61,7 @@ fields:
     required: true
     key_patterns: [ '^[a-z][a-z0-9_]*$' ]
     min_items: 1
-    description: "模块名 → 模块定义；owner_module 使用 platform.registry.modules.<name> 全路径 ID；代码落点见 platform.architecture.placement"
+    description: "模块名 → 模块定义；owner_module 使用 platform.registry.modules.<name> 全路径 ID；代码落点与目录增长规则见 platform.architecture.layout"
     item_fields:
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: status, type: _types.basics.string, required: true, enum: [ planning, planned, developing, developed, testing, tested, preview, released ], default: planning, description: "生命周期：planning/planned/developing/developed/testing/tested/preview/released；status 只是进度元数据，不要求模块目录存在" }

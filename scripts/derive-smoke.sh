@@ -11,6 +11,10 @@ tar -C "$ROOT" \
   --exclude=node_modules --exclude='*/node_modules' \
   --exclude=dist --exclude='*/dist' \
   --exclude=coverage --exclude='*/coverage' \
+  --exclude='*/test-results' --exclude='*/playwright-report' \
+  --exclude=.cache --exclude='*/.cache' \
+  --exclude=.playwright-mcp --exclude=.idea --exclude=.ruff_cache --exclude=.cortexkit \
+  --exclude=build \
   --exclude=.pnpm-store \
   -cf - . | tar -C "$TMP" -xf -
 

@@ -1,3 +1,5 @@
+# 构建上下文：apps/web（docker build -f deploys/web/Dockerfile apps/web）
+
 # 版本控制与仓库元数据
 .git
 .gitignore
@@ -12,8 +14,6 @@
 # 不需要进入 Web 构建上下文
 .github
 docs
-compose.yaml
-apps/api
 scripts
 
 # 依赖与构建产物
@@ -22,6 +22,8 @@ scripts
 **/coverage
 **/*.tsbuildinfo
 **/.vite
+**/test-results
+**/playwright-report
 
 # 本地环境与日志
 .env
@@ -30,5 +32,4 @@ scripts
 **/*.log
 **/.DS_Store
 
-# 注意：contracts/ 必须保留（样式契约在构建时被读取）
-# 注意：apps/web/packages/ 与 apps/ 必须保留（workspace 依赖）
+# 注意：admin/ 与 packages/ 必须保留（workspace 依赖）

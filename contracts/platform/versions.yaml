@@ -1,0 +1,64 @@
+# 开发环境与依赖库版本矩阵：工具链、镜像与允许使用的第三方库版本登记。
+
+id: platform.versions
+summary: "开发环境与依赖库版本矩阵：工具链、镜像与直接依赖版本"
+schema_version: 1
+stability: draft
+do_not:
+  - "工具链、镜像与依赖库版本只在本文件登记；go.mod / package.json / Dockerfile / compose / CI 不得声明未登记或不同版本"
+  - "精确传递依赖由 go.sum 与 pnpm-lock.yaml 锁定，不在本文件逐条重复"
+  - "architecture.dependencies 允许导入的第三方库必须在本文件有版本登记"
+toolchains:
+  - name: go
+    version: "1.27.0"
+    manifests: [ "apps/api/go.mod", "scripts/cmd/go.mod" ]
+  - name: node
+    version: "26"
+    manifests: [ ".nvmrc", "apps/web/package.json" ]
+  - name: pnpm
+    version: "12.18.0"
+    manifests: [ "apps/web/package.json" ]
+images:
+  - { name: "golang", version: "1.27-alpine", manifests: [ "deploys/api/Dockerfile" ] }
+  - { name: "gcr.io/distroless/static-debian12", version: "nonroot", manifests: [ "deploys/api/Dockerfile" ] }
+  - { name: "node", version: "26-alpine", manifests: [ "deploys/web/Dockerfile" ] }
+  - { name: "nginx", version: "1.27-alpine", manifests: [ "deploys/web/Dockerfile" ] }
+  - { name: "postgres", version: "17-alpine", manifests: [ "deploys/compose.yaml", ".github/workflows/ci.yml" ] }
+libraries:
+  - { ecosystem: go, name: "github.com/getkin/kin-openapi", version: "v0.153.0", manifests: ["scripts/cmd/go.mod"] }
+  - { ecosystem: go, name: "github.com/go-chi/chi/v5", version: "v5.5.0", manifests: ["apps/api/go.mod"] }
+  - { ecosystem: go, name: "github.com/go-openapi/jsonpointer", version: "v0.22.5", manifests: ["scripts/cmd/go.mod"] }
+  - { ecosystem: go, name: "github.com/go-openapi/swag/jsonname", version: "v0.25.5", manifests: ["scripts/cmd/go.mod"] }
+  - { ecosystem: go, name: "github.com/jackc/pgpassfile", version: "v1.0.0", manifests: ["apps/api/go.mod", "scripts/cmd/go.mod"] }
+  - { ecosystem: go, name: "github.com/jackc/pgservicefile", version: "v0.0.0-20240606120523-5a60cdf6a761", manifests: ["apps/api/go.mod", "scripts/cmd/go.mod"] }
+  - { ecosystem: go, name: "github.com/jackc/pgx/v5", version: "v5.13.0", manifests: ["scripts/cmd/go.mod"] }
+  - { ecosystem: go, name: "github.com/jackc/pgx/v5", version: "v5.7.6", manifests: ["apps/api/go.mod"] }
+  - { ecosystem: go, name: "github.com/jackc/puddle/v2", version: "v2.2.2", manifests: ["apps/api/go.mod"] }
+  - { ecosystem: go, name: "github.com/kr/pretty", version: "v0.3.1", manifests: ["scripts/cmd/go.mod"] }
+  - { ecosystem: go, name: "github.com/santhosh-tekuri/jsonschema/v6", version: "v6.0.3", manifests: ["scripts/cmd/go.mod"] }
+  - { ecosystem: go, name: "github.com/shopspring/decimal", version: "v1.4.0", manifests: ["apps/api/go.mod"] }
+  - { ecosystem: go, name: "go.yaml.in/yaml/v4", version: "v4.0.0", manifests: ["scripts/cmd/go.mod"] }
+  - { ecosystem: go, name: "golang.org/x/crypto", version: "v0.37.0", manifests: ["apps/api/go.mod"] }
+  - { ecosystem: go, name: "golang.org/x/sync", version: "v0.13.0", manifests: ["apps/api/go.mod"] }
+  - { ecosystem: go, name: "golang.org/x/text", version: "v0.24.0", manifests: ["apps/api/go.mod"] }
+  - { ecosystem: go, name: "golang.org/x/text", version: "v0.41.0", manifests: ["scripts/cmd/go.mod"] }
+  - { ecosystem: go, name: "gopkg.in/yaml.v3", version: "v3.0.1", manifests: ["scripts/cmd/go.mod"] }
+  - { ecosystem: npm, name: "@axe-core/playwright", version: "^4.14.1", manifests: ["apps/web/admin/package.json"] }
+  - { ecosystem: npm, name: "@internationalized/date", version: "^3.12.4", manifests: ["apps/web/packages/ui-kit/package.json"] }
+  - { ecosystem: npm, name: "@playwright/test", version: "^1.65.1", manifests: ["apps/web/package.json"] }
+  - { ecosystem: npm, name: "@tailwindcss/vite", version: "^4.0.0", manifests: ["apps/web/admin/package.json"] }
+  - { ecosystem: npm, name: "@types/node", version: "^26.6.10", manifests: ["apps/web/package.json"] }
+  - { ecosystem: npm, name: "@types/pg", version: "^8.23.1", manifests: ["apps/web/package.json"] }
+  - { ecosystem: npm, name: "@vitejs/plugin-vue", version: "^6.0.0", manifests: ["apps/web/admin/package.json"] }
+  - { ecosystem: npm, name: "chart.js", version: "^4.6.2", manifests: ["apps/web/packages/ui-kit/package.json"] }
+  - { ecosystem: npm, name: "class-variance-authority", version: "^0.7.1", manifests: ["apps/web/packages/ui-kit/package.json"] }
+  - { ecosystem: npm, name: "clsx", version: "^2.1.1", manifests: ["apps/web/packages/ui-kit/package.json"] }
+  - { ecosystem: npm, name: "pg", version: "^8.23.1", manifests: ["apps/web/package.json"] }
+  - { ecosystem: npm, name: "reka-ui", version: "^2.11.0", manifests: ["apps/web/packages/ui-kit/package.json"] }
+  - { ecosystem: npm, name: "tailwind-merge", version: "^3.0.0", manifests: ["apps/web/packages/ui-kit/package.json"] }
+  - { ecosystem: npm, name: "tailwindcss", version: "^4.0.0", manifests: ["apps/web/admin/package.json"] }
+  - { ecosystem: npm, name: "typescript", version: "^5.9.0", manifests: ["apps/web/package.json"] }
+  - { ecosystem: npm, name: "vite", version: "^7.0.0", manifests: ["apps/web/admin/package.json"] }
+  - { ecosystem: npm, name: "vue", version: "^3.5.0", manifests: ["apps/web/admin/package.json", "apps/web/packages/ui-kit/package.json"] }
+  - { ecosystem: npm, name: "vue-tsc", version: "^3.0.0", manifests: ["apps/web/package.json"] }
+  - { ecosystem: npm, name: "yaml", version: "^2.9.1", manifests: ["apps/web/package.json"] }

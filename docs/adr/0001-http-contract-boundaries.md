@@ -7,6 +7,8 @@
 > 2026-12-14 修订：`platform.protocol.http.openapi` 已删除，平台级 OpenAPI 组件由 `platform.protocol.http.response` 派生；`shared`/`components` 源字段与 `http-shared` 规则不再存在。本文中旧 `openapi.yaml`、`shared` 与 `http-shared` 描述仅作历史记录。
 >
 > 2026-12-16 修订：[ADR 0041](0041-platform-logs-aspect-fields.md) 把 `platform.logs` 改为按实现层分组的字段切面，删除 `never_log`、`pii_source`、`required_for` 与 `log-field-refs`；本文关于 `never_log` 覆盖与日志字段作用域的表述仅作历史记录。
+>
+> 2026-12-16 修订：[ADR 0048](0048-architecture-contract-consolidation.md) 将 architecture 契约收敛为 `layout` + `dependencies` 并执行真实 import 校验；本文关于 `architecture-refs` / `web_deps` 仅校验字段、不执行导入检查的表述仅作历史记录。
 
 - 状态：已采纳（mount、错误模型、audience、consumer、多 app、模板封闭化、错误闭包、覆盖率报告已实现；acceptance runner 待实现）
 - 修订：文末「2026-11-23 决策修订」「2026-11-23 JWT 认证决策」「2026-11-25 `_types.customs.id` 决策」分别取代本文关于版本归属、`shared.yaml`、`_types.basics.any`、`request.idempotency`、旧认证方案以及 `_types.basics.positive_integer` 的结论。

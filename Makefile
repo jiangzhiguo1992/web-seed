@@ -2,8 +2,9 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 APP_API := apps/api
+COMPOSE_FILE := deploys/compose.yaml
 
-.PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools lint-web-styles lint-web-boundaries typecheck \
+.PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools lint-web-styles lint-web-boundaries typecheck versions-report deploy-check deploy-build \
         gen gen-openapi gen-http-routes gen-http-routes-check gen-rbac gen-rbac-check gen-db gen-db-check gen-api-client gen-api-client-check gen-openapi-types gen-openapi-types-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
         gen-config gen-config-check gen-env gen-env-check gen-rule-ids check-rule-ids gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage gen-i18n-usage-check coverage-api audit-types audit-meta-text dev api-dev web-dev compose-up compose-down doctor derive derive-smoke check-docs check-index
 
@@ -75,6 +76,7 @@ gen: ## 重新生成契约产物
 	$(MAKE) gen-styles SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-pages SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-widgets SKIP_CONTRACT_CHECK=1
+	$(MAKE) gen-rule-tests
 
 gen-openapi: contract-check ## 合并 protocols/http/* → build/contracts/openapi
 	cd scripts/cmd && go run ./gen_openapi -root "$(CURDIR)"
@@ -283,10 +285,10 @@ web-dev: ## 启动前端
 	pnpm -C apps/web --filter @webseed/admin dev
 
 compose-up: ## 启动本地依赖（PG）
-	docker compose -f compose.yaml --profile core up -d
+	docker compose -f $(COMPOSE_FILE) --profile core up -d
 
 compose-down: ## 停止本地依赖
-	docker compose -f compose.yaml --profile core down
+	docker compose -f $(COMPOSE_FILE) --profile core down
 
 doctor: ## 仓库健康检查
 	./scripts/doctor.sh
@@ -299,3 +301,12 @@ derive-smoke: ## 派生烟雾测试：临时目录 derive + contract-check + gen
 
 check-docs: ## 检查文档关键路径
 	./scripts/check-docs.sh
+
+versions-report: ## 打印版本矩阵摘要；发现漂移时提示需同步的 platform.versions 条目
+	cd scripts/cmd && go run ./versions_report -root "$(CURDIR)"
+
+deploy-check: ## 校验部署资产：Dockerfile 构建上下文与 compose 配置
+	./scripts/check-deploys.sh
+
+deploy-build: ## 实际构建 API/Web 镜像（需要可用的 Docker daemon）
+	./scripts/check-deploys.sh --build

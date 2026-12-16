@@ -14,14 +14,15 @@ var platformSingletonTypes = []string{
 	"platform.inits",
 	"platform.env",
 	"platform.registry",
-	"platform.architecture.components",
+	"platform.components",
 	"platform.quality",
 	"platform.protocol.http.request",
 	"platform.protocol.http.response",
 	"platform.protocol.http.middleware",
 	"platform.logs",
-	"platform.architecture.go_arch",
-	"platform.architecture.placement",
+	"platform.architecture.layout",
+	"platform.architecture.dependencies",
+	"platform.versions",
 	"platform.access",
 	"platform.rbac",
 	"platform.configs",
@@ -57,7 +58,7 @@ func (c *Checker) checkPlatformContracts() {
 		if typ == "platform.env" {
 			c.checkEnvironmentShape(rel, doc)
 		}
-		if typ == "platform.architecture.components" {
+		if typ == "platform.components" {
 			c.checkPlatformComponents(rel, doc)
 		}
 		switch typ {

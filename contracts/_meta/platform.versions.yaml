@@ -1,0 +1,70 @@
+# 开发环境与依赖库版本矩阵：工具链、镜像与允许使用的第三方库版本登记。
+
+id: meta.platform.versions
+title: "开发环境与依赖库版本矩阵"
+targets:
+  dir: "contracts/platform"
+  glob: "versions.yaml"
+  id: "platform.versions"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: platform.versions
+    description: "契约 ID"
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+  - name: toolchains
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    min_items: 1
+    unique_key: name
+    description: "工具链版本：go/node/pnpm；manifests 是声明该版本的源文件"
+    item_fields:
+      - { name: name, type: _types.basics.string, required: true, enum: [ go, node, pnpm ], description: "工具链名" }
+      - { name: version, type: _types.basics.string, required: true, description: "版本号" }
+      - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "声明该版本的清单文件（仓库相对）" }
+  - name: images
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    unique_key: name
+    description: "基础镜像/本地服务镜像版本：name+version 必须与 manifests 中的镜像引用一致"
+    item_fields:
+      - { name: name, type: _types.basics.string, required: true, description: "镜像仓库名（含路径）" }
+      - { name: version, type: _types.basics.string, required: true, description: "镜像 tag" }
+      - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "声明该镜像的清单文件（仓库相对）" }
+  - name: libraries
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    min_items: 1
+    description: "直接依赖版本矩阵；每行在一个或多个 manifest 中声明同一版本"
+    item_fields:
+      - { name: ecosystem, type: _types.basics.string, required: true, enum: [ go, npm ], description: "依赖生态" }
+      - { name: name, type: _types.basics.string, required: true, description: "模块/包名" }
+      - { name: version, type: _types.basics.string, required: true, description: "版本或范围（与 manifest 声明逐字一致）" }
+      - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "声明该版本的清单文件（仓库相对）" }
+
+rules:
+  - { id: versions-toolchain, text: "toolchains 必须恰好覆盖 go/node/pnpm；每个 manifest 必须存在并声明相同版本（go.mod 的 go 指令、.nvmrc、package.json engines.node / packageManager）；仓库中出现的其他 go 指令、.nvmrc 与 packageManager 声明必须被登记", implemented_by: [ versions-toolchain ] }
+  - { id: versions-image, text: "images 的 name:version 必须在 manifests 中出现；仓库 Dockerfile 的 FROM 与 deploys/.github 工作流中的 image: 引用必须被登记，不得出现未登记或版本不一致的镜像", implemented_by: [ versions-image ] }
+  - { id: versions-library, text: "libraries 的每一行必须在 manifests 中声明且版本逐字一致；go.mod 的 require 与 package.json 的非 workspace 依赖声明必须被某一行完全覆盖，反之不得登记不存在的声明", implemented_by: [ versions-library ] }
+  - { id: versions-coverage, text: "platform.architecture.dependencies 中 layers[].packages 的非 std/node:/@webseed 包必须在本矩阵有对应 libraries 行（同名或模块前缀）", implemented_by: [ versions-coverage ] }

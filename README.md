@@ -44,7 +44,7 @@ web-seed/
 ├── README.md                    [C] 本文件
 ├── Makefile                     [C] 唯一任务入口，make help 自文档
 ├── lefthook.yml                 [C] 提交/推送钩子
-├── .editorconfig .gitattributes .nvmrc .dockerignore .gitignore
+├── .editorconfig .gitattributes .nvmrc .gitignore
 │
 ├── contracts/                   [C] 契约层：唯一真相源
 │   ├── README.md                #   契约规范：原则、ID、分层、拆分、工作流
@@ -55,8 +55,7 @@ web-seed/
 │   ├── capabilities/            #   ② 能力层：methods / flows + protocols/http
 │   ├── capabilities/               #   ③ 服务 / 规则 / 状态机 / 事件 / 协议
 │   ├── features/                #   ④ 功能：routes / pages / flows
-│   ├── platform/                #   ⑤ 横切：环境/版本/错误/枚举/HTTP/质量/配置/架构/观测/埋点/安全
-│   └── generated/               #   产物索引：manifest / graph / lineage
+│   └── platform/                #   ⑤ 横切：环境/版本矩阵/错误/HTTP/质量/配置/架构/组件清单
 │
 ├── docs/                        [C] 文档层（面向 AI + 人）
 │   ├── index.md                 #   唯一地图，AI 先读
@@ -75,7 +74,7 @@ web-seed/
 │   │   │   └── generated/       [P] 生成物（openapi / db / capabilities / features / 常量）
 │   │   ├── migrations/          [P]
 │   │   ├── queries/             [P]
-│   │   └── go.mod  Dockerfile
+│   │   └── go.mod  .dockerignore
 │   │
 │   └── web/                     [C] 前端 workspace：package.json / pnpm-workspace.yaml / pnpm-lock.yaml
 │       ├── admin/               [C] 管理端前端（模板默认端）
@@ -83,7 +82,7 @@ web-seed/
 │       │   ├── src/pages/       [P] 路由级视图
 │       │   ├── src/features/    [P] 用户动作
 │       │   ├── src/shared/      [P] ui / api / lib
-│       │   └── vite.config.ts  tsconfig.json  Dockerfile
+│       │   └── vite.config.ts  tsconfig.json
 │       └── packages/            [C] 前端共享包
 │           ├── api-client/      [C] 契约生成的客户端（P2 填充）
 │           ├── ui-kit/          [C] primitives（Button、cn、styles）
@@ -91,7 +90,7 @@ web-seed/
 │           ├── tsconfig/        [C] 共享 TS 配置
 │           └── eslint-config/   [P] ESLint flat config（P7 接入）
 │
-├── compose.yaml                 [C] 本地依赖（PG，profiles: core）
+├── deploys/                     [C] 部署资产：compose.yaml + api/web Dockerfile（构建上下文在 apps 内）
 ├── scripts/                     [C] derive / doctor / check-docs / gen-env / contract / cmd
 ├── .opencode/skills/            [P] AI 适配层（由 playbook 生成，P7）
 └── .github/                     [C] CI（contract/api/web/e2e/docs/self）+ PR 模板
@@ -137,7 +136,7 @@ web-seed/
 前置：Go 1.27+、Node 26+、pnpm 12+、Docker（仅本地依赖需要）。
 
 ```bash
-pnpm install          # 安装前端 workspace 依赖
+pnpm -C apps/web install   # 只在前端 workspace 安装依赖；根目录不得出现 node_modules
 make build            # 构建 Go + 前端（样式产物由 make gen-styles 生成）
 make lint             # go vet + gofmt + vue-tsc
 make doctor           # 仓库健康检查
@@ -189,7 +188,10 @@ make build-web        # apps/web/admin/dist
 | `make db-verify` | 迁移与契约目标态比对（P5） |
 | `make doctor` | 编译、格式、文档、生成物健康检查 |
 | `make check-docs` | 校验文档关键路径与相对链接 |
-| `make compose-up` / `down` | 本地 PG |
+| `make compose-up` / `down` | 本地 PG（`deploys/compose.yaml`） |
+| `make versions-report` | 打印版本矩阵摘要；发现漂移时提示需同步的 `platform.versions` 条目 |
+| `make deploy-check` | 校验 Dockerfile 构建上下文与 `deploys/compose.yaml` 配置 |
+| `make deploy-build` | 实际构建 API / Web 镜像（需要 Docker daemon 与镜像仓库网络） |
 | `make derive` | 派生新项目（读取 `contracts/project.yaml` 的 `derive` 区块） |
 | `make derive-smoke` | 派生烟雾测试（临时目录派生后跑 `contract-check` + `gen-check-core`） |
 

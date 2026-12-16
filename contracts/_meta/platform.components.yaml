@@ -1,18 +1,18 @@
 # ui-kit 实际组件清单。
 
-id: meta.platform.architecture.components
+id: meta.platform.components
 title: "ui-kit 组件清单"
 targets:
-  dir: "contracts/platform/architecture"
+  dir: "contracts/platform"
   glob: "components.yaml"
-  id: "platform.architecture.components"
+  id: "platform.components"
   naming: "snake_case"
 
 fields:
   - name: id
     type: _types.basics.string
     required: true
-    const: platform.architecture.components
+    const: platform.components
     description: "契约 ID"
   - name: summary
     type: _types.basics.string

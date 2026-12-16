@@ -1,5 +1,5 @@
-# P3 完善：多阶段构建 + distroless + 非 root
-# 注意：golang:1.27-alpine tag 需在 P3 用真实 Docker 验证（见 architecture.md A5）。
+# 构建上下文：apps/api
+# docker build -f deploys/api/Dockerfile apps/api
 FROM golang:1.27-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./

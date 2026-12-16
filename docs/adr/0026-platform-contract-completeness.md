@@ -3,6 +3,8 @@
 # ADR 0026：平台契约完整性、目录边界与延期项
 
 > 已被 ADR 0028 取代：限流机制迁入 `platform.protocol.http.middleware`，HTTP 安全头与 CORS 迁入 `platform.protocol.http.security`。本文保留当时的完整性盘点。
+>
+> 2026-12-16 补充：架构契约已由 [ADR 0048](0048-architecture-contract-consolidation.md) 收敛为 `layout` + `dependencies` 并执行真实 import 校验；本文中 `go_arch.yaml` 的模块依赖声明描述仅作历史记录。
 
 
 - 状态：已采纳

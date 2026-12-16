@@ -1,0 +1,225 @@
+# 仓库布局契约：根目录白名单、固定路径、目录增长规则与派生关系。
+
+id: platform.architecture.layout
+summary: "仓库布局：根目录白名单、固定路径、目录增长边界与派生/关联关系"
+schema_version: 1
+stability: draft
+do_not:
+  - "根目录只允许 root.entries 与 root.local 列出的条目；依赖目录与部署编排不得落在根目录"
+  - "固定路径不可改名、移动或删除；派生目标只能由对应生成命令写入"
+  - "open 区允许创建命中 files/dirs 规则的目录与文件，closed 区不得新增条目"
+root:
+  entries:
+    - ".editorconfig"
+    - ".env.example"
+    - ".gitattributes"
+    - ".github"
+    - ".gitignore"
+    - ".nvmrc"
+    - ".opencode"
+    - "AGENTS.md"
+    - "LICENSE"
+    - "Makefile"
+    - "README.md"
+    - "apps"
+    - "contracts"
+    - "deploys"
+    - "docs"
+    - "lefthook.yml"
+    - "scripts"
+  local:
+    - ".cache"
+    - ".cortexkit"
+    - ".DS_Store"
+    - ".env"
+    - ".env.*"
+    - ".git"
+    - ".idea"
+    - ".playwright-mcp"
+    - ".ruff_cache"
+    - ".vscode"
+    - "build"
+ignore:
+  - ".opencode/package-lock.json"
+  - ".opencode/package.json"
+  - "**/.cache/**"
+  - "**/.cortexkit/**"
+  - "**/.DS_Store"
+  - "**/.git/**"
+  - "**/.gitkeep"
+  - "**/.idea/**"
+  - "**/.playwright-mcp/**"
+  - "**/.ruff_cache/**"
+  - "**/.vite/**"
+  - "**/build/**"
+  - "**/coverage/**"
+  - "**/coverage.out"
+  - "**/dist/**"
+  - "**/node_modules/**"
+  - "**/playwright-report/**"
+  - "**/test-results/**"
+  - "**/*.tsbuildinfo"
+fixed:
+  - { path: "AGENTS.md", kind: file }
+  - { path: "Makefile", kind: file }
+  - { path: "README.md", kind: file }
+  - { path: "lefthook.yml", kind: file }
+  - { path: ".nvmrc", kind: file }
+  - { path: ".env.example", kind: file }
+  - { path: ".github/workflows/ci.yml", kind: file }
+  - { path: "contracts/index.yaml", kind: file }
+  - { path: "contracts/project.yaml", kind: file }
+  - { path: "contracts/_meta/README.md", kind: file }
+  - { path: "contracts/_meta/_types.yaml", kind: file }
+  - { path: "apps/api/go.mod", kind: file }
+  - { path: "apps/api/go.sum", kind: file }
+  - { path: "apps/api/cmd/adminapi/main.go", kind: file }
+  - { path: "apps/api/internal/platform", kind: dir }
+  - { path: "apps/api/internal/modules", kind: dir }
+  - { path: "apps/api/internal/composition", kind: dir }
+  - { path: "apps/api/internal/generated", kind: dir }
+  - { path: "apps/api/migrations", kind: dir }
+  - { path: "apps/api/queries", kind: dir }
+  - { path: "apps/web/package.json", kind: file }
+  - { path: "apps/web/pnpm-workspace.yaml", kind: file }
+  - { path: "apps/web/pnpm-lock.yaml", kind: file }
+  - { path: "apps/web/admin/package.json", kind: file }
+  - { path: "apps/web/admin/src", kind: dir }
+  - { path: "apps/web/packages/ui-kit", kind: dir }
+  - { path: "apps/web/packages/api-client", kind: dir }
+  - { path: "apps/web/packages/design-system", kind: dir }
+  - { path: "deploys/compose.yaml", kind: file }
+  - { path: "deploys/api/Dockerfile", kind: file }
+  - { path: "deploys/web/Dockerfile", kind: file }
+  - { path: "scripts/contract/validate.sh", kind: file }
+  - { path: "scripts/cmd/go.mod", kind: file }
+modules:
+  root: "apps/api/internal/modules"
+zones:
+  - path: "contracts/platform/architecture"
+    policy: closed
+    allow: [ "README.md", "layout.yaml", "dependencies.yaml" ]
+  - path: "contracts"
+    policy: open
+    recursive: true
+    files: [ "**/*.yaml", "**/*.md" ]
+    dirs: [ "**" ]
+  - path: "docs"
+    policy: open
+    recursive: true
+    files: [ "**/*.md", "**/*.html", "**/*.json", "**/*.css", "**/*.js", "**/*.svg", "**/*.png" ]
+    dirs: [ "**" ]
+  - path: "scripts"
+    policy: open
+    recursive: true
+    files: [ "**/*.go", "**/*.sh", "**/*.mod", "**/*.sum", "**/*.md" ]
+    dirs: [ "**" ]
+  - path: "apps/api"
+    policy: open
+    recursive: true
+    files: [ "**/*.go", "**/*.sql", "go.mod", "go.sum", ".dockerignore", "**/*.md" ]
+    dirs: [ "**" ]
+  - path: "apps/web"
+    policy: open
+    recursive: true
+    files: [ "**/*.ts", "**/*.tsx", "**/*.vue", "**/*.js", "**/*.mjs", "**/*.json", "**/*.css", "**/*.html", "**/*.yaml", "**/*.yml", "**/*.md", "**/*.svg", "**/*.png", ".dockerignore" ]
+    dirs: [ "**" ]
+  - path: "apps/api/internal/modules/*"
+    policy: open
+    recursive: true
+    files: [ "**/*.go" ]
+    dirs: [ "**" ]
+  - path: "deploys"
+    policy: open
+    recursive: true
+    files: [ "**/Dockerfile", "**/*.yaml", "**/*.yml", "**/*.md" ]
+    dirs: [ "**" ]
+  - path: ".github"
+    policy: open
+    recursive: true
+    files: [ "**/*.yml", "**/*.yaml", "**/*.md" ]
+    dirs: [ "**" ]
+  - path: ".opencode"
+    policy: open
+    recursive: true
+    files: [ "**/*.json", "**/*.md", "**/*.yaml", "**/*.yml", "**/.gitignore" ]
+    dirs: [ "**" ]
+relations:
+  - kind: derives
+    from: [ "contracts/data/tables/*.yaml", "contracts/data/storage.yaml" ]
+    to: [ "apps/api/schema.sql", "apps/api/migrations/*.sql" ]
+    command: "make gen-db"
+    description: "表与存储契约派生 PostgreSQL schema 与基线迁移"
+  - kind: derives
+    from: [ "contracts/platform/configs.yaml" ]
+    to: [ ".env.example" ]
+    command: "make gen-env"
+    description: "平台配置默认值投影到环境变量样例"
+  - kind: derives
+    from: [ "contracts/platform/configs.yaml" ]
+    to: [ "apps/api/internal/generated/config_gen.go" ]
+    command: "make gen-config"
+    description: "平台配置默认值投影到 Go 配置常量"
+  - kind: derives
+    from: [ "contracts/data/entities/*.yaml", "contracts/data/enums/*.yaml", "contracts/data/types.yaml" ]
+    to: [ "apps/api/internal/generated/model/model_gen.go", "apps/web/packages/api-client/src/generated/model.ts" ]
+    command: "make gen-model"
+    description: "实体与枚举契约派生 Go/TS 模型"
+  - kind: derives
+    from: [ "contracts/platform/errors/*.yaml", "contracts/platform/i18n/*.yaml", "contracts/platform/protocol/http/response.yaml" ]
+    to: [ "apps/api/internal/generated/errors_gen.go", "apps/api/internal/generated/constraint_errors_gen.go", "apps/web/admin/src/generated/errors.ts", "docs/contracts/generated/errors.md" ]
+    command: "make gen-errors"
+    description: "错误码与 HTTP 码表派生三端错误目录"
+  - kind: derives
+    from: [ "contracts/capabilities/protocols/http/*.yaml", "contracts/platform/protocol/http/response.yaml" ]
+    to: [ "apps/web/packages/api-client/src/generated/openapi.ts" ]
+    command: "make gen-openapi-types"
+    description: "HTTP 协议契约派生前端 OpenAPI 类型"
+  - kind: derives
+    from: [ "contracts/capabilities/protocols/http/*.yaml", "contracts/capabilities/http_route.yaml" ]
+    to: [ "apps/web/packages/api-client/src/generated/operations.ts" ]
+    command: "make gen-api-client"
+    description: "HTTP 协议与路由契约派生前端 operation 清单"
+  - kind: derives
+    from: [ "contracts/features/pages/*.yaml", "contracts/features/routes.yaml" ]
+    to: [ "apps/web/admin/src/generated/*.generated.ts", "apps/web/admin/src/generated/page-registry.ts", "apps/web/admin/src/generated/page-types.ts", "apps/web/admin/src/generated/page-redirects.ts" ]
+    command: "make gen-pages"
+    description: "页面契约派生页面 renderer 与路由注册表"
+  - kind: derives
+    from: [ "contracts/_meta/_styles.yaml", "contracts/_meta/_widgets.yaml" ]
+    to: [ "apps/web/packages/design-system/theme.css", "apps/web/packages/design-system/design-system.json", "docs/contracts/generated/styles.md", "docs/contracts/generated/style-preview.html" ]
+    command: "make gen-styles"
+    description: "样式与 widget 词汇派生主题、设计系统清单与预览"
+  - kind: derives
+    from: [ "contracts/_meta/_styles.yaml", "contracts/_meta/_widgets.yaml" ]
+    to: [ "apps/web/packages/ui-kit/src/generated/*.ts", "apps/web/admin/src/generated/WidgetHarness.vue" ]
+    command: "make gen-widgets"
+    description: "widget 结构定义派生 ui-kit 组件与测试承载页"
+  - kind: derives
+    from: [ "contracts/platform/rbac.yaml" ]
+    to: [ "docs/contracts/generated/rbac.md" ]
+    command: "make gen-rbac"
+    description: "RBAC 契约派生权限总览"
+  - kind: derives
+    from: [ "contracts/capabilities/http_route.yaml", "contracts/capabilities/protocols/http/*.yaml", "contracts/platform/access.yaml", "contracts/platform/rbac.yaml" ]
+    to: [ "docs/contracts/generated/http-routes.md" ]
+    command: "make gen-http-routes"
+    description: "路由、访问与权限契约派生 HTTP 路由总览"
+  - kind: derives
+    from: [ "contracts/_meta/*.yaml" ]
+    to: [ "docs/contracts/generated/rule-tests.md" ]
+    command: "make gen-rule-tests"
+    description: "规则声明派生规则测试覆盖映射"
+  - kind: derives
+    from: [ "contracts/platform/configs.yaml" ]
+    to: [ "docs/contracts/generated/lineage.md" ]
+    command: "make gen-graph"
+    description: "平台配置参数派生血缘视图"
+  - kind: associates
+    from: [ "apps/api/cmd/adminapi/**" ]
+    to: [ "apps/api/internal/composition/adminapi/**" ]
+    description: "cmd 入口与同名 composition 装配目录一一对应"
+  - kind: associates
+    from: [ "contracts/platform/architecture/layout.yaml" ]
+    to: [ "contracts/platform/architecture/dependencies.yaml" ]
+    description: "结构边界与依赖规则成对维护"
