@@ -314,6 +314,7 @@
 | platform.quality | quality-refs | quality-refs | 1 | 0 | 0 |
 | platform.quality | quality-ci | quality-ci | 1 | 0 | 0 |
 | platform.rbac | permission-code-shape | permission-code-shape | 1 | 0 | 0 |
+| platform.rbac | permission-used-by | permission-used-by | 1 | 1 | 0 |
 | platform.rbac | permission-catalog | permission-catalog | 4 | 0 | 0 |
 | platform.rbac | permission-requirement-sync | permission-requirement-sync | 7 | 1 | 0 |
 | platform.rbac | permission-coverage | permission-coverage | 1 | 1 | 0 |

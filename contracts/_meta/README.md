@@ -43,7 +43,7 @@
 | `platform.protocol.http.response.yaml` | HTTP 状态映射、错误码、响应头与码表 |
 | `platform.protocol.http.middleware.yaml` | 中间件链与每个中间件的执行语义（认证、限流、预算、HTTPS/CORS/安全头/CSRF/XSS，软约束） |
 | `platform.errors.yaml` | 错误码文件（单 `errors` 列表 + `kind: frontend\|wire\|backend`；全局约定 + 分域错误；code 映射在 `platform.protocol.http.response`） |
-| `platform.rbac.yaml` | RBAC：权限点目录（create/read/update/delete）与 requirements 三组（actions/protocols/services）权限要求索引 |
+| `platform.rbac.yaml` | RBAC：权限点目录（create/read/update/delete；`used_by` 反向索引由 gen-graph 写入）与 requirements 三组（actions/protocols/services）权限要求索引 |
 | `platform.access.yaml` | 入口访问策略：`audits.backend` 绑定 protocol（非 GET HTTP operation）+ 审计 sink 事件 + `audit_backend_log`；`audits.frontend` 通过 topic 与具体到 step 的单值 `action`（`feature.pages.<page>.actions.<action>.steps.<step>`）绑定 + `audit_frontend_log`；`limits` 用 `id`/`kind`/`count`/`window_seconds`/`protocols`（具体 HTTP operation ID 数组，`kind` 取 global/ip/account/device）声明入口限流；`storage.records.backend` / `storage.records.frontend` 按端定制 `required` / `optional` / `forbidden` 并各自与审计表列精确对账；`storage.tables` 与 `audits.id` 双向引用；`access-coverage` 覆盖除 audit report service 的 POST operation 外的全部非 GET HTTP operation；`access-audit-policy` 要求 audits 中间件与质量登记；保留天数在 `platform.configs` |
 | `platform.env.yaml` | 环境清单与部署配置：`configs[]` 按环境声明域名、连接串、密钥占位、日志与安全开关；随部署环境切换的配置只在此声明 |
 | `platform.quality.yaml` | 测试门槛、必测项、CI jobs 与 gates |

@@ -249,6 +249,14 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			wantText: "references unknown HTTP operation",
 		},
 		{
+			name:     "permission used_by must equal requirement references",
+			file:     "contracts/platform/rbac.yaml",
+			old:      "used_by: [ platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary.post ]",
+			new:      "used_by: [ platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary.get ]",
+			wantRule: "permission-used-by",
+			wantText: "used_by must be",
+		},
+		{
 			name:     "wire mappings target list must not be empty",
 			file:     "contracts/platform/protocol/http/response.yaml",
 			old:      "  platform.errors.base.errors.COMMON_INTERNAL:\n    - platform.errors.account.errors.ACCOUNT_NOTIFIER_UNAVAILABLE\n    - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED",

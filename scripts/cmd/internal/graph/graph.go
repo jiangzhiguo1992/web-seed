@@ -62,6 +62,7 @@ type Snapshot struct {
 	PageFiles        map[string]string
 	Anchors          *Anchors
 	ConfigParams     map[string]ConfigParamLineage // 参数全路径（不含 platform.configs. 前缀）→ 计划应用位置
+	PermissionUsedBy map[string][]string           // permission 全限定 ID → requirements 条目全限定 ID 集合
 }
 
 type tableSet struct {
@@ -489,11 +490,16 @@ func Compute(root string) (*Snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
+	permissionUsedBy, err := loadPermissionUsedBy(root)
+	if err != nil {
+		return nil, err
+	}
 	snap := &Snapshot{
 		Anchors:          anchors,
 		Pages:            pageRefs,
 		PageFiles:        pageFiles,
 		ConfigParams:     configParams,
+		PermissionUsedBy: permissionUsedBy,
 		Tables:           map[string]TableUsedBy{},
 		Entities:         map[string]EntityUsedBy{},
 		Queries:          map[string][]string{},
@@ -748,6 +754,11 @@ func (s *Snapshot) Write(root string) ([]string, error) {
 	if ok {
 		changed = append(changed, storageRel)
 	}
+	if ok, err := s.syncPermissionUsedBy(root); err != nil {
+		return changed, err
+	} else if ok {
+		changed = append(changed, rbacFile)
+	}
 	return changed, nil
 }
 
@@ -925,6 +936,11 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 		return nil, err
 	}
 	drift = append(drift, storageDrift...)
+	permissionDrift, err := s.permissionUsedByDrift(root)
+	if err != nil {
+		return nil, err
+	}
+	drift = append(drift, permissionDrift...)
 	return drift, nil
 }
 

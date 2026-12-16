@@ -16,10 +16,11 @@ import (
 )
 
 type permissionDoc struct {
-	ID          string `yaml:"id"`
-	Resource    string `yaml:"resource"`
-	Action      string `yaml:"action"`
-	Description string `yaml:"description"`
+	ID          string   `yaml:"id"`
+	Resource    string   `yaml:"resource"`
+	Action      string   `yaml:"action"`
+	Description string   `yaml:"description"`
+	UsedBy      []string `yaml:"used_by"`
 }
 
 type requirementAction struct {
@@ -104,7 +105,8 @@ func generate(root string) ([]byte, error) {
 	var b strings.Builder
 	b.WriteString("# RBAC 总览\n\n")
 	b.WriteString("> 本文件由 `make gen-rbac` 生成，禁止手改。来源：`contracts/platform/rbac.yaml`。\n")
-	b.WriteString("> 权限点目录是唯一授权词表；权限由三类载体声明，并以 `requirements.actions` / `requirements.protocols` / `requirements.services` 三组做双向索引。\n\n")
+	b.WriteString("> 权限点目录是唯一授权词表；权限由三类载体声明，并以 `requirements.actions` / `requirements.protocols` / `requirements.services` 三组做双向索引。\n")
+	b.WriteString("> `permissions[].used_by` 是引用该权限的 requirements 条目全限定 ID 集合，由 `gen-graph` 写入，禁止手改。\n\n")
 	b.WriteString("## 统计\n\n")
 	b.WriteString("| 维度 | 数量 |\n|---|---:|\n")
 	fmt.Fprintf(&b, "| permissions | %d |\n", len(doc.Permissions))
@@ -122,9 +124,9 @@ func generate(root string) ([]byte, error) {
 		fmt.Fprintf(&b, "| %s | %d |\n", esc(action), actionPermissions[action])
 	}
 
-	b.WriteString("\n## 权限点\n\n| id | resource | action | description |\n|---|---|---|---|\n")
+	b.WriteString("\n## 权限点\n\n| id | resource | action | description | used_by |\n|---|---|---|---|---|\n")
 	for _, p := range doc.Permissions {
-		fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", esc(p.ID), esc(p.Resource), esc(p.Action), esc(p.Description))
+		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s |\n", esc(p.ID), esc(p.Resource), esc(p.Action), esc(p.Description), esc(strings.Join(p.UsedBy, "<br>")))
 	}
 
 	b.WriteString("\n## requirements.actions\n\n| action | permissions |\n|---|---|\n")

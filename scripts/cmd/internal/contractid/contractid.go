@@ -142,6 +142,12 @@ func PermissionID(id string) string {
 	return PathID("platform.rbac", "permissions", id)
 }
 
+// RBACRequirementID 是 requirements 条目 ID：platform.rbac.requirements.<group>.<target>。
+// group 为 actions / protocols / services；target 是该条的 action / protocol / service 字段值。
+func RBACRequirementID(group, target string) string {
+	return PathID("platform.rbac", "requirements", group, target)
+}
+
 // RouteID 是路由 ID：feature.routes.<client>.<id>。
 func RouteID(client, id string) string { return PathID("feature.routes", client, id) }
 

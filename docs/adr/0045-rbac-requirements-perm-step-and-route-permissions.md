@@ -4,6 +4,7 @@
 - 日期：2026-12-16
 - 关联：`contracts/platform/rbac.yaml`、`contracts/_meta/platform.rbac.yaml`、`contracts/_meta/feature.pages.yaml`、`contracts/_meta/cap.services.yaml`、`contracts/_meta/cap.http_route.yaml`、`contracts/capabilities/http_route.yaml`、`contracts/platform/protocol/http/middleware.yaml`、`scripts/cmd/internal/check/rbac.go`、`scripts/cmd/internal/check/rbac_test.go`、`scripts/cmd/internal/check/pages.go`、`scripts/cmd/internal/check/services.go`、`scripts/cmd/gen_rbac/main.go`
 - 后续：本文取代 [0044](0044-rbac-dynamic-roles-permission-entry-points.md) 中关于 `entry_points`、`role_model`、顶层 `protocols` / `actions` 的结论。
+> **后续变更（2026-12-16）**：[ADR 0046](0046-rbac-permission-used-by.md) 取消顶层 `permissions` 的 `min_items`、新增 `permissions[].used_by` 反向索引并去掉 requirements action/service 的值引号；“四种权限类型均被使用”的约束被 0046 取消。
 
 ## 背景
 
@@ -31,7 +32,7 @@
    - `requirements.services` ↔ `cap.services` 的 `kind=perm` step；
    - `requirements.protocols` ↔ `cap.http_route` 的 `route_policy.permissions`（operation 必须存在且 `auth: Bearer`）。
    - 双向要求：每条 requirement 必须命中真实载体；每个载体必须出现在 requirements；双方的 `permissions` 集合必须完全相等。缺登记、悬空引用或漂移都会被 `make contract-check` 拒绝。
-   - 另保留：`permission-code-shape`（`<resource>_<action>`，action ∈ create/read/update/delete）、`permission-catalog`（所有引用命中已声明权限；每个 permission 至少被 requirements 引用；四种权限类型均被使用）、`permission-coverage`（每个 Bearer 非 GET operation 必须有非空 route permissions）、`permission-step`（perm step 的专属字段/必填 permissions/when 分支规则）。
+   - 另保留：`permission-code-shape`（`<resource>_<action>`，action ∈ create/read/update/delete）、`permission-catalog`（所有引用命中已声明权限；每个 permission 至少被 requirements 引用）、`permission-coverage`（每个 Bearer 非 GET operation 必须有非空 route permissions）、`permission-step`（perm step 的专属字段/必填 permissions/when 分支规则）。
 5. **删除无用声明**：删除 `role_model`、顶层 `protocols`、顶层 `actions` 以及仅服务于它们的 `permission-entry-points` / `role-model` / `rbac-static-roles` 规则；删除配置 `platform.configs.backend.security.roles.max_inheritance_depth`（`role_model` 已无）。权限点目录保留 `permissions[].resource` / `action` 字段，`action` 用 schema enum 固定为 `create/read/update/delete`。
 6. **脚本与消费方同步**：`gen_pages` 与 `gen_http_routes` 读取 `requirements.protocols`；`gen_rbac` 按 permissions + requirements 三组输出统计总览；`platform.logs` 的 `step_kind` / `action_step_kind` 枚举加入 `perm`；测试覆盖 `requirements` 双向三组、perm step 与 `permission-coverage`。
 

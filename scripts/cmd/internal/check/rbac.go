@@ -46,6 +46,7 @@ func (c *Checker) checkRbac() {
 	}
 	c.checkPermissionCodeShape(doc, rel)
 	c.checkPermissionCatalog(doc, rel)
+	c.checkPermissionUsedBy(doc, rel)
 	c.checkRbacRequirementShape(doc, rel)
 }
 
@@ -87,15 +88,14 @@ func (c *Checker) checkPermissionCodeShape(doc map[string]any, rel string) {
 	}
 }
 
-// checkPermissionCatalog 校验权限目录的引用与覆盖：requirements 三组里的每个 permission 必须已声明，
-// 每个已声明 permission 至少被 requirements 一条引用，每个权限类型至少被一个 permission 使用。
+// checkPermissionCatalog 校验权限目录的引用：requirements 三组里的每个 permission 必须已声明，
+// 每个已声明 permission 至少被 requirements 一条引用。permissions 允许为空。
 func (c *Checker) checkPermissionCatalog(doc map[string]any, rel string) {
-	permissionActions := map[string]string{}
+	permissionActions := map[string]bool{}
 	for _, raw := range asList(doc["permissions"]) {
 		item, _ := asMap(raw)
 		if code, _ := item["id"].(string); code != "" {
-			action, _ := item["action"].(string)
-			permissionActions[contractid.PermissionID(code)] = action
+			permissionActions[contractid.PermissionID(code)] = true
 		}
 	}
 	usedPermission := map[string]bool{}
@@ -113,7 +113,7 @@ func (c *Checker) checkPermissionCatalog(doc map[string]any, rel string) {
 					c.rulef("permission-catalog", "%s: requirements.%s[%d] duplicates permission %s", rel, group, i, permission)
 				}
 				seenPermission[permission] = true
-				if _, ok := permissionActions[permission]; !ok {
+				if !permissionActions[permission] {
 					c.rulef("permission-catalog", "%s: requirements.%s[%d] references unknown permission %s", rel, group, i, permission)
 					continue
 				}
@@ -121,16 +121,50 @@ func (c *Checker) checkPermissionCatalog(doc map[string]any, rel string) {
 			}
 		}
 	}
-	usedAction := map[string]bool{}
-	for permission, action := range permissionActions {
-		usedAction[action] = true
+	for permission := range permissionActions {
 		if !usedPermission[permission] {
 			c.rulef("permission-catalog", "%s: permission %s is not referenced by any requirement", rel, permission)
 		}
 	}
-	for action := range rbacPermissionActions {
-		if !usedAction[action] {
-			c.rulef("permission-catalog", "%s: permission action %s is not used by any permission", rel, action)
+}
+
+// checkPermissionUsedBy 校验 permissions[].used_by 等于引用该权限的 requirements 条目全限定 ID 集合。
+func (c *Checker) checkPermissionUsedBy(doc map[string]any, rel string) {
+	wantUsedBy := map[string]map[string]bool{}
+	requirements, _ := asMap(doc["requirements"])
+	for _, group := range []struct{ name, field string }{{"actions", "action"}, {"protocols", "protocol"}, {"services", "service"}} {
+		for _, raw := range asList(requirements[group.name]) {
+			item, _ := asMap(raw)
+			target, _ := item[group.field].(string)
+			if target == "" {
+				continue
+			}
+			requirementID := contractid.RBACRequirementID(group.name, target)
+			for _, permission := range stringList(item["permissions"]) {
+				if permission == "" {
+					continue
+				}
+				if wantUsedBy[permission] == nil {
+					wantUsedBy[permission] = map[string]bool{}
+				}
+				wantUsedBy[permission][requirementID] = true
+			}
+		}
+	}
+	for i, raw := range asList(doc["permissions"]) {
+		item, _ := asMap(raw)
+		code, _ := item["id"].(string)
+		if code == "" {
+			continue
+		}
+		full := contractid.PermissionID(code)
+		used := stringList(item["used_by"])
+		want := wantUsedBy[full]
+		if want == nil {
+			want = map[string]bool{}
+		}
+		if !sameSet(setOf(used), want) || len(used) != len(setOf(used)) {
+			c.rulef("permission-used-by", "%s: permissions[%d] (%s).used_by must be %v, got %v", rel, i, code, sortedKeys(want), used)
 		}
 	}
 }
