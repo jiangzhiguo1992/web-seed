@@ -96,5 +96,5 @@
 - 删除 `.editorconfig`：该文件没有任何机器校验消费方，属于可选的编辑器约定；格式改由 `gofmt`（Go）与前端类型/样式/边界 lint 负责，不再在根目录保留无法强制执行的配置。
 - `.env.example` → `build/contracts/env.example`：`make gen-env` 与 `gen-env-check` 改写到契约投影目录 `build/contracts/`（gitignored）；根的 `.gitignore` 例外删除。`layout.yaml` 保留 `configs.yaml → build/contracts/env.example` 的 derives 关系，并允许 `to` 命中 ignore 的投影路径在干净 checkout 中尚未生成。
 - `.nvmrc` → `apps/web/.nvmrc`：Node 只服务前端 workspace；CI 两处 `node-version-file`、`platform.versions` 的 node manifests、`platform_versions` 的 `.nvmrc` 完整性扫描（改为扫描仓库内全部 `.nvmrc`，不写死根路径）与 `layout.yaml` 同步更新。
-- `lefthook.yml` 一度迁到 `.config/lefthook.yml`（Lefthook 2.2.2 会自动发现）；随后因 `.config` 只有这一个文件、没有其他已确定的仓库级工具配置，按“不为单文件新建通用目录”撤销 `.config`，恢复根 `lefthook.yml`（官方自动发现约定，hooks 已安装并继续调用）。提交钩子的触发正则保留 `.config/.*` 前瞻，不依赖 `.config` 存在。
+- `lefthook.yml` 一度迁到 `.config/lefthook.yml`（Lefthook 2.2.2 会自动发现）；随后因 `.config` 只有这一个文件、没有其他已确定的仓库级工具配置，按“不为单文件新建通用目录”撤销 `.config`，恢复根 `lefthook.yml`（官方自动发现约定，hooks 已安装并继续调用）。提交钩子的触发正则同步移除 `.config/.*`。
 - 删除 `.opencode/` 与 `.cortexkit/`（AI 工具本地适配/记忆状态，不应随仓库分发）、根 `.cache/`（本机 Go/Docker 构建缓存，约 6.7G，无仓库用途）；`layout.yaml` 的 root.entries/local/ignore 与 derive 删除清单、文档同步清理；`check-deploys.sh` 的 `BUILDX_CONFIG` 改到 `${TMPDIR:-/tmp}/web-seed-buildx`，避免重建根 `.cache`。

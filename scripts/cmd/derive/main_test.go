@@ -208,15 +208,15 @@ func TestRunSkipsLocalEnvFiles(t *testing.T) {
 	root := t.TempDir()
 	writeTestFile(t, root, "contracts/project.yaml", testProject)
 	writeTestFile(t, root, ".env.local", "PROJECT=web-seed\n")
-	writeTestFile(t, root, ".env.example", "PROJECT=web-seed\n")
+	writeTestFile(t, root, ".env.sample", "PROJECT=web-seed\n")
 	if err := run(testConfig(root)); err != nil {
 		t.Fatal(err)
 	}
 	if got := readTestFile(t, root, ".env.local"); got != "PROJECT=web-seed\n" {
 		t.Fatalf(".env.local must not be rewritten: %q", got)
 	}
-	if got := readTestFile(t, root, ".env.example"); !strings.Contains(got, "PROJECT=demo-app") {
-		t.Fatalf(".env.example must be rewritten: %q", got)
+	if got := readTestFile(t, root, ".env.sample"); !strings.Contains(got, "PROJECT=demo-app") {
+		t.Fatalf(".env.sample must be rewritten: %q", got)
 	}
 }
 

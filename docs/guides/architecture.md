@@ -518,7 +518,7 @@ self:     doctor（模板自身健康）
 `deploys/compose.yaml` 与 CI 的 image 声明双向对账；未登记或版本漂移直接失败。`go.sum` / `pnpm-lock.yaml` 仍负责精确传递依赖锁定。
 版本矩阵属平台契约（`platform/versions.yaml`），不属于 `platform/architecture/`。
 
-升级提示：升级 Go/Node/pnpm 或依赖后运行 `make versions-report`；它打印矩阵摘要，并对漂移行给出可直接补入 `contracts/platform/versions.yaml` 的 YAML 片段（`versions-*` 规则同样出现在 `make contract-check` 输出）。`lefthook` 的 `contracts-tools` 钩子已覆盖 `deploys/**`、`.nvmrc`、`scripts/cmd/go.{mod,sum}` 与 `.github/workflows/**`，CI 的 `contracts` job 在 `contract-check` 后运行 `versions-report`。
+升级提示：升级 Go/Node/pnpm 或依赖后运行 `make versions-report`；它打印矩阵摘要，并对漂移行给出可直接补入 `contracts/platform/versions.yaml` 的 YAML 片段（`versions-*` 规则同样出现在 `make contract-check` 输出）。`lefthook` 的 `contracts-tools` 钩子已覆盖 `contracts/**`、`apps/**`（含 `apps/web/.nvmrc`）、`deploys/**`、`.github/workflows/**` 与 `scripts/cmd/go.{mod,sum}`，CI 的 `contracts` job 在 `contract-check` 后运行 `versions-report`。
 
 部署校验：`make deploy-check` 运行 `deploy_check` 静态解析 Dockerfile 的构建上下文与 `COPY` 源路径，并执行 `docker compose --profile core -f deploys/compose.yaml config -q`；CI `deploys` job 执行这一步。`make deploy-build`（`scripts/check-deploys.sh --build`）额外执行真实 `docker build`，需要 Docker daemon 与镜像仓库网络，作为手动/发布前验证。
 

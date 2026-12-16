@@ -272,7 +272,7 @@ func replaceFiles(root string, replacements []replacement, dryRun bool) ([]strin
 	return changed, err
 }
 
-// skipReplaceFile 只跳过用户本地的环境文件；.env.example/.sample 等模板仍参与替换。
+// skipReplaceFile 只跳过用户本地的环境文件；.env.sample 等模板仍参与替换。
 func skipReplaceFile(rel string) bool {
 	base := filepath.Base(rel)
 	if base == ".env" || base == ".env.local" {
