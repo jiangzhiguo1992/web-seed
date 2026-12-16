@@ -513,12 +513,12 @@ self:     doctor（模板自身健康）
 
 ### 7.4 版本锁定
 
-`contracts/platform/versions.yaml`（`platform.versions`）是版本矩阵唯一真相源：工具链（go/node/pnpm）、镜像与直接依赖逐项登记；
+`contracts/platform/versions.yaml`（`platform.versions`）是版本矩阵唯一真相源：工具链（go/node/pnpm）、镜像与直接依赖逐项登记；条目用 `id` 供引用，`description` 说明用途并限制在 20 个字符内；`libraries` 按 manifest 所在目录前两段分组（`apps.api` / `apps.web` / `scripts.cmd`），组内条目写 `id`/`description`/`source`/`version`/`manifests`/`forbiddens`，`ecosystem` 由 manifest 文件名推导不再声明，跨组共享依赖在各组分别登记；条目普通字段值使用无引号标量（仅 YAML 语法必需的值保留双引号，`manifests` 保持原样）。
 `contract-check` 将它与 `go.mod` 的 go/require 指令、`apps/web/.nvmrc`、`package.json` 的 engines/packageManager/依赖声明、Dockerfile 的 FROM、
 `deploys/compose.yaml` 与 CI 的 image 声明双向对账；未登记或版本漂移直接失败。`go.sum` / `pnpm-lock.yaml` 仍负责精确传递依赖锁定。
 版本矩阵属平台契约（`platform/versions.yaml`），不属于 `platform/architecture/`。
 
-升级提示：升级 Go/Node/pnpm 或依赖后运行 `make versions-report`；它打印矩阵摘要，并对漂移行给出可直接补入 `contracts/platform/versions.yaml` 的 YAML 片段（`versions-*` 规则同样出现在 `make contract-check` 输出）。`lefthook` 的 `contracts-tools` 钩子已覆盖 `contracts/**`、`apps/**`（含 `apps/web/.nvmrc`）、`deploys/**`、`.github/workflows/**` 与 `scripts/cmd/go.{mod,sum}`，CI 的 `contracts` job 在 `contract-check` 后运行 `versions-report`。
+升级提示：升级 Go/Node/pnpm 或依赖后运行 `make versions-report`；它打印矩阵摘要（含各分组依赖数），并对漂移行给出分组、`source`/`version`/manifest 与必填字段提示（`versions-*` 规则同样出现在 `make contract-check` 输出）。`lefthook` 的 `contracts-tools` 钩子已覆盖 `contracts/**`、`apps/**`（含 `apps/web/.nvmrc`）、`deploys/**`、`.github/workflows/**` 与 `scripts/cmd/go.{mod,sum}`，CI 的 `contracts` job 在 `contract-check` 后运行 `versions-report`。
 
 部署校验：`make deploy-check` 运行 `deploy_check` 静态解析 Dockerfile 的构建上下文与 `COPY` 源路径，并执行 `docker compose --profile core -f deploys/compose.yaml config -q`；CI `deploys` job 执行这一步。`make deploy-build`（`scripts/check-deploys.sh --build`）额外执行真实 `docker build`，需要 Docker daemon 与镜像仓库网络，作为手动/发布前验证。
 

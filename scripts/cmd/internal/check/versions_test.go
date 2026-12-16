@@ -1,8 +1,13 @@
 package check
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
+	"gopkg.in/yaml.v3"
 )
 
 const versionsTestContract = `id: platform.versions
@@ -10,28 +15,82 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: [ "x" ]
-toolchains:
-  - { name: go, version: "1.27.0", manifests: [ "go.mod" ] }
-  - { name: node, version: "26", manifests: [ "package.json" ] }
-  - { name: pnpm, version: "1.2.3", manifests: [ "package.json" ] }
 images: [ ]
+toolchains:
+  - { id: go, description: Go 工具链, version: 1.27.0, manifests: [ "apps/api/go.mod" ] }
+  - { id: node, description: Node 工具链, version: "26", manifests: [ "apps/web/package.json" ] }
+  - { id: pnpm, description: pnpm 工具链, version: 1.2.3, manifests: [ "apps/web/package.json" ] }
 libraries:
-  - { ecosystem: go, name: "example.com/lib", version: "v1.0.0", manifests: [ "go.mod" ] }
-  - { ecosystem: npm, name: "vue", version: "^3.5.0", manifests: [ "package.json" ] }
+  apps.api:
+    - { id: lib, description: 示例 Go 库, source: example.com/lib, version: v1.0.0, manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }
+  apps.web:
+    - { id: vue, description: 前端框架, source: vue, version: ^3.5.0, manifests: [ "apps/web/package.json" ], forbiddens: [ ] }
+`
+
+const versionsSharedContract = `id: platform.versions
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: [ "x" ]
+images: [ ]
+toolchains:
+  - { id: go, description: Go 工具链, version: 1.27.0, manifests: [ "apps/api/go.mod", "scripts/cmd/go.mod" ] }
+  - { id: node, description: Node 工具链, version: "26", manifests: [ "apps/web/package.json" ] }
+  - { id: pnpm, description: pnpm 工具链, version: 1.2.3, manifests: [ "apps/web/package.json" ] }
+libraries:
+  apps.api:
+    - { id: lib, description: 示例 Go 库, source: example.com/lib, version: v1.0.0, manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }
+  apps.web:
+    - { id: vue, description: 前端框架, source: vue, version: ^3.5.0, manifests: [ "apps/web/package.json" ], forbiddens: [ ] }
+  scripts.cmd:
+    - { id: lib, description: 示例 Go 库, source: example.com/lib, version: v1.0.0, manifests: [ "scripts/cmd/go.mod" ], forbiddens: [ ] }
 `
 
 func versionsFixture(t *testing.T, contract string) string {
 	t.Helper()
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/versions.yaml", contract)
-	writeCapFile(t, root, "go.mod", "module example.com/demo\n\ngo 1.27.0\n\nrequire example.com/lib v1.0.0\n")
-	writeCapFile(t, root, "package.json", `{
+	writeCapFile(t, root, "apps/api/go.mod", "module example.com/demo\n\ngo 1.27.0\n\nrequire example.com/lib v1.0.0\n")
+	writeCapFile(t, root, "apps/web/package.json", `{
   "name": "demo",
   "packageManager": "pnpm@1.2.3",
   "engines": { "node": ">=26" },
   "dependencies": { "vue": "^3.5.0" }
 }`)
 	return root
+}
+
+func versionsSharedFixture(t *testing.T, contract string) string {
+	t.Helper()
+	root := versionsFixture(t, contract)
+	writeCapFile(t, root, "scripts/cmd/go.mod", "module example.com/tools\n\ngo 1.27.0\n\nrequire example.com/lib v1.0.0\n")
+	return root
+}
+
+// validateVersionsContract 用仓库里的 platform.versions 元规范校验夹具契约的
+// 字段结构、字段顺序与文案引号规则；语义清单对账由 checkVersions 负责。
+func validateVersionsContract(t *testing.T, contract string) []string {
+	t.Helper()
+	root := versionsFixture(t, contract)
+	c := &Checker{root: repoRoot(t)}
+	schema, err := c.loadSchemaByType("platform.versions")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.valueTypes = schema.ValueTypes
+	rel := "contracts/platform/versions.yaml"
+	doc, err := loadYAML(filepath.Join(root, rel))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.validateDoc(doc, schema.Fields, rel)
+	node, err := loadYAMLNode(filepath.Join(root, rel))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.checkNodeOrder(node, schema.Fields, rel, "", orderRules{})
+	c.checkProseQuotes(node, rel)
+	return c.errs
 }
 
 func TestVersionsValidFixture(t *testing.T) {
@@ -41,11 +100,278 @@ func TestVersionsValidFixture(t *testing.T) {
 	if len(c.errs) != 0 {
 		t.Fatalf("valid versions fixture reported: %v", c.errs)
 	}
+	if errs := validateVersionsContract(t, versionsTestContract); len(errs) != 0 {
+		t.Fatalf("valid versions fixture failed schema validation: %v", errs)
+	}
+	withForbiddens := strings.Replace(versionsTestContract,
+		`manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }`,
+		`manifests: [ "apps/api/go.mod" ], forbiddens: [ { name: example.com/other, reason: 不采用该相似库 }, { name: example.com/third, reason: 维护成本更高 } ] }`, 1)
+	if errs := validateVersionsContract(t, withForbiddens); len(errs) != 0 {
+		t.Fatalf("valid forbiddens fixture rejected: %v", errs)
+	}
+}
+
+func TestVersionsMetaFieldOrderAndLimits(t *testing.T) {
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "platform.versions")
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := func(fields []Field) []string {
+		out := make([]string, 0, len(fields))
+		for _, f := range fields {
+			out = append(out, f.Name)
+		}
+		return out
+	}
+	checkOrder := func(where string, fields []Field, want ...string) {
+		t.Helper()
+		got := names(fields)
+		if strings.Join(got, ",") != strings.Join(want, ",") {
+			t.Fatalf("%s field order = %v, want %v", where, got, want)
+		}
+	}
+	for _, typ := range []string{"images", "toolchains"} {
+		f, ok := contractspec.FindField(schema.Fields, typ)
+		if !ok {
+			t.Fatalf("meta missing %s", typ)
+		}
+		checkOrder(typ, f.ItemFields, "id", "description", "version", "manifests")
+		desc, _ := contractspec.FindField(f.ItemFields, "description")
+		if n, ok := toInt(desc.MaxLen); !ok || n != 20 {
+			t.Fatalf("%s.description max_len = %v, want 20", typ, desc.MaxLen)
+		}
+	}
+	libs, ok := contractspec.FindField(schema.Fields, "libraries")
+	if !ok {
+		t.Fatal("meta missing libraries")
+	}
+	if got := normalizeTypeExpr(libs.Type); got != "map<list<object>>" {
+		t.Fatalf("libraries type = %q, want map<list<object>>", libs.Type)
+	}
+	checkOrder("libraries", libs.ItemFields, "id", "description", "source", "version", "manifests", "forbiddens")
+	for _, old := range []string{"ecosystem", "name"} {
+		if _, ok := contractspec.FindField(libs.ItemFields, old); ok {
+			t.Fatalf("libraries item_fields still has legacy field %s", old)
+		}
+	}
+	forbid, ok := contractspec.FindField(libs.ItemFields, "forbiddens")
+	if !ok || !forbid.Required {
+		t.Fatalf("libraries.forbiddens must be required: %+v", forbid)
+	}
+	if forbid.UniqueKey != "name" {
+		t.Fatalf("libraries.forbiddens unique_key = %q, want name", forbid.UniqueKey)
+	}
+	checkOrder("forbiddens", forbid.ItemFields, "name", "reason")
+	desc, _ := contractspec.FindField(libs.ItemFields, "description")
+	if n, ok := toInt(desc.MaxLen); !ok || n != 20 {
+		t.Fatalf("libraries.description max_len = %v, want 20", desc.MaxLen)
+	}
+}
+
+func TestVersionsContractRejectsInvalidShape(t *testing.T) {
+	longDesc := "长" + strings.Repeat("用", 20)
+	tests := []struct {
+		name string
+		old  string
+		new  string
+		want []string
+	}{
+		{
+			name: "description over 20 runes",
+			old:  "description: 示例 Go 库",
+			new:  "description: " + longDesc,
+			want: []string{"[schema.len]", "length 21 must be <= 20"},
+		},
+		{
+			name: "missing forbiddens",
+			old:  `manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }`,
+			new:  `manifests: [ "apps/api/go.mod" ] }`,
+			want: []string{"[schema.required]", `missing required field "forbiddens"`},
+		},
+		{
+			name: "duplicate forbidden name",
+			old:  `manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }`,
+			new:  `manifests: [ "apps/api/go.mod" ], forbiddens: [ { name: other, reason: 不采用该库 }, { name: other, reason: 另一个原因 } ] }`,
+			want: []string{"[schema.unique]", `duplicate "other"`},
+		},
+		{
+			name: "missing forbidden reason",
+			old:  `manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }`,
+			new:  `manifests: [ "apps/api/go.mod" ], forbiddens: [ { name: other } ] }`,
+			want: []string{"[schema.required]", `missing required field "reason"`},
+		},
+		{
+			name: "legacy ecosystem field",
+			old:  "source: example.com/lib, version: v1.0.0",
+			new:  "ecosystem: go, source: example.com/lib, version: v1.0.0",
+			want: []string{"[schema.unknown-field]", `unknown field "ecosystem"`},
+		},
+		{
+			name: "legacy library name field",
+			old:  "source: example.com/lib",
+			new:  "name: example.com/lib",
+			want: []string{"[schema.required]", `missing required field "source"`, "[schema.unknown-field]"},
+		},
+		{
+			name: "bad group key",
+			old:  "  apps.api:",
+			new:  "  apps-api:",
+			want: []string{"[schema.pattern]"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			contract := strings.Replace(versionsTestContract, tc.old, tc.new, 1)
+			if contract == versionsTestContract {
+				t.Fatalf("fixture replacement did not match %q", tc.old)
+			}
+			got := strings.Join(validateVersionsContract(t, contract), "\n")
+			for _, want := range tc.want {
+				if !strings.Contains(got, want) {
+					t.Fatalf("missing %q in:\n%s", want, got)
+				}
+			}
+		})
+	}
+	if got := strings.Join(validateVersionsContract(t, versionsTestContract), "\n"); got != "" {
+		t.Fatalf("valid fixture rejected: %s", got)
+	}
+}
+
+func TestVersionsProseQuoteExemption(t *testing.T) {
+	const body = "description: 纯文本用途\nreason: 不引入该库\n"
+	var doc yaml.Node
+	if err := yaml.Unmarshal([]byte(body), &doc); err != nil {
+		t.Fatal(err)
+	}
+	c := &Checker{}
+	c.checkProseQuotes(&doc, "contracts/platform/versions.yaml")
+	if len(c.errs) != 0 {
+		t.Fatalf("versions item description/reason should allow plain scalars: %v", c.errs)
+	}
+	c = &Checker{}
+	c.checkProseQuotes(&doc, "contracts/platform/other.yaml")
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{"description must be double-quoted", "reason must be double-quoted"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("non-versions contract still must require quotes; missing %q in:\n%s", want, got)
+		}
+	}
+
+	var summaryDoc yaml.Node
+	if err := yaml.Unmarshal([]byte("summary: plain\n"), &summaryDoc); err != nil {
+		t.Fatal(err)
+	}
+	c = &Checker{}
+	c.checkProseQuotes(&summaryDoc, "contracts/platform/versions.yaml")
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "summary must be double-quoted") {
+		t.Fatalf("versions top-level summary must still be quoted: %v", c.errs)
+	}
+}
+
+func TestVersionsItemScalarsUsePlainStyle(t *testing.T) {
+	path := filepath.Join(repoRoot(t), "contracts/platform/versions.yaml")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc yaml.Node
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	top := versionMappingNode(t, doc.Content[0], "versions")
+	checkItem := func(item *yaml.Node, where string) {
+		t.Helper()
+		if item.Kind != yaml.MappingNode {
+			t.Fatalf("%s: item must be mapping", where)
+		}
+		for i := 0; i+1 < len(item.Content); i += 2 {
+			key, value := item.Content[i].Value, item.Content[i+1]
+			if key == "manifests" {
+				if value.Kind != yaml.SequenceNode || len(value.Content) == 0 {
+					t.Fatalf("%s.manifests: must be non-empty sequence", where)
+				}
+				for _, manifest := range value.Content {
+					if manifest.Kind != yaml.ScalarNode || manifest.Tag != "!!str" || manifest.Style != yaml.DoubleQuotedStyle {
+						t.Fatalf("%s.manifests: manifest %q must stay a double-quoted string", where, manifest.Value)
+					}
+				}
+				continue
+			}
+			if key == "forbiddens" {
+				if value.Kind != yaml.SequenceNode {
+					t.Fatalf("%s.forbiddens: must be sequence", where)
+				}
+				for _, forbidden := range value.Content {
+					if forbidden.Kind != yaml.MappingNode {
+						t.Fatalf("%s.forbiddens: item must be mapping", where)
+					}
+					for j := 0; j+1 < len(forbidden.Content); j += 2 {
+						fk, fv := forbidden.Content[j].Value, forbidden.Content[j+1]
+						if fk != "name" && fk != "reason" {
+							t.Fatalf("%s.forbiddens: unexpected field %q", where, fk)
+						}
+						if fv.Kind != yaml.ScalarNode || fv.Tag != "!!str" || fv.Style != 0 {
+							t.Fatalf("%s.forbiddens.%s: must be plain string scalar, got tag=%s style=%v", where, fk, fv.Tag, fv.Style)
+						}
+					}
+				}
+				continue
+			}
+			if value.Kind != yaml.ScalarNode || value.Tag != "!!str" {
+				t.Fatalf("%s.%s: must be a string scalar, got kind=%v tag=%s", where, key, value.Kind, value.Tag)
+			}
+			mustQuote := (key == "source" && strings.HasPrefix(value.Value, "@")) || (key == "version" && value.Value == "26")
+			if mustQuote {
+				if value.Style != yaml.DoubleQuotedStyle {
+					t.Fatalf("%s.%s=%q: syntax-required value must stay double-quoted", where, key, value.Value)
+				}
+				continue
+			}
+			if value.Style != 0 {
+				t.Fatalf("%s.%s: must be unquoted (style=%v value=%q)", where, key, value.Style, value.Value)
+			}
+		}
+	}
+	for _, field := range []string{"images", "toolchains"} {
+		seq := top[field]
+		if seq == nil || seq.Kind != yaml.SequenceNode {
+			t.Fatalf("%s must be sequence", field)
+		}
+		for _, item := range seq.Content {
+			checkItem(item, field+"[]")
+		}
+	}
+	libs := top["libraries"]
+	if libs == nil || libs.Kind != yaml.MappingNode {
+		t.Fatal("libraries must be mapping")
+	}
+	for i := 0; i+1 < len(libs.Content); i += 2 {
+		group, seq := libs.Content[i].Value, libs.Content[i+1]
+		if seq.Kind != yaml.SequenceNode {
+			t.Fatalf("libraries.%s must be sequence", group)
+		}
+		for _, item := range seq.Content {
+			checkItem(item, "libraries."+group+"[]")
+		}
+	}
+}
+
+func versionMappingNode(t *testing.T, n *yaml.Node, where string) map[string]*yaml.Node {
+	t.Helper()
+	if n == nil || n.Kind != yaml.MappingNode {
+		t.Fatalf("%s: must be mapping", where)
+	}
+	out := map[string]*yaml.Node{}
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		out[n.Content[i].Value] = n.Content[i+1]
+	}
+	return out
 }
 
 func TestVersionsToolchainMismatch(t *testing.T) {
 	root := versionsFixture(t, versionsTestContract)
-	writeCapFile(t, root, "go.mod", "module example.com/demo\n\ngo 1.26.0\n\nrequire example.com/lib v1.0.0\n")
+	writeCapFile(t, root, "apps/api/go.mod", "module example.com/demo\n\ngo 1.26.0\n\nrequire example.com/lib v1.0.0\n")
 	c := &Checker{root: root}
 	c.checkVersions()
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-toolchain]") || !strings.Contains(got, "declares go 1.26.0") {
@@ -61,7 +387,7 @@ func TestVersionsNvmrcDiscovery(t *testing.T) {
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-toolchain]") || !strings.Contains(got, "apps/web/.nvmrc is not listed") {
 		t.Fatalf("unlisted nested .nvmrc not reported: %v", c.errs)
 	}
-	contract := strings.Replace(versionsTestContract, `name: node, version: "26", manifests: [ "package.json" ]`, `name: node, version: "26", manifests: [ "apps/web/.nvmrc", "package.json" ]`, 1)
+	contract := strings.Replace(versionsTestContract, `id: node, description: Node 工具链, version: "26", manifests: [ "apps/web/package.json" ]`, `id: node, description: Node 工具链, version: "26", manifests: [ "apps/web/.nvmrc", "apps/web/package.json" ]`, 1)
 	writeCapFile(t, root, "contracts/platform/versions.yaml", contract)
 	c = &Checker{root: root}
 	c.checkVersions()
@@ -80,7 +406,7 @@ func TestVersionsImageCoverage(t *testing.T) {
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-image]") || !strings.Contains(got, "node:20-alpine") {
 		t.Fatalf("unregistered image not reported: %v", c.errs)
 	}
-	contract := strings.Replace(versionsTestContract, "images: [ ]", "images:\n  - { name: node, version: \"20-alpine\", manifests: [ \"deploys/web/Dockerfile\" ] }", 1)
+	contract := strings.Replace(versionsTestContract, "images: [ ]", "images:\n  - { id: node, description: 前端构建镜像, version: 20-alpine, manifests: [ \"deploys/web/Dockerfile\" ] }", 1)
 	writeCapFile(t, root, "contracts/platform/versions.yaml", contract)
 	c.errs = nil
 	c.checkVersions()
@@ -102,7 +428,7 @@ func TestVersionsImageMustBePinned(t *testing.T) {
 
 func TestVersionsLibraryMismatchAndMissing(t *testing.T) {
 	root := versionsFixture(t, versionsTestContract)
-	writeCapFile(t, root, "package.json", `{
+	writeCapFile(t, root, "apps/web/package.json", `{
   "name": "demo",
   "packageManager": "pnpm@1.2.3",
   "engines": { "node": ">=26" },
@@ -112,13 +438,73 @@ func TestVersionsLibraryMismatchAndMissing(t *testing.T) {
 	c.checkVersions()
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
-		"[versions-library]", "vue in package.json is ^3.4.0, matrix says ^3.5.0",
-		"declares evil 1.0.0 but platform.versions.libraries has no matching row",
+		"[versions-library]", "vue in apps/web/package.json is ^3.4.0, matrix says ^3.5.0",
+		"declares evil 1.0.0 but platform.versions.libraries.apps.web has no matching row",
+		"libraries.apps.web 增加条目（source=evil version=1.0.0 manifests 含 apps/web/package.json",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
 	}
+}
+
+func TestVersionsLibraryGroups(t *testing.T) {
+	root := versionsSharedFixture(t, versionsSharedContract)
+	c := &Checker{root: root}
+	c.checkVersions()
+	if len(c.errs) != 0 {
+		t.Fatalf("shared library duplicated across groups should be valid: %v", c.errs)
+	}
+
+	t.Run("manifest outside group", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract,
+			`source: example.com/lib, version: v1.0.0, manifests: [ "apps/api/go.mod" ]`,
+			`source: example.com/lib, version: v1.0.0, manifests: [ "apps/api/go.mod", "apps/web/package.json" ]`, 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		want := "library example.com/lib manifest apps/web/package.json belongs to group apps.web, not apps.api"
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	})
+
+	t.Run("duplicate library id in group", func(t *testing.T) {
+		row := `    - { id: lib, description: 示例 Go 库, source: example.com/lib, version: v1.0.0, manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }`
+		contract := strings.Replace(versionsTestContract, row, row+"\n"+row, 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "libraries.apps.api duplicate library id lib") {
+			t.Fatalf("duplicate library id not reported:\n%s", got)
+		}
+	})
+
+	t.Run("missing group", func(t *testing.T) {
+		webGroup := "  apps.web:\n    - { id: vue, description: 前端框架, source: vue, version: ^3.5.0, manifests: [ \"apps/web/package.json\" ], forbiddens: [ ] }\n"
+		contract := strings.Replace(versionsTestContract, webGroup, "", 1)
+		if contract == versionsTestContract {
+			t.Fatal("web group replacement did not match")
+		}
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "libraries missing group apps.web") {
+			t.Fatalf("missing libraries group not reported:\n%s", got)
+		}
+	})
+
+	t.Run("unknown group", func(t *testing.T) {
+		row := `    - { id: vue, description: 前端框架, source: vue, version: ^3.5.0, manifests: [ "apps/web/package.json" ], forbiddens: [ ] }`
+		contract := strings.Replace(versionsTestContract, row, row+"\n  tools.bin:\n"+row, 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "libraries has group tools.bin but no go.mod/package.json lives under tools/bin") {
+			t.Fatalf("unknown libraries group not reported:\n%s", got)
+		}
+	})
 }
 
 func TestVersionsArchitectureCoverage(t *testing.T) {
@@ -155,7 +541,7 @@ func TestVersionsReportOnRepo(t *testing.T) {
 	if len(hints) != 0 {
 		t.Fatalf("versions report found drift on repo: %v", hints)
 	}
-	for _, want := range []string{"工具链:", "go 1.27.0", "node 26", "pnpm 12.18.0", "镜像:", "postgres:17-alpine", "依赖库:"} {
+	for _, want := range []string{"工具链:", "go 1.27.0", "node 26", "pnpm 12.18.0", "镜像:", "postgres:17-alpine", "依赖库: 39 行（apps.api 9 / apps.web 19 / scripts.cmd 11）"} {
 		if !strings.Contains(report, want) {
 			t.Fatalf("versions report missing %q:\n%s", want, report)
 		}
@@ -164,7 +550,7 @@ func TestVersionsReportOnRepo(t *testing.T) {
 
 func TestVersionsReportGivesActionableHints(t *testing.T) {
 	root := versionsFixture(t, versionsTestContract)
-	writeCapFile(t, root, "package.json", `{
+	writeCapFile(t, root, "apps/web/package.json", `{
   "name": "demo",
   "packageManager": "pnpm@1.2.3",
   "engines": { "node": ">=26" },
@@ -175,7 +561,8 @@ func TestVersionsReportGivesActionableHints(t *testing.T) {
 	for _, want := range []string{
 		"[versions-library]",
 		"升级时同步该行 version 或回退 manifest",
-		`{ ecosystem: npm, name: "evil", version: "2.0.0", manifests: ["package.json"] }`,
+		"libraries.apps.web 增加条目（source=evil version=2.0.0 manifests 含 apps/web/package.json",
+		"并补齐 id、description 与 forbiddens",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing actionable hint %q in:\n%s", want, got)

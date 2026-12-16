@@ -327,7 +327,8 @@ func (c *Checker) run() {
 	c.checkMetaRegistry()
 }
 
-// checkContractProseQuotes 强制 contracts 下文本字段使用双引号，
+// checkContractProseQuotes 强制 contracts 下文本字段使用双引号（platform.versions
+// 条目的 description/reason 按契约约定使用无引号标量，显式豁免），
 // 并顺带拒绝同一 mapping 的重复键，避免正则/外部工具按未加引号的字符串解析时出现歧义。
 func (c *Checker) checkContractProseQuotes() {
 	for _, file := range walkYAML(c.root, "contracts") {
@@ -408,6 +409,12 @@ var proseListFields = map[string]bool{
 	"process": true, "scope": true,
 }
 
+// proseQuoteExempt 仅豁免 platform.versions 条目内的 description/reason；
+// 其余契约的文案字段仍由 schema.quote 要求双引号。
+func proseQuoteExempt(rel, key string) bool {
+	return filepath.ToSlash(rel) == "contracts/platform/versions.yaml" && (key == "description" || key == "reason")
+}
+
 func (c *Checker) checkProseQuotes(n *yaml.Node, rel string) {
 	switch n.Kind {
 	case yaml.DocumentNode, yaml.SequenceNode:
@@ -417,7 +424,7 @@ func (c *Checker) checkProseQuotes(n *yaml.Node, rel string) {
 	case yaml.MappingNode:
 		for i := 0; i+1 < len(n.Content); i += 2 {
 			k, v := n.Content[i], n.Content[i+1]
-			if proseScalarFields[k.Value] {
+			if proseScalarFields[k.Value] && !proseQuoteExempt(rel, k.Value) {
 				switch {
 				case v.Kind == yaml.ScalarNode:
 					if v.Style != yaml.DoubleQuotedStyle {

@@ -77,6 +77,31 @@ func goVersionEqual(a, b string) bool {
 	return true
 }
 
+// versionsManifestGroup 把 manifest 的前两段目录转成 libraries 分组键（apps/api → apps.api）。
+// 少于两段目录的 manifest 无法归属分组，返回空串由调用方报错。
+func versionsManifestGroup(manifest string) string {
+	parts := strings.Split(manifest, "/")
+	if len(parts) < 3 {
+		return ""
+	}
+	return parts[0] + "." + parts[1]
+}
+
+// versionsManifestKind 从 manifest 文件名推导依赖类型（go/npm）；契约不声明该字段。
+func versionsManifestKind(manifest string) string {
+	switch path.Base(manifest) {
+	case "go.mod":
+		return "go"
+	case "package.json":
+		return "npm"
+	}
+	return ""
+}
+
+func versionsLibraryHint(group, source, version, manifest string) string {
+	return fmt.Sprintf("在 libraries.%s 增加条目（source=%s version=%s manifests 含 %s，并补齐 id、description 与 forbiddens）", group, source, version, manifest)
+}
+
 func (c *Checker) checkVersions() {
 	if c.skipCodeLayout {
 		return
@@ -108,26 +133,26 @@ func (c *Checker) checkVersions() {
 	orderedToolchains := make([]string, 0)
 	for _, raw := range asList(doc["toolchains"]) {
 		item, _ := asMap(raw)
-		name := stringValue(item["name"])
-		if _, ok := toolchains[name]; ok {
+		id := stringValue(item["id"])
+		if _, ok := toolchains[id]; ok {
 			continue
 		}
-		toolchains[name] = item
-		orderedToolchains = append(orderedToolchains, name)
+		toolchains[id] = item
+		orderedToolchains = append(orderedToolchains, id)
 	}
 	for _, required := range []string{"go", "node", "pnpm"} {
 		if _, ok := toolchains[required]; !ok {
 			c.rulef("versions-toolchain", "%s: toolchains missing required toolchain %s", rel, required)
 		}
 	}
-	for _, name := range orderedToolchains {
-		item := toolchains[name]
+	for _, id := range orderedToolchains {
+		item := toolchains[id]
 		version := stringValue(item["version"])
 		manifests := archStringList(item["manifests"])
 		if version == "" || len(manifests) == 0 {
 			continue
 		}
-		switch name {
+		switch id {
 		case "go":
 			covered := map[string]bool{}
 			for _, manifest := range manifests {
@@ -195,20 +220,20 @@ func (c *Checker) checkVersions() {
 				}
 			}
 		default:
-			c.rulef("versions-toolchain", "%s: unknown toolchain %s", rel, name)
+			c.rulef("versions-toolchain", "%s: unknown toolchain %s", rel, id)
 		}
 	}
 
 	// ---- images ----
-	imageEntries := map[string]string{} // "name:version" -> manifests joined
+	imageEntries := map[string]string{} // "id:version" -> manifests joined
 	for _, raw := range asList(doc["images"]) {
 		item, _ := asMap(raw)
-		name := stringValue(item["name"])
+		id := stringValue(item["id"])
 		version := stringValue(item["version"])
-		if name == "" || version == "" {
+		if id == "" || version == "" {
 			continue
 		}
-		ref := name + ":" + version
+		ref := id + ":" + version
 		imageEntries[ref] = ""
 		manifests := archStringList(item["manifests"])
 		if len(manifests) == 0 {
@@ -248,56 +273,102 @@ func (c *Checker) checkVersions() {
 			if _, ok := imageEntries[ref]; !ok && !reportedRefs[ref] {
 				reportedRefs[ref] = true
 				name, version := archSplitImageRef(ref)
-				c.rulef("versions-image", "%s: image %s in %s is not registered in platform.versions.images; 在 images 增加 { name: %q, version: %q, manifests: [%q] }", rel, ref, p, name, version, p)
+				c.rulef("versions-image", "%s: image %s in %s is not registered in platform.versions.images; 在 images 增加 { id: %s, description: <用途≤20字>, version: %s, manifests: 含 %q }", rel, ref, p, name, version, p)
 			}
 		}
 	}
 
 	// ---- libraries ----
-	type libKey struct{ ecosystem, name, version, manifest string }
+	type libKey struct{ group, kind, source, version, manifest string }
 	covered := map[libKey]bool{}
-	for _, raw := range asList(doc["libraries"]) {
-		item, _ := asMap(raw)
-		eco := stringValue(item["ecosystem"])
-		name := stringValue(item["name"])
-		version := stringValue(item["version"])
-		manifests := archStringList(item["manifests"])
-		if eco == "" || name == "" || version == "" {
-			continue
+	librarySources := map[string]bool{}
+	libGroups, _ := asMap(doc["libraries"])
+	knownGroups := map[string]bool{}
+	for _, modPath := range sortedGoModPaths(goMods) {
+		if group := versionsManifestGroup(modPath); group != "" {
+			knownGroups[group] = true
 		}
-		for _, manifest := range manifests {
-			covered[libKey{eco, name, version, manifest}] = true
-			switch eco {
-			case "go":
-				mod, ok := goMods[manifest]
-				if !ok {
-					c.rulef("versions-library", "%s: %s manifest %s is not a readable go.mod", rel, name, manifest)
+	}
+	for _, p := range sortedWebPaths(webPkgs) {
+		if group := versionsManifestGroup(p); group != "" {
+			knownGroups[group] = true
+		}
+	}
+	for _, group := range sortedKeys(knownGroups) {
+		if _, ok := libGroups[group]; !ok {
+			c.rulef("versions-library", "%s: libraries missing group %s (derived from go.mod/package.json paths)", rel, group)
+		}
+	}
+	for _, group := range sortedMapKeys(libGroups) {
+		if !knownGroups[group] {
+			c.rulef("versions-library", "%s: libraries has group %s but no go.mod/package.json lives under %s", rel, group, strings.Replace(group, ".", "/", 1))
+		}
+		ids := map[string]bool{}
+		for _, raw := range asList(libGroups[group]) {
+			item, _ := asMap(raw)
+			id := stringValue(item["id"])
+			if id != "" {
+				if ids[id] {
+					c.rulef("versions-library", "%s: libraries.%s duplicate library id %s", rel, group, id)
+				}
+				ids[id] = true
+			}
+			source := stringValue(item["source"])
+			version := stringValue(item["version"])
+			manifests := archStringList(item["manifests"])
+			if source == "" || version == "" {
+				continue
+			}
+			librarySources[source] = true
+			itemKind := ""
+			for _, manifest := range manifests {
+				manifestGroup := versionsManifestGroup(manifest)
+				if manifestGroup != group {
+					c.rulef("versions-library", "%s: libraries.%s library %s manifest %s belongs to group %s, not %s", rel, group, source, manifest, manifestGroup, group)
 					continue
 				}
-				got, ok := mod.Requires[name]
-				if !ok {
-					c.rulef("versions-library", "%s: %s is not required by %s", rel, name, manifest)
+				kind := versionsManifestKind(manifest)
+				if kind == "" {
+					c.rulef("versions-library", "%s: libraries.%s library %s manifest %s must be go.mod or package.json", rel, group, source, manifest)
 					continue
 				}
-				if got != version {
-					c.rulef("versions-library", "%s: %s in %s is %s, matrix says %s; 升级时同步该行 version 或回退 manifest", rel, name, manifest, got, version)
-				}
-			case "npm":
-				pkg, ok := webPkgs[manifest]
-				if !ok {
-					c.rulef("versions-library", "%s: %s manifest %s is not a readable package.json", rel, name, manifest)
+				if itemKind == "" {
+					itemKind = kind
+				} else if itemKind != kind {
+					c.rulef("versions-library", "%s: libraries.%s library %s mixes go and npm manifests", rel, group, source)
 					continue
 				}
-				got, ok := pkg.Deps[name]
-				if !ok {
-					c.rulef("versions-library", "%s: %s is not declared by %s", rel, name, manifest)
-					continue
+				covered[libKey{group, kind, source, version, manifest}] = true
+				switch kind {
+				case "go":
+					mod, ok := goMods[manifest]
+					if !ok {
+						c.rulef("versions-library", "%s: %s manifest %s is not a readable go.mod", rel, source, manifest)
+						continue
+					}
+					got, ok := mod.Requires[source]
+					if !ok {
+						c.rulef("versions-library", "%s: %s is not required by %s", rel, source, manifest)
+						continue
+					}
+					if got != version {
+						c.rulef("versions-library", "%s: %s in %s is %s, matrix says %s; 升级时同步该行 version 或回退 manifest", rel, source, manifest, got, version)
+					}
+				case "npm":
+					pkg, ok := webPkgs[manifest]
+					if !ok {
+						c.rulef("versions-library", "%s: %s manifest %s is not a readable package.json", rel, source, manifest)
+						continue
+					}
+					got, ok := pkg.Deps[source]
+					if !ok {
+						c.rulef("versions-library", "%s: %s is not declared by %s", rel, source, manifest)
+						continue
+					}
+					if got != version {
+						c.rulef("versions-library", "%s: %s in %s is %s, matrix says %s; 升级时同步该行 version 或回退 manifest", rel, source, manifest, got, version)
+					}
 				}
-				if got != version {
-					c.rulef("versions-library", "%s: %s in %s is %s, matrix says %s; 升级时同步该行 version 或回退 manifest", rel, name, manifest, got, version)
-				}
-			default:
-				c.rulef("versions-library", "%s: library %s has unknown ecosystem %q", rel, name, eco)
 			}
 		}
 	}
@@ -310,8 +381,9 @@ func (c *Checker) checkVersions() {
 		}
 		sort.Strings(names)
 		for _, n := range names {
-			if !covered[libKey{"go", n, mod.Requires[n], modPath}] {
-				c.rulef("versions-library", "%s: go.mod %s requires %s %s but platform.versions.libraries has no matching row; 在 libraries 增加 { ecosystem: go, name: %q, version: %q, manifests: [%q] }", rel, modPath, n, mod.Requires[n], n, mod.Requires[n], modPath)
+			group := versionsManifestGroup(modPath)
+			if !covered[libKey{group, "go", n, mod.Requires[n], modPath}] {
+				c.rulef("versions-library", "%s: go.mod %s requires %s %s but platform.versions.libraries.%s has no matching row; %s", rel, modPath, n, mod.Requires[n], group, versionsLibraryHint(group, n, mod.Requires[n], modPath))
 			}
 		}
 	}
@@ -327,8 +399,9 @@ func (c *Checker) checkVersions() {
 			if strings.HasPrefix(v, "workspace:") {
 				continue
 			}
-			if !covered[libKey{"npm", n, v, p}] {
-				c.rulef("versions-library", "%s: package.json %s declares %s %s but platform.versions.libraries has no matching row; 在 libraries 增加 { ecosystem: npm, name: %q, version: %q, manifests: [%q] }", rel, p, n, v, n, v, p)
+			group := versionsManifestGroup(p)
+			if !covered[libKey{group, "npm", n, v, p}] {
+				c.rulef("versions-library", "%s: package.json %s declares %s %s but platform.versions.libraries.%s has no matching row; %s", rel, p, n, v, group, versionsLibraryHint(group, n, v, p))
 			}
 		}
 	}
@@ -341,22 +414,20 @@ func (c *Checker) checkVersions() {
 				continue
 			}
 			found := false
-			for _, raw := range asList(doc["libraries"]) {
-				item, _ := asMap(raw)
-				name := stringValue(item["name"])
-				if pkg == name || strings.HasPrefix(pkg, name+"/") {
+			for source := range librarySources {
+				if pkg == source || strings.HasPrefix(pkg, source+"/") {
 					found = true
 					break
 				}
 			}
 			if !found {
-				c.rulef("versions-coverage", "%s: layer %s allows package %s but platform.versions.libraries has no version row; 在 libraries 登记对应版本行并把该包列入 manifests 声明", rel, layer.Name, pkg)
+				c.rulef("versions-coverage", "%s: layer %s allows package %s but platform.versions.libraries has no version row; 在对应分组 libraries.<group> 登记 source 并把该包列入 manifests 声明", rel, layer.Name, pkg)
 			}
 		}
 	}
 }
 
-// archSplitImageRef 把 name:tag 拆成 name 与 tag（按最后一个冒号）。
+// archSplitImageRef 把 id:tag 拆成 id 与 tag（按最后一个冒号）。
 func archSplitImageRef(ref string) (string, string) {
 	if i := strings.LastIndex(ref, ":"); i > 0 {
 		return ref[:i], ref[i+1:]
@@ -376,26 +447,27 @@ func VersionReport(root string) (string, []string) {
 	toolchains := make([]string, 0)
 	for _, raw := range asList(doc["toolchains"]) {
 		item, _ := asMap(raw)
-		toolchains = append(toolchains, fmt.Sprintf("%s %s", stringValue(item["name"]), stringValue(item["version"])))
+		toolchains = append(toolchains, fmt.Sprintf("%s %s", stringValue(item["id"]), stringValue(item["version"])))
 	}
 	images := make([]string, 0)
 	for _, raw := range asList(doc["images"]) {
 		item, _ := asMap(raw)
-		images = append(images, fmt.Sprintf("%s:%s", stringValue(item["name"]), stringValue(item["version"])))
+		images = append(images, fmt.Sprintf("%s:%s", stringValue(item["id"]), stringValue(item["version"])))
 	}
-	goLibs, npmLibs := 0, 0
-	for _, raw := range asList(doc["libraries"]) {
-		item, _ := asMap(raw)
-		switch stringValue(item["ecosystem"]) {
-		case "go":
-			goLibs++
-		case "npm":
-			npmLibs++
-		}
+	libGroups, _ := asMap(doc["libraries"])
+	groupCounts := make([]string, 0, len(libGroups))
+	totalLibs := 0
+	for _, group := range sortedMapKeys(libGroups) {
+		count := len(asList(libGroups[group]))
+		totalLibs += count
+		groupCounts = append(groupCounts, fmt.Sprintf("%s %d", group, count))
+	}
+	if len(groupCounts) == 0 {
+		groupCounts = append(groupCounts, "无")
 	}
 	b.WriteString("工具链: " + strings.Join(toolchains, " · ") + "\n")
 	b.WriteString("镜像: " + strings.Join(images, " · ") + "\n")
-	b.WriteString(fmt.Sprintf("依赖库: %d 行（go %d / npm %d）\n", goLibs+npmLibs, goLibs, npmLibs))
+	b.WriteString(fmt.Sprintf("依赖库: %d 行（%s）\n", totalLibs, strings.Join(groupCounts, " / ")))
 	c := &Checker{root: root}
 	c.checkVersions()
 	hints := make([]string, 0)

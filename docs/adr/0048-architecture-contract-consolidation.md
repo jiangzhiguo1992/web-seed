@@ -42,6 +42,8 @@
 
 ### 4. 版本矩阵归 platform
 
+> 2026-12-16 修订：`libraries` 已改为按 manifest 所属目录分组（`apps.api` / `apps.web` / `scripts.cmd`），条目新增 `id`、`description`，`name` 改名 `source` 并移除 `ecosystem`，追加 `forbiddens`；见 [ADR 0049](0049-platform-versions-groups-and-identifiers.md)。下文关于平铺 `libraries` 与 `ecosystem` 的表述仅作历史记录。
+
 `platform.versions` 统一登记 `toolchains`（go/node/pnpm）、`images` 与 `libraries`（go/npm 直接依赖），每项写 `manifests`。checker 校验：
 
 - `versions-toolchain`：`go.mod` 的 go 指令、`.nvmrc`、`package.json` 的 engines/packageManager 与矩阵一致、被登记且无遗漏；

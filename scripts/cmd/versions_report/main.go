@@ -1,4 +1,4 @@
-// versions_report 打印 platform.versions 摘要，并把 versions-* 漂移以可执行的 YAML 片段提示出来。
+// versions_report 打印 platform.versions 摘要，并给出 versions-* 漂移的分组与必填字段提示。
 //
 // 用法：
 //

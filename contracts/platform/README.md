@@ -52,7 +52,7 @@ platform/
 | `i18n/_base.yaml` + `i18n/<module>.yaml` | locale 策略、通用文案与按模块拆分的错误文案；引用同 owner_module 或 base/system | generated+tested（`i18n-file-placement` / `i18n-file-registry` / `i18n-owner-module` / `i18n-refs` / `i18n-catalog` / `i18n-used-by` / `i18n-formats` / `i18n-ref-owner`） |
 | `architecture/layout.yaml` | 仓库布局：根目录白名单、固定路径、目录增长边界（open/closed/模块目录）、派生与关联关系 | tested（`layout-root` / `layout-fixed` / `layout-zone` / `layout-relation`） |
 | `architecture/dependencies.yaml` | 依赖约束：Go/Web 源文件分层、层间依赖、每层允许导入的库、禁止导入与文件级例外；checker 解析真实 import | tested（`dependencies-layer` / `dependencies-coverage` / `dependencies-boundary` / `dependencies-package`） |
-| `versions.yaml` | 开发环境与依赖库版本矩阵：go/node/pnpm 工具链、镜像、直接依赖；与 go.mod/各 `.nvmrc`/package.json/Dockerfile/compose/CI 双向覆盖对账 | tested（`versions-toolchain` / `versions-image` / `versions-library` / `versions-coverage`） |
+| `versions.yaml` | 开发环境与依赖库版本矩阵：go/node/pnpm 工具链、镜像、按 manifest 所属目录分组（`apps.api` / `apps.web` / `scripts.cmd`）的直接依赖；逐项声明 `id`、≤20 字的 `description`，依赖含 `source`/`version`/`manifests`/`forbiddens`，与 go.mod/各 `.nvmrc`/package.json/Dockerfile/compose/CI 双向覆盖对账 | tested（`versions-toolchain` / `versions-image` / `versions-library` / `versions-coverage`） |
 | `quality.yaml` | 必测路径、CI jobs 与 gates；覆盖率阈值在 `platform.configs.backend.operations.quality.*` | tested（`quality-refs` / `quality-ci`） |
 
 `platform/registry.yaml` 同时记录终端与模块；client 侧记录 `summary`、`status`、`modules`，以及 `pages / flows / protocols` 的完整 ID 索引，不再绑定 `project.yaml` 应用或 API client；应用拓扑由 `project.yaml` 独立维护。module 侧记录 `summary`、`status`、`clients`，以及 `protocols / services / lifecycles / queries / entities / tables / enums` 的完整 ID 索引。registry 内部的 `clients.*.modules` / `modules.*.clients` 使用 name；`status` 是 8 段生命周期（planning / planned / developing / developed / testing / tested / preview / released，对应规划中 / 规划完 / 开发中 / 开发完 / 测试中 / 测试完 / 预览版 / 正式版），只是进度元数据，不参与引用或目录校验；其他契约统一使用 `platform.registry.clients.<name>` / `platform.registry.modules.<name>` 全路径；`feature.routes` 顶层键保留 client 名，`pages` / `protocol` / `project` 使用全路径。
@@ -72,7 +72,7 @@ platform/
 
 组件清单不是架构约束，归 `platform.components`（`platform/components.yaml`）；版本矩阵不是架构约束，归 `platform.versions`（`platform/versions.yaml`）。目录级规则不按 `project.yaml` app 重复声明；registry 只保留身份、模块归属与进度。
 
-版本升级后运行 `make versions-report`：打印矩阵摘要，并给出漂移行需要补写/同步的 `platform.versions` YAML 片段。部署资产用 `make deploy-check` 做 Dockerfile 构建上下文与 compose 配置校验；`make deploy-build` 执行实际镜像构建（需要 Docker daemon 与镜像仓库网络）。
+版本升级后运行 `make versions-report`：打印矩阵摘要（含各分组依赖数），并给出漂移行需要补写/同步的分组、`source`/`version`/manifest 与必填字段提示。部署资产用 `make deploy-check` 做 Dockerfile 构建上下文与 compose 配置校验；`make deploy-build` 执行实际镜像构建（需要 Docker daemon 与镜像仓库网络）。
 
 字段规范在 `contracts/_meta/platform.*.yaml`：`targets` 与契约 ID 在 `_meta` 中声明。
 设计样式不在 `platform/` 下：源在 `contracts/_meta/_styles.yaml`，生成物在 `apps/web/packages/design-system/` 与 `docs/contracts/generated/`。

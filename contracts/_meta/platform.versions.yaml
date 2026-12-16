@@ -41,35 +41,47 @@ fields:
   - name: images
     type: _types.structures.list<_types.structures.object>
     required: true
-    unique_key: name
-    description: "基础镜像/本地服务镜像版本：name+version 必须与 manifests 中的镜像引用一致"
+    unique_key: id
+    description: "基础镜像/本地服务镜像版本：id:version 必须与 manifests 中的镜像引用一致"
     item_fields:
-      - { name: name, type: _types.basics.string, required: true, description: "镜像仓库名（含路径）" }
+      - { name: id, type: _types.basics.string, required: true, description: "镜像标识（仓库名含路径）；全限定引用为 platform.versions.images.<id>" }
+      - { name: description, type: _types.basics.string, required: true, max_len: 20, description: "镜像用途（20 字以内）" }
       - { name: version, type: _types.basics.string, required: true, description: "镜像 tag" }
       - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "声明该镜像的清单文件（仓库相对）" }
 
   - name: toolchains
     type: _types.structures.list<_types.structures.object>
     required: true
-    unique_key: name
-    description: "工具链版本：go/node/pnpm；manifests 是声明该版本的源文件"
+    unique_key: id
+    description: "工具链版本：id 为 go/node/pnpm；manifests 是声明该版本的源文件"
     item_fields:
-      - { name: name, type: _types.basics.string, required: true, enum: [ go, node, pnpm ], description: "工具链名" }
+      - { name: id, type: _types.basics.string, required: true, enum: [ go, node, pnpm ], description: "工具链标识；全限定引用为 platform.versions.toolchains.<id>" }
+      - { name: description, type: _types.basics.string, required: true, max_len: 20, description: "工具链用途（20 字以内）" }
       - { name: version, type: _types.basics.string, required: true, description: "版本号" }
       - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "声明该版本的清单文件（仓库相对）" }
 
   - name: libraries
-    type: _types.structures.list<_types.structures.object>
+    type: _types.structures.map<_types.structures.list<_types.structures.object>>
     required: true
-    description: "直接依赖版本矩阵；每行在一个或多个 manifest 中声明同一版本"
+    key_patterns: [ '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$' ]
+    description: "按 manifest 所属前两段目录分组的直接依赖版本矩阵：组键为点号形式（如 apps.api、apps.web、scripts.cmd）；跨组共享依赖在各组分别登记"
     item_fields:
-      - { name: ecosystem, type: _types.basics.string, required: true, enum: [ go, npm ], description: "依赖生态" }
-      - { name: name, type: _types.basics.string, required: true, description: "模块/包名" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "库标识；全限定引用为 platform.versions.libraries.<group>.<id>，组内唯一" }
+      - { name: description, type: _types.basics.string, required: true, max_len: 20, description: "库用途（20 字以内）" }
+      - { name: source, type: _types.basics.string, required: true, description: "Go 模块或 npm 包名（与 manifest 声明逐字一致）" }
       - { name: version, type: _types.basics.string, required: true, description: "版本或范围（与 manifest 声明逐字一致）" }
-      - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "声明该版本的清单文件（仓库相对）" }
+      - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "声明该版本的清单文件（仓库相对，必须属于本组）" }
+      - name: forbiddens
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        unique_key: name
+        description: "相似但不引入的库清单；没有时写空列表"
+        item_fields:
+          - { name: name, type: _types.basics.string, required: true, description: "相似但禁止引入的库/包名（自由文本，不要求已登记）" }
+          - { name: reason, type: _types.basics.string, required: true, description: "不引入该库的原因" }
 
 rules:
-  - { id: versions-toolchain, text: "toolchains 必须恰好覆盖 go/node/pnpm；每个 manifest 必须存在并声明相同版本（go.mod 的 go 指令、.nvmrc、package.json engines.node / packageManager）；仓库中出现的其他 go 指令、.nvmrc 与 packageManager 声明必须被登记", implemented_by: [ versions-toolchain ] }
-  - { id: versions-image, text: "images 的 name:version 必须在 manifests 中出现；仓库 Dockerfile 的 FROM 与 deploys/.github 工作流中的 image: 引用必须被登记，不得出现未登记或版本不一致的镜像", implemented_by: [ versions-image ] }
-  - { id: versions-library, text: "libraries 的每一行必须在 manifests 中声明且版本逐字一致；go.mod 的 require 与 package.json 的非 workspace 依赖声明必须被某一行完全覆盖，反之不得登记不存在的声明", implemented_by: [ versions-library ] }
-  - { id: versions-coverage, text: "platform.architecture.dependencies 中 layers[].packages 的非 std/node:/@webseed 包必须在本矩阵有对应 libraries 行（同名或模块前缀）", implemented_by: [ versions-coverage ] }
+  - { id: versions-toolchain, text: "toolchains 必须恰好覆盖 go/node/pnpm 的 id；每个 manifest 必须存在并声明相同版本（go.mod 的 go 指令、.nvmrc、package.json engines.node / packageManager）；仓库中出现的其他 go 指令、.nvmrc 与 packageManager 声明必须被登记", implemented_by: [ versions-toolchain ] }
+  - { id: versions-image, text: "images 的 id:version 必须在 manifests 中出现；仓库 Dockerfile 的 FROM 与 deploys/.github 工作流中的 image: 引用必须被登记，不得出现未登记或版本不一致的镜像", implemented_by: [ versions-image ] }
+  - { id: versions-library, text: "libraries 的组键必须与仓库 go.mod/package.json 的前两段目录一一对应（点号连接），每个 manifest 必须属于所在组；每行必须在 manifests 中声明 source 与 version 且版本逐字一致；go.mod 的 require 与 package.json 的非 workspace 依赖声明必须被本组某一行完全覆盖，反向不得登记不存在的声明；跨组共享依赖在各组分别登记；组内 id 唯一；forbiddens 每项的 name 自由文本且组内不重名、reason 必填；description 不超过 20 个字符", implemented_by: [ versions-library ] }
+  - { id: versions-coverage, text: "platform.architecture.dependencies 中 layers[].packages 的非 std/node:/@webseed 包必须在本矩阵有对应 libraries.source（相同或模块前缀）", implemented_by: [ versions-coverage ] }
