@@ -236,7 +236,6 @@ func (c *Checker) checkProtocolScenarios() {
 	c.checkTargets(schema)
 	c.checkRules(schema)
 	c.protocolCases = map[string]map[string]bool{}
-	roles := c.roleIDs()
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
 		doc, err := loadYAML(file)
 		if err != nil {
@@ -261,19 +260,16 @@ func (c *Checker) checkProtocolScenarios() {
 				c.rulef("protocol-scenario-structure", "%s: duplicate scenario name %s", where, name)
 			}
 			names[name] = true
-			c.checkProtocolScenarioItem(where, contractid.ScenarioID(fileID, name), sc, roles)
+			c.checkProtocolScenarioItem(where, contractid.ScenarioID(fileID, name), sc)
 		}
 	}
 }
 
-func (c *Checker) checkProtocolScenarioItem(where, caseID string, sc map[string]any, roles map[string]bool) {
+func (c *Checker) checkProtocolScenarioItem(where, caseID string, sc map[string]any) {
 	if c.protocolCases == nil {
 		c.protocolCases = map[string]map[string]bool{}
 	}
 	actor, _ := asMap(sc["actor"])
-	if role, _ := actor["role"].(string); role != "" && !roles[role] {
-		c.rulef("protocol-scenario-refs", "%s: unknown role %s", where, role)
-	}
 	for _, raw := range asList(actor["permissions"]) {
 		permission, _ := raw.(string)
 		if permission != "" && !c.permissionExists(permission) {
@@ -489,7 +485,6 @@ func (c *Checker) checkPageScenarios() {
 	}
 	c.checkTargets(schema)
 	c.checkRules(schema)
-	roles := c.roleIDs()
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
 		doc, err := loadYAML(file)
 		if err != nil {
@@ -514,12 +509,12 @@ func (c *Checker) checkPageScenarios() {
 				c.rulef("page-scenario-structure", "%s: duplicate scenario name %s", where, name)
 			}
 			names[name] = true
-			c.checkPageScenarioItem(where, sc, roles)
+			c.checkPageScenarioItem(where, sc)
 		}
 	}
 }
 
-func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles map[string]bool) {
+func (c *Checker) checkPageScenarioItem(where string, sc map[string]any) {
 	flowID, _ := sc["flow"].(string)
 	if flowID == "" {
 		c.rulef("page-scenario-refs", "%s: flow is required", where)
@@ -527,9 +522,6 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 		c.rulef("page-scenario-refs", "%s: unknown flow %s", where, flowID)
 	}
 	actor, _ := asMap(sc["actor"])
-	if role, _ := actor["role"].(string); role != "" && !roles[role] {
-		c.rulef("page-scenario-refs", "%s: unknown role %s", where, role)
-	}
 	for _, raw := range asList(actor["permissions"]) {
 		permission, _ := raw.(string)
 		if permission != "" && !c.permissionExists(permission) {

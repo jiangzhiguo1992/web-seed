@@ -175,18 +175,19 @@ type pageAction struct {
 }
 
 type pageStep struct {
-	ID        string           `yaml:"id" json:"id"`
-	Kind      string           `yaml:"kind" json:"kind"`
-	Summary   string           `yaml:"summary" json:"summary"`
-	Operation string           `yaml:"operation" json:"operation,omitempty"`
-	Action    string           `yaml:"action" json:"action,omitempty"`
-	Broadcast string           `yaml:"broadcast" json:"broadcast,omitempty"`
-	Views     *pageStepViews   `yaml:"views" json:"views,omitempty"`
-	Input     []pageStepInput  `yaml:"input" json:"input,omitempty"`
-	Output    []pageStepOutput `yaml:"output" json:"output,omitempty"`
-	Errors    []pageError      `yaml:"errors" json:"errors,omitempty"`
-	When      []pageWhenBranch `yaml:"when" json:"when,omitempty"`
-	Goto      string           `yaml:"goto" json:"goto"`
+	ID          string           `yaml:"id" json:"id"`
+	Kind        string           `yaml:"kind" json:"kind"`
+	Summary     string           `yaml:"summary" json:"summary"`
+	Operation   string           `yaml:"operation" json:"operation,omitempty"`
+	Action      string           `yaml:"action" json:"action,omitempty"`
+	Broadcast   string           `yaml:"broadcast" json:"broadcast,omitempty"`
+	Views       *pageStepViews   `yaml:"views" json:"views,omitempty"`
+	Input       []pageStepInput  `yaml:"input" json:"input,omitempty"`
+	Output      []pageStepOutput `yaml:"output" json:"output,omitempty"`
+	Errors      []pageError      `yaml:"errors" json:"errors,omitempty"`
+	When        []pageWhenBranch `yaml:"when" json:"when,omitempty"`
+	Permissions []string         `yaml:"permissions" json:"permissions,omitempty"`
+	Goto        string           `yaml:"goto" json:"goto"`
 }
 
 type pageStepViews struct {

@@ -57,7 +57,7 @@
 
 `generated` 只给被现有 `make gen-*` 消费并产出受检产物的类型（DDL、OpenAPI、errors、
 scenarios、HTTP components）；只由 checker 校验、没有生成器消费的契约（queries、lifecycles、
-pages、permissions、roles）标 `tested`。`tested` gate 对声明了 `_meta.rules` 的类型要求测试文件
+pages、platform.rbac）标 `tested`。`tested` gate 对声明了 `_meta.rules` 的类型要求测试文件
 至少断言一条该类型规则；没有 `_meta.rules` 的类型只校验测试文件存在。
 
 **没有 `enforcement` 声明的文件不算契约。**
@@ -107,7 +107,7 @@ contracts/
 │   ├── lifecycles/<dimension>.yaml # 状态机生命周期：subjects(entity+field)、states、create/destroy/transitions，锚到 service step
 │   ├── queues.yaml               #   消息队列：event 广播 / command 点对点，不按模块拆分
 │   ├── crons.yaml            #   周期任务：全部 cron，不按模块拆分
-│   ├── http_route.yaml       #   HTTP 路由注册表：client / version / 业务路径 / auth / permissions
+│   ├── http_route.yaml       #   HTTP 路由注册表：client / version / 业务路径 / auth
 │   └── protocols/
 │       ├── http/<module>.yaml #   HTTP 绑定：只写协议差异，service 指回 service
 │       ├── socket/            #   占位：协议契约待设计
@@ -132,7 +132,7 @@ contracts/
 │   ├── logs.yaml             #   实现层日志字段切面（queries / services / protocols / flows / actions）
 │   ├── monitoring/           #   占位（.gitkeep）：监控契约待实现
 │   ├── access.yaml           #   入口限流与审计策略
-│   ├── rbac.yaml             #   权限点与角色映射
+│   ├── rbac.yaml             #   RBAC：权限点目录与 requirements 三组权限要求索引
 │   ├── quality.yaml          #   测试策略与门槛
 │   ├── protocol/http/{request,response,middleware}.yaml
 │   ├── registry.yaml         #   终端与模块注册表
@@ -173,7 +173,7 @@ contracts/
 | data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.account_status`、`data.queries.account.queries.get_account`、`data.storage`、`data.tables.base` |
 | capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.crons.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.queues.queues.token_issued`、`cap.http_route`、`cap.protocols.http.account.paths.admin.v1.account.post` |
 | features | `feature.routes.admin.account_list`、`feature.pages.account_list` |
-| platform | `platform.errors.account.errors.ACCOUNT_NOT_FOUND`、`platform.rbac.permissions.account_read`、`platform.rbac.roles.admin` |
+| platform | `platform.errors.account.errors.ACCOUNT_NOT_FOUND`、`platform.rbac.permissions.account_read`、`platform.rbac.permissions.account_create` |
 
 规则：
 
@@ -189,7 +189,7 @@ contracts/
 | `data/tables/<file>.yaml` | `data.tables.<file>` | `data.tables.<file>.columns.<column>` / `data.tables.<file>.constraints.<name>` |
 | `data/queries/<scope>.yaml` | `data.queries.<scope>` | `data.queries.<scope>.queries.<id>`（id 显式） |
 | `data/enums/<module>.yaml` | `data.enums.<module>` | `data.enums.<module>.enums.<id>`（id 显式；跨文件全局唯一） |
-| `platform/rbac.yaml` | `platform.rbac` | `platform.rbac.permissions.<id>` / `platform.rbac.roles.<id>` |
+| `platform/rbac.yaml` | `platform.rbac` | `platform.rbac.permissions.<id>` |
 | `platform/errors/<module>.yaml` | `platform.errors.<module>` | `platform.errors.<module>.errors.<CODE>`（code 全局唯一，模块参与身份） |
 
 `platform.errors` 的项 ID 是 `platform.errors.<module>.errors.<CODE>`：文件 stem 即模块，code 归属由文件决定；文件 stem 必须与 `platform.registry.modules` 一一对应，`owner_module` 必须登记且等于 `platform.registry.modules.<stem>`。kind 为 `frontend | wire | backend`：wire 必须映射 HTTP code，backend 仅后端并经 `wire_mappings` 转换，frontend 为前端自产生错误。业务码的分配真相源是 `platform/protocol/http/response.yaml` 的 `code_mapping_rules.<module>.codes`（已下线码进 `reserved`），`codes` 登记每个 wire 错误的 `code / status`，status 来自 `status_mapping_rules`。
@@ -441,7 +441,7 @@ table:
 | 文件 | 来源 | 状态 |
 |---|---|---|
 | `errors.md` | `platform/errors/*.yaml` | ✅ `make gen-errors` |
-| `rbac.md` | `platform/rbac.yaml` | ⬜ P2 |
+| `rbac.md` | `platform/rbac.yaml` | ✅ `make gen-rbac` |
 | `data.md` | `data/tables/*.yaml` | ⬜ P2 |
 | `lineage.md` | `make gen-graph`（当前含 `platform.configs` 参数 `applies_to` 应用关系） | ✅ |
 

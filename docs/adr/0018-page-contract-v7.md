@@ -7,6 +7,8 @@
 
 > 2026-12-10 修订：`gen_pages` 的 permissions 来源已改为 `cap.http_route`；`platform.access` 只保留审计与限流。
 
+> 2026-12-16 后续变更：[ADR 0044](0044-rbac-dynamic-roles-permission-entry-points.md) 把页面权限来源改为 `platform.rbac.entry_points`；本文关于 `gen_pages` 从 `cap.http_route` 读 permissions 的表述仅作历史记录。
+
 ## 背景
 
 v6 仍有三类结构性问题：

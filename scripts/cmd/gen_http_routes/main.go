@@ -80,6 +80,10 @@ func generate(root string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	permissions, err := loadRbacPermissions(root)
+	if err != nil {
+		return nil, err
+	}
 	type opDoc struct {
 		ID         string
 		Service    string
@@ -136,7 +140,7 @@ func generate(root string) ([]byte, error) {
 			Service:     op.Service,
 			Owner:       op.Owner,
 			Auth:        policy.Auth,
-			Permissions: strings.Join(policy.Permissions, ", "),
+			Permissions: joinOrDash(permissions[op.ID]),
 			Audit:       joinOrDash(access.auditByProtocol[op.ID]),
 			Limits:      joinOrDash(access.limitsByOperation[op.ID]),
 			Success:     statuses(op.Op, true),
@@ -153,7 +157,7 @@ func generate(root string) ([]byte, error) {
 	})
 	var b strings.Builder
 	b.WriteString("# HTTP 路由总览\n\n")
-	b.WriteString("> 本文件由 `make gen-http-routes` 生成，禁止手改。来源：`contracts/capabilities/http_route.yaml` + `contracts/capabilities/protocols/http/*.yaml` + `contracts/platform/access.yaml`。\n> `errors` 列只列 operation 的 code 对应的业务错误；平台基线错误不逐行展开。\n\n")
+	b.WriteString("> 本文件由 `make gen-http-routes` 生成，禁止手改。来源：`contracts/capabilities/http_route.yaml` + `contracts/capabilities/protocols/http/*.yaml` + `contracts/platform/access.yaml` + `contracts/platform/rbac.yaml`（permissions）。\n> `errors` 列只列 operation 的 code 对应的业务错误；平台基线错误不逐行展开。\n\n")
 	b.WriteString("> `audit` 列只列 `platform.access.audits.backend[].protocol` 命中该 operation 的审计 id（不含 `audits.frontend` 的 topic/action 审计）；`limits` 列列出该 operation 在 `platform.access.limits` 中声明的入口级别/计数/窗口（`kind=count/window_seconds`）。\n\n")
 	b.WriteString("| method | path | version | service | owner | auth | permissions | audit | limits | success | errors | deprecated |\n")
 	b.WriteString("|---|---|---|---|---|---|---|---|---|---|---|---|\n")
@@ -166,11 +170,10 @@ func generate(root string) ([]byte, error) {
 }
 
 type routePolicy struct {
-	Auth        string
-	Permissions []string
+	Auth string
 }
 
-// loadRoutes 读取 cap.http_route 的 client/version/业务路径/method → 策略。
+// loadRoutes 读取 cap.http_route 的 client/version/业务路径/method → 认证策略。
 func loadRoutes(path string) (map[string]routePolicy, error) {
 	doc, err := loadYAML(path)
 	if err != nil {
@@ -187,18 +190,36 @@ func loadRoutes(path string) (map[string]routePolicy, error) {
 				for method, rawPolicy := range methods {
 					policy, _ := asMap(rawPolicy)
 					auth, _ := policy["auth"].(string)
-					permissions := []string{}
-					for _, rawPerm := range asList(policy["permissions"]) {
-						if perm, _ := rawPerm.(string); perm != "" {
-							permissions = append(permissions, perm)
-						}
-					}
-					policies[routeKey(client, version, business, method)] = routePolicy{Auth: auth, Permissions: permissions}
+					policies[routeKey(client, version, business, method)] = routePolicy{Auth: auth}
 				}
 			}
 		}
 	}
 	return policies, nil
+}
+
+// loadRbacPermissions 读取 platform.rbac.requirements.protocols：HTTP operation → 权限要求。
+func loadRbacPermissions(root string) (map[string][]string, error) {
+	doc, err := loadYAML(filepath.Join(root, "contracts/platform/rbac.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	requirements, _ := asMap(doc["requirements"])
+	out := map[string][]string{}
+	for _, raw := range asList(requirements["protocols"]) {
+		item, _ := asMap(raw)
+		protocol, _ := item["protocol"].(string)
+		permissions := []string{}
+		for _, rawPerm := range asList(item["permissions"]) {
+			if perm, _ := rawPerm.(string); perm != "" {
+				permissions = append(permissions, perm)
+			}
+		}
+		if protocol != "" {
+			out[protocol] = permissions
+		}
+	}
+	return out, nil
 }
 
 func routeKey(client, version, business, method string) string {

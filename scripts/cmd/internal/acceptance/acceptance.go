@@ -36,7 +36,6 @@ type Scenario struct {
 type Actor struct {
 	Anonymous   bool     `yaml:"anonymous"`
 	AccountID   int64    `yaml:"account_id"`
-	Role        string   `yaml:"role"`
 	Permissions []string `yaml:"permissions"`
 }
 
@@ -308,9 +307,6 @@ func (r *Runner) BuildRequest(ctx context.Context, scenario Scenario, step Step)
 	req.Header.Set("X-Acceptance-Clock", clock)
 	req.Header.Set("X-Acceptance-Id-Seq", joinInts(scenario.Given.IDSeq))
 	req.Header.Set("X-Acceptance-Anonymous", fmt.Sprint(scenario.Actor.Anonymous))
-	if scenario.Actor.Role != "" {
-		req.Header.Set("X-Acceptance-Role", scenario.Actor.Role)
-	}
 	if scenario.Actor.AccountID > 0 {
 		req.Header.Set("X-Acceptance-Account-ID", fmt.Sprint(scenario.Actor.AccountID))
 	}

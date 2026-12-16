@@ -318,7 +318,7 @@ chain:
   - { name: request_id, description: "x" }
   - { name: authentication, description: "x" }
   - { name: audits, description: "platform.access.audits cap.queues.queues.audit_event 成功 失败 anonymous access_log 不影响" }
-  - { name: authorization, description: "x" }
+  - { name: permission, description: "x" }
   - { name: rate_limit, description: "限流取 platform.access.limits" }
 `)
 	writeCapFile(t, root, "contracts/platform/quality.yaml", `id: platform.quality
@@ -936,7 +936,7 @@ func TestAccessAuditPolicy(t *testing.T) {
 	noAudits := accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
 chain:
   - { name: authentication, description: "x" }
-  - { name: authorization, description: "x" }
+  - { name: permission, description: "x" }
   - { name: rate_limit, description: "platform.access.limits" }
 `)
 	if !strings.Contains(strings.Join(noAudits, "\n"), "audits middleware is missing") {
@@ -948,7 +948,7 @@ chain:
 chain:
   - { name: audits, description: "platform.access.audits cap.queues.queues.audit_event 成功 失败 anonymous access_log 不影响" }
   - { name: authentication, description: "x" }
-  - { name: authorization, description: "x" }
+  - { name: permission, description: "x" }
   - { name: rate_limit, description: "platform.access.limits" }
 `)
 	if !strings.Contains(strings.Join(wrongOrder, "\n"), "audits middleware must run after authentication") {
@@ -960,7 +960,7 @@ chain:
 chain:
   - { name: authentication, description: "x" }
   - { name: audits, description: "x" }
-  - { name: authorization, description: "x" }
+  - { name: permission, description: "x" }
   - { name: rate_limit, description: "platform.access.limits" }
 `)
 	if !strings.Contains(strings.Join(missingToken, "\n"), `audits middleware description must contain "platform.access.audits"`) {

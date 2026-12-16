@@ -116,18 +116,19 @@ type pageStepWhen struct {
 
 // pageStepInfo 是页面动作的一步；kind 决定哪些字段有效。
 type pageStepInfo struct {
-	ID        string
-	Kind      string
-	Summary   string
-	Action    string
-	Operation string
-	Broadcast string
-	Views     pageStepView
-	Input     []pageStepInput
-	Output    []pageStepOutput
-	Errors    []pageErrorInfo
-	When      []pageStepWhen
-	Goto      string
+	ID          string
+	Kind        string
+	Summary     string
+	Action      string
+	Operation   string
+	Broadcast   string
+	Views       pageStepView
+	Input       []pageStepInput
+	Output      []pageStepOutput
+	Errors      []pageErrorInfo
+	When        []pageStepWhen
+	Permissions []string
+	Goto        string
 }
 
 // pageSourceAction 是 sources.<key>.actions 的一项。
@@ -849,6 +850,7 @@ var pageStepKindFields = map[string][]string{
 	"views":      {"views"},
 	"when":       {"when"},
 	"providers":  {},
+	"perm":       {"permissions", "when"},
 }
 
 var pageStepCommonFields = map[string]bool{
@@ -1342,13 +1344,14 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 func parsePageStep(raw any) pageStepInfo {
 	item, _ := asMap(raw)
 	step := pageStepInfo{
-		ID:        stringValue(item["id"]),
-		Kind:      stringValue(item["kind"]),
-		Summary:   stringValue(item["summary"]),
-		Action:    stringValue(item["action"]),
-		Operation: stringValue(item["operation"]),
-		Broadcast: stringValue(item["broadcast"]),
-		Goto:      stringValue(item["goto"]),
+		ID:          stringValue(item["id"]),
+		Kind:        stringValue(item["kind"]),
+		Summary:     stringValue(item["summary"]),
+		Action:      stringValue(item["action"]),
+		Operation:   stringValue(item["operation"]),
+		Broadcast:   stringValue(item["broadcast"]),
+		Permissions: stringList(item["permissions"]),
+		Goto:        stringValue(item["goto"]),
 	}
 	if views, ok := asMap(item["views"]); ok {
 		step.Views = pageStepView{
@@ -2917,9 +2920,14 @@ func (c *Checker) checkPageStepList(rel, prefix string, steps []pageStepInfo, pi
 			if len(step.Errors) > 0 {
 				c.rulef("page-lifecycle", "%s: providers step must not declare errors", where)
 			}
+		case "perm":
+			c.checkPagePermStep(where, step, index, i)
 		default:
-			c.rulef("page-action-steps", "%s: kind must be operations/actions/broadcasts/views/when/providers", where)
+			c.rulef("page-action-steps", "%s: kind must be operations/actions/broadcasts/views/when/providers/perm", where)
 			continue
+		}
+		if step.Kind != "perm" && len(step.Permissions) > 0 {
+			c.rulef("permission-step", "%s: permissions is only allowed on kind=perm", where)
 		}
 		for _, in := range step.Input {
 			if in.ID == "" || in.Value == "" {
@@ -3186,6 +3194,32 @@ func (c *Checker) checkPageWhenStep(where string, step pageStepInfo, index map[s
 	if len(step.When) == 0 {
 		c.rulef("page-action-steps", "%s: when step requires when branches", where)
 	}
+	c.checkPageWhenBranches(where, step, index, from)
+}
+
+// checkPagePermStep 校验 kind=perm 的权限要求与 when 分支（when 可为空）。
+func (c *Checker) checkPagePermStep(where string, step pageStepInfo, index map[string]int, from int) {
+	if step.Action != "" || step.Operation != "" || step.Broadcast != "" || step.Views.Kind != "" {
+		c.rulef("permission-step", "%s: perm step must not declare action/operation/broadcast/views", where)
+	}
+	if len(step.Output) > 0 || len(step.Errors) > 0 {
+		c.rulef("permission-step", "%s: perm step must not declare output/errors", where)
+	}
+	if len(step.Permissions) == 0 {
+		c.rulef("permission-step", "%s: perm step requires non-empty permissions", where)
+	}
+	for _, permission := range step.Permissions {
+		if !c.permissionExists(permission) {
+			c.rulef("permission-catalog", "%s: perm step references unknown permission %s", where, permission)
+		}
+	}
+	if len(step.When) > 0 {
+		c.checkPageWhenBranches(where, step, index, from)
+	}
+}
+
+// checkPageWhenBranches 校验 when 分支的 input 声明、expr 引用与 goto 可达性。
+func (c *Checker) checkPageWhenBranches(where string, step pageStepInfo, index map[string]int, from int) {
 	checked := map[string]bool{}
 	declared := map[string]bool{}
 	for _, in := range step.Input {

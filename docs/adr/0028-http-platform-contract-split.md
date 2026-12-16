@@ -19,6 +19,8 @@
 > 2026-12-14 修订：`platform.protocol.http.middleware.chain[].name` 不再用模板 enum 固定词表，`http-middleware` 固定 13 项名称/顺序规则删除，chain 变为开放列表（非空、name 唯一、description 非空由字段规范校验）；`platform.protocol.http.response` 的 `code_mapping_rules.ranges.min/max`、模块 `codes/reserved.code`、顶层 `codes.code` 与 `cap.protocols.http.response[].code` 不再声明固定 min/max，码值边界与合法性由 ranges 与码表真相源校验。
 ---
 
+> 2026-12-16 后续变更：[ADR 0044](0044-rbac-dynamic-roles-permission-entry-points.md) 将权限要求移出 `cap.http_route`，只保留 auth，权限入口点统一在 `platform.rbac.entry_points` 声明。
+
 ## 1. 背景
 
 `contracts/platform/protocol/http_conventions.yaml`（326 行）同时承载九类事实：

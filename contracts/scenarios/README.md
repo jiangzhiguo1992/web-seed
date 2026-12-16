@@ -60,7 +60,7 @@ scenarios:
 scenarios:
   - name: create_success
     summary: "创建账号成功"
-    actor: { anonymous: false, permissions: [ platform.rbac.permissions.account_write ] }
+    actor: { anonymous: false, permissions: [ platform.rbac.permissions.account_update ] }
     given: { clock: "...", id_seq: [ 1001 ], db: { data.tables.account: [ ] } }
     steps:
       - id: create
@@ -92,7 +92,7 @@ scenarios:
 scenarios:
   - name: create_success
     flow: feature.flows.account
-    actor: { anonymous: false, permissions: [ platform.rbac.permissions.account_write ] }
+    actor: { anonymous: false, permissions: [ platform.rbac.permissions.account_update ] }
     given: { clock: "...", id_seq: [ 1001 ], db: { data.tables.account: [ ] } }
     steps:
       - id: create

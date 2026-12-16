@@ -55,7 +55,6 @@ fields:
         fields:
           - { name: anonymous, type: _types.basics.boolean, required: true, description: "是否匿名" }
           - { name: account_id, type: _types.basics.integer.64, required: false, description: "验收注入的当前账号 ID；对应 X-Acceptance-Account-ID" }
-          - { name: role, type: _types.basics.string, required: false, pattern: '^platform\.rbac\.roles\.[a-z][a-z0-9_]*$', description: "角色" }
           - { name: permissions, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^platform\.rbac\.permissions\.[a-z][a-z0-9_]*$', description: "额外权限" }
       - name: given
         type: _types.structures.object
@@ -128,7 +127,7 @@ fields:
 
 rules:
   - { id: protocol-scenario-structure, text: "id 必须由 targets 派生；场景 name 在文件内唯一；steps 非空且 step id 唯一；每个 step 必须有 dimension/operation/when/then 且 then.db.unchanged: strict", implemented_by: [ protocol-scenario-structure ] }
-  - { id: protocol-scenario-refs, text: "operation 必须存在；when.path / when.query 必须与 operation 的 path/query 参数一致，必填 query 不得缺失；then.response.status 必须在该 operation 的有效 responses 中；then.error 必须是该 operation 的业务错误码；rules 必须存在、属于该 operation 的 backend step 且由服务闭包声明；role/permissions/events 必须存在", implemented_by: [ protocol-scenario-refs ] }
+  - { id: protocol-scenario-refs, text: "operation 必须存在；when.path / when.query 必须与 operation 的 path/query 参数一致，必填 query 不得缺失；then.response.status 必须在该 operation 的有效 responses 中；then.error 必须是该 operation 的业务错误码；rules 必须存在、属于该 operation 的 backend step 且由服务闭包声明；permissions/events 必须存在", implemented_by: [ protocol-scenario-refs ] }
   - { id: protocol-scenario-db, text: "given.db 与 then.db 的表 ID 必须存在且属于全部 step 的 service 链并集；每个 step 的 then.db 只允许该 step operation 的写表；并集内每张表都必须被 given 或某个 then 覆盖；ignore_columns 只允许本步骤写入的 secret 列，且 expected added/changed 不得包含被忽略列", implemented_by: [ protocol-scenario-db ] }
   - { id: protocol-scenario-tables, text: "step.tables 引用的 scenario.tables.* 必须存在；其 query 必须在该 operation 的服务查询闭包内；本步骤的每个写表必须至少被一个引用的 tables 场景覆盖；没有写表的步骤可以不声明 tables", implemented_by: [ protocol-scenario-tables ] }
   - { id: protocol-scenario-dimension, text: "dimension=positive 时 then.error 必须省略且 status 必须 < 400；dimension=negative 时 then.error 必填且 status 必须 >= 400", implemented_by: [ protocol-scenario-dimension ] }

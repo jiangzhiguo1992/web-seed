@@ -233,6 +233,22 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			wantText: "must reference a concrete HTTP operation id",
 		},
 		{
+			name:     "permission coverage must cover bearer non-GET operations",
+			file:     "contracts/capabilities/http_route.yaml",
+			old:      "        post: { auth: Bearer, permissions: [ platform.rbac.permissions.account_create ] }",
+			new:      "        post: { auth: Bearer }",
+			wantRule: "permission-coverage",
+			wantText: "has no permissions in cap.http_route",
+		},
+		{
+			name:     "permission requirement protocol must reference an existing HTTP operation",
+			file:     "contracts/platform/rbac.yaml",
+			old:      "  - { protocol: 'cap.protocols.http.account.paths.admin.v1.account.post', permissions: [ platform.rbac.permissions.account_create ] }",
+			new:      "  - { protocol: 'cap.protocols.http.account.paths.admin.v1.account.missing', permissions: [ platform.rbac.permissions.account_create ] }",
+			wantRule: "permission-requirement-sync",
+			wantText: "references unknown HTTP operation",
+		},
+		{
 			name:     "wire mappings target list must not be empty",
 			file:     "contracts/platform/protocol/http/response.yaml",
 			old:      "  platform.errors.base.errors.COMMON_INTERNAL:\n    - platform.errors.account.errors.ACCOUNT_NOTIFIER_UNAVAILABLE\n    - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED",

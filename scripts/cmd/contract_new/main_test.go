@@ -861,7 +861,7 @@ paths:
 	}
 	replaceFile("contracts/project.yaml", "      - cap.protocols.http.account", "      - cap.protocols.http.account\n      - cap.protocols.http.scaffold")
 	replaceFile("contracts/platform/access.yaml", "limits:\n", "limits:\n  - { id: scaffold_limit, kind: global, count: 100, window_seconds: 60, protocols: [ cap.protocols.http.scaffold.paths.admin.v1.scaffold.get ] }\n")
-	replaceFile("contracts/capabilities/http_route.yaml", "  admin:\n    v1:\n", "  admin:\n    v1:\n      scaffold:\n        get: { auth: Bearer, permissions: [ ] }\n")
+	replaceFile("contracts/capabilities/http_route.yaml", "  admin:\n    v1:\n", "  admin:\n    v1:\n      scaffold:\n        get: { auth: Bearer }\n")
 	replaceFile("contracts/features/routes.yaml", "admin:\n", "admin:\n  - {title: \"脚手架\", id: scaffold, path: /scaffold, page: feature.pages.scaffold}\n")
 	for field, id := range map[string]string{
 		"pages": "feature.pages.scaffold", "flows": "feature.flows.scaffold",

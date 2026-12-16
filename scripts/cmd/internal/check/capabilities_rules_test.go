@@ -4152,3 +4152,36 @@ queues:
 	c.checkQueuesDoc(schema, services, steps)
 	mustContainRule(t, c.errs, "queue-timing")
 }
+
+func TestHTTPRouteAccessAuthInjectedRequiresBearer(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
+owner_client: platform.registry.clients.admin
+summary: "x"
+schema_version: 1
+stability: "draft"
+do_not: []
+paths:
+  /x:
+    post:
+      id: "postX"
+      contract:
+        id: "cap.protocols.http.x.post"
+        service: "cap.services.x.services.post"
+      request: {}
+      response:
+        "204":
+          msg: "OK"
+`)
+	schema := copyMeta(t, root, "cap.protocols.http")
+	c := &Checker{root: root, httpRouteVersion: "v1", httpRouteVersions: map[string]map[string]bool{"admin": {"v1": true}}, httpRoutes: map[string]httpRoutePolicy{routeEntryKey("admin", "v1", "x", "post"): {Auth: "None"}}}
+	c.checkHTTPBindings(schema, map[string]serviceMeta{
+		"cap.services.x.services.post": {
+			visibility:     "public",
+			params:         map[string]bool{"account_id": true},
+			requiredParams: map[string]bool{"account_id": true},
+			paramDecls:     map[string]string{"account_id": "_types.basics.integer"},
+		},
+	}, map[string]bool{}, map[string]bool{})
+	mustContainRule(t, c.errs, "http-route-access")
+}

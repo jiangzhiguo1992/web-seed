@@ -5,7 +5,7 @@ summary: "入口访问策略：协议入口限流与 API 级审计事件记录"
 schema_version: 1
 stability: draft
 do_not:
-  - "入口审计与限流只在此声明；权限只在 cap.http_route 声明"
+  - "入口审计与限流只在此声明；权限只在三类载体声明并与 platform.rbac.requirements 双向对账"
   - "审计只追加，不更新、不软删"
   - "审计记录不得包含密码、令牌、密钥或验证码原文"
   - "审计写入失败只记录 error 日志，不得影响正常业务，也不得返回审计错误码"

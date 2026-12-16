@@ -24,7 +24,7 @@ features ──> capabilities ──> data
 
 - **对上游**：`features` 通过 service ID 使用能力（`capability`），通过 `available_when` 引用状态机动作；页面不描述实现。
 - **对下游**：service 的 `kind: query` step 落到 `data.queries`；写表由 query 反推，service 不单独声明。
-- **不属于本组**：业务规则 → `features/flows`；表 / 索引 / 查询形状 → `data`；入口限流 / 审计 → `platform/access.yaml`（入口权限 → `cap.http_route`）；HTTP 信封 / 状态码 / header → `platform/protocol/http/*.yaml`。
+- **不属于本组**：业务规则 → `features/flows`；表 / 索引 / 查询形状 → `data`；入口限流 / 审计 → `platform/access.yaml`（入口权限 → `cap.http_route` 的 route_policy.permissions 与 `platform.rbac.requirements`）；HTTP 信封 / 状态码 / header → `platform/protocol/http/*.yaml`。
 
 ---
 
@@ -73,7 +73,7 @@ queues / crons ──service──> services
 
 | 边 | 写在哪 | 字段 |
 |---|---|---|
-| http_route ↔ protocol | 两侧 `paths` 的 client/version/业务路径/method 精确一致 | `auth` / `permissions` / `request.headers.Authorization` |
+| http_route ↔ protocol | 两侧 `paths` 的 client/version/业务路径/method 精确一致 | `auth` / `request.headers.Authorization`（route_policy.permissions 由 platform.rbac.requirements.protocols 双向对账） |
 | protocol → service | `protocols/**` 的 operation | `service` |
 | service → query | `services/**` 的 step | `kind: query` + `query` |
 | service → service | `services/**` 的 step | `kind: service` + `service` |
@@ -99,7 +99,7 @@ queues / crons ──service──> services
 
 | 能力层需要 | 来自 | 绑定方式 |
 |---|---|---|
-| 入口限流 / 审计（权限在 `cap.http_route`） | `platform/access.yaml` | `audits.backend` 以 `protocol` 绑定具体 HTTP operation、由 `audits` HTTP 中间件统一成功/失败审计并投递 `audit_event`，落 `audit_backend_log`；`audits.frontend` 以 topic 与具体到 step 的页面 action 绑定并落 `audit_frontend_log`；`limits[]` 用具体 HTTP operation ID 的 `protocols` 数组共享限流规则/计数/`window_seconds`；service 不承担审计/限流 |
+| 入口限流 / 审计（权限在 `cap.http_route` 的 route_policy.permissions + `platform.rbac.requirements`） | `platform/access.yaml` | `audits.backend` 以 `protocol` 绑定具体 HTTP operation、由 `audits` HTTP 中间件统一成功/失败审计并投递 `audit_event`，落 `audit_backend_log`；`audits.frontend` 以 topic 与具体到 step 的页面 action 绑定并落 `audit_frontend_log`；`limits[]` 用具体 HTTP operation ID 的 `protocols` 数组共享限流规则/计数/`window_seconds`；service 不承担审计/限流 |
 | HTTP 信封、状态码、平台 header 与组件 | `platform/protocol/http/*.yaml` | 生成器注入；protocol 文件不写私有约定 |
 | 错误码 | `platform/errors/*.yaml` | service step `errors`；protocol 只投影，不维护文案 |
 | 实体字段校验 | `data/entities/*.yaml` | step `validations[]`；`used_by` 由 `gen-graph` 反推 |
@@ -162,7 +162,7 @@ queues / crons ──service──> services
 ### 4.4 protocols：只写协议差异
 
 - 每个 operation 必须绑定 `service`，且目标只能是 `public`、未被异步任务引用的同步 service。`[强制: http-operation]` `[强制: service-visibility]`
-- 文件级 `mount` 只承载 `services` 与业务子模块 `sub_modules`；两者都由 `gen-graph` 写回，`mount.services` 精确等于 paths 中全部 service，`mount.sub_modules` 精确等于业务路径首段且每项必须是同 `owner_module` 的 `cap.services.<name>`。`paths` 是 `client → version → 业务路径 → method`，业务路径不带前导 `/`；`auth` 与 `permissions` 统一在 `cap.http_route` 声明，protocol 文件的 `request.headers` 必须在 `auth=Bearer` 时声明 `Authorization`、`auth=None` 时不得声明，由脚本双向对账。`[强制: http-mount]` `[强制: http-version]` `[强制: http-route-access]` `[强制: http-route-auth-header]`
+- 文件级 `mount` 只承载 `services` 与业务子模块 `sub_modules`；两者都由 `gen-graph` 写回，`mount.services` 精确等于 paths 中全部 service，`mount.sub_modules` 精确等于业务路径首段且每项必须是同 `owner_module` 的 `cap.services.<name>`。`paths` 是 `client → version → 业务路径 → method`，业务路径不带前导 `/`；`auth` 与 route_policy.permissions 在 `cap.http_route` 声明并与 `platform.rbac.requirements.protocols` 双向对账，protocol 文件的 `request.headers` 必须在 `auth=Bearer` 时声明 `Authorization`、`auth=None` 时不得声明，由脚本双向对账。`[强制: http-mount]` `[强制: http-version]` `[强制: http-route-access]` `[强制: http-route-auth-header]`
 - 文件头 `owner_client` 是唯一 client 归属，`paths` 的 client key 必须且只能等于它；app 的 `client` 必须等于其 include 的每个文件的 `owner_client`。`[强制: http-client]` `[强制: owner-client]`
 - paths 中的 service 必须与 HTTP 文件同 `owner_module`；跨模块能力只能通过模块内 service 间接编排。`[强制: http-module]`
 - 只写协议差异：请求 / 响应形状与 header；权限、审计、限流、事务不在这里；信封、平台 header、基线状态由 `platform/protocol/http/*.yaml` 定义、生成器注入。

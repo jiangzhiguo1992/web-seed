@@ -255,7 +255,7 @@ rules:
 - 每个 step 显式列出单行 `errors: [{ error, sources }]`：backend sources 是 protocol 或 implemented_by service；frontend 自身抛出的错误可写 `sources: [self]`，也可引用 frontend rule；operation 内所有 step.errors 并集必须等于 operation 闭包内 service 错误闭包。
 - 带 `protocol` 的 step：input 必须覆盖目标 service 必填参数；service 的 `input` 对象参数由同名 step input 组装，required 属性必须齐全；output 必须是目标 returns 子集，type 同族兼容。
 - `rules` 只保留 `id/summary/used_by`；`summary` 是业务语义摘要，不参与结构校验。硬约束由 step.errors、service steps 与 scenario 承载。
-- `cap.services` 仍在 step 的 `rules` 里引用 `feature.flows.<feature>.rules.<rule>`；页面动作不再声明 `rules`/`available_when`，动作权限由 operation 在 `cap.http_route` 的 `permissions` 决定。
+- `cap.services` 仍在 step 的 `rules` 里引用 `feature.flows.<feature>.rules.<rule>`；页面动作不再声明 `rules`/`available_when`，动作权限由 operation 在 `platform.rbac.requirements.protocols` 的 `permissions` 决定。
 - `platform.errors.<module>.errors.<CODE>` 的 `used_by` 由 `make gen-graph` 扫描 contracts 下所有契约文件引用写回（scenarios 不参与统计），并与实际引用双向校验。
 - `kind: wire` 可由后端协议/服务、页面和流程引用；`kind: frontend` 只能由 frontend flow step 与 page 引用；`kind: backend` 只能由后端代码/data/capabilities 错误来源使用，并通过 platform.protocol.http.response.wire_mappings 转为 wire。
 
@@ -356,7 +356,7 @@ make gen-check
 - 新增 protocol / service / lifecycle / query / entity / table / enum 时，必须在对应 `modules.<module>` 的 `protocols/services/lifecycles/queries/entities/tables/enums` 中登记完整 ID；`module-inventory` 做双向校验，悬空或遗漏都会失败。协议同时登记到 client 与 module 两侧。
 - `feature.pages` / `feature.flows` / `cap.protocols.*` 文件头的 `owner_client` 必须是已登记 client；页面 owner_client 必须等于其路由组，flow 的全部 protocol 必须与 flow 同 owner_client，project app 的 client 必须等于其 include 的 HTTP 文件 owner_client；`owner-client` / `client-binding` / `http-client` 做硬校验。
 - 新增/移动代码目录时，同步 `platform.architecture.placement`：`apps.<app>.dirs` 登记目录，`modules.root` 的一级目录必须同步 `platform.registry.modules`；`scan: true` 目录由 `contract-check` 做目录级反向白名单，未登记的**子目录**直接失败（文件不逐个登记，`.gitkeep` / `.DS_Store` 等占位文件豁免）。
-- 生成页优先按 `feature.routes` 的 path 挂载（`:param` 自动解析为页面 `info.params`）；`/pages/<page>` 保留为调试入口。`PageShell` 消费 `pageMeta.actions[].steps` 的 operations/actions/broadcasts/views/when/providers、`pageMeta.inits`、`pageMeta.topics` 与生命周期钩子，以及触发点携带的 confirm 文案。
+- 生成页优先按 `feature.routes` 的 path 挂载（`:param` 自动解析为页面 `info.params`）；`/pages/<page>` 保留为调试入口。`PageShell` 消费 `pageMeta.actions[].steps` 的 operations/actions/broadcasts/views/when/providers/perm、`pageMeta.inits`、`pageMeta.topics` 与生命周期钩子，以及触发点携带的 confirm 文案。
 - 页面场景由 Playwright runner 执行；元素定位使用槽位内 widget 的 `id`，实现侧映射为稳定 `data-testid`，禁止在契约里写 CSS 选择器。
 - 实现完成后按 `acceptance-protocols` / `acceptance-pages` 运行：`make test-acceptance`（需 `ACCEPTANCE_*`）与 `make test-e2e`（需 `E2E_PAGES_READY=1` + `ACCEPTANCE_DATABASE_URL`）。
 

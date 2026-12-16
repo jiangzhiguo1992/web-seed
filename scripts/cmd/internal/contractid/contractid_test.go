@@ -22,7 +22,6 @@ func TestStrictIDs(t *testing.T) {
 		EnumID("data.enums.account", "account_status"):                                      "data.enums.account.enums.account_status",
 		ErrorID("account", "ACCOUNT_NOT_FOUND"):                                             "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
 		PermissionID("account_read"):                                                        "platform.rbac.permissions.account_read",
-		RoleID("admin"):                                                                     "platform.rbac.roles.admin",
 		RouteID("admin", "account_list"):                                                    "feature.routes.admin.account_list",
 		ScenarioID("scenario.tables.account", "get_account"):                                "scenario.tables.account.scenarios.get_account",
 		StorageTableID("postgres", "token_archive"):                                         "data.storage.tables.postgres.token_archive",

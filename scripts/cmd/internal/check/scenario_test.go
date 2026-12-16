@@ -150,7 +150,7 @@ func TestProtocolScenarioRules(t *testing.T) {
 				"events": []any{"cap.queues.queues.missing"},
 			},
 		}},
-	}, map[string]bool{"platform.rbac.roles.admin": true})
+	})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{"[protocol-scenario-refs]", "[protocol-scenario-db]", "[protocol-scenario-structure]", "[protocol-scenario-tables]", "[protocol-scenario-dimension]", "unknown table scenario", "write table data.tables.x is not covered", "unknown permission"} {
 		if !strings.Contains(got, want) {
@@ -174,7 +174,7 @@ func TestProtocolScenarioRules(t *testing.T) {
 				"db":       map[string]any{"added": map[string]any{}, "changed": map[string]any{}, "removed": map[string]any{}, "unchanged": "strict"},
 			},
 		}},
-	}, map[string]bool{})
+	})
 	mustContainRule(t, c.errs, "protocol-scenario-dimension")
 }
 
@@ -258,7 +258,7 @@ func TestPageScenarioRules(t *testing.T) {
 				"events": []any{"cap.queues.queues.missing"},
 			},
 		}},
-	}, map[string]bool{"platform.rbac.roles.admin": true})
+	})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{"[page-scenario-refs]", "[page-scenario-structure]", "[page-scenario-protocols]", "[page-scenario-db]", "[page-scenario-dimension]", "unknown permission", "does not invoke"} {
 		if !strings.Contains(got, want) {
@@ -267,7 +267,7 @@ func TestPageScenarioRules(t *testing.T) {
 	}
 
 	c.errs = nil
-	c.checkPageScenarioItem("where", map[string]any{"flow": "feature.flows.x", "actor": map[string]any{"anonymous": true}, "given": map[string]any{"db": map[string]any{}}, "steps": []any{}}, map[string]bool{})
+	c.checkPageScenarioItem("where", map[string]any{"flow": "feature.flows.x", "actor": map[string]any{"anonymous": true}, "given": map[string]any{"db": map[string]any{}}, "steps": []any{}})
 	mustContainRule(t, c.errs, "page-scenario-structure")
 }
 
@@ -318,7 +318,7 @@ func TestPageScenarioProtocolsOptionalWithoutCalls(t *testing.T) {
 				},
 			},
 		}},
-	}, map[string]bool{})
+	})
 	if strings.Contains(strings.Join(c.errs, "\n"), "page-scenario-protocols") {
 		t.Fatalf("no-call action should not require protocols: %v", c.errs)
 	}

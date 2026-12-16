@@ -729,8 +729,8 @@ func (c *Checker) checkAccessAuditPolicy(rel string) {
 		if idxAuthn, ok := order["authentication"]; ok && order["audits"] <= idxAuthn {
 			c.rulef("access-audit-policy", "%s: audits middleware must run after authentication", rel)
 		}
-		if idxAuthz, ok := order["authorization"]; ok && order["audits"] >= idxAuthz {
-			c.rulef("access-audit-policy", "%s: audits middleware must run before authorization", rel)
+		if idxPermission, ok := order["permission"]; ok && order["audits"] >= idxPermission {
+			c.rulef("access-audit-policy", "%s: audits middleware must run before permission", rel)
 		}
 		for _, token := range []string{"platform.access.audits", "cap.queues.queues.audit_event", "成功", "失败", "anonymous", "access_log", "不影响"} {
 			if !strings.Contains(description, token) {

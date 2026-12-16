@@ -9,6 +9,8 @@
 
 本 ADR 接续 [0034](0034-platform-access-redesign.md)，执行其 P0 清单中的 **1（audit_log 表 / writer / records 字段来源映射）** 与 **3（旧 23 个事件审计覆盖基线 + 覆盖规则）**，并按最新要求调整 `audits` 与 `limits` 的结构。0034 中与本文冲突的字段说明以本文为准。
 
+> 2026-12-16 后续变更：[ADR 0044](0044-rbac-dynamic-roles-permission-entry-points.md) 将权限入口点迁到 `platform.rbac.entry_points` 并重命名权限点（`audit_write` → `audit_create`）；本文的旧权限 ID 仅作历史记录。
+
 ## 决策
 
 ### 1. `audits` 分前后端，`step` → `service`

@@ -34,7 +34,7 @@ fields:
   services:
     - { name: service, type: _types.basics.string, pii: false, note: "service 项 ID：cap.services.<file>.services.<id>" }
     - { name: step, type: _types.basics.string, pii: false, note: "service step ID：<service ID>.steps.<step id>" }
-    - { name: step_kind, type: _types.basics.string, enum: [ query, service, queue, cron_start, cron_stop, protocol, when, logic ], pii: false, note: "service step 类型；取自 steps[].kind" }
+    - { name: step_kind, type: _types.basics.string, enum: [ query, service, queue, cron_start, cron_stop, protocol, when, logic, perm ], pii: false, note: "service step 类型；取自 steps[].kind" }
     - { name: tx_mode, type: _types.basics.string, enum: [ required, read_only, none ], pii: false, note: "service 事务模式；取自 services[].tx_mode" }
     - { name: attempt, type: _types.basics.integer.32, pii: false, note: "当前执行尝试次数；队列消费重试时递增" }
     - { name: job, type: _types.basics.string, pii: false, note: "后台作业名；由 cron 或队列消费者触发的 service 执行携带" }
@@ -79,7 +79,7 @@ fields:
     - { name: page, type: _types.basics.string, pii: false, note: "页面 ID：feature.pages.<page>" }
     - { name: action, type: _types.basics.string, pii: false, note: "页面动作 ID：feature.pages.<page>.actions.<id>" }
     - { name: action_step, type: _types.basics.string, pii: false, note: "页面动作 step ID：<action ID>.steps.<step id>" }
-    - { name: action_step_kind, type: _types.basics.string, enum: [ actions, operations, broadcasts, providers, views, when ], pii: false, note: "页面动作 step 类型；取自 actions.<action>.steps[].kind" }
+    - { name: action_step_kind, type: _types.basics.string, enum: [ actions, operations, broadcasts, providers, views, when, perm ], pii: false, note: "页面动作 step 类型；取自 actions.<action>.steps[].kind" }
     - { name: event, type: _types.basics.string, pii: false, note: "触发该页面动作的交互事件名（如 click）" }
     - { name: duration_ms, type: _types.basics.integer.32, pii: false, note: "页面动作执行耗时（毫秒）" }
     - { name: error_code, type: _types.basics.string, pii: false, note: "失败时的错误码（platform.errors.<module>.errors.<CODE>）" }

@@ -224,7 +224,7 @@ func TestHTTPMiddlewareDescriptionsComplete(t *testing.T) {
 		"timeout":            {"platform.configs.backend.protocols.http.server", "handler_timeout"},
 		"authentication":     {"account_id", "access_token", "securityScheme", "CSRF"},
 		"audits":             {"platform.access.audits", "cap.queues.queues.audit_event", "成功", "失败", "anonymous", "access_log", "不影响"},
-		"authorization":      {"cap.http_route", "默认拒绝"},
+		"permission":         {"cap.http_route", "默认拒绝", "COMMON_FORBIDDEN", "platform.rbac.requirements.protocols"},
 		"rate_limit":         {"滑动窗口", "platform.access.limits", "kind", "count", "window_seconds", "ip", "account", "失败关闭", "COMMON_RATE_LIMITED"},
 		"request_validation": {"strict-server", "400/422"},
 	}

@@ -24,7 +24,7 @@
 | cap.crons | cron-schedule | cron-schedule | 1 | 1 | 0 |
 | cap.http_route | http-route | http-route | 2 | 0 | 0 |
 | cap.http_route | http-route-version | http-route-version | 1 | 0 | 0 |
-| cap.http_route | http-route-access | http-route-access | 1 | 0 | 0 |
+| cap.http_route | http-route-access | http-route-access | 1 | 1 | 0 |
 | cap.http_route | http-route-auth-header | http-route-auth-header | 1 | 0 | 0 |
 | cap.lifecycles | lifecycle-structure | lifecycle-structure | 1 | 1 | 0 |
 | cap.lifecycles | lifecycle-exhaustive | lifecycle-exhaustive | 2 | 1 | 0 |
@@ -314,8 +314,10 @@
 | platform.quality | quality-refs | quality-refs | 1 | 0 | 0 |
 | platform.quality | quality-ci | quality-ci | 1 | 0 | 0 |
 | platform.rbac | permission-code-shape | permission-code-shape | 1 | 0 | 0 |
-| platform.rbac | role-inheritance | role-inheritance | 1 | 0 | 0 |
-| platform.rbac | role-permissions | role-permissions | 1 | 0 | 0 |
+| platform.rbac | permission-catalog | permission-catalog | 2 | 0 | 0 |
+| platform.rbac | permission-requirement-sync | permission-requirement-sync | 6 | 1 | 0 |
+| platform.rbac | permission-coverage | permission-coverage | 1 | 1 | 0 |
+| platform.rbac | permission-step | permission-step | 2 | 0 | 0 |
 | platform.registry | client-module-binding | client-module-binding | 5 | 0 | 0 |
 | platform.registry | client-binding | client-binding | 1 | 0 | 0 |
 | platform.registry | client-inventory | client-inventory | 1 | 0 | 0 |

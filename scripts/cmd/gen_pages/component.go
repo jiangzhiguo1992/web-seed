@@ -13,7 +13,6 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
 	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
@@ -1581,7 +1580,7 @@ export type PageError = {
 
 export type PageStep = {
   id: string
-  kind: 'operations' | 'actions' | 'broadcasts' | 'views' | 'when' | 'providers'
+  kind: 'operations' | 'actions' | 'broadcasts' | 'views' | 'when' | 'providers' | 'perm'
   summary: string
   operation?: string
   action?: string
@@ -1591,6 +1590,7 @@ export type PageStep = {
   output?: readonly PageStepOutput[]
   errors?: readonly PageError[]
   when?: readonly PageStepWhen[]
+  permissions?: readonly string[]
   goto: string
 }
 
@@ -1674,60 +1674,27 @@ export type PageMeta = {
 	}
 }
 
-// loadFlowOperationBindings 读取 flow operation → 页面运行时调用信息。
+// loadHTTPPermissions 读取 platform.rbac.requirements.protocols：HTTP operation → 权限要求。
 func loadHTTPPermissions(root string) (map[string][]string, error) {
-	routeRaw, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/http_route.yaml"))
+	raw, err := os.ReadFile(filepath.Join(root, "contracts/platform/rbac.yaml"))
 	if err != nil {
 		return nil, err
 	}
-	var routes struct {
-		Paths map[string]map[string]map[string]map[string]struct {
-			Permissions []string `yaml:"permissions"`
-		} `yaml:"paths"`
+	var doc struct {
+		Requirements struct {
+			Protocols []struct {
+				Protocol    string   `yaml:"protocol"`
+				Permissions []string `yaml:"permissions"`
+			} `yaml:"protocols"`
+		} `yaml:"requirements"`
 	}
-	if err := yaml.Unmarshal(routeRaw, &routes); err != nil {
-		return nil, err
-	}
-	current := loadPageAPIVersion(root)
-	entries, err := os.ReadDir(filepath.Join(root, "contracts/capabilities/protocols/http"))
-	if err != nil {
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
 		return nil, err
 	}
 	out := map[string][]string{}
-	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".yaml") {
-			continue
-		}
-		raw, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/protocols/http", entry.Name()))
-		if err != nil {
-			return nil, err
-		}
-		var doc struct {
-			ID    string `yaml:"id"`
-			Paths map[string]map[string]map[string]map[string]struct {
-				Service string `yaml:"service"`
-			} `yaml:"paths"`
-		}
-		if err := yaml.Unmarshal(raw, &doc); err != nil {
-			return nil, err
-		}
-		for client, versions := range doc.Paths {
-			businessPaths := routes.Paths[client][current]
-			for version, businesses := range versions {
-				if version != current {
-					continue
-				}
-				for business, methods := range businesses {
-					for method, op := range methods {
-						if op.Service == "" {
-							continue
-						}
-						if policy, ok := businessPaths[business][method]; ok {
-							out[contractid.HTTPOperationID(doc.ID, client, version, business, method)] = policy.Permissions
-						}
-					}
-				}
-			}
+	for _, entry := range doc.Requirements.Protocols {
+		if entry.Protocol != "" {
+			out[entry.Protocol] = entry.Permissions
 		}
 	}
 	return out, nil

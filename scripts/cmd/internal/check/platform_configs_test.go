@@ -22,8 +22,6 @@ func configsFixture() string {
   security.session:
     - { name: idle_timeout, kind: duration, default: 30m, description: "空闲超时", applies_to: [ platform.protocol.http.middleware ], persist: public }
     - { name: absolute_timeout, kind: duration, default: 30d, description: "绝对超时", applies_to: [ platform.protocol.http.middleware ], persist: public }
-  security.roles:
-    - { name: max_inheritance_depth, kind: integer, default: 2, description: "角色最大继承深度", applies_to: [ platform.rbac ], persist: public }
   operations.backup.postgres:
     - { name: schedule, kind: string, default: "0 2 * * *", description: "备份计划", applies_to: [ ], persist: public }
 frontend:
@@ -200,7 +198,7 @@ func TestPlatformConfigsRefs(t *testing.T) {
 	writeCapFile(t, root, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
 summary: "x"
 do_not:
-  - "超时取 platform.configs.backend.runtime.http_addr 与 platform.configs.backend.security.roles.max_inheritance_depth"
+  - "超时取 platform.configs.backend.runtime.http_addr 与 platform.configs.backend.security.session.idle_timeout"
   - "占位写法 platform.configs.backend.runtime.<name>.*"
 `)
 	if errs := runPlatformConfigs(t, root); len(errs) != 0 {
@@ -209,12 +207,12 @@ do_not:
 	writeCapFile(t, root, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
 summary: "x"
 do_not:
-  - "错误路径 platform.configs.backend.security.roles.missing"
+  - "错误路径 platform.configs.backend.security.session.missing"
   - "错误分组 platform.configs.frontend.layout.ghost"
 `)
 	errs := runPlatformConfigs(t, root)
 	got := strings.Join(errs, "\n")
-	for _, want := range []string{"platform.configs.backend.security.roles.missing", "platform.configs.frontend.layout.ghost"} {
+	for _, want := range []string{"platform.configs.backend.security.session.missing", "platform.configs.frontend.layout.ghost"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}

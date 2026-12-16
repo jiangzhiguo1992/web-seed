@@ -5,6 +5,8 @@
 - 修订：ADR 0016（`ui.slots` / `ui.sources`）、ADR 0013（actions/effects）、ADR 0008（render function）
 - 关联：`contracts/_meta/feature.pages.yaml`、`contracts/_meta/feature.flows.yaml`、`contracts/_meta/_widgets.yaml`、`contracts/_meta/scenario.pages.yaml`、`contracts/features/pages/*.yaml`、`scripts/cmd/internal/check/pages.go`、`scripts/cmd/gen_pages`、`apps/web/admin/src/shared/PageShell.vue`
 
+> 2026-12-16 后续变更：本文示例中的权限点 `account_write` 已按 [ADR 0044](0044-rbac-dynamic-roles-permission-entry-points.md) 拆为 `account_create` / `account_update`；权限要求统一在 `platform.rbac.entry_points` 声明。
+
 ## 背景
 
 页面契约 v4 的形状是：顶层 `page` 字符串 + `presentation`，`ui.sources`，`ui.slots`（header/toolbar/body/aside/footer 的扁平 widget 列表），`actions`（calls/effects/on_error/label/confirm/pending），以及可选的 `analytics`。它解决了 v3 的 `ui.widgets + regions` 双写问题，但仍有四个真实缺口：

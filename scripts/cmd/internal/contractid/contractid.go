@@ -142,9 +142,6 @@ func PermissionID(id string) string {
 	return PathID("platform.rbac", "permissions", id)
 }
 
-// RoleID 是角色 ID：platform.rbac.roles.<id>。
-func RoleID(id string) string { return PathID("platform.rbac", "roles", id) }
-
 // RouteID 是路由 ID：feature.routes.<client>.<id>。
 func RouteID(client, id string) string { return PathID("feature.routes", client, id) }
 

@@ -229,7 +229,7 @@ entries:
   - { id: platform.architecture.placement, path: platform/architecture/placement.yaml, summary: "代码落点与目录级反向白名单", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.logs, path: platform/logs.yaml, summary: "实现层日志字段切面", consumers: [ api, ops ], enforcement: tested, stability: draft }
   - { id: platform.access, path: platform/access.yaml, summary: "入口访问策略：协议入口限流与审计事件记录", consumers: [ api, worker, tools ], enforcement: tested, stability: draft }
-  - { id: platform.rbac, path: platform/rbac.yaml, summary: "权限点与角色映射", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
+  - { id: platform.rbac, path: platform/rbac.yaml, summary: "RBAC 权限点目录与 requirements 三组权限要求索引", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
 
 # 跨文件的坑：不属于任何单一契约，但 AI 最容易犯
 global_notes:
@@ -241,7 +241,7 @@ global_notes:
   - "类型规则在 _meta/<type>.yaml 的 rules，通用指导在 <group>/README.md 或 <type>/_base.yaml，实例约束在正文 do_not"
   - "table.queries / model.queries / query.used_by / enums[].used_by 由 make gen-graph 写回，不要手改；CI 用 make gen-graph-check 校验漂移"
   - "http operation 的 used_by 必填；API-only 写空列表，非空时必须精确等于页面引用的 flow step"
-  - "HTTP 认证方式（Bearer/None）、版本与 permissions 只在 cap.http_route 声明；cap.protocols.http 只写 mount.services/mount.sub_modules 与 paths.client/version/业务路径/method 及请求/响应形状；auth=Bearer 的 operation 必须在 request.headers 声明 Authorization，auth=None 不得声明，由脚本双向对账"
+  - "HTTP 认证方式（Bearer/None）、版本与 route_policy.permissions 在 cap.http_route 声明，并与 platform.rbac.requirements.protocols 双向对账；cap.protocols.http 只写 mount.services/mount.sub_modules 与 paths.client/version/业务路径/method 及请求/响应形状；auth=Bearer 的 operation 必须在 request.headers 声明 Authorization，auth=None 不得声明，由脚本双向对账"
   - "队列的 retry/concurrency/timeout 是消费者属性；队列级 timeout 是消息存活时长，不是 handler 执行超时；系统自启动 cron 统一由 platform.inits.backend 方法启动"
   - "引擎分组与表级物理事实（tables.<engine>/caches/retention）只在 data/storage.yaml 声明；冗余列表直接写在 columns[].redundancy"
 

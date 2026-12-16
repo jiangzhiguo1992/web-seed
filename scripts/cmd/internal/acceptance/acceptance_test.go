@@ -54,7 +54,7 @@ func TestRunScenarioPasses(t *testing.T) {
 	scenario := Scenario{
 		ID:    "scenario.protocols.http.x.scenarios.create",
 		Flow:  "feature.flows.x",
-		Actor: Actor{Anonymous: false, Permissions: []string{"platform.rbac.permissions.account_write"}},
+		Actor: Actor{Anonymous: false, Permissions: []string{"platform.rbac.permissions.account_update"}},
 		Given: Given{
 			Clock: "2026-01-01T00:00:00Z", IDSeq: []int64{1001},
 			DB:      map[string][]map[string]any{"data.tables.account": {}},
@@ -87,7 +87,7 @@ func TestRunScenarioPasses(t *testing.T) {
 	if doer.req == nil || doer.req.Header.Get("X-Acceptance-Clock") != "2026-01-01T00:01:00Z" {
 		t.Fatalf("missing acceptance clock header: %+v", doer.req)
 	}
-	if got := doer.req.Header.Get("X-Acceptance-Permissions"); got != "platform.rbac.permissions.account_write" {
+	if got := doer.req.Header.Get("X-Acceptance-Permissions"); got != "platform.rbac.permissions.account_update" {
 		t.Fatalf("permissions header = %q", got)
 	}
 	if got := doer.req.Header.Get("X-Acceptance-Request-IP"); got != "203.0.113.10" {

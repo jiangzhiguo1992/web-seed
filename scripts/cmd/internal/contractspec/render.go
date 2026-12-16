@@ -1539,7 +1539,7 @@ func RenderHTTPRoute(s *Schema, summary string) ([]byte, error) {
 			"admin": map[string]any{
 				"v1": map[string]any{
 					"example": map[string]any{
-						"get": map[string]any{"auth": "None", "permissions": []string{}},
+						"get": map[string]any{"auth": "None"},
 					},
 				},
 			},

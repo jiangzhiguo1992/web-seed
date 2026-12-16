@@ -75,6 +75,7 @@ var stepKindFields = map[string][]string{
 	"cron_stop":  {"input", "output", "cron"},
 	"logic":      {"input", "output"},
 	"when":       {"input", "output", "when"},
+	"perm":       {"input", "output", "permissions", "when"},
 }
 
 // checkServiceStepFields 保证 Go 侧 step 字段白名单与 _meta 的 steps.item_fields 同步：
@@ -452,6 +453,19 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			if step["when"] == nil {
 				c.rulef("service-step-shape", "%s: step %s kind=when requires when", rel, stepID)
 			}
+		case "perm":
+			permissions := stringList(step["permissions"])
+			if len(permissions) == 0 {
+				c.rulef("permission-step", "%s: step %s kind=perm requires non-empty permissions", rel, stepID)
+			}
+			for _, permission := range permissions {
+				if !c.permissionExists(permission) {
+					c.rulef("permission-catalog", "%s: step %s kind=perm references unknown permission %s", rel, stepID, permission)
+				}
+			}
+			if len(asList(step["output"])) > 0 {
+				c.rulef("permission-step", "%s: step %s kind=perm output must be empty", rel, stepID)
+			}
 		}
 
 		var refs []stepLifecycleRef
@@ -814,8 +828,8 @@ func (c *Checker) checkStepWhen(step map[string]any, input map[string]any, kind 
 	if len(whens) == 0 {
 		return
 	}
-	if kind != "when" {
-		c.rulef("service-when-shape", "%s: step %s when is only allowed on kind=when", rel, stepID)
+	if kind != "when" && kind != "perm" {
+		c.rulef("service-when-shape", "%s: step %s when is only allowed on kind=when or kind=perm", rel, stepID)
 	}
 	allReferenced := map[string]bool{}
 	for _, rawWhen := range whens {

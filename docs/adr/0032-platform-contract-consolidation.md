@@ -8,6 +8,8 @@
 - 日期：2026-12-14
 - 关联：`contracts/platform/monitoring.yaml`、`contracts/platform/access.yaml`、`contracts/platform/rbac.yaml`、`contracts/platform/configs.yaml`、`contracts/platform/protocol/http/middleware.yaml`、`apps/api/internal/platform/httpserver/server.go`
 
+> 2026-12-16 后续变更：[ADR 0044](0044-rbac-dynamic-roles-permission-entry-points.md) 重写 `platform.rbac`：删除静态角色与 `default_role`，改为动态角色模型、CRUD 权限动作与权限入口点清单；本文关于 `platform.rbac` 的旧结论已被取代。
+
 ## 背景
 
 `platform` 下多个契约的功能重叠或不再需要独立文件：

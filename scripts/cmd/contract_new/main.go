@@ -127,7 +127,7 @@ func main() {
 		if err != nil {
 			fail(err)
 		}
-		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; add services/steps/queries/rules; add permissions to contracts/capabilities/http_route.yaml and audits/limits to platform/access.yaml if needed; register in contracts/index.yaml; make gen-graph; make contract-check")
+		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; add services/steps/queries/rules; add auth to contracts/capabilities/http_route.yaml, a permission entry_point to contracts/platform/rbac.yaml, and audits/limits to platform/access.yaml if needed; register in contracts/index.yaml; make gen-graph; make contract-check")
 
 	case "feature.flows":
 		b, err := contractspec.RenderFlow(schema, *name, *module, *summary)

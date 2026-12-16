@@ -89,9 +89,6 @@ backend:
     - { name: revoke_on_password_change, description: "修改密码后是否吊销已有会话", kind: boolean, default: true, persist: public, applies_to: [ platform.protocol.http.middleware ] }
     - { name: revoke_on_role_change, description: "角色变更后是否吊销已有会话", kind: boolean, default: true, persist: public, applies_to: [ platform.protocol.http.middleware ] }
 
-  security.roles:
-    - { name: max_inheritance_depth, description: "角色最大继承深度；role-inheritance 校验读取", kind: integer, default: 2, min: 0, persist: public, applies_to: [ platform.rbac ] }
-
   security.audit:
     - { name: retention_days, description: "审计记录保留天数", kind: integer, default: 365, min: 1, persist: public, applies_to: [ platform.access ] }
 

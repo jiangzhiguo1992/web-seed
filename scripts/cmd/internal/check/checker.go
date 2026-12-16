@@ -299,6 +299,7 @@ func (c *Checker) run() {
 	c.checkI18n()
 	c.checkWebDeps()
 	c.checkFeaturePages()
+	c.checkRbacRequirements()
 	c.checkFeatureWidgets()
 	c.checkFeatureTopics()
 	c.checkStyles()

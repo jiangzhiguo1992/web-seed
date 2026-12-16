@@ -30,6 +30,8 @@
 >
 > 2026-12-11 修订：`cap.protocols.http.paths` 同步为 `client → version → 业务路径 → method`；`mount.path` 删除，改为由 gen-graph 生成的 `mount.sub_modules`（业务路径首段集合，每项必须是同 `owner_module` 的 `cap.services.<name>`）。`cap.http_route.auth` 的取值改为认证方式 `Bearer|None`。队列级消息存活时长恢复为 `timeout`。本文关于 `mount.path`、app 级版本与队列级 `ttl` 的段落仅保留历史语境。
 
+> 2026-12-16 后续变更：[ADR 0044](0044-rbac-dynamic-roles-permission-entry-points.md) 将权限要求从 `cap.http_route.permissions` 迁到 `platform.rbac.entry_points`，并删除静态角色；本文关于 `http_route` 鉴权与 `role-*` 规则的表述仅作历史记录。
+
 ## 背景
 
 对 HTTP 契约提出六类问题：文件级 base_path 与版本、默认错误响应的归属、调用端（audience）、`used_by` 与页面串联、按状态聚合错误码、以及可百分百验收的测试数据。本文记录最终取舍、已落地范围与未实现边界。

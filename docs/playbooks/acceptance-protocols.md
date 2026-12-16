@@ -15,7 +15,7 @@ targets: [opencode, claude, cursor]
 2. 一个运行中的 API，且实现识别以下注入头（仅 test 模式）：
    - `X-Acceptance-Clock`：RFC3339 UTC 时钟；实现必须用它替代 `time.Now()`。
    - `X-Acceptance-Id-Seq`：逗号分隔的 ID 序列；实现必须按序消费。
-   - `X-Acceptance-Anonymous` / `X-Acceptance-Account-ID` / `X-Acceptance-Role` / `X-Acceptance-Permissions`：注入 actor 与权限。
+   - `X-Acceptance-Anonymous` / `X-Acceptance-Account-ID` / `X-Acceptance-Permissions`：注入 actor 与权限。
    - `X-Acceptance-Request-IP` / `X-Acceptance-Device-ID` / `X-Acceptance-Request-Location` / `X-Acceptance-Operator`：由 `given.request` 注入请求元数据。
 3. `apps/api/schema.sql` 已由 `make gen-db` 生成。
 
