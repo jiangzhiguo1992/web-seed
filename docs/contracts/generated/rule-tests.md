@@ -76,7 +76,7 @@
 | cap.services | service-step-target | service-step-target | 4 | 1 | 0 |
 | cap.services | service-step-shape | service-step-shape | 0 | 1 | 0 |
 | cap.services | service-when-shape | service-when-shape | 3 | 0 | 0 |
-| cap.services | service-when-refs | service-when-refs | 3 | 0 | 0 |
+| cap.services | service-when-refs | service-when-refs | 4 | 0 | 0 |
 | cap.services | service-when-types | service-when-types, service-when-shape | 4 | 1 | 0 |
 | cap.services | service-goto | service-goto | 3 | 0 | 0 |
 | cap.services | service-cycle | service-cycle | 3 | 1 | 0 |
@@ -247,7 +247,7 @@
 | feature.pages | page-widget-binding | page-widget-binding | 1 | 0 | 0 |
 | feature.pages | page-field-binding | page-field-binding | 1 | 0 | 0 |
 | feature.pages | page-action-flow | page-action-flow | 1 | 0 | 0 |
-| feature.pages | page-action-steps | page-action-steps | 3 | 0 | 0 |
+| feature.pages | page-action-steps | page-action-steps | 4 | 0 | 0 |
 | feature.pages | page-action-call | page-action-call | 1 | 0 | 0 |
 | feature.pages | page-returns | page-returns | 4 | 0 | 0 |
 | feature.pages | page-topics | page-topics, schema.unique | 2 | 0 | 0 |
@@ -314,10 +314,11 @@
 | platform.quality | quality-refs | quality-refs | 1 | 0 | 0 |
 | platform.quality | quality-ci | quality-ci | 1 | 0 | 0 |
 | platform.rbac | permission-code-shape | permission-code-shape | 1 | 0 | 0 |
-| platform.rbac | permission-catalog | permission-catalog | 2 | 0 | 0 |
-| platform.rbac | permission-requirement-sync | permission-requirement-sync | 6 | 1 | 0 |
+| platform.rbac | permission-catalog | permission-catalog | 4 | 0 | 0 |
+| platform.rbac | permission-requirement-sync | permission-requirement-sync | 7 | 1 | 0 |
 | platform.rbac | permission-coverage | permission-coverage | 1 | 1 | 0 |
-| platform.rbac | permission-step | permission-step | 2 | 0 | 0 |
+| platform.rbac | permission-step | permission-step | 3 | 0 | 0 |
+| platform.rbac | permission-middleware | permission-middleware | 2 | 0 | 0 |
 | platform.registry | client-module-binding | client-module-binding | 5 | 0 | 0 |
 | platform.registry | client-binding | client-binding | 1 | 0 | 0 |
 | platform.registry | client-inventory | client-inventory | 1 | 0 | 0 |

@@ -458,7 +458,12 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			if len(permissions) == 0 {
 				c.rulef("permission-step", "%s: step %s kind=perm requires non-empty permissions", rel, stepID)
 			}
+			seenPermission := map[string]bool{}
 			for _, permission := range permissions {
+				if seenPermission[permission] {
+					c.rulef("permission-step", "%s: step %s kind=perm duplicates permission %s", rel, stepID, permission)
+				}
+				seenPermission[permission] = true
 				if !c.permissionExists(permission) {
 					c.rulef("permission-catalog", "%s: step %s kind=perm references unknown permission %s", rel, stepID, permission)
 				}

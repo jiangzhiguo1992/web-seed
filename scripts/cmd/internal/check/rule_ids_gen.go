@@ -207,6 +207,7 @@ var knownRuleIDs = map[string]bool{
 	"permission-catalog":          true,
 	"permission-code-shape":       true,
 	"permission-coverage":         true,
+	"permission-middleware":       true,
 	"permission-requirement-sync": true,
 	"permission-step":             true,
 	"physical-name-unique":        true,

@@ -202,6 +202,7 @@ func TestProblemForCode(t *testing.T) {
 	}{
 		{"wire", generated.AccountNotFound, 60001, 404, "", true},
 		{"common", generated.CommonUnauthorized, 10002, 401, "", true},
+		{"forbidden", generated.CommonForbidden, 10003, 403, "", true},
 		{"internal maps to unavailable", generated.InfraDbNotConfigured, 10010, http.StatusServiceUnavailable, generated.InfraDbNotConfigured, true},
 		{"constraint internal maps to common internal", generated.InfraDbConstraintViolated, 10007, 500, generated.InfraDbConstraintViolated, true},
 		{"internal without mapping falls back", generated.AccountNotifierUnavailable, 10007, 500, generated.AccountNotifierUnavailable, true},

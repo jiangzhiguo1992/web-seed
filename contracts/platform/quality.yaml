@@ -45,6 +45,10 @@ must_test:
     why: "注入审计写入失败：业务请求仍成功/事务提交，只记录 error 日志（audit_event/audit_action/audit_error），不返回审计错误码；审计失败指标待 monitoring 契约恢复后补"
     where: apps/api/internal/modules/audit/*_test.go
     status: planned
+  - id: permission_middleware
+    why: "authorization 装载用户认证与有效权限，permission 按 cap.http_route 的 route_policy.permissions 校验，缺权限返回 403 platform.errors.base.errors.COMMON_FORBIDDEN；auth=None 跳过；当前 httpserver 尚未接线认证与权限中间件，实现时必须补此测试"
+    where: apps/api/internal/platform/httpserver/*permission*_test.go
+    status: planned
 
 e2e:
   tool: playwright

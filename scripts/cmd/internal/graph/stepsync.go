@@ -112,7 +112,7 @@ func syncStepObjectList(path, serviceID, stepID, field string, items []string) (
 	insert := stepEnd
 	anchors := []string{"goto:"}
 	if field == "errors" {
-		anchors = []string{"lifecycles:", "validations:", "query:", "service:", "queue:", "cron:", "protocol:", "when:", "rules:", "goto:"}
+		anchors = []string{"lifecycles:", "validations:", "query:", "service:", "queue:", "cron:", "protocol:", "permissions:", "when:", "rules:", "goto:"}
 	}
 	for i := stepStart + 1; i < stepEnd; i++ {
 		for _, anchor := range anchors {

@@ -3208,7 +3208,12 @@ func (c *Checker) checkPagePermStep(where string, step pageStepInfo, index map[s
 	if len(step.Permissions) == 0 {
 		c.rulef("permission-step", "%s: perm step requires non-empty permissions", where)
 	}
+	seenPermission := map[string]bool{}
 	for _, permission := range step.Permissions {
+		if seenPermission[permission] {
+			c.rulef("permission-step", "%s: perm step duplicates permission %s", where, permission)
+		}
+		seenPermission[permission] = true
 		if !c.permissionExists(permission) {
 			c.rulef("permission-catalog", "%s: perm step references unknown permission %s", where, permission)
 		}

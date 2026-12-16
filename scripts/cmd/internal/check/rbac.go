@@ -46,6 +46,26 @@ func (c *Checker) checkRbac() {
 	}
 	c.checkPermissionCodeShape(doc, rel)
 	c.checkPermissionCatalog(doc, rel)
+	c.checkRbacRequirementShape(doc, rel)
+}
+
+// checkRbacRequirementShape 校验 requirements 三组的重复目标与空 permissions 集合。
+func (c *Checker) checkRbacRequirementShape(doc map[string]any, rel string) {
+	requirements, _ := asMap(doc["requirements"])
+	for _, group := range []struct{ name, field string }{{"actions", "action"}, {"protocols", "protocol"}, {"services", "service"}} {
+		seen := map[string]bool{}
+		for i, raw := range asList(requirements[group.name]) {
+			item, _ := asMap(raw)
+			target, _ := item[group.field].(string)
+			if target == "" {
+				continue
+			}
+			if seen[target] {
+				c.rulef("permission-requirement-sync", "%s: requirements.%s[%d] duplicate target %s", rel, group.name, i, target)
+			}
+			seen[target] = true
+		}
+	}
 }
 
 // checkPermissionCodeShape 校验权限码由 <resource>_<action> 组成，action 属于增删改查词表。
@@ -83,7 +103,16 @@ func (c *Checker) checkPermissionCatalog(doc map[string]any, rel string) {
 	for _, group := range []string{"actions", "protocols", "services"} {
 		for i, raw := range asList(requirements[group]) {
 			item, _ := asMap(raw)
-			for _, permission := range stringList(item["permissions"]) {
+			permissions := stringList(item["permissions"])
+			if len(permissions) == 0 {
+				c.rulef("permission-catalog", "%s: requirements.%s[%d] has empty permissions", rel, group, i)
+			}
+			seenPermission := map[string]bool{}
+			for _, permission := range permissions {
+				if seenPermission[permission] {
+					c.rulef("permission-catalog", "%s: requirements.%s[%d] duplicates permission %s", rel, group, i, permission)
+				}
+				seenPermission[permission] = true
 				if _, ok := permissionActions[permission]; !ok {
 					c.rulef("permission-catalog", "%s: requirements.%s[%d] references unknown permission %s", rel, group, i, permission)
 					continue
@@ -124,6 +153,40 @@ func (c *Checker) checkRbacRequirements() {
 	c.checkRbacProtocolRequirements(rel, protocolRequirements)
 	c.checkRbacCarrierPermissions(rel, actionCarriers)
 	c.checkRbacCarrierPermissions(rel, serviceCarriers)
+	c.checkRbacMiddleware()
+}
+
+// checkRbacMiddleware 校验 middleware 链同时包含 authentication、authorization、permission，
+// 且 authorization 负责用户认证、permission 负责权限验证，顺序为 authentication → authorization → permission。
+func (c *Checker) checkRbacMiddleware() {
+	path := filepath.Join(c.root, "contracts/platform/protocol/http/middleware.yaml")
+	doc, err := loadYAML(path)
+	if err != nil {
+		return
+	}
+	rel := relPath(c.root, path)
+	order := map[string]int{}
+	for i, raw := range asList(doc["chain"]) {
+		item, _ := asMap(raw)
+		if name, _ := item["name"].(string); name != "" {
+			order[name] = i
+		}
+	}
+	for _, name := range []string{"authentication", "authorization", "permission"} {
+		if _, ok := order[name]; !ok {
+			c.rulef("permission-middleware", "%s: middleware chain must include %s", rel, name)
+		}
+	}
+	if ia, ok := order["authentication"]; ok {
+		if ib, ok := order["authorization"]; ok && ib <= ia {
+			c.rulef("permission-middleware", "%s: authorization must run after authentication", rel)
+		}
+	}
+	if ib, ok := order["authorization"]; ok {
+		if ip, ok := order["permission"]; ok && ip <= ib {
+			c.rulef("permission-middleware", "%s: permission must run after authorization", rel)
+		}
+	}
 }
 
 // rbacRequirementSet 把 requirements.<group> 读成 ID → permissions 集合；并拒绝重复目标。

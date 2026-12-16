@@ -213,6 +213,15 @@ services:
       - { id: account, type: data.entities.account, value: cap.services.account.services.update.steps.update_account.output.account }
       - { id: err, type: error, value: "*" }
     steps:
+      - id: require_permission
+        kind: perm
+        summary: "校验账号更新权限"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        permissions: [ platform.rbac.permissions.account_update ]
+        rules: [ ]
+        goto: get_account
       - id: get_account
         kind: query
         summary: "调用 data.queries.account.queries.get_account"

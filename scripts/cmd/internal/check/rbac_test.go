@@ -195,6 +195,13 @@ func TestRBACPermissionStep(t *testing.T) {
 		t.Fatalf("page perm output not reported: %v", c.errs)
 	}
 
+	c = &Checker{permissionSet: map[string]bool{"platform.rbac.permissions.x_create": true}}
+	c.checkPagePermStep("where", pageStepInfo{Kind: "perm", Permissions: []string{"platform.rbac.permissions.x_create", "platform.rbac.permissions.x_create"}}, map[string]int{"where": 0}, 0)
+	mustContainRule(t, c.errs, "permission-step")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "duplicates permission") {
+		t.Fatalf("duplicate page perm step permission not reported: %v", c.errs)
+	}
+
 	c = &Checker{root: t.TempDir(), permissionSet: map[string]bool{}}
 	writeCapFile(t, c.root, "contracts/platform/rbac.yaml", rbacBaseDoc)
 	stepDoc := map[string]any{
@@ -211,5 +218,145 @@ func TestRBACPermissionStep(t *testing.T) {
 	mustContainRule(t, c.errs, "permission-catalog")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "kind=perm references unknown permission") {
 		t.Fatalf("service perm unknown permission not reported: %v", c.errs)
+	}
+}
+
+func TestRBACRequirementEdgeCases(t *testing.T) {
+	t.Run("empty permissions", func(t *testing.T) {
+		body := strings.Replace(rbacBaseDoc,
+			"permissions: [ platform.rbac.permissions.x_create ] }\n    - { action: 'feature.pages.x.actions.a.steps.q'",
+			"permissions: [ ] }\n    - { action: 'feature.pages.x.actions.a.steps.q'", 1)
+		c := newRbacChecker(t, body)
+		c.checkRbac()
+		mustContainRule(t, c.errs, "permission-catalog")
+		if !strings.Contains(strings.Join(c.errs, "\n"), "has empty permissions") {
+			t.Fatalf("empty permissions not reported: %v", c.errs)
+		}
+	})
+
+	t.Run("duplicate requirement target", func(t *testing.T) {
+		line := "    - { action: 'feature.pages.x.actions.a.steps.q', permissions: [ platform.rbac.permissions.x_delete ] }\n"
+		c := newRbacChecker(t, strings.Replace(rbacBaseDoc, line, line+line, 1))
+		c.checkRbac()
+		mustContainRule(t, c.errs, "permission-requirement-sync")
+		if !strings.Contains(strings.Join(c.errs, "\n"), "duplicate target") {
+			t.Fatalf("duplicate requirement target not reported: %v", c.errs)
+		}
+	})
+
+	t.Run("duplicate requirement permission", func(t *testing.T) {
+		body := strings.Replace(rbacBaseDoc,
+			"permissions: [ platform.rbac.permissions.x_create ] }\n    - { action: 'feature.pages.x.actions.a.steps.q'",
+			"permissions: [ platform.rbac.permissions.x_create, platform.rbac.permissions.x_create ] }\n    - { action: 'feature.pages.x.actions.a.steps.q'", 1)
+		c := newRbacChecker(t, body)
+		c.checkRbac()
+		mustContainRule(t, c.errs, "permission-catalog")
+		if !strings.Contains(strings.Join(c.errs, "\n"), "duplicates permission") {
+			t.Fatalf("duplicate requirement permission not reported: %v", c.errs)
+		}
+	})
+
+	t.Run("empty requirement groups valid without carriers", func(t *testing.T) {
+		body := strings.Replace(rbacBaseDoc, `requirements:
+  actions:
+    - { action: 'feature.pages.x.actions.a.steps.p', permissions: [ platform.rbac.permissions.x_create ] }
+    - { action: 'feature.pages.x.actions.a.steps.q', permissions: [ platform.rbac.permissions.x_delete ] }
+  protocols:
+    - { protocol: 'cap.protocols.http.x.paths.admin.v1.x.post', permissions: [ platform.rbac.permissions.x_update ] }
+  services:
+    - { service: 'cap.services.x.services.s.steps.p', permissions: [ platform.rbac.permissions.x_read ] }
+    - { service: 'cap.services.x.services.s.steps.q', permissions: [ platform.rbac.permissions.x_update ] }
+`, "requirements:\n  actions: [ ]\n  protocols: [ ]\n  services: [ ]\n", 1)
+		if body == rbacBaseDoc {
+			t.Fatal("requirements fixture not replaced")
+		}
+		c := &Checker{root: t.TempDir()}
+		writeCapFile(t, c.root, "contracts/platform/rbac.yaml", body)
+		c.checkRbacRequirements()
+		if len(c.errs) != 0 {
+			t.Fatalf("empty requirement groups rejected: %v", c.errs)
+		}
+	})
+}
+
+func TestRBACPermStepWhenBranches(t *testing.T) {
+	c := &Checker{permissionSet: map[string]bool{"platform.rbac.permissions.x_create": true}}
+	c.checkPagePermStep("where", pageStepInfo{
+		Kind:        "perm",
+		Permissions: []string{"platform.rbac.permissions.x_create"},
+		When:        []pageStepWhen{{Input: "missing", Expr: "input.missing == 1", Goto: "$end"}},
+	}, map[string]int{"where": 0}, 0)
+	mustContainRule(t, c.errs, "page-action-steps")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "when.input missing is not declared") {
+		t.Fatalf("page perm when undeclared input not reported: %v", c.errs)
+	}
+
+	ok := &Checker{permissionSet: map[string]bool{"platform.rbac.permissions.x_create": true}}
+	ok.checkPagePermStep("where", pageStepInfo{
+		Kind:        "perm",
+		Permissions: []string{"platform.rbac.permissions.x_create"},
+		Input:       []pageStepInput{{ID: "flag", Value: "params.flag", Description: "x"}},
+		When:        []pageStepWhen{{Input: "flag", Expr: "input.flag == true", Goto: "$end"}},
+	}, map[string]int{"where": 0}, 0)
+	if len(ok.errs) != 0 {
+		t.Fatalf("valid page perm when branch rejected: %v", ok.errs)
+	}
+
+	doc := map[string]any{
+		"summary": "x", "tx_mode": "none",
+		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
+		"returns": []any{},
+		"steps": []any{map[string]any{
+			"id": "p", "kind": "perm", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{},
+			"permissions": []any{"platform.rbac.permissions.x_create"},
+			"when":        []any{map[string]any{"input": "flag", "expr": "input.flag == true", "goto": "$end"}},
+			"goto":        "$end",
+		}},
+	}
+	sc := &Checker{root: t.TempDir(), permissionSet: map[string]bool{"platform.rbac.permissions.x_create": true}}
+	writeCapFile(t, sc.root, "contracts/platform/rbac.yaml", rbacBaseDoc)
+	got := runServiceItem(t, doc, sc)
+	mustContainRule(t, sc.errs, "service-when-refs")
+	if !strings.Contains(got, "when input flag is not declared by step input") {
+		t.Fatalf("service perm when undeclared input not reported: %s", got)
+	}
+}
+
+func TestRBACMiddlewareCoexistence(t *testing.T) {
+	middleware := func(chain string) string {
+		return "id: platform.protocol.http.middleware\nchain:\n" + chain
+	}
+	valid := middleware(`  - { name: authentication, description: "x" }
+  - { name: authorization, description: "x" }
+  - { name: audits, description: "x" }
+  - { name: permission, description: "x" }
+`)
+	c := newRbacChecker(t, rbacBaseDoc)
+	writeCapFile(t, c.root, "contracts/platform/protocol/http/middleware.yaml", valid)
+	c.checkRbacRequirements()
+	if len(c.errs) != 0 {
+		t.Fatalf("valid middleware chain rejected: %v", c.errs)
+	}
+
+	c = newRbacChecker(t, rbacBaseDoc)
+	writeCapFile(t, c.root, "contracts/platform/protocol/http/middleware.yaml", middleware(`  - { name: authentication, description: "x" }
+  - { name: audits, description: "x" }
+  - { name: permission, description: "x" }
+`))
+	c.checkRbacRequirements()
+	mustContainRule(t, c.errs, "permission-middleware")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must include authorization") {
+		t.Fatalf("missing authorization middleware not reported: %v", c.errs)
+	}
+
+	c = newRbacChecker(t, rbacBaseDoc)
+	writeCapFile(t, c.root, "contracts/platform/protocol/http/middleware.yaml", middleware(`  - { name: authentication, description: "x" }
+  - { name: permission, description: "x" }
+  - { name: authorization, description: "x" }
+`))
+	c.checkRbacRequirements()
+	mustContainRule(t, c.errs, "permission-middleware")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "permission must run after authorization") {
+		t.Fatalf("authorization/permission order not reported: %v", c.errs)
 	}
 }

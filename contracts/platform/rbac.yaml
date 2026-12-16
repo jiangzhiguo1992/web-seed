@@ -39,10 +39,10 @@ permissions:
   - { id: account_delete, resource: account, action: delete, description: "删除账号" }
 
 requirements:
-  actions: [ ]
+  actions:
+    - { action: 'feature.pages.account_list.actions.activate.steps.require_permission', permissions: [ platform.rbac.permissions.account_update ] }
 
   protocols:
-  # 每个受保护 HTTP operation 的唯一权限要求：protocol 必须在 protocols 中登记，permissions 为全部满足（AND）。
   # ---------- dictionary ----------
   - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary.get', permissions: [ platform.rbac.permissions.dictionary_read ] }
   - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary.post', permissions: [ platform.rbac.permissions.dictionary_create ] }
@@ -81,4 +81,5 @@ requirements:
   - { protocol: 'cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post', permissions: [ platform.rbac.permissions.account_update ] }
   - { protocol: 'cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post', permissions: [ platform.rbac.permissions.account_update ] }
 
-  services: [ ]
+  services:
+    - { service: 'cap.services.account.services.update.steps.require_permission', permissions: [ platform.rbac.permissions.account_update ] }

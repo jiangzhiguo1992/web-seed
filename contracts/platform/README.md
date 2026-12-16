@@ -36,7 +36,7 @@ platform/
 |---|---|---|
 | `protocol/http/request.yaml` | 请求头、传输层头与 header_values；cap 请求头必须在此注册；Accept 必须 `source: client`，`header_values.accepts[]` 声明 Accept 值与其允许的 `response_content_types`，`content-types[]` 同时声明 request/response 的 Content-Type 与各自 body.kind 映射；两端的 Content-Type 都必须取该表且与 body.kind 一致 | tested |
 | `protocol/http/response.yaml` | 状态映射、错误码、响应头与码表；cap 响应头必须在此注册；201 必须声明 required=true 的 Location，423/429/503 平台组件注入 Retry-After，deprecated operation 2xx 必须声明 Deprecation/Sunset 且非 2xx 平台组件不携带；`headers[].cors` 是 CORS exposed_headers 唯一真相源（request 同理） | generated+tested |
-| `protocol/http/middleware.yaml` | 中间件链与每个中间件的执行语义（认证、限流、预算、HTTPS/CORS/安全头/CSRF/XSS，软约束） | tested |
+| `protocol/http/middleware.yaml` | 中间件链与每个中间件的执行语义（authentication=JWT 验签、authorization=用户认证与授权主体、permission=权限验证、限流、预算、HTTPS/CORS/安全头/CSRF/XSS，软约束） | tested |
 | `inits.yaml` | 系统启动编排：backend 初始化方法、frontend client 方法 map | generated+tested（`inits-structure` / `inits-refs` / `inits-client`） |
 | `registry.yaml` | 终端与模块注册表：clients + modules；`owner_module` / `owner_client` 唯一来源；status 为 8 段生命周期 | tested（`client-module-binding` / `client-binding` / `client-inventory` / `module-inventory` / `owner-client` / `schema.ref`） |
 | `architecture/components.yaml` | ui-kit 实际组件清单 | tested（`component-registry`） |

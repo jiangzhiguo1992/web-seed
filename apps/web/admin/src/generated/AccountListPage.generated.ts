@@ -151,6 +151,15 @@ export const pageMeta = {
       "summary": "激活账号",
       "steps": [
         {
+          "id": "require_permission",
+          "kind": "perm",
+          "summary": "校验账号更新权限",
+          "permissions": [
+            "platform.rbac.permissions.account_update"
+          ],
+          "goto": "check"
+        },
+        {
           "id": "check",
           "kind": "when",
           "summary": "仅待激活账号执行激活",
