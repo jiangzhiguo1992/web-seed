@@ -4,7 +4,7 @@
 - 日期：2026-12-16
 - 关联：`contracts/platform/rbac.yaml`、`contracts/_meta/platform.rbac.yaml`、`contracts/_meta/feature.pages.yaml`、`contracts/_meta/cap.services.yaml`、`contracts/_meta/cap.http_route.yaml`、`contracts/capabilities/http_route.yaml`、`contracts/platform/protocol/http/middleware.yaml`、`scripts/cmd/internal/check/rbac.go`、`scripts/cmd/internal/check/rbac_test.go`、`scripts/cmd/internal/check/pages.go`、`scripts/cmd/internal/check/services.go`、`scripts/cmd/gen_rbac/main.go`
 - 后续：本文取代 [0044](0044-rbac-dynamic-roles-permission-entry-points.md) 中关于 `entry_points`、`role_model`、顶层 `protocols` / `actions` 的结论。
-> **后续变更（2026-12-16）**：[ADR 0046](0046-rbac-permission-used-by.md) 取消顶层 `permissions` 的 `min_items`、新增 `permissions[].used_by` 反向索引并去掉 requirements action/service 的值引号；“四种权限类型均被使用”的约束被 0046 取消。
+> **后续变更（2026-12-16）**：[ADR 0046](0046-rbac-permission-used-by.md) 取消顶层 `permissions` 的 `min_items`、新增 `permissions[].used_by` 反向索引并去掉 requirements action/service 的值引号；“四种权限类型均被使用”的约束被 0046 取消。`used_by` 随后被 [ADR 0047](0047-rbac-used-count-and-access-storage-used-by-generation.md) 改为 `used_count`（`min_count: 1`）。
 
 ## 背景
 
