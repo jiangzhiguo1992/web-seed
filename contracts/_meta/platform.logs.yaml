@@ -14,26 +14,31 @@ fields:
     required: true
     const: platform.logs
     description: "契约 ID"
+
   - name: summary
     type: _types.basics.string
     required: true
     description: "一句话说明"
+
   - name: schema_version
     type: _types.basics.integer.32
     required: true
     const: 1
     description: "格式版本"
+
   - name: stability
     type: _types.basics.string
     required: true
     enum: [ draft, stable, deprecated ]
     default: draft
     description: "稳定度"
+
   - name: do_not
     type: _types.structures.set<_types.basics.string>
     required: true
     unique: true
     description: "实例级负向约束"
+
   - name: required
     type: _types.structures.list<_types.structures.object>
     required: true
@@ -43,6 +48,7 @@ fields:
       - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "字段名" }
       - { name: type, type: _types.basics.string, required: true, pattern: '^_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?$', description: "类型 ID" }
       - { name: enum, type: _types.structures.list<_types.basics.string>, required: false, min_items: 1, description: "取值集合" }
+
   - name: fields
     type: _types.structures.object
     required: true

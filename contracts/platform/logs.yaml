@@ -21,18 +21,18 @@ required:
 
 fields:
   queries:
-    - { name: query, type: _types.basics.string, pii: false, note: "查询项 ID：data.queries.<file>.queries.<id>", ref: "data.queries" }
+    - { name: query, type: _types.basics.string, pii: false, note: "查询项 ID：data.queries.<file>.queries.<id>", ref: data.queries }
     - { name: query_kind, type: _types.basics.string, enum: [ create, delete, update, read ], pii: false, note: "查询操作类型；取自 queries[].tables[].kind" }
     - { name: table, type: _types.basics.string, pii: false, note: "查询涉及的表标识；取自 queries[].tables[].table" }
     - { name: rows_affected, type: _types.basics.integer.64, pii: false, note: "写查询影响行数；非写查询省略" }
     - { name: cache_hit, type: _types.basics.boolean, pii: false, note: "命中该查询声明的 cache 时为 true；未声明 cache 时省略" }
     - { name: duration_ms, type: _types.basics.integer.32, pii: false, note: "查询执行耗时（毫秒）" }
-    - { name: error_code, type: _types.basics.string, pii: false, note: "失败时的错误码（platform.errors.<module>.<CODE>）", ref: "platform.errors" }
+    - { name: error_code, type: _types.basics.string, pii: false, note: "失败时的错误码（platform.errors.<module>.<CODE>）", ref: platform.errors }
     - { name: trace_id, type: _types.basics.string, pii: false, note: "所属调用链的 trace_id" }
     - { name: request_id, type: _types.basics.string, pii: false, note: "所属请求的 request_id" }
 
   services:
-    - { name: service, type: _types.basics.string, pii: false, note: "service 项 ID：cap.services.<file>.services.<id>", ref: "cap.services" }
+    - { name: service, type: _types.basics.string, pii: false, note: "service 项 ID：cap.services.<file>.services.<id>", ref: cap.services }
     - { name: step, type: _types.basics.string, pii: false, note: "service step ID：<service ID>.steps.<step id>" }
     - { name: step_kind, type: _types.basics.string, enum: [ query, service, queue, cron_start, cron_stop, protocol, when, logic ], pii: false, note: "service step 类型；取自 steps[].kind" }
     - { name: tx_mode, type: _types.basics.string, enum: [ required, read_only, none ], pii: false, note: "service 事务模式；取自 services[].tx_mode" }
@@ -46,7 +46,7 @@ fields:
     - { name: audit_action, type: _types.basics.string, pii: false, note: "审计写入失败日志：审计动作（AuditEvent.action）" }
     - { name: audit_error, type: _types.basics.string, pii: false, note: "审计写入失败原因；不得包含敏感字段原文" }
     - { name: duration_ms, type: _types.basics.integer.32, pii: false, note: "service step 执行耗时（毫秒）" }
-    - { name: error_code, type: _types.basics.string, pii: false, note: "失败时的错误码（platform.errors.<module>.<CODE>）", ref: "platform.errors" }
+    - { name: error_code, type: _types.basics.string, pii: false, note: "失败时的错误码（platform.errors.<module>.<CODE>）", ref: platform.errors }
     - { name: trace_id, type: _types.basics.string, pii: false, note: "所属调用链的 trace_id" }
     - { name: request_id, type: _types.basics.string, pii: false, note: "所属请求的 request_id" }
 
@@ -60,28 +60,28 @@ fields:
     - { name: bytes, type: _types.basics.integer.32, pii: false, note: "响应体字节数" }
     - { name: app, type: _types.basics.string, pii: false, note: "应用名；取自 project.apps 的 key" }
     - { name: module, type: _types.basics.string, pii: false, note: "业务模块名；取自 platform.registry.modules 的 key" }
-    - { name: error_code, type: _types.basics.string, pii: false, note: "失败时的错误码（platform.errors.<module>.<CODE>）", ref: "platform.errors" }
+    - { name: error_code, type: _types.basics.string, pii: false, note: "失败时的错误码（platform.errors.<module>.<CODE>）", ref: platform.errors }
     - { name: user_id, type: _types.basics.string, pii: true, note: "已认证主体的内部 ID；不得写邮箱或手机号" }
     - { name: role, type: _types.basics.string, pii: false, note: "已认证主体的 RBAC 角色" }
 
   flows:
-    - { name: flow, type: _types.basics.string, pii: false, note: "flow 项 ID：feature.flows.<file>", ref: "feature.flows" }
+    - { name: flow, type: _types.basics.string, pii: false, note: "flow 项 ID：feature.flows.<file>", ref: feature.flows }
     - { name: operation, type: _types.basics.string, pii: false, note: "flow operation ID：feature.flows.<file>.operations.<id>" }
     - { name: flow_step, type: _types.basics.string, pii: false, note: "flow step ID：<operation ID>.steps.<step id>" }
     - { name: side, type: _types.basics.string, enum: [ frontend, backend, when ], pii: false, note: "flow step 执行侧；取自 steps[].kind" }
     - { name: pipeline, type: _types.basics.string, pii: false, note: "所属流程管线 ID：feature.flows.<file>.pipelines.<id>" }
     - { name: duration_ms, type: _types.basics.integer.32, pii: false, note: "flow operation 执行耗时（毫秒）" }
-    - { name: error_code, type: _types.basics.string, pii: false, note: "失败时的错误码（platform.errors.<module>.<CODE>）", ref: "platform.errors" }
+    - { name: error_code, type: _types.basics.string, pii: false, note: "失败时的错误码（platform.errors.<module>.<CODE>）", ref: platform.errors }
     - { name: trace_id, type: _types.basics.string, pii: false, note: "所属调用链的 trace_id" }
     - { name: request_id, type: _types.basics.string, pii: false, note: "所属请求的 request_id" }
 
   actions:
-    - { name: page, type: _types.basics.string, pii: false, note: "页面 ID：feature.pages.<page>", ref: "feature.pages" }
+    - { name: page, type: _types.basics.string, pii: false, note: "页面 ID：feature.pages.<page>", ref: feature.pages }
     - { name: action, type: _types.basics.string, pii: false, note: "页面动作 ID：feature.pages.<page>.actions.<id>" }
     - { name: action_step, type: _types.basics.string, pii: false, note: "页面动作 step ID：<action ID>.steps.<step id>" }
     - { name: action_step_kind, type: _types.basics.string, enum: [ actions, operations, broadcasts, providers, views, when ], pii: false, note: "页面动作 step 类型；取自 actions.<action>.steps[].kind" }
     - { name: event, type: _types.basics.string, pii: false, note: "触发该页面动作的交互事件名（如 click）" }
     - { name: duration_ms, type: _types.basics.integer.32, pii: false, note: "页面动作执行耗时（毫秒）" }
-    - { name: error_code, type: _types.basics.string, pii: false, note: "失败时的错误码（platform.errors.<module>.<CODE>）", ref: "platform.errors" }
+    - { name: error_code, type: _types.basics.string, pii: false, note: "失败时的错误码（platform.errors.<module>.<CODE>）", ref: platform.errors }
     - { name: trace_id, type: _types.basics.string, pii: false, note: "所属调用链的 trace_id" }
     - { name: request_id, type: _types.basics.string, pii: false, note: "所属请求的 request_id" }

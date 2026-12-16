@@ -39,6 +39,43 @@ fields:
     unique: true
     description: "实例级负向约束"
 
+  - name: limits
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    description: "协议入口限流清单；每项有独立 id，protocols 数组内是具体 HTTP operation ID，数组内 operation 共享同一套限流规则与计数"
+    item_fields:
+      - name: id
+        type: _types.basics.string
+        required: true
+        pattern: '^[a-z][a-z0-9_]*$'
+        description: "限流项 ID（如 read_protocols_global）；全局唯一"
+
+      - name: kind
+        type: _types.basics.string
+        required: true
+        enum: [ global, ip, account, device ]
+        description: "限流级别：global=协议入口全局限流、ip=来源 IP、account=用户/账号、device=设备"
+
+      - name: count
+        type: _types.basics.integer.32
+        required: true
+        min: 1
+        description: "限流计数：同一 protocol+kind 计数键在 window_seconds 窗口内允许的请求数；算法由 platform.protocol.http.middleware.rate_limit 定义"
+
+      - name: window_seconds
+        type: _types.basics.integer.32
+        required: true
+        min: 1
+        description: "限流窗口（秒）：count 是在该固定窗口内允许的请求数；每个 limits 项独立声明，不能省略"
+
+      - name: protocols
+        type: _types.structures.list<_types.basics.string>
+        required: true
+        unique: true
+        min_items: 1
+        pattern: '^cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}:-]+$'
+        description: "共享本项规则与计数的具体 HTTP operation ID 数组（如 [cap.protocols.http.account.paths.admin.v1.account.post]）；不能只写协议文件契约（cap.protocols.http.account）或协议类型"
+
   - name: audits
     type: _types.structures.object
     required: true
@@ -101,43 +138,6 @@ fields:
             required: true
             pattern: '^[a-z][a-z0-9_]*$'
             description: "审计落表名；必须命中 storage.tables[].table"
-
-  - name: limits
-    type: _types.structures.list<_types.structures.object>
-    required: true
-    description: "协议入口限流清单；每项有独立 id，protocols 数组内是具体 HTTP operation ID，数组内 operation 共享同一套限流规则与计数"
-    item_fields:
-      - name: id
-        type: _types.basics.string
-        required: true
-        pattern: '^[a-z][a-z0-9_]*$'
-        description: "限流项 ID（如 read_protocols_global）；全局唯一"
-
-      - name: kind
-        type: _types.basics.string
-        required: true
-        enum: [ global, ip, account, device ]
-        description: "限流级别：global=协议入口全局限流、ip=来源 IP、account=用户/账号、device=设备"
-
-      - name: count
-        type: _types.basics.integer.32
-        required: true
-        min: 1
-        description: "限流计数：同一 protocol+kind 计数键在 window_seconds 窗口内允许的请求数；算法由 platform.protocol.http.middleware.rate_limit 定义"
-
-      - name: window_seconds
-        type: _types.basics.integer.32
-        required: true
-        min: 1
-        description: "限流窗口（秒）：count 是在该固定窗口内允许的请求数；每个 limits 项独立声明，不能省略"
-
-      - name: protocols
-        type: _types.structures.list<_types.basics.string>
-        required: true
-        unique: true
-        min_items: 1
-        pattern: '^cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}:-]+$'
-        description: "共享本项规则与计数的具体 HTTP operation ID 数组（如 [cap.protocols.http.account.paths.admin.v1.account.post]）；不能只写协议文件契约（cap.protocols.http.account）或协议类型"
 
   - name: storage
     type: _types.structures.object
