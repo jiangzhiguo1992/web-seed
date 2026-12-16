@@ -10,52 +10,59 @@ do_not:
   - "architecture.dependencies 允许导入的第三方库必须在本文件有版本登记"
 
 images:
-  - { name: "golang", version: "1.27-alpine", manifests: [ "deploys/api/Dockerfile" ] }
-  - { name: "gcr.io/distroless/static-debian12", version: "nonroot", manifests: [ "deploys/api/Dockerfile" ] }
-  - { name: "node", version: "26-alpine", manifests: [ "deploys/web/Dockerfile" ] }
-  - { name: "nginx", version: "1.27-alpine", manifests: [ "deploys/web/Dockerfile" ] }
-  - { name: "postgres", version: "17-alpine", manifests: [ "deploys/compose.yaml", ".github/workflows/ci.yml" ] }
+  - { id: golang, description: Go 后端多阶段构建镜像, version: 1.27-alpine, manifests: [ "deploys/api/Dockerfile" ] }
+  - { id: gcr.io/distroless/static-debian12, description: API 最小运行时镜像, version: nonroot, manifests: [ "deploys/api/Dockerfile" ] }
+  - { id: node, description: 前端静态资源构建镜像, version: 26-alpine, manifests: [ "deploys/web/Dockerfile" ] }
+  - { id: nginx, description: 前端静态资源托管镜像, version: 1.27-alpine, manifests: [ "deploys/web/Dockerfile" ] }
+  - { id: postgres, description: 本地与 CI 数据库服务镜像, version: 17-alpine, manifests: [ "deploys/compose.yaml", ".github/workflows/ci.yml" ] }
 
 toolchains:
-  - { name: go, version: "1.27.0", manifests: [ "apps/api/go.mod", "scripts/cmd/go.mod" ] }
-  - { name: node, version: "26", manifests: [ "apps/web/.nvmrc", "apps/web/package.json" ] }
-  - { name: pnpm, version: "12.18.0", manifests: [ "apps/web/package.json" ] }
+  - { id: go, description: Go 后端编译与测试工具链, version: 1.27.0, manifests: [ "apps/api/go.mod", "scripts/cmd/go.mod" ] }
+  - { id: node, description: 前端运行时与构建工具链, version: "26", manifests: [ "apps/web/.nvmrc", "apps/web/package.json" ] }
+  - { id: pnpm, description: 前端依赖安装与脚本管理工具, version: 12.18.0, manifests: [ "apps/web/package.json" ] }
 
 libraries:
-  - { ecosystem: go, name: "github.com/getkin/kin-openapi", version: "v0.153.0", manifests: [ "scripts/cmd/go.mod" ] }
-  - { ecosystem: go, name: "github.com/go-chi/chi/v5", version: "v5.5.0", manifests: [ "apps/api/go.mod" ] }
-  - { ecosystem: go, name: "github.com/go-openapi/jsonpointer", version: "v0.22.5", manifests: [ "scripts/cmd/go.mod" ] }
-  - { ecosystem: go, name: "github.com/go-openapi/swag/jsonname", version: "v0.25.5", manifests: [ "scripts/cmd/go.mod" ] }
-  - { ecosystem: go, name: "github.com/jackc/pgpassfile", version: "v1.0.0", manifests: [ "apps/api/go.mod", "scripts/cmd/go.mod" ] }
-  - { ecosystem: go, name: "github.com/jackc/pgservicefile", version: "v0.0.0-20240606120523-5a60cdf6a761", manifests: [ "apps/api/go.mod", "scripts/cmd/go.mod" ] }
-  - { ecosystem: go, name: "github.com/jackc/pgx/v5", version: "v5.13.0", manifests: [ "scripts/cmd/go.mod" ] }
-  - { ecosystem: go, name: "github.com/jackc/pgx/v5", version: "v5.7.6", manifests: [ "apps/api/go.mod" ] }
-  - { ecosystem: go, name: "github.com/jackc/puddle/v2", version: "v2.2.2", manifests: [ "apps/api/go.mod" ] }
-  - { ecosystem: go, name: "github.com/kr/pretty", version: "v0.3.1", manifests: [ "scripts/cmd/go.mod" ] }
-  - { ecosystem: go, name: "github.com/santhosh-tekuri/jsonschema/v6", version: "v6.0.3", manifests: [ "scripts/cmd/go.mod" ] }
-  - { ecosystem: go, name: "github.com/shopspring/decimal", version: "v1.4.0", manifests: [ "apps/api/go.mod" ] }
-  - { ecosystem: go, name: "go.yaml.in/yaml/v4", version: "v4.0.0", manifests: [ "scripts/cmd/go.mod" ] }
-  - { ecosystem: go, name: "golang.org/x/crypto", version: "v0.37.0", manifests: [ "apps/api/go.mod" ] }
-  - { ecosystem: go, name: "golang.org/x/sync", version: "v0.13.0", manifests: [ "apps/api/go.mod" ] }
-  - { ecosystem: go, name: "golang.org/x/text", version: "v0.24.0", manifests: [ "apps/api/go.mod" ] }
-  - { ecosystem: go, name: "golang.org/x/text", version: "v0.41.0", manifests: [ "scripts/cmd/go.mod" ] }
-  - { ecosystem: go, name: "gopkg.in/yaml.v3", version: "v3.0.1", manifests: [ "scripts/cmd/go.mod" ] }
-  - { ecosystem: npm, name: "@axe-core/playwright", version: "^4.14.1", manifests: [ "apps/web/admin/package.json" ] }
-  - { ecosystem: npm, name: "@internationalized/date", version: "^3.12.4", manifests: [ "apps/web/packages/ui-kit/package.json" ] }
-  - { ecosystem: npm, name: "@playwright/test", version: "^1.65.1", manifests: [ "apps/web/package.json" ] }
-  - { ecosystem: npm, name: "@tailwindcss/vite", version: "^4.0.0", manifests: [ "apps/web/admin/package.json" ] }
-  - { ecosystem: npm, name: "@types/node", version: "^26.6.10", manifests: [ "apps/web/package.json" ] }
-  - { ecosystem: npm, name: "@types/pg", version: "^8.23.1", manifests: [ "apps/web/package.json" ] }
-  - { ecosystem: npm, name: "@vitejs/plugin-vue", version: "^6.0.0", manifests: [ "apps/web/admin/package.json" ] }
-  - { ecosystem: npm, name: "chart.js", version: "^4.6.2", manifests: [ "apps/web/packages/ui-kit/package.json" ] }
-  - { ecosystem: npm, name: "class-variance-authority", version: "^0.7.1", manifests: [ "apps/web/packages/ui-kit/package.json" ] }
-  - { ecosystem: npm, name: "clsx", version: "^2.1.1", manifests: [ "apps/web/packages/ui-kit/package.json" ] }
-  - { ecosystem: npm, name: "pg", version: "^8.23.1", manifests: [ "apps/web/package.json" ] }
-  - { ecosystem: npm, name: "reka-ui", version: "^2.11.0", manifests: [ "apps/web/packages/ui-kit/package.json" ] }
-  - { ecosystem: npm, name: "tailwind-merge", version: "^3.0.0", manifests: [ "apps/web/packages/ui-kit/package.json" ] }
-  - { ecosystem: npm, name: "tailwindcss", version: "^4.0.0", manifests: [ "apps/web/admin/package.json" ] }
-  - { ecosystem: npm, name: "typescript", version: "^5.9.0", manifests: [ "apps/web/package.json" ] }
-  - { ecosystem: npm, name: "vite", version: "^7.0.0", manifests: [ "apps/web/admin/package.json" ] }
-  - { ecosystem: npm, name: "vue", version: "^3.5.0", manifests: [ "apps/web/admin/package.json", "apps/web/packages/ui-kit/package.json" ] }
-  - { ecosystem: npm, name: "vue-tsc", version: "^3.0.0", manifests: [ "apps/web/package.json" ] }
-  - { ecosystem: npm, name: "yaml", version: "^2.9.1", manifests: [ "apps/web/package.json" ] }
+  apps.api:
+    - { id: chi, description: HTTP 路由与中间件, source: github.com/go-chi/chi/v5, version: v5.5.0, manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }
+    - { id: pgpassfile, description: PostgreSQL 密码文件解析, source: github.com/jackc/pgpassfile, version: v1.0.0, manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }
+    - { id: pgservicefile, description: PostgreSQL 服务配置解析, source: github.com/jackc/pgservicefile, version: v0.0.0-20240606120523-5a60cdf6a761, manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }
+    - { id: pgx, description: PostgreSQL 驱动与连接管理, source: github.com/jackc/pgx/v5, version: v5.7.6, manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }
+    - { id: puddle, description: PostgreSQL 连接池底层实现, source: github.com/jackc/puddle/v2, version: v2.2.2, manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }
+    - { id: decimal, description: 高精度十进制数值计算, source: github.com/shopspring/decimal, version: v1.4.0, manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }
+    - { id: x_crypto, description: Go 密码学算法补充库, source: golang.org/x/crypto, version: v0.37.0, manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }
+    - { id: x_sync, description: Go 并发同步原语扩展, source: golang.org/x/sync, version: v0.13.0, manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }
+    - { id: x_text, description: Go 文本编码与语言支持, source: golang.org/x/text, version: v0.24.0, manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }
+
+  apps.web:
+    - { id: axe_playwright, description: Playwright 无障碍断言, source: "@axe-core/playwright", version: ^4.14.1, manifests: [ "apps/web/admin/package.json" ], forbiddens: [ ] }
+    - { id: intl_date, description: 国际化日期与时间处理, source: "@internationalized/date", version: ^3.12.4, manifests: [ "apps/web/packages/ui-kit/package.json" ], forbiddens: [ ] }
+    - { id: playwright_test, description: 端到端浏览器测试框架, source: "@playwright/test", version: ^1.65.1, manifests: [ "apps/web/package.json" ], forbiddens: [ ] }
+    - { id: tailwind_vite, description: Tailwind Vite 集成插件, source: "@tailwindcss/vite", version: ^4.0.0, manifests: [ "apps/web/admin/package.json" ], forbiddens: [ ] }
+    - { id: types_node, description: Node.js 类型声明, source: "@types/node", version: ^26.6.10, manifests: [ "apps/web/package.json" ], forbiddens: [ ] }
+    - { id: types_pg, description: PostgreSQL 客户端类型声明, source: "@types/pg", version: ^8.23.1, manifests: [ "apps/web/package.json" ], forbiddens: [ ] }
+    - { id: vite_plugin_vue, description: Vue 单文件组件编译插件, source: "@vitejs/plugin-vue", version: ^6.0.0, manifests: [ "apps/web/admin/package.json" ], forbiddens: [ ] }
+    - { id: chart_js, description: 图表绘制与数据可视化, source: chart.js, version: ^4.6.2, manifests: [ "apps/web/packages/ui-kit/package.json" ], forbiddens: [ ] }
+    - { id: class_variance_authority, description: 组件样式变体生成, source: class-variance-authority, version: ^0.7.1, manifests: [ "apps/web/packages/ui-kit/package.json" ], forbiddens: [ ] }
+    - { id: clsx, description: 条件类名拼接, source: clsx, version: ^2.1.1, manifests: [ "apps/web/packages/ui-kit/package.json" ], forbiddens: [ ] }
+    - { id: pg, description: PostgreSQL 客户端驱动, source: pg, version: ^8.23.1, manifests: [ "apps/web/package.json" ], forbiddens: [ ] }
+    - { id: reka_ui, description: 无样式 Vue 交互组件库, source: reka-ui, version: ^2.11.0, manifests: [ "apps/web/packages/ui-kit/package.json" ], forbiddens: [ ] }
+    - { id: tailwind_merge, description: Tailwind 类名冲突合并, source: tailwind-merge, version: ^3.0.0, manifests: [ "apps/web/packages/ui-kit/package.json" ], forbiddens: [ ] }
+    - { id: tailwindcss, description: 原子化 CSS 样式框架, source: tailwindcss, version: ^4.0.0, manifests: [ "apps/web/admin/package.json" ], forbiddens: [ ] }
+    - { id: typescript, description: TypeScript 静态类型检查, source: typescript, version: ^5.9.0, manifests: [ "apps/web/package.json" ], forbiddens: [ ] }
+    - { id: vite, description: 前端开发与构建服务器, source: vite, version: ^7.0.0, manifests: [ "apps/web/admin/package.json" ], forbiddens: [ ] }
+    - { id: vue, description: Vue 前端应用框架, source: vue, version: ^3.5.0, manifests: [ "apps/web/admin/package.json", "apps/web/packages/ui-kit/package.json" ], forbiddens: [ ] }
+    - { id: vue_tsc, description: Vue 单文件组件类型检查, source: vue-tsc, version: ^3.0.0, manifests: [ "apps/web/package.json" ], forbiddens: [ ] }
+    - { id: yaml, description: YAML 解析与序列化, source: yaml, version: ^2.9.1, manifests: [ "apps/web/package.json" ], forbiddens: [ ] }
+
+  scripts.cmd:
+    - { id: kin_openapi, description: OpenAPI 加载与校验, source: github.com/getkin/kin-openapi, version: v0.153.0, manifests: [ "scripts/cmd/go.mod" ], forbiddens: [ ] }
+    - { id: jsonpointer, description: JSON Pointer 指针求值, source: github.com/go-openapi/jsonpointer, version: v0.22.5, manifests: [ "scripts/cmd/go.mod" ], forbiddens: [ ] }
+    - { id: swag_jsonname, description: Swagger JSON 字段名解析, source: github.com/go-openapi/swag/jsonname, version: v0.25.5, manifests: [ "scripts/cmd/go.mod" ], forbiddens: [ ] }
+    - { id: pgpassfile, description: PostgreSQL 密码文件解析, source: github.com/jackc/pgpassfile, version: v1.0.0, manifests: [ "scripts/cmd/go.mod" ], forbiddens: [ ] }
+    - { id: pgservicefile, description: PostgreSQL 服务配置解析, source: github.com/jackc/pgservicefile, version: v0.0.0-20240606120523-5a60cdf6a761, manifests: [ "scripts/cmd/go.mod" ], forbiddens: [ ] }
+    - { id: pgx, description: PostgreSQL 驱动与连接管理, source: github.com/jackc/pgx/v5, version: v5.13.0, manifests: [ "scripts/cmd/go.mod" ], forbiddens: [ ] }
+    - { id: kr_pretty, description: Go 测试差异可读输出, source: github.com/kr/pretty, version: v0.3.1, manifests: [ "scripts/cmd/go.mod" ], forbiddens: [ ] }
+    - { id: jsonschema, description: JSON Schema 数据校验, source: github.com/santhosh-tekuri/jsonschema/v6, version: v6.0.3, manifests: [ "scripts/cmd/go.mod" ], forbiddens: [ ] }
+    - { id: yaml_v4, description: Go YAML v4 解析与序列化, source: go.yaml.in/yaml/v4, version: v4.0.0, manifests: [ "scripts/cmd/go.mod" ], forbiddens: [ ] }
+    - { id: x_text, description: Go 文本编码与语言支持, source: golang.org/x/text, version: v0.41.0, manifests: [ "scripts/cmd/go.mod" ], forbiddens: [ ] }
+    - { id: yaml_v3, description: YAML v3 配置解析, source: gopkg.in/yaml.v3, version: v3.0.1, manifests: [ "scripts/cmd/go.mod" ], forbiddens: [ ] }
