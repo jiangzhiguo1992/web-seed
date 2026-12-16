@@ -1899,38 +1899,6 @@ tree:
       - id: "gen-env.sh"
         props: { description: "从 contracts/platform/configs.yaml 生成 build/contracts/env.example（走 scripts/cmd/gen_env）。", kind: file, fixed: false, ignore: none, public: false }
 
-relations:
-  - id: "table-entity"
-    description: "数据表契约与同名声明的领域实体契约一一对应；表契约缺失时实体契约必须同步删除，实体契约缺失时必须按表契约重建"
-    primary: "contracts/data/tables/{name}.yaml"
-    mapped:
-      - "contracts/data/entities/{name}.yaml"
-  - id: "error-i18n"
-    description: "错误契约与同名 i18n 文案契约一一对应；错误契约缺失时文案契约必须同步删除，文案契约缺失时必须按错误契约重建"
-    primary: "contracts/platform/errors/{name}.yaml"
-    mapped:
-      - "contracts/platform/i18n/{name}.yaml"
-  - id: "service-query"
-    description: "能力服务契约与同名数据查询契约一一对应；服务契约缺失时查询契约必须同步删除，查询契约缺失时必须按服务契约重建"
-    primary: "contracts/capabilities/services/{name}.yaml"
-    mapped:
-      - "contracts/data/queries/{name}.yaml"
-  - id: "http-protocol-scenario"
-    description: "HTTP 协议契约与同名协议验收场景一一对应；协议契约缺失时场景必须同步删除，场景缺失时必须按协议契约重建"
-    primary: "contracts/capabilities/protocols/http/{name}.yaml"
-    mapped:
-      - "contracts/scenarios/protocols/http/{name}.yaml"
-  - id: "service-scenario"
-    description: "能力服务契约与同名表数据验收场景一一对应；服务契约缺失时场景必须同步删除，场景缺失时必须按服务契约重建"
-    primary: "contracts/capabilities/services/{name}.yaml"
-    mapped:
-      - "contracts/scenarios/tables/{name}.yaml"
-  - id: "page-renderer"
-    description: "页面契约与同名的生成页面 renderer 一一对应；删除页面契约必须同步删除对应 renderer，renderer 缺失时必须按页面契约重新生成"
-    primary: "contracts/features/pages/{name}.yaml"
-    mapped:
-      - "apps/web/admin/src/generated/{name:pascal}Page.generated.ts"
-
 dependencies:
   - id: "apps/api/internal/generated"
     props: { description: "契约生成的 Go 产物：只允许标准库，不依赖任何业务/平台包", imports: [std] }
@@ -1986,3 +1954,35 @@ dependencies:
     props: { description: "API 客户端包：只允许标准测试断言，不引入 UI 框架", imports: ["node:assert/strict", "node:test"] }
   - id: "apps/web/packages/eslint-config"
     props: { description: "共享 ESLint 配置包：不引入额外外部依赖", imports: [] }
+
+relations:
+  - id: "table-entity"
+    description: "数据表契约与同名声明的领域实体契约一一对应；表契约缺失时实体契约必须同步删除，实体契约缺失时必须按表契约重建"
+    primary: "contracts/data/tables/{name}.yaml"
+    mapped:
+      - "contracts/data/entities/{name}.yaml"
+  - id: "error-i18n"
+    description: "错误契约与同名 i18n 文案契约一一对应；错误契约缺失时文案契约必须同步删除，文案契约缺失时必须按错误契约重建"
+    primary: "contracts/platform/errors/{name}.yaml"
+    mapped:
+      - "contracts/platform/i18n/{name}.yaml"
+  - id: "service-query"
+    description: "能力服务契约与同名数据查询契约一一对应；服务契约缺失时查询契约必须同步删除，查询契约缺失时必须按服务契约重建"
+    primary: "contracts/capabilities/services/{name}.yaml"
+    mapped:
+      - "contracts/data/queries/{name}.yaml"
+  - id: "http-protocol-scenario"
+    description: "HTTP 协议契约与同名协议验收场景一一对应；协议契约缺失时场景必须同步删除，场景缺失时必须按协议契约重建"
+    primary: "contracts/capabilities/protocols/http/{name}.yaml"
+    mapped:
+      - "contracts/scenarios/protocols/http/{name}.yaml"
+  - id: "service-scenario"
+    description: "能力服务契约与同名表数据验收场景一一对应；服务契约缺失时场景必须同步删除，场景缺失时必须按服务契约重建"
+    primary: "contracts/capabilities/services/{name}.yaml"
+    mapped:
+      - "contracts/scenarios/tables/{name}.yaml"
+  - id: "page-renderer"
+    description: "页面契约与同名的生成页面 renderer 一一对应；删除页面契约必须同步删除对应 renderer，renderer 缺失时必须按页面契约重新生成"
+    primary: "contracts/features/pages/{name}.yaml"
+    mapped:
+      - "apps/web/admin/src/generated/{name:pascal}Page.generated.ts"

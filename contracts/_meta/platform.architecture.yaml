@@ -45,6 +45,13 @@ fields:
     node_ref: entry
     description: "仓库根条目列表；每个节点唯一对应文件系统中的一个文件或目录，id/props/children 递归 children 表达完整树；props 单行 flow mapping 展示"
 
+  - name: dependencies
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    min_items: 1
+    node_ref: dependency
+    description: "单向依赖树（森林）：节点 id 是 tree 中声明的目录/文件 path ID，不再写 target；嵌套 children 表示可依赖方向，子节点只能依赖自身与祖先链上的节点；未列出的依赖一律禁止，不再写 depends_on/depended_by/forbidden_depends_on/forbidden_depended_by"
+
   - name: relations
     type: _types.structures.list<_types.structures.object>
     required: true
@@ -56,13 +63,6 @@ fields:
       - { name: description, type: _types.basics.string, required: true, description: "关系用途与级联方向说明" }
       - { name: primary, type: _types.basics.string, required: true, min_len: 1, description: "权威侧文件路径模板；支持 {name} 占位符，单个模板内占位符名唯一且使用 snake_case；primary 占位符不得带大小写变换；无占位符的字面路径仅用于孤立/特殊关系" }
       - { name: mapped, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, unique: true, description: "跟随 primary 的映射文件路径模板列表；占位符集合必须与 primary 完全一致，可写作 {name:pascal|camel|snake|kebab} 做大小写变换；primary 存在时 mapped 必须存在，primary 缺失时 mapped 必须删除" }
-
-  - name: dependencies
-    type: _types.structures.list<_types.structures.object>
-    required: true
-    min_items: 1
-    node_ref: dependency
-    description: "单向依赖树（森林）：节点 id 是 tree 中声明的目录/文件 path ID，不再写 target；嵌套 children 表示可依赖方向，子节点只能依赖自身与祖先链上的节点；未列出的依赖一律禁止，不再写 depends_on/depended_by/forbidden_depends_on/forbidden_depended_by"
 
 nodes:
   entry:
