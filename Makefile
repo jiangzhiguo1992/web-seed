@@ -121,13 +121,13 @@ gen-i18n-usage: ## 扫描 platform.i18n.strings 引用 → strings[].used_by
 gen-i18n-usage-check: ## 校验 strings[].used_by 是否最新
 	cd scripts/cmd && go run ./gen_i18n_usage -root "$(CURDIR)" -check
 
-gen-check-core: ## 校验除规则测试映射外的生成物；OpenAPI/scenarios 重新生成
+gen-check-core: ## 校验除规则测试映射外的生成物；build/contracts 投影（env/OpenAPI/scenarios）重新生成
 	$(MAKE) gen-i18n-usage-check
 	$(MAKE) contract-check
 	$(MAKE) gen-widget-usage-check
 	$(MAKE) gen-graph-check
 	$(MAKE) gen-config-check
-	$(MAKE) gen-env-check
+	$(MAKE) gen-env
 	$(MAKE) gen-http-routes-check
 	$(MAKE) gen-rbac-check
 	$(MAKE) gen-openapi-types-check SKIP_CONTRACT_CHECK=1
@@ -174,10 +174,10 @@ gen-config: ## platform/configs.yaml → Go 配置默认值投影（apps/api/int
 gen-config-check: ## 校验 config_gen.go 是否最新
 	cd scripts/cmd && go run ./gen_config -root "$(CURDIR)" -check
 
-gen-env: ## platform/configs.yaml → .env.example
+gen-env: ## platform/configs.yaml → build/contracts/env.example
 	./scripts/gen-env.sh
 
-gen-env-check: ## 校验 .env.example 是否最新
+gen-env-check: ## 校验 build/contracts/env.example 是否最新
 	./scripts/gen-env.sh -check
 
 gen-rule-tests: ## 规则 → 测试映射（docs/contracts/generated/rule-tests.md）

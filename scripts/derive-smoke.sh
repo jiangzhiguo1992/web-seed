@@ -13,7 +13,7 @@ tar -C "$ROOT" \
   --exclude=coverage --exclude='*/coverage' \
   --exclude='*/test-results' --exclude='*/playwright-report' \
   --exclude=.cache --exclude='*/.cache' \
-  --exclude=.playwright-mcp --exclude=.idea --exclude=.ruff_cache --exclude=.cortexkit \
+  --exclude=.playwright-mcp --exclude=.idea --exclude=.ruff_cache \
   --exclude=build \
   --exclude=.pnpm-store \
   -cf - . | tar -C "$TMP" -xf -

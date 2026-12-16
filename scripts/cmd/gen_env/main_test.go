@@ -45,3 +45,38 @@ func TestGenerateEnvExample(t *testing.T) {
 		t.Fatalf("sensitive param must have empty value:\n%s", got)
 	}
 }
+
+func TestRunWritesBuildContractProjection(t *testing.T) {
+	root := t.TempDir()
+	writeFixture := func(body string) {
+		path := filepath.Join(root, "contracts/platform/configs.yaml")
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	body := `backend:
+  runtime:
+    - { name: app_env, description: "运行环境", env: APP_ENV, kind: string, default: dev, persist: public, applies_to: [ platform.env ] }
+`
+	writeFixture(body)
+	if err := run(root, true); err == nil || !strings.Contains(err.Error(), "build/contracts/env.example is stale") {
+		t.Fatalf("missing projection must fail check with build path hint, got %v", err)
+	}
+	if err := run(root, false); err != nil {
+		t.Fatal(err)
+	}
+	projection := filepath.Join(root, "build/contracts/env.example")
+	if _, err := os.Stat(projection); err != nil {
+		t.Fatalf("projection not written to build/contracts: %v", err)
+	}
+	if err := run(root, true); err != nil {
+		t.Fatalf("fresh projection check failed: %v", err)
+	}
+	writeFixture(strings.Replace(body, "default: dev", "default: prod", 1))
+	if err := run(root, true); err == nil || !strings.Contains(err.Error(), "build/contracts/env.example is stale") {
+		t.Fatalf("stale projection must fail check: %v", err)
+	}
+}

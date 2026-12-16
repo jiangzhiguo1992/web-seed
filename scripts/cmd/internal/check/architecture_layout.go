@@ -411,10 +411,10 @@ func (c *Checker) checkLayout() {
 		kind := stringValue(relation["kind"])
 		from := archStringList(relation["from"])
 		to := archStringList(relation["to"])
-		for _, pattern := range append(append([]string{}, from...), to...) {
+		checkPattern := func(pattern string, allowIgnored bool) {
 			if !validRepoGlob(pattern) {
 				c.rulef("layout-relation", "%s: relations[%d] pattern %q must be a repo-relative glob", rel, i, pattern)
-				continue
+				return
 			}
 			matched := false
 			for _, p := range allPaths {
@@ -423,9 +423,16 @@ func (c *Checker) checkLayout() {
 					break
 				}
 			}
-			if !matched {
+			if !matched && !(allowIgnored && archIgnored(pattern, ignores)) {
 				c.rulef("layout-relation", "%s: relations[%d] pattern %s matches no existing path", rel, i, pattern)
 			}
+		}
+		for _, pattern := range from {
+			checkPattern(pattern, false)
+		}
+		for _, pattern := range to {
+			// to 命中 ignore 的路径（如 build/ 下的生成投影）可以在干净 checkout 中尚未生成。
+			checkPattern(pattern, true)
 		}
 		if kind == "derives" {
 			command := stringValue(relation["command"])

@@ -278,7 +278,7 @@
 | platform.architecture.layout | layout-root | layout-root | 1 | 0 | 0 |
 | platform.architecture.layout | layout-fixed | layout-fixed | 1 | 0 | 0 |
 | platform.architecture.layout | layout-zone | layout-zone | 4 | 0 | 0 |
-| platform.architecture.layout | layout-relation | layout-relation | 2 | 0 | 0 |
+| platform.architecture.layout | layout-relation | layout-relation | 3 | 0 | 0 |
 | platform.components | component-registry | component-registry | 2 | 0 | 0 |
 | platform.configs | config-unique | config-unique | 2 | 0 | 0 |
 | platform.configs | config-single-source | config-single-source | 1 | 0 | 0 |
@@ -330,7 +330,7 @@
 | platform.registry | client-inventory | client-inventory | 1 | 0 | 0 |
 | platform.registry | module-inventory | module-inventory | 1 | 0 | 0 |
 | platform.registry | owner-client | owner-client | 1 | 0 | 0 |
-| platform.versions | versions-toolchain | versions-toolchain | 1 | 0 | 0 |
+| platform.versions | versions-toolchain | versions-toolchain | 3 | 0 | 0 |
 | platform.versions | versions-image | versions-image | 3 | 0 | 0 |
 | platform.versions | versions-library | versions-library | 2 | 0 | 0 |
 | platform.versions | versions-coverage | versions-coverage | 1 | 0 | 0 |

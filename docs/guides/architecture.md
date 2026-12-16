@@ -83,7 +83,7 @@
 
 #### P1 仓库骨架
 
-- [x] 根文件：`Makefile` `lefthook.yml` `.editorconfig` `.gitattributes` `.nvmrc`；前端包管理在 `apps/web`（`package.json` / `pnpm-workspace.yaml` / `pnpm-lock.yaml`）
+- [x] 根文件：`Makefile` `lefthook.yml` `.gitattributes` `.gitignore`；前端 workspace 的 `.nvmrc` 与包管理文件在 `apps/web`
 - [x] `docs/{index.md,adr/,playbooks/,guides/,reference/}`
 - [x] `contracts/` 五组目录 + `index.yaml` + `project.yaml` + `README.md`
 - [x] `apps/api` 骨架（`cmd/` `internal/{platform,modules,composition,generated}`、`composition/<app>/handlers/`、`migrations/` `queries/`）
@@ -104,7 +104,7 @@
 - [ ] `data/queries/*.yaml` → `queries/*.sql` → sqlc 代码
 - [ ] `data/enums/<module>.yaml` → Go 常量 + TS union + entity 整数映射
 - [ ] `platform/errors/*.yaml` + `platform/rbac.yaml` → 两端常量
-- [x] `platform/configs.yaml` → `.env.example`（`make gen-env`）+ Go 默认值投影 `config_gen.go`（`make gen-config`）
+- [x] `platform/configs.yaml` → `build/contracts/env.example`（`make gen-env`，gitignored）+ Go 默认值投影 `config_gen.go`（`make gen-config`）
 - [x] `_meta/_styles.yaml` → CSS variables / design-system.json / 样式指南 / 预览（`make gen-styles`）
 - [ ] `capabilities/{lifecycles,queues,crons}` + `features/flows/**` → 生命周期常量 / 状态常量 + 断言 + 测试骨架
 - [ ] `features/**` → 路由表 + 页面骨架 + 类型
@@ -163,7 +163,6 @@
 - [ ] CI：api / web / e2e / docs / self 五路并行，目标 < 5 分钟
 - [ ] ADR 六篇（见第 9 节）
 - [ ] playbooks：`contract-change` `add-app` `add-endpoint` `add-table` `add-feature` `rename-project`
-- [ ] `.opencode/skills/`：`contract-change` `add-endpoint` `add-table` `add-app` `verify`（薄封装，见第 10 节）
 - [ ] `AGENTS.md`（根 + `apps/api` + `apps/web`）
 
 ---
@@ -272,9 +271,10 @@ platform/** ──> (P2) 配置校验 / 常量 / CSS 变量
 ```
 web-seed/
 ├── AGENTS.md  README.md  CONTRIBUTING.md  SECURITY.md  CHANGELOG.md
-├── Makefile  lefthook.yml  .editorconfig  .gitattributes  .nvmrc
-├── apps/web/            # package.json · pnpm-workspace.yaml · pnpm-lock.yaml
-├── .env.example                      # 生成物，禁止手改
+├── Makefile  .gitattributes  .gitignore
+├── lefthook.yml                      # 提交/推送钩子（Lefthook 根目录约定）
+├── apps/web/                         # .nvmrc · package.json · pnpm-workspace.yaml · pnpm-lock.yaml
+├── build/contracts/env.example       # 生成物（gitignored），禁止手改
 │
 ├── contracts/                        [C] 五组契约（唯一真相源）
 │   ├── index.yaml                    #   契约地图（AI 入口）
@@ -317,7 +317,6 @@ web-seed/
 ├── scripts/{derive,doctor,check-docs,gen-env}.sh
 ├── scripts/contract/{scaffold,validate}.sh
 ├── scripts/cmd/                    # 契约工具 Go module
-├── .opencode/skills/                 # AI 行为入口（薄封装 playbook，见第 10 节）
 └── .github/{workflows/{ci,template-selftest}.yml, PULL_REQUEST_TEMPLATE.md, ISSUE_TEMPLATE/}
 ```
 
@@ -515,7 +514,7 @@ self:     doctor（模板自身健康）
 ### 7.4 版本锁定
 
 `contracts/platform/versions.yaml`（`platform.versions`）是版本矩阵唯一真相源：工具链（go/node/pnpm）、镜像与直接依赖逐项登记；
-`contract-check` 将它与 `go.mod` 的 go/require 指令、`.nvmrc`、`package.json` 的 engines/packageManager/依赖声明、Dockerfile 的 FROM、
+`contract-check` 将它与 `go.mod` 的 go/require 指令、`apps/web/.nvmrc`、`package.json` 的 engines/packageManager/依赖声明、Dockerfile 的 FROM、
 `deploys/compose.yaml` 与 CI 的 image 声明双向对账；未登记或版本漂移直接失败。`go.sum` / `pnpm-lock.yaml` 仍负责精确传递依赖锁定。
 版本矩阵属平台契约（`platform/versions.yaml`），不属于 `platform/architecture/`。
 
@@ -566,7 +565,7 @@ self:     doctor（模板自身健康）
 |---|---|---|---|
 | 硬规则 | 根 `AGENTS.md` | 是（事实标准） | 不可协商的约束 |
 | 流程正文 | `docs/playbooks/*.md` | 是 | 步骤、验证、完成定义 |
-| 适配层 | `.opencode/skills/`、`.claude/skills/`、`.cursor/rules/` | 否 | 每个 10–20 行的薄入口 |
+| 适配层 | 使用方本地（不随模板入库）：`<tool>/skills/` | 否 | 每个 10–20 行的薄入口 |
 | 生成器 | `scripts/sync-agents.sh` | 是 | 从 playbook frontmatter 生成适配层（P7 实现） |
 
 判断标准：**`AGENTS.md` 是底线，skills 是增强。** 即使成员不用任何 skill，靠 AGENTS.md + playbooks 也能完整工作。
@@ -588,7 +587,7 @@ targets: [opencode, claude, cursor]
 生成物示例：
 
 ```markdown
-<!-- .opencode/skills/add-endpoint/SKILL.md（生成物，禁止手改） -->
+<!-- <tool>/skills/add-endpoint/SKILL.md（生成物，禁止手改） -->
 ---
 name: add-endpoint
 description: 新增 API 端点的完整流程
@@ -622,7 +621,7 @@ description: 新增 API 端点的完整流程
 
 - 用 skill 复制一份契约内容 → 必然漂移
 - 用 skill 代替 CI 检查
-- **把正文写在 `.opencode/` 里** → 换工具即失效
+- **把正文写在工具适配目录里** → 换工具即失效
 - 为每个 CRUD 端点写一个 skill → 爆炸
 
 ## 附录 A：契约与实现的一致性机制

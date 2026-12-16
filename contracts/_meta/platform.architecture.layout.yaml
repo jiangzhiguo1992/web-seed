@@ -88,4 +88,4 @@ rules:
   - { id: layout-root, text: "根目录条目必须精确等于 root.entries 与 root.local 命中的集合（entries 必须存在；其他条目直接报错，node_modules / 根部署编排文件 / Dockerfile / .dockerignore 不在白名单）", implemented_by: [ layout-root ] }
   - { id: layout-fixed, text: "fixed 的 path 必须是仓库相对路径且存在，kind 必须与文件系统类型一致；ignore 命中的路径跳过", implemented_by: [ layout-fixed ] }
   - { id: layout-zone, text: "zones 的 path 必须是仓库相对目录；closed 区只允许 allow 中直接子项；open 区递归（或不递归）检查 files/dirs 规则；modules.root 的一级子目录必须是 platform.registry.modules 中登记的模块（.gitkeep/.DS_Store 等 ignore 路径豁免）", implemented_by: [ layout-zone ] }
-  - { id: layout-relation, text: "relations 的 kind 只能是 derives/associates；from/to 的每个 glob 至少命中一个现有文件或目录；derives 必须写 command=make <target> 且目标在 Makefile 中存在", implemented_by: [ layout-relation ] }
+  - { id: layout-relation, text: "relations 的 kind 只能是 derives/associates；from/to 的每个 glob 至少命中一个现有文件或目录（to 命中 ignore 的生成投影如 build/ 时允许尚未生成）；derives 的 from 必须在 contracts/、to 必须在 contracts/ 之外，command=make <target> 必须在 Makefile 且被 make gen 调用", implemented_by: [ layout-relation ] }

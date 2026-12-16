@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 从 contracts/platform/configs.yaml 生成 .env.example（走 scripts/cmd/gen_env）。
+# 从 contracts/platform/configs.yaml 生成 build/contracts/env.example（走 scripts/cmd/gen_env）。
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

@@ -165,8 +165,10 @@ func (c *Checker) checkVersions() {
 					c.rulef("versions-toolchain", "%s: %s engines.node %q does not declare node %s", rel, manifest, pkg.EnginesNode, version)
 				}
 			}
-			if _, err := os.Stat(filepath.Join(c.root, ".nvmrc")); err == nil && !covered[".nvmrc"] {
-				c.rulef("versions-toolchain", "%s: .nvmrc is not listed in toolchains[node].manifests", rel)
+			for _, p := range allPaths {
+				if path.Base(p) == ".nvmrc" && !covered[p] {
+					c.rulef("versions-toolchain", "%s: %s is not listed in toolchains[node].manifests", rel, p)
+				}
 			}
 			for _, p := range sortedWebPaths(webPkgs) {
 				if webPkgs[p].EnginesNode != "" && !covered[p] {

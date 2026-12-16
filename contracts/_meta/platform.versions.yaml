@@ -13,36 +13,31 @@ fields:
     required: true
     const: platform.versions
     description: "契约 ID"
+
   - name: summary
     type: _types.basics.string
     required: true
     description: "一句话说明"
+
   - name: schema_version
     type: _types.basics.integer.32
     required: true
     const: 1
     description: "格式版本"
+
   - name: stability
     type: _types.basics.string
     required: true
     enum: [ draft, stable, deprecated ]
     default: draft
     description: "稳定度"
+
   - name: do_not
     type: _types.structures.set<_types.basics.string>
     required: true
     unique: true
     description: "实例级负向约束"
-  - name: toolchains
-    type: _types.structures.list<_types.structures.object>
-    required: true
-    min_items: 1
-    unique_key: name
-    description: "工具链版本：go/node/pnpm；manifests 是声明该版本的源文件"
-    item_fields:
-      - { name: name, type: _types.basics.string, required: true, enum: [ go, node, pnpm ], description: "工具链名" }
-      - { name: version, type: _types.basics.string, required: true, description: "版本号" }
-      - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "声明该版本的清单文件（仓库相对）" }
+
   - name: images
     type: _types.structures.list<_types.structures.object>
     required: true
@@ -52,10 +47,20 @@ fields:
       - { name: name, type: _types.basics.string, required: true, description: "镜像仓库名（含路径）" }
       - { name: version, type: _types.basics.string, required: true, description: "镜像 tag" }
       - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "声明该镜像的清单文件（仓库相对）" }
+
+  - name: toolchains
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    unique_key: name
+    description: "工具链版本：go/node/pnpm；manifests 是声明该版本的源文件"
+    item_fields:
+      - { name: name, type: _types.basics.string, required: true, enum: [ go, node, pnpm ], description: "工具链名" }
+      - { name: version, type: _types.basics.string, required: true, description: "版本号" }
+      - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "声明该版本的清单文件（仓库相对）" }
+
   - name: libraries
     type: _types.structures.list<_types.structures.object>
     required: true
-    min_items: 1
     description: "直接依赖版本矩阵；每行在一个或多个 manifest 中声明同一版本"
     item_fields:
       - { name: ecosystem, type: _types.basics.string, required: true, enum: [ go, npm ], description: "依赖生态" }

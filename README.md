@@ -43,8 +43,8 @@ web-seed/
 ├── AGENTS.md                    [C] AI 宪法：优先级链、硬约束
 ├── README.md                    [C] 本文件
 ├── Makefile                     [C] 唯一任务入口，make help 自文档
-├── lefthook.yml                 [C] 提交/推送钩子
-├── .editorconfig .gitattributes .nvmrc .gitignore
+├── lefthook.yml                 [C] 提交/推送钩子（Lefthook 根目录约定）
+├── .gitattributes .gitignore
 │
 ├── contracts/                   [C] 契约层：唯一真相源
 │   ├── README.md                #   契约规范：原则、ID、分层、拆分、工作流
@@ -76,7 +76,7 @@ web-seed/
 │   │   ├── queries/             [P]
 │   │   └── go.mod  .dockerignore
 │   │
-│   └── web/                     [C] 前端 workspace：package.json / pnpm-workspace.yaml / pnpm-lock.yaml
+│   └── web/                     [C] 前端 workspace：.nvmrc / package.json / pnpm-workspace.yaml / pnpm-lock.yaml
 │       ├── admin/               [C] 管理端前端（模板默认端）
 │       │   ├── src/app/         [P] router / providers / layouts
 │       │   ├── src/pages/       [P] 路由级视图
@@ -92,7 +92,6 @@ web-seed/
 │
 ├── deploys/                     [C] 部署资产：compose.yaml + api/web Dockerfile（构建上下文在 apps 内）
 ├── scripts/                     [C] derive / doctor / check-docs / gen-env / contract / cmd
-├── .opencode/skills/            [P] AI 适配层（由 playbook 生成，P7）
 └── .github/                     [C] CI（contract/api/web/e2e/docs/self）+ PR 模板
 ```
 
@@ -136,7 +135,7 @@ web-seed/
 前置：Go 1.27+、Node 26+、pnpm 12+、Docker（仅本地依赖需要）。
 
 ```bash
-pnpm -C apps/web install   # 只在前端 workspace 安装依赖；根目录不得出现 node_modules
+pnpm -C apps/web install   # 只在前端 workspace 安装依赖；Node 版本见 apps/web/.nvmrc；根目录不得出现 node_modules
 make build            # 构建 Go + 前端（样式产物由 make gen-styles 生成）
 make lint             # go vet + gofmt + vue-tsc
 make doctor           # 仓库健康检查
@@ -244,7 +243,7 @@ make derive project=<name> module=<go module> scope=<npm scope> [display=<展示
    - 写 `docs/DERIVED.md`，记录来源模板版本与派生参数
    - 安全边界：跳过 `.env` / `.env.local` / `.env.*.local`、符号链接、硬链接及超过 16 MiB 的文件，避免改写仓库外文件或无界占用内存
 5. 删除示例契约与实现（未列入 `delete_after_derive`，按需手工清理）：`data/tables/{account,token,auth_pwd,auth_phone,auth_email,verification_body,verification_action}.yaml`、`data/entities/{account,token,auth_pwd,auth_phone,auth_email,verification_body,verification_action}.yaml`、`data/queries/{account,auth,token,verification}.yaml`、`capabilities/protocols/http/{account,auth}.yaml`、`capabilities/services/{account,auth,token,verification}.yaml`、`capabilities/lifecycles/{account,auth_contact,auth_pwd,token,verification}.yaml`、`capabilities/{topics,crons,dispatches}.yaml` 中的示例项、`features/{pages,flows}/account_*.yaml` 及对应代码
-6. 创建 `.env.local`，参考 `.env.example`（P2 生成）
+6. 执行 `make gen-env` 生成 `build/contracts/env.example`（gitignored 参考模板），按需配置环境变量（`.env.local` 不会被自动加载，需显式注入）
 
 ---
 

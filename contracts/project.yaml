@@ -55,6 +55,3 @@ derive:
     - { from: "web-seed", to: "<your-project>" }
   delete_after_derive:
     - docs/playbooks/template-derive.md
-    - .opencode/skills/template-derive
-    - .opencode/skills/template-doctor
-    - .opencode/opencode.json

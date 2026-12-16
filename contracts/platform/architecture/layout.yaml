@@ -10,26 +10,20 @@ do_not:
   - "open 区允许创建命中 files/dirs 规则的目录与文件，closed 区不得新增条目"
 root:
   entries:
-    - ".editorconfig"
-    - ".env.example"
     - ".gitattributes"
     - ".github"
     - ".gitignore"
-    - ".nvmrc"
-    - ".opencode"
     - "AGENTS.md"
     - "LICENSE"
     - "Makefile"
     - "README.md"
+    - "lefthook.yml"
     - "apps"
     - "contracts"
     - "deploys"
     - "docs"
-    - "lefthook.yml"
     - "scripts"
   local:
-    - ".cache"
-    - ".cortexkit"
     - ".DS_Store"
     - ".env"
     - ".env.*"
@@ -40,10 +34,7 @@ root:
     - ".vscode"
     - "build"
 ignore:
-  - ".opencode/package-lock.json"
-  - ".opencode/package.json"
   - "**/.cache/**"
-  - "**/.cortexkit/**"
   - "**/.DS_Store"
   - "**/.git/**"
   - "**/.gitkeep"
@@ -64,8 +55,6 @@ fixed:
   - { path: "Makefile", kind: file }
   - { path: "README.md", kind: file }
   - { path: "lefthook.yml", kind: file }
-  - { path: ".nvmrc", kind: file }
-  - { path: ".env.example", kind: file }
   - { path: ".github/workflows/ci.yml", kind: file }
   - { path: "contracts/index.yaml", kind: file }
   - { path: "contracts/project.yaml", kind: file }
@@ -81,6 +70,7 @@ fixed:
   - { path: "apps/api/migrations", kind: dir }
   - { path: "apps/api/queries", kind: dir }
   - { path: "apps/web/package.json", kind: file }
+  - { path: "apps/web/.nvmrc", kind: file }
   - { path: "apps/web/pnpm-workspace.yaml", kind: file }
   - { path: "apps/web/pnpm-lock.yaml", kind: file }
   - { path: "apps/web/admin/package.json", kind: file }
@@ -122,7 +112,7 @@ zones:
   - path: "apps/web"
     policy: open
     recursive: true
-    files: [ "**/*.ts", "**/*.tsx", "**/*.vue", "**/*.js", "**/*.mjs", "**/*.json", "**/*.css", "**/*.html", "**/*.yaml", "**/*.yml", "**/*.md", "**/*.svg", "**/*.png", ".dockerignore" ]
+    files: [ "**/*.ts", "**/*.tsx", "**/*.vue", "**/*.js", "**/*.mjs", "**/*.json", "**/*.css", "**/*.html", "**/*.yaml", "**/*.yml", "**/*.md", "**/*.svg", "**/*.png", ".dockerignore", ".nvmrc" ]
     dirs: [ "**" ]
   - path: "apps/api/internal/modules/*"
     policy: open
@@ -139,11 +129,6 @@ zones:
     recursive: true
     files: [ "**/*.yml", "**/*.yaml", "**/*.md" ]
     dirs: [ "**" ]
-  - path: ".opencode"
-    policy: open
-    recursive: true
-    files: [ "**/*.json", "**/*.md", "**/*.yaml", "**/*.yml", "**/.gitignore" ]
-    dirs: [ "**" ]
 relations:
   - kind: derives
     from: [ "contracts/data/tables/*.yaml", "contracts/data/storage.yaml" ]
@@ -152,9 +137,9 @@ relations:
     description: "表与存储契约派生 PostgreSQL schema 与基线迁移"
   - kind: derives
     from: [ "contracts/platform/configs.yaml" ]
-    to: [ ".env.example" ]
+    to: [ "build/contracts/env.example" ]
     command: "make gen-env"
-    description: "平台配置默认值投影到环境变量样例"
+    description: "平台配置默认值投影到 build/contracts/env.example（gitignored 生成物）"
   - kind: derives
     from: [ "contracts/platform/configs.yaml" ]
     to: [ "apps/api/internal/generated/config_gen.go" ]

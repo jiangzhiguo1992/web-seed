@@ -8,7 +8,6 @@
 # 编辑器 / IDE
 .idea
 .vscode
-.opencode
 .history
 
 # 不需要进入 Web 构建上下文
@@ -28,7 +27,6 @@ scripts
 # 本地环境与日志
 .env
 .env.*
-!.env.example
 **/*.log
 **/.DS_Store
 

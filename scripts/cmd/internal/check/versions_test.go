@@ -53,6 +53,25 @@ func TestVersionsToolchainMismatch(t *testing.T) {
 	}
 }
 
+func TestVersionsNvmrcDiscovery(t *testing.T) {
+	root := versionsFixture(t, versionsTestContract)
+	writeCapFile(t, root, "apps/web/.nvmrc", "26\n")
+	c := &Checker{root: root}
+	c.checkVersions()
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-toolchain]") || !strings.Contains(got, "apps/web/.nvmrc is not listed") {
+		t.Fatalf("unlisted nested .nvmrc not reported: %v", c.errs)
+	}
+	contract := strings.Replace(versionsTestContract, `name: node, version: "26", manifests: [ "package.json" ]`, `name: node, version: "26", manifests: [ "apps/web/.nvmrc", "package.json" ]`, 1)
+	writeCapFile(t, root, "contracts/platform/versions.yaml", contract)
+	c = &Checker{root: root}
+	c.checkVersions()
+	for _, e := range c.errs {
+		if strings.Contains(e, "[versions-toolchain]") {
+			t.Fatalf("listed nested .nvmrc reported: %s", e)
+		}
+	}
+}
+
 func TestVersionsImageCoverage(t *testing.T) {
 	root := versionsFixture(t, versionsTestContract)
 	writeCapFile(t, root, "deploys/web/Dockerfile", "FROM node:20-alpine AS build\n")

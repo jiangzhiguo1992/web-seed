@@ -88,3 +88,13 @@
 - Dockerfile 的 `FROM`/YAML 的 `image:` 缺少显式 tag 时报 `versions-image`（`scratch` 作为特殊基础镜像豁免），避免未固定镜像绕过版本矩阵。
 - `archWalk` 的遍历错误不再被静默丢弃；`closed` zone 的合法文件名含 glob 元字符时不再被额外误判。
 - 部署构建 CI 门评估：CI 阻断 `deploys` job 只执行 `make deploy-check`（静态上下文 + compose config，均不依赖 daemon 出网）。未把 `make deploy-build` 设为阻断门：本机沙箱能启动 Docker daemon，但 daemon 无法出网访问镜像仓库（`gcr.io`/Docker Hub metadata 超时）及 Go module proxy（`RUN go mod download` 超时），真实镜像构建尚未在此环境验证；待具备 registry 网络的 runner/预拉镜像环境跑通后，再新增独立 `deploys-build` job 并转 blocking。
+
+## 根目录再收敛（2026-12-16 第四轮）
+
+按“根目录只留仓库入口与顶层目录”重新审核并迁移剩余 4 个根文件，不兼容旧路径：
+
+- 删除 `.editorconfig`：该文件没有任何机器校验消费方，属于可选的编辑器约定；格式改由 `gofmt`（Go）与前端类型/样式/边界 lint 负责，不再在根目录保留无法强制执行的配置。
+- `.env.example` → `build/contracts/env.example`：`make gen-env` 与 `gen-env-check` 改写到契约投影目录 `build/contracts/`（gitignored）；根的 `.gitignore` 例外删除。`layout.yaml` 保留 `configs.yaml → build/contracts/env.example` 的 derives 关系，并允许 `to` 命中 ignore 的投影路径在干净 checkout 中尚未生成。
+- `.nvmrc` → `apps/web/.nvmrc`：Node 只服务前端 workspace；CI 两处 `node-version-file`、`platform.versions` 的 node manifests、`platform_versions` 的 `.nvmrc` 完整性扫描（改为扫描仓库内全部 `.nvmrc`，不写死根路径）与 `layout.yaml` 同步更新。
+- `lefthook.yml` 一度迁到 `.config/lefthook.yml`（Lefthook 2.2.2 会自动发现）；随后因 `.config` 只有这一个文件、没有其他已确定的仓库级工具配置，按“不为单文件新建通用目录”撤销 `.config`，恢复根 `lefthook.yml`（官方自动发现约定，hooks 已安装并继续调用）。提交钩子的触发正则保留 `.config/.*` 前瞻，不依赖 `.config` 存在。
+- 删除 `.opencode/` 与 `.cortexkit/`（AI 工具本地适配/记忆状态，不应随仓库分发）、根 `.cache/`（本机 Go/Docker 构建缓存，约 6.7G，无仓库用途）；`layout.yaml` 的 root.entries/local/ignore 与 derive 删除清单、文档同步清理；`check-deploys.sh` 的 `BUILDX_CONFIG` 改到 `${TMPDIR:-/tmp}/web-seed-buildx`，避免重建根 `.cache`。

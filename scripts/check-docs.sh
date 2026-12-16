@@ -19,6 +19,8 @@ required=(
   "contracts/platform/versions.yaml"
   "contracts/platform/components.yaml"
   "contracts/platform/architecture/README.md"
+  "lefthook.yml"
+  "apps/web/.nvmrc"
   "apps/api/go.mod"
   "deploys/compose.yaml"
   "deploys/README.md"

@@ -43,7 +43,7 @@ platform/
 | `registry.yaml` | 终端与模块注册表：clients + modules；`owner_module` / `owner_client` 唯一来源；status 为 8 段生命周期 | tested（`client-module-binding` / `client-binding` / `client-inventory` / `module-inventory` / `owner-client` / `schema.ref`） |
 | `components.yaml` | ui-kit 实际组件清单：按实际导出精确对账，供 widget 渲染表引用 | tested（`component-registry`） |
 
-| `configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数；`persist`（`public`/`sensitive`/`encrypted`）标注敏感与存储等级；`applies_to` 指向参数将要应用到的契约或位置（至少一项；目标无需已登记或已实现，不做存在性校验）；生成 Go 默认值投影、`.env.example` 与 `lineage.md` 应用关系 | generated+tested（`make gen-config` / `make gen-env` / `make gen-graph` + `config-unique` / `config-single-source` / `config-secret` / `config-value` / `config-cross` / `config-env-enums` / `config-refs`） |
+| `configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数；`persist`（`public`/`sensitive`/`encrypted`）标注敏感与存储等级；`applies_to` 指向参数将要应用到的契约或位置（至少一项；目标无需已登记或已实现，不做存在性校验）；生成 Go 默认值投影、`build/contracts/env.example` 与 `lineage.md` 应用关系 | generated+tested（`make gen-config` / `make gen-env` / `make gen-graph` + `config-unique` / `config-single-source` / `config-secret` / `config-value` / `config-cross` / `config-env-enums` / `config-refs`） |
 | `env.yaml` | 环境清单与部署配置：`configs[]` 按环境声明域名、连接串、密钥占位、日志与安全开关；随部署环境切换的配置只在此声明 | tested（schema + environment-shape） |
 | `errors/` | 错误码：`errors[].kind` 区分 wire / backend / frontend；wire 必须在 `protocol/http/response.yaml` 有 code；code 映射在 `protocol/http/response.yaml` | generated+tested |
 | `rbac.yaml` | RBAC：`permissions` 权限点目录（权限类型 create/read/update/delete；`permissions[].used_count` 是按 requirements 引用统计并由 gen-graph 写回的次数）；`requirements.actions` / `requirements.protocols` / `requirements.services` 三组对权限载体做双向全量索引，分别对应 `feature.pages` 的 kind=perm step、`cap.http_route` 的 route_policy.permissions、`cap.services` 的 kind=perm step | tested（`permission-code-shape` / `permission-catalog` / `permission-used-count` / `permission-requirement-sync` / `permission-coverage` / `permission-step`） |
@@ -52,7 +52,7 @@ platform/
 | `i18n/_base.yaml` + `i18n/<module>.yaml` | locale 策略、通用文案与按模块拆分的错误文案；引用同 owner_module 或 base/system | generated+tested（`i18n-file-placement` / `i18n-file-registry` / `i18n-owner-module` / `i18n-refs` / `i18n-catalog` / `i18n-used-by` / `i18n-formats` / `i18n-ref-owner`） |
 | `architecture/layout.yaml` | 仓库布局：根目录白名单、固定路径、目录增长边界（open/closed/模块目录）、派生与关联关系 | tested（`layout-root` / `layout-fixed` / `layout-zone` / `layout-relation`） |
 | `architecture/dependencies.yaml` | 依赖约束：Go/Web 源文件分层、层间依赖、每层允许导入的库、禁止导入与文件级例外；checker 解析真实 import | tested（`dependencies-layer` / `dependencies-coverage` / `dependencies-boundary` / `dependencies-package`） |
-| `versions.yaml` | 开发环境与依赖库版本矩阵：go/node/pnpm 工具链、镜像、直接依赖；与 go.mod/.nvmrc/package.json/Dockerfile/compose/CI 双向覆盖对账 | tested（`versions-toolchain` / `versions-image` / `versions-library` / `versions-coverage`） |
+| `versions.yaml` | 开发环境与依赖库版本矩阵：go/node/pnpm 工具链、镜像、直接依赖；与 go.mod/各 `.nvmrc`/package.json/Dockerfile/compose/CI 双向覆盖对账 | tested（`versions-toolchain` / `versions-image` / `versions-library` / `versions-coverage`） |
 | `quality.yaml` | 必测路径、CI jobs 与 gates；覆盖率阈值在 `platform.configs.backend.operations.quality.*` | tested（`quality-refs` / `quality-ci`） |
 
 `platform/registry.yaml` 同时记录终端与模块；client 侧记录 `summary`、`status`、`modules`，以及 `pages / flows / protocols` 的完整 ID 索引，不再绑定 `project.yaml` 应用或 API client；应用拓扑由 `project.yaml` 独立维护。module 侧记录 `summary`、`status`、`clients`，以及 `protocols / services / lifecycles / queries / entities / tables / enums` 的完整 ID 索引。registry 内部的 `clients.*.modules` / `modules.*.clients` 使用 name；`status` 是 8 段生命周期（planning / planned / developing / developed / testing / tested / preview / released，对应规划中 / 规划完 / 开发中 / 开发完 / 测试中 / 测试完 / 预览版 / 正式版），只是进度元数据，不参与引用或目录校验；其他契约统一使用 `platform.registry.clients.<name>` / `platform.registry.modules.<name>` 全路径；`feature.routes` 顶层键保留 client 名，`pages` / `protocol` / `project` 使用全路径。
@@ -88,7 +88,7 @@ platform/
 - 契约文本中引用 `platform.configs.<backend|frontend>.*` 的路径必须命中参数全路径或分组前缀，由 `config-refs` 校验；`make gen-graph` 把参数与 `applies_to` 应用位置写入 `docs/contracts/generated/lineage.md`。
 - 跨参数关系（`access_ttl < refresh_ttl`、`idle_timeout < absolute_timeout`、`database_max_idle_conns <= database_max_conns`）由 `config-cross` 校验。
 - 随部署环境切换的配置（`postgres_url`、`redis_url`、密钥、对象存储端点、外部通知/追踪端点、CORS 来源等）只在 `platform.env.configs[]` 中按环境声明；`platform.configs` 只保留环境无关的参数默认值与边界，不得重复登记环境配置，重名由 `config-single-source` 拒绝。
-- `make gen-config` 把 backend 默认值与边界投影为 `apps/api/internal/generated/config_gen.go`，由 `config.Load()` 使用；`make gen-env` 把带 `env` 的参数投影为 `.env.example`（`sensitive`/`encrypted` 只输出空值）。两个生成物都由 `make gen-check` 校验是否最新。
+- `make gen-config` 把 backend 默认值与边界投影为 `apps/api/internal/generated/config_gen.go`，由 `config.Load()` 使用；`make gen-env` 把带 `env` 的参数投影为 `build/contracts/env.example`（gitignored，`sensitive`/`encrypted` 只输出空值）。两个生成物都由 `make gen-check` 校验是否最新。
 
 ## 2. 错误码模型
 

@@ -203,3 +203,21 @@ func TestLayoutDeriveCommandMustBeWiredIntoGen(t *testing.T) {
 		t.Fatalf("isolated generator target not reported: %v", c.errs)
 	}
 }
+
+func TestLayoutIgnoredDeriveTargetNeedNotExist(t *testing.T) {
+	contract := strings.Replace(layoutTestContract, `ignore: [ "**/.gitkeep" ]`, `ignore: [ "**/.gitkeep", "**/build/**" ]`, 1)
+	contract = strings.Replace(contract, "relations:\n", `  - kind: derives
+    from: [ "contracts/platform/dummy.yaml" ]
+    to: [ "build/contracts/env.example" ]
+    command: "make gen-env"
+`, 1)
+	root := layoutFixture(t, contract)
+	writeCapFile(t, root, "contracts/platform/dummy.yaml", "x: 1\n")
+	writeCapFile(t, root, "Makefile", "gen:\n\t$(MAKE) gen-env\ngen-env:\n\t@true\n")
+	c := &Checker{root: root}
+	c.checkLayout()
+	got := strings.Join(c.errs, "\n")
+	if strings.Contains(got, "[layout-relation]") {
+		t.Fatalf("ignored build target must be allowed to be absent: %v", c.errs)
+	}
+}

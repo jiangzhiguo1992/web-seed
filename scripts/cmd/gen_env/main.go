@@ -1,4 +1,4 @@
-// gen_env 把 contracts/platform/configs.yaml 中带 env 的全局后端参数投影为 .env.example；
+// gen_env 把 contracts/platform/configs.yaml 中带 env 的全局后端参数投影为 build/contracts/env.example；
 // 随部署环境切换的配置在 contracts/platform/env.yaml 的 configs 中按环境声明。
 //
 // 敏感参数只输出空值；手改即漂移，由 gen-env-check 拦截。
@@ -30,6 +30,8 @@ type configParam struct {
 	Persist     string `yaml:"persist"`
 }
 
+const envExampleRel = "build/contracts/env.example"
+
 func main() {
 	root := flag.String("root", "../..", "repo root")
 	check := flag.Bool("check", false, "verify generated file is up to date")
@@ -38,23 +40,32 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	body, err := generate(abs)
-	if err != nil {
+	if err := run(abs, *check); err != nil {
 		fail(err)
 	}
-	path := filepath.Join(abs, ".env.example")
-	if *check {
+}
+
+func run(root string, check bool) error {
+	body, err := generate(root)
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(root, filepath.FromSlash(envExampleRel))
+	if check {
 		existing, err := os.ReadFile(path)
 		if err != nil || !bytes.Equal(existing, body) {
-			fmt.Fprintln(os.Stderr, "gen-env: .env.example is stale; run make gen-env")
-			os.Exit(1)
+			return fmt.Errorf("%s is stale; run make gen-env", envExampleRel)
 		}
-		return
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
 	}
 	if err := os.WriteFile(path, body, 0o644); err != nil {
-		fail(err)
+		return err
 	}
 	fmt.Println("gen-env: wrote", path)
+	return nil
 }
 
 func generate(root string) ([]byte, error) {

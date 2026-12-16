@@ -34,8 +34,8 @@ if [[ "$BUILD" == "0" ]]; then
   exit 0
 fi
 
-# 构建器状态固定在 workspace 的 .cache，避免受限环境下写入 ~/.docker/buildx 失败。
-export BUILDX_CONFIG="${BUILDX_CONFIG:-$ROOT/.cache/buildx}"
+# 构建器状态放临时目录，避免受限环境下写入 ~/.docker/buildx 失败，也不污染仓库根目录。
+export BUILDX_CONFIG="${BUILDX_CONFIG:-${TMPDIR:-/tmp}/web-seed-buildx}"
 mkdir -p "$BUILDX_CONFIG"
 
 if ! docker info >/dev/null 2>&1; then
