@@ -41,7 +41,7 @@ features ──> capabilities ──> data
 
 文件级 ID：`cap.services.<file>` / `cap.lifecycles.<file>` / `cap.queues` / `cap.crons` / `cap.http_route` / `cap.protocols.http.<file>`。
 
-异步项 ID：`cap.queues.<queue>`、`cap.queues.<queue>.consumers.<id>`、`cap.crons.<id>`。
+异步项 ID：`cap.queues.queues.<queue>`、`cap.queues.queues.<queue>.consumers.<id>`、`cap.crons.crons.<id>`。
 当前只有 `http` 定义了契约类型；`socket` / `websocket` / `rpc` / `graphql` 目录为占位，尚无 `_meta` 模板与文件 ID。
 
 - `cap.services` / `cap.lifecycles` 文件头必须写 `owner_module`；两个异步单文件契约不写 `owner_module`；`cap.protocols.*` 同时写 `owner_module` 与 `owner_client`，`owner_client` 是文件唯一归属，必须等于 `project.yaml` 中 include 该文件的应用 client。
