@@ -201,6 +201,12 @@ func TestVersionsContractRejectsInvalidShape(t *testing.T) {
 			want: []string{"[schema.quote]", "manifests items must not be quoted"},
 		},
 		{
+			name: "numeric version must stay quoted",
+			old:  `version: "26"`,
+			new:  `version: 26`,
+			want: []string{"[schema.type]", "must be string"},
+		},
+		{
 			name: "missing forbidden",
 			old:  `manifests: [ apps/api/go.mod ], forbidden: [ ] }`,
 			new:  `manifests: [ apps/api/go.mod ] }`,

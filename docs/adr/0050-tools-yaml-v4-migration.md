@@ -24,3 +24,9 @@
 - 契约工具链只保留一个 YAML 解析库 `go.yaml.in/yaml/v4`；生成器、校验器、测试与文档都按 v4 编译运行。
 - 版本报告依赖数更新为 apps.api 9 / apps.web 19 / scripts.cmd 9，共 37 行；forbidden 记录仍为 20 个条目 56 条（`yaml_v3` 的 1 条迁至 `yaml_v4`，`sqlx` 保留并修正原因）。
 - 验证：`scripts/cmd` 全部 Go 测试、`make contract-check`、`make gen-check`、`make versions-report`、`scripts/check-docs.sh` 全部通过；源码与直接依赖中不再存在 `gopkg.in/yaml.v3` / `yaml_v3`。
+
+## 迁移复核
+
+- 经典入口保持 v3 输出语义：`yaml.NewEncoder` 使用 v3 兼容输出设置，`yaml.Marshal` 使用 v3 默认值并保持不限行宽；在 `SetIndent(2)` 下脚手架缩进、flow 排版与双引号风格均保持一致，`make gen-check` 无生成物差异。
+- 工具链没有依赖 Node 类型的 `UnmarshalYAML(*yaml.Node)` 自定义钩子；仅有的 `MarshalYAML` 脚手架方法在 v4 下通过现有测试。没有对旧 `*yaml.TypeError` 的类型断言；严格解码 `KnownFields(true)` 仍拒绝未知字段。
+- 重复键检测、引号/flow 样式检查、`yamlcmp` 语义比较等现有测试全部通过；补充了 `contractspec` classic 编解码格式与 strict 字段测试、`yamlcmp` 引号与数字标量区分测试，以及版本契约中数字版本必须加引号的 schema 类型测试。

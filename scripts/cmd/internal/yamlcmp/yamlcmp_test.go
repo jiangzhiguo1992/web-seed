@@ -17,3 +17,9 @@ func TestEqualDetectsContentDrift(t *testing.T) {
 		t.Fatal("content difference must not be equal")
 	}
 }
+
+func TestEqualDistinguishesQuotedScalarFromNumber(t *testing.T) {
+	if Equal([]byte("version: \"26\"\n"), []byte("version: 26\n")) {
+		t.Fatal("quoted string and integer scalar must not compare equal")
+	}
+}
