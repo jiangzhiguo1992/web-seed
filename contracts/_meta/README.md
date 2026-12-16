@@ -40,7 +40,7 @@
 | `platform.architecture.layout.yaml` | 仓库布局：根目录白名单、固定路径、目录增长策略（open/closed/模块目录）、派生与关联关系 |
 | `platform.architecture.dependencies.yaml` | 依赖约束：Go/Web 源文件分层、层间依赖、每层允许导入的库、禁止导入与文件级例外 |
 | `platform.components.yaml` | ui-kit 实际组件清单；与 ui-kit 导出精确一致（落点 `platform/components.yaml`） |
-| `platform.versions.yaml` | 开发环境与依赖库版本矩阵：工具链（go/node/pnpm）、镜像、按 manifest 目录分组的直接依赖；条目标识为 `id`、用途为不超过 20 字的 `description`，依赖以 `libraries.<group>[]` 组织，含 `source`/`version`/`manifests`/`forbiddens`，与清单文件双向覆盖对账 |
+| `platform.versions.yaml` | 开发环境与依赖库版本矩阵：工具链（go/node/pnpm）、镜像、按 manifest 目录分组的直接依赖；条目标识为 `id`、用途为不超过 20 字的 `description`，依赖以 `libraries.<group>[]` 组织，含 `source`/`version`/`manifests`/`forbidden`（相似库 `name`/`reason`），与清单文件双向覆盖对账 |
 | `platform.protocol.http.request.yaml` | HTTP 请求头与传输层头 |
 | `platform.protocol.http.response.yaml` | HTTP 状态映射、错误码、响应头与码表 |
 | `platform.protocol.http.middleware.yaml` | 中间件链与每个中间件的执行语义（认证、限流、预算、HTTPS/CORS/安全头/CSRF/XSS，软约束） |
@@ -174,7 +174,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
   `unique_key` / `min` / `max` / `min_items` / `min_len` / `max_len` / `len` / `const` / `types` / `key_patterns` 校验；
   `soft: true` 只放宽字段规范自身的值域（仅允许 `any`/`string`），不豁免实例的 `required` / `type` / `pattern` 校验。
 - 字段顺序以模板为准（`checkFieldOrder`）；新增字段只改 `_meta` 模板。
-- `contracts/**/*.yaml` 的文案字段必须有双引号（`schema.quote`）；唯一例外是 `platform.versions` 条目内的 `description` 与 `reason`，它们按该契约约定使用无引号风格（其余条目值除 `manifests` 外也不加引号；YAML 语法必需时保留双引号，例如 `@scope` 包名与数字形态的版本号）；同一对象不得重复键。
+- `contracts/**/*.yaml` 的文案字段必须有双引号（`schema.quote`）；`platform.versions` 条目保持单行 flow mapping 展示，条目内的 `description`、`source` 与 `forbidden[].reason` 必须双引号，`manifests` 列表项必须无引号；其余普通值保持无引号（YAML 语法或类型必需时保留双引号，例如 `forbidden.name` 以 `@` 开头、`toolchains[node].version` 的 `"26"`）；其他契约的文案字段仍须双引号；同一对象不得重复键。
 - `contracts/` 下所有 YAML（含 `_meta` 字段规范）的 `type` 值必须是 `_types.basics.*` / `_types.structures.*` 或已声明外部引用（`data.enums.*` / `data.entities.*` / `cap.services.*.schemas.*` / `data.tables.*.columns.*` / `context.Context` / `error` / `time.*`，其中 `context.Context` 与 `error` 只能裸值、不得指针或列表包装）；`_types.schemas.*` 只允许出现在字段规范的 `types` 节点种类列表里，不得作为 `type` 值。多变体 basics 族必须带具体 variant（缺 variant 报 `schema.type-concrete`）；单变体族必须裸写（带冗余 variant 也报 `schema.type-concrete`）；裸类型名报 `schema.type-vocabulary`，由 checker 扫描 `contracts/` 下全部 YAML；同一文件/路径已有更精确的领域错误时不重复报。`_meta` 顶层用 `id: meta.<type>`。
 - 类型级 `rules` 的每条必须有 `implemented_by`，包含自身 ID，且每个 ID 都是 checker 实际输出的
   `[rule-id]`；反向检查所有非 `schema.*` 输出都必须被某条规则声明。

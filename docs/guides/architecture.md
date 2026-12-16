@@ -513,7 +513,7 @@ self:     doctor（模板自身健康）
 
 ### 7.4 版本锁定
 
-`contracts/platform/versions.yaml`（`platform.versions`）是版本矩阵唯一真相源：工具链（go/node/pnpm）、镜像与直接依赖逐项登记；条目用 `id` 供引用，`description` 说明用途并限制在 20 个字符内；`libraries` 按 manifest 所在目录前两段分组（`apps.api` / `apps.web` / `scripts.cmd`），组内条目写 `id`/`description`/`source`/`version`/`manifests`/`forbiddens`，`ecosystem` 由 manifest 文件名推导不再声明，跨组共享依赖在各组分别登记；条目普通字段值使用无引号标量（仅 YAML 语法必需的值保留双引号，`manifests` 保持原样）。
+`contracts/platform/versions.yaml`（`platform.versions`）是版本矩阵唯一真相源：工具链（go/node/pnpm）、镜像与直接依赖逐项登记；条目用 `id` 供引用，`description` 说明用途并限制在 20 个字符内；`libraries` 按 manifest 所在目录前两段分组（`apps.api` / `apps.web` / `scripts.cmd`），组内条目写 `id`/`description`/`source`/`version`/`manifests`/`forbidden`（相似但不引入的库与原因），`ecosystem` 由 manifest 文件名推导不再声明，跨组共享依赖在各组分别登记；条目保持单行 flow mapping 展示，`description`、`source` 与 `forbidden[].reason` 使用双引号，`manifests` 列表项无引号，其余普通值无引号（仅 YAML 语法必需时保留双引号，例如 `toolchains[node].version` 的 `"26"`）。
 `contract-check` 将它与 `go.mod` 的 go/require 指令、`apps/web/.nvmrc`、`package.json` 的 engines/packageManager/依赖声明、Dockerfile 的 FROM、
 `deploys/compose.yaml` 与 CI 的 image 声明双向对账；未登记或版本漂移直接失败。`go.sum` / `pnpm-lock.yaml` 仍负责精确传递依赖锁定。
 版本矩阵属平台契约（`platform/versions.yaml`），不属于 `platform/architecture/`。

@@ -17,14 +17,14 @@ stability: draft
 do_not: [ "x" ]
 images: [ ]
 toolchains:
-  - { id: go, description: Go 工具链, version: 1.27.0, manifests: [ "apps/api/go.mod" ] }
-  - { id: node, description: Node 工具链, version: "26", manifests: [ "apps/web/package.json" ] }
-  - { id: pnpm, description: pnpm 工具链, version: 1.2.3, manifests: [ "apps/web/package.json" ] }
+  - { id: go, description: "Go 工具链", version: 1.27.0, manifests: [ apps/api/go.mod ] }
+  - { id: node, description: "Node 工具链", version: "26", manifests: [ apps/web/package.json ] }
+  - { id: pnpm, description: "pnpm 工具链", version: 1.2.3, manifests: [ apps/web/package.json ] }
 libraries:
   apps.api:
-    - { id: lib, description: 示例 Go 库, source: example.com/lib, version: v1.0.0, manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }
+    - { id: lib, description: "示例 Go 库", source: "example.com/lib", version: v1.0.0, manifests: [ apps/api/go.mod ], forbidden: [ ] }
   apps.web:
-    - { id: vue, description: 前端框架, source: vue, version: ^3.5.0, manifests: [ "apps/web/package.json" ], forbiddens: [ ] }
+    - { id: vue, description: "前端框架", source: "vue", version: ^3.5.0, manifests: [ apps/web/package.json ], forbidden: [ ] }
 `
 
 const versionsSharedContract = `id: platform.versions
@@ -34,16 +34,16 @@ stability: draft
 do_not: [ "x" ]
 images: [ ]
 toolchains:
-  - { id: go, description: Go 工具链, version: 1.27.0, manifests: [ "apps/api/go.mod", "scripts/cmd/go.mod" ] }
-  - { id: node, description: Node 工具链, version: "26", manifests: [ "apps/web/package.json" ] }
-  - { id: pnpm, description: pnpm 工具链, version: 1.2.3, manifests: [ "apps/web/package.json" ] }
+  - { id: go, description: "Go 工具链", version: 1.27.0, manifests: [ apps/api/go.mod, scripts/cmd/go.mod ] }
+  - { id: node, description: "Node 工具链", version: "26", manifests: [ apps/web/package.json ] }
+  - { id: pnpm, description: "pnpm 工具链", version: 1.2.3, manifests: [ apps/web/package.json ] }
 libraries:
   apps.api:
-    - { id: lib, description: 示例 Go 库, source: example.com/lib, version: v1.0.0, manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }
+    - { id: lib, description: "示例 Go 库", source: "example.com/lib", version: v1.0.0, manifests: [ apps/api/go.mod ], forbidden: [ ] }
   apps.web:
-    - { id: vue, description: 前端框架, source: vue, version: ^3.5.0, manifests: [ "apps/web/package.json" ], forbiddens: [ ] }
+    - { id: vue, description: "前端框架", source: "vue", version: ^3.5.0, manifests: [ apps/web/package.json ], forbidden: [ ] }
   scripts.cmd:
-    - { id: lib, description: 示例 Go 库, source: example.com/lib, version: v1.0.0, manifests: [ "scripts/cmd/go.mod" ], forbiddens: [ ] }
+    - { id: lib, description: "示例 Go 库", source: "example.com/lib", version: v1.0.0, manifests: [ scripts/cmd/go.mod ], forbidden: [ ] }
 `
 
 func versionsFixture(t *testing.T, contract string) string {
@@ -103,11 +103,11 @@ func TestVersionsValidFixture(t *testing.T) {
 	if errs := validateVersionsContract(t, versionsTestContract); len(errs) != 0 {
 		t.Fatalf("valid versions fixture failed schema validation: %v", errs)
 	}
-	withForbiddens := strings.Replace(versionsTestContract,
-		`manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }`,
-		`manifests: [ "apps/api/go.mod" ], forbiddens: [ { name: example.com/other, reason: 不采用该相似库 }, { name: example.com/third, reason: 维护成本更高 } ] }`, 1)
-	if errs := validateVersionsContract(t, withForbiddens); len(errs) != 0 {
-		t.Fatalf("valid forbiddens fixture rejected: %v", errs)
+	withForbidden := strings.Replace(versionsTestContract,
+		`manifests: [ apps/api/go.mod ], forbidden: [ ] }`,
+		`manifests: [ apps/api/go.mod ], forbidden: [ { name: example.com/other, reason: "不采用该相似库" }, { name: example.com/third, reason: "维护成本更高" } ] }`, 1)
+	if errs := validateVersionsContract(t, withForbidden); len(errs) != 0 {
+		t.Fatalf("valid forbidden fixture rejected: %v", errs)
 	}
 }
 
@@ -148,20 +148,20 @@ func TestVersionsMetaFieldOrderAndLimits(t *testing.T) {
 	if got := normalizeTypeExpr(libs.Type); got != "map<list<object>>" {
 		t.Fatalf("libraries type = %q, want map<list<object>>", libs.Type)
 	}
-	checkOrder("libraries", libs.ItemFields, "id", "description", "source", "version", "manifests", "forbiddens")
+	checkOrder("libraries", libs.ItemFields, "id", "description", "source", "version", "manifests", "forbidden")
 	for _, old := range []string{"ecosystem", "name"} {
 		if _, ok := contractspec.FindField(libs.ItemFields, old); ok {
 			t.Fatalf("libraries item_fields still has legacy field %s", old)
 		}
 	}
-	forbid, ok := contractspec.FindField(libs.ItemFields, "forbiddens")
+	forbid, ok := contractspec.FindField(libs.ItemFields, "forbidden")
 	if !ok || !forbid.Required {
-		t.Fatalf("libraries.forbiddens must be required: %+v", forbid)
+		t.Fatalf("libraries.forbidden must be required: %+v", forbid)
 	}
 	if forbid.UniqueKey != "name" {
-		t.Fatalf("libraries.forbiddens unique_key = %q, want name", forbid.UniqueKey)
+		t.Fatalf("libraries.forbidden unique_key = %q, want name", forbid.UniqueKey)
 	}
-	checkOrder("forbiddens", forbid.ItemFields, "name", "reason")
+	checkOrder("forbidden", forbid.ItemFields, "name", "reason")
 	desc, _ := contractspec.FindField(libs.ItemFields, "description")
 	if n, ok := toInt(desc.MaxLen); !ok || n != 20 {
 		t.Fatalf("libraries.description max_len = %v, want 20", desc.MaxLen)
@@ -178,38 +178,62 @@ func TestVersionsContractRejectsInvalidShape(t *testing.T) {
 	}{
 		{
 			name: "description over 20 runes",
-			old:  "description: 示例 Go 库",
-			new:  "description: " + longDesc,
+			old:  `description: "示例 Go 库"`,
+			new:  `description: "` + longDesc + `"`,
 			want: []string{"[schema.len]", "length 21 must be <= 20"},
 		},
 		{
-			name: "missing forbiddens",
-			old:  `manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }`,
-			new:  `manifests: [ "apps/api/go.mod" ] }`,
-			want: []string{"[schema.required]", `missing required field "forbiddens"`},
+			name: "unquoted description",
+			old:  `description: "示例 Go 库"`,
+			new:  `description: 示例 Go 库`,
+			want: []string{"[schema.quote]", "description must be double-quoted"},
+		},
+		{
+			name: "unquoted source",
+			old:  `source: "example.com/lib"`,
+			new:  `source: example.com/lib`,
+			want: []string{"[schema.quote]", "source must be double-quoted"},
+		},
+		{
+			name: "quoted manifest",
+			old:  `manifests: [ apps/api/go.mod ]`,
+			new:  `manifests: [ "apps/api/go.mod" ]`,
+			want: []string{"[schema.quote]", "manifests items must not be quoted"},
+		},
+		{
+			name: "missing forbidden",
+			old:  `manifests: [ apps/api/go.mod ], forbidden: [ ] }`,
+			new:  `manifests: [ apps/api/go.mod ] }`,
+			want: []string{"[schema.required]", `missing required field "forbidden"`},
 		},
 		{
 			name: "duplicate forbidden name",
-			old:  `manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }`,
-			new:  `manifests: [ "apps/api/go.mod" ], forbiddens: [ { name: other, reason: 不采用该库 }, { name: other, reason: 另一个原因 } ] }`,
+			old:  `manifests: [ apps/api/go.mod ], forbidden: [ ] }`,
+			new:  `manifests: [ apps/api/go.mod ], forbidden: [ { name: other, reason: "不采用该库" }, { name: other, reason: "另一个原因" } ] }`,
 			want: []string{"[schema.unique]", `duplicate "other"`},
 		},
 		{
 			name: "missing forbidden reason",
-			old:  `manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }`,
-			new:  `manifests: [ "apps/api/go.mod" ], forbiddens: [ { name: other } ] }`,
+			old:  `manifests: [ apps/api/go.mod ], forbidden: [ ] }`,
+			new:  `manifests: [ apps/api/go.mod ], forbidden: [ { name: other } ] }`,
 			want: []string{"[schema.required]", `missing required field "reason"`},
 		},
 		{
+			name: "legacy forbiddens field",
+			old:  `forbidden: [ ] }`,
+			new:  `forbiddens: [ ] }`,
+			want: []string{"[schema.unknown-field]", `unknown field "forbiddens"`, "[schema.required]", `missing required field "forbidden"`},
+		},
+		{
 			name: "legacy ecosystem field",
-			old:  "source: example.com/lib, version: v1.0.0",
-			new:  "ecosystem: go, source: example.com/lib, version: v1.0.0",
+			old:  `source: "example.com/lib", version: v1.0.0`,
+			new:  `ecosystem: go, source: "example.com/lib", version: v1.0.0`,
 			want: []string{"[schema.unknown-field]", `unknown field "ecosystem"`},
 		},
 		{
 			name: "legacy library name field",
-			old:  "source: example.com/lib",
-			new:  "name: example.com/lib",
+			old:  `source: "example.com/lib"`,
+			new:  `name: "example.com/lib"`,
 			want: []string{"[schema.required]", `missing required field "source"`, "[schema.unknown-field]"},
 		},
 		{
@@ -238,38 +262,52 @@ func TestVersionsContractRejectsInvalidShape(t *testing.T) {
 	}
 }
 
-func TestVersionsProseQuoteExemption(t *testing.T) {
-	const body = "description: 纯文本用途\nreason: 不引入该库\n"
-	var doc yaml.Node
-	if err := yaml.Unmarshal([]byte(body), &doc); err != nil {
-		t.Fatal(err)
-	}
-	c := &Checker{}
-	c.checkProseQuotes(&doc, "contracts/platform/versions.yaml")
-	if len(c.errs) != 0 {
-		t.Fatalf("versions item description/reason should allow plain scalars: %v", c.errs)
-	}
-	c = &Checker{}
-	c.checkProseQuotes(&doc, "contracts/platform/other.yaml")
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"description must be double-quoted", "reason must be double-quoted"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("non-versions contract still must require quotes; missing %q in:\n%s", want, got)
+func TestVersionsQuoteRules(t *testing.T) {
+	check := func(body, rel string) string {
+		t.Helper()
+		var doc yaml.Node
+		if err := yaml.Unmarshal([]byte(body), &doc); err != nil {
+			t.Fatal(err)
 		}
+		c := &Checker{}
+		c.checkProseQuotes(&doc, rel)
+		return strings.Join(c.errs, "\n")
 	}
+	const versionsRel = "contracts/platform/versions.yaml"
 
-	var summaryDoc yaml.Node
-	if err := yaml.Unmarshal([]byte("summary: plain\n"), &summaryDoc); err != nil {
-		t.Fatal(err)
+	if got := check("description: 纯文本用途\n", versionsRel); !strings.Contains(got, "description must be double-quoted") {
+		t.Fatalf("unquoted versions description should fail: %s", got)
 	}
-	c = &Checker{}
-	c.checkProseQuotes(&summaryDoc, "contracts/platform/versions.yaml")
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "summary must be double-quoted") {
-		t.Fatalf("versions top-level summary must still be quoted: %v", c.errs)
+	if got := check("description: \"纯文本用途\"\n", versionsRel); got != "" {
+		t.Fatalf("quoted versions description rejected: %s", got)
+	}
+	if got := check("reason: 不引入该库\n", versionsRel); !strings.Contains(got, "reason must be double-quoted") {
+		t.Fatalf("unquoted versions reason should fail: %s", got)
+	}
+	if got := check("reason: \"不引入该库\"\n", versionsRel); got != "" {
+		t.Fatalf("quoted versions reason rejected: %s", got)
+	}
+	if got := check("reason: 不引入该库\n", "contracts/platform/other.yaml"); !strings.Contains(got, "reason must be double-quoted") {
+		t.Fatalf("non-versions reason must still require quotes: %s", got)
+	}
+	if got := check("source: example.com/lib\n", versionsRel); !strings.Contains(got, "source must be double-quoted") {
+		t.Fatalf("unquoted versions source should fail: %s", got)
+	}
+	if got := check("source: \"example.com/lib\"\n", versionsRel); got != "" {
+		t.Fatalf("quoted versions source rejected: %s", got)
+	}
+	if got := check("manifests: [ apps/api/go.mod ]\n", versionsRel); got != "" {
+		t.Fatalf("unquoted versions manifest rejected: %s", got)
+	}
+	if got := check("manifests: [ \"apps/api/go.mod\" ]\n", versionsRel); !strings.Contains(got, "manifests items must not be quoted") {
+		t.Fatalf("quoted versions manifest should fail: %s", got)
+	}
+	if got := check("summary: plain\n", versionsRel); !strings.Contains(got, "summary must be double-quoted") {
+		t.Fatalf("versions top-level summary must still be quoted: %s", got)
 	}
 }
 
-func TestVersionsItemScalarsUsePlainStyle(t *testing.T) {
+func TestVersionsItemQuoteStyle(t *testing.T) {
 	path := filepath.Join(repoRoot(t), "contracts/platform/versions.yaml")
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -285,6 +323,9 @@ func TestVersionsItemScalarsUsePlainStyle(t *testing.T) {
 		if item.Kind != yaml.MappingNode {
 			t.Fatalf("%s: item must be mapping", where)
 		}
+		if item.Style != yaml.FlowStyle {
+			t.Fatalf("%s: item must stay on one inline flow-style line", where)
+		}
 		for i := 0; i+1 < len(item.Content); i += 2 {
 			key, value := item.Content[i].Value, item.Content[i+1]
 			if key == "manifests" {
@@ -292,27 +333,47 @@ func TestVersionsItemScalarsUsePlainStyle(t *testing.T) {
 					t.Fatalf("%s.manifests: must be non-empty sequence", where)
 				}
 				for _, manifest := range value.Content {
-					if manifest.Kind != yaml.ScalarNode || manifest.Tag != "!!str" || manifest.Style != yaml.DoubleQuotedStyle {
-						t.Fatalf("%s.manifests: manifest %q must stay a double-quoted string", where, manifest.Value)
+					if manifest.Kind != yaml.ScalarNode || manifest.Tag != "!!str" || manifest.Style != 0 {
+						t.Fatalf("%s.manifests: manifest %q must be an unquoted string", where, manifest.Value)
 					}
 				}
 				continue
 			}
-			if key == "forbiddens" {
+			if key == "forbidden" {
 				if value.Kind != yaml.SequenceNode {
-					t.Fatalf("%s.forbiddens: must be sequence", where)
+					t.Fatalf("%s.forbidden: must be sequence", where)
+				}
+				if value.Style != yaml.FlowStyle {
+					t.Fatalf("%s.forbidden: must stay inline flow style", where)
 				}
 				for _, forbidden := range value.Content {
 					if forbidden.Kind != yaml.MappingNode {
-						t.Fatalf("%s.forbiddens: item must be mapping", where)
+						t.Fatalf("%s.forbidden: item must be mapping", where)
+					}
+					if forbidden.Style != yaml.FlowStyle {
+						t.Fatalf("%s.forbidden: entry must stay inline flow style", where)
 					}
 					for j := 0; j+1 < len(forbidden.Content); j += 2 {
 						fk, fv := forbidden.Content[j].Value, forbidden.Content[j+1]
 						if fk != "name" && fk != "reason" {
-							t.Fatalf("%s.forbiddens: unexpected field %q", where, fk)
+							t.Fatalf("%s.forbidden: unexpected field %q", where, fk)
 						}
-						if fv.Kind != yaml.ScalarNode || fv.Tag != "!!str" || fv.Style != 0 {
-							t.Fatalf("%s.forbiddens.%s: must be plain string scalar, got tag=%s style=%v", where, fk, fv.Tag, fv.Style)
+						if fv.Kind != yaml.ScalarNode || fv.Tag != "!!str" {
+							t.Fatalf("%s.forbidden.%s: must be a string scalar, got tag=%s style=%v", where, fk, fv.Tag, fv.Style)
+						}
+						if fk == "reason" {
+							if fv.Style != yaml.DoubleQuotedStyle {
+								t.Fatalf("%s.forbidden.reason must be double-quoted (value=%q)", where, fv.Value)
+							}
+							continue
+						}
+						scopedName := fk == "name" && strings.HasPrefix(fv.Value, "@")
+						if scopedName {
+							if fv.Style != yaml.DoubleQuotedStyle {
+								t.Fatalf("%s.forbidden.name=%q: @scope name must be double-quoted", where, fv.Value)
+							}
+						} else if fv.Style != 0 {
+							t.Fatalf("%s.forbidden.%s: must be unquoted, got style=%v value=%q", where, fk, fv.Style, fv.Value)
 						}
 					}
 				}
@@ -321,10 +382,15 @@ func TestVersionsItemScalarsUsePlainStyle(t *testing.T) {
 			if value.Kind != yaml.ScalarNode || value.Tag != "!!str" {
 				t.Fatalf("%s.%s: must be a string scalar, got kind=%v tag=%s", where, key, value.Kind, value.Tag)
 			}
-			mustQuote := (key == "source" && strings.HasPrefix(value.Value, "@")) || (key == "version" && value.Value == "26")
-			if mustQuote {
+			if key == "description" || key == "source" {
 				if value.Style != yaml.DoubleQuotedStyle {
-					t.Fatalf("%s.%s=%q: syntax-required value must stay double-quoted", where, key, value.Value)
+					t.Fatalf("%s.%s: must be double-quoted (value=%q)", where, key, value.Value)
+				}
+				continue
+			}
+			if key == "version" && value.Value == "26" {
+				if value.Style != yaml.DoubleQuotedStyle {
+					t.Fatalf("%s.%s=%q: numeric version must stay double-quoted", where, key, value.Value)
 				}
 				continue
 			}
@@ -387,7 +453,7 @@ func TestVersionsNvmrcDiscovery(t *testing.T) {
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-toolchain]") || !strings.Contains(got, "apps/web/.nvmrc is not listed") {
 		t.Fatalf("unlisted nested .nvmrc not reported: %v", c.errs)
 	}
-	contract := strings.Replace(versionsTestContract, `id: node, description: Node 工具链, version: "26", manifests: [ "apps/web/package.json" ]`, `id: node, description: Node 工具链, version: "26", manifests: [ "apps/web/.nvmrc", "apps/web/package.json" ]`, 1)
+	contract := strings.Replace(versionsTestContract, `id: node, description: "Node 工具链", version: "26", manifests: [ apps/web/package.json ]`, `id: node, description: "Node 工具链", version: "26", manifests: [ apps/web/.nvmrc, apps/web/package.json ]`, 1)
 	writeCapFile(t, root, "contracts/platform/versions.yaml", contract)
 	c = &Checker{root: root}
 	c.checkVersions()
@@ -406,7 +472,7 @@ func TestVersionsImageCoverage(t *testing.T) {
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-image]") || !strings.Contains(got, "node:20-alpine") {
 		t.Fatalf("unregistered image not reported: %v", c.errs)
 	}
-	contract := strings.Replace(versionsTestContract, "images: [ ]", "images:\n  - { id: node, description: 前端构建镜像, version: 20-alpine, manifests: [ \"deploys/web/Dockerfile\" ] }", 1)
+	contract := strings.Replace(versionsTestContract, "images: [ ]", "images:\n  - { id: node, description: \"前端构建镜像\", version: 20-alpine, manifests: [ deploys/web/Dockerfile ] }", 1)
 	writeCapFile(t, root, "contracts/platform/versions.yaml", contract)
 	c.errs = nil
 	c.checkVersions()
@@ -458,8 +524,8 @@ func TestVersionsLibraryGroups(t *testing.T) {
 
 	t.Run("manifest outside group", func(t *testing.T) {
 		contract := strings.Replace(versionsTestContract,
-			`source: example.com/lib, version: v1.0.0, manifests: [ "apps/api/go.mod" ]`,
-			`source: example.com/lib, version: v1.0.0, manifests: [ "apps/api/go.mod", "apps/web/package.json" ]`, 1)
+			`source: "example.com/lib", version: v1.0.0, manifests: [ apps/api/go.mod ]`,
+			`source: "example.com/lib", version: v1.0.0, manifests: [ apps/api/go.mod, apps/web/package.json ]`, 1)
 		root := versionsFixture(t, contract)
 		c := &Checker{root: root}
 		c.checkVersions()
@@ -471,7 +537,7 @@ func TestVersionsLibraryGroups(t *testing.T) {
 	})
 
 	t.Run("duplicate library id in group", func(t *testing.T) {
-		row := `    - { id: lib, description: 示例 Go 库, source: example.com/lib, version: v1.0.0, manifests: [ "apps/api/go.mod" ], forbiddens: [ ] }`
+		row := `    - { id: lib, description: "示例 Go 库", source: "example.com/lib", version: v1.0.0, manifests: [ apps/api/go.mod ], forbidden: [ ] }`
 		contract := strings.Replace(versionsTestContract, row, row+"\n"+row, 1)
 		root := versionsFixture(t, contract)
 		c := &Checker{root: root}
@@ -482,7 +548,7 @@ func TestVersionsLibraryGroups(t *testing.T) {
 	})
 
 	t.Run("missing group", func(t *testing.T) {
-		webGroup := "  apps.web:\n    - { id: vue, description: 前端框架, source: vue, version: ^3.5.0, manifests: [ \"apps/web/package.json\" ], forbiddens: [ ] }\n"
+		webGroup := "  apps.web:\n    - { id: vue, description: \"前端框架\", source: \"vue\", version: ^3.5.0, manifests: [ apps/web/package.json ], forbidden: [ ] }\n"
 		contract := strings.Replace(versionsTestContract, webGroup, "", 1)
 		if contract == versionsTestContract {
 			t.Fatal("web group replacement did not match")
@@ -496,13 +562,33 @@ func TestVersionsLibraryGroups(t *testing.T) {
 	})
 
 	t.Run("unknown group", func(t *testing.T) {
-		row := `    - { id: vue, description: 前端框架, source: vue, version: ^3.5.0, manifests: [ "apps/web/package.json" ], forbiddens: [ ] }`
+		row := `    - { id: vue, description: "前端框架", source: "vue", version: ^3.5.0, manifests: [ apps/web/package.json ], forbidden: [ ] }`
 		contract := strings.Replace(versionsTestContract, row, row+"\n  tools.bin:\n"+row, 1)
 		root := versionsFixture(t, contract)
 		c := &Checker{root: root}
 		c.checkVersions()
 		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "libraries has group tools.bin but no go.mod/package.json lives under tools/bin") {
 			t.Fatalf("unknown libraries group not reported:\n%s", got)
+		}
+	})
+
+	t.Run("empty package does not require empty group", func(t *testing.T) {
+		root := versionsFixture(t, versionsTestContract)
+		writeCapFile(t, root, "tools/empty/package.json", `{"name":"empty","private":true}`)
+		c := &Checker{root: root}
+		c.checkVersions()
+		if len(c.errs) != 0 {
+			t.Fatalf("dependency-free package should not require a libraries group: %v", c.errs)
+		}
+	})
+
+	t.Run("manifest without group path", func(t *testing.T) {
+		root := versionsFixture(t, versionsTestContract)
+		writeCapFile(t, root, "go.mod", "module example.com/root\n\ngo 1.27.0\n\nrequire example.com/rootlib v1.0.0\n")
+		c := &Checker{root: root}
+		c.checkVersions()
+		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "go.mod go.mod must live under <root>/<subdir>/ to map to a libraries group") {
+			t.Fatalf("root-level manifest without group path not reported:\n%s", got)
 		}
 	})
 }
@@ -562,7 +648,7 @@ func TestVersionsReportGivesActionableHints(t *testing.T) {
 		"[versions-library]",
 		"升级时同步该行 version 或回退 manifest",
 		"libraries.apps.web 增加条目（source=evil version=2.0.0 manifests 含 apps/web/package.json",
-		"并补齐 id、description 与 forbiddens",
+		"并补齐 id、description 与 forbidden",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing actionable hint %q in:\n%s", want, got)

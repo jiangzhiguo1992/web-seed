@@ -99,7 +99,7 @@ func versionsManifestKind(manifest string) string {
 }
 
 func versionsLibraryHint(group, source, version, manifest string) string {
-	return fmt.Sprintf("在 libraries.%s 增加条目（source=%s version=%s manifests 含 %s，并补齐 id、description 与 forbiddens）", group, source, version, manifest)
+	return fmt.Sprintf("在 libraries.%s 增加条目（source=%s version=%s manifests 含 %s，并补齐 id、description 与 forbidden）", group, source, version, manifest)
 }
 
 func (c *Checker) checkVersions() {
@@ -284,17 +284,31 @@ func (c *Checker) checkVersions() {
 	librarySources := map[string]bool{}
 	libGroups, _ := asMap(doc["libraries"])
 	knownGroups := map[string]bool{}
+	requiredGroups := map[string]bool{}
 	for _, modPath := range sortedGoModPaths(goMods) {
-		if group := versionsManifestGroup(modPath); group != "" {
-			knownGroups[group] = true
+		group := versionsManifestGroup(modPath)
+		if group == "" {
+			continue
+		}
+		knownGroups[group] = true
+		if len(goMods[modPath].Requires) > 0 {
+			requiredGroups[group] = true
 		}
 	}
 	for _, p := range sortedWebPaths(webPkgs) {
-		if group := versionsManifestGroup(p); group != "" {
-			knownGroups[group] = true
+		group := versionsManifestGroup(p)
+		if group == "" {
+			continue
+		}
+		knownGroups[group] = true
+		for _, v := range webPkgs[p].Deps {
+			if !strings.HasPrefix(v, "workspace:") {
+				requiredGroups[group] = true
+				break
+			}
 		}
 	}
-	for _, group := range sortedKeys(knownGroups) {
+	for _, group := range sortedKeys(requiredGroups) {
 		if _, ok := libGroups[group]; !ok {
 			c.rulef("versions-library", "%s: libraries missing group %s (derived from go.mod/package.json paths)", rel, group)
 		}
@@ -382,6 +396,10 @@ func (c *Checker) checkVersions() {
 		sort.Strings(names)
 		for _, n := range names {
 			group := versionsManifestGroup(modPath)
+			if group == "" {
+				c.rulef("versions-library", "%s: go.mod %s must live under <root>/<subdir>/ to map to a libraries group", rel, modPath)
+				continue
+			}
 			if !covered[libKey{group, "go", n, mod.Requires[n], modPath}] {
 				c.rulef("versions-library", "%s: go.mod %s requires %s %s but platform.versions.libraries.%s has no matching row; %s", rel, modPath, n, mod.Requires[n], group, versionsLibraryHint(group, n, mod.Requires[n], modPath))
 			}
@@ -400,6 +418,10 @@ func (c *Checker) checkVersions() {
 				continue
 			}
 			group := versionsManifestGroup(p)
+			if group == "" {
+				c.rulef("versions-library", "%s: package.json %s must live under <root>/<subdir>/ to map to a libraries group", rel, p)
+				continue
+			}
 			if !covered[libKey{group, "npm", n, v, p}] {
 				c.rulef("versions-library", "%s: package.json %s declares %s %s but platform.versions.libraries.%s has no matching row; %s", rel, p, n, v, group, versionsLibraryHint(group, n, v, p))
 			}
