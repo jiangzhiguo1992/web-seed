@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // maxReplaceBytes 限制单文件读取大小，避免在异常大文件上无界占用内存。

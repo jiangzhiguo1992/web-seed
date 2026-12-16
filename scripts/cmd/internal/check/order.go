@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // orderRules 指定不同层级的错误规则 ID；model 为空时沿用 nested。

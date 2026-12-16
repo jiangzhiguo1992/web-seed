@@ -12,7 +12,7 @@ import (
 	"sort"
 	"strings"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/check"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"

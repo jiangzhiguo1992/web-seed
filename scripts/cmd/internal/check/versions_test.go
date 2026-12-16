@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 const versionsTestContract = `id: platform.versions
@@ -627,7 +627,7 @@ func TestVersionsReportOnRepo(t *testing.T) {
 	if len(hints) != 0 {
 		t.Fatalf("versions report found drift on repo: %v", hints)
 	}
-	for _, want := range []string{"工具链:", "go 1.27.0", "node 26", "pnpm 12.18.0", "镜像:", "postgres:17-alpine", "依赖库: 39 行（apps.api 9 / apps.web 19 / scripts.cmd 11）"} {
+	for _, want := range []string{"工具链:", "go 1.27.0", "node 26", "pnpm 12.18.0", "镜像:", "postgres:17-alpine", "依赖库: 37 行（apps.api 9 / apps.web 19 / scripts.cmd 9）"} {
 		if !strings.Contains(report, want) {
 			t.Fatalf("versions report missing %q:\n%s", want, report)
 		}

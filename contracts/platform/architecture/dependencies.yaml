@@ -38,7 +38,7 @@ layers:
     language: go
     in: "scripts/cmd/**"
     may_use: [ ]
-    packages: [ "std", "github.com/getkin/kin-openapi/openapi3", "github.com/jackc/pgx/v5", "gopkg.in/yaml.v3" ]
+    packages: [ "std", "github.com/getkin/kin-openapi/openapi3", "github.com/jackc/pgx/v5", "go.yaml.in/yaml/v4" ]
   - name: web-admin-entry
     language: web
     in: "apps/web/admin/src/*"

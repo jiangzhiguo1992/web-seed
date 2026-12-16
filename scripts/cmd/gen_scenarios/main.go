@@ -21,7 +21,7 @@ import (
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // errorItemID 读取 x-error-codes 条目里的错误 ID；兼容对象与旧字符串。

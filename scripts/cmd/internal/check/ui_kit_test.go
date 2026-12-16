@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // uiKitCase 把一个 ui-kit 组件的 prop 联合类型绑定到 _widgets.yaml 的变体/size 枚举。

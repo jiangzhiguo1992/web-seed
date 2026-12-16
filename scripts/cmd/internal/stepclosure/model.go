@@ -7,7 +7,7 @@ import (
 	"os"
 	"sort"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // Sources 是各契约类型的文件列表；由调用方按 _meta targets 解析后传入。

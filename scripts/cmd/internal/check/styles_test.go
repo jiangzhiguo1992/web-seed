@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // styleTestRoot 复制真实 _widgets.yaml / _styles.yaml / feature.pages meta 到临时根。

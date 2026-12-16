@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // queryCRUDKinds 是 crud 的四个操作类型；顺序与契约字段顺序一致。

@@ -11,7 +11,7 @@ import (
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // OwnerClientRef 把 client 名规范为 platform.registry.clients.<name> 全路径 ID。

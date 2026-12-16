@@ -15,7 +15,7 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/stepclosure"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 type Schema = contractspec.Schema

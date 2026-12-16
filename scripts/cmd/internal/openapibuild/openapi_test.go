@@ -13,7 +13,7 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
 	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/spectest"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 func TestGeneratedOpenAPISeparatesSourceVocabulary(t *testing.T) {

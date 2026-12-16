@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // HTTPRouteVersions 返回 cap.http_route 的 current（所有 client 共享的最高 vN）与 supported（全部 vN）。

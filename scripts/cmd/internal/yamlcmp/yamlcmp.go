@@ -8,7 +8,7 @@ import (
 	"bytes"
 	"reflect"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // Equal 报告两份 YAML 文档的内容是否相同。

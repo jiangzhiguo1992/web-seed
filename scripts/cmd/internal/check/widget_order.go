@@ -4,7 +4,7 @@ import (
 	"os"
 	"strings"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // _widgets 的 key 顺序是契约的一部分：生成器按固定顺序读取字段，

@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/acceptance"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // TestGeneratedScenarioSeeds 校验生成场景的 given.db 能通过真实 schema 约束。

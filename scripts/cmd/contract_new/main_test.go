@@ -11,7 +11,7 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/check"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/graph"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // addPageWidgetUsage 把新页面用到的 widget 合并进临时仓库的 features/widgets.yaml，

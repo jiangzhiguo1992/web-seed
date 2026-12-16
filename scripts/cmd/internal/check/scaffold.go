@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // ValidateScaffold 校验骨架的结构、字段顺序、文件名与文本字段的双引号。
