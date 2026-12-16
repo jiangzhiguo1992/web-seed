@@ -34,7 +34,7 @@ export type PageError = {
 
 export type PageStep = {
   id: string
-  kind: 'operations' | 'actions' | 'broadcasts' | 'views' | 'when' | 'providers'
+  kind: 'operations' | 'actions' | 'broadcasts' | 'views' | 'when' | 'providers' | 'perm'
   summary: string
   operation?: string
   action?: string
@@ -44,6 +44,7 @@ export type PageStep = {
   output?: readonly PageStepOutput[]
   errors?: readonly PageError[]
   when?: readonly PageStepWhen[]
+  permissions?: readonly string[]
   goto: string
 }
 

@@ -141,9 +141,6 @@ function acceptanceHeaders(scenario: (typeof manifest.scenarios)[number], stepCl
   if (scenario.actor.account_id) {
     headers['X-Acceptance-Account-ID'] = String(scenario.actor.account_id)
   }
-  if (scenario.actor.role) {
-    headers['X-Acceptance-Role'] = scenario.actor.role
-  }
   if (scenario.actor.permissions?.length) {
     headers['X-Acceptance-Permissions'] = scenario.actor.permissions.join(',')
   }

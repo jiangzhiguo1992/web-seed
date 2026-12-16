@@ -176,7 +176,7 @@ export const pageMeta = {
         "dictionary"
       ],
       "permissions": [
-        "platform.rbac.permissions.dictionary_write"
+        "platform.rbac.permissions.dictionary_update"
       ]
     },
     "feature.flows.dictionary.operations.set_status": {
@@ -185,7 +185,7 @@ export const pageMeta = {
         "dictionary"
       ],
       "permissions": [
-        "platform.rbac.permissions.dictionary_write"
+        "platform.rbac.permissions.dictionary_update"
       ]
     },
     "feature.flows.dictionary.operations.update": {
@@ -194,7 +194,7 @@ export const pageMeta = {
         "dictionary"
       ],
       "permissions": [
-        "platform.rbac.permissions.dictionary_write"
+        "platform.rbac.permissions.dictionary_update"
       ]
     }
   },

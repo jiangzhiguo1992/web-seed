@@ -18,7 +18,6 @@ export interface PageScenario {
 export interface Actor {
   anonymous: boolean
   account_id?: number
-  role?: string
   permissions?: string[]
 }
 

@@ -59,7 +59,6 @@ var ConfigDefaults = map[string]ConfigDefault{
 	"backend.security.password.max_attempts":                          {Value: "5", Min: "1"},
 	"backend.security.password.min_length":                            {Value: "12", Min: "1"},
 	"backend.security.password.require_mixed_case":                    {Value: "false"},
-	"backend.security.roles.max_inheritance_depth":                    {Value: "2", Min: "0"},
 	"backend.security.session.absolute_timeout":                       {Value: "30d"},
 	"backend.security.session.device_binding":                         {Value: "true"},
 	"backend.security.session.idle_timeout":                           {Value: "30m"},

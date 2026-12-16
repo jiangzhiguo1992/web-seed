@@ -134,7 +134,7 @@ export const pageMeta = {
         "account"
       ],
       "permissions": [
-        "platform.rbac.permissions.account_write"
+        "platform.rbac.permissions.account_update"
       ]
     },
     "feature.flows.account.operations.delete": {
@@ -149,7 +149,7 @@ export const pageMeta = {
         "account"
       ],
       "permissions": [
-        "platform.rbac.permissions.account_write"
+        "platform.rbac.permissions.account_update"
       ]
     },
     "feature.flows.account.operations.update": {
@@ -158,7 +158,7 @@ export const pageMeta = {
         "account"
       ],
       "permissions": [
-        "platform.rbac.permissions.account_write"
+        "platform.rbac.permissions.account_update"
       ]
     },
     "feature.flows.account.operations.view": {

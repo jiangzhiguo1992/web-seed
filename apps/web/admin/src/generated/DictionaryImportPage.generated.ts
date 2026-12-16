@@ -101,7 +101,7 @@ export const pageMeta = {
         "result"
       ],
       "permissions": [
-        "platform.rbac.permissions.dictionary_write"
+        "platform.rbac.permissions.dictionary_update"
       ]
     }
   },

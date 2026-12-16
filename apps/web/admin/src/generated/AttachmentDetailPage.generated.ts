@@ -131,7 +131,7 @@ export const pageMeta = {
         "attachment"
       ],
       "permissions": [
-        "platform.rbac.permissions.attachment_write"
+        "platform.rbac.permissions.attachment_update"
       ]
     },
     "feature.flows.attachment.operations.delete": {
@@ -155,7 +155,7 @@ export const pageMeta = {
         "attachment"
       ],
       "permissions": [
-        "platform.rbac.permissions.attachment_write"
+        "platform.rbac.permissions.attachment_update"
       ]
     },
     "feature.flows.attachment.operations.get": {
