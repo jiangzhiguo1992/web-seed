@@ -1,4 +1,6 @@
 > **已被 [ADR 0029](0029-http-platform-contract-consolidation.md) 取代**：HTTP 平台契约已合并为 `request` / `response` / `route` / `middleware`，本文中的旧文件路径与类型名仅作历史记录。
+> 2026-12-16 后续变更：[ADR 0052](0052-platform-architecture-tree-contract.md) 将架构契约合并为单例 `platform.architecture`（全量 tree + relations + dependencies）；本文涉及的旧 layout/dependencies 路径与字段仅作历史记录。
+
 
 # 0025 平台契约目录按变更轴组织
 

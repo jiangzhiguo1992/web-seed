@@ -1,0 +1,108 @@
+# 架构契约：仓库全量文件/目录树、条目关系与依赖/导入约束。
+
+id: meta.platform.architecture
+title: "架构约束：目录/文件树、关系与依赖"
+targets:
+  dir: "contracts/platform"
+  glob: "architecture.yaml"
+  id: "platform.architecture"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: platform.architecture
+    description: "契约 ID"
+
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 2
+    description: "格式版本；v2 起使用树状条目 + relations + dependencies，不兼容旧 layout/dependencies 双契约"
+
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+
+  - name: tree
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    min_items: 1
+    node_ref: entry
+    description: "仓库根条目列表；每个节点唯一对应文件系统中的一个文件或目录，递归 children 表达完整树"
+
+  - name: relations
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    min_items: 1
+    unique_key: id
+    description: "文件/目录关系定义：派生、关联、级联删除与级联更新；每条关系按 path ID 列出关联的源与目标"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9-]*$', description: "关系 ID（kebab-case，全局唯一）" }
+      - { name: description, type: _types.basics.string, required: true, description: "关系用途与约束说明" }
+      - { name: kinds, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, unique: true, enum: [ derives, associates, cascade_delete, cascade_update ], description: "关系类型集合：derives=由 sources 生成 targets；associates=仅声明关联；cascade_delete=删除 source 必须级联删除 targets；cascade_update=修改 source 必须同步更新 targets" }
+      - { name: sources, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, unique: true, description: "关系源侧的全部文件/目录 path ID（树中从根拼接的路径，如 contracts/data/tables）" }
+      - { name: targets, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, unique: true, description: "关系目标侧的全部文件/目录 path ID（树中从根拼接的路径，如 apps/api/schema.sql）" }
+      - { name: source, type: _types.basics.string, required: false, description: "关系源头 path ID，必须属于 sources；cascade_delete / cascade_update 必填，表示删除或修改该文件/目录后必须级联处理 targets" }
+      - { name: command, type: _types.basics.string, required: false, description: "仅 derives 可声明：生成命令 make <target>，目标必须在 Makefile 中且由 make gen 直接调用；其他 kind 不得声明" }
+      - { name: cardinality, type: _types.basics.string, required: false, enum: [ one_to_one, one_to_many, many_to_one, many_to_many ], description: "可选：声明 sources 与 targets 的数量关系，checker 按数组长度对账" }
+
+  - name: dependencies
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    min_items: 1
+    unique_key: id
+    description: "目录/文件依赖与导入库约束；每个 target 指向一个树节点，约束覆盖该节点及其未被子目标覆盖的子孙源码"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9-]*$', description: "依赖项 ID（kebab-case，全局唯一）" }
+      - { name: description, type: _types.basics.string, required: true, description: "依赖项职责与约束说明" }
+      - { name: target, type: _types.basics.string, required: true, description: "被约束对象的树 path ID（文件或目录）；一个 target 只能出现一次，嵌套 target 按最长路径优先覆盖" }
+      - { name: depends_on, type: _types.structures.list<_types.basics.string>, required: true, unique: true, description: "允许 target 依赖的树 path ID 集合（文件或目录）；空数组表示除同 target 子树外不得依赖其他节点" }
+      - { name: depended_by, type: _types.structures.list<_types.basics.string>, required: true, unique: true, description: "允许依赖本 target 的树 path ID 集合；与对方 depends_on 任一命中即允许" }
+      - { name: forbidden_depends_on, type: _types.structures.list<_types.basics.string>, required: true, unique: true, description: "禁止本 target 依赖的树 path ID 集合；优先级高于任何允许集合" }
+      - { name: forbidden_depended_by, type: _types.structures.list<_types.basics.string>, required: true, unique: true, description: "禁止依赖本 target 的树 path ID 集合；优先级高于任何允许集合" }
+      - { name: imports, type: _types.structures.list<_types.basics.string>, required: true, unique: true, description: "允许 target 内源码引入的外部 import 库白名单；std 仅代表 Go 标准库，包名精确、/ 前缀或 glob 匹配，未列出即禁止；协作包与 node: 内置包必须显式列出" }
+      - { name: forbidden_imports, type: _types.structures.list<_types.basics.string>, required: false, unique: true, description: "可选：禁止 target 内源码引入的 import 库/glob 集合；优先级高于 imports" }
+
+nodes:
+  entry:
+    - { name: id, type: _types.basics.string, required: true, pattern: '^[^/\\\s]+$', description: "文件或目录名（必须是真实 basename，不得含路径分隔符或空白）；path ID 由祖先 id 用 / 拼接" }
+    - { name: description, type: _types.basics.string, required: true, min_len: 4, description: "该文件/目录的用途、职责边界与内容约束" }
+    - { name: kind, type: _types.basics.string, required: true, enum: [ file, dir ], description: "文件系统类型：file 或 dir" }
+    - { name: fixed, type: _types.basics.boolean, required: true, description: "是否固定：fixed=true 的条目不可删除、移动或改名，必须存在且不得 ignore；cascade_delete 不得以其为源或目标" }
+    - { name: ignore, type: _types.basics.string, required: true, enum: [ none, git, ai, all ], description: "被忽略模式：none=正常受约束；git=仅 Git 忽略的本地产物；ai=仅对 AI 隐藏但 Git 跟踪；all=Git 与 AI 都忽略；git/all 可为不存在、跳过子孙枚举与源码扫描，且 role 必须为 local"}
+    - { name: public, type: _types.basics.boolean, required: true, description: "是否公开：public=false 的文件只允许同目录访问，public=false 的目录只允许其子树内访问；跨目录 import 必须沿目录链全部 public=true 且目标文件 public=true" }
+    - { name: role, type: _types.basics.string, required: true, enum: [ source, test, contract, doc, generated, config, asset, script, placeholder, local, directory ], description: "条目职责：source/test/contract/doc/generated/config/asset/script/placeholder/local/directory；local 仅用于 ignore=git/all，directory 仅用于 kind=dir，placeholder 仅用于 .gitkeep，generated 必须被 derives 目标覆盖" }
+    - { name: can_create_files, type: _types.basics.boolean, required: false, default: false, description: "仅目录可声明且必填：是否允许在该目录下新增文件" }
+    - { name: file_naming, type: _types.basics.string, required: false, min_len: 1, description: "can_create_files=true 时必填：新增文件名的完整正则（Go RE2），该目录全部非占位文件必须匹配" }
+    - { name: file_formats, type: _types.structures.list<_types.basics.string>, required: false, min_items: 1, unique: true, description: "can_create_files=true 时必填、false 时禁止：允许的文件格式（.ext 后缀或精确文件名，如 .go、.yaml、Dockerfile）；该目录全部非占位文件必须命中" }
+    - { name: can_create_dirs, type: _types.basics.boolean, required: false, default: false, description: "仅目录可声明且必填：是否允许在该目录下新增子目录" }
+    - { name: dir_naming, type: _types.basics.string, required: false, min_len: 1, description: "can_create_dirs=true 时必填：新增子目录名的完整正则（Go RE2），该目录全部直接子目录必须匹配" }
+    - { name: dir_file_formats, type: _types.structures.list<_types.basics.string>, required: false, min_items: 1, unique: true, description: "can_create_dirs=true 时必填、false 时禁止：该目录及其全部子目录允许的文件格式白名单（递归校验）" }
+    - { name: max_files, type: _types.basics.integer.32, required: false, min: 0, description: "可选（仅目录）：直接子文件数量上限，防止目录无限增长" }
+    - { name: max_dirs, type: _types.basics.integer.32, required: false, min: 0, description: "可选（仅目录）：直接子目录数量上限，防止目录无限增长" }
+    - { name: children, type: _types.structures.list<_types.structures.object>, required: false, min_items: 1, node_ref: entry, description: "仅目录：按 id 声明的直接子文件/子目录列表；ignore=none/ai 的目录必须完整枚举真实直接子项（未声明的真实条目会报错）；递归形成全仓库树" }
+
+rules:
+  - { id: architecture-tree, text: "tree 是仓库全量白名单树：兄弟 id 唯一且为单段文件名、不得为 . / ..、不得含空白或路径分隔符；path ID 由祖先 id 用 / 拼接且全树唯一；声明的 kind 必须与真实文件系统一致；ignore=none/ai 的节点必须存在，且其目录的真实直接子项必须全部在 children 声明、声明子节点也必须存在，任何未声明的真实条目报错；ignore=git/all 的子树跳过存在性/子孙/import 校验；fixed 节点必须存在、ignore=none 且 role 为 directory/source/test/contract/doc/generated/config/asset/script/placeholder 之一；role 与 kind/路径/ignored 自洽（directory=dir 且其余角色=file；placeholder 必须是 .gitkeep；contract 必须在 contracts/ 下；generated 必须被 derives 目标覆盖；local 当且仅当 ignore=git/all）", implemented_by: [ architecture-tree ] }
+  - { id: architecture-ignore, text: "ignore 只允许 none/git/ai/all；fixed 不得声明 ignore；role=local 当且仅当 ignore 为 git/all；仓库含 .git 时，ignore=git/all 的节点路径及其子树不得被 git 跟踪（目录按是否存在跟踪文件判断）；ignore=git/all 的节点不得作为 dependency.target，其子孙不参与源码覆盖与 import 校验，但仍可作为 relations 的树 path ID 引用", implemented_by: [ architecture-ignore ] }
+  - { id: architecture-growth, text: "目录节点必须声明 can_create_files 与 can_create_dirs；文件节点不得声明任何目录字段与 children；can_create_files=true 必须配套 file_naming（合法正则）与 file_formats（合法格式）；can_create_files=false 时不得声明对应规则字段；can_create_files=true 时该目录全部非占位直接子文件必须匹配 file_naming 与 file_formats；can_create_dirs=true 必须配套 dir_naming（合法正则）与 dir_file_formats；can_create_dirs=false 时不得声明对应规则字段；can_create_dirs=true 时全部直接子目录必须匹配 dir_naming，且该目录整棵子树中的全部文件（占位/本地忽略除外）必须命中 dir_file_formats；max_files / max_dirs 限制直接子文件/子目录数量", implemented_by: [ architecture-growth ] }
+  - { id: architecture-public, text: "跨目录 import 解析到源码或资源文件/目录时，从导入方与目标所在目录的最近公共祖先向下到目标路径的每一级目录都必须 public=true；目标为文件时目标文件本身也必须 public=true；同目录访问不受 public 限制；public=false 的文件只允许同目录访问、public=false 的目录只允许其子树内文件访问", implemented_by: [ architecture-public ] }
+  - { id: architecture-relation, text: "relations[].id 唯一且为 kebab-case；description 非空；sources/targets 非空且每一项都是 tree 中已声明的 path ID；kinds 非空且只取 derives/associates/cascade_delete/cascade_update；command 只允许 derives 声明：必须为 make <target>，target 在 Makefile 存在且由 make gen 直接调用；derives 的 sources 必须在 contracts/ 下、targets 不得在 contracts/ 下，targets 指向的未忽略条目必须 role=generated 且全部 role=generated 条目必须被某个 derives 的 target（自身或祖先目录）覆盖；cascade_delete/cascade_update 必须声明 source 且 source 属于 sources；cascade_delete 的 source 与 targets 不得 fixed，且 source 与任一 target 不得相同或互为祖先；cardinality 声明时必须与 sources/targets 实际数量匹配", implemented_by: [ architecture-relation ] }
+  - { id: architecture-dependency, text: "dependencies[].id 唯一且为 kebab-case；description 非空；target 是 tree 中已声明的存在节点、未 ignore、全表唯一；depends_on/depended_by/forbidden_depends_on/forbidden_depended_by 的每一项都是树中已声明的 path ID，不得包含自身，同一允许集合与禁止集合不得含相同节点；每个受管源码文件（Go 与 Web 扩展名，ignore=git/all 子树除外）必须被至少一个 dependency.target（自身或祖先目录）覆盖，按最长 target 唯一归属一个依赖项；imports/forbidden_imports 条目非空且语法合法", implemented_by: [ architecture-dependency ] }
+  - { id: architecture-boundary, text: "Go 内部包 import 与 Web 相对 import 必须解析到真实存在的目标；解析到受管源码时，若导入方与目标同属同一 dependency.target 子树则允许；否则目标必须命中导入项 depends_on 或导入方必须命中目标所属依赖项的 depended_by；命中导入项 forbidden_depends_on 或目标所属依赖项的 forbidden_depended_by 一律拒绝（禁止优先）；未命中任何允许集合报错；所有 import 都必须解析到真实目标；import 解析失败归 architecture-import", implemented_by: [ architecture-boundary ] }
+  - { id: architecture-import, text: "外部 import（Go 非本地模块包、Web 非相对路径裸模块与 Node 内置包）必须命中所属依赖项的 imports 白名单：std 仅放行 Go 标准库，其余按精确包名、/ 子路径或 glob 匹配；命中 forbidden_imports 一律拒绝（禁止优先）；未列出即禁止；解析 Go/Web import 失败归本规则", implemented_by: [ architecture-import ] }

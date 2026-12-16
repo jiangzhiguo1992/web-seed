@@ -4,6 +4,8 @@
 - 日期：2026-12-16
 - 关联：`contracts/platform/architecture/{layout,dependencies}.yaml`、`contracts/platform/{components,versions}.yaml`、`contracts/_meta/platform.architecture.{layout,dependencies}.yaml`、`scripts/cmd/internal/check/architecture_{layout,dependencies}.go`、`scripts/cmd/internal/check/platform_versions.go`
 
+> 2026-12-16 后续变更：[ADR 0052](0052-platform-architecture-tree-contract.md) 将 `platform.architecture.layout` 与 `platform.architecture.dependencies` 合并为单例 `platform.architecture`（全量 tree + relations + dependencies），旧 layout/dependencies 字段与规则全部删除；本文以下的 layout/dependencies 细节仅作历史记录。
+
 > 2026-12-16 后续变更：[ADR 0051](0051-derive-uikit-components-from-exports.md) 删除 `platform.components` 契约及其 `_meta`/checker/规则，改由 ui-kit `index.ts` 公开导出自动推导组件。本文关于组件清单归属的描述仅作历史记录。
 
 ## 背景

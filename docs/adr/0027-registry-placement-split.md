@@ -1,4 +1,6 @@
 # 0027 registry 与 placement 分责
+> 2026-12-16 后续变更：[ADR 0052](0052-platform-architecture-tree-contract.md) 将架构契约合并为单例 `platform.architecture`（全量 tree + relations + dependencies）；本文涉及的旧 layout/dependencies 路径与字段仅作历史记录。
+
 
 > 2026-12-10 修订：`feature.pages.info.clients` 与 `cap.protocols.http.mount.clients` 已删除；文件头 `owner_client` 是唯一 client 归属，页面/流程/HTTP 文件与 routes、协议、project app 的一致性由 checker 直接对账。
 >

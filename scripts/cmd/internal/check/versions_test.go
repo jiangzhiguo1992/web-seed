@@ -601,14 +601,17 @@ func TestVersionsLibraryGroups(t *testing.T) {
 
 func TestVersionsArchitectureCoverage(t *testing.T) {
 	root := versionsFixture(t, versionsTestContract)
-	writeCapFile(t, root, "contracts/platform/architecture/dependencies.yaml", `id: platform.architecture.dependencies
+	writeCapFile(t, root, "contracts/platform/architecture.yaml", `id: platform.architecture
 summary: "x"
-schema_version: 1
+schema_version: 2
 stability: draft
 do_not: [ "x" ]
-layers:
-  - { name: app, language: go, in: "src/**", may_use: [ ], packages: [ "std", "example.com/unversioned" ] }
-forbidden_imports: [ ]
+tree:
+  - { id: src, description: "测试源码目录", kind: dir, fixed: false, ignore: none, public: true, role: directory, can_create_files: true, file_naming: "^.*$", file_formats: [ ".go" ], can_create_dirs: false }
+relations:
+  - { id: assoc, description: "测试关系", kinds: [ associates ], sources: [ src ], targets: [ src ] }
+dependencies:
+  - { id: app, description: "测试依赖", target: src, depends_on: [ ], depended_by: [ ], forbidden_depends_on: [ ], forbidden_depended_by: [ ], imports: [ "std", "example.com/unversioned" ] }
 `)
 	c := &Checker{root: root}
 	c.checkVersions()

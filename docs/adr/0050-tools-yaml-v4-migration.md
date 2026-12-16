@@ -1,4 +1,6 @@
 # 0050 契约工具链 YAML 解析统一迁移到 go.yaml.in/yaml/v4
+> 2026-12-16 后续变更：[ADR 0052](0052-platform-architecture-tree-contract.md) 将架构契约合并为单例 `platform.architecture`（全量 tree + relations + dependencies）；本文涉及的旧 layout/dependencies 路径与字段仅作历史记录。
+
 
 - 状态：Accepted（2026-12-16 已实施）
 - 日期：2026-12-16

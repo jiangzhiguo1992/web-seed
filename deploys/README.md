@@ -8,7 +8,7 @@
 - `.dockerignore` 属于各自构建上下文根：`apps/api/.dockerignore` 与 `apps/web/.dockerignore`。
 
 不要在仓库根目录新增 `compose.yaml`、`Dockerfile`、`.dockerignore` 或依赖目录；根目录边界由
-`contracts/platform/architecture/layout.yaml` 的 `root` 规则约束，`make contract-check` 会拒绝未登记条目。
+`contracts/platform/architecture.yaml` 的 `tree` 根节点约束，`make contract-check` 会拒绝未登记条目。
 
 校验入口：
 

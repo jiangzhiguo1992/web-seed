@@ -223,8 +223,7 @@ entries:
   - { id: platform.registry, path: platform/registry.yaml, summary: "终端与模块注册表", consumers: [ api, web/admin, worker, tools ], enforcement: tested, stability: draft }
   - { id: platform.quality, path: platform/quality.yaml, summary: "测试策略与门槛", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.configs, path: platform/configs.yaml, summary: "平台配置参数注册表（backend / frontend）", consumers: [ api, web/admin, ops ], enforcement: generated+tested, stability: draft }
-  - { id: platform.architecture.layout, path: platform/architecture/layout.yaml, summary: "仓库布局：根目录白名单、固定路径、目录增长边界与派生/关联关系", consumers: [ tools ], enforcement: tested, stability: draft }
-  - { id: platform.architecture.dependencies, path: platform/architecture/dependencies.yaml, summary: "依赖约束：Go/Web 源文件分层、层间依赖、每层可导入的库与禁止导入", consumers: [ tools ], enforcement: tested, stability: draft }
+  - { id: platform.architecture, path: platform/architecture.yaml, summary: "架构约束：仓库全量文件/目录树、关系定义、目录增长规则与依赖/导入边界", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.versions, path: platform/versions.yaml, summary: "开发环境与依赖库版本矩阵：工具链、镜像与直接依赖版本", consumers: [ tools, ops ], enforcement: tested, stability: draft }
   - { id: platform.logs, path: platform/logs.yaml, summary: "实现层日志字段切面", consumers: [ api, ops ], enforcement: tested, stability: draft }
   - { id: platform.access, path: platform/access.yaml, summary: "入口访问策略：协议入口限流与审计事件记录", consumers: [ api, worker, tools ], enforcement: tested, stability: draft }
@@ -256,8 +255,7 @@ orphan_whitelist:
   - platform.protocol.http.middleware
   - platform.quality
   - platform.configs
-  - platform.architecture.layout
-  - platform.architecture.dependencies
+  - platform.architecture
   - platform.versions
 
 # enforcement 的机器可检证据：generated 必须是 Makefile 目标，tested 必须是存在的测试文件。
@@ -313,8 +311,7 @@ enforcement_gates:
     platform.protocol.http.middleware: [ scripts/cmd/internal/check/http_platform_test.go ]
     platform.quality: [ scripts/cmd/internal/check/routes_test.go ]
     platform.configs: [ scripts/cmd/internal/check/platform_configs_test.go ]
-    platform.architecture.layout: [ scripts/cmd/internal/check/architecture_layout_test.go ]
-    platform.architecture.dependencies: [ scripts/cmd/internal/check/architecture_dependencies_test.go ]
+    platform.architecture: [ scripts/cmd/internal/check/architecture_contract_test.go ]
     platform.versions: [ scripts/cmd/internal/check/versions_test.go ]
     platform.logs: [ scripts/cmd/internal/check/observability_test.go ]
     platform.access: [ scripts/cmd/internal/check/access_test.go ]

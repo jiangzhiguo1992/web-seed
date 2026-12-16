@@ -1,4 +1,6 @@
 # ADR 0051：删除 platform.components，由 ui-kit 导出自动推导组件
+> 2026-12-16 后续变更：[ADR 0052](0052-platform-architecture-tree-contract.md) 将架构契约合并为单例 `platform.architecture`（全量 tree + relations + dependencies）；本文涉及的旧 layout/dependencies 路径与字段仅作历史记录。
+
 
 - 状态：已采纳（取代 [ADR 0048](0048-architecture-contract-consolidation.md) 中 `platform.components` 归 platform 的决定，以及 [ADR 0022](0022-widget-usage-registry.md) 第 8 节的手工组件清单约束）
 - 日期：2026-12-16

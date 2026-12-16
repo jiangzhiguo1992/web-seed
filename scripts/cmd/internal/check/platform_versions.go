@@ -112,8 +112,7 @@ func (c *Checker) checkVersions() {
 		return
 	}
 	rel := relPath(c.root, versionsPath)
-	ignores := c.archIgnorePatterns()
-	allPaths, _ := archWalk(c.root, ignores)
+	allPaths := c.archManagedFilePaths()
 	goMods := c.collectGoMods(allPaths)
 	webPkgs := map[string]archWebPackage{}
 	for _, p := range allPaths {
@@ -429,9 +428,8 @@ func (c *Checker) checkVersions() {
 	}
 
 	// ---- architecture allowed packages must be versioned ----
-	_, layers, _, _ := c.loadArchDependencies()
-	for _, layer := range layers {
-		for _, pkg := range layer.Packages {
+	for _, dep := range c.archDependencyImportItems() {
+		for _, pkg := range dep.Imports {
 			if pkg == "std" || strings.HasPrefix(pkg, "node:") || strings.HasPrefix(pkg, "@webseed/") {
 				continue
 			}
@@ -443,7 +441,7 @@ func (c *Checker) checkVersions() {
 				}
 			}
 			if !found {
-				c.rulef("versions-coverage", "%s: layer %s allows package %s but platform.versions.libraries has no version row; 在对应分组 libraries.<group> 登记 source 并把该包列入 manifests 声明", rel, layer.Name, pkg)
+				c.rulef("versions-coverage", "%s: dependency %s allows package %s but platform.versions.libraries has no version row; 在对应分组 libraries.<group> 登记 source 并把该包列入 manifests 声明", rel, dep.ID, pkg)
 			}
 		}
 	}

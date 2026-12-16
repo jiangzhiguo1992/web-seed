@@ -1,6 +1,6 @@
 # 平台契约（platform）
 
-> 平台层是工程约束：环境、日志、访问、权限、版本、错误、HTTP 约定、质量门槛、配置、项目注册表、架构分层。
+> 平台层是工程约束：环境、日志、访问、权限、版本、错误、HTTP 约定、质量门槛、配置、项目注册表、架构约束。
 > 这一层只被业务层引用，不反向引用 `data` / `capabilities` / `features`。例外：`platform.inits` 作为启动入口，允许引用 `cap.services`、`cap.crons` 与 `feature.flows`。
 >
 > `platform.inits` 的 `backend` 直接列出初始化方法，每项调用 `service` / `cron`，或用 `rule` 描述要执行什么；`frontend` 是 `client 名 -> 方法列表` 的 map，每项调用 `flow` 或用 `rule` 描述要执行什么。方法对象只保留 `id` / `summary` 与目标字段；`service` 写完整 service 项 ID，`flow` 写 `feature.flows.<name>.operations.<name>`，`rule` 是自由文本描述，不再引用规则表。调用链不传业务参数：backend service / cron handler 只允许 `ctx`，frontend flow operation 不得声明 `params`；token 等由前端步骤自行获取。
@@ -29,7 +29,7 @@ platform/
 ├── i18n/
 │   ├── _base.yaml              # locale、回退、展示格式与通用文案
 │   └── <module>.yaml           # 按模块拆分的文案目录
-├── architecture/               # layout.yaml（结构布局）+ dependencies.yaml（依赖与导入）
+├── architecture.yaml           # 架构约束：全量文件/目录树 + 关系 + 依赖/导入
 └── README.md
 ```
 
@@ -47,8 +47,7 @@ platform/
 | `access.yaml` | API 级审计：`audits.backend` 以 `protocol` 绑定具体非 GET HTTP operation、`event` 指向 `cap.queues.queues.audit_event` 审计 sink、`table` 指向 `audit_backend_log`；`audits.frontend` 以 topic 与单值 `action`（具体到 step 的 `feature.pages.<page>.actions.<action>.steps.<step>`，必须是广播该 topic 的 broadcasts step）绑定、`table` 指向 `audit_frontend_log`；`audits` HTTP 中间件位于 `authentication` 之后、`permission` 之前，对 2xx 成功与非 2xx 失败统一构造 `AuditEvent` 并投递 `audit_event`；`limits` 以 `id`/`kind`/`count`/`window_seconds`/`protocols`（具体 HTTP operation ID 数组，kind 取 global/ip/account/device）声明入口限流；`storage.records.backend` / `storage.records.frontend` 分别按端定制 `required` / `optional` / `forbidden` 并与各自审计表列精确对账，`storage.tables` ↔ `audits.id` 双向引用（`storage.tables[].used_by` 由 gen-graph 按 audits 写回）；`access-coverage` 要求除 audit report service 的 POST operation 外的所有非 GET 写 operation 被 backend protocol 覆盖，`access-audit-policy` 校验 audits 中间件与质量必测项；权限要求与 `platform.rbac.requirements.protocols` 双向对账；保留天数在 `platform.configs.backend.security.audit.retention_days` | tested（`access-audit` / `access-coverage` / `access-audit-policy` / `access-audit-storage` / `audit-policy` / `access-limit` / `access-rate-limit-policy`） |
 | `logs.yaml` | 实现层日志字段切面：`fields` 下固定 `queries` / `services` / `protocols` / `flows` / `actions` 五组，各自声明对应实现层日志输出的字段；`required` 为全层公共信封字段 | tested（`log-field-groups`） |
 | `i18n/_base.yaml` + `i18n/<module>.yaml` | locale 策略、通用文案与按模块拆分的错误文案；引用同 owner_module 或 base/system | generated+tested（`i18n-file-placement` / `i18n-file-registry` / `i18n-owner-module` / `i18n-refs` / `i18n-catalog` / `i18n-used-by` / `i18n-formats` / `i18n-ref-owner`） |
-| `architecture/layout.yaml` | 仓库布局：根目录白名单、固定路径、目录增长边界（open/closed/模块目录）、派生与关联关系 | tested（`layout-root` / `layout-fixed` / `layout-zone` / `layout-relation`） |
-| `architecture/dependencies.yaml` | 依赖约束：Go/Web 源文件分层、层间依赖、每层允许导入的库、禁止导入与文件级例外；checker 解析真实 import | tested（`dependencies-layer` / `dependencies-coverage` / `dependencies-boundary` / `dependencies-package`） |
+| `architecture.yaml` | 架构约束：全量文件/目录树（tree）、关系定义（relations）与依赖/导入约束（dependencies）；checker 校验真实目录/文件与解析 import | tested（`architecture-tree` / `architecture-ignore` / `architecture-growth` / `architecture-public` / `architecture-relation` / `architecture-dependency` / `architecture-boundary` / `architecture-import`） |
 | `versions.yaml` | 开发环境与依赖库版本矩阵：go/node/pnpm 工具链、镜像、按 manifest 所属目录分组（`apps.api` / `apps.web` / `scripts.cmd`）的直接依赖；逐项声明 `id`、≤20 字的 `description`，依赖含 `source`/`version`/`manifests`/`forbidden`，与 go.mod/各 `.nvmrc`/package.json/Dockerfile/compose/CI 双向覆盖对账 | tested（`versions-toolchain` / `versions-image` / `versions-library` / `versions-coverage`） |
 | `quality.yaml` | 必测路径、CI jobs 与 gates；覆盖率阈值在 `platform.configs.backend.operations.quality.*` | tested（`quality-refs` / `quality-ci`） |
 
@@ -62,12 +61,13 @@ platform/
 
 ### 架构契约模型
 
-`architecture/` 只放架构约束，按稳定变更轴拆成两份契约：
+架构约束收敛为单例 `platform.architecture`（`contracts/platform/architecture.yaml` + `_meta/platform.architecture.yaml`），不再按 layout / dependencies 拆成两份：
 
-- `layout.yaml`（`platform.architecture.layout`）：`root.entries` / `root.local` 白名单约束仓库根目录；`fixed` 约束必须存在且不可移动/改名的固定路径；`zones` 约束目录增长（`open` 按 `files`/`dirs` glob 自由创建，`closed` 只允许 `allow` 直接子项）；`modules.root` 的一级目录必须是 `platform.registry.modules` 中登记的模块；`relations` 声明 `derives`（`from` 必须在 `contracts/`，`to` 必须在 `contracts/` 之外，`make <target>` 命令目标必须在 Makefile 中存在且被 `make gen` 直接调用）与 `associates` 关联；`ignore` 豁免 `.gitkeep` / 本地缓存等路径。所有 glob 必须语法合法；通配的 `zones[].path` 与 `relations[].from/to` 必须至少命中一个现有路径。
-- `dependencies.yaml`（`platform.architecture.dependencies`）：`layers` 按 `language: go|web` 与仓库相对 `in` glob 划分源文件，每个受管源文件必须且只能命中一层（`exclude` 可从层中剔除文件，配合精确路径的 layer 做单文件授权）；`may_use` 约束层间依赖；`packages` 是每层可导入库的白名单（`std` 仅代表 Go 标准库；包名精确或 `/` 前缀匹配，未列出即禁止）；`forbidden_imports` 支持 `from`/`import`/`except`，`except` 是按文件登记的显式例外，且 `from`/`except` 必须命中现有源文件。checker 解析 Go AST import 与 TS/JS/Vue SFC import，做覆盖、边界与允许库校验。
+- `tree`：仓库全量文件/目录白名单树；每个节点的 `id` 是真实 basename，`description` 写职责边界，`kind` 取 `file|dir`，并声明 `fixed`、`ignore: none|git|ai|all`、`public` 与 `role`。目录节点必须声明 `can_create_files`（true 时配套 `file_naming` 正则与 `file_formats` 格式白名单）与 `can_create_dirs`（true 时配套 `dir_naming` 与递归 `dir_file_formats`），可选 `max_files` / `max_dirs`，`children` 递归。checker 校验树与真实文件系统完全一致（未声明条目、缺失节点、kind 不符均报错）、ignore 语义、fixed 存在且未被忽略、role 自洽；`fixed` 不可删除/改名，`role=generated` 必须被 `relations.kind=derives` 的目标覆盖，`ignore=git/all` 的子树可为不存在并跳过扫描。新增或移动文件/目录前必须同步 `tree`，并遵守父目录的创建规则与命名/格式约束。
+- `relations`：`id` / `description` / `kinds` + `sources` / `targets`（树 path ID 数组）+ 可选 `source` / `command` / `cardinality`。`kinds` 取 `derives`（`make <target>` 必须在 Makefile 且由 make gen 直接调用；sources 在 `contracts/`，targets 在 `contracts/` 外且为 `generated` 或忽略的 `local`）、`associates`、`cascade_delete`（`source ∈ sources`，source/target 不得 fixed，且不得相同或互为祖先）与 `cascade_update`。每个 `role=generated` 节点都必须被 derives 目标覆盖；`command` 只允许 derives 声明。
+- `dependencies`：每项 `id` / `description` / `target`（树 path ID）+ 四个数组 `depends_on`（允许依赖）、`depended_by`（允许被依赖）、`forbidden_depends_on`、`forbidden_depended_by` + `imports`（可引入的外部库白名单：`std` 仅代表 Go 标准库，按精确包名、`/` 前缀或 glob 匹配，未列出即禁止）+ 可选 `forbidden_imports`（优先于任何允许集合）。受管 Go/Web 源文件必须被某个 `target`（自身或祖先目录）覆盖，嵌套 target 按最长路径优先（用于单文件例外）。checker 解析真实 Go AST 与 TS/JS/Vue SFC import：内部包与相对路径按依赖项四个数组判定，外部库按 imports / forbidden_imports 判定，并检查跨目录 import 的 `public` 访问链（`public=false` 文件只允许同目录访问，`public=false` 目录只允许其子树内访问）。
 
-ui-kit 组件没有独立契约：`name → kind/path` 由脚本从 `apps/web/packages/ui-kit/src/index.ts` 的公开导出自动推导，供 `page-widget-renderer` 校验 `_widgets.renders.component` / `renders.variants` 与 `gen_widgets` 生成导入；不再维护手抄组件清单。版本矩阵不是架构约束，归 `platform.versions`（`platform/versions.yaml`）。目录级规则不按 `project.yaml` app 重复声明；registry 只保留身份、模块归属与进度。
+ui-kit 组件清单不是契约：`name → kind/path` 由脚本从 `apps/web/packages/ui-kit/src/index.ts` 的公开导出自动推导，供 `page-widget-renderer` 校验 `_widgets.renders.component` / `renders.variants` 与 `gen_widgets` 生成导入；不维护手抄组件清单。版本矩阵不是架构约束，归 `platform.versions`（`platform/versions.yaml`）。目录级规则不按 `project.yaml` app 重复声明；registry 只保留身份、模块归属与进度。
 
 版本升级后运行 `make versions-report`：打印矩阵摘要（含各分组依赖数），并给出漂移行需要补写/同步的分组、`source`/`version`/manifest 与必填字段提示。部署资产用 `make deploy-check` 做 Dockerfile 构建上下文与 compose 配置校验；`make deploy-build` 执行实际镜像构建（需要 Docker daemon 与镜像仓库网络）。
 
@@ -155,5 +155,5 @@ ui-kit 组件没有独立契约：`name → kind/path` 由脚本从 `apps/web/pa
 
 - `generated`：当前无纯生成契约。
 - `generated+tested`：`platform.i18n`（`make gen-i18n-usage` + 契约测试）、`platform.protocol.http.response`（`make gen-openapi` + 契约测试）、`platform.errors`（`make gen-errors` + 契约测试）。
-- `tested`：`platform.env`、`platform.quality`、`platform.logs`、`platform.architecture.layout`、`platform.architecture.dependencies`、`platform.versions`、`platform.access`、`platform.rbac`、`platform.registry`、`platform.configs`、`platform.inits`、`platform.protocol.http.request`、`platform.protocol.http.response`、`platform.protocol.http.middleware`、`platform.errors`、`platform.i18n`、`feature.routes`。
+- `tested`：`platform.env`、`platform.quality`、`platform.logs`、`platform.architecture`、`platform.versions`、`platform.access`、`platform.rbac`、`platform.registry`、`platform.configs`、`platform.inits`、`platform.protocol.http.request`、`platform.protocol.http.response`、`platform.protocol.http.middleware`、`platform.errors`、`platform.i18n`、`feature.routes`。
 - `review-only`：当前无。`_meta/_styles.yaml` 是元层词汇，不登记 `index.yaml`；由 `contract-check` 与 `make gen-styles-check` 校验。

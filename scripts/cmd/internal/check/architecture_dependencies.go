@@ -1,5 +1,5 @@
-// architecture_dependencies.go 校验 platform.architecture.dependencies：
-// 源文件分层覆盖、Go/Web 内部依赖方向与每层允许导入的库（含禁止导入与文件级例外）。
+// architecture_dependencies.go 校验 platform.architecture 的 dependencies：
+// 依赖项定义、源码覆盖、依赖边界（depends_on / depended_by 与禁止集合）、public 访问与 imports 白名单。
 package check
 
 import (
@@ -15,20 +15,16 @@ import (
 	"strings"
 )
 
-type archLayer struct {
-	Name     string
-	Language string
-	In       string
-	Exclude  []string
-	MayUse   []string
-	Packages []string
-}
-
-type archForbiddenImport struct {
-	From   string
-	Import string
-	Except []string
-	Reason string
+type archDependency struct {
+	ID                  string
+	Description         string
+	Target              string
+	DependsOn           []string
+	DependedBy          []string
+	ForbiddenDependsOn  []string
+	ForbiddenDependedBy []string
+	Imports             []string
+	ForbiddenImports    []string
 }
 
 type archGoMod struct {
@@ -54,93 +50,306 @@ func archLanguageForPath(p string) string {
 	return ""
 }
 
-func (c *Checker) archIgnorePatterns() []string {
-	if doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/architecture/layout.yaml")); err == nil {
-		if ignores := archStringList(doc["ignore"]); len(ignores) > 0 {
-			return ignores
+func validArchImportPattern(p string) bool {
+	return p != "" && p == strings.TrimSpace(p) && !strings.ContainsAny(p, " \t\r\n") &&
+		!strings.HasPrefix(p, "/") && !strings.Contains(p, "\\")
+}
+
+func archPathListHas(paths []string, target string) bool {
+	for _, p := range paths {
+		if p == target {
+			return true
 		}
 	}
-	return []string{
-		"**/node_modules/**", "**/.git/**", "**/dist/**", "**/.cache/**", "**/build/**",
-		"**/coverage/**", "**/test-results/**", "**/playwright-report/**", "**/.vite/**",
-		"**/.DS_Store", "**/.gitkeep", "**/*.tsbuildinfo", "**/coverage.out",
+	return false
+}
+
+// checkArchDependencyDefs 校验 dependencies 项定义、路径引用、唯一 target 与源码覆盖。
+func (c *Checker) checkArchDependencyDefs(t *archTree, doc map[string]any) []archDependency {
+	rel := t.rel
+	seenID := map[string]bool{}
+	seenTarget := map[string]bool{}
+	deps := make([]archDependency, 0)
+	for i, raw := range asList(doc["dependencies"]) {
+		item, _ := asMap(raw)
+		d := archDependency{
+			ID:                  stringValue(item["id"]),
+			Description:         stringValue(item["description"]),
+			Target:              stringValue(item["target"]),
+			DependsOn:           archStringList(item["depends_on"]),
+			DependedBy:          archStringList(item["depended_by"]),
+			ForbiddenDependsOn:  archStringList(item["forbidden_depends_on"]),
+			ForbiddenDependedBy: archStringList(item["forbidden_depended_by"]),
+			Imports:             archStringList(item["imports"]),
+			ForbiddenImports:    archStringList(item["forbidden_imports"]),
+		}
+		where := rel + ": dependencies[" + strconv.Itoa(i) + "] (" + d.ID + ")"
+		if d.ID == "" || !archKebabRe.MatchString(d.ID) {
+			c.rulef("architecture-dependency", "%s: id must be kebab-case", where)
+		}
+		if seenID[d.ID] {
+			c.rulef("architecture-dependency", "%s: duplicate dependency id", where)
+		}
+		seenID[d.ID] = true
+		if strings.TrimSpace(d.Description) == "" {
+			c.rulef("architecture-dependency", "%s: description must not be empty", where)
+		}
+		// 四个数组和 imports 是必填字段，缺字段直接报错。
+		for _, key := range []string{"depends_on", "depended_by", "forbidden_depends_on", "forbidden_depended_by", "imports"} {
+			if _, ok := item[key]; !ok {
+				c.rulef("architecture-dependency", "%s: missing required field %s", where, key)
+			}
+		}
+		tn, ok := t.byPath[d.Target]
+		if !ok || d.Target == "" {
+			c.rulef("architecture-dependency", "%s: target %q is not declared in tree", where, d.Target)
+		} else {
+			if tn.effectiveIgnored {
+				c.rulef("architecture-dependency", "%s: target %s must not be ignored by ignore=git/all", where, d.Target)
+			}
+			if seenTarget[d.Target] {
+				c.rulef("architecture-dependency", "%s: duplicate target %s", where, d.Target)
+			}
+			seenTarget[d.Target] = true
+		}
+		for _, field := range []struct {
+			name  string
+			paths []string
+		}{
+			{"depends_on", d.DependsOn}, {"depended_by", d.DependedBy},
+			{"forbidden_depends_on", d.ForbiddenDependsOn}, {"forbidden_depended_by", d.ForbiddenDependedBy},
+		} {
+			for _, p := range field.paths {
+				if _, ok := t.byPath[p]; !ok {
+					c.rulef("architecture-dependency", "%s: %s path %q is not declared in tree", where, field.name, p)
+				}
+				if p == d.Target {
+					c.rulef("architecture-dependency", "%s: %s must not contain target %s itself", where, field.name, d.Target)
+				}
+			}
+		}
+		for _, p := range d.DependsOn {
+			if archPathListHas(d.ForbiddenDependsOn, p) {
+				c.rulef("architecture-dependency", "%s: path %s appears in both depends_on and forbidden_depends_on", where, p)
+			}
+		}
+		for _, p := range d.DependedBy {
+			if archPathListHas(d.ForbiddenDependedBy, p) {
+				c.rulef("architecture-dependency", "%s: path %s appears in both depended_by and forbidden_depended_by", where, p)
+			}
+		}
+		for _, p := range d.Imports {
+			if !validArchImportPattern(p) {
+				c.rulef("architecture-dependency", "%s: invalid imports pattern %q", where, p)
+			}
+		}
+		for _, p := range d.ForbiddenImports {
+			if !validArchImportPattern(p) {
+				c.rulef("architecture-dependency", "%s: invalid forbidden_imports pattern %q", where, p)
+			}
+		}
+		deps = append(deps, d)
+	}
+
+	// 受管源码（Go/Web）必须被某个 dependency.target 覆盖；同一 target 子树取最长路径作为归属。
+	for _, n := range t.ordered {
+		if n.Kind != "file" || n.effectiveIgnored || archLanguageForPath(n.Path) == "" {
+			continue
+		}
+		if owner := archOwnerDependency(n.Path, deps); owner == nil {
+			c.rulef("architecture-dependency", "%s: source file %s is not covered by any dependency target", rel, n.Path)
+		}
+	}
+	return deps
+}
+
+func archOwnerDependency(p string, deps []archDependency) *archDependency {
+	var best *archDependency
+	for i := range deps {
+		d := &deps[i]
+		if !isArchPathWithin(p, d.Target) {
+			continue
+		}
+		if best == nil || len(d.Target) > len(best.Target) {
+			best = d
+		}
+	}
+	return best
+}
+
+func (c *Checker) archCheckPublic(t *archTree, source, target string, targetIsDir bool, rel string) {
+	if targetIsDir {
+		if isArchPathWithin(source, target) {
+			return
+		}
+		srcDir := archParent(source)
+		common := archLCA(srcDir, target)
+		for d := target; d != "" && d != common; d = archParent(d) {
+			dn := t.byPath[d]
+			if dn != nil && !dn.Public {
+				c.rulef("architecture-public", "%s: %s cannot access non-public directory %s", rel, source, d)
+				return
+			}
+		}
+		return
+	}
+	tdir := archParent(target)
+	sdir := archParent(source)
+	if tdir == sdir {
+		return
+	}
+	tn := t.byPath[target]
+	if tn != nil && !tn.Public {
+		c.rulef("architecture-public", "%s: %s cannot access non-public file %s", rel, source, target)
+		return
+	}
+	common := archLCA(sdir, tdir)
+	for d := tdir; d != "" && d != common; d = archParent(d) {
+		dn := t.byPath[d]
+		if dn != nil && !dn.Public {
+			c.rulef("architecture-public", "%s: %s cannot access non-public directory %s", rel, source, d)
+			return
+		}
 	}
 }
 
-func (c *Checker) loadArchDependencies() (string, []archLayer, []archForbiddenImport, map[string]archLayer) {
-	depsPath := filepath.Join(c.root, "contracts/platform/architecture/dependencies.yaml")
-	doc, err := loadYAML(depsPath)
-	if err != nil {
-		return "", nil, nil, nil
+func archFirstContaining(paths []string, target string) string {
+	for _, p := range paths {
+		if isArchPathWithin(target, p) {
+			return p
+		}
 	}
-	rel := relPath(c.root, depsPath)
-	layers := make([]archLayer, 0)
-	byName := map[string]archLayer{}
-	for _, raw := range asList(doc["layers"]) {
-		item, _ := asMap(raw)
-		layer := archLayer{
-			Name:     stringValue(item["name"]),
-			Language: stringValue(item["language"]),
-			In:       stringValue(item["in"]),
-			Exclude:  archStringList(item["exclude"]),
-			MayUse:   archStringList(item["may_use"]),
-			Packages: archStringList(item["packages"]),
-		}
-		if layer.Name == "" {
-			continue
-		}
-		if _, dup := byName[layer.Name]; dup {
-			c.rulef("dependencies-layer", "%s: duplicate layer name %q", rel, layer.Name)
-			continue
-		}
-		if layer.Language != "go" && layer.Language != "web" {
-			c.rulef("dependencies-layer", "%s: layer %s language %q must be go or web", rel, layer.Name, layer.Language)
-		}
-		if !validRepoGlob(layer.In) {
-			c.rulef("dependencies-layer", "%s: layer %s in %q must be a repo-relative glob", rel, layer.Name, layer.In)
-		}
-		for _, pattern := range layer.Exclude {
-			if !validRepoGlob(pattern) {
-				c.rulef("dependencies-layer", "%s: layer %s exclude %q must be a repo-relative glob", rel, layer.Name, pattern)
-			}
-		}
-		byName[layer.Name] = layer
-		layers = append(layers, layer)
+	return ""
+}
+
+func (c *Checker) archCheckAllowedDependency(rel string, dep, targetDep *archDependency, source, target string) {
+	if pat := archFirstContaining(dep.ForbiddenDependsOn, target); pat != "" {
+		c.rulef("architecture-boundary", "%s: dependency %s (%s) forbids depending on %s (matched %s)", rel, dep.ID, dep.Target, target, pat)
+		return
 	}
-	for _, layer := range layers {
-		for _, dep := range layer.MayUse {
-			if _, ok := byName[dep]; !ok {
-				c.rulef("dependencies-layer", "%s: layer %s may_use references unknown layer %s", rel, layer.Name, dep)
+	if pat := archFirstContaining(targetDep.ForbiddenDependedBy, source); pat != "" {
+		c.rulef("architecture-boundary", "%s: dependency %s (%s) forbids being depended on by %s (matched %s)", rel, targetDep.ID, targetDep.Target, source, pat)
+		return
+	}
+	allowed := isArchPathWithin(target, dep.Target)
+	if !allowed {
+		for _, p := range dep.DependsOn {
+			if isArchPathWithin(target, p) {
+				allowed = true
+				break
 			}
 		}
 	}
-	forbiddens := make([]archForbiddenImport, 0)
-	for i, raw := range asList(doc["forbidden_imports"]) {
-		item, _ := asMap(raw)
-		f := archForbiddenImport{
-			From:   stringValue(item["from"]),
-			Import: stringValue(item["import"]),
-			Except: archStringList(item["except"]),
-			Reason: stringValue(item["reason"]),
-		}
-		if f.From == "" || f.Import == "" {
-			c.rulef("dependencies-layer", "%s: forbidden_imports[%d] requires non-empty from and import", rel, i)
-			continue
-		}
-		if !validRepoGlob(f.From) {
-			c.rulef("dependencies-layer", "%s: forbidden_imports[%d].from %q must be a repo-relative glob", rel, i, f.From)
-		}
-		if !validRepoGlob(f.Import) {
-			c.rulef("dependencies-layer", "%s: forbidden_imports[%d].import %q must be a valid import pattern", rel, i, f.Import)
-		}
-		for _, e := range f.Except {
-			if !validRepoGlob(e) {
-				c.rulef("dependencies-layer", "%s: forbidden_imports[%d].except %q must be a repo-relative glob", rel, i, e)
+	if !allowed {
+		for _, p := range targetDep.DependedBy {
+			if isArchPathWithin(source, p) {
+				allowed = true
+				break
 			}
 		}
-		forbiddens = append(forbiddens, f)
 	}
-	return rel, layers, forbiddens, byName
+	if !allowed {
+		c.rulef("architecture-boundary", "%s: dependency %s (%s) may not depend on dependency %s (%s) via %s; declare depends_on or depended_by", rel, dep.ID, dep.Target, targetDep.ID, targetDep.Target, target)
+	}
+}
+
+func (c *Checker) archCheckExternalImport(rel, source string, dep *archDependency, spec, language string) {
+	for _, pat := range dep.ForbiddenImports {
+		if archForbiddenImportMatches(pat, spec) {
+			c.rulef("architecture-import", "%s: %s imports %s in dependency %s (%s) which is forbidden (matched %s)", rel, source, spec, dep.ID, dep.Target, pat)
+			return
+		}
+	}
+	if !archPackageAllowed(dep.Imports, spec, language) {
+		c.rulef("architecture-import", "%s: %s imports package %s not allowed by dependency %s (%s); add it to imports", rel, source, spec, dep.ID, dep.Target)
+	}
+}
+
+// checkArchImports 扫描真实 Go/Web import，执行 public、依赖边界与 imports 白名单校验。
+func (c *Checker) checkArchImports(t *archTree, deps []archDependency) {
+	rel := t.rel
+	if len(deps) == 0 {
+		return
+	}
+	allFiles := make([]string, 0)
+	for _, n := range t.ordered {
+		if n.Kind == "file" && !n.effectiveIgnored {
+			allFiles = append(allFiles, n.Path)
+		}
+	}
+	goMods := c.collectGoMods(allFiles)
+	for _, n := range t.ordered {
+		if n.Kind != "file" || n.effectiveIgnored {
+			continue
+		}
+		lang := archLanguageForPath(n.Path)
+		if lang == "" {
+			continue
+		}
+		dep := archOwnerDependency(n.Path, deps)
+		if dep == nil {
+			continue
+		}
+		imports, err := c.archImportsForFile(n.Path, lang)
+		if err != nil {
+			c.rulef("architecture-import", "%s: %s: parse imports: %v", rel, n.Path, err)
+			continue
+		}
+		for _, spec := range imports {
+			if lang == "go" {
+				modDir, modInfo, hasMod := goModFor(n.Path, goMods)
+				mod := modInfo.Module
+				if hasMod && (spec == mod || strings.HasPrefix(spec, mod+"/")) {
+					rest := strings.TrimPrefix(strings.TrimPrefix(spec, mod), "/")
+					targetDir := modDir
+					if rest != "" {
+						targetDir = path.Join(modDir, rest)
+					}
+					tn, ok := t.byPath[targetDir]
+					if !ok || tn.Kind != "dir" {
+						c.rulef("architecture-boundary", "%s: %s imports internal package %s which is not declared in tree", rel, n.Path, spec)
+						continue
+					}
+					c.archCheckPublic(t, n.Path, targetDir, true, rel)
+					targetDep := archOwnerDependency(targetDir, deps)
+					if targetDep == nil {
+						c.rulef("architecture-boundary", "%s: %s imports internal package %s which is not covered by any dependency target", rel, n.Path, targetDir)
+						continue
+					}
+					c.archCheckAllowedDependency(rel, dep, targetDep, n.Path, targetDir)
+					continue
+				}
+				// 标准库与第三方库统一走外部 import 白名单；std 只放行 Go 标准库。
+				c.archCheckExternalImport(rel, n.Path, dep, spec, "go")
+				continue
+			}
+			// web
+			if strings.HasPrefix(spec, ".") || strings.HasPrefix(spec, "/") {
+				target, ok := c.archResolveWebImport(n.Path, spec)
+				if !ok {
+					c.rulef("architecture-boundary", "%s: %s cannot resolve relative import %s", rel, n.Path, spec)
+					continue
+				}
+				tn, exists := t.byPath[target]
+				if !exists {
+					c.rulef("architecture-boundary", "%s: %s relative import %s resolves to %s which is not declared in tree", rel, n.Path, spec, target)
+					continue
+				}
+				c.archCheckPublic(t, n.Path, target, tn.Kind == "dir", rel)
+				if archLanguageForPath(target) == "" {
+					continue
+				}
+				targetDep := archOwnerDependency(target, deps)
+				if targetDep == nil {
+					c.rulef("architecture-boundary", "%s: %s relative import %s resolves to unconstrainted source %s", rel, n.Path, spec, target)
+					continue
+				}
+				c.archCheckAllowedDependency(rel, dep, targetDep, n.Path, target)
+				continue
+			}
+			c.archCheckExternalImport(rel, n.Path, dep, spec, "web")
+		}
+	}
 }
 
 // parseGoMod 解析 go.mod 中的 module、go 指令与全部 require（含 indirect）。
@@ -311,7 +520,6 @@ func (c *Checker) archImportsForFile(rel, language string) ([]string, error) {
 }
 
 // jsCodeMask 标记 JS/TS 文本中属于代码（非注释、非字符串、非模板字面量）的字节位置。
-// import 正则只在 mask 为真的起始位置生效，避免被注释或字符串中形似 import 的文本误报。
 func jsCodeMask(src string) []bool {
 	mask := make([]bool, len(src))
 	const (
@@ -399,186 +607,4 @@ func (c *Checker) archResolveWebImport(source, spec string) (string, bool) {
 		}
 	}
 	return "", false
-}
-
-func (c *Checker) archCheckForbidden(source, spec string, forbids []archForbiddenImport) bool {
-	reported := false
-	for _, f := range forbids {
-		if !archMatch(f.From, source) || !archForbiddenImportMatches(f.Import, spec) {
-			continue
-		}
-		exempt := false
-		for _, exc := range f.Except {
-			if archMatch(exc, source) {
-				exempt = true
-				break
-			}
-		}
-		if exempt {
-			continue
-		}
-		c.rulef("dependencies-package", "contracts/platform/architecture/dependencies.yaml: %s imports %s (%s)", source, spec, f.Reason)
-		reported = true
-	}
-	return reported
-}
-
-// checkArchitectureDependencies 校验 platform.architecture.dependencies。
-func (c *Checker) checkArchitectureDependencies() {
-	if c.skipCodeLayout {
-		return
-	}
-	rel, layers, forbiddens, _ := c.loadArchDependencies()
-	if rel == "" {
-		return
-	}
-	ignores := c.archIgnorePatterns()
-	allPaths, walkErr := archWalk(c.root, ignores)
-	if walkErr != nil {
-		c.rulef("dependencies-layer", "%s: walk repository: %v", rel, walkErr)
-	}
-	srcFiles := make([]string, 0)
-	for _, p := range allPaths {
-		if archLanguageForPath(p) != "" {
-			srcFiles = append(srcFiles, p)
-		}
-	}
-	fileLayer := map[string]string{}
-	layerDirs := map[string]string{}
-	multiMatched := map[string]bool{}
-	for i, f := range forbiddens {
-		fromMatched := false
-		for _, p := range srcFiles {
-			if archMatch(f.From, p) {
-				fromMatched = true
-				break
-			}
-		}
-		if !fromMatched {
-			c.rulef("dependencies-layer", "%s: forbidden_imports[%d].from %s matches no source file", rel, i, f.From)
-		}
-		for _, exc := range f.Except {
-			matched := false
-			for _, p := range srcFiles {
-				if archMatch(exc, p) {
-					matched = true
-					break
-				}
-			}
-			if !matched {
-				c.rulef("dependencies-layer", "%s: forbidden_imports[%d].except %s matches no source file", rel, i, exc)
-			}
-		}
-	}
-	for _, file := range srcFiles {
-		lang := archLanguageForPath(file)
-		matches := make([]string, 0)
-		for _, layer := range layers {
-			if layer.Language == lang && archMatch(layer.In, file) && !archMatchAny(layer.Exclude, file) {
-				matches = append(matches, layer.Name)
-			}
-		}
-		if len(matches) == 0 {
-			c.rulef("dependencies-coverage", "%s: source file %s is not covered by any layer", rel, file)
-			continue
-		}
-		if len(matches) > 1 {
-			multiMatched[file] = true
-			c.rulef("dependencies-coverage", "%s: source file %s matches multiple layers: %s", rel, file, strings.Join(matches, ", "))
-			continue
-		}
-		fileLayer[file] = matches[0]
-		if lang == "go" {
-			if prev, ok := layerDirs[path.Dir(file)]; ok && prev != matches[0] {
-				c.rulef("dependencies-layer", "%s: Go package dir %s spans layers %s and %s", rel, path.Dir(file), prev, matches[0])
-			}
-			layerDirs[path.Dir(file)] = matches[0]
-		}
-	}
-	layerByName := map[string]archLayer{}
-	for _, l := range layers {
-		layerByName[l.Name] = l
-	}
-	goMods := c.collectGoMods(allPaths)
-	// 供 Go 内部包导入定位目标层：目录到层。
-	goDirLayer := map[string]string{}
-	for dir, l := range layerDirs {
-		goDirLayer[dir] = l
-	}
-
-	for _, file := range srcFiles {
-		sourceLayerName, ok := fileLayer[file]
-		if !ok || multiMatched[file] {
-			continue
-		}
-		sourceLayer := layerByName[sourceLayerName]
-		imports, err := c.archImportsForFile(file, sourceLayer.Language)
-		if err != nil {
-			c.rulef("dependencies-layer", "%s: %s: parse imports: %v", rel, file, err)
-			continue
-		}
-		for _, spec := range imports {
-			if c.archCheckForbidden(file, spec, forbiddens) {
-				continue
-			}
-			if sourceLayer.Language == "go" {
-				modDir, mod, hasMod := goModFor(file, goMods)
-				if hasMod && (spec == mod.Module || strings.HasPrefix(spec, mod.Module+"/")) {
-					rest := strings.TrimPrefix(strings.TrimPrefix(spec, mod.Module), "/")
-					targetDir := path.Join(modDir, rest)
-					targetLayer, ok := goDirLayer[targetDir]
-					if !ok {
-						for _, l := range layers {
-							if l.Language == "go" && archMatch(l.In, targetDir+"/_.go") && !archMatchAny(l.Exclude, targetDir+"/_.go") {
-								targetLayer = l.Name
-								break
-							}
-						}
-					}
-					if targetLayer == "" {
-						c.rulef("dependencies-boundary", "%s: %s imports internal package %s which is not in any layer", rel, file, spec)
-						continue
-					}
-					if targetLayer != sourceLayerName && !containsString(sourceLayer.MayUse, targetLayer) {
-						c.rulef("dependencies-boundary", "%s: layer %s (%s) may not import layer %s (%s)", rel, sourceLayerName, file, targetLayer, spec)
-					}
-					continue
-				}
-				if isGoStdlib(spec) {
-					if !archPackageAllowed(sourceLayer.Packages, spec, "go") {
-						c.rulef("dependencies-package", "%s: layer %s (%s) may not import standard library package %s", rel, sourceLayerName, file, spec)
-					}
-					continue
-				}
-				if !archPackageAllowed(sourceLayer.Packages, spec, "go") {
-					c.rulef("dependencies-package", "%s: layer %s (%s) may not import package %s; add it to layer.packages", rel, sourceLayerName, file, spec)
-				}
-				continue
-			}
-			// web
-			if strings.HasPrefix(spec, ".") || strings.HasPrefix(spec, "/") {
-				target, ok := c.archResolveWebImport(file, spec)
-				if !ok {
-					c.rulef("dependencies-boundary", "%s: %s cannot resolve relative import %s", rel, file, spec)
-					continue
-				}
-				if archLanguageForPath(target) == "" {
-					continue // 样式/静态资源由资源规则约束
-				}
-				targetLayer, ok := fileLayer[target]
-				if !ok {
-					c.rulef("dependencies-boundary", "%s: %s relative import %s resolves to unlayered source %s", rel, file, spec, target)
-					continue
-				}
-				if targetLayer != sourceLayerName && !containsString(sourceLayer.MayUse, targetLayer) {
-					c.rulef("dependencies-boundary", "%s: layer %s (%s) may not import layer %s (%s)", rel, sourceLayerName, file, targetLayer, spec)
-				}
-				continue
-			}
-			if archPackageAllowed(sourceLayer.Packages, spec, "web") {
-				continue
-			}
-			c.rulef("dependencies-package", "%s: layer %s (%s) may not import package %s; add it to layer.packages", rel, sourceLayerName, file, spec)
-		}
-	}
 }

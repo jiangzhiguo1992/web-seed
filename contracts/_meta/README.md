@@ -37,8 +37,7 @@
 | `platform.configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数（name/description/env/kind/default/values/min/max/pattern/persist/applies_to）；`persist: public\|sensitive\|encrypted` 标注敏感与存储等级；`applies_to` 指向参数将要应用到的契约或位置（至少一项；目标无需已登记或已实现，不做存在性校验）；`config-cross` 校验 `access_ttl < refresh_ttl`、`idle_timeout < absolute_timeout` 与 `database_max_idle_conns <= database_max_conns`；`config-single-source` 校验环境切换配置未在 `platform.configs` 重复登记 |
 | `platform.registry.yaml` | 终端与模块注册表：clients（status/modules）+ modules（status/optional/clients）；owner_module 唯一来源 |
 | `platform.inits.yaml` | 系统启动编排：backend service/cron/rule 方法列表、frontend client→flow/rule 方法 map；rule 为自由文本 |
-| `platform.architecture.layout.yaml` | 仓库布局：根目录白名单、固定路径、目录增长策略（open/closed/模块目录）、派生与关联关系 |
-| `platform.architecture.dependencies.yaml` | 依赖约束：Go/Web 源文件分层、层间依赖、每层允许导入的库、禁止导入与文件级例外 |
+| `platform.architecture.yaml` | 架构约束（单例 `platform.architecture`）：全量文件/目录树、目录增长与命名/格式规则、public 访问、relations 关系与 dependencies 依赖/导入白名单 |
 | `platform.versions.yaml` | 开发环境与依赖库版本矩阵：工具链（go/node/pnpm）、镜像、按 manifest 目录分组的直接依赖；条目标识为 `id`、用途为不超过 20 字的 `description`，依赖以 `libraries.<group>[]` 组织，含 `source`/`version`/`manifests`/`forbidden`（相似库 `name`/`reason`），与清单文件双向覆盖对账 |
 | `platform.protocol.http.request.yaml` | HTTP 请求头与传输层头 |
 | `platform.protocol.http.response.yaml` | HTTP 状态映射、错误码、响应头与码表 |

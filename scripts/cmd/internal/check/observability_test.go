@@ -174,6 +174,11 @@ func TestContractIDsIncludeFieldPath(t *testing.T) {
 		regexp.MustCompile(`cap\.crons\.[a-z][a-z0-9_]*`),
 	}
 	for _, file := range walkYAML(root, "contracts") {
+		// platform.architecture 的 tree 必须逐字列出真实文件 basename（如 cap.queues.yaml），
+		// 它表达的是文件系统路径而不是契约 ID 引用；其余契约仍执行 ID 字段路径检查。
+		if relPath(root, file) == archContractRel {
+			continue
+		}
 		body := string(mustRead(t, file))
 		for _, re := range valid {
 			body = re.ReplaceAllString(body, "")
