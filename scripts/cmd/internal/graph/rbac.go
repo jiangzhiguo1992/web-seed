@@ -4,19 +4,22 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
 const rbacFile = "contracts/platform/rbac.yaml"
 
-// loadPermissionUsedBy 计算 permissions[].used_by：permission 全限定 ID → 引用它的 requirements 条目全限定 ID。
-// requirements 条目 ID 形如 platform.rbac.requirements.<actions|protocols|services>.<action|protocol|service>。
-func loadPermissionUsedBy(root string) (map[string][]string, error) {
+// loadPermissionUsedCount 计算 permissions[].used_count：
+// permission 全限定 ID → requirements.actions/protocols/services[].permissions 中的引用次数。
+// requirements 缺失或 permission 目录为空时返回空 map，由 min_count 与引用校验处理。
+func loadPermissionUsedCount(root string) (map[string]int, error) {
 	path := filepath.Join(root, rbacFile)
 	if _, err := os.Stat(path); err != nil {
 		if os.IsNotExist(err) {
-			return map[string][]string{}, nil
+			return map[string]int{}, nil
 		}
 		return nil, err
 	}
@@ -24,67 +27,102 @@ func loadPermissionUsedBy(root string) (map[string][]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	sets := map[string]map[string]bool{}
+	counts := map[string]int{}
 	requirements, _ := asMap(doc["requirements"])
-	for _, group := range []struct{ name, field string }{{"actions", "action"}, {"protocols", "protocol"}, {"services", "service"}} {
-		for _, raw := range asList(requirements[group.name]) {
+	for _, group := range []string{"actions", "protocols", "services"} {
+		for _, raw := range asList(requirements[group]) {
 			item, _ := asMap(raw)
-			target, _ := item[group.field].(string)
-			if target == "" {
-				continue
-			}
-			requirementID := contractid.RBACRequirementID(group.name, target)
 			for _, permission := range stringList(item["permissions"]) {
-				if permission == "" {
-					continue
+				if permission != "" {
+					counts[permission]++
 				}
-				if sets[permission] == nil {
-					sets[permission] = map[string]bool{}
-				}
-				sets[permission][requirementID] = true
 			}
 		}
 	}
-	out := map[string][]string{}
-	for permission, set := range sets {
-		out[permission] = sortedKeys(set)
-	}
-	return out, nil
+	return counts, nil
 }
 
-// syncPermissionUsedBy 把 permissions[].used_by 写回 platform.rbac.yaml；返回是否发生改动。
-func (s *Snapshot) syncPermissionUsedBy(root string) (bool, error) {
+// syncPermissionUsedCount 把 permissions[].used_count 写回 platform.rbac.yaml；返回是否发生改动。
+// 当前 permissions[].item 为 flow mapping；字段按模板顺序追加在 description 后。
+func (s *Snapshot) syncPermissionUsedCount(root string) (bool, error) {
 	path := filepath.Join(root, rbacFile)
-	if _, err := os.Stat(path); err != nil {
+	raw, err := os.ReadFile(path)
+	if err != nil {
 		if os.IsNotExist(err) {
 			return false, nil
 		}
 		return false, err
 	}
-	doc, err := loadYAML(path)
-	if err != nil {
-		return false, err
+	text := strings.TrimSuffix(string(raw), "\n")
+	lines := strings.Split(text, "\n")
+	start := -1
+	for i, line := range lines {
+		if strings.HasPrefix(line, "permissions:") {
+			start = i
+			break
+		}
+	}
+	if start < 0 {
+		return false, fmt.Errorf("%s: list permissions not found", path)
 	}
 	changed := false
-	for _, raw := range asList(doc["permissions"]) {
-		item, _ := asMap(raw)
-		id, _ := item["id"].(string)
-		if id == "" {
+	for i := start + 1; i < len(lines); {
+		line := lines[i]
+		if strings.TrimSpace(line) == "" {
+			i++
 			continue
 		}
-		ok, err := syncItemFieldBlock(path, "permissions", "id", id, "used_by", s.PermissionUsedBy[contractid.PermissionID(id)])
+		if !strings.HasPrefix(line, " ") {
+			break
+		}
+		if !isFlowItemStart(line) {
+			i++
+			continue
+		}
+		joined := line
+		end := i
+		open := strings.Index(joined, "{")
+		for flowClose(joined, open) < 0 && end+1 < len(lines) {
+			end++
+			joined += "\n" + lines[end]
+		}
+		closeAt := flowClose(joined, open)
+		if closeAt < 0 {
+			return false, fmt.Errorf("%s: unterminated permission flow mapping at line %d", path, i+1)
+		}
+		id := ""
+		for _, entry := range flowEntries(joined[open+1 : closeAt]) {
+			if flowScalar(entry.key) == "id" {
+				id = flowScalar(entry.value)
+				break
+			}
+		}
+		if id == "" {
+			i = end + 1
+			continue
+		}
+		want := s.PermissionUsedCount[contractid.PermissionID(id)]
+		newText, matched, err := syncFlowRaw(joined, "id", id, "used_count", strconv.Itoa(want))
 		if err != nil {
 			return false, err
 		}
-		if ok {
+		if matched && newText != joined {
+			replaced := strings.Split(newText, "\n")
+			lines = append(lines[:i], append(replaced, lines[end+1:]...)...)
 			changed = true
+			i += len(replaced)
+			continue
 		}
+		i = end + 1
 	}
-	return changed, nil
+	if !changed {
+		return false, nil
+	}
+	return true, os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o644)
 }
 
-// permissionUsedByDrift 报告 permissions[].used_by 与 requirements 计算值不一致的条目。
-func (s *Snapshot) permissionUsedByDrift(root string) ([]string, error) {
+// permissionUsedCountDrift 报告 permissions[].used_count 与 requirements 统计值不一致的条目。
+func (s *Snapshot) permissionUsedCountDrift(root string) ([]string, error) {
 	path := filepath.Join(root, rbacFile)
 	if _, err := os.Stat(path); err != nil {
 		if os.IsNotExist(err) {
@@ -104,10 +142,10 @@ func (s *Snapshot) permissionUsedByDrift(root string) ([]string, error) {
 			continue
 		}
 		full := contractid.PermissionID(id)
-		got := stringList(item["used_by"])
-		want := s.PermissionUsedBy[full]
-		if !sameSet(got, want) {
-			drift = append(drift, fmt.Sprintf("%s: permissions[%d] %s.used_by must be %v, got %v", rbacFile, i, full, want, got))
+		got, _ := asInt(item["used_count"])
+		want := s.PermissionUsedCount[full]
+		if got != want {
+			drift = append(drift, fmt.Sprintf("%s: permissions[%d] %s.used_count must be %d, got %d", rbacFile, i, full, want, got))
 		}
 	}
 	return drift, nil

@@ -4,6 +4,7 @@
 - 日期：2026-12-16
 - 关联：`contracts/platform/rbac.yaml`、`contracts/_meta/platform.rbac.yaml`、`scripts/cmd/internal/check/rbac.go`、`scripts/cmd/internal/contractid/contractid.go`、`scripts/cmd/internal/graph/rbac.go`、`scripts/cmd/gen_rbac/main.go`
 - 后续：本文调整 [0045](0045-rbac-requirements-perm-step-and-route-permissions.md) 中 `permissions` 的最小条数、`permission-catalog` 的权限类型覆盖约束与 `permissions[]` 字段结构。
+> **后续变更（2026-12-16）**：[ADR 0047](0047-rbac-used-count-and-access-storage-used-by-generation.md) 将 `permissions[].used_by` 改为自动生成的 `used_count`（`min_count: 1`），并删除 requirement ID 反向索引；本文其他结论（取消 min_items 等）保留。
 
 ## 背景
 

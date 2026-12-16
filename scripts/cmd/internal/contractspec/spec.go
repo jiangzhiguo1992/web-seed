@@ -249,6 +249,8 @@ type Field struct {
 	// MinItems/MaxItems 约束集合元素数：list/set/map。
 	MinItems any `yaml:"min_items"`
 	MaxItems any `yaml:"max_items"`
+	// MinCount 约束整数计数的最小值，仅允许 integer 叶子字段（如 used_count）。
+	MinCount any `yaml:"min_count"`
 	// MinLen/MaxLen 约束字符串长度。
 	MinLen  any    `yaml:"min_len"`
 	MaxLen  any    `yaml:"max_len"`
@@ -669,7 +671,7 @@ func validateSchemaKeys(path, where string, keys []Field, keyTypes map[string]bo
 				return fmt.Errorf("%s: %s key %s: type and types are mutually exclusive", path, where, key.Name)
 			}
 			if key.Const != nil || len(key.Enum) > 0 || key.Pattern != "" || key.Min != nil || key.Max != nil ||
-				key.MinItems != nil || key.MaxItems != nil || key.MinLen != nil || key.MaxLen != nil || key.Len != nil ||
+				key.MinItems != nil || key.MaxItems != nil || key.MinCount != nil || key.MinLen != nil || key.MaxLen != nil || key.Len != nil ||
 				key.Unique || key.UniqueKey != "" || key.Soft || key.Default != nil || len(key.Examples) > 0 ||
 				len(key.Fields) > 0 || len(key.ItemFields) > 0 || key.NodeRef != "" || key.RootMap ||
 				key.Generated || key.Write != "" {

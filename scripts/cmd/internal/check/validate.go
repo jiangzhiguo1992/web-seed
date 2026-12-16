@@ -266,7 +266,7 @@ func validateFieldTypes(fields []Field, vt ValueTypes, bootstrap bool) error {
 				return fmt.Errorf("field %s: type and types are mutually exclusive", f.Name)
 			}
 			if f.Const != nil || len(f.Enum) > 0 || f.Pattern != "" || f.Min != nil || f.Max != nil ||
-				f.MinItems != nil || f.MaxItems != nil || f.MinLen != nil || f.MaxLen != nil || f.Len != nil ||
+				f.MinItems != nil || f.MaxItems != nil || f.MinCount != nil || f.MinLen != nil || f.MaxLen != nil || f.Len != nil ||
 				f.Unique || f.UniqueKey != "" || f.Soft || f.Default != nil || len(f.Examples) > 0 ||
 				len(f.Fields) > 0 || len(f.ItemFields) > 0 || f.NodeRef != "" || f.RootMap ||
 				f.Generated || f.Write != "" {
@@ -337,6 +337,12 @@ func validateFieldTypes(fields []Field, vt ValueTypes, bootstrap bool) error {
 				}
 				if n, ok := toInt(f.MaxItems); f.MaxItems != nil && (!ok || n < 0) {
 					return fmt.Errorf("field %s: max_items must be a non-negative integer", f.Name)
+				}
+				if f.MinCount != nil && expr.Base != "integer" {
+					return fmt.Errorf("field %s: min_count is only allowed for integer types", f.Name)
+				}
+				if n, ok := toInt(f.MinCount); f.MinCount != nil && (!ok || n < 0) {
+					return fmt.Errorf("field %s: min_count must be a non-negative integer", f.Name)
 				}
 				if f.MinItems != nil && f.MaxItems != nil {
 					minN, ok1 := toInt(f.MinItems)
@@ -536,6 +542,11 @@ func validateFieldConstraints(f Field, expr typeExpr, vt ValueTypes) error {
 				return fmt.Errorf("field %s: max must be an integer for integer type", f.Name)
 			}
 		}
+		if f.MinCount != nil {
+			if _, ok := toInt(f.MinCount); !ok {
+				return fmt.Errorf("field %s: min_count must be an integer for integer type", f.Name)
+			}
+		}
 	}
 	checkValue := func(value any) error {
 		switch leaf.Base {
@@ -564,6 +575,9 @@ func validateFieldConstraints(f Field, expr typeExpr, vt ValueTypes) error {
 			}
 			if max, ok := toFloat(f.Max); ok && n > max {
 				return fmt.Errorf("field %s: value %v > max %v", f.Name, value, max)
+			}
+			if min, ok := toInt(f.MinCount); ok && n < float64(min) {
+				return fmt.Errorf("field %s: value %v < min_count %v", f.Name, value, min)
 			}
 		}
 		return nil
@@ -1036,6 +1050,11 @@ func (c *Checker) checkIntRange(n int, f Field, path string) {
 	if f.Min != nil {
 		if m, ok := toInt(f.Min); ok && n < m {
 			c.rulef("schema.range", "%s: %d < min %d", path, n, m)
+		}
+	}
+	if f.MinCount != nil {
+		if m, ok := toInt(f.MinCount); ok && n < m {
+			c.rulef("schema.range", "%s: %d < min_count %d", path, n, m)
 		}
 	}
 	if f.Max != nil {

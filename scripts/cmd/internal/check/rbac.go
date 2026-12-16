@@ -46,7 +46,7 @@ func (c *Checker) checkRbac() {
 	}
 	c.checkPermissionCodeShape(doc, rel)
 	c.checkPermissionCatalog(doc, rel)
-	c.checkPermissionUsedBy(doc, rel)
+	c.checkPermissionUsedCount(doc, rel)
 	c.checkRbacRequirementShape(doc, rel)
 }
 
@@ -128,26 +128,17 @@ func (c *Checker) checkPermissionCatalog(doc map[string]any, rel string) {
 	}
 }
 
-// checkPermissionUsedBy 校验 permissions[].used_by 等于引用该权限的 requirements 条目全限定 ID 集合。
-func (c *Checker) checkPermissionUsedBy(doc map[string]any, rel string) {
-	wantUsedBy := map[string]map[string]bool{}
+// checkPermissionUsedCount 校验 permissions[].used_count 等于 requirements 三组中引用该权限的次数。
+func (c *Checker) checkPermissionUsedCount(doc map[string]any, rel string) {
+	counts := map[string]int{}
 	requirements, _ := asMap(doc["requirements"])
-	for _, group := range []struct{ name, field string }{{"actions", "action"}, {"protocols", "protocol"}, {"services", "service"}} {
-		for _, raw := range asList(requirements[group.name]) {
+	for _, group := range []string{"actions", "protocols", "services"} {
+		for _, raw := range asList(requirements[group]) {
 			item, _ := asMap(raw)
-			target, _ := item[group.field].(string)
-			if target == "" {
-				continue
-			}
-			requirementID := contractid.RBACRequirementID(group.name, target)
 			for _, permission := range stringList(item["permissions"]) {
-				if permission == "" {
-					continue
+				if permission != "" {
+					counts[permission]++
 				}
-				if wantUsedBy[permission] == nil {
-					wantUsedBy[permission] = map[string]bool{}
-				}
-				wantUsedBy[permission][requirementID] = true
 			}
 		}
 	}
@@ -157,14 +148,10 @@ func (c *Checker) checkPermissionUsedBy(doc map[string]any, rel string) {
 		if code == "" {
 			continue
 		}
-		full := contractid.PermissionID(code)
-		used := stringList(item["used_by"])
-		want := wantUsedBy[full]
-		if want == nil {
-			want = map[string]bool{}
-		}
-		if !sameSet(setOf(used), want) || len(used) != len(setOf(used)) {
-			c.rulef("permission-used-by", "%s: permissions[%d] (%s).used_by must be %v, got %v", rel, i, code, sortedKeys(want), used)
+		got, _ := toInt(item["used_count"])
+		want := counts[contractid.PermissionID(code)]
+		if got != want {
+			c.rulef("permission-used-count", "%s: permissions[%d] (%s).used_count must be %d, got %d", rel, i, code, want, got)
 		}
 	}
 }

@@ -44,25 +44,26 @@ type EntityUsedBy struct {
 }
 
 type Snapshot struct {
-	Tables           map[string]TableUsedBy
-	Entities         map[string]EntityUsedBy
-	Queries          map[string][]string // query ID → service item IDs
-	Enums            map[string][]string // enum ID → entity/capability/step IDs
-	EnumLifecycles   map[string][]string // enum ID → lifecycle IDs
-	Validations      map[string][]string // validation ID → service item IDs
-	Constraints      map[string][]string // constraint ID → query IDs
-	TableSummaries   map[string]string   // table ID → summary；storage 普通条目的 description
-	TableFiles       map[string]string
-	EntityFiles      map[string]string
-	QueryFiles       map[string][]string           // query file → query IDs in item order
-	QueryCRUD        map[string]*QueryCRUD         // query file → 列级 CRUD 反向索引
-	QueryTableFields map[string][]QueryTableFields // query file → 每查询的生成表字段
-	EnumFiles        map[string][]string           // enum file → enum IDs in item order
-	Pages            map[string]PageRefs           // page ID → 入边/出边
-	PageFiles        map[string]string
-	Anchors          *Anchors
-	ConfigParams     map[string]ConfigParamLineage // 参数全路径（不含 platform.configs. 前缀）→ 计划应用位置
-	PermissionUsedBy map[string][]string           // permission 全限定 ID → requirements 条目全限定 ID 集合
+	Tables              map[string]TableUsedBy
+	Entities            map[string]EntityUsedBy
+	Queries             map[string][]string // query ID → service item IDs
+	Enums               map[string][]string // enum ID → entity/capability/step IDs
+	EnumLifecycles      map[string][]string // enum ID → lifecycle IDs
+	Validations         map[string][]string // validation ID → service item IDs
+	Constraints         map[string][]string // constraint ID → query IDs
+	TableSummaries      map[string]string   // table ID → summary；storage 普通条目的 description
+	TableFiles          map[string]string
+	EntityFiles         map[string]string
+	QueryFiles          map[string][]string           // query file → query IDs in item order
+	QueryCRUD           map[string]*QueryCRUD         // query file → 列级 CRUD 反向索引
+	QueryTableFields    map[string][]QueryTableFields // query file → 每查询的生成表字段
+	EnumFiles           map[string][]string           // enum file → enum IDs in item order
+	Pages               map[string]PageRefs           // page ID → 入边/出边
+	PageFiles           map[string]string
+	Anchors             *Anchors
+	ConfigParams        map[string]ConfigParamLineage // 参数全路径（不含 platform.configs. 前缀）→ 计划应用位置
+	PermissionUsedCount map[string]int                // permission 全限定 ID → requirements 中的引用次数
+	StorageTableUsedBy  map[string][]string           // platform.access storage.tables[].table → audits 绑定 id 集合
 }
 
 type tableSet struct {
@@ -490,27 +491,32 @@ func Compute(root string) (*Snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
-	permissionUsedBy, err := loadPermissionUsedBy(root)
+	permissionUsedCount, err := loadPermissionUsedCount(root)
+	if err != nil {
+		return nil, err
+	}
+	storageTableUsedBy, err := loadAccessStorageTableUsedBy(root)
 	if err != nil {
 		return nil, err
 	}
 	snap := &Snapshot{
-		Anchors:          anchors,
-		Pages:            pageRefs,
-		PageFiles:        pageFiles,
-		ConfigParams:     configParams,
-		PermissionUsedBy: permissionUsedBy,
-		Tables:           map[string]TableUsedBy{},
-		Entities:         map[string]EntityUsedBy{},
-		Queries:          map[string][]string{},
-		Validations:      map[string][]string{},
-		Constraints:      map[string][]string{},
-		TableSummaries:   tableSummaries,
-		TableFiles:       tableFiles,
-		EntityFiles:      entityFiles,
-		QueryFiles:       queryFiles,
-		QueryCRUD:        queryCRUD,
-		QueryTableFields: queryTableFields,
+		Anchors:             anchors,
+		Pages:               pageRefs,
+		PageFiles:           pageFiles,
+		ConfigParams:        configParams,
+		PermissionUsedCount: permissionUsedCount,
+		StorageTableUsedBy:  storageTableUsedBy,
+		Tables:              map[string]TableUsedBy{},
+		Entities:            map[string]EntityUsedBy{},
+		Queries:             map[string][]string{},
+		Validations:         map[string][]string{},
+		Constraints:         map[string][]string{},
+		TableSummaries:      tableSummaries,
+		TableFiles:          tableFiles,
+		EntityFiles:         entityFiles,
+		QueryFiles:          queryFiles,
+		QueryCRUD:           queryCRUD,
+		QueryTableFields:    queryTableFields,
 	}
 	for id, ts := range tables {
 		indexes := map[string][]string{}
@@ -754,10 +760,15 @@ func (s *Snapshot) Write(root string) ([]string, error) {
 	if ok {
 		changed = append(changed, storageRel)
 	}
-	if ok, err := s.syncPermissionUsedBy(root); err != nil {
+	if ok, err := s.syncPermissionUsedCount(root); err != nil {
 		return changed, err
 	} else if ok {
 		changed = append(changed, rbacFile)
+	}
+	if ok, err := s.syncAccessStorageTableUsedBy(root); err != nil {
+		return changed, err
+	} else if ok {
+		changed = append(changed, accessFile)
 	}
 	return changed, nil
 }
@@ -936,11 +947,16 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 		return nil, err
 	}
 	drift = append(drift, storageDrift...)
-	permissionDrift, err := s.permissionUsedByDrift(root)
+	permissionDrift, err := s.permissionUsedCountDrift(root)
 	if err != nil {
 		return nil, err
 	}
 	drift = append(drift, permissionDrift...)
+	accessStorageDrift, err := s.accessStorageTableUsedByDrift(root)
+	if err != nil {
+		return nil, err
+	}
+	drift = append(drift, accessStorageDrift...)
 	return drift, nil
 }
 

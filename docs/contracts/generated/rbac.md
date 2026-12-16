@@ -2,7 +2,7 @@
 
 > 本文件由 `make gen-rbac` 生成，禁止手改。来源：`contracts/platform/rbac.yaml`。
 > 权限点目录是唯一授权词表；权限由三类载体声明，并以 `requirements.actions` / `requirements.protocols` / `requirements.services` 三组做双向索引。
-> `permissions[].used_by` 是引用该权限的 requirements 条目全限定 ID 集合，由 `gen-graph` 写入，禁止手改。
+> `permissions[].used_count` 是引用该权限的 requirements 条目引用次数，由 `gen-graph` 统计写回，禁止手改。
 
 ## 统计
 
@@ -22,22 +22,22 @@
 
 ## 权限点
 
-| id | resource | action | description | used_by |
-|---|---|---|---|---|
-| dictionary_create | dictionary | create | 创建字典 | platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary.post |
-| dictionary_read | dictionary | read | 查看字典 | platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary.get<br>platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get<br>platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get<br>platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get |
-| dictionary_update | dictionary | update | 修改字典（含导入、移动、启停） | platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post<br>platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch<br>platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post<br>platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post |
-| dictionary_delete | dictionary | delete | 删除字典 | platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete |
-| attachment_create | attachment | create | 上传附件（创建） | platform.rbac.requirements.protocols.cap.protocols.http.attachment.paths.admin.v1.attachment.post |
-| attachment_read | attachment | read | 查看与下载附件 | platform.rbac.requirements.protocols.cap.protocols.http.attachment.paths.admin.v1.attachment.get<br>platform.rbac.requirements.protocols.cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get<br>platform.rbac.requirements.protocols.cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get |
-| attachment_update | attachment | update | 完成或标记附件上传 | platform.rbac.requirements.protocols.cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post<br>platform.rbac.requirements.protocols.cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post |
-| attachment_delete | attachment | delete | 删除附件 | platform.rbac.requirements.protocols.cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete |
-| unit_read | unit | read | 查看计量单位 | platform.rbac.requirements.protocols.cap.protocols.http.unit.paths.admin.v1.unit.get<br>platform.rbac.requirements.protocols.cap.protocols.http.unit.paths.admin.v1.unit/{code}.get<br>platform.rbac.requirements.protocols.cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get |
-| audit_create | audit | create | 上报审计事件 | platform.rbac.requirements.protocols.cap.protocols.http.audit.paths.admin.v1.audit/report.post |
-| account_create | account | create | 创建账号 | platform.rbac.requirements.protocols.cap.protocols.http.account.paths.admin.v1.account.post |
-| account_read | account | read | 查看账号 | platform.rbac.requirements.protocols.cap.protocols.http.account.paths.admin.v1.account.get<br>platform.rbac.requirements.protocols.cap.protocols.http.account.paths.admin.v1.account/{id}.get |
-| account_update | account | update | 修改账号（含激活、封禁、绑定认证） | platform.rbac.requirements.actions.feature.pages.account_list.actions.activate.steps.require_permission<br>platform.rbac.requirements.protocols.cap.protocols.http.account.paths.admin.v1.account/{id}.patch<br>platform.rbac.requirements.protocols.cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post<br>platform.rbac.requirements.protocols.cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post<br>platform.rbac.requirements.protocols.cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post<br>platform.rbac.requirements.protocols.cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post<br>platform.rbac.requirements.protocols.cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post<br>platform.rbac.requirements.services.cap.services.account.services.update.steps.require_permission |
-| account_delete | account | delete | 删除账号 | platform.rbac.requirements.protocols.cap.protocols.http.account.paths.admin.v1.account/{id}.delete |
+| id | resource | action | description | used_count |
+|---|---|---|---|---:|
+| dictionary_create | dictionary | create | 创建字典 | 1 |
+| dictionary_read | dictionary | read | 查看字典 | 4 |
+| dictionary_update | dictionary | update | 修改字典（含导入、移动、启停） | 4 |
+| dictionary_delete | dictionary | delete | 删除字典 | 1 |
+| attachment_create | attachment | create | 上传附件（创建） | 1 |
+| attachment_read | attachment | read | 查看与下载附件 | 3 |
+| attachment_update | attachment | update | 完成或标记附件上传 | 2 |
+| attachment_delete | attachment | delete | 删除附件 | 1 |
+| unit_read | unit | read | 查看计量单位 | 3 |
+| audit_create | audit | create | 上报审计事件 | 1 |
+| account_create | account | create | 创建账号 | 1 |
+| account_read | account | read | 查看账号 | 2 |
+| account_update | account | update | 修改账号（含激活、封禁、绑定认证） | 8 |
+| account_delete | account | delete | 删除账号 | 1 |
 
 ## requirements.actions
 

@@ -11,33 +11,33 @@ do_not:
   - "资源级权限不要只靠权限点，必须在 features/flows 声明"
   - "权限只在三类载体声明：cap.http_route 的 route_policy.permissions、feature.pages 的 kind=perm step、cap.services 的 kind=perm step；requirements 只做双向索引"
   - "requirements 的 actions/protocols/services 与载体 permissions 必须完全一致；不得只改一侧"
-  - "permissions[].used_by 由 gen-graph 根据 requirements 写回，禁止手改；修改 requirements 后必须运行 make gen-graph"
+  - "permissions[].used_count 由 gen-graph 按 requirements 统计写回，禁止手改；修改 requirements 后必须运行 make gen-graph"
   - "permissions 是全部满足（AND）的权限点集合；禁止通配"
 
 permissions:
   # ---------- 字典 ----------
-  - { id: dictionary_create, resource: dictionary, action: create, description: "创建字典", used_by: [ platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary.post ] }
-  - { id: dictionary_read, resource: dictionary, action: read, description: "查看字典", used_by: [ platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary.get, "platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get", "platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get", "platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get" ] }
-  - { id: dictionary_update, resource: dictionary, action: update, description: "修改字典（含导入、移动、启停）", used_by: [ platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post, "platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch", "platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post", "platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post" ] }
-  - { id: dictionary_delete, resource: dictionary, action: delete, description: "删除字典", used_by: [ "platform.rbac.requirements.protocols.cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete" ] }
+  - { id: dictionary_create, resource: dictionary, action: create, description: "创建字典", used_count: 1 }
+  - { id: dictionary_read, resource: dictionary, action: read, description: "查看字典", used_count: 4 }
+  - { id: dictionary_update, resource: dictionary, action: update, description: "修改字典（含导入、移动、启停）", used_count: 4 }
+  - { id: dictionary_delete, resource: dictionary, action: delete, description: "删除字典", used_count: 1 }
 
   # ---------- 附件 ----------
-  - { id: attachment_create, resource: attachment, action: create, description: "上传附件（创建）", used_by: [ platform.rbac.requirements.protocols.cap.protocols.http.attachment.paths.admin.v1.attachment.post ] }
-  - { id: attachment_read, resource: attachment, action: read, description: "查看与下载附件", used_by: [ platform.rbac.requirements.protocols.cap.protocols.http.attachment.paths.admin.v1.attachment.get, "platform.rbac.requirements.protocols.cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get", "platform.rbac.requirements.protocols.cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get" ] }
-  - { id: attachment_update, resource: attachment, action: update, description: "完成或标记附件上传", used_by: [ "platform.rbac.requirements.protocols.cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post", "platform.rbac.requirements.protocols.cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post" ] }
-  - { id: attachment_delete, resource: attachment, action: delete, description: "删除附件", used_by: [ "platform.rbac.requirements.protocols.cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete" ] }
+  - { id: attachment_create, resource: attachment, action: create, description: "上传附件（创建）", used_count: 1 }
+  - { id: attachment_read, resource: attachment, action: read, description: "查看与下载附件", used_count: 3 }
+  - { id: attachment_update, resource: attachment, action: update, description: "完成或标记附件上传", used_count: 2 }
+  - { id: attachment_delete, resource: attachment, action: delete, description: "删除附件", used_count: 1 }
 
   # ---------- 计量单位 ----------
-  - { id: unit_read, resource: unit, action: read, description: "查看计量单位", used_by: [ platform.rbac.requirements.protocols.cap.protocols.http.unit.paths.admin.v1.unit.get, "platform.rbac.requirements.protocols.cap.protocols.http.unit.paths.admin.v1.unit/{code}.get", "platform.rbac.requirements.protocols.cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get" ] }
+  - { id: unit_read, resource: unit, action: read, description: "查看计量单位", used_count: 3 }
 
   # ---------- 审计 ----------
-  - { id: audit_create, resource: audit, action: create, description: "上报审计事件", used_by: [ platform.rbac.requirements.protocols.cap.protocols.http.audit.paths.admin.v1.audit/report.post ] }
+  - { id: audit_create, resource: audit, action: create, description: "上报审计事件", used_count: 1 }
 
   # ---------- 账号 ----------
-  - { id: account_create, resource: account, action: create, description: "创建账号", used_by: [ platform.rbac.requirements.protocols.cap.protocols.http.account.paths.admin.v1.account.post ] }
-  - { id: account_read, resource: account, action: read, description: "查看账号", used_by: [ platform.rbac.requirements.protocols.cap.protocols.http.account.paths.admin.v1.account.get, "platform.rbac.requirements.protocols.cap.protocols.http.account.paths.admin.v1.account/{id}.get" ] }
-  - { id: account_update, resource: account, action: update, description: "修改账号（含激活、封禁、绑定认证）", used_by: [ platform.rbac.requirements.actions.feature.pages.account_list.actions.activate.steps.require_permission, "platform.rbac.requirements.protocols.cap.protocols.http.account.paths.admin.v1.account/{id}.patch", "platform.rbac.requirements.protocols.cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post", "platform.rbac.requirements.protocols.cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post", platform.rbac.requirements.protocols.cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post, platform.rbac.requirements.protocols.cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post, platform.rbac.requirements.protocols.cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post, platform.rbac.requirements.services.cap.services.account.services.update.steps.require_permission ] }
-  - { id: account_delete, resource: account, action: delete, description: "删除账号", used_by: [ "platform.rbac.requirements.protocols.cap.protocols.http.account.paths.admin.v1.account/{id}.delete" ] }
+  - { id: account_create, resource: account, action: create, description: "创建账号", used_count: 1 }
+  - { id: account_read, resource: account, action: read, description: "查看账号", used_count: 2 }
+  - { id: account_update, resource: account, action: update, description: "修改账号（含激活、封禁、绑定认证）", used_count: 8 }
+  - { id: account_delete, resource: account, action: delete, description: "删除账号", used_count: 1 }
 
 requirements:
   actions:

@@ -75,6 +75,7 @@ func relaxGeneratedFieldsIn(fields []Field, generated bool) []Field {
 			out[i].Required = false
 			out[i].MinItems = nil
 			out[i].MaxItems = nil
+			out[i].MinCount = nil
 		}
 		out[i].Fields = relaxGeneratedFieldsIn(f.Fields, inherited)
 		out[i].ItemFields = relaxGeneratedFieldsIn(f.ItemFields, inherited)

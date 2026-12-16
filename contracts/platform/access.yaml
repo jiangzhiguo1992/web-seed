@@ -163,29 +163,29 @@ storage:
   tables:
     - table: audit_backend_log
       used_by:
-        - account_create
-        - account_update
-        - account_delete
         - account_activate
+        - account_create
+        - account_delete
         - account_suspend
+        - account_update
+        - attachment_complete_upload
+        - attachment_create_upload
+        - attachment_delete
+        - attachment_fail_upload
+        - auth_bind_email
+        - auth_bind_password
+        - auth_bind_phone
         - auth_login
-        - verification_send
-        - verification_verify
-        - token_logout
-        - token_refresh
         - dictionary_create
-        - dictionary_update
+        - dictionary_delete
         - dictionary_import
         - dictionary_move
         - dictionary_set_status
-        - dictionary_delete
-        - attachment_create_upload
-        - attachment_complete_upload
-        - attachment_delete
-        - attachment_fail_upload
-        - auth_bind_password
-        - auth_bind_phone
-        - auth_bind_email
+        - dictionary_update
+        - token_logout
+        - token_refresh
+        - verification_send
+        - verification_verify
     - table: audit_frontend_log
       used_by:
         - account_delete_broadcast

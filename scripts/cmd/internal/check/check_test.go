@@ -4362,3 +4362,29 @@ func TestEnumLifecyclesMissingFieldRejected(t *testing.T) {
 		t.Fatalf("missing lifecycles not rejected: %v", c.errs)
 	}
 }
+
+func TestValidateMinCountConstraint(t *testing.T) {
+	f := Field{Name: "x", Type: "_types.basics.integer", MinCount: 1}
+	if err := validateFieldTypes([]Field{f}, testValueTypes(), false); err != nil {
+		t.Fatalf("integer min_count rejected: %v", err)
+	}
+	c := &Checker{}
+	c.validateValue(0, f, "x")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "0 < min_count 1") {
+		t.Fatalf("min_count not enforced: %v", c.errs)
+	}
+	c = &Checker{}
+	c.validateValue(1, f, "x")
+	if len(c.errs) != 0 {
+		t.Fatalf("min_count boundary rejected: %v", c.errs)
+	}
+
+	badType := Field{Name: "x", Type: "_types.basics.string", MinCount: 1}
+	if err := validateFieldTypes([]Field{badType}, testValueTypes(), false); err == nil || !strings.Contains(err.Error(), "min_count is only allowed for integer") {
+		t.Fatalf("min_count on string must fail: %v", err)
+	}
+	badValue := Field{Name: "x", Type: "_types.basics.integer", MinCount: -1}
+	if err := validateFieldTypes([]Field{badValue}, testValueTypes(), false); err == nil || !strings.Contains(err.Error(), "min_count must be a non-negative integer") {
+		t.Fatalf("negative min_count must fail: %v", err)
+	}
+}

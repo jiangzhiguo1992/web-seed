@@ -11,10 +11,10 @@ schema_version: 1
 stability: draft
 do_not: [ "x" ]
 permissions:
-  - { id: x_create, resource: x, action: create, description: "x", used_by: [ platform.rbac.requirements.actions.feature.pages.x.actions.a.steps.p ] }
-  - { id: x_read, resource: x, action: read, description: "x", used_by: [ platform.rbac.requirements.services.cap.services.x.services.s.steps.p ] }
-  - { id: x_update, resource: x, action: update, description: "x", used_by: [ platform.rbac.requirements.protocols.cap.protocols.http.x.paths.admin.v1.x.post, platform.rbac.requirements.services.cap.services.x.services.s.steps.q ] }
-  - { id: x_delete, resource: x, action: delete, description: "x", used_by: [ platform.rbac.requirements.actions.feature.pages.x.actions.a.steps.q ] }
+  - { id: x_create, resource: x, action: create, description: "x", used_count: 1 }
+  - { id: x_read, resource: x, action: read, description: "x", used_count: 1 }
+  - { id: x_update, resource: x, action: update, description: "x", used_count: 2 }
+  - { id: x_delete, resource: x, action: delete, description: "x", used_count: 1 }
 requirements:
   actions:
     - { action: feature.pages.x.actions.a.steps.p, permissions: [ platform.rbac.permissions.x_create ] }
@@ -93,21 +93,21 @@ func TestRBACPermissionCatalog(t *testing.T) {
 	}
 }
 
-func TestRBACPermissionUsedBy(t *testing.T) {
+func TestRBACPermissionUsedCount(t *testing.T) {
 	c := newRbacChecker(t, rbacBaseDoc)
 	c.checkRbac()
 	if len(c.errs) != 0 {
-		t.Fatalf("valid permission used_by rejected: %v", c.errs)
+		t.Fatalf("valid permission used_count rejected: %v", c.errs)
 	}
 
 	body := strings.Replace(rbacBaseDoc,
-		"used_by: [ platform.rbac.requirements.actions.feature.pages.x.actions.a.steps.p ]",
-		"used_by: [ platform.rbac.requirements.actions.feature.pages.x.actions.a.steps.q ]", 1)
+		`id: x_create, resource: x, action: create, description: "x", used_count: 1`,
+		`id: x_create, resource: x, action: create, description: "x", used_count: 2`, 1)
 	c = newRbacChecker(t, body)
 	c.checkRbac()
-	mustContainRule(t, c.errs, "permission-used-by")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "used_by must be") {
-		t.Fatalf("wrong permission used_by not reported: %v", c.errs)
+	mustContainRule(t, c.errs, "permission-used-count")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "used_count must be 1, got 2") {
+		t.Fatalf("wrong permission used_count not reported: %v", c.errs)
 	}
 }
 
