@@ -150,7 +150,7 @@ fields:
                   - { name: description, type: _types.basics.string, required: true, description: "header 含义" }
                   - { name: multiple, type: _types.basics.boolean, required: false, default: false, description: "是否允许重复；如 Link" }
               - { name: code, type: _types.basics.integer.32, required: true, description: "业务码；2xx 必须是 0，非 2xx 必须取自 owner_module 的 code_mapping_rules.<module>.codes" }
-              - { name: msg, type: _types.basics.string, required: true, pattern: '^platform\.i18n\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*$', description: "响应消息的 i18n 引用；2xx 必须是存在的 platform.i18n 文案；非 2xx 必须等于 status+code 对应 wire 错误的 i18n" }
+              - { name: msg, type: _types.basics.string, required: true, pattern: '^platform\.i18n\.[a-z][a-z0-9_]*\.strings\.[a-z][a-z0-9_.]*$', description: "响应消息的 i18n 引用；2xx 必须是存在的 platform.i18n 文案；非 2xx 必须等于 status+code 对应 wire 错误的 i18n" }
               - name: body
                 type: _types.structures.object
                 required: false

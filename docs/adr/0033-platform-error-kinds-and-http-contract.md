@@ -15,7 +15,7 @@
    - `wire`：后端产生且随协议返回前端，必须在 `platform.protocol.http.response.codes` 登记 code/status；
    - `backend`：后端产生且不随协议返回前端（原 `internal`），只能在 data/capabilities 错误来源与 `wire_mappings` 中出现；
    - `frontend`：前端自产生、不返回后端但展示给用户，不进入 HTTP response 或 `response.codes`。
-3. **错误/文案引用归属**：契约中对 `platform.errors.<module>.<CODE>` 与 `platform.i18n.<module>.<id>` 的引用（含 `description` 等字段，YAML 注释不算）必须指向自身模块或 `base`/`system`；`platform.protocol.http.response` 的 `codes`/`wire_mappings` 为全局错误注册表例外。`errors`/`i18n` 文件的 `owner_module` 必须等于文件名 stem。
+3. **错误/文案引用归属**：契约中对 `platform.errors.<module>.errors.<CODE>` 与 `platform.i18n.<module>.strings.<id>` 的引用（含 `description` 等字段，YAML 注释不算）必须指向自身模块或 `base`/`system`；`platform.protocol.http.response` 的 `codes`/`wire_mappings` 为全局错误注册表例外。`errors`/`i18n` 文件的 `owner_module` 必须等于文件名 stem。
 4. **used_by 统计**：errors/i18n 的 `used_by` 只统计契约结构化字段中的引用；`description`、`do_not`、`comment` 等说明性文本、YAML 注释、scenarios 与自身文件不计入。
 5. **response.msg 一致性**：`cap.protocols.http` 非 2xx 响应的 `msg` 必须等于 `status + code` 对应 wire 错误的 `i18n` 引用；2xx 的 `msg` 必须是存在的 `platform.i18n` 引用。
 6. **header_values 结构化**：

@@ -97,7 +97,7 @@ indexes:
     columns: [ code ]
     unique: true
     comment: "单位编码全局唯一；停用或软删后不释放"
-    errors: [ platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED ]
+    errors: [ platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED ]
     used_by:
       - data.queries.unit.queries.get_unit_by_code
 

@@ -156,19 +156,35 @@ export interface OpenApiAttachmentPage {
 
 export interface OpenApiAuditReportInput {
   action: string
+  action_step: string
   after?: Record<string, unknown> | null
+  app_version?: string | null
   before?: Record<string, unknown> | null
-  count?: number | null
+  client: string
+  count: number
   device_id?: string | null
+  duration_ms?: number | null
+  error_code?: string | null
   event_id: string
   ip?: string | null
+  locale?: string | null
   module: string
   occurred_at: number
+  page: string
+  page_action: string
+  page_route?: string | null
+  platform?: string | null
+  referer?: string | null
   request_id: string
   result: string
+  role?: string | null
   sub_module: string
   target_id: string
   target_type: string
+  timezone?: string | null
+  trace_id?: string | null
+  trigger?: string | null
+  user_agent?: string | null
 }
 
 export interface OpenApiAuthAttributes {
@@ -516,19 +532,35 @@ export type OperationTypes = {
     request: {
       Accept?: "application/json"
       action: string
+      action_step: string
       after?: Record<string, unknown> | null
+      app_version?: string | null
       before?: Record<string, unknown> | null
-      count?: number | null
+      client: string
+      count: number
       device_id?: string | null
+      duration_ms?: number | null
+      error_code?: string | null
       event_id: string
       ip?: string | null
+      locale?: string | null
       module: string
       occurred_at: number
+      page: string
+      page_action: string
+      page_route?: string | null
+      platform?: string | null
+      referer?: string | null
       request_id: string
       result: string
+      role?: string | null
       sub_module: string
       target_id: string
       target_type: string
+      timezone?: string | null
+      trace_id?: string | null
+      trigger?: string | null
+      user_agent?: string | null
     }
     response: void
   }

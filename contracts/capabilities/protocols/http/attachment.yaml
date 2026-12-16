@@ -43,7 +43,7 @@ paths:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.ok
+                msg: platform.i18n.base.strings.ok
                 body: { kind: json, type: cap.services.attachment.schemas.AttachmentPage }
           used_by:
             - feature.flows.attachment.operations.list.steps.list
@@ -63,13 +63,13 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                   - { name: Location, required: true, type: _types.basics.string, description: "新附件资源地址" }
                 code: 0
-                msg: platform.i18n.base.created
+                msg: platform.i18n.base.strings.created
                 body: { kind: json, type: cap.services.attachment.schemas.UploadTicket }
             409:
-              - { code: 30008, msg: platform.i18n.common.attachment.object_key_taken }
+              - { code: 30008, msg: platform.i18n.common.strings.attachment.object_key_taken }
             422:
-              - { code: 30009, msg: platform.i18n.common.attachment.owner_invalid }
-              - { code: 30010, msg: platform.i18n.common.attachment.invalid }
+              - { code: 30009, msg: platform.i18n.common.strings.attachment.owner_invalid }
+              - { code: 30010, msg: platform.i18n.common.strings.attachment.invalid }
           used_by:
             - feature.flows.attachment.operations.create_upload.steps.create
 
@@ -88,10 +88,10 @@ paths:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.ok
+                msg: platform.i18n.base.strings.ok
                 body: { kind: json, type: data.entities.attachment }
             404:
-              - { code: 30007, msg: platform.i18n.common.attachment.not_found }
+              - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
           used_by:
             - feature.flows.attachment.operations.get.steps.get
 
@@ -106,11 +106,11 @@ paths:
               - { name: id, type: _types.customs.id, description: "附件 ID", to: params.id }
           response:
             204:
-              - { code: 0, msg: platform.i18n.base.no_content }
+              - { code: 0, msg: platform.i18n.base.strings.no_content }
             404:
-              - { code: 30007, msg: platform.i18n.common.attachment.not_found }
+              - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
             409:
-              - { code: 30011, msg: platform.i18n.common.attachment.illegal_transition }
+              - { code: 30011, msg: platform.i18n.common.strings.attachment.illegal_transition }
           used_by:
             - feature.flows.attachment.operations.delete.steps.delete
 
@@ -129,14 +129,14 @@ paths:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.ok
+                msg: platform.i18n.base.strings.ok
                 body: { kind: json, type: data.entities.attachment }
             404:
-              - { code: 30007, msg: platform.i18n.common.attachment.not_found }
+              - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
             409:
-              - { code: 30011, msg: platform.i18n.common.attachment.illegal_transition }
+              - { code: 30011, msg: platform.i18n.common.strings.attachment.illegal_transition }
             422:
-              - { code: 30010, msg: platform.i18n.common.attachment.invalid }
+              - { code: 30010, msg: platform.i18n.common.strings.attachment.invalid }
           used_by:
             - feature.flows.attachment.operations.complete.steps.complete
 
@@ -155,12 +155,12 @@ paths:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.ok
+                msg: platform.i18n.base.strings.ok
                 body: { kind: json, type: cap.services.attachment.schemas.SignedURL }
             404:
-              - { code: 30007, msg: platform.i18n.common.attachment.not_found }
+              - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
             409:
-              - { code: 30011, msg: platform.i18n.common.attachment.illegal_transition }
+              - { code: 30011, msg: platform.i18n.common.strings.attachment.illegal_transition }
           used_by:
             - feature.flows.attachment.operations.download.steps.download
 
@@ -179,11 +179,11 @@ paths:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.ok
+                msg: platform.i18n.base.strings.ok
                 body: { kind: json, type: data.entities.attachment }
             404:
-              - { code: 30007, msg: platform.i18n.common.attachment.not_found }
+              - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
             409:
-              - { code: 30011, msg: platform.i18n.common.attachment.illegal_transition }
+              - { code: 30011, msg: platform.i18n.common.strings.attachment.illegal_transition }
           used_by:
             - feature.flows.attachment.operations.fail.steps.fail

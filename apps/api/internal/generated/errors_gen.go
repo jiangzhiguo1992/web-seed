@@ -21,108 +21,108 @@ type ErrorCode struct {
 }
 
 const (
-	CommonBadRequest                 = "platform.errors.base.COMMON_BAD_REQUEST"
-	CommonUnauthorized               = "platform.errors.base.COMMON_UNAUTHORIZED"
-	CommonForbidden                  = "platform.errors.base.COMMON_FORBIDDEN"
-	CommonNotFound                   = "platform.errors.base.COMMON_NOT_FOUND"
-	CommonConflict                   = "platform.errors.base.COMMON_CONFLICT"
-	CommonRateLimited                = "platform.errors.base.COMMON_RATE_LIMITED"
-	CommonInternal                   = "platform.errors.base.COMMON_INTERNAL"
-	CommonLoopExhausted              = "platform.errors.base.COMMON_LOOP_EXHAUSTED"
-	CommonUnavailable                = "platform.errors.base.COMMON_UNAVAILABLE"
-	CommonPayloadTooLarge            = "platform.errors.base.COMMON_PAYLOAD_TOO_LARGE"
-	CommonUnsupportedMediaType       = "platform.errors.base.COMMON_UNSUPPORTED_MEDIA_TYPE"
-	CommonGone                       = "platform.errors.base.COMMON_GONE"
-	CommonMethodNotAllowed           = "platform.errors.base.COMMON_METHOD_NOT_ALLOWED"
-	DictionaryNotFound               = "platform.errors.common.DICTIONARY_NOT_FOUND"
-	DictionaryCodeTaken              = "platform.errors.common.DICTIONARY_CODE_TAKEN"
-	DictionaryInvalid                = "platform.errors.common.DICTIONARY_INVALID"
-	DictionaryParentInvalid          = "platform.errors.common.DICTIONARY_PARENT_INVALID"
-	DictionaryIllegalTransition      = "platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION"
-	DictionaryHasChildren            = "platform.errors.common.DICTIONARY_HAS_CHILDREN"
-	AttachmentNotFound               = "platform.errors.common.ATTACHMENT_NOT_FOUND"
-	AttachmentObjectKeyTaken         = "platform.errors.common.ATTACHMENT_OBJECT_KEY_TAKEN"
-	AttachmentOwnerInvalid           = "platform.errors.common.ATTACHMENT_OWNER_INVALID"
-	AttachmentInvalid                = "platform.errors.common.ATTACHMENT_INVALID"
-	AttachmentIllegalTransition      = "platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION"
-	UnitNotFound                     = "platform.errors.common.UNIT_NOT_FOUND"
-	AccountNotFound                  = "platform.errors.account.ACCOUNT_NOT_FOUND"
-	AccountNumberTaken               = "platform.errors.account.ACCOUNT_NUMBER_TAKEN"
-	AccountNumberInvalid             = "platform.errors.account.ACCOUNT_NUMBER_INVALID"
-	AccountNicknameInvalid           = "platform.errors.account.ACCOUNT_NICKNAME_INVALID"
-	AccountSuspended                 = "platform.errors.account.ACCOUNT_SUSPENDED"
-	AccountIllegalTransition         = "platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION"
-	AccountAlreadyDeleted            = "platform.errors.account.ACCOUNT_ALREADY_DELETED"
-	AuthInvalidCredentials           = "platform.errors.account.AUTH_INVALID_CREDENTIALS"
-	AuthLocked                       = "platform.errors.account.AUTH_LOCKED"
-	AuthUsernameTaken                = "platform.errors.account.AUTH_USERNAME_TAKEN"
-	AuthPhoneTaken                   = "platform.errors.account.AUTH_PHONE_TAKEN"
-	AuthEmailTaken                   = "platform.errors.account.AUTH_EMAIL_TAKEN"
-	AuthPhoneInvalid                 = "platform.errors.account.AUTH_PHONE_INVALID"
-	AuthEmailInvalid                 = "platform.errors.account.AUTH_EMAIL_INVALID"
-	AuthWeakPassword                 = "platform.errors.account.AUTH_WEAK_PASSWORD"
-	AuthVerificationInvalid          = "platform.errors.account.AUTH_VERIFICATION_INVALID"
-	AuthVerificationExpired          = "platform.errors.account.AUTH_VERIFICATION_EXPIRED"
-	AuthVerificationAttemptsExceeded = "platform.errors.account.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED"
-	AuthVerificationTargetInvalid    = "platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID"
-	AuthTokenInvalid                 = "platform.errors.account.AUTH_TOKEN_INVALID"
-	AuthTokenExpired                 = "platform.errors.account.AUTH_TOKEN_EXPIRED"
-	AccountUserIdInvalid             = "platform.errors.account.ACCOUNT_USER_ID_INVALID"
-	AccountNotifierUnavailable       = "platform.errors.account.ACCOUNT_NOTIFIER_UNAVAILABLE"
-	InfraDbConstraintViolated        = "platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED"
-	InfraDbNotConfigured             = "platform.errors.system.INFRA_DB_NOT_CONFIGURED"
-	InfraDbUnavailable               = "platform.errors.system.INFRA_DB_UNAVAILABLE"
+	CommonBadRequest                 = "platform.errors.base.errors.COMMON_BAD_REQUEST"
+	CommonUnauthorized               = "platform.errors.base.errors.COMMON_UNAUTHORIZED"
+	CommonForbidden                  = "platform.errors.base.errors.COMMON_FORBIDDEN"
+	CommonNotFound                   = "platform.errors.base.errors.COMMON_NOT_FOUND"
+	CommonConflict                   = "platform.errors.base.errors.COMMON_CONFLICT"
+	CommonRateLimited                = "platform.errors.base.errors.COMMON_RATE_LIMITED"
+	CommonInternal                   = "platform.errors.base.errors.COMMON_INTERNAL"
+	CommonLoopExhausted              = "platform.errors.base.errors.COMMON_LOOP_EXHAUSTED"
+	CommonUnavailable                = "platform.errors.base.errors.COMMON_UNAVAILABLE"
+	CommonPayloadTooLarge            = "platform.errors.base.errors.COMMON_PAYLOAD_TOO_LARGE"
+	CommonUnsupportedMediaType       = "platform.errors.base.errors.COMMON_UNSUPPORTED_MEDIA_TYPE"
+	CommonGone                       = "platform.errors.base.errors.COMMON_GONE"
+	CommonMethodNotAllowed           = "platform.errors.base.errors.COMMON_METHOD_NOT_ALLOWED"
+	DictionaryNotFound               = "platform.errors.common.errors.DICTIONARY_NOT_FOUND"
+	DictionaryCodeTaken              = "platform.errors.common.errors.DICTIONARY_CODE_TAKEN"
+	DictionaryInvalid                = "platform.errors.common.errors.DICTIONARY_INVALID"
+	DictionaryParentInvalid          = "platform.errors.common.errors.DICTIONARY_PARENT_INVALID"
+	DictionaryIllegalTransition      = "platform.errors.common.errors.DICTIONARY_ILLEGAL_TRANSITION"
+	DictionaryHasChildren            = "platform.errors.common.errors.DICTIONARY_HAS_CHILDREN"
+	AttachmentNotFound               = "platform.errors.common.errors.ATTACHMENT_NOT_FOUND"
+	AttachmentObjectKeyTaken         = "platform.errors.common.errors.ATTACHMENT_OBJECT_KEY_TAKEN"
+	AttachmentOwnerInvalid           = "platform.errors.common.errors.ATTACHMENT_OWNER_INVALID"
+	AttachmentInvalid                = "platform.errors.common.errors.ATTACHMENT_INVALID"
+	AttachmentIllegalTransition      = "platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION"
+	UnitNotFound                     = "platform.errors.common.errors.UNIT_NOT_FOUND"
+	AccountNotFound                  = "platform.errors.account.errors.ACCOUNT_NOT_FOUND"
+	AccountNumberTaken               = "platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN"
+	AccountNumberInvalid             = "platform.errors.account.errors.ACCOUNT_NUMBER_INVALID"
+	AccountNicknameInvalid           = "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID"
+	AccountSuspended                 = "platform.errors.account.errors.ACCOUNT_SUSPENDED"
+	AccountIllegalTransition         = "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
+	AccountAlreadyDeleted            = "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
+	AuthInvalidCredentials           = "platform.errors.account.errors.AUTH_INVALID_CREDENTIALS"
+	AuthLocked                       = "platform.errors.account.errors.AUTH_LOCKED"
+	AuthUsernameTaken                = "platform.errors.account.errors.AUTH_USERNAME_TAKEN"
+	AuthPhoneTaken                   = "platform.errors.account.errors.AUTH_PHONE_TAKEN"
+	AuthEmailTaken                   = "platform.errors.account.errors.AUTH_EMAIL_TAKEN"
+	AuthPhoneInvalid                 = "platform.errors.account.errors.AUTH_PHONE_INVALID"
+	AuthEmailInvalid                 = "platform.errors.account.errors.AUTH_EMAIL_INVALID"
+	AuthWeakPassword                 = "platform.errors.account.errors.AUTH_WEAK_PASSWORD"
+	AuthVerificationInvalid          = "platform.errors.account.errors.AUTH_VERIFICATION_INVALID"
+	AuthVerificationExpired          = "platform.errors.account.errors.AUTH_VERIFICATION_EXPIRED"
+	AuthVerificationAttemptsExceeded = "platform.errors.account.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED"
+	AuthVerificationTargetInvalid    = "platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID"
+	AuthTokenInvalid                 = "platform.errors.account.errors.AUTH_TOKEN_INVALID"
+	AuthTokenExpired                 = "platform.errors.account.errors.AUTH_TOKEN_EXPIRED"
+	AccountUserIdInvalid             = "platform.errors.account.errors.ACCOUNT_USER_ID_INVALID"
+	AccountNotifierUnavailable       = "platform.errors.account.errors.ACCOUNT_NOTIFIER_UNAVAILABLE"
+	InfraDbConstraintViolated        = "platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED"
+	InfraDbNotConfigured             = "platform.errors.system.errors.INFRA_DB_NOT_CONFIGURED"
+	InfraDbUnavailable               = "platform.errors.system.errors.INFRA_DB_UNAVAILABLE"
 )
 
-// ErrorCatalog 以 platform.errors.<module>.<CODE> 为键索引完整错误目录。
+// ErrorCatalog 以 platform.errors.<module>.errors.<CODE> 为键索引完整错误目录。
 var ErrorCatalog = map[string]ErrorCode{
-	CommonBadRequest:                 {Class: ClassWire, BizCode: 10001, Status: 400, I18n: "platform.i18n.base.bad_request", Message: "请求参数不合法"},
-	CommonUnauthorized:               {Class: ClassWire, BizCode: 10002, Status: 401, I18n: "platform.i18n.base.unauthorized", Message: "未认证"},
-	CommonForbidden:                  {Class: ClassWire, BizCode: 10003, Status: 403, I18n: "platform.i18n.base.forbidden", Message: "无权限"},
-	CommonNotFound:                   {Class: ClassWire, BizCode: 10004, Status: 404, I18n: "platform.i18n.base.not_found", Message: "资源不存在"},
-	CommonConflict:                   {Class: ClassWire, BizCode: 10005, Status: 409, I18n: "platform.i18n.base.conflict", Message: "状态冲突"},
-	CommonRateLimited:                {Class: ClassWire, BizCode: 10006, Status: 429, I18n: "platform.i18n.base.rate_limited", Message: "请求过于频繁"},
-	CommonInternal:                   {Class: ClassWire, BizCode: 10007, Status: 500, I18n: "platform.i18n.base.internal", Message: "服务端错误"},
-	CommonLoopExhausted:              {Class: ClassWire, BizCode: 10009, Status: 503, I18n: "platform.i18n.base.loop_exhausted", Message: "循环次数超过上限，请稍后重试"},
-	CommonUnavailable:                {Class: ClassWire, BizCode: 10010, Status: 503, I18n: "platform.i18n.base.unavailable", Message: "服务暂不可用"},
-	CommonPayloadTooLarge:            {Class: ClassWire, BizCode: 10011, Status: 413, I18n: "platform.i18n.base.payload_too_large", Message: "请求体超过 {max_kb} KB 上限"},
-	CommonUnsupportedMediaType:       {Class: ClassWire, BizCode: 10012, Status: 415, I18n: "platform.i18n.base.unsupported_media_type", Message: "不支持的 Content-Type"},
-	CommonGone:                       {Class: ClassWire, BizCode: 10013, Status: 410, I18n: "platform.i18n.base.gone", Message: "端点已移除"},
-	CommonMethodNotAllowed:           {Class: ClassWire, BizCode: 10014, Status: 405, I18n: "platform.i18n.base.method_not_allowed", Message: "方法不允许"},
-	DictionaryNotFound:               {Class: ClassWire, BizCode: 30001, Status: 404, I18n: "platform.i18n.common.dictionary.not_found", Message: "字典不存在"},
-	DictionaryCodeTaken:              {Class: ClassWire, BizCode: 30002, Status: 409, I18n: "platform.i18n.common.dictionary.code_taken", Message: "字典编码已被使用"},
-	DictionaryInvalid:                {Class: ClassWire, BizCode: 30003, Status: 422, I18n: "platform.i18n.common.dictionary.invalid", Message: "字典字段不合法"},
-	DictionaryParentInvalid:          {Class: ClassWire, BizCode: 30004, Status: 422, I18n: "platform.i18n.common.dictionary.parent_invalid", Message: "父节点不存在或不可用"},
-	DictionaryIllegalTransition:      {Class: ClassWire, BizCode: 30005, Status: 409, I18n: "platform.i18n.common.dictionary.illegal_transition", Message: "当前状态不允许该操作"},
-	DictionaryHasChildren:            {Class: ClassWire, BizCode: 30006, Status: 409, I18n: "platform.i18n.common.dictionary.has_children", Message: "字典存在子节点，不能删除"},
-	AttachmentNotFound:               {Class: ClassWire, BizCode: 30007, Status: 404, I18n: "platform.i18n.common.attachment.not_found", Message: "附件不存在"},
-	AttachmentObjectKeyTaken:         {Class: ClassWire, BizCode: 30008, Status: 409, I18n: "platform.i18n.common.attachment.object_key_taken", Message: "对象 key 已被占用"},
-	AttachmentOwnerInvalid:           {Class: ClassWire, BizCode: 30009, Status: 422, I18n: "platform.i18n.common.attachment.owner_invalid", Message: "附件所有者不存在或不可用"},
-	AttachmentInvalid:                {Class: ClassWire, BizCode: 30010, Status: 422, I18n: "platform.i18n.common.attachment.invalid", Message: "附件字段不合法"},
-	AttachmentIllegalTransition:      {Class: ClassWire, BizCode: 30011, Status: 409, I18n: "platform.i18n.common.attachment.illegal_transition", Message: "当前状态不允许该操作"},
-	UnitNotFound:                     {Class: ClassWire, BizCode: 30012, Status: 404, I18n: "platform.i18n.common.unit.not_found", Message: "计量单位不存在"},
-	AccountNotFound:                  {Class: ClassWire, BizCode: 60001, Status: 404, I18n: "platform.i18n.account.not_found", Message: "账号不存在"},
-	AccountNumberTaken:               {Class: ClassWire, BizCode: 60002, Status: 409, I18n: "platform.i18n.account.number_taken", Message: "账号编号已被使用"},
-	AccountNumberInvalid:             {Class: ClassWire, BizCode: 60003, Status: 422, I18n: "platform.i18n.account.number_invalid", Message: "账号编号格式不合法"},
-	AccountNicknameInvalid:           {Class: ClassWire, BizCode: 60004, Status: 422, I18n: "platform.i18n.account.nickname_invalid", Message: "昵称长度不合法"},
-	AccountSuspended:                 {Class: ClassWire, BizCode: 60005, Status: 403, I18n: "platform.i18n.account.suspended", Message: "账号已被封禁"},
-	AccountIllegalTransition:         {Class: ClassWire, BizCode: 60006, Status: 409, I18n: "platform.i18n.account.illegal_transition", Message: "当前状态不允许该操作"},
-	AccountAlreadyDeleted:            {Class: ClassWire, BizCode: 60007, Status: 409, I18n: "platform.i18n.account.already_deleted", Message: "账号已删除"},
-	AuthInvalidCredentials:           {Class: ClassWire, BizCode: 60008, Status: 401, I18n: "platform.i18n.account.auth.invalid_credentials", Message: "账号标识或凭据不正确"},
-	AuthLocked:                       {Class: ClassWire, BizCode: 60009, Status: 423, I18n: "platform.i18n.account.auth.locked", Message: "认证已锁定，请稍后再试"},
-	AuthUsernameTaken:                {Class: ClassWire, BizCode: 60010, Status: 409, I18n: "platform.i18n.account.auth.username_taken", Message: "登录名已被使用"},
-	AuthPhoneTaken:                   {Class: ClassWire, BizCode: 60011, Status: 409, I18n: "platform.i18n.account.auth.phone_taken", Message: "手机号已被绑定"},
-	AuthEmailTaken:                   {Class: ClassWire, BizCode: 60012, Status: 409, I18n: "platform.i18n.account.auth.email_taken", Message: "邮箱已被绑定"},
-	AuthPhoneInvalid:                 {Class: ClassWire, BizCode: 60013, Status: 422, I18n: "platform.i18n.account.auth.phone_invalid", Message: "手机号格式不合法"},
-	AuthEmailInvalid:                 {Class: ClassWire, BizCode: 60014, Status: 422, I18n: "platform.i18n.account.auth.email_invalid", Message: "邮箱格式不合法"},
-	AuthWeakPassword:                 {Class: ClassWire, BizCode: 60015, Status: 422, I18n: "platform.i18n.account.auth.weak_password", Message: "密码强度不足"},
-	AuthVerificationInvalid:          {Class: ClassWire, BizCode: 60016, Status: 422, I18n: "platform.i18n.account.auth.verification_invalid", Message: "验证码不正确"},
-	AuthVerificationExpired:          {Class: ClassWire, BizCode: 60017, Status: 422, I18n: "platform.i18n.account.auth.verification_expired", Message: "验证码已过期"},
-	AuthVerificationAttemptsExceeded: {Class: ClassWire, BizCode: 60018, Status: 423, I18n: "platform.i18n.account.auth.verification_attempts_exceeded", Message: "验证码尝试次数过多"},
-	AuthVerificationTargetInvalid:    {Class: ClassWire, BizCode: 60019, Status: 422, I18n: "platform.i18n.account.auth.verification_target_invalid", Message: "验证目标格式不合法"},
-	AuthTokenInvalid:                 {Class: ClassWire, BizCode: 60020, Status: 401, I18n: "platform.i18n.account.auth.token_invalid", Message: "令牌无效"},
-	AuthTokenExpired:                 {Class: ClassWire, BizCode: 60021, Status: 401, I18n: "platform.i18n.account.auth.token_expired", Message: "令牌已过期"},
-	AccountUserIdInvalid:             {Class: ClassFrontend, I18n: "platform.i18n.account.user_id_invalid", Message: "关联用户 ID 格式不合法"},
+	CommonBadRequest:                 {Class: ClassWire, BizCode: 10001, Status: 400, I18n: "platform.i18n.base.strings.bad_request", Message: "请求参数不合法"},
+	CommonUnauthorized:               {Class: ClassWire, BizCode: 10002, Status: 401, I18n: "platform.i18n.base.strings.unauthorized", Message: "未认证"},
+	CommonForbidden:                  {Class: ClassWire, BizCode: 10003, Status: 403, I18n: "platform.i18n.base.strings.forbidden", Message: "无权限"},
+	CommonNotFound:                   {Class: ClassWire, BizCode: 10004, Status: 404, I18n: "platform.i18n.base.strings.not_found", Message: "资源不存在"},
+	CommonConflict:                   {Class: ClassWire, BizCode: 10005, Status: 409, I18n: "platform.i18n.base.strings.conflict", Message: "状态冲突"},
+	CommonRateLimited:                {Class: ClassWire, BizCode: 10006, Status: 429, I18n: "platform.i18n.base.strings.rate_limited", Message: "请求过于频繁"},
+	CommonInternal:                   {Class: ClassWire, BizCode: 10007, Status: 500, I18n: "platform.i18n.base.strings.internal", Message: "服务端错误"},
+	CommonLoopExhausted:              {Class: ClassWire, BizCode: 10009, Status: 503, I18n: "platform.i18n.base.strings.loop_exhausted", Message: "循环次数超过上限，请稍后重试"},
+	CommonUnavailable:                {Class: ClassWire, BizCode: 10010, Status: 503, I18n: "platform.i18n.base.strings.unavailable", Message: "服务暂不可用"},
+	CommonPayloadTooLarge:            {Class: ClassWire, BizCode: 10011, Status: 413, I18n: "platform.i18n.base.strings.payload_too_large", Message: "请求体超过 {max_kb} KB 上限"},
+	CommonUnsupportedMediaType:       {Class: ClassWire, BizCode: 10012, Status: 415, I18n: "platform.i18n.base.strings.unsupported_media_type", Message: "不支持的 Content-Type"},
+	CommonGone:                       {Class: ClassWire, BizCode: 10013, Status: 410, I18n: "platform.i18n.base.strings.gone", Message: "端点已移除"},
+	CommonMethodNotAllowed:           {Class: ClassWire, BizCode: 10014, Status: 405, I18n: "platform.i18n.base.strings.method_not_allowed", Message: "方法不允许"},
+	DictionaryNotFound:               {Class: ClassWire, BizCode: 30001, Status: 404, I18n: "platform.i18n.common.strings.dictionary.not_found", Message: "字典不存在"},
+	DictionaryCodeTaken:              {Class: ClassWire, BizCode: 30002, Status: 409, I18n: "platform.i18n.common.strings.dictionary.code_taken", Message: "字典编码已被使用"},
+	DictionaryInvalid:                {Class: ClassWire, BizCode: 30003, Status: 422, I18n: "platform.i18n.common.strings.dictionary.invalid", Message: "字典字段不合法"},
+	DictionaryParentInvalid:          {Class: ClassWire, BizCode: 30004, Status: 422, I18n: "platform.i18n.common.strings.dictionary.parent_invalid", Message: "父节点不存在或不可用"},
+	DictionaryIllegalTransition:      {Class: ClassWire, BizCode: 30005, Status: 409, I18n: "platform.i18n.common.strings.dictionary.illegal_transition", Message: "当前状态不允许该操作"},
+	DictionaryHasChildren:            {Class: ClassWire, BizCode: 30006, Status: 409, I18n: "platform.i18n.common.strings.dictionary.has_children", Message: "字典存在子节点，不能删除"},
+	AttachmentNotFound:               {Class: ClassWire, BizCode: 30007, Status: 404, I18n: "platform.i18n.common.strings.attachment.not_found", Message: "附件不存在"},
+	AttachmentObjectKeyTaken:         {Class: ClassWire, BizCode: 30008, Status: 409, I18n: "platform.i18n.common.strings.attachment.object_key_taken", Message: "对象 key 已被占用"},
+	AttachmentOwnerInvalid:           {Class: ClassWire, BizCode: 30009, Status: 422, I18n: "platform.i18n.common.strings.attachment.owner_invalid", Message: "附件所有者不存在或不可用"},
+	AttachmentInvalid:                {Class: ClassWire, BizCode: 30010, Status: 422, I18n: "platform.i18n.common.strings.attachment.invalid", Message: "附件字段不合法"},
+	AttachmentIllegalTransition:      {Class: ClassWire, BizCode: 30011, Status: 409, I18n: "platform.i18n.common.strings.attachment.illegal_transition", Message: "当前状态不允许该操作"},
+	UnitNotFound:                     {Class: ClassWire, BizCode: 30012, Status: 404, I18n: "platform.i18n.common.strings.unit.not_found", Message: "计量单位不存在"},
+	AccountNotFound:                  {Class: ClassWire, BizCode: 60001, Status: 404, I18n: "platform.i18n.account.strings.not_found", Message: "账号不存在"},
+	AccountNumberTaken:               {Class: ClassWire, BizCode: 60002, Status: 409, I18n: "platform.i18n.account.strings.number_taken", Message: "账号编号已被使用"},
+	AccountNumberInvalid:             {Class: ClassWire, BizCode: 60003, Status: 422, I18n: "platform.i18n.account.strings.number_invalid", Message: "账号编号格式不合法"},
+	AccountNicknameInvalid:           {Class: ClassWire, BizCode: 60004, Status: 422, I18n: "platform.i18n.account.strings.nickname_invalid", Message: "昵称长度不合法"},
+	AccountSuspended:                 {Class: ClassWire, BizCode: 60005, Status: 403, I18n: "platform.i18n.account.strings.suspended", Message: "账号已被封禁"},
+	AccountIllegalTransition:         {Class: ClassWire, BizCode: 60006, Status: 409, I18n: "platform.i18n.account.strings.illegal_transition", Message: "当前状态不允许该操作"},
+	AccountAlreadyDeleted:            {Class: ClassWire, BizCode: 60007, Status: 409, I18n: "platform.i18n.account.strings.already_deleted", Message: "账号已删除"},
+	AuthInvalidCredentials:           {Class: ClassWire, BizCode: 60008, Status: 401, I18n: "platform.i18n.account.strings.auth.invalid_credentials", Message: "账号标识或凭据不正确"},
+	AuthLocked:                       {Class: ClassWire, BizCode: 60009, Status: 423, I18n: "platform.i18n.account.strings.auth.locked", Message: "认证已锁定，请稍后再试"},
+	AuthUsernameTaken:                {Class: ClassWire, BizCode: 60010, Status: 409, I18n: "platform.i18n.account.strings.auth.username_taken", Message: "登录名已被使用"},
+	AuthPhoneTaken:                   {Class: ClassWire, BizCode: 60011, Status: 409, I18n: "platform.i18n.account.strings.auth.phone_taken", Message: "手机号已被绑定"},
+	AuthEmailTaken:                   {Class: ClassWire, BizCode: 60012, Status: 409, I18n: "platform.i18n.account.strings.auth.email_taken", Message: "邮箱已被绑定"},
+	AuthPhoneInvalid:                 {Class: ClassWire, BizCode: 60013, Status: 422, I18n: "platform.i18n.account.strings.auth.phone_invalid", Message: "手机号格式不合法"},
+	AuthEmailInvalid:                 {Class: ClassWire, BizCode: 60014, Status: 422, I18n: "platform.i18n.account.strings.auth.email_invalid", Message: "邮箱格式不合法"},
+	AuthWeakPassword:                 {Class: ClassWire, BizCode: 60015, Status: 422, I18n: "platform.i18n.account.strings.auth.weak_password", Message: "密码强度不足"},
+	AuthVerificationInvalid:          {Class: ClassWire, BizCode: 60016, Status: 422, I18n: "platform.i18n.account.strings.auth.verification_invalid", Message: "验证码不正确"},
+	AuthVerificationExpired:          {Class: ClassWire, BizCode: 60017, Status: 422, I18n: "platform.i18n.account.strings.auth.verification_expired", Message: "验证码已过期"},
+	AuthVerificationAttemptsExceeded: {Class: ClassWire, BizCode: 60018, Status: 423, I18n: "platform.i18n.account.strings.auth.verification_attempts_exceeded", Message: "验证码尝试次数过多"},
+	AuthVerificationTargetInvalid:    {Class: ClassWire, BizCode: 60019, Status: 422, I18n: "platform.i18n.account.strings.auth.verification_target_invalid", Message: "验证目标格式不合法"},
+	AuthTokenInvalid:                 {Class: ClassWire, BizCode: 60020, Status: 401, I18n: "platform.i18n.account.strings.auth.token_invalid", Message: "令牌无效"},
+	AuthTokenExpired:                 {Class: ClassWire, BizCode: 60021, Status: 401, I18n: "platform.i18n.account.strings.auth.token_expired", Message: "令牌已过期"},
+	AccountUserIdInvalid:             {Class: ClassFrontend, I18n: "platform.i18n.account.strings.user_id_invalid", Message: "关联用户 ID 格式不合法"},
 	AccountNotifierUnavailable:       {Class: ClassBackend, Message: "Account deletion notifier unavailable", LogLevel: "error"},
 	InfraDbConstraintViolated:        {Class: ClassBackend, Message: "Database constraint violated", LogLevel: "error"},
 	InfraDbNotConfigured:             {Class: ClassBackend, Message: "Database is not configured", LogLevel: "error"},

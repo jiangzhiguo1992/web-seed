@@ -1,5 +1,7 @@
 # 0039 platform.access 审计瘦身、页面 action 绑定与前后端审计落表拆分
 
+> 2026-12-16 修订：[ADR 0042](0042-platform-env-logs-access-records-and-full-ids.md) 把 `storage.records` 按 `backend` / `frontend` 分组并各自定制 required/optional/forbidden，同时扩展两张审计表字段；本文关于单一 `storage.records` 的描述仅作历史记录。
+
 - 状态：Accepted（2026-12-15 已实施）
 - 日期：2026-12-15
 - 关联：[0038](0038-platform-access-api-level-audit.md)、`contracts/platform/access.yaml`、`contracts/_meta/platform.access.yaml`、`scripts/cmd/internal/check/access.go`、`contracts/data/tables/audit_backend_log.yaml`、`contracts/data/tables/audit_frontend_log.yaml`、`contracts/data/entities/audit_backend_log.yaml`、`contracts/data/entities/audit_frontend_log.yaml`、`contracts/data/queries/audit.yaml`、`contracts/capabilities/services/audit.yaml`

@@ -197,7 +197,7 @@ do_not: []
 errors:
   - id: COMMON_BAD_REQUEST
     kind: wire
-    i18n: platform.i18n.base.bad_request
+    i18n: platform.i18n.base.strings.bad_request
     used_by: [ ]
 `)
 	writeFixture(t, root, "contracts/platform/i18n/_base.yaml", `id: platform.i18n.base
@@ -221,8 +221,8 @@ error_codes:
   code_biz_ranges:
     base: { min: 1000, max: 1999 }
   codes:
-    platform.errors.base.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
-  wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+    platform.errors.base.errors.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
+  wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 `)
 	policy, err := openapispec.LoadHTTPPolicy(root)
 	if err != nil {
@@ -237,14 +237,14 @@ error_codes:
 		t.Fatal(err)
 	}
 	items := common[400]
-	if len(items) != 1 || errorItemID(items[0]) != "platform.errors.base.COMMON_BAD_REQUEST" {
+	if len(items) != 1 || errorItemID(items[0]) != "platform.errors.base.errors.COMMON_BAD_REQUEST" {
 		t.Fatalf("base common errors = %+v", common)
 	}
 	infos, err := loadErrorInfo(root, policy, catalog)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info := infos["platform.errors.base.COMMON_BAD_REQUEST"]; info.BizCode != 1001 || info.Message != "bad" {
+	if info := infos["platform.errors.base.errors.COMMON_BAD_REQUEST"]; info.BizCode != 1001 || info.Message != "bad" {
 		t.Fatalf("base error info = %+v", info)
 	}
 }
@@ -357,7 +357,7 @@ func normalizeHTTPFixture(t *testing.T, root, body string) string {
 							resp["code"] = 0
 						}
 						if msg, _ := resp["msg"].(string); !strings.HasPrefix(msg, "platform.i18n.") {
-							resp["msg"] = "platform.i18n.base.ok"
+							resp["msg"] = "platform.i18n.base.strings.ok"
 						}
 						response[status] = []any{resp}
 					}
@@ -461,9 +461,9 @@ error_codes:
     account: { min: 2000, max: 2999 }
     x: { min: 9000, max: 9999 }
   codes:
-    platform.errors.x.X: { biz_code: 9001, status: 409 }
-    platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+    platform.errors.x.errors.X: { biz_code: 9001, status: 409 }
+    platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
+  wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -579,9 +579,9 @@ error_codes:
     account: { min: 2000, max: 2999 }
     x: { min: 9000, max: 9999 }
   codes:
-    platform.errors.x.X: { biz_code: 9001, status: 409 }
-    platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+    platform.errors.x.errors.X: { biz_code: 9001, status: 409 }
+    platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
+  wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -632,7 +632,7 @@ paths:
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
-  - { id: X, kind: wire, i18n: platform.i18n.x.x, used_by: [] }
+  - { id: X, kind: wire, i18n: platform.i18n.x.strings.x, used_by: [] }
 `)
 	for _, dir := range []string{"contracts/capabilities/services", "contracts/data/entities"} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
@@ -980,9 +980,9 @@ error_codes:
     account: { min: 2000, max: 2999 }
     x: { min: 9000, max: 9999 }
   codes:
-    platform.errors.x.X: { biz_code: 9001, status: 409 }
-    platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+    platform.errors.x.errors.X: { biz_code: 9001, status: 409 }
+    platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
+  wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -1064,7 +1064,7 @@ services: []
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
-  - { id: X, kind: wire, i18n: platform.i18n.x.x, used_by: [] }
+  - { id: X, kind: wire, i18n: platform.i18n.x.strings.x, used_by: [] }
 `)
 	for _, dir := range []string{"contracts/data/enums", "contracts/data/entities"} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
@@ -1111,9 +1111,9 @@ error_codes:
     account: { min: 2000, max: 2999 }
     x: { min: 9000, max: 9999 }
   codes:
-    platform.errors.x.X: { biz_code: 9001, status: 409 }
-    platform.errors.account.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+    platform.errors.x.errors.X: { biz_code: 9001, status: 409 }
+    platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
+  wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -1164,7 +1164,7 @@ enums: []
 `)
 	writeFixture(t, root, "contracts/platform/errors/account.yaml", `id: platform.errors.account
 errors:
-  - { id: ACCOUNT_NUMBER_TAKEN, kind: wire, i18n: platform.i18n.account.number_taken, used_by: [] }
+  - { id: ACCOUNT_NUMBER_TAKEN, kind: wire, i18n: platform.i18n.account.strings.number_taken, used_by: [] }
 `)
 	if err := os.MkdirAll(filepath.Join(root, "contracts/data/entities"), 0o755); err != nil {
 		t.Fatal(err)
@@ -1174,7 +1174,7 @@ errors:
 		t.Fatal(err)
 	}
 	out := string(files["openapi/x.yaml"])
-	for _, want := range []string{"x-error-codes:", "code: platform.errors.account.ACCOUNT_NUMBER_TAKEN", "biz_code: 2002", "msg: taken"} {
+	for _, want := range []string{"x-error-codes:", "code: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN", "biz_code: 2002", "msg: taken"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("generated spec missing %q:\n%s", want, out)
 		}

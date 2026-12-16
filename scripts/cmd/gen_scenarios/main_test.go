@@ -33,9 +33,9 @@ func TestErrorItemID(t *testing.T) {
 		item any
 		want string
 	}{
-		{"platform.errors.x.X", "platform.errors.x.X"},
-		{map[string]any{"error": "platform.errors.x.Y", "maps_from": []any{}}, "platform.errors.x.Y"},
-		{map[string]any{"code": "platform.errors.x.Z"}, "platform.errors.x.Z"},
+		{"platform.errors.x.errors.X", "platform.errors.x.errors.X"},
+		{map[string]any{"error": "platform.errors.x.errors.Y", "maps_from": []any{}}, "platform.errors.x.errors.Y"},
+		{map[string]any{"code": "platform.errors.x.errors.Z"}, "platform.errors.x.errors.Z"},
 		{nil, ""},
 	}
 	for _, tc := range cases {

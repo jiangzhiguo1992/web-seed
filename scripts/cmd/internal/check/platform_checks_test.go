@@ -150,3 +150,25 @@ gates: []
 		t.Fatalf("planned test reported: %v", c.errs)
 	}
 }
+
+func TestPlatformEnvHasNoAccountNotifyEndpoint(t *testing.T) {
+	root := repoRoot(t)
+	doc, err := loadYAML(filepath.Join(root, "contracts/platform/env.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, raw := range asList(doc["configs"]) {
+		item, _ := asMap(raw)
+		if _, ok := item["account_notify_endpoint"]; ok {
+			t.Fatalf("platform.env.configs[%d] still declares account_notify_endpoint", i)
+		}
+	}
+	schema, _, err := contractspec.LoadSchemaByType(root, "platform.env")
+	if err != nil {
+		t.Fatal(err)
+	}
+	configs := mustFindField(t, schema.Fields, "configs")
+	if _, ok := contractspec.FindField(configs.ItemFields, "account_notify_endpoint"); ok {
+		t.Fatal("platform.env schema still declares account_notify_endpoint")
+	}
+}

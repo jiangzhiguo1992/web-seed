@@ -277,7 +277,7 @@ scenarios:
         unchanged: strict
 
   - id: create_verification_auth_verification_target_invalid
-    summary: "CreateVerification 反向 platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
+    summary: "CreateVerification 反向 platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.verification.queries.create_verification
     given:
@@ -296,7 +296,7 @@ scenarios:
       content: null
       expire_at: 100
     expect:
-      error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
+      error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
       db:
         added: { }
         changed: { }
@@ -328,7 +328,7 @@ scenarios:
         unchanged: strict
 
   - id: consume_verification_auth_verification_invalid
-    summary: "ConsumeVerification 反向 platform.errors.account.AUTH_VERIFICATION_INVALID（结构性；runner 待实现）"
+    summary: "ConsumeVerification 反向 platform.errors.account.errors.AUTH_VERIFICATION_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.verification.queries.consume_verification
     given:
@@ -343,7 +343,7 @@ scenarios:
       updated_at: 0
       status: 2
     expect:
-      error: platform.errors.account.AUTH_VERIFICATION_INVALID
+      error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
       db:
         added: { }
         changed: { }
@@ -351,7 +351,7 @@ scenarios:
         unchanged: strict
 
   - id: consume_verification_infra_db_constraint_violated
-    summary: "consume_verification 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    summary: "consume_verification 反向 platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.verification.queries.consume_verification
     given:
@@ -366,7 +366,7 @@ scenarios:
       updated_at: 0
       status: 2
     expect:
-      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       db:
         added: { }
         changed: { }
@@ -374,7 +374,7 @@ scenarios:
         unchanged: strict
 
   - id: create_verification_infra_db_constraint_violated
-    summary: "create_verification 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    summary: "create_verification 反向 platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.verification.queries.create_verification
     given:
@@ -393,7 +393,7 @@ scenarios:
       content: null
       expire_at: 100
     expect:
-      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       db:
         added: { }
         changed: { }
@@ -401,7 +401,7 @@ scenarios:
         unchanged: strict
 
   - id: create_verification_action_infra_db_constraint_violated
-    summary: "create_verification_action 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    summary: "create_verification_action 反向 platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.verification.queries.create_verification_action
     given:
@@ -420,7 +420,7 @@ scenarios:
       location: null
       input_hash: "hash"
     expect:
-      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       db:
         added: { }
         changed: { }
@@ -428,7 +428,7 @@ scenarios:
         unchanged: strict
 
   - id: expire_stale_verifications_infra_db_constraint_violated
-    summary: "expire_stale_verifications 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    summary: "expire_stale_verifications 反向 platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.verification.queries.expire_stale_verifications
     given:
@@ -442,7 +442,7 @@ scenarios:
       status: 0
       limit: 0
     expect:
-      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       db:
         added: { }
         changed: { }
@@ -450,7 +450,7 @@ scenarios:
         unchanged: strict
 
   - id: increment_verification_attempt_infra_db_constraint_violated
-    summary: "increment_verification_attempt 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    summary: "increment_verification_attempt 反向 platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.verification.queries.increment_verification_attempt
     given:
@@ -464,7 +464,7 @@ scenarios:
       attempt_count: 1
       status: 0
     expect:
-      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       db:
         added: { }
         changed: { }
@@ -472,7 +472,7 @@ scenarios:
         unchanged: strict
 
   - id: mark_verification_sent_infra_db_constraint_violated
-    summary: "mark_verification_sent 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    summary: "mark_verification_sent 反向 platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.verification.queries.mark_verification_sent
     given:
@@ -486,7 +486,7 @@ scenarios:
       sent_at: 0
       status: 1
     expect:
-      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       db:
         added: { }
         changed: { }
@@ -494,7 +494,7 @@ scenarios:
         unchanged: strict
 
   - id: revoke_active_verifications_by_account_infra_db_constraint_violated
-    summary: "revoke_active_verifications_by_account 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    summary: "revoke_active_verifications_by_account 反向 platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.verification.queries.revoke_active_verifications_by_account
     given:
@@ -507,7 +507,7 @@ scenarios:
       account_id: 1001
       status: 4
     expect:
-      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       db:
         added: { }
         changed: { }
@@ -515,7 +515,7 @@ scenarios:
         unchanged: strict
 
   - id: revoke_active_verifications_by_auth_infra_db_constraint_violated
-    summary: "revoke_active_verifications_by_auth 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    summary: "revoke_active_verifications_by_auth 反向 platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.verification.queries.revoke_active_verifications_by_auth
     given:
@@ -530,7 +530,7 @@ scenarios:
       purpose: 0
       status: 4
     expect:
-      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       db:
         added: { }
         changed: { }
@@ -538,7 +538,7 @@ scenarios:
         unchanged: strict
 
   - id: revoke_exhausted_verifications_infra_db_constraint_violated
-    summary: "revoke_exhausted_verifications 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    summary: "revoke_exhausted_verifications 反向 platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.verification.queries.revoke_exhausted_verifications
     given:
@@ -552,7 +552,7 @@ scenarios:
       status: 0
       limit: 0
     expect:
-      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       db:
         added: { }
         changed: { }
@@ -560,7 +560,7 @@ scenarios:
         unchanged: strict
 
   - id: set_verification_status_infra_db_constraint_violated
-    summary: "set_verification_status 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    summary: "set_verification_status 反向 platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.verification.queries.set_verification_status
     given:
@@ -573,7 +573,7 @@ scenarios:
       id: 1001
       status: 1
     expect:
-      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       db:
         added: { }
         changed: { }

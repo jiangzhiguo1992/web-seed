@@ -1075,7 +1075,7 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s has invalid response status", where, step.ID, err.Code, source)
 						continue
 					}
-					baseline := strings.HasPrefix(err.Code, "platform.errors.base.COMMON_")
+					baseline := strings.HasPrefix(err.Code, "platform.errors.base.errors.COMMON_")
 					if !info.Statuses[n] && (!baseline || c.errorStatus[errorCodeName(err.Code)] != n) {
 						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s has unknown response status", where, step.ID, err.Code, source)
 						continue

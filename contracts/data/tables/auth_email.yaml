@@ -58,26 +58,26 @@ columns:
 constraints:
   - id: ck_auth_email_domain_lowercase
     expr: "domain = lower(domain)"
-    on_violation: platform.errors.account.AUTH_EMAIL_INVALID
+    on_violation: platform.errors.account.errors.AUTH_EMAIL_INVALID
     used_by:
       - data.queries.auth.queries.create_auth_email
 
   - id: ck_auth_email_username_lowercase
     expr: "username = lower(username)"
-    on_violation: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.auth.queries.create_auth_email
 
   - id: ck_auth_email_status
     expr: "status IN (0, 1, 2)"
-    on_violation: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.auth.queries.create_auth_email
       - data.queries.auth.queries.set_auth_email_status
 
   - id: ck_auth_email_account_live
     expr: "(deleted_at IS NULL) = (account_id IS NOT NULL)"
-    on_violation: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.auth.queries.create_auth_email
       - data.queries.auth.queries.soft_delete_auth_email_by_account
@@ -87,7 +87,7 @@ indexes:
     columns: [ username, domain ]
     unique: true
     comment: "邮箱全局唯一；软删后不释放"
-    errors: [ platform.errors.account.AUTH_EMAIL_TAKEN ]
+    errors: [ platform.errors.account.errors.AUTH_EMAIL_TAKEN ]
     used_by:
       - data.queries.auth.queries.create_auth_email
       - data.queries.auth.queries.get_auth_email_by_username_domain
@@ -97,7 +97,7 @@ indexes:
     columns: [ account_id ]
     unique: true
     comment: "账号绑定全局唯一；软删行 account_id 置 NULL 后释放"
-    errors: [ platform.errors.account.AUTH_EMAIL_TAKEN ]
+    errors: [ platform.errors.account.errors.AUTH_EMAIL_TAKEN ]
     used_by:
       - data.queries.auth.queries.create_auth_email
       - data.queries.auth.queries.soft_delete_auth_email_by_account

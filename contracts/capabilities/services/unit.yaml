@@ -37,7 +37,7 @@ services:
         output:
           - { id: unit, type: data.entities.unit, description: "单位", nullable: true }
         errors:
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.unit.queries.get_unit_by_code ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.unit.queries.get_unit_by_code ] }
         query: data.queries.unit.queries.get_unit_by_code
         rules: [ ]
         goto: check
@@ -48,7 +48,7 @@ services:
           - { id: unit, value: cap.services.unit.services.get.steps.load.output.unit, description: "查询到的单位" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.UNIT_NOT_FOUND, sources: [ self ] }
+          - { error: platform.errors.common.errors.UNIT_NOT_FOUND, sources: [ self ] }
         rules: [ ]
         goto: $end
     used_by:

@@ -37,7 +37,7 @@ paths:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.ok
+                msg: platform.i18n.base.strings.ok
                 body: { kind: json, type: cap.services.unit.schemas.UnitPage }
           used_by: [ ]
 
@@ -56,10 +56,10 @@ paths:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.ok
+                msg: platform.i18n.base.strings.ok
                 body: { kind: json, type: data.entities.unit }
             404:
-              - { code: 30012, msg: platform.i18n.common.unit.not_found }
+              - { code: 30012, msg: platform.i18n.common.strings.unit.not_found }
           used_by: [ ]
 
       unit/{id}/children:
@@ -80,6 +80,6 @@ paths:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.ok
+                msg: platform.i18n.base.strings.ok
                 body: { kind: json, type: cap.services.unit.schemas.UnitPage }
           used_by: [ ]

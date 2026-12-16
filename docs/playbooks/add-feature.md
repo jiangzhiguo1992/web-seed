@@ -125,7 +125,7 @@ actions:
           - {id: nickname, value: params.nickname, description: "昵称"}
         output: []
         errors:
-          - {error: platform.errors.<module>.<CODE>, show: field, description: "昵称不合法", sources: [feature.flows.<feature>.operations.<operation>.steps.validateForm]}
+          - {error: platform.errors.<module>.errors.<CODE>, show: field, description: "昵称不合法", sources: [feature.flows.<feature>.operations.<operation>.steps.validateForm]}
         operation: feature.flows.<feature>.operations.<operation>
         goto: navigate
       - id: navigate
@@ -226,7 +226,7 @@ operations:
         input: [ { id: ..., value: params.<...>, description: "..." } ]
         output: [ ]
         errors:
-          - { error: platform.errors.<module>.<CODE>, sources: [cap.protocols.http.<domain>.paths.<path>.<method>] }
+          - { error: platform.errors.<module>.errors.<CODE>, sources: [cap.protocols.http.<domain>.paths.<path>.<method>] }
         rules:
           - { rule: feature.flows.<feature>.rules.<rule>, implemented_by: cap.services.<...> }
       - id: call
@@ -256,7 +256,7 @@ rules:
 - 带 `protocol` 的 step：input 必须覆盖目标 service 必填参数；service 的 `input` 对象参数由同名 step input 组装，required 属性必须齐全；output 必须是目标 returns 子集，type 同族兼容。
 - `rules` 只保留 `id/summary/used_by`；`summary` 是业务语义摘要，不参与结构校验。硬约束由 step.errors、service steps 与 scenario 承载。
 - `cap.services` 仍在 step 的 `rules` 里引用 `feature.flows.<feature>.rules.<rule>`；页面动作不再声明 `rules`/`available_when`，动作权限由 operation 在 `cap.http_route` 的 `permissions` 决定。
-- `platform.errors.<module>.<CODE>` 的 `used_by` 由 `make gen-graph` 扫描 contracts 下所有契约文件引用写回（scenarios 不参与统计），并与实际引用双向校验。
+- `platform.errors.<module>.errors.<CODE>` 的 `used_by` 由 `make gen-graph` 扫描 contracts 下所有契约文件引用写回（scenarios 不参与统计），并与实际引用双向校验。
 - `kind: wire` 可由后端协议/服务、页面和流程引用；`kind: frontend` 只能由 frontend flow step 与 page 引用；`kind: backend` 只能由后端代码/data/capabilities 错误来源使用，并通过 platform.protocol.http.response.wire_mappings 转为 wire。
 
 ### 2.3 scenario 三层
@@ -291,7 +291,7 @@ scenarios:
         tables: [ scenario.tables.<file>.<name> ]
         when: { ... }
         then:
-          error: platform.errors.<module>.<CODE>
+          error: platform.errors.<module>.errors.<CODE>
           response: { status: 4xx }
           db: { added: {}, changed: {}, removed: {}, unchanged: strict }
 ```

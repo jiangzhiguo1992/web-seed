@@ -4,16 +4,16 @@ import { ApiError } from '@webseed/api-client'
 import { frontendError, frontendErrorMessage } from './frontend-error.ts'
 
 test('consumes frontend error from generated errors.ts', () => {
-  const error = frontendError('platform.errors.account.ACCOUNT_USER_ID_INVALID')
+  const error = frontendError('platform.errors.account.errors.ACCOUNT_USER_ID_INVALID')
   assert.ok(error instanceof ApiError)
-  assert.equal(error.code, 'platform.errors.account.ACCOUNT_USER_ID_INVALID')
+  assert.equal(error.code, 'platform.errors.account.errors.ACCOUNT_USER_ID_INVALID')
   assert.equal(error.status, 0)
   assert.equal(error.message, '关联用户 ID 格式不合法')
   assert.equal(frontendErrorMessage(error), '关联用户 ID 格式不合法')
 })
 
 test('rejects wire error as frontend error', () => {
-  assert.throws(() => frontendError('platform.errors.account.ACCOUNT_NUMBER_INVALID'), /not a frontend error code/)
+  assert.throws(() => frontendError('platform.errors.account.errors.ACCOUNT_NUMBER_INVALID'), /not a frontend error code/)
 })
 
 test('falls back to Error message for unknown error', () => {

@@ -45,7 +45,7 @@ platform/
 | `env.yaml` | 环境清单与部署配置：`configs[]` 按环境声明域名、连接串、密钥占位、日志与安全开关；随部署环境切换的配置只在此声明 | tested（schema + environment-shape） |
 | `errors/` | 错误码：`errors[].kind` 区分 wire / backend / frontend；wire 必须在 `protocol/http/response.yaml` 有 code；code 映射在 `protocol/http/response.yaml` | generated+tested |
 | `rbac.yaml` | 权限点与角色映射；最大继承深度在 `platform.configs.backend.security.roles.max_inheritance_depth` | tested（`permission-code-shape` / `role-inheritance` / `role-permissions`） |
-| `access.yaml` | API 级审计：`audits.backend` 以 `protocol` 绑定具体非 GET HTTP operation、`event` 指向 `cap.queues.audit_event` 审计 sink、`table` 指向 `audit_backend_log`；`audits.frontend` 以 topic 与单值 `action`（具体到 step 的 `feature.pages.<page>.actions.<action>.steps.<step>`，必须是广播该 topic 的 broadcasts step）绑定、`table` 指向 `audit_frontend_log`；`audits` HTTP 中间件位于 `authentication` 之后、`authorization` 之前，对 2xx 成功与非 2xx 失败统一构造 `AuditEvent` 并投递 `audit_event`；`limits` 以 `id`/`kind`/`count`/`window_seconds`/`protocols`（具体 HTTP operation ID 数组，kind 取 global/ip/account/device）声明入口限流；`storage.records` 字段约束（required 含 `module`/`sub_module`）与 `storage.tables` ↔ `audits.id` 双向引用；`access-coverage` 要求除 audit report service 的 POST operation 外的所有非 GET 写 operation 被 backend protocol 覆盖，`access-audit-policy` 校验 audits 中间件与质量必测项；权限在 `cap.http_route`；保留天数在 `platform.configs.backend.security.audit.retention_days` | tested（`access-audit` / `access-coverage` / `access-audit-policy` / `access-audit-storage` / `audit-policy` / `access-limit` / `access-rate-limit-policy`） |
+| `access.yaml` | API 级审计：`audits.backend` 以 `protocol` 绑定具体非 GET HTTP operation、`event` 指向 `cap.queues.queues.audit_event` 审计 sink、`table` 指向 `audit_backend_log`；`audits.frontend` 以 topic 与单值 `action`（具体到 step 的 `feature.pages.<page>.actions.<action>.steps.<step>`，必须是广播该 topic 的 broadcasts step）绑定、`table` 指向 `audit_frontend_log`；`audits` HTTP 中间件位于 `authentication` 之后、`authorization` 之前，对 2xx 成功与非 2xx 失败统一构造 `AuditEvent` 并投递 `audit_event`；`limits` 以 `id`/`kind`/`count`/`window_seconds`/`protocols`（具体 HTTP operation ID 数组，kind 取 global/ip/account/device）声明入口限流；`storage.records.backend` / `storage.records.frontend` 分别按端定制 `required` / `optional` / `forbidden` 并与各自审计表列精确对账，`storage.tables` ↔ `audits.id` 双向引用；`access-coverage` 要求除 audit report service 的 POST operation 外的所有非 GET 写 operation 被 backend protocol 覆盖，`access-audit-policy` 校验 audits 中间件与质量必测项；权限在 `cap.http_route`；保留天数在 `platform.configs.backend.security.audit.retention_days` | tested（`access-audit` / `access-coverage` / `access-audit-policy` / `access-audit-storage` / `audit-policy` / `access-limit` / `access-rate-limit-policy`） |
 | `logs.yaml` | 实现层日志字段切面：`fields` 下固定 `queries` / `services` / `protocols` / `flows` / `actions` 五组，各自声明对应实现层日志输出的字段；`required` 为全层公共信封字段 | tested（`log-field-groups`） |
 | `i18n/_base.yaml` + `i18n/<module>.yaml` | locale 策略、通用文案与按模块拆分的错误文案；引用同 owner_module 或 base/system | generated+tested（`i18n-file-placement` / `i18n-file-registry` / `i18n-owner-module` / `i18n-refs` / `i18n-catalog` / `i18n-used-by` / `i18n-formats` / `i18n-ref-owner`） |
 | `architecture/go_arch.yaml` | Go 分层与模块边界 | tested（`architecture-refs`） |
@@ -85,35 +85,35 @@ platform/
 
 | 维度 | 载体 |
 |---|---|
-| 身份 | `platform.errors.<module>.<CODE>` |
+| 身份 | `platform.errors.<module>.errors.<CODE>` |
 | 归属 | 一个模块一个文件；文件 stem = 模块 = code 归属；`_base.yaml` 承载跨模块通用错误且不写 `owner_module` |
 | 类型 | `errors[].kind: frontend \| wire \| backend`：wire=后端产生且随协议返回前端；backend=后端产生且不随协议返回；frontend=前端自产生、展示给用户 |
 | 传输映射 | `platform.protocol.http.response`：`code_mapping_rules.<module>.codes/reserved` 分配业务码；`codes.<error>` 的 `code / status`；`status_mapping_rules`；`wire_mapping_fallback`；`wire_mappings` |
 | 呈现 | `feature.pages` 的 action step（`show / sources`） |
 
 - `errors[]` 是单列表；`_base.yaml` 必须存在且承载跨模块通用错误（不写 `owner_module`）；其他文件 stem 必须与 `platform.registry.modules` 一一对应，不能多也不能少，且 `owner_module` 必须等于 `platform.registry.modules.<stem>`；`errors[]` 可为空，空模块文件必须保留。
-- `kind: wire` 是后端产生且随协议返回前端的错误：必须写 `i18n` 与非空 `used_by`，禁止 `log_level/message`；每个 wire 错误都必须在 `platform.protocol.http.response.code_mapping_rules.<module>.codes` 分配模块区间内的 `code`，并在 `platform.protocol.http.response.codes` 登记 `code / status`；`codes` 与 `reserved` 是手工维护的第一真相源，wire 集合必须与之一一对应。`i18n` 是 `platform.i18n.<module>.<business>` 全路径引用，由 code 派生。`used_by` 由 `make gen-graph` 扫描 contracts 下引用该错误的契约字段（含 ID/KEY 等结构化引用；description/do_not/comment 等说明性文本、scenarios、自身错误文件不计）写回。
+- `kind: wire` 是后端产生且随协议返回前端的错误：必须写 `i18n` 与非空 `used_by`，禁止 `log_level/message`；每个 wire 错误都必须在 `platform.protocol.http.response.code_mapping_rules.<module>.codes` 分配模块区间内的 `code`，并在 `platform.protocol.http.response.codes` 登记 `code / status`；`codes` 与 `reserved` 是手工维护的第一真相源，wire 集合必须与之一一对应。`i18n` 是 `platform.i18n.<module>.strings.<business>` 全路径引用，由 code 派生。`used_by` 由 `make gen-graph` 扫描 contracts 下引用该错误的契约字段（含 ID/KEY 等结构化引用；description/do_not/comment 等说明性文本、scenarios、自身错误文件不计）写回。
 - `kind: backend` 是后端产生且不随协议返回前端的错误：必须有 `log_level`、`message`（英文开发者文案，不进入 i18n）与 `used_by`；禁止 `i18n`。backend 可以出现在 data/capabilities 的错误来源中，但只能通过 `platform.protocol.http.response.wire_mappings` 转换为 wire 后才能返回给用户；禁止直接出现在 HTTP `response.<status>[].code`、flow/page/scenario 的 error 中。
 - `kind: frontend` 是前端自产生错误：不返回后端、不进入 HTTP request/response 与 `response.codes`，但会展示给用户；必须写 `i18n` 与非空 `used_by`，禁止 `log_level/message`；可由前端 flow/page 引用。
 - backend → wire 的转换只在 HTTP 边界声明：`wire_mappings` 是手工维护的 wire 错误 → backend 错误列表（`min_items=1`）第一真相源，必须覆盖平台全部 `kind: backend` 错误，每个 backend 全局只能映射到一个 wire 错误。表约束 `constraints[].on_violation` 产生的 `INFRA_DB_CONSTRAINT_VIOLATED` 属于平台级 backend，统一映射到 `COMMON_INTERNAL`。`wire_mapping_fallback` 必须是 `base` 模块的 `COMMON_*` 且已登记在 `codes`。
 - 业务错误翻译（唯一约束冲突 → 域错误）必须发生在 service 层；tables/queries/lifecycles/entities 的 `on_violation` 可以是 wire 或 backend，backend 会在 HTTP 边界转换。
 - 错误 code 全局唯一；`COMMON_*` 是跨模块协议基线 code，归入 `_base.yaml`；业务码（`DICTIONARY_*` / `ATTACHMENT_*` / `UNIT_*` / `AUTH_*` 等）按所属模块归入 `common` / `account`，且必须落在该模块的 `code_mapping_rules.<module>.ranges` 内（每模块 10000 宽）并登记在该模块 `codes` 中；`code_mapping_rules` 的 module key 与 ranges 由 `make gen-graph` 按 `base + platform.registry.modules` 补齐，`codes`/`reserved` 手工维护；status 必须来自 `status_mapping_rules`；`status + code` 全局唯一。
 - `show` 是页面 step 的展示策略，不是错误属性；前端自产生的业务错误登记为 `kind: frontend`，网络/超时/取消等运行时失败仍由前端运行时处理。
-- 所有契约中对 `platform.errors.<module>.<CODE>` 与 `platform.i18n.<module>.<id>` 的引用（含 description 等字段，YAML 注释不算）必须指向本契约所属模块或 `base`/`system`，由 `error-ref-owner` / `i18n-ref-owner` 校验；`platform.protocol.http.response` 的 codes/wire_mappings 是全局注册表例外。
+- 所有契约中对 `platform.errors.<module>.errors.<CODE>` 与 `platform.i18n.<module>.strings.<id>` 的引用（含 description 等字段，YAML 注释不算）必须指向本契约所属模块或 `base`/`system`，由 `error-ref-owner` / `i18n-ref-owner` 校验；`platform.protocol.http.response` 的 codes/wire_mappings 是全局注册表例外。
 
 详见 `docs/adr/0024-error-taxonomy.md`。
 
 ### 2.1 i18n 模型
 
 - `platform/i18n/_base.yaml` 放 `default_locale / locales / fallback / formats` 与跨模块通用文案；`platform/errors/_base.yaml` 放跨模块通用错误，二者都不写 `owner_module`。其他 `errors/` 与 `i18n/` 文件的 stem 必须与 `platform.registry.modules` 一一对应，`owner_module` 必须登记且等于 `platform.registry.modules.<stem>`。`common` 只承载字典、附件、单位；`account` 承载账号、认证、令牌与验证码；`system` 只承载 `INFRA_*` 等系统级运行时错误。
-- `strings[].id` 是文件内局部 key；代码只引用全路径 `platform.i18n.<module>.<id>`。同一文件内的全路径 ID 必须唯一；契约对 i18n 的引用必须属于本模块或 `base`/`system`，base/system 文案可被任意模块引用；`error-ref-owner`/`i18n-ref-owner` 对 features、platform、data 与 platform.errors/i18n 全部执行校验。
+- `strings[].id` 是文件内局部 key；代码只引用全路径 `platform.i18n.<module>.strings.<id>`。同一文件内的全路径 ID 必须唯一；契约对 i18n 的引用必须属于本模块或 `base`/`system`，base/system 文案可被任意模块引用；`error-ref-owner`/`i18n-ref-owner` 对 features、platform、data 与 platform.errors/i18n 全部执行校验。
 - `texts[]` 按 locale 保存文案，`params[]` 声明 `{param}` 占位符、`kind` 与默认 `format`。
 - `locales` 是完整集合：每个 locale 都必须有全部文案和格式；`default_locale` 与 `fallback` 必须在 `locales`，`fallback` 必须等于 `default_locale`，且 `project.defaults.locale` 必须等于 `default_locale`。
 - wire/frontend 文案全部进入 `strings`：`platform.errors` 的 wire/frontend 条目只保留 `i18n` 引用，不写 `message`；backend 条目只写 `message`（英文开发者文案），不进入 i18n。
 - `strings[].used_by` 由 `make gen-i18n-usage` 扫描 `contracts/` 契约字段中的 `platform.i18n.*` 全路径引用写回，记录引用契约文件头 ID 与次数；description/do_not/comment 等说明性文本、scenarios 与 platform.i18n 自身文件不参与统计；`min_items=1`，禁止孤儿文案。
 - `formats` 是命名注册表：每项 `name` + `kind` + `locales`；允许存在未被 `strings.params` 引用、供运行时代码选择的格式。`kind: date/time/datetime` 用 `pattern`（封闭 token）；`kind: integer/decimal/number/percent` 用 `style/min_fraction_digits/max_fraction_digits/rounding/use_grouping/sign`；`kind: string/boolean` 不写规则字段。`kind` 的允许值与 `params[].kind` 共用同一枚举。
 - `params[].kind` 与 `formats[].kind` 使用同一枚举：`string/boolean` 不声明 format；`integer/decimal/number/percent` 必须引用同 kind 的数字格式；`date/time/datetime` 必须引用同 kind 的时间格式。
-- 调用约定：`t(id, params?, formats?)`，`formats` 只能选 `formats` 注册的格式名；代码不得写用户可见字面量，也不得按 locale 分支。`apps/web/admin/src/shared/locales/<locale>.json` 是投影，key 为全路径 `platform.i18n.<module>.<id>`。
+- 调用约定：`t(id, params?, formats?)`，`formats` 只能选 `formats` 注册的格式名；代码不得写用户可见字面量，也不得按 locale 分支。`apps/web/admin/src/shared/locales/<locale>.json` 是投影，key 为全路径 `platform.i18n.<module>.strings.<id>`。
 
 ## 3. 硬规则
 

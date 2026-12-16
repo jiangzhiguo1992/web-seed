@@ -90,7 +90,7 @@ indexes:
     columns: [ code ]
     unique: true
     comment: "字典编码全局唯一；停用或软删后不释放"
-    errors: [ platform.errors.common.DICTIONARY_CODE_TAKEN ]
+    errors: [ platform.errors.common.errors.DICTIONARY_CODE_TAKEN ]
     used_by:
       - data.queries.dictionary.queries.bulk_create_dictionaries
       - data.queries.dictionary.queries.create_dictionary

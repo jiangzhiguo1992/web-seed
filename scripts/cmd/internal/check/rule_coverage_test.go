@@ -295,7 +295,7 @@ func TestQueryRuleIDs(t *testing.T) {
 		c := &Checker{}
 		c.checkQueryErrors(&queryInfo{
 			File: "x.yaml", ID: "data.queries.x",
-			Errors: []string{"platform.errors.x.UNKNOWN"},
+			Errors: []string{"platform.errors.x.errors.UNKNOWN"},
 		})
 		mustContainRule(t, c.errs, "query-errors")
 	})

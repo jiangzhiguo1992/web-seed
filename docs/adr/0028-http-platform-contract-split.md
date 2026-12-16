@@ -238,12 +238,12 @@ code_biz_ranges: map<object>, required, key_patterns ^[a-z][a-z0-9_]*$
   item_fields:
     min: integer.32, required, min 1, max 9999
     max: integer.32, required, min 1, max 9999
-codes: map<object>, required, key_patterns ^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$
+codes: map<object>, required, key_patterns ^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$
   item_fields:
     biz_code: integer.32, required, min 1, max 9999
     status: integer.32, required, min 100, max 599
-wire_mapping_fallback: string, required, pattern ^platform\.errors\.base\.COMMON_[A-Z][A-Z0-9_]*$
-wire_mappings: map<list<string>>, required, key_patterns ^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$
+wire_mapping_fallback: string, required, pattern ^platform\.errors\.base\.errors\.COMMON_[A-Z][A-Z0-9_]*$
+wire_mappings: map<list<string>>, required, key_patterns ^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$
 ```
 
 **实例骨架**
@@ -264,15 +264,15 @@ code_biz_ranges:
   common: { min: 7000, max: 9999 }
   account: { min: 2000, max: 5999 }
 codes:
-  platform.errors.base.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
+  platform.errors.base.errors.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
   # ... 原样迁移全部 code
-wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 wire_mappings:
-  platform.errors.base.COMMON_INTERNAL:
-    - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
-  platform.errors.base.COMMON_UNAVAILABLE:
-    - platform.errors.system.INFRA_DB_NOT_CONFIGURED
-    - platform.errors.system.INFRA_DB_UNAVAILABLE
+  platform.errors.base.errors.COMMON_INTERNAL:
+    - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+  platform.errors.base.errors.COMMON_UNAVAILABLE:
+    - platform.errors.system.errors.INFRA_DB_NOT_CONFIGURED
+    - platform.errors.system.errors.INFRA_DB_UNAVAILABLE
 ```
 
 **rules**
@@ -407,7 +407,7 @@ rate_limit: object, required
   key_by: list<string>, required, unique, min_items 1, enum [ip, account, route, device]
   fail_open: boolean, required, const false
   headers: list<string>, required, unique, min_items 1
-  error: string, required, pattern ^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$
+  error: string, required, pattern ^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$
 timeouts: object, required
   server_read_header: string, required, pattern ^[0-9]+(ms|s|m|h)$
   server_read: string, required, pattern ^[0-9]+(ms|s|m|h)$
@@ -458,7 +458,7 @@ rate_limit:
   key_by: [ ip, account ]
   fail_open: false
   headers: [ Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset ]
-  error: platform.errors.base.COMMON_RATE_LIMITED
+  error: platform.errors.base.errors.COMMON_RATE_LIMITED
 timeouts:
   server_read_header: 5s
   server_read: 15s

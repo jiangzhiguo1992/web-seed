@@ -107,7 +107,7 @@ func TestServiceOutputCoversReturns(t *testing.T) {
 					"kind":    "logic",
 					"summary": "x",
 					"rules":   []any{},
-					"errors":  []any{map[string]any{"error": "platform.errors.base.COMMON_INTERNAL", "sources": []any{"self"}}},
+					"errors":  []any{map[string]any{"error": "platform.errors.base.errors.COMMON_INTERNAL", "sources": []any{"self"}}},
 					"output":  output,
 					"goto":    "$end",
 				},
@@ -256,17 +256,17 @@ func upgradeHTTPResponseList(body string) string {
 			fmt.Sscanf(status, "%d", &statusCode)
 			if idx := strings.Index(statusLine, "{"); idx >= 0 {
 				out = append(out, strings.TrimRight(statusLine[:idx], " "))
-				msgRef := "platform.i18n.base.bad_request"
+				msgRef := "platform.i18n.base.strings.bad_request"
 				code := 1
 				switch statusCode {
 				case 200:
-					msgRef, code = "platform.i18n.base.ok", 0
+					msgRef, code = "platform.i18n.base.strings.ok", 0
 				case 201:
-					msgRef, code = "platform.i18n.base.created", 0
+					msgRef, code = "platform.i18n.base.strings.created", 0
 				case 202:
-					msgRef, code = "platform.i18n.base.accepted", 0
+					msgRef, code = "platform.i18n.base.strings.accepted", 0
 				case 204:
-					msgRef, code = "platform.i18n.base.no_content", 0
+					msgRef, code = "platform.i18n.base.strings.no_content", 0
 				}
 				out = append(out, strings.Repeat(" ", respIndent+4)+fmt.Sprintf("- { code: %d, msg: %s }", code, msgRef))
 				j++
@@ -312,16 +312,16 @@ func upgradeHTTPResponseList(body string) string {
 				}
 				block = append([]string{strings.Repeat(" ", respIndent+4) + "code: " + fmt.Sprint(code)}, block...)
 			}
-			msgRef := "platform.i18n.base.bad_request"
+			msgRef := "platform.i18n.base.strings.bad_request"
 			switch statusCode {
 			case 200:
-				msgRef = "platform.i18n.base.ok"
+				msgRef = "platform.i18n.base.strings.ok"
 			case 201:
-				msgRef = "platform.i18n.base.created"
+				msgRef = "platform.i18n.base.strings.created"
 			case 202:
-				msgRef = "platform.i18n.base.accepted"
+				msgRef = "platform.i18n.base.strings.accepted"
 			case 204:
-				msgRef = "platform.i18n.base.no_content"
+				msgRef = "platform.i18n.base.strings.no_content"
 			}
 			wrapped := []string{}
 			firstField := true
@@ -1273,7 +1273,7 @@ transitions:
     description: "a"
     from: [pending]
     to: active
-    requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.base.COMMON_INTERNAL } ]
+    requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.base.errors.COMMON_INTERNAL } ]
     implemented_by: [cap.services.x.services.activate.steps.transition]
 `
 	check := func(body string) string {
@@ -1303,13 +1303,13 @@ transitions:
 	if got := check(strings.Replace(valid, "states: [active]", "states: [missing]", 1)); !strings.Contains(got, "[lifecycle-requires]") {
 		t.Fatalf("unknown requires state not reported: %s", got)
 	}
-	if got := check(strings.Replace(valid, ", on_violation: platform.errors.base.COMMON_INTERNAL", "", 1)); !strings.Contains(got, "requires on_violation") {
+	if got := check(strings.Replace(valid, ", on_violation: platform.errors.base.errors.COMMON_INTERNAL", "", 1)); !strings.Contains(got, "requires on_violation") {
 		t.Fatalf("missing requires on_violation not reported: %s", got)
 	}
 	if got := check(strings.Replace(valid, "cap.lifecycles.y", "cap.lifecycles.x", 1)); !strings.Contains(got, "requires itself") {
 		t.Fatalf("self requires not reported: %s", got)
 	}
-	repeat := strings.Replace(valid, "requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.base.COMMON_INTERNAL } ]",
+	repeat := strings.Replace(valid, "requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.base.errors.COMMON_INTERNAL } ]",
 		"requires: [ { lifecycle: cap.lifecycles.y, states: [active] }, { lifecycle: cap.lifecycles.y, states: [active] } ]", 1)
 	if got := check(repeat); !strings.Contains(got, "repeats lifecycle") {
 		t.Fatalf("repeated requires lifecycle not reported: %s", got)
@@ -1805,17 +1805,17 @@ queues:
 
 func TestCheckStepQueueTarget(t *testing.T) {
 	c := &Checker{queuePayloads: map[string]map[string]payloadField{
-		"cap.queues.send": {"order_id": {typ: "_types.basics.integer", required: true}},
+		"cap.queues.queues.send": {"order_id": {typ: "_types.basics.integer", required: true}},
 	}}
-	step := map[string]any{"queue": "cap.queues.send"}
+	step := map[string]any{"queue": "cap.queues.queues.send"}
 	input := map[string]any{"order_id": "params.order_id"}
-	c.checkStepQueueTarget(step, input, "x.yaml", "emit", map[string]bool{"cap.queues.send": true}, stepTypeContext{})
+	c.checkStepQueueTarget(step, input, "x.yaml", "emit", map[string]bool{"cap.queues.queues.send": true}, stepTypeContext{})
 	if len(c.errs) != 0 {
 		t.Fatalf("queue ref rejected: %v", c.errs)
 	}
 
 	c.errs = nil
-	c.checkStepQueueTarget(map[string]any{}, input, "x.yaml", "emit", map[string]bool{"cap.queues.send": true}, stepTypeContext{})
+	c.checkStepQueueTarget(map[string]any{}, input, "x.yaml", "emit", map[string]bool{"cap.queues.queues.send": true}, stepTypeContext{})
 	mustContainRule(t, c.errs, "service-step-target")
 
 	c.errs = nil
@@ -2153,7 +2153,7 @@ paths:
           used_by: []
           x-typo: true`)
 	c := &Checker{root: root,
-		wireErrSet:       map[string]bool{"platform.errors.x.X": true, "platform.errors.x.Y": true},
+		wireErrSet:       map[string]bool{"platform.errors.x.errors.X": true, "platform.errors.x.errors.Y": true},
 		backendErrFull:   map[string]bool{},
 		httpRouteVersion: "v1",
 	}
@@ -2177,7 +2177,7 @@ func TestQueryErrorPropagation(t *testing.T) {
 	query := &queryInfo{
 		ID:     "data.queries.x.queries.q",
 		File:   "contracts/data/queries/x.yaml",
-		Errors: []string{"platform.errors.x.A"},
+		Errors: []string{"platform.errors.x.errors.A"},
 	}
 	base := func(step map[string]any) map[string]any {
 		return map[string]any{
@@ -2207,7 +2207,7 @@ func TestQueryErrorPropagation(t *testing.T) {
 			"id": "run", "kind": "query", "summary": "x",
 			"query": "data.queries.x.queries.q",
 			"errors": []any{map[string]any{
-				"error": "platform.errors.x.A", "sources": []any{"data.queries.x.queries.q"},
+				"error": "platform.errors.x.errors.A", "sources": []any{"data.queries.x.queries.q"},
 			}},
 		})
 		if errs := check(t, doc); len(errs) != 0 {
@@ -2220,7 +2220,7 @@ func TestQueryErrorPropagation(t *testing.T) {
 			"id": "run", "kind": "query", "summary": "x",
 			"query": "data.queries.x.queries.q",
 		})
-		want(t, check(t, doc), "missing error platform.errors.x.A")
+		want(t, check(t, doc), "missing error platform.errors.x.errors.A")
 	})
 
 	t.Run("query step may add local errors", func(t *testing.T) {
@@ -2228,8 +2228,8 @@ func TestQueryErrorPropagation(t *testing.T) {
 			"id": "run", "kind": "query", "summary": "x",
 			"query": "data.queries.x.queries.q",
 			"errors": []any{
-				map[string]any{"error": "platform.errors.x.A", "sources": []any{"data.queries.x.queries.q"}},
-				map[string]any{"error": "platform.errors.x.B", "sources": []any{"self"}},
+				map[string]any{"error": "platform.errors.x.errors.A", "sources": []any{"data.queries.x.queries.q"}},
+				map[string]any{"error": "platform.errors.x.errors.B", "sources": []any{"self"}},
 			},
 		})
 		if errs := check(t, doc); len(errs) != 0 {
@@ -3678,16 +3678,16 @@ func TestServiceUsedByUnion(t *testing.T) {
 	c := &Checker{
 		serviceUsedBy: map[string]map[string]bool{
 			"cap.services.a.services.svc": {
-				"cap.protocols.http.x.get":             true,
-				"cap.queues.created.consumers.consume": true,
-				"cap.services.b.services.call":         true,
+				"cap.protocols.http.x.get":                    true,
+				"cap.queues.queues.created.consumers.consume": true,
+				"cap.services.b.services.call":                true,
 			},
 		},
 		serviceUsedByDeclared: map[string]map[string]bool{
 			"cap.services.a.services.svc": {
-				"cap.protocols.http.x.get":             true,
-				"cap.queues.created.consumers.consume": true,
-				"cap.services.b.services.call":         true,
+				"cap.protocols.http.x.get":                    true,
+				"cap.queues.queues.created.consumers.consume": true,
+				"cap.services.b.services.call":                true,
 			},
 		},
 	}
@@ -3762,7 +3762,7 @@ crons:
 		}
 		return out
 	}
-	cronKey := "cap.crons.cleanup"
+	cronKey := "cap.crons.crons.cleanup"
 	check := func(startBy, stopBy string, startSteps, stopSteps map[string]map[string]bool, ids map[string]bool) []string {
 		t.Helper()
 		writeCapFile(t, root, "contracts/capabilities/crons.yaml", doc(startBy, stopBy))
@@ -3857,7 +3857,7 @@ queues:
 	c := &Checker{
 		root: root,
 		serviceQueueSteps: map[string]map[string]bool{
-			"cap.queues.notify": {
+			"cap.queues.queues.notify": {
 				"cap.services.x.services.emit.steps.send":  true,
 				"cap.services.x.services.emit.steps.retry": true,
 			},
@@ -3896,7 +3896,7 @@ queues:
 	c := &Checker{
 		root: root,
 		serviceQueueSteps: map[string]map[string]bool{
-			"cap.queues.created": {
+			"cap.queues.queues.created": {
 				"cap.services.x.services.create.steps.emit_a": true,
 				"cap.services.x.services.create.steps.emit_b": true,
 			},
@@ -3933,7 +3933,7 @@ queues:
 	c = &Checker{
 		root: root,
 		serviceQueueSteps: map[string]map[string]bool{
-			"cap.queues.created": {"cap.services.x.services.create.steps.emit_a": true},
+			"cap.queues.queues.created": {"cap.services.x.services.create.steps.emit_a": true},
 		},
 	}
 	c.checkQueuesDoc(schema, map[string]serviceMeta{

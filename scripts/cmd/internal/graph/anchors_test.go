@@ -51,7 +51,7 @@ services:
         input: [ ]
         output: [ ]
         errors: [ ]
-        cron: cap.crons.cleanup
+        cron: cap.crons.crons.cleanup
         rules: [ ]
         goto: $end
       - id: stop
@@ -59,7 +59,7 @@ services:
         input: [ ]
         output: [ ]
         errors: [ ]
-        cron: cap.crons.cleanup
+        cron: cap.crons.crons.cleanup
         rules: [ ]
         goto: $end
 `)
@@ -84,11 +84,11 @@ crons:
 	}
 	wantStarts := []string{"cap.services.x.services.watch.steps.start"}
 	wantStops := []string{"cap.services.x.services.watch.steps.stop"}
-	if !sameSet(a.CronStarts["cap.crons.cleanup"], wantStarts) {
-		t.Fatalf("cron starts = %v, want %v", a.CronStarts["cap.crons.cleanup"], wantStarts)
+	if !sameSet(a.CronStarts["cap.crons.crons.cleanup"], wantStarts) {
+		t.Fatalf("cron starts = %v, want %v", a.CronStarts["cap.crons.crons.cleanup"], wantStarts)
 	}
-	if !sameSet(a.CronStops["cap.crons.cleanup"], wantStops) {
-		t.Fatalf("cron stops = %v, want %v", a.CronStops["cap.crons.cleanup"], wantStops)
+	if !sameSet(a.CronStops["cap.crons.crons.cleanup"], wantStops) {
+		t.Fatalf("cron stops = %v, want %v", a.CronStops["cap.crons.crons.cleanup"], wantStops)
 	}
 	if _, err := a.Write(root); err != nil {
 		t.Fatal(err)
@@ -109,7 +109,7 @@ crons:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(svc), "        errors: [ ]\n        cron: cap.crons.cleanup\n") {
+	if !strings.Contains(string(svc), "        errors: [ ]\n        cron: cap.crons.crons.cleanup\n") {
 		t.Fatalf("cron field order changed after write:\n%s", svc)
 	}
 
@@ -224,7 +224,7 @@ services:
         input: [ ]
         output: [ ]
         errors: [ ]
-        cron: cap.crons.cleanup
+        cron: cap.crons.crons.cleanup
         rules: [ ]
         goto: $end
       - id: stop
@@ -232,7 +232,7 @@ services:
         input: [ ]
         output: [ ]
         errors: [ ]
-        cron: cap.crons.cleanup
+        cron: cap.crons.crons.cleanup
         rules: [ ]
         goto: $end
 `)
@@ -397,7 +397,7 @@ services:
         lifecycles: [ cap.lifecycles.x.create ]
       - id: emit_created
         kind: queue
-        queue: cap.queues.created
+        queue: cap.queues.queues.created
   - id: activate
     steps:
       - id: transition
@@ -408,7 +408,7 @@ services:
           - cap.lifecycles.x.gates.from_pending
       - id: emit_activated
         kind: queue
-        queue: cap.queues.activated
+        queue: cap.queues.queues.activated
   - id: delete
     steps:
       - id: soft_delete
@@ -741,7 +741,7 @@ crons:
 	writeFixture(t, root, "contracts/platform/inits.yaml", `id: platform.inits
 backend:
   - { id: init_cache, summary: "x", service: cap.services.x.services.init_cache }
-  - { id: start_cleanup, summary: "x", cron: cap.crons.cleanup }
+  - { id: start_cleanup, summary: "x", cron: cap.crons.crons.cleanup }
 frontend:
   admin: [ ]
 `)
@@ -753,10 +753,10 @@ frontend:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !sameSet(a.CronStarts["cap.crons.cleanup"], []string{"platform.inits.backend.start_cleanup"}) {
-		t.Fatalf("cron starts = %v", a.CronStarts["cap.crons.cleanup"])
+	if !sameSet(a.CronStarts["cap.crons.crons.cleanup"], []string{"platform.inits.backend.start_cleanup"}) {
+		t.Fatalf("cron starts = %v", a.CronStarts["cap.crons.crons.cleanup"])
 	}
-	if !sameSet(a.ServiceUsedBy["cap.services.x.services.init_cache"], []string{"cap.crons.cleanup", "platform.inits.backend.init_cache"}) {
+	if !sameSet(a.ServiceUsedBy["cap.services.x.services.init_cache"], []string{"cap.crons.crons.cleanup", "platform.inits.backend.init_cache"}) {
 		t.Fatalf("service used_by = %v", a.ServiceUsedBy["cap.services.x.services.init_cache"])
 	}
 }

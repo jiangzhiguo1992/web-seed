@@ -55,7 +55,7 @@ columns:
 constraints:
   - id: ck_account_deleted_consistent
     expr: "(status = 3) = (deleted_at IS NOT NULL)"
-    on_violation: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+    on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     used_by:
       - data.queries.account.queries.create_account
       - data.queries.account.queries.set_account_status
@@ -66,7 +66,7 @@ indexes:
     columns: [ number ]
     unique: true
     comment: "账号编号全局唯一；软删后不释放"
-    errors: [ platform.errors.account.ACCOUNT_NUMBER_TAKEN ]
+    errors: [ platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN ]
     used_by:
       - data.queries.account.queries.create_account
       - data.queries.account.queries.exists_account_number

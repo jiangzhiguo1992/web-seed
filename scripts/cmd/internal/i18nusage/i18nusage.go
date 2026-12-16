@@ -28,10 +28,10 @@ type Catalog struct {
 }
 
 // I18nRefRe 匹配 platform.i18n 全路径文案 ID。
-var I18nRefRe = regexp.MustCompile(`platform\.i18n\.([a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*)`)
+var I18nRefRe = regexp.MustCompile(`platform\.i18n\.([a-z][a-z0-9_]*)\.strings\.([a-z][a-z0-9_.]*)`)
 
 // ErrorRefRe 匹配 platform.errors 全路径错误 ID。
-var ErrorRefRe = regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*`)
+var ErrorRefRe = regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*`)
 
 // proseKeys 是不参与 used_by 引用统计的说明性字段；YAML 注释本身不会进入节点树，天然被跳过。
 var proseKeys = map[string]bool{
@@ -197,7 +197,7 @@ func Load(root string) (Catalog, error) {
 					texts[text.Locale] = text.Text
 				}
 			}
-			catalog.Texts["platform.i18n."+module+"."+item.ID] = texts
+			catalog.Texts["platform.i18n."+module+".strings."+item.ID] = texts
 		}
 	}
 	return catalog, nil
@@ -250,7 +250,7 @@ func Check(root string) ([]string, error) {
 		}
 		module := stringFileModule(file)
 		for _, item := range doc.Strings {
-			full := "platform.i18n." + module + "." + item.ID
+			full := "platform.i18n." + module + ".strings." + item.ID
 			seen[full] = true
 			want := usage[full]
 			if len(want) == 0 {
@@ -333,7 +333,7 @@ func syncFile(path string, usage map[string][]Ref) (bool, error) {
 		for bodyEnd > e.start && strings.TrimSpace(lines[bodyEnd-1]) == "" {
 			bodyEnd--
 		}
-		full := "platform.i18n." + module + "." + e.id
+		full := "platform.i18n." + module + ".strings." + e.id
 		refs := usage[full]
 		if len(refs) == 0 {
 			return false, fmt.Errorf("string %s has no references", full)

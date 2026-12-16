@@ -1,5 +1,7 @@
 # 0041 platform.logs 改为按实现层划分的日志字段切面
 
+> 2026-12-16 修订：[ADR 0042](0042-platform-env-logs-access-records-and-full-ids.md) 删除 `nodes.log_field.ref` 以及所有字段条目的 `ref`；本文关于该字段的提及仅作历史记录。
+
 - 状态：Accepted（2026-12-16 已实施）
 - 日期：2026-12-16
 - 关联：`contracts/platform/logs.yaml`、`contracts/_meta/platform.logs.yaml`、`scripts/cmd/internal/check/observability.go`、`scripts/cmd/internal/check/access.go`、`contracts/platform/protocol/http/middleware.yaml`、`contracts/_meta/platform.access.yaml`

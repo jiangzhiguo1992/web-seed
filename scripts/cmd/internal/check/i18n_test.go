@@ -106,10 +106,10 @@ modules:
 	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
 module: common
 refs:
-  - platform.i18n.common.yes
-  - platform.i18n.common.selected_count
-  - platform.i18n.common.amount
-  - platform.i18n.common.created_at
+  - platform.i18n.common.strings.yes
+  - platform.i18n.common.strings.selected_count
+  - platform.i18n.common.strings.amount
+  - platform.i18n.common.strings.created_at
 `)
 	c := &Checker{root: root}
 	c.checkI18n()
@@ -175,7 +175,7 @@ func TestI18nCatalog(t *testing.T) {
 		{
 			name: "duplicate id",
 			doc:  strings.Replace(i18nBase, "id: selected_count", "id: yes", 1),
-			want: "duplicate string id platform.i18n.common.yes",
+			want: "duplicate string id platform.i18n.common.strings.yes",
 		},
 		{
 			name: "string param with format",
@@ -294,11 +294,11 @@ strings:
 `)
 	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
 refs:
-  - platform.i18n.common.yes
+  - platform.i18n.common.strings.yes
 `)
 	writeCapFile(t, root, "contracts/features/pages/x.yaml", `id: feature.pages.x
 refs:
-  - platform.i18n.common.yes
+  - platform.i18n.common.strings.yes
 `)
 	c := &Checker{root: root}
 	c.checkI18nUsedBy("contracts/platform/i18n")
@@ -335,7 +335,7 @@ func TestI18nBaseStrings(t *testing.T) {
 	if got := c.checkI18nStrings("_base.yaml", "_base", doc, map[string]bool{"zh-CN": true}, map[string]string{}, seen); got != 1 {
 		t.Fatalf("base string count = %d", got)
 	}
-	if !seen["platform.i18n.base.yes"] {
+	if !seen["platform.i18n.base.strings.yes"] {
 		t.Fatalf("base string id not resolved: %v", seen)
 	}
 	if len(c.errs) != 0 {

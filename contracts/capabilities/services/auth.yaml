@@ -106,7 +106,7 @@ services:
         output:
           - { id: code, type: _types.basics.string, description: "非空的手机号区号" }
         errors:
-          - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
         rules: [ ]
         goto: get_auth_phone_by_number
       - id: split_identifier
@@ -118,7 +118,7 @@ services:
           - { id: username, type: _types.basics.string, description: "邮箱本地部分" }
           - { id: domain, type: _types.basics.string, description: "邮箱域名" }
         errors:
-          - { error: platform.errors.account.AUTH_EMAIL_INVALID, sources: [ data.entities.auth_email.validation.domain_parts ] }
+          - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ data.entities.auth_email.validation.domain_parts ] }
         validations:
           - data.entities.auth_email.validation.domain_parts
         rules: [ ]
@@ -131,7 +131,7 @@ services:
         output:
           - { id: row, type: data.entities.auth_pwd }
         errors:
-          - { error: platform.errors.account.AUTH_USERNAME_TAKEN, sources: [ data.queries.auth.queries.get_auth_pwd_by_username ] }
+          - { error: platform.errors.account.errors.AUTH_USERNAME_TAKEN, sources: [ data.queries.auth.queries.get_auth_pwd_by_username ] }
         query: data.queries.auth.queries.get_auth_pwd_by_username
         rules: [ ]
         goto: load
@@ -144,7 +144,7 @@ services:
         output:
           - { id: row, type: data.entities.auth_phone }
         errors:
-          - { error: platform.errors.account.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.get_auth_phone_by_number ] }
+          - { error: platform.errors.account.errors.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.get_auth_phone_by_number ] }
         query: data.queries.auth.queries.get_auth_phone_by_number
         rules: [ ]
         goto: load
@@ -157,7 +157,7 @@ services:
         output:
           - { id: row, type: data.entities.auth_email }
         errors:
-          - { error: platform.errors.account.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.get_auth_email_by_username_domain ] }
+          - { error: platform.errors.account.errors.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.get_auth_email_by_username_domain ] }
         query: data.queries.auth.queries.get_auth_email_by_username_domain
         rules: [ ]
         goto: load
@@ -177,7 +177,7 @@ services:
           - { id: password_hash, type: _types.basics.string, description: "密码哈希；非密码认证时为 null", nullable: true }
           - { id: locked_until, type: _types.basics.timestamp.long, description: "密码绑定锁定截止时间", nullable: true }
         errors:
-          - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
         rules: [ ]
         goto: load_account
       - id: load_account
@@ -206,9 +206,9 @@ services:
           - { id: success, type: _types.basics.boolean, description: "登录是否成功" }
           - { id: reason, type: data.enums.account.enums.login_failed_reason, description: "失败原因；成功时为 null", nullable: true }
         errors:
-          - { error: platform.errors.account.ACCOUNT_SUSPENDED, sources: [ self ] }
-          - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
-          - { error: platform.errors.account.AUTH_LOCKED, sources: [ data.entities.auth_pwd.validation.lock_consistency ] }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_LOCKED, sources: [ data.entities.auth_pwd.validation.lock_consistency ] }
         validations:
           - data.entities.auth_pwd.validation.lock_consistency
         rules:
@@ -243,7 +243,7 @@ services:
           - { id: auth_pwd_id, value: cap.services.auth.services.login.steps.load.output.auth_pwd_id, description: "密码绑定 ID；非密码登录为 null" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.auth.services.record_login_success.steps.record_auth_pwd_login_success, cap.services.auth.services.record_login_success.steps.reset_id ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.auth.services.record_login_success.steps.record_auth_pwd_login_success, cap.services.auth.services.record_login_success.steps.reset_id ] }
         service: cap.services.auth.services.record_login_success
         rules: [ ]
         goto: issue_tokens
@@ -255,7 +255,7 @@ services:
         output:
           - { id: id, type: _types.customs.id, description: "非空的密码绑定 ID" }
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
         rules: [ ]
         goto: record_login_failure
       - id: record_login_failure
@@ -266,8 +266,8 @@ services:
           - { id: failed_login_count, value: cap.services.auth.services.login.steps.load.output.failed_login_count, description: "当前连续失败次数" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.AUTH_LOCKED, sources: [ cap.services.auth.services.record_login_failure.steps.lock_until ] }
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.auth.services.record_login_failure.steps.record_auth_pwd_login_failure ] }
+          - { error: platform.errors.account.errors.AUTH_LOCKED, sources: [ cap.services.auth.services.record_login_failure.steps.lock_until ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.auth.services.record_login_failure.steps.record_auth_pwd_login_failure ] }
         service: cap.services.auth.services.record_login_failure
         rules:
           - { rule: feature.flows.auth.rules.login_lockout, source: [ cap.services.auth.services.record_login_failure.steps.lock_until ] }
@@ -281,8 +281,8 @@ services:
         output:
           - { id: tokens, type: cap.services.token.schemas.TokenPair, description: "service 返回的 tokens" }
         errors:
-          - { error: platform.errors.account.AUTH_TOKEN_INVALID, sources: [ cap.services.token.services.issue.steps.check_account, cap.services.token.services.issue.steps.create_token ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.issue.steps.create_token ] }
+          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ cap.services.token.services.issue.steps.check_account, cap.services.token.services.issue.steps.create_token ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.issue.steps.create_token ] }
         service: cap.services.token.services.issue
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: [ cap.services.token.services.issue.steps.check_account, cap.services.token.services.issue.steps.create_token ] }
@@ -319,9 +319,9 @@ services:
           - { id: reason, value: cap.services.auth.services.login.steps.check.output.reason, description: "失败原因" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_SUSPENDED, sources: [ self ] }
-          - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
-          - { error: platform.errors.account.AUTH_LOCKED, sources: [ self ] }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_LOCKED, sources: [ self ] }
         rules: [ ]
         goto: $end
       - id: reject_type
@@ -330,7 +330,7 @@ services:
         input: [ ]
         output: [ ]
         errors:
-          - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
         rules: [ ]
         goto: $end
     used_by:
@@ -366,8 +366,8 @@ services:
           - { id: account, value: cap.services.auth.services.bind_password.steps.load_account.output.account, description: "认证绑定所属账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ self ] }
-          - { error: platform.errors.account.ACCOUNT_SUSPENDED, sources: [ self ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ self ] }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, sources: [ self ] }
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: [ self ] }
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ self ] }
@@ -424,7 +424,7 @@ services:
         output:
           - { id: username, type: _types.basics.string, description: "非空的用户名" }
         errors:
-          - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
         rules: [ ]
         goto: check_password_create
       - id: check_password_create
@@ -434,7 +434,7 @@ services:
           - { id: password, value: params.input.password, description: "明文密码" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.AUTH_WEAK_PASSWORD, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_WEAK_PASSWORD, sources: [ self ] }
         rules:
           - { rule: feature.flows.auth.rules.password_strength, source: [ self ] }
         goto: hash_create
@@ -459,10 +459,10 @@ services:
           - { id: password_hash, value: cap.services.auth.services.bind_password.steps.hash_create.output.password_hash, description: "密码哈希" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_pwd.create ] }
-          - { error: platform.errors.account.AUTH_INVALID_CREDENTIALS, sources: [ data.queries.auth.queries.create_auth_pwd ] }
-          - { error: platform.errors.account.AUTH_USERNAME_TAKEN, sources: [ data.queries.auth.queries.create_auth_pwd ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_pwd ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_pwd.create ] }
+          - { error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS, sources: [ data.queries.auth.queries.create_auth_pwd ] }
+          - { error: platform.errors.account.errors.AUTH_USERNAME_TAKEN, sources: [ data.queries.auth.queries.create_auth_pwd ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_pwd ] }
         lifecycles:
           - cap.lifecycles.auth_pwd.create
         query: data.queries.auth.queries.create_auth_pwd
@@ -477,7 +477,7 @@ services:
           - { id: password, value: params.input.password, description: "明文密码" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.AUTH_WEAK_PASSWORD, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_WEAK_PASSWORD, sources: [ self ] }
         rules:
           - { rule: feature.flows.auth.rules.password_strength, source: [ self ] }
         goto: hash_update
@@ -519,8 +519,8 @@ services:
           - { id: status, value: cap.services.auth.services.bind_password.steps.enable_status.output.status, description: "绑定状态 verified" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_pwd.transitions.enable ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_pwd_status ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_pwd.transitions.enable ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_pwd_status ] }
         lifecycles:
           - cap.lifecycles.auth_pwd.transitions.enable
           - cap.lifecycles.auth_pwd.gates.from_disabled
@@ -546,8 +546,8 @@ services:
           - { id: status, value: cap.services.auth.services.bind_password.steps.disable_status.output.status, description: "绑定状态 disabled" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_pwd.transitions.disable ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_pwd_status ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_pwd.transitions.disable ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_pwd_status ] }
         lifecycles:
           - cap.lifecycles.auth_pwd.transitions.disable
           - cap.lifecycles.auth_pwd.gates.from_verified
@@ -564,9 +564,9 @@ services:
           - { id: auth_id, value: cap.services.auth.services.bind_password.steps.resolve.output.binding_id, description: "认证绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
-          - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
         service: cap.services.verification.services.revoke_by_auth
         rules:
           - { rule: feature.flows.auth.rules.verification_auth_change, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
@@ -612,8 +612,8 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
         goto: $end
@@ -650,8 +650,8 @@ services:
           - { id: account, value: cap.services.auth.services.bind_phone.steps.load_account.output.account, description: "认证绑定所属账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ self ] }
-          - { error: platform.errors.account.ACCOUNT_SUSPENDED, sources: [ self ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ self ] }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, sources: [ self ] }
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: [ self ] }
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ self ] }
@@ -719,7 +719,7 @@ services:
           - { id: code, type: _types.basics.string, description: "非空的手机号区号" }
           - { id: number, type: _types.basics.string, description: "非空的手机号" }
         errors:
-          - { error: platform.errors.account.AUTH_PHONE_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_PHONE_INVALID, sources: [ self ] }
         rules: [ ]
         goto: replace_soft_delete
       - id: replace_soft_delete
@@ -729,9 +729,9 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
-          - { error: platform.errors.account.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
+          - { error: platform.errors.account.errors.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
         lifecycles:
           - cap.lifecycles.auth_contact.destroy
         query: data.queries.auth.queries.soft_delete_auth_phone_by_account
@@ -746,9 +746,9 @@ services:
           - { id: auth_id, value: cap.services.auth.services.bind_phone.steps.resolve.output.binding_id, description: "旧手机绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
-          - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
         service: cap.services.verification.services.revoke_by_auth
         rules:
           - { rule: feature.flows.auth.rules.verification_auth_change, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
@@ -774,9 +774,9 @@ services:
           - { id: operator, value: cap.services.auth.services.bind_phone.steps.replace_operator.output.operator, description: "操作者标识" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.create ] }
-          - { error: platform.errors.account.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.create_auth_phone ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_phone ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.create ] }
+          - { error: platform.errors.account.errors.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.create_auth_phone ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_phone ] }
         lifecycles:
           - cap.lifecycles.auth_contact.create
         query: data.queries.auth.queries.create_auth_phone
@@ -803,7 +803,7 @@ services:
           - { id: code, type: _types.basics.string, description: "非空的手机号区号" }
           - { id: number, type: _types.basics.string, description: "非空的手机号" }
         errors:
-          - { error: platform.errors.account.AUTH_PHONE_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_PHONE_INVALID, sources: [ self ] }
         rules: [ ]
         goto: request_operator
       - id: request_operator
@@ -827,9 +827,9 @@ services:
           - { id: operator, value: cap.services.auth.services.bind_phone.steps.request_operator.output.operator, description: "操作者标识" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.create ] }
-          - { error: platform.errors.account.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.create_auth_phone ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_phone ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.create ] }
+          - { error: platform.errors.account.errors.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.create_auth_phone ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_phone ] }
         lifecycles:
           - cap.lifecycles.auth_contact.create
         query: data.queries.auth.queries.create_auth_phone
@@ -854,8 +854,8 @@ services:
           - { id: status, value: cap.services.auth.services.bind_phone.steps.enable_status.output.status, description: "绑定状态 verified" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.enable ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_phone_status ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.enable ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_phone_status ] }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.enable
           - cap.lifecycles.auth_contact.gates.from_disabled
@@ -881,8 +881,8 @@ services:
           - { id: status, value: cap.services.auth.services.bind_phone.steps.disable_status.output.status, description: "绑定状态 disabled" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.disable ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_phone_status ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.disable ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_phone_status ] }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.disable
           - cap.lifecycles.auth_contact.gates.from_verified
@@ -899,9 +899,9 @@ services:
           - { id: auth_id, value: cap.services.auth.services.bind_phone.steps.resolve.output.binding_id, description: "认证绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
-          - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
         service: cap.services.verification.services.revoke_by_auth
         rules:
           - { rule: feature.flows.auth.rules.verification_auth_change, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
@@ -959,8 +959,8 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
         goto: $end
@@ -997,8 +997,8 @@ services:
           - { id: account, value: cap.services.auth.services.bind_email.steps.load_account.output.account, description: "认证绑定所属账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ self ] }
-          - { error: platform.errors.account.ACCOUNT_SUSPENDED, sources: [ self ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ self ] }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, sources: [ self ] }
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: [ self ] }
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ self ] }
@@ -1067,7 +1067,7 @@ services:
           - { id: username, type: _types.basics.string, description: "非空的用户名" }
           - { id: domain, type: _types.basics.string, description: "非空的邮箱域名" }
         errors:
-          - { error: platform.errors.account.AUTH_EMAIL_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ self ] }
         rules: [ ]
         goto: replace_email_parts
       - id: replace_email_parts
@@ -1079,7 +1079,7 @@ services:
           - { id: entity, type: _types.basics.string, description: "域名主体" }
           - { id: tld, type: _types.basics.string, description: "顶级域" }
         errors:
-          - { error: platform.errors.account.AUTH_EMAIL_INVALID, sources: [ data.entities.auth_email.validation.domain_parts ] }
+          - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ data.entities.auth_email.validation.domain_parts ] }
         validations:
           - data.entities.auth_email.validation.domain_parts
         rules: [ ]
@@ -1091,9 +1091,9 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
-          - { error: platform.errors.account.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
+          - { error: platform.errors.account.errors.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
         lifecycles:
           - cap.lifecycles.auth_contact.destroy
         query: data.queries.auth.queries.soft_delete_auth_email_by_account
@@ -1108,9 +1108,9 @@ services:
           - { id: auth_id, value: cap.services.auth.services.bind_email.steps.resolve.output.binding_id, description: "旧邮箱绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
-          - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
         service: cap.services.verification.services.revoke_by_auth
         rules:
           - { rule: feature.flows.auth.rules.verification_auth_change, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
@@ -1128,10 +1128,10 @@ services:
           - { id: tld, value: cap.services.auth.services.bind_email.steps.replace_email_parts.output.tld, description: "顶级域" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.create ] }
-          - { error: platform.errors.account.AUTH_EMAIL_INVALID, sources: [ data.queries.auth.queries.create_auth_email ] }
-          - { error: platform.errors.account.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.create_auth_email ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_email ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.create ] }
+          - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ data.queries.auth.queries.create_auth_email ] }
+          - { error: platform.errors.account.errors.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.create_auth_email ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_email ] }
         lifecycles:
           - cap.lifecycles.auth_contact.create
         query: data.queries.auth.queries.create_auth_email
@@ -1158,7 +1158,7 @@ services:
           - { id: username, type: _types.basics.string, description: "非空的用户名" }
           - { id: domain, type: _types.basics.string, description: "非空的邮箱域名" }
         errors:
-          - { error: platform.errors.account.AUTH_EMAIL_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ self ] }
         rules: [ ]
         goto: email_parts
       - id: email_parts
@@ -1170,7 +1170,7 @@ services:
           - { id: entity, type: _types.basics.string, description: "域名主体" }
           - { id: tld, type: _types.basics.string, description: "顶级域" }
         errors:
-          - { error: platform.errors.account.AUTH_EMAIL_INVALID, sources: [ data.entities.auth_email.validation.domain_parts ] }
+          - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ data.entities.auth_email.validation.domain_parts ] }
         validations:
           - data.entities.auth_email.validation.domain_parts
         rules: [ ]
@@ -1188,10 +1188,10 @@ services:
           - { id: tld, value: cap.services.auth.services.bind_email.steps.email_parts.output.tld, description: "顶级域" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.create ] }
-          - { error: platform.errors.account.AUTH_EMAIL_INVALID, sources: [ data.queries.auth.queries.create_auth_email ] }
-          - { error: platform.errors.account.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.create_auth_email ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_email ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.create ] }
+          - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ data.queries.auth.queries.create_auth_email ] }
+          - { error: platform.errors.account.errors.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.create_auth_email ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_email ] }
         lifecycles:
           - cap.lifecycles.auth_contact.create
         query: data.queries.auth.queries.create_auth_email
@@ -1216,8 +1216,8 @@ services:
           - { id: status, value: cap.services.auth.services.bind_email.steps.enable_status.output.status, description: "绑定状态 verified" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.enable ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_email_status ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.enable ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_email_status ] }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.enable
           - cap.lifecycles.auth_contact.gates.from_disabled
@@ -1243,8 +1243,8 @@ services:
           - { id: status, value: cap.services.auth.services.bind_email.steps.disable_status.output.status, description: "绑定状态 disabled" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.disable ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_email_status ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.disable ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_email_status ] }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.disable
           - cap.lifecycles.auth_contact.gates.from_verified
@@ -1261,9 +1261,9 @@ services:
           - { id: auth_id, value: cap.services.auth.services.bind_email.steps.resolve.output.binding_id, description: "认证绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
-          - { error: platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth ] }
         service: cap.services.verification.services.revoke_by_auth
         rules:
           - { rule: feature.flows.auth.rules.verification_auth_change, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
@@ -1321,8 +1321,8 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
         goto: $end
@@ -1360,7 +1360,7 @@ services:
         output:
           - { id: id, type: _types.customs.id, description: "非空的密码绑定 ID" }
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
         rules: [ ]
         goto: record_auth_pwd_login_success
       - id: record_auth_pwd_login_success
@@ -1370,7 +1370,7 @@ services:
           - { id: id, value: cap.services.auth.services.record_login_success.steps.reset_id.output.id, description: "密码绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
         query: data.queries.auth.queries.record_auth_pwd_login_success
         rules: [ ]
         goto: $end
@@ -1408,7 +1408,7 @@ services:
         output:
           - { id: lock_until, type: _types.basics.timestamp.long, description: "锁定截止时间" }
         errors:
-          - { error: platform.errors.account.AUTH_LOCKED, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_LOCKED, sources: [ self ] }
         rules:
           - { rule: feature.flows.auth.rules.login_lockout, source: [ self ] }
         goto: record_auth_pwd_login_failure
@@ -1420,7 +1420,7 @@ services:
           - { id: lock_until, value: cap.services.auth.services.record_login_failure.steps.lock_until.output.lock_until, description: "锁定截止时间" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
         query: data.queries.auth.queries.record_auth_pwd_login_failure
         rules: [ ]
         goto: $end
@@ -1444,8 +1444,8 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_pwd.destroy ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_pwd_by_account ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_pwd.destroy ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_pwd_by_account ] }
         lifecycles:
           - cap.lifecycles.auth_pwd.destroy
         query: data.queries.auth.queries.soft_delete_auth_pwd_by_account
@@ -1459,9 +1459,9 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
-          - { error: platform.errors.account.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
+          - { error: platform.errors.account.errors.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
         lifecycles:
           - cap.lifecycles.auth_contact.destroy
         query: data.queries.auth.queries.soft_delete_auth_phone_by_account
@@ -1475,9 +1475,9 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
-          - { error: platform.errors.account.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
+          - { error: platform.errors.account.errors.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
         lifecycles:
           - cap.lifecycles.auth_contact.destroy
         query: data.queries.auth.queries.soft_delete_auth_email_by_account
@@ -1491,8 +1491,8 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
         goto: revoke_verifications
@@ -1503,8 +1503,8 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account ] }
         service: cap.services.verification.services.revoke_by_account
         rules: [ ]
         goto: $end

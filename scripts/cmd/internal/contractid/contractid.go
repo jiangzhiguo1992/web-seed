@@ -57,16 +57,26 @@ func ServiceStepID(fileID, service, step string) string {
 	return PathID(ServiceID(fileID, service), "steps", step)
 }
 
-// QueueID 是队列 ID：cap.queues.<id>。
-func QueueID(queue string) string { return PrefixID("cap.queues.", queue) }
+// QueueID 是队列 ID：cap.queues.queues.<id>。
+func QueueID(queue string) string {
+	if strings.HasPrefix(queue, "cap.queues.queues.") {
+		return queue
+	}
+	return PathID("cap.queues", "queues", queue)
+}
 
-// QueueConsumerID 是消费项 ID：cap.queues.<queue>.consumers.<id>。
+// QueueConsumerID 是消费项 ID：cap.queues.queues.<queue>.consumers.<id>。
 func QueueConsumerID(queue, consumer string) string {
 	return PathID(QueueID(queue), "consumers", consumer)
 }
 
-// CronID 是定时任务 ID：cap.crons.<id>。
-func CronID(cron string) string { return PrefixID("cap.crons.", cron) }
+// CronID 是定时任务 ID：cap.crons.crons.<id>。
+func CronID(cron string) string {
+	if strings.HasPrefix(cron, "cap.crons.crons.") {
+		return cron
+	}
+	return PathID("cap.crons", "crons", cron)
+}
 
 // HTTPOperationID 是 HTTP operation ID：<file>.paths.<client>.<version>.<业务路径>.<method>。
 func HTTPOperationID(fileID, client, version, business, method string) string {
@@ -124,8 +134,8 @@ func EnumID(fileID, enum string) string { return PathID(fileID, "enums", enum) }
 // ErrorFileID 是错误文件 ID：platform.errors.<module>。
 func ErrorFileID(module string) string { return PathID("platform.errors", module) }
 
-// ErrorID 是错误码全限定 ID：platform.errors.<module>.<CODE>。
-func ErrorID(module, code string) string { return PathID("platform.errors", module, code) }
+// ErrorID 是错误码全限定 ID：platform.errors.<module>.errors.<CODE>。
+func ErrorID(module, code string) string { return PathID("platform.errors", module, "errors", code) }
 
 // PermissionID 是权限 ID：platform.rbac.permissions.<id>。
 func PermissionID(id string) string {
@@ -308,17 +318,17 @@ func SplitEnum(ref string) (fileID, id string, ok bool) {
 	return splitRef(ref, "data.enums.", ".enums.")
 }
 
-// SplitError 拆 platform.errors.<module>.<CODE>；返回模块与 code。
+// SplitError 拆 platform.errors.<module>.errors.<CODE>；返回模块与 code。
 func SplitError(ref string) (module, code string, ok bool) {
 	rest, found := strings.CutPrefix(ref, "platform.errors.")
 	if !found || rest == "" {
 		return "", "", false
 	}
 	parts := strings.Split(rest, ".")
-	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
+	if len(parts) != 3 || parts[0] == "" || parts[1] != "errors" || parts[2] == "" {
 		return "", "", false
 	}
-	return parts[0], parts[1], true
+	return parts[0], parts[2], true
 }
 
 // SplitQueryItem 拆 data.queries.<file>.queries.<id>。
@@ -341,7 +351,7 @@ func leftOf(prefix, name string) string {
 	return strings.TrimSuffix(prefix, ".") + "." + name
 }
 
-// NormalizeQueuesDoc 原地补齐 cap.queues 队列与消费项的全限定 ID。
+// NormalizeQueuesDoc 原地补齐 cap.queues.queues 队列与消费项的全限定 ID。
 func NormalizeQueuesDoc(doc map[string]any) {
 	for _, item := range asList(doc["queues"]) {
 		node, _ := item.(map[string]any)
@@ -352,7 +362,7 @@ func NormalizeQueuesDoc(doc map[string]any) {
 		if queueID == "" {
 			continue
 		}
-		queueName := strings.TrimPrefix(queueID, "cap.queues.")
+		queueName := strings.TrimPrefix(queueID, "cap.queues.queues.")
 		node["name"] = queueName
 		node["id"] = QueueID(queueName)
 		for _, rawConsumer := range asList(node["consumers"]) {
@@ -364,7 +374,7 @@ func NormalizeQueuesDoc(doc map[string]any) {
 			if consumerID == "" {
 				continue
 			}
-			consumerName := strings.TrimPrefix(consumerID, "cap.queues."+queueName+".consumers.")
+			consumerName := strings.TrimPrefix(consumerID, "cap.queues.queues."+queueName+".consumers.")
 			consumer["name"] = consumerName
 			consumer["id"] = QueueConsumerID(queueName, consumerName)
 		}

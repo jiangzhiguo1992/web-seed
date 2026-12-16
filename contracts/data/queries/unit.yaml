@@ -87,7 +87,7 @@ queries:
       - { id: unit, kind: entity, type: data.entities.unit, nullable: true }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     index_ref:
       - { index: data.tables.unit.indexes.uq_unit_code, columns: [ code ] }

@@ -30,5 +30,5 @@ paths:
             body: { kind: json, type: cap.services.audit.schemas.AuditReportInput, to: params.input }
           response:
             204:
-              - { code: 0, msg: platform.i18n.base.no_content }
+              - { code: 0, msg: platform.i18n.base.strings.no_content }
           used_by: [ ]

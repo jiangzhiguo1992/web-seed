@@ -17,7 +17,7 @@
 audits:
   backend:
     - id: ...
-      event: cap.queues.audit_event      # queue 或 cron
+      event: cap.queues.queues.audit_event      # queue 或 cron
       service: cap.services.x.services.y  # 触发事件的服务项
       table: audit_log
       fields: { <record 字段>: <来源> }
@@ -56,11 +56,11 @@ audits:
 - 新增 `data.entities.audit_log`（entity-table-covered 要求每张物理表有 entity；只读映射，不暴露读取 API）。
 - 新增 `data.queries.audit.queries.insert_audit_log`：唯一写查询，create audit_log，参数 `ctx+id+13` 字段，`index_ref` 用 pk，`returns affected_rows+err`。
 - 新增 `cap.services.audit`：
-  - `record`（internal）：被 `cap.queues.audit_event.consumers.record` 消费，`new_id` 逻辑步 + `insert_audit_log` query 步；
+  - `record`（internal）：被 `cap.queues.queues.audit_event.consumers.record` 消费，`new_id` 逻辑步 + `insert_audit_log` query 步；
   - `report`（public）：被 HTTP 审计上报调用，同样 `new_id` + `insert_audit_log`。
-  - `AuditEvent` schema 含 13 个记录属性；`AuditEvent` 为 `cap.queues.audit_event` payload 唯一字段 `record` 的类型，也是审计上报 body 类型。
+  - `AuditEvent` schema 含 13 个记录属性；`AuditEvent` 为 `cap.queues.queues.audit_event` payload 唯一字段 `record` 的类型，也是审计上报 body 类型。
 - 新增 `cap.protocols.http.audit`：`admin.v1.audit/report.post`，Bearer + `platform.rbac.permissions.audit_write`，请求体 `AuditEvent` → `params.input`，响应 204 `no_content`。`rbac` 增加 `audit_write`；`registry` stats 模块/client、`project.yaml` admin includes、`http_route` 同步。
-- 新增队列 `cap.queues.audit_event`（command，payload `record: AuditEvent`，consumer `record`）；24 个服务（旧 23 + token.issue）在 steps 末尾追加 `prepare_audit`（logic，产出 `AuditEvent`）与 `emit_audit`（queue，投递 `audit_event`），原有所有 `$end` 重定向到 `prepare_audit`，使所有终态路径都经过审计步骤（`AuditEvent.result` 承载 success/failure）；24 个 `emitted_by` 由 gen-graph 写回。
+- 新增队列 `cap.queues.queues.audit_event`（command，payload `record: AuditEvent`，consumer `record`）；24 个服务（旧 23 + token.issue）在 steps 末尾追加 `prepare_audit`（logic，产出 `AuditEvent`）与 `emit_audit`（queue，投递 `audit_event`），原有所有 `$end` 重定向到 `prepare_audit`，使所有终态路径都经过审计步骤（`AuditEvent.result` 承载 success/failure）；24 个 `emitted_by` 由 gen-graph 写回。
 - `audit_log.ip` 标 `sensitivity: pii`，`platform.logs.never_log` 增加 `ip`（`device_id` 原已存在），满足 log-field-refs。
 - 新增 `contracts/scenarios/tables/audit.yaml` 与 `contracts/scenarios/protocols/http/audit.yaml`，满足严格场景门禁。
 
@@ -81,7 +81,7 @@ limits:
 - P0-1 记录字段来源：`fields` 映射 + `access-audit-fields` 校验（required 全覆盖、来源解析、required 非空校验）。
 - P0-2 覆盖基线：旧 23 个写操作恢复；`access-coverage` 对全部非 GET HTTP operation 做动态覆盖校验。
 - P0-3 存储脱节：`audit_log` 表/实体/查询/writer/上报 protocol 闭环；SDK/DDL/模型/OpenAPI 同步生成。
-- P1-10 writer 不明：现在明确为 `cap.queues.audit_event` → `cap.services.audit.services.record` → `insert_audit_log`；HTTP 上报走 `cap.services.audit.services.report` 同一 query。
+- P1-10 writer 不明：现在明确为 `cap.queues.queues.audit_event` → `cap.services.audit.services.record` → `insert_audit_log`；HTTP 上报走 `cap.services.audit.services.report` 同一 query。
 - 0034 的 P1-9（只成功路径）：已完成所有终态都经审计步骤（result 字段可表达失败），但仍无按结果分流的字段级强制。
 
 ## 仍未解决的约束（后续硬化）

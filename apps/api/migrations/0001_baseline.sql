@@ -92,6 +92,24 @@ CREATE TABLE "audit_backend_log" (
   "ip" TEXT,
   "device_id" TEXT,
   "count" INTEGER DEFAULT 1,
+  "trace_id" TEXT NOT NULL,
+  "operation" TEXT NOT NULL,
+  "method" TEXT NOT NULL,
+  "path" TEXT NOT NULL,
+  "http_status" INTEGER NOT NULL,
+  "duration_ms" INTEGER NOT NULL,
+  "client" TEXT NOT NULL,
+  "auth_mode" TEXT NOT NULL,
+  "actor_type" TEXT,
+  "user_agent" TEXT,
+  "referer" TEXT,
+  "role" TEXT,
+  "permissions" JSONB,
+  "error_code" TEXT,
+  "request_bytes" INTEGER,
+  "response_bytes" INTEGER,
+  "app" TEXT,
+  "target_version" TEXT,
   PRIMARY KEY ("id")
 );
 COMMENT ON TABLE "audit_backend_log" IS '后端审计日志表';
@@ -115,6 +133,24 @@ COMMENT ON COLUMN "audit_backend_log"."after" IS '变更后快照；无可记录
 COMMENT ON COLUMN "audit_backend_log"."ip" IS '来源 IP';
 COMMENT ON COLUMN "audit_backend_log"."device_id" IS '客户端设备标识';
 COMMENT ON COLUMN "audit_backend_log"."count" IS '审计计数；服务端事件为 1';
+COMMENT ON COLUMN "audit_backend_log"."trace_id" IS '调用链 trace ID；从请求 context 获取';
+COMMENT ON COLUMN "audit_backend_log"."operation" IS '命中的 HTTP operation 完整 ID（cap.protocols.http.<file>.paths.<client>.<version>.<业务路径>.<method>）';
+COMMENT ON COLUMN "audit_backend_log"."method" IS 'HTTP 方法';
+COMMENT ON COLUMN "audit_backend_log"."path" IS '路由模板（如 /v1/account/{id}），不得写实际参数值';
+COMMENT ON COLUMN "audit_backend_log"."http_status" IS 'HTTP 响应状态码';
+COMMENT ON COLUMN "audit_backend_log"."duration_ms" IS '请求处理耗时（毫秒）';
+COMMENT ON COLUMN "audit_backend_log"."client" IS '入口 client 名（platform.registry.clients.<name>）';
+COMMENT ON COLUMN "audit_backend_log"."auth_mode" IS '认证方式：Bearer / None';
+COMMENT ON COLUMN "audit_backend_log"."actor_type" IS '操作者类型：account / system / anonymous';
+COMMENT ON COLUMN "audit_backend_log"."user_agent" IS '客户端 User-Agent';
+COMMENT ON COLUMN "audit_backend_log"."referer" IS '来源页地址';
+COMMENT ON COLUMN "audit_backend_log"."role" IS '操作者角色';
+COMMENT ON COLUMN "audit_backend_log"."permissions" IS '本次访问涉及的权限点列表（platform.rbac.permissions.<id>）';
+COMMENT ON COLUMN "audit_backend_log"."error_code" IS '失败时的错误码（platform.errors.<module>.errors.<CODE>）';
+COMMENT ON COLUMN "audit_backend_log"."request_bytes" IS '请求体字节数';
+COMMENT ON COLUMN "audit_backend_log"."response_bytes" IS '响应体字节数';
+COMMENT ON COLUMN "audit_backend_log"."app" IS '应用名；取自 project.apps 的 key';
+COMMENT ON COLUMN "audit_backend_log"."target_version" IS '目标数据版本或乐观锁值快照';
 CREATE UNIQUE INDEX "uq_audit_backend_log_event_request" ON "audit_backend_log" ("event_id", "request_id");
 COMMENT ON INDEX "uq_audit_backend_log_event_request" IS '同一事件 + 同一请求幂等；队列重试去重';
 
@@ -138,7 +174,23 @@ CREATE TABLE "audit_frontend_log" (
   "after" JSONB,
   "ip" TEXT,
   "device_id" TEXT,
-  "count" INTEGER DEFAULT 1,
+  "count" INTEGER NOT NULL DEFAULT 1,
+  "trace_id" TEXT,
+  "page" TEXT NOT NULL,
+  "page_action" TEXT NOT NULL,
+  "action_step" TEXT NOT NULL,
+  "trigger" TEXT,
+  "client" TEXT NOT NULL,
+  "page_route" TEXT,
+  "app_version" TEXT,
+  "platform" TEXT,
+  "locale" TEXT,
+  "timezone" TEXT,
+  "role" TEXT,
+  "user_agent" TEXT,
+  "referer" TEXT,
+  "duration_ms" INTEGER,
+  "error_code" TEXT,
   PRIMARY KEY ("id")
 );
 COMMENT ON TABLE "audit_frontend_log" IS '前端审计日志表';
@@ -161,7 +213,23 @@ COMMENT ON COLUMN "audit_frontend_log"."before" IS '变更前快照；无可记�
 COMMENT ON COLUMN "audit_frontend_log"."after" IS '变更后快照；无可记录快照时为空';
 COMMENT ON COLUMN "audit_frontend_log"."ip" IS '来源 IP；前端上报时可为空';
 COMMENT ON COLUMN "audit_frontend_log"."device_id" IS '客户端设备标识；前端上报时可为空';
-COMMENT ON COLUMN "audit_frontend_log"."count" IS '前端本地审计计数';
+COMMENT ON COLUMN "audit_frontend_log"."count" IS '前端本地审计计数；每次上报的聚合条数，必填';
+COMMENT ON COLUMN "audit_frontend_log"."trace_id" IS '前端调用链追踪 ID；可用时记录';
+COMMENT ON COLUMN "audit_frontend_log"."page" IS '页面 ID：feature.pages.<page>';
+COMMENT ON COLUMN "audit_frontend_log"."page_action" IS '页面动作 ID：feature.pages.<page>.actions.<id>';
+COMMENT ON COLUMN "audit_frontend_log"."action_step" IS '页面动作 step ID：<page_action ID>.steps.<step>';
+COMMENT ON COLUMN "audit_frontend_log"."trigger" IS '触发该动作的交互事件名（如 click）；非交互触发时为空';
+COMMENT ON COLUMN "audit_frontend_log"."client" IS '上报 client 名（platform.registry.clients.<name>）';
+COMMENT ON COLUMN "audit_frontend_log"."page_route" IS '页面路由模板（如 /account/:id）';
+COMMENT ON COLUMN "audit_frontend_log"."app_version" IS '前端应用版本';
+COMMENT ON COLUMN "audit_frontend_log"."platform" IS '客户端平台（如 web）';
+COMMENT ON COLUMN "audit_frontend_log"."locale" IS '用户界面语言（如 zh-CN）';
+COMMENT ON COLUMN "audit_frontend_log"."timezone" IS '用户时区（如 Asia/Shanghai）';
+COMMENT ON COLUMN "audit_frontend_log"."role" IS '操作者角色';
+COMMENT ON COLUMN "audit_frontend_log"."user_agent" IS '客户端 User-Agent';
+COMMENT ON COLUMN "audit_frontend_log"."referer" IS '来源页地址';
+COMMENT ON COLUMN "audit_frontend_log"."duration_ms" IS '页面动作从触发到上报的耗时（毫秒）';
+COMMENT ON COLUMN "audit_frontend_log"."error_code" IS '失败时的错误码（platform.errors.<module>.errors.<CODE>）';
 CREATE UNIQUE INDEX "uq_audit_frontend_log_event_request" ON "audit_frontend_log" ("event_id", "request_id");
 COMMENT ON INDEX "uq_audit_frontend_log_event_request" IS '同一事件 + 同一请求幂等；前端上报批次去重';
 

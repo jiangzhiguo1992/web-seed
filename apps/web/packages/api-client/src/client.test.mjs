@@ -37,7 +37,7 @@ test('maps numeric code to the contract error symbol', async () => {
     () => client.call('cap.protocols.http.account.paths.admin.v1.account/{id}.delete', { id: 7 }),
     (error) => {
       assert.ok(error instanceof ApiError)
-      assert.equal(error.code, 'platform.errors.account.ACCOUNT_ALREADY_DELETED')
+      assert.equal(error.code, 'platform.errors.account.errors.ACCOUNT_ALREADY_DELETED')
       assert.equal(error.status, 409)
       return true
     },

@@ -986,26 +986,44 @@ type Attachment struct {
 
 // auditBackendLog 是 data.entities.audit_backend_log 的内部标量投影；关系字段按需加载。
 type auditBackendLog struct {
-	ID         int64           `json:"id"`
-	Status     int32           `json:"status"`
-	CreatedAt  int64           `json:"created_at"`
-	UpdatedAt  int64           `json:"updated_at"`
-	DeletedAt  *int64          `json:"deleted_at"`
-	EventID    string          `json:"event_id"`
-	ActorID    string          `json:"actor_id"`
-	Action     string          `json:"action"`
-	Module     string          `json:"module"`
-	SubModule  string          `json:"sub_module"`
-	TargetType string          `json:"target_type"`
-	TargetID   string          `json:"target_id"`
-	Result     string          `json:"result"`
-	RequestID  string          `json:"request_id"`
-	OccurredAt int64           `json:"occurred_at"`
-	Before     json.RawMessage `json:"before"`
-	After      json.RawMessage `json:"after"`
-	IP         *string         `json:"ip"`
-	DeviceID   *string         `json:"device_id"`
-	Count      *int32          `json:"count"`
+	ID            int64           `json:"id"`
+	Status        int32           `json:"status"`
+	CreatedAt     int64           `json:"created_at"`
+	UpdatedAt     int64           `json:"updated_at"`
+	DeletedAt     *int64          `json:"deleted_at"`
+	EventID       string          `json:"event_id"`
+	ActorID       string          `json:"actor_id"`
+	Action        string          `json:"action"`
+	Module        string          `json:"module"`
+	SubModule     string          `json:"sub_module"`
+	TargetType    string          `json:"target_type"`
+	TargetID      string          `json:"target_id"`
+	Result        string          `json:"result"`
+	RequestID     string          `json:"request_id"`
+	OccurredAt    int64           `json:"occurred_at"`
+	Before        json.RawMessage `json:"before"`
+	After         json.RawMessage `json:"after"`
+	IP            *string         `json:"ip"`
+	DeviceID      *string         `json:"device_id"`
+	Count         *int32          `json:"count"`
+	TraceID       string          `json:"trace_id"`
+	Operation     string          `json:"operation"`
+	Method        string          `json:"method"`
+	Path          string          `json:"path"`
+	HttpStatus    int32           `json:"http_status"`
+	DurationMs    int32           `json:"duration_ms"`
+	Client        string          `json:"client"`
+	AuthMode      string          `json:"auth_mode"`
+	ActorType     *string         `json:"actor_type"`
+	UserAgent     *string         `json:"user_agent"`
+	Referer       *string         `json:"referer"`
+	Role          *string         `json:"role"`
+	Permissions   json.RawMessage `json:"permissions"`
+	ErrorCode     *string         `json:"error_code"`
+	RequestBytes  *int32          `json:"request_bytes"`
+	ResponseBytes *int32          `json:"response_bytes"`
+	App           *string         `json:"app"`
+	TargetVersion *string         `json:"target_version"`
 }
 
 // auditFrontendLog 是 data.entities.audit_frontend_log 的内部标量投影；关系字段按需加载。
@@ -1029,7 +1047,23 @@ type auditFrontendLog struct {
 	After      json.RawMessage `json:"after"`
 	IP         *string         `json:"ip"`
 	DeviceID   *string         `json:"device_id"`
-	Count      *int32          `json:"count"`
+	Count      int32           `json:"count"`
+	TraceID    *string         `json:"trace_id"`
+	Page       string          `json:"page"`
+	PageAction string          `json:"page_action"`
+	ActionStep string          `json:"action_step"`
+	Trigger    *string         `json:"trigger"`
+	Client     string          `json:"client"`
+	PageRoute  *string         `json:"page_route"`
+	AppVersion *string         `json:"app_version"`
+	Platform   *string         `json:"platform"`
+	Locale     *string         `json:"locale"`
+	Timezone   *string         `json:"timezone"`
+	Role       *string         `json:"role"`
+	UserAgent  *string         `json:"user_agent"`
+	Referer    *string         `json:"referer"`
+	DurationMs *int32          `json:"duration_ms"`
+	ErrorCode  *string         `json:"error_code"`
 }
 
 // authEmail 是 data.entities.auth_email 的内部标量投影；关系字段按需加载。

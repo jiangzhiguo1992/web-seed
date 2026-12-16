@@ -71,7 +71,7 @@ services:
           - { id: account, value: cap.services.token.services.issue.steps.load_account.output.account, description: "令牌归属账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.AUTH_TOKEN_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ self ] }
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: [ self ] }
         goto: issue_tokens
@@ -119,8 +119,8 @@ services:
           - { id: refresh_expire_at, value: cap.services.token.services.issue.steps.issue_tokens.output.tokens.refresh_expire_at, description: "刷新令牌过期时间" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.AUTH_TOKEN_INVALID, sources: [ cap.lifecycles.token.create ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.create_token ] }
+          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ cap.lifecycles.token.create ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.create_token ] }
         lifecycles:
           - cap.lifecycles.token.create
         query: data.queries.token.queries.create_token
@@ -146,7 +146,7 @@ services:
           - { id: issued_at, value: cap.services.token.services.issue.steps.now.output.issued_at, description: "签发时间" }
         output: [ ]
         errors: [ ]
-        queue: cap.queues.token_issued
+        queue: cap.queues.queues.token_issued
         rules: [ ]
         goto: $end
     used_by:
@@ -181,7 +181,7 @@ services:
         output:
           - { id: row, type: data.entities.token }
         errors:
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.get_token_by_refresh ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.get_token_by_refresh ] }
         query: data.queries.token.queries.get_token_by_refresh
         rules: [ ]
         goto: check_reuse
@@ -205,8 +205,8 @@ services:
           - { id: account_id, value: cap.services.token.services.refresh.steps.load_old.output.row.account_id, description: "旧 token 归属账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
         goto: reject_reuse
@@ -216,7 +216,7 @@ services:
         input: [ ]
         output: [ ]
         errors:
-          - { error: platform.errors.account.AUTH_TOKEN_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ self ] }
         rules:
           - { rule: feature.flows.auth.rules.refresh_reuse_detection, source: [ self ] }
         goto: $end
@@ -238,7 +238,7 @@ services:
           - { id: account, value: cap.services.token.services.refresh.steps.load_account.output.account, description: "旧令牌归属账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.AUTH_TOKEN_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ self ] }
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: [ self ] }
         goto: validate
@@ -250,8 +250,8 @@ services:
           - { id: old_token, value: cap.services.token.services.refresh.steps.load_old.output.row, description: "旧令牌行" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.AUTH_TOKEN_EXPIRED, sources: [ self ] }
-          - { error: platform.errors.account.AUTH_TOKEN_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_TOKEN_EXPIRED, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ self ] }
         rules: [ ]
         goto: issue_tokens
       - id: issue_tokens
@@ -327,8 +327,8 @@ services:
           - { id: refresh_expire_at, value: cap.services.token.services.refresh.steps.split_tokens.output.refresh.refresh_expire_at, description: "刷新令牌过期时间" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.AUTH_TOKEN_INVALID, sources: [ cap.lifecycles.token.create ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.create_token ] }
+          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ cap.lifecycles.token.create ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.create_token ] }
         lifecycles:
           - cap.lifecycles.token.create
         query: data.queries.token.queries.create_token
@@ -345,8 +345,8 @@ services:
           - { id: replaced_by_id, value: cap.services.token.services.refresh.steps.new_id.output.id, description: "替换旧令牌的新令牌 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.AUTH_TOKEN_INVALID, sources: [ data.queries.token.queries.revoke_token ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_token ] }
+          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ data.queries.token.queries.revoke_token ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_token ] }
         lifecycles:
           - cap.lifecycles.token.transitions.revoke
           - cap.lifecycles.token.gates.from_active
@@ -413,7 +413,7 @@ services:
         output:
           - { id: row, type: data.entities.token }
         errors:
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.get_token_by_refresh ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.get_token_by_refresh ] }
         query: data.queries.token.queries.get_token_by_refresh
         rules: [ ]
         goto: validate
@@ -424,7 +424,7 @@ services:
           - { id: token, value: cap.services.token.services.logout.steps.get_token_by_refresh.output.row, description: "待吊销的令牌行" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.AUTH_TOKEN_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ self ] }
         rules:
           - { rule: feature.flows.auth.rules.logout_revokes_refresh, source: [ self ] }
         goto: revoke_token
@@ -437,8 +437,8 @@ services:
           - { id: revoke_reason, value: cap.services.token.services.logout.steps.reason.output.revoke_reason, description: "吊销原因：logout" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.AUTH_TOKEN_INVALID, sources: [ data.queries.token.queries.revoke_token ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_token ] }
+          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ data.queries.token.queries.revoke_token ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_token ] }
         lifecycles:
           - cap.lifecycles.token.transitions.revoke
           - cap.lifecycles.token.gates.from_active
@@ -495,8 +495,8 @@ services:
           - { id: status, value: cap.services.token.services.revoke_by_account.steps.status_revoked.output.status, description: "目标状态：已吊销" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_tokens_by_account ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_tokens_by_account ] }
         lifecycles:
           - cap.lifecycles.token.transitions.revoke
           - cap.lifecycles.token.gates.from_active
@@ -557,7 +557,7 @@ services:
         output:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors:
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.expire_tokens ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.expire_tokens ] }
         lifecycles:
           - cap.lifecycles.token.transitions.expire
           - cap.lifecycles.token.gates.from_active
@@ -565,7 +565,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.crons.expire_tokens
+      - cap.crons.crons.expire_tokens
 
   - id: verify
     summary: "校验 access JWT 与令牌记录并返回账号"
@@ -596,7 +596,7 @@ services:
         output:
           - { id: row, type: data.entities.token }
         errors:
-          - { error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.get_token_by_access ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.get_token_by_access ] }
         query: data.queries.token.queries.get_token_by_access
         rules: [ ]
         goto: get_account
@@ -621,8 +621,8 @@ services:
         output:
           - { id: account, type: data.entities.account, description: "令牌归属账号" }
         errors:
-          - { error: platform.errors.account.AUTH_TOKEN_EXPIRED, sources: [ self ] }
-          - { error: platform.errors.account.AUTH_TOKEN_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_TOKEN_EXPIRED, sources: [ self ] }
+          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ self ] }
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: [ self ] }
         goto: $end
@@ -656,12 +656,12 @@ services:
         output:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors:
-          - { error: platform.errors.base.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
         query: data.queries.token.queries.delete_expired_tokens
         rules: [ ]
         goto: $end
     used_by:
-      - cap.crons.purge_expired
+      - cap.crons.crons.purge_expired
 
   - id: record_issued
     summary: "消费 token_issued，记录签发审计"
@@ -687,4 +687,4 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.queues.token_issued.consumers.record_issued
+      - cap.queues.queues.token_issued.consumers.record_issued

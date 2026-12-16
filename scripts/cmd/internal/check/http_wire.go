@@ -351,10 +351,10 @@ func sortedCodeModules(codes map[string][]openapispec.ModuleCode) []string {
 	return out
 }
 
-// errorModuleOf 从 platform.errors.<module>.<CODE> 取模块段。
+// errorModuleOf 从 platform.errors.<module>.errors.<CODE> 取模块段。
 func errorModuleOf(full string) string {
 	parts := strings.Split(full, ".")
-	if len(parts) != 4 || parts[0] != "platform" || parts[1] != "errors" {
+	if len(parts) != 5 || parts[0] != "platform" || parts[1] != "errors" || parts[3] != "errors" {
 		return ""
 	}
 	return parts[2]

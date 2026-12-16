@@ -74,32 +74,32 @@ actions:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "创建后的账号" }
         errors:
-          - error: platform.errors.account.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             show: field
             description: "昵称长度不合法"
             sources:
               - feature.flows.account.operations.create.steps.validateForm
               - feature.flows.account.operations.create.steps.validate
               - feature.flows.account.operations.create.steps.create
-          - error: platform.errors.account.ACCOUNT_NUMBER_INVALID
+          - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
             show: field
             description: "账号编号格式不合法"
             sources:
               - feature.flows.account.operations.create.steps.validateForm
               - feature.flows.account.operations.create.steps.validate
               - feature.flows.account.operations.create.steps.create
-          - error: platform.errors.account.ACCOUNT_NUMBER_TAKEN
+          - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
             show: field
             description: "账号编号已被使用"
             sources:
               - feature.flows.account.operations.create.steps.validate
               - feature.flows.account.operations.create.steps.create
-          - error: platform.errors.account.ACCOUNT_USER_ID_INVALID
+          - error: platform.errors.account.errors.ACCOUNT_USER_ID_INVALID
             show: field
             description: "关联用户 ID 格式不合法"
             sources:
               - feature.flows.account.operations.create.steps.validateUser
-          - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             show: toast
             description: "当前状态不允许该操作"
             sources:

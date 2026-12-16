@@ -90,7 +90,7 @@ fields:
   - name: codes
     type: _types.structures.map<_types.structures.object>
     required: true
-    key_patterns: [ '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$' ]
+    key_patterns: [ '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$' ]
     description: "wire 错误 → 业务码与 HTTP 状态；只登记 platform.errors 中 kind=wire 的错误；手工维护，code 必须取自 code_mapping_rules.<module>.codes，status 必须取自 status_mapping_rules"
     item_fields:
       - { name: code, type: _types.basics.integer.32, required: true, description: "业务码；必须在该模块 code_mapping_rules.<module>.codes 中" }
@@ -99,14 +99,14 @@ fields:
   - name: wire_mapping_fallback
     type: _types.basics.string
     required: true
-    pattern: '^platform\.errors\.base\.COMMON_[A-Z][A-Z0-9_]*$'
+    pattern: '^platform\.errors\.base\.errors\.COMMON_[A-Z][A-Z0-9_]*$'
     description: "未声明的 backend 错误统一映射到的 wire 错误；必须是 codes 中已登记的 wire 错误"
 
   - name: wire_mappings
     type: _types.structures.map<_types.structures.list<_types.basics.string>>
     required: true
     min_items: 1
-    key_patterns: [ '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$' ]
+    key_patterns: [ '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$' ]
     description: "wire 错误 → 映射到它的 backend 错误（原 internal）列表；手工维护，min_items=1，必须覆盖全部 backend 错误且每个 backend 只出现一次"
 
 rules:

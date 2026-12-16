@@ -1300,7 +1300,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 					Summary: "TODO: 实现步骤",
 					Input:   []inputScaffold{{Name: "input", Value: "params.input", Description: "TODO: 入参用途"}},
 					Output:  []outputScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Description: "TODO: 产出说明"}},
-					Errors:  []stepErrorScaffold{{Error: "platform.errors.base.COMMON_INTERNAL", Sources: []string{"self"}}},
+					Errors:  []stepErrorScaffold{{Error: "platform.errors.base.errors.COMMON_INTERNAL", Sources: []string{"self"}}},
 					Rules:   []ruleRefScaffold{},
 					Goto:    "$end",
 				},
@@ -1694,7 +1694,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 	response := map[string][]httpResponseScaffold{
 		"204": {{
 			Code:    0,
-			Msg:     "platform.i18n.base.no_content",
+			Msg:     "platform.i18n.base.strings.no_content",
 			Headers: []any{},
 		}},
 	}
@@ -1702,7 +1702,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		response = map[string][]httpResponseScaffold{
 			"200": {{
 				Code: 0,
-				Msg:  "platform.i18n.base.ok",
+				Msg:  "platform.i18n.base.strings.ok",
 				Headers: []any{
 					httpHeaderScaffold{Name: "Content-Type", Value: "application/json", Description: "响应体媒体类型"},
 				},

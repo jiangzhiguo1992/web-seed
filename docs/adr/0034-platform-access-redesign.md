@@ -1,5 +1,7 @@
 # 0034 platform.access 重构：audits / limits / storage 双向绑定
 
+> 2026-12-16 修订：[ADR 0042](0042-platform-env-logs-access-records-and-full-ids.md) 把 `storage.records` 按 `backend` / `frontend` 分组并各自定制 required/optional/forbidden；本文关于 `records.*` 单一清单的描述仅作历史记录。
+
 - 状态：Accepted（2026-12-15 已实施）
 - 后续：[0035](0035-platform-access-audit-loop.md) 已执行本文 P0 的 1/3，并调整 `audits` 分端与 `limits` 字段；与本文冲突处以 0035 为准。此后 [0038](0038-platform-access-api-level-audit.md) 将审计迁至 API/middleware 级；[0039](0039-platform-access-audit-split.md) 删除 `fields`、`frontend.protocol`/`interval_seconds`/`batch_size` 与 `limits.kind` 的 `token`/`session`，并把 `audit_log` 拆为 `audit_backend_log`/`audit_frontend_log`。
 - 日期：2026-12-15
@@ -24,7 +26,7 @@
 `audits` 每项为 `{ id, event, step, table }`：
 
 - `id` 是本地 snake_case 短名（如 `account_list`、`account_delete`），全局唯一，并被 `storage.tables[].used_by` 引用；
-- `event` 必须是已声明的事件 ID，且只能来自三类载体：`cap.queues.<id>`、`cap.crons.<id>`、`feature.topics.broadcasts.<id>`；
+- `event` 必须是已声明的事件 ID，且只能来自三类载体：`cap.queues.queues.<id>`、`cap.crons.crons.<id>`、`feature.topics.broadcasts.<id>`；
 - `step` 是触发该事件的载体步骤，checker 校验“kind + 载体字段 + 值”三者同时命中：
   - queue 事件 → `step.kind=queue` 且 `step.queue=event`；
   - cron 事件 → `step.kind=cron_start|cron_stop` 且 `step.cron=event`；
@@ -49,7 +51,7 @@
 ### 3. 删除 `event_naming`、`failure_policy`、`failure_error`
 
 - 审计失败不再影响业务：`access.yaml` 的 `do_not` 明确“审计写入失败只记录 error 日志，不得影响正常业务，也不得返回审计错误码”；
-- 删除 `COMMON_AUDIT_FAILED` 错误、`platform.i18n.base.audit_failed` 文案、`response.yaml` 中 10008 的响应码映射与 `code_mapping_rules` 描述，并重生成所有生成物及前端 locale；
+- 删除 `COMMON_AUDIT_FAILED` 错误、`platform.i18n.base.strings.audit_failed` 文案、`response.yaml` 中 10008 的响应码映射与 `code_mapping_rules` 描述，并重生成所有生成物及前端 locale；
 - 保留 `platform.configs.backend.security.audit.retention_days`，并在 `access.yaml` 的 `do_not` 与 meta 的 `storage` 描述中显式引用；`storage.records` 的 forbidden 仍覆盖核心凭据字段。
 
 ### 4. `record` + `storage` + `redaction` → `storage`

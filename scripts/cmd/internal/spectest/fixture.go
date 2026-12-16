@@ -133,7 +133,7 @@ func WriteHTTPPolicy(sourceRoot, legacy string, write func(rel, body string)) {
 	codeMapping := map[string]any{}
 	ranges := map[string]any{}
 	codes := map[string]any{}
-	fallback := "platform.errors.base.COMMON_INTERNAL"
+	fallback := "platform.errors.base.errors.COMMON_INTERNAL"
 	wireMappings := map[string]any{}
 	if raw, ok := asMap(doc["error_codes"]); ok {
 		if status, ok := asMap(raw["code_mapping_rules"]); ok {
@@ -261,7 +261,7 @@ func intValue(v any) (int, bool) {
 
 func errorModule(id string) string {
 	parts := strings.Split(id, ".")
-	if len(parts) != 4 || parts[0] != "platform" || parts[1] != "errors" {
+	if len(parts) != 5 || parts[0] != "platform" || parts[1] != "errors" || parts[3] != "errors" {
 		return ""
 	}
 	return parts[2]

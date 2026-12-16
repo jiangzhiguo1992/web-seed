@@ -205,7 +205,7 @@ func TestProblemForCode(t *testing.T) {
 		{"internal maps to unavailable", generated.InfraDbNotConfigured, 10010, http.StatusServiceUnavailable, generated.InfraDbNotConfigured, true},
 		{"constraint internal maps to common internal", generated.InfraDbConstraintViolated, 10007, 500, generated.InfraDbConstraintViolated, true},
 		{"internal without mapping falls back", generated.AccountNotifierUnavailable, 10007, 500, generated.AccountNotifierUnavailable, true},
-		{"unknown falls back", "platform.errors.common.NOT_REGISTERED", 10007, 500, "", false},
+		{"unknown falls back", "platform.errors.common.errors.NOT_REGISTERED", 10007, 500, "", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

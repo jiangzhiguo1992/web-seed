@@ -14,7 +14,7 @@ const (
 	accessRel                  = "contracts/platform/access.yaml"
 	accessAuditIDPattern       = `^[a-z][a-z0-9_]*$`
 	accessProtocolOpPattern    = `^cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}:-]+$`
-	accessQueueIDPattern       = `^cap\.queues\.[a-z][a-z0-9_]*$`
+	accessQueueIDPattern       = `^cap\.queues\.queues\.[a-z][a-z0-9_]*$`
 	accessTopicIDPattern       = `^feature\.topics\.broadcasts\.[a-z][a-z0-9_]*$`
 	accessMiddlewareRel        = "contracts/platform/protocol/http/middleware.yaml"
 	accessLimitsReferenceToken = "platform.access.limits"
@@ -28,12 +28,35 @@ var accessLimitKinds = map[string]bool{
 	"device":  true,
 }
 
-var accessRequiredRecordFields = []string{
-	"event_id", "actor_id", "action", "module", "sub_module", "target_type", "target_id", "result", "request_id", "occurred_at",
+var accessRecordSideOrder = []string{"backend", "frontend"}
+
+var accessRecordSideTable = map[string]string{
+	"backend":  "audit_backend_log",
+	"frontend": "audit_frontend_log",
 }
 
-var accessForbiddenRecordFields = []string{
-	"password", "token", "authorization", "secret", "email", "phone",
+var accessRequiredRecordFields = map[string][]string{
+	"backend": {
+		"event_id", "actor_id", "action", "module", "sub_module", "target_type", "target_id", "result", "request_id", "occurred_at",
+		"trace_id", "operation", "method", "path", "http_status", "duration_ms", "client", "auth_mode",
+	},
+	"frontend": {
+		"event_id", "actor_id", "action", "module", "sub_module", "target_type", "target_id", "result", "request_id", "occurred_at",
+		"count", "client", "page", "page_action", "action_step",
+	},
+}
+
+var accessForbiddenRecordFields = map[string][]string{
+	"backend": {
+		"password", "password_hash", "token", "access_token", "refresh_token", "authorization", "authorization_header",
+		"cookie", "secret", "verification_code", "email", "phone", "request_body", "response_body", "raw_request",
+		"raw_response", "api_key", "private_key", "id_card", "bank_card",
+	},
+	"frontend": {
+		"password", "password_hash", "token", "access_token", "refresh_token", "authorization", "cookie", "secret",
+		"verification_code", "email", "phone", "local_storage", "session_storage", "clipboard", "form_data",
+		"input_value", "captcha", "geolocation", "password_confirmation", "otp",
+	},
 }
 
 type accessColumn struct {
@@ -65,6 +88,8 @@ type accessRecords struct {
 	optional  map[string]bool
 	forbidden map[string]bool
 }
+
+type accessRecordsBySide map[string]accessRecords
 
 // checkAccess 校验 platform.access 的 API 级审计绑定、覆盖基线、协议入口限流与存储约束。
 func (c *Checker) checkAccess() {
@@ -398,7 +423,7 @@ func (c *Checker) checkAccessAuditPolicy(rel string) {
 		if idxAuthz, ok := order["authorization"]; ok && order["audits"] >= idxAuthz {
 			c.rulef("access-audit-policy", "%s: audits middleware must run before authorization", rel)
 		}
-		for _, token := range []string{"platform.access.audits", "cap.queues.audit_event", "成功", "失败", "anonymous", "access_log", "不影响"} {
+		for _, token := range []string{"platform.access.audits", "cap.queues.queues.audit_event", "成功", "失败", "anonymous", "access_log", "不影响"} {
 			if !strings.Contains(description, token) {
 				c.rulef("access-audit-policy", "%s: audits middleware description must contain %q", rel, token)
 			}
@@ -466,42 +491,47 @@ func (c *Checker) checkAccessStorageTables(rel string, storage map[string]any) m
 	return out
 }
 
-// checkAccessStorageColumns 校验 storage.tables 的物理表存在，且 records 字段与 data.tables 列自洽。
-func (c *Checker) checkAccessStorageColumns(rel string, storage map[string]any, records accessRecords, tableColumns map[string]map[string]accessColumn) {
-	for _, raw := range asList(storage["tables"]) {
-		item, _ := asMap(raw)
-		table := stringValue(item["table"])
-		if table == "" {
-			continue
-		}
+// checkAccessStorageColumns 校验 storage.tables 的物理表存在，且 records 的 backend/frontend 字段分别与各自审计表的列自洽。
+func (c *Checker) checkAccessStorageColumns(rel string, storage map[string]any, records accessRecordsBySide, tableColumns map[string]map[string]accessColumn) {
+	for _, side := range accessRecordSideOrder {
+		table := accessRecordSideTable[side]
 		cols, ok := tableColumns[table]
 		if !ok {
-			c.rulef("access-audit-storage", "%s: storage.tables table %q is not declared in data.tables", rel, table)
+			c.rulef("access-audit-storage", "%s: storage.records.%s requires declared table %s", rel, side, table)
 			continue
 		}
-		for field := range records.required {
+		rec := records[side]
+		classified := map[string]bool{}
+		for _, field := range sortedKeys(rec.required) {
+			classified[field] = true
 			col, ok := cols[field]
 			if !ok {
-				c.rulef("access-audit-storage", "%s: storage.records.required field %s is not a column of %s", rel, field, table)
+				c.rulef("access-audit-storage", "%s: storage.records.%s.required field %s is not a column of %s", rel, side, field, table)
 				continue
 			}
 			if col.nullable {
-				c.rulef("access-audit-storage", "%s: storage.records.required field %s must map to a non-null column of %s", rel, field, table)
+				c.rulef("access-audit-storage", "%s: storage.records.%s.required field %s must map to a non-null column of %s", rel, side, field, table)
 			}
 		}
-		for field := range records.optional {
+		for _, field := range sortedKeys(rec.optional) {
+			classified[field] = true
 			col, ok := cols[field]
 			if !ok {
-				c.rulef("access-audit-storage", "%s: storage.records.optional field %s is not a column of %s", rel, field, table)
+				c.rulef("access-audit-storage", "%s: storage.records.%s.optional field %s is not a column of %s", rel, side, field, table)
 				continue
 			}
 			if !col.nullable {
-				c.rulef("access-audit-storage", "%s: storage.records.optional field %s must map to a nullable column of %s", rel, field, table)
+				c.rulef("access-audit-storage", "%s: storage.records.%s.optional field %s must map to a nullable column of %s", rel, side, field, table)
 			}
 		}
-		for field := range records.forbidden {
+		for _, field := range sortedKeys(rec.forbidden) {
 			if _, ok := cols[field]; ok {
-				c.rulef("access-audit-storage", "%s: storage.records.forbidden field %s must not be a column of %s", rel, field, table)
+				c.rulef("access-audit-storage", "%s: storage.records.%s.forbidden field %s must not be a column of %s", rel, side, field, table)
+			}
+		}
+		for _, field := range sortedKeysOf(cols) {
+			if !classified[field] {
+				c.rulef("audit-policy", "%s: storage.records.%s is missing column %s", rel, side, field)
 			}
 		}
 	}
@@ -552,58 +582,87 @@ func (c *Checker) checkAccessAuditStorage(rel string, storage map[string]any, au
 	}
 }
 
-// parseAccessRecords 解析 storage.records 的 required/optional/forbidden 集合。
-func (c *Checker) parseAccessRecords(rel string, storage map[string]any) accessRecords {
-	rec := accessRecords{required: map[string]bool{}, optional: map[string]bool{}, forbidden: map[string]bool{}}
-	records, _ := asMap(storage["records"])
+// parseAccessRecords 解析 storage.records.backend/frontend 各自的 required/optional/forbidden 集合。
+func (c *Checker) parseAccessRecords(rel string, storage map[string]any) accessRecordsBySide {
+	out := accessRecordsBySide{}
+	records, ok := asMap(storage["records"])
+	if !ok {
+		return out
+	}
 	for key := range records {
 		switch key {
-		case "required", "optional", "forbidden":
+		case "backend", "frontend":
 		default:
 			c.rulef("schema.unknown-field", "%s: storage.records has unknown field %s", rel, key)
 		}
 	}
-	for _, raw := range asList(records["required"]) {
-		if name, _ := raw.(string); name != "" {
-			rec.required[name] = true
+	for _, side := range accessRecordSideOrder {
+		rec := accessRecords{required: map[string]bool{}, optional: map[string]bool{}, forbidden: map[string]bool{}}
+		raw, exists := records[side]
+		if !exists {
+			c.rulef("audit-policy", "%s: storage.records is missing %s", rel, side)
+			out[side] = rec
+			continue
 		}
-	}
-	for _, raw := range asList(records["optional"]) {
-		if name, _ := raw.(string); name != "" {
-			rec.optional[name] = true
+		group, ok := asMap(raw)
+		if !ok {
+			out[side] = rec
+			continue
 		}
-	}
-	for _, raw := range asList(records["forbidden"]) {
-		if name, _ := raw.(string); name != "" {
-			rec.forbidden[name] = true
+		for key := range group {
+			switch key {
+			case "required", "optional", "forbidden":
+			default:
+				c.rulef("schema.unknown-field", "%s: storage.records.%s has unknown field %s", rel, side, key)
+			}
 		}
+		for _, rawName := range asList(group["required"]) {
+			if name, _ := rawName.(string); name != "" {
+				rec.required[name] = true
+			}
+		}
+		for _, rawName := range asList(group["optional"]) {
+			if name, _ := rawName.(string); name != "" {
+				rec.optional[name] = true
+			}
+		}
+		for _, rawName := range asList(group["forbidden"]) {
+			if name, _ := rawName.(string); name != "" {
+				rec.forbidden[name] = true
+			}
+		}
+		out[side] = rec
 	}
-	return rec
+	return out
 }
 
-// checkAccessRecords 校验 storage.records 的 required/optional/forbidden 约束。
-func (c *Checker) checkAccessRecords(rel string, rec accessRecords) {
-	for name := range rec.optional {
-		if rec.required[name] {
-			c.rulef("audit-policy", "%s: storage.records.optional field %s must not duplicate required", rel, name)
+// checkAccessRecords 校验 storage.records 两端的 required/optional/forbidden 约束。
+func (c *Checker) checkAccessRecords(rel string, records accessRecordsBySide) {
+	for _, side := range accessRecordSideOrder {
+		rec := records[side]
+		prefix := "storage.records." + side
+		for _, name := range sortedKeys(rec.optional) {
+			if rec.required[name] {
+				c.rulef("audit-policy", "%s: %s.optional field %s must not duplicate required", rel, prefix, name)
+			}
+			if rec.forbidden[name] {
+				c.rulef("audit-policy", "%s: %s.optional field %s must not be forbidden", rel, prefix, name)
+			}
 		}
-		if rec.forbidden[name] {
-			c.rulef("audit-policy", "%s: storage.records.optional field %s must not be forbidden", rel, name)
+		for _, name := range sortedKeys(rec.forbidden) {
+			if rec.required[name] {
+				c.rulef("audit-policy", "%s: %s.required field %s must not be forbidden", rel, prefix, name)
+			}
 		}
-	}
-	for name := range rec.forbidden {
-		if rec.required[name] {
-			c.rulef("audit-policy", "%s: storage.records.required field %s must not be forbidden", rel, name)
+		for _, name := range accessRequiredRecordFields[side] {
+			if !rec.required[name] {
+				c.rulef("audit-policy", "%s: %s.required is missing %s", rel, prefix, name)
+			}
 		}
-	}
-	for _, name := range accessRequiredRecordFields {
-		if !rec.required[name] {
-			c.rulef("audit-policy", "%s: storage.records.required is missing %s", rel, name)
-		}
-	}
-	for _, name := range accessForbiddenRecordFields {
-		if !rec.forbidden[name] {
-			c.rulef("audit-policy", "%s: storage.records.forbidden must include %s", rel, name)
+		for _, name := range accessForbiddenRecordFields[side] {
+			if !rec.forbidden[name] {
+				c.rulef("audit-policy", "%s: %s.forbidden must include %s", rel, prefix, name)
+			}
 		}
 	}
 }

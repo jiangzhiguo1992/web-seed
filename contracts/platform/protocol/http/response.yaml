@@ -110,59 +110,59 @@ code_mapping_rules:
       - { code: 60021, description: "令牌已过期" }
 
 codes:
-  platform.errors.account.ACCOUNT_ALREADY_DELETED: { code: 60007, status: 409 }
-  platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION: { code: 60006, status: 409 }
-  platform.errors.account.ACCOUNT_NICKNAME_INVALID: { code: 60004, status: 422 }
-  platform.errors.account.ACCOUNT_NOT_FOUND: { code: 60001, status: 404 }
-  platform.errors.account.ACCOUNT_NUMBER_INVALID: { code: 60003, status: 422 }
-  platform.errors.account.ACCOUNT_NUMBER_TAKEN: { code: 60002, status: 409 }
-  platform.errors.account.ACCOUNT_SUSPENDED: { code: 60005, status: 403 }
-  platform.errors.account.AUTH_EMAIL_INVALID: { code: 60014, status: 422 }
-  platform.errors.account.AUTH_EMAIL_TAKEN: { code: 60012, status: 409 }
-  platform.errors.account.AUTH_INVALID_CREDENTIALS: { code: 60008, status: 401 }
-  platform.errors.account.AUTH_LOCKED: { code: 60009, status: 423 }
-  platform.errors.account.AUTH_PHONE_INVALID: { code: 60013, status: 422 }
-  platform.errors.account.AUTH_PHONE_TAKEN: { code: 60011, status: 409 }
-  platform.errors.account.AUTH_TOKEN_EXPIRED: { code: 60021, status: 401 }
-  platform.errors.account.AUTH_TOKEN_INVALID: { code: 60020, status: 401 }
-  platform.errors.account.AUTH_USERNAME_TAKEN: { code: 60010, status: 409 }
-  platform.errors.account.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED: { code: 60018, status: 423 }
-  platform.errors.account.AUTH_VERIFICATION_EXPIRED: { code: 60017, status: 422 }
-  platform.errors.account.AUTH_VERIFICATION_INVALID: { code: 60016, status: 422 }
-  platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID: { code: 60019, status: 422 }
-  platform.errors.account.AUTH_WEAK_PASSWORD: { code: 60015, status: 422 }
-  platform.errors.base.COMMON_BAD_REQUEST: { code: 10001, status: 400 }
-  platform.errors.base.COMMON_CONFLICT: { code: 10005, status: 409 }
-  platform.errors.base.COMMON_FORBIDDEN: { code: 10003, status: 403 }
-  platform.errors.base.COMMON_GONE: { code: 10013, status: 410 }
-  platform.errors.base.COMMON_INTERNAL: { code: 10007, status: 500 }
-  platform.errors.base.COMMON_LOOP_EXHAUSTED: { code: 10009, status: 503 }
-  platform.errors.base.COMMON_METHOD_NOT_ALLOWED: { code: 10014, status: 405 }
-  platform.errors.base.COMMON_NOT_FOUND: { code: 10004, status: 404 }
-  platform.errors.base.COMMON_PAYLOAD_TOO_LARGE: { code: 10011, status: 413 }
-  platform.errors.base.COMMON_RATE_LIMITED: { code: 10006, status: 429 }
-  platform.errors.base.COMMON_UNAUTHORIZED: { code: 10002, status: 401 }
-  platform.errors.base.COMMON_UNAVAILABLE: { code: 10010, status: 503 }
-  platform.errors.base.COMMON_UNSUPPORTED_MEDIA_TYPE: { code: 10012, status: 415 }
-  platform.errors.common.ATTACHMENT_ILLEGAL_TRANSITION: { code: 30011, status: 409 }
-  platform.errors.common.ATTACHMENT_INVALID: { code: 30010, status: 422 }
-  platform.errors.common.ATTACHMENT_NOT_FOUND: { code: 30007, status: 404 }
-  platform.errors.common.ATTACHMENT_OBJECT_KEY_TAKEN: { code: 30008, status: 409 }
-  platform.errors.common.ATTACHMENT_OWNER_INVALID: { code: 30009, status: 422 }
-  platform.errors.common.DICTIONARY_CODE_TAKEN: { code: 30002, status: 409 }
-  platform.errors.common.DICTIONARY_HAS_CHILDREN: { code: 30006, status: 409 }
-  platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION: { code: 30005, status: 409 }
-  platform.errors.common.DICTIONARY_INVALID: { code: 30003, status: 422 }
-  platform.errors.common.DICTIONARY_NOT_FOUND: { code: 30001, status: 404 }
-  platform.errors.common.DICTIONARY_PARENT_INVALID: { code: 30004, status: 422 }
-  platform.errors.common.UNIT_NOT_FOUND: { code: 30012, status: 404 }
+  platform.errors.account.errors.ACCOUNT_ALREADY_DELETED: { code: 60007, status: 409 }
+  platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION: { code: 60006, status: 409 }
+  platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID: { code: 60004, status: 422 }
+  platform.errors.account.errors.ACCOUNT_NOT_FOUND: { code: 60001, status: 404 }
+  platform.errors.account.errors.ACCOUNT_NUMBER_INVALID: { code: 60003, status: 422 }
+  platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN: { code: 60002, status: 409 }
+  platform.errors.account.errors.ACCOUNT_SUSPENDED: { code: 60005, status: 403 }
+  platform.errors.account.errors.AUTH_EMAIL_INVALID: { code: 60014, status: 422 }
+  platform.errors.account.errors.AUTH_EMAIL_TAKEN: { code: 60012, status: 409 }
+  platform.errors.account.errors.AUTH_INVALID_CREDENTIALS: { code: 60008, status: 401 }
+  platform.errors.account.errors.AUTH_LOCKED: { code: 60009, status: 423 }
+  platform.errors.account.errors.AUTH_PHONE_INVALID: { code: 60013, status: 422 }
+  platform.errors.account.errors.AUTH_PHONE_TAKEN: { code: 60011, status: 409 }
+  platform.errors.account.errors.AUTH_TOKEN_EXPIRED: { code: 60021, status: 401 }
+  platform.errors.account.errors.AUTH_TOKEN_INVALID: { code: 60020, status: 401 }
+  platform.errors.account.errors.AUTH_USERNAME_TAKEN: { code: 60010, status: 409 }
+  platform.errors.account.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED: { code: 60018, status: 423 }
+  platform.errors.account.errors.AUTH_VERIFICATION_EXPIRED: { code: 60017, status: 422 }
+  platform.errors.account.errors.AUTH_VERIFICATION_INVALID: { code: 60016, status: 422 }
+  platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID: { code: 60019, status: 422 }
+  platform.errors.account.errors.AUTH_WEAK_PASSWORD: { code: 60015, status: 422 }
+  platform.errors.base.errors.COMMON_BAD_REQUEST: { code: 10001, status: 400 }
+  platform.errors.base.errors.COMMON_CONFLICT: { code: 10005, status: 409 }
+  platform.errors.base.errors.COMMON_FORBIDDEN: { code: 10003, status: 403 }
+  platform.errors.base.errors.COMMON_GONE: { code: 10013, status: 410 }
+  platform.errors.base.errors.COMMON_INTERNAL: { code: 10007, status: 500 }
+  platform.errors.base.errors.COMMON_LOOP_EXHAUSTED: { code: 10009, status: 503 }
+  platform.errors.base.errors.COMMON_METHOD_NOT_ALLOWED: { code: 10014, status: 405 }
+  platform.errors.base.errors.COMMON_NOT_FOUND: { code: 10004, status: 404 }
+  platform.errors.base.errors.COMMON_PAYLOAD_TOO_LARGE: { code: 10011, status: 413 }
+  platform.errors.base.errors.COMMON_RATE_LIMITED: { code: 10006, status: 429 }
+  platform.errors.base.errors.COMMON_UNAUTHORIZED: { code: 10002, status: 401 }
+  platform.errors.base.errors.COMMON_UNAVAILABLE: { code: 10010, status: 503 }
+  platform.errors.base.errors.COMMON_UNSUPPORTED_MEDIA_TYPE: { code: 10012, status: 415 }
+  platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION: { code: 30011, status: 409 }
+  platform.errors.common.errors.ATTACHMENT_INVALID: { code: 30010, status: 422 }
+  platform.errors.common.errors.ATTACHMENT_NOT_FOUND: { code: 30007, status: 404 }
+  platform.errors.common.errors.ATTACHMENT_OBJECT_KEY_TAKEN: { code: 30008, status: 409 }
+  platform.errors.common.errors.ATTACHMENT_OWNER_INVALID: { code: 30009, status: 422 }
+  platform.errors.common.errors.DICTIONARY_CODE_TAKEN: { code: 30002, status: 409 }
+  platform.errors.common.errors.DICTIONARY_HAS_CHILDREN: { code: 30006, status: 409 }
+  platform.errors.common.errors.DICTIONARY_ILLEGAL_TRANSITION: { code: 30005, status: 409 }
+  platform.errors.common.errors.DICTIONARY_INVALID: { code: 30003, status: 422 }
+  platform.errors.common.errors.DICTIONARY_NOT_FOUND: { code: 30001, status: 404 }
+  platform.errors.common.errors.DICTIONARY_PARENT_INVALID: { code: 30004, status: 422 }
+  platform.errors.common.errors.UNIT_NOT_FOUND: { code: 30012, status: 404 }
 
-wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 
 wire_mappings:
-  platform.errors.base.COMMON_INTERNAL:
-    - platform.errors.account.ACCOUNT_NOTIFIER_UNAVAILABLE
-    - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
-  platform.errors.base.COMMON_UNAVAILABLE:
-    - platform.errors.system.INFRA_DB_NOT_CONFIGURED
-    - platform.errors.system.INFRA_DB_UNAVAILABLE
+  platform.errors.base.errors.COMMON_INTERNAL:
+    - platform.errors.account.errors.ACCOUNT_NOTIFIER_UNAVAILABLE
+    - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+  platform.errors.base.errors.COMMON_UNAVAILABLE:
+    - platform.errors.system.errors.INFRA_DB_NOT_CONFIGURED
+    - platform.errors.system.errors.INFRA_DB_UNAVAILABLE

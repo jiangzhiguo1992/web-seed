@@ -121,15 +121,15 @@ fields:
             unique_key: error
             description: "本步可产生的全部错误及直接来源；由 query / 子 service / lifecycle / validation 带出，不得遗漏"
             item_fields:
-              - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$', description: "错误 ID" }
+              - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "错误 ID" }
               - { name: sources, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(self|data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*|cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*)|data\.entities\.[a-z][a-z0-9_]*\.validation\.[a-z][a-z0-9_]*)$', description: "错误来源 ID 列表；子 service 必须精确到 step；本步自身产生时写 self" }
 
           - { name: lifecycles, type: _types.structures.list<_types.basics.string>, required: false, unique: true, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*|gates\.[a-z][a-z0-9_]*)$', description: "本步实现或检查的生命周期动作/门禁 ID" }
           - { name: validations, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.entities\.[a-z][a-z0-9_]*\.validation\.[a-z][a-z0-9_]*$', description: "本步依赖的实体校验 ID；反向 entity.validation.used_by 按此字段写回" }
           - { name: query, type: _types.basics.string, required: false, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', description: "目标查询；参数由本步 input 按同名映射" }
           - { name: service, type: _types.basics.string, required: false, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "目标服务项；参数由本步 input 按同名映射" }
-          - { name: queue, type: _types.basics.string, required: false, pattern: '^cap\.queues\.[a-z][a-z0-9_]*$', description: "投递的消息队列 ID；input 按该队列 payload 映射" }
-          - { name: cron, type: _types.basics.string, required: false, pattern: '^cap\.crons\.[a-z][a-z0-9_]*$', description: "周期任务 ID；kind=cron_start/cron_stop 必填；cron_start/cron_stop 是外部启停步骤，不得位于该 cron 的 handler service" }
+          - { name: queue, type: _types.basics.string, required: false, pattern: '^cap\.queues\.queues\.[a-z][a-z0-9_]*$', description: "投递的消息队列 ID；input 按该队列 payload 映射" }
+          - { name: cron, type: _types.basics.string, required: false, pattern: '^cap\.crons\.crons\.[a-z][a-z0-9_]*$', description: "周期任务 ID；kind=cron_start/cron_stop 必填；cron_start/cron_stop 是外部启停步骤，不得位于该 cron 的 handler service" }
           - { name: protocol, type: _types.basics.string, required: false, pattern: '^cap\.protocols\.internal\.[A-Za-z0-9_./{}:-]+$', description: "内部协议 operation ID；kind=protocol 必填，必须以 cap.protocols.internal. 开头；实例暂未实现，不做存在性校验" }
 
           - name: when
@@ -153,7 +153,7 @@ fields:
 
           - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-z0-9_]*)$', description: "唯一跳转目标；$end 结束 service" }
 
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+|(cap\.queues\.[a-z][a-z0-9_.]*|cap\.crons\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*|platform\.inits\.backend\.[a-z][a-z0-9_]*)$', description: "使用该 service 的 protocol operation / 异步任务 / service 调用项 / platform.inits backend 方法 ID；由 gen-graph 写入" }
+      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+|(cap\.queues\.queues\.[a-z][a-z0-9_.]*|cap\.crons\.crons\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*|platform\.inits\.backend\.[a-z][a-z0-9_]*)$', description: "使用该 service 的 protocol operation / 异步任务 / service 调用项 / platform.inits backend 方法 ID；由 gen-graph 写入" }
 
 rules:
   - { id: service-used-by, text: "service.used_by 必须等于引用该 service 的 http operation / 异步任务 / 调用方 service 项 / platform.inits backend 方法 ID 集合；由 gen-graph 写入，禁止手改", implemented_by: [ service-used-by ] }

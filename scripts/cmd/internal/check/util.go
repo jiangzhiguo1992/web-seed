@@ -523,7 +523,7 @@ func (c *Checker) collectTypeFieldTypes(typ string, out map[string]string, seen 
 	}
 }
 
-// errorCodeName 取错误码短名；错误码必须是全限定 platform.errors.<module>.<CODE>。
+// errorCodeName 取错误码短名；错误码必须是全限定 platform.errors.<module>.errors.<CODE>。
 func errorCodeName(ref string) string {
 	if _, code, ok := contractid.SplitError(ref); ok {
 		return code

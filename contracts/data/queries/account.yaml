@@ -93,7 +93,7 @@ queries:
       - { id: exists, kind: scalar, type: _types.basics.boolean }
       - { id: err, kind: error }
     errors:
-      - platform.errors.account.ACCOUNT_NUMBER_TAKEN
+      - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
     order_by: [ ]
     index_ref:
       - { index: data.tables.account.indexes.uq_account_number, columns: [ number ] }
@@ -137,8 +137,8 @@ queries:
       - { id: account, kind: entity, type: data.entities.account }
       - { id: err, kind: error }
     errors:
-      - platform.errors.account.ACCOUNT_NUMBER_TAKEN
-      - platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+      - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+      - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     order_by: [ ]
     constraints:
       - data.tables.account.constraints.ck_account_deleted_consistent
@@ -183,7 +183,7 @@ queries:
       - { id: account, kind: entity, type: data.entities.account }
       - { id: err, kind: error }
     errors:
-      - platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+      - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     order_by: [ ]
     constraints:
       - data.tables.account.constraints.ck_account_deleted_consistent
@@ -208,7 +208,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+      - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     order_by: [ ]
     constraints:
       - data.tables.account.constraints.ck_account_deleted_consistent

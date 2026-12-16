@@ -11,16 +11,16 @@ func TestStrictIDs(t *testing.T) {
 		QueryItemID("data.queries.account", "get_account"):                                  "data.queries.account.queries.get_account",
 		ServiceID("cap.services.account", "get"):                                            "cap.services.account.services.get",
 		ServiceStepID("cap.services.account", "get", "get_account"):                         "cap.services.account.services.get.steps.get_account",
-		QueueID("token_issued"):                                                             "cap.queues.token_issued",
-		QueueConsumerID("token_issued", "record_issued"):                                    "cap.queues.token_issued.consumers.record_issued",
-		CronID("expire_tokens"):                                                             "cap.crons.expire_tokens",
+		QueueID("token_issued"):                                                             "cap.queues.queues.token_issued",
+		QueueConsumerID("token_issued", "record_issued"):                                    "cap.queues.queues.token_issued.consumers.record_issued",
+		CronID("expire_tokens"):                                                             "cap.crons.crons.expire_tokens",
 		HTTPOperationID("cap.protocols.http.account", "admin", "v1", "account/{id}", "get"): "cap.protocols.http.account.paths.admin.v1.account/{id}.get",
 		FlowRuleID("account", "number_format"):                                              "feature.flows.account.rules.number_format",
 		FlowOperationID("account", "create"):                                                "feature.flows.account.operations.create",
 		EntityFieldID("data.entities.account", "number"):                                    "data.entities.account.fields.number",
 		EntityValidationID("data.entities.account", "x"):                                    "data.entities.account.validation.x",
 		EnumID("data.enums.account", "account_status"):                                      "data.enums.account.enums.account_status",
-		ErrorID("account", "ACCOUNT_NOT_FOUND"):                                             "platform.errors.account.ACCOUNT_NOT_FOUND",
+		ErrorID("account", "ACCOUNT_NOT_FOUND"):                                             "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
 		PermissionID("account_read"):                                                        "platform.rbac.permissions.account_read",
 		RoleID("admin"):                                                                     "platform.rbac.roles.admin",
 		RouteID("admin", "account_list"):                                                    "feature.routes.admin.account_list",
@@ -63,11 +63,11 @@ func TestNormalizeQueuesDocQualifiesID(t *testing.T) {
 	}
 	NormalizeQueuesDoc(doc)
 	queue := doc["queues"].([]any)[0].(map[string]any)
-	if got := queue["id"]; got != "cap.queues.created" {
+	if got := queue["id"]; got != "cap.queues.queues.created" {
 		t.Fatalf("queue id = %v", got)
 	}
 	consumer := queue["consumers"].([]any)[0].(map[string]any)
-	if got := consumer["id"]; got != "cap.queues.created.consumers.consume" {
+	if got := consumer["id"]; got != "cap.queues.queues.created.consumers.consume" {
 		t.Fatalf("consumer id = %v", got)
 	}
 }
@@ -108,7 +108,7 @@ func TestSplitIDs(t *testing.T) {
 		{"data.storage.tables.postgres.token", "storage-table", "postgres|token"},
 		{"data.storage.caches.redis.token", "storage-cache", "redis|token"},
 		{"data.enums.account.enums.account_status", "enum", "data.enums.account|account_status"},
-		{"platform.errors.account.ACCOUNT_NOT_FOUND", "error", "account|ACCOUNT_NOT_FOUND"},
+		{"platform.errors.account.errors.ACCOUNT_NOT_FOUND", "error", "account|ACCOUNT_NOT_FOUND"},
 		{"data.queries.account.queries.get_account", "query", "data.queries.account|get_account"},
 		{"cap.lifecycles.account.transitions.activate", "lifecycle", "cap.lifecycles.account|transitions.activate"},
 	}

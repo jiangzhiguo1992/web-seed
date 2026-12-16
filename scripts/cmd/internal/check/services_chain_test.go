@@ -44,8 +44,8 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 	protocolStep := map[string]any{"id": "call", "kind": "protocol", "summary": "x", "protocol": "cap.protocols.internal.http.x.paths.admin.v1.a.get", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
 	run := func(step map[string]any) string {
 		c := &Checker{
-			cronIDs:      map[string]bool{"cap.crons.cleanup": true},
-			cronServices: map[string]string{"cap.crons.cleanup": "cap.services.x.services.other"},
+			cronIDs:      map[string]bool{"cap.crons.crons.cleanup": true},
+			cronServices: map[string]string{"cap.crons.crons.cleanup": "cap.services.x.services.other"},
 		}
 		c.checkServiceItem(base(step), "f", "cap.services.x.services.run", "x",
 			map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
@@ -56,7 +56,7 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 	for k, v := range cronStep {
 		valid[k] = v
 	}
-	valid["cron"] = "cap.crons.cleanup"
+	valid["cron"] = "cap.crons.crons.cleanup"
 	if got := run(valid); strings.Contains(got, "[service-step-target]") || strings.Contains(got, "[service-ref]") {
 		t.Fatalf("valid cron target reported: %s", got)
 	}
@@ -64,7 +64,7 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 	for k, v := range stopStep {
 		stopValid[k] = v
 	}
-	stopValid["cron"] = "cap.crons.cleanup"
+	stopValid["cron"] = "cap.crons.crons.cleanup"
 	if got := run(stopValid); strings.Contains(got, "[service-step-target]") || strings.Contains(got, "[service-ref]") {
 		t.Fatalf("valid cron_stop target reported: %s", got)
 	}
@@ -97,13 +97,13 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 	for k, v := range stopValid {
 		badStopShape[k] = v
 	}
-	badStopShape["errors"] = []any{map[string]any{"error": "platform.errors.x.X", "sources": []any{"self"}}}
+	badStopShape["errors"] = []any{map[string]any{"error": "platform.errors.x.errors.X", "sources": []any{"self"}}}
 	if got := run(badStopShape); !strings.Contains(got, "errors must be empty") {
 		t.Fatalf("cron_stop errors not reported: %s", got)
 	}
 	crossStop := &Checker{
-		cronIDs:      map[string]bool{"cap.crons.cleanup": true},
-		cronServices: map[string]string{"cap.crons.cleanup": "cap.services.x.services.other"},
+		cronIDs:      map[string]bool{"cap.crons.crons.cleanup": true},
+		cronServices: map[string]string{"cap.crons.crons.cleanup": "cap.services.x.services.other"},
 	}
 	crossStop.checkServiceItem(base(stopValid), "f", "cap.services.x.services.run", "x",
 		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
@@ -117,13 +117,13 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 	for k, v := range valid {
 		bad[k] = v
 	}
-	bad["cron"] = "cap.crons.other"
+	bad["cron"] = "cap.crons.crons.other"
 	if got := run(bad); !strings.Contains(got, "unknown cron") {
 		t.Fatalf("unknown cron not reported: %s", got)
 	}
 	handlerSame := &Checker{
-		cronIDs:      map[string]bool{"cap.crons.cleanup": true},
-		cronServices: map[string]string{"cap.crons.cleanup": "cap.services.x.services.run"},
+		cronIDs:      map[string]bool{"cap.crons.crons.cleanup": true},
+		cronServices: map[string]string{"cap.crons.crons.cleanup": "cap.services.x.services.run"},
 	}
 	handlerSame.checkServiceItem(base(valid), "f", "cap.services.x.services.run", "x",
 		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
@@ -752,15 +752,15 @@ func TestServiceQueueStep(t *testing.T) {
 			map[string]serviceMeta{}, map[string]bool{}, queueIDs, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
-	queues := map[string]bool{"cap.queues.created": true}
+	queues := map[string]bool{"cap.queues.queues.created": true}
 	payloads := map[string]map[string]payloadField{
-		"cap.queues.created": {"id": {typ: "integer", required: true}},
+		"cap.queues.queues.created": {"id": {typ: "integer", required: true}},
 	}
 
 	if got := run(map[string]any{
 		"id": "emit", "kind": "queue", "summary": "x", "goto": "$end",
 		"input":  []any{map[string]any{"id": "id", "value": "params.id", "description": "x"}},
-		"queue":  "cap.queues.created",
+		"queue":  "cap.queues.queues.created",
 		"output": []any{},
 		"errors": []any{},
 		"rules":  []any{},
@@ -772,7 +772,7 @@ func TestServiceQueueStep(t *testing.T) {
 	}
 	if got := run(map[string]any{
 		"id": "emit", "kind": "queue", "summary": "x", "goto": "$end",
-		"queue":  "cap.queues.created",
+		"queue":  "cap.queues.queues.created",
 		"output": []any{map[string]any{"id": "x", "type": "string", "description": "x"}},
 		"errors": []any{}, "rules": []any{},
 	}, queues, payloads); !strings.Contains(got, "output must be empty") {
@@ -780,15 +780,15 @@ func TestServiceQueueStep(t *testing.T) {
 	}
 	if got := run(map[string]any{
 		"id": "emit", "kind": "queue", "summary": "x", "goto": "$end",
-		"queue": "cap.queues.missing", "output": []any{}, "errors": []any{}, "rules": []any{},
+		"queue": "cap.queues.queues.missing", "output": []any{}, "errors": []any{}, "rules": []any{},
 	}, queues, payloads); !strings.Contains(got, "unknown queue") {
 		t.Fatalf("unknown queue not reported: %s", got)
 	}
 	if got := run(map[string]any{
 		"id": "emit", "kind": "queue", "summary": "x", "goto": "$end",
 		"input": []any{map[string]any{"id": "nope", "value": "params.ctx", "description": "x"}},
-		"queue": "cap.queues.created", "output": []any{}, "errors": []any{}, "rules": []any{},
-	}, queues, payloads); !strings.Contains(got, "is not a payload field of cap.queues.created") {
+		"queue": "cap.queues.queues.created", "output": []any{}, "errors": []any{}, "rules": []any{},
+	}, queues, payloads); !strings.Contains(got, "is not a payload field of cap.queues.queues.created") {
 		t.Fatalf("unknown payload field not reported: %s", got)
 	}
 }
@@ -1117,7 +1117,7 @@ func TestServiceAtomicKinds(t *testing.T) {
 		}
 		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 			map[string]serviceMeta{"cap.services.x.services.target": target}, map[string]bool{},
-			map[string]bool{"cap.queues.created": true}, map[string]bool{}, map[string]bool{})
+			map[string]bool{"cap.queues.queues.created": true}, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
 
@@ -1241,9 +1241,9 @@ func TestServiceNullableInput(t *testing.T) {
 
 	c.errs = nil
 	c.queuePayloads = map[string]map[string]payloadField{
-		"cap.queues.created": {"id": {typ: "integer"}},
+		"cap.queues.queues.created": {"id": {typ: "integer"}},
 	}
-	c.checkMessageInput(map[string]any{"id": "params.num"}, "cap.queues.created", "f", "s", tc)
+	c.checkMessageInput(map[string]any{"id": "params.num"}, "cap.queues.queues.created", "f", "s", tc)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "target payload field is not") {
 		t.Fatalf("nullable message input not reported: %v", c.errs)
 	}
@@ -1258,12 +1258,12 @@ func TestServiceErrorSubset(t *testing.T) {
 			"id": "run", "kind": "service", "summary": "x", "goto": "$end",
 			"service": "cap.services.x.services.child",
 			"input":   []any{}, "output": []any{},
-			"errors": []any{"platform.errors.x.OTHER"},
+			"errors": []any{"platform.errors.x.errors.OTHER"},
 		}},
 	}
 	meta := map[string]serviceMeta{
 		"cap.services.x.services.run":   {module: "platform.registry.modules.x", visibility: "public", errors: map[string]bool{}},
-		"cap.services.x.services.child": {module: "platform.registry.modules.x", visibility: "public", errors: map[string]bool{"platform.errors.x.CHILD": true}},
+		"cap.services.x.services.child": {module: "platform.registry.modules.x", visibility: "public", errors: map[string]bool{"platform.errors.x.errors.CHILD": true}},
 	}
 	c := &Checker{errCodeSet: map[string]bool{"CHILD": true, "OTHER": true}}
 	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",

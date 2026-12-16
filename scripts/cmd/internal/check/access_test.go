@@ -13,7 +13,7 @@ do_not: []
 audits:
   backend:
     - id: x_post
-      event: cap.queues.audit_event
+      event: cap.queues.queues.audit_event
       protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.post'
       table: audit_backend_log
   frontend:
@@ -26,9 +26,118 @@ limits:
   - { id: x_account, kind: account, count: 10, window_seconds: 60, protocols: [ 'cap.protocols.http.x.paths.admin.v1.x/{id}.post' ] }
 storage:
   records:
-    required: [ event_id, actor_id, action, module, sub_module, target_type, target_id, result, request_id, occurred_at ]
-    optional: [ before, after, ip, device_id, count ]
-    forbidden: [ "password", "token", "authorization", "secret", "email", "phone" ]
+    backend:
+      required:
+        - event_id
+        - actor_id
+        - action
+        - module
+        - sub_module
+        - target_type
+        - target_id
+        - result
+        - request_id
+        - occurred_at
+        - trace_id
+        - operation
+        - method
+        - path
+        - http_status
+        - duration_ms
+        - client
+        - auth_mode
+      optional:
+        - before
+        - after
+        - ip
+        - device_id
+        - count
+        - actor_type
+        - user_agent
+        - referer
+        - role
+        - permissions
+        - error_code
+        - request_bytes
+        - response_bytes
+        - app
+        - target_version
+      forbidden:
+        - "password"
+        - "password_hash"
+        - "token"
+        - "access_token"
+        - "refresh_token"
+        - "authorization"
+        - "authorization_header"
+        - "cookie"
+        - "secret"
+        - "verification_code"
+        - "email"
+        - "phone"
+        - "request_body"
+        - "response_body"
+        - "raw_request"
+        - "raw_response"
+        - "api_key"
+        - "private_key"
+        - "id_card"
+        - "bank_card"
+    frontend:
+      required:
+        - event_id
+        - actor_id
+        - action
+        - module
+        - sub_module
+        - target_type
+        - target_id
+        - result
+        - request_id
+        - occurred_at
+        - count
+        - client
+        - page
+        - page_action
+        - action_step
+      optional:
+        - before
+        - after
+        - ip
+        - device_id
+        - trace_id
+        - trigger
+        - page_route
+        - app_version
+        - platform
+        - locale
+        - timezone
+        - role
+        - user_agent
+        - referer
+        - duration_ms
+        - error_code
+      forbidden:
+        - "password"
+        - "password_hash"
+        - "token"
+        - "access_token"
+        - "refresh_token"
+        - "authorization"
+        - "cookie"
+        - "secret"
+        - "verification_code"
+        - "email"
+        - "phone"
+        - "local_storage"
+        - "session_storage"
+        - "clipboard"
+        - "form_data"
+        - "input_value"
+        - "captcha"
+        - "geolocation"
+        - "password_confirmation"
+        - "otp"
   tables:
     - table: audit_backend_log
       used_by: [ x_post ]
@@ -91,7 +200,7 @@ actions:
       - { id: notifying, kind: broadcasts, broadcast: feature.topics.broadcasts.event_t }
 `
 
-const accessAuditColumns = `columns:
+const accessAuditBackendColumns = `columns:
   - { id: event_id, type: _types.basics.string, nullable: false }
   - { id: actor_id, type: _types.basics.string, nullable: false }
   - { id: action, type: _types.basics.string, nullable: false }
@@ -107,13 +216,64 @@ const accessAuditColumns = `columns:
   - { id: ip, type: _types.basics.string, nullable: true }
   - { id: device_id, type: _types.basics.string, nullable: true }
   - { id: count, type: _types.basics.integer.32, nullable: true }
+  - { id: trace_id, type: _types.basics.string, nullable: false }
+  - { id: operation, type: _types.basics.string, nullable: false }
+  - { id: method, type: _types.basics.string, nullable: false }
+  - { id: path, type: _types.basics.string, nullable: false }
+  - { id: http_status, type: _types.basics.integer.32, nullable: false }
+  - { id: duration_ms, type: _types.basics.integer.32, nullable: false }
+  - { id: client, type: _types.basics.string, nullable: false }
+  - { id: auth_mode, type: _types.basics.string, nullable: false }
+  - { id: actor_type, type: _types.basics.string, nullable: true }
+  - { id: user_agent, type: _types.basics.string, nullable: true }
+  - { id: referer, type: _types.basics.string, nullable: true }
+  - { id: role, type: _types.basics.string, nullable: true }
+  - { id: permissions, type: _types.basics.json, nullable: true }
+  - { id: error_code, type: _types.basics.string, nullable: true }
+  - { id: request_bytes, type: _types.basics.integer.32, nullable: true }
+  - { id: response_bytes, type: _types.basics.integer.32, nullable: true }
+  - { id: app, type: _types.basics.string, nullable: true }
+  - { id: target_version, type: _types.basics.string, nullable: true }
+`
+
+const accessAuditFrontendColumns = `columns:
+  - { id: event_id, type: _types.basics.string, nullable: false }
+  - { id: actor_id, type: _types.basics.string, nullable: false }
+  - { id: action, type: _types.basics.string, nullable: false }
+  - { id: module, type: _types.basics.string, nullable: false }
+  - { id: sub_module, type: _types.basics.string, nullable: false }
+  - { id: target_type, type: _types.basics.string, nullable: false }
+  - { id: target_id, type: _types.basics.string, nullable: false }
+  - { id: result, type: _types.basics.string, nullable: false }
+  - { id: request_id, type: _types.basics.string, nullable: false }
+  - { id: occurred_at, type: _types.basics.timestamp.long, nullable: false }
+  - { id: before, type: _types.basics.json, nullable: true }
+  - { id: after, type: _types.basics.json, nullable: true }
+  - { id: ip, type: _types.basics.string, nullable: true }
+  - { id: device_id, type: _types.basics.string, nullable: true }
+  - { id: count, type: _types.basics.integer.32, nullable: false }
+  - { id: trace_id, type: _types.basics.string, nullable: true }
+  - { id: page, type: _types.basics.string, nullable: false }
+  - { id: page_action, type: _types.basics.string, nullable: false }
+  - { id: action_step, type: _types.basics.string, nullable: false }
+  - { id: trigger, type: _types.basics.string, nullable: true }
+  - { id: client, type: _types.basics.string, nullable: false }
+  - { id: page_route, type: _types.basics.string, nullable: true }
+  - { id: app_version, type: _types.basics.string, nullable: true }
+  - { id: platform, type: _types.basics.string, nullable: true }
+  - { id: locale, type: _types.basics.string, nullable: true }
+  - { id: timezone, type: _types.basics.string, nullable: true }
+  - { id: role, type: _types.basics.string, nullable: true }
+  - { id: user_agent, type: _types.basics.string, nullable: true }
+  - { id: referer, type: _types.basics.string, nullable: true }
+  - { id: duration_ms, type: _types.basics.integer.32, nullable: true }
+  - { id: error_code, type: _types.basics.string, nullable: true }
 `
 
 func writeAccessSupport(t *testing.T, root string) {
 	t.Helper()
-	for _, name := range []string{"audit_backend_log", "audit_frontend_log"} {
-		writeCapFile(t, root, "contracts/data/tables/"+name+".yaml", "table:\n  name: "+name+"\n"+accessAuditColumns)
-	}
+	writeCapFile(t, root, "contracts/data/tables/audit_backend_log.yaml", "table:\n  name: audit_backend_log\n"+accessAuditBackendColumns)
+	writeCapFile(t, root, "contracts/data/tables/audit_frontend_log.yaml", "table:\n  name: audit_frontend_log\n"+accessAuditFrontendColumns)
 	writeCapFile(t, root, "contracts/capabilities/services/audit.yaml", accessAuditSchema)
 	writeCapFile(t, root, "contracts/capabilities/services/x.yaml", accessXSchema)
 	writeCapFile(t, root, "contracts/capabilities/queues.yaml", `queues:
@@ -157,7 +317,7 @@ paths:
 chain:
   - { name: request_id, description: "x" }
   - { name: authentication, description: "x" }
-  - { name: audits, description: "platform.access.audits cap.queues.audit_event 成功 失败 anonymous access_log 不影响" }
+  - { name: audits, description: "platform.access.audits cap.queues.queues.audit_event 成功 失败 anonymous access_log 不影响" }
   - { name: authorization, description: "x" }
   - { name: rate_limit, description: "限流取 platform.access.limits" }
 `)
@@ -231,21 +391,21 @@ func TestAccessAuditReferences(t *testing.T) {
 		},
 		{
 			name: "backend event must be audit queue",
-			old:  "event: cap.queues.audit_event",
+			old:  "event: cap.queues.queues.audit_event",
 			new:  "event: feature.topics.broadcasts.event_t",
 			want: "must reference a cap.queues.* audit sink queue",
 		},
 		{
 			name: "unknown backend queue",
-			old:  "event: cap.queues.audit_event",
-			new:  "event: cap.queues.ghost",
+			old:  "event: cap.queues.queues.audit_event",
+			new:  "event: cap.queues.queues.ghost",
 			want: "is not a declared cap.queues queue",
 		},
 		{
 			name: "frontend queue event rejected",
 			old:  "event: feature.topics.broadcasts.event_t",
-			new:  "event: cap.queues.audit_event",
-			want: "frontend event \"cap.queues.audit_event\" must reference a feature.topics.broadcasts.* topic",
+			new:  "event: cap.queues.queues.audit_event",
+			want: "frontend event \"cap.queues.queues.audit_event\" must reference a feature.topics.broadcasts.* topic",
 		},
 		{
 			name: "unknown topic",
@@ -281,7 +441,7 @@ func TestAccessAuditReferences(t *testing.T) {
 		{
 			name: "backend protocol must be unique",
 			old:  "  backend:\n    - id: x_post",
-			new:  "  backend:\n    - id: x_post_dup\n      event: cap.queues.audit_event\n      protocol: " + postProto + "\n      table: audit_backend_log\n    - id: x_post",
+			new:  "  backend:\n    - id: x_post_dup\n      event: cap.queues.queues.audit_event\n      protocol: " + postProto + "\n      table: audit_backend_log\n    - id: x_post",
 			want: "is already used by audits.backend[0]",
 		},
 	}
@@ -568,16 +728,37 @@ func TestAccessAuditStorage(t *testing.T) {
 }
 
 func TestAccessStorageColumnConsistency(t *testing.T) {
-	for _, name := range []string{"audit_backend_log", "audit_frontend_log"} {
-		t.Run(name, func(t *testing.T) {
-			table := "table:\n  name: " + name + "\n" + strings.Replace(accessAuditColumns, "occurred_at, type: _types.basics.timestamp.long, nullable: false", "occurred_at, type: _types.basics.timestamp.long, nullable: true", 1)
-			errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/data/tables/"+name+".yaml", table)
-			want := "storage.records.required field occurred_at must map to a non-null column of " + name
+	for _, tc := range []struct {
+		side    string
+		table   string
+		columns string
+	}{
+		{"backend", "audit_backend_log", accessAuditBackendColumns},
+		{"frontend", "audit_frontend_log", accessAuditFrontendColumns},
+	} {
+		t.Run(tc.side, func(t *testing.T) {
+			table := "table:\n  name: " + tc.table + "\n" + strings.Replace(tc.columns, "id: occurred_at, type: _types.basics.timestamp.long, nullable: false", "id: occurred_at, type: _types.basics.timestamp.long, nullable: true", 1)
+			errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/data/tables/"+tc.table+".yaml", table)
+			want := "storage.records." + tc.side + ".required field occurred_at must map to a non-null column of " + tc.table
 			if !strings.Contains(strings.Join(errs, "\n"), want) {
 				t.Fatalf("non-null required column not enforced: %v", errs)
 			}
 			mustContainRule(t, errs, "access-audit-storage")
 		})
+	}
+}
+
+func TestAccessStorageColumnsAreSideSpecific(t *testing.T) {
+	// backend 的 required 字段只对照后端审计表，不得被当成前端审计表的列。
+	table := "table:\n  name: audit_backend_log\n" + strings.Replace(accessAuditBackendColumns, "  - { id: operation, type: _types.basics.string, nullable: false }\n", "", 1)
+	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/data/tables/audit_backend_log.yaml", table)
+	if !strings.Contains(strings.Join(errs, "\n"), "storage.records.backend.required field operation is not a column of audit_backend_log") {
+		t.Fatalf("backend column check missing: %v", errs)
+	}
+	// frontend 的 required 字段缺失应报在 frontend 组，而不是 backend 组。
+	errs = accessErrors(t, strings.Replace(validAccessDoc, "        - page\n        - page_action\n", "        - page_action\n", 1))
+	if !strings.Contains(strings.Join(errs, "\n"), "storage.records.frontend.required is missing page") {
+		t.Fatalf("frontend required field not checked: %v", errs)
 	}
 }
 
@@ -590,27 +771,33 @@ func TestAccessRecordsPolicy(t *testing.T) {
 	}{
 		{
 			name: "optional is forbidden",
-			old:  "optional: [ before, after, ip, device_id, count ]",
-			new:  "optional: [ before, password, count ]",
-			want: "storage.records.optional field password must not be forbidden",
+			old:  "        - actor_type\n",
+			new:  "        - password\n        - actor_type\n",
+			want: "storage.records.backend.optional field password must not be forbidden",
 		},
 		{
 			name: "required is forbidden",
-			old:  "required: [ event_id, actor_id",
-			new:  "required: [ token, event_id, actor_id",
-			want: "storage.records.required field token must not be forbidden",
+			old:  "        - auth_mode\n      optional:",
+			new:  "        - auth_mode\n        - token\n      optional:",
+			want: "storage.records.backend.required field token must not be forbidden",
 		},
 		{
-			name: "missing module required field",
-			old:  "action, module, ",
-			new:  "action, ",
-			want: "storage.records.required is missing module",
+			name: "missing module backend required field",
+			old:  "        - action\n        - module\n        - sub_module\n        - target_type\n        - target_id\n        - result\n        - request_id\n        - occurred_at\n        - trace_id\n",
+			new:  "        - action\n        - sub_module\n        - target_type\n        - target_id\n        - result\n        - request_id\n        - occurred_at\n        - trace_id\n",
+			want: "storage.records.backend.required is missing module",
 		},
 		{
-			name: "missing forbidden field",
-			old:  `"password", `,
+			name: "missing forbidden frontend field",
+			old:  "      forbidden:\n        - \"password\"\n        - \"password_hash\"\n        - \"token\"\n        - \"access_token\"\n        - \"refresh_token\"\n        - \"authorization\"\n        - \"cookie\"\n        - \"secret\"\n        - \"verification_code\"\n        - \"email\"\n        - \"phone\"\n        - \"local_storage\"\n",
+			new:  "      forbidden:\n        - \"password_hash\"\n        - \"token\"\n        - \"access_token\"\n        - \"refresh_token\"\n        - \"authorization\"\n        - \"cookie\"\n        - \"secret\"\n        - \"verification_code\"\n        - \"email\"\n        - \"phone\"\n        - \"local_storage\"\n",
+			want: "storage.records.frontend.forbidden must include password",
+		},
+		{
+			name: "missing table column coverage",
+			old:  "        - page_route\n",
 			new:  "",
-			want: "storage.records.forbidden must include password",
+			want: "storage.records.frontend is missing column page_route",
 		},
 	}
 	for _, tc := range cases {
@@ -759,7 +946,7 @@ chain:
 
 	wrongOrder := accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
 chain:
-  - { name: audits, description: "platform.access.audits cap.queues.audit_event 成功 失败 anonymous access_log 不影响" }
+  - { name: audits, description: "platform.access.audits cap.queues.queues.audit_event 成功 失败 anonymous access_log 不影响" }
   - { name: authentication, description: "x" }
   - { name: authorization, description: "x" }
   - { name: rate_limit, description: "platform.access.limits" }

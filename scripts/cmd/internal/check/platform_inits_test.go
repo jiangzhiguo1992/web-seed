@@ -11,7 +11,7 @@ func validInitsDoc() map[string]any {
 	return map[string]any{
 		"backend": []any{
 			map[string]any{"id": "init_logging", "summary": "x", "rule": "初始化日志"},
-			map[string]any{"id": "start_x", "summary": "x", "cron": "cap.crons.x"},
+			map[string]any{"id": "start_x", "summary": "x", "cron": "cap.crons.crons.x"},
 			map[string]any{"id": "init_token", "summary": "x", "service": "cap.services.token.services.init"},
 		},
 		"frontend": map[string]any{
@@ -27,7 +27,7 @@ func initsChecker(doc map[string]any) *Checker {
 	return &Checker{
 		initsDoc:   doc,
 		initsRel:   "contracts/platform/inits.yaml",
-		cronIDs:    map[string]bool{"cap.crons.x": true},
+		cronIDs:    map[string]bool{"cap.crons.crons.x": true},
 		serviceIDs: map[string]bool{"cap.services.token.services.init": true},
 		serviceParamDecls: map[string]map[string]string{
 			"cap.services.token.services.init": {"ctx": "context.Context"},
@@ -60,7 +60,7 @@ func TestPlatformInitsRejectsUnknownService(t *testing.T) {
 func TestPlatformInitsRejectsUnknownCron(t *testing.T) {
 	doc := validInitsDoc()
 	method := doc["backend"].([]any)[1].(map[string]any)
-	method["cron"] = "cap.crons.missing"
+	method["cron"] = "cap.crons.crons.missing"
 	c := initsChecker(doc)
 	c.checkPlatformInits()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[inits-refs]") {
@@ -83,7 +83,7 @@ func TestPlatformInitsRejectsDuplicateCron(t *testing.T) {
 	doc := validInitsDoc()
 	backend := doc["backend"].([]any)
 	backend[2].(map[string]any)["service"] = ""
-	backend[2].(map[string]any)["cron"] = "cap.crons.x"
+	backend[2].(map[string]any)["cron"] = "cap.crons.crons.x"
 	c := initsChecker(doc)
 	c.checkPlatformInits()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "started more than once") {
@@ -94,7 +94,7 @@ func TestPlatformInitsRejectsDuplicateCron(t *testing.T) {
 func TestPlatformInitsRejectsMultipleBackendTargets(t *testing.T) {
 	doc := validInitsDoc()
 	method := doc["backend"].([]any)[0].(map[string]any)
-	method["cron"] = "cap.crons.x"
+	method["cron"] = "cap.crons.crons.x"
 	c := initsChecker(doc)
 	c.checkPlatformInits()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[inits-structure]") {
@@ -135,7 +135,7 @@ func TestPlatformInitsRejectsClientMismatch(t *testing.T) {
 func TestPlatformInitsRejectsDuplicateBackendMethod(t *testing.T) {
 	doc := validInitsDoc()
 	backend := doc["backend"].([]any)
-	backend = append(backend, map[string]any{"id": "start_x", "summary": "x", "cron": "cap.crons.x"})
+	backend = append(backend, map[string]any{"id": "start_x", "summary": "x", "cron": "cap.crons.crons.x"})
 	doc["backend"] = backend
 	c := initsChecker(doc)
 	c.checkPlatformInits()
@@ -167,7 +167,7 @@ schema_version: 1
 stability: draft
 do_not: [ "x" ]
 backend:
-  - { id: start_x, summary: "x", cron: cap.crons.x }
+  - { id: start_x, summary: "x", cron: cap.crons.crons.x }
 frontend:
   admin:
     - { id: profile, summary: "x", flow: feature.flows.auth.operations.profile }
@@ -190,7 +190,7 @@ func TestPlatformInitsRejectsServiceParams(t *testing.T) {
 
 func TestPlatformInitsRejectsCronHandlerParams(t *testing.T) {
 	c := initsChecker(validInitsDoc())
-	c.cronServices = map[string]string{"cap.crons.x": "cap.services.token.services.init"}
+	c.cronServices = map[string]string{"cap.crons.crons.x": "cap.services.token.services.init"}
 	c.serviceParamDecls = map[string]map[string]string{
 		"cap.services.token.services.init": {"ctx": "context.Context", "account_id": "_types.customs.id"},
 	}
@@ -224,7 +224,7 @@ func TestPlatformInitsParamsIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(body)
-	text = strings.Replace(text, "backend:\n", "backend:\n  - { id: bad_service, summary: \"x\", service: cap.services.token.services.issue }\n  - { id: bad_cron, summary: \"x\", cron: cap.crons.cleanup }\n", 1)
+	text = strings.Replace(text, "backend:\n", "backend:\n  - { id: bad_service, summary: \"x\", service: cap.services.token.services.issue }\n  - { id: bad_cron, summary: \"x\", cron: cap.crons.crons.cleanup }\n", 1)
 	text = strings.Replace(text, "  admin:\n", "  admin:\n    - { id: bad_flow, summary: \"x\", flow: feature.flows.auth.operations.login }\n", 1)
 	if err := os.WriteFile(initsPath, []byte(text), 0o644); err != nil {
 		t.Fatal(err)

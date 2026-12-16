@@ -52,14 +52,14 @@ columns:
 constraints:
   - id: ck_auth_phone_status
     expr: "status IN (0, 1, 2)"
-    on_violation: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.auth.queries.create_auth_phone
       - data.queries.auth.queries.set_auth_phone_status
 
   - id: ck_auth_phone_account_live
     expr: "(deleted_at IS NULL) = (account_id IS NOT NULL)"
-    on_violation: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.auth.queries.create_auth_phone
       - data.queries.auth.queries.soft_delete_auth_phone_by_account
@@ -69,7 +69,7 @@ indexes:
     columns: [ code, number ]
     unique: true
     comment: "手机号全局唯一；软删后不释放"
-    errors: [ platform.errors.account.AUTH_PHONE_TAKEN ]
+    errors: [ platform.errors.account.errors.AUTH_PHONE_TAKEN ]
     used_by:
       - data.queries.auth.queries.create_auth_phone
       - data.queries.auth.queries.get_auth_phone_by_number
@@ -79,7 +79,7 @@ indexes:
     columns: [ account_id ]
     unique: true
     comment: "账号绑定全局唯一；软删行 account_id 置 NULL 后释放"
-    errors: [ platform.errors.account.AUTH_PHONE_TAKEN ]
+    errors: [ platform.errors.account.errors.AUTH_PHONE_TAKEN ]
     used_by:
       - data.queries.auth.queries.create_auth_phone
       - data.queries.auth.queries.soft_delete_auth_phone_by_account

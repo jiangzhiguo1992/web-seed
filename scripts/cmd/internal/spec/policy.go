@@ -16,7 +16,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-var errorCodeIDRe = regexp.MustCompile(`^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$`)
+var errorCodeIDRe = regexp.MustCompile(`^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$`)
 var mediaTypeRe = regexp.MustCompile(`^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$`)
 
 // WireErrorCode 是错误 code 到 HTTP 业务码与状态的映射。
@@ -346,7 +346,7 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		seenStatusCode := map[string]string{}
 		for id, item := range responseDoc.Codes {
 			if !errorCodeIDRe.MatchString(id) {
-				return HTTPPolicy{}, fmt.Errorf("%s: codes key %q must be platform.errors.<module>.<CODE>", filepath.Join(base, "response.yaml"), id)
+				return HTTPPolicy{}, fmt.Errorf("%s: codes key %q must be platform.errors.<module>.errors.<CODE>", filepath.Join(base, "response.yaml"), id)
 			}
 			if item.Code <= 0 {
 				return HTTPPolicy{}, fmt.Errorf("%s: codes.%s code %d must be greater than success code %d", filepath.Join(base, "response.yaml"), id, item.Code, 0)
@@ -368,13 +368,13 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 			seenStatusCode[pair] = id
 			policy.ErrorCodes.Codes[id] = WireErrorCode{Code: item.Code, Status: item.Status}
 		}
-		if !errorCodeIDRe.MatchString(policy.ErrorCodes.WireMappingFallback) || !strings.HasPrefix(policy.ErrorCodes.WireMappingFallback, "platform.errors.base.COMMON_") {
-			return HTTPPolicy{}, fmt.Errorf("%s: wire_mapping_fallback must be platform.errors.base.COMMON_<CODE>", filepath.Join(base, "response.yaml"))
+		if !errorCodeIDRe.MatchString(policy.ErrorCodes.WireMappingFallback) || !strings.HasPrefix(policy.ErrorCodes.WireMappingFallback, "platform.errors.base.errors.COMMON_") {
+			return HTTPPolicy{}, fmt.Errorf("%s: wire_mapping_fallback must be platform.errors.base.errors.COMMON_<CODE>", filepath.Join(base, "response.yaml"))
 		}
 		seenInternal := map[string]string{}
 		for wireID, targets := range responseDoc.WireMappings {
 			if !errorCodeIDRe.MatchString(wireID) {
-				return HTTPPolicy{}, fmt.Errorf("%s: wire_mappings key %q must be platform.errors.<module>.<CODE>", filepath.Join(base, "response.yaml"), wireID)
+				return HTTPPolicy{}, fmt.Errorf("%s: wire_mappings key %q must be platform.errors.<module>.errors.<CODE>", filepath.Join(base, "response.yaml"), wireID)
 			}
 			if len(targets) == 0 {
 				return HTTPPolicy{}, fmt.Errorf("%s: wire_mappings.%s must not be empty", filepath.Join(base, "response.yaml"), wireID)
@@ -441,10 +441,10 @@ func (p HTTPPolicy) ResponseNames() map[int]string {
 	return out
 }
 
-// errorModule 从 platform.errors.<module>.<CODE> 取模块段。
+// errorModule 从 platform.errors.<module>.errors.<CODE> 取模块段。
 func errorModule(id string) string {
 	parts := strings.Split(id, ".")
-	if len(parts) != 4 || parts[0] != "platform" || parts[1] != "errors" {
+	if len(parts) != 5 || parts[0] != "platform" || parts[1] != "errors" || parts[3] != "errors" {
 		return ""
 	}
 	return parts[2]

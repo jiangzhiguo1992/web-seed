@@ -108,18 +108,18 @@ queries:
 `)
 	tables := writeFile(t, root, "contracts/data/tables/x.yaml", `id: data.tables.x
 constraints:
-  - { id: ck_x_state, on_violation: platform.errors.account.STATE_INVALID }
+  - { id: ck_x_state, on_violation: platform.errors.account.errors.STATE_INVALID }
 `)
 	model, err := Load(Sources{Services: []string{services}, Queries: []string{queries}, Tables: []string{tables}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	errs := model.ServiceErrors()["cap.services.x.services.s"]
-	if !errs["platform.errors.account.STATE_INVALID"] {
+	if !errs["platform.errors.account.errors.STATE_INVALID"] {
 		t.Fatalf("constraint error missing from service closure: %v", errs)
 	}
 	expected := model.ExpectedErrors("cap.services.x.services.s", "write")
-	if !expected["platform.errors.account.STATE_INVALID"]["data.queries.x.queries.create"] {
+	if !expected["platform.errors.account.errors.STATE_INVALID"]["data.queries.x.queries.create"] {
 		t.Fatalf("constraint error source missing: %v", expected)
 	}
 }

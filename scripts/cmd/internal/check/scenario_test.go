@@ -29,7 +29,7 @@ func TestTableScenarioRules(t *testing.T) {
 		},
 		"input": map[string]any{"missing": 1},
 		"expect": map[string]any{
-			"error": "platform.errors.x.X",
+			"error": "platform.errors.x.errors.X",
 			"db": map[string]any{
 				"added":     map[string]any{"data.tables.x": []any{map[string]any{"id": 1}}},
 				"changed":   map[string]any{},
@@ -56,7 +56,7 @@ func TestTableScenarioRules(t *testing.T) {
 		},
 		"input": map[string]any{"id": 1},
 		"expect": map[string]any{
-			"error": "platform.errors.x.X",
+			"error": "platform.errors.x.errors.X",
 			"db": map[string]any{
 				"added":     map[string]any{},
 				"changed":   map[string]any{},
@@ -82,7 +82,7 @@ func TestTableScenarioRules(t *testing.T) {
 		},
 		"input": map[string]any{"id": 1},
 		"expect": map[string]any{
-			"error":   "platform.errors.x.X",
+			"error":   "platform.errors.x.errors.X",
 			"returns": map[string]any{"exists": true},
 			"db": map[string]any{
 				"added":     map[string]any{},
@@ -101,7 +101,7 @@ func TestProtocolScenarioRules(t *testing.T) {
 			"cap.protocols.http.x.get": {
 				Path: "/x/{id}", Method: "get", Service: "cap.services.x.services.get",
 				Statuses:      map[int]bool{200: true, 404: true},
-				Codes:         map[string]bool{"platform.errors.x.X": true},
+				Codes:         map[string]bool{"platform.errors.x.errors.X": true},
 				Query:         map[string]bool{"q": true},
 				RequiredQuery: map[string]bool{"q": true},
 			},
@@ -127,7 +127,7 @@ func TestProtocolScenarioRules(t *testing.T) {
 			"cap.services.x.services.get": {"feature.flows.x.rules.r1": true},
 		},
 		permissionSet: map[string]bool{"platform.rbac.permissions.x": true},
-		queuePayloads: map[string]map[string]payloadField{"cap.queues.created": {}},
+		queuePayloads: map[string]map[string]payloadField{"cap.queues.queues.created": {}},
 	}
 	c.checkProtocolScenarioItem("where", "scenario.protocols.http.x.scenarios.bad", map[string]any{
 		"actor": map[string]any{"anonymous": false, "permissions": []any{"platform.rbac.permissions.missing"}},
@@ -147,7 +147,7 @@ func TestProtocolScenarioRules(t *testing.T) {
 					"removed":   map[string]any{},
 					"unchanged": "loose",
 				},
-				"events": []any{"cap.queues.missing"},
+				"events": []any{"cap.queues.queues.missing"},
 			},
 		}},
 	}, map[string]bool{"platform.rbac.roles.admin": true})
@@ -169,7 +169,7 @@ func TestProtocolScenarioRules(t *testing.T) {
 			"tables":    []any{"scenario.tables.x.scenarios.missing"},
 			"when":      map[string]any{"path": map[string]any{"id": 1}, "query": map[string]any{"q": "v"}},
 			"then": map[string]any{
-				"error":    "platform.errors.x.X",
+				"error":    "platform.errors.x.errors.X",
 				"response": map[string]any{"status": 500},
 				"db":       map[string]any{"added": map[string]any{}, "changed": map[string]any{}, "removed": map[string]any{}, "unchanged": "strict"},
 			},
@@ -196,7 +196,7 @@ func TestPageScenarioRules(t *testing.T) {
 				Kind:      "operations",
 				Operation: "feature.flows.x.operations.create",
 				Input:     []pageStepInput{{ID: "name", Value: "form.name"}},
-				Errors:    []pageErrorInfo{{Code: "platform.errors.x.X", Show: "toast"}},
+				Errors:    []pageErrorInfo{{Code: "platform.errors.x.errors.X", Show: "toast"}},
 			}}},
 		},
 	}
@@ -204,7 +204,7 @@ func TestPageScenarioRules(t *testing.T) {
 		flowIDs:        map[string]bool{"feature.flows.x": true},
 		flowOperations: map[string]map[string]bool{"feature.flows.x": {"create": true}},
 		pageFlowOps: map[string]pageFlowOp{
-			"feature.flows.x.operations.create": {ID: "feature.flows.x.operations.create", Protocols: []string{"cap.protocols.http.x.create"}, Errors: map[string]bool{"platform.errors.x.X": true}},
+			"feature.flows.x.operations.create": {ID: "feature.flows.x.operations.create", Protocols: []string{"cap.protocols.http.x.create"}, Errors: map[string]bool{"platform.errors.x.errors.X": true}},
 		},
 		flowOperationRules: map[string]map[string]map[string]bool{
 			"feature.flows.x": {"create": {"feature.flows.x.rules.r1": true}},
@@ -226,7 +226,7 @@ func TestPageScenarioRules(t *testing.T) {
 		routePaths:      map[string]string{"feature.routes.admin.x": "/x/:id"},
 		pageRouteByPage: map[string]string{"feature.pages.x": "feature.routes.admin.x"},
 		permissionSet:   map[string]bool{"platform.rbac.permissions.x": true},
-		queuePayloads:   map[string]map[string]payloadField{"cap.queues.created": {}},
+		queuePayloads:   map[string]map[string]payloadField{"cap.queues.queues.created": {}},
 	}
 	c.checkPageScenarioItem("where", map[string]any{
 		"flow":  "feature.flows.x",
@@ -255,7 +255,7 @@ func TestPageScenarioRules(t *testing.T) {
 					"removed":   map[string]any{},
 					"unchanged": "loose",
 				},
-				"events": []any{"cap.queues.missing"},
+				"events": []any{"cap.queues.queues.missing"},
 			},
 		}},
 	}, map[string]bool{"platform.rbac.roles.admin": true})

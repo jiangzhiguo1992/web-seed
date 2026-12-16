@@ -146,8 +146,8 @@ queries:
       - { id: row, kind: entity, type: data.entities.verification_body }
       - { id: err, kind: error }
     errors:
-      - platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_auth_type
@@ -173,7 +173,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_sent_order
@@ -218,8 +218,8 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.account.AUTH_VERIFICATION_INVALID
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.account.errors.AUTH_VERIFICATION_INVALID
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_consumed_order
@@ -244,7 +244,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
@@ -266,7 +266,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
@@ -289,7 +289,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
@@ -312,7 +312,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
@@ -336,7 +336,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
@@ -359,7 +359,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
@@ -387,7 +387,7 @@ queries:
       - { id: row, kind: entity, type: data.entities.verification_action }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.verification_action.constraints.ck_verification_action_input

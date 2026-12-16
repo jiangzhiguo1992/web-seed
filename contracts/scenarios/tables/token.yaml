@@ -186,7 +186,7 @@ scenarios:
         unchanged: strict
 
   - id: revoke_token_auth_token_invalid
-    summary: "RevokeToken 反向 platform.errors.account.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
+    summary: "RevokeToken 反向 platform.errors.account.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.token.queries.revoke_token
     given:
@@ -201,7 +201,7 @@ scenarios:
       revoke_reason: 0
       replaced_by_id: 1001
     expect:
-      error: platform.errors.account.AUTH_TOKEN_INVALID
+      error: platform.errors.account.errors.AUTH_TOKEN_INVALID
       db:
         added: { }
         changed: { }
@@ -209,7 +209,7 @@ scenarios:
         unchanged: strict
 
   - id: create_token_infra_db_constraint_violated
-    summary: "create_token 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    summary: "create_token 反向 platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.token.queries.create_token
     given:
@@ -228,7 +228,7 @@ scenarios:
       access_expire_at: 0
       refresh_expire_at: 100
     expect:
-      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       db:
         added: { }
         changed: { }
@@ -236,7 +236,7 @@ scenarios:
         unchanged: strict
 
   - id: expire_tokens_infra_db_constraint_violated
-    summary: "expire_tokens 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    summary: "expire_tokens 反向 platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.token.queries.expire_tokens
     given:
@@ -250,7 +250,7 @@ scenarios:
       status: 0
       limit: 0
     expect:
-      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       db:
         added: { }
         changed: { }
@@ -258,7 +258,7 @@ scenarios:
         unchanged: strict
 
   - id: revoke_token_infra_db_constraint_violated
-    summary: "revoke_token 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    summary: "revoke_token 反向 platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.token.queries.revoke_token
     given:
@@ -273,7 +273,7 @@ scenarios:
       revoke_reason: 0
       replaced_by_id: 1001
     expect:
-      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       db:
         added: { }
         changed: { }
@@ -281,7 +281,7 @@ scenarios:
         unchanged: strict
 
   - id: revoke_tokens_by_account_infra_db_constraint_violated
-    summary: "revoke_tokens_by_account 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    summary: "revoke_tokens_by_account 反向 platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.token.queries.revoke_tokens_by_account
     given:
@@ -296,7 +296,7 @@ scenarios:
       revoke_reason: 0
       status: 1
     expect:
-      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       db:
         added: { }
         changed: { }
@@ -304,7 +304,7 @@ scenarios:
         unchanged: strict
 
   - id: get_token_by_access_infra_db_constraint_violated
-    summary: "get_token_by_access 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    summary: "get_token_by_access 反向 platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.token.queries.get_token_by_access
     given:
@@ -316,7 +316,7 @@ scenarios:
     input:
       access_token_hash: "access-hash"
     expect:
-      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       db:
         added: { }
         changed: { }
@@ -324,7 +324,7 @@ scenarios:
         unchanged: strict
 
   - id: get_token_by_refresh_infra_db_constraint_violated
-    summary: "get_token_by_refresh 反向 platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
+    summary: "get_token_by_refresh 反向 platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.token.queries.get_token_by_refresh
     given:
@@ -336,7 +336,7 @@ scenarios:
     input:
       refresh_token_hash: "refresh-hash"
     expect:
-      error: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       db:
         added: { }
         changed: { }

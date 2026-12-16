@@ -49,7 +49,7 @@ fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "方法 ID；同一文件内唯一" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: service, type: _types.basics.string, required: false, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "初始化的 service 项；与 cron / rule 三选一" }
-      - { name: cron, type: _types.basics.string, required: false, pattern: '^cap\.crons\.[a-z][a-z0-9_]*$', description: "启动的周期任务；与 service / rule 三选一；同一 cron 只能出现一次" }
+      - { name: cron, type: _types.basics.string, required: false, pattern: '^cap\.crons\.crons\.[a-z][a-z0-9_]*$', description: "启动的周期任务；与 service / rule 三选一；同一 cron 只能出现一次" }
       - { name: rule, type: _types.basics.string, required: false, description: "不在 service / cron 中的初始化方法，写要执行什么的描述；与 service / cron 三选一" }
 
   - name: frontend

@@ -296,7 +296,7 @@ func (c *Checker) checkI18nStrings(rel, stem string, doc map[string]any, locales
 		if stem == "_base" {
 			module = "base"
 		}
-		full := "platform.i18n." + module + "." + id
+		full := "platform.i18n." + module + ".strings." + id
 		if seen[full] {
 			c.rulef("i18n-catalog", "%s: duplicate string id %s", rel, full)
 		}

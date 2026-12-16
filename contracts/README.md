@@ -171,9 +171,9 @@ contracts/
 | 组 | 示例 |
 |---|---|
 | data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.account_status`、`data.queries.account.queries.get_account`、`data.storage`、`data.tables.base` |
-| capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.queues.token_issued`、`cap.http_route`、`cap.protocols.http.account.paths.admin.v1.account.post` |
+| capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.crons.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.queues.queues.token_issued`、`cap.http_route`、`cap.protocols.http.account.paths.admin.v1.account.post` |
 | features | `feature.routes.admin.account_list`、`feature.pages.account_list` |
-| platform | `platform.errors.account.ACCOUNT_NOT_FOUND`、`platform.rbac.permissions.account_read`、`platform.rbac.roles.admin` |
+| platform | `platform.errors.account.errors.ACCOUNT_NOT_FOUND`、`platform.rbac.permissions.account_read`、`platform.rbac.roles.admin` |
 
 规则：
 
@@ -190,9 +190,9 @@ contracts/
 | `data/queries/<scope>.yaml` | `data.queries.<scope>` | `data.queries.<scope>.queries.<id>`（id 显式） |
 | `data/enums/<module>.yaml` | `data.enums.<module>` | `data.enums.<module>.enums.<id>`（id 显式；跨文件全局唯一） |
 | `platform/rbac.yaml` | `platform.rbac` | `platform.rbac.permissions.<id>` / `platform.rbac.roles.<id>` |
-| `platform/errors/<module>.yaml` | `platform.errors.<module>` | `platform.errors.<module>.<CODE>`（code 全局唯一，模块参与身份） |
+| `platform/errors/<module>.yaml` | `platform.errors.<module>` | `platform.errors.<module>.errors.<CODE>`（code 全局唯一，模块参与身份） |
 
-`platform.errors` 的项 ID 是 `platform.errors.<module>.<CODE>`：文件 stem 即模块，code 归属由文件决定；文件 stem 必须与 `platform.registry.modules` 一一对应，`owner_module` 必须登记且等于 `platform.registry.modules.<stem>`。kind 为 `frontend | wire | backend`：wire 必须映射 HTTP code，backend 仅后端并经 `wire_mappings` 转换，frontend 为前端自产生错误。业务码的分配真相源是 `platform/protocol/http/response.yaml` 的 `code_mapping_rules.<module>.codes`（已下线码进 `reserved`），`codes` 登记每个 wire 错误的 `code / status`，status 来自 `status_mapping_rules`。
+`platform.errors` 的项 ID 是 `platform.errors.<module>.errors.<CODE>`：文件 stem 即模块，code 归属由文件决定；文件 stem 必须与 `platform.registry.modules` 一一对应，`owner_module` 必须登记且等于 `platform.registry.modules.<stem>`。kind 为 `frontend | wire | backend`：wire 必须映射 HTTP code，backend 仅后端并经 `wire_mappings` 转换，frontend 为前端自产生错误。业务码的分配真相源是 `platform/protocol/http/response.yaml` 的 `code_mapping_rules.<module>.codes`（已下线码进 `reserved`），`codes` 登记每个 wire 错误的 `code / status`，status 来自 `status_mapping_rules`。
 
 所有带 `owner_module` 的契约文件（capabilities / data / platform.errors / platform.i18n）都必须指向已登记模块；`cap.services` / `cap.lifecycles` / `cap.protocols.*` 与 data 的 queries/entities/tables/enums 还必须登记在 `platform.registry.modules.<module>` 的对应列表，`module-inventory` 双向校验。`feature.pages` / `feature.flows` / `cap.protocols.*` 的 `owner_client` 必须是已登记 client，并分别登记在 `platform.registry.clients.<client>.pages/flows/protocols`，`client-inventory` 双向校验；协议同时登记到 module 的 `protocols`。
 
@@ -567,7 +567,7 @@ data/storage.yaml ──> 按引擎分组的表条目 + 表级物理事实
 | 算法、并发实现 | 技术决策；影响行为的已进 tables / rules |
 | 日志格式 | 字段名进契约，格式不进 |
 
-按需扩展（有真实需求再建）：`capabilities/integrations.yaml`、`platform/compliance.yaml`、`platform/features.yaml`、`platform/notifications.yaml`。错误文案的 locale 目录由 `platform/i18n` 按模块拆分承担；只有 `platform.errors` 契约引用全路径 `platform.i18n.<module>.<id>`，页面文案不进入该目录。
+按需扩展（有真实需求再建）：`capabilities/integrations.yaml`、`platform/compliance.yaml`、`platform/features.yaml`、`platform/notifications.yaml`。错误文案的 locale 目录由 `platform/i18n` 按模块拆分承担；只有 `platform.errors` 契约引用全路径 `platform.i18n.<module>.strings.<id>`，页面文案不进入该目录。
 
 ---
 

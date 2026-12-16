@@ -329,7 +329,7 @@ func renderGo(wire []wireEntry, frontend []frontendEntry, backend []backendEntry
 		fmt.Fprintf(&b, "\t%s = %q\n", goName(e.Code), contractid.ErrorID(e.Module, e.Code))
 	}
 	b.WriteString(")\n\n")
-	b.WriteString("// ErrorCatalog 以 platform.errors.<module>.<CODE> 为键索引完整错误目录。\n")
+	b.WriteString("// ErrorCatalog 以 platform.errors.<module>.errors.<CODE> 为键索引完整错误目录。\n")
 	b.WriteString("var ErrorCatalog = map[string]ErrorCode{\n")
 	for _, e := range wire {
 		if !wireMapped(e) {

@@ -126,7 +126,7 @@ fields:
               - { name: route, type: _types.basics.string, required: false, pattern: '^feature\.routes\.[a-z][a-z0-9-]*\.[a-z][a-z0-9_]*$', description: "动作成功后应到达的路由" }
               - { name: visible, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "期望可见的 widget ID" }
               - { name: hidden, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "期望隐藏的 widget ID" }
-              - { name: error, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*$', description: "期望的页面错误码；negative 必填，positive 禁止" }
+              - { name: error, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "期望的页面错误码；negative 必填，positive 禁止" }
               - { name: sources, type: _types.structures.map<_types.basics.any>, required: false, key_patterns: [ '^[a-z][a-z0-9_]*$' ], description: "本页 source key → 期望的页面数据；值是软区，runner 可做包含断言" }
               - name: db
                 type: _types.structures.object
@@ -141,7 +141,7 @@ fields:
                     required: false
                     description: "表 ID → 非确定 secret 列；runner 在 diff 前剔除这些列，expected 行不得再写它们"
                   - { name: unchanged, type: _types.basics.string, required: true, enum: [ strict ], description: "全库未声明变化必须为零" }
-              - { name: events, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^cap\.queues\.[a-z][a-z0-9_]*$', description: "本步骤期望发出的消息队列消息" }
+              - { name: events, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^cap\.queues\.queues\.[a-z][a-z0-9_]*$', description: "本步骤期望发出的消息队列消息" }
 
 rules:
   - { id: page-scenario-structure, text: "id 必须由 targets 派生；场景 name 在文件内唯一；steps 非空且 step id 唯一；每个 step 必须有 dimension/operation/page/action/then 且 then.db.unchanged: strict；动作有 operations 步骤时 protocols 由 page-scenario-protocols 约束", implemented_by: [ page-scenario-structure ] }

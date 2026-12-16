@@ -2,6 +2,7 @@ package check
 
 import (
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -135,11 +136,52 @@ func TestLogContractIsGroupedAspectOnly(t *testing.T) {
 			if _, ok := item["required_for"]; ok {
 				t.Fatalf("platform.logs.fields.%s still declares removed field required_for", group)
 			}
+			if _, ok := item["ref"]; ok {
+				t.Fatalf("platform.logs.fields.%s still declares removed field ref", group)
+			}
+		}
+	}
+	meta, err := loadYAML(filepath.Join(root, "contracts/_meta/platform.logs.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	nodes, _ := asMap(meta["nodes"])
+	for _, raw := range asList(nodes["log_field"]) {
+		item, _ := asMap(raw)
+		if stringValue(item["name"]) == "ref" {
+			t.Fatal("platform.logs nodes.log_field still declares removed field ref")
 		}
 	}
 	c := &Checker{root: root}
 	c.checkLogFields()
 	if len(c.errs) != 0 {
 		t.Fatalf("repository platform.logs rejected: %v", c.errs)
+	}
+}
+
+func TestContractIDsIncludeFieldPath(t *testing.T) {
+	root := repoRoot(t)
+	valid := []*regexp.Regexp{
+		regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*`),
+		regexp.MustCompile(`platform\.i18n\.[a-z][a-z0-9_]*\.strings\.[a-z][a-z0-9_.]*`),
+		regexp.MustCompile(`cap\.queues\.queues\.[a-z][a-z0-9_]*`),
+		regexp.MustCompile(`cap\.crons\.crons\.[a-z][a-z0-9_]*`),
+	}
+	banned := []*regexp.Regexp{
+		regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*`),
+		regexp.MustCompile(`platform\.i18n\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*`),
+		regexp.MustCompile(`cap\.queues\.[a-z][a-z0-9_]*`),
+		regexp.MustCompile(`cap\.crons\.[a-z][a-z0-9_]*`),
+	}
+	for _, file := range walkYAML(root, "contracts") {
+		body := string(mustRead(t, file))
+		for _, re := range valid {
+			body = re.ReplaceAllString(body, "")
+		}
+		for _, re := range banned {
+			if match := re.FindString(body); match != "" {
+				t.Fatalf("%s contains ID without field segment: %q", file, match)
+			}
+		}
 	}
 }

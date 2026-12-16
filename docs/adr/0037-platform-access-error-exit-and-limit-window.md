@@ -29,7 +29,7 @@
 - 24 个 `audits.backend` 覆盖的 service 全部追加 `on_error: prepare_audit_failure`。
 - 每个 service 尾部新增：
   - `prepare_audit_failure`（logic，output `record: AuditEvent`，显式 inputs）；
-  - `emit_audit_failure`（queue `cap.queues.audit_event`，input `record`）；
+  - `emit_audit_failure`（queue `cap.queues.queues.audit_event`，input `record`）；
   - 错误尾链 `prepare_audit_failure → emit_audit_failure → $end`。
 - 成功路径仍为 `prepare_audit → emit_audit → $end`；原 `$end` 的非错误终态规则保持。
 - 所有原 `errors` 声明不变：任意 step 的错误出口现在按 DSL 语义进入 `on_error` 尾链，不再直接绕过审计。

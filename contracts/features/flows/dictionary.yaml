@@ -155,7 +155,7 @@ operations:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "字典详情" }
         errors:
-          - error: platform.errors.common.DICTIONARY_NOT_FOUND
+          - error: platform.errors.common.errors.DICTIONARY_NOT_FOUND
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get.response.404
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get
@@ -191,7 +191,7 @@ operations:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "字典详情" }
         errors:
-          - error: platform.errors.common.DICTIONARY_NOT_FOUND
+          - error: platform.errors.common.errors.DICTIONARY_NOT_FOUND
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get.response.404
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get
@@ -225,7 +225,7 @@ operations:
           - { id: sort, value: params.sort, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.common.DICTIONARY_INVALID
+          - error: platform.errors.common.errors.DICTIONARY_INVALID
             sources:
               - feature.flows.dictionary.rules.dictionary_input_format
         rules:
@@ -240,7 +240,7 @@ operations:
           - { id: color, value: params.color, description: "颜色" }
         output: [ ]
         errors:
-          - error: platform.errors.common.DICTIONARY_INVALID
+          - error: platform.errors.common.errors.DICTIONARY_INVALID
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.422
         rules:
@@ -262,13 +262,13 @@ operations:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "创建后的字典" }
         errors:
-          - error: platform.errors.common.DICTIONARY_CODE_TAKEN
+          - error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.409
-          - error: platform.errors.common.DICTIONARY_INVALID
+          - error: platform.errors.common.errors.DICTIONARY_INVALID
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.422
-          - error: platform.errors.common.DICTIONARY_PARENT_INVALID
+          - error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.422
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.post
@@ -301,7 +301,7 @@ operations:
           - { id: sort, value: params.sort, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.common.DICTIONARY_INVALID
+          - error: platform.errors.common.errors.DICTIONARY_INVALID
             sources:
               - feature.flows.dictionary.rules.dictionary_update_format
         rules:
@@ -316,7 +316,7 @@ operations:
           - { id: color, value: params.color, description: "颜色" }
         output: [ ]
         errors:
-          - error: platform.errors.common.DICTIONARY_INVALID
+          - error: platform.errors.common.errors.DICTIONARY_INVALID
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch.response.422
         rules:
@@ -336,10 +336,10 @@ operations:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "更新后的字典" }
         errors:
-          - error: platform.errors.common.DICTIONARY_INVALID
+          - error: platform.errors.common.errors.DICTIONARY_INVALID
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch.response.422
-          - error: platform.errors.common.DICTIONARY_NOT_FOUND
+          - error: platform.errors.common.errors.DICTIONARY_NOT_FOUND
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch.response.404
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch
@@ -378,10 +378,10 @@ operations:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "移动后的字典" }
         errors:
-          - error: platform.errors.common.DICTIONARY_NOT_FOUND
+          - error: platform.errors.common.errors.DICTIONARY_NOT_FOUND
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post.response.404
-          - error: platform.errors.common.DICTIONARY_PARENT_INVALID
+          - error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post.response.422
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post
@@ -420,10 +420,10 @@ operations:
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "启停后的字典" }
         errors:
-          - error: platform.errors.common.DICTIONARY_ILLEGAL_TRANSITION
+          - error: platform.errors.common.errors.DICTIONARY_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post.response.409
-          - error: platform.errors.common.DICTIONARY_NOT_FOUND
+          - error: platform.errors.common.errors.DICTIONARY_NOT_FOUND
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post.response.404
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post
@@ -457,10 +457,10 @@ operations:
           - { id: id, value: params.id, description: "字典 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.common.DICTIONARY_HAS_CHILDREN
+          - error: platform.errors.common.errors.DICTIONARY_HAS_CHILDREN
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete.response.409
-          - error: platform.errors.common.DICTIONARY_NOT_FOUND
+          - error: platform.errors.common.errors.DICTIONARY_NOT_FOUND
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete.response.404
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete
@@ -485,7 +485,7 @@ operations:
           - { id: input, value: params.input, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.common.DICTIONARY_INVALID
+          - error: platform.errors.common.errors.DICTIONARY_INVALID
             sources:
               - feature.flows.dictionary.rules.import_input_format
         rules:
@@ -499,13 +499,13 @@ operations:
         output:
           - { id: result, type: cap.services.dictionary.schemas.ImportResult, nullable: false, description: "导入结果" }
         errors:
-          - error: platform.errors.common.DICTIONARY_CODE_TAKEN
+          - error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post.response.409
-          - error: platform.errors.common.DICTIONARY_INVALID
+          - error: platform.errors.common.errors.DICTIONARY_INVALID
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post.response.422
-          - error: platform.errors.common.DICTIONARY_PARENT_INVALID
+          - error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post.response.422
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post

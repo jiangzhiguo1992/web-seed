@@ -234,7 +234,7 @@ paths:
                 to: params.filter.status
           response:
             204:
-              - { code: 0, msg: platform.i18n.base.no_content }
+              - { code: 0, msg: platform.i18n.base.strings.no_content }
           used_by: []
 `)
 	writeCapFile(t, root, "contracts/capabilities/queues.yaml", `id: cap.queues
@@ -264,7 +264,7 @@ queues:
 	if u.capabilities["cap.services.x"] {
 		t.Fatalf("file-level service usage must not be recorded: %v", u.capabilities)
 	}
-	if !u.capabilities["cap.queues.created"] {
+	if !u.capabilities["cap.queues.queues.created"] {
 		t.Fatalf("queue usage missing: %v", u.capabilities)
 	}
 	if u.capabilities["cap.queues"] {

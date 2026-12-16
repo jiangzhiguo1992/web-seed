@@ -98,7 +98,7 @@ queries:
       - { id: row, kind: entity, type: data.entities.token }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.token.constraints.ck_token_expire_order
@@ -123,7 +123,7 @@ queries:
       - { id: row, kind: entity, type: data.entities.token }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     index_ref:
       - { index: data.tables.token.indexes.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
@@ -146,7 +146,7 @@ queries:
       - { id: row, kind: entity, type: data.entities.token }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     index_ref:
       - { index: data.tables.token.indexes.uq_token_access_hash, columns: [ access_token_hash ] }
@@ -170,8 +170,8 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.account.AUTH_TOKEN_INVALID
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.account.errors.AUTH_TOKEN_INVALID
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.token.constraints.ck_token_replaced_by_self
@@ -201,7 +201,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.token.constraints.ck_token_revoke_reason_consistent
@@ -228,7 +228,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.token.constraints.ck_token_status

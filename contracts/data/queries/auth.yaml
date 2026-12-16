@@ -8,7 +8,7 @@ stability: draft
 do_not:
   - "get_auth_pwd_by_username 等查询不要向非认证调用方或跨模块返回 password_hash"
   - "get_auth_email_by_number 等查询的唯一键是全局唯一；软删不释放，创建前不要用过滤掉 deleted_at 的查询判重"
-  - "data.queries.auth 不得读写 data.storage.tables.postgres.account；账号加载与状态校验走 data.queries.account.get_account 与 service 的 check_account"
+  - "data.queries.auth 不得读写 data.storage.tables.postgres.account；账号加载与状态校验走 data.queries.account.queries.get_account 与 service 的 check_account"
 
 crud:
   tables:
@@ -148,7 +148,7 @@ queries:
       - { id: row, kind: entity, type: data.entities.auth_pwd }
       - { id: err, kind: error }
     errors:
-      - platform.errors.account.AUTH_USERNAME_TAKEN
+      - platform.errors.account.errors.AUTH_USERNAME_TAKEN
     order_by: [ ]
     index_ref:
       - { index: data.tables.auth_pwd.indexes.uq_auth_pwd_username, columns: [ username ] }
@@ -171,9 +171,9 @@ queries:
       - { id: row, kind: entity, type: data.entities.auth_pwd }
       - { id: err, kind: error }
     errors:
-      - platform.errors.account.AUTH_USERNAME_TAKEN
-      - platform.errors.account.AUTH_INVALID_CREDENTIALS
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.account.errors.AUTH_USERNAME_TAKEN
+      - platform.errors.account.errors.AUTH_INVALID_CREDENTIALS
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.auth_pwd.constraints.ck_auth_pwd_account_live
@@ -253,7 +253,7 @@ queries:
       - { id: row, kind: entity, type: data.entities.auth_phone }
       - { id: err, kind: error }
     errors:
-      - platform.errors.account.AUTH_PHONE_TAKEN
+      - platform.errors.account.errors.AUTH_PHONE_TAKEN
     order_by: [ ]
     index_ref:
       - { index: data.tables.auth_phone.indexes.uq_auth_phone_number, columns: [ code, number ] }
@@ -277,8 +277,8 @@ queries:
       - { id: row, kind: entity, type: data.entities.auth_phone }
       - { id: err, kind: error }
     errors:
-      - platform.errors.account.AUTH_PHONE_TAKEN
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.account.errors.AUTH_PHONE_TAKEN
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.auth_phone.constraints.ck_auth_phone_account_live
@@ -309,11 +309,11 @@ queries:
       - { id: status, kind: scalar, type: data.enums.account.enums.auth_status }
       - { id: err, kind: error }
     errors:
-      - platform.errors.account.AUTH_VERIFICATION_TARGET_INVALID
-      - platform.errors.account.AUTH_PHONE_INVALID
-      - platform.errors.account.AUTH_EMAIL_INVALID
-      - platform.errors.account.AUTH_EMAIL_TAKEN
-      - platform.errors.account.AUTH_PHONE_TAKEN
+      - platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+      - platform.errors.account.errors.AUTH_PHONE_INVALID
+      - platform.errors.account.errors.AUTH_EMAIL_INVALID
+      - platform.errors.account.errors.AUTH_EMAIL_TAKEN
+      - platform.errors.account.errors.AUTH_PHONE_TAKEN
     order_by: [ ]
     index_ref:
       - { index: data.tables.auth_phone.indexes.uq_auth_phone_number, columns: [ code, number ] }
@@ -334,7 +334,7 @@ queries:
       - { id: row, kind: entity, type: data.entities.auth_email }
       - { id: err, kind: error }
     errors:
-      - platform.errors.account.AUTH_EMAIL_TAKEN
+      - platform.errors.account.errors.AUTH_EMAIL_TAKEN
     order_by: [ ]
     index_ref:
       - { index: data.tables.auth_email.indexes.uq_auth_email_username_domain, columns: [ username, domain ] }
@@ -359,9 +359,9 @@ queries:
       - { id: row, kind: entity, type: data.entities.auth_email }
       - { id: err, kind: error }
     errors:
-      - platform.errors.account.AUTH_EMAIL_TAKEN
-      - platform.errors.account.AUTH_EMAIL_INVALID
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.account.errors.AUTH_EMAIL_TAKEN
+      - platform.errors.account.errors.AUTH_EMAIL_INVALID
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.auth_email.constraints.ck_auth_email_account_live
@@ -438,7 +438,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.auth_pwd.constraints.ck_auth_pwd_account_live
@@ -459,8 +459,8 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
-      - platform.errors.account.AUTH_PHONE_TAKEN
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.account.errors.AUTH_PHONE_TAKEN
     order_by: [ ]
     constraints:
       - data.tables.auth_phone.constraints.ck_auth_phone_account_live
@@ -482,8 +482,8 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
-      - platform.errors.account.AUTH_EMAIL_TAKEN
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.account.errors.AUTH_EMAIL_TAKEN
     order_by: [ ]
     constraints:
       - data.tables.auth_email.constraints.ck_auth_email_account_live
@@ -506,7 +506,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.auth_phone.constraints.ck_auth_phone_status
@@ -530,7 +530,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.auth_email.constraints.ck_auth_email_status
@@ -554,7 +554,7 @@ queries:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
     errors:
-      - platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     order_by: [ ]
     constraints:
       - data.tables.auth_pwd.constraints.ck_auth_pwd_status

@@ -11,19 +11,19 @@ do_not:
 errors:
   - id: COMMON_BAD_REQUEST
     kind: wire
-    i18n: platform.i18n.base.bad_request
+    i18n: platform.i18n.base.strings.bad_request
     used_by:
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: COMMON_UNAUTHORIZED
     kind: wire
-    i18n: platform.i18n.base.unauthorized
+    i18n: platform.i18n.base.strings.unauthorized
     used_by:
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: COMMON_FORBIDDEN
     kind: wire
-    i18n: platform.i18n.base.forbidden
+    i18n: platform.i18n.base.strings.forbidden
     used_by:
       - { id: cap.services.account, count: 2 }
       - { id: feature.flows.account, count: 5 }
@@ -33,25 +33,25 @@ errors:
 
   - id: COMMON_NOT_FOUND
     kind: wire
-    i18n: platform.i18n.base.not_found
+    i18n: platform.i18n.base.strings.not_found
     used_by:
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: COMMON_CONFLICT
     kind: wire
-    i18n: platform.i18n.base.conflict
+    i18n: platform.i18n.base.strings.conflict
     used_by:
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: COMMON_RATE_LIMITED
     kind: wire
-    i18n: platform.i18n.base.rate_limited
+    i18n: platform.i18n.base.strings.rate_limited
     used_by:
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: COMMON_INTERNAL
     kind: wire
-    i18n: platform.i18n.base.internal
+    i18n: platform.i18n.base.strings.internal
     used_by:
       - { id: cap.services.account, count: 2 }
       - { id: cap.services.auth, count: 16 }
@@ -69,36 +69,36 @@ errors:
 
   - id: COMMON_LOOP_EXHAUSTED
     kind: wire
-    i18n: platform.i18n.base.loop_exhausted
+    i18n: platform.i18n.base.strings.loop_exhausted
     used_by:
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: COMMON_UNAVAILABLE
     kind: wire
-    i18n: platform.i18n.base.unavailable
+    i18n: platform.i18n.base.strings.unavailable
     used_by:
       - { id: platform.protocol.http.response, count: 2 }
 
   - id: COMMON_PAYLOAD_TOO_LARGE
     kind: wire
-    i18n: platform.i18n.base.payload_too_large
+    i18n: platform.i18n.base.strings.payload_too_large
     used_by:
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: COMMON_UNSUPPORTED_MEDIA_TYPE
     kind: wire
-    i18n: platform.i18n.base.unsupported_media_type
+    i18n: platform.i18n.base.strings.unsupported_media_type
     used_by:
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: COMMON_GONE
     kind: wire
-    i18n: platform.i18n.base.gone
+    i18n: platform.i18n.base.strings.gone
     used_by:
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: COMMON_METHOD_NOT_ALLOWED
     kind: wire
-    i18n: platform.i18n.base.method_not_allowed
+    i18n: platform.i18n.base.strings.method_not_allowed
     used_by:
       - { id: platform.protocol.http.response, count: 1 }

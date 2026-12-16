@@ -104,31 +104,31 @@ code_mapping_rules:
     ranges: { min: 10000, max: 19999 }
     codes: [ { code: 10010, description: "x" } ]
 codes:
-  platform.errors.base.COMMON_UNAVAILABLE: { code: 10010, status: 503 }
-wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+  platform.errors.base.errors.COMMON_UNAVAILABLE: { code: 10010, status: 503 }
+wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 wire_mappings:
 ` + extra
 	}
 	writePolicyFixture(t, root, map[string]string{
-		"response": response(`  platform.errors.base.COMMON_UNAVAILABLE:
-    - platform.errors.system.INFRA_DB_UNAVAILABLE
+		"response": response(`  platform.errors.base.errors.COMMON_UNAVAILABLE:
+    - platform.errors.system.errors.INFRA_DB_UNAVAILABLE
 `),
 	})
 	policy, err := LoadHTTPPolicy(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := policy.ErrorCodes.WireMappings["platform.errors.base.COMMON_UNAVAILABLE"]; len(got) != 1 || got[0] != "platform.errors.system.INFRA_DB_UNAVAILABLE" {
+	if got := policy.ErrorCodes.WireMappings["platform.errors.base.errors.COMMON_UNAVAILABLE"]; len(got) != 1 || got[0] != "platform.errors.system.errors.INFRA_DB_UNAVAILABLE" {
 		t.Fatalf("wire mappings = %v", policy.ErrorCodes.WireMappings)
 	}
 	if name, ok := policy.ResponseName(503); !ok || name != "ServiceUnavailable" {
 		t.Fatalf("response name = %q, %v", name, ok)
 	}
 	writePolicyFixture(t, root, map[string]string{
-		"response": response(`  platform.errors.base.COMMON_UNAVAILABLE:
-    - platform.errors.system.INFRA_DB_UNAVAILABLE
-  platform.errors.base.COMMON_INTERNAL:
-    - platform.errors.system.INFRA_DB_UNAVAILABLE
+		"response": response(`  platform.errors.base.errors.COMMON_UNAVAILABLE:
+    - platform.errors.system.errors.INFRA_DB_UNAVAILABLE
+  platform.errors.base.errors.COMMON_INTERNAL:
+    - platform.errors.system.errors.INFRA_DB_UNAVAILABLE
 `),
 	})
 	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "mapped to both") {
@@ -148,7 +148,7 @@ code_mapping_rules:
   account:
     ranges: { min: 20000, max: 29999 }
     codes: [ ]
-wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 `,
 	})
 	if _, err := LoadHTTPPolicy(root); err != nil {
@@ -165,7 +165,7 @@ code_mapping_rules:
   common:
     ranges: { min: 20000, max: 19999 }
     codes: [ ]
-wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 `,
 	})
 	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "max must be >= min") {
@@ -185,7 +185,7 @@ code_mapping_rules:
   account:
     ranges: { min: 15000, max: 24999 }
     codes: [ ]
-wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 `,
 	})
 	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "overlaps") {
@@ -198,7 +198,7 @@ func TestLoadHTTPPolicyRejectsStatusRuleWithoutOpenAPIComponents(t *testing.T) {
 	writePolicyFixture(t, root, map[string]string{
 		"response": `status_mapping_rules:
   500: { when: "internal" }
-wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 `,
 	})
 	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "requires openapi_components") {
@@ -216,8 +216,8 @@ code_mapping_rules:
     codes: [ { code: 10001, description: "x" } ]
 ` + reserved + `
 codes:
-  platform.errors.base.COMMON_CONFLICT: { code: 10001, status: 409 }
-wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+  platform.errors.base.errors.COMMON_CONFLICT: { code: 10001, status: 409 }
+wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 `
 	}
 	root := t.TempDir()
@@ -327,8 +327,8 @@ code_mapping_rules:
     ranges: { min: 1010000, max: 1019999 }
     codes: [ ]
 codes:
-  platform.errors.base.COMMON_CONFLICT: { code: 1000001, status: 409 }
-wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+  platform.errors.base.errors.COMMON_CONFLICT: { code: 1000001, status: 409 }
+wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 `,
 	})
 	policy, err := LoadHTTPPolicy(root)

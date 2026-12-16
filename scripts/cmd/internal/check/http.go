@@ -1083,7 +1083,7 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 	}
 }
 
-// errorCodeName 取错误码短名；错误码必须是全限定 platform.errors.<module>.<CODE>。
+// errorCodeName 取错误码短名；错误码必须是全限定 platform.errors.<module>.errors.<CODE>。
 // checkHTTPResponseCodes 校验 response.<status>.code 与平台码表一致。
 // 成功响应 code 必须为 0；非 2xx 的 code 必须来自 owner_module 的码表，
 // 且 status+code 必须能唯一定位一个 wire 错误。

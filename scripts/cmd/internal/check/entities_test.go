@@ -576,7 +576,7 @@ func TestEntityValidationUsedBy(t *testing.T) {
 	}
 	e := &entityInfo{ID: "data.entities.x", Rel: "x.yaml", Primary: "data.tables.x", Doc: map[string]any{
 		"validation": []any{map[string]any{
-			"id": "v", "expr": "x > 0", "on_violation": "platform.errors.base.COMMON_INTERNAL",
+			"id": "v", "expr": "x > 0", "on_violation": "platform.errors.base.errors.COMMON_INTERNAL",
 			"used_by": []any{"cap.services.x.services.get.steps.load"},
 		}},
 	}}
@@ -587,7 +587,7 @@ func TestEntityValidationUsedBy(t *testing.T) {
 
 	c.errs = nil
 	e.Doc["validation"] = []any{map[string]any{
-		"id": "v", "expr": "x > 0", "on_violation": "platform.errors.base.COMMON_INTERNAL",
+		"id": "v", "expr": "x > 0", "on_violation": "platform.errors.base.errors.COMMON_INTERNAL",
 		"used_by": []any{"cap.services.x.services.missing.steps.load"},
 	}}
 	c.checkEntityValidation(e)
@@ -598,7 +598,7 @@ func TestEntityValidationUsedBy(t *testing.T) {
 	c.errs = nil
 	c.serviceQueries["cap.services.x.services.get"] = map[string]bool{}
 	e.Doc["validation"] = []any{map[string]any{
-		"id": "v", "expr": "x > 0", "on_violation": "platform.errors.base.COMMON_INTERNAL",
+		"id": "v", "expr": "x > 0", "on_violation": "platform.errors.base.errors.COMMON_INTERNAL",
 		"used_by": []any{"cap.services.x.services.get.steps.load"},
 	}}
 	c.checkEntityValidation(e)
@@ -609,7 +609,7 @@ func TestEntityValidationUsedBy(t *testing.T) {
 	c.errs = nil
 	c.errCodeSet = map[string]bool{"COMMON_INTERNAL": true}
 	e.Doc["validation"] = []any{map[string]any{
-		"id": "v", "expr": "x > 0", "on_violation": "platform.errors.x.MISSING",
+		"id": "v", "expr": "x > 0", "on_violation": "platform.errors.x.errors.MISSING",
 		"used_by": []any{"cap.services.x.services.get.steps.load"},
 	}}
 	c.checkEntityValidation(e)

@@ -64,20 +64,20 @@ columns:
 constraints:
   - id: ck_auth_pwd_username_lowercase
     expr: "username = lower(username)"
-    on_violation: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.auth.queries.create_auth_pwd
 
   - id: ck_auth_pwd_status
     expr: "status IN (1, 2)"
-    on_violation: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.auth.queries.create_auth_pwd
       - data.queries.auth.queries.set_auth_pwd_status
 
   - id: ck_auth_pwd_account_live
     expr: "(deleted_at IS NULL) = (account_id IS NOT NULL)"
-    on_violation: platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED
+    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.auth.queries.create_auth_pwd
       - data.queries.auth.queries.soft_delete_auth_pwd_by_account
@@ -87,7 +87,7 @@ indexes:
     columns: [ username ]
     unique: true
     comment: "登录名全局唯一；软删后不释放"
-    errors: [ platform.errors.account.AUTH_USERNAME_TAKEN ]
+    errors: [ platform.errors.account.errors.AUTH_USERNAME_TAKEN ]
     used_by:
       - data.queries.auth.queries.create_auth_pwd
       - data.queries.auth.queries.get_auth_pwd_by_username
@@ -96,7 +96,7 @@ indexes:
     columns: [ account_id ]
     unique: true
     comment: "账号绑定全局唯一；软删行 account_id 置 NULL 后释放"
-    errors: [ platform.errors.system.INFRA_DB_CONSTRAINT_VIOLATED ]
+    errors: [ platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED ]
     used_by:
       - data.queries.auth.queries.create_auth_pwd
       - data.queries.auth.queries.soft_delete_auth_pwd_by_account

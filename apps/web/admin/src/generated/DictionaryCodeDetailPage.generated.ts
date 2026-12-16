@@ -175,7 +175,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.common.DICTIONARY_NOT_FOUND",
+              "error": "platform.errors.common.errors.DICTIONARY_NOT_FOUND",
               "show": "alert",
               "description": "字典不存在",
               "sources": [

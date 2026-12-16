@@ -22,18 +22,18 @@ func TestScanCounts(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "contracts/features/x.yaml", `id: feature.x
 refs:
-  - platform.i18n.common.a
-  - platform.i18n.common.a
-  - platform.i18n.common.b
+  - platform.i18n.common.strings.a
+  - platform.i18n.common.strings.a
+  - platform.i18n.common.strings.b
 `)
 	usage, err := Scan(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := usage["platform.i18n.common.a"]; len(got) != 1 || got[0].ID != "feature.x" || got[0].Count != 2 {
+	if got := usage["platform.i18n.common.strings.a"]; len(got) != 1 || got[0].ID != "feature.x" || got[0].Count != 2 {
 		t.Fatalf("common.a usage = %+v", got)
 	}
-	if got := usage["platform.i18n.common.b"]; len(got) != 1 || got[0].ID != "feature.x" || got[0].Count != 1 {
+	if got := usage["platform.i18n.common.strings.b"]; len(got) != 1 || got[0].ID != "feature.x" || got[0].Count != 1 {
 		t.Fatalf("common.b usage = %+v", got)
 	}
 }
@@ -53,8 +53,8 @@ strings:
 `)
 	write(t, root, "contracts/features/x.yaml", `id: feature.x
 refs:
-  - platform.i18n.common.a
-  - platform.i18n.common.b
+  - platform.i18n.common.strings.a
+  - platform.i18n.common.strings.b
 `)
 	drift, err := Check(root)
 	if err != nil {
@@ -101,7 +101,7 @@ strings:
 `)
 	write(t, root, "contracts/features/x.yaml", `id: feature.x
 refs:
-  - platform.i18n.common.a
+  - platform.i18n.common.strings.a
 `)
 	if _, err := Sync(root); err == nil || !strings.Contains(err.Error(), "orphan") {
 		t.Fatalf("orphan accepted: %v", err)
@@ -122,13 +122,13 @@ strings:
 `)
 	write(t, root, "contracts/platform/errors/_base.yaml", `id: platform.errors.base
 refs:
-  - platform.i18n.base.yes
+  - platform.i18n.base.strings.yes
 `)
 	catalog, err := Load(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if catalog.Texts["platform.i18n.base.yes"]["zh-CN"] != "是" {
+	if catalog.Texts["platform.i18n.base.strings.yes"]["zh-CN"] != "是" {
 		t.Fatalf("base string not loaded: %+v", catalog.Texts)
 	}
 	drift, err := Check(root)
@@ -154,17 +154,17 @@ func TestScanSkipsScenarios(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "contracts/features/x.yaml", `id: feature.x
 refs:
-  - platform.i18n.common.a
+  - platform.i18n.common.strings.a
 `)
 	write(t, root, "contracts/scenarios/pages/x.yaml", `id: scenarios.pages.x
 refs:
-  - platform.i18n.common.a
+  - platform.i18n.common.strings.a
 `)
 	usage, err := Scan(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	refs := usage["platform.i18n.common.a"]
+	refs := usage["platform.i18n.common.strings.a"]
 	if len(refs) != 1 || refs[0].ID != "feature.x" {
 		t.Fatalf("scenario reference counted: %+v", refs)
 	}
@@ -174,31 +174,31 @@ func TestScanSkipsProseCommentsAndSelf(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "contracts/platform/i18n/common.yaml", `id: platform.i18n.common
 module: common
-description: "self reference platform.i18n.common.a"
+description: "self reference platform.i18n.common.strings.a"
 strings:
   - id: a
     texts:
-      - { locale: zh-CN, text: "a platform.i18n.common.a" }
+      - { locale: zh-CN, text: "a platform.i18n.common.strings.a" }
 `)
 	write(t, root, "contracts/features/x.yaml", `id: feature.x
-summary: "platform.i18n.common.a"
-description: "platform.i18n.common.a"
+summary: "platform.i18n.common.strings.a"
+description: "platform.i18n.common.strings.a"
 do_not:
-  - "platform.i18n.common.a"
-# platform.i18n.common.a
+  - "platform.i18n.common.strings.a"
+# platform.i18n.common.strings.a
 refs:
-  - platform.i18n.common.a
+  - platform.i18n.common.strings.a
 `)
 	write(t, root, "contracts/features/y.yaml", `id: feature.y
-# platform.i18n.common.a
+# platform.i18n.common.strings.a
 do_not:
-  - "platform.i18n.common.a"
+  - "platform.i18n.common.strings.a"
 `)
 	usage, err := Scan(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	refs := usage["platform.i18n.common.a"]
+	refs := usage["platform.i18n.common.strings.a"]
 	if len(refs) != 1 || refs[0].ID != "feature.x" || refs[0].Count != 1 {
 		t.Fatalf("prose/comment/self references counted: %+v", refs)
 	}
@@ -208,7 +208,7 @@ do_not:
 	}
 	foundDesc := false
 	for _, file := range files {
-		if file.FileID == "feature.x" && file.Counts["platform.i18n.common.a"] >= 2 {
+		if file.FileID == "feature.x" && file.Counts["platform.i18n.common.strings.a"] >= 2 {
 			foundDesc = true
 		}
 	}

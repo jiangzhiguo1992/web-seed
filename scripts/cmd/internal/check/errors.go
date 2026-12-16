@@ -162,13 +162,13 @@ func (c *Checker) checkErrorI18n(rel string, i int, m map[string]any, module str
 	var want string
 	if module == "base" {
 		// base 承载跨模块通用错误；COMMON_* 文案直接落在 platform.i18n.base.<code 去掉 COMMON_>。
-		want = "platform.i18n.base." + strings.ToLower(strings.TrimPrefix(code, "COMMON_"))
+		want = "platform.i18n.base.strings." + strings.ToLower(strings.TrimPrefix(code, "COMMON_"))
 	} else {
 		rest := strings.Replace(strings.ToLower(code), "_", ".", 1)
 		if module != "" && strings.HasPrefix(rest, module+".") {
 			rest = strings.TrimPrefix(rest, module+".")
 		}
-		want = "platform.i18n." + module + "." + rest
+		want = "platform.i18n." + module + ".strings." + rest
 	}
 	if i18n != want {
 		c.rulef("error-i18n-derivation", "%s: errors[%d] (%s): i18n must be %s, got %s", rel, i, code, want, i18n)

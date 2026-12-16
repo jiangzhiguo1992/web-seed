@@ -835,7 +835,7 @@ paths:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.ok
+                msg: platform.i18n.base.strings.ok
                 body:
                   kind: json
                   type: cap.services.scaffold.schemas.GetOutput

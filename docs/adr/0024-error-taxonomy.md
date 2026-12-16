@@ -26,7 +26,7 @@
 
 | 维度 | 载体 |
 |---|---|
-| 身份 | `platform.errors.<module>.<CODE>`，全局唯一 |
+| 身份 | `platform.errors.<module>.errors.<CODE>`，全局唯一 |
 | 归属 | 一个模块一个文件；文件 stem = 模块；`owner_module` 必须在 `platform.registry.modules` |
 | 类型 | `errors[].kind: wire | internal` |
 | 传输映射 | `platform.protocol.http.errors`：`codes.<module>.<CODE>` 的 `biz_code / status`；`wire_mapping_fallback`；`wire_mappings`；operation 的 `errors[].maps_from` |
@@ -38,7 +38,7 @@
 errors:
   - id: ACCOUNT_NOT_FOUND
     kind: wire
-    i18n: platform.i18n.account.not_found
+    i18n: platform.i18n.account.strings.not_found
     used_by:
       - { id: cap.protocols.http.account, count: 1 }
   - id: ACCOUNT_NOTIFIER_UNAVAILABLE
@@ -55,7 +55,7 @@ errors:
 - 带 code 的非 `COMMON_*` wire 条目必须至少被一个 operation 返回；`COMMON_*` 是 HTTP 基线，按 status 注入；前端自产生的无 code wire 错误不参与可达性校验。
 - internal 可以出现在 data/capabilities 的错误来源中（query/table/entity/lifecycle/service），但只能在 HTTP 边界通过 `response.<status>.errors[].maps_from` 或 `wire_mappings` 转换为 wire；`errors[].error`、flow/page/scenario 只能引用 wire。
 - `wire_mappings` 与 operation 的 `maps_from` 共同保证：同一 internal 错误全局只映射到一个 wire 错误；表约束的 `INFRA_DB_CONSTRAINT_VIOLATED` 由平台映射到 `COMMON_INTERNAL`，不在每个 operation 重复；`wire_mapping_fallback` 仍必须是 base 模块的 `COMMON_*`，且 status 必须被 `error_responses.always` 覆盖。
-- 未声明的内部错误统一走 `wire_mapping_fallback`（默认 `platform.errors.base.COMMON_INTERNAL`）。
+- 未声明的内部错误统一走 `wire_mapping_fallback`（默认 `platform.errors.base.errors.COMMON_INTERNAL`）。
 
 ### 3. 文件与模块
 
@@ -87,8 +87,8 @@ code_biz_ranges:
   common: { min: 7000, max: 9999 }
   account: { min: 2000, max: 5999 }
 codes:
-  platform.errors.base.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
-wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
+  platform.errors.base.errors.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
+wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 ```
 
 - `success_code` 复用 `envelope.success_code`，不重复定义。
@@ -108,7 +108,7 @@ wire_mapping_fallback: platform.errors.base.COMMON_INTERNAL
 
 ## 后果
 
-- 错误 ID 迁移为 `platform.errors.<module>.<CODE>`；所有 operation / flow / page / scenario / checker / 生成器 / 测试引用同步迁移。
+- 错误 ID 迁移为 `platform.errors.<module>.errors.<CODE>`；所有 operation / flow / page / scenario / checker / 生成器 / 测试引用同步迁移。
 - i18n 文案按模块拆文件；`strings[].id` 只写文件内局部 key，外部引用一律全路径。
 - `used_by` 统一为 `{ id, count }`；`retryable` 从契约与生成物移除。
 - OpenAPI 基线 `x-error-codes` 输出全路径 code；场景覆盖度按全路径 code 与 biz_code 判定。

@@ -18,12 +18,12 @@ func TestQueryErrorsMustCoverConstraintAndIndexErrors(t *testing.T) {
 			"data.storage.tables.postgres.account": "data.tables.account",
 		},
 		constraintViolationErrors: map[string]string{
-			"data.tables.account.constraints.ck_account_deleted_consistent": "platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION",
+			"data.tables.account.constraints.ck_account_deleted_consistent": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
 		},
 		tableIndexes: map[string][]tableIndex{
 			"data.tables.account": {{
 				name: "uq_account_number", columns: []string{"number"}, unique: true,
-				errors: []string{"platform.errors.account.ACCOUNT_NUMBER_TAKEN"},
+				errors: []string{"platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN"},
 			}},
 		},
 	}
@@ -47,8 +47,8 @@ func TestQueryErrorsMustCoverConstraintAndIndexErrors(t *testing.T) {
 
 	c.errs = nil
 	q.Errors = []string{
-		"platform.errors.account.ACCOUNT_NUMBER_TAKEN",
-		"platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION",
+		"platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN",
+		"platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
 	}
 	c.checkQueryErrors(q)
 	if len(c.errs) != 0 {
@@ -68,7 +68,7 @@ func TestQueryErrorsMustCoverConstraintAndIndexErrors(t *testing.T) {
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[query-error-sources]") || !strings.Contains(got, "ACCOUNT_NUMBER_TAKEN") {
 		t.Fatalf("read query index errors not required: %v", c.errs)
 	}
-	readQ.Errors = []string{"platform.errors.account.ACCOUNT_NUMBER_TAKEN"}
+	readQ.Errors = []string{"platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN"}
 	c.errs = nil
 	c.checkQueryErrors(readQ)
 	if len(c.errs) != 0 {
@@ -83,14 +83,14 @@ func TestQueryErrorOwnerScope(t *testing.T) {
 		File:        "contracts/data/queries/account.yaml",
 		OwnerModule: "platform.registry.modules.account",
 	}
-	q.Errors = []string{"platform.errors.common.COMMON_X"}
+	q.Errors = []string{"platform.errors.common.errors.COMMON_X"}
 	c.checkQueryErrors(q)
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[query-error-owner]") {
 		t.Fatalf("cross-module error not reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	q.Errors = []string{"platform.errors.system.SYS_X", "platform.errors.account.OTHER_X"}
+	q.Errors = []string{"platform.errors.system.errors.SYS_X", "platform.errors.account.errors.OTHER_X"}
 	c.checkQueryErrors(q)
 	if len(c.errs) != 0 {
 		t.Fatalf("system/own error reported: %v", c.errs)
@@ -218,18 +218,18 @@ func TestTableErrorOwnerAndIndexErrors(t *testing.T) {
 	doc["owner_module"] = "platform.registry.modules.account"
 	doc["constraints"] = []any{map[string]any{
 		"id": "ck_x_code", "expr": "code IS NOT NULL",
-		"on_violation": "platform.errors.common.DICTIONARY_INVALID",
+		"on_violation": "platform.errors.common.errors.DICTIONARY_INVALID",
 		"used_by":      []any{"data.queries.x.queries.q"},
 	}}
 	doc["indexes"] = []any{
 		map[string]any{
 			"id": "uq_x_code", "columns": []any{"code"}, "unique": true, "comment": "x",
-			"errors":  []any{"platform.errors.common.DICTIONARY_INVALID"},
+			"errors":  []any{"platform.errors.common.errors.DICTIONARY_INVALID"},
 			"used_by": []any{"data.queries.x.queries.q"},
 		},
 		map[string]any{
 			"id": "idx_x_missing", "columns": []any{"code"}, "comment": "x",
-			"errors":  []any{"platform.errors.account.MISSING"},
+			"errors":  []any{"platform.errors.account.errors.MISSING"},
 			"used_by": []any{"data.queries.x.queries.q"},
 		},
 	}
@@ -249,7 +249,7 @@ func TestEntityErrorOwner(t *testing.T) {
 		OwnerModule: "platform.registry.modules.account",
 		Doc: map[string]any{"validation": []any{map[string]any{
 			"id": "v", "expr": "x > 0",
-			"on_violation": "platform.errors.common.DICTIONARY_INVALID",
+			"on_violation": "platform.errors.common.errors.DICTIONARY_INVALID",
 			"used_by":      []any{"cap.services.x.services.s.steps.step"},
 		}}},
 	}
@@ -271,7 +271,7 @@ do_not:
   - "data.enums.account 的 value 删除后 code 不得复用"
 enums:
   - id: account_status
-    description: "uses platform.errors.common.DICTIONARY_INVALID"
+    description: "uses platform.errors.common.errors.DICTIONARY_INVALID"
     lifecycles: []
     values:
       - { value: active, code: 0, description: "有效" }
@@ -294,13 +294,13 @@ entries:
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[enum-error-owner]") {
 		t.Fatalf("enum cross-module error not reported: %v", c.errs)
 	}
-	if !c.errorOwnerMismatch("platform.errors.common.DICTIONARY_INVALID", "platform.registry.modules.account") {
+	if !c.errorOwnerMismatch("platform.errors.common.errors.DICTIONARY_INVALID", "platform.registry.modules.account") {
 		t.Fatal("common error on account owner must mismatch")
 	}
-	if c.errorOwnerMismatch("platform.errors.system.INFRA_X", "platform.registry.modules.account") {
+	if c.errorOwnerMismatch("platform.errors.system.errors.INFRA_X", "platform.registry.modules.account") {
 		t.Fatal("system error must be allowed")
 	}
-	if c.errorOwnerMismatch("platform.errors.base.COMMON_X", "platform.registry.modules.account") {
+	if c.errorOwnerMismatch("platform.errors.base.errors.COMMON_X", "platform.registry.modules.account") {
 		t.Fatal("base error must be allowed")
 	}
 }

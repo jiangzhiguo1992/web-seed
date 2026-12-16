@@ -11,7 +11,7 @@ do_not:
 errors:
   - id: ACCOUNT_NOT_FOUND
     kind: wire
-    i18n: platform.i18n.account.not_found
+    i18n: platform.i18n.account.strings.not_found
     used_by:
       - { id: cap.services.account, count: 5 }
       - { id: feature.flows.account, count: 10 }
@@ -23,7 +23,7 @@ errors:
 
   - id: ACCOUNT_NUMBER_TAKEN
     kind: wire
-    i18n: platform.i18n.account.number_taken
+    i18n: platform.i18n.account.strings.number_taken
     used_by:
       - { id: cap.services.account, count: 3 }
       - { id: data.queries.account, count: 2 }
@@ -34,7 +34,7 @@ errors:
 
   - id: ACCOUNT_NUMBER_INVALID
     kind: wire
-    i18n: platform.i18n.account.number_invalid
+    i18n: platform.i18n.account.strings.number_invalid
     used_by:
       - { id: cap.services.account, count: 1 }
       - { id: feature.flows.account, count: 3 }
@@ -43,7 +43,7 @@ errors:
 
   - id: ACCOUNT_NICKNAME_INVALID
     kind: wire
-    i18n: platform.i18n.account.nickname_invalid
+    i18n: platform.i18n.account.strings.nickname_invalid
     used_by:
       - { id: cap.services.account, count: 2 }
       - { id: feature.flows.account, count: 7 }
@@ -53,7 +53,7 @@ errors:
 
   - id: ACCOUNT_SUSPENDED
     kind: wire
-    i18n: platform.i18n.account.suspended
+    i18n: platform.i18n.account.strings.suspended
     used_by:
       - { id: cap.services.auth, count: 5 }
       - { id: feature.flows.auth, count: 8 }
@@ -63,7 +63,7 @@ errors:
 
   - id: ACCOUNT_ILLEGAL_TRANSITION
     kind: wire
-    i18n: platform.i18n.account.illegal_transition
+    i18n: platform.i18n.account.strings.illegal_transition
     used_by:
       - { id: cap.lifecycles.auth_contact, count: 4 }
       - { id: cap.lifecycles.auth_pwd, count: 3 }
@@ -84,7 +84,7 @@ errors:
 
   - id: ACCOUNT_ALREADY_DELETED
     kind: wire
-    i18n: platform.i18n.account.already_deleted
+    i18n: platform.i18n.account.strings.already_deleted
     used_by:
       - { id: cap.lifecycles.auth_contact, count: 1 }
       - { id: cap.lifecycles.auth_pwd, count: 1 }
@@ -108,7 +108,7 @@ errors:
 
   - id: AUTH_INVALID_CREDENTIALS
     kind: wire
-    i18n: platform.i18n.account.auth.invalid_credentials
+    i18n: platform.i18n.account.strings.auth.invalid_credentials
     used_by:
       - { id: cap.services.auth, count: 7 }
       - { id: data.queries.auth, count: 1 }
@@ -119,7 +119,7 @@ errors:
 
   - id: AUTH_LOCKED
     kind: wire
-    i18n: platform.i18n.account.auth.locked
+    i18n: platform.i18n.account.strings.auth.locked
     used_by:
       - { id: cap.services.auth, count: 4 }
       - { id: data.entities.auth_pwd, count: 1 }
@@ -129,7 +129,7 @@ errors:
 
   - id: AUTH_USERNAME_TAKEN
     kind: wire
-    i18n: platform.i18n.account.auth.username_taken
+    i18n: platform.i18n.account.strings.auth.username_taken
     used_by:
       - { id: cap.services.auth, count: 2 }
       - { id: data.queries.auth, count: 2 }
@@ -140,7 +140,7 @@ errors:
 
   - id: AUTH_PHONE_TAKEN
     kind: wire
-    i18n: platform.i18n.account.auth.phone_taken
+    i18n: platform.i18n.account.strings.auth.phone_taken
     used_by:
       - { id: cap.services.account, count: 1 }
       - { id: cap.services.auth, count: 5 }
@@ -153,7 +153,7 @@ errors:
 
   - id: AUTH_EMAIL_TAKEN
     kind: wire
-    i18n: platform.i18n.account.auth.email_taken
+    i18n: platform.i18n.account.strings.auth.email_taken
     used_by:
       - { id: cap.services.account, count: 1 }
       - { id: cap.services.auth, count: 5 }
@@ -166,7 +166,7 @@ errors:
 
   - id: AUTH_PHONE_INVALID
     kind: wire
-    i18n: platform.i18n.account.auth.phone_invalid
+    i18n: platform.i18n.account.strings.auth.phone_invalid
     used_by:
       - { id: cap.services.auth, count: 2 }
       - { id: cap.services.verification, count: 4 }
@@ -178,7 +178,7 @@ errors:
 
   - id: AUTH_EMAIL_INVALID
     kind: wire
-    i18n: platform.i18n.account.auth.email_invalid
+    i18n: platform.i18n.account.strings.auth.email_invalid
     used_by:
       - { id: cap.services.auth, count: 7 }
       - { id: cap.services.verification, count: 4 }
@@ -192,7 +192,7 @@ errors:
 
   - id: AUTH_WEAK_PASSWORD
     kind: wire
-    i18n: platform.i18n.account.auth.weak_password
+    i18n: platform.i18n.account.strings.auth.weak_password
     used_by:
       - { id: cap.services.auth, count: 2 }
       - { id: feature.flows.auth, count: 3 }
@@ -201,7 +201,7 @@ errors:
 
   - id: AUTH_VERIFICATION_INVALID
     kind: wire
-    i18n: platform.i18n.account.auth.verification_invalid
+    i18n: platform.i18n.account.strings.auth.verification_invalid
     used_by:
       - { id: cap.lifecycles.verification, count: 4 }
       - { id: cap.services.verification, count: 13 }
@@ -212,7 +212,7 @@ errors:
 
   - id: AUTH_VERIFICATION_EXPIRED
     kind: wire
-    i18n: platform.i18n.account.auth.verification_expired
+    i18n: platform.i18n.account.strings.auth.verification_expired
     used_by:
       - { id: cap.services.verification, count: 2 }
       - { id: feature.flows.auth, count: 2 }
@@ -221,7 +221,7 @@ errors:
 
   - id: AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
     kind: wire
-    i18n: platform.i18n.account.auth.verification_attempts_exceeded
+    i18n: platform.i18n.account.strings.auth.verification_attempts_exceeded
     used_by:
       - { id: cap.services.verification, count: 2 }
       - { id: feature.flows.auth, count: 2 }
@@ -231,7 +231,7 @@ errors:
 
   - id: AUTH_VERIFICATION_TARGET_INVALID
     kind: wire
-    i18n: platform.i18n.account.auth.verification_target_invalid
+    i18n: platform.i18n.account.strings.auth.verification_target_invalid
     used_by:
       - { id: cap.services.auth, count: 5 }
       - { id: cap.services.verification, count: 8 }
@@ -245,7 +245,7 @@ errors:
 
   - id: AUTH_TOKEN_INVALID
     kind: wire
-    i18n: platform.i18n.account.auth.token_invalid
+    i18n: platform.i18n.account.strings.auth.token_invalid
     used_by:
       - { id: cap.lifecycles.token, count: 1 }
       - { id: cap.services.auth, count: 1 }
@@ -258,7 +258,7 @@ errors:
 
   - id: AUTH_TOKEN_EXPIRED
     kind: wire
-    i18n: platform.i18n.account.auth.token_expired
+    i18n: platform.i18n.account.strings.auth.token_expired
     used_by:
       - { id: cap.services.token, count: 2 }
       - { id: feature.flows.auth, count: 2 }
@@ -267,7 +267,7 @@ errors:
 
   - id: ACCOUNT_USER_ID_INVALID
     kind: frontend
-    i18n: platform.i18n.account.user_id_invalid
+    i18n: platform.i18n.account.strings.user_id_invalid
     used_by:
       - { id: feature.flows.account, count: 1 }
       - { id: feature.pages.account_create, count: 1 }

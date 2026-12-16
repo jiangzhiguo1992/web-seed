@@ -112,10 +112,10 @@ operations:
           - { id: nickname, value: params.nickname, description: "账号昵称" }
         output: [ ]
         errors:
-          - error: platform.errors.account.ACCOUNT_NUMBER_INVALID
+          - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
             sources:
               - feature.flows.account.rules.number_format
-          - error: platform.errors.account.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             sources:
               - feature.flows.account.rules.nickname_length
         rules:
@@ -141,7 +141,7 @@ operations:
           - { id: user_id, value: params.user_id, description: "关联用户 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.account.ACCOUNT_USER_ID_INVALID
+          - error: platform.errors.account.errors.ACCOUNT_USER_ID_INVALID
             sources:
               - feature.flows.account.rules.account_id_format
         rules:
@@ -155,16 +155,16 @@ operations:
           - { id: nickname, value: params.nickname, description: "账号昵称" }
         output: [ ]
         errors:
-          - error: platform.errors.account.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             sources:
               - cap.protocols.http.account.paths.admin.v1.account.post.response.422
-          - error: platform.errors.account.ACCOUNT_NUMBER_INVALID
+          - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
             sources:
               - cap.protocols.http.account.paths.admin.v1.account.post.response.422
-          - error: platform.errors.account.ACCOUNT_NUMBER_TAKEN
+          - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
             sources:
               - cap.protocols.http.account.paths.admin.v1.account.post.response.409
-          - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.account.paths.admin.v1.account.post.response.409
         rules:
@@ -181,16 +181,16 @@ operations:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "创建后的账号" }
         errors:
-          - error: platform.errors.account.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             sources:
               - cap.protocols.http.account.paths.admin.v1.account.post.response.422
-          - error: platform.errors.account.ACCOUNT_NUMBER_INVALID
+          - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
             sources:
               - cap.protocols.http.account.paths.admin.v1.account.post.response.422
-          - error: platform.errors.account.ACCOUNT_NUMBER_TAKEN
+          - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
             sources:
               - cap.protocols.http.account.paths.admin.v1.account.post.response.409
-          - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.account.paths.admin.v1.account.post.response.409
         protocol: cap.protocols.http.account.paths.admin.v1.account.post
@@ -226,10 +226,10 @@ operations:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "账号详情" }
         errors:
-          - error: platform.errors.account.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.get.response.404
-          - error: platform.errors.base.COMMON_FORBIDDEN
+          - error: platform.errors.base.errors.COMMON_FORBIDDEN
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.get.response.403
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.get
@@ -243,10 +243,10 @@ operations:
           - { id: account, value: feature.flows.account.operations.view.steps.read.output.account, description: "待校验的账号" }
         output: [ ]
         errors:
-          - error: platform.errors.account.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.get.response.404
-          - error: platform.errors.base.COMMON_FORBIDDEN
+          - error: platform.errors.base.errors.COMMON_FORBIDDEN
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.get.response.403
         rules:
@@ -273,7 +273,7 @@ operations:
           - { id: nickname, value: params.nickname, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.account.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             sources:
               - feature.flows.account.rules.nickname_length
         rules:
@@ -287,16 +287,16 @@ operations:
           - { id: id, value: params.id, description: "账号 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.409
-          - error: platform.errors.account.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.422
-          - error: platform.errors.account.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.404
-          - error: platform.errors.base.COMMON_FORBIDDEN
+          - error: platform.errors.base.errors.COMMON_FORBIDDEN
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.403
         rules:
@@ -310,16 +310,16 @@ operations:
           - { id: nickname, value: params.nickname, description: "新昵称" }
         output: [ ]
         errors:
-          - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.409
-          - error: platform.errors.account.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.422
-          - error: platform.errors.account.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.404
-          - error: platform.errors.base.COMMON_FORBIDDEN
+          - error: platform.errors.base.errors.COMMON_FORBIDDEN
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.403
         rules:
@@ -334,16 +334,16 @@ operations:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "更新后的账号" }
         errors:
-          - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.409
-          - error: platform.errors.account.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.422
-          - error: platform.errors.account.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.404
-          - error: platform.errors.base.COMMON_FORBIDDEN
+          - error: platform.errors.base.errors.COMMON_FORBIDDEN
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.403
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.patch
@@ -378,13 +378,13 @@ operations:
           - { id: id, value: params.id, description: "账号 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post.response.409
-          - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post.response.409
-          - error: platform.errors.account.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post.response.404
         rules:
@@ -398,13 +398,13 @@ operations:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "激活后的账号" }
         errors:
-          - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post.response.409
-          - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post.response.409
-          - error: platform.errors.account.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post.response.404
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post
@@ -441,13 +441,13 @@ operations:
           - { id: id, value: params.id, description: "账号 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post.response.409
-          - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post.response.409
-          - error: platform.errors.account.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post.response.404
         rules:
@@ -462,13 +462,13 @@ operations:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "封禁后的账号" }
         errors:
-          - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post.response.409
-          - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post.response.409
-          - error: platform.errors.account.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post.response.404
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post
@@ -502,16 +502,16 @@ operations:
           - { id: id, value: params.id, description: "账号 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.account.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.409
-          - error: platform.errors.account.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.409
-          - error: platform.errors.account.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.404
-          - error: platform.errors.base.COMMON_INTERNAL
+          - error: platform.errors.base.errors.COMMON_INTERNAL
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.500
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.delete
