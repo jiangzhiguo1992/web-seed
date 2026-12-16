@@ -20,58 +20,146 @@ limits:
 
 audits:
   backend:
-    - { id: account_create, event: cap.queues.audit_event, protocol: cap.protocols.http.account.paths.admin.v1.account.post, table: audit_backend_log }
-    - { id: account_update, event: cap.queues.audit_event, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.patch', table: audit_backend_log }
-    - { id: account_delete, event: cap.queues.audit_event, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.delete', table: audit_backend_log }
-    - { id: account_activate, event: cap.queues.audit_event, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post', table: audit_backend_log }
-    - { id: account_suspend, event: cap.queues.audit_event, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post', table: audit_backend_log }
-    - { id: attachment_create_upload, event: cap.queues.audit_event, protocol: cap.protocols.http.attachment.paths.admin.v1.attachment.post, table: audit_backend_log }
-    - { id: attachment_complete_upload, event: cap.queues.audit_event, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post', table: audit_backend_log }
-    - { id: attachment_delete, event: cap.queues.audit_event, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete', table: audit_backend_log }
-    - { id: attachment_fail_upload, event: cap.queues.audit_event, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post', table: audit_backend_log }
-    - { id: auth_login, event: cap.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/login.post, table: audit_backend_log }
-    - { id: verification_send, event: cap.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post, table: audit_backend_log }
-    - { id: verification_verify, event: cap.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post, table: audit_backend_log }
-    - { id: token_refresh, event: cap.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/refresh.post, table: audit_backend_log }
-    - { id: token_logout, event: cap.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/logout.post, table: audit_backend_log }
-    - { id: auth_bind_password, event: cap.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post, table: audit_backend_log }
-    - { id: auth_bind_phone, event: cap.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post, table: audit_backend_log }
-    - { id: auth_bind_email, event: cap.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post, table: audit_backend_log }
-    - { id: dictionary_create, event: cap.queues.audit_event, protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.post, table: audit_backend_log }
-    - { id: dictionary_update, event: cap.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch', table: audit_backend_log }
-    - { id: dictionary_import, event: cap.queues.audit_event, protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post, table: audit_backend_log }
-    - { id: dictionary_move, event: cap.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post', table: audit_backend_log }
-    - { id: dictionary_set_status, event: cap.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post', table: audit_backend_log }
-    - { id: dictionary_delete, event: cap.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete', table: audit_backend_log }
+    - { id: account_create, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.account.paths.admin.v1.account.post, table: audit_backend_log }
+    - { id: account_update, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.patch', table: audit_backend_log }
+    - { id: account_delete, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.delete', table: audit_backend_log }
+    - { id: account_activate, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post', table: audit_backend_log }
+    - { id: account_suspend, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post', table: audit_backend_log }
+    - { id: attachment_create_upload, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.attachment.paths.admin.v1.attachment.post, table: audit_backend_log }
+    - { id: attachment_complete_upload, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post', table: audit_backend_log }
+    - { id: attachment_delete, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete', table: audit_backend_log }
+    - { id: attachment_fail_upload, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post', table: audit_backend_log }
+    - { id: auth_login, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/login.post, table: audit_backend_log }
+    - { id: verification_send, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post, table: audit_backend_log }
+    - { id: verification_verify, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post, table: audit_backend_log }
+    - { id: token_refresh, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/refresh.post, table: audit_backend_log }
+    - { id: token_logout, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/logout.post, table: audit_backend_log }
+    - { id: auth_bind_password, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post, table: audit_backend_log }
+    - { id: auth_bind_phone, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post, table: audit_backend_log }
+    - { id: auth_bind_email, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post, table: audit_backend_log }
+    - { id: dictionary_create, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.post, table: audit_backend_log }
+    - { id: dictionary_update, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch', table: audit_backend_log }
+    - { id: dictionary_import, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post, table: audit_backend_log }
+    - { id: dictionary_move, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post', table: audit_backend_log }
+    - { id: dictionary_set_status, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post', table: audit_backend_log }
+    - { id: dictionary_delete, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete', table: audit_backend_log }
   frontend:
     - { id: account_delete_broadcast, event: feature.topics.broadcasts.account_deleted, action: feature.pages.account_delete_confirm.actions.confirm.steps.notify, table: audit_frontend_log }
 
 storage:
   records:
-    required:
-      - event_id
-      - actor_id
-      - action
-      - module
-      - sub_module
-      - target_type
-      - target_id
-      - result
-      - request_id
-      - occurred_at
-    optional:
-      - before
-      - after
-      - ip
-      - device_id
-      - count
-    forbidden:
-      - "password"
-      - "token"
-      - "authorization"
-      - "secret"
-      - "email"
-      - "phone"
+    backend:
+      required:
+        - event_id
+        - actor_id
+        - action
+        - module
+        - sub_module
+        - target_type
+        - target_id
+        - result
+        - request_id
+        - occurred_at
+        - trace_id
+        - operation
+        - method
+        - path
+        - http_status
+        - duration_ms
+        - client
+        - auth_mode
+      optional:
+        - before
+        - after
+        - ip
+        - device_id
+        - count
+        - actor_type
+        - user_agent
+        - referer
+        - role
+        - permissions
+        - error_code
+        - request_bytes
+        - response_bytes
+        - app
+        - target_version
+      forbidden:
+        - "password"
+        - "password_hash"
+        - "token"
+        - "access_token"
+        - "refresh_token"
+        - "authorization"
+        - "authorization_header"
+        - "cookie"
+        - "secret"
+        - "verification_code"
+        - "email"
+        - "phone"
+        - "request_body"
+        - "response_body"
+        - "raw_request"
+        - "raw_response"
+        - "api_key"
+        - "private_key"
+        - "id_card"
+        - "bank_card"
+    frontend:
+      required:
+        - event_id
+        - actor_id
+        - action
+        - module
+        - sub_module
+        - target_type
+        - target_id
+        - result
+        - request_id
+        - occurred_at
+        - count
+        - client
+        - page
+        - page_action
+        - action_step
+      optional:
+        - before
+        - after
+        - ip
+        - device_id
+        - trace_id
+        - trigger
+        - page_route
+        - app_version
+        - platform
+        - locale
+        - timezone
+        - role
+        - user_agent
+        - referer
+        - duration_ms
+        - error_code
+      forbidden:
+        - "password"
+        - "password_hash"
+        - "token"
+        - "access_token"
+        - "refresh_token"
+        - "authorization"
+        - "cookie"
+        - "secret"
+        - "verification_code"
+        - "email"
+        - "phone"
+        - "local_storage"
+        - "session_storage"
+        - "clipboard"
+        - "form_data"
+        - "input_value"
+        - "captcha"
+        - "geolocation"
+        - "password_confirmation"
+        - "otp"
   tables:
     - table: audit_backend_log
       used_by:

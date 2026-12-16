@@ -81,4 +81,68 @@ fields:
     description: "前端本地审计计数"
     source: { column: data.tables.audit_frontend_log.columns.count }
 
+  - id: TraceID
+    description: "前端调用链追踪 ID"
+    source: { column: data.tables.audit_frontend_log.columns.trace_id }
+
+  - id: Page
+    description: "页面 ID"
+    source: { column: data.tables.audit_frontend_log.columns.page }
+
+  - id: PageAction
+    description: "页面动作 ID"
+    source: { column: data.tables.audit_frontend_log.columns.page_action }
+
+  - id: ActionStep
+    description: "页面动作 step ID"
+    source: { column: data.tables.audit_frontend_log.columns.action_step }
+
+  - id: Trigger
+    description: "触发该动作的交互事件名"
+    source: { column: data.tables.audit_frontend_log.columns.trigger }
+
+  - id: Client
+    description: "上报 client 名"
+    source: { column: data.tables.audit_frontend_log.columns.client }
+
+  - id: PageRoute
+    description: "页面路由模板"
+    source: { column: data.tables.audit_frontend_log.columns.page_route }
+
+  - id: AppVersion
+    description: "前端应用版本"
+    source: { column: data.tables.audit_frontend_log.columns.app_version }
+
+  - id: Platform
+    description: "客户端平台"
+    source: { column: data.tables.audit_frontend_log.columns.platform }
+
+  - id: Locale
+    description: "用户界面语言"
+    source: { column: data.tables.audit_frontend_log.columns.locale }
+
+  - id: Timezone
+    description: "用户时区"
+    source: { column: data.tables.audit_frontend_log.columns.timezone }
+
+  - id: Role
+    description: "操作者角色"
+    source: { column: data.tables.audit_frontend_log.columns.role }
+
+  - id: UserAgent
+    description: "客户端 User-Agent"
+    source: { column: data.tables.audit_frontend_log.columns.user_agent }
+
+  - id: Referer
+    description: "来源页地址"
+    source: { column: data.tables.audit_frontend_log.columns.referer }
+
+  - id: DurationMs
+    description: "页面动作从触发到上报的耗时（毫秒）"
+    source: { column: data.tables.audit_frontend_log.columns.duration_ms }
+
+  - id: ErrorCode
+    description: "失败时的错误码"
+    source: { column: data.tables.audit_frontend_log.columns.error_code }
+
 validation: [ ]

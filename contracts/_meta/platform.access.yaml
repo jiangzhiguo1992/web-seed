@@ -95,7 +95,7 @@ fields:
           - name: event
             type: _types.basics.string
             required: true
-            pattern: '^(cap\.queues\.[a-z][a-z0-9_]*|cap\.crons\.[a-z][a-z0-9_]*)$'
+            pattern: '^(cap\.queues\.queues\.[a-z][a-z0-9_]*|cap\.crons\.crons\.[a-z][a-z0-9_]*)$'
             description: "后端触发审计的事件 ID：queue 或 cron"
 
           - name: protocol
@@ -147,11 +147,24 @@ fields:
       - name: records
         type: _types.structures.object
         required: true
-        description: "审计记录字段约束"
+        description: "审计记录字段约束：backend 与 frontend 分别按各自访问分析所需的信息定制 required/optional/forbidden；字段必须是该端审计表的列"
         fields:
-          - { name: required, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "必填字段；必须覆盖 event_id/actor_id/action/module/sub_module/target_type/target_id/result/request_id/occurred_at" }
-          - { name: optional, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "可选字段；不得与 required 或 forbidden 重名；含 before/after/ip/device_id/count（count 用于前端本地审计计数）" }
-          - { name: forbidden, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "禁止写入审计记录的字段；必须覆盖 password/token/authorization/secret/email/phone" }
+          - name: backend
+            type: _types.structures.object
+            required: true
+            description: "后端访问审计字段：HTTP 入口身份与授权上下文、请求/响应语义、链路、网络来源与变更快照；与 audit_backend_log 的列一一对账"
+            fields:
+              - { name: required, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "后端每次访问都必须落库的字段；必须是 audit_backend_log 的非空列" }
+              - { name: optional, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "后端按场景可空的字段；必须是 audit_backend_log 的可空列；不得与 required 或 forbidden 重名" }
+              - { name: forbidden, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "后端审计不得写入的字段；必须覆盖凭据、令牌、验证码、请求/响应体与个人敏感信息" }
+          - name: frontend
+            type: _types.structures.object
+            required: true
+            description: "前端访问审计字段：页面动作与界面交互上下文、客户端环境、本地计数、网络来源与变更快照；与 audit_frontend_log 的列一一对账"
+            fields:
+              - { name: required, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "前端每次上报都必须落库的字段；必须是 audit_frontend_log 的非空列" }
+              - { name: optional, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "前端按场景可空的字段；必须是 audit_frontend_log 的可空列；不得与 required 或 forbidden 重名" }
+              - { name: forbidden, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "前端审计不得写入的字段；必须覆盖凭据、令牌、验证码、浏览器存储、表单输入与个人敏感信息" }
       - name: tables
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -174,8 +187,8 @@ fields:
 rules:
   - { id: access-audit, text: "audits.backend/frontend 的 id 两端全局唯一且为 snake_case 短名；backend.protocol 必须是已声明的非 GET HTTP operation ID，且不得被多条 backend 重复引用；backend.event 必须是已声明队列且 payload 的 record 字段类型为 cap.services.audit.schemas.AuditEvent（审计 sink）；frontend.event 必须是已声明的 feature.topics.broadcasts.* topic；frontend.action 必须是具体到 step 的页面动作 ID（feature.pages.<page>.actions.<action>.steps.<step>）、指向已存在的 broadcasts step 且广播的就是该 event topic，且不得被多条 frontend 重复引用；backend.table 必须为 audit_backend_log，frontend.table 必须为 audit_frontend_log，且两端 table 必须在 storage.tables 中声明", implemented_by: [ access-audit ] }
   - { id: access-coverage, text: "每个非 GET、且不是由 cap.services.audit.services.report 提供的 POST operation 的 HTTP operation 必须被至少一条 audits.backend[].protocol 精确覆盖；旧 23 个写操作审计基线由本规则不倒退校验", implemented_by: [ access-coverage ] }
-  - { id: access-audit-policy, text: "audits 非空时 platform.protocol.http.middleware.chain 必须包含 name=audits 的中间件，且顺序位于 authentication 之后、authorization 之前；audits.description 必须引用 platform.access.audits、cap.queues.audit_event，并说明 2xx 成功与非 2xx 失败均审计、无认证入口 actor_id 写 anonymous、认证失败的 401 由 access_log 记录不写审计、审计入队失败只记 error 日志且不影响响应；platform.quality.must_test 必须声明 audit_failure_isolated 负向验收", implemented_by: [ access-audit-policy ] }
+  - { id: access-audit-policy, text: "audits 非空时 platform.protocol.http.middleware.chain 必须包含 name=audits 的中间件，且顺序位于 authentication 之后、authorization 之前；audits.description 必须引用 platform.access.audits、cap.queues.queues.audit_event，并说明 2xx 成功与非 2xx 失败均审计、无认证入口 actor_id 写 anonymous、认证失败的 401 由 access_log 记录不写审计、审计入队失败只记 error 日志且不影响响应；platform.quality.must_test 必须声明 audit_failure_isolated 负向验收", implemented_by: [ access-audit-policy ] }
   - { id: access-audit-storage, text: "storage.tables[].table 唯一；audits[].table 与 storage.tables[].used_by 双向精确一致：每条 audit 的 table 对应的 used_by 必须包含其 id；used_by 每项必须是存在的 audit id 且该 audit 的 table 等于当前表；不得遗漏或多余", implemented_by: [ access-audit-storage ] }
-  - { id: audit-policy, text: "storage.records.required 必须包含 event_id/actor_id/action/module/sub_module/target_type/target_id/result/request_id/occurred_at；optional 不得与 required 或 forbidden 重名；forbidden 必须覆盖 password/token/authorization/secret/email/phone；审计只追加，写入失败只记日志、不影响业务结果", implemented_by: [ audit-policy ] }
+  - { id: audit-policy, text: "storage.records 必须仅包含 backend 与 frontend 两个分组；每组的 required/optional/forbidden 各自无重复且三集合两两不交；required 字段必须同时是该端审计表的非空列，optional 必须同时是该端审计表的可空列，forbidden 不得是该端审计表的列；required 与 optional 的并集必须精确等于该端审计表声明的全部列（不得遗漏或多出）；backend.required 必须覆盖 event_id/actor_id/action/module/sub_module/target_type/target_id/result/request_id/occurred_at/trace_id/operation/method/path/status/duration_ms/client/auth_mode；frontend.required 必须覆盖 event_id/actor_id/action/module/sub_module/target_type/target_id/result/request_id/occurred_at/count/client/page/page_action/action_step；两端 forbidden 必须覆盖 password/password_hash/token/access_token/refresh_token/authorization/cookie/secret/verification_code/email/phone；审计只追加，写入失败只记日志、不影响业务结果", implemented_by: [ audit-policy ] }
   - { id: access-limit, text: "limits[].id 唯一且为 snake_case；limits[].protocols 每项必须是已存在的具体 HTTP operation ID（cap.protocols.<proto>.<file>.paths.<...>.<method>），不得写协议类型或协议文件契约 ID，数组内 operation 共享本项规则与计数；每个已声明 HTTP operation 必须至少出现在一条 limits 中；同一 (operation, kind) 唯一；kind 取 global/ip/account/device；count 与 window_seconds 均为正整数；window_seconds 不得省略", implemented_by: [ access-limit ] }
   - { id: access-rate-limit-policy, text: "limits 非空时 platform.protocol.http.middleware 的 chain 必须包含 rate_limit，且 rate_limit 项的 description 必须引用 platform.access.limits；限流算法/响应头/错误只在 middleware 定义", implemented_by: [ access-rate-limit-policy ] }

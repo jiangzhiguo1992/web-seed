@@ -97,9 +97,90 @@ columns:
 
   - id: count
     type: _types.basics.integer.32
-    nullable: true
+    nullable: false
     default: 1
-    comment: "前端本地审计计数"
+    comment: "前端本地审计计数；每次上报的聚合条数，必填"
+
+  - id: trace_id
+    type: _types.basics.string
+    nullable: true
+    comment: "前端调用链追踪 ID；可用时记录"
+
+  - id: page
+    type: _types.basics.string
+    nullable: false
+    comment: "页面 ID：feature.pages.<page>"
+
+  - id: page_action
+    type: _types.basics.string
+    nullable: false
+    comment: "页面动作 ID：feature.pages.<page>.actions.<id>"
+
+  - id: action_step
+    type: _types.basics.string
+    nullable: false
+    comment: "页面动作 step ID：<page_action ID>.steps.<step>"
+
+  - id: trigger
+    type: _types.basics.string
+    nullable: true
+    comment: "触发该动作的交互事件名（如 click）；非交互触发时为空"
+
+  - id: client
+    type: _types.basics.string
+    nullable: false
+    comment: "上报 client 名（platform.registry.clients.<name>）"
+
+  - id: page_route
+    type: _types.basics.string
+    nullable: true
+    comment: "页面路由模板（如 /account/:id）"
+
+  - id: app_version
+    type: _types.basics.string
+    nullable: true
+    comment: "前端应用版本"
+
+  - id: platform
+    type: _types.basics.string
+    nullable: true
+    comment: "客户端平台（如 web）"
+
+  - id: locale
+    type: _types.basics.string
+    nullable: true
+    comment: "用户界面语言（如 zh-CN）"
+
+  - id: timezone
+    type: _types.basics.string
+    nullable: true
+    comment: "用户时区（如 Asia/Shanghai）"
+
+  - id: role
+    type: _types.basics.string
+    nullable: true
+    comment: "操作者角色"
+
+  - id: user_agent
+    type: _types.basics.string
+    nullable: true
+    comment: "客户端 User-Agent"
+
+  - id: referer
+    type: _types.basics.string
+    nullable: true
+    comment: "来源页地址"
+
+  - id: duration_ms
+    type: _types.basics.integer.32
+    nullable: true
+    comment: "页面动作从触发到上报的耗时（毫秒）"
+
+  - id: error_code
+    type: _types.basics.string
+    nullable: true
+    comment: "失败时的错误码（platform.errors.<module>.errors.<CODE>）"
+
 
 constraints: [ ]
 

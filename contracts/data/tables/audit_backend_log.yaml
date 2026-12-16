@@ -101,6 +101,97 @@ columns:
     default: 1
     comment: "审计计数；服务端事件为 1"
 
+  - id: trace_id
+    type: _types.basics.string
+    nullable: false
+    comment: "调用链 trace ID；从请求 context 获取"
+
+  - id: operation
+    type: _types.basics.string
+    nullable: false
+    comment: "命中的 HTTP operation 完整 ID（cap.protocols.http.<file>.paths.<client>.<version>.<业务路径>.<method>）"
+
+  - id: method
+    type: _types.basics.string
+    nullable: false
+    comment: "HTTP 方法"
+
+  - id: path
+    type: _types.basics.string
+    nullable: false
+    comment: "路由模板（如 /v1/account/{id}），不得写实际参数值"
+
+  - id: http_status
+    type: _types.basics.integer.32
+    nullable: false
+    comment: "HTTP 响应状态码"
+
+  - id: duration_ms
+    type: _types.basics.integer.32
+    nullable: false
+    comment: "请求处理耗时（毫秒）"
+
+  - id: client
+    type: _types.basics.string
+    nullable: false
+    comment: "入口 client 名（platform.registry.clients.<name>）"
+
+  - id: auth_mode
+    type: _types.basics.string
+    nullable: false
+    comment: "认证方式：Bearer / None"
+
+  - id: actor_type
+    type: _types.basics.string
+    nullable: true
+    comment: "操作者类型：account / system / anonymous"
+
+  - id: user_agent
+    type: _types.basics.string
+    nullable: true
+    comment: "客户端 User-Agent"
+
+  - id: referer
+    type: _types.basics.string
+    nullable: true
+    comment: "来源页地址"
+
+  - id: role
+    type: _types.basics.string
+    nullable: true
+    comment: "操作者角色"
+
+  - id: permissions
+    type: _types.basics.json
+    nullable: true
+    comment: "本次访问涉及的权限点列表（platform.rbac.permissions.<id>）"
+
+  - id: error_code
+    type: _types.basics.string
+    nullable: true
+    comment: "失败时的错误码（platform.errors.<module>.errors.<CODE>）"
+
+  - id: request_bytes
+    type: _types.basics.integer.32
+    nullable: true
+    comment: "请求体字节数"
+
+  - id: response_bytes
+    type: _types.basics.integer.32
+    nullable: true
+    comment: "响应体字节数"
+
+  - id: app
+    type: _types.basics.string
+    nullable: true
+    comment: "应用名；取自 project.apps 的 key"
+
+  - id: target_version
+    type: _types.basics.string
+    nullable: true
+    comment: "目标数据版本或乐观锁值快照"
+
+
 constraints: [ ]
 
 indexes:

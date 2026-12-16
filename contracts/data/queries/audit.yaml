@@ -35,6 +35,24 @@ crud:
     audit_backend_log.ip: [ insert_audit_backend_log ]
     audit_backend_log.device_id: [ insert_audit_backend_log ]
     audit_backend_log.count: [ insert_audit_backend_log ]
+    audit_backend_log.trace_id: [ insert_audit_backend_log ]
+    audit_backend_log.operation: [ insert_audit_backend_log ]
+    audit_backend_log.method: [ insert_audit_backend_log ]
+    audit_backend_log.path: [ insert_audit_backend_log ]
+    audit_backend_log.http_status: [ insert_audit_backend_log ]
+    audit_backend_log.duration_ms: [ insert_audit_backend_log ]
+    audit_backend_log.client: [ insert_audit_backend_log ]
+    audit_backend_log.auth_mode: [ insert_audit_backend_log ]
+    audit_backend_log.actor_type: [ insert_audit_backend_log ]
+    audit_backend_log.user_agent: [ insert_audit_backend_log ]
+    audit_backend_log.referer: [ insert_audit_backend_log ]
+    audit_backend_log.role: [ insert_audit_backend_log ]
+    audit_backend_log.permissions: [ insert_audit_backend_log ]
+    audit_backend_log.error_code: [ insert_audit_backend_log ]
+    audit_backend_log.request_bytes: [ insert_audit_backend_log ]
+    audit_backend_log.response_bytes: [ insert_audit_backend_log ]
+    audit_backend_log.app: [ insert_audit_backend_log ]
+    audit_backend_log.target_version: [ insert_audit_backend_log ]
     audit_frontend_log.id: [ insert_audit_frontend_log ]
     audit_frontend_log.status: [ ]
     audit_frontend_log.created_at: [ ]
@@ -55,6 +73,22 @@ crud:
     audit_frontend_log.ip: [ insert_audit_frontend_log ]
     audit_frontend_log.device_id: [ insert_audit_frontend_log ]
     audit_frontend_log.count: [ insert_audit_frontend_log ]
+    audit_frontend_log.trace_id: [ insert_audit_frontend_log ]
+    audit_frontend_log.page: [ insert_audit_frontend_log ]
+    audit_frontend_log.page_action: [ insert_audit_frontend_log ]
+    audit_frontend_log.action_step: [ insert_audit_frontend_log ]
+    audit_frontend_log.trigger: [ insert_audit_frontend_log ]
+    audit_frontend_log.client: [ insert_audit_frontend_log ]
+    audit_frontend_log.page_route: [ insert_audit_frontend_log ]
+    audit_frontend_log.app_version: [ insert_audit_frontend_log ]
+    audit_frontend_log.platform: [ insert_audit_frontend_log ]
+    audit_frontend_log.locale: [ insert_audit_frontend_log ]
+    audit_frontend_log.timezone: [ insert_audit_frontend_log ]
+    audit_frontend_log.role: [ insert_audit_frontend_log ]
+    audit_frontend_log.user_agent: [ insert_audit_frontend_log ]
+    audit_frontend_log.referer: [ insert_audit_frontend_log ]
+    audit_frontend_log.duration_ms: [ insert_audit_frontend_log ]
+    audit_frontend_log.error_code: [ insert_audit_frontend_log ]
   delete:
     audit_backend_log.id: [ ]
     audit_backend_log.status: [ ]
@@ -76,6 +110,24 @@ crud:
     audit_backend_log.ip: [ ]
     audit_backend_log.device_id: [ ]
     audit_backend_log.count: [ ]
+    audit_backend_log.trace_id: [ ]
+    audit_backend_log.operation: [ ]
+    audit_backend_log.method: [ ]
+    audit_backend_log.path: [ ]
+    audit_backend_log.http_status: [ ]
+    audit_backend_log.duration_ms: [ ]
+    audit_backend_log.client: [ ]
+    audit_backend_log.auth_mode: [ ]
+    audit_backend_log.actor_type: [ ]
+    audit_backend_log.user_agent: [ ]
+    audit_backend_log.referer: [ ]
+    audit_backend_log.role: [ ]
+    audit_backend_log.permissions: [ ]
+    audit_backend_log.error_code: [ ]
+    audit_backend_log.request_bytes: [ ]
+    audit_backend_log.response_bytes: [ ]
+    audit_backend_log.app: [ ]
+    audit_backend_log.target_version: [ ]
     audit_frontend_log.id: [ ]
     audit_frontend_log.status: [ ]
     audit_frontend_log.created_at: [ ]
@@ -96,6 +148,22 @@ crud:
     audit_frontend_log.ip: [ ]
     audit_frontend_log.device_id: [ ]
     audit_frontend_log.count: [ ]
+    audit_frontend_log.trace_id: [ ]
+    audit_frontend_log.page: [ ]
+    audit_frontend_log.page_action: [ ]
+    audit_frontend_log.action_step: [ ]
+    audit_frontend_log.trigger: [ ]
+    audit_frontend_log.client: [ ]
+    audit_frontend_log.page_route: [ ]
+    audit_frontend_log.app_version: [ ]
+    audit_frontend_log.platform: [ ]
+    audit_frontend_log.locale: [ ]
+    audit_frontend_log.timezone: [ ]
+    audit_frontend_log.role: [ ]
+    audit_frontend_log.user_agent: [ ]
+    audit_frontend_log.referer: [ ]
+    audit_frontend_log.duration_ms: [ ]
+    audit_frontend_log.error_code: [ ]
   update:
     audit_backend_log.id: [ ]
     audit_backend_log.status: [ ]
@@ -117,6 +185,24 @@ crud:
     audit_backend_log.ip: [ ]
     audit_backend_log.device_id: [ ]
     audit_backend_log.count: [ ]
+    audit_backend_log.trace_id: [ ]
+    audit_backend_log.operation: [ ]
+    audit_backend_log.method: [ ]
+    audit_backend_log.path: [ ]
+    audit_backend_log.http_status: [ ]
+    audit_backend_log.duration_ms: [ ]
+    audit_backend_log.client: [ ]
+    audit_backend_log.auth_mode: [ ]
+    audit_backend_log.actor_type: [ ]
+    audit_backend_log.user_agent: [ ]
+    audit_backend_log.referer: [ ]
+    audit_backend_log.role: [ ]
+    audit_backend_log.permissions: [ ]
+    audit_backend_log.error_code: [ ]
+    audit_backend_log.request_bytes: [ ]
+    audit_backend_log.response_bytes: [ ]
+    audit_backend_log.app: [ ]
+    audit_backend_log.target_version: [ ]
     audit_frontend_log.id: [ ]
     audit_frontend_log.status: [ ]
     audit_frontend_log.created_at: [ ]
@@ -137,6 +223,22 @@ crud:
     audit_frontend_log.ip: [ ]
     audit_frontend_log.device_id: [ ]
     audit_frontend_log.count: [ ]
+    audit_frontend_log.trace_id: [ ]
+    audit_frontend_log.page: [ ]
+    audit_frontend_log.page_action: [ ]
+    audit_frontend_log.action_step: [ ]
+    audit_frontend_log.trigger: [ ]
+    audit_frontend_log.client: [ ]
+    audit_frontend_log.page_route: [ ]
+    audit_frontend_log.app_version: [ ]
+    audit_frontend_log.platform: [ ]
+    audit_frontend_log.locale: [ ]
+    audit_frontend_log.timezone: [ ]
+    audit_frontend_log.role: [ ]
+    audit_frontend_log.user_agent: [ ]
+    audit_frontend_log.referer: [ ]
+    audit_frontend_log.duration_ms: [ ]
+    audit_frontend_log.error_code: [ ]
   read:
     audit_backend_log.id: [ ]
     audit_backend_log.status: [ ]
@@ -158,6 +260,24 @@ crud:
     audit_backend_log.ip: [ ]
     audit_backend_log.device_id: [ ]
     audit_backend_log.count: [ ]
+    audit_backend_log.trace_id: [ ]
+    audit_backend_log.operation: [ ]
+    audit_backend_log.method: [ ]
+    audit_backend_log.path: [ ]
+    audit_backend_log.http_status: [ ]
+    audit_backend_log.duration_ms: [ ]
+    audit_backend_log.client: [ ]
+    audit_backend_log.auth_mode: [ ]
+    audit_backend_log.actor_type: [ ]
+    audit_backend_log.user_agent: [ ]
+    audit_backend_log.referer: [ ]
+    audit_backend_log.role: [ ]
+    audit_backend_log.permissions: [ ]
+    audit_backend_log.error_code: [ ]
+    audit_backend_log.request_bytes: [ ]
+    audit_backend_log.response_bytes: [ ]
+    audit_backend_log.app: [ ]
+    audit_backend_log.target_version: [ ]
     audit_frontend_log.id: [ ]
     audit_frontend_log.status: [ ]
     audit_frontend_log.created_at: [ ]
@@ -178,12 +298,28 @@ crud:
     audit_frontend_log.ip: [ ]
     audit_frontend_log.device_id: [ ]
     audit_frontend_log.count: [ ]
+    audit_frontend_log.trace_id: [ ]
+    audit_frontend_log.page: [ ]
+    audit_frontend_log.page_action: [ ]
+    audit_frontend_log.action_step: [ ]
+    audit_frontend_log.trigger: [ ]
+    audit_frontend_log.client: [ ]
+    audit_frontend_log.page_route: [ ]
+    audit_frontend_log.app_version: [ ]
+    audit_frontend_log.platform: [ ]
+    audit_frontend_log.locale: [ ]
+    audit_frontend_log.timezone: [ ]
+    audit_frontend_log.role: [ ]
+    audit_frontend_log.user_agent: [ ]
+    audit_frontend_log.referer: [ ]
+    audit_frontend_log.duration_ms: [ ]
+    audit_frontend_log.error_code: [ ]
 
 queries:
   - id: insert_audit_backend_log
     description: "追加一条后端审计日志记录"
     tables:
-      - { table: data.storage.tables.postgres.audit_backend_log, kind: create, columns: [ id, event_id, actor_id, action, module, sub_module, target_type, target_id, result, request_id, occurred_at, before, after, ip, device_id, count ] }
+      - { table: data.storage.tables.postgres.audit_backend_log, kind: create, columns: [ id, event_id, actor_id, action, module, sub_module, target_type, target_id, result, request_id, occurred_at, before, after, ip, device_id, count, trace_id, operation, method, path, http_status, duration_ms, client, auth_mode, actor_type, user_agent, referer, role, permissions, error_code, request_bytes, response_bytes, app, target_version ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.audit_backend_log.columns.id }
@@ -202,6 +338,24 @@ queries:
       - { id: ip, type: _types.basics.string, column: data.tables.audit_backend_log.columns.ip, nullable: true }
       - { id: device_id, type: _types.basics.string, column: data.tables.audit_backend_log.columns.device_id, nullable: true }
       - { id: count, type: _types.basics.integer.32, column: data.tables.audit_backend_log.columns.count, nullable: true, default: 1 }
+      - { id: trace_id, type: _types.basics.string, column: data.tables.audit_backend_log.columns.trace_id }
+      - { id: operation, type: _types.basics.string, column: data.tables.audit_backend_log.columns.operation }
+      - { id: method, type: _types.basics.string, column: data.tables.audit_backend_log.columns.method }
+      - { id: path, type: _types.basics.string, column: data.tables.audit_backend_log.columns.path }
+      - { id: http_status, type: _types.basics.integer.32, column: data.tables.audit_backend_log.columns.http_status }
+      - { id: duration_ms, type: _types.basics.integer.32, column: data.tables.audit_backend_log.columns.duration_ms }
+      - { id: client, type: _types.basics.string, column: data.tables.audit_backend_log.columns.client }
+      - { id: auth_mode, type: _types.basics.string, column: data.tables.audit_backend_log.columns.auth_mode }
+      - { id: actor_type, type: _types.basics.string, column: data.tables.audit_backend_log.columns.actor_type, nullable: true }
+      - { id: user_agent, type: _types.basics.string, column: data.tables.audit_backend_log.columns.user_agent, nullable: true }
+      - { id: referer, type: _types.basics.string, column: data.tables.audit_backend_log.columns.referer, nullable: true }
+      - { id: role, type: _types.basics.string, column: data.tables.audit_backend_log.columns.role, nullable: true }
+      - { id: permissions, type: _types.basics.json, column: data.tables.audit_backend_log.columns.permissions, nullable: true }
+      - { id: error_code, type: _types.basics.string, column: data.tables.audit_backend_log.columns.error_code, nullable: true }
+      - { id: request_bytes, type: _types.basics.integer.32, column: data.tables.audit_backend_log.columns.request_bytes, nullable: true }
+      - { id: response_bytes, type: _types.basics.integer.32, column: data.tables.audit_backend_log.columns.response_bytes, nullable: true }
+      - { id: app, type: _types.basics.string, column: data.tables.audit_backend_log.columns.app, nullable: true }
+      - { id: target_version, type: _types.basics.string, column: data.tables.audit_backend_log.columns.target_version, nullable: true }
     returns:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
@@ -216,7 +370,7 @@ queries:
   - id: insert_audit_frontend_log
     description: "追加一条前端审计日志记录"
     tables:
-      - { table: data.storage.tables.postgres.audit_frontend_log, kind: create, columns: [ id, event_id, actor_id, action, module, sub_module, target_type, target_id, result, request_id, occurred_at, before, after, ip, device_id, count ] }
+      - { table: data.storage.tables.postgres.audit_frontend_log, kind: create, columns: [ id, event_id, actor_id, action, module, sub_module, target_type, target_id, result, request_id, occurred_at, before, after, ip, device_id, count, trace_id, page, page_action, action_step, trigger, client, page_route, app_version, platform, locale, timezone, role, user_agent, referer, duration_ms, error_code ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.audit_frontend_log.columns.id }
@@ -234,7 +388,23 @@ queries:
       - { id: after, type: _types.basics.json, column: data.tables.audit_frontend_log.columns.after, nullable: true }
       - { id: ip, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.ip, nullable: true }
       - { id: device_id, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.device_id, nullable: true }
-      - { id: count, type: _types.basics.integer.32, column: data.tables.audit_frontend_log.columns.count, nullable: true, default: 1 }
+      - { id: count, type: _types.basics.integer.32, column: data.tables.audit_frontend_log.columns.count }
+      - { id: trace_id, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.trace_id, nullable: true }
+      - { id: page, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.page }
+      - { id: page_action, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.page_action }
+      - { id: action_step, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.action_step }
+      - { id: trigger, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.trigger, nullable: true }
+      - { id: client, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.client }
+      - { id: page_route, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.page_route, nullable: true }
+      - { id: app_version, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.app_version, nullable: true }
+      - { id: platform, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.platform, nullable: true }
+      - { id: locale, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.locale, nullable: true }
+      - { id: timezone, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.timezone, nullable: true }
+      - { id: role, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.role, nullable: true }
+      - { id: user_agent, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.user_agent, nullable: true }
+      - { id: referer, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.referer, nullable: true }
+      - { id: duration_ms, type: _types.basics.integer.32, column: data.tables.audit_frontend_log.columns.duration_ms, nullable: true }
+      - { id: error_code, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.error_code, nullable: true }
     returns:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
