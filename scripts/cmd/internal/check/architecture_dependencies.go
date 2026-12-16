@@ -1,9 +1,10 @@
 // architecture_dependencies.go 校验 platform.architecture 的 dependencies：
-// 依赖项定义、源码覆盖、依赖边界（depends_on / depended_by 与禁止集合）、public 访问与 imports 白名单。
+// 单向依赖树、源码覆盖、祖先链依赖边界、public 访问与 imports 白名单。
 package check
 
 import (
 	"bufio"
+	"fmt"
 	"go/parser"
 	"go/token"
 	"os"
@@ -16,15 +17,12 @@ import (
 )
 
 type archDependency struct {
-	ID                  string
-	Description         string
-	Target              string
-	DependsOn           []string
-	DependedBy          []string
-	ForbiddenDependsOn  []string
-	ForbiddenDependedBy []string
-	Imports             []string
-	ForbiddenImports    []string
+	ID               string
+	Description      string
+	Imports          []string
+	ForbiddenImports []string
+	// AllowedOwners 是自身 + 依赖树上的全部祖先节点 ID；节点只能依赖这些作用域。
+	AllowedOwners []string
 }
 
 type archGoMod struct {
@@ -64,28 +62,38 @@ func archPathListHas(paths []string, target string) bool {
 	return false
 }
 
-// checkArchDependencyDefs 校验 dependencies 项定义、路径引用、唯一 target 与源码覆盖。
+// checkArchDependencyDefs 校验单向依赖树：节点 id 即 tree 的 path ID，children 是允许依赖的下层节点。
 func (c *Checker) checkArchDependencyDefs(t *archTree, doc map[string]any) []archDependency {
 	rel := t.rel
 	seenID := map[string]bool{}
-	seenTarget := map[string]bool{}
 	deps := make([]archDependency, 0)
-	for i, raw := range asList(doc["dependencies"]) {
+	var walk func(raw any, ancestors []string)
+	walk = func(raw any, ancestors []string) {
 		item, _ := asMap(raw)
-		d := archDependency{
-			ID:                  stringValue(item["id"]),
-			Description:         stringValue(item["description"]),
-			Target:              stringValue(item["target"]),
-			DependsOn:           archStringList(item["depends_on"]),
-			DependedBy:          archStringList(item["depended_by"]),
-			ForbiddenDependsOn:  archStringList(item["forbidden_depends_on"]),
-			ForbiddenDependedBy: archStringList(item["forbidden_depended_by"]),
-			Imports:             archStringList(item["imports"]),
-			ForbiddenImports:    archStringList(item["forbidden_imports"]),
+		if item == nil {
+			return
 		}
-		where := rel + ": dependencies[" + strconv.Itoa(i) + "] (" + d.ID + ")"
-		if d.ID == "" || !archKebabRe.MatchString(d.ID) {
-			c.rulef("architecture-dependency", "%s: id must be kebab-case", where)
+		props, _ := asMap(item["props"])
+		if props == nil {
+			props = map[string]any{}
+		}
+		d := archDependency{
+			ID:               stringValue(item["id"]),
+			Description:      stringValue(props["description"]),
+			Imports:          archStringList(props["imports"]),
+			ForbiddenImports: archStringList(props["forbidden_imports"]),
+		}
+		allowed := append([]string{}, ancestors...)
+		if d.ID != "" {
+			allowed = append(allowed, d.ID)
+		}
+		d.AllowedOwners = allowed
+		where := fmt.Sprintf("%s: dependency %q", rel, d.ID)
+		if d.ID == "" {
+			where = rel + ": dependencies"
+		}
+		if d.ID == "" {
+			c.rulef("architecture-dependency", "%s: id must not be empty", where)
 		}
 		if seenID[d.ID] {
 			c.rulef("architecture-dependency", "%s: duplicate dependency id", where)
@@ -94,48 +102,17 @@ func (c *Checker) checkArchDependencyDefs(t *archTree, doc map[string]any) []arc
 		if strings.TrimSpace(d.Description) == "" {
 			c.rulef("architecture-dependency", "%s: description must not be empty", where)
 		}
-		// 四个数组和 imports 是必填字段，缺字段直接报错。
-		for _, key := range []string{"depends_on", "depended_by", "forbidden_depends_on", "forbidden_depended_by", "imports"} {
-			if _, ok := item[key]; !ok {
-				c.rulef("architecture-dependency", "%s: missing required field %s", where, key)
-			}
+		tn, ok := t.byPath[d.ID]
+		if !ok || d.ID == "" {
+			c.rulef("architecture-dependency", "%s: id is not declared in tree", where)
+		} else if tn.effectiveIgnored {
+			c.rulef("architecture-dependency", "%s: id %s must not be ignored by ignore=git/all", where, d.ID)
 		}
-		tn, ok := t.byPath[d.Target]
-		if !ok || d.Target == "" {
-			c.rulef("architecture-dependency", "%s: target %q is not declared in tree", where, d.Target)
+		if item["props"] == nil {
+			c.rulef("architecture-dependency", "%s: missing required props", where)
 		} else {
-			if tn.effectiveIgnored {
-				c.rulef("architecture-dependency", "%s: target %s must not be ignored by ignore=git/all", where, d.Target)
-			}
-			if seenTarget[d.Target] {
-				c.rulef("architecture-dependency", "%s: duplicate target %s", where, d.Target)
-			}
-			seenTarget[d.Target] = true
-		}
-		for _, field := range []struct {
-			name  string
-			paths []string
-		}{
-			{"depends_on", d.DependsOn}, {"depended_by", d.DependedBy},
-			{"forbidden_depends_on", d.ForbiddenDependsOn}, {"forbidden_depended_by", d.ForbiddenDependedBy},
-		} {
-			for _, p := range field.paths {
-				if _, ok := t.byPath[p]; !ok {
-					c.rulef("architecture-dependency", "%s: %s path %q is not declared in tree", where, field.name, p)
-				}
-				if p == d.Target {
-					c.rulef("architecture-dependency", "%s: %s must not contain target %s itself", where, field.name, d.Target)
-				}
-			}
-		}
-		for _, p := range d.DependsOn {
-			if archPathListHas(d.ForbiddenDependsOn, p) {
-				c.rulef("architecture-dependency", "%s: path %s appears in both depends_on and forbidden_depends_on", where, p)
-			}
-		}
-		for _, p := range d.DependedBy {
-			if archPathListHas(d.ForbiddenDependedBy, p) {
-				c.rulef("architecture-dependency", "%s: path %s appears in both depended_by and forbidden_depended_by", where, p)
+			if _, ok := props["imports"]; !ok {
+				c.rulef("architecture-dependency", "%s: missing required field imports", where)
 			}
 		}
 		for _, p := range d.Imports {
@@ -149,15 +126,21 @@ func (c *Checker) checkArchDependencyDefs(t *archTree, doc map[string]any) []arc
 			}
 		}
 		deps = append(deps, d)
+		for _, child := range asList(item["children"]) {
+			walk(child, d.AllowedOwners)
+		}
+	}
+	for _, raw := range asList(doc["dependencies"]) {
+		walk(raw, nil)
 	}
 
-	// 受管源码（Go/Web）必须被某个 dependency.target 覆盖；同一 target 子树取最长路径作为归属。
+	// 受管源码（Go/Web）必须被某个 dependency.id 覆盖；同一作用域取最长路径作为归属。
 	for _, n := range t.ordered {
 		if n.Kind != "file" || n.effectiveIgnored || archLanguageForPath(n.Path) == "" {
 			continue
 		}
 		if owner := archOwnerDependency(n.Path, deps); owner == nil {
-			c.rulef("architecture-dependency", "%s: source file %s is not covered by any dependency target", rel, n.Path)
+			c.rulef("architecture-dependency", "%s: source file %s is not covered by any dependency scope", rel, n.Path)
 		}
 	}
 	return deps
@@ -167,10 +150,10 @@ func archOwnerDependency(p string, deps []archDependency) *archDependency {
 	var best *archDependency
 	for i := range deps {
 		d := &deps[i]
-		if !isArchPathWithin(p, d.Target) {
+		if !isArchPathWithin(p, d.ID) {
 			continue
 		}
-		if best == nil || len(d.Target) > len(best.Target) {
+		if best == nil || len(d.ID) > len(best.ID) {
 			best = d
 		}
 	}
@@ -223,45 +206,21 @@ func archFirstContaining(paths []string, target string) string {
 }
 
 func (c *Checker) archCheckAllowedDependency(rel string, dep, targetDep *archDependency, source, target string) {
-	if pat := archFirstContaining(dep.ForbiddenDependsOn, target); pat != "" {
-		c.rulef("architecture-boundary", "%s: dependency %s (%s) forbids depending on %s (matched %s)", rel, dep.ID, dep.Target, target, pat)
+	if archPathInList(dep.AllowedOwners, targetDep.ID) {
 		return
 	}
-	if pat := archFirstContaining(targetDep.ForbiddenDependedBy, source); pat != "" {
-		c.rulef("architecture-boundary", "%s: dependency %s (%s) forbids being depended on by %s (matched %s)", rel, targetDep.ID, targetDep.Target, source, pat)
-		return
-	}
-	allowed := isArchPathWithin(target, dep.Target)
-	if !allowed {
-		for _, p := range dep.DependsOn {
-			if isArchPathWithin(target, p) {
-				allowed = true
-				break
-			}
-		}
-	}
-	if !allowed {
-		for _, p := range targetDep.DependedBy {
-			if isArchPathWithin(source, p) {
-				allowed = true
-				break
-			}
-		}
-	}
-	if !allowed {
-		c.rulef("architecture-boundary", "%s: dependency %s (%s) may not depend on dependency %s (%s) via %s; declare depends_on or depended_by", rel, dep.ID, dep.Target, targetDep.ID, targetDep.Target, target)
-	}
+	c.rulef("architecture-boundary", "%s: dependency %s (%s) may not depend on dependency %s (%s) via %s; only ancestors in the dependency tree may be depended on", rel, dep.ID, dep.ID, targetDep.ID, targetDep.ID, target)
 }
 
 func (c *Checker) archCheckExternalImport(rel, source string, dep *archDependency, spec, language string) {
 	for _, pat := range dep.ForbiddenImports {
 		if archForbiddenImportMatches(pat, spec) {
-			c.rulef("architecture-import", "%s: %s imports %s in dependency %s (%s) which is forbidden (matched %s)", rel, source, spec, dep.ID, dep.Target, pat)
+			c.rulef("architecture-import", "%s: %s imports %s in dependency %s which is forbidden (matched %s)", rel, source, spec, dep.ID, pat)
 			return
 		}
 	}
 	if !archPackageAllowed(dep.Imports, spec, language) {
-		c.rulef("architecture-import", "%s: %s imports package %s not allowed by dependency %s (%s); add it to imports", rel, source, spec, dep.ID, dep.Target)
+		c.rulef("architecture-import", "%s: %s imports package %s not allowed by dependency %s; add it to imports", rel, source, spec, dep.ID)
 	}
 }
 

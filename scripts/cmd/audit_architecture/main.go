@@ -18,23 +18,26 @@ import (
 
 const contractRel = "contracts/platform/architecture.yaml"
 
+type archProps struct {
+	Description     string   `yaml:"description"`
+	Kind            string   `yaml:"kind"`
+	Fixed           bool     `yaml:"fixed"`
+	Ignore          string   `yaml:"ignore"`
+	Public          bool     `yaml:"public"`
+	CanCreateFiles  bool     `yaml:"can_create_files"`
+	FileNamePattern string   `yaml:"file_naming"`
+	FileFormats     []string `yaml:"file_formats"`
+	CanCreateDirs   bool     `yaml:"can_create_dirs"`
+	DirNamePattern  string   `yaml:"dir_naming"`
+	DirFileFormats  []string `yaml:"dir_file_formats"`
+}
+
 type archNode struct {
-	ID              string     `yaml:"id"`
-	Description     string     `yaml:"description"`
-	Kind            string     `yaml:"kind"`
-	Fixed           bool       `yaml:"fixed"`
-	Ignore          string     `yaml:"ignore"`
-	Public          bool       `yaml:"public"`
-	Role            string     `yaml:"role"`
-	CanCreateFiles  bool       `yaml:"can_create_files"`
-	FileNamePattern string     `yaml:"file_naming"`
-	FileFormats     []string   `yaml:"file_formats"`
-	CanCreateDirs   bool       `yaml:"can_create_dirs"`
-	DirNamePattern  string     `yaml:"dir_naming"`
-	DirFileFormats  []string   `yaml:"dir_file_formats"`
-	Children        []archNode `yaml:"children"`
-	Path            string     `yaml:"-"`
-	Ignored         bool       `yaml:"-"`
+	ID       string     `yaml:"id"`
+	Props    archProps  `yaml:"props"`
+	Children []archNode `yaml:"children"`
+	Path     string     `yaml:"-"`
+	Ignored  bool       `yaml:"-"`
 }
 
 type contractDoc struct {
@@ -76,7 +79,7 @@ func loadTree(root string) ([]archNode, map[string]*archNode, error) {
 		if parent != "" {
 			n.Path = parent + "/" + n.ID
 		}
-		n.Ignored = inheritedIgnored || n.Ignore == "git" || n.Ignore == "all"
+		n.Ignored = inheritedIgnored || n.Props.Ignore == "git" || n.Props.Ignore == "all"
 		byPath[n.Path] = n
 		for i := range n.Children {
 			walk(&n.Children[i], n.Path, n.Ignored)
@@ -112,18 +115,18 @@ func audit(root string) (*Report, error) {
 		}
 		info, err := os.Stat(abs)
 		if err != nil {
-			rep.add(Drift{Kind: "missing", Path: rel, Detail: fmt.Sprintf("declared %s not found on disk", n.Kind)})
+			rep.add(Drift{Kind: "missing", Path: rel, Detail: fmt.Sprintf("declared %s not found on disk", n.Props.Kind)})
 			return
 		}
-		if n.Kind == "dir" && !info.IsDir() {
+		if n.Props.Kind == "dir" && !info.IsDir() {
 			rep.add(Drift{Kind: "kind-mismatch", Path: rel, Detail: "declared dir but filesystem is file"})
 			return
 		}
-		if n.Kind == "file" && info.IsDir() {
+		if n.Props.Kind == "file" && info.IsDir() {
 			rep.add(Drift{Kind: "kind-mismatch", Path: rel, Detail: "declared file but filesystem is dir"})
 			return
 		}
-		if n.Kind != "dir" {
+		if n.Props.Kind != "dir" {
 			return
 		}
 		entries, err := os.ReadDir(abs)
@@ -164,7 +167,7 @@ func audit(root string) (*Report, error) {
 			if isIgnoredNode(child) {
 				continue
 			}
-			rep.add(Drift{Kind: "missing", Path: rel + "/" + name, Detail: fmt.Sprintf("declared %s not found on disk", child.Kind)})
+			rep.add(Drift{Kind: "missing", Path: rel + "/" + name, Detail: fmt.Sprintf("declared %s not found on disk", child.Props.Kind)})
 		}
 	}
 
@@ -203,48 +206,9 @@ func audit(root string) (*Report, error) {
 		if isIgnoredNode(n) {
 			continue
 		}
-		rep.add(Drift{Kind: "missing", Path: name, Detail: fmt.Sprintf("declared %s not found on disk", n.Kind)})
+		rep.add(Drift{Kind: "missing", Path: name, Detail: fmt.Sprintf("declared %s not found on disk", n.Props.Kind)})
 	}
 	return rep, nil
-}
-
-func guessRole(rel string, isDir bool) string {
-	if isDir {
-		return "directory"
-	}
-	name := path.Base(rel)
-	ext := strings.ToLower(filepath.Ext(name))
-	if name == ".gitkeep" {
-		return "placeholder"
-	}
-	if strings.HasPrefix(rel, "contracts/") && ext == ".yaml" {
-		return "contract"
-	}
-	switch ext {
-	case ".md":
-		return "doc"
-	case ".sh":
-		return "script"
-	case ".go":
-		if strings.HasSuffix(name, "_test.go") {
-			return "test"
-		}
-		return "source"
-	case ".ts", ".tsx", ".vue", ".js", ".jsx", ".mjs", ".cjs":
-		if strings.HasSuffix(name, ".config.ts") || name == "vite.config.ts" || name == "playwright.config.ts" {
-			return "config"
-		}
-		if regexp.MustCompile(`\.(test|spec)\.[^.]+$`).MatchString(name) || strings.Contains(rel, "/e2e/") || strings.Contains(rel, "/testing/") {
-			return "test"
-		}
-		return "source"
-	case ".yaml", ".yml", ".json", ".mod", ".sum", ".lock", ".toml":
-		return "config"
-	case ".css", ".html", ".svg", ".png":
-		return "asset"
-	default:
-		return "config"
-	}
 }
 
 func formatMatches(name, format string) bool {
@@ -257,57 +221,49 @@ func formatMatches(name, format string) bool {
 // suggestNode 根据父目录的增长规则生成保守的建议节点与违规提示。
 func suggestNode(rel string, isDir bool, parent *archNode) *Suggestion {
 	name := path.Base(rel)
-	role := guessRole(rel, isDir)
 	kind := "file"
 	if isDir {
 		kind = "dir"
 	}
-	var b strings.Builder
-	b.WriteString("- id: " + quoteYAML(name) + "\n")
-	b.WriteString("  description: " + quoteYAML("待补充：说明 "+rel+" 的职责边界与内容约束") + "\n")
-	b.WriteString("  kind: " + kind + "\n")
-	b.WriteString("  fixed: false\n")
-	b.WriteString("  ignore: none\n")
-	b.WriteString("  public: false\n")
-	b.WriteString("  role: " + role + "\n")
+	props := fmt.Sprintf("description: %s, kind: %s, fixed: false, ignore: none, public: false", quoteYAML("待补充：说明 "+rel+" 的职责边界与内容约束"), kind)
 	if isDir {
-		b.WriteString("  can_create_files: false\n")
-		b.WriteString("  can_create_dirs: false\n")
+		props += ", can_create_files: false, can_create_dirs: false"
 	}
-	sug := &Suggestion{YAML: b.String()}
+	yamlText := "- id: " + quoteYAML(name) + "\n  props: { " + props + " }\n"
+	sug := &Suggestion{YAML: yamlText}
 	if parent == nil {
 		return sug
 	}
 	if isDir {
-		if !parent.CanCreateDirs {
+		if !parent.Props.CanCreateDirs {
 			sug.Warning = fmt.Sprintf("parent %s has can_create_dirs=false; widen the parent rule before adding a directory", parent.Path)
-		} else if parent.DirNamePattern != "" {
-			if re, err := regexp.Compile(parent.DirNamePattern); err == nil && !re.MatchString(name) {
-				sug.Warning = fmt.Sprintf("dir name %q does not match parent dir_naming %q", name, parent.DirNamePattern)
+		} else if parent.Props.DirNamePattern != "" {
+			if re, err := regexp.Compile(parent.Props.DirNamePattern); err == nil && !re.MatchString(name) {
+				sug.Warning = fmt.Sprintf("dir name %q does not match parent dir_naming %q", name, parent.Props.DirNamePattern)
 			}
 		}
 		return sug
 	}
-	if !parent.CanCreateFiles {
+	if !parent.Props.CanCreateFiles {
 		sug.Warning = fmt.Sprintf("parent %s has can_create_files=false; widen the parent rule before adding a file", parent.Path)
 		return sug
 	}
-	if parent.FileNamePattern != "" {
-		if re, err := regexp.Compile(parent.FileNamePattern); err == nil && !re.MatchString(name) {
-			sug.Warning = fmt.Sprintf("file name %q does not match parent file_naming %q", name, parent.FileNamePattern)
+	if parent.Props.FileNamePattern != "" {
+		if re, err := regexp.Compile(parent.Props.FileNamePattern); err == nil && !re.MatchString(name) {
+			sug.Warning = fmt.Sprintf("file name %q does not match parent file_naming %q", name, parent.Props.FileNamePattern)
 			return sug
 		}
 	}
-	if len(parent.FileFormats) > 0 {
+	if len(parent.Props.FileFormats) > 0 {
 		ok := false
-		for _, f := range parent.FileFormats {
+		for _, f := range parent.Props.FileFormats {
 			if formatMatches(name, f) {
 				ok = true
 				break
 			}
 		}
 		if !ok {
-			sug.Warning = fmt.Sprintf("file name %q does not match parent file_formats %v", name, parent.FileFormats)
+			sug.Warning = fmt.Sprintf("file name %q does not match parent file_formats %v", name, parent.Props.FileFormats)
 		}
 	}
 	return sug

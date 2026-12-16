@@ -1,6 +1,7 @@
 # ADR 0052：platform.architecture 改为全量文件目录树 + 关系 + 依赖约束
 
 - 状态：已采纳（取代 ADR 0048 的 layout/dependencies 双契约模型，并取代 ADR 0027 中关于目录增长与代码落点的部分）
+- 2026-12-16 后续变更：[ADR 0053](0053-platform-architecture-props-cascade-dependency-tree.md) 将节点收敛为 id/props/children、relations 改为模式化级联映射、dependencies 改为单向依赖树；本文节点平铺字段、显式 relations 与四集合 dependencies 仅为历史记录
 - 日期：2026-12-16
 - 关联：`contracts/platform/architecture.yaml`、`contracts/_meta/platform.architecture.yaml`、`scripts/cmd/internal/check/architecture.go`、`scripts/cmd/internal/check/architecture_dependencies.go`、`scripts/cmd/internal/check/architecture_contract_test.go`
 

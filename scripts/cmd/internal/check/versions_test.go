@@ -603,27 +603,18 @@ func TestVersionsArchitectureCoverage(t *testing.T) {
 	root := versionsFixture(t, versionsTestContract)
 	writeCapFile(t, root, "contracts/platform/architecture.yaml", `id: platform.architecture
 summary: "x"
-schema_version: 2
+schema_version: 3
 stability: draft
 do_not: [ "x" ]
 tree:
   - id: src
-    description: "测试源码目录"
-    kind: dir
-    fixed: false
-    ignore: none
-    public: true
-    role: directory
-    can_create_files: true
-    file_naming: "^.*$"
-    file_formats: [ ".go" ]
-    can_create_dirs: false
+    props: { description: "测试源码目录", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: "^.*$", file_formats: [.go], can_create_dirs: false }
     children:
-      - { id: a.go, description: "测试源码文件", kind: file, fixed: false, ignore: none, public: false, role: source }
-relations:
-  - { id: assoc, description: "测试关系", kinds: [ associates ], sources: [ src ], targets: [ src ] }
+      - id: a.go
+        props: { description: "测试源码文件", kind: file, fixed: false, ignore: none, public: false }
 dependencies:
-  - { id: app, description: "测试依赖", target: src, depends_on: [ ], depended_by: [ ], forbidden_depends_on: [ ], forbidden_depended_by: [ ], imports: [ "std", "context", "example.com/unversioned" ] }
+  - id: src
+    props: { description: "测试依赖", imports: ["std", "context", "example.com/unversioned"] }
 `)
 	c := &Checker{root: root}
 	c.checkVersions()

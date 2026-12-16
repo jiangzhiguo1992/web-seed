@@ -272,12 +272,12 @@
 | platform.access | access-limit | access-limit | 2 | 2 | 0 |
 | platform.access | access-rate-limit-policy | access-rate-limit-policy | 2 | 1 | 0 |
 | platform.architecture | architecture-tree | architecture-tree | 4 | 0 | 0 |
-| platform.architecture | architecture-ignore | architecture-ignore | 2 | 0 | 0 |
-| platform.architecture | architecture-growth | architecture-growth | 7 | 0 | 0 |
+| platform.architecture | architecture-ignore | architecture-ignore | 1 | 0 | 0 |
+| platform.architecture | architecture-growth | architecture-growth | 6 | 0 | 0 |
 | platform.architecture | architecture-public | architecture-public | 2 | 0 | 0 |
-| platform.architecture | architecture-relation | architecture-relation | 7 | 0 | 0 |
+| platform.architecture | architecture-relation | architecture-relation | 2 | 0 | 0 |
 | platform.architecture | architecture-dependency | architecture-dependency | 2 | 0 | 0 |
-| platform.architecture | architecture-boundary | architecture-boundary | 4 | 0 | 0 |
+| platform.architecture | architecture-boundary | architecture-boundary | 2 | 0 | 0 |
 | platform.architecture | architecture-import | architecture-import | 5 | 0 | 0 |
 | platform.configs | config-unique | config-unique | 2 | 0 | 0 |
 | platform.configs | config-single-source | config-single-source | 1 | 0 | 0 |

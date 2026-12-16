@@ -1,5 +1,5 @@
 // architecture.go 校验 platform.architecture：
-// 仓库全量文件/目录树、条目角色与忽略模式、目录增长规则、public 访问与关系定义。
+// 仓库全量文件/目录树（id/props/children）、忽略模式、目录增长规则、public 访问与模式化级联映射。
 package check
 
 import (
@@ -12,6 +12,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"go.yaml.in/yaml/v4"
 )
 
 const archContractRel = "contracts/platform/architecture.yaml"
@@ -29,7 +31,6 @@ type archNode struct {
 	Fixed       bool
 	Ignore      string
 	Public      bool
-	Role        string
 
 	HasCanCreateFiles bool
 	CanCreateFiles    bool
@@ -40,9 +41,6 @@ type archNode struct {
 	CanCreateDirs    bool
 	DirNaming        string
 	DirFileFormats   []string
-
-	MaxFiles *int
-	MaxDirs  *int
 
 	Children []*archNode
 	Raw      map[string]any
@@ -158,45 +156,6 @@ func validRepoGlob(p string) bool {
 	return true
 }
 
-func makefileHasTarget(root, target string) bool {
-	b, err := os.ReadFile(filepath.Join(root, "Makefile"))
-	if err != nil {
-		return false
-	}
-	re := regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(target) + `\s*:`)
-	return re.Match(b)
-}
-
-// makefileGenTargets 收集 `gen:` recipe 通过 $(MAKE) 直接调用的目标。
-func makefileGenTargets(root string) map[string]bool {
-	out := map[string]bool{}
-	b, err := os.ReadFile(filepath.Join(root, "Makefile"))
-	if err != nil {
-		return out
-	}
-	callRe := regexp.MustCompile(`\$\(MAKE\)\s+([A-Za-z0-9_.-]+)`)
-	inGen := false
-	for _, line := range strings.Split(string(b), "\n") {
-		if strings.HasPrefix(line, "gen:") {
-			inGen = true
-			continue
-		}
-		if !inGen {
-			continue
-		}
-		if strings.TrimSpace(line) == "" {
-			continue
-		}
-		if !strings.HasPrefix(line, "\t") {
-			break
-		}
-		for _, m := range callRe.FindAllStringSubmatch(line, -1) {
-			out[m[1]] = true
-		}
-	}
-	return out
-}
-
 func isArchPathWithin(p, prefix string) bool {
 	return p == prefix || strings.HasPrefix(p, prefix+"/")
 }
@@ -249,41 +208,34 @@ func loadArchNode(raw any, parentPath string, inheritedIgnored bool) *archNode {
 		return nil
 	}
 	id := stringValue(m["id"])
+	props, _ := asMap(m["props"])
+	if props == nil {
+		props = map[string]any{}
+	}
 	n := &archNode{
 		ID:          id,
 		Path:        archJoin(parentPath, id),
-		Description: stringValue(m["description"]),
-		Kind:        stringValue(m["kind"]),
-		Ignore:      stringValue(m["ignore"]),
-		Role:        stringValue(m["role"]),
-		Raw:         m,
+		Description: stringValue(props["description"]),
+		Kind:        stringValue(props["kind"]),
+		Ignore:      stringValue(props["ignore"]),
+		Raw:         props,
 	}
-	n.Fixed, _ = m["fixed"].(bool)
-	n.Public, _ = m["public"].(bool)
+	n.Fixed, _ = props["fixed"].(bool)
+	n.Public, _ = props["public"].(bool)
 	n.effectiveIgnored = inheritedIgnored || n.Ignore == "git" || n.Ignore == "all"
 
-	if v, ok := m["can_create_files"]; ok {
+	if v, ok := props["can_create_files"]; ok {
 		n.HasCanCreateFiles = true
 		n.CanCreateFiles, _ = v.(bool)
 	}
-	n.FileNaming = stringValue(m["file_naming"])
-	n.FileFormats = archStringList(m["file_formats"])
-	if v, ok := m["can_create_dirs"]; ok {
+	n.FileNaming = stringValue(props["file_naming"])
+	n.FileFormats = archStringList(props["file_formats"])
+	if v, ok := props["can_create_dirs"]; ok {
 		n.HasCanCreateDirs = true
 		n.CanCreateDirs, _ = v.(bool)
 	}
-	n.DirNaming = stringValue(m["dir_naming"])
-	n.DirFileFormats = archStringList(m["dir_file_formats"])
-	if v, ok := m["max_files"]; ok {
-		if i, ok := toInt(v); ok {
-			n.MaxFiles = &i
-		}
-	}
-	if v, ok := m["max_dirs"]; ok {
-		if i, ok := toInt(v); ok {
-			n.MaxDirs = &i
-		}
-	}
+	n.DirNaming = stringValue(props["dir_naming"])
+	n.DirFileFormats = archStringList(props["dir_file_formats"])
 	for _, childRaw := range asList(m["children"]) {
 		if child := loadArchNode(childRaw, n.Path, n.effectiveIgnored); child != nil {
 			n.Children = append(n.Children, child)
@@ -347,7 +299,6 @@ func (c *Checker) archManagedFilePaths() []string {
 // archDependencyImportItem 是 platform.versions 覆盖校验需要的依赖项导入视图。
 type archDependencyImportItem struct {
 	ID       string
-	Target   string
 	Language string
 	Imports  []string
 }
@@ -361,11 +312,16 @@ func (c *Checker) archDependencyImportItems() []archDependencyImportItem {
 	}
 	t := c.loadArchTreeFromDoc(doc)
 	out := make([]archDependencyImportItem, 0)
-	for _, raw := range asList(doc["dependencies"]) {
+	var walk func(raw any)
+	walk = func(raw any) {
 		item, _ := asMap(raw)
-		target := stringValue(item["target"])
+		if item == nil {
+			return
+		}
+		id := stringValue(item["id"])
+		props, _ := asMap(item["props"])
 		lang := ""
-		if n, ok := t.byPath[target]; ok {
+		if n, ok := t.byPath[id]; ok {
 			var findLang func(x *archNode) string
 			findLang = func(x *archNode) string {
 				if x.effectiveIgnored {
@@ -384,11 +340,16 @@ func (c *Checker) archDependencyImportItems() []archDependencyImportItem {
 			lang = findLang(n)
 		}
 		out = append(out, archDependencyImportItem{
-			ID:       stringValue(item["id"]),
-			Target:   target,
+			ID:       id,
 			Language: lang,
-			Imports:  archStringList(item["imports"]),
+			Imports:  archStringList(props["imports"]),
 		})
+		for _, child := range asList(item["children"]) {
+			walk(child)
+		}
+	}
+	for _, raw := range asList(doc["dependencies"]) {
+		walk(raw)
 	}
 	return out
 }
@@ -438,6 +399,7 @@ func (c *Checker) checkArchitecture() {
 	}
 	t := c.loadArchTreeFromDoc(doc)
 	c.checkArchTree(t)
+	c.checkArchNodeStyle()
 	c.checkArchIgnore(t)
 	c.checkArchGrowth(t)
 	c.checkArchRelations(t, doc)
@@ -445,7 +407,7 @@ func (c *Checker) checkArchitecture() {
 	c.checkArchImports(t, deps)
 }
 
-// checkArchTree 校验树结构、id/path 唯一性、真实文件系统存在性与完整性、role 自洽。
+// checkArchTree 校验树结构、id/path 唯一性、真实文件系统存在性与完整性。
 func (c *Checker) checkArchTree(t *archTree) {
 	rel := t.rel
 	parentSeen := map[string]bool{}
@@ -463,7 +425,7 @@ func (c *Checker) checkArchTree(t *archTree) {
 		if n.Kind != "file" && n.Kind != "dir" {
 			c.rulef("architecture-tree", "%s: node %s has invalid kind %q", rel, n.Path, n.Kind)
 		}
-		if n.Kind == "file" && len(asList(n.Raw["children"])) > 0 {
+		if n.Kind == "file" && len(n.Children) > 0 {
 			c.rulef("architecture-tree", "%s: file node %s must not declare children", rel, n.Path)
 		}
 		for _, ch := range n.Children {
@@ -556,44 +518,14 @@ func (c *Checker) checkArchTree(t *archTree) {
 		}
 	}
 
-	// role 与 kind/路径自洽（ignore/local 的对账在 architecture-ignore）。
-	for _, n := range t.ordered {
-		if n.Role == "local" || n.Ignore == "git" || n.Ignore == "all" {
-			continue
-		}
-		switch n.Kind {
-		case "dir":
-			if n.Role != "directory" {
-				c.rulef("architecture-tree", "%s: directory %s must have role directory, got %q", rel, n.Path, n.Role)
-			}
-		case "file":
-			if n.Role == "directory" {
-				c.rulef("architecture-tree", "%s: file %s must not have role directory", rel, n.Path)
-			}
-		}
-		base := path.Base(n.Path)
-		if (n.Role == "placeholder") != (base == ".gitkeep") {
-			c.rulef("architecture-tree", "%s: placeholder role must be used exactly for .gitkeep (%s)", rel, n.Path)
-		}
-		if n.Role == "contract" && !strings.HasPrefix(n.Path, "contracts/") {
-			c.rulef("architecture-tree", "%s: contract role is only allowed under contracts/ (%s)", rel, n.Path)
-		}
-	}
 }
 
 // checkArchIgnore 校验 ignore 语义与 fixed 约束，并在 git 仓库中校验 ignored 路径未被跟踪。
 func (c *Checker) checkArchIgnore(t *archTree) {
 	rel := t.rel
 	for _, n := range t.ordered {
-		ignored := n.Ignore == "git" || n.Ignore == "all"
 		if n.Fixed && n.Ignore != "none" {
 			c.rulef("architecture-ignore", "%s: fixed node %s must have ignore none", rel, n.Path)
-		}
-		if ignored && n.Role != "local" {
-			c.rulef("architecture-ignore", "%s: ignored node %s (ignore=%s) must have role local", rel, n.Path, n.Ignore)
-		}
-		if !ignored && n.Role == "local" {
-			c.rulef("architecture-ignore", "%s: role local node %s must have ignore git or all", rel, n.Path)
 		}
 		if n.Fixed && n.Ignore == "none" {
 			if _, err := os.Stat(filepath.Join(c.root, n.Path)); err != nil {
@@ -639,7 +571,7 @@ func archGitTracked(root string) (map[string]bool, bool) {
 // checkArchGrowth 校验目录增长规则：创建开关、命名正则、格式白名单与数量上限。
 func (c *Checker) checkArchGrowth(t *archTree) {
 	rel := t.rel
-	dirOnlyKeys := []string{"can_create_files", "file_naming", "file_formats", "can_create_dirs", "dir_naming", "dir_file_formats", "max_files", "max_dirs"}
+	dirOnlyKeys := []string{"can_create_files", "file_naming", "file_formats", "can_create_dirs", "dir_naming", "dir_file_formats"}
 	for _, n := range t.ordered {
 		if n.Kind != "dir" {
 			for _, k := range dirOnlyKeys {
@@ -678,7 +610,7 @@ func (c *Checker) checkArchGrowth(t *archTree) {
 				}
 			}
 			for _, ch := range n.Children {
-				if ch.Kind != "file" || ch.Role == "placeholder" || ch.Role == "local" {
+				if ch.Kind != "file" || archIsPlaceholder(ch) || ch.effectiveIgnored {
 					continue
 				}
 				if re != nil && !re.MatchString(ch.ID) {
@@ -727,7 +659,7 @@ func (c *Checker) checkArchGrowth(t *archTree) {
 							checkFiles(ch)
 							continue
 						}
-						if ch.Role == "placeholder" || ch.Role == "local" {
+						if archIsPlaceholder(ch) {
 							continue
 						}
 						if !archFormatListMatches(ch.ID, n.DirFileFormats) {
@@ -743,54 +675,367 @@ func (c *Checker) checkArchGrowth(t *archTree) {
 			}
 		}
 
-		fileCount, dirCount := 0, 0
-		for _, ch := range n.Children {
-			if ch.Kind == "dir" {
-				dirCount++
-			} else {
-				fileCount++
-			}
-		}
-		if n.MaxFiles != nil && fileCount > *n.MaxFiles {
-			c.rulef("architecture-growth", "%s: directory %s has %d direct files, exceeding max_files %d", rel, n.Path, fileCount, *n.MaxFiles)
-		}
-		if n.MaxDirs != nil && dirCount > *n.MaxDirs {
-			c.rulef("architecture-growth", "%s: directory %s has %d direct dirs, exceeding max_dirs %d", rel, n.Path, dirCount, *n.MaxDirs)
-		}
 	}
+}
+
+func archIsPlaceholder(n *archNode) bool {
+	return n.Kind == "file" && n.ID == ".gitkeep"
 }
 
 type archRelation struct {
 	ID          string
 	Description string
-	Kinds       []string
-	Sources     []string
-	Targets     []string
-	Source      string
-	Command     string
-	Cardinality string
+	Primary     string
+	Mapped      []string
 }
 
-func archHasKind(kinds []string, want string) bool {
-	return containsString(kinds, want)
+type archPattern struct {
+	Raw     string
+	Re      *regexp.Regexp
+	Names   []string
+	Filters map[string]string
 }
 
-// checkArchRelations 校验 relations 定义、派生命令、级联语义与 generated 角色覆盖。
+var (
+	archTemplatePlaceholderRe = regexp.MustCompile(`\{([^{}]*)\}`)
+	archPlaceholderNameRe     = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+	archWordRe                = regexp.MustCompile(`[A-Z]+[a-z0-9]*|[a-z0-9]+`)
+)
+
+var archCaseFilters = map[string]bool{"pascal": true, "camel": true, "snake": true, "kebab": true}
+
+// compileArchPattern 把 `contracts/x/{name}.yaml` 这类路径模板编译为锚定正则。
+// primary 不允许带大小写过滤；mapped 可用 {name:pascal|camel|snake|kebab}。
+func compileArchPattern(raw string, primary bool) (*archPattern, error) {
+	if raw == "" {
+		return nil, fmt.Errorf("empty path template")
+	}
+	var b strings.Builder
+	b.WriteString("^")
+	names := make([]string, 0)
+	filters := map[string]string{}
+	pos := 0
+	for _, loc := range archTemplatePlaceholderRe.FindAllStringSubmatchIndex(raw, -1) {
+		lit := raw[pos:loc[0]]
+		if strings.ContainsAny(lit, "{}") {
+			return nil, fmt.Errorf("template %q has an unmatched brace", raw)
+		}
+		b.WriteString(regexp.QuoteMeta(lit))
+		spec := raw[loc[2]:loc[3]]
+		name, filter, hasFilter := strings.Cut(spec, ":")
+		if !archPlaceholderNameRe.MatchString(name) {
+			return nil, fmt.Errorf("placeholder {%s} must use a snake_case name", spec)
+		}
+		if _, dup := filters[name]; dup {
+			return nil, fmt.Errorf("duplicate placeholder {%s}", name)
+		}
+		if hasFilter {
+			if primary {
+				return nil, fmt.Errorf("primary placeholder {%s} must not use a filter", spec)
+			}
+			if !archCaseFilters[filter] {
+				return nil, fmt.Errorf("unknown placeholder filter %q", filter)
+			}
+		}
+		filters[name] = filter
+		names = append(names, name)
+		b.WriteString("(?P<" + name + ">[^/]+)")
+		pos = loc[1]
+	}
+	tail := raw[pos:]
+	if strings.ContainsAny(tail, "{}") {
+		return nil, fmt.Errorf("template %q has an unmatched brace", raw)
+	}
+	b.WriteString(regexp.QuoteMeta(tail))
+	b.WriteString("$")
+	re, err := regexp.Compile(b.String())
+	if err != nil {
+		return nil, err
+	}
+	skeleton := archTemplatePlaceholderRe.ReplaceAllString(raw, "x")
+	if !validRepoPath(skeleton) {
+		return nil, fmt.Errorf("template %q is not a repository-relative path", raw)
+	}
+	return &archPattern{Raw: raw, Re: re, Names: names, Filters: filters}, nil
+}
+
+func (p *archPattern) match(value string) (map[string]string, bool) {
+	m := p.Re.FindStringSubmatch(value)
+	if m == nil {
+		return nil, false
+	}
+	caps := map[string]string{}
+	for i, name := range p.Re.SubexpNames() {
+		if name != "" {
+			caps[name] = m[i]
+		}
+	}
+	return caps, true
+}
+
+func (p *archPattern) render(caps map[string]string) (string, error) {
+	var b strings.Builder
+	pos := 0
+	for _, loc := range archTemplatePlaceholderRe.FindAllStringSubmatchIndex(p.Raw, -1) {
+		b.WriteString(p.Raw[pos:loc[0]])
+		spec := p.Raw[loc[2]:loc[3]]
+		name, filter, _ := strings.Cut(spec, ":")
+		value, ok := caps[name]
+		if !ok {
+			return "", fmt.Errorf("missing capture %q", name)
+		}
+		out, err := archApplyCase(value, filter)
+		if err != nil {
+			return "", err
+		}
+		b.WriteString(out)
+		pos = loc[1]
+	}
+	b.WriteString(p.Raw[pos:])
+	return b.String(), nil
+}
+
+func archWordTokens(v string) []string {
+	matches := archWordRe.FindAllString(v, -1)
+	out := make([]string, 0, len(matches))
+	for _, m := range matches {
+		out = append(out, strings.ToLower(m))
+	}
+	return out
+}
+
+func archApplyCase(value, filter string) (string, error) {
+	if filter == "" {
+		return value, nil
+	}
+	words := archWordTokens(value)
+	if len(words) == 0 {
+		return "", fmt.Errorf("cannot apply %s to %q", filter, value)
+	}
+	upperFirst := func(s string) string {
+		if s == "" {
+			return s
+		}
+		return strings.ToUpper(s[:1]) + s[1:]
+	}
+	switch filter {
+	case "pascal":
+		var b strings.Builder
+		for _, w := range words {
+			b.WriteString(upperFirst(w))
+		}
+		return b.String(), nil
+	case "camel":
+		var b strings.Builder
+		b.WriteString(words[0])
+		for _, w := range words[1:] {
+			b.WriteString(upperFirst(w))
+		}
+		return b.String(), nil
+	case "snake":
+		return strings.Join(words, "_"), nil
+	case "kebab":
+		return strings.Join(words, "-"), nil
+	}
+	return "", fmt.Errorf("unknown placeholder filter %q", filter)
+}
+
+// archInverseCandidates 把 mapped 的值还原为 primary 可能使用的原始写法。
+// 支持 snake_case / kebab-case 等常见命名；最终由“primary 能匹配且正向渲染后等于 mapped”校验。
+func archInverseCandidates(p *archPattern, caps map[string]string) []map[string]string {
+	combos := []map[string]string{{}}
+	for _, name := range p.Names {
+		value := caps[name]
+		var candidates []string
+		if p.Filters[name] == "" {
+			candidates = []string{value}
+		} else {
+			words := archWordTokens(value)
+			candidates = []string{strings.Join(words, "_"), strings.Join(words, "-"), value}
+		}
+		seen := map[string]bool{}
+		uniq := candidates[:0]
+		for _, cand := range candidates {
+			if cand != "" && !seen[cand] {
+				seen[cand] = true
+				uniq = append(uniq, cand)
+			}
+		}
+		next := make([]map[string]string, 0, len(combos)*len(uniq))
+		for _, combo := range combos {
+			for _, cand := range uniq {
+				cp := make(map[string]string, len(combo)+1)
+				for k, v := range combo {
+					cp[k] = v
+				}
+				cp[name] = cand
+				next = append(next, cp)
+			}
+		}
+		combos = next
+	}
+	return combos
+}
+
+func archSameNameSet(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	seen := map[string]bool{}
+	for _, v := range a {
+		seen[v] = true
+	}
+	for _, v := range b {
+		if !seen[v] {
+			return false
+		}
+	}
+	return true
+}
+
+func archFileExistsAt(root, p string) bool {
+	info, err := os.Stat(filepath.Join(root, p))
+	return err == nil && !info.IsDir()
+}
+
+func archPathInList(list []string, want string) bool {
+	for _, v := range list {
+		if v == want {
+			return true
+		}
+	}
+	return false
+}
+
+// checkArchNodeStyle 校验 tree 与 dependencies 的 props 必须写成单行 flow mapping，
+// 以及 tree.props.kind / props.ignore 的值不得加引号。展示约束是契约的一部分，交给 contract-check 固化。
+func (c *Checker) checkArchNodeStyle() {
+	rel := archContractRel
+	full := filepath.Join(c.root, rel)
+	root, err := loadYAMLNode(full)
+	if err != nil {
+		return
+	}
+	raw, err := os.ReadFile(full)
+	if err != nil {
+		return
+	}
+	lines := strings.Split(string(raw), "\n")
+	mappingGet := func(n *yaml.Node, key string) *yaml.Node {
+		if n == nil || n.Kind != yaml.MappingNode {
+			return nil
+		}
+		for i := 0; i+1 < len(n.Content); i += 2 {
+			if n.Content[i].Value == key {
+				return n.Content[i+1]
+			}
+		}
+		return nil
+	}
+	checkProps := func(props *yaml.Node, where string, checkKindIgnore bool) {
+		if props == nil {
+			return
+		}
+		if props.Kind != yaml.MappingNode || props.Style != yaml.FlowStyle {
+			c.rulef("architecture-tree", "%s: %s props must be a single-line flow mapping", rel, where)
+		} else if props.Line-1 >= 0 && props.Line-1 < len(lines) && !archFlowMappingOnOneLine(lines[props.Line-1], props.Column-1) {
+			c.rulef("architecture-tree", "%s: %s props must be a single-line flow mapping", rel, where)
+		}
+		if checkKindIgnore {
+			for _, key := range []string{"kind", "ignore"} {
+				if v := mappingGet(props, key); v != nil && v.Kind == yaml.ScalarNode && v.Style != 0 {
+					c.rulef("architecture-tree", "%s: %s props.%s must not be quoted", rel, where, key)
+				}
+			}
+		}
+	}
+	var walk func(seq *yaml.Node, parent string, tree bool)
+	walk = func(seq *yaml.Node, parent string, tree bool) {
+		if seq == nil || seq.Kind != yaml.SequenceNode {
+			return
+		}
+		for i, item := range seq.Content {
+			if item.Kind != yaml.MappingNode {
+				continue
+			}
+			id := ""
+			if idNode := mappingGet(item, "id"); idNode != nil {
+				id = idNode.Value
+			}
+			where := id
+			if tree {
+				where = archJoin(parent, id)
+			}
+			if where == "" {
+				where = fmt.Sprintf("node[%d]", i)
+			}
+			checkProps(mappingGet(item, "props"), where, tree)
+			if children := mappingGet(item, "children"); children != nil {
+				walk(children, where, tree)
+			}
+		}
+	}
+	walk(mappingGet(root, "tree"), "", true)
+	walk(mappingGet(root, "dependencies"), "", false)
+}
+
+// archFlowMappingOnOneLine 从 `{` 所在列起检查该映射在同一物理行内闭合。
+func archFlowMappingOnOneLine(line string, start int) bool {
+	if start < 0 || start >= len(line) || line[start] != '{' {
+		return false
+	}
+	depth := 0
+	var quote byte
+	for i := start; i < len(line); i++ {
+		ch := line[i]
+		if quote != 0 {
+			if ch == '\\' && quote == '"' {
+				i++
+				continue
+			}
+			if ch == quote {
+				quote = 0
+			}
+			continue
+		}
+		switch ch {
+		case '\'', '"':
+			quote = ch
+		case '{':
+			depth++
+		case '}':
+			depth--
+			if depth == 0 {
+				return strings.TrimSpace(line[i+1:]) == ""
+			}
+		}
+	}
+	return false
+}
+
+// checkArchRelations 校验模式化级联映射：primary 是权威侧，mapped 跟随 primary 的存在性。
+// primary 缺失时 mapped 必须删除；primary 存在而 mapped 缺失时 mapped 必须重建。
 func (c *Checker) checkArchRelations(t *archTree, doc map[string]any) {
 	rel := t.rel
 	seenID := map[string]bool{}
-	generatedTargets := map[string]bool{}
+	files := make([]string, 0, len(t.ordered))
+	fileSet := map[string]bool{}
+	for _, n := range t.ordered {
+		if n.Kind == "file" && !n.effectiveIgnored {
+			files = append(files, n.Path)
+			fileSet[n.Path] = true
+		}
+	}
+	mappedOwners := map[string]string{}
+	coveredMapped := map[string]bool{}
+	reportedPairs := map[string]bool{}
 	for i, raw := range asList(doc["relations"]) {
 		item, _ := asMap(raw)
 		r := archRelation{
 			ID:          stringValue(item["id"]),
 			Description: stringValue(item["description"]),
-			Kinds:       archStringList(item["kinds"]),
-			Sources:     archStringList(item["sources"]),
-			Targets:     archStringList(item["targets"]),
-			Source:      stringValue(item["source"]),
-			Command:     stringValue(item["command"]),
-			Cardinality: stringValue(item["cardinality"]),
+			Primary:     stringValue(item["primary"]),
+			Mapped:      archStringList(item["mapped"]),
 		}
 		where := fmt.Sprintf("%s: relations[%d] (%s)", rel, i, r.ID)
 		if r.ID == "" || !archKebabRe.MatchString(r.ID) {
@@ -803,138 +1048,138 @@ func (c *Checker) checkArchRelations(t *archTree, doc map[string]any) {
 		if strings.TrimSpace(r.Description) == "" {
 			c.rulef("architecture-relation", "%s: description must not be empty", where)
 		}
-		if len(r.Kinds) == 0 {
-			c.rulef("architecture-relation", "%s: kinds must not be empty", where)
+		if len(r.Mapped) == 0 {
+			c.rulef("architecture-relation", "%s: mapped must not be empty", where)
 		}
-		validKinds := map[string]bool{"derives": true, "associates": true, "cascade_delete": true, "cascade_update": true}
-		for _, k := range r.Kinds {
-			if !validKinds[k] {
-				c.rulef("architecture-relation", "%s: unknown kind %q", where, k)
-			}
-		}
-		if len(r.Sources) == 0 || len(r.Targets) == 0 {
-			c.rulef("architecture-relation", "%s: sources and targets must be non-empty", where)
-		}
-		checkPaths := func(field string, paths []string) {
-			for _, p := range paths {
-				if _, ok := t.byPath[p]; !ok {
-					c.rulef("architecture-relation", "%s: %s path %q is not declared in tree", where, field, p)
-				}
-			}
-		}
-		checkPaths("sources", r.Sources)
-		checkPaths("targets", r.Targets)
-		if r.Source != "" && !containsString(r.Sources, r.Source) {
-			c.rulef("architecture-relation", "%s: source %s must be included in sources", where, r.Source)
-		}
-
-		derives := archHasKind(r.Kinds, "derives")
-		cascadeDelete := archHasKind(r.Kinds, "cascade_delete")
-		cascadeUpdate := archHasKind(r.Kinds, "cascade_update")
-		if r.Command != "" && !derives {
-			c.rulef("architecture-relation", "%s: command is only allowed with derives", where)
-		}
-		if derives {
-			fields := strings.Fields(r.Command)
-			if len(fields) != 2 || fields[0] != "make" {
-				c.rulef("architecture-relation", "%s: derives requires command \"make <target>\"", where)
-			} else {
-				if !makefileHasTarget(c.root, fields[1]) {
-					c.rulef("architecture-relation", "%s: command target %s is not in Makefile", where, fields[1])
-				} else if !makefileGenTargets(c.root)[fields[1]] {
-					c.rulef("architecture-relation", "%s: command target %s is not wired into make gen", where, fields[1])
-				}
-			}
-			for _, tg := range r.Targets {
-				if strings.HasPrefix(tg, "contracts/") {
-					c.rulef("architecture-relation", "%s: derives target %s must not be inside contracts/", where, tg)
-				}
-				if n, ok := t.byPath[tg]; ok {
-					if n.effectiveIgnored {
-						// 忽略的生成投影（如 build/）允许不存在/非 generated 角色，由 role local 表示。
-						continue
-					}
-					var markTargets func(x *archNode)
-					markTargets = func(x *archNode) {
-						if x.effectiveIgnored {
-							return
-						}
-						if x.Kind == "file" {
-							if x.Role != "generated" {
-								c.rulef("architecture-relation", "%s: derives target %s must have role generated, got %q", where, x.Path, x.Role)
-							}
-							generatedTargets[x.Path] = true
-						}
-						for _, ch := range x.Children {
-							markTargets(ch)
-						}
-					}
-					markTargets(n)
-				}
-			}
-		}
-		if cascadeDelete || cascadeUpdate {
-			if r.Source == "" {
-				c.rulef("architecture-relation", "%s: cascade kinds require source", where)
-			} else if !containsString(r.Sources, r.Source) {
-				c.rulef("architecture-relation", "%s: source %s must be included in sources", where, r.Source)
-			}
-			if len(r.Targets) == 0 {
-				c.rulef("architecture-relation", "%s: cascade kinds require targets", where)
-			}
-			if r.Source != "" {
-				for _, tg := range r.Targets {
-					if r.Source == tg || isArchPathWithin(tg, r.Source) || isArchPathWithin(r.Source, tg) {
-						c.rulef("architecture-relation", "%s: cascade source %s and target %s must not be the same or ancestor/descendant", where, r.Source, tg)
-					}
-				}
-			}
-		}
-		if cascadeDelete && r.Source != "" {
-			if sn, ok := t.byPath[r.Source]; ok && sn.Fixed {
-				c.rulef("architecture-relation", "%s: cascade_delete source %s must not be fixed", where, r.Source)
-			}
-			for _, tg := range r.Targets {
-				if tn, ok := t.byPath[tg]; ok && tn.Fixed {
-					c.rulef("architecture-relation", "%s: cascade_delete target %s must not be fixed", where, tg)
-				}
-			}
-		}
-		if r.Cardinality != "" {
-			ns, nt := len(r.Sources), len(r.Targets)
-			ok := false
-			switch r.Cardinality {
-			case "one_to_one":
-				ok = ns == 1 && nt == 1
-			case "one_to_many":
-				ok = ns == 1 && nt > 1
-			case "many_to_one":
-				ok = ns > 1 && nt == 1
-			case "many_to_many":
-				ok = ns > 1 && nt > 1
-			default:
-				c.rulef("architecture-relation", "%s: unknown cardinality %q", where, r.Cardinality)
-				ok = true
-			}
-			if !ok {
-				c.rulef("architecture-relation", "%s: cardinality %s does not match sources=%d targets=%d", where, r.Cardinality, ns, nt)
-			}
-		}
-	}
-	// 每个 role=generated 的节点必须被某个 derives 的 target（自身或祖先目录）覆盖。
-	for _, n := range t.ordered {
-		if n.Kind != "file" || n.Role != "generated" || n.effectiveIgnored {
+		primary, err := compileArchPattern(r.Primary, true)
+		if err != nil {
+			c.rulef("architecture-relation", "%s: invalid primary template %q: %v", where, r.Primary, err)
 			continue
 		}
-		covered := false
-		for tp := range generatedTargets {
-			if isArchPathWithin(n.Path, tp) {
-				covered = true
-				break
+		mappedPatterns := make([]*archPattern, 0, len(r.Mapped))
+		seenMapped := map[string]bool{}
+		badPattern := false
+		for _, rawMapped := range r.Mapped {
+			if seenMapped[rawMapped] {
+				c.rulef("architecture-relation", "%s: duplicate mapped template %q", where, rawMapped)
+			}
+			seenMapped[rawMapped] = true
+			mp, err := compileArchPattern(rawMapped, false)
+			if err != nil {
+				c.rulef("architecture-relation", "%s: invalid mapped template %q: %v", where, rawMapped, err)
+				badPattern = true
+				continue
+			}
+			if !archSameNameSet(primary.Names, mp.Names) {
+				c.rulef("architecture-relation", "%s: mapped template %q must use the same placeholders as primary %q", where, rawMapped, r.Primary)
+				badPattern = true
+				continue
+			}
+			mappedPatterns = append(mappedPatterns, mp)
+		}
+		if badPattern {
+			continue
+		}
+		for _, primaryPath := range files {
+			caps, ok := primary.match(primaryPath)
+			if !ok {
+				continue
+			}
+			primaryOnDisk := archFileExistsAt(c.root, primaryPath)
+			seenForPrimary := map[string]bool{}
+			for _, mp := range mappedPatterns {
+				mappedPath, err := mp.render(caps)
+				if err != nil {
+					c.rulef("architecture-relation", "%s: render mapped from primary %s: %v", where, primaryPath, err)
+					continue
+				}
+				if !validRepoPath(mappedPath) {
+					c.rulef("architecture-relation", "%s: rendered mapped path %q is invalid", where, mappedPath)
+					continue
+				}
+				if seenForPrimary[mappedPath] {
+					c.rulef("architecture-relation", "%s: mapped path %s is rendered more than once for primary %s", where, mappedPath, primaryPath)
+					continue
+				}
+				seenForPrimary[mappedPath] = true
+				if prev, ok := mappedOwners[mappedPath]; ok {
+					if prev != primaryPath {
+						c.rulef("architecture-relation", "%s: mapped path %s is produced by both %s and %s", where, mappedPath, prev, primaryPath)
+					}
+				} else {
+					mappedOwners[mappedPath] = primaryPath
+				}
+				coveredMapped[mappedPath] = true
+				mn, declared := t.byPath[mappedPath]
+				declared = declared && mn.Kind == "file"
+				mappedOnDisk := archFileExistsAt(c.root, mappedPath)
+				pairKey := primaryPath + "\x00" + mappedPath
+				if !primaryOnDisk {
+					if declared || mappedOnDisk {
+						c.rulef("architecture-relation", "%s: primary %s is missing; mapped file %s is orphaned and must be deleted with primary", where, primaryPath, mappedPath)
+						reportedPairs[pairKey] = true
+					}
+					continue
+				}
+				if !declared {
+					c.rulef("architecture-relation", "%s: primary %s exists but mapped file %s is missing from tree and must be recreated from primary", where, primaryPath, mappedPath)
+					continue
+				}
+				if !mappedOnDisk {
+					c.rulef("architecture-relation", "%s: primary %s exists but mapped file %s is missing; recreate it from primary", where, primaryPath, mappedPath)
+				}
 			}
 		}
-		if !covered {
-			c.rulef("architecture-relation", "%s: role generated node %s is not covered by any derives target", rel, n.Path)
+		// 反向扫描：primary 已从 tree/磁盘消失时，残存的 mapped 文件必须删除。
+		for _, mp := range mappedPatterns {
+			for _, mappedPath := range files {
+				if coveredMapped[mappedPath] {
+					continue
+				}
+				mappedCaps, ok := mp.match(mappedPath)
+				if !ok {
+					continue
+				}
+				foundPrimary := ""
+				for _, cand := range archInverseCandidates(mp, mappedCaps) {
+					primaryPath, err := primary.render(cand)
+					if err != nil {
+						continue
+					}
+					gotCaps, ok := primary.match(primaryPath)
+					if !ok || len(gotCaps) != len(cand) {
+						continue
+					}
+					same := true
+					for k, v := range cand {
+						if gotCaps[k] != v {
+							same = false
+							break
+						}
+					}
+					if !same {
+						continue
+					}
+					forward, err := mp.render(gotCaps)
+					if err != nil || forward != mappedPath {
+						continue
+					}
+					foundPrimary = primaryPath
+					break
+				}
+				if foundPrimary == "" {
+					continue
+				}
+				if fileSet[foundPrimary] || archFileExistsAt(c.root, foundPrimary) {
+					continue
+				}
+				pairKey := foundPrimary + "\x00" + mappedPath
+				if reportedPairs[pairKey] {
+					continue
+				}
+				reportedPairs[pairKey] = true
+				c.rulef("architecture-relation", "%s: primary %s is missing; mapped file %s is orphaned and must be deleted", where, foundPrimary, mappedPath)
+			}
 		}
 	}
 }

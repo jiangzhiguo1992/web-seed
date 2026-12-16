@@ -20,72 +20,27 @@ func writeFixture(t *testing.T, root, rel, body string) {
 
 const auditContract = `id: platform.architecture
 summary: "audit fixture"
-schema_version: 2
+schema_version: 3
 stability: draft
 do_not: [ "x" ]
 tree:
   - id: README.md
-    description: "root readme"
-    kind: file
-    fixed: false
-    ignore: none
-    public: false
-    role: doc
+    props: { description: "root readme", kind: file, fixed: false, ignore: none, public: false }
   - id: src
-    description: "source dir"
-    kind: dir
-    fixed: false
-    ignore: none
-    public: false
-    role: directory
-    can_create_files: true
-    file_naming: "^[a-z][a-z0-9_]*[.]go$"
-    file_formats: [ ".go" ]
-    can_create_dirs: false
+    props: { description: "source dir", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: "^[a-z][a-z0-9_]*[.]go$", file_formats: [.go], can_create_dirs: false }
     children:
       - id: a.go
-        description: "a source"
-        kind: file
-        fixed: false
-        ignore: none
-        public: false
-        role: source
+        props: { description: "a source", kind: file, fixed: false, ignore: none, public: false }
   - id: contracts
-    description: "contracts root"
-    kind: dir
-    fixed: false
-    ignore: none
-    public: false
-    role: directory
-    can_create_files: false
-    can_create_dirs: false
+    props: { description: "contracts root", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
     children:
       - id: platform
-        description: "platform contracts"
-        kind: dir
-        fixed: false
-        ignore: none
-        public: false
-        role: directory
-        can_create_files: false
-        can_create_dirs: false
+        props: { description: "platform contracts", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
         children:
           - id: architecture.yaml
-            description: "architecture contract"
-            kind: file
-            fixed: false
-            ignore: none
-            public: false
-            role: contract
+            props: { description: "architecture contract", kind: file, fixed: false, ignore: none, public: false }
   - id: node_modules
-    description: "ignored deps"
-    kind: dir
-    fixed: false
-    ignore: all
-    public: false
-    role: local
-    can_create_files: false
-    can_create_dirs: false
+    props: { description: "ignored deps", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
 `
 
 func fixtureRoot(t *testing.T) string {
@@ -132,7 +87,7 @@ func TestAuditReportsMissingUndeclaredAndSuggests(t *testing.T) {
 		t.Fatalf("undeclared file not reported: %+v", rep.Drifts)
 	}
 	d := got["undeclared src/Bad-Name.go"]
-	if d.Suggestion == nil || !strings.Contains(d.Suggestion.YAML, `id: "Bad-Name.go"`) || !strings.Contains(d.Suggestion.YAML, "role: source") {
+	if d.Suggestion == nil || !strings.Contains(d.Suggestion.YAML, `id: "Bad-Name.go"`) || !strings.Contains(d.Suggestion.YAML, "kind: file") || strings.Contains(d.Suggestion.YAML, "role") {
 		t.Fatalf("suggestion missing node fields: %+v", d.Suggestion)
 	}
 	if d.Suggestion.Warning == "" || !strings.Contains(d.Suggestion.Warning, "file_naming") {
@@ -144,7 +99,7 @@ func TestAuditReportsMissingUndeclaredAndSuggests(t *testing.T) {
 	if _, ok := got["undeclared newdir"]; !ok {
 		t.Fatalf("undeclared root dir not reported: %+v", rep.Drifts)
 	}
-	if d := got["undeclared newdir"]; d.Suggestion == nil || !strings.Contains(d.Suggestion.YAML, "can_create_files: false") {
+	if d := got["undeclared newdir"]; d.Suggestion == nil || !strings.Contains(d.Suggestion.YAML, "can_create_files: false") || !strings.Contains(d.Suggestion.YAML, "props: { ") {
 		t.Fatalf("dir suggestion missing dir fields: %+v", d.Suggestion)
 	}
 }
