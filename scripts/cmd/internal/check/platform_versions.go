@@ -433,6 +433,10 @@ func (c *Checker) checkVersions() {
 			if pkg == "std" || strings.HasPrefix(pkg, "node:") || strings.HasPrefix(pkg, "@webseed/") {
 				continue
 			}
+			// 显式列出的 Go 标准库包（如 context/time）不是外部库，不需要版本行。
+			if dep.Language == "go" && isGoStdlib(pkg) {
+				continue
+			}
 			found := false
 			for source := range librarySources {
 				if pkg == source || strings.HasPrefix(pkg, source+"/") {

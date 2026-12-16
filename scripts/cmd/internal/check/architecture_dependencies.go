@@ -436,16 +436,13 @@ func isGoStdlib(importPath string) bool {
 }
 
 func archPackageAllowed(packages []string, spec, language string) bool {
-	if language == "go" && isGoStdlib(spec) {
-		for _, p := range packages {
-			if p == "std" {
-				return true
-			}
-		}
-		return false
-	}
 	for _, p := range packages {
 		if p == "std" {
+			// std 是 Go 标准库的聚合别名；需要细粒度约束时改为逐个列出标准库包名，
+			// 此时不能再同时声明 std，否则聚合别名会放行未列出的标准库包。
+			if language == "go" && isGoStdlib(spec) {
+				return true
+			}
 			continue
 		}
 		if strings.ContainsAny(p, "*?[") {

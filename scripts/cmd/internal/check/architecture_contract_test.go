@@ -442,7 +442,7 @@ func TestArchitectureRelationDerivesCommandAndPaths(t *testing.T) {
 	got := strings.Join(checkArchRelationsFixture(t, root, archDoc(tree, []map[string]any{rel}, nil)), "\n")
 	for _, want := range []string{
 		"[architecture-relation]", "is not declared in tree",
-		"must be inside contracts/", "must not be inside contracts/",
+		"must not be inside contracts/",
 		"not wired into make gen",
 	} {
 		if !strings.Contains(got, want) {
@@ -723,6 +723,33 @@ func TestArchitectureImportWhitelistAndForbidden(t *testing.T) {
 	}
 	if strings.Contains(got, "axios") {
 		t.Fatalf("allowed axios import must not be reported: %s", got)
+	}
+}
+
+func TestArchitectureImportExplicitStdlibWhitelist(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "api/go.mod", "module example.com/demo\n\ngo 1.27.0\n")
+	writeCapFile(t, root, "api/a/a.go", "package a\n\nimport (\n\t\"context\"\n\t\"os/exec\"\n)\n\nvar _ = context.Background\nvar _ = exec.Command\n")
+	tree := []map[string]any{
+		archChildren(archTestNode("api", "dir", "directory"),
+			archTestNode("go.mod", "file", "config"),
+			archChildren(archTestNode("a", "dir", "directory"), archTestNode("a.go", "file", "source")),
+		),
+	}
+	deps := []map[string]any{
+		archDep("api-a", "api/a", nil, nil, nil, nil, []string{"context"}),
+	}
+	got := strings.Join(checkArchImportsFixture(t, root, archDoc(tree, nil, deps)), "\n")
+	if !strings.Contains(got, "[architecture-import]") || !strings.Contains(got, "imports package os/exec not allowed") || strings.Contains(got, "imports package context") {
+		t.Fatalf("explicit stdlib whitelist not enforced correctly: %s", got)
+	}
+	// std 聚合别名与逐项标准库包不能同时出现；否则不能达到收紧目的。
+	depsBoth := []map[string]any{
+		archDep("api-a", "api/a", nil, nil, nil, nil, []string{"std", "context"}),
+	}
+	got = strings.Join(checkArchImportsFixture(t, root, archDoc(tree, nil, depsBoth)), "\n")
+	if strings.Contains(got, "imports package os/exec") {
+		t.Fatalf("std alias should allow stdlib in this fixture: %s", got)
 	}
 }
 

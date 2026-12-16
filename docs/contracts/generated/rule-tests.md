@@ -278,7 +278,7 @@
 | platform.architecture | architecture-relation | architecture-relation | 7 | 0 | 0 |
 | platform.architecture | architecture-dependency | architecture-dependency | 2 | 0 | 0 |
 | platform.architecture | architecture-boundary | architecture-boundary | 4 | 0 | 0 |
-| platform.architecture | architecture-import | architecture-import | 4 | 0 | 0 |
+| platform.architecture | architecture-import | architecture-import | 5 | 0 | 0 |
 | platform.configs | config-unique | config-unique | 2 | 0 | 0 |
 | platform.configs | config-single-source | config-single-source | 1 | 0 | 0 |
 | platform.configs | config-secret | config-secret | 3 | 0 | 0 |

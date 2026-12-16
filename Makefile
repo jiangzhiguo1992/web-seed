@@ -6,7 +6,7 @@ COMPOSE_FILE := deploys/compose.yaml
 
 .PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools lint-web-styles lint-web-boundaries typecheck versions-report deploy-check deploy-build \
         gen gen-openapi gen-http-routes gen-http-routes-check gen-rbac gen-rbac-check gen-db gen-db-check gen-api-client gen-api-client-check gen-openapi-types gen-openapi-types-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
-        gen-config gen-config-check gen-env gen-env-check gen-rule-ids check-rule-ids gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage gen-i18n-usage-check coverage-api audit-types audit-meta-text dev api-dev web-dev compose-up compose-down doctor derive derive-smoke check-docs check-index
+        gen-config gen-config-check gen-env gen-env-check gen-rule-ids check-rule-ids gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage gen-i18n-usage-check coverage-api audit-types audit-meta-text audit-architecture dev api-dev web-dev compose-up compose-down doctor derive derive-smoke check-docs check-index
 
 help: ## 显示可用目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -76,6 +76,7 @@ gen: ## 重新生成契约产物
 	$(MAKE) gen-styles SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-pages SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-widgets SKIP_CONTRACT_CHECK=1
+	$(MAKE) gen-rule-ids
 	$(MAKE) gen-rule-tests
 
 gen-openapi: contract-check ## 合并 protocols/http/* → build/contracts/openapi
@@ -124,6 +125,7 @@ gen-i18n-usage-check: ## 校验 strings[].used_by 是否最新
 gen-check-core: ## 校验除规则测试映射外的生成物；build/contracts 投影（env/OpenAPI/scenarios）重新生成
 	$(MAKE) gen-i18n-usage-check
 	$(MAKE) contract-check
+	$(MAKE) check-rule-ids
 	$(MAKE) gen-widget-usage-check
 	$(MAKE) gen-graph-check
 	$(MAKE) gen-config-check
@@ -238,6 +240,9 @@ audit-meta-text: ## 审计 _meta 规则文本中的字段路径与已移除词�
 
 check-index: ## 校验 _meta 全类型可渲染且 index 接受全部契约类型
 	cd scripts/cmd && go test ./internal/check -run '^TestIndexAcceptsAllContractTypes$$' -count=1
+
+audit-architecture: ## 只读巡检 architecture tree 与真实文件系统差异并输出建议节点
+	cd scripts/cmd && go run ./audit_architecture -root "$(CURDIR)"
 
 gen-rule-ids: ## 从 checker 的 rulef(...) 生成 rule_ids_gen.go
 	cd scripts/cmd && go run ./gen_rule_ids

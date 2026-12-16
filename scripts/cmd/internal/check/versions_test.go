@@ -607,16 +607,31 @@ schema_version: 2
 stability: draft
 do_not: [ "x" ]
 tree:
-  - { id: src, description: "测试源码目录", kind: dir, fixed: false, ignore: none, public: true, role: directory, can_create_files: true, file_naming: "^.*$", file_formats: [ ".go" ], can_create_dirs: false }
+  - id: src
+    description: "测试源码目录"
+    kind: dir
+    fixed: false
+    ignore: none
+    public: true
+    role: directory
+    can_create_files: true
+    file_naming: "^.*$"
+    file_formats: [ ".go" ]
+    can_create_dirs: false
+    children:
+      - { id: a.go, description: "测试源码文件", kind: file, fixed: false, ignore: none, public: false, role: source }
 relations:
   - { id: assoc, description: "测试关系", kinds: [ associates ], sources: [ src ], targets: [ src ] }
 dependencies:
-  - { id: app, description: "测试依赖", target: src, depends_on: [ ], depended_by: [ ], forbidden_depends_on: [ ], forbidden_depended_by: [ ], imports: [ "std", "example.com/unversioned" ] }
+  - { id: app, description: "测试依赖", target: src, depends_on: [ ], depended_by: [ ], forbidden_depends_on: [ ], forbidden_depended_by: [ ], imports: [ "std", "context", "example.com/unversioned" ] }
 `)
 	c := &Checker{root: root}
 	c.checkVersions()
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-coverage]") || !strings.Contains(got, "example.com/unversioned") {
 		t.Fatalf("unversioned architecture package not reported: %v", c.errs)
+	}
+	if got := strings.Join(c.errs, "\n"); strings.Contains(got, "allows package context") {
+		t.Fatalf("explicit Go stdlib package must not require a platform.versions row: %s", got)
 	}
 }
 

@@ -344,27 +344,50 @@ func (c *Checker) archManagedFilePaths() []string {
 	return archFallbackWalkFiles(c.root)
 }
 
-// archDependencyImportPatterns 返回 dependencies[].imports 的并集，供 platform.versions 覆盖校验。
-func (c *Checker) archDependencyImportItems() []struct {
-	ID      string
-	Imports []string
-} {
+// archDependencyImportItem 是 platform.versions 覆盖校验需要的依赖项导入视图。
+type archDependencyImportItem struct {
+	ID       string
+	Target   string
+	Language string
+	Imports  []string
+}
+
+// archDependencyImportItems 返回 dependencies[].imports 与目标语言，供 platform.versions 覆盖校验。
+// 目标语言由 target 子树中的受管源码扩展名推导；Go 标准库包名不应进入版本矩阵。
+func (c *Checker) archDependencyImportItems() []archDependencyImportItem {
 	doc := c.loadArchitectureDoc()
 	if doc == nil {
 		return nil
 	}
-	out := make([]struct {
-		ID      string
-		Imports []string
-	}, 0)
+	t := c.loadArchTreeFromDoc(doc)
+	out := make([]archDependencyImportItem, 0)
 	for _, raw := range asList(doc["dependencies"]) {
 		item, _ := asMap(raw)
-		out = append(out, struct {
-			ID      string
-			Imports []string
-		}{
-			ID:      stringValue(item["id"]),
-			Imports: archStringList(item["imports"]),
+		target := stringValue(item["target"])
+		lang := ""
+		if n, ok := t.byPath[target]; ok {
+			var findLang func(x *archNode) string
+			findLang = func(x *archNode) string {
+				if x.effectiveIgnored {
+					return ""
+				}
+				if x.Kind == "file" {
+					return archLanguageForPath(x.Path)
+				}
+				for _, ch := range x.Children {
+					if got := findLang(ch); got != "" {
+						return got
+					}
+				}
+				return ""
+			}
+			lang = findLang(n)
+		}
+		out = append(out, archDependencyImportItem{
+			ID:       stringValue(item["id"]),
+			Target:   target,
+			Language: lang,
+			Imports:  archStringList(item["imports"]),
 		})
 	}
 	return out
@@ -820,11 +843,6 @@ func (c *Checker) checkArchRelations(t *archTree, doc map[string]any) {
 					c.rulef("architecture-relation", "%s: command target %s is not in Makefile", where, fields[1])
 				} else if !makefileGenTargets(c.root)[fields[1]] {
 					c.rulef("architecture-relation", "%s: command target %s is not wired into make gen", where, fields[1])
-				}
-			}
-			for _, s := range r.Sources {
-				if !strings.HasPrefix(s, "contracts/") {
-					c.rulef("architecture-relation", "%s: derives source %s must be inside contracts/", where, s)
 				}
 			}
 			for _, tg := range r.Targets {

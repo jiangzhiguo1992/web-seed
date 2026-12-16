@@ -10,7 +10,7 @@ do_not:
   - "public=false 的文件/目录不得被其允许访问范围之外的源码 import"
 tree:
   - id: ".git"
-    description: "仓库根 下的 .git 目录，按树约束管理其内容"
+    description: "Git 本地元数据目录（忽略，不参与契约校验与生成）"
     kind: "dir"
     fixed: false
     ignore: "all"
@@ -73,7 +73,7 @@ tree:
     public: false
     role: "config"
   - id: ".idea"
-    description: "仓库根 下的 .idea 目录，按树约束管理其内容"
+    description: "IDE 本地工作区配置（忽略）"
     kind: "dir"
     fixed: false
     ignore: "all"
@@ -82,7 +82,7 @@ tree:
     can_create_files: false
     can_create_dirs: false
   - id: ".playwright-mcp"
-    description: "仓库根 下的 .playwright-mcp 目录，按树约束管理其内容"
+    description: "Playwright MCP 本地运行产物（忽略）"
     kind: "dir"
     fixed: false
     ignore: "all"
@@ -91,7 +91,7 @@ tree:
     can_create_files: false
     can_create_dirs: false
   - id: ".ruff_cache"
-    description: "仓库根 下的 .ruff_cache 目录，按树约束管理其内容"
+    description: "Ruff 本地缓存（忽略）"
     kind: "dir"
     fixed: false
     ignore: "all"
@@ -199,7 +199,7 @@ tree:
                     public: false
                     role: "source"
           - id: "coverage.out"
-            description: "apps/api 下的 coverage.out"
+            description: "Go 覆盖率本地产物（忽略）"
             kind: "file"
             fixed: false
             ignore: "all"
@@ -268,7 +268,7 @@ tree:
                         public: false
                         role: "source"
                       - id: "app_test.go"
-                        description: "apps/api/internal/composition/adminapi 下 app_test.go 的测试实现"
+                        description: "覆盖「Package adminapi 是面向管理端的 API 应用装配层」的测试：TestNewWiresAccountNotifier"
                         kind: "file"
                         fixed: false
                         ignore: "none"
@@ -398,42 +398,42 @@ tree:
                         public: false
                         role: "source"
                       - id: "account_test.go"
-                        description: "apps/api/internal/modules/account 下 account_test.go 的测试实现"
+                        description: "覆盖「Package account 是 cap.services.account 的最小实现」的测试：TestNotifyDeletedDelegatesToNotifier, TestNotifyDeletedPropagatesFailure, TestNotifyDeletedRequiresNotifier"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: false
                         role: "test"
                       - id: "notifier.go"
-                        description: "apps/api/internal/modules/account 下 notifier.go 的源码实现"
+                        description: "Go 实现（notifier.go）：HTTPNotifier, NewHTTPNotifier, deletePayload 等"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: false
                         role: "source"
                       - id: "notifier_test.go"
-                        description: "apps/api/internal/modules/account 下 notifier_test.go 的测试实现"
+                        description: "覆盖「Go 实现（notifier.go）：HTTPNotifier, NewHTTPNotifier, deletePayload 等」的测试：TestHTTPNotifierPostsPayload, TestHTTPNotifierNoTraceIDNoTraceparent, TestHTTPNotifierPropagatesTraceID 等"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: false
                         role: "test"
                       - id: "postgres.go"
-                        description: "apps/api/internal/modules/account 下 postgres.go 的源码实现"
+                        description: "Go 实现（postgres.go）：PostgresRepository, NewPostgresRepository, GetAccount 等"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: false
                         role: "source"
                       - id: "verification_purpose.go"
-                        description: "apps/api/internal/modules/account 下 verification_purpose.go 的源码实现"
+                        description: "Go 实现（verification_purpose.go）：BindingStatusAllowed, CheckBindingStatus"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: false
                         role: "source"
                       - id: "verification_purpose_test.go"
-                        description: "apps/api/internal/modules/account 下 verification_purpose_test.go 的测试实现"
+                        description: "覆盖「Go 实现（verification_purpose.go）：BindingStatusAllowed, CheckBindingStatus」的测试：TestBindingStatusAllowedMatrix, TestBindingStatusRejectsUnknownStatus, TestCheckBindingStatusMapsTargetInvalid"
                         kind: "file"
                         fixed: false
                         ignore: "none"
@@ -474,7 +474,7 @@ tree:
                         public: false
                         role: "source"
                       - id: "faults_test.go"
-                        description: "apps/api/internal/platform/acceptancefaults 下 faults_test.go 的测试实现"
+                        description: "覆盖「Package acceptancefaults 提供仅用于验收的故障注入开关」的测试：TestMiddlewareDisabled, TestMiddlewareEnabled"
                         kind: "file"
                         fixed: false
                         ignore: "none"
@@ -501,7 +501,7 @@ tree:
                         public: false
                         role: "source"
                       - id: "config_test.go"
-                        description: "apps/api/internal/platform/config 下 config_test.go 的测试实现"
+                        description: "覆盖「Package config 负责进程配置的加载与校验」的测试：TestLoad_Defaults, TestLoad_LogLevel, TestLoad_DatabaseMaxConns 等"
                         kind: "file"
                         fixed: false
                         ignore: "none"
@@ -528,28 +528,28 @@ tree:
                         public: false
                         role: "source"
                       - id: "problem_test.go"
-                        description: "apps/api/internal/platform/httpserver 下 problem_test.go 的测试实现"
+                        description: "覆盖「本文件定义契约统一错误信封（application/json）」的测试：TestWriteProblem, TestWriteProblemRetryAfter, TestProblemForCode 等"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: false
                         role: "test"
                       - id: "problem_usage_test.go"
-                        description: "apps/api/internal/platform/httpserver 下 problem_usage_test.go 的测试实现"
+                        description: "覆盖「本文件定义契约统一错误信封（application/json）」的测试：TestProblemWriterOnlyViaContext"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: false
                         role: "test"
                       - id: "problem_writer.go"
-                        description: "apps/api/internal/platform/httpserver 下 problem_writer.go 的源码实现"
+                        description: "Go 实现（problem_writer.go）：problemWriterKey, ProblemWriter, CodedError 等"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: false
                         role: "source"
                       - id: "problem_writer_test.go"
-                        description: "apps/api/internal/platform/httpserver 下 problem_writer_test.go 的测试实现"
+                        description: "覆盖「Go 实现（problem_writer.go）：problemWriterKey, ProblemWriter, CodedError 等」的测试：TestProblemWriterLogsInvalidRetryAfter, TestProblemWriterValidRetryAfterNoLog, TestProblemWriterMiddlewareInjects 等"
                         kind: "file"
                         fixed: false
                         ignore: "none"
@@ -563,7 +563,7 @@ tree:
                         public: false
                         role: "source"
                       - id: "server_test.go"
-                        description: "apps/api/internal/platform/httpserver 下 server_test.go 的测试实现"
+                        description: "覆盖「Package httpserver 提供 HTTP 服务的地基：路由、中间件、错误信封、生命周期」的测试：TestNewRouter_Health, TestNewRouter_NotFound, TestNewRouterWithOptionsRequestValidator 等"
                         kind: "file"
                         fixed: false
                         ignore: "none"
@@ -611,7 +611,7 @@ tree:
                         public: false
                         role: "source"
                       - id: "trace_test.go"
-                        description: "apps/api/internal/platform/trace 下 trace_test.go 的测试实现"
+                        description: "覆盖「Package trace 在 context 中传递服务端生成的 trace id」的测试：TestTraceIDContext"
                         kind: "file"
                         fixed: false
                         ignore: "none"
@@ -717,7 +717,7 @@ tree:
             can_create_dirs: false
             children:
               - id: "dist"
-                description: "apps/web/admin 下的 dist 目录，按树约束管理其内容"
+                description: "管理端 Vite 构建产物（忽略）"
                 kind: "dir"
                 fixed: false
                 ignore: "all"
@@ -740,84 +740,84 @@ tree:
                 can_create_dirs: false
                 children:
                   - id: "a11y.spec.ts"
-                    description: "apps/web/admin/e2e 下 a11y.spec.ts 的测试实现"
+                    description: "前端测试（a11y.spec.ts）：ui kit page has no axe violations 等 2 项"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "db.spec.ts"
-                    description: "apps/web/admin/e2e 下 db.spec.ts 的测试实现"
+                    description: "前端测试（db.spec.ts）：page db reset/seed/snapshot/diff against real PostgreSQL"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "db.ts"
-                    description: "apps/web/admin/e2e 下 db.ts 的源码实现"
+                    description: "E2E 数据库夹具：连接 PostgreSQL、准备/清理测试数据"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
-                    role: "source"
+                    role: "test"
                   - id: "manifest.ts"
-                    description: "apps/web/admin/e2e 下 manifest.ts 的源码实现"
+                    description: "E2E 页面场景清单类型与加载辅助"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
-                    role: "source"
+                    role: "test"
                   - id: "page-runtime.spec.ts"
-                    description: "apps/web/admin/e2e 下 page-runtime.spec.ts 的测试实现"
+                    description: "前端测试（page-runtime.spec.ts）：root path redirects to account list 等 22 项"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "pages.html"
-                    description: "apps/web/admin/e2e 的静态资源/样式 pages.html"
+                    description: "Playwright 验收承载页 pages.html"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "asset"
                   - id: "scenario.spec.ts"
-                    description: "apps/web/admin/e2e 下 scenario.spec.ts 的测试实现"
+                    description: "前端测试（scenario.spec.ts）：page scenarios skipped"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "ui.html"
-                    description: "apps/web/admin/e2e 的静态资源/样式 ui.html"
+                    description: "Playwright 验收承载页 ui.html"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "asset"
                   - id: "ui.spec.ts"
-                    description: "apps/web/admin/e2e 下 ui.spec.ts 的测试实现"
+                    description: "前端测试（ui.spec.ts）：ui-kit table and dialog 等 8 项"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "widgets.generated.spec.ts"
-                    description: "apps/web/admin/e2e 下 widgets.generated.spec.ts 的测试实现"
+                    description: "由 make gen-widgets 生成：widget 结构定义派生 ui-kit 组件生成物与测试承载页"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
-                    role: "test"
+                    role: "generated"
               - id: "index.html"
-                description: "apps/web/admin 的静态资源/样式 index.html"
+                description: "管理端 Vite HTML 入口"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "asset"
               - id: "node_modules"
-                description: "apps/web/admin 下的 node_modules 目录，按树约束管理其内容"
+                description: "管理端依赖目录（忽略）"
                 kind: "dir"
                 fixed: false
                 ignore: "all"
@@ -838,7 +838,7 @@ tree:
                 fixed: false
                 ignore: "none"
                 public: false
-                role: "source"
+                role: "config"
               - id: "src"
                 description: "管理端源码根目录（入口、页面生成物、共享组件与 E2E 承载页）"
                 kind: "dir"
@@ -863,7 +863,7 @@ tree:
                   - ".vue"
                 children:
                   - id: "App.vue"
-                    description: "apps/web/admin/src 下 App.vue 的源码实现"
+                    description: "管理端根组件：路由/页面宿主、全局示例装配与账户动作入口"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -998,19 +998,19 @@ tree:
                         can_create_dirs: false
                         children:
                           - id: "PageShellHarness.vue"
-                            description: "apps/web/admin/src/e2e/pages 下 PageShellHarness.vue 的源码实现"
+                            description: "E2E 页面承载组件：用 PageShell 渲染契约页面以执行运行时验收"
                             kind: "file"
                             fixed: false
                             ignore: "none"
                             public: false
-                            role: "source"
+                            role: "test"
                           - id: "main.ts"
-                            description: "apps/web/admin/src/e2e/pages 下 main.ts 的源码实现"
+                            description: "E2E 页面承载入口：挂载 PageShellHarness 并引入全局样式"
                             kind: "file"
                             fixed: false
                             ignore: "none"
                             public: false
-                            role: "source"
+                            role: "test"
                   - id: "features"
                     description: "管理端功能模块目录（占位）"
                     kind: "dir"
@@ -1204,7 +1204,7 @@ tree:
                         public: true
                         role: "generated"
                   - id: "main.ts"
-                    description: "apps/web/admin/src 下 main.ts 的源码实现"
+                    description: "管理端应用入口：挂载 App.vue 并引入全局样式"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -1261,14 +1261,14 @@ tree:
                       - ".vue"
                     children:
                       - id: "CurrentAccountHost.vue"
-                        description: "apps/web/admin/src/shared 下 CurrentAccountHost.vue 的源码实现"
+                        description: "当前账号宿主组件：异步加载 CurrentAccountPage 并桥接账户动作"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "PageShell.vue"
-                        description: "apps/web/admin/src/shared 下 PageShell.vue 的源码实现"
+                        description: "页面外壳：按页面契约加载并渲染五槽位 UI、动作步骤、弹窗与错误提示"
                         kind: "file"
                         fixed: false
                         ignore: "none"
@@ -1300,14 +1300,14 @@ tree:
                             public: false
                             role: "placeholder"
                       - id: "frontend-error.test.mjs"
-                        description: "apps/web/admin/src/shared 下 frontend-error.test.mjs 的测试实现"
+                        description: "前端测试（frontend-error.test.mjs）：consumes frontend error from generated errors.ts 等 3 项"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: false
                         role: "test"
                       - id: "frontend-error.ts"
-                        description: "apps/web/admin/src/shared 下 frontend-error.ts 的源码实现"
+                        description: "TS/JS 模块（frontend-error.ts）：导出 frontendError, frontendErrorMessage"
                         kind: "file"
                         fixed: false
                         ignore: "none"
@@ -1352,21 +1352,21 @@ tree:
                         can_create_dirs: false
                         children:
                           - id: "en.json"
-                            description: "apps/web/admin/src/shared/locales 的静态资源/样式 en.json"
+                            description: "en 文案投影（platform.i18n 生成的 JSON 字典）"
                             kind: "file"
                             fixed: false
                             ignore: "none"
                             public: false
                             role: "asset"
                           - id: "zh-CN.json"
-                            description: "apps/web/admin/src/shared/locales 的静态资源/样式 zh-CN.json"
+                            description: "zh-CN 文案投影（platform.i18n 生成的 JSON 字典）"
                             kind: "file"
                             fixed: false
                             ignore: "none"
                             public: false
                             role: "asset"
                       - id: "page-route.ts"
-                        description: "apps/web/admin/src/shared 下 page-route.ts 的源码实现"
+                        description: "TS/JS 模块（page-route.ts）：导出 MatchedPage, pageRouteFromPath, pageFromPath 等"
                         kind: "file"
                         fixed: false
                         ignore: "none"
@@ -1386,12 +1386,12 @@ tree:
                         can_create_dirs: false
                         children:
                           - id: "testid.ts"
-                            description: "apps/web/admin/src/shared/testing 下 testid.ts 的源码实现"
+                            description: "页面契约五槽位 widget 的稳定 testid 锚点映射（E2E 专用）"
                             kind: "file"
                             fixed: false
                             ignore: "none"
                             public: true
-                            role: "source"
+                            role: "test"
                       - id: "ui"
                         description: "共享 UI 组件占位目录（当前为空）"
                         kind: "dir"
@@ -1418,21 +1418,21 @@ tree:
                             public: false
                             role: "placeholder"
                       - id: "useAccountActions.ts"
-                        description: "apps/web/admin/src/shared 下 useAccountActions.ts 的源码实现"
+                        description: "TS/JS 模块（useAccountActions.ts）：导出 useAccountActions"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                   - id: "style.css"
-                    description: "apps/web/admin/src 的静态资源/样式 style.css"
+                    description: "管理端全局样式入口（Tailwind 与设计令牌）"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: true
                     role: "asset"
               - id: "test-results"
-                description: "apps/web/admin 下的 test-results 目录，按树约束管理其内容"
+                description: "Playwright 验收测试结果（忽略）"
                 kind: "dir"
                 fixed: false
                 ignore: "all"
@@ -1441,7 +1441,7 @@ tree:
                 can_create_files: false
                 can_create_dirs: false
               - id: "tsconfig.json"
-                description: "apps/web/admin 的工程配置 tsconfig.json"
+                description: "管理端 TypeScript 编译配置（包含 src、vite/playwright 配置）"
                 kind: "file"
                 fixed: false
                 ignore: "none"
@@ -1453,9 +1453,9 @@ tree:
                 fixed: false
                 ignore: "none"
                 public: false
-                role: "source"
+                role: "config"
           - id: "node_modules"
-            description: "apps/web 下的 node_modules 目录，按树约束管理其内容"
+            description: "前端 workspace 依赖目录（忽略）"
             kind: "dir"
             fixed: false
             ignore: "all"
@@ -1513,7 +1513,7 @@ tree:
                 can_create_dirs: false
                 children:
                   - id: "package.json"
-                    description: "apps/web/packages/api-client 的工程配置 package.json"
+                    description: "API client workspace 包配置（测试/类型检查脚本）"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -1534,21 +1534,21 @@ tree:
                     can_create_dirs: false
                     children:
                       - id: "client.test.mjs"
-                        description: "apps/web/packages/api-client/src 下 client.test.mjs 的测试实现"
+                        description: "前端测试（client.test.mjs）：builds path, query and wrapped body from contract operation 等 4 项"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: false
                         role: "test"
                       - id: "client.ts"
-                        description: "apps/web/packages/api-client/src 下 client.ts 的源码实现"
+                        description: "TS/JS 模块（client.ts）：导出 ApiOptions, ApiError, ApiClient 等"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: false
                         role: "source"
                       - id: "client.typecheck.ts"
-                        description: "apps/web/packages/api-client/src 下 client.typecheck.ts 的源码实现"
+                        description: "API client 编译期类型校验（operation 请求/响应类型来自生成契约）"
                         kind: "file"
                         fixed: false
                         ignore: "none"
@@ -1586,14 +1586,14 @@ tree:
                             public: true
                             role: "generated"
                       - id: "index.ts"
-                        description: "apps/web/packages/api-client/src 下 index.ts 的源码实现"
+                        description: "API client 包入口：导出生成的类型/operation 与 fetch client"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: false
                         role: "source"
                   - id: "tsconfig.json"
-                    description: "apps/web/packages/api-client 的工程配置 tsconfig.json"
+                    description: "API client 包的 TypeScript 编译配置"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -1621,7 +1621,7 @@ tree:
                     public: false
                     role: "generated"
                   - id: "package.json"
-                    description: "apps/web/packages/design-system 的工程配置 package.json"
+                    description: "设计系统投影包配置"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -1649,14 +1649,14 @@ tree:
                 can_create_dirs: false
                 children:
                   - id: "index.js"
-                    description: "apps/web/packages/eslint-config 的工程配置 index.js"
+                    description: "共享 ESLint 扁平配置导出"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "config"
                   - id: "package.json"
-                    description: "apps/web/packages/eslint-config 的工程配置 package.json"
+                    description: "共享 ESLint 配置 workspace 包清单"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -1676,14 +1676,14 @@ tree:
                 can_create_dirs: false
                 children:
                   - id: "base.json"
-                    description: "apps/web/packages/tsconfig 的工程配置 base.json"
+                    description: "前端共享 TypeScript 基础编译配置"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "config"
                   - id: "package.json"
-                    description: "apps/web/packages/tsconfig 的工程配置 package.json"
+                    description: "共享 tsconfig workspace 包配置"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -1712,14 +1712,14 @@ tree:
                     public: false
                     role: "doc"
                   - id: "components.json"
-                    description: "apps/web/packages/ui-kit 的工程配置 components.json"
+                    description: "UI Kit 组件生成/校验配置"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "config"
                   - id: "node_modules"
-                    description: "apps/web/packages/ui-kit 下的 node_modules 目录，按树约束管理其内容"
+                    description: "UI Kit 包依赖目录（忽略）"
                     kind: "dir"
                     fixed: false
                     ignore: "all"
@@ -1728,7 +1728,7 @@ tree:
                     can_create_files: false
                     can_create_dirs: false
                   - id: "package.json"
-                    description: "apps/web/packages/ui-kit 的工程配置 package.json"
+                    description: "UI Kit workspace 包配置（组件、测试与构建脚本）"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -1750,168 +1750,168 @@ tree:
                     can_create_dirs: false
                     children:
                       - id: "Avatar.vue"
-                        description: "apps/web/packages/ui-kit/src 下 Avatar.vue 的源码实现"
+                        description: "UI Kit 头像组件：图片或首字母 fallback，支持 sm/md/lg 尺寸"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "Badge.vue"
-                        description: "apps/web/packages/ui-kit/src 下 Badge.vue 的源码实现"
+                        description: "UI Kit 徽标组件：按语义 variant 显示状态/计数文本"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "Breadcrumb.vue"
-                        description: "apps/web/packages/ui-kit/src 下 Breadcrumb.vue 的源码实现"
+                        description: "UI Kit 面包屑导航：渲染带链接/当前页的条目列表"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "Button.vue"
-                        description: "apps/web/packages/ui-kit/src 下 Button.vue 的源码实现"
+                        description: "UI Kit 按钮组件：基于 style recipe 的 intent/size/icon/loading 变体"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "Chart.vue"
-                        description: "apps/web/packages/ui-kit/src 下 Chart.vue 的源码实现"
+                        description: "UI Kit 图表组件：基于 Chart.js 渲染线/柱/饼等 series"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "CommandPalette.vue"
-                        description: "apps/web/packages/ui-kit/src 下 CommandPalette.vue 的源码实现"
+                        description: "UI Kit 命令面板：可搜索键盘命令列表与选择回调"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "DataGrid.vue"
-                        description: "apps/web/packages/ui-kit/src 下 DataGrid.vue 的源码实现"
+                        description: "UI Kit 可勾选数据网格：列/行渲染、选择与空态（区别于只读 Table）"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: false
                         role: "source"
                       - id: "DatePicker.vue"
-                        description: "apps/web/packages/ui-kit/src 下 DatePicker.vue 的源码实现"
+                        description: "UI Kit 日期选择器：基于 @internationalized/date 与 Reka UI 日历弹层"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "Dialog.vue"
-                        description: "apps/web/packages/ui-kit/src 下 Dialog.vue 的源码实现"
+                        description: "UI Kit 模态对话框：Reka UI 无障碍行为 + style recipe 视觉"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "Drawer.vue"
-                        description: "apps/web/packages/ui-kit/src 下 Drawer.vue 的源码实现"
+                        description: "UI Kit 抽屉面板：left/right/bottom 侧滑对话框"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "DropdownMenu.vue"
-                        description: "apps/web/packages/ui-kit/src 下 DropdownMenu.vue 的源码实现"
+                        description: "UI Kit 下拉菜单：菜单项列表与选择回调"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "Popover.vue"
-                        description: "apps/web/packages/ui-kit/src 下 Popover.vue 的源码实现"
+                        description: "UI Kit 浮层：触发器 slot 与弹出内容 slot"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "Progress.vue"
-                        description: "apps/web/packages/ui-kit/src 下 Progress.vue 的源码实现"
+                        description: "UI Kit 进度条：value/max 百分比与 variant 状态"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "Select.vue"
-                        description: "apps/web/packages/ui-kit/src 下 Select.vue 的源码实现"
+                        description: "UI Kit 下拉选择器：选项列表、受控 v-model 与 Reka UI 弹层"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "Spinner.vue"
-                        description: "apps/web/packages/ui-kit/src 下 Spinner.vue 的源码实现"
+                        description: "UI Kit 加载指示器：sm/md/lg 尺寸与 aria 状态"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "Switch.vue"
-                        description: "apps/web/packages/ui-kit/src 下 Switch.vue 的源码实现"
+                        description: "UI Kit 开关组件：受控 boolean 切换与禁用态"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "Table.vue"
-                        description: "apps/web/packages/ui-kit/src 下 Table.vue 的源码实现"
+                        description: "UI Kit 公开表格组件：固定默认视图（list/tree 由生成组件提供）"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: false
                         role: "source"
                       - id: "TableCore.vue"
-                        description: "apps/web/packages/ui-kit/src 下 TableCore.vue 的源码实现"
+                        description: "UI Kit 表格核心：表头/行/单元格 slot 投影、空态与样式 parts"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "Tabs.vue"
-                        description: "apps/web/packages/ui-kit/src 下 Tabs.vue 的源码实现"
+                        description: "UI Kit 标签页：标签列表、受控选中值与面板 slot"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "Toast.vue"
-                        description: "apps/web/packages/ui-kit/src 下 Toast.vue 的源码实现"
+                        description: "UI Kit 全局 toast 视口：展示提示、自动消失与悬停暂停"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "Tooltip.vue"
-                        description: "apps/web/packages/ui-kit/src 下 Tooltip.vue 的源码实现"
+                        description: "UI Kit 文本提示气泡：hover/focus 显示 content"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                       - id: "chart-slices.test.mjs"
-                        description: "apps/web/packages/ui-kit/src 下 chart-slices.test.mjs 的测试实现"
+                        description: "前端测试（chart-slices.test.mjs）：pieSlices keeps up to the categorical color limit 等 2 项"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: false
                         role: "test"
                       - id: "chart-slices.ts"
-                        description: "apps/web/packages/ui-kit/src 下 chart-slices.ts 的源码实现"
+                        description: "TS/JS 模块（chart-slices.ts）：导出 MAX_PIE_SLICES, PieSlices, pieSlices"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: false
                         role: "source"
                       - id: "cn.ts"
-                        description: "apps/web/packages/ui-kit/src 下 cn.ts 的源码实现"
+                        description: "UI Kit 类名合并工具（cn：clsx + tailwind-merge）"
                         kind: "file"
                         fixed: false
                         ignore: "none"
@@ -1963,7 +1963,7 @@ tree:
                             public: true
                             role: "generated"
                       - id: "index.ts"
-                        description: "apps/web/packages/ui-kit/src 下 index.ts 的源码实现"
+                        description: "UI Kit 公开导出入口（组件、生成变体与渲染器；page-widget-renderer 据此推导组件清单）"
                         kind: "file"
                         fixed: false
                         ignore: "none"
@@ -1983,35 +1983,35 @@ tree:
                         can_create_dirs: false
                         children:
                           - id: "utils.ts"
-                            description: "apps/web/packages/ui-kit/src/lib 下 utils.ts 的源码实现"
+                            description: "UI Kit 工具：cn() 类名合并"
                             kind: "file"
                             fixed: false
                             ignore: "none"
                             public: false
                             role: "source"
                       - id: "toast.ts"
-                        description: "apps/web/packages/ui-kit/src 下 toast.ts 的源码实现"
+                        description: "TS/JS 模块（toast.ts）：导出 ToastTone, ToastItem, toast 等"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: false
                         role: "source"
                       - id: "types.ts"
-                        description: "apps/web/packages/ui-kit/src 下 types.ts 的源码实现"
+                        description: "TS/JS 模块（types.ts）：导出 TableAlign, SelectOption, TabItem 等"
                         kind: "file"
                         fixed: false
                         ignore: "none"
                         public: true
                         role: "source"
                   - id: "styles.css"
-                    description: "apps/web/packages/ui-kit 的静态资源/样式 styles.css"
+                    description: "UI Kit 全局样式与生成组件样式入口"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "asset"
                   - id: "tsconfig.json"
-                    description: "apps/web/packages/ui-kit 的工程配置 tsconfig.json"
+                    description: "UI Kit 包的 TypeScript 编译配置"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -2032,7 +2032,7 @@ tree:
             public: false
             role: "config"
   - id: "build"
-    description: "仓库根 下的 build 目录，按树约束管理其内容"
+    description: "本地构建与契约投影输出目录（gitignored；除显式声明的契约目标外不纳入扫描）"
     kind: "dir"
     fixed: false
     ignore: "all"
@@ -2042,7 +2042,7 @@ tree:
     can_create_dirs: false
     children:
       - id: "contracts"
-        description: "build 下的 contracts 目录，按树约束管理其内容"
+        description: "契约投影构建产物目录（环境变量样例、OpenAPI、场景清单等，gitignored）"
         kind: "dir"
         fixed: false
         ignore: "all"
@@ -2052,7 +2052,7 @@ tree:
         can_create_dirs: false
         children:
           - id: "env.example"
-            description: "由 make gen-env 生成：平台配置默认值投影到 gitignored 的 build/contracts/env.example"
+            description: "platform.configs 投影的环境变量样例（make gen-env 生成，gitignored）"
             kind: "file"
             fixed: false
             ignore: "all"
@@ -2213,7 +2213,7 @@ tree:
             public: false
             role: "contract"
           - id: "feature.routes.yaml"
-            description: "文件 feature.routes.yaml 的用途说明"
+            description: "路由（feature.routes.yaml）"
             kind: "file"
             fixed: false
             ignore: "none"
@@ -2990,7 +2990,7 @@ tree:
                 public: false
                 role: "contract"
               - id: "attachment.yaml"
-                description: "文件 attachment.yaml 的用途说明"
+                description: "附件表（attachment.yaml）"
                 kind: "file"
                 fixed: false
                 ignore: "none"
@@ -3032,14 +3032,14 @@ tree:
                 public: false
                 role: "contract"
               - id: "dictionary.yaml"
-                description: "文件 dictionary.yaml 的用途说明"
+                description: "字典表（dictionary.yaml）"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "contract"
               - id: "token.yaml"
-                description: "文件 token.yaml 的用途说明"
+                description: "令牌表（token.yaml）"
                 kind: "file"
                 fixed: false
                 ignore: "none"
@@ -3254,7 +3254,7 @@ tree:
                 public: false
                 role: "contract"
               - id: "login.yaml"
-                description: "文件 login.yaml 的用途说明"
+                description: "登录页（login.yaml）"
                 kind: "file"
                 fixed: false
                 ignore: "none"
@@ -3268,7 +3268,7 @@ tree:
                 public: false
                 role: "contract"
           - id: "routes.yaml"
-            description: "文件 routes.yaml 的用途说明"
+            description: "路由（routes.yaml）"
             kind: "file"
             fixed: false
             ignore: "none"
@@ -4476,7 +4476,7 @@ tree:
             public: false
             role: "placeholder"
           - id: "glossary.md"
-            description: "文件 glossary.md 的用途说明"
+            description: "术语表（glossary.md）"
             kind: "file"
             fixed: false
             ignore: "none"
@@ -4531,7 +4531,7 @@ tree:
         can_create_dirs: false
         children:
           - id: "acceptance_http"
-            description: "scripts/cmd 下的 acceptance_http 目录，按树约束管理其内容"
+            description: "命令入口：acceptance_http 执行 scenario.protocols.http 清单"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4550,8 +4550,35 @@ tree:
                 ignore: "none"
                 public: false
                 role: "source"
+          - id: "audit_architecture"
+            description: "命令入口：audit_architecture 只读巡检 platform.architecture 的 tree 与真实文件系统的差异， 输出缺失节点、未声明条目、kind 不符，并给出可直接粘贴到契约的节点建议"
+            kind: "dir"
+            fixed: false
+            ignore: "none"
+            public: false
+            role: "directory"
+            can_create_files: true
+            file_naming: "^[A-Za-z0-9_][A-Za-z0-9_.-]*[.](go)$"
+            file_formats:
+              - ".go"
+            can_create_dirs: false
+            children:
+              - id: "main.go"
+                description: "audit_architecture 只读巡检 platform.architecture 的 tree 与真实文件系统的差异， 输出缺失节点、未声明条目、kind 不符，并给出可直接粘贴到契约的节点建议。 本命令不修改任何文件；契约源的更新仍由人工完成并交给 contract-check 校验。"
+                kind: "file"
+                fixed: false
+                ignore: "none"
+                public: false
+                role: "source"
+              - id: "main_test.go"
+                description: "覆盖「audit_architecture 只读巡检 platform.architecture 的 tree 与真实文件系统的差异， 输出缺失...」的测试：TestAuditCleanTreeIgnoresIgnoredSubtree, TestAuditReportsMissingUndeclaredAndSuggests, TestAuditReportsKindMismatch"
+                kind: "file"
+                fixed: false
+                ignore: "none"
+                public: false
+                role: "test"
           - id: "audit_meta_text"
-            description: "scripts/cmd 下的 audit_meta_text 目录，按树约束管理其内容"
+            description: "命令入口：audit_meta_text 审计 _meta 规则文本中的字段路径与已移除词汇"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4571,14 +4598,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/audit_meta_text 下 main_test.go 的测试实现"
+                description: "覆盖「audit_meta_text 审计 _meta 规则文本中的字段路径与已移除词汇」的测试：TestExtractTokens, TestPathMatchesSuffixAndSingular, TestSpecKeyIsNotSingularized 等"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "audit_types"
-            description: "scripts/cmd 下的 audit_types 目录，按树约束管理其内容"
+            description: "命令入口：audit_types 输出契约 type 词汇审计报告；非法值以非零退出码失败"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4598,7 +4625,7 @@ tree:
                 public: false
                 role: "source"
           - id: "contract_check"
-            description: "scripts/cmd 下的 contract_check 目录，按树约束管理其内容"
+            description: "命令入口：contract_check 是契约校验命令入口"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4618,14 +4645,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/contract_check 下 main_test.go 的测试实现"
+                description: "覆盖「contract_check 是契约校验命令入口」的测试：TestValidateNoGeneratedDir"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "contract_compat"
-            description: "scripts/cmd 下的 contract_compat 目录，按树约束管理其内容"
+            description: "命令入口：contract_compat 检查枚举契约的 append-only 兼容性： 基线中的枚举名、value 不得删除或改名，value 的 code 不得修改； 新增 value/code 允许"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4645,14 +4672,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/contract_compat 下 main_test.go 的测试实现"
+                description: "覆盖「contract_compat 检查枚举契约的 append-only 兼容性： 基线中的枚举名、value 不得删除或改名，value ...」的测试：TestCompareEnumsAppendOnly, TestCompareEnumsRejectsRemovalAndCodeChange, TestMergeEnums 等"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "contract_new"
-            description: "scripts/cmd 下的 contract_new 目录，按树约束管理其内容"
+            description: "命令入口：contractnew 从 _meta 字段规范渲染契约骨架"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4672,14 +4699,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/contract_new 下 main_test.go 的测试实现"
+                description: "覆盖「contractnew 从 _meta 字段规范渲染契约骨架」的测试：TestLoadTableContract, TestQueryFileOwningTable, TestScaffoldPassesStructureCheck 等"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "coverage_check"
-            description: "scripts/cmd 下的 coverage_check 目录，按树约束管理其内容"
+            description: "命令入口：coverage_check 读取 contracts/platform/configs.yaml 的覆盖率门槛， 对 Go cover profile 做总语句覆盖率比较；只用于 CI/本地门槛，不生成产物"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4699,14 +4726,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/coverage_check 下 main_test.go 的测试实现"
+                description: "覆盖「coverage_check 读取 contracts/platform/configs.yaml 的覆盖率门槛， 对 Go cover ...」的测试：TestTotalCoverage, TestLoadThreshold"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "deploy_check"
-            description: "scripts/cmd 下的 deploy_check 目录，按树约束管理其内容"
+            description: "命令入口：deploy_check 静态校验部署资产：Dockerfile 构建上下文注释与 COPY 源路径存在性"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4726,14 +4753,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/deploy_check 下 main_test.go 的测试实现"
+                description: "覆盖「deploy_check 静态校验部署资产：Dockerfile 构建上下文注释与 COPY 源路径存在性」的测试：TestDeployCheckFixturePasses, TestDeployCheckMissingCopySource, TestDeployCheckRequiresContextComment 等"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "derive"
-            description: "scripts/cmd 下的 derive 目录，按树约束管理其内容"
+            description: "命令入口：derive 从模板派生新项目：读取 contracts/project.yaml 的 derive 区块， 替换模板标识、删除模板文件并写入 docs/DERIVED.md"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4746,14 +4773,14 @@ tree:
             can_create_dirs: false
             children:
               - id: "link_other.go"
-                description: "scripts/cmd/derive 下 link_other.go 的源码实现"
+                description: "Go 实现（link_other.go）：hasMultipleLinks, openNoFollow"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "source"
               - id: "link_unix.go"
-                description: "scripts/cmd/derive 下 link_unix.go 的源码实现"
+                description: "Go 实现（link_unix.go）：hasMultipleLinks, openNoFollow"
                 kind: "file"
                 fixed: false
                 ignore: "none"
@@ -4767,14 +4794,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/derive 下 main_test.go 的测试实现"
+                description: "覆盖「derive 从模板派生新项目：读取 contracts/project.yaml 的 derive 区块， 替换模板标识、删除模板文件并...」的测试：TestRunReplacesDeletesAndWritesDerived, TestRunDryRunWritesNothing, TestRunRejectsEscapingDeletePath 等"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "gen_api_client"
-            description: "scripts/cmd 下的 gen_api_client 目录，按树约束管理其内容"
+            description: "命令入口：gen_api_client 把 cap.protocols.http 契约编译成前端可执行的 operation 清单"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4794,14 +4821,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/gen_api_client 下 main_test.go 的测试实现"
+                description: "覆盖「gen_api_client 把 cap.protocols.http 契约编译成前端可执行的 operation 清单」的测试：TestBuildIncludesOperationsAndErrorCodes, TestOperationPath"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "gen_config"
-            description: "scripts/cmd 下的 gen_config 目录，按树约束管理其内容"
+            description: "命令入口：gen_config 把 contracts/platform/configs.yaml 的后端参数默认值与边界投影为 Go 代码"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4821,14 +4848,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/gen_config 下 main_test.go 的测试实现"
+                description: "覆盖「gen_config 把 contracts/platform/configs.yaml 的后端参数默认值与边界投影为 Go 代码」的测试：TestRenderConfigGen, TestGenerateReadsContract"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "gen_db"
-            description: "scripts/cmd 下的 gen_db 目录，按树约束管理其内容"
+            description: "命令入口：Command gen_db 从 contracts/data/tables 生成 PostgreSQL 目标 schema 与初始迁移基线"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4848,14 +4875,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/gen_db 下 main_test.go 的测试实现"
+                description: "覆盖「Command gen_db 从 contracts/data/tables 生成 PostgreSQL 目标 schema 与初始迁移基线」的测试：TestColumnSQL, TestRenderVerificationResultConstraint, TestRenderConstraintErrors 等"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "gen_env"
-            description: "scripts/cmd 下的 gen_env 目录，按树约束管理其内容"
+            description: "命令入口：gen_env 把 contracts/platform/configs.yaml 中带 env 的全局后端参数投影为 build/contracts/env.example； 随部署环境切换的配置在 contracts/platform/env.yaml 的 configs 中按环境声明"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4875,14 +4902,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/gen_env 下 main_test.go 的测试实现"
+                description: "覆盖「gen_env 把 contracts/platform/configs.yaml 中带 env 的全局后端参数投影为 build/con...」的测试：TestGenerateEnvExample, TestRunWritesBuildContractProjection"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "gen_errors"
-            description: "scripts/cmd 下的 gen_errors 目录，按树约束管理其内容"
+            description: "命令入口：generrors 从 contracts/platform/errors/*.yaml 生成三端投影： - docs/contracts/generated/errors.md - apps/api/internal/generated/errors_gen.go - apps/web/admin/src/ge..."
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4902,14 +4929,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/gen_errors 下 main_test.go 的测试实现"
+                description: "覆盖「generrors 从 contracts/platform/errors/*.yaml 生成三端投影： - docs/contracts...」的测试：TestRenderGo, TestRenderMarkdown, TestRenderTS 等"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "gen_graph"
-            description: "scripts/cmd 下的 gen_graph 目录，按树约束管理其内容"
+            description: "命令入口：gengraph 计算并写回 table/entity 的 used_by，以及 HTTP 码表的模块键与区间， 并生成 platform.configs 参数消费血缘 docs/contracts/generated/lineage.md"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4929,7 +4956,7 @@ tree:
                 public: false
                 role: "source"
           - id: "gen_http_routes"
-            description: "scripts/cmd 下的 gen_http_routes 目录，按树约束管理其内容"
+            description: "命令入口：gen_http_routes 把 HTTP 契约 + 入口策略投影为路由总览"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4949,7 +4976,7 @@ tree:
                 public: false
                 role: "source"
           - id: "gen_i18n_usage"
-            description: "scripts/cmd 下的 gen_i18n_usage 目录，按树约束管理其内容"
+            description: "命令入口：gen_i18n_usage 扫描 contracts 中的 platform.i18n.* 引用， 写回 platform.i18n strings[].used_by（契约文件头 ID + 次数，scenarios 不统计）"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4969,7 +4996,7 @@ tree:
                 public: false
                 role: "source"
           - id: "gen_model"
-            description: "scripts/cmd 下的 gen_model 目录，按树约束管理其内容"
+            description: "命令入口：Command gen_model 从 data.entities / data.enums / data.tables 生成 Go 与 TS 模型"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -4989,14 +5016,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/gen_model 下 main_test.go 的测试实现"
+                description: "覆盖「Command gen_model 从 data.entities / data.enums / data.tables 生成 Go 与 ...」的测试：TestGeneratedFilesUpToDate, TestScalarMapping, TestResolveColumnSpecRefs 等"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "gen_openapi"
-            description: "scripts/cmd 下的 gen_openapi 目录，按树约束管理其内容"
+            description: "命令入口：gen_openapi 把 OpenAPI 投影物写入构建目录；不提供 -check，产物不入库"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -5016,14 +5043,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/gen_openapi 下 main_test.go 的测试实现"
+                description: "覆盖「gen_openapi 把 OpenAPI 投影物写入构建目录」的测试：TestWriteSpecsRemovesStaleSpecs"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "gen_openapi_types"
-            description: "scripts/cmd 下的 gen_openapi_types 目录，按树约束管理其内容"
+            description: "命令入口：gen_openapi_types 读取 build/contracts/openapi/admin.yaml，编译成前端可用的 TypeScript 类型"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -5043,14 +5070,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/gen_openapi_types 下 main_test.go 的测试实现"
+                description: "覆盖「gen_openapi_types 读取 build/contracts/openapi/admin.yaml，编译成前端可用的 Type...」的测试：TestBuildTypesIncludeOperations, TestBuildMissingProjection"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "gen_pages"
-            description: "scripts/cmd 下的 gen_pages 目录，按树约束管理其内容"
+            description: "命令入口：gen_pages 为每个 feature.pages 生成 render function；页面结构只来自 feature.pages 契约"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -5063,14 +5090,14 @@ tree:
             can_create_dirs: false
             children:
               - id: "component.go"
-                description: "scripts/cmd/gen_pages 下 component.go 的源码实现"
+                description: "Go 实现（component.go）：loadPageDisplay, pageFieldRender, renderPriority 等"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "source"
               - id: "enums.go"
-                description: "scripts/cmd/gen_pages 下 enums.go 的源码实现"
+                description: "Go 实现（enums.go）：pageEnumOption, loadPageEnums, enumOptions 等"
                 kind: "file"
                 fixed: false
                 ignore: "none"
@@ -5084,14 +5111,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/gen_pages 下 main_test.go 的测试实现"
+                description: "覆盖「gen_pages 为每个 feature.pages 生成 render function」的测试：TestPageFieldRenderByType, TestPageFieldEnum, TestLoadPageDisplayUsesProjectDefaults 等"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "gen_rbac"
-            description: "scripts/cmd 下的 gen_rbac 目录，按树约束管理其内容"
+            description: "命令入口：gen_rbac 把 platform.rbac 投影为人读的 RBAC 总览（权限点目录与三类权限要求索引）"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -5111,7 +5138,7 @@ tree:
                 public: false
                 role: "source"
           - id: "gen_rule_ids"
-            description: "scripts/cmd 下的 gen_rule_ids 目录，按树约束管理其内容"
+            description: "命令入口：gen_rule_ids 从 check 源码的 rulef(\"...\") 调用生成 rule_ids_gen.go"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -5131,7 +5158,7 @@ tree:
                 public: false
                 role: "source"
           - id: "gen_rule_tests"
-            description: "scripts/cmd 下的 gen_rule_tests 目录，按树约束管理其内容"
+            description: "命令入口：gen_rule_tests 生成规则 → 测试映射，暴露没有直接测试断言的规则"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -5151,14 +5178,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/gen_rule_tests 下 main_test.go 的测试实现"
+                description: "覆盖「gen_rule_tests 生成规则 → 测试映射，暴露没有直接测试断言的规则」的测试：TestLoadRowsIncludesStyleRegistryRules, TestLoadTestRefs, TestAssert 等"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "gen_scenarios"
-            description: "scripts/cmd 下的 gen_scenarios 目录，按树约束管理其内容"
+            description: "命令入口：gen_scenarios 把 contracts/scenarios/{tables,protocols/http,pages} 投影为验收清单"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -5178,14 +5205,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/gen_scenarios 下 main_test.go 的测试实现"
+                description: "覆盖「gen_scenarios 把 contracts/scenarios/{tables,protocols/http,pages} 投影为...」的测试：TestCoverageGaps, TestErrorItemID, TestLoadHTTPOpsRejectsTransportHeaders 等"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "gen_styles"
-            description: "scripts/cmd 下的 gen_styles 目录，按树约束管理其内容"
+            description: "命令入口：gen_styles 从 contracts/_meta/_styles.yaml 与 _widgets.yaml 的组件条目生成前端样式产物与人读视图"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -5205,14 +5232,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/gen_styles 下 main_test.go 的测试实现"
+                description: "覆盖「gen_styles 从 contracts/_meta/_styles.yaml 与 _widgets.yaml 的组件条目生成前端样式...」的测试：TestThemeCSSRendersCompositeParts, TestAnimationVocabularyHasKeyframes, TestThemeCSSRendersGridColumns 等"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "gen_widget_usage"
-            description: "scripts/cmd 下的 gen_widget_usage 目录，按树约束管理其内容"
+            description: "命令入口：gen_widget_usage 把页面 ui 的 widget 引用投影为 contracts/features/widgets.yaml"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -5232,14 +5259,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/gen_widget_usage 下 main_test.go 的测试实现"
+                description: "覆盖「gen_widget_usage 把页面 ui 的 widget 引用投影为 contracts/features/widgets.yaml」的测试：TestRenderWritesAllWidgetsAndFullPaths"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "gen_widgets"
-            description: "scripts/cmd 下的 gen_widgets 目录，按树约束管理其内容"
+            description: "命令入口：gen_widgets 把结构性轴生成固定组件与契约测试，页面不再手选结构 variant"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -5259,7 +5286,7 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/gen_widgets 下 main_test.go 的测试实现"
+                description: "覆盖「gen_widgets 把结构性轴生成固定组件与契约测试，页面不再手选结构 variant」的测试：TestRenderWidgets, TestVariantComponentsComeFromContract, TestRendererComponentsRejectsUnexportedComponent 等"
                 kind: "file"
                 fixed: false
                 ignore: "none"
@@ -5293,7 +5320,7 @@ tree:
             can_create_dirs: false
             children:
               - id: "acceptance"
-                description: "scripts/cmd/internal 下的 acceptance 目录，按树约束管理其内容"
+                description: "协议验收执行器内部库：加载 HTTP 场景清单、连接 PostgreSQL 与种子数据"
                 kind: "dir"
                 fixed: false
                 ignore: "none"
@@ -5313,42 +5340,42 @@ tree:
                     public: false
                     role: "source"
                   - id: "acceptance_pg_test.go"
-                    description: "scripts/cmd/internal/acceptance 下 acceptance_pg_test.go 的测试实现"
+                    description: "覆盖「Package acceptance 是 scenario.protocols.http 的验收执行器」的测试：TestPGRunnerAgainstTestServer"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "acceptance_seed_test.go"
-                    description: "scripts/cmd/internal/acceptance 下 acceptance_seed_test.go 的测试实现"
+                    description: "覆盖「Package acceptance 是 scenario.protocols.http 的验收执行器」的测试：TestGeneratedScenarioSeeds, TestTableManifestTablesExist, TestGeneratedTableScenarioSeeds"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "acceptance_test.go"
-                    description: "scripts/cmd/internal/acceptance 下 acceptance_test.go 的测试实现"
+                    description: "覆盖「Package acceptance 是 scenario.protocols.http 的验收执行器」的测试：TestRunScenarioPasses, TestRunScenarioDetectsMismatch, TestDiffSnapshots 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "pg.go"
-                    description: "scripts/cmd/internal/acceptance 下 pg.go 的源码实现"
+                    description: "PG 验收存储适配：连接 PostgreSQL 获取表快照、写入场景种子与清理临时库"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "source"
                   - id: "table_names_test.go"
-                    description: "scripts/cmd/internal/acceptance 下 table_names_test.go 的测试实现"
+                    description: "验收场景表名加载测试：storage table ID 与清单表名一致性"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
               - id: "check"
-                description: "scripts/cmd/internal 下的 check 目录，按树约束管理其内容"
+                description: "契约 checker 核心：schema 校验、规则实现与跨契约对账"
                 kind: "dir"
                 fixed: false
                 ignore: "none"
@@ -5368,28 +5395,28 @@ tree:
                     public: false
                     role: "source"
                   - id: "access_http_refs_test.go"
-                    description: "scripts/cmd/internal/check 下 access_http_refs_test.go 的测试实现"
+                    description: "覆盖「校验 platform.access：API 级审计绑定、协议入口限流与审计存储约束」的测试：TestHTTPAppIncludedRule"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "access_record_paths_test.go"
-                    description: "scripts/cmd/internal/check 下 access_record_paths_test.go 的测试实现"
+                    description: "覆盖「校验 platform.access：API 级审计绑定、协议入口限流与审计存储约束」的测试：TestAuditRecordWiringAndScenariosValid, TestAuditRecordWiringRejectsBrokenFieldPath, TestAuditRecordScenariosRejectMissingFields 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "access_test.go"
-                    description: "scripts/cmd/internal/check 下 access_test.go 的测试实现"
+                    description: "覆盖「校验 platform.access：API 级审计绑定、协议入口限流与审计存储约束」的测试：TestAccessValid, TestAccessAuditReferences, TestAccessRemovedAuditFields 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "admin_pages_test.go"
-                    description: "scripts/cmd/internal/check 下 admin_pages_test.go 的测试实现"
+                    description: "管理端页面渲染约束测试：页面只能消费生成的 renderer"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5403,7 +5430,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "architecture_contract_test.go"
-                    description: "scripts/cmd/internal/check 下 architecture_contract_test.go 的测试实现"
+                    description: "覆盖「校验 platform.architecture： 仓库全量文件/目录树、条目角色与忽略模式、目录增长规则、public 访问与关系定义」的测试：TestArchitectureTreeValidAndUndeclared, TestArchitectureTreeMissingWrongKindAndRole, TestArchitectureTreeDuplicateIDAndInvalidName 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5417,14 +5444,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "architecture_glob_test.go"
-                    description: "scripts/cmd/internal/check 下 architecture_glob_test.go 的测试实现"
+                    description: "覆盖「校验 platform.architecture： 仓库全量文件/目录树、条目角色与忽略模式、目录增长规则、public 访问与关系定义」的测试：TestArchMatchBoundaries, TestValidGlobsRejectBadSyntax"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "architecture_test.go"
-                    description: "scripts/cmd/internal/check 下 architecture_test.go 的测试实现"
+                    description: "覆盖「校验 platform.architecture： 仓库全量文件/目录树、条目角色与忽略模式、目录增长规则、public 访问与关系定义」的测试：TestCheckerFilesAreClassified, TestDomainFilesDoNotCallOtherDomains"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5445,7 +5472,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "audit_test.go"
-                    description: "scripts/cmd/internal/check 下 audit_test.go 的测试实现"
+                    description: "覆盖「暴露契约 type 词汇审计，供 make audit-types 与 CI 输出报告」的测试：TestAuditTypeVocabularyRepo"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5473,21 +5500,21 @@ tree:
                     public: false
                     role: "source"
                   - id: "capabilities_order_test.go"
-                    description: "scripts/cmd/internal/check 下 capabilities_order_test.go 的测试实现"
+                    description: "覆盖「是 capabilities 的主流程与共享类型」的测试：TestCapabilityFileFieldOrder"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "capabilities_rules_test.go"
-                    description: "scripts/cmd/internal/check 下 capabilities_rules_test.go 的测试实现"
+                    description: "覆盖「是 capabilities 的主流程与共享类型」的测试：TestServiceCycle, TestServiceParamExpr, TestServiceOutputCoversReturns 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "check_test.go"
-                    description: "scripts/cmd/internal/check 下 check_test.go 的测试实现"
+                    description: "checker 基础校验测试：列类型/字段类型/枚举默认值与文件结构"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5508,35 +5535,35 @@ tree:
                     public: false
                     role: "source"
                   - id: "clients_test.go"
-                    description: "scripts/cmd/internal/check 下 clients_test.go 的测试实现"
+                    description: "覆盖「校验 platform.registry.clients 注册表及其与 routes/pages 的绑定」的测试：TestClientSetIncludesAllStatuses, TestClientModuleBindingSymmetry, TestClientModuleBindingUnknownModule 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "contract_mutation_test.go"
-                    description: "scripts/cmd/internal/check 下 contract_mutation_test.go 的测试实现"
+                    description: "契约规则变异测试：违反规则时端到端必须报错"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "contract_shape_v10_test.go"
-                    description: "scripts/cmd/internal/check 下 contract_shape_v10_test.go 的测试实现"
+                    description: "页面契约 v10 字段形状合规测试"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "data_rules_test.go"
-                    description: "scripts/cmd/internal/check 下 data_rules_test.go 的测试实现"
+                    description: "数据契约规则测试：查询错误覆盖、owner 范围与排序键"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "docs_rule_refs_test.go"
-                    description: "scripts/cmd/internal/check 下 docs_rule_refs_test.go 的测试实现"
+                    description: "文档规则引用测试：[强制: rule] 必须指向真实 checker 规则"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5550,7 +5577,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "entities_test.go"
-                    description: "scripts/cmd/internal/check 下 entities_test.go 的测试实现"
+                    description: "覆盖「校验 data.entities：实体到表的投影、字段、身份、关系、校验与反向索引」的测试：TestEntityFieldProjectionRules, TestEntityComputedField, TestEntityComputedNullableFlag 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5578,7 +5605,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "errors_test.go"
-                    description: "scripts/cmd/internal/check 下 errors_test.go 的测试实现"
+                    description: "覆盖「校验 contracts/platform/errors 下的错误码文件与 protocol 的 code 映射」的测试：TestErrorFilePlacement, TestErrorFiles, TestErrorOwnerModule 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5599,14 +5626,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "flows_rules_test.go"
-                    description: "scripts/cmd/internal/check 下 flows_rules_test.go 的测试实现"
+                    description: "覆盖「校验 feature.flows：流水线、operation 的 params/returns 与规则组装、 分层步骤的数据流、页面动作反...」的测试：TestFlowValid, TestFlowParamValueGrammar, TestFlowOperationAndRuleUsedBy 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "hardening_test.go"
-                    description: "scripts/cmd/internal/check 下 hardening_test.go 的测试实现"
+                    description: "schema DSL 加固测试：忽略属性、根 map 边界与布尔枚举"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5627,7 +5654,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "http_platform_test.go"
-                    description: "scripts/cmd/internal/check 下 http_platform_test.go 的测试实现"
+                    description: "覆盖「校验 cap.protocols.http 的 OpenAPI 绑定」的测试：TestHTTPHeaderNameSet, TestHTTPPaginationRule, TestHTTPPaginationRequiresBounds 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5641,7 +5668,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "http_route_test.go"
-                    description: "scripts/cmd/internal/check 下 http_route_test.go 的测试实现"
+                    description: "覆盖「校验 cap.http_route：按 client/version/业务路径登记全部 HTTP 入口策略」的测试：TestHTTPRouteCoverage, TestHTTPRouteVersion, TestHTTPRouteRequiresBearerSecurity 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5655,7 +5682,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "http_types.go"
-                    description: "http_types.go 把 HTTP 契约里的 类型系统 引用解析成 OpenAPI 标量 schema。"
+                    description: "HTTP 契约类型引用解析：把类型 ID 映射为 OpenAPI 标量 schema"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5676,7 +5703,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "i18n_test.go"
-                    description: "scripts/cmd/internal/check 下 i18n_test.go 的测试实现"
+                    description: "覆盖「校验 platform.i18n 的 locale 策略、命名格式注册表、跨模块通用文案与按业务域拆分的文案目录」的测试：TestI18nRefs, TestI18nCatalog, TestI18nKindEnumsMatch 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5690,14 +5717,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "meta_counterexample_test.go"
-                    description: "scripts/cmd/internal/check 下 meta_counterexample_test.go 的测试实现"
+                    description: "meta 字段规范反例矩阵测试：错误形状必须被拒绝"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "meta_refs_test.go"
-                    description: "scripts/cmd/internal/check 下 meta_refs_test.go 的测试实现"
+                    description: "meta 引用/最小项与 step 字段对账测试"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5711,7 +5738,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "modules_test.go"
-                    description: "scripts/cmd/internal/check 下 modules_test.go 的测试实现"
+                    description: "覆盖「校验模块注册表，并拒绝未登记的 owner_module / owner_client」的测试：TestModuleRegistryOwnerModuleUsesModules"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5725,7 +5752,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "observability_test.go"
-                    description: "scripts/cmd/internal/check 下 observability_test.go 的测试实现"
+                    description: "覆盖「校验实现层日志字段切面的分组语义」的测试：TestLogFieldGroupsValid, TestLogFieldGroupsRequireAllLayers, TestLogFieldGroupsMustBeCustomizedPerLayer 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5739,14 +5766,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "order_test.go"
-                    description: "scripts/cmd/internal/check 下 order_test.go 的测试实现"
+                    description: "覆盖「按 _meta 模板的字段顺序校验契约实例的 YAML 键顺序」的测试：TestNestedMapEntryOrder, TestSchemaNodeOrderUsesKind"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "page_route_binding_test.go"
-                    description: "scripts/cmd/internal/check 下 page_route_binding_test.go 的测试实现"
+                    description: "页面路由挂载与页面上下文解析测试"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5760,35 +5787,35 @@ tree:
                     public: false
                     role: "source"
                   - id: "pages_rules_new_test.go"
-                    description: "scripts/cmd/internal/check 下 pages_rules_new_test.go 的测试实现"
+                    description: "覆盖「校验 feature.pages 的 info 签名、顶层 widget 放置、动作绑定、数据绑定与协议绑定」的测试：TestPageInitsMustDeclarePageParams, TestPageOutboundMustPointToCloseStep, TestPageContainerItemsMatchChildren 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "pages_support.go"
-                    description: "scripts/cmd/internal/check 下 pages_support.go 的源码实现"
+                    description: "页面校验辅助：加载页面索引与路由条目、解析契约根 map 结构"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "source"
                   - id: "pages_test.go"
-                    description: "scripts/cmd/internal/check 下 pages_test.go 的测试实现"
+                    description: "覆盖「校验 feature.pages 的 info 签名、顶层 widget 放置、动作绑定、数据绑定与协议绑定」的测试：TestPageTypeCompatibleIntegerWidth, TestPageActionStepsRejectsBackwardGoto, TestPageActionStepsValidatesWhenExpr 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "parts_test.go"
-                    description: "scripts/cmd/internal/check 下 parts_test.go 的测试实现"
+                    description: "样式 parts 到 DOM 绑定的契约测试"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "patterns_test.go"
-                    description: "scripts/cmd/internal/check 下 patterns_test.go 的测试实现"
+                    description: "schema map key pattern 与类型全限定测试"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5802,7 +5829,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "placement_test.go"
-                    description: "scripts/cmd/internal/check 下 placement_test.go 的测试实现"
+                    description: "覆盖「固化 rules / do_not 的位置：rules 只在 _meta（领域规则集除外）， do_not 只在具体契约」的测试：TestMetaHeaderMustBeOneLine"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5816,7 +5843,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "platform_checks_test.go"
-                    description: "scripts/cmd/internal/check 下 platform_checks_test.go 的测试实现"
+                    description: "覆盖「校验无实例增长的单例契约（project + platform.*）的字段规范与字段顺序」的测试：TestMonitoringContractDeferred, TestQualityBaseURLSource, TestProjectContractRejectsUnknownField 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5830,7 +5857,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "platform_configs_test.go"
-                    description: "scripts/cmd/internal/check 下 platform_configs_test.go 的测试实现"
+                    description: "覆盖「校验 platform.configs：参数唯一性、applies_to 形状、 敏感等级与值域、跨参数关系、环境枚举与 env 单一配置源」的测试：TestPlatformConfigsValid, TestPlatformConfigsUnique, TestPlatformConfigsUniqueEnv 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5844,14 +5871,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "platform_inits_test.go"
-                    description: "scripts/cmd/internal/check 下 platform_inits_test.go 的测试实现"
+                    description: "覆盖「校验 platform.inits：后端初始化方法与前端按 client 的初始化方法」的测试：TestPlatformInitsValid, TestPlatformInitsRejectsUnknownService, TestPlatformInitsRejectsUnknownCron 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "platform_test.go"
-                    description: "scripts/cmd/internal/check 下 platform_test.go 的测试实现"
+                    description: "覆盖「校验无实例增长的单例契约（project + platform.*）的字段规范与字段顺序」的测试：TestEnvironmentConfigsMayDiffer, TestEnvironmentHTTPS, TestEnvironmentDuplicateName"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5872,7 +5899,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "quality_ci_test.go"
-                    description: "scripts/cmd/internal/check 下 quality_ci_test.go 的测试实现"
+                    description: "覆盖「校验测试门槛引用的场景与 Make 目标」的测试：TestQualityCIAlignment"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5893,7 +5920,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "query_crud_test.go"
-                    description: "scripts/cmd/internal/check 下 query_crud_test.go 的测试实现"
+                    description: "覆盖「校验 data.queries 的列级 CRUD 索引」的测试：TestQueryCRUDValid, TestQueryCRUDCoverage, TestQueryCRUDQueryNotPlaced 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5914,7 +5941,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "query_storage_test.go"
-                    description: "scripts/cmd/internal/check 下 query_storage_test.go 的测试实现"
+                    description: "覆盖「校验 query.caches / query.archive 与 storage 声明的双向一致」的测试：TestQueryCacheRefs, TestQueryArchiveRefs"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5935,7 +5962,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "rbac_test.go"
-                    description: "scripts/cmd/internal/check 下 rbac_test.go 的测试实现"
+                    description: "覆盖「校验 platform.rbac：权限点目录与 requirements 三组索引，并与三类权限载体双向精确对账」的测试：TestRBACPermissionCodeShape, TestRBACPermissionCatalog, TestRBACPermissionUsedCount 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5956,7 +5983,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "ref_owner_test.go"
-                    description: "scripts/cmd/internal/check 下 ref_owner_test.go 的测试实现"
+                    description: "覆盖「校验契约中 platform.errors / platform.i18n 引用的 owner_module 归属」的测试：TestReferenceOwnerConstraints"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5970,7 +5997,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "references_test.go"
-                    description: "scripts/cmd/internal/check 下 references_test.go 的测试实现"
+                    description: "覆盖「校验 columns[].references（逻辑外键）： 目标列唯一、两端类型一致、set_null 要求源列可空」的测试：TestReferencesValidWithJoin, TestReferencesTargetRejectsIntegerWidthMismatch, TestReferencesTargetMustBeUnique 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5984,7 +6011,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "refs_gates_test.go"
-                    description: "scripts/cmd/internal/check 下 refs_gates_test.go 的测试实现"
+                    description: "覆盖「校验 capabilities 的表/写查询引用、used_by 与 index.yaml」的测试：TestEnforcementGates, TestEnforcementGateRequiresRuleAssertion, TestQueriesEnforcementFollowsSQLC"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -5998,7 +6025,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "registry_inventory_test.go"
-                    description: "scripts/cmd/internal/check 下 registry_inventory_test.go 的测试实现"
+                    description: "覆盖「校验 platform.registry.modules 与各契约文件的双向归属」的测试：TestInventoryPasses, TestClientInventoryMissingAndDangling, TestModuleInventoryOwnerModuleMismatch 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6012,14 +6039,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "routes_test.go"
-                    description: "scripts/cmd/internal/check 下 routes_test.go 的测试实现"
+                    description: "覆盖「校验 feature.routes 的结构、唯一性与页面/redirect 引用」的测试：TestPageOwnerClientRegistered, TestFeatureRoutesOwnerClientMismatch, TestFeatureRoutes 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "rule_coverage_test.go"
-                    description: "scripts/cmd/internal/check 下 rule_coverage_test.go 的测试实现"
+                    description: "规则覆盖、字段顺序与引用反向索引测试"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6033,14 +6060,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "rule_ids_gen.go"
-                    description: "scripts/cmd/internal/check 下 rule_ids_gen.go 的源码实现"
+                    description: "由 make gen-rule-ids 生成：checker rulef 调用清单派生规则 ID 映射 rule_ids_gen.go（AST 扫描，生成物禁止手改）"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
-                    role: "source"
+                    role: "generated"
                   - id: "rules_test.go"
-                    description: "scripts/cmd/internal/check 下 rules_test.go 的测试实现"
+                    description: "类型级 rules、软约束与类型表达式测试"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6061,7 +6088,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "scenario_test.go"
-                    description: "scripts/cmd/internal/check 下 scenario_test.go 的测试实现"
+                    description: "覆盖「校验三层验收场景： scenario.tables          query 入参 → 返回 → 表数据 scenario.proto...」的测试：TestTableScenarioRules, TestProtocolScenarioRules, TestPageScenarioRules 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6075,7 +6102,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "schema_validation_test.go"
-                    description: "scripts/cmd/internal/check 下 schema_validation_test.go 的测试实现"
+                    description: "覆盖「校验受限 schema DSL：两层语法」的测试：TestValueValidationLiterals, TestObjectValidationLiterals"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6145,7 +6172,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "styles_test.go"
-                    description: "scripts/cmd/internal/check 下 styles_test.go 的测试实现"
+                    description: "覆盖「校验 _meta/_styles.yaml：基础值、换色方案、引用、主题、配方、覆盖率与无障碍」的测试：TestStyleControlAppliesToUnique, TestStyleRegistryCoversCommonControls, TestStyleRecipesOnlyReferenceInternalLayers 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6166,21 +6193,21 @@ tree:
                     public: false
                     role: "source"
                   - id: "topics.go"
-                    description: "scripts/cmd/internal/check 下 topics.go 的源码实现"
+                    description: "feature.topics 契约加载与参与者索引辅助"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "source"
                   - id: "topics_test.go"
-                    description: "scripts/cmd/internal/check 下 topics_test.go 的测试实现"
+                    description: "覆盖「feature.topics 契约加载与参与者索引辅助」的测试：TestTopicRegistry, TestTopicStructureRuleID, TestTopicParticipantsBidirectional 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "type_scan_test.go"
-                    description: "scripts/cmd/internal/check 下 type_scan_test.go 的测试实现"
+                    description: "契约 type 字段的数据类型词汇扫描测试"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6194,56 +6221,56 @@ tree:
                     public: false
                     role: "source"
                   - id: "typevocab_test.go"
-                    description: "scripts/cmd/internal/check 下 typevocab_test.go 的测试实现"
+                    description: "覆盖「通用类型词汇校验」的测试：TestTypeVocabulary, TestTypeVocabularyWalksUnvalidatedFiles, TestTypeVocabularyExternalRefs 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "ui_kit_test.go"
-                    description: "scripts/cmd/internal/check 下 ui_kit_test.go 的测试实现"
+                    description: "UI Kit 变体/类名/公开导出与契约一致性测试"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "util.go"
-                    description: "util.go YAML、集合与路径辅助函数。"
+                    description: "checker 通用工具：YAML/集合/路径/排序辅助函数"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "source"
                   - id: "validate.go"
-                    description: "validate.go 通用 schema 校验。"
+                    description: "checker 通用字段树 schema 校验：类型、范围、枚举、唯一与文案引号"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "source"
                   - id: "validate_test.go"
-                    description: "scripts/cmd/internal/check 下 validate_test.go 的测试实现"
+                    description: "覆盖「checker 通用字段树 schema 校验：类型、范围、枚举、唯一与文案引号」的测试：TestGeneratedFieldMarkers, TestStringLengthBounds, TestLengthKeysRequireLengthType 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "validation_constraint_refs_test.go"
-                    description: "scripts/cmd/internal/check 下 validation_constraint_refs_test.go 的测试实现"
+                    description: "validation/constraint 引用完整性与 generated 范围漂移测试"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "versions_test.go"
-                    description: "scripts/cmd/internal/check 下 versions_test.go 的测试实现"
+                    description: "platform.versions 版本矩阵一致性测试"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "when.go"
-                    description: "scripts/cmd/internal/check 下 when.go 的源码实现"
+                    description: "when 条件表达式词法分析与求值（checker 与场景校验共用分支条件语义）"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6257,7 +6284,7 @@ tree:
                     public: false
                     role: "test"
                   - id: "when_test.go"
-                    description: "scripts/cmd/internal/check 下 when_test.go 的测试实现"
+                    description: "覆盖「when 条件表达式词法分析与求值（checker 与场景校验共用分支条件语义）」的测试：TestEvalWhen, TestWhenRejectsUnsupportedSyntax, TestWhenDiscriminatorValues"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6271,7 +6298,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "widget_order.go"
-                    description: "scripts/cmd/internal/check 下 widget_order.go 的源码实现"
+                    description: "widget 契约键顺序校验：组、组件与变体条目顺序"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6292,21 +6319,21 @@ tree:
                     public: false
                     role: "source"
                   - id: "widget_usage_test.go"
-                    description: "scripts/cmd/internal/check 下 widget_usage_test.go 的测试实现"
+                    description: "覆盖「校验 feature.widgets：只记录页面实际使用的 widget 与 pages」的测试：TestFeatureWidgetsContract, TestWidgetUsageRegistryPageMismatch, TestWidgetUsageRegistryMissingWidget 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "widgets_test.go"
-                    description: "scripts/cmd/internal/check 下 widgets_test.go 的测试实现"
+                    description: "widget 注册表结构、样式路径与组件覆盖测试"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
               - id: "contractid"
-                description: "scripts/cmd/internal 下的 contractid 目录，按树约束管理其内容"
+                description: "契约 ID 解析与构造的唯一共享实现"
                 kind: "dir"
                 fixed: false
                 ignore: "none"
@@ -6326,14 +6353,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "contractid_test.go"
-                    description: "scripts/cmd/internal/contractid 下 contractid_test.go 的测试实现"
+                    description: "覆盖「Package contractid 统一实现契约实例项 ID 的“本地名 → 全限定 ID”派生」的测试：TestStrictIDs, TestPathID, TestNormalizeQueuesDocQualifiesID 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
               - id: "contractspec"
-                description: "scripts/cmd/internal 下的 contractspec 目录，按树约束管理其内容"
+                description: "契约字段规范加载、校验与 contract-new 字段树渲染"
                 kind: "dir"
                 fixed: false
                 ignore: "none"
@@ -6360,14 +6387,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "render_page.go"
-                    description: "scripts/cmd/internal/contractspec 下 render_page.go 的源码实现"
+                    description: "contract-new 页面契约骨架渲染：页面 info/routes/actions 等最小结构"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "source"
                   - id: "render_test.go"
-                    description: "scripts/cmd/internal/contractspec 下 render_test.go 的测试实现"
+                    description: "覆盖「从 _meta 字段规范渲染 contract-new 的最小骨架」的测试：TestRenderTableUsesSchemaDefaults, TestRenderEntity, TestRenderQuery 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6381,21 +6408,21 @@ tree:
                     public: false
                     role: "source"
                   - id: "spec_test.go"
-                    description: "scripts/cmd/internal/contractspec 下 spec_test.go 的测试实现"
+                    description: "覆盖「Package contractspec 定义 _meta 字段规范的共享类型与加载入口」的测试：TestLoadSchemaByType, TestLoadSchemaByTypeRequiresSharedTypes, TestLoadSchemaByTypeDuplicate 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "yaml_v4_test.go"
-                    description: "scripts/cmd/internal/contractspec 下 yaml_v4_test.go 的测试实现"
+                    description: "contractspec YAML v4 编解码与契约骨架排版测试"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
               - id: "graph"
-                description: "scripts/cmd/internal 下的 graph 目录，按树约束管理其内容"
+                description: "gen_graph 共享实现：used_by 锚点、生成字段写回与血缘"
                 kind: "dir"
                 fixed: false
                 ignore: "none"
@@ -6408,14 +6435,14 @@ tree:
                 can_create_dirs: false
                 children:
                   - id: "access.go"
-                    description: "scripts/cmd/internal/graph 下 access.go 的源码实现"
+                    description: "gen-graph 同步 platform.access.storage.tables[].used_by 并检测漂移"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "source"
                   - id: "access_test.go"
-                    description: "scripts/cmd/internal/graph 下 access_test.go 的测试实现"
+                    description: "覆盖「gen-graph 同步 platform.access.storage.tables[].used_by 并检测漂移」的测试：TestAccessStorageUsedBySync"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6429,35 +6456,35 @@ tree:
                     public: false
                     role: "source"
                   - id: "anchors_test.go"
-                    description: "scripts/cmd/internal/graph 下 anchors_test.go 的测试实现"
+                    description: "覆盖「从 service steps 反向生成 rules/lifecycles/queues 的实现锚点」的测试：TestMergeRefsSumsCounts, TestCronStartStopWriteAndCheck, TestCronStartStopStale 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "configs.go"
-                    description: "scripts/cmd/internal/graph 下 configs.go 的源码实现"
+                    description: "gen-graph 生成 platform.configs 参数血缘文档 lineage.md（加载、渲染、漂移检查）"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "source"
                   - id: "configs_test.go"
-                    description: "scripts/cmd/internal/graph 下 configs_test.go 的测试实现"
+                    description: "覆盖「gen-graph 生成 platform.configs 参数血缘文档 lineage.md（加载、渲染、漂移检查）」的测试：TestConfigLineage, TestConfigLineageWithoutConfigs"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "error_used_by_test.go"
-                    description: "scripts/cmd/internal/graph 下 error_used_by_test.go 的测试实现"
+                    description: "gen_graph errors[].used_by 写回与漂移测试"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "format_preserve_test.go"
-                    description: "scripts/cmd/internal/graph 下 format_preserve_test.go 的测试实现"
+                    description: "gen_graph YAML 写回格式保持测试（空行/块列表）"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6471,7 +6498,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "graph_test.go"
-                    description: "scripts/cmd/internal/graph 下 graph_test.go 的测试实现"
+                    description: "覆盖「Package graph 计算 query 入边并写回 table/model/query 的反向索引」的测试：TestCompute, TestComputeEntityQueriesFollowTables, TestQueryCRUDTableDerivesStorage 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6485,7 +6512,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "http_code_modules_test.go"
-                    description: "scripts/cmd/internal/graph 下 http_code_modules_test.go 的测试实现"
+                    description: "覆盖「只维护 platform.protocol.http.response 的 code_mapping_rules 模块键与区间」的测试：TestSyncHTTPResponseModulesKeepsManualTables, TestCheckHTTPResponseModulesReportsMissingKey, TestAllocateModuleRangesFillsLowestFreeBand 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6499,84 +6526,84 @@ tree:
                     public: false
                     role: "source"
                   - id: "pages_test.go"
-                    description: "scripts/cmd/internal/graph 下 pages_test.go 的测试实现"
+                    description: "覆盖「生成 feature.pages 的 info.routes 跨页引用索引」的测试：TestComputePageRefs, TestRenderPageRefsNavUsesActionTargetOrder, TestApplyPageRefsPreservesInfoOrder"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "query_crud.go"
-                    description: "scripts/cmd/internal/graph 下 query_crud.go 的源码实现"
+                    description: "gen-graph query tables 列级 CRUD 派生数据的加载/渲染/写回"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "source"
                   - id: "query_table_generated.go"
-                    description: "scripts/cmd/internal/graph 下 query_table_generated.go 的源码实现"
+                    description: "gen-graph 解析并写回 tables[].references/redundancy 生成字段"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "source"
                   - id: "query_table_generated_test.go"
-                    description: "scripts/cmd/internal/graph 下 query_table_generated_test.go 的测试实现"
+                    description: "覆盖「gen-graph 解析并写回 tables[].references/redundancy 生成字段」的测试：TestQueryTableGeneratedFieldsSyncAndCheck"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "rbac.go"
-                    description: "scripts/cmd/internal/graph 下 rbac.go 的源码实现"
+                    description: "gen-graph 统计并写回 platform.rbac.permissions[].used_count"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "source"
                   - id: "rbac_test.go"
-                    description: "scripts/cmd/internal/graph 下 rbac_test.go 的测试实现"
+                    description: "覆盖「gen-graph 统计并写回 platform.rbac.permissions[].used_count」的测试：TestPermissionUsedCountSync, TestPermissionUsedCountEdgeCases"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "stepsync.go"
-                    description: "scripts/cmd/internal/graph 下 stepsync.go 的源码实现"
+                    description: "gen-graph 同步 service/flow step 闭包、rules 与 errors 锚点"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "source"
                   - id: "stepsync_test.go"
-                    description: "scripts/cmd/internal/graph 下 stepsync_test.go 的测试实现"
+                    description: "覆盖「gen-graph 同步 service/flow step 闭包、rules 与 errors 锚点」的测试：TestStepClosureWriteAndCheck"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "storage.go"
-                    description: "scripts/cmd/internal/graph 下 storage.go 的源码实现"
+                    description: "gen-graph 同步 data.storage 普通条目 description 并检测漂移"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "source"
                   - id: "storage_test.go"
-                    description: "scripts/cmd/internal/graph 下 storage_test.go 的测试实现"
+                    description: "覆盖「gen-graph 同步 data.storage 普通条目 description 并检测漂移」的测试：TestSyncStorageDescriptionsFormats, TestSyncStorageDescriptionsMissingDescription, TestSyncStorageDescriptions"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
                   - id: "sync_flow_test.go"
-                    description: "scripts/cmd/internal/graph 下 sync_flow_test.go 的测试实现"
+                    description: "gen_graph flow 列表写回格式测试"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
               - id: "i18nusage"
-                description: "scripts/cmd/internal 下的 i18nusage 目录，按树约束管理其内容"
+                description: "i18n 文案引用扫描与 used_by 统计"
                 kind: "dir"
                 fixed: false
                 ignore: "none"
@@ -6596,14 +6623,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "i18nusage_test.go"
-                    description: "scripts/cmd/internal/i18nusage 下 i18nusage_test.go 的测试实现"
+                    description: "覆盖「Package i18nusage 扫描 contracts 中的 platform.i18n.* 引用（scenarios 除外）， 计...」的测试：TestScanCounts, TestSyncAndCheck, TestSyncRejectsOrphan 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
               - id: "openapibuild"
-                description: "scripts/cmd/internal 下的 openapibuild 目录，按树约束管理其内容"
+                description: "OpenAPI 3.1 文档构建与合并"
                 kind: "dir"
                 fixed: false
                 ignore: "none"
@@ -6630,14 +6657,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "openapi_test.go"
-                    description: "scripts/cmd/internal/openapibuild 下 openapi_test.go 的测试实现"
+                    description: "覆盖「Package openapibuild 把 contracts/project.yaml 声明的 HTTP 契约合并为 OpenAPI ...」的测试：TestGeneratedOpenAPISeparatesSourceVocabulary, TestLoadTableColumnsResolvesContractRefs, TestTypeSchemaContainers 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
               - id: "pages"
-                description: "scripts/cmd/internal 下的 pages 目录，按树约束管理其内容"
+                description: "feature.pages 页面契约模型与页面渲染数据构建"
                 kind: "dir"
                 fixed: false
                 ignore: "none"
@@ -6657,7 +6684,7 @@ tree:
                     public: false
                     role: "source"
               - id: "ruletests"
-                description: "scripts/cmd/internal 下的 ruletests 目录，按树约束管理其内容"
+                description: "规则 → 测试引用统计"
                 kind: "dir"
                 fixed: false
                 ignore: "none"
@@ -6677,14 +6704,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "refs_test.go"
-                    description: "scripts/cmd/internal/ruletests 下 refs_test.go 的测试实现"
+                    description: "覆盖「Package ruletests 统计测试文件对 rule ID 的断言引用」的测试：TestRefsInIgnoresComments, TestX"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
               - id: "spec"
-                description: "scripts/cmd/internal 下的 spec 目录，按树约束管理其内容"
+                description: "契约结构辅助规范（HTTP 路由/策略）"
                 kind: "dir"
                 fixed: false
                 ignore: "none"
@@ -6704,7 +6731,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "normalize_test.go"
-                    description: "scripts/cmd/internal/spec 下 normalize_test.go 的测试实现"
+                    description: "覆盖「把源契约的扁平 operation 与直接类型引用投影为 OpenAPI 形状」的测试：TestNormalizeHTTPDocumentGrouped, TestNormalizeHTTPDocumentHeaders, TestNormalizeHTTPDocumentResponseHeaders 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6718,7 +6745,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "platform_components_test.go"
-                    description: "scripts/cmd/internal/spec 下 platform_components_test.go 的测试实现"
+                    description: "覆盖「从 platform.protocol.http.response 派生平台级 OpenAPI 组件」的测试：TestPlatformHTTPComponentsDeriveFromResponse, TestPlatformHTTPComponentsFallbackCodeBounds"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6732,7 +6759,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "policy_test.go"
-                    description: "scripts/cmd/internal/spec 下 policy_test.go 的测试实现"
+                    description: "覆盖「是 platform/protocol/http/*.yaml 的唯一加载点，避免 checker 与生成器各自解析」的测试：TestLoadHTTPPolicy, TestLoadHTTPPolicyWireMappings, TestLoadHTTPPolicyAcceptsBizRanges 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6746,7 +6773,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "routes_test.go"
-                    description: "scripts/cmd/internal/spec 下 routes_test.go 的测试实现"
+                    description: "覆盖「从 cap.http_route 派生 HTTP 版本」的测试：TestHTTPRouteVersionsUsesHighestCommonVersion, TestHTTPRouteVersionsAdvancesWhenAllClientsShare, TestHTTPRouteVersionsRejectsDisjointClients"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6760,14 +6787,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "validate_test.go"
-                    description: "scripts/cmd/internal/spec 下 validate_test.go 的测试实现"
+                    description: "覆盖「Package spec 校验生成的 OpenAPI 3.1 spec 结构」的测试：TestValidateRejectsDanglingRef, TestValidateRejectsMissingRequired, TestValidateAcceptsMinimalSpec 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
               - id: "spectest"
-                description: "scripts/cmd/internal 下的 spectest 目录，按树约束管理其内容"
+                description: "契约测试夹具与投影快照辅助"
                 kind: "dir"
                 fixed: false
                 ignore: "none"
@@ -6787,14 +6814,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "fixture_test.go"
-                    description: "scripts/cmd/internal/spectest 下 fixture_test.go 的测试实现"
+                    description: "覆盖「Package spectest 提供契约测试夹具：把合并式 HTTP 策略文档拆分为 request / response / rout...」的测试：TestWriteHTTPPolicyDefaultsChainFromContract"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
               - id: "stepclosure"
-                description: "scripts/cmd/internal 下的 stepclosure 目录，按树约束管理其内容"
+                description: "service/flow step 依赖闭包与锚点解析"
                 kind: "dir"
                 fixed: false
                 ignore: "none"
@@ -6814,14 +6841,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "model_test.go"
-                    description: "scripts/cmd/internal/stepclosure 下 model_test.go 的测试实现"
+                    description: "覆盖「Package stepclosure 计算 service step 的规则/错误闭包」的测试：TestServiceClosureCycle, TestServiceClosure, TestQueryConstraintErrorsInClosure 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
               - id: "styles"
-                description: "scripts/cmd/internal 下的 styles 目录，按树约束管理其内容"
+                description: "样式与 widget 词汇模型、主题 CSS/预览/文档生成"
                 kind: "dir"
                 fixed: false
                 ignore: "none"
@@ -6841,7 +6868,7 @@ tree:
                     public: false
                     role: "source"
                   - id: "styles_test.go"
-                    description: "scripts/cmd/internal/styles 下 styles_test.go 的测试实现"
+                    description: "覆盖「Package styles 解析并校验 contracts/_meta/_styles.yaml」的测试：TestContrastRatio, TestParsePx, TestParseDurationMS 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
@@ -6855,14 +6882,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "widget_fields_test.go"
-                    description: "scripts/cmd/internal/styles 下 widget_fields_test.go 的测试实现"
+                    description: "覆盖「Package styles 的 widget 字段矩阵：checker 用它拒绝“声明了但生成器不消费”的字段」的测试：TestAllowedWidgetFieldsByPlacement"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
               - id: "uikit"
-                description: "scripts/cmd/internal 下的 uikit 目录，按树约束管理其内容"
+                description: "ui-kit 组件公开导出与渲染元数据推导"
                 kind: "dir"
                 fixed: false
                 ignore: "none"
@@ -6882,14 +6909,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "uikit_test.go"
-                    description: "scripts/cmd/internal/uikit 下 uikit_test.go 的测试实现"
+                    description: "覆盖「Package uikit 从 @webseed/ui-kit 的公开索引导出组件清单，不维护手抄清单」的测试：TestDiscoverRealUIKitExports, TestDiscoverRejectsInvalidExports, TestDiscoverIgnoresTypesAndNonComponents 等"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
               - id: "yamlcmp"
-                description: "scripts/cmd/internal 下的 yamlcmp 目录，按树约束管理其内容"
+                description: "YAML 语义比较（忽略空白、键序与 flow/block 风格）"
                 kind: "dir"
                 fixed: false
                 ignore: "none"
@@ -6909,14 +6936,14 @@ tree:
                     public: false
                     role: "source"
                   - id: "yamlcmp_test.go"
-                    description: "scripts/cmd/internal/yamlcmp 下 yamlcmp_test.go 的测试实现"
+                    description: "覆盖「Package yamlcmp 比较两份 YAML 的内容，忽略空白、缩进、flow/block 排版与键顺序」的测试：TestEqualIgnoresFormatting, TestEqualDetectsContentDrift, TestEqualDistinguishesQuotedScalarFromNumber"
                     kind: "file"
                     fixed: false
                     ignore: "none"
                     public: false
                     role: "test"
           - id: "lint_web_boundaries"
-            description: "scripts/cmd 下的 lint_web_boundaries 目录，按树约束管理其内容"
+            description: "命令入口：lint_web_boundaries 封闭页面入口：页面及其传递依赖不得绕过生成页面直接使用 ui-kit/class/style/原生结构"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -6936,14 +6963,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/lint_web_boundaries 下 main_test.go 的测试实现"
+                description: "覆盖「lint_web_boundaries 封闭页面入口：页面及其传递依赖不得绕过生成页面直接使用 ui-kit/class/style/原生结构」的测试：TestScanRejectsPageBypass, TestScanRejectsTransitiveBypass"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "lint_web_styles"
-            description: "scripts/cmd 下的 lint_web_styles 目录，按树约束管理其内容"
+            description: "命令入口：lint_web_styles 扫描 apps/web 的源码，禁止裸色值与任意 Tailwind 值"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -6963,14 +6990,14 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/lint_web_styles 下 main_test.go 的测试实现"
+                description: "覆盖「lint_web_styles 扫描 apps/web 的源码，禁止裸色值与任意 Tailwind 值」的测试：TestScanAllowsContractClasses, TestScanRejectsHexColor, TestScanRejectsRGBColor 等"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "migrate_generated"
-            description: "scripts/cmd 下的 migrate_generated 目录，按树约束管理其内容"
+            description: "命令入口：migrate_generated 为旧派生项目补齐当前版本新增、允许空值的生成字段"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -6990,21 +7017,21 @@ tree:
                 public: false
                 role: "source"
               - id: "main_test.go"
-                description: "scripts/cmd/migrate_generated 下 main_test.go 的测试实现"
+                description: "覆盖「migrate_generated 为旧派生项目补齐当前版本新增、允许空值的生成字段」的测试：TestMigrateErrorUsedBy, TestMigrateQueryCRUDTables, TestMigrateEnumLifecycles"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
               - id: "table_entity_test.go"
-                description: "scripts/cmd/migrate_generated 下 table_entity_test.go 的测试实现"
+                description: "Go 测试用例（table_entity_test.go）：TestMigrateTableGenerated, TestMigrateEntityGenerated"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "test"
           - id: "tmp_enum_probe"
-            description: "scripts/cmd 下的 tmp_enum_probe 目录，按树约束管理其内容"
+            description: "临时 YAML 枚举类型探测命令目录（只读调试用途）"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -7017,14 +7044,14 @@ tree:
             can_create_dirs: false
             children:
               - id: "main.go"
-                description: "scripts/cmd/tmp_enum_probe 下 main.go 的源码实现"
+                description: "临时 YAML 枚举类型探测命令（验证 yaml.v4 标量解析）"
                 kind: "file"
                 fixed: false
                 ignore: "none"
                 public: false
                 role: "source"
           - id: "versions_report"
-            description: "scripts/cmd 下的 versions_report 目录，按树约束管理其内容"
+            description: "命令入口：versions_report 打印 platform.versions 摘要，并给出 versions-* 漂移的分组与必填字段提示"
             kind: "dir"
             fixed: false
             ignore: "none"
@@ -7305,6 +7332,7 @@ relations:
       - "contracts/_meta/_styles.yaml"
       - "contracts/_meta/_widgets.yaml"
     targets:
+      - "apps/web/admin/e2e/widgets.generated.spec.ts"
       - "apps/web/admin/src/generated/WidgetHarness.vue"
       - "apps/web/packages/ui-kit/src/generated/button.ts"
       - "apps/web/packages/ui-kit/src/generated/flex.ts"
@@ -7361,6 +7389,16 @@ relations:
       - "docs/contracts/generated/lineage.md"
     command: "make gen-graph"
     cardinality: "one_to_one"
+  - id: "rule-ids"
+    description: "checker rulef 调用清单派生规则 ID 映射 rule_ids_gen.go（AST 扫描，生成物禁止手改）"
+    kinds:
+      - "derives"
+    sources:
+      - "scripts/cmd/internal/check"
+    targets:
+      - "scripts/cmd/internal/check/rule_ids_gen.go"
+    command: "make gen-rule-ids"
+    cardinality: "one_to_one"
   - id: "adminapi-wiring"
     description: "cmd/adminapi 入口与同名 composition 装配目录一一对应"
     kinds:
@@ -7397,7 +7435,7 @@ dependencies:
       - "github.com/go-chi/chi/v5"
       - "github.com/jackc/pgx/v5"
   - id: "api-modules"
-    description: "业务模块的依赖约束：只能依赖 platform 与 generated，严禁直接引入 net/http（webhook 的两个实现文件单独放宽）"
+    description: "业务模块目录级约束：仅允许显式列出的标准库，并禁止 net/http 与 os/exec（account 子目录有更窄白名单，webhook 两个实现文件为文件级例外）"
     target: "apps/api/internal/modules"
     depends_on:
       - "apps/api/internal/platform"
@@ -7406,11 +7444,40 @@ dependencies:
     forbidden_depends_on: []
     forbidden_depended_by: []
     imports:
-      - "std"
+      - "bytes"
+      - "context"
+      - "crypto/rand"
+      - "database/sql"
+      - "encoding/hex"
+      - "encoding/json"
+      - "errors"
+      - "fmt"
+      - "strings"
+      - "testing"
+      - "time"
     forbidden_imports:
       - "net/http"
+      - "os/exec"
+  - id: "api-modules-account"
+    description: "account 子目录级约束：仅允许 context/database/sql/errors/testing/time，并显式禁止 net/http 与 os/exec"
+    target: "apps/api/internal/modules/account"
+    depends_on:
+      - "apps/api/internal/platform"
+      - "apps/api/internal/generated"
+    depended_by: []
+    forbidden_depends_on: []
+    forbidden_depended_by: []
+    imports:
+      - "context"
+      - "database/sql"
+      - "errors"
+      - "testing"
+      - "time"
+    forbidden_imports:
+      - "net/http"
+      - "os/exec"
   - id: "api-modules-account-notifier"
-    description: "业务模块 account 的 webhook HTTP 投递器显式例外：允许 net/http，仍只依赖 platform 与 generated"
+    description: "业务模块 account 的 webhook HTTP 投递器文件级例外：仅放宽 net/http，标准库白名单逐项列出，仍禁止 os/exec"
     target: "apps/api/internal/modules/account/notifier.go"
     depends_on:
       - "apps/api/internal/platform"
@@ -7419,9 +7486,18 @@ dependencies:
     forbidden_depends_on: []
     forbidden_depended_by: []
     imports:
-      - "std"
+      - "bytes"
+      - "context"
+      - "crypto/rand"
+      - "encoding/hex"
+      - "encoding/json"
+      - "fmt"
+      - "net/http"
+      - "time"
+    forbidden_imports:
+      - "os/exec"
   - id: "api-modules-account-notifier-test"
-    description: "业务模块 account 的 webhook 投递器测试显式例外：允许 net/http 与 httptest，仍只依赖 platform 与 generated"
+    description: "业务模块 account 的 webhook 投递器测试文件级例外：仅放宽 net/http 与 net/http/httptest，标准库白名单逐项列出，仍禁止 os/exec"
     target: "apps/api/internal/modules/account/notifier_test.go"
     depends_on:
       - "apps/api/internal/platform"
@@ -7430,7 +7506,15 @@ dependencies:
     forbidden_depends_on: []
     forbidden_depended_by: []
     imports:
-      - "std"
+      - "context"
+      - "encoding/json"
+      - "errors"
+      - "net/http"
+      - "net/http/httptest"
+      - "strings"
+      - "testing"
+    forbidden_imports:
+      - "os/exec"
   - id: "api-platform"
     description: "平台适配层的依赖约束：可依赖 generated，允许 chi，不反向依赖业务模块"
     target: "apps/api/internal/platform"
@@ -7544,7 +7628,7 @@ dependencies:
       - "vue"
       - "@webseed/ui-kit"
   - id: "web-admin-e2e"
-    description: "管理端 E2E 验收脚本的依赖约束：可引用 shared/generated，允许 Playwright/pg/yaml 等验收依赖"
+    description: "管理端 E2E 验收脚本的依赖约束：可引用 shared/generated，允许 Playwright/pg/yaml 与 Node fs/path，不引入前端框架"
     target: "apps/web/admin/e2e"
     depends_on:
       - "apps/web/admin/src/shared"
@@ -7558,10 +7642,9 @@ dependencies:
       - "node:fs"
       - "node:path"
       - "pg"
-      - "vue"
       - "yaml"
   - id: "web-admin-e2e-pages"
-    description: "管理端 E2E 页面承载（src/e2e）的依赖约束"
+    description: "管理端 E2E 页面承载（src/e2e）的依赖约束：只使用 vue 渲染验收页面，可引用 shared/generated"
     target: "apps/web/admin/src/e2e"
     depends_on:
       - "apps/web/admin/src/shared"
@@ -7570,15 +7653,9 @@ dependencies:
     forbidden_depends_on: []
     forbidden_depended_by: []
     imports:
-      - "@axe-core/playwright"
-      - "@playwright/test"
-      - "node:fs"
-      - "node:path"
-      - "pg"
       - "vue"
-      - "yaml"
   - id: "web-admin-e2e-config"
-    description: "Playwright 配置文件的依赖约束：只允许 @playwright/test 与 node:path"
+    description: "Playwright 配置文件的依赖约束：只允许 @playwright/test"
     target: "apps/web/admin/playwright.config.ts"
     depends_on: []
     depended_by: []
@@ -7586,7 +7663,6 @@ dependencies:
     forbidden_depended_by: []
     imports:
       - "@playwright/test"
-      - "node:path"
   - id: "web-admin-config"
     description: "Vite 配置文件的依赖约束：只允许 Vite/Vue/Tailwind 构建插件"
     target: "apps/web/admin/vite.config.ts"
