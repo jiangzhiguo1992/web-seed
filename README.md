@@ -55,7 +55,7 @@ web-seed/
 │   ├── capabilities/            #   ② 能力层：methods / flows + protocols/http
 │   ├── capabilities/               #   ③ 服务 / 规则 / 状态机 / 事件 / 协议
 │   ├── features/                #   ④ 功能：routes / pages / flows
-│   └── platform/                #   ⑤ 横切：环境/版本矩阵/错误/HTTP/质量/配置/架构/组件清单
+│   └── platform/                #   ⑤ 横切：环境/版本矩阵/错误/HTTP/质量/配置/架构
 │
 ├── docs/                        [C] 文档层（面向 AI + 人）
 │   ├── index.md                 #   唯一地图，AI 先读

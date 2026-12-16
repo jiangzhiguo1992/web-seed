@@ -24,7 +24,6 @@ platform/
 ├── access.yaml                 # 入口访问策略：协议入口限流与审计
 ├── rbac.yaml                   # RBAC：权限点目录与 requirements 三组权限要求索引
 ├── quality.yaml                # 覆盖率门槛、必测项、CI gates
-├── components.yaml             # ui-kit 实际组件清单（平台组件注册表）
 ├── versions.yaml               # 开发环境与依赖库版本矩阵（工具链 / 镜像 / 直接依赖）
 ├── errors/                     # `_base.yaml` 通用错误 + 按模块拆分；wire + backend + frontend 条目
 ├── i18n/
@@ -41,8 +40,6 @@ platform/
 | `protocol/http/middleware.yaml` | 中间件链与每个中间件的执行语义（authentication=JWT 验签、authorization=用户认证与授权主体、permission=权限验证、限流、预算、HTTPS/CORS/安全头/CSRF/XSS，软约束） | tested |
 | `inits.yaml` | 系统启动编排：backend 初始化方法、frontend client 方法 map | generated+tested（`inits-structure` / `inits-refs` / `inits-client`） |
 | `registry.yaml` | 终端与模块注册表：clients + modules；`owner_module` / `owner_client` 唯一来源；status 为 8 段生命周期 | tested（`client-module-binding` / `client-binding` / `client-inventory` / `module-inventory` / `owner-client` / `schema.ref`） |
-| `components.yaml` | ui-kit 实际组件清单：按实际导出精确对账，供 widget 渲染表引用 | tested（`component-registry`） |
-
 | `configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数；`persist`（`public`/`sensitive`/`encrypted`）标注敏感与存储等级；`applies_to` 指向参数将要应用到的契约或位置（至少一项；目标无需已登记或已实现，不做存在性校验）；生成 Go 默认值投影、`build/contracts/env.example` 与 `lineage.md` 应用关系 | generated+tested（`make gen-config` / `make gen-env` / `make gen-graph` + `config-unique` / `config-single-source` / `config-secret` / `config-value` / `config-cross` / `config-env-enums` / `config-refs`） |
 | `env.yaml` | 环境清单与部署配置：`configs[]` 按环境声明域名、连接串、密钥占位、日志与安全开关；随部署环境切换的配置只在此声明 | tested（schema + environment-shape） |
 | `errors/` | 错误码：`errors[].kind` 区分 wire / backend / frontend；wire 必须在 `protocol/http/response.yaml` 有 code；code 映射在 `protocol/http/response.yaml` | generated+tested |
@@ -70,7 +67,7 @@ platform/
 - `layout.yaml`（`platform.architecture.layout`）：`root.entries` / `root.local` 白名单约束仓库根目录；`fixed` 约束必须存在且不可移动/改名的固定路径；`zones` 约束目录增长（`open` 按 `files`/`dirs` glob 自由创建，`closed` 只允许 `allow` 直接子项）；`modules.root` 的一级目录必须是 `platform.registry.modules` 中登记的模块；`relations` 声明 `derives`（`from` 必须在 `contracts/`，`to` 必须在 `contracts/` 之外，`make <target>` 命令目标必须在 Makefile 中存在且被 `make gen` 直接调用）与 `associates` 关联；`ignore` 豁免 `.gitkeep` / 本地缓存等路径。所有 glob 必须语法合法；通配的 `zones[].path` 与 `relations[].from/to` 必须至少命中一个现有路径。
 - `dependencies.yaml`（`platform.architecture.dependencies`）：`layers` 按 `language: go|web` 与仓库相对 `in` glob 划分源文件，每个受管源文件必须且只能命中一层（`exclude` 可从层中剔除文件，配合精确路径的 layer 做单文件授权）；`may_use` 约束层间依赖；`packages` 是每层可导入库的白名单（`std` 仅代表 Go 标准库；包名精确或 `/` 前缀匹配，未列出即禁止）；`forbidden_imports` 支持 `from`/`import`/`except`，`except` 是按文件登记的显式例外，且 `from`/`except` 必须命中现有源文件。checker 解析 Go AST import 与 TS/JS/Vue SFC import，做覆盖、边界与允许库校验。
 
-组件清单不是架构约束，归 `platform.components`（`platform/components.yaml`）；版本矩阵不是架构约束，归 `platform.versions`（`platform/versions.yaml`）。目录级规则不按 `project.yaml` app 重复声明；registry 只保留身份、模块归属与进度。
+ui-kit 组件没有独立契约：`name → kind/path` 由脚本从 `apps/web/packages/ui-kit/src/index.ts` 的公开导出自动推导，供 `page-widget-renderer` 校验 `_widgets.renders.component` / `renders.variants` 与 `gen_widgets` 生成导入；不再维护手抄组件清单。版本矩阵不是架构约束，归 `platform.versions`（`platform/versions.yaml`）。目录级规则不按 `project.yaml` app 重复声明；registry 只保留身份、模块归属与进度。
 
 版本升级后运行 `make versions-report`：打印矩阵摘要（含各分组依赖数），并给出漂移行需要补写/同步的分组、`source`/`version`/manifest 与必填字段提示。部署资产用 `make deploy-check` 做 Dockerfile 构建上下文与 compose 配置校验；`make deploy-build` 执行实际镜像构建（需要 Docker daemon 与镜像仓库网络）。
 
@@ -158,5 +155,5 @@ platform/
 
 - `generated`：当前无纯生成契约。
 - `generated+tested`：`platform.i18n`（`make gen-i18n-usage` + 契约测试）、`platform.protocol.http.response`（`make gen-openapi` + 契约测试）、`platform.errors`（`make gen-errors` + 契约测试）。
-- `tested`：`platform.env`、`platform.quality`、`platform.logs`、`platform.architecture.layout`、`platform.architecture.dependencies`、`platform.versions`、`platform.access`、`platform.rbac`、`platform.registry`、`platform.components`、`platform.configs`、`platform.inits`、`platform.protocol.http.request`、`platform.protocol.http.response`、`platform.protocol.http.middleware`、`platform.errors`、`platform.i18n`、`feature.routes`。
+- `tested`：`platform.env`、`platform.quality`、`platform.logs`、`platform.architecture.layout`、`platform.architecture.dependencies`、`platform.versions`、`platform.access`、`platform.rbac`、`platform.registry`、`platform.configs`、`platform.inits`、`platform.protocol.http.request`、`platform.protocol.http.response`、`platform.protocol.http.middleware`、`platform.errors`、`platform.i18n`、`feature.routes`。
 - `review-only`：当前无。`_meta/_styles.yaml` 是元层词汇，不登记 `index.yaml`；由 `contract-check` 与 `make gen-styles-check` 校验。

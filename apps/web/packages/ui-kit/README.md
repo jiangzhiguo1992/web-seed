@@ -47,7 +47,8 @@ CLI 生成版是 **family API**：`Select` + `SelectTrigger` + `SelectContent` +
 
 ## 新增组件
 
-1. 在 `contracts/_meta/_widgets.yaml` 的对应 group 注册 widget / variants。
-2. 在 `contracts/_meta/_styles.yaml` 的 `widgets.<group>` 补同名配方，variant 集合必须完全一致。
-3. 运行 `make contract-check && make gen-styles`。
-4. 组件只使用生成的 `ui-*` 类、token 工具类或 `cn` 合并；禁止裸色值、任意 Tailwind 值和内联 px/rem（`make lint-web-styles`）。
+1. 在 `src/` 实现组件（或由 `gen_widgets` 生成）并从 `src/index.ts` 公开导出；checker 与 `gen_widgets` 会从公开导出自动推导组件的 `name → kind/path`，不再维护独立组件清单契约。
+2. 在 `contracts/_meta/_widgets.yaml` 的对应 group 注册 widget / variants。
+3. 在 `contracts/_meta/_styles.yaml` 的 `widgets.<group>` 补同名配方，variant 集合必须完全一致。
+4. 运行 `make contract-check && make gen-styles`。
+5. 组件只使用生成的 `ui-*` 类、token 工具类或 `cn` 合并；禁止裸色值、任意 Tailwind 值和内联 px/rem（`make lint-web-styles`）。

@@ -4,6 +4,8 @@
 - 日期：2026-12-16
 - 关联：`contracts/platform/architecture/{layout,dependencies}.yaml`、`contracts/platform/{components,versions}.yaml`、`contracts/_meta/platform.architecture.{layout,dependencies}.yaml`、`scripts/cmd/internal/check/architecture_{layout,dependencies}.go`、`scripts/cmd/internal/check/platform_versions.go`
 
+> 2026-12-16 后续变更：[ADR 0051](0051-derive-uikit-components-from-exports.md) 删除 `platform.components` 契约及其 `_meta`/checker/规则，改由 ui-kit `index.ts` 公开导出自动推导组件。本文关于组件清单归属的描述仅作历史记录。
+
 ## 背景
 
 `contracts/platform/architecture/` 原有 4 个文件（`go_arch.yaml`、`web_deps.json`、`placement.yaml`、`components.yaml`），存在五个问题：
@@ -23,7 +25,7 @@
 - `contracts/platform/architecture/layout.yaml`（`platform.architecture.layout`）：结构布局与关系。
 - `contracts/platform/architecture/dependencies.yaml`（`platform.architecture.dependencies`）：依赖方向与导入库约束。
 
-`components.yaml` 迁到 `contracts/platform/components.yaml`（ID `platform.components`）；版本矩阵新增 `contracts/platform/versions.yaml`（ID `platform.versions`），两者都不属于 architecture。旧 `go_arch.yaml`、`web_deps.json`、`placement.yaml`、`platform.architecture.components` 及其 `_meta`、checker、规则 ID、测试全部删除，不留兼容分支或别名。
+`components.yaml` 曾迁到 `contracts/platform/components.yaml`（ID `platform.components`，后由 ADR 0051 删除）；版本矩阵新增 `contracts/platform/versions.yaml`（ID `platform.versions`）。旧 `go_arch.yaml`、`web_deps.json`、`placement.yaml`、`platform.architecture.components` 及其 `_meta`、checker、规则 ID、测试全部删除，不留兼容分支或别名。
 
 ### 2. layout 的结构模型
 

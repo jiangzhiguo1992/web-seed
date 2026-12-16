@@ -366,7 +366,8 @@ func TestWidgetRendererMustBeExported(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", body)
 	writeCapFile(t, root, "contracts/_meta/_styles.yaml", "id: meta.styles\n")
-	writeCapFile(t, root, "apps/web/packages/ui-kit/src/index.ts", "export const ExistingWidget = 1\n")
+	writeCapFile(t, root, "apps/web/packages/ui-kit/src/ExistingWidget.vue", "<template><div /></template>\n")
+	writeCapFile(t, root, "apps/web/packages/ui-kit/src/index.ts", "export { default as ExistingWidget } from './ExistingWidget.vue'\n")
 	c := &Checker{root: root}
 	c.loadWidgetRegistry()
 	c.checkWidgetRenderers()

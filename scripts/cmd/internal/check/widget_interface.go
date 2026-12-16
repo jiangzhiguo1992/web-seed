@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/uikit"
 )
 
 type componentInterface struct {
@@ -24,7 +26,7 @@ var (
 	commonObjRe   = regexp.MustCompile(`(?s)const commonProps = \{(.*?)\n\}`)
 )
 
-// componentInterface 从 SFC / generated TS 读取组件 props 与 slots。
+// componentInterface 从 ui-kit 自动推导出的组件源文件读取 props 与 slots。
 func (c *Checker) componentInterface(name string) componentInterface {
 	out := componentInterface{Props: map[string]bool{}, Slots: map[string]bool{}}
 	if name == "GenericWidget" {
@@ -32,9 +34,20 @@ func (c *Checker) componentInterface(name string) componentInterface {
 		out.Slots["default"] = true
 		return out
 	}
-	base := filepath.Join(c.root, "apps/web/packages/ui-kit/src")
-	if raw, err := os.ReadFile(filepath.Join(base, name+".vue")); err == nil {
-		source := string(raw)
+	components, err := uikit.Discover(c.root)
+	if err != nil {
+		return out
+	}
+	component, ok := components[name]
+	if !ok {
+		return out
+	}
+	raw, err := os.ReadFile(filepath.Join(c.root, filepath.FromSlash(component.Path)))
+	if err != nil {
+		return out
+	}
+	source := string(raw)
+	if component.Kind == uikit.KindSFC {
 		if match := definePropsRe.FindStringSubmatch(source); match != nil {
 			for _, prop := range propNameRe.FindAllStringSubmatch(match[1], -1) {
 				out.Props[prop[1]] = true
@@ -54,40 +67,35 @@ func (c *Checker) componentInterface(name string) componentInterface {
 		}
 		return out
 	}
-	files, _ := filepath.Glob(filepath.Join(base, "generated/*.ts"))
-	for _, file := range files {
-		raw, err := os.ReadFile(file)
-		if err != nil {
-			continue
+	exportName := component.Local
+	if exportName == "" {
+		exportName = component.Name
+	}
+	idx := strings.Index(source, "export const "+exportName+" = ")
+	if idx < 0 {
+		return out
+	}
+	block := source[idx:]
+	if cut := strings.Index(block, "\n\nexport const "); cut >= 0 {
+		block = block[:cut]
+	}
+	if match := propsBlockRe.FindStringSubmatch(block); match != nil {
+		for _, prop := range propNameRe.FindAllStringSubmatch(match[1], -1) {
+			out.Props[prop[1]] = true
 		}
-		source := string(raw)
-		idx := strings.Index(source, "export const "+name+" = ")
-		if idx < 0 {
-			continue
-		}
-		block := source[idx:]
-		if cut := strings.Index(block, "\n\nexport const "); cut >= 0 {
-			block = block[:cut]
-		}
-		if match := propsBlockRe.FindStringSubmatch(block); match != nil {
-			for _, prop := range propNameRe.FindAllStringSubmatch(match[1], -1) {
-				out.Props[prop[1]] = true
-			}
-			if strings.Contains(match[1], "...commonProps") {
-				if common := commonObjRe.FindStringSubmatch(source); common != nil {
-					for _, prop := range propNameRe.FindAllStringSubmatch(common[1], -1) {
-						out.Props[prop[1]] = true
-					}
+		if strings.Contains(match[1], "...commonProps") {
+			if common := commonObjRe.FindStringSubmatch(source); common != nil {
+				for _, prop := range propNameRe.FindAllStringSubmatch(common[1], -1) {
+					out.Props[prop[1]] = true
 				}
 			}
 		}
-		if strings.Contains(block, "slots.default") {
-			out.Slots["default"] = true
-		}
-		if regexp.MustCompile(`h\([^\n]*,\s*slots\)`).MatchString(block) {
-			out.DynamicSlot = true
-		}
-		return out
+	}
+	if strings.Contains(block, "slots.default") {
+		out.Slots["default"] = true
+	}
+	if regexp.MustCompile(`h\([^\n]*,\s*slots\)`).MatchString(block) {
+		out.DynamicSlot = true
 	}
 	return out
 }

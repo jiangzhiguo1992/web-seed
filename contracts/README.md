@@ -138,7 +138,6 @@ contracts/
 │   ├── registry.yaml         #   终端与模块注册表
 │   ├── configs.yaml          #   平台配置参数注册表（backend / frontend）
 │   ├── errors/               #   _base.yaml + 按模块拆分；errors[] + kind: frontend|wire|backend
-│   ├── components.yaml      #   ui-kit 实际组件清单
 │   ├── versions.yaml        #   开发环境与依赖库版本矩阵（工具链 / 镜像 / 直接依赖）
 │   ├── architecture/{layout.yaml,dependencies.yaml}
 │   └── i18n/                 #   _base.yaml + 按模块拆分的文案文件

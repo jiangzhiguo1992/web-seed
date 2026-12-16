@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/uikit"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -156,33 +157,27 @@ func render(root string) ([]generated, error) {
 			}
 		}
 	}
+	rendererBody, err := rendererComponents(doc, root)
+	if err != nil {
+		return nil, err
+	}
 	return []generated{
 		{Path: "apps/web/packages/ui-kit/src/generated/flex.ts", Body: flexComponent(flexDirections, flexAligns, flex.Renders.Variants)},
 		{Path: "apps/web/packages/ui-kit/src/generated/button.ts", Body: buttonComponent(buttonIntents, buttonSizes, buttonShapes, buttonWidths, button.Renders.Variants)},
 		{Path: "apps/web/packages/ui-kit/src/generated/table.ts", Body: tableComponent(tableViews, tableSizes, table.Renders.Variants)},
 		{Path: "apps/web/packages/ui-kit/src/generated/panels.ts", Body: panelComponent(panelSides, drawer.Renders.Variants)},
-		{Path: "apps/web/packages/ui-kit/src/generated/renderers.ts", Body: rendererComponents(doc, root)},
+		{Path: "apps/web/packages/ui-kit/src/generated/renderers.ts", Body: rendererBody},
 		{Path: "apps/web/admin/src/generated/WidgetHarness.vue", Body: widgetHarness()},
 		{Path: "apps/web/admin/e2e/widgets.generated.spec.ts", Body: widgetSpec()},
 	}, nil
 }
 
 // rendererComponents 从 _widgets.renders 生成组件注册表：
-// 具体组件直接导入，GenericWidget 统一承载所有 attrs 型 widget。
-func rendererComponents(doc widgetsDoc, root string) []byte {
-	known := map[string]string{}
-	files, _ := filepath.Glob(filepath.Join(root, "apps/web/packages/ui-kit/src/*.vue"))
-	for _, file := range files {
-		name := strings.TrimSuffix(filepath.Base(file), ".vue")
-		known[name] = fmt.Sprintf("import %s from '../%s.vue'", name, name)
-	}
-	for name, module := range map[string]string{
-		"FlexRow": "./flex", "FlexColumn": "./flex", "FlexCol": "./flex", "FlexWidget": "./flex",
-		"TextButton": "./button", "IconButton": "./button", "BlockButton": "./button", "IconBlockButton": "./button", "ButtonWidget": "./button",
-		"TableDefault": "./table", "TableList": "./table", "TableTree": "./table", "TableWidget": "./table",
-		"DrawerDefault": "./panels", "DrawerLeft": "./panels", "DrawerRight": "./panels", "DrawerBottom": "./panels", "DrawerWidget": "./panels",
-	} {
-		known[name] = fmt.Sprintf("import { %s } from '%s'", name, module)
+// 组件导入由 ui-kit/index.ts 的公开导出自动推导，不维护组件清单或硬编码路径。
+func rendererComponents(doc widgetsDoc, root string) ([]byte, error) {
+	components, err := uikit.Discover(root)
+	if err != nil {
+		return nil, fmt.Errorf("derive ui-kit component imports: %w", err)
 	}
 
 	var imports []string
@@ -194,8 +189,19 @@ func rendererComponents(doc widgetsDoc, root string) []byte {
 			if component == "" {
 				component = "MissingComponent"
 			}
-			if line, ok := known[component]; ok {
+			if component == "GenericWidget" {
+				// GenericWidget 由本文件定义，其他具体组件直接导入。
+				order = append(order, struct{ widget, component, tag string }{widget: name, component: component, tag: item.Renders.Tag})
+				continue
+			}
+			comp, ok := components[component]
+			if !ok {
+				return nil, fmt.Errorf("widget %s renders.component %s is not exported by ui-kit/src/index.ts", name, component)
+			}
+			if line, err := comp.ImportLine(uikit.SourceDir + "/generated"); err == nil {
 				imports = append(imports, line)
+			} else {
+				return nil, err
 			}
 			order = append(order, struct{ widget, component, tag string }{widget: name, component: component, tag: item.Renders.Tag})
 		}
@@ -231,7 +237,7 @@ func rendererComponents(doc widgetsDoc, root string) []byte {
 		}
 	}
 	b.WriteString("}\n")
-	return b.Bytes()
+	return b.Bytes(), nil
 }
 
 func uniqueSorted(items []string) []string {

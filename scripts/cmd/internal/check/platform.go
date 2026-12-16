@@ -14,7 +14,6 @@ var platformSingletonTypes = []string{
 	"platform.inits",
 	"platform.env",
 	"platform.registry",
-	"platform.components",
 	"platform.quality",
 	"platform.protocol.http.request",
 	"platform.protocol.http.response",
@@ -57,9 +56,6 @@ func (c *Checker) checkPlatformContracts() {
 		}
 		if typ == "platform.env" {
 			c.checkEnvironmentShape(rel, doc)
-		}
-		if typ == "platform.components" {
-			c.checkPlatformComponents(rel, doc)
 		}
 		switch typ {
 		case "platform.protocol.http.request":

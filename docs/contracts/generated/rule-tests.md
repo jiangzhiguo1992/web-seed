@@ -279,7 +279,6 @@
 | platform.architecture.layout | layout-fixed | layout-fixed | 1 | 0 | 0 |
 | platform.architecture.layout | layout-zone | layout-zone | 4 | 0 | 0 |
 | platform.architecture.layout | layout-relation | layout-relation | 3 | 0 | 0 |
-| platform.components | component-registry | component-registry | 2 | 0 | 0 |
 | platform.configs | config-unique | config-unique | 2 | 0 | 0 |
 | platform.configs | config-single-source | config-single-source | 1 | 0 | 0 |
 | platform.configs | config-secret | config-secret | 3 | 0 | 0 |

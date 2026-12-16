@@ -76,6 +76,20 @@ func TestVariantComponentsComeFromContract(t *testing.T) {
 	}
 }
 
+func TestRendererComponentsRejectsUnexportedComponent(t *testing.T) {
+	root := filepath.Join("..", "..", "..")
+	doc := widgetsDoc{
+		Groups: map[string]map[string]widget{
+			"page": {"bad": {Renders: widgetRenders{Component: "MissingWidget"}}},
+		},
+		GroupOrder:  []string{"page"},
+		WidgetOrder: map[string][]string{"page": {"bad"}},
+	}
+	if _, err := rendererComponents(doc, root); err == nil || !strings.Contains(err.Error(), "MissingWidget") {
+		t.Fatalf("unexported component not rejected, err=%v", err)
+	}
+}
+
 func TestFlexComponentUsesVariantComponents(t *testing.T) {
 	body := string(flexComponent(
 		[]string{"default", "row", "column", "col"},

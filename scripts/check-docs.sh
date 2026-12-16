@@ -17,7 +17,6 @@ required=(
   "contracts/platform/architecture/layout.yaml"
   "contracts/platform/architecture/dependencies.yaml"
   "contracts/platform/versions.yaml"
-  "contracts/platform/components.yaml"
   "contracts/platform/architecture/README.md"
   "lefthook.yml"
   "apps/web/.nvmrc"

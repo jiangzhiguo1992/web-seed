@@ -283,7 +283,7 @@ web-seed/
 │   ├── capabilities/                 #   services / lifecycles / queues / crons / protocols
 │   ├── features/                     #   routes / pages / flows
 │   ├── scenarios/                    #   tables / protocols / pages
-│   └── platform/                     #   环境/版本矩阵/错误/HTTP/质量/配置/架构/组件清单（architecture/{layout,dependencies}）
+│   └── platform/                     #   环境/版本矩阵/错误/HTTP/质量/配置/架构（architecture/{layout,dependencies}）
 ├── docs/
 │   ├── index.md                      # 唯一地图（AI 入口）
 │   ├── adr/                          # 决策记录（含 Rejected alternatives）

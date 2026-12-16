@@ -4,19 +4,13 @@ package check
 import (
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
-	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/uikit"
 )
 
-var (
-	rendererDefaultExportRe = regexp.MustCompile(`export\s*\{\s*default\s+as\s+([A-Z][A-Za-z0-9_]*)`)
-	rendererListExportRe    = regexp.MustCompile(`export\s*\{([^}]*)\}`)
-	rendererConstExportRe   = regexp.MustCompile(`export\s+const\s+([A-Z][A-Za-z0-9_]*)`)
-	rendererExportTokenRe   = regexp.MustCompile(`\b([A-Z][A-Za-z0-9_]*)\b`)
-)
-
-// checkWidgetRenderers 校验每个 widget 的 renders.component/variants 都能在 ui-kit 的源码导出中找到。
+// checkWidgetRenderers 校验每个 widget 的 renders.component/variants 都能在 ui-kit 的公开导出中找到。
+// 组件 name → kind/path 由 apps/web/packages/ui-kit/src/index.ts 自动推导，不维护手抄契约。
 // 局部夹具没有 apps/web 时跳过；完整仓库由 CI 覆盖。
 func (c *Checker) checkWidgetRenderers() {
 	if c.widgetRegistry == nil {
@@ -25,21 +19,14 @@ func (c *Checker) checkWidgetRenderers() {
 	if c.widgetRegistryErr {
 		return
 	}
-	src := filepath.Join(c.root, "apps/web/packages/ui-kit/src")
+	src := filepath.Join(c.root, filepath.FromSlash(uikit.SourceDir))
 	if info, err := os.Stat(src); err != nil || !info.IsDir() {
 		return
 	}
-	exports := map[string]bool{}
-	if b, err := os.ReadFile(filepath.Join(src, "index.ts")); err == nil {
-		addRendererExports(exports, string(b))
-	}
-	for _, file := range glob(src, "generated/*.ts") {
-		if b, err := os.ReadFile(file); err == nil {
-			addRendererExports(exports, string(b))
-		}
-	}
-	for _, file := range glob(src, "*.vue") {
-		exports[strings.TrimSuffix(filepath.Base(file), ".vue")] = true
+	components, err := uikit.Discover(c.root)
+	if err != nil {
+		c.rulef("page-widget-renderer", "apps/web/packages/ui-kit/src/index.ts: %v", err)
+		return
 	}
 	names := make([]string, 0, len(c.widgetRegistry))
 	for name := range c.widgetRegistry {
@@ -59,28 +46,13 @@ func (c *Checker) checkWidgetRenderers() {
 			}
 			seen[renderer] = name
 		}
-		if !exports[renderer] {
-			c.rulef("page-widget-renderer", "contracts/_meta/_widgets.yaml: widget %s renders.component %q is not exported by apps/web/packages/ui-kit/src", name, renderer)
+		if _, ok := components[renderer]; !ok {
+			c.rulef("page-widget-renderer", "contracts/_meta/_widgets.yaml: widget %s renders.component %q is not exported by apps/web/packages/ui-kit/src/index.ts", name, renderer)
 		}
 		for variant, component := range c.widgetRegistry[name].Renders.Variants {
-			if !exports[component] {
-				c.rulef("page-widget-renderer", "contracts/_meta/_widgets.yaml: widget %s variant %s component %q is not exported by apps/web/packages/ui-kit/src", name, variant, component)
+			if _, ok := components[component]; !ok {
+				c.rulef("page-widget-renderer", "contracts/_meta/_widgets.yaml: widget %s variant %s component %q is not exported by apps/web/packages/ui-kit/src/index.ts", name, variant, component)
 			}
 		}
-	}
-}
-
-// addRendererExports 收集 export 语句中的 PascalCase 组件名。
-func addRendererExports(out map[string]bool, source string) {
-	for _, match := range rendererDefaultExportRe.FindAllStringSubmatch(source, -1) {
-		out[match[1]] = true
-	}
-	for _, match := range rendererListExportRe.FindAllStringSubmatch(source, -1) {
-		for _, token := range rendererExportTokenRe.FindAllStringSubmatch(match[1], -1) {
-			out[token[1]] = true
-		}
-	}
-	for _, match := range rendererConstExportRe.FindAllStringSubmatch(source, -1) {
-		out[match[1]] = true
 	}
 }

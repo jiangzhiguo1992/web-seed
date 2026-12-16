@@ -4,7 +4,7 @@
 - 日期：2026-12-08（同日修订：`renderer` 进 `_widgets`；`feature.widgets` 改为页面使用索引；二次修订：`variant_components`、组件清单与生成器写回；三次修订：`renders` 收拢、GenericWidget、props/slots 对账）
 - 关联：`contracts/_meta/_widgets.yaml`、`contracts/_meta/feature.widgets.yaml`、`contracts/features/widgets.yaml`、`contracts/_meta/feature.pages.yaml`、`scripts/cmd/gen_widgets`、`scripts/cmd/gen_pages`、`scripts/cmd/gen_widget_usage`
 
-> 2026-12-16 修订：[ADR 0048](0048-architecture-contract-consolidation.md) 将组件清单从 architecture 移出，现行 ID 为 `platform.components`（`contracts/platform/components.yaml`）；第 8 节已按现行归属更新。
+> 2026-12-16 修订：[ADR 0048](0048-architecture-contract-consolidation.md) 曾将组件清单从 architecture 移出为 `platform.components`；[ADR 0051](0051-derive-uikit-components-from-exports.md) 已删除该契约，改由 ui-kit 的 `index.ts` 公开导出自动推导。第 8 节仅作历史记录。
 
 ## 背景
 
@@ -130,7 +130,9 @@ flex:
 
 `applies_to` 由此从“design-system 元数据”变成 `gen_pages` 的实际输入。
 
-### 8. 全量组件清单归 `platform.components`
+### 8. 全量组件清单（历史，已被 ADR 0051 取代）
+
+> 现行实现不再维护 `platform.components`：`platform.components` 文件、`_meta`、checker 与 rule 已删除，组件由 `apps/web/packages/ui-kit/src/index.ts` 自动推导。
 
 `feature.widgets` 不登记组件。ui-kit 的实际组件清单（SFC 文件名与 `generated/*.ts` 的 PascalCase `export const`）放在独立的 `contracts/platform/components.yaml`：
 

@@ -25,8 +25,8 @@ groups:
     description: "三层验收场景：query、HTTP 协议与页面动作。"
     layers: [ tables, protocols, pages ]
   platform:
-    description: "平台约定：启动编排、环境、日志、访问、权限、质量、协议、注册表、错误、架构、组件清单、版本矩阵。"
-    layers: [ inits, env, logs, access, rbac, quality, protocol, errors, i18n, architecture, configs, registry, components, versions ]
+    description: "平台约定：启动编排、环境、日志、访问、权限、质量、协议、注册表、错误、架构、版本矩阵。"
+    layers: [ inits, env, logs, access, rbac, quality, protocol, errors, i18n, architecture, configs, registry, versions ]
 
 # enforcement: generated | generated+tested | tested | review-only
 # stability: stable | draft | deprecated
@@ -221,7 +221,6 @@ entries:
   - { id: platform.errors.stats, path: platform/errors/stats.yaml, summary: "审计与统计错误码（暂无）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
   - { id: platform.errors.notice, path: platform/errors/notice.yaml, summary: "通知错误码（暂无）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
   - { id: platform.registry, path: platform/registry.yaml, summary: "终端与模块注册表", consumers: [ api, web/admin, worker, tools ], enforcement: tested, stability: draft }
-  - { id: platform.components, path: platform/components.yaml, summary: "ui-kit 实际组件清单", consumers: [ web/admin, tools ], enforcement: tested, stability: draft }
   - { id: platform.quality, path: platform/quality.yaml, summary: "测试策略与门槛", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.configs, path: platform/configs.yaml, summary: "平台配置参数注册表（backend / frontend）", consumers: [ api, web/admin, ops ], enforcement: generated+tested, stability: draft }
   - { id: platform.architecture.layout, path: platform/architecture/layout.yaml, summary: "仓库布局：根目录白名单、固定路径、目录增长边界与派生/关联关系", consumers: [ tools ], enforcement: tested, stability: draft }
@@ -286,7 +285,6 @@ enforcement_gates:
     platform.protocol.http.response: [ make gen-graph, make gen-errors, make gen-openapi ]
     feature.widgets: [ make gen-widget-usage ]
   tested:
-    platform.components: [ scripts/cmd/internal/check/platform_components_test.go ]
     platform.inits: [ scripts/cmd/internal/check/platform_inits_test.go ]
     data.tables: [ scripts/cmd/internal/check/check_test.go ]
     data.entities: [ scripts/cmd/internal/check/entities_test.go ]

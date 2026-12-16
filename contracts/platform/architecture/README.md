@@ -9,8 +9,9 @@
 
 不属于这两条轴的契约不放在这里：
 
-- 设计资产/组件清单归 `platform.components`（`contracts/platform/components.yaml`）；
 - 开发环境与依赖库版本矩阵归 `platform.versions`（`contracts/platform/versions.yaml`）。
+
+ui-kit 组件清单不是契约：其 `name → kind/path` 由 `apps/web/packages/ui-kit/src/index.ts` 的公开导出自动推导，供 widget 渲染校验与 `gen_widgets` 导入生成使用。架构目录不承载实现侧资产清单。
 
 `layout.yaml` 的 `fixed` 表示路径固定不可移动/删除；`zones.policy=open` 允许按 `files`/`dirs` 规则自由创建目录与文件；
 `zones.policy=closed` 只允许 `allow` 中的直接子项；`relations.kind=derives` 声明生成物来源，`associates` 声明关联关系。
