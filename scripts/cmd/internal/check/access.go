@@ -127,9 +127,318 @@ func (c *Checker) checkAccess() {
 	c.checkAccessAuditStorage(rel, storage, audits, tables)
 	c.checkAccessStorageColumns(rel, storage, records, tableColumns)
 	c.checkAccessRecords(rel, records)
+	c.checkAccessRecordWiring(rel, records)
+	c.checkAccessRecordScenarios(rel, records)
 	c.checkAccessCoverage(rel, audits, protocolOps)
 	c.checkAccessAuditPolicy(rel)
 	c.checkAccessLimits(rel, doc, protocolOps)
+}
+
+type accessRecordWiringSpec struct {
+	schema         string
+	service        string
+	queryID        string
+	localQueryID   string
+	valuePrefix    string
+	serverInjected map[string]bool
+}
+
+var accessRecordWirings = map[string]accessRecordWiringSpec{
+	"backend": {
+		schema:       "AuditEvent",
+		service:      "record",
+		queryID:      "data.queries.audit.queries.insert_audit_backend_log",
+		localQueryID: "insert_audit_backend_log",
+		valuePrefix:  "params.record.",
+	},
+	"frontend": {
+		schema:         "AuditReportInput",
+		service:        "report",
+		queryID:        "data.queries.audit.queries.insert_audit_frontend_log",
+		localQueryID:   "insert_audit_frontend_log",
+		valuePrefix:    "params.input.",
+		serverInjected: map[string]bool{"actor_id": true},
+	},
+}
+
+func accessRecordFieldSet(rec accessRecords) map[string]bool {
+	out := map[string]bool{}
+	for name := range rec.required {
+		out[name] = true
+	}
+	for name := range rec.optional {
+		out[name] = true
+	}
+	return out
+}
+
+func accessAuditQuery(doc map[string]any, localID string) map[string]any {
+	for _, raw := range asList(doc["queries"]) {
+		item, _ := asMap(raw)
+		if stringValue(item["id"]) == localID {
+			return item
+		}
+	}
+	return nil
+}
+
+func accessAuditWriteStep(doc map[string]any, serviceID, queryID string) map[string]any {
+	for _, raw := range asList(doc["services"]) {
+		service, _ := asMap(raw)
+		if stringValue(service["id"]) != serviceID {
+			continue
+		}
+		for _, rawStep := range asList(service["steps"]) {
+			step, _ := asMap(rawStep)
+			if stringValue(step["query"]) == queryID {
+				return step
+			}
+		}
+	}
+	return nil
+}
+
+func accessAddedRows(db map[string]any) []map[string]any {
+	var rows []map[string]any
+	added, _ := asMap(db["added"])
+	for _, rawRows := range added {
+		for _, raw := range asList(rawRows) {
+			if row, ok := asMap(raw); ok {
+				rows = append(rows, row)
+			}
+		}
+	}
+	return rows
+}
+
+// checkAccessRecordWiring 校验 storage.records 字段到 schema、service step input 与 insert query 的赋值链。
+func (c *Checker) checkAccessRecordWiring(rel string, records accessRecordsBySide) {
+	svcDoc, err := loadYAML(filepath.Join(c.root, "contracts/capabilities/services/audit.yaml"))
+	if err != nil {
+		return
+	}
+	queryDoc, err := loadYAML(filepath.Join(c.root, "contracts/data/queries/audit.yaml"))
+	if err != nil {
+		return
+	}
+	schemas, _ := asMap(svcDoc["schemas"])
+	for _, side := range accessRecordSideOrder {
+		spec := accessRecordWirings[side]
+		fields := accessRecordFieldSet(records[side])
+		schemaFields := map[string]map[string]any{}
+		schema, _ := asMap(schemas[spec.schema])
+		for _, raw := range asList(schema["properties"]) {
+			prop, _ := asMap(raw)
+			schemaFields[stringValue(prop["id"])] = prop
+		}
+		for _, field := range sortedKeys(fields) {
+			if spec.serverInjected[field] {
+				continue
+			}
+			prop, ok := schemaFields[field]
+			if !ok {
+				c.rulef("access-record-wiring", "%s: storage.records.%s field %s is not declared in cap.services.audit.schemas.%s", rel, side, field, spec.schema)
+				continue
+			}
+			required, _ := prop["required"].(bool)
+			nullable, _ := prop["nullable"].(bool)
+			if records[side].required[field] && !required {
+				c.rulef("access-record-wiring", "%s: storage.records.%s.required field %s must be required in cap.services.audit.schemas.%s", rel, side, field, spec.schema)
+			}
+			if records[side].optional[field] && (required || !nullable) {
+				c.rulef("access-record-wiring", "%s: storage.records.%s.optional field %s must be nullable and not required in cap.services.audit.schemas.%s", rel, side, field, spec.schema)
+			}
+		}
+		for _, field := range sortedKeysOf(schemaFields) {
+			if !fields[field] {
+				c.rulef("access-record-wiring", "%s: cap.services.audit.schemas.%s declares field %s not present in storage.records.%s", rel, spec.schema, field, side)
+			}
+		}
+
+		q := accessAuditQuery(queryDoc, spec.localQueryID)
+		if q == nil {
+			c.rulef("access-record-wiring", "%s: audit insert query %s is missing", rel, spec.queryID)
+			continue
+		}
+		params := map[string]bool{}
+		for _, raw := range asList(q["params"]) {
+			param, _ := asMap(raw)
+			params[stringValue(param["id"])] = true
+		}
+		for _, field := range sortedKeys(fields) {
+			if !params[field] {
+				c.rulef("access-record-wiring", "%s: audit insert query %s has no param %s for storage.records.%s field", rel, spec.queryID, field, side)
+			}
+		}
+		for _, name := range sortedKeys(params) {
+			if !fields[name] && name != "ctx" && name != "id" {
+				c.rulef("access-record-wiring", "%s: audit insert query %s param %s is not a storage.records.%s field", rel, spec.queryID, name, side)
+			}
+		}
+		columns := map[string]bool{}
+		for _, raw := range asList(q["tables"]) {
+			table, _ := asMap(raw)
+			for _, rawCol := range asList(table["columns"]) {
+				if name, _ := rawCol.(string); name != "" {
+					columns[name] = true
+				}
+			}
+		}
+		for _, field := range sortedKeys(fields) {
+			if !columns[field] {
+				c.rulef("access-record-wiring", "%s: audit insert query %s tables[].columns has no %s for storage.records.%s field", rel, spec.queryID, field, side)
+			}
+		}
+		for _, name := range sortedKeys(columns) {
+			if !fields[name] && name != "id" {
+				c.rulef("access-record-wiring", "%s: audit insert query %s tables[].columns has column %s not in storage.records.%s", rel, spec.queryID, name, side)
+			}
+		}
+
+		step := accessAuditWriteStep(svcDoc, spec.service, spec.queryID)
+		if step == nil {
+			c.rulef("access-record-wiring", "%s: service step writing %s is missing", rel, spec.queryID)
+			continue
+		}
+		inputs := map[string]string{}
+		for _, raw := range asList(step["input"]) {
+			item, _ := asMap(raw)
+			inputs[stringValue(item["id"])] = stringValue(item["value"])
+		}
+		for _, field := range sortedKeys(fields) {
+			value, ok := inputs[field]
+			if !ok {
+				c.rulef("access-record-wiring", "%s: audit write step input has no assignment for storage.records.%s field %s", rel, side, field)
+				continue
+			}
+			if spec.serverInjected[field] {
+				if value == "" {
+					c.rulef("access-record-wiring", "%s: audit write step input assignment for storage.records.%s field %s is empty", rel, side, field)
+				}
+				continue
+			}
+			if !strings.Contains(value, spec.valuePrefix+field) {
+				c.rulef("access-record-wiring", "%s: audit write step input for storage.records.%s field %s must reference %s%s, got %s", rel, side, field, spec.valuePrefix, field, value)
+			}
+		}
+		for _, name := range sortedKeysOf(inputs) {
+			if !fields[name] && name != "id" {
+				c.rulef("access-record-wiring", "%s: audit write step input %s is not a storage.records.%s field", rel, name, side)
+			}
+		}
+	}
+}
+
+// checkAccessRecordScenarios 校验 storage.records 字段到表场景与前端上报协议场景的字段覆盖一致性。
+func (c *Checker) checkAccessRecordScenarios(rel string, records accessRecordsBySide) {
+	tableFiles := glob(c.root, "contracts/scenarios/tables/*.yaml")
+	if len(tableFiles) == 0 {
+		return
+	}
+	found := map[string]int{}
+	for _, file := range tableFiles {
+		doc, err := loadYAML(file)
+		if err != nil {
+			continue
+		}
+		fileRel := relPath(c.root, file)
+		for i, raw := range asList(doc["scenarios"]) {
+			sc, _ := asMap(raw)
+			if stringValue(sc["dimension"]) != "positive" {
+				continue
+			}
+			queryID := stringValue(sc["query"])
+			for _, side := range accessRecordSideOrder {
+				if queryID != accessRecordWirings[side].queryID {
+					continue
+				}
+				found[side]++
+				where := fmt.Sprintf("%s.scenarios[%d]", fileRel, i)
+				fields := accessRecordFieldSet(records[side])
+				input, _ := asMap(sc["input"])
+				for _, field := range sortedKeys(fields) {
+					if _, ok := input[field]; !ok {
+						c.rulef("access-record-scenario", "%s: input is missing storage.records.%s field %s", where, side, field)
+					}
+				}
+				expect, _ := asMap(sc["expect"])
+				db, _ := asMap(expect["db"])
+				rows := accessAddedRows(db)
+				for _, field := range sortedKeys(fields) {
+					covered := false
+					for _, row := range rows {
+						if _, ok := row[field]; ok {
+							covered = true
+							break
+						}
+					}
+					if !covered {
+						c.rulef("access-record-scenario", "%s: expect.db.added has no storage.records.%s field %s", where, side, field)
+					}
+				}
+			}
+		}
+	}
+	for _, side := range accessRecordSideOrder {
+		if found[side] == 0 {
+			c.rulef("access-record-scenario", "%s: no positive table scenario covers %s", rel, accessRecordWirings[side].queryID)
+		}
+	}
+
+	protocolFiles := glob(c.root, "contracts/scenarios/protocols/http/*.yaml")
+	if len(protocolFiles) == 0 {
+		return
+	}
+	const reportOperation = "cap.protocols.http.audit.paths.admin.v1.audit/report.post"
+	matched := 0
+	frontend := records["frontend"]
+	for _, file := range protocolFiles {
+		doc, err := loadYAML(file)
+		if err != nil {
+			continue
+		}
+		fileRel := relPath(c.root, file)
+		for i, raw := range asList(doc["scenarios"]) {
+			sc, _ := asMap(raw)
+			for j, rawStep := range asList(sc["steps"]) {
+				step, _ := asMap(rawStep)
+				if stringValue(step["operation"]) != reportOperation || stringValue(step["dimension"]) != "positive" {
+					continue
+				}
+				matched++
+				where := fmt.Sprintf("%s.scenarios[%d].steps[%d]", fileRel, i, j)
+				when, _ := asMap(step["when"])
+				body, _ := asMap(when["body"])
+				fields := accessRecordFieldSet(frontend)
+				for _, field := range sortedKeys(fields) {
+					if accessRecordWirings["frontend"].serverInjected[field] {
+						continue
+					}
+					if _, ok := body[field]; !ok {
+						c.rulef("access-record-scenario", "%s: when.body is missing storage.records.frontend field %s", where, field)
+					}
+				}
+				then, _ := asMap(step["then"])
+				db, _ := asMap(then["db"])
+				rows := accessAddedRows(db)
+				for _, field := range sortedKeys(fields) {
+					covered := false
+					for _, row := range rows {
+						if _, ok := row[field]; ok {
+							covered = true
+							break
+						}
+					}
+					if !covered {
+						c.rulef("access-record-scenario", "%s: expect.db.added has no storage.records.frontend field %s", where, field)
+					}
+				}
+			}
+		}
+	}
+	if matched == 0 {
+		c.rulef("access-record-scenario", "%s: no positive protocol scenario covers %s", rel, reportOperation)
+	}
 }
 
 func (c *Checker) loadAccessQueues() (map[string]bool, map[string]map[string]accessPayloadField) {

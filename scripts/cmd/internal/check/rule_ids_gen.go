@@ -9,6 +9,8 @@ var knownRuleIDs = map[string]bool{
 	"access-coverage":             true,
 	"access-limit":                true,
 	"access-rate-limit-policy":    true,
+	"access-record-scenario":      true,
+	"access-record-wiring":        true,
 	"architecture-module-deps":    true,
 	"architecture-refs":           true,
 	"async-service":               true,

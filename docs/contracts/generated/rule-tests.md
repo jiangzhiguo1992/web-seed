@@ -267,6 +267,8 @@
 | platform.access | access-audit-policy | access-audit-policy | 4 | 1 | 0 |
 | platform.access | access-audit-storage | access-audit-storage | 2 | 2 | 0 |
 | platform.access | audit-policy | audit-policy | 1 | 2 | 0 |
+| platform.access | access-record-wiring | access-record-wiring | 1 | 0 | 0 |
+| platform.access | access-record-scenario | access-record-scenario | 1 | 0 | 0 |
 | platform.access | access-limit | access-limit | 2 | 2 | 0 |
 | platform.access | access-rate-limit-policy | access-rate-limit-policy | 2 | 1 | 0 |
 | platform.architecture.components | component-registry | component-registry | 2 | 0 | 0 |

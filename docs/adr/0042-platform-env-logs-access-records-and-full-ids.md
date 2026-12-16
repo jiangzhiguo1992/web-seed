@@ -1,5 +1,7 @@
 # 0042 platform.env / platform.logs 收口、access 双端记录与完整 ID 路径
 
+> 2026-12-16 后续：[ADR 0043](0043-audit-record-wiring-and-scenario-coverage.md) 为双端 records 增加了 schema/service/query/场景的赋值链校验，并记录了运行时审计采集实现仍缺失的结论。
+
 - 状态：Accepted（2026-12-16 已实施）
 - 日期：2026-12-16
 - 关联：`contracts/platform/env.yaml`、`contracts/_meta/platform.env.yaml`、`contracts/platform/logs.yaml`、`contracts/_meta/platform.logs.yaml`、`contracts/platform/access.yaml`、`contracts/_meta/platform.access.yaml`、`contracts/data/tables/audit_backend_log.yaml`、`contracts/data/tables/audit_frontend_log.yaml`、`contracts/data/entities/audit_backend_log.yaml`、`contracts/data/entities/audit_frontend_log.yaml`、`contracts/data/queries/audit.yaml`、`contracts/capabilities/services/audit.yaml`、`scripts/cmd/internal/contractid/contractid.go`、`scripts/cmd/internal/check/access.go`
