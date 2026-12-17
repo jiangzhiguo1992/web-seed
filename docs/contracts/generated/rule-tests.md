@@ -35,6 +35,7 @@
 | cap.lifecycles | lifecycle-requires | lifecycle-requires | 4 | 1 | 0 |
 | cap.lifecycles | lifecycle-gates | lifecycle-gates | 2 | 1 | 0 |
 | cap.lifecycles | lifecycle-anchors | lifecycle-anchors | 3 | 1 | 0 |
+| cap.protocols.external | external-protocol | external-protocol | 2 | 0 | 0 |
 | cap.protocols.http | http-file | http-file | 1 | 1 | 0 |
 | cap.protocols.http | http-status | http-status | 1 | 1 | 0 |
 | cap.protocols.http | http-shape | http-shape | 3 | 1 | 0 |
@@ -65,7 +66,7 @@
 | cap.services | service-signature | service-signature, service-output-value | 2 | 1 | 0 |
 | cap.services | service-unique | service-unique | 2 | 2 | 0 |
 | cap.services | service-schema | service-schema | 1 | 1 | 0 |
-| cap.services | service-ref | service-ref, entity-validation-ref | 7 | 1 | 0 |
+| cap.services | service-ref | service-ref, entity-validation-ref | 8 | 1 | 0 |
 | cap.services | service-owner-write | service-owner-write | 1 | 1 | 0 |
 | cap.services | service-query-module | service-query-module | 1 | 0 | 0 |
 | cap.services | service-errors | service-errors | 3 | 0 | 0 |
@@ -176,7 +177,7 @@
 | data.storage | storage-engine | storage-engine | 1 | 0 | 0 |
 | data.storage | storage-object-engine | storage-object-engine | 1 | 0 | 0 |
 | data.storage | storage-object-fields | storage-object-fields | 1 | 0 | 0 |
-| data.storage | storage-object-registry | storage-object-registry | 2 | 0 | 0 |
+| data.storage | storage-object-registry | storage-object-registry | 1 | 0 | 0 |
 | data.storage | storage-object-policy | storage-object-policy | 2 | 0 | 0 |
 | data.storage | storage-retention | storage-retention | 1 | 0 | 0 |
 | data.storage | storage-duration | storage-duration | 1 | 0 | 0 |
@@ -337,7 +338,7 @@
 | platform.versions | versions-tool | versions-tool | 5 | 0 | 0 |
 | platform.versions | versions-image | versions-image | 3 | 0 | 0 |
 | platform.versions | versions-service | versions-service | 4 | 0 | 0 |
-| platform.versions | versions-third-party | versions-third-party | 6 | 0 | 0 |
+| platform.versions | versions-third-party | versions-third-party | 5 | 0 | 0 |
 | platform.versions | versions-spec | versions-spec | 2 | 0 | 0 |
 | platform.versions | versions-library | versions-library | 2 | 0 | 0 |
 | scenario.pages | page-scenario-structure | page-scenario-structure | 2 | 0 | 0 |

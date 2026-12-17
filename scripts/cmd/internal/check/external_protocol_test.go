@@ -1,0 +1,91 @@
+package check
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
+)
+
+func TestExternalProtocolContractOnRepo(t *testing.T) {
+	root := repoRoot(t)
+	schema, _, err := contractspec.LoadSchemaByType(root, "cap.protocols.external")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &Checker{root: root, valueTypes: schema.ValueTypes, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys}
+	c.checkExternalProtocols(schema)
+	if len(c.errs) != 0 {
+		t.Fatalf("external protocol contracts rejected: %v", c.errs)
+	}
+	const opID = "cap.protocols.external.huawei_sms.operations.send_sms"
+	if !c.externalProtocolOps[opID] {
+		t.Fatalf("external protocol operation %s not registered: %v", opID, c.externalProtocolOps)
+	}
+	doc, err := loadYAML(filepath.Join(root, "contracts/capabilities/protocols/external/huawei_sms.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	transport, _ := asMap(doc["transport"])
+	if transport["method"] != "POST" || transport["content_type"] != "application/x-www-form-urlencoded" {
+		t.Fatalf("huawei_sms transport = %#v", transport)
+	}
+	if !strings.Contains(stringValue(transport["endpoint"]), "/sms/batchSendSms/v1") {
+		t.Fatalf("huawei_sms endpoint = %v", transport["endpoint"])
+	}
+	auth, _ := asMap(doc["auth"])
+	if auth["scheme"] != "huawei_wsse" || !strings.Contains(stringValue(auth["signing"]), "PasswordDigest") {
+		t.Fatalf("huawei_sms auth = %#v", auth)
+	}
+	if got := len(asList(doc["constraints"])); got < 5 {
+		t.Fatalf("huawei_sms constraints = %d, want detailed integration rules", got)
+	}
+}
+
+func TestExternalProtocolRejectsMismatchedID(t *testing.T) {
+	root := t.TempDir()
+	repo := repoRoot(t)
+	body, err := os.ReadFile(filepath.Join(repo, "contracts/capabilities/protocols/external/huawei_sms.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bad := strings.Replace(string(body), "id: cap.protocols.external.huawei_sms", "id: cap.protocols.external.wrong_name", 1)
+	writeCapFile(t, root, "contracts/capabilities/protocols/external/huawei_sms.yaml", bad)
+	schema, _, err := contractspec.LoadSchemaByType(repo, "cap.protocols.external")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &Checker{root: root, valueTypes: schema.ValueTypes, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys}
+	c.checkExternalProtocols(schema)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[external-protocol]") || !strings.Contains(got, "must be") {
+		t.Fatalf("external protocol id mismatch not reported: %v", c.errs)
+	}
+}
+
+func TestExternalProtocolRejectsDuplicateOperation(t *testing.T) {
+	root := t.TempDir()
+	repo := repoRoot(t)
+	body, err := os.ReadFile(filepath.Join(repo, "contracts/capabilities/protocols/external/huawei_sms.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 复制一份 send_sms operation 形成重复 id：在 operations 列表末尾插入简化块。
+	src := string(body)
+	idx := strings.Index(src, "constraints:\n")
+	if idx < 0 {
+		t.Fatal("constraints section missing")
+	}
+	dup := strings.Replace(src[:idx], "  - id: send_sms\n", "  - id: send_sms\n    summary: duplicate\n    request: { fields: [] }\n    response: { fields: [] }\n  - id: send_sms\n", 1) + src[idx:]
+	writeCapFile(t, root, "contracts/capabilities/protocols/external/huawei_sms.yaml", dup)
+	schema, _, err := contractspec.LoadSchemaByType(repo, "cap.protocols.external")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &Checker{root: root, valueTypes: schema.ValueTypes, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys}
+	c.checkExternalProtocols(schema)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[external-protocol]") || !strings.Contains(got, "duplicate id") {
+		t.Fatalf("duplicate external protocol operation not reported: %v", c.errs)
+	}
+}

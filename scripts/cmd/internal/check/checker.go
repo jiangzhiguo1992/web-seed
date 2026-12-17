@@ -120,6 +120,7 @@ type Checker struct {
 	serviceOwner              map[string]string
 	serviceWrites             map[string]bool
 	httpOps                   map[string]httpOpInfo
+	externalProtocolOps       map[string]bool
 	httpFiles                 map[string]bool
 	httpRouteVersion          string
 	httpRouteVersions         map[string]map[string]bool
@@ -635,19 +636,22 @@ func (c *Checker) loadStorageTableIndex() {
 	}
 	tables, _ := asMap(doc["tables"])
 	c.storageTables = map[string]string{}
-	for engine, raw := range tables {
-		entries, _ := asMap(raw)
-		for key, rawEntry := range entries {
-			entry, _ := asMap(rawEntry)
-			if entry == nil {
-				continue
-			}
-			if _, archive := entry["archive_of"]; archive {
-				continue
-			}
-			table, _ := entry["table"].(string)
-			if table != "" {
-				c.storageTables[contractid.StorageTableID(engine, key)] = table
+	for engine, rawDatabases := range tables {
+		databases, _ := asMap(rawDatabases)
+		for database, raw := range databases {
+			entries, _ := asMap(raw)
+			for key, rawEntry := range entries {
+				entry, _ := asMap(rawEntry)
+				if entry == nil {
+					continue
+				}
+				if _, archive := entry["archive_of"]; archive {
+					continue
+				}
+				table, _ := entry["table"].(string)
+				if table != "" {
+					c.storageTables[contractid.StorageTableID(engine, database, key)] = table
+				}
 			}
 		}
 	}

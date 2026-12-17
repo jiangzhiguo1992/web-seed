@@ -139,6 +139,15 @@ func (c *Checker) checkCapabilities() {
 		c.rulef("schema.load", "load cap.protocols.http schema: %v", err)
 		return
 	}
+	externalSchema, err := c.loadSchemaByType("cap.protocols.external")
+	if err != nil {
+		if _, statErr := os.Stat(filepath.Join(c.root, "contracts/_meta/cap.protocols.external.yaml")); statErr == nil {
+			c.rulef("schema.load", "load cap.protocols.external schema: %v", err)
+			return
+		}
+		// 局部夹具未复制外部协议 meta 时跳过，完整仓库必须加载。
+		externalSchema = nil
+	}
 	routeRel := filepath.Join("contracts/capabilities", "http_route.yaml")
 	routeSchema, err := c.loadSchemaByType("cap.http_route")
 	if err != nil {
@@ -152,7 +161,10 @@ func (c *Checker) checkCapabilities() {
 		routeRel = filepath.Join(routeSchema.Targets.Dir, routeSchema.Targets.Glob)
 	}
 	// feature.flows 的 rules/targets 由 checkFeatureFlows 统一校验，避免重复执行。
-	for _, s := range []*Schema{serviceSchema, lifecycleSchema, httpSchema} {
+	for _, s := range []*Schema{serviceSchema, lifecycleSchema, httpSchema, externalSchema} {
+		if s == nil {
+			continue
+		}
 		c.checkRules(s)
 		c.checkTargets(s)
 	}
@@ -179,6 +191,9 @@ func (c *Checker) checkCapabilities() {
 		}
 	}
 	c.checkServiceStepFields(serviceSchema)
+	if externalSchema != nil {
+		c.checkExternalProtocols(externalSchema)
+	}
 
 	serviceFiles := glob(c.root, filepath.Join(serviceSchema.Targets.Dir, serviceSchema.Targets.Glob))
 	lifecycleFiles := glob(c.root, filepath.Join(lifecycleSchema.Targets.Dir, lifecycleSchema.Targets.Glob))

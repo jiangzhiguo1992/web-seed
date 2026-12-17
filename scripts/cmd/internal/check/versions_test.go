@@ -28,7 +28,7 @@ images:
 services:
   - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
 third_parties:
-  - { id: huawei_obs, description: "示例对象存储", provider: huawei_cloud, category: object_storage, version: "3.0", manifests: [ contracts/data/storage.yaml ] }
+  - { id: huawei_obs, description: "示例对象存储", provider: huawei_cloud, version: "3.0", manifests: [ contracts/data/storage.yaml ] }
 specs:
   - { id: openapi, description: "HTTP 契约输出规范", version: 3.1.0 }
 libraries:
@@ -55,7 +55,7 @@ images:
 services:
   - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
 third_parties:
-  - { id: huawei_obs, description: "示例对象存储", provider: huawei_cloud, category: object_storage, version: "3.0", manifests: [ contracts/data/storage.yaml ] }
+  - { id: huawei_obs, description: "示例对象存储", provider: huawei_cloud, version: "3.0", manifests: [ contracts/data/storage.yaml ] }
 specs:
   - { id: openapi, description: "HTTP 契约输出规范", version: 3.1.0 }
 libraries:
@@ -176,7 +176,7 @@ func TestVersionsMetaFieldOrderAndLimits(t *testing.T) {
 		{"tools", []string{"id", "description", "version", "manifests"}},
 		{"images", []string{"id", "description", "version", "manifests"}},
 		{"services", []string{"id", "description", "version", "manifests"}},
-		{"third_parties", []string{"id", "description", "provider", "category", "version", "manifests"}},
+		{"third_parties", []string{"id", "description", "provider", "version", "manifests"}},
 		{"specs", []string{"id", "description", "version"}},
 	} {
 		f, ok := contractspec.FindField(schema.Fields, tc.field)
@@ -875,18 +875,8 @@ func TestVersionsThirdParties(t *testing.T) {
 			t.Fatalf("unregistered object storage engine not reported: %v", c.errs)
 		}
 	})
-	t.Run("object storage third party category", func(t *testing.T) {
-		contract := strings.Replace(versionsTestContract, "category: object_storage", "category: observability", 1)
-		root := versionsFixture(t, contract)
-		c := &Checker{root: root}
-		c.checkVersions()
-		got := strings.Join(c.errs, "\n")
-		if !strings.Contains(got, "[versions-third-party]") || !strings.Contains(got, `category "observability" must be object_storage`) {
-			t.Fatalf("wrong object storage category not reported: %v", c.errs)
-		}
-	})
 	t.Run("duplicate third party", func(t *testing.T) {
-		const line = `  - { id: huawei_obs, description: "示例对象存储", provider: huawei_cloud, category: object_storage, version: "3.0", manifests: [ contracts/data/storage.yaml ] }`
+		const line = `  - { id: huawei_obs, description: "示例对象存储", provider: huawei_cloud, version: "3.0", manifests: [ contracts/data/storage.yaml ] }`
 		contract := strings.Replace(versionsTestContract, line, line+"\n"+line, 1)
 		root := versionsFixture(t, contract)
 		c := &Checker{root: root}
@@ -913,7 +903,7 @@ func TestVersionsThirdParties(t *testing.T) {
 		contract := strings.Replace(versionsTestContract,
 			"services:\n  - { id: postgres, description: \"示例数据库引擎\", version: \"17\", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }",
 			"services:\n  - { id: postgres, description: \"示例数据库引擎\", version: \"17\", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }\n  - { id: sentry, description: \"示例监控服务\", version: \"7\", manifests: [ contracts/platform/versions.yaml ] }", 1)
-		contract = strings.Replace(contract, "third_parties:\n", "third_parties:\n  - { id: sentry, description: \"示例监控\", provider: sentry, category: observability, version: \"7\", manifests: [ contracts/platform/versions.yaml ] }\n", 1)
+		contract = strings.Replace(contract, "third_parties:\n", "third_parties:\n  - { id: sentry, description: \"示例监控\", provider: sentry, version: \"7\", manifests: [ contracts/platform/versions.yaml ] }\n", 1)
 		root := versionsFixture(t, contract)
 		c := &Checker{root: root}
 		c.checkVersions()
@@ -1090,15 +1080,15 @@ func TestVersionsContractOnRepo(t *testing.T) {
 	parties := map[string]string{}
 	for _, raw := range asList(doc["third_parties"]) {
 		item, _ := asMap(raw)
-		parties[stringValue(item["id"])] = stringValue(item["category"])
+		parties[stringValue(item["id"])] = stringValue(item["provider"])
 	}
-	for id, category := range map[string]string{
-		"alipay_verify": "identity_verification",
-		"sentry":        "observability",
-		"huawei_obs":    "object_storage",
+	for id, provider := range map[string]string{
+		"huawei_sms": "huawei_cloud",
+		"sentry":     "sentry",
+		"huawei_obs": "huawei_cloud",
 	} {
-		if parties[id] != category {
-			t.Fatalf("platform.versions.third_parties.%s category = %q, want %q", id, parties[id], category)
+		if parties[id] != provider {
+			t.Fatalf("platform.versions.third_parties.%s provider = %q, want %q", id, parties[id], provider)
 		}
 	}
 }
@@ -1113,7 +1103,7 @@ func TestVersionsReportOnRepo(t *testing.T) {
 		"工具: docker >=24.0 · docker_compose >=2.20.0",
 		"镜像:", "postgres:17-alpine", "redis:8-alpine",
 		"服务引擎: postgres 17 · redis 8",
-		"第三方服务: alipay_verify 1.0 · sentry 7 · huawei_obs 3.0",
+		"第三方服务: huawei_sms 1 · sentry 7 · huawei_obs 3.0",
 		"契约规范: openapi 3.1.0",
 		"依赖库: 37 行（apps.api 9 / apps.web 19 / scripts.cmd 9）",
 	} {

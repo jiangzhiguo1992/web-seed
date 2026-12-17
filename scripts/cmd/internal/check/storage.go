@@ -1,6 +1,6 @@
 // storage.go 校验 data/storage.yaml 的存储拓扑：
-// tables 按引擎分组；普通条目内聚 id_generation/description/retention/ttl，归档条目用 archive_of；
-// caches 记录非权威副本及其缓存保留；objects 记录对象存储引擎的对象类别及元数据表列映射；
+// tables 按引擎与 database 分组；普通条目内聚 id_generation/description/retention/ttl，归档条目用 archive_of；
+// caches 记录非权威副本及其缓存保留；objects 按引擎与 bucket 记录对象类别及元数据表列映射；
 // 引擎版本、连接池、部署拓扑等运行时配置不在契约内。
 // gen_db 只消费 tables.<engine> 的权威表列表，不生成 retention/caches/objects 配置。
 package check
@@ -8,6 +8,7 @@ package check
 import (
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -50,17 +51,30 @@ var storageCacheFields = storageFieldSet("cache_of", "key", "retention", "unit",
 // storageObjectFields 是对象存储条目的字段集；对象存储条目不保存字节与 URL，
 // 只声明对象类别与权威元数据表的列映射及通用对象存储策略。
 var storageObjectFields = storageFieldSet(
-	"table", "description", "key_column", "key_prefix",
+	"table", "description", "key_column",
 	"filename_column", "content_type_column", "size_column", "checksum_column", "visibility_column",
 	"checksum_algorithm", "min_bytes", "max_bytes", "allowed_content_types",
 	"storage_class", "encryption", "versioning", "object_lock",
 	"presign", "multipart", "lifecycle",
 )
 
+var storagePresignFields = storageFieldSet("upload_ttl_seconds", "download_ttl_seconds", "max_ttl_seconds")
+
+var storageMultipartFields = storageFieldSet("threshold_bytes", "part_size_bytes", "max_parts")
+
+var storageLifecycleFields = storageFieldSet("expire_after_days", "abort_incomplete_multipart_days", "noncurrent_version_after_days")
+
+// storageIdentifierRe 约束 database / 对象契约 ID 的 snake_case 形状。
+var storageIdentifierRe = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+
+// storageBucketRe 约束云对象存储 bucket 名（3-63 位，首尾为小写字母或数字）。
+var storageBucketRe = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$`)
+
 // storageEntry 是一张权威表在 storage.yaml 中的登记。
 type storageEntry struct {
 	table        string
 	engine       string
+	database     string
 	idGeneration string
 	retention    *storageRetention
 }
@@ -76,6 +90,7 @@ type storageRetention struct {
 type storageArchiveEntry struct {
 	ref        string
 	engine     string
+	database   string
 	name       string
 	source     string
 	promotable bool
@@ -209,82 +224,100 @@ func (c *Checker) checkStorage(tableIDs map[string]string, schema *Schema) {
 	}
 }
 
-// checkStorageTables 校验 tables.<engine> 的条目形状、覆盖与表级物理事实。
+// checkStorageTables 校验 tables.<engine>.<database> 的条目形状、覆盖与表级物理事实。
 func (c *Checker) checkStorageTables(rawTables map[string]any, tableIDs map[string]string, idGenerations map[string]bool, rel string) (map[string]*storageEntry, []storageArchiveEntry) {
 	registered := map[string]*storageEntry{}
 	var archives []storageArchiveEntry
 	for _, engine := range sortedAnyKeys(rawTables) {
-		list, ok := asMap(rawTables[engine])
+		databases, ok := asMap(rawTables[engine])
 		if !ok {
-			c.rulef("storage-registry", "%s: tables.%s must be a map keyed by table ID", rel, engine)
+			c.rulef("storage-registry", "%s: tables.%s must be a map keyed by database", rel, engine)
 			continue
 		}
-		seen := map[string]bool{}
-		for _, key := range sortedAnyKeys(list) {
-			where := fmt.Sprintf("%s: tables.%s.%s", rel, engine, key)
-			entry, ok := asMap(list[key])
+		if len(databases) == 0 {
+			c.rulef("storage-engine", "%s: tables.%s must declare at least one database", rel, engine)
+			continue
+		}
+		for _, database := range sortedAnyKeys(databases) {
+			if !storageIdentifierRe.MatchString(database) {
+				c.rulef("storage-engine", "%s: tables.%s.%s database name must match %s", rel, engine, database, storageIdentifierRe.String())
+			}
+			list, ok := asMap(databases[database])
 			if !ok {
-				c.rulef("storage-registry", "%s must be an object", where)
+				c.rulef("storage-registry", "%s: tables.%s.%s must be a map keyed by table ID", rel, engine, database)
 				continue
 			}
-			_, hasTable := entry["table"]
-			archiveOf, hasArchive := entry["archive_of"]
-			if hasTable && hasArchive {
-				c.rulef("storage-registry", "%s: table and archive_of are mutually exclusive", where)
+			if len(list) == 0 {
+				c.rulef("storage-engine", "%s: tables.%s.%s must declare at least one table entry", rel, engine, database)
 				continue
 			}
-			if hasArchive {
-				if a := c.parseStorageArchive(engine, key, archiveOf, entry, where); a != nil {
-					archives = append(archives, *a)
+			seen := map[string]bool{}
+			for _, key := range sortedAnyKeys(list) {
+				where := fmt.Sprintf("%s: tables.%s.%s.%s", rel, engine, database, key)
+				entry, ok := asMap(list[key])
+				if !ok {
+					c.rulef("storage-registry", "%s must be an object", where)
+					continue
 				}
-				continue
-			}
-			for _, key := range sortedAnyKeys(entry) {
-				if !storageEntryFields[key] {
-					c.rulef("storage-entry-fields", "%s: field %q is not allowed for engine %s", where, key, engine)
+				_, hasTable := entry["table"]
+				archiveOf, hasArchive := entry["archive_of"]
+				if hasTable && hasArchive {
+					c.rulef("storage-registry", "%s: table and archive_of are mutually exclusive", where)
+					continue
 				}
+				if hasArchive {
+					if a := c.parseStorageArchive(engine, database, key, archiveOf, entry, where); a != nil {
+						archives = append(archives, *a)
+					}
+					continue
+				}
+				for _, key := range sortedAnyKeys(entry) {
+					if !storageEntryFields[key] {
+						c.rulef("storage-entry-fields", "%s: field %q is not allowed for engine %s", where, key, engine)
+					}
+				}
+				idGeneration, ok := entry["id_generation"].(string)
+				if !ok || idGeneration == "" {
+					c.rulef("storage-id-generation", "%s: id_generation is required for normal entries", where)
+				} else if !idGenerations[idGeneration] {
+					c.rulef("storage-id-generation", "%s: id_generation %q is not declared in id_generation_methods", where, idGeneration)
+				}
+				id, _ := entry["table"].(string)
+				if id == "" {
+					c.rulef("storage-registry", "%s: table is required", where)
+					continue
+				}
+				if seen[id] {
+					c.rulef("storage-registry", "%s: duplicates %s", where, id)
+					continue
+				}
+				seen[id] = true
+				if id == c.baseID {
+					c.rulef("storage-registry", "%s: %s is the base contract, not a physical table", where, id)
+					continue
+				}
+				if _, ok := tableIDs[id]; !ok {
+					c.rulef("storage-registry", "%s: %s does not match any data.tables contract", where, id)
+					continue
+				}
+				if prev, ok := registered[id]; ok {
+					c.rulef("storage-engine", "%s: table %s is registered under both %s.%s and %s.%s", where, id, prev.engine, prev.database, engine, database)
+					continue
+				}
+				e := &storageEntry{table: id, engine: engine, database: database, idGeneration: idGeneration}
+				if c.storageTables == nil {
+					c.storageTables = map[string]string{}
+				}
+				c.storageTables[contractid.StorageTableID(engine, database, key)] = id
+				desc, _ := entry["description"].(string)
+				if desc == "" {
+					c.rulef("storage-entry-description", "%s: description is required", where)
+				} else if summary, _ := c.tableDocs[id]["summary"].(string); desc != summary {
+					c.rulef("storage-entry-description", "%s: description %q must equal summary %q", where, desc, summary)
+				}
+				e.retention = c.parseStorageRetention(entry, where, false)
+				registered[id] = e
 			}
-			idGeneration, ok := entry["id_generation"].(string)
-			if !ok || idGeneration == "" {
-				c.rulef("storage-id-generation", "%s: id_generation is required for normal entries", where)
-			} else if !idGenerations[idGeneration] {
-				c.rulef("storage-id-generation", "%s: id_generation %q is not declared in id_generation_methods", where, idGeneration)
-			}
-			id, _ := entry["table"].(string)
-			if id == "" {
-				c.rulef("storage-registry", "%s: table is required", where)
-				continue
-			}
-			if seen[id] {
-				c.rulef("storage-registry", "%s: duplicates %s", where, id)
-				continue
-			}
-			seen[id] = true
-			if id == c.baseID {
-				c.rulef("storage-registry", "%s: %s is the base contract, not a physical table", where, id)
-				continue
-			}
-			if _, ok := tableIDs[id]; !ok {
-				c.rulef("storage-registry", "%s: %s does not match any data.tables contract", where, id)
-				continue
-			}
-			if prev, ok := registered[id]; ok {
-				c.rulef("storage-engine", "%s: table %s is registered under both %s and %s", where, id, prev.engine, engine)
-				continue
-			}
-			e := &storageEntry{table: id, engine: engine, idGeneration: idGeneration}
-			if c.storageTables == nil {
-				c.storageTables = map[string]string{}
-			}
-			c.storageTables[contractid.StorageTableID(engine, key)] = id
-			desc, _ := entry["description"].(string)
-			if desc == "" {
-				c.rulef("storage-entry-description", "%s: description is required", where)
-			} else if summary, _ := c.tableDocs[id]["summary"].(string); desc != summary {
-				c.rulef("storage-entry-description", "%s: description %q must equal summary %q", where, desc, summary)
-			}
-			e.retention = c.parseStorageRetention(entry, where, false)
-			registered[id] = e
 		}
 	}
 	for _, id := range sortedStringMapKeys(tableIDs) {
@@ -407,7 +440,7 @@ func (c *Checker) checkStorageCaches(doc map[string]any, entries map[string]*sto
 	}
 }
 
-// checkStorageObjects 校验对象存储条目：与权威元数据表的列映射、key 前缀与通用对象存储策略。
+// checkStorageObjects 校验对象存储条目：engine -> bucket -> 对象契约，绑定权威元数据表列与通用对象存储策略。
 func (c *Checker) checkStorageObjects(doc map[string]any, entries map[string]*storageEntry, rel string) {
 	raw, ok := doc["objects"]
 	if !ok {
@@ -419,173 +452,230 @@ func (c *Checker) checkStorageObjects(doc map[string]any, entries map[string]*st
 		return
 	}
 	for _, engine := range sortedAnyKeys(objects) {
-		list, ok := asMap(objects[engine])
+		buckets, ok := asMap(objects[engine])
 		if !ok {
-			c.rulef("storage-object-registry", "%s: objects.%s must be a map keyed by object contract ID", rel, engine)
+			c.rulef("storage-object-registry", "%s: objects.%s must be a map keyed by bucket", rel, engine)
 			continue
 		}
-		tables := map[string]string{}
-		for _, objectID := range sortedAnyKeys(list) {
-			where := fmt.Sprintf("%s: objects.%s.%s", rel, engine, objectID)
-			entry, ok := asMap(list[objectID])
+		if len(buckets) == 0 {
+			c.rulef("storage-object-engine", "%s: objects.%s must declare at least one bucket", rel, engine)
+			continue
+		}
+		for _, bucket := range sortedAnyKeys(buckets) {
+			if !storageBucketRe.MatchString(bucket) {
+				c.rulef("storage-object-engine", "%s: objects.%s.%s bucket name must match %s", rel, engine, bucket, storageBucketRe.String())
+			}
+			list, ok := asMap(buckets[bucket])
 			if !ok {
-				c.rulef("storage-object-registry", "%s must be an object", where)
+				c.rulef("storage-object-registry", "%s: objects.%s.%s must be a map keyed by object contract ID", rel, engine, bucket)
 				continue
 			}
-			for _, key := range sortedAnyKeys(entry) {
-				if !storageObjectFields[key] {
-					c.rulef("storage-object-fields", "%s: field %q is not allowed for object entries", where, key)
+			if len(list) == 0 {
+				c.rulef("storage-object-engine", "%s: objects.%s.%s must declare at least one object entry", rel, engine, bucket)
+				continue
+			}
+			tables := map[string]string{}
+			for _, objectID := range sortedAnyKeys(list) {
+				where := fmt.Sprintf("%s: objects.%s.%s.%s", rel, engine, bucket, objectID)
+				if !storageIdentifierRe.MatchString(objectID) {
+					c.rulef("storage-object-engine", "%s: object contract ID %q must match %s", where, objectID, storageIdentifierRe.String())
 				}
-			}
-			table, _ := entry["table"].(string)
-			if table == "" {
-				c.rulef("storage-object-registry", "%s: table is required", where)
-				continue
-			}
-			if _, ok := entries[table]; !ok {
-				c.rulef("storage-object-registry", "%s: %s is not a registered authority table", where, table)
-				continue
-			}
-			if prev, ok := tables[table]; ok {
-				c.rulef("storage-object-registry", "%s: table %s already has object class %s", where, table, prev)
-				continue
-			}
-			tables[table] = objectID
-
-			keyRef, _ := entry["key_column"].(string)
-			keyCol := ""
-			if keyRef == "" {
-				c.rulef("storage-object-registry", "%s: key_column is required", where)
-			} else if col, ok := c.storageObjectColumn(table, keyRef); !ok {
-				c.rulef("storage-object-registry", "%s: key_column %s is not a column of %s", where, keyRef, table)
-			} else {
-				keyCol = col
-				if got := c.storageObjectColumnType(table, col); got != "string" {
-					c.rulef("storage-object-registry", "%s: key_column %s must be a string column, got %s", where, keyRef, got)
-				}
-			}
-			seenCols := map[string]bool{}
-			if keyCol != "" {
-				seenCols[keyCol] = true
-			}
-			for _, mapping := range []struct {
-				field string
-				want  string
-			}{
-				{"filename_column", "string"},
-				{"content_type_column", "string"},
-				{"size_column", "integer"},
-				{"checksum_column", "string"},
-				{"visibility_column", "integer"},
-			} {
-				ref, _ := entry[mapping.field].(string)
-				if ref == "" {
-					continue
-				}
-				col, ok := c.storageObjectColumn(table, ref)
+				entry, ok := asMap(list[objectID])
 				if !ok {
-					c.rulef("storage-object-registry", "%s: %s %s is not a column of %s", where, mapping.field, ref, table)
+					c.rulef("storage-object-registry", "%s must be an object", where)
 					continue
 				}
-				if seenCols[col] {
-					c.rulef("storage-object-registry", "%s: %s %s repeats column %s", where, mapping.field, ref, col)
+				for _, key := range sortedAnyKeys(entry) {
+					if !storageObjectFields[key] {
+						c.rulef("storage-object-fields", "%s: field %q is not allowed for object entries", where, key)
+					}
+				}
+				table, _ := entry["table"].(string)
+				if table == "" {
+					c.rulef("storage-object-registry", "%s: table is required", where)
 					continue
 				}
-				seenCols[col] = true
-				if got := c.storageObjectColumnType(table, col); got != mapping.want {
-					c.rulef("storage-object-registry", "%s: %s %s must be a %s column, got %s", where, mapping.field, ref, mapping.want, got)
+				if _, ok := entries[table]; !ok {
+					c.rulef("storage-object-registry", "%s: %s is not a registered authority table", where, table)
+					continue
 				}
-			}
-			if prefix, _ := entry["key_prefix"].(string); prefix != "" {
-				if storageObjectPrefixInvalid(prefix) {
-					c.rulef("storage-object-registry", "%s: key_prefix %q must be a relative path prefix ending in / without empty, . or .. segments", where, prefix)
+				if prev, ok := tables[table]; ok {
+					c.rulef("storage-object-registry", "%s: table %s already has object class %s in bucket %s", where, table, prev, bucket)
+					continue
 				}
-			}
+				tables[table] = objectID
 
-			checksumColumn, _ := entry["checksum_column"].(string)
-			checksumAlgorithm, _ := entry["checksum_algorithm"].(string)
-			if checksumColumn != "" && checksumAlgorithm == "" {
-				c.rulef("storage-object-policy", "%s: checksum_column requires checksum_algorithm", where)
-			}
-			if checksumColumn == "" && checksumAlgorithm != "" {
-				c.rulef("storage-object-policy", "%s: checksum_algorithm is only allowed with checksum_column", where)
-			}
-
-			minBytes, hasMin := storageObjectInt(c, entry, "min_bytes", where)
-			if hasMin && minBytes < 0 {
-				c.rulef("storage-object-policy", "%s: min_bytes must be >= 0", where)
-			}
-			maxBytes, hasMax := storageObjectInt(c, entry, "max_bytes", where)
-			if hasMax && maxBytes < 1 {
-				c.rulef("storage-object-policy", "%s: max_bytes must be >= 1", where)
-			}
-			if hasMin && hasMax && minBytes > maxBytes {
-				c.rulef("storage-object-policy", "%s: min_bytes must not exceed max_bytes", where)
-			}
-			if rawTypes, ok := entry["allowed_content_types"]; ok {
-				list, ok := asList2(rawTypes)
-				if !ok || len(list) == 0 {
-					c.rulef("storage-object-policy", "%s: allowed_content_types must be a non-empty list", where)
+				keyRef, _ := entry["key_column"].(string)
+				keyCol := ""
+				if keyRef == "" {
+					c.rulef("storage-object-registry", "%s: key_column is required", where)
+				} else if col, ok := c.storageObjectColumn(table, keyRef); !ok {
+					c.rulef("storage-object-registry", "%s: key_column %s is not a column of %s", where, keyRef, table)
 				} else {
-					seenTypes := map[string]bool{}
-					for _, rawType := range list {
-						mime, _ := rawType.(string)
-						lower := strings.ToLower(mime)
-						if lower != mime || !validStorageObjectMime(lower) {
-							c.rulef("storage-object-policy", "%s: allowed_content_types item %q must be MIME type/subtype or wildcard", where, mime)
-						}
-						if seenTypes[lower] {
-							c.rulef("storage-object-policy", "%s: allowed_content_types repeats %q", where, mime)
-						}
-						seenTypes[lower] = true
+					keyCol = col
+					if got := c.storageObjectColumnType(table, col); got != "string" {
+						c.rulef("storage-object-registry", "%s: key_column %s must be a string column, got %s", where, keyRef, got)
 					}
 				}
-			}
-			if rawPresign, ok := asMapField(entry, "presign"); ok {
-				uploadTTL, hasUpload := storageObjectInt(c, rawPresign, "upload_ttl_seconds", where+".presign")
-				downloadTTL, hasDownload := storageObjectInt(c, rawPresign, "download_ttl_seconds", where+".presign")
-				maxTTL, hasMaxTTL := storageObjectInt(c, rawPresign, "max_ttl_seconds", where+".presign")
-				for _, field := range []struct {
-					name  string
-					value int64
+				seenCols := map[string]bool{}
+				if keyCol != "" {
+					seenCols[keyCol] = true
+				}
+				for _, mapping := range []struct {
+					field string
+					want  string
 				}{
-					{"upload_ttl_seconds", uploadTTL},
-					{"download_ttl_seconds", downloadTTL},
-					{"max_ttl_seconds", maxTTL},
+					{"filename_column", "string"},
+					{"content_type_column", "string"},
+					{"size_column", "integer"},
+					{"checksum_column", "string"},
+					{"visibility_column", "integer"},
 				} {
-					if _, present := rawPresign[field.name]; present && field.value < 1 {
-						c.rulef("storage-object-policy", "%s.presign: %s must be >= 1", where, field.name)
+					ref, _ := entry[mapping.field].(string)
+					if ref == "" {
+						continue
+					}
+					col, ok := c.storageObjectColumn(table, ref)
+					if !ok {
+						c.rulef("storage-object-registry", "%s: %s %s is not a column of %s", where, mapping.field, ref, table)
+						continue
+					}
+					if seenCols[col] {
+						c.rulef("storage-object-registry", "%s: %s %s repeats column %s", where, mapping.field, ref, col)
+						continue
+					}
+					seenCols[col] = true
+					if got := c.storageObjectColumnType(table, col); got != mapping.want {
+						c.rulef("storage-object-registry", "%s: %s %s must be a %s column, got %s", where, mapping.field, ref, mapping.want, got)
 					}
 				}
-				if hasMaxTTL && ((hasUpload && maxTTL < uploadTTL) || (hasDownload && maxTTL < downloadTTL)) {
-					c.rulef("storage-object-policy", "%s.presign: max_ttl_seconds must not be less than upload/download TTL", where)
+
+				checksumColumn, _ := entry["checksum_column"].(string)
+				checksumAlgorithm, _ := entry["checksum_algorithm"].(string)
+				if checksumColumn != "" && checksumAlgorithm == "" {
+					c.rulef("storage-object-policy", "%s: checksum_column requires checksum_algorithm", where)
 				}
-			}
-			if rawMultipart, ok := asMapField(entry, "multipart"); ok {
-				threshold, hasThreshold := storageObjectInt(c, rawMultipart, "threshold_bytes", where+".multipart")
-				partSize, hasPart := storageObjectInt(c, rawMultipart, "part_size_bytes", where+".multipart")
-				maxParts, hasParts := storageObjectInt(c, rawMultipart, "max_parts", where+".multipart")
-				if hasThreshold && threshold < 1 {
-					c.rulef("storage-object-policy", "%s.multipart: threshold_bytes must be >= 1", where)
+				if checksumColumn == "" && checksumAlgorithm != "" {
+					c.rulef("storage-object-policy", "%s: checksum_algorithm is only allowed with checksum_column", where)
 				}
-				if hasPart && partSize < 1 {
-					c.rulef("storage-object-policy", "%s.multipart: part_size_bytes must be >= 1", where)
+
+				minBytes, hasMin := storageObjectInt(c, entry, "min_bytes", where)
+				if hasMin && minBytes < 0 {
+					c.rulef("storage-object-policy", "%s: min_bytes must be >= 0", where)
 				}
-				if hasParts && maxParts < 1 {
-					c.rulef("storage-object-policy", "%s.multipart: max_parts must be >= 1", where)
+				maxBytes, hasMax := storageObjectInt(c, entry, "max_bytes", where)
+				if hasMax && maxBytes < 1 {
+					c.rulef("storage-object-policy", "%s: max_bytes must be >= 1", where)
 				}
-				if hasPart && hasParts && hasMax && partSize*maxParts < maxBytes {
-					c.rulef("storage-object-policy", "%s.multipart: part_size_bytes * max_parts must cover max_bytes", where)
+				if hasMin && hasMax && minBytes > maxBytes {
+					c.rulef("storage-object-policy", "%s: min_bytes must not exceed max_bytes", where)
 				}
-			}
-			if rawLifecycle, ok := asMapField(entry, "lifecycle"); ok {
-				if _, present := rawLifecycle["noncurrent_version_after_days"]; present {
-					versioning, _ := entry["versioning"].(string)
-					if versioning != "enabled" && versioning != "suspended" {
-						c.rulef("storage-object-policy", "%s.lifecycle: noncurrent_version_after_days requires versioning enabled or suspended", where)
+				if rawTypes, ok := entry["allowed_content_types"]; ok {
+					types, ok := asList2(rawTypes)
+					if !ok || len(types) == 0 {
+						c.rulef("storage-object-policy", "%s: allowed_content_types must be a non-empty list", where)
+					} else {
+						seenTypes := map[string]bool{}
+						for _, rawType := range types {
+							mime, _ := rawType.(string)
+							lower := strings.ToLower(mime)
+							if lower != mime || !validStorageObjectMime(lower) {
+								c.rulef("storage-object-policy", "%s: allowed_content_types item %q must be MIME type/subtype or wildcard", where, mime)
+							}
+							if seenTypes[lower] {
+								c.rulef("storage-object-policy", "%s: allowed_content_types repeats %q", where, mime)
+							}
+							seenTypes[lower] = true
+						}
+					}
+				}
+				if rawPresign, ok := entry["presign"]; ok {
+					presign, ok := asMap(rawPresign)
+					if !ok {
+						c.rulef("storage-object-policy", "%s.presign must be an object", where)
+					} else {
+						c.checkObjectNestedFields(presign, storagePresignFields, where+".presign")
+						uploadTTL, hasUpload := storageObjectInt(c, presign, "upload_ttl_seconds", where+".presign")
+						downloadTTL, hasDownload := storageObjectInt(c, presign, "download_ttl_seconds", where+".presign")
+						maxTTL, hasMaxTTL := storageObjectInt(c, presign, "max_ttl_seconds", where+".presign")
+						for _, field := range []struct {
+							name  string
+							value int64
+						}{
+							{"upload_ttl_seconds", uploadTTL},
+							{"download_ttl_seconds", downloadTTL},
+							{"max_ttl_seconds", maxTTL},
+						} {
+							if _, present := presign[field.name]; present && field.value < 1 {
+								c.rulef("storage-object-policy", "%s.presign: %s must be >= 1", where, field.name)
+							}
+						}
+						if (hasUpload || hasDownload) && !hasMaxTTL {
+							c.rulef("storage-object-policy", "%s.presign: max_ttl_seconds is required when upload/download TTL is declared", where)
+						}
+						if hasMaxTTL && ((hasUpload && maxTTL < uploadTTL) || (hasDownload && maxTTL < downloadTTL)) {
+							c.rulef("storage-object-policy", "%s.presign: max_ttl_seconds must not be less than upload/download TTL", where)
+						}
+					}
+				}
+				if rawMultipart, ok := entry["multipart"]; ok {
+					multipart, ok := asMap(rawMultipart)
+					if !ok {
+						c.rulef("storage-object-policy", "%s.multipart must be an object", where)
+					} else {
+						c.checkObjectNestedFields(multipart, storageMultipartFields, where+".multipart")
+						threshold, hasThreshold := storageObjectInt(c, multipart, "threshold_bytes", where+".multipart")
+						partSize, hasPart := storageObjectInt(c, multipart, "part_size_bytes", where+".multipart")
+						maxParts, hasParts := storageObjectInt(c, multipart, "max_parts", where+".multipart")
+						if hasThreshold && threshold < 1 {
+							c.rulef("storage-object-policy", "%s.multipart: threshold_bytes must be >= 1", where)
+						}
+						if hasPart && partSize < 1 {
+							c.rulef("storage-object-policy", "%s.multipart: part_size_bytes must be >= 1", where)
+						}
+						if hasParts && maxParts < 1 {
+							c.rulef("storage-object-policy", "%s.multipart: max_parts must be >= 1", where)
+						}
+						if hasThreshold && hasMax && threshold > maxBytes {
+							c.rulef("storage-object-policy", "%s.multipart: threshold_bytes must not exceed max_bytes", where)
+						}
+						if hasThreshold && hasPart && threshold < partSize {
+							c.rulef("storage-object-policy", "%s.multipart: threshold_bytes must not be less than part_size_bytes", where)
+						}
+						if hasPart && hasParts && hasMax && partSize*maxParts < maxBytes {
+							c.rulef("storage-object-policy", "%s.multipart: part_size_bytes * max_parts must cover max_bytes", where)
+						}
+					}
+				}
+				if rawLifecycle, ok := entry["lifecycle"]; ok {
+					lifecycle, ok := asMap(rawLifecycle)
+					if !ok {
+						c.rulef("storage-object-policy", "%s.lifecycle must be an object", where)
+					} else {
+						c.checkObjectNestedFields(lifecycle, storageLifecycleFields, where+".lifecycle")
+						for _, field := range []string{"expire_after_days", "abort_incomplete_multipart_days", "noncurrent_version_after_days"} {
+							if value, present := storageObjectInt(c, lifecycle, field, where+".lifecycle"); present && value < 1 {
+								c.rulef("storage-object-policy", "%s.lifecycle: %s must be >= 1", where, field)
+							}
+						}
+						if _, present := lifecycle["noncurrent_version_after_days"]; present {
+							versioning, _ := entry["versioning"].(string)
+							if versioning != "enabled" && versioning != "suspended" {
+								c.rulef("storage-object-policy", "%s.lifecycle: noncurrent_version_after_days requires versioning enabled or suspended", where)
+							}
+						}
 					}
 				}
 			}
+		}
+	}
+}
+
+// checkObjectNestedFields 拒绝对象存储嵌套策略中的未知字段（schema 校验之外的双保险）。
+func (c *Checker) checkObjectNestedFields(entry map[string]any, allowed map[string]bool, where string) {
+	for _, key := range sortedAnyKeys(entry) {
+		if !allowed[key] {
+			c.rulef("storage-object-fields", "%s: field %q is not allowed", where, key)
 		}
 	}
 }
@@ -620,19 +710,6 @@ func storageObjectInt(c *Checker, entry map[string]any, field, where string) (in
 		return 0, false
 	}
 	return int64(value), true
-}
-
-// storageObjectPrefixInvalid 检查 key 前缀是否是规范的相对目录前缀。
-func storageObjectPrefixInvalid(prefix string) bool {
-	if strings.HasPrefix(prefix, "/") || !strings.HasSuffix(prefix, "/") || strings.Contains(prefix, "//") {
-		return true
-	}
-	for _, part := range strings.Split(strings.TrimSuffix(prefix, "/"), "/") {
-		if part == "" || part == "." || part == ".." {
-			return true
-		}
-	}
-	return false
 }
 
 // validStorageObjectMime 接受 type/subtype、type/* 与 */*。
@@ -814,7 +891,7 @@ func (c *Checker) retentionUnit(entry map[string]any, where string) string {
 }
 
 // parseStorageArchive 解析归档条目：archive_of 指向原表，归档表名是条目 key。
-func (c *Checker) parseStorageArchive(engine, id string, rawArchiveOf any, entry map[string]any, where string) *storageArchiveEntry {
+func (c *Checker) parseStorageArchive(engine, database, id string, rawArchiveOf any, entry map[string]any, where string) *storageArchiveEntry {
 	archiveOf, _ := rawArchiveOf.(string)
 	if archiveOf == "" {
 		c.rulef("storage-archive-source", "%s: archive_of must be a non-empty table ID", where)
@@ -852,7 +929,7 @@ func (c *Checker) parseStorageArchive(engine, id string, rawArchiveOf any, entry
 	} else if _, ok := entry["on_conflict"]; ok {
 		c.rulef("storage-archive-source", "%s: on_conflict is only allowed when promotable is true", where)
 	}
-	ref := contractid.StorageTableID(engine, id)
+	ref := contractid.StorageTableID(engine, database, id)
 	name := id
 	c.parseStorageRetention(entry, where, false)
 	ageBy, _ := entry["age_by"].(string)
@@ -873,7 +950,7 @@ func (c *Checker) parseStorageArchive(engine, id string, rawArchiveOf any, entry
 		c.rulef("storage-archive-source", "%s: after must be an integer >= 1", where)
 		return nil
 	}
-	return &storageArchiveEntry{ref: ref, engine: engine, name: name, source: archiveOf, promotable: promotable, onConflict: onConflict, ageBy: ageBy, unit: afterUnit, after: after, where: where}
+	return &storageArchiveEntry{ref: ref, engine: engine, database: database, name: name, source: archiveOf, promotable: promotable, onConflict: onConflict, ageBy: ageBy, unit: afterUnit, after: after, where: where}
 }
 
 // checkStorageArchives 校验归档条目：原表已登记、一表一条、表名唯一、age_by 存在。
@@ -890,8 +967,13 @@ func (c *Checker) checkStorageArchives(archives []storageArchiveEntry, registere
 		}
 	}
 	for _, a := range archives {
-		if _, ok := registered[a.source]; !ok {
+		authority, ok := registered[a.source]
+		if !ok {
 			c.rulef("storage-archive-ref", "%s: archive_of %s is not a registered authority table", a.where, a.source)
+			continue
+		}
+		if a.engine != authority.engine || a.database != authority.database {
+			c.rulef("storage-archive-ref", "%s: archive must be in the same engine/database as %s (got %s.%s, want %s.%s)", a.where, a.source, a.engine, a.database, authority.engine, authority.database)
 			continue
 		}
 		if prev, ok := sources[a.source]; ok {

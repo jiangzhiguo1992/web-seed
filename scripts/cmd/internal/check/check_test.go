@@ -622,14 +622,16 @@ not_supported_topologies: [postgres, sharding]
 id_generation_methods: [auto_increment]
 tables:
   postgres:
-    x: { table: data.tables.x, id_generation: auto_increment, description: "x" }
-    z: { table: data.tables.z, id_generation: auto_increment, description: "z" }
-    z2: { table: data.tables.z, id_generation: auto_increment, description: "z2" }
-    base: { table: data.tables.base, id_generation: auto_increment, description: "base" }
-    unknown: { table: data.tables.unknown, id_generation: auto_increment, description: "unknown" }
-    w: { table: data.tables.w, id_generation: auto_increment, description: "w" }
+    webseed:
+      x: { table: data.tables.x, id_generation: auto_increment, description: "x" }
+      z: { table: data.tables.z, id_generation: auto_increment, description: "z" }
+      z2: { table: data.tables.z, id_generation: auto_increment, description: "z2" }
+      base: { table: data.tables.base, id_generation: auto_increment, description: "base" }
+      unknown: { table: data.tables.unknown, id_generation: auto_increment, description: "unknown" }
+      w: { table: data.tables.w, id_generation: auto_increment, description: "w" }
   mysql:
-    w: { table: data.tables.w, id_generation: auto_increment, description: "w" }
+    webseed:
+      w: { table: data.tables.w, id_generation: auto_increment, description: "w" }
   mongodb: { }
 caches:
   memcached: { }
@@ -649,8 +651,8 @@ caches:
 		"physical table data.tables.y is not registered",
 		"data.tables.unknown does not match any data.tables contract",
 		"data.tables.base is the base contract, not a physical table",
-		"tables.postgres.z2: duplicates data.tables.z",
-		"table data.tables.w is registered under both mysql and postgres",
+		"tables.postgres.webseed.z2: duplicates data.tables.z",
+		"table data.tables.w is registered under both mysql.webseed and postgres.webseed",
 		"tables.mongodb is not a supported engine",
 		"caches.memcached is not a supported cache engine",
 		"postgres cannot be both supported and not_supported",
@@ -918,7 +920,7 @@ func TestStorageCacheRetentionFlatFields(t *testing.T) {
 
 func TestStorageArchiveEntryShape(t *testing.T) {
 	c := &Checker{}
-	a := c.parseStorageArchive("postgres", "src_archive", "data.tables.src", map[string]any{
+	a := c.parseStorageArchive("postgres", "webseed", "src_archive", "data.tables.src", map[string]any{
 		"archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "on_conflict": "skip",
 		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
@@ -930,7 +932,7 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 	}
 
 	c = &Checker{}
-	c.parseStorageArchive("postgres", "src_archive", "data.tables.src", map[string]any{
+	c.parseStorageArchive("postgres", "webseed", "src_archive", "data.tables.src", map[string]any{
 		"archive_of": "data.tables.src", "description": "src 归档", "promotable": true,
 		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
@@ -939,7 +941,7 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 	}
 
 	c = &Checker{}
-	c.parseStorageArchive("postgres", "src_archive", "data.tables.src", map[string]any{
+	c.parseStorageArchive("postgres", "webseed", "src_archive", "data.tables.src", map[string]any{
 		"archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "on_conflict": "merge",
 		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
@@ -948,7 +950,7 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 	}
 
 	c = &Checker{}
-	c.parseStorageArchive("postgres", "src_archive", "data.tables.src", map[string]any{
+	c.parseStorageArchive("postgres", "webseed", "src_archive", "data.tables.src", map[string]any{
 		"archive_of": "data.tables.src", "description": "src 归档", "promotable": false, "on_conflict": "skip",
 		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
@@ -957,7 +959,7 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 	}
 
 	c = &Checker{}
-	c.parseStorageArchive("postgres", "Archive Table", "data.tables.src", map[string]any{
+	c.parseStorageArchive("postgres", "webseed", "Archive Table", "data.tables.src", map[string]any{
 		"archive_of": "data.tables.src", "description": "src 归档",
 		"age_by": "deleted_at", "after_unit": "weeks", "after": 0, "entities": []any{},
 	}, "storage tables.postgres[0]")
@@ -974,7 +976,7 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 	}
 
 	c = &Checker{}
-	c.parseStorageArchive("postgres", "src_archive", "data.tables.src", map[string]any{
+	c.parseStorageArchive("postgres", "webseed", "src_archive", "data.tables.src", map[string]any{
 		"archive_of": "data.tables.src", "description": "src 归档", "table": "src_archive",
 		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
@@ -998,7 +1000,7 @@ func archiveEntryChecker() (*Checker, map[string]*storageEntry, map[string]strin
 		},
 	}
 	registered := map[string]*storageEntry{
-		"data.tables.src": {table: "data.tables.src", engine: "mysql"},
+		"data.tables.src": {table: "data.tables.src", engine: "postgres", database: "webseed"},
 	}
 	tableIDs := map[string]string{"data.tables.src": "contracts/data/tables/src.yaml"}
 	return c, registered, tableIDs
@@ -1006,7 +1008,7 @@ func archiveEntryChecker() (*Checker, map[string]*storageEntry, map[string]strin
 
 func validArchiveEntry() storageArchiveEntry {
 	return storageArchiveEntry{
-		engine: "postgres", name: "src_archive", source: "data.tables.src",
+		engine: "postgres", database: "webseed", name: "src_archive", source: "data.tables.src",
 		ageBy: "created_at", unit: "days", after: 90, where: "storage tables.postgres[0]",
 	}
 }
@@ -1031,7 +1033,7 @@ func TestStorageArchiveEntriesRejectUnknownSource(t *testing.T) {
 
 func TestStorageArchiveEntriesRejectDuplicateSourceAndName(t *testing.T) {
 	c, registered, tableIDs := archiveEntryChecker()
-	registered["data.tables.src2"] = &storageEntry{table: "data.tables.src2", engine: "mysql"}
+	registered["data.tables.src2"] = &storageEntry{table: "data.tables.src2", engine: "postgres", database: "webseed"}
 	c.tableDocs["data.tables.src2"] = map[string]any{"table": map[string]any{"name": "src2"}}
 	tableIDs["data.tables.src2"] = "contracts/data/tables/src2.yaml"
 	c.tableColumns["data.tables.src2"] = c.tableColumns["data.tables.src"]
@@ -4273,10 +4275,12 @@ func TestStorageEntryTableAndArchiveExclusive(t *testing.T) {
 	c := &Checker{}
 	c.checkStorageTables(map[string]any{
 		"postgres": map[string]any{
-			"x_archive": map[string]any{
-				"table":       "data.tables.x",
-				"archive_of":  "data.tables.x",
-				"description": "x",
+			"webseed": map[string]any{
+				"x_archive": map[string]any{
+					"table":       "data.tables.x",
+					"archive_of":  "data.tables.x",
+					"description": "x",
+				},
 			},
 		},
 	}, map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"}, nil, "contracts/data/storage.yaml")

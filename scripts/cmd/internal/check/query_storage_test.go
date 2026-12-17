@@ -114,8 +114,8 @@ func TestQueryCacheRefs(t *testing.T) {
 
 func TestQueryArchiveRefs(t *testing.T) {
 	archive := storageArchiveEntry{source: "data.tables.x", promotable: true, ageBy: "created_at"}
-	archives := map[string]storageArchiveEntry{"data.storage.tables.postgres.x_archive": archive}
-	ref := queryArchiveRef{Archive: "data.storage.tables.postgres.x_archive", Promotable: true, HasPromotable: true, AgeBy: "created_at"}
+	archives := map[string]storageArchiveEntry{"data.storage.tables.postgres.webseed.x_archive": archive}
+	ref := queryArchiveRef{Archive: "data.storage.tables.postgres.webseed.x_archive", Promotable: true, HasPromotable: true, AgeBy: "created_at"}
 	readQ := &queryInfo{
 		ID: "data.queries.x.queries.q", File: "x.yaml",
 		Targets: []string{"data.tables.x"},
@@ -160,7 +160,7 @@ func TestQueryArchiveRefs(t *testing.T) {
 		t.Fatalf("archive age_by mismatch not reported: %v", c.errs)
 	}
 
-	notPromotable := map[string]storageArchiveEntry{"data.storage.tables.postgres.x_archive": {source: "data.tables.x", promotable: false, ageBy: "created_at"}}
+	notPromotable := map[string]storageArchiveEntry{"data.storage.tables.postgres.webseed.x_archive": {source: "data.tables.x", promotable: false, ageBy: "created_at"}}
 	readOnlyRef := queryArchiveRef{Archive: ref.Archive, Promotable: false, HasPromotable: true}
 	readOnlyQ := *readQ
 	readOnlyQ.Archive = []queryArchiveRef{readOnlyRef}
@@ -179,7 +179,7 @@ func TestQueryArchiveRefs(t *testing.T) {
 	}
 
 	unknownQ := *readQ
-	unknownQ.Archive = []queryArchiveRef{{Archive: "data.storage.tables.postgres.y_archive", Promotable: true, HasPromotable: true, AgeBy: "created_at"}}
+	unknownQ.Archive = []queryArchiveRef{{Archive: "data.storage.tables.postgres.webseed.y_archive", Promotable: true, HasPromotable: true, AgeBy: "created_at"}}
 	c = newQueryStorageChecker(&unknownQ, nil, archives)
 	c.checkQueryStorageRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "is not declared in storage.tables") {
@@ -195,7 +195,7 @@ func TestQueryArchiveRefs(t *testing.T) {
 	}
 
 	undeclaredNameQ := *readQ
-	undeclaredNameQ.Archive = []queryArchiveRef{{Archive: "data.storage.tables.postgres.x_archived", Promotable: true, HasPromotable: true, AgeBy: "created_at"}}
+	undeclaredNameQ.Archive = []queryArchiveRef{{Archive: "data.storage.tables.postgres.webseed.x_archived", Promotable: true, HasPromotable: true, AgeBy: "created_at"}}
 	c = newQueryStorageChecker(&undeclaredNameQ, nil, archives)
 	c.checkQueryStorageRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "is not declared in storage.tables") {

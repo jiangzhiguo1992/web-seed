@@ -1630,15 +1630,18 @@ func loadStorageCRUDRefs(root string) (map[string][]string, map[string][]string,
 	archives := map[string][]string{}
 	caches := map[string][]string{}
 	tables, _ := asMap(doc["tables"])
-	for engine, raw := range tables {
-		entries, _ := asMap(raw)
-		for key, rawEntry := range entries {
-			entry, _ := asMap(rawEntry)
-			if entry == nil {
-				continue
-			}
-			if source, _ := entry["archive_of"].(string); source != "" {
-				archives[source] = append(archives[source], contractid.StorageTableID(engine, key))
+	for engine, rawDatabases := range tables {
+		databases, _ := asMap(rawDatabases)
+		for database, raw := range databases {
+			entries, _ := asMap(raw)
+			for key, rawEntry := range entries {
+				entry, _ := asMap(rawEntry)
+				if entry == nil {
+					continue
+				}
+				if source, _ := entry["archive_of"].(string); source != "" {
+					archives[source] = append(archives[source], contractid.StorageTableID(engine, database, key))
+				}
 			}
 		}
 	}
@@ -1675,19 +1678,22 @@ func loadStorageRefs(root string) (map[string]string, error) {
 	}
 	out := map[string]string{}
 	tables, _ := asMap(doc["tables"])
-	for engine, raw := range tables {
-		entries, _ := asMap(raw)
-		for key, rawEntry := range entries {
-			entry, _ := asMap(rawEntry)
-			if entry == nil {
-				continue
-			}
-			if _, archive := entry["archive_of"]; archive {
-				continue
-			}
-			table, _ := entry["table"].(string)
-			if table != "" {
-				out[contractid.StorageTableID(engine, key)] = table
+	for engine, rawDatabases := range tables {
+		databases, _ := asMap(rawDatabases)
+		for database, raw := range databases {
+			entries, _ := asMap(raw)
+			for key, rawEntry := range entries {
+				entry, _ := asMap(rawEntry)
+				if entry == nil {
+					continue
+				}
+				if _, archive := entry["archive_of"]; archive {
+					continue
+				}
+				table, _ := entry["table"].(string)
+				if table != "" {
+					out[contractid.StorageTableID(engine, database, key)] = table
+				}
 			}
 		}
 	}

@@ -24,13 +24,14 @@ table: { name: accounts }
 	write("contracts/data/storage.yaml", `id: data.storage
 tables:
   postgres:
-    account: { table: data.tables.account, description: "账号主表" }
+    webseed:
+      account: { table: data.tables.account, description: "账号主表" }
 `)
 	got, err := LoadTableNames(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, id := range []string{"data.tables.account", "data.storage.tables.postgres.account"} {
+	for _, id := range []string{"data.tables.account", "data.storage.tables.postgres.webseed.account"} {
 		if got[id] != "accounts" {
 			t.Fatalf("%s = %q, want accounts", id, got[id])
 		}

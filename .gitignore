@@ -94,6 +94,7 @@ Desktop.ini
 tmp/
 temp/
 .cache/
+.gocache/
 .playwright-mcp/
 
 # 构建产物（契约投影物等）

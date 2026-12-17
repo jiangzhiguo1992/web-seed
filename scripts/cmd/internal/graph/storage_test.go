@@ -16,69 +16,76 @@ func TestSyncStorageDescriptionsFormats(t *testing.T) {
 			name: "block mapping",
 			body: `tables:
   postgres:
-    account:
-      table: data.tables.account
-      description: "旧"
-      retention: true
+    webseed:
+      account:
+        table: data.tables.account
+        description: "旧"
+        retention: true
 `,
 		},
 		{
 			name: "description before table",
 			body: `tables:
   postgres:
-    account:
-      description: "旧"
-      table: data.tables.account
+    webseed:
+      account:
+        description: "旧"
+        table: data.tables.account
 `,
 		},
 		{
 			name: "multiline flow mapping",
 			body: `tables:
   postgres:
-    account: {
-        table: data.tables.account,
-        description: "旧"
-      }
+    webseed:
+      account: {
+          table: data.tables.account,
+          description: "旧"
+        }
 `,
 		},
 		{
 			name: "block scalar",
 			body: `tables:
   postgres:
-    account:
-      table: data.tables.account
-      description: |
-        旧
-        第二行
-      retention: true
+    webseed:
+      account:
+        table: data.tables.account
+        description: |
+          旧
+          第二行
+        retention: true
 `,
 		},
 		{
 			name: "folded scalar",
 			body: `tables:
   postgres:
-    account:
-      table: data.tables.account
-      description: >
-        旧
-        第二行
+    webseed:
+      account:
+        table: data.tables.account
+        description: >
+          旧
+          第二行
 `,
 		},
 		{
 			name: "multiline quoted scalar",
 			body: `tables:
   postgres:
-    account:
-      table: data.tables.account
-      description: "旧
-        第二行"
+    webseed:
+      account:
+        table: data.tables.account
+        description: "旧
+          第二行"
 `,
 		},
 		{
 			name: "escaped quotes",
 			body: `tables:
   postgres:
-    account: { table: data.tables.account, description: "旧 \"引号\"" }
+    webseed:
+      account: { table: data.tables.account, description: "旧 \"引号\"" }
 `,
 		},
 	}
@@ -122,7 +129,7 @@ func TestSyncStorageDescriptionsMissingDescription(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body := "tables:\n  postgres:\n    account: { table: data.tables.account }\n"
+	body := "tables:\n  postgres:\n    webseed:\n      account: { table: data.tables.account }\n"
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -147,8 +154,9 @@ func TestSyncStorageDescriptions(t *testing.T) {
 	}
 	body := `tables:
   postgres:
-    account: { table: data.tables.account, description: "旧描述" }
-    account_archive: { archive_of: data.tables.account, description: "归档说明" }
+    webseed:
+      account: { table: data.tables.account, description: "旧描述" }
+      account_archive: { archive_of: data.tables.account, description: "归档说明" }
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)

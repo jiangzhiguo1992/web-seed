@@ -1,6 +1,6 @@
 # ADR 0059：platform.versions 扩展为全仓外部版本矩阵
 
-> 2026-12-17 复核：托管第三方服务与对象存储改由 ADR 0060 的 `third_parties` 登记（alipay_verify、sentry、huawei_obs），不再按 `services` 规则处理；本文中“对象存储待按 services 规则登记”的描述已被取代。
+> 2026-12-17 复核：托管第三方服务与对象存储改由 ADR 0060 的 `third_parties` 登记（huawei_sms、sentry、huawei_obs），不再按 `services` 规则处理；本文中“对象存储待按 services 规则登记”的描述已被取代。
 
 - 状态：已采纳（2026-12-17 已实施；同日复核修订）
 - 日期：2026-12-17

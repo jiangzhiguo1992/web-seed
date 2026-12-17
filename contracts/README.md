@@ -197,7 +197,7 @@ contracts/
 
 所有带 `owner_module` 的契约文件（capabilities / data / platform.errors / platform.i18n）都必须指向已登记模块；`cap.services` / `cap.lifecycles` / `cap.protocols.*` 与 data 的 queries/entities/tables/enums 还必须登记在 `platform.registry.modules.<module>` 的对应列表，`module-inventory` 双向校验。`feature.pages` / `feature.flows` / `cap.protocols.*` 的 `owner_client` 必须是已登记 client，并分别登记在 `platform.registry.clients.<client>.pages/flows/protocols`，`client-inventory` 双向校验；协议同时登记到 module 的 `protocols`。
 
-`data.storage` 是单例契约，但表/缓存/对象条目有 ID：`data.storage.tables.<engine>.<id>` / `data.storage.caches.<engine>.<key>` / `data.storage.objects.<engine>.<object>`；`tables/_base.yaml` 的 ID 固定为 `data.tables.base`，由 checker 写死识别。
+`data.storage` 是单例契约，但表/缓存/对象条目有 ID：`data.storage.tables.<engine>.<database>.<id>` / `data.storage.caches.<engine>.<key>` / `data.storage.objects.<engine>.<bucket>.<object>`；`tables/_base.yaml` 的 ID 固定为 `data.tables.base`，由 checker 写死识别。
 
 ### 3.2 唯一顺序：单向链
 
@@ -251,7 +251,7 @@ capabilities 契约内部按业务主体引用 `rules` / `states` / `queues`，�
 
 理由：service 是规则的实现，**实现不反向声明"我实现了谁"**——那由 `implemented_by` / `emitted_by` 锚点。两处都写必然漂移。
 
-capabilities 内部允许 `services → lifecycles/rules/queues/crons`：`kind: logic/protocol` 的 `rules`、任意 kind 的 `lifecycles`、`kind: queue` / `kind: cron_start` / `kind: cron_stop` 的单值目标。`kind: protocol` 目前只接受 `cap.protocols.internal.` 前缀，内部协议契约尚未实现，不做存在性校验；`kind: cron_start` / `cron_stop` 是外部启停步骤，不得位于 handler service。这是同组内的业务依据，不是跨层引用。
+capabilities 内部允许 `services → lifecycles/rules/queues/crons`：`kind: logic/protocol` 的 `rules`、任意 kind 的 `lifecycles`、`kind: queue` / `kind: cron_start` / `kind: cron_stop` 的单值目标。`kind: protocol` 必须写 `cap.protocols.external.<file>.operations.<id>` 并指向已声明的外部协议 operation（契约类型 `cap.protocols.external`，目录 `contracts/capabilities/protocols/external/`）；`kind: cron_start` / `cron_stop` 是外部启停步骤，不得位于 handler service。这是同组内的业务依据，不是跨层引用。
 
 `lifecycles` / `rules` 允许引用 `data.entities.*` 作为业务主体（生命周期的 `subjects[].entity`、规则的实体），但禁止引用 `data.tables` / `data.queries` / `data.storage`。生命周期必须同时写 `subjects[].field`：一个契约描述一个状态机，`subjects[]` 可列出共享该状态机的多个实体状态字段（同枚举、同 `owner_module`）；同一 `(entity, field)` 只能被一份契约声明。`business.*` 已全部移除。
 
@@ -284,7 +284,7 @@ feature.pages.account_list
        └─ rules → feature.flows.account.rules.*
             └─ implemented_by → cap.services.account.create
 
-cap.lifecycles.account ─subjects(status)→ data.entities.account ─table→ data.storage.tables.postgres.account
+cap.lifecycles.account ─subjects(status)→ data.entities.account ─table→ data.storage.tables.postgres.webseed.account
 ```
 
 ### 3.4 契约变更流程

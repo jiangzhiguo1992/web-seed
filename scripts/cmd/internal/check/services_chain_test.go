@@ -41,11 +41,14 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 	}
 	cronStep := map[string]any{"id": "entry", "kind": "cron_start", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
 	stopStep := map[string]any{"id": "stop", "kind": "cron_stop", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
-	protocolStep := map[string]any{"id": "call", "kind": "protocol", "summary": "x", "protocol": "cap.protocols.internal.http.x.paths.admin.v1.a.get", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
+	protocolStep := map[string]any{"id": "call", "kind": "protocol", "summary": "x", "protocol": "cap.protocols.external.huawei_sms.operations.send_sms", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
 	run := func(step map[string]any) string {
 		c := &Checker{
 			cronIDs:      map[string]bool{"cap.crons.crons.cleanup": true},
 			cronServices: map[string]string{"cap.crons.crons.cleanup": "cap.services.x.services.other"},
+			externalProtocolOps: map[string]bool{
+				"cap.protocols.external.huawei_sms.operations.send_sms": true,
+			},
 		}
 		c.checkServiceItem(base(step), "f", "cap.services.x.services.run", "x",
 			map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
@@ -137,15 +140,23 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 		t.Fatalf("cron_stop in handler not reported: %v", handlerSame.errs)
 	}
 	if got := run(protocolStep); strings.Contains(got, "[service-step-target]") || strings.Contains(got, "[service-ref]") {
-		t.Fatalf("valid internal protocol target reported: %s", got)
+		t.Fatalf("valid external protocol target reported: %s", got)
+	}
+	unknownProtocol := map[string]any{}
+	for k, v := range protocolStep {
+		unknownProtocol[k] = v
+	}
+	unknownProtocol["protocol"] = "cap.protocols.external.huawei_sms.operations.missing"
+	if got := run(unknownProtocol); !strings.Contains(got, "unknown external protocol operation") || !strings.Contains(got, "[service-ref]") {
+		t.Fatalf("unknown external protocol operation not reported: %s", got)
 	}
 	short := map[string]any{}
 	for k, v := range protocolStep {
 		short[k] = v
 	}
 	short["protocol"] = "cap.protocols.http.x.paths.admin.v1.a.get"
-	if got := run(short); !strings.Contains(got, "must start with cap.protocols.internal.") {
-		t.Fatalf("non-internal protocol not reported: %s", got)
+	if got := run(short); !strings.Contains(got, "must start with cap.protocols.external.") {
+		t.Fatalf("non-external protocol not reported: %s", got)
 	}
 }
 

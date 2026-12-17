@@ -148,8 +148,10 @@ func RouteID(client, id string) string { return PathID("feature.routes", client,
 // ScenarioID 是验收场景 ID：<file>.scenarios.<id>。
 func ScenarioID(fileID, id string) string { return PathID(fileID, "scenarios", id) }
 
-// StorageTableID 是 storage 表条目 ID：data.storage.tables.<engine>.<id>。
-func StorageTableID(engine, id string) string { return PathID("data.storage", "tables", engine, id) }
+// StorageTableID 是 storage 表条目 ID：data.storage.tables.<engine>.<database>.<id>。
+func StorageTableID(engine, database, id string) string {
+	return PathID("data.storage", "tables", engine, database, id)
+}
 
 // StorageCacheID 是 storage 缓存条目 ID：data.storage.caches.<engine>.<id>。
 func StorageCacheID(engine, id string) string { return PathID("data.storage", "caches", engine, id) }
@@ -289,9 +291,17 @@ func SplitHTTPOperation(ref string) (fileID, client, version, business, method s
 	return "cap.protocols.http." + fileID, client, version, business, method, true
 }
 
-// SplitStorageTable 拆 data.storage.tables.<engine>.<id>。
-func SplitStorageTable(ref string) (engine, id string, ok bool) {
-	return splitStorageRef(ref, "data.storage.tables.")
+// SplitStorageTable 拆 data.storage.tables.<engine>.<database>.<id>。
+func SplitStorageTable(ref string) (engine, database, id string, ok bool) {
+	const prefix = "data.storage.tables."
+	if !strings.HasPrefix(ref, prefix) {
+		return "", "", "", false
+	}
+	parts := strings.Split(strings.TrimPrefix(ref, prefix), ".")
+	if len(parts) != 3 || parts[0] == "" || parts[1] == "" || parts[2] == "" {
+		return "", "", "", false
+	}
+	return parts[0], parts[1], parts[2], true
 }
 
 // SplitStorageCache 拆 data.storage.caches.<engine>.<id>。

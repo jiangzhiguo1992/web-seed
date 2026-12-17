@@ -15,7 +15,7 @@ func TestQueryErrorsMustCoverConstraintAndIndexErrors(t *testing.T) {
 			"ACCOUNT_ILLEGAL_TRANSITION": true,
 		},
 		storageTables: map[string]string{
-			"data.storage.tables.postgres.account": "data.tables.account",
+			"data.storage.tables.postgres.webseed.account": "data.tables.account",
 		},
 		constraintViolationErrors: map[string]string{
 			"data.tables.account.constraints.ck_account_deleted_consistent": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
@@ -32,7 +32,7 @@ func TestQueryErrorsMustCoverConstraintAndIndexErrors(t *testing.T) {
 		File:        "contracts/data/queries/account.yaml",
 		OwnerModule: "platform.registry.modules.account",
 		TableRefs: []queryTableRef{{
-			Table: "data.storage.tables.postgres.account", Kind: "create", Columns: []string{"number"},
+			Table: "data.storage.tables.postgres.webseed.account", Kind: "create", Columns: []string{"number"},
 		}},
 		IndexRef:    []queryIndexRef{{Index: "data.tables.account.indexes.uq_account_number", Columns: []string{"number"}}},
 		Constraints: []string{"data.tables.account.constraints.ck_account_deleted_consistent"},
@@ -61,7 +61,7 @@ func TestQueryErrorsMustCoverConstraintAndIndexErrors(t *testing.T) {
 		ID:          "data.queries.account.queries.get_account_by_number",
 		File:        "contracts/data/queries/account.yaml",
 		OwnerModule: "platform.registry.modules.account",
-		TableRefs:   []queryTableRef{{Table: "data.storage.tables.postgres.account", Kind: "read", Columns: []string{"number"}}},
+		TableRefs:   []queryTableRef{{Table: "data.storage.tables.postgres.webseed.account", Kind: "read", Columns: []string{"number"}}},
 		IndexRef:    []queryIndexRef{{Index: "data.tables.account.indexes.uq_account_number", Columns: []string{"number"}}},
 	}
 	c.checkQueryErrors(readQ)
@@ -458,9 +458,9 @@ func TestQueryTableDeleteReferencesCompositeGroup(t *testing.T) {
 		"data.tables.c": {"columns": []any{map[string]any{"id": "id"}}},
 	}
 	got := QueryTableDeleteReferences(docs, StorageRefByTable(map[string]string{
-		"data.storage.tables.postgres.b": "data.tables.b",
+		"data.storage.tables.postgres.webseed.b": "data.tables.b",
 	}), "data.tables.a")
-	if len(got) != 1 || got[0] != "data.storage.tables.postgres.b" {
+	if len(got) != 1 || got[0] != "data.storage.tables.postgres.webseed.b" {
 		t.Fatalf("composite reference group delete references = %v", got)
 	}
 }

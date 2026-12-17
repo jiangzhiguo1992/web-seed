@@ -602,7 +602,8 @@ supported_engines: [postgres]
 id_generation_methods: [auto_increment]
 tables:
   postgres:
-    x: { table: data.tables.x, id_generation: auto_increment, description: "x", bogus: 1 }
+    webseed:
+      x: { table: data.tables.x, id_generation: auto_increment, description: "x", bogus: 1 }
 `)
 	c := &Checker{root: root, baseID: "data.tables.base", tableDocs: map[string]map[string]any{
 		"data.tables.x": {"summary": "x", "columns": []any{}},
@@ -622,8 +623,9 @@ supported_engines: [postgres]
 id_generation_methods: [auto_increment]
 tables:
   postgres:
-    x: { table: data.tables.x, id_generation: auto_increment, description: "x" }
-    x_archive: { archive_of: data.tables.x, id_generation: auto_increment, promotable: false, bogus: 1 }
+    webseed:
+      x: { table: data.tables.x, id_generation: auto_increment, description: "x" }
+      x_archive: { archive_of: data.tables.x, id_generation: auto_increment, promotable: false, bogus: 1 }
 `)
 	c := &Checker{root: root, baseID: "data.tables.base", tableDocs: map[string]map[string]any{
 		"data.tables.x": {"summary": "x", "columns": []any{}},
@@ -856,7 +858,7 @@ func TestQueryArchiveRules(t *testing.T) {
 		queryOrder: []string{"data.queries.x"},
 		queries: map[string]*queryInfo{"data.queries.x": {
 			ID: "data.queries.x", File: "x.yaml", Targets: []string{"data.tables.x"},
-			Archive: []queryArchiveRef{{Archive: "data.storage.tables.postgres.x_archive", AgeBy: "wrong"}},
+			Archive: []queryArchiveRef{{Archive: "data.storage.tables.postgres.webseed.x_archive", AgeBy: "wrong"}},
 		}},
 		archiveEntries: map[string]storageArchiveEntry{
 			"data.tables.x": {source: "data.tables.x", promotable: true, ageBy: "created_at"},

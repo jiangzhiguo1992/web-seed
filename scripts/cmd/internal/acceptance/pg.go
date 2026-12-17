@@ -255,7 +255,7 @@ func LoadTableNames(root string) (map[string]string, error) {
 	storagePath := filepath.Join(root, "contracts/data/storage.yaml")
 	if b, err := os.ReadFile(storagePath); err == nil {
 		var doc struct {
-			Tables map[string]map[string]struct {
+			Tables map[string]map[string]map[string]struct {
 				Table     string `yaml:"table"`
 				ArchiveOf string `yaml:"archive_of"`
 			} `yaml:"tables"`
@@ -263,13 +263,15 @@ func LoadTableNames(root string) (map[string]string, error) {
 		if err := yaml.Unmarshal(b, &doc); err != nil {
 			return nil, err
 		}
-		for engine, entries := range doc.Tables {
-			for key, entry := range entries {
-				if entry.ArchiveOf != "" {
-					continue
-				}
-				if name := out[entry.Table]; name != "" {
-					out[contractid.StorageTableID(engine, key)] = name
+		for engine, databases := range doc.Tables {
+			for database, entries := range databases {
+				for key, entry := range entries {
+					if entry.ArchiveOf != "" {
+						continue
+					}
+					if name := out[entry.Table]; name != "" {
+						out[contractid.StorageTableID(engine, database, key)] = name
+					}
 				}
 			}
 		}

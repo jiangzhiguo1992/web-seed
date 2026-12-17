@@ -227,8 +227,9 @@ func TestQueryCRUDTableDerivesStorage(t *testing.T) {
 	writeFixture(t, root, "contracts/data/storage.yaml", `id: data.storage
 tables:
   postgres:
-    a: { table: data.tables.a, description: "a" }
-    a_archive: { archive_of: data.tables.a, description: "a archive", promotable: false, age_by: created_at, after_unit: days, after: 30 }
+    webseed:
+      a: { table: data.tables.a, description: "a" }
+      a_archive: { archive_of: data.tables.a, description: "a archive", promotable: false, age_by: created_at, after_unit: days, after: 30 }
 caches:
   redis:
     web-seed-a: { key: [ data.tables.a.columns.id ], cache_of: data.tables.a, retention: true, unit: days, cache_ttl: 1 }
@@ -241,7 +242,7 @@ caches:
 	if crud == nil || len(crud.Tables) != 2 {
 		t.Fatalf("crud tables = %#v", crud)
 	}
-	if got := crud.Tables[0].Archives; len(got) != 1 || got[0] != "data.storage.tables.postgres.a_archive" {
+	if got := crud.Tables[0].Archives; len(got) != 1 || got[0] != "data.storage.tables.postgres.webseed.a_archive" {
 		t.Fatalf("table a archives = %v", got)
 	}
 	if got := crud.Tables[0].Caches; len(got) != 1 || got[0] != "data.storage.caches.redis.web-seed-a" {

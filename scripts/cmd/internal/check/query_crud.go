@@ -77,7 +77,7 @@ func splitCRUDKey(key string) (table, column string, ok bool) {
 	return key[:i], key[i+1:], true
 }
 
-// tableShortName 返回表 ID 的最后一段；data.storage.tables.postgres.account 与
+// tableShortName 返回表 ID 的最后一段；data.storage.tables.postgres.webseed.account 与
 // data.tables.account 都落到 account，正是 crud 键使用的短名。
 func tableShortName(tableID string) string {
 	if i := strings.LastIndexByte(tableID, '.'); i >= 0 {

@@ -42,7 +42,7 @@ func TestMigrateQueryCRUDTables(t *testing.T) {
 	write(t, path, `id: data.queries.q
 crud:
   tables:
-    - data.storage.tables.postgres.a
+    - data.storage.tables.postgres.webseed.a
     - data.tables.b
   read:
     a.id: [ ]
@@ -56,7 +56,7 @@ queries: []
 	got := string(b)
 	want := `crud:
   tables:
-    - table: data.storage.tables.postgres.a
+    - table: data.storage.tables.postgres.webseed.a
       archives: [ ]
       caches: [ ]
     - table: data.tables.b

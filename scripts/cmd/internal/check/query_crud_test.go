@@ -119,7 +119,7 @@ func TestQueryCRUDStorageMirror(t *testing.T) {
 	crud := testCRUD()
 	crud.Tables = []queryCRUDTable{{
 		Table:    "data.tables.x",
-		Archives: []string{"data.storage.tables.postgres.x_archive"},
+		Archives: []string{"data.storage.tables.postgres.webseed.x_archive"},
 		Caches:   []string{"data.storage.caches.redis.web-seed-x"},
 	}}
 	c := crudChecker(crud, []queryTableRef{
@@ -127,7 +127,7 @@ func TestQueryCRUDStorageMirror(t *testing.T) {
 		{Table: "data.tables.x", Kind: "read", Columns: []string{"id"}},
 	})
 	c.archiveEntries = map[string]storageArchiveEntry{
-		"data.storage.tables.postgres.x_archive": {ref: "data.storage.tables.postgres.x_archive", source: "data.tables.x"},
+		"data.storage.tables.postgres.webseed.x_archive": {ref: "data.storage.tables.postgres.webseed.x_archive", source: "data.tables.x"},
 	}
 	c.cacheEntries = map[string]storageCacheEntry{
 		"data.storage.caches.redis.web-seed-x": {ref: "data.storage.caches.redis.web-seed-x", table: "data.tables.x"},
@@ -139,15 +139,15 @@ func TestQueryCRUDStorageMirror(t *testing.T) {
 
 	// storage 多出一条归档：crud.tables 必须列出。
 	c.errs = nil
-	c.archiveEntries["data.storage.tables.postgres.x_extra"] = storageArchiveEntry{ref: "data.storage.tables.postgres.x_extra", source: "data.tables.x"}
+	c.archiveEntries["data.storage.tables.postgres.webseed.x_extra"] = storageArchiveEntry{ref: "data.storage.tables.postgres.webseed.x_extra", source: "data.tables.x"}
 	c.checkQueryCRUD()
-	if got := entityErrs(c); !strings.Contains(got, "archives must include data.storage.tables.postgres.x_extra") || !strings.Contains(got, "[query-crud-storage]") {
+	if got := entityErrs(c); !strings.Contains(got, "archives must include data.storage.tables.postgres.webseed.x_extra") || !strings.Contains(got, "[query-crud-storage]") {
 		t.Fatalf("missing archive not reported: %v", c.errs)
 	}
 
 	// 归档反向不指向本表：必须报错。
 	c.errs = nil
-	delete(c.archiveEntries, "data.storage.tables.postgres.x_extra")
+	delete(c.archiveEntries, "data.storage.tables.postgres.webseed.x_extra")
 	c.cacheEntries["data.storage.caches.redis.web-seed-x"] = storageCacheEntry{ref: "data.storage.caches.redis.web-seed-x", table: "data.tables.y"}
 	c.checkQueryCRUD()
 	if got := entityErrs(c); !strings.Contains(got, "caches data.storage.caches.redis.web-seed-x has cache_of data.tables.y") || !strings.Contains(got, "[query-crud-storage]") {
@@ -224,7 +224,7 @@ func TestQueryTableDerived(t *testing.T) {
 func TestQueryTableDerivedStorageAlias(t *testing.T) {
 	c := &Checker{
 		storageTables: map[string]string{
-			"data.storage.tables.postgres.x": "data.tables.x",
+			"data.storage.tables.postgres.webseed.x": "data.tables.x",
 		},
 		tableColumns: map[string]map[string]columnMeta{
 			"data.tables.x": {
@@ -240,7 +240,7 @@ func TestQueryTableDerivedStorageAlias(t *testing.T) {
 		ID:   "q",
 		File: "q.yaml",
 		TableRefs: []queryTableRef{
-			{Table: "data.storage.tables.postgres.x", Kind: "read", Columns: []string{"id"}},
+			{Table: "data.storage.tables.postgres.webseed.x", Kind: "read", Columns: []string{"id"}},
 		},
 		Returns: []queryReturn{{Kind: "entity", Entity: "data.entities.e"}},
 	}
@@ -340,12 +340,12 @@ func TestQueryTableDerivedCreateReadConflictIndex(t *testing.T) {
 
 func TestQueryCRUDStorageTableIDs(t *testing.T) {
 	crud := testCRUD()
-	crud.Tables[0] = queryCRUDTable{Table: "data.storage.tables.postgres.x"}
+	crud.Tables[0] = queryCRUDTable{Table: "data.storage.tables.postgres.webseed.x"}
 	c := crudChecker(crud, []queryTableRef{
-		{Table: "data.storage.tables.postgres.x", Kind: "create", Columns: []string{"id", "name"}},
-		{Table: "data.storage.tables.postgres.x", Kind: "read", Columns: []string{"id"}},
+		{Table: "data.storage.tables.postgres.webseed.x", Kind: "create", Columns: []string{"id", "name"}},
+		{Table: "data.storage.tables.postgres.webseed.x", Kind: "read", Columns: []string{"id"}},
 	})
-	c.storageTables = map[string]string{"data.storage.tables.postgres.x": "data.tables.x"}
+	c.storageTables = map[string]string{"data.storage.tables.postgres.webseed.x": "data.tables.x"}
 	c.checkQueryCRUD()
 	if len(c.errs) != 0 {
 		t.Fatalf("storage table IDs must resolve: %v", c.errs)
@@ -367,12 +367,12 @@ func TestQueryCRUDUnknownTable(t *testing.T) {
 
 func TestQueryCRUDDuplicateTableName(t *testing.T) {
 	crud := testCRUD()
-	crud.Tables = []queryCRUDTable{{Table: "data.tables.x"}, {Table: "data.storage.tables.postgres.x"}}
+	crud.Tables = []queryCRUDTable{{Table: "data.tables.x"}, {Table: "data.storage.tables.postgres.webseed.x"}}
 	c := crudChecker(crud, []queryTableRef{
 		{Table: "data.tables.x", Kind: "create", Columns: []string{"id", "name"}},
 		{Table: "data.tables.x", Kind: "read", Columns: []string{"id"}},
 	})
-	c.storageTables = map[string]string{"data.storage.tables.postgres.x": "data.tables.x"}
+	c.storageTables = map[string]string{"data.storage.tables.postgres.webseed.x": "data.tables.x"}
 	c.checkQueryCRUD()
 	if got := entityErrs(c); !strings.Contains(got, "duplicate table name x") || !strings.Contains(got, "[query-crud-scope]") {
 		t.Fatalf("duplicate short table name not reported: %v", c.errs)

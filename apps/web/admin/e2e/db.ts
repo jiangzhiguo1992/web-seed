@@ -161,13 +161,15 @@ function loadTableNames(): Record<string, string> {
   }
   const storageFile = path.join(repoRoot, 'contracts/data/storage.yaml')
   const storage = parse(fs.readFileSync(storageFile, 'utf8')) as {
-    tables?: Record<string, Record<string, { table?: string }>>
+    tables?: Record<string, Record<string, Record<string, { table?: string }>>>
   }
   const storageOut: Record<string, string> = {}
-  for (const [engine, entries] of Object.entries(storage.tables ?? {})) {
-    for (const [name, entry] of Object.entries(entries)) {
-      if (entry.table && out[entry.table]) {
-        storageOut[`data.storage.tables.${engine}.${name}`] = out[entry.table]
+  for (const [engine, databases] of Object.entries(storage.tables ?? {})) {
+    for (const [database, entries] of Object.entries(databases)) {
+      for (const [name, entry] of Object.entries(entries)) {
+        if (entry.table && out[entry.table]) {
+          storageOut[`data.storage.tables.${engine}.${database}.${name}`] = out[entry.table]
+        }
       }
     }
   }

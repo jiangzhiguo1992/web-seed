@@ -24,7 +24,7 @@ func TestStrictIDs(t *testing.T) {
 		PermissionID("account_read"):                                                        "platform.rbac.permissions.account_read",
 		RouteID("admin", "account_list"):                                                    "feature.routes.admin.account_list",
 		ScenarioID("scenario.tables.account", "get_account"):                                "scenario.tables.account.scenarios.get_account",
-		StorageTableID("postgres", "token_archive"):                                         "data.storage.tables.postgres.token_archive",
+		StorageTableID("postgres", "webseed", "token_archive"):                              "data.storage.tables.postgres.webseed.token_archive",
 		StorageCacheID("redis", "token"):                                                    "data.storage.caches.redis.token",
 	}
 	for got, want := range cases {
@@ -104,7 +104,7 @@ func TestSplitIDs(t *testing.T) {
 		{"feature.flows.account.rules.number_format", "rule", "feature.flows.account|number_format"},
 		{"feature.flows.account.operations.create", "operation", "feature.flows.account|create"},
 		{"cap.protocols.http.account.paths.admin.v1.account/{id}.get", "http", "cap.protocols.http.account|admin|v1|account/{id}|get"},
-		{"data.storage.tables.postgres.token", "storage-table", "postgres|token"},
+		{"data.storage.tables.postgres.webseed.token", "storage-table", "postgres|webseed|token"},
 		{"data.storage.caches.redis.token", "storage-cache", "redis|token"},
 		{"data.enums.account.enums.account_status", "enum", "data.enums.account|account_status"},
 		{"platform.errors.account.errors.ACCOUNT_NOT_FOUND", "error", "account|ACCOUNT_NOT_FOUND"},
@@ -156,9 +156,9 @@ func TestSplitIDs(t *testing.T) {
 			a, b, c, d, e, ok = SplitHTTPOperation(tc.ref)
 			got = a + "|" + b + "|" + c + "|" + d + "|" + e
 		case "storage-table":
-			var a, b string
-			a, b, ok = SplitStorageTable(tc.ref)
-			got = a + "|" + b
+			var a, b, c string
+			a, b, c, ok = SplitStorageTable(tc.ref)
+			got = a + "|" + b + "|" + c
 		case "storage-cache":
 			var a, b string
 			a, b, ok = SplitStorageCache(tc.ref)

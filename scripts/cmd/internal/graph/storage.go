@@ -22,22 +22,25 @@ type storageDescription struct {
 func storageNormalEntries(doc map[string]any) []storageDescription {
 	tables, _ := asMap(doc["tables"])
 	var out []storageDescription
-	for _, raw := range tables {
-		entries, _ := asMap(raw)
-		for _, rawEntry := range entries {
-			entry, _ := asMap(rawEntry)
-			if entry == nil {
-				continue
+	for _, databases := range tables {
+		databaseMap, _ := asMap(databases)
+		for _, raw := range databaseMap {
+			entries, _ := asMap(raw)
+			for _, rawEntry := range entries {
+				entry, _ := asMap(rawEntry)
+				if entry == nil {
+					continue
+				}
+				if _, archive := entry["archive_of"]; archive {
+					continue
+				}
+				table, _ := entry["table"].(string)
+				if table == "" {
+					continue
+				}
+				desc, _ := entry["description"].(string)
+				out = append(out, storageDescription{table: table, desc: desc})
 			}
-			if _, archive := entry["archive_of"]; archive {
-				continue
-			}
-			table, _ := entry["table"].(string)
-			if table == "" {
-				continue
-			}
-			desc, _ := entry["description"].(string)
-			out = append(out, storageDescription{table: table, desc: desc})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].table < out[j].table })
@@ -166,24 +169,30 @@ func storageDescriptionNodes(root *yaml.Node) []storageDescriptionNode {
 	}
 	var out []storageDescriptionNode
 	for i := 0; i+1 < len(tables.Content); i += 2 {
-		entries := tables.Content[i+1]
-		if entries.Kind != yaml.MappingNode {
+		databases := tables.Content[i+1]
+		if databases.Kind != yaml.MappingNode {
 			continue
 		}
-		for j := 0; j+1 < len(entries.Content); j += 2 {
-			entry := entries.Content[j+1]
-			if entry.Kind != yaml.MappingNode {
+		for j := 0; j+1 < len(databases.Content); j += 2 {
+			entries := databases.Content[j+1]
+			if entries.Kind != yaml.MappingNode {
 				continue
 			}
-			if _, archive := mappingEntry(entry, "archive_of"); archive != nil {
-				continue
+			for k := 0; k+1 < len(entries.Content); k += 2 {
+				entry := entries.Content[k+1]
+				if entry.Kind != yaml.MappingNode {
+					continue
+				}
+				if _, archive := mappingEntry(entry, "archive_of"); archive != nil {
+					continue
+				}
+				_, tableNode := mappingEntry(entry, "table")
+				key, value := mappingEntry(entry, "description")
+				if tableNode == nil || tableNode.Value == "" || key == nil || value == nil {
+					continue
+				}
+				out = append(out, storageDescriptionNode{table: tableNode.Value, key: key, value: value})
 			}
-			_, tableNode := mappingEntry(entry, "table")
-			key, value := mappingEntry(entry, "description")
-			if tableNode == nil || tableNode.Value == "" || key == nil || value == nil {
-				continue
-			}
-			out = append(out, storageDescriptionNode{table: tableNode.Value, key: key, value: value})
 		}
 	}
 	return out

@@ -19,7 +19,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 2001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-100"
@@ -28,7 +28,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - id: 3001
             status: 1
             account_id: 1001
@@ -38,8 +38,8 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_email: [ ]
-        data.storage.tables.postgres.verification_body: [ ]
+        data.storage.tables.postgres.webseed.auth_email: [ ]
+        data.storage.tables.postgres.webseed.verification_body: [ ]
     steps:
       - id: send
         dimension: positive
@@ -60,7 +60,7 @@ scenarios:
             status: 202
           db:
             added:
-              data.storage.tables.postgres.verification_body:
+              data.storage.tables.postgres.webseed.verification_body:
                 - id: 2001
                   status: 1
                   account_id: 1001
@@ -77,7 +77,7 @@ scenarios:
             changed: { }
             removed: { }
             ignore_columns:
-              data.storage.tables.postgres.verification_body: [ code_hash, content ]
+              data.storage.tables.postgres.webseed.verification_body: [ code_hash, content ]
             unchanged: strict
 
   - id: verify_code_unknown_target
@@ -88,11 +88,11 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 2001 ]
       db:
-        data.storage.tables.postgres.account: [ ]
-        data.storage.tables.postgres.auth_phone: [ ]
-        data.storage.tables.postgres.auth_email: [ ]
-        data.storage.tables.postgres.verification_body: [ ]
-        data.storage.tables.postgres.verification_action: [ ]
+        data.storage.tables.postgres.webseed.account: [ ]
+        data.storage.tables.postgres.webseed.auth_phone: [ ]
+        data.storage.tables.postgres.webseed.auth_email: [ ]
+        data.storage.tables.postgres.webseed.verification_body: [ ]
+        data.storage.tables.postgres.webseed.verification_action: [ ]
       request:
         ip: "203.0.113.10"
         device_id: "acceptance-device"
@@ -133,7 +133,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 2001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-100"
@@ -142,8 +142,8 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_pwd: [ ]
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_pwd: [ ]
+        data.storage.tables.postgres.webseed.auth_phone:
           - id: 3001
             status: 1
             account_id: 1001
@@ -153,8 +153,8 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_email: [ ]
-        data.storage.tables.postgres.token: [ ]
+        data.storage.tables.postgres.webseed.auth_email: [ ]
+        data.storage.tables.postgres.webseed.token: [ ]
     steps:
       - id: login
         dimension: positive
@@ -204,7 +204,7 @@ scenarios:
               - data.refresh.refresh_token
           db:
             added:
-              data.storage.tables.postgres.token:
+              data.storage.tables.postgres.webseed.token:
                 - id: 2001
                   status: 0
                   account_id: 1001
@@ -221,7 +221,7 @@ scenarios:
             changed: { }
             removed: { }
             ignore_columns:
-              data.storage.tables.postgres.token: [ access_token_hash, refresh_token_hash ]
+              data.storage.tables.postgres.webseed.token: [ access_token_hash, refresh_token_hash ]
             unchanged: strict
           events:
             - cap.queues.queues.token_issued
@@ -234,7 +234,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 2001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-101"
@@ -243,7 +243,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - id: 3001
             status: 0
             account_id: 1001
@@ -253,8 +253,8 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_email: [ ]
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.auth_email: [ ]
+        data.storage.tables.postgres.webseed.verification_body:
           - id: 2001
             status: 1
             account_id: 1001
@@ -270,7 +270,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.verification_action: [ ]
+        data.storage.tables.postgres.webseed.verification_action: [ ]
       request:
         ip: "203.0.113.10"
         device_id: "acceptance-device"
@@ -312,7 +312,7 @@ scenarios:
                 consumed_at: 1767225660
           db:
             added:
-              data.storage.tables.postgres.verification_action:
+              data.storage.tables.postgres.webseed.verification_action:
                 - id: 2001
                   status: 0
                   verification_id: 2001
@@ -325,19 +325,19 @@ scenarios:
                   updated_at: "2026-01-01T00:00:00Z"
                   deleted_at: null
             changed:
-              data.storage.tables.postgres.verification_body:
+              data.storage.tables.postgres.webseed.verification_body:
                 - key: { id: 2001 }
                   set:
                     status: 2
                     consumed_at: "2026-01-01T00:01:00Z"
                     updated_at: "2026-01-01T00:01:00Z"
-              data.storage.tables.postgres.auth_phone:
+              data.storage.tables.postgres.webseed.auth_phone:
                 - key: { id: 3001 }
                   set:
                     status: 1
             removed: { }
             ignore_columns:
-              data.storage.tables.postgres.verification_action: [ input_hash ]
+              data.storage.tables.postgres.webseed.verification_action: [ input_hash ]
             unchanged: strict
 
   - id: bind_password_success
@@ -351,7 +351,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 3001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-102"
@@ -360,9 +360,9 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_pwd: [ ]
-        data.storage.tables.postgres.verification_body: [ ]
-        data.storage.tables.postgres.token: [ ]
+        data.storage.tables.postgres.webseed.auth_pwd: [ ]
+        data.storage.tables.postgres.webseed.verification_body: [ ]
+        data.storage.tables.postgres.webseed.token: [ ]
     steps:
       - id: bind_password
         dimension: positive
@@ -382,7 +382,7 @@ scenarios:
             status: 200
           db:
             added:
-              data.storage.tables.postgres.auth_pwd:
+              data.storage.tables.postgres.webseed.auth_pwd:
                 - id: 3001
                   status: 1
                   account_id: 1001
@@ -395,7 +395,7 @@ scenarios:
             changed: { }
             removed: { }
             ignore_columns:
-              data.storage.tables.postgres.auth_pwd: [ password_hash ]
+              data.storage.tables.postgres.webseed.auth_pwd: [ password_hash ]
             unchanged: strict
 
   - id: bind_phone_success
@@ -409,7 +409,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 3001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-103"
@@ -418,9 +418,9 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_phone: [ ]
-        data.storage.tables.postgres.verification_body: [ ]
-        data.storage.tables.postgres.token: [ ]
+        data.storage.tables.postgres.webseed.auth_phone: [ ]
+        data.storage.tables.postgres.webseed.verification_body: [ ]
+        data.storage.tables.postgres.webseed.token: [ ]
       request:
         operator: "acceptance-operator"
     steps:
@@ -442,7 +442,7 @@ scenarios:
             status: 200
           db:
             added:
-              data.storage.tables.postgres.auth_phone:
+              data.storage.tables.postgres.webseed.auth_phone:
                 - id: 3001
                   status: 0
                   account_id: 1001
@@ -467,7 +467,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 3001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-104"
@@ -476,9 +476,9 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_email: [ ]
-        data.storage.tables.postgres.verification_body: [ ]
-        data.storage.tables.postgres.token: [ ]
+        data.storage.tables.postgres.webseed.auth_email: [ ]
+        data.storage.tables.postgres.webseed.verification_body: [ ]
+        data.storage.tables.postgres.webseed.token: [ ]
     steps:
       - id: bind_email
         dimension: positive
@@ -498,7 +498,7 @@ scenarios:
             status: 200
           db:
             added:
-              data.storage.tables.postgres.auth_email:
+              data.storage.tables.postgres.webseed.auth_email:
                 - id: 3001
                   status: 0
                   account_id: 1001
@@ -524,7 +524,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 3001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-105"
@@ -533,7 +533,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_pwd:
+        data.storage.tables.postgres.webseed.auth_pwd:
           - id: 3001
             status: 1
             account_id: 1001
@@ -544,8 +544,8 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.verification_body: [ ]
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.verification_body: [ ]
+        data.storage.tables.postgres.webseed.token:
           - id: 5001
             status: 0
             account_id: 1001
@@ -580,11 +580,11 @@ scenarios:
           db:
             added: { }
             changed:
-              data.storage.tables.postgres.auth_pwd:
+              data.storage.tables.postgres.webseed.auth_pwd:
                 - key: { id: 3001 }
                   set:
                     updated_at: "2026-01-01T00:01:00Z"
-              data.storage.tables.postgres.token:
+              data.storage.tables.postgres.webseed.token:
                 - key: { id: 5001 }
                   set:
                     status: 1
@@ -592,7 +592,7 @@ scenarios:
                     revoke_reason: 7
             removed: { }
             ignore_columns:
-              data.storage.tables.postgres.auth_pwd: [ password_hash ]
+              data.storage.tables.postgres.webseed.auth_pwd: [ password_hash ]
             unchanged: strict
 
   - id: bind_password_enable
@@ -606,7 +606,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 3001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-106"
@@ -615,7 +615,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_pwd:
+        data.storage.tables.postgres.webseed.auth_pwd:
           - id: 3001
             status: 2
             account_id: 1001
@@ -626,8 +626,8 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.verification_body: [ ]
-        data.storage.tables.postgres.token: [ ]
+        data.storage.tables.postgres.webseed.verification_body: [ ]
+        data.storage.tables.postgres.webseed.token: [ ]
     steps:
       - id: bind_password
         dimension: positive
@@ -645,7 +645,7 @@ scenarios:
           db:
             added: { }
             changed:
-              data.storage.tables.postgres.auth_pwd:
+              data.storage.tables.postgres.webseed.auth_pwd:
                 - key: { id: 3001 }
                   set:
                     status: 1
@@ -663,7 +663,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 3001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-107"
@@ -672,7 +672,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_pwd:
+        data.storage.tables.postgres.webseed.auth_pwd:
           - id: 3001
             status: 1
             account_id: 1001
@@ -683,8 +683,8 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.verification_body: [ ]
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.verification_body: [ ]
+        data.storage.tables.postgres.webseed.token:
           - id: 5001
             status: 0
             account_id: 1001
@@ -717,11 +717,11 @@ scenarios:
           db:
             added: { }
             changed:
-              data.storage.tables.postgres.auth_pwd:
+              data.storage.tables.postgres.webseed.auth_pwd:
                 - key: { id: 3001 }
                   set:
                     status: 2
-              data.storage.tables.postgres.token:
+              data.storage.tables.postgres.webseed.token:
                 - key: { id: 5001 }
                   set:
                     status: 1
@@ -741,7 +741,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 3002 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-108"
@@ -750,7 +750,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - id: 3001
             status: 1
             account_id: 1001
@@ -760,7 +760,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - id: 4001
             status: 1
             account_id: 1001
@@ -776,7 +776,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - id: 5001
             status: 0
             account_id: 1001
@@ -811,7 +811,7 @@ scenarios:
             status: 200
           db:
             added:
-              data.storage.tables.postgres.auth_phone:
+              data.storage.tables.postgres.webseed.auth_phone:
                 - id: 3002
                   status: 0
                   account_id: 1001
@@ -822,16 +822,16 @@ scenarios:
                   updated_at: "2026-01-01T00:00:00Z"
                   deleted_at: null
             changed:
-              data.storage.tables.postgres.auth_phone:
+              data.storage.tables.postgres.webseed.auth_phone:
                 - key: { id: 3001 }
                   set:
                     account_id: null
                     deleted_at: "2026-01-01T00:00:00Z"
-              data.storage.tables.postgres.verification_body:
+              data.storage.tables.postgres.webseed.verification_body:
                 - key: { id: 4001 }
                   set:
                     status: 3
-              data.storage.tables.postgres.token:
+              data.storage.tables.postgres.webseed.token:
                 - key: { id: 5001 }
                   set:
                     status: 1
@@ -851,7 +851,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 3001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-109"
@@ -860,7 +860,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - id: 3001
             status: 2
             account_id: 1001
@@ -870,8 +870,8 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.verification_body: [ ]
-        data.storage.tables.postgres.token: [ ]
+        data.storage.tables.postgres.webseed.verification_body: [ ]
+        data.storage.tables.postgres.webseed.token: [ ]
     steps:
       - id: bind_phone
         dimension: positive
@@ -891,7 +891,7 @@ scenarios:
           db:
             added: { }
             changed:
-              data.storage.tables.postgres.auth_phone:
+              data.storage.tables.postgres.webseed.auth_phone:
                 - key: { id: 3001 }
                   set:
                     status: 1
@@ -909,7 +909,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 3001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-110"
@@ -918,7 +918,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - id: 3001
             status: 1
             account_id: 1001
@@ -928,7 +928,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - id: 4001
             status: 1
             account_id: 1001
@@ -944,7 +944,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - id: 5001
             status: 0
             account_id: 1001
@@ -979,15 +979,15 @@ scenarios:
           db:
             added: { }
             changed:
-              data.storage.tables.postgres.auth_phone:
+              data.storage.tables.postgres.webseed.auth_phone:
                 - key: { id: 3001 }
                   set:
                     status: 2
-              data.storage.tables.postgres.verification_body:
+              data.storage.tables.postgres.webseed.verification_body:
                 - key: { id: 4001 }
                   set:
                     status: 3
-              data.storage.tables.postgres.token:
+              data.storage.tables.postgres.webseed.token:
                 - key: { id: 5001 }
                   set:
                     status: 1
@@ -1007,7 +1007,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 3002 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-111"
@@ -1016,7 +1016,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - id: 3001
             status: 1
             account_id: 1001
@@ -1027,7 +1027,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - id: 4001
             status: 1
             account_id: 1001
@@ -1043,7 +1043,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - id: 5001
             status: 0
             account_id: 1001
@@ -1076,7 +1076,7 @@ scenarios:
             status: 200
           db:
             added:
-              data.storage.tables.postgres.auth_email:
+              data.storage.tables.postgres.webseed.auth_email:
                 - id: 3002
                   status: 0
                   account_id: 1001
@@ -1088,16 +1088,16 @@ scenarios:
                   updated_at: "2026-01-01T00:00:00Z"
                   deleted_at: null
             changed:
-              data.storage.tables.postgres.auth_email:
+              data.storage.tables.postgres.webseed.auth_email:
                 - key: { id: 3001 }
                   set:
                     account_id: null
                     deleted_at: "2026-01-01T00:00:00Z"
-              data.storage.tables.postgres.verification_body:
+              data.storage.tables.postgres.webseed.verification_body:
                 - key: { id: 4001 }
                   set:
                     status: 3
-              data.storage.tables.postgres.token:
+              data.storage.tables.postgres.webseed.token:
                 - key: { id: 5001 }
                   set:
                     status: 1
@@ -1117,7 +1117,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 3001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-112"
@@ -1126,7 +1126,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - id: 3001
             status: 2
             account_id: 1001
@@ -1137,8 +1137,8 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.verification_body: [ ]
-        data.storage.tables.postgres.token: [ ]
+        data.storage.tables.postgres.webseed.verification_body: [ ]
+        data.storage.tables.postgres.webseed.token: [ ]
     steps:
       - id: bind_email
         dimension: positive
@@ -1158,7 +1158,7 @@ scenarios:
           db:
             added: { }
             changed:
-              data.storage.tables.postgres.auth_email:
+              data.storage.tables.postgres.webseed.auth_email:
                 - key: { id: 3001 }
                   set:
                     status: 1
@@ -1176,7 +1176,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 3001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-113"
@@ -1185,7 +1185,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - id: 3001
             status: 1
             account_id: 1001
@@ -1196,7 +1196,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - id: 4001
             status: 1
             account_id: 1001
@@ -1212,7 +1212,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - id: 5001
             status: 0
             account_id: 1001
@@ -1247,15 +1247,15 @@ scenarios:
           db:
             added: { }
             changed:
-              data.storage.tables.postgres.auth_email:
+              data.storage.tables.postgres.webseed.auth_email:
                 - key: { id: 3001 }
                   set:
                     status: 2
-              data.storage.tables.postgres.verification_body:
+              data.storage.tables.postgres.webseed.verification_body:
                 - key: { id: 4001 }
                   set:
                     status: 3
-              data.storage.tables.postgres.token:
+              data.storage.tables.postgres.webseed.token:
                 - key: { id: 5001 }
                   set:
                     status: 1
@@ -1275,7 +1275,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 3001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-114"
@@ -1284,9 +1284,9 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_pwd: [ ]
-        data.storage.tables.postgres.verification_body: [ ]
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.auth_pwd: [ ]
+        data.storage.tables.postgres.webseed.verification_body: [ ]
+        data.storage.tables.postgres.webseed.token:
           - id: 5001
             status: 0
             account_id: 1001
@@ -1339,7 +1339,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 3002 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-115"
@@ -1348,7 +1348,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - id: 3001
             status: 1
             account_id: 1001
@@ -1358,7 +1358,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - id: 4001
             status: 1
             account_id: 1001
@@ -1374,7 +1374,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - id: 5001
             status: 0
             account_id: 1001
@@ -1428,7 +1428,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 3002 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-116"
@@ -1437,7 +1437,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - id: 3001
             status: 1
             account_id: 1001
@@ -1448,7 +1448,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - id: 4001
             status: 1
             account_id: 1001
@@ -1464,7 +1464,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - id: 5001
             status: 0
             account_id: 1001
@@ -1518,7 +1518,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 3001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 2
             number: "A-117"
@@ -1527,8 +1527,8 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_phone: [ ]
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.auth_phone: [ ]
+        data.storage.tables.postgres.webseed.verification_body:
           - id: 4001
             status: 1
             account_id: 1001
@@ -1544,7 +1544,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - id: 5001
             status: 0
             account_id: 1001
@@ -1594,7 +1594,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 2001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-118"
@@ -1603,7 +1603,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - id: 3001
             status: 0
             account_id: 1001
@@ -1613,8 +1613,8 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_email: [ ]
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.auth_email: [ ]
+        data.storage.tables.postgres.webseed.verification_body:
           - id: 2001
             status: 1
             account_id: 1001
@@ -1630,7 +1630,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.verification_action: [ ]
+        data.storage.tables.postgres.webseed.verification_action: [ ]
       request:
         ip: "203.0.113.11"
         device_id: "acceptance-device"
@@ -1656,7 +1656,7 @@ scenarios:
             status: 200
           db:
             added:
-              data.storage.tables.postgres.verification_action:
+              data.storage.tables.postgres.webseed.verification_action:
                 - id: 2001
                   status: 0
                   verification_id: 2001
@@ -1669,13 +1669,13 @@ scenarios:
                   updated_at: "2026-01-01T00:00:00Z"
                   deleted_at: null
             changed:
-              data.storage.tables.postgres.verification_body:
+              data.storage.tables.postgres.webseed.verification_body:
                 - key: { id: 2001 }
                   set:
                     attempt_count: 1
             removed: { }
             ignore_columns:
-              data.storage.tables.postgres.verification_action: [ input_hash ]
+              data.storage.tables.postgres.webseed.verification_action: [ input_hash ]
             unchanged: strict
 
   - id: verify_code_expired
@@ -1686,7 +1686,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 2001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-119"
@@ -1695,7 +1695,7 @@ scenarios:
             created_at: "2025-12-31T23:00:00Z"
             updated_at: "2025-12-31T23:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - id: 3001
             status: 0
             account_id: 1001
@@ -1705,8 +1705,8 @@ scenarios:
             created_at: "2025-12-31T23:00:00Z"
             updated_at: "2025-12-31T23:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_email: [ ]
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.auth_email: [ ]
+        data.storage.tables.postgres.webseed.verification_body:
           - id: 2001
             status: 1
             account_id: 1001
@@ -1722,7 +1722,7 @@ scenarios:
             created_at: "2025-12-31T23:00:00Z"
             updated_at: "2025-12-31T23:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.verification_action: [ ]
+        data.storage.tables.postgres.webseed.verification_action: [ ]
       request:
         ip: "203.0.113.12"
         device_id: "acceptance-device"
@@ -1751,7 +1751,7 @@ scenarios:
               data: null
           db:
             added:
-              data.storage.tables.postgres.verification_action:
+              data.storage.tables.postgres.webseed.verification_action:
                 - id: 2001
                   status: 0
                   verification_id: 2001
@@ -1766,7 +1766,7 @@ scenarios:
             changed: { }
             removed: { }
             ignore_columns:
-              data.storage.tables.postgres.verification_action: [ input_hash ]
+              data.storage.tables.postgres.webseed.verification_action: [ input_hash ]
             unchanged: strict
 
   - id: verify_code_attempts_exceeded
@@ -1777,7 +1777,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 2001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 1
             number: "A-120"
@@ -1786,7 +1786,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - id: 3001
             status: 0
             account_id: 1001
@@ -1796,8 +1796,8 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_email: [ ]
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.auth_email: [ ]
+        data.storage.tables.postgres.webseed.verification_body:
           - id: 2001
             status: 1
             account_id: 1001
@@ -1813,7 +1813,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.verification_action: [ ]
+        data.storage.tables.postgres.webseed.verification_action: [ ]
       request:
         ip: "203.0.113.13"
         device_id: "acceptance-device"
@@ -1842,7 +1842,7 @@ scenarios:
               data: null
           db:
             added:
-              data.storage.tables.postgres.verification_action:
+              data.storage.tables.postgres.webseed.verification_action:
                 - id: 2001
                   status: 0
                   verification_id: 2001
@@ -1857,7 +1857,7 @@ scenarios:
             changed: { }
             removed: { }
             ignore_columns:
-              data.storage.tables.postgres.verification_action: [ input_hash ]
+              data.storage.tables.postgres.webseed.verification_action: [ input_hash ]
             unchanged: strict
 
   - id: login_auth_invalid_credentials
@@ -1869,15 +1869,15 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.storage.tables.postgres.auth_pwd:
+        data.storage.tables.postgres.webseed.auth_pwd:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     steps:
       - id: step
@@ -1914,15 +1914,15 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.storage.tables.postgres.auth_pwd:
+        data.storage.tables.postgres.webseed.auth_pwd:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     steps:
       - id: step
@@ -1960,15 +1960,15 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.storage.tables.postgres.auth_pwd:
+        data.storage.tables.postgres.webseed.auth_pwd:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     steps:
       - id: step
@@ -2005,15 +2005,15 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.storage.tables.postgres.auth_pwd:
+        data.storage.tables.postgres.webseed.auth_pwd:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: 1000 }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     steps:
       - id: step
@@ -2050,13 +2050,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -2092,13 +2092,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -2134,13 +2134,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -2176,13 +2176,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -2218,15 +2218,15 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.storage.tables.postgres.verification_action:
+        data.storage.tables.postgres.webseed.verification_action:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, verification_id: 1001, account_id: 1001, result: 1, request_ip: null, device_id: null, location: null, input_hash: "hash" }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: 0, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -2263,15 +2263,15 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.storage.tables.postgres.verification_action:
+        data.storage.tables.postgres.webseed.verification_action:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, verification_id: 1001, account_id: 1001, result: 1, request_ip: null, device_id: null, location: null, input_hash: "hash" }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -2308,15 +2308,15 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.storage.tables.postgres.verification_action:
+        data.storage.tables.postgres.webseed.verification_action:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, verification_id: 1001, account_id: 1001, result: 1, request_ip: null, device_id: null, location: null, input_hash: "hash" }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -2353,15 +2353,15 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.storage.tables.postgres.verification_action:
+        data.storage.tables.postgres.webseed.verification_action:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, verification_id: 1001, account_id: 1001, result: 1, request_ip: null, device_id: null, location: null, input_hash: "hash" }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -2399,9 +2399,9 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 2001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     steps:
       - id: step
@@ -2416,15 +2416,15 @@ scenarios:
             status: 200
           db:
             added:
-              data.storage.tables.postgres.token:
+              data.storage.tables.postgres.webseed.token:
                 - { id: 2001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
             changed:
-              data.storage.tables.postgres.token:
+              data.storage.tables.postgres.webseed.token:
                 - key: { id: 1001 }
                   set: { status: 1, revoked_at: 0, revoke_reason: 0, replaced_by_id: 2001 }
             removed: { }
             ignore_columns:
-              data.storage.tables.postgres.token: [ access_token_hash, refresh_token_hash ]
+              data.storage.tables.postgres.webseed.token: [ access_token_hash, refresh_token_hash ]
             unchanged: strict
 
   - id: refresh_auth_token_expired
@@ -2437,9 +2437,9 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: -1, refresh_expire_at: 0, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     steps:
       - id: step
@@ -2473,9 +2473,9 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.token: [ ]
+        data.storage.tables.postgres.webseed.token: [ ]
     steps:
       - id: step
         dimension: negative
@@ -2508,7 +2508,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     steps:
       - id: step
@@ -2524,7 +2524,7 @@ scenarios:
           db:
             added: { }
             changed:
-              data.storage.tables.postgres.token:
+              data.storage.tables.postgres.webseed.token:
                 - key: { id: 1001 }
                   set: { status: 1, revoked_at: 0, revoke_reason: 2 }
             removed: { }
@@ -2540,7 +2540,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.token: [ ]
+        data.storage.tables.postgres.webseed.token: [ ]
     steps:
       - id: step
         dimension: negative
@@ -2575,13 +2575,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_pwd:
+        data.storage.tables.postgres.webseed.auth_pwd:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -2619,13 +2619,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_pwd:
+        data.storage.tables.postgres.webseed.auth_pwd:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -2663,13 +2663,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 3, created_at: 0, updated_at: 0, deleted_at: 0, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_pwd:
+        data.storage.tables.postgres.webseed.auth_pwd:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -2707,13 +2707,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_pwd:
+        data.storage.tables.postgres.webseed.auth_pwd:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -2751,13 +2751,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_pwd:
+        data.storage.tables.postgres.webseed.auth_pwd:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -2795,13 +2795,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -2839,13 +2839,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -2883,13 +2883,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -2927,13 +2927,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -2971,13 +2971,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -3015,13 +3015,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -3059,13 +3059,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -3101,9 +3101,9 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     steps:
       - id: step
@@ -3130,9 +3130,9 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: -1, refresh_expire_at: 0, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     steps:
       - id: step
@@ -3164,9 +3164,9 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.token: [ ]
+        data.storage.tables.postgres.webseed.token: [ ]
     steps:
       - id: step
         dimension: negative
@@ -3199,13 +3199,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step
@@ -3241,15 +3241,15 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_email:
+        data.storage.tables.postgres.webseed.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.storage.tables.postgres.auth_pwd:
+        data.storage.tables.postgres.webseed.auth_pwd:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     steps:
       - id: step
@@ -3286,7 +3286,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 2001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 409
             number: "A-119"
@@ -3295,7 +3295,7 @@ scenarios:
             created_at: "2025-12-31T23:00:00Z"
             updated_at: "2025-12-31T23:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_phone:
+        data.storage.tables.postgres.webseed.auth_phone:
           - id: 3001
             status: 0
             account_id: 1001
@@ -3305,8 +3305,8 @@ scenarios:
             created_at: "2025-12-31T23:00:00Z"
             updated_at: "2025-12-31T23:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_email: [ ]
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.auth_email: [ ]
+        data.storage.tables.postgres.webseed.verification_body:
           - id: 2001
             status: 1
             account_id: 1001
@@ -3322,7 +3322,7 @@ scenarios:
             created_at: "2025-12-31T23:00:00Z"
             updated_at: "2025-12-31T23:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.verification_action: [ ]
+        data.storage.tables.postgres.webseed.verification_action: [ ]
       request:
         ip: "203.0.113.12"
         device_id: "acceptance-device"
@@ -3351,7 +3351,7 @@ scenarios:
               data: null
           db:
             added:
-              data.storage.tables.postgres.verification_action:
+              data.storage.tables.postgres.webseed.verification_action:
                 - id: 2001
                   status: 0
                   verification_id: 2001
@@ -3366,7 +3366,7 @@ scenarios:
             changed: { }
             removed: { }
             ignore_columns:
-              data.storage.tables.postgres.verification_action: [ input_hash ]
+              data.storage.tables.postgres.webseed.verification_action: [ input_hash ]
             unchanged: strict
 
 
@@ -3382,7 +3382,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 3001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - id: 1001
             status: 409
             number: "A-117"
@@ -3391,8 +3391,8 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.auth_phone: [ ]
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.auth_phone: [ ]
+        data.storage.tables.postgres.webseed.verification_body:
           - id: 4001
             status: 1
             account_id: 1001
@@ -3408,7 +3408,7 @@ scenarios:
             created_at: "2026-01-01T00:00:00Z"
             updated_at: "2026-01-01T00:00:00Z"
             deleted_at: null
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - id: 5001
             status: 0
             account_id: 1001
@@ -3463,13 +3463,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.storage.tables.postgres.account:
+        data.storage.tables.postgres.webseed.account:
           - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.storage.tables.postgres.auth_pwd:
+        data.storage.tables.postgres.webseed.auth_pwd:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
-        data.storage.tables.postgres.token:
+        data.storage.tables.postgres.webseed.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
-        data.storage.tables.postgres.verification_body:
+        data.storage.tables.postgres.webseed.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: step

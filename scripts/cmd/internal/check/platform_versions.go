@@ -475,7 +475,6 @@ var versionNumberRe = regexp.MustCompile(`^\d+(\.\d+){0,2}$`)
 func (c *Checker) checkVersionsThirdParties(rel string, doc map[string]any) {
 	type thirdParty struct {
 		ID        string
-		Category  string
 		Version   string
 		Manifests []string
 	}
@@ -484,7 +483,6 @@ func (c *Checker) checkVersionsThirdParties(rel string, doc map[string]any) {
 		item, _ := asMap(raw)
 		p := thirdParty{
 			ID:        stringValue(item["id"]),
-			Category:  stringValue(item["category"]),
 			Version:   stringValue(item["version"]),
 			Manifests: archStringList(item["manifests"]),
 		}
@@ -525,13 +523,8 @@ func (c *Checker) checkVersionsThirdParties(rel string, doc map[string]any) {
 		return
 	}
 	for _, engine := range archStringList(storageDoc["supported_object_engines"]) {
-		p, ok := byID[engine]
-		if !ok {
+		if _, ok := byID[engine]; !ok {
 			c.rulef("versions-third-party", "%s: data object storage engine %s is not registered in platform.versions.third_parties", rel, engine)
-			continue
-		}
-		if p.Category != "object_storage" {
-			c.rulef("versions-third-party", "%s: third-party %s category %q must be object_storage for data object storage engine %s", rel, engine, p.Category, engine)
 		}
 	}
 }

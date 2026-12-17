@@ -185,7 +185,7 @@ func (c *Checker) loadRegistryItems() map[string]map[string]registryItem {
 	scan("pages", "contracts/features/pages")
 	scan("flows", "contracts/features/flows")
 	for _, file := range walkYAML(c.root, "contracts/capabilities/protocols") {
-		if strings.Contains(filepath.ToSlash(file), "/protocols/internal/") {
+		if strings.Contains(filepath.ToSlash(file), "/protocols/external/") {
 			continue
 		}
 		doc, err := loadYAML(file)

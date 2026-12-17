@@ -147,22 +147,28 @@ func loadEngineTables(root, engine string) (map[string]bool, error) {
 	if !ok {
 		return nil, fmt.Errorf("contracts/data/storage.yaml: tables must be a map")
 	}
-	rawList, ok := rawTables[engine]
+	rawDatabases, ok := rawTables[engine]
 	if !ok {
 		return nil, fmt.Errorf("contracts/data/storage.yaml: tables.%s is required", engine)
 	}
-	list, ok := asMap(rawList)
+	databases, ok := asMap(rawDatabases)
 	if !ok {
-		return nil, fmt.Errorf("contracts/data/storage.yaml: tables.%s must be a map", engine)
+		return nil, fmt.Errorf("contracts/data/storage.yaml: tables.%s must be a map keyed by database", engine)
 	}
 	out := map[string]bool{}
-	for _, raw := range list {
-		entry, _ := asMap(raw)
-		if _, isArchive := entry["archive_of"]; isArchive {
-			continue
+	for _, rawList := range databases {
+		list, ok := asMap(rawList)
+		if !ok {
+			return nil, fmt.Errorf("contracts/data/storage.yaml: tables.%s.<database> must be a map keyed by table ID", engine)
 		}
-		if id, _ := entry["table"].(string); id != "" {
-			out[id] = true
+		for _, raw := range list {
+			entry, _ := asMap(raw)
+			if _, isArchive := entry["archive_of"]; isArchive {
+				continue
+			}
+			if id, _ := entry["table"].(string); id != "" {
+				out[id] = true
+			}
 		}
 	}
 	return out, nil

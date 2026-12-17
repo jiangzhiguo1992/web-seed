@@ -100,6 +100,7 @@ var knownRuleIDs = map[string]bool{
 	"error-used-by":               true,
 	"extends-conflict":            true,
 	"extends-ref":                 true,
+	"external-protocol":           true,
 	"family-decimal":              true,
 	"family-length":               true,
 	"family-params":               true,

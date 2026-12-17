@@ -15,21 +15,22 @@ id_generation_methods: [ auto_increment, database_sequence, segment, snowflake, 
 
 tables:
   postgres:
-    dictionary: { table: data.tables.dictionary, id_generation: auto_increment, description: "字典表" }
-    attachment: { table: data.tables.attachment, id_generation: auto_increment, description: "附件表" }
-    unit: { table: data.tables.unit, id_generation: auto_increment, description: "计量单位表" }
-    audit_backend_log: { table: data.tables.audit_backend_log, id_generation: auto_increment, description: "后端审计日志表" }
-    audit_frontend_log: { table: data.tables.audit_frontend_log, id_generation: auto_increment, description: "前端审计日志表" }
-    account: { table: data.tables.account, id_generation: auto_increment, description: "账号主表" }
-    token: { table: data.tables.token, id_generation: auto_increment, description: "令牌表" }
-    auth_pwd: { table: data.tables.auth_pwd, id_generation: auto_increment, description: "密码认证表" }
-    auth_phone: { table: data.tables.auth_phone, id_generation: auto_increment, description: "手机号认证表" }
-    auth_email: { table: data.tables.auth_email, id_generation: auto_increment, description: "邮箱认证表" }
-    verification_body: { table: data.tables.verification_body, id_generation: auto_increment, description: "验证体（一次性验证凭证与消息快照）" }
-    verification_action: { table: data.tables.verification_action, id_generation: auto_increment, description: "验证动作（校验请求记录）" }
-    token_archive: { archive_of: data.tables.token, description: "令牌冷数据归档；可按 updated_at 回迁热表", promotable: true, on_conflict: overwrite, age_by: updated_at, after_unit: days, after: 180 }
-    verification_body_archive: { archive_of: data.tables.verification_body, description: "验证体冷数据归档；只读，不回迁", promotable: false, age_by: created_at, after_unit: days, after: 30 }
-    verification_action_archive: { archive_of: data.tables.verification_action, description: "验证动作冷数据归档；只读，不回迁", promotable: false, age_by: created_at, after_unit: days, after: 30 }
+    webseed:
+      dictionary: { table: data.tables.dictionary, id_generation: auto_increment, description: "字典表" }
+      attachment: { table: data.tables.attachment, id_generation: auto_increment, description: "附件表" }
+      unit: { table: data.tables.unit, id_generation: auto_increment, description: "计量单位表" }
+      audit_backend_log: { table: data.tables.audit_backend_log, id_generation: auto_increment, description: "后端审计日志表" }
+      audit_frontend_log: { table: data.tables.audit_frontend_log, id_generation: auto_increment, description: "前端审计日志表" }
+      account: { table: data.tables.account, id_generation: auto_increment, description: "账号主表" }
+      token: { table: data.tables.token, id_generation: auto_increment, description: "令牌表" }
+      auth_pwd: { table: data.tables.auth_pwd, id_generation: auto_increment, description: "密码认证表" }
+      auth_phone: { table: data.tables.auth_phone, id_generation: auto_increment, description: "手机号认证表" }
+      auth_email: { table: data.tables.auth_email, id_generation: auto_increment, description: "邮箱认证表" }
+      verification_body: { table: data.tables.verification_body, id_generation: auto_increment, description: "验证体（一次性验证凭证与消息快照）" }
+      verification_action: { table: data.tables.verification_action, id_generation: auto_increment, description: "验证动作（校验请求记录）" }
+      token_archive: { archive_of: data.tables.token, description: "令牌冷数据归档；可按 updated_at 回迁热表", promotable: true, on_conflict: overwrite, age_by: updated_at, after_unit: days, after: 180 }
+      verification_body_archive: { archive_of: data.tables.verification_body, description: "验证体冷数据归档；只读，不回迁", promotable: false, age_by: created_at, after_unit: days, after: 30 }
+      verification_action_archive: { archive_of: data.tables.verification_action, description: "验证动作冷数据归档；只读，不回迁", promotable: false, age_by: created_at, after_unit: days, after: 30 }
 
 caches:
   redis:
@@ -38,22 +39,41 @@ caches:
 
 objects:
   huawei_obs:
-    attachment:
-      table: data.tables.attachment
-      description: "附件对象：元数据在 attachment 表，字节由客户端预签名直传华为云 OBS；key、MIME、大小、SHA-256、可见性与原始文件名均来自表列映射"
-      key_column: data.tables.attachment.columns.object_key
-      key_prefix: "attachment/"
-      filename_column: data.tables.attachment.columns.original_name
-      content_type_column: data.tables.attachment.columns.content_type
-      size_column: data.tables.attachment.columns.size_bytes
-      checksum_column: data.tables.attachment.columns.sha256
-      visibility_column: data.tables.attachment.columns.visibility
-      checksum_algorithm: sha256
-      max_bytes: 10485760
-      storage_class: standard
-      encryption: sse_obs
-      versioning: disabled
-      object_lock: false
-      presign: { upload_ttl_seconds: 900, download_ttl_seconds: 300, max_ttl_seconds: 3600 }
-      multipart: { threshold_bytes: 8388608, part_size_bytes: 8388608, max_parts: 10000 }
-      lifecycle: { abort_incomplete_multipart_days: 1 }
+    webseed:
+      attachment:
+        table: data.tables.attachment
+        description: "附件对象：元数据在 attachment 表，字节由客户端预签名直传华为云 OBS；对象契约 ID attachment 即对象 key 前缀；key、MIME、大小、SHA-256、可见性与原始文件名均来自表列映射"
+        key_column: data.tables.attachment.columns.object_key
+        filename_column: data.tables.attachment.columns.original_name
+        content_type_column: data.tables.attachment.columns.content_type
+        size_column: data.tables.attachment.columns.size_bytes
+        checksum_column: data.tables.attachment.columns.sha256
+        visibility_column: data.tables.attachment.columns.visibility
+        checksum_algorithm: sha256
+        max_bytes: 10485760
+        storage_class: standard
+        encryption: sse_obs
+        versioning: disabled
+        object_lock: false
+        presign: { upload_ttl_seconds: 900, download_ttl_seconds: 300, max_ttl_seconds: 3600 }
+        multipart: { threshold_bytes: 8388608, part_size_bytes: 8388608, max_parts: 10000 }
+        lifecycle: { abort_incomplete_multipart_days: 1 }
+    webseed-staging:
+      attachment:
+        table: data.tables.attachment
+        description: "附件对象：元数据在 attachment 表，字节由客户端预签名直传华为云 OBS；对象契约 ID attachment 即对象 key 前缀；key、MIME、大小、SHA-256、可见性与原始文件名均来自表列映射"
+        key_column: data.tables.attachment.columns.object_key
+        filename_column: data.tables.attachment.columns.original_name
+        content_type_column: data.tables.attachment.columns.content_type
+        size_column: data.tables.attachment.columns.size_bytes
+        checksum_column: data.tables.attachment.columns.sha256
+        visibility_column: data.tables.attachment.columns.visibility
+        checksum_algorithm: sha256
+        max_bytes: 10485760
+        storage_class: standard
+        encryption: sse_obs
+        versioning: disabled
+        object_lock: false
+        presign: { upload_ttl_seconds: 900, download_ttl_seconds: 300, max_ttl_seconds: 3600 }
+        multipart: { threshold_bytes: 8388608, part_size_bytes: 8388608, max_parts: 10000 }
+        lifecycle: { abort_incomplete_multipart_days: 1 }

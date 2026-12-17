@@ -3461,7 +3461,8 @@ not_supported_topologies: [sharding]
 id_generation_methods: [auto_increment]
 tables:
   postgres:
-    x: { table: data.tables.x, id_generation: auto_increment, description: "x" }
+    webseed:
+      x: { table: data.tables.x, id_generation: auto_increment, description: "x" }
 `
 	if err := os.WriteFile(filepath.Join(dir, "storage.yaml"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
@@ -3479,7 +3480,8 @@ func TestStorageWithoutNotSupported(t *testing.T) {
 id_generation_methods: [auto_increment]
 tables:
   postgres:
-    x: { table: data.tables.x, id_generation: auto_increment, description: "x" }
+    webseed:
+      x: { table: data.tables.x, id_generation: auto_increment, description: "x" }
 `)
 	c := &Checker{root: root}
 	c.checkStorage(map[string]string{"data.tables.x": "x.yaml"}, nil)

@@ -73,7 +73,7 @@ make contract-impact id=<被修改的 ID>
 | 定时任务 | `contracts/capabilities/crons.yaml`；系统自启动写在 `contracts/platform/inits.yaml` 的 backend 方法 |
 | 启动编排 | `contracts/platform/inits.yaml`：backend 直接列 service/cron/rule 方法；frontend 是 client 名 → flow operation/rule 方法列表的 map；rule 为自由文本 |
 | 跨模块调用 | `contracts/capabilities/services/<module>.yaml` |
-| 表结构 / 表级物理事实 | `contracts/data/tables/<file>.yaml` + `contracts/data/storage.yaml` 的 `tables.<engine>.<id>` 普通条目（`table` / `id_generation` / `description` / `retention`，`id_generation` 必填、默认 `auto_increment`，取值来自 `id_generation_methods`）；归档用 `archive_of` 条目（key 是归档表名，`archive_of` 后写 `description` + `promotable` 标明能否回迁，能回迁时必须写 `on_conflict`；不写 `table` 与 `id_generation`） |
+| 表结构 / 表级物理事实 | `contracts/data/tables/<file>.yaml` + `contracts/data/storage.yaml` 的 `tables.<engine>.<database>.<id>` 普通条目（`table` / `id_generation` / `description` / `retention`，`id_generation` 必填、默认 `auto_increment`，取值来自 `id_generation_methods`）；归档用 `archive_of` 条目（key 是归档表名，`archive_of` 后写 `description` + `promotable` 标明能否回迁，能回迁时必须写 `on_conflict`；不写 `table` 与 `id_generation`） |
 | 查询 | `contracts/data/queries/<scope>.yaml` |
 | 枚举 | `contracts/data/enums/<module>.yaml` |
 | 实体 / 生命周期 / 消息队列 | `contracts/capabilities/{services,lifecycles}/**` + `contracts/capabilities/{queues,crons}.yaml` |
