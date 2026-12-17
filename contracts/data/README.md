@@ -84,10 +84,10 @@ tables / entities / queries ──type──> types
 | entity → enum | entities | field `type` |
 | table → table | tables | `table.extends` / `columns[].references`（按 `group` 分组，可复合）/ `columns[].redundancy`（按 `group` 分组） |
 | storage → table | storage | `table` / `cache_of` / `archive_of` |
-| storage → table（对象存储） | storage | `objects.<engine>.<object>.table` + `key_column`/`filename_column`/`content_type_column`/`size_column`/`checksum_column`/`visibility_column`（`supported_object_engines` 默认 `huawei_obs`，当前对象类别为 `attachment`） |
+| storage → table（对象存储） | storage | `objects.<engine>.<bucket>.<object>.table` + `key_column`/`filename_column`/`content_type_column`/`size_column`/`checksum_column`/`visibility_column`（`supported_object_engines` 默认 `huawei_obs`，当前 bucket 为 `webseed`/`webseed-staging`，对象类别为 `attachment`） |
 | table / entity / query → type | data | `type` |
 
-`indexes[].used_by` 与其余反向索引字段（`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `queries[].used_by` / `queries[].crud.tables[].archives/caches` / `queries[].crud.{create,delete,update,read}` / `queries[].tables[].references`（仅 kind=delete）/ `queries[].tables[].redundancy`（仅 kind=update）/ `enums[].used_by` / `constraints[].used_by` / `validation[].used_by` 等）由 `make gen-graph` 写回，禁止手改；它们只记直接关系，不展开传递闭包。完整清单见 [`contracts/_meta/README.md`](../_meta/README.md)。
+`indexes[].used_by` 与其余反向索引字段（`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<database>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `queries[].used_by` / `queries[].crud.tables[].archives/caches` / `queries[].crud.{create,delete,update,read}` / `queries[].tables[].references`（仅 kind=delete）/ `queries[].tables[].redundancy`（仅 kind=update）/ `enums[].used_by` / `constraints[].used_by` / `validation[].used_by` 等）由 `make gen-graph` 写回，禁止手改；它们只记直接关系，不展开传递闭包。完整清单见 [`contracts/_meta/README.md`](../_meta/README.md)。
 
 `queries[].tables` 是列级操作的正向声明（手写）：同一张表可按 `kind`（`create` / `delete` / `update` / `read`）重复出现，每项用 `columns` 列出该操作涉及的列，同一 `(table, kind)` 只允许一项。每项可写 `join`（`inner`/`left`/`right`/`full`/`cross`/`self`；不连接时省略该字段）；`references` 只随 `kind=delete` 出现并由 `gen-graph` 写回引用本表的物理表，`redundancy` 只在 `kind=update` 且 `columns` 触及任一冗余组时出现，写回触及组内其他物理表的并集（组按 `group` 聚合全表声明，含非本表声明列）；group/列关系只由表契约 `columns[].redundancy` 表达，query 层不重复 group 粒度。`queries[].order_by` 是必填的可排序字段列表（按顺序）；非空时必须与某条 `index_ref` 的索引列尾部有序对齐（支持多列索引前缀 + where 前缀后的尾部完整组合），且不得与同一索引表上 `params[].column` 绑定的过滤列冲突（where 优先）。`crud.tables` 是手写的允许操作表范围（全路径 ID），可以预留尚未被查询使用的表；一张物理表只能属于一个查询集，`table.queries` 因此只能来自同一个查询文件。`crud.tables[].archives` / `caches` 与 `crud.create` / `delete` / `update` / `read` 由 `make gen-graph` 生成（禁止手改）：前者由 `storage.tables.*.archive_of` / `storage.caches.*.cache_of` 反推并与 storage 双向对账，后者把 `<table>.<column>` 映射到执行该操作的查询名，每个 kind 都显式覆盖范围内全部表的全部列，空列表表示该 kind 没有查询操作该列。正向声明与生成索引必须完全互逆，且查询表不得超出 `crud.tables`；由 `query-table-kind` / `query-table-derived` / `query-crud-scope` / `query-crud-storage` / `query-crud-coverage` / `table-queries-single-file` 强制。`read` 列是查询实际读取的列：过滤/排序/显式投影，以及返回实体时整行扫描的列（包含实体内部使用的 secret 列）；`create` / `delete` / `update` 只列该操作写入、软删墓碑或删除定位涉及的列。create 查询的 `index_ref` 可能是 `ON CONFLICT` 冲突目标，不强制计入 `read`。`queries[].errors` 必须覆盖 `constraints[].on_violation` 与 `index_ref` 所引用索引的 `indexes[].errors`；`tables` / `entities` / `queries` / `enums` 中出现的错误引用只能属于自身 `owner_module`，或 `platform.errors.base` / `platform.errors.system`。`columns[].redundancy` 与 `columns[].references` 的条目按 `group` 组成冗余组/逻辑外键组（可复合），同组 `source` 标记与 `on_delete` 必须一致。
 
@@ -117,7 +117,7 @@ tables / entities / queries ──type──> types
 | 表存 integer code，不存 enum | 改枚举不触发迁移 | entity 漏映射就是裸整数；旧 code 不得复用 |
 | entity 是读模型 | 避免两份写模型漂移 | 写形状由 query + capability 约束 |
 | query 只写形状，不写 SQL | SQL 不可机验，写进契约就是第二真相 | SQL 质量靠 `EXPLAIN` 与 review |
-| storage 独立单例 | 换引擎只改一处 | 新增表要登记 `tables/` + `storage.tables.<engine>.<id>` 两处 |
+| storage 独立单例 | 换引擎只改一处 | 新增表要登记 `tables/` + `storage.tables.<engine>.<database>.<id>` 两处 |
 
 ---
 
@@ -129,8 +129,8 @@ tables / entities / queries ──type──> types
 - 表是写模型的唯一来源；entity 只描述读出来的形状，不新增 `Create*` / `Update*` 写形状。
 - 表不存枚举，只存 integer code；映射在 entity。
 - 引擎与物理事实只在 `storage.yaml`；表契约保持引擎无关。
-- 对象存储与表列的关系只在 `storage.yaml` 的 `objects.<engine>.<object>` 中声明：`table` 绑定权威元数据表，列映射（如 `object_key`/`original_name`/`content_type`/`size_bytes`/`sha256`/`visibility`）必须属于该表；对象条目定义 `key_prefix`、`max_bytes`、`storage_class`、`encryption`、`versioning`、`presign`/`multipart`/`lifecycle` 等通用策略，不存字节、URL、凭据与真实 ACL。`supported_object_engines` 默认 `huawei_obs`，且必须在 `platform.versions.third_parties` 以 `category: object_storage` 登记。
-- 表级 ID 生成方式只在 `storage.yaml` 的普通 `tables.<engine>.<id>` 条目声明 `id_generation`（必填，默认 `auto_increment`，取值来自顶层 `id_generation_methods` 枚举）；归档条目禁止写该字段；当前只定义枚举，不定义生成器实现契约。
+- 对象存储与表列的关系只在 `storage.yaml` 的 `objects.<engine>.<bucket>.<object>` 中声明：`table` 绑定权威元数据表，列映射（如 `object_key`/`original_name`/`content_type`/`size_bytes`/`sha256`/`visibility`）必须属于该表；对象契约 ID 同时是 key 前缀（如 `attachment` → `attachment/`），不再声明 `key_prefix`；对象条目定义 `max_bytes`、`checksum_algorithm`、`allowed_content_types`、`storage_class`、`encryption`、`versioning`、`object_lock`、`presign`/`multipart`/`lifecycle` 等通用策略，不存字节、URL、凭据与真实 ACL。`supported_object_engines` 默认 `huawei_obs`，且必须在 `platform.versions.third_parties` 中有同 id 登记。
+- 表级 ID 生成方式只在 `storage.yaml` 的普通 `tables.<engine>.<database>.<id>` 条目声明 `id_generation`（必填，默认 `auto_increment`，取值来自顶层 `id_generation_methods` 枚举）；归档条目禁止写该字段；当前只定义枚举，不定义生成器实现契约。
 - 表达力不足时先扩展本层字段或规则，不新增平行契约类型。
 - 模块名用单数（`account`）；集合响应字段与动作名按语义保留复数（`accounts` / `listAccounts`）。`[评审]`
 - 时间列统一用 `_types.basics.timestamp.*`（具体 variant 按 `contracts/_meta/_types.yaml`；应用层只处理 UTC）；不使用 `datetime` 族。`[评审]`

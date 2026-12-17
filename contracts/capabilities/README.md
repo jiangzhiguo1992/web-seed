@@ -36,16 +36,17 @@ features ──> capabilities ──> data
 | `lifecycles/<dimension>.yaml` | 一个状态机如何创建、流转、销毁 | 一文件 = 一个状态机，可覆盖多个 `{entity, field}` | 不是 UI 状态 |
 | `queues.yaml` | 有哪些消息队列：事件广播与命令投递、谁发布、谁消费 | 一文件 = 全部 queue | 不是页面内 topic |
 | `crons.yaml` | 有哪些周期任务 | 一文件 = 全部 cron | 不是同步 service |
-| `protocols/<protocol>/<module>.yaml` | 同一能力如何通过某种协议暴露 | 一文件 = 一个模块的一种协议 | 不是业务契约 |
+| `protocols/http/<module>.yaml` | 本模块通过入站 HTTP 暴露的能力 | 一文件 = 一个模块的一种 HTTP 暴露 | 不是业务契约 |
+| `protocols/external/<file>.yaml` | 外部微服务 RPC / 三方云服务 API 的调用协议与对接方式 | 一文件 = 一个外部协议提供商或服务集 | 不是本项目实现的入口，不进 `cap.http_route` 与 client/module 协议清单 |
 | `http_route.yaml` | 全部 HTTP 路径的 client/version/业务路径、认证与鉴权 | 一文件 = 全部 path | 不写请求/响应形状 |
 
-文件级 ID：`cap.services.<file>` / `cap.lifecycles.<file>` / `cap.queues` / `cap.crons` / `cap.http_route` / `cap.protocols.http.<file>`。
+文件级 ID：`cap.services.<file>` / `cap.lifecycles.<file>` / `cap.queues` / `cap.crons` / `cap.http_route` / `cap.protocols.http.<file>` / `cap.protocols.external.<file>`。
 
 异步项 ID：`cap.queues.queues.<queue>`、`cap.queues.queues.<queue>.consumers.<id>`、`cap.crons.crons.<id>`。
 当前只有 `http` 定义了契约类型；`socket` / `websocket` / `rpc` / `graphql` 目录为占位，尚无 `_meta` 模板与文件 ID。
 
-- `cap.services` / `cap.lifecycles` 文件头必须写 `owner_module`；两个异步单文件契约不写 `owner_module`；`cap.protocols.*` 同时写 `owner_module` 与 `owner_client`，`owner_client` 是文件唯一归属，必须等于 `project.yaml` 中 include 该文件的应用 client。
-- `services` / `lifecycles` / `protocols` 必须登记到 `platform.registry.modules.<module>` 的对应列表；`module-inventory` 双向校验，悬空或遗漏都会失败。`cap.protocols.*` 还必须按 `owner_client` 登记到 `platform.registry.clients.<client>.protocols`，由 `client-inventory` 校验。
+- `cap.services` / `cap.lifecycles` 文件头必须写 `owner_module`；两个异步单文件契约不写 `owner_module`；`cap.protocols.http.*` 同时写 `owner_module` 与 `owner_client`，`owner_client` 是文件唯一归属，必须等于 `project.yaml` 中 include 该文件的应用 client。`cap.protocols.external.*` 是出站协议，只写 `owner_module`，不写 `owner_client`、不进入 client/module 协议清单与 `cap.http_route`。
+- `services` / `lifecycles` / 入站 `protocols/http` 必须登记到 `platform.registry.modules.<module>` 的对应列表；`module-inventory` 双向校验，悬空或遗漏都会失败。入站 `cap.protocols.http.*` 还必须按 `owner_client` 登记到 `platform.registry.clients.<client>.protocols`，由 `client-inventory` 校验。`cap.protocols.external.*` 独立于 registry（`protocols/external` 扫描跳过），只作为 service step 的外部调用目标。
 - `owner_module` 与 `owner_client` 都必须指向 `platform.registry` 中已登记的模块 / client；`owner-client` 规则阻止悬空。
 项 ID：service 按 `name` 派生，lifecycle 动作按 `create` / `destroy` / `transitions.<name>` 派生，queue / cron 显式写 `id`。
 
@@ -74,7 +75,8 @@ queues / crons ──service──> services
 | 边 | 写在哪 | 字段 |
 |---|---|---|
 | http_route ↔ protocol | 两侧 `paths` 的 client/version/业务路径/method 精确一致 | `auth` / `request.headers.Authorization`（route_policy.permissions 由 platform.rbac.requirements.protocols 双向对账） |
-| protocol → service | `protocols/**` 的 operation | `service` |
+| protocol → service | `protocols/http/**` 的 operation | `service` |
+| service step → external protocol | `cap.protocols.external.<file>.operations.<id>` | `kind: protocol` + `protocol` |
 | service → query | `services/**` 的 step | `kind: query` + `query` |
 | service → service | `services/**` 的 step | `kind: service` + `service` |
 | service → rule | `services/**` 的 step | `rules[].rule` + `rules[].source`（任意 kind） |
@@ -119,7 +121,7 @@ queues / crons ──service──> services
 |---|---|---|
 | 读写数据 | `query` | 只能调用同 `owner_module` 的 query；跨模块走 `service` |
 | 复用另一个可调用单元 | `service` | 不要内联调用；跨模块目标必须 `public` |
-| 外部三方协议交互 | `protocol` | 当前只建立 kind 与步骤形状；内部协议契约后续定义 |
+| 外部三方协议交互 | `protocol` | `cap.protocols.external.*`（目录 `protocols/external/`）：定义外部微服务 RPC / 三方 API 的协议与对接方式，并在 service step 中通过 `kind: protocol` 引用 `operations.<id>`；如华为云短信 `cap.protocols.external.huawei_sms` |
 | 发布消息队列 | `queue` | 单值 `queue`；不夹带其他副作用；`output` 必须为空 |
 | 周期任务启动 | `cron_start` | 外部启动步骤；必须写 `cron` 引用，`input/output/errors` 必须为空；不得位于 handler service |
 | 周期任务停止 | `cron_stop` | 外部停止步骤；必须写 `cron` 引用，`input/output/errors` 必须为空；不得位于 handler service |
@@ -160,6 +162,8 @@ queues / crons ──service──> services
 - 本层是项目自持的异步机制，不直接对接 protocols。
 
 ### 4.4 protocols：只写协议差异
+
+`protocols/external/` 是**出站**外部协议：`cap.protocols.external.<file>` 声明 `transport`（protocol/method/endpoint/content_type）、可选 `auth`（scheme/签名/header 模板/凭据占位）、`operations`（wire 字段的 request/response、错误码）与 `constraints`（编码、长度、频控、时效、回调等对接规则）；它不是本项目要实现的入站接口，不写 `owner_client`、不登记 `cap.http_route`、不进 OpenAPI。service step `kind: protocol` 必须引用 `cap.protocols.external.<file>.operations.<id>` 且该 operation 必须存在。当前实例 `contracts/capabilities/protocols/external/huawei_sms.yaml` 定义华为云短信 `POST /sms/batchSendSms/v1`（X-WSSE / PasswordDigest、表单字段、结果码与回调规则）。
 
 - 每个 operation 必须绑定 `service`，且目标只能是 `public`、未被异步任务引用的同步 service。`[强制: http-operation]` `[强制: service-visibility]`
 - 文件级 `mount` 只承载 `services` 与业务子模块 `sub_modules`；两者都由 `gen-graph` 写回，`mount.services` 精确等于 paths 中全部 service，`mount.sub_modules` 精确等于业务路径首段且每项必须是同 `owner_module` 的 `cap.services.<name>`。`paths` 是 `client → version → 业务路径 → method`，业务路径不带前导 `/`；`auth` 与 route_policy.permissions 在 `cap.http_route` 声明并与 `platform.rbac.requirements.protocols` 双向对账，protocol 文件的 `request.headers` 必须在 `auth=Bearer` 时声明 `Authorization`、`auth=None` 时不得声明，由脚本双向对账。`[强制: http-mount]` `[强制: http-version]` `[强制: http-route-access]` `[强制: http-route-auth-header]`

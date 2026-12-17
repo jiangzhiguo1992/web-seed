@@ -24,7 +24,7 @@ platform/
 ├── access.yaml                 # 入口访问策略：协议入口限流与审计
 ├── rbac.yaml                   # RBAC：权限点目录与 requirements 三组权限要求索引
 ├── quality.yaml                # 覆盖率门槛、必测项、CI gates
-├── versions.yaml               # 全仓外部版本矩阵（工具链 / 工具 / 镜像 / 服务引擎 / 规范 / 直接依赖）
+├── versions.yaml               # 全仓外部版本矩阵（工具链 / 工具 / 镜像 / 服务引擎 / 第三方服务 / 规范 / 直接依赖）
 ├── errors/                     # `_base.yaml` 通用错误 + 按模块拆分；wire + backend + frontend 条目
 ├── i18n/
 │   ├── _base.yaml              # locale、回退、展示格式与通用文案
@@ -48,16 +48,16 @@ platform/
 | `logs.yaml` | 实现层日志字段切面：`fields` 下固定 `queries` / `services` / `protocols` / `flows` / `actions` 五组，各自声明对应实现层日志输出的字段；`required` 为全层公共信封字段 | tested（`log-field-groups`） |
 | `i18n/_base.yaml` + `i18n/<module>.yaml` | locale 策略、通用文案与按模块拆分的错误文案；引用同 owner_module 或 base/system | generated+tested（`i18n-file-placement` / `i18n-file-registry` / `i18n-owner-module` / `i18n-refs` / `i18n-catalog` / `i18n-used-by` / `i18n-formats` / `i18n-ref-owner`） |
 | `architecture.yaml` | 架构约束：只负责 `apps/` 目录；规则优先文件/目录树（tree，隐式目录/文件 + 地基性特殊节点，`.gitkeep` 忽略）、`apps/` 内文件映射（relations，字面文件/`{name}` 通配模板）与 `apps/` 内目录级单向依赖树（dependencies）；checker 校验真实目录/文件、映射完整性、依赖方向与 public 访问 | tested（`architecture-tree` / `architecture-ignore` / `architecture-growth` / `architecture-public` / `architecture-relation` / `architecture-dependency` / `architecture-boundary`） |
-| `versions.yaml` | 全仓外部版本矩阵：`toolchains`（语言工具链，`id` 自由命名不枚举，go/node/pnpm 内置精确对账）、`tools`（宿主工具最低版本，`id` 自由命名不枚举，docker/docker_compose 内置校验）、`images`（镜像 tag）、`services`（postgres/redis 等自建/可部署运行时引擎语义版本，无 `kind` 字段，与 data.storage 引擎集合及服务镜像 tag 对账）、`third_parties`（托管第三方服务集成：alipay_verify、sentry、huawei_obs；不要求容器镜像，与 `supported_object_engines` 对账）、`specs`（openapi 3.1.0，生成器直接读取）与按 manifest 目录分组的 `libraries`；逐项声明 `id`、≤20 字的 `description`，依赖含 `source`/`version`/`manifests`/`forbidden`，与 manifest/`.nvmrc`/Dockerfile/compose/工作流/存储契约双向覆盖对账 | tested（`versions-toolchain` / `versions-tool` / `versions-image` / `versions-service` / `versions-third-party` / `versions-spec` / `versions-library`） |
+| `versions.yaml` | 全仓外部版本矩阵：`toolchains`（语言工具链，`id` 自由命名不枚举，go/node/pnpm 内置精确对账）、`tools`（宿主工具最低版本，`id` 自由命名不枚举，docker/docker_compose 内置校验）、`images`（镜像 tag）、`services`（postgres/redis 等自建/可部署运行时引擎语义版本，无 `kind` 字段，与 data.storage 引擎集合及服务镜像 tag 对账）、`third_parties`（托管第三方服务集成：huawei_sms、sentry、huawei_obs；不要求容器镜像，与 `supported_object_engines` 对账；无 category 字段）、`specs`（openapi 3.1.0，生成器直接读取）与按 manifest 目录分组的 `libraries`；逐项声明 `id`、≤20 字的 `description`，依赖含 `source`/`version`/`manifests`/`forbidden`，与 manifest/`.nvmrc`/Dockerfile/compose/工作流/存储契约双向覆盖对账 | tested（`versions-toolchain` / `versions-tool` / `versions-image` / `versions-service` / `versions-third-party` / `versions-spec` / `versions-library`） |
 | `quality.yaml` | 必测路径、CI jobs 与 gates；覆盖率阈值在 `platform.configs.backend.operations.quality.*` | tested（`quality-refs` / `quality-ci`） |
 
 `platform/registry.yaml` 同时记录终端与模块；client 侧记录 `summary`、`modules`，以及 `pages / flows / protocols` 的完整 ID 索引，不再绑定 `project.yaml` 应用或 API client；应用拓扑由 `project.yaml` 独立维护。module 侧记录 `summary`、`clients`，以及 `protocols / services / lifecycles / queries / entities / tables / enums` 的完整 ID 索引。registry 内部的 `clients.*.modules` / `modules.*.clients` 使用 name；不再记录 `status` 等生命周期进度（进度属于实施计划，不属于 registry 契约）；其他契约统一使用 `platform.registry.clients.<name>` / `platform.registry.modules.<name>` 全路径；`feature.routes` 顶层键保留 client 名，`pages` / `protocol` / `project` 使用全路径。
 
 `clients.<client>.modules` 与 `modules.<module>.clients` 是同一张 client↔module 矩阵的两侧，必须双向一致；任一侧新增/删除引用都要同步另一侧，`contract-check` 报 `client-module-binding`。
 
-`clients.<client>.pages/flows/protocols` 与 `modules.<module>.protocols/services/lifecycles/queries/entities/tables/enums` 是契约归属索引：每个 ID 必须存在、owner 与归属一致、全仓恰好出现一次；反向也要求每个对应文件被登记。`clients` 索引按 `owner_client`，`modules` 索引按 `owner_module`；协议同时出现在两侧。`contract-check` 分别报 `client-inventory` / `module-inventory`。
+`clients.<client>.pages/flows/protocols` 与 `modules.<module>.protocols/services/lifecycles/queries/entities/tables/enums` 是契约归属索引：每个 ID 必须存在、owner 与归属一致、全仓恰好出现一次；反向也要求每个对应文件被登记。`clients` 索引按 `owner_client`，`modules` 索引按 `owner_module`；入站 `cap.protocols.http.*` 协议同时出现在两侧。出站外部协议 `cap.protocols.external.*` 不属于 registry 清单（目录 `contracts/capabilities/protocols/external/` 被扫描跳过），只由 `cap.protocols.external` 校验与 service step 引用。`contract-check` 分别报 `client-inventory` / `module-inventory`。
 
-`feature.pages` / `feature.flows` / `cap.protocols.*` 的文件头必须写 `owner_client`，它是文件唯一的 client 归属；页面必须与其路由组一致，flow 必须与其全部 protocol 一致，HTTP 文件必须与 include 它的 app client 一致；`contract-check` 报 `owner-client` / `client-binding` / `http-client`。
+`feature.pages` / `feature.flows` / `cap.protocols.http.*` 的文件头必须写 `owner_client`，它是文件唯一的 client 归属；页面必须与其路由组一致，flow 必须与其全部 protocol 一致，HTTP 文件必须与 include 它的 app client 一致；`contract-check` 报 `owner-client` / `client-binding` / `http-client`。出站 `cap.protocols.external.*` 只写 `owner_module`，不写 `owner_client`。
 
 ### 架构契约模型
 
