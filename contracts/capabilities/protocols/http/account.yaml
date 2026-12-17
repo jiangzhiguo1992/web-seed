@@ -41,6 +41,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
+                return: page
                 body: { kind: json, type: cap.services.account.schemas.AccountPage }
           used_by:
             - feature.flows.account.operations.browse.steps.list
@@ -61,6 +62,7 @@ paths:
                   - { name: Location, required: true, type: _types.basics.string, description: "新账号资源地址" }
                 code: 0
                 msg: platform.i18n.base.strings.created
+                return: account
                 body: { kind: json, type: data.entities.account }
             409:
               - { code: 60002, msg: platform.i18n.account.strings.number_taken }
@@ -87,7 +89,10 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
+                return: account
                 body: { kind: json, type: data.entities.account }
+            403:
+              - { code: 10003, msg: platform.i18n.base.strings.forbidden }
             404:
               - { code: 60001, msg: platform.i18n.account.strings.not_found }
           used_by:
@@ -110,7 +115,10 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
+                return: account
                 body: { kind: json, type: data.entities.account }
+            403:
+              - { code: 10003, msg: platform.i18n.base.strings.forbidden }
             404:
               - { code: 60001, msg: platform.i18n.account.strings.not_found }
             409:
@@ -137,6 +145,10 @@ paths:
             409:
               - { code: 60006, msg: platform.i18n.account.strings.illegal_transition }
               - { code: 60007, msg: platform.i18n.account.strings.already_deleted }
+              - { code: 60011, msg: platform.i18n.account.strings.auth.phone_taken }
+              - { code: 60012, msg: platform.i18n.account.strings.auth.email_taken }
+            500:
+              - { code: 10007, msg: platform.i18n.base.strings.internal }
           used_by:
             - feature.flows.account.operations.delete.steps.delete
 
@@ -156,6 +168,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
+                return: account
                 body: { kind: json, type: data.entities.account }
             404:
               - { code: 60001, msg: platform.i18n.account.strings.not_found }
@@ -183,6 +196,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
+                return: account
                 body: { kind: json, type: data.entities.account }
             404:
               - { code: 60001, msg: platform.i18n.account.strings.not_found }

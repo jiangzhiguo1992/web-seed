@@ -44,6 +44,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
+                return: page
                 body: { kind: json, type: cap.services.attachment.schemas.AttachmentPage }
           used_by:
             - feature.flows.attachment.operations.list.steps.list
@@ -64,6 +65,7 @@ paths:
                   - { name: Location, required: true, type: _types.basics.string, description: "新附件资源地址" }
                 code: 0
                 msg: platform.i18n.base.strings.created
+                return: ticket
                 body: { kind: json, type: cap.services.attachment.schemas.UploadTicket }
             409:
               - { code: 30008, msg: platform.i18n.common.strings.attachment.object_key_taken }
@@ -89,6 +91,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
+                return: attachment
                 body: { kind: json, type: data.entities.attachment }
             404:
               - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
@@ -130,6 +133,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
+                return: attachment
                 body: { kind: json, type: data.entities.attachment }
             404:
               - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
@@ -156,6 +160,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
+                return: signed
                 body: { kind: json, type: cap.services.attachment.schemas.SignedURL }
             404:
               - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
@@ -180,6 +185,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
+                return: attachment
                 body: { kind: json, type: data.entities.attachment }
             404:
               - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
