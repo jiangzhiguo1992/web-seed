@@ -22,6 +22,7 @@ subjects:
 create:
   requires:
     - lifecycle: cap.lifecycles.account
+      subject: { entity: data.entities.account, field: status }
       states: [ pending, active ]
       rules: [ feature.flows.auth.rules.verification_account_active ]
       on_violation: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
@@ -34,6 +35,7 @@ transitions:
     to: sent
     requires:
       - lifecycle: cap.lifecycles.account
+        subject: { entity: data.entities.account, field: status }
         states: [ pending, active ]
         rules: [ feature.flows.auth.rules.verification_account_active ]
         on_violation: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
@@ -45,6 +47,7 @@ transitions:
     to: consumed
     requires:
       - lifecycle: cap.lifecycles.account
+        subject: { entity: data.entities.account, field: status }
         states: [ pending, active ]
         rules: [ feature.flows.auth.rules.verification_account_active ]
         on_violation: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
@@ -73,6 +76,7 @@ transitions:
     to: failed
     requires:
       - lifecycle: cap.lifecycles.account
+        subject: { entity: data.entities.account, field: status }
         states: [ pending, active ]
         rules: [ feature.flows.auth.rules.verification_account_active ]
         on_violation: platform.errors.account.errors.AUTH_VERIFICATION_INVALID

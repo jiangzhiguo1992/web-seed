@@ -19,6 +19,7 @@ subjects:
 create:
   requires:
     - lifecycle: cap.lifecycles.account
+      subject: { entity: data.entities.account, field: status }
       states: [ pending, active ]
       rules: [ feature.flows.auth.rules.auth_binding_rejects_suspended_account, feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
       on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
@@ -27,6 +28,7 @@ create:
 destroy:
   requires:
     - lifecycle: cap.lifecycles.account
+      subject: { entity: data.entities.account, field: status }
       states: [ pending, active, suspended ]
       rules: [ feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
       on_violation: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
@@ -39,6 +41,7 @@ transitions:
     to: disabled
     requires:
       - lifecycle: cap.lifecycles.account
+        subject: { entity: data.entities.account, field: status }
         states: [ pending, active ]
         rules: [ feature.flows.auth.rules.auth_binding_rejects_suspended_account, feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
         on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
@@ -50,6 +53,7 @@ transitions:
     to: verified
     requires:
       - lifecycle: cap.lifecycles.account
+        subject: { entity: data.entities.account, field: status }
         states: [ pending, active ]
         rules: [ feature.flows.auth.rules.auth_binding_rejects_suspended_account, feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
         on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION

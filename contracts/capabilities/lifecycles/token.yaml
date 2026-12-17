@@ -21,6 +21,7 @@ subjects:
 create:
   requires:
     - lifecycle: cap.lifecycles.account
+      subject: { entity: data.entities.account, field: status }
       states: [ active ]
       rules: [ feature.flows.auth.rules.auth_token_requires_active_account ]
       on_violation: platform.errors.account.errors.AUTH_TOKEN_INVALID
