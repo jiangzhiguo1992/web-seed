@@ -120,7 +120,7 @@ type Checker struct {
 	serviceOwner              map[string]string
 	serviceWrites             map[string]bool
 	httpOps                   map[string]httpOpInfo
-	externalProtocolOps       map[string]bool
+	externalProtocolOps       map[string]externalProtocolOperation
 	httpFiles                 map[string]bool
 	httpRouteVersion          string
 	httpRouteVersions         map[string]map[string]bool

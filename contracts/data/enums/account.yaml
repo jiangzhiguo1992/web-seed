@@ -126,13 +126,16 @@ enums:
       - cap.services.auth.services.login.steps.split_identifier
       - cap.services.verification.services.revoke_by_auth.steps.guard
       - cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth
+      - cap.services.verification.services.send.steps.build_verification
       - cap.services.verification.services.send.steps.create
       - cap.services.verification.services.send.steps.normalize_target
+      - cap.services.verification.services.send.steps.prepare_sms
       - cap.services.verification.services.send.steps.render_content
       - cap.services.verification.services.send.steps.resolve_auth_id
       - cap.services.verification.services.send.steps.resolve_target
       - cap.services.verification.services.send.steps.revoke_old
-      - cap.services.verification.services.send.steps.send
+      - cap.services.verification.services.send.steps.route_send
+      - cap.services.verification.services.send.steps.send_email
       - cap.services.verification.services.verify.steps.check
       - cap.services.verification.services.verify.steps.dispatch
       - cap.services.verification.services.verify.steps.input_hash
@@ -195,13 +198,16 @@ enums:
       - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post
       - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post
       - cap.services.verification.services.revoke_by_auth.steps.no_purpose
+      - cap.services.verification.services.send.steps.build_verification
       - cap.services.verification.services.send.steps.create
       - cap.services.verification.services.send.steps.normalize_target
+      - cap.services.verification.services.send.steps.prepare_sms
       - cap.services.verification.services.send.steps.render_content
       - cap.services.verification.services.send.steps.resolve_auth_id
       - cap.services.verification.services.send.steps.resolve_target
       - cap.services.verification.services.send.steps.revoke_old
-      - cap.services.verification.services.send.steps.send
+      - cap.services.verification.services.send.steps.route_send
+      - cap.services.verification.services.send.steps.send_email
       - cap.services.verification.services.verify.steps.check
       - cap.services.verification.services.verify.steps.dispatch
       - cap.services.verification.services.verify.steps.input_hash

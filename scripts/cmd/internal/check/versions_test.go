@@ -1103,7 +1103,7 @@ func TestVersionsReportOnRepo(t *testing.T) {
 		"工具: docker >=24.0 · docker_compose >=2.20.0",
 		"镜像:", "postgres:17-alpine", "redis:8-alpine",
 		"服务引擎: postgres 17 · redis 8",
-		"第三方服务: huawei_sms 1 · sentry 7 · huawei_obs 3.0",
+		"第三方服务: sentry 7 · huawei_sms 1 · huawei_obs 3.0",
 		"契约规范: openapi 3.1.0",
 		"依赖库: 37 行（apps.api 9 / apps.web 19 / scripts.cmd 9）",
 	} {

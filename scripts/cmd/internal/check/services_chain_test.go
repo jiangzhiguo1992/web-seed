@@ -46,8 +46,8 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 		c := &Checker{
 			cronIDs:      map[string]bool{"cap.crons.crons.cleanup": true},
 			cronServices: map[string]string{"cap.crons.crons.cleanup": "cap.services.x.services.other"},
-			externalProtocolOps: map[string]bool{
-				"cap.protocols.external.huawei_sms.operations.send_sms": true,
+			externalProtocolOps: map[string]externalProtocolOperation{
+				"cap.protocols.external.huawei_sms.operations.send_sms": {},
 			},
 		}
 		c.checkServiceItem(base(step), "f", "cap.services.x.services.run", "x",

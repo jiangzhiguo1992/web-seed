@@ -35,7 +35,8 @@
 | cap.lifecycles | lifecycle-requires | lifecycle-requires | 4 | 1 | 0 |
 | cap.lifecycles | lifecycle-gates | lifecycle-gates | 2 | 1 | 0 |
 | cap.lifecycles | lifecycle-anchors | lifecycle-anchors | 3 | 1 | 0 |
-| cap.protocols.external | external-protocol | external-protocol | 2 | 0 | 0 |
+| cap.protocols.external | external-protocol | external-protocol | 5 | 0 | 0 |
+| cap.protocols.external | external-protocol-ref | external-protocol-ref | 2 | 0 | 0 |
 | cap.protocols.http | http-file | http-file | 1 | 1 | 0 |
 | cap.protocols.http | http-status | http-status | 1 | 1 | 0 |
 | cap.protocols.http | http-shape | http-shape | 3 | 1 | 0 |

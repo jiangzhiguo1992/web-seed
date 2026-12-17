@@ -21,8 +21,15 @@ func TestExternalProtocolContractOnRepo(t *testing.T) {
 		t.Fatalf("external protocol contracts rejected: %v", c.errs)
 	}
 	const opID = "cap.protocols.external.huawei_sms.operations.send_sms"
-	if !c.externalProtocolOps[opID] {
+	op, ok := c.externalProtocolOps[opID]
+	if !ok {
 		t.Fatalf("external protocol operation %s not registered: %v", opID, c.externalProtocolOps)
+	}
+	if !op.RequestFields["template_id"].Required || op.RequestFields["template_id"].WireName != "templateId" {
+		t.Fatalf("request wire field metadata = %#v", op.RequestFields)
+	}
+	if op.ResponseFields["result"].Type != "_types.basics.json" {
+		t.Fatalf("response wire field metadata = %#v", op.ResponseFields)
 	}
 	doc, err := loadYAML(filepath.Join(root, "contracts/capabilities/protocols/external/huawei_sms.yaml"))
 	if err != nil {
@@ -87,5 +94,104 @@ func TestExternalProtocolRejectsDuplicateOperation(t *testing.T) {
 	c.checkExternalProtocols(schema)
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[external-protocol]") || !strings.Contains(got, "duplicate id") {
 		t.Fatalf("duplicate external protocol operation not reported: %v", c.errs)
+	}
+}
+
+func externalProtocolSchemaAndRoot(t *testing.T) (*Schema, string) {
+	t.Helper()
+	repo := repoRoot(t)
+	schema, _, err := contractspec.LoadSchemaByType(repo, "cap.protocols.external")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return schema, repo
+}
+
+func TestExternalProtocolWireAndAuthChecks(t *testing.T) {
+	schema, repo := externalProtocolSchemaAndRoot(t)
+	body, err := os.ReadFile(filepath.Join(repo, "contracts/capabilities/protocols/external/huawei_sms.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := func(text string) string {
+		t.Helper()
+		root := t.TempDir()
+		writeCapFile(t, root, "contracts/capabilities/protocols/external/huawei_sms.yaml", text)
+		c := &Checker{root: root, valueTypes: schema.ValueTypes, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys}
+		c.checkExternalProtocols(schema)
+		return strings.Join(c.errs, "\n")
+	}
+	t.Run("wire names normalize to same step field", func(t *testing.T) {
+		line := `        - { name: templateId, type: _types.basics.string, required: true, description: "短信模板 ID（1-32 位）；必须与 templateParas 变量数量/长度匹配且模板已审核通过" }`
+		text := strings.Replace(string(body), line, line+"\n        - { name: template_id, type: _types.basics.string, required: true, description: \"重复归一字段\" }", 1)
+		if text == string(body) {
+			t.Fatal("templateId fixture anchor not found")
+		}
+		if got := run(text); !strings.Contains(got, "[external-protocol]") || !strings.Contains(got, "both normalize to") {
+			t.Fatalf("normalized wire collision not reported: %s", got)
+		}
+	})
+	t.Run("secret credential without env", func(t *testing.T) {
+		text := strings.Replace(string(body), "env: HUAWEI_SMS_APP_SECRET, ", "", 1)
+		if text == string(body) {
+			t.Fatal("app_secret fixture anchor not found")
+		}
+		if got := run(text); !strings.Contains(got, "[external-protocol]") || !strings.Contains(got, "secret credential must declare env") {
+			t.Fatalf("secret credential without env not reported: %s", got)
+		}
+	})
+	t.Run("endpoint placeholder must be credential", func(t *testing.T) {
+		text := strings.Replace(string(body), "smsapi.{region}", "smsapi.{unknown_region}", 1)
+		if got := run(text); !strings.Contains(got, "[external-protocol]") || !strings.Contains(got, "placeholder {unknown_region} is not declared") {
+			t.Fatalf("endpoint placeholder not declared not reported: %s", got)
+		}
+	})
+}
+
+func TestExternalProtocolStepWireMapping(t *testing.T) {
+	op := externalProtocolOperation{
+		RequestFields: map[string]externalProtocolField{
+			"from":           {WireName: "from", Type: "_types.basics.string", Required: true},
+			"to":             {WireName: "to", Type: "_types.basics.string", Required: true},
+			"template_id":    {WireName: "templateId", Type: "_types.basics.string", Required: true},
+			"template_paras": {WireName: "templateParas", Type: "_types.basics.string", Required: false},
+		},
+		ResponseFields: map[string]externalProtocolField{
+			"code":   {WireName: "code", Type: "_types.basics.string", Required: true},
+			"result": {WireName: "result", Type: "_types.basics.json", Required: false},
+		},
+	}
+	step := func(outputs ...any) map[string]any {
+		return map[string]any{"output": outputs}
+	}
+	validInput := map[string]any{"from": "params.from", "to": "params.to", "template_id": "params.templateId"}
+	c := &Checker{}
+	c.checkExternalProtocolStep(op, validInput, step(map[string]any{"id": "code", "type": "_types.basics.string"}), "rel", "send_sms")
+	if len(c.errs) != 0 {
+		t.Fatalf("valid protocol wire mapping reported: %v", c.errs)
+	}
+
+	c = &Checker{}
+	c.checkExternalProtocolStep(op, map[string]any{"from": "params.from", "to": "params.to"}, step(map[string]any{"id": "code", "type": "_types.basics.string"}), "rel", "send_sms")
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[external-protocol-ref]") || !strings.Contains(got, "missing required request field template_id") {
+		t.Fatalf("missing required protocol input not reported: %s", got)
+	}
+
+	c = &Checker{}
+	c.checkExternalProtocolStep(op, map[string]any{"from": "params.from", "to": "params.to", "template_id": "params.templateId", "unknown": "x"}, step(map[string]any{"id": "code", "type": "_types.basics.string"}), "rel", "send_sms")
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[external-protocol-ref]") || !strings.Contains(got, "protocol input \"unknown\" is not declared") {
+		t.Fatalf("unknown protocol input not reported: %s", got)
+	}
+
+	c = &Checker{}
+	c.checkExternalProtocolStep(op, validInput, step(
+		map[string]any{"id": "code", "type": "_types.basics.integer.32"},
+		map[string]any{"id": "ghost", "type": "_types.basics.string"},
+	), "rel", "send_sms")
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{"does not match response field type", "protocol output \"ghost\" is not declared"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
 	}
 }

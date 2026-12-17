@@ -57,7 +57,7 @@ services:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.verification.schemas.SendVerificationInput }
     returns:
-      - { id: verification, type: cap.services.verification.schemas.VerificationSent, value: cap.services.verification.services.send.steps.send.output.verification }
+      - { id: verification, type: cap.services.verification.schemas.VerificationSent, value: cap.services.verification.services.send.steps.build_verification.output.verification }
       - { id: err, type: error, value: "*" }
     steps:
       - id: normalize_target
@@ -294,7 +294,7 @@ services:
         when:
           - input: affected_rows
             expr: "input.affected_rows == 1"
-            goto: send
+            goto: build_verification
         rules: [ ]
         goto: deny_stale
       - id: deny_stale
@@ -306,24 +306,105 @@ services:
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ self ] }
         rules: [ ]
         goto: $end
-      - id: send
+      - id: build_verification
         kind: logic
-        summary: "下发验证码并返回发送是否成功"
+        summary: "构造验证返回对象（不区分短信/邮件通道）"
         input:
           - { id: id, value: cap.services.verification.services.send.steps.create.output.row.id, description: "验证记录 ID" }
           - { id: target, value: params.input.target, description: "验证码接收目标，用于脱敏" }
           - { id: expire_at, value: cap.services.verification.services.send.steps.expire_at.output.expire_at, description: "验证码过期时间" }
         output:
           - { id: verification, type: cap.services.verification.schemas.VerificationSent, description: "发送后的验证体" }
+        errors: [ ]
+        rules: [ ]
+        goto: route_send
+      - id: route_send
+        kind: when
+        summary: "按认证类型选择华为云短信协议或邮件发送通道"
+        input:
+          - { id: auth_type, value: params.input.auth_type, description: "认证类型；phone 走华为云短信协议" }
+        output: [ ]
+        errors: [ ]
+        when:
+          - input: auth_type
+            expr: "input.auth_type == 'phone'"
+            goto: prepare_sms
+        rules: [ ]
+        goto: send_email
+      - id: prepare_sms
+        kind: logic
+        summary: "装配华为云短信请求字段：发送通道号、E.164 号码、模板 ID 与变量 JSON"
+        input:
+          - { id: country_code, value: cap.services.verification.services.send.steps.normalize_target.output.code, description: "手机区号" }
+          - { id: number, value: cap.services.verification.services.send.steps.normalize_target.output.number, description: "手机号" }
+          - { id: code, value: cap.services.verification.services.send.steps.gen_code.output.code, description: "验证码原文，仅用于模板变量" }
+          - { id: purpose, value: params.input.purpose, description: "验证用途，决定模板" }
+        output:
+          - { id: from, type: _types.basics.string, description: "短信发送方通道号；取已审核签名通道号或应用通道号" }
+          - { id: to, type: _types.basics.string, description: "E.164 接收号码：+{country_code}{number}" }
+          - { id: template_id, type: _types.basics.string, description: "已审核的验证码模板 ID" }
+          - { id: template_paras, type: _types.basics.string, description: "模板变量 JSONArray 字符串，如 [\"369751\"]" }
+        errors: [ ]
+        rules: [ ]
+        goto: send_sms
+      - id: send_sms
+        kind: protocol
+        summary: "调用华为云短信 batchSendSms v1 发送验证码"
+        input:
+          - { id: from, value: cap.services.verification.services.send.steps.prepare_sms.output.from, description: "短信发送方通道号" }
+          - { id: to, value: cap.services.verification.services.send.steps.prepare_sms.output.to, description: "E.164 接收号码" }
+          - { id: template_id, value: cap.services.verification.services.send.steps.prepare_sms.output.template_id, description: "验证码模板 ID" }
+          - { id: template_paras, value: cap.services.verification.services.send.steps.prepare_sms.output.template_paras, description: "模板变量 JSONArray 字符串" }
+        output:
+          - { id: code, type: _types.basics.string, description: "华为云请求级结果码；000000 为受理成功" }
+          - { id: description, type: _types.basics.string, description: "华为云结果码描述" }
+          - { id: result, type: _types.basics.json, description: "短信结果数组；逐条 status=000000 才发送成功", nullable: true }
+        errors: [ ]
+        protocol: cap.protocols.external.huawei_sms.operations.send_sms
+        rules: [ ]
+        goto: interpret_sms_result
+      - id: interpret_sms_result
+        kind: logic
+        summary: "把华为云结果码与逐条 status 翻译为是否发送成功"
+        input:
+          - { id: code, value: cap.services.verification.services.send.steps.send_sms.output.code, description: "请求级结果码" }
+          - { id: description, value: cap.services.verification.services.send.steps.send_sms.output.description, description: "请求级结果码描述" }
+          - { id: result, value: cap.services.verification.services.send.steps.send_sms.output.result, description: "短信结果数组" }
+        output:
+          - { id: delivered, type: _types.basics.boolean, description: "仅当请求 code=000000 且 result[].status 全为 000000 时 true" }
+        errors: [ ]
+        rules: [ ]
+        goto: sms_send_result
+      - id: sms_send_result
+        kind: when
+        summary: "短信发送失败时落 failed 终态"
+        input:
+          - { id: delivered, value: cap.services.verification.services.send.steps.interpret_sms_result.output.delivered, description: "短信是否发送成功" }
+        output: [ ]
+        errors: [ ]
+        when:
+          - input: delivered
+            expr: "input.delivered == false"
+            goto: status_failed
+        rules: [ ]
+        goto: $end
+      - id: send_email
+        kind: logic
+        summary: "邮件等非短信通道下发验证码并返回发送是否成功"
+        input:
+          - { id: id, value: cap.services.verification.services.send.steps.create.output.row.id, description: "验证记录 ID" }
+          - { id: target, value: params.input.target, description: "验证码接收目标，用于脱敏" }
+          - { id: expire_at, value: cap.services.verification.services.send.steps.expire_at.output.expire_at, description: "验证码过期时间" }
+        output:
           - { id: delivered, type: _types.basics.boolean, description: "发送是否成功" }
         errors: [ ]
         rules: [ ]
-        goto: send_result
-      - id: send_result
+        goto: send_email_result
+      - id: send_email_result
         kind: when
-        summary: "发送失败时落 failed 终态"
+        summary: "邮件发送失败时落 failed 终态"
         input:
-          - { id: delivered, value: cap.services.verification.services.send.steps.send.output.delivered, description: "发送是否成功" }
+          - { id: delivered, value: cap.services.verification.services.send.steps.send_email.output.delivered, description: "发送是否成功" }
         output: [ ]
         errors: [ ]
         when:

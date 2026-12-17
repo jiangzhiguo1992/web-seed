@@ -412,8 +412,12 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 					c.rulef("service-step-target", "%s: step %s kind=protocol requires protocol ref", rel, stepID)
 				} else if !strings.HasPrefix(ref, "cap.protocols.external.") {
 					c.rulef("service-ref", "%s: step %s protocol ref %s must start with cap.protocols.external.", rel, stepID, ref)
-				} else if c.externalProtocolOps != nil && !c.externalProtocolOps[ref] {
-					c.rulef("service-ref", "%s: step %s unknown external protocol operation %s", rel, stepID, ref)
+				} else if op, ok := c.externalProtocolOps[ref]; !ok {
+					if c.externalProtocolOps != nil {
+						c.rulef("service-ref", "%s: step %s unknown external protocol operation %s", rel, stepID, ref)
+					}
+				} else {
+					c.checkExternalProtocolStep(op, input, step, rel, stepID)
 				}
 			}
 			if step["output"] == nil {
