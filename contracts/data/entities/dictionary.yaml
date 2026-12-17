@@ -17,7 +17,7 @@ model:
   extends:
     - data.entities.base
   tables:
-    - data.storage.tables.postgres.dictionary
+    - data.storage.tables.postgres.webseed.dictionary
   includes:
     - { field: Children, entity: data.entities.dictionary, cardinality: one_to_many }
     - { field: Parent, entity: data.entities.dictionary, cardinality: many_to_one }

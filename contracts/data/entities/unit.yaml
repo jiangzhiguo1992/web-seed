@@ -16,7 +16,7 @@ model:
   extends:
     - data.entities.base
   tables:
-    - data.storage.tables.postgres.unit
+    - data.storage.tables.postgres.webseed.unit
   includes:
     - { field: Children, entity: data.entities.unit, cardinality: one_to_many }
     - { field: Parent, entity: data.entities.unit, cardinality: many_to_one }

@@ -59,7 +59,7 @@ fields:
       - name: extends
         type: _types.structures.set<_types.basics.string>
         required: true
-        pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$'
+        pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$'
         unique: true
         description: "父表 ID 列表"
       - name: entities

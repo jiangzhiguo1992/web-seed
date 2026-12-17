@@ -57,8 +57,8 @@ fields:
         unique_key: table
         description: "手写：本查询集允许操作的表；全路径 ID；queries[].tables 必须全部落在其中，可预留尚未使用的表"
         item_fields:
-          - { name: table, type: _types.basics.string, required: true, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "表 ID" }
-          - { name: archives, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^data\.storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "该表的全部归档（archive_of 指向本表）；由 gen-graph 写入" }
+          - { name: table, type: _types.basics.string, required: true, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "表 ID" }
+          - { name: archives, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^data\.storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "该表的全部归档（archive_of 指向本表）；由 gen-graph 写入" }
           - { name: caches, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^data\.storage\.caches\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_:-]*$', description: "该表的全部逻辑缓存（cache_of 指向本表）；由 gen-graph 写入" }
       - name: create
         type: _types.structures.map<_types.structures.list<_types.basics.string>>
@@ -106,12 +106,12 @@ fields:
         min_items: 1
         description: "操作的表；同一表可按 kind 重复出现，第一项的表为主表"
         item_fields:
-          - { name: table, type: _types.basics.string, required: true, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "表 ID" }
+          - { name: table, type: _types.basics.string, required: true, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "表 ID" }
           - { name: kind, type: _types.basics.string, required: true, enum: [ create, delete, update, read ], description: "操作类型；同一 (table, kind) 只能出现一次" }
           - { name: columns, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "该操作涉及的列名；必须与 crud 中该查询的逐列归属完全一致" }
           - { name: join, type: _types.basics.string, required: false, enum: [ inner, left, right, full, cross, self ], description: "表连接方式；不连接时省略该字段" }
-          - { name: references, type: _types.structures.list<_types.basics.string>, required: false, unique: true, generated: true, write: forbidden, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "仅 kind=delete 出现；由 gen-graph 写入引用本表的逻辑外键表集合" }
-          - { name: redundancy, type: _types.structures.list<_types.basics.string>, required: false, unique: true, generated: true, write: forbidden, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "仅 kind=update 且 columns 触及冗余组时出现；由 gen-graph 写入触及组内其他表集合的并集（同 group 聚合全表声明）" }
+          - { name: references, type: _types.structures.list<_types.basics.string>, required: false, unique: true, generated: true, write: forbidden, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "仅 kind=delete 出现；由 gen-graph 写入引用本表的逻辑外键表集合" }
+          - { name: redundancy, type: _types.structures.list<_types.basics.string>, required: false, unique: true, generated: true, write: forbidden, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "仅 kind=update 且 columns 触及冗余组时出现；由 gen-graph 写入触及组内其他表集合的并集（同 group 聚合全表声明）" }
       - name: archive
         type: _types.structures.list<_types.structures.object>
         required: false
@@ -119,7 +119,7 @@ fields:
         unique_key: archive
         description: "穿透归档；promotable:true 表示本查询命中归档时回迁热表（存储层行为，不改变 tables[].kind）"
         item_fields:
-          - { name: archive, type: _types.basics.string, required: true, pattern: '^data\.storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "归档引用" }
+          - { name: archive, type: _types.basics.string, required: true, pattern: '^data\.storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "归档引用" }
           - { name: promotable, type: _types.basics.boolean, required: true, description: "本查询是否回迁；必须与 storage 归档条目的 promotable 一致" }
           - { name: age_by, type: _types.basics.string, required: false, enum: [ created_at, updated_at ], description: "回迁时更新的年龄列；promotable:true 时必填且必须与 storage 一致" }
       - { name: caches, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.storage\.caches\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_:-]*$', description: "缓存副本；读为读穿透，写为写后同步" }

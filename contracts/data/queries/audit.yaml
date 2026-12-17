@@ -12,8 +12,8 @@ do_not:
 
 crud:
   tables:
-    - { table: data.storage.tables.postgres.audit_backend_log, archives: [ ], caches: [ ] }
-    - { table: data.storage.tables.postgres.audit_frontend_log, archives: [ ], caches: [ ] }
+    - { table: data.storage.tables.postgres.webseed.audit_backend_log, archives: [ ], caches: [ ] }
+    - { table: data.storage.tables.postgres.webseed.audit_frontend_log, archives: [ ], caches: [ ] }
   create:
     audit_backend_log.id: [ insert_audit_backend_log ]
     audit_backend_log.status: [ ]
@@ -319,7 +319,7 @@ queries:
   - id: insert_audit_backend_log
     description: "追加一条后端审计日志记录"
     tables:
-      - { table: data.storage.tables.postgres.audit_backend_log, kind: create, columns: [ id, event_id, actor_id, action, module, sub_module, target_type, target_id, result, request_id, occurred_at, before, after, ip, device_id, count, trace_id, operation, method, path, http_status, duration_ms, client, auth_mode, actor_type, user_agent, referer, role, permissions, error_code, request_bytes, response_bytes, app, target_version ] }
+      - { table: data.storage.tables.postgres.webseed.audit_backend_log, kind: create, columns: [ id, event_id, actor_id, action, module, sub_module, target_type, target_id, result, request_id, occurred_at, before, after, ip, device_id, count, trace_id, operation, method, path, http_status, duration_ms, client, auth_mode, actor_type, user_agent, referer, role, permissions, error_code, request_bytes, response_bytes, app, target_version ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.audit_backend_log.columns.id }
@@ -370,7 +370,7 @@ queries:
   - id: insert_audit_frontend_log
     description: "追加一条前端审计日志记录"
     tables:
-      - { table: data.storage.tables.postgres.audit_frontend_log, kind: create, columns: [ id, event_id, actor_id, action, module, sub_module, target_type, target_id, result, request_id, occurred_at, before, after, ip, device_id, count, trace_id, page, page_action, action_step, trigger, client, page_route, app_version, platform, locale, timezone, role, user_agent, referer, duration_ms, error_code ] }
+      - { table: data.storage.tables.postgres.webseed.audit_frontend_log, kind: create, columns: [ id, event_id, actor_id, action, module, sub_module, target_type, target_id, result, request_id, occurred_at, before, after, ip, device_id, count, trace_id, page, page_action, action_step, trigger, client, page_route, app_version, platform, locale, timezone, role, user_agent, referer, duration_ms, error_code ] }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id, column: data.tables.audit_frontend_log.columns.id }

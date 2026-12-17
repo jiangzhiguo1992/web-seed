@@ -13,7 +13,7 @@ model:
   extends:
     - data.entities.base
   tables:
-    - data.storage.tables.postgres.auth_phone
+    - data.storage.tables.postgres.webseed.auth_phone
   includes:
     - { field: Account, entity: data.entities.account, cardinality: one_to_one }
   included_by:

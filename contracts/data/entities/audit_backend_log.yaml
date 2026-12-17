@@ -14,7 +14,7 @@ model:
   extends:
     - data.entities.base
   tables:
-    - data.storage.tables.postgres.audit_backend_log
+    - data.storage.tables.postgres.webseed.audit_backend_log
   includes: [ ]
   included_by: [ ]
   queries:

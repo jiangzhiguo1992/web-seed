@@ -15,7 +15,7 @@ model:
   extends:
     - data.entities.base
   tables:
-    - data.storage.tables.postgres.attachment
+    - data.storage.tables.postgres.webseed.attachment
   includes:
     - { field: Replaces, entity: data.entities.attachment, cardinality: many_to_one }
   included_by:
