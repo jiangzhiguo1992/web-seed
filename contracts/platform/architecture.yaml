@@ -8,7 +8,7 @@ stability: draft
 do_not:
   - "tree 与 dependencies 只约束 apps 源码，contracts、docs、scripts 等非 apps 路径不得写入；relations 是仓库级通用映射，可覆盖 contracts 与 apps 之间的文件、目录或模板关系"
   - "tree 只定义地基性特殊节点；范式化文件/子目录写在所在目录的 file_naming/file_formats/dir_naming/dir_file_formats 规则中隐式覆盖，不得每次新增文件都改 tree，也不得为个别特殊文件放宽规则兼容所有；.gitkeep 不写入 tree、不参与任何校验"
-  - "fixed=true 的条目不可删除、改名或移动；relations 的 primary 缺失时 mapped 必须同步清理或重新生成，mapped 缺失时必须按 primary 重建（目录映射按同名相对路径镜像）"
+  - "fixed=true 的条目不可删除、改名或移动；relations 的 primary 缺失时 mapped 必须同步清理或重新生成，mapped 缺失时必须按 primary 重建（通配模板按 {name} 捕获的文件名映射）"
   - "依赖方向只能沿 dependencies 目录级树向祖先链单向依赖；只有 apps 内目录可作为依赖节点（可由 tree 或 dir_naming 规则隐式覆盖），未列出的依赖一律禁止；外部库由 platform.versions 对账，不在 architecture 中声明 imports/forbidden_imports"
   - "public=false 的文件/目录不得被其允许访问范围之外的源码 import"
 
@@ -308,11 +308,11 @@ dependencies:
     description: "共享 ESLint 配置包：依赖树根作用域，不依赖内部应用模块"
 
 relations:
-  - { id: table-entity, description: "数据表契约目录与领域实体契约目录一对一映射：tables 与 entities 下同名文件（含 _base.yaml）互为镜像；任一侧缺失必须重建或跟随 primary 删除", primary: contracts/data/tables, mapped: [ contracts/data/entities ] }
-  - { id: error-i18n, description: "错误契约目录与 i18n 文案契约目录一对一映射：errors 与 i18n 下同名文件（含 _base.yaml）互为镜像；任一侧缺失必须重建或跟随 primary 删除", primary: contracts/platform/errors, mapped: [ contracts/platform/i18n ] }
-  - { id: service-query, description: "能力服务契约目录与数据查询契约目录一对一映射：services 与 queries 下同名文件互为镜像；任一侧缺失必须重建或跟随 primary 删除", primary: contracts/capabilities/services, mapped: [ contracts/data/queries ] }
-  - { id: http-protocol-scenario, description: "HTTP 协议契约目录与协议验收场景目录一对一映射：同名 YAML 互为镜像；任一侧缺失必须重建或跟随 primary 删除", primary: contracts/capabilities/protocols/http, mapped: [ contracts/scenarios/protocols/http ] }
-  - { id: service-scenario, description: "能力服务契约目录与表数据验收场景目录一对一映射：同名 YAML 互为镜像；任一侧缺失必须重建或跟随 primary 删除", primary: contracts/capabilities/services, mapped: [ contracts/scenarios/tables ] }
+  - { id: table-entity, description: "数据表契约与领域实体契约按同名文件一一映射（tables/{name} 对应 entities/{name}，含 _base.yaml）：任一表契约缺失必须删除或重建对应实体契约，任一侧文件缺失按 primary 重建/清理", primary: "contracts/data/tables/{name}", mapped: [ "contracts/data/entities/{name}" ] }
+  - { id: error-i18n, description: "错误契约与 i18n 文案契约按同名文件一一映射（errors/{name} 对应 i18n/{name}，含 _base.yaml）：任一侧文件缺失按 primary 重建或跟随清理", primary: "contracts/platform/errors/{name}", mapped: [ "contracts/platform/i18n/{name}" ] }
+  - { id: service-query, description: "能力服务契约与数据查询契约按同名文件一一映射（services/{name} 对应 queries/{name}）：任一侧文件缺失按 primary 重建或跟随清理", primary: "contracts/capabilities/services/{name}", mapped: [ "contracts/data/queries/{name}" ] }
+  - { id: http-protocol-scenario, description: "HTTP 协议契约与协议验收场景按同名文件一一映射（protocols/http/{name} 对应 scenarios/protocols/http/{name}）：任一侧文件缺失按 primary 重建或跟随清理", primary: "contracts/capabilities/protocols/http/{name}", mapped: [ "contracts/scenarios/protocols/http/{name}" ] }
+  - { id: service-scenario, description: "能力服务契约与表数据验收场景按同名文件一一映射（services/{name} 对应 scenarios/tables/{name}）：任一侧文件缺失按 primary 重建或跟随清理", primary: "contracts/capabilities/services/{name}", mapped: [ "contracts/scenarios/tables/{name}" ] }
   - { id: page-renderer, description: "页面契约与同名生成页面 renderer 一对一路径模板映射：页面契约缺失时必须删除对应 renderer，renderer 缺失时必须按页面契约重新生成", primary: "contracts/features/pages/{name}.yaml", mapped: [ "apps/web/admin/src/generated/{name:pascal}Page.generated.ts" ] }
   - { id: model-outputs, description: "Go 读模型与前端 TS 模型同由 make gen-model 从实体/枚举契约生成：model_gen.go 存在则 model.ts 必须存在并保持同源，model_gen.go 缺失时 model.ts 也须重新生成或跟随清理", primary: apps/api/internal/generated/model/model_gen.go, mapped: [ apps/web/packages/api-client/src/generated/model.ts ] }
   - { id: db-outputs, description: "数据库目标态 DDL、基线迁移与 CHECK 约束错误映射同由 make gen-db 生成：schema.sql 存在则两个映射文件必须存在且同源，schema.sql 缺失时跟随清理或重新生成", primary: apps/api/schema.sql, mapped: [ apps/api/migrations/0001_baseline.sql, apps/api/internal/generated/constraint_errors_gen.go ] }

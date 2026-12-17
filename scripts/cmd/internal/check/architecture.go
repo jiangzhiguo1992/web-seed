@@ -643,7 +643,11 @@ func (c *Checker) checkArchGrowth(t *archTree) {
 							continue
 						}
 						if ch.Kind == "dir" {
-							checkFiles(ch)
+							// 显式声明的特殊目录是独立规则域边界，父目录的 dir_file_formats 不向下穿透；
+							// 仅隐式展开的规则域子目录继续递归校验。
+							if ch.Implicit {
+								checkFiles(ch)
+							}
 							continue
 						}
 						if !ch.Implicit {
@@ -1107,7 +1111,8 @@ func archFlowDelimitedOnOneLine(line string, start int, open, close byte) bool {
 	return false
 }
 
-// checkArchRelations 校验 relations：支持文件字面路径、按占位符映射的文件模板与目录一对一映射。
+// checkArchRelations 校验 relations：支持字面文件对与按占位符通配的文件路径模板。
+// 目录不是关系端点；目录下同名/通配文件映射用 {name} 模板表达（如 contracts/data/tables/{name}）。
 // primary 是权威侧，mapped 跟随 primary 的存在性；primary 缺失时 mapped 必须删除或重新生成，
 // primary 存在而 mapped 缺失时 mapped 必须重建。
 func (c *Checker) checkArchRelations(t *archTree, doc map[string]any) {
@@ -1342,18 +1347,17 @@ func archAnalyzeTemplateRelation(root string, r archRelation, primary *archPatte
 	}
 }
 
-// archAnalyzePathRelation 处理无占位符的关系：文件字面映射，或目录级同名文件镜像映射。
+// archAnalyzePathRelation 处理无占位符的字面文件关系；目录不是合法的关系端点。
 func archAnalyzePathRelation(root string, r archRelation, addProblem func(string, ...any), addFinding func(ArchRelationFinding)) {
-	primaryIsDir := archDirExistsAt(root, r.Primary)
-	anyMappedDir := false
+	if archDirExistsAt(root, r.Primary) {
+		addProblem("primary %s is a directory; relations map files (use a {name} wildcard template such as %s/{name})", r.Primary, r.Primary)
+		return
+	}
 	for _, mappedRaw := range r.Mapped {
 		if archDirExistsAt(root, mappedRaw) {
-			anyMappedDir = true
+			addProblem("mapped %s is a directory; relations map files (use a {name} wildcard template such as %s/{name})", mappedRaw, mappedRaw)
+			return
 		}
-	}
-	if primaryIsDir || anyMappedDir {
-		archAnalyzeDirectoryRelation(root, r, addProblem, addFinding)
-		return
 	}
 	primaryExists := archFileExistsAt(root, r.Primary)
 	for _, mappedRaw := range r.Mapped {
@@ -1377,80 +1381,6 @@ func archAnalyzePathRelation(root string, r archRelation, addProblem func(string
 				Primary:  r.Primary,
 				Mapped:   mappedRaw,
 				Detail:   fmt.Sprintf("relation %s: primary %s is missing; mapped file %s is orphaned and must be deleted", r.ID, r.Primary, mappedRaw),
-			})
-		}
-	}
-}
-
-// archAnalyzeDirectoryRelation 处理目录级一对一映射：mapped 目录与 primary 目录按相同相对路径镜像。
-func archAnalyzeDirectoryRelation(root string, r archRelation, addProblem func(string, ...any), addFinding func(ArchRelationFinding)) {
-	primaryIsDir := archDirExistsAt(root, r.Primary)
-	if !primaryIsDir && archPathExistsAt(root, r.Primary) {
-		addProblem("primary %s must be a directory when mapped uses directory mapping", r.Primary)
-		return
-	}
-	if !primaryIsDir {
-		for _, mappedRaw := range r.Mapped {
-			if archPathExistsAt(root, mappedRaw) {
-				addFinding(ArchRelationFinding{
-					Relation: r.ID,
-					Kind:     "orphan-mapped",
-					Primary:  r.Primary,
-					Mapped:   mappedRaw,
-					Detail:   fmt.Sprintf("relation %s: primary directory %s is missing; mapped directory %s is orphaned and must be deleted", r.ID, r.Primary, mappedRaw),
-				})
-			}
-		}
-		return
-	}
-	primaryFiles := archWalkFiles(root, r.Primary)
-	primarySet := make(map[string]bool, len(primaryFiles))
-	for _, f := range primaryFiles {
-		primarySet[f] = true
-	}
-	for _, mappedRaw := range r.Mapped {
-		if !archPathExistsAt(root, mappedRaw) {
-			addFinding(ArchRelationFinding{
-				Relation: r.ID,
-				Kind:     "mapped-missing",
-				Primary:  r.Primary,
-				Mapped:   mappedRaw,
-				Detail:   fmt.Sprintf("relation %s: primary directory %s exists but mapped directory %s is missing and must be recreated from primary", r.ID, r.Primary, mappedRaw),
-			})
-			continue
-		}
-		if !archDirExistsAt(root, mappedRaw) {
-			addProblem("mapped %s must be a directory when primary %s is a directory", mappedRaw, r.Primary)
-			continue
-		}
-		mappedFiles := archWalkFiles(root, mappedRaw)
-		mappedSet := make(map[string]bool, len(mappedFiles))
-		for _, f := range mappedFiles {
-			mappedSet[f] = true
-			if !primarySet[f] {
-				primaryPath := path.Join(r.Primary, f)
-				mappedPath := path.Join(mappedRaw, f)
-				addFinding(ArchRelationFinding{
-					Relation: r.ID,
-					Kind:     "orphan-mapped",
-					Primary:  primaryPath,
-					Mapped:   mappedPath,
-					Detail:   fmt.Sprintf("relation %s: primary %s is missing; mapped file %s is orphaned and must be deleted", r.ID, primaryPath, mappedPath),
-				})
-			}
-		}
-		for _, f := range primaryFiles {
-			if mappedSet[f] {
-				continue
-			}
-			primaryPath := path.Join(r.Primary, f)
-			mappedPath := path.Join(mappedRaw, f)
-			addFinding(ArchRelationFinding{
-				Relation: r.ID,
-				Kind:     "mapped-missing",
-				Primary:  primaryPath,
-				Mapped:   mappedPath,
-				Detail:   fmt.Sprintf("relation %s: primary %s exists but mapped file %s is missing and must be recreated from primary", r.ID, primaryPath, mappedPath),
 			})
 		}
 	}

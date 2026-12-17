@@ -274,7 +274,7 @@
 | platform.architecture | architecture-tree | architecture-tree | 9 | 0 | 0 |
 | platform.architecture | architecture-ignore | architecture-ignore | 1 | 0 | 0 |
 | platform.architecture | architecture-growth | architecture-growth | 5 | 0 | 0 |
-| platform.architecture | architecture-public | architecture-public | 2 | 0 | 0 |
+| platform.architecture | architecture-public | architecture-public | 3 | 0 | 0 |
 | platform.architecture | architecture-relation | architecture-relation | 3 | 0 | 0 |
 | platform.architecture | architecture-dependency | architecture-dependency | 2 | 0 | 0 |
 | platform.architecture | architecture-boundary | architecture-boundary | 3 | 0 | 0 |

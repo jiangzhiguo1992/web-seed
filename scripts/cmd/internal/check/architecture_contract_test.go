@@ -404,7 +404,7 @@ func TestArchitectureImplicitDirsAndSpecialExplicit(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "apps/src/modules/account/account.go", "package account\n")
 	writeCapFile(t, root, "apps/src/modules/other/x.go", "package other\n")
-	writeCapFile(t, root, "apps/src/modules/Special/z.go", "package special\n")
+	writeCapFile(t, root, "apps/src/modules/Special/settings.json", "{}")
 	writeCapFile(t, root, "apps/src/modules/.gitkeep", "")
 	writeCapFile(t, root, "apps/src/modules/account/.gitkeep", "")
 	modules := archSet(archTestNode("modules", "dir"),
@@ -412,11 +412,12 @@ func TestArchitectureImplicitDirsAndSpecialExplicit(t *testing.T) {
 		"dir_naming", "^[a-z][a-z0-9_]*$",
 		"dir_file_formats", []string{".go"},
 	)
-	// Special 是显式声明的特殊目录，可位于 dir_naming 规则之外；其内部仍可按自身文件规则隐式覆盖。
+	// Special 是显式声明的特殊目录，可位于 dir_naming 规则之外，也是独立规则域边界：
+	// 父目录 dir_file_formats 只允许 .go，但 Special 自身规则允许 .json，不应被父域误伤。
 	archChildren(modules, archChildren(archSet(archTestNode("Special", "dir"),
 		"can_create_files", true,
-		"file_naming", "^[a-z][a-z0-9_]*[.]go$",
-		"file_formats", []string{".go"},
+		"file_naming", "^[a-z][a-z0-9_]*[.]json$",
+		"file_formats", []string{".json"},
 	)))
 	doc := archDoc(archAppsTree(archChildren(archTestNode("src", "dir"), modules)), nil, nil)
 	c := &Checker{root: root}
@@ -644,19 +645,21 @@ func TestArchitectureRelationPrimaryMissingOnDiskAndMappedMissingOnDisk(t *testi
 	}
 }
 
-func TestArchitectureRelationDirectoryMirror(t *testing.T) {
+func TestArchitectureRelationBasenameWildcardTemplate(t *testing.T) {
 	root := t.TempDir()
 	files := []string{
 		"contracts/data/tables/_base.yaml",
 		"contracts/data/tables/account.yaml",
+		"contracts/data/tables/.gitkeep",
 		"contracts/data/entities/_base.yaml",
 		"contracts/data/entities/account.yaml",
+		"contracts/data/entities/.gitkeep",
 	}
 	archWriteFiles(t, root, files...)
-	rel := archRel("table-entity", "contracts/data/tables", "contracts/data/entities")
+	rel := archRel("table-entity", "contracts/data/tables/{name}", "contracts/data/entities/{name}")
 	doc := archDoc(nil, []map[string]any{rel}, nil)
 	if errs := checkArchRelationsFixture(t, root, doc); len(errs) != 0 {
-		t.Fatalf("valid directory mirror relation reported: %v", errs)
+		t.Fatalf("valid basename wildcard relation reported: %v", errs)
 	}
 
 	// primary 文件存在而 mapped 同名文件缺失。
@@ -664,7 +667,7 @@ func TestArchitectureRelationDirectoryMirror(t *testing.T) {
 	archWriteFiles(t, root2, "contracts/data/tables/account.yaml", "contracts/data/entities/_base.yaml")
 	got := strings.Join(checkArchRelationsFixture(t, root2, doc), "\n")
 	if !strings.Contains(got, "primary contracts/data/tables/account.yaml exists but mapped file contracts/data/entities/account.yaml is missing") || !strings.Contains(got, "recreated from primary") {
-		t.Fatalf("directory missing mapped file not reported: %s", got)
+		t.Fatalf("missing mapped wildcard file not reported: %s", got)
 	}
 
 	// mapped 存在多余文件：primary 缺失，孤儿文件必须删除。
@@ -672,23 +675,32 @@ func TestArchitectureRelationDirectoryMirror(t *testing.T) {
 	archWriteFiles(t, root3, "contracts/data/tables/account.yaml", "contracts/data/entities/account.yaml", "contracts/data/entities/orphan.yaml")
 	got = strings.Join(checkArchRelationsFixture(t, root3, doc), "\n")
 	if !strings.Contains(got, "primary contracts/data/tables/orphan.yaml is missing; mapped file contracts/data/entities/orphan.yaml is orphaned and must be deleted") {
-		t.Fatalf("directory orphan mapped file not reported: %s", got)
+		t.Fatalf("orphan mapped wildcard file not reported: %s", got)
 	}
 
-	// primary 目录整体缺失而 mapped 目录仍在：mapped 目录孤儿。
+	// primary 文件删除后 mapped 文件必须清理，即使 primary 目录仍在。
 	root4 := t.TempDir()
-	archWriteFiles(t, root4, "contracts/data/entities/account.yaml")
+	archWriteFiles(t, root4, "contracts/data/tables/_base.yaml", "contracts/data/entities/_base.yaml", "contracts/data/entities/account.yaml")
 	got = strings.Join(checkArchRelationsFixture(t, root4, doc), "\n")
-	if !strings.Contains(got, "primary directory contracts/data/tables is missing; mapped directory contracts/data/entities is orphaned and must be deleted") {
-		t.Fatalf("orphan mapped directory not reported: %s", got)
+	if !strings.Contains(got, "mapped file contracts/data/entities/account.yaml is orphaned") {
+		t.Fatalf("orphan after primary file deletion not reported: %s", got)
 	}
+}
 
-	// primary 目录存在而 mapped 目录整体缺失：必须重建 mapped 目录。
-	root5 := t.TempDir()
-	archWriteFiles(t, root5, "contracts/data/tables/account.yaml")
-	got = strings.Join(checkArchRelationsFixture(t, root5, doc), "\n")
-	if !strings.Contains(got, "primary directory contracts/data/tables exists but mapped directory contracts/data/entities is missing") {
-		t.Fatalf("missing mapped directory not reported: %s", got)
+func TestArchitectureRelationDirectoryEndpointRejected(t *testing.T) {
+	root := t.TempDir()
+	archWriteFiles(t, root, "contracts/data/tables/account.yaml", "contracts/data/entities/account.yaml")
+	doc := archDoc(nil, []map[string]any{
+		archRel("dir-endpoint", "contracts/data/tables", "contracts/data/entities"),
+	}, nil)
+	got := strings.Join(checkArchRelationsFixture(t, root, doc), "\n")
+	for _, want := range []string{
+		"primary contracts/data/tables is a directory",
+		"use a {name} wildcard template such as contracts/data/tables/{name}",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("directory endpoint must be rejected with guidance; missing %q in:\n%s", want, got)
+		}
 	}
 }
 
@@ -1070,6 +1082,91 @@ func TestArchitectureImplicitFilesSatisfyRelationsAndDependencies(t *testing.T) 
 	}
 }
 
+func TestArchitectureImplicitRuleZoneBoundaries(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "apps/web/admin/src/App.vue", "<script setup lang=\"ts\">\nimport { layout } from './app/layouts/layout'\nconsole.log(layout)\n</script>\n")
+	writeCapFile(t, root, "apps/web/admin/src/app/layouts/layout.ts", "export const layout = 1\n")
+	buildDoc := func(appPublic bool) map[string]any {
+		app := archSet(archTestNode("app", "dir"),
+			"public", appPublic,
+			"can_create_dirs", true,
+			"dir_naming", "^[a-z][a-z0-9-]*$",
+			"dir_file_formats", []string{".ts"},
+		)
+		src := archChildren(archSet(archTestNode("src", "dir"), "public", true),
+			archTestNode("App.vue", "file"),
+			archChildren(app),
+		)
+		return archDoc(archAppsTree(
+			archChildren(archTestNode("web", "dir"),
+				archChildren(archTestNode("admin", "dir"), src),
+			),
+		), nil, []map[string]any{archDep("apps/web/admin/src")})
+	}
+	doc := buildDoc(true)
+	c := &Checker{root: root}
+	tr := c.loadExpandedArchTree(doc)
+	if n := tr.byPath["apps/web/admin/src/app/layouts/layout.ts"]; n == nil || !n.Implicit || !n.Public {
+		t.Fatalf("implicit nested file must default public=true: %+v", n)
+	}
+	if n := tr.byPath["apps/web/admin/src/app/layouts"]; n == nil || !n.Implicit || n.Kind != "dir" || !n.Public {
+		t.Fatalf("implicit dir must default public=true: %+v", n)
+	}
+	c.checkArchTree(tr)
+	c.checkArchGrowth(tr)
+	deps := c.checkArchDependencyDefs(tr, doc)
+	c.checkArchImports(tr, deps)
+	if len(c.errs) != 0 {
+		t.Fatalf("import into implicit public dir/file from public parent should be allowed: %v", c.errs)
+	}
+	// 父显式目录 public=false 时，规则域内的隐式目录不能绕过父目录访问边界。
+	c2 := &Checker{root: root}
+	doc2 := buildDoc(false)
+	tr2 := c2.loadExpandedArchTree(doc2)
+	deps2 := c2.checkArchDependencyDefs(tr2, doc2)
+	c2.checkArchImports(tr2, deps2)
+	got := strings.Join(c2.errs, "\n")
+	if !strings.Contains(got, "[architecture-public]") || !strings.Contains(got, "apps/web/admin/src/app") {
+		t.Fatalf("non-public explicit parent dir must block implicit subtree import: %s", got)
+	}
+}
+
+func TestArchitectureDependencyCoversFutureImplicitModules(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "apps/api/internal/modules/account/account.go", "package account\n")
+	writeCapFile(t, root, "apps/api/internal/modules/user/user.go", "package user\n")
+	c := &Checker{root: root}
+	doc := archDoc(archAppsTree(
+		archChildren(archTestNode("api", "dir"),
+			archChildren(archTestNode("internal", "dir"),
+				archChildren(archSet(archTestNode("modules", "dir"),
+					"can_create_dirs", true,
+					"dir_naming", "^[a-z][a-z0-9_]*$",
+					"dir_file_formats", []string{".go"},
+				)),
+			),
+		),
+	), nil, []map[string]any{archDep("apps/api/internal/modules")})
+	tr := c.loadExpandedArchTree(doc)
+	c.checkArchTree(tr)
+	c.checkArchGrowth(tr)
+	deps := c.checkArchDependencyDefs(tr, doc)
+	if len(c.errs) != 0 || len(deps) != 1 {
+		t.Fatalf("future implicit modules must be covered by parent dependency scope: %v", c.errs)
+	}
+	for _, p := range []string{
+		"apps/api/internal/modules/account/account.go",
+		"apps/api/internal/modules/user/user.go",
+	} {
+		if n := tr.byPath[p]; n == nil || !n.Implicit {
+			t.Fatalf("expected implicit file %s", p)
+		}
+		if owner := archOwnerDependency(p, deps); owner == nil || owner.ID != "apps/api/internal/modules" {
+			t.Fatalf("%s owner = %+v, want apps/api/internal/modules", p, owner)
+		}
+	}
+}
+
 // ---------- boundary / import ----------
 
 func TestArchitectureBoundaryGoImports(t *testing.T) {
@@ -1222,17 +1319,28 @@ func TestArchitectureContractOnRepo(t *testing.T) {
 			t.Fatalf(".gitkeep must never appear in expanded tree: %s", n.Path)
 		}
 	}
-	// relations 为仓库级通用映射：包含目录镜像（tables↔entities）与路径模板（页面↔renderer），不要求全在 apps。
+	// relations 为仓库级文件路径模板/字面文件映射；目录下同名文件通配用 {name} 模板而不是目录端点。
 	relByID := map[string]map[string]any{}
 	for _, raw := range asList(doc["relations"]) {
 		r, _ := asMap(raw)
 		relByID[stringValue(r["id"])] = r
 	}
-	if r := relByID["table-entity"]; r == nil || stringValue(r["primary"]) != "contracts/data/tables" || len(archStringList(r["mapped"])) != 1 || archStringList(r["mapped"])[0] != "contracts/data/entities" {
-		t.Fatalf("table-entity must be a directory mirror relation: %+v", r)
+	if r := relByID["table-entity"]; r == nil || stringValue(r["primary"]) != "contracts/data/tables/{name}" || len(archStringList(r["mapped"])) != 1 || archStringList(r["mapped"])[0] != "contracts/data/entities/{name}" {
+		t.Fatalf("table-entity must be a {name} wildcard file-template relation: %+v", r)
 	}
 	if r := relByID["page-renderer"]; r == nil || !strings.Contains(stringValue(r["primary"]), "{name}") {
 		t.Fatalf("page-renderer must be a path template relation: %+v", r)
+	}
+	for _, raw := range asList(doc["relations"]) {
+		r, _ := asMap(raw)
+		if archDirExistsAt(root, stringValue(r["primary"])) {
+			t.Fatalf("relation %v primary must not be a directory endpoint", r["id"])
+		}
+		for _, mapped := range archStringList(r["mapped"]) {
+			if !strings.Contains(mapped, "{") && archDirExistsAt(root, mapped) {
+				t.Fatalf("relation %v mapped %q must not be a directory endpoint", r["id"], mapped)
+			}
+		}
 	}
 	forbidden := map[string]bool{
 		"role": true, "max_files": true, "max_dirs": true,

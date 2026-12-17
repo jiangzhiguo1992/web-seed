@@ -1,6 +1,7 @@
 # ADR 0056：architecture 规则域覆盖隐式子目录，.gitkeep 退出契约，relations 支持目录与模板通用映射
 
-- 状态：已采纳（修正 ADR 0055 中「全部子目录必须显式枚举」「.gitkeep 显式列出」「relations 仅限 apps 文件」的结论；tree/dependencies 的 apps-only 范围与地基性特殊节点显式原则保留）
+- 状态：部分被 ADR 0057 取代（保留规则域覆盖隐式子目录、`.gitkeep` 退出契约、relations 仓库级等结论；目录对端点改为 `{name}` 通配文件模板）
+- 2026-12-17 后续变更：[ADR 0057](0057-platform-architecture-wildcard-file-relations.md) 将 relations 的目录端点改为 `{name}` 通配文件模板（目录不再是合法端点），并修正规则域在显式特殊目录处的边界；本文目录镜像相关描述仅作历史记录
 - 日期：2026-12-17
 - 关联：`contracts/platform/architecture.yaml`、`contracts/_meta/platform.architecture.yaml`、`scripts/cmd/internal/check/architecture.go`、`scripts/cmd/audit_architecture/main.go`、`scripts/cmd/internal/check/architecture_contract_test.go`
 
