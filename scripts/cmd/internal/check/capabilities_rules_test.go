@@ -3458,9 +3458,10 @@ func TestStorageSupportedNotSupportedDisjoint(t *testing.T) {
 	}
 	body := `supported_engines: [postgres]
 not_supported_topologies: [sharding]
+id_generation_methods: [auto_increment]
 tables:
   postgres:
-    - { table: data.tables.x }
+    x: { table: data.tables.x, id_generation: auto_increment, description: "x" }
 `
 	if err := os.WriteFile(filepath.Join(dir, "storage.yaml"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
@@ -3475,9 +3476,10 @@ tables:
 func TestStorageWithoutNotSupported(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/data/storage.yaml", `supported_engines: [postgres]
+id_generation_methods: [auto_increment]
 tables:
   postgres:
-    - { table: data.tables.x }
+    x: { table: data.tables.x, id_generation: auto_increment, description: "x" }
 `)
 	c := &Checker{root: root}
 	c.checkStorage(map[string]string{"data.tables.x": "x.yaml"}, nil)

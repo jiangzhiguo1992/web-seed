@@ -619,16 +619,17 @@ func TestStorageRegistryAndEngine(t *testing.T) {
 	body := `supported_engines: [postgres, mysql]
 supported_cache_engines: [redis]
 not_supported_topologies: [postgres, sharding]
+id_generation_methods: [auto_increment]
 tables:
   postgres:
-    x: { table: data.tables.x, description: "x" }
-    z: { table: data.tables.z, description: "z" }
-    z2: { table: data.tables.z, description: "z2" }
-    base: { table: data.tables.base, description: "base" }
-    unknown: { table: data.tables.unknown, description: "unknown" }
-    w: { table: data.tables.w, description: "w" }
+    x: { table: data.tables.x, id_generation: auto_increment, description: "x" }
+    z: { table: data.tables.z, id_generation: auto_increment, description: "z" }
+    z2: { table: data.tables.z, id_generation: auto_increment, description: "z2" }
+    base: { table: data.tables.base, id_generation: auto_increment, description: "base" }
+    unknown: { table: data.tables.unknown, id_generation: auto_increment, description: "unknown" }
+    w: { table: data.tables.w, id_generation: auto_increment, description: "w" }
   mysql:
-    w: { table: data.tables.w, description: "w" }
+    w: { table: data.tables.w, id_generation: auto_increment, description: "w" }
   mongodb: { }
 caches:
   memcached: { }
@@ -4278,7 +4279,7 @@ func TestStorageEntryTableAndArchiveExclusive(t *testing.T) {
 				"description": "x",
 			},
 		},
-	}, map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"}, "contracts/data/storage.yaml")
+	}, map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"}, nil, "contracts/data/storage.yaml")
 	if got := entityErrs(c); !strings.Contains(got, "table and archive_of are mutually exclusive") {
 		t.Fatalf("table/archive_of exclusivity not reported: %v", c.errs)
 	}

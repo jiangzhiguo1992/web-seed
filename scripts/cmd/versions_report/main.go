@@ -26,7 +26,7 @@ var numericVersionRe = regexp.MustCompile(`v?([0-9]+(?:\.[0-9]+)+)`)
 
 func main() {
 	root := flag.String("root", "../..", "repo root")
-	checkTools := flag.Bool("check-tools", false, "校验本机 docker/docker_compose 版本满足 platform.versions.tools[].version")
+	checkTools := flag.Bool("check-tools", false, "校验本机工具版本满足 platform.versions.tools[].version")
 	flag.Parse()
 	abs, err := filepath.Abs(*root)
 	if err != nil {
@@ -82,22 +82,18 @@ func checkInstalledTools(root string) []string {
 }
 
 func installedToolVersion(id string) (string, error) {
-	switch id {
-	case "docker":
-		out, err := exec.Command("docker", "--version").CombinedOutput()
-		if err != nil {
-			return "", fmt.Errorf("docker CLI not found or not runnable: %v", err)
-		}
-		return parseToolVersion(string(out))
-	case "docker_compose":
+	if id == "docker_compose" {
 		out, err := exec.Command("docker", "compose", "version", "--short").CombinedOutput()
 		if err != nil {
 			return "", fmt.Errorf("docker compose CLI not found or not runnable: %v", err)
 		}
 		return parseToolVersion(string(out))
-	default:
-		return "", fmt.Errorf("unknown tool %q", id)
 	}
+	out, err := exec.Command(id, "--version").CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("%s CLI not found or not runnable: %v", id, err)
+	}
+	return parseToolVersion(string(out))
 }
 
 func parseToolVersion(output string) (string, error) {

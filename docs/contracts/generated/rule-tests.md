@@ -165,9 +165,10 @@
 | data.queries | query-used-by | query-used-by | 1 | 1 | 0 |
 | data.queries | query-do-not-specific | query-do-not-specific | 1 | 1 | 0 |
 | data.storage | storage-registry | storage-registry | 2 | 0 | 0 |
+| data.storage | storage-id-generation | storage-id-generation | 1 | 0 | 0 |
 | data.storage | storage-entry-fields | storage-entry-fields | 1 | 1 | 0 |
 | data.storage | storage-cache-fields | storage-cache-fields | 1 | 0 | 0 |
-| data.storage | storage-archive-fields | storage-archive-fields | 1 | 1 | 0 |
+| data.storage | storage-archive-fields | storage-archive-fields | 2 | 1 | 0 |
 | data.storage | storage-cache-prefix | storage-cache-prefix | 2 | 1 | 0 |
 | data.storage | storage-entry-description | storage-entry-description | 1 | 0 | 0 |
 | data.storage | storage-cache-key | storage-cache-key | 1 | 0 | 0 |
@@ -328,10 +329,10 @@
 | platform.registry | client-inventory | client-inventory | 1 | 0 | 0 |
 | platform.registry | module-inventory | module-inventory | 1 | 0 | 0 |
 | platform.registry | owner-client | owner-client | 1 | 0 | 0 |
-| platform.versions | versions-toolchain | versions-toolchain | 5 | 0 | 0 |
+| platform.versions | versions-toolchain | versions-toolchain | 6 | 0 | 0 |
 | platform.versions | versions-tool | versions-tool | 5 | 0 | 0 |
 | platform.versions | versions-image | versions-image | 3 | 0 | 0 |
-| platform.versions | versions-service | versions-service | 5 | 0 | 0 |
+| platform.versions | versions-service | versions-service | 4 | 0 | 0 |
 | platform.versions | versions-spec | versions-spec | 2 | 0 | 0 |
 | platform.versions | versions-library | versions-library | 2 | 0 | 0 |
 | scenario.pages | page-scenario-structure | page-scenario-structure | 2 | 0 | 0 |

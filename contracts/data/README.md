@@ -32,7 +32,7 @@ feature ──> capabilities ──> data
 | `entities/<entity>.yaml` | 业务怎么读 | Go 读模型：字段语义、关系、跨字段校验；不是写模型 |
 | `queries/<scope>.yaml` | 能怎么读写 | 入参、返回、目标表、索引/缓存/归档引用；不是 SQL |
 | `enums/<module>.yaml` | 值是什么 | 跨端词汇：integer `code` 与名称对应；不是表约束 |
-| `storage.yaml` | 物理侧事实 | 引擎归属、保留、缓存、归档；不是部署配置，也不是索引或视图 |
+| `storage.yaml` | 物理侧事实 | 引擎归属、ID 生成方式枚举与表级选择、保留、缓存、归档；不是部署配置，也不是索引或视图 |
 | `types.yaml` | 值类型叫什么 | 项目级值类型：type + 固定参数；不是表结构，也不是枚举 |
 
 文件粒度：一表一文件、一实体一文件、一查询 scope 一文件、一模块一文件（枚举）。具体实例清单不在这里列举，以 [`contracts/index.yaml`](../index.yaml) 为准；新增/删除实例不需要改本文件。
@@ -128,6 +128,7 @@ tables / entities / queries ──type──> types
 - 表是写模型的唯一来源；entity 只描述读出来的形状，不新增 `Create*` / `Update*` 写形状。
 - 表不存枚举，只存 integer code；映射在 entity。
 - 引擎与物理事实只在 `storage.yaml`；表契约保持引擎无关。
+- 表级 ID 生成方式只在 `storage.yaml` 的普通 `tables.<engine>.<id>` 条目声明 `id_generation`（必填，默认 `auto_increment`，取值来自顶层 `id_generation_methods` 枚举）；归档条目禁止写该字段；当前只定义枚举，不定义生成器实现契约。
 - 表达力不足时先扩展本层字段或规则，不新增平行契约类型。
 - 模块名用单数（`account`）；集合响应字段与动作名按语义保留复数（`accounts` / `listAccounts`）。`[评审]`
 - 时间列统一用 `_types.basics.timestamp.*`（具体 variant 按 `contracts/_meta/_types.yaml`；应用层只处理 UTC）；不使用 `datetime` 族。`[评审]`

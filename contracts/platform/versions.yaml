@@ -28,8 +28,8 @@ images:
   - { id: redis, description: "本地缓存服务镜像", version: 8-alpine, manifests: [ deploys/compose.yaml ] }
 
 services:
-  - { id: postgres, description: "关系型数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml, contracts/platform/env.yaml, deploys/compose.yaml, .github/workflows/ci.yml ] }
-  - { id: redis, description: "缓存与临时数据引擎", kind: cache, version: "8", manifests: [ contracts/data/storage.yaml, contracts/platform/env.yaml, deploys/compose.yaml ] }
+  - { id: postgres, description: "关系型数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, contracts/platform/env.yaml, deploys/compose.yaml, .github/workflows/ci.yml ] }
+  - { id: redis, description: "缓存与临时数据引擎", version: "8", manifests: [ contracts/data/storage.yaml, contracts/platform/env.yaml, deploys/compose.yaml ] }
 
 specs:
   - { id: openapi, description: "HTTP 契约输出规范版本", version: 3.1.0 }

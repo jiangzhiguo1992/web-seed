@@ -28,13 +28,13 @@
 
 `platform.versions` 固定为六类顶层字段，字段顺序：`toolchains`、`tools`、`images`、`services`、`specs`、`libraries`。
 
-1. **`toolchains`**（保留并继续精确对账）：go/node/pnpm 与 `go.mod` 的 go 指令、`.nvmrc`、`package.json` 的 engines/packageManager 双向一致；重复 id 直接报错，不静默取第一条。
-2. **`tools`**（新增宿主工具最低版本）：`docker`（version 24.0）与 `docker_compose`（version 2.20.0），字段 `id`/`description`/`version`/`manifests`；`version` 表示本仓库脚本依赖的**最低支持版本**，不伪装成项目内精确锁定。`scripts/check-deploys.sh` 在调用 compose 前执行 `versions_report -check-tools`，读取本契约比较本机 CLI 版本，低于下限失败（无 docker CLI 时沿用跳过逻辑）。
+1. **`toolchains`**（保留并继续精确对账）：`id` 自由命名不限定枚举，可登记 go/node/pnpm 之外的工具链；go/node/pnpm 仍必须存在，与 `go.mod` 的 go 指令、`.nvmrc`、`package.json` 的 engines/packageManager 双向一致；其他 id 的 `manifests` 必须存在且为普通文件。重复 id 直接报错，不静默取第一条。
+2. **`tools`**（新增宿主工具最低版本）：`id` 自由命名不限定枚举，可登记任意宿主工具；`docker`（version 24.0）与 `docker_compose`（version 2.20.0）仍必须存在。字段 `id`/`description`/`version`/`manifests`；`version` 表示本仓库脚本依赖的**最低支持版本**，不伪装成项目内精确锁定。`scripts/check-deploys.sh` 在调用 compose 前执行 `versions_report -check-tools`，读取本契约比较本机 CLI 版本，低于下限失败（无 docker CLI 时沿用跳过逻辑）；其他工具按 `<id> --version` 校验。
 3. **`images`**（保留并扩展）：所有容器镜像精确 tag（新增 `redis:8-alpine`），与 Dockerfile `FROM`、`deploys/` 与 `.github/workflows` 的 `image:` 双向对账；缺 tag、未登记或不一致失败。
-4. **`services`**（新增外部引擎语义版本）：`{ id, description, kind, version, manifests }`，`kind` 取 `database/cache/message_queue/object_storage/search/telemetry`；`version` 为数字点分版本（禁止范围与 latest）。
+4. **`services`**（新增外部引擎语义版本）：`{ id, description, version, manifests }`，无 `kind` 字段；`version` 为数字点分版本（禁止范围与 latest）。
    - **`version` 是引擎能力基线，不是镜像 tag**：`postgres 17` 对应 PostgreSQL 17 的 SQL/函数与扩展能力，`redis 8` 对应 Redis 8 的命令与协议能力；镜像 tag（`17-alpine` / `8-alpine`）只是部署形态。
-   - 与 `data.storage` 双向对账：`supported_engines` 的每个引擎必须是 `kind: database` 服务，`supported_cache_engines` 的每个引擎必须是 `kind: cache` 服务；反之每个 database/cache 服务必须在对应列表。`manifests` 必须存在且提到服务 id。
-   - 与镜像对账：`images` 中仓库名（最后路径段）与服务 id 相同的 tag 必须落在服务版本线上：tag 等于 `version`，或 `version` 后紧跟 `-`/`.`/`_`/`+` 分隔符（`17-alpine`、`17.2-alpine` 匹配 `17`；`170-alpine`、`17beta` 不匹配）；database/cache 服务至少有一个同 id 镜像。
+   - 与 `data.storage` 对账：`supported_engines` 与 `supported_cache_engines` 的每个引擎都必须在 `services` 中有同 id 条目；`manifests` 必须存在且提到服务 id。服务是否被 data.storage 使用由 id 是否出现在两个引擎列表推断，不再依赖 `kind`。
+   - 与镜像对账：`images` 中仓库名（最后路径段）与服务 id 相同的 tag 必须落在服务版本线上：tag 等于 `version`，或 `version` 后紧跟 `-`/`.`/`_`/`+` 分隔符（`17-alpine`、`17.2-alpine` 匹配 `17`；`170-alpine`、`17beta` 不匹配）；被 `data.storage` 引用的服务至少有一个同 id 镜像。允许登记 `data.storage` 之外的其他外部服务（仅校验命名、版本、manifest 与镜像一致性）。
    - 当前登记 `postgres 17` 与 `redis 8`；`deploys/compose.yaml` 补上 `redis:8-alpine` 服务，使本地依赖与 `data.storage`/`platform.env` 声明一致。
 5. **`specs`**（新增契约规范版本）：`{ id, description, version }`，当前只允许 `openapi` 且版本精确为 `3.1.0`（kin-openapi 实际支持版本，3.1.1 会令其验证失败）。`internal/spec.PlatformOpenAPIVersion(root)` 从 `platform.versions.specs` 读取版本，`openapibuild.Build` 使用它输出 OpenAPI；删除硬编码常量，避免双真相。
 6. **`libraries`**（结构不变）：继续按 manifest 前两段目录分组、逐条对账 `go.mod`/`package.json`、保留 `forbidden` 选型记录与 20 字 `description` 上限。
@@ -71,6 +71,7 @@
    - 重复 `toolchains` id 原先静默跳过；改为报 `versions-toolchain` 并补测试。
    - `tools` manifest 原先 `os.Stat` 通过即算可读，目录会漏报；改为要求普通文件并补测试。
    - `tools.version` 增加 checker 自身的数字点分格式校验，避免仅在 schema 校验时才发现；工具版本比较补多点版本与预发布后缀解析测试。
+4. **去掉 `toolchains.id` / `tools.id` 枚举与 `services.kind`**：`id` 不再受 schema `enum` 限制，checker 也不再拒绝额外 id；go/node/pnpm 与 docker/docker_compose 保留为内置精确校验项，其他 toolchain 校验 manifest 存在，其他 tool 按 `<id> --version` 校验最低版本。`services` 删除 `kind` 字段，是否属于 data.storage 引擎改由 id 是否出现在 `supported_engines`/`supported_cache_engines` 推断，`data.storage` 之外的服务仍可登记并通过 manifest/镜像一致性校验；不保留旧 `kind` 字段兼容。
 
 ## 否决方案
 

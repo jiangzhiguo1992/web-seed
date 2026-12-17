@@ -98,7 +98,7 @@ contracts/
 │   ├── entities/<file>.yaml  #   业务读模型（_base.yaml 为基类）
 │   ├── queries/<scope>.yaml  #   读写形状：入参/返回/索引引用，不含 SQL
 │   ├── enums/<module>.yaml   #   跨端枚举：按 owner_module 拆分，integer code ↔ 名称
-│   ├── storage.yaml          #   单例：引擎归属 / 条目化的保留 / 归档 / 多 key 缓存
+│   ├── storage.yaml          #   单例：引擎归属 / ID 生成方式 / 条目化的保留 / 归档 / 多 key 缓存
 │   ├── types.yaml            #   单例：项目级值类型词汇（type + 固定参数）
 │   └── migrations/           #   迁移策略契约（占位；生成 SQL 在 apps/api/migrations）
 │

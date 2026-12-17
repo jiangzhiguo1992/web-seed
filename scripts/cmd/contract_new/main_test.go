@@ -584,9 +584,9 @@ validation: [ ]
 		}
 	}
 	replaceFile("contracts/data/storage.yaml",
-		`    unit: { table: data.tables.unit, description: "计量单位表" }`,
-		`    unit: { table: data.tables.unit, description: "计量单位表" }
-    scaffold_note: { table: data.tables.scaffold_note, description: "脚手架表" }`)
+		`    unit: { table: data.tables.unit, id_generation: auto_increment, description: "计量单位表" }`,
+		`    unit: { table: data.tables.unit, id_generation: auto_increment, description: "计量单位表" }
+    scaffold_note: { table: data.tables.scaffold_note, id_generation: auto_increment, description: "脚手架表" }`)
 	replaceFile("contracts/index.yaml", "  # ---------- capabilities ----------", `  - { id: data.tables.scaffold_note, path: data/tables/scaffold_note.yaml, summary: "脚手架表", consumers: [ api ], enforcement: generated+tested, stability: draft }
   - { id: data.entities.scaffold_note, path: data/entities/scaffold_note.yaml, summary: "脚手架实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
   # ---------- capabilities ----------`)

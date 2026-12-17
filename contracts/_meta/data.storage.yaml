@@ -61,6 +61,14 @@ fields:
     pattern: '^[a-z][a-z0-9_-]*$'
     description: "明确不支持的拓扑"
 
+  - name: id_generation_methods
+    type: _types.structures.list<_types.basics.string>
+    required: true
+    unique: true
+    min_items: 1
+    pattern: '^[a-z][a-z0-9_]*$'
+    description: "ID 生成方式枚举；tables 普通条目的 id_generation 必须取自此列表；仅定义枚举，不定义生成器实现"
+
   - name: tables
     type: _types.structures.map<_types.structures.map<_types.structures.object>>
     required: true
@@ -69,6 +77,7 @@ fields:
     item_fields:
       - { name: table, type: _types.basics.string, required: false, description: "普通条目指向的 data.tables 权威物理表；归档条目禁止写" }
       - { name: archive_of, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*$', description: "归档源表；归档表名是 tables.<engine> 的 key，与 table 二选一" }
+      - { name: id_generation, type: _types.basics.string, required: false, default: auto_increment, pattern: '^[a-z][a-z0-9_]*$', description: "该表 ID 生成方式；普通条目必填，默认 auto_increment，取值必须属于 id_generation_methods；归档条目禁止写" }
       - { name: description, type: _types.basics.string, required: true, description: "条目说明；普通条目必须等于对应表的 summary，归档条目手写用途" }
       - { name: promotable, type: _types.basics.boolean, required: false, default: false, description: "归档能否回迁；仅归档条目使用且必填，普通条目不写" }
       - { name: on_conflict, type: _types.basics.string, required: false, enum: [ skip, overwrite, error ], description: "回迁冲突策略" }
@@ -93,9 +102,10 @@ fields:
 
 rules:
   - { id: storage-registry, text: "storage.tables 是 engine -> table ID -> object：普通条目 table 必填，归档条目 archive_of 必填且 table 禁止，table 与 archive_of 二选一；普通表同引擎内不重复、覆盖每张物理表且只引用已存在的表；每张表只能出现在一个权威引擎下；基类不是物理表；caches 是 engine -> cache key -> object，cache_of 必须引用已登记的权威表", implemented_by: [ storage-registry ] }
-  - { id: storage-entry-fields, text: "普通条目只允许 table/description/retention/unit/ttl", implemented_by: [ storage-entry-fields ] }
+  - { id: storage-id-generation, text: "tables 普通条目必须写 id_generation，且取值必须属于当前契约的 id_generation_methods 枚举", implemented_by: [ storage-id-generation ] }
+  - { id: storage-entry-fields, text: "普通条目只允许 table/id_generation/description/retention/unit/ttl", implemented_by: [ storage-entry-fields ] }
   - { id: storage-cache-fields, text: "caches 条目只允许 cache_of/key/retention/unit/cache_ttl", implemented_by: [ storage-cache-fields ] }
-  - { id: storage-archive-fields, text: "归档条目只允许 archive_of/description/promotable/on_conflict/retention/unit/ttl/age_by/after_unit/after；table 是普通条目字段，归档条目禁止写", implemented_by: [ storage-archive-fields ] }
+  - { id: storage-archive-fields, text: "归档条目只允许 archive_of/description/promotable/on_conflict/retention/unit/ttl/age_by/after_unit/after；table 与 id_generation 是普通条目字段，归档条目禁止写", implemented_by: [ storage-archive-fields ] }
   - { id: storage-cache-prefix, text: "caches 的 key 必须以 project.name + \":\" 或 project.name + \"-\" 开头；键名形状由 caches.key_patterns 约束", implemented_by: [ storage-cache-prefix ] }
   - { id: storage-entry-description, text: "tables 每条必须有 description；普通条目 description 必须等于对应 data.tables 的 summary（由 gen-graph 写入），归档条目 description 说明归档用途；archive_of 只允许出现在归档条目", implemented_by: [ storage-entry-description ] }
   - { id: storage-cache-key, text: "caches 的 key 是非空去重的列引用列表（data.tables.<t>.columns.<c>），表由 cache_of 确定，每列必须属于该表（含继承列）；同一引擎内 (cache_of,key) 唯一，key 顺序参与比较；跨引擎同 (cache_of,key) 视为不同缓存条目", implemented_by: [ storage-cache-key ] }

@@ -599,9 +599,10 @@ schema_version: 1
 stability: draft
 do_not: []
 supported_engines: [postgres]
+id_generation_methods: [auto_increment]
 tables:
   postgres:
-    x: { table: data.tables.x, description: "x", bogus: 1 }
+    x: { table: data.tables.x, id_generation: auto_increment, description: "x", bogus: 1 }
 `)
 	c := &Checker{root: root, baseID: "data.tables.base", tableDocs: map[string]map[string]any{
 		"data.tables.x": {"summary": "x", "columns": []any{}},
@@ -618,16 +619,20 @@ schema_version: 1
 stability: draft
 do_not: []
 supported_engines: [postgres]
+id_generation_methods: [auto_increment]
 tables:
   postgres:
-    x: { table: data.tables.x, description: "x" }
-    x_archive: { archive_of: data.tables.x, promotable: false, bogus: 1 }
+    x: { table: data.tables.x, id_generation: auto_increment, description: "x" }
+    x_archive: { archive_of: data.tables.x, id_generation: auto_increment, promotable: false, bogus: 1 }
 `)
 	c := &Checker{root: root, baseID: "data.tables.base", tableDocs: map[string]map[string]any{
 		"data.tables.x": {"summary": "x", "columns": []any{}},
 	}}
 	c.checkStorage(map[string]string{"data.tables.x": "x.yaml"}, nil)
 	mustContainRule(t, c.errs, "storage-archive-fields")
+	if !strings.Contains(strings.Join(c.errs, "\n"), `field "id_generation" is not allowed for archive entries`) {
+		t.Fatalf("archive id_generation not rejected: %v", c.errs)
+	}
 }
 
 func TestStorageCacheUsedByRule(t *testing.T) {

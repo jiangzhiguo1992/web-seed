@@ -26,7 +26,7 @@ tools:
 images:
   - { id: postgres, description: "示例数据库镜像", version: 17-alpine, manifests: [ deploys/compose.yaml ] }
 services:
-  - { id: postgres, description: "示例数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
+  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
 specs:
   - { id: openapi, description: "HTTP 契约输出规范", version: 3.1.0 }
 libraries:
@@ -51,7 +51,7 @@ tools:
 images:
   - { id: postgres, description: "示例数据库镜像", version: 17-alpine, manifests: [ deploys/compose.yaml ] }
 services:
-  - { id: postgres, description: "示例数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
+  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
 specs:
   - { id: openapi, description: "HTTP 契约输出规范", version: 3.1.0 }
 libraries:
@@ -170,7 +170,7 @@ func TestVersionsMetaFieldOrderAndLimits(t *testing.T) {
 		{"toolchains", []string{"id", "description", "version", "manifests"}},
 		{"tools", []string{"id", "description", "version", "manifests"}},
 		{"images", []string{"id", "description", "version", "manifests"}},
-		{"services", []string{"id", "description", "kind", "version", "manifests"}},
+		{"services", []string{"id", "description", "version", "manifests"}},
 		{"specs", []string{"id", "description", "version"}},
 	} {
 		f, ok := contractspec.FindField(schema.Fields, tc.field)
@@ -211,6 +211,19 @@ func TestVersionsMetaFieldOrderAndLimits(t *testing.T) {
 	}
 	checkOrder("forbidden", forbid.ItemFields, "name", "reason")
 
+	for _, typ := range []string{"toolchains", "tools"} {
+		f, ok := contractspec.FindField(schema.Fields, typ)
+		if !ok {
+			t.Fatalf("meta missing %s", typ)
+		}
+		idField, ok := contractspec.FindField(f.ItemFields, "id")
+		if !ok {
+			t.Fatalf("%s missing id", typ)
+		}
+		if len(idField.Enum) != 0 {
+			t.Fatalf("%s.id must not be constrained by enum: %v", typ, idField.Enum)
+		}
+	}
 	// 新增类别不得保留旧结构字段，也不得允许未知顶层类别。
 	for _, old := range []string{"datastores", "docker", "actions", "ci_actions", "protocols"} {
 		if _, ok := contractspec.FindField(schema.Fields, old); ok {
@@ -309,34 +322,28 @@ func TestVersionsContractRejectsInvalidShape(t *testing.T) {
 			want: []string{"[schema.required]", `missing required field "tools"`},
 		},
 		{
-			name: "unknown tool",
-			old:  `id: docker_compose, description: "服务编排工具"`,
-			new:  `id: podman, description: "服务编排工具"`,
-			want: []string{"[schema.enum]"},
-		},
-		{
 			name: "bad tool version",
 			old:  `version: "24.0"`,
 			new:  `version: "24"`,
 			want: []string{"[schema.pattern]"},
 		},
 		{
-			name: "unknown service kind",
-			old:  `kind: database`,
-			new:  `kind: graphdb`,
-			want: []string{"[schema.enum]"},
-		},
-		{
 			name: "service version range",
-			old:  `kind: database, version: "17"`,
-			new:  `kind: database, version: latest`,
+			old:  `version: "17"`,
+			new:  `version: latest`,
 			want: []string{"[schema.pattern]"},
 		},
 		{
+			name: "legacy service kind field",
+			old:  `version: "17"`,
+			new:  `kind: database, version: "17"`,
+			want: []string{"[schema.unknown-field]", `unknown field "kind"`},
+		},
+		{
 			name: "duplicate service id",
-			old:  `  - { id: postgres, description: "示例数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
-			new: `  - { id: postgres, description: "示例数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
-  - { id: postgres, description: "示例数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
+			old:  `  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
+			new: `  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
+  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
 			want: []string{"[schema.unique]", `duplicate "postgres"`},
 		},
 		{
@@ -349,7 +356,7 @@ func TestVersionsContractRejectsInvalidShape(t *testing.T) {
 			name: "legacy datastores category",
 			old:  `services:`,
 			new: `datastores:
-  - { id: postgres, description: "示例数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml ] }
+  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml ] }
 services:`,
 			want: []string{"[schema.unknown-field]", `unknown field "datastores"`},
 		},
@@ -666,6 +673,45 @@ func TestVersionsTools(t *testing.T) {
 	})
 }
 
+func TestVersionsAdditionalToolIDs(t *testing.T) {
+	extra := strings.Replace(versionsTestContract,
+		`  - { id: pnpm, description: "pnpm 工具链", version: 1.2.3, manifests: [ apps/web/package.json ] }
+`,
+		`  - { id: pnpm, description: "pnpm 工具链", version: 1.2.3, manifests: [ apps/web/package.json ] }
+  - { id: python, description: "Python 工具链", version: 3.12.0, manifests: [ tools/python-version.txt ] }
+`, 1)
+	extra = strings.Replace(extra,
+		`  - { id: docker_compose, description: "服务编排工具", version: 2.20.0, manifests: [ scripts/check-deploys.sh ] }
+`,
+		`  - { id: docker_compose, description: "服务编排工具", version: 2.20.0, manifests: [ scripts/check-deploys.sh ] }
+  - { id: git, description: "版本控制工具", version: 2.40.0, manifests: [ scripts/check-deploys.sh ] }
+`, 1)
+	if extra == versionsTestContract || strings.Count(extra, "id: git") != 1 || strings.Count(extra, "id: python") != 1 {
+		t.Fatal("extra toolchain/tool fixture replacement did not match")
+	}
+	root := versionsFixture(t, extra)
+	writeCapFile(t, root, "tools/python-version.txt", "3.12.0\n")
+	c := &Checker{root: root}
+	c.checkVersions()
+	if len(c.errs) != 0 {
+		t.Fatalf("additional toolchain/tool ids should be accepted: %v", c.errs)
+	}
+	if errs := validateVersionsContract(t, extra); len(errs) != 0 {
+		t.Fatalf("additional toolchain/tool ids rejected by schema: %v", errs)
+	}
+
+	t.Run("unknown toolchain manifest must exist", func(t *testing.T) {
+		contract := strings.Replace(extra, `manifests: [ tools/python-version.txt ]`, `manifests: [ tools/missing-version.txt ]`, 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "[versions-toolchain]") || !strings.Contains(got, "toolchain python manifest tools/missing-version.txt is not a readable file") {
+			t.Fatalf("missing custom toolchain manifest not reported: %v", c.errs)
+		}
+	})
+}
+
 func TestVersionsToolchainDuplicatesAndNodeBoundary(t *testing.T) {
 	t.Run("duplicate toolchain id", func(t *testing.T) {
 		contract := strings.Replace(versionsTestContract,
@@ -785,31 +831,17 @@ func TestVersionsServices(t *testing.T) {
 			t.Fatalf("manifest without service id not reported: %v", c.errs)
 		}
 	})
-	t.Run("database service not in storage", func(t *testing.T) {
+	t.Run("service outside storage allowed with manifests", func(t *testing.T) {
 		contract := strings.Replace(versionsTestContract,
-			`services:
-  - { id: postgres, description: "示例数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
-			`services:
-  - { id: postgres, description: "示例数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
-  - { id: mysql, description: "多余数据库引擎", kind: database, version: "8", manifests: [ contracts/data/storage.yaml ] }`, 1)
+			`  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
+			`  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
+  - { id: smtp, description: "外部邮件服务", version: "1", manifests: [ smtp.yaml ] }`, 1)
 		root := versionsFixture(t, contract)
-		writeCapFile(t, root, "contracts/data/storage.yaml", "supported_engines: [ postgres ]\nsupported_cache_engines: [ ]\n# mysql mention\n")
+		writeCapFile(t, root, "smtp.yaml", "smtp endpoint\n")
 		c := &Checker{root: root}
 		c.checkVersions()
-		got := strings.Join(c.errs, "\n")
-		if !strings.Contains(got, "[versions-service]") || !strings.Contains(got, "database service mysql is not listed in data.storage.supported_engines") {
-			t.Fatalf("service not listed in storage not reported: %v", c.errs)
-		}
-	})
-	t.Run("service kind mismatch", func(t *testing.T) {
-		contract := strings.Replace(versionsTestContract,
-			`kind: database`, `kind: cache`, 1)
-		root := versionsFixture(t, contract)
-		c := &Checker{root: root}
-		c.checkVersions()
-		got := strings.Join(c.errs, "\n")
-		if !strings.Contains(got, "kind cache, want database") {
-			t.Fatalf("kind mismatch not reported: %v", c.errs)
+		if len(c.errs) != 0 {
+			t.Fatalf("service outside data.storage should be allowed: %v", c.errs)
 		}
 	})
 	t.Run("service without image", func(t *testing.T) {
@@ -986,7 +1018,7 @@ func TestVersionsReportOnRepo(t *testing.T) {
 		"全仓外部版本矩阵", "工具链: go 1.27.0 · node 26 · pnpm 12.18.0",
 		"工具: docker >=24.0 · docker_compose >=2.20.0",
 		"镜像:", "postgres:17-alpine", "redis:8-alpine",
-		"服务引擎: postgres 17 (database) · redis 8 (cache)",
+		"服务引擎: postgres 17 · redis 8",
 		"契约规范: openapi 3.1.0",
 		"依赖库: 37 行（apps.api 9 / apps.web 19 / scripts.cmd 9）",
 	} {

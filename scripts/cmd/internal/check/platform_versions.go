@@ -281,7 +281,11 @@ func (c *Checker) checkVersionsToolchains(rel string, doc map[string]any, allPat
 				}
 			}
 		default:
-			c.rulef("versions-toolchain", "%s: unknown toolchain %s", rel, id)
+			for _, manifest := range manifests {
+				if info, err := os.Stat(filepath.Join(c.root, manifest)); err != nil || info.IsDir() {
+					c.rulef("versions-toolchain", "%s: toolchain %s manifest %s is not a readable file", rel, id, manifest)
+				}
+			}
 		}
 	}
 }
@@ -300,11 +304,6 @@ func (c *Checker) checkVersionsTools(rel string, doc map[string]any) {
 			c.rulef("versions-tool", "%s: duplicate tool %s", rel, id)
 		}
 		seen[id] = true
-		switch id {
-		case "docker", "docker_compose":
-		default:
-			c.rulef("versions-tool", "%s: unknown tool %s", rel, id)
-		}
 		version := stringValue(item["version"])
 		if version == "" {
 			c.rulef("versions-tool", "%s: tool %s has no version", rel, id)
@@ -382,18 +381,31 @@ func (c *Checker) checkVersionsImages(rel string, doc map[string]any, allPaths [
 func (c *Checker) checkVersionsServices(rel string, doc map[string]any) {
 	type serviceEntry struct {
 		ID        string
-		Kind      string
 		Version   string
 		Manifests []string
 	}
+	storagePath := filepath.Join(c.root, "contracts/data/storage.yaml")
+	storageDoc, storageErr := loadYAML(storagePath)
+	supportedEngines := make([]string, 0)
+	supportedCaches := make([]string, 0)
+	engineSet := map[string]bool{}
+	cacheSet := map[string]bool{}
+	if storageErr == nil {
+		supportedEngines = archStringList(storageDoc["supported_engines"])
+		supportedCaches = archStringList(storageDoc["supported_cache_engines"])
+		for _, engine := range supportedEngines {
+			engineSet[engine] = true
+		}
+		for _, engine := range supportedCaches {
+			cacheSet[engine] = true
+		}
+	}
 	images := versionsImages(doc)
-	services := make([]serviceEntry, 0)
 	byID := map[string]serviceEntry{}
 	for _, raw := range asList(doc["services"]) {
 		item, _ := asMap(raw)
 		svc := serviceEntry{
 			ID:        stringValue(item["id"]),
-			Kind:      stringValue(item["kind"]),
 			Version:   stringValue(item["version"]),
 			Manifests: archStringList(item["manifests"]),
 		}
@@ -403,11 +415,6 @@ func (c *Checker) checkVersionsServices(rel string, doc map[string]any) {
 		if _, dup := byID[svc.ID]; dup {
 			c.rulef("versions-service", "%s: duplicate service id %s", rel, svc.ID)
 			continue
-		}
-		switch svc.Kind {
-		case "database", "cache", "message_queue", "object_storage", "search", "telemetry":
-		default:
-			c.rulef("versions-service", "%s: service %s has unknown kind %q", rel, svc.ID, svc.Kind)
 		}
 		if svc.Version == "" || !versionNumberRe.MatchString(svc.Version) {
 			c.rulef("versions-service", "%s: service %s version %q must be a numeric version (e.g. 17 or 17.2)", rel, svc.ID, svc.Version)
@@ -438,55 +445,23 @@ func (c *Checker) checkVersionsServices(rel string, doc map[string]any) {
 				c.rulef("versions-service", "%s: image %s:%s tag does not match service %s version %s", rel, image.ID, image.Version, svc.ID, svc.Version)
 			}
 		}
-		if (svc.Kind == "database" || svc.Kind == "cache") && matchedImages == 0 {
+		if (engineSet[svc.ID] || cacheSet[svc.ID]) && matchedImages == 0 {
 			c.rulef("versions-service", "%s: service %s has no container image in platform.versions.images (id basename %s)", rel, svc.ID, svc.ID)
 		}
-		services = append(services, svc)
 		byID[svc.ID] = svc
 	}
 
-	storagePath := filepath.Join(c.root, "contracts/data/storage.yaml")
-	storageDoc, err := loadYAML(storagePath)
-	if err != nil {
+	if storageErr != nil {
 		return
 	}
-	storageRel := relPath(c.root, storagePath)
-	supportedEngines := archStringList(storageDoc["supported_engines"])
-	supportedCaches := archStringList(storageDoc["supported_cache_engines"])
-	engineSet := map[string]bool{}
 	for _, engine := range supportedEngines {
-		engineSet[engine] = true
-		svc, ok := byID[engine]
-		if !ok {
+		if _, ok := byID[engine]; !ok {
 			c.rulef("versions-service", "%s: data storage engine %s is not registered in platform.versions.services", rel, engine)
-			continue
-		}
-		if svc.Kind != "database" {
-			c.rulef("versions-service", "%s: data storage engine %s is registered with kind %s, want database (%s)", rel, engine, svc.Kind, storageRel)
 		}
 	}
-	cacheSet := map[string]bool{}
 	for _, engine := range supportedCaches {
-		cacheSet[engine] = true
-		svc, ok := byID[engine]
-		if !ok {
+		if _, ok := byID[engine]; !ok {
 			c.rulef("versions-service", "%s: data cache engine %s is not registered in platform.versions.services", rel, engine)
-			continue
-		}
-		if svc.Kind != "cache" {
-			c.rulef("versions-service", "%s: data cache engine %s is registered with kind %s, want cache (%s)", rel, engine, svc.Kind, storageRel)
-		}
-	}
-	for _, svc := range services {
-		switch svc.Kind {
-		case "database":
-			if !engineSet[svc.ID] {
-				c.rulef("versions-service", "%s: database service %s is not listed in data.storage.supported_engines", rel, svc.ID)
-			}
-		case "cache":
-			if !cacheSet[svc.ID] {
-				c.rulef("versions-service", "%s: cache service %s is not listed in data.storage.supported_cache_engines", rel, svc.ID)
-			}
 		}
 	}
 }
@@ -781,7 +756,7 @@ func VersionReport(root string) (string, []string) {
 	services := make([]string, 0)
 	for _, raw := range asList(doc["services"]) {
 		item, _ := asMap(raw)
-		services = append(services, fmt.Sprintf("%s %s (%s)", stringValue(item["id"]), stringValue(item["version"]), stringValue(item["kind"])))
+		services = append(services, fmt.Sprintf("%s %s", stringValue(item["id"]), stringValue(item["version"])))
 	}
 	specs := make([]string, 0)
 	for _, raw := range asList(doc["specs"]) {

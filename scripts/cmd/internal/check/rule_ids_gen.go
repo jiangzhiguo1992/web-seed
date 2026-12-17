@@ -354,6 +354,7 @@ var knownRuleIDs = map[string]bool{
 	"storage-engine":              true,
 	"storage-entry-description":   true,
 	"storage-entry-fields":        true,
+	"storage-id-generation":       true,
 	"storage-registry":            true,
 	"storage-retention":           true,
 	"storage-ttl-bound":           true,

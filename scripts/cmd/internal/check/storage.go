@@ -1,5 +1,5 @@
 // storage.go 校验 data/storage.yaml 的存储拓扑：
-// tables 按引擎分组；普通条目内聚 description/retention/ttl，归档条目用 archive_of；
+// tables 按引擎分组；普通条目内聚 id_generation/description/retention/ttl，归档条目用 archive_of；
 // caches 记录非权威副本及其缓存保留；引擎版本、连接池、部署拓扑等运行时配置不在契约内。
 // gen_db 只消费 tables.<engine> 的权威表列表，不生成 retention/caches 配置。
 package check
@@ -37,7 +37,7 @@ func (c *Checker) projectName() string {
 
 // storageEntryFields 是普通表条目的字段集（storage-entry-fields）。
 // 当前各引擎没有字段差异；出现差异时再按引擎拆分。
-var storageEntryFields = storageFieldSet("table", "description", "retention", "unit", "ttl")
+var storageEntryFields = storageFieldSet("table", "id_generation", "description", "retention", "unit", "ttl")
 
 // storageArchiveFields 是归档条目的字段集：archive_of 指向原表，promotable 决定能否回迁，
 // on_conflict 是回迁冲突策略；归档表名是 tables.<engine> 的 key，不写 table。
@@ -48,9 +48,10 @@ var storageCacheFields = storageFieldSet("cache_of", "key", "retention", "unit",
 
 // storageEntry 是一张权威表在 storage.yaml 中的登记。
 type storageEntry struct {
-	table     string
-	engine    string
-	retention *storageRetention
+	table        string
+	engine       string
+	idGeneration string
+	retention    *storageRetention
 }
 
 // storageRetention 是扁平化 retention 的解析结果；ttl 为 0 表示未声明。
@@ -159,7 +160,8 @@ func (c *Checker) checkStorage(tableIDs map[string]string, schema *Schema) {
 			}
 		}
 	}
-	entries, archives := c.checkStorageTables(rawTables, tableIDs, rel)
+	idGenerations := stringSet(asList(doc["id_generation_methods"]))
+	entries, archives := c.checkStorageTables(rawTables, tableIDs, idGenerations, rel)
 	c.checkStorageArchives(archives, entries, tableIDs)
 	c.checkStorageCaches(doc, entries, rel)
 	for _, q := range c.queries {
@@ -174,7 +176,7 @@ func (c *Checker) checkStorage(tableIDs map[string]string, schema *Schema) {
 }
 
 // checkStorageTables 校验 tables.<engine> 的条目形状、覆盖与表级物理事实。
-func (c *Checker) checkStorageTables(rawTables map[string]any, tableIDs map[string]string, rel string) (map[string]*storageEntry, []storageArchiveEntry) {
+func (c *Checker) checkStorageTables(rawTables map[string]any, tableIDs map[string]string, idGenerations map[string]bool, rel string) (map[string]*storageEntry, []storageArchiveEntry) {
 	registered := map[string]*storageEntry{}
 	var archives []storageArchiveEntry
 	for _, engine := range sortedAnyKeys(rawTables) {
@@ -208,6 +210,12 @@ func (c *Checker) checkStorageTables(rawTables map[string]any, tableIDs map[stri
 					c.rulef("storage-entry-fields", "%s: field %q is not allowed for engine %s", where, key, engine)
 				}
 			}
+			idGeneration, ok := entry["id_generation"].(string)
+			if !ok || idGeneration == "" {
+				c.rulef("storage-id-generation", "%s: id_generation is required for normal entries", where)
+			} else if !idGenerations[idGeneration] {
+				c.rulef("storage-id-generation", "%s: id_generation %q is not declared in id_generation_methods", where, idGeneration)
+			}
 			id, _ := entry["table"].(string)
 			if id == "" {
 				c.rulef("storage-registry", "%s: table is required", where)
@@ -230,7 +238,7 @@ func (c *Checker) checkStorageTables(rawTables map[string]any, tableIDs map[stri
 				c.rulef("storage-engine", "%s: table %s is registered under both %s and %s", where, id, prev.engine, engine)
 				continue
 			}
-			e := &storageEntry{table: id, engine: engine}
+			e := &storageEntry{table: id, engine: engine, idGeneration: idGeneration}
 			if c.storageTables == nil {
 				c.storageTables = map[string]string{}
 			}
