@@ -241,7 +241,7 @@ audit-meta-text: ## 审计 _meta 规则文本中的字段路径与已移除词�
 check-index: ## 校验 _meta 全类型可渲染且 index 接受全部契约类型
 	cd scripts/cmd && go test ./internal/check -run '^TestIndexAcceptsAllContractTypes$$' -count=1
 
-audit-architecture: ## 只读巡检 architecture tree/relations 与真实文件系统差异并输出修复提示
+audit-architecture: ## 只读巡检 apps 源码 architecture tree/relations 与真实文件系统差异并输出修复提示
 	cd scripts/cmd && go run ./audit_architecture -root "$(CURDIR)"
 
 gen-rule-ids: ## 从 checker 的 rulef(...) 生成 rule_ids_gen.go

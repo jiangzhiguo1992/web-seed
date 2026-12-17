@@ -1,5 +1,6 @@
 // architecture.go 校验 platform.architecture：
-// 仓库全量文件/目录树（id/props/children）、忽略模式、目录增长规则、public 访问与模式化级联映射。
+// apps 源码文件/目录树（id/props/children，规则隐式文件 + 显式特殊文件）、忽略模式、
+// 目录增长规则、public 访问与 apps 内模式化级联映射。
 package check
 
 import (
@@ -281,24 +282,7 @@ func (c *Checker) loadArchitectureDoc() map[string]any {
 	return doc
 }
 
-// archManagedFilePaths 返回树中受约束的（非 ignore=git/all 子树）文件 path ID。
-// 若 architecture 契约缺失，退回按常见产物目录名过滤的文件遍历，供局部单测使用。
-func (c *Checker) archManagedFilePaths() []string {
-	if doc := c.loadArchitectureDoc(); doc != nil {
-		t := c.loadExpandedArchTree(doc)
-		out := make([]string, 0, len(t.ordered))
-		for _, n := range t.ordered {
-			if n.Kind == "file" && !n.effectiveIgnored {
-				out = append(out, n.Path)
-			}
-		}
-		sort.Strings(out)
-		return out
-	}
-	return archFallbackWalkFiles(c.root)
-}
-
-// loadExpandedArchTree 加载契约树并补充开放目录下由 file_naming/file_formats 隐式声明的文件节点。
+// loadExpandedArchTree 加载契约树并补充 can_create_files 目录下由 file_naming/file_formats 隐式声明的规则内文件节点。
 func (c *Checker) loadExpandedArchTree(doc map[string]any) *archTree {
 	t := c.loadArchTreeFromDoc(doc)
 	c.expandArchImplicitFiles(t)
@@ -306,9 +290,9 @@ func (c *Checker) loadExpandedArchTree(doc map[string]any) *archTree {
 }
 
 // expandArchImplicitFiles 遍历 can_create_files=true 且未被忽略的目录：
-// 真实文件系统中未在 children 显式声明的普通文件（含 .gitkeep）成为隐式文件节点，
-// 默认 kind=file、fixed=false、ignore=none、public=true；其名称与格式随后由 architecture-growth 校验。
-// 未声明的真实子目录不隐式添加，仍由 architecture-tree 报错。
+// 真实文件系统中未在 children 显式声明、且同时命中父目录 file_naming 与 file_formats 的
+// 普通文件成为隐式文件节点，默认 kind=file、fixed=false、ignore=none、public=true。
+// .gitkeep 等不命中规则的文件不会自动成为隐式节点；未声明的真实子目录同样不隐式添加。
 func (c *Checker) expandArchImplicitFiles(t *archTree) {
 	if t == nil {
 		return
@@ -318,22 +302,31 @@ func (c *Checker) expandArchImplicitFiles(t *archTree) {
 		if n.Kind != "dir" || n.effectiveIgnored {
 			return
 		}
-		if n.CanCreateFiles {
+		if n.CanCreateFiles && n.FileNaming != "" && len(n.FileFormats) > 0 {
+			re, err := regexp.Compile(n.FileNaming)
+			if err != nil {
+				// 非法正则由 architecture-growth 报告，这里不做隐式展开。
+				re = nil
+			}
 			declared := map[string]bool{}
 			for _, ch := range n.Children {
 				declared[ch.ID] = true
 			}
 			entries, err := os.ReadDir(filepath.Join(c.root, n.Path))
-			if err == nil {
+			if re != nil && err == nil {
 				for _, entry := range entries {
 					name := entry.Name()
 					if declared[name] || entry.IsDir() {
 						continue
 					}
+					if !re.MatchString(name) || !archFormatListMatches(name, n.FileFormats) {
+						// 规则外的实际文件留给 architecture-tree 报未声明/未命中规则。
+						continue
+					}
 					implicit := &archNode{
 						ID:          name,
 						Path:        archJoin(n.Path, name),
-						Description: "由父目录 can_create_files 规则隐式声明的文件",
+						Description: "由父目录 file_naming/file_formats 规则隐式声明的文件",
 						Kind:        "file",
 						Ignore:      "none",
 						Public:      true,
@@ -358,40 +351,6 @@ func (c *Checker) expandArchImplicitFiles(t *archTree) {
 	for _, r := range t.roots {
 		walk(r)
 	}
-}
-
-// archFallbackWalkFiles 仅用于缺少 architecture 契约的独立单测夹具。
-func archFallbackWalkFiles(root string) []string {
-	out := make([]string, 0)
-	skipDirs := map[string]bool{
-		".git": true, "node_modules": true, "dist": true, "build": true, "coverage": true,
-		"test-results": true, "playwright-report": true, ".vite": true, ".cache": true,
-		".idea": true, ".playwright-mcp": true, ".ruff_cache": true,
-	}
-	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return nil
-		}
-		rel, e := filepath.Rel(root, p)
-		if e != nil || rel == "." {
-			return nil
-		}
-		rel = filepath.ToSlash(rel)
-		if d.IsDir() {
-			if skipDirs[d.Name()] {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		base := path.Base(rel)
-		if base == ".DS_Store" || base == ".gitkeep" || strings.HasSuffix(base, ".tsbuildinfo") || strings.HasSuffix(base, ".out") {
-			return nil
-		}
-		out = append(out, rel)
-		return nil
-	})
-	sort.Strings(out)
-	return out
 }
 
 // checkArchitecture 是 platform.architecture 的统一入口。
@@ -451,21 +410,12 @@ func (c *Checker) checkArchTree(t *archTree) {
 		}
 	}
 
-	// 真实文件系统：根目录与树完全一致。
-	declaredRoots := map[string]*archNode{}
-	for _, r := range t.roots {
-		declaredRoots[r.ID] = r
+	// tree 只描述 apps 源码目录：唯一根节点必须是 apps，且其 children 对齐 <repo>/apps。
+	if len(t.roots) != 1 || t.roots[0].ID != "apps" || t.roots[0].Kind != "dir" {
+		c.rulef("architecture-tree", "%s: tree must contain exactly one root node apps (kind dir); non-apps paths are not allowed", rel)
+		return
 	}
-	actualRoots, err := os.ReadDir(c.root)
-	if err != nil {
-		c.rulef("architecture-tree", "%s: read repository root: %v", rel, err)
-	} else {
-		for _, item := range actualRoots {
-			if _, ok := declaredRoots[item.Name()]; !ok {
-				c.rulef("architecture-tree", "%s: actual root entry %q is not declared in tree", rel, item.Name())
-			}
-		}
-	}
+	root := t.roots[0]
 
 	var verify func(n *archNode, full string)
 	verify = func(n *archNode, full string) {
@@ -507,23 +457,7 @@ func (c *Checker) checkArchTree(t *archTree) {
 			verify(ch, filepath.Join(full, ch.ID))
 		}
 	}
-	if _, err := os.Stat(c.root); err == nil {
-		actualRootMap := map[string]bool{}
-		for _, item := range actualRoots {
-			actualRootMap[item.Name()] = true
-		}
-		for _, r := range t.roots {
-			if r.effectiveIgnored {
-				continue
-			}
-			if !actualRootMap[r.ID] {
-				c.rulef("architecture-tree", "%s: declared path %s does not exist", rel, r.Path)
-				continue
-			}
-			verify(r, filepath.Join(c.root, r.ID))
-		}
-	}
-
+	verify(root, filepath.Join(c.root, root.Path))
 }
 
 // checkArchIgnore 校验 ignore 语义与 fixed 约束，并在 git 仓库中校验 ignored 路径未被跟踪。
@@ -599,13 +533,10 @@ func (c *Checker) checkArchGrowth(t *archTree) {
 		_, hasDirFormats := n.Raw["dir_file_formats"]
 
 		if n.CanCreateFiles {
-			var re *regexp.Regexp
 			if n.FileNaming == "" {
 				c.rulef("architecture-growth", "%s: directory %s can_create_files=true requires file_naming", rel, n.Path)
-			} else if compiled, err := regexp.Compile(n.FileNaming); err != nil {
+			} else if _, err := regexp.Compile(n.FileNaming); err != nil {
 				c.rulef("architecture-growth", "%s: directory %s file_naming %q is not a valid regex: %v", rel, n.Path, n.FileNaming, err)
-			} else {
-				re = compiled
 			}
 			if len(n.FileFormats) == 0 {
 				c.rulef("architecture-growth", "%s: directory %s can_create_files=true requires non-empty file_formats", rel, n.Path)
@@ -615,17 +546,8 @@ func (c *Checker) checkArchGrowth(t *archTree) {
 					c.rulef("architecture-growth", "%s: directory %s has invalid file format %q", rel, n.Path, f)
 				}
 			}
-			for _, ch := range n.Children {
-				if ch.Kind != "file" || archIsPlaceholder(ch) || ch.effectiveIgnored {
-					continue
-				}
-				if re != nil && !re.MatchString(ch.ID) {
-					c.rulef("architecture-growth", "%s: file %s does not match parent file_naming %q", rel, ch.Path, n.FileNaming)
-				}
-				if len(n.FileFormats) > 0 && !archFormatListMatches(ch.ID, n.FileFormats) {
-					c.rulef("architecture-growth", "%s: file %s does not match parent file_formats %v", rel, ch.Path, n.FileFormats)
-				}
-			}
+			// file_naming / file_formats 只约束未显式声明、由真实文件系统推导的隐式文件；
+			// children 中显式声明的文件是特殊文件，允许位于规则之外。
 		} else {
 			if hasFileNaming || hasFileFormats {
 				c.rulef("architecture-growth", "%s: directory %s can_create_files=false must not declare file_naming/file_formats", rel, n.Path)
@@ -665,7 +587,8 @@ func (c *Checker) checkArchGrowth(t *archTree) {
 							checkFiles(ch)
 							continue
 						}
-						if archIsPlaceholder(ch) {
+						if !ch.Implicit {
+							// 显式声明的特殊文件不受目录级格式白名单约束。
 							continue
 						}
 						if !archFormatListMatches(ch.ID, n.DirFileFormats) {
@@ -682,10 +605,6 @@ func (c *Checker) checkArchGrowth(t *archTree) {
 		}
 
 	}
-}
-
-func archIsPlaceholder(n *archNode) bool {
-	return n.Kind == "file" && n.ID == ".gitkeep"
 }
 
 type archRelation struct {
@@ -899,6 +818,12 @@ func archSameNameSet(a, b []string) bool {
 	return true
 }
 
+// archTemplateInApps 要求路径模板的静态骨架位于 apps/ 内（占位符按单段名替换后判断）。
+func archTemplateInApps(raw string) bool {
+	skeleton := archTemplatePlaceholderRe.ReplaceAllString(raw, "x")
+	return validRepoPath(skeleton) && strings.HasPrefix(skeleton, "apps/")
+}
+
 func archFileExistsAt(root, p string) bool {
 	info, err := os.Stat(filepath.Join(root, p))
 	return err == nil && !info.IsDir()
@@ -954,7 +879,8 @@ func archInversePrimaryPaths(primary, mapped *archPattern, mappedPath string) []
 }
 
 // checkArchNodeStyle 校验 tree 与 dependencies 的 props 必须写成单行 flow mapping，
-// tree.props.kind / props.ignore 的值不得加引号，relations.mapped 必须单行 flow sequence。
+// 契约 id、tree/dependencies/relations 节点 id、tree.props.kind/ignore 的值不得加引号，
+// relations.mapped 必须单行 flow sequence。
 // 展示约束是契约的一部分，交给 contract-check 固化。
 
 func (c *Checker) checkArchNodeStyle() {
@@ -980,13 +906,19 @@ func (c *Checker) checkArchNodeStyle() {
 		}
 		return nil
 	}
+	if idNode := mappingGet(root, "id"); idNode != nil && idNode.Kind == yaml.ScalarNode && idNode.Style != 0 {
+		c.rulef("architecture-tree", "%s: contract id must not be quoted", rel)
+	}
+	if stability := mappingGet(root, "stability"); stability != nil && stability.Kind == yaml.ScalarNode && stability.Style != 0 {
+		c.rulef("architecture-tree", "%s: stability must not be quoted", rel)
+	}
 	checkProps := func(props *yaml.Node, where string, checkKindIgnore bool) {
 		if props == nil {
 			return
 		}
 		if props.Kind != yaml.MappingNode || props.Style != yaml.FlowStyle {
 			c.rulef("architecture-tree", "%s: %s props must be a single-line flow mapping", rel, where)
-		} else if props.Line-1 >= 0 && props.Line-1 < len(lines) && !archFlowMappingOnOneLine(lines[props.Line-1], props.Column-1) {
+		} else if props.Line-1 >= 0 && props.Line-1 < len(lines) && !archFlowMappingOnOneLine(lines[props.Line-1], archColumnByteOffset(lines[props.Line-1], props.Column)) {
 			c.rulef("architecture-tree", "%s: %s props must be a single-line flow mapping", rel, where)
 		}
 		if checkKindIgnore {
@@ -1017,6 +949,13 @@ func (c *Checker) checkArchNodeStyle() {
 			if where == "" {
 				where = fmt.Sprintf("node[%d]", i)
 			}
+			if idNode := mappingGet(item, "id"); idNode != nil && idNode.Kind == yaml.ScalarNode && idNode.Style != 0 {
+				if tree {
+					c.rulef("architecture-tree", "%s: %s node id must not be quoted", rel, where)
+				} else {
+					c.rulef("architecture-dependency", "%s: %s node id must not be quoted", rel, where)
+				}
+			}
 			checkProps(mappingGet(item, "props"), where, tree)
 			if children := mappingGet(item, "children"); children != nil {
 				walk(children, where, tree)
@@ -1037,6 +976,9 @@ func (c *Checker) checkArchNodeStyle() {
 			if where == "" {
 				where = fmt.Sprintf("relations[%d]", i)
 			}
+			if idNode := mappingGet(item, "id"); idNode != nil && idNode.Kind == yaml.ScalarNode && idNode.Style != 0 {
+				c.rulef("architecture-relation", "%s: relations[%s] id must not be quoted", rel, where)
+			}
 			mapped := mappingGet(item, "mapped")
 			if mapped == nil {
 				continue
@@ -1045,11 +987,26 @@ func (c *Checker) checkArchNodeStyle() {
 				c.rulef("architecture-relation", "%s: relations[%s] mapped must be a single-line flow sequence", rel, where)
 				continue
 			}
-			if mapped.Line-1 >= 0 && mapped.Line-1 < len(lines) && !archFlowSequenceOnOneLine(lines[mapped.Line-1], mapped.Column-1) {
+			if mapped.Line-1 >= 0 && mapped.Line-1 < len(lines) && !archFlowSequenceOnOneLine(lines[mapped.Line-1], archColumnByteOffset(lines[mapped.Line-1], mapped.Column)) {
 				c.rulef("architecture-relation", "%s: relations[%s] mapped must be a single-line flow sequence", rel, where)
 			}
 		}
 	}
+}
+
+// archColumnByteOffset 把 YAML 解析器的 1-based 字符列号转换为字节下标（行内含中文时两者不同）。
+func archColumnByteOffset(line string, column int) int {
+	if column <= 1 {
+		return 0
+	}
+	count := 1
+	for i := range line {
+		if count == column {
+			return i
+		}
+		count++
+	}
+	return len(line)
 }
 
 // archFlowMappingOnOneLine 从 `{` 所在列起检查该映射在同一物理行内闭合。
@@ -1088,7 +1045,9 @@ func archFlowDelimitedOnOneLine(line string, start int, open, close byte) bool {
 		case close:
 			depth--
 			if depth == 0 {
-				return strings.TrimSpace(line[i+1:]) == ""
+				rest := strings.TrimSpace(line[i+1:])
+				// flow mapping 内嵌的 flow 序列在闭合后还有外层 `}`（或逗号），同样是单行。
+				return rest == "" || strings.Trim(rest, ",}] \t") == ""
 			}
 		}
 	}
@@ -1138,6 +1097,10 @@ func (c *Checker) checkArchRelations(t *archTree, doc map[string]any) {
 			c.rulef("architecture-relation", "%s: invalid primary template %q: %v", where, r.Primary, err)
 			continue
 		}
+		if !archTemplateInApps(r.Primary) {
+			c.rulef("architecture-relation", "%s: primary template %q must stay within apps/", where, r.Primary)
+			continue
+		}
 		mappedPatterns := make([]*archPattern, 0, len(r.Mapped))
 		seenMapped := map[string]bool{}
 		badPattern := false
@@ -1149,6 +1112,11 @@ func (c *Checker) checkArchRelations(t *archTree, doc map[string]any) {
 			mp, err := compileArchPattern(rawMapped, false)
 			if err != nil {
 				c.rulef("architecture-relation", "%s: invalid mapped template %q: %v", where, rawMapped, err)
+				badPattern = true
+				continue
+			}
+			if !archTemplateInApps(rawMapped) {
+				c.rulef("architecture-relation", "%s: mapped template %q must stay within apps/", where, rawMapped)
 				badPattern = true
 				continue
 			}
@@ -1177,6 +1145,10 @@ func (c *Checker) checkArchRelations(t *archTree, doc map[string]any) {
 				}
 				if !validRepoPath(mappedPath) {
 					c.rulef("architecture-relation", "%s: rendered mapped path %q is invalid", where, mappedPath)
+					continue
+				}
+				if !strings.HasPrefix(mappedPath, "apps/") {
+					c.rulef("architecture-relation", "%s: rendered mapped path %q must stay within apps/", where, mappedPath)
 					continue
 				}
 				if seenForPrimary[mappedPath] {
@@ -1300,13 +1272,16 @@ func ArchitectureRelationFindings(root string) []ArchRelationFinding {
 			Mapped:      archStringList(item["mapped"]),
 		}
 		primary, err := compileArchPattern(r.Primary, true)
-		if err != nil {
+		if err != nil || !archTemplateInApps(r.Primary) {
 			continue
 		}
 		mappedPatterns := make([]*archPattern, 0, len(r.Mapped))
 		for _, rawMapped := range r.Mapped {
 			mp, err := compileArchPattern(rawMapped, false)
 			if err != nil {
+				continue
+			}
+			if !archTemplateInApps(rawMapped) {
 				continue
 			}
 			if !archSameNameSet(primary.Names, mp.Names) {
@@ -1373,7 +1348,7 @@ func ArchitectureRelationFindings(root string) []ArchRelationFinding {
 	return findings
 }
 
-// archActualManagedFiles 返回真实文件系统中未落入 ignore=git/all 子树的文件 path ID。
+// archActualManagedFiles 返回 apps 源码真实文件系统中未落入 ignore=git/all 子树的文件 path ID。
 func (c *Checker) archActualManagedFiles(t *archTree) []string {
 	ignored := make([]string, 0)
 	for _, n := range t.ordered {
@@ -1382,7 +1357,8 @@ func (c *Checker) archActualManagedFiles(t *archTree) []string {
 		}
 	}
 	out := make([]string, 0)
-	_ = filepath.WalkDir(c.root, func(p string, d fs.DirEntry, err error) error {
+	appsRoot := filepath.Join(c.root, "apps")
+	_ = filepath.WalkDir(appsRoot, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
 		}

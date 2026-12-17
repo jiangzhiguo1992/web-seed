@@ -1,6 +1,7 @@
 # ADR 0054：architecture 精简树、mapped 单行展示与目录级纯依赖树
 
 - 状态：已采纳（取代 ADR 0053 中全量文件枚举、mapped 多行与 dependencies props/imports 的模型）
+- 2026-12-17 后续变更：[ADR 0055](0055-platform-architecture-apps-only-explicit-specials.md) 将 platform.architecture 收敛为 apps-only 源码树，显式特殊文件不再受规则约束且 `.gitkeep` 不再自动豁免，relations 改为 apps 内同源生成物组；本文全仓 tree 与宽范围 relations 仅作历史记录
 - 日期：2026-12-16
 - 关联：`contracts/platform/architecture.yaml`、`contracts/_meta/platform.architecture.yaml`、`scripts/cmd/internal/check/architecture.go`、`scripts/cmd/internal/check/architecture_dependencies.go`、`scripts/cmd/audit_architecture/main.go`
 

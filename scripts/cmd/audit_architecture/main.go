@@ -1,4 +1,4 @@
-// audit_architecture 只读巡检 platform.architecture 的 tree 与真实文件系统的差异，
+// audit_architecture 只读巡检 platform.architecture 的 apps 源码 tree 与真实文件系统的差异，
 // 输出缺失节点、未声明条目、kind 不符、relations 双向完整性差异，并给出修复提示。
 // 本命令不修改任何文件；契约源的更新仍由人工完成并交给 contract-check 校验。
 package main
@@ -108,6 +108,9 @@ func audit(root string) (*Report, error) {
 		return nil, err
 	}
 	rep := &Report{Declared: len(byPath)}
+	if len(roots) != 1 || roots[0].ID != "apps" || roots[0].Props.Kind != "dir" {
+		return nil, fmt.Errorf("architecture tree must contain exactly one root node apps (kind dir)")
+	}
 
 	var checkNode func(abs, rel string, n *archNode)
 	checkNode = func(abs, rel string, n *archNode) {
@@ -176,43 +179,7 @@ func audit(root string) (*Report, error) {
 		}
 	}
 
-	entries, err := os.ReadDir(root)
-	if err != nil {
-		return nil, err
-	}
-	rootDeclared := map[string]*archNode{}
-	for i := range roots {
-		rootDeclared[roots[i].ID] = &roots[i]
-	}
-	actualRoot := map[string]bool{}
-	for _, entry := range entries {
-		name := entry.Name()
-		actualRoot[name] = true
-		if n, ok := rootDeclared[name]; ok {
-			checkNode(filepath.Join(root, name), name, n)
-			continue
-		}
-		info, err := entry.Info()
-		if err != nil {
-			rep.add(Drift{Kind: "undeclared", Path: name, Detail: err.Error()})
-			continue
-		}
-		rep.add(Drift{Kind: "undeclared", Path: name, Detail: "actual root entry is not declared in tree", Suggestion: suggestNode(name, info.IsDir(), nil)})
-	}
-	var missingRoot []string
-	for name := range rootDeclared {
-		if !actualRoot[name] {
-			missingRoot = append(missingRoot, name)
-		}
-	}
-	sort.Strings(missingRoot)
-	for _, name := range missingRoot {
-		n := rootDeclared[name]
-		if isIgnoredNode(n) {
-			continue
-		}
-		rep.add(Drift{Kind: "missing", Path: name, Detail: fmt.Sprintf("declared %s not found on disk", n.Props.Kind)})
-	}
+	checkNode(filepath.Join(root, "apps"), "apps", &roots[0])
 	for _, f := range check.ArchitectureRelationFindings(root) {
 		kind := "relation-orphan-mapped"
 		if f.Kind == "mapped-missing" {
@@ -223,13 +190,10 @@ func audit(root string) (*Report, error) {
 	return rep, nil
 }
 
-// auditImplicitFileAllowed 判断开放目录下的实际文件是否被 file_naming/file_formats 规则隐式覆盖。
+// auditImplicitFileAllowed 判断 can_create_files 目录下的实际文件是否被 file_naming/file_formats 规则隐式覆盖。
 func auditImplicitFileAllowed(parent *archNode, name string) bool {
 	if parent == nil || !parent.Props.CanCreateFiles {
 		return false
-	}
-	if name == ".gitkeep" {
-		return true
 	}
 	if parent.Props.FileNamePattern == "" || len(parent.Props.FileFormats) == 0 {
 		return false
@@ -264,14 +228,14 @@ func suggestNode(rel string, isDir bool, parent *archNode) *Suggestion {
 	if isDir {
 		props += ", can_create_files: false, can_create_dirs: false"
 	}
-	yamlText := "- id: " + quoteYAML(name) + "\n  props: { " + props + " }\n"
+	yamlText := "- id: " + name + "\n  props: { " + props + " }\n"
 	sug := &Suggestion{YAML: yamlText}
 	if parent == nil {
 		return sug
 	}
 	if isDir {
 		if !parent.Props.CanCreateDirs {
-			sug.Warning = fmt.Sprintf("parent %s has can_create_dirs=false; widen the parent rule before adding a directory", parent.Path)
+			sug.Warning = fmt.Sprintf("parent %s has can_create_dirs=false; declare the directory explicitly instead of widening the parent rule", parent.Path)
 		} else if parent.Props.DirNamePattern != "" {
 			if re, err := regexp.Compile(parent.Props.DirNamePattern); err == nil && !re.MatchString(name) {
 				sug.Warning = fmt.Sprintf("dir name %q does not match parent dir_naming %q", name, parent.Props.DirNamePattern)
@@ -280,12 +244,12 @@ func suggestNode(rel string, isDir bool, parent *archNode) *Suggestion {
 		return sug
 	}
 	if !parent.Props.CanCreateFiles {
-		sug.Warning = fmt.Sprintf("parent %s has can_create_files=false; widen the parent rule before adding a file", parent.Path)
+		sug.Warning = fmt.Sprintf("parent %s has can_create_files=false; declare this special file explicitly instead of widening the parent rule", parent.Path)
 		return sug
 	}
 	if parent.Props.FileNamePattern != "" {
 		if re, err := regexp.Compile(parent.Props.FileNamePattern); err == nil && !re.MatchString(name) {
-			sug.Warning = fmt.Sprintf("file name %q does not match parent file_naming %q", name, parent.Props.FileNamePattern)
+			sug.Warning = fmt.Sprintf("file name %q does not match parent file_naming %q; declare this special file explicitly instead of widening the rule", name, parent.Props.FileNamePattern)
 			return sug
 		}
 	}
@@ -298,7 +262,7 @@ func suggestNode(rel string, isDir bool, parent *archNode) *Suggestion {
 			}
 		}
 		if !ok {
-			sug.Warning = fmt.Sprintf("file name %q does not match parent file_formats %v", name, parent.Props.FileFormats)
+			sug.Warning = fmt.Sprintf("file name %q does not match parent file_formats %v; declare this special file explicitly instead of widening the rule", name, parent.Props.FileFormats)
 		}
 	}
 	return sug

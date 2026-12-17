@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -112,7 +113,7 @@ func (c *Checker) checkVersions() {
 		return
 	}
 	rel := relPath(c.root, versionsPath)
-	allPaths := c.archManagedFilePaths()
+	allPaths := repoManifestFiles(c.root)
 	goMods := c.collectGoMods(allPaths)
 	webPkgs := map[string]archWebPackage{}
 	for _, p := range allPaths {
@@ -427,6 +428,41 @@ func (c *Checker) checkVersions() {
 		}
 	}
 
+}
+
+// repoManifestFiles 返回版本矩阵需要覆盖的全仓清单/部署文件。
+// platform.versions 独立于 platform.architecture 的 apps-only 源码树，不能被后者裁剪。
+func repoManifestFiles(root string) []string {
+	out := make([]string, 0)
+	skipDirs := map[string]bool{
+		".git": true, "node_modules": true, "dist": true, "build": true, "coverage": true,
+		"test-results": true, "playwright-report": true, ".vite": true, ".cache": true,
+		".idea": true, ".playwright-mcp": true, ".ruff_cache": true,
+	}
+	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		rel, e := filepath.Rel(root, p)
+		if e != nil || rel == "." {
+			return nil
+		}
+		rel = filepath.ToSlash(rel)
+		if d.IsDir() {
+			if skipDirs[d.Name()] {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		base := path.Base(rel)
+		if base == ".DS_Store" || base == ".gitkeep" || strings.HasSuffix(base, ".tsbuildinfo") || strings.HasSuffix(base, ".out") {
+			return nil
+		}
+		out = append(out, rel)
+		return nil
+	})
+	sort.Strings(out)
+	return out
 }
 
 // archSplitImageRef 把 id:tag 拆成 id 与 tag（按最后一个冒号）。

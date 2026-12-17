@@ -1,5 +1,5 @@
 // architecture_dependencies.go 校验 platform.architecture 的 dependencies：
-// 目录级单向依赖树、源码覆盖、祖先链依赖边界与 public 访问。
+// apps 源码目录级单向依赖树、源码覆盖、祖先链依赖边界与 public 访问。
 package check
 
 import (
@@ -46,8 +46,8 @@ func archLanguageForPath(p string) string {
 	return ""
 }
 
-// checkArchDependencyDefs 校验目录级单向依赖树：节点只有 id/description/children，
-// id 是 tree 中已声明的目录 path ID；children 是允许依赖的下层目录节点。
+// checkArchDependencyDefs 校验 apps 源码目录级单向依赖树：节点只有 id/description/children，
+// id 是 tree 中已声明的 apps 内目录 path ID；children 是允许依赖的下层目录节点。
 func (c *Checker) checkArchDependencyDefs(t *archTree, doc map[string]any) []archDependency {
 	rel := t.rel
 	seenID := map[string]bool{}
@@ -83,6 +83,9 @@ func (c *Checker) checkArchDependencyDefs(t *archTree, doc map[string]any) []arc
 		}
 		if _, hasProps := item["props"]; hasProps {
 			c.rulef("architecture-dependency", "%s: props is not allowed; use top-level id/description/children", where)
+		}
+		if d.ID != "" && !strings.HasPrefix(d.ID, "apps/") {
+			c.rulef("architecture-dependency", "%s: id %s must be a directory under apps/", where, d.ID)
 		}
 		tn, ok := t.byPath[d.ID]
 		if !ok || d.ID == "" {

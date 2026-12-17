@@ -517,6 +517,7 @@ self:     doctor（模板自身健康）
 `contract-check` 将它与 `go.mod` 的 go/require 指令、`apps/web/.nvmrc`、`package.json` 的 engines/packageManager/依赖声明、Dockerfile 的 FROM、
 `deploys/compose.yaml` 与 CI 的 image 声明双向对账；未登记或版本漂移直接失败。`go.sum` / `pnpm-lock.yaml` 仍负责精确传递依赖锁定。
 版本矩阵属平台契约（`platform/versions.yaml`），不属于 `platform/architecture.yaml`。
+`platform.architecture` 只约束 `apps/` 源码：tree 唯一根节点是 `apps`，规则只覆盖 `file_naming`/`file_formats` 可推导的常规文件，规则外的特殊文件与全部子目录必须显式列出（不存在 `.gitkeep` 自动豁免）；dependencies 与 relations 同样只允许 `apps/` 内的路径。`make contract-check` 校验 tree 存在性/声明完整性、rules 语法与 relations 双向级联，`make audit-architecture` 只读巡检同一范围。
 
 升级提示：升级 Go/Node/pnpm 或依赖后运行 `make versions-report`；它打印矩阵摘要（含各分组依赖数），并对漂移行给出分组、`source`/`version`/manifest 与必填字段提示（`versions-*` 规则同样出现在 `make contract-check` 输出）。`lefthook` 的 `contracts-tools` 钩子已覆盖 `contracts/**`、`apps/**`（含 `apps/web/.nvmrc`）、`deploys/**`、`.github/workflows/**` 与 `scripts/cmd/go.{mod,sum}`，CI 的 `contracts` job 在 `contract-check` 后运行 `versions-report`。
 

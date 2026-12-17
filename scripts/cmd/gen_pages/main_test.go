@@ -699,3 +699,37 @@ func TestFieldControlWidgetUsesAppliesToKinds(t *testing.T) {
 		}
 	}
 }
+
+func TestStalePageRenderers(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "apps/web/admin/src/generated")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"AccountPage.generated.ts", "GhostPage.generated.ts", "WidgetHarness.vue", "errors.ts"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files := []pageComponentFile{
+		{Path: "apps/web/admin/src/generated/AccountPage.generated.ts"},
+		{Path: "apps/web/admin/src/generated/page-registry.ts"},
+	}
+	stale, err := stalePageRenderers(root, files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stale) != 1 || stale[0] != "apps/web/admin/src/generated/GhostPage.generated.ts" {
+		t.Fatalf("stale page renderers = %v, want only GhostPage.generated.ts", stale)
+	}
+	if err := os.Remove(filepath.Join(dir, "GhostPage.generated.ts")); err != nil {
+		t.Fatal(err)
+	}
+	stale, err = stalePageRenderers(root, files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stale) != 0 {
+		t.Fatalf("stale page renderers after cleanup = %v", stale)
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"go.yaml.in/yaml/v4"
 
@@ -310,6 +311,27 @@ func main() {
 		os.Exit(1)
 	}
 	files = append(files, renderPageRegistry(files), renderPageTypes(), renderPageRedirects(redirects))
+	stale, err := stalePageRenderers(*root, files)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "gen_pages:", err)
+		os.Exit(1)
+	}
+	if *check {
+		for _, path := range stale {
+			fmt.Fprintf(os.Stderr, "gen_pages: %s has no page contract; run make gen-pages to remove stale renderer\n", path)
+		}
+		if len(stale) > 0 {
+			os.Exit(1)
+		}
+	} else {
+		for _, path := range stale {
+			if err := os.Remove(filepath.Join(*root, path)); err != nil {
+				fmt.Fprintln(os.Stderr, "gen_pages:", err)
+				os.Exit(1)
+			}
+			fmt.Printf("removed %s\n", path)
+		}
+	}
 	for _, file := range files {
 		path := filepath.Join(*root, file.Path)
 		if *check {
@@ -333,6 +355,37 @@ func main() {
 	if *check {
 		fmt.Println("pages: OK")
 	}
+}
+
+// stalePageRenderers 返回 apps/web/admin/src/generated 下没有页面契约对应的 *Page.generated.ts。
+// 页面契约删除后必须级联删除对应 renderer；该检查补偿 architecture relations 不再跨 apps/ 的问题。
+func stalePageRenderers(root string, files []pageComponentFile) ([]string, error) {
+	expected := map[string]bool{}
+	for _, file := range files {
+		if strings.HasSuffix(file.Path, "Page.generated.ts") {
+			expected[filepath.ToSlash(file.Path)] = true
+		}
+	}
+	dir := filepath.Join(root, "apps", "web", "admin", "src", "generated")
+	entries, err := os.ReadDir(dir)
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	stale := make([]string, 0)
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), "Page.generated.ts") {
+			continue
+		}
+		rel := filepath.ToSlash(filepath.Join("apps/web/admin/src/generated", entry.Name()))
+		if !expected[rel] {
+			stale = append(stale, rel)
+		}
+	}
+	sort.Strings(stale)
+	return stale, nil
 }
 
 // reportCoverage 列出契约声明 page placement、但 gen_pages 仍没有 renderer 的 widget。
