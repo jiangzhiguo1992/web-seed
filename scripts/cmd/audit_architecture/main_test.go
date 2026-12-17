@@ -143,21 +143,58 @@ func TestAuditAcceptsImplicitOpenDirectoryFile(t *testing.T) {
 	}
 }
 
-func TestAuditDoesNotAutoExemptGitkeep(t *testing.T) {
+func TestAuditIgnoresGitkeep(t *testing.T) {
 	root := fixtureRoot(t)
 	writeFixture(t, root, "apps/src/.gitkeep", "")
+	writeFixture(t, root, "apps/.gitkeep", "")
 	rep, err := audit(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	found := false
-	for _, d := range rep.Drifts {
-		if d.Kind == "undeclared" && d.Path == "apps/src/.gitkeep" {
-			found = true
-		}
+	if len(rep.Drifts) != 0 {
+		t.Fatalf(".gitkeep must be ignored by tree/audit: %+v", rep.Drifts)
 	}
-	if !found {
-		t.Fatalf("undeclared .gitkeep must be reported: %+v", rep.Drifts)
+}
+
+func TestAuditAcceptsImplicitOpenDirectoryDirs(t *testing.T) {
+	root := t.TempDir()
+	writeFixture(t, root, "contracts/platform/architecture.yaml", `id: platform.architecture
+summary: "audit dir fixture"
+schema_version: 1
+stability: draft
+do_not: [ "x" ]
+tree:
+  - id: apps
+    props: { description: "apps root", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+    children:
+      - id: src
+        props: { description: "source dir", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: true, dir_naming: "^[a-z][a-z0-9_]*$", dir_file_formats: [.go] }
+`)
+	writeFixture(t, root, "apps/src/account/account.go", "package account\n")
+	writeFixture(t, root, "apps/src/account/.gitkeep", "")
+	rep, err := audit(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Drifts) != 0 {
+		t.Fatalf("implicit dirs/files matching rules must not drift: %+v", rep.Drifts)
+	}
+	writeFixture(t, root, "apps/src/user/user.go", "package user\n")
+	writeFixture(t, root, "apps/src/Bad-Name/x.go", "package bad\n")
+	writeFixture(t, root, "apps/src/account/bad.md", "# x\n")
+	rep, err = audit(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]bool{}
+	for _, d := range rep.Drifts {
+		got[d.Path] = true
+	}
+	if !got["apps/src/Bad-Name"] || !got["apps/src/account/bad.md"] {
+		t.Fatalf("non-rule implicit dir/file must drift: %+v", rep.Drifts)
+	}
+	if got["apps/src/user/user.go"] || got["apps/src/account/account.go"] {
+		t.Fatalf("rule-covered implicit entries must not drift: %+v", rep.Drifts)
 	}
 }
 
@@ -213,7 +250,7 @@ func TestAuditRelationsBidirectionalTips(t *testing.T) {
 			missing = &rep.Drifts[i]
 		}
 	}
-	if missing == nil || missing.Path != "apps/out/a.txt" || !strings.Contains(missing.Detail, "recreate it from primary") {
+	if missing == nil || missing.Path != "apps/out/a.txt" || !strings.Contains(missing.Detail, "recreated from primary") {
 		t.Fatalf("missing mapped relation drift not reported: %+v", rep.Drifts)
 	}
 

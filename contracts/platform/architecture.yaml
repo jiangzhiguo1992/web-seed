@@ -1,19 +1,20 @@
-# 架构契约：只约束 apps 源码目录的目录/文件树、模式化级联映射与目录级单向依赖树。
+# 架构契约：apps 源码目录树由规则优先定义（地基性特殊节点显式、.gitkeep 忽略），
+# relations 是仓库级文件/目录/模板映射，dependencies 是 apps 目录级单向依赖树。
 
 id: platform.architecture
-summary: "架构约束：apps 源码文件/目录树（规则隐式枚举 + 特殊文件显式）、模式化级联映射与目录级单向依赖"
+summary: "架构约束：apps 源码规则优先目录树（特殊节点显式、.gitkeep 忽略）、通用级联映射与目录级单向依赖"
 schema_version: 1
 stability: draft
 do_not:
-  - "platform.architecture 只约束 apps 源码目录；contracts、docs、scripts 等非 apps 路径不得写入 tree、dependencies、relations"
-  - "禁止在 tree 之外新增任何 apps 文件或目录；新增/移动/删除前先改 tree 对应节点；can_create_files=true 的目录按 file_naming/file_formats 隐式覆盖规则内文件，规则外的特殊文件与特殊目录必须显式声明，不得为个别特殊文件放宽 rule 兼容所有"
-  - "fixed=true 的条目不可删除、改名或移动；生成物缺失时必须按 relations 的同源生成组重建，primary 缺失时 mapped 必须同步清理或重新生成"
-  - "依赖方向只能沿 dependencies 目录级树向祖先链单向依赖；只有 apps 内的目录可作为依赖节点，未列出的依赖一律禁止；外部库由 platform.versions 对账，不在 architecture 中声明 imports/forbidden_imports"
+  - "tree 与 dependencies 只约束 apps 源码，contracts、docs、scripts 等非 apps 路径不得写入；relations 是仓库级通用映射，可覆盖 contracts 与 apps 之间的文件、目录或模板关系"
+  - "tree 只定义地基性特殊节点；范式化文件/子目录写在所在目录的 file_naming/file_formats/dir_naming/dir_file_formats 规则中隐式覆盖，不得每次新增文件都改 tree，也不得为个别特殊文件放宽规则兼容所有；.gitkeep 不写入 tree、不参与任何校验"
+  - "fixed=true 的条目不可删除、改名或移动；relations 的 primary 缺失时 mapped 必须同步清理或重新生成，mapped 缺失时必须按 primary 重建（目录映射按同名相对路径镜像）"
+  - "依赖方向只能沿 dependencies 目录级树向祖先链单向依赖；只有 apps 内目录可作为依赖节点（可由 tree 或 dir_naming 规则隐式覆盖），未列出的依赖一律禁止；外部库由 platform.versions 对账，不在 architecture 中声明 imports/forbidden_imports"
   - "public=false 的文件/目录不得被其允许访问范围之外的源码 import"
 
 tree:
   - id: apps
-    props: { description: "应用源码根目录：后端 Go API 与前端 Web 工作区；platform.architecture 只约束此处", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+    props: { description: "应用源码根目录：后端 Go API 与前端 Web 工作区；tree 与 dependencies 只约束此处", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
     children:
       - id: api
         props: { description: "Go 后端 API 应用：入口、模块、平台适配、生成物与数据库产物", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
@@ -44,24 +45,14 @@ tree:
                     props: { description: "adminapi 应用装配包：配置、日志、HTTP 服务与模块挂载", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]go$', file_formats: [ .go ], can_create_dirs: false }
                     children:
                       - id: handlers
-                        props: { description: "adminapi HTTP 处理器装配占位目录（当前仅 .gitkeep，后续放生成契约处理器接线）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]go$', file_formats: [ .go ], can_create_dirs: false }
-                        children:
-                          - id: .gitkeep
-                            props: { description: "apps/api/internal/composition/adminapi/handlers 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
+                        props: { description: "adminapi HTTP 处理器装配目录（当前为空，后续放生成契约处理器接线）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]go$', file_formats: [ .go ], can_create_dirs: false }
               - id: generated
                 props: { description: "契约生成的 Go 产物目录（禁止手改）：gen-config/gen-errors/gen-db 输出的 *_gen.go 由规则隐式覆盖，gen-model 输出在 model 子目录", kind: dir, fixed: true, ignore: none, public: true, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*_gen[.]go$', file_formats: [ .go ], can_create_dirs: false }
                 children:
-                  - id: .gitkeep
-                    props: { description: "apps/api/internal/generated 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
                   - id: model
                     props: { description: "契约生成的 Go 读模型目录（make gen-model 输出 model_gen.go，禁止手改）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*_gen[.]go$', file_formats: [ .go ], can_create_dirs: false }
               - id: modules
-                props: { description: "业务模块根目录：每个模块一个子目录，目录名须与 platform.registry.modules 对齐；直接子目录命名受 dir_naming 约束", kind: dir, fixed: true, ignore: none, public: true, can_create_files: false, can_create_dirs: true, dir_naming: '^[a-z][a-z0-9_]*$', dir_file_formats: [ .go ] }
-                children:
-                  - id: .gitkeep
-                    props: { description: "apps/api/internal/modules 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
-                  - id: account
-                    props: { description: "账号与认证模块：业务逻辑、PostgreSQL 适配与注销通知投递", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]go$', file_formats: [ .go ], can_create_dirs: false }
+                props: { description: "业务模块根目录：每个模块一个子目录，目录须与 platform.registry.modules 对应；子目录命名与目录内隐式文件格式由 dir_naming/dir_file_formats 规则覆盖，无需逐个列举模块", kind: dir, fixed: true, ignore: none, public: true, can_create_files: false, can_create_dirs: true, dir_naming: '^[a-z][a-z0-9_]*$', dir_file_formats: [ .go ] }
               - id: platform
                 props: { description: "平台适配层：配置、HTTP 服务器装配、可观测性与验收故障注入", kind: dir, fixed: true, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
                 children:
@@ -72,22 +63,13 @@ tree:
                   - id: httpserver
                     props: { description: "HTTP 服务器装配、problem 响应与请求管线适配", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]go$', file_formats: [ .go ], can_create_dirs: false }
                   - id: observability
-                    props: { description: "平台可观测性适配占位包（当前仅 .gitkeep，后续接日志/追踪/指标适配）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]go$', file_formats: [ .go ], can_create_dirs: false }
-                    children:
-                      - id: .gitkeep
-                        props: { description: "apps/api/internal/platform/observability 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
+                    props: { description: "平台可观测性适配包（当前为空，后续接日志/追踪/指标适配）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]go$', file_formats: [ .go ], can_create_dirs: false }
                   - id: trace
                     props: { description: "W3C traceparent 追踪上下文与请求关联工具", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]go$', file_formats: [ .go ], can_create_dirs: false }
           - id: migrations
             props: { description: "数据库迁移产物目录：goose 基线迁移由 make gen-db 生成，编号命名 NNNN_name.sql 由规则隐式覆盖，禁止手改", kind: dir, fixed: true, ignore: none, public: false, can_create_files: true, file_naming: '^[0-9]{4}_[a-z][a-z0-9_]*[.]sql$', file_formats: [ .sql ], can_create_dirs: false }
-            children:
-              - id: .gitkeep
-                props: { description: "apps/api/migrations 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
           - id: queries
             props: { description: "SQL 查询文件目录（sqlc 输入）；查询文件按 snake_case.sql 规则隐式覆盖", kind: dir, fixed: true, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]sql$', file_formats: [ .sql ], can_create_dirs: false }
-            children:
-              - id: .gitkeep
-                props: { description: "apps/api/queries 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
           - id: schema.sql
             props: { description: "由 make gen-db 生成：当前契约的 PostgreSQL 目标态 DDL（sqlc 输入，禁止手改；与迁移基线同源）", kind: file, fixed: false, ignore: none, public: false }
       - id: web
@@ -129,38 +111,19 @@ tree:
                   - id: App.vue
                     props: { description: "管理端根组件：装配全局 Provider、页面壳与当前账号宿主", kind: file, fixed: false, ignore: none, public: false }
                   - id: app
-                    props: { description: "应用级扩展占位目录：布局、Provider 与路由注册（当前仅保留 .gitkeep）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
-                    children:
-                      - id: layouts
-                        props: { description: "应用布局占位目录（当前为空）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
-                        children:
-                          - id: .gitkeep
-                            props: { description: "apps/web/admin/src/app/layouts 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
-                      - id: providers
-                        props: { description: "应用 Provider 占位目录（当前为空）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
-                        children:
-                          - id: .gitkeep
-                            props: { description: "apps/web/admin/src/app/providers 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
-                      - id: router
-                        props: { description: "应用路由占位目录（当前为空）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
-                        children:
-                          - id: .gitkeep
-                            props: { description: "apps/web/admin/src/app/router 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
+                    props: { description: "应用级扩展目录：layouts/providers/router 等子目录按 dir_naming 规则隐式覆盖，子目录内文件仅允许 Web 源码格式", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: true, dir_naming: '^[a-z][a-z0-9-]*$', dir_file_formats: [ .ts, .tsx, .vue, .css, .json ] }
                   - id: e2e
-                    props: { description: "管理端 E2E 页面承载源码根目录（仅 pages 子目录）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+                    props: { description: "管理端 E2E 页面承载源码根目录", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
                     children:
                       - id: pages
-                        props: { description: "E2E 页面承载实现目录：PageShellHarness 与独立挂载入口", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+                        props: { description: "E2E 页面承载实现目录：PageShellHarness 与独立挂载入口（特殊入口文件显式声明）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
                         children:
                           - id: PageShellHarness.vue
                             props: { description: "E2E 页面壳承载组件：把生成的页面实现挂载到 PageShell，供 Playwright 验收复用", kind: file, fixed: false, ignore: none, public: false }
                           - id: main.ts
                             props: { description: "E2E 页面承载入口：挂载 PageShellHarness 并建立测试路由", kind: file, fixed: false, ignore: none, public: false }
                   - id: features
-                    props: { description: "管理端功能模块占位目录（当前为空）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
-                    children:
-                      - id: .gitkeep
-                        props: { description: "apps/web/admin/src/features 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
+                    props: { description: "管理端功能模块目录：功能子目录按 dir_naming 规则隐式覆盖，子目录内仅允许 Web 源码格式", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: true, dir_naming: '^[a-z][a-z0-9-]*$', dir_file_formats: [ .ts, .tsx, .vue, .css, .json ] }
                   - id: generated
                     props: { description: "契约生成的页面 renderer、页面元数据、错误与 widget 承载产物（禁止手改）：每个页面 renderer 按 *Page.generated.ts 命名规则隐式覆盖，固定名称聚合产物显式列出", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[A-Z][A-Za-z0-9]*Page[.]generated[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
                     children:
@@ -177,34 +140,22 @@ tree:
                   - id: main.ts
                     props: { description: "管理端应用入口：创建 Vue 应用、挂载路由壳并加载全局样式", kind: file, fixed: false, ignore: none, public: false }
                   - id: pages
-                    props: { description: "管理端手写页面组件占位目录（当前为空；页面实现由契约生成到 generated）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
-                    children:
-                      - id: .gitkeep
-                        props: { description: "apps/web/admin/src/pages 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
+                    props: { description: "管理端手写页面组件目录：直接页面组件按 PascalCase Vue 规则隐式覆盖，页面子目录按 dir_naming 规则隐式覆盖", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[A-Z][A-Za-z0-9]*[.]vue$', file_formats: [ .vue ], can_create_dirs: true, dir_naming: '^[a-z][a-z0-9-]*$', dir_file_formats: [ .ts, .tsx, .vue, .css, .json ] }
                   - id: shared
-                    props: { description: "管理端共享视图、路由辅助、错误模型与测试工具：顶层 Vue 组件与 TS 模块按命名规则隐式覆盖，测试文件、占位目录与子域显式声明", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^([A-Z][A-Za-z0-9]*[.]vue|[a-z][A-Za-z0-9-]*[.]ts)$', file_formats: [ .ts, .vue ], can_create_dirs: false }
+                    props: { description: "管理端共享视图、路由辅助、错误模型与测试工具：顶层 Vue/TS 模块按命名规则隐式覆盖，测试文件与子域显式声明", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^([A-Z][A-Za-z0-9]*[.]vue|[a-z][A-Za-z0-9-]*[.]ts)$', file_formats: [ .ts, .vue ], can_create_dirs: false }
                     children:
                       - id: api
-                        props: { description: "共享 API 适配占位目录（当前为空）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
-                        children:
-                          - id: .gitkeep
-                            props: { description: "apps/web/admin/src/shared/api 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
+                        props: { description: "共享 API 适配目录：TS 适配模块按 snake/kebab 命名规则隐式覆盖", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9-]*[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
                       - id: frontend-error.test.mjs
                         props: { description: "前端错误模型单元测试（node:test）：验证 frontendError 消费生成错误目录", kind: file, fixed: false, ignore: none, public: false }
                       - id: lib
-                        props: { description: "共享工具库占位目录（当前为空）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
-                        children:
-                          - id: .gitkeep
-                            props: { description: "apps/web/admin/src/shared/lib 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
+                        props: { description: "共享工具库目录：TS 工具模块按 snake/kebab 命名规则隐式覆盖", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9-]*[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
                       - id: locales
                         props: { description: "前端 i18n 文案投影（JSON，按 locale 分文件；语言标签命名由规则隐式覆盖）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z]{2}(-[A-Z]{2})?[.]json$', file_formats: [ .json ], can_create_dirs: false }
                       - id: testing
                         props: { description: "前端测试辅助目录：testid 等测试定位工具，TS 模块按规则隐式覆盖", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[a-z][a-z0-9-]*[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
                       - id: ui
-                        props: { description: "共享 UI 组件占位目录（当前为空）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
-                        children:
-                          - id: .gitkeep
-                            props: { description: "apps/web/admin/src/shared/ui 的目录占位文件", kind: file, fixed: false, ignore: none, public: false }
+                        props: { description: "共享 UI 组件目录：PascalCase Vue 组件按命名规则隐式覆盖", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[A-Z][A-Za-z0-9]*[.]vue$', file_formats: [ .vue ], can_create_dirs: false }
                   - id: style.css
                     props: { description: "管理端全局样式入口：引入 Tailwind 与 design-system 主题变量", kind: file, fixed: false, ignore: none, public: true }
               - id: test-results
@@ -357,6 +308,12 @@ dependencies:
     description: "共享 ESLint 配置包：依赖树根作用域，不依赖内部应用模块"
 
 relations:
+  - { id: table-entity, description: "数据表契约目录与领域实体契约目录一对一映射：tables 与 entities 下同名文件（含 _base.yaml）互为镜像；任一侧缺失必须重建或跟随 primary 删除", primary: contracts/data/tables, mapped: [ contracts/data/entities ] }
+  - { id: error-i18n, description: "错误契约目录与 i18n 文案契约目录一对一映射：errors 与 i18n 下同名文件（含 _base.yaml）互为镜像；任一侧缺失必须重建或跟随 primary 删除", primary: contracts/platform/errors, mapped: [ contracts/platform/i18n ] }
+  - { id: service-query, description: "能力服务契约目录与数据查询契约目录一对一映射：services 与 queries 下同名文件互为镜像；任一侧缺失必须重建或跟随 primary 删除", primary: contracts/capabilities/services, mapped: [ contracts/data/queries ] }
+  - { id: http-protocol-scenario, description: "HTTP 协议契约目录与协议验收场景目录一对一映射：同名 YAML 互为镜像；任一侧缺失必须重建或跟随 primary 删除", primary: contracts/capabilities/protocols/http, mapped: [ contracts/scenarios/protocols/http ] }
+  - { id: service-scenario, description: "能力服务契约目录与表数据验收场景目录一对一映射：同名 YAML 互为镜像；任一侧缺失必须重建或跟随 primary 删除", primary: contracts/capabilities/services, mapped: [ contracts/scenarios/tables ] }
+  - { id: page-renderer, description: "页面契约与同名生成页面 renderer 一对一路径模板映射：页面契约缺失时必须删除对应 renderer，renderer 缺失时必须按页面契约重新生成", primary: "contracts/features/pages/{name}.yaml", mapped: [ "apps/web/admin/src/generated/{name:pascal}Page.generated.ts" ] }
   - { id: model-outputs, description: "Go 读模型与前端 TS 模型同由 make gen-model 从实体/枚举契约生成：model_gen.go 存在则 model.ts 必须存在并保持同源，model_gen.go 缺失时 model.ts 也须重新生成或跟随清理", primary: apps/api/internal/generated/model/model_gen.go, mapped: [ apps/web/packages/api-client/src/generated/model.ts ] }
   - { id: db-outputs, description: "数据库目标态 DDL、基线迁移与 CHECK 约束错误映射同由 make gen-db 生成：schema.sql 存在则两个映射文件必须存在且同源，schema.sql 缺失时跟随清理或重新生成", primary: apps/api/schema.sql, mapped: [ apps/api/migrations/0001_baseline.sql, apps/api/internal/generated/constraint_errors_gen.go ] }
   - { id: error-outputs, description: "Go 后端错误常量与前端错误目录同由 make gen-errors 生成：errors_gen.go 存在则 errors.ts 必须存在且同源，errors_gen.go 缺失时跟随清理或重新生成", primary: apps/api/internal/generated/errors_gen.go, mapped: [ apps/web/admin/src/generated/errors.ts ] }

@@ -1,4 +1,4 @@
-# 架构契约：只约束 apps 源码目录的文件/目录树（规则隐式枚举 + 特殊文件显式）、模式化级联映射与目录级单向依赖树。
+# 架构契约：apps 源码目录规则优先的文件/目录树（规则隐式枚举 + 地基性特殊节点显式）、通用 relations 映射与目录级单向依赖树。
 
 id: meta.platform.architecture
 title: "架构约束：apps 源码文件目录树、映射级联与目录级单向依赖树"
@@ -43,26 +43,26 @@ fields:
     required: true
     min_items: 1
     node_ref: entry
-    description: "apps 源码目录树：唯一根节点为 apps（kind=dir），children 才是受约束的 apps 子树；节点为 id/props/children，props 单行 flow mapping 展示；can_create_files=true 的目录中符合 file_naming/file_formats 的普通文件无需在 children 逐一列举（由真实文件隐式声明），规则外的特殊文件、固定/忽略等文件与全部子目录必须显式声明；非 apps 路径不得写入"
+    description: "apps 源码目录树：唯一根节点为 apps（kind=dir），children 才是受约束的 apps 子树；节点为 id/props/children，props 单行 flow mapping 展示；tree 只写地基性特殊文件/目录（配置、入口、固定/忽略等），范式化内容由目录规则隐式覆盖：can_create_files=true 时符合 file_naming/file_formats 的文件无需列举，can_create_dirs=true 时符合 dir_naming 的子目录无需列举且其规则域内隐式文件须命中 dir_file_formats；.gitkeep 不进入 tree、不参与任何校验；非 apps 路径不得写入"
 
   - name: dependencies
     type: _types.structures.list<_types.structures.object>
     required: true
     min_items: 1
     node_ref: dependency
-    description: "apps 源码目录级单向依赖树（森林）：节点只有 id/description/children，id 必须是 tree 中已声明的 apps 内目录 path ID（不统计文件级目标，不得指向 apps 外），不再写 props/target/imports/forbidden_imports/depends_on/depended_by/forbidden_depends_on/forbidden_depended_by；嵌套 children 表示可依赖方向，子节点只能依赖自身与祖先链上的目录节点"
+    description: "apps 源码目录级单向依赖树（森林）：节点只有 id/description/children，id 必须是 apps 内目录 path ID，可由 tree 显式声明或由目录 dir_naming 规则隐式覆盖（不统计文件级目标，不得指向 apps 外），不再写 props/target/imports/forbidden_imports/depends_on/depended_by/forbidden_depends_on/forbidden_depended_by；嵌套 children 表示可依赖方向，子节点只能依赖自身与祖先链上的目录节点"
 
   - name: relations
     type: _types.structures.list<_types.structures.object>
     required: true
     min_items: 1
     unique_key: id
-    description: "apps 源码内模式化级联映射：primary 是权威侧（或同源生成组基准）文件路径模板，mapped 跟随 primary 存在；所有模板与渲染结果必须位于 apps/ 内；primary 缺失则删除或重新生成 mapped，mapped 缺失则按 primary 重建；不枚举具体文件、不兼容旧 sources/targets/source/kinds/command/cardinality"
+    description: "通用级联映射：primary 是权威侧文件、目录或文件路径模板，mapped 跟随 primary 存在；支持文件字面一对多、目录按相同相对路径一一镜像、{name} 占位符模板批量映射（如 tables↔entities、errors↔i18n、页面契约↔renderer）；primary 缺失则删除或重新生成 mapped，mapped 缺失则按 primary 重建；不枚举具体文件、不兼容旧 sources/targets/source/kinds/command/cardinality"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9-]*$', description: "关系 ID（kebab-case，全局唯一）" }
       - { name: description, type: _types.basics.string, required: true, description: "关系用途与级联方向说明" }
-      - { name: primary, type: _types.basics.string, required: true, min_len: 1, description: "apps 内权威侧或同源生成组基准文件路径模板；支持 {name} 占位符，单个模板内占位符名唯一且使用 snake_case；primary 占位符不得带大小写变换；无占位符的字面路径用于固定生成物或特殊关系" }
-      - { name: mapped, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, unique: true, description: "跟随 primary 的 apps 内映射文件路径模板列表（必须单行 flow 列表 [ ... ] 展示）；占位符集合必须与 primary 完全一致，可写作 {name:pascal|camel|snake|kebab} 做大小写变换；primary 存在时 mapped 必须存在，primary 缺失时 mapped 必须删除或重新生成" }
+      - { name: primary, type: _types.basics.string, required: true, min_len: 1, description: "权威侧仓库相对路径：可以是文件、目录，或含 {name} 占位符的文件路径模板；目录表示与 mapped 目录按相同相对路径一一镜像；支持 {name} 占位符，单个模板内占位符名唯一且使用 snake_case；primary 占位符不得带大小写变换" }
+      - { name: mapped, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, unique: true, description: "跟随 primary 的仓库相对路径/模板列表（必须单行 flow 列表 [ ... ] 展示）；文件/目录关系填路径，模板关系占位符集合必须与 primary 完全一致并可写作 {name:pascal|camel|snake|kebab} 做大小写变换；primary 存在时 mapped 必须存在，primary 缺失时 mapped 必须删除或重新生成" }
 
 nodes:
   entry:
@@ -80,21 +80,21 @@ nodes:
         - { name: can_create_files, type: _types.basics.boolean, required: false, default: false, description: "仅目录可声明且必填：是否允许该目录出现未在 children 显式声明的文件；true 时规则内普通文件由 file_naming/file_formats 隐式声明（默认 kind=file、fixed=false、ignore=none、public=true），children 中显式声明的文件是特殊文件，可不受规则限制" }
         - { name: file_naming, type: _types.basics.string, required: false, min_len: 1, description: "can_create_files=true 时必填：该目录中未显式声明文件的文件名完整正则（Go RE2）；children 中显式声明的特殊文件不受此规则限制" }
         - { name: file_formats, type: _types.structures.list<_types.basics.string>, required: false, min_items: 1, unique: true, description: "can_create_files=true 时必填、false 时禁止：未被显式声明而由规则隐式覆盖的文件允许格式（.ext 后缀或精确文件名，如 .go、Dockerfile）；显式特殊文件不受约束" }
-        - { name: can_create_dirs, type: _types.basics.boolean, required: false, default: false, description: "仅目录可声明且必填：是否声明该目录的直接子目录命名规则；子目录仍须在 children 显式声明" }
-        - { name: dir_naming, type: _types.basics.string, required: false, min_len: 1, description: "can_create_dirs=true 时必填：该目录全部直接子目录名的完整正则（Go RE2）" }
-        - { name: dir_file_formats, type: _types.structures.list<_types.basics.string>, required: false, min_items: 1, unique: true, description: "can_create_dirs=true 时必填、false 时禁止：该目录整棵子树中由规则隐式声明的文件允许格式白名单（递归校验，忽略子树除外）；显式声明的特殊文件不受约束" }
-    - { name: children, type: _types.structures.list<_types.structures.object>, required: false, min_items: 1, node_ref: entry, description: "仅目录：显式声明的直接子文件/子目录；全部子目录必须显式枚举；can_create_files=true 时规则内普通文件可省略并由规则隐式声明，规则外、固定、忽略等特殊文件仍需显式节点；can_create_files=false 的目录必须完整枚举真实直接子项" }
+        - { name: can_create_dirs, type: _types.basics.boolean, required: false, default: false, description: "仅目录可声明且必填：是否允许该目录出现未在 children 显式声明的子目录；true 时规则内子目录由 dir_naming 隐式声明并递归形成规则域，子目录内文件由 dir_file_formats 约束（默认 kind=dir、fixed=false、ignore=none、public=true），children 中显式声明的子目录是特殊目录、可不受规则限制" }
+        - { name: dir_naming, type: _types.basics.string, required: false, min_len: 1, description: "can_create_dirs=true 时必填：该目录及其隐式规则域内未显式声明子目录名的完整正则（Go RE2）；显式声明的特殊目录不受此规则限制" }
+        - { name: dir_file_formats, type: _types.structures.list<_types.basics.string>, required: false, min_items: 1, unique: true, description: "can_create_dirs=true 时必填、false 时禁止：该目录整棵规则域内由规则隐式声明的文件允许格式白名单（递归校验，忽略子树与 .gitkeep 除外）；显式声明的特殊文件不受约束" }
+    - { name: children, type: _types.structures.list<_types.structures.object>, required: false, min_items: 1, node_ref: entry, description: "仅目录：显式声明的直接子文件/子目录，只放地基性特殊节点；规则内的常规文件与子目录可省略并由父目录 file_naming/file_formats、dir_naming/dir_file_formats 隐式声明；.gitkeep 不写入 children；can_create_files=false 且 can_create_dirs=false 的封闭目录须完整枚举真实直接子项（.gitkeep 除外）" }
 
   dependency:
-    - { name: id, type: _types.basics.string, required: true, pattern: '^[^/\\\s][^\\\s]*$', description: "依赖作用域：tree 中已声明的 apps 内目录 path ID（以 apps/ 开头，由祖先 id 用 / 拼接）；只统计目录级依赖，不得指向文件或 apps 外；同一依赖树内全树唯一" }
+    - { name: id, type: _types.basics.string, required: true, pattern: '^[^/\\\s][^\\\s]*$', description: "依赖作用域：apps 内目录 path ID（以 apps/ 开头，由祖先 id 用 / 拼接；可来自显式 tree 节点或 dir_naming 隐式覆盖的目录）；只统计目录级依赖，不得指向文件或 apps 外；同一依赖树内全树唯一" }
     - { name: description, type: _types.basics.string, required: true, description: "依赖项职责与约束说明" }
     - { name: children, type: _types.structures.list<_types.structures.object>, required: false, min_items: 1, node_ref: dependency, description: "依赖树的下一层：子节点允许依赖父节点及全部祖先目录节点（可传递）；父节点不得反向依赖子节点，兄弟节点互不可依赖；未声明的边一律禁止" }
 
 rules:
-  - { id: architecture-tree, text: "tree 是 apps 源码目录树：唯一根节点必须是 id=apps 的 dir，且只允许 apps 下的路径；节点严格为 id / props / children 三字段：id 是真实 basename（单段、不得为 . / ..、不得含空白或路径分隔符），契约 id 与节点 id 的值不得加引号；path ID 由祖先 id 用 / 拼接且全树唯一；props 必须是单行 flow mapping { }，kind 与 ignore 的值不得加引号；props.description 非空，kind 取 file|dir，fixed/ignore/public 与可选目录增长字段按字段规范声明，不含 role/max_files/max_dirs；声明的 kind 必须与真实文件系统一致；ignore=none/ai 的节点必须存在，目录的真实直接子项必须被显式 children 或父目录 file_naming/file_formats 规则隐式覆盖（隐式文件默认 kind=file、fixed=false、ignore=none、public=true；.gitkeep 等任何文件都没有自动豁免）；显式声明但不在规则内的文件是特殊文件，允许存在且不受父规则约束；全部真实子目录、未命中规则的普通文件与非 apps 真实条目报错；声明子节点必须存在；ignore=git/all 的子树跳过存在性/子孙/import 校验；fixed 节点必须存在且 ignore=none；文件节点不得声明目录增长字段与 children", implemented_by: [ architecture-tree ] }
+  - { id: architecture-tree, text: "tree 是 apps 源码目录树：唯一根节点必须是 id=apps 的 dir，且只允许 apps 下的路径；节点严格为 id / props / children 三字段：id 是真实 basename（单段、不得为 . / ..、不得含空白或路径分隔符），契约 id 与节点 id 的值不得加引号；path ID 由祖先 id 用 / 拼接且全树唯一；tree 只定义地基性特殊节点，范式化的文件与子目录由目录规则隐式覆盖；.gitkeep 不写入 tree、不参与任何统计与校验（目录真实条目 .gitkeep 直接跳过）；props 必须是单行 flow mapping { }，kind 与 ignore 的值不得加引号；props.description 非空，kind 取 file|dir，fixed/ignore/public 与可选目录增长字段按字段规范声明，不含 role/max_files/max_dirs；声明的 kind 必须与真实文件系统一致；ignore=none/ai 的节点必须存在，真实条目必须被显式 children 或规则隐式覆盖：文件需命中父目录 file_naming 与 file_formats，子目录需命中父目录 dir_naming 且其规则域内文件需命中 dir_file_formats（隐式节点默认 fixed=false、ignore=none、public=true）；显式声明的文件/目录是特殊节点，允许位于规则之外；未命中规则的真实条目与非 apps 真实条目报错；tree 不得显式声明 .gitkeep；声明子节点必须存在；ignore=git/all 的子树跳过存在性/子孙/import 校验；fixed 节点必须存在且 ignore=none；文件节点不得声明目录增长字段与 children", implemented_by: [ architecture-tree ] }
   - { id: architecture-ignore, text: "ignore 只允许 none/git/ai/all；fixed 不得声明 ignore；仓库含 .git 时，ignore=git/all 的节点路径及其子树不得被 git 跟踪（目录按是否存在跟踪文件判断）；ignore=git/all 的节点不得作为 dependency 节点 id，其子孙不参与源码覆盖与 import 校验，但仍可作为 relations 模板的命中路径；ignore=git/all 的子树可为不存在并跳过扫描", implemented_by: [ architecture-ignore ] }
-  - { id: architecture-growth, text: "目录节点的 props 必须声明 can_create_files 与 can_create_dirs；文件节点不得声明任何目录增长字段与 children；can_create_files=true 必须配套 file_naming（合法正则）与 file_formats（合法格式）；can_create_files=false 时不得声明对应规则字段；file_naming/file_formats 只约束未被 children 显式声明的隐式文件，显式声明的特殊文件豁免且 .gitkeep 不属于隐式规则；can_create_dirs=true 必须配套 dir_naming（合法正则）与 dir_file_formats；can_create_dirs=false 时不得声明对应规则字段；dir_naming 约束该目录全部直接子目录，dir_file_formats 约束该目录整棵子树中隐式声明的文件（忽略子树除外），显式特殊文件豁免", implemented_by: [ architecture-growth ] }
+  - { id: architecture-growth, text: "目录节点的 props 必须声明 can_create_files 与 can_create_dirs；文件节点不得声明任何目录增长字段与 children；can_create_files=true 必须配套 file_naming（合法正则）与 file_formats（合法格式）；can_create_files=false 时不得声明对应规则字段；file_naming/file_formats 只约束未被 children 显式声明的隐式文件，显式声明的特殊文件与 .gitkeep 豁免；can_create_dirs=true 必须配套 dir_naming（合法正则）与 dir_file_formats（合法格式）；can_create_dirs=false 时不得声明对应规则字段；dir_naming 约束该目录及隐式规则域内未显式声明的子目录，dir_file_formats 约束该目录整棵规则域内隐式声明的文件（忽略子树与 .gitkeep 除外），显式声明的特殊文件/目录豁免；隐式节点不声明自身 props", implemented_by: [ architecture-growth ] }
   - { id: architecture-public, text: "跨目录 import 解析到源码或资源文件/目录时，从导入方与目标所在目录的最近公共祖先向下到目标路径的每一级目录都必须 public=true；目标为文件时目标文件本身也必须 public=true（隐式文件默认 public=true）；同目录访问不受 public 限制；public=false 的文件只允许同目录访问、public=false 的目录只允许其子树内文件访问", implemented_by: [ architecture-public ] }
-  - { id: architecture-relation, text: "relations[].id 唯一且为 kebab-case，且值不得加引号；description 非空；primary 是 apps 内权威侧（或同源生成组基准）文件路径模板，mapped 是非空、去重的 apps 内跟随文件路径模板列表且必须写成单行 flow 列表 [ ... ]；模板只由字面路径与 {name} 占位符组成（占位符名为 snake_case，可写作 {name:pascal|camel|snake|kebab} 做可逆大小写变换；primary 占位符不得带变换，mapped 的占位符集合必须与 primary 完全相同），且模板骨架与渲染结果必须位于 apps/ 内；无占位符的字面路径用于固定生成物或特殊关系，批量对应必须使用模板；primary 与 mapped 的每一对实例必须同为 tree 中未忽略的文件节点（含规则隐式文件）：primary 存在而 mapped 缺失时报错并要求按 primary 重建 mapped，primary 缺失而 mapped 仍存在或仍被 tree 声明时报错并要求跟随 primary 删除或重新生成 mapped；占位符渲染后的 mapped 路径冲突、同一 primary 渲染出重复 mapped、越出 apps、未在 tree 声明或不是文件均报错；逆推多个候选 primary 时任一候选存在即不判为孤儿", implemented_by: [ architecture-relation ] }
-  - { id: architecture-dependency, text: "dependencies 是 apps 源码目录级单向依赖树（森林）：节点严格为 id / description / children，id 必须是 tree 中已声明的 apps 内目录 path ID，不得指向文件或 apps 外，删除 props/target/imports/forbidden_imports/depends_on/depended_by/forbidden_depends_on/forbidden_depended_by；description 非空；节点 id 全树唯一且不得指向 ignore=git/all 子树；子节点是依赖父节点的下一层，节点只能依赖自身与祖先链上的目录节点（父节点是唯一直接依赖的下层，祖先关系可传递），兄弟、后代、其它树根一律不得依赖；受管源码文件（Go 与 Web 扩展名，忽略子树除外，含规则隐式文件）按最长匹配 id 唯一归属一个目录级 dependency 节点并必须被覆盖", implemented_by: [ architecture-dependency ] }
+  - { id: architecture-relation, text: "relations 是仓库级通用映射（不限于 apps 文件）：relations[].id 唯一且为 kebab-case，值不得加引号；description 非空；mapped 非空、去重且写成单行 flow 列表；primary/mapped 支持三种形态：字面文件对、目录对（按相同相对路径一一镜像文件，忽略 .gitkeep，如 contracts/data/tables ↔ contracts/data/entities）、含 {name} 占位符的文件路径模板（可写作 {name:pascal|camel|snake|kebab} 做可逆大小写变换，primary 占位符不得带变换，mapped 占位符集合必须与 primary 一致）；目录映射要求两侧目录存在并按相对路径双向核对文件缺失/孤儿；模板与文件映射要求 primary 存在而 mapped 缺失时报错并按 primary 重建 mapped，primary 缺失而 mapped 仍存在时报错并跟随 primary 删除或重新生成 mapped；同一 mapped 被多个 primary 产生、同一 primary 渲染重复 mapped、占位符渲染路径冲突、路径越界或形态不合法均报错；逆推多个候选 primary 时任一候选存在即不判为孤儿", implemented_by: [ architecture-relation ] }
+  - { id: architecture-dependency, text: "dependencies 是 apps 源码目录级单向依赖树（森林）：节点严格为 id / description / children，id 必须是 apps 内目录 path ID（可由 tree 显式声明或由 dir_naming 规则隐式覆盖），不得指向文件或 apps 外，删除 props/target/imports/forbidden_imports/depends_on/depended_by/forbidden_depends_on/forbidden_depended_by；description 非空；节点 id 全树唯一且不得指向 ignore=git/all 子树；子节点是依赖父节点的下一层，节点只能依赖自身与祖先链上的目录节点（父节点是唯一直接依赖的下层，祖先关系可传递），兄弟、后代、其它树根一律不得依赖；受管源码文件（Go 与 Web 扩展名，忽略子树除外，含规则隐式文件）按最长匹配 id 唯一归属一个目录级 dependency 节点并必须被覆盖", implemented_by: [ architecture-dependency ] }
   - { id: architecture-boundary, text: "Go 内部包 import 与 Web 相对 import 必须解析到真实存在的目标；解析到受管源码时，若导入方与目标同属同一 dependency 目录节点则允许；否则目标必须属于导入方所在节点或其在依赖树上的祖先目录节点；兄弟、后代、其它树根一律拒绝；未满足祖先关系报错；相对/内部 import 解析失败与 Go import 解析失败均归本规则；外部库（Go 非本地模块包、Web 裸模块与 Node 内置包）不再由 architecture 白名单约束", implemented_by: [ architecture-boundary ] }

@@ -1,6 +1,7 @@
 # ADR 0055：platform.architecture 收敛为 apps-only 源码树，规则隐式文件与显式特殊文件并存
 
-- 状态：已采纳（取代 ADR 0054 中 tree/relations 覆盖全仓、`.gitkeep` 自动豁免和显式文件也强制命中父规则的模型）
+- 状态：部分被 ADR 0056 取代（保留 tree/dependencies 的 apps-only 范围与地基性特殊节点显式原则；隐式子目录、`.gitkeep` 忽略与 relations 通用文件/目录/模板映射以 ADR 0056 为准）
+- 2026-12-17 后续变更：[ADR 0056](0056-platform-architecture-rule-zones-and-general-relations.md) 将目录规则扩展为隐式子目录规则域、`.gitkeep` 退出契约、relations 恢复为仓库级目录镜像/路径模板/字面文件通用映射；本文中「全部子目录显式」「relations 仅 apps」等仅作历史记录
 - 日期：2026-12-17
 - 关联：`contracts/platform/architecture.yaml`、`contracts/_meta/platform.architecture.yaml`、`scripts/cmd/internal/check/architecture.go`、`scripts/cmd/internal/check/architecture_dependencies.go`、`scripts/cmd/audit_architecture/main.go`
 

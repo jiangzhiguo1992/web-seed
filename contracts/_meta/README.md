@@ -37,7 +37,7 @@
 | `platform.configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数（name/description/env/kind/default/values/min/max/pattern/persist/applies_to）；`persist: public\|sensitive\|encrypted` 标注敏感与存储等级；`applies_to` 指向参数将要应用到的契约或位置（至少一项；目标无需已登记或已实现，不做存在性校验）；`config-cross` 校验 `access_ttl < refresh_ttl`、`idle_timeout < absolute_timeout` 与 `database_max_idle_conns <= database_max_conns`；`config-single-source` 校验环境切换配置未在 `platform.configs` 重复登记 |
 | `platform.registry.yaml` | 终端与模块注册表：clients（status/modules）+ modules（status/optional/clients）；owner_module 唯一来源 |
 | `platform.inits.yaml` | 系统启动编排：backend service/cron/rule 方法列表、frontend client→flow/rule 方法 map；rule 为自由文本 |
-| `platform.architecture.yaml` | 架构约束（单例 `platform.architecture`，只约束 `apps/` 源码）：唯一根为 `apps` 的目录/文件树（节点 id/props/children，`can_create_files=true` 的目录按 `file_naming`/`file_formats` 隐式覆盖规则内文件，规则外的特殊文件与全部子目录必须显式声明，props 单行 flow mapping）、目录命名/格式规则、public 访问、`apps/` 内 relations 模式化级联映射（mapped 单行）与 `apps/` 内目录级单向依赖树 |
+| `platform.architecture.yaml` | 架构约束（单例 `platform.architecture`）：tree 与 dependencies 只约束 `apps/` 源码，tree 唯一根为 `apps`、只显式定义地基性特殊节点，范式化文件/子目录由 `can_create_files`/`file_naming`/`file_formats` 与 `can_create_dirs`/`dir_naming`/`dir_file_formats` 规则隐式覆盖；`.gitkeep` 不进入 tree 也不参与校验；relations 为仓库级通用映射，支持字面文件、目录一对一镜像与 `{name}` 文件模板（mapped 单行）；dependencies 为 `apps/` 内目录级单向依赖树 |
 | `platform.versions.yaml` | 开发环境与依赖库版本矩阵：工具链（go/node/pnpm）、镜像、按 manifest 目录分组的直接依赖；条目标识为 `id`、用途为不超过 20 字的 `description`，依赖以 `libraries.<group>[]` 组织，含 `source`/`version`/`manifests`/`forbidden`（相似库 `name`/`reason`），与清单文件双向覆盖对账 |
 | `platform.protocol.http.request.yaml` | HTTP 请求头与传输层头 |
 | `platform.protocol.http.response.yaml` | HTTP 状态映射、错误码、响应头与码表 |

@@ -112,6 +112,37 @@ func audit(root string) (*Report, error) {
 		return nil, fmt.Errorf("architecture tree must contain exactly one root node apps (kind dir)")
 	}
 
+	var auditImplicitDir func(abs, rel string, rule *archNode)
+	auditImplicitDir = func(abs, rel string, rule *archNode) {
+		entries, err := os.ReadDir(abs)
+		if err != nil {
+			rep.add(Drift{Kind: "missing", Path: rel, Detail: fmt.Sprintf("read implicit dir: %v", err)})
+			return
+		}
+		for _, entry := range entries {
+			name := entry.Name()
+			if name == ".gitkeep" {
+				continue
+			}
+			childRel := rel + "/" + name
+			if entry.IsDir() {
+				if auditImplicitDirAllowed(rule, name) {
+					auditImplicitDir(filepath.Join(abs, name), childRel, rule)
+					continue
+				}
+			} else if auditImplicitDirFileAllowed(rule, name) {
+				continue
+			}
+			info, err := entry.Info()
+			if err != nil {
+				rep.add(Drift{Kind: "undeclared", Path: childRel, Detail: err.Error()})
+				continue
+			}
+			sug := suggestNode(childRel, info.IsDir(), rule)
+			rep.add(Drift{Kind: "undeclared", Path: childRel, Detail: "actual entry is outside dir_naming/dir_file_formats rules", Suggestion: sug})
+		}
+	}
+
 	var checkNode func(abs, rel string, n *archNode)
 	checkNode = func(abs, rel string, n *archNode) {
 		if isIgnoredNode(n) {
@@ -145,6 +176,10 @@ func audit(root string) (*Report, error) {
 		actual := map[string]bool{}
 		for _, entry := range entries {
 			name := entry.Name()
+			if name == ".gitkeep" {
+				// .gitkeep 不进入 tree、不参与任何 architecture 校验。
+				continue
+			}
 			actual[name] = true
 			childRel := rel + "/" + name
 			if cn, ok := declared[name]; ok {
@@ -156,7 +191,11 @@ func audit(root string) (*Report, error) {
 				rep.add(Drift{Kind: "undeclared", Path: childRel, Detail: err.Error()})
 				continue
 			}
-			// can_create_files=true 的目录按 file_naming/file_formats 隐式声明普通文件（含 .gitkeep），无需在 tree 枚举。
+			if info.IsDir() && auditImplicitDirAllowed(n, name) {
+				auditImplicitDir(filepath.Join(abs, name), childRel, n)
+				continue
+			}
+			// can_create_files=true 的目录按 file_naming/file_formats 隐式声明普通文件，无需在 tree 枚举。
 			if !info.IsDir() && auditImplicitFileAllowed(n, name) {
 				continue
 			}
@@ -203,6 +242,26 @@ func auditImplicitFileAllowed(parent *archNode, name string) bool {
 		return false
 	}
 	for _, f := range parent.Props.FileFormats {
+		if formatMatches(name, f) {
+			return true
+		}
+	}
+	return false
+}
+
+func auditImplicitDirAllowed(parent *archNode, name string) bool {
+	if parent == nil || !parent.Props.CanCreateDirs || parent.Props.DirNamePattern == "" || len(parent.Props.DirFileFormats) == 0 {
+		return false
+	}
+	re, err := regexp.Compile(parent.Props.DirNamePattern)
+	return err == nil && re.MatchString(name)
+}
+
+func auditImplicitDirFileAllowed(rule *archNode, name string) bool {
+	if rule == nil || len(rule.Props.DirFileFormats) == 0 {
+		return false
+	}
+	for _, f := range rule.Props.DirFileFormats {
 		if formatMatches(name, f) {
 			return true
 		}

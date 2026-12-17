@@ -400,46 +400,69 @@ func TestArchitectureGrowthRequiredFieldsAndForbiddenWhenFalse(t *testing.T) {
 	}
 }
 
-func TestArchitectureGrowthDirRulesAndExplicitSpecialFiles(t *testing.T) {
+func TestArchitectureImplicitDirsAndSpecialExplicit(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/src/BadDir/x.go", "package bad\n")
-	writeCapFile(t, root, "apps/src/other/x.md", "# x\n")
-	writeCapFile(t, root, "apps/src/other/.gitkeep", "")
-	dir := archSet(archTestNode("src", "dir"),
+	writeCapFile(t, root, "apps/src/modules/account/account.go", "package account\n")
+	writeCapFile(t, root, "apps/src/modules/other/x.go", "package other\n")
+	writeCapFile(t, root, "apps/src/modules/Special/z.go", "package special\n")
+	writeCapFile(t, root, "apps/src/modules/.gitkeep", "")
+	writeCapFile(t, root, "apps/src/modules/account/.gitkeep", "")
+	modules := archSet(archTestNode("modules", "dir"),
 		"can_create_dirs", true,
 		"dir_naming", "^[a-z][a-z0-9_]*$",
 		"dir_file_formats", []string{".go"},
 	)
-	archChildren(dir,
-		archChildren(archTestNode("BadDir", "dir"), archTestNode("x.go", "file")),
-		archChildren(archSet(archTestNode("other", "dir"),
-			"can_create_files", true,
-			"file_naming", "^[a-z]+[.]md$",
-			"file_formats", []string{".md"},
-		), archTestNode(".gitkeep", "file")),
-	)
-	doc := archDoc(archAppsTree(dir), nil, nil)
+	// Special 是显式声明的特殊目录，可位于 dir_naming 规则之外；其内部仍可按自身文件规则隐式覆盖。
+	archChildren(modules, archChildren(archSet(archTestNode("Special", "dir"),
+		"can_create_files", true,
+		"file_naming", "^[a-z][a-z0-9_]*[.]go$",
+		"file_formats", []string{".go"},
+	)))
+	doc := archDoc(archAppsTree(archChildren(archTestNode("src", "dir"), modules)), nil, nil)
 	c := &Checker{root: root}
 	tr := c.loadExpandedArchTree(doc)
 	c.checkArchTree(tr)
 	c.checkArchGrowth(tr)
-	got := strings.Join(c.errs, "\n")
+	if len(c.errs) != 0 {
+		t.Fatalf("rule-covered implicit dirs/files and explicit special dir should pass: %v", c.errs)
+	}
+	if n := tr.byPath["apps/src/modules/account/account.go"]; n == nil || !n.Implicit {
+		t.Fatalf("module dir/file must be expanded implicitly: %+v", n)
+	}
+	// account 不再需要在 tree 中声明；依赖节点仍可引用其隐式目录 path ID。
+	deps := c.checkArchDependencyDefs(tr, archDoc(nil, nil, []map[string]any{
+		archDep("apps/src/modules/account"),
+		archDep("apps/src/modules/other"),
+		archDep("apps/src/modules/Special"),
+	}))
+	if len(c.errs) != 0 || len(deps) != 3 {
+		t.Fatalf("implicit module dir should be a valid dependency scope: %v", c.errs)
+	}
+	if _, ok := tr.byPath["apps/src/modules/.gitkeep"]; ok {
+		t.Fatal(".gitkeep must not be expanded into tree")
+	}
+
+	writeCapFile(t, root, "apps/src/modules/Bad-Name/x.go", "package bad\n")
+	writeCapFile(t, root, "apps/src/modules/other/bad.md", "# x\n")
+	c2 := &Checker{root: root}
+	tr2 := c2.loadExpandedArchTree(doc)
+	c2.checkArchTree(tr2)
+	c2.checkArchGrowth(tr2)
+	got := strings.Join(c2.errs, "\n")
 	for _, want := range []string{
-		"[architecture-growth]", "does not match parent dir_naming",
-		"apps/src/other/x.md", "does not match dir_file_formats",
+		"[architecture-tree]", "apps/src/modules/Bad-Name",
+		"apps/src/modules/other/bad.md",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
 	}
-	if strings.Contains(got, ".gitkeep") {
-		t.Fatalf("explicit .gitkeep must be exempt from dir_file_formats: %s", got)
-	}
 }
 
-func TestArchitectureGitkeepNotAutoExempt(t *testing.T) {
+func TestArchitectureGitkeepIgnoredAndForbiddenInTree(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "apps/src/.gitkeep", "")
+	writeCapFile(t, root, "apps/src/ok.go", "package src\n")
 	dir := archSet(archTestNode("src", "dir"),
 		"can_create_files", true,
 		"file_naming", "^[a-z][a-z0-9_]*[.]go$",
@@ -449,9 +472,26 @@ func TestArchitectureGitkeepNotAutoExempt(t *testing.T) {
 	c := &Checker{root: root}
 	tr := c.loadExpandedArchTree(doc)
 	c.checkArchTree(tr)
-	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[architecture-tree]") || !strings.Contains(got, "apps/src/.gitkeep") {
-		t.Fatalf("undeclared .gitkeep must be reported as undeclared, not auto-exempt: %s", got)
+	if len(c.errs) != 0 {
+		t.Fatalf(".gitkeep must be ignored by tree/expansion checks: %v", c.errs)
+	}
+	if _, ok := tr.byPath["apps/src/.gitkeep"]; ok {
+		t.Fatal(".gitkeep must not be counted in expanded tree")
+	}
+	// tree 中显式声明 .gitkeep 必须报错。
+	badDir := archSet(archTestNode("src", "dir"),
+		"can_create_files", true,
+		"file_naming", "^[a-z][a-z0-9_]*[.]go$",
+		"file_formats", []string{".go"},
+	)
+	archChildren(badDir, archTestNode(".gitkeep", "file"))
+	badDoc := archDoc(archAppsTree(badDir), nil, nil)
+	c2 := &Checker{root: root}
+	tr2 := c2.loadExpandedArchTree(badDoc)
+	c2.checkArchTree(tr2)
+	got := strings.Join(c2.errs, "\n")
+	if !strings.Contains(got, "[architecture-tree]") || !strings.Contains(got, "must not be declared in tree") {
+		t.Fatalf("explicit .gitkeep in tree must be rejected: %s", got)
 	}
 }
 
@@ -550,8 +590,8 @@ func TestArchitectureRelationCaseFilters(t *testing.T) {
 func TestArchitectureRelationPatternCascade(t *testing.T) {
 	root := t.TempDir()
 	primary := []string{
-		"apps/contracts/features/pages/account_create.yaml",
-		"apps/contracts/features/pages/login.yaml",
+		"contracts/features/pages/account_create.yaml",
+		"contracts/features/pages/login.yaml",
 	}
 	mapped := []string{
 		"apps/web/admin/src/generated/AccountCreatePage.generated.ts",
@@ -559,7 +599,7 @@ func TestArchitectureRelationPatternCascade(t *testing.T) {
 	}
 	all := append(append([]string{}, primary...), mapped...)
 	archWriteFiles(t, root, all...)
-	rel := archRel("page-renderer", "apps/contracts/features/pages/{name}.yaml", "apps/web/admin/src/generated/{name:pascal}Page.generated.ts")
+	rel := archRel("page-renderer", "contracts/features/pages/{name}.yaml", "apps/web/admin/src/generated/{name:pascal}Page.generated.ts")
 	doc := archDoc(archFileTree(all...), []map[string]any{rel}, nil)
 	if errs := checkArchRelationsFixture(t, root, doc); len(errs) != 0 {
 		t.Fatalf("valid pattern relation reported: %v", errs)
@@ -592,15 +632,63 @@ func TestArchitectureRelationPrimaryMissingOnDiskAndMappedMissingOnDisk(t *testi
 	// tree 仍声明 primary + mapped，但 primary 文件已从磁盘消失。
 	doc := archDoc(archFileTree(p, m), []map[string]any{rel}, nil)
 	got := strings.Join(checkArchRelationsFixture(t, root, doc), "\n")
-	if !strings.Contains(got, "primary "+p+" is missing") || !strings.Contains(got, "orphaned and must be deleted with primary") {
+	if !strings.Contains(got, "primary "+p+" is missing") || !strings.Contains(got, "orphaned and must be deleted") {
 		t.Fatalf("missing primary on disk not reported: %s", got)
 	}
 
 	root2 := t.TempDir()
 	archWriteFiles(t, root2, p)
 	got = strings.Join(checkArchRelationsFixture(t, root2, archDoc(archFileTree(p, m), []map[string]any{rel}, nil)), "\n")
-	if !strings.Contains(got, "primary "+p+" exists but mapped file "+m+" is missing") || !strings.Contains(got, "recreate it from primary") {
+	if !strings.Contains(got, "primary "+p+" exists but mapped file "+m+" is missing") || !strings.Contains(got, "recreated from primary") {
 		t.Fatalf("missing mapped on disk not reported: %s", got)
+	}
+}
+
+func TestArchitectureRelationDirectoryMirror(t *testing.T) {
+	root := t.TempDir()
+	files := []string{
+		"contracts/data/tables/_base.yaml",
+		"contracts/data/tables/account.yaml",
+		"contracts/data/entities/_base.yaml",
+		"contracts/data/entities/account.yaml",
+	}
+	archWriteFiles(t, root, files...)
+	rel := archRel("table-entity", "contracts/data/tables", "contracts/data/entities")
+	doc := archDoc(nil, []map[string]any{rel}, nil)
+	if errs := checkArchRelationsFixture(t, root, doc); len(errs) != 0 {
+		t.Fatalf("valid directory mirror relation reported: %v", errs)
+	}
+
+	// primary 文件存在而 mapped 同名文件缺失。
+	root2 := t.TempDir()
+	archWriteFiles(t, root2, "contracts/data/tables/account.yaml", "contracts/data/entities/_base.yaml")
+	got := strings.Join(checkArchRelationsFixture(t, root2, doc), "\n")
+	if !strings.Contains(got, "primary contracts/data/tables/account.yaml exists but mapped file contracts/data/entities/account.yaml is missing") || !strings.Contains(got, "recreated from primary") {
+		t.Fatalf("directory missing mapped file not reported: %s", got)
+	}
+
+	// mapped 存在多余文件：primary 缺失，孤儿文件必须删除。
+	root3 := t.TempDir()
+	archWriteFiles(t, root3, "contracts/data/tables/account.yaml", "contracts/data/entities/account.yaml", "contracts/data/entities/orphan.yaml")
+	got = strings.Join(checkArchRelationsFixture(t, root3, doc), "\n")
+	if !strings.Contains(got, "primary contracts/data/tables/orphan.yaml is missing; mapped file contracts/data/entities/orphan.yaml is orphaned and must be deleted") {
+		t.Fatalf("directory orphan mapped file not reported: %s", got)
+	}
+
+	// primary 目录整体缺失而 mapped 目录仍在：mapped 目录孤儿。
+	root4 := t.TempDir()
+	archWriteFiles(t, root4, "contracts/data/entities/account.yaml")
+	got = strings.Join(checkArchRelationsFixture(t, root4, doc), "\n")
+	if !strings.Contains(got, "primary directory contracts/data/tables is missing; mapped directory contracts/data/entities is orphaned and must be deleted") {
+		t.Fatalf("orphan mapped directory not reported: %s", got)
+	}
+
+	// primary 目录存在而 mapped 目录整体缺失：必须重建 mapped 目录。
+	root5 := t.TempDir()
+	archWriteFiles(t, root5, "contracts/data/tables/account.yaml")
+	got = strings.Join(checkArchRelationsFixture(t, root5, doc), "\n")
+	if !strings.Contains(got, "primary directory contracts/data/tables exists but mapped directory contracts/data/entities is missing") {
+		t.Fatalf("missing mapped directory not reported: %s", got)
 	}
 }
 
@@ -635,8 +723,6 @@ func TestArchitectureRelationTemplateValidation(t *testing.T) {
 		{"duplicate-mapped", archRel("dup-mapped", "apps/contracts/{name}.yaml", "apps/out/{name}.yaml", "apps/out/{name}.yaml"), "duplicate mapped template"},
 		{"unmatched-brace", archRel("bad-brace", "apps/contracts/{name}.yaml", "apps/out/{name.yaml"), "unmatched brace"},
 		{"bad-id", archRel("Bad_ID", "apps/contracts/{name}.yaml", "apps/out/{name}.yaml"), "id must be kebab-case"},
-		{"primary-outside-apps", archRel("primary-outside", "contracts/{name}.yaml", "apps/out/{name}.yaml"), "primary template"},
-		{"mapped-outside-apps", archRel("mapped-outside", "apps/contracts/{name}.yaml", "out/{name}.yaml"), "mapped template"},
 	}
 	for _, tc := range cases {
 		got := strings.Join(checkArchRelationsFixture(t, root, doc(tc.rel)), "\n")
@@ -1105,12 +1191,11 @@ func TestArchitectureContractOnRepo(t *testing.T) {
 			t.Fatalf("tree node outside apps: %s", n.Path)
 		}
 	}
-	// 规则外的特殊文件必须显式列出，不能依赖放宽后的规则或 .gitkeep 特判。
+	// 规则外的特殊文件必须显式列出；.gitkeep 不进入 tree，也不参与校验。
 	for _, p := range []string{
 		"apps/api/.dockerignore",
 		"apps/api/go.mod",
 		"apps/api/schema.sql",
-		"apps/api/internal/generated/.gitkeep",
 		"apps/web/admin/src/shared/frontend-error.test.mjs",
 		"apps/web/packages/design-system/design-system.json",
 		"apps/web/packages/ui-kit/src/chart-slices.test.mjs",
@@ -1120,16 +1205,34 @@ func TestArchitectureContractOnRepo(t *testing.T) {
 			t.Fatalf("special file %s must be explicitly listed in tree", p)
 		}
 	}
+	for _, n := range tr.ordered {
+		if n.ID == ".gitkeep" {
+			t.Fatalf(".gitkeep must not be declared in tree: %s", n.Path)
+		}
+		if n.Path == "apps/api/internal/modules/account" {
+			t.Fatalf("module dir must be rule-covered, not explicitly listed: %s", n.Path)
+		}
+	}
+	expanded := c.loadExpandedArchTree(doc)
+	if n := expanded.byPath["apps/api/internal/modules/account"]; n == nil || !n.Implicit || n.Kind != "dir" {
+		t.Fatalf("module account dir must be expanded from modules dir rules: %+v", n)
+	}
+	for _, n := range expanded.ordered {
+		if n.ID == ".gitkeep" {
+			t.Fatalf(".gitkeep must never appear in expanded tree: %s", n.Path)
+		}
+	}
+	// relations 为仓库级通用映射：包含目录镜像（tables↔entities）与路径模板（页面↔renderer），不要求全在 apps。
+	relByID := map[string]map[string]any{}
 	for _, raw := range asList(doc["relations"]) {
 		r, _ := asMap(raw)
-		if !strings.HasPrefix(stringValue(r["primary"]), "apps/") {
-			t.Fatalf("relation %v primary must stay within apps/", r["id"])
-		}
-		for _, mapped := range archStringList(r["mapped"]) {
-			if !strings.HasPrefix(mapped, "apps/") {
-				t.Fatalf("relation %v mapped %q must stay within apps/", r["id"], mapped)
-			}
-		}
+		relByID[stringValue(r["id"])] = r
+	}
+	if r := relByID["table-entity"]; r == nil || stringValue(r["primary"]) != "contracts/data/tables" || len(archStringList(r["mapped"])) != 1 || archStringList(r["mapped"])[0] != "contracts/data/entities" {
+		t.Fatalf("table-entity must be a directory mirror relation: %+v", r)
+	}
+	if r := relByID["page-renderer"]; r == nil || !strings.Contains(stringValue(r["primary"]), "{name}") {
+		t.Fatalf("page-renderer must be a path template relation: %+v", r)
 	}
 	forbidden := map[string]bool{
 		"role": true, "max_files": true, "max_dirs": true,

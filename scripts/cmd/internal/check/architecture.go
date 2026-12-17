@@ -282,66 +282,115 @@ func (c *Checker) loadArchitectureDoc() map[string]any {
 	return doc
 }
 
-// loadExpandedArchTree 加载契约树并补充 can_create_files 目录下由 file_naming/file_formats 隐式声明的规则内文件节点。
+// loadExpandedArchTree 加载契约树并补充由目录规则隐式声明的规则内文件/子目录节点。
 func (c *Checker) loadExpandedArchTree(doc map[string]any) *archTree {
 	t := c.loadArchTreeFromDoc(doc)
 	c.expandArchImplicitFiles(t)
 	return t
 }
 
-// expandArchImplicitFiles 遍历 can_create_files=true 且未被忽略的目录：
-// 真实文件系统中未在 children 显式声明、且同时命中父目录 file_naming 与 file_formats 的
-// 普通文件成为隐式文件节点，默认 kind=file、fixed=false、ignore=none、public=true。
-// .gitkeep 等不命中规则的文件不会自动成为隐式节点；未声明的真实子目录同样不隐式添加。
+// expandArchImplicitFiles 遍历未被忽略的目录：
+//   - can_create_files=true 时，未显式声明且同时命中 file_naming 与 file_formats 的文件成为隐式文件节点；
+//   - can_create_dirs=true 时，未显式声明且命中 dir_naming 的子目录成为隐式目录节点，其整棵规则域内
+//     的隐式子目录继续按 dir_naming 命名、隐式文件按 dir_file_formats 约束；
+//   - .gitkeep 不参与 tree 统计与任何校验；显式声明的文件/目录是特殊节点，允许在规则外。
+//
+// 隐式节点默认 kind 按类型、fixed=false、ignore=none、public=true。
 func (c *Checker) expandArchImplicitFiles(t *archTree) {
 	if t == nil {
 		return
 	}
+	addNode := func(parent *archNode, name, kind, description string) *archNode {
+		n := &archNode{
+			ID:          name,
+			Path:        archJoin(parent.Path, name),
+			Description: description,
+			Kind:        kind,
+			Ignore:      "none",
+			Public:      true,
+			Raw:         map[string]any{},
+			Implicit:    true,
+		}
+		parent.Children = append(parent.Children, n)
+		t.ordered = append(t.ordered, n)
+		if _, dup := t.byPath[n.Path]; !dup {
+			t.byPath[n.Path] = n
+		}
+		return n
+	}
+
+	// expandImplicitDir 展开一个隐式目录：子目录按规则祖先的 dir_naming，文件按 dir_file_formats。
+	var expandImplicitDir func(ruleDir, implicitDir *archNode)
+	expandImplicitDir = func(ruleDir, implicitDir *archNode) {
+		var dirRe *regexp.Regexp
+		if ruleDir.DirNaming != "" {
+			if compiled, err := regexp.Compile(ruleDir.DirNaming); err == nil {
+				dirRe = compiled
+			}
+		}
+		entries, err := os.ReadDir(filepath.Join(c.root, implicitDir.Path))
+		if err != nil {
+			return
+		}
+		for _, entry := range entries {
+			name := entry.Name()
+			if name == ".gitkeep" {
+				continue
+			}
+			if entry.IsDir() {
+				if dirRe != nil && dirRe.MatchString(name) {
+					child := addNode(implicitDir, name, "dir", "由祖先目录 can_create_dirs/dir_naming 规则隐式声明的目录")
+					expandImplicitDir(ruleDir, child)
+				}
+				continue
+			}
+			if archFormatListMatches(name, ruleDir.DirFileFormats) {
+				addNode(implicitDir, name, "file", "由祖先目录 can_create_dirs/dir_file_formats 规则隐式声明的文件")
+			}
+		}
+	}
+
 	var walk func(n *archNode)
 	walk = func(n *archNode) {
 		if n.Kind != "dir" || n.effectiveIgnored {
 			return
 		}
-		if n.CanCreateFiles && n.FileNaming != "" && len(n.FileFormats) > 0 {
-			re, err := regexp.Compile(n.FileNaming)
-			if err != nil {
-				// 非法正则由 architecture-growth 报告，这里不做隐式展开。
-				re = nil
+		declared := map[string]bool{}
+		for _, ch := range n.Children {
+			declared[ch.ID] = true
+		}
+		var fileRe, dirRe *regexp.Regexp
+		if n.CanCreateFiles && n.FileNaming != "" {
+			if compiled, err := regexp.Compile(n.FileNaming); err == nil {
+				fileRe = compiled
 			}
-			declared := map[string]bool{}
-			for _, ch := range n.Children {
-				declared[ch.ID] = true
+		}
+		if n.CanCreateDirs && n.DirNaming != "" {
+			if compiled, err := regexp.Compile(n.DirNaming); err == nil {
+				dirRe = compiled
 			}
-			entries, err := os.ReadDir(filepath.Join(c.root, n.Path))
-			if re != nil && err == nil {
-				for _, entry := range entries {
-					name := entry.Name()
-					if declared[name] || entry.IsDir() {
-						continue
+		}
+		if entries, err := os.ReadDir(filepath.Join(c.root, n.Path)); err == nil {
+			for _, entry := range entries {
+				name := entry.Name()
+				if name == ".gitkeep" || declared[name] {
+					continue
+				}
+				if entry.IsDir() {
+					if dirRe != nil && dirRe.MatchString(name) {
+						child := addNode(n, name, "dir", "由父目录 can_create_dirs/dir_naming 规则隐式声明的目录")
+						declared[name] = true
+						expandImplicitDir(n, child)
 					}
-					if !re.MatchString(name) || !archFormatListMatches(name, n.FileFormats) {
-						// 规则外的实际文件留给 architecture-tree 报未声明/未命中规则。
-						continue
-					}
-					implicit := &archNode{
-						ID:          name,
-						Path:        archJoin(n.Path, name),
-						Description: "由父目录 file_naming/file_formats 规则隐式声明的文件",
-						Kind:        "file",
-						Ignore:      "none",
-						Public:      true,
-						Raw:         map[string]any{},
-						Implicit:    true,
-					}
-					n.Children = append(n.Children, implicit)
-					t.ordered = append(t.ordered, implicit)
-					if _, dup := t.byPath[implicit.Path]; !dup {
-						t.byPath[implicit.Path] = implicit
-					}
+					continue
+				}
+				if fileRe != nil && fileRe.MatchString(name) && archFormatListMatches(name, n.FileFormats) {
+					addNode(n, name, "file", "由父目录 file_naming/file_formats 规则隐式声明的文件")
 					declared[name] = true
 				}
 			}
 		}
+
 		for _, ch := range n.Children {
 			if ch.Kind == "dir" && !ch.Implicit {
 				walk(ch)
@@ -386,6 +435,9 @@ func (c *Checker) checkArchTree(t *archTree) {
 
 		if n.ID == "" || !archEntryIDRe.MatchString(n.ID) || n.ID == "." || n.ID == ".." {
 			c.rulef("architecture-tree", "%s: node %q has invalid id (single path segment required)", rel, n.Path)
+		}
+		if n.ID == ".gitkeep" {
+			c.rulef("architecture-tree", "%s: %s must not be declared in tree; .gitkeep is ignored by architecture checks", rel, n.Path)
 		}
 		if n.Kind != "file" && n.Kind != "dir" {
 			c.rulef("architecture-tree", "%s: node %s has invalid kind %q", rel, n.Path, n.Kind)
@@ -448,6 +500,9 @@ func (c *Checker) checkArchTree(t *archTree) {
 			declared[ch.ID] = ch
 		}
 		for _, entry := range entries {
+			if entry.Name() == ".gitkeep" {
+				continue
+			}
 			if _, ok := declared[entry.Name()]; !ok {
 				p := archJoin(n.Path, entry.Name())
 				c.rulef("architecture-tree", "%s: actual entry %s is not declared under %s", rel, p, n.Path)
@@ -513,6 +568,10 @@ func (c *Checker) checkArchGrowth(t *archTree) {
 	rel := t.rel
 	dirOnlyKeys := []string{"can_create_files", "file_naming", "file_formats", "can_create_dirs", "dir_naming", "dir_file_formats"}
 	for _, n := range t.ordered {
+		if n.Implicit {
+			// 隐式文件/目录由祖先目录规则展开并校验，不再声明自身 props。
+			continue
+		}
 		if n.Kind != "dir" {
 			for _, k := range dirOnlyKeys {
 				if _, ok := n.Raw[k]; ok {
@@ -572,7 +631,7 @@ func (c *Checker) checkArchGrowth(t *archTree) {
 				}
 			}
 			for _, ch := range n.Children {
-				if ch.Kind == "dir" && re != nil && !re.MatchString(ch.ID) {
+				if ch.Kind == "dir" && ch.Implicit && re != nil && !re.MatchString(ch.ID) {
 					c.rulef("architecture-growth", "%s: directory %s does not match parent dir_naming %q", rel, ch.Path, n.DirNaming)
 				}
 			}
@@ -818,12 +877,6 @@ func archSameNameSet(a, b []string) bool {
 	return true
 }
 
-// archTemplateInApps 要求路径模板的静态骨架位于 apps/ 内（占位符按单段名替换后判断）。
-func archTemplateInApps(raw string) bool {
-	skeleton := archTemplatePlaceholderRe.ReplaceAllString(raw, "x")
-	return validRepoPath(skeleton) && strings.HasPrefix(skeleton, "apps/")
-}
-
 func archFileExistsAt(root, p string) bool {
 	info, err := os.Stat(filepath.Join(root, p))
 	return err == nil && !info.IsDir()
@@ -1054,22 +1107,33 @@ func archFlowDelimitedOnOneLine(line string, start int, open, close byte) bool {
 	return false
 }
 
-// checkArchRelations 校验模式化级联映射：primary 是权威侧，mapped 跟随 primary 的存在性。
-// primary 缺失时 mapped 必须删除；primary 存在而 mapped 缺失时 mapped 必须重建。
+// checkArchRelations 校验 relations：支持文件字面路径、按占位符映射的文件模板与目录一对一映射。
+// primary 是权威侧，mapped 跟随 primary 的存在性；primary 缺失时 mapped 必须删除或重新生成，
+// primary 存在而 mapped 缺失时 mapped 必须重建。
 func (c *Checker) checkArchRelations(t *archTree, doc map[string]any) {
-	rel := t.rel
-	seenID := map[string]bool{}
-	files := make([]string, 0, len(t.ordered))
-	fileSet := map[string]bool{}
-	for _, n := range t.ordered {
-		if n.Kind == "file" && !n.effectiveIgnored {
-			files = append(files, n.Path)
-			fileSet[n.Path] = true
-		}
+	problems, findings := archAnalyzeRelations(c.root, doc)
+	for _, p := range problems {
+		c.rulef("architecture-relation", "%s: %s", t.rel, p)
 	}
-	mappedOwners := map[string]string{}
-	coveredMapped := map[string]bool{}
-	reportedPairs := map[string]bool{}
+	for _, f := range findings {
+		c.rulef("architecture-relation", "%s: %s", t.rel, f.Detail)
+	}
+}
+
+// archAnalyzeRelations 返回 relations 的配置问题与完整性差异（只读，不依赖 apps tree）。
+func archAnalyzeRelations(root string, doc map[string]any) ([]string, []ArchRelationFinding) {
+	problems := make([]string, 0)
+	findings := make([]ArchRelationFinding, 0)
+	seenFinding := map[string]bool{}
+	addFinding := func(f ArchRelationFinding) {
+		key := f.Relation + "\x00" + f.Kind + "\x00" + f.Primary + "\x00" + f.Mapped
+		if seenFinding[key] {
+			return
+		}
+		seenFinding[key] = true
+		findings = append(findings, f)
+	}
+	seenID := map[string]bool{}
 	for i, raw := range asList(doc["relations"]) {
 		item, _ := asMap(raw)
 		r := archRelation{
@@ -1078,27 +1142,27 @@ func (c *Checker) checkArchRelations(t *archTree, doc map[string]any) {
 			Primary:     stringValue(item["primary"]),
 			Mapped:      archStringList(item["mapped"]),
 		}
-		where := fmt.Sprintf("%s: relations[%d] (%s)", rel, i, r.ID)
+		where := fmt.Sprintf("relations[%d] (%s)", i, r.ID)
+		addProblem := func(format string, args ...any) {
+			problems = append(problems, where+": "+fmt.Sprintf(format, args...))
+		}
 		if r.ID == "" || !archKebabRe.MatchString(r.ID) {
-			c.rulef("architecture-relation", "%s: id must be kebab-case", where)
+			addProblem("id must be kebab-case")
 		}
 		if seenID[r.ID] {
-			c.rulef("architecture-relation", "%s: duplicate relation id", where)
+			addProblem("duplicate relation id")
 		}
 		seenID[r.ID] = true
 		if strings.TrimSpace(r.Description) == "" {
-			c.rulef("architecture-relation", "%s: description must not be empty", where)
+			addProblem("description must not be empty")
 		}
 		if len(r.Mapped) == 0 {
-			c.rulef("architecture-relation", "%s: mapped must not be empty", where)
+			addProblem("mapped must not be empty")
+			continue
 		}
 		primary, err := compileArchPattern(r.Primary, true)
 		if err != nil {
-			c.rulef("architecture-relation", "%s: invalid primary template %q: %v", where, r.Primary, err)
-			continue
-		}
-		if !archTemplateInApps(r.Primary) {
-			c.rulef("architecture-relation", "%s: primary template %q must stay within apps/", where, r.Primary)
+			addProblem("invalid primary template %q: %v", r.Primary, err)
 			continue
 		}
 		mappedPatterns := make([]*archPattern, 0, len(r.Mapped))
@@ -1106,22 +1170,17 @@ func (c *Checker) checkArchRelations(t *archTree, doc map[string]any) {
 		badPattern := false
 		for _, rawMapped := range r.Mapped {
 			if seenMapped[rawMapped] {
-				c.rulef("architecture-relation", "%s: duplicate mapped template %q", where, rawMapped)
+				addProblem("duplicate mapped template %q", rawMapped)
 			}
 			seenMapped[rawMapped] = true
 			mp, err := compileArchPattern(rawMapped, false)
 			if err != nil {
-				c.rulef("architecture-relation", "%s: invalid mapped template %q: %v", where, rawMapped, err)
-				badPattern = true
-				continue
-			}
-			if !archTemplateInApps(rawMapped) {
-				c.rulef("architecture-relation", "%s: mapped template %q must stay within apps/", where, rawMapped)
+				addProblem("invalid mapped template %q: %v", rawMapped, err)
 				badPattern = true
 				continue
 			}
 			if !archSameNameSet(primary.Names, mp.Names) {
-				c.rulef("architecture-relation", "%s: mapped template %q must use the same placeholders as primary %q", where, rawMapped, r.Primary)
+				addProblem("mapped template %q must use the same placeholders as primary %q", rawMapped, r.Primary)
 				badPattern = true
 				continue
 			}
@@ -1130,91 +1189,269 @@ func (c *Checker) checkArchRelations(t *archTree, doc map[string]any) {
 		if badPattern {
 			continue
 		}
-		for _, primaryPath := range files {
-			caps, ok := primary.match(primaryPath)
-			if !ok {
+		if len(primary.Names) > 0 {
+			archAnalyzeTemplateRelation(root, r, primary, mappedPatterns, addProblem, addFinding)
+			continue
+		}
+		archAnalyzePathRelation(root, r, addProblem, addFinding)
+	}
+	return problems, findings
+}
+
+// archTemplateSearchDir 返回模板第一个占位符之前的静态目录（用于缩小实际文件扫描范围）。
+func archTemplateSearchDir(raw string) string {
+	idx := strings.Index(raw, "{")
+	if idx < 0 {
+		return ""
+	}
+	prefix := raw[:idx]
+	if strings.HasSuffix(prefix, "/") {
+		return strings.TrimSuffix(prefix, "/")
+	}
+	dir := path.Dir(prefix)
+	if dir == "." {
+		return ""
+	}
+	return dir
+}
+
+// archWalkFiles 列出 root 下 relDir 内的实际文件（相对 relDir 的斜杠路径），跳过 .gitkeep 与常见本地产物目录。
+func archWalkFiles(root, relDir string) []string {
+	fullDir := filepath.Join(root, filepath.FromSlash(relDir))
+	if info, err := os.Stat(fullDir); err != nil || !info.IsDir() {
+		return nil
+	}
+	skipDirs := map[string]bool{
+		".git": true, "node_modules": true, "dist": true, "build": true, "coverage": true,
+		"test-results": true, "playwright-report": true, ".vite": true, ".cache": true,
+		".idea": true, ".playwright-mcp": true, ".ruff_cache": true,
+	}
+	out := make([]string, 0)
+	_ = filepath.WalkDir(fullDir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if d.IsDir() {
+			if skipDirs[d.Name()] && p != fullDir {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if d.Name() == ".gitkeep" || d.Name() == ".DS_Store" {
+			return nil
+		}
+		rel, e := filepath.Rel(fullDir, p)
+		if e != nil {
+			return nil
+		}
+		out = append(out, filepath.ToSlash(rel))
+		return nil
+	})
+	sort.Strings(out)
+	return out
+}
+
+func archListFiles(root, relDir string) []string {
+	relFiles := archWalkFiles(root, relDir)
+	out := make([]string, 0, len(relFiles))
+	for _, rel := range relFiles {
+		if relDir == "" || relDir == "." {
+			out = append(out, rel)
+		} else {
+			out = append(out, path.Join(relDir, rel))
+		}
+	}
+	return out
+}
+
+// archAnalyzeTemplateRelation 处理含 {name} 占位符的文件级一对多映射（一对多 mapped）。
+func archAnalyzeTemplateRelation(root string, r archRelation, primary *archPattern, mappedPatterns []*archPattern,
+	addProblem func(string, ...any), addFinding func(ArchRelationFinding)) {
+	coveredMapped := map[string]bool{}
+	mappedOwners := map[string]string{}
+	for _, primaryPath := range archListFiles(root, archTemplateSearchDir(r.Primary)) {
+		caps, ok := primary.match(primaryPath)
+		if !ok {
+			continue
+		}
+		seenForPrimary := map[string]bool{}
+		for _, mp := range mappedPatterns {
+			mappedPath, err := mp.render(caps)
+			if err != nil {
+				addProblem("render mapped from primary %s: %v", primaryPath, err)
 				continue
 			}
-			primaryOnDisk := archFileExistsAt(c.root, primaryPath)
-			seenForPrimary := map[string]bool{}
-			for _, mp := range mappedPatterns {
-				mappedPath, err := mp.render(caps)
-				if err != nil {
-					c.rulef("architecture-relation", "%s: render mapped from primary %s: %v", where, primaryPath, err)
-					continue
+			if !validRepoPath(mappedPath) {
+				addProblem("rendered mapped path %q is invalid", mappedPath)
+				continue
+			}
+			if seenForPrimary[mappedPath] {
+				addProblem("mapped path %s is rendered more than once for primary %s", mappedPath, primaryPath)
+				continue
+			}
+			seenForPrimary[mappedPath] = true
+			if prev, ok := mappedOwners[mappedPath]; ok {
+				if prev != primaryPath {
+					addProblem("mapped path %s is produced by both %s and %s", mappedPath, prev, primaryPath)
 				}
-				if !validRepoPath(mappedPath) {
-					c.rulef("architecture-relation", "%s: rendered mapped path %q is invalid", where, mappedPath)
-					continue
-				}
-				if !strings.HasPrefix(mappedPath, "apps/") {
-					c.rulef("architecture-relation", "%s: rendered mapped path %q must stay within apps/", where, mappedPath)
-					continue
-				}
-				if seenForPrimary[mappedPath] {
-					c.rulef("architecture-relation", "%s: mapped path %s is rendered more than once for primary %s", where, mappedPath, primaryPath)
-					continue
-				}
-				seenForPrimary[mappedPath] = true
-				if prev, ok := mappedOwners[mappedPath]; ok {
-					if prev != primaryPath {
-						c.rulef("architecture-relation", "%s: mapped path %s is produced by both %s and %s", where, mappedPath, prev, primaryPath)
-					}
-				} else {
-					mappedOwners[mappedPath] = primaryPath
-				}
-				coveredMapped[mappedPath] = true
-				mn, declared := t.byPath[mappedPath]
-				declared = declared && mn.Kind == "file"
-				mappedOnDisk := archFileExistsAt(c.root, mappedPath)
-				pairKey := primaryPath + "\x00" + mappedPath
-				if !primaryOnDisk {
-					if declared || mappedOnDisk {
-						c.rulef("architecture-relation", "%s: primary %s is missing; mapped file %s is orphaned and must be deleted with primary", where, primaryPath, mappedPath)
-						reportedPairs[pairKey] = true
-					}
-					continue
-				}
-				if !declared {
-					c.rulef("architecture-relation", "%s: primary %s exists but mapped file %s is missing from tree and must be recreated from primary", where, primaryPath, mappedPath)
-					continue
-				}
-				if !mappedOnDisk {
-					c.rulef("architecture-relation", "%s: primary %s exists but mapped file %s is missing; recreate it from primary", where, primaryPath, mappedPath)
-				}
+			} else {
+				mappedOwners[mappedPath] = primaryPath
+			}
+			coveredMapped[mappedPath] = true
+			if !archFileExistsAt(root, mappedPath) {
+				addFinding(ArchRelationFinding{
+					Relation: r.ID,
+					Kind:     "mapped-missing",
+					Primary:  primaryPath,
+					Mapped:   mappedPath,
+					Detail:   fmt.Sprintf("relation %s: primary %s exists but mapped file %s is missing and must be recreated from primary", r.ID, primaryPath, mappedPath),
+				})
 			}
 		}
-		// 反向扫描：primary 已从 tree/磁盘消失时，残存的 mapped 文件必须删除。
-		for _, mp := range mappedPatterns {
-			for _, mappedPath := range files {
-				if coveredMapped[mappedPath] {
-					continue
-				}
-				if _, ok := mp.match(mappedPath); !ok {
-					continue
-				}
-				candidates := archInversePrimaryPaths(primary, mp, mappedPath)
-				if len(candidates) == 0 {
-					continue
-				}
-				anyExists := false
-				for _, primaryPath := range candidates {
-					if fileSet[primaryPath] || archFileExistsAt(c.root, primaryPath) {
-						anyExists = true
-						break
-					}
-				}
-				if anyExists {
-					continue
-				}
-				foundPrimary := candidates[0]
-				pairKey := foundPrimary + "\x00" + mappedPath
-				if reportedPairs[pairKey] {
-					continue
-				}
-				reportedPairs[pairKey] = true
-				c.rulef("architecture-relation", "%s: primary %s is missing; mapped file %s is orphaned and must be deleted", where, foundPrimary, mappedPath)
+	}
+	for _, mp := range mappedPatterns {
+		for _, mappedPath := range archListFiles(root, archTemplateSearchDir(mp.Raw)) {
+			if coveredMapped[mappedPath] {
+				continue
 			}
+			if _, ok := mp.match(mappedPath); !ok {
+				continue
+			}
+			candidates := archInversePrimaryPaths(primary, mp, mappedPath)
+			if len(candidates) == 0 {
+				continue
+			}
+			anyExists := false
+			for _, primaryPath := range candidates {
+				if archFileExistsAt(root, primaryPath) {
+					anyExists = true
+					break
+				}
+			}
+			if anyExists {
+				continue
+			}
+			addFinding(ArchRelationFinding{
+				Relation: r.ID,
+				Kind:     "orphan-mapped",
+				Primary:  candidates[0],
+				Mapped:   mappedPath,
+				Detail:   fmt.Sprintf("relation %s: primary %s is missing; mapped file %s is orphaned and must be deleted", r.ID, candidates[0], mappedPath),
+			})
+		}
+	}
+}
+
+// archAnalyzePathRelation 处理无占位符的关系：文件字面映射，或目录级同名文件镜像映射。
+func archAnalyzePathRelation(root string, r archRelation, addProblem func(string, ...any), addFinding func(ArchRelationFinding)) {
+	primaryIsDir := archDirExistsAt(root, r.Primary)
+	anyMappedDir := false
+	for _, mappedRaw := range r.Mapped {
+		if archDirExistsAt(root, mappedRaw) {
+			anyMappedDir = true
+		}
+	}
+	if primaryIsDir || anyMappedDir {
+		archAnalyzeDirectoryRelation(root, r, addProblem, addFinding)
+		return
+	}
+	primaryExists := archFileExistsAt(root, r.Primary)
+	for _, mappedRaw := range r.Mapped {
+		mappedExists := archFileExistsAt(root, mappedRaw)
+		if primaryExists {
+			if !mappedExists {
+				addFinding(ArchRelationFinding{
+					Relation: r.ID,
+					Kind:     "mapped-missing",
+					Primary:  r.Primary,
+					Mapped:   mappedRaw,
+					Detail:   fmt.Sprintf("relation %s: primary %s exists but mapped file %s is missing and must be recreated from primary", r.ID, r.Primary, mappedRaw),
+				})
+			}
+			continue
+		}
+		if mappedExists {
+			addFinding(ArchRelationFinding{
+				Relation: r.ID,
+				Kind:     "orphan-mapped",
+				Primary:  r.Primary,
+				Mapped:   mappedRaw,
+				Detail:   fmt.Sprintf("relation %s: primary %s is missing; mapped file %s is orphaned and must be deleted", r.ID, r.Primary, mappedRaw),
+			})
+		}
+	}
+}
+
+// archAnalyzeDirectoryRelation 处理目录级一对一映射：mapped 目录与 primary 目录按相同相对路径镜像。
+func archAnalyzeDirectoryRelation(root string, r archRelation, addProblem func(string, ...any), addFinding func(ArchRelationFinding)) {
+	primaryIsDir := archDirExistsAt(root, r.Primary)
+	if !primaryIsDir && archPathExistsAt(root, r.Primary) {
+		addProblem("primary %s must be a directory when mapped uses directory mapping", r.Primary)
+		return
+	}
+	if !primaryIsDir {
+		for _, mappedRaw := range r.Mapped {
+			if archPathExistsAt(root, mappedRaw) {
+				addFinding(ArchRelationFinding{
+					Relation: r.ID,
+					Kind:     "orphan-mapped",
+					Primary:  r.Primary,
+					Mapped:   mappedRaw,
+					Detail:   fmt.Sprintf("relation %s: primary directory %s is missing; mapped directory %s is orphaned and must be deleted", r.ID, r.Primary, mappedRaw),
+				})
+			}
+		}
+		return
+	}
+	primaryFiles := archWalkFiles(root, r.Primary)
+	primarySet := make(map[string]bool, len(primaryFiles))
+	for _, f := range primaryFiles {
+		primarySet[f] = true
+	}
+	for _, mappedRaw := range r.Mapped {
+		if !archPathExistsAt(root, mappedRaw) {
+			addFinding(ArchRelationFinding{
+				Relation: r.ID,
+				Kind:     "mapped-missing",
+				Primary:  r.Primary,
+				Mapped:   mappedRaw,
+				Detail:   fmt.Sprintf("relation %s: primary directory %s exists but mapped directory %s is missing and must be recreated from primary", r.ID, r.Primary, mappedRaw),
+			})
+			continue
+		}
+		if !archDirExistsAt(root, mappedRaw) {
+			addProblem("mapped %s must be a directory when primary %s is a directory", mappedRaw, r.Primary)
+			continue
+		}
+		mappedFiles := archWalkFiles(root, mappedRaw)
+		mappedSet := make(map[string]bool, len(mappedFiles))
+		for _, f := range mappedFiles {
+			mappedSet[f] = true
+			if !primarySet[f] {
+				primaryPath := path.Join(r.Primary, f)
+				mappedPath := path.Join(mappedRaw, f)
+				addFinding(ArchRelationFinding{
+					Relation: r.ID,
+					Kind:     "orphan-mapped",
+					Primary:  primaryPath,
+					Mapped:   mappedPath,
+					Detail:   fmt.Sprintf("relation %s: primary %s is missing; mapped file %s is orphaned and must be deleted", r.ID, primaryPath, mappedPath),
+				})
+			}
+		}
+		for _, f := range primaryFiles {
+			if mappedSet[f] {
+				continue
+			}
+			primaryPath := path.Join(r.Primary, f)
+			mappedPath := path.Join(mappedRaw, f)
+			addFinding(ArchRelationFinding{
+				Relation: r.ID,
+				Kind:     "mapped-missing",
+				Primary:  primaryPath,
+				Mapped:   mappedPath,
+				Detail:   fmt.Sprintf("relation %s: primary %s exists but mapped file %s is missing and must be recreated from primary", r.ID, primaryPath, mappedPath),
+			})
 		}
 	}
 }
@@ -1246,141 +1483,16 @@ func ArchitectureRelationFindings(root string) []ArchRelationFinding {
 	if doc == nil {
 		return nil
 	}
-	t := c.loadArchTreeFromDoc(doc)
-	files := c.archActualManagedFiles(t)
-	fileSet := make(map[string]bool, len(files))
-	for _, f := range files {
-		fileSet[f] = true
-	}
-	findings := make([]ArchRelationFinding, 0)
-	reported := map[string]bool{}
-	add := func(f ArchRelationFinding) {
-		key := f.Relation + "\x00" + f.Kind + "\x00" + f.Mapped
-		if reported[key] {
-			return
-		}
-		reported[key] = true
-		findings = append(findings, f)
-	}
-	coveredMapped := map[string]bool{}
-	for _, raw := range asList(doc["relations"]) {
-		item, _ := asMap(raw)
-		r := archRelation{
-			ID:          stringValue(item["id"]),
-			Description: stringValue(item["description"]),
-			Primary:     stringValue(item["primary"]),
-			Mapped:      archStringList(item["mapped"]),
-		}
-		primary, err := compileArchPattern(r.Primary, true)
-		if err != nil || !archTemplateInApps(r.Primary) {
-			continue
-		}
-		mappedPatterns := make([]*archPattern, 0, len(r.Mapped))
-		for _, rawMapped := range r.Mapped {
-			mp, err := compileArchPattern(rawMapped, false)
-			if err != nil {
-				continue
-			}
-			if !archTemplateInApps(rawMapped) {
-				continue
-			}
-			if !archSameNameSet(primary.Names, mp.Names) {
-				continue
-			}
-			mappedPatterns = append(mappedPatterns, mp)
-		}
-		for _, primaryPath := range files {
-			caps, ok := primary.match(primaryPath)
-			if !ok {
-				continue
-			}
-			for _, mp := range mappedPatterns {
-				mappedPath, err := mp.render(caps)
-				if err != nil || !validRepoPath(mappedPath) {
-					continue
-				}
-				coveredMapped[mappedPath] = true
-				if fileSet[mappedPath] {
-					continue
-				}
-				add(ArchRelationFinding{
-					Relation: r.ID,
-					Kind:     "mapped-missing",
-					Primary:  primaryPath,
-					Mapped:   mappedPath,
-					Detail:   fmt.Sprintf("relation %s: primary %s exists but mapped file %s is missing; recreate it from primary", r.ID, primaryPath, mappedPath),
-				})
-			}
-		}
-		for _, mp := range mappedPatterns {
-			for _, mappedPath := range files {
-				if coveredMapped[mappedPath] {
-					continue
-				}
-				if _, ok := mp.match(mappedPath); !ok {
-					continue
-				}
-				candidates := archInversePrimaryPaths(primary, mp, mappedPath)
-				if len(candidates) == 0 {
-					continue
-				}
-				anyExists := false
-				for _, primaryPath := range candidates {
-					if fileSet[primaryPath] {
-						anyExists = true
-						break
-					}
-				}
-				if anyExists {
-					continue
-				}
-				primaryPath := candidates[0]
-				add(ArchRelationFinding{
-					Relation: r.ID,
-					Kind:     "orphan-mapped",
-					Primary:  primaryPath,
-					Mapped:   mappedPath,
-					Detail:   fmt.Sprintf("relation %s: primary %s is missing; mapped file %s is orphaned and must be deleted", r.ID, primaryPath, mappedPath),
-				})
-			}
-		}
-	}
+	_, findings := archAnalyzeRelations(root, doc)
 	return findings
 }
 
-// archActualManagedFiles 返回 apps 源码真实文件系统中未落入 ignore=git/all 子树的文件 path ID。
-func (c *Checker) archActualManagedFiles(t *archTree) []string {
-	ignored := make([]string, 0)
-	for _, n := range t.ordered {
-		if n.Ignore == "git" || n.Ignore == "all" {
-			ignored = append(ignored, n.Path)
-		}
-	}
-	out := make([]string, 0)
-	appsRoot := filepath.Join(c.root, "apps")
-	_ = filepath.WalkDir(appsRoot, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return nil
-		}
-		rel, e := filepath.Rel(c.root, p)
-		if e != nil || rel == "." {
-			return nil
-		}
-		rel = filepath.ToSlash(rel)
-		for _, prefix := range ignored {
-			if isArchPathWithin(rel, prefix) {
-				if d.IsDir() {
-					return fs.SkipDir
-				}
-				return nil
-			}
-		}
-		if d.IsDir() {
-			return nil
-		}
-		out = append(out, rel)
-		return nil
-	})
-	sort.Strings(out)
-	return out
+func archPathExistsAt(root, p string) bool {
+	_, err := os.Stat(filepath.Join(root, p))
+	return err == nil
+}
+
+func archDirExistsAt(root, p string) bool {
+	info, err := os.Stat(filepath.Join(root, p))
+	return err == nil && info.IsDir()
 }

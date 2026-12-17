@@ -271,9 +271,9 @@
 | platform.access | access-record-scenario | access-record-scenario | 1 | 0 | 0 |
 | platform.access | access-limit | access-limit | 2 | 2 | 0 |
 | platform.access | access-rate-limit-policy | access-rate-limit-policy | 2 | 1 | 0 |
-| platform.architecture | architecture-tree | architecture-tree | 8 | 0 | 0 |
+| platform.architecture | architecture-tree | architecture-tree | 9 | 0 | 0 |
 | platform.architecture | architecture-ignore | architecture-ignore | 1 | 0 | 0 |
-| platform.architecture | architecture-growth | architecture-growth | 6 | 0 | 0 |
+| platform.architecture | architecture-growth | architecture-growth | 5 | 0 | 0 |
 | platform.architecture | architecture-public | architecture-public | 2 | 0 | 0 |
 | platform.architecture | architecture-relation | architecture-relation | 3 | 0 | 0 |
 | platform.architecture | architecture-dependency | architecture-dependency | 2 | 0 | 0 |
