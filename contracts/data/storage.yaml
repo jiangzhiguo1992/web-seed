@@ -1,4 +1,4 @@
-# 存储拓扑单例：引擎、缓存、保留与归档。
+# 存储拓扑单例：引擎、表、缓存、对象存储、保留与归档。
 
 id: data.storage
 summary: "数据存储约束"
@@ -8,6 +8,7 @@ do_not: [ ]
 
 supported_engines: [ postgres ]
 supported_cache_engines: [ redis ]
+supported_object_engines: [ huawei_obs ]
 not_supported_topologies: [ sharding, multi-primary, cross-region, outbox ]
 
 id_generation_methods: [ auto_increment, database_sequence, segment, snowflake, uuid_v7, objectid, nanoid ]
@@ -34,3 +35,25 @@ caches:
   redis:
     web-seed-token: { key: [ data.tables.token.columns.access_token_hash ], cache_of: data.tables.token, retention: true, unit: days, cache_ttl: 30 }
     web-seed-account: { key: [ data.tables.account.columns.id ], cache_of: data.tables.account, retention: true, unit: minutes, cache_ttl: 30 }
+
+objects:
+  huawei_obs:
+    attachment:
+      table: data.tables.attachment
+      description: "附件对象：元数据在 attachment 表，字节由客户端预签名直传华为云 OBS；key、MIME、大小、SHA-256、可见性与原始文件名均来自表列映射"
+      key_column: data.tables.attachment.columns.object_key
+      key_prefix: "attachment/"
+      filename_column: data.tables.attachment.columns.original_name
+      content_type_column: data.tables.attachment.columns.content_type
+      size_column: data.tables.attachment.columns.size_bytes
+      checksum_column: data.tables.attachment.columns.sha256
+      visibility_column: data.tables.attachment.columns.visibility
+      checksum_algorithm: sha256
+      max_bytes: 10485760
+      storage_class: standard
+      encryption: sse_obs
+      versioning: disabled
+      object_lock: false
+      presign: { upload_ttl_seconds: 900, download_ttl_seconds: 300, max_ttl_seconds: 3600 }
+      multipart: { threshold_bytes: 8388608, part_size_bytes: 8388608, max_parts: 10000 }
+      lifecycle: { abort_incomplete_multipart_days: 1 }

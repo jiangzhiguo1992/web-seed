@@ -10,6 +10,7 @@ do_not:
   - "证书与私钥不进仓库；证书由平台/边缘注入"
   - "API 不产生 3xx 重定向；HTTPS 跳转只在边缘层"
   - "直接暴露公网时必须移除 RealIP；只在可信代理后启用"
+  - "输入验证不是注入防御的全部：SQL 必须使用参数化查询，输出必须按响应上下文编码；validate 只负责在边界拒绝畸形与恶意输入"
 
 chain:
   - { name: request_id, description: "服务端生成 request id，写入 context 与结构化日志 request_id；忽略客户端传入的 X-Request-Id，响应不回写" }
@@ -27,4 +28,4 @@ chain:
   - { name: audits, description: "HTTP 入口审计中间件：位于 authentication 之后、permission 之前，包裹后续链路与 handler；按 platform.access.audits.backend[].protocol 匹配 operation，2xx 成功与非 2xx 失败都构造 AuditEvent 投递 cap.queues.queues.audit_event，成功写 success、失败写 failure；module/sub_module 取协议 owner_module 短名与业务路径首段；无认证入口 actor_id 写 anonymous；before/after 可由 handler 通过 context 提供；认证失败的 401 不写审计（由 access_log 记录）；审计入队失败只记 error 日志，不影响响应，也不返回审计错误码" }
   - { name: permission, description: "权限验证中间件：依赖 authorization 装载的当前用户有效权限集合，按当前 operation 读取 cap.http_route 的 route_policy.permissions；permissions 为空表示无权限要求（仅认证或公开），非空时必须全部满足（AND），缺任一权限时默认拒绝并返回 403 platform.errors.base.errors.COMMON_FORBIDDEN；auth=None 的公开路径跳过权限检查；权限要求只在 cap.http_route 的 route_policy.permissions 声明，并与 platform.rbac.requirements.protocols 双向对账；认证方式只在 cap.http_route.auth 声明" }
   - { name: rate_limit, description: "滑动窗口限流：入口点、限流级别、计数与窗口取 platform.access.limits（protocols 为具体 HTTP operation ID 数组，数组内共享同一规则与计数；kind 为 global/ip/account/device，count 为 window_seconds 窗口内计数）；按 ip 与 account 等 kind 维度计数，存储故障时失败关闭；超限按 platform.errors.base.errors.COMMON_RATE_LIMITED 返回；响应头 Retry-After/X-RateLimit-Limit/X-RateLimit-Remaining/X-RateLimit-Reset；限流只在协议入口声明，不在 service 层声明" }
-  - { name: request_validation, description: "OpenAPI strict-server 解码 + request validator 校验：path/query/header/body 按生成 schema 验证，失败返回 400/422（分别对应 platform.errors.base.errors.COMMON_BAD_REQUEST 与语义校验对应的 wire 错误）；未知字段按 schema 的 additionalProperties 拒绝" }
+  - { name: validate, description: "全量输入验证：在进入 handler 与任何业务、查询或对象存储 I/O 之前，对 path/query/header/body/form/file 逐项按 OpenAPI strict-server 生成的 schema 验证必填、类型、长度、数值范围、枚举、pattern、数组大小与嵌套深度；未知字段与未声明的 Content-Type 一律拒绝；拒绝空字节、控制字符、CRLF 注入、路径穿越、原型污染键与伪造 MIME 的文件，上传文件校验大小上限与 magic bytes；失败返回 400/422（分别对应 platform.errors.base.errors.COMMON_BAD_REQUEST 与语义校验对应的 wire 错误）；验证不通过不得进入 service、查询或对象存储" }

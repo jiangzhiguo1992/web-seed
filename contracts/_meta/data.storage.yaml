@@ -54,6 +54,14 @@ fields:
     pattern: '^[a-z][a-z0-9_]*$'
     description: "支持的缓存引擎；caches 的键必须来自本列表"
 
+  - name: supported_object_engines
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    min_items: 1
+    pattern: '^[a-z][a-z0-9_]*$'
+    description: "支持的对象存储引擎；默认集成华为云 OBS（huawei_obs）；objects 的键必须来自本列表，且每个引擎必须在 platform.versions.third_parties 以 category=object_storage 登记"
+
   - name: not_supported_topologies
     type: _types.structures.set<_types.basics.string>
     required: false
@@ -100,6 +108,54 @@ fields:
       - { name: unit, type: _types.basics.string, required: false, enum: [ minutes, hours, days ], description: "缓存保留单位" }
       - { name: cache_ttl, type: _types.basics.integer.32, required: false, min: 1, description: "缓存保留时长" }
 
+  - name: objects
+    type: _types.structures.map<_types.structures.map<_types.structures.object>>
+    required: true
+    key_patterns: [ '^[a-z][a-z0-9_]*$' ]
+    description: "对象存储引擎 -> 对象契约 ID -> 条目；对象契约 ID 是该引擎内的对象类别寻址键（如 attachment），条目用 table 与列映射绑定权威元数据表，不存字节或 URL"
+    item_fields:
+      - { name: table, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*$', description: "权威元数据表 ID；对象 key、大小、内容类型、摘要与可见性等元数据以该表的列映射为准（当前为 data.tables.attachment）" }
+      - { name: description, type: _types.basics.string, required: true, description: "对象类别用途与生命周期边界说明" }
+      - { name: key_column, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "保存 object key 的列；必须属于 table 且为字符串列，列自身的 pattern/length 约束 key 形状" }
+      - { name: key_prefix, type: _types.basics.string, required: false, pattern: '^[A-Za-z0-9][A-Za-z0-9/_.-]*/$', description: "服务端生成 key 的统一前缀；必须以 / 结尾，不含 ..、空段或绝对路径；用于隔离同一 bucket 内不同对象类别" }
+      - { name: filename_column, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "原始文件名展示列；对应对象元数据 filename / Content-Disposition，不参与 key 生成" }
+      - { name: content_type_column, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "MIME 类型列；对应对象的 Content-Type 元数据" }
+      - { name: size_column, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "对象字节数列；用于上传预检、配额与完成校验" }
+      - { name: checksum_column, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "对象内容摘要列；与 checksum_algorithm 对应，用于完整性/去重校验，不参与对象存储寻址" }
+      - { name: visibility_column, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "访问级别列；其值决定对象 ACL 与签名策略，适配器必须按值执行，不能只存数据库字段" }
+      - { name: checksum_algorithm, type: _types.basics.string, required: false, enum: [ sha256, sha1, md5 ], description: "内容摘要算法；声明 checksum_column 时必须同时声明，未声明 checksum_column 时禁止声明" }
+      - { name: min_bytes, type: _types.basics.integer.64, required: false, min: 0, description: "单个对象允许的最小字节数；用于拒绝空对象/压缩炸弹边界" }
+      - { name: max_bytes, type: _types.basics.integer.64, required: false, min: 1, description: "单个对象允许的最大字节数；应与上传配置 platform.configs.backend.protocols.http.limits.upload_bytes 的约束一致" }
+      - { name: allowed_content_types, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^(\*|[a-z0-9.+-]+)/(\*|[a-z0-9.+-]+)$', description: "允许的 MIME 白名单（支持 type/* 与 */*）；省略表示不额外限制" }
+      - { name: storage_class, type: _types.basics.string, required: false, enum: [ standard, infrequent_access, archive, deep_archive ], default: standard, description: "对象存储类别：standard/infrequent_access/archive/deep_archive（对应 OBS 标准/低频访问/归档/深度归档）" }
+      - { name: encryption, type: _types.basics.string, required: false, enum: [ none, sse_obs, sse_kms, sse_c ], default: sse_obs, description: "服务端加密方式：none/sse_obs（OBS 托管密钥）/sse_kms/sse_c" }
+      - { name: versioning, type: _types.basics.string, required: false, enum: [ disabled, enabled, suspended ], default: disabled, description: "对象版本控制状态；附件替换以新 key 新建行，默认关闭版本控制" }
+      - { name: object_lock, type: _types.basics.boolean, required: false, default: false, description: "是否开启对象锁定（WORM）；开启后对象在保留期内不可覆盖或删除" }
+      - name: presign
+        type: _types.structures.object
+        required: false
+        description: "预签名 URL 边界；上传/下载签名不得覆盖该上限，未声明时沿用对象存储适配器默认值"
+        fields:
+          - { name: upload_ttl_seconds, type: _types.basics.integer.32, required: false, min: 1, description: "上传签名 URL 有效期（秒）" }
+          - { name: download_ttl_seconds, type: _types.basics.integer.32, required: false, min: 1, description: "下载签名 URL 有效期（秒）" }
+          - { name: max_ttl_seconds, type: _types.basics.integer.32, required: false, min: 1, description: "任意签名 URL 的有效期上限（秒）；不得小于上传/下载 TTL" }
+      - name: multipart
+        type: _types.structures.object
+        required: false
+        description: "分片上传边界；小于 threshold_bytes 的对象走简单上传，达到阈值走分片上传"
+        fields:
+          - { name: threshold_bytes, type: _types.basics.integer.64, required: false, min: 1, description: "启用分片上传的对象大小阈值（字节）" }
+          - { name: part_size_bytes, type: _types.basics.integer.64, required: false, min: 1, description: "分片大小（字节）" }
+          - { name: max_parts, type: _types.basics.integer.32, required: false, min: 1, description: "最大分片数；part_size_bytes 与 max_parts 的乘积必须覆盖 max_bytes" }
+      - name: lifecycle
+        type: _types.structures.object
+        required: false
+        description: "对象生命周期策略；未声明表示由对象存储桶级策略统一管理"
+        fields:
+          - { name: expire_after_days, type: _types.basics.integer.32, required: false, min: 1, description: "对象过期天数；到期后由对象存储生命周期规则删除字节" }
+          - { name: abort_incomplete_multipart_days, type: _types.basics.integer.32, required: false, min: 1, description: "未完成分片上传的自动中止天数" }
+          - { name: noncurrent_version_after_days, type: _types.basics.integer.32, required: false, min: 1, description: "非当前版本保留天数；仅开启 versioning 时有效" }
+
 rules:
   - { id: storage-registry, text: "storage.tables 是 engine -> table ID -> object：普通条目 table 必填，归档条目 archive_of 必填且 table 禁止，table 与 archive_of 二选一；普通表同引擎内不重复、覆盖每张物理表且只引用已存在的表；每张表只能出现在一个权威引擎下；基类不是物理表；caches 是 engine -> cache key -> object，cache_of 必须引用已登记的权威表", implemented_by: [ storage-registry ] }
   - { id: storage-id-generation, text: "tables 普通条目必须写 id_generation，且取值必须属于当前契约的 id_generation_methods 枚举", implemented_by: [ storage-id-generation ] }
@@ -111,6 +167,10 @@ rules:
   - { id: storage-cache-key, text: "caches 的 key 是非空去重的列引用列表（data.tables.<t>.columns.<c>），表由 cache_of 确定，每列必须属于该表（含继承列）；同一引擎内 (cache_of,key) 唯一，key 顺序参与比较；跨引擎同 (cache_of,key) 视为不同缓存条目", implemented_by: [ storage-cache-key ] }
   - { id: storage-cache-used-by, text: "storage.caches 的每个逻辑缓存必须至少被一个查询的 caches 有效引用（cache_of 在 query.tables 中）；未被引用或只有无效引用的缓存必须删除", implemented_by: [ storage-cache-used-by ] }
   - { id: storage-engine, text: "storage.tables 的键必须在 supported_engines 中，且每个 supported_engine 都必须有对应条目列表；storage.caches 的键必须在 supported_cache_engines 中；supported_engines / supported_cache_engines 与 not_supported_topologies 不得有交集", implemented_by: [ storage-engine ] }
+  - { id: storage-object-engine, text: "supported_object_engines 不得与 supported_engines / supported_cache_engines / not_supported_topologies 有交集；objects 的引擎键必须在 supported_object_engines 中，每个 supported_object_engine 必须有 objects.<engine> 条目；objects 条目键使用 snake_case", implemented_by: [ storage-object-engine ] }
+  - { id: storage-object-fields, text: "objects 条目只允许 table/description/key_column/key_prefix/filename_column/content_type_column/size_column/checksum_column/visibility_column/checksum_algorithm/min_bytes/max_bytes/allowed_content_types/storage_class/encryption/versioning/object_lock/presign/multipart/lifecycle", implemented_by: [ storage-object-fields ] }
+  - { id: storage-object-registry, text: "objects 条目的 table 必须是已登记的权威表且同一引擎内一个表只定义一个对象类别；key_column 必填且必须属于 table；filename/content_type/size/checksum/visibility 列映射（若声明）必须属于同一 table 且不得与 key_column 重复列；key_prefix 必须无空段、. / .. 与绝对路径；每个列映射只能指向 table 的列", implemented_by: [ storage-object-registry ] }
+  - { id: storage-object-policy, text: "checksum_column 与 checksum_algorithm 必须同时声明或同时省略；min_bytes 不得大于 max_bytes；allowed_content_types 每项必须是 MIME type/subtype 或通配形式（小写）；presign 的 max_ttl_seconds 不得小于 upload_ttl_seconds 与 download_ttl_seconds；multipart 的 part_size_bytes * max_parts 必须不小于 max_bytes（三者均声明时）；lifecycle 只有在 versioning 为 enabled/suspended 时才能声明 noncurrent_version_after_days", implemented_by: [ storage-object-policy ] }
   - { id: storage-retention, text: "retention 是布尔开关；cache 条目必须写 retention:true；未开启（false/省略/非布尔）时禁止 unit 与 ttl", implemented_by: [ storage-retention ] }
   - { id: storage-duration, text: "retention:true 时表条目必须写 unit 和 ttl，cache 条目必须写 unit/cache_ttl；unit 只能是 minutes/hours/days；时长必须 >= 1", implemented_by: [ storage-duration ] }
   - { id: storage-ttl-bound, text: "cache_ttl 不得超过权威表条目的 ttl（若声明）", implemented_by: [ storage-ttl-bound ] }

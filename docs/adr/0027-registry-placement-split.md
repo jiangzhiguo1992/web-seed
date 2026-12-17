@@ -1,4 +1,6 @@
 # 0027 registry 与 placement 分责
+
+> 2026-12-17 复核：`platform.registry` 的 `clients[].status` / `modules[].status` 已按 ADR 0060 删除；本文中关于 status 的描述仅作为历史决策记录。
 > 2026-12-16 后续变更：[ADR 0052](0052-platform-architecture-tree-contract.md) 将架构契约合并为单例 `platform.architecture`（全量 tree + relations + dependencies）；本文涉及的旧 layout/dependencies 路径与字段仅作历史记录。
 
 

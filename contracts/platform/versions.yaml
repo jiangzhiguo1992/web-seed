@@ -1,14 +1,15 @@
 # 全仓外部版本矩阵：语言工具链、构建部署工具、容器镜像、外部服务引擎、
-# 契约规范与直接依赖库的唯一登记处。
+# 第三方服务集成、契约规范与直接依赖库的唯一登记处。
 
 id: platform.versions
-summary: "全仓外部版本矩阵：工具链、工具、镜像、服务引擎、规范与依赖库"
+summary: "全仓外部版本矩阵：工具链、工具、镜像、服务引擎、第三方服务、规范与依赖库"
 schema_version: 1
 stability: draft
 do_not:
   - "外部版本只在本文件登记；go.mod / package.json / Dockerfile / compose / 工作流 / 契约不得声明未登记或不同版本"
   - "精确传递依赖由 go.sum 与 pnpm-lock.yaml 锁定，不在本文件逐条重复"
   - "项目自有版本（project.version、HTTP API vN、契约 schema_version）与尚未选定引擎的外部端点不登记"
+  - "托管第三方服务（支付宝验证、Sentry、华为云 OBS）只在 third_parties 登记，不写成 services；services 只登记自建或可部署的外部运行时引擎"
 
 toolchains:
   - { id: go, description: "Go 后端编译与测试工具链", version: 1.27.0, manifests: [ apps/api/go.mod, scripts/cmd/go.mod ] }
@@ -30,6 +31,11 @@ images:
 services:
   - { id: postgres, description: "关系型数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, contracts/platform/env.yaml, deploys/compose.yaml, .github/workflows/ci.yml ] }
   - { id: redis, description: "缓存与临时数据引擎", version: "8", manifests: [ contracts/data/storage.yaml, contracts/platform/env.yaml, deploys/compose.yaml ] }
+
+third_parties:
+  - { id: alipay_verify, description: "支付宝身份验证", provider: alipay, category: identity_verification, version: "1.0", manifests: [ contracts/platform/versions.yaml, docs/guides/architecture.md ] }
+  - { id: sentry, description: "错误与性能监控", provider: sentry, category: observability, version: "7", manifests: [ contracts/platform/versions.yaml, docs/guides/architecture.md ] }
+  - { id: huawei_obs, description: "华为云对象存储 OBS", provider: huawei_cloud, category: object_storage, version: "3.0", manifests: [ contracts/data/storage.yaml, contracts/platform/versions.yaml, docs/guides/architecture.md ] }
 
 specs:
   - { id: openapi, description: "HTTP 契约输出规范版本", version: 3.1.0 }

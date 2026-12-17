@@ -940,8 +940,8 @@ shared:
 func TestProjectApps(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/registry.yaml", `clients:
-  admin: { status: preview }
-  other: { status: preview }
+  admin: { }
+  other: { }
 `)
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
   good:

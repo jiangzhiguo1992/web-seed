@@ -65,7 +65,7 @@ entities ──model.tables / source.column/join──> tables
 entities ──type / source.join──> entities
 entities ──type──> enums
 tables ──extends / references / redundancy──> tables
-storage ──table/cache_of/archive_of──> tables
+storage ──table/cache_of/archive_of/objects.*.table+列映射──> tables
 tables / entities / queries ──type──> types
 ```
 
@@ -84,6 +84,7 @@ tables / entities / queries ──type──> types
 | entity → enum | entities | field `type` |
 | table → table | tables | `table.extends` / `columns[].references`（按 `group` 分组，可复合）/ `columns[].redundancy`（按 `group` 分组） |
 | storage → table | storage | `table` / `cache_of` / `archive_of` |
+| storage → table（对象存储） | storage | `objects.<engine>.<object>.table` + `key_column`/`filename_column`/`content_type_column`/`size_column`/`checksum_column`/`visibility_column`（`supported_object_engines` 默认 `huawei_obs`，当前对象类别为 `attachment`） |
 | table / entity / query → type | data | `type` |
 
 `indexes[].used_by` 与其余反向索引字段（`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `queries[].used_by` / `queries[].crud.tables[].archives/caches` / `queries[].crud.{create,delete,update,read}` / `queries[].tables[].references`（仅 kind=delete）/ `queries[].tables[].redundancy`（仅 kind=update）/ `enums[].used_by` / `constraints[].used_by` / `validation[].used_by` 等）由 `make gen-graph` 写回，禁止手改；它们只记直接关系，不展开传递闭包。完整清单见 [`contracts/_meta/README.md`](../_meta/README.md)。
@@ -128,6 +129,7 @@ tables / entities / queries ──type──> types
 - 表是写模型的唯一来源；entity 只描述读出来的形状，不新增 `Create*` / `Update*` 写形状。
 - 表不存枚举，只存 integer code；映射在 entity。
 - 引擎与物理事实只在 `storage.yaml`；表契约保持引擎无关。
+- 对象存储与表列的关系只在 `storage.yaml` 的 `objects.<engine>.<object>` 中声明：`table` 绑定权威元数据表，列映射（如 `object_key`/`original_name`/`content_type`/`size_bytes`/`sha256`/`visibility`）必须属于该表；对象条目定义 `key_prefix`、`max_bytes`、`storage_class`、`encryption`、`versioning`、`presign`/`multipart`/`lifecycle` 等通用策略，不存字节、URL、凭据与真实 ACL。`supported_object_engines` 默认 `huawei_obs`，且必须在 `platform.versions.third_parties` 以 `category: object_storage` 登记。
 - 表级 ID 生成方式只在 `storage.yaml` 的普通 `tables.<engine>.<id>` 条目声明 `id_generation`（必填，默认 `auto_increment`，取值来自顶层 `id_generation_methods` 枚举）；归档条目禁止写该字段；当前只定义枚举，不定义生成器实现契约。
 - 表达力不足时先扩展本层字段或规则，不新增平行契约类型。
 - 模块名用单数（`account`）；集合响应字段与动作名按语义保留复数（`accounts` / `listAccounts`）。`[评审]`

@@ -57,7 +57,7 @@ func (c *Checker) loadClients() map[string]clientInfo {
 	return c.clients
 }
 
-// clientSet 返回全部已登记 client；status 只是进度元数据，不参与引用校验。
+// clientSet 返回全部已登记 client。
 func (c *Checker) clientSet() map[string]bool {
 	out := map[string]bool{}
 	for name := range c.loadClients() {

@@ -8,7 +8,7 @@ import (
 func TestPageOwnerClientRegistered(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/registry.yaml", `clients:
-  admin: { status: preview }
+  admin: { }
 `)
 	c := &Checker{root: root}
 	c.checkPageClients("x.yaml", &pageInfo{OwnerClient: "platform.registry.clients.ghost"})
@@ -50,8 +50,8 @@ web-other:
   - {title: "x", id: account_list, path: /account, page: feature.pages.account_list}
 `)
 	writeCapFile(t, root, "contracts/platform/registry.yaml", `clients:
-  admin: { status: preview }
-  web-other: { status: preview }
+  admin: { }
+  web-other: { }
 `)
 	copyMeta(t, root, "feature.routes")
 	copyMeta(t, root, "feature.pages")
@@ -100,8 +100,8 @@ web-other:
   admin-web: { kind: web, routes: feature.routes }
 `)
 	writeCapFile(t, root, "contracts/platform/registry.yaml", `clients:
-  admin: { status: preview }
-  web-other: { status: planning }
+  admin: { }
+  web-other: { }
 `)
 	copyMeta(t, root, "feature.routes")
 	copyMeta(t, root, "feature.pages")

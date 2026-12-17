@@ -14,12 +14,10 @@ do_not: ["x"]
 clients:
   admin:
     summary: "管理端"
-    status: planning
     modules: [ account ]
 ` + clientBody + `modules:
   account:
     summary: "x"
-    status: planning
     clients: [ admin ]
 ` + moduleBody
 }

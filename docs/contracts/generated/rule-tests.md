@@ -174,6 +174,10 @@
 | data.storage | storage-cache-key | storage-cache-key | 1 | 0 | 0 |
 | data.storage | storage-cache-used-by | storage-cache-used-by | 1 | 1 | 0 |
 | data.storage | storage-engine | storage-engine | 1 | 0 | 0 |
+| data.storage | storage-object-engine | storage-object-engine | 1 | 0 | 0 |
+| data.storage | storage-object-fields | storage-object-fields | 1 | 0 | 0 |
+| data.storage | storage-object-registry | storage-object-registry | 2 | 0 | 0 |
+| data.storage | storage-object-policy | storage-object-policy | 2 | 0 | 0 |
 | data.storage | storage-retention | storage-retention | 1 | 0 | 0 |
 | data.storage | storage-duration | storage-duration | 1 | 0 | 0 |
 | data.storage | storage-ttl-bound | storage-ttl-bound | 1 | 1 | 0 |
@@ -333,6 +337,7 @@
 | platform.versions | versions-tool | versions-tool | 5 | 0 | 0 |
 | platform.versions | versions-image | versions-image | 3 | 0 | 0 |
 | platform.versions | versions-service | versions-service | 4 | 0 | 0 |
+| platform.versions | versions-third-party | versions-third-party | 6 | 0 | 0 |
 | platform.versions | versions-spec | versions-spec | 2 | 0 | 0 |
 | platform.versions | versions-library | versions-library | 2 | 0 | 0 |
 | scenario.pages | page-scenario-structure | page-scenario-structure | 2 | 0 | 0 |

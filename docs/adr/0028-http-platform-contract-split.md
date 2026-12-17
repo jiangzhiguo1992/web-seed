@@ -446,7 +446,7 @@ chain:
   - { name: authentication, description: "Bearer JWT 验签并注入 auth.injected_params" }
   - { name: authorization, description: "读取 platform.access 的 permissions，deny by default" }
   - { name: rate_limit, description: "读取 rate_limit 与 access 的 per-service 覆盖" }
-  - { name: request_validation, description: "OpenAPI strict-server + request validator" }
+  - { name: validate, description: "全量输入验证：OpenAPI strict-server + request validator" }
 auth:
   scheme: Bearer
   header: Authorization

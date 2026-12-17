@@ -14,7 +14,7 @@
 | `_types.yaml` | 统一类型注册表：`basics`（标量族 + 参数；`any` 是无落型的自由值，只有 description）、`structures`（list/set/array/map/object）、`schemas`（object/array/map/scalar/ref 节点）；项目级自定义类型在 `contracts/data/types.yaml`，`_types.yaml` 的 `targets.id` 固定为 `_types`、`targets.dir` 固定为 `data`，`targets.glob` 固定为 `types.yaml`，自定义类型命名空间为 `_types.customs.*` |
 | `project.yaml` | 项目元信息、应用拓扑与 derive 输入 |
 | `data.tables.yaml` | 表、列、约束、索引 |
-| `data.storage.yaml` | 存储拓扑单例：权威引擎、缓存引擎、表级保留、缓存、归档 |
+| `data.storage.yaml` | 存储拓扑单例：权威引擎、缓存引擎、对象存储引擎、表级保留、缓存、对象存储、归档 |
 | `data.enums.yaml` | 跨前后端枚举集合 |
 | `data.entities.yaml` | 读模型字段树与关系 |
 | `data.queries.yaml` | 查询接口（入参/结果/表/索引/缓存/归档/列级 CRUD），不写 SQL |
@@ -35,10 +35,10 @@
 | `feature.routes.yaml` | 路由；顶层按 client 分组，route/page 引用 |
 | `feature.flows.yaml` | 用户功能流程：多条 pipelines 路径（可组合本流程/跨流程的 operation 与 pipeline）、operation 的 input/output/steps（每步 rules、when/goto）、分层规则；页面通过 actions.steps[kind=operations] 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
 | `platform.configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数（name/description/env/kind/default/values/min/max/pattern/persist/applies_to）；`persist: public\|sensitive\|encrypted` 标注敏感与存储等级；`applies_to` 指向参数将要应用到的契约或位置（至少一项；目标无需已登记或已实现，不做存在性校验）；`config-cross` 校验 `access_ttl < refresh_ttl`、`idle_timeout < absolute_timeout` 与 `database_max_idle_conns <= database_max_conns`；`config-single-source` 校验环境切换配置未在 `platform.configs` 重复登记 |
-| `platform.registry.yaml` | 终端与模块注册表：clients（status/modules）+ modules（status/optional/clients）；owner_module 唯一来源 |
+| `platform.registry.yaml` | 终端与模块注册表：clients（modules）+ modules（clients）；owner_module 唯一来源；不记录 status 生命周期 |
 | `platform.inits.yaml` | 系统启动编排：backend service/cron/rule 方法列表、frontend client→flow/rule 方法 map；rule 为自由文本 |
 | `platform.architecture.yaml` | 架构约束（单例 `platform.architecture`）：tree 与 dependencies 只约束 `apps/` 源码，tree 唯一根为 `apps`、只显式定义地基性特殊节点，范式化文件/子目录由 `can_create_files`/`file_naming`/`file_formats` 与 `can_create_dirs`/`dir_naming`/`dir_file_formats` 规则隐式覆盖；`.gitkeep` 不进入 tree 也不参与校验；relations 为 `apps/` 内文件映射（只允许 apps 路径，支持字面文件对与 `{name}` 通配文件路径模板，目录不是端点，mapped 单行）；dependencies 为 `apps/` 内目录级单向依赖树 |
-| `platform.versions.yaml` | 全仓外部版本矩阵：`toolchains`（语言工具链，`id` 自由命名不枚举；go/node/pnpm 保留内置对账）、`tools`（宿主工具最低版本，`id` 自由命名不枚举；docker/docker_compose 保留内置校验）、`images`（精确镜像 tag）、`services`（外部引擎语义版本，`version`/`manifests` 与 data.storage 引擎集合及服务镜像 tag 对账，无 `kind` 字段）、`specs`（openapi 3.1.0，生成器从契约读取）与按 manifest 目录分组的 `libraries`（`source`/`version`/`manifests`/`forbidden`）；条目标识为 `id`、用途为不超过 20 字的 `description`，与清单/部署/工作流/存储契约双向覆盖对账 |
+| `platform.versions.yaml` | 全仓外部版本矩阵：`toolchains`（语言工具链，`id` 自由命名不枚举；go/node/pnpm 保留内置对账）、`tools`（宿主工具最低版本，`id` 自由命名不枚举；docker/docker_compose 保留内置校验）、`images`（精确镜像 tag）、`services`（自建/可部署外部引擎语义版本，`version`/`manifests` 与 data.storage 引擎集合及服务镜像 tag 对账，无 `kind` 字段）、`third_parties`（托管第三方服务集成，`provider`/`category`/`version`/`manifests`；不要求容器镜像，`supported_object_engines` 必须在此以 `category: object_storage` 登记）、`specs`（openapi 3.1.0，生成器从契约读取）与按 manifest 目录分组的 `libraries`（`source`/`version`/`manifests`/`forbidden`）；条目标识为 `id`、用途为不超过 20 字的 `description`，与清单/部署/工作流/存储契约双向覆盖对账 |
 | `platform.protocol.http.request.yaml` | HTTP 请求头与传输层头 |
 | `platform.protocol.http.response.yaml` | HTTP 状态映射、错误码、响应头与码表 |
 | `platform.protocol.http.middleware.yaml` | 中间件链与每个中间件的执行语义（认证、限流、预算、HTTPS/CORS/安全头/CSRF/XSS，软约束） |
@@ -50,7 +50,7 @@
 | `platform.logs.yaml` | 实现层日志字段切面：`fields` 固定 `queries` / `services` / `protocols` / `flows` / `actions` 五组；`required` 为全层公共信封字段；`log-field-groups` 校验分组非空、组内唯一、跨组同名定义一致与每组定制化 |
 | `platform.i18n.yaml` | 错误文案：`_base.yaml` 放 locale 策略与展示格式，业务域文件放 `strings` |
 
-**引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生，也不能缺少分组字段名（如 `cap.queues.queues.<id>`、`cap.crons.crons.<id>`、`platform.errors.<module>.errors.<CODE>`、`platform.i18n.<module>.strings.<id>`）。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`_types.customs.<id>`、`_types.structures.<id>`、`_types.schemas.<id>`、`_types.basics.<name>`、`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.queues.queues.<queue>`、`cap.queues.queues.<queue>.consumers.<id>`、`cap.crons.crons.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.operations.<id>`、`feature.routes.<client>.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<module>.errors.<CODE>`（文件 stem 即模块）、`platform.i18n.<module>.strings.<id>`、`platform.rbac.permissions.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`。
+**引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生，也不能缺少分组字段名（如 `cap.queues.queues.<id>`、`cap.crons.crons.<id>`、`platform.errors.<module>.errors.<CODE>`、`platform.i18n.<module>.strings.<id>`）。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`_types.customs.<id>`、`_types.structures.<id>`、`_types.schemas.<id>`、`_types.basics.<name>`、`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.queues.queues.<queue>`、`cap.queues.queues.<queue>.consumers.<id>`、`cap.crons.crons.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.operations.<id>`、`feature.routes.<client>.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<module>.errors.<CODE>`（文件 stem 即模块）、`platform.i18n.<module>.strings.<id>`、`platform.rbac.permissions.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`、`data.storage.objects.<engine>.<object>`。
 
 所有 ID 的构造与拆解只在 `scripts/cmd/internal/contractid` 维护一份；字段能放哪些 ID、允许哪些格式，优先由 `_meta/<type>.yaml` 的 `pattern` / `enum` / `item_fields` 声明；checker 只保留 pattern 无法表达的存在性、跨契约语义与有限枚举白名单，新增白名单必须同时有代码↔模板对账测试。
 
@@ -84,7 +84,9 @@
 - `id_generation_methods` 是 ID 生成方式枚举，声明在 `tables` 之前；只定义枚举，不定义生成器实现契约。当前包含 `auto_increment`、`database_sequence`、`snowflake`、`sonyflake`、`segment`、`redis_increment`、`uuid_v4`、`uuid_v7`、`ulid`、`ksuid`、`xid`、`nanoid`、`objectid`、`cuid2`。
 - `tables.<engine>` 是 `表 ID -> 条目` 的 map；表 ID 是寻址键，条目内的 `table` 指向 `data.tables.<table>`。普通条目写 `table` / `id_generation` / `description` / 可选 `retention`，其中 `id_generation` 必填、默认 `auto_increment`，且必须取自 `id_generation_methods`（普通条目仍须显式声明）；归档条目的 key 是归档表名（如 `token_archive`），只写 `archive_of` 指向源表，不写 `table` 与 `id_generation`（`table` 与 `archive_of` 二选一）。
 - `caches.<engine>` 是 `缓存 key -> 条目` 的 map；key 同时是 Redis 前缀（如 `web-seed-token`），条目内不再写 `id` / `prefix`，只写 `cache_of` / `key` / `retention` / `unit` / `cache_ttl`。
-- 外部引用表时一律写 `data.storage.tables.<engine>.<id>`（缓存写 `data.storage.caches.<engine>.<key>`）；只有引用列、约束、索引时才写 `data.tables.<table>.columns|constraints|indexes.<id>`。
+- `supported_object_engines` 是对象存储引擎集合，默认集成华为云 OBS（`huawei_obs`）；每个引擎必须在 `platform.versions.third_parties` 以 `category: object_storage` 登记，且与 `supported_engines` / `supported_cache_engines` / `not_supported_topologies` 不相交。
+- `objects.<engine>.<object>` 是对象存储契约条目：`table` 绑定权威元数据表（当前 `data.tables.attachment`），`key_column`、`filename_column`、`content_type_column`、`size_column`、`checksum_column`、`visibility_column` 必须映射该表的列且类型匹配；通用对象存储策略字段包括 `key_prefix`、`checksum_algorithm`、`min_bytes`/`max_bytes`、`allowed_content_types`、`storage_class`、`encryption`、`versioning`、`object_lock`、`presign`（上传/下载/上限 TTL）、`multipart`（阈值/分片大小/最大分片数）与 `lifecycle`（过期/中止未完成分片/非当前版本）。对象条目只定义契约，不存字节、URL、桶凭据或真实 ACL；桶/端点/凭据仍由 `platform.env.configs[].object_storage_*` 按环境注入。`make gen-db` 不生成对象存储 DDL 或配置。
+- 外部引用表时一律写 `data.storage.tables.<engine>.<id>`（缓存写 `data.storage.caches.<engine>.<key>`，对象类别写 `data.storage.objects.<engine>.<object>`）；只有引用列、约束、索引时才写 `data.tables.<table>.columns|constraints|indexes.<id>`。
 - `data.tables.<table>` 本身只作为 storage 条目里的 `table` 值或表内部引用使用，不作为业务契约的外部表引用。
 - `make gen-graph` 只写回普通条目的 `description`，不写归档条目，也不生成归档表的 DDL。
 

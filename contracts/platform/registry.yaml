@@ -13,7 +13,6 @@ do_not:
 clients:
   admin:
     summary: "管理端"
-    status: planning
     modules:
       - system
       - common
@@ -54,7 +53,6 @@ clients:
 
   web:
     summary: "网页端"
-    status: planning
     modules:
       - system
       - common
@@ -67,7 +65,6 @@ clients:
 
   mobile:
     summary: "移动端"
-    status: planning
     modules: [ ]
     pages: [ ]
     flows: [ ]
@@ -76,7 +73,6 @@ clients:
 modules:
   system:
     summary: "系统级运行时与基础设施"
-    status: planning
     clients: [ admin, web ]
     protocols: { }
     services: [ ]
@@ -88,7 +84,6 @@ modules:
 
   common:
     summary: "通用业务与协议基线"
-    status: planning
     clients: [ admin, web ]
     protocols:
       http:
@@ -119,7 +114,6 @@ modules:
 
   stats:
     summary: "审计与统计"
-    status: planning
     clients: [ admin, web ]
     protocols:
       http:
@@ -139,7 +133,6 @@ modules:
 
   notice:
     summary: "通知"
-    status: planning
     clients: [ admin, web ]
     protocols: { }
     services: [ ]
@@ -151,7 +144,6 @@ modules:
 
   account:
     summary: "账号、认证、令牌与验证码"
-    status: planning
     clients: [ admin, web ]
     protocols:
       http:

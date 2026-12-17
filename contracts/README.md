@@ -197,7 +197,7 @@ contracts/
 
 所有带 `owner_module` 的契约文件（capabilities / data / platform.errors / platform.i18n）都必须指向已登记模块；`cap.services` / `cap.lifecycles` / `cap.protocols.*` 与 data 的 queries/entities/tables/enums 还必须登记在 `platform.registry.modules.<module>` 的对应列表，`module-inventory` 双向校验。`feature.pages` / `feature.flows` / `cap.protocols.*` 的 `owner_client` 必须是已登记 client，并分别登记在 `platform.registry.clients.<client>.pages/flows/protocols`，`client-inventory` 双向校验；协议同时登记到 module 的 `protocols`。
 
-`data.storage` 是单例契约，但表/缓存条目有 ID：`data.storage.tables.<engine>.<id>` / `data.storage.caches.<engine>.<key>`；`tables/_base.yaml` 的 ID 固定为 `data.tables.base`，由 checker 写死识别。
+`data.storage` 是单例契约，但表/缓存/对象条目有 ID：`data.storage.tables.<engine>.<id>` / `data.storage.caches.<engine>.<key>` / `data.storage.objects.<engine>.<object>`；`tables/_base.yaml` 的 ID 固定为 `data.tables.base`，由 checker 写死识别。
 
 ### 3.2 唯一顺序：单向链
 

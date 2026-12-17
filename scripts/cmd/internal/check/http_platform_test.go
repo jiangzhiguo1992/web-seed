@@ -212,21 +212,27 @@ func TestHTTPMiddlewareDescriptionsComplete(t *testing.T) {
 		description, _ := item["description"].(string)
 		descriptions[name] = description
 	}
+	if _, ok := descriptions["request_validation"]; ok {
+		t.Fatal("middleware chain must not keep legacy request_validation; use validate")
+	}
+	if _, ok := descriptions["validate"]; !ok {
+		t.Fatal("middleware chain missing validate")
+	}
 	want := map[string][]string{
-		"request_id":         {"request id", "X-Request-Id"},
-		"problem_writer":     {"Retry-After", "code"},
-		"real_ip":            {"TLS", "staging/prod", "3xx"},
-		"access_log":         {"Authorization", "platform.logs.fields.protocols"},
-		"recoverer":          {"COMMON_INTERNAL"},
-		"security_headers":   {"X-Content-Type-Options", "Content-Security-Policy", "Strict-Transport-Security", "text/html"},
-		"cors":               {"allow_credentials", "platform.configs.backend.protocols.http.cors", "platform.env"},
-		"body_limit":         {"platform.configs.backend.protocols.http.limits", "COMMON_PAYLOAD_TOO_LARGE"},
-		"timeout":            {"platform.configs.backend.protocols.http.server", "handler_timeout"},
-		"authentication":     {"account_id", "access_token", "securityScheme", "CSRF"},
-		"audits":             {"platform.access.audits", "cap.queues.queues.audit_event", "成功", "失败", "anonymous", "access_log", "不影响"},
-		"permission":         {"cap.http_route", "默认拒绝", "COMMON_FORBIDDEN", "platform.rbac.requirements.protocols"},
-		"rate_limit":         {"滑动窗口", "platform.access.limits", "kind", "count", "window_seconds", "ip", "account", "失败关闭", "COMMON_RATE_LIMITED"},
-		"request_validation": {"strict-server", "400/422"},
+		"request_id":       {"request id", "X-Request-Id"},
+		"problem_writer":   {"Retry-After", "code"},
+		"real_ip":          {"TLS", "staging/prod", "3xx"},
+		"access_log":       {"Authorization", "platform.logs.fields.protocols"},
+		"recoverer":        {"COMMON_INTERNAL"},
+		"security_headers": {"X-Content-Type-Options", "Content-Security-Policy", "Strict-Transport-Security", "text/html"},
+		"cors":             {"allow_credentials", "platform.configs.backend.protocols.http.cors", "platform.env"},
+		"body_limit":       {"platform.configs.backend.protocols.http.limits", "COMMON_PAYLOAD_TOO_LARGE"},
+		"timeout":          {"platform.configs.backend.protocols.http.server", "handler_timeout"},
+		"authentication":   {"account_id", "access_token", "securityScheme", "CSRF"},
+		"audits":           {"platform.access.audits", "cap.queues.queues.audit_event", "成功", "失败", "anonymous", "access_log", "不影响"},
+		"permission":       {"cap.http_route", "默认拒绝", "COMMON_FORBIDDEN", "platform.rbac.requirements.protocols"},
+		"rate_limit":       {"滑动窗口", "platform.access.limits", "kind", "count", "window_seconds", "ip", "account", "失败关闭", "COMMON_RATE_LIMITED"},
+		"validate":         {"strict-server", "400/422", "path/query/header/body/form/file", "未知字段", "路径穿越", "控制字符", "magic bytes", "不得进入 service"},
 	}
 	for name, tokens := range want {
 		description, ok := descriptions[name]

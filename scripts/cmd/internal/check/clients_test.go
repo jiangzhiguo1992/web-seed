@@ -26,8 +26,8 @@ func moduleRegistry(t *testing.T, root, body string) {
 func TestClientSetIncludesAllStatuses(t *testing.T) {
 	root := t.TempDir()
 	clientsFixture(t, root, `clients:
-  admin: { status: preview, modules: [ account ] }
-  user: { status: planning, modules: [ account ] }
+  admin: { modules: [ account ] }
+  user: { modules: [ account ] }
 `, `apps: { }`)
 	c := &Checker{root: root}
 	active := c.clientSet()
@@ -39,7 +39,7 @@ func TestClientSetIncludesAllStatuses(t *testing.T) {
 func TestClientModuleBindingSymmetry(t *testing.T) {
 	root := t.TempDir()
 	clientsFixture(t, root, `clients:
-  admin: { status: preview, modules: [ account ] }
+  admin: { modules: [ account ] }
 `, `apps: { }`)
 	moduleRegistry(t, root, `  account:
     summary: "x"
@@ -55,7 +55,7 @@ func TestClientModuleBindingSymmetry(t *testing.T) {
 func TestClientModuleBindingUnknownModule(t *testing.T) {
 	root := t.TempDir()
 	clientsFixture(t, root, `clients:
-  admin: { status: preview, modules: [ ghost ] }
+  admin: { modules: [ ghost ] }
 `, `apps: { }`)
 	moduleRegistry(t, root, `  account:
     summary: "x"
@@ -71,7 +71,7 @@ func TestClientModuleBindingUnknownModule(t *testing.T) {
 func TestClientModuleBindingModuleMissingClient(t *testing.T) {
 	root := t.TempDir()
 	clientsFixture(t, root, `clients:
-  admin: { status: preview, modules: [ account ] }
+  admin: { modules: [ account ] }
 `, `apps: { }`)
 	moduleRegistry(t, root, `  account:
     summary: "x"
@@ -87,7 +87,7 @@ func TestClientModuleBindingModuleMissingClient(t *testing.T) {
 func TestClientModuleBindingClientMissingModule(t *testing.T) {
 	root := t.TempDir()
 	clientsFixture(t, root, `clients:
-  admin: { status: preview, modules: [ ] }
+  admin: { modules: [ ] }
 `, `apps: { }`)
 	moduleRegistry(t, root, `  account:
     summary: "x"
@@ -103,7 +103,7 @@ func TestClientModuleBindingClientMissingModule(t *testing.T) {
 func TestClientModuleBindingUnknownClient(t *testing.T) {
 	root := t.TempDir()
 	clientsFixture(t, root, `clients:
-  admin: { status: preview, modules: [ ] }
+  admin: { modules: [ ] }
 `, `apps: { }`)
 	moduleRegistry(t, root, `  account:
     summary: "x"

@@ -27,6 +27,8 @@ images:
   - { id: postgres, description: "示例数据库镜像", version: 17-alpine, manifests: [ deploys/compose.yaml ] }
 services:
   - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
+third_parties:
+  - { id: huawei_obs, description: "示例对象存储", provider: huawei_cloud, category: object_storage, version: "3.0", manifests: [ contracts/data/storage.yaml ] }
 specs:
   - { id: openapi, description: "HTTP 契约输出规范", version: 3.1.0 }
 libraries:
@@ -52,6 +54,8 @@ images:
   - { id: postgres, description: "示例数据库镜像", version: 17-alpine, manifests: [ deploys/compose.yaml ] }
 services:
   - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
+third_parties:
+  - { id: huawei_obs, description: "示例对象存储", provider: huawei_cloud, category: object_storage, version: "3.0", manifests: [ contracts/data/storage.yaml ] }
 specs:
   - { id: openapi, description: "HTTP 契约输出规范", version: 3.1.0 }
 libraries:
@@ -71,6 +75,7 @@ const versionsComposeFixture = `services:
 const versionsStorageFixture = `id: data.storage
 supported_engines: [ postgres ]
 supported_cache_engines: [ ]
+supported_object_engines: [ huawei_obs ]
 `
 
 func versionsFixture(t *testing.T, contract string) string {
@@ -160,7 +165,7 @@ func TestVersionsMetaFieldOrderAndLimits(t *testing.T) {
 			t.Fatalf("%s field order = %v, want %v", where, got, want)
 		}
 	}
-	topWant := []string{"id", "summary", "schema_version", "stability", "do_not", "toolchains", "tools", "images", "services", "specs", "libraries"}
+	topWant := []string{"id", "summary", "schema_version", "stability", "do_not", "toolchains", "tools", "images", "services", "third_parties", "specs", "libraries"}
 	checkOrder("platform.versions", schema.Fields, topWant...)
 
 	for _, tc := range []struct {
@@ -171,6 +176,7 @@ func TestVersionsMetaFieldOrderAndLimits(t *testing.T) {
 		{"tools", []string{"id", "description", "version", "manifests"}},
 		{"images", []string{"id", "description", "version", "manifests"}},
 		{"services", []string{"id", "description", "version", "manifests"}},
+		{"third_parties", []string{"id", "description", "provider", "category", "version", "manifests"}},
 		{"specs", []string{"id", "description", "version"}},
 	} {
 		f, ok := contractspec.FindField(schema.Fields, tc.field)
@@ -519,7 +525,7 @@ func TestVersionsItemQuoteStyle(t *testing.T) {
 			}
 		}
 	}
-	for _, field := range []string{"toolchains", "tools", "images", "services", "specs"} {
+	for _, field := range []string{"toolchains", "tools", "images", "services", "third_parties", "specs"} {
 		seq := top[field]
 		if seq == nil || seq.Kind != yaml.SequenceNode {
 			t.Fatalf("%s must be sequence", field)
@@ -858,6 +864,76 @@ func TestVersionsServices(t *testing.T) {
 	})
 }
 
+func TestVersionsThirdParties(t *testing.T) {
+	t.Run("object storage engine missing third party", func(t *testing.T) {
+		root := versionsFixture(t, versionsTestContract)
+		writeCapFile(t, root, "contracts/data/storage.yaml", "supported_engines: [ postgres ]\nsupported_cache_engines: [ ]\nsupported_object_engines: [ huawei_obs, minio ]\n")
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "[versions-third-party]") || !strings.Contains(got, "data object storage engine minio is not registered") {
+			t.Fatalf("unregistered object storage engine not reported: %v", c.errs)
+		}
+	})
+	t.Run("object storage third party category", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract, "category: object_storage", "category: observability", 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "[versions-third-party]") || !strings.Contains(got, `category "observability" must be object_storage`) {
+			t.Fatalf("wrong object storage category not reported: %v", c.errs)
+		}
+	})
+	t.Run("duplicate third party", func(t *testing.T) {
+		const line = `  - { id: huawei_obs, description: "示例对象存储", provider: huawei_cloud, category: object_storage, version: "3.0", manifests: [ contracts/data/storage.yaml ] }`
+		contract := strings.Replace(versionsTestContract, line, line+"\n"+line, 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "[versions-third-party]") || !strings.Contains(got, "duplicate third-party id huawei_obs") {
+			t.Fatalf("duplicate third-party not reported: %v", c.errs)
+		}
+	})
+	t.Run("third party manifest does not mention id", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract,
+			`manifests: [ contracts/data/storage.yaml ] }`,
+			`manifests: [ contracts/data/storage.yaml, README.md ] }`, 1)
+		root := versionsFixture(t, contract)
+		writeCapFile(t, root, "README.md", "no integration here\n")
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "[versions-third-party]") || !strings.Contains(got, "third-party huawei_obs manifest README.md does not mention huawei_obs") {
+			t.Fatalf("manifest without third-party id not reported: %v", c.errs)
+		}
+	})
+	t.Run("third party must not also be a service", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract,
+			"services:\n  - { id: postgres, description: \"示例数据库引擎\", version: \"17\", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }",
+			"services:\n  - { id: postgres, description: \"示例数据库引擎\", version: \"17\", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }\n  - { id: sentry, description: \"示例监控服务\", version: \"7\", manifests: [ contracts/platform/versions.yaml ] }", 1)
+		contract = strings.Replace(contract, "third_parties:\n", "third_parties:\n  - { id: sentry, description: \"示例监控\", provider: sentry, category: observability, version: \"7\", manifests: [ contracts/platform/versions.yaml ] }\n", 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "[versions-third-party]") || !strings.Contains(got, "third-party sentry must not also be registered in services") {
+			t.Fatalf("third-party registered as service not reported: %v", c.errs)
+		}
+	})
+	t.Run("third party version format", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract, `version: "3.0"`, `version: "latest"`, 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "[versions-third-party]") || !strings.Contains(got, "must be a numeric version") {
+			t.Fatalf("non-numeric third-party version not reported: %v", c.errs)
+		}
+	})
+}
+
 func TestVersionsSpecs(t *testing.T) {
 	t.Run("missing openapi spec", func(t *testing.T) {
 		contract := strings.Replace(versionsTestContract,
@@ -1007,6 +1083,24 @@ func TestVersionsContractOnRepo(t *testing.T) {
 			t.Fatalf("platform.versions failed: %s", e)
 		}
 	}
+	doc, err := loadYAML(filepath.Join(root, "contracts/platform/versions.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	parties := map[string]string{}
+	for _, raw := range asList(doc["third_parties"]) {
+		item, _ := asMap(raw)
+		parties[stringValue(item["id"])] = stringValue(item["category"])
+	}
+	for id, category := range map[string]string{
+		"alipay_verify": "identity_verification",
+		"sentry":        "observability",
+		"huawei_obs":    "object_storage",
+	} {
+		if parties[id] != category {
+			t.Fatalf("platform.versions.third_parties.%s category = %q, want %q", id, parties[id], category)
+		}
+	}
 }
 
 func TestVersionsReportOnRepo(t *testing.T) {
@@ -1019,6 +1113,7 @@ func TestVersionsReportOnRepo(t *testing.T) {
 		"工具: docker >=24.0 · docker_compose >=2.20.0",
 		"镜像:", "postgres:17-alpine", "redis:8-alpine",
 		"服务引擎: postgres 17 · redis 8",
+		"第三方服务: alipay_verify 1.0 · sentry 7 · huawei_obs 3.0",
 		"契约规范: openapi 3.1.0",
 		"依赖库: 37 行（apps.api 9 / apps.web 19 / scripts.cmd 9）",
 	} {

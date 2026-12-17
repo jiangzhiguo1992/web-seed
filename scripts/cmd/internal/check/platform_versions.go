@@ -184,6 +184,7 @@ func (c *Checker) checkVersions() {
 	c.checkVersionsTools(rel, doc)
 	c.checkVersionsImages(rel, doc, allPaths)
 	c.checkVersionsServices(rel, doc)
+	c.checkVersionsThirdParties(rel, doc)
 	c.checkVersionsSpecs(rel, doc)
 	c.checkVersionsLibraries(rel, doc, goMods, webPkgs)
 }
@@ -467,6 +468,73 @@ func (c *Checker) checkVersionsServices(rel string, doc map[string]any) {
 }
 
 var versionNumberRe = regexp.MustCompile(`^\d+(\.\d+){0,2}$`)
+
+// checkVersionsThirdParties 校验托管第三方服务集成：
+// 与 platform.versions.services（自建/可部署的外部运行时引擎）分离，不要求容器镜像；
+// data.storage.supported_object_engines 的每个引擎必须在此以 object_storage 类别登记。
+func (c *Checker) checkVersionsThirdParties(rel string, doc map[string]any) {
+	type thirdParty struct {
+		ID        string
+		Category  string
+		Version   string
+		Manifests []string
+	}
+	byID := map[string]thirdParty{}
+	for _, raw := range asList(doc["third_parties"]) {
+		item, _ := asMap(raw)
+		p := thirdParty{
+			ID:        stringValue(item["id"]),
+			Category:  stringValue(item["category"]),
+			Version:   stringValue(item["version"]),
+			Manifests: archStringList(item["manifests"]),
+		}
+		if p.ID == "" {
+			continue
+		}
+		if _, dup := byID[p.ID]; dup {
+			c.rulef("versions-third-party", "%s: duplicate third-party id %s", rel, p.ID)
+			continue
+		}
+		if p.Version == "" || !versionNumberRe.MatchString(p.Version) {
+			c.rulef("versions-third-party", "%s: third-party %s version %q must be a numeric version (e.g. 7 or 1.0)", rel, p.ID, p.Version)
+		}
+		if len(p.Manifests) == 0 {
+			c.rulef("versions-third-party", "%s: third-party %s has no manifests", rel, p.ID)
+		}
+		for _, manifest := range p.Manifests {
+			text := readTextFile(filepath.Join(c.root, manifest))
+			if text == "" {
+				c.rulef("versions-third-party", "%s: third-party %s manifest %s is not readable", rel, p.ID, manifest)
+				continue
+			}
+			if !strings.Contains(text, p.ID) {
+				c.rulef("versions-third-party", "%s: third-party %s manifest %s does not mention %s", rel, p.ID, manifest, p.ID)
+			}
+		}
+		byID[p.ID] = p
+	}
+	for _, raw := range asList(doc["services"]) {
+		item, _ := asMap(raw)
+		id := stringValue(item["id"])
+		if _, ok := byID[id]; ok {
+			c.rulef("versions-third-party", "%s: third-party %s must not also be registered in services", rel, id)
+		}
+	}
+	storageDoc, storageErr := loadYAML(filepath.Join(c.root, "contracts/data/storage.yaml"))
+	if storageErr != nil {
+		return
+	}
+	for _, engine := range archStringList(storageDoc["supported_object_engines"]) {
+		p, ok := byID[engine]
+		if !ok {
+			c.rulef("versions-third-party", "%s: data object storage engine %s is not registered in platform.versions.third_parties", rel, engine)
+			continue
+		}
+		if p.Category != "object_storage" {
+			c.rulef("versions-third-party", "%s: third-party %s category %q must be object_storage for data object storage engine %s", rel, engine, p.Category, engine)
+		}
+	}
+}
 
 // serviceImageTagMatches 判断镜像 tag 是否落在服务引擎版本线上：
 // tag 等于 version，或 version 后紧跟版本/发行版分隔符（如 17-alpine、17.2-alpine）。
@@ -758,6 +826,11 @@ func VersionReport(root string) (string, []string) {
 		item, _ := asMap(raw)
 		services = append(services, fmt.Sprintf("%s %s", stringValue(item["id"]), stringValue(item["version"])))
 	}
+	thirdParties := make([]string, 0)
+	for _, raw := range asList(doc["third_parties"]) {
+		item, _ := asMap(raw)
+		thirdParties = append(thirdParties, fmt.Sprintf("%s %s", stringValue(item["id"]), stringValue(item["version"])))
+	}
 	specs := make([]string, 0)
 	for _, raw := range asList(doc["specs"]) {
 		item, _ := asMap(raw)
@@ -778,6 +851,7 @@ func VersionReport(root string) (string, []string) {
 	b.WriteString("工具: " + strings.Join(tools, " · ") + "\n")
 	b.WriteString("镜像: " + strings.Join(images, " · ") + "\n")
 	b.WriteString("服务引擎: " + strings.Join(services, " · ") + "\n")
+	b.WriteString("第三方服务: " + strings.Join(thirdParties, " · ") + "\n")
 	b.WriteString("契约规范: " + strings.Join(specs, " · ") + "\n")
 	b.WriteString(fmt.Sprintf("依赖库: %d 行（%s）\n", totalLibs, strings.Join(groupCounts, " / ")))
 	c := &Checker{root: root}
