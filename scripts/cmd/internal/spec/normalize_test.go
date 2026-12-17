@@ -653,3 +653,52 @@ func TestNormalizeHTTPRequiredDefaults(t *testing.T) {
 		t.Fatalf("response header required must default to true: %v", total)
 	}
 }
+
+func TestNormalizeHTTPHeaderMappings(t *testing.T) {
+	doc := httpDoc(map[string]any{
+		"request": map[string]any{
+			"headers": []any{
+				map[string]any{"name": "X-Tenant", "type": "_types.basics.string", "to": "params.tenant", "description": "tenant"},
+			},
+		},
+		"response": map[string]any{"201": map[string]any{
+			"msg": "ok",
+			"headers": []any{
+				map[string]any{"name": "Location", "type": "_types.basics.string", "to": "returns.url", "description": "location"},
+			},
+		}},
+	})
+	if err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
+		t.Fatal(err)
+	}
+	op := asMap(asMap(asMap(doc["paths"])["/x"])["post"])
+	serviceParams := asMap(op["x-service-params"])
+	mappings := asList(serviceParams["header"])
+	if len(mappings) != 1 {
+		t.Fatalf("header mapping missing: %v", serviceParams)
+	}
+	mapping := asMap(mappings[0])
+	if mapping["from"] != "X-Tenant" || mapping["to"] != "params.tenant" || mapping["type"] != "_types.basics.string" {
+		t.Fatalf("unexpected header mapping: %v", mapping)
+	}
+	resp := asMap(asMap(op["responses"])["201"])
+	location := asMap(asMap(resp["headers"])["Location"])
+	if location["x-contract-header-return"] != "returns.url" {
+		t.Fatalf("response header return source missing: %v", location)
+	}
+
+	bad := httpDoc(map[string]any{
+		"request": map[string]any{
+			"headers": []any{
+				map[string]any{"name": "X-Tenant", "type": "_types.basics.string", "to": "params.tenant", "description": "tenant"},
+			},
+		},
+		"response": map[string]any{"204": map[string]any{"msg": "ok"}},
+	})
+	badHeaders := asMap(asMap(asMap(asMap(bad["paths"])["admin"])["v1"])["x"])["post"].(map[string]any)["request"].(map[string]any)["headers"].([]any)
+	badHeaders[0].(map[string]any)["type"] = "not-a-type-id"
+	err := normalizeTestDocument(bad, testResolve, false, testNormalizeOptions())
+	if err == nil || !strings.Contains(err.Error(), "to") && !strings.Contains(err.Error(), "type") {
+		t.Fatalf("normalize invalid header mapping must fail on type/to: %v", err)
+	}
+}

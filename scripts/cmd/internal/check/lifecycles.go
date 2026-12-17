@@ -267,6 +267,18 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 					c.rulef("lifecycle-requires", "%s: %s requires unknown state %s of %s", rel, actionID, state, ref)
 				}
 			}
+			subject, _ := asMap(rm["subject"])
+			if subject == nil {
+				c.rulef("lifecycle-requires", "%s: %s requires subject", rel, actionID)
+			} else {
+				entity, _ := subject["entity"].(string)
+				field, _ := subject["field"].(string)
+				if entity == "" || field == "" {
+					c.rulef("lifecycle-requires", "%s: %s requires subject entity/field", rel, actionID)
+				} else if dims := c.lifecycleSubjectDims[ref]; !dims[entity+"\x00"+field] {
+					c.rulef("lifecycle-requires", "%s: %s requires subject %s.%s not declared by %s", rel, actionID, entity, field, ref)
+				}
+			}
 			if code, _ := rm["on_violation"].(string); code == "" {
 				c.rulef("lifecycle-requires", "%s: %s requires on_violation", rel, actionID)
 			} else if c.errorIsFrontendFull(code) {

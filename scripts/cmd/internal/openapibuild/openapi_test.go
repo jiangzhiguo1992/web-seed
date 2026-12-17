@@ -708,7 +708,7 @@ queues:
   - id: created
     summary: "created"
     kind: event
-    idempotent: false
+    ordering: { mode: none }
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
       - { id: account, type: data.entities.account, required: true, description: "account" }
@@ -718,7 +718,7 @@ queues:
   - id: send
     summary: "send"
     kind: command
-    idempotent: false
+    ordering: { mode: none }
     payload:
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [ cap.services.x.services.get.steps.emit ]

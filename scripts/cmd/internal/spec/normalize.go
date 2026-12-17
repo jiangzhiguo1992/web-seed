@@ -459,8 +459,25 @@ func normalizeRequest(request map[string]any, where string, resolve TypeResolver
 	if err != nil {
 		return nil, nil, nil, false, err
 	}
+	headerMappings := []any{}
+	for _, rawHeader := range asList(request["headers"]) {
+		header := asMap(rawHeader)
+		to, _ := header["to"].(string)
+		if to == "" {
+			continue
+		}
+		name, _ := header["name"].(string)
+		mapping := map[string]any{"from": name, "to": to}
+		if typ := header["type"]; typ != nil {
+			mapping["type"] = typ
+		}
+		headerMappings = append(headerMappings, mapping)
+	}
 
 	parameters = append(parameters, headers...)
+	if len(headerMappings) > 0 {
+		serviceParams["header"] = headerMappings
+	}
 	for _, section := range []struct {
 		name string
 		in   string
@@ -536,6 +553,14 @@ func normalizeRequestHeaders(raw []any, where string, resolve TypeResolver, comp
 		}
 		if blocked[strings.ToLower(name)] {
 			return nil, "", false, fmt.Errorf("%s: header %s is transport-managed and must not be declared", where, name)
+		}
+		if to, _ := header["to"].(string); to != "" {
+			if strings.EqualFold(name, "Content-Type") || strings.EqualFold(name, "Authorization") {
+				return nil, "", false, fmt.Errorf("%s: header %s must not declare to (platform/auth header)", where, name)
+			}
+			if header["type"] == nil {
+				return nil, "", false, fmt.Errorf("%s: header %s declares to without type", where, name)
+			}
 		}
 		if strings.EqualFold(name, "Content-Type") {
 			value, _ := header["value"].(string)
@@ -736,6 +761,14 @@ func normalizeResponseHeaders(raw []any, where, status string, resolve TypeResol
 		if blocked[strings.ToLower(name)] {
 			return nil, "", fmt.Errorf("%s: response %s header %s is transport-managed and must not be declared", where, status, name)
 		}
+		if to, _ := header["to"].(string); to != "" {
+			if strings.EqualFold(name, "Content-Type") {
+				return nil, "", fmt.Errorf("%s: response %s header %s must not declare to (media type header)", where, status, name)
+			}
+			if header["type"] == nil {
+				return nil, "", fmt.Errorf("%s: response %s header %s declares to without type", where, status, name)
+			}
+		}
 		if strings.EqualFold(name, "Content-Type") {
 			value, _ := header["value"].(string)
 			if value == "" {
@@ -764,6 +797,9 @@ func normalizeResponseHeaders(raw []any, where, status string, resolve TypeResol
 		}
 		if description, _ := header["description"].(string); description != "" {
 			definition["description"] = description
+		}
+		if to, _ := header["to"].(string); to != "" {
+			definition["x-contract-header-return"] = to
 		}
 		headers[name] = definition
 	}
@@ -798,6 +834,9 @@ func normalizeResponse(response map[string]any, where string, resolve TypeResolv
 				return nil, fmt.Errorf("%s: 2xx response %s code must be 0", where, status)
 			}
 			normalized := map[string]any{"description": msg, "x-biz-code": bizCode}
+			if ret, _ := resp["return"].(string); ret != "" {
+				normalized["x-contract-return"] = ret
+			}
 			body := asMap(resp["body"])
 			headers, contentType, err := normalizeResponseHeaders(asList(resp["headers"]), where, status, resolve, componentByID, strict, blocked)
 			if err != nil {
@@ -848,7 +887,7 @@ func normalizeResponse(response map[string]any, where string, resolve TypeResolv
 			if resp == nil {
 				return nil, fmt.Errorf("%s: response %s variants[%d] must be an object", where, status, i)
 			}
-			if resp["description"] != nil || resp["body"] != nil || len(asList(resp["headers"])) > 0 || resp["errors"] != nil {
+			if resp["description"] != nil || resp["body"] != nil || len(asList(resp["headers"])) > 0 || resp["errors"] != nil || resp["return"] != nil {
 				return nil, fmt.Errorf("%s: response %s variants[%d] only allows code and msg", where, status, i)
 			}
 			bizCode, ok := toInt(resp["code"])

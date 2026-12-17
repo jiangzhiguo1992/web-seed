@@ -820,7 +820,8 @@ func loadHTTPOps(root string, policy scenarioPolicy) (map[string]httpInfo, error
 				info.Secured = len(asList(op["security"])) > 0
 				info.HasBody = op["requestBody"] != nil
 				stability, _ := doc["stability"].(string)
-				info.Deprecated = stability == "deprecated"
+				opDeprecated, _ := op["deprecated"].(bool)
+				info.Deprecated = stability == "deprecated" || opDeprecated
 				for status, rawResp := range asMap(op["responses"]) {
 					var n int
 					if _, err := fmt.Sscanf(status, "%d", &n); err == nil {

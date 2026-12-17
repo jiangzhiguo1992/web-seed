@@ -559,6 +559,7 @@ func (c *Checker) checkCapabilities() {
 	}
 	c.lifecycleSubjectTables = map[string]map[string]bool{}
 	c.lifecycleSubjectEntities = map[string]map[string]bool{}
+	c.lifecycleSubjectDims = map[string]map[string]bool{}
 	requiresGraph := map[string][]string{}
 	dimensions := map[string]string{}
 	enumStates := map[string]map[string]bool{}
@@ -592,6 +593,10 @@ func (c *Checker) checkCapabilities() {
 				}
 				c.lifecycleSubjectEntities[fileID][subj.Entity] = true
 			}
+			if c.lifecycleSubjectDims[fileID] == nil {
+				c.lifecycleSubjectDims[fileID] = map[string]bool{}
+			}
+			c.lifecycleSubjectDims[fileID][subj.Entity+"\x00"+subj.Field] = true
 			key := subj.Entity + "." + subj.Field
 			if prev, ok := dimensions[key]; ok {
 				c.rulef("lifecycle-dimension", "%s: dimension %s already declared by %s", rel, key, prev)

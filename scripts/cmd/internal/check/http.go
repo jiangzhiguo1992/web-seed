@@ -516,7 +516,8 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 						info.Statuses[n] = true
 					}
 				}
-				if fileStability == "deprecated" {
+				deprecatedOp, _ := op["deprecated"].(bool)
+				if fileStability == "deprecated" || deprecatedOp {
 					for _, n := range policy.Deprecated {
 						info.Statuses[n] = true
 					}
@@ -586,11 +587,14 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				}
 				ownerModule, _ := moduleName(fileModule)
 				c.checkHTTPResponseCodes(rel, method, path, ownerModule, responses, policy)
+				c.checkHTTPErrorCoverage(rel, method, path, serviceRef, target, responses, policy)
 				c.checkHTTPOperationSecurity(rel, method, path, op, httpSecuritySchemes, route)
 				c.checkHTTPRouteShape(rel, method, path, op)
-				c.checkHTTPHeaders(rel, method, path, op, policy, fileStability == "deprecated")
+				c.checkHTTPHeaders(rel, method, path, op, policy, fileStability == "deprecated" || deprecatedOp)
 				c.checkHTTPRequest(rel, method, path, op, target, schemas, httpParameters, httpParameterDefs, policy.BodyTypes)
 				c.checkHTTPPagination(rel, method, path, op, target, schemas)
+				c.checkHTTPResponseHeaderReturns(rel, method, path, target, responses, schemas)
+				c.checkHTTPReturnCoverage(rel, method, path, target, responses)
 			}
 		}
 		if c.strictHTTP {
@@ -687,6 +691,7 @@ func rawHTTPOps(doc map[string]any, policy httpPolicy, stability string, authReq
 	paths, _ := asMap(doc["paths"])
 	contractid.ForEachHTTPOperation(paths, func(client, version, business, method string, op map[string]any) {
 		service, _ := op["service"].(string)
+		opDeprecated, _ := op["deprecated"].(bool)
 		query := map[string]bool{}
 		requiredQuery := map[string]bool{}
 		if request, ok := asMap(op["request"]); ok {
@@ -734,7 +739,7 @@ func rawHTTPOps(doc map[string]any, policy httpPolicy, stability string, authReq
 				statuses[n] = true
 			}
 		}
-		if stability == "deprecated" {
+		if stability == "deprecated" || opDeprecated {
 			for _, n := range policy.Deprecated {
 				statuses[n] = true
 			}
@@ -1016,7 +1021,11 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 	}
 	content, _ := asMap(resp["content"])
 	mediaType, schema := singleMediaSchema(content)
+	retID, _ := resp["x-contract-return"].(string)
 	if code == 204 {
+		if retID != "" {
+			c.rulef("http-service-return", "%s %s %s: 204 must not declare return", rel, method, path)
+		}
 		if len(target.returns) != 0 {
 			c.rulef("http-service-return", "%s %s %s: 204 requires service %s without business returns", rel, method, path, serviceRef)
 		}
@@ -1028,6 +1037,9 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 	if schema == nil {
 		c.rulef("http-service-return", "%s %s %s: %s requires a response body", rel, method, path, status)
 		return
+	}
+	if retID == "" {
+		c.rulef("http-service-return", "%s %s %s: 2xx response %s must declare return", rel, method, path, status)
 	}
 	kind := bodyKindByMediaType(bodyTypes, mediaType)
 	switch kind {
@@ -1048,15 +1060,12 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 			c.rulef("http-service-return", "%s %s %s: %s response component %s must be source.service_type/source.enum/source.entity", rel, method, path, status, name)
 			return
 		}
-		found := false
-		for _, rt := range target.returns {
-			if rt.typ == typeID {
-				found = true
-				break
+		if retID != "" {
+			if rt, ok := target.returns[retID]; !ok {
+				c.rulef("http-service-return", "%s %s %s: %s response return %s is not a business return of %s", rel, method, path, status, retID, serviceRef)
+			} else if rt.typ != typeID {
+				c.rulef("http-service-return", "%s %s %s: %s response type %s differs from return %s (%s)", rel, method, path, status, typeID, retID, rt.typ)
 			}
-		}
-		if !found {
-			c.rulef("http-service-return", "%s %s %s: %s response type %s is not a return of %s", rel, method, path, status, typeID, serviceRef)
 		}
 	case "text", "binary":
 		family := c.httpSchemaFamily(schema, schemas)
@@ -1064,21 +1073,132 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 			c.rulef("http-service-return", "%s %s %s: %s %s response must be a string, got %s", rel, method, path, status, kind, family)
 			return
 		}
-		found := false
-		for _, rt := range target.returns {
-			if familiesCompatible(family, c.httpServiceFamily(rt.typ)) {
-				found = true
-				break
+		if retID != "" {
+			if rt, ok := target.returns[retID]; !ok {
+				c.rulef("http-service-return", "%s %s %s: %s response return %s is not a business return of %s", rel, method, path, status, retID, serviceRef)
+			} else if !familiesCompatible(family, c.httpServiceFamily(rt.typ)) {
+				c.rulef("http-service-return", "%s %s %s: %s %s response is not compatible with return %s (%s)", rel, method, path, status, kind, retID, rt.typ)
 			}
-		}
-		if !found {
-			c.rulef("http-service-return", "%s %s %s: %s %s response is not a return of %s", rel, method, path, status, kind, serviceRef)
 		}
 	default:
 		if mediaType == "" {
 			c.rulef("http-service-return", "%s %s %s: %s response content type is missing", rel, method, path, status)
 		} else {
 			c.rulef("http-service-return", "%s %s %s: %s response media type %s is not declared in platform media types", rel, method, path, status, mediaType)
+		}
+	}
+}
+
+// checkHTTPErrorCoverage 校验 operation 绑定 service 的可达错误都有对应非 2xx 响应。
+func (c *Checker) checkHTTPErrorCoverage(rel, method, path, serviceRef string, target serviceMeta, responses map[string]any, policy httpPolicy) {
+	declared := map[string]bool{}
+	pairs := map[string]string{}
+	for full, mapping := range policy.ErrorCodes.Codes {
+		pairs[fmt.Sprintf("%d/%d", mapping.Status, mapping.Code)] = full
+	}
+	for status, rawResp := range responses {
+		statusCode, err := strconv.Atoi(status)
+		if err != nil || (statusCode >= 200 && statusCode < 300) {
+			continue
+		}
+		resp, _ := asMap(rawResp)
+		for _, rawVariant := range asList(resp["x-biz-codes"]) {
+			variant, _ := asMap(rawVariant)
+			biz, _ := toInt(variant["code"])
+			if full, ok := pairs[fmt.Sprintf("%d/%d", statusCode, biz)]; ok {
+				declared[full] = true
+			}
+		}
+		for _, rawCode := range asList(resp["x-error-codes"]) {
+			item, _ := asMap(rawCode)
+			if full, _ := item["error"].(string); full != "" {
+				declared[full] = true
+			}
+		}
+	}
+	backendToWire := map[string]string{}
+	for wire, backends := range policy.ErrorCodes.WireMappings {
+		for _, backend := range backends {
+			backendToWire[backend] = wire
+		}
+	}
+	for errID := range target.errors {
+		switch {
+		case c.wireErrSet[errID]:
+			if !declared[errID] {
+				c.rulef("http-errors", "%s %s %s: service %s error %s has no non-2xx response variant", rel, method, path, serviceRef, errID)
+			}
+		case c.backendErrFull[errID]:
+			wire, ok := backendToWire[errID]
+			if !ok {
+				c.rulef("http-errors", "%s %s %s: service %s backend error %s has no wire_mappings entry", rel, method, path, serviceRef, errID)
+			} else if !declared[wire] {
+				c.rulef("http-errors", "%s %s %s: service %s backend error %s maps to wire %s but no non-2xx response variant declares it", rel, method, path, serviceRef, errID, wire)
+			}
+		}
+	}
+}
+
+// checkHTTPResponseHeaderReturns 校验响应头 to 绑定的返回值存在且类型兼容。
+func (c *Checker) checkHTTPResponseHeaderReturns(rel, method, path string, target serviceMeta, responses map[string]any, schemas map[string]any) {
+	for status, rawResp := range responses {
+		statusCode, err := strconv.Atoi(status)
+		if err != nil || statusCode < 200 || statusCode >= 300 {
+			continue
+		}
+		resp, _ := asMap(rawResp)
+		headers, _ := asMap(resp["headers"])
+		for name, rawHeader := range headers {
+			header, _ := asMap(rawHeader)
+			to, _ := header["x-contract-header-return"].(string)
+			if to == "" {
+				continue
+			}
+			retID := strings.TrimPrefix(to, "returns.")
+			ret, ok := target.returns[retID]
+			if !ok {
+				c.rulef("http-service-return", "%s %s %s: response %s header %s to %s refers to unknown service return", rel, method, path, status, name, to)
+				continue
+			}
+			schema, _ := asMap(header["schema"])
+			if schema == nil {
+				continue
+			}
+			family := c.httpSchemaFamily(schema, schemas)
+			if !familiesCompatible(family, c.httpServiceFamily(ret.typ)) {
+				c.rulef("http-service-return", "%s %s %s: response %s header %s type %s differs from return %s (%s)", rel, method, path, status, name, family, retID, ret.typ)
+			}
+		}
+	}
+}
+
+// checkHTTPReturnCoverage 校验每个 service 业务 return 恰好被一个 2xx body 或响应头绑定。
+func (c *Checker) checkHTTPReturnCoverage(rel, method, path string, target serviceMeta, responses map[string]any) {
+	used := map[string]int{}
+	for status, rawResp := range responses {
+		code, err := strconv.Atoi(status)
+		if err != nil || code < 200 || code >= 300 {
+			continue
+		}
+		resp, _ := asMap(rawResp)
+		if ret, _ := resp["x-contract-return"].(string); ret != "" {
+			used[ret]++
+		}
+		headers, _ := asMap(resp["headers"])
+		for _, rawHeader := range headers {
+			header, _ := asMap(rawHeader)
+			if to, _ := header["x-contract-header-return"].(string); to != "" {
+				used[strings.TrimPrefix(to, "returns.")]++
+			}
+		}
+	}
+	for id := range target.returns {
+		switch used[id] {
+		case 0:
+			c.rulef("http-service-return", "%s %s %s: service business return %s is not bound by any 2xx response body or header", rel, method, path, id)
+		case 1:
+		default:
+			c.rulef("http-service-return", "%s %s %s: service business return %s is bound %d times", rel, method, path, id, used[id])
 		}
 	}
 }
@@ -1138,7 +1258,7 @@ func (c *Checker) checkHTTPResponseCodes(rel, method, path, ownerModule string, 
 				continue
 			}
 			c.httpUsedCodes[full] = true
-			if got := errorModuleOf(full); got != ownerModule {
+			if got := errorModuleOf(full); got != ownerModule && got != "base" {
 				c.rulef("http-errors", "%s %s %s: code %d belongs to module %s, not %s", rel, method, path, biz, got, ownerModule)
 			}
 			msg, _ := variant["msg"].(string)
@@ -1431,6 +1551,17 @@ func (c *Checker) checkHTTPHeaderKind(where string, index int, raw any, request 
 	if kinds != 1 {
 		c.rulef("http-source-headers", "%s[%d] (%s): header must declare exactly one of value/type", where, index, name)
 	}
+	if to, _ := header["to"].(string); to != "" {
+		if _, ok := header["type"]; !ok {
+			c.rulef("http-source-headers", "%s[%d] (%s): header to requires type", where, index, name)
+		}
+		if request && (strings.EqualFold(name, "Authorization") || strings.EqualFold(name, "Content-Type")) {
+			c.rulef("http-source-headers", "%s[%d] (%s): platform/auth header must not declare to", where, index, name)
+		}
+		if !request && strings.EqualFold(name, "Content-Type") {
+			c.rulef("http-source-headers", "%s[%d] (%s): Content-Type must not declare to", where, index, name)
+		}
+	}
 }
 
 // checkHTTPHeaders 校验归一化后的 header 参数与响应头没有重复或误写。
@@ -1542,7 +1673,7 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 	}
 	for key := range params {
 		switch key {
-		case "body", "form", "path", "query":
+		case "body", "form", "header", "path", "query":
 		default:
 			c.rulef("http-service-params", "%s %s %s: unknown x-service-params key %s", rel, method, path, key)
 		}
@@ -1777,6 +1908,64 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 	for key := range httpParams {
 		if !mapped[key] {
 			c.rulef("http-service-params", "%s %s %s: HTTP parameter %s has no to declaration", rel, method, path, strings.ReplaceAll(key, "\x00", " "))
+		}
+	}
+	headerParams := map[string]map[string]any{}
+	for _, raw := range asList(op["parameters"]) {
+		param, _ := asMap(raw)
+		if param == nil {
+			continue
+		}
+		if in, _ := param["in"].(string); in == "header" {
+			if name, _ := param["name"].(string); name != "" {
+				headerParams[name] = param
+			}
+		}
+	}
+	for _, raw := range asList(params["header"]) {
+		entry, _ := asMap(raw)
+		from, _ := entry["from"].(string)
+		to, _ := entry["to"].(string)
+		if from == "" || to == "" {
+			c.rulef("http-service-params", "%s %s %s: header mapping requires from/to", rel, method, path)
+			continue
+		}
+		param, ok := headerParams[from]
+		if !ok {
+			c.rulef("http-service-params", "%s %s %s: header mapping %s is not a declared header parameter", rel, method, path, from)
+			continue
+		}
+		servicePath, ok := serviceParamPath(to)
+		if !ok {
+			c.rulef("http-service-params", "%s %s %s: header %s to must map to params.<service parameter path>, got %v", rel, method, path, from, to)
+			continue
+		}
+		if c.isAuthInjectedParam(strings.Split(servicePath, ".")[0]) {
+			c.rulef("http-service-params", "%s %s %s: header %s must not map to auth-injected service parameter %s", rel, method, path, from, servicePath)
+			continue
+		}
+		covered[strings.Split(servicePath, ".")[0]] = true
+		decl, ok := c.serviceParamType(target, servicePath)
+		if !ok {
+			c.rulef("http-service-params", "%s %s %s: header %s maps to unknown service field params.%s", rel, method, path, from, servicePath)
+			continue
+		}
+		schema, _ := asMap(param["schema"])
+		if schema == nil {
+			c.rulef("http-service-params", "%s %s %s: header %s requires a schema", rel, method, path, from)
+			continue
+		}
+		httpFamily := c.httpSchemaFamily(schema, schemas)
+		if strings.HasPrefix(httpFamily, "object") || strings.HasPrefix(httpFamily, "schema:") || strings.HasPrefix(httpFamily, "entity:") {
+			c.rulef("http-service-params", "%s %s %s: header %s must be scalar or enum, got %s", rel, method, path, from, httpFamily)
+			continue
+		}
+		if !familiesCompatible(httpFamily, c.httpServiceFamily(decl)) {
+			c.rulef("http-service-params", "%s %s %s: header %s type differs from service field params.%s (%s)", rel, method, path, from, servicePath, decl)
+		} else if httpType, _ := entry["type"].(string); httpType != "" {
+			if hb, sb, bad := c.httpIntegerBits(httpType, decl); bad {
+				c.rulef("http-service-params", "%s %s %s: header %s integer bits %d do not match service field params.%s (%s, bits %d)", rel, method, path, from, hb, servicePath, decl, sb)
+			}
 		}
 	}
 	for name := range target.requiredParams {

@@ -185,6 +185,14 @@ export const pageMeta = {
               "sources": [
                 "feature.flows.auth.operations.profile.steps.verify"
               ]
+            },
+            {
+              "error": "platform.errors.base.errors.COMMON_INTERNAL",
+              "show": "alert",
+              "description": "服务端错误",
+              "sources": [
+                "feature.flows.auth.operations.profile.steps.verify"
+              ]
             }
           ],
           "goto": "$end"
@@ -225,6 +233,14 @@ export const pageMeta = {
               "error": "platform.errors.account.errors.AUTH_TOKEN_INVALID",
               "show": "toast",
               "description": "令牌无效",
+              "sources": [
+                "feature.flows.auth.operations.logout.steps.logout"
+              ]
+            },
+            {
+              "error": "platform.errors.base.errors.COMMON_INTERNAL",
+              "show": "alert",
+              "description": "服务端错误",
               "sources": [
                 "feature.flows.auth.operations.logout.steps.logout"
               ]

@@ -246,7 +246,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    idempotent: false
+    ordering: { mode: none }
     payload:
       - { id: status, type: data.enums.x.enums.x_status, required: true, description: "status" }
     emitted_by: []

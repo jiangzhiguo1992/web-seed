@@ -1273,7 +1273,7 @@ transitions:
     description: "a"
     from: [pending]
     to: active
-    requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.base.errors.COMMON_INTERNAL } ]
+    requires: [ { lifecycle: cap.lifecycles.y, subject: { entity: data.entities.x, field: status }, states: [active], on_violation: platform.errors.base.errors.COMMON_INTERNAL } ]
     implemented_by: [cap.services.x.services.activate.steps.transition]
 `
 	check := func(body string) string {
@@ -1286,6 +1286,9 @@ transitions:
 			root:       root,
 			errCodeSet: map[string]bool{"COMMON_INTERNAL": true},
 			enumValues: map[string]map[string]bool{"data.enums.x.enums.x_status": {"pending": true, "active": true}},
+			lifecycleSubjectDims: map[string]map[string]bool{
+				"cap.lifecycles.y": {"data.entities.x\x00status": true},
+			},
 			entities: map[string]*entityInfo{"data.entities.x": {OwnerModule: "platform.registry.modules.x", Primary: "data.tables.x", Fields: []entityFieldInfo{{
 				Name: "Status", JSONName: "status", Type: "data.enums.x.enums.x_status", SourceColumnRef: "data.tables.x.columns.status",
 			}}}},
@@ -1309,8 +1312,14 @@ transitions:
 	if got := check(strings.Replace(valid, "cap.lifecycles.y", "cap.lifecycles.x", 1)); !strings.Contains(got, "requires itself") {
 		t.Fatalf("self requires not reported: %s", got)
 	}
-	repeat := strings.Replace(valid, "requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.base.errors.COMMON_INTERNAL } ]",
-		"requires: [ { lifecycle: cap.lifecycles.y, states: [active] }, { lifecycle: cap.lifecycles.y, states: [active] } ]", 1)
+	if got := check(strings.Replace(valid, "subject: { entity: data.entities.x, field: status }", "subject: { entity: data.entities.missing, field: status }", 1)); !strings.Contains(got, "not declared by cap.lifecycles.y") {
+		t.Fatalf("requires subject not declared by target lifecycle not reported: %s", got)
+	}
+	if got := check(strings.Replace(valid, "subject: { entity: data.entities.x, field: status }, ", "", 1)); !strings.Contains(got, "requires subject") {
+		t.Fatalf("missing requires subject not reported: %s", got)
+	}
+	repeat := strings.Replace(valid, "requires: [ { lifecycle: cap.lifecycles.y, subject: { entity: data.entities.x, field: status }, states: [active], on_violation: platform.errors.base.errors.COMMON_INTERNAL } ]",
+		"requires: [ { lifecycle: cap.lifecycles.y, subject: { entity: data.entities.x, field: status }, states: [active], on_violation: platform.errors.base.errors.COMMON_INTERNAL }, { lifecycle: cap.lifecycles.y, subject: { entity: data.entities.x, field: status }, states: [active], on_violation: platform.errors.base.errors.COMMON_INTERNAL } ]", 1)
 	if got := check(repeat); !strings.Contains(got, "repeats lifecycle") {
 		t.Fatalf("repeated requires lifecycle not reported: %s", got)
 	}
@@ -1515,7 +1524,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    idempotent: false
+    ordering: { mode: none }
     payload:
       - { id: account, type: data.entities.account, required: true, description: "account" }
     emitted_by: [cap.services.x.services.emit.steps.emit]
@@ -1558,7 +1567,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    idempotent: false
+    ordering: { mode: none }
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.emit.steps.emit]
@@ -1566,7 +1575,7 @@ queues:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
-        concurrency: {key: x_consume, ttl: 1h}
+        concurrency: { key_fields: [ ], ttl: 1h }
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
@@ -1615,7 +1624,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    idempotent: false
+    ordering: { mode: none }
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
       - { id: extra, type: _types.basics.string, required: false, description: "payload 可多出未被消费的字段" }
@@ -1675,7 +1684,7 @@ queues:
   - id: changed
     summary: "x"
     kind: event
-    idempotent: false
+    ordering: { mode: none }
     payload:
       - { id: account, type: data.entities.account, required: true, description: "account" }
     emitted_by: [ cap.services.x.services.emit.steps.emit ]
@@ -1712,7 +1721,7 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    idempotent: false
+    ordering: { mode: none }
     payload:
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [ cap.services.x.services.issue.steps.emit ]
@@ -1782,7 +1791,7 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    idempotent: false
+    ordering: { mode: none }
     payload: []
     emitted_by: [ cap.services.x.services.issue.steps.emit ]
     consumers:
@@ -1836,7 +1845,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    idempotent: false
+    ordering: { mode: none }
     payload:
       - { id: value, type: _types.basics.integer, required: true, description: "value" }
     emitted_by: [cap.services.x.services.get.steps.emit]
@@ -1870,7 +1879,7 @@ queues: []
 	writeCapFile(t, root, rel, valid+`  - id: created
     summary: "x"
     kind: event
-    idempotent: false
+    ordering: { mode: none }
     payload:
       - { id: value, type: _types.basics.integer, required: true, description: "value" }
     emitted_by: [cap.services.x.services.get.steps.emit]
@@ -1926,6 +1935,8 @@ crons:
     start_by: [cap.services.x.services.get.steps.entry]
     stop_by: []
     schedule: "*/15 0-6 1,15 * 1-5"
+    timezone: UTC
+    misfire: skip
     overlap: forbid
 `
 	writeCapFile(t, root, rel, valid)
@@ -1956,6 +1967,8 @@ crons:
     summary: "x"
     service: cap.services.x.services.get
     schedule: "0 * * * *"
+    timezone: UTC
+    misfire: skip
     overlap: forbid
 `)
 	c.errs = nil
@@ -2903,6 +2916,7 @@ paths:
       response:
         "200":
           msg: "OK"
+          return: data
           headers:
             - { name: Content-Type, required: true, value: application/json, description: "响应体媒体类型" }
           body:
@@ -3238,6 +3252,7 @@ paths:
       response:
         "200":
           msg: "OK"
+          return: data
           headers:
             - { name: Content-Type, required: true, value: application/octet-stream, description: "body" }
           body:
@@ -3756,6 +3771,8 @@ crons:
     start_by: %s
     stop_by: %s
     schedule: "*/5 * * * *"
+    timezone: UTC
+    misfire: skip
     overlap: forbid
 `, svc, startBy, stopBy)
 	}
@@ -3850,7 +3867,7 @@ queues:
   - id: notify
     summary: "x"
     kind: command
-    idempotent: false
+    ordering: { mode: none }
     payload: []
     emitted_by: [cap.services.x.services.emit.steps.send]
     consumers:
@@ -3888,7 +3905,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    idempotent: false
+    ordering: { mode: none }
     payload:
       - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
     emitted_by: [cap.services.x.services.create.steps.emit_a]
@@ -3925,7 +3942,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    idempotent: false
+    ordering: { mode: none }
     payload:
       - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
     emitted_by: [cap.services.x.services.create.steps.emit_b]
@@ -3964,7 +3981,7 @@ queues:
   - id: first
     summary: "x"
     kind: command
-    idempotent: false
+    ordering: { mode: none }
     payload:
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.emit.steps.a]
@@ -3975,7 +3992,7 @@ queues:
   - id: second
     summary: "x"
     kind: command
-    idempotent: false
+    ordering: { mode: none }
     payload:
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.emit.steps.b]
@@ -4015,7 +4032,7 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    idempotent: false
+    ordering: { mode: none }
     payload: []
     emitted_by: [cap.services.x.services.emit.steps.emit]
     consumers: []
@@ -4040,7 +4057,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    idempotent: false
+    ordering: { mode: none }
     payload: []
     emitted_by: [cap.services.x.services.emit.steps.emit]
     consumers:
@@ -4064,10 +4081,10 @@ queues:
 	mustContainRule(t, c.errs, "queue-structure")
 }
 
-func TestQueueIdempotentRetry(t *testing.T) {
+func TestQueueConcurrencyAndOrdering(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "cap.queues")
-	body := func(idempotent string, attempts string) string {
+	body := func(concurrency, ordering string) string {
 		return `id: cap.queues
 summary: "x"
 schema_version: 1
@@ -4077,38 +4094,45 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    idempotent: ` + idempotent + `
-    payload: []
+    ordering: ` + ordering + `
+    payload:
+      - { id: id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.emit.steps.emit]
     consumers:
       - id: send
         summary: "x"
         service: cap.services.x.services.send
-        retry: { max_attempts: ` + attempts + `, backoff: fixed, dead_letter: false }
+        concurrency: ` + concurrency + `
 `
 	}
 	rel := "contracts/capabilities/queues.yaml"
 	services := map[string]serviceMeta{"cap.services.x.services.send": {}, "cap.services.x.services.emit": {}}
 	steps := map[string]bool{"cap.services.x.services.emit.steps.emit": true}
-
-	writeCapFile(t, root, rel, body("false", "3"))
 	c := &Checker{root: root}
-	c.checkQueuesDoc(schema, services, steps)
-	mustContainRule(t, c.errs, "queue-idempotent")
 
-	c.errs = nil
-	writeCapFile(t, root, rel, body("false", "1"))
+	writeCapFile(t, root, rel, body(`{ key_fields: [id], ttl: 1m }`, `{ mode: per_key, key_fields: [id] }`))
 	c.checkQueuesDoc(schema, services, steps)
 	if len(c.errs) != 0 {
-		t.Fatalf("single attempt on non-idempotent queue reported: %v", c.errs)
+		t.Fatalf("valid queue concurrency/ordering reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	writeCapFile(t, root, rel, body("true", "3"))
+	writeCapFile(t, root, rel, body(`{ key_fields: [missing], ttl: 1m }`, `{ mode: none }`))
+	c.checkQueuesDoc(schema, services, steps)
+	mustContainRule(t, c.errs, "queue-concurrency")
+
+	c.errs = nil
+	writeCapFile(t, root, rel, body(`{ key_fields: [id], ttl: 1m }`, `{ mode: per_key, key_fields: [id] }`))
+	writeCapFile(t, root, rel, strings.Replace(body(`{ key_fields: [id], ttl: 1m }`, `{ mode: per_key, key_fields: [id] }`), `    emitted_by: [cap.services.x.services.emit.steps.emit]`, `    emitted_by: [cap.services.x.services.emit.steps.emit]`, 1))
 	c.checkQueuesDoc(schema, services, steps)
 	if len(c.errs) != 0 {
-		t.Fatalf("retry on idempotent queue reported: %v", c.errs)
+		t.Fatalf("valid per-key ordering reported: %v", c.errs)
 	}
+
+	c.errs = nil
+	writeCapFile(t, root, rel, body(`{ key_fields: [], ttl: 1m }`, `{ mode: none, key_fields: [id] }`))
+	c.checkQueuesDoc(schema, services, steps)
+	mustContainRule(t, c.errs, "queue-ordering")
 }
 
 func TestQueueTiming(t *testing.T) {
@@ -4124,7 +4148,7 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    idempotent: false
+    ordering: { mode: none }
     payload: []
     emitted_by: [cap.services.x.services.emit.steps.emit]
     delay: ` + delay + `

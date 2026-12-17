@@ -120,7 +120,8 @@ func generate(root string) ([]byte, error) {
 					for method, rawOp := range methods {
 						op, _ := asMap(rawOp)
 						service, _ := op["service"].(string)
-						ops[client+"\x00"+version+"\x00"+business+"\x00"+method] = opDoc{ID: contractid.HTTPOperationID(stringValue(doc["id"]), client, version, business, method), Service: service, Protocol: stringValue(doc["id"]), Owner: client + "/" + short(ownerModule), Op: op, Deprecated: stability == "deprecated"}
+						opDeprecated, _ := op["deprecated"].(bool)
+						ops[client+"\x00"+version+"\x00"+business+"\x00"+method] = opDoc{ID: contractid.HTTPOperationID(stringValue(doc["id"]), client, version, business, method), Service: service, Protocol: stringValue(doc["id"]), Owner: client + "/" + short(ownerModule), Op: op, Deprecated: stability == "deprecated" || opDeprecated}
 					}
 				}
 			}

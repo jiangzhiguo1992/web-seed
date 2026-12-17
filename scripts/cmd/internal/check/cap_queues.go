@@ -25,6 +25,7 @@ func (c *Checker) checkQueuesDoc(schema *Schema, serviceMeta map[string]serviceM
 		payload := messagePayloadFields(item["payload"])
 		c.checkPayloadTypes(rel, name, item["payload"])
 		c.checkQueueTiming(rel, name, item["delay"], item["timeout"])
+		c.checkQueueOrdering(rel, name, payload, item)
 		full := contractid.QueueID(name)
 		declaredEmitters := map[string]bool{}
 		for _, emitter := range stringList(item["emitted_by"]) {
@@ -58,7 +59,7 @@ func (c *Checker) checkQueuesDoc(schema *Schema, serviceMeta map[string]serviceM
 			consumerName := stringValue(consumer["id"])
 			svc := stringValue(consumer["service"])
 			c.checkPayloadConsumer(rel, name+"."+consumerName, payload, svc, serviceMeta, kind == "command")
-			c.checkQueueIdempotent(rel, name, item["idempotent"], consumer)
+			c.checkQueueConcurrency(rel, name+"."+consumerName, payload, consumer["concurrency"])
 			itemID := contractid.QueueConsumerID(name, consumerName)
 			c.bindAsyncService(rel, "queue "+name, consumerName, itemID, svc, "queue-service", "queue-service", serviceMeta, bound, async)
 		}
@@ -81,23 +82,85 @@ func (c *Checker) checkQueueTiming(rel, name string, rawDelay, rawTimeout any) {
 	}
 }
 
-// checkQueueIdempotent 校验 idempotent=false 的队列不得自动重投。
-func (c *Checker) checkQueueIdempotent(rel, name string, rawIdempotent any, consumer map[string]any) {
-	idempotent, known := rawIdempotent.(bool)
-	if !known || idempotent {
+// checkQueueConcurrency 校验并发隔离字段都来自 payload 且为标量。
+func (c *Checker) checkQueueConcurrency(rel, name string, payload map[string]payloadField, raw any) {
+	concurrency, _ := asMap(raw)
+	if concurrency == nil {
 		return
 	}
-	retry, _ := asMap(consumer["retry"])
-	if retry == nil {
+	for _, field := range stringList(concurrency["key_fields"]) {
+		c.checkQueueKeyField(rel, name, payload, field, "queue-concurrency")
+	}
+}
+
+// checkQueueOrdering 校验显式顺序语义：none 不声明字段；per_key 必须有并发隔离覆盖这些字段。
+func (c *Checker) checkQueueOrdering(rel, name string, payload map[string]payloadField, item map[string]any) {
+	ordering, _ := asMap(item["ordering"])
+	if ordering == nil {
 		return
 	}
-	attempts, ok := toInt(retry["max_attempts"])
+	mode := stringValue(ordering["mode"])
+	fields := stringList(ordering["key_fields"])
+	switch mode {
+	case "none":
+		if len(fields) > 0 {
+			c.rulef("queue-ordering", "%s.%s: ordering.mode=none must not declare key_fields", rel, name)
+		}
+	case "per_key":
+		if len(fields) == 0 {
+			c.rulef("queue-ordering", "%s.%s: ordering.mode=per_key requires key_fields", rel, name)
+		}
+		for _, field := range fields {
+			c.checkQueueKeyField(rel, name, payload, field, "queue-ordering")
+		}
+		for _, rawConsumer := range asList(item["consumers"]) {
+			consumer, _ := asMap(rawConsumer)
+			consumerID := stringValue(consumer["id"])
+			concurrency, _ := asMap(consumer["concurrency"])
+			if concurrency == nil {
+				c.rulef("queue-ordering", "%s.%s.%s: ordering.mode=per_key requires concurrency on every consumer", rel, name, consumerID)
+				continue
+			}
+			concurrencyFields := stringList(concurrency["key_fields"])
+			if len(concurrencyFields) > 0 {
+				concurrentSet := map[string]bool{}
+				for _, field := range concurrencyFields {
+					concurrentSet[field] = true
+				}
+				for _, field := range fields {
+					if !concurrentSet[field] {
+						c.rulef("queue-ordering", "%s.%s.%s: ordering key %s must be included in concurrency.key_fields (or use empty global key_fields)", rel, name, consumerID, field)
+					}
+				}
+			}
+		}
+	}
+}
+
+func (c *Checker) checkQueueKeyField(rel, name string, payload map[string]payloadField, field, rule string) {
+	f, ok := payload[field]
 	if !ok {
+		if rule == "queue-ordering" {
+			c.rulef("queue-ordering", "%s.%s: key field %s is not declared in payload", rel, name, field)
+		} else {
+			c.rulef("queue-concurrency", "%s.%s: key field %s is not declared in payload", rel, name, field)
+		}
 		return
 	}
-	if attempts > 1 {
-		c.rulef("queue-idempotent", "%s.%s: idempotent=false must not retry (max_attempts=%d)", rel, name, attempts)
+	if !isScalarPayloadFieldType(f.typ) {
+		if rule == "queue-ordering" {
+			c.rulef("queue-ordering", "%s.%s: key field %s type %s must be scalar (basics/customs/enum), not object/list", rel, name, field, f.typ)
+		} else {
+			c.rulef("queue-concurrency", "%s.%s: key field %s type %s must be scalar (basics/customs/enum), not object/list", rel, name, field, f.typ)
+		}
 	}
+}
+
+func isScalarPayloadFieldType(typ string) bool {
+	typ = strings.TrimPrefix(typ, "*")
+	return strings.HasPrefix(typ, "_types.basics.") ||
+		strings.HasPrefix(typ, "_types.customs.") ||
+		strings.HasPrefix(typ, "data.enums.")
 }
 
 // parseQueueDuration 解析 <n><s|m|h|d> 为秒数；语法由模板 pattern 保证。

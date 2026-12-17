@@ -388,13 +388,17 @@ type queueConsumerScaffold struct {
 	Service string `yaml:"service"`
 }
 
+type queueOrderingScaffold struct {
+	Mode string `yaml:"mode"`
+}
+
 type queueItemScaffold struct {
-	ID         string                  `yaml:"id"`
-	Summary    string                  `yaml:"summary"`
-	Kind       string                  `yaml:"kind"`
-	Idempotent bool                    `yaml:"idempotent"`
-	Payload    []queuePayloadScaffold  `yaml:"payload"`
-	Consumers  []queueConsumerScaffold `yaml:"consumers"`
+	ID        string                  `yaml:"id"`
+	Summary   string                  `yaml:"summary"`
+	Kind      string                  `yaml:"kind"`
+	Ordering  queueOrderingScaffold   `yaml:"ordering"`
+	Payload   []queuePayloadScaffold  `yaml:"payload"`
+	Consumers []queueConsumerScaffold `yaml:"consumers"`
 }
 
 // RenderQueueItem 生成一个可追加到 contracts/capabilities/queues.yaml 的队列骨架。
@@ -417,7 +421,7 @@ func RenderQueueItem(s *Schema, name, module, summary string) ([]byte, error) {
 		return nil, fmt.Errorf("RenderQueueItem: schema has no queues field")
 	}
 	if err := requireSupported(queuesField.ItemFields, map[string]bool{
-		"id": true, "summary": true, "kind": true, "idempotent": true,
+		"id": true, "summary": true, "kind": true, "ordering": true,
 		"payload": true, "emitted_by": true, "delay": true, "timeout": true,
 		"consumers": true,
 	}, s.Contract+".queues"); err != nil {
@@ -432,10 +436,10 @@ func RenderQueueItem(s *Schema, name, module, summary string) ([]byte, error) {
 		return nil, err
 	}
 	doc := queueItemScaffold{
-		ID:         name,
-		Summary:    summary,
-		Kind:       "event",
-		Idempotent: true,
+		ID:       name,
+		Summary:  summary,
+		Kind:     "event",
+		Ordering: queueOrderingScaffold{Mode: "none"},
 		Payload: []queuePayloadScaffold{
 			{ID: "id", Type: "_types.customs.id", Required: true, Description: "TODO: 载荷字段说明"},
 		},
@@ -1162,6 +1166,7 @@ type httpResponseScaffold struct {
 	Headers []any  `yaml:"headers"`
 	Code    int    `yaml:"code"`
 	Msg     string `yaml:"msg"`
+	Return  string `yaml:"return,omitempty"`
 	Body    any    `yaml:"body,omitempty"`
 }
 
@@ -1701,8 +1706,9 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 	if strings.HasSuffix(service, ".services.get") {
 		response = map[string][]httpResponseScaffold{
 			"200": {{
-				Code: 0,
-				Msg:  "platform.i18n.base.strings.ok",
+				Code:   0,
+				Msg:    "platform.i18n.base.strings.ok",
+				Return: "value",
 				Headers: []any{
 					httpHeaderScaffold{Name: "Content-Type", Value: "application/json", Description: "响应体媒体类型"},
 				},

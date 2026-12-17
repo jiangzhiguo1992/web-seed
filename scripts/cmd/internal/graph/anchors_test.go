@@ -464,7 +464,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    idempotent: false
+    ordering: { mode: none }
     payload: [ { id: value, type: _types.basics.integer, required: true, description: "x" } ]
     emitted_by: []
     consumers:
@@ -475,7 +475,7 @@ queues:
   - id: activated
     summary: "x"
     kind: event
-    idempotent: false
+    ordering: { mode: none }
     payload: [ { id: value, type: _types.basics.integer, required: true, description: "x" } ]
     emitted_by: []
     consumers:

@@ -285,6 +285,14 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 	if len(steps) == 0 {
 		return // 空列表由 schema.min_items 报出
 	}
+	txMode, _ := doc["tx_mode"].(string)
+	txNoneReason, _ := doc["tx_none_reason"].(string)
+	if txMode == "none" && c.serviceWrites[id] && strings.TrimSpace(txNoneReason) == "" {
+		c.rulef("service-transaction", "%s: service %s tx_mode=none writes tables and requires non-empty tx_none_reason", rel, id)
+	}
+	if txMode != "none" && txNoneReason != "" {
+		c.rulef("service-transaction", "%s: service %s tx_none_reason is only allowed with tx_mode=none", rel, id)
+	}
 	stepOutputs := make([]map[string]returnType, len(steps))
 	stepIndex := map[string]int{}
 	allIndex := map[string]int{}
@@ -309,7 +317,6 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			stepIndex[stepID] = i
 		}
 		kind, _ := step["kind"].(string)
-		txMode, _ := doc["tx_mode"].(string)
 		stepRefs[i] = map[string]bool{}
 		input := c.parseInputMap(step["input"], rel, stepID, "step")
 		checkInputValues := func(refs map[string]any) {
@@ -428,6 +435,9 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			}
 			if step["rules"] == nil {
 				c.rulef("service-step-shape", "%s: step %s kind=%s requires rules (may be empty)", rel, stepID, kind)
+			}
+			if kind == "logic" && len(stepErrors(step["errors"])) > 0 && len(asList(step["rules"])) == 0 && len(c.serviceRules[id]) > 0 {
+				c.rulef("service-step-shape", "%s: step %s kind=logic with errors requires non-empty rules", rel, stepID)
 			}
 		case "queue":
 			if len(asList(step["output"])) > 0 {
@@ -837,6 +847,9 @@ func setKeys(m map[string]bool) []string {
 func (c *Checker) checkStepWhen(step map[string]any, input map[string]any, kind string, tc stepTypeContext, rel, stepID string, allIndex map[string]int, pos int) {
 	whens := asList(step["when"])
 	if len(whens) == 0 {
+		if kind == "when" {
+			c.rulef("service-when-shape", "%s: step %s kind=when requires non-empty when branches", rel, stepID)
+		}
 		return
 	}
 	if kind != "when" && kind != "perm" {

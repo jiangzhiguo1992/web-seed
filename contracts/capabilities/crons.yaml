@@ -21,9 +21,11 @@ crons:
       - platform.inits.backend.start_cleanup_stale_uploads
     stop_by: [ ]
     schedule: "*/30 * * * *"
+    timezone: UTC
+    misfire: skip
     overlap: forbid
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
-    concurrency: { key: attachment_cleanup_stale, ttl: 30m }
+    concurrency: { ttl: 30m }
 
   - id: expire_tokens
     summary: "把超过 refresh_expire_at 的活跃令牌置为 expired"
@@ -32,9 +34,11 @@ crons:
       - platform.inits.backend.start_expire_tokens
     stop_by: [ ]
     schedule: "0 * * * *"
+    timezone: UTC
+    misfire: skip
     overlap: forbid
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
-    concurrency: { key: token_expire, ttl: 1h }
+    concurrency: { ttl: 1h }
 
   - id: purge_expired
     summary: "清理已过期令牌"
@@ -43,9 +47,11 @@ crons:
       - platform.inits.backend.start_purge_expired
     stop_by: [ ]
     schedule: "30 3 * * *"
+    timezone: UTC
+    misfire: skip
     overlap: forbid
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
-    concurrency: { key: token_purge, ttl: 1h }
+    concurrency: { ttl: 1h }
 
   - id: cleanup
     summary: "把过期或尝试超限的验证体置为终态"
@@ -54,6 +60,8 @@ crons:
       - platform.inits.backend.start_cleanup
     stop_by: [ ]
     schedule: "*/15 * * * *"
+    timezone: UTC
+    misfire: skip
     overlap: forbid
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
-    concurrency: { key: verification_cleanup, ttl: 15m }
+    concurrency: { ttl: 15m }

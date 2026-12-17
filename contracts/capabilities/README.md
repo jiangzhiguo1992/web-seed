@@ -129,7 +129,9 @@ queues / crons ──service──> services
 | 条件分支 | `when` | 不用 logic 模拟跳转 |
 
 - 数据链是硬约束：`input` 只能引用 `params.*` 或前序 `step.*`；显式 `output` 必须被后续消费；分支汇聚要求前序生产者在所有路径上都已执行，或构成完备互斥切面。`[强制: service-input-format]` `[强制: service-input-order]` `[强制: service-chain]` `[强制: service-merge]`
-- 事务与写归属：`read_only` 不得直接或间接写表；`kind: query` 只能写本文件 `owner_module` 的表。`[强制: service-transaction]` `[强制: service-owner-write]`
+- 无匹配分支的 `when` 走该步骤自身的 `goto` 作为默认分支；`kind=when` 必须有非空 `when`。`[强制: service-when-shape]`
+- `logic` 声明 `errors` 且所属 service 已有流程规则闭包时必须绑定非空 `rules`；纯变换可写空。`[强制: service-step-shape]`
+- 事务与写归属：`read_only` 不得直接或间接写表；`tx_mode=none` 且直接或间接写表必须声明非空 `tx_none_reason`（其它模式不得声明）；`kind: query` 只能写本文件 `owner_module` 的表。`[强制: service-transaction]` `[强制: service-owner-write]`
 - 能力必须有消费者：`service.used_by` 不得为空。`[强制: service-used-by]`
 
 ### 4.2 lifecycles：一个状态机，不是一组零散状态
@@ -138,7 +140,7 @@ queues / crons ──service──> services
 - 一文件 = 一个状态机；`subjects[]` 可列出共享同一状态机的多个 `{entity, field}`，必须同枚举、同 `owner_module`；同一 `(entity, field)` 只能被一份契约声明。`[强制: lifecycle-subject]` `[强制: lifecycle-dimension]`
 - 所有状态必须从 `initial` 可达；`final` 必填（没有终态写 `[]`）；`destroy` 可从任意非终态销毁。`[强制: lifecycle-structure]` `[强制: lifecycle-exhaustive]`
 - 幂等转换用 `from` 自环表达，不单独维护幂等列表。
-- 跨维度前置写 `requires`（状态集合 + 解释规则 + `on_violation`），列表内 AND，requires 图不得有环；实现该动作的 service 必须自行校验。`[强制: lifecycle-requires]`
+- 跨维度前置写 `requires`（目标 lifecycle + subject + 状态集合 + 解释规则 + `on_violation`），subject 必须是被引用 lifecycle 的已声明 `(entity, field)`；列表内 AND，requires 图不得有环；实现该动作的 service 必须自行校验。`[强制: lifecycle-requires]`
 - 声明了动作就必须有实现：`create/destroy/transitions[].implemented_by` 不得为空，由 `step.lifecycles` 反推写入。`[强制: lifecycle-anchors]`
 - 前置检查由 `gates[]` 声明：`values` 是该检查允许的条件值，与 create/destroy/transitions 无关，step 可单独引用 gate 或与任意动作并存；`implemented_by` 由 `step.lifecycles` 中以 `.gates.` 结尾的引用反推；未被引用的 gate 不创建。`[强制: lifecycle-gates]` `[强制: lifecycle-anchors]`
 - 每个 step 的 `errors` 必须覆盖 query、子 service、lifecycle requires 与 validation 带来的全部错误，`source` 指向直接来源；`rules` 同理覆盖 lifecycle requires 与子 service 规则。`[强制: service-errors]` `[强制: service-rule-closure]`
@@ -156,7 +158,9 @@ queues / crons ──service──> services
 - 投递由 service step 的 `kind: queue` 声明，目标字段是单值 `queue`；`queues[].emitted_by` 由 `gen-graph` 反推，并与 step 双向校验。周期任务由 `kind: cron_start` / `kind: cron_stop` step 的单值 `cron` 引用声明，`crons[].start_by` / `stop_by` 同样由 `gen-graph` 反推；`start_by` 至少一项，指向 `platform.inits` backend 方法或外部 `cron_start` 步骤；`stop_by` 可为空。每个队列至少一个消费者；消息是异步边界，`queues` / `crons` 不声明 errors，异步失败不进入发射 step 的同步错误闭包。`[强制: queue-structure]`
 - `kind: event` 的每个 consumer 参数必须是 payload 的子集且 required/类型一致，payload 可多出字段；`kind: command` 的 payload 必须与唯一消费者的非 ctx 参数完全一致。`[强制: queue-structure]`
 - `retry` / `concurrency` / `timeout` 都挂在 `consumers[]` 上：重试与死信、消费并发、handler 执行超时都是订阅/消费者侧属性；发布方只控制 `delay`。队列级 `timeout` 是消息存活时长，`delay` 与 `timeout` 同时声明时 `delay < timeout`；`consumer.timeout` 与消息存活时长无关。`[强制: queue-timing]`
-- `idempotent: false` 的队列不得自动重投（`retry.max_attempts` 必须为 1 或省略）。`[强制: queue-idempotent]`
+- `queues[].ordering` 必填；`mode=per_key` 时必须声明 `key_fields`（引用 payload 标量字段），且每个 consumer 的 `concurrency.key_fields` 为空（全局互斥）或包含全部 ordering 字段。`[强制: queue-ordering]`
+- `consumer.concurrency.key_fields` 必填（空数组表示该消费者全局互斥），每项必须是 payload 中已声明的标量字段；`ttl` 必填；cron 的并发锁键固定由 cron id 派生并只声明 `ttl`。`[强制: queue-concurrency]`
+- cron 必须声明 `timezone`（可加载的 IANA 时区，如 `UTC`）与 `misfire`（`skip` / `run_once` / `catch_up`）。`[强制: cron-schedule]`
 - 周期任务由 `crons.yaml` 的 `service` 绑定 handler；handler 是执行内容，不得声明 `cron_start` / `cron_stop` 步骤。启停步骤位于其他 service，用 `cron` 引用该任务；`crons[].start_by` / `stop_by` 由 `gen-graph` 反推并与 step 双向对账。`[强制: cron-service]` `[强制: cron-marker]`
 - 异步 handler 必须存在，同一队列内不得重复绑定同一 service，同一 service 不得消费多个 command 队列，且不得再被 HTTP 绑定。`[强制: queue-service]` `[强制: cron-service]` `[强制: async-service]`
 - 本层是项目自持的异步机制，不直接对接 protocols。
@@ -170,7 +174,8 @@ queues / crons ──service──> services
 - 文件头 `owner_client` 是唯一 client 归属，`paths` 的 client key 必须且只能等于它；app 的 `client` 必须等于其 include 的每个文件的 `owner_client`。`[强制: http-client]` `[强制: owner-client]`
 - paths 中的 service 必须与 HTTP 文件同 `owner_module`；跨模块能力只能通过模块内 service 间接编排。`[强制: http-module]`
 - 只写协议差异：请求 / 响应形状与 header；权限、审计、限流、事务不在这里；信封、平台 header、基线状态由 `platform/protocol/http/*.yaml` 定义、生成器注入。
-- 错误只写 `platform.errors.*` 引用，按状态分组并由 checker 与 service 错误闭包对账。`[强制: http-errors]`
+- 错误只写 `platform.errors.*` 引用，按状态分组并由 checker 与 service 错误闭包双向对账：service 每个可达错误（backend 错误经 `wire_mappings` 映射）必须有对应非 2xx 变体；非 2xx code 可取 owner_module 或 base 共用码表。`[强制: http-errors]`
+- 2xx 带 body 的 response 必须写 `return` 绑定 service 返回项；每个业务 return 必须恰好被一个 `return` 或响应头 `to` 绑定。请求头可用 `to` 映射 `params.*`；响应头可用 `to: returns.<id>` 绑定动态值。operation 可写 `deprecated` 做单接口弃用。`[强制: http-service-return]` `[强制: http-service-params]` `[强制: http-operation]`
 - 文件必须被 `project.yaml` 某个 api app 的 `includes` 收录，否则不生成 OpenAPI。`[强制: http-app-included]`
 
 ---

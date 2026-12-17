@@ -170,7 +170,9 @@ func Build(root string) (map[string][]byte, error) {
 					}
 					op["x-timeout-ms"] = app.TimeoutMS
 					delete(op, "x-service-params")
-					if fileStabilityByID[include] == "deprecated" {
+					opDeprecated, _ := op["deprecated"].(bool)
+					if fileStabilityByID[include] == "deprecated" || opDeprecated {
+						op["deprecated"] = true
 						deprecatedOps[path+"\x00"+method] = true
 					}
 					outItem[method] = op

@@ -181,6 +181,14 @@ export const pageMeta = {
               "sources": [
                 "feature.flows.dictionary.operations.get_by_code.steps.get"
               ]
+            },
+            {
+              "error": "platform.errors.common.errors.DICTIONARY_CODE_TAKEN",
+              "show": "alert",
+              "description": "字典编码已被使用",
+              "sources": [
+                "feature.flows.dictionary.operations.get_by_code.steps.get"
+              ]
             }
           ],
           "goto": "$end"

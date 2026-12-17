@@ -306,6 +306,22 @@ export const pageMeta = {
               "sources": [
                 "feature.flows.account.operations.delete.steps.delete"
               ]
+            },
+            {
+              "error": "platform.errors.account.errors.AUTH_EMAIL_TAKEN",
+              "show": "field",
+              "description": "邮箱已被绑定",
+              "sources": [
+                "feature.flows.account.operations.delete.steps.delete"
+              ]
+            },
+            {
+              "error": "platform.errors.account.errors.AUTH_PHONE_TAKEN",
+              "show": "field",
+              "description": "手机号已被绑定",
+              "sources": [
+                "feature.flows.account.operations.delete.steps.delete"
+              ]
             }
           ],
           "goto": "navigate"

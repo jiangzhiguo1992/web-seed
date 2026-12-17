@@ -171,6 +171,7 @@ type Checker struct {
 	lifecycleActionStates     map[string]map[string]map[string]bool
 	lifecycleSubjectTables    map[string]map[string]bool
 	lifecycleSubjectEntities  map[string]map[string]bool
+	lifecycleSubjectDims      map[string]map[string]bool
 	queryReturnTypes          map[string]map[string]returnType
 	queuePayloads             map[string]map[string]payloadField
 	configParams              map[string]configParam

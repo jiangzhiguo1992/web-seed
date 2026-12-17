@@ -4,6 +4,7 @@ package check
 import (
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
@@ -21,6 +22,11 @@ func (c *Checker) checkCronsDoc(schema *Schema, serviceMeta map[string]serviceMe
 		name := stringValue(item["id"])
 		if schedule := stringValue(item["schedule"]); !validCron(schedule) {
 			c.rulef("cron-schedule", "%s.%s: invalid cron schedule %q", rel, name, schedule)
+		}
+		if tz := stringValue(item["timezone"]); tz != "" {
+			if _, err := time.LoadLocation(tz); err != nil {
+				c.rulef("cron-schedule", "%s.%s: invalid timezone %q: %v", rel, name, tz, err)
+			}
 		}
 		svc := stringValue(item["service"])
 		itemID := contractid.CronID(name)

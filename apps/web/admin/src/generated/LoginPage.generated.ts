@@ -266,6 +266,22 @@ export const pageMeta = {
                 "feature.flows.auth.operations.send_code.steps.validate",
                 "feature.flows.auth.operations.send_code.steps.send"
               ]
+            },
+            {
+              "error": "platform.errors.account.errors.AUTH_EMAIL_TAKEN",
+              "show": "field",
+              "description": "邮箱已被绑定",
+              "sources": [
+                "feature.flows.auth.operations.send_code.steps.send"
+              ]
+            },
+            {
+              "error": "platform.errors.account.errors.AUTH_PHONE_TAKEN",
+              "show": "field",
+              "description": "手机号已被绑定",
+              "sources": [
+                "feature.flows.auth.operations.send_code.steps.send"
+              ]
             }
           ],
           "goto": "$end"
@@ -400,6 +416,30 @@ export const pageMeta = {
               "error": "platform.errors.account.errors.AUTH_TOKEN_INVALID",
               "show": "inline",
               "description": "令牌无效",
+              "sources": [
+                "feature.flows.auth.operations.login.steps.login"
+              ]
+            },
+            {
+              "error": "platform.errors.account.errors.AUTH_EMAIL_TAKEN",
+              "show": "field",
+              "description": "邮箱已被绑定",
+              "sources": [
+                "feature.flows.auth.operations.login.steps.login"
+              ]
+            },
+            {
+              "error": "platform.errors.account.errors.AUTH_PHONE_TAKEN",
+              "show": "field",
+              "description": "手机号已被绑定",
+              "sources": [
+                "feature.flows.auth.operations.login.steps.login"
+              ]
+            },
+            {
+              "error": "platform.errors.account.errors.AUTH_USERNAME_TAKEN",
+              "show": "field",
+              "description": "登录名已被使用",
               "sources": [
                 "feature.flows.auth.operations.login.steps.login"
               ]
@@ -571,6 +611,22 @@ export const pageMeta = {
               "description": "验证目标格式不合法",
               "sources": [
                 "feature.flows.auth.operations.verify_code.steps.validate",
+                "feature.flows.auth.operations.verify_code.steps.verify"
+              ]
+            },
+            {
+              "error": "platform.errors.account.errors.AUTH_EMAIL_TAKEN",
+              "show": "field",
+              "description": "邮箱已被绑定",
+              "sources": [
+                "feature.flows.auth.operations.verify_code.steps.verify"
+              ]
+            },
+            {
+              "error": "platform.errors.account.errors.AUTH_PHONE_TAKEN",
+              "show": "field",
+              "description": "手机号已被绑定",
+              "sources": [
                 "feature.flows.auth.operations.verify_code.steps.verify"
               ]
             }
