@@ -134,8 +134,9 @@ errors:
       - { id: cap.services.auth, count: 2 }
       - { id: data.queries.auth, count: 2 }
       - { id: data.tables.auth_pwd, count: 1 }
-      - { id: feature.flows.auth, count: 1 }
+      - { id: feature.flows.auth, count: 2 }
       - { id: feature.pages.account_security, count: 1 }
+      - { id: feature.pages.login, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_PHONE_TAKEN
@@ -147,8 +148,13 @@ errors:
       - { id: cap.services.verification, count: 2 }
       - { id: data.queries.auth, count: 4 }
       - { id: data.tables.auth_phone, count: 2 }
-      - { id: feature.flows.auth, count: 1 }
+      - { id: feature.flows.account, count: 1 }
+      - { id: feature.flows.auth, count: 4 }
+      - { id: feature.pages.account_delete_confirm, count: 1 }
+      - { id: feature.pages.account_detail, count: 1 }
+      - { id: feature.pages.account_list, count: 1 }
       - { id: feature.pages.account_security, count: 1 }
+      - { id: feature.pages.login, count: 3 }
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_EMAIL_TAKEN
@@ -160,8 +166,13 @@ errors:
       - { id: cap.services.verification, count: 2 }
       - { id: data.queries.auth, count: 4 }
       - { id: data.tables.auth_email, count: 2 }
-      - { id: feature.flows.auth, count: 1 }
+      - { id: feature.flows.account, count: 1 }
+      - { id: feature.flows.auth, count: 4 }
+      - { id: feature.pages.account_delete_confirm, count: 1 }
+      - { id: feature.pages.account_detail, count: 1 }
+      - { id: feature.pages.account_list, count: 1 }
       - { id: feature.pages.account_security, count: 1 }
+      - { id: feature.pages.login, count: 3 }
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_PHONE_INVALID

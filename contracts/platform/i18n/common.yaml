@@ -14,7 +14,7 @@ strings:
       - { locale: zh-CN, text: "字典编码已被使用" }
       - { locale: en, text: "Dictionary code already in use" }
     used_by:
-      - { id: cap.protocols.http.dictionary, count: 2 }
+      - { id: cap.protocols.http.dictionary, count: 3 }
       - { id: platform.errors.common, count: 1 }
 
   - id: dictionary.has_children

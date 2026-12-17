@@ -174,7 +174,7 @@ operations:
             sources:
               - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.409
         rules:
-          - { rule: feature.flows.attachment.rules.owner_table_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
+          - { rule: feature.flows.attachment.rules.owner_table_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate, cap.services.attachment.services.create_upload.steps.validate_owner ] }
           - { rule: feature.flows.attachment.rules.purpose_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
           - { rule: feature.flows.attachment.rules.size_non_negative, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
           - { rule: feature.flows.attachment.rules.sha256_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
@@ -207,7 +207,7 @@ operations:
               - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.422
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment.post
         rules:
-          - { rule: feature.flows.attachment.rules.owner_table_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
+          - { rule: feature.flows.attachment.rules.owner_table_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate, cap.services.attachment.services.create_upload.steps.validate_owner ] }
         goto: $end
     implemented_by:
       - feature.pages.attachment_upload.actions.submit.steps.call
@@ -265,6 +265,7 @@ operations:
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post
         rules:
           - { rule: feature.flows.attachment.rules.complete_requires_uploading, implemented_by: [ cap.services.attachment.services.complete_upload.steps.check_status ] }
+          - { rule: feature.flows.attachment.rules.upload_metadata_format, implemented_by: [ cap.services.attachment.services.complete_upload.steps.verify_object ] }
         goto: $end
     implemented_by:
       - feature.pages.attachment_detail.actions.complete.steps.call
@@ -304,6 +305,7 @@ operations:
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get
         rules:
           - { rule: feature.flows.attachment.rules.download_requires_available, implemented_by: [ cap.services.attachment.services.get_download_url.steps.check_available ] }
+          - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.get_download_url.steps.check ] }
         goto: $end
     implemented_by:
       - feature.pages.attachment_detail.actions.load_download.steps.load
@@ -381,6 +383,7 @@ operations:
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post
         rules:
           - { rule: feature.flows.attachment.rules.fail_requires_uploading, implemented_by: [ cap.services.attachment.services.fail_upload.steps.check_status ] }
+          - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.fail_upload.steps.check ] }
         goto: $end
     implemented_by:
       - feature.pages.attachment_detail.actions.fail.steps.call
@@ -390,6 +393,7 @@ rules:
     summary: "owner_table_name 只允许物理表名格式"
     used_by:
       - cap.services.attachment.services.create_upload.steps.validate
+      - cap.services.attachment.services.create_upload.steps.validate_owner
       - feature.flows.attachment.operations.create_upload.steps.create
       - feature.flows.attachment.operations.create_upload.steps.validate
   - id: purpose_format
@@ -411,10 +415,14 @@ rules:
     summary: "附件读取只返回未删除记录"
     used_by:
       - cap.services.attachment.services.delete.steps.check
+      - cap.services.attachment.services.fail_upload.steps.check
       - cap.services.attachment.services.get.steps.check
+      - cap.services.attachment.services.get_download_url.steps.check
       - cap.services.attachment.services.list.steps.paginate
       - feature.flows.attachment.operations.complete.steps.load
       - feature.flows.attachment.operations.delete.steps.delete
+      - feature.flows.attachment.operations.download.steps.download
+      - feature.flows.attachment.operations.fail.steps.fail
       - feature.flows.attachment.operations.get.steps.get
       - feature.flows.attachment.operations.list.steps.list
   - id: complete_requires_uploading
@@ -448,4 +456,6 @@ rules:
   - id: upload_metadata_format
     summary: "所有者表名、用途、文件名、MIME、大小与摘要必须合法"
     used_by:
+      - cap.services.attachment.services.complete_upload.steps.verify_object
+      - feature.flows.attachment.operations.complete.steps.complete
       - feature.flows.attachment.operations.create_upload.steps.validateUploadMetadata

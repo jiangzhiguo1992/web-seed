@@ -58,12 +58,12 @@ errors:
       - { id: cap.services.token, count: 3 }
       - { id: cap.services.verification, count: 8 }
       - { id: feature.flows.account, count: 1 }
-      - { id: feature.flows.auth, count: 11 }
+      - { id: feature.flows.auth, count: 13 }
       - { id: feature.pages.account_delete_confirm, count: 1 }
       - { id: feature.pages.account_detail, count: 1 }
       - { id: feature.pages.account_list, count: 1 }
       - { id: feature.pages.account_security, count: 3 }
-      - { id: feature.pages.current_account, count: 1 }
+      - { id: feature.pages.current_account, count: 3 }
       - { id: feature.pages.login, count: 3 }
       - { id: platform.protocol.http.response, count: 3 }
 

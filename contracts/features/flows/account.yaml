@@ -514,6 +514,12 @@ operations:
           - error: platform.errors.base.errors.COMMON_INTERNAL
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.500
+          - error: platform.errors.account.errors.AUTH_PHONE_TAKEN
+            sources:
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.409
+          - error: platform.errors.account.errors.AUTH_EMAIL_TAKEN
+            sources:
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.409
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.delete
         rules:
           - { rule: feature.flows.account.rules.deleted_cannot_modify, implemented_by: [ cap.services.account.services.delete.steps.check ] }

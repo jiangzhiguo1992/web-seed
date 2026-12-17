@@ -80,7 +80,8 @@ strings:
       - { locale: zh-CN, text: "邮箱已被绑定" }
       - { locale: en, text: "Email already bound" }
     used_by:
-      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.auth, count: 4 }
       - { id: platform.errors.account, count: 1 }
 
   - id: auth.invalid_credentials
@@ -112,7 +113,8 @@ strings:
       - { locale: zh-CN, text: "手机号已被绑定" }
       - { locale: en, text: "Phone number already bound" }
     used_by:
-      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.account, count: 1 }
+      - { id: cap.protocols.http.auth, count: 4 }
       - { id: platform.errors.account, count: 1 }
 
   - id: auth.token_expired
@@ -136,7 +138,7 @@ strings:
       - { locale: zh-CN, text: "登录名已被使用" }
       - { locale: en, text: "Username already in use" }
     used_by:
-      - { id: cap.protocols.http.auth, count: 1 }
+      - { id: cap.protocols.http.auth, count: 2 }
       - { id: platform.errors.account, count: 1 }
 
   - id: auth.verification_attempts_exceeded

@@ -26,7 +26,8 @@ errors:
       - { id: cap.services.dictionary, count: 5 }
       - { id: data.queries.dictionary, count: 4 }
       - { id: data.tables.dictionary, count: 1 }
-      - { id: feature.flows.dictionary, count: 2 }
+      - { id: feature.flows.dictionary, count: 3 }
+      - { id: feature.pages.dictionary_code_detail, count: 1 }
       - { id: feature.pages.dictionary_create, count: 1 }
       - { id: feature.pages.dictionary_import, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }

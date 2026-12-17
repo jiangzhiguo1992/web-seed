@@ -194,6 +194,9 @@ operations:
           - error: platform.errors.common.errors.DICTIONARY_NOT_FOUND
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get.response.404
+          - error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN
+            sources:
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get.response.409
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.get.steps.check ] }
@@ -244,7 +247,7 @@ operations:
             sources:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.422
         rules:
-          - { rule: feature.flows.dictionary.rules.code_format, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
+          - { rule: feature.flows.dictionary.rules.code_format, implemented_by: [ cap.services.dictionary.services.create.steps.check_code, cap.services.dictionary.services.create.steps.validate ] }
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
           - { rule: feature.flows.dictionary.rules.color_format, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
         goto: create
@@ -273,7 +276,7 @@ operations:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.422
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.post
         rules:
-          - { rule: feature.flows.dictionary.rules.code_format, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
+          - { rule: feature.flows.dictionary.rules.code_format, implemented_by: [ cap.services.dictionary.services.create.steps.check_code, cap.services.dictionary.services.create.steps.validate ] }
         goto: $end
     implemented_by:
       - feature.pages.dictionary_create.actions.submit.steps.call
@@ -321,6 +324,7 @@ operations:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch.response.422
         rules:
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
+          - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.update.steps.check ] }
           - { rule: feature.flows.dictionary.rules.color_format, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
         goto: update
       - id: update
@@ -387,6 +391,7 @@ operations:
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post
         rules:
           - { rule: feature.flows.dictionary.rules.move_acyclic, implemented_by: [ cap.services.dictionary.services.move.steps.validate_cycle ] }
+          - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.move.steps.check ] }
         goto: $end
     implemented_by:
       - feature.pages.dictionary_detail.actions.move.steps.call
@@ -429,6 +434,7 @@ operations:
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post
         rules:
           - { rule: feature.flows.dictionary.rules.status_transition, implemented_by: [ cap.services.dictionary.services.set_status.steps.validate ] }
+          - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.set_status.steps.check ] }
         goto: $end
     implemented_by:
       - feature.pages.dictionary_detail.actions.set_status.steps.call
@@ -466,6 +472,7 @@ operations:
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete
         rules:
           - { rule: feature.flows.dictionary.rules.delete_has_children, implemented_by: [ cap.services.dictionary.services.delete.steps.check_children ] }
+          - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.delete.steps.check ] }
         goto: $end
     implemented_by:
       - feature.pages.dictionary_detail.actions.delete.steps.call
@@ -519,6 +526,7 @@ rules:
   - id: code_format
     summary: "code 只允许小写字母、数字和下划线，且以字母开头"
     used_by:
+      - cap.services.dictionary.services.create.steps.check_code
       - cap.services.dictionary.services.create.steps.validate
       - feature.flows.dictionary.operations.create.steps.create
       - feature.flows.dictionary.operations.create.steps.validate
@@ -540,14 +548,22 @@ rules:
   - id: visible_only
     summary: "字典读取只返回未删除记录"
     used_by:
+      - cap.services.dictionary.services.delete.steps.check
       - cap.services.dictionary.services.get.steps.check
       - cap.services.dictionary.services.get_by_id.steps.check
       - cap.services.dictionary.services.list_children.steps.paginate
       - cap.services.dictionary.services.list_roots.steps.paginate
+      - cap.services.dictionary.services.move.steps.check
+      - cap.services.dictionary.services.set_status.steps.check
+      - cap.services.dictionary.services.update.steps.check
       - feature.flows.dictionary.operations.children.steps.children
+      - feature.flows.dictionary.operations.delete.steps.delete
       - feature.flows.dictionary.operations.get.steps.get
       - feature.flows.dictionary.operations.get_by_code.steps.get
       - feature.flows.dictionary.operations.list.steps.list
+      - feature.flows.dictionary.operations.move.steps.move
+      - feature.flows.dictionary.operations.set_status.steps.set_status
+      - feature.flows.dictionary.operations.update.steps.validate
   - id: move_acyclic
     summary: "字典不能移动到自身或其后代节点"
     used_by:
