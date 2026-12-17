@@ -223,7 +223,7 @@ entries:
   - { id: platform.registry, path: platform/registry.yaml, summary: "终端与模块注册表", consumers: [ api, web/admin, worker, tools ], enforcement: tested, stability: draft }
   - { id: platform.quality, path: platform/quality.yaml, summary: "测试策略与门槛", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.configs, path: platform/configs.yaml, summary: "平台配置参数注册表（backend / frontend）", consumers: [ api, web/admin, ops ], enforcement: generated+tested, stability: draft }
-  - { id: platform.architecture, path: platform/architecture.yaml, summary: "架构约束：apps 源码规则优先目录树（特殊节点显式、.gitkeep 忽略）、仓库级通用映射与目录级单向依赖", consumers: [ tools ], enforcement: tested, stability: draft }
+  - { id: platform.architecture, path: platform/architecture.yaml, summary: "架构约束：只负责 apps 目录（规则优先目录树、apps 内映射与目录级单向依赖）", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.versions, path: platform/versions.yaml, summary: "开发环境与依赖库版本矩阵：工具链、镜像与直接依赖版本", consumers: [ tools, ops ], enforcement: tested, stability: draft }
   - { id: platform.logs, path: platform/logs.yaml, summary: "实现层日志字段切面", consumers: [ api, ops ], enforcement: tested, stability: draft }
   - { id: platform.access, path: platform/access.yaml, summary: "入口访问策略：协议入口限流与审计事件记录", consumers: [ api, worker, tools ], enforcement: tested, stability: draft }

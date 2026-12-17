@@ -1,4 +1,5 @@
 # ADR 0057：relations 的目录下同名文件映射用 {name} 通配文件模板表达，目录不作为关系端点
+- 2026-12-17 后续变更：[ADR 0058](0058-platform-architecture-apps-scope-final.md) 重申 architecture 只负责 apps 目录，移除所有 apps 外 relations（含目录/模板示例仅作历史记录）；`{name}` 通配文件模板与规则域机制保留
 
 - 状态：已采纳（修正 ADR 0056 的「目录对」关系形态；tree 规则域、`.gitkeep` 忽略与 apps-only 范围不变）
 - 日期：2026-12-17
@@ -26,7 +27,8 @@ ADR 0056 把 `primary: contracts/data/tables`、`mapped: [ contracts/data/entiti
    - `page-renderer` 继续使用 `contracts/features/pages/{name}.yaml` → `apps/web/admin/src/generated/{name:pascal}Page.generated.ts`
    - apps 内同源生成物保持字面文件映射。
 4. 删除 checker 的目录镜像专用分支与测试，只保留字面文件对、模板正反向扫描/逆推/冲突检测；audit 复用的 `ArchitectureRelationFindings` 同步只返回文件缺失/孤儿 mapped。
-5. **规则域边界排查与修复**：显式声明的特殊目录是独立规则域边界，父目录的 `dir_file_formats` 只约束隐式规则域，不向下穿透显式目录（修复 growth 递归误伤显式特殊目录内文件的问题）；补充隐式目录/文件 public/import 边界、显式父目录 `public=false` 阻断、依赖作用域可覆盖未来隐式模块目录等测试。`dependencies` 仍只允许 apps 目录，可引用由 `dir_naming` 隐式覆盖的目录；`tree` 中 `.gitkeep` 仍不参与任何校验。
+5. **真实映射补充**：把 gen-errors 的 docs/contracts/generated/errors.md、gen-styles 的 styles.md/style-preview.html 纳入对应生成物组；补充 config-output（contracts/platform/configs.yaml → apps/api/internal/generated/config_gen.go）、rbac-output（contracts/platform/rbac.yaml → docs/contracts/generated/rbac.md）与 api-client-outputs（openapi.ts ↔ operations.ts）三条同源产出关系。
+6. **规则域边界排查与修复**：显式声明的特殊目录是独立规则域边界，父目录的 `dir_file_formats` 只约束隐式规则域，不向下穿透显式目录（修复 growth 递归误伤显式特殊目录内文件的问题）；补充隐式目录/文件 public/import 边界、显式父目录 `public=false` 阻断、依赖作用域可覆盖未来隐式模块目录等测试。`dependencies` 仍只允许 apps 目录，可引用由 `dir_naming` 隐式覆盖的目录；`tree` 中 `.gitkeep` 仍不参与任何校验。
 
 ## 后果
 

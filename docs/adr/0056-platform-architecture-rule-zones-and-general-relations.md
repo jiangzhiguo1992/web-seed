@@ -1,4 +1,5 @@
 # ADR 0056：architecture 规则域覆盖隐式子目录，.gitkeep 退出契约，relations 支持目录与模板通用映射
+- 2026-12-17 后续变更：[ADR 0058](0058-platform-architecture-apps-scope-final.md) 重申 architecture 只负责 apps 目录，移除所有 apps 外 relations（含目录/模板示例仅作历史记录）；`{name}` 通配文件模板与规则域机制保留
 
 - 状态：部分被 ADR 0057 取代（保留规则域覆盖隐式子目录、`.gitkeep` 退出契约、relations 仓库级等结论；目录对端点改为 `{name}` 通配文件模板）
 - 2026-12-17 后续变更：[ADR 0057](0057-platform-architecture-wildcard-file-relations.md) 将 relations 的目录端点改为 `{name}` 通配文件模板（目录不再是合法端点），并修正规则域在显式特殊目录处的边界；本文目录镜像相关描述仅作历史记录

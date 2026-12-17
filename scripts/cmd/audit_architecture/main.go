@@ -138,8 +138,12 @@ func audit(root string) (*Report, error) {
 				rep.add(Drift{Kind: "undeclared", Path: childRel, Detail: err.Error()})
 				continue
 			}
+			detail := fmt.Sprintf("actual file is outside inherited dir_file_formats %v; match the rule or declare the enclosing directory explicitly to add special files/rules", rule.Props.DirFileFormats)
+			if info.IsDir() {
+				detail = fmt.Sprintf("actual directory is outside inherited dir_naming %q; declare the enclosing directory explicitly to add a special subdirectory", rule.Props.DirNamePattern)
+			}
 			sug := suggestNode(childRel, info.IsDir(), rule)
-			rep.add(Drift{Kind: "undeclared", Path: childRel, Detail: "actual entry is outside dir_naming/dir_file_formats rules", Suggestion: sug})
+			rep.add(Drift{Kind: "undeclared", Path: childRel, Detail: detail, Suggestion: sug})
 		}
 	}
 
@@ -199,8 +203,14 @@ func audit(root string) (*Report, error) {
 			if !info.IsDir() && auditImplicitFileAllowed(n, name) {
 				continue
 			}
+			detail := "actual entry is not declared in tree"
+			if info.IsDir() && n.Props.CanCreateDirs {
+				detail = fmt.Sprintf("actual directory does not match dir_naming %q and is not declared explicitly; declare it explicitly for a special directory", n.Props.DirNamePattern)
+			} else if !info.IsDir() && n.Props.CanCreateFiles {
+				detail = fmt.Sprintf("actual file does not match file_naming %q/file_formats %v and is not declared explicitly; match the rule or declare it explicitly as a special file", n.Props.FileNamePattern, n.Props.FileFormats)
+			}
 			sug := suggestNode(childRel, info.IsDir(), n)
-			rep.add(Drift{Kind: "undeclared", Path: childRel, Detail: "actual entry is not declared in tree", Suggestion: sug})
+			rep.add(Drift{Kind: "undeclared", Path: childRel, Detail: detail, Suggestion: sug})
 		}
 		var missing []string
 		for name := range declared {

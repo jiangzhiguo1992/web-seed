@@ -451,12 +451,54 @@ func TestArchitectureImplicitDirsAndSpecialExplicit(t *testing.T) {
 	c2.checkArchGrowth(tr2)
 	got := strings.Join(c2.errs, "\n")
 	for _, want := range []string{
-		"[architecture-tree]", "apps/src/modules/Bad-Name",
-		"apps/src/modules/other/bad.md",
+		"[architecture-tree]", "apps/src/modules/Bad-Name", "does not match dir_naming",
+		"apps/src/modules/other/bad.md", "outside inherited dir_file_formats",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
+	}
+}
+
+func TestArchitectureExplicitDirectoryPromotesOutOfRuleZone(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "apps/src/modules/account/README.md", "# account\n")
+	modules := archSet(archTestNode("modules", "dir"),
+		"can_create_dirs", true,
+		"dir_naming", "^[a-z][a-z0-9_]*$",
+		"dir_file_formats", []string{".go"},
+	)
+	// account 由规则隐式覆盖，README.md 不在 dir_file_formats 内：报错并提示显式提升目录。
+	implicitDoc := archDoc(archAppsTree(archChildren(archTestNode("src", "dir"), modules)), nil, nil)
+	c := &Checker{root: root}
+	tr := c.loadExpandedArchTree(implicitDoc)
+	c.checkArchTree(tr)
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{
+		"apps/src/modules/account/README.md",
+		"outside inherited dir_file_formats",
+		"declare directory apps/src/modules/account explicitly",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+	// 显式声明 account 目录后成为独立规则域：不再受 modules 的 [.go] 限制，可声明自己的 .md 规则。
+	explicitAccount := archChildren(archSet(archTestNode("account", "dir"),
+		"can_create_files", true,
+		"file_naming", "^[A-Za-z][A-Za-z0-9_.-]*[.]md$",
+		"file_formats", []string{".md"},
+	))
+	archChildren(modules, explicitAccount)
+	c2 := &Checker{root: root}
+	tr2 := c2.loadExpandedArchTree(implicitDoc)
+	c2.checkArchTree(tr2)
+	c2.checkArchGrowth(tr2)
+	if len(c2.errs) != 0 {
+		t.Fatalf("explicitly promoted directory must be its own rule zone: %v", c2.errs)
+	}
+	if n := tr2.byPath["apps/src/modules/account/README.md"]; n == nil || !n.Implicit {
+		t.Fatalf("README.md should be implicit inside explicit account dir: %+v", n)
 	}
 }
 
@@ -591,8 +633,8 @@ func TestArchitectureRelationCaseFilters(t *testing.T) {
 func TestArchitectureRelationPatternCascade(t *testing.T) {
 	root := t.TempDir()
 	primary := []string{
-		"contracts/features/pages/account_create.yaml",
-		"contracts/features/pages/login.yaml",
+		"apps/contracts/features/pages/account_create.yaml",
+		"apps/contracts/features/pages/login.yaml",
 	}
 	mapped := []string{
 		"apps/web/admin/src/generated/AccountCreatePage.generated.ts",
@@ -600,7 +642,7 @@ func TestArchitectureRelationPatternCascade(t *testing.T) {
 	}
 	all := append(append([]string{}, primary...), mapped...)
 	archWriteFiles(t, root, all...)
-	rel := archRel("page-renderer", "contracts/features/pages/{name}.yaml", "apps/web/admin/src/generated/{name:pascal}Page.generated.ts")
+	rel := archRel("page-renderer", "apps/contracts/features/pages/{name}.yaml", "apps/web/admin/src/generated/{name:pascal}Page.generated.ts")
 	doc := archDoc(archFileTree(all...), []map[string]any{rel}, nil)
 	if errs := checkArchRelationsFixture(t, root, doc); len(errs) != 0 {
 		t.Fatalf("valid pattern relation reported: %v", errs)
@@ -648,15 +690,15 @@ func TestArchitectureRelationPrimaryMissingOnDiskAndMappedMissingOnDisk(t *testi
 func TestArchitectureRelationBasenameWildcardTemplate(t *testing.T) {
 	root := t.TempDir()
 	files := []string{
-		"contracts/data/tables/_base.yaml",
-		"contracts/data/tables/account.yaml",
-		"contracts/data/tables/.gitkeep",
-		"contracts/data/entities/_base.yaml",
-		"contracts/data/entities/account.yaml",
-		"contracts/data/entities/.gitkeep",
+		"apps/contracts/data/tables/_base.yaml",
+		"apps/contracts/data/tables/account.yaml",
+		"apps/contracts/data/tables/.gitkeep",
+		"apps/contracts/data/entities/_base.yaml",
+		"apps/contracts/data/entities/account.yaml",
+		"apps/contracts/data/entities/.gitkeep",
 	}
 	archWriteFiles(t, root, files...)
-	rel := archRel("table-entity", "contracts/data/tables/{name}", "contracts/data/entities/{name}")
+	rel := archRel("table-entity", "apps/contracts/data/tables/{name}", "apps/contracts/data/entities/{name}")
 	doc := archDoc(nil, []map[string]any{rel}, nil)
 	if errs := checkArchRelationsFixture(t, root, doc); len(errs) != 0 {
 		t.Fatalf("valid basename wildcard relation reported: %v", errs)
@@ -664,39 +706,39 @@ func TestArchitectureRelationBasenameWildcardTemplate(t *testing.T) {
 
 	// primary 文件存在而 mapped 同名文件缺失。
 	root2 := t.TempDir()
-	archWriteFiles(t, root2, "contracts/data/tables/account.yaml", "contracts/data/entities/_base.yaml")
+	archWriteFiles(t, root2, "apps/contracts/data/tables/account.yaml", "apps/contracts/data/entities/_base.yaml")
 	got := strings.Join(checkArchRelationsFixture(t, root2, doc), "\n")
-	if !strings.Contains(got, "primary contracts/data/tables/account.yaml exists but mapped file contracts/data/entities/account.yaml is missing") || !strings.Contains(got, "recreated from primary") {
+	if !strings.Contains(got, "primary apps/contracts/data/tables/account.yaml exists but mapped file apps/contracts/data/entities/account.yaml is missing") || !strings.Contains(got, "recreated from primary") {
 		t.Fatalf("missing mapped wildcard file not reported: %s", got)
 	}
 
 	// mapped 存在多余文件：primary 缺失，孤儿文件必须删除。
 	root3 := t.TempDir()
-	archWriteFiles(t, root3, "contracts/data/tables/account.yaml", "contracts/data/entities/account.yaml", "contracts/data/entities/orphan.yaml")
+	archWriteFiles(t, root3, "apps/contracts/data/tables/account.yaml", "apps/contracts/data/entities/account.yaml", "apps/contracts/data/entities/orphan.yaml")
 	got = strings.Join(checkArchRelationsFixture(t, root3, doc), "\n")
-	if !strings.Contains(got, "primary contracts/data/tables/orphan.yaml is missing; mapped file contracts/data/entities/orphan.yaml is orphaned and must be deleted") {
+	if !strings.Contains(got, "primary apps/contracts/data/tables/orphan.yaml is missing; mapped file apps/contracts/data/entities/orphan.yaml is orphaned and must be deleted") {
 		t.Fatalf("orphan mapped wildcard file not reported: %s", got)
 	}
 
 	// primary 文件删除后 mapped 文件必须清理，即使 primary 目录仍在。
 	root4 := t.TempDir()
-	archWriteFiles(t, root4, "contracts/data/tables/_base.yaml", "contracts/data/entities/_base.yaml", "contracts/data/entities/account.yaml")
+	archWriteFiles(t, root4, "apps/contracts/data/tables/_base.yaml", "apps/contracts/data/entities/_base.yaml", "apps/contracts/data/entities/account.yaml")
 	got = strings.Join(checkArchRelationsFixture(t, root4, doc), "\n")
-	if !strings.Contains(got, "mapped file contracts/data/entities/account.yaml is orphaned") {
+	if !strings.Contains(got, "mapped file apps/contracts/data/entities/account.yaml is orphaned") {
 		t.Fatalf("orphan after primary file deletion not reported: %s", got)
 	}
 }
 
 func TestArchitectureRelationDirectoryEndpointRejected(t *testing.T) {
 	root := t.TempDir()
-	archWriteFiles(t, root, "contracts/data/tables/account.yaml", "contracts/data/entities/account.yaml")
+	archWriteFiles(t, root, "apps/contracts/data/tables/account.yaml", "apps/contracts/data/entities/account.yaml")
 	doc := archDoc(nil, []map[string]any{
-		archRel("dir-endpoint", "contracts/data/tables", "contracts/data/entities"),
+		archRel("dir-endpoint", "apps/contracts/data/tables", "apps/contracts/data/entities"),
 	}, nil)
 	got := strings.Join(checkArchRelationsFixture(t, root, doc), "\n")
 	for _, want := range []string{
-		"primary contracts/data/tables is a directory",
-		"use a {name} wildcard template such as contracts/data/tables/{name}",
+		"primary apps/contracts/data/tables is a directory",
+		"use a {name} wildcard template such as apps/contracts/data/tables/{name}",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("directory endpoint must be rejected with guidance; missing %q in:\n%s", want, got)
@@ -735,6 +777,8 @@ func TestArchitectureRelationTemplateValidation(t *testing.T) {
 		{"duplicate-mapped", archRel("dup-mapped", "apps/contracts/{name}.yaml", "apps/out/{name}.yaml", "apps/out/{name}.yaml"), "duplicate mapped template"},
 		{"unmatched-brace", archRel("bad-brace", "apps/contracts/{name}.yaml", "apps/out/{name.yaml"), "unmatched brace"},
 		{"bad-id", archRel("Bad_ID", "apps/contracts/{name}.yaml", "apps/out/{name}.yaml"), "id must be kebab-case"},
+		{"primary-outside-apps", archRel("primary-outside", "contracts/{name}.yaml", "apps/out/{name}.yaml"), "must stay within apps/"},
+		{"mapped-outside-apps", archRel("mapped-outside", "apps/contracts/{name}.yaml", "out/{name}.yaml"), "must stay within apps/"},
 	}
 	for _, tc := range cases {
 		got := strings.Join(checkArchRelationsFixture(t, root, doc(tc.rel)), "\n")
@@ -1319,28 +1363,33 @@ func TestArchitectureContractOnRepo(t *testing.T) {
 			t.Fatalf(".gitkeep must never appear in expanded tree: %s", n.Path)
 		}
 	}
-	// relations 为仓库级文件路径模板/字面文件映射；目录下同名文件通配用 {name} 模板而不是目录端点。
+	// platform.architecture 只约束 apps：tree、dependencies、relations 都不得出现 apps 外路径。
 	relByID := map[string]map[string]any{}
 	for _, raw := range asList(doc["relations"]) {
 		r, _ := asMap(raw)
-		relByID[stringValue(r["id"])] = r
-	}
-	if r := relByID["table-entity"]; r == nil || stringValue(r["primary"]) != "contracts/data/tables/{name}" || len(archStringList(r["mapped"])) != 1 || archStringList(r["mapped"])[0] != "contracts/data/entities/{name}" {
-		t.Fatalf("table-entity must be a {name} wildcard file-template relation: %+v", r)
-	}
-	if r := relByID["page-renderer"]; r == nil || !strings.Contains(stringValue(r["primary"]), "{name}") {
-		t.Fatalf("page-renderer must be a path template relation: %+v", r)
-	}
-	for _, raw := range asList(doc["relations"]) {
-		r, _ := asMap(raw)
-		if archDirExistsAt(root, stringValue(r["primary"])) {
-			t.Fatalf("relation %v primary must not be a directory endpoint", r["id"])
+		id := stringValue(r["id"])
+		relByID[id] = r
+		if !strings.HasPrefix(stringValue(r["primary"]), "apps/") {
+			t.Fatalf("relation %s primary must stay within apps/: %v", id, r["primary"])
 		}
 		for _, mapped := range archStringList(r["mapped"]) {
-			if !strings.Contains(mapped, "{") && archDirExistsAt(root, mapped) {
-				t.Fatalf("relation %v mapped %q must not be a directory endpoint", r["id"], mapped)
+			if !strings.HasPrefix(mapped, "apps/") {
+				t.Fatalf("relation %s mapped %q must stay within apps/", id, mapped)
 			}
 		}
+	}
+	for _, id := range []string{"table-entity", "error-i18n", "service-query", "http-protocol-scenario", "service-scenario", "page-renderer", "config-output", "rbac-output"} {
+		if relByID[id] != nil {
+			t.Fatalf("non-apps relation %s must not be declared in platform.architecture", id)
+		}
+	}
+	for _, id := range []string{"model-outputs", "db-outputs", "error-outputs", "style-outputs", "page-aggregate-outputs", "widget-outputs"} {
+		if relByID[id] == nil {
+			t.Fatalf("apps-internal same-generator relation %s must remain declared", id)
+		}
+	}
+	if relByID["api-client-outputs"] != nil {
+		t.Fatal("api-client-outputs comes from different generators/inputs and must not be declared as primary->mapped relation")
 	}
 	forbidden := map[string]bool{
 		"role": true, "max_files": true, "max_dirs": true,

@@ -517,7 +517,7 @@ self:     doctor（模板自身健康）
 `contract-check` 将它与 `go.mod` 的 go/require 指令、`apps/web/.nvmrc`、`package.json` 的 engines/packageManager/依赖声明、Dockerfile 的 FROM、
 `deploys/compose.yaml` 与 CI 的 image 声明双向对账；未登记或版本漂移直接失败。`go.sum` / `pnpm-lock.yaml` 仍负责精确传递依赖锁定。
 版本矩阵属平台契约（`platform/versions.yaml`），不属于 `platform/architecture.yaml`。
-`platform.architecture` 的 `tree` 与 `dependencies` 只约束 `apps/` 源码，`relations` 是仓库级通用映射：tree 唯一根节点是 `apps`，只显式定义地基性特殊节点，范式化文件与子目录分别由所在目录的 `file_naming`/`file_formats` 与 `dir_naming`/`dir_file_formats` 规则隐式覆盖；`.gitkeep` 不进入 tree、不参与任何校验。relations 支持字面文件对与 `{name}` 通配文件路径模板（如 `contracts/data/tables/{name}` ↔ `contracts/data/entities/{name}`、page↔renderer），目录本身不是合法端点，mapped 必须单行 flow 列表。`make contract-check` 校验 tree 存在性/声明完整性、规则语法与 relations 双向级联（字面文件/通配模板）；`make audit-architecture` 只读巡检 apps tree 与 relations 差异。
+`platform.architecture` 只负责 `apps/` 目录下的约束：tree 唯一根节点是 `apps`，只显式定义地基性特殊节点，范式化文件与子目录分别由所在目录的 `file_naming`/`file_formats` 与 `dir_naming`/`dir_file_formats` 规则隐式覆盖；`.gitkeep` 不进入 tree、不参与任何校验；dependencies 与 relations 同样只允许 `apps/` 内路径（relations 支持字面文件对与 `{name}` 通配文件路径模板，目录不是合法端点，mapped 必须单行 flow 列表）。`apps/` 之外（contracts、docs、scripts 等）不属于 architecture，写入即报错；`make contract-check` 校验 tree 存在性/声明完整性、规则语法与 relations 双向级联，`make audit-architecture` 只读巡检 apps tree 与 relations 差异。
 
 升级提示：升级 Go/Node/pnpm 或依赖后运行 `make versions-report`；它打印矩阵摘要（含各分组依赖数），并对漂移行给出分组、`source`/`version`/manifest 与必填字段提示（`versions-*` 规则同样出现在 `make contract-check` 输出）。`lefthook` 的 `contracts-tools` 钩子已覆盖 `contracts/**`、`apps/**`（含 `apps/web/.nvmrc`）、`deploys/**`、`.github/workflows/**` 与 `scripts/cmd/go.{mod,sum}`，CI 的 `contracts` job 在 `contract-check` 后运行 `versions-report`。
 

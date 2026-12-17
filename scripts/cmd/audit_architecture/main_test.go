@@ -186,14 +186,22 @@ tree:
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := map[string]bool{}
+	got := map[string]Drift{}
 	for _, d := range rep.Drifts {
-		got[d.Path] = true
+		got[d.Path] = d
 	}
-	if !got["apps/src/Bad-Name"] || !got["apps/src/account/bad.md"] {
+	badDir, okDir := got["apps/src/Bad-Name"]
+	badFile, okFile := got["apps/src/account/bad.md"]
+	if !okDir || !okFile {
 		t.Fatalf("non-rule implicit dir/file must drift: %+v", rep.Drifts)
 	}
-	if got["apps/src/user/user.go"] || got["apps/src/account/account.go"] {
+	if !strings.Contains(badDir.Detail, "does not match dir_naming") || !strings.Contains(badFile.Detail, "outside inherited dir_file_formats") {
+		t.Fatalf("implicit boundary drift detail must explain inherited rule: %+v", rep.Drifts)
+	}
+	if _, ok := got["apps/src/user/user.go"]; ok {
+		t.Fatalf("rule-covered implicit entries must not drift: %+v", rep.Drifts)
+	}
+	if _, ok := got["apps/src/account/account.go"]; ok {
 		t.Fatalf("rule-covered implicit entries must not drift: %+v", rep.Drifts)
 	}
 }

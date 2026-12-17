@@ -340,6 +340,8 @@ func (c *Checker) expandArchImplicitFiles(t *archTree) {
 			if entry.IsDir() {
 				if dirRe != nil && dirRe.MatchString(name) {
 					child := addNode(implicitDir, name, "dir", "由祖先目录 can_create_dirs/dir_naming 规则隐式声明的目录")
+					child.DirNaming = ruleDir.DirNaming
+					child.DirFileFormats = ruleDir.DirFileFormats
 					expandImplicitDir(ruleDir, child)
 				}
 				continue
@@ -379,6 +381,8 @@ func (c *Checker) expandArchImplicitFiles(t *archTree) {
 				if entry.IsDir() {
 					if dirRe != nil && dirRe.MatchString(name) {
 						child := addNode(n, name, "dir", "由父目录 can_create_dirs/dir_naming 规则隐式声明的目录")
+						child.DirNaming = n.DirNaming
+						child.DirFileFormats = n.DirFileFormats
 						declared[name] = true
 						expandImplicitDir(n, child)
 					}
@@ -505,7 +509,18 @@ func (c *Checker) checkArchTree(t *archTree) {
 			}
 			if _, ok := declared[entry.Name()]; !ok {
 				p := archJoin(n.Path, entry.Name())
-				c.rulef("architecture-tree", "%s: actual entry %s is not declared under %s", rel, p, n.Path)
+				switch {
+				case n.Implicit && entry.IsDir():
+					c.rulef("architecture-tree", "%s: actual directory %s is outside inherited dir_naming %q; declare directory %s explicitly in its parent to add a special subdirectory", rel, p, n.DirNaming, n.Path)
+				case n.Implicit:
+					c.rulef("architecture-tree", "%s: actual file %s is outside inherited dir_file_formats %v; match the rule or declare directory %s explicitly in its parent to add special files/rules", rel, p, n.DirFileFormats, n.Path)
+				case entry.IsDir() && n.CanCreateDirs:
+					c.rulef("architecture-tree", "%s: actual directory %s is not declared under %s and does not match dir_naming %q; declare it explicitly for a special directory", rel, p, n.Path, n.DirNaming)
+				case !entry.IsDir() && n.CanCreateFiles:
+					c.rulef("architecture-tree", "%s: actual file %s is not declared under %s and does not match file_naming %q/file_formats %v; match the rule or declare it explicitly as a special file", rel, p, n.Path, n.FileNaming, n.FileFormats)
+				default:
+					c.rulef("architecture-tree", "%s: actual entry %s is not declared under %s", rel, p, n.Path)
+				}
 			}
 		}
 		for _, ch := range n.Children {
@@ -881,6 +896,12 @@ func archSameNameSet(a, b []string) bool {
 	return true
 }
 
+// archTemplateInApps 要求路径或路径模板的静态骨架位于 apps/ 内（占位符按单段名替换后判断）。
+func archTemplateInApps(raw string) bool {
+	skeleton := archTemplatePlaceholderRe.ReplaceAllString(raw, "x")
+	return validRepoPath(skeleton) && strings.HasPrefix(skeleton, "apps/")
+}
+
 func archFileExistsAt(root, p string) bool {
 	info, err := os.Stat(filepath.Join(root, p))
 	return err == nil && !info.IsDir()
@@ -1170,6 +1191,10 @@ func archAnalyzeRelations(root string, doc map[string]any) ([]string, []ArchRela
 			addProblem("invalid primary template %q: %v", r.Primary, err)
 			continue
 		}
+		if !archTemplateInApps(r.Primary) {
+			addProblem("primary %q must stay within apps/; platform.architecture only governs apps/", r.Primary)
+			continue
+		}
 		mappedPatterns := make([]*archPattern, 0, len(r.Mapped))
 		seenMapped := map[string]bool{}
 		badPattern := false
@@ -1181,6 +1206,11 @@ func archAnalyzeRelations(root string, doc map[string]any) ([]string, []ArchRela
 			mp, err := compileArchPattern(rawMapped, false)
 			if err != nil {
 				addProblem("invalid mapped template %q: %v", rawMapped, err)
+				badPattern = true
+				continue
+			}
+			if !archTemplateInApps(rawMapped) {
+				addProblem("mapped %q must stay within apps/; platform.architecture only governs apps/", rawMapped)
 				badPattern = true
 				continue
 			}
@@ -1290,6 +1320,10 @@ func archAnalyzeTemplateRelation(root string, r archRelation, primary *archPatte
 				addProblem("rendered mapped path %q is invalid", mappedPath)
 				continue
 			}
+			if !strings.HasPrefix(mappedPath, "apps/") {
+				addProblem("rendered mapped path %q must stay within apps/", mappedPath)
+				continue
+			}
 			if seenForPrimary[mappedPath] {
 				addProblem("mapped path %s is rendered more than once for primary %s", mappedPath, primaryPath)
 				continue
@@ -1349,6 +1383,16 @@ func archAnalyzeTemplateRelation(root string, r archRelation, primary *archPatte
 
 // archAnalyzePathRelation 处理无占位符的字面文件关系；目录不是合法的关系端点。
 func archAnalyzePathRelation(root string, r archRelation, addProblem func(string, ...any), addFinding func(ArchRelationFinding)) {
+	if !strings.HasPrefix(r.Primary, "apps/") {
+		addProblem("primary %q must stay within apps/; platform.architecture only governs apps/", r.Primary)
+		return
+	}
+	for _, mappedRaw := range r.Mapped {
+		if !strings.HasPrefix(mappedRaw, "apps/") {
+			addProblem("mapped %q must stay within apps/; platform.architecture only governs apps/", mappedRaw)
+			return
+		}
+	}
 	if archDirExistsAt(root, r.Primary) {
 		addProblem("primary %s is a directory; relations map files (use a {name} wildcard template such as %s/{name})", r.Primary, r.Primary)
 		return
