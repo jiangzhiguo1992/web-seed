@@ -8,4 +8,4 @@ stability: draft
 do_not:
   - "审计与统计错误文案尚未登记"
 
-strings: []
+strings: [ ]

@@ -8,4 +8,4 @@ stability: draft
 do_not:
   - "INFRA_* 是仅后端错误，不进入 i18n；本文件保持空"
 
-strings: []
+strings: [ ]

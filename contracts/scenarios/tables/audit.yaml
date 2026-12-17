@@ -46,7 +46,7 @@ scenarios:
       user_agent: "test-agent"
       referer: "https://admin.example.com/account"
       role: "admin"
-      permissions: ["platform.rbac.permissions.account_create"]
+      permissions: [ "platform.rbac.permissions.account_create" ]
       error_code: null
       request_bytes: 128
       response_bytes: 64
@@ -58,7 +58,7 @@ scenarios:
       db:
         added:
           data.storage.tables.postgres.webseed.audit_backend_log:
-            - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, event_id: "evt-1001", actor_id: "1001", action: "account.create", module: "account", sub_module: "account", target_type: "account", target_id: "1001", result: "success", request_id: "req-1001", occurred_at: 0, before: null, after: null, ip: "127.0.0.1", device_id: "device-1001", count: 1, trace_id: "trace-1001", operation: "cap.protocols.http.account.paths.admin.v1.account.post", method: "POST", path: "/v1/account", http_status: 201, duration_ms: 12, client: "admin", auth_mode: "Bearer", actor_type: "account", user_agent: "test-agent", referer: "https://admin.example.com/account", role: "admin", permissions: ["platform.rbac.permissions.account_create"], error_code: null, request_bytes: 128, response_bytes: 64, app: "admin", target_version: "1" }
+            - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, event_id: "evt-1001", actor_id: "1001", action: "account.create", module: "account", sub_module: "account", target_type: "account", target_id: "1001", result: "success", request_id: "req-1001", occurred_at: 0, before: null, after: null, ip: "127.0.0.1", device_id: "device-1001", count: 1, trace_id: "trace-1001", operation: "cap.protocols.http.account.paths.admin.v1.account.post", method: "POST", path: "/v1/account", http_status: 201, duration_ms: 12, client: "admin", auth_mode: "Bearer", actor_type: "account", user_agent: "test-agent", referer: "https://admin.example.com/account", role: "admin", permissions: [ "platform.rbac.permissions.account_create" ], error_code: null, request_bytes: 128, response_bytes: 64, app: "admin", target_version: "1" }
         changed: { }
         removed: { }
         unchanged: strict

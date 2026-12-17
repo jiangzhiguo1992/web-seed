@@ -19,7 +19,7 @@ crons:
     service: cap.services.attachment.services.cleanup_stale_uploads
     start_by:
       - platform.inits.backend.start_cleanup_stale_uploads
-    stop_by: []
+    stop_by: [ ]
     schedule: "*/30 * * * *"
     overlap: forbid
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
@@ -30,7 +30,7 @@ crons:
     service: cap.services.token.services.expire
     start_by:
       - platform.inits.backend.start_expire_tokens
-    stop_by: []
+    stop_by: [ ]
     schedule: "0 * * * *"
     overlap: forbid
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
@@ -41,7 +41,7 @@ crons:
     service: cap.services.token.services.purge_expired
     start_by:
       - platform.inits.backend.start_purge_expired
-    stop_by: []
+    stop_by: [ ]
     schedule: "30 3 * * *"
     overlap: forbid
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
@@ -52,7 +52,7 @@ crons:
     service: cap.services.verification.services.cleanup
     start_by:
       - platform.inits.backend.start_cleanup
-    stop_by: []
+    stop_by: [ ]
     schedule: "*/15 * * * *"
     overlap: forbid
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }

@@ -44,43 +44,43 @@ requirements:
     - { action: feature.pages.account_list.actions.activate.steps.require_permission, permissions: [ platform.rbac.permissions.account_update ] }
 
   protocols:
-  # ---------- dictionary ----------
-  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary.get', permissions: [ platform.rbac.permissions.dictionary_read ] }
-  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary.post', permissions: [ platform.rbac.permissions.dictionary_create ] }
-  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get', permissions: [ platform.rbac.permissions.dictionary_read ] }
-  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post', permissions: [ platform.rbac.permissions.dictionary_update ] }
-  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get', permissions: [ platform.rbac.permissions.dictionary_read ] }
-  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch', permissions: [ platform.rbac.permissions.dictionary_update ] }
-  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete', permissions: [ platform.rbac.permissions.dictionary_delete ] }
-  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get', permissions: [ platform.rbac.permissions.dictionary_read ] }
-  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post', permissions: [ platform.rbac.permissions.dictionary_update ] }
-  - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post', permissions: [ platform.rbac.permissions.dictionary_update ] }
-  # ---------- attachment ----------
-  - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment.get', permissions: [ platform.rbac.permissions.attachment_read ] }
-  - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment.post', permissions: [ platform.rbac.permissions.attachment_create ] }
-  - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get', permissions: [ platform.rbac.permissions.attachment_read ] }
-  - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete', permissions: [ platform.rbac.permissions.attachment_delete ] }
-  - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post', permissions: [ platform.rbac.permissions.attachment_update ] }
-  - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get', permissions: [ platform.rbac.permissions.attachment_read ] }
-  - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post', permissions: [ platform.rbac.permissions.attachment_update ] }
-  # ---------- unit ----------
-  - { protocol: 'cap.protocols.http.unit.paths.admin.v1.unit.get', permissions: [ platform.rbac.permissions.unit_read ] }
-  - { protocol: 'cap.protocols.http.unit.paths.admin.v1.unit/{code}.get', permissions: [ platform.rbac.permissions.unit_read ] }
-  - { protocol: 'cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get', permissions: [ platform.rbac.permissions.unit_read ] }
-  # ---------- audit ----------
-  - { protocol: 'cap.protocols.http.audit.paths.admin.v1.audit/report.post', permissions: [ platform.rbac.permissions.audit_create ] }
-  # ---------- account ----------
-  - { protocol: 'cap.protocols.http.account.paths.admin.v1.account.get', permissions: [ platform.rbac.permissions.account_read ] }
-  - { protocol: 'cap.protocols.http.account.paths.admin.v1.account.post', permissions: [ platform.rbac.permissions.account_create ] }
-  - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.get', permissions: [ platform.rbac.permissions.account_read ] }
-  - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.patch', permissions: [ platform.rbac.permissions.account_update ] }
-  - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.delete', permissions: [ platform.rbac.permissions.account_delete ] }
-  - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post', permissions: [ platform.rbac.permissions.account_update ] }
-  - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post', permissions: [ platform.rbac.permissions.account_update ] }
-  # ---------- auth ----------
-  - { protocol: 'cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post', permissions: [ platform.rbac.permissions.account_update ] }
-  - { protocol: 'cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post', permissions: [ platform.rbac.permissions.account_update ] }
-  - { protocol: 'cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post', permissions: [ platform.rbac.permissions.account_update ] }
+    # ---------- dictionary ----------
+    - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary.get', permissions: [ platform.rbac.permissions.dictionary_read ] }
+    - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary.post', permissions: [ platform.rbac.permissions.dictionary_create ] }
+    - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get', permissions: [ platform.rbac.permissions.dictionary_read ] }
+    - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post', permissions: [ platform.rbac.permissions.dictionary_update ] }
+    - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get', permissions: [ platform.rbac.permissions.dictionary_read ] }
+    - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch', permissions: [ platform.rbac.permissions.dictionary_update ] }
+    - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete', permissions: [ platform.rbac.permissions.dictionary_delete ] }
+    - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get', permissions: [ platform.rbac.permissions.dictionary_read ] }
+    - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post', permissions: [ platform.rbac.permissions.dictionary_update ] }
+    - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post', permissions: [ platform.rbac.permissions.dictionary_update ] }
+    # ---------- attachment ----------
+    - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment.get', permissions: [ platform.rbac.permissions.attachment_read ] }
+    - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment.post', permissions: [ platform.rbac.permissions.attachment_create ] }
+    - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get', permissions: [ platform.rbac.permissions.attachment_read ] }
+    - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete', permissions: [ platform.rbac.permissions.attachment_delete ] }
+    - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post', permissions: [ platform.rbac.permissions.attachment_update ] }
+    - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get', permissions: [ platform.rbac.permissions.attachment_read ] }
+    - { protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post', permissions: [ platform.rbac.permissions.attachment_update ] }
+    # ---------- unit ----------
+    - { protocol: 'cap.protocols.http.unit.paths.admin.v1.unit.get', permissions: [ platform.rbac.permissions.unit_read ] }
+    - { protocol: 'cap.protocols.http.unit.paths.admin.v1.unit/{code}.get', permissions: [ platform.rbac.permissions.unit_read ] }
+    - { protocol: 'cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get', permissions: [ platform.rbac.permissions.unit_read ] }
+    # ---------- audit ----------
+    - { protocol: 'cap.protocols.http.audit.paths.admin.v1.audit/report.post', permissions: [ platform.rbac.permissions.audit_create ] }
+    # ---------- account ----------
+    - { protocol: 'cap.protocols.http.account.paths.admin.v1.account.get', permissions: [ platform.rbac.permissions.account_read ] }
+    - { protocol: 'cap.protocols.http.account.paths.admin.v1.account.post', permissions: [ platform.rbac.permissions.account_create ] }
+    - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.get', permissions: [ platform.rbac.permissions.account_read ] }
+    - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.patch', permissions: [ platform.rbac.permissions.account_update ] }
+    - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.delete', permissions: [ platform.rbac.permissions.account_delete ] }
+    - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post', permissions: [ platform.rbac.permissions.account_update ] }
+    - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post', permissions: [ platform.rbac.permissions.account_update ] }
+    # ---------- auth ----------
+    - { protocol: 'cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post', permissions: [ platform.rbac.permissions.account_update ] }
+    - { protocol: 'cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post', permissions: [ platform.rbac.permissions.account_update ] }
+    - { protocol: 'cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post', permissions: [ platform.rbac.permissions.account_update ] }
 
   services:
     - { service: cap.services.account.services.update.steps.require_permission, permissions: [ platform.rbac.permissions.account_update ] }

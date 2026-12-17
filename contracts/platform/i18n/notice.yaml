@@ -8,4 +8,4 @@ stability: draft
 do_not:
   - "通知错误文案尚未登记"
 
-strings: []
+strings: [ ]
