@@ -68,6 +68,10 @@ scenarios:
         then:
           response:
             status: 200
+            headers:
+              X-Unit-Code: sample_code
+              Deprecation: "true"
+              Sunset: "Wed, 31 Dec 2026 23:59:59 GMT"
           db:
             added: { }
             changed: { }

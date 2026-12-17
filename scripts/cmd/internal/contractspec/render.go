@@ -388,15 +388,11 @@ type queueConsumerScaffold struct {
 	Service string `yaml:"service"`
 }
 
-type queueOrderingScaffold struct {
-	Mode string `yaml:"mode"`
-}
-
 type queueItemScaffold struct {
 	ID        string                  `yaml:"id"`
 	Summary   string                  `yaml:"summary"`
 	Kind      string                  `yaml:"kind"`
-	Ordering  queueOrderingScaffold   `yaml:"ordering"`
+	Ordering  string                  `yaml:"ordering"`
 	Payload   []queuePayloadScaffold  `yaml:"payload"`
 	Consumers []queueConsumerScaffold `yaml:"consumers"`
 }
@@ -439,7 +435,7 @@ func RenderQueueItem(s *Schema, name, module, summary string) ([]byte, error) {
 		ID:       name,
 		Summary:  summary,
 		Kind:     "event",
-		Ordering: queueOrderingScaffold{Mode: "none"},
+		Ordering: "none",
 		Payload: []queuePayloadScaffold{
 			{ID: "id", Type: "_types.customs.id", Required: true, Description: "TODO: 载荷字段说明"},
 		},
@@ -877,7 +873,7 @@ var scaffoldProseKeys = map[string]bool{
 	"comment": true, "description": true, "label": true, "note": true,
 	"summary": true, "text": true, "title": true,
 	"semantics": true, "caution": true, "generates": true,
-	"when": true,
+	"when": true, "ordering": true,
 }
 
 var scaffoldProseListKeys = map[string]bool{"common_mistakes": true, "do_not": true}
@@ -1166,7 +1162,6 @@ type httpResponseScaffold struct {
 	Headers []any  `yaml:"headers"`
 	Code    int    `yaml:"code"`
 	Msg     string `yaml:"msg"`
-	Return  string `yaml:"return,omitempty"`
 	Body    any    `yaml:"body,omitempty"`
 }
 
@@ -1706,15 +1701,15 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 	if strings.HasSuffix(service, ".services.get") {
 		response = map[string][]httpResponseScaffold{
 			"200": {{
-				Code:   0,
-				Msg:    "platform.i18n.base.strings.ok",
-				Return: "value",
+				Code: 0,
+				Msg:  "platform.i18n.base.strings.ok",
 				Headers: []any{
 					httpHeaderScaffold{Name: "Content-Type", Value: "application/json", Description: "响应体媒体类型"},
 				},
 				Body: map[string]any{
-					"kind": "json",
-					"type": strings.TrimSuffix(service, ".services.get") + ".schemas.GetOutput",
+					"kind":  "json",
+					"type":  strings.TrimSuffix(service, ".services.get") + ".schemas.GetOutput",
+					"value": service + ".returns.value",
 				},
 			}},
 		}

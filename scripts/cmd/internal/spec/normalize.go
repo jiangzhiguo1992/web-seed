@@ -761,14 +761,6 @@ func normalizeResponseHeaders(raw []any, where, status string, resolve TypeResol
 		if blocked[strings.ToLower(name)] {
 			return nil, "", fmt.Errorf("%s: response %s header %s is transport-managed and must not be declared", where, status, name)
 		}
-		if to, _ := header["to"].(string); to != "" {
-			if strings.EqualFold(name, "Content-Type") {
-				return nil, "", fmt.Errorf("%s: response %s header %s must not declare to (media type header)", where, status, name)
-			}
-			if header["type"] == nil {
-				return nil, "", fmt.Errorf("%s: response %s header %s declares to without type", where, status, name)
-			}
-		}
 		if strings.EqualFold(name, "Content-Type") {
 			value, _ := header["value"].(string)
 			if value == "" {
@@ -777,10 +769,15 @@ func normalizeResponseHeaders(raw []any, where, status string, resolve TypeResol
 			contentType = value
 			continue
 		}
-		if header["type"] != nil && header["value"] != nil {
-			return nil, "", fmt.Errorf("%s: response %s header %s must declare type or value, not both", where, status, name)
+		valueRef, hasValue := header["value"].(string)
+		hasType := header["type"] != nil
+		if hasValue && strings.HasPrefix(valueRef, "cap.services.") && !hasType {
+			return nil, "", fmt.Errorf("%s: response %s header %s declares return reference value without type", where, status, name)
 		}
-		if header["type"] == nil && header["value"] == nil {
+		if hasType && hasValue && !strings.HasPrefix(valueRef, "cap.services.") {
+			return nil, "", fmt.Errorf("%s: response %s header %s value with type must be a full cap.services...returns... reference", where, status, name)
+		}
+		if !hasType && !hasValue {
 			return nil, "", fmt.Errorf("%s: response %s header %s requires type or value", where, status, name)
 		}
 		schema, err := normalizeHeaderSchema(header, resolve, componentByID, strict)
@@ -798,8 +795,8 @@ func normalizeResponseHeaders(raw []any, where, status string, resolve TypeResol
 		if description, _ := header["description"].(string); description != "" {
 			definition["description"] = description
 		}
-		if to, _ := header["to"].(string); to != "" {
-			definition["x-contract-header-return"] = to
+		if hasType && hasValue {
+			definition["x-contract-header-return"] = valueRef
 		}
 		headers[name] = definition
 	}
@@ -834,9 +831,6 @@ func normalizeResponse(response map[string]any, where string, resolve TypeResolv
 				return nil, fmt.Errorf("%s: 2xx response %s code must be 0", where, status)
 			}
 			normalized := map[string]any{"description": msg, "x-biz-code": bizCode}
-			if ret, _ := resp["return"].(string); ret != "" {
-				normalized["x-contract-return"] = ret
-			}
 			body := asMap(resp["body"])
 			headers, contentType, err := normalizeResponseHeaders(asList(resp["headers"]), where, status, resolve, componentByID, strict, blocked)
 			if err != nil {
@@ -849,6 +843,9 @@ func normalizeResponse(response map[string]any, where string, resolve TypeResolv
 				return nil, fmt.Errorf("%s: response %s must not declare body or Content-Type", where, status)
 			}
 			if body != nil {
+				if ret, _ := body["value"].(string); ret != "" {
+					normalized["x-contract-return"] = ret
+				}
 				kind, _ := body["kind"].(string)
 				if kind == "" {
 					return nil, fmt.Errorf("%s: response %s body.kind required", where, status)
@@ -887,7 +884,7 @@ func normalizeResponse(response map[string]any, where string, resolve TypeResolv
 			if resp == nil {
 				return nil, fmt.Errorf("%s: response %s variants[%d] must be an object", where, status, i)
 			}
-			if resp["description"] != nil || resp["body"] != nil || len(asList(resp["headers"])) > 0 || resp["errors"] != nil || resp["return"] != nil {
+			if resp["description"] != nil || resp["body"] != nil || len(asList(resp["headers"])) > 0 || resp["errors"] != nil {
 				return nil, fmt.Errorf("%s: response %s variants[%d] only allows code and msg", where, status, i)
 			}
 			bizCode, ok := toInt(resp["code"])

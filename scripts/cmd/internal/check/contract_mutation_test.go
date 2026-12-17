@@ -67,8 +67,8 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		{
 			name:     "response content type must match body kind",
 			file:     "contracts/capabilities/protocols/http/account.yaml",
-			old:      "body: { kind: json, type: data.entities.account }",
-			new:      "body: { kind: text, type: data.entities.account }",
+			old:      "body: { kind: json, type: data.entities.account",
+			new:      "body: { kind: text, type: data.entities.account",
 			wantRule: "http-headers",
 			wantText: "must equal body kind media type",
 		},

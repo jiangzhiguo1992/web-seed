@@ -836,10 +836,10 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: value
                 body:
                   kind: json
                   type: cap.services.scaffold.schemas.GetOutput
+                  value: cap.services.scaffold.services.get.returns.value
           used_by:
             - feature.flows.scaffold.operations.example.steps.example
 `

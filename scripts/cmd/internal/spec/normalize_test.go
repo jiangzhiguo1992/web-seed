@@ -664,7 +664,7 @@ func TestNormalizeHTTPHeaderMappings(t *testing.T) {
 		"response": map[string]any{"201": map[string]any{
 			"msg": "ok",
 			"headers": []any{
-				map[string]any{"name": "Location", "type": "_types.basics.string", "to": "returns.url", "description": "location"},
+				map[string]any{"name": "Location", "type": "_types.basics.string", "value": "cap.services.x.services.post.returns.url", "description": "location"},
 			},
 		}},
 	})
@@ -683,7 +683,7 @@ func TestNormalizeHTTPHeaderMappings(t *testing.T) {
 	}
 	resp := asMap(asMap(op["responses"])["201"])
 	location := asMap(asMap(resp["headers"])["Location"])
-	if location["x-contract-header-return"] != "returns.url" {
+	if location["x-contract-header-return"] != "cap.services.x.services.post.returns.url" {
 		t.Fatalf("response header return source missing: %v", location)
 	}
 

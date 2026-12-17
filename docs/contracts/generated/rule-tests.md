@@ -60,8 +60,6 @@
 | cap.queues | queue-structure | queue-structure | 7 | 1 | 0 |
 | cap.queues | queue-service | queue-service | 3 | 1 | 0 |
 | cap.queues | queue-timing | queue-timing | 2 | 1 | 0 |
-| cap.queues | queue-concurrency | queue-concurrency | 1 | 1 | 0 |
-| cap.queues | queue-ordering | queue-ordering, queue-concurrency | 1 | 1 | 0 |
 | cap.queues | async-service | async-service | 1 | 1 | 0 |
 | cap.services | service-used-by | service-used-by | 1 | 1 | 0 |
 | cap.services | service-id | service-id | 1 | 1 | 0 |
@@ -96,7 +94,7 @@
 | cap.services | service-output-value | service-output-value | 1 | 0 | 0 |
 | cap.services | service-chain | service-chain, service-merge | 4 | 0 | 0 |
 | cap.services | service-merge | service-merge | 12 | 0 | 0 |
-| cap.services | service-transaction | service-transaction | 3 | 0 | 0 |
+| cap.services | service-transaction | service-transaction | 4 | 0 | 0 |
 | data.entities | entity-base-file | entity-base-file | 1 | 1 | 0 |
 | data.entities | entity-base-shape | entity-base-shape | 1 | 0 | 0 |
 | data.entities | entity-base-only | entity-base-only | 0 | 1 | 0 |

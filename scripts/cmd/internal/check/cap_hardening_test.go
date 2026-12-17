@@ -1,6 +1,7 @@
 package check
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -83,21 +84,21 @@ func TestHTTPErrorCoverage(t *testing.T) {
 func TestHTTPReturnBindingCoverage(t *testing.T) {
 	target := serviceMeta{returns: map[string]returnType{"value": {typ: "_types.basics.string"}}}
 	c := &Checker{}
-	c.checkHTTPReturnCoverage("x.yaml", "get", "/x", target, map[string]any{
-		"200": map[string]any{"x-contract-return": "value"},
+	c.checkHTTPReturnCoverage("x.yaml", "get", "/x", "cap.services.x.services.get", target, map[string]any{
+		"200": map[string]any{"x-contract-return": "cap.services.x.services.get.returns.value"},
 	})
 	if len(c.errs) != 0 {
 		t.Fatalf("bound return reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	c.checkHTTPReturnCoverage("x.yaml", "get", "/x", target, map[string]any{"200": map[string]any{}})
+	c.checkHTTPReturnCoverage("x.yaml", "get", "/x", "cap.services.x.services.get", target, map[string]any{"200": map[string]any{}})
 	mustContainRule(t, c.errs, "http-service-return")
 
 	c.errs = nil
-	c.checkHTTPReturnCoverage("x.yaml", "get", "/x", target, map[string]any{
-		"200": map[string]any{"x-contract-return": "value"},
-		"201": map[string]any{"x-contract-return": "value"},
+	c.checkHTTPReturnCoverage("x.yaml", "get", "/x", "cap.services.x.services.get", target, map[string]any{
+		"200": map[string]any{"x-contract-return": "cap.services.x.services.get.returns.value"},
+		"201": map[string]any{"x-contract-return": "cap.services.x.services.get.returns.value"},
 	})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "bound 2 times") {
 		t.Fatalf("duplicate return binding not reported: %v", c.errs)
@@ -109,20 +110,20 @@ func TestHTTPResponseHeaderReturnBinding(t *testing.T) {
 	responses := map[string]any{"201": map[string]any{"headers": map[string]any{
 		"Location": map[string]any{
 			"schema":                   map[string]any{"type": "string"},
-			"x-contract-header-return": "returns.url",
+			"x-contract-header-return": "cap.services.x.services.get.returns.url",
 		},
 	}}}
 	c := &Checker{}
-	c.checkHTTPResponseHeaderReturns("x.yaml", "post", "/x", target, responses, map[string]any{})
+	c.checkHTTPResponseHeaderReturns("x.yaml", "post", "/x", "cap.services.x.services.get", target, responses, map[string]any{})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid dynamic response header reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	c.checkHTTPResponseHeaderReturns("x.yaml", "post", "/x", target, map[string]any{"201": map[string]any{"headers": map[string]any{
+	c.checkHTTPResponseHeaderReturns("x.yaml", "post", "/x", "cap.services.x.services.get", target, map[string]any{"201": map[string]any{"headers": map[string]any{
 		"Location": map[string]any{
 			"schema":                   map[string]any{"type": "integer"},
-			"x-contract-header-return": "returns.url",
+			"x-contract-header-return": "cap.services.x.services.get.returns.url",
 		},
 	}}}, map[string]any{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "differs from return url") {
@@ -130,10 +131,10 @@ func TestHTTPResponseHeaderReturnBinding(t *testing.T) {
 	}
 
 	c.errs = nil
-	c.checkHTTPResponseHeaderReturns("x.yaml", "post", "/x", target, map[string]any{"201": map[string]any{"headers": map[string]any{
+	c.checkHTTPResponseHeaderReturns("x.yaml", "post", "/x", "cap.services.x.services.get", target, map[string]any{"201": map[string]any{"headers": map[string]any{
 		"Location": map[string]any{
 			"schema":                   map[string]any{"type": "string"},
-			"x-contract-header-return": "returns.missing",
+			"x-contract-header-return": "cap.services.x.services.get.returns.missing",
 		},
 	}}}, map[string]any{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown service return") {
@@ -195,10 +196,8 @@ func TestHTTPRequestHeaderMappingValidation(t *testing.T) {
 	}
 }
 
-func TestLogicWithErrorsRequiresRuleWhenServiceHasRules(t *testing.T) {
-	c := &Checker{serviceRules: map[string]map[string]bool{
-		"cap.services.x.services.get": {"feature.flows.x.rules.r": true},
-	}}
+func TestLogicWithErrorsRequiresRules(t *testing.T) {
+	c := &Checker{}
 	doc := map[string]any{
 		"returns": []any{},
 		"steps": []any{map[string]any{
@@ -224,34 +223,68 @@ func TestWhenRequiresNonEmptyBranches(t *testing.T) {
 	}
 }
 
-func TestServiceTxNoneReasonRequired(t *testing.T) {
-	c := &Checker{serviceWrites: map[string]bool{"cap.services.x.services.get": true}}
+func TestServiceRequiredLockNestedTransactionRejected(t *testing.T) {
+	target := serviceMeta{
+		module:         "x",
+		visibility:     "public",
+		txMode:         "required_lock",
+		params:         map[string]bool{"ctx": true},
+		requiredParams: map[string]bool{},
+	}
 	doc := map[string]any{
-		"tx_mode": "none",
-		"steps": []any{map[string]any{
-			"id": "t", "kind": "logic", "summary": "x",
-			"input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end",
-		}},
+		"summary": "x", "tx_mode": "required",
+		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
+		"returns": []any{},
+		"steps": []any{
+			map[string]any{"id": "call", "kind": "service", "summary": "x", "goto": "$end", "service": "cap.services.x.services.target"},
+		},
 	}
-	c.checkServiceItem(doc, "contracts/capabilities/services/x.yaml", "cap.services.x.services.get", "x",
-		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "requires non-empty tx_none_reason") {
-		t.Fatalf("missing tx_none_reason not reported: %v", c.errs)
+	c := &Checker{}
+	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
+		map[string]serviceMeta{"cap.services.x.services.target": target}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "must not call tx_mode=required_lock") || !strings.Contains(got, "[service-transaction]") {
+		t.Fatalf("nested required_lock transaction not reported: %v", c.errs)
 	}
+}
 
-	c.errs = nil
-	doc["tx_none_reason"] = "逐批独立提交，不是原子边界"
-	c.checkServiceItem(doc, "contracts/capabilities/services/x.yaml", "cap.services.x.services.get", "x",
-		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
-	if strings.Contains(strings.Join(c.errs, "\n"), "requires non-empty tx_none_reason") {
-		t.Fatalf("declared tx_none_reason still reported: %v", c.errs)
+func TestServiceTxModeRequiredLockAccepted(t *testing.T) {
+	root := t.TempDir()
+	schema := copyMeta(t, root, "cap.services")
+	rel := "contracts/capabilities/services/x.yaml"
+	writeCapFile(t, root, rel, `id: cap.services.x
+summary: "x"
+owner_module: platform.registry.modules.x
+schema_version: 1
+stability: draft
+do_not: []
+schemas: {}
+services:
+  - id: get
+    summary: "x"
+    visibility: public
+    tx_mode: required_lock
+    params:
+      - { name: ctx, type: context.Context }
+    returns:
+      - { name: err, type: error, value: "*" }
+    steps:
+      - id: load
+        kind: logic
+        summary: "x"
+        input: []
+        output: []
+        errors: []
+        rules: []
+        goto: "$end"
+`)
+	doc, err := loadYAML(filepath.Join(root, rel))
+	if err != nil {
+		t.Fatal(err)
 	}
-
-	c.errs = nil
-	doc["tx_mode"] = "required"
-	c.checkServiceItem(doc, "contracts/capabilities/services/x.yaml", "cap.services.x.services.get", "x",
-		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "tx_none_reason is only allowed with tx_mode=none") {
-		t.Fatalf("tx_none_reason under required mode not reported: %v", c.errs)
+	c := &Checker{root: root, errCodeSet: map[string]bool{}, permissionSet: map[string]bool{}}
+	c.checkServiceDoc(doc, rel, schema, map[string]bool{})
+	if strings.Contains(strings.Join(c.errs, "\n"), "tx_mode") {
+		t.Fatalf("tx_mode=required_lock rejected by schema: %v", c.errs)
 	}
 }

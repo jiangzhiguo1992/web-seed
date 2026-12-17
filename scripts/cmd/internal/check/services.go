@@ -286,13 +286,6 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		return // 空列表由 schema.min_items 报出
 	}
 	txMode, _ := doc["tx_mode"].(string)
-	txNoneReason, _ := doc["tx_none_reason"].(string)
-	if txMode == "none" && c.serviceWrites[id] && strings.TrimSpace(txNoneReason) == "" {
-		c.rulef("service-transaction", "%s: service %s tx_mode=none writes tables and requires non-empty tx_none_reason", rel, id)
-	}
-	if txMode != "none" && txNoneReason != "" {
-		c.rulef("service-transaction", "%s: service %s tx_none_reason is only allowed with tx_mode=none", rel, id)
-	}
 	stepOutputs := make([]map[string]returnType, len(steps))
 	stepIndex := map[string]int{}
 	allIndex := map[string]int{}
@@ -400,8 +393,8 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				if !servicePublic(target, module) {
 					c.rulef("service-visibility", "%s: step %s cannot call internal %s from another module", rel, stepID, ref)
 				}
-				if txMode != "none" && target.txMode == "required" {
-					c.rulef("service-transaction", "%s: step %s tx_mode=%s must not call tx_mode=required service %s (nested transaction)", rel, stepID, txMode, ref)
+				if txMode != "none" && (target.txMode == "required" || target.txMode == "required_lock") {
+					c.rulef("service-transaction", "%s: step %s tx_mode=%s must not call tx_mode=%s service %s (nested transaction)", rel, stepID, txMode, target.txMode, ref)
 				}
 				if txMode == "read_only" && c.serviceWrites[ref] {
 					c.rulef("service-transaction", "%s: step %s tx_mode=read_only cannot call service %s that writes tables", rel, stepID, ref)
@@ -436,7 +429,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			if step["rules"] == nil {
 				c.rulef("service-step-shape", "%s: step %s kind=%s requires rules (may be empty)", rel, stepID, kind)
 			}
-			if kind == "logic" && len(stepErrors(step["errors"])) > 0 && len(asList(step["rules"])) == 0 && len(c.serviceRules[id]) > 0 {
+			if kind == "logic" && len(stepErrors(step["errors"])) > 0 && len(asList(step["rules"])) == 0 {
 				c.rulef("service-step-shape", "%s: step %s kind=logic with errors requires non-empty rules", rel, stepID)
 			}
 		case "queue":

@@ -106,7 +106,7 @@ func TestServiceOutputCoversReturns(t *testing.T) {
 					"id":      "create",
 					"kind":    "logic",
 					"summary": "x",
-					"rules":   []any{},
+					"rules":   []any{map[string]any{"rule": "feature.flows.x.rules.r", "source": []any{"self"}}},
 					"errors":  []any{map[string]any{"error": "platform.errors.base.errors.COMMON_INTERNAL", "sources": []any{"self"}}},
 					"output":  output,
 					"goto":    "$end",
@@ -114,13 +114,13 @@ func TestServiceOutputCoversReturns(t *testing.T) {
 			},
 		}
 	}
-	c.checkServiceItem(doc([]any{map[string]any{"id": "account", "type": "_types.basics.any"}}), "f", "cap.services.x.services.create.steps.emit", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	c.checkServiceItem(doc([]any{map[string]any{"id": "account", "type": "_types.basics.any"}}), "f", "cap.services.x.services.create.steps.emit", "x", map[string]serviceMeta{}, map[string]bool{"feature.flows.x.rules.r": true}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 	if len(c.errs) != 0 {
 		t.Fatalf("covered output reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	c.checkServiceItem(doc([]any{}), "f", "cap.services.x.services.create.steps.emit", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	c.checkServiceItem(doc([]any{}), "f", "cap.services.x.services.create.steps.emit", "x", map[string]serviceMeta{}, map[string]bool{"feature.flows.x.rules.r": true}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown step output account") {
 		t.Fatalf("missing return not reported: %v", c.errs)
 	}
@@ -1524,7 +1524,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    ordering: { mode: none }
+    ordering: none
     payload:
       - { id: account, type: data.entities.account, required: true, description: "account" }
     emitted_by: [cap.services.x.services.emit.steps.emit]
@@ -1567,7 +1567,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    ordering: { mode: none }
+    ordering: none
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.emit.steps.emit]
@@ -1575,7 +1575,7 @@ queues:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
-        concurrency: { key_fields: [ ], ttl: 1h }
+        concurrency: 1h
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
@@ -1624,7 +1624,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    ordering: { mode: none }
+    ordering: none
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
       - { id: extra, type: _types.basics.string, required: false, description: "payload 可多出未被消费的字段" }
@@ -1684,7 +1684,7 @@ queues:
   - id: changed
     summary: "x"
     kind: event
-    ordering: { mode: none }
+    ordering: none
     payload:
       - { id: account, type: data.entities.account, required: true, description: "account" }
     emitted_by: [ cap.services.x.services.emit.steps.emit ]
@@ -1721,7 +1721,7 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    ordering: { mode: none }
+    ordering: none
     payload:
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [ cap.services.x.services.issue.steps.emit ]
@@ -1791,7 +1791,7 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    ordering: { mode: none }
+    ordering: none
     payload: []
     emitted_by: [ cap.services.x.services.issue.steps.emit ]
     consumers:
@@ -1845,7 +1845,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    ordering: { mode: none }
+    ordering: none
     payload:
       - { id: value, type: _types.basics.integer, required: true, description: "value" }
     emitted_by: [cap.services.x.services.get.steps.emit]
@@ -1879,7 +1879,7 @@ queues: []
 	writeCapFile(t, root, rel, valid+`  - id: created
     summary: "x"
     kind: event
-    ordering: { mode: none }
+    ordering: none
     payload:
       - { id: value, type: _types.basics.integer, required: true, description: "value" }
     emitted_by: [cap.services.x.services.get.steps.emit]
@@ -2916,7 +2916,6 @@ paths:
       response:
         "200":
           msg: "OK"
-          return: data
           headers:
             - { name: Content-Type, required: true, value: application/json, description: "响应体媒体类型" }
           body:
@@ -3252,12 +3251,12 @@ paths:
       response:
         "200":
           msg: "OK"
-          return: data
           headers:
             - { name: Content-Type, required: true, value: application/octet-stream, description: "body" }
           body:
             kind: binary
             type: _types.basics.string
+            value: cap.services.x.services.get.returns.data
 `)
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root, valueTypes: ValueTypes{TypeFamilies: map[string]ValueTypeFamily{"string": {}}}}
@@ -3867,7 +3866,7 @@ queues:
   - id: notify
     summary: "x"
     kind: command
-    ordering: { mode: none }
+    ordering: none
     payload: []
     emitted_by: [cap.services.x.services.emit.steps.send]
     consumers:
@@ -3905,7 +3904,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    ordering: { mode: none }
+    ordering: none
     payload:
       - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
     emitted_by: [cap.services.x.services.create.steps.emit_a]
@@ -3942,7 +3941,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    ordering: { mode: none }
+    ordering: none
     payload:
       - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
     emitted_by: [cap.services.x.services.create.steps.emit_b]
@@ -3981,7 +3980,7 @@ queues:
   - id: first
     summary: "x"
     kind: command
-    ordering: { mode: none }
+    ordering: none
     payload:
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.emit.steps.a]
@@ -3992,7 +3991,7 @@ queues:
   - id: second
     summary: "x"
     kind: command
-    ordering: { mode: none }
+    ordering: none
     payload:
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.emit.steps.b]
@@ -4032,7 +4031,7 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    ordering: { mode: none }
+    ordering: none
     payload: []
     emitted_by: [cap.services.x.services.emit.steps.emit]
     consumers: []
@@ -4057,7 +4056,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    ordering: { mode: none }
+    ordering: none
     payload: []
     emitted_by: [cap.services.x.services.emit.steps.emit]
     consumers:
@@ -4081,7 +4080,7 @@ queues:
 	mustContainRule(t, c.errs, "queue-structure")
 }
 
-func TestQueueConcurrencyAndOrdering(t *testing.T) {
+func TestQueueConcurrencyAndOrderingStrings(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "cap.queues")
 	body := func(concurrency, ordering string) string {
@@ -4110,29 +4109,32 @@ queues:
 	steps := map[string]bool{"cap.services.x.services.emit.steps.emit": true}
 	c := &Checker{root: root}
 
-	writeCapFile(t, root, rel, body(`{ key_fields: [id], ttl: 1m }`, `{ mode: per_key, key_fields: [id] }`))
+	writeCapFile(t, root, rel, body("1m", "none"))
 	c.checkQueuesDoc(schema, services, steps)
 	if len(c.errs) != 0 {
-		t.Fatalf("valid queue concurrency/ordering reported: %v", c.errs)
+		t.Fatalf("valid queue concurrency/ordering strings reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	writeCapFile(t, root, rel, body(`{ key_fields: [missing], ttl: 1m }`, `{ mode: none }`))
-	c.checkQueuesDoc(schema, services, steps)
-	mustContainRule(t, c.errs, "queue-concurrency")
-
-	c.errs = nil
-	writeCapFile(t, root, rel, body(`{ key_fields: [id], ttl: 1m }`, `{ mode: per_key, key_fields: [id] }`))
-	writeCapFile(t, root, rel, strings.Replace(body(`{ key_fields: [id], ttl: 1m }`, `{ mode: per_key, key_fields: [id] }`), `    emitted_by: [cap.services.x.services.emit.steps.emit]`, `    emitted_by: [cap.services.x.services.emit.steps.emit]`, 1))
+	writeCapFile(t, root, rel, body("1m", "order"))
 	c.checkQueuesDoc(schema, services, steps)
 	if len(c.errs) != 0 {
-		t.Fatalf("valid per-key ordering reported: %v", c.errs)
+		t.Fatalf("valid ordering=order reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	writeCapFile(t, root, rel, body(`{ key_fields: [], ttl: 1m }`, `{ mode: none, key_fields: [id] }`))
+	writeCapFile(t, root, rel, body("1m", "per_key"))
 	c.checkQueuesDoc(schema, services, steps)
-	mustContainRule(t, c.errs, "queue-ordering")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "schema.enum") {
+		t.Fatalf("invalid ordering enum not reported: %v", c.errs)
+	}
+
+	c.errs = nil
+	writeCapFile(t, root, rel, body("{ ttl: 1m }", "none"))
+	c.checkQueuesDoc(schema, services, steps)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "schema.type") {
+		t.Fatalf("object concurrency not rejected: %v", c.errs)
+	}
 }
 
 func TestQueueTiming(t *testing.T) {
@@ -4148,7 +4150,7 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    ordering: { mode: none }
+    ordering: none
     payload: []
     emitted_by: [cap.services.x.services.emit.steps.emit]
     delay: ` + delay + `

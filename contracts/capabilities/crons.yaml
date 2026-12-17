@@ -24,8 +24,8 @@ crons:
     timezone: UTC
     misfire: skip
     overlap: forbid
+    concurrency: 30m
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
-    concurrency: { ttl: 30m }
 
   - id: expire_tokens
     summary: "把超过 refresh_expire_at 的活跃令牌置为 expired"
@@ -37,8 +37,8 @@ crons:
     timezone: UTC
     misfire: skip
     overlap: forbid
+    concurrency: 1h
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
-    concurrency: { ttl: 1h }
 
   - id: purge_expired
     summary: "清理已过期令牌"
@@ -50,8 +50,8 @@ crons:
     timezone: UTC
     misfire: skip
     overlap: forbid
+    concurrency: 1h
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
-    concurrency: { ttl: 1h }
 
   - id: cleanup
     summary: "把过期或尝试超限的验证体置为终态"
@@ -63,5 +63,5 @@ crons:
     timezone: UTC
     misfire: skip
     overlap: forbid
+    concurrency: 15m
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
-    concurrency: { ttl: 15m }

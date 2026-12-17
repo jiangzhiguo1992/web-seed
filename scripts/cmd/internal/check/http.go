@@ -593,8 +593,8 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				c.checkHTTPHeaders(rel, method, path, op, policy, fileStability == "deprecated" || deprecatedOp)
 				c.checkHTTPRequest(rel, method, path, op, target, schemas, httpParameters, httpParameterDefs, policy.BodyTypes)
 				c.checkHTTPPagination(rel, method, path, op, target, schemas)
-				c.checkHTTPResponseHeaderReturns(rel, method, path, target, responses, schemas)
-				c.checkHTTPReturnCoverage(rel, method, path, target, responses)
+				c.checkHTTPResponseHeaderReturns(rel, method, path, serviceRef, target, responses, schemas)
+				c.checkHTTPReturnCoverage(rel, method, path, serviceRef, target, responses)
 			}
 		}
 		if c.strictHTTP {
@@ -1021,10 +1021,11 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 	}
 	content, _ := asMap(resp["content"])
 	mediaType, schema := singleMediaSchema(content)
-	retID, _ := resp["x-contract-return"].(string)
+	retRef, _ := resp["x-contract-return"].(string)
+	retID, retRefOK := splitServiceReturnRef(retRef, serviceRef)
 	if code == 204 {
-		if retID != "" {
-			c.rulef("http-service-return", "%s %s %s: 204 must not declare return", rel, method, path)
+		if retRef != "" {
+			c.rulef("http-service-return", "%s %s %s: 204 must not declare return value", rel, method, path)
 		}
 		if len(target.returns) != 0 {
 			c.rulef("http-service-return", "%s %s %s: 204 requires service %s without business returns", rel, method, path, serviceRef)
@@ -1038,8 +1039,10 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 		c.rulef("http-service-return", "%s %s %s: %s requires a response body", rel, method, path, status)
 		return
 	}
-	if retID == "" {
-		c.rulef("http-service-return", "%s %s %s: 2xx response %s must declare return", rel, method, path, status)
+	if retRef == "" {
+		c.rulef("http-service-return", "%s %s %s: 2xx response %s must declare body.value as full service return reference", rel, method, path, status)
+	} else if !retRefOK {
+		c.rulef("http-service-return", "%s %s %s: 2xx response %s body.value %s must be a full service return reference of %s", rel, method, path, status, retRef, serviceRef)
 	}
 	kind := bodyKindByMediaType(bodyTypes, mediaType)
 	switch kind {
@@ -1060,7 +1063,7 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 			c.rulef("http-service-return", "%s %s %s: %s response component %s must be source.service_type/source.enum/source.entity", rel, method, path, status, name)
 			return
 		}
-		if retID != "" {
+		if retRefOK {
 			if rt, ok := target.returns[retID]; !ok {
 				c.rulef("http-service-return", "%s %s %s: %s response return %s is not a business return of %s", rel, method, path, status, retID, serviceRef)
 			} else if rt.typ != typeID {
@@ -1073,7 +1076,7 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 			c.rulef("http-service-return", "%s %s %s: %s %s response must be a string, got %s", rel, method, path, status, kind, family)
 			return
 		}
-		if retID != "" {
+		if retRefOK {
 			if rt, ok := target.returns[retID]; !ok {
 				c.rulef("http-service-return", "%s %s %s: %s response return %s is not a business return of %s", rel, method, path, status, retID, serviceRef)
 			} else if !familiesCompatible(family, c.httpServiceFamily(rt.typ)) {
@@ -1139,8 +1142,8 @@ func (c *Checker) checkHTTPErrorCoverage(rel, method, path, serviceRef string, t
 	}
 }
 
-// checkHTTPResponseHeaderReturns 校验响应头 to 绑定的返回值存在且类型兼容。
-func (c *Checker) checkHTTPResponseHeaderReturns(rel, method, path string, target serviceMeta, responses map[string]any, schemas map[string]any) {
+// checkHTTPResponseHeaderReturns 校验响应头 value 绑定的完整 return 引用存在且类型兼容。
+func (c *Checker) checkHTTPResponseHeaderReturns(rel, method, path, serviceRef string, target serviceMeta, responses map[string]any, schemas map[string]any) {
 	for status, rawResp := range responses {
 		statusCode, err := strconv.Atoi(status)
 		if err != nil || statusCode < 200 || statusCode >= 300 {
@@ -1150,14 +1153,18 @@ func (c *Checker) checkHTTPResponseHeaderReturns(rel, method, path string, targe
 		headers, _ := asMap(resp["headers"])
 		for name, rawHeader := range headers {
 			header, _ := asMap(rawHeader)
-			to, _ := header["x-contract-header-return"].(string)
-			if to == "" {
+			ref, _ := header["x-contract-header-return"].(string)
+			if ref == "" {
 				continue
 			}
-			retID := strings.TrimPrefix(to, "returns.")
+			retID, ok := splitServiceReturnRef(ref, serviceRef)
+			if !ok {
+				c.rulef("http-service-return", "%s %s %s: response %s header %s value %s must be a full service return reference of %s", rel, method, path, status, name, ref, serviceRef)
+				continue
+			}
 			ret, ok := target.returns[retID]
 			if !ok {
-				c.rulef("http-service-return", "%s %s %s: response %s header %s to %s refers to unknown service return", rel, method, path, status, name, to)
+				c.rulef("http-service-return", "%s %s %s: response %s header %s value %s refers to unknown service return", rel, method, path, status, name, ref)
 				continue
 			}
 			schema, _ := asMap(header["schema"])
@@ -1173,7 +1180,7 @@ func (c *Checker) checkHTTPResponseHeaderReturns(rel, method, path string, targe
 }
 
 // checkHTTPReturnCoverage 校验每个 service 业务 return 恰好被一个 2xx body 或响应头绑定。
-func (c *Checker) checkHTTPReturnCoverage(rel, method, path string, target serviceMeta, responses map[string]any) {
+func (c *Checker) checkHTTPReturnCoverage(rel, method, path, serviceRef string, target serviceMeta, responses map[string]any) {
 	used := map[string]int{}
 	for status, rawResp := range responses {
 		code, err := strconv.Atoi(status)
@@ -1181,14 +1188,18 @@ func (c *Checker) checkHTTPReturnCoverage(rel, method, path string, target servi
 			continue
 		}
 		resp, _ := asMap(rawResp)
-		if ret, _ := resp["x-contract-return"].(string); ret != "" {
-			used[ret]++
+		if ref, _ := resp["x-contract-return"].(string); ref != "" {
+			if id, ok := splitServiceReturnRef(ref, serviceRef); ok {
+				used[id]++
+			}
 		}
 		headers, _ := asMap(resp["headers"])
 		for _, rawHeader := range headers {
 			header, _ := asMap(rawHeader)
-			if to, _ := header["x-contract-header-return"].(string); to != "" {
-				used[strings.TrimPrefix(to, "returns.")]++
+			if ref, _ := header["x-contract-header-return"].(string); ref != "" {
+				if id, ok := splitServiceReturnRef(ref, serviceRef); ok {
+					used[id]++
+				}
 			}
 		}
 	}
@@ -1201,6 +1212,18 @@ func (c *Checker) checkHTTPReturnCoverage(rel, method, path string, target servi
 			c.rulef("http-service-return", "%s %s %s: service business return %s is bound %d times", rel, method, path, id, used[id])
 		}
 	}
+}
+
+func splitServiceReturnRef(ref, serviceRef string) (string, bool) {
+	prefix := serviceRef + ".returns."
+	if serviceRef == "" || !strings.HasPrefix(ref, prefix) {
+		return "", false
+	}
+	id := strings.TrimPrefix(ref, prefix)
+	if !match(`^[a-z][a-z0-9_]*$`, id) {
+		return "", false
+	}
+	return id, true
 }
 
 // errorCodeName 取错误码短名；错误码必须是全限定 platform.errors.<module>.errors.<CODE>。
@@ -1548,19 +1571,35 @@ func (c *Checker) checkHTTPHeaderKind(where string, index int, raw any, request 
 	if _, ok := header["type"]; ok {
 		kinds++
 	}
+	if request {
+		if kinds != 1 {
+			c.rulef("http-source-headers", "%s[%d] (%s): header must declare exactly one of value/type", where, index, name)
+		}
+		if to, _ := header["to"].(string); to != "" {
+			if _, ok := header["type"]; !ok {
+				c.rulef("http-source-headers", "%s[%d] (%s): header to requires type", where, index, name)
+			}
+			if strings.EqualFold(name, "Authorization") || strings.EqualFold(name, "Content-Type") {
+				c.rulef("http-source-headers", "%s[%d] (%s): platform/auth header must not declare to", where, index, name)
+			}
+		}
+		return
+	}
+	if strings.EqualFold(name, "Content-Type") {
+		if kinds != 1 {
+			c.rulef("http-source-headers", "%s[%d] (%s): Content-Type header must declare exactly one of value/type", where, index, name)
+		}
+		return
+	}
+	value, hasValue := header["value"].(string)
+	if hasValue && header["type"] != nil {
+		if !strings.HasPrefix(value, "cap.services.") {
+			c.rulef("http-source-headers", "%s[%d] (%s): response header value with type must be a full cap.services...returns... reference", where, index, name)
+		}
+		return
+	}
 	if kinds != 1 {
 		c.rulef("http-source-headers", "%s[%d] (%s): header must declare exactly one of value/type", where, index, name)
-	}
-	if to, _ := header["to"].(string); to != "" {
-		if _, ok := header["type"]; !ok {
-			c.rulef("http-source-headers", "%s[%d] (%s): header to requires type", where, index, name)
-		}
-		if request && (strings.EqualFold(name, "Authorization") || strings.EqualFold(name, "Content-Type")) {
-			c.rulef("http-source-headers", "%s[%d] (%s): platform/auth header must not declare to", where, index, name)
-		}
-		if !request && strings.EqualFold(name, "Content-Type") {
-			c.rulef("http-source-headers", "%s[%d] (%s): Content-Type must not declare to", where, index, name)
-		}
 	}
 }
 
