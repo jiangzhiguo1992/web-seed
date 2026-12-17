@@ -34,7 +34,7 @@
 | 改样式 / 基础值 / 语义颜色 / 品牌配色 / 组件视觉 | `design-styles` | `_meta/_styles.yaml`、`_meta/_widgets.yaml`、`feature.pages.yaml`（控件枚举） |
 | 改平台约定（错误码 / 权限 / 配置） | `contract-change` | `platform/README.md`、对应文件 |
 | 改文件/目录树 / 目录增长 / 依赖与导入约束 | `contract-change` | `platform/README.md`（架构契约模型）、`platform/architecture.yaml`、`_meta/platform.architecture.yaml` |
-| 升级工具链 / 宿主工具 / 镜像 / 服务引擎 / CI 动作 / 规范 / 依赖库版本 | `contract-change` | `platform/versions.yaml`、`_meta/platform.versions.yaml` |
+| 升级工具链 / 宿主工具 / 镜像 / 服务引擎 / 规范 / 依赖库版本 | `contract-change` | `platform/versions.yaml`、`_meta/platform.versions.yaml` |
 | 补数据 / 协议 / 页面验收场景 | `contract-change` | `_meta/scenario.{tables,protocols.http,pages}.yaml`、`contracts/scenarios/{tables,protocols/http,pages}/*.yaml` |
 | 跑协议验收 | `acceptance-protocols` | `build/contracts/scenarios/protocols/http/manifest.yaml`、`apps/api/schema.sql` |
 | 跑页面验收 | `acceptance-pages` | `build/contracts/scenarios/pages.yaml`、`apps/web/admin/e2e/*` |

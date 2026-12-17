@@ -1,4 +1,4 @@
-# 全仓外部版本矩阵：语言工具链、构建部署工具、容器镜像、外部服务引擎、CI 动作、契约规范与直接依赖库的唯一登记处。
+# 全仓外部版本矩阵：语言工具链、构建部署工具、容器镜像、外部服务引擎、契约规范与直接依赖库的唯一登记处。
 
 id: meta.platform.versions
 title: "全仓外部版本矩阵"
@@ -53,11 +53,11 @@ fields:
     type: _types.structures.list<_types.structures.object>
     required: true
     unique_key: id
-    description: "构建与部署宿主工具的最低支持版本：id 为 docker/docker_compose；不伪装成项目内精确锁定的工具链"
+    description: "构建与部署宿主工具的最低支持版本：id 为 docker/docker_compose；version 是最低版本而非项目内精确锁定"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, enum: [ docker, docker_compose ], description: "宿主工具标识；全限定引用为 platform.versions.tools.<id>" }
       - { name: description, type: _types.basics.string, required: true, max_len: 20, description: "宿主工具用途（20 字以内）" }
-      - { name: min_version, type: _types.basics.string, required: true, pattern: '^\d+(\.\d+){1,2}$', description: "本仓库脚本依赖的最低版本（数字点分版本）" }
+      - { name: version, type: _types.basics.string, required: true, pattern: '^\d+(\.\d+){1,2}$', description: "本仓库脚本依赖的最低版本（数字点分版本）" }
       - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "依赖该工具的脚本或部署资产（仓库相对）" }
 
   - name: images
@@ -82,17 +82,6 @@ fields:
       - { name: kind, type: _types.basics.string, required: true, enum: [ database, cache, message_queue, object_storage, search, telemetry ], description: "服务类型；database/cache 与 data.storage 的 supported_engines/supported_cache_engines 双向对账" }
       - { name: version, type: _types.basics.string, required: true, pattern: '^\d+(\.\d+){0,2}$', description: "引擎主版本或精确版本（不允许 latest/范围）" }
       - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "声明或消费该服务版本的文件（仓库相对，必须提到服务 id）" }
-
-  - name: actions
-    type: _types.structures.list<_types.structures.object>
-    required: true
-    unique_key: id
-    description: "GitHub Actions 外部动作版本：.github/workflows 中的 uses 必须逐条对账"
-    item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*$', description: "动作标识（owner/repo[/path]）；全限定引用为 platform.versions.actions.<id>" }
-      - { name: description, type: _types.basics.string, required: true, max_len: 20, description: "动作用途（20 字以内）" }
-      - { name: version, type: _types.basics.string, required: true, pattern: '^\S+$', description: "uses 中 @ 后的 ref（tag/分支/提交）" }
-      - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "声明该动作的工作流文件（仓库相对）" }
 
   - name: specs
     type: _types.structures.list<_types.structures.object>
@@ -126,9 +115,8 @@ fields:
 
 rules:
   - { id: versions-toolchain, text: "toolchains 必须恰好覆盖 go/node/pnpm 的 id；每个 manifest 必须存在并声明相同版本（go.mod 的 go 指令、.nvmrc、package.json engines.node / packageManager）；仓库中出现的其他 go 指令、.nvmrc 与 packageManager 声明必须被登记", implemented_by: [ versions-toolchain ] }
-  - { id: versions-tool, text: "tools 必须恰好覆盖 docker 与 docker_compose；min_version 为数字点分最低版本；每个 manifest 必须存在；scripts/check-deploys.sh 在 docker CLI 存在时必须通过 versions-report -check-tools 校验本机 CLI 版本不低于 min_version（无 docker 时沿用跳过逻辑）", implemented_by: [ versions-tool ] }
+  - { id: versions-tool, text: "tools 必须恰好覆盖 docker 与 docker_compose；version 为数字点分最低版本；每个 manifest 必须存在；scripts/check-deploys.sh 在 docker CLI 存在时必须通过 versions-report -check-tools 校验本机 CLI 版本不低于 version（无 docker 时沿用跳过逻辑）", implemented_by: [ versions-tool ] }
   - { id: versions-image, text: "images 的 id:version 必须在 manifests 中出现；仓库 Dockerfile 的 FROM 与 deploys/.github 工作流中的 image: 引用必须被登记，不得出现未登记、缺 tag 或版本不一致的镜像（scratch 除外）", implemented_by: [ versions-image ] }
-  - { id: versions-service, text: "services 必须与 data.storage 的引擎集合双向一致：supported_engines 的每个引擎对应 kind=database 的服务，supported_cache_engines 的每个引擎对应 kind=cache 的服务，反之每个 database/cache 服务都必须在对应列表；服务 id 唯一且 version 为数字版本；每个 manifest 必须存在且提到该服务 id；images 中仓库名与服务 id 相同的每个镜像 tag 必须以该服务版本开头，且每个 database/cache 服务至少有一个同 id 镜像；不得登记未被 data.storage 使用的 database/cache 服务", implemented_by: [ versions-service ] }
-  - { id: versions-action, text: "actions 的 id 与 version 必须在 manifests 中以 id@version 出现；.github/workflows 中每个非本地 uses 必须被登记且版本逐字一致；不得登记未在工作流使用的 action；description 不超过 20 个字符", implemented_by: [ versions-action ] }
+  - { id: versions-service, text: "services 必须与 data.storage 的引擎集合双向一致：supported_engines 的每个引擎对应 kind=database 的服务，supported_cache_engines 的每个引擎对应 kind=cache 的服务，反之每个 database/cache 服务都必须在对应列表；服务 id 唯一且 version 为数字版本；每个 manifest 必须存在且提到该服务 id；images 中仓库名与服务 id 相同的每个镜像 tag 必须等于该服务版本或在该版本后紧跟分隔符（- . _ +）开头，且每个 database/cache 服务至少有一个同 id 镜像；不得登记未被 data.storage 使用的 database/cache 服务", implemented_by: [ versions-service ] }
   - { id: versions-spec, text: "specs 必须恰好包含 openapi，版本为 3.1.0；OpenAPI 生成器必须从 platform.versions.specs.openapi.version 读取输出版本，不得在代码中另写常量", implemented_by: [ versions-spec ] }
   - { id: versions-library, text: "libraries 的组键必须来自仓库 go.mod/package.json 的前两段目录（点号连接），存在外部依赖的组必须登记，每个 manifest 必须属于所在组；每行必须在 manifests 中声明 source 与 version 且版本逐字一致；go.mod 的 require 与 package.json 的非 workspace 依赖声明必须被本组某一行完全覆盖，反向不得登记不存在的声明；跨组共享依赖在各组分别登记；组内 id 唯一；forbidden 每项的 name 自由文本且组内不重名、reason 必填；description 不超过 20 个字符", implemented_by: [ versions-library ] }

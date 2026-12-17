@@ -383,7 +383,6 @@ var knownRuleIDs = map[string]bool{
 	"table-scenario-returns":      true,
 	"table-scenario-structure":    true,
 	"topic-structure":             true,
-	"versions-action":             true,
 	"versions-image":              true,
 	"versions-library":            true,
 	"versions-service":            true,

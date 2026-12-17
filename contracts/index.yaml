@@ -224,7 +224,7 @@ entries:
   - { id: platform.quality, path: platform/quality.yaml, summary: "测试策略与门槛", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.configs, path: platform/configs.yaml, summary: "平台配置参数注册表（backend / frontend）", consumers: [ api, web/admin, ops ], enforcement: generated+tested, stability: draft }
   - { id: platform.architecture, path: platform/architecture.yaml, summary: "架构约束：只负责 apps 目录（规则优先目录树、apps 内映射与目录级单向依赖）", consumers: [ tools ], enforcement: tested, stability: draft }
-  - { id: platform.versions, path: platform/versions.yaml, summary: "全仓外部版本矩阵：工具链、工具、镜像、服务引擎、CI 动作、规范与直接依赖版本", consumers: [ tools, ops ], enforcement: tested, stability: draft }
+  - { id: platform.versions, path: platform/versions.yaml, summary: "全仓外部版本矩阵：工具链、工具、镜像、服务引擎、规范与直接依赖版本", consumers: [ tools, ops ], enforcement: tested, stability: draft }
   - { id: platform.logs, path: platform/logs.yaml, summary: "实现层日志字段切面", consumers: [ api, ops ], enforcement: tested, stability: draft }
   - { id: platform.access, path: platform/access.yaml, summary: "入口访问策略：协议入口限流与审计事件记录", consumers: [ api, worker, tools ], enforcement: tested, stability: draft }
   - { id: platform.rbac, path: platform/rbac.yaml, summary: "RBAC 权限点目录与 requirements 三组权限要求索引", consumers: [ api, web/admin ], enforcement: tested, stability: draft }

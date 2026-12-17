@@ -138,7 +138,7 @@ contracts/
 │   ├── registry.yaml         #   终端与模块注册表
 │   ├── configs.yaml          #   平台配置参数注册表（backend / frontend）
 │   ├── errors/               #   _base.yaml + 按模块拆分；errors[] + kind: frontend|wire|backend
-│   ├── versions.yaml        #   全仓外部版本矩阵（工具链 / 工具 / 镜像 / 服务引擎 / CI 动作 / 规范 / 直接依赖）
+│   ├── versions.yaml        #   全仓外部版本矩阵（工具链 / 工具 / 镜像 / 服务引擎 / 规范 / 直接依赖）
 │   ├── architecture.yaml      #   架构约束：只负责 apps 目录（规则优先目录树 + apps 内映射 + 目录级单向依赖树）
 │   └── i18n/                 #   _base.yaml + 按模块拆分的文案文件
 ```

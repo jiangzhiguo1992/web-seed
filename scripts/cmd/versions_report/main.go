@@ -1,5 +1,5 @@
 // versions_report 打印 platform.versions 摘要，给出 versions-* 漂移提示，
-// 并可校验本机 Docker / Docker Compose 版本不低于契约声明的最低版本。
+// 并可校验本机 Docker / Docker Compose 版本不低于契约 tools[].version 声明的最低版本。
 //
 // 用法：
 //
@@ -26,7 +26,7 @@ var numericVersionRe = regexp.MustCompile(`v?([0-9]+(?:\.[0-9]+)+)`)
 
 func main() {
 	root := flag.String("root", "../..", "repo root")
-	checkTools := flag.Bool("check-tools", false, "校验本机 docker/docker_compose 版本满足 platform.versions.tools")
+	checkTools := flag.Bool("check-tools", false, "校验本机 docker/docker_compose 版本满足 platform.versions.tools[].version")
 	flag.Parse()
 	abs, err := filepath.Abs(*root)
 	if err != nil {
@@ -61,22 +61,22 @@ func main() {
 }
 
 func checkInstalledTools(root string) []string {
-	mins, err := check.LoadVersionToolMinimums(root)
+	tools, err := check.LoadVersionTools(root)
 	if err != nil {
 		return []string{err.Error()}
 	}
 	errs := make([]string, 0)
-	for _, tool := range mins {
+	for _, tool := range tools {
 		got, err := installedToolVersion(tool.ID)
 		if err != nil {
 			errs = append(errs, fmt.Sprintf("%s: %v", tool.ID, err))
 			continue
 		}
-		if compareNumericVersions(got, tool.MinVersion) < 0 {
-			errs = append(errs, fmt.Sprintf("%s %s is below required min_version %s", tool.ID, got, tool.MinVersion))
+		if compareNumericVersions(got, tool.Version) < 0 {
+			errs = append(errs, fmt.Sprintf("%s %s is below required version %s", tool.ID, got, tool.Version))
 			continue
 		}
-		fmt.Printf("%s %s >= %s\n", tool.ID, got, tool.MinVersion)
+		fmt.Printf("%s %s >= %s\n", tool.ID, got, tool.Version)
 	}
 	return errs
 }

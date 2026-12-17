@@ -1,5 +1,5 @@
 // platform_versions.go 校验 platform.versions：全仓外部版本矩阵
-// （工具链 / 宿主工具 / 镜像 / 服务引擎 / CI 动作 / 契约规范 / 依赖库）
+// （工具链 / 宿主工具 / 镜像 / 服务引擎 / 契约规范 / 依赖库）
 // 与实际 manifest、部署资产、工作流、数据存储契约一致且无遗漏。
 package check
 
@@ -14,8 +14,6 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-
-	"go.yaml.in/yaml/v4"
 )
 
 type archWebPackage struct {
@@ -79,6 +77,38 @@ func goVersionEqual(a, b string) bool {
 		}
 	}
 	return true
+}
+
+// nodeEngineDeclares 判断 engines.node 范围里是否把 version 声明为独立版本号：
+// 前面不能是数字或点（避免 >=126、>=2.26 误判），后面不能紧跟数字
+// （允许 >=26、^26.0.0 等写法）。
+func nodeEngineDeclares(nodeRange, version string) bool {
+	if nodeRange == "" || version == "" {
+		return false
+	}
+	for start := 0; start < len(nodeRange); {
+		i := strings.Index(nodeRange[start:], version)
+		if i < 0 {
+			return false
+		}
+		i += start
+		end := i + len(version)
+		beforeOK := i == 0 || !isDigitOrDot(nodeRange[i-1])
+		afterOK := end == len(nodeRange) || !isASCIIDigit(nodeRange[end])
+		if beforeOK && afterOK {
+			return true
+		}
+		start = i + 1
+	}
+	return false
+}
+
+func isASCIIDigit(b byte) bool {
+	return b >= '0' && b <= '9'
+}
+
+func isDigitOrDot(b byte) bool {
+	return isASCIIDigit(b) || b == '.'
 }
 
 // versionsManifestGroup 把 manifest 的前两段目录转成 libraries 分组键（apps/api → apps.api）。
@@ -154,7 +184,6 @@ func (c *Checker) checkVersions() {
 	c.checkVersionsTools(rel, doc)
 	c.checkVersionsImages(rel, doc, allPaths)
 	c.checkVersionsServices(rel, doc)
-	c.checkVersionsActions(rel, doc, allPaths)
 	c.checkVersionsSpecs(rel, doc)
 	c.checkVersionsLibraries(rel, doc, goMods, webPkgs)
 }
@@ -166,6 +195,7 @@ func (c *Checker) checkVersionsToolchains(rel string, doc map[string]any, allPat
 		item, _ := asMap(raw)
 		id := stringValue(item["id"])
 		if _, ok := toolchains[id]; ok {
+			c.rulef("versions-toolchain", "%s: duplicate toolchain id %s", rel, id)
 			continue
 		}
 		toolchains[id] = item
@@ -217,7 +247,7 @@ func (c *Checker) checkVersionsToolchains(rel string, doc map[string]any, allPat
 					c.rulef("versions-toolchain", "%s: node manifest %s is not .nvmrc or package.json", rel, manifest)
 					continue
 				}
-				if pkg.EnginesNode == "" || !strings.Contains(pkg.EnginesNode, version) {
+				if !nodeEngineDeclares(pkg.EnginesNode, version) {
 					c.rulef("versions-toolchain", "%s: %s engines.node %q does not declare node %s", rel, manifest, pkg.EnginesNode, version)
 				}
 			}
@@ -256,6 +286,8 @@ func (c *Checker) checkVersionsToolchains(rel string, doc map[string]any, allPat
 	}
 }
 
+var toolVersionRe = regexp.MustCompile(`^\d+(\.\d+){1,2}$`)
+
 func (c *Checker) checkVersionsTools(rel string, doc map[string]any) {
 	seen := map[string]bool{}
 	for _, raw := range asList(doc["tools"]) {
@@ -273,16 +305,19 @@ func (c *Checker) checkVersionsTools(rel string, doc map[string]any) {
 		default:
 			c.rulef("versions-tool", "%s: unknown tool %s", rel, id)
 		}
-		if stringValue(item["min_version"]) == "" {
-			c.rulef("versions-tool", "%s: tool %s has no min_version", rel, id)
+		version := stringValue(item["version"])
+		if version == "" {
+			c.rulef("versions-tool", "%s: tool %s has no version", rel, id)
+		} else if !toolVersionRe.MatchString(version) {
+			c.rulef("versions-tool", "%s: tool %s version %q must be a numeric dotted version", rel, id, version)
 		}
 		manifests := archStringList(item["manifests"])
 		if len(manifests) == 0 {
 			c.rulef("versions-tool", "%s: tool %s has no manifests", rel, id)
 		}
 		for _, manifest := range manifests {
-			if _, err := os.Stat(filepath.Join(c.root, manifest)); err != nil {
-				c.rulef("versions-tool", "%s: tool %s manifest %s is not readable", rel, id, manifest)
+			if info, err := os.Stat(filepath.Join(c.root, manifest)); err != nil || info.IsDir() {
+				c.rulef("versions-tool", "%s: tool %s manifest %s is not a readable file", rel, id, manifest)
 			}
 		}
 	}
@@ -399,7 +434,7 @@ func (c *Checker) checkVersionsServices(rel string, doc map[string]any) {
 			if svc.Version == "" {
 				continue
 			}
-			if image.Version != svc.Version && !strings.HasPrefix(image.Version, svc.Version+"-") {
+			if !serviceImageTagMatches(svc.Version, image.Version) {
 				c.rulef("versions-service", "%s: image %s:%s tag does not match service %s version %s", rel, image.ID, image.Version, svc.ID, svc.Version)
 			}
 		}
@@ -458,140 +493,20 @@ func (c *Checker) checkVersionsServices(rel string, doc map[string]any) {
 
 var versionNumberRe = regexp.MustCompile(`^\d+(\.\d+){0,2}$`)
 
-// versionsWorkflowUses 返回工作流文件中所有 uses 标量的值（按文档顺序）。
-func versionsWorkflowUses(file string) ([]string, error) {
-	raw, err := os.ReadFile(file)
-	if err != nil {
-		return nil, err
+// serviceImageTagMatches 判断镜像 tag 是否落在服务引擎版本线上：
+// tag 等于 version，或 version 后紧跟版本/发行版分隔符（如 17-alpine、17.2-alpine）。
+func serviceImageTagMatches(version, tag string) bool {
+	if version == "" || tag == "" {
+		return false
 	}
-	var node yaml.Node
-	if err := yaml.Unmarshal(raw, &node); err != nil {
-		return nil, err
+	if tag == version {
+		return true
 	}
-	out := make([]string, 0)
-	var walk func(n *yaml.Node)
-	walk = func(n *yaml.Node) {
-		if n == nil {
-			return
-		}
-		switch n.Kind {
-		case yaml.DocumentNode, yaml.SequenceNode:
-			for _, child := range n.Content {
-				walk(child)
-			}
-		case yaml.MappingNode:
-			for i := 0; i+1 < len(n.Content); i += 2 {
-				key, value := n.Content[i], n.Content[i+1]
-				if key.Value == "uses" && value.Kind == yaml.ScalarNode {
-					out = append(out, strings.TrimSpace(value.Value))
-					continue
-				}
-				walk(value)
-			}
-		}
+	if !strings.HasPrefix(tag, version) {
+		return false
 	}
-	walk(&node)
-	return out, nil
-}
-
-func (c *Checker) checkVersionsActions(rel string, doc map[string]any, allPaths []string) {
-	type actionEntry struct {
-		ID        string
-		Version   string
-		Manifests []string
-	}
-	type actionUse struct {
-		ID      string
-		Version string
-		File    string
-	}
-	workflows := make([]string, 0)
-	for _, p := range allPaths {
-		if strings.HasPrefix(p, ".github/workflows/") && (strings.HasSuffix(p, ".yml") || strings.HasSuffix(p, ".yaml")) {
-			workflows = append(workflows, p)
-		}
-	}
-	uses := make([]actionUse, 0)
-	for _, wf := range workflows {
-		workflowUses, err := versionsWorkflowUses(filepath.Join(c.root, wf))
-		if err != nil {
-			c.rulef("versions-action", "%s: parse workflow %s: %v", rel, wf, err)
-			continue
-		}
-		for _, use := range workflowUses {
-			if use == "" || strings.HasPrefix(use, "./") {
-				continue
-			}
-			if strings.HasPrefix(use, "docker://") {
-				c.rulef("versions-action", "%s: docker:// action %s in %s is not supported; use a pinned image in platform.versions.images", rel, use, wf)
-				continue
-			}
-			at := strings.LastIndex(use, "@")
-			if at <= 0 {
-				c.rulef("versions-action", "%s: uses %q in %s has no explicit @version", rel, use, wf)
-				continue
-			}
-			uses = append(uses, actionUse{ID: use[:at], Version: use[at+1:], File: wf})
-		}
-	}
-	entries := map[string]actionEntry{}
-	for _, raw := range asList(doc["actions"]) {
-		item, _ := asMap(raw)
-		entry := actionEntry{
-			ID:        stringValue(item["id"]),
-			Version:   stringValue(item["version"]),
-			Manifests: archStringList(item["manifests"]),
-		}
-		if entry.ID == "" || entry.Version == "" {
-			continue
-		}
-		if _, dup := entries[entry.ID]; dup {
-			c.rulef("versions-action", "%s: duplicate action %s", rel, entry.ID)
-			continue
-		}
-		entries[entry.ID] = entry
-		ref := entry.ID + "@" + entry.Version
-		if len(entry.Manifests) == 0 {
-			c.rulef("versions-action", "%s: action %s has no manifests", rel, entry.ID)
-		}
-		for _, manifest := range entry.Manifests {
-			if !strings.HasPrefix(manifest, ".github/workflows/") {
-				c.rulef("versions-action", "%s: action %s manifest %s must be a .github/workflows file", rel, entry.ID, manifest)
-				continue
-			}
-			text := readTextFile(filepath.Join(c.root, manifest))
-			if text == "" {
-				c.rulef("versions-action", "%s: action %s manifest %s is not readable", rel, entry.ID, manifest)
-				continue
-			}
-			if !strings.Contains(text, ref) {
-				c.rulef("versions-action", "%s: %s does not reference %s", rel, manifest, ref)
-			}
-		}
-	}
-	used := map[string]bool{}
-	for _, use := range uses {
-		entry, ok := entries[use.ID]
-		if !ok {
-			c.rulef("versions-action", "%s: workflow %s uses %s@%s but platform.versions.actions has no matching row", rel, use.File, use.ID, use.Version)
-			continue
-		}
-		if entry.Version != use.Version {
-			c.rulef("versions-action", "%s: %s@%s in %s, matrix says %s", rel, use.ID, use.Version, use.File, entry.Version)
-			continue
-		}
-		used[use.ID] = true
-	}
-	ids := make([]string, 0, len(entries))
-	for id := range entries {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	for _, id := range ids {
-		if !used[id] {
-			c.rulef("versions-action", "%s: registered action %s@%s is not used by any workflow", rel, id, entries[id].Version)
-		}
-	}
+	rest := tag[len(version):]
+	return strings.HasPrefix(rest, "-") || strings.HasPrefix(rest, ".") || strings.HasPrefix(rest, "_") || strings.HasPrefix(rest, "+")
 }
 
 func (c *Checker) checkVersionsSpecs(rel string, doc map[string]any) {
@@ -813,28 +728,28 @@ func archSplitImageRef(ref string) (string, string) {
 	return ref, ""
 }
 
-// VersionToolMinimum 是宿主工具最低版本（供 versions_report -check-tools 使用）。
-type VersionToolMinimum struct {
-	ID         string
-	MinVersion string
+// VersionTool 是宿主工具最低版本声明（供 versions_report -check-tools 使用）。
+type VersionTool struct {
+	ID      string
+	Version string
 }
 
-// LoadVersionToolMinimums 读取 platform.versions.tools 的最低版本声明。
-func LoadVersionToolMinimums(root string) ([]VersionToolMinimum, error) {
+// LoadVersionTools 读取 platform.versions.tools 的最低版本声明。
+func LoadVersionTools(root string) ([]VersionTool, error) {
 	versionsPath := filepath.Join(root, "contracts/platform/versions.yaml")
 	doc, err := loadYAML(versionsPath)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]VersionToolMinimum, 0)
+	out := make([]VersionTool, 0)
 	for _, raw := range asList(doc["tools"]) {
 		item, _ := asMap(raw)
 		id := stringValue(item["id"])
-		minVersion := stringValue(item["min_version"])
-		if id == "" || minVersion == "" {
+		version := stringValue(item["version"])
+		if id == "" || version == "" {
 			continue
 		}
-		out = append(out, VersionToolMinimum{ID: id, MinVersion: minVersion})
+		out = append(out, VersionTool{ID: id, Version: version})
 	}
 	return out, nil
 }
@@ -856,7 +771,7 @@ func VersionReport(root string) (string, []string) {
 	tools := make([]string, 0)
 	for _, raw := range asList(doc["tools"]) {
 		item, _ := asMap(raw)
-		tools = append(tools, fmt.Sprintf("%s >=%s", stringValue(item["id"]), stringValue(item["min_version"])))
+		tools = append(tools, fmt.Sprintf("%s >=%s", stringValue(item["id"]), stringValue(item["version"])))
 	}
 	images := make([]string, 0)
 	for _, raw := range asList(doc["images"]) {
@@ -867,11 +782,6 @@ func VersionReport(root string) (string, []string) {
 	for _, raw := range asList(doc["services"]) {
 		item, _ := asMap(raw)
 		services = append(services, fmt.Sprintf("%s %s (%s)", stringValue(item["id"]), stringValue(item["version"]), stringValue(item["kind"])))
-	}
-	actions := make([]string, 0)
-	for _, raw := range asList(doc["actions"]) {
-		item, _ := asMap(raw)
-		actions = append(actions, fmt.Sprintf("%s@%s", stringValue(item["id"]), stringValue(item["version"])))
 	}
 	specs := make([]string, 0)
 	for _, raw := range asList(doc["specs"]) {
@@ -893,7 +803,6 @@ func VersionReport(root string) (string, []string) {
 	b.WriteString("工具: " + strings.Join(tools, " · ") + "\n")
 	b.WriteString("镜像: " + strings.Join(images, " · ") + "\n")
 	b.WriteString("服务引擎: " + strings.Join(services, " · ") + "\n")
-	b.WriteString("CI 动作: " + strings.Join(actions, " · ") + "\n")
 	b.WriteString("契约规范: " + strings.Join(specs, " · ") + "\n")
 	b.WriteString(fmt.Sprintf("依赖库: %d 行（%s）\n", totalLibs, strings.Join(groupCounts, " / ")))
 	c := &Checker{root: root}

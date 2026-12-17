@@ -1,8 +1,8 @@
 # 全仓外部版本矩阵：语言工具链、构建部署工具、容器镜像、外部服务引擎、
-# CI 动作、契约规范与直接依赖库的唯一登记处。
+# 契约规范与直接依赖库的唯一登记处。
 
 id: platform.versions
-summary: "全仓外部版本矩阵：工具链、工具、镜像、服务引擎、CI 动作、规范与依赖库"
+summary: "全仓外部版本矩阵：工具链、工具、镜像、服务引擎、规范与依赖库"
 schema_version: 1
 stability: draft
 do_not:
@@ -16,8 +16,8 @@ toolchains:
   - { id: pnpm, description: "前端依赖安装与脚本管理工具", version: 12.18.0, manifests: [ apps/web/package.json ] }
 
 tools:
-  - { id: docker, description: "容器镜像构建与运行引擎", min_version: "24.0", manifests: [ scripts/check-deploys.sh, Makefile ] }
-  - { id: docker_compose, description: "本地服务编排 CLI", min_version: 2.20.0, manifests: [ scripts/check-deploys.sh, Makefile ] }
+  - { id: docker, description: "容器镜像构建与运行引擎", version: "24.0", manifests: [ scripts/check-deploys.sh, Makefile ] }
+  - { id: docker_compose, description: "本地服务编排 CLI", version: 2.20.0, manifests: [ scripts/check-deploys.sh, Makefile ] }
 
 images:
   - { id: golang, description: "Go 后端多阶段构建镜像", version: 1.27-alpine, manifests: [ deploys/api/Dockerfile ] }
@@ -30,12 +30,6 @@ images:
 services:
   - { id: postgres, description: "关系型数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml, contracts/platform/env.yaml, deploys/compose.yaml, .github/workflows/ci.yml ] }
   - { id: redis, description: "缓存与临时数据引擎", kind: cache, version: "8", manifests: [ contracts/data/storage.yaml, contracts/platform/env.yaml, deploys/compose.yaml ] }
-
-actions:
-  - { id: actions/checkout, description: "检出仓库源码", version: v4, manifests: [ .github/workflows/ci.yml ] }
-  - { id: actions/setup-go, description: "安装 Go 工具链", version: v5, manifests: [ .github/workflows/ci.yml ] }
-  - { id: actions/setup-node, description: "安装 Node 工具链", version: v4, manifests: [ .github/workflows/ci.yml ] }
-  - { id: pnpm/action-setup, description: "安装 pnpm 包管理器", version: v4, manifests: [ .github/workflows/ci.yml ] }
 
 specs:
   - { id: openapi, description: "HTTP 契约输出规范版本", version: 3.1.0 }

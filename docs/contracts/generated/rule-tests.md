@@ -328,11 +328,10 @@
 | platform.registry | client-inventory | client-inventory | 1 | 0 | 0 |
 | platform.registry | module-inventory | module-inventory | 1 | 0 | 0 |
 | platform.registry | owner-client | owner-client | 1 | 0 | 0 |
-| platform.versions | versions-toolchain | versions-toolchain | 3 | 0 | 0 |
-| platform.versions | versions-tool | versions-tool | 3 | 0 | 0 |
+| platform.versions | versions-toolchain | versions-toolchain | 5 | 0 | 0 |
+| platform.versions | versions-tool | versions-tool | 5 | 0 | 0 |
 | platform.versions | versions-image | versions-image | 3 | 0 | 0 |
 | platform.versions | versions-service | versions-service | 5 | 0 | 0 |
-| platform.versions | versions-action | versions-action | 4 | 0 | 0 |
 | platform.versions | versions-spec | versions-spec | 2 | 0 | 0 |
 | platform.versions | versions-library | versions-library | 2 | 0 | 0 |
 | scenario.pages | page-scenario-structure | page-scenario-structure | 2 | 0 | 0 |
