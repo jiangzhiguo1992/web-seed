@@ -48,7 +48,13 @@ fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "队列名；全局唯一" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: kind, type: _types.basics.string, required: true, enum: [ event, command ], description: "投递模型：event=广播，每个消费者收到同一条消息，至少一个消费者；command=点对点，恰好一个消费者" }
-      - { name: idempotent, type: _types.basics.boolean, required: true, description: "消息是否可安全重复投递：true 时允许消费者重试并按 payload 的业务键去重；不代表消费者自动幂等" }
+      - name: ordering
+        type: _types.structures.object
+        required: true
+        description: "消息顺序语义；必须显式声明，不得沉默"
+        fields:
+          - { name: mode, type: _types.basics.string, required: true, enum: [ none, per_key ], description: "none=不保证顺序；per_key=同一 key_fields 取值内按入队顺序消费，不同 key 可并发" }
+          - { name: key_fields, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "mode=per_key 时必填：顺序分区使用的 payload 字段 ID；mode=none 时不得声明" }
       - name: payload
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -85,13 +91,14 @@ fields:
             required: false
             description: "并发与分布式锁"
             fields:
-              - { name: key, type: _types.basics.string, soft: true, required: true, description: "并发键模板" }
-              - { name: ttl, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "锁 TTL" }
+              - { name: key_fields, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "并发隔离使用的 payload 字段 ID 列表；空列表表示该消费者全局互斥；非空时同组字段值串行" }
+              - { name: ttl, type: _types.basics.string, required: true, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "锁 TTL" }
           - { name: timeout, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "消费者执行超时：单条消息 handler 的最长执行时长" }
 
 rules:
   - { id: queue-structure, text: "kind=event 时每个 consumer 的非 ctx 参数必须是 payload 字段的子集且 required/类型一致，payload 可多出字段；kind=command 时 consumers 恰好一个，payload 必须与消费者非 ctx 参数同名、required/类型一致，不多不少；emitted_by 必须精确等于 kind=queue 且 queue 指向本队列的全部 service step ID，以及声明的 platform.protocol.http.* 平台协议组件引用（如 HTTP 中间件；不限于 audits，可指向任意 platform.protocol.http.*）；platform.access.audits.backend[].event 引用的 audit 队列还必须含 platform.protocol.http.middleware.audits（双向校验）", implemented_by: [ queue-structure ] }
   - { id: queue-service, text: "consumer.service 必须存在；同一队列内同一 service 不得重复消费", implemented_by: [ queue-service ] }
   - { id: queue-timing, text: "delay 与 timeout 同时声明时，delay 必须严格小于 timeout，否则消息在可被消费前就已过期；consumer.timeout 是消费者执行超时，不是消息存活时长", implemented_by: [ queue-timing ] }
-  - { id: queue-idempotent, text: "idempotent=false 的队列不得声明 max_attempts>1 的 consumer.retry；自动重投会重复副作用", implemented_by: [ queue-idempotent ] }
+  - { id: queue-concurrency, text: "consumer.concurrency.key_fields 必填（空数组表示该消费者全局互斥）；非空时每项必须是 payload 中已声明的标量字段 ID 且不得重复；concurrency.ttl 必填；不得再声明自由字符串 key", implemented_by: [ queue-concurrency ] }
+  - { id: queue-ordering, text: "queues[].ordering 必填；mode=none 时不得声明 key_fields；mode=per_key 时 key_fields 非空、唯一且均引用 payload 中已声明的标量字段；per_key 时每个 consumer 必须声明 concurrency，且其 key_fields 为空（全局互斥）或包含全部 ordering.key_fields；ordering 与 concurrency 引用的字段必须存在于 payload", implemented_by: [ queue-ordering, queue-concurrency ] }
   - { id: async-service, text: "被 queues/crons 引用的 service 不得被 cap.protocols.http 绑定", implemented_by: [ async-service ] }
