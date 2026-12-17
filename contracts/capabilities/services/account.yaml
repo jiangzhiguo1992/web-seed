@@ -498,6 +498,7 @@ services:
     summary: "异步通知账号注销"
     visibility: internal
     tx_mode: none
+    tx_none_reason: "仅投递异步通知与日志，不产生需与业务同事务的数据库写"
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }

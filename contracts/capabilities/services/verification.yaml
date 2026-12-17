@@ -53,6 +53,7 @@ services:
     summary: "发送短信/邮件验证码"
     visibility: public
     tx_mode: none
+    tx_none_reason: "包含外部短信/邮件发送副作用，无法回滚，验证体多步状态写独立提交"
     params:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.verification.schemas.SendVerificationInput }
@@ -304,7 +305,8 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.verification_purpose_status, source: [ self ] }
         goto: $end
       - id: build_verification
         kind: logic
@@ -446,7 +448,8 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.verification_no_enumeration, source: [ self ] }
         goto: $end
     used_by:
       - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post
@@ -477,7 +480,8 @@ services:
           - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ self ] }
           - { error: platform.errors.account.errors.AUTH_PHONE_INVALID, sources: [ self ] }
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.verification_target_normalization, source: [ self ] }
         goto: resolve_target
       - id: resolve_target
         kind: query
@@ -791,7 +795,8 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_EXPIRED, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.verification_expiry, source: [ self ] }
         goto: $end
       - id: deny_attempts
         kind: logic
@@ -800,7 +805,8 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.verification_attempts, source: [ self ] }
         goto: $end
       - id: deny_invalid
         kind: logic
@@ -809,7 +815,8 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.verification_one_time, source: [ self ] }
         goto: $end
       - id: record_done
         kind: logic
@@ -916,6 +923,7 @@ services:
     summary: "独立事务记录失败校验动作"
     visibility: internal
     tx_mode: none
+    tx_none_reason: "记录失败动作是独立审计写入，失败不影响校验主路径"
     params:
       - { id: ctx, type: context.Context }
       - { id: verification_id, type: _types.customs.id }
@@ -962,6 +970,7 @@ services:
     summary: "批量把过期或尝试超限的验证体置为终态"
     visibility: internal
     tx_mode: none
+    tx_none_reason: "批量清理按批独立提交，避免长事务锁表"
     params:
       - { id: ctx, type: context.Context }
     returns:
@@ -1055,6 +1064,7 @@ services:
     summary: "换绑/解绑/停用认证绑定时作废对应未消费验证体"
     visibility: public
     tx_mode: none
+    tx_none_reason: "按认证绑定批量作废验证码，逐批独立提交"
     params:
       - { id: ctx, type: context.Context }
       - { id: auth_type, type: data.enums.account.enums.auth_type }
@@ -1119,6 +1129,7 @@ services:
     summary: "作废账号的全部未消费验证体"
     visibility: public
     tx_mode: none
+    tx_none_reason: "按账号批量作废验证码，逐批独立提交"
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }

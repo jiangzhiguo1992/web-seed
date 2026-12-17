@@ -86,6 +86,7 @@ services:
     summary: "消费 audit_event，写入后端审计日志"
     visibility: internal
     tx_mode: none
+    tx_none_reason: "审计事件异步落库，写入日志失败可重试，不与其他业务写入同事务"
     params:
       - { id: ctx, type: context.Context }
       - { id: record, type: cap.services.audit.schemas.AuditEvent }
@@ -151,6 +152,7 @@ services:
     summary: "接收前端审计上报并写入前端审计日志"
     visibility: public
     tx_mode: none
+    tx_none_reason: "前端审计上报独立写入，批量写不阻塞上报响应"
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }

@@ -252,7 +252,8 @@ services:
         errors:
           - { error: platform.errors.account.errors.AUTH_TOKEN_EXPIRED, sources: [ self ] }
           - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.refresh_reuse_detection, source: [ self ] }
         goto: issue_tokens
       - id: issue_tokens
         kind: logic
@@ -452,6 +453,7 @@ services:
     summary: "吊销账号的全部令牌"
     visibility: public
     tx_mode: none
+    tx_none_reason: "按账号吊销令牌是幂等批量更新，各语句独立提交；失败可重试"
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }
@@ -514,6 +516,7 @@ services:
     summary: "把过期令牌置为 expired"
     visibility: internal
     tx_mode: none
+    tx_none_reason: "按当前时间批量置 expired，单条幂等 UPDATE 分批提交；不包裹多语句事务"
     params:
       - { id: ctx, type: context.Context }
     returns:
@@ -633,6 +636,7 @@ services:
     summary: "清理已过期令牌"
     visibility: internal
     tx_mode: none
+    tx_none_reason: "按过期时间分批物理删除，批间独立提交以避免长事务"
     params:
       - { id: ctx, type: context.Context }
     returns:
@@ -667,6 +671,7 @@ services:
     summary: "消费 token_issued，记录签发审计"
     visibility: internal
     tx_mode: none
+    tx_none_reason: "审计消费者写日志为辅助副作用，允许独立提交并受消息重试"
     params:
       - { id: ctx, type: context.Context }
       - { id: token_id, type: _types.customs.id }

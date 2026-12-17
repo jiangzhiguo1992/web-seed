@@ -62,6 +62,7 @@ fields:
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: visibility, type: _types.basics.string, required: true, enum: [ public, internal ], description: "可见性" }
       - { name: tx_mode, type: _types.basics.string, required: true, enum: [ required, read_only, none ], description: "事务模式" }
+      - { name: tx_none_reason, type: _types.basics.string, required: false, description: "非原子理由：tx_mode=none 且直接或间接写表时必填、不得为空白；其它事务模式不得声明" }
 
       - name: params
         type: _types.structures.list<_types.structures.object>
@@ -137,7 +138,7 @@ fields:
             type: _types.structures.list<_types.structures.object>
             required: false
             min_items: 1
-            description: "条件分支；按列表顺序匹配，expr 首次为真的分支生效"
+            description: "条件分支；按列表顺序匹配，expr 首次为真的分支生效；全部不匹配时执行本步骤自身的 goto（默认分支）"
             item_fields:
               - { name: input, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "条件主体" }
               - { name: expr, type: _types.basics.string, required: true, description: "布尔表达式；只能引用本步 input.<name>[.<field>]、字面量与 == != > >= < <= && || !" }
@@ -152,7 +153,7 @@ fields:
               - { name: rule, type: _types.basics.string, required: true, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.rules\.[a-z][a-z0-9_]*$', description: "业务规则 ID" }
               - { name: source, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(self|cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*)$', description: "直接来源 ID 列表；子 service 必须精确到 step；本步自身规则写 self" }
 
-          - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-z0-9_]*)$', description: "唯一跳转目标；$end 结束 service" }
+          - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-z0-9_]*)$', description: "默认跳转目标；$end 结束 service；kind=when 时表示全部分支不匹配的兜底目标" }
 
       - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+|(cap\.queues\.queues\.[a-z][a-z0-9_.]*|cap\.crons\.crons\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*|platform\.inits\.backend\.[a-z][a-z0-9_]*)$', description: "使用该 service 的 protocol operation / 异步任务 / service 调用项 / platform.inits backend 方法 ID；由 gen-graph 写入" }
 
@@ -171,8 +172,8 @@ rules:
   - { id: service-page-schema, text: "schema 名以 Page 结尾时，properties 必须含 required 的 items(kind: _types.schemas.array)、offset(_types.customs.page_offset)、limit(_types.customs.page_limit)、has_more(_types.basics.boolean)", implemented_by: [ service-page-schema ] }
   - { id: service-step-fields, text: "每个 kind 只允许公共字段、数据流字段与自身专属字段：query→query、service→service、queue→queue、cron_start→cron、cron_stop→cron、protocol→protocol、when→when、perm→permissions+when；query/service/queue/cron_start/cron_stop/protocol 是单值字符串 ID；logic 只有公共字段与数据流字段；errors/rules 是任意 kind 都可带的标记；lifecycles/validations 只允许非 cron_start/cron_stop kind；input 项必须写 id/value/description，output 项必须写 id/type", implemented_by: [ service-step-fields ] }
   - { id: service-step-target, text: "kind=query 必须有 query；kind=service 必须有 service；kind=queue 必须有 queue；kind=cron_start/cron_stop 必须有 cron 且指向存在的 cap.crons.*；kind=protocol 必须有 protocol", implemented_by: [ service-step-target ] }
-  - { id: service-step-shape, text: "kind=queue/cron_start/cron_stop 的 output 必须为空；kind=cron_start/cron_stop 的 input 与 errors 必须为空；queue 的 input 按目标 payload 映射；kind=logic/protocol 必须有 rules（可为空列表）与 output+errors；kind=when 必须有 when；rules 条目必须是对象并写 rule/source", implemented_by: [ service-step-shape ] }
-  - { id: service-when-shape, text: "when 只允许 kind=when 或 kind=perm；每项必须有 input/expr/goto；expr 只能引用本步 input.<name>[.<field>]、字面量与 == != > >= < <= && || !", implemented_by: [ service-when-shape ] }
+  - { id: service-step-shape, text: "kind=queue/cron_start/cron_stop 的 output 必须为空；kind=cron_start/cron_stop 的 input 与 errors 必须为空；queue 的 input 按目标 payload 映射；kind=logic/protocol 必须有 rules 与 output+errors；protocol 的 rules 可为空；logic 声明 errors 且该 service 已有 feature.flows 规则闭包时 rules 不得为空（无 errors 的纯变换可写空）；kind=when 必须有 when；rules 条目必须是对象并写 rule/source", implemented_by: [ service-step-shape ] }
+  - { id: service-when-shape, text: "when 只允许 kind=when 或 kind=perm；每项必须有 input/expr/goto；expr 只能引用本步 input.<name>[.<field>]、字面量与 == != > >= < <= && || !；全部 branch 都不匹配时以 step.goto 作为默认目标（该字段必填且必须指向后续步骤或 $end）", implemented_by: [ service-when-shape ] }
   - { id: service-when-refs, text: "when.input 必须是本步 input 中声明的名字且被该分支 expr 引用；本步每个 input 必须至少被一个分支引用", implemented_by: [ service-when-refs ] }
   - { id: service-when-types, text: "引用的嵌套字段必须可按静态类型解析；字面量类型必须与字段静态类型兼容（boolean 用 true/false，integer 用整数，string 用字符串，data.enums.* 用枚举名）；list 字段不能比较", implemented_by: [ service-when-types, service-when-shape ] }
   - { id: service-goto, text: "goto 必填；除 $end 外只能指向本 service 内更靠后的 step，保证控制流无环；$end 表示直接结束 service；第一个 step 必须能经 goto 到达所有 step，不得有不可达 step", implemented_by: [ service-goto ] }
@@ -190,4 +191,4 @@ rules:
   - { id: service-output-value, text: "returns 每个字段必须写 value：业务字段用 params.<path> 或前序 step 输出（全限定），err 固定写 *；业务字段不得写 *", implemented_by: [ service-output-value ] }
   - { id: service-chain, text: "每个显式 output（queue/cron_start/cron_stop 除外）必须被后续 step 的 input 引用或被 returns.value 引用；service 的每个非 ctx 参数必须被至少一个 step 的 input 值引用；kind=service 的目标 returns 不要求全部声明为 output，一旦声明 output 必须被消费；step input 中的 step.<id> 引用必须通过 goto 可达；returns.value 的引用必须能到达 $end", implemented_by: [ service-chain, service-merge ] }
   - { id: service-merge, text: "step input 引用的前序 step 必须在所有到达消费点的路径上都已执行；若无法保证，同一消费点引用的未保证生产者必须两两互斥（互不可达），且所有到达消费点的路径必须恰好经过其中之一；returns.value 只要求来源能到达 $end", implemented_by: [ service-merge ] }
-  - { id: service-transaction, text: "tx_mode=read_only 的 service 不得直接写表，也不得经 kind=service 间接调用会写表的 service；写操作必须声明 tx_mode=required 或 none；tx_mode≠none 的 service 不得调用 tx_mode=required 的 service（避免嵌套事务）", implemented_by: [ service-transaction ] }
+  - { id: service-transaction, text: "tx_mode=read_only 的 service 不得直接写表，也不得经 kind=service 间接调用会写表的 service；写操作必须声明 tx_mode=required 或 none；tx_mode=none 且直接或间接写表的 service 必须声明非空的 tx_none_reason（非原子理由），其它 tx_mode 不得声明该字段；tx_mode≠none 的 service 不得调用 tx_mode=required 的 service（避免嵌套事务）", implemented_by: [ service-transaction ] }

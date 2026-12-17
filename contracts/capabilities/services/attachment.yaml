@@ -198,7 +198,8 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.errors.ATTACHMENT_OWNER_INVALID, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.attachment.rules.owner_table_format, source: [ self ] }
         goto: create_attachment
       - id: create_attachment
         kind: query
@@ -287,7 +288,8 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.errors.ATTACHMENT_NOT_FOUND, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.attachment.rules.visible_only, source: [ self ] }
         goto: check_status
       - id: check_status
         kind: logic
@@ -311,7 +313,8 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.errors.ATTACHMENT_INVALID, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.attachment.rules.upload_metadata_format, source: [ self ] }
         goto: status_available
       - id: status_available
         kind: logic
@@ -408,7 +411,8 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.errors.ATTACHMENT_NOT_FOUND, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.attachment.rules.visible_only, source: [ self ] }
         goto: check_status
       - id: check_status
         kind: logic
@@ -479,7 +483,8 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.errors.ATTACHMENT_NOT_FOUND, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.attachment.rules.visible_only, source: [ self ] }
         goto: check_available
       - id: check_available
         kind: logic

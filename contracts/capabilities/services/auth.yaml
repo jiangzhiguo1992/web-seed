@@ -72,6 +72,7 @@ services:
     summary: "登录：校验认证绑定，签发令牌"
     visibility: public
     tx_mode: none
+    tx_none_reason: "登录包含多表读取、失败计数、令牌签发等多步副作用，不能整体回滚"
     params:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.auth.schemas.LoginInput }
@@ -107,7 +108,8 @@ services:
           - { id: code, type: _types.basics.string, description: "非空的手机号区号" }
         errors:
           - { error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.login_form_required, source: [ self ] }
         goto: get_auth_phone_by_number
       - id: split_identifier
         kind: logic
@@ -121,7 +123,8 @@ services:
           - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ data.entities.auth_email.validation.domain_parts ] }
         validations:
           - data.entities.auth_email.validation.domain_parts
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.email_format, source: [ self ] }
         goto: get_auth_email_by_username_domain
       - id: get_auth_pwd_by_username
         kind: query
@@ -178,7 +181,8 @@ services:
           - { id: locked_until, type: _types.basics.timestamp.long, description: "密码绑定锁定截止时间", nullable: true }
         errors:
           - { error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.auth_login_requires_verified, source: [ self ] }
         goto: load_account
       - id: load_account
         kind: query
@@ -245,7 +249,8 @@ services:
         errors:
           - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.auth.services.record_login_success.steps.record_auth_pwd_login_success, cap.services.auth.services.record_login_success.steps.reset_id ] }
         service: cap.services.auth.services.record_login_success
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.login_lockout, source: [ cap.services.auth.services.record_login_success.steps.reset_id ] }
         goto: issue_tokens
       - id: pwd_failure_id
         kind: logic
@@ -256,7 +261,8 @@ services:
           - { id: id, type: _types.customs.id, description: "非空的密码绑定 ID" }
         errors:
           - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.login_lockout, source: [ self ] }
         goto: record_login_failure
       - id: record_login_failure
         kind: service
@@ -322,7 +328,8 @@ services:
           - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, sources: [ self ] }
           - { error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
           - { error: platform.errors.account.errors.AUTH_LOCKED, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.auth_login_requires_verified, source: [ self ] }
         goto: $end
       - id: reject_type
         kind: logic
@@ -331,7 +338,8 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.login_form_required, source: [ self ] }
         goto: $end
     used_by:
       - cap.protocols.http.auth.paths.admin.v1.auth/login.post
@@ -425,7 +433,8 @@ services:
           - { id: username, type: _types.basics.string, description: "非空的用户名" }
         errors:
           - { error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.password_strength, source: [ self ] }
         goto: check_password_create
       - id: check_password_create
         kind: logic
@@ -720,7 +729,8 @@ services:
           - { id: number, type: _types.basics.string, description: "非空的手机号" }
         errors:
           - { error: platform.errors.account.errors.AUTH_PHONE_INVALID, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.phone_format, source: [ self ] }
         goto: replace_soft_delete
       - id: replace_soft_delete
         kind: query
@@ -804,7 +814,8 @@ services:
           - { id: number, type: _types.basics.string, description: "非空的手机号" }
         errors:
           - { error: platform.errors.account.errors.AUTH_PHONE_INVALID, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.phone_format, source: [ self ] }
         goto: request_operator
       - id: request_operator
         kind: logic
@@ -1068,7 +1079,8 @@ services:
           - { id: domain, type: _types.basics.string, description: "非空的邮箱域名" }
         errors:
           - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.email_format, source: [ self ] }
         goto: replace_email_parts
       - id: replace_email_parts
         kind: logic
@@ -1082,7 +1094,8 @@ services:
           - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ data.entities.auth_email.validation.domain_parts ] }
         validations:
           - data.entities.auth_email.validation.domain_parts
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.email_format, source: [ self ] }
         goto: replace_soft_delete
       - id: replace_soft_delete
         kind: query
@@ -1159,7 +1172,8 @@ services:
           - { id: domain, type: _types.basics.string, description: "非空的邮箱域名" }
         errors:
           - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.email_format, source: [ self ] }
         goto: email_parts
       - id: email_parts
         kind: logic
@@ -1173,7 +1187,8 @@ services:
           - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ data.entities.auth_email.validation.domain_parts ] }
         validations:
           - data.entities.auth_email.validation.domain_parts
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.email_format, source: [ self ] }
         goto: create_auth_email
       - id: create_auth_email
         kind: query
@@ -1361,7 +1376,8 @@ services:
           - { id: id, type: _types.customs.id, description: "非空的密码绑定 ID" }
         errors:
           - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.login_lockout, source: [ self ] }
         goto: record_auth_pwd_login_success
       - id: record_auth_pwd_login_success
         kind: query
@@ -1431,6 +1447,7 @@ services:
     summary: "软删账号的认证绑定，并吊销令牌、作废验证体"
     visibility: public
     tx_mode: none
+    tx_none_reason: "账号注销跨越认证绑定、令牌、验证体多个领域，逐领域独立提交"
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }
