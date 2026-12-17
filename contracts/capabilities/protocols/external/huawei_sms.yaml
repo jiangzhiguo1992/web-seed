@@ -1,0 +1,72 @@
+# 华为云消息&短信（MSGSMS）短信发送协议：出站协议定义与对接方式。
+
+id: cap.protocols.external.huawei_sms
+summary: "华为云短信发送协议（batchSendSms v1，X-WSSE 鉴权）"
+owner_module: platform.registry.modules.account
+schema_version: 1
+stability: draft
+do_not:
+  - "不要在契约、日志或请求里写真实 app_key/app_secret；凭据只从环境变量 HUAWEI_SMS_APP_KEY / HUAWEI_SMS_APP_SECRET 注入"
+  - "本文件是出站外部协议，不是本项目实现的入站 HTTP 接口；不要登记到 cap.http_route 或 clients.protocols.http"
+  - "不要跳过 templateId/templateParas 校验直接发送；模板必须先在华为云申请并审核通过"
+  - "不要在验证码日志里输出完整手机号或验证码原文"
+
+transport:
+  protocol: https_form
+  method: POST
+  endpoint: "https://smsapi.{region}.myhuaweicloud.com:443/sms/batchSendSms/v1"
+  content_type: "application/x-www-form-urlencoded"
+  response_content_type: "application/json; charset=UTF-8"
+  idempotent: false
+
+auth:
+  scheme: huawei_wsse
+  description: "X-WSSE 鉴权：Authorization 固定 WSSE realm=\"SDP\",profile=\"UsernameToken\",type=\"Appkey\"；X-WSSE 携带 Username/PasswordDigest/Nonce/Created。Created 与请求本地时间差不得超过 24 小时；Nonce 为 1-128 位数字或大小写字母。"
+  signing: "PasswordDigest = Base64(SHA256(Nonce + Created + app_secret))；直接对 Nonce、Created、app_secret 拼接后的字符串做 SHA-256 后 Base64，不包含加号或空格。"
+  headers:
+    - { name: Authorization, value_format: "WSSE realm=\"SDP\",profile=\"UsernameToken\",type=\"Appkey\"", required: true, description: "X-WSSE 鉴权固定头值" }
+    - { name: X-WSSE, value_format: "UsernameToken Username=\"{app_key}\",PasswordDigest=\"{password_digest}\",Nonce=\"{nonce}\",Created=\"{created}\"", required: true, description: "X-WSSE 动态头；Nonce/Created 按 signing 公式生成" }
+  credentials:
+    - { name: app_key, env: HUAWEI_SMS_APP_KEY, secret: true, description: "华为云短信应用 Application Key；用于 X-WSSE Username" }
+    - { name: app_secret, env: HUAWEI_SMS_APP_SECRET, secret: true, description: "华为云短信应用 Application Secret；仅用于计算 PasswordDigest，不得出网或落日志" }
+    - { name: region, env: HUAWEI_SMS_REGION, secret: false, description: "APP 接入地址所在区域（如 cn-north-4）；用于替换 endpoint 的 {region}" }
+
+operations:
+  - id: send_sms
+    summary: "向单个或多个手机号发送相同内容的短信"
+    request:
+      fields:
+        - { name: from, type: _types.basics.string, required: true, description: "短信发送方号码（1-21 位）；中国大陆短信填签名通道号（csms 开头），全球短信填应用通道号（isms 开头）" }
+        - { name: to, type: _types.basics.string, required: true, description: "接收号码：+{国家码}{地区码}{终端号码}，多个号码用英文逗号分隔；每个最长 21 位，最多 500 个" }
+        - { name: templateId, type: _types.basics.string, required: true, description: "短信模板 ID（1-32 位）；必须与 templateParas 变量数量/长度匹配且模板已审核通过" }
+        - { name: templateParas, type: _types.basics.string, required: false, description: "模板变量值 JSONArray 字符串（如 [\"369751\"]）；无变量模板可省略；变量按字符串传，避免首位 0 丢失" }
+        - { name: statusCallback, type: _types.basics.string, required: false, description: "状态报告回调地址（1-1024 位，推荐域名）；省略时平台只保留状态报告约 1 小时" }
+        - { name: extend, type: _types.basics.string, required: false, description: "扩展参数（1-128 位），会在状态报告原样返回；不能为空值或包含 { }" }
+        - { name: signature, type: _types.basics.string, required: false, description: "仅中国大陆短信可填的签名名称（0-32 位），必须审核通过且与模板类型一致；通用模板时必填" }
+    response:
+      fields:
+        - { name: code, type: _types.basics.string, required: true, description: "请求级结果码；HTTP 200 且 code=000000 表示请求受理成功" }
+        - { name: description, type: _types.basics.string, required: true, description: "结果码描述" }
+        - { name: result, type: _types.basics.json, required: false, description: "短信结果数组；每项含 smsMsgId、from、originTo、status（000000 表示发送成功）、createTime、countryId（可选）、total（可选）；异常响应不携带" }
+    errors:
+      - { code: E000101, status: 401, retryable: false, description: "鉴权失败；检查 Authorization 与 X-WSSE" }
+      - { code: E000102, status: 401, retryable: false, description: "app_key 无效；检查应用凭据与 APP 接入地址" }
+      - { code: E000104, status: 401, retryable: false, description: "app_secret 无效；检查环境变量与签名计算" }
+      - { code: E000105, status: 401, retryable: false, description: "PasswordDigest 无效；检查 SHA256/Base64 计算顺序" }
+      - { code: E000110, status: 401, retryable: false, description: "鉴权时间超出限制；校准服务器时间与 Created" }
+      - { code: E000040, status: 400, retryable: false, description: "Content-Type 必须为 application/x-www-form-urlencoded" }
+      - { code: E000510, status: 400, retryable: false, description: "短信发送失败，明细见响应 result[].status；按失败号码修正后重发" }
+      - { code: E000503, status: 400, retryable: false, description: "参数格式错误；检查 URL 编码与字段格式" }
+      - { code: E000620, status: 403, retryable: false, description: "应用客户端 IP 不在 IP 白名单" }
+      - { code: E000623, status: 403, retryable: false, description: "SP 短信发送量达到限额" }
+
+constraints:
+  - "请求 body 为 application/x-www-form-urlencoded，所有字段值必须 URL 编码后再提交；JSONArray 形式的 templateParas 也要作为字符串 URL 编码"
+  - "to 必须符合 +{国家码}{地区码}{终端号码}；多个号码英文逗号分隔，每个最长 21 位、最多 500 个；号码中有非数字/+ 字符时整批失败，部分号码不规范时仅逐条返回失败 status"
+  - "templateId 必须在华为云申请并审核通过；模板变量个数/长度由模板定义决定，templateParas 传 JSONArray 字符串"
+  - "X-WSSE: Authorization 固定 WSSE realm=\"SDP\",profile=\"UsernameToken\",type=\"Appkey\"；X-WSSE 的 Created 为 UTC yyyy-MM-dd'T'HH:mm:ss'Z'，与本地时间差不得超过 24 小时；Nonce 长度 1-128 且只含数字/大小写字母"
+  - "PasswordDigest = Base64(SHA256(Nonce + Created + app_secret))；app_secret 不得出现在请求、日志或错误信息中"
+  - "请求级结果看 HTTP status 与响应 code 两者（HTTP 200 且 code=000000 才是受理成功）；逐条发送结果还要看 result[].status=000000"
+  - "statusCallback 是异步状态报告入口；未设置时平台约 1 小时后删除报告；以 result[].smsMsgId 作为发送对账键"
+  - "短信发送不是幂等操作；验证码重试必须结合业务验证码有效期与验证码去重，避免重复发送"
+  - "华为云同时支持特殊 AK/SK（SDK-HMAC-SHA256、X-Sdk-Date）认证；本契约当前固定 X-WSSE，切换认证方案前必须扩展 auth 契约，不得在实现里隐式切换"
