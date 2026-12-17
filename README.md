@@ -132,7 +132,8 @@ web-seed/
 
 ## 4. 快速开始
 
-前置：Go 1.27+、Node 26+、pnpm 12+、Docker（仅本地依赖需要）。
+前置：Go 1.27+、Node 26+、pnpm 12+、Docker 24.0+ 与 Docker Compose 2.20+（仅本地依赖需要）；
+完整版本基线以 `contracts/platform/versions.yaml`（`platform.versions`）为准。
 
 ```bash
 pnpm -C apps/web install   # 只在前端 workspace 安装依赖；Node 版本见 apps/web/.nvmrc；根目录不得出现 node_modules
@@ -144,7 +145,7 @@ make doctor           # 仓库健康检查
 启动：
 
 ```bash
-make compose-up       # 启动 PG（可选）
+make compose-up       # 启动 PostgreSQL + Redis（可选）
 make api-dev          # API: http://localhost:8080
 make web-dev          # Web: http://localhost:5173
 ```
@@ -187,8 +188,8 @@ make build-web        # apps/web/admin/dist
 | `make db-verify` | 迁移与契约目标态比对（P5） |
 | `make doctor` | 编译、格式、文档、生成物健康检查 |
 | `make check-docs` | 校验文档关键路径与相对链接 |
-| `make compose-up` / `down` | 本地 PG（`deploys/compose.yaml`） |
-| `make versions-report` | 打印版本矩阵摘要；发现漂移时提示需同步的 `platform.versions` 条目 |
+| `make compose-up` / `down` | 本地 PostgreSQL + Redis（`deploys/compose.yaml`） |
+| `make versions-report` | 打印全仓外部版本矩阵摘要；发现漂移时提示需同步的 `platform.versions` 条目 |
 | `make deploy-check` | 校验 Dockerfile 构建上下文与 `deploys/compose.yaml` 配置 |
 | `make deploy-build` | 实际构建 API / Web 镜像（需要 Docker daemon 与镜像仓库网络） |
 | `make derive` | 派生新项目（读取 `contracts/project.yaml` 的 `derive` 区块） |

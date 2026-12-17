@@ -8,6 +8,8 @@
 
 > 2026-12-16 后续变更：[ADR 0051](0051-derive-uikit-components-from-exports.md) 删除 `platform.components` 契约及其 `_meta`/checker/规则，改由 ui-kit `index.ts` 公开导出自动推导组件。本文关于组件清单归属的描述仅作历史记录。
 
+> 2026-12-17 后续变更：[ADR 0059](0059-platform-versions-external-runtime-matrix.md) 将 `platform.versions` 扩展为七类外部版本矩阵（新增 `tools`/`services`/`actions`/`specs`）；本文关于版本矩阵只有 `toolchains`/`images`/`libraries` 的描述仅作历史记录。
+
 ## 背景
 
 `contracts/platform/architecture/` 原有 4 个文件（`go_arch.yaml`、`web_deps.json`、`placement.yaml`、`components.yaml`），存在五个问题：

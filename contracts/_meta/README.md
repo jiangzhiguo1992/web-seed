@@ -38,7 +38,7 @@
 | `platform.registry.yaml` | 终端与模块注册表：clients（status/modules）+ modules（status/optional/clients）；owner_module 唯一来源 |
 | `platform.inits.yaml` | 系统启动编排：backend service/cron/rule 方法列表、frontend client→flow/rule 方法 map；rule 为自由文本 |
 | `platform.architecture.yaml` | 架构约束（单例 `platform.architecture`）：tree 与 dependencies 只约束 `apps/` 源码，tree 唯一根为 `apps`、只显式定义地基性特殊节点，范式化文件/子目录由 `can_create_files`/`file_naming`/`file_formats` 与 `can_create_dirs`/`dir_naming`/`dir_file_formats` 规则隐式覆盖；`.gitkeep` 不进入 tree 也不参与校验；relations 为 `apps/` 内文件映射（只允许 apps 路径，支持字面文件对与 `{name}` 通配文件路径模板，目录不是端点，mapped 单行）；dependencies 为 `apps/` 内目录级单向依赖树 |
-| `platform.versions.yaml` | 开发环境与依赖库版本矩阵：工具链（go/node/pnpm）、镜像、按 manifest 目录分组的直接依赖；条目标识为 `id`、用途为不超过 20 字的 `description`，依赖以 `libraries.<group>[]` 组织，含 `source`/`version`/`manifests`/`forbidden`（相似库 `name`/`reason`），与清单文件双向覆盖对账 |
+| `platform.versions.yaml` | 全仓外部版本矩阵：`toolchains`（go/node/pnpm）、`tools`（docker/docker_compose 最低版本）、`images`（精确镜像 tag）、`services`（database/cache 等外部引擎语义版本，`kind`/`version`/`manifests` 与 data.storage 引擎集合及服务镜像 tag 对账）、`actions`（GitHub Actions `id`/`version` 与工作流 uses 对账）、`specs`（openapi 3.1.0，生成器从契约读取）与按 manifest 目录分组的 `libraries`（`source`/`version`/`manifests`/`forbidden`）；条目标识为 `id`、用途为不超过 20 字的 `description`，与清单/部署/工作流/存储契约双向覆盖对账 |
 | `platform.protocol.http.request.yaml` | HTTP 请求头与传输层头 |
 | `platform.protocol.http.response.yaml` | HTTP 状态映射、错误码、响应头与码表 |
 | `platform.protocol.http.middleware.yaml` | 中间件链与每个中间件的执行语义（认证、限流、预算、HTTPS/CORS/安全头/CSRF/XSS，软约束） |
@@ -172,7 +172,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
   `unique_key` / `min` / `max` / `min_items` / `min_len` / `max_len` / `len` / `const` / `types` / `key_patterns` 校验；
   `soft: true` 只放宽字段规范自身的值域（仅允许 `any`/`string`），不豁免实例的 `required` / `type` / `pattern` 校验。
 - 字段顺序以模板为准（`checkFieldOrder`）；新增字段只改 `_meta` 模板。
-- `contracts/**/*.yaml` 的文案字段必须有双引号（`schema.quote`）；`platform.versions` 条目保持单行 flow mapping 展示，条目内的 `description`、`source` 与 `forbidden[].reason` 必须双引号，`manifests` 列表项必须无引号；其余普通值保持无引号（YAML 语法或类型必需时保留双引号，例如 `forbidden.name` 以 `@` 开头、`toolchains[node].version` 的 `"26"`）；其他契约的文案字段仍须双引号；同一对象不得重复键。
+- `contracts/**/*.yaml` 的文案字段必须有双引号（`schema.quote`）；`platform.versions` 条目保持单行 flow mapping 展示，条目内的 `description`、`source` 与 `forbidden[].reason` 必须双引号，`manifests` 列表项必须无引号；其余普通值保持无引号（YAML 语法或类型必需时保留双引号，例如 `forbidden.name` 以 `@` 开头、`toolchains[node].version` 的 `"26"`、`services[].version` 的 `"17"`、`tools[].min_version` 的 `"24.0"`）；其他契约的文案字段仍须双引号；同一对象不得重复键。
 - `contracts/` 下所有 YAML（含 `_meta` 字段规范）的 `type` 值必须是 `_types.basics.*` / `_types.structures.*` 或已声明外部引用（`data.enums.*` / `data.entities.*` / `cap.services.*.schemas.*` / `data.tables.*.columns.*` / `context.Context` / `error` / `time.*`，其中 `context.Context` 与 `error` 只能裸值、不得指针或列表包装）；`_types.schemas.*` 只允许出现在字段规范的 `types` 节点种类列表里，不得作为 `type` 值。多变体 basics 族必须带具体 variant（缺 variant 报 `schema.type-concrete`）；单变体族必须裸写（带冗余 variant 也报 `schema.type-concrete`）；裸类型名报 `schema.type-vocabulary`，由 checker 扫描 `contracts/` 下全部 YAML；同一文件/路径已有更精确的领域错误时不重复报。`_meta` 顶层用 `id: meta.<type>`。
 - 类型级 `rules` 的每条必须有 `implemented_by`，包含自身 ID，且每个 ID 都是 checker 实际输出的
   `[rule-id]`；反向检查所有非 `schema.*` 输出都必须被某条规则声明。

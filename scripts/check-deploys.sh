@@ -26,6 +26,9 @@ if ! command -v docker >/dev/null 2>&1; then
   exit 0
 fi
 
+echo "== docker tool versions =="
+(cd scripts/cmd && go run ./versions_report -root "$ROOT" -check-tools)
+
 echo "== docker compose config =="
 docker compose --profile core -f deploys/compose.yaml config -q
 

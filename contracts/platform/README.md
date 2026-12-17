@@ -24,7 +24,7 @@ platform/
 ├── access.yaml                 # 入口访问策略：协议入口限流与审计
 ├── rbac.yaml                   # RBAC：权限点目录与 requirements 三组权限要求索引
 ├── quality.yaml                # 覆盖率门槛、必测项、CI gates
-├── versions.yaml               # 开发环境与依赖库版本矩阵（工具链 / 镜像 / 直接依赖）
+├── versions.yaml               # 全仓外部版本矩阵（工具链 / 工具 / 镜像 / 服务引擎 / CI 动作 / 规范 / 直接依赖）
 ├── errors/                     # `_base.yaml` 通用错误 + 按模块拆分；wire + backend + frontend 条目
 ├── i18n/
 │   ├── _base.yaml              # locale、回退、展示格式与通用文案
@@ -48,7 +48,7 @@ platform/
 | `logs.yaml` | 实现层日志字段切面：`fields` 下固定 `queries` / `services` / `protocols` / `flows` / `actions` 五组，各自声明对应实现层日志输出的字段；`required` 为全层公共信封字段 | tested（`log-field-groups`） |
 | `i18n/_base.yaml` + `i18n/<module>.yaml` | locale 策略、通用文案与按模块拆分的错误文案；引用同 owner_module 或 base/system | generated+tested（`i18n-file-placement` / `i18n-file-registry` / `i18n-owner-module` / `i18n-refs` / `i18n-catalog` / `i18n-used-by` / `i18n-formats` / `i18n-ref-owner`） |
 | `architecture.yaml` | 架构约束：只负责 `apps/` 目录；规则优先文件/目录树（tree，隐式目录/文件 + 地基性特殊节点，`.gitkeep` 忽略）、`apps/` 内文件映射（relations，字面文件/`{name}` 通配模板）与 `apps/` 内目录级单向依赖树（dependencies）；checker 校验真实目录/文件、映射完整性、依赖方向与 public 访问 | tested（`architecture-tree` / `architecture-ignore` / `architecture-growth` / `architecture-public` / `architecture-relation` / `architecture-dependency` / `architecture-boundary`） |
-| `versions.yaml` | 开发环境与依赖库版本矩阵：go/node/pnpm 工具链、镜像、按 manifest 所属目录分组（`apps.api` / `apps.web` / `scripts.cmd`）的直接依赖；逐项声明 `id`、≤20 字的 `description`，依赖含 `source`/`version`/`manifests`/`forbidden`，与 go.mod/各 `.nvmrc`/package.json/Dockerfile/compose/CI 双向覆盖对账 | tested（`versions-toolchain` / `versions-image` / `versions-library`） |
+| `versions.yaml` | 全仓外部版本矩阵：`toolchains`（go/node/pnpm）、`tools`（docker/docker_compose 最低版本）、`images`（镜像 tag）、`services`（postgres/redis 等外部引擎语义版本，与 data.storage 引擎集合及服务镜像 tag 对账）、`actions`（GitHub Actions uses）、`specs`（openapi 3.1.0，生成器直接读取）与按 manifest 目录分组的 `libraries`；逐项声明 `id`、≤20 字的 `description`，依赖含 `source`/`version`/`manifests`/`forbidden`，与 manifest/`.nvmrc`/Dockerfile/compose/工作流/存储契约双向覆盖对账 | tested（`versions-toolchain` / `versions-tool` / `versions-image` / `versions-service` / `versions-action` / `versions-spec` / `versions-library`） |
 | `quality.yaml` | 必测路径、CI jobs 与 gates；覆盖率阈值在 `platform.configs.backend.operations.quality.*` | tested（`quality-refs` / `quality-ci`） |
 
 `platform/registry.yaml` 同时记录终端与模块；client 侧记录 `summary`、`status`、`modules`，以及 `pages / flows / protocols` 的完整 ID 索引，不再绑定 `project.yaml` 应用或 API client；应用拓扑由 `project.yaml` 独立维护。module 侧记录 `summary`、`status`、`clients`，以及 `protocols / services / lifecycles / queries / entities / tables / enums` 的完整 ID 索引。registry 内部的 `clients.*.modules` / `modules.*.clients` 使用 name；`status` 是 8 段生命周期（planning / planned / developing / developed / testing / tested / preview / released，对应规划中 / 规划完 / 开发中 / 开发完 / 测试中 / 测试完 / 预览版 / 正式版），只是进度元数据，不参与引用或目录校验；其他契约统一使用 `platform.registry.clients.<name>` / `platform.registry.modules.<name>` 全路径；`feature.routes` 顶层键保留 client 名，`pages` / `protocol` / `project` 使用全路径。
@@ -71,7 +71,7 @@ platform/
 
 ui-kit 组件清单不是契约：`name → kind/path` 由脚本从 `apps/web/packages/ui-kit/src/index.ts` 的公开导出自动推导，供 `page-widget-renderer` 校验 `_widgets.renders.component` / `renders.variants` 与 `gen_widgets` 生成导入；不维护手抄组件清单。版本矩阵不是架构约束，归 `platform.versions`（`platform/versions.yaml`）。目录级规则不按 `project.yaml` app 重复声明；registry 只保留身份、模块归属与进度。
 
-版本升级后运行 `make versions-report`：打印矩阵摘要（含各分组依赖数），并给出漂移行需要补写/同步的分组、`source`/`version`/manifest 与必填字段提示。部署资产用 `make deploy-check` 做 Dockerfile 构建上下文与 compose 配置校验；`make deploy-build` 执行实际镜像构建（需要 Docker daemon 与镜像仓库网络）。
+版本升级后运行 `make versions-report`：打印矩阵摘要（工具链 / 工具 / 镜像 / 服务引擎 / CI 动作 / 契约规范 / 各分组依赖数），并给出漂移行需要补写/同步的分组、`source`/`version`/manifest 与必填字段提示。部署资产用 `make deploy-check` 做 Dockerfile 构建上下文、Docker/Compose 最低版本与 compose 配置校验；`make deploy-build` 执行实际镜像构建（需要 Docker daemon 与镜像仓库网络）。
 
 字段规范在 `contracts/_meta/platform.*.yaml`：`targets` 与契约 ID 在 `_meta` 中声明。
 设计样式不在 `platform/` 下：源在 `contracts/_meta/_styles.yaml`，生成物在 `apps/web/packages/design-system/` 与 `docs/contracts/generated/`。

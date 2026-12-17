@@ -249,6 +249,12 @@ error_codes:
 	}
 }
 
+// writePlatformVersionsFixture 写入最小 platform.versions 夹具，提供 OpenAPI 版本来源。
+func writePlatformVersionsFixture(t *testing.T, root, version string) {
+	t.Helper()
+	writeFixture(t, root, "contracts/platform/versions.yaml", "id: platform.versions\nspecs:\n  - { id: openapi, description: \"HTTP 契约输出规范版本\", version: "+version+" }\n")
+}
+
 func writeFixture(t *testing.T, root, rel, body string) {
 	t.Helper()
 	if strings.Contains(rel, "contracts/capabilities/protocols/http/") {
@@ -554,6 +560,7 @@ enums: []
 		t.Fatal(err)
 	}
 
+	writePlatformVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
@@ -639,6 +646,7 @@ errors:
 			t.Fatal(err)
 		}
 	}
+	writePlatformVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
@@ -721,6 +729,7 @@ queues:
 fields:
   - { id: id, json_name: id, type: _types.basics.integer, description: "id" }
 `)
+	writePlatformVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
@@ -831,6 +840,7 @@ enums: []
 	if err := os.MkdirAll(filepath.Join(root, "contracts/data/entities"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	writePlatformVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
@@ -895,6 +905,7 @@ enums: []
 	if err := os.MkdirAll(filepath.Join(root, "contracts/data/entities"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	writePlatformVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
@@ -954,6 +965,7 @@ enums: []
 	if err := os.MkdirAll(filepath.Join(root, "contracts/data/entities"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	writePlatformVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
@@ -1071,6 +1083,7 @@ errors:
 			t.Fatal(err)
 		}
 	}
+	writePlatformVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
@@ -1169,6 +1182,7 @@ errors:
 	if err := os.MkdirAll(filepath.Join(root, "contracts/data/entities"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	writePlatformVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
@@ -1237,6 +1251,7 @@ enums: []
 	if err := os.MkdirAll(filepath.Join(root, "contracts/data/entities"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	writePlatformVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)

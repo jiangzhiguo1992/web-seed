@@ -1,5 +1,6 @@
-// platform_versions.go 校验 platform.versions：工具链、镜像与依赖库版本矩阵
-// 与实际清单（go.mod / .nvmrc / package.json / Dockerfile / compose / CI）一致且无遗漏。
+// platform_versions.go 校验 platform.versions：全仓外部版本矩阵
+// （工具链 / 宿主工具 / 镜像 / 服务引擎 / CI 动作 / 契约规范 / 依赖库）
+// 与实际 manifest、部署资产、工作流、数据存储契约一致且无遗漏。
 package check
 
 import (
@@ -13,6 +14,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"go.yaml.in/yaml/v4"
 )
 
 type archWebPackage struct {
@@ -103,6 +106,25 @@ func versionsLibraryHint(group, source, version, manifest string) string {
 	return fmt.Sprintf("在 libraries.%s 增加条目（source=%s version=%s manifests 含 %s，并补齐 id、description 与 forbidden）", group, source, version, manifest)
 }
 
+type versionsImage struct {
+	ID        string
+	Version   string
+	Manifests []string
+}
+
+func versionsImages(doc map[string]any) []versionsImage {
+	out := make([]versionsImage, 0)
+	for _, raw := range asList(doc["images"]) {
+		item, _ := asMap(raw)
+		out = append(out, versionsImage{
+			ID:        stringValue(item["id"]),
+			Version:   stringValue(item["version"]),
+			Manifests: archStringList(item["manifests"]),
+		})
+	}
+	return out
+}
+
 func (c *Checker) checkVersions() {
 	if c.skipCodeLayout {
 		return
@@ -128,7 +150,16 @@ func (c *Checker) checkVersions() {
 		webPkgs[p] = pkg
 	}
 
-	// ---- toolchains ----
+	c.checkVersionsToolchains(rel, doc, allPaths, goMods, webPkgs)
+	c.checkVersionsTools(rel, doc)
+	c.checkVersionsImages(rel, doc, allPaths)
+	c.checkVersionsServices(rel, doc)
+	c.checkVersionsActions(rel, doc, allPaths)
+	c.checkVersionsSpecs(rel, doc)
+	c.checkVersionsLibraries(rel, doc, goMods, webPkgs)
+}
+
+func (c *Checker) checkVersionsToolchains(rel string, doc map[string]any, allPaths []string, goMods map[string]archGoMod, webPkgs map[string]archWebPackage) {
 	toolchains := map[string]map[string]any{}
 	orderedToolchains := make([]string, 0)
 	for _, raw := range asList(doc["toolchains"]) {
@@ -223,23 +254,57 @@ func (c *Checker) checkVersions() {
 			c.rulef("versions-toolchain", "%s: unknown toolchain %s", rel, id)
 		}
 	}
+}
 
-	// ---- images ----
-	imageEntries := map[string]string{} // "id:version" -> manifests joined
-	for _, raw := range asList(doc["images"]) {
+func (c *Checker) checkVersionsTools(rel string, doc map[string]any) {
+	seen := map[string]bool{}
+	for _, raw := range asList(doc["tools"]) {
 		item, _ := asMap(raw)
 		id := stringValue(item["id"])
-		version := stringValue(item["version"])
-		if id == "" || version == "" {
+		if id == "" {
 			continue
 		}
-		ref := id + ":" + version
-		imageEntries[ref] = ""
+		if seen[id] {
+			c.rulef("versions-tool", "%s: duplicate tool %s", rel, id)
+		}
+		seen[id] = true
+		switch id {
+		case "docker", "docker_compose":
+		default:
+			c.rulef("versions-tool", "%s: unknown tool %s", rel, id)
+		}
+		if stringValue(item["min_version"]) == "" {
+			c.rulef("versions-tool", "%s: tool %s has no min_version", rel, id)
+		}
 		manifests := archStringList(item["manifests"])
 		if len(manifests) == 0 {
-			c.rulef("versions-image", "%s: image %s has no manifests", rel, ref)
+			c.rulef("versions-tool", "%s: tool %s has no manifests", rel, id)
 		}
 		for _, manifest := range manifests {
+			if _, err := os.Stat(filepath.Join(c.root, manifest)); err != nil {
+				c.rulef("versions-tool", "%s: tool %s manifest %s is not readable", rel, id, manifest)
+			}
+		}
+	}
+	for _, required := range []string{"docker", "docker_compose"} {
+		if !seen[required] {
+			c.rulef("versions-tool", "%s: tools missing required tool %s", rel, required)
+		}
+	}
+}
+
+func (c *Checker) checkVersionsImages(rel string, doc map[string]any, allPaths []string) {
+	imageEntries := map[string]bool{} // "id:version" -> registered
+	for _, image := range versionsImages(doc) {
+		if image.ID == "" || image.Version == "" {
+			continue
+		}
+		ref := image.ID + ":" + image.Version
+		imageEntries[ref] = true
+		if len(image.Manifests) == 0 {
+			c.rulef("versions-image", "%s: image %s has no manifests", rel, ref)
+		}
+		for _, manifest := range image.Manifests {
 			text := readTextFile(filepath.Join(c.root, manifest))
 			if text == "" {
 				c.rulef("versions-image", "%s: image manifest %s is not readable", rel, manifest)
@@ -270,18 +335,295 @@ func (c *Checker) checkVersions() {
 				}
 				continue
 			}
-			if _, ok := imageEntries[ref]; !ok && !reportedRefs[ref] {
+			if !imageEntries[ref] && !reportedRefs[ref] {
 				reportedRefs[ref] = true
 				name, version := archSplitImageRef(ref)
 				c.rulef("versions-image", "%s: image %s in %s is not registered in platform.versions.images; 在 images 增加 { id: %s, description: <用途≤20字>, version: %s, manifests: 含 %q }", rel, ref, p, name, version, p)
 			}
 		}
 	}
+}
 
-	// ---- libraries ----
+func (c *Checker) checkVersionsServices(rel string, doc map[string]any) {
+	type serviceEntry struct {
+		ID        string
+		Kind      string
+		Version   string
+		Manifests []string
+	}
+	images := versionsImages(doc)
+	services := make([]serviceEntry, 0)
+	byID := map[string]serviceEntry{}
+	for _, raw := range asList(doc["services"]) {
+		item, _ := asMap(raw)
+		svc := serviceEntry{
+			ID:        stringValue(item["id"]),
+			Kind:      stringValue(item["kind"]),
+			Version:   stringValue(item["version"]),
+			Manifests: archStringList(item["manifests"]),
+		}
+		if svc.ID == "" {
+			continue
+		}
+		if _, dup := byID[svc.ID]; dup {
+			c.rulef("versions-service", "%s: duplicate service id %s", rel, svc.ID)
+			continue
+		}
+		switch svc.Kind {
+		case "database", "cache", "message_queue", "object_storage", "search", "telemetry":
+		default:
+			c.rulef("versions-service", "%s: service %s has unknown kind %q", rel, svc.ID, svc.Kind)
+		}
+		if svc.Version == "" || !versionNumberRe.MatchString(svc.Version) {
+			c.rulef("versions-service", "%s: service %s version %q must be a numeric version (e.g. 17 or 17.2)", rel, svc.ID, svc.Version)
+		}
+		if len(svc.Manifests) == 0 {
+			c.rulef("versions-service", "%s: service %s has no manifests", rel, svc.ID)
+		}
+		for _, manifest := range svc.Manifests {
+			text := readTextFile(filepath.Join(c.root, manifest))
+			if text == "" {
+				c.rulef("versions-service", "%s: service %s manifest %s is not readable", rel, svc.ID, manifest)
+				continue
+			}
+			if !strings.Contains(text, svc.ID) {
+				c.rulef("versions-service", "%s: service %s manifest %s does not mention %s", rel, svc.ID, manifest, svc.ID)
+			}
+		}
+		matchedImages := 0
+		for _, image := range images {
+			if path.Base(image.ID) != svc.ID {
+				continue
+			}
+			matchedImages++
+			if svc.Version == "" {
+				continue
+			}
+			if image.Version != svc.Version && !strings.HasPrefix(image.Version, svc.Version+"-") {
+				c.rulef("versions-service", "%s: image %s:%s tag does not match service %s version %s", rel, image.ID, image.Version, svc.ID, svc.Version)
+			}
+		}
+		if (svc.Kind == "database" || svc.Kind == "cache") && matchedImages == 0 {
+			c.rulef("versions-service", "%s: service %s has no container image in platform.versions.images (id basename %s)", rel, svc.ID, svc.ID)
+		}
+		services = append(services, svc)
+		byID[svc.ID] = svc
+	}
+
+	storagePath := filepath.Join(c.root, "contracts/data/storage.yaml")
+	storageDoc, err := loadYAML(storagePath)
+	if err != nil {
+		return
+	}
+	storageRel := relPath(c.root, storagePath)
+	supportedEngines := archStringList(storageDoc["supported_engines"])
+	supportedCaches := archStringList(storageDoc["supported_cache_engines"])
+	engineSet := map[string]bool{}
+	for _, engine := range supportedEngines {
+		engineSet[engine] = true
+		svc, ok := byID[engine]
+		if !ok {
+			c.rulef("versions-service", "%s: data storage engine %s is not registered in platform.versions.services", rel, engine)
+			continue
+		}
+		if svc.Kind != "database" {
+			c.rulef("versions-service", "%s: data storage engine %s is registered with kind %s, want database (%s)", rel, engine, svc.Kind, storageRel)
+		}
+	}
+	cacheSet := map[string]bool{}
+	for _, engine := range supportedCaches {
+		cacheSet[engine] = true
+		svc, ok := byID[engine]
+		if !ok {
+			c.rulef("versions-service", "%s: data cache engine %s is not registered in platform.versions.services", rel, engine)
+			continue
+		}
+		if svc.Kind != "cache" {
+			c.rulef("versions-service", "%s: data cache engine %s is registered with kind %s, want cache (%s)", rel, engine, svc.Kind, storageRel)
+		}
+	}
+	for _, svc := range services {
+		switch svc.Kind {
+		case "database":
+			if !engineSet[svc.ID] {
+				c.rulef("versions-service", "%s: database service %s is not listed in data.storage.supported_engines", rel, svc.ID)
+			}
+		case "cache":
+			if !cacheSet[svc.ID] {
+				c.rulef("versions-service", "%s: cache service %s is not listed in data.storage.supported_cache_engines", rel, svc.ID)
+			}
+		}
+	}
+}
+
+var versionNumberRe = regexp.MustCompile(`^\d+(\.\d+){0,2}$`)
+
+// versionsWorkflowUses 返回工作流文件中所有 uses 标量的值（按文档顺序）。
+func versionsWorkflowUses(file string) ([]string, error) {
+	raw, err := os.ReadFile(file)
+	if err != nil {
+		return nil, err
+	}
+	var node yaml.Node
+	if err := yaml.Unmarshal(raw, &node); err != nil {
+		return nil, err
+	}
+	out := make([]string, 0)
+	var walk func(n *yaml.Node)
+	walk = func(n *yaml.Node) {
+		if n == nil {
+			return
+		}
+		switch n.Kind {
+		case yaml.DocumentNode, yaml.SequenceNode:
+			for _, child := range n.Content {
+				walk(child)
+			}
+		case yaml.MappingNode:
+			for i := 0; i+1 < len(n.Content); i += 2 {
+				key, value := n.Content[i], n.Content[i+1]
+				if key.Value == "uses" && value.Kind == yaml.ScalarNode {
+					out = append(out, strings.TrimSpace(value.Value))
+					continue
+				}
+				walk(value)
+			}
+		}
+	}
+	walk(&node)
+	return out, nil
+}
+
+func (c *Checker) checkVersionsActions(rel string, doc map[string]any, allPaths []string) {
+	type actionEntry struct {
+		ID        string
+		Version   string
+		Manifests []string
+	}
+	type actionUse struct {
+		ID      string
+		Version string
+		File    string
+	}
+	workflows := make([]string, 0)
+	for _, p := range allPaths {
+		if strings.HasPrefix(p, ".github/workflows/") && (strings.HasSuffix(p, ".yml") || strings.HasSuffix(p, ".yaml")) {
+			workflows = append(workflows, p)
+		}
+	}
+	uses := make([]actionUse, 0)
+	for _, wf := range workflows {
+		workflowUses, err := versionsWorkflowUses(filepath.Join(c.root, wf))
+		if err != nil {
+			c.rulef("versions-action", "%s: parse workflow %s: %v", rel, wf, err)
+			continue
+		}
+		for _, use := range workflowUses {
+			if use == "" || strings.HasPrefix(use, "./") {
+				continue
+			}
+			if strings.HasPrefix(use, "docker://") {
+				c.rulef("versions-action", "%s: docker:// action %s in %s is not supported; use a pinned image in platform.versions.images", rel, use, wf)
+				continue
+			}
+			at := strings.LastIndex(use, "@")
+			if at <= 0 {
+				c.rulef("versions-action", "%s: uses %q in %s has no explicit @version", rel, use, wf)
+				continue
+			}
+			uses = append(uses, actionUse{ID: use[:at], Version: use[at+1:], File: wf})
+		}
+	}
+	entries := map[string]actionEntry{}
+	for _, raw := range asList(doc["actions"]) {
+		item, _ := asMap(raw)
+		entry := actionEntry{
+			ID:        stringValue(item["id"]),
+			Version:   stringValue(item["version"]),
+			Manifests: archStringList(item["manifests"]),
+		}
+		if entry.ID == "" || entry.Version == "" {
+			continue
+		}
+		if _, dup := entries[entry.ID]; dup {
+			c.rulef("versions-action", "%s: duplicate action %s", rel, entry.ID)
+			continue
+		}
+		entries[entry.ID] = entry
+		ref := entry.ID + "@" + entry.Version
+		if len(entry.Manifests) == 0 {
+			c.rulef("versions-action", "%s: action %s has no manifests", rel, entry.ID)
+		}
+		for _, manifest := range entry.Manifests {
+			if !strings.HasPrefix(manifest, ".github/workflows/") {
+				c.rulef("versions-action", "%s: action %s manifest %s must be a .github/workflows file", rel, entry.ID, manifest)
+				continue
+			}
+			text := readTextFile(filepath.Join(c.root, manifest))
+			if text == "" {
+				c.rulef("versions-action", "%s: action %s manifest %s is not readable", rel, entry.ID, manifest)
+				continue
+			}
+			if !strings.Contains(text, ref) {
+				c.rulef("versions-action", "%s: %s does not reference %s", rel, manifest, ref)
+			}
+		}
+	}
+	used := map[string]bool{}
+	for _, use := range uses {
+		entry, ok := entries[use.ID]
+		if !ok {
+			c.rulef("versions-action", "%s: workflow %s uses %s@%s but platform.versions.actions has no matching row", rel, use.File, use.ID, use.Version)
+			continue
+		}
+		if entry.Version != use.Version {
+			c.rulef("versions-action", "%s: %s@%s in %s, matrix says %s", rel, use.ID, use.Version, use.File, entry.Version)
+			continue
+		}
+		used[use.ID] = true
+	}
+	ids := make([]string, 0, len(entries))
+	for id := range entries {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		if !used[id] {
+			c.rulef("versions-action", "%s: registered action %s@%s is not used by any workflow", rel, id, entries[id].Version)
+		}
+	}
+}
+
+func (c *Checker) checkVersionsSpecs(rel string, doc map[string]any) {
+	seen := map[string]bool{}
+	for _, raw := range asList(doc["specs"]) {
+		item, _ := asMap(raw)
+		id := stringValue(item["id"])
+		version := stringValue(item["version"])
+		if id == "" {
+			continue
+		}
+		if seen[id] {
+			c.rulef("versions-spec", "%s: duplicate spec %s", rel, id)
+			continue
+		}
+		seen[id] = true
+		if id != "openapi" {
+			c.rulef("versions-spec", "%s: unknown spec %s (no generator consumes it)", rel, id)
+			continue
+		}
+		if version != "3.1.0" {
+			c.rulef("versions-spec", "%s: openapi version %q must be 3.1.0", rel, version)
+		}
+	}
+	if !seen["openapi"] {
+		c.rulef("versions-spec", "%s: specs missing required spec openapi", rel)
+	}
+}
+
+func (c *Checker) checkVersionsLibraries(rel string, doc map[string]any, goMods map[string]archGoMod, webPkgs map[string]archWebPackage) {
 	type libKey struct{ group, kind, source, version, manifest string }
 	covered := map[libKey]bool{}
-	librarySources := map[string]bool{}
 	libGroups, _ := asMap(doc["libraries"])
 	knownGroups := map[string]bool{}
 	requiredGroups := map[string]bool{}
@@ -333,7 +675,6 @@ func (c *Checker) checkVersions() {
 			if source == "" || version == "" {
 				continue
 			}
-			librarySources[source] = true
 			itemKind := ""
 			for _, manifest := range manifests {
 				manifestGroup := versionsManifestGroup(manifest)
@@ -427,7 +768,6 @@ func (c *Checker) checkVersions() {
 			}
 		}
 	}
-
 }
 
 // repoManifestFiles 返回版本矩阵需要覆盖的全仓清单/部署文件。
@@ -473,6 +813,32 @@ func archSplitImageRef(ref string) (string, string) {
 	return ref, ""
 }
 
+// VersionToolMinimum 是宿主工具最低版本（供 versions_report -check-tools 使用）。
+type VersionToolMinimum struct {
+	ID         string
+	MinVersion string
+}
+
+// LoadVersionToolMinimums 读取 platform.versions.tools 的最低版本声明。
+func LoadVersionToolMinimums(root string) ([]VersionToolMinimum, error) {
+	versionsPath := filepath.Join(root, "contracts/platform/versions.yaml")
+	doc, err := loadYAML(versionsPath)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]VersionToolMinimum, 0)
+	for _, raw := range asList(doc["tools"]) {
+		item, _ := asMap(raw)
+		id := stringValue(item["id"])
+		minVersion := stringValue(item["min_version"])
+		if id == "" || minVersion == "" {
+			continue
+		}
+		out = append(out, VersionToolMinimum{ID: id, MinVersion: minVersion})
+	}
+	return out, nil
+}
+
 // VersionReport 返回版本矩阵摘要与 versions-* 漂移提示；供 make versions-report 与 CI 失败提示使用。
 func VersionReport(root string) (string, []string) {
 	versionsPath := filepath.Join(root, "contracts/platform/versions.yaml")
@@ -481,16 +847,36 @@ func VersionReport(root string) (string, []string) {
 		return "", []string{fmt.Sprintf("platform.versions: load %s: %v", versionsPath, err)}
 	}
 	var b strings.Builder
-	b.WriteString("开发环境与依赖库版本矩阵（contracts/platform/versions.yaml）\n")
+	b.WriteString("全仓外部版本矩阵（contracts/platform/versions.yaml）\n")
 	toolchains := make([]string, 0)
 	for _, raw := range asList(doc["toolchains"]) {
 		item, _ := asMap(raw)
 		toolchains = append(toolchains, fmt.Sprintf("%s %s", stringValue(item["id"]), stringValue(item["version"])))
 	}
+	tools := make([]string, 0)
+	for _, raw := range asList(doc["tools"]) {
+		item, _ := asMap(raw)
+		tools = append(tools, fmt.Sprintf("%s >=%s", stringValue(item["id"]), stringValue(item["min_version"])))
+	}
 	images := make([]string, 0)
 	for _, raw := range asList(doc["images"]) {
 		item, _ := asMap(raw)
 		images = append(images, fmt.Sprintf("%s:%s", stringValue(item["id"]), stringValue(item["version"])))
+	}
+	services := make([]string, 0)
+	for _, raw := range asList(doc["services"]) {
+		item, _ := asMap(raw)
+		services = append(services, fmt.Sprintf("%s %s (%s)", stringValue(item["id"]), stringValue(item["version"]), stringValue(item["kind"])))
+	}
+	actions := make([]string, 0)
+	for _, raw := range asList(doc["actions"]) {
+		item, _ := asMap(raw)
+		actions = append(actions, fmt.Sprintf("%s@%s", stringValue(item["id"]), stringValue(item["version"])))
+	}
+	specs := make([]string, 0)
+	for _, raw := range asList(doc["specs"]) {
+		item, _ := asMap(raw)
+		specs = append(specs, fmt.Sprintf("%s %s", stringValue(item["id"]), stringValue(item["version"])))
 	}
 	libGroups, _ := asMap(doc["libraries"])
 	groupCounts := make([]string, 0, len(libGroups))
@@ -504,7 +890,11 @@ func VersionReport(root string) (string, []string) {
 		groupCounts = append(groupCounts, "无")
 	}
 	b.WriteString("工具链: " + strings.Join(toolchains, " · ") + "\n")
+	b.WriteString("工具: " + strings.Join(tools, " · ") + "\n")
 	b.WriteString("镜像: " + strings.Join(images, " · ") + "\n")
+	b.WriteString("服务引擎: " + strings.Join(services, " · ") + "\n")
+	b.WriteString("CI 动作: " + strings.Join(actions, " · ") + "\n")
+	b.WriteString("契约规范: " + strings.Join(specs, " · ") + "\n")
 	b.WriteString(fmt.Sprintf("依赖库: %d 行（%s）\n", totalLibs, strings.Join(groupCounts, " / ")))
 	c := &Checker{root: root}
 	c.checkVersions()

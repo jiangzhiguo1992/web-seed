@@ -3,6 +3,7 @@ package check
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -15,11 +16,21 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: [ "x" ]
-images: [ ]
 toolchains:
   - { id: go, description: "Go 工具链", version: 1.27.0, manifests: [ apps/api/go.mod ] }
   - { id: node, description: "Node 工具链", version: "26", manifests: [ apps/web/package.json ] }
   - { id: pnpm, description: "pnpm 工具链", version: 1.2.3, manifests: [ apps/web/package.json ] }
+tools:
+  - { id: docker, description: "容器引擎", min_version: "24.0", manifests: [ scripts/check-deploys.sh ] }
+  - { id: docker_compose, description: "服务编排工具", min_version: 2.20.0, manifests: [ scripts/check-deploys.sh ] }
+images:
+  - { id: postgres, description: "示例数据库镜像", version: 17-alpine, manifests: [ deploys/compose.yaml ] }
+services:
+  - { id: postgres, description: "示例数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
+actions:
+  - { id: actions/checkout, description: "检出仓库源码", version: v4, manifests: [ .github/workflows/ci.yml ] }
+specs:
+  - { id: openapi, description: "HTTP 契约输出规范", version: 3.1.0 }
 libraries:
   apps.api:
     - { id: lib, description: "示例 Go 库", source: "example.com/lib", version: v1.0.0, manifests: [ apps/api/go.mod ], forbidden: [ ] }
@@ -32,11 +43,21 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: [ "x" ]
-images: [ ]
 toolchains:
   - { id: go, description: "Go 工具链", version: 1.27.0, manifests: [ apps/api/go.mod, scripts/cmd/go.mod ] }
   - { id: node, description: "Node 工具链", version: "26", manifests: [ apps/web/package.json ] }
   - { id: pnpm, description: "pnpm 工具链", version: 1.2.3, manifests: [ apps/web/package.json ] }
+tools:
+  - { id: docker, description: "容器引擎", min_version: "24.0", manifests: [ scripts/check-deploys.sh ] }
+  - { id: docker_compose, description: "服务编排工具", min_version: 2.20.0, manifests: [ scripts/check-deploys.sh ] }
+images:
+  - { id: postgres, description: "示例数据库镜像", version: 17-alpine, manifests: [ deploys/compose.yaml ] }
+services:
+  - { id: postgres, description: "示例数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
+actions:
+  - { id: actions/checkout, description: "检出仓库源码", version: v4, manifests: [ .github/workflows/ci.yml ] }
+specs:
+  - { id: openapi, description: "HTTP 契约输出规范", version: 3.1.0 }
 libraries:
   apps.api:
     - { id: lib, description: "示例 Go 库", source: "example.com/lib", version: v1.0.0, manifests: [ apps/api/go.mod ], forbidden: [ ] }
@@ -46,10 +67,29 @@ libraries:
     - { id: lib, description: "示例 Go 库", source: "example.com/lib", version: v1.0.0, manifests: [ scripts/cmd/go.mod ], forbidden: [ ] }
 `
 
+const versionsWorkflowFixture = `name: ci
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+`
+
+const versionsComposeFixture = `services:
+  postgres:
+    image: postgres:17-alpine
+`
+
+const versionsStorageFixture = `id: data.storage
+supported_engines: [ postgres ]
+supported_cache_engines: [ ]
+`
+
 func versionsFixture(t *testing.T, contract string) string {
 	t.Helper()
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/versions.yaml", contract)
+	writeCapFile(t, root, "contracts/data/storage.yaml", versionsStorageFixture)
 	writeCapFile(t, root, "apps/api/go.mod", "module example.com/demo\n\ngo 1.27.0\n\nrequire example.com/lib v1.0.0\n")
 	writeCapFile(t, root, "apps/web/package.json", `{
   "name": "demo",
@@ -57,6 +97,9 @@ func versionsFixture(t *testing.T, contract string) string {
   "engines": { "node": ">=26" },
   "dependencies": { "vue": "^3.5.0" }
 }`)
+	writeCapFile(t, root, "scripts/check-deploys.sh", "#!/usr/bin/env bash\n# docker compose helper\n")
+	writeCapFile(t, root, "deploys/compose.yaml", versionsComposeFixture)
+	writeCapFile(t, root, ".github/workflows/ci.yml", versionsWorkflowFixture)
 	return root
 }
 
@@ -130,15 +173,34 @@ func TestVersionsMetaFieldOrderAndLimits(t *testing.T) {
 			t.Fatalf("%s field order = %v, want %v", where, got, want)
 		}
 	}
-	for _, typ := range []string{"images", "toolchains"} {
-		f, ok := contractspec.FindField(schema.Fields, typ)
+	topWant := []string{"id", "summary", "schema_version", "stability", "do_not", "toolchains", "tools", "images", "services", "actions", "specs", "libraries"}
+	checkOrder("platform.versions", schema.Fields, topWant...)
+
+	for _, tc := range []struct {
+		field string
+		order []string
+	}{
+		{"toolchains", []string{"id", "description", "version", "manifests"}},
+		{"tools", []string{"id", "description", "min_version", "manifests"}},
+		{"images", []string{"id", "description", "version", "manifests"}},
+		{"services", []string{"id", "description", "kind", "version", "manifests"}},
+		{"actions", []string{"id", "description", "version", "manifests"}},
+		{"specs", []string{"id", "description", "version"}},
+	} {
+		f, ok := contractspec.FindField(schema.Fields, tc.field)
 		if !ok {
-			t.Fatalf("meta missing %s", typ)
+			t.Fatalf("meta missing %s", tc.field)
 		}
-		checkOrder(typ, f.ItemFields, "id", "description", "version", "manifests")
-		desc, _ := contractspec.FindField(f.ItemFields, "description")
+		if !f.Required || f.UniqueKey != "id" {
+			t.Fatalf("%s must be required with unique_key id: %+v", tc.field, f)
+		}
+		checkOrder(tc.field, f.ItemFields, tc.order...)
+		desc, ok := contractspec.FindField(f.ItemFields, "description")
+		if !ok {
+			t.Fatalf("%s missing description", tc.field)
+		}
 		if n, ok := toInt(desc.MaxLen); !ok || n != 20 {
-			t.Fatalf("%s.description max_len = %v, want 20", typ, desc.MaxLen)
+			t.Fatalf("%s.description max_len = %v, want 20", tc.field, desc.MaxLen)
 		}
 	}
 	libs, ok := contractspec.FindField(schema.Fields, "libraries")
@@ -162,9 +224,12 @@ func TestVersionsMetaFieldOrderAndLimits(t *testing.T) {
 		t.Fatalf("libraries.forbidden unique_key = %q, want name", forbid.UniqueKey)
 	}
 	checkOrder("forbidden", forbid.ItemFields, "name", "reason")
-	desc, _ := contractspec.FindField(libs.ItemFields, "description")
-	if n, ok := toInt(desc.MaxLen); !ok || n != 20 {
-		t.Fatalf("libraries.description max_len = %v, want 20", desc.MaxLen)
+
+	// 新增类别不得保留旧结构字段，也不得允许未知顶层类别。
+	for _, old := range []string{"datastores", "docker", "ci_actions", "protocols"} {
+		if _, ok := contractspec.FindField(schema.Fields, old); ok {
+			t.Fatalf("meta unexpectedly declares legacy/duplicate category %s", old)
+		}
 	}
 }
 
@@ -248,6 +313,66 @@ func TestVersionsContractRejectsInvalidShape(t *testing.T) {
 			new:  "  apps-api:",
 			want: []string{"[schema.pattern]"},
 		},
+		{
+			name: "missing tools category",
+			old: `tools:
+  - { id: docker, description: "容器引擎", min_version: "24.0", manifests: [ scripts/check-deploys.sh ] }
+  - { id: docker_compose, description: "服务编排工具", min_version: 2.20.0, manifests: [ scripts/check-deploys.sh ] }
+`,
+			new:  "",
+			want: []string{"[schema.required]", `missing required field "tools"`},
+		},
+		{
+			name: "unknown tool",
+			old:  `id: docker_compose, description: "服务编排工具"`,
+			new:  `id: podman, description: "服务编排工具"`,
+			want: []string{"[schema.enum]"},
+		},
+		{
+			name: "bad min_version",
+			old:  `min_version: "24.0"`,
+			new:  `min_version: "24"`,
+			want: []string{"[schema.pattern]"},
+		},
+		{
+			name: "unknown service kind",
+			old:  `kind: database`,
+			new:  `kind: graphdb`,
+			want: []string{"[schema.enum]"},
+		},
+		{
+			name: "service version range",
+			old:  `kind: database, version: "17"`,
+			new:  `kind: database, version: latest`,
+			want: []string{"[schema.pattern]"},
+		},
+		{
+			name: "duplicate service id",
+			old:  `  - { id: postgres, description: "示例数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
+			new: `  - { id: postgres, description: "示例数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
+  - { id: postgres, description: "示例数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
+			want: []string{"[schema.unique]", `duplicate "postgres"`},
+		},
+		{
+			name: "bad action id",
+			old:  `id: actions/checkout`,
+			new:  `id: checkout`,
+			want: []string{"[schema.pattern]"},
+		},
+		{
+			name: "non-3.1.0 spec version",
+			old:  `version: 3.1.0`,
+			new:  `version: 3.1.1`,
+			want: []string{"[schema.pattern]"},
+		},
+		{
+			name: "legacy datastores category",
+			old:  `services:`,
+			new: `datastores:
+  - { id: postgres, description: "示例数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml ] }
+services:`,
+			want: []string{"[schema.unknown-field]", `unknown field "datastores"`},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -312,6 +437,8 @@ func TestVersionsQuoteRules(t *testing.T) {
 		t.Fatalf("versions top-level summary must still be quoted: %s", got)
 	}
 }
+
+var yamlNumericScalarRe = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
 
 func TestVersionsItemQuoteStyle(t *testing.T) {
 	path := filepath.Join(repoRoot(t), "contracts/platform/versions.yaml")
@@ -394,9 +521,9 @@ func TestVersionsItemQuoteStyle(t *testing.T) {
 				}
 				continue
 			}
-			if key == "version" && value.Value == "26" {
+			if yamlNumericScalarRe.MatchString(value.Value) {
 				if value.Style != yaml.DoubleQuotedStyle {
-					t.Fatalf("%s.%s=%q: numeric version must stay double-quoted", where, key, value.Value)
+					t.Fatalf("%s.%s=%q: numeric-looking value must stay double-quoted", where, key, value.Value)
 				}
 				continue
 			}
@@ -405,7 +532,7 @@ func TestVersionsItemQuoteStyle(t *testing.T) {
 			}
 		}
 	}
-	for _, field := range []string{"images", "toolchains"} {
+	for _, field := range []string{"toolchains", "tools", "images", "services", "actions", "specs"} {
 		seq := top[field]
 		if seq == nil || seq.Kind != yaml.SequenceNode {
 			t.Fatalf("%s must be sequence", field)
@@ -478,7 +605,10 @@ func TestVersionsImageCoverage(t *testing.T) {
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-image]") || !strings.Contains(got, "node:20-alpine") {
 		t.Fatalf("unregistered image not reported: %v", c.errs)
 	}
-	contract := strings.Replace(versionsTestContract, "images: [ ]", "images:\n  - { id: node, description: \"前端构建镜像\", version: 20-alpine, manifests: [ deploys/web/Dockerfile ] }", 1)
+	contract := strings.Replace(versionsTestContract,
+		`  - { id: postgres, description: "示例数据库镜像", version: 17-alpine, manifests: [ deploys/compose.yaml ] }`,
+		`  - { id: postgres, description: "示例数据库镜像", version: 17-alpine, manifests: [ deploys/compose.yaml ] }
+  - { id: node, description: "前端构建镜像", version: 20-alpine, manifests: [ deploys/web/Dockerfile ] }`, 1)
 	writeCapFile(t, root, "contracts/platform/versions.yaml", contract)
 	c.errs = nil
 	c.checkVersions()
@@ -496,6 +626,243 @@ func TestVersionsImageMustBePinned(t *testing.T) {
 	if !strings.Contains(got, "[versions-image]") || !strings.Contains(got, "has no explicit tag") {
 		t.Fatalf("unpinned image not reported: %v", c.errs)
 	}
+}
+
+func TestVersionsTools(t *testing.T) {
+	t.Run("missing required tool", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract,
+			`  - { id: docker_compose, description: "服务编排工具", min_version: 2.20.0, manifests: [ scripts/check-deploys.sh ] }
+`, "", 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-tool]") || !strings.Contains(got, "missing required tool docker_compose") {
+			t.Fatalf("missing tool not reported: %v", c.errs)
+		}
+	})
+	t.Run("missing manifest", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract,
+			`min_version: "24.0", manifests: [ scripts/check-deploys.sh ]`,
+			`min_version: "24.0", manifests: [ scripts/missing.sh ]`, 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "[versions-tool]") || !strings.Contains(got, "scripts/missing.sh is not readable") {
+			t.Fatalf("missing tool manifest not reported: %v", c.errs)
+		}
+	})
+	t.Run("empty min_version", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract,
+			`min_version: "24.0"`, `min_version: ""`, 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-tool]") || !strings.Contains(got, "has no min_version") {
+			t.Fatalf("empty min_version not reported: %v", c.errs)
+		}
+	})
+}
+
+func TestVersionsServices(t *testing.T) {
+	t.Run("storage engine missing service", func(t *testing.T) {
+		root := versionsFixture(t, versionsTestContract)
+		writeCapFile(t, root, "contracts/data/storage.yaml", "supported_engines: [ postgres, mysql ]\nsupported_cache_engines: [ ]\n")
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "[versions-service]") || !strings.Contains(got, "data storage engine mysql is not registered") {
+			t.Fatalf("unregistered storage engine not reported: %v", c.errs)
+		}
+	})
+	t.Run("storage cache engine missing service", func(t *testing.T) {
+		root := versionsFixture(t, versionsTestContract)
+		writeCapFile(t, root, "contracts/data/storage.yaml", "supported_engines: [ postgres ]\nsupported_cache_engines: [ redis ]\n")
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "[versions-service]") || !strings.Contains(got, "data cache engine redis is not registered") {
+			t.Fatalf("unregistered cache engine not reported: %v", c.errs)
+		}
+	})
+	t.Run("image tag mismatch", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract,
+			`version: 17-alpine`, `version: 16-alpine`, 1)
+		root := versionsFixture(t, contract)
+		writeCapFile(t, root, "deploys/compose.yaml", "services:\n  postgres:\n    image: postgres:16-alpine\n")
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "[versions-service]") || !strings.Contains(got, "does not match service postgres version 17") {
+			t.Fatalf("service/image tag mismatch not reported: %v", c.errs)
+		}
+	})
+	t.Run("manifest does not mention service", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract,
+			`manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
+			`manifests: [ contracts/data/storage.yaml, deploys/compose.yaml, README.md ] }`, 1)
+		root := versionsFixture(t, contract)
+		writeCapFile(t, root, "README.md", "no engine here\n")
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "[versions-service]") || !strings.Contains(got, "service postgres manifest README.md does not mention postgres") {
+			t.Fatalf("manifest without service id not reported: %v", c.errs)
+		}
+	})
+	t.Run("database service not in storage", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract,
+			`services:
+  - { id: postgres, description: "示例数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
+			`services:
+  - { id: postgres, description: "示例数据库引擎", kind: database, version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
+  - { id: mysql, description: "多余数据库引擎", kind: database, version: "8", manifests: [ contracts/data/storage.yaml ] }`, 1)
+		root := versionsFixture(t, contract)
+		writeCapFile(t, root, "contracts/data/storage.yaml", "supported_engines: [ postgres ]\nsupported_cache_engines: [ ]\n# mysql mention\n")
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "[versions-service]") || !strings.Contains(got, "database service mysql is not listed in data.storage.supported_engines") {
+			t.Fatalf("service not listed in storage not reported: %v", c.errs)
+		}
+	})
+	t.Run("service kind mismatch", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract,
+			`kind: database`, `kind: cache`, 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "kind cache, want database") {
+			t.Fatalf("kind mismatch not reported: %v", c.errs)
+		}
+	})
+	t.Run("service without image", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract,
+			`  - { id: postgres, description: "示例数据库镜像", version: 17-alpine, manifests: [ deploys/compose.yaml ] }
+`, "", 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "has no container image in platform.versions.images") {
+			t.Fatalf("service without image not reported: %v", c.errs)
+		}
+	})
+}
+
+func TestVersionsActions(t *testing.T) {
+	t.Run("unregistered workflow action", func(t *testing.T) {
+		root := versionsFixture(t, versionsTestContract)
+		writeCapFile(t, root, ".github/workflows/ci.yml", versionsWorkflowFixture+"      - uses: actions/upload-artifact@v4\n")
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "[versions-action]") || !strings.Contains(got, "uses actions/upload-artifact@v4") {
+			t.Fatalf("unregistered action not reported: %v", c.errs)
+		}
+	})
+	t.Run("workflow action version mismatch", func(t *testing.T) {
+		root := versionsFixture(t, versionsTestContract)
+		writeCapFile(t, root, ".github/workflows/ci.yml", versionsWorkflowFixture+"      - uses: actions/checkout@v5\n")
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "[versions-action]") || !strings.Contains(got, "actions/checkout@v5 in .github/workflows/ci.yml, matrix says v4") {
+			t.Fatalf("action version mismatch not reported: %v", c.errs)
+		}
+	})
+	t.Run("registered action not used", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract,
+			`  - { id: actions/checkout, description: "检出仓库源码", version: v4, manifests: [ .github/workflows/ci.yml ] }`,
+			`  - { id: actions/checkout, description: "检出仓库源码", version: v4, manifests: [ .github/workflows/ci.yml ] }
+  - { id: actions/setup-node, description: "安装 Node 工具链", version: v4, manifests: [ .github/workflows/ci.yml ] }`, 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "registered action actions/setup-node@v4 is not used by any workflow") {
+			t.Fatalf("unused registered action not reported: %v", c.errs)
+		}
+	})
+	t.Run("action manifest not workflow", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract,
+			`manifests: [ .github/workflows/ci.yml ] }`,
+			`manifests: [ apps/web/package.json ] }`, 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "must be a .github/workflows file") {
+			t.Fatalf("non-workflow action manifest not reported: %v", c.errs)
+		}
+	})
+	t.Run("local action ignored", func(t *testing.T) {
+		root := versionsFixture(t, versionsTestContract)
+		writeCapFile(t, root, ".github/workflows/ci.yml", versionsWorkflowFixture+"      - uses: ./.github/actions/local\n")
+		c := &Checker{root: root}
+		c.checkVersions()
+		if len(c.errs) != 0 {
+			t.Fatalf("local action should be ignored: %v", c.errs)
+		}
+	})
+	t.Run("unpinned action use", func(t *testing.T) {
+		root := versionsFixture(t, versionsTestContract)
+		writeCapFile(t, root, ".github/workflows/ci.yml", versionsWorkflowFixture+"      - uses: actions/setup-node\n")
+		c := &Checker{root: root}
+		c.checkVersions()
+		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-action]") || !strings.Contains(got, "has no explicit @version") {
+			t.Fatalf("unpinned action use not reported: %v", c.errs)
+		}
+	})
+	t.Run("malformed workflow", func(t *testing.T) {
+		root := versionsFixture(t, versionsTestContract)
+		writeCapFile(t, root, ".github/workflows/ci.yml", "jobs: [\n")
+		c := &Checker{root: root}
+		c.checkVersions()
+		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-action]") || !strings.Contains(got, "parse workflow .github/workflows/ci.yml") {
+			t.Fatalf("malformed workflow not reported: %v", c.errs)
+		}
+	})
+}
+
+func TestVersionsSpecs(t *testing.T) {
+	t.Run("missing openapi spec", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract,
+			`specs:
+  - { id: openapi, description: "HTTP 契约输出规范", version: 3.1.0 }
+`, "", 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-spec]") || !strings.Contains(got, "specs missing required spec openapi") {
+			t.Fatalf("missing openapi spec not reported: %v", c.errs)
+		}
+	})
+	t.Run("wrong openapi line", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract,
+			`version: 3.1.0`, `version: 3.1.1`, 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-spec]") || !strings.Contains(got, "must be 3.1.0") {
+			t.Fatalf("wrong openapi version not reported: %v", c.errs)
+		}
+	})
+	t.Run("unknown spec", func(t *testing.T) {
+		contract := strings.Replace(versionsTestContract,
+			`specs:
+  - { id: openapi, description: "HTTP 契约输出规范", version: 3.1.0 }`,
+			`specs:
+  - { id: openapi, description: "HTTP 契约输出规范", version: 3.1.0 }
+  - { id: graphql, description: "未消费的规范", version: 3.1.0 }`, 1)
+		root := versionsFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "unknown spec graphql") {
+			t.Fatalf("unknown spec not reported: %v", c.errs)
+		}
+	})
 }
 
 func TestVersionsLibraryMismatchAndMissing(t *testing.T) {
@@ -615,7 +982,14 @@ func TestVersionsReportOnRepo(t *testing.T) {
 	if len(hints) != 0 {
 		t.Fatalf("versions report found drift on repo: %v", hints)
 	}
-	for _, want := range []string{"工具链:", "go 1.27.0", "node 26", "pnpm 12.18.0", "镜像:", "postgres:17-alpine", "依赖库: 37 行（apps.api 9 / apps.web 19 / scripts.cmd 9）"} {
+	for _, want := range []string{
+		"全仓外部版本矩阵", "工具链: go 1.27.0 · node 26 · pnpm 12.18.0",
+		"工具: docker >=24.0 · docker_compose >=2.20.0",
+		"镜像:", "postgres:17-alpine", "redis:8-alpine",
+		"服务引擎: postgres 17 (database) · redis 8 (cache)",
+		"CI 动作: actions/checkout@v4", "契约规范: openapi 3.1.0",
+		"依赖库: 37 行（apps.api 9 / apps.web 19 / scripts.cmd 9）",
+	} {
 		if !strings.Contains(report, want) {
 			t.Fatalf("versions report missing %q:\n%s", want, report)
 		}
@@ -641,5 +1015,26 @@ func TestVersionsReportGivesActionableHints(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing actionable hint %q in:\n%s", want, got)
 		}
+	}
+}
+
+func TestVersionsToolMinimumsOnRepo(t *testing.T) {
+	mins, err := LoadVersionToolMinimums(repoRoot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, m := range mins {
+		got[m.ID] = m.MinVersion
+	}
+	if got["docker"] == "" || got["docker_compose"] == "" {
+		t.Fatalf("tool minimums = %v, want docker and docker_compose", got)
+	}
+	script, err := os.ReadFile(filepath.Join(repoRoot(t), "scripts/check-deploys.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(script), "versions_report -root \"$ROOT\" -check-tools") {
+		t.Fatalf("check-deploys.sh does not enforce platform.versions.tools minimums")
 	}
 }

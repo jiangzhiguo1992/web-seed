@@ -59,6 +59,10 @@ func Build(root string) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	openAPIVersion, err := openapispec.PlatformOpenAPIVersion(root)
+	if err != nil {
+		return nil, err
+	}
 	byID := map[string]map[string]any{}
 	fileOwnerByID := map[string]string{}
 	fileStabilityByID := map[string]string{}
@@ -116,7 +120,7 @@ func Build(root string) (map[string][]byte, error) {
 			continue
 		}
 		spec := map[string]any{
-			"openapi": openapispec.PlatformOpenAPIVersion,
+			"openapi": openAPIVersion,
 			"info": map[string]any{
 				"title":   pj.Project.Name + " " + appName + " API",
 				"version": pj.Project.Version,

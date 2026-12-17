@@ -289,7 +289,7 @@ api-dev: ## 启动 API
 web-dev: ## 启动前端
 	pnpm -C apps/web --filter @webseed/admin dev
 
-compose-up: ## 启动本地依赖（PG）
+compose-up: ## 启动本地依赖（PostgreSQL / Redis）
 	docker compose -f $(COMPOSE_FILE) --profile core up -d
 
 compose-down: ## 停止本地依赖
@@ -307,7 +307,7 @@ derive-smoke: ## 派生烟雾测试：临时目录 derive + contract-check + gen
 check-docs: ## 检查文档关键路径
 	./scripts/check-docs.sh
 
-versions-report: ## 打印版本矩阵摘要；发现漂移时提示需同步的 platform.versions 条目
+versions-report: ## 打印全仓外部版本矩阵摘要；发现漂移时提示需同步的 platform.versions 条目
 	cd scripts/cmd && go run ./versions_report -root "$(CURDIR)"
 
 deploy-check: ## 校验部署资产：Dockerfile 构建上下文与 compose 配置

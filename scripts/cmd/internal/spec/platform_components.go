@@ -10,9 +10,6 @@ import (
 	"strings"
 )
 
-// PlatformOpenAPIVersion 是平台固定输出的 OpenAPI 版本。
-const PlatformOpenAPIVersion = "3.1.0"
-
 // defaultErrorCodeMin/Max 是没有声明码表区间时的平台兜底范围。
 const (
 	defaultErrorCodeMin = 10000

@@ -2,7 +2,7 @@
 
 环境级部署资产统一放在这里；应用目录只保留代码与构建上下文自己的忽略文件。
 
-- `compose.yaml`：本地依赖编排（PostgreSQL 17，`profiles: ["core"]`）。
+- `compose.yaml`：本地依赖编排（PostgreSQL 17、Redis 8，`profiles: ["core"]`）。
 - `api/Dockerfile`：构建上下文 `apps/api`，`docker build -f deploys/api/Dockerfile apps/api`。
 - `web/Dockerfile`：构建上下文 `apps/web`，`docker build -f deploys/web/Dockerfile apps/web`。
 - `.dockerignore` 属于各自构建上下文根：`apps/api/.dockerignore` 与 `apps/web/.dockerignore`。
