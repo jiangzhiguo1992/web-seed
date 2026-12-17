@@ -10,21 +10,7 @@ supported_engines: [ postgres ]
 supported_cache_engines: [ redis ]
 not_supported_topologies: [ sharding, multi-primary, cross-region, outbox ]
 
-id_generation_methods:
-  - auto_increment
-  - database_sequence
-  - snowflake
-  - sonyflake
-  - segment
-  - redis_increment
-  - uuid_v4
-  - uuid_v7
-  - ulid
-  - ksuid
-  - xid
-  - nanoid
-  - objectid
-  - cuid2
+id_generation_methods: [ auto_increment, database_sequence, segment, snowflake, uuid_v7, objectid, nanoid ]
 
 tables:
   postgres:
