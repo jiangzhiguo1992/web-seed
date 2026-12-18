@@ -1,7 +1,7 @@
-# 入口访问策略：audits 为 API 级审计（middleware 按 protocol operation 产出）；limits 按具体 HTTP operation 声明；审计失败只记日志。
+# 入口访问策略：limits 按具体 HTTP operation 声明入口限流；auths 显式声明需要用户认证的 HTTP operation 并与 cap.http_route 双向对账；audits 为 API 级审计并显式引用落表与 storage.records 规则项；审计失败只记日志。
 
 id: platform.access
-summary: "入口访问策略：协议入口限流与 API 级审计事件记录"
+summary: "入口访问策略：协议入口限流、认证范围与审计事件记录"
 schema_version: 1
 stability: draft
 do_not:
@@ -12,6 +12,41 @@ do_not:
   - "限流只在协议入口声明，不在 service 上声明 per-service 限流"
   - "审计记录保留天数取 platform.configs.backend.security.audit.retention_days"
 
+auths:
+  http:
+    - cap.protocols.http.dictionary.paths.admin.v1.dictionary.get
+    - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post
+    - 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get'
+    - cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post
+    - 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get'
+    - 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch'
+    - 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete'
+    - 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get'
+    - 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post'
+    - 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post'
+    - cap.protocols.http.attachment.paths.admin.v1.attachment.get
+    - cap.protocols.http.attachment.paths.admin.v1.attachment.post
+    - 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get'
+    - 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete'
+    - 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post'
+    - 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get'
+    - 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post'
+    - cap.protocols.http.unit.paths.admin.v1.unit.get
+    - 'cap.protocols.http.unit.paths.admin.v1.unit/{code}.get'
+    - 'cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get'
+    - cap.protocols.http.audit.paths.admin.v1.audit/report.post
+    - cap.protocols.http.account.paths.admin.v1.account.get
+    - cap.protocols.http.account.paths.admin.v1.account.post
+    - 'cap.protocols.http.account.paths.admin.v1.account/{id}.get'
+    - 'cap.protocols.http.account.paths.admin.v1.account/{id}.patch'
+    - 'cap.protocols.http.account.paths.admin.v1.account/{id}.delete'
+    - 'cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post'
+    - 'cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post'
+    - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post
+    - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post
+    - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post
+    - cap.protocols.http.auth.paths.admin.v1.auth/me.get
+
 limits:
   - { id: http_global, kind: global, count: 600, window_seconds: 60, protocols: [ cap.protocols.http.account.paths.admin.v1.account.get, cap.protocols.http.account.paths.admin.v1.account.post, 'cap.protocols.http.account.paths.admin.v1.account/{id}.get', 'cap.protocols.http.account.paths.admin.v1.account/{id}.patch', 'cap.protocols.http.account.paths.admin.v1.account/{id}.delete', 'cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post', 'cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post', cap.protocols.http.attachment.paths.admin.v1.attachment.get, cap.protocols.http.attachment.paths.admin.v1.attachment.post, 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get', 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete', 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post', 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get', 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post', cap.protocols.http.audit.paths.admin.v1.audit/report.post, cap.protocols.http.auth.paths.admin.v1.auth/login.post, cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post, cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post, cap.protocols.http.auth.paths.admin.v1.auth/refresh.post, cap.protocols.http.auth.paths.admin.v1.auth/logout.post, cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post, cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post, cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post, cap.protocols.http.auth.paths.admin.v1.auth/me.get, cap.protocols.http.dictionary.paths.admin.v1.dictionary.get, cap.protocols.http.dictionary.paths.admin.v1.dictionary.post, cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post, 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get', 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get', 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch', 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete', 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get', 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post', 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post', cap.protocols.http.unit.paths.admin.v1.unit.get, 'cap.protocols.http.unit.paths.admin.v1.unit/{code}.get', 'cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get' ] }
   - { id: http_account_shared, kind: account, count: 60, window_seconds: 60, protocols: [ cap.protocols.http.account.paths.admin.v1.account.get, cap.protocols.http.account.paths.admin.v1.account.post, 'cap.protocols.http.account.paths.admin.v1.account/{id}.get', 'cap.protocols.http.account.paths.admin.v1.account/{id}.patch', 'cap.protocols.http.account.paths.admin.v1.account/{id}.delete', 'cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post', 'cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post', cap.protocols.http.attachment.paths.admin.v1.attachment.get, cap.protocols.http.attachment.paths.admin.v1.attachment.post, 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get', 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete', 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post', 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get', 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post', cap.protocols.http.audit.paths.admin.v1.audit/report.post, cap.protocols.http.dictionary.paths.admin.v1.dictionary.get, cap.protocols.http.dictionary.paths.admin.v1.dictionary.post, cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post, 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get', 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get', 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch', 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete', 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get', 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post', 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post', cap.protocols.http.unit.paths.admin.v1.unit.get, 'cap.protocols.http.unit.paths.admin.v1.unit/{code}.get', 'cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get' ] }
@@ -20,31 +55,31 @@ limits:
 
 audits:
   backend:
-    - { id: account_create, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.account.paths.admin.v1.account.post, table: audit_backend_log }
-    - { id: account_update, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.patch', table: audit_backend_log }
-    - { id: account_delete, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.delete', table: audit_backend_log }
-    - { id: account_activate, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post', table: audit_backend_log }
-    - { id: account_suspend, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post', table: audit_backend_log }
-    - { id: attachment_create_upload, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.attachment.paths.admin.v1.attachment.post, table: audit_backend_log }
-    - { id: attachment_complete_upload, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post', table: audit_backend_log }
-    - { id: attachment_delete, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete', table: audit_backend_log }
-    - { id: attachment_fail_upload, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post', table: audit_backend_log }
-    - { id: auth_login, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/login.post, table: audit_backend_log }
-    - { id: verification_send, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post, table: audit_backend_log }
-    - { id: verification_verify, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post, table: audit_backend_log }
-    - { id: token_refresh, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/refresh.post, table: audit_backend_log }
-    - { id: token_logout, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/logout.post, table: audit_backend_log }
-    - { id: auth_bind_password, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post, table: audit_backend_log }
-    - { id: auth_bind_phone, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post, table: audit_backend_log }
-    - { id: auth_bind_email, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post, table: audit_backend_log }
-    - { id: dictionary_create, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.post, table: audit_backend_log }
-    - { id: dictionary_update, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch', table: audit_backend_log }
-    - { id: dictionary_import, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post, table: audit_backend_log }
-    - { id: dictionary_move, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post', table: audit_backend_log }
-    - { id: dictionary_set_status, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post', table: audit_backend_log }
-    - { id: dictionary_delete, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete', table: audit_backend_log }
+    - { id: account_create, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.account.paths.admin.v1.account.post }
+    - { id: account_update, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.patch' }
+    - { id: account_delete, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.delete' }
+    - { id: account_activate, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post' }
+    - { id: account_suspend, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post' }
+    - { id: attachment_create_upload, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.attachment.paths.admin.v1.attachment.post }
+    - { id: attachment_complete_upload, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post' }
+    - { id: attachment_delete, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete' }
+    - { id: attachment_fail_upload, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post' }
+    - { id: auth_login, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/login.post }
+    - { id: verification_send, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post }
+    - { id: verification_verify, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post }
+    - { id: token_refresh, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/refresh.post }
+    - { id: token_logout, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/logout.post }
+    - { id: auth_bind_password, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post }
+    - { id: auth_bind_phone, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post }
+    - { id: auth_bind_email, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post }
+    - { id: dictionary_create, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.post }
+    - { id: dictionary_update, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch' }
+    - { id: dictionary_import, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post }
+    - { id: dictionary_move, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post' }
+    - { id: dictionary_set_status, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post' }
+    - { id: dictionary_delete, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete' }
   frontend:
-    - { id: account_delete_broadcast, event: feature.topics.broadcasts.account_deleted, action: feature.pages.account_delete_confirm.actions.confirm.steps.notify, table: audit_frontend_log }
+    - { id: account_delete_broadcast, table: audit_frontend_log, record: frontend, event: feature.topics.broadcasts.account_deleted, action: feature.pages.account_delete_confirm.actions.confirm.steps.notify }
 
 storage:
   records:
