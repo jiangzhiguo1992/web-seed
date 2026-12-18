@@ -444,7 +444,7 @@ export type OperationTypes = {
     }
     response: OpenApiApiAccountResponse
   }
-  "cap.protocols.http.account.paths.admin.v1.account/{id}.patch": {
+  "cap.protocols.http.account.paths.admin.v1.account/{id}.put": {
     request: {
       Accept?: "application/json"
       id: number
@@ -693,7 +693,7 @@ export type OperationTypes = {
     }
     response: OpenApiApiDictionaryResponse
   }
-  "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch": {
+  "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put": {
     request: {
       Accept?: "application/json"
       color?: string | null

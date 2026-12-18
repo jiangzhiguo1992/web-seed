@@ -65,10 +65,10 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			wantText: "response.201[0].headers[0]: Content-Type text/html is not in platform.protocol.http.request.header_values.content-types",
 		},
 		{
-			name:     "response content type must match body kind",
+			name:     "response content type must match data kind",
 			file:     "contracts/capabilities/protocols/http/account.yaml",
-			old:      "body: { kind: json, type: data.entities.account",
-			new:      "body: { kind: text, type: data.entities.account",
+			old:      "data: { kind: json, type: data.entities.account",
+			new:      "data: { kind: text, type: data.entities.account",
 			wantRule: "http-headers",
 			wantText: "must equal body kind media type",
 		},

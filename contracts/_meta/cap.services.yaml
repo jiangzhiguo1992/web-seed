@@ -96,8 +96,8 @@ fields:
         description: "步骤清单；每一步显式声明 goto"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "步骤 ID" }
-          - { name: kind, type: _types.basics.string, required: true, enum: [ query, service, queue, cron_start, cron_stop, protocol, when, logic ], description: "步骤类型：query=查询、service=服务、protocol=外部协议交互标记、queue=投递消息队列、cron_start=周期任务启动标记、cron_stop=周期任务停止标记、when=分支、logic=手写" }
           - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
+          - { name: kind, type: _types.basics.string, required: true, enum: [ query, service, queue, cron_start, cron_stop, protocol, when, logic ], description: "步骤类型：query=查询、service=服务、protocol=外部协议交互标记、queue=投递消息队列、cron_start=周期任务启动标记、cron_stop=周期任务停止标记、when=分支、logic=手写" }
 
           - name: input
             type: _types.structures.list<_types.structures.object>

@@ -168,6 +168,9 @@ func TestCapabilityContractTemplateHardening(t *testing.T) {
 	if !ok {
 		t.Fatal("cap.services.services.steps missing")
 	}
+	if len(steps.ItemFields) < 3 || steps.ItemFields[0].Name != "id" || steps.ItemFields[1].Name != "summary" || steps.ItemFields[2].Name != "kind" {
+		t.Fatalf("cap.services.services.steps must declare id, summary, kind in order, got %#v", steps.ItemFields[:min(len(steps.ItemFields), 3)])
+	}
 	kind, ok := contractspec.FindField(steps.ItemFields, "kind")
 	if !ok {
 		t.Fatal("cap.services.services.steps.kind missing")
@@ -195,6 +198,59 @@ func TestCapabilityContractTemplateHardening(t *testing.T) {
 	}
 	if !rules.Required {
 		t.Fatal("cap.services.steps.rules must be required")
+	}
+
+	storageSchema, _, err := contractspec.LoadSchemaByType(root, "data.storage")
+	if err != nil {
+		t.Fatal(err)
+	}
+	storageTables, ok := contractspec.FindField(storageSchema.Fields, "tables")
+	if !ok {
+		t.Fatal("data.storage.tables missing")
+	}
+	if len(storageTables.ItemFields) < 2 || storageTables.ItemFields[0].Name != "table" || storageTables.ItemFields[1].Name != "description" {
+		t.Fatalf("data.storage.tables must declare table then description, got %#v", storageTables.ItemFields[:min(len(storageTables.ItemFields), 2)])
+	}
+
+	httpSchema, _, err := contractspec.LoadSchemaByType(root, "cap.protocols.http")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mount, ok := contractspec.FindField(httpSchema.Fields, "mount")
+	if !ok {
+		t.Fatal("cap.protocols.http.mount missing")
+	}
+	if _, ok := contractspec.FindField(mount.Fields, "resources"); !ok {
+		t.Fatal("cap.protocols.http.mount.resources missing")
+	}
+	if _, ok := contractspec.FindField(mount.Fields, "sub_modules"); ok {
+		t.Fatal("cap.protocols.http.mount.sub_modules must be removed")
+	}
+	httpPaths, ok := contractspec.FindField(httpSchema.Fields, "paths")
+	if !ok {
+		t.Fatal("cap.protocols.http.paths missing")
+	}
+	for _, name := range []string{"get", "post", "put", "delete"} {
+		if _, ok := contractspec.FindField(httpPaths.ItemFields, name); !ok {
+			t.Fatalf("cap.protocols.http.paths.%s missing", name)
+		}
+	}
+	if _, ok := contractspec.FindField(httpPaths.ItemFields, "patch"); ok {
+		t.Fatal("cap.protocols.http.paths.patch must be removed")
+	}
+	get, ok := contractspec.FindField(httpPaths.ItemFields, "get")
+	if !ok {
+		t.Fatal("cap.protocols.http.paths.get missing")
+	}
+	response, ok := contractspec.FindField(get.Fields, "response")
+	if !ok {
+		t.Fatal("cap.protocols.http response missing")
+	}
+	if _, ok := contractspec.FindField(response.ItemFields, "data"); !ok {
+		t.Fatal("cap.protocols.http response.data missing")
+	}
+	if _, ok := contractspec.FindField(response.ItemFields, "body"); ok {
+		t.Fatal("cap.protocols.http response.body must be removed")
 	}
 }
 

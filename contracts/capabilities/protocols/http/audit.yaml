@@ -11,7 +11,7 @@ do_not:
   - "审计上报固定返回 204；不得返回响应体或审计错误码"
 
 mount:
-  sub_modules: [ audit ]
+  resources: [ audit ]
   services:
     - cap.services.audit.services.report
 

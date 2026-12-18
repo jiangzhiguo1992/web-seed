@@ -19,7 +19,6 @@ var httpMethodPolicies = map[string]struct {
 	"get":    {Body: false, Statuses: []int{200, 204}},
 	"post":   {Body: true, Statuses: []int{200, 201, 202, 204}},
 	"put":    {Body: true, Statuses: []int{200, 204}},
-	"patch":  {Body: true, Statuses: []int{200, 204}},
 	"delete": {Body: false, Statuses: []int{204}},
 }
 

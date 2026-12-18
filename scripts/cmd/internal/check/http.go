@@ -370,10 +370,10 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		fileStability, _ := doc["stability"].(string)
 		rawOps := rawHTTPOps(doc, policy, fileStability, c.httpAuthRequired(doc))
 		rawByID := map[string]rawHTTPOperation{}
-		subModules := map[string]bool{}
+		resources := map[string]bool{}
 		for _, op := range rawOps {
 			rawByID[op.ID] = op
-			subModules[strings.SplitN(op.Business, "/", 2)[0]] = true
+			resources[strings.SplitN(op.Business, "/", 2)[0]] = true
 		}
 		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames(), Version: c.httpRouteVersion, AuthRequired: c.httpAuthRequired(doc)}); err != nil {
 			for _, op := range rawOps {
@@ -599,7 +599,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		}
 		if c.strictHTTP {
 			c.checkHTTPMountServices(rel, mount, fileModule, serviceMeta, referencedServices)
-			c.checkHTTPMountSubModules(rel, mount, fileModule, subModules)
+			c.checkHTTPMountResources(rel, mount, fileModule, resources)
 		}
 	}
 	if c.strictHTTP {
@@ -714,7 +714,7 @@ func rawHTTPOps(doc map[string]any, policy httpPolicy, stability string, authReq
 				statuses[n] = true
 				for _, rawVariant := range asList(rawResponse) {
 					response, _ := asMap(rawVariant)
-					body, _ := asMap(response["body"])
+					body, _ := asMap(response["data"])
 					if bodyType, _ := body["type"].(string); bodyType != "" {
 						responseTypes[n] = bodyType
 					}
@@ -811,16 +811,16 @@ func (c *Checker) checkHTTPBodyTypes(schema *Schema, bodyTypes map[string]string
 	}
 	for _, kind := range response {
 		if _, ok := bodyTypes[kind]; !ok {
-			c.rulef("http-body-types", "response.body.kind %s is not declared in header_values.content-types kinds", kind)
+			c.rulef("http-body-types", "response.data.kind %s is not declared in header_values.content-types kinds", kind)
 		}
 	}
 	if len(response) == 0 {
-		c.rulef("http-body-types", "response.body.kind enum must not be empty")
+		c.rulef("http-body-types", "response.data.kind enum must not be empty")
 	}
 }
 
 // checkHTTPHeaderValueKinds 校验 accepts 对应的 response_content_types 与 content-types 映射的 kind
-// 都属于 response.body.kind 允许集合。
+// 都属于 response.data.kind 允许集合。
 func (c *Checker) checkHTTPHeaderValueKinds(schema *Schema, policy httpPolicy) {
 	_, responseKinds := httpBodyKindEnums(schema)
 	allowed := map[string]bool{}
@@ -830,12 +830,12 @@ func (c *Checker) checkHTTPHeaderValueKinds(schema *Schema, policy httpPolicy) {
 	for _, accept := range policy.HeaderValues.Accepts {
 		key := strings.ToLower(strings.TrimSpace(accept))
 		if kind := policy.HeaderValues.ContentTypeKinds[key]; kind != "" && !allowed[kind] {
-			c.rulef("http-headers", "platform.protocol.http.request.header_values.accepts %s maps to kind %s which is not in response.body.kind", accept, kind)
+			c.rulef("http-headers", "platform.protocol.http.request.header_values.accepts %s maps to kind %s which is not in response.data.kind", accept, kind)
 		}
 		for _, responseType := range policy.HeaderValues.AcceptResponseContentTypes[key] {
 			kind := policy.HeaderValues.ContentTypeKinds[strings.ToLower(strings.TrimSpace(responseType))]
 			if kind != "" && !allowed[kind] {
-				c.rulef("http-headers", "platform.protocol.http.request.header_values.accepts %s response_content_types %s maps to kind %s which is not in response.body.kind", accept, responseType, kind)
+				c.rulef("http-headers", "platform.protocol.http.request.header_values.accepts %s response_content_types %s maps to kind %s which is not in response.data.kind", accept, responseType, kind)
 			}
 		}
 	}
@@ -867,7 +867,7 @@ func httpBodyKindEnums(schema *Schema) (request, response []string) {
 		}
 	}
 	if responseField, ok := contractspec.FindField(op, "response"); ok {
-		if body, ok := contractspec.FindField(responseField.ItemFields, "body"); ok {
+		if body, ok := contractspec.FindField(responseField.ItemFields, "data"); ok {
 			response = kindEnum(body)
 		}
 	}
@@ -1412,7 +1412,7 @@ func (c *Checker) checkHTTPPaths(rel string, doc map[string]any, clients map[str
 				}
 				for method := range methods {
 					switch method {
-					case "get", "post", "put", "patch", "delete":
+					case "get", "post", "put", "delete":
 					default:
 						c.rulef("http-shape", "%s: %s/%s/%s has invalid method %q", rel, client, version, business, method)
 					}
@@ -1422,35 +1422,35 @@ func (c *Checker) checkHTTPPaths(rel string, doc map[string]any, clients map[str
 	}
 }
 
-// checkHTTPMountSubModules 校验 mount.sub_modules 与 paths 业务路径首段双向一致，
-// 且每个子模块都是 owner_module 下已登记的 cap.services。
-func (c *Checker) checkHTTPMountSubModules(rel string, mount openapispec.HTTPMount, module string, computed map[string]bool) {
+// checkHTTPMountResources 校验 mount.resources 与 paths 业务路径首段双向一致，
+// 且每个资源都是 owner_module 下已登记的 cap.services。
+func (c *Checker) checkHTTPMountResources(rel string, mount openapispec.HTTPMount, module string, computed map[string]bool) {
 	declared := map[string]bool{}
-	for _, sub := range mount.SubModules {
-		if declared[sub] {
-			c.rulef("http-mount", "%s: mount.sub_modules repeats %s", rel, sub)
+	for _, resource := range mount.Resources {
+		if declared[resource] {
+			c.rulef("http-mount", "%s: mount.resources repeats %s", rel, resource)
 			continue
 		}
-		declared[sub] = true
-		owner, ok := c.serviceOwner["cap.services."+sub]
+		declared[resource] = true
+		owner, ok := c.serviceOwner["cap.services."+resource]
 		if !ok {
 			if len(c.serviceOwner) > 0 {
-				c.rulef("http-mount", "%s: mount.sub_modules references unknown service set cap.services.%s", rel, sub)
+				c.rulef("http-mount", "%s: mount.resources references unknown service set cap.services.%s", rel, resource)
 			}
 			continue
 		}
 		if module != "" && owner != module {
-			c.rulef("http-mount", "%s: mount.sub_modules %s belongs to %s, but the HTTP file belongs to %s", rel, sub, owner, module)
+			c.rulef("http-mount", "%s: mount.resources %s belongs to %s, but the HTTP file belongs to %s", rel, resource, owner, module)
 		}
 	}
-	for sub := range computed {
-		if !declared[sub] {
-			c.rulef("http-mount", "%s: mount.sub_modules is missing %s", rel, sub)
+	for resource := range computed {
+		if !declared[resource] {
+			c.rulef("http-mount", "%s: mount.resources is missing %s", rel, resource)
 		}
 	}
-	for sub := range declared {
-		if !computed[sub] {
-			c.rulef("http-mount", "%s: mount.sub_modules contains unused sub-module %s", rel, sub)
+	for resource := range declared {
+		if !computed[resource] {
+			c.rulef("http-mount", "%s: mount.resources contains unused resource %s", rel, resource)
 		}
 	}
 }

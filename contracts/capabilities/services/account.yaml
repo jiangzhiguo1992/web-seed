@@ -46,8 +46,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_account
-        kind: query
         summary: "调用 data.queries.account.queries.get_account"
+        kind: query
         input:
           - { id: id, value: params.id, description: "待读取的账号 ID" }
         output:
@@ -57,8 +57,8 @@ services:
         rules: [ ]
         goto: load
       - id: load
-        kind: logic
         summary: "校验账号可见性"
+        kind: logic
         input:
           - { id: account, value: cap.services.account.services.get.steps.get_account.output.account, description: "查询到的账号" }
         output: [ ]
@@ -85,8 +85,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: list_accounts
-        kind: query
         summary: "调用 data.queries.account.queries.list_accounts"
+        kind: query
         input:
           - { id: status, value: params.status, description: "账号状态筛选" }
           - { id: offset, value: params.offset, description: "分页偏移" }
@@ -98,8 +98,8 @@ services:
         rules: [ ]
         goto: paginate
       - id: paginate
-        kind: logic
         summary: "把账号列表包装成分页结果"
+        kind: logic
         input:
           - { id: accounts, value: cap.services.account.services.list.steps.list_accounts.output.accounts, description: "查询到的账号列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
@@ -125,8 +125,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: new_id
-        kind: logic
         summary: "生成新账号 ID"
+        kind: logic
         input: [ ]
         output:
           - { id: id, type: _types.customs.id, description: "新账号 ID" }
@@ -134,8 +134,8 @@ services:
         rules: [ ]
         goto: status_pending
       - id: status_pending
-        kind: logic
         summary: "确定创建后的初始状态 pending"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.account_status, description: "初始状态 pending" }
@@ -143,8 +143,8 @@ services:
         rules: [ ]
         goto: validate
       - id: validate
-        kind: logic
         summary: "校验编号格式与昵称长度"
+        kind: logic
         input:
           - { id: number, value: params.input.number, description: "账号编号" }
           - { id: nickname, value: params.input.nickname, description: "账号昵称" }
@@ -157,8 +157,8 @@ services:
           - { rule: feature.flows.account.rules.number_format, source: [ self ] }
         goto: exists_account_number
       - id: exists_account_number
-        kind: query
         summary: "调用 data.queries.account.queries.exists_account_number"
+        kind: query
         input:
           - { id: number, value: params.input.number, description: "待创建账号的编号" }
         output:
@@ -169,8 +169,8 @@ services:
         rules: [ ]
         goto: check_unique
       - id: check_unique
-        kind: logic
         summary: "编号已占用时拒绝创建"
+        kind: logic
         input:
           - { id: exists, value: cap.services.account.services.create.steps.exists_account_number.output.exists, description: "编号是否已被占用" }
         output: [ ]
@@ -180,8 +180,8 @@ services:
           - { rule: feature.flows.account.rules.number_unique, source: [ self ] }
         goto: create_account
       - id: create_account
-        kind: query
         summary: "调用 data.queries.account.queries.create_account"
+        kind: query
         input:
           - { id: id, value: cap.services.account.services.create.steps.new_id.output.id, description: "新账号 ID" }
           - { id: number, value: params.input.number, description: "账号编号" }
@@ -214,8 +214,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_account
-        kind: query
         summary: "调用 data.queries.account.queries.get_account"
+        kind: query
         input:
           - { id: id, value: params.id, description: "账号 ID" }
         output:
@@ -226,8 +226,8 @@ services:
         rules: [ ]
         goto: validate
       - id: validate
-        kind: logic
         summary: "校验可见性与软删状态后更新资料"
+        kind: logic
         input:
           - { id: account, value: cap.services.account.services.update.steps.get_account.output.account, description: "当前账号" }
           - { id: nickname, value: params.input.nickname, description: "新昵称" }
@@ -243,8 +243,8 @@ services:
           - { rule: feature.flows.account.rules.self_only, source: [ self ] }
         goto: update_account
       - id: update_account
-        kind: query
         summary: "调用 data.queries.account.queries.update_account"
+        kind: query
         input:
           - { id: id, value: params.id, description: "待更新账号 ID" }
           - { id: nickname, value: params.input.nickname, description: "新昵称" }
@@ -255,7 +255,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.account.paths.admin.v1.account/{id}.patch
+      - cap.protocols.http.account.paths.admin.v1.account/{id}.put
 
   - id: delete
     summary: "软删账号，并清理认证绑定、验证体与令牌"
@@ -268,8 +268,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_account
-        kind: query
         summary: "读取待删除账号"
+        kind: query
         input:
           - { id: id, value: params.id, description: "待删除账号 ID" }
         output:
@@ -279,8 +279,8 @@ services:
         rules: [ ]
         goto: check
       - id: check
-        kind: logic
         summary: "校验软删前置条件"
+        kind: logic
         input:
           - { id: account, value: cap.services.account.services.delete.steps.get_account.output.account, description: "待删除账号" }
         output: [ ]
@@ -295,8 +295,8 @@ services:
           - { rule: feature.flows.account.rules.deleted_status_consistent, source: [ self ] }
         goto: revoke_auth
       - id: revoke_auth
-        kind: service
         summary: "软删认证绑定并作废验证体"
+        kind: service
         input:
           - { id: account_id, value: params.id, description: "被注销账号 ID" }
         output: [ ]
@@ -311,8 +311,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: [ cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account ] }
         goto: now
       - id: now
-        kind: logic
         summary: "取当前时间作为软删时间"
+        kind: logic
         input: [ ]
         output:
           - { id: deleted_at, type: _types.basics.timestamp.long, description: "软删时间" }
@@ -320,8 +320,8 @@ services:
         rules: [ ]
         goto: status_deleted
       - id: status_deleted
-        kind: logic
         summary: "确定软删后的目标状态 deleted"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.account_status, description: "目标状态 deleted" }
@@ -329,8 +329,8 @@ services:
         rules: [ ]
         goto: soft_delete_account
       - id: soft_delete_account
-        kind: query
         summary: "调用 data.queries.account.queries.soft_delete_account"
+        kind: query
         input:
           - { id: id, value: params.id, description: "待软删账号 ID" }
           - { id: status, value: cap.services.account.services.delete.steps.status_deleted.output.status, description: "目标状态 deleted" }
@@ -344,8 +344,8 @@ services:
         rules: [ ]
         goto: notify_deleted
       - id: notify_deleted
-        kind: queue
         summary: "投递账号注销异步通知"
+        kind: queue
         input:
           - { id: id, value: params.id, description: "消息 ID，复用被注销账号 ID" }
           - { id: account_id, value: params.id, description: "账号 ID" }
@@ -370,8 +370,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_account
-        kind: query
         summary: "调用 data.queries.account.queries.get_account"
+        kind: query
         input:
           - { id: id, value: params.id, description: "账号 ID" }
         output:
@@ -381,8 +381,8 @@ services:
         rules: [ ]
         goto: check
       - id: check
-        kind: logic
         summary: "校验账号可激活状态"
+        kind: logic
         input:
           - { id: account, value: cap.services.account.services.activate.steps.get_account.output.account, description: "当前账号" }
         output: [ ]
@@ -394,8 +394,8 @@ services:
           - { rule: feature.flows.account.rules.activate_requires_pending_or_suspended, source: [ self ] }
         goto: target_status
       - id: target_status
-        kind: logic
         summary: "确定激活后的目标状态 active"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.account_status, description: "目标状态 active" }
@@ -403,8 +403,8 @@ services:
         rules: [ ]
         goto: set_account_status
       - id: set_account_status
-        kind: query
         summary: "调用 data.queries.account.queries.set_account_status"
+        kind: query
         input:
           - { id: id, value: params.id, description: "待激活账号 ID" }
           - { id: status, value: cap.services.account.services.activate.steps.target_status.output.status, description: "目标状态：激活" }
@@ -435,8 +435,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_account
-        kind: query
         summary: "调用 data.queries.account.queries.get_account"
+        kind: query
         input:
           - { id: id, value: params.id, description: "账号 ID" }
         output:
@@ -446,8 +446,8 @@ services:
         rules: [ ]
         goto: check
       - id: check
-        kind: logic
         summary: "校验账号可封禁状态"
+        kind: logic
         input:
           - { id: account, value: cap.services.account.services.suspend.steps.get_account.output.account, description: "当前账号" }
           - { id: reason, value: params.input.reason, description: "封禁原因，用于审计" }
@@ -460,8 +460,8 @@ services:
           - { rule: feature.flows.account.rules.suspend_requires_active, source: [ self ] }
         goto: target_status
       - id: target_status
-        kind: logic
         summary: "确定封禁后的目标状态 suspended"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.account_status, description: "目标状态 suspended" }
@@ -469,8 +469,8 @@ services:
         rules: [ ]
         goto: set_account_status
       - id: set_account_status
-        kind: query
         summary: "调用 data.queries.account.queries.set_account_status"
+        kind: query
         input:
           - { id: id, value: params.id, description: "待封禁账号 ID" }
           - { id: status, value: cap.services.account.services.suspend.steps.target_status.output.status, description: "目标状态：封禁" }
@@ -500,8 +500,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: notify
-        kind: logic
         summary: "投递注销通知"
+        kind: logic
         input:
           - { id: id, value: params.id, description: "消息 ID，用于识别重复消息" }
           - { id: account_id, value: params.account_id, description: "账号 ID" }

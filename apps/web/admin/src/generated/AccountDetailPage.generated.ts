@@ -153,7 +153,7 @@ export const pageMeta = {
       ]
     },
     "feature.flows.account.operations.update": {
-      "http": "cap.protocols.http.account.paths.admin.v1.account/{id}.patch",
+      "http": "cap.protocols.http.account.paths.admin.v1.account/{id}.put",
       "returns": [
         "account"
       ],

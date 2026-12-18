@@ -61,8 +61,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: normalize_target
-        kind: logic
         summary: "归一化接收目标，拆出手机区号/号码与邮箱用户名/域名"
+        kind: logic
         input:
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { id: target, value: params.input.target, description: "验证码接收目标" }
@@ -79,8 +79,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_target_normalization, source: [ self ] }
         goto: resolve_target
       - id: resolve_target
-        kind: query
         summary: "按认证类型与接收目标解析认证绑定及所属账号 ID"
+        kind: query
         input:
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { id: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
@@ -102,8 +102,8 @@ services:
         rules: [ ]
         goto: resolve_auth_id
       - id: resolve_auth_id
-        kind: logic
         summary: "按 auth_type 选择手机或邮箱绑定并解析账号，校验发送前置条件"
+        kind: logic
         input:
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { id: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
@@ -127,8 +127,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_target_normalization, source: [ self ] }
         goto: load_account
       - id: load_account
-        kind: query
         summary: "读取验证目标账号"
+        kind: query
         input:
           - { id: id, value: cap.services.verification.services.send.steps.resolve_auth_id.output.account_id, description: "验证目标账号 ID" }
         output:
@@ -138,8 +138,8 @@ services:
         rules: [ ]
         goto: check_account
       - id: check_account
-        kind: logic
         summary: "校验账号未删除且未封禁"
+        kind: logic
         input:
           - { id: account, value: cap.services.verification.services.send.steps.load_account.output.account, description: "验证目标账号" }
         output: [ ]
@@ -149,8 +149,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_account_active, source: [ self ] }
         goto: gen_code
       - id: gen_code
-        kind: logic
         summary: "生成验证码原文"
+        kind: logic
         input: [ ]
         output:
           - { id: code, type: _types.basics.string, description: "验证码原文；仅在本服务的步骤间传递" }
@@ -158,8 +158,8 @@ services:
         rules: [ ]
         goto: hash_code
       - id: hash_code
-        kind: logic
         summary: "计算验证码哈希"
+        kind: logic
         input:
           - { id: code, value: cap.services.verification.services.send.steps.gen_code.output.code, description: "验证码原文" }
         output:
@@ -168,8 +168,8 @@ services:
         rules: [ ]
         goto: render_content
       - id: render_content
-        kind: logic
         summary: "按用途渲染下发内容"
+        kind: logic
         input:
           - { id: code, value: cap.services.verification.services.send.steps.gen_code.output.code, description: "验证码原文" }
           - { id: auth_type, value: params.input.auth_type, description: "认证类型，决定短信或邮件模板" }
@@ -180,8 +180,8 @@ services:
         rules: [ ]
         goto: new_id
       - id: new_id
-        kind: logic
         summary: "生成新验证体 ID"
+        kind: logic
         input: [ ]
         output:
           - { id: id, type: _types.customs.id, description: "新验证体 ID" }
@@ -189,8 +189,8 @@ services:
         rules: [ ]
         goto: expire_at
       - id: expire_at
-        kind: logic
         summary: "计算验证码过期时间"
+        kind: logic
         input: [ ]
         output:
           - { id: expire_at, type: _types.basics.timestamp.long, description: "验证码过期时间" }
@@ -198,8 +198,8 @@ services:
         rules: [ ]
         goto: now
       - id: now
-        kind: logic
         summary: "取当前时间作为发送时间"
+        kind: logic
         input: [ ]
         output:
           - { id: sent_at, type: _types.basics.timestamp.long, description: "发送时间" }
@@ -207,8 +207,8 @@ services:
         rules: [ ]
         goto: status_sent
       - id: status_sent
-        kind: logic
         summary: "构造验证体目标状态：已发送"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已发送" }
@@ -216,8 +216,8 @@ services:
         rules: [ ]
         goto: status_revoked
       - id: status_revoked
-        kind: logic
         summary: "构造验证体目标状态：已作废"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已作废" }
@@ -225,8 +225,8 @@ services:
         rules: [ ]
         goto: revoke_old
       - id: revoke_old
-        kind: query
         summary: "重发前作废同一认证目标与用途的旧验证体"
+        kind: query
         input:
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { id: auth_id, value: cap.services.verification.services.send.steps.resolve_auth_id.output.auth_id, description: "认证绑定 ID" }
@@ -242,8 +242,8 @@ services:
         rules: [ ]
         goto: create
       - id: create
-        kind: query
         summary: "创建验证体"
+        kind: query
         input:
           - { id: id, value: cap.services.verification.services.send.steps.new_id.output.id, description: "新验证体 ID" }
           - { id: account_id, value: cap.services.verification.services.send.steps.resolve_auth_id.output.account_id, description: "验证目标账号 ID" }
@@ -266,8 +266,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_account_active, source: [ cap.lifecycles.verification.create ] }
         goto: mark_sent
       - id: mark_sent
-        kind: query
         summary: "标记验证体已发送"
+        kind: query
         input:
           - { id: id, value: cap.services.verification.services.send.steps.create.output.row.id, description: "待标记的验证体 ID" }
           - { id: sent_at, value: cap.services.verification.services.send.steps.now.output.sent_at, description: "发送时间" }
@@ -285,8 +285,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_account_active, source: [ cap.lifecycles.verification.transitions.send ] }
         goto: mark_sent_result
       - id: mark_sent_result
-        kind: when
         summary: "标记成功才继续发送"
+        kind: when
         input:
           - { id: affected_rows, value: cap.services.verification.services.send.steps.mark_sent.output.affected_rows, description: "标记影响行数" }
         output: [ ]
@@ -298,8 +298,8 @@ services:
         rules: [ ]
         goto: deny_stale
       - id: deny_stale
-        kind: logic
         summary: "验证体不在待发送状态，返回统一验证错误"
+        kind: logic
         input: [ ]
         output: [ ]
         errors:
@@ -308,8 +308,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_purpose_status, source: [ self ] }
         goto: $end
       - id: build_verification
-        kind: logic
         summary: "构造验证返回对象（不区分短信/邮件通道）"
+        kind: logic
         input:
           - { id: id, value: cap.services.verification.services.send.steps.create.output.row.id, description: "验证记录 ID" }
           - { id: target, value: params.input.target, description: "验证码接收目标，用于脱敏" }
@@ -320,8 +320,8 @@ services:
         rules: [ ]
         goto: route_send
       - id: route_send
-        kind: when
         summary: "按认证类型选择华为云短信协议或邮件发送通道"
+        kind: when
         input:
           - { id: auth_type, value: params.input.auth_type, description: "认证类型；phone 走华为云短信协议" }
         output: [ ]
@@ -333,8 +333,8 @@ services:
         rules: [ ]
         goto: send_email
       - id: prepare_sms
-        kind: logic
         summary: "装配华为云短信请求字段：发送通道号、E.164 号码、模板 ID 与变量 JSON"
+        kind: logic
         input:
           - { id: country_code, value: cap.services.verification.services.send.steps.normalize_target.output.code, description: "手机区号" }
           - { id: number, value: cap.services.verification.services.send.steps.normalize_target.output.number, description: "手机号" }
@@ -349,8 +349,8 @@ services:
         rules: [ ]
         goto: send_sms
       - id: send_sms
-        kind: protocol
         summary: "调用华为云短信 batchSendSms v1 发送验证码"
+        kind: protocol
         input:
           - { id: from, value: cap.services.verification.services.send.steps.prepare_sms.output.from, description: "短信发送方通道号" }
           - { id: to, value: cap.services.verification.services.send.steps.prepare_sms.output.to, description: "E.164 接收号码" }
@@ -365,8 +365,8 @@ services:
         rules: [ ]
         goto: interpret_sms_result
       - id: interpret_sms_result
-        kind: logic
         summary: "把华为云结果码与逐条 status 翻译为是否发送成功"
+        kind: logic
         input:
           - { id: code, value: cap.services.verification.services.send.steps.send_sms.output.code, description: "请求级结果码" }
           - { id: description, value: cap.services.verification.services.send.steps.send_sms.output.description, description: "请求级结果码描述" }
@@ -377,8 +377,8 @@ services:
         rules: [ ]
         goto: sms_send_result
       - id: sms_send_result
-        kind: when
         summary: "短信发送失败时落 failed 终态"
+        kind: when
         input:
           - { id: delivered, value: cap.services.verification.services.send.steps.interpret_sms_result.output.delivered, description: "短信是否发送成功" }
         output: [ ]
@@ -390,8 +390,8 @@ services:
         rules: [ ]
         goto: $end
       - id: send_email
-        kind: logic
         summary: "邮件等非短信通道下发验证码并返回发送是否成功"
+        kind: logic
         input:
           - { id: id, value: cap.services.verification.services.send.steps.create.output.row.id, description: "验证记录 ID" }
           - { id: target, value: params.input.target, description: "验证码接收目标，用于脱敏" }
@@ -402,8 +402,8 @@ services:
         rules: [ ]
         goto: send_email_result
       - id: send_email_result
-        kind: when
         summary: "邮件发送失败时落 failed 终态"
+        kind: when
         input:
           - { id: delivered, value: cap.services.verification.services.send.steps.send_email.output.delivered, description: "发送是否成功" }
         output: [ ]
@@ -415,8 +415,8 @@ services:
         rules: [ ]
         goto: $end
       - id: status_failed
-        kind: logic
         summary: "构造验证体目标状态：发送失败"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：发送失败" }
@@ -424,8 +424,8 @@ services:
         rules: [ ]
         goto: mark_failed
       - id: mark_failed
-        kind: query
         summary: "发送失败时把验证体置为 failed"
+        kind: query
         input:
           - { id: id, value: cap.services.verification.services.send.steps.create.output.row.id, description: "待标记的验证体 ID" }
           - { id: status, value: cap.services.verification.services.send.steps.status_failed.output.status, description: "目标状态：发送失败" }
@@ -441,8 +441,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_account_active, source: [ cap.lifecycles.verification.transitions.fail ] }
         goto: deny_send_failed
       - id: deny_send_failed
-        kind: logic
         summary: "发送失败，返回内部错误"
+        kind: logic
         input: [ ]
         output: [ ]
         errors:
@@ -465,8 +465,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: normalize_target
-        kind: logic
         summary: "归一化接收目标，拆出手机区号/号码与邮箱用户名/域名"
+        kind: logic
         input:
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { id: target, value: params.input.target, description: "验证码接收目标" }
@@ -483,8 +483,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_target_normalization, source: [ self ] }
         goto: resolve_target
       - id: resolve_target
-        kind: query
         summary: "按认证类型与接收目标解析认证绑定及所属账号 ID"
+        kind: query
         input:
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { id: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
@@ -506,8 +506,8 @@ services:
         rules: [ ]
         goto: resolve_auth_id
       - id: resolve_auth_id
-        kind: logic
         summary: "按 auth_type 选择手机或邮箱绑定并解析账号"
+        kind: logic
         input:
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { id: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
@@ -525,8 +525,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_target_normalization, source: [ self ] }
         goto: load_account
       - id: load_account
-        kind: query
         summary: "读取验证目标账号"
+        kind: query
         input:
           - { id: id, value: cap.services.verification.services.verify.steps.resolve_auth_id.output.account_id, description: "验证目标账号 ID" }
         output:
@@ -536,8 +536,8 @@ services:
         rules: [ ]
         goto: check_account
       - id: check_account
-        kind: logic
         summary: "校验账号未删除且未封禁"
+        kind: logic
         input:
           - { id: account, value: cap.services.verification.services.verify.steps.load_account.output.account, description: "验证目标账号" }
         output: [ ]
@@ -547,8 +547,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_account_active, source: [ self ] }
         goto: load_verification
       - id: load_verification
-        kind: query
         summary: "读取最新验证体"
+        kind: query
         input:
           - { id: account_id, value: cap.services.verification.services.verify.steps.resolve_auth_id.output.account_id, description: "验证目标账号 ID" }
           - { id: auth_type, value: params.input.auth_type, description: "验证目标认证类型" }
@@ -561,8 +561,8 @@ services:
         rules: [ ]
         goto: now
       - id: now
-        kind: logic
         summary: "取当前时间作为消费时间"
+        kind: logic
         input: [ ]
         output:
           - { id: consumed_at, type: _types.basics.timestamp.long, description: "消费时间" }
@@ -570,8 +570,8 @@ services:
         rules: [ ]
         goto: status_consumed
       - id: status_consumed
-        kind: logic
         summary: "构造验证体目标状态：已消费"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已消费" }
@@ -579,8 +579,8 @@ services:
         rules: [ ]
         goto: status_sent
       - id: status_sent
-        kind: logic
         summary: "构造验证体目标状态：已发送"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已发送" }
@@ -588,8 +588,8 @@ services:
         rules: [ ]
         goto: next_attempt
       - id: next_attempt
-        kind: logic
         summary: "计算递增后的尝试次数"
+        kind: logic
         input:
           - { id: attempt_count, value: cap.services.verification.services.verify.steps.load_verification.output.row.attempt_count, description: "当前尝试次数" }
         output:
@@ -598,8 +598,8 @@ services:
         rules: [ ]
         goto: request_ip
       - id: request_ip
-        kind: logic
         summary: "读取请求 IP"
+        kind: logic
         input: [ ]
         output:
           - { id: request_ip, type: _types.basics.string, description: "请求 IP" }
@@ -607,8 +607,8 @@ services:
         rules: [ ]
         goto: device_id
       - id: device_id
-        kind: logic
         summary: "读取请求设备标识"
+        kind: logic
         input: [ ]
         output:
           - { id: device_id, type: _types.basics.string, description: "请求设备标识" }
@@ -616,8 +616,8 @@ services:
         rules: [ ]
         goto: location
       - id: location
-        kind: logic
         summary: "读取请求位置"
+        kind: logic
         input: [ ]
         output:
           - { id: location, type: _types.basics.string, description: "请求位置" }
@@ -625,8 +625,8 @@ services:
         rules: [ ]
         goto: input_hash
       - id: input_hash
-        kind: logic
         summary: "计算用户输入验证码的哈希"
+        kind: logic
         input:
           - { id: code, value: params.input.code, description: "用户输入的验证码" }
         output:
@@ -635,8 +635,8 @@ services:
         rules: [ ]
         goto: check
       - id: check
-        kind: logic
         summary: "校验验证码、有效期与尝试次数，输出 success/mismatch/expired/attempts_exceeded/invalid"
+        kind: logic
         input:
           - { id: code, value: params.input.code, description: "用户输入的验证码" }
           - { id: verification, value: cap.services.verification.services.verify.steps.load_verification.output.row, description: "待校验的验证体行" }
@@ -655,8 +655,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_register_account, source: [ self ] }
         goto: record_branch
       - id: record_branch
-        kind: when
         summary: "按验证结果选择审计路径"
+        kind: when
         input:
           - { id: outcome, value: cap.services.verification.services.verify.steps.check.output.outcome, description: "本次校验结果" }
         output: [ ]
@@ -680,8 +680,8 @@ services:
         rules: [ ]
         goto: record_failure
       - id: new_action_id
-        kind: logic
         summary: "生成验证动作 ID"
+        kind: logic
         input: [ ]
         output:
           - { id: id, type: _types.customs.id, description: "新验证动作 ID" }
@@ -689,8 +689,8 @@ services:
         rules: [ ]
         goto: log_action
       - id: log_action
-        kind: query
         summary: "追加验证动作日志"
+        kind: query
         input:
           - { id: id, value: cap.services.verification.services.verify.steps.new_action_id.output.id, description: "验证动作 ID" }
           - { id: verification_id, value: cap.services.verification.services.verify.steps.load_verification.output.row.id, description: "本次校验的验证体 ID" }
@@ -707,8 +707,8 @@ services:
         rules: [ ]
         goto: record_after_log
       - id: record_after_log
-        kind: when
         summary: "按结果选择消费或递增"
+        kind: when
         input:
           - { id: outcome, value: cap.services.verification.services.verify.steps.check.output.outcome, description: "本次校验结果" }
         output: [ ]
@@ -723,8 +723,8 @@ services:
         rules: [ ]
         goto: deny_invalid
       - id: record_failure
-        kind: service
         summary: "独立事务记录失败校验动作"
+        kind: service
         input:
           - { id: verification_id, value: cap.services.verification.services.verify.steps.load_verification.output.row.id, description: "本次校验的验证体 ID" }
           - { id: account_id, value: cap.services.verification.services.verify.steps.resolve_auth_id.output.account_id, description: "校验动作所属账号 ID" }
@@ -740,8 +740,8 @@ services:
         rules: [ ]
         goto: deny_branch
       - id: deny_branch
-        kind: when
         summary: "按失败结果选择错误"
+        kind: when
         input:
           - { id: outcome, value: cap.services.verification.services.verify.steps.check.output.outcome, description: "本次校验结果" }
         output: [ ]
@@ -756,8 +756,8 @@ services:
         rules: [ ]
         goto: deny_invalid
       - id: consume
-        kind: query
         summary: "验证成功时一次性消费验证码"
+        kind: query
         input:
           - { id: id, value: cap.services.verification.services.verify.steps.load_verification.output.row.id, description: "待消费的验证体 ID" }
           - { id: consumed_at, value: cap.services.verification.services.verify.steps.now.output.consumed_at, description: "消费时间" }
@@ -775,8 +775,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_account_active, source: [ cap.lifecycles.verification.transitions.consume ] }
         goto: record_done
       - id: increment
-        kind: query
         summary: "验证码不匹配时递增失败次数，状态保持 sent"
+        kind: query
         input:
           - { id: id, value: cap.services.verification.services.verify.steps.load_verification.output.row.id, description: "校验失败的验证体 ID" }
           - { id: attempt_count, value: cap.services.verification.services.verify.steps.next_attempt.output.attempt_count, description: "递增后的尝试次数" }
@@ -788,8 +788,8 @@ services:
         rules: [ ]
         goto: record_done
       - id: deny_expired
-        kind: logic
         summary: "验证码已过期，返回过期错误"
+        kind: logic
         input: [ ]
         output: [ ]
         errors:
@@ -798,8 +798,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_expiry, source: [ self ] }
         goto: $end
       - id: deny_attempts
-        kind: logic
         summary: "尝试次数超限，返回超限错误"
+        kind: logic
         input: [ ]
         output: [ ]
         errors:
@@ -808,8 +808,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_attempts, source: [ self ] }
         goto: $end
       - id: deny_invalid
-        kind: logic
         summary: "验证体状态非法，返回统一验证错误"
+        kind: logic
         input: [ ]
         output: [ ]
         errors:
@@ -818,8 +818,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_one_time, source: [ self ] }
         goto: $end
       - id: record_done
-        kind: logic
         summary: "汇总校验结果"
+        kind: logic
         input:
           - { id: outcome, value: cap.services.verification.services.verify.steps.check.output.outcome, description: "本次校验结果" }
           - { id: verification_id, value: cap.services.verification.services.verify.steps.load_verification.output.row.id, description: "验证记录 ID" }
@@ -836,8 +836,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_consumed_consistent, source: [ self ] }
         goto: status_verified
       - id: status_verified
-        kind: logic
         summary: "目标状态：已认证"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.auth_status, description: "目标状态：已认证" }
@@ -847,8 +847,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_success_sets_verified, source: [ self ] }
         goto: require_verified
       - id: require_verified
-        kind: when
         summary: "验证码不匹配时跳过认证绑定写入"
+        kind: when
         input:
           - { id: verified, value: cap.services.verification.services.verify.steps.record_done.output.verified, description: "是否验证通过" }
         output: [ ]
@@ -860,8 +860,8 @@ services:
         rules: [ ]
         goto: dispatch
       - id: dispatch
-        kind: when
         summary: "按 auth_type 选择手机或邮箱的状态写入分支"
+        kind: when
         input:
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
         output: [ ]
@@ -876,8 +876,8 @@ services:
         rules: [ ]
         goto: $end
       - id: apply_phone_verified
-        kind: query
         summary: "验证成功且 auth_type=phone 时把手机绑定置为 verified"
+        kind: query
         input:
           - { id: id, value: cap.services.verification.services.verify.steps.resolve_auth_id.output.auth_id, description: "认证绑定 ID" }
           - { id: status, value: cap.services.verification.services.verify.steps.status_verified.output.status, description: "目标状态：已认证" }
@@ -896,8 +896,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_contact.transitions.verify ] }
         goto: $end
       - id: apply_email_verified
-        kind: query
         summary: "验证成功且 auth_type=email 时把邮箱绑定置为 verified"
+        kind: query
         input:
           - { id: id, value: cap.services.verification.services.verify.steps.resolve_auth_id.output.auth_id, description: "认证绑定 ID" }
           - { id: status, value: cap.services.verification.services.verify.steps.status_verified.output.status, description: "目标状态：已认证" }
@@ -935,8 +935,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: new_id
-        kind: logic
         summary: "生成验证动作 ID"
+        kind: logic
         input: [ ]
         output:
           - { id: id, type: _types.customs.id, description: "新验证动作 ID" }
@@ -944,8 +944,8 @@ services:
         rules: [ ]
         goto: log
       - id: log
-        kind: query
         summary: "追加失败校验动作"
+        kind: query
         input:
           - { id: id, value: cap.services.verification.services.record_failure.steps.new_id.output.id, description: "验证动作 ID" }
           - { id: verification_id, value: params.verification_id, description: "验证体 ID" }
@@ -976,8 +976,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: now
-        kind: logic
         summary: "取当前时间"
+        kind: logic
         input: [ ]
         output:
           - { id: now, type: _types.basics.timestamp.long, description: "当前时间" }
@@ -985,8 +985,8 @@ services:
         rules: [ ]
         goto: max_attempts
       - id: max_attempts
-        kind: logic
         summary: "取验证码尝试次数上限"
+        kind: logic
         input: [ ]
         output:
           - { id: max_attempts, type: _types.basics.integer.32, description: "尝试次数上限" }
@@ -994,8 +994,8 @@ services:
         rules: [ ]
         goto: status_expired
       - id: status_expired
-        kind: logic
         summary: "构造验证体目标状态：已过期"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已过期" }
@@ -1003,8 +1003,8 @@ services:
         rules: [ ]
         goto: status_revoked
       - id: status_revoked
-        kind: logic
         summary: "构造验证体目标状态：已作废"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已作废" }
@@ -1012,8 +1012,8 @@ services:
         rules: [ ]
         goto: batch_limit
       - id: batch_limit
-        kind: logic
         summary: "取单批更新上限"
+        kind: logic
         input: [ ]
         output:
           - { id: limit, type: _types.basics.integer.32, description: "单批更新上限" }
@@ -1021,8 +1021,8 @@ services:
         rules: [ ]
         goto: expire_stale
       - id: expire_stale
-        kind: query
         summary: "调用 data.queries.verification.queries.expire_stale_verifications"
+        kind: query
         input:
           - { id: now, value: cap.services.verification.services.cleanup.steps.now.output.now, description: "当前时间" }
           - { id: status, value: cap.services.verification.services.cleanup.steps.status_expired.output.status, description: "目标状态：已过期" }
@@ -1038,8 +1038,8 @@ services:
         rules: [ ]
         goto: revoke_exhausted
       - id: revoke_exhausted
-        kind: query
         summary: "调用 data.queries.verification.queries.revoke_exhausted_verifications"
+        kind: query
         input:
           - { id: max_attempts, value: cap.services.verification.services.cleanup.steps.max_attempts.output.max_attempts, description: "尝试次数上限" }
           - { id: status, value: cap.services.verification.services.cleanup.steps.status_revoked.output.status, description: "目标状态：已作废" }
@@ -1069,8 +1069,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: no_purpose
-        kind: logic
         summary: "构造空用途：由查询按 NULL 匹配任意用途"
+        kind: logic
         input: [ ]
         output:
           - { id: purpose, type: data.enums.account.enums.verification_purpose, description: "空用途；null 表示任意用途", nullable: true }
@@ -1078,8 +1078,8 @@ services:
         rules: [ ]
         goto: status_revoked
       - id: status_revoked
-        kind: logic
         summary: "构造验证体目标状态：已作废"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已作废" }
@@ -1087,8 +1087,8 @@ services:
         rules: [ ]
         goto: guard
       - id: guard
-        kind: logic
         summary: "校验认证绑定归属与可作废性"
+        kind: logic
         input:
           - { id: auth_type, value: params.auth_type, description: "要作废的认证类型" }
           - { id: auth_id, value: params.auth_id, description: "要作废的认证绑定 ID" }
@@ -1100,8 +1100,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_auth_change, source: [ self ] }
         goto: revoke_active_verifications_by_auth
       - id: revoke_active_verifications_by_auth
-        kind: query
         summary: "调用 data.queries.verification.queries.revoke_active_verifications_by_auth"
+        kind: query
         input:
           - { id: auth_type, value: params.auth_type, description: "要作废的认证类型" }
           - { id: auth_id, value: params.auth_id, description: "要作废的认证绑定 ID" }
@@ -1132,8 +1132,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: status_revoked
-        kind: logic
         summary: "构造验证体目标状态：已作废"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已作废" }
@@ -1141,8 +1141,8 @@ services:
         rules: [ ]
         goto: revoke_active_verifications_by_account
       - id: revoke_active_verifications_by_account
-        kind: query
         summary: "调用 data.queries.verification.queries.revoke_active_verifications_by_account"
+        kind: query
         input:
           - { id: account_id, value: params.account_id, description: "要作废验证体的账号 ID" }
           - { id: status, value: cap.services.verification.services.revoke_by_account.steps.status_revoked.output.status, description: "目标状态：已作废" }

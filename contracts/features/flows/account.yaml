@@ -22,7 +22,7 @@ info:
     - cap.protocols.http.account.paths.admin.v1.account.post
     - cap.protocols.http.account.paths.admin.v1.account/{id}.delete
     - cap.protocols.http.account.paths.admin.v1.account/{id}.get
-    - cap.protocols.http.account.paths.admin.v1.account/{id}.patch
+    - cap.protocols.http.account.paths.admin.v1.account/{id}.put
     - cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post
     - cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post
   pipelines:
@@ -289,16 +289,16 @@ operations:
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             sources:
-              - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.409
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.409
           - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             sources:
-              - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.422
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.422
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
             sources:
-              - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.404
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.404
           - error: platform.errors.base.errors.COMMON_FORBIDDEN
             sources:
-              - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.403
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.403
         rules:
           - { rule: feature.flows.account.rules.self_only, implemented_by: [ cap.services.account.services.update.steps.validate ] }
           - { rule: feature.flows.account.rules.deleted_cannot_modify, implemented_by: [ cap.services.account.services.update.steps.validate ] }
@@ -312,16 +312,16 @@ operations:
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             sources:
-              - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.409
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.409
           - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             sources:
-              - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.422
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.422
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
             sources:
-              - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.404
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.404
           - error: platform.errors.base.errors.COMMON_FORBIDDEN
             sources:
-              - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.403
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.403
         rules:
           - { rule: feature.flows.account.rules.nickname_length, implemented_by: [ cap.services.account.services.update.steps.validate ] }
         goto: update
@@ -336,17 +336,17 @@ operations:
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             sources:
-              - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.409
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.409
           - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             sources:
-              - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.422
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.422
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
             sources:
-              - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.404
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.404
           - error: platform.errors.base.errors.COMMON_FORBIDDEN
             sources:
-              - cap.protocols.http.account.paths.admin.v1.account/{id}.patch.response.403
-        protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.patch
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.403
+        protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.put
         rules:
           - { rule: feature.flows.account.rules.self_only, implemented_by: [ cap.services.account.services.update.steps.validate ] }
         goto: $end

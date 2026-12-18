@@ -83,8 +83,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: list_root_dictionaries
-        kind: query
         summary: "调用 data.queries.dictionary.queries.list_root_dictionaries"
+        kind: query
         input:
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
@@ -95,8 +95,8 @@ services:
         rules: [ ]
         goto: paginate
       - id: paginate
-        kind: logic
         summary: "把字典列表包装成分页结果"
+        kind: logic
         input:
           - { id: dictionaries, value: cap.services.dictionary.services.list_roots.steps.list_root_dictionaries.output.dictionaries, description: "查询到的字典列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
@@ -124,8 +124,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: list_dictionary_children
-        kind: query
         summary: "调用 data.queries.dictionary.queries.list_dictionary_children"
+        kind: query
         input:
           - { id: parent_id, value: params.parent_id, description: "父节点 ID" }
           - { id: offset, value: params.offset, description: "分页偏移" }
@@ -137,8 +137,8 @@ services:
         rules: [ ]
         goto: paginate
       - id: paginate
-        kind: logic
         summary: "把子节点列表包装成分页结果"
+        kind: logic
         input:
           - { id: children, value: cap.services.dictionary.services.list_children.steps.list_dictionary_children.output.children, description: "查询到的子节点列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
@@ -164,8 +164,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_dictionary
-        kind: query
         summary: "调用 data.queries.dictionary.queries.get_dictionary"
+        kind: query
         input:
           - { id: code, value: params.code, description: "字典编码" }
         output:
@@ -176,8 +176,8 @@ services:
         rules: [ ]
         goto: check
       - id: check
-        kind: logic
         summary: "软删行按不存在处理"
+        kind: logic
         input:
           - { id: dictionary, value: cap.services.dictionary.services.get.steps.get_dictionary.output.dictionary, description: "查询到的字典节点" }
         output: [ ]
@@ -201,8 +201,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_dictionary
-        kind: query
         summary: "调用 data.queries.dictionary.queries.get_dictionary_by_id"
+        kind: query
         input:
           - { id: id, value: params.id, description: "字典 ID" }
         output:
@@ -212,8 +212,8 @@ services:
         rules: [ ]
         goto: check
       - id: check
-        kind: logic
         summary: "软删行按不存在处理"
+        kind: logic
         input:
           - { id: dictionary, value: cap.services.dictionary.services.get_by_id.steps.get_dictionary.output.dictionary, description: "查询到的字典节点" }
         output: [ ]
@@ -237,8 +237,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: new_id
-        kind: logic
         summary: "生成新字典 ID"
+        kind: logic
         input: [ ]
         output:
           - { id: id, type: _types.customs.id, description: "新字典 ID" }
@@ -246,8 +246,8 @@ services:
         rules: [ ]
         goto: status_enabled
       - id: status_enabled
-        kind: logic
         summary: "确定创建后的初始状态 enabled"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.common.enums.dictionary_status, description: "初始状态 enabled" }
@@ -255,8 +255,8 @@ services:
         rules: [ ]
         goto: validate
       - id: validate
-        kind: logic
         summary: "校验 code/name/color"
+        kind: logic
         input:
           - { id: code, value: params.input.code, description: "字典编码" }
           - { id: name, value: params.input.name, description: "展示名" }
@@ -270,8 +270,8 @@ services:
           - { rule: feature.flows.dictionary.rules.name_length, source: [ self ] }
         goto: exists_code
       - id: exists_code
-        kind: query
         summary: "调用 data.queries.dictionary.queries.exists_dictionary_code"
+        kind: query
         input:
           - { id: code, value: params.input.code, description: "待创建字典编码" }
         output:
@@ -282,8 +282,8 @@ services:
         rules: [ ]
         goto: check_code
       - id: check_code
-        kind: logic
         summary: "编码已占用时拒绝创建"
+        kind: logic
         input:
           - { id: exists, value: cap.services.dictionary.services.create.steps.exists_code.output.exists, description: "编码是否已被占用" }
         output: [ ]
@@ -293,8 +293,8 @@ services:
           - { rule: feature.flows.dictionary.rules.code_format, source: [ self ] }
         goto: parent_branch
       - id: parent_branch
-        kind: when
         summary: "无父节点时直接创建；有父节点时先读取"
+        kind: when
         input:
           - { id: parent_id, value: params.input.parent_id, description: "父节点 ID" }
         output: [ ]
@@ -306,8 +306,8 @@ services:
         rules: [ ]
         goto: load_parent
       - id: load_parent
-        kind: query
         summary: "调用 data.queries.dictionary.queries.get_dictionary_by_id"
+        kind: query
         input:
           - { id: id, value: params.input.parent_id, description: "父节点 ID" }
         output:
@@ -317,8 +317,8 @@ services:
         rules: [ ]
         goto: check_parent
       - id: check_parent
-        kind: logic
         summary: "父节点不存在或已软删时拒绝创建"
+        kind: logic
         input:
           - { id: parent, value: cap.services.dictionary.services.create.steps.load_parent.output.dictionary, description: "父节点" }
         output: [ ]
@@ -328,8 +328,8 @@ services:
           - { rule: feature.flows.dictionary.rules.dictionary_input_format, source: [ self ] }
         goto: create_dictionary
       - id: create_dictionary
-        kind: query
         summary: "调用 data.queries.dictionary.queries.create_dictionary"
+        kind: query
         input:
           - { id: id, value: cap.services.dictionary.services.create.steps.new_id.output.id, description: "新字典 ID" }
           - { id: parent_id, value: params.input.parent_id, description: "父节点 ID；顶级为 null" }
@@ -367,8 +367,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_dictionary
-        kind: query
         summary: "调用 data.queries.dictionary.queries.get_dictionary_by_id"
+        kind: query
         input:
           - { id: id, value: params.id, description: "字典 ID" }
         output:
@@ -378,8 +378,8 @@ services:
         rules: [ ]
         goto: check
       - id: check
-        kind: logic
         summary: "不存在或已软删时按不存在处理"
+        kind: logic
         input:
           - { id: dictionary, value: cap.services.dictionary.services.update.steps.get_dictionary.output.dictionary, description: "当前字典" }
         output: [ ]
@@ -389,8 +389,8 @@ services:
           - { rule: feature.flows.dictionary.rules.visible_only, source: [ self ] }
         goto: validate
       - id: validate
-        kind: logic
         summary: "校验 name/color"
+        kind: logic
         input:
           - { id: name, value: params.input.name, description: "展示名" }
           - { id: color, value: params.input.color, description: "展示颜色" }
@@ -402,8 +402,8 @@ services:
           - { rule: feature.flows.dictionary.rules.name_length, source: [ self ] }
         goto: update_dictionary
       - id: update_dictionary
-        kind: query
         summary: "调用 data.queries.dictionary.queries.update_dictionary"
+        kind: query
         input:
           - { id: id, value: params.id, description: "字典 ID" }
           - { id: name, value: params.input.name, description: "展示名" }
@@ -419,7 +419,7 @@ services:
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch
+      - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put
 
   - id: set_status
     summary: "启用或停用字典"
@@ -434,8 +434,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_dictionary
-        kind: query
         summary: "调用 data.queries.dictionary.queries.get_dictionary_by_id"
+        kind: query
         input:
           - { id: id, value: params.id, description: "字典 ID" }
         output:
@@ -445,8 +445,8 @@ services:
         rules: [ ]
         goto: check
       - id: check
-        kind: logic
         summary: "不存在或已软删时按不存在处理"
+        kind: logic
         input:
           - { id: dictionary, value: cap.services.dictionary.services.set_status.steps.get_dictionary.output.dictionary, description: "当前字典" }
         output: [ ]
@@ -456,8 +456,8 @@ services:
           - { rule: feature.flows.dictionary.rules.visible_only, source: [ self ] }
         goto: validate
       - id: validate
-        kind: logic
         summary: "只允许启停，不允许通过 set_status 软删"
+        kind: logic
         input:
           - { id: status, value: params.input.status, description: "目标状态" }
         output: [ ]
@@ -467,8 +467,8 @@ services:
           - { rule: feature.flows.dictionary.rules.status_transition, source: [ self ] }
         goto: set_dictionary_status
       - id: set_dictionary_status
-        kind: query
         summary: "调用 data.queries.dictionary.queries.set_dictionary_status"
+        kind: query
         input:
           - { id: id, value: params.id, description: "字典 ID" }
           - { id: status, value: params.input.status, description: "目标状态" }
@@ -497,8 +497,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_dictionary
-        kind: query
         summary: "调用 data.queries.dictionary.queries.get_dictionary_by_id"
+        kind: query
         input:
           - { id: id, value: params.id, description: "字典 ID" }
         output:
@@ -508,8 +508,8 @@ services:
         rules: [ ]
         goto: check
       - id: check
-        kind: logic
         summary: "不存在或已软删时按不存在处理"
+        kind: logic
         input:
           - { id: dictionary, value: cap.services.dictionary.services.delete.steps.get_dictionary.output.dictionary, description: "当前字典" }
         output: [ ]
@@ -519,8 +519,8 @@ services:
           - { rule: feature.flows.dictionary.rules.visible_only, source: [ self ] }
         goto: exists_children
       - id: exists_children
-        kind: query
         summary: "调用 data.queries.dictionary.queries.exists_dictionary_children"
+        kind: query
         input:
           - { id: parent_id, value: params.id, description: "字典 ID" }
         output:
@@ -530,8 +530,8 @@ services:
         rules: [ ]
         goto: check_children
       - id: check_children
-        kind: logic
         summary: "存在子节点时拒绝软删"
+        kind: logic
         input:
           - { id: exists, value: cap.services.dictionary.services.delete.steps.exists_children.output.exists, description: "是否存在子节点" }
         output: [ ]
@@ -541,8 +541,8 @@ services:
           - { rule: feature.flows.dictionary.rules.delete_has_children, source: [ self ] }
         goto: status_deleted
       - id: status_deleted
-        kind: logic
         summary: "确定软删后的目标状态 deleted"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.common.enums.dictionary_status, description: "目标状态 deleted" }
@@ -550,8 +550,8 @@ services:
         rules: [ ]
         goto: soft_delete_dictionary
       - id: soft_delete_dictionary
-        kind: query
         summary: "调用 data.queries.dictionary.queries.soft_delete_dictionary"
+        kind: query
         input:
           - { id: id, value: params.id, description: "字典 ID" }
           - { id: status, value: cap.services.dictionary.services.delete.steps.status_deleted.output.status, description: "目标状态 deleted" }
@@ -580,8 +580,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_dictionary
-        kind: query
         summary: "调用 data.queries.dictionary.queries.get_dictionary_by_id"
+        kind: query
         input:
           - { id: id, value: params.id, description: "字典 ID" }
         output:
@@ -591,8 +591,8 @@ services:
         rules: [ ]
         goto: check
       - id: check
-        kind: logic
         summary: "不存在或已软删时按不存在处理"
+        kind: logic
         input:
           - { id: dictionary, value: cap.services.dictionary.services.move.steps.get_dictionary.output.dictionary, description: "当前字典" }
         output: [ ]
@@ -602,8 +602,8 @@ services:
           - { rule: feature.flows.dictionary.rules.visible_only, source: [ self ] }
         goto: parent_branch
       - id: parent_branch
-        kind: when
         summary: "无父节点时移到顶级；有父节点时先读取"
+        kind: when
         input:
           - { id: parent_id, value: params.input.parent_id, description: "新父节点 ID；null 表示顶级" }
         output: [ ]
@@ -615,8 +615,8 @@ services:
         rules: [ ]
         goto: load_parent
       - id: load_parent
-        kind: query
         summary: "调用 data.queries.dictionary.queries.get_dictionary_by_id 读取新父节点"
+        kind: query
         input:
           - { id: id, value: params.input.parent_id, description: "新父节点 ID" }
         output:
@@ -626,8 +626,8 @@ services:
         rules: [ ]
         goto: check_parent
       - id: check_parent
-        kind: logic
         summary: "新父节点必须存在且未软删"
+        kind: logic
         input:
           - { id: parent, value: cap.services.dictionary.services.move.steps.load_parent.output.dictionary, description: "新父节点" }
         output: [ ]
@@ -637,8 +637,8 @@ services:
           - { rule: feature.flows.dictionary.rules.move_target_format, source: [ self ] }
         goto: validate_cycle
       - id: validate_cycle
-        kind: logic
         summary: "拒绝移动到自身或后代，避免环"
+        kind: logic
         input:
           - { id: id, value: params.id, description: "待移动节点 ID" }
           - { id: parent_id, value: params.input.parent_id, description: "新父节点 ID" }
@@ -649,8 +649,8 @@ services:
           - { rule: feature.flows.dictionary.rules.move_acyclic, source: [ self ] }
         goto: move_dictionary
       - id: move_dictionary
-        kind: query
         summary: "调用 data.queries.dictionary.queries.move_dictionary"
+        kind: query
         input:
           - { id: id, value: params.id, description: "待移动节点 ID" }
           - { id: parent_id, value: params.input.parent_id, description: "新父节点 ID；null 表示顶级" }
@@ -676,8 +676,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: validate_import
-        kind: logic
         summary: "校验 items 是合法的字典项数组"
+        kind: logic
         input:
           - { id: items, value: params.input.items, description: "字典项数组" }
         output: [ ]
@@ -687,8 +687,8 @@ services:
           - { rule: feature.flows.dictionary.rules.import_codes_unique, source: [ self ] }
         goto: bulk_create_dictionaries
       - id: bulk_create_dictionaries
-        kind: query
         summary: "调用 data.queries.dictionary.queries.bulk_create_dictionaries"
+        kind: query
         input:
           - { id: items, value: params.input.items, description: "字典项数组" }
         output:
@@ -701,8 +701,8 @@ services:
         rules: [ ]
         goto: build_result
       - id: build_result
-        kind: logic
         summary: "把写入行数包装成导入结果"
+        kind: logic
         input:
           - { id: affected_rows, value: cap.services.dictionary.services.import.steps.bulk_create_dictionaries.output.affected_rows, description: "写入行数" }
         output:

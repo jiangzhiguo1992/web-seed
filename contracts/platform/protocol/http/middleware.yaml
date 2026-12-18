@@ -61,7 +61,7 @@ chain:
       - "所有环境注入 X-Content-Type-Options: nosniff 与 Referrer-Policy: no-referrer。"
       - "所有环境注入 Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; object-src 'none'。"
       - "Strict-Transport-Security 取 platform.configs.backend.protocols.http.security_headers.*，覆盖 staging/prod。"
-      - "XSS 防线：响应媒体类型只允许 platform.protocol.http.request.header_values.content-types 中 kind 属于 response.body.kind 的项，禁止 text/html。"
+      - "XSS 防线：响应媒体类型只允许 platform.protocol.http.request.header_values.content-types 中 kind 属于 response.data.kind 的项，禁止 text/html。"
 
   - id: cors
     description: "CORS 预检与响应头处理"

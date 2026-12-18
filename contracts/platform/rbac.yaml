@@ -50,7 +50,7 @@ requirements:
     - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get', permissions: [ platform.rbac.permissions.dictionary_read ] }
     - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post', permissions: [ platform.rbac.permissions.dictionary_update ] }
     - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get', permissions: [ platform.rbac.permissions.dictionary_read ] }
-    - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch', permissions: [ platform.rbac.permissions.dictionary_update ] }
+    - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put', permissions: [ platform.rbac.permissions.dictionary_update ] }
     - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete', permissions: [ platform.rbac.permissions.dictionary_delete ] }
     - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get', permissions: [ platform.rbac.permissions.dictionary_read ] }
     - { protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post', permissions: [ platform.rbac.permissions.dictionary_update ] }
@@ -73,7 +73,7 @@ requirements:
     - { protocol: 'cap.protocols.http.account.paths.admin.v1.account.get', permissions: [ platform.rbac.permissions.account_read ] }
     - { protocol: 'cap.protocols.http.account.paths.admin.v1.account.post', permissions: [ platform.rbac.permissions.account_create ] }
     - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.get', permissions: [ platform.rbac.permissions.account_read ] }
-    - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.patch', permissions: [ platform.rbac.permissions.account_update ] }
+    - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.put', permissions: [ platform.rbac.permissions.account_update ] }
     - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.delete', permissions: [ platform.rbac.permissions.account_delete ] }
     - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post', permissions: [ platform.rbac.permissions.account_update ] }
     - { protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post', permissions: [ platform.rbac.permissions.account_update ] }

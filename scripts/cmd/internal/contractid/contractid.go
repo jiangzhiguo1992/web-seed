@@ -5,7 +5,7 @@ package contractid
 import "strings"
 
 var httpMethods = map[string]bool{
-	"get": true, "post": true, "put": true, "patch": true, "delete": true,
+	"get": true, "post": true, "put": true, "delete": true,
 	"head": true, "options": true,
 }
 

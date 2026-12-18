@@ -195,7 +195,7 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 				variant, _ := asMap(rawVariant)
 				expected := ""
 				bodyKind := ""
-				if body, _ := asMap(variant["body"]); body != nil {
+				if body, _ := asMap(variant["data"]); body != nil {
 					bodyKind, _ = body["kind"].(string)
 					expected = policy.BodyTypes[bodyKind]
 					if expected != "" && !contentTypeSet[strings.ToLower(expected)] {
@@ -222,7 +222,7 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 								c.rulef("http-headers", "%s response.%s[%d].headers[%d]: Content-Type %s is not in platform.protocol.http.request.header_values.content-types", where, status, variantIndex, i, mediaType)
 							} else if bodyKind != "" {
 								if kind := contentTypeKind(mediaType); kind != "" && kind != bodyKind {
-									c.rulef("http-headers", "%s response.%s[%d].headers[%d]: Content-Type %s maps to kind %s, must equal response.body.kind %s", where, status, variantIndex, i, mediaType, kind, bodyKind)
+									c.rulef("http-headers", "%s response.%s[%d].headers[%d]: Content-Type %s maps to kind %s, must equal response.data.kind %s", where, status, variantIndex, i, mediaType, kind, bodyKind)
 								}
 							}
 							contentTypes = append(contentTypes, mediaType)

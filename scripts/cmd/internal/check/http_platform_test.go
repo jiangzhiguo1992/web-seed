@@ -572,7 +572,7 @@ func bodyDoc(accept, contentType, kind string) map[string]any {
 	if accept != "" {
 		headers = append(headers, map[string]any{"name": "Accept", "value": accept})
 	}
-	variant := map[string]any{"body": map[string]any{"kind": kind}}
+	variant := map[string]any{"data": map[string]any{"kind": kind}}
 	if contentType != "" {
 		variant["headers"] = []any{map[string]any{"name": "Content-Type", "value": contentType}}
 	}

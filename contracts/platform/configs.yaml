@@ -40,7 +40,7 @@ backend:
   protocols.http.cors:
     - { name: max_age_seconds, description: "预检缓存秒数", kind: integer, default: 600, min: 0, persist: public, applies_to: [ platform.protocol.http.middleware ] }
     - { name: allow_credentials, description: "是否允许携带凭据；认证只用 Bearer，固定 false", kind: boolean, default: false, persist: public, applies_to: [ platform.protocol.http.middleware ] }
-    - { name: allowed_methods, description: "允许的跨域方法", kind: list, default: [ GET, POST, PUT, PATCH, DELETE, OPTIONS ], persist: public, applies_to: [ platform.protocol.http.middleware ] }
+    - { name: allowed_methods, description: "允许的跨域方法", kind: list, default: [ GET, POST, PUT, DELETE, OPTIONS ], persist: public, applies_to: [ platform.protocol.http.middleware ] }
 
   protocols.http.tls:
     - { name: min_version, description: "边缘终止最低 TLS 版本", kind: string, default: "1.2", values: [ "1.2", "1.3" ], persist: public, applies_to: [ platform.protocol.http.middleware ] }

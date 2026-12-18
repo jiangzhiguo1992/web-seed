@@ -137,7 +137,7 @@ func TestNormalizeHTTPDocumentGrouped(t *testing.T) {
 				"headers": []any{
 					map[string]any{"name": "Content-Type", "value": "application/json", "required": true, "description": "body"},
 				},
-				"body": map[string]any{
+				"data": map[string]any{
 					"kind": "json",
 					"type": map[string]any{"$ref": "#/components/schemas/Output"},
 				},
@@ -217,7 +217,7 @@ func TestNormalizeHTTPDocumentResponseHeaders(t *testing.T) {
 					map[string]any{"name": "ETag", "type": "_types.basics.string", "required": false, "description": "etag"},
 					map[string]any{"name": "X-Required", "value": "yes", "required": true, "description": "required"},
 				},
-				"body": map[string]any{"kind": "json", "type": "_types.basics.string"},
+				"data": map[string]any{"kind": "json", "type": "_types.basics.string"},
 			},
 		},
 	})
@@ -381,7 +381,7 @@ func TestNormalizeHTTPDocumentRejectsTransportHeaders(t *testing.T) {
 				"200": map[string]any{
 					"msg":     "ok",
 					"headers": []any{map[string]any{"name": "Content-Length", "type": "_types.basics.integer", "required": false, "description": "length"}},
-					"body":    map[string]any{"kind": "json", "type": "_types.basics.string"},
+					"data":    map[string]any{"kind": "json", "type": "_types.basics.string"},
 				},
 			},
 		}},
@@ -619,7 +619,7 @@ func TestNormalizeHTTPRequiredDefaults(t *testing.T) {
 					map[string]any{"name": "Content-Type", "value": "application/json", "description": "body"},
 					map[string]any{"name": "X-Total", "value": "1", "description": "total"},
 				},
-				"body": map[string]any{"kind": "json", "type": "_types.basics.string"},
+				"data": map[string]any{"kind": "json", "type": "_types.basics.string"},
 			},
 		},
 	})

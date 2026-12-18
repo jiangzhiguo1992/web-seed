@@ -47,7 +47,7 @@ type Anchors struct {
 	FlowOperationUsedBy map[string][]string
 	ErrorUsedBy         map[string][]i18nusage.Ref
 	MountServices       map[string][]string
-	MountSubModules     map[string][]string
+	MountResources      map[string][]string
 
 	RuleFiles          map[string][]string
 	OperationFiles     map[string][]string
@@ -73,7 +73,7 @@ func newAnchors() *Anchors {
 		FlowOperationUsedBy: map[string][]string{},
 		ErrorUsedBy:         map[string][]i18nusage.Ref{},
 		MountServices:       map[string][]string{},
-		MountSubModules:     map[string][]string{},
+		MountResources:      map[string][]string{},
 		RuleFiles:           map[string][]string{},
 		OperationFiles:      map[string][]string{},
 		OperationRuleFiles:  map[string][]operationRuleAnchor{},
@@ -275,7 +275,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			}
 			relFile := rel(root, f)
 			mountServices := map[string]bool{}
-			mountSubModules := map[string]bool{}
+			mountResources := map[string]bool{}
 			paths, _ := asMap(doc["paths"])
 			contractid.ForEachHTTPOperation(paths, func(client, version, business, method string, op map[string]any) {
 				svc, _ := op["service"].(string)
@@ -285,7 +285,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 					cid, _ = contract["id"].(string)
 				}
 				if first := strings.SplitN(business, "/", 2)[0]; first != "" {
-					mountSubModules[first] = true
+					mountResources[first] = true
 				}
 				if svc != "" && cid != "" {
 					a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], cid)
@@ -299,12 +299,12 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			}
 			sort.Strings(services)
 			a.MountServices[relFile] = services
-			subModules := make([]string, 0, len(mountSubModules))
-			for sub := range mountSubModules {
-				subModules = append(subModules, sub)
+			resources := make([]string, 0, len(mountResources))
+			for resource := range mountResources {
+				resources = append(resources, resource)
 			}
-			sort.Strings(subModules)
-			a.MountSubModules[relFile] = subModules
+			sort.Strings(resources)
+			a.MountResources[relFile] = resources
 		}
 	}
 	if queuesTarget, err := resolveSingletonTarget(root, "cap.queues"); err == nil {
@@ -948,8 +948,8 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			changed = append(changed, file)
 		}
 	}
-	for _, file := range sortedStringKeys(a.MountSubModules) {
-		ok, err := syncNestedFieldFlow(filepath.Join(root, file), "mount", "sub_modules", a.MountSubModules[file])
+	for _, file := range sortedStringKeys(a.MountResources) {
+		ok, err := syncNestedFieldFlow(filepath.Join(root, file), "mount", "resources", a.MountResources[file])
 		if err != nil {
 			return changed, err
 		}
@@ -1210,8 +1210,8 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			drift = append(drift, fmt.Sprintf("%s: mount.services must be %v, got %v", file, a.MountServices[file], got))
 		}
 		if mount != nil {
-			if got := stringList(mount["sub_modules"]); !sameSet(got, a.MountSubModules[file]) {
-				drift = append(drift, fmt.Sprintf("%s: mount.sub_modules must be %v, got %v", file, a.MountSubModules[file], got))
+			if got := stringList(mount["resources"]); !sameSet(got, a.MountResources[file]) {
+				drift = append(drift, fmt.Sprintf("%s: mount.resources must be %v, got %v", file, a.MountResources[file], got))
 			}
 		}
 	}

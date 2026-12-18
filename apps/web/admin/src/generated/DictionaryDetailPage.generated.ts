@@ -189,7 +189,7 @@ export const pageMeta = {
       ]
     },
     "feature.flows.dictionary.operations.update": {
-      "http": "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch",
+      "http": "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put",
       "returns": [
         "dictionary"
       ],

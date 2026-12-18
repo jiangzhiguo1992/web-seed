@@ -343,6 +343,20 @@ func TestScaffoldLifecycleIncludesGates(t *testing.T) {
 	}
 }
 
+func TestRenderHTTPRejectsPatch(t *testing.T) {
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, _, err := contractspec.LoadSchemaByType(root, "cap.protocols.http")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := contractspec.RenderHTTP(schema, "scaffold_note", "account", "备注HTTP", "cap.services.account.services.get", "scaffold_note", "patch"); err == nil {
+		t.Fatal("RenderHTTP must reject the removed patch method")
+	}
+}
+
 func TestRenderHTTPRoute(t *testing.T) {
 	root, err := filepath.Abs("../../..")
 	if err != nil {
@@ -617,9 +631,9 @@ validation: [ ]
 		}
 	}
 	replaceFile("contracts/data/storage.yaml",
-		`      unit: { table: data.tables.unit, id_generation: auto_increment, description: "计量单位表" }`,
-		`      unit: { table: data.tables.unit, id_generation: auto_increment, description: "计量单位表" }
-      scaffold_note: { table: data.tables.scaffold_note, id_generation: auto_increment, description: "脚手架表" }`)
+		`      unit: { table: data.tables.unit, description: "计量单位表", id_generation: auto_increment }`,
+		`      unit: { table: data.tables.unit, description: "计量单位表", id_generation: auto_increment }
+      scaffold_note: { table: data.tables.scaffold_note, description: "脚手架表", id_generation: auto_increment }`)
 	replaceFile("contracts/index.yaml", "  # ---------- capabilities ----------", `  - { id: data.tables.scaffold_note, path: data/tables/scaffold_note.yaml, summary: "脚手架表", consumers: [ api ], enforcement: generated+tested, stability: draft }
   - { id: data.entities.scaffold_note, path: data/entities/scaffold_note.yaml, summary: "脚手架实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
   # ---------- capabilities ----------`)
@@ -804,8 +818,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: load
-        kind: query
         summary: "调用脚手架查询"
+        kind: query
         input:
           - { id: id, value: params.input.id, description: "主键" }
         output:
@@ -814,8 +828,8 @@ services:
         query: data.queries.scaffold.queries.exists_scaffold
         goto: wrap
       - id: wrap
-        kind: logic
         summary: "包装结果"
+        kind: logic
         input:
           - { id: exists, value: step.load.exists, description: "是否存在" }
         output:
@@ -824,8 +838,8 @@ services:
         rules: []
         goto: note
       - id: note
-        kind: logic
         summary: "引用脚手架规则"
+        kind: logic
         input: []
         output: []
         errors: []
@@ -846,7 +860,7 @@ stability: draft
 do_not:
   - "只用于脚手架校验；不要暴露写操作"
 mount:
-  sub_modules:
+  resources:
     - scaffold
   services:
     - cap.services.scaffold.services.get
@@ -869,7 +883,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                body:
+                data:
                   kind: json
                   type: cap.services.scaffold.schemas.GetOutput
                   from: cap.services.scaffold.services.get.returns.value

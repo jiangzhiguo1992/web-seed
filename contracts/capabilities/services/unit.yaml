@@ -31,8 +31,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: load
-        kind: query
         summary: "按 code 读取单位"
+        kind: query
         input:
           - { id: code, value: params.code, description: "单位编码" }
         output:
@@ -43,8 +43,8 @@ services:
         rules: [ ]
         goto: check
       - id: check
-        kind: logic
         summary: "不存在时返回 UNIT_NOT_FOUND"
+        kind: logic
         input:
           - { id: unit, value: cap.services.unit.services.get.steps.load.output.unit, description: "查询到的单位" }
         output: [ ]
@@ -70,8 +70,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: list_units
-        kind: query
         summary: "按量纲读取单位列表"
+        kind: query
         input:
           - { id: dimension, value: params.dimension, description: "量纲；为空表示全部" }
           - { id: offset, value: params.offset, description: "分页偏移" }
@@ -83,8 +83,8 @@ services:
         rules: [ ]
         goto: paginate
       - id: paginate
-        kind: logic
         summary: "把单位列表包装成分页结果"
+        kind: logic
         input:
           - { id: units, value: cap.services.unit.services.list.steps.list_units.output.units, description: "查询到的单位列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
@@ -111,8 +111,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: children
-        kind: query
         summary: "按 parent_id 读取直接子单位"
+        kind: query
         input:
           - { id: parent_id, value: params.parent_id, description: "父单位 ID" }
           - { id: offset, value: params.offset, description: "分页偏移" }
@@ -124,8 +124,8 @@ services:
         rules: [ ]
         goto: paginate
       - id: paginate
-        kind: logic
         summary: "把子单位列表包装成分页结果"
+        kind: logic
         input:
           - { id: units, value: cap.services.unit.services.list_children.steps.children.output.units, description: "查询到的子单位列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }

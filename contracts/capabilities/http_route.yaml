@@ -22,7 +22,7 @@ paths:
         post: { auth: Bearer, permissions: [ platform.rbac.permissions.dictionary_update ] }
       dictionary/{id}:
         get: { auth: Bearer, permissions: [ platform.rbac.permissions.dictionary_read ] }
-        patch: { auth: Bearer, permissions: [ platform.rbac.permissions.dictionary_update ] }
+        put: { auth: Bearer, permissions: [ platform.rbac.permissions.dictionary_update ] }
         delete: { auth: Bearer, permissions: [ platform.rbac.permissions.dictionary_delete ] }
       dictionary/{id}/children:
         get: { auth: Bearer, permissions: [ platform.rbac.permissions.dictionary_read ] }
@@ -55,7 +55,7 @@ paths:
         post: { auth: Bearer, permissions: [ platform.rbac.permissions.account_create ] }
       account/{id}:
         get: { auth: Bearer, permissions: [ platform.rbac.permissions.account_read ] }
-        patch: { auth: Bearer, permissions: [ platform.rbac.permissions.account_update ] }
+        put: { auth: Bearer, permissions: [ platform.rbac.permissions.account_update ] }
         delete: { auth: Bearer, permissions: [ platform.rbac.permissions.account_delete ] }
       account/{id}/activate:
         post: { auth: Bearer, permissions: [ platform.rbac.permissions.account_update ] }

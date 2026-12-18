@@ -80,8 +80,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: load_branch
-        kind: when
         summary: "按 auth_type 选择密码、手机或邮箱绑定查询"
+        kind: when
         input:
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
         output: [ ]
@@ -99,8 +99,8 @@ services:
         rules: [ ]
         goto: reject_type
       - id: phone_code
-        kind: logic
         summary: "确认手机登录的区号非空"
+        kind: logic
         input:
           - { id: code, value: params.input.code, description: "手机号区号；可能为 null" }
         output:
@@ -111,8 +111,8 @@ services:
           - { rule: feature.flows.auth.rules.login_form_required, source: [ self ] }
         goto: get_auth_phone_by_number
       - id: split_identifier
-        kind: logic
         summary: "把邮箱登录标识拆成用户名与域名"
+        kind: logic
         input:
           - { id: identifier, value: params.input.identifier, description: "登录标识" }
         output:
@@ -126,8 +126,8 @@ services:
           - { rule: feature.flows.auth.rules.email_format, source: [ self ] }
         goto: get_auth_email_by_username_domain
       - id: get_auth_pwd_by_username
-        kind: query
         summary: "调用 data.queries.auth.queries.get_auth_pwd_by_username"
+        kind: query
         input:
           - { id: username, value: params.input.identifier, description: "用户名" }
         output:
@@ -138,8 +138,8 @@ services:
         rules: [ ]
         goto: load
       - id: get_auth_phone_by_number
-        kind: query
         summary: "调用 data.queries.auth.queries.get_auth_phone_by_number"
+        kind: query
         input:
           - { id: code, value: cap.services.auth.services.login.steps.phone_code.output.code, description: "手机号区号" }
           - { id: number, value: params.input.identifier, description: "手机号" }
@@ -151,8 +151,8 @@ services:
         rules: [ ]
         goto: load
       - id: get_auth_email_by_username_domain
-        kind: query
         summary: "调用 data.queries.auth.queries.get_auth_email_by_username_domain"
+        kind: query
         input:
           - { id: username, value: cap.services.auth.services.login.steps.split_identifier.output.username, description: "用户名" }
           - { id: domain, value: cap.services.auth.services.login.steps.split_identifier.output.domain, description: "邮箱域名" }
@@ -164,8 +164,8 @@ services:
         rules: [ ]
         goto: load
       - id: load
-        kind: logic
         summary: "把命中的认证绑定行归一为登录校验输入"
+        kind: logic
         input:
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { id: pwd_row, value: cap.services.auth.services.login.steps.get_auth_pwd_by_username.output.row, description: "密码绑定行" }
@@ -184,8 +184,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_login_requires_verified, source: [ self ] }
         goto: load_account
       - id: load_account
-        kind: query
         summary: "加载登录账号"
+        kind: query
         input:
           - { id: id, value: cap.services.auth.services.login.steps.load.output.account_id, description: "认证绑定命中的账号 ID" }
         output:
@@ -195,8 +195,8 @@ services:
         rules: [ ]
         goto: check
       - id: check
-        kind: logic
         summary: "校验凭据、锁定与账号状态，输出登录结果"
+        kind: logic
         input:
           - { id: account, value: cap.services.auth.services.login.steps.load_account.output.account, description: "load_account 读到的账号" }
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
@@ -222,8 +222,8 @@ services:
           - { rule: feature.flows.auth.rules.login_lockout, source: [ self ] }
         goto: record_branch
       - id: record_branch
-        kind: when
         summary: "按登录结果与认证类型选择记录与事件路径"
+        kind: when
         input:
           - { id: success, value: cap.services.auth.services.login.steps.check.output.success, description: "登录是否成功" }
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
@@ -240,8 +240,8 @@ services:
         rules: [ ]
         goto: reject
       - id: record_login_success
-        kind: service
         summary: "记录密码登录成功"
+        kind: service
         input:
           - { id: auth_pwd_id, value: cap.services.auth.services.login.steps.load.output.auth_pwd_id, description: "密码绑定 ID；非密码登录为 null" }
         output: [ ]
@@ -252,8 +252,8 @@ services:
           - { rule: feature.flows.auth.rules.login_lockout, source: [ cap.services.auth.services.record_login_success.steps.reset_id ] }
         goto: issue_tokens
       - id: pwd_failure_id
-        kind: logic
         summary: "确认密码失败路径上的绑定 ID 非空"
+        kind: logic
         input:
           - { id: id, value: cap.services.auth.services.login.steps.load.output.auth_pwd_id, description: "密码绑定 ID；可能为 null" }
         output:
@@ -264,8 +264,8 @@ services:
           - { rule: feature.flows.auth.rules.login_lockout, source: [ self ] }
         goto: record_login_failure
       - id: record_login_failure
-        kind: service
         summary: "记录密码登录失败"
+        kind: service
         input:
           - { id: auth_pwd_id, value: cap.services.auth.services.login.steps.pwd_failure_id.output.id, description: "密码绑定 ID" }
           - { id: failed_login_count, value: cap.services.auth.services.login.steps.load.output.failed_login_count, description: "当前连续失败次数" }
@@ -278,8 +278,8 @@ services:
           - { rule: feature.flows.auth.rules.login_lockout, source: [ cap.services.auth.services.record_login_failure.steps.lock_until ] }
         goto: reject
       - id: issue_tokens
-        kind: service
         summary: "为登录账号签发令牌"
+        kind: service
         input:
           - { id: account_id, value: cap.services.auth.services.login.steps.load.output.account_id, description: "账号 ID" }
           - { id: device_id, value: params.input.device_id, description: "设备标识" }
@@ -293,8 +293,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: [ cap.services.token.services.issue.steps.check_account, cap.services.token.services.issue.steps.create_token ] }
         goto: split_tokens
       - id: split_tokens
-        kind: logic
         summary: "拆分访问令牌与刷新令牌"
+        kind: logic
         input:
           - { id: tokens, value: cap.services.auth.services.login.steps.issue_tokens.output.tokens, description: "签发后的令牌对" }
         output:
@@ -304,8 +304,8 @@ services:
         rules: [ ]
         goto: build_result
       - id: build_result
-        kind: logic
         summary: "组装登录结果"
+        kind: logic
         input:
           - { id: account, value: cap.services.auth.services.login.steps.load_account.output.account, description: "账号实体" }
           - { id: tokens, value: cap.services.auth.services.login.steps.split_tokens.output.access, description: "访问令牌" }
@@ -318,8 +318,8 @@ services:
         rules: [ ]
         goto: $end
       - id: reject
-        kind: logic
         summary: "按失败原因返回统一登录错误"
+        kind: logic
         input:
           - { id: reason, value: cap.services.auth.services.login.steps.check.output.reason, description: "失败原因" }
         output: [ ]
@@ -331,8 +331,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_login_requires_verified, source: [ self ] }
         goto: $end
       - id: reject_type
-        kind: logic
         summary: "拒绝不支持的认证类型"
+        kind: logic
         input: [ ]
         output: [ ]
         errors:
@@ -356,8 +356,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: load_account
-        kind: query
         summary: "读取认证绑定所属账号"
+        kind: query
         input:
           - { id: id, value: params.account_id, description: "账号 ID" }
         output:
@@ -367,8 +367,8 @@ services:
         rules: [ ]
         goto: check_account
       - id: check_account
-        kind: logic
         summary: "校验账号可变更认证绑定"
+        kind: logic
         input:
           - { id: account, value: cap.services.auth.services.bind_password.steps.load_account.output.account, description: "认证绑定所属账号" }
         output: [ ]
@@ -380,8 +380,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ self ] }
         goto: resolve
       - id: resolve
-        kind: logic
         summary: "按 action 定位目标密码绑定：create 生成新 ID，其余使用现有绑定"
+        kind: logic
         input:
           - { id: action, value: params.input.action, description: "绑定动作" }
           - { id: account_id, value: params.account_id, description: "账号 ID" }
@@ -393,8 +393,8 @@ services:
         rules: [ ]
         goto: branch
       - id: branch
-        kind: when
         summary: "按 action 选择创建、改密、启用或停用分支"
+        kind: when
         input:
           - { id: action, value: params.input.action, description: "绑定动作" }
         output: [ ]
@@ -415,8 +415,8 @@ services:
         rules: [ ]
         goto: $end
       - id: create_status
-        kind: logic
         summary: "创建密码绑定即 verified"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.auth_status, description: "目标状态 verified" }
@@ -424,8 +424,8 @@ services:
         rules: [ ]
         goto: create_username
       - id: create_username
-        kind: logic
         summary: "确认创建密码必须提供用户名"
+        kind: logic
         input:
           - { id: username, value: params.input.username, description: "用户名；可能为 null" }
         output:
@@ -436,8 +436,8 @@ services:
           - { rule: feature.flows.auth.rules.password_strength, source: [ self ] }
         goto: check_password_create
       - id: check_password_create
-        kind: logic
         summary: "校验创建密码满足强度要求"
+        kind: logic
         input:
           - { id: password, value: params.input.password, description: "明文密码" }
         output: [ ]
@@ -447,8 +447,8 @@ services:
           - { rule: feature.flows.auth.rules.password_strength, source: [ self ] }
         goto: hash_create
       - id: hash_create
-        kind: logic
         summary: "对创建时的明文密码做哈希"
+        kind: logic
         input:
           - { id: password, value: params.input.password, description: "明文密码" }
         output:
@@ -457,8 +457,8 @@ services:
         rules: [ ]
         goto: create_auth_pwd
       - id: create_auth_pwd
-        kind: query
         summary: "调用 data.queries.auth.queries.create_auth_pwd"
+        kind: query
         input:
           - { id: id, value: cap.services.auth.services.bind_password.steps.resolve.output.binding_id, description: "认证绑定 ID" }
           - { id: account_id, value: params.account_id, description: "账号 ID" }
@@ -479,8 +479,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_pwd.create ] }
         goto: load
       - id: check_password_update
-        kind: logic
         summary: "校验修改密码满足强度要求"
+        kind: logic
         input:
           - { id: password, value: params.input.password, description: "明文密码" }
         output: [ ]
@@ -490,8 +490,8 @@ services:
           - { rule: feature.flows.auth.rules.password_strength, source: [ self ] }
         goto: hash_update
       - id: hash_update
-        kind: logic
         summary: "对修改时的明文密码做哈希"
+        kind: logic
         input:
           - { id: password, value: params.input.password, description: "明文密码" }
         output:
@@ -500,8 +500,8 @@ services:
         rules: [ ]
         goto: update_auth_pwd_hash
       - id: update_auth_pwd_hash
-        kind: query
         summary: "调用 data.queries.auth.queries.update_auth_pwd_hash"
+        kind: query
         input:
           - { id: id, value: cap.services.auth.services.bind_password.steps.resolve.output.binding_id, description: "认证绑定 ID" }
           - { id: password_hash, value: cap.services.auth.services.bind_password.steps.hash_update.output.password_hash, description: "密码哈希" }
@@ -511,8 +511,8 @@ services:
         rules: [ ]
         goto: load
       - id: enable_status
-        kind: logic
         summary: "启用密码绑定后状态为 verified"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.auth_status, description: "目标状态 verified" }
@@ -520,8 +520,8 @@ services:
         rules: [ ]
         goto: enable_pwd_status
       - id: enable_pwd_status
-        kind: query
         summary: "调用 data.queries.auth.queries.set_auth_pwd_status"
+        kind: query
         input:
           - { id: id, value: cap.services.auth.services.bind_password.steps.resolve.output.binding_id, description: "认证绑定 ID" }
           - { id: status, value: cap.services.auth.services.bind_password.steps.enable_status.output.status, description: "绑定状态 verified" }
@@ -538,8 +538,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_pwd.transitions.enable ] }
         goto: load
       - id: disable_status
-        kind: logic
         summary: "停用密码绑定后状态为 disabled"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.auth_status, description: "目标状态 disabled" }
@@ -547,8 +547,8 @@ services:
         rules: [ ]
         goto: disable_pwd_status
       - id: disable_pwd_status
-        kind: query
         summary: "调用 data.queries.auth.queries.set_auth_pwd_status"
+        kind: query
         input:
           - { id: id, value: cap.services.auth.services.bind_password.steps.resolve.output.binding_id, description: "认证绑定 ID" }
           - { id: status, value: cap.services.auth.services.bind_password.steps.disable_status.output.status, description: "绑定状态 disabled" }
@@ -565,8 +565,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_pwd.transitions.disable ] }
         goto: revoke_verifications
       - id: revoke_verifications
-        kind: service
         summary: "停用或换绑后作废对应未消费验证体"
+        kind: service
         input:
           - { id: auth_type, value: cap.services.auth.services.bind_password.steps.resolve.output.auth_type, description: "认证类型" }
           - { id: auth_id, value: cap.services.auth.services.bind_password.steps.resolve.output.binding_id, description: "认证绑定 ID" }
@@ -580,8 +580,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_auth_change, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
         goto: load
       - id: load
-        kind: query
         summary: "读取变更后的密码绑定"
+        kind: query
         input:
           - { id: id, value: cap.services.auth.services.bind_password.steps.resolve.output.binding_id, description: "认证绑定 ID" }
         output:
@@ -591,8 +591,8 @@ services:
         rules: [ ]
         goto: to_binding
       - id: to_binding
-        kind: logic
         summary: "把密码绑定行映射为 AuthBinding"
+        kind: logic
         input:
           - { id: row, value: cap.services.auth.services.bind_password.steps.load.output.row, description: "密码绑定行" }
         output:
@@ -601,8 +601,8 @@ services:
         rules: [ ]
         goto: revoke_branch
       - id: revoke_branch
-        kind: when
         summary: "改密或停用密码后吊销账号全部令牌"
+        kind: when
         input:
           - { id: action, value: params.input.action, description: "绑定动作" }
         output: [ ]
@@ -614,8 +614,8 @@ services:
         rules: [ ]
         goto: $end
       - id: revoke_tokens
-        kind: service
         summary: "吊销账号全部令牌"
+        kind: service
         input:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
@@ -641,8 +641,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: load_account
-        kind: query
         summary: "读取认证绑定所属账号"
+        kind: query
         input:
           - { id: id, value: params.account_id, description: "账号 ID" }
         output:
@@ -652,8 +652,8 @@ services:
         rules: [ ]
         goto: check_account
       - id: check_account
-        kind: logic
         summary: "校验账号可变更认证绑定"
+        kind: logic
         input:
           - { id: account, value: cap.services.auth.services.bind_phone.steps.load_account.output.account, description: "认证绑定所属账号" }
         output: [ ]
@@ -665,8 +665,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ self ] }
         goto: resolve
       - id: resolve
-        kind: logic
         summary: "按 action 定位现有手机绑定；create/replace 的新 ID 由 new_id 生成"
+        kind: logic
         input:
           - { id: action, value: params.input.action, description: "绑定动作" }
           - { id: account_id, value: params.account_id, description: "账号 ID" }
@@ -678,8 +678,8 @@ services:
         rules: [ ]
         goto: new_id
       - id: new_id
-        kind: logic
         summary: "生成新的手机绑定 ID"
+        kind: logic
         input: [ ]
         output:
           - { id: id, type: _types.customs.id, description: "新手机绑定 ID" }
@@ -687,8 +687,8 @@ services:
         rules: [ ]
         goto: branch
       - id: branch
-        kind: when
         summary: "按 action 选择创建、启用、停用或换绑分支"
+        kind: when
         input:
           - { id: action, value: params.input.action, description: "绑定动作" }
         output: [ ]
@@ -709,8 +709,8 @@ services:
         rules: [ ]
         goto: $end
       - id: replace_status
-        kind: logic
         summary: "换绑手机后状态回到 unverified"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.auth_status, description: "目标状态 unverified" }
@@ -718,8 +718,8 @@ services:
         rules: [ ]
         goto: replace_phone_target
       - id: replace_phone_target
-        kind: logic
         summary: "确认换绑手机必须提供区号与号码"
+        kind: logic
         input:
           - { id: code, value: params.input.code, description: "手机号区号；可能为 null" }
           - { id: number, value: params.input.number, description: "手机号；可能为 null" }
@@ -732,8 +732,8 @@ services:
           - { rule: feature.flows.auth.rules.phone_format, source: [ self ] }
         goto: replace_soft_delete
       - id: replace_soft_delete
-        kind: query
         summary: "换绑前软删旧手机绑定"
+        kind: query
         input:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
@@ -748,8 +748,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: [ cap.lifecycles.auth_contact.destroy ] }
         goto: replace_revoke
       - id: replace_revoke
-        kind: service
         summary: "换绑前作废旧绑定的未消费验证体"
+        kind: service
         input:
           - { id: auth_type, value: cap.services.auth.services.bind_phone.steps.resolve.output.auth_type, description: "认证类型" }
           - { id: auth_id, value: cap.services.auth.services.bind_phone.steps.resolve.output.binding_id, description: "旧手机绑定 ID" }
@@ -763,8 +763,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_auth_change, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
         goto: replace_operator
       - id: replace_operator
-        kind: logic
         summary: "读取当前操作者标识"
+        kind: logic
         input: [ ]
         output:
           - { id: operator, type: _types.basics.string, description: "操作者标识" }
@@ -772,8 +772,8 @@ services:
         rules: [ ]
         goto: replace_create
       - id: replace_create
-        kind: query
         summary: "创建新的手机绑定"
+        kind: query
         input:
           - { id: id, value: cap.services.auth.services.bind_phone.steps.new_id.output.id, description: "新手机绑定 ID" }
           - { id: account_id, value: params.account_id, description: "账号 ID" }
@@ -794,8 +794,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_contact.create ] }
         goto: merge_id
       - id: create_status
-        kind: logic
         summary: "创建手机绑定后状态为 unverified"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.auth_status, description: "目标状态 unverified" }
@@ -803,8 +803,8 @@ services:
         rules: [ ]
         goto: create_phone
       - id: create_phone
-        kind: logic
         summary: "确认创建手机绑定必须提供区号与号码"
+        kind: logic
         input:
           - { id: code, value: params.input.code, description: "手机号区号；可能为 null" }
           - { id: number, value: params.input.number, description: "手机号；可能为 null" }
@@ -817,8 +817,8 @@ services:
           - { rule: feature.flows.auth.rules.phone_format, source: [ self ] }
         goto: request_operator
       - id: request_operator
-        kind: logic
         summary: "读取当前操作者标识"
+        kind: logic
         input: [ ]
         output:
           - { id: operator, type: _types.basics.string, description: "操作者标识" }
@@ -826,8 +826,8 @@ services:
         rules: [ ]
         goto: create_auth_phone
       - id: create_auth_phone
-        kind: query
         summary: "创建手机绑定"
+        kind: query
         input:
           - { id: id, value: cap.services.auth.services.bind_phone.steps.new_id.output.id, description: "新手机绑定 ID" }
           - { id: account_id, value: params.account_id, description: "账号 ID" }
@@ -848,8 +848,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_contact.create ] }
         goto: merge_id
       - id: enable_status
-        kind: logic
         summary: "启用手机绑定后状态为 verified"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.auth_status, description: "目标状态 verified" }
@@ -857,8 +857,8 @@ services:
         rules: [ ]
         goto: enable_phone_status
       - id: enable_phone_status
-        kind: query
         summary: "启用手机绑定"
+        kind: query
         input:
           - { id: id, value: cap.services.auth.services.bind_phone.steps.resolve.output.binding_id, description: "认证绑定 ID" }
           - { id: status, value: cap.services.auth.services.bind_phone.steps.enable_status.output.status, description: "绑定状态 verified" }
@@ -875,8 +875,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_contact.transitions.enable ] }
         goto: merge_id
       - id: disable_status
-        kind: logic
         summary: "停用手机绑定后状态为 disabled"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.auth_status, description: "目标状态 disabled" }
@@ -884,8 +884,8 @@ services:
         rules: [ ]
         goto: disable_phone_status
       - id: disable_phone_status
-        kind: query
         summary: "停用手机绑定"
+        kind: query
         input:
           - { id: id, value: cap.services.auth.services.bind_phone.steps.resolve.output.binding_id, description: "认证绑定 ID" }
           - { id: status, value: cap.services.auth.services.bind_phone.steps.disable_status.output.status, description: "绑定状态 disabled" }
@@ -902,8 +902,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_contact.transitions.disable ] }
         goto: revoke_verifications
       - id: revoke_verifications
-        kind: service
         summary: "停用后作废对应未消费验证体"
+        kind: service
         input:
           - { id: auth_type, value: cap.services.auth.services.bind_phone.steps.resolve.output.auth_type, description: "认证类型" }
           - { id: auth_id, value: cap.services.auth.services.bind_phone.steps.resolve.output.binding_id, description: "认证绑定 ID" }
@@ -917,8 +917,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_auth_change, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
         goto: merge_id
       - id: merge_id
-        kind: logic
         summary: "按 action 选择新 ID 或现有绑定 ID"
+        kind: logic
         input:
           - { id: action, value: params.input.action, description: "绑定动作" }
           - { id: existing_id, value: cap.services.auth.services.bind_phone.steps.resolve.output.binding_id, description: "现有绑定 ID；create 时为 0" }
@@ -929,8 +929,8 @@ services:
         rules: [ ]
         goto: load
       - id: load
-        kind: query
         summary: "读取变更后的手机绑定"
+        kind: query
         input:
           - { id: id, value: cap.services.auth.services.bind_phone.steps.merge_id.output.target_id, description: "认证绑定 ID" }
         output:
@@ -940,8 +940,8 @@ services:
         rules: [ ]
         goto: to_binding
       - id: to_binding
-        kind: logic
         summary: "把手机绑定行映射为 AuthBinding"
+        kind: logic
         input:
           - { id: row, value: cap.services.auth.services.bind_phone.steps.load.output.row, description: "手机绑定行" }
         output:
@@ -950,8 +950,8 @@ services:
         rules: [ ]
         goto: revoke_branch
       - id: revoke_branch
-        kind: when
         summary: "换绑或停用手机后吊销账号全部令牌"
+        kind: when
         input:
           - { id: action, value: params.input.action, description: "绑定动作" }
         output: [ ]
@@ -963,8 +963,8 @@ services:
         rules: [ ]
         goto: $end
       - id: revoke_tokens
-        kind: service
         summary: "吊销账号全部令牌"
+        kind: service
         input:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
@@ -990,8 +990,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: load_account
-        kind: query
         summary: "读取认证绑定所属账号"
+        kind: query
         input:
           - { id: id, value: params.account_id, description: "账号 ID" }
         output:
@@ -1001,8 +1001,8 @@ services:
         rules: [ ]
         goto: check_account
       - id: check_account
-        kind: logic
         summary: "校验账号可变更认证绑定"
+        kind: logic
         input:
           - { id: account, value: cap.services.auth.services.bind_email.steps.load_account.output.account, description: "认证绑定所属账号" }
         output: [ ]
@@ -1014,8 +1014,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ self ] }
         goto: resolve
       - id: resolve
-        kind: logic
         summary: "按 action 定位现有邮箱绑定；create/replace 的新 ID 由 new_id 生成"
+        kind: logic
         input:
           - { id: action, value: params.input.action, description: "绑定动作" }
           - { id: account_id, value: params.account_id, description: "账号 ID" }
@@ -1028,8 +1028,8 @@ services:
         rules: [ ]
         goto: new_id
       - id: new_id
-        kind: logic
         summary: "生成新的邮箱绑定 ID"
+        kind: logic
         input: [ ]
         output:
           - { id: id, type: _types.customs.id, description: "新邮箱绑定 ID" }
@@ -1037,8 +1037,8 @@ services:
         rules: [ ]
         goto: branch
       - id: branch
-        kind: when
         summary: "按 action 选择创建、启用、停用或换绑分支"
+        kind: when
         input:
           - { id: action, value: params.input.action, description: "绑定动作" }
         output: [ ]
@@ -1059,8 +1059,8 @@ services:
         rules: [ ]
         goto: $end
       - id: replace_status
-        kind: logic
         summary: "换绑邮箱后状态回到 unverified"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.auth_status, description: "目标状态 unverified" }
@@ -1068,8 +1068,8 @@ services:
         rules: [ ]
         goto: replace_email_target
       - id: replace_email_target
-        kind: logic
         summary: "确认换绑邮箱必须提供用户名与域名"
+        kind: logic
         input:
           - { id: username, value: params.input.username, description: "用户名；可能为 null" }
           - { id: domain, value: params.input.domain, description: "邮箱域名；可能为 null" }
@@ -1082,8 +1082,8 @@ services:
           - { rule: feature.flows.auth.rules.email_format, source: [ self ] }
         goto: replace_email_parts
       - id: replace_email_parts
-        kind: logic
         summary: "拆分换绑邮箱的域名主体与顶级域"
+        kind: logic
         input:
           - { id: domain, value: cap.services.auth.services.bind_email.steps.replace_email_target.output.domain, description: "邮箱域名" }
         output:
@@ -1097,8 +1097,8 @@ services:
           - { rule: feature.flows.auth.rules.email_format, source: [ self ] }
         goto: replace_soft_delete
       - id: replace_soft_delete
-        kind: query
         summary: "换绑前软删旧邮箱绑定"
+        kind: query
         input:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
@@ -1113,8 +1113,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: [ cap.lifecycles.auth_contact.destroy ] }
         goto: replace_revoke
       - id: replace_revoke
-        kind: service
         summary: "换绑前作废旧绑定的未消费验证体"
+        kind: service
         input:
           - { id: auth_type, value: cap.services.auth.services.bind_email.steps.resolve.output.auth_type, description: "认证类型" }
           - { id: auth_id, value: cap.services.auth.services.bind_email.steps.resolve.output.binding_id, description: "旧邮箱绑定 ID" }
@@ -1128,8 +1128,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_auth_change, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
         goto: replace_create
       - id: replace_create
-        kind: query
         summary: "创建新的邮箱绑定"
+        kind: query
         input:
           - { id: id, value: cap.services.auth.services.bind_email.steps.new_id.output.id, description: "新邮箱绑定 ID" }
           - { id: account_id, value: params.account_id, description: "账号 ID" }
@@ -1152,8 +1152,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_contact.create ] }
         goto: merge_id
       - id: create_status
-        kind: logic
         summary: "创建邮箱绑定后状态为 unverified"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.auth_status, description: "目标状态 unverified" }
@@ -1161,8 +1161,8 @@ services:
         rules: [ ]
         goto: create_email_target
       - id: create_email_target
-        kind: logic
         summary: "确认创建邮箱绑定必须提供用户名与域名"
+        kind: logic
         input:
           - { id: username, value: params.input.username, description: "用户名；可能为 null" }
           - { id: domain, value: params.input.domain, description: "邮箱域名；可能为 null" }
@@ -1175,8 +1175,8 @@ services:
           - { rule: feature.flows.auth.rules.email_format, source: [ self ] }
         goto: email_parts
       - id: email_parts
-        kind: logic
         summary: "拆分创建邮箱的域名主体与顶级域"
+        kind: logic
         input:
           - { id: domain, value: cap.services.auth.services.bind_email.steps.create_email_target.output.domain, description: "邮箱域名" }
         output:
@@ -1190,8 +1190,8 @@ services:
           - { rule: feature.flows.auth.rules.email_format, source: [ self ] }
         goto: create_auth_email
       - id: create_auth_email
-        kind: query
         summary: "创建邮箱绑定"
+        kind: query
         input:
           - { id: id, value: cap.services.auth.services.bind_email.steps.new_id.output.id, description: "新邮箱绑定 ID" }
           - { id: account_id, value: params.account_id, description: "账号 ID" }
@@ -1214,8 +1214,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_contact.create ] }
         goto: merge_id
       - id: enable_status
-        kind: logic
         summary: "启用邮箱绑定后状态为 verified"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.auth_status, description: "目标状态 verified" }
@@ -1223,8 +1223,8 @@ services:
         rules: [ ]
         goto: enable_email_status
       - id: enable_email_status
-        kind: query
         summary: "启用邮箱绑定"
+        kind: query
         input:
           - { id: id, value: cap.services.auth.services.bind_email.steps.resolve.output.binding_id, description: "认证绑定 ID" }
           - { id: status, value: cap.services.auth.services.bind_email.steps.enable_status.output.status, description: "绑定状态 verified" }
@@ -1241,8 +1241,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_contact.transitions.enable ] }
         goto: merge_id
       - id: disable_status
-        kind: logic
         summary: "停用邮箱绑定后状态为 disabled"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.account.enums.auth_status, description: "目标状态 disabled" }
@@ -1250,8 +1250,8 @@ services:
         rules: [ ]
         goto: disable_email_status
       - id: disable_email_status
-        kind: query
         summary: "停用邮箱绑定"
+        kind: query
         input:
           - { id: id, value: cap.services.auth.services.bind_email.steps.resolve.output.binding_id, description: "认证绑定 ID" }
           - { id: status, value: cap.services.auth.services.bind_email.steps.disable_status.output.status, description: "绑定状态 disabled" }
@@ -1268,8 +1268,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_contact.transitions.disable ] }
         goto: revoke_verifications
       - id: revoke_verifications
-        kind: service
         summary: "停用后作废对应未消费验证体"
+        kind: service
         input:
           - { id: auth_type, value: cap.services.auth.services.bind_email.steps.resolve.output.auth_type, description: "认证类型" }
           - { id: auth_id, value: cap.services.auth.services.bind_email.steps.resolve.output.binding_id, description: "认证绑定 ID" }
@@ -1283,8 +1283,8 @@ services:
           - { rule: feature.flows.auth.rules.verification_auth_change, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
         goto: merge_id
       - id: merge_id
-        kind: logic
         summary: "按 action 选择新 ID 或现有绑定 ID"
+        kind: logic
         input:
           - { id: action, value: params.input.action, description: "绑定动作" }
           - { id: existing_id, value: cap.services.auth.services.bind_email.steps.resolve.output.binding_id, description: "现有绑定 ID；create 时为 0" }
@@ -1295,8 +1295,8 @@ services:
         rules: [ ]
         goto: load
       - id: load
-        kind: query
         summary: "读取变更后的邮箱绑定"
+        kind: query
         input:
           - { id: id, value: cap.services.auth.services.bind_email.steps.merge_id.output.target_id, description: "认证绑定 ID" }
         output:
@@ -1306,8 +1306,8 @@ services:
         rules: [ ]
         goto: to_binding
       - id: to_binding
-        kind: logic
         summary: "把邮箱绑定行映射为 AuthBinding"
+        kind: logic
         input:
           - { id: row, value: cap.services.auth.services.bind_email.steps.load.output.row, description: "邮箱绑定行" }
         output:
@@ -1316,8 +1316,8 @@ services:
         rules: [ ]
         goto: revoke_branch
       - id: revoke_branch
-        kind: when
         summary: "换绑或停用邮箱后吊销账号全部令牌"
+        kind: when
         input:
           - { id: action, value: params.input.action, description: "绑定动作" }
         output: [ ]
@@ -1329,8 +1329,8 @@ services:
         rules: [ ]
         goto: $end
       - id: revoke_tokens
-        kind: service
         summary: "吊销账号全部令牌"
+        kind: service
         input:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
@@ -1354,8 +1354,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: branch
-        kind: when
         summary: "非密码登录跳过失败计数清零"
+        kind: when
         input:
           - { id: auth_pwd_id, value: params.auth_pwd_id, description: "密码绑定 ID；非密码登录为 null" }
         output: [ ]
@@ -1367,8 +1367,8 @@ services:
         rules: [ ]
         goto: reset_id
       - id: reset_id
-        kind: logic
         summary: "确认密码成功路径上的绑定 ID 非空"
+        kind: logic
         input:
           - { id: id, value: params.auth_pwd_id, description: "密码绑定 ID；可能为 null" }
         output:
@@ -1379,8 +1379,8 @@ services:
           - { rule: feature.flows.auth.rules.login_lockout, source: [ self ] }
         goto: record_auth_pwd_login_success
       - id: record_auth_pwd_login_success
-        kind: query
         summary: "记录登录成功并清零失败计数"
+        kind: query
         input:
           - { id: id, value: cap.services.auth.services.record_login_success.steps.reset_id.output.id, description: "密码绑定 ID" }
         output: [ ]
@@ -1404,8 +1404,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: load_policy
-        kind: logic
         summary: "读取密码登录锁定策略"
+        kind: logic
         input: [ ]
         output:
           - { id: max_attempts, type: _types.basics.integer.32, description: "最大连续失败次数" }
@@ -1414,8 +1414,8 @@ services:
         rules: [ ]
         goto: lock_until
       - id: lock_until
-        kind: logic
         summary: "按连续失败次数与锁定策略计算锁定截止时间"
+        kind: logic
         input:
           - { id: failed_login_count, value: params.failed_login_count, description: "当前连续失败次数" }
           - { id: max_attempts, value: cap.services.auth.services.record_login_failure.steps.load_policy.output.max_attempts, description: "最大连续失败次数" }
@@ -1428,8 +1428,8 @@ services:
           - { rule: feature.flows.auth.rules.login_lockout, source: [ self ] }
         goto: record_auth_pwd_login_failure
       - id: record_auth_pwd_login_failure
-        kind: query
         summary: "调用 data.queries.auth.queries.record_auth_pwd_login_failure"
+        kind: query
         input:
           - { id: id, value: params.auth_pwd_id, description: "密码绑定 ID" }
           - { id: lock_until, value: cap.services.auth.services.record_login_failure.steps.lock_until.output.lock_until, description: "锁定截止时间" }
@@ -1453,8 +1453,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: soft_delete_auth_pwd_by_account
-        kind: query
         summary: "调用 data.queries.auth.queries.soft_delete_auth_pwd_by_account"
+        kind: query
         input:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
@@ -1468,8 +1468,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: [ cap.lifecycles.auth_pwd.destroy ] }
         goto: soft_delete_auth_phone_by_account
       - id: soft_delete_auth_phone_by_account
-        kind: query
         summary: "调用 data.queries.auth.queries.soft_delete_auth_phone_by_account"
+        kind: query
         input:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
@@ -1484,8 +1484,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: [ cap.lifecycles.auth_contact.destroy ] }
         goto: soft_delete_auth_email_by_account
       - id: soft_delete_auth_email_by_account
-        kind: query
         summary: "调用 data.queries.auth.queries.soft_delete_auth_email_by_account"
+        kind: query
         input:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
@@ -1500,8 +1500,8 @@ services:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: [ cap.lifecycles.auth_contact.destroy ] }
         goto: revoke_tokens
       - id: revoke_tokens
-        kind: service
         summary: "吊销账号全部令牌"
+        kind: service
         input:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
@@ -1512,8 +1512,8 @@ services:
         rules: [ ]
         goto: revoke_verifications
       - id: revoke_verifications
-        kind: service
         summary: "作废账号未消费的验证体"
+        kind: service
         input:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]

@@ -84,9 +84,9 @@ fields:
     description: "engine -> database -> 表 ID -> 条目；database 是物理数据库名（当前 webseed），表 ID 是库内寻址键，条目内 table 指向 data.tables 物理表"
     item_fields:
       - { name: table, type: _types.basics.string, required: false, description: "普通条目指向的 data.tables 权威物理表；归档条目禁止写" }
+      - { name: description, type: _types.basics.string, required: true, description: "条目说明；普通条目必须等于对应表的 summary，归档条目手写用途" }
       - { name: archive_of, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*$', description: "归档源表；归档表名是 tables.<engine>.<database> 的 key，与 table 二选一" }
       - { name: id_generation, type: _types.basics.string, required: false, default: auto_increment, pattern: '^[a-z][a-z0-9_]*$', description: "该表 ID 生成方式；普通条目必填，默认 auto_increment，取值必须属于 id_generation_methods；归档条目禁止写" }
-      - { name: description, type: _types.basics.string, required: true, description: "条目说明；普通条目必须等于对应表的 summary，归档条目手写用途" }
       - { name: promotable, type: _types.basics.boolean, required: false, default: false, description: "归档能否回迁；仅归档条目使用且必填，普通条目不写" }
       - { name: on_conflict, type: _types.basics.string, required: false, enum: [ skip, overwrite, error ], description: "回迁冲突策略" }
       - { name: age_by, type: _types.basics.string, required: false, default: created_at, pattern: '^[a-z][a-z0-9_]*$', description: "归档数据年龄列 id；必须属于源表；默认 created_at" }

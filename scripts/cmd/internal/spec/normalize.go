@@ -51,10 +51,10 @@ func CollectHTTPOperationMeta(doc map[string]any) map[string]HTTPOperationMeta {
 	return out
 }
 
-// HTTPMount 是文件级挂载：本文件暴露的 service 与业务子模块；client/version 在 paths 逐条声明。
+// HTTPMount 是文件级挂载：本文件暴露的 service 与业务资源；client/version 在 paths 逐条声明。
 type HTTPMount struct {
-	SubModules []string
-	Services   []string
+	Resources []string
+	Services  []string
 }
 
 // CollectHTTPMount 在 NormalizeHTTPDocument 之前读取 mount。
@@ -64,9 +64,9 @@ func CollectHTTPMount(doc map[string]any) HTTPMount {
 		return HTTPMount{}
 	}
 	out := HTTPMount{}
-	for _, raw := range asList(mount["sub_modules"]) {
+	for _, raw := range asList(mount["resources"]) {
 		if value, ok := raw.(string); ok {
-			out.SubModules = append(out.SubModules, value)
+			out.Resources = append(out.Resources, value)
 		}
 	}
 	for _, raw := range asList(mount["services"]) {
@@ -838,7 +838,7 @@ func normalizeResponse(response map[string]any, where string, resolve TypeResolv
 				return nil, fmt.Errorf("%s: 2xx response %s code must be 0", where, status)
 			}
 			normalized := map[string]any{"description": msg, "x-biz-code": bizCode}
-			body := asMap(resp["body"])
+			body := asMap(resp["data"])
 			headers, contentType, err := normalizeResponseHeaders(asList(resp["headers"]), where, status, resolve, componentByID, strict, blocked)
 			if err != nil {
 				return nil, err
@@ -847,7 +847,7 @@ func normalizeResponse(response map[string]any, where string, resolve TypeResolv
 				normalized["headers"] = headers
 			}
 			if statusCode == 204 && (body != nil || contentType != "") {
-				return nil, fmt.Errorf("%s: response %s must not declare body or Content-Type", where, status)
+				return nil, fmt.Errorf("%s: response %s must not declare data or Content-Type", where, status)
 			}
 			if body != nil {
 				if ret, _ := body["from"].(string); ret != "" {
@@ -855,28 +855,28 @@ func normalizeResponse(response map[string]any, where string, resolve TypeResolv
 				}
 				kind, _ := body["kind"].(string)
 				if kind == "" {
-					return nil, fmt.Errorf("%s: response %s body.kind required", where, status)
+					return nil, fmt.Errorf("%s: response %s data.kind required", where, status)
 				}
 				want, ok := bodyTypes[kind]
 				if !ok || kind == "form" || kind == "multipart" {
-					return nil, fmt.Errorf("%s: response %s unsupported body.kind %s", where, status, kind)
+					return nil, fmt.Errorf("%s: response %s unsupported data.kind %s", where, status, kind)
 				}
 				if contentType == "" {
-					return nil, fmt.Errorf("%s: response %s body requires Content-Type header", where, status)
+					return nil, fmt.Errorf("%s: response %s data requires Content-Type header", where, status)
 				}
 				if contentType != want {
-					return nil, fmt.Errorf("%s: response %s Content-Type %s does not match body.kind %s (%s)", where, status, contentType, kind, want)
+					return nil, fmt.Errorf("%s: response %s Content-Type %s does not match data.kind %s (%s)", where, status, contentType, kind, want)
 				}
 				schema, err := normalizeHTTPSchema(body["type"], resolve, componentByID, strict)
 				if err != nil {
-					return nil, fmt.Errorf("%s: response %s body.type: %w", where, status, err)
+					return nil, fmt.Errorf("%s: response %s data.type: %w", where, status, err)
 				}
 				if kind == "binary" {
 					schema["format"] = "binary"
 				}
 				normalized["content"] = map[string]any{contentType: map[string]any{"schema": schema}}
 			} else if contentType != "" {
-				return nil, fmt.Errorf("%s: response %s Content-Type declared without body", where, status)
+				return nil, fmt.Errorf("%s: response %s Content-Type declared without data", where, status)
 			}
 			out[status] = normalized
 			continue
@@ -891,7 +891,7 @@ func normalizeResponse(response map[string]any, where string, resolve TypeResolv
 			if resp == nil {
 				return nil, fmt.Errorf("%s: response %s variants[%d] must be an object", where, status, i)
 			}
-			if resp["description"] != nil || resp["body"] != nil || len(asList(resp["headers"])) > 0 || resp["errors"] != nil {
+			if resp["description"] != nil || resp["data"] != nil || len(asList(resp["headers"])) > 0 || resp["errors"] != nil {
 				return nil, fmt.Errorf("%s: response %s variants[%d] only allows code and msg", where, status, i)
 			}
 			bizCode, ok := toInt(resp["code"])

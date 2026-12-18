@@ -709,8 +709,8 @@ paths:
             path:
               - { name: id, type: _types.customs.id, description: "x", to: params.id }
             body: { kind: json, type: cap.services.x.schemas.CreateXInput }
-        patch:
-          service: cap.services.x.services.patch
+        put:
+          service: cap.services.x.services.put
       x:
         get:
           service: cap.services.x.services.get
@@ -721,7 +721,7 @@ paths:
             body: { kind: json, type: cap.services.audit.schemas.AuditReportInput }
 `
 	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/protocols/http/x.yaml", protocol)
-	if !strings.Contains(strings.Join(errs, "\n"), "PATCH HTTP operation cap.protocols.http.x.paths.admin.v1.x/{id}.patch service cap.services.x.services.patch has no audits.backend coverage") {
+	if !strings.Contains(strings.Join(errs, "\n"), "PUT HTTP operation cap.protocols.http.x.paths.admin.v1.x/{id}.put service cap.services.x.services.put has no audits.backend coverage") {
 		t.Fatalf("uncovered write operation not reported: %v", errs)
 	}
 	mustContainRule(t, errs, "access-coverage")
@@ -733,9 +733,9 @@ paths:
 	}
 	mustContainRule(t, errs, "access-coverage")
 
-	reportPatch := strings.Replace(protocol, "      audit/report:\n        post:\n", "      audit/report:\n        patch:\n", 1)
-	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/protocols/http/x.yaml", reportPatch)
-	if !strings.Contains(strings.Join(errs, "\n"), "HTTP operation cap.protocols.http.x.paths.admin.v1.audit/report.patch service cap.services.audit.services.report has no audits.backend coverage") {
+	reportPut := strings.Replace(protocol, "      audit/report:\n        post:\n", "      audit/report:\n        put:\n", 1)
+	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/protocols/http/x.yaml", reportPut)
+	if !strings.Contains(strings.Join(errs, "\n"), "HTTP operation cap.protocols.http.x.paths.admin.v1.audit/report.put service cap.services.audit.services.report has no audits.backend coverage") {
 		t.Fatalf("audit report service exemption must be POST-only: %v", errs)
 	}
 	mustContainRule(t, errs, "access-coverage")

@@ -2141,7 +2141,7 @@ schema_version: 1
 stability: "draft"
 do_not: []
 mount:
-  sub_modules: [ x ]
+  resources: [ x ]
   services: [ cap.services.x.services.get ]
 paths:
   admin:
@@ -2919,7 +2919,7 @@ paths:
           msg: "OK"
           headers:
             - { name: Content-Type, required: true, value: application/json, description: "响应体媒体类型" }
-          body:
+          data:
             kind: json
             type:
               type: "object"
@@ -3254,7 +3254,7 @@ paths:
           msg: "OK"
           headers:
             - { name: Content-Type, required: true, value: application/octet-stream, description: "body" }
-          body:
+          data:
             kind: binary
             type: _types.basics.string
             from: cap.services.x.services.get.returns.data

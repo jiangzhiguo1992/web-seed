@@ -15,7 +15,7 @@ requirements:
   actions:
     - { action: feature.pages.p.actions.a.steps.s, permissions: [ platform.rbac.permissions.x_read ] }
   protocols:
-    - { protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.patch', permissions: [ platform.rbac.permissions.x_update, platform.rbac.permissions.x_read ] }
+    - { protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.put', permissions: [ platform.rbac.permissions.x_update, platform.rbac.permissions.x_read ] }
   services: [ ]
 `
 
@@ -95,7 +95,7 @@ func TestPermissionUsedCountEdgeCases(t *testing.T) {
 			t.Fatalf("x_read count after removing action requirement = %d, want 1", got)
 		}
 		body = strings.Replace(body,
-			"    - { protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.patch', permissions: [ platform.rbac.permissions.x_update, platform.rbac.permissions.x_read ] }\n", "", 1)
+			"    - { protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.put', permissions: [ platform.rbac.permissions.x_update, platform.rbac.permissions.x_read ] }\n", "", 1)
 		root, counts := write(t, body)
 		if len(counts) != 0 {
 			t.Fatalf("counts after removing all requirements = %v, want empty", counts)

@@ -65,8 +65,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: list_attachments
-        kind: query
         summary: "调用 data.queries.attachment.queries.list_attachments"
+        kind: query
         input:
           - { id: owner_table_name, value: params.owner_table_name, description: "所有者物理表名" }
           - { id: owner_id, value: params.owner_id, description: "所有者行 ID" }
@@ -80,8 +80,8 @@ services:
         rules: [ ]
         goto: paginate
       - id: paginate
-        kind: logic
         summary: "把附件列表包装成分页结果"
+        kind: logic
         input:
           - { id: attachments, value: cap.services.attachment.services.list.steps.list_attachments.output.attachments, description: "查询到的附件列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
@@ -107,8 +107,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_attachment
-        kind: query
         summary: "调用 data.queries.attachment.queries.get_attachment"
+        kind: query
         input:
           - { id: id, value: params.id, description: "附件 ID" }
         output:
@@ -118,8 +118,8 @@ services:
         rules: [ ]
         goto: check
       - id: check
-        kind: logic
         summary: "软删行按不存在处理"
+        kind: logic
         input:
           - { id: attachment, value: cap.services.attachment.services.get.steps.get_attachment.output.attachment, description: "查询到的附件" }
         output: [ ]
@@ -143,8 +143,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: new_id
-        kind: logic
         summary: "生成新附件 ID"
+        kind: logic
         input: [ ]
         output:
           - { id: id, type: _types.customs.id, description: "新附件 ID" }
@@ -152,8 +152,8 @@ services:
         rules: [ ]
         goto: new_object_key
       - id: new_object_key
-        kind: logic
         summary: "生成 attachment/ 前缀的对象存储 key"
+        kind: logic
         input:
           - { id: owner_table_name, value: params.input.owner_table_name, description: "所有者物理表名" }
           - { id: owner_id, value: params.input.owner_id, description: "所有者行 ID" }
@@ -163,8 +163,8 @@ services:
         rules: [ ]
         goto: status_uploading
       - id: status_uploading
-        kind: logic
         summary: "确定初始状态 uploading"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.common.enums.attachment_status, description: "初始状态 uploading" }
@@ -172,8 +172,8 @@ services:
         rules: [ ]
         goto: validate
       - id: validate
-        kind: logic
         summary: "校验所有者表名、用途、大小与哈希"
+        kind: logic
         input:
           - { id: owner_table_name, value: params.input.owner_table_name, description: "所有者物理表名" }
           - { id: purpose, value: params.input.purpose, description: "用途" }
@@ -190,8 +190,8 @@ services:
           - { rule: feature.flows.attachment.rules.size_non_negative, source: [ self ] }
         goto: validate_owner
       - id: validate_owner
-        kind: logic
         summary: "校验 owner_table_name + owner_id 指向的业务行存在"
+        kind: logic
         input:
           - { id: owner_table_name, value: params.input.owner_table_name, description: "所有者物理表名" }
           - { id: owner_id, value: params.input.owner_id, description: "所有者行 ID" }
@@ -202,8 +202,8 @@ services:
           - { rule: feature.flows.attachment.rules.owner_table_format, source: [ self ] }
         goto: create_attachment
       - id: create_attachment
-        kind: query
         summary: "调用 data.queries.attachment.queries.create_attachment"
+        kind: query
         input:
           - { id: id, value: cap.services.attachment.services.create_upload.steps.new_id.output.id, description: "新附件 ID" }
           - { id: owner_table_name, value: params.input.owner_table_name, description: "所有者物理表名" }
@@ -230,8 +230,8 @@ services:
         rules: [ ]
         goto: sign_upload
       - id: sign_upload
-        kind: logic
         summary: "签发预签名上传 URL"
+        kind: logic
         input:
           - { id: object_key, value: cap.services.attachment.services.create_upload.steps.new_object_key.output.object_key, description: "对象 key" }
           - { id: content_type, value: params.input.content_type, description: "MIME 类型" }
@@ -243,8 +243,8 @@ services:
         rules: [ ]
         goto: build_ticket
       - id: build_ticket
-        kind: logic
         summary: "组装上传票据"
+        kind: logic
         input:
           - { id: attachment_id, value: cap.services.attachment.services.create_upload.steps.create_attachment.output.attachment.id, description: "附件 ID" }
           - { id: object_key, value: cap.services.attachment.services.create_upload.steps.new_object_key.output.object_key, description: "对象 key" }
@@ -270,8 +270,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_attachment
-        kind: query
         summary: "调用 data.queries.attachment.queries.get_attachment"
+        kind: query
         input:
           - { id: id, value: params.id, description: "附件 ID" }
         output:
@@ -281,8 +281,8 @@ services:
         rules: [ ]
         goto: check
       - id: check
-        kind: logic
         summary: "不存在或已软删时按不存在处理"
+        kind: logic
         input:
           - { id: attachment, value: cap.services.attachment.services.complete_upload.steps.get_attachment.output.attachment, description: "当前附件" }
         output: [ ]
@@ -292,8 +292,8 @@ services:
           - { rule: feature.flows.attachment.rules.visible_only, source: [ self ] }
         goto: check_status
       - id: check_status
-        kind: logic
         summary: "只有 uploading 可完成"
+        kind: logic
         input:
           - { id: status, value: cap.services.attachment.services.complete_upload.steps.get_attachment.output.attachment.status, description: "当前状态" }
         output: [ ]
@@ -303,8 +303,8 @@ services:
           - { rule: feature.flows.attachment.rules.complete_requires_uploading, source: [ self ] }
         goto: verify_object
       - id: verify_object
-        kind: logic
         summary: "校验对象已上传、大小/类型与元数据一致，sha256 非空时内容哈希必须一致"
+        kind: logic
         input:
           - { id: object_key, value: cap.services.attachment.services.complete_upload.steps.get_attachment.output.attachment.object_key, description: "对象 key" }
           - { id: content_type, value: cap.services.attachment.services.complete_upload.steps.get_attachment.output.attachment.content_type, description: "声明的 MIME 类型" }
@@ -317,8 +317,8 @@ services:
           - { rule: feature.flows.attachment.rules.upload_metadata_format, source: [ self ] }
         goto: status_available
       - id: status_available
-        kind: logic
         summary: "确定完成后的状态 available"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.common.enums.attachment_status, description: "目标状态 available" }
@@ -326,8 +326,8 @@ services:
         rules: [ ]
         goto: set_attachment_status
       - id: set_attachment_status
-        kind: query
         summary: "调用 data.queries.attachment.queries.set_attachment_status"
+        kind: query
         input:
           - { id: id, value: params.id, description: "附件 ID" }
           - { id: status, value: cap.services.attachment.services.complete_upload.steps.status_available.output.status, description: "目标状态 available" }
@@ -342,8 +342,8 @@ services:
         rules: [ ]
         goto: status_deleted
       - id: status_deleted
-        kind: logic
         summary: "确定被替换旧附件的目标状态 deleted"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.common.enums.attachment_status, description: "目标状态 deleted" }
@@ -351,8 +351,8 @@ services:
         rules: [ ]
         goto: replace_branch
       - id: replace_branch
-        kind: when
         summary: "无 replaces_id 时结束；有则软删旧附件"
+        kind: when
         input:
           - { id: replaces_id, value: cap.services.attachment.services.complete_upload.steps.get_attachment.output.attachment.replaces_id, description: "被替换的旧附件 ID" }
         output: [ ]
@@ -364,8 +364,8 @@ services:
         rules: [ ]
         goto: soft_delete_old
       - id: soft_delete_old
-        kind: query
         summary: "软删被替换的旧附件"
+        kind: query
         input:
           - { id: id, value: cap.services.attachment.services.complete_upload.steps.get_attachment.output.attachment.replaces_id, description: "旧附件 ID" }
           - { id: status, value: cap.services.attachment.services.complete_upload.steps.status_deleted.output.status, description: "目标状态 deleted" }
@@ -393,8 +393,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_attachment
-        kind: query
         summary: "调用 data.queries.attachment.queries.get_attachment"
+        kind: query
         input:
           - { id: id, value: params.id, description: "附件 ID" }
         output:
@@ -404,8 +404,8 @@ services:
         rules: [ ]
         goto: check
       - id: check
-        kind: logic
         summary: "不存在或已软删时按不存在处理"
+        kind: logic
         input:
           - { id: attachment, value: cap.services.attachment.services.fail_upload.steps.get_attachment.output.attachment, description: "当前附件" }
         output: [ ]
@@ -415,8 +415,8 @@ services:
           - { rule: feature.flows.attachment.rules.visible_only, source: [ self ] }
         goto: check_status
       - id: check_status
-        kind: logic
         summary: "只有 uploading 可以标记失败"
+        kind: logic
         input:
           - { id: status, value: cap.services.attachment.services.fail_upload.steps.get_attachment.output.attachment.status, description: "当前状态" }
         output: [ ]
@@ -426,8 +426,8 @@ services:
           - { rule: feature.flows.attachment.rules.fail_requires_uploading, source: [ self ] }
         goto: status_failed
       - id: status_failed
-        kind: logic
         summary: "确定失败后的状态 failure"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.common.enums.attachment_status, description: "目标状态 failure" }
@@ -435,8 +435,8 @@ services:
         rules: [ ]
         goto: set_attachment_status
       - id: set_attachment_status
-        kind: query
         summary: "调用 data.queries.attachment.queries.set_attachment_status"
+        kind: query
         input:
           - { id: id, value: params.id, description: "附件 ID" }
           - { id: status, value: cap.services.attachment.services.fail_upload.steps.status_failed.output.status, description: "目标状态 failure" }
@@ -465,8 +465,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_attachment
-        kind: query
         summary: "调用 data.queries.attachment.queries.get_attachment"
+        kind: query
         input:
           - { id: id, value: params.id, description: "附件 ID" }
         output:
@@ -476,8 +476,8 @@ services:
         rules: [ ]
         goto: check
       - id: check
-        kind: logic
         summary: "不存在或已软删时按不存在处理"
+        kind: logic
         input:
           - { id: attachment, value: cap.services.attachment.services.get_download_url.steps.get_attachment.output.attachment, description: "当前附件" }
         output: [ ]
@@ -487,8 +487,8 @@ services:
           - { rule: feature.flows.attachment.rules.visible_only, source: [ self ] }
         goto: check_available
       - id: check_available
-        kind: logic
         summary: "只有 available 可以签发下载 URL"
+        kind: logic
         input:
           - { id: status, value: cap.services.attachment.services.get_download_url.steps.get_attachment.output.attachment.status, description: "当前状态" }
         output: [ ]
@@ -498,8 +498,8 @@ services:
           - { rule: feature.flows.attachment.rules.download_requires_available, source: [ self ] }
         goto: sign_download
       - id: sign_download
-        kind: logic
         summary: "签发预签名下载 URL"
+        kind: logic
         input:
           - { id: object_key, value: cap.services.attachment.services.get_download_url.steps.get_attachment.output.attachment.object_key, description: "对象 key" }
           - { id: visibility, value: cap.services.attachment.services.get_download_url.steps.get_attachment.output.attachment.visibility, description: "访问级别" }
@@ -510,8 +510,8 @@ services:
         rules: [ ]
         goto: build_signed
       - id: build_signed
-        kind: logic
         summary: "组装下载签名结果"
+        kind: logic
         input:
           - { id: url, value: cap.services.attachment.services.get_download_url.steps.sign_download.output.url, description: "下载 URL" }
           - { id: expires_at, value: cap.services.attachment.services.get_download_url.steps.sign_download.output.expires_at, description: "过期时间" }
@@ -534,8 +534,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_attachment
-        kind: query
         summary: "调用 data.queries.attachment.queries.get_attachment"
+        kind: query
         input:
           - { id: id, value: params.id, description: "附件 ID" }
         output:
@@ -545,8 +545,8 @@ services:
         rules: [ ]
         goto: check
       - id: check
-        kind: logic
         summary: "不存在或已软删时按不存在处理"
+        kind: logic
         input:
           - { id: attachment, value: cap.services.attachment.services.delete.steps.get_attachment.output.attachment, description: "当前附件" }
         output: [ ]
@@ -556,8 +556,8 @@ services:
           - { rule: feature.flows.attachment.rules.visible_only, source: [ self ] }
         goto: status_deleted
       - id: status_deleted
-        kind: logic
         summary: "确定软删后的状态 deleted"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.common.enums.attachment_status, description: "目标状态 deleted" }
@@ -565,8 +565,8 @@ services:
         rules: [ ]
         goto: soft_delete_attachment
       - id: soft_delete_attachment
-        kind: query
         summary: "调用 data.queries.attachment.queries.soft_delete_attachment"
+        kind: query
         input:
           - { id: id, value: params.id, description: "附件 ID" }
           - { id: status, value: cap.services.attachment.services.delete.steps.status_deleted.output.status, description: "目标状态 deleted" }
@@ -593,8 +593,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: cutoff
-        kind: logic
         summary: "计算 24 小时前的时间"
+        kind: logic
         input: [ ]
         output:
           - { id: cutoff, type: _types.basics.timestamp.long, description: "24 小时前的截止时间" }
@@ -602,8 +602,8 @@ services:
         rules: [ ]
         goto: status_deleted
       - id: status_deleted
-        kind: logic
         summary: "确定清理目标状态 deleted"
+        kind: logic
         input: [ ]
         output:
           - { id: status, type: data.enums.common.enums.attachment_status, description: "目标状态 deleted" }
@@ -611,8 +611,8 @@ services:
         rules: [ ]
         goto: soft_delete_stale
       - id: soft_delete_stale
-        kind: query
         summary: "软删 stale uploading"
+        kind: query
         input:
           - { id: cutoff, value: cap.services.attachment.services.cleanup_stale_uploads.steps.cutoff.output.cutoff, description: "截止时间" }
           - { id: status, value: cap.services.attachment.services.cleanup_stale_uploads.steps.status_deleted.output.status, description: "目标状态 deleted" }
@@ -623,8 +623,8 @@ services:
         rules: [ ]
         goto: soft_delete_failed
       - id: soft_delete_failed
-        kind: query
         summary: "软删 stale failure"
+        kind: query
         input:
           - { id: cutoff, value: cap.services.attachment.services.cleanup_stale_uploads.steps.cutoff.output.cutoff, description: "截止时间" }
           - { id: status, value: cap.services.attachment.services.cleanup_stale_uploads.steps.status_deleted.output.status, description: "目标状态 deleted" }
@@ -635,8 +635,8 @@ services:
         rules: [ ]
         goto: sum
       - id: sum
-        kind: logic
         summary: "汇总两类 stale 附件的清理行数"
+        kind: logic
         input:
           - { id: uploading_rows, value: cap.services.attachment.services.cleanup_stale_uploads.steps.soft_delete_stale.output.affected_rows, description: "stale uploading 行数" }
           - { id: failed_rows, value: cap.services.attachment.services.cleanup_stale_uploads.steps.soft_delete_failed.output.affected_rows, description: "stale failure 行数" }

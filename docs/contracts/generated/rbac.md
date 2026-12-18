@@ -54,7 +54,7 @@
 | `cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get` | platform.rbac.permissions.dictionary_read |
 | `cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post` | platform.rbac.permissions.dictionary_update |
 | `cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get` | platform.rbac.permissions.dictionary_read |
-| `cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.patch` | platform.rbac.permissions.dictionary_update |
+| `cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put` | platform.rbac.permissions.dictionary_update |
 | `cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete` | platform.rbac.permissions.dictionary_delete |
 | `cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get` | platform.rbac.permissions.dictionary_read |
 | `cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post` | platform.rbac.permissions.dictionary_update |
@@ -73,7 +73,7 @@
 | `cap.protocols.http.account.paths.admin.v1.account.get` | platform.rbac.permissions.account_read |
 | `cap.protocols.http.account.paths.admin.v1.account.post` | platform.rbac.permissions.account_create |
 | `cap.protocols.http.account.paths.admin.v1.account/{id}.get` | platform.rbac.permissions.account_read |
-| `cap.protocols.http.account.paths.admin.v1.account/{id}.patch` | platform.rbac.permissions.account_update |
+| `cap.protocols.http.account.paths.admin.v1.account/{id}.put` | platform.rbac.permissions.account_update |
 | `cap.protocols.http.account.paths.admin.v1.account/{id}.delete` | platform.rbac.permissions.account_delete |
 | `cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post` | platform.rbac.permissions.account_update |
 | `cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post` | platform.rbac.permissions.account_update |

@@ -539,7 +539,7 @@ paths:
               msg: "OK"
               headers:
                 - { name: Content-Type, required: true, value: application/json, description: "响应体媒体类型" }
-              body:
+              data:
                 kind: json
                 type: cap.services.x.schemas.X`)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
@@ -825,7 +825,7 @@ paths:
               msg: "OK"
               headers:
                 - { name: Content-Type, required: true, value: text/plain, description: "body" }
-              body:
+              data:
                 kind: text
                 type: _types.basics.string
 `)
@@ -1058,7 +1058,7 @@ paths:
               msg: "OK"
               headers:
                 - { name: Content-Type, required: true, value: application/json, description: "响应体媒体类型" }
-              body:
+              data:
                 kind: json
                 type: cap.services.x.schemas.X
             "409":

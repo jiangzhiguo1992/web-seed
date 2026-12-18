@@ -94,8 +94,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: new_id
-        kind: logic
         summary: "生成审计日志主键 ID"
+        kind: logic
         input:
           - { id: id, value: params.id, description: "消息 ID，用于识别重复消息" }
         output:
@@ -104,8 +104,8 @@ services:
         rules: [ ]
         goto: insert_audit_backend_log
       - id: insert_audit_backend_log
-        kind: query
         summary: "调用 data.queries.audit.queries.insert_audit_backend_log 追加后端审计日志"
+        kind: query
         input:
           - { id: id, value: cap.services.audit.services.record.steps.new_id.output.id, description: "审计日志主键 ID" }
           - { id: event_id, value: params.record.event_id, description: "审计事件 ID" }
@@ -161,8 +161,8 @@ services:
       - { id: err, type: error, value: "*" }
     steps:
       - id: new_id
-        kind: logic
         summary: "生成审计日志主键 ID"
+        kind: logic
         input: [ ]
         output:
           - { id: id, type: _types.customs.id, description: "新审计日志主键 ID" }
@@ -170,8 +170,8 @@ services:
         rules: [ ]
         goto: prepare_record
       - id: prepare_record
-        kind: logic
         summary: "用 Bearer 注入的 account_id 覆盖 actor_id 并组装完整审计记录"
+        kind: logic
         input:
           - { id: account_id, value: params.account_id, description: "认证注入的当前账号 ID" }
           - { id: input, value: params.input, description: "前端上报的审计事件输入" }
@@ -181,8 +181,8 @@ services:
         rules: [ ]
         goto: insert_audit_frontend_log
       - id: insert_audit_frontend_log
-        kind: query
         summary: "调用 data.queries.audit.queries.insert_audit_frontend_log 追加前端审计日志"
+        kind: query
         input:
           - { id: id, value: cap.services.audit.services.report.steps.new_id.output.id, description: "审计日志主键 ID" }
           - { id: event_id, value: params.input.event_id, description: "审计事件 ID" }

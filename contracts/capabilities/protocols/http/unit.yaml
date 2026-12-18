@@ -11,7 +11,7 @@ do_not:
   - "响应返回 data.entities.unit 或 UnitPage；不要暴露表行"
 
 mount:
-  sub_modules: [ unit ]
+  resources: [ unit ]
   services:
     - cap.services.unit.services.get
     - cap.services.unit.services.list
@@ -38,7 +38,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                body: { kind: json, type: cap.services.unit.schemas.UnitPage, from: cap.services.unit.services.list.returns.page }
+                data: { kind: json, type: cap.services.unit.schemas.UnitPage, from: cap.services.unit.services.list.returns.page }
           used_by: [ ]
 
       unit/{code}:
@@ -61,7 +61,7 @@ paths:
                   - { name: Sunset, required: true, value: "Wed, 31 Dec 2026 23:59:59 GMT", description: "该 operation 停止支持的时间" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                body: { kind: json, type: data.entities.unit, from: cap.services.unit.services.get.returns.unit }
+                data: { kind: json, type: data.entities.unit, from: cap.services.unit.services.get.returns.unit }
             404:
               - { code: 30012, msg: platform.i18n.common.strings.unit.not_found }
             500:
@@ -87,5 +87,5 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                body: { kind: json, type: cap.services.unit.schemas.UnitPage, from: cap.services.unit.services.list_children.returns.page }
+                data: { kind: json, type: cap.services.unit.schemas.UnitPage, from: cap.services.unit.services.list_children.returns.page }
           used_by: [ ]

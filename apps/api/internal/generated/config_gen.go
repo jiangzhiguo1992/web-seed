@@ -21,7 +21,7 @@ var ConfigDefaults = map[string]ConfigDefault{
 	"backend.operations.quality.coverage_api_line":                    {Value: "70", Min: "0", Max: "100"},
 	"backend.operations.quality.coverage_web_line":                    {Value: "60", Min: "0", Max: "100"},
 	"backend.protocols.http.cors.allow_credentials":                   {Value: "false"},
-	"backend.protocols.http.cors.allowed_methods":                     {Value: "[\"GET\",\"POST\",\"PUT\",\"PATCH\",\"DELETE\",\"OPTIONS\"]"},
+	"backend.protocols.http.cors.allowed_methods":                     {Value: "[\"GET\",\"POST\",\"PUT\",\"DELETE\",\"OPTIONS\"]"},
 	"backend.protocols.http.cors.max_age_seconds":                     {Value: "600", Min: "0"},
 	"backend.protocols.http.deprecation.min_window_days":              {Value: "90", Min: "1"},
 	"backend.protocols.http.limits.body_bytes":                        {Value: "1048576"},

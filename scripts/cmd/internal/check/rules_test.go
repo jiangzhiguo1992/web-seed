@@ -227,7 +227,7 @@ schema_version: 1
 stability: draft
 do_not: []
 mount:
-  sub_modules: [ x ]
+  resources: [ x ]
   services: [ cap.services.x.services.get ]
 paths:
   admin:

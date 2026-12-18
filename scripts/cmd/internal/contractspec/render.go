@@ -968,8 +968,8 @@ type serviceItemScaffold struct {
 
 type stepScaffold struct {
 	ID      string              `yaml:"id"`
-	Kind    string              `yaml:"kind"`
 	Summary string              `yaml:"summary"`
+	Kind    string              `yaml:"kind"`
 	Input   []inputScaffold     `yaml:"input,omitempty"`
 	Output  []outputScaffold    `yaml:"output,omitempty"`
 	Errors  []stepErrorScaffold `yaml:"errors,omitempty"`
@@ -1151,15 +1151,15 @@ type lifecycleSubjectScaffold struct {
 }
 
 type httpMountScaffold struct {
-	SubModules []string `yaml:"sub_modules"`
-	Services   []string `yaml:"services"`
+	Resources []string `yaml:"resources"`
+	Services  []string `yaml:"services"`
 }
 
 type httpResponseScaffold struct {
 	Headers []any  `yaml:"headers"`
 	Code    int    `yaml:"code"`
 	Msg     string `yaml:"msg"`
-	Body    any    `yaml:"body,omitempty"`
+	Data    any    `yaml:"data,omitempty"`
 }
 
 type httpResponseBodyScaffold struct {
@@ -1691,6 +1691,11 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		httpMethod = "get"
 	}
 	httpMethod = strings.ToLower(httpMethod)
+	switch httpMethod {
+	case "get", "post", "put", "delete":
+	default:
+		return nil, fmt.Errorf("RenderHTTP: unsupported HTTP method %q", httpMethod)
+	}
 	fileID := s.Targets.FileID(name + ".yaml")
 	if fileID == "" {
 		return nil, fmt.Errorf("RenderHTTP: cannot derive id from targets.id")
@@ -1710,7 +1715,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 				Headers: []any{
 					httpHeaderScaffold{Name: "Content-Type", Value: "application/json", Description: "响应体媒体类型"},
 				},
-				Body: httpResponseBodyScaffold{
+				Data: httpResponseBodyScaffold{
 					Kind: "json",
 					Type: strings.TrimSuffix(service, ".services.get") + ".schemas.GetOutput",
 					From: service + ".returns.value",
@@ -1735,7 +1740,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		Response: response,
 		UsedBy:   []string{},
 	}
-	subModule := strings.SplitN(path, "/", 2)[0]
+	resource := strings.SplitN(path, "/", 2)[0]
 	doc := httpFileScaffold{
 		SchemaVersion: intConst(s.Fields, "schema_version", 1),
 		ID:            fileID,
@@ -1744,7 +1749,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		Stability:     scaffoldStability,
 		DoNot:         []string{},
 		OwnerModule:   OwnerModuleRef(module),
-		Mount:         httpMountScaffold{Services: []string{service}, SubModules: []string{subModule}},
+		Mount:         httpMountScaffold{Services: []string{service}, Resources: []string{resource}},
 		Paths: map[string]any{
 			"admin": map[string]any{
 				"v1": map[string]any{

@@ -98,7 +98,7 @@ func Validate(spec map[string]any) error {
 
 var httpMethods = map[string]bool{
 	"get": true, "put": true, "post": true, "delete": true,
-	"options": true, "head": true, "patch": true, "trace": true,
+	"options": true, "head": true, "trace": true,
 }
 
 func isHTTPMethod(key string) bool { return httpMethods[key] }

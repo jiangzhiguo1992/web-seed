@@ -11,7 +11,7 @@ do_not:
   - "附件删除只做软删；不要物理删除对象存储中的字节"
 
 mount:
-  sub_modules: [ attachment ]
+  resources: [ attachment ]
   services:
     - cap.services.attachment.services.complete_upload
     - cap.services.attachment.services.create_upload
@@ -44,7 +44,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                body: { kind: json, type: cap.services.attachment.schemas.AttachmentPage, from: cap.services.attachment.services.list.returns.page }
+                data: { kind: json, type: cap.services.attachment.schemas.AttachmentPage, from: cap.services.attachment.services.list.returns.page }
           used_by:
             - feature.flows.attachment.operations.list.steps.list
 
@@ -64,7 +64,7 @@ paths:
                   - { name: Location, required: true, type: _types.basics.string, description: "新附件资源地址" }
                 code: 0
                 msg: platform.i18n.base.strings.created
-                body: { kind: json, type: cap.services.attachment.schemas.UploadTicket, from: cap.services.attachment.services.create_upload.returns.ticket }
+                data: { kind: json, type: cap.services.attachment.schemas.UploadTicket, from: cap.services.attachment.services.create_upload.returns.ticket }
             409:
               - { code: 30008, msg: platform.i18n.common.strings.attachment.object_key_taken }
             422:
@@ -89,7 +89,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                body: { kind: json, type: data.entities.attachment, from: cap.services.attachment.services.get.returns.attachment }
+                data: { kind: json, type: data.entities.attachment, from: cap.services.attachment.services.get.returns.attachment }
             404:
               - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
           used_by:
@@ -130,7 +130,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                body: { kind: json, type: data.entities.attachment, from: cap.services.attachment.services.complete_upload.returns.attachment }
+                data: { kind: json, type: data.entities.attachment, from: cap.services.attachment.services.complete_upload.returns.attachment }
             404:
               - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
             409:
@@ -156,7 +156,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                body: { kind: json, type: cap.services.attachment.schemas.SignedURL, from: cap.services.attachment.services.get_download_url.returns.signed }
+                data: { kind: json, type: cap.services.attachment.schemas.SignedURL, from: cap.services.attachment.services.get_download_url.returns.signed }
             404:
               - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
             409:
@@ -180,7 +180,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                body: { kind: json, type: data.entities.attachment, from: cap.services.attachment.services.fail_upload.returns.attachment }
+                data: { kind: json, type: data.entities.attachment, from: cap.services.attachment.services.fail_upload.returns.attachment }
             404:
               - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
             409:

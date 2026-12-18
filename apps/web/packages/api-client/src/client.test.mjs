@@ -20,11 +20,11 @@ test('builds path, query and wrapped body from contract operation', async () => 
   })
 
   await client.call('cap.protocols.http.account.paths.admin.v1.account.get', { status: 'active', offset: 0, limit: 20 })
-  await client.call('cap.protocols.http.account.paths.admin.v1.account/{id}.patch', { id: 7, nickname: 'Alice' })
+  await client.call('cap.protocols.http.account.paths.admin.v1.account/{id}.put', { id: 7, nickname: 'Alice' })
 
   assert.equal(calls[0].url, '/v1/account?status=active&offset=0&limit=20')
   assert.equal(calls[1].url, '/v1/account/7')
-  assert.equal(calls[1].init.method, 'PATCH')
+  assert.equal(calls[1].init.method, 'PUT')
   assert.deepEqual(JSON.parse(calls[1].init.body), { input: { nickname: 'Alice' } })
 })
 

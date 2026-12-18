@@ -70,7 +70,7 @@ func (a *App) Run(ctx context.Context) error {
 	router.Get("/v1/account/admin", a.listAccounts)
 	router.Post("/v1/account/admin", a.createAccount)
 	router.Get("/v1/account/admin/{id}", a.getAccount)
-	router.Patch("/v1/account/admin/{id}", a.updateAccount)
+	router.Put("/v1/account/admin/{id}", a.updateAccount)
 	router.Delete("/v1/account/admin/{id}", a.deleteAccount)
 	router.Post("/v1/account/admin/{id}/activate", a.activateAccount)
 	router.Post("/v1/account/admin/{id}/suspend", a.suspendAccount)
