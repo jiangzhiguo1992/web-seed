@@ -53,7 +53,6 @@ services:
     summary: "发送短信/邮件验证码"
     visibility: public
     tx_mode: none
-    tx_none_reason: "包含外部短信/邮件发送副作用，无法回滚，验证体多步状态写独立提交"
     params:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.verification.schemas.SendVerificationInput }
@@ -923,7 +922,6 @@ services:
     summary: "独立事务记录失败校验动作"
     visibility: internal
     tx_mode: none
-    tx_none_reason: "记录失败动作是独立审计写入，失败不影响校验主路径"
     params:
       - { id: ctx, type: context.Context }
       - { id: verification_id, type: _types.customs.id }
@@ -970,7 +968,6 @@ services:
     summary: "批量把过期或尝试超限的验证体置为终态"
     visibility: internal
     tx_mode: none
-    tx_none_reason: "批量清理按批独立提交，避免长事务锁表"
     params:
       - { id: ctx, type: context.Context }
     returns:
@@ -1064,7 +1061,6 @@ services:
     summary: "换绑/解绑/停用认证绑定时作废对应未消费验证体"
     visibility: public
     tx_mode: none
-    tx_none_reason: "按认证绑定批量作废验证码，逐批独立提交"
     params:
       - { id: ctx, type: context.Context }
       - { id: auth_type, type: data.enums.account.enums.auth_type }
@@ -1129,7 +1125,6 @@ services:
     summary: "作废账号的全部未消费验证体"
     visibility: public
     tx_mode: none
-    tx_none_reason: "按账号批量作废验证码，逐批独立提交"
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }

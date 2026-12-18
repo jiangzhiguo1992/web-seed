@@ -498,7 +498,6 @@ services:
     summary: "异步通知账号注销"
     visibility: internal
     tx_mode: none
-    tx_none_reason: "仅投递异步通知与日志，不产生需与业务同事务的数据库写"
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }
@@ -515,7 +514,8 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_NOTIFIER_UNAVAILABLE, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.account.rules.delete_revokes_auth, source: [ self ] }
         goto: $end
     used_by:
       - cap.queues.queues.notify_deleted.consumers.notify

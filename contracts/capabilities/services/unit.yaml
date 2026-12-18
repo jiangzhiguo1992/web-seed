@@ -27,6 +27,7 @@ services:
       - { id: code, type: _types.basics.string }
     returns:
       - { id: unit, type: data.entities.unit, value: cap.services.unit.services.get.steps.load.output.unit, nullable: true }
+      - { id: code, type: _types.basics.string, value: params.code }
       - { id: err, type: error, value: "*" }
     steps:
       - id: load
@@ -49,7 +50,8 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.errors.UNIT_NOT_FOUND, sources: [ self ] }
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.dictionary.rules.visible_only, source: [ self ] }
         goto: $end
     used_by:
       - cap.protocols.http.unit.paths.admin.v1.unit/{code}.get

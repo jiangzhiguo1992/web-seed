@@ -130,8 +130,8 @@ queues / crons ──service──> services
 
 - 数据链是硬约束：`input` 只能引用 `params.*` 或前序 `step.*`；显式 `output` 必须被后续消费；分支汇聚要求前序生产者在所有路径上都已执行，或构成完备互斥切面。`[强制: service-input-format]` `[强制: service-input-order]` `[强制: service-chain]` `[强制: service-merge]`
 - 无匹配分支的 `when` 走该步骤自身的 `goto` 作为默认分支；`kind=when` 必须有非空 `when`。`[强制: service-when-shape]`
-- `logic` 声明 `errors` 且所属 service 已有流程规则闭包时必须绑定非空 `rules`；纯变换可写空。`[强制: service-step-shape]`
-- 事务与写归属：`read_only` 不得直接或间接写表；`tx_mode=none` 且直接或间接写表必须声明非空 `tx_none_reason`（其它模式不得声明）；`kind: query` 只能写本文件 `owner_module` 的表。`[强制: service-transaction]` `[强制: service-owner-write]`
+- `logic` 声明 `errors` 时必须绑定非空 `rules`；纯变换可写空。`[强制: service-step-shape]`
+- 事务与写归属：`read_only` 不得直接或间接写表；`tx_mode` 取值 `required | required_lock | read_only | none`，其中 `required_lock` 在提交或回滚前对本事务读取/写入的数据加锁，禁止其他 SQL 或事务修改；非 `none` 的事务不得调用 `required`/`required_lock` 的 service；`kind: query` 只能写本文件 `owner_module` 的表。`[强制: service-transaction]` `[强制: service-owner-write]`
 - 能力必须有消费者：`service.used_by` 不得为空。`[强制: service-used-by]`
 
 ### 4.2 lifecycles：一个状态机，不是一组零散状态
@@ -158,8 +158,7 @@ queues / crons ──service──> services
 - 投递由 service step 的 `kind: queue` 声明，目标字段是单值 `queue`；`queues[].emitted_by` 由 `gen-graph` 反推，并与 step 双向校验。周期任务由 `kind: cron_start` / `kind: cron_stop` step 的单值 `cron` 引用声明，`crons[].start_by` / `stop_by` 同样由 `gen-graph` 反推；`start_by` 至少一项，指向 `platform.inits` backend 方法或外部 `cron_start` 步骤；`stop_by` 可为空。每个队列至少一个消费者；消息是异步边界，`queues` / `crons` 不声明 errors，异步失败不进入发射 step 的同步错误闭包。`[强制: queue-structure]`
 - `kind: event` 的每个 consumer 参数必须是 payload 的子集且 required/类型一致，payload 可多出字段；`kind: command` 的 payload 必须与唯一消费者的非 ctx 参数完全一致。`[强制: queue-structure]`
 - `retry` / `concurrency` / `timeout` 都挂在 `consumers[]` 上：重试与死信、消费并发、handler 执行超时都是订阅/消费者侧属性；发布方只控制 `delay`。队列级 `timeout` 是消息存活时长，`delay` 与 `timeout` 同时声明时 `delay < timeout`；`consumer.timeout` 与消息存活时长无关。`[强制: queue-timing]`
-- `queues[].ordering` 必填；`mode=per_key` 时必须声明 `key_fields`（引用 payload 标量字段），且每个 consumer 的 `concurrency.key_fields` 为空（全局互斥）或包含全部 ordering 字段。`[强制: queue-ordering]`
-- `consumer.concurrency.key_fields` 必填（空数组表示该消费者全局互斥），每项必须是 payload 中已声明的标量字段；`ttl` 必填；cron 的并发锁键固定由 cron id 派生并只声明 `ttl`。`[强制: queue-concurrency]`
+- `queues[].ordering` 必填，取值 `none | order`：`none` 不保证顺序，`order` 按队列 id 有序消费。`consumer.concurrency` 为可选 TTL 字符串，锁键固定由消费者 id 派生；cron 的 `concurrency` 同样是可选 TTL 字符串，锁键由 cron id 派生。
 - cron 必须声明 `timezone`（可加载的 IANA 时区，如 `UTC`）与 `misfire`（`skip` / `run_once` / `catch_up`）。`[强制: cron-schedule]`
 - 周期任务由 `crons.yaml` 的 `service` 绑定 handler；handler 是执行内容，不得声明 `cron_start` / `cron_stop` 步骤。启停步骤位于其他 service，用 `cron` 引用该任务；`crons[].start_by` / `stop_by` 由 `gen-graph` 反推并与 step 双向对账。`[强制: cron-service]` `[强制: cron-marker]`
 - 异步 handler 必须存在，同一队列内不得重复绑定同一 service，同一 service 不得消费多个 command 队列，且不得再被 HTTP 绑定。`[强制: queue-service]` `[强制: cron-service]` `[强制: async-service]`
@@ -175,7 +174,7 @@ queues / crons ──service──> services
 - paths 中的 service 必须与 HTTP 文件同 `owner_module`；跨模块能力只能通过模块内 service 间接编排。`[强制: http-module]`
 - 只写协议差异：请求 / 响应形状与 header；权限、审计、限流、事务不在这里；信封、平台 header、基线状态由 `platform/protocol/http/*.yaml` 定义、生成器注入。
 - 错误只写 `platform.errors.*` 引用，按状态分组并由 checker 与 service 错误闭包双向对账：service 每个可达错误（backend 错误经 `wire_mappings` 映射）必须有对应非 2xx 变体；非 2xx code 可取 owner_module 或 base 共用码表。`[强制: http-errors]`
-- 2xx 带 body 的 response 必须写 `return` 绑定 service 返回项；每个业务 return 必须恰好被一个 `return` 或响应头 `to` 绑定。请求头可用 `to` 映射 `params.*`；响应头可用 `to: returns.<id>` 绑定动态值。operation 可写 `deprecated` 做单接口弃用。`[强制: http-service-return]` `[强制: http-service-params]` `[强制: http-operation]`
+- 2xx 带 body 的 response 必须在 `body.value` 写完整引用 `cap.services.<file>.services.<service>.returns.<id>` 绑定 service 返回项；每个业务 return 必须恰好被一个 `body.value` 或响应头 `value` 绑定。2xx 响应头写 `type` + `value`（同一完整 returns 引用）表示动态头，只写 `type` 仅声明 schema，`Content-Type` 等静态头仍用 `value` 固定值；请求头可用 `to` 映射 `params.*`。operation 可写 `deprecated` 做单接口弃用，2xx 需声明 `Deprecation`/`Sunset`。`[强制: http-service-return]` `[强制: http-service-params]` `[强制: http-operation]`
 - 文件必须被 `project.yaml` 某个 api app 的 `includes` 收录，否则不生成 OpenAPI。`[强制: http-app-included]`
 
 ---

@@ -72,7 +72,6 @@ services:
     summary: "登录：校验认证绑定，签发令牌"
     visibility: public
     tx_mode: none
-    tx_none_reason: "登录包含多表读取、失败计数、令牌签发等多步副作用，不能整体回滚"
     params:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.auth.schemas.LoginInput }
@@ -1447,7 +1446,6 @@ services:
     summary: "软删账号的认证绑定，并吊销令牌、作废验证体"
     visibility: public
     tx_mode: none
-    tx_none_reason: "账号注销跨越认证绑定、令牌、验证体多个领域，逐领域独立提交"
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }
