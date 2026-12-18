@@ -34,8 +34,8 @@ tables:
 
 caches:
   redis:
-    web-seed-token: { key: [ data.tables.token.columns.access_token_hash ], cache_of: data.tables.token, retention: true, unit: days, cache_ttl: 30 }
-    web-seed-account: { key: [ data.tables.account.columns.id ], cache_of: data.tables.account, retention: true, unit: minutes, cache_ttl: 30 }
+    web-seed-token: { key: [ data.tables.token.columns.access_token_hash ], cache_of: data.tables.token, retention: true, unit: days, ttl: 30 }
+    web-seed-account: { key: [ data.tables.account.columns.id ], cache_of: data.tables.account, retention: true, unit: minutes, ttl: 30 }
 
 objects:
   huawei_obs:
@@ -53,8 +53,6 @@ objects:
         max_bytes: 10485760
         storage_class: standard
         encryption: sse_obs
-        versioning: disabled
-        object_lock: false
         presign: { upload_ttl_seconds: 900, download_ttl_seconds: 300, max_ttl_seconds: 3600 }
         multipart: { threshold_bytes: 8388608, part_size_bytes: 8388608, max_parts: 10000 }
         lifecycle: { abort_incomplete_multipart_days: 1 }
@@ -72,8 +70,6 @@ objects:
         max_bytes: 10485760
         storage_class: standard
         encryption: sse_obs
-        versioning: disabled
-        object_lock: false
         presign: { upload_ttl_seconds: 900, download_ttl_seconds: 300, max_ttl_seconds: 3600 }
         multipart: { threshold_bytes: 8388608, part_size_bytes: 8388608, max_parts: 10000 }
         lifecycle: { abort_incomplete_multipart_days: 1 }

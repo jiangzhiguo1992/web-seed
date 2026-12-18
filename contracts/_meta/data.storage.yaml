@@ -89,12 +89,13 @@ fields:
       - { name: description, type: _types.basics.string, required: true, description: "条目说明；普通条目必须等于对应表的 summary，归档条目手写用途" }
       - { name: promotable, type: _types.basics.boolean, required: false, default: false, description: "归档能否回迁；仅归档条目使用且必填，普通条目不写" }
       - { name: on_conflict, type: _types.basics.string, required: false, enum: [ skip, overwrite, error ], description: "回迁冲突策略" }
-      - { name: age_by, type: _types.basics.string, required: false, enum: [ created_at, updated_at ], description: "数据年龄列" }
+      - { name: age_by, type: _types.basics.string, required: false, default: created_at, pattern: '^[a-z][a-z0-9_]*$', description: "归档数据年龄列 id；必须属于源表；默认 created_at" }
       - { name: after_unit, type: _types.basics.string, required: false, enum: [ minutes, hours, days ], description: "归档阈值单位" }
       - { name: after, type: _types.basics.integer.32, required: false, min: 1, description: "归档阈值" }
       - { name: retention, type: _types.basics.boolean, required: false, default: false, description: "是否开启保留" }
-      - { name: unit, type: _types.basics.string, required: false, enum: [ minutes, hours, days ], description: "保留时长单位" }
-      - { name: ttl, type: _types.basics.integer.32, required: false, min: 1, description: "过期时长" }
+      - { name: retention_age_by, type: _types.basics.string, required: false, default: created_at, pattern: '^[a-z][a-z0-9_]*$', description: "保留时长的时间参考列 id；必须属于当前表（归档条目为源表）的列" }
+      - { name: retention_unit, type: _types.basics.string, required: false, enum: [ minutes, hours, days ], description: "保留时长单位" }
+      - { name: retention_ttl, type: _types.basics.integer.32, required: false, min: 1, description: "保留时长" }
 
   - name: caches
     type: _types.structures.map<_types.structures.map<_types.structures.object>>
@@ -106,7 +107,7 @@ fields:
       - { name: cache_of, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*$', description: "权威表 ID" }
       - { name: retention, type: _types.basics.boolean, required: true, description: "缓存保留开关" }
       - { name: unit, type: _types.basics.string, required: false, enum: [ minutes, hours, days ], description: "缓存保留单位" }
-      - { name: cache_ttl, type: _types.basics.integer.32, required: false, min: 1, description: "缓存保留时长" }
+      - { name: ttl, type: _types.basics.integer.32, required: false, min: 1, description: "缓存保留时长" }
 
   - name: objects
     type: _types.structures.map<_types.structures.map<_types.structures.map<_types.structures.object>>>
@@ -128,8 +129,6 @@ fields:
       - { name: allowed_content_types, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^(\*|[a-z0-9.+-]+)/(\*|[a-z0-9.+-]+)$', description: "允许的 MIME 白名单（支持 type/* 与 */*）；省略表示不额外限制" }
       - { name: storage_class, type: _types.basics.string, required: false, enum: [ standard, infrequent_access, archive, deep_archive ], default: standard, description: "对象存储类别：standard/infrequent_access/archive/deep_archive（对应 OBS 标准/低频访问/归档/深度归档）" }
       - { name: encryption, type: _types.basics.string, required: false, enum: [ none, sse_obs, sse_kms, sse_c ], default: sse_obs, description: "服务端加密方式：none/sse_obs（OBS 托管密钥）/sse_kms/sse_c" }
-      - { name: versioning, type: _types.basics.string, required: false, enum: [ disabled, enabled, suspended ], default: disabled, description: "对象版本控制状态；附件替换以新 key 新建行，默认关闭版本控制" }
-      - { name: object_lock, type: _types.basics.boolean, required: false, default: false, description: "是否开启对象锁定（WORM）；开启后对象在保留期内不可覆盖或删除" }
       - name: presign
         type: _types.structures.object
         required: false
@@ -153,25 +152,24 @@ fields:
         fields:
           - { name: expire_after_days, type: _types.basics.integer.32, required: false, min: 1, description: "对象过期天数；到期后由对象存储生命周期规则删除字节" }
           - { name: abort_incomplete_multipart_days, type: _types.basics.integer.32, required: false, min: 1, description: "未完成分片上传的自动中止天数" }
-          - { name: noncurrent_version_after_days, type: _types.basics.integer.32, required: false, min: 1, description: "非当前版本保留天数；仅开启 versioning 时有效" }
 
 rules:
   - { id: storage-registry, text: "storage.tables 是 engine -> database -> table ID -> object：普通条目 table 必填，归档条目 archive_of 必填且 table 禁止，table 与 archive_of 二选一；普通表在全部引擎/数据库内不重复、覆盖每张物理表且只引用已存在的表；每张表只能出现在一个权威引擎/数据库下；基类不是物理表；caches 是 engine -> cache key -> object，cache_of 必须引用已登记的权威表", implemented_by: [ storage-registry ] }
   - { id: storage-id-generation, text: "tables 普通条目必须写 id_generation，且取值必须属于当前契约的 id_generation_methods 枚举", implemented_by: [ storage-id-generation ] }
-  - { id: storage-entry-fields, text: "普通条目只允许 table/id_generation/description/retention/unit/ttl", implemented_by: [ storage-entry-fields ] }
-  - { id: storage-cache-fields, text: "caches 条目只允许 cache_of/key/retention/unit/cache_ttl", implemented_by: [ storage-cache-fields ] }
-  - { id: storage-archive-fields, text: "归档条目只允许 archive_of/description/promotable/on_conflict/retention/unit/ttl/age_by/after_unit/after；table 与 id_generation 是普通条目字段，归档条目禁止写", implemented_by: [ storage-archive-fields ] }
+  - { id: storage-entry-fields, text: "普通条目只允许 table/id_generation/description/retention/retention_age_by/retention_unit/retention_ttl", implemented_by: [ storage-entry-fields ] }
+  - { id: storage-cache-fields, text: "caches 条目只允许 cache_of/key/retention/unit/ttl", implemented_by: [ storage-cache-fields ] }
+  - { id: storage-archive-fields, text: "归档条目只允许 archive_of/description/promotable/on_conflict/age_by/after_unit/after/retention/retention_age_by/retention_unit/retention_ttl；table 与 id_generation 是普通条目字段，归档条目禁止写", implemented_by: [ storage-archive-fields ] }
   - { id: storage-cache-prefix, text: "caches 的 key 必须以 project.name + \":\" 或 project.name + \"-\" 开头；键名形状由 caches.key_patterns 约束", implemented_by: [ storage-cache-prefix ] }
   - { id: storage-entry-description, text: "tables 每条必须有 description；普通条目 description 必须等于对应 data.tables 的 summary（由 gen-graph 写入），归档条目 description 说明归档用途；archive_of 只允许出现在归档条目", implemented_by: [ storage-entry-description ] }
   - { id: storage-cache-key, text: "caches 的 key 是非空去重的列引用列表（data.tables.<t>.columns.<c>），表由 cache_of 确定，每列必须属于该表（含继承列）；同一引擎内 (cache_of,key) 唯一，key 顺序参与比较；跨引擎同 (cache_of,key) 视为不同缓存条目", implemented_by: [ storage-cache-key ] }
   - { id: storage-cache-used-by, text: "storage.caches 的每个逻辑缓存必须至少被一个查询的 caches 有效引用（cache_of 在 query.tables 中）；未被引用或只有无效引用的缓存必须删除", implemented_by: [ storage-cache-used-by ] }
   - { id: storage-engine, text: "storage.tables 的引擎键必须在 supported_engines 中，且每个 supported_engine 必须至少有一个 database 组；database 名必须匹配 ^[a-z][a-z0-9_]*$，同一引擎内 database 唯一；每个 database 必须有至少一个表条目；storage.caches 的键必须在 supported_cache_engines 中；supported_engines / supported_cache_engines 与 not_supported_topologies 不得有交集", implemented_by: [ storage-engine ] }
   - { id: storage-object-engine, text: "supported_object_engines 不得与 supported_engines / supported_cache_engines / not_supported_topologies 有交集；objects 是 engine -> bucket -> 对象契约 ID -> 条目；objects 引擎键必须在 supported_object_engines 中，每个 supported_object_engine 必须有 objects.<engine> 桶组；bucket 名必须匹配 ^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$（3-63 位）；对象契约 ID 必须是 snake_case 且在 bucket 内唯一", implemented_by: [ storage-object-engine ] }
-  - { id: storage-object-fields, text: "objects 条目只允许 table/description/key_column/filename_column/content_type_column/size_column/checksum_column/visibility_column/checksum_algorithm/min_bytes/max_bytes/allowed_content_types/storage_class/encryption/versioning/object_lock/presign/multipart/lifecycle", implemented_by: [ storage-object-fields ] }
+  - { id: storage-object-fields, text: "objects 条目只允许 table/description/key_column/filename_column/content_type_column/size_column/checksum_column/visibility_column/checksum_algorithm/min_bytes/max_bytes/allowed_content_types/storage_class/encryption/presign/multipart/lifecycle", implemented_by: [ storage-object-fields ] }
   - { id: storage-object-registry, text: "objects 条目的 table 必须是已登记的权威表且同一 (engine,bucket) 内一个表只定义一个对象类别（不同 bucket 可复用同一表）；key_column 必填且必须属于 table；filename/content_type/size/checksum/visibility 列映射（若声明）必须属于同一 table 且不得与 key_column 重复列；对象契约 ID 同时是对象 key 前缀（<object>/），不再声明 key_prefix", implemented_by: [ storage-object-registry ] }
-  - { id: storage-object-policy, text: "checksum_column 与 checksum_algorithm 必须同时声明或同时省略；min_bytes 不得大于 max_bytes；allowed_content_types 每项必须是 MIME type/subtype 或通配形式（小写）；presign 声明任一 TTL 时必须声明 max_ttl_seconds，且 max_ttl_seconds 不得小于 upload_ttl_seconds 与 download_ttl_seconds；multipart 的 threshold_bytes 不得大于 max_bytes、不得小于 part_size_bytes，part_size_bytes * max_parts 必须不小于 max_bytes（三者均声明时）；lifecycle 只有在 versioning 为 enabled/suspended 时才能声明 noncurrent_version_after_days", implemented_by: [ storage-object-policy ] }
-  - { id: storage-retention, text: "retention 是布尔开关；cache 条目必须写 retention:true；未开启（false/省略/非布尔）时禁止 unit 与 ttl", implemented_by: [ storage-retention ] }
-  - { id: storage-duration, text: "retention:true 时表条目必须写 unit 和 ttl，cache 条目必须写 unit/cache_ttl；unit 只能是 minutes/hours/days；时长必须 >= 1", implemented_by: [ storage-duration ] }
-  - { id: storage-ttl-bound, text: "cache_ttl 不得超过权威表条目的 ttl（若声明）", implemented_by: [ storage-ttl-bound ] }
-  - { id: storage-archive-source, text: "归档条目必须写 archive_of/promotable/age_by/after_unit/after；promotable 是布尔；on_conflict 只能是 skip/overwrite/error，promotable:true 时必须写，false 时禁止；归档表名是 tables.<engine>.<database> 的 key，必须是 snake_case；age_by 只能是 created_at/updated_at；after_unit 只能是 minutes/hours/days；after >= 1", implemented_by: [ storage-archive-source ] }
+  - { id: storage-object-policy, text: "checksum_column 与 checksum_algorithm 必须同时声明或同时省略；min_bytes 不得大于 max_bytes；allowed_content_types 每项必须是 MIME type/subtype 或通配形式（小写）；presign 声明任一 TTL 时必须声明 max_ttl_seconds，且 max_ttl_seconds 不得小于 upload_ttl_seconds 与 download_ttl_seconds；multipart 的 threshold_bytes 不得大于 max_bytes、不得小于 part_size_bytes，part_size_bytes * max_parts 必须不小于 max_bytes（三者均声明时）", implemented_by: [ storage-object-policy ] }
+  - { id: storage-retention, text: "retention 是布尔开关；cache 条目必须写 retention:true；未开启（false/省略/非布尔）时表条目禁止 retention_unit/retention_ttl，cache 条目禁止 unit/ttl", implemented_by: [ storage-retention ] }
+  - { id: storage-duration, text: "retention:true 时表条目必须写 retention_unit 和 retention_ttl，cache 条目必须写 unit/ttl；单位只能是 minutes/hours/days；时长必须 >= 1；retention_age_by 必须是当前表列 id，age_by 必须是源表列 id", implemented_by: [ storage-duration ] }
+  - { id: storage-ttl-bound, text: "cache 的 ttl 不得超过权威表条目的 retention_ttl（若声明）", implemented_by: [ storage-ttl-bound ] }
+  - { id: storage-archive-source, text: "归档条目必须写 archive_of/promotable/age_by/after_unit/after；promotable 是布尔；on_conflict 只能是 skip/overwrite/error，promotable:true 时必须写，false 时禁止；归档表名是 tables.<engine>.<database> 的 key，必须是 snake_case；age_by 默认 created_at 且必须属于源表；after_unit 只能是 minutes/hours/days；after >= 1", implemented_by: [ storage-archive-source ] }
   - { id: storage-archive-ref, text: "archive_of 必须是已登记的权威表且一表只能有一条归档；归档条目必须与源表在同一个 engine/database；归档表名不得与物理表或其他归档表重名；age_by 必须是源表列", implemented_by: [ storage-archive-ref ] }
