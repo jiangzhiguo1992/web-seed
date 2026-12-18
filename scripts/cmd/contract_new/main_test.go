@@ -287,6 +287,17 @@ func TestScaffoldQueueItem(t *testing.T) {
 	if item["id"] != "scaffold_note" || item["kind"] != "event" {
 		t.Fatalf("unexpected queue item: %#v", item)
 	}
+	if _, exists := item["ordering"]; exists {
+		t.Fatalf("queue scaffold must omit ordering when no sort key is declared: %#v", item["ordering"])
+	}
+	payload, _ := item["payload"].([]any)
+	if len(payload) == 0 {
+		t.Fatalf("queue scaffold must declare payload: %#v", item["payload"])
+	}
+	firstPayload, _ := payload[0].(map[string]any)
+	if firstPayload["id"] != "id" {
+		t.Fatalf("queue scaffold payload must start with id: %#v", firstPayload)
+	}
 	consumers, _ := item["consumers"].([]any)
 	if len(consumers) != 1 {
 		t.Fatalf("queue scaffold must have one example consumer: %#v", item["consumers"])
@@ -307,6 +318,28 @@ func TestScaffoldQueueItem(t *testing.T) {
 	}
 	if errs := check.ValidateScaffold(root, "cap.queues", []byte(sb.String()), "scaffold_note.yaml"); len(errs) != 0 {
 		t.Fatalf("cap.queues scaffold failed:\n%s", strings.Join(errs, "\n"))
+	}
+}
+
+func TestScaffoldLifecycleIncludesGates(t *testing.T) {
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, _, err := contractspec.LoadSchemaByType(root, "cap.lifecycles")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := contractspec.RenderLifecycle(schema, "scaffold_note", "account", "备注生命周期")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if gates, ok := doc["gates"].([]any); !ok || len(gates) != 0 {
+		t.Fatalf("lifecycle scaffold must declare required gates: %#v", doc["gates"])
 	}
 }
 

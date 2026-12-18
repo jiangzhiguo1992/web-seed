@@ -293,6 +293,7 @@ export interface OpenApiDictionaryPage {
 export interface OpenApiEventTokenIssued {
   account: OpenApiAccount
   account_id: number
+  id: number
   issued_at: number
   token_id: number
 }

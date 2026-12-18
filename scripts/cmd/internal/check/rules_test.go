@@ -257,8 +257,8 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    ordering: none
     payload:
+      - { id: id, type: _types.basics.integer, required: true, description: "message id" }
       - { id: status, type: data.enums.x.enums.x_status, required: true, description: "status" }
     emitted_by: []
     consumers:

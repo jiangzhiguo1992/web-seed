@@ -114,7 +114,7 @@ queues / crons ──service──> services
 ### 4.1 services：先决定「要不要成为一步」
 
 - 一个 service 只有一个实现入口，控制流由 `steps` + `goto` 显式表达；没有隐式顺序。`[强制: service-goto]`
-- step 八类怎么选：
+- step 七类怎么选：
 
 | 想做的事 | `kind` | 边界 |
 |---|---|---|
@@ -129,6 +129,7 @@ queues / crons ──service──> services
 
 - 数据链是硬约束：`input` 只能引用 `params.*` 或前序 `step.*`；显式 `output` 必须被后续消费；分支汇聚要求前序生产者在所有路径上都已执行，或构成完备互斥切面。`[强制: service-input-format]` `[强制: service-input-order]` `[强制: service-chain]` `[强制: service-merge]`
 - 无匹配分支的 `when` 走该步骤自身的 `goto` 作为默认分支；`kind=when` 必须有非空 `when`。`[强制: service-when-shape]`
+- 每个 step 都必须写 `rules`（可为空）；`validations`、`lifecycles`、`permissions`、`rules` 是任意 kind 都可携带的载体字段，只有 `rules` 必填。`permissions` 声明后必须与 `platform.rbac.requirements.services` 对应 step 完全一致。`[强制: service-step-fields]` `[强制: permission-requirement-sync]`
 - `logic` 声明 `errors` 时必须绑定非空 `rules`；纯变换可写空。`[强制: service-step-shape]`
 - 事务与写归属：`read_only`、`required_lock_r` 不得直接或间接写表；`tx_mode` 取值 `required | required_lock_r | required_lock_w | read_only | none`；`required_lock_r` 对读取的数据加共享读锁（其他事务可并发读，提交/回滚前不得修改），`required_lock_w` 对读取/写入的数据加排他写锁（提交/回滚前其他 SQL 或事务不得读取或修改）；非 `none` 的事务不得调用 `required`/`required_lock_r`/`required_lock_w` 的 service；`kind: query` 只能写本文件 `owner_module` 的表。`[强制: service-transaction]` `[强制: service-owner-write]`
 - 能力必须有消费者：`service.used_by` 不得为空。`[强制: service-used-by]`
@@ -141,7 +142,7 @@ queues / crons ──service──> services
 - 幂等转换用 `from` 自环表达，不单独维护幂等列表。
 - 跨维度前置写 `requires`（目标 lifecycle + subject + 状态集合 + 解释规则 + `on_violation`），subject 必须是被引用 lifecycle 的已声明 `(entity, field)`；列表内 AND，requires 图不得有环；实现该动作的 service 必须自行校验。`[强制: lifecycle-requires]`
 - 声明了动作就必须有实现：`create/destroy/transitions[].implemented_by` 不得为空，由 `step.lifecycles` 反推写入。`[强制: lifecycle-anchors]`
-- 前置检查由 `gates[]` 声明：`values` 是该检查允许的条件值，与 create/destroy/transitions 无关，step 可单独引用 gate 或与任意动作并存；`implemented_by` 由 `step.lifecycles` 中以 `.gates.` 结尾的引用反推；未被引用的 gate 不创建。`[强制: lifecycle-gates]` `[强制: lifecycle-anchors]`
+- 前置检查由必填的 `gates[]` 声明：`id` 后紧跟必填的 `description` 说明检查意图；`values` 是该检查允许的条件值，与 create/destroy/transitions 无关，step 可单独引用 gate 或与任意动作并存；`implemented_by` 由 `step.lifecycles` 中以 `.gates.` 结尾的引用反推；未被引用的 gate 不创建。`[强制: lifecycle-gates]` `[强制: lifecycle-anchors]`
 - 每个 step 的 `errors` 必须覆盖 query、子 service、lifecycle requires 与 validation 带来的全部错误，`source` 指向直接来源；`rules` 同理覆盖 lifecycle requires 与子 service 规则。`[强制: service-errors]` `[强制: service-rule-closure]`
 
 ### 4.3 queues / crons：两种触发源，不要混用
@@ -155,9 +156,10 @@ queues / crons ──service──> services
 | `crons` | `crons.yaml` | 周期任务 | 一个同步 service（只执行） | `start_by` 至少一项，指向 `platform.inits.backend.<id>` 或外部 `cron_start`；`stop_by` 可为空 |
 
 - 投递由 service step 的 `kind: queue` 声明，目标字段是单值 `queue`；`queues[].emitted_by` 由 `gen-graph` 反推，并与 step 双向校验。周期任务由 `kind: cron_start` / `kind: cron_stop` step 的单值 `cron` 引用声明，`crons[].start_by` / `stop_by` 同样由 `gen-graph` 反推；`start_by` 至少一项，指向 `platform.inits` backend 方法或外部 `cron_start` 步骤；`stop_by` 可为空。每个队列至少一个消费者；消息是异步边界，`queues` / `crons` 不声明 errors，异步失败不进入发射 step 的同步错误闭包。`[强制: queue-structure]`
+- 每个队列的 `payload` 非空，首项必须是 `id`，该字段必须必填；每个 consumer 的业务参数必须接收同名同类型必填的 `id`，用于识别重复消息。`[强制: queue-payload-id]`
 - `kind: event` 的每个 consumer 参数必须是 payload 的子集且 required/类型一致，payload 可多出字段；`kind: command` 的 payload 必须与唯一消费者的非 ctx 参数完全一致。`[强制: queue-structure]`
 - `retry` / `concurrency` / `timeout` 都挂在 `consumers[]` 上：重试与死信、消费并发、handler 执行超时都是订阅/消费者侧属性；发布方只控制 `delay`。队列级 `timeout` 是消息存活时长，`delay` 与 `timeout` 同时声明时 `delay < timeout`；`consumer.timeout` 与消息存活时长无关。`[强制: queue-timing]`
-- `queues[].ordering` 必填，取值 `none | order`：`none` 不保证顺序，`order` 按队列 id 有序消费。`consumer.concurrency` 为可选 TTL 字符串，锁键固定由消费者 id 派生；cron 的 `concurrency` 同样是可选 TTL 字符串，锁键由 cron id 派生。
+- `queues[].ordering` 可省略，省略表示不保证顺序；声明时必须是本队列 payload 中已声明的字段名，按该字段作为排序键。`consumer.concurrency` 为可选 TTL 字符串，锁键固定由消费者 id 派生；cron 的 `concurrency` 同样是可选 TTL 字符串，锁键由 cron id 派生。`[强制: queue-ordering]`
 - cron 必须声明 `timezone`（可加载的 IANA 时区，如 `UTC`）与 `misfire`（`skip` / `run_once` / `catch_up`）。`[强制: cron-schedule]`
 - 周期任务由 `crons.yaml` 的 `service` 绑定 handler；handler 是执行内容，不得声明 `cron_start` / `cron_stop` 步骤。启停步骤位于其他 service，用 `cron` 引用该任务；`crons[].start_by` / `stop_by` 由 `gen-graph` 反推并与 step 双向对账。`[强制: cron-service]` `[强制: cron-marker]`
 - 异步 handler 必须存在，同一队列内不得重复绑定同一 service，同一 service 不得消费多个 command 队列，且不得再被 HTTP 绑定。`[强制: queue-service]` `[强制: cron-service]` `[强制: async-service]`

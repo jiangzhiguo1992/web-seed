@@ -243,6 +243,8 @@ var knownRuleIDs = map[string]bool{
 	"query-table-references":      true,
 	"query-table-shape":           true,
 	"query-used-by":               true,
+	"queue-ordering":              true,
+	"queue-payload-id":            true,
 	"queue-service":               true,
 	"queue-structure":             true,
 	"queue-timing":                true,

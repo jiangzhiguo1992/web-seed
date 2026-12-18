@@ -18,8 +18,8 @@
 | `data.enums.yaml` | 跨前后端枚举集合 |
 | `data.entities.yaml` | 读模型字段树与关系 |
 | `data.queries.yaml` | 查询接口（入参/结果/表/索引/缓存/归档/列级 CRUD），不写 SQL |
-| `cap.services.yaml` | 服务与 steps（数据流、分支、事务） |
-| `cap.queues.yaml` | 消息队列：event 广播 / command 点对点，含 payload、发布者与消费者；retry/concurrency/timeout 是消费者属性 |
+| `cap.services.yaml` | 服务与 steps（数据流、分支、事务）；`validations`、`lifecycles`、`permissions`、`rules` 可出现在任意 kind，只有 `rules` 必填 |
+| `cap.queues.yaml` | 消息队列：event 广播 / command 点对点，含 payload、发布者与消费者；payload 首项必须是必填 id，ordering 缺省无排序、声明时必须是 payload 字段名；retry/concurrency/timeout 是消费者属性 |
 | `cap.crons.yaml` | 周期任务；系统自启动由 platform.inits 的 backend 方法启动 |
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定；只写协议形状，版本/认证/鉴权在 cap.http_route |

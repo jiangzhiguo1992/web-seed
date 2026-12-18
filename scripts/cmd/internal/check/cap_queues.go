@@ -23,6 +23,8 @@ func (c *Checker) checkQueuesDoc(schema *Schema, serviceMeta map[string]serviceM
 		}
 		kind := stringValue(item["kind"])
 		payload := messagePayloadFields(item["payload"])
+		c.checkQueuePayloadIdentity(rel, name, item["payload"])
+		c.checkQueueOrdering(rel, name, item["ordering"], payload)
 		c.checkPayloadTypes(rel, name, item["payload"])
 		c.checkQueueTiming(rel, name, item["delay"], item["timeout"])
 		full := contractid.QueueID(name)
@@ -58,11 +60,44 @@ func (c *Checker) checkQueuesDoc(schema *Schema, serviceMeta map[string]serviceM
 			consumerName := stringValue(consumer["id"])
 			svc := stringValue(consumer["service"])
 			c.checkPayloadConsumer(rel, name+"."+consumerName, payload, svc, serviceMeta, kind == "command")
+			if _, hasID := payload["id"]; hasID {
+				if meta, ok := serviceMeta[svc]; ok && meta.params != nil && !meta.params["id"] {
+					c.rulef("queue-payload-id", "%s.%s.%s: consumer must accept payload field id to identify duplicate messages", rel, name, consumerName)
+				}
+			}
 			itemID := contractid.QueueConsumerID(name, consumerName)
 			c.bindAsyncService(rel, "queue "+name, consumerName, itemID, svc, "queue-service", "queue-service", serviceMeta, bound, async)
 		}
 	}
 	return async
+}
+
+// checkQueuePayloadIdentity 校验 payload 的第一个字段是必填 id，作为消费者识别重复消息的稳定标识。
+func (c *Checker) checkQueuePayloadIdentity(rel, name string, raw any) {
+	items := asList(raw)
+	if len(items) == 0 {
+		c.rulef("queue-payload-id", "%s.%s: payload must start with required field id", rel, name)
+		return
+	}
+	first, _ := asMap(items[0])
+	if stringValue(first["id"]) != "id" {
+		c.rulef("queue-payload-id", "%s.%s: payload first field must be id", rel, name)
+		return
+	}
+	if required, _ := first["required"].(bool); !required {
+		c.rulef("queue-payload-id", "%s.%s: payload field id must be required", rel, name)
+	}
+}
+
+// checkQueueOrdering 校验可选 ordering 是当前 payload 中声明的字段名。
+func (c *Checker) checkQueueOrdering(rel, name string, raw any, payload map[string]payloadField) {
+	if raw == nil {
+		return
+	}
+	ordering, _ := raw.(string)
+	if _, ok := payload[ordering]; !ok {
+		c.rulef("queue-ordering", "%s.%s: ordering %q must name a payload field", rel, name, ordering)
+	}
 }
 
 // checkQueueTiming 校验 delay < timeout：否则消息在可被消费前就已过期。

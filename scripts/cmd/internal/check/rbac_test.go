@@ -38,8 +38,8 @@ const rbacServiceCarriers = `id: cap.services.x
 services:
   - id: s
     steps:
-      - { id: p, kind: perm, permissions: [ platform.rbac.permissions.x_read ] }
-      - { id: q, kind: perm, permissions: [ platform.rbac.permissions.x_update ] }
+      - { id: p, kind: query, permissions: [ platform.rbac.permissions.x_read ] }
+      - { id: q, kind: logic, permissions: [ platform.rbac.permissions.x_update ] }
 `
 
 func writeRbacFixture(t *testing.T, root, doc string) {
@@ -156,7 +156,7 @@ func TestRBACRequirementSyncActionsAndServices(t *testing.T) {
 		c.errs = nil
 		c.checkRbacRequirements()
 		mustContainRule(t, c.errs, "permission-requirement-sync")
-		if !strings.Contains(strings.Join(c.errs, "\n"), "differ from cap.services kind=perm step permissions") {
+		if !strings.Contains(strings.Join(c.errs, "\n"), "differ from cap.services permission step permissions") {
 			t.Fatalf("service permission drift not reported: %v", c.errs)
 		}
 	})
@@ -205,6 +205,14 @@ func TestRBACRequirementSyncProtocols(t *testing.T) {
 		t.Fatalf("unlisted route permissions not reported: %v", c.errs)
 	}
 
+	c = newRbacChecker(t, rbacBaseDoc)
+	delete(c.httpRoutes, routeEntryKey("admin", "v1", "x", "post"))
+	c.checkRbacRequirements()
+	mustContainRule(t, c.errs, "permission-requirement-sync")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "has no cap.http_route policy") {
+		t.Fatalf("dangling protocol requirement not reported: %v", c.errs)
+	}
+
 }
 
 func TestRBACBearerOperationWithoutPermissionsIsAllowed(t *testing.T) {
@@ -249,15 +257,15 @@ func TestRBACPermissionStep(t *testing.T) {
 		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 		"returns": []any{},
 		"steps": []any{map[string]any{
-			"id": "p", "kind": "perm", "summary": "x", "input": []any{}, "output": []any{},
+			"id": "p", "kind": "logic", "summary": "x", "input": []any{}, "output": []any{},
 			"errors": []any{}, "rules": []any{}, "permissions": []any{"platform.rbac.permissions.unknown"}, "goto": "$end",
 		}},
 	}
 	c.errCodeSet = map[string]bool{"COMMON_INTERNAL": true}
 	c.checkServiceItem(stepDoc, "f", "cap.services.x.services.s", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 	mustContainRule(t, c.errs, "permission-catalog")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "kind=perm references unknown permission") {
-		t.Fatalf("service perm unknown permission not reported: %v", c.errs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "step p references unknown permission") {
+		t.Fatalf("service step unknown permission not reported: %v", c.errs)
 	}
 }
 
@@ -347,7 +355,7 @@ func TestRBACPermStepWhenBranches(t *testing.T) {
 		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 		"returns": []any{},
 		"steps": []any{map[string]any{
-			"id": "p", "kind": "perm", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{},
+			"id": "p", "kind": "when", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{},
 			"permissions": []any{"platform.rbac.permissions.x_create"},
 			"when":        []any{map[string]any{"input": "flag", "expr": "input.flag == true", "goto": "$end"}},
 			"goto":        "$end",

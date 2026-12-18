@@ -75,7 +75,6 @@ var stepKindFields = map[string][]string{
 	"cron_stop":  {"input", "output", "cron"},
 	"logic":      {"input", "output"},
 	"when":       {"input", "output", "when"},
-	"perm":       {"input", "output", "permissions", "when"},
 }
 
 // checkServiceStepFields 保证 Go 侧 step 字段白名单与 _meta 的 steps.item_fields 同步：
@@ -126,7 +125,7 @@ func (c *Checker) checkServiceStepFields(schema *Schema) {
 	}
 	want := map[string]bool{
 		"id": true, "kind": true, "summary": true,
-		"errors": true, "lifecycles": true, "validations": true, "rules": true, "goto": true,
+		"errors": true, "lifecycles": true, "validations": true, "permissions": true, "rules": true, "goto": true,
 	}
 	for _, fields := range stepKindFields {
 		for _, name := range fields {
@@ -331,14 +330,10 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			c.checkGoto(rel, stepID, target, allIndex, i)
 		}
 		allowed := map[string]bool{
-			"id": true, "kind": true, "summary": true, "errors": true, "lifecycles": true, "validations": true, "rules": true, "goto": true,
+			"id": true, "kind": true, "summary": true, "errors": true, "lifecycles": true, "validations": true, "permissions": true, "rules": true, "goto": true,
 		}
 		for _, field := range stepKindFields[kind] {
 			allowed[field] = true
-		}
-		if kind == "cron_start" || kind == "cron_stop" {
-			delete(allowed, "lifecycles")
-			delete(allowed, "validations")
 		}
 		for field := range step {
 			if !allowed[field] {
@@ -347,6 +342,9 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		}
 
 		targetServiceRef := ""
+		if step["rules"] == nil {
+			c.rulef("service-step-shape", "%s: step %s kind=%s requires rules (may be empty)", rel, stepID, kind)
+		}
 		expectedErrors := map[string]map[string]bool{}
 		addExpected := func(code, source string) {
 			if code == "" || source == "" {
@@ -426,9 +424,6 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			if step["errors"] == nil {
 				c.rulef("service-step-shape", "%s: step %s kind=%s requires errors", rel, stepID, kind)
 			}
-			if step["rules"] == nil {
-				c.rulef("service-step-shape", "%s: step %s kind=%s requires rules (may be empty)", rel, stepID, kind)
-			}
 			if kind == "logic" && len(stepErrors(step["errors"])) > 0 && len(asList(step["rules"])) == 0 {
 				c.rulef("service-step-shape", "%s: step %s kind=logic with errors requires non-empty rules", rel, stepID)
 			}
@@ -462,30 +457,26 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			if step["when"] == nil {
 				c.rulef("service-step-shape", "%s: step %s kind=when requires when", rel, stepID)
 			}
-		case "perm":
-			permissions := stringList(step["permissions"])
+		}
+
+		if rawPermissions, ok := step["permissions"]; ok {
+			permissions := stringList(rawPermissions)
 			if len(permissions) == 0 {
-				c.rulef("permission-step", "%s: step %s kind=perm requires non-empty permissions", rel, stepID)
+				c.rulef("permission-step", "%s: step %s permissions must not be empty", rel, stepID)
 			}
 			seenPermission := map[string]bool{}
 			for _, permission := range permissions {
 				if seenPermission[permission] {
-					c.rulef("permission-step", "%s: step %s kind=perm duplicates permission %s", rel, stepID, permission)
+					c.rulef("permission-step", "%s: step %s duplicates permission %s", rel, stepID, permission)
 				}
 				seenPermission[permission] = true
 				if !c.permissionExists(permission) {
-					c.rulef("permission-catalog", "%s: step %s kind=perm references unknown permission %s", rel, stepID, permission)
+					c.rulef("permission-catalog", "%s: step %s references unknown permission %s", rel, stepID, permission)
 				}
-			}
-			if len(asList(step["output"])) > 0 {
-				c.rulef("permission-step", "%s: step %s kind=perm output must be empty", rel, stepID)
 			}
 		}
 
-		var refs []stepLifecycleRef
-		if kind != "cron_start" && kind != "cron_stop" {
-			refs = stepLifecycleRefs(step["lifecycles"])
-		}
+		refs := stepLifecycleRefs(step["lifecycles"])
 		seenLc := map[string]bool{}
 		for _, lc := range refs {
 			if seenLc[lc.Ref] {
@@ -526,11 +517,9 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				addExpected(code, lc.Ref)
 			}
 		}
-		if kind != "cron_start" && kind != "cron_stop" {
-			for _, vid := range stringList(step["validations"]) {
-				if code := c.validationErrors[vid]; code != "" {
-					addExpected(code, vid)
-				}
+		for _, vid := range stringList(step["validations"]) {
+			if code := c.validationErrors[vid]; code != "" {
+				addExpected(code, vid)
 			}
 		}
 
@@ -845,8 +834,8 @@ func (c *Checker) checkStepWhen(step map[string]any, input map[string]any, kind 
 		}
 		return
 	}
-	if kind != "when" && kind != "perm" {
-		c.rulef("service-when-shape", "%s: step %s when is only allowed on kind=when or kind=perm", rel, stepID)
+	if kind != "when" {
+		c.rulef("service-when-shape", "%s: step %s when is only allowed on kind=when", rel, stepID)
 	}
 	allReferenced := map[string]bool{}
 	for _, rawWhen := range whens {

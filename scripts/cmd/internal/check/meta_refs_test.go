@@ -112,6 +112,92 @@ func TestStepKindFieldsReconcile(t *testing.T) {
 	}
 }
 
+func TestCapabilityContractTemplateHardening(t *testing.T) {
+	root := repoRoot(t)
+
+	queueSchema, _, err := contractspec.LoadSchemaByType(root, "cap.queues")
+	if err != nil {
+		t.Fatal(err)
+	}
+	queues, ok := contractspec.FindField(queueSchema.Fields, "queues")
+	if !ok {
+		t.Fatal("cap.queues.queues missing")
+	}
+	payload, ok := contractspec.FindField(queues.ItemFields, "payload")
+	if !ok {
+		t.Fatal("cap.queues.queues.payload missing")
+	}
+	if n, ok := toInt(payload.MinItems); !ok || n != 1 {
+		t.Fatalf("cap.queues.queues.payload.min_items must be 1, got %v", payload.MinItems)
+	}
+	ordering, ok := contractspec.FindField(queues.ItemFields, "ordering")
+	if !ok {
+		t.Fatal("cap.queues.queues.ordering missing")
+	}
+	if ordering.Required || len(ordering.Enum) != 0 {
+		t.Fatalf("cap.queues.queues.ordering must be optional plain string: %#v", ordering)
+	}
+
+	lifecycleSchema, _, err := contractspec.LoadSchemaByType(root, "cap.lifecycles")
+	if err != nil {
+		t.Fatal(err)
+	}
+	gates, ok := contractspec.FindField(lifecycleSchema.Fields, "gates")
+	if !ok {
+		t.Fatal("cap.lifecycles.gates missing")
+	}
+	if !gates.Required {
+		t.Fatal("cap.lifecycles.gates must be required")
+	}
+	if len(gates.ItemFields) < 2 || gates.ItemFields[0].Name != "id" || gates.ItemFields[1].Name != "description" {
+		t.Fatalf("cap.lifecycles.gates must declare id then description, got %#v", gates.ItemFields[:min(len(gates.ItemFields), 2)])
+	}
+	if !gates.ItemFields[1].Required {
+		t.Fatal("cap.lifecycles.gates.description must be required")
+	}
+
+	serviceSchema, _, err := contractspec.LoadSchemaByType(root, "cap.services")
+	if err != nil {
+		t.Fatal(err)
+	}
+	services, ok := contractspec.FindField(serviceSchema.Fields, "services")
+	if !ok {
+		t.Fatal("cap.services.services missing")
+	}
+	steps, ok := contractspec.FindField(services.ItemFields, "steps")
+	if !ok {
+		t.Fatal("cap.services.services.steps missing")
+	}
+	kind, ok := contractspec.FindField(steps.ItemFields, "kind")
+	if !ok {
+		t.Fatal("cap.services.services.steps.kind missing")
+	}
+	for _, raw := range kind.Enum {
+		if raw == "perm" || strings.Contains(raw.(string), "perm") {
+			t.Fatalf("cap.services.steps.kind must not contain perm: %v", kind.Enum)
+		}
+	}
+	if _, ok := stepKindFields["perm"]; ok {
+		t.Fatal("service stepKindFields must not contain perm")
+	}
+	for _, name := range []string{"validations", "lifecycles", "permissions"} {
+		field, ok := contractspec.FindField(steps.ItemFields, name)
+		if !ok {
+			t.Fatalf("cap.services.steps.%s missing", name)
+		}
+		if field.Required {
+			t.Fatalf("cap.services.steps.%s must be optional", name)
+		}
+	}
+	rules, ok := contractspec.FindField(steps.ItemFields, "rules")
+	if !ok {
+		t.Fatal("cap.services.steps.rules missing")
+	}
+	if !rules.Required {
+		t.Fatal("cap.services.steps.rules must be required")
+	}
+}
+
 // TestHTTPUsedByRequired 记录协议层要求：对外 operation 必须声明页面消费者。
 func TestHTTPUsedByRequired(t *testing.T) {
 	root := repoRoot(t)

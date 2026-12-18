@@ -85,4 +85,4 @@
 
 | service | permissions |
 |---|---|
-| `cap.services.account.services.update.steps.require_permission` | platform.rbac.permissions.account_update |
+| `cap.services.account.services.update.steps.get_account` | platform.rbac.permissions.account_update |

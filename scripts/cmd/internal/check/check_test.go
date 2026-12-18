@@ -2918,15 +2918,15 @@ func TestProseQuoteCheckDetectsList(t *testing.T) {
 	}
 }
 
-func TestOrderingEnumIsNotForcedQuoted(t *testing.T) {
+func TestOrderingFieldIsNotForcedQuoted(t *testing.T) {
 	var doc yaml.Node
-	if err := yaml.Unmarshal([]byte("ordering: none\n"), &doc); err != nil {
+	if err := yaml.Unmarshal([]byte("ordering: id\n"), &doc); err != nil {
 		t.Fatal(err)
 	}
 	c := &Checker{}
 	c.checkProseQuotes(&doc, "contracts/capabilities/queues.yaml")
 	if len(c.errs) != 0 {
-		t.Fatalf("enum ordering was treated as prose: %v", c.errs)
+		t.Fatalf("ordering was treated as prose: %v", c.errs)
 	}
 }
 

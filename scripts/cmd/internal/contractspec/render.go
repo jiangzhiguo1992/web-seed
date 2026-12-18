@@ -390,7 +390,7 @@ type queueItemScaffold struct {
 	ID        string                  `yaml:"id"`
 	Summary   string                  `yaml:"summary"`
 	Kind      string                  `yaml:"kind"`
-	Ordering  string                  `yaml:"ordering"`
+	Ordering  string                  `yaml:"ordering,omitempty"`
 	Payload   []queuePayloadScaffold  `yaml:"payload"`
 	Consumers []queueConsumerScaffold `yaml:"consumers"`
 }
@@ -430,10 +430,9 @@ func RenderQueueItem(s *Schema, name, module, summary string) ([]byte, error) {
 		return nil, err
 	}
 	doc := queueItemScaffold{
-		ID:       name,
-		Summary:  summary,
-		Kind:     "event",
-		Ordering: "none",
+		ID:      name,
+		Summary: summary,
+		Kind:    "event",
 		Payload: []queuePayloadScaffold{
 			{ID: "id", Type: "_types.customs.id", Required: true, Description: "TODO: 载荷字段说明"},
 		},
@@ -1118,11 +1117,12 @@ type lifecycleFileScaffold struct {
 	States        lifecycleStatesScaffold    `yaml:"states"`
 	Subjects      []lifecycleSubjectScaffold `yaml:"subjects"`
 	Create        lifecycleActionScaffold    `yaml:"create"`
-	Gates         []lifecycleGateScaffold    `yaml:"gates,omitempty"`
+	Gates         []lifecycleGateScaffold    `yaml:"gates"`
 }
 
 type lifecycleGateScaffold struct {
 	ID            string   `yaml:"id"`
+	Description   string   `yaml:"description"`
 	Values        []string `yaml:"values"`
 	ImplementedBy []string `yaml:"implemented_by"`
 }
@@ -1475,7 +1475,7 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 		}
 	}
 	if f, ok := FindField(s.Fields, "gates"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "values": true, "implemented_by": true}, "cap.lifecycles.gates"); err != nil {
+		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "description": true, "values": true, "implemented_by": true}, "cap.lifecycles.gates"); err != nil {
 			return nil, err
 		}
 	}
@@ -1501,6 +1501,7 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 			Requires:      []lifecycleRequireScaffold{},
 			ImplementedBy: []string{contractid.ServiceStepID(contractid.PrefixID("cap.services.", name), "create", "create")},
 		},
+		Gates: []lifecycleGateScaffold{},
 	}
 	b, err := marshal2(doc)
 	if err != nil {

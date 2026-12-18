@@ -170,7 +170,7 @@ func (c *Checker) checkRbacRequirements() {
 	actionCarriers := c.rbacActionCarriers()
 	serviceCarriers := c.rbacServiceCarriers()
 	c.syncRbacRequirements(rel, "requirements.actions", "feature.pages kind=perm step", actionRequirements, actionCarriers)
-	c.syncRbacRequirements(rel, "requirements.services", "cap.services kind=perm step", serviceRequirements, serviceCarriers)
+	c.syncRbacRequirements(rel, "requirements.services", "cap.services permission step", serviceRequirements, serviceCarriers)
 	c.checkRbacProtocolRequirements(rel, protocolRequirements)
 	c.checkRbacCarrierPermissions(rel, actionCarriers)
 	c.checkRbacCarrierPermissions(rel, serviceCarriers)
@@ -248,7 +248,7 @@ func (c *Checker) syncRbacRequirements(rel, requirementPath, carrierLabel string
 	}
 	for id, got := range carriers {
 		if _, ok := requirements[id]; !ok {
-			c.rulef("permission-requirement-sync", "%s: %s %s kind=perm step permissions %v are not listed in %s", rel, carrierLabel, id, sortedKeys(got), requirementPath)
+			c.rulef("permission-requirement-sync", "%s: %s %s permissions %v are not listed in %s", rel, carrierLabel, id, sortedKeys(got), requirementPath)
 		}
 	}
 }
@@ -329,7 +329,7 @@ func (c *Checker) rbacActionCarriers() map[string]map[string]bool {
 	return out
 }
 
-// rbacServiceCarriers 读取 cap.services 中 kind=perm 的 step：全限定 step ID → permissions。
+// rbacServiceCarriers 读取 cap.services 中声明 permissions 的任意 kind step：全限定 step ID → permissions。
 func (c *Checker) rbacServiceCarriers() map[string]map[string]bool {
 	out := map[string]map[string]bool{}
 	for _, file := range glob(c.root, "contracts/capabilities/services/*.yaml") {
@@ -343,7 +343,7 @@ func (c *Checker) rbacServiceCarriers() map[string]map[string]bool {
 			serviceID, _ := service["id"].(string)
 			for _, rawStep := range asList(service["steps"]) {
 				step, _ := asMap(rawStep)
-				if kind, _ := step["kind"].(string); kind != "perm" {
+				if len(stringList(step["permissions"])) == 0 {
 					continue
 				}
 				stepID, _ := step["id"].(string)

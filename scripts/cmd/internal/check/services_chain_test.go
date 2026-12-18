@@ -51,7 +51,7 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 			},
 		}
 		c.checkServiceItem(base(step), "f", "cap.services.x.services.run", "x",
-			map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+			map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{"cap.lifecycles.x.create": true}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
 
@@ -89,11 +89,8 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 		}
 		bad[field] = value
 		got := run(bad)
-		if !strings.Contains(got, "[service-step-fields]") {
-			t.Fatalf("cron_start %s not reported: %s", field, got)
-		}
-		if strings.Contains(got, "[service-errors]") {
-			t.Fatalf("cron_start %s produced contradictory service-errors: %s", field, got)
+		if got != "" {
+			t.Fatalf("cron_start %s must be accepted as a carrier field: %s", field, got)
 		}
 	}
 	badStopShape := map[string]any{}
@@ -918,7 +915,7 @@ func TestServiceQueryOutputRejected(t *testing.T) {
 			queries:          map[string]*queryInfo{q.ID: q},
 			queryReturnTypes: map[string]map[string]returnType{q.ID: {"value": {typ: "string"}}},
 		}
-		step := map[string]any{"id": "q", "kind": "query", "summary": "x", "goto": "$end", "query": q.ID}
+		step := map[string]any{"id": "q", "kind": "query", "summary": "x", "rules": []any{}, "goto": "$end", "query": q.ID}
 		if output != nil {
 			step["output"] = output
 		}
@@ -977,7 +974,7 @@ func TestServiceServiceReturnReference(t *testing.T) {
 	}
 	call := map[string]any{"id": "call", "kind": "service", "summary": "x", "goto": "$end",
 		"output":  []any{map[string]any{"id": "value", "type": "string", "description": "x"}},
-		"service": "cap.services.x.services.target"}
+		"service": "cap.services.x.services.target", "rules": []any{}}
 	use := func(value string) map[string]any {
 		return map[string]any{
 			"id": "use", "kind": "logic", "summary": "x", "goto": "$end",

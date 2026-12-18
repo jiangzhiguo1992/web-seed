@@ -57,7 +57,9 @@
 | cap.protocols.http | http-service-params | http-service-params | 6 | 1 |
 | cap.protocols.http | http-service-return | http-service-return | 3 | 1 |
 | cap.protocols.http | http-errors | http-errors | 2 | 2 |
-| cap.queues | queue-structure | queue-structure | 7 | 1 |
+| cap.queues | queue-payload-id | queue-payload-id | 3 | 1 |
+| cap.queues | queue-ordering | queue-ordering | 2 | 1 |
+| cap.queues | queue-structure | queue-structure | 6 | 1 |
 | cap.queues | queue-service | queue-service | 3 | 1 |
 | cap.queues | queue-timing | queue-timing | 2 | 1 |
 | cap.queues | async-service | async-service | 1 | 1 |
@@ -69,11 +71,11 @@
 | cap.services | service-ref | service-ref, entity-validation-ref | 8 | 1 |
 | cap.services | service-owner-write | service-owner-write | 1 | 1 |
 | cap.services | service-query-module | service-query-module | 1 | 0 |
-| cap.services | service-errors | service-errors | 3 | 0 |
+| cap.services | service-errors | service-errors | 2 | 0 |
 | cap.services | service-rule-closure | service-rule-closure | 1 | 1 |
 | cap.services | service-visibility | service-visibility, async-service | 1 | 1 |
 | cap.services | service-page-schema | service-page-schema | 1 | 0 |
-| cap.services | service-step-fields | service-step-fields | 1 | 1 |
+| cap.services | service-step-fields | service-step-fields | 0 | 1 |
 | cap.services | service-step-target | service-step-target | 4 | 1 |
 | cap.services | service-step-shape | service-step-shape | 0 | 1 |
 | cap.services | service-when-shape | service-when-shape | 3 | 0 |
@@ -323,7 +325,7 @@
 | platform.rbac | permission-code-shape | permission-code-shape | 1 | 0 |
 | platform.rbac | permission-used-count | permission-used-count | 1 | 1 |
 | platform.rbac | permission-catalog | permission-catalog | 4 | 0 |
-| platform.rbac | permission-requirement-sync | permission-requirement-sync | 7 | 1 |
+| platform.rbac | permission-requirement-sync | permission-requirement-sync | 8 | 1 |
 | platform.rbac | permission-step | permission-step | 3 | 0 |
 | platform.rbac | permission-middleware | permission-middleware | 2 | 0 |
 | platform.registry | client-module-binding | client-module-binding | 5 | 0 |

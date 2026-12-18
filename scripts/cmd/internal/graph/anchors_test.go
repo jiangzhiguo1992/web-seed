@@ -453,9 +453,11 @@ transitions:
     implemented_by: []
 gates:
   - id: from_pending
+    description: "检查状态是否允许"
     values: [pending]
     implemented_by: []
   - id: from_pending_active
+    description: "检查状态是否允许"
     values: [pending, active]
     implemented_by: []
 `)
@@ -464,8 +466,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    ordering: none
-    payload: [ { id: value, type: _types.basics.integer, required: true, description: "x" } ]
+    payload: [ { id: id, type: _types.customs.id, required: true, description: "消息 ID" }, { id: value, type: _types.basics.integer, required: true, description: "x" } ]
     emitted_by: []
     consumers:
       - id: consume
@@ -475,8 +476,7 @@ queues:
   - id: activated
     summary: "x"
     kind: event
-    ordering: none
-    payload: [ { id: value, type: _types.basics.integer, required: true, description: "x" } ]
+    payload: [ { id: id, type: _types.customs.id, required: true, description: "消息 ID" }, { id: value, type: _types.basics.integer, required: true, description: "x" } ]
     emitted_by: []
     consumers:
       - id: consume
@@ -537,8 +537,8 @@ queues:
 		"implemented_by:\n    - cap.services.x.services.create.steps.create",
 		"implemented_by:\n    - cap.services.x.services.delete.steps.soft_delete",
 		"implemented_by:\n      - cap.services.x.services.activate.steps.transition",
-		"  - id: from_pending\n    values: [pending]\n    implemented_by:\n      - cap.services.x.services.activate.steps.transition",
-		"  - id: from_pending_active\n    values: [pending, active]\n    implemented_by:\n      - cap.services.x.services.delete.steps.soft_delete",
+		"  - id: from_pending\n    description: \"检查状态是否允许\"\n    values: [pending]\n    implemented_by:\n      - cap.services.x.services.activate.steps.transition",
+		"  - id: from_pending_active\n    description: \"检查状态是否允许\"\n    values: [pending, active]\n    implemented_by:\n      - cap.services.x.services.delete.steps.soft_delete",
 	} {
 		if !strings.Contains(string(lifecycle), want) {
 			t.Fatalf("lifecycle missing %q:\n%s", want, lifecycle)

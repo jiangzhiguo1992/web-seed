@@ -644,6 +644,7 @@ transitions:
     to: active
     requires: [ ]
     implemented_by: [cap.services.x.services.activate.steps.transition]
+gates: []
 `
 	writeCapFile(t, root, rel, valid)
 	doc, err := loadYAML(filepath.Join(root, rel))
@@ -1347,6 +1348,7 @@ subjects:
 create:
   requires: [ ]
   implemented_by: [cap.services.x.services.create.steps.create]
+gates: []
 `
 	check := func(body string) string {
 		writeCapFile(t, root, rel, body)
@@ -1524,8 +1526,8 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    ordering: none
     payload:
+      - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account, type: data.entities.account, required: true, description: "account" }
     emitted_by: [cap.services.x.services.emit.steps.emit]
     consumers:
@@ -1567,7 +1569,6 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    ordering: none
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.emit.steps.emit]
@@ -1624,7 +1625,6 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    ordering: none
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
       - { id: extra, type: _types.basics.string, required: false, description: "payload 可多出未被消费的字段" }
@@ -1684,8 +1684,8 @@ queues:
   - id: changed
     summary: "x"
     kind: event
-    ordering: none
     payload:
+      - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account, type: data.entities.account, required: true, description: "account" }
     emitted_by: [ cap.services.x.services.emit.steps.emit ]
     consumers:
@@ -1696,9 +1696,9 @@ queues:
 	services := map[string]serviceMeta{
 		"cap.services.x.services.emit": {},
 		"cap.services.x.services.get": {
-			params:         map[string]bool{"ctx": true, "account": true},
-			requiredParams: map[string]bool{"account": true},
-			paramDecls:     map[string]string{"account": "data.entities.account"},
+			params:         map[string]bool{"ctx": true, "id": true, "account": true},
+			requiredParams: map[string]bool{"id": true, "account": true},
+			paramDecls:     map[string]string{"id": "_types.basics.integer.64", "account": "data.entities.account"},
 		},
 	}
 	c := &Checker{root: root, entities: map[string]*entityInfo{"data.entities.account": {}}}
@@ -1721,11 +1721,11 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    ordering: none
+    delay: 30m
     payload:
+      - { id: id, type: _types.basics.integer.64, required: true, description: "id" }
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [ cap.services.x.services.issue.steps.emit ]
-    delay: 30m
     consumers:
       - id: send
         summary: "x"
@@ -1734,9 +1734,9 @@ queues:
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
 		"cap.services.x.services.send": {
-			params:         map[string]bool{"ctx": true, "order_id": true},
-			requiredParams: map[string]bool{"order_id": true},
-			paramDecls:     map[string]string{"order_id": "_types.basics.integer"},
+			params:         map[string]bool{"ctx": true, "id": true, "order_id": true},
+			requiredParams: map[string]bool{"id": true, "order_id": true},
+			paramDecls:     map[string]string{"id": "_types.basics.integer.64", "order_id": "_types.basics.integer"},
 		},
 		"cap.services.x.services.issue": {},
 	}
@@ -1757,9 +1757,9 @@ queues:
 
 	c.errs = nil
 	services["cap.services.x.services.send"] = serviceMeta{
-		params:         map[string]bool{"ctx": true, "order_id": true, "extra": true},
-		requiredParams: map[string]bool{"order_id": true, "extra": true},
-		paramDecls:     map[string]string{"order_id": "_types.basics.integer", "extra": "_types.basics.string"},
+		params:         map[string]bool{"ctx": true, "id": true, "order_id": true, "extra": true},
+		requiredParams: map[string]bool{"id": true, "order_id": true, "extra": true},
+		paramDecls:     map[string]string{"id": "_types.basics.integer.64", "order_id": "_types.basics.integer", "extra": "_types.basics.string"},
 	}
 	writeCapFile(t, root, rel, valid)
 	c.checkQueuesDoc(schema, services, stepIDs)
@@ -1791,8 +1791,8 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    ordering: none
-    payload: []
+    payload:
+      - { id: id, type: _types.basics.integer.64, required: true, description: "id" }
     emitted_by: [ cap.services.x.services.issue.steps.emit ]
     consumers:
       - id: first
@@ -1845,9 +1845,8 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    ordering: none
     payload:
-      - { id: value, type: _types.basics.integer, required: true, description: "value" }
+      - { id: id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.get.steps.emit]
     consumers:
       - id: consume
@@ -1879,9 +1878,8 @@ queues: []
 	writeCapFile(t, root, rel, valid+`  - id: created
     summary: "x"
     kind: event
-    ordering: none
     payload:
-      - { id: value, type: _types.basics.integer, required: true, description: "value" }
+      - { id: id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.get.steps.emit]
     consumers:
       - id: consume
@@ -2193,6 +2191,9 @@ func TestQueryErrorPropagation(t *testing.T) {
 		Errors: []string{"platform.errors.x.errors.A"},
 	}
 	base := func(step map[string]any) map[string]any {
+		if _, ok := step["rules"]; !ok {
+			step["rules"] = []any{}
+		}
 		return map[string]any{
 			"summary": "x",
 			"tx_mode": "required",
@@ -3556,43 +3557,43 @@ func TestCanonicalTypeRef(t *testing.T) {
 		in   string
 		want string
 	}{
-		{"_types.customs.id", "integer.64"},
-		{"*_types.customs.id", "integer.64"},
-		{"_types.structures.list<_types.customs.id>", "List<integer.64>"},
-		{"List<_types.customs.id>", "List<integer.64>"},
-		{"_types.structures.set<_types.customs.id>", "set<integer.64>"},
-		{"_types.structures.array<_types.customs.id>", "array<integer.64>"},
-		{"_types.structures.map<_types.customs.id>", "map<integer.64>"},
+		{"_types.basics.integer.64", "integer.64"},
+		{"*_types.basics.integer.64", "integer.64"},
+		{"_types.structures.list<_types.basics.integer.64>", "List<integer.64>"},
+		{"List<_types.basics.integer.64>", "List<integer.64>"},
+		{"_types.structures.set<_types.basics.integer.64>", "set<integer.64>"},
+		{"_types.structures.array<_types.basics.integer.64>", "array<integer.64>"},
+		{"_types.structures.map<_types.basics.integer.64>", "map<integer.64>"},
 		{"_types.basics.integer.32", "integer.32"},
 		{"_types.customs.page_limit", "integer.32"},
 		{"_types.customs.money", "decimal"},
 		{"data.enums.x.enums.x", "data.enums.x.enums.x"},
 		{"_types.schemas.object", "object"},
 		{"data.tables.x.columns.id", "data.tables.x.columns.id"},
-		{"_types.structures.map<_types.structures.list<_types.structures.set<_types.customs.id>>>", "map<List<set<integer.64>>>"},
+		{"_types.structures.map<_types.structures.list<_types.structures.set<_types.basics.integer.64>>>", "map<List<set<integer.64>>>"},
 	}
 	for _, tc := range cases {
 		if got := c.canonicalTypeRef(tc.in); got != tc.want {
 			t.Fatalf("canonicalTypeRef(%q) = %q, want %q", tc.in, got, tc.want)
 		}
 	}
-	if !c.sameServiceType("*_types.customs.id", "_types.basics.integer.64") {
+	if !c.sameServiceType("*_types.basics.integer.64", "_types.basics.integer.64") {
 		t.Fatal("pointer id must equal integer.64")
 	}
-	if !c.sameServiceType("_types.structures.list<_types.customs.id>", "List<_types.basics.integer.64>") {
+	if !c.sameServiceType("_types.structures.list<_types.basics.integer.64>", "List<_types.basics.integer.64>") {
 		t.Fatal("list of custom id must equal List<integer.64>")
 	}
-	if !c.sameServiceType("_types.structures.map<_types.customs.id>", "_types.structures.map<_types.basics.integer.64>") {
+	if !c.sameServiceType("_types.structures.map<_types.basics.integer.64>", "_types.structures.map<_types.basics.integer.64>") {
 		t.Fatal("map of custom id must equal map of integer.64")
 	}
-	if c.sameServiceType("_types.structures.set<_types.customs.id>", "_types.structures.set<_types.basics.integer.32>") {
+	if c.sameServiceType("_types.structures.set<_types.basics.integer.64>", "_types.structures.set<_types.basics.integer.32>") {
 		t.Fatal("set of integer.64 must not equal set of integer.32")
 	}
-	if c.sameServiceType("data.tables.x.columns.id", "_types.customs.id") {
+	if c.sameServiceType("data.tables.x.columns.id", "_types.basics.integer.64") {
 		t.Fatal("column ref must not equal a type ref")
 	}
 	if !c.sameServiceType(
-		"_types.structures.map<_types.structures.list<_types.structures.set<_types.customs.id>>>",
+		"_types.structures.map<_types.structures.list<_types.structures.set<_types.basics.integer.64>>>",
 		"_types.structures.map<_types.structures.list<_types.structures.set<_types.basics.integer.64>>>",
 	) {
 		t.Fatal("nested generic custom id must equal nested generic integer.64")
@@ -3615,9 +3616,9 @@ func TestHTTPIntegerBits(t *testing.T) {
 		serviceBits int
 	}{
 		{"_types.basics.integer.32", "_types.basics.integer.64", true, 32, 64},
-		{"_types.customs.id", "_types.basics.integer.64", false, 64, 64},
+		{"_types.basics.integer.64", "_types.basics.integer.64", false, 64, 64},
 		{"_types.customs.page_offset", "_types.basics.integer.32", false, 32, 32},
-		{"_types.customs.page_offset", "_types.customs.id", true, 32, 64},
+		{"_types.customs.page_offset", "_types.basics.integer.64", true, 32, 64},
 		{"_types.basics.string", "_types.basics.integer.32", false, 0, 0},
 		{"_types.basics.integer.32", "_types.basics.timestamp.long", false, 0, 0},
 	}
@@ -3660,7 +3661,7 @@ paths:
 		"cap.services.x.services.get": {
 			visibility:     "public",
 			requiredParams: map[string]bool{"id": true},
-			paramDecls:     map[string]string{"id": "_types.customs.id"},
+			paramDecls:     map[string]string{"id": "_types.basics.integer.64"},
 		},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
@@ -3908,8 +3909,8 @@ queues:
   - id: notify
     summary: "x"
     kind: command
-    ordering: none
-    payload: []
+    payload:
+      - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
     emitted_by: [cap.services.x.services.emit.steps.send]
     consumers:
       - id: notify
@@ -3946,8 +3947,8 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    ordering: none
     payload:
+      - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
     emitted_by: [cap.services.x.services.create.steps.emit_a]
     consumers:
@@ -3983,8 +3984,8 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    ordering: none
     payload:
+      - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
     emitted_by: [cap.services.x.services.create.steps.emit_b]
     consumers:
@@ -4022,8 +4023,8 @@ queues:
   - id: first
     summary: "x"
     kind: command
-    ordering: none
     payload:
+      - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.emit.steps.a]
     consumers:
@@ -4033,8 +4034,8 @@ queues:
   - id: second
     summary: "x"
     kind: command
-    ordering: none
     payload:
+      - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.emit.steps.b]
     consumers:
@@ -4048,9 +4049,9 @@ queues:
 	}
 	services := map[string]serviceMeta{
 		"cap.services.x.services.handle": {
-			params:         map[string]bool{"ctx": true, "order_id": true},
-			requiredParams: map[string]bool{"order_id": true},
-			paramDecls:     map[string]string{"order_id": "_types.basics.integer"},
+			params:         map[string]bool{"ctx": true, "id": true, "order_id": true},
+			requiredParams: map[string]bool{"id": true, "order_id": true},
+			paramDecls:     map[string]string{"id": "_types.basics.integer.64", "order_id": "_types.basics.integer"},
 		},
 		"cap.services.x.services.emit": {},
 	}
@@ -4073,8 +4074,8 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    ordering: none
-    payload: []
+    payload:
+      - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
     emitted_by: [cap.services.x.services.emit.steps.emit]
     consumers: []
 `)
@@ -4086,10 +4087,11 @@ queues:
 	mustContainRule(t, c.errs, "queue-structure")
 }
 
-func TestQueueEventEmptyPayloadConsumer(t *testing.T) {
+func TestQueuePayloadIdentity(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "cap.queues")
-	writeCapFile(t, root, "contracts/capabilities/queues.yaml", `id: cap.queues
+	rel := "contracts/capabilities/queues.yaml"
+	valid := `id: cap.queues
 summary: "x"
 schema_version: 1
 stability: draft
@@ -4098,34 +4100,71 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    ordering: none
-    payload: []
+    payload:
+      - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
+      - { id: account_id, type: _types.basics.integer.64, required: true, description: "账号 ID" }
     emitted_by: [cap.services.x.services.emit.steps.emit]
     consumers:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
-`)
+`
+	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
 		"cap.services.x.services.emit": {},
 		"cap.services.x.services.get": {
-			params:         map[string]bool{"ctx": true, "id": true},
-			requiredParams: map[string]bool{"id": true},
-			paramDecls:     map[string]string{"id": "_types.basics.integer"},
+			params:         map[string]bool{"ctx": true, "id": true, "account_id": true},
+			requiredParams: map[string]bool{"id": true, "account_id": true},
+			paramDecls:     map[string]string{"id": "_types.basics.integer.64", "account_id": "_types.basics.integer.64"},
 		},
 	}
+	steps := map[string]bool{"cap.services.x.services.emit.steps.emit": true}
 	c := &Checker{root: root}
-	c.checkQueuesDoc(schema, services, map[string]bool{"cap.services.x.services.emit.steps.emit": true})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "consumer param id has no payload field") {
-		t.Fatalf("empty payload with consumer param not reported: %v", c.errs)
+	c.checkQueuesDoc(schema, services, steps)
+	if len(c.errs) != 0 {
+		t.Fatalf("valid payload identity reported: %v", c.errs)
 	}
-	mustContainRule(t, c.errs, "queue-structure")
+
+	badFirst := strings.Replace(valid,
+		"      - { id: id, type: _types.basics.integer.64, required: true, description: \"message id\" }\n      - { id: account_id, type: _types.basics.integer.64, required: true, description: \"账号 ID\" }",
+		"      - { id: account_id, type: _types.basics.integer.64, required: true, description: \"账号 ID\" }\n      - { id: id, type: _types.basics.integer.64, required: true, description: \"message id\" }", 1)
+	writeCapFile(t, root, rel, badFirst)
+	c.errs = nil
+	c.checkQueuesDoc(schema, services, steps)
+	mustContainRule(t, c.errs, "queue-payload-id")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "payload first field must be id") {
+		t.Fatalf("non-id first payload field not reported: %v", c.errs)
+	}
+
+	optionalID := strings.Replace(valid,
+		`{ id: id, type: _types.basics.integer.64, required: true, description: "message id" }`,
+		`{ id: id, type: _types.basics.integer.64, required: false, description: "message id" }`, 1)
+	writeCapFile(t, root, rel, optionalID)
+	c.errs = nil
+	c.checkQueuesDoc(schema, services, steps)
+	mustContainRule(t, c.errs, "queue-payload-id")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "payload field id must be required") {
+		t.Fatalf("optional payload id not reported: %v", c.errs)
+	}
+
+	writeCapFile(t, root, rel, valid)
+	services["cap.services.x.services.get"] = serviceMeta{
+		params:         map[string]bool{"ctx": true, "account_id": true},
+		requiredParams: map[string]bool{"account_id": true},
+		paramDecls:     map[string]string{"account_id": "_types.basics.integer.64"},
+	}
+	c.errs = nil
+	c.checkQueuesDoc(schema, services, steps)
+	mustContainRule(t, c.errs, "queue-payload-id")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "consumer must accept payload field id") {
+		t.Fatalf("consumer without message id not reported: %v", c.errs)
+	}
 }
 
-func TestQueueConcurrencyAndOrderingStrings(t *testing.T) {
+func TestQueueConcurrencyAndOrdering(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "cap.queues")
-	body := func(concurrency, ordering string) string {
+	body := func(concurrency, orderingLine string) string {
 		return `id: cap.queues
 summary: "x"
 schema_version: 1
@@ -4135,9 +4174,9 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    ordering: ` + ordering + `
-    payload:
-      - { id: id, type: _types.basics.integer, required: true, description: "id" }
+` + orderingLine + `    payload:
+      - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
+      - { id: sequence, type: _types.basics.integer, required: true, description: "排序号" }
     emitted_by: [cap.services.x.services.emit.steps.emit]
     consumers:
       - id: send
@@ -4151,28 +4190,34 @@ queues:
 	steps := map[string]bool{"cap.services.x.services.emit.steps.emit": true}
 	c := &Checker{root: root}
 
-	writeCapFile(t, root, rel, body("1m", "none"))
+	writeCapFile(t, root, rel, body("1m", ""))
 	c.checkQueuesDoc(schema, services, steps)
 	if len(c.errs) != 0 {
-		t.Fatalf("valid queue concurrency/ordering strings reported: %v", c.errs)
+		t.Fatalf("omitted ordering must be valid: %v", c.errs)
 	}
 
 	c.errs = nil
-	writeCapFile(t, root, rel, body("1m", "order"))
+	writeCapFile(t, root, rel, body("1m", "    ordering: sequence\n"))
 	c.checkQueuesDoc(schema, services, steps)
 	if len(c.errs) != 0 {
-		t.Fatalf("valid ordering=order reported: %v", c.errs)
+		t.Fatalf("payload field ordering key reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	writeCapFile(t, root, rel, body("1m", "per_key"))
+	writeCapFile(t, root, rel, body("1m", "    ordering: none\n"))
 	c.checkQueuesDoc(schema, services, steps)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "schema.enum") {
-		t.Fatalf("invalid ordering enum not reported: %v", c.errs)
+	mustContainRule(t, c.errs, "queue-ordering")
+	if strings.Contains(strings.Join(c.errs, "\n"), "schema.enum") {
+		t.Fatalf("ordering must not be an enum: %v", c.errs)
 	}
 
 	c.errs = nil
-	writeCapFile(t, root, rel, body("{ ttl: 1m }", "none"))
+	writeCapFile(t, root, rel, body("1m", "    ordering: order\n"))
+	c.checkQueuesDoc(schema, services, steps)
+	mustContainRule(t, c.errs, "queue-ordering")
+
+	c.errs = nil
+	writeCapFile(t, root, rel, body("{ ttl: 1m }", ""))
 	c.checkQueuesDoc(schema, services, steps)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "schema.type") {
 		t.Fatalf("object concurrency not rejected: %v", c.errs)
@@ -4192,11 +4237,11 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    ordering: none
-    payload: []
-    emitted_by: [cap.services.x.services.emit.steps.emit]
     delay: ` + delay + `
     timeout: ` + ttl + `
+    payload:
+      - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
+    emitted_by: [cap.services.x.services.emit.steps.emit]
     consumers:
       - id: send
         summary: "x"
