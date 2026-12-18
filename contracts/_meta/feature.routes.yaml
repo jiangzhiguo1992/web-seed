@@ -57,6 +57,7 @@ fields:
   - name: clients
     type: _types.structures.list<_types.structures.object>
     required: true
+    unique_key: id
     root_map: true
     key_patterns: [ '^[a-z][a-z0-9-]*$' ]
     min_items: 1

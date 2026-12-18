@@ -29,7 +29,7 @@ var sharedFiles = map[string]bool{
 	"access.go": true, "http_route.go": true, "rbac.go": true,
 	"observability.go": true, "quality.go": true,
 	"platform_configs.go": true, "platform_versions.go": true,
-	"architecture.go": true, "architecture_dependencies.go": true,
+	"architecture.go": true, "architecture_dependencies.go": true, "architecture_derived.go": true,
 	"audit.go": true, "http_wire.go": true, "http_errors.go": true, "http_headers.go": true, "http_security.go": true, "http_routing.go": true,
 	"i18n.go": true, "capabilities.go": true, "checker.go": true,
 	"external_protocol.go": true,

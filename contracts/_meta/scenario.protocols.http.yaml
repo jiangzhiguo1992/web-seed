@@ -42,6 +42,7 @@ fields:
   - name: scenarios
     type: _types.structures.list<_types.structures.object>
     required: true
+    unique_key: id
     min_items: 1
     description: "场景列表；每个场景是一条 HTTP 协议验收流程（默认按 steps 顺序执行，声明 concurrency 的连续步骤在屏障后并发执行）"
     item_fields:
@@ -76,6 +77,7 @@ fields:
       - name: steps
         type: _types.structures.list<_types.structures.object>
         required: true
+        unique_key: id
         min_items: 1
         description: "按顺序执行的 HTTP 步骤；每个步骤对应一次 operation"
         item_fields:

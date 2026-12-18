@@ -37,6 +37,35 @@ func containsObject(expr typeExpr) bool {
 	return false
 }
 
+// uniqueKeyItemFields 返回集合条目字段：显式 item_fields 或 node_ref 解析后的字段树。
+func uniqueKeyItemFields(f Field) []Field {
+	if len(f.ItemFields) > 0 {
+		return f.ItemFields
+	}
+	return f.NodeFields
+}
+
+// uniqueKeyCollectionExpr 报告该类型是否以对象集合作为唯一性域：list/set/array<object>
+// 以及值为此类集合的 map（如 map<K, list<object>>）。
+func uniqueKeyCollectionExpr(expr typeExpr) bool {
+	switch expr.Base {
+	case "list", "set", "array":
+		return len(expr.Args) == 1 && expr.Args[0].Base == "object"
+	case "map":
+		return len(expr.Args) == 2 && uniqueKeyCollectionExpr(expr.Args[1])
+	}
+	return false
+}
+
+func hasIDField(fields []Field) bool {
+	for _, child := range fields {
+		if child.Name == "id" {
+			return true
+		}
+	}
+	return false
+}
+
 // lengthBoundBase 报告 min_len/max_len 对哪些标量有效：只约束字符串长度。
 func lengthBoundBase(base string) bool {
 	return base == "string"
@@ -309,7 +338,7 @@ func validateFieldTypes(fields []Field, vt ValueTypes, bootstrap bool) error {
 						return fmt.Errorf("field %s: set<object> requires unique_key", f.Name)
 					}
 					if strings.HasPrefix(normalizeTypeExpr(f.Type), "set<object>") && f.UniqueKey != "" {
-						for _, child := range f.ItemFields {
+						for _, child := range uniqueKeyItemFields(f) {
 							if child.Name == f.UniqueKey && normalizeTypeExpr(child.Type) == "boolean" {
 								return fmt.Errorf("field %s: boolean unique_key is not allowed", f.Name)
 							}
@@ -423,12 +452,17 @@ func validateFieldTypes(fields []Field, vt ValueTypes, bootstrap bool) error {
 		if f.Default != nil && len(f.Enum) > 0 && !inList(f.Enum, fmt.Sprint(f.Default)) {
 			return fmt.Errorf("field %s: default %v not in enum %v", f.Name, f.Default, f.Enum)
 		}
+		uniqueChildren := uniqueKeyItemFields(f)
+		if hasIDField(uniqueChildren) && f.UniqueKey != "id" {
+			return fmt.Errorf("field %s: item_fields.id requires unique_key: id", f.Name)
+		}
 		if f.UniqueKey != "" {
-			if typ != "list<object>" && typ != "set<object>" {
-				return fmt.Errorf("field %s: unique_key requires list<object> or set<object>", f.Name)
+			expr, err := parseTypeExpr(f.Type, vt)
+			if err != nil || !uniqueKeyCollectionExpr(expr) {
+				return fmt.Errorf("field %s: unique_key requires a list/set/array of object, or a map to one", f.Name)
 			}
 			found := false
-			for _, child := range f.ItemFields {
+			for _, child := range uniqueChildren {
 				if child.Name == f.UniqueKey {
 					found = true
 					break
@@ -472,7 +506,7 @@ func validateFieldConstraints(f Field, expr typeExpr, vt ValueTypes) error {
 		}
 	}
 	if f.UniqueKey != "" {
-		if child, ok := contractspec.FindField(f.ItemFields, f.UniqueKey); ok {
+		if child, ok := contractspec.FindField(uniqueKeyItemFields(f), f.UniqueKey); ok {
 			childExpr, err := parseTypeExpr(child.Type, vt)
 			if err != nil {
 				return fmt.Errorf("field %s: unique_key %s: %w", f.Name, f.UniqueKey, err)

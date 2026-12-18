@@ -55,6 +55,7 @@ fields:
   - name: frontend
     type: _types.structures.map<_types.structures.list<_types.structures.object>>
     required: true
+    unique_key: id
     key_patterns: [ '^[a-z][a-z0-9-]*$' ]
     min_items: 0
     description: "前端初始化方法：client 名 → 方法列表"

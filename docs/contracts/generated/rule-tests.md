@@ -265,7 +265,7 @@
 | feature.routes | route-redirect | route-redirect | 1 | 0 | 0 |
 | feature.topics | topic-structure | topic-structure, schema.range, schema.pattern | 2 | 0 | 0 |
 | feature.widgets | widget-usage-coverage | widget-usage-coverage | 4 | 0 | 0 |
-| platform.access | access-audit | access-audit | 5 | 2 | 0 |
+| platform.access | access-audit | access-audit | 6 | 2 | 0 |
 | platform.access | access-coverage | access-coverage | 3 | 1 | 0 |
 | platform.access | access-audit-policy | access-audit-policy | 4 | 1 | 0 |
 | platform.access | access-audit-storage | access-audit-storage | 2 | 2 | 0 |
@@ -273,10 +273,12 @@
 | platform.access | access-record-wiring | access-record-wiring | 1 | 0 | 0 |
 | platform.access | access-record-scenario | access-record-scenario | 1 | 0 | 0 |
 | platform.access | access-limit | access-limit | 2 | 2 | 0 |
+| platform.access | access-auth | access-auth | 3 | 1 | 0 |
 | platform.access | access-rate-limit-policy | access-rate-limit-policy | 2 | 1 | 0 |
 | platform.architecture | architecture-tree | architecture-tree | 9 | 0 | 0 |
 | platform.architecture | architecture-ignore | architecture-ignore | 1 | 0 | 0 |
 | platform.architecture | architecture-growth | architecture-growth | 5 | 0 | 0 |
+| platform.architecture | architecture-derived | architecture-derived | 3 | 0 | 0 |
 | platform.architecture | architecture-public | architecture-public | 3 | 0 | 0 |
 | platform.architecture | architecture-relation | architecture-relation | 3 | 0 | 0 |
 | platform.architecture | architecture-dependency | architecture-dependency | 2 | 0 | 0 |

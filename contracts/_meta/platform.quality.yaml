@@ -61,6 +61,7 @@ fields:
   - name: must_test
     type: _types.structures.list<_types.structures.object>
     required: true
+    unique_key: id
     min_items: 1
     description: "必测项"
     item_fields:

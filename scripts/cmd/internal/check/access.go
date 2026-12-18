@@ -1,4 +1,4 @@
-// access.go 校验 platform.access：API 级审计绑定、协议入口限流与审计存储约束。
+// access.go 校验 platform.access：认证范围、API 级审计绑定、协议入口限流与审计存储约束。
 package check
 
 import (
@@ -71,6 +71,7 @@ type accessAudit struct {
 	protocol string
 	action   string
 	table    string
+	record   string
 }
 
 type accessPayloadField struct {
@@ -91,7 +92,7 @@ type accessRecords struct {
 
 type accessRecordsBySide map[string]accessRecords
 
-// checkAccess 校验 platform.access 的 API 级审计绑定、覆盖基线、协议入口限流与存储约束。
+// checkAccess 校验 platform.access 的认证范围、API 级审计绑定、覆盖基线、协议入口限流与存储约束。
 func (c *Checker) checkAccess() {
 	if schema, err := c.loadSchemaByType("platform.access"); err == nil {
 		c.checkRules(schema)
@@ -109,7 +110,7 @@ func (c *Checker) checkAccess() {
 	if s, _ := doc["summary"].(string); s == "" {
 		c.rulef("schema.required", "%s: summary must not be empty", rel)
 	}
-	for _, key := range []string{"schema_version", "stability", "do_not", "audits", "limits", "storage"} {
+	for _, key := range []string{"schema_version", "stability", "do_not", "limits", "auths", "audits", "storage"} {
 		if _, ok := doc[key]; !ok {
 			c.rulef("schema.required", "%s: missing required field %s", rel, key)
 		}
@@ -123,7 +124,8 @@ func (c *Checker) checkAccess() {
 	storage, _ := asMap(doc["storage"])
 	tables := c.checkAccessStorageTables(rel, storage)
 	records := c.parseAccessRecords(rel, storage)
-	audits := c.checkAccessAudits(rel, doc, queueIDs, queuePayloads, topics, protocolOps, tables)
+	rawRecords, _ := asMap(storage["records"])
+	audits := c.checkAccessAudits(rel, doc, queueIDs, queuePayloads, topics, protocolOps, tables, rawRecords)
 	c.checkAccessAuditStorage(rel, storage, audits, tables)
 	c.checkAccessStorageColumns(rel, storage, records, tableColumns)
 	c.checkAccessRecords(rel, records)
@@ -132,6 +134,7 @@ func (c *Checker) checkAccess() {
 	c.checkAccessCoverage(rel, audits, protocolOps)
 	c.checkAccessAuditPolicy(rel)
 	c.checkAccessLimits(rel, doc, protocolOps)
+	c.checkAccessAuths(rel, doc, protocolOps)
 }
 
 type accessRecordWiringSpec struct {
@@ -506,7 +509,7 @@ func (c *Checker) loadAccessProtocols() map[string]accessProtocolOp {
 }
 
 // checkAccessAudits 解析并校验 audits.backend / audits.frontend（API/protocol 级绑定）。
-func (c *Checker) checkAccessAudits(rel string, doc map[string]any, queueIDs map[string]bool, queuePayloads map[string]map[string]accessPayloadField, topics map[string]*topicInfo, protocolOps map[string]accessProtocolOp, tables map[string]int) []accessAudit {
+func (c *Checker) checkAccessAudits(rel string, doc map[string]any, queueIDs map[string]bool, queuePayloads map[string]map[string]accessPayloadField, topics map[string]*topicInfo, protocolOps map[string]accessProtocolOp, tables map[string]int, recordDefs map[string]any) []accessAudit {
 	audits := []accessAudit{}
 	auditsMap, ok := asMap(doc["audits"])
 	if !ok {
@@ -525,7 +528,7 @@ func (c *Checker) checkAccessAudits(rel string, doc map[string]any, queueIDs map
 	decode := func(list string, i int, raw any, backend bool) (accessAudit, string) {
 		where := fmt.Sprintf("audits.%s[%d]", list, i)
 		item, _ := asMap(raw)
-		allowed := map[string]bool{"id": true, "event": true, "table": true}
+		allowed := map[string]bool{"id": true, "event": true, "table": true, "record": true}
 		if backend {
 			allowed["protocol"] = true
 		} else {
@@ -548,6 +551,16 @@ func (c *Checker) checkAccessAudits(rel string, doc map[string]any, queueIDs map
 		}
 		audit.event = c.accessAuditString(rel, where, "event", item["event"])
 		audit.table = c.accessAuditString(rel, where, "table", item["table"])
+		audit.record = c.accessAuditString(rel, where, "record", item["record"])
+		expectedRecord := "frontend"
+		if backend {
+			expectedRecord = "backend"
+		}
+		if audit.record != expectedRecord {
+			c.rulef("access-audit", "%s: %s.record %q must reference storage.records.%s for a %s audit", rel, where, audit.record, expectedRecord, expectedRecord)
+		} else if _, exists := recordDefs[audit.record]; !exists {
+			c.rulef("access-audit", "%s: %s.record %q is not declared in storage.records", rel, where, audit.record)
+		}
 		if backend {
 			audit.protocol = c.accessAuditString(rel, where, "protocol", item["protocol"])
 			if audit.table != "" && audit.table != "audit_backend_log" {
@@ -1070,6 +1083,75 @@ func (c *Checker) checkAccessLimits(rel string, doc map[string]any, protocolOps 
 	}
 	if len(asList(doc["limits"])) > 0 {
 		c.checkAccessRateLimitMiddleware(rel)
+	}
+}
+
+// checkAccessAuths 校验 auths 与 cap.http_route.auth 的双向一致：
+// auths.http 必须精确等于所有 auth=Bearer 的 HTTP operation；当前仅实现 http。
+func (c *Checker) checkAccessAuths(rel string, doc map[string]any, protocolOps map[string]accessProtocolOp) {
+	raw, ok := asMap(doc["auths"])
+	if !ok {
+		c.rulef("access-auth", "%s: auths must be a protocol → operation list map", rel)
+		return
+	}
+	for key := range raw {
+		if key != "http" {
+			c.rulef("access-auth", "%s: auths.%s has no implemented route auth source; only auths.http is supported", rel, key)
+		}
+	}
+	if c.httpRoutes == nil {
+		c.rulef("access-auth", "%s: auths requires cap.http_route policies to be loaded", rel)
+		return
+	}
+	httpAuths, ok := asList2(raw["http"])
+	if !ok {
+		c.rulef("access-auth", "%s: auths.http must be a list of HTTP operation ids", rel)
+		return
+	}
+	expected := map[string]bool{}
+	for id := range protocolOps {
+		if !strings.HasPrefix(id, "cap.protocols.http.") {
+			continue
+		}
+		if policy, ok := c.httpRoutePolicyForOperationID(id); ok && policy.Auth == "Bearer" {
+			expected[id] = true
+		}
+	}
+	seen := map[string]bool{}
+	for i, rawID := range httpAuths {
+		id, _ := rawID.(string)
+		where := fmt.Sprintf("auths.http[%d]", i)
+		if id == "" || !strings.HasPrefix(id, "cap.protocols.http.") || !match(accessProtocolOpPattern, id) {
+			c.rulef("access-auth", "%s: %s %q must be a declared HTTP operation id", rel, where, id)
+			continue
+		}
+		if seen[id] {
+			c.rulef("access-auth", "%s: duplicate auths.http operation %s", rel, id)
+			continue
+		}
+		seen[id] = true
+		if _, exists := protocolOps[id]; !exists {
+			c.rulef("access-auth", "%s: %s %q is not a declared HTTP operation", rel, where, id)
+			continue
+		}
+		policy, hasPolicy := c.httpRoutePolicyForOperationID(id)
+		if !hasPolicy {
+			c.rulef("access-auth", "%s: %s %q has no cap.http_route policy", rel, where, id)
+			continue
+		}
+		if policy.Auth != "Bearer" {
+			c.rulef("access-auth", "%s: %s %q is listed in auths.http but cap.http_route auth=%q", rel, where, id, policy.Auth)
+		}
+	}
+	missing := make([]string, 0)
+	for id := range expected {
+		if !seen[id] {
+			missing = append(missing, id)
+		}
+	}
+	sort.Strings(missing)
+	for _, id := range missing {
+		c.rulef("access-auth", "%s: cap.http_route auth=Bearer operation %s is missing from auths.http", rel, id)
 	}
 }
 

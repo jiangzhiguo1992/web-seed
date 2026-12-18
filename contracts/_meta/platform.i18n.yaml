@@ -89,6 +89,7 @@ fields:
   - name: strings
     type: _types.structures.list<_types.structures.object>
     required: false
+    unique_key: id
     min_items: 0
     description: "文案目录；_base 承载跨模块通用文案，业务文件承载模块文案；代码只引用全路径 id，不写字面量"
     item_fields:
@@ -112,6 +113,7 @@ fields:
       - name: used_by
         type: _types.structures.list<_types.structures.object>
         required: true
+        unique_key: id
         min_items: 1
         generated: true
         write: forbidden

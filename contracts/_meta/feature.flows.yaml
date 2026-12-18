@@ -55,6 +55,7 @@ fields:
       - name: pipelines
         type: _types.structures.list<_types.structures.object>
         required: true
+        unique_key: id
         min_items: 1
         description: "业务流水线；每条 path 是 operation 或另一条 pipeline 的有序序列，支持跨流程组合"
         item_fields:
@@ -72,6 +73,7 @@ fields:
   - name: operations
     type: _types.structures.list<_types.structures.object>
     required: true
+    unique_key: id
     min_items: 1
     description: "业务操作；每个 operation = 一个用户可执行、可验收的业务操作"
     item_fields:
@@ -102,6 +104,7 @@ fields:
       - name: steps
         type: _types.structures.list<_types.structures.object>
         required: true
+        unique_key: id
         min_items: 1
         description: "业务执行步骤；按顺序执行，kind 区分前端本地函数、后端协议调用与流程控制"
         item_fields:
@@ -111,6 +114,7 @@ fields:
           - name: input
             type: _types.structures.list<_types.structures.object>
             required: true
+            unique_key: id
             description: "本步读取的输入；可为空；带 protocol 的 backend step 必须等于目标 protocol 暴露的参数名"
             item_fields:
               - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "输入名；带 protocol 的 backend step 必须等于目标 protocol 参数名" }
@@ -120,6 +124,7 @@ fields:
           - name: output
             type: _types.structures.list<_types.structures.object>
             required: true
+            unique_key: id
             description: "本步暴露的产出；可为空；带 protocol 的 backend step 必须等于目标 protocol 成功响应暴露的字段或 service 返回名"
             item_fields:
               - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "输出名；带 protocol 的 backend step 必须等于目标 protocol 成功响应字段或 service 返回名" }

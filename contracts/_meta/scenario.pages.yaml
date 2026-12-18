@@ -42,6 +42,7 @@ fields:
   - name: scenarios
     type: _types.structures.list<_types.structures.object>
     required: true
+    unique_key: id
     min_items: 1
     description: "场景列表；每个场景是一条有序的页面验收流程"
     item_fields:
@@ -77,6 +78,7 @@ fields:
       - name: steps
         type: _types.structures.list<_types.structures.object>
         required: true
+        unique_key: id
         min_items: 1
         description: "按顺序执行的页面步骤；每个步骤对应一次页面动作"
         item_fields:

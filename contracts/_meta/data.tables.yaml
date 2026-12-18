@@ -99,6 +99,7 @@ fields:
   - name: columns
     type: _types.structures.list<_types.structures.object>
     required: true
+    unique_key: id
     description: "物理列"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "列名" }
@@ -131,6 +132,7 @@ fields:
   - name: constraints
     type: _types.structures.list<_types.structures.object>
     required: true
+    unique_key: id
     description: "数据约束声明；用 description 做软约束描述；唯一性用 indexes[].unique"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^ck_[a-z][a-z0-9_]*$', description: "约束名" }
@@ -141,6 +143,7 @@ fields:
   - name: indexes
     type: _types.structures.list<_types.structures.object>
     required: true
+    unique_key: id
     description: "索引"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^(idx|uq)_[a-z][a-z0-9_]*$', description: "索引名" }

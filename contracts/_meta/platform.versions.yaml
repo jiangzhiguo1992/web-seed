@@ -107,6 +107,7 @@ fields:
   - name: libraries
     type: _types.structures.map<_types.structures.list<_types.structures.object>>
     required: true
+    unique_key: id
     key_patterns: [ '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$' ]
     description: "按 manifest 所属前两段目录分组的直接依赖版本矩阵：组键为点号形式（如 apps.api、apps.web、scripts.cmd）；跨组共享依赖在各组分别登记"
     item_fields:

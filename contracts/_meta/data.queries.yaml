@@ -96,6 +96,7 @@ fields:
   - name: queries
     type: _types.structures.list<_types.structures.object>
     required: true
+    unique_key: id
     description: "查询项列表"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "方法名" }
@@ -126,6 +127,7 @@ fields:
       - name: params
         type: _types.structures.list<_types.structures.object>
         required: true
+        unique_key: id
         description: "方法入参"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "参数名" }
@@ -136,6 +138,7 @@ fields:
       - name: returns
         type: _types.structures.list<_types.structures.object>
         required: true
+        unique_key: id
         min_items: 1
         description: "结果形状"
         item_fields:

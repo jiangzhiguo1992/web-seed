@@ -32,6 +32,7 @@ type archNode struct {
 	Fixed       bool
 	Ignore      string
 	Public      bool
+	Derived     string
 
 	HasCanCreateFiles bool
 	CanCreateFiles    bool
@@ -221,6 +222,7 @@ func loadArchNode(raw any, parentPath string, inheritedIgnored bool) *archNode {
 		Description: stringValue(props["description"]),
 		Kind:        stringValue(props["kind"]),
 		Ignore:      stringValue(props["ignore"]),
+		Derived:     stringValue(props["derived"]),
 		Raw:         props,
 	}
 	n.Fixed, _ = props["fixed"].(bool)
@@ -420,6 +422,7 @@ func (c *Checker) checkArchitecture() {
 	c.checkArchNodeStyle()
 	c.checkArchIgnore(t)
 	c.checkArchGrowth(t)
+	c.checkArchDerived(t)
 	c.checkArchRelations(t, doc)
 	deps := c.checkArchDependencyDefs(t, doc)
 	c.checkArchImports(t, deps)
@@ -1000,10 +1003,22 @@ func (c *Checker) checkArchNodeStyle() {
 			c.rulef("architecture-tree", "%s: %s props must be a single-line flow mapping", rel, where)
 		}
 		if checkKindIgnore {
-			for _, key := range []string{"kind", "ignore"} {
+			for _, key := range []string{"kind", "ignore", "derived"} {
 				if v := mappingGet(props, key); v != nil && v.Kind == yaml.ScalarNode && v.Style != 0 {
 					c.rulef("architecture-tree", "%s: %s props.%s must not be quoted", rel, where, key)
 				}
+			}
+			kindAt, derivedAt := -1, -1
+			for i := 0; i+1 < len(props.Content); i += 2 {
+				switch props.Content[i].Value {
+				case "kind":
+					kindAt = i
+				case "derived":
+					derivedAt = i
+				}
+			}
+			if derivedAt >= 0 && (kindAt < 0 || derivedAt != kindAt+2) {
+				c.rulef("architecture-derived", "%s: %s props.derived must immediately follow kind", rel, where)
 			}
 		}
 	}

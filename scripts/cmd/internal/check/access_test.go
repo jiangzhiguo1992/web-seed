@@ -1,6 +1,7 @@
 package check
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -13,17 +14,22 @@ do_not: []
 audits:
   backend:
     - id: x_post
+      table: audit_backend_log
+      record: backend
       event: cap.queues.queues.audit_event
       protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.post'
-      table: audit_backend_log
   frontend:
     - id: x_frontend
+      table: audit_frontend_log
+      record: frontend
       event: feature.topics.broadcasts.event_t
       action: feature.pages.p.actions.notify.steps.notifying
-      table: audit_frontend_log
 limits:
   - { id: x_global, kind: global, count: 100, window_seconds: 60, protocols: [ 'cap.protocols.http.x.paths.admin.v1.x/{id}.post', cap.protocols.http.x.paths.admin.v1.x.get, cap.protocols.http.x.paths.admin.v1.audit/report.post ] }
   - { id: x_account, kind: account, count: 10, window_seconds: 60, protocols: [ 'cap.protocols.http.x.paths.admin.v1.x/{id}.post' ] }
+auths:
+  http:
+    - 'cap.protocols.http.x.paths.admin.v1.x/{id}.post'
 storage:
   records:
     backend:
@@ -313,6 +319,17 @@ paths:
           request:
             body: { kind: json, type: cap.services.audit.schemas.AuditReportInput }
 `)
+	writeCapFile(t, root, "contracts/capabilities/http_route.yaml", `id: cap.http_route
+paths:
+  admin:
+    v1:
+      x/{id}:
+        post: { auth: Bearer }
+      x:
+        get: { auth: None }
+      audit/report:
+        post: { auth: None }
+`)
 	writeCapFile(t, root, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
 chain:
   - { name: request_id, description: "x" }
@@ -358,8 +375,34 @@ func accessErrorsWithSupport(t *testing.T, doc, rel, body string) []string {
 	writeCapFile(t, root, "contracts/platform/access.yaml", doc)
 	c := &Checker{root: root}
 	c.pages = loadAccessPagesForTest(t, root)
+	c.httpRoutes = loadAccessHTTPRoutesForTest(t, root)
 	c.checkAccess()
 	return c.errs
+}
+
+func loadAccessHTTPRoutesForTest(t *testing.T, root string) map[string]httpRoutePolicy {
+	t.Helper()
+	doc, err := loadYAML(filepath.Join(root, "contracts/capabilities/http_route.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]httpRoutePolicy{}
+	paths, _ := asMap(doc["paths"])
+	for client, rawVersions := range paths {
+		versions, _ := asMap(rawVersions)
+		for version, rawPaths := range versions {
+			businessPaths, _ := asMap(rawPaths)
+			for business, rawMethods := range businessPaths {
+				methods, _ := asMap(rawMethods)
+				for method, rawPolicy := range methods {
+					policy, _ := asMap(rawPolicy)
+					auth, _ := policy["auth"].(string)
+					out[routeEntryKey(client, version, business, method)] = httpRoutePolicy{Auth: auth}
+				}
+			}
+		}
+	}
+	return out
 }
 
 func TestAccessValid(t *testing.T) {
@@ -421,8 +464,8 @@ func TestAccessAuditReferences(t *testing.T) {
 		},
 		{
 			name: "service field is gone",
-			old:  "      protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.post'\n      table: audit_backend_log",
-			new:  "      protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.post'\n      service: cap.services.x.services.post\n      table: audit_backend_log",
+			old:  "      record: backend\n      event: cap.queues.queues.audit_event",
+			new:  "      record: backend\n      service: cap.services.x.services.post\n      event: cap.queues.queues.audit_event",
 			want: "has unknown field service",
 			rule: "schema.unknown-field",
 		},
@@ -441,7 +484,7 @@ func TestAccessAuditReferences(t *testing.T) {
 		{
 			name: "backend protocol must be unique",
 			old:  "  backend:\n    - id: x_post",
-			new:  "  backend:\n    - id: x_post_dup\n      event: cap.queues.queues.audit_event\n      protocol: " + postProto + "\n      table: audit_backend_log\n    - id: x_post",
+			new:  "  backend:\n    - id: x_post_dup\n      table: audit_backend_log\n      record: backend\n      event: cap.queues.queues.audit_event\n      protocol: " + postProto + "\n    - id: x_post",
 			want: "is already used by audits.backend[0]",
 		},
 	}
@@ -472,14 +515,14 @@ func TestAccessRemovedAuditFields(t *testing.T) {
 	}{
 		{
 			name: "backend fields is gone",
-			old:  "      table: audit_backend_log\n  frontend:",
-			new:  "      fields: { }\n      table: audit_backend_log\n  frontend:",
+			old:  "    - id: x_post\n      table: audit_backend_log",
+			new:  "    - id: x_post\n      fields: { }\n      table: audit_backend_log",
 			want: "audits.backend[0] has unknown field fields",
 		},
 		{
 			name: "frontend fields is gone",
-			old:  "      table: audit_frontend_log\nlimit",
-			new:  "      fields: { }\n      table: audit_frontend_log\nlimit",
+			old:  "    - id: x_frontend\n      table: audit_frontend_log",
+			new:  "    - id: x_frontend\n      fields: { }\n      table: audit_frontend_log",
 			want: "audits.frontend[0] has unknown field fields",
 		},
 		{
@@ -502,8 +545,8 @@ func TestAccessRemovedAuditFields(t *testing.T) {
 		},
 		{
 			name: "frontend actions list field is gone",
-			old:  "      action: feature.pages.p.actions.notify.steps.notifying\n      table: audit_frontend_log",
-			new:  "      actions: [ feature.pages.p.actions.notify.steps.notifying ]\n      action: feature.pages.p.actions.notify.steps.notifying\n      table: audit_frontend_log",
+			old:  "      action: feature.pages.p.actions.notify.steps.notifying\nlimits:",
+			new:  "      actions: [ feature.pages.p.actions.notify.steps.notifying ]\n      action: feature.pages.p.actions.notify.steps.notifying\nlimits:",
 			want: "audits.frontend[0] has unknown field actions",
 		},
 	}
@@ -606,14 +649,16 @@ actions:
 func TestAccessFrontendActionUnique(t *testing.T) {
 	frontendBlock := `  frontend:
     - id: x_frontend
+      table: audit_frontend_log
+      record: frontend
       event: feature.topics.broadcasts.event_t
       action: feature.pages.p.actions.notify.steps.notifying
-      table: audit_frontend_log
 `
 	doc := strings.Replace(validAccessDoc, frontendBlock, frontendBlock+`    - id: x_frontend_dup
+      table: audit_frontend_log
+      record: frontend
       event: feature.topics.broadcasts.event_t
       action: feature.pages.p.actions.notify.steps.notifying
-      table: audit_frontend_log
 `, 1)
 	doc = strings.Replace(doc, "      used_by: [ x_frontend ]", "      used_by: [ x_frontend, x_frontend_dup ]", 1)
 	errs := accessErrors(t, doc)
@@ -979,7 +1024,7 @@ must_test:
 }
 
 func TestAccessUnknownFields(t *testing.T) {
-	extraAudit := strings.Replace(validAccessDoc, "      table: audit_backend_log\n  frontend:", "      permissions: [ ]\n      table: audit_backend_log\n  frontend:", 1)
+	extraAudit := strings.Replace(validAccessDoc, "      table: audit_backend_log\n      record: backend", "      table: audit_backend_log\n      permissions: [ ]\n      record: backend", 1)
 	errs := accessErrors(t, extraAudit)
 	if !strings.Contains(strings.Join(errs, "\n"), "audits.backend[0] has unknown field permissions") {
 		t.Fatalf("unknown audit field not reported: %v", errs)
@@ -990,4 +1035,141 @@ func TestAccessUnknownFields(t *testing.T) {
 	if !strings.Contains(strings.Join(errs, "\n"), "limits[0] has unknown field burst") {
 		t.Fatalf("unknown limit field not reported: %v", errs)
 	}
+}
+
+func TestAccessAuditRecordReference(t *testing.T) {
+	cases := []struct {
+		name string
+		old  string
+		new  string
+		want string
+	}{
+		{
+			name: "backend record must be backend",
+			old:  "      record: backend\n      event: cap.queues.queues.audit_event",
+			new:  "      record: frontend\n      event: cap.queues.queues.audit_event",
+			want: `audits.backend[0].record "frontend" must reference storage.records.backend`,
+		},
+		{
+			name: "frontend record must be frontend",
+			old:  "      record: frontend\n      event: feature.topics.broadcasts.event_t",
+			new:  "      record: backend\n      event: feature.topics.broadcasts.event_t",
+			want: `audits.frontend[0].record "backend" must reference storage.records.frontend`,
+		},
+		{
+			name: "record is required",
+			old:  "      record: backend\n",
+			new:  "",
+			want: `audits.backend[0].record "" must reference storage.records.backend`,
+		},
+		{
+			name: "unknown backend record cannot masquerade as storage.records item",
+			old:  "      record: backend\n",
+			new:  "      record: backend_extra\n",
+			want: `audits.backend[0].record "backend_extra" must reference storage.records.backend`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if !strings.Contains(validAccessDoc, tc.old) {
+				t.Fatalf("fixture anchor missing: %q", tc.old)
+			}
+			errs := accessErrors(t, strings.Replace(validAccessDoc, tc.old, tc.new, 1))
+			if !strings.Contains(strings.Join(errs, "\n"), tc.want) {
+				t.Fatalf("missing %q in:\n%s", tc.want, strings.Join(errs, "\n"))
+			}
+			mustContainRule(t, errs, "access-audit")
+		})
+	}
+}
+
+func TestAccessAuths(t *testing.T) {
+	const bearer = "'cap.protocols.http.x.paths.admin.v1.x/{id}.post'"
+	cases := []struct {
+		name string
+		old  string
+		new  string
+		want string
+	}{
+		{
+			name: "missing bearer operation",
+			old:  "  http:\n    - " + bearer,
+			new:  "  http: [ ]",
+			want: "cap.http_route auth=Bearer operation cap.protocols.http.x.paths.admin.v1.x/{id}.post is missing from auths.http",
+		},
+		{
+			name: "auth None operation must not be listed",
+			old:  "  http:\n    - " + bearer,
+			new:  "  http:\n    - " + bearer + "\n    - cap.protocols.http.x.paths.admin.v1.x.get",
+			want: `is listed in auths.http but cap.http_route auth="None"`,
+		},
+		{
+			name: "unknown operation cannot be listed",
+			old:  "  http:\n    - " + bearer,
+			new:  "  http:\n    - " + bearer + "\n    - cap.protocols.http.x.paths.admin.v1.ghost.get",
+			want: "is not a declared HTTP operation",
+		},
+		{
+			name: "duplicate operation",
+			old:  "  http:\n    - " + bearer,
+			new:  "  http:\n    - " + bearer + "\n    - " + bearer,
+			want: "duplicate auths.http operation cap.protocols.http.x.paths.admin.v1.x/{id}.post",
+		},
+		{
+			name: "unsupported protocol key",
+			old:  "auths:\n  http:",
+			new:  "auths:\n  rpc:\n    - cap.protocols.http.x.paths.admin.v1.x.get\n  http:",
+			want: "auths.rpc has no implemented route auth source",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if !strings.Contains(validAccessDoc, tc.old) {
+				t.Fatalf("fixture anchor missing: %q", tc.old)
+			}
+			errs := accessErrors(t, strings.Replace(validAccessDoc, tc.old, tc.new, 1))
+			if !strings.Contains(strings.Join(errs, "\n"), tc.want) {
+				t.Fatalf("missing %q in:\n%s", tc.want, strings.Join(errs, "\n"))
+			}
+			mustContainRule(t, errs, "access-auth")
+		})
+	}
+
+	t.Run("route Bearer drift must report missing", func(t *testing.T) {
+		route := `id: cap.http_route
+paths:
+  admin:
+    v1:
+      x/{id}:
+        post: { auth: Bearer }
+      x:
+        get: { auth: Bearer }
+      audit/report:
+        post: { auth: None }
+`
+		errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/http_route.yaml", route)
+		if !strings.Contains(strings.Join(errs, "\n"), "cap.http_route auth=Bearer operation cap.protocols.http.x.paths.admin.v1.x.get is missing from auths.http") {
+			t.Fatalf("route Bearer drift not reported: %v", errs)
+		}
+		mustContainRule(t, errs, "access-auth")
+	})
+
+	t.Run("route None drift must report listed operation", func(t *testing.T) {
+		route := `id: cap.http_route
+paths:
+  admin:
+    v1:
+      x/{id}:
+        post: { auth: None }
+      x:
+        get: { auth: None }
+      audit/report:
+        post: { auth: None }
+`
+		errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/http_route.yaml", route)
+		if !strings.Contains(strings.Join(errs, "\n"), `is listed in auths.http but cap.http_route auth="None"`) {
+			t.Fatalf("route None drift not reported: %v", errs)
+		}
+		mustContainRule(t, errs, "access-auth")
+	})
 }

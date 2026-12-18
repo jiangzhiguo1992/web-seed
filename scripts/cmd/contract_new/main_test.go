@@ -584,9 +584,9 @@ validation: [ ]
 		}
 	}
 	replaceFile("contracts/data/storage.yaml",
-		`      unit: { table: data.tables.unit, id_generation: auto_increment, description: "计量单位表", retention_age_by: created_at }`,
-		`      unit: { table: data.tables.unit, id_generation: auto_increment, description: "计量单位表", retention_age_by: created_at }
-      scaffold_note: { table: data.tables.scaffold_note, id_generation: auto_increment, description: "脚手架表", retention_age_by: created_at }`)
+		`      unit: { table: data.tables.unit, id_generation: auto_increment, description: "计量单位表" }`,
+		`      unit: { table: data.tables.unit, id_generation: auto_increment, description: "计量单位表" }
+      scaffold_note: { table: data.tables.scaffold_note, id_generation: auto_increment, description: "脚手架表" }`)
 	replaceFile("contracts/index.yaml", "  # ---------- capabilities ----------", `  - { id: data.tables.scaffold_note, path: data/tables/scaffold_note.yaml, summary: "脚手架表", consumers: [ api ], enforcement: generated+tested, stability: draft }
   - { id: data.entities.scaffold_note, path: data/entities/scaffold_note.yaml, summary: "脚手架实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
   # ---------- capabilities ----------`)
@@ -863,6 +863,7 @@ paths:
 	replaceFile("contracts/project.yaml", "      - cap.protocols.http.account", "      - cap.protocols.http.account\n      - cap.protocols.http.scaffold")
 	replaceFile("contracts/platform/access.yaml", "limits:\n", "limits:\n  - { id: scaffold_limit, kind: global, count: 100, window_seconds: 60, protocols: [ cap.protocols.http.scaffold.paths.admin.v1.scaffold.get ] }\n")
 	replaceFile("contracts/capabilities/http_route.yaml", "  admin:\n    v1:\n", "  admin:\n    v1:\n      scaffold:\n        get: { auth: Bearer }\n")
+	replaceFile("contracts/platform/access.yaml", "auths:\n  http:\n", "auths:\n  http:\n    - cap.protocols.http.scaffold.paths.admin.v1.scaffold.get\n")
 	replaceFile("contracts/features/routes.yaml", "admin:\n", "admin:\n  - {title: \"脚手架\", id: scaffold, path: /scaffold, page: feature.pages.scaffold}\n")
 	for field, id := range map[string]string{
 		"pages": "feature.pages.scaffold", "flows": "feature.flows.scaffold",

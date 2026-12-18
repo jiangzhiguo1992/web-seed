@@ -78,6 +78,7 @@ fields:
   - name: fields
     type: _types.structures.list<_types.structures.object>
     required: true
+    unique_key: id
     description: "业务字段与关系字段"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Za-z][A-Za-z0-9]*$', description: "Go 字段名" }
@@ -112,6 +113,7 @@ fields:
   - name: validation
     type: _types.structures.list<_types.structures.object>
     required: true
+    unique_key: id
     description: "跨字段校验；不写 DDL 与业务规则"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "校验 ID" }

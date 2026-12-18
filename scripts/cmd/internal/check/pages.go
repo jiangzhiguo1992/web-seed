@@ -1421,7 +1421,13 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 
 	initActions := c.checkPageInits(rel, pi)
 	topicActions := map[string]string{}
+	seenTopicConsumers := map[string]string{}
 	for _, topic := range pi.Topics {
+		if prev, ok := seenTopicConsumers[topic.Consumer]; ok && topic.Consumer != "" {
+			c.rulef("page-topics", "%s: duplicate topic consumer %s for %s and %s", rel, topic.Consumer, prev, topic.ID)
+		} else if topic.Consumer != "" {
+			seenTopicConsumers[topic.Consumer] = topic.ID
+		}
 		pageID, action, ok := splitPageAction(topic.Consumer)
 		if !ok || pageID != pi.ID {
 			c.rulef("page-topics", "%s: topic %s consumer %s must be a full action ID of this page", rel, topic.ID, topic.Consumer)

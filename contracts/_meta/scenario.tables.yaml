@@ -42,6 +42,7 @@ fields:
   - name: scenarios
     type: _types.structures.list<_types.structures.object>
     required: true
+    unique_key: id
     min_items: 1
     description: "场景列表；每个场景验证一个 query 的输入、返回与数据变化"
     item_fields:

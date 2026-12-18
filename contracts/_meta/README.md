@@ -38,14 +38,14 @@
 | `platform.configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数（name/description/env/kind/default/values/min/max/pattern/persist/applies_to）；`persist: public\|sensitive\|encrypted` 标注敏感与存储等级；`applies_to` 指向参数将要应用到的契约或位置（至少一项；目标无需已登记或已实现，不做存在性校验）；`config-cross` 校验 `access_ttl < refresh_ttl`、`idle_timeout < absolute_timeout` 与 `database_max_idle_conns <= database_max_conns`；`config-single-source` 校验环境切换配置未在 `platform.configs` 重复登记 |
 | `platform.registry.yaml` | 终端与模块注册表：clients（modules）+ modules（clients）；owner_module 唯一来源；不记录 status 生命周期 |
 | `platform.inits.yaml` | 系统启动编排：backend service/cron/rule 方法列表、frontend client→flow/rule 方法 map；rule 为自由文本 |
-| `platform.architecture.yaml` | 架构约束（单例 `platform.architecture`）：tree 与 dependencies 只约束 `apps/` 源码，tree 唯一根为 `apps`、只显式定义地基性特殊节点，范式化文件/子目录由 `can_create_files`/`file_naming`/`file_formats` 与 `can_create_dirs`/`dir_naming`/`dir_file_formats` 规则隐式覆盖；`.gitkeep` 不进入 tree 也不参与校验；relations 为 `apps/` 内文件映射（只允许 apps 路径，支持字面文件对与 `{name}` 通配文件路径模板，目录不是端点，mapped 单行）；dependencies 为 `apps/` 内目录级单向依赖树 |
+| `platform.architecture.yaml` | 架构约束（单例 `platform.architecture`）：tree 与 dependencies 只约束 `apps/` 源码，tree 唯一根为 `apps`、只显式定义地基性特殊节点，范式化文件/子目录由 `can_create_files`/`file_naming`/`file_formats` 与 `can_create_dirs`/`dir_naming`/`dir_file_formats` 规则隐式覆盖；`.gitkeep` 不进入 tree 也不参与校验；目录 props 的 `derived`（紧邻 kind 后）声明该目录直属真实条目与契约集合双向一一对应，显式 children 为例外；relations 为 `apps/` 内文件映射（只允许 apps 路径，支持字面文件对与 `{name}` 通配文件路径模板，目录不是端点，mapped 单行）；dependencies 为 `apps/` 内目录级单向依赖树 |
 | `platform.versions.yaml` | 全仓外部版本矩阵：`toolchains`（语言工具链，`id` 自由命名不枚举；go/node/pnpm 保留内置对账）、`tools`（宿主工具最低版本，`id` 自由命名不枚举；docker/docker_compose 保留内置校验）、`images`（精确镜像 tag）、`services`（自建/可部署外部引擎语义版本，`version`/`manifests` 与 data.storage 引擎集合及服务镜像 tag 对账，无 `kind` 字段）、`third_parties`（托管第三方服务集成，`provider`/`version`/`manifests`；不要求容器镜像，`supported_object_engines` 必须在此有同 id 条目；不设 `category`）、`specs`（openapi 3.1.0，生成器从契约读取）与按 manifest 目录分组的 `libraries`（`source`/`version`/`manifests`/`forbidden`）；条目标识为 `id`、用途为不超过 20 字的 `description`，与清单/部署/工作流/存储契约双向覆盖对账 |
 | `platform.protocol.http.request.yaml` | HTTP 请求头与传输层头 |
 | `platform.protocol.http.response.yaml` | HTTP 状态映射、错误码、响应头与码表 |
 | `platform.protocol.http.middleware.yaml` | 中间件链与每个中间件的执行语义（认证、限流、预算、HTTPS/CORS/安全头/CSRF/XSS，软约束） |
 | `platform.errors.yaml` | 错误码文件（单 `errors` 列表 + `kind: frontend\|wire\|backend`；全局约定 + 分域错误；code 映射在 `platform.protocol.http.response`） |
 | `platform.rbac.yaml` | RBAC：权限点目录（create/read/update/delete；`used_count` 引用次数由 gen-graph 写入）与 requirements 三组（actions/protocols/services）权限要求索引 |
-| `platform.access.yaml` | 入口访问策略：`audits.backend` 绑定 protocol（非 GET HTTP operation）+ 审计 sink 事件 + `audit_backend_log`；`audits.frontend` 通过 topic 与具体到 step 的单值 `action`（`feature.pages.<page>.actions.<action>.steps.<step>`）绑定 + `audit_frontend_log`；`limits` 用 `id`/`kind`/`count`/`window_seconds`/`protocols`（具体 HTTP operation ID 数组，`kind` 取 global/ip/account/device）声明入口限流；`storage.records.backend` / `storage.records.frontend` 按端定制 `required` / `optional` / `forbidden` 并各自与审计表列精确对账；`storage.tables` 与 `audits.id` 双向引用；`access-coverage` 覆盖除 audit report service 的 POST operation 外的全部非 GET HTTP operation；`access-audit-policy` 要求 audits 中间件与质量登记；保留天数在 `platform.configs` |
+| `platform.access.yaml` | 入口访问策略：`audits.backend` 绑定 protocol（非 GET HTTP operation）+ 审计 sink 事件 + `audit_backend_log`，`audits.frontend` 通过 topic 与具体到 step 的单值 `action` 绑定 + `audit_frontend_log`；每条审计按 `id`/`table`/`record`/`event` 顺序声明，`record` 必须引用 `storage.records` 的同端字段规则项；`limits` 用 `id`/`kind`/`count`/`window_seconds`/`protocols` 声明入口限流；`auths.<proto>` 声明需要用户认证的协议 operation 列表（当前 `http`），`auths.http` 与 `cap.http_route` 中 `auth=Bearer` 的操作集合双向精确一致；`storage.records.backend` / `storage.records.frontend` 按端定制 `required` / `optional` / `forbidden` 并各自与审计表列精确对账；`storage.tables` 与 `audits.id` 双向引用；`access-coverage` 覆盖除 audit report service 的 POST operation 外的全部非 GET HTTP operation；`access-audit-policy` 要求 audits 中间件与质量登记；保留天数在 `platform.configs` |
 | `platform.env.yaml` | 环境清单与部署配置：`configs[]` 按环境声明域名、连接串、密钥占位、日志与安全开关；随部署环境切换的配置只在此声明 |
 | `platform.quality.yaml` | 测试门槛、必测项、CI jobs 与 gates |
 | `platform.logs.yaml` | 实现层日志字段切面：`fields` 固定 `queries` / `services` / `protocols` / `flows` / `actions` 五组；`required` 为全层公共信封字段；`log-field-groups` 校验分组非空、组内唯一、跨组同名定义一致与每组定制化 |
@@ -168,7 +168,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 
 - `_meta/<type>.yaml` 由 `KnownFields` 严格解析：拼错字段（如 `requred`）直接失败。
 - `_meta` 的 `pattern` / `key_patterns` 必须能编译且整体锚定（`^...$`），在加载期直接失败，避免退化为子串匹配；实例 schema 的 `key_patterns` 同样要求锚定。
-- 字段规范里的 `enum` / `const` / `default` / `examples` 值必须与字段类型兼容，并满足该字段的 `pattern` / `min_len` / `max_len` / `min` / `max`；`unique_key` 必须指向 string 字段；`unique` 只用于集合。
+- 字段规范里的 `enum` / `const` / `default` / `examples` 值必须与字段类型兼容，并满足该字段的 `pattern` / `min_len` / `max_len` / `min` / `max`；`unique_key` 必须指向 string 字段，适用于对象 list/set/array 以及值为此类集合的 map（如 `map<K,list<object>>`）；`unique` 只用于集合。**任何 `item_fields`（含 `node_ref` 解析后的字段）声明 `id` 的集合必须写 `unique_key: id`**，缺失会被元契约校验拒绝。
 - 嵌套键与类型严格配套：`_types.structures.object` 用 `fields` 或 `node_ref`，不得用 `item_fields`；`item_fields` / `node_ref` 只用于元素或值为 object 的 list/set/array/map；标量字段声明 `item_fields` / `node_ref` 直接报错。
 - `default` 对可选字段是语义默认值；对 `required: true` 字段是 `contract-new` 的骨架值（checker 仍要求实例显式声明，不会用 default 补值）。
 - 枚举兼容：`id` / `value` / `code` 只能追加，不得删除或改名；`make contract-compat` 默认对比 `HEAD^1`，pre-commit 用 `make contract-compat-staged` 对比 index，CI 在完整历史 checkout 上执行。
@@ -196,7 +196,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | 键 | 用途 |
 |---|---|
 | `description` | 字段的准确含义；软区标记也写在这里 |
-| `required` / `type` / `types` / `enum` / `pattern` / `key_patterns` / `root_map` / `const` / `unique` / `unique_key` / `min` / `max` / `min_items` / `max_items` / `min_len` / `max_len` / `len` | 结构约束；`types` 是 schema 节点种类白名单（可同时写 `type: _types.structures.map`；不能与其它 `type` 并用），可整体写 `[ "*" ]`；`key_patterns` 约束 string map 键；`min_items`/`max_items` 约束 list/set/map 的元素数；`min_len`/`max_len` 只约束 string 长度；`len` 只约束 array |
+| `required` / `type` / `types` / `enum` / `pattern` / `key_patterns` / `root_map` / `const` / `unique` / `unique_key` / `min` / `max` / `min_items` / `max_items` / `min_len` / `max_len` / `len` | 结构约束；`types` 是 schema 节点种类白名单（可同时写 `type: _types.structures.map`；不能与其它 `type` 并用），可整体写 `[ "*" ]`；`key_patterns` 约束 string map 键；`min_items`/`max_items` 约束 list/set/map 的元素数；`min_len`/`max_len` 只约束 string 长度；`len` 只约束 array；`unique_key` 对 list/set/array<object> 的直属条目及值为此类集合的 map 各值内列表逐项判重，`id` 集合必须写 `unique_key: id` |
 | `soft` | 仅放宽字段规范值域（只允许 `any`/`string`），不豁免实例结构校验 |
 | `examples` | 骨架示例值；实体字段不支持；`types` 字段不得声明 `default`/`examples`/`fields`/`item_fields`/`node_ref`/`root_map` |
 | `fields` / `item_fields` | `fields` 用于 object；`item_fields` 用于元素或叶子值为 object 的 list/set/array/map |
