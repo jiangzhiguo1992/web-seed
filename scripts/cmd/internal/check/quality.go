@@ -1,8 +1,7 @@
-// quality.go 校验测试门槛引用的场景与 Make 目标。
+// quality.go 校验测试门槛与 Make 目标。
 package check
 
 import (
-	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -28,14 +27,7 @@ func (c *Checker) checkQuality() {
 			}
 		}
 	}
-	scenarios := c.scenarioIDs()
 	if e2e, _ := asMap(doc["e2e"]); e2e != nil {
-		for _, raw := range asList(e2e["required_scenarios"]) {
-			id, _ := raw.(string)
-			if id != "" && !scenarios[id] {
-				c.rulef("quality-refs", "%s: e2e.required_scenarios references unknown %s", rel, id)
-			}
-		}
 		if source, _ := e2e["base_url_source"].(string); source != "" {
 			if ids := c.contractIDs(); len(ids) > 0 && !ids[source] {
 				c.rulef("quality-refs", "%s: e2e.base_url_source references unknown contract %s", rel, source)
@@ -148,27 +140,6 @@ func makeCommandTarget(command string) string {
 		return ""
 	}
 	return fields[1]
-}
-
-func (c *Checker) scenarioIDs() map[string]bool {
-	out := map[string]bool{}
-	for _, dir := range []string{"contracts/scenarios/tables/*.yaml", "contracts/scenarios/protocols/http/*.yaml", "contracts/scenarios/pages/*.yaml"} {
-		files, _ := filepath.Glob(filepath.Join(c.root, dir))
-		for _, file := range files {
-			doc, err := loadYAML(file)
-			if err != nil {
-				continue
-			}
-			fileID, _ := doc["id"].(string)
-			for _, raw := range asList(doc["scenarios"]) {
-				item, _ := asMap(raw)
-				if name, _ := item["id"].(string); fileID != "" && name != "" {
-					out[contractid.ScenarioID(fileID, name)] = true
-				}
-			}
-		}
-	}
-	return out
 }
 
 var makeTargetRe = regexp.MustCompile(`(?m)^([A-Za-z0-9_-]+):`)

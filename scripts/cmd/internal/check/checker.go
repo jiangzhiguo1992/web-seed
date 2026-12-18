@@ -142,8 +142,6 @@ type Checker struct {
 	initsDoc                  map[string]any
 	initsRel                  string
 	initsBackendIDs           map[string]bool
-	tableCases                map[string]tableCaseInfo
-	protocolCases             map[string]map[string]bool
 	flowOperationRules        map[string]map[string]map[string]bool
 	flowOperationBackend      map[string]map[string]map[string]bool
 	flowOperationProtocols    map[string]map[string]map[string]bool
@@ -308,7 +306,6 @@ func (c *Checker) run() {
 	c.checkReferenceOwners()
 	c.checkClientBindings()
 	c.checkFeatureDataBoundary()
-	c.checkScenarioContracts()
 	c.checkUndeclaredRuleIDs()
 	c.checkEnumRefs(tableIDs, cols, enumValues)
 	c.checkCapabilityWrites(tableIDs)

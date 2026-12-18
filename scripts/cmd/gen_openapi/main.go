@@ -13,7 +13,7 @@ import (
 
 func main() {
 	root := flag.String("root", "../..", "repo root")
-	outDir := flag.String("out", "build/contracts", "output directory, relative to repo root")
+	outDir := flag.String("out", "apps/build/contracts", "output directory, relative to repo root")
 	flag.Parse()
 	abs, err := filepath.Abs(*root)
 	if err != nil {

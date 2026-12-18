@@ -8,7 +8,7 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
-// loadPageIndex 解析全部页面为索引；幂等，供 flows/scenario/routes 复用。
+// loadPageIndex 解析全部页面为索引；幂等，供 flows/routes 复用。
 func (c *Checker) loadPageIndex() map[string]*pageInfo {
 	if c.pages != nil {
 		return c.pages

@@ -68,7 +68,7 @@ type flowOperationRule struct {
 	ImplementedBy []string
 }
 
-// checkFeatureFlows 校验流程结构，并建立 scenario 校验所需的 flow 索引。
+// checkFeatureFlows 校验流程结构并建立 flow 索引。
 // flowStepKindFields 是流程 step 的 kind→专属字段；公共字段由 checkStepKindFields 统一放行。
 var flowStepKindFields = map[string][]string{
 	"frontend": {"operation"},
@@ -1504,13 +1504,10 @@ func (c *Checker) checkFlowOperationIO(where string, operation map[string]any, c
 	}
 }
 
-// checkFeatureDataBoundary 强制只有 scenarios 可以引用 data 持久化对象。
+// checkFeatureDataBoundary 强制 features 契约不得引用 data 持久化对象。
 func (c *Checker) checkFeatureDataBoundary() {
 	for _, file := range walkYAML(c.root, "contracts/features") {
 		rel := relPath(c.root, file)
-		if strings.Contains(rel, "/scenarios/") {
-			continue
-		}
 		doc, err := loadYAML(file)
 		if err != nil {
 			continue
@@ -1534,7 +1531,7 @@ func (c *Checker) scanDataRefs(rel, path string, value any) {
 		}
 	case string:
 		if strings.HasPrefix(node, "data.tables.") || strings.HasPrefix(node, "data.queries.") || node == "data.storage" {
-			c.rulef("flow-data-boundary", "%s: %s references %s; only scenarios/** may reference data.*", rel, path, node)
+			c.rulef("flow-data-boundary", "%s: %s references %s; features contracts must not reference data.*", rel, path, node)
 		}
 	}
 }

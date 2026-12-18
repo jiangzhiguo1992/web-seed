@@ -35,7 +35,7 @@ func main() {
 
 func validateNoGeneratedDir(root string) []string {
 	if _, err := os.Stat(filepath.Join(root, "contracts", "generated")); err == nil {
-		return []string{"[schema.generated-dir] contracts/generated must not exist; projections live in build/contracts/ (see docs/adr/0023-contract-projections-outside-contracts.md)"}
+		return []string{"[schema.generated-dir] contracts/generated must not exist; projections live in apps/build/contracts/ (see docs/adr/0023-contract-projections-outside-contracts.md)"}
 	}
 	return nil
 }

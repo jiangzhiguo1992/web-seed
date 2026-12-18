@@ -130,7 +130,6 @@ func (c *Checker) checkAccess() {
 	c.checkAccessStorageColumns(rel, storage, records, tableColumns)
 	c.checkAccessRecords(rel, records)
 	c.checkAccessRecordWiring(rel, records)
-	c.checkAccessRecordScenarios(rel, records)
 	c.checkAccessCoverage(rel, audits, protocolOps)
 	c.checkAccessAuditPolicy(rel)
 	c.checkAccessLimits(rel, doc, protocolOps)
@@ -329,118 +328,6 @@ func (c *Checker) checkAccessRecordWiring(rel string, records accessRecordsBySid
 				c.rulef("access-record-wiring", "%s: audit write step input %s is not a storage.records.%s field", rel, name, side)
 			}
 		}
-	}
-}
-
-// checkAccessRecordScenarios 校验 storage.records 字段到表场景与前端上报协议场景的字段覆盖一致性。
-func (c *Checker) checkAccessRecordScenarios(rel string, records accessRecordsBySide) {
-	tableFiles := glob(c.root, "contracts/scenarios/tables/*.yaml")
-	if len(tableFiles) == 0 {
-		return
-	}
-	found := map[string]int{}
-	for _, file := range tableFiles {
-		doc, err := loadYAML(file)
-		if err != nil {
-			continue
-		}
-		fileRel := relPath(c.root, file)
-		for i, raw := range asList(doc["scenarios"]) {
-			sc, _ := asMap(raw)
-			if stringValue(sc["dimension"]) != "positive" {
-				continue
-			}
-			queryID := stringValue(sc["query"])
-			for _, side := range accessRecordSideOrder {
-				if queryID != accessRecordWirings[side].queryID {
-					continue
-				}
-				found[side]++
-				where := fmt.Sprintf("%s.scenarios[%d]", fileRel, i)
-				fields := accessRecordFieldSet(records[side])
-				input, _ := asMap(sc["input"])
-				for _, field := range sortedKeys(fields) {
-					if _, ok := input[field]; !ok {
-						c.rulef("access-record-scenario", "%s: input is missing storage.records.%s field %s", where, side, field)
-					}
-				}
-				expect, _ := asMap(sc["expect"])
-				db, _ := asMap(expect["db"])
-				rows := accessAddedRows(db)
-				for _, field := range sortedKeys(fields) {
-					covered := false
-					for _, row := range rows {
-						if _, ok := row[field]; ok {
-							covered = true
-							break
-						}
-					}
-					if !covered {
-						c.rulef("access-record-scenario", "%s: expect.db.added has no storage.records.%s field %s", where, side, field)
-					}
-				}
-			}
-		}
-	}
-	for _, side := range accessRecordSideOrder {
-		if found[side] == 0 {
-			c.rulef("access-record-scenario", "%s: no positive table scenario covers %s", rel, accessRecordWirings[side].queryID)
-		}
-	}
-
-	protocolFiles := glob(c.root, "contracts/scenarios/protocols/http/*.yaml")
-	if len(protocolFiles) == 0 {
-		return
-	}
-	const reportOperation = "cap.protocols.http.audit.paths.admin.v1.audit/report.post"
-	matched := 0
-	frontend := records["frontend"]
-	for _, file := range protocolFiles {
-		doc, err := loadYAML(file)
-		if err != nil {
-			continue
-		}
-		fileRel := relPath(c.root, file)
-		for i, raw := range asList(doc["scenarios"]) {
-			sc, _ := asMap(raw)
-			for j, rawStep := range asList(sc["steps"]) {
-				step, _ := asMap(rawStep)
-				if stringValue(step["operation"]) != reportOperation || stringValue(step["dimension"]) != "positive" {
-					continue
-				}
-				matched++
-				where := fmt.Sprintf("%s.scenarios[%d].steps[%d]", fileRel, i, j)
-				when, _ := asMap(step["when"])
-				body, _ := asMap(when["body"])
-				fields := accessRecordFieldSet(frontend)
-				for _, field := range sortedKeys(fields) {
-					if accessRecordWirings["frontend"].serverInjected[field] {
-						continue
-					}
-					if _, ok := body[field]; !ok {
-						c.rulef("access-record-scenario", "%s: when.body is missing storage.records.frontend field %s", where, field)
-					}
-				}
-				then, _ := asMap(step["then"])
-				db, _ := asMap(then["db"])
-				rows := accessAddedRows(db)
-				for _, field := range sortedKeys(fields) {
-					covered := false
-					for _, row := range rows {
-						if _, ok := row[field]; ok {
-							covered = true
-							break
-						}
-					}
-					if !covered {
-						c.rulef("access-record-scenario", "%s: expect.db.added has no storage.records.frontend field %s", where, field)
-					}
-				}
-			}
-		}
-	}
-	if matched == 0 {
-		c.rulef("access-record-scenario", "%s: no positive protocol scenario covers %s", rel, reportOperation)
 	}
 }
 

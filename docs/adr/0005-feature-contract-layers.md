@@ -1,6 +1,6 @@
 # ADR 0005：feature 契约的分层、唯一权威与三层验收
 
-> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `build/contracts/`，`async/manifest.yaml` 与 `features/flow-closure.yaml` 已删除。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
+> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `apps/build/contracts/`，`async/manifest.yaml` 与 `features/flow-closure.yaml` 已删除。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
 
 - 状态：已采纳；2026-12-01 决策 1 由 ADR 0013 修订（presentation/layout 两轴、移除 page 根与条件布局），2026-12-03 由 ADR 0016/0017 再次修订（删除 layout，改用 ui 五槽位 + actions.steps）；2026-12-02 决策 2 的 `kinds[].rules` 部分由 ADR 0014 修订（改为 `operations[].steps[].rules` 显式组装），`input/output` 与规则结构由 ADR 0015 修订
 - 日期：2026-11-27

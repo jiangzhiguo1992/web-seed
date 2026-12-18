@@ -233,7 +233,8 @@ must_test:
   - { id: x }
   - { id: x }
 e2e:
-  required_scenarios: [scenario.protocols.http.x.scenarios.missing]
+  tool: playwright
+  base_url_source: platform.env
 forbidden: [x]
 gates:
   - { name: x, command: "make missing-target", blocking: true }
@@ -242,7 +243,7 @@ gates:
 	c := &Checker{root: root}
 	c.checkQuality()
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"unknown scenario.protocols.http.x.scenarios.missing", "missing-target", "duplicate id", "[quality-refs]"} {
+	for _, want := range []string{"missing-target", "duplicate id", "[quality-refs]"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
@@ -255,7 +256,7 @@ stability: draft
 do_not: []
 coverage: {}
 must_test: [ { id: x } ]
-e2e: { required_scenarios: [scenario.protocols.http.x.scenarios.missing] }
+e2e: { tool: playwright, base_url_source: platform.env }
 forbidden: [x]
 gates:
   - { name: x, command: "make present", blocking: false }

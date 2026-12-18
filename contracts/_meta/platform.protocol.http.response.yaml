@@ -105,11 +105,10 @@ fields:
   - name: wire_mappings
     type: _types.structures.map<_types.structures.list<_types.basics.string>>
     required: true
-    min_items: 1
     key_patterns: [ '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$' ]
-    description: "wire 错误 → 映射到它的 backend 错误（原 internal）列表；手工维护，min_items=1，必须覆盖全部 backend 错误且每个 backend 只出现一次"
+    description: "wire 错误 → 映射到它的 backend 错误（原 internal）列表；手工维护，每个已声明的映射列表必须非空，必须覆盖全部 backend 错误且每个 backend 只出现一次"
 
 rules:
   - { id: http-response-statuses, text: "status_mapping_rules 的 key 必须是 100-599；when 非空；4xx/5xx 必须写 openapi_components 且组件名不得被多个状态复用；表中每个 key 必须被至少一个 operation 或 codes 使用；cap.protocols.http 与 codes 的 status 必须在该表中（分别由 http-status / http-error-codes 校验）", implemented_by: [ http-response-statuses ] }
-  - { id: http-error-codes, text: "code_mapping_rules 的 key 集合必须等于 base 加 platform.registry.modules，module key 与 ranges 由 gen-graph 按 registry 补齐；每个模块的 ranges 互不重叠、宽度 10000、min 大于 success_code；code_mapping_rules.<module>.codes 与 reserved 是手工维护的第一真相源，每项写 code+description，不得重复且 code 落在模块区间内，reserved 不得与 codes 重复；platform.errors 的每个 kind=wire 错误必须在所属模块 codes 中恰好登记一次，codes 不得登记非 wire 错误；codes 的 code 必须取自所属模块 codes，status 在 status_mapping_rules 中，status+code 全局唯一；wire_mapping_fallback 必须是 base 的 COMMON_* 且必须是 codes 已登记的 wire 错误；wire_mappings 是手工维护的 wire 错误 → backend 错误列表第一真相源，每个列表 min_items=1，必须覆盖 platform.errors 的全部 backend 错误且每个 backend 只出现一次，映射键与目标必须存在", implemented_by: [ http-error-codes ] }
+  - { id: http-error-codes, text: "code_mapping_rules 的 key 集合必须等于 base 加 platform.registry.modules，module key 与 ranges 由 gen-graph 按 registry 补齐；每个模块的 ranges 互不重叠、宽度 10000、min 大于 success_code；code_mapping_rules.<module>.codes 与 reserved 是手工维护的第一真相源，每项写 code+description，不得重复且 code 落在模块区间内，reserved 不得与 codes 重复；platform.errors 的每个 kind=wire 错误必须在所属模块 codes 中恰好登记一次，codes 不得登记非 wire 错误；codes 的 code 必须取自所属模块 codes，status 在 status_mapping_rules 中，status+code 全局唯一；wire_mapping_fallback 必须是 base 的 COMMON_* 且必须是 codes 已登记的 wire 错误；wire_mappings 是手工维护的 wire 错误 → backend 错误列表第一真相源，每个已声明的映射列表必须非空，必须覆盖 platform.errors 的全部 backend 错误且每个 backend 只出现一次，映射键与目标必须存在", implemented_by: [ http-error-codes ] }
   - { id: http-pagination, text: "offset/limit 是保留分页参数名，必须成对出现且类型固定（page_offset/page_limit）；禁止 page/page_size/per_page/skip/take/cursor 别名；带分页参数的 operation 的 2xx JSON 返回类型必须以 Page 结尾并包含 items/offset/limit/has_more", implemented_by: [ http-pagination ] }

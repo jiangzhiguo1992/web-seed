@@ -1,4 +1,4 @@
-// gen_env 把 contracts/platform/configs.yaml 中带 env 的全局后端参数投影为 build/contracts/env.example；
+// gen_env 把 contracts/platform/configs.yaml 中带 env 的全局后端参数投影为 apps/build/contracts/env.example；
 // 随部署环境切换的配置在 contracts/platform/env.yaml 的 configs 中按环境声明。
 //
 // 敏感参数只输出空值；手改即漂移，由 gen-env-check 拦截。
@@ -30,7 +30,7 @@ type configParam struct {
 	Persist     string `yaml:"persist"`
 }
 
-const envExampleRel = "build/contracts/env.example"
+const envExampleRel = "apps/build/contracts/env.example"
 
 func main() {
 	root := flag.String("root", "../..", "repo root")

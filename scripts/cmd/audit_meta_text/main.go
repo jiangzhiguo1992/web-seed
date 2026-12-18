@@ -35,11 +35,10 @@ var legacyTerms = []legacyTerm{
 	{"bind.to", "字段绑定不再写 bind.to", ""},
 	{"minLength", "页面契约不再声明 minLength", ""},
 	{"page.fields", "页面没有顶层 fields", ""},
-	{"then.db.unchanged", "table scenario 使用 expect.db.unchanged", "scenario.tables"},
 }
 
 var externalRoots = map[string]bool{
-	"data": true, "cap": true, "feature": true, "platform": true, "scenario": true,
+	"data": true, "cap": true, "feature": true, "platform": true,
 	"meta": true, "project": true, "_types": true, "http": true, "https": true,
 	"openapi": true, "json": true, "jwt": true, "rfc3339": true, "sql": true,
 	"go": true, "ts": true, "ui": true, "api": true, "pii": true, "db": true,

@@ -25,11 +25,11 @@ images:
   - { id: gcr.io/distroless/static-debian12, description: "API 最小运行时镜像", version: nonroot, manifests: [ deploys/api/Dockerfile ] }
   - { id: node, description: "前端静态资源构建镜像", version: 26-alpine, manifests: [ deploys/web/Dockerfile ] }
   - { id: nginx, description: "前端静态资源托管镜像", version: 1.27-alpine, manifests: [ deploys/web/Dockerfile ] }
-  - { id: postgres, description: "本地与 CI 数据库服务镜像", version: 17-alpine, manifests: [ deploys/compose.yaml, .github/workflows/ci.yml ] }
+  - { id: postgres, description: "本地数据库服务镜像", version: 17-alpine, manifests: [ deploys/compose.yaml ] }
   - { id: redis, description: "本地缓存服务镜像", version: 8-alpine, manifests: [ deploys/compose.yaml ] }
 
 services:
-  - { id: postgres, description: "关系型数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, contracts/platform/env.yaml, deploys/compose.yaml, .github/workflows/ci.yml ] }
+  - { id: postgres, description: "关系型数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, contracts/platform/env.yaml, deploys/compose.yaml ] }
   - { id: redis, description: "缓存与临时数据引擎", version: "8", manifests: [ contracts/data/storage.yaml, contracts/platform/env.yaml, deploys/compose.yaml ] }
 
 third_parties:
@@ -58,12 +58,10 @@ libraries:
     - { id: playwright_test, description: "端到端浏览器测试框架", source: "@playwright/test", version: ^1.65.1, manifests: [ apps/web/package.json ], forbidden: [ { name: cypress, reason: "运行架构更重且多浏览器与组件测试生态不如 Playwright 灵活，团队已有 Playwright 用例基线" }, { name: puppeteer, reason: "偏 Chrome 自动化与爬虫场景，缺少内置测试运行器与跨浏览器测试矩阵" }, { name: webdriverio, reason: "协议层抽象更重，与现有 Playwright 用例和配置不兼容，迁移无收益" } ] }
     - { id: tailwind_vite, description: "Tailwind Vite 集成插件", source: "@tailwindcss/vite", version: ^4.0.0, manifests: [ apps/web/admin/package.json ], forbidden: [ ] }
     - { id: types_node, description: "Node.js 类型声明", source: "@types/node", version: ^26.6.10, manifests: [ apps/web/package.json ], forbidden: [ ] }
-    - { id: types_pg, description: "PostgreSQL 客户端类型声明", source: "@types/pg", version: ^8.23.1, manifests: [ apps/web/package.json ], forbidden: [ ] }
     - { id: vite_plugin_vue, description: "Vue 单文件组件编译插件", source: "@vitejs/plugin-vue", version: ^6.0.0, manifests: [ apps/web/admin/package.json ], forbidden: [ ] }
     - { id: chart_js, description: "图表绘制与数据可视化", source: "chart.js", version: ^4.6.2, manifests: [ apps/web/packages/ui-kit/package.json ], forbidden: [ { name: echarts, reason: "功能更强但包体与运行时开销显著更大，当前管理端图表用 Chart.js 已够用" }, { name: d3, reason: "底层可视化工具库，封装与学习成本高，不适合作为组件库默认图表实现" }, { name: apexcharts, reason: "交互与主题丰富但包体较大，Vue 集成需额外封装，当前无需增加封装层" } ] }
     - { id: class_variance_authority, description: "组件样式变体生成", source: "class-variance-authority", version: ^0.7.1, manifests: [ apps/web/packages/ui-kit/package.json ], forbidden: [ { name: tailwind-variants, reason: "槽位与响应式变体更全但 API 更重，当前组件以 CVA 的简单变体为主且已稳定集成" } ] }
     - { id: clsx, description: "条件类名拼接", source: "clsx", version: ^2.1.1, manifests: [ apps/web/packages/ui-kit/package.json ], forbidden: [ { name: classnames, reason: "API 与 clsx 重叠但体积与类型体验不如 clsx，避免同时维护两套类名工具" }, { name: classcat, reason: "更小的替代但采用面与生态较小，团队已统一使用 clsx 与 tailwind-merge" } ] }
-    - { id: pg, description: "PostgreSQL 客户端驱动", source: "pg", version: ^8.23.1, manifests: [ apps/web/package.json ], forbidden: [ { name: postgres, reason: "Postgres.js API 更现代但现有 pg 类型声明与 E2E 连接代码已稳定，迁移无收益" }, { name: kysely, reason: "类型安全查询构建器，对仅用于 E2E 断言的直连查询是多余抽象" }, { name: drizzle-orm, reason: "需要独立 schema 与迁移体系，与当前契约生成主导的数据层产生重复模型" }, { name: prisma, reason: "引入独立 schema、生成器与运行时，流程与体量过重且与契约驱动数据层冲突" } ] }
     - { id: reka_ui, description: "无样式 Vue 交互组件库", source: "reka-ui", version: ^2.11.0, manifests: [ apps/web/packages/ui-kit/package.json ], forbidden: [ { name: "@headlessui/vue", reason: "无样式组件原语覆盖面少于 reka-ui，缺当前 UI Kit 所需的 DatePicker、CommandPalette 等能力" }, { name: vuetify, reason: "全量 Material 组件库，自带主题与样式体系，和当前无样式加 Tailwind 设计系统路线冲突" }, { name: primevue, reason: "自带主题与组件风格，难以保持自有 design-system 与无样式组合的边界" } ] }
     - { id: tailwind_merge, description: "Tailwind 类名冲突合并", source: "tailwind-merge", version: ^3.0.0, manifests: [ apps/web/packages/ui-kit/package.json ], forbidden: [ ] }
     - { id: tailwindcss, description: "原子化 CSS 样式框架", source: "tailwindcss", version: ^4.0.0, manifests: [ apps/web/admin/package.json ], forbidden: [ { name: unocss, reason: "原子引擎更快但预设与工具链自成体系，现有 Tailwind v4 设计与插件迁移成本高" }, { name: sass, reason: "预处理器不提供原子类按需生成与设计 token 体系，和当前组件样式方案不匹配" } ] }
@@ -71,7 +69,6 @@ libraries:
     - { id: vite, description: "前端开发与构建服务器", source: "vite", version: ^7.0.0, manifests: [ apps/web/admin/package.json ], forbidden: [ { name: webpack, reason: "配置链复杂且冷启动慢，开发体验与 Vue 插件接入不如现有 Vite" }, { name: rspack, reason: "Rust 加速但插件生态与 Vue SFC 集成复杂度高，当前项目体量无需替换" }, { name: parcel, reason: "零配置但构建可控性与插件生态不如 Vite，迁移带不来相应收益" } ] }
     - { id: vue, description: "Vue 前端应用框架", source: "vue", version: ^3.5.0, manifests: [ apps/web/admin/package.json, apps/web/packages/ui-kit/package.json ], forbidden: [ { name: react, reason: "生态更大但组件模型与现有 Vue UI Kit 和团队技术栈不一致，迁移成本不可接受" }, { name: svelte, reason: "编译式框架体积小但组件库与现有 Vue 资产不足，重写成本高" }, { name: angular, reason: "全家桶与依赖注入体系更重，与当前轻量组合式 Vue 架构不匹配" }, { name: solidjs, reason: "细粒度响应性能好但生态与组件库规模小于 Vue，团队熟悉度不足" } ] }
     - { id: vue_tsc, description: "Vue 单文件组件类型检查", source: "vue-tsc", version: ^3.0.0, manifests: [ apps/web/package.json ], forbidden: [ ] }
-    - { id: yaml, description: "YAML 解析与序列化", source: "yaml", version: ^2.9.1, manifests: [ apps/web/package.json ], forbidden: [ { name: js-yaml, reason: "老牌实现但 YAML 1.2 覆盖与源码位置等能力不如 yaml，现有解析链路已基于 yaml" } ] }
 
   scripts.cmd:
     - { id: kin_openapi, description: "OpenAPI 加载与校验", source: "github.com/getkin/kin-openapi", version: v0.153.0, manifests: [ scripts/cmd/go.mod ], forbidden: [ { name: github.com/pb33f/libopenapi, reason: "新式模型更完整但 API 演进快、体积大，当前只需 OpenAPI 3.1 加载与校验，保留 kin-openapi" }, { name: github.com/go-openapi/spec, reason: "Swagger 2.0 时代模型对 OpenAPI 3.1 支持不足，无法替代当前加载器" }, { name: github.com/swaggo/swag, reason: "从注释生成文档的工具链，不承担运行时 OpenAPI 加载与校验，定位不同" } ] }

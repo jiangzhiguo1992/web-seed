@@ -4,7 +4,7 @@
 
 > **后续变更（2026-12-15）**：[ADR 0040](0040-platform-config-applies-to-and-env-configs.md) 将参数项 `used_by` 改为 `applies_to`（不再允许空列表），并把随部署环境切换的配置迁入 `platform.env.configs`；本文关于 `used_by` 的表述已被取代。
 
-> **2026-12-16 路径修订**：`.env.example` 已迁至 `build/contracts/env.example`（gitignored 生成投影），见 [ADR 0048](0048-architecture-contract-consolidation.md)；下文路径仅作历史记录。
+> **2026-12-16 路径修订**：`.env.example` 已迁至 `apps/build/contracts/env.example`（gitignored 生成投影），见 [ADR 0048](0048-architecture-contract-consolidation.md)；下文路径仅作历史记录。
 
 - 状态：Accepted（2026-12-14 已实施）
 - 日期：2026-12-14

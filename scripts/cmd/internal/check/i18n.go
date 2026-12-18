@@ -389,7 +389,7 @@ func (c *Checker) checkI18nString(rel string, i int, item map[string]any, locale
 	}
 }
 
-// checkI18nUsedBy 校验 strings[].used_by 与 contracts 中的实际引用一致；scenarios 不参与统计。
+// checkI18nUsedBy 校验 strings[].used_by 与 contracts 中的实际引用一致。
 func (c *Checker) checkI18nUsedBy(rel string) {
 	drift, err := i18nusage.Check(c.root)
 	if err != nil {

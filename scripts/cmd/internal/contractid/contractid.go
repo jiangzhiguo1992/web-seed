@@ -145,9 +145,6 @@ func PermissionID(id string) string {
 // RouteID 是路由 ID：feature.routes.<client>.<id>。
 func RouteID(client, id string) string { return PathID("feature.routes", client, id) }
 
-// ScenarioID 是验收场景 ID：<file>.scenarios.<id>。
-func ScenarioID(fileID, id string) string { return PathID(fileID, "scenarios", id) }
-
 // StorageTableID 是 storage 表条目 ID：data.storage.tables.<engine>.<database>.<id>。
 func StorageTableID(engine, database, id string) string {
 	return PathID("data.storage", "tables", engine, database, id)

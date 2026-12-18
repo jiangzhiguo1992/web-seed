@@ -1,6 +1,6 @@
 # 功能契约（features）
 
-> 功能 = 页面结构 + 页面交互 + 业务流程 + 三层验收证据。描述“页面上有什么、能做什么、底层走哪个协议、每一步如何从用户操作验证到数据库”。
+> 功能 = 页面结构 + 页面交互 + 业务流程。描述“页面上有什么、能做什么、底层走哪个协议、各步骤如何串联”。
 > 生命周期属于 capabilities，见 `capabilities/README.md`；**不描述像素、颜色与组件实现**。
 
 ---
@@ -15,7 +15,7 @@
 | `widgets.yaml` | 页面 widget 使用注册：由 `make gen-widget-usage` 生成，按 `_widgets` 全量列出 `group.widget → 完整 widget 路径 list`；未使用为空列表 | 页面 `ui` 使用静态校验 |
 | `flows/<flow>.yaml` | `info`（pages/protocols/pipelines）与业务 `operations`、operation 的 `params/returns/steps`、内嵌软规则 | 动作编排、错误清单、调用闭包 |
 
-**规则不单独成目录**：规则内嵌在 `flows/*.yaml` 的 `rules:`，是 `id + summary + used_by` 的软约束索引；`summary` 是面向人和 AI 的业务语义，不参与结构校验。硬约束由 `steps[].errors`、`cap.services` steps 与 scenario 承载。`cap.services` 通过 service step 的 `rules` 引用 `feature.flows.<flow>.rules.<rule>`；规则与 operation 的 `used_by` 由 `gen-graph` 写回。
+**规则不单独成目录**：规则内嵌在 `flows/*.yaml` 的 `rules:`，是 `id + summary + used_by` 的软约束索引；`summary` 是面向人和 AI 的业务语义，不参与结构校验。硬约束由 `steps[].errors` 与 `cap.services` steps 承载。`cap.services` 通过 service step 的 `rules` 引用 `feature.flows.<flow>.rules.<rule>`；规则与 operation 的 `used_by` 由 `gen-graph` 写回。
 
 ## 2. 唯一权威关系
 
@@ -35,12 +35,7 @@ flows.operations[].steps[].rules[].implemented_by ─> [self]（本地 frontend 
 flows.operations[].steps[].protocols ───> cap.protocols.http
 flows.operations[].implemented_by ────> feature.pages（gen-graph 写回）
 flows.rules[].used_by ──────────────> flows.operations（gen-graph 写回）
-platform.errors.<module>.errors.<CODE>.used_by ───> contracts 下所有引用文件（scenarios 除外；gen-graph 写回）
-scenario.tables[].query ───────────> data.queries
-scenario.protocols.http[].steps[].operation ─> cap.protocols.http
-scenario.protocols.http[].steps[].tables ────> scenario.tables
-scenario.pages[].steps[].page/action ────────> pages
-scenario.pages[].steps[].protocols ──────────> scenario.protocols.http
+platform.errors.<module>.errors.<CODE>.used_by ───> contracts 下所有引用文件（gen-graph 写回）
 ```
 
 - **页面动作是 UI 触发的唯一源**：flow 不手写 UI 入口；checker 按 `pages.actions[].steps[kind=operations]` 反向校验 operation 认领，避免两张表互相漂移。
@@ -48,7 +43,7 @@ scenario.pages[].steps[].protocols ──────────> scenario.prot
 - **规则随 step 显式组装**：每个 step 必须有非空 rules；所有 step 的 rules 并集必须等于 operation 后端闭包规则与页面 frontend 规则的并集，双向检查。
 - **step 是数据流节点**：每个 step 的 input/output 必须成链，operation.returns 只能引用 step output；不允许悬空参数或返回值。
 - **错误有唯一归属**：每个 step 显式列出 `errors: [{ error, sources: [ ... ] }]`，sources 必填且非空：backend sources 是闭包内的 service step ID 列表，必须列出全部 producer step；只有没有 step producer 时才写 protocol。frontend sources 是 `feature.flows.<flow>.rules.<rule>` ref 或 `self`，且错误必须属于 operation 闭包；operation 内错误并集必须等于 service 错误闭包。
-- **只有 `scenarios/**` 允许引用 `data.*`**；pages/flows 不得引用表、查询或存储。
+- pages/flows 不得引用表、查询或存储。
 
 ## 3. page：info / sources / ui / actions
 
@@ -235,22 +230,12 @@ rules:
 - 页面动作不再声明 `rules`/`available_when`；动作权限由 operation 在 `platform.rbac.requirements.protocols` 的 `permissions` 及页面 step kind=perm 的 `permissions` 决定。
 - `rules[]` 只保留 `id/summary/used_by`：`summary` 是软约束摘要（不可执行）；`used_by` 是引用该规则的 service step 或 flow step 集合，由 `gen-graph` 写回。
 - `operations[].implemented_by` 是实现该 operation 的页面 action step 集合，由 `gen-graph` 写回为多行列表；每个 operation 至少有一个页面入口。
-- `platform.errors.<module>.errors.<CODE>` 的 `used_by` 是 `{ id, count }` 列表，记录 contracts 契约字段中引用该错误的契约文件头 ID 与次数；description/do_not/comment 等说明性文本、scenarios 与自身错误文件不参与统计，由 `gen-graph` 写回并双向校验；wire、backend、frontend 都按直接引用统计。
+- `platform.errors.<module>.errors.<CODE>` 的 `used_by` 是 `{ id, count }` 列表，记录 contracts 契约字段中引用该错误的契约文件头 ID 与次数；description/do_not/comment 等说明性文本与自身错误文件不参与统计，由 `gen-graph` 写回并双向校验；wire、backend、frontend 都按直接引用统计。
 
-## 5. 验收场景
-
-三层验收场景的字段、约束与示例已移到 [`scenarios/README.md`](../scenarios/README.md)：
-
-- `scenarios/tables/<file>.yaml`：query 入参 → 返回 → 表数据；
-- `scenarios/protocols/http/<file>.yaml`：operation → 请求/响应 → 表数据；
-- `scenarios/pages/<file>.yaml`：页面动作 → 页面元素/数据 → 持久数据。
-
-页面与流程契约不得引用 `data.*`；持久化断言只属于 `scenarios/**`。
-
-## 6. 不做的事
+## 5. 不做的事
 
 - 不定义组件实现、样式、间距、颜色、像素坐标；只定义 widget 类型、事件、变体与排版区域。
 - 不复制 service 内部 query/table 链到 flow；flow 只引用 protocol、service 与规则，闭包由 checker 校验（含 step 级 rules/errors/sources）。
-- 不在 pages/flows 引用 `data.tables` / `data.queries` / `data.storage`；只有 `scenarios/**` 例外。
+- 不在 pages/flows 引用 `data.tables` / `data.queries` / `data.storage`。
 - 不写不可执行的散文规则；policy/invariant 必须可执行或被行为断言覆盖。
 - 不手写 UI 入口；页面动作只通过 `actions[].steps[kind=operations]` 引用 flow operation。规则随 step 显式组装，operation 的协议集合由 steps 或 operation 的 `protocol` 派生。

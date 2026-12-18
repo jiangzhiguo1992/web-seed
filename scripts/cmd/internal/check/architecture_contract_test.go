@@ -1378,7 +1378,7 @@ func TestArchitectureContractOnRepo(t *testing.T) {
 			}
 		}
 	}
-	for _, id := range []string{"table-entity", "error-i18n", "service-query", "http-protocol-scenario", "service-scenario", "page-renderer", "config-output", "rbac-output"} {
+	for _, id := range []string{"table-entity", "error-i18n", "service-query", "page-renderer", "config-output", "rbac-output"} {
 		if relByID[id] != nil {
 			t.Fatalf("non-apps relation %s must not be declared in platform.architecture", id)
 		}

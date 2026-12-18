@@ -46,8 +46,5 @@ fields:
     min_items: 1
     description: "中间件执行顺序；列表顺序即执行顺序"
     item_fields:
-      - name: name
-        type: _types.basics.string
-        required: true
-        description: "中间件名"
+      - { name: name, type: _types.basics.string, required: true, description: "中间件名" }
       - { name: description, type: _types.basics.string, required: true, description: "中间件职责与执行语义；这是该中间件的唯一约束载体" }

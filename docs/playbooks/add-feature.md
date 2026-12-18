@@ -1,17 +1,17 @@
 ---
 name: add-feature
-description: 新增或修改用户功能（路由 / 页面 page、sources / ui 五槽位与 actions.steps / 业务 operation / 三层验收）的完整流程
+description: 新增或修改用户功能（路由 / 页面 page、sources / ui 五槽位与 actions.steps / 业务 operation）的完整流程
 targets: [opencode, claude, cursor]
 ---
 
 # 新增或修改用户功能
 
-> 适用：`contracts/features/**` 的页面、flow、规则与验收场景。
+> 适用：`contracts/features/**` 的页面、flow 与规则。
 > 不适用：只改实现、只改平台约定（分别见 `contract-change.md` 与对应组 README）。
 
 ## 0. 硬前提
 
-1. **先读** `contracts/features/README.md`、`_meta/_widgets.yaml`、`_meta/feature.pages.yaml`、`_meta/feature.flows.yaml`、`_meta/scenario.{tables,protocols.http,pages}.yaml`、`contracts/features/routes.yaml`、`contracts/features/topics.yaml`。
+1. **先读** `contracts/features/README.md`、`_meta/_widgets.yaml`、`_meta/feature.pages.yaml`、`_meta/feature.flows.yaml`、`contracts/features/routes.yaml`、`contracts/features/topics.yaml`。
 2. **一个业务主体一个 flow**：`features/flows/<feature>.yaml` 承载 info（pages/protocols/pipelines）、operations、rules 与 steps；规则不再单独建目录。
 3. **一个 PR 闭环**：契约 + 生成物 + 实现 + 测试；禁止先合契约后补实现。
 4. **一次最多改 5 个契约文件**；超过先拆功能。
@@ -27,7 +27,7 @@ grep -n "<关键词>" contracts/features/flows/*.yaml contracts/features/pages/*
 - 业务 operation 是什么？它出现在哪些 `info.pipelines` 路径中？
 - 每个 operation 由哪些页面动作触发？动作调用哪些 protocol？
 - 页面由哪些 widget 组成？字段、状态、动作绑定在哪里？
-- 哪一层验收能证明这条链路：tables → protocols → pages？
+
 
 ## 2. 改契约
 
@@ -36,9 +36,6 @@ grep -n "<关键词>" contracts/features/flows/*.yaml contracts/features/pages/*
 | 入口/菜单/布局 | `features/routes.yaml` |
 | 页面 page/ui/字段绑定/sources/动作步骤 | `features/pages/<page>.yaml` |
 | 业务 operation 路径/输入输出/规则/步骤 | `features/flows/<feature>.yaml` |
-| query 层验收 | `scenarios/tables/<file>.yaml` |
-| protocol 层验收 | `scenarios/protocols/http/<file>.yaml` |
-| 页面验收 | `scenarios/pages/<file>.yaml` |
 
 ### 2.1 page 结构
 
@@ -254,87 +251,12 @@ rules:
 - `kind=backend` 用 snake_case，每步至多一个 `protocol`；每条 rule 的 `implemented_by` 是可选的 service step ID（`make gen-graph` 从闭包写回一个）。
 - 每个 step 显式列出单行 `errors: [{ error, sources }]`：backend sources 是 protocol 或 implemented_by service；frontend 自身抛出的错误可写 `sources: [self]`，也可引用 frontend rule；operation 内所有 step.errors 并集必须等于 operation 闭包内 service 错误闭包。
 - 带 `protocol` 的 step：input 必须覆盖目标 service 必填参数；service 的 `input` 对象参数由同名 step input 组装，required 属性必须齐全；output 必须是目标 returns 子集，type 同族兼容。
-- `rules` 只保留 `id/summary/used_by`；`summary` 是业务语义摘要，不参与结构校验。硬约束由 step.errors、service steps 与 scenario 承载。
+- `rules` 只保留 `id/summary/used_by`；`summary` 是业务语义摘要，不参与结构校验。硬约束由 step.errors 与 service steps 承载。
 - `cap.services` 仍在 step 的 `rules` 里引用 `feature.flows.<feature>.rules.<rule>`；页面动作不再声明 `rules`/`available_when`，动作权限由 operation 在 `platform.rbac.requirements.protocols` 的 `permissions` 决定。
-- `platform.errors.<module>.errors.<CODE>` 的 `used_by` 由 `make gen-graph` 扫描 contracts 下所有契约文件引用写回（scenarios 不参与统计），并与实际引用双向校验。
+- `platform.errors.<module>.errors.<CODE>` 的 `used_by` 由 `make gen-graph` 扫描 contracts 下所有契约文件引用写回，并与实际引用双向校验。
 - `kind: wire` 可由后端协议/服务、页面和流程引用；`kind: frontend` 只能由 frontend flow step 与 page 引用；`kind: backend` 只能由后端代码/data/capabilities 错误来源使用，并通过 platform.protocol.http.response.wire_mappings 转为 wire。
 
-### 2.3 scenario 三层
-
-顺序固定：先 tables，再 protocols，最后 pages。
-
-**tables**：
-
-```yaml
-scenarios:
-  - name: <name>
-    dimension: positive
-    query: data.queries.<domain>.<query>
-    given: { clock: "...", id_seq: [ 1001 ], db: { data.tables.<t>: [ ... ] } }
-    input: { ... }
-    expect:
-      db: { added: {...}, changed: {...}, removed: {...}, unchanged: strict }
-```
-
-**protocols/http**：
-
-```yaml
-scenarios:
-  - name: <name>
-    actor: { anonymous: false, permissions: [ ... ] }
-    given: { clock: "...", id_seq: [ ... ], db: { ... } }
-    steps:
-      - id: <step>
-        dimension: negative
-        operation: cap.protocols.http.<...>
-        rules: [ feature.flows.<feature>.rules.<rule> ]
-        tables: [ scenario.tables.<file>.<name> ]
-        when: { ... }
-        then:
-          error: platform.errors.<module>.errors.<CODE>
-          response: { status: 4xx }
-          db: { added: {}, changed: {}, removed: {}, unchanged: strict }
-```
-
-**pages**：
-
-```yaml
-scenarios:
-  - name: <name>
-    flow: feature.flows.<feature>
-    actor: { anonymous: false, permissions: [ ... ] }
-    given: { clock: "...", id_seq: [ ... ], db: { ... } }
-    steps:
-      - id: <step>
-        dimension: positive
-        operation: <operation>
-        page: feature.pages.<page>
-        action: <action>
-        rules: [ feature.flows.<feature>.rules.<rule> ]
-        protocols: [ scenario.protocols.http.<file>.<name> ]
-        input: { ... }
-        then:
-          route: feature.routes.<client>.<route>
-          db: { added: {...}, changed: {}, removed: {}, unchanged: strict }
-```
-
-- 协议场景从 operation 出发，不引用页面/flow operation；`steps[].tables` 必须覆盖该步写表。
-- 页面场景的 `page.action` 必须绑定 `flow.operation`；动作有 backend step 时 `protocols` 必填且覆盖全部 backend operation，纯导航动作可省略。
-- tables 的 positive 场景必须用 `expect.returns` 断言全部非 err 返回；negative 不得声明 returns。
-- 页面尚未实现时，页面场景标 `pending: true`；Playwright 默认跳过，`E2E_INCLUDE_PENDING=1` 才执行。
-- 每层 `dimension=negative` 必须有 `expect.error`/`then.error`，positive 禁止。
-- `given.db` + 全部步骤必须覆盖链路表；每步 `then.db` 只能写该步 service 的写表。
-
-## 3. 校验
-
-```bash
-make gen-graph
-make contract-check
-```
-
-`contract-check` 会校验：widget/props/trigger 注册表、page/ui 五槽位、字段 bind/read/write/to、sources、actions.steps 控制流、flow pipelines/operation I/O/规则组装/step 数据流、三层场景引用/维度/表覆盖、features 数据边界。
-
-## 4. 生成
+## 3. 生成
 
 ```bash
 make gen
@@ -344,9 +266,9 @@ make gen-check
 
 `gen_pages` 为每个 `feature.pages` 生成 render function、`pageMeta` 与按页动态 import 的 `page-registry.ts`；字段/筛选项的 `enum` 会被解析成 select options。`gen_api_client` 从 HTTP 契约生成 `operations.ts`，`gen_openapi_types` 生成 `openapi.ts`，前端按 operation ID 调用并获得请求/响应类型。
 
-新增/删除规则后运行 `make gen-rule-ids`。严格覆盖目标分层：`make gen-scenarios-strict-tables` / `-strict-protocols` / `-strict-pages`；`make gen-scenarios-strict` 是三层合并。
+新增/删除规则后运行 `make gen-rule-ids`。
 
-## 5. 实现
+## 4. 实现
 
 - 页面只能通过生成的 API client 调用 `steps[].operation`；禁止直接写 URL 或引用 `data.*`。
 - 错误码、字段、枚举、权限必须来自契约；不要自造字符串。
@@ -357,10 +279,10 @@ make gen-check
 - `feature.pages` / `feature.flows` / `cap.protocols.*` 文件头的 `owner_client` 必须是已登记 client；页面 owner_client 必须等于其路由组，flow 的全部 protocol 必须与 flow 同 owner_client，project app 的 client 必须等于其 include 的 HTTP 文件 owner_client；`owner-client` / `client-binding` / `http-client` 做硬校验。
 - `platform.architecture`（`contracts/platform/architecture.yaml`）：只负责 `apps/` 目录下的约束，`tree`、`dependencies`、`relations` 都只允许 `apps/` 路径；`apps/` 之外（contracts、docs、scripts 等）一律不管。`tree` 唯一根节点是 `apps`，只显式定义地基性特殊节点（配置/入口/生成物固定文件/单测辅助/特殊目录等）；范式化内容写在所在目录的 `file_naming`/`file_formats`（隐式文件）与 `dir_naming`/`dir_file_formats`（隐式子目录及其规则域文件）里，不再每新增一个文件/模块就改 tree（如 `internal/modules` 下 `account`/后续模块由 `dir_naming`/`dir_file_formats` 覆盖）。`.gitkeep` 不写入 tree、不参与任何校验。节点仅 `id`/`props`/`children`，props 为单行 flow mapping；id/kind/ignore 等值不加引号，description 等文案双引号；显式特殊节点可位于规则之外，禁止为个别文件放宽规则。`relations` 只允许 `apps/` 内字面文件对或 `{name}` 通配文件路径模板（模板骨架与渲染结果必须在 `apps/` 内，mapped 单行 flow 列表）；目录本身不是合法端点，目录下批量文件映射写 `apps/.../{name}` 模板；primary 缺失要清理/重新生成 mapped，mapped 缺失要按 primary 重建。新增/调整依赖边界时同步 `apps/` 内目录级 `dependencies` 的 `id`/`description`/`children`（目录可显式或由 dir_naming 隐式覆盖），依赖只能沿父链单向指向祖先目录；外部库版本只由 `platform.versions` 与 manifest 对账。
 - 生成页优先按 `feature.routes` 的 path 挂载（`:param` 自动解析为页面 `info.params`）；`/pages/<page>` 保留为调试入口。`PageShell` 消费 `pageMeta.actions[].steps` 的 operations/actions/broadcasts/views/when/providers/perm、`pageMeta.inits`、`pageMeta.topics` 与生命周期钩子，以及触发点携带的 confirm 文案。
-- 页面场景由 Playwright runner 执行；元素定位使用槽位内 widget 的 `id`，实现侧映射为稳定 `data-testid`，禁止在契约里写 CSS 选择器。
-- 实现完成后按 `acceptance-protocols` / `acceptance-pages` 运行：`make test-acceptance`（需 `ACCEPTANCE_*`）与 `make test-e2e`（需 `E2E_PAGES_READY=1` + `ACCEPTANCE_DATABASE_URL`）。
+- 页面 E2E 仅保留前端实际行为测试；元素定位使用槽位内 widget 的 `id`，实现侧映射为稳定 `data-testid`，禁止在契约里写 CSS 选择器。
+- 实现完成后按需运行 `make test-e2e`（可选 `E2E_BASE_URL`）；该命令只覆盖前端实际行为。
 
-## 6. 完成定义（DoD）
+## 5. 完成定义（DoD）
 
 - [ ] `make contract-check` 通过
 - [ ] `make gen` 幂等，`make gen-check` 通过
@@ -369,8 +291,5 @@ make gen-check
 - [ ] 每个 actions.steps[kind=operations] 都被 flow operation 认领，operation 集合完全一致
 - [ ] 每个页面 `ui.body` 非空，widget ID 全页唯一，字段 bind/source/状态/动作都被绑定
 - [ ] 使用 `info.topics` 时，每个 topic 已在 `topics.yaml` 注册；publishers 对应 `broadcasts` 步骤，subscribers 对应页面 consumer，接收动作未被 trigger/inits 重复绑定
-- [ ] 新增/修改的 query 有 tables 场景；协议层引用 tables；页面层引用 protocols
-- [ ] 正向与反向维度均有覆盖；negative 有明确错误码
-- [ ] 能执行时，`make test-acceptance` / `make test-e2e` 通过；不能执行时已在 PR 说明原因
 - [ ] `contracts/index.yaml` 已同步新增/删除文件
 - [ ] 没有在 `features/pages` / `features/flows` 引用 `data.tables` / `data.queries` / `data.storage`

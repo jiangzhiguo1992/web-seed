@@ -18,7 +18,6 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -120,8 +119,7 @@ func (a *App) deleteAccount(w http.ResponseWriter, r *http.Request) {
 		writeAPIProblem(w, r, generated.CommonBadRequest)
 		return
 	}
-	clock := acceptanceClock(r)
-	deleted, err := account.NewPostgresRepository(a.DB).DeleteAccount(r.Context(), id, clock)
+	deleted, err := account.NewPostgresRepository(a.DB).DeleteAccount(r.Context(), id, time.Now().UTC())
 	if err != nil {
 		writeAPIProblem(w, r, generated.CommonInternal)
 		return
@@ -189,7 +187,7 @@ func (a *App) createAccount(w http.ResponseWriter, r *http.Request) {
 		writeAPIProblem(w, r, generated.CommonInternal)
 		return
 	}
-	item, err := account.NewPostgresRepository(a.DB).CreateAccount(r.Context(), id, input.Number, input.Nickname, input.UserID, acceptanceClock(r))
+	item, err := account.NewPostgresRepository(a.DB).CreateAccount(r.Context(), id, input.Number, input.Nickname, input.UserID, time.Now().UTC())
 	if err != nil {
 		writeAPIProblem(w, r, generated.AccountNumberTaken)
 		return
@@ -220,7 +218,7 @@ func (a *App) updateAccount(w http.ResponseWriter, r *http.Request) {
 	if body.Input != nil {
 		nickname = body.Input.Nickname
 	}
-	item, err := account.NewPostgresRepository(a.DB).UpdateAccount(r.Context(), id, nickname, acceptanceClock(r))
+	item, err := account.NewPostgresRepository(a.DB).UpdateAccount(r.Context(), id, nickname, time.Now().UTC())
 	if err != nil {
 		if errors.Is(err, account.ErrNotFound) {
 			writeAPIProblem(w, r, generated.AccountNotFound)
@@ -250,7 +248,7 @@ func (a *App) setAccountStatus(w http.ResponseWriter, r *http.Request, status in
 		writeAPIProblem(w, r, generated.CommonBadRequest)
 		return
 	}
-	item, err := account.NewPostgresRepository(a.DB).SetStatus(r.Context(), id, status, acceptanceClock(r))
+	item, err := account.NewPostgresRepository(a.DB).SetStatus(r.Context(), id, status, time.Now().UTC())
 	if err != nil {
 		if errors.Is(err, account.ErrNotFound) {
 			writeAPIProblem(w, r, generated.AccountNotFound)
@@ -290,13 +288,6 @@ func intQuery(r *http.Request, key string, fallback int) int {
 }
 
 func nextAccountID(r *http.Request, db *sql.DB) (int64, bool) {
-	if raw := r.Header.Get("X-Acceptance-Id-Seq"); raw != "" {
-		for _, part := range strings.Split(raw, ",") {
-			if id, err := strconv.ParseInt(strings.TrimSpace(part), 10, 64); err == nil && id > 0 {
-				return id, true
-			}
-		}
-	}
 	var id int64
 	if err := db.QueryRowContext(r.Context(), "SELECT COALESCE(MAX(id), 0) + 1 FROM account").Scan(&id); err != nil {
 		return 0, false
@@ -311,15 +302,6 @@ func writeEnvelope(w http.ResponseWriter, status int, data any) {
 func pathID(r *http.Request) (int64, bool) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	return id, err == nil && id > 0
-}
-
-func acceptanceClock(r *http.Request) time.Time {
-	if raw := r.Header.Get("X-Acceptance-Clock"); raw != "" {
-		if value, err := time.Parse(time.RFC3339, raw); err == nil {
-			return value.UTC()
-		}
-	}
-	return time.Now().UTC()
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {

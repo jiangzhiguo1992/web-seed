@@ -23,7 +23,6 @@ func TestStrictIDs(t *testing.T) {
 		ErrorID("account", "ACCOUNT_NOT_FOUND"):                                             "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
 		PermissionID("account_read"):                                                        "platform.rbac.permissions.account_read",
 		RouteID("admin", "account_list"):                                                    "feature.routes.admin.account_list",
-		ScenarioID("scenario.tables.account", "get_account"):                                "scenario.tables.account.scenarios.get_account",
 		StorageTableID("postgres", "webseed", "token_archive"):                              "data.storage.tables.postgres.webseed.token_archive",
 		StorageCacheID("redis", "token"):                                                    "data.storage.caches.redis.token",
 	}

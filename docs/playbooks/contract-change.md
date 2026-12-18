@@ -77,14 +77,14 @@ make contract-impact id=<被修改的 ID>
 | 查询 | `contracts/data/queries/<scope>.yaml` |
 | 枚举 | `contracts/data/enums/<module>.yaml` |
 | 实体 / 生命周期 / 消息队列 | `contracts/capabilities/{services,lifecycles}/**` + `contracts/capabilities/{queues,crons}.yaml` |
-| 路由 / 页面 / 跨页流程 / 启动流程 / 规则 / 验收场景 | `contracts/features/**` |
+| 路由 / 页面 / 跨页流程 / 启动流程 / 规则 | `contracts/features/**` |
 | 错误码 / 权限 / 配置 / 环境 | `contracts/platform/**` |
 
 改的时候：
 
 - 引用写 **ID**，不写文件路径
 - 引用只写在结构化字段（如 `service` / `operation` / `protocol` / `query` / `tables` / `columns` / `source` / `target` / `lifecycles` / `queue`）
-- `features/pages/**` 与 `features/flows/**` **禁止**引用 `data.tables` / `data.queries` / `data.storage`；`scenarios/**` 允许引用 `data.*` 做持久化断言
+- `features/pages/**` 与 `features/flows/**` **禁止**引用 `data.tables` / `data.queries` / `data.storage`
 - 新契约文件必须同步 `contracts/index.yaml`
 
 ### 3.1 新建骨架
@@ -130,14 +130,13 @@ make gen
 按需单独执行：
 
 ```bash
-make gen-openapi   # capabilities/protocols/http/* + apps/* → build/contracts/openapi/<app>.yaml
-make gen-scenarios # scenarios/{tables,protocols/http,pages} → build/contracts/scenarios/
+make gen-openapi   # capabilities/protocols/http/* + apps/* → apps/build/contracts/openapi/<app>.yaml
 make gen-db        # data/tables/* → PostgreSQL schema.sql + migrations
 make gen-graph     # 结构化依赖 → used_by；graph/lineage 按需生成
 make gen-model     # data/entities + data/enums → Go/TS 模型
 ```
 
-> **契约投影物不入库**：`contracts/` 只保留源；OpenAPI 与验收场景写入 gitignored 的 `build/contracts/`。其他生成物（`apps/api/internal/generated/`、`apps/api/migrations/`、前端 `generated/`）仍入库。**禁止手改任何生成物。**
+> **契约投影物不入库**：`contracts/` 只保留源；OpenAPI 写入 gitignored 的 `apps/build/contracts/`。其他生成物（`apps/api/internal/generated/`、`apps/api/migrations/`、前端 `generated/`）仍入库。**禁止手改任何生成物。**
 
 ---
 
@@ -161,7 +160,7 @@ make gen-model     # data/entities + data/enums → Go/TS 模型
 ```bash
 make contract-check          # 结构 / ID / 约束 / 索引 / used_by
 make contract-compat        # enum append-only（默认对比 HEAD^1）
-make gen-check              # 其余入库生成物是否同步；OpenAPI/scenarios 通过重新生成校验
+make gen-check              # 其余入库生成物是否同步；OpenAPI 通过重新生成校验
 make test-api                # 路由集合比对 + 响应 schema 校验
 make test-web                # Playwright 组件验收（Table / Dialog）；无 chromium 时加 PLAYWRIGHT_CHANNEL=chrome
 ```

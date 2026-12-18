@@ -28,7 +28,6 @@ type row struct {
 	ImplementedBy string
 	Asserted      int
 	Dynamic       int
-	Scenario      int
 }
 
 func main() {
@@ -60,7 +59,7 @@ func main() {
 			os.Exit(1)
 		}
 		zero := 0
-		rows, err := loadRows(abs, knownTests(abs), scenarioRefs(abs))
+		rows, err := loadRows(abs, knownTests(abs))
 		if err != nil {
 			fail(err)
 		}
@@ -68,7 +67,7 @@ func main() {
 			if r.Type == "feature.flows" {
 				continue
 			}
-			if r.Asserted == 0 && r.Dynamic == 0 && r.Scenario == 0 {
+			if r.Asserted == 0 && r.Dynamic == 0 {
 				zero++
 			}
 		}
@@ -91,17 +90,17 @@ func main() {
 func build(root string) ([]byte, error) {
 	known := loadKnownRuleIDs(root)
 	testRefs := ruletests.Refs(root, known)
-	rows, err := loadRows(root, testRefs, scenarioRefs(root))
+	rows, err := loadRows(root, testRefs)
 	if err != nil {
 		return nil, err
 	}
 	var buf bytes.Buffer
 	buf.WriteString("# 规则 → 测试映射\n\n")
-	buf.WriteString("> 自动生成；运行 `make gen-rule-tests`。`asserted` 是测试里对 rule ID 的字面断言次数；`dynamic` 是表驱动测试文件中的动态断言引用（每文件计 1）；`scenario` 是 scenario 步骤引用次数；三者都为 0 表示没有可追溯覆盖。feature.flows 规则是软约束索引，`links` 列是引用它的 operation；其他规则的 `links` 列是 checker rule ID。feature.flows 不参与零覆盖门禁。\n\n")
-	buf.WriteString("| type | rule | links | asserted | dynamic | scenario |\n")
-	buf.WriteString("|---|---|---|---|---|---|\n")
+	buf.WriteString("> 自动生成；运行 `make gen-rule-tests`。`asserted` 是测试里对 rule ID 的字面断言次数；`dynamic` 是表驱动测试文件中的动态断言引用（每文件计 1）；两者都为 0 表示没有可追溯覆盖。feature.flows 规则是软约束索引，`links` 列是引用它的 operation；其他规则的 `links` 列是 checker rule ID。feature.flows 不参与零覆盖门禁。\n\n")
+	buf.WriteString("| type | rule | links | asserted | dynamic |\n")
+	buf.WriteString("|---|---|---|---|---|\n")
 	for _, r := range rows {
-		fmt.Fprintf(&buf, "| %s | %s | %s | %d | %d | %d |\n", r.Type, r.Rule, r.ImplementedBy, r.Asserted, r.Dynamic, r.Scenario)
+		fmt.Fprintf(&buf, "| %s | %s | %s | %d | %d |\n", r.Type, r.Rule, r.ImplementedBy, r.Asserted, r.Dynamic)
 	}
 	return buf.Bytes(), nil
 }
@@ -112,7 +111,7 @@ func knownTests(root string) map[string]ruletests.Ref {
 }
 
 // loadRows 读取全部 _meta rules 并填测试引用。
-func loadRows(root string, testRefs map[string]ruletests.Ref, scenario map[string]int) ([]row, error) {
+func loadRows(root string, testRefs map[string]ruletests.Ref) ([]row, error) {
 	var rows []row
 	files, err := filepath.Glob(filepath.Join(root, "contracts/_meta/*.yaml"))
 	if err != nil {
@@ -149,7 +148,6 @@ func loadRows(root string, testRefs map[string]ruletests.Ref, scenario map[strin
 					ImplementedBy: strings.Join(r.ImplementedBy, ", "),
 					Asserted:      tr.Asserted,
 					Dynamic:       tr.Dynamic,
-					Scenario:      scenario[r.ID],
 				})
 			}
 			continue
@@ -166,7 +164,6 @@ func loadRows(root string, testRefs map[string]ruletests.Ref, scenario map[strin
 				ImplementedBy: strings.Join(r.ImplementedBy, ", "),
 				Asserted:      tr.Asserted,
 				Dynamic:       tr.Dynamic,
-				Scenario:      scenario[r.ID],
 			})
 		}
 	}
@@ -199,44 +196,10 @@ func loadRows(root string, testRefs map[string]ruletests.Ref, scenario map[strin
 				ImplementedBy: strings.Join(r.UsedBy, ", "),
 				Asserted:      tr.Asserted,
 				Dynamic:       tr.Dynamic,
-				Scenario:      scenario[id],
 			})
 		}
 	}
 	return rows, nil
-}
-
-// scenarioRefs 统计 scenario 步骤对规则 ID 的引用。
-func scenarioRefs(root string) map[string]int {
-	out := map[string]int{}
-	_ = filepath.WalkDir(filepath.Join(root, "contracts/scenarios"), func(path string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".yaml") {
-			return nil
-		}
-		b, err := os.ReadFile(path)
-		if err != nil {
-			return nil
-		}
-		var doc struct {
-			Scenarios []struct {
-				Steps []struct {
-					Rules []string `yaml:"rules"`
-				} `yaml:"steps"`
-			} `yaml:"scenarios"`
-		}
-		if err := yaml.Unmarshal(b, &doc); err != nil {
-			return nil
-		}
-		for _, sc := range doc.Scenarios {
-			for _, step := range sc.Steps {
-				for _, rule := range step.Rules {
-					out[rule]++
-				}
-			}
-		}
-		return nil
-	})
-	return out
 }
 
 // loadKnownRuleIDs 从生成的 rule_ids_gen.go 读取规则 ID 清单。

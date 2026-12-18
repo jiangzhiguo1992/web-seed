@@ -14,7 +14,7 @@ do_not:
 
 tree:
   - id: apps
-    props: { description: "应用源码根目录：后端 Go API 与前端 Web 工作区；platform.architecture 只约束此处", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+    props: { description: "应用源码根目录：后端 Go API、前端 Web 工作区与构建产物目录 apps/build；platform.architecture 只约束此处", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
     children:
       - id: api
         props: { description: "Go 后端 API 应用：入口、模块、平台适配、生成物与数据库产物", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
@@ -54,10 +54,8 @@ tree:
               - id: modules
                 props: { description: "业务模块根目录：由 derived=module 强制每个 registry module 恰好一个同名子目录；子目录命名与目录内隐式文件格式由 dir_naming/dir_file_formats 规则覆盖", kind: dir, derived: module, fixed: true, ignore: none, public: true, can_create_files: false, can_create_dirs: true, dir_naming: '^[a-z][a-z0-9_]*$', dir_file_formats: [ .go ] }
               - id: platform
-                props: { description: "平台适配层：配置、HTTP 服务器装配、可观测性与验收故障注入", kind: dir, fixed: true, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
+                props: { description: "平台适配层：配置、HTTP 服务器装配、可观测性与追踪", kind: dir, fixed: true, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
                 children:
-                  - id: acceptancefaults
-                    props: { description: "验收故障注入开关包（仅 ACCEPTANCE_FAULTS=1 启用）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]go$', file_formats: [ .go ], can_create_dirs: false }
                   - id: config
                     props: { description: "平台配置加载与校验（消费生成的 internal/generated/config_gen.go）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]go$', file_formats: [ .go ], can_create_dirs: false }
                   - id: httpserver
@@ -72,6 +70,8 @@ tree:
             props: { description: "SQL 查询文件目录（sqlc 输入）；查询文件按 snake_case.sql 规则隐式覆盖", kind: dir, fixed: true, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]sql$', file_formats: [ .sql ], can_create_dirs: false }
           - id: schema.sql
             props: { description: "由 make gen-db 生成：当前契约的 PostgreSQL 目标态 DDL（sqlc 输入，禁止手改；与迁移基线同源）", kind: file, fixed: false, ignore: none, public: false }
+      - id: build
+        props: { description: "仓库生成物根目录（gitignored）：承载契约投影物（OpenAPI、env.example）与本地构建缓存，不参与源码与契约校验", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
       - id: web
         props: { description: "前端 Web 工作区根目录（pnpm workspace）：管理端应用与共享包", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
         children:
@@ -85,12 +85,8 @@ tree:
               - id: dist
                 props: { description: "管理端 Vite 构建产物（gitignore 忽略）", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
               - id: e2e
-                props: { description: "管理端 Playwright E2E 验收测试目录：普通用例按 *.spec.ts 命名规则隐式覆盖，辅助模块与 HTML 承载页显式声明；widgets.generated.spec.ts 为生成物", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9-]*[.]spec[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
+                props: { description: "管理端 Playwright E2E 测试目录：普通用例按 *.spec.ts 命名规则隐式覆盖，HTML 承载页显式声明；不允许引入仅服务已删除场景契约的辅助模块", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9-]*[.]spec[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
                 children:
-                  - id: db.ts
-                    props: { description: "E2E 数据库断言辅助模块：连接 PostgreSQL 并读取种子数据", kind: file, fixed: false, ignore: none, public: false }
-                  - id: manifest.ts
-                    props: { description: "E2E 验收场景清单辅助模块：装载 build/contracts/scenarios 投影", kind: file, fixed: false, ignore: none, public: false }
                   - id: pages.html
                     props: { description: "E2E 页面验收承载页（加载生成的页面实现并挂载测试路由）", kind: file, fixed: false, ignore: none, public: false }
                   - id: ui.html

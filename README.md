@@ -244,7 +244,7 @@ make derive project=<name> module=<go module> scope=<npm scope> [display=<展示
    - 写 `docs/DERIVED.md`，记录来源模板版本与派生参数
    - 安全边界：跳过 `.env` / `.env.local` / `.env.*.local`、符号链接、硬链接及超过 16 MiB 的文件，避免改写仓库外文件或无界占用内存
 5. 删除示例契约与实现（未列入 `delete_after_derive`，按需手工清理）：`data/tables/{account,token,auth_pwd,auth_phone,auth_email,verification_body,verification_action}.yaml`、`data/entities/{account,token,auth_pwd,auth_phone,auth_email,verification_body,verification_action}.yaml`、`data/queries/{account,auth,token,verification}.yaml`、`capabilities/protocols/http/{account,auth}.yaml`、`capabilities/services/{account,auth,token,verification}.yaml`、`capabilities/lifecycles/{account,auth_contact,auth_pwd,token,verification}.yaml`、`capabilities/{topics,crons,dispatches}.yaml` 中的示例项、`features/{pages,flows}/account_*.yaml` 及对应代码
-6. 执行 `make gen-env` 生成 `build/contracts/env.example`（gitignored 参考模板），按需配置环境变量（`.env.local` 不会被自动加载，需显式注入）
+6. 执行 `make gen-env` 生成 `apps/build/contracts/env.example`（gitignored 参考模板），按需配置环境变量（`.env.local` 不会被自动加载，需显式注入）
 
 ---
 

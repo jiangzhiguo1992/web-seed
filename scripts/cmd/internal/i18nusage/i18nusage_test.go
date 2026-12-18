@@ -150,26 +150,6 @@ refs:
 	}
 }
 
-func TestScanSkipsScenarios(t *testing.T) {
-	root := t.TempDir()
-	write(t, root, "contracts/features/x.yaml", `id: feature.x
-refs:
-  - platform.i18n.common.strings.a
-`)
-	write(t, root, "contracts/scenarios/pages/x.yaml", `id: scenarios.pages.x
-refs:
-  - platform.i18n.common.strings.a
-`)
-	usage, err := Scan(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	refs := usage["platform.i18n.common.strings.a"]
-	if len(refs) != 1 || refs[0].ID != "feature.x" {
-		t.Fatalf("scenario reference counted: %+v", refs)
-	}
-}
-
 func TestScanSkipsProseCommentsAndSelf(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "contracts/platform/i18n/common.yaml", `id: platform.i18n.common

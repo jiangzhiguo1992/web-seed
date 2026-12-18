@@ -20,7 +20,7 @@ var allowedOperationExtensions = map[string]bool{
 	"x-service-params": true,
 }
 
-// httpOpInfo 是 scenario 校验所需的 operation 摘要。
+// httpOpInfo 是 operation 摘要索引。
 type httpOpInfo struct {
 	FileID        string
 	Path          string

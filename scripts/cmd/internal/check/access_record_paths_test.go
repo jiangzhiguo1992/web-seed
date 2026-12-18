@@ -27,11 +27,10 @@ func auditRecordPathErrors(t *testing.T, rel, old, new string) []string {
 	storage, _ := asMap(doc["storage"])
 	records := c.parseAccessRecords("contracts/platform/access.yaml", storage)
 	c.checkAccessRecordWiring("contracts/platform/access.yaml", records)
-	c.checkAccessRecordScenarios("contracts/platform/access.yaml", records)
 	return c.errs
 }
 
-func TestAuditRecordWiringAndScenariosValid(t *testing.T) {
+func TestAuditRecordWiringValid(t *testing.T) {
 	if errs := auditRecordPathErrors(t, "", "", ""); len(errs) != 0 {
 		t.Fatalf("valid audit record wiring rejected: %v", errs)
 	}
@@ -81,52 +80,6 @@ func TestAuditRecordWiringRejectsBrokenFieldPath(t *testing.T) {
 				t.Fatalf("missing %q in: %v", tc.want, errs)
 			}
 			mustContainRule(t, errs, "access-record-wiring")
-		})
-	}
-}
-
-func TestAuditRecordScenariosRejectMissingFields(t *testing.T) {
-	cases := []struct {
-		name string
-		rel  string
-		old  string
-		new  string
-		want string
-	}{
-		{
-			name: "table scenario input missing field",
-			rel:  "contracts/scenarios/tables/audit.yaml",
-			old: `      trace_id: "trace-1001"
-`,
-			want: "input is missing storage.records.backend field trace_id",
-		},
-		{
-			name: "table scenario expected row missing field",
-			rel:  "contracts/scenarios/tables/audit.yaml",
-			old:  `, trace_id: "trace-1001"`,
-			want: "expect.db.added has no storage.records.backend field trace_id",
-		},
-		{
-			name: "protocol scenario body missing field",
-			rel:  "contracts/scenarios/protocols/http/audit.yaml",
-			old: `            trace_id: "trace-1002"
-`,
-			want: "when.body is missing storage.records.frontend field trace_id",
-		},
-		{
-			name: "protocol scenario expected row missing field",
-			rel:  "contracts/scenarios/protocols/http/audit.yaml",
-			old:  `, trigger: "click"`,
-			want: "expect.db.added has no storage.records.frontend field trigger",
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			errs := auditRecordPathErrors(t, tc.rel, tc.old, tc.new)
-			if !strings.Contains(strings.Join(errs, "\n"), tc.want) {
-				t.Fatalf("missing %q in: %v", tc.want, errs)
-			}
-			mustContainRule(t, errs, "access-record-scenario")
 		})
 	}
 }

@@ -1,5 +1,7 @@
 # 0043 审计记录字段的赋值链与验收场景覆盖校验
 
+> **2026-12-18 后续变更**：scenario 契约、场景投影与验收执行链已整体移除；本文仅保留历史记录，现行约定见 [ADR 0063](0063-remove-scenario-contracts-and-move-build.md)。
+
 - 状态：Accepted（2026-12-16 已实施）
 - 日期：2026-12-16
 - 关联：[0042](0042-platform-env-logs-access-records-and-full-ids.md)、`contracts/_meta/platform.access.yaml`、`contracts/platform/access.yaml`、`contracts/capabilities/services/audit.yaml`、`contracts/data/queries/audit.yaml`、`contracts/scenarios/tables/audit.yaml`、`contracts/scenarios/protocols/http/audit.yaml`、`scripts/cmd/internal/check/access.go`、`scripts/cmd/internal/check/access_record_paths_test.go`

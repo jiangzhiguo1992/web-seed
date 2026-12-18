@@ -14,7 +14,7 @@ import (
 	"os"
 )
 
-// loadContractDocs 读取 contracts 下全部非 scenarios 契约文件，键为文件头 id。
+// loadContractDocs 读取 contracts 下全部非元数据/生成物契约文件，键为文件头 id。
 func (c *Checker) loadContractDocs() (map[string]map[string]any, error) {
 	docs := map[string]map[string]any{}
 	err := filepath.WalkDir(filepath.Join(c.root, "contracts"), func(path string, d fs.DirEntry, err error) error {
@@ -23,7 +23,7 @@ func (c *Checker) loadContractDocs() (map[string]map[string]any, error) {
 		}
 		if d.IsDir() {
 			switch d.Name() {
-			case "_meta", "generated", "scenarios":
+			case "_meta", "generated":
 				return fs.SkipDir
 			}
 			return nil
@@ -47,7 +47,7 @@ func (c *Checker) loadContractDocs() (map[string]map[string]any, error) {
 	return docs, err
 }
 
-// checkReferenceOwners 扫描 contracts 下全部契约（scenarios 除外）中的 errors/i18n 引用并校验归属。
+// checkReferenceOwners 扫描 contracts 下全部契约中的 errors/i18n 引用并校验归属。
 func (c *Checker) checkReferenceOwners() {
 	docs, err := c.loadContractDocs()
 	if err != nil {

@@ -1,4 +1,4 @@
-// Package i18nusage 扫描 contracts 中的 platform.i18n.* 引用（scenarios 除外），
+// Package i18nusage 扫描 contracts 中的 platform.i18n.* 引用，
 // 计算每个文案的 used_by（契约文件 ID + 引用次数），并读取 _base 与按业务域拆分的文案目录。
 package i18nusage
 
@@ -46,11 +46,10 @@ var proseKeys = map[string]bool{
 	"non_breaking": true, "process": true, "scope": true, "examples": true,
 }
 
-// Scan 返回 string id -> 引用契约列表（按 id 排序）；scenarios 不参与统计。
+// Scan 返回 string id -> 引用契约列表（按 id 排序）。
 func Scan(root string) (map[string][]Ref, error) {
 	return ScanReferences(root, I18nRefRe, []string{
 		filepath.Join(root, "contracts/platform/i18n"),
-		filepath.Join(root, "contracts/scenarios"),
 	})
 }
 
@@ -63,7 +62,7 @@ type FileReferences struct {
 
 // ScanFileReferences 按文件返回引用统计；includeProse=false 时跳过说明性字段（用于 used_by 计数），
 // includeProse=true 时扫描全部 YAML 标量（用于归属校验，YAML 注释永远不算）。
-// _meta、generated、scenarios 与 skipDirs 指定的目录不参与统计。
+// _meta、generated 与 skipDirs 指定的目录不参与统计。
 func ScanFileReferences(root string, re *regexp.Regexp, skipDirs []string, includeProse bool) ([]FileReferences, error) {
 	skip := map[string]bool{}
 	for _, dir := range skipDirs {
@@ -76,7 +75,7 @@ func ScanFileReferences(root string, re *regexp.Regexp, skipDirs []string, inclu
 		}
 		if d.IsDir() {
 			switch d.Name() {
-			case "_meta", "generated", "scenarios":
+			case "_meta", "generated":
 				return fs.SkipDir
 			}
 			if skip[filepath.Clean(path)] {

@@ -195,6 +195,7 @@ storage:
         - "geolocation"
         - "password_confirmation"
         - "otp"
+
   tables:
     - table: audit_backend_log
       used_by:

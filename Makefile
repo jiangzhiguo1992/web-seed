@@ -4,8 +4,8 @@ SHELL := /bin/bash
 APP_API := apps/api
 COMPOSE_FILE := deploys/compose.yaml
 
-.PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools lint-web-styles lint-web-boundaries typecheck versions-report deploy-check deploy-build \
-        gen gen-openapi gen-http-routes gen-http-routes-check gen-rbac gen-rbac-check gen-db gen-db-check gen-api-client gen-api-client-check gen-openapi-types gen-openapi-types-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
+.PHONY: help build build-api build-web test test-api test-tools test-web test-e2e lint lint-api lint-tools lint-web-styles lint-web-boundaries typecheck versions-report deploy-check deploy-build \
+        gen gen-openapi gen-http-routes gen-http-routes-check gen-rbac gen-rbac-check gen-db gen-db-check gen-api-client gen-api-client-check gen-openapi-types gen-openapi-types-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
         gen-config gen-config-check gen-env gen-env-check gen-rule-ids check-rule-ids gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage gen-i18n-usage-check coverage-api audit-types audit-meta-text audit-architecture dev api-dev web-dev compose-up compose-down doctor derive derive-smoke check-docs check-index
 
 help: ## 显示可用目标
@@ -24,7 +24,7 @@ test: test-api test-tools ## 运行测试（API + 契约工具）
 test-api: ## Go 测试
 	cd $(APP_API) && go test ./...
 
-test-tools: gen-scenarios ## 契约工具测试
+test-tools: ## 契约工具测试
 	cd scripts/cmd && go test ./...
 
 test-race: ## Go 竞态测试
@@ -72,14 +72,13 @@ gen: ## 重新生成契约产物
 	$(MAKE) gen-errors
 	$(MAKE) gen-db SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-api-client SKIP_CONTRACT_CHECK=1
-	$(MAKE) gen-scenarios SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-styles SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-pages SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-widgets SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-rule-ids
 	$(MAKE) gen-rule-tests
 
-gen-openapi: contract-check ## 合并 protocols/http/* → build/contracts/openapi
+gen-openapi: contract-check ## 合并 protocols/http/* → apps/build/contracts/openapi
 	cd scripts/cmd && go run ./gen_openapi -root "$(CURDIR)"
 
 gen-http-routes: contract-check ## HTTP 契约 + access → docs/contracts/generated/http-routes.md
@@ -122,7 +121,7 @@ gen-i18n-usage: ## 扫描 platform.i18n.strings 引用 → strings[].used_by
 gen-i18n-usage-check: ## 校验 strings[].used_by 是否最新
 	cd scripts/cmd && go run ./gen_i18n_usage -root "$(CURDIR)" -check
 
-gen-check-core: ## 校验除规则测试映射外的生成物；build/contracts 投影（env/OpenAPI/scenarios）重新生成
+gen-check-core: ## 校验除规则测试映射外的生成物；apps/build/contracts 投影（env/OpenAPI）重新生成
 	$(MAKE) gen-i18n-usage-check
 	$(MAKE) contract-check
 	$(MAKE) check-rule-ids
@@ -137,7 +136,6 @@ gen-check-core: ## 校验除规则测试映射外的生成物；build/contracts 
 	$(MAKE) gen-errors-check
 	$(MAKE) gen-db-check
 	$(MAKE) gen-api-client-check
-	$(MAKE) gen-scenarios SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-styles-check SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-pages-check
 	$(MAKE) gen-pages-coverage
@@ -176,10 +174,10 @@ gen-config: ## platform/configs.yaml → Go 配置默认值投影（apps/api/int
 gen-config-check: ## 校验 config_gen.go 是否最新
 	cd scripts/cmd && go run ./gen_config -root "$(CURDIR)" -check
 
-gen-env: ## platform/configs.yaml → build/contracts/env.example
+gen-env: ## platform/configs.yaml → apps/build/contracts/env.example
 	./scripts/gen-env.sh
 
-gen-env-check: ## 校验 build/contracts/env.example 是否最新
+gen-env-check: ## 校验 apps/build/contracts/env.example 是否最新
 	./scripts/gen-env.sh -check
 
 gen-rule-tests: ## 规则 → 测试映射（docs/contracts/generated/rule-tests.md）
@@ -187,21 +185,6 @@ gen-rule-tests: ## 规则 → 测试映射（docs/contracts/generated/rule-tests
 
 gen-rule-tests-check: ## 校验规则测试映射是否最新（CI）
 	cd scripts/cmd && go run ./gen_rule_tests -root "$(CURDIR)" -check -max-zero 0
-
-gen-scenarios: contract-check ## 把 tables/协议/页面验收场景投影为 build/contracts/scenarios
-	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)"
-
-gen-scenarios-strict: contract-check ## 严格校验全部 query/operation/页面动作都有正反场景（当前为覆盖目标）
-	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -strict
-
-gen-scenarios-strict-tables: contract-check ## 严格校验每个 query 的正反与返回覆盖
-	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -strict-tables
-
-gen-scenarios-strict-protocols: contract-check ## 严格校验每个 operation/状态/错误码覆盖
-	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -strict-protocols
-
-gen-scenarios-strict-pages: contract-check ## 严格校验每个页面动作覆盖
-	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -strict-pages
 
 gen-styles: contract-check ## _meta/_styles.yaml + _widgets.recipes → theme.css / design-system.json / styles.md / preview
 	cd scripts/cmd && go run ./gen_styles -root "$(CURDIR)"
@@ -271,14 +254,8 @@ db-verify: ## 空库重放迁移并与契约目标态比对（P5）
 	@echo "db-verify: 尚未实现（P5）"
 	@exit 1
 
-test-acceptance: gen-scenarios ## HTTP 验收（需 ACCEPTANCE_BASE_URL + ACCEPTANCE_DATABASE_URL；一次性 PG）
-	cd scripts/cmd && go run ./acceptance_http -root "$(CURDIR)"
-
-test-acceptance-seed: gen-scenarios ## 用真实 schema 验证生成场景的 given.db 可 seed（需 ACCEPTANCE_DATABASE_URL）
-	cd scripts/cmd && go test ./internal/acceptance -run 'TestGenerated.*Seeds' -count=1
-
-test-e2e: gen-scenarios ## Playwright 页面验收（需 E2E_PAGES_READY=1 + ACCEPTANCE_DATABASE_URL；可选 E2E_BASE_URL）
-	@if [ "$$E2E_PAGES_READY" != "1" ] || [ -z "$$ACCEPTANCE_DATABASE_URL" ]; then echo "test-e2e: skipped（需 E2E_PAGES_READY=1 与 ACCEPTANCE_DATABASE_URL）"; else pnpm -C apps/web/admin test:e2e; fi
+test-e2e: ## Playwright 页面/UI/a11y 测试（可选 E2E_BASE_URL；未设置时自动启动 Vite）
+	pnpm -C apps/web/admin test:e2e
 
 dev: ## 本地开发说明（P3 串接）
 	@echo "分别运行: make compose-up && make api-dev && make web-dev"

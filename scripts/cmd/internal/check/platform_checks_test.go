@@ -27,7 +27,7 @@ func TestMonitoringContractDeferred(t *testing.T) {
 func TestQualityBaseURLSource(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/index.yaml", "entries:\n  - { id: platform.env }\n")
-	body := "e2e:\n  required_scenarios: []\n  base_url_source: platform.env\ngates: []\nmust_test: []\n"
+	body := "e2e:\n  tool: playwright\n  base_url_source: platform.env\ngates: []\nmust_test: []\n"
 	writeCapFile(t, root, "contracts/platform/quality.yaml", body)
 	c := &Checker{root: root}
 	c.checkQuality()
@@ -131,7 +131,7 @@ func TestQualityCoverageAndMustTest(t *testing.T) {
 must_test:
   - { id: required_missing, why: "x", where: apps/api/missing_test.go, status: required }
   - { id: planned_missing, why: "x", where: apps/api/planned_test.go, status: planned }
-e2e: { tool: playwright, required_scenarios: [], base_url_source: platform.foo }
+e2e: { tool: playwright, base_url_source: platform.foo }
 gates: []
 `)
 	c := &Checker{root: root}

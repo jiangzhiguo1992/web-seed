@@ -19,7 +19,6 @@ var domainFiles = map[string]string{
 	"http_types.go":    "http",
 	"lifecycles.go":    "lifecycles",
 	"pages.go":         "pages",
-	"scenario.go":      "scenario",
 	"cap_queues.go":    "async",
 	"cap_crons.go":     "async",
 	"routes.go":        "routes",

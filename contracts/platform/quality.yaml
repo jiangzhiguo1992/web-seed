@@ -52,13 +52,6 @@ must_test:
 
 e2e:
   tool: playwright
-  required_scenarios:
-    - scenario.protocols.http.account.scenarios.create_success
-    - scenario.pages.account.scenarios.create_success
-    - scenario.pages.account.scenarios.delete_success
-    - scenario.pages.auth.scenarios.login_submit_success
-    - scenario.pages.auth.scenarios.current_account_refresh_success
-    - scenario.pages.auth.scenarios.account_security_bind_email_success
   base_url_source: platform.env
 
 ci:
@@ -68,7 +61,6 @@ ci:
     - { name: web, commands: [ "pnpm -r build", "pnpm -r --if-present typecheck" ], blocking: true }
     - { name: docs, commands: [ "./scripts/check-docs.sh" ], blocking: true }
     - { name: tools, commands: [ "go build ./...", "go vet ./...", "gofmt -l .", "go test ./...", "make lint-web-styles", "make lint-web-boundaries" ], blocking: true }
-    - { name: acceptance-seed, commands: [ "make test-acceptance-seed" ], blocking: true }
     - { name: contracts, commands: [ "make check-rule-ids", "make audit-types", "make contract-check", "make versions-report", "make check-index", "make gen-check-core" ], blocking: true }
     - { name: derive-smoke, commands: [ "make derive-smoke" ], blocking: true }
     - { name: contract-compat, commands: [ "make contract-compat" ], blocking: true }
@@ -85,9 +77,5 @@ gates:
   - { name: go-race, command: make test-race, blocking: true }
   - { name: api-coverage, command: make coverage-api, blocking: true }
   - { name: web-test, command: make test-web, blocking: false, note: "P7 接入 Vitest 后改为 true" }
-  - { name: e2e, command: make test-e2e, blocking: false, note: "Playwright runner 已接入；前端页面实现并设置 E2E_PAGES_READY=1 后改为 true" }
-  - { name: http-acceptance, command: make test-acceptance, blocking: false, note: "需 ACCEPTANCE_BASE_URL + ACCEPTANCE_DATABASE_URL；API 实现 X-Acceptance-* 注入头后启用" }
-  - { name: scenario-strict-tables, command: make gen-scenarios-strict-tables, blocking: true }
-  - { name: scenario-strict-protocols, command: make gen-scenarios-strict-protocols, blocking: true }
-  - { name: scenario-strict-pages, command: make gen-scenarios-strict-pages, blocking: false, note: "23 个页面动作待补；补齐后转 true" }
+  - { name: e2e, command: make test-e2e, blocking: false, note: "Playwright 前端测试已接入；当前不阻断合入" }
   - { name: a11y, command: "pnpm -C apps/web/admin test:e2e -- a11y", blocking: false, note: "a11y.spec.ts 已存在；CI 接线后转 true" }

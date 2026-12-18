@@ -89,7 +89,7 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-`+base+"\n")
+`+base+"\nstrings: []\n")
 	writeCapFile(t, root, "contracts/platform/i18n/common.yaml", `id: platform.i18n.common
 summary: "x"
 owner_module: platform.registry.modules.`+owner+`
