@@ -620,6 +620,9 @@ services:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors: [ ]
         query: data.queries.attachment.queries.soft_delete_stale_uploads
+        lifecycles:
+          - cap.lifecycles.attachment.destroy
+          - cap.lifecycles.attachment.gates.from_available_failure_uploading
         rules: [ ]
         goto: soft_delete_failed
       - id: soft_delete_failed
@@ -632,6 +635,9 @@ services:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors: [ ]
         query: data.queries.attachment.queries.soft_delete_stale_failed_uploads
+        lifecycles:
+          - cap.lifecycles.attachment.destroy
+          - cap.lifecycles.attachment.gates.from_available_failure_uploading
         rules: [ ]
         goto: sum
       - id: sum

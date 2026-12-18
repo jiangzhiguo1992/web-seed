@@ -22,6 +22,7 @@
 | cap.crons | cron-service | cron-service, cron-structure, service-ref | 1 | 1 |
 | cap.crons | cron-marker | cron-marker | 2 | 1 |
 | cap.crons | cron-schedule | cron-schedule | 2 | 1 |
+| cap.crons | cron-concurrency | cron-concurrency | 4 | 0 |
 | cap.http_route | http-route | http-route | 2 | 0 |
 | cap.http_route | http-route-version | http-route-version | 1 | 0 |
 | cap.http_route | http-route-access | http-route-access | 1 | 1 |
@@ -58,7 +59,9 @@
 | cap.protocols.http | http-service-return | http-service-return | 3 | 1 |
 | cap.protocols.http | http-errors | http-errors | 2 | 2 |
 | cap.queues | queue-payload-id | queue-payload-id | 3 | 1 |
-| cap.queues | queue-ordering | queue-ordering | 2 | 1 |
+| cap.queues | queue-ordering | queue-ordering | 3 | 1 |
+| cap.queues | queue-capacity | queue-capacity | 1 | 0 |
+| cap.queues | queue-concurrency | queue-concurrency | 1 | 1 |
 | cap.queues | queue-structure | queue-structure | 6 | 1 |
 | cap.queues | queue-service | queue-service | 3 | 1 |
 | cap.queues | queue-timing | queue-timing | 2 | 1 |
@@ -71,7 +74,8 @@
 | cap.services | service-ref | service-ref, entity-validation-ref | 8 | 1 |
 | cap.services | service-owner-write | service-owner-write | 1 | 1 |
 | cap.services | service-query-module | service-query-module | 1 | 0 |
-| cap.services | service-errors | service-errors | 2 | 0 |
+| cap.services | service-errors | service-errors | 3 | 0 |
+| cap.services | service-query-lifecycle | service-query-lifecycle | 4 | 0 |
 | cap.services | service-rule-closure | service-rule-closure | 1 | 1 |
 | cap.services | service-visibility | service-visibility, async-service | 1 | 1 |
 | cap.services | service-page-schema | service-page-schema | 1 | 0 |

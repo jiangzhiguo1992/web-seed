@@ -171,6 +171,8 @@ type Checker struct {
 	lifecycleSubjectDims      map[string]map[string]bool
 	queryReturnTypes          map[string]map[string]returnType
 	queuePayloads             map[string]map[string]payloadField
+	queueSyncErrors           map[string]map[string]bool
+	cronSyncErrors            map[string]map[string]bool
 	configParams              map[string]configParam
 	configParamsLoaded        bool
 	inlineSeq                 int
@@ -184,6 +186,7 @@ type Checker struct {
 	ruleOwner                 map[string]string
 	stepQueryPattern          string
 	stepServicePattern        string
+	lifecycleColumns          map[string]map[string]bool
 }
 
 // Options 控制只在契约夹具中使用的校验豁免；生产 contract-check 使用零值。

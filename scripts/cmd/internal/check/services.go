@@ -416,6 +416,9 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 					}
 				} else {
 					c.checkExternalProtocolStep(op, input, step, rel, stepID)
+					for code := range op.PlatformErrors {
+						addExpected(code, ref)
+					}
 				}
 			}
 			if step["output"] == nil {
@@ -432,6 +435,11 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				c.rulef("service-step-shape", "%s: step %s kind=queue output must be empty", rel, stepID)
 			}
 			c.checkStepQueueTarget(step, input, rel, stepID, queueIDs, tc)
+			if ref := stringValue(step["queue"]); ref != "" {
+				for code := range c.queueSyncErrors[ref] {
+					addExpected(code, ref)
+				}
+			}
 		case "cron_start", "cron_stop":
 			ref := stringValue(step["cron"])
 			if ref == "" {
@@ -447,8 +455,10 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			if len(asList(step["output"])) > 0 {
 				c.rulef("service-step-shape", "%s: step %s kind=%s output must be empty", rel, stepID, kind)
 			}
-			if len(stepErrors(step["errors"])) > 0 {
-				c.rulef("service-step-shape", "%s: step %s kind=%s errors must be empty", rel, stepID, kind)
+			if ref != "" {
+				for code := range c.cronSyncErrors[ref] {
+					addExpected(code, ref)
+				}
 			}
 		case "when":
 			if len(asList(step["output"])) > 0 {
@@ -486,6 +496,11 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			if !lifecycleRefs[lc.Ref] {
 				c.rulef("service-ref", "%s: step %s unknown lifecycle ref %s", rel, stepID, lc.Ref)
 				continue
+			}
+		}
+		if kind == "query" {
+			if q := c.queries[stringValue(step["query"])]; q != nil {
+				c.checkStepQueryLifecycleBindings(rel, stepID, q, refs)
 			}
 		}
 
@@ -1015,6 +1030,48 @@ func (c *Checker) checkStepOutputTarget(step map[string]any, target map[string]r
 		targetNullable := rt.nullable || strings.HasPrefix(strings.TrimSpace(rt.typ), "*")
 		if nullable != targetNullable {
 			c.rulef("service-output-nullable", "%s: step %s output %s nullable=%t does not match %s return nullable=%t", rel, stepID, name, nullable, where, targetNullable)
+		}
+	}
+}
+
+// checkStepQueryLifecycleBindings 校验非 read 查询写入生命周期列时，
+// 调用步骤必须声明该列所属生命周期的正确载体引用。
+func (c *Checker) checkStepQueryLifecycleBindings(rel, stepID string, q *queryInfo, refs []stepLifecycleRef) {
+	if q == nil {
+		return
+	}
+	reported := map[string]bool{}
+	for _, tableRef := range q.TableRefs {
+		if tableRef.Kind == "" || tableRef.Kind == "read" {
+			continue
+		}
+		tableID := c.resolveTableID(tableRef.Table)
+		for _, column := range tableRef.Columns {
+			fullColumn := tableID + ".columns." + column
+			for lifecycleID := range c.lifecycleColumns[fullColumn] {
+				key := lifecycleID + "\x00" + tableRef.Kind + "\x00" + fullColumn
+				if reported[key] {
+					continue
+				}
+				reported[key] = true
+				ok := false
+				for _, ref := range refs {
+					if !strings.HasPrefix(ref.Ref, lifecycleID+".") {
+						continue
+					}
+					switch tableRef.Kind {
+					case "create":
+						ok = ok || ref.Ref == lifecycleID+".create"
+					case "delete":
+						ok = ok || ref.Ref == lifecycleID+".destroy"
+					default:
+						ok = ok || ref.Kind == "transitions" || ref.Kind == "gates"
+					}
+				}
+				if !ok {
+					c.rulef("service-query-lifecycle", "%s: step %s query %s writes lifecycle column %s but lifecycles lacks the required %s reference for %s", rel, stepID, q.ID, fullColumn, tableRef.Kind, lifecycleID)
+				}
+			}
 		}
 	}
 }

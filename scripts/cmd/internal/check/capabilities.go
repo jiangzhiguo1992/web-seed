@@ -207,6 +207,14 @@ func (c *Checker) checkCapabilities() {
 		Entities:   c.entityFiles(),
 		Lifecycles: lifecycleFiles,
 		Tables:     tableFiles,
+		Queues:     glob(c.root, filepath.Join(queuesSchema.Targets.Dir, queuesSchema.Targets.Glob)),
+		Crons:      glob(c.root, filepath.Join(cronSchema.Targets.Dir, cronSchema.Targets.Glob)),
+		ExternalProtocols: func() []string {
+			if externalSchema == nil {
+				return nil
+			}
+			return glob(c.root, filepath.Join(externalSchema.Targets.Dir, externalSchema.Targets.Glob))
+		}(),
 	})
 	if err != nil {
 		c.rulef("schema.load", "load step closure: %v", err)
@@ -531,6 +539,7 @@ func (c *Checker) checkCapabilities() {
 	c.ruleIDSet = ruleIDs
 	queueIDs := map[string]bool{}
 	c.queuePayloads = map[string]map[string]payloadField{}
+	c.queueSyncErrors = map[string]map[string]bool{}
 	if doc, err := loadYAML(filepath.Join(c.root, queuesSchema.Targets.Dir, queuesSchema.Targets.Glob)); err == nil {
 		for _, raw := range asList(doc["queues"]) {
 			item, _ := asMap(raw)
@@ -541,8 +550,13 @@ func (c *Checker) checkCapabilities() {
 			full := contractid.QueueID(id)
 			queueIDs[full] = true
 			c.queuePayloads[full] = messagePayloadFields(item["payload"])
+			c.queueSyncErrors[full] = map[string]bool{}
+			for _, code := range stringList(item["sync_errors"]) {
+				c.queueSyncErrors[full][code] = true
+			}
 		}
 	}
+	c.cronSyncErrors = map[string]map[string]bool{}
 	if doc, err := loadYAML(filepath.Join(c.root, cronSchema.Targets.Dir, cronSchema.Targets.Glob)); err == nil {
 		for _, raw := range asList(doc["crons"]) {
 			item, _ := asMap(raw)
@@ -553,11 +567,16 @@ func (c *Checker) checkCapabilities() {
 			full := contractid.CronID(id)
 			c.cronIDs[full] = true
 			c.cronServices[full] = stringValue(item["service"])
+			c.cronSyncErrors[full] = map[string]bool{}
+			for _, code := range stringList(item["sync_errors"]) {
+				c.cronSyncErrors[full][code] = true
+			}
 		}
 	}
 	c.lifecycleSubjectTables = map[string]map[string]bool{}
 	c.lifecycleSubjectEntities = map[string]map[string]bool{}
 	c.lifecycleSubjectDims = map[string]map[string]bool{}
+	c.lifecycleColumns = map[string]map[string]bool{}
 	requiresGraph := map[string][]string{}
 	dimensions := map[string]string{}
 	enumStates := map[string]map[string]bool{}
@@ -595,6 +614,12 @@ func (c *Checker) checkCapabilities() {
 				c.lifecycleSubjectDims[fileID] = map[string]bool{}
 			}
 			c.lifecycleSubjectDims[fileID][subj.Entity+"\x00"+subj.Field] = true
+			if subj.ColumnRef != "" {
+				if c.lifecycleColumns[subj.ColumnRef] == nil {
+					c.lifecycleColumns[subj.ColumnRef] = map[string]bool{}
+				}
+				c.lifecycleColumns[subj.ColumnRef][fileID] = true
+			}
 			key := subj.Entity + "." + subj.Field
 			if prev, ok := dimensions[key]; ok {
 				c.rulef("lifecycle-dimension", "%s: dimension %s already declared by %s", rel, key, prev)

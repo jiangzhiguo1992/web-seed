@@ -104,3 +104,4 @@ gates:
     implemented_by:
       - cap.services.verification.services.send.steps.mark_failed
       - cap.services.verification.services.verify.steps.consume
+      - cap.services.verification.services.verify.steps.increment

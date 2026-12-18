@@ -93,14 +93,6 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 			t.Fatalf("cron_start %s must be accepted as a carrier field: %s", field, got)
 		}
 	}
-	badStopShape := map[string]any{}
-	for k, v := range stopValid {
-		badStopShape[k] = v
-	}
-	badStopShape["errors"] = []any{map[string]any{"error": "platform.errors.x.errors.X", "sources": []any{"self"}}}
-	if got := run(badStopShape); !strings.Contains(got, "errors must be empty") {
-		t.Fatalf("cron_stop errors not reported: %s", got)
-	}
 	crossStop := &Checker{
 		cronIDs:      map[string]bool{"cap.crons.crons.cleanup": true},
 		cronServices: map[string]string{"cap.crons.crons.cleanup": "cap.services.x.services.other"},

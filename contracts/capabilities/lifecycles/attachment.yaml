@@ -25,6 +25,8 @@ create:
 destroy:
   requires: [ ]
   implemented_by:
+    - cap.services.attachment.services.cleanup_stale_uploads.steps.soft_delete_failed
+    - cap.services.attachment.services.cleanup_stale_uploads.steps.soft_delete_stale
     - cap.services.attachment.services.complete_upload.steps.soft_delete_old
     - cap.services.attachment.services.delete.steps.soft_delete_attachment
 transitions:
@@ -50,6 +52,8 @@ gates:
     implemented_by:
       - cap.services.attachment.services.complete_upload.steps.soft_delete_old
       - cap.services.attachment.services.delete.steps.soft_delete_attachment
+      - cap.services.attachment.services.cleanup_stale_uploads.steps.soft_delete_stale
+      - cap.services.attachment.services.cleanup_stale_uploads.steps.soft_delete_failed
   - id: from_uploading
     description: "仅允许当前状态为 uploading 的附件完成上传或标记失败"
     values: [ uploading ]

@@ -723,14 +723,22 @@ do_not: []
 crons:
   - id: job
     summary: "x"
+    sync_errors: []
     service: cap.services.a.services.get
     schedule: "* * * * *"
     overlap: forbid
+    max_concurrency: 1
+    execution_timeout: 10m
+    lease_ttl: 20m
   - id: other
     summary: "x"
+    sync_errors: []
     service: cap.services.a.services.get
     schedule: "* * * * *"
     overlap: forbid
+    max_concurrency: 1
+    execution_timeout: 10m
+    lease_ttl: 20m
 `
 	if err := os.WriteFile(filepath.Join(dir, "crons.yaml"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)

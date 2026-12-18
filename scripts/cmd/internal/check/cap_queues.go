@@ -25,6 +25,7 @@ func (c *Checker) checkQueuesDoc(schema *Schema, serviceMeta map[string]serviceM
 		payload := messagePayloadFields(item["payload"])
 		c.checkQueuePayloadIdentity(rel, name, item["payload"])
 		c.checkQueueOrdering(rel, name, item["ordering"], payload)
+		c.checkQueueCapacity(rel, name, item["capacity"], item["sync_errors"])
 		c.checkPayloadTypes(rel, name, item["payload"])
 		c.checkQueueTiming(rel, name, item["delay"], item["timeout"])
 		full := contractid.QueueID(name)
@@ -59,6 +60,7 @@ func (c *Checker) checkQueuesDoc(schema *Schema, serviceMeta map[string]serviceM
 			consumer, _ := asMap(rawConsumer)
 			consumerName := stringValue(consumer["id"])
 			svc := stringValue(consumer["service"])
+			c.checkQueueConcurrency(rel, name+"."+consumerName, consumer)
 			c.checkPayloadConsumer(rel, name+"."+consumerName, payload, svc, serviceMeta, kind == "command")
 			if _, hasID := payload["id"]; hasID {
 				if meta, ok := serviceMeta[svc]; ok && meta.params != nil && !meta.params["id"] {
@@ -95,8 +97,42 @@ func (c *Checker) checkQueueOrdering(rel, name string, raw any, payload map[stri
 		return
 	}
 	ordering, _ := raw.(string)
-	if _, ok := payload[ordering]; !ok {
+	field, ok := payload[ordering]
+	if !ok {
 		c.rulef("queue-ordering", "%s.%s: ordering %q must name a payload field", rel, name, ordering)
+		return
+	}
+	if !field.required {
+		c.rulef("queue-ordering", "%s.%s: ordering field %q must be required in payload", rel, name, ordering)
+	}
+}
+
+// checkQueueCapacity 校验队列容量与满时策略；drop 必须由同步错误告知调用方。
+func (c *Checker) checkQueueCapacity(rel, name string, raw, rawErrors any) {
+	capacity, ok := asMap(raw)
+	if !ok {
+		return
+	}
+	if stringValue(capacity["on_full"]) == "drop" && len(stringList(rawErrors)) == 0 {
+		c.rulef("queue-capacity", "%s.%s: capacity.on_full=drop requires at least one sync_errors entry", rel, name)
+	}
+}
+
+// checkQueueConcurrency 校验消费者并发上限与消息执行租约之间的时间关系。
+func (c *Checker) checkQueueConcurrency(rel, name string, consumer map[string]any) {
+	lease, hasLease := consumer["lease_ttl"]
+	execution, hasExecution := consumer["execution_timeout"]
+	if !hasLease {
+		return
+	}
+	if !hasExecution {
+		c.rulef("queue-concurrency", "%s.%s: lease_ttl requires execution_timeout", rel, name)
+		return
+	}
+	leaseSeconds, leaseOK := parseQueueDuration(stringValue(lease))
+	execSeconds, execOK := parseQueueDuration(stringValue(execution))
+	if leaseOK && execOK && leaseSeconds <= execSeconds {
+		c.rulef("queue-concurrency", "%s.%s: lease_ttl %s must be greater than execution_timeout %s", rel, name, stringValue(lease), stringValue(execution))
 	}
 }
 

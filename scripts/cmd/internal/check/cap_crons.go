@@ -28,6 +28,7 @@ func (c *Checker) checkCronsDoc(schema *Schema, serviceMeta map[string]serviceMe
 				c.rulef("cron-schedule", "%s.%s: invalid timezone %q: %v", rel, name, tz, err)
 			}
 		}
+		c.checkCronConcurrency(rel, name, item)
 		svc := stringValue(item["service"])
 		itemID := contractid.CronID(name)
 		declaredStarts := map[string]bool{}
@@ -69,6 +70,36 @@ func (c *Checker) checkCronsDoc(schema *Schema, serviceMeta map[string]serviceMe
 		c.bindAsyncService(rel, "cron", name, itemID, svc, "cron-service", "cron-structure", serviceMeta, bound, async)
 	}
 	return async
+}
+
+// checkCronConcurrency 校验重叠策略、最大并发与执行租约的组合关系。
+func (c *Checker) checkCronConcurrency(rel, name string, item map[string]any) {
+	maxConcurrency, ok := toInt(item["max_concurrency"])
+	if !ok {
+		return
+	}
+	overlap := stringValue(item["overlap"])
+	switch overlap {
+	case "forbid":
+		if maxConcurrency != 1 {
+			c.rulef("cron-concurrency", "%s.%s: overlap=forbid requires max_concurrency 1, got %d", rel, name, maxConcurrency)
+		}
+		if stringValue(item["lease_ttl"]) == "" {
+			c.rulef("cron-concurrency", "%s.%s: overlap=forbid requires lease_ttl", rel, name)
+		}
+	case "allow":
+		if maxConcurrency <= 1 {
+			c.rulef("cron-concurrency", "%s.%s: overlap=allow requires max_concurrency greater than 1", rel, name)
+		}
+	}
+	if stringValue(item["lease_ttl"]) == "" {
+		return
+	}
+	lease, leaseOK := parseQueueDuration(stringValue(item["lease_ttl"]))
+	execution, executionOK := parseQueueDuration(stringValue(item["execution_timeout"]))
+	if leaseOK && executionOK && lease <= execution {
+		c.rulef("cron-concurrency", "%s.%s: lease_ttl %s must be greater than execution_timeout %s", rel, name, stringValue(item["lease_ttl"]), stringValue(item["execution_timeout"]))
+	}
 }
 
 // validCron 校验 5 字段 cron：分 时 日 月 周。支持 *、*/n、a-b、a-b/n、a,b,c 与数字。

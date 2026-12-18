@@ -381,18 +381,22 @@ type queuePayloadScaffold struct {
 }
 
 type queueConsumerScaffold struct {
-	ID      string `yaml:"id"`
-	Summary string `yaml:"summary"`
-	Service string `yaml:"service"`
+	ID               string `yaml:"id"`
+	Summary          string `yaml:"summary"`
+	Service          string `yaml:"service"`
+	MaxConcurrency   int    `yaml:"max_concurrency"`
+	ExecutionTimeout string `yaml:"execution_timeout"`
+	LeaseTTL         string `yaml:"lease_ttl,omitempty"`
 }
 
 type queueItemScaffold struct {
-	ID        string                  `yaml:"id"`
-	Summary   string                  `yaml:"summary"`
-	Kind      string                  `yaml:"kind"`
-	Ordering  string                  `yaml:"ordering,omitempty"`
-	Payload   []queuePayloadScaffold  `yaml:"payload"`
-	Consumers []queueConsumerScaffold `yaml:"consumers"`
+	ID         string                  `yaml:"id"`
+	Summary    string                  `yaml:"summary"`
+	Kind       string                  `yaml:"kind"`
+	SyncErrors []string                `yaml:"sync_errors"`
+	Ordering   string                  `yaml:"ordering,omitempty"`
+	Payload    []queuePayloadScaffold  `yaml:"payload"`
+	Consumers  []queueConsumerScaffold `yaml:"consumers"`
 }
 
 // RenderQueueItem 生成一个可追加到 contracts/capabilities/queues.yaml 的队列骨架。
@@ -415,7 +419,7 @@ func RenderQueueItem(s *Schema, name, module, summary string) ([]byte, error) {
 		return nil, fmt.Errorf("RenderQueueItem: schema has no queues field")
 	}
 	if err := requireSupported(queuesField.ItemFields, map[string]bool{
-		"id": true, "summary": true, "kind": true, "ordering": true,
+		"id": true, "summary": true, "kind": true, "sync_errors": true, "ordering": true, "capacity": true,
 		"payload": true, "emitted_by": true, "delay": true, "timeout": true,
 		"consumers": true,
 	}, s.Contract+".queues"); err != nil {
@@ -426,18 +430,19 @@ func RenderQueueItem(s *Schema, name, module, summary string) ([]byte, error) {
 		return nil, err
 	}
 	consumersField, _ := FindField(queuesField.ItemFields, "consumers")
-	if err := requireSupported(consumersField.ItemFields, map[string]bool{"id": true, "summary": true, "service": true, "retry": true, "concurrency": true, "timeout": true}, s.Contract+".queues.consumers"); err != nil {
+	if err := requireSupported(consumersField.ItemFields, map[string]bool{"id": true, "summary": true, "service": true, "max_concurrency": true, "execution_timeout": true, "lease_ttl": true, "retry": true}, s.Contract+".queues.consumers"); err != nil {
 		return nil, err
 	}
 	doc := queueItemScaffold{
-		ID:      name,
-		Summary: summary,
-		Kind:    "event",
+		ID:         name,
+		Summary:    summary,
+		Kind:       "event",
+		SyncErrors: []string{},
 		Payload: []queuePayloadScaffold{
 			{ID: "id", Type: "_types.customs.id", Required: true, Description: "TODO: 载荷字段说明"},
 		},
 		Consumers: []queueConsumerScaffold{
-			{ID: "consume", Summary: "TODO: 消费说明", Service: contractid.ServiceID("cap.services."+module, name)},
+			{ID: "consume", Summary: "TODO: 消费说明", Service: contractid.ServiceID("cap.services."+module, name), MaxConcurrency: 1, ExecutionTimeout: "30s"},
 		},
 	}
 	b, err := marshal2(doc)

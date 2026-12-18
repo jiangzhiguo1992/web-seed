@@ -360,7 +360,8 @@ services:
           - { id: code, type: _types.basics.string, description: "华为云请求级结果码；000000 为受理成功" }
           - { id: description, type: _types.basics.string, description: "华为云结果码描述" }
           - { id: result, type: _types.basics.json, description: "短信结果数组；逐条 status=000000 才发送成功", nullable: true }
-        errors: [ ]
+        errors:
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.protocols.external.huawei_sms.operations.send_sms ] }
         protocol: cap.protocols.external.huawei_sms.operations.send_sms
         rules: [ ]
         goto: interpret_sms_result
@@ -785,6 +786,8 @@ services:
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.increment_verification_attempt ] }
         query: data.queries.verification.queries.increment_verification_attempt
+        lifecycles:
+          - cap.lifecycles.verification.gates.from_sent
         rules: [ ]
         goto: record_done
       - id: deny_expired

@@ -288,6 +288,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ cap.services.token.services.issue.steps.check_account, cap.services.token.services.issue.steps.create_token ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.issue.steps.create_token ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.token.services.issue.steps.emit_issued ] }
         service: cap.services.token.services.issue
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: [ cap.services.token.services.issue.steps.check_account, cap.services.token.services.issue.steps.create_token ] }

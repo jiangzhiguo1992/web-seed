@@ -49,16 +49,16 @@ operations:
         - { name: description, type: _types.basics.string, required: true, description: "结果码描述" }
         - { name: result, type: _types.basics.json, required: false, description: "短信结果数组；每项含 smsMsgId、from、originTo、status（000000 表示发送成功）、createTime、countryId（可选）、total（可选）；异常响应不携带" }
     errors:
-      - { code: E000101, status: 401, retryable: false, description: "鉴权失败；检查 Authorization 与 X-WSSE" }
-      - { code: E000102, status: 401, retryable: false, description: "app_key 无效；检查应用凭据与 APP 接入地址" }
-      - { code: E000104, status: 401, retryable: false, description: "app_secret 无效；检查环境变量与签名计算" }
-      - { code: E000105, status: 401, retryable: false, description: "PasswordDigest 无效；检查 SHA256/Base64 计算顺序" }
-      - { code: E000110, status: 401, retryable: false, description: "鉴权时间超出限制；校准服务器时间与 Created" }
-      - { code: E000040, status: 400, retryable: false, description: "Content-Type 必须为 application/x-www-form-urlencoded" }
-      - { code: E000510, status: 400, retryable: false, description: "短信发送失败，明细见响应 result[].status；按失败号码修正后重发" }
-      - { code: E000503, status: 400, retryable: false, description: "参数格式错误；检查 URL 编码与字段格式" }
-      - { code: E000620, status: 403, retryable: false, description: "应用客户端 IP 不在 IP 白名单" }
-      - { code: E000623, status: 403, retryable: false, description: "SP 短信发送量达到限额" }
+      - { code: E000101, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 401, retryable: false, description: "鉴权失败；检查 Authorization 与 X-WSSE" }
+      - { code: E000102, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 401, retryable: false, description: "app_key 无效；检查应用凭据与 APP 接入地址" }
+      - { code: E000104, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 401, retryable: false, description: "app_secret 无效；检查环境变量与签名计算" }
+      - { code: E000105, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 401, retryable: false, description: "PasswordDigest 无效；检查 SHA256/Base64 计算顺序" }
+      - { code: E000110, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 401, retryable: false, description: "鉴权时间超出限制；校准服务器时间与 Created" }
+      - { code: E000040, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 400, retryable: false, description: "Content-Type 必须为 application/x-www-form-urlencoded" }
+      - { code: E000510, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 400, retryable: false, description: "短信发送失败，明细见响应 result[].status；按失败号码修正后重发" }
+      - { code: E000503, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 400, retryable: false, description: "参数格式错误；检查 URL 编码与字段格式" }
+      - { code: E000620, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 403, retryable: false, description: "应用客户端 IP 不在 IP 白名单" }
+      - { code: E000623, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 403, retryable: false, description: "SP 短信发送量达到限额" }
 
 constraints:
   - "请求 body 为 application/x-www-form-urlencoded，所有字段值必须 URL 编码后再提交；JSONArray 形式的 templateParas 也要作为字符串 URL 编码"

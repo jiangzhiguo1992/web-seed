@@ -1526,6 +1526,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
+    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account, type: data.entities.account, required: true, description: "account" }
@@ -1534,6 +1535,8 @@ queues:
       - id: consume
         summary: "x"
         service: cap.services.x.services.consume
+        max_concurrency: 1
+        execution_timeout: 30s
 `
 	writeCapFile(t, root, rel, valid)
 	c := &Checker{
@@ -1569,6 +1572,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
+    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.emit.steps.emit]
@@ -1576,7 +1580,9 @@ queues:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
-        concurrency: 1h
+        max_concurrency: 1
+        execution_timeout: 30s
+        lease_ttl: 1h
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
@@ -1625,6 +1631,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
+    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
       - { id: extra, type: _types.basics.string, required: false, description: "payload 可多出未被消费的字段" }
@@ -1633,9 +1640,13 @@ queues:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
+        max_concurrency: 1
+        execution_timeout: 30s
       - id: consume_second
         summary: "x"
         service: cap.services.x.services.get2
+        max_concurrency: 1
+        execution_timeout: 30s
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
@@ -1684,6 +1695,7 @@ queues:
   - id: changed
     summary: "x"
     kind: event
+    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account, type: data.entities.account, required: true, description: "account" }
@@ -1692,6 +1704,8 @@ queues:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
+        max_concurrency: 1
+        execution_timeout: 30s
 `)
 	services := map[string]serviceMeta{
 		"cap.services.x.services.emit": {},
@@ -1721,6 +1735,7 @@ queues:
   - id: send
     summary: "x"
     kind: command
+    sync_errors: []
     delay: 30m
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "id" }
@@ -1730,6 +1745,8 @@ queues:
       - id: send
         summary: "x"
         service: cap.services.x.services.send
+        max_concurrency: 1
+        execution_timeout: 30s
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
@@ -1791,6 +1808,7 @@ queues:
   - id: send
     summary: "x"
     kind: command
+    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "id" }
     emitted_by: [ cap.services.x.services.issue.steps.emit ]
@@ -1798,9 +1816,13 @@ queues:
       - id: first
         summary: "x"
         service: cap.services.x.services.send
+        max_concurrency: 1
+        execution_timeout: 30s
       - id: second
         summary: "x"
         service: cap.services.x.services.other
+        max_concurrency: 1
+        execution_timeout: 30s
 `)
 	c.errs = nil
 	c.checkQueuesDoc(schema, map[string]serviceMeta{
@@ -1845,6 +1867,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
+    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.get.steps.emit]
@@ -1852,6 +1875,8 @@ queues:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
+        max_concurrency: 1
+        execution_timeout: 30s
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{"cap.services.x.services.get": {}}
@@ -1878,6 +1903,7 @@ queues: []
 	writeCapFile(t, root, rel, valid+`  - id: created
     summary: "x"
     kind: event
+    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.get.steps.emit]
@@ -1885,6 +1911,8 @@ queues: []
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
+        max_concurrency: 1
+        execution_timeout: 30s
 `)
 	c.errs = nil
 	c.checkQueuesDoc(schema, services, serviceIDs)
@@ -1929,6 +1957,7 @@ do_not: []
 crons:
   - id: cleanup
     summary: "x"
+    sync_errors: []
     service: cap.services.x.services.get
     start_by: [cap.services.x.services.get.steps.entry]
     stop_by: []
@@ -1936,6 +1965,9 @@ crons:
     timezone: UTC
     misfire: skip
     overlap: forbid
+    max_concurrency: 1
+    execution_timeout: 10m
+    lease_ttl: 20m
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{"cap.services.x.services.get": {}}
@@ -1963,11 +1995,15 @@ crons:
 
 	writeCapFile(t, root, rel, valid+`  - id: cleanup_again
     summary: "x"
+    sync_errors: []
     service: cap.services.x.services.get
     schedule: "0 * * * *"
     timezone: UTC
     misfire: skip
     overlap: forbid
+    max_concurrency: 1
+    execution_timeout: 10m
+    lease_ttl: 20m
 `)
 	c.errs = nil
 	c.checkCronsDoc(schema, services)
@@ -3809,6 +3845,7 @@ do_not: []
 crons:
   - id: cleanup
     summary: "x"
+    sync_errors: []
     service: %s
     start_by: %s
     stop_by: %s
@@ -3816,6 +3853,9 @@ crons:
     timezone: UTC
     misfire: skip
     overlap: forbid
+    max_concurrency: 1
+    execution_timeout: 10m
+    lease_ttl: 20m
 `, svc, startBy, stopBy)
 	}
 	stepSet := func(ids ...string) map[string]bool {
@@ -3909,6 +3949,7 @@ queues:
   - id: notify
     summary: "x"
     kind: command
+    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
     emitted_by: [cap.services.x.services.emit.steps.send]
@@ -3916,6 +3957,8 @@ queues:
       - id: notify
         summary: "x"
         service: cap.services.x.services.consume
+        max_concurrency: 1
+        execution_timeout: 30s
 `)
 	c := &Checker{
 		root: root,
@@ -3947,6 +3990,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
+    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
@@ -3955,6 +3999,8 @@ queues:
       - id: consume
         summary: "x"
         service: cap.services.x.services.consume
+        max_concurrency: 1
+        execution_timeout: 30s
 `)
 	c := &Checker{
 		root: root,
@@ -3984,6 +4030,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
+    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
@@ -3992,6 +4039,8 @@ queues:
       - id: consume
         summary: "x"
         service: cap.services.x.services.consume
+        max_concurrency: 1
+        execution_timeout: 30s
 `)
 	c = &Checker{
 		root: root,
@@ -4023,6 +4072,7 @@ queues:
   - id: first
     summary: "x"
     kind: command
+    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
@@ -4031,9 +4081,12 @@ queues:
       - id: handle
         summary: "x"
         service: cap.services.x.services.handle
+        max_concurrency: 1
+        execution_timeout: 30s
   - id: second
     summary: "x"
     kind: command
+    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
@@ -4042,6 +4095,8 @@ queues:
       - id: handle
         summary: "x"
         service: cap.services.x.services.handle
+        max_concurrency: 1
+        execution_timeout: 30s
 `)
 	steps := map[string]bool{
 		"cap.services.x.services.emit.steps.a": true,
@@ -4074,6 +4129,7 @@ queues:
   - id: send
     summary: "x"
     kind: command
+    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
     emitted_by: [cap.services.x.services.emit.steps.emit]
@@ -4100,6 +4156,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
+    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account_id, type: _types.basics.integer.64, required: true, description: "账号 ID" }
@@ -4108,6 +4165,8 @@ queues:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
+        max_concurrency: 1
+        execution_timeout: 30s
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
@@ -4164,7 +4223,7 @@ queues:
 func TestQueueConcurrencyAndOrdering(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "cap.queues")
-	body := func(concurrency, orderingLine string) string {
+	body := func(maxConcurrency, executionTimeout, leaseLine, orderingLine string) string {
 		return `id: cap.queues
 summary: "x"
 schema_version: 1
@@ -4174,6 +4233,7 @@ queues:
   - id: send
     summary: "x"
     kind: command
+    sync_errors: []
 ` + orderingLine + `    payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: sequence, type: _types.basics.integer, required: true, description: "排序号" }
@@ -4182,7 +4242,9 @@ queues:
       - id: send
         summary: "x"
         service: cap.services.x.services.send
-        concurrency: ` + concurrency + `
+        max_concurrency: ` + maxConcurrency + `
+        execution_timeout: ` + executionTimeout + `
+` + leaseLine + `
 `
 	}
 	rel := "contracts/capabilities/queues.yaml"
@@ -4190,21 +4252,21 @@ queues:
 	steps := map[string]bool{"cap.services.x.services.emit.steps.emit": true}
 	c := &Checker{root: root}
 
-	writeCapFile(t, root, rel, body("1m", ""))
+	writeCapFile(t, root, rel, body("1", "30s", "        lease_ttl: 1m\n", ""))
 	c.checkQueuesDoc(schema, services, steps)
 	if len(c.errs) != 0 {
 		t.Fatalf("omitted ordering must be valid: %v", c.errs)
 	}
 
 	c.errs = nil
-	writeCapFile(t, root, rel, body("1m", "    ordering: sequence\n"))
+	writeCapFile(t, root, rel, body("1", "30s", "        lease_ttl: 1m\n", "    ordering: sequence\n"))
 	c.checkQueuesDoc(schema, services, steps)
 	if len(c.errs) != 0 {
 		t.Fatalf("payload field ordering key reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	writeCapFile(t, root, rel, body("1m", "    ordering: none\n"))
+	writeCapFile(t, root, rel, body("1", "30s", "        lease_ttl: 1m\n", "    ordering: none\n"))
 	c.checkQueuesDoc(schema, services, steps)
 	mustContainRule(t, c.errs, "queue-ordering")
 	if strings.Contains(strings.Join(c.errs, "\n"), "schema.enum") {
@@ -4212,15 +4274,16 @@ queues:
 	}
 
 	c.errs = nil
-	writeCapFile(t, root, rel, body("1m", "    ordering: order\n"))
+	writeCapFile(t, root, rel, body("1", "30s", "        lease_ttl: 1m\n", "    ordering: order\n"))
 	c.checkQueuesDoc(schema, services, steps)
 	mustContainRule(t, c.errs, "queue-ordering")
 
 	c.errs = nil
-	writeCapFile(t, root, rel, body("{ ttl: 1m }", ""))
+	writeCapFile(t, root, rel, body("1", "1m", "        lease_ttl: 1m\n", ""))
 	c.checkQueuesDoc(schema, services, steps)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "schema.type") {
-		t.Fatalf("object concurrency not rejected: %v", c.errs)
+	mustContainRule(t, c.errs, "queue-concurrency")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must be greater than execution_timeout") {
+		t.Fatalf("lease_ttl not greater than execution_timeout not reported: %v", c.errs)
 	}
 }
 
@@ -4237,6 +4300,7 @@ queues:
   - id: send
     summary: "x"
     kind: command
+    sync_errors: []
     delay: ` + delay + `
     timeout: ` + ttl + `
     payload:
@@ -4246,6 +4310,8 @@ queues:
       - id: send
         summary: "x"
         service: cap.services.x.services.send
+        max_concurrency: 1
+        execution_timeout: 30s
 `
 	}
 	rel := "contracts/capabilities/queues.yaml"

@@ -20,6 +20,7 @@ do_not: []
 crons:
   - id: cleanup
     summary: "x"
+    sync_errors: []
     service: cap.services.x.services.get
     start_by: [cap.services.x.services.get.steps.entry]
     stop_by: []
@@ -27,6 +28,9 @@ crons:
     timezone: UTC
     misfire: skip
     overlap: forbid
+    max_concurrency: 1
+    execution_timeout: 10m
+    lease_ttl: 20m
 `
 	rel := "contracts/capabilities/crons.yaml"
 	services := map[string]serviceMeta{"cap.services.x.services.get": {}}

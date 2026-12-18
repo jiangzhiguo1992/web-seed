@@ -18,6 +18,7 @@ type externalProtocolField struct {
 type externalProtocolOperation struct {
 	RequestFields  map[string]externalProtocolField // snake_case(wire name) -> field
 	ResponseFields map[string]externalProtocolField // snake_case(wire name) -> field
+	PlatformErrors map[string]bool                  // errors[].platform_error
 }
 
 var externalEndpointPlaceholderRe = regexp.MustCompile(`\{([a-z][a-z0-9_]*)\}`)
@@ -72,10 +73,39 @@ func (c *Checker) checkExternalProtocols(schema *Schema) {
 			op := externalProtocolOperation{
 				RequestFields:  c.checkExternalProtocolFields(rel, fullID, "request", item),
 				ResponseFields: c.checkExternalProtocolFields(rel, fullID, "response", item),
+				PlatformErrors: c.externalProtocolPlatformErrors(rel, fullID, item),
 			}
 			c.externalProtocolOps[fullID] = op
 		}
 	}
+}
+
+// externalProtocolPlatformErrors 收集 operation 声明的协议错误到平台错误的映射。
+func (c *Checker) externalProtocolPlatformErrors(rel, opID string, op map[string]any) map[string]bool {
+	out := map[string]bool{}
+	seenCode := map[string]bool{}
+	for _, raw := range asList(op["errors"]) {
+		item, _ := asMap(raw)
+		code := stringValue(item["code"])
+		if code == "" {
+			continue
+		}
+		if seenCode[code] {
+			c.rulef("external-protocol", "%s: %s duplicate error code %s", rel, opID, code)
+		}
+		seenCode[code] = true
+		platformError := stringValue(item["platform_error"])
+		if platformError == "" {
+			c.rulef("external-protocol", "%s: %s error %s requires platform_error", rel, opID, code)
+			continue
+		}
+		if !c.errorDeclaredAny(platformError) {
+			c.rulef("external-protocol", "%s: %s error %s platform_error %s does not exist", rel, opID, code, platformError)
+			continue
+		}
+		out[platformError] = true
+	}
+	return out
 }
 
 // checkExternalProtocolAuth 校验鉴权声明：secret 凭据必须声明 env、env 不得重复、endpoint 占位符必须来自 credentials。

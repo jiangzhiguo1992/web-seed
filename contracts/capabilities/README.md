@@ -143,7 +143,8 @@ queues / crons ──service──> services
 - 跨维度前置写 `requires`（目标 lifecycle + subject + 状态集合 + 解释规则 + `on_violation`），subject 必须是被引用 lifecycle 的已声明 `(entity, field)`；列表内 AND，requires 图不得有环；实现该动作的 service 必须自行校验。`[强制: lifecycle-requires]`
 - 声明了动作就必须有实现：`create/destroy/transitions[].implemented_by` 不得为空，由 `step.lifecycles` 反推写入。`[强制: lifecycle-anchors]`
 - 前置检查由必填的 `gates[]` 声明：`id` 后紧跟必填的 `description` 说明检查意图；`values` 是该检查允许的条件值，与 create/destroy/transitions 无关，step 可单独引用 gate 或与任意动作并存；`implemented_by` 由 `step.lifecycles` 中以 `.gates.` 结尾的引用反推；未被引用的 gate 不创建。`[强制: lifecycle-gates]` `[强制: lifecycle-anchors]`
-- 每个 step 的 `errors` 必须覆盖 query、子 service、lifecycle requires 与 validation 带来的全部错误，`source` 指向直接来源；`rules` 同理覆盖 lifecycle requires 与子 service 规则。`[强制: service-errors]` `[强制: service-rule-closure]`
+- 每个 step 的 `errors` 必须覆盖 query、子 service、lifecycle requires、validation、queue/cron 的 `sync_errors` 与 external protocol operation 的 `platform_error` 带来的全部错误，`source` 指向直接来源；这些派生错误由 `gen-graph` 自动补齐，业务自生错误才写 `self`。`rules` 同理覆盖 lifecycle requires 与子 service 规则。`[强制: service-errors]` `[强制: service-rule-closure]`
+- 调用 query 时，只要该 query 的任一 `kind!=read` 表项写入了受生命周期管理的列，调用步骤就必须在 `lifecycles` 中声明该列所属生命周期的正确载体：`create` 对应 `.create`，`delete` 对应 `.destroy`，`update` 至少对应一条 `.transitions.*` 或 `.gates.*`；混合写入多个生命周期时逐一满足。`[强制: service-query-lifecycle]`
 
 ### 4.3 queues / crons：两种触发源，不要混用
 
@@ -155,19 +156,20 @@ queues / crons ──service──> services
 | `cap.queues` + `kind: command` | `queues.yaml` | 内部命令，点对点 | `consumers[]`（恰好一个） | 需要延迟 / 重试 / 削峰，且只有一个消费者 |
 | `crons` | `crons.yaml` | 周期任务 | 一个同步 service（只执行） | `start_by` 至少一项，指向 `platform.inits.backend.<id>` 或外部 `cron_start`；`stop_by` 可为空 |
 
-- 投递由 service step 的 `kind: queue` 声明，目标字段是单值 `queue`；`queues[].emitted_by` 由 `gen-graph` 反推，并与 step 双向校验。周期任务由 `kind: cron_start` / `kind: cron_stop` step 的单值 `cron` 引用声明，`crons[].start_by` / `stop_by` 同样由 `gen-graph` 反推；`start_by` 至少一项，指向 `platform.inits` backend 方法或外部 `cron_start` 步骤；`stop_by` 可为空。每个队列至少一个消费者；消息是异步边界，`queues` / `crons` 不声明 errors，异步失败不进入发射 step 的同步错误闭包。`[强制: queue-structure]`
+- 投递由 service step 的 `kind: queue` 声明，目标字段是单值 `queue`；`queues[].emitted_by` 由 `gen-graph` 反推，并与 step 双向校验。周期任务由 `kind: cron_start` / `kind: cron_stop` step 的单值 `cron` 引用声明，`crons[].start_by` / `stop_by` 同样由 `gen-graph` 反推；`start_by` 至少一项，指向 `platform.inits` backend 方法或外部 `cron_start` 步骤；`stop_by` 可为空。每个队列至少一个消费者。同步入栈/启停可能失败，`queues[].sync_errors` / `crons[].sync_errors` 必须声明其可能返回的平台错误；这些错误自动进入 queue/cron step 的同步错误闭包并标注 source 为 queue/cron ID，异步 handler 的执行失败不进入发射 step 的同步错误闭包。`[强制: queue-structure]` `[强制: service-errors]`
 - 每个队列的 `payload` 非空，首项必须是 `id`，该字段必须必填；每个 consumer 的业务参数必须接收同名同类型必填的 `id`，用于识别重复消息。`[强制: queue-payload-id]`
 - `kind: event` 的每个 consumer 参数必须是 payload 的子集且 required/类型一致，payload 可多出字段；`kind: command` 的 payload 必须与唯一消费者的非 ctx 参数完全一致。`[强制: queue-structure]`
-- `retry` / `concurrency` / `timeout` 都挂在 `consumers[]` 上：重试与死信、消费并发、handler 执行超时都是订阅/消费者侧属性；发布方只控制 `delay`。队列级 `timeout` 是消息存活时长，`delay` 与 `timeout` 同时声明时 `delay < timeout`；`consumer.timeout` 与消息存活时长无关。`[强制: queue-timing]`
-- `queues[].ordering` 可省略，省略表示不保证顺序；声明时必须是本队列 payload 中已声明的字段名，按该字段作为排序键。`consumer.concurrency` 为可选 TTL 字符串，锁键固定由消费者 id 派生；cron 的 `concurrency` 同样是可选 TTL 字符串，锁键由 cron id 派生。`[强制: queue-ordering]`
-- cron 必须声明 `timezone`（可加载的 IANA 时区，如 `UTC`）与 `misfire`（`skip` / `run_once` / `catch_up`）。`[强制: cron-schedule]`
+- 每个 consumer 必须声明 `max_concurrency`（该消费者跨全部实例的最大在途处理消息数，整数 ≥1）与 `execution_timeout`（单条 handler 最长执行时长）。可选 `lease_ttl` 是单条消息执行租约的 TTL，锁键含消息身份，用于阻止同一消息的重复执行者并行；正常结束释放，声明时必须严格大于 `execution_timeout`。`lease_ttl` 不是并发上限。队列级 `timeout` 是消息存活时长，`delay` 与 `timeout` 同时声明时 `delay < timeout`。`[强制: queue-concurrency]` `[强制: queue-timing]`
+- 队列可选 `capacity`：省略即容量不设限；声明时必须有 `max_messages`（≥1）与 `on_full=wait|drop`。`wait` 表示等待空位；`drop` 表示立即丢弃本次入栈并同步失败，必须声明至少一个 `sync_errors`。`[强制: queue-capacity]`
+- `queues[].ordering` 可省略，省略表示不保证顺序；声明时必须指向本队列 payload 中 `required=true` 的字段。同值消息串行有序，不同值可在 `max_concurrency` 内并发。`[强制: queue-ordering]`
+- cron 必须声明 `timezone`（可加载的 IANA 时区，如 `UTC`）、`misfire`（`skip` / `run_once` / `catch_up`）、`overlap`、`max_concurrency` 与 `execution_timeout`。`overlap=forbid` 要求 `max_concurrency: 1` 且必须声明 `lease_ttl`；`overlap=allow` 要求 `max_concurrency>1`，最多并行到该上限。`lease_ttl` 只保护同一计划触发实例的重复执行，声明时必须严格大于 `execution_timeout`。`[强制: cron-concurrency]` `[强制: cron-schedule]`
 - 周期任务由 `crons.yaml` 的 `service` 绑定 handler；handler 是执行内容，不得声明 `cron_start` / `cron_stop` 步骤。启停步骤位于其他 service，用 `cron` 引用该任务；`crons[].start_by` / `stop_by` 由 `gen-graph` 反推并与 step 双向对账。`[强制: cron-service]` `[强制: cron-marker]`
 - 异步 handler 必须存在，同一队列内不得重复绑定同一 service，同一 service 不得消费多个 command 队列，且不得再被 HTTP 绑定。`[强制: queue-service]` `[强制: cron-service]` `[强制: async-service]`
 - 本层是项目自持的异步机制，不直接对接 protocols。
 
 ### 4.4 protocols：只写协议差异
 
-`protocols/external/` 是**出站**外部协议：`cap.protocols.external.<file>` 声明 `transport`（protocol/method/endpoint/content_type）、可选 `auth`（scheme/签名/header 模板/凭据占位）、`operations`（wire 字段的 request/response、错误码）与 `constraints`（编码、长度、频控、时效、回调等对接规则）；它不是本项目要实现的入站接口，不写 `owner_client`、不登记 `cap.http_route`、不进 OpenAPI。service step `kind: protocol` 必须引用 `cap.protocols.external.<file>.operations.<id>` 且该 operation 必须存在；step input 名必须是 operation request 字段 wire name 的 snake_case 归一（如 `templateId` → `template_id`）并覆盖全部 required 字段，step output 名与类型必须来自 response.fields 且类型一致。当前实例 `contracts/capabilities/protocols/external/huawei_sms.yaml` 定义华为云短信 `POST /sms/batchSendSms/v1`（X-WSSE / PasswordDigest、表单字段、结果码与回调规则）。
+`protocols/external/` 是**出站**外部协议：`cap.protocols.external.<file>` 声明 `transport`（protocol/method/endpoint/content_type）、可选 `auth`（scheme/签名/header 模板/凭据占位）、`operations`（wire 字段的 request/response、错误码）与 `constraints`（编码、长度、频控、时效、回调等对接规则）；它不是本项目要实现的入站接口，不写 `owner_client`、不登记 `cap.http_route`、不进 OpenAPI。每个 `operations[].errors[]` 必须写 `platform_error` 映射到存在的平台错误，service step 的 `errors` 自动继承所有这些平台错误并标注 source=operation ID。service step `kind: protocol` 必须引用 `cap.protocols.external.<file>.operations.<id>` 且该 operation 必须存在；step input 名必须是 operation request 字段 wire name 的 snake_case 归一（如 `templateId` → `template_id`）并覆盖全部 required 字段，step output 名与类型必须来自 response.fields 且类型一致。当前实例 `contracts/capabilities/protocols/external/huawei_sms.yaml` 定义华为云短信 `POST /sms/batchSendSms/v1`（X-WSSE / PasswordDigest、表单字段、结果码与回调规则）。
 
 - 每个 operation 必须绑定 `service`，且目标只能是 `public`、未被异步任务引用的同步 service。`[强制: http-operation]` `[强制: service-visibility]`
 - 文件级 `mount` 只承载 `services` 与业务路径首段集合 `resources`；两者都由 `gen-graph` 写回，`mount.services` 精确等于 paths 中全部 service，`mount.resources` 精确等于业务路径首段且每项必须是同 `owner_module` 的 `cap.services.<name>`。`paths` 是 `client → version → 业务路径 → method`，业务路径不带前导 `/`；`auth` 与 route_policy.permissions 在 `cap.http_route` 声明并与 `platform.rbac.requirements.protocols` 双向对账，protocol 文件的 `request.headers` 必须在 `auth=Bearer` 时声明 `Authorization`、`auth=None` 时不得声明，由脚本双向对账。`[强制: http-mount]` `[强制: http-version]` `[强制: http-route-access]` `[强制: http-route-auth-header]`
