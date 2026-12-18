@@ -85,7 +85,6 @@ constraints:
 indexes:
   - id: uq_auth_pwd_username
     columns: [ username ]
-    description: "登录名全局唯一；软删后不释放"
     unique: true
     comment: "登录名全局唯一；软删后不释放"
     errors: [ platform.errors.account.errors.AUTH_USERNAME_TAKEN ]
@@ -95,7 +94,6 @@ indexes:
 
   - id: uq_auth_pwd_account
     columns: [ account_id ]
-    description: "账号绑定全局唯一；软删行 account_id 置 NULL 后释放"
     unique: true
     comment: "账号绑定全局唯一；软删行 account_id 置 NULL 后释放"
     errors: [ platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED ]

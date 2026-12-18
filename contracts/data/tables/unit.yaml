@@ -95,7 +95,6 @@ constraints: [ ]
 indexes:
   - id: uq_unit_code
     columns: [ code ]
-    description: "单位编码全局唯一；停用或软删后不释放"
     unique: true
     comment: "单位编码全局唯一；停用或软删后不释放"
     errors: [ platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED ]
@@ -104,7 +103,6 @@ indexes:
 
   - id: idx_unit_dimension_sort
     columns: [ deleted_at, dimension, sort, id ]
-    description: "按量纲列出单位并保持展示顺序"
     comment: "按量纲列出单位并保持展示顺序"
     errors: [ ]
     used_by:
@@ -112,7 +110,6 @@ indexes:
 
   - id: idx_unit_parent
     columns: [ parent_id ]
-    description: "按父单位列出直接子单位"
     comment: "按父单位列出直接子单位"
     errors: [ ]
     used_by:

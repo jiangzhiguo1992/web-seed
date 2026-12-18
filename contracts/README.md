@@ -31,7 +31,7 @@
 | 实现由契约生成 | 类型、常量、路由、生命周期、DDL 均从本目录产出 |
 | 生成物不可手改 | `**/generated/`、`build/contracts/` 与 `apps/api/migrations/` 是产物；手改会被 CI 拦截 |
 | 需求变更先改契约 | 禁止"先写代码后补契约" |
-| 契约不丢信息 | SQL 特性用结构化字段表达（归档条目、索引 `columns`；约束与索引语义用 `description` 做软描述），禁止塞回原生 DDL |
+| 契约不丢信息 | SQL 特性用结构化字段表达（归档条目、索引 `columns`；约束用 `description`、索引语义用 `comment` 做软描述），禁止塞回原生 DDL |
 
 ### 1.2 契约的判定标准
 

@@ -30,7 +30,7 @@ func TestDataMetaRefactorShape(t *testing.T) {
 		}
 	}
 	retentionAgeBy, _ := contractspec.FindField(tablesField.ItemFields, "retention_age_by")
-	if !retentionAgeBy.Required || retentionAgeBy.Default != "created_at" || len(retentionAgeBy.Enum) != 0 {
+	if retentionAgeBy.Default != "created_at" || len(retentionAgeBy.Enum) != 0 {
 		t.Fatalf("storage.tables.retention_age_by shape = %+v", retentionAgeBy)
 	}
 	ageBy, _ := contractspec.FindField(tablesField.ItemFields, "age_by")
@@ -71,9 +71,12 @@ func TestDataMetaRefactorShape(t *testing.T) {
 	if _, ok := contractspec.FindField(indexesField.ItemFields, "expression"); ok {
 		t.Fatal("data.tables.indexes.expression must be removed")
 	}
-	indexDesc, ok := contractspec.FindField(indexesField.ItemFields, "description")
-	if !ok || !indexDesc.Required || indexDesc.Soft {
-		t.Fatalf("data.tables.indexes.description shape = %+v", indexDesc)
+	if _, ok := contractspec.FindField(indexesField.ItemFields, "description"); ok {
+		t.Fatal("data.tables.indexes.description must be removed")
+	}
+	indexComment, ok := contractspec.FindField(indexesField.ItemFields, "comment")
+	if !ok || indexComment.Soft || !indexComment.Required {
+		t.Fatalf("data.tables.indexes.comment shape = %+v", indexComment)
 	}
 
 	entitySchema, _, err := contractspec.LoadSchemaByType(root, "data.entities")

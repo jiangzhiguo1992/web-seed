@@ -67,7 +67,6 @@ constraints:
 indexes:
   - id: uq_auth_phone_number
     columns: [ code, number ]
-    description: "手机号全局唯一；软删后不释放"
     unique: true
     comment: "手机号全局唯一；软删后不释放"
     errors: [ platform.errors.account.errors.AUTH_PHONE_TAKEN ]
@@ -78,7 +77,6 @@ indexes:
 
   - id: uq_auth_phone_account
     columns: [ account_id ]
-    description: "账号绑定全局唯一；软删行 account_id 置 NULL 后释放"
     unique: true
     comment: "账号绑定全局唯一；软删行 account_id 置 NULL 后释放"
     errors: [ platform.errors.account.errors.AUTH_PHONE_TAKEN ]

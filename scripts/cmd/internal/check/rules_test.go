@@ -165,9 +165,12 @@ func TestSoftZonesMarked(t *testing.T) {
 	if !ok {
 		t.Fatal("data.tables.indexes missing")
 	}
-	indexDesc, ok := contractspec.FindField(indexes.ItemFields, "description")
-	if !ok || indexDesc.Soft || !indexDesc.Required {
-		t.Fatalf("data.tables.indexes.description must be required and non-soft")
+	if _, ok := contractspec.FindField(indexes.ItemFields, "description"); ok {
+		t.Fatal("data.tables.indexes.description must be removed")
+	}
+	indexComment, ok := contractspec.FindField(indexes.ItemFields, "comment")
+	if !ok || !indexComment.Required {
+		t.Fatal("data.tables.indexes.comment must be required")
 	}
 }
 

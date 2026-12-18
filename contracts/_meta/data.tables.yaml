@@ -145,10 +145,9 @@ fields:
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^(idx|uq)_[a-z][a-z0-9_]*$', description: "索引名" }
       - { name: columns, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "索引列" }
-      - { name: description, type: _types.basics.string, required: true, description: "索引语义的软约束描述；不承载 SQL" }
       - { name: unique, type: _types.basics.boolean, required: false, default: false, description: "是否唯一" }
       - { name: live_only, type: _types.basics.boolean, required: false, default: false, description: "只约束未软删行" }
-      - { name: comment, type: _types.basics.string, required: true, description: "索引用途" }
+      - { name: comment, type: _types.basics.string, required: true, description: "索引语义的软约束描述，同时作为 DDL COMMENT ON INDEX" }
       - { name: errors, type: _types.structures.set<_types.basics.string>, required: true, unique: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "唯一索引冲突映射的错误码；无冲突语义写 []" }
       - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', description: "使用该索引的 query 项 ID；至少一个，由 gen-graph 写入" }
 

@@ -228,6 +228,6 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
   `query.used_by` / `services.used_by` / `queries[].crud.tables[].archives/caches` / `queries[].tables[].references` / `queries[].tables[].redundancy` / `constraints[].used_by` / `validation[].used_by` / `enums[].used_by` / `feature.flows.<flow>.rules[].implemented_by` / service step 的 `rules` 与 `errors`（sources 列表） / 生命周期锚点与 `gates[].implemented_by` / `queues[].emitted_by` / `crons[].start_by` / `crons[].stop_by`（start_by 写 platform.inits backend 方法或外部 service step ID，至少一项；stop_by 写外部 service step ID，可为空） / `cap.protocols.http.mount.services` / `cap.protocols.http.mount.sub_modules`（paths 中全部 service 与业务路径首段集合） / `errors[].used_by`（写直接引用该错误的契约文件 ID））。
 - 不要只跑 `make gen` 而跳过 `make contract-check`。
 - 不要把硬约束只写进 `rules` 而不写 `implemented_by`。
-- 不要在契约里承载 SQL 语义；`constraints[].description` 与 `indexes[].description` 只做软约束描述，checker 不解析 SQL。
+- 不要在契约里承载 SQL 语义；`constraints[].description` 与 `indexes[].comment` 只做软约束描述，checker 不解析 SQL。
 - 不要在 `_meta` 下写 `do_not`；不要在具体契约写顶层 `rules`。
 - 不要在 `contracts/_meta/` 里写业务实例；按类型一份规范。
