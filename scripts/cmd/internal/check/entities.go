@@ -816,6 +816,9 @@ func (c *Checker) checkScalarField(e *entityInfo, f entityFieldInfo, where strin
 		c.rulef("entity-field-type", "%s: unknown entity type %s", where, base)
 		return
 	}
+	if enumRef && c.enumLifecycles != nil && len(c.enumLifecycles[base]) == 0 {
+		c.rulef("enum-entity-field-lifecycle", "%s: enum %s used by entity field %s must have at least one lifecycle", where, base, f.Name)
+	}
 	if hasCol {
 		meta, ok := c.tableColumns[f.ColumnTable][f.Column]
 		switch {

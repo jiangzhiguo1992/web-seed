@@ -1526,7 +1526,6 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account, type: data.entities.account, required: true, description: "account" }
@@ -1572,7 +1571,6 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.emit.steps.emit]
@@ -1631,7 +1629,6 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
       - { id: extra, type: _types.basics.string, required: false, description: "payload 可多出未被消费的字段" }
@@ -1695,7 +1692,6 @@ queues:
   - id: changed
     summary: "x"
     kind: event
-    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account, type: data.entities.account, required: true, description: "account" }
@@ -1735,7 +1731,6 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    sync_errors: []
     delay: 30m
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "id" }
@@ -1808,7 +1803,6 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "id" }
     emitted_by: [ cap.services.x.services.issue.steps.emit ]
@@ -1867,7 +1861,6 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.get.steps.emit]
@@ -1903,7 +1896,6 @@ queues: []
 	writeCapFile(t, root, rel, valid+`  - id: created
     summary: "x"
     kind: event
-    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [cap.services.x.services.get.steps.emit]
@@ -1957,7 +1949,6 @@ do_not: []
 crons:
   - id: cleanup
     summary: "x"
-    sync_errors: []
     service: cap.services.x.services.get
     start_by: [cap.services.x.services.get.steps.entry]
     stop_by: []
@@ -1995,7 +1986,6 @@ crons:
 
 	writeCapFile(t, root, rel, valid+`  - id: cleanup_again
     summary: "x"
-    sync_errors: []
     service: cap.services.x.services.get
     schedule: "0 * * * *"
     timezone: UTC
@@ -3845,7 +3835,6 @@ do_not: []
 crons:
   - id: cleanup
     summary: "x"
-    sync_errors: []
     service: %s
     start_by: %s
     stop_by: %s
@@ -3949,7 +3938,6 @@ queues:
   - id: notify
     summary: "x"
     kind: command
-    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
     emitted_by: [cap.services.x.services.emit.steps.send]
@@ -3990,7 +3978,6 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
@@ -4030,7 +4017,6 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
@@ -4072,7 +4058,6 @@ queues:
   - id: first
     summary: "x"
     kind: command
-    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
@@ -4086,7 +4071,6 @@ queues:
   - id: second
     summary: "x"
     kind: command
-    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
@@ -4129,7 +4113,6 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
     emitted_by: [cap.services.x.services.emit.steps.emit]
@@ -4156,7 +4139,6 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    sync_errors: []
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account_id, type: _types.basics.integer.64, required: true, description: "账号 ID" }
@@ -4233,7 +4215,6 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    sync_errors: []
 ` + orderingLine + `    payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: sequence, type: _types.basics.integer, required: true, description: "排序号" }
@@ -4300,7 +4281,6 @@ queues:
   - id: send
     summary: "x"
     kind: command
-    sync_errors: []
     delay: ` + delay + `
     timeout: ` + ttl + `
     payload:

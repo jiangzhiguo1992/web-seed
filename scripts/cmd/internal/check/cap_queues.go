@@ -25,7 +25,6 @@ func (c *Checker) checkQueuesDoc(schema *Schema, serviceMeta map[string]serviceM
 		payload := messagePayloadFields(item["payload"])
 		c.checkQueuePayloadIdentity(rel, name, item["payload"])
 		c.checkQueueOrdering(rel, name, item["ordering"], payload)
-		c.checkQueueCapacity(rel, name, item["capacity"], item["sync_errors"])
 		c.checkPayloadTypes(rel, name, item["payload"])
 		c.checkQueueTiming(rel, name, item["delay"], item["timeout"])
 		full := contractid.QueueID(name)
@@ -104,17 +103,6 @@ func (c *Checker) checkQueueOrdering(rel, name string, raw any, payload map[stri
 	}
 	if !field.required {
 		c.rulef("queue-ordering", "%s.%s: ordering field %q must be required in payload", rel, name, ordering)
-	}
-}
-
-// checkQueueCapacity 校验队列容量与满时策略；drop 必须由同步错误告知调用方。
-func (c *Checker) checkQueueCapacity(rel, name string, raw, rawErrors any) {
-	capacity, ok := asMap(raw)
-	if !ok {
-		return
-	}
-	if stringValue(capacity["on_full"]) == "drop" && len(stringList(rawErrors)) == 0 {
-		c.rulef("queue-capacity", "%s.%s: capacity.on_full=drop requires at least one sync_errors entry", rel, name)
 	}
 }
 

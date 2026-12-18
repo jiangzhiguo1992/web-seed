@@ -57,12 +57,10 @@ errors:
     kind: wire
     i18n: platform.i18n.base.strings.internal
     used_by:
-      - { id: cap.crons, count: 4 }
       - { id: cap.protocols.external.huawei_sms, count: 10 }
-      - { id: cap.queues, count: 3 }
-      - { id: cap.services.account, count: 3 }
-      - { id: cap.services.auth, count: 17 }
-      - { id: cap.services.token, count: 4 }
+      - { id: cap.services.account, count: 2 }
+      - { id: cap.services.auth, count: 16 }
+      - { id: cap.services.token, count: 3 }
       - { id: cap.services.verification, count: 9 }
       - { id: feature.flows.account, count: 1 }
       - { id: feature.flows.auth, count: 13 }

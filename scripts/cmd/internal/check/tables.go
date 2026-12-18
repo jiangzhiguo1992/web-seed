@@ -550,7 +550,23 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 		if c.constraintIDs == nil {
 			c.constraintIDs = map[string]bool{}
 		}
-		c.constraintIDs[contractid.TableConstraintID(id, name)] = true
+		constraintID := contractid.TableConstraintID(id, name)
+		c.constraintIDs[constraintID] = true
+		if c.constraintColumns == nil {
+			c.constraintColumns = map[string]map[string]bool{}
+		}
+		c.constraintColumns[constraintID] = map[string]bool{}
+		for _, rawCol := range asList(m["columns"]) {
+			col, _ := rawCol.(string)
+			if col == "" {
+				continue
+			}
+			if !allCols[col] {
+				c.rulef("constraint-columns", "%s: constraints[%d] (%s): unknown column %q", rel, i, name, col)
+				continue
+			}
+			c.constraintColumns[constraintID][col] = true
+		}
 		c.checkConstraintUsedBy(m, id, rel, i, name)
 	}
 

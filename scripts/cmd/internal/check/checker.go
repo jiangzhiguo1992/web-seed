@@ -68,6 +68,7 @@ type Checker struct {
 	queryOrder                []string
 	enumValues                map[string]map[string]bool
 	enumIDs                   map[string]bool
+	enumLifecycles            map[string]map[string]bool
 	errCodeSet                map[string]bool
 	wireErrSet                map[string]bool
 	frontendErrSet            map[string]bool
@@ -79,6 +80,7 @@ type Checker struct {
 	errorStatus               map[string]int
 	errorBizCode              map[string]int
 	constraintViolationErrors map[string]string
+	constraintColumns         map[string]map[string]bool
 	permissionSet             map[string]bool
 	methodReturns             map[string]map[string]returnType
 	methodTypeDefs            map[string]map[string]any
@@ -171,8 +173,6 @@ type Checker struct {
 	lifecycleSubjectDims      map[string]map[string]bool
 	queryReturnTypes          map[string]map[string]returnType
 	queuePayloads             map[string]map[string]payloadField
-	queueSyncErrors           map[string]map[string]bool
-	cronSyncErrors            map[string]map[string]bool
 	configParams              map[string]configParam
 	configParamsLoaded        bool
 	inlineSeq                 int

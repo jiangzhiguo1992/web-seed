@@ -63,6 +63,7 @@ type columnDef struct {
 type constraintDef struct {
 	ID          string   `yaml:"id"`
 	Description string   `yaml:"description"`
+	Columns     []string `yaml:"columns"`
 	OnViolation string   `yaml:"on_violation"`
 	UsedBy      []string `yaml:"used_by"`
 }
@@ -281,7 +282,7 @@ func RenderTableWithColumnType(s *Schema, name, module, summary, columnTypeOverr
 	}
 	constraintsField, _ := FindField(s.Fields, "constraints")
 	if err := requireSupported(constraintsField.ItemFields, map[string]bool{
-		"id": true, "description": true, "on_violation": true, "used_by": true,
+		"id": true, "description": true, "columns": true, "on_violation": true, "used_by": true,
 	}, s.Contract+".constraints"); err != nil {
 		return nil, err
 	}
@@ -390,13 +391,12 @@ type queueConsumerScaffold struct {
 }
 
 type queueItemScaffold struct {
-	ID         string                  `yaml:"id"`
-	Summary    string                  `yaml:"summary"`
-	Kind       string                  `yaml:"kind"`
-	SyncErrors []string                `yaml:"sync_errors"`
-	Ordering   string                  `yaml:"ordering,omitempty"`
-	Payload    []queuePayloadScaffold  `yaml:"payload"`
-	Consumers  []queueConsumerScaffold `yaml:"consumers"`
+	ID        string                  `yaml:"id"`
+	Summary   string                  `yaml:"summary"`
+	Kind      string                  `yaml:"kind"`
+	Ordering  string                  `yaml:"ordering,omitempty"`
+	Payload   []queuePayloadScaffold  `yaml:"payload"`
+	Consumers []queueConsumerScaffold `yaml:"consumers"`
 }
 
 // RenderQueueItem 生成一个可追加到 contracts/capabilities/queues.yaml 的队列骨架。
@@ -419,7 +419,7 @@ func RenderQueueItem(s *Schema, name, module, summary string) ([]byte, error) {
 		return nil, fmt.Errorf("RenderQueueItem: schema has no queues field")
 	}
 	if err := requireSupported(queuesField.ItemFields, map[string]bool{
-		"id": true, "summary": true, "kind": true, "sync_errors": true, "ordering": true, "capacity": true,
+		"id": true, "summary": true, "kind": true, "ordering": true, "capacity": true,
 		"payload": true, "emitted_by": true, "delay": true, "timeout": true,
 		"consumers": true,
 	}, s.Contract+".queues"); err != nil {
@@ -434,10 +434,9 @@ func RenderQueueItem(s *Schema, name, module, summary string) ([]byte, error) {
 		return nil, err
 	}
 	doc := queueItemScaffold{
-		ID:         name,
-		Summary:    summary,
-		Kind:       "event",
-		SyncErrors: []string{},
+		ID:      name,
+		Summary: summary,
+		Kind:    "event",
 		Payload: []queuePayloadScaffold{
 			{ID: "id", Type: "_types.customs.id", Required: true, Description: "TODO: 载荷字段说明"},
 		},

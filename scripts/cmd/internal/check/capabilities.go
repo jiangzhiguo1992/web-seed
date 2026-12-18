@@ -207,8 +207,6 @@ func (c *Checker) checkCapabilities() {
 		Entities:   c.entityFiles(),
 		Lifecycles: lifecycleFiles,
 		Tables:     tableFiles,
-		Queues:     glob(c.root, filepath.Join(queuesSchema.Targets.Dir, queuesSchema.Targets.Glob)),
-		Crons:      glob(c.root, filepath.Join(cronSchema.Targets.Dir, cronSchema.Targets.Glob)),
 		ExternalProtocols: func() []string {
 			if externalSchema == nil {
 				return nil
@@ -539,7 +537,6 @@ func (c *Checker) checkCapabilities() {
 	c.ruleIDSet = ruleIDs
 	queueIDs := map[string]bool{}
 	c.queuePayloads = map[string]map[string]payloadField{}
-	c.queueSyncErrors = map[string]map[string]bool{}
 	if doc, err := loadYAML(filepath.Join(c.root, queuesSchema.Targets.Dir, queuesSchema.Targets.Glob)); err == nil {
 		for _, raw := range asList(doc["queues"]) {
 			item, _ := asMap(raw)
@@ -550,13 +547,8 @@ func (c *Checker) checkCapabilities() {
 			full := contractid.QueueID(id)
 			queueIDs[full] = true
 			c.queuePayloads[full] = messagePayloadFields(item["payload"])
-			c.queueSyncErrors[full] = map[string]bool{}
-			for _, code := range stringList(item["sync_errors"]) {
-				c.queueSyncErrors[full][code] = true
-			}
 		}
 	}
-	c.cronSyncErrors = map[string]map[string]bool{}
 	if doc, err := loadYAML(filepath.Join(c.root, cronSchema.Targets.Dir, cronSchema.Targets.Glob)); err == nil {
 		for _, raw := range asList(doc["crons"]) {
 			item, _ := asMap(raw)
@@ -567,10 +559,6 @@ func (c *Checker) checkCapabilities() {
 			full := contractid.CronID(id)
 			c.cronIDs[full] = true
 			c.cronServices[full] = stringValue(item["service"])
-			c.cronSyncErrors[full] = map[string]bool{}
-			for _, code := range stringList(item["sync_errors"]) {
-				c.cronSyncErrors[full][code] = true
-			}
 		}
 	}
 	c.lifecycleSubjectTables = map[string]map[string]bool{}

@@ -43,6 +43,7 @@ func TestQueryCacheRefs(t *testing.T) {
 
 	unboundQ := *readQ
 	unboundQ.IndexRef = nil
+	unboundQ.Params = []queryParam{{Name: "code"}}
 	c = newQueryStorageChecker(&unboundQ, caches, nil)
 	c.checkQueryStorageRefs()
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "must appear in index_ref[].columns") || !strings.Contains(got, "[query-cache-keys]") {
@@ -63,7 +64,7 @@ func TestQueryCacheRefs(t *testing.T) {
 	}
 	c = newQueryStorageChecker(writeQ, caches, nil)
 	c.checkQueryStorageRefs()
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "must list cache "+cacheRef) || !strings.Contains(got, "[query-cache-write]") {
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "must list cache "+cacheRef) || !strings.Contains(got, "[query-cache-coverage]") {
 		t.Fatalf("write cache completeness not reported: %v", c.errs)
 	}
 

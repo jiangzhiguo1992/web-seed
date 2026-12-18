@@ -435,11 +435,6 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				c.rulef("service-step-shape", "%s: step %s kind=queue output must be empty", rel, stepID)
 			}
 			c.checkStepQueueTarget(step, input, rel, stepID, queueIDs, tc)
-			if ref := stringValue(step["queue"]); ref != "" {
-				for code := range c.queueSyncErrors[ref] {
-					addExpected(code, ref)
-				}
-			}
 		case "cron_start", "cron_stop":
 			ref := stringValue(step["cron"])
 			if ref == "" {
@@ -454,11 +449,6 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			}
 			if len(asList(step["output"])) > 0 {
 				c.rulef("service-step-shape", "%s: step %s kind=%s output must be empty", rel, stepID, kind)
-			}
-			if ref != "" {
-				for code := range c.cronSyncErrors[ref] {
-					addExpected(code, ref)
-				}
 			}
 		case "when":
 			if len(asList(step["output"])) > 0 {

@@ -289,8 +289,39 @@ func (c *Checker) checkQueries(schema *Schema) {
 		c.checkQueryParams(q)
 		c.checkQueryReturns(q)
 		c.checkQueryErrors(q)
+		c.checkQueryConstraintCoverage(q)
 	}
 	c.checkQueryCRUD()
+}
+
+// checkQueryConstraintCoverage 校验非 read 写列命中的表约束都被 query.constraints 引入。
+func (c *Checker) checkQueryConstraintCoverage(q *queryInfo) {
+	where := fmt.Sprintf("%s: query %s", q.File, q.ID)
+	present := map[string]bool{}
+	for _, cid := range q.Constraints {
+		present[cid] = true
+	}
+	reported := map[string]bool{}
+	for _, ref := range q.TableRefs {
+		if ref.Kind == "read" {
+			continue
+		}
+		tableID := c.resolveTableID(ref.Table)
+		for _, column := range ref.Columns {
+			for cid, cols := range c.constraintColumns {
+				table, _, ok := contractid.SplitTableConstraint(cid)
+				if !ok || table != tableID || !cols[column] || present[cid] {
+					continue
+				}
+				key := cid + "\x00" + ref.Kind + "\x00" + column
+				if reported[key] {
+					continue
+				}
+				reported[key] = true
+				c.rulef("query-constraint-coverage", "%s: kind=%s column %s.%s is associated by %s; query.constraints must include it", where, ref.Kind, tableID, column, cid)
+			}
+		}
+	}
 }
 
 func (c *Checker) checkQueryErrors(q *queryInfo) {

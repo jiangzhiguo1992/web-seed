@@ -723,7 +723,6 @@ do_not: []
 crons:
   - id: job
     summary: "x"
-    sync_errors: []
     service: cap.services.a.services.get
     schedule: "* * * * *"
     overlap: forbid
@@ -732,7 +731,6 @@ crons:
     lease_ttl: 20m
   - id: other
     summary: "x"
-    sync_errors: []
     service: cap.services.a.services.get
     schedule: "* * * * *"
     overlap: forbid

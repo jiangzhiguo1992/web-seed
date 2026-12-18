@@ -4,15 +4,17 @@ package check
 import (
 	"fmt"
 	"sort"
+	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
 // checkQueryStorageRefs 校验：
 //   - 缓存引用必须是已登记的逻辑缓存，且表在 query.tables 中；
-//   - 读查询的每个缓存键列必须出现在同表 index_ref[].columns 中；
-//   - 写查询必须列出每个被写表的全部逻辑缓存（写同步项不要求键出现在 params/index_ref）；
+//   - 查询声明了与缓存键同名的入参时，该缓存键列必须出现在同表 index_ref[].columns 中；
+//   - 凡引用了某 cache 的 cache_of 表的查询都必须列出该表的全部逻辑缓存；
 //   - 归档引用必须存在，promotable 与 storage 一致，源表在 query.tables 中；
+//   - 凡对归档源表存在 kind=read 项的查询都必须列出该源表的归档；
 //   - 回迁入口：每个 storage promotable 归档至少被一个 archive.promotable:true 查询引用。
 func (c *Checker) checkQueryStorageRefs() {
 	usedCaches := map[string]bool{}
@@ -43,18 +45,42 @@ func (c *Checker) checkQueryStorageRefs() {
 				continue // 写同步项没有 key 查找语义
 			}
 			sources := c.cacheKeySources(q, entry.table)
+			paramNames := map[string]bool{}
+			for _, param := range q.Params {
+				if param.Name != "" {
+					paramNames[param.Name] = true
+				}
+			}
 			for _, col := range entry.key {
-				if !sources[col] {
+				columnName := col
+				if idx := strings.LastIndex(col, ".columns."); idx >= 0 {
+					columnName = col[idx+len(".columns."):]
+				}
+				if paramNames[columnName] && !sources[col] {
 					c.rulef("query-cache-keys", "%s: cache %s key column %s must appear in index_ref[].columns of %s", where, ref, col, entry.table)
 				}
 			}
 		}
-		for _, table := range q.Writes {
+		for _, table := range sortedKeys(q.tableSet()) {
 			for _, ref := range cacheRefs {
 				if c.cacheEntries[ref].table == table && !containsString(q.Caches, ref) {
-					c.rulef("query-cache-write", "%s: write to %s must list cache %s", where, table, ref)
+					c.rulef("query-cache-coverage", "%s: query references %s and must list cache %s", where, table, ref)
 				}
 			}
+		}
+		for _, ref := range sortedArchiveRefs(c.archiveEntries) {
+			entry := c.archiveEntries[ref]
+			readsSource := false
+			for _, tref := range q.TableRefs {
+				if tref.Kind == "read" && c.resolveTableID(tref.Table) == entry.source {
+					readsSource = true
+					break
+				}
+			}
+			if !readsSource || hasQueryArchive(q.Archive, ref) {
+				continue
+			}
+			c.rulef("query-archive-read-coverage", "%s: read of archive source %s must list archive %s", where, entry.source, ref)
 		}
 		for _, ref := range q.Archive {
 			entry, ok := c.archiveEntries[ref.Archive]
@@ -101,6 +127,26 @@ func (c *Checker) checkQueryStorageRefs() {
 			c.rulef("query-archive-used-by", "archive %s is promotable but no query declares archive.promotable:true", source)
 		}
 	}
+}
+
+// sortedArchiveRefs 返回排序后的归档 ID，保证错误输出稳定。
+func sortedArchiveRefs(entries map[string]storageArchiveEntry) []string {
+	out := make([]string, 0, len(entries))
+	for ref := range entries {
+		out = append(out, ref)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// hasQueryArchive 判断 query.archive 是否已列出指定归档。
+func hasQueryArchive(refs []queryArchiveRef, archive string) bool {
+	for _, ref := range refs {
+		if ref.Archive == archive {
+			return true
+		}
+	}
+	return false
 }
 
 // cacheKeySources 返回读查询可用于缓存键的列：同表 index_ref[].columns。

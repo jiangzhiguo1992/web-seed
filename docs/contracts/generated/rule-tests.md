@@ -60,7 +60,6 @@
 | cap.protocols.http | http-errors | http-errors | 2 | 2 |
 | cap.queues | queue-payload-id | queue-payload-id | 3 | 1 |
 | cap.queues | queue-ordering | queue-ordering | 3 | 1 |
-| cap.queues | queue-capacity | queue-capacity | 1 | 0 |
 | cap.queues | queue-concurrency | queue-concurrency | 1 | 1 |
 | cap.queues | queue-structure | queue-structure | 6 | 1 |
 | cap.queues | queue-service | queue-service | 3 | 1 |
@@ -141,6 +140,7 @@
 | data.enums | enum-owner-module | enum-owner-module | 1 | 0 |
 | data.enums | enum-do-not-specific | enum-do-not-specific | 3 | 0 |
 | data.enums | enum-error-owner | enum-error-owner | 1 | 0 |
+| data.enums | enum-entity-field-lifecycle | enum-entity-field-lifecycle | 1 | 0 |
 | data.queries | query-key-order | query-key-order | 0 | 1 |
 | data.queries | query-name-unique | query-name-unique | 1 | 1 |
 | data.queries | query-shape | query-shape | 1 | 0 |
@@ -164,9 +164,11 @@
 | data.queries | query-index-used-by | query-index-used-by | 1 | 1 |
 | data.queries | query-cache-ref | query-cache-ref | 1 | 0 |
 | data.queries | query-cache-keys | query-cache-keys | 1 | 0 |
-| data.queries | query-cache-write | query-cache-write | 1 | 0 |
+| data.queries | query-cache-coverage | query-cache-coverage | 2 | 0 |
 | data.queries | query-archive-ref | query-archive-ref | 1 | 1 |
 | data.queries | query-archive-used-by | query-archive-used-by | 1 | 1 |
+| data.queries | query-archive-read-coverage | query-archive-read-coverage | 1 | 0 |
+| data.queries | query-constraint-coverage | query-constraint-coverage | 1 | 0 |
 | data.queries | query-used-by | query-used-by | 1 | 1 |
 | data.queries | query-do-not-specific | query-do-not-specific | 1 | 1 |
 | data.storage | storage-registry | storage-registry | 2 | 0 |
@@ -203,6 +205,7 @@
 | data.tables | column-type-supported | column-type-supported | 3 | 1 |
 | data.tables | index-live-only | index-live-only | 1 | 0 |
 | data.tables | constraint-fields | constraint-fields | 1 | 0 |
+| data.tables | constraint-columns | constraint-columns | 1 | 0 |
 | data.tables | index-errors | index-errors | 1 | 0 |
 | data.tables | table-error-owner | table-error-owner | 1 | 0 |
 | data.tables | constraint-ref | constraint-ref | 2 | 0 |

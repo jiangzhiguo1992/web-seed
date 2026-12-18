@@ -48,12 +48,6 @@ fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "队列名；全局唯一" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: kind, type: _types.basics.string, required: true, enum: [ event, command ], description: "投递模型：event=广播，每个消费者收到同一条消息，至少一个消费者；command=点对点，恰好一个消费者" }
-      - name: sync_errors
-        type: _types.structures.list<_types.basics.string>
-        required: true
-        unique: true
-        pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$'
-        description: "外部入栈（kind=queue 步骤）可能同步返回的平台错误 ID；没有同步错误写 []；由派生步骤自动带入引用它的 service step.errors 并标明 source=队列 ID"
       - { name: ordering, type: _types.basics.string, required: false, description: "排序键：省略表示不保证顺序；声明时必须是本队列 payload 中 required=true 的字段名，同值的消息按顺序串行处理，不同值可在 max_concurrency 内并发" }
       - { name: delay, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "投递延迟：入队后延迟该时长才可被消费" }
       - { name: timeout, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "消息存活时长：入队后超过该时长未被消费则过期；不是消费者执行超时" }
@@ -101,7 +95,6 @@ fields:
 rules:
   - { id: queue-payload-id, text: "queues[].payload 非空且第一项 id 必须为 id，required 必须为 true；每个 consumer 的业务参数必须接收同类型必填的 id，作为识别重复消息的稳定标识", implemented_by: [ queue-payload-id ] }
   - { id: queue-ordering, text: "ordering 可省略；声明时必须指向本队列 payload 中 required=true 的字段。同值消息串行且有序，不同值可在 max_concurrency 内并发；没有排序时不得写该字段", implemented_by: [ queue-ordering ] }
-  - { id: queue-capacity, text: "capacity 省略表示容量不设限；声明时必须写 max_messages>=1 与 on_full=wait|drop。on_full=drop 表示立即丢弃本次入栈并同步失败，必须至少声明一个 sync_errors 错误；on_full=wait 表示等待空位", implemented_by: [ queue-capacity ] }
   - { id: queue-concurrency, text: "每个 consumer 必须声明 max_concurrency 整数上限，表示该消费者跨全部实例的最大同时在途消息数；必须声明 execution_timeout。lease_ttl 只约束同一条消息的重复执行者互斥，正常释放，声明时必须严格大于 execution_timeout；不得把 TTL 当作并发数", implemented_by: [ queue-concurrency ] }
   - { id: queue-structure, text: "kind=event 时每个 consumer 的非 ctx 参数必须是 payload 字段的子集且 required/类型一致，payload 可多出字段；kind=command 时 consumers 恰好一个，payload 必须与消费者非 ctx 参数同名、required/类型一致，不多不少；emitted_by 必须精确等于 kind=queue 且 queue 指向本队列的全部 service step ID，以及声明的 platform.protocol.http.* 平台协议组件引用（如 HTTP 中间件；不限于 audits，可指向任意 platform.protocol.http.*）；platform.access.audits.backend[].event 引用的 audit 队列还必须含 platform.protocol.http.middleware.audits（双向校验）", implemented_by: [ queue-structure ] }
   - { id: queue-service, text: "consumer.service 必须存在；同一队列内同一 service 不得重复消费", implemented_by: [ queue-service ] }

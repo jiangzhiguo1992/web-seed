@@ -5,11 +5,11 @@ import (
 	"testing"
 )
 
-func TestQueueCapacityRequiresSyncErrorOnDrop(t *testing.T) {
+func TestQueueCapacityShape(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "cap.queues")
 	rel := "contracts/capabilities/queues.yaml"
-	body := func(syncErrors string) string {
+	body := func(capacityLine string) string {
 		return `id: cap.queues
 summary: "x"
 schema_version: 1
@@ -19,10 +19,7 @@ queues:
   - id: bounded
     summary: "x"
     kind: event
-` + syncErrors + `    capacity:
-      max_messages: 10
-      on_full: drop
-    payload:
+` + capacityLine + `    payload:
       - { id: id, type: _types.basics.string, required: true, description: "id" }
     emitted_by: [ cap.services.x.services.emit.steps.emit ]
     consumers:
@@ -35,18 +32,29 @@ queues:
 	}
 	services := map[string]serviceMeta{"cap.services.x.services.consume": {}}
 	steps := map[string]bool{"cap.services.x.services.emit.steps.emit": true}
+	capacity := `    capacity:
+      max_messages: 10
+      on_full: drop
+`
 
 	c := &Checker{root: root}
-	writeCapFile(t, root, rel, body("    sync_errors: [ platform.errors.x.errors.FULL ]\n"))
+	writeCapFile(t, root, rel, body(capacity))
 	c.checkQueuesDoc(schema, services, steps)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid capacity/drop reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	writeCapFile(t, root, rel, body("    sync_errors: []\n"))
+	writeCapFile(t, root, rel, body(""))
 	c.checkQueuesDoc(schema, services, steps)
-	mustContainRule(t, c.errs, "queue-capacity")
+	if len(c.errs) != 0 {
+		t.Fatalf("omitted capacity must mean unlimited: %v", c.errs)
+	}
+
+	c.errs = nil
+	writeCapFile(t, root, rel, body(strings.Replace(capacity, "max_messages: 10", "max_messages: 0", 1)))
+	c.checkQueuesDoc(schema, services, steps)
+	mustContainRule(t, c.errs, "schema.range")
 }
 
 func TestQueueOrderingFieldMustBeRequired(t *testing.T) {
@@ -71,7 +79,6 @@ do_not: []
 crons:
   - id: cleanup
     summary: "x"
-    sync_errors: []
     service: cap.services.x.services.get
     start_by: [ cap.services.x.services.entry.steps.start ]
     stop_by: [ ]
@@ -113,12 +120,8 @@ crons:
 	mustContainRule(t, c.errs, "cron-concurrency")
 }
 
-func TestQueueAndProtocolSyncErrorsFlowIntoServiceSteps(t *testing.T) {
-	queueID := "cap.queues.queues.q"
-	cronID := "cap.crons.crons.c"
+func TestExternalProtocolErrorsFlowIntoServiceSteps(t *testing.T) {
 	protocolID := "cap.protocols.external.ext.operations.op"
-	queueErr := "platform.errors.x.errors.QUEUE_SYNC"
-	cronErr := "platform.errors.x.errors.CRON_SYNC"
 	protocolErr := "platform.errors.x.errors.PROTOCOL_SYNC"
 
 	step := func(id, kind, field, ref string) map[string]any {
@@ -131,11 +134,7 @@ func TestQueueAndProtocolSyncErrorsFlowIntoServiceSteps(t *testing.T) {
 		}
 		return s
 	}
-	steps := []any{
-		step("emit", "queue", "queue", queueID),
-		step("start", "cron_start", "cron", cronID),
-		step("call", "protocol", "protocol", protocolID),
-	}
+	steps := []any{step("call", "protocol", "protocol", protocolID)}
 	doc := map[string]any{
 		"summary": "x", "tx_mode": "read_only",
 		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
@@ -143,12 +142,7 @@ func TestQueueAndProtocolSyncErrorsFlowIntoServiceSteps(t *testing.T) {
 		"steps":   steps,
 	}
 	c := &Checker{
-		errCodeSet:      map[string]bool{"QUEUE_SYNC": true, "CRON_SYNC": true, "PROTOCOL_SYNC": true},
-		queuePayloads:   map[string]map[string]payloadField{queueID: {}},
-		queueSyncErrors: map[string]map[string]bool{queueID: {queueErr: true}},
-		cronIDs:         map[string]bool{cronID: true},
-		cronServices:    map[string]string{cronID: "cap.services.x.services.other"},
-		cronSyncErrors:  map[string]map[string]bool{cronID: {cronErr: true}},
+		errCodeSet: map[string]bool{"PROTOCOL_SYNC": true},
 		externalProtocolOps: map[string]externalProtocolOperation{
 			protocolID: {RequestFields: map[string]externalProtocolField{}, ResponseFields: map[string]externalProtocolField{}, PlatformErrors: map[string]bool{protocolErr: true}},
 		},
@@ -156,31 +150,17 @@ func TestQueueAndProtocolSyncErrorsFlowIntoServiceSteps(t *testing.T) {
 	check := func() string {
 		c.errs = nil
 		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x", map[string]serviceMeta{},
-			map[string]bool{}, map[string]bool{queueID: true, cronID: true}, map[string]bool{}, map[string]bool{})
+			map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
 
 	got := check()
-	for _, tc := range []struct{ code, source string }{
-		{queueErr, queueID}, {cronErr, cronID}, {protocolErr, protocolID},
-	} {
-		if !strings.Contains(got, tc.code) || !strings.Contains(got, tc.source) {
-			t.Fatalf("missing sync error closure for %s from %s: %s", tc.code, tc.source, got)
-		}
+	if !strings.Contains(got, protocolErr) || !strings.Contains(got, protocolID) {
+		t.Fatalf("missing protocol error closure for %s from %s: %s", protocolErr, protocolID, got)
 	}
 	for _, s := range steps {
 		m := s.(map[string]any)
-		source := ""
-		switch m["kind"] {
-		case "queue":
-			source = queueID
-		case "cron_start":
-			source = cronID
-		case "protocol":
-			source = protocolID
-		}
-		code := map[string]string{"queue": queueErr, "cron_start": cronErr, "protocol": protocolErr}[m["kind"].(string)]
-		m["errors"] = []any{map[string]any{"error": code, "sources": []any{source}}}
+		m["errors"] = []any{map[string]any{"error": protocolErr, "sources": []any{protocolID}}}
 	}
 	if got := check(); strings.Contains(got, "[service-errors]") {
 		t.Fatalf("declared protocol sync errors still reported: %s", got)

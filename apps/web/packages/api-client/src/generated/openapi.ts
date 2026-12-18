@@ -359,7 +359,7 @@ export interface OpenApiUnit {
   rate: number
   remark?: string | null
   sort: number
-  status: "enabled" | "disabled" | "deleted"
+  status: number
   step: number
   symbol?: string | null
   updated_at: number

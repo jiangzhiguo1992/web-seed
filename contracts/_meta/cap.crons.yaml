@@ -47,12 +47,6 @@ fields:
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "任务名；全局唯一" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-      - name: sync_errors
-        type: _types.structures.list<_types.basics.string>
-        required: true
-        unique: true
-        pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$'
-        description: "外部启停（kind=cron_start/cron_stop 步骤）可能同步返回的平台错误 ID；没有同步错误写 []；由派生步骤自动带入引用它的 service step.errors 并标明 source=cron ID"
       - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "同步 handler service" }
       - { name: start_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(platform\.inits\.backend\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*)$', description: "启动该 cron 的 platform.inits backend 方法或外部 kind=cron_start service step；至少一项；由 gen-graph 写入" }
       - { name: stop_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*$', description: "停止该 cron 的外部 kind=cron_stop service step；可为空，由 gen-graph 写入" }

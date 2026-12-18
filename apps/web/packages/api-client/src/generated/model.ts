@@ -133,14 +133,6 @@ export const DictionaryStatus = {
 
 export type DictionaryStatus = (typeof DictionaryStatus)[keyof typeof DictionaryStatus]
 
-export const UnitStatus = {
-  Enabled: "enabled",
-  Disabled: "disabled",
-  Deleted: "deleted",
-} as const
-
-export type UnitStatus = (typeof UnitStatus)[keyof typeof UnitStatus]
-
 export interface Account {
   id: number
   status: AccountStatus
@@ -188,7 +180,7 @@ export interface Dictionary {
 
 export interface Unit {
   id: number
-  status: UnitStatus
+  status: number
   created_at: number
   updated_at: number
   deleted_at?: number | null

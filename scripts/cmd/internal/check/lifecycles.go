@@ -141,6 +141,15 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 	} else if _, ok := enumTypeRef(statusEnum); !ok {
 		c.rulef("lifecycle-subject", "%s: enum %s must be data.enums.*", rel, statusEnum)
 	}
+	for _, related := range stringList(doc["related_enums"]) {
+		if related == statusEnum {
+			c.rulef("lifecycle-enum-ref", "%s: related_enums must not repeat state enum %s", rel, related)
+			continue
+		}
+		if !c.enumDeclared(related) {
+			c.rulef("lifecycle-enum-ref", "%s: related_enums references unknown enum %s", rel, related)
+		}
+	}
 	for _, subj := range c.lifecycleSubjects(doc["subjects"]) {
 		ent := c.entities[subj.Entity]
 		if ent == nil {

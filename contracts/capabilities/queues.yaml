@@ -11,7 +11,6 @@ queues:
   - id: token_issued
     summary: "令牌签发"
     kind: event
-    sync_errors: [ platform.errors.base.errors.COMMON_INTERNAL ]
     payload:
       - { id: id, type: _types.customs.id, required: true, description: "消息 ID（复用本次令牌 ID），用于识别重复消息" }
       - { id: token_id, type: _types.customs.id, required: true, description: "令牌 ID" }
@@ -32,7 +31,6 @@ queues:
   - id: notify_deleted
     summary: "异步通知账号注销"
     kind: command
-    sync_errors: [ platform.errors.base.errors.COMMON_INTERNAL ]
     timeout: 1h
     payload:
       - { id: id, type: _types.customs.id, required: true, description: "消息 ID（复用被注销账号 ID），用于识别重复消息" }
@@ -52,7 +50,6 @@ queues:
   - id: audit_event
     summary: "审计事件异步落库"
     kind: command
-    sync_errors: [ platform.errors.base.errors.COMMON_INTERNAL ]
     payload:
       - { id: id, type: _types.basics.string, required: true, description: "消息 ID（取审计事件 event_id），用于识别重复消息" }
       - { id: record, type: cap.services.audit.schemas.AuditEvent, required: true, description: "审计事件记录" }

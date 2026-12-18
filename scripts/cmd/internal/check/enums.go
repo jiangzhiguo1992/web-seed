@@ -13,6 +13,7 @@ import (
 
 func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 	c.checkEnumSchema(schema)
+	c.enumLifecycles = map[string]map[string]bool{}
 	files := c.enumFiles(schema)
 	if len(files) == 0 {
 		c.rulef("schema.targets", "%s: no contract files match %s/%s", schema.ID, schema.Targets.Dir, schema.Targets.Glob)
@@ -97,6 +98,12 @@ func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 				c.rulef("schema.unique-names", "%s: enums[%d]: duplicate enum id %s", rel, i, id)
 			}
 			enums[id] = values
+			c.enumLifecycles[id] = map[string]bool{}
+			if usage := usages[id]; usage != nil {
+				for lifecycle := range usage.lifecycles {
+					c.enumLifecycles[id][lifecycle] = true
+				}
+			}
 			c.checkEnumUsedBy(rel, i, id, m, usages[id])
 		}
 		c.checkEnumDoNot(doc, rel, fileID, fileNames)
@@ -278,6 +285,15 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 			}
 		case strings.HasPrefix(d.id, "cap.lifecycles."):
 			if enumID, ok := d.doc["enum"].(string); ok {
+				if _, valid := enumTypeRef(enumID); valid {
+					enumUsageFor(usages, enumID).lifecycles[d.id] = true
+				}
+			}
+			for _, rawEnum := range asList(d.doc["related_enums"]) {
+				enumID, _ := rawEnum.(string)
+				if enumID == "" || enumID == stringValue(d.doc["enum"]) {
+					continue
+				}
 				if _, valid := enumTypeRef(enumID); valid {
 					enumUsageFor(usages, enumID).lifecycles[d.id] = true
 				}

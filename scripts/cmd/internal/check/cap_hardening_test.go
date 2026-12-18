@@ -20,7 +20,6 @@ do_not: []
 crons:
   - id: cleanup
     summary: "x"
-    sync_errors: []
     service: cap.services.x.services.get
     start_by: [cap.services.x.services.get.steps.entry]
     stop_by: []

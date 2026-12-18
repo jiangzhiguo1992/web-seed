@@ -13,15 +13,15 @@
 |---|---|
 | `_types.yaml` | 统一类型注册表：`basics`（标量族 + 参数；`any` 是无落型的自由值，只有 description）、`structures`（list/set/array/map/object）、`schemas`（object/array/map/scalar/ref 节点）；项目级自定义类型在 `contracts/data/types.yaml`，`_types.yaml` 的 `targets.id` 固定为 `_types`、`targets.dir` 固定为 `data`，`targets.glob` 固定为 `types.yaml`，自定义类型命名空间为 `_types.customs.*` |
 | `project.yaml` | 项目元信息、应用拓扑与 derive 输入 |
-| `data.tables.yaml` | 表、列、约束、索引 |
-| `data.storage.yaml` | 存储拓扑单例：权威引擎、缓存引擎、对象存储引擎、表级保留、缓存、对象存储、归档 |
-| `data.enums.yaml` | 跨前后端枚举集合 |
+| `data.tables.yaml` | 表、列、约束、索引；每个 constraint 必须用 columns 声明关联列 |
+| `data.storage.yaml` | 存储拓扑单例：权威引擎、缓存引擎、对象存储引擎、表级保留、缓存、对象存储、归档；缓存表所在 query 必须引用全部 cache，归档源表 read query 必须引用全部 archive |
+| `data.enums.yaml` | 跨前后端枚举集合；`enums[].lifecycles` 汇总状态轴枚举与 `cap.lifecycles.related_enums`；entity 字段引用的枚举必须非空关联生命周期 |
 | `data.entities.yaml` | 读模型字段树与关系 |
-| `data.queries.yaml` | 查询接口（入参/结果/表/索引/缓存/归档/列级 CRUD），不写 SQL |
-| `cap.services.yaml` | 服务与 steps（数据流、分支、事务）；`validations`、`lifecycles`、`permissions`、`rules` 可出现在任意 kind，只有 `rules` 必填；step.errors 由 gen-graph 自动并入 query/service/lifecycle/validation 及 queue/cron 同步错误、external protocol 的 platform_error；非 read 查询写入生命周期列时 step.lifecycles 必须含该列所属生命周期的合法动作或门禁 |
+| `data.queries.yaml` | 查询接口（入参/结果/表/索引/缓存/归档/列级 CRUD），不写 SQL；非 read 列命中约束关联列时必须引入约束 |
+| `cap.services.yaml` | 服务与 steps（数据流、分支、事务）；`validations`、`lifecycles`、`permissions`、`rules` 可出现在任意 kind，只有 `rules` 必填；step.errors 由 gen-graph 自动并入 query/service/lifecycle/validation 及 external protocol 的 platform_error；非 read 查询写入生命周期列时 step.lifecycles 必须含该列所属生命周期的合法动作或门禁 |
 | `cap.queues.yaml` | 消息队列：event 广播 / command 点对点，含 payload、发布者、消费者、可选容量与满时等待/丢弃策略；payload 首项必须是必填 id，ordering 缺省无排序、声明时必须是 payload 的必填字段；消费者必填 max_concurrency（全实例在途上限）与 execution_timeout，可选 lease_ttl（单消息执行租约，必须大于执行超时） |
-| `cap.crons.yaml` | 周期任务；系统自启动由 platform.inits 的 backend 方法启动；声明 sync_errors、overlap、max_concurrency、execution_timeout 与可选 lease_ttl（同一计划实例的重复执行租约） |
-| `cap.lifecycles.yaml` | 实体状态机 |
+| `cap.crons.yaml` | 周期任务；系统自启动由 platform.inits 的 backend 方法启动；声明 overlap、max_concurrency、execution_timeout 与可选 lease_ttl（同一计划实例的重复执行租约） |
+| `cap.lifecycles.yaml` | 实体状态机；`related_enums` 可声明与实体/聚合相关但不作为状态轴的分类枚举，并写入对应枚举的 `lifecycles` |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定；只写协议形状，版本/认证/鉴权在 cap.http_route |
 | `cap.protocols.external.yaml` | 出站外部协议（外部微服务 RPC / 三方云服务 API）：transport/鉴权/operation 请求响应 wire 字段/错误码/对接约束；不是入站入口，不入 cap.http_route；每条外部错误必须声明 platform_error 映射，service step 自动继承；checker 校验凭据 env/endpoint 占位、wire name snake_case 归一冲突、service step 输入覆盖 required 字段及输出类型匹配 |
 | `cap.http_route.yaml` | HTTP 路由注册表：client → version → 业务路径 → method 的 auth 与 route_policy.permissions（权限要求与 platform.rbac.requirements.protocols 双向对账） |
@@ -131,7 +131,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | 命令 | 作用 |
 |---|---|
 | `make contract-new type=<type> name=<name> [module=...] [table=...] [service=...]` | 按 `_meta/<type>.yaml` 渲染最小骨架；`contract-new` 不支持的类型需手写 |
-| `make gen-graph` | 写回 `table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<database>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `queries[].crud.tables[].archives/caches` / `queries[].crud.{create,delete,update,read}` / `queries[].tables[].references`（仅 kind=delete）/ `queries[].tables[].redundancy`（仅 kind=update）/ `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `indexes[].used_by` / `enums[].used_by` / 规则锚点（flow step 的 `rules[].implemented_by` 为全部直接实现 step 列表） / service step 的 `rules` 与 `errors`（sources 为非空列表；子 service 精确到 step，query/lifecycle/validation 精确到直接来源，queue/cron sync_errors 与 external operation platform_error 按协议 ID，自身写 `self`） / 生命周期动作与 `gates[].implemented_by` / `queues[].emitted_by` / `crons[].start_by` / `crons[].stop_by`（start_by 写 platform.inits backend 方法或外部 service step ID，至少一项；stop_by 写外部 service step ID，可为空） / `cap.protocols.http.mount.services` / `cap.protocols.http.mount.resources`（paths 中全部 service 与业务路径首段集合） / `errors[].used_by`（写直接引用该错误的契约文件 ID） / `permissions[].used_count`（requirements 三组引用次数） / `platform.access` 的 `storage.tables[].used_by`（按 `audits[].table` 写回） |
+| `make gen-graph` | 写回 `table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<database>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `queries[].crud.tables[].archives/caches` / `queries[].crud.{create,delete,update,read}` / `queries[].tables[].references`（仅 kind=delete）/ `queries[].tables[].redundancy`（仅 kind=update）/ `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `indexes[].used_by` / `enums[].used_by` / 规则锚点（flow step 的 `rules[].implemented_by` 为全部直接实现 step 列表） / service step 的 `rules` 与 `errors`（sources 为非空列表；子 service 精确到 step，query/lifecycle/validation 精确到直接来源，external operation platform_error 按协议 ID，自身写 `self`） / 生命周期动作与 `gates[].implemented_by` / `queues[].emitted_by` / `crons[].start_by` / `crons[].stop_by`（start_by 写 platform.inits backend 方法或外部 service step ID，至少一项；stop_by 写外部 service step ID，可为空） / `cap.protocols.http.mount.services` / `cap.protocols.http.mount.resources`（paths 中全部 service 与业务路径首段集合） / `errors[].used_by`（写直接引用该错误的契约文件 ID） / `permissions[].used_count`（requirements 三组引用次数） / `platform.access` 的 `storage.tables[].used_by`（按 `audits[].table` 写回） |
 | `make gen-graph-check` | 只校验生成字段是否最新 |
 | `make contract-check` | 结构 / ID / 约束 / 索引 / 引用 / owner / 数据流 / 类型级规则 / service.used_by 与 gates[].implemented_by 对账 / 样式（基础值 / 语义颜色 / 品牌配色 / 属性词汇 / 引用 / 主题 / 配方 / 覆盖率 / 对比度） |
 | `make audit-types` | 审计全部契约 `type` 键：`_types.*` / 外部引用 / 显式例外，输出计数并以非零退出码报告裸类型 |

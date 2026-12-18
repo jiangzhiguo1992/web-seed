@@ -202,23 +202,13 @@ services:
 	}
 }
 
-func TestProtocolSyncErrorsInStepClosure(t *testing.T) {
+func TestExternalProtocolErrorsInStepClosure(t *testing.T) {
 	root := t.TempDir()
 	services := writeFile(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 services:
   - id: s
     steps:
-      - { id: emit, kind: queue, queue: cap.queues.queues.q, rules: [], errors: [] }
-      - { id: start, kind: cron_start, cron: cap.crons.crons.c, rules: [], errors: [] }
       - { id: call, kind: protocol, protocol: cap.protocols.external.ext.operations.op, rules: [], errors: [] }
-`)
-	queues := writeFile(t, root, "contracts/capabilities/queues.yaml", `id: cap.queues
-queues:
-  - { id: q, sync_errors: [ platform.errors.base.errors.QUEUE_SYNC ] }
-`)
-	crons := writeFile(t, root, "contracts/capabilities/crons.yaml", `id: cap.crons
-crons:
-  - { id: c, sync_errors: [ platform.errors.base.errors.CRON_SYNC ] }
 `)
 	external := writeFile(t, root, "contracts/capabilities/protocols/external/ext.yaml", `id: cap.protocols.external.ext
 operations:
@@ -228,16 +218,12 @@ operations:
 `)
 	model, err := Load(Sources{
 		Services:          []string{services},
-		Queues:            []string{queues},
-		Crons:             []string{crons},
 		ExternalProtocols: []string{external},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ step, code, source string }{
-		{"emit", "platform.errors.base.errors.QUEUE_SYNC", "cap.queues.queues.q"},
-		{"start", "platform.errors.base.errors.CRON_SYNC", "cap.crons.crons.c"},
 		{"call", "platform.errors.base.errors.PROTOCOL_SYNC", "cap.protocols.external.ext.operations.op"},
 	} {
 		expected := model.ExpectedErrors("cap.services.x.services.s", tc.step)

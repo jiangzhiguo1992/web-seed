@@ -17,8 +17,6 @@ type Sources struct {
 	Entities          []string
 	Lifecycles        []string
 	Tables            []string
-	Queues            []string
-	Crons             []string
 	ExternalProtocols []string
 }
 
@@ -28,8 +26,6 @@ type Model struct {
 	QueryErrors      map[string]map[string]bool
 	ConstraintErrors map[string]string
 	Validations      map[string]string
-	QueueErrors      map[string]map[string]bool
-	CronErrors       map[string]map[string]bool
 	ProtocolErrors   map[string]map[string]bool
 	Actions          map[string]*Action
 	Gates            map[string]*Gate
@@ -54,8 +50,6 @@ type Step struct {
 	Kind           string
 	Query          string
 	Service        string
-	Queue          string
-	Cron           string
 	Protocol       string
 	Lifecycles     []string
 	Validations    []string
@@ -93,8 +87,6 @@ func Load(s Sources) (*Model, error) {
 		QueryErrors:        map[string]map[string]bool{},
 		ConstraintErrors:   map[string]string{},
 		Validations:        map[string]string{},
-		QueueErrors:        map[string]map[string]bool{},
-		CronErrors:         map[string]map[string]bool{},
 		ProtocolErrors:     map[string]map[string]bool{},
 		Actions:            map[string]*Action{},
 		Gates:              map[string]*Gate{},
@@ -215,32 +207,6 @@ func Load(s Sources) (*Model, error) {
 			m.Gates[fileID+".gates."+id] = &Gate{Lifecycle: fileID}
 		}
 	}
-	for _, file := range s.Queues {
-		doc, err := loadYAML(file)
-		if err != nil {
-			return nil, err
-		}
-		for _, raw := range asList(doc["queues"]) {
-			item, _ := asMap(raw)
-			id := stringValue(item["id"])
-			if id != "" {
-				m.QueueErrors["cap.queues.queues."+id] = stringSet(asList(item["sync_errors"]))
-			}
-		}
-	}
-	for _, file := range s.Crons {
-		doc, err := loadYAML(file)
-		if err != nil {
-			return nil, err
-		}
-		for _, raw := range asList(doc["crons"]) {
-			item, _ := asMap(raw)
-			id := stringValue(item["id"])
-			if id != "" {
-				m.CronErrors["cap.crons.crons."+id] = stringSet(asList(item["sync_errors"]))
-			}
-		}
-	}
 	for _, file := range s.ExternalProtocols {
 		doc, err := loadYAML(file)
 		if err != nil {
@@ -284,8 +250,6 @@ func Load(s Sources) (*Model, error) {
 					Kind:        stringValue(st["kind"]),
 					Query:       stringValue(st["query"]),
 					Service:     stringValue(st["service"]),
-					Queue:       stringValue(st["queue"]),
-					Cron:        stringValue(st["cron"]),
 					Protocol:    stringValue(st["protocol"]),
 					Validations: stringList(st["validations"]),
 				}
@@ -337,12 +301,6 @@ func (m *Model) computeClosures() {
 					}
 				}
 				for code := range m.QueryErrors[step.Query] {
-					out[code] = true
-				}
-				for code := range m.QueueErrors[step.Queue] {
-					out[code] = true
-				}
-				for code := range m.CronErrors[step.Cron] {
 					out[code] = true
 				}
 				for code := range m.ProtocolErrors[step.Protocol] {
@@ -427,12 +385,6 @@ func (m *Model) computeStepClosures() {
 				}
 			}
 			for code := range m.QueryErrors[step.Query] {
-				errs[code] = true
-			}
-			for code := range m.QueueErrors[step.Queue] {
-				errs[code] = true
-			}
-			for code := range m.CronErrors[step.Cron] {
 				errs[code] = true
 			}
 			for code := range m.ProtocolErrors[step.Protocol] {
@@ -646,12 +598,6 @@ func (m *Model) ExpectedErrors(serviceID, stepID string) map[string]map[string]b
 	}
 	for code := range m.QueryErrors[step.Query] {
 		add(code, step.Query)
-	}
-	for code := range m.QueueErrors[step.Queue] {
-		add(code, step.Queue)
-	}
-	for code := range m.CronErrors[step.Cron] {
-		add(code, step.Cron)
 	}
 	for code := range m.ProtocolErrors[step.Protocol] {
 		add(code, step.Protocol)

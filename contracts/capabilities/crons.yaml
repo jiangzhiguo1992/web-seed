@@ -16,7 +16,6 @@ do_not:
 crons:
   - id: cleanup_stale_uploads
     summary: "软删超过 24 小时仍停留在 uploading / failure 的附件"
-    sync_errors: [ platform.errors.base.errors.COMMON_INTERNAL ]
     service: cap.services.attachment.services.cleanup_stale_uploads
     start_by:
       - platform.inits.backend.start_cleanup_stale_uploads
@@ -32,7 +31,6 @@ crons:
 
   - id: expire_tokens
     summary: "把超过 refresh_expire_at 的活跃令牌置为 expired"
-    sync_errors: [ platform.errors.base.errors.COMMON_INTERNAL ]
     service: cap.services.token.services.expire
     start_by:
       - platform.inits.backend.start_expire_tokens
@@ -48,7 +46,6 @@ crons:
 
   - id: purge_expired
     summary: "清理已过期令牌"
-    sync_errors: [ platform.errors.base.errors.COMMON_INTERNAL ]
     service: cap.services.token.services.purge_expired
     start_by:
       - platform.inits.backend.start_purge_expired
@@ -64,7 +61,6 @@ crons:
 
   - id: cleanup
     summary: "把过期或尝试超限的验证体置为终态"
-    sync_errors: [ platform.errors.base.errors.COMMON_INTERNAL ]
     service: cap.services.verification.services.cleanup
     start_by:
       - platform.inits.backend.start_cleanup
