@@ -873,7 +873,7 @@ var scaffoldProseKeys = map[string]bool{
 	"comment": true, "description": true, "label": true, "note": true,
 	"summary": true, "text": true, "title": true,
 	"semantics": true, "caution": true, "generates": true,
-	"when": true, "ordering": true,
+	"when": true,
 }
 
 var scaffoldProseListKeys = map[string]bool{"common_mistakes": true, "do_not": true}

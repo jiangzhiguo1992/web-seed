@@ -38,6 +38,31 @@ func TestNestedMapEntryOrder(t *testing.T) {
 	}
 }
 
+// TestFieldOrderFollowsTemplate 证明字段顺序的唯一来源是模板；同一实例在模板顺序
+// 改变后校验结果随之改变，checker 没有按字段名写死顺序。
+func TestFieldOrderFollowsTemplate(t *testing.T) {
+	root := t.TempDir()
+	rel := "contracts/x.yaml"
+	path := filepath.Join(root, rel)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("b: 1\na: 2\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	templateAB := []Field{{Name: "a", Type: "string"}, {Name: "b", Type: "string"}}
+	c := &Checker{root: root}
+	c.checkFieldOrder(rel, templateAB, orderRules{})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "field a must come before b") {
+		t.Fatalf("template order A,B not enforced: %v", c.errs)
+	}
+	c = &Checker{root: root}
+	c.checkFieldOrder(rel, []Field{{Name: "b", Type: "string"}, {Name: "a", Type: "string"}}, orderRules{})
+	if len(c.errs) != 0 {
+		t.Fatalf("template order B,A should accept the same document: %v", c.errs)
+	}
+}
+
 func TestSchemaNodeOrderUsesKind(t *testing.T) {
 	root, err := filepath.Abs("../../../..")
 	if err != nil {

@@ -396,7 +396,7 @@ var proseScalarFields = map[string]bool{
 	"error_copy_uniform": true, "explanation": true,
 	"generates": true, "handling": true, "id_policy": true, "instead": true,
 	"label": true, "message": true, "naming": true, "note": true,
-	"on_failure": true, "ordering": true, "rationale": true,
+	"on_failure": true, "rationale": true,
 	"rate_limit_hint": true, "reason": true, "route_label": true,
 	"semantics": true, "storage": true,
 	"summary": true, "text": true, "title": true, "ui": true,
