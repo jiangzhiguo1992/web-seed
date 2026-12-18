@@ -22,9 +22,9 @@ func TestQueryCacheRefs(t *testing.T) {
 	}
 	readQ := &queryInfo{
 		ID: "data.queries.x.queries.q", File: "x.yaml",
-		Targets: []string{"data.tables.x"},
-		Params:  []queryParam{{Name: "code", Column: "data.tables.x.columns.code"}},
-		Caches:  []string{cacheRef},
+		Targets:  []string{"data.tables.x"},
+		IndexRef: []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code", Columns: []string{"code"}}},
+		Caches:   []string{cacheRef},
 	}
 
 	c := newQueryStorageChecker(readQ, caches, nil)
@@ -42,10 +42,10 @@ func TestQueryCacheRefs(t *testing.T) {
 	}
 
 	unboundQ := *readQ
-	unboundQ.Params = nil
+	unboundQ.IndexRef = nil
 	c = newQueryStorageChecker(&unboundQ, caches, nil)
 	c.checkQueryStorageRefs()
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "must appear in params[].column or index_ref[].columns") || !strings.Contains(got, "[query-cache-keys]") {
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "must appear in index_ref[].columns") || !strings.Contains(got, "[query-cache-keys]") {
 		t.Fatalf("cache key without column source not reported: %v", c.errs)
 	}
 
@@ -55,14 +55,6 @@ func TestQueryCacheRefs(t *testing.T) {
 	c.checkQueryStorageRefs()
 	if len(c.errs) != 0 {
 		t.Fatalf("index_ref column as cache key source must be allowed: %v", c.errs)
-	}
-
-	undeclaredQ := *readQ
-	undeclaredQ.Caches = nil
-	c = newQueryStorageChecker(&undeclaredQ, caches, nil)
-	c.checkQueryStorageRefs()
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "fully bound by params but the query does not declare it") || !strings.Contains(got, "[query-cache-keys]") {
-		t.Fatalf("read query with fully bound cache key must declare the cache: %v", c.errs)
 	}
 
 	writeQ := &queryInfo{

@@ -245,23 +245,6 @@ func TestAutoIncrementConflicts(t *testing.T) {
 	}
 }
 
-func TestEnumCodeLiteralRule(t *testing.T) {
-	c := &Checker{
-		enumCodes: map[string]map[int]bool{"data.enums.x.enums.x": {1: true}},
-		entities: map[string]*entityInfo{"data.entities.x": {Fields: []entityFieldInfo{{
-			Type: "data.enums.x.enums.x", SourceColumnRef: "data.tables.x.columns.status",
-			ColumnTable: "data.tables.x", Column: "status",
-		}}}},
-		tableDocs: map[string]map[string]any{
-			"data.tables.x": {"constraints": []any{map[string]any{
-				"name": "ck_x", "expr": "status IN (1, 2)",
-			}}},
-		},
-	}
-	c.checkEnumCodeLiterals()
-	mustContainRule(t, c.errs, "enum-code-literal")
-}
-
 func TestQueryRuleIDs(t *testing.T) {
 	t.Run("query-pagination", func(t *testing.T) {
 		c := &Checker{}
@@ -657,7 +640,7 @@ func TestStorageTTLBoundRule(t *testing.T) {
 	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
 		"x": map[string]any{
 			"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.id"},
-			"retention": true, "unit": "minutes", "cache_ttl": 60,
+			"retention": true, "unit": "minutes", "ttl": 60,
 		},
 	}}}, entries, "contracts/data/storage.yaml")
 	mustContainRule(t, c.errs, "storage-ttl-bound")
@@ -674,7 +657,7 @@ func TestStorageCachePrefixRule(t *testing.T) {
 	c := &Checker{root: root, tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"id": {typ: "integer"}}}}
 	entries := map[string]*storageEntry{"data.tables.x": {table: "data.tables.x", engine: "mysql"}}
 	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
-		"x": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.id"}, "retention": true, "unit": "days", "cache_ttl": 30},
+		"x": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.id"}, "retention": true, "unit": "days", "ttl": 30},
 	}}}, entries, "w")
 	mustContainRule(t, c.errs, "storage-cache-prefix")
 }

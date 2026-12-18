@@ -265,17 +265,3 @@ func TestReferencesCoexistWithRedundancy(t *testing.T) {
 		t.Fatalf("redundancy + references reported: %v", c.errs)
 	}
 }
-
-func TestReferencesTargetRejectsExpressionUnique(t *testing.T) {
-	c := referenceTestChecker(map[string]any{
-		"id":         "a_code",
-		"references": map[string]any{"column": "data.tables.a.columns.code", "group": "g", "on_delete": "no_action"},
-	}, []any{"data.tables.b.columns.a_code"})
-	c.tableIndexes["data.tables.a"] = []tableIndex{
-		{name: "uq_a_code", columns: []string{"code"}, expression: "lower(code)", unique: true},
-	}
-	c.checkReferences(referenceTestTables())
-	if !strings.Contains(entityErrs(c), "globally unique single-column index") {
-		t.Fatalf("expression unique target not rejected: %v", c.errs)
-	}
-}

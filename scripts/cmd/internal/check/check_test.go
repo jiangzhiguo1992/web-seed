@@ -438,7 +438,7 @@ func TestPhysicalPrimaryKeyRejected(t *testing.T) {
 	}
 }
 
-func TestTableRulesConstraintRequiresExpr(t *testing.T) {
+func TestTableRulesConstraintRequiresDescription(t *testing.T) {
 	root, err := filepath.Abs("../../../..")
 	if err != nil {
 		t.Fatal(err)
@@ -452,7 +452,7 @@ func TestTableRulesConstraintRequiresExpr(t *testing.T) {
 	doc["constraints"] = []any{map[string]any{"id": "ck_x_code"}}
 	c.validateDoc(doc, schema.Fields, "contracts/data/tables/x.yaml")
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "missing required field \"expr\"") {
+	if !strings.Contains(errs, "missing required field \"description\"") {
 		t.Fatalf("check without expr not reported: %v", c.errs)
 	}
 }
@@ -472,7 +472,7 @@ func TestConstraintShapeFromMeta(t *testing.T) {
 	}
 	c := &Checker{}
 	c.validateValue([]any{map[string]any{
-		"id": "ck_x_code", "type": "check", "expr": "code IS NOT NULL",
+		"id": "ck_x_code", "type": "check", "description": "code 非空",
 	}}, constraints, "constraints")
 	if !strings.Contains(strings.Join(c.errs, "\n"), `unknown field "type"`) {
 		t.Fatalf("constraint type must be rejected as unknown: %v", c.errs)
@@ -480,7 +480,7 @@ func TestConstraintShapeFromMeta(t *testing.T) {
 
 	c.errs = nil
 	c.validateValue([]any{map[string]any{
-		"id": "ck_x_code", "expr": "code IS NOT NULL",
+		"id": "ck_x_code", "description": "code 非空",
 		"on_violation": "platform.errors.base.errors.COMMON_INTERNAL",
 		"used_by":      []any{"data.queries.x.queries.q"},
 	}}, constraints, "constraints")
@@ -501,7 +501,7 @@ func TestConstraintUsedBy(t *testing.T) {
 	}
 	doc := minimalTableDoc()
 	doc["constraints"] = []any{map[string]any{
-		"id": "ck_x_code", "expr": "code IS NOT NULL",
+		"id": "ck_x_code", "description": "code 非空",
 		"used_by": []any{"data.queries.x.queries.write"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
@@ -511,7 +511,7 @@ func TestConstraintUsedBy(t *testing.T) {
 
 	c.errs = nil
 	doc["constraints"] = []any{map[string]any{
-		"id": "ck_x_code", "expr": "code IS NOT NULL",
+		"id": "ck_x_code", "description": "code 非空",
 		"used_by": []any{"data.queries.x.queries.read"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
@@ -522,7 +522,7 @@ func TestConstraintUsedBy(t *testing.T) {
 
 	c.errs = nil
 	doc["constraints"] = []any{map[string]any{
-		"id": "ck_x_code", "expr": "code IS NOT NULL",
+		"id": "ck_x_code", "description": "code 非空",
 		"used_by": []any{"data.queries.x.queries.missing"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
@@ -533,7 +533,7 @@ func TestConstraintUsedBy(t *testing.T) {
 	c.errs = nil
 	c.constraintRefs = map[string]map[string]bool{}
 	doc["constraints"] = []any{map[string]any{
-		"id": "ck_x_code", "expr": "code IS NOT NULL",
+		"id": "ck_x_code", "description": "code 非空",
 		"used_by": []any{"data.queries.x.queries.write"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
@@ -550,7 +550,7 @@ func TestConstraintOnViolationMustExist(t *testing.T) {
 	c := &Checker{root: root}
 	doc := minimalTableDoc()
 	doc["constraints"] = []any{map[string]any{
-		"id": "ck_x_code", "expr": "code IS NOT NULL",
+		"id": "ck_x_code", "description": "code 非空",
 		"on_violation": "platform.errors.x.errors.NOT_A_REAL_ERROR",
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
@@ -687,7 +687,7 @@ func TestStorageCachePrefixNamespace(t *testing.T) {
 	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
 		"other:token": map[string]any{
 			"cache_of": "data.tables.x", "key": []any{"col.account_id"},
-			"retention": true, "unit": "days", "cache_ttl": 1,
+			"retention": true, "unit": "days", "ttl": 1,
 		},
 	}}}, entries, "contracts/data/storage.yaml")
 	got := entityErrs(c)
@@ -717,7 +717,7 @@ func TestStorageCachePrefixNamespaceProjectFailure(t *testing.T) {
 	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
 		"other:token": map[string]any{
 			"cache_of": "data.tables.x", "key": []any{"col.account_id"},
-			"retention": true, "unit": "days", "cache_ttl": 1,
+			"retention": true, "unit": "days", "ttl": 1,
 		},
 	}}}, entries, "contracts/data/storage.yaml")
 	if strings.Contains(strings.Join(c.errs, "\n"), "storage-cache-prefix") {
@@ -850,21 +850,21 @@ func TestStorageDocRequiresSupportedEngines(t *testing.T) {
 
 func TestStorageRetentionFlatFields(t *testing.T) {
 	c := &Checker{}
-	c.parseStorageRetention(map[string]any{"retention": true, "ttl": 7}, "w", false)
-	if got := entityErrs(c); !strings.Contains(got, "unit is required when retention is true") || !strings.Contains(got, "[storage-duration]") {
+	c.parseStorageRetention(map[string]any{"retention": true, "retention_ttl": 7}, "w", false)
+	if got := entityErrs(c); !strings.Contains(got, "retention_unit is required when retention is true") || !strings.Contains(got, "[storage-duration]") {
 		t.Fatalf("missing unit not reported: %v", c.errs)
 	}
 
 	c = &Checker{}
-	c.parseStorageRetention(map[string]any{"retention": true, "unit": "days"}, "w", false)
-	if !strings.Contains(entityErrs(c), "retention requires ttl") {
+	c.parseStorageRetention(map[string]any{"retention": true, "retention_unit": "days"}, "w", false)
+	if !strings.Contains(entityErrs(c), "retention requires retention_ttl") {
 		t.Fatalf("missing ttl not reported: %v", c.errs)
 	}
 
 	c = &Checker{}
-	c.parseStorageRetention(map[string]any{"retention": false, "unit": "days", "ttl": 30}, "w", false)
+	c.parseStorageRetention(map[string]any{"retention": false, "retention_unit": "days", "retention_ttl": 30}, "w", false)
 	errs := entityErrs(c)
-	if !strings.Contains(errs, "unit is only allowed when retention is true") || !strings.Contains(errs, "ttl is only allowed when retention is true") {
+	if !strings.Contains(errs, "retention_unit is only allowed when retention is true") || !strings.Contains(errs, "retention_ttl is only allowed when retention is true") {
 		t.Fatalf("disabled retention fields not reported: %v", c.errs)
 	}
 
@@ -875,7 +875,7 @@ func TestStorageRetentionFlatFields(t *testing.T) {
 	}
 
 	c = &Checker{}
-	r := c.parseStorageRetention(map[string]any{"retention": true, "unit": "days", "ttl": 30}, "w", false)
+	r := c.parseStorageRetention(map[string]any{"retention": true, "retention_unit": "days", "retention_ttl": 30}, "w", false)
 	if len(c.errs) != 0 || r == nil || r.unit != "days" || r.ttl != 30 {
 		t.Fatalf("valid retention not parsed: %#v / %v", r, c.errs)
 	}
@@ -886,34 +886,34 @@ func TestStorageCacheRetentionFlatFields(t *testing.T) {
 
 	c := &Checker{tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"account_id": {typ: "integer"}}}}
 	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
-		"x": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": true, "unit": "days", "cache_ttl": 60},
+		"x": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": true, "unit": "days", "ttl": 60},
 	}}}, map[string]*storageEntry{"data.tables.x": authority}, "w")
-	if !strings.Contains(entityErrs(c), "cache_ttl must not exceed data.tables.x ttl") {
-		t.Fatalf("cache_ttl > ttl not reported: %v", c.errs)
+	if !strings.Contains(entityErrs(c), "ttl must not exceed data.tables.x retention_ttl") {
+		t.Fatalf("ttl > ttl not reported: %v", c.errs)
 	}
 
 	c = &Checker{tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"account_id": {typ: "integer"}}}}
 	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
-		"x": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": true, "unit": "hours", "cache_ttl": 720},
+		"x": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": true, "unit": "hours", "ttl": 720},
 	}}}, map[string]*storageEntry{"data.tables.x": authority}, "w")
 	if len(c.errs) != 0 {
-		t.Fatalf("cache_ttl equal to ttl reported: %v", c.errs)
+		t.Fatalf("ttl equal to ttl reported: %v", c.errs)
 	}
 
 	c = &Checker{tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"account_id": {typ: "integer"}}}}
 	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
 		"x": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": true, "unit": "days"},
 	}}}, map[string]*storageEntry{"data.tables.x": authority}, "w")
-	if !strings.Contains(entityErrs(c), "cache_ttl is required") {
-		t.Fatalf("missing cache_ttl not reported: %v", c.errs)
+	if !strings.Contains(entityErrs(c), "ttl is required") {
+		t.Fatalf("missing ttl not reported: %v", c.errs)
 	}
 
 	c = &Checker{tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"account_id": {typ: "integer"}}}}
 	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
-		"x": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": false, "unit": "days", "cache_ttl": 30},
+		"x": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": false, "unit": "days", "ttl": 30},
 	}}}, map[string]*storageEntry{"data.tables.x": authority}, "w")
 	errs := entityErrs(c)
-	if !strings.Contains(errs, "retention must be true for cache entries") || !strings.Contains(errs, "cache_ttl is only allowed when retention is true") {
+	if !strings.Contains(errs, "retention must be true for cache entries") || !strings.Contains(errs, "ttl is only allowed when retention is true") {
 		t.Fatalf("disabled cache retention not reported: %v", c.errs)
 	}
 }
@@ -966,7 +966,6 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 	errs := entityErrs(c)
 	for _, want := range []string{
 		`field "entities" is not allowed for archive entries`,
-		`age_by must be created_at or updated_at, got "deleted_at"`,
 		"after_unit must be minutes/hours/days",
 		"after must be an integer >= 1",
 	} {
@@ -1755,38 +1754,6 @@ func TestEnumSchemaTargetsChecked(t *testing.T) {
 	})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.targets]") {
 		t.Fatalf("enum schema targets not checked: %v", c.errs)
-	}
-}
-
-func TestEnumCodeLiterals(t *testing.T) {
-	c := &Checker{
-		tableDocs: map[string]map[string]any{
-			"data.tables.x": {"constraints": []any{map[string]any{"id": "ck_x_status", "expr": "status IN (0, 1, 9)"}}},
-		},
-		entities: map[string]*entityInfo{
-			"data.entities.x": {
-				ID:      "data.entities.x",
-				Rel:     "contracts/data/entities/x.yaml",
-				Primary: "data.tables.x",
-				Fields: []entityFieldInfo{{
-					Name: "Status", Type: "data.enums.x.enums.x_status", HasType: true,
-					SourceColumnRef: "data.tables.x.columns.status",
-					ColumnTable:     "data.tables.x", Column: "status",
-				}},
-			},
-		},
-		enumCodes: map[string]map[int]bool{"data.enums.x.enums.x_status": {0: true, 1: true}},
-	}
-	c.checkEnumCodeLiterals()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "value 9 is not a code of data.enums.x.enums.x_status") {
-		t.Fatalf("invalid enum code not reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	c.tableDocs["data.tables.x"]["constraints"] = []any{map[string]any{"id": "ck_x_status", "expr": "status IN (0, 1)"}}
-	c.checkEnumCodeLiterals()
-	if len(c.errs) != 0 {
-		t.Fatalf("valid enum code reported: %v", c.errs)
 	}
 }
 
@@ -3998,8 +3965,8 @@ func TestStorageCacheKeyOrderMatters(t *testing.T) {
 	}}
 	entries := map[string]*storageEntry{"data.tables.x": {table: "data.tables.x", engine: "mysql"}}
 	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
-		"x:a": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.a", "data.tables.x.columns.b"}, "retention": true, "unit": "days", "cache_ttl": 30},
-		"x:b": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.b", "data.tables.x.columns.a"}, "retention": true, "unit": "days", "cache_ttl": 30},
+		"x:a": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.a", "data.tables.x.columns.b"}, "retention": true, "unit": "days", "ttl": 30},
+		"x:b": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.b", "data.tables.x.columns.a"}, "retention": true, "unit": "days", "ttl": 30},
 	}}}, entries, "w")
 	if len(c.errs) != 0 {
 		t.Fatalf("key order reported as duplicate: %v", c.errs)

@@ -62,7 +62,7 @@ type columnDef struct {
 
 type constraintDef struct {
 	ID          string   `yaml:"id"`
-	Expr        string   `yaml:"expr"`
+	Description string   `yaml:"description"`
 	OnViolation string   `yaml:"on_violation"`
 	UsedBy      []string `yaml:"used_by"`
 }
@@ -188,7 +188,6 @@ type queryItemScaffold struct {
 	Params      []queryParamScaffold    `yaml:"params"`
 	Returns     []queryReturnScaffold   `yaml:"returns"`
 	Errors      []string                `yaml:"errors"`
-	OrderBy     []string                `yaml:"order_by"`
 	IndexRef    []queryIndexRefScaffold `yaml:"index_ref"`
 	UsedBy      []string                `yaml:"used_by"`
 }
@@ -241,9 +240,8 @@ type queryReturnScaffold struct {
 }
 
 type queryParamScaffold struct {
-	Name   string `yaml:"id"`
-	Type   string `yaml:"type"`
-	Column string `yaml:"column,omitempty"`
+	Name string `yaml:"id"`
+	Type string `yaml:"type"`
 }
 
 func RenderTable(s *Schema, name, module, summary string) ([]byte, error) {
@@ -283,7 +281,7 @@ func RenderTableWithColumnType(s *Schema, name, module, summary, columnTypeOverr
 	}
 	constraintsField, _ := FindField(s.Fields, "constraints")
 	if err := requireSupported(constraintsField.ItemFields, map[string]bool{
-		"id": true, "expr": true, "on_violation": true, "used_by": true,
+		"id": true, "description": true, "on_violation": true, "used_by": true,
 	}, s.Contract+".constraints"); err != nil {
 		return nil, err
 	}
@@ -551,7 +549,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string, columns []str
 	}
 	if err := requireSupported(queriesField.ItemFields, map[string]bool{
 		"id": true, "description": true, "tables": true,
-		"params": true, "returns": true, "errors": true, "order_by": true, "index_ref": true, "used_by": true,
+		"params": true, "returns": true, "errors": true, "index_ref": true, "used_by": true,
 	}, "data.queries.queries"); err != nil {
 		return nil, err
 	}
@@ -624,7 +622,6 @@ func RenderQuery(s *Schema, name, module, tableID, summary string, columns []str
 			Params:      []queryParamScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "id", Type: "_types.customs.id"}},
 			Returns:     []queryReturnScaffold{{Name: "exists", Kind: "scalar", Type: "_types.basics.boolean"}, {Name: "err", Kind: "error"}},
 			Errors:      []string{},
-			OrderBy:     []string{},
 			IndexRef:    []queryIndexRefScaffold{{Index: tableID + ".indexes.pk", Columns: []string{"id"}}},
 			UsedBy:      []string{},
 		}},

@@ -219,10 +219,6 @@ func (c *Checker) checkTableReturns(where string, q *queryInfo, returns map[stri
 					c.rulef("table-scenario-refs", "%s: expect.returns.%s uses unknown entity field %s", where, name, key)
 				}
 			}
-		case "affected_rows":
-			if _, ok := toInt(value); !ok {
-				c.rulef("table-scenario-refs", "%s: expect.returns.%s must be an integer affected_rows value", where, name)
-			}
 		}
 	}
 }

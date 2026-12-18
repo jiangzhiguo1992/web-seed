@@ -224,15 +224,14 @@ func (c *Checker) checkReferenceGroups(decls []referenceDecl) {
 	}
 }
 
-// columnsStableUnique 判断列集合是否等于目标表的全局唯一（live_only: false，且无 expression 附加键）索引列集合。
-// 带 expression 的唯一索引唯一性覆盖列 + 表达式，不能推出列集合本身唯一。
+// columnsStableUnique 判断列集合是否等于目标表的全局唯一（live_only: false）索引列集合。
 func (c *Checker) columnsStableUnique(table string, cols []string) bool {
 	want := map[string]bool{}
 	for _, col := range cols {
 		want[col] = true
 	}
 	for _, idx := range c.tableIndexes[table] {
-		if !idx.unique || idx.liveOnly || idx.expression != "" || len(idx.columns) != len(want) {
+		if !idx.unique || idx.liveOnly || len(idx.columns) != len(want) {
 			continue
 		}
 		if sameStringSet(idx.columns, cols) {
@@ -242,14 +241,14 @@ func (c *Checker) columnsStableUnique(table string, cols []string) bool {
 	return false
 }
 
-// columnStableUnique 判断列是否为主键或全局唯一（live_only: false 且无 expression 附加键）的单列索引。
-// 逻辑外键必须指向稳定身份：live_only 唯一列在软删后可重复；带 expression 的唯一索引覆盖列 + 表达式，均不能作为引用目标。
+// columnStableUnique 判断列是否为主键或全局唯一（live_only: false）的单列索引。
+// 逻辑外键必须指向稳定身份：live_only 唯一列在软删后可重复，不能作为引用目标。
 func (c *Checker) columnStableUnique(table, col string) bool {
 	if meta, ok := c.tableColumns[table][col]; ok && meta.primaryKey {
 		return true
 	}
 	for _, idx := range c.tableIndexes[table] {
-		if idx.unique && !idx.liveOnly && idx.expression == "" && len(idx.columns) == 1 && idx.columns[0] == col {
+		if idx.unique && !idx.liveOnly && len(idx.columns) == 1 && idx.columns[0] == col {
 			return true
 		}
 	}

@@ -59,7 +59,7 @@ columns:
   - { id: code, type: _types.basics.string }
 constraints:
   - id: ck_a_code
-    expr: "code IS NOT NULL"
+    description: "code 非空"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by: []
 indexes:
@@ -93,7 +93,7 @@ fields:
   - { id: E2, type: data.entities.e2, source: { join: { from: [ data.tables.a.columns.id ], to: [ data.tables.b.columns.id ] } }, description: "e2" }
 validation:
   - id: v
-    expr: "id > 0"
+    description: "id 大于 0"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by: []
 `)
@@ -199,7 +199,7 @@ func TestComputeEntityQueriesFollowTables(t *testing.T) {
     tables:
       - { table: data.tables.a, kind: create, columns: [ code ] }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     used_by: []
   - id: get_b`, 1))
@@ -232,7 +232,7 @@ tables:
       a_archive: { archive_of: data.tables.a, description: "a archive", promotable: false, age_by: created_at, after_unit: days, after: 30 }
 caches:
   redis:
-    web-seed-a: { key: [ data.tables.a.columns.id ], cache_of: data.tables.a, retention: true, unit: days, cache_ttl: 1 }
+    web-seed-a: { key: [ data.tables.a.columns.id ], cache_of: data.tables.a, retention: true, unit: days, ttl: 1 }
 `)
 	snap, err := Compute(root)
 	if err != nil {
@@ -507,7 +507,7 @@ table:
   entities: [ data.entities.e1 ]
 constraints:
   - id: ck_a_orphan
-    expr: "code IS NOT NULL"
+    description: "code 非空"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by: []
 `)
@@ -520,7 +520,7 @@ model:
   included_by: []
 validation:
   - id: v
-    expr: "id > 0"
+    description: "id 大于 0"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by: []
 `)
@@ -713,7 +713,6 @@ func TestComputeRelationCardinalityUniqueScope(t *testing.T) {
 		want      string
 	}{
 		{"live_only unique excluded", "    unique: true\n    live_only: true\n", "many_to_one"},
-		{"expression unique excluded", "    unique: true\n    expression: \"lower(code)\"\n", "many_to_one"},
 		{"global unique included", "    unique: true\n", "one_to_one"},
 	}
 	for _, tc := range cases {
@@ -733,7 +732,7 @@ columns:
   - { id: deleted_at, type: _types.basics.timestamp.long, nullable: true }
 constraints:
   - id: ck_a_code
-    expr: "code IS NOT NULL"
+    description: "code 非空"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by: []
 indexes:
@@ -774,7 +773,7 @@ fields:
   - { id: E2, type: data.entities.e2, source: { join: { from: [ data.tables.a.columns.code ], to: [ data.tables.b.columns.code ] } }, description: "e2" }
 validation:
   - id: v
-    expr: "id > 0"
+    description: "id 大于 0"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by: []
 `)

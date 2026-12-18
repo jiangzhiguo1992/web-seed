@@ -67,7 +67,6 @@ type Checker struct {
 	queryDupIDs               map[string]bool
 	queryOrder                []string
 	enumValues                map[string]map[string]bool
-	enumCodes                 map[string]map[int]bool
 	enumIDs                   map[string]bool
 	errCodeSet                map[string]bool
 	wireErrSet                map[string]bool
@@ -286,7 +285,6 @@ func (c *Checker) run() {
 	for id := range enumValues {
 		c.enumIDs[id] = true
 	}
-	c.checkEnumCodeLiterals()
 	c.checkRules(tableSchema)
 	c.checkRules(enumSchema)
 	c.checkRules(entitySchema)

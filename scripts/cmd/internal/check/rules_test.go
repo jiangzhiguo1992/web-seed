@@ -157,9 +157,17 @@ func TestSoftZonesMarked(t *testing.T) {
 	if !ok {
 		t.Fatal("data.tables.constraints missing")
 	}
-	constraintExpr, ok := contractspec.FindField(constraints.ItemFields, "expr")
-	if !ok || !constraintExpr.Soft {
-		t.Fatalf("data.tables.constraints.expr must be marked soft")
+	constraintDesc, ok := contractspec.FindField(constraints.ItemFields, "description")
+	if !ok || constraintDesc.Soft || !constraintDesc.Required {
+		t.Fatalf("data.tables.constraints.description must be required and non-soft")
+	}
+	indexes, ok := contractspec.FindField(tableSchema.Fields, "indexes")
+	if !ok {
+		t.Fatal("data.tables.indexes missing")
+	}
+	indexDesc, ok := contractspec.FindField(indexes.ItemFields, "description")
+	if !ok || indexDesc.Soft || !indexDesc.Required {
+		t.Fatalf("data.tables.indexes.description must be required and non-soft")
 	}
 }
 

@@ -11,7 +11,6 @@ CREATE TABLE "account" (
   "number" TEXT NOT NULL CHECK (char_length("number") <= 64),
   "nickname" TEXT NOT NULL CHECK (char_length("nickname") <= 100),
   "user_id" BIGINT,
-  CONSTRAINT "ck_account_deleted_consistent" CHECK ((status = 3) = (deleted_at IS NOT NULL)),
   PRIMARY KEY ("id")
 );
 COMMENT ON TABLE "account" IS '账号主表';
@@ -244,10 +243,6 @@ CREATE TABLE "auth_email" (
   "domain" TEXT NOT NULL CHECK (char_length("domain") <= 190),
   "entity" TEXT CHECK (char_length("entity") <= 190),
   "tld" TEXT CHECK (char_length("tld") <= 32),
-  CONSTRAINT "ck_auth_email_domain_lowercase" CHECK (domain = lower(domain)),
-  CONSTRAINT "ck_auth_email_username_lowercase" CHECK (username = lower(username)),
-  CONSTRAINT "ck_auth_email_status" CHECK (status IN (0, 1, 2)),
-  CONSTRAINT "ck_auth_email_account_live" CHECK ((deleted_at IS NULL) = (account_id IS NOT NULL)),
   PRIMARY KEY ("id")
 );
 COMMENT ON TABLE "auth_email" IS '邮箱认证表';
@@ -276,8 +271,6 @@ CREATE TABLE "auth_phone" (
   "code" TEXT NOT NULL CHECK (char_length("code") <= 8),
   "number" TEXT NOT NULL CHECK (char_length("number") <= 32),
   "operator" TEXT CHECK (char_length("operator") <= 32),
-  CONSTRAINT "ck_auth_phone_status" CHECK (status IN (0, 1, 2)),
-  CONSTRAINT "ck_auth_phone_account_live" CHECK ((deleted_at IS NULL) = (account_id IS NOT NULL)),
   PRIMARY KEY ("id")
 );
 COMMENT ON TABLE "auth_phone" IS '手机号认证表';
@@ -306,9 +299,6 @@ CREATE TABLE "auth_pwd" (
   "password_hash" TEXT NOT NULL CHECK (char_length("password_hash") <= 255),
   "failed_login_count" INTEGER NOT NULL DEFAULT 0,
   "locked_until" TIMESTAMP(6),
-  CONSTRAINT "ck_auth_pwd_username_lowercase" CHECK (username = lower(username)),
-  CONSTRAINT "ck_auth_pwd_status" CHECK (status IN (1, 2)),
-  CONSTRAINT "ck_auth_pwd_account_live" CHECK ((deleted_at IS NULL) = (account_id IS NOT NULL)),
   PRIMARY KEY ("id")
 );
 COMMENT ON TABLE "auth_pwd" IS '密码认证表';
@@ -376,11 +366,6 @@ CREATE TABLE "token" (
   "revoked_at" TIMESTAMP(6),
   "revoke_reason" INTEGER,
   "replaced_by_id" BIGINT,
-  CONSTRAINT "ck_token_status" CHECK (status IN (0, 1, 2)),
-  CONSTRAINT "ck_token_expire_order" CHECK (refresh_expire_at > access_expire_at),
-  CONSTRAINT "ck_token_revoked_consistent" CHECK ((status = 1) = (revoked_at IS NOT NULL)),
-  CONSTRAINT "ck_token_revoke_reason_consistent" CHECK ((status = 1) = (revoke_reason IS NOT NULL)),
-  CONSTRAINT "ck_token_replaced_by_self" CHECK (replaced_by_id IS NULL OR replaced_by_id <> id),
   PRIMARY KEY ("id")
 );
 COMMENT ON TABLE "token" IS '令牌表';
@@ -460,10 +445,6 @@ CREATE TABLE "verification_action" (
   "device_id" TEXT CHECK (char_length("device_id") <= 128),
   "location" TEXT CHECK (char_length("location") <= 128),
   "input_hash" TEXT NOT NULL CHECK (char_length("input_hash") <= 128),
-  CONSTRAINT "ck_verification_action_result" CHECK (result IN (1, 2, 3, 4, 5)),
-  CONSTRAINT "ck_verification_action_input" CHECK (input_hash IS NOT NULL),
-  CONSTRAINT "ck_verification_action_status" CHECK (status = 0),
-  CONSTRAINT "ck_verification_action_no_soft_delete" CHECK (deleted_at IS NULL),
   PRIMARY KEY ("id")
 );
 COMMENT ON TABLE "verification_action" IS '验证动作（校验请求记录）';
@@ -496,13 +477,6 @@ CREATE TABLE "verification_body" (
   "expire_at" TIMESTAMP(6) NOT NULL,
   "consumed_at" TIMESTAMP(6),
   "attempt_count" INTEGER NOT NULL DEFAULT 0,
-  CONSTRAINT "ck_verification_auth_type" CHECK (auth_type IN (1, 2)),
-  CONSTRAINT "ck_verification_purpose_auth_type" CHECK ((purpose IN (3, 5, 7) AND auth_type = 1) OR (purpose IN (4, 6, 8) AND auth_type = 2) OR purpose IN (0, 1, 2, 9)),
-  CONSTRAINT "ck_verification_status" CHECK (status IN (0, 1, 2, 3, 4, 5)),
-  CONSTRAINT "ck_verification_expire_order" CHECK (expire_at > created_at),
-  CONSTRAINT "ck_verification_sent_order" CHECK (sent_at IS NULL OR (sent_at >= created_at AND sent_at < expire_at)),
-  CONSTRAINT "ck_verification_consumed_order" CHECK (consumed_at IS NULL OR (consumed_at >= created_at AND consumed_at <= expire_at AND (sent_at IS NULL OR consumed_at >= sent_at))),
-  CONSTRAINT "ck_verification_consumed_status" CHECK ((status = 2) = (consumed_at IS NOT NULL)),
   PRIMARY KEY ("id")
 );
 COMMENT ON TABLE "verification_body" IS '验证体（一次性验证凭证与消息快照）';

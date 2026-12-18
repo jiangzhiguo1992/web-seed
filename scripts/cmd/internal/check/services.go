@@ -375,7 +375,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				for code := range c.queryErrorSet(q) {
 					addExpected(code, qid)
 				}
-				if (txMode == "read_only" || txMode == "required_lock_r") && (len(q.Writes) > 0 || queryReturnsAffectedRows(q)) {
+				if (txMode == "read_only" || txMode == "required_lock_r") && len(q.Writes) > 0 {
 					c.rulef("service-transaction", "%s: step %s calls write query %s under tx_mode=%s", rel, stepID, qid, txMode)
 				}
 			}

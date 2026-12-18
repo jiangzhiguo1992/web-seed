@@ -133,9 +133,6 @@ func (c *Checker) checkCapabilityWrites(tableIDs map[string]string) {
 					if q == nil {
 						continue
 					}
-					if queryReturnsAffectedRows(q) && len(q.Writes) == 0 {
-						c.rulef("service-owner-write", "%s.%s: query %s returns affected_rows without a write table", rel, name, qid)
-					}
 					for _, target := range q.Writes {
 						c.declaredWrites[qid] = true
 						if owner := c.tableOwners[target]; owner != "" && owner != module {
@@ -149,8 +146,8 @@ func (c *Checker) checkCapabilityWrites(tableIDs map[string]string) {
 	}
 	for _, qid := range c.queryOrder {
 		q := c.queries[qid]
-		if q != nil && (len(q.Writes) > 0 || queryReturnsAffectedRows(q)) && !c.declaredWrites[qid] {
-			c.rulef("owner-write", "query %s has write tables or returns affected_rows but is not referenced by any service step", qid)
+		if q != nil && len(q.Writes) > 0 && !c.declaredWrites[qid] {
+			c.rulef("owner-write", "query %s has write tables but is not referenced by any service step", qid)
 		}
 	}
 }

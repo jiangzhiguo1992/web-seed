@@ -13,30 +13,17 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
-type queryParamField struct {
-	Name        string
-	Type        string
-	Required    bool
-	Nullable    bool
-	Description string
-}
-
 type queryParam struct {
 	Name         string
 	Type         string
-	Column       string
-	Expr         string
-	HasExpr      bool
 	Nullable     bool
 	HasDefault   bool
 	DefaultValue any
-	Fields       []queryParamField
-	HasFields    bool
 }
 
 type queryReturn struct {
 	Name       string
-	Kind       string // scalar / affected_rows / entity / columns / error
+	Kind       string // scalar / entity / columns / error
 	Entity     string
 	Type       string
 	Columns    []string
@@ -88,8 +75,6 @@ type queryInfo struct {
 	Caches      []string
 	Archive     []queryArchiveRef
 	Errors      []string
-	OrderBy     []string
-	HasOrderBy  bool
 	Constraints []string
 	UsedBy      []string
 }
@@ -236,8 +221,6 @@ func parseQuery(m map[string]any, rel, fileID, owner string) *queryInfo {
 		q.Archive = append(q.Archive, ref)
 	}
 	q.Errors = stringList(m["errors"])
-	q.OrderBy = stringList(m["order_by"])
-	_, q.HasOrderBy = m["order_by"]
 	q.Constraints = stringList(m["constraints"])
 	q.UsedBy = stringList(m["used_by"])
 	for _, raw := range asList(m["params"]) {
@@ -248,30 +231,9 @@ func parseQuery(m map[string]any, rel, fileID, owner string) *queryInfo {
 		p := queryParam{}
 		p.Name, _ = pm["id"].(string)
 		p.Type, _ = pm["type"].(string)
-		p.Column, _ = pm["column"].(string)
-		if _, ok := pm["expr"]; ok {
-			p.HasExpr = true
-		}
-		p.Expr, _ = pm["expr"].(string)
 		p.Nullable, _ = pm["nullable"].(bool)
 		if v, ok := pm["default"]; ok {
 			p.HasDefault, p.DefaultValue = true, v
-		}
-		if rawFields, ok := pm["fields"]; ok {
-			p.HasFields = true
-			for _, rawField := range asList(rawFields) {
-				fm, ok := asMap(rawField)
-				if !ok {
-					continue
-				}
-				f := queryParamField{}
-				f.Name, _ = fm["name"].(string)
-				f.Type, _ = fm["type"].(string)
-				f.Required, _ = fm["required"].(bool)
-				f.Nullable, _ = fm["nullable"].(bool)
-				f.Description, _ = fm["description"].(string)
-				p.Fields = append(p.Fields, f)
-			}
 		}
 		q.Params = append(q.Params, p)
 	}
@@ -325,10 +287,8 @@ func (c *Checker) checkQueries(schema *Schema) {
 		c.checkQueryTable(q)
 		c.checkQueryPagination(q)
 		c.checkQueryParams(q)
-		c.checkQueryParamColumns(q)
 		c.checkQueryReturns(q)
 		c.checkQueryErrors(q)
-		c.checkQueryOrderBy(q)
 	}
 	c.checkQueryCRUD()
 }
@@ -372,69 +332,6 @@ func (c *Checker) checkQueryErrors(q *queryInfo) {
 	}
 }
 
-// checkQueryOrderBy 校验 order_by：列存在、非空时与某条 index_ref 的索引列尾部有序对齐，
-// 且不得与 params[].column 绑定的过滤列冲突（where 优先）。
-func (c *Checker) checkQueryOrderBy(q *queryInfo) {
-	if len(q.OrderBy) == 0 {
-		return
-	}
-	where := fmt.Sprintf("%s: query %s", q.File, q.ID)
-	columns := map[string]bool{}
-	for _, ref := range q.TableRefs {
-		for _, col := range ref.Columns {
-			columns[col] = true
-		}
-	}
-	seen := map[string]bool{}
-	for _, col := range q.OrderBy {
-		if seen[col] {
-			c.rulef("query-order-by", "%s: order_by repeats column %s", where, col)
-		}
-		seen[col] = true
-		if !columns[col] {
-			c.rulef("query-order-by", "%s: order_by column %s is not in tables[].columns", where, col)
-		}
-	}
-	matched := false
-	matchedTables := map[string]bool{}
-	for _, idx := range q.IndexRef {
-		if isColumnSuffix(q.OrderBy, idx.Columns) {
-			matched = true
-			if table, _, ok := contractid.SplitTableIndex(idx.Index); ok {
-				matchedTables[table] = true
-			}
-		}
-	}
-	if !matched {
-		c.rulef("query-order-by", "%s: order_by %v must be a suffix of some index_ref columns", where, q.OrderBy)
-	}
-	for _, p := range q.Params {
-		if p.Column == "" {
-			continue
-		}
-		table, col, ok := contractid.SplitTableColumn(p.Column)
-		if !ok || !seen[col] {
-			continue
-		}
-		if len(matchedTables) == 0 || matchedTables[table] {
-			c.rulef("query-order-by", "%s: order_by column %s conflicts with filter param %s (where first)", where, col, p.Name)
-		}
-	}
-}
-
-func isColumnSuffix(part, all []string) bool {
-	if len(part) == 0 || len(part) > len(all) {
-		return false
-	}
-	offset := len(all) - len(part)
-	for i := range part {
-		if part[i] != all[offset+i] {
-			return false
-		}
-	}
-	return true
-}
-
 func (c *Checker) checkQueryDoNot(qd queryDoc) {
 	short := strings.TrimSuffix(filepath.Base(qd.rel), filepath.Ext(qd.rel))
 	names := map[string]bool{short: true, qd.fileID: true}
@@ -458,7 +355,7 @@ func (c *Checker) checkQueryDoNot(qd queryDoc) {
 	}
 }
 
-// checkQueryShape 校验返回形状：affected_rows 必须是唯一返回项且不能是列表。
+// checkQueryShape 校验返回形状：columns 返回必须是唯一返回项。
 func (c *Checker) checkQueryShape(q *queryInfo) {
 	where := fmt.Sprintf("%s: query %s", q.File, q.ID)
 	if len(q.Returns) == 0 {
@@ -474,21 +371,11 @@ func (c *Checker) checkQueryShape(q *queryInfo) {
 		c.rulef("query-shape", "%s: returns must contain at least one non-error item", where)
 		return
 	}
-	hasAffected := false
 	hasColumns := false
 	for _, r := range nonErr {
-		switch r.Kind {
-		case "affected_rows":
-			hasAffected = true
-		case "columns":
+		if r.Kind == "columns" {
 			hasColumns = true
 		}
-	}
-	if hasAffected && len(nonErr) > 1 {
-		c.rulef("query-shape", "%s: affected_rows must be the only non-error return item", where)
-	}
-	if hasAffected && len(nonErr) == 1 && nonErr[0].List {
-		c.rulef("query-shape", "%s: affected_rows must not be a list", where)
 	}
 	if hasColumns && len(nonErr) > 1 {
 		c.rulef("query-shape", "%s: columns return must be the only non-error return item", where)
@@ -586,21 +473,15 @@ func (c *Checker) checkQueryParams(q *queryInfo) {
 			if i != 0 {
 				c.rulef("query-params", "%s: ctx must be the first param", pw)
 			}
-			if p.Column != "" || p.HasExpr || p.HasDefault || p.Nullable || p.HasFields {
-				c.rulef("query-params", "%s: ctx must not bind column/expr/default/nullable or declare fields", pw)
+			if p.HasDefault || p.Nullable {
+				c.rulef("query-params", "%s: ctx must not declare default/nullable", pw)
 			}
 			continue
 		}
-		if p.Type != "" && p.Column == "" {
+		if p.Type != "" {
 			if _, _, _, ok := c.paramLogicalType(p.Type); !ok {
 				c.rulef("query-params", "%s: type %q cannot map to a type family or data.enums.*", pw, p.Type)
 			}
-		}
-		if p.Column != "" && p.HasExpr {
-			c.rulef("query-params", "%s: column and expr are mutually exclusive", pw)
-		}
-		if p.HasExpr && strings.TrimSpace(p.Expr) == "" {
-			c.rulef("query-params", "%s: expr must not be blank", pw)
 		}
 		if p.HasDefault && !p.Nullable && !isPaginationParam(p.Name) {
 			c.rulef("query-params", "%s: default requires nullable:true (null means use default)", pw)
@@ -610,50 +491,7 @@ func (c *Checker) checkQueryParams(q *queryInfo) {
 				c.rulef("query-params", "%s", msg)
 			}
 		}
-		c.checkQueryParamFields(p, pw)
 	}
-}
-
-// checkQueryParamFields 校验 object/list<object> 批量参数的元素字段。
-func (c *Checker) checkQueryParamFields(p queryParam, where string) {
-	base := normalizeContractType(p.Type)
-	isObject := base == "object"
-	isObjectList := base == "List<object>"
-	if !isObject && !isObjectList {
-		if p.HasFields {
-			c.rulef("query-params", "%s: fields is only allowed for _types.structures.object/_types.structures.list<_types.structures.object>, got %s", where, p.Type)
-		}
-		return
-	}
-	if p.Column != "" || p.HasExpr || p.HasDefault {
-		c.rulef("query-params", "%s: object params must not bind column/expr/default", where)
-	}
-	if !p.HasFields || len(p.Fields) == 0 {
-		c.rulef("query-params", "%s: object params must declare non-empty fields", where)
-		return
-	}
-	seen := map[string]bool{}
-	for _, f := range p.Fields {
-		fw := fmt.Sprintf("%s.fields.%s", where, f.Name)
-		if f.Name == "" || seen[f.Name] {
-			c.rulef("query-params", "%s: duplicate or empty field name", fw)
-			continue
-		}
-		seen[f.Name] = true
-		if _, _, _, ok := c.paramLogicalType(f.Type); !ok {
-			c.rulef("query-params", "%s: field type %q cannot map to a type family or data.enums.*", fw, f.Type)
-		}
-		if nonScalarFieldType(f.Type) {
-			c.rulef("query-params", "%s: field type %q must be scalar; use a separate typed object param for nesting", fw, f.Type)
-		}
-	}
-}
-
-// nonScalarFieldType 判断 fields 中不允许的容器类型；fields 只描述一层对象元素。
-func nonScalarFieldType(typ string) bool {
-	base := normalizeContractType(typ)
-	return base == "object" || base == "array" || base == "map" || base == "set" ||
-		strings.HasPrefix(base, "List<") || strings.HasPrefix(base, "_types.structures.list")
 }
 
 // isPaginationParam 标记保留分页参数名；其 default 形状由 checkQueryPagination 统一校验。
@@ -710,64 +548,6 @@ func (c *Checker) paramDefaultErrors(typ string, value any, where string) []stri
 		// JSON 默认值允许任意 YAML 结构。
 	}
 	return nil
-}
-
-// checkQueryParamColumns 校验 params[].column 的列存在性与类型族兼容。
-func (c *Checker) checkQueryParamColumns(q *queryInfo) {
-	if len(q.Targets) == 0 {
-		return // 缺失 tables 由 query-table-shape 报出
-	}
-	for _, p := range q.Params {
-		if p.Column == "" {
-			continue
-		}
-		where := fmt.Sprintf("%s: query %s param %s", q.File, q.ID, p.Name)
-		t, col, ok := contractid.SplitTableColumn(p.Column)
-		if !ok {
-			c.rulef("query-param-column", "%s: malformed column %q", where, p.Column)
-			continue
-		}
-		if !q.tableSet()[t] {
-			c.rulef("query-param-column", "%s: column %s does not belong to query tables", where, p.Column)
-			continue
-		}
-		meta, ok := c.tableColumns[t][col]
-		if !ok {
-			c.rulef("query-param-column", "%s: column %s not found", where, p.Column)
-			continue
-		}
-		if normalizeSensitivity(meta.sensitivity) == sensitivitySecret && q.OwnerModule != c.tableOwners[t] {
-			c.rulef("query-sensitive-columns", "%s: param binds secret column %s outside module %s", where, col, c.tableOwners[t])
-		}
-		family, _, _, ok := c.paramLogicalType(p.Type)
-		if !ok {
-			c.rulef("query-param-column", "%s: type %q cannot bind a column", where, p.Type)
-			continue
-		}
-		if !familyCompatible(family, c.resolvedColumnType(meta.typ)) {
-			c.rulef("query-param-column", "%s: type %s is not compatible with column %s (%s)", where, p.Type, p.Column, c.resolvedColumnType(meta.typ))
-			continue
-		}
-		if c.resolvedColumnType(meta.typ) == "integer" {
-			if paramBits, ok := c.paramBits(p.Type); ok {
-				if colBits, ok := c.columnBits(t, col); ok && paramBits != colBits {
-					c.rulef("query-param-column", "%s: type %s integer bits %d must equal column %s bits %d", where, p.Type, paramBits, p.Column, colBits)
-				}
-			}
-		}
-	}
-}
-
-// paramBits 返回参数类型的 integer 位宽；非 integer 类型返回 false。
-func (c *Checker) paramBits(typ string) (int, bool) {
-	base := normalizeContractType(typ)
-	if strings.HasPrefix(base, "List<") && strings.HasSuffix(base, ">") {
-		base = normalizeContractType(strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(base, "List<"), ">")))
-	}
-	if strings.HasPrefix(base, "data.enums.") {
-		return 32, true
-	}
-	return c.typeIntegerBits(typ)
 }
 
 // paramLogicalType 把参数类型映射到列类型族；数组类型返回元素类型族。
@@ -902,13 +682,6 @@ func (c *Checker) checkQueryReturns(q *queryInfo) {
 			if !c.scalarReturnType(r.Type) {
 				c.rulef("query-returns", "%s: unsupported scalar type %s", rw, r.Type)
 			}
-		case "affected_rows":
-			if r.Type != "" || len(r.Columns) > 0 {
-				c.rulef("query-shape", "%s: affected_rows forbids type/columns", rw)
-			}
-			if r.Nullable {
-				c.rulef("query-shape", "%s: affected_rows forbids nullable", rw)
-			}
 		default:
 			c.rulef("query-returns", "%s: invalid kind %q", rw, r.Kind)
 		}
@@ -927,7 +700,7 @@ func (c *Checker) scalarReturnType(typ string) bool {
 	return ok
 }
 
-// checkEntitySecretProjection 校验 entity 默认投影：computed secret 跨模块一律拒绝；
+// checkEntitySecretProjection 校验 entity 默认投影：expr secret 跨模块一律拒绝；
 // 列来源的 secret 字段由默认投影排除，不在此报错。
 func (c *Checker) checkEntitySecretProjection(where string, q *queryInfo, e *entityInfo) {
 	owner := e.OwnerModule
@@ -935,11 +708,11 @@ func (c *Checker) checkEntitySecretProjection(where string, q *queryInfo, e *ent
 		owner = c.tableOwners[e.Primary]
 	}
 	for _, f := range e.Fields {
-		if f.IsRelation || f.SourceComputed == "" {
+		if f.IsRelation || f.SourceExpr == "" {
 			continue
 		}
 		if normalizeSensitivity(f.Sensitivity) == sensitivitySecret && q.OwnerModule != owner {
-			c.rulef("query-sensitive-columns", "%s: returns computed secret field %s outside module %s", where, f.Name, owner)
+			c.rulef("query-sensitive-columns", "%s: returns expr secret field %s outside module %s", where, f.Name, owner)
 		}
 	}
 }
@@ -986,15 +759,6 @@ func findEntityField(e *entityInfo, name string) *entityFieldInfo {
 		}
 	}
 	return nil
-}
-
-func queryReturnsAffectedRows(q *queryInfo) bool {
-	for _, r := range q.Returns {
-		if r.Kind == "affected_rows" {
-			return true
-		}
-	}
-	return false
 }
 
 // checkQueryUsedBy 对账 query.used_by 与 method.queries 的反向索引。

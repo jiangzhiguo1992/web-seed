@@ -614,9 +614,8 @@ func (c *Checker) checkQueryInput(input map[string]any, q *queryInfo, qid, rel, 
 		}
 		if isBatchObjectParam(p.Type) && !hasSourceNode {
 			c.rulef("service-input-type", "%s: step %s query %s input %s batch object param requires a typed source service schema", rel, stepID, qid, name)
-		}
-		if hasSourceNode {
-			c.checkBatchParamFields(sourceNode, p, fmt.Sprintf("%s: step %s query %s input %s", rel, stepID, qid, name))
+		} else if isBatchObjectParam(p.Type) {
+			c.checkBatchParamSource(sourceNode, fmt.Sprintf("%s: step %s query %s input %s", rel, stepID, qid, name))
 		}
 		if nullable, known := c.inputValueNullable(value, tc); known && nullable && !p.Nullable {
 			c.rulef("service-input-nullable", "%s: step %s query %s input %s source is nullable but target param is not", rel, stepID, qid, name)

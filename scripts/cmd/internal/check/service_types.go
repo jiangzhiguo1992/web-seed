@@ -701,12 +701,8 @@ func isBatchObjectParam(typ string) bool {
 	return ok && shape.array && shape.base == "object"
 }
 
-// checkBatchParamFields 校验 list<object> 批量参数的 fields 与源 service schema 一致。
-// 源不是可解析的 array<object> 时不做断言，避免与既有路径错误重复。
-func (c *Checker) checkBatchParamFields(sourceNode map[string]any, p queryParam, where string) {
-	if !isBatchObjectParam(p.Type) {
-		return
-	}
+// checkBatchParamSource 校验 list<object> 批量参数的外部来源必须可解析为对象数组 schema。
+func (c *Checker) checkBatchParamSource(sourceNode map[string]any, where string) {
 	item, ok := c.arrayItemNode(sourceNode)
 	if !ok {
 		c.rulef("service-input-type", "%s: source array item cannot be resolved to an object schema", where)
@@ -715,50 +711,5 @@ func (c *Checker) checkBatchParamFields(sourceNode map[string]any, p queryParam,
 	props, ok := asList2(item["properties"])
 	if !ok || len(props) == 0 {
 		c.rulef("service-input-type", "%s: source array item is not an object schema", where)
-		return
-	}
-	if len(p.Fields) == 0 {
-		return
-	}
-	src := map[string]struct {
-		typ      string
-		required bool
-	}{}
-	for _, raw := range props {
-		prop, _ := asMap(raw)
-		name, _ := prop["id"].(string)
-		schema, _ := schemaFromAny(prop["schema"])
-		if name == "" || schema == nil {
-			continue
-		}
-		typ, _ := c.schemaTypeName(schema)
-		required, _ := prop["required"].(bool)
-		src[name] = struct {
-			typ      string
-			required bool
-		}{typ: typ, required: required}
-	}
-	if len(src) == 0 {
-		return
-	}
-	seen := map[string]bool{}
-	for _, f := range p.Fields {
-		seen[f.Name] = true
-		got, ok := src[f.Name]
-		if !ok {
-			c.rulef("service-input-type", "%s: field %s does not exist in source schema", where, f.Name)
-			continue
-		}
-		if c.canonicalTypeRef(f.Type) != c.canonicalTypeRef(got.typ) {
-			c.rulef("service-input-type", "%s: field %s type %s does not match source %s", where, f.Name, f.Type, got.typ)
-		}
-		if f.Required != got.required {
-			c.rulef("service-input-type", "%s: field %s required=%t does not match source required=%t", where, f.Name, f.Required, got.required)
-		}
-	}
-	for name := range src {
-		if !seen[name] {
-			c.rulef("service-input-type", "%s: field %s from source schema is missing", where, name)
-		}
 	}
 }

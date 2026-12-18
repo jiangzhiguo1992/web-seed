@@ -53,47 +53,6 @@ func TestColumnSQL(t *testing.T) {
 	}
 }
 
-func TestRenderVerificationResultConstraint(t *testing.T) {
-	tbl := table{
-		ID:   "data.tables.verification_action",
-		Name: "verification_action",
-		Columns: []column{
-			{Name: "id", Type: "integer", Bits: 64, PrimaryKey: true},
-			{Name: "result", Type: "integer", Bits: 32},
-		},
-		Checks: []check{{Name: "ck_verification_action_result", Expr: "result IN (1, 2, 3, 4)"}},
-	}
-	got, err := renderTable(tbl)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(got, `CONSTRAINT "ck_verification_action_result" CHECK (result IN (1, 2, 3, 4))`) {
-		t.Fatalf("missing result constraint: %s", got)
-	}
-}
-
-func TestRenderConstraintErrors(t *testing.T) {
-	got := string(renderConstraintErrors([]table{{
-		Checks: []check{
-			{Name: "ck_b", OnViolation: "platform.errors.B"},
-			{Name: "ck_a", OnViolation: "platform.errors.A"},
-			{Name: "ck_no_error"},
-		},
-	}}))
-	if !strings.Contains(got, `"ck_a": "platform.errors.A"`) || !strings.Contains(got, `"ck_b": "platform.errors.B"`) {
-		t.Fatalf("constraint mapping missing: %s", got)
-	}
-	if strings.Contains(got, "ck_no_error") {
-		t.Fatalf("constraint without on_violation must be omitted: %s", got)
-	}
-	if strings.Index(got, `"ck_a"`) > strings.Index(got, `"ck_b"`) {
-		t.Fatalf("constraint mapping must be sorted: %s", got)
-	}
-	if !strings.Contains(got, "package generated") || !strings.Contains(got, "var ConstraintErrors") {
-		t.Fatalf("generated Go shape missing: %s", got)
-	}
-}
-
 func TestLoadTablesInheritance(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
 	targets := contractspec.Targets{Dir: "contracts/data/tables", Glob: "*.yaml", ID: "data.tables.<file>"}
@@ -124,19 +83,6 @@ func TestLoadTablesInheritance(t *testing.T) {
 		if !names[want] {
 			t.Fatalf("account missing inherited/own column %s", want)
 		}
-	}
-	action, ok := byName["verification_action"]
-	if !ok {
-		t.Fatal("verification_action table missing")
-	}
-	found := false
-	for _, ck := range action.Checks {
-		if ck.Name == "ck_verification_action_result" && ck.Expr == "result IN (1, 2, 3, 4, 5)" {
-			found = true
-		}
-	}
-	if !found {
-		t.Fatalf("verification_action result constraint not loaded: %#v", action.Checks)
 	}
 }
 

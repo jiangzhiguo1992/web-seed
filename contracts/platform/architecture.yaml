@@ -309,7 +309,7 @@ dependencies:
 
 relations:
   - { id: model-outputs, description: "Go 读模型与前端 TS 模型同由 make gen-model 从实体/枚举契约生成：model_gen.go 存在则 model.ts 必须存在且同源，model_gen.go 缺失时 model.ts 也须重新生成或跟随清理", primary: apps/api/internal/generated/model/model_gen.go, mapped: [ apps/web/packages/api-client/src/generated/model.ts ] }
-  - { id: db-outputs, description: "数据库目标态 DDL、基线迁移与 CHECK 约束错误映射同由 make gen-db 生成：schema.sql 存在则两个映射文件必须存在且同源，schema.sql 缺失时跟随清理或重新生成", primary: apps/api/schema.sql, mapped: [ apps/api/migrations/0001_baseline.sql, apps/api/internal/generated/constraint_errors_gen.go ] }
+  - { id: db-outputs, description: "数据库目标态 DDL 与基线迁移同由 make gen-db 生成：schema.sql 存在则基线迁移必须存在且同源，schema.sql 缺失时跟随清理或重新生成", primary: apps/api/schema.sql, mapped: [ apps/api/migrations/0001_baseline.sql ] }
   - { id: error-outputs, description: "Go 后端错误常量与前端错误目录同由 make gen-errors 生成：errors_gen.go 存在则 errors.ts 必须存在且同源，errors_gen.go 缺失时跟随清理或重新生成", primary: apps/api/internal/generated/errors_gen.go, mapped: [ apps/web/admin/src/generated/errors.ts ] }
   - { id: style-outputs, description: "主题 CSS 与设计系统 JSON 同由 make gen-styles 生成：theme.css 存在则 design-system.json 必须存在且同源，theme.css 缺失时跟随清理或重新生成", primary: apps/web/packages/design-system/theme.css, mapped: [ apps/web/packages/design-system/design-system.json ] }
   - { id: page-aggregate-outputs, description: "页面路由注册表、重定向表与页面元数据同由 make gen-pages 生成：page-registry.ts 存在则另外两个聚合产物必须存在且同源，page-registry.ts 缺失时跟随清理或重新生成", primary: apps/web/admin/src/generated/page-registry.ts, mapped: [ apps/web/admin/src/generated/page-redirects.ts, apps/web/admin/src/generated/page-types.ts ] }

@@ -49,7 +49,6 @@ func TestStorageObjectsContractBinding(t *testing.T) {
 			"checksum_algorithm":  "sha256",
 			"storage_class":       "standard",
 			"encryption":          "sse_obs",
-			"versioning":          "disabled",
 		}
 		for field, expected := range want {
 			if got, _ := entry[field].(string); got != expected {
@@ -59,8 +58,10 @@ func TestStorageObjectsContractBinding(t *testing.T) {
 		if got, _ := toInt(entry["max_bytes"]); got != 10485760 {
 			t.Fatalf("objects.huawei_obs.%s.attachment.max_bytes = %v, want 10485760", bucket, entry["max_bytes"])
 		}
-		if lock, ok := entry["object_lock"].(bool); !ok || lock {
-			t.Fatalf("objects.huawei_obs.%s.attachment.object_lock = %v, want false", bucket, entry["object_lock"])
+		for _, removed := range []string{"versioning", "object_lock"} {
+			if _, exists := entry[removed]; exists {
+				t.Fatalf("objects.huawei_obs.%s.attachment must not declare %s", bucket, removed)
+			}
 		}
 		presign, ok := asMap(entry["presign"])
 		if !ok {
@@ -180,7 +181,7 @@ objects:
 		"max_ttl_seconds must not be less than upload/download TTL",
 		"threshold_bytes must not be less than part_size_bytes",
 		"part_size_bytes * max_parts must cover max_bytes",
-		"noncurrent_version_after_days requires versioning enabled or suspended",
+		`field "noncurrent_version_after_days" is not allowed`,
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)

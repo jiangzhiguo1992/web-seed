@@ -13,7 +13,6 @@ import (
 
 func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 	c.checkEnumSchema(schema)
-	c.enumCodes = map[string]map[int]bool{}
 	files := c.enumFiles(schema)
 	if len(files) == 0 {
 		c.rulef("schema.targets", "%s: no contract files match %s/%s", schema.ID, schema.Targets.Dir, schema.Targets.Glob)
@@ -98,7 +97,6 @@ func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 				c.rulef("schema.unique-names", "%s: enums[%d]: duplicate enum id %s", rel, i, id)
 			}
 			enums[id] = values
-			c.enumCodes[id] = codes
 			c.checkEnumUsedBy(rel, i, id, m, usages[id])
 		}
 		c.checkEnumDoNot(doc, rel, fileID, fileNames)

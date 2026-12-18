@@ -6,7 +6,6 @@ package check
 import (
 	"fmt"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 
@@ -18,11 +17,6 @@ const (
 	baseEntityID   = "data.entities.base"
 	baseEntityPath = "contracts/data/entities/_base.yaml"
 )
-
-// computed 表达式不得引用方法入参；查询参数属于 query 契约。
-var sqlParamAtRe = regexp.MustCompile(`@([a-z_][a-z0-9_]*)`)
-var sqlParamNargRe = regexp.MustCompile(`sqlc\.narg\('([a-z_][a-z0-9_]*)'\)`)
-var sqlParamArgRe = regexp.MustCompile(`sqlc\.arg\('([a-z_][a-z0-9_]*)'\)`)
 
 // columnMeta 是物理表的有效列元数据（含继承列）。
 type columnMeta struct {
@@ -48,8 +42,7 @@ type entityFieldInfo struct {
 	ColumnTable     string
 	Column          string
 	SourceColumnRef string
-	SourceComputed  string
-	SourceSoft      string
+	SourceExpr      string
 	HasSource       bool
 	HasType         bool
 	Type            string
@@ -260,8 +253,7 @@ func parseEntityField(m map[string]any) *entityFieldInfo {
 	if src, ok := asMap(m["source"]); ok {
 		f.HasSource = true
 		f.SourceColumnRef, _ = src["column"].(string)
-		f.SourceComputed, _ = src["computed"].(string)
-		f.SourceSoft, _ = src["soft"].(string)
+		f.SourceExpr, _ = src["expr"].(string)
 		if t, col, ok := contractid.SplitTableColumn(f.SourceColumnRef); ok {
 			f.ColumnTable, f.Column = t, col
 		}
@@ -355,7 +347,7 @@ func (c *Checker) parseEntity(doc map[string]any, rel string) *entityInfo {
 
 // applyEntityFieldDefaults 用来源列补齐实体字段的机械事实：
 // id/type/sensitivity；description/validation/source 必须显式。
-// 只补可确定的事实，不猜语义（枚举/关系/computed/soft 仍需显式）。
+// 只补可确定的事实，不猜语义（枚举/关系/expr 仍需显式）。
 func (c *Checker) applyEntityFieldDefaults(e *entityInfo) {
 	for i := range e.Fields {
 		f := &e.Fields[i]
@@ -365,7 +357,7 @@ func (c *Checker) applyEntityFieldDefaults(e *entityInfo) {
 		if f.IsRelation {
 			continue
 		}
-		if f.SourceComputed != "" {
+		if f.SourceExpr != "" {
 			if f.Sensitivity == "" {
 				f.Sensitivity = sensitivityPublic
 			}
@@ -670,7 +662,7 @@ func (c *Checker) checkEntityBase(schema *Schema) {
 				c.rulef("entity-base-shape", "%s: inherited type must be %s, got %s", where, shape.typ, derived)
 			}
 		}
-		if f.SourceColumnRef != ref || f.SourceComputed != "" {
+		if f.SourceColumnRef != ref || f.SourceExpr != "" {
 			c.rulef("entity-base-shape", "%s: source must be %s", where, ref)
 		}
 	}
@@ -747,7 +739,7 @@ func (c *Checker) checkEntityFields(e *entityInfo) {
 
 // checkRelationFieldShape 校验关系字段的键集合与必填项。
 func (c *Checker) checkRelationFieldShape(f entityFieldInfo, where string) {
-	if f.SourceColumnRef != "" || f.SourceComputed != "" || f.SourceSoft != "" {
+	if f.SourceColumnRef != "" || f.SourceExpr != "" {
 		c.rulef("entity-field-variant", "%s: relation field source must be join only", where)
 	}
 	if f.HasSensitivity {
@@ -781,22 +773,18 @@ func (c *Checker) checkScalarField(e *entityInfo, f entityFieldInfo, where strin
 		c.rulef("entity-field-variant", "%s: scalar field must not declare source.join", where)
 	}
 	hasCol := f.SourceColumnRef != ""
-	hasComputed := f.SourceComputed != ""
-	hasSoft := f.SourceSoft != ""
+	hasExpr := f.SourceExpr != ""
 	sourceCount := 0
-	for _, present := range []bool{hasCol, hasComputed, hasSoft} {
+	for _, present := range []bool{hasCol, hasExpr} {
 		if present {
 			sourceCount++
 		}
 	}
 	if sourceCount != 1 {
-		c.rulef("entity-field-source", "%s: source must declare exactly one of column/computed/soft", where)
+		c.rulef("entity-field-source", "%s: source must declare exactly one of column/expr", where)
 	}
-	if hasSoft && strings.TrimSpace(f.SourceSoft) == "" {
-		c.rulef("entity-field-source", "%s: source soft must not be blank", where)
-	}
-	if hasComputed && strings.TrimSpace(f.SourceComputed) == "" {
-		c.rulef("entity-field-source", "%s: source computed must not be blank", where)
+	if hasExpr && strings.TrimSpace(f.SourceExpr) == "" {
+		c.rulef("entity-field-source", "%s: source expr must not be blank", where)
 	}
 	if !f.HasType {
 		c.rulef("entity-field-type", "%s: type is required", where)
@@ -828,14 +816,7 @@ func (c *Checker) checkScalarField(e *entityInfo, f entityFieldInfo, where strin
 		c.rulef("entity-field-type", "%s: unknown entity type %s", where, base)
 		return
 	}
-	if hasComputed {
-		if !pointer {
-			c.rulef("entity-field-source", "%s: computed field must use a pointer type (*T) because queries may not load it", where)
-		}
-		if sqlParamAtRe.MatchString(f.SourceComputed) || sqlParamNargRe.MatchString(f.SourceComputed) || sqlParamArgRe.MatchString(f.SourceComputed) {
-			c.rulef("entity-field-source", "%s: computed expression must not reference @params", where)
-		}
-	} else if hasCol {
+	if hasCol {
 		meta, ok := c.tableColumns[f.ColumnTable][f.Column]
 		switch {
 		case f.ColumnTable == "" || f.Column == "":

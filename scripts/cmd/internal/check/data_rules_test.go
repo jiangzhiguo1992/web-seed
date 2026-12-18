@@ -97,46 +97,6 @@ func TestQueryErrorOwnerScope(t *testing.T) {
 	}
 }
 
-func TestQueryOrderByValidation(t *testing.T) {
-	c := &Checker{}
-	q := &queryInfo{
-		ID:   "data.queries.x.queries.q",
-		File: "contracts/data/queries/x.yaml",
-		TableRefs: []queryTableRef{{
-			Table: "data.tables.x", Kind: "read", Columns: []string{"id", "status", "created_at", "deleted_at"},
-		}},
-		IndexRef: []queryIndexRef{{
-			Index: "data.tables.x.indexes.idx_x_created", Columns: []string{"deleted_at", "created_at", "id"},
-		}},
-		OrderBy: []string{"created_at", "id"},
-	}
-	c.checkQueryOrderBy(q)
-	if len(c.errs) != 0 {
-		t.Fatalf("valid order_by reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	q.OrderBy = []string{"id", "created_at"}
-	c.checkQueryOrderBy(q)
-	mustContainRule(t, c.errs, "query-order-by")
-
-	c.errs = nil
-	q.OrderBy = []string{"created_at", "id"}
-	q.Params = []queryParam{{Name: "created_at", Column: "data.tables.x.columns.created_at"}}
-	c.checkQueryOrderBy(q)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "conflicts with filter param") {
-		t.Fatalf("where/order conflict not reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	q.Params = nil
-	q.OrderBy = []string{"missing"}
-	c.checkQueryOrderBy(q)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "not in tables[].columns") {
-		t.Fatalf("unknown order_by column not reported: %v", c.errs)
-	}
-}
-
 func TestQueryTableGeneratedFields(t *testing.T) {
 	c := &Checker{tableDocs: map[string]map[string]any{
 		"data.tables.a": {"columns": []any{
@@ -465,45 +425,6 @@ func TestQueryTableDeleteReferencesCompositeGroup(t *testing.T) {
 	}
 }
 
-func TestQueryOrderByMultiColumnWherePrefix(t *testing.T) {
-	c := &Checker{}
-	q := &queryInfo{
-		ID:   "data.queries.x.queries.list",
-		File: "contracts/data/queries/x.yaml",
-		TableRefs: []queryTableRef{
-			{Table: "data.tables.x", Kind: "read", Columns: []string{"id", "tenant_id", "status", "created_at"}},
-			{Table: "data.tables.y", Kind: "read", Columns: []string{"id", "created_at"}},
-		},
-		IndexRef: []queryIndexRef{{
-			Index: "data.tables.x.indexes.idx_x_list", Columns: []string{"deleted_at", "tenant_id", "status", "created_at", "id"},
-		}},
-		Params: []queryParam{
-			{Name: "tenant_id", Column: "data.tables.x.columns.tenant_id"},
-			{Name: "status", Column: "data.tables.x.columns.status"},
-			{Name: "other_created_at", Column: "data.tables.y.columns.created_at"},
-		},
-		OrderBy: []string{"created_at", "id"},
-	}
-	c.checkQueryOrderBy(q)
-	if len(c.errs) != 0 {
-		t.Fatalf("multi-column where prefix + order_by tail reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	q.OrderBy = []string{"created_at"}
-	c.checkQueryOrderBy(q)
-	mustContainRule(t, c.errs, "query-order-by")
-
-	c.errs = nil
-	q.OrderBy = []string{"created_at", "id"}
-	q.Params = append(q.Params, queryParam{Name: "status", Column: "data.tables.x.columns.status"})
-	q.OrderBy = []string{"status", "created_at", "id"}
-	c.checkQueryOrderBy(q)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "conflicts with filter param") {
-		t.Fatalf("where/order conflict on same table not reported: %v", c.errs)
-	}
-}
-
 func TestCompositeReferenceJoinsAndCardinality(t *testing.T) {
 	field := parseEntityField(map[string]any{
 		"id": "Items", "type": "_types.structures.list<data.entities.b>", "description": "items",
@@ -631,9 +552,6 @@ func TestJoinSideUniqueBoundaries(t *testing.T) {
 				"live_a":   {typ: "string"},
 				"live_b":   {typ: "string", nullable: true},
 				"nullable": {typ: "string", nullable: true},
-				"expr_col": {typ: "string"},
-				"expr_a":   {typ: "string"},
-				"expr_b":   {typ: "string"},
 			},
 			"data.tables.b": {"code": {typ: "string"}},
 		},
@@ -644,8 +562,6 @@ func TestJoinSideUniqueBoundaries(t *testing.T) {
 				{name: "uq_nullable", columns: []string{"nullable"}, unique: true},
 				{name: "uq_live", columns: []string{"live"}, unique: true, liveOnly: true},
 				{name: "uq_live_ab", columns: []string{"live_a", "live_b"}, unique: true, liveOnly: true},
-				{name: "uq_expr_col", columns: []string{"expr_col"}, unique: true, expression: "lower(expr_col)"},
-				{name: "uq_expr_ab", columns: []string{"expr_a", "expr_b"}, unique: true, expression: "lower(expr_a)"},
 			},
 		},
 	}
@@ -668,8 +584,6 @@ func TestJoinSideUniqueBoundaries(t *testing.T) {
 		{"nullable composite global unique", refs("region", "code"), true},
 		{"live_only single unique excluded", refs("live"), false},
 		{"live_only composite unique excluded", refs("live_a", "live_b"), false},
-		{"expression single unique excluded", refs("expr_col"), false},
-		{"expression composite unique excluded", refs("expr_a", "expr_b"), false},
 		{"non-unique", refs("region"), false},
 		{"duplicate column", refs("code", "code"), false},
 		{"cross-table columns", []string{"data.tables.a.columns.code", "data.tables.b.columns.code"}, false},

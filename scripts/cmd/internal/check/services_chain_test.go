@@ -1295,7 +1295,7 @@ func TestServiceErrorSubset(t *testing.T) {
 	mustContainRule(t, c.errs, "service-errors")
 }
 
-func TestBatchParamFieldsCrossCheck(t *testing.T) {
+func TestBatchParamSourceSchema(t *testing.T) {
 	schemaPrefix := "cap.services.dictionary.schemas."
 	c := &Checker{
 		methodTypeDefs: map[string]map[string]any{
@@ -1308,15 +1308,13 @@ func TestBatchParamFieldsCrossCheck(t *testing.T) {
 			},
 			schemaPrefix + "DictionaryImportInput": {
 				"kind": "_types.schemas.object",
-				"properties": []any{
-					map[string]any{
-						"id": "items",
-						"schema": map[string]any{
-							"kind":  "array",
-							"items": map[string]any{"type": schemaPrefix + "DictionaryImportItem"},
-						},
+				"properties": []any{map[string]any{
+					"id": "items",
+					"schema": map[string]any{
+						"kind":  "array",
+						"items": map[string]any{"type": schemaPrefix + "DictionaryImportItem"},
 					},
-				},
+				}},
 			},
 			schemaPrefix + "DictionaryRefInput": {
 				"kind": "_types.schemas.object",
@@ -1345,13 +1343,7 @@ func TestBatchParamFieldsCrossCheck(t *testing.T) {
 		ID: "data.queries.dictionary.queries.bulk_create_dictionaries",
 		Params: []queryParam{
 			{Name: "ctx", Type: "context.Context"},
-			{
-				Name: "items", Type: "_types.structures.list<_types.structures.object>", HasFields: true,
-				Fields: []queryParamField{
-					{Name: "parent_id", Type: "_types.customs.id"},
-					{Name: "code", Type: "_types.basics.string", Required: true},
-				},
-			},
+			{Name: "items", Type: "_types.structures.list<_types.structures.object>"},
 		},
 	}
 	tc := stepTypeContext{doc: map[string]any{"params": []any{
@@ -1359,32 +1351,13 @@ func TestBatchParamFieldsCrossCheck(t *testing.T) {
 	}}}
 	c.checkQueryInput(map[string]any{"items": "params.input.items"}, q, q.ID, "f", "s", tc)
 	if len(c.errs) != 0 {
-		t.Fatalf("matching fields reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	q.Params[1].Fields = []queryParamField{
-		{Name: "parent_id", Type: "_types.basics.integer"},
-		{Name: "code", Type: "_types.basics.string", Required: true},
-	}
-	c.checkQueryInput(map[string]any{"items": "params.input.items"}, q, q.ID, "f", "s", tc)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "does not match source") {
-		t.Fatalf("field type mismatch not reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	q.Params[1].Fields = []queryParamField{{Name: "code", Type: "_types.basics.string", Required: true}}
-	c.checkQueryInput(map[string]any{"items": "params.input.items"}, q, q.ID, "f", "s", tc)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "from source schema is missing") {
-		t.Fatalf("missing source field not reported: %v", c.errs)
+		t.Fatalf("typed array source schema reported: %v", c.errs)
 	}
 
 	c.errs = nil
 	scalarTC := stepTypeContext{doc: map[string]any{"params": []any{
 		map[string]any{"id": "input", "type": schemaPrefix + "DictionaryScalarInput"},
 	}}}
-	q.Params[1].Fields = nil
-	q.Params[1].HasFields = false
 	c.checkQueryInput(map[string]any{"items": "params.input.items"}, q, q.ID, "f", "s", scalarTC)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "not an object schema") {
 		t.Fatalf("scalar array source not reported: %v", c.errs)
@@ -1400,30 +1373,12 @@ func TestBatchParamFieldsCrossCheck(t *testing.T) {
 	}
 
 	c.errs = nil
-	stepTC := stepTypeContext{
-		doc:       map[string]any{"params": []any{}},
-		stepIndex: map[string]int{"emit": 0},
-		steps:     []any{map[string]any{"id": "emit"}},
-		stepOutputs: []map[string]returnType{{
-			"items": {typ: "_types.structures.list<_types.structures.object>"},
-		}},
-	}
-	c.checkQueryInput(map[string]any{"items": "step.emit.items"}, q, q.ID, "f", "s", stepTC)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "requires a typed source service schema") {
-		t.Fatalf("untyped step output not reported: %v", c.errs)
-	}
-
-	c.errs = nil
 	refTC := stepTypeContext{doc: map[string]any{"params": []any{
 		map[string]any{"id": "input", "ref": schemaPrefix + "DictionaryRefInput"},
 	}}}
-	q.Params[1].Fields = []queryParamField{
-		{Name: "parent_id", Type: "_types.customs.id"},
-		{Name: "code", Type: "_types.basics.string", Required: true},
-	}
 	c.checkQueryInput(map[string]any{"items": "params.input.items"}, q, q.ID, "f", "s", refTC)
 	if len(c.errs) != 0 {
-		t.Fatalf("ref array source reported: %v", c.errs)
+		t.Fatalf("ref array source schema reported: %v", c.errs)
 	}
 }
 

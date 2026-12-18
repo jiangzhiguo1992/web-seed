@@ -10,8 +10,7 @@ import (
 
 // checkQueryStorageRefs 校验：
 //   - 缓存引用必须是已登记的逻辑缓存，且表在 query.tables 中；
-//   - 读查询的每个缓存键列必须出现在 params[].column 或同表 index_ref[].columns 中；
-//   - 读查询由 params 绑定全部缓存键时必须声明该缓存；
+//   - 读查询的每个缓存键列必须出现在同表 index_ref[].columns 中；
 //   - 写查询必须列出每个被写表的全部逻辑缓存（写同步项不要求键出现在 params/index_ref）；
 //   - 归档引用必须存在，promotable 与 storage 一致，源表在 query.tables 中；
 //   - 回迁入口：每个 storage promotable 归档至少被一个 archive.promotable:true 查询引用。
@@ -46,7 +45,7 @@ func (c *Checker) checkQueryStorageRefs() {
 			sources := c.cacheKeySources(q, entry.table)
 			for _, col := range entry.key {
 				if !sources[col] {
-					c.rulef("query-cache-keys", "%s: cache %s key column %s must appear in params[].column or index_ref[].columns of %s", where, ref, col, entry.table)
+					c.rulef("query-cache-keys", "%s: cache %s key column %s must appear in index_ref[].columns of %s", where, ref, col, entry.table)
 				}
 			}
 		}
@@ -55,15 +54,6 @@ func (c *Checker) checkQueryStorageRefs() {
 				if c.cacheEntries[ref].table == table && !containsString(q.Caches, ref) {
 					c.rulef("query-cache-write", "%s: write to %s must list cache %s", where, table, ref)
 				}
-			}
-		}
-		for _, ref := range cacheRefs {
-			entry := c.cacheEntries[ref]
-			if !q.tableSet()[entry.table] || written[entry.table] {
-				continue
-			}
-			if c.cacheKeysBound(q, entry) && !containsString(q.Caches, ref) {
-				c.rulef("query-cache-keys", "%s: cache %s key is fully bound by params but the query does not declare it", where, ref)
 			}
 		}
 		for _, ref := range q.Archive {
@@ -113,15 +103,9 @@ func (c *Checker) checkQueryStorageRefs() {
 	}
 }
 
-// cacheKeySources 返回读查询可用于缓存键的列：params[].column 与同表 index_ref[].columns。
+// cacheKeySources 返回读查询可用于缓存键的列：同表 index_ref[].columns。
 func (c *Checker) cacheKeySources(q *queryInfo, table string) map[string]bool {
 	out := map[string]bool{}
-	for _, p := range q.Params {
-		t, _, ok := contractid.SplitTableColumn(p.Column)
-		if ok && t == table {
-			out[p.Column] = true
-		}
-	}
 	for _, ref := range q.IndexRef {
 		t, _, ok := contractid.SplitTableIndex(ref.Index)
 		if !ok || t != table {
@@ -132,26 +116,6 @@ func (c *Checker) cacheKeySources(q *queryInfo, table string) map[string]bool {
 		}
 	}
 	return out
-}
-
-// cacheKeysBound 判断缓存键是否全部由 params[].column 绑定。
-func (c *Checker) cacheKeysBound(q *queryInfo, entry storageCacheEntry) bool {
-	if len(entry.key) == 0 {
-		return false
-	}
-	bound := map[string]bool{}
-	for _, p := range q.Params {
-		t, _, ok := contractid.SplitTableColumn(p.Column)
-		if ok && t == entry.table {
-			bound[p.Column] = true
-		}
-	}
-	for _, col := range entry.key {
-		if !bound[col] {
-			return false
-		}
-	}
-	return true
 }
 
 // sortedCacheRefs 返回排序后的逻辑缓存引用，保证错误输出稳定。

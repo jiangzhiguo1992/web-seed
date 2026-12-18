@@ -72,9 +72,7 @@ func TestBatchParamSourceFromStepOutput(t *testing.T) {
 		ID: "data.queries.x.queries.q",
 		Params: []queryParam{
 			{Name: "ctx", Type: "context.Context"},
-			{Name: "items", Type: "_types.structures.list<_types.structures.object>", HasFields: true, Fields: []queryParamField{
-				{Name: "code", Type: "_types.basics.string", Required: true},
-			}},
+			{Name: "items", Type: "_types.structures.list<_types.structures.object>"},
 		},
 	}
 	tc := stepTypeContext{
@@ -89,13 +87,6 @@ func TestBatchParamSourceFromStepOutput(t *testing.T) {
 	c.checkQueryInput(map[string]any{"items": "step.load.output.items"}, q, q.ID, "f", "s", tc)
 	if len(c.errs) != 0 {
 		t.Fatalf("step-output batch source reported: %v", c.errs)
-	}
-}
-
-func TestEnumCodeAnyArrayMatched(t *testing.T) {
-	m := enumCheckAnyRe.FindAllStringSubmatch("status = ANY (ARRAY[1, 99])", -1)
-	if len(m) != 1 || m[0][1] != "status" || !strings.Contains(m[0][4], "99") {
-		t.Fatalf("ANY(ARRAY[...]) not matched: %#v", m)
 	}
 }
 

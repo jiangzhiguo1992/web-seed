@@ -1,5 +1,5 @@
 // storage.go 校验 data/storage.yaml 的存储拓扑：
-// tables 按引擎与 database 分组；普通条目内聚 id_generation/description/retention/ttl，归档条目用 archive_of；
+// tables 按引擎与 database 分组；普通条目内聚 id_generation/description/retention，归档条目用 archive_of；
 // caches 记录非权威副本及其缓存保留；objects 按引擎与 bucket 记录对象类别及元数据表列映射；
 // 引擎版本、连接池、部署拓扑等运行时配置不在契约内。
 // gen_db 只消费 tables.<engine> 的权威表列表，不生成 retention/caches/objects 配置。
@@ -39,14 +39,14 @@ func (c *Checker) projectName() string {
 
 // storageEntryFields 是普通表条目的字段集（storage-entry-fields）。
 // 当前各引擎没有字段差异；出现差异时再按引擎拆分。
-var storageEntryFields = storageFieldSet("table", "id_generation", "description", "retention", "unit", "ttl")
+var storageEntryFields = storageFieldSet("table", "id_generation", "description", "retention", "retention_age_by", "retention_unit", "retention_ttl")
 
 // storageArchiveFields 是归档条目的字段集：archive_of 指向原表，promotable 决定能否回迁，
 // on_conflict 是回迁冲突策略；归档表名是 tables.<engine> 的 key，不写 table。
-var storageArchiveFields = storageFieldSet("archive_of", "description", "promotable", "on_conflict", "retention", "unit", "ttl", "age_by", "after_unit", "after")
+var storageArchiveFields = storageFieldSet("archive_of", "description", "promotable", "on_conflict", "retention", "retention_age_by", "retention_unit", "retention_ttl", "age_by", "after_unit", "after")
 
 // storageCacheFields 是非权威副本条目的字段集。
-var storageCacheFields = storageFieldSet("cache_of", "key", "retention", "unit", "cache_ttl")
+var storageCacheFields = storageFieldSet("cache_of", "key", "retention", "unit", "ttl")
 
 // storageObjectFields 是对象存储条目的字段集；对象存储条目不保存字节与 URL，
 // 只声明对象类别与权威元数据表的列映射及通用对象存储策略。
@@ -54,7 +54,7 @@ var storageObjectFields = storageFieldSet(
 	"table", "description", "key_column",
 	"filename_column", "content_type_column", "size_column", "checksum_column", "visibility_column",
 	"checksum_algorithm", "min_bytes", "max_bytes", "allowed_content_types",
-	"storage_class", "encryption", "versioning", "object_lock",
+	"storage_class", "encryption",
 	"presign", "multipart", "lifecycle",
 )
 
@@ -62,7 +62,7 @@ var storagePresignFields = storageFieldSet("upload_ttl_seconds", "download_ttl_s
 
 var storageMultipartFields = storageFieldSet("threshold_bytes", "part_size_bytes", "max_parts")
 
-var storageLifecycleFields = storageFieldSet("expire_after_days", "abort_incomplete_multipart_days", "noncurrent_version_after_days")
+var storageLifecycleFields = storageFieldSet("expire_after_days", "abort_incomplete_multipart_days")
 
 // storageIdentifierRe 约束 database / 对象契约 ID 的 snake_case 形状。
 var storageIdentifierRe = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
@@ -88,17 +88,18 @@ type storageRetention struct {
 // storageArchiveEntry 是一条归档条目：把 archive_of 的冷数据封存到 key 对应的归档表；
 // promotable 表示归档数据能否回迁热表。
 type storageArchiveEntry struct {
-	ref        string
-	engine     string
-	database   string
-	name       string
-	source     string
-	promotable bool
-	onConflict string
-	ageBy      string
-	unit       string
-	after      int
-	where      string
+	ref            string
+	engine         string
+	database       string
+	name           string
+	source         string
+	promotable     bool
+	onConflict     string
+	ageBy          string
+	unit           string
+	after          int
+	retentionAgeBy string
+	where          string
 }
 
 // storageCacheEntry 是一条逻辑缓存：同表同 key 跨引擎视为同一逻辑缓存。
@@ -316,6 +317,7 @@ func (c *Checker) checkStorageTables(rawTables map[string]any, tableIDs map[stri
 					c.rulef("storage-entry-description", "%s: description %q must equal summary %q", where, desc, summary)
 				}
 				e.retention = c.parseStorageRetention(entry, where, false)
+				c.checkTableRetentionAgeBy(entry, id, where)
 				registered[id] = e
 			}
 		}
@@ -331,7 +333,7 @@ func (c *Checker) checkStorageTables(rawTables map[string]any, tableIDs map[stri
 	return registered, archives
 }
 
-// checkStorageCaches 校验非权威副本：条目形状、权威登记与 cache_ttl 上限。
+// checkStorageCaches 校验非权威副本：条目形状、权威登记与 ttl 上限。
 func (c *Checker) checkStorageCaches(doc map[string]any, entries map[string]*storageEntry, rel string) {
 	raw, ok := doc["caches"]
 	if !ok {
@@ -434,7 +436,7 @@ func (c *Checker) checkStorageCaches(doc map[string]any, entries map[string]*sto
 				continue
 			}
 			if storageUnitMinutes(retention.unit, retention.ttl) > storageUnitMinutes(authority.retention.unit, authority.retention.ttl) {
-				c.rulef("storage-ttl-bound", "%s: cache_ttl must not exceed %s ttl", where, id)
+				c.rulef("storage-ttl-bound", "%s: ttl must not exceed %s retention_ttl", where, id)
 			}
 		}
 	}
@@ -653,15 +655,9 @@ func (c *Checker) checkStorageObjects(doc map[string]any, entries map[string]*st
 						c.rulef("storage-object-policy", "%s.lifecycle must be an object", where)
 					} else {
 						c.checkObjectNestedFields(lifecycle, storageLifecycleFields, where+".lifecycle")
-						for _, field := range []string{"expire_after_days", "abort_incomplete_multipart_days", "noncurrent_version_after_days"} {
+						for _, field := range []string{"expire_after_days", "abort_incomplete_multipart_days"} {
 							if value, present := storageObjectInt(c, lifecycle, field, where+".lifecycle"); present && value < 1 {
 								c.rulef("storage-object-policy", "%s.lifecycle: %s must be >= 1", where, field)
-							}
-						}
-						if _, present := lifecycle["noncurrent_version_after_days"]; present {
-							versioning, _ := entry["versioning"].(string)
-							if versioning != "enabled" && versioning != "suspended" {
-								c.rulef("storage-object-policy", "%s.lifecycle: noncurrent_version_after_days requires versioning enabled or suspended", where)
 							}
 						}
 					}
@@ -809,7 +805,24 @@ func fieldNameSet(fields []Field) map[string]bool {
 	return out
 }
 
-// parseStorageRetention 解析扁平 retention：retention 是开关，unit 与时长是同级字段。
+// checkTableRetentionAgeBy 校验 retention_age_by 必须指向当前表存在的列；缺省按默认 created_at 处理。
+func (c *Checker) checkTableRetentionAgeBy(entry map[string]any, table, where string) {
+	ageBy := "created_at"
+	if raw, ok := entry["retention_age_by"]; ok {
+		value, ok := raw.(string)
+		if !ok {
+			return // schema 负责类型错误
+		}
+		if value != "" {
+			ageBy = value
+		}
+	}
+	if table != "" && !c.columnExists(table, ageBy) {
+		c.rulef("storage-duration", "%s: retention_age_by column %s not found on %s", where, ageBy, table)
+	}
+}
+
+// parseStorageRetention 解析扁平 retention：retention 是开关，保留单位与时长是同级字段。
 func (c *Checker) parseStorageRetention(entry map[string]any, where string, cache bool) *storageRetention {
 	raw, ok := entry["retention"]
 	if !ok {
@@ -832,37 +845,41 @@ func (c *Checker) parseStorageRetention(entry map[string]any, where string, cach
 		c.rejectRetentionFields(entry, where, cache)
 		return nil
 	}
-	unit := c.retentionUnit(entry, where)
+	unitField := "retention_unit"
 	if cache {
-		rawTTL, ok := entry["cache_ttl"]
+		unitField = "unit"
+	}
+	unit := c.retentionUnit(entry, where, unitField)
+	if cache {
+		rawTTL, ok := entry["ttl"]
 		if !ok {
-			c.rulef("storage-duration", "%s: cache_ttl is required when retention is true", where)
+			c.rulef("storage-duration", "%s: ttl is required when retention is true", where)
 			return nil
 		}
 		ttl, ok := toInt(rawTTL)
 		if !ok || ttl < 1 {
-			c.rulef("storage-duration", "%s: cache_ttl must be an integer >= 1", where)
+			c.rulef("storage-duration", "%s: ttl must be an integer >= 1", where)
 			return nil
 		}
 		return &storageRetention{unit: unit, ttl: ttl}
 	}
-	rawTTL, ok := entry["ttl"]
+	rawTTL, ok := entry["retention_ttl"]
 	if !ok {
-		c.rulef("storage-duration", "%s: retention requires ttl", where)
+		c.rulef("storage-duration", "%s: retention requires retention_ttl", where)
 		return &storageRetention{unit: unit}
 	}
 	ttl, ok := toInt(rawTTL)
 	if !ok || ttl < 1 {
-		c.rulef("storage-duration", "%s: ttl must be an integer >= 1", where)
+		c.rulef("storage-duration", "%s: retention_ttl must be an integer >= 1", where)
 	}
 	return &storageRetention{unit: unit, ttl: ttl}
 }
 
 // rejectRetentionFields 拒绝 retention 未开启时出现的保留字段。
 func (c *Checker) rejectRetentionFields(entry map[string]any, where string, cache bool) {
-	keys := []string{"unit", "ttl"}
+	keys := []string{"retention_unit", "retention_ttl"}
 	if cache {
-		keys = []string{"unit", "cache_ttl"}
+		keys = []string{"unit", "ttl"}
 	}
 	for _, key := range keys {
 		if _, ok := entry[key]; ok {
@@ -871,20 +888,20 @@ func (c *Checker) rejectRetentionFields(entry map[string]any, where string, cach
 	}
 }
 
-// retentionUnit 校验并返回 unit；缺失或非法时返回空串。
-func (c *Checker) retentionUnit(entry map[string]any, where string) string {
-	rawUnit, ok := entry["unit"]
+// retentionUnit 校验并返回 unit / retention_unit；缺失或非法时返回空串。
+func (c *Checker) retentionUnit(entry map[string]any, where, field string) string {
+	rawUnit, ok := entry[field]
 	if !ok {
-		c.rulef("storage-duration", "%s: unit is required when retention is true", where)
+		c.rulef("storage-duration", "%s: %s is required when retention is true", where, field)
 		return ""
 	}
 	unit, ok := rawUnit.(string)
 	if !ok {
-		c.rulef("storage-duration", "%s: unit must be a string", where)
+		c.rulef("storage-duration", "%s: %s must be a string", where, field)
 		return ""
 	}
 	if unit != "minutes" && unit != "hours" && unit != "days" {
-		c.rulef("storage-duration", "%s: unit must be minutes/hours/days, got %q", where, unit)
+		c.rulef("storage-duration", "%s: %s must be minutes/hours/days, got %q", where, field, unit)
 		return ""
 	}
 	return unit
@@ -932,9 +949,9 @@ func (c *Checker) parseStorageArchive(engine, database, id string, rawArchiveOf 
 	ref := contractid.StorageTableID(engine, database, id)
 	name := id
 	c.parseStorageRetention(entry, where, false)
-	ageBy, _ := entry["age_by"].(string)
-	if ageBy != "created_at" && ageBy != "updated_at" {
-		c.rulef("storage-archive-source", "%s: age_by must be created_at or updated_at, got %q", where, ageBy)
+	ageBy := "created_at"
+	if rawAgeBy, ok := entry["age_by"].(string); ok && rawAgeBy != "" {
+		ageBy = rawAgeBy
 	}
 	afterUnit, _ := entry["after_unit"].(string)
 	if afterUnit != "minutes" && afterUnit != "hours" && afterUnit != "days" {
@@ -950,7 +967,11 @@ func (c *Checker) parseStorageArchive(engine, database, id string, rawArchiveOf 
 		c.rulef("storage-archive-source", "%s: after must be an integer >= 1", where)
 		return nil
 	}
-	return &storageArchiveEntry{ref: ref, engine: engine, database: database, name: name, source: archiveOf, promotable: promotable, onConflict: onConflict, ageBy: ageBy, unit: afterUnit, after: after, where: where}
+	retentionAgeBy := "created_at"
+	if rawAgeBy, ok := entry["retention_age_by"].(string); ok && rawAgeBy != "" {
+		retentionAgeBy = rawAgeBy
+	}
+	return &storageArchiveEntry{ref: ref, engine: engine, database: database, name: name, source: archiveOf, promotable: promotable, onConflict: onConflict, ageBy: ageBy, unit: afterUnit, after: after, retentionAgeBy: retentionAgeBy, where: where}
 }
 
 // checkStorageArchives 校验归档条目：原表已登记、一表一条、表名唯一、age_by 存在。
@@ -991,6 +1012,13 @@ func (c *Checker) checkStorageArchives(archives []storageArchiveEntry, registere
 		}
 		if _, ok := c.tableColumns[a.source][a.ageBy]; !ok {
 			c.rulef("storage-archive-ref", "%s: age_by column %s not found on %s", a.where, a.ageBy, a.source)
+		}
+		retentionAgeBy := a.retentionAgeBy
+		if retentionAgeBy == "" {
+			retentionAgeBy = "created_at"
+		}
+		if _, ok := c.tableColumns[a.source][retentionAgeBy]; !ok {
+			c.rulef("storage-duration", "%s: retention_age_by column %s not found on %s", a.where, retentionAgeBy, a.source)
 		}
 		if c.archiveEntries == nil {
 			c.archiveEntries = map[string]storageArchiveEntry{}

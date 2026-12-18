@@ -179,11 +179,8 @@ func TestQueryTableDerived(t *testing.T) {
 		},
 	}
 	q := &queryInfo{
-		ID:   "q",
-		File: "q.yaml",
-		Params: []queryParam{
-			{Name: "id", Column: "data.tables.x.columns.id"},
-		},
+		ID:       "q",
+		File:     "q.yaml",
 		IndexRef: []queryIndexRef{{Index: "data.tables.x.indexes.pk", Columns: []string{"id"}}},
 		TableRefs: []queryTableRef{
 			{Table: "data.tables.x", Kind: "read", Columns: []string{"code"}},
@@ -201,24 +198,6 @@ func TestQueryTableDerived(t *testing.T) {
 		t.Fatalf("valid derived read reported: %v", c.errs)
 	}
 
-	c.errs = nil
-	q = &queryInfo{
-		ID:   "q",
-		File: "q.yaml",
-		Params: []queryParam{
-			{Name: "id", Column: "data.tables.x.columns.id"},
-			{Name: "code", Column: "data.tables.x.columns.code"},
-		},
-		TableRefs: []queryTableRef{
-			{Table: "data.tables.x", Kind: "create", Columns: []string{"id"}},
-			{Table: "data.tables.x", Kind: "read", Columns: []string{"id", "code"}},
-		},
-		Writes: []string{"data.tables.x"},
-	}
-	c.checkQueryTableDerived(q)
-	if got := entityErrs(c); !strings.Contains(got, "create columns must include param column code") {
-		t.Fatalf("derived create column not reported: %v", c.errs)
-	}
 }
 
 func TestQueryTableDerivedStorageAlias(t *testing.T) {
@@ -295,12 +274,8 @@ func TestQueryTableDerivedCreateIndexRef(t *testing.T) {
 		},
 	}
 	q := &queryInfo{
-		ID:   "q",
-		File: "q.yaml",
-		Params: []queryParam{
-			{Name: "id", Column: "data.tables.x.columns.id"},
-			{Name: "code", Column: "data.tables.x.columns.code"},
-		},
+		ID:       "q",
+		File:     "q.yaml",
 		IndexRef: []queryIndexRef{{Index: "data.tables.x.indexes.uq_code", Columns: []string{"code"}}},
 		TableRefs: []queryTableRef{
 			{Table: "data.tables.x", Kind: "create", Columns: []string{"id", "code"}},

@@ -406,8 +406,8 @@ func (c *Checker) checkQueryTableKinds(q *queryInfo) {
 }
 
 // checkQueryTableDerived 校验 tables[].columns 是否包含可机械派生的列。
-// 只覆盖能由契约确定的事实：只读查询的 params、同表 index_ref、kind=columns、
-// entity 返回的整表列，以及 create 的 params；update/delete 的语义列必须手写。
+// 只覆盖能由契约确定的事实：同表 index_ref、kind=columns 与 entity 返回的整表列；
+// update/delete 的语义列必须手写。
 func (c *Checker) checkQueryTableDerived(q *queryInfo) {
 	where := fmt.Sprintf("%s: query %s", q.File, q.ID)
 	add := func(set map[string]map[string]bool, table, column string) {
@@ -427,16 +427,6 @@ func (c *Checker) checkQueryTableDerived(q *queryInfo) {
 	}
 
 	read := map[string]map[string]bool{}
-	if len(q.Writes) == 0 {
-		for _, p := range q.Params {
-			if p.Column == "" {
-				continue
-			}
-			if table, column, ok := contractid.SplitTableColumn(p.Column); ok {
-				add(read, table, column)
-			}
-		}
-	}
 	for _, ref := range q.IndexRef {
 		table, _, ok := contractid.SplitTableIndex(ref.Index)
 		if !ok || c.queryRefFor(q, table, "read") == nil {
@@ -485,27 +475,6 @@ func (c *Checker) checkQueryTableDerived(q *queryInfo) {
 		}
 	}
 
-	create := map[string]map[string]bool{}
-	for _, p := range q.Params {
-		if p.Column == "" {
-			continue
-		}
-		table, column, ok := contractid.SplitTableColumn(p.Column)
-		if !ok {
-			continue
-		}
-		if c.queryRefFor(q, c.resolveTableID(table), "create") != nil {
-			add(create, table, column)
-		}
-	}
-	for _, tableID := range sortedKeysOf(create) {
-		ref := c.queryRefFor(q, tableID, "create")
-		for _, column := range sortedKeys(create[tableID]) {
-			if !containsString(ref.Columns, column) {
-				c.rulef("query-table-derived", "%s: table %s create columns must include param column %s", where, tableID, column)
-			}
-		}
-	}
 }
 
 // queryRefFor 返回查询中指定表/kind 的 tables 项；表 ID 统一解析为规范 ID。

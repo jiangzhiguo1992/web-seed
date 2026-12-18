@@ -145,7 +145,6 @@
 | data.queries | query-crud-storage | query-crud-storage | 2 | 0 | 0 |
 | data.queries | query-crud-coverage | query-crud-coverage | 2 | 0 | 0 |
 | data.queries | query-params | query-params | 1 | 1 | 0 |
-| data.queries | query-param-column | query-param-column | 1 | 0 | 0 |
 | data.queries | query-pagination | query-pagination | 1 | 1 | 0 |
 | data.queries | query-returns | query-returns | 1 | 0 | 0 |
 | data.queries | query-return-columns | query-return-columns | 1 | 1 | 0 |
@@ -153,13 +152,12 @@
 | data.queries | query-errors | query-errors | 1 | 1 | 0 |
 | data.queries | query-error-sources | query-error-sources | 2 | 0 | 0 |
 | data.queries | query-error-owner | query-error-owner | 1 | 0 | 0 |
-| data.queries | query-order-by | query-order-by | 2 | 0 | 0 |
 | data.queries | query-table-references | query-table-references | 1 | 0 | 0 |
 | data.queries | query-table-redundancy | query-table-redundancy | 1 | 0 | 0 |
 | data.queries | query-index-ref | query-index-ref | 1 | 0 | 0 |
 | data.queries | query-index-used-by | query-index-used-by | 1 | 1 | 0 |
 | data.queries | query-cache-ref | query-cache-ref | 1 | 0 | 0 |
-| data.queries | query-cache-keys | query-cache-keys | 2 | 0 | 0 |
+| data.queries | query-cache-keys | query-cache-keys | 1 | 0 | 0 |
 | data.queries | query-cache-write | query-cache-write | 1 | 0 | 0 |
 | data.queries | query-archive-ref | query-archive-ref | 1 | 1 | 0 |
 | data.queries | query-archive-used-by | query-archive-used-by | 1 | 1 | 0 |
@@ -203,7 +201,6 @@
 | data.tables | table-error-owner | table-error-owner | 1 | 0 | 0 |
 | data.tables | constraint-ref | constraint-ref | 2 | 0 | 0 |
 | data.tables | constraint-used-by | constraint-used-by | 1 | 0 | 0 |
-| data.tables | enum-code-literal | enum-code-literal | 1 | 1 | 0 |
 | data.tables | table-queries-generated | table-queries-generated | 1 | 1 | 0 |
 | data.tables | table-queries-single-file | table-queries-single-file | 1 | 0 | 0 |
 | data.tables | table-entities | table-entities | 1 | 0 | 0 |

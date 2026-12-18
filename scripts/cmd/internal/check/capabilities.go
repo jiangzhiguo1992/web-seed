@@ -389,7 +389,7 @@ func (c *Checker) checkCapabilities() {
 						continue
 					}
 					stepQueries[qid] = true
-					if q, ok := c.queries[qid]; ok && (len(q.Writes) > 0 || queryReturnsAffectedRows(q)) {
+					if q, ok := c.queries[qid]; ok && len(q.Writes) > 0 {
 						directWrites[id] = true
 					}
 				}
@@ -483,8 +483,6 @@ func (c *Checker) checkCapabilities() {
 				typ = r.Entity
 			case "scalar":
 				typ = r.Type
-			case "affected_rows":
-				typ = "_types.basics.integer.32"
 			}
 			if typ == "" {
 				typ = "any"

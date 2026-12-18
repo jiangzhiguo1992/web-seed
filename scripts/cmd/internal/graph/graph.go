@@ -220,9 +220,8 @@ func Compute(root string) (*Snapshot, error) {
 			idx, _ := asMap(raw)
 			uniqueFlag, _ := idx["unique"].(bool)
 			liveOnly, _ := idx["live_only"].(bool)
-			expression, _ := idx["expression"].(string)
 			cols := stringList(idx["columns"])
-			if uniqueFlag && !liveOnly && strings.TrimSpace(expression) == "" && len(cols) > 0 {
+			if uniqueFlag && !liveOnly && len(cols) > 0 {
 				uniqueSets = append(uniqueSets, cols)
 			}
 		}

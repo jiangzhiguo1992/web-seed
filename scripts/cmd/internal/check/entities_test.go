@@ -1,7 +1,6 @@
 package check
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -159,7 +158,7 @@ func TestEntityFieldProjectionRules(t *testing.T) {
 
 }
 
-func TestEntityComputedField(t *testing.T) {
+func TestEntityExprField(t *testing.T) {
 	c := &Checker{
 		tableColumns: map[string]map[string]columnMeta{
 			"data.tables.x": {"id": {typ: "string", primaryKey: true}},
@@ -173,31 +172,17 @@ func TestEntityComputedField(t *testing.T) {
 				f := scalarField("ID", "string", "data.tables.x", "id")
 				return f
 			}(),
-			{Name: "Total", Type: "*integer", HasType: true, SourceComputed: "COUNT(*)", Description: "总数"},
+			{Name: "Total", Type: "integer", HasType: true, SourceExpr: "COUNT(*)", Description: "总数"},
+			{Name: "PointerTotal", Type: "*integer", HasType: true, SourceExpr: "COUNT(*)", Description: "可空总数"},
 		},
 	}
 	c.checkEntityFields(e)
 	if len(c.errs) != 0 {
-		t.Fatalf("valid computed field reported: %v", c.errs)
-	}
-
-	e.Fields[1].Type = "integer"
-	c.errs = nil
-	c.checkEntityFields(e)
-	if !strings.Contains(entityErrs(c), "computed field must use a pointer type") {
-		t.Fatalf("non-pointer computed field not reported: %v", c.errs)
-	}
-
-	e.Fields[1].Type = "*integer"
-	e.Fields[1].SourceComputed = "COUNT(*) + @n"
-	c.errs = nil
-	c.checkEntityFields(e)
-	if !strings.Contains(entityErrs(c), "must not reference @params") {
-		t.Fatalf("computed param reference not reported: %v", c.errs)
+		t.Fatalf("valid expr field reported: %v", c.errs)
 	}
 }
 
-func TestEntityComputedNullableFlag(t *testing.T) {
+func TestEntityExprNullableFlag(t *testing.T) {
 	c := &Checker{
 		tableColumns: map[string]map[string]columnMeta{
 			"data.tables.x": {"id": {typ: "string", primaryKey: true}},
@@ -212,12 +197,12 @@ func TestEntityComputedNullableFlag(t *testing.T) {
 				return f
 			}(),
 			{Name: "Total", Type: "integer", HasType: true, HasNullable: true, Nullable: true,
-				SourceComputed: "COUNT(*)", Description: "总数"},
+				SourceExpr: "COUNT(*)", Description: "总数"},
 		},
 	}
 	c.checkEntityFields(e)
 	if len(c.errs) != 0 {
-		t.Fatalf("computed nullable field reported: %v", c.errs)
+		t.Fatalf("expr nullable field reported: %v", c.errs)
 	}
 }
 
@@ -469,7 +454,7 @@ func TestEntityScalarRejectsJoin(t *testing.T) {
 	e := &entityInfo{ID: "data.entities.x", Rel: "x.yaml", Tables: []string{"data.tables.x"}}
 	f := entityFieldInfo{
 		Name: "Value", Type: "string", HasType: true, Description: "value",
-		HasJoin: true, SourceSoft: "external input",
+		HasJoin: true, SourceExpr: "external input",
 	}
 	c.checkScalarField(e, f, "x.yaml: fields.Value", map[string]string{})
 	if !strings.Contains(entityErrs(c), "scalar field must not declare source.join") {
@@ -495,34 +480,34 @@ func TestEntityRelationRejectsNullable(t *testing.T) {
 	}
 }
 
-func TestEntitySoftSource(t *testing.T) {
+func TestEntityExprSource(t *testing.T) {
 	c := &Checker{tableTypeFamilies: map[string]bool{"string": true, "integer": true}}
 	e := &entityInfo{
 		ID: "data.entities.x", Rel: "x.yaml", Tables: []string{"data.tables.x"},
 		Fields: []entityFieldInfo{
 			{
 				Name: "Soft", Type: "integer", HasType: true, Description: "soft",
-				SourceSoft: "derived by service or request input",
+				SourceExpr: "derived by service or request input",
 			},
 		},
 	}
 	c.checkEntityFields(e)
 	if len(c.errs) != 0 {
-		t.Fatalf("soft source reported: %v", c.errs)
+		t.Fatalf("expr source reported: %v", c.errs)
 	}
 }
 
-func TestEntityComputedBlankRejected(t *testing.T) {
+func TestEntityExprBlankRejected(t *testing.T) {
 	c := &Checker{tableTypeFamilies: map[string]bool{"string": true}}
 	e := &entityInfo{ID: "data.entities.x", Rel: "x.yaml", Tables: []string{"data.tables.x"}}
 	f := entityFieldInfo{
 		Name: "Derived", Type: "*string", HasType: true,
-		SourceComputed: "  ", HasSource: true,
+		SourceExpr: "  ", HasSource: true,
 		Description: "derived",
 	}
 	c.checkScalarField(e, f, "x.yaml: fields.Derived", map[string]string{})
-	if !strings.Contains(entityErrs(c), "source computed must not be blank") {
-		t.Fatalf("blank computed source not reported: %v", c.errs)
+	if !strings.Contains(entityErrs(c), "source expr must not be blank") {
+		t.Fatalf("blank expr source not reported: %v", c.errs)
 	}
 }
 
@@ -859,36 +844,14 @@ func TestColumnProjectionMultiTableQualified(t *testing.T) {
 	}
 }
 
-func TestQuerySecretParamScope(t *testing.T) {
-	c := &Checker{
-		tableColumns: map[string]map[string]columnMeta{
-			"data.tables.x": {"secret": {typ: "string", sensitivity: sensitivitySecret}},
-		},
-		tableOwners: map[string]string{"data.tables.x": "platform.registry.modules.x"},
-	}
-	q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "platform.registry.modules.other", Targets: []string{"data.tables.x"},
-		Params: []queryParam{{Name: "secret", Type: "text", Column: "data.tables.x.columns.secret"}}}
-	c.checkQueryParamColumns(q)
-	if !strings.Contains(entityErrs(c), "param binds secret column") {
-		t.Fatalf("cross-module secret param not reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	q.OwnerModule = "platform.registry.modules.x"
-	c.checkQueryParamColumns(q)
-	if len(c.errs) != 0 {
-		t.Fatalf("same-module secret param reported: %v", c.errs)
-	}
-}
-
-func TestEntityComputedSecretSensitivity(t *testing.T) {
+func TestEntityExprSecretSensitivity(t *testing.T) {
 	e := &entityInfo{ID: "data.entities.x", OwnerModule: "platform.registry.modules.account", Tables: []string{"data.tables.x"}, Primary: "data.tables.x",
 		Fields: []entityFieldInfo{
 			func() entityFieldInfo {
 				f := scalarField("ID", "string", "data.tables.x", "id")
 				return f
 			}(),
-			{Name: "secretTotal", Type: "*integer", HasType: true, SourceComputed: "COUNT(*)",
+			{Name: "secretTotal", Type: "*integer", HasType: true, SourceExpr: "COUNT(*)",
 				Sensitivity: sensitivitySecret, Description: "敏感聚合"},
 		}}
 	c := &Checker{tableColumns: map[string]map[string]columnMeta{
@@ -897,15 +860,15 @@ func TestEntityComputedSecretSensitivity(t *testing.T) {
 	q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "platform.registry.modules.other", Targets: []string{"data.tables.x"},
 		Returns: []queryReturn{{Name: "x", Kind: "entity", Entity: "data.entities.x"}, {Name: "err", Kind: "error"}}}
 	c.checkEntitySecretProjection("q", q, e)
-	if !strings.Contains(entityErrs(c), "[query-sensitive-columns]") || !strings.Contains(entityErrs(c), "computed secret") {
-		t.Fatalf("computed secret field not reported: %v", c.errs)
+	if !strings.Contains(entityErrs(c), "[query-sensitive-columns]") || !strings.Contains(entityErrs(c), "expr secret") {
+		t.Fatalf("expr secret field not reported: %v", c.errs)
 	}
 
 	c.errs = nil
 	q.OwnerModule = "platform.registry.modules.account"
 	c.checkEntitySecretProjection("q", q, e)
 	if len(c.errs) != 0 {
-		t.Fatalf("same-module computed secret reported: %v", c.errs)
+		t.Fatalf("same-module expr secret reported: %v", c.errs)
 	}
 }
 
@@ -1047,36 +1010,9 @@ func TestListListStringMinItems(t *testing.T) {
 	}
 }
 
-func TestQueryParamExprAndPagination(t *testing.T) {
+func TestQueryParamPagination(t *testing.T) {
 	c := &Checker{}
 	q := &queryInfo{
-		ID: "q", File: "q.yaml",
-		Params: []queryParam{{Name: "ctx", Type: "context.Context"}, {Name: "older_than_days", Type: "integer", Expr: "created_at < now()", HasExpr: true}},
-	}
-	c.checkQueryParams(q)
-	if len(c.errs) != 0 {
-		t.Fatalf("valid expr param reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	q.Params[1].Column = "data.tables.account.columns.id"
-	c.checkQueryParams(q)
-	if !strings.Contains(entityErrs(c), "mutually exclusive") {
-		t.Fatalf("column+expr not reported: %v", c.errs)
-	}
-
-	c = &Checker{}
-	q = &queryInfo{
-		ID: "q", File: "q.yaml",
-		Params: []queryParam{{Name: "ctx", Type: "context.Context"}, {Name: "older_than_days", Type: "integer", Expr: "  ", HasExpr: true}},
-	}
-	c.checkQueryParams(q)
-	if !strings.Contains(entityErrs(c), "expr must not be blank") {
-		t.Fatalf("blank expr not reported: %v", c.errs)
-	}
-
-	c = &Checker{}
-	q = &queryInfo{
 		ID: "q", File: "q.yaml",
 		Returns: []queryReturn{{Name: "rows", Kind: "entity", Entity: "data.entities.x", List: true}, {Name: "err", Kind: "error"}},
 		Params: []queryParam{
@@ -1191,127 +1127,6 @@ func TestQueryParamTypeAndDefaultValidation(t *testing.T) {
 	c.checkQueryParams(q)
 	if len(c.errs) != 0 {
 		t.Fatalf("time.Time default reported: %v", c.errs)
-	}
-}
-
-func TestQueryEnumParamBindsIntegerColumn(t *testing.T) {
-	c := &Checker{tableColumns: map[string]map[string]columnMeta{
-		"data.tables.x": {"status": {typ: "integer"}},
-	}}
-	q := &queryInfo{ID: "q", File: "q.yaml", Targets: []string{"data.tables.x"},
-		Params: []queryParam{{Name: "status", Type: "data.enums.x.enums.x_status", Column: "data.tables.x.columns.status"}}}
-	c.checkQueryParamColumns(q)
-	if len(c.errs) != 0 {
-		t.Fatalf("enum param bound to integer column reported: %v", c.errs)
-	}
-}
-
-func TestRenderedQueryParamBindsIDColumn(t *testing.T) {
-	root, err := filepath.Abs("../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	schema, _, err := contractspec.LoadSchemaByType(root, "data.queries")
-	if err != nil {
-		t.Fatal(err)
-	}
-	b, err := contractspec.RenderQuery(schema, "note", "notes", "data.tables.note", "备注查询", []string{"id"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	path := filepath.Join(t.TempDir(), "q.yaml")
-	if err := os.WriteFile(path, b, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	doc, err := loadYAML(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	queries := asList(doc["queries"])
-	if len(queries) != 1 {
-		t.Fatalf("rendered query count = %d", len(queries))
-	}
-	qm, _ := asMap(queries[0])
-	q := parseQuery(qm, "q.yaml", "data.queries.note", "notes")
-	c := &Checker{
-		tableColumns: map[string]map[string]columnMeta{
-			"data.tables.note": {"id": {typ: "integer", primaryKey: true}},
-		},
-		tableTypeFamilies: map[string]bool{"id": true, "integer": true},
-		valueTypes: ValueTypes{
-			TypeFamilies: map[string]ValueTypeFamily{"integer": {}},
-			CustomTypes: map[string]contractspec.CustomValueType{
-				"id": {Type: "_types.basics.integer.64"},
-			},
-		},
-	}
-	c.checkQueryParamColumns(q)
-	if len(c.errs) != 0 {
-		t.Fatalf("rendered query param must bind the integer id column: %v", c.errs)
-	}
-}
-
-func TestQueryParamColumnIntegerBits(t *testing.T) {
-	c := &Checker{
-		tableColumns: map[string]map[string]columnMeta{
-			"data.tables.x": {"id": {typ: "integer", primaryKey: true}},
-		},
-		tableTypeFamilies: map[string]bool{"id": true, "integer": true},
-		valueTypes: ValueTypes{
-			TypeFamilies: map[string]ValueTypeFamily{"integer": {}},
-			CustomTypes: map[string]contractspec.CustomValueType{
-				"id": {Type: "_types.basics.integer.64"},
-			},
-		},
-	}
-	q := &queryInfo{ID: "q", File: "q.yaml", Targets: []string{"data.tables.x"},
-		Params: []queryParam{{Name: "id", Type: "_types.basics.integer", Column: "data.tables.x.columns.id"}}}
-	c.checkQueryParamColumns(q)
-	if !strings.Contains(entityErrs(c), "integer bits 32 must equal column data.tables.x.columns.id bits 64") {
-		t.Fatalf("integer width mismatch not reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	q.Params[0].Type = "_types.customs.id"
-	c.checkQueryParamColumns(q)
-	if len(c.errs) != 0 {
-		t.Fatalf("matching integer width reported: %v", c.errs)
-	}
-}
-
-func TestQueryParamColumnBinding(t *testing.T) {
-	c := &Checker{tableColumns: map[string]map[string]columnMeta{
-		"data.tables.x": {
-			"id":     {typ: "string", primaryKey: true},
-			"number": {typ: "integer"},
-		},
-	}}
-	q := &queryInfo{ID: "q", File: "q.yaml", Targets: []string{"data.tables.x"},
-		Params: []queryParam{{Name: "id", Type: "text", Column: "data.tables.x.columns.id"}}}
-	c.checkQueryParamColumns(q)
-	if len(c.errs) != 0 {
-		t.Fatalf("valid param column reported: %v", c.errs)
-	}
-
-	q.Params[0].Type = "integer"
-	c.errs = nil
-	c.checkQueryParamColumns(q)
-	if !strings.Contains(entityErrs(c), "[query-param-column]") {
-		t.Fatalf("param/column type mismatch not reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	q.Params[0] = queryParam{Name: "id", Type: "text", Column: "data.tables.y.columns.id"}
-	c.checkQueryParamColumns(q)
-	if !strings.Contains(entityErrs(c), "does not belong to query tables") {
-		t.Fatalf("foreign param column not reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	q.Params[0] = queryParam{Name: "ids", Type: "List<text>", Column: "data.tables.x.columns.id"}
-	c.checkQueryParamColumns(q)
-	if len(c.errs) != 0 {
-		t.Fatalf("array param element binding reported: %v", c.errs)
 	}
 }
 
@@ -1442,26 +1257,14 @@ func TestQueryClauseShape(t *testing.T) {
 		t.Fatalf("valid scalar reported: %v", c.errs)
 	}
 
-	q.Returns = []queryReturn{{Name: "affected_rows", Kind: "affected_rows"}}
-	c.checkQueryShape(q)
-	if len(c.errs) != 0 {
-		t.Fatalf("valid affected_rows reported: %v", c.errs)
-	}
-
-	q.Returns[0].List = true
-	c.errs = nil
-	c.checkQueryShape(q)
-	if got := entityErrs(c); !strings.Contains(got, "affected_rows must not be a list") || !strings.Contains(got, "[query-shape]") {
-		t.Fatalf("list affected_rows not reported: %v", c.errs)
-	}
-
 	q = &queryInfo{ID: "q", File: "q.yaml", Targets: []string{"data.tables.x"},
-		Returns: []queryReturn{{Name: "affected_rows", Kind: "affected_rows"}, {Name: "x", Kind: "scalar", Type: "integer"}, {Name: "err", Kind: "error"}}}
+		Returns: []queryReturn{{Name: "rows", Kind: "columns", Columns: []string{"data.tables.x.columns.id"}}, {Name: "x", Kind: "scalar", Type: "integer"}, {Name: "err", Kind: "error"}}}
 	c.errs = nil
 	c.checkQueryShape(q)
 	if !strings.Contains(entityErrs(c), "must be the only non-error return item") {
-		t.Fatalf("affected_rows mixed with other returns not reported: %v", c.errs)
+		t.Fatalf("columns mixed with other returns not reported: %v", c.errs)
 	}
+	mustContainRule(t, c.errs, "query-shape")
 }
 
 func TestSecretFieldMustBeUnexported(t *testing.T) {
@@ -1653,15 +1456,6 @@ func TestQueryReturnNullable(t *testing.T) {
 	if len(c.errs) != 0 {
 		t.Fatalf("nullable scalar return reported: %v", c.errs)
 	}
-	c = &Checker{}
-	q.Returns = []queryReturn{
-		{Name: "affected_rows", Kind: "affected_rows", Nullable: true},
-		{Name: "err", Kind: "error"},
-	}
-	c.checkQueryReturns(q)
-	if !strings.Contains(entityErrs(c), "affected_rows forbids nullable") {
-		t.Fatalf("affected_rows nullable not reported: %v", c.errs)
-	}
 }
 
 func TestEntityManyToManyThrough(t *testing.T) {
@@ -1708,66 +1502,15 @@ func TestEntityManyToManyThrough(t *testing.T) {
 	}
 }
 
-func TestQueryObjectParamFields(t *testing.T) {
-	base := []queryParam{{Name: "ctx", Type: "context.Context"}}
-	valid := append(base, queryParam{
-		Name: "items", Type: "_types.structures.list<_types.structures.object>", HasFields: true,
-		Fields: []queryParamField{{Name: "code", Type: "_types.basics.string", Required: true}},
-	})
+func TestQueryObjectParamNoInlineFields(t *testing.T) {
+	params := []queryParam{
+		{Name: "ctx", Type: "context.Context"},
+		{Name: "items", Type: "_types.structures.list<_types.structures.object>"},
+	}
 	c := &Checker{}
-	c.checkQueryParams(&queryInfo{ID: "q", File: "q.yaml", Params: valid})
+	c.checkQueryParams(&queryInfo{ID: "q", File: "q.yaml", Params: params})
 	if len(c.errs) != 0 {
-		t.Fatalf("valid object param reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	missing := append(base, queryParam{Name: "items", Type: "_types.structures.list<_types.structures.object>"})
-	c.checkQueryParams(&queryInfo{ID: "q", File: "q.yaml", Params: missing})
-	if !strings.Contains(entityErrs(c), "must declare non-empty fields") {
-		t.Fatalf("missing fields not reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	badField := append(base, queryParam{
-		Name: "items", Type: "_types.structures.list<_types.structures.object>", HasFields: true,
-		Fields: []queryParamField{{Name: "code", Type: "_types.basics.bogus"}},
-	})
-	c.checkQueryParams(&queryInfo{ID: "q", File: "q.yaml", Params: badField})
-	if !strings.Contains(entityErrs(c), "cannot map to a type family") {
-		t.Fatalf("invalid field type not reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	notObject := append(base, queryParam{
-		Name: "items", Type: "_types.basics.string", HasFields: true,
-		Fields: []queryParamField{{Name: "code", Type: "_types.basics.string"}},
-	})
-	c.checkQueryParams(&queryInfo{ID: "q", File: "q.yaml", Params: notObject})
-	if !strings.Contains(entityErrs(c), "fields is only allowed") {
-		t.Fatalf("fields on scalar not reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	nested := append(base, queryParam{
-		Name: "items", Type: "_types.structures.list<_types.structures.object>", HasFields: true,
-		Fields: []queryParamField{{Name: "nested", Type: "_types.structures.object"}},
-	})
-	c.checkQueryParams(&queryInfo{ID: "q", File: "q.yaml", Params: nested})
-	if !strings.Contains(entityErrs(c), "must be scalar") {
-		t.Fatalf("nested object field not reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	duplicate := append(base, queryParam{
-		Name: "items", Type: "_types.structures.list<_types.structures.object>", HasFields: true,
-		Fields: []queryParamField{
-			{Name: "code", Type: "_types.basics.string"},
-			{Name: "code", Type: "_types.basics.string"},
-		},
-	})
-	c.checkQueryParams(&queryInfo{ID: "q", File: "q.yaml", Params: duplicate})
-	if !strings.Contains(entityErrs(c), "duplicate or empty field name") {
-		t.Fatalf("duplicate field not reported: %v", c.errs)
+		t.Fatalf("object param without inline fields reported: %v", c.errs)
 	}
 }
 

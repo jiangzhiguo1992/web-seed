@@ -9,13 +9,12 @@ import (
 )
 
 type tableIndex struct {
-	name       string
-	columns    []string
-	expression string
-	unique     bool
-	liveOnly   bool
-	errors     []string
-	usedBy     map[string]bool
+	name     string
+	columns  []string
+	unique   bool
+	liveOnly bool
+	errors   []string
+	usedBy   map[string]bool
 }
 
 // loadTableIndexes 收集物理表的显式索引与主键，供 query.index_ref 校验。
@@ -57,9 +56,8 @@ func (c *Checker) loadTableIndexes(tableIDs map[string]string) {
 			}
 			unique, _ := m["unique"].(bool)
 			liveOnly, _ := m["live_only"].(bool)
-			expression, _ := m["expression"].(string)
 			c.tableIndexes[tableID] = append(c.tableIndexes[tableID], tableIndex{
-				name: name, columns: cols, expression: expression, unique: unique, liveOnly: liveOnly, errors: stringList(m["errors"]), usedBy: used,
+				name: name, columns: cols, unique: unique, liveOnly: liveOnly, errors: stringList(m["errors"]), usedBy: used,
 			})
 		}
 	}
