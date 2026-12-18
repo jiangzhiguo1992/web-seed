@@ -1,5 +1,5 @@
 # 架构契约：apps 源码目录树由规则优先定义（地基性特殊节点显式、.gitkeep 忽略），
-# relations 是 apps 源码内文件映射，dependencies 是 apps 目录级单向依赖树。
+# relations 是 apps 源码内文件映射，dependencies 是 apps 目录级单向依赖树；目录 props.derived 绑定契约集合。
 
 id: platform.architecture
 summary: "架构约束：apps 源码规则优先目录树（特殊节点显式、.gitkeep 忽略）、源码内级联映射与目录级单向依赖"
@@ -52,7 +52,7 @@ tree:
                   - id: model
                     props: { description: "契约生成的 Go 读模型目录（make gen-model 输出 model_gen.go，禁止手改）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*_gen[.]go$', file_formats: [ .go ], can_create_dirs: false }
               - id: modules
-                props: { description: "业务模块根目录：每个模块一个子目录，目录须与 platform.registry.modules 对应；子目录命名与目录内隐式文件格式由 dir_naming/dir_file_formats 规则覆盖，无需逐个列举模块", kind: dir, fixed: true, ignore: none, public: true, can_create_files: false, can_create_dirs: true, dir_naming: '^[a-z][a-z0-9_]*$', dir_file_formats: [ .go ] }
+                props: { description: "业务模块根目录：由 derived=module 强制每个 registry module 恰好一个同名子目录；子目录命名与目录内隐式文件格式由 dir_naming/dir_file_formats 规则覆盖", kind: dir, derived: module, fixed: true, ignore: none, public: true, can_create_files: false, can_create_dirs: true, dir_naming: '^[a-z][a-z0-9_]*$', dir_file_formats: [ .go ] }
               - id: platform
                 props: { description: "平台适配层：配置、HTTP 服务器装配、可观测性与验收故障注入", kind: dir, fixed: true, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
                 children:
@@ -125,7 +125,7 @@ tree:
                   - id: features
                     props: { description: "管理端功能模块目录：功能子目录按 dir_naming 规则隐式覆盖，子目录内仅允许 Web 源码格式", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: true, dir_naming: '^[a-z][a-z0-9-]*$', dir_file_formats: [ .ts, .tsx, .vue, .css, .json ] }
                   - id: generated
-                    props: { description: "契约生成的页面 renderer、页面元数据、错误与 widget 承载产物（禁止手改）：每个页面 renderer 按 *Page.generated.ts 命名规则隐式覆盖，固定名称聚合产物显式列出", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[A-Z][A-Za-z0-9]*Page[.]generated[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
+                    props: { description: "契约生成的页面 renderer、页面元数据、错误与 widget 承载产物（禁止手改）：由 derived=page 强制每个 page 恰好一个 *Page.generated.ts，固定名称聚合产物显式列出为例外", kind: dir, derived: page, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[A-Z][A-Za-z0-9]*Page[.]generated[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
                     children:
                       - id: WidgetHarness.vue
                         props: { description: "由 make gen-widgets 生成：widget 结构定义派生 ui-kit 组件生成物与测试承载页", kind: file, fixed: false, ignore: none, public: true }
