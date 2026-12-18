@@ -5,41 +5,18 @@ import (
 	"testing"
 )
 
-func TestEntityEnumFieldRequiresLifecycle(t *testing.T) {
-	c := &Checker{
-		enumLifecycles: map[string]map[string]bool{
-			"data.enums.x.enums.state": {},
-		},
+func TestLifecycleStateOrderFollowsEnumCode(t *testing.T) {
+	c := &Checker{enumValueOrder: map[string][]string{
+		"data.enums.x.enums.state": {"first", "second", "third"},
+	}}
+	c.checkLifecycleStateOrder("f", "data.enums.x.enums.state", []string{"first", "third"})
+	if len(c.errs) != 0 {
+		t.Fatalf("code-ordered subset reported: %v", c.errs)
 	}
-	e := &entityInfo{Rel: "data.entities.x", Tables: []string{"data.tables.x"}}
-	f := entityFieldInfo{
-		Name: "Status", Type: "data.enums.x.enums.state", HasType: true,
-		SourceExpr: "x", HasSource: true,
-	}
-	c.checkScalarField(e, f, "data.entities.x: fields.Status", map[string]string{})
-	mustContainRule(t, c.errs, "enum-entity-field-lifecycle")
 
 	c.errs = nil
-	c.enumLifecycles["data.enums.x.enums.state"]["cap.lifecycles.x"] = true
-	c.checkScalarField(e, f, "data.entities.x: fields.Status", map[string]string{})
-	if len(c.errs) != 0 {
-		t.Fatalf("lifecycle-backed enum reported: %v", c.errs)
-	}
-}
-
-func TestLifecycleRelatedEnumsFeedEnumLifecycles(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
-enum: data.enums.x.enums.state
-related_enums: [ data.enums.x.enums.kind ]
-`)
-	c := &Checker{root: root}
-	usages := c.enumUsages()
-	for _, enumID := range []string{"data.enums.x.enums.state", "data.enums.x.enums.kind"} {
-		if !usages[enumID].lifecycles["cap.lifecycles.x"] {
-			t.Fatalf("enum %s missing related lifecycle: %v", enumID, usages[enumID].lifecycles)
-		}
-	}
+	c.checkLifecycleStateOrder("f", "data.enums.x.enums.state", []string{"second", "first"})
+	mustContainRule(t, c.errs, "lifecycle-state-order")
 }
 
 func TestQueryConstraintCoverage(t *testing.T) {

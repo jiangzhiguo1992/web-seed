@@ -67,8 +67,8 @@ type Checker struct {
 	queryDupIDs               map[string]bool
 	queryOrder                []string
 	enumValues                map[string]map[string]bool
+	enumValueOrder            map[string][]string
 	enumIDs                   map[string]bool
-	enumLifecycles            map[string]map[string]bool
 	errCodeSet                map[string]bool
 	wireErrSet                map[string]bool
 	frontendErrSet            map[string]bool
@@ -173,6 +173,8 @@ type Checker struct {
 	lifecycleSubjectDims      map[string]map[string]bool
 	queryReturnTypes          map[string]map[string]returnType
 	queuePayloads             map[string]map[string]payloadField
+	queueErrors               map[string]map[string]bool
+	cronErrors                map[string]map[string]bool
 	configParams              map[string]configParam
 	configParamsLoaded        bool
 	inlineSeq                 int

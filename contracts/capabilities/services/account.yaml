@@ -352,7 +352,7 @@ services:
           - { id: deleted_at, value: cap.services.account.services.delete.steps.now.output.deleted_at, description: "软删时间" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.queues.queues.notify_deleted ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NOTIFIER_UNAVAILABLE, sources: [ cap.queues.queues.notify_deleted ] }
         queue: cap.queues.queues.notify_deleted
         rules: [ ]
         goto: $end

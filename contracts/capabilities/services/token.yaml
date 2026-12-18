@@ -146,8 +146,7 @@ services:
           - { id: account, value: cap.services.token.services.issue.steps.load_account.output.account, description: "账号实体" }
           - { id: issued_at, value: cap.services.token.services.issue.steps.now.output.issued_at, description: "签发时间" }
         output: [ ]
-        errors:
-          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.queues.queues.token_issued ] }
+        errors: [ ]
         queue: cap.queues.queues.token_issued
         rules: [ ]
         goto: $end
@@ -660,6 +659,7 @@ services:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors:
           - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.delete_expired_tokens ] }
         query: data.queries.token.queries.delete_expired_tokens
         rules: [ ]
         goto: $end

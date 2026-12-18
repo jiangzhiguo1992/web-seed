@@ -120,8 +120,12 @@ crons:
 	mustContainRule(t, c.errs, "cron-concurrency")
 }
 
-func TestExternalProtocolErrorsFlowIntoServiceSteps(t *testing.T) {
+func TestProtocolErrorsFlowIntoServiceSteps(t *testing.T) {
+	queueID := "cap.queues.queues.q"
+	cronID := "cap.crons.crons.c"
 	protocolID := "cap.protocols.external.ext.operations.op"
+	queueErr := "platform.errors.x.errors.QUEUE_SYNC"
+	cronErr := "platform.errors.x.errors.CRON_SYNC"
 	protocolErr := "platform.errors.x.errors.PROTOCOL_SYNC"
 
 	step := func(id, kind, field, ref string) map[string]any {
@@ -134,7 +138,11 @@ func TestExternalProtocolErrorsFlowIntoServiceSteps(t *testing.T) {
 		}
 		return s
 	}
-	steps := []any{step("call", "protocol", "protocol", protocolID)}
+	steps := []any{
+		step("emit", "queue", "queue", queueID),
+		step("start", "cron_start", "cron", cronID),
+		step("call", "protocol", "protocol", protocolID),
+	}
 	doc := map[string]any{
 		"summary": "x", "tx_mode": "read_only",
 		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
@@ -142,7 +150,12 @@ func TestExternalProtocolErrorsFlowIntoServiceSteps(t *testing.T) {
 		"steps":   steps,
 	}
 	c := &Checker{
-		errCodeSet: map[string]bool{"PROTOCOL_SYNC": true},
+		errCodeSet:    map[string]bool{"QUEUE_SYNC": true, "CRON_SYNC": true, "PROTOCOL_SYNC": true},
+		queuePayloads: map[string]map[string]payloadField{queueID: {}},
+		queueErrors:   map[string]map[string]bool{queueID: {queueErr: true}},
+		cronIDs:       map[string]bool{cronID: true},
+		cronServices:  map[string]string{cronID: "cap.services.x.services.other"},
+		cronErrors:    map[string]map[string]bool{cronID: {cronErr: true}},
 		externalProtocolOps: map[string]externalProtocolOperation{
 			protocolID: {RequestFields: map[string]externalProtocolField{}, ResponseFields: map[string]externalProtocolField{}, PlatformErrors: map[string]bool{protocolErr: true}},
 		},
@@ -150,17 +163,23 @@ func TestExternalProtocolErrorsFlowIntoServiceSteps(t *testing.T) {
 	check := func() string {
 		c.errs = nil
 		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x", map[string]serviceMeta{},
-			map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+			map[string]bool{}, map[string]bool{queueID: true, cronID: true}, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
 
 	got := check()
-	if !strings.Contains(got, protocolErr) || !strings.Contains(got, protocolID) {
-		t.Fatalf("missing protocol error closure for %s from %s: %s", protocolErr, protocolID, got)
+	for _, tc := range []struct{ code, source string }{
+		{queueErr, queueID}, {cronErr, cronID}, {protocolErr, protocolID},
+	} {
+		if !strings.Contains(got, tc.code) || !strings.Contains(got, tc.source) {
+			t.Fatalf("missing protocol error closure for %s from %s: %s", tc.code, tc.source, got)
+		}
 	}
 	for _, s := range steps {
 		m := s.(map[string]any)
-		m["errors"] = []any{map[string]any{"error": protocolErr, "sources": []any{protocolID}}}
+		source := map[string]string{"queue": queueID, "cron_start": cronID, "protocol": protocolID}[m["kind"].(string)]
+		code := map[string]string{"queue": queueErr, "cron_start": cronErr, "protocol": protocolErr}[m["kind"].(string)]
+		m["errors"] = []any{map[string]any{"error": code, "sources": []any{source}}}
 	}
 	if got := check(); strings.Contains(got, "[service-errors]") {
 		t.Fatalf("declared protocol sync errors still reported: %s", got)

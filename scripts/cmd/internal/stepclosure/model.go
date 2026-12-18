@@ -17,6 +17,8 @@ type Sources struct {
 	Entities          []string
 	Lifecycles        []string
 	Tables            []string
+	Queues            []string
+	Crons             []string
 	ExternalProtocols []string
 }
 
@@ -27,6 +29,8 @@ type Model struct {
 	ConstraintErrors map[string]string
 	Validations      map[string]string
 	ProtocolErrors   map[string]map[string]bool
+	QueueErrors      map[string]map[string]bool
+	CronErrors       map[string]map[string]bool
 	Actions          map[string]*Action
 	Gates            map[string]*Gate
 	Lifecycles       map[string]map[string]bool
@@ -38,6 +42,8 @@ type Model struct {
 	stepRules          map[string]map[string]bool
 	stepErrorProducers map[string]map[string]map[string]bool
 	stepRuleProducers  map[string]map[string]map[string]bool
+	queueConsumers     map[string][]string
+	cronService        map[string]string
 }
 
 type Service struct {
@@ -51,6 +57,8 @@ type Step struct {
 	Query          string
 	Service        string
 	Protocol       string
+	Queue          string
+	Cron           string
 	Lifecycles     []string
 	Validations    []string
 	DeclaredRules  []RuleRef
@@ -88,6 +96,8 @@ func Load(s Sources) (*Model, error) {
 		ConstraintErrors:   map[string]string{},
 		Validations:        map[string]string{},
 		ProtocolErrors:     map[string]map[string]bool{},
+		QueueErrors:        map[string]map[string]bool{},
+		CronErrors:         map[string]map[string]bool{},
 		Actions:            map[string]*Action{},
 		Gates:              map[string]*Gate{},
 		Lifecycles:         map[string]map[string]bool{},
@@ -98,6 +108,8 @@ func Load(s Sources) (*Model, error) {
 		stepRules:          map[string]map[string]bool{},
 		stepErrorProducers: map[string]map[string]map[string]bool{},
 		stepRuleProducers:  map[string]map[string]map[string]bool{},
+		queueConsumers:     map[string][]string{},
+		cronService:        map[string]string{},
 	}
 	for _, file := range s.Tables {
 		doc, err := loadYAML(file)
@@ -229,6 +241,39 @@ func Load(s Sources) (*Model, error) {
 			m.ProtocolErrors[fileID+".operations."+id] = errs
 		}
 	}
+	for _, file := range s.Queues {
+		doc, err := loadYAML(file)
+		if err != nil {
+			return nil, err
+		}
+		for _, raw := range asList(doc["queues"]) {
+			item, _ := asMap(raw)
+			id := stringValue(item["id"])
+			if id == "" {
+				continue
+			}
+			qid := "cap.queues.queues." + id
+			for _, rawConsumer := range asList(item["consumers"]) {
+				consumer, _ := asMap(rawConsumer)
+				if service := stringValue(consumer["service"]); service != "" {
+					m.queueConsumers[qid] = append(m.queueConsumers[qid], service)
+				}
+			}
+		}
+	}
+	for _, file := range s.Crons {
+		doc, err := loadYAML(file)
+		if err != nil {
+			return nil, err
+		}
+		for _, raw := range asList(doc["crons"]) {
+			item, _ := asMap(raw)
+			id := stringValue(item["id"])
+			if id != "" {
+				m.cronService["cap.crons.crons."+id] = stringValue(item["service"])
+			}
+		}
+	}
 	for _, file := range s.Services {
 		doc, err := loadYAML(file)
 		if err != nil {
@@ -251,6 +296,8 @@ func Load(s Sources) (*Model, error) {
 					Query:       stringValue(st["query"]),
 					Service:     stringValue(st["service"]),
 					Protocol:    stringValue(st["protocol"]),
+					Queue:       stringValue(st["queue"]),
+					Cron:        stringValue(st["cron"]),
 					Validations: stringList(st["validations"]),
 				}
 				for _, rawLc := range asList(st["lifecycles"]) {
@@ -282,53 +329,7 @@ func Load(s Sources) (*Model, error) {
 }
 
 func (m *Model) computeClosures() {
-	var errWalk func(string, map[string]bool) map[string]bool
-	errWalk = func(id string, stack map[string]bool) map[string]bool {
-		if cached, ok := m.serviceErrors[id]; ok {
-			return cached
-		}
-		if stack[id] {
-			return map[string]bool{}
-		}
-		stack[id] = true
-		out := map[string]bool{}
-		svc := m.Services[id]
-		if svc != nil {
-			for _, step := range svc.Steps {
-				for _, item := range step.DeclaredErrors {
-					if hasSelf(item.Sources) {
-						out[item.Error] = true
-					}
-				}
-				for code := range m.QueryErrors[step.Query] {
-					out[code] = true
-				}
-				for code := range m.ProtocolErrors[step.Protocol] {
-					out[code] = true
-				}
-				if step.Kind == "service" {
-					for code := range errWalk(step.Service, stack) {
-						out[code] = true
-					}
-				}
-				for _, lc := range step.Lifecycles {
-					if a := m.Actions[lc]; a != nil {
-						for code := range a.Errors {
-							out[code] = true
-						}
-					}
-				}
-				for _, vid := range step.Validations {
-					if code := m.Validations[vid]; code != "" {
-						out[code] = true
-					}
-				}
-			}
-		}
-		delete(stack, id)
-		m.serviceErrors[id] = out
-		return out
-	}
+	m.computeServiceErrorClosure()
 	var ruleWalk func(string, map[string]bool) map[string]bool
 	ruleWalk = func(id string, stack map[string]bool) map[string]bool {
 		if cached, ok := m.serviceRules[id]; ok {
@@ -366,10 +367,86 @@ func (m *Model) computeClosures() {
 		return out
 	}
 	for id := range m.Services {
-		errWalk(id, map[string]bool{})
 		ruleWalk(id, map[string]bool{})
 	}
 	m.computeStepClosures()
+}
+
+// computeServiceErrorClosure 计算包含 service/queue/cron/protocol 边的服务错误闭包。
+// queue 继承全部消费者的错误，cron_start/cron_stop 继承 handler 的错误。
+func (m *Model) computeServiceErrorClosure() {
+	for id, svc := range m.Services {
+		out := map[string]bool{}
+		for _, step := range svc.Steps {
+			for _, item := range step.DeclaredErrors {
+				if hasSelf(item.Sources) {
+					out[item.Error] = true
+				}
+			}
+			for code := range m.QueryErrors[step.Query] {
+				out[code] = true
+			}
+			for code := range m.ProtocolErrors[step.Protocol] {
+				out[code] = true
+			}
+			for _, lc := range step.Lifecycles {
+				if a := m.Actions[lc]; a != nil {
+					for code := range a.Errors {
+						out[code] = true
+					}
+				}
+			}
+			for _, vid := range step.Validations {
+				if code := m.Validations[vid]; code != "" {
+					out[code] = true
+				}
+			}
+		}
+		m.serviceErrors[id] = out
+	}
+	for changed := true; changed; {
+		changed = false
+		for id, svc := range m.Services {
+			out := m.serviceErrors[id]
+			for _, step := range svc.Steps {
+				var targets []string
+				switch step.Kind {
+				case "service":
+					targets = append(targets, step.Service)
+				case "queue":
+					targets = append(targets, m.queueConsumers[step.Queue]...)
+				case "cron_start", "cron_stop":
+					if sid := m.cronService[step.Cron]; sid != "" {
+						targets = append(targets, sid)
+					}
+				}
+				for _, target := range targets {
+					for code := range m.serviceErrors[target] {
+						if !out[code] {
+							out[code] = true
+							changed = true
+						}
+					}
+				}
+			}
+		}
+	}
+	for qid, consumers := range m.queueConsumers {
+		errs := map[string]bool{}
+		for _, serviceID := range consumers {
+			for code := range m.serviceErrors[serviceID] {
+				errs[code] = true
+			}
+		}
+		m.QueueErrors[qid] = errs
+	}
+	for cid, serviceID := range m.cronService {
+		errs := map[string]bool{}
+		for code := range m.serviceErrors[serviceID] {
+			errs[code] = true
+		}
+		m.CronErrors[cid] = errs
+	}
 }
 
 // computeStepClosures 在 service 闭包之上计算每个 step 的直接错误/规则集，
@@ -388,6 +465,12 @@ func (m *Model) computeStepClosures() {
 				errs[code] = true
 			}
 			for code := range m.ProtocolErrors[step.Protocol] {
+				errs[code] = true
+			}
+			for code := range m.QueueErrors[step.Queue] {
+				errs[code] = true
+			}
+			for code := range m.CronErrors[step.Cron] {
 				errs[code] = true
 			}
 			if step.Kind == "service" {
@@ -528,6 +611,12 @@ func (m *Model) GateLifecycles() map[string]string {
 // ServiceErrors 返回 service 的完整错误集。
 func (m *Model) ServiceErrors() map[string]map[string]bool { return m.serviceErrors }
 
+// QueueErrorClosure 返回队列聚合的全部消费者错误集。
+func (m *Model) QueueErrorClosure() map[string]map[string]bool { return m.QueueErrors }
+
+// CronErrorClosure 返回 cron handler 的完整错误集。
+func (m *Model) CronErrorClosure() map[string]map[string]bool { return m.CronErrors }
+
 // ServiceRules 返回 service 的完整规则集。
 func (m *Model) ServiceRules() map[string]map[string]bool { return m.serviceRules }
 
@@ -601,6 +690,12 @@ func (m *Model) ExpectedErrors(serviceID, stepID string) map[string]map[string]b
 	}
 	for code := range m.ProtocolErrors[step.Protocol] {
 		add(code, step.Protocol)
+	}
+	for code := range m.QueueErrors[step.Queue] {
+		add(code, step.Queue)
+	}
+	for code := range m.CronErrors[step.Cron] {
+		add(code, step.Cron)
 	}
 	if step.Kind == "service" {
 		for code := range m.serviceErrors[step.Service] {

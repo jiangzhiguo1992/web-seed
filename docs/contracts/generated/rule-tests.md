@@ -33,6 +33,7 @@
 | cap.lifecycles | lifecycle-enum-ref | lifecycle-enum-ref | 2 | 0 |
 | cap.lifecycles | lifecycle-dimension | lifecycle-dimension | 1 | 1 |
 | cap.lifecycles | lifecycle-enum-coverage | lifecycle-enum-coverage | 1 | 1 |
+| cap.lifecycles | lifecycle-state-order | lifecycle-state-order | 1 | 0 |
 | cap.lifecycles | lifecycle-requires | lifecycle-requires | 4 | 1 |
 | cap.lifecycles | lifecycle-gates | lifecycle-gates | 2 | 1 |
 | cap.lifecycles | lifecycle-anchors | lifecycle-anchors | 3 | 1 |
@@ -140,7 +141,6 @@
 | data.enums | enum-owner-module | enum-owner-module | 1 | 0 |
 | data.enums | enum-do-not-specific | enum-do-not-specific | 3 | 0 |
 | data.enums | enum-error-owner | enum-error-owner | 1 | 0 |
-| data.enums | enum-entity-field-lifecycle | enum-entity-field-lifecycle | 1 | 0 |
 | data.queries | query-key-order | query-key-order | 0 | 1 |
 | data.queries | query-name-unique | query-name-unique | 1 | 1 |
 | data.queries | query-shape | query-shape | 1 | 0 |

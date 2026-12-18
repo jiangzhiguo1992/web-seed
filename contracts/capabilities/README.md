@@ -138,13 +138,13 @@ queues / crons ──service──> services
 
 - 状态机属于能力层（`cap.lifecycles`），业务规则属于 `features/flows`；features 下不再建状态机。
 - 一文件 = 一个状态机；`subjects[]` 可列出共享同一状态机的多个 `{entity, field}`，必须同枚举、同 `owner_module`；同一 `(entity, field)` 只能被一份契约声明。`[强制: lifecycle-subject]` `[强制: lifecycle-dimension]`
-- 分类枚举可通过可选 `related_enums` 归属到同一实体/聚合的生命周期：它们计入 `data.enums.enums[].lifecycles`，但不进入 `states` 或 `subjects` 状态校验。`data.entities.fields` 中任何 `type: data.enums.*` 字段引用的枚举都必须至少关联一个生命周期，不能为空。`[强制: enum-entity-field-lifecycle]`
+- `cap.lifecycles` 只能用 `enum` 表达状态枚举。`data.entities.fields` 中的 `data.enums.*` 可以是状态枚举，也可以是类型枚举，不要求都关联生命周期；被生命周期用作状态轴时，`states.values` 必须按该枚举 `values[].code` 升序排列（可只取子集，不能乱序）。`[强制: lifecycle-state-order]`
 - 所有状态必须从 `initial` 可达；`final` 必填（没有终态写 `[]`）；`destroy` 可从任意非终态销毁。`[强制: lifecycle-structure]` `[强制: lifecycle-exhaustive]`
 - 幂等转换用 `from` 自环表达，不单独维护幂等列表。
 - 跨维度前置写 `requires`（目标 lifecycle + subject + 状态集合 + 解释规则 + `on_violation`），subject 必须是被引用 lifecycle 的已声明 `(entity, field)`；列表内 AND，requires 图不得有环；实现该动作的 service 必须自行校验。`[强制: lifecycle-requires]`
 - 声明了动作就必须有实现：`create/destroy/transitions[].implemented_by` 不得为空，由 `step.lifecycles` 反推写入。`[强制: lifecycle-anchors]`
 - 前置检查由必填的 `gates[]` 声明：`id` 后紧跟必填的 `description` 说明检查意图；`values` 是该检查允许的条件值，与 create/destroy/transitions 无关，step 可单独引用 gate 或与任意动作并存；`implemented_by` 由 `step.lifecycles` 中以 `.gates.` 结尾的引用反推；未被引用的 gate 不创建。`[强制: lifecycle-gates]` `[强制: lifecycle-anchors]`
-- 每个 step 的 `errors` 必须覆盖 query、子 service、lifecycle requires、validation 与 external protocol operation 的 `platform_error` 带来的全部错误，`source` 指向直接来源；这些派生错误由 `gen-graph` 自动补齐，业务自生错误才写 `self`。`rules` 同理覆盖 lifecycle requires 与子 service 规则。`[强制: service-errors]` `[强制: service-rule-closure]`
+- 每个 step 的 `errors` 必须覆盖 query、子 service、lifecycle requires、validation、queue 全部消费者的错误闭包、cron handler 的错误闭包与 external protocol operation 的 `platform_error` 带来的全部错误，`source` 指向直接来源；这些派生错误由 `gen-graph` 自动补齐，业务自生错误才写 `self`。`rules` 同理覆盖 lifecycle requires 与子 service 规则。`[强制: service-errors]` `[强制: service-rule-closure]`
 - 调用 query 时，只要该 query 的任一 `kind!=read` 表项写入了受生命周期管理的列，调用步骤就必须在 `lifecycles` 中声明该列所属生命周期的正确载体：`create` 对应 `.create`，`delete` 对应 `.destroy`，`update` 至少对应一条 `.transitions.*` 或 `.gates.*`；混合写入多个生命周期时逐一满足。`[强制: service-query-lifecycle]`
 
 ### 4.3 queues / crons：两种触发源，不要混用
@@ -157,7 +157,7 @@ queues / crons ──service──> services
 | `cap.queues` + `kind: command` | `queues.yaml` | 内部命令，点对点 | `consumers[]`（恰好一个） | 需要延迟 / 重试 / 削峰，且只有一个消费者 |
 | `crons` | `crons.yaml` | 周期任务 | 一个同步 service（只执行） | `start_by` 至少一项，指向 `platform.inits.backend.<id>` 或外部 `cron_start`；`stop_by` 可为空 |
 
-- 投递由 service step 的 `kind: queue` 声明，目标字段是单值 `queue`；`queues[].emitted_by` 由 `gen-graph` 反推，并与 step 双向校验。周期任务由 `kind: cron_start` / `kind: cron_stop` step 的单值 `cron` 引用声明，`crons[].start_by` / `stop_by` 同样由 `gen-graph` 反推；`start_by` 至少一项，指向 `platform.inits` backend 方法或外部 `cron_start` 步骤；`stop_by` 可为空。每个队列至少一个消费者；消息是异步边界，异步 handler 的执行失败不进入发射 step 的同步错误闭包。`[强制: queue-structure]`
+- 投递由 service step 的 `kind: queue` 声明，目标字段是单值 `queue`；`queues[].emitted_by` 由 `gen-graph` 反推，并与 step 双向校验。周期任务由 `kind: cron_start` / `kind: cron_stop` step 的单值 `cron` 引用声明，`crons[].start_by` / `stop_by` 同样由 `gen-graph` 反推；`start_by` 至少一项，指向 `platform.inits` backend 方法或外部 `cron_start` 步骤；`stop_by` 可为空。每个队列至少一个消费者；queue step 的错误闭包必须包含全部消费者的错误闭包，cron_start/cron_stop step 的错误闭包必须包含 handler service 的错误闭包。`[强制: queue-structure]` `[强制: service-errors]`
 - 每个队列的 `payload` 非空，首项必须是 `id`，该字段必须必填；每个 consumer 的业务参数必须接收同名同类型必填的 `id`，用于识别重复消息。`[强制: queue-payload-id]`
 - `kind: event` 的每个 consumer 参数必须是 payload 的子集且 required/类型一致，payload 可多出字段；`kind: command` 的 payload 必须与唯一消费者的非 ctx 参数完全一致。`[强制: queue-structure]`
 - 每个 consumer 必须声明 `max_concurrency`（该消费者跨全部实例的最大在途处理消息数，整数 ≥1）与 `execution_timeout`（单条 handler 最长执行时长）。可选 `lease_ttl` 是单条消息执行租约的 TTL，锁键含消息身份，用于阻止同一消息的重复执行者并行；正常结束释放，声明时必须严格大于 `execution_timeout`。`lease_ttl` 不是并发上限。队列级 `timeout` 是消息存活时长，`delay` 与 `timeout` 同时声明时 `delay < timeout`。`[强制: queue-concurrency]` `[强制: queue-timing]`

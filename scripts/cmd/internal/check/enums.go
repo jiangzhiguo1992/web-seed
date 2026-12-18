@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
@@ -13,7 +14,7 @@ import (
 
 func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 	c.checkEnumSchema(schema)
-	c.enumLifecycles = map[string]map[string]bool{}
+	c.enumValueOrder = map[string][]string{}
 	files := c.enumFiles(schema)
 	if len(files) == 0 {
 		c.rulef("schema.targets", "%s: no contract files match %s/%s", schema.ID, schema.Targets.Dir, schema.Targets.Glob)
@@ -73,6 +74,11 @@ func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 			values := map[string]bool{}
 			codes := map[int]bool{}
 			rawValues := asList(m["values"])
+			type enumValueOrder struct {
+				code  int
+				value string
+			}
+			orderedValues := make([]enumValueOrder, 0, len(rawValues))
 			if _, present := m["values"]; present && len(rawValues) == 0 {
 				c.rulef("schema.non-empty", "%s: enums[%d] (%s): values must not be empty", rel, i, name)
 			}
@@ -92,18 +98,19 @@ func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 						c.rulef("enum-code-unique", "%s: enums[%d] (%s): duplicate code %d", rel, i, name, n)
 					}
 					codes[n] = true
+					if v != "" {
+						orderedValues = append(orderedValues, enumValueOrder{code: n, value: v})
+					}
 				}
+			}
+			sort.Slice(orderedValues, func(a, b int) bool { return orderedValues[a].code < orderedValues[b].code })
+			for _, item := range orderedValues {
+				c.enumValueOrder[id] = append(c.enumValueOrder[id], item.value)
 			}
 			if _, exists := enums[id]; exists {
 				c.rulef("schema.unique-names", "%s: enums[%d]: duplicate enum id %s", rel, i, id)
 			}
 			enums[id] = values
-			c.enumLifecycles[id] = map[string]bool{}
-			if usage := usages[id]; usage != nil {
-				for lifecycle := range usage.lifecycles {
-					c.enumLifecycles[id][lifecycle] = true
-				}
-			}
 			c.checkEnumUsedBy(rel, i, id, m, usages[id])
 		}
 		c.checkEnumDoNot(doc, rel, fileID, fileNames)
@@ -285,15 +292,6 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 			}
 		case strings.HasPrefix(d.id, "cap.lifecycles."):
 			if enumID, ok := d.doc["enum"].(string); ok {
-				if _, valid := enumTypeRef(enumID); valid {
-					enumUsageFor(usages, enumID).lifecycles[d.id] = true
-				}
-			}
-			for _, rawEnum := range asList(d.doc["related_enums"]) {
-				enumID, _ := rawEnum.(string)
-				if enumID == "" || enumID == stringValue(d.doc["enum"]) {
-					continue
-				}
 				if _, valid := enumTypeRef(enumID); valid {
 					enumUsageFor(usages, enumID).lifecycles[d.id] = true
 				}

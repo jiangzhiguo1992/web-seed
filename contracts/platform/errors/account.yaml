@@ -103,7 +103,7 @@ errors:
     log_level: error
     message: "Account deletion notifier unavailable"
     used_by:
-      - { id: cap.services.account, count: 1 }
+      - { id: cap.services.account, count: 2 }
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_INVALID_CREDENTIALS

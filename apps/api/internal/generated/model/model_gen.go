@@ -896,6 +896,62 @@ func (s *DictionaryStatus) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// UnitStatus 计量单位状态
+type UnitStatus int32
+
+const (
+	UnitStatusEnabled  UnitStatus = 0 // 启用；可参与换算
+	UnitStatusDisabled UnitStatus = 1 // 停用；不可选择
+	UnitStatusDeleted  UnitStatus = 2 // 已软删；终态
+)
+
+func (s UnitStatus) String() string {
+	switch s {
+	case UnitStatusEnabled:
+		return "enabled"
+	case UnitStatusDisabled:
+		return "disabled"
+	case UnitStatusDeleted:
+		return "deleted"
+	default:
+		return ""
+	}
+}
+
+func ParseUnitStatus(v string) (UnitStatus, error) {
+	switch v {
+	case "enabled":
+		return UnitStatusEnabled, nil
+	case "disabled":
+		return UnitStatusDisabled, nil
+	case "deleted":
+		return UnitStatusDeleted, nil
+	default:
+		return 0, fmt.Errorf("unknown UnitStatus %q", v)
+	}
+}
+
+func (s UnitStatus) MarshalJSON() ([]byte, error) {
+	name := s.String()
+	if name == "" {
+		return nil, fmt.Errorf("unknown UnitStatus %d", int32(s))
+	}
+	return json.Marshal(name)
+}
+
+func (s *UnitStatus) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	parsed, err := ParseUnitStatus(v)
+	if err != nil {
+		return err
+	}
+	*s = parsed
+	return nil
+}
+
 // Account 是 data.entities.account 的标量投影；关系字段按需加载。
 type Account struct {
 	ID        int64         `json:"id"`
@@ -1088,20 +1144,20 @@ type token struct {
 
 // Unit 是 data.entities.unit 的标量投影；关系字段按需加载。
 type Unit struct {
-	ID        int64   `json:"id"`
-	Status    int32   `json:"status"`
-	CreatedAt int64   `json:"created_at"`
-	UpdatedAt int64   `json:"updated_at"`
-	DeletedAt *int64  `json:"deleted_at"`
-	ParentID  *int64  `json:"parent_id"`
-	Code      string  `json:"code"`
-	Name      string  `json:"name"`
-	Dimension string  `json:"dimension"`
-	Rate      *int64  `json:"rate"`
-	Symbol    *string `json:"symbol"`
-	Step      int32   `json:"step"`
-	Sort      int32   `json:"sort"`
-	Remark    *string `json:"remark"`
+	ID        int64      `json:"id"`
+	Status    UnitStatus `json:"status"`
+	CreatedAt int64      `json:"created_at"`
+	UpdatedAt int64      `json:"updated_at"`
+	DeletedAt *int64     `json:"deleted_at"`
+	ParentID  *int64     `json:"parent_id"`
+	Code      string     `json:"code"`
+	Name      string     `json:"name"`
+	Dimension string     `json:"dimension"`
+	Rate      *int64     `json:"rate"`
+	Symbol    *string    `json:"symbol"`
+	Step      int32      `json:"step"`
+	Sort      int32      `json:"sort"`
+	Remark    *string    `json:"remark"`
 }
 
 // verificationAction 是 data.entities.verification_action 的内部标量投影；关系字段按需加载。

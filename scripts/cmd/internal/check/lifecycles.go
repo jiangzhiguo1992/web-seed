@@ -141,15 +141,6 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 	} else if _, ok := enumTypeRef(statusEnum); !ok {
 		c.rulef("lifecycle-subject", "%s: enum %s must be data.enums.*", rel, statusEnum)
 	}
-	for _, related := range stringList(doc["related_enums"]) {
-		if related == statusEnum {
-			c.rulef("lifecycle-enum-ref", "%s: related_enums must not repeat state enum %s", rel, related)
-			continue
-		}
-		if !c.enumDeclared(related) {
-			c.rulef("lifecycle-enum-ref", "%s: related_enums references unknown enum %s", rel, related)
-		}
-	}
 	for _, subj := range c.lifecycleSubjects(doc["subjects"]) {
 		ent := c.entities[subj.Entity]
 		if ent == nil {
@@ -206,6 +197,7 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 			c.rulef("lifecycle-subject", "%s: state %s is not a value of %s", rel, name, statusEnum)
 		}
 	}
+	c.checkLifecycleStateOrder(rel, statusEnum, stateList)
 	initial, _ := states["initial"].(string)
 	if !stateNames[initial] {
 		c.rulef("lifecycle-structure", "%s: initial %s is not a declared state", rel, initial)
@@ -461,5 +453,29 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 		if !sameSet(implSet, wantSet) {
 			c.rulef("lifecycle-anchors", "%s: gate %s implemented_by %v must match step.lifecycles %v", rel, id, impl, gateSteps[ref])
 		}
+	}
+}
+
+// checkLifecycleStateOrder 要求 states.values 按枚举 values.code 升序排列。
+func (c *Checker) checkLifecycleStateOrder(rel, enumID string, states []string) {
+	order := c.enumValueOrder[enumID]
+	if len(order) == 0 || len(states) == 0 {
+		return
+	}
+	pos := map[string]int{}
+	for i, name := range order {
+		pos[name] = i
+	}
+	last := -1
+	for _, name := range states {
+		index, ok := pos[name]
+		if !ok {
+			continue
+		}
+		if index <= last {
+			c.rulef("lifecycle-state-order", "%s: states.values must follow %s values code order", rel, enumID)
+			return
+		}
+		last = index
 	}
 }

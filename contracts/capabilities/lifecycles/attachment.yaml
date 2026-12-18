@@ -12,7 +12,7 @@ do_not:
 
 enum: data.enums.common.enums.attachment_status
 states:
-  values: [ uploading, available, failure, deleted ]
+  values: [ uploading, available, deleted, failure ]
   initial: uploading
   final: [ deleted ]
 subjects:

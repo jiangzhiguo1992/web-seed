@@ -93,7 +93,7 @@ tables / entities / queries ──type──> types
 
 - 表约束必须用 `constraints[].columns` 声明所关联的本表列（含继承列）；`query.tables[].kind != read` 的任一列命中某约束的 `columns` 时，`query.constraints` 必须包含该约束，否则 `query-constraint-coverage` 报错。
 - `storage.caches.*.cache_of` 指向的表出现在任何 query 的 `tables` 中时，该 query 的 `caches` 必须包含该表的全部缓存引用；`storage.tables.*.archive_of` 指向的源表在 query 的 `tables` 中存在 `kind: read` 项时，该 query 的 `archive` 必须包含该源表的全部归档。分别由 `query-cache-coverage` / `query-archive-read-coverage` 强制。
-- `data.entities.fields` 中任何 `type: data.enums.*` 字段所引用的枚举，其 `data.enums.enums[].lifecycles` 必须非空；分类枚举通过 `cap.lifecycles.related_enums` 归属到相应生命周期。由 `enum-entity-field-lifecycle` 与 `lifecycle-enum-ref` 双向校验。
+- `cap.lifecycles.states.values` 必须按该枚举 `values[].code` 升序排列；生命周期可只覆盖枚举子集，但顺序不得与 code 顺序冲突。`[强制: lifecycle-state-order]`
 
 ---
 

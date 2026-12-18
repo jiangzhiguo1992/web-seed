@@ -207,6 +207,8 @@ func (c *Checker) checkCapabilities() {
 		Entities:   c.entityFiles(),
 		Lifecycles: lifecycleFiles,
 		Tables:     tableFiles,
+		Queues:     glob(c.root, filepath.Join(queuesSchema.Targets.Dir, queuesSchema.Targets.Glob)),
+		Crons:      glob(c.root, filepath.Join(cronSchema.Targets.Dir, cronSchema.Targets.Glob)),
 		ExternalProtocols: func() []string {
 			if externalSchema == nil {
 				return nil
@@ -653,6 +655,8 @@ func (c *Checker) checkCapabilities() {
 	c.serviceStepRules = model.StepRules()
 	c.serviceStepErrors = model.StepErrors()
 	c.serviceErrorClosure = model.ServiceErrors()
+	c.queueErrors = model.QueueErrorClosure()
+	c.cronErrors = model.CronErrorClosure()
 	for id, errs := range c.serviceErrorClosure {
 		meta := serviceMetaByID[id]
 		meta.errors = errs

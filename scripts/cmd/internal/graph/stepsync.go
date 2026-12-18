@@ -28,7 +28,13 @@ func loadStepClosure(root string, serviceTarget scanTarget) (*stepclosure.Model,
 		}
 		*dst = glob(root, filepath.Join(target.dir, target.glob))
 	}
-	// 外部协议错误映射可为空夹具缺省；生产仓库按 meta targets 全量加载。
+	// 队列/cron 与外部协议可为空夹具缺省；生产仓库按 meta targets 全量加载。
+	if target, err := resolveSingletonTarget(root, "cap.queues"); err == nil {
+		sources.Queues = glob(root, filepath.Join(target.dir, target.glob))
+	}
+	if target, err := resolveSingletonTarget(root, "cap.crons"); err == nil {
+		sources.Crons = glob(root, filepath.Join(target.dir, target.glob))
+	}
 	if target, err := resolveTarget(root, "cap.protocols.external"); err == nil {
 		sources.ExternalProtocols = glob(root, filepath.Join(target.dir, target.glob))
 	}

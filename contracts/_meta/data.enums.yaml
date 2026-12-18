@@ -53,7 +53,7 @@ fields:
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "枚举名" }
       - { name: description, type: _types.basics.string, required: true, description: "枚举用途" }
-      - { name: lifecycles, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*$', description: "引用该枚举的全部生命周期 ID；没有引用写空数组；由 make gen-graph 写入" }
+      - { name: lifecycles, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*$', description: "以该枚举为状态机的全部生命周期 ID；没有引用写空数组；由 make gen-graph 写入" }
       - name: values
         type: _types.structures.list<_types.structures.object>
         required: true
