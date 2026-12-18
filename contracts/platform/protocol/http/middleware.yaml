@@ -102,7 +102,7 @@ chain:
     description: "HTTP 入口审计"
     rules:
       - "位于 authentication 之后、permission 之前，包裹后续链路与 handler，按 platform.access.audits.backend[].protocol 匹配当前 operation。"
-      - "2xx 成功与非 2xx 失败都要构造 AuditEvent 并投递到 cap.queues.queues.audit_event，成功写 result=success、失败写 result=failure。"
+      - "2xx 成功与非 2xx 失败都要构造 AuditEvent 并投递到 cap.queues.queues.audit_event，成功写 result=success、失败写 result=failure；消息 id 取 AuditEvent.event_id。"
       - "module/sub_module 取协议 owner_module 短名与业务路径首段；before/after 可由 handler 通过 context 提供。"
       - "无认证入口的 actor_id 写 anonymous；认证失败的 401 不写审计，由 access_log 记录。"
       - "审计入队失败只记 error 日志，不影响响应，也不返回审计错误码。"

@@ -42,6 +42,7 @@ transitions:
 
 gates:
   - id: from_disabled_enabled
+    description: "仅允许当前状态为 disabled 或 enabled 的字典执行启停或软删"
     values: [ disabled, enabled ]
     implemented_by:
       - cap.services.dictionary.services.set_status.steps.set_dictionary_status

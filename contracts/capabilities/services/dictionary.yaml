@@ -346,9 +346,9 @@ services:
           - { error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN, sources: [ data.queries.dictionary.queries.create_dictionary ] }
           - { error: platform.errors.common.errors.DICTIONARY_INVALID, sources: [ data.queries.dictionary.queries.create_dictionary ] }
           - { error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID, sources: [ data.queries.dictionary.queries.create_dictionary ] }
+        query: data.queries.dictionary.queries.create_dictionary
         lifecycles:
           - cap.lifecycles.dictionary.create
-        query: data.queries.dictionary.queries.create_dictionary
         rules: [ ]
         goto: $end
     used_by:
@@ -476,11 +476,11 @@ services:
           - { id: dictionary, type: data.entities.dictionary }
         errors:
           - { error: platform.errors.common.errors.DICTIONARY_ILLEGAL_TRANSITION, sources: [ data.queries.dictionary.queries.set_dictionary_status ] }
+        query: data.queries.dictionary.queries.set_dictionary_status
         lifecycles:
           - cap.lifecycles.dictionary.transitions.enable
           - cap.lifecycles.dictionary.transitions.disable
           - cap.lifecycles.dictionary.gates.from_disabled_enabled
-        query: data.queries.dictionary.queries.set_dictionary_status
         rules: [ ]
         goto: $end
     used_by:
@@ -558,10 +558,10 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.errors.DICTIONARY_HAS_CHILDREN, sources: [ data.queries.dictionary.queries.soft_delete_dictionary ] }
+        query: data.queries.dictionary.queries.soft_delete_dictionary
         lifecycles:
           - cap.lifecycles.dictionary.destroy
           - cap.lifecycles.dictionary.gates.from_disabled_enabled
-        query: data.queries.dictionary.queries.soft_delete_dictionary
         rules: [ ]
         goto: $end
     used_by:

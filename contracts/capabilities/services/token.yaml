@@ -121,9 +121,9 @@ services:
         errors:
           - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ cap.lifecycles.token.create ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.create_token ] }
+        query: data.queries.token.queries.create_token
         lifecycles:
           - cap.lifecycles.token.create
-        query: data.queries.token.queries.create_token
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: [ cap.lifecycles.token.create ] }
         goto: now
@@ -140,6 +140,7 @@ services:
         kind: queue
         summary: "发出令牌签发事件"
         input:
+          - { id: id, value: cap.services.token.services.issue.steps.new_id.output.id, description: "消息 ID，复用本次令牌 ID" }
           - { id: token_id, value: cap.services.token.services.issue.steps.new_id.output.id, description: "令牌 ID" }
           - { id: account_id, value: params.account_id, description: "账号 ID" }
           - { id: account, value: cap.services.token.services.issue.steps.load_account.output.account, description: "账号实体" }
@@ -330,9 +331,9 @@ services:
         errors:
           - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ cap.lifecycles.token.create ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.create_token ] }
+        query: data.queries.token.queries.create_token
         lifecycles:
           - cap.lifecycles.token.create
-        query: data.queries.token.queries.create_token
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: [ cap.lifecycles.token.create ] }
         goto: revoke_token
@@ -348,10 +349,10 @@ services:
         errors:
           - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ data.queries.token.queries.revoke_token ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_token ] }
+        query: data.queries.token.queries.revoke_token
         lifecycles:
           - cap.lifecycles.token.transitions.revoke
           - cap.lifecycles.token.gates.from_active
-        query: data.queries.token.queries.revoke_token
         rules: [ ]
         goto: build_result
       - id: build_result
@@ -440,10 +441,10 @@ services:
         errors:
           - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ data.queries.token.queries.revoke_token ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_token ] }
+        query: data.queries.token.queries.revoke_token
         lifecycles:
           - cap.lifecycles.token.transitions.revoke
           - cap.lifecycles.token.gates.from_active
-        query: data.queries.token.queries.revoke_token
         rules: [ ]
         goto: $end
     used_by:
@@ -498,10 +499,10 @@ services:
         errors:
           - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_tokens_by_account ] }
+        query: data.queries.token.queries.revoke_tokens_by_account
         lifecycles:
           - cap.lifecycles.token.transitions.revoke
           - cap.lifecycles.token.gates.from_active
-        query: data.queries.token.queries.revoke_tokens_by_account
         rules: [ ]
         goto: $end
     used_by:
@@ -559,10 +560,10 @@ services:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.expire_tokens ] }
+        query: data.queries.token.queries.expire_tokens
         lifecycles:
           - cap.lifecycles.token.transitions.expire
           - cap.lifecycles.token.gates.from_active
-        query: data.queries.token.queries.expire_tokens
         rules: [ ]
         goto: $end
     used_by:
@@ -670,6 +671,7 @@ services:
     tx_mode: none
     params:
       - { id: ctx, type: context.Context }
+      - { id: id, type: _types.customs.id }
       - { id: token_id, type: _types.customs.id }
       - { id: account_id, type: _types.customs.id }
       - { id: issued_at, type: _types.basics.timestamp.long }
@@ -680,6 +682,7 @@ services:
         kind: logic
         summary: "记录令牌签发审计"
         input:
+          - { id: id, value: params.id, description: "消息 ID，用于识别重复消息" }
           - { id: token_id, value: params.token_id, description: "令牌 ID" }
           - { id: account_id, value: params.account_id, description: "账号 ID" }
           - { id: issued_at, value: params.issued_at, description: "签发时间" }

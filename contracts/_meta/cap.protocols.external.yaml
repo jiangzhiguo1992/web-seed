@@ -139,7 +139,6 @@ fields:
     type: _types.structures.list<_types.basics.string>
     required: true
     unique: true
-    min_items: 1
     description: "对接时必须遵守的协议规则（编码、长度、号码数量、鉴权时效、频控与回调约束等）"
 
 rules:

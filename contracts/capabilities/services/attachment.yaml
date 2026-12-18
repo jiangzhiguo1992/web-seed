@@ -224,9 +224,9 @@ services:
           - { error: platform.errors.common.errors.ATTACHMENT_INVALID, sources: [ data.queries.attachment.queries.create_attachment ] }
           - { error: platform.errors.common.errors.ATTACHMENT_OBJECT_KEY_TAKEN, sources: [ data.queries.attachment.queries.create_attachment ] }
           - { error: platform.errors.common.errors.ATTACHMENT_OWNER_INVALID, sources: [ data.queries.attachment.queries.create_attachment ] }
+        query: data.queries.attachment.queries.create_attachment
         lifecycles:
           - cap.lifecycles.attachment.create
-        query: data.queries.attachment.queries.create_attachment
         rules: [ ]
         goto: sign_upload
       - id: sign_upload
@@ -335,10 +335,10 @@ services:
           - { id: attachment, type: data.entities.attachment }
         errors:
           - { error: platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION, sources: [ data.queries.attachment.queries.set_attachment_status ] }
+        query: data.queries.attachment.queries.set_attachment_status
         lifecycles:
           - cap.lifecycles.attachment.transitions.complete
           - cap.lifecycles.attachment.gates.from_uploading
-        query: data.queries.attachment.queries.set_attachment_status
         rules: [ ]
         goto: status_deleted
       - id: status_deleted
@@ -372,10 +372,10 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION, sources: [ data.queries.attachment.queries.soft_delete_attachment ] }
+        query: data.queries.attachment.queries.soft_delete_attachment
         lifecycles:
           - cap.lifecycles.attachment.destroy
           - cap.lifecycles.attachment.gates.from_available_failure_uploading
-        query: data.queries.attachment.queries.soft_delete_attachment
         rules: [ ]
         goto: $end
     used_by:
@@ -444,10 +444,10 @@ services:
           - { id: attachment, type: data.entities.attachment }
         errors:
           - { error: platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION, sources: [ data.queries.attachment.queries.set_attachment_status ] }
+        query: data.queries.attachment.queries.set_attachment_status
         lifecycles:
           - cap.lifecycles.attachment.transitions.fail
           - cap.lifecycles.attachment.gates.from_uploading
-        query: data.queries.attachment.queries.set_attachment_status
         rules: [ ]
         goto: $end
     used_by:
@@ -573,10 +573,10 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION, sources: [ data.queries.attachment.queries.soft_delete_attachment ] }
+        query: data.queries.attachment.queries.soft_delete_attachment
         lifecycles:
           - cap.lifecycles.attachment.destroy
           - cap.lifecycles.attachment.gates.from_available_failure_uploading
-        query: data.queries.attachment.queries.soft_delete_attachment
         rules: [ ]
         goto: $end
     used_by:

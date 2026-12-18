@@ -124,11 +124,12 @@ fields:
 
   - name: gates
     type: _types.structures.list<_types.structures.object>
-    required: false
+    required: true
     unique_key: id
     description: "独立前置检查；values 声明该检查允许的条件值"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "前置检查名" }
+      - { name: description, type: _types.basics.string, required: true, description: "该门禁要检查的条件及意图" }
       - { name: values, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "该检验允许的条件值集合；与状态机动作无关" }
       - { name: implemented_by, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*$', description: "引用该门禁的 step；由 gen-graph 写入" }
 

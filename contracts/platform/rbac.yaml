@@ -9,7 +9,7 @@ do_not:
   - "不得在本契约声明具体角色、角色继承、默认角色或角色分配；角色是项目动态数据"
   - "权限点只增不改；删除必须走弃用流程"
   - "资源级权限不要只靠权限点，必须在 features/flows 声明"
-  - "权限只在三类载体声明：cap.http_route 的 route_policy.permissions、feature.pages 的 kind=perm step、cap.services 的 kind=perm step；requirements 只做双向索引"
+  - "权限只在三类载体声明：cap.http_route 的 route_policy.permissions、feature.pages 的 kind=perm step、cap.services 中声明 permissions 的任意 kind step；requirements 只做双向索引"
   - "requirements 的 actions/protocols/services 与载体 permissions 必须完全一致；不得只改一侧"
   - "permissions[].used_count 由 gen-graph 按 requirements 统计写回，禁止手改；修改 requirements 后必须运行 make gen-graph"
   - "permissions 是全部满足（AND）的权限点集合；禁止通配"
@@ -83,4 +83,4 @@ requirements:
     - { protocol: 'cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post', permissions: [ platform.rbac.permissions.account_update ] }
 
   services:
-    - { service: cap.services.account.services.update.steps.require_permission, permissions: [ platform.rbac.permissions.account_update ] }
+    - { service: cap.services.account.services.update.steps.get_account, permissions: [ platform.rbac.permissions.account_update ] }

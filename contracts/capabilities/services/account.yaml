@@ -193,9 +193,9 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, sources: [ data.queries.account.queries.create_account ] }
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ data.queries.account.queries.create_account ] }
+        query: data.queries.account.queries.create_account
         lifecycles:
           - cap.lifecycles.account.create
-        query: data.queries.account.queries.create_account
         rules: [ ]
         goto: $end
     used_by:
@@ -213,15 +213,6 @@ services:
       - { id: account, type: data.entities.account, value: cap.services.account.services.update.steps.update_account.output.account }
       - { id: err, type: error, value: "*" }
     steps:
-      - id: require_permission
-        kind: perm
-        summary: "校验账号更新权限"
-        input: [ ]
-        output: [ ]
-        errors: [ ]
-        permissions: [ platform.rbac.permissions.account_update ]
-        rules: [ ]
-        goto: get_account
       - id: get_account
         kind: query
         summary: "调用 data.queries.account.queries.get_account"
@@ -231,6 +222,7 @@ services:
           - { id: account, type: data.entities.account }
         errors: [ ]
         query: data.queries.account.queries.get_account
+        permissions: [ platform.rbac.permissions.account_update ]
         rules: [ ]
         goto: validate
       - id: validate
@@ -345,16 +337,17 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ data.queries.account.queries.soft_delete_account ] }
+        query: data.queries.account.queries.soft_delete_account
         lifecycles:
           - cap.lifecycles.account.destroy
           - cap.lifecycles.account.gates.from_active_pending_suspended
-        query: data.queries.account.queries.soft_delete_account
         rules: [ ]
         goto: notify_deleted
       - id: notify_deleted
         kind: queue
         summary: "投递账号注销异步通知"
         input:
+          - { id: id, value: params.id, description: "消息 ID，复用被注销账号 ID" }
           - { id: account_id, value: params.id, description: "账号 ID" }
           - { id: deleted_at, value: cap.services.account.services.delete.steps.now.output.deleted_at, description: "软删时间" }
         output: [ ]
@@ -419,11 +412,11 @@ services:
           - { id: account, type: data.entities.account }
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ data.queries.account.queries.set_account_status ] }
+        query: data.queries.account.queries.set_account_status
         lifecycles:
           - cap.lifecycles.account.transitions.activate
           - cap.lifecycles.account.transitions.reactivate
           - cap.lifecycles.account.gates.from_pending_suspended
-        query: data.queries.account.queries.set_account_status
         rules: [ ]
         goto: $end
     used_by:
@@ -485,10 +478,10 @@ services:
           - { id: account, type: data.entities.account }
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ data.queries.account.queries.set_account_status ] }
+        query: data.queries.account.queries.set_account_status
         lifecycles:
           - cap.lifecycles.account.transitions.suspend
           - cap.lifecycles.account.gates.from_active
-        query: data.queries.account.queries.set_account_status
         rules: [ ]
         goto: $end
     used_by:
@@ -500,6 +493,7 @@ services:
     tx_mode: none
     params:
       - { id: ctx, type: context.Context }
+      - { id: id, type: _types.customs.id }
       - { id: account_id, type: _types.customs.id }
       - { id: deleted_at, type: _types.basics.timestamp.long }
     returns:
@@ -509,6 +503,7 @@ services:
         kind: logic
         summary: "投递注销通知"
         input:
+          - { id: id, value: params.id, description: "消息 ID，用于识别重复消息" }
           - { id: account_id, value: params.account_id, description: "账号 ID" }
           - { id: deleted_at, value: params.deleted_at, description: "软删时间" }
         output: [ ]

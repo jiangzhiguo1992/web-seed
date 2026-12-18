@@ -83,16 +83,19 @@ transitions:
 
 gates:
   - id: from_disabled
+    description: "仅允许当前状态为 disabled 的手机或邮箱认证绑定重新启用"
     values: [ disabled ]
     implemented_by:
       - cap.services.auth.services.bind_phone.steps.enable_phone_status
       - cap.services.auth.services.bind_email.steps.enable_email_status
   - id: from_unverified
+    description: "仅允许当前状态为 unverified 的手机或邮箱认证绑定完成验证"
     values: [ unverified ]
     implemented_by:
       - cap.services.verification.services.verify.steps.apply_phone_verified
       - cap.services.verification.services.verify.steps.apply_email_verified
   - id: from_verified
+    description: "仅允许当前状态为 verified 的手机或邮箱认证绑定停用"
     values: [ verified ]
     implemented_by:
       - cap.services.auth.services.bind_phone.steps.disable_phone_status

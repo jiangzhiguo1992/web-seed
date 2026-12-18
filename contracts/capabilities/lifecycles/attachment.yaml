@@ -45,11 +45,13 @@ transitions:
 
 gates:
   - id: from_available_failure_uploading
+    description: "仅允许当前状态为 available、failure 或 uploading 的附件执行替换或删除"
     values: [ available, failure, uploading ]
     implemented_by:
       - cap.services.attachment.services.complete_upload.steps.soft_delete_old
       - cap.services.attachment.services.delete.steps.soft_delete_attachment
   - id: from_uploading
+    description: "仅允许当前状态为 uploading 的附件完成上传或标记失败"
     values: [ uploading ]
     implemented_by:
       - cap.services.attachment.services.complete_upload.steps.set_attachment_status

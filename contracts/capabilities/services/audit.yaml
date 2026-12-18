@@ -88,6 +88,7 @@ services:
     tx_mode: none
     params:
       - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.string }
       - { id: record, type: cap.services.audit.schemas.AuditEvent }
     returns:
       - { id: err, type: error, value: "*" }
@@ -95,7 +96,8 @@ services:
       - id: new_id
         kind: logic
         summary: "生成审计日志主键 ID"
-        input: [ ]
+        input:
+          - { id: id, value: params.id, description: "消息 ID，用于识别重复消息" }
         output:
           - { id: id, type: _types.customs.id, description: "新审计日志主键 ID" }
         errors: [ ]

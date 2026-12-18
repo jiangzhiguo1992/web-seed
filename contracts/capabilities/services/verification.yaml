@@ -235,10 +235,10 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.revoke_active_verifications_by_auth ] }
+        query: data.queries.verification.queries.revoke_active_verifications_by_auth
         lifecycles:
           - cap.lifecycles.verification.transitions.revoke
           - cap.lifecycles.verification.gates.from_pending_sent
-        query: data.queries.verification.queries.revoke_active_verifications_by_auth
         rules: [ ]
         goto: create
       - id: create
@@ -259,9 +259,9 @@ services:
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.lifecycles.verification.create ] }
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ data.queries.verification.queries.create_verification ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.create_verification ] }
+        query: data.queries.verification.queries.create_verification
         lifecycles:
           - cap.lifecycles.verification.create
-        query: data.queries.verification.queries.create_verification
         rules:
           - { rule: feature.flows.auth.rules.verification_account_active, source: [ cap.lifecycles.verification.create ] }
         goto: mark_sent
@@ -277,10 +277,10 @@ services:
         errors:
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.lifecycles.verification.transitions.send ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.mark_verification_sent ] }
+        query: data.queries.verification.queries.mark_verification_sent
         lifecycles:
           - cap.lifecycles.verification.transitions.send
           - cap.lifecycles.verification.gates.from_pending
-        query: data.queries.verification.queries.mark_verification_sent
         rules:
           - { rule: feature.flows.auth.rules.verification_account_active, source: [ cap.lifecycles.verification.transitions.send ] }
         goto: mark_sent_result
@@ -433,10 +433,10 @@ services:
         errors:
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.lifecycles.verification.transitions.fail ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.set_verification_status ] }
+        query: data.queries.verification.queries.set_verification_status
         lifecycles:
           - cap.lifecycles.verification.transitions.fail
           - cap.lifecycles.verification.gates.from_sent
-        query: data.queries.verification.queries.set_verification_status
         rules:
           - { rule: feature.flows.auth.rules.verification_account_active, source: [ cap.lifecycles.verification.transitions.fail ] }
         goto: deny_send_failed
@@ -767,10 +767,10 @@ services:
         errors:
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.lifecycles.verification.transitions.consume, data.queries.verification.queries.consume_verification ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.consume_verification ] }
+        query: data.queries.verification.queries.consume_verification
         lifecycles:
           - cap.lifecycles.verification.transitions.consume
           - cap.lifecycles.verification.gates.from_sent
-        query: data.queries.verification.queries.consume_verification
         rules:
           - { rule: feature.flows.auth.rules.verification_account_active, source: [ cap.lifecycles.verification.transitions.consume ] }
         goto: record_done
@@ -887,10 +887,10 @@ services:
           - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ self ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_phone_status ] }
+        query: data.queries.auth.queries.set_auth_phone_status
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.verify
           - cap.lifecycles.auth_contact.gates.from_unverified
-        query: data.queries.auth.queries.set_auth_phone_status
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: [ cap.lifecycles.auth_contact.transitions.verify ] }
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_contact.transitions.verify ] }
@@ -907,10 +907,10 @@ services:
           - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ self ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_email_status ] }
+        query: data.queries.auth.queries.set_auth_email_status
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.verify
           - cap.lifecycles.auth_contact.gates.from_unverified
-        query: data.queries.auth.queries.set_auth_email_status
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: [ cap.lifecycles.auth_contact.transitions.verify ] }
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_contact.transitions.verify ] }
@@ -1031,10 +1031,10 @@ services:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.expire_stale_verifications ] }
+        query: data.queries.verification.queries.expire_stale_verifications
         lifecycles:
           - cap.lifecycles.verification.transitions.expire
           - cap.lifecycles.verification.gates.from_pending_sent
-        query: data.queries.verification.queries.expire_stale_verifications
         rules: [ ]
         goto: revoke_exhausted
       - id: revoke_exhausted
@@ -1048,10 +1048,10 @@ services:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.revoke_exhausted_verifications ] }
+        query: data.queries.verification.queries.revoke_exhausted_verifications
         lifecycles:
           - cap.lifecycles.verification.transitions.revoke
           - cap.lifecycles.verification.gates.from_pending_sent
-        query: data.queries.verification.queries.revoke_exhausted_verifications
         rules: [ ]
         goto: $end
     used_by:
@@ -1110,10 +1110,10 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.revoke_active_verifications_by_auth ] }
+        query: data.queries.verification.queries.revoke_active_verifications_by_auth
         lifecycles:
           - cap.lifecycles.verification.transitions.revoke
           - cap.lifecycles.verification.gates.from_pending_sent
-        query: data.queries.verification.queries.revoke_active_verifications_by_auth
         rules: [ ]
         goto: $end
     used_by:
@@ -1150,10 +1150,10 @@ services:
         errors:
           - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.revoke_active_verifications_by_account ] }
+        query: data.queries.verification.queries.revoke_active_verifications_by_account
         lifecycles:
           - cap.lifecycles.verification.transitions.revoke
           - cap.lifecycles.verification.gates.from_pending_sent
-        query: data.queries.verification.queries.revoke_active_verifications_by_account
         rules: [ ]
         goto: $end
     used_by:

@@ -48,6 +48,7 @@ transitions:
 
 gates:
   - id: from_active
+    description: "仅允许当前状态为 active 的令牌被吊销或置为过期"
     values: [ active ]
     implemented_by:
       - cap.services.token.services.refresh.steps.revoke_token

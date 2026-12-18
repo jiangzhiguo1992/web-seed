@@ -85,10 +85,12 @@ transitions:
 
 gates:
   - id: from_pending
+    description: "仅允许当前状态为 pending 的验证体标记为已发送"
     values: [ pending ]
     implemented_by:
       - cap.services.verification.services.send.steps.mark_sent
   - id: from_pending_sent
+    description: "仅允许当前状态为 pending 或 sent 的验证体被作废"
     values: [ pending, sent ]
     implemented_by:
       - cap.services.verification.services.send.steps.revoke_old
@@ -97,6 +99,7 @@ gates:
       - cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth
       - cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account
   - id: from_sent
+    description: "仅允许当前状态为 sent 的验证体被消费或标记发送失败"
     values: [ sent ]
     implemented_by:
       - cap.services.verification.services.send.steps.mark_failed
