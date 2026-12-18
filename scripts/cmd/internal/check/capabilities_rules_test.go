@@ -2176,7 +2176,7 @@ paths:
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"unknown operation extension x-typo",
-		"status 422 + code 2002 is not a platform.protocol.http.response.codes entry",
+		"status 422 + code 2002 is not a platform.protocol.http.response.errors entry",
 		"[http-errors]",
 		"[http-operation]",
 	} {
@@ -3358,7 +3358,7 @@ func TestHTTPStatusCodes(t *testing.T) {
 		"200": map[string]any{"description": "ok"},
 		"418": map[string]any{"description": "teapot"},
 	}, httpPolicy{
-		ErrorCodes: openapispec.ErrorCodePolicy{StatusMappingRules: map[int]openapispec.StatusMappingRule{
+		ErrorCodes: openapispec.ErrorCodePolicy{Status: map[int]openapispec.StatusMappingRule{
 			200: {When: "ok"},
 			400: {When: "bad", OpenAPIComponents: "BadRequest"},
 		}},

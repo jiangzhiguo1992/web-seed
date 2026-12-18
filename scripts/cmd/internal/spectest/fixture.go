@@ -52,7 +52,7 @@ func loadMiddlewareChain(sourceRoot string) []any {
 	return doc.Chain
 }
 
-func defaultStatusMappingRules() map[string]any {
+func defaultStatus() map[string]any {
 	names := map[string]string{
 		"400": "BadRequest", "401": "Unauthorized", "403": "Forbidden", "404": "NotFound",
 		"405": "MethodNotAllowed", "409": "Conflict", "410": "Gone", "413": "PayloadTooLarge",
@@ -129,14 +129,14 @@ func WriteHTTPPolicy(sourceRoot, legacy string, write func(rel, body string)) {
 	requestDoc["forbidden"] = headers["forbidden"]
 	responseDoc["headers"] = headers["response"]
 
-	statusRules := defaultStatusMappingRules()
+	statusRules := defaultStatus()
 	codeMapping := map[string]any{}
 	ranges := map[string]any{}
 	codes := map[string]any{}
 	fallback := "platform.errors.base.errors.COMMON_INTERNAL"
 	wireMappings := map[string]any{}
 	if raw, ok := asMap(doc["error_codes"]); ok {
-		if status, ok := asMap(raw["code_mapping_rules"]); ok {
+		if status, ok := asMap(raw["status"]); ok {
 			for key, value := range status {
 				statusRules[key] = value
 			}
@@ -146,8 +146,8 @@ func WriteHTTPPolicy(sourceRoot, legacy string, write func(rel, body string)) {
 				ranges[module] = bounds
 			}
 		}
-		if rawCodes, ok := asMap(raw["codes"]); ok {
-			for id, rawItem := range rawCodes {
+		if rawErrors, ok := asMap(raw["errors"]); ok {
+			for id, rawItem := range rawErrors {
 				item, _ := asMap(rawItem)
 				biz, _ := intValue(item["biz_code"])
 				if biz == 0 {
@@ -188,9 +188,9 @@ func WriteHTTPPolicy(sourceRoot, legacy string, write func(rel, body string)) {
 		}
 		codeMapping[module] = map[string]any{"ranges": ranges[module], "codes": items}
 	}
-	responseDoc["status_mapping_rules"] = statusRules
-	responseDoc["code_mapping_rules"] = codeMapping
-	responseDoc["codes"] = codes
+	responseDoc["status"] = statusRules
+	responseDoc["codes"] = codeMapping
+	responseDoc["errors"] = codes
 	responseDoc["wire_mapping_fallback"] = fallback
 	responseDoc["wire_mappings"] = wireMappings
 

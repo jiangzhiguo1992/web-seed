@@ -191,7 +191,7 @@ func TestHTTPRoutingShape(t *testing.T) {
 	}
 }
 
-func TestHTTPMiddlewareDescriptionsComplete(t *testing.T) {
+func TestHTTPMiddlewareRulesComplete(t *testing.T) {
 	root, err := filepath.Abs("../../../..")
 	if err != nil {
 		t.Fatal(err)
@@ -205,49 +205,70 @@ func TestHTTPMiddlewareDescriptionsComplete(t *testing.T) {
 			t.Fatalf("middleware contract must not declare %s below chain", removed)
 		}
 	}
-	descriptions := map[string]string{}
-	for _, raw := range asList(doc["chain"]) {
+	items := map[string]map[string]any{}
+	ruleTexts := map[string]string{}
+	for i, raw := range asList(doc["chain"]) {
 		item, _ := asMap(raw)
-		name, _ := item["name"].(string)
+		id, _ := item["id"].(string)
+		if id == "" {
+			t.Fatalf("chain[%d] missing id", i)
+		}
+		if _, dup := items[id]; dup {
+			t.Fatalf("duplicate middleware id %s", id)
+		}
 		description, _ := item["description"].(string)
-		descriptions[name] = description
+		if description == "" {
+			t.Fatalf("middleware %s description must not be empty", id)
+		}
+		rules := asList(item["rules"])
+		if len(rules) < 2 {
+			t.Fatalf("middleware %s must declare its rules in multiple steps, got %d", id, len(rules))
+		}
+		var parts []string
+		for j, rawRule := range rules {
+			text, ok := rawRule.(string)
+			if !ok || text == "" {
+				t.Fatalf("middleware %s rules[%d] must be a non-empty string", id, j)
+			}
+			parts = append(parts, text)
+		}
+		items[id] = item
+		ruleTexts[id] = strings.Join(parts, "\n")
 	}
-	if _, ok := descriptions["request_validation"]; ok {
+	if _, ok := items["request_validation"]; ok {
 		t.Fatal("middleware chain must not keep legacy request_validation; use validate")
 	}
-	if _, ok := descriptions["validate"]; !ok {
-		t.Fatal("middleware chain missing validate")
-	}
 	want := map[string][]string{
-		"request_id":       {"request id", "X-Request-Id"},
-		"problem_writer":   {"Retry-After", "code"},
-		"real_ip":          {"TLS", "staging/prod", "3xx"},
-		"access_log":       {"Authorization", "platform.logs.fields.protocols"},
-		"recoverer":        {"COMMON_INTERNAL"},
-		"security_headers": {"X-Content-Type-Options", "Content-Security-Policy", "Strict-Transport-Security", "text/html"},
-		"cors":             {"allow_credentials", "platform.configs.backend.protocols.http.cors", "platform.env"},
+		"request_id":       {"request_id", "X-Request-Id", "context"},
+		"trace_id":         {"trace_id", "W3C", "traceparent"},
+		"problem_writer":   {"Retry-After", "code", "platform.protocol.http.response.status", "null"},
+		"real_ip":          {"RealIP", "TLS", "staging/prod", "3xx", "min_version"},
+		"access_log":       {"Authorization", "platform.logs.fields.protocols", "路由模板"},
+		"recoverer":        {"COMMON_INTERNAL", "堆栈", "panic"},
+		"security_headers": {"X-Content-Type-Options", "Content-Security-Policy", "Strict-Transport-Security", "text/html", "nosniff"},
+		"cors":             {"allow_credentials", "platform.configs.backend.protocols.http.cors", "platform.env.configs[].http_cors_origins", "headers[].cors", "预检"},
 		"body_limit":       {"platform.configs.backend.protocols.http.limits", "COMMON_PAYLOAD_TOO_LARGE"},
-		"timeout":          {"platform.configs.backend.protocols.http.server", "handler_timeout"},
-		"authentication":   {"account_id", "access_token", "securityScheme", "CSRF"},
+		"timeout":          {"platform.configs.backend.protocols.http.server", "external_call_timeout", "handler_timeout"},
+		"authentication":   {"Authorization", "account_id", "access_token", "securityScheme", "Bearer", "Cookie", "CSRF"},
+		"authorization":    {"角色", "有效权限", "permission"},
 		"audits":           {"platform.access.audits", "cap.queues.queues.audit_event", "成功", "失败", "anonymous", "access_log", "不影响"},
-		"permission":       {"cap.http_route", "默认拒绝", "COMMON_FORBIDDEN", "platform.rbac.requirements.protocols"},
-		"rate_limit":       {"滑动窗口", "platform.access.limits", "kind", "count", "window_seconds", "ip", "account", "失败关闭", "COMMON_RATE_LIMITED"},
+		"permission":       {"cap.http_route", "默认拒绝", "COMMON_FORBIDDEN", "platform.rbac.requirements.protocols", "auth=None"},
+		"rate_limit":       {"滑动窗口", "platform.access.limits", "kind", "count", "window_seconds", "ip", "account", "失败关闭", "COMMON_RATE_LIMITED", "Retry-After"},
 		"validate":         {"strict-server", "400/422", "path/query/header/body/form/file", "未知字段", "路径穿越", "控制字符", "magic bytes", "不得进入 service"},
 	}
-	for name, tokens := range want {
-		description, ok := descriptions[name]
-		if !ok {
-			t.Fatalf("middleware chain missing %s", name)
+	for id, tokens := range want {
+		if _, ok := items[id]; !ok {
+			t.Fatalf("middleware chain missing %s", id)
 		}
 		for _, token := range tokens {
-			if !strings.Contains(description, token) {
-				t.Fatalf("middleware %s description missing %q: %s", name, token, description)
+			if !strings.Contains(ruleTexts[id], token) {
+				t.Fatalf("middleware %s rules missing %q: %s", id, token, ruleTexts[id])
 			}
 		}
 	}
 }
 
-func TestHTTPMiddlewareChainNamesAreOpenVocabulary(t *testing.T) {
+func TestHTTPMiddlewareChainFieldsAndOpenVocabulary(t *testing.T) {
 	root, err := filepath.Abs("../../../..")
 	if err != nil {
 		t.Fatal(err)
@@ -257,20 +278,36 @@ func TestHTTPMiddlewareChainNamesAreOpenVocabulary(t *testing.T) {
 		t.Fatal(err)
 	}
 	chain := mustFindField(t, schema.Fields, "chain")
-	name := mustFindField(t, chain.ItemFields, "name")
-	if len(name.Enum) != 0 {
-		t.Fatalf("chain.name must not constrain values with enum: %v", name.Enum)
+	if chain.UniqueKey != "id" {
+		t.Fatalf("chain.unique_key = %q, want id", chain.UniqueKey)
+	}
+	id := mustFindField(t, chain.ItemFields, "id")
+	if len(id.Enum) != 0 {
+		t.Fatalf("chain.id must not constrain values with enum: %v", id.Enum)
+	}
+	rules := mustFindField(t, chain.ItemFields, "rules")
+	if !rules.Required {
+		t.Fatal("chain.rules must be required")
+	}
+	if n, ok := toInt(rules.MinItems); !ok || n != 1 {
+		t.Fatalf("chain.rules min_items = %v, want 1", rules.MinItems)
+	}
+	if rules.Type != "_types.structures.list<_types.basics.string>" {
+		t.Fatalf("chain.rules type = %q, want list<string>", rules.Type)
+	}
+	if _, ok := contractspec.FindField(chain.ItemFields, "name"); ok {
+		t.Fatal("chain.name must be removed in favor of id")
 	}
 	doc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/middleware.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	items := append(asList(doc["chain"]), map[string]any{"name": "compression", "description": "压缩响应体"})
+	items := append(asList(doc["chain"]), map[string]any{"id": "compression", "description": "压缩响应体", "rules": []any{"gzip"}})
 	doc["chain"] = items
 	c := &Checker{root: root, valueTypes: schema.ValueTypes, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys}
 	c.validateDoc(doc, schema.Fields, "contracts/platform/protocol/http/middleware.yaml")
 	if len(c.errs) != 0 {
-		t.Fatalf("custom middleware chain name rejected: %v", c.errs)
+		t.Fatalf("custom middleware chain id rejected: %v", c.errs)
 	}
 }
 
@@ -283,20 +320,27 @@ func TestHTTPCodeFieldsHaveNoFixedBounds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rules := mustFindField(t, responseSchema.Fields, "code_mapping_rules")
+	rules := mustFindField(t, responseSchema.Fields, "codes")
 	ranges := mustFindField(t, rules.ItemFields, "ranges")
 	moduleCodes := mustFindField(t, rules.ItemFields, "codes")
-	reserved := mustFindField(t, rules.ItemFields, "reserved")
-	topCodes := mustFindField(t, responseSchema.Fields, "codes")
+	if _, ok := contractspec.FindField(rules.ItemFields, "reserved"); ok {
+		t.Fatal("codes.reserved must be removed")
+	}
+	topErrors := mustFindField(t, responseSchema.Fields, "errors")
+	if _, ok := contractspec.FindField(responseSchema.Fields, "status_mapping_rules"); ok {
+		t.Fatal("status_mapping_rules must be renamed to status")
+	}
+	if _, ok := contractspec.FindField(responseSchema.Fields, "code_mapping_rules"); ok {
+		t.Fatal("code_mapping_rules must be renamed to codes")
+	}
 	fields := []struct {
 		name  string
 		field Field
 	}{
 		{"ranges.min", mustFindField(t, ranges.Fields, "min")},
 		{"ranges.max", mustFindField(t, ranges.Fields, "max")},
-		{"code_mapping_rules.codes.code", mustFindField(t, moduleCodes.ItemFields, "code")},
-		{"code_mapping_rules.reserved.code", mustFindField(t, reserved.ItemFields, "code")},
-		{"codes.code", mustFindField(t, topCodes.ItemFields, "code")},
+		{"codes.codes.code", mustFindField(t, moduleCodes.ItemFields, "code")},
+		{"errors.code", mustFindField(t, topErrors.ItemFields, "code")},
 	}
 	httpSchema, _, err := contractspec.LoadSchemaByType(root, "cap.protocols.http")
 	if err != nil {
@@ -372,7 +416,7 @@ func TestHTTPStatusCoverage(t *testing.T) {
 	}}
 	policy := httpPolicy{
 		Always: []int{500},
-		ErrorCodes: openapispec.ErrorCodePolicy{StatusMappingRules: map[int]openapispec.StatusMappingRule{
+		ErrorCodes: openapispec.ErrorCodePolicy{Status: map[int]openapispec.StatusMappingRule{
 			200: {When: "ok"},
 			500: {When: "internal", OpenAPIComponents: "Internal"},
 			410: {When: "gone", OpenAPIComponents: "Gone"},

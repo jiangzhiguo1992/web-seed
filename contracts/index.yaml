@@ -212,7 +212,7 @@ entries:
 
 # 跨文件的坑：不属于任何单一契约，但 AI 最容易犯
 global_notes:
-  - "业务错误按状态写在 response.<status> 的变体列表；2xx 只有一个 code=0 变体，非 2xx 每项写 code+msg，code 取自 code_mapping_rules.<owner_module>.codes，msg 必须是该错误在 platform.errors 中的 i18n；status+code 唯一确定 wire 错误"
+  - "业务错误按状态写在 response.<status> 的变体列表；2xx 只有一个 code=0 变体，非 2xx 每项写 code+msg，code 取自 codes.<owner_module>.codes，msg 必须是该错误在 platform.errors 中的 i18n；status+code 唯一确定 wire 错误"
   - "data.entities 是读模型：字段必须投影回列，多表合成只读，JOIN 条件在 query；统计结果用 query.returns"
   - "data.entities 的字段名与表列名可能不同：entity 用 source.column 指明来源；query / service 返回 entity，不重复列映射"
   - "消息由 cap.queues 的 queues[].emitted_by 与 queues[].consumers 声明；crons 在各自单文件契约中声明；service step 用单值 queue / cron 引用，cron_start / cron_stop 是外部启停步骤并回写 crons[].start_by / stop_by（start_by 至少一项且只能是 platform.inits backend 方法或外部 cron_start step；handler 只执行），不写 emits/event"

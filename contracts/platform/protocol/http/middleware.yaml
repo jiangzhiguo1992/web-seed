@@ -1,7 +1,7 @@
-# HTTP 请求管线：中间件顺序与逐项执行语义；认证、限流、超时、HTTPS、CORS、安全头、CSRF/XSS 均为链上软约束。
+# HTTP 请求管线：chain 顺序即执行顺序；description 是职责摘要，rules 是逐条执行规则。
 
 id: platform.protocol.http.middleware
-summary: "HTTP 请求管线：中间件顺序与认证/限流/超时/HTTPS/CORS/安全头/CSRF/XSS 执行语义"
+summary: "HTTP 请求管线：中间件顺序与逐项执行规则"
 schema_version: 1
 stability: draft
 do_not:
@@ -13,19 +13,122 @@ do_not:
   - "输入验证不是注入防御的全部：SQL 必须使用参数化查询，输出必须按响应上下文编码；validate 只负责在边界拒绝畸形与恶意输入"
 
 chain:
-  - { name: request_id, description: "服务端生成 request id，写入 context 与结构化日志 request_id；忽略客户端传入的 X-Request-Id，响应不回写" }
-  - { name: trace_id, description: "服务端生成 W3C trace id（32 位小写十六进制），写入 context 与结构化日志 trace_id，出站 HTTP 请求用 traceparent 传播；忽略客户端传入的 traceparent，不信任客户端追踪标识；响应不回写" }
-  - { name: problem_writer, description: "统一错误信封：code 为整数业务码、msg 为 i18n 文案、data 为 null；仅当响应状态在 platform.protocol.http.response.status_mapping_rules 中声明需要 Retry-After 时写入 Retry-After 响应头；错误体不携带堆栈或 backend 错误 ID" }
-  - { name: real_ip, description: "仅在可信边缘代理之后解析来源 IP；直连公网时移除 RealIP 信任。TLS 在边缘终止，最低版本取 platform.configs.backend.protocols.http.tls.min_version；staging/prod 强制 HTTPS（platform.env.configs[].security.require_https），明文 API 与 API 3xx 重定向禁止" }
-  - { name: access_log, description: "结构化访问日志：字段切面取 platform.logs.fields.protocols；Authorization、请求体与响应体不得入日志" }
-  - { name: recoverer, description: "panic 恢复为 platform.errors.base.errors.COMMON_INTERNAL，堆栈只写服务端日志，响应不暴露 panic 内容" }
-  - { name: security_headers, description: "注入安全响应头：X-Content-Type-Options nosniff、Referrer-Policy no-referrer、Content-Security-Policy default-src 'self'; frame-ancestors 'none'; object-src 'none' 覆盖全部环境；Strict-Transport-Security 取 platform.configs.backend.protocols.http.security_headers.*，覆盖 staging/prod。XSS 防线：响应媒体类型只允许 platform.protocol.http.request.header_values.content-types 中 kind 属于 response.body.kind 的项，禁止 text/html" }
-  - { name: cors, description: "CORS 参数取 platform.configs.backend.protocols.http.cors.*（allow_credentials 取配置且默认 false、预检缓存、允许方法）；allowed_headers 取 platform.protocol.http.request.headers 中 cors=true 的项，exposed_headers 取 platform.protocol.http.response.headers 中 cors=true 的项（headers[].cors 为唯一真相源）；允许来源取 platform.env.configs[].http_cors_origins" }
-  - { name: body_limit, description: "请求体、上传与请求头上限取 platform.configs.backend.protocols.http.limits.*；请求体超限按 platform.errors.base.errors.COMMON_PAYLOAD_TOO_LARGE 返回，请求头超限由服务器直接拒绝" }
-  - { name: timeout, description: "HTTP 服务与单请求预算取 platform.configs.backend.protocols.http.server.*；外部调用取 external_call_timeout，且不得超过 handler_timeout" }
-  - { name: authentication, description: "Bearer JWT：从 Authorization 请求头验签，注入 account_id 与 access_token；OpenAPI securityScheme 名为 Bearer。只负责认证，不判断权限。认证仅使用 Authorization Bearer，不使用 Cookie，CSRF 不适用" }
-  - { name: authorization, description: "用户认证与授权主体：承接 authentication 的 JWT 验签结果，校验账号状态并装载该用户的角色与有效权限集合到请求上下文；不判断具体 route 的权限；与 permission 分工：authorization 管用户认证，permission 管权限验证" }
-  - { name: audits, description: "HTTP 入口审计中间件：位于 authentication 之后、permission 之前，包裹后续链路与 handler；按 platform.access.audits.backend[].protocol 匹配 operation，2xx 成功与非 2xx 失败都构造 AuditEvent 投递 cap.queues.queues.audit_event，成功写 success、失败写 failure；module/sub_module 取协议 owner_module 短名与业务路径首段；无认证入口 actor_id 写 anonymous；before/after 可由 handler 通过 context 提供；认证失败的 401 不写审计（由 access_log 记录）；审计入队失败只记 error 日志，不影响响应，也不返回审计错误码" }
-  - { name: permission, description: "权限验证中间件：依赖 authorization 装载的当前用户有效权限集合，按当前 operation 读取 cap.http_route 的 route_policy.permissions；permissions 为空表示无权限要求（仅认证或公开），非空时必须全部满足（AND），缺任一权限时默认拒绝并返回 403 platform.errors.base.errors.COMMON_FORBIDDEN；auth=None 的公开路径跳过权限检查；权限要求只在 cap.http_route 的 route_policy.permissions 声明，并与 platform.rbac.requirements.protocols 双向对账；认证方式只在 cap.http_route.auth 声明" }
-  - { name: rate_limit, description: "滑动窗口限流：入口点、限流级别、计数与窗口取 platform.access.limits（protocols 为具体 HTTP operation ID 数组，数组内共享同一规则与计数；kind 为 global/ip/account/device，count 为 window_seconds 窗口内计数）；按 ip 与 account 等 kind 维度计数，存储故障时失败关闭；超限按 platform.errors.base.errors.COMMON_RATE_LIMITED 返回；响应头 Retry-After/X-RateLimit-Limit/X-RateLimit-Remaining/X-RateLimit-Reset；限流只在协议入口声明，不在 service 层声明" }
-  - { name: validate, description: "全量输入验证：在进入 handler 与任何业务、查询或对象存储 I/O 之前，对 path/query/header/body/form/file 逐项按 OpenAPI strict-server 生成的 schema 验证必填、类型、长度、数值范围、枚举、pattern、数组大小与嵌套深度；未知字段与未声明的 Content-Type 一律拒绝；拒绝空字节、控制字符、CRLF 注入、路径穿越、原型污染键与伪造 MIME 的文件，上传文件校验大小上限与 magic bytes；失败返回 400/422（分别对应 platform.errors.base.errors.COMMON_BAD_REQUEST 与语义校验对应的 wire 错误）；验证不通过不得进入 service、查询或对象存储" }
+  - id: request_id
+    description: "请求标识：服务端生成并写入上下文"
+    rules:
+      - "服务端为每个请求生成 request_id，写入 context，并作为结构化日志的 request_id 字段输出。"
+      - "忽略客户端传入的 X-Request-Id，不信任客户端提供的请求标识。"
+      - "响应不回写 request_id。"
+
+  - id: trace_id
+    description: "链路标识：服务端生成并向出站请求传播"
+    rules:
+      - "服务端生成 W3C trace_id（32 位小写十六进制），写入 context 与结构化日志的 trace_id 字段。"
+      - "出站 HTTP 请求通过 traceparent 传播 trace_id。"
+      - "忽略客户端传入的 traceparent，不信任客户端追踪标识；响应不回写 trace_id。"
+
+  - id: problem_writer
+    description: "统一错误响应信封与 Retry-After 头"
+    rules:
+      - "将错误响应统一为 { code, msg, data } 信封：code 为整数业务码，msg 为 platform.i18n 文案，data 为 null。"
+      - "仅当响应状态已在 platform.protocol.http.response.status 中声明需要 Retry-After 时，写入 Retry-After 响应头。"
+      - "错误响应体不携带堆栈或 backend 错误 ID。"
+
+  - id: real_ip
+    description: "来源 IP 解析与 HTTPS 边界"
+    rules:
+      - "仅在可信边缘代理之后解析来源 IP；直接暴露公网时移除 RealIP 信任，不信任客户端自报的地址。"
+      - "TLS 在边缘终止，最低版本取 platform.configs.backend.protocols.http.tls.min_version。"
+      - "staging/prod 强制 HTTPS（platform.env.configs[].security.require_https），明文 API 禁止。"
+      - "API 不产生 3xx 重定向；HTTPS 跳转只在边缘层。"
+
+  - id: access_log
+    description: "结构化访问日志"
+    rules:
+      - "请求处理完成后输出结构化访问日志，字段切面取 platform.logs.fields.protocols。"
+      - "Authorization、请求体与响应体不得写入日志。"
+      - "路径只记录路由模板，不记录实际参数值。"
+
+  - id: recoverer
+    description: "panic 恢复与兜底错误响应"
+    rules:
+      - "捕获 handler 链路中的 panic，并转换为 platform.errors.base.errors.COMMON_INTERNAL 响应。"
+      - "堆栈只写服务端日志；响应不暴露 panic 内容。"
+
+  - id: security_headers
+    description: "安全响应头与响应媒体类型防线"
+    rules:
+      - "所有环境注入 X-Content-Type-Options: nosniff 与 Referrer-Policy: no-referrer。"
+      - "所有环境注入 Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; object-src 'none'。"
+      - "Strict-Transport-Security 取 platform.configs.backend.protocols.http.security_headers.*，覆盖 staging/prod。"
+      - "XSS 防线：响应媒体类型只允许 platform.protocol.http.request.header_values.content-types 中 kind 属于 response.body.kind 的项，禁止 text/html。"
+
+  - id: cors
+    description: "CORS 预检与响应头处理"
+    rules:
+      - "CORS 参数取 platform.configs.backend.protocols.http.cors.*：allow_credentials 取配置且默认 false，预检缓存与允许方法同取该配置。"
+      - "allowed_headers 取 platform.protocol.http.request.headers 中 cors=true 的项；exposed_headers 取 platform.protocol.http.response.headers 中 cors=true 的项；headers[].cors 为唯一真相源。"
+      - "允许来源取 platform.env.configs[].http_cors_origins。"
+      - "处理预检请求并返回上述允许来源、允许方法与允许头，不进入业务 handler。"
+
+  - id: body_limit
+    description: "请求体、上传与请求头上限"
+    rules:
+      - "请求体、上传与请求头上限分别取 platform.configs.backend.protocols.http.limits.*。"
+      - "请求体超过上限返回 platform.errors.base.errors.COMMON_PAYLOAD_TOO_LARGE。"
+      - "请求头超过上限由服务器直接拒绝。"
+  - id: timeout
+    description: "HTTP 服务与单请求超时预算"
+    rules:
+      - "HTTP 服务与单请求的预算取 platform.configs.backend.protocols.http.server.*。"
+      - "外部调用超时取 platform.configs.backend.protocols.http.server.external_call_timeout，且不得超过 handler_timeout。"
+
+  - id: authentication
+    description: "Bearer JWT 身份认证"
+    rules:
+      - "从 Authorization 请求头验签 Bearer JWT，通过后向请求上下文注入 account_id 与 access_token。"
+      - "OpenAPI 的 securityScheme 名为 Bearer。"
+      - "认证仅使用 Authorization Bearer，不使用 Cookie，因此 CSRF 不适用。"
+      - "仅负责认证，不判断具体 route 的权限；缺失、无效或过期令牌返回 401 platform.errors.base.errors.COMMON_UNAUTHORIZED。"
+
+  - id: authorization
+    description: "授权主体：账号状态校验与角色权限装载"
+    rules:
+      - "承接 authentication 的 JWT 验签结果，校验账号状态。"
+      - "将当前用户的角色与有效权限集合装载到请求上下文。"
+      - "不判断具体 route 的权限；与 permission 的分工是 authorization 管用户认证，permission 管权限验证。"
+
+  - id: audits
+    description: "HTTP 入口审计"
+    rules:
+      - "位于 authentication 之后、permission 之前，包裹后续链路与 handler，按 platform.access.audits.backend[].protocol 匹配当前 operation。"
+      - "2xx 成功与非 2xx 失败都要构造 AuditEvent 并投递到 cap.queues.queues.audit_event，成功写 result=success、失败写 result=failure。"
+      - "module/sub_module 取协议 owner_module 短名与业务路径首段；before/after 可由 handler 通过 context 提供。"
+      - "无认证入口的 actor_id 写 anonymous；认证失败的 401 不写审计，由 access_log 记录。"
+      - "审计入队失败只记 error 日志，不影响响应，也不返回审计错误码。"
+
+  - id: permission
+    description: "权限验证：按 route_policy.permissions 判定"
+    rules:
+      - "依赖 authorization 装载的当前用户有效权限集合，按当前 operation 读取 cap.http_route 的 route_policy.permissions。"
+      - "permissions 为空表示无权限要求（仅认证或公开）；非空时必须全部满足（AND），缺任一权限默认拒绝并返回 403 platform.errors.base.errors.COMMON_FORBIDDEN。"
+      - "auth=None 的公开路径跳过权限检查。"
+      - "权限要求只在 cap.http_route 的 route_policy.permissions 声明，并与 platform.rbac.requirements.protocols 双向对账；认证方式只在 cap.http_route.auth 声明。"
+
+  - id: rate_limit
+    description: "协议入口限流"
+    rules:
+      - "限流在进入 handler 前执行；入口点、限流级别、计数与窗口取 platform.access.limits；protocols 为具体 HTTP operation ID 数组，数组内共享同一规则与计数。"
+      - "采用滑动窗口限流：按 kind 维度（global/ip/account/device）在 window_seconds 窗口内计数，最多允许 count 次请求；按 ip 与 account 等已声明维度计数。"
+      - "限流状态存储故障时失败关闭。"
+      - "超过限制时返回 platform.errors.base.errors.COMMON_RATE_LIMITED，并写入 Retry-After、X-RateLimit-Limit、X-RateLimit-Remaining、X-RateLimit-Reset 响应头。"
+      - "限流只在协议入口声明，不在 service 层声明。"
+
+  - id: validate
+    description: "全量输入验证"
+    rules:
+      - "在进入 handler 与任何业务、查询或对象存储 I/O 之前执行输入验证。"
+      - "对 path/query/header/body/form/file 逐项按 OpenAPI strict-server 生成的 schema 验证必填、类型、长度、数值范围、枚举、pattern、数组大小与嵌套深度。"
+      - "拒绝未知字段与未声明的 Content-Type。"
+      - "拒绝空字节、控制字符、CRLF 注入、路径穿越、原型污染键与伪造 MIME 的文件；上传文件校验大小上限与 magic bytes。"
+      - "失败返回 400/422（400 对应 platform.errors.base.errors.COMMON_BAD_REQUEST，422 对应语义校验对应的 wire 错误）；验证不通过不得进入 service、查询或对象存储。"

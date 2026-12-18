@@ -170,7 +170,7 @@ func load(root string) ([]wireEntry, []frontendEntry, []backendEntry, error) {
 			}
 			switch entry.Kind {
 			case "wire":
-				mapping, mapped := policy.ErrorCodes.Codes[full]
+				mapping, mapped := policy.ErrorCodes.Errors[full]
 				message, err := loadText()
 				if err != nil {
 					return nil, nil, nil, err

@@ -151,6 +151,31 @@ gates: []
 	}
 }
 
+func TestPlatformEnvHasNoTracingOrObjectStorageBucketFields(t *testing.T) {
+	root := repoRoot(t)
+	removed := []string{"otel_exporter", "otel_exporter_otlp_endpoint", "object_storage_bucket"}
+	schema, _, err := contractspec.LoadSchemaByType(root, "platform.env")
+	if err != nil {
+		t.Fatal(err)
+	}
+	configs := mustFindField(t, schema.Fields, "configs")
+	doc, err := loadYAML(filepath.Join(root, "contracts/platform/env.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range removed {
+		if _, ok := contractspec.FindField(configs.ItemFields, name); ok {
+			t.Fatalf("platform.env schema still declares %s", name)
+		}
+		for i, raw := range asList(doc["configs"]) {
+			item, _ := asMap(raw)
+			if _, ok := item[name]; ok {
+				t.Fatalf("platform.env.configs[%d] still declares %s", i, name)
+			}
+		}
+	}
+}
+
 func TestPlatformEnvHasNoAccountNotifyEndpoint(t *testing.T) {
 	root := repoRoot(t)
 	doc, err := loadYAML(filepath.Join(root, "contracts/platform/env.yaml"))

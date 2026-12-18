@@ -58,7 +58,7 @@ func TestLoadHTTPPolicy(t *testing.T) {
 	writePolicyFixture(t, root, map[string]string{
 		"request": "transport: [Connection, Content-Length, Expect]\n",
 		"response": `envelope: { success_code: 0 }
-status_mapping_rules:
+status:
   201: { when: "created" }
   400: { when: "bad", openapi_components: BadRequest }
   401: { when: "unauthorized", openapi_components: Unauthorized }
@@ -97,13 +97,13 @@ body_types:
 func TestLoadHTTPPolicyWireMappings(t *testing.T) {
 	root := t.TempDir()
 	response := func(extra string) string {
-		return `status_mapping_rules:
+		return `status:
   503: { when: "unavailable", openapi_components: ServiceUnavailable }
-code_mapping_rules:
+codes:
   base:
     ranges: { min: 10000, max: 19999 }
     codes: [ { code: 10010, description: "x" } ]
-codes:
+errors:
   platform.errors.base.errors.COMMON_UNAVAILABLE: { code: 10010, status: 503 }
 wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 wire_mappings:
@@ -139,9 +139,9 @@ wire_mappings:
 func TestLoadHTTPPolicyAcceptsBizRanges(t *testing.T) {
 	root := t.TempDir()
 	writePolicyFixture(t, root, map[string]string{
-		"response": `status_mapping_rules:
+		"response": `status:
   200: { when: "ok" }
-code_mapping_rules:
+codes:
   base:
     ranges: { min: 10000, max: 19999 }
     codes: [ ]
@@ -159,9 +159,9 @@ wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 func TestLoadHTTPPolicyRejectsInvalidBizRange(t *testing.T) {
 	root := t.TempDir()
 	writePolicyFixture(t, root, map[string]string{
-		"response": `status_mapping_rules:
+		"response": `status:
   200: { when: "ok" }
-code_mapping_rules:
+codes:
   common:
     ranges: { min: 20000, max: 19999 }
     codes: [ ]
@@ -176,9 +176,9 @@ wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 func TestLoadHTTPPolicyRejectsOverlappingRanges(t *testing.T) {
 	root := t.TempDir()
 	writePolicyFixture(t, root, map[string]string{
-		"response": `status_mapping_rules:
+		"response": `status:
   200: { when: "ok" }
-code_mapping_rules:
+codes:
   base:
     ranges: { min: 10000, max: 19999 }
     codes: [ ]
@@ -196,59 +196,13 @@ wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 func TestLoadHTTPPolicyRejectsStatusRuleWithoutOpenAPIComponents(t *testing.T) {
 	root := t.TempDir()
 	writePolicyFixture(t, root, map[string]string{
-		"response": `status_mapping_rules:
+		"response": `status:
   500: { when: "internal" }
 wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 `,
 	})
 	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "requires openapi_components") {
 		t.Fatalf("missing openapi_components not rejected: %v", err)
-	}
-}
-
-func TestLoadHTTPPolicyReservedCodes(t *testing.T) {
-	response := func(reserved string) string {
-		return `status_mapping_rules:
-  409: { when: "conflict", openapi_components: Conflict }
-code_mapping_rules:
-  base:
-    ranges: { min: 10000, max: 19999 }
-    codes: [ { code: 10001, description: "x" } ]
-` + reserved + `
-codes:
-  platform.errors.base.errors.COMMON_CONFLICT: { code: 10001, status: 409 }
-wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
-`
-	}
-	root := t.TempDir()
-	writePolicyFixture(t, root, map[string]string{
-		"response": response(`    reserved: [ { code: 10002, description: "retired" } ]`),
-	})
-	policy, err := LoadHTTPPolicy(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	reserved := policy.ErrorCodes.CodeMappingRules.Reserved["base"]
-	if len(reserved) != 1 || reserved[0].Code != 10002 || reserved[0].Description != "retired" {
-		t.Fatalf("reserved = %v", reserved)
-	}
-	for _, tc := range []struct {
-		name      string
-		reserved  string
-		wantError string
-	}{
-		{"missing description", `    reserved: [ { code: 10002 } ]`, "requires description"},
-		{"outside range", `    reserved: [ { code: 20001, description: "x" } ]`, "outside range"},
-		{"duplicate", `    reserved: [ { code: 10002, description: "x" }, { code: 10002, description: "y" } ]`, "duplicated"},
-		{"active code", `    reserved: [ { code: 10001, description: "x" } ]`, "collides with an active code"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			root := t.TempDir()
-			writePolicyFixture(t, root, map[string]string{"response": response(tc.reserved)})
-			if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), tc.wantError) {
-				t.Fatalf("want %q, got %v", tc.wantError, err)
-			}
-		})
 	}
 }
 
@@ -276,7 +230,7 @@ func TestLoadHTTPPolicyValidatesTransportHeaders(t *testing.T) {
 }
 
 func TestLoadHTTPPolicyHeaderValues(t *testing.T) {
-	response := "status_mapping_rules: { 200: { when: \"ok\" } }\n"
+	response := "status: { 200: { when: \"ok\" } }\n"
 	base := `  content-types:
     - { value: application/json, kind: json }
 `
@@ -317,16 +271,16 @@ func TestLoadHTTPPolicyHeaderValues(t *testing.T) {
 func TestLoadHTTPPolicyAllowsFiveDigitPlusCodes(t *testing.T) {
 	root := t.TempDir()
 	writePolicyFixture(t, root, map[string]string{
-		"response": `status_mapping_rules:
+		"response": `status:
   409: { when: "conflict", openapi_components: Conflict }
-code_mapping_rules:
+codes:
   base:
     ranges: { min: 1000000, max: 1009999 }
     codes: [ { code: 1000001, description: "x" } ]
   account:
     ranges: { min: 1010000, max: 1019999 }
     codes: [ ]
-codes:
+errors:
   platform.errors.base.errors.COMMON_CONFLICT: { code: 1000001, status: 409 }
 wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 `,

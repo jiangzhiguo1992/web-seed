@@ -409,7 +409,7 @@ func loadCommonErrors(root string, policy openapispec.HTTPPolicy, catalog i18nus
 				continue
 			}
 			full := contractid.ErrorID(module, code)
-			mapping, ok := policy.ErrorCodes.Codes[full]
+			mapping, ok := policy.ErrorCodes.Errors[full]
 			if !ok {
 				continue
 			}
@@ -472,7 +472,7 @@ func errorItemID(item any) string {
 
 // errorByStatusCode 按 status+code 反查唯一的错误 ID。
 func errorByStatusCode(policy openapispec.HTTPPolicy, status, code int) string {
-	for full, mapping := range policy.ErrorCodes.Codes {
+	for full, mapping := range policy.ErrorCodes.Errors {
 		if mapping.Status == status && mapping.Code == code {
 			return full
 		}
@@ -526,7 +526,7 @@ func loadErrorInfo(root string, policy openapispec.HTTPPolicy, catalog i18nusage
 				continue
 			}
 			full := contractid.ErrorID(module, code)
-			mapping, ok := policy.ErrorCodes.Codes[full]
+			mapping, ok := policy.ErrorCodes.Errors[full]
 			if !ok {
 				continue
 			}

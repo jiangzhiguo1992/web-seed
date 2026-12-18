@@ -206,7 +206,7 @@ func operationPath(version, business string) string {
 
 func loadErrorCodes(policy openapispec.HTTPPolicy) map[int]string {
 	out := map[int]string{}
-	for id, mapping := range policy.ErrorCodes.Codes {
+	for id, mapping := range policy.ErrorCodes.Errors {
 		out[mapping.Code] = id
 	}
 	return out

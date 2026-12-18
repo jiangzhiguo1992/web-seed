@@ -332,11 +332,26 @@ paths:
 `)
 	writeCapFile(t, root, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
 chain:
-  - { name: request_id, description: "x" }
-  - { name: authentication, description: "x" }
-  - { name: audits, description: "platform.access.audits cap.queues.queues.audit_event 成功 失败 anonymous access_log 不影响" }
-  - { name: permission, description: "x" }
-  - { name: rate_limit, description: "限流取 platform.access.limits" }
+  - id: request_id
+    description: "x"
+    rules:
+      - "x"
+  - id: authentication
+    description: "x"
+    rules:
+      - "x"
+  - id: audits
+    description: "x"
+    rules:
+      - "platform.access.audits cap.queues.queues.audit_event 成功 失败 anonymous access_log 不影响"
+  - id: permission
+    description: "x"
+    rules:
+      - "x"
+  - id: rate_limit
+    description: "x"
+    rules:
+      - "限流取 platform.access.limits"
 `)
 	writeCapFile(t, root, "contracts/platform/quality.yaml", `id: platform.quality
 must_test:
@@ -960,7 +975,10 @@ func TestAccessLimits(t *testing.T) {
 func TestAccessRateLimitPolicy(t *testing.T) {
 	noMiddleware := accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
 chain:
-  - { name: request_id, description: "x" }
+  - id: request_id
+    description: "x"
+    rules:
+      - "x"
 `)
 	if !strings.Contains(strings.Join(noMiddleware, "\n"), "limits require a rate_limit item") {
 		t.Fatalf("missing rate_limit middleware not reported: %v", noMiddleware)
@@ -969,9 +987,12 @@ chain:
 
 	noReference := accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
 chain:
-  - { name: rate_limit, description: "滑动窗口限流" }
+  - id: rate_limit
+    description: "x"
+    rules:
+      - "滑动窗口限流"
 `)
-	if !strings.Contains(strings.Join(noReference, "\n"), "rate_limit.description must reference platform.access.limits") {
+	if !strings.Contains(strings.Join(noReference, "\n"), "rate_limit.rules must reference platform.access.limits") {
 		t.Fatalf("missing limits reference not reported: %v", noReference)
 	}
 	mustContainRule(t, noReference, "access-rate-limit-policy")
@@ -980,9 +1001,18 @@ chain:
 func TestAccessAuditPolicy(t *testing.T) {
 	noAudits := accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
 chain:
-  - { name: authentication, description: "x" }
-  - { name: permission, description: "x" }
-  - { name: rate_limit, description: "platform.access.limits" }
+  - id: authentication
+    description: "x"
+    rules:
+      - "x"
+  - id: permission
+    description: "x"
+    rules:
+      - "x"
+  - id: rate_limit
+    description: "x"
+    rules:
+      - "platform.access.limits"
 `)
 	if !strings.Contains(strings.Join(noAudits, "\n"), "audits middleware is missing") {
 		t.Fatalf("missing audits middleware not reported: %v", noAudits)
@@ -991,10 +1021,22 @@ chain:
 
 	wrongOrder := accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
 chain:
-  - { name: audits, description: "platform.access.audits cap.queues.queues.audit_event 成功 失败 anonymous access_log 不影响" }
-  - { name: authentication, description: "x" }
-  - { name: permission, description: "x" }
-  - { name: rate_limit, description: "platform.access.limits" }
+  - id: audits
+    description: "x"
+    rules:
+      - "platform.access.audits cap.queues.queues.audit_event 成功 失败 anonymous access_log 不影响"
+  - id: authentication
+    description: "x"
+    rules:
+      - "x"
+  - id: permission
+    description: "x"
+    rules:
+      - "x"
+  - id: rate_limit
+    description: "x"
+    rules:
+      - "platform.access.limits"
 `)
 	if !strings.Contains(strings.Join(wrongOrder, "\n"), "audits middleware must run after authentication") {
 		t.Fatalf("audits order not enforced: %v", wrongOrder)
@@ -1003,12 +1045,24 @@ chain:
 
 	missingToken := accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
 chain:
-  - { name: authentication, description: "x" }
-  - { name: audits, description: "x" }
-  - { name: permission, description: "x" }
-  - { name: rate_limit, description: "platform.access.limits" }
+  - id: authentication
+    description: "x"
+    rules:
+      - "x"
+  - id: audits
+    description: "x"
+    rules:
+      - "x"
+  - id: permission
+    description: "x"
+    rules:
+      - "x"
+  - id: rate_limit
+    description: "x"
+    rules:
+      - "platform.access.limits"
 `)
-	if !strings.Contains(strings.Join(missingToken, "\n"), `audits middleware description must contain "platform.access.audits"`) {
+	if !strings.Contains(strings.Join(missingToken, "\n"), `audits middleware rules must contain "platform.access.audits"`) {
 		t.Fatalf("audits description tokens not enforced: %v", missingToken)
 	}
 	mustContainRule(t, missingToken, "access-audit-policy")

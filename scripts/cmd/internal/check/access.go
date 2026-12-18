@@ -611,16 +611,16 @@ func (c *Checker) checkAccessAuditPolicy(rel string) {
 		return
 	}
 	order := map[string]int{}
-	description := ""
+	rulesText := ""
 	for i, raw := range asList(doc["chain"]) {
 		item, _ := asMap(raw)
-		name := stringValue(item["name"])
-		if name == "" {
+		id := stringValue(item["id"])
+		if id == "" {
 			continue
 		}
-		order[name] = i
-		if name == "audits" {
-			description = stringValue(item["description"])
+		order[id] = i
+		if id == "audits" {
+			rulesText = middlewareRulesText(item)
 		}
 	}
 	if _, ok := order["audits"]; !ok {
@@ -633,8 +633,8 @@ func (c *Checker) checkAccessAuditPolicy(rel string) {
 			c.rulef("access-audit-policy", "%s: audits middleware must run before permission", rel)
 		}
 		for _, token := range []string{"platform.access.audits", "cap.queues.queues.audit_event", "成功", "失败", "anonymous", "access_log", "不影响"} {
-			if !strings.Contains(description, token) {
-				c.rulef("access-audit-policy", "%s: audits middleware description must contain %q", rel, token)
+			if !strings.Contains(rulesText, token) {
+				c.rulef("access-audit-policy", "%s: audits middleware rules must contain %q", rel, token)
 			}
 		}
 	}
@@ -1050,12 +1050,12 @@ func (c *Checker) checkAccessRateLimitMiddleware(rel string) {
 		return
 	}
 	found := false
-	description := ""
+	rulesText := ""
 	for _, raw := range asList(doc["chain"]) {
 		item, _ := asMap(raw)
-		if stringValue(item["name"]) == "rate_limit" {
+		if stringValue(item["id"]) == "rate_limit" {
 			found = true
-			description, _ = item["description"].(string)
+			rulesText = middlewareRulesText(item)
 			break
 		}
 	}
@@ -1063,7 +1063,18 @@ func (c *Checker) checkAccessRateLimitMiddleware(rel string) {
 		c.rulef("access-rate-limit-policy", "%s: limits require a rate_limit item in %s.chain", rel, accessMiddlewareRel)
 		return
 	}
-	if !strings.Contains(description, accessLimitsReferenceToken) {
-		c.rulef("access-rate-limit-policy", "%s: %s rate_limit.description must reference %s", rel, accessMiddlewareRel, accessLimitsReferenceToken)
+	if !strings.Contains(rulesText, accessLimitsReferenceToken) {
+		c.rulef("access-rate-limit-policy", "%s: %s rate_limit.rules must reference %s", rel, accessMiddlewareRel, accessLimitsReferenceToken)
 	}
+}
+
+// middlewareRulesText 把一个中间件的 rules 列表合并为文本，供契约规则做内容校验。
+func middlewareRulesText(item map[string]any) string {
+	parts := make([]string, 0)
+	for _, raw := range asList(item["rules"]) {
+		if text, ok := raw.(string); ok && text != "" {
+			parts = append(parts, text)
+		}
+	}
+	return strings.Join(parts, "\n")
 }

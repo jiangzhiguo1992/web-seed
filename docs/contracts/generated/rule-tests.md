@@ -324,7 +324,6 @@
 | platform.rbac | permission-used-count | permission-used-count | 1 | 1 |
 | platform.rbac | permission-catalog | permission-catalog | 4 | 0 |
 | platform.rbac | permission-requirement-sync | permission-requirement-sync | 7 | 1 |
-| platform.rbac | permission-coverage | permission-coverage | 1 | 1 |
 | platform.rbac | permission-step | permission-step | 3 | 0 |
 | platform.rbac | permission-middleware | permission-middleware | 2 | 0 |
 | platform.registry | client-module-binding | client-module-binding | 5 | 0 |

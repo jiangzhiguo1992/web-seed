@@ -16,7 +16,10 @@ func TestWriteHTTPPolicyDefaultsChainFromContract(t *testing.T) {
 	}
 	contract := `id: platform.protocol.http.middleware
 chain:
-  - { name: custom_middleware, description: "来自契约" }
+  - id: custom_middleware
+    description: "来自契约"
+    rules:
+      - "第一规则"
 `
 	if err := os.WriteFile(filepath.Join(dir, "middleware.yaml"), []byte(contract), 0o644); err != nil {
 		t.Fatal(err)
@@ -32,14 +35,15 @@ chain:
 	}
 	var doc struct {
 		Chain []struct {
-			Name        string `yaml:"name"`
-			Description string `yaml:"description"`
+			ID          string   `yaml:"id"`
+			Description string   `yaml:"description"`
+			Rules       []string `yaml:"rules"`
 		} `yaml:"chain"`
 	}
 	if err := yaml.Unmarshal([]byte(got), &doc); err != nil {
 		t.Fatal(err)
 	}
-	if len(doc.Chain) != 1 || doc.Chain[0].Name != "custom_middleware" || doc.Chain[0].Description != "来自契约" {
+	if len(doc.Chain) != 1 || doc.Chain[0].ID != "custom_middleware" || doc.Chain[0].Description != "来自契约" || len(doc.Chain[0].Rules) != 1 {
 		t.Fatalf("chain = %+v", doc.Chain)
 	}
 }

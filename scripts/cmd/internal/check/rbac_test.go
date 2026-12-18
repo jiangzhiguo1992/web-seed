@@ -205,13 +205,18 @@ func TestRBACRequirementSyncProtocols(t *testing.T) {
 		t.Fatalf("unlisted route permissions not reported: %v", c.errs)
 	}
 
-	c = newRbacChecker(t, rbacBaseDoc)
+}
+
+func TestRBACBearerOperationWithoutPermissionsIsAllowed(t *testing.T) {
+	c := newRbacChecker(t, rbacBaseDoc)
 	c.httpOps["cap.protocols.http.x.paths.admin.v1.x.delete"] = httpOpInfo{Method: "delete"}
 	c.httpRoutes[routeEntryKey("admin", "v1", "x", "delete")] = httpRoutePolicy{Auth: "Bearer"}
 	c.checkRbacRequirements()
-	mustContainRule(t, c.errs, "permission-coverage")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "has no permissions in cap.http_route") {
-		t.Fatalf("Bearer non-GET coverage gap not reported: %v", c.errs)
+	if len(c.errs) != 0 {
+		t.Fatalf("Bearer operation without permissions must not be rejected: %v", c.errs)
+	}
+	if knownRuleIDs["permission-coverage"] {
+		t.Fatal("permission-coverage rule must be removed")
 	}
 }
 
@@ -361,10 +366,22 @@ func TestRBACMiddlewareCoexistence(t *testing.T) {
 	middleware := func(chain string) string {
 		return "id: platform.protocol.http.middleware\nchain:\n" + chain
 	}
-	valid := middleware(`  - { name: authentication, description: "x" }
-  - { name: authorization, description: "x" }
-  - { name: audits, description: "x" }
-  - { name: permission, description: "x" }
+	valid := middleware(`  - id: authentication
+    description: "x"
+    rules:
+      - "x"
+  - id: authorization
+    description: "x"
+    rules:
+      - "x"
+  - id: audits
+    description: "x"
+    rules:
+      - "x"
+  - id: permission
+    description: "x"
+    rules:
+      - "x"
 `)
 	c := newRbacChecker(t, rbacBaseDoc)
 	writeCapFile(t, c.root, "contracts/platform/protocol/http/middleware.yaml", valid)
@@ -374,9 +391,18 @@ func TestRBACMiddlewareCoexistence(t *testing.T) {
 	}
 
 	c = newRbacChecker(t, rbacBaseDoc)
-	writeCapFile(t, c.root, "contracts/platform/protocol/http/middleware.yaml", middleware(`  - { name: authentication, description: "x" }
-  - { name: audits, description: "x" }
-  - { name: permission, description: "x" }
+	writeCapFile(t, c.root, "contracts/platform/protocol/http/middleware.yaml", middleware(`  - id: authentication
+    description: "x"
+    rules:
+      - "x"
+  - id: audits
+    description: "x"
+    rules:
+      - "x"
+  - id: permission
+    description: "x"
+    rules:
+      - "x"
 `))
 	c.checkRbacRequirements()
 	mustContainRule(t, c.errs, "permission-middleware")
@@ -385,9 +411,18 @@ func TestRBACMiddlewareCoexistence(t *testing.T) {
 	}
 
 	c = newRbacChecker(t, rbacBaseDoc)
-	writeCapFile(t, c.root, "contracts/platform/protocol/http/middleware.yaml", middleware(`  - { name: authentication, description: "x" }
-  - { name: permission, description: "x" }
-  - { name: authorization, description: "x" }
+	writeCapFile(t, c.root, "contracts/platform/protocol/http/middleware.yaml", middleware(`  - id: authentication
+    description: "x"
+    rules:
+      - "x"
+  - id: permission
+    description: "x"
+    rules:
+      - "x"
+  - id: authorization
+    description: "x"
+    rules:
+      - "x"
 `))
 	c.checkRbacRequirements()
 	mustContainRule(t, c.errs, "permission-middleware")

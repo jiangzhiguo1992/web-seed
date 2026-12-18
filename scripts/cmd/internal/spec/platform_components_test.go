@@ -7,7 +7,7 @@ func TestPlatformHTTPComponentsDeriveFromResponse(t *testing.T) {
 		CodeMin: 1000,
 		CodeMax: 1999,
 		Headers: HeaderPolicy{Response: []HeaderDef{{Name: "Retry-After", Description: "423/429/503 必填"}}},
-		ErrorCodes: ErrorCodePolicy{StatusMappingRules: map[int]StatusMappingRule{
+		ErrorCodes: ErrorCodePolicy{Status: map[int]StatusMappingRule{
 			400: {When: "请求非法", OpenAPIComponents: "BadRequest"},
 			423: {When: "认证锁定中", OpenAPIComponents: "Locked"},
 			429: {When: "触发限流", OpenAPIComponents: "TooManyRequests"},

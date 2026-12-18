@@ -13,12 +13,14 @@ errors:
     kind: wire
     i18n: platform.i18n.base.strings.bad_request
     used_by:
+      - { id: platform.protocol.http.middleware, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: COMMON_UNAUTHORIZED
     kind: wire
     i18n: platform.i18n.base.strings.unauthorized
     used_by:
+      - { id: platform.protocol.http.middleware, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: COMMON_FORBIDDEN
@@ -29,6 +31,7 @@ errors:
       - { id: feature.flows.account, count: 5 }
       - { id: feature.pages.account_detail, count: 3 }
       - { id: feature.pages.account_security, count: 1 }
+      - { id: platform.protocol.http.middleware, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: COMMON_NOT_FOUND
@@ -47,6 +50,7 @@ errors:
     kind: wire
     i18n: platform.i18n.base.strings.rate_limited
     used_by:
+      - { id: platform.protocol.http.middleware, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: COMMON_INTERNAL
@@ -65,6 +69,7 @@ errors:
       - { id: feature.pages.account_security, count: 3 }
       - { id: feature.pages.current_account, count: 3 }
       - { id: feature.pages.login, count: 3 }
+      - { id: platform.protocol.http.middleware, count: 1 }
       - { id: platform.protocol.http.response, count: 3 }
 
   - id: COMMON_LOOP_EXHAUSTED
@@ -83,6 +88,7 @@ errors:
     kind: wire
     i18n: platform.i18n.base.strings.payload_too_large
     used_by:
+      - { id: platform.protocol.http.middleware, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: COMMON_UNSUPPORTED_MEDIA_TYPE

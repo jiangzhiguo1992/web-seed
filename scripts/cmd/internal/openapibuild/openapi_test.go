@@ -216,11 +216,11 @@ strings:
 `)
 	writeHTTPPolicyFixture(t, root, `envelope: { success_code: 0 }
 error_codes:
-  code_mapping_rules:
+  status:
     "400": { when: "bad", openapi_components: BadRequest }
   code_biz_ranges:
     base: { min: 1000, max: 1999 }
-  codes:
+  errors:
     platform.errors.base.errors.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
   wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 `)
@@ -460,13 +460,13 @@ error_responses:
   always: %s
   secured: %s
 error_codes:
-  code_mapping_rules:
+  status:
     "409": { when: "conflict", openapi_components: Conflict }
   code_biz_ranges:
     common: { min: 1000, max: 1999 }
     account: { min: 2000, max: 2999 }
     x: { min: 9000, max: 9999 }
-  codes:
+  errors:
     platform.errors.x.errors.X: { biz_code: 9001, status: 409 }
     platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
   wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
@@ -579,13 +579,13 @@ func TestBuildAppsShareFiles(t *testing.T) {
 	writeHTTPPolicyFixture(t, root, `clients: [admin]
 envelope: { success_code: 0 }
 error_codes:
-  code_mapping_rules:
+  status:
     "409": { when: "conflict", openapi_components: Conflict }
   code_biz_ranges:
     common: { min: 1000, max: 1999 }
     account: { min: 2000, max: 2999 }
     x: { min: 9000, max: 9999 }
-  codes:
+  errors:
     platform.errors.x.errors.X: { biz_code: 9001, status: 409 }
     platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
   wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
@@ -984,14 +984,14 @@ func TestBuildInjectsPlatformComponents(t *testing.T) {
 	writeHTTPPolicyFixture(t, root, `clients: [admin]
 envelope: { success_code: 0 }
 error_codes:
-  code_mapping_rules:
+  status:
     "409": { when: "conflict", openapi_components: Conflict }
     "423": { when: "locked", openapi_components: Locked }
   code_biz_ranges:
     common: { min: 1000, max: 1999 }
     account: { min: 2000, max: 2999 }
     x: { min: 9000, max: 9999 }
-  codes:
+  errors:
     platform.errors.x.errors.X: { biz_code: 9001, status: 409 }
     platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
   wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
@@ -1117,13 +1117,13 @@ func TestBuildEmitsErrorCodes(t *testing.T) {
 	writeHTTPPolicyFixture(t, root, `clients: [admin]
 envelope: { success_code: 0 }
 error_codes:
-  code_mapping_rules:
+  status:
     "409": { when: "conflict", openapi_components: Conflict }
   code_biz_ranges:
     common: { min: 1000, max: 1999 }
     account: { min: 2000, max: 2999 }
     x: { min: 9000, max: 9999 }
-  codes:
+  errors:
     platform.errors.x.errors.X: { biz_code: 9001, status: 409 }
     platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
   wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL

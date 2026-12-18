@@ -207,7 +207,6 @@ var knownRuleIDs = map[string]bool{
 	"page-widget-shape":           true,
 	"permission-catalog":          true,
 	"permission-code-shape":       true,
-	"permission-coverage":         true,
 	"permission-middleware":       true,
 	"permission-requirement-sync": true,
 	"permission-step":             true,

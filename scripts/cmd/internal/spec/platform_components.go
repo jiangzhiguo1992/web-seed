@@ -1,6 +1,6 @@
 // platform_components.go 从 platform.protocol.http.response 派生平台级 OpenAPI 组件。
 //
-// 标准错误组件不再有独立契约：组件集合由 status_mapping_rules 决定，
+// 标准错误组件不再有独立契约：组件集合由 status 决定，
 // 错误信封与安全方案是平台固定协议常量。
 package spec
 
@@ -22,7 +22,7 @@ var retryAfterStatuses = map[int]bool{423: true, 429: true, 503: true}
 // PlatformHTTPComponents 返回生成 OpenAPI 所需的平台组件。
 func PlatformHTTPComponents(policy HTTPPolicy) map[string]any {
 	responses := map[string]any{}
-	for status, rule := range policy.ErrorCodes.StatusMappingRules {
+	for status, rule := range policy.ErrorCodes.Status {
 		name := rule.OpenAPIComponents
 		if name == "" {
 			continue

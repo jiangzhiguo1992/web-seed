@@ -322,7 +322,7 @@ func statuses(op map[string]any, success bool) string {
 
 func errorsOf(op map[string]any, policy openapispec.HTTPPolicy) string {
 	byPair := map[string]string{}
-	for full, mapping := range policy.ErrorCodes.Codes {
+	for full, mapping := range policy.ErrorCodes.Errors {
 		byPair[fmt.Sprintf("%d/%d", mapping.Status, mapping.Code)] = full
 	}
 	response, _ := asMap(op["response"])

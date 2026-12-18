@@ -1976,8 +1976,8 @@ func errorCodeSet(root string) map[string]bool {
 	if err != nil {
 		return out
 	}
-	codes, _ := asMap(doc["codes"])
-	for full := range codes {
+	errors, _ := asMap(doc["errors"])
+	for full := range errors {
 		out[full] = true
 	}
 	return out

@@ -129,7 +129,7 @@ func (c *Checker) checkReferenceOwners() {
 	}
 	globalErrorRefs := map[string]bool{}
 	if doc := docs["platform.protocol.http.response"]; doc != nil {
-		for full := range asMapValue(doc["codes"]) {
+		for full := range asMapValue(doc["errors"]) {
 			globalErrorRefs[full] = true
 		}
 		for full, raw := range asMapValue(doc["wire_mappings"]) {

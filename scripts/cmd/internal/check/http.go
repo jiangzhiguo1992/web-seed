@@ -493,7 +493,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 						for _, rawVariant := range asList(respMap["x-biz-codes"]) {
 							variant, _ := asMap(rawVariant)
 							biz, _ := toInt(variant["code"])
-							for full, mapping := range policy.ErrorCodes.Codes {
+							for full, mapping := range policy.ErrorCodes.Errors {
 								if mapping.Status == n && mapping.Code == biz {
 									info.Codes[full] = true
 									info.StatusErrors[n][full] = true
@@ -636,7 +636,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 // checkHTTPCodeUsage 校验非 base 模块的每个 code 至少被一个 operation 使用；
 // base 的 COMMON_* 由平台统一承载，不要求出现在具体 operation。
 func (c *Checker) checkHTTPCodeUsage(policy httpPolicy) {
-	for full, mapping := range policy.ErrorCodes.Codes {
+	for full, mapping := range policy.ErrorCodes.Errors {
 		module := errorModuleOf(full)
 		if module == "base" || module == "" {
 			continue
@@ -647,10 +647,10 @@ func (c *Checker) checkHTTPCodeUsage(policy httpPolicy) {
 	}
 }
 
-// checkHTTPStatusCoverage 校验 status_mapping_rules 的每个状态都被 operation 使用，
-// 或由 codes 的 status 覆盖。
+// checkHTTPStatusCoverage 校验 status 的每个状态都被 operation 使用，
+// 或由 errors 的 status 覆盖。
 func (c *Checker) checkHTTPStatusCoverage(policy httpPolicy) {
-	if len(policy.ErrorCodes.StatusMappingRules) == 0 {
+	if len(policy.ErrorCodes.Status) == 0 {
 		return
 	}
 	used := map[int]bool{}
@@ -659,12 +659,12 @@ func (c *Checker) checkHTTPStatusCoverage(policy httpPolicy) {
 			used[status] = true
 		}
 	}
-	for _, mapping := range policy.ErrorCodes.Codes {
+	for _, mapping := range policy.ErrorCodes.Errors {
 		used[mapping.Status] = true
 	}
-	for status := range policy.ErrorCodes.StatusMappingRules {
+	for status := range policy.ErrorCodes.Status {
 		if !used[status] {
-			c.rulef("http-response-statuses", "contracts/platform/protocol/http/response.yaml: status %d is not used by any operation or code", status)
+			c.rulef("http-response-statuses", "contracts/platform/protocol/http/response.yaml: status %d is not used by any operation or errors entry", status)
 		}
 	}
 }
@@ -875,7 +875,7 @@ func httpBodyKindEnums(schema *Schema) (request, response []string) {
 }
 
 func (c *Checker) checkHTTPStatusCodes(rel, method, path string, responses map[string]any, policy httpPolicy) {
-	if len(policy.ErrorCodes.StatusMappingRules) == 0 {
+	if len(policy.ErrorCodes.Status) == 0 {
 		return
 	}
 	for status := range responses {
@@ -883,8 +883,8 @@ func (c *Checker) checkHTTPStatusCodes(rel, method, path string, responses map[s
 		if err != nil {
 			continue
 		}
-		if _, ok := policy.ErrorCodes.StatusMappingRules[code]; !ok {
-			c.rulef("http-status", "%s %s %s: status %d is not declared in platform.protocol.http.response.status_mapping_rules", rel, method, path, code)
+		if _, ok := policy.ErrorCodes.Status[code]; !ok {
+			c.rulef("http-status", "%s %s %s: status %d is not declared in platform.protocol.http.response.status", rel, method, path, code)
 		}
 	}
 }
@@ -1096,7 +1096,7 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 func (c *Checker) checkHTTPErrorCoverage(rel, method, path, serviceRef string, target serviceMeta, responses map[string]any, policy httpPolicy) {
 	declared := map[string]bool{}
 	pairs := map[string]string{}
-	for full, mapping := range policy.ErrorCodes.Codes {
+	for full, mapping := range policy.ErrorCodes.Errors {
 		pairs[fmt.Sprintf("%d/%d", mapping.Status, mapping.Code)] = full
 	}
 	for status, rawResp := range responses {
@@ -1235,7 +1235,7 @@ func (c *Checker) checkHTTPResponseCodes(rel, method, path, ownerModule string, 
 		c.httpUsedCodes = map[string]bool{}
 	}
 	pairs := map[string]string{}
-	for full, mapping := range policy.ErrorCodes.Codes {
+	for full, mapping := range policy.ErrorCodes.Errors {
 		pairs[fmt.Sprintf("%d/%d", mapping.Status, mapping.Code)] = full
 	}
 	for status, rawResp := range responses {
@@ -1277,7 +1277,7 @@ func (c *Checker) checkHTTPResponseCodes(rel, method, path, ownerModule string, 
 			}
 			full, ok := pairs[fmt.Sprintf("%d/%d", statusCode, biz)]
 			if !ok {
-				c.rulef("http-errors", "%s %s %s: status %d + code %d is not a platform.protocol.http.response.codes entry", rel, method, path, statusCode, biz)
+				c.rulef("http-errors", "%s %s %s: status %d + code %d is not a platform.protocol.http.response.errors entry", rel, method, path, statusCode, biz)
 				continue
 			}
 			c.httpUsedCodes[full] = true

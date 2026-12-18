@@ -1,4 +1,4 @@
-# HTTP 中间件与请求管线：只声明链顺序与每个中间件的执行语义（软约束）。
+# HTTP 中间件与请求管线：声明链顺序，以及每个中间件按执行步骤拆分的规则。
 
 id: meta.platform.protocol.http.middleware
 title: "HTTP 中间件契约"
@@ -42,9 +42,10 @@ fields:
   - name: chain
     type: _types.structures.list<_types.structures.object>
     required: true
-    unique_key: name
+    unique_key: id
     min_items: 1
     description: "中间件执行顺序；列表顺序即执行顺序"
     item_fields:
-      - { name: name, type: _types.basics.string, required: true, description: "中间件名" }
-      - { name: description, type: _types.basics.string, required: true, description: "中间件职责与执行语义；这是该中间件的唯一约束载体" }
+      - { name: id, type: _types.basics.string, required: true, description: "中间件 ID" }
+      - { name: description, type: _types.basics.string, required: true, description: "中间件职责摘要；详细执行规则写在 rules" }
+      - { name: rules, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "按执行步骤拆分的中间件规则；每条规则声明一项执行约束" }

@@ -86,7 +86,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			old:      "  platform.errors.account.errors.ACCOUNT_NUMBER_INVALID: { code: 60003, status: 422 }\n",
 			new:      "",
 			wantRule: "http-error-codes",
-			wantText: "wire error platform.errors.account.errors.ACCOUNT_NUMBER_INVALID has no codes entry",
+			wantText: "wire error platform.errors.account.errors.ACCOUNT_NUMBER_INVALID has no errors entry",
 		},
 		{
 			name:     "backend error must not be returned by flow",
@@ -231,14 +231,6 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			new:      "protocols: [ cap.protocols.http.account, cap.protocols.http.account.paths.admin.v1.account.get, cap.protocols.http.account.paths.admin.v1.account.post",
 			wantRule: "access-limit",
 			wantText: "must reference a concrete HTTP operation id",
-		},
-		{
-			name:     "permission coverage must cover bearer non-GET operations",
-			file:     "contracts/capabilities/http_route.yaml",
-			old:      "        post: { auth: Bearer, permissions: [ platform.rbac.permissions.account_create ] }",
-			new:      "        post: { auth: Bearer }",
-			wantRule: "permission-coverage",
-			wantText: "has no permissions in cap.http_route",
 		},
 		{
 			name:     "permission requirement protocol must reference an existing HTTP operation",

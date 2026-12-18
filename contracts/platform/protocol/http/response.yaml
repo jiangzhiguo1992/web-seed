@@ -24,7 +24,7 @@ headers:
   - { name: X-RateLimit-Reset, source: server, cors: true, description: "重置时间" }
   - { name: X-Unit-Code, source: server, cors: true, description: "计量单位编码动态响应头示例；值来自 service return" }
 
-status_mapping_rules:
+status:
   200: { when: "请求成功，返回响应体" }
   201: { when: "资源创建成功，Location 指向新资源" }
   202: { when: "请求已受理，结果异步返回" }
@@ -44,7 +44,7 @@ status_mapping_rules:
   500: { when: "未预期错误，必须记日志并含 request_id 与 trace_id", openapi_components: Internal }
   503: { when: "依赖暂不可用或循环预算耗尽，可稍后重试；必须带 Retry-After", openapi_components: ServiceUnavailable }
 
-code_mapping_rules:
+codes:
   base:
     ranges: { min: 10000, max: 19999 }
     codes:
@@ -110,7 +110,7 @@ code_mapping_rules:
       - { code: 60020, description: "令牌无效" }
       - { code: 60021, description: "令牌已过期" }
 
-codes:
+errors:
   platform.errors.account.errors.ACCOUNT_ALREADY_DELETED: { code: 60007, status: 409 }
   platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION: { code: 60006, status: 409 }
   platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID: { code: 60004, status: 422 }

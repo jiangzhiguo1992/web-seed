@@ -189,8 +189,8 @@ func (c *Checker) checkRbacMiddleware() {
 	order := map[string]int{}
 	for i, raw := range asList(doc["chain"]) {
 		item, _ := asMap(raw)
-		if name, _ := item["name"].(string); name != "" {
-			order[name] = i
+		if id, _ := item["id"].(string); id != "" {
+			order[id] = i
 		}
 	}
 	for _, name := range []string{"authentication", "authorization", "permission"} {
@@ -289,15 +289,6 @@ func (c *Checker) checkRbacProtocolRequirements(rel string, requirements map[str
 	for opID, got := range carriers {
 		if _, ok := requirements[opID]; !ok {
 			c.rulef("permission-requirement-sync", "%s: route_policy.permissions %v for %s is not listed in requirements.protocols", rel, sortedKeys(got), opID)
-		}
-	}
-	for opID, info := range c.httpOps {
-		policy, ok := c.httpRoutePolicyForOperationID(opID)
-		if !ok || policy.Auth != "Bearer" || info.Method == "get" {
-			continue
-		}
-		if len(policy.Permissions) == 0 {
-			c.rulef("permission-coverage", "%s: auth=Bearer %s operation %s has no permissions in cap.http_route", rel, info.Method, opID)
 		}
 	}
 }

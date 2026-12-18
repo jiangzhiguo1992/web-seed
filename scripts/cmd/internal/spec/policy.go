@@ -43,24 +43,17 @@ type ModuleCode struct {
 	Description string
 }
 
-// ReservedCode 是模块已下线业务码的一项。
-type ReservedCode struct {
-	Code        int
-	Description string
-}
-
-// CodeMappingRules 是模块业务码区间与码表；codes/reserved 是手工维护的第一真相源。
-type CodeMappingRules struct {
-	Ranges   map[string]BizRange
-	Codes    map[string][]ModuleCode
-	Reserved map[string][]ReservedCode
+// CodeTables 是模块业务码区间与码表；codes 是手工维护的第一真相源。
+type CodeTables struct {
+	Ranges map[string]BizRange
+	Codes  map[string][]ModuleCode
 }
 
 // ErrorCodePolicy 是 platform.protocol.http.response 的错误映射解析结果。
 type ErrorCodePolicy struct {
-	CodeMappingRules    CodeMappingRules
-	StatusMappingRules  map[int]StatusMappingRule
-	Codes               map[string]WireErrorCode
+	Codes               CodeTables
+	Status              map[int]StatusMappingRule
+	Errors              map[string]WireErrorCode
 	WireMappingFallback string
 	// WireMappings 是平台级 backend → wire 转换：wire 错误 ID → 映射到它的 backend 错误 ID。
 	WireMappings map[string][]string
@@ -164,12 +157,12 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 	}
 
 	var responseDoc struct {
-		StatusMappingRules map[string]struct {
+		Status map[string]struct {
 			When              string `yaml:"when"`
 			OpenAPIComponents string `yaml:"openapi_components"`
-		} `yaml:"status_mapping_rules"`
-		Headers          []headerYAML `yaml:"headers"`
-		CodeMappingRules map[string]struct {
+		} `yaml:"status"`
+		Headers []headerYAML `yaml:"headers"`
+		Codes   map[string]struct {
 			Ranges struct {
 				Min int `yaml:"min"`
 				Max int `yaml:"max"`
@@ -178,15 +171,11 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 				Code        int    `yaml:"code"`
 				Description string `yaml:"description"`
 			} `yaml:"codes"`
-			Reserved []struct {
-				Code        int    `yaml:"code"`
-				Description string `yaml:"description"`
-			} `yaml:"reserved"`
-		} `yaml:"code_mapping_rules"`
-		Codes map[string]struct {
+		} `yaml:"codes"`
+		Errors map[string]struct {
 			Code   int `yaml:"code"`
 			Status int `yaml:"status"`
-		} `yaml:"codes"`
+		} `yaml:"errors"`
 		WireMappingFallback string              `yaml:"wire_mapping_fallback"`
 		WireMappings        map[string][]string `yaml:"wire_mappings"`
 	}
@@ -196,7 +185,7 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 
 	var middlewareDoc struct {
 		Chain []struct {
-			Name string `yaml:"name"`
+			ID string `yaml:"id"`
 		} `yaml:"chain"`
 	}
 	if err := readYAML(filepath.Join(base, "middleware.yaml"), &middlewareDoc); err != nil {
@@ -253,31 +242,30 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 
 	// 错误码映射
 	policy.ErrorCodes = ErrorCodePolicy{
-		CodeMappingRules: CodeMappingRules{
-			Ranges:   map[string]BizRange{},
-			Codes:    map[string][]ModuleCode{},
-			Reserved: map[string][]ReservedCode{},
+		Codes: CodeTables{
+			Ranges: map[string]BizRange{},
+			Codes:  map[string][]ModuleCode{},
 		},
-		StatusMappingRules:  map[int]StatusMappingRule{},
-		Codes:               map[string]WireErrorCode{},
+		Status:              map[int]StatusMappingRule{},
+		Errors:              map[string]WireErrorCode{},
 		WireMappingFallback: responseDoc.WireMappingFallback,
 		WireMappings:        map[string][]string{},
 	}
-	for rawStatus, rule := range responseDoc.StatusMappingRules {
+	for rawStatus, rule := range responseDoc.Status {
 		status, err := strconv.Atoi(rawStatus)
 		if err != nil || status < 100 || status > 599 {
-			return HTTPPolicy{}, fmt.Errorf("%s: status_mapping_rules key %q must be a 3-digit HTTP status", filepath.Join(base, "response.yaml"), rawStatus)
+			return HTTPPolicy{}, fmt.Errorf("%s: status key %q must be a 3-digit HTTP status", filepath.Join(base, "response.yaml"), rawStatus)
 		}
 		if strings.TrimSpace(rule.When) == "" {
-			return HTTPPolicy{}, fmt.Errorf("%s: status_mapping_rules.%s requires when", filepath.Join(base, "response.yaml"), rawStatus)
+			return HTTPPolicy{}, fmt.Errorf("%s: status.%s requires when", filepath.Join(base, "response.yaml"), rawStatus)
 		}
 		if status >= 400 && strings.TrimSpace(rule.OpenAPIComponents) == "" {
-			return HTTPPolicy{}, fmt.Errorf("%s: status_mapping_rules.%s requires openapi_components", filepath.Join(base, "response.yaml"), rawStatus)
+			return HTTPPolicy{}, fmt.Errorf("%s: status.%s requires openapi_components", filepath.Join(base, "response.yaml"), rawStatus)
 		}
-		policy.ErrorCodes.StatusMappingRules[status] = StatusMappingRule{When: rule.When, OpenAPIComponents: rule.OpenAPIComponents}
+		policy.ErrorCodes.Status[status] = StatusMappingRule{When: rule.When, OpenAPIComponents: rule.OpenAPIComponents}
 	}
-	if len(policy.ErrorCodes.StatusMappingRules) == 0 {
-		return HTTPPolicy{}, fmt.Errorf("%s: status_mapping_rules must not be empty", filepath.Join(base, "response.yaml"))
+	if len(policy.ErrorCodes.Status) == 0 {
+		return HTTPPolicy{}, fmt.Errorf("%s: status must not be empty", filepath.Join(base, "response.yaml"))
 	}
 
 	if responseDoc.WireMappingFallback != "" {
@@ -288,55 +276,35 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		}
 		var allRanges []codeRange
 		seenCode := map[int]string{}
-		for module, rules := range responseDoc.CodeMappingRules {
+		for module, rules := range responseDoc.Codes {
 			interval := rules.Ranges
 			if interval.Max < interval.Min {
-				return HTTPPolicy{}, fmt.Errorf("%s: code_mapping_rules.%s.ranges max must be >= min", filepath.Join(base, "response.yaml"), module)
+				return HTTPPolicy{}, fmt.Errorf("%s: codes.%s.ranges max must be >= min", filepath.Join(base, "response.yaml"), module)
 			}
 			if interval.Min <= 0 {
-				return HTTPPolicy{}, fmt.Errorf("%s: code_mapping_rules.%s.ranges.min must be greater than success code %d", filepath.Join(base, "response.yaml"), module, 0)
+				return HTTPPolicy{}, fmt.Errorf("%s: codes.%s.ranges.min must be greater than success code %d", filepath.Join(base, "response.yaml"), module, 0)
 			}
-			policy.ErrorCodes.CodeMappingRules.Ranges[module] = BizRange{Min: interval.Min, Max: interval.Max}
+			policy.ErrorCodes.Codes.Ranges[module] = BizRange{Min: interval.Min, Max: interval.Max}
 			allRanges = append(allRanges, codeRange{domain: module, min: interval.Min, max: interval.Max})
-			policy.ErrorCodes.CodeMappingRules.Codes[module] = []ModuleCode{}
-			policy.ErrorCodes.CodeMappingRules.Reserved[module] = []ReservedCode{}
-			seenReserved := map[int]bool{}
-			for _, item := range rules.Reserved {
-				if strings.TrimSpace(item.Description) == "" {
-					return HTTPPolicy{}, fmt.Errorf("%s: code_mapping_rules.%s.reserved code %d requires description", filepath.Join(base, "response.yaml"), module, item.Code)
-				}
-				if item.Code < interval.Min || item.Code > interval.Max {
-					return HTTPPolicy{}, fmt.Errorf("%s: code_mapping_rules.%s.reserved code %d is outside range [%d,%d]", filepath.Join(base, "response.yaml"), module, item.Code, interval.Min, interval.Max)
-				}
-				if seenReserved[item.Code] {
-					return HTTPPolicy{}, fmt.Errorf("%s: code_mapping_rules.%s.reserved code %d is duplicated", filepath.Join(base, "response.yaml"), module, item.Code)
-				}
-				seenReserved[item.Code] = true
-				policy.ErrorCodes.CodeMappingRules.Reserved[module] = append(policy.ErrorCodes.CodeMappingRules.Reserved[module], ReservedCode{Code: item.Code, Description: item.Description})
-			}
+			policy.ErrorCodes.Codes.Codes[module] = []ModuleCode{}
 			for _, item := range rules.Codes {
 				if strings.TrimSpace(item.Description) == "" {
-					return HTTPPolicy{}, fmt.Errorf("%s: code_mapping_rules.%s.codes code %d requires description", filepath.Join(base, "response.yaml"), module, item.Code)
+					return HTTPPolicy{}, fmt.Errorf("%s: codes.%s.codes code %d requires description", filepath.Join(base, "response.yaml"), module, item.Code)
 				}
 				if item.Code < interval.Min || item.Code > interval.Max {
-					return HTTPPolicy{}, fmt.Errorf("%s: code_mapping_rules.%s.codes code %d is outside range [%d,%d]", filepath.Join(base, "response.yaml"), module, item.Code, interval.Min, interval.Max)
+					return HTTPPolicy{}, fmt.Errorf("%s: codes.%s.codes code %d is outside range [%d,%d]", filepath.Join(base, "response.yaml"), module, item.Code, interval.Min, interval.Max)
 				}
 				if prev, exists := seenCode[item.Code]; exists {
-					return HTTPPolicy{}, fmt.Errorf("%s: code_mapping_rules.%s.codes code %d duplicates %s", filepath.Join(base, "response.yaml"), module, item.Code, prev)
+					return HTTPPolicy{}, fmt.Errorf("%s: codes.%s.codes code %d duplicates %s", filepath.Join(base, "response.yaml"), module, item.Code, prev)
 				}
 				seenCode[item.Code] = module
-				policy.ErrorCodes.CodeMappingRules.Codes[module] = append(policy.ErrorCodes.CodeMappingRules.Codes[module], ModuleCode{Code: item.Code, Description: item.Description})
-			}
-			for _, item := range rules.Reserved {
-				if moduleHasCode(policy.ErrorCodes.CodeMappingRules.Codes[module], item.Code) {
-					return HTTPPolicy{}, fmt.Errorf("%s: code_mapping_rules.%s.reserved code %d collides with an active code", filepath.Join(base, "response.yaml"), module, item.Code)
-				}
+				policy.ErrorCodes.Codes.Codes[module] = append(policy.ErrorCodes.Codes.Codes[module], ModuleCode{Code: item.Code, Description: item.Description})
 			}
 		}
 		sort.Slice(allRanges, func(i, j int) bool { return allRanges[i].min < allRanges[j].min })
 		for i := 1; i < len(allRanges); i++ {
 			if allRanges[i].min <= allRanges[i-1].max {
-				return HTTPPolicy{}, fmt.Errorf("%s: code_mapping_rules.%s [%d,%d] overlaps %s [%d,%d]", filepath.Join(base, "response.yaml"), allRanges[i].domain, allRanges[i].min, allRanges[i].max, allRanges[i-1].domain, allRanges[i-1].min, allRanges[i-1].max)
+				return HTTPPolicy{}, fmt.Errorf("%s: codes.%s [%d,%d] overlaps %s [%d,%d]", filepath.Join(base, "response.yaml"), allRanges[i].domain, allRanges[i].min, allRanges[i].max, allRanges[i-1].domain, allRanges[i-1].min, allRanges[i-1].max)
 			}
 		}
 		if len(allRanges) > 0 {
@@ -344,29 +312,29 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 			policy.CodeMax = allRanges[len(allRanges)-1].max
 		}
 		seenStatusCode := map[string]string{}
-		for id, item := range responseDoc.Codes {
+		for id, item := range responseDoc.Errors {
 			if !errorCodeIDRe.MatchString(id) {
-				return HTTPPolicy{}, fmt.Errorf("%s: codes key %q must be platform.errors.<module>.errors.<CODE>", filepath.Join(base, "response.yaml"), id)
+				return HTTPPolicy{}, fmt.Errorf("%s: errors key %q must be platform.errors.<module>.errors.<CODE>", filepath.Join(base, "response.yaml"), id)
 			}
 			if item.Code <= 0 {
-				return HTTPPolicy{}, fmt.Errorf("%s: codes.%s code %d must be greater than success code %d", filepath.Join(base, "response.yaml"), id, item.Code, 0)
+				return HTTPPolicy{}, fmt.Errorf("%s: errors.%s code %d must be greater than success code %d", filepath.Join(base, "response.yaml"), id, item.Code, 0)
 			}
-			if _, exists := policy.ErrorCodes.StatusMappingRules[item.Status]; !exists {
-				return HTTPPolicy{}, fmt.Errorf("%s: codes.%s status %d is not in status_mapping_rules", filepath.Join(base, "response.yaml"), id, item.Status)
+			if _, exists := policy.ErrorCodes.Status[item.Status]; !exists {
+				return HTTPPolicy{}, fmt.Errorf("%s: errors.%s status %d is not in status", filepath.Join(base, "response.yaml"), id, item.Status)
 			}
 			module := errorModule(id)
 			if module == "" {
-				return HTTPPolicy{}, fmt.Errorf("%s: codes.%s has no module segment", filepath.Join(base, "response.yaml"), id)
+				return HTTPPolicy{}, fmt.Errorf("%s: errors.%s has no module segment", filepath.Join(base, "response.yaml"), id)
 			}
-			if !moduleHasCode(policy.ErrorCodes.CodeMappingRules.Codes[module], item.Code) {
-				return HTTPPolicy{}, fmt.Errorf("%s: codes.%s code %d is not in code_mapping_rules.%s.codes", filepath.Join(base, "response.yaml"), id, item.Code, module)
+			if !moduleHasCode(policy.ErrorCodes.Codes.Codes[module], item.Code) {
+				return HTTPPolicy{}, fmt.Errorf("%s: errors.%s code %d is not in codes.%s.codes", filepath.Join(base, "response.yaml"), id, item.Code, module)
 			}
 			pair := fmt.Sprintf("%d/%d", item.Status, item.Code)
 			if prev, exists := seenStatusCode[pair]; exists {
-				return HTTPPolicy{}, fmt.Errorf("%s: codes.%s duplicates status+code %s of %s", filepath.Join(base, "response.yaml"), id, pair, prev)
+				return HTTPPolicy{}, fmt.Errorf("%s: errors.%s duplicates status+code %s of %s", filepath.Join(base, "response.yaml"), id, pair, prev)
 			}
 			seenStatusCode[pair] = id
-			policy.ErrorCodes.Codes[id] = WireErrorCode{Code: item.Code, Status: item.Status}
+			policy.ErrorCodes.Errors[id] = WireErrorCode{Code: item.Code, Status: item.Status}
 		}
 		if !errorCodeIDRe.MatchString(policy.ErrorCodes.WireMappingFallback) || !strings.HasPrefix(policy.ErrorCodes.WireMappingFallback, "platform.errors.base.errors.COMMON_") {
 			return HTTPPolicy{}, fmt.Errorf("%s: wire_mapping_fallback must be platform.errors.base.errors.COMMON_<CODE>", filepath.Join(base, "response.yaml"))
@@ -423,7 +391,7 @@ func (p HTTPPolicy) EffectiveStatuses(base []int, secured, hasBody, deprecated b
 
 // ResponseName 返回状态对应的 OpenAPI 响应组件名。
 func (p HTTPPolicy) ResponseName(status int) (string, bool) {
-	rule, ok := p.ErrorCodes.StatusMappingRules[status]
+	rule, ok := p.ErrorCodes.Status[status]
 	if !ok || rule.OpenAPIComponents == "" {
 		return "", false
 	}
@@ -432,8 +400,8 @@ func (p HTTPPolicy) ResponseName(status int) (string, bool) {
 
 // ResponseNames 返回全部状态的 OpenAPI 响应组件名映射。
 func (p HTTPPolicy) ResponseNames() map[int]string {
-	out := make(map[int]string, len(p.ErrorCodes.StatusMappingRules))
-	for status, rule := range p.ErrorCodes.StatusMappingRules {
+	out := make(map[int]string, len(p.ErrorCodes.Status))
+	for status, rule := range p.ErrorCodes.Status {
 		if rule.OpenAPIComponents != "" {
 			out[status] = rule.OpenAPIComponents
 		}
@@ -602,11 +570,11 @@ func containsString(values map[string]string, want string) bool {
 }
 
 func chainNames(items []struct {
-	Name string `yaml:"name"`
+	ID string `yaml:"id"`
 }) []string {
 	out := make([]string, 0, len(items))
 	for _, item := range items {
-		out = append(out, item.Name)
+		out = append(out, item.ID)
 	}
 	return out
 }

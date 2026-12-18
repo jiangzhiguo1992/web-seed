@@ -382,7 +382,7 @@ func (c *Checker) checkErrorFiles() {
 				if i18n, _ := m["i18n"].(string); i18n != "" {
 					c.errorI18n[fullID] = i18n
 				}
-				if mapping, ok := policy.ErrorCodes.Codes[fullID]; ok {
+				if mapping, ok := policy.ErrorCodes.Errors[fullID]; ok {
 					c.errorStatus[code] = mapping.Status
 					c.errorBizCode[code] = mapping.Code
 				}
@@ -407,7 +407,7 @@ func (c *Checker) checkErrorFiles() {
 }
 
 // checkErrorUsedBy 校验 errors[].used_by 等于 contracts 下引用该错误的契约文件集合与次数。
-// platform.protocol.http.response 的 codes / wire_mappings 会直接引用全部错误，因此这里只做直接扫描。
+// platform.protocol.http.response 的 errors / wire_mappings 会直接引用全部错误，因此这里只做直接扫描。
 func (c *Checker) checkErrorUsedBy() {
 	var usage map[string][]i18nusage.Ref
 	if c.root != "" {

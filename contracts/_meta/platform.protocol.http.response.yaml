@@ -50,7 +50,7 @@ fields:
       - { name: cors, type: _types.basics.boolean, required: true, description: "是否进入 CORS 暴露响应头集合；响应头 cors=true 时进入 exposed_headers；唯一真相源" }
       - { name: description, type: _types.basics.string, required: true, description: "header 含义" }
 
-  - name: status_mapping_rules
+  - name: status
     type: _types.structures.map<_types.structures.object>
     required: true
     key_patterns: [ '^[1-5][0-9]{2}$' ]
@@ -59,11 +59,11 @@ fields:
       - { name: when, type: _types.basics.string, required: true, description: "适用场景；同时作为生成的 OpenAPI response description" }
       - { name: openapi_components, type: _types.basics.string, required: false, pattern: '^[A-Z][A-Za-z0-9]*$', description: "OpenAPI components.responses 组件名；4xx/5xx 必填；由本字段生成响应组件" }
 
-  - name: code_mapping_rules
+  - name: codes
     type: _types.structures.map<_types.structures.object>
     required: true
     key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-    description: "module → 业务码区间与码表；key 集合等于 base 加 platform.registry.modules；codes/reserved 是手工维护的第一真相源"
+    description: "module → 业务码区间与码表；key 集合等于 base 加 platform.registry.modules；各模块的 codes 是手工维护的第一真相源"
     item_fields:
       - name: ranges
         type: _types.structures.object
@@ -79,28 +79,21 @@ fields:
         item_fields:
           - { name: code, type: _types.basics.integer.32, required: true, description: "业务码" }
           - { name: description, type: _types.basics.string, required: true, description: "业务码说明" }
-      - name: reserved
-        type: _types.structures.list<_types.structures.object>
-        required: false
-        description: "已下线业务 code 与说明；第一真相源，不得与 codes 重复，新错误不得复用"
-        item_fields:
-          - { name: code, type: _types.basics.integer.32, required: true, description: "已下线业务码" }
-          - { name: description, type: _types.basics.string, required: true, description: "下线原因或原业务码说明" }
 
-  - name: codes
+  - name: errors
     type: _types.structures.map<_types.structures.object>
     required: true
     key_patterns: [ '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$' ]
-    description: "wire 错误 → 业务码与 HTTP 状态；只登记 platform.errors 中 kind=wire 的错误；手工维护，code 必须取自 code_mapping_rules.<module>.codes，status 必须取自 status_mapping_rules"
+    description: "wire 错误 → 业务码与 HTTP 状态；只登记 platform.errors 中 kind=wire 的错误；手工维护，code 必须取自 codes.<module>.codes，status 必须取自 status"
     item_fields:
-      - { name: code, type: _types.basics.integer.32, required: true, description: "业务码；必须在该模块 code_mapping_rules.<module>.codes 中" }
-      - { name: status, type: _types.basics.integer.32, required: true, min: 100, max: 599, description: "HTTP 状态；必须在 status_mapping_rules 中" }
+      - { name: code, type: _types.basics.integer.32, required: true, description: "业务码；必须在该模块 codes.<module>.codes 中" }
+      - { name: status, type: _types.basics.integer.32, required: true, min: 100, max: 599, description: "HTTP 状态；必须在 status 中" }
 
   - name: wire_mapping_fallback
     type: _types.basics.string
     required: true
     pattern: '^platform\.errors\.base\.errors\.COMMON_[A-Z][A-Z0-9_]*$'
-    description: "未声明的 backend 错误统一映射到的 wire 错误；必须是 codes 中已登记的 wire 错误"
+    description: "未声明的 backend 错误统一映射到的 wire 错误；必须是 errors 中已登记的 wire 错误"
 
   - name: wire_mappings
     type: _types.structures.map<_types.structures.list<_types.basics.string>>
@@ -109,6 +102,6 @@ fields:
     description: "wire 错误 → 映射到它的 backend 错误（原 internal）列表；手工维护，每个已声明的映射列表必须非空，必须覆盖全部 backend 错误且每个 backend 只出现一次"
 
 rules:
-  - { id: http-response-statuses, text: "status_mapping_rules 的 key 必须是 100-599；when 非空；4xx/5xx 必须写 openapi_components 且组件名不得被多个状态复用；表中每个 key 必须被至少一个 operation 或 codes 使用；cap.protocols.http 与 codes 的 status 必须在该表中（分别由 http-status / http-error-codes 校验）", implemented_by: [ http-response-statuses ] }
-  - { id: http-error-codes, text: "code_mapping_rules 的 key 集合必须等于 base 加 platform.registry.modules，module key 与 ranges 由 gen-graph 按 registry 补齐；每个模块的 ranges 互不重叠、宽度 10000、min 大于 success_code；code_mapping_rules.<module>.codes 与 reserved 是手工维护的第一真相源，每项写 code+description，不得重复且 code 落在模块区间内，reserved 不得与 codes 重复；platform.errors 的每个 kind=wire 错误必须在所属模块 codes 中恰好登记一次，codes 不得登记非 wire 错误；codes 的 code 必须取自所属模块 codes，status 在 status_mapping_rules 中，status+code 全局唯一；wire_mapping_fallback 必须是 base 的 COMMON_* 且必须是 codes 已登记的 wire 错误；wire_mappings 是手工维护的 wire 错误 → backend 错误列表第一真相源，每个已声明的映射列表必须非空，必须覆盖 platform.errors 的全部 backend 错误且每个 backend 只出现一次，映射键与目标必须存在", implemented_by: [ http-error-codes ] }
+  - { id: http-response-statuses, text: "status 的 key 必须是 100-599；when 非空；4xx/5xx 必须写 openapi_components 且组件名不得被多个状态复用；表中每个 key 必须被至少一个 operation 或 errors 使用；cap.protocols.http 与 errors 的 status 必须在该表中（分别由 http-status / http-error-codes 校验）", implemented_by: [ http-response-statuses ] }
+  - { id: http-error-codes, text: "codes 的 key 集合必须等于 base 加 platform.registry.modules，module key 与 ranges 由 gen-graph 按 registry 补齐；每个模块的 ranges 互不重叠、宽度 10000、min 大于 success_code；codes.<module>.codes 是手工维护的第一真相源，每项写 code+description，不得重复且 code 落在模块区间内；platform.errors 的每个 kind=wire 错误必须在所属模块 codes.<module>.codes 中恰好登记一次，codes.<module>.codes 不得登记非 wire 错误；errors 的 code 必须取自所属模块 codes.<module>.codes，status 在 status 中，status+code 全局唯一；wire_mapping_fallback 必须是 base 的 COMMON_* 且必须是 errors 已登记的 wire 错误；wire_mappings 是手工维护的 wire 错误 → backend 错误列表第一真相源，每个已声明的映射列表必须非空，必须覆盖 platform.errors 的全部 backend 错误且每个 backend 只出现一次，映射键与目标必须存在", implemented_by: [ http-error-codes ] }
   - { id: http-pagination, text: "offset/limit 是保留分页参数名，必须成对出现且类型固定（page_offset/page_limit）；禁止 page/page_size/per_page/skip/take/cursor 别名；带分页参数的 operation 的 2xx JSON 返回类型必须以 Page 结尾并包含 items/offset/limit/has_more", implemented_by: [ http-pagination ] }

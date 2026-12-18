@@ -31,9 +31,9 @@ schema_version: 1
 stability: draft
 do_not: []
 headers: []
-status_mapping_rules:
+status:
   200: { when: "ok" }
-code_mapping_rules:
+codes:
   base:
     ranges: { min: 10000, max: 19999 }
     codes:
@@ -43,12 +43,10 @@ code_mapping_rules:
       min: 20000
       max: 29999
     codes: [ ]
-    reserved:
-      - { code: 20001, description: "retired" }
   stale:
     ranges: { min: 40000, max: 49999 }
     codes: [ ]
-codes: { }
+errors: { }
 wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
 wire_mappings: { }
 `
@@ -71,7 +69,7 @@ func TestSyncHTTPResponseModulesKeepsManualTables(t *testing.T) {
 	for _, want := range []string{
 		"  base:\n    ranges: { min: 10000, max: 19999 }\n    codes:\n      - { code: 10001, description: \"x\" }\n",
 		"  account:\n    ranges: { min: 30000, max: 39999 }\n    codes: [ ]\n",
-		"  system:\n    ranges: { min: 20000, max: 29999 }\n    codes: [ ]\n    reserved:\n      - { code: 20001, description: \"retired\" }\n",
+		"  system:\n    ranges: { min: 20000, max: 29999 }\n    codes: [ ]\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
@@ -106,7 +104,7 @@ func TestCheckHTTPResponseModulesReportsMissingKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(drift) != 1 || !strings.Contains(drift[0], "code_mapping_rules module keys/ranges") {
+	if len(drift) != 1 || !strings.Contains(drift[0], "codes module keys/ranges") {
 		t.Fatalf("missing module key not reported: %v", drift)
 	}
 }

@@ -16,26 +16,26 @@ func (c *Checker) checkHTTPResponsePolicy(rel string, doc map[string]any) {
 		c.rulef("schema.load", "%s: %v", rel, err)
 		return
 	}
-	// status_mapping_rules：key 覆盖 1xx-5xx，4xx/5xx 必须绑定 OpenAPI 响应组件。
+	// status：key 覆盖 1xx-5xx，4xx/5xx 必须绑定 OpenAPI 响应组件。
 	used := map[string]int{}
-	for status, rule := range policy.ErrorCodes.StatusMappingRules {
+	for status, rule := range policy.ErrorCodes.Status {
 		if status < 100 || status > 599 {
-			c.rulef("http-response-statuses", "%s: status_mapping_rules.%d must be 100-599", rel, status)
+			c.rulef("http-response-statuses", "%s: status.%d must be 100-599", rel, status)
 			continue
 		}
 		if strings.TrimSpace(rule.When) == "" {
-			c.rulef("http-response-statuses", "%s: status_mapping_rules.%d.when must not be empty", rel, status)
+			c.rulef("http-response-statuses", "%s: status.%d.when must not be empty", rel, status)
 		}
 		name := strings.TrimSpace(rule.OpenAPIComponents)
 		if name == "" {
 			if status >= 400 {
-				c.rulef("http-response-statuses", "%s: status_mapping_rules.%d.openapi_components must not be empty", rel, status)
+				c.rulef("http-response-statuses", "%s: status.%d.openapi_components must not be empty", rel, status)
 			}
 			continue
 		}
 		used[name]++
 		if used[name] > 1 {
-			c.rulef("http-response-statuses", "%s: components.responses.%s is used by multiple status_mapping_rules entries", rel, name)
+			c.rulef("http-response-statuses", "%s: components.responses.%s is used by multiple status entries", rel, name)
 		}
 	}
 	requireHeader := func(name string) {
@@ -49,11 +49,11 @@ func (c *Checker) checkHTTPResponsePolicy(rel string, doc map[string]any) {
 		}
 		c.rulef("http-headers", "%s: response headers must register %s", rel, name)
 	}
-	if _, ok := policy.ErrorCodes.StatusMappingRules[201]; ok {
+	if _, ok := policy.ErrorCodes.Status[201]; ok {
 		requireHeader("Location")
 	}
 	for _, status := range []int{423, 429, 503} {
-		if _, ok := policy.ErrorCodes.StatusMappingRules[status]; ok {
+		if _, ok := policy.ErrorCodes.Status[status]; ok {
 			requireHeader("Retry-After")
 		}
 	}
@@ -178,17 +178,17 @@ func (c *Checker) checkHTTPCodeMappingPolicy(rel string, policy openapispec.HTTP
 	for name := range modules {
 		wantModules[name] = true
 	}
-	ranges := policy.ErrorCodes.CodeMappingRules.Ranges
-	codes := policy.ErrorCodes.CodeMappingRules.Codes
+	ranges := policy.ErrorCodes.Codes.Ranges
+	codes := policy.ErrorCodes.Codes.Codes
 	usedCodes := map[int]string{}
 	usedPairs := map[string]string{}
-	for _, full := range sortedErrorKeys(policy.ErrorCodes.Codes) {
-		mapping := policy.ErrorCodes.Codes[full]
+	for _, full := range sortedErrorKeys(policy.ErrorCodes.Errors) {
+		mapping := policy.ErrorCodes.Errors[full]
 		if mapping.Status < 400 {
-			c.rulef("http-error-codes", "%s: codes.%s status %d must be a client/server error", rel, full, mapping.Status)
+			c.rulef("http-error-codes", "%s: errors.%s status %d must be a client/server error", rel, full, mapping.Status)
 		}
-		if _, ok := policy.ErrorCodes.StatusMappingRules[mapping.Status]; !ok {
-			c.rulef("http-error-codes", "%s: codes.%s status %d is not declared in status_mapping_rules", rel, full, mapping.Status)
+		if _, ok := policy.ErrorCodes.Status[mapping.Status]; !ok {
+			c.rulef("http-error-codes", "%s: errors.%s status %d is not declared in status", rel, full, mapping.Status)
 		}
 		if prev, ok := usedCodes[mapping.Code]; ok {
 			c.rulef("http-error-codes", "%s: code %d of %s duplicates %s", rel, mapping.Code, full, prev)
@@ -204,44 +204,44 @@ func (c *Checker) checkHTTPCodeMappingPolicy(rel string, policy openapispec.HTTP
 	}
 	for module := range wantModules {
 		if _, ok := ranges[module]; !ok {
-			c.rulef("http-error-codes", "%s: code_mapping_rules.%s.ranges is required", rel, module)
+			c.rulef("http-error-codes", "%s: codes.%s.ranges is required", rel, module)
 		}
 		if _, ok := codes[module]; !ok {
-			c.rulef("http-error-codes", "%s: code_mapping_rules.%s.codes is required", rel, module)
+			c.rulef("http-error-codes", "%s: codes.%s.codes is required", rel, module)
 		}
 	}
 	for module := range ranges {
 		if !wantModules[module] {
-			c.rulef("http-error-codes", "%s: code_mapping_rules.%s is not a registry module", rel, module)
+			c.rulef("http-error-codes", "%s: codes.%s is not a registry module", rel, module)
 		}
 	}
 	for module := range codes {
 		if !wantModules[module] {
-			c.rulef("http-error-codes", "%s: code_mapping_rules.%s.codes is not a registry module", rel, module)
+			c.rulef("http-error-codes", "%s: codes.%s.codes is not a registry module", rel, module)
 		}
 	}
 	var list []openapispec.BizRange
 	for module, bounds := range ranges {
 		if bounds.Max-bounds.Min+1 != 10000 {
-			c.rulef("http-error-codes", "%s: code_mapping_rules.%s.ranges must span exactly 10000 codes", rel, module)
+			c.rulef("http-error-codes", "%s: codes.%s.ranges must span exactly 10000 codes", rel, module)
 		}
 		if bounds.Min <= policy.ErrorSuccessCode {
-			c.rulef("http-error-codes", "%s: code_mapping_rules.%s.ranges.min must be greater than success code", rel, module)
+			c.rulef("http-error-codes", "%s: codes.%s.ranges.min must be greater than success code", rel, module)
 		}
 		if bounds.Min > bounds.Max {
-			c.rulef("http-error-codes", "%s: code_mapping_rules.%s.ranges max must be >= min", rel, module)
+			c.rulef("http-error-codes", "%s: codes.%s.ranges max must be >= min", rel, module)
 		}
 		list = append(list, bounds)
 	}
 	sort.Slice(list, func(i, j int) bool { return list[i].Min < list[j].Min })
 	for i := 1; i < len(list); i++ {
 		if list[i].Min <= list[i-1].Max {
-			c.rulef("http-error-codes", "%s: code_mapping_rules.ranges overlap at %d", rel, list[i].Min)
+			c.rulef("http-error-codes", "%s: codes.ranges overlap at %d", rel, list[i].Min)
 		}
 	}
 	moduleCodes := map[string]map[int]bool{}
 	for full := range c.wireErrSet {
-		mapping, ok := policy.ErrorCodes.Codes[full]
+		mapping, ok := policy.ErrorCodes.Errors[full]
 		if !ok {
 			continue
 		}
@@ -259,25 +259,25 @@ func (c *Checker) checkHTTPCodeMappingPolicy(rel string, policy openapispec.HTTP
 				continue
 			}
 			if item.Code < bounds.Min || item.Code > bounds.Max {
-				c.rulef("http-error-codes", "%s: code_mapping_rules.%s.codes code %d is outside [%d,%d]", rel, module, item.Code, bounds.Min, bounds.Max)
+				c.rulef("http-error-codes", "%s: codes.%s.codes code %d is outside [%d,%d]", rel, module, item.Code, bounds.Min, bounds.Max)
 			}
 			if _, ok := usedCodes[item.Code]; !ok {
-				c.rulef("http-error-codes", "%s: code_mapping_rules.%s.codes code %d is not used by any wire error", rel, module, item.Code)
+				c.rulef("http-error-codes", "%s: codes.%s.codes code %d is not used by any wire error", rel, module, item.Code)
 			}
 			if !moduleCodes[module][item.Code] {
-				c.rulef("http-error-codes", "%s: code_mapping_rules.%s.codes code %d is not a wire error of module %s", rel, module, item.Code, module)
+				c.rulef("http-error-codes", "%s: codes.%s.codes code %d is not a wire error of module %s", rel, module, item.Code, module)
 			}
 			listed[item.Code] = true
 		}
 		for code := range moduleCodes[module] {
 			if !listed[code] {
-				c.rulef("http-error-codes", "%s: code_mapping_rules.%s.codes is missing wire code %d", rel, module, code)
+				c.rulef("http-error-codes", "%s: codes.%s.codes is missing wire code %d", rel, module, code)
 			}
 		}
 	}
 	if fallback := policy.ErrorCodes.WireMappingFallback; fallback != "" {
-		if _, ok := policy.ErrorCodes.Codes[fallback]; !ok {
-			c.rulef("http-error-codes", "%s: wire_mapping_fallback %s must be declared in codes", rel, fallback)
+		if _, ok := policy.ErrorCodes.Errors[fallback]; !ok {
+			c.rulef("http-error-codes", "%s: wire_mapping_fallback %s must be declared in errors", rel, fallback)
 		}
 		if !c.wireErrSet[fallback] {
 			c.rulef("http-error-codes", "%s: wire_mapping_fallback %s must be a wire error", rel, fallback)
@@ -285,19 +285,19 @@ func (c *Checker) checkHTTPCodeMappingPolicy(rel string, policy openapispec.HTTP
 	}
 	// 每个 wire 错误都必须有 code 映射；backend/frontend 不得出现。
 	for full := range c.wireErrSet {
-		if _, ok := policy.ErrorCodes.Codes[full]; !ok {
-			c.rulef("http-error-codes", "%s: wire error %s has no codes entry", rel, full)
+		if _, ok := policy.ErrorCodes.Errors[full]; !ok {
+			c.rulef("http-error-codes", "%s: wire error %s has no errors entry", rel, full)
 		}
 	}
-	for full := range policy.ErrorCodes.Codes {
+	for full := range policy.ErrorCodes.Errors {
 		if !c.wireErrSet[full] {
-			c.rulef("http-error-codes", "%s: codes.%s must be a wire error", rel, full)
+			c.rulef("http-error-codes", "%s: errors.%s must be a wire error", rel, full)
 		}
 	}
 	// wire_mappings 必须覆盖全部 backend 错误；键必须已登记 wire，目标列表非空且唯一映射。
 	mapped := map[string]bool{}
 	for wire, targets := range policy.ErrorCodes.WireMappings {
-		if _, ok := policy.ErrorCodes.Codes[wire]; !ok {
+		if _, ok := policy.ErrorCodes.Errors[wire]; !ok {
 			c.rulef("http-error-codes", "%s: wire_mappings.%s must be a mapped wire error", rel, wire)
 		}
 		if !c.wireErrSet[wire] {
@@ -307,12 +307,12 @@ func (c *Checker) checkHTTPCodeMappingPolicy(rel string, policy openapispec.HTTP
 			c.rulef("http-error-codes", "%s: wire_mappings.%s must have at least one target", rel, wire)
 		}
 		status := 0
-		if mapping, ok := policy.ErrorCodes.Codes[wire]; ok {
+		if mapping, ok := policy.ErrorCodes.Errors[wire]; ok {
 			status = mapping.Status
 		}
 		if status != 0 {
-			if _, ok := policy.ErrorCodes.StatusMappingRules[status]; !ok {
-				c.rulef("http-error-codes", "%s: wire_mappings.%s status %d is not in status_mapping_rules", rel, wire, status)
+			if _, ok := policy.ErrorCodes.Status[status]; !ok {
+				c.rulef("http-error-codes", "%s: wire_mappings.%s status %d is not in status", rel, wire, status)
 			}
 		}
 		for _, target := range targets {

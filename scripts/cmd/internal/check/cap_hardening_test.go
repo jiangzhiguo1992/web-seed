@@ -59,7 +59,7 @@ func TestHTTPErrorCoverage(t *testing.T) {
 		backend = "platform.errors.x.errors.BACKEND"
 	)
 	policy := httpPolicy{ErrorCodes: openapispec.ErrorCodePolicy{
-		Codes:        map[string]openapispec.WireErrorCode{wire: {Code: 40000, Status: 409}},
+		Errors:       map[string]openapispec.WireErrorCode{wire: {Code: 40000, Status: 409}},
 		WireMappings: map[string][]string{wire: {backend}},
 	}}
 	c := &Checker{

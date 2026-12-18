@@ -1,5 +1,5 @@
-// http_code_modules.go 只维护 platform.protocol.http.response 的 code_mapping_rules 模块键与区间。
-// codes/reserved 是手工维护的第一真相源，生成器不得改写。
+// http_code_modules.go 只维护 platform.protocol.http.response 的 codes 模块键与区间。
+// codes 是手工维护的第一真相源，生成器不得改写。
 package graph
 
 import (
@@ -13,21 +13,21 @@ import (
 
 const httpResponseContract = "contracts/platform/protocol/http/response.yaml"
 
-// SyncHTTPResponseModules 补齐 code_mapping_rules 的模块键：key 集合等于 base 加
-// platform.registry.modules，缺失模块按 10000 宽分配空闲区间；已有 codes/reserved 原样保留。
+// SyncHTTPResponseModules 补齐 codes 的模块键：key 集合等于 base 加
+// platform.registry.modules，缺失模块按 10000 宽分配空闲区间；已有模块 codes 原样保留。
 func SyncHTTPResponseModules(root string) (bool, error) {
-	want, err := renderCodeMappingRules(root)
+	want, err := renderCodes(root)
 	if err != nil {
 		return false, err
 	}
 	return replaceTopLevelBlocks(filepath.Join(root, httpResponseContract), map[string]string{
-		"code_mapping_rules": want,
+		"codes": want,
 	})
 }
 
-// CheckHTTPResponseModules 返回 code_mapping_rules 模块键/区间的漂移描述。
+// CheckHTTPResponseModules 返回 codes 模块键/区间的漂移描述。
 func CheckHTTPResponseModules(root string) ([]string, error) {
-	want, err := renderCodeMappingRules(root)
+	want, err := renderCodes(root)
 	if err != nil {
 		return nil, err
 	}
@@ -35,22 +35,22 @@ func CheckHTTPResponseModules(root string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	current, ok := topLevelBlock(string(b), "code_mapping_rules")
+	current, ok := topLevelBlock(string(b), "codes")
 	if !ok || current != want {
-		return []string{httpResponseContract + ": code_mapping_rules module keys/ranges must be generated from platform.registry"}, nil
+		return []string{httpResponseContract + ": codes module keys/ranges must be generated from platform.registry"}, nil
 	}
 	return nil, nil
 }
 
-func renderCodeMappingRules(root string) (string, error) {
+func renderCodes(root string) (string, error) {
 	path := filepath.Join(root, httpResponseContract)
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return "", err
 	}
-	current, ok := topLevelBlock(string(b), "code_mapping_rules")
+	current, ok := topLevelBlock(string(b), "codes")
 	if !ok {
-		return "", fmt.Errorf("%s: top-level code_mapping_rules block not found", path)
+		return "", fmt.Errorf("%s: top-level codes block not found", path)
 	}
 	doc, err := loadYAML(path)
 	if err != nil {
@@ -72,7 +72,7 @@ func renderCodeMappingRules(root string) (string, error) {
 	ranges := allocateModuleRanges(order, currentModuleRanges(doc))
 	chunks := splitModuleChunks(current)
 	var out strings.Builder
-	out.WriteString("code_mapping_rules:\n")
+	out.WriteString("codes:\n")
 	for _, module := range order {
 		bounds := ranges[module]
 		chunk, ok := chunks[module]
@@ -91,7 +91,7 @@ func renderCodeMappingRules(root string) (string, error) {
 
 func currentModuleRanges(doc map[string]any) map[string][2]int {
 	out := map[string][2]int{}
-	for module, raw := range asStringMap(doc["code_mapping_rules"]) {
+	for module, raw := range asStringMap(doc["codes"]) {
 		item, _ := asMap(raw)
 		rng, _ := asMap(item["ranges"])
 		min, okMin := asInt(rng["min"])
@@ -132,7 +132,7 @@ func moduleHeader(line string) (string, bool) {
 	return name, name != ""
 }
 
-// rewriteModuleRanges 只替换模块块内的 ranges，保留 codes/reserved 的原始排版。
+// rewriteModuleRanges 只替换模块块内的 ranges，保留模块 codes 的原始排版。
 func rewriteModuleRanges(module, chunk string, bounds [2]int) (string, error) {
 	lines := strings.Split(chunk, "\n")
 	start := -1
@@ -143,7 +143,7 @@ func rewriteModuleRanges(module, chunk string, bounds [2]int) (string, error) {
 		}
 	}
 	if start < 0 {
-		return "", fmt.Errorf("%s: code_mapping_rules.%s.ranges not found", httpResponseContract, module)
+		return "", fmt.Errorf("%s: codes.%s.ranges not found", httpResponseContract, module)
 	}
 	end := start + 1
 	if strings.TrimSpace(lines[start]) == "ranges:" {
