@@ -766,16 +766,23 @@ func normalizeResponseHeaders(raw []any, where, status string, resolve TypeResol
 			if value == "" {
 				return nil, "", fmt.Errorf("%s: response %s Content-Type header requires value", where, status)
 			}
+			if header["type"] != nil || header["from"] != nil {
+				return nil, "", fmt.Errorf("%s: response %s Content-Type header allows value only", where, status)
+			}
 			contentType = value
 			continue
 		}
-		valueRef, hasValue := header["value"].(string)
+		fromRef, hasFrom := header["from"].(string)
+		_, hasValue := header["value"].(string)
 		hasType := header["type"] != nil
-		if hasValue && strings.HasPrefix(valueRef, "cap.services.") && !hasType {
-			return nil, "", fmt.Errorf("%s: response %s header %s declares return reference value without type", where, status, name)
+		if hasValue && hasType {
+			return nil, "", fmt.Errorf("%s: response %s header %s must declare type or value, not both", where, status, name)
 		}
-		if hasType && hasValue && !strings.HasPrefix(valueRef, "cap.services.") {
-			return nil, "", fmt.Errorf("%s: response %s header %s value with type must be a full cap.services...returns... reference", where, status, name)
+		if hasFrom && hasValue {
+			return nil, "", fmt.Errorf("%s: response %s header %s must declare from or value, not both", where, status, name)
+		}
+		if hasFrom && !hasType {
+			return nil, "", fmt.Errorf("%s: response %s header %s from requires type", where, status, name)
 		}
 		if !hasType && !hasValue {
 			return nil, "", fmt.Errorf("%s: response %s header %s requires type or value", where, status, name)
@@ -795,8 +802,8 @@ func normalizeResponseHeaders(raw []any, where, status string, resolve TypeResol
 		if description, _ := header["description"].(string); description != "" {
 			definition["description"] = description
 		}
-		if hasType && hasValue {
-			definition["x-contract-header-return"] = valueRef
+		if hasFrom {
+			definition["x-contract-header-return"] = fromRef
 		}
 		headers[name] = definition
 	}
@@ -843,7 +850,7 @@ func normalizeResponse(response map[string]any, where string, resolve TypeResolv
 				return nil, fmt.Errorf("%s: response %s must not declare body or Content-Type", where, status)
 			}
 			if body != nil {
-				if ret, _ := body["value"].(string); ret != "" {
+				if ret, _ := body["from"].(string); ret != "" {
 					normalized["x-contract-return"] = ret
 				}
 				kind, _ := body["kind"].(string)

@@ -22,6 +22,7 @@ headers:
   - { name: X-RateLimit-Limit, source: server, cors: true, description: "限流上限" }
   - { name: X-RateLimit-Remaining, source: server, cors: true, description: "剩余额度" }
   - { name: X-RateLimit-Reset, source: server, cors: true, description: "重置时间" }
+  - { name: X-Unit-Code, source: server, cors: true, description: "计量单位编码动态响应头示例；值来自 service return" }
 
 status_mapping_rules:
   200: { when: "请求成功，返回响应体" }

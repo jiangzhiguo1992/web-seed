@@ -1165,6 +1165,12 @@ type httpResponseScaffold struct {
 	Body    any    `yaml:"body,omitempty"`
 }
 
+type httpResponseBodyScaffold struct {
+	Kind string `yaml:"kind"`
+	Type string `yaml:"type"`
+	From string `yaml:"from"`
+}
+
 type httpHeaderScaffold struct {
 	Name        string `yaml:"name"`
 	Value       string `yaml:"value"`
@@ -1706,10 +1712,10 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 				Headers: []any{
 					httpHeaderScaffold{Name: "Content-Type", Value: "application/json", Description: "响应体媒体类型"},
 				},
-				Body: map[string]any{
-					"kind":  "json",
-					"type":  strings.TrimSuffix(service, ".services.get") + ".schemas.GetOutput",
-					"value": service + ".returns.value",
+				Body: httpResponseBodyScaffold{
+					Kind: "json",
+					Type: strings.TrimSuffix(service, ".services.get") + ".schemas.GetOutput",
+					From: service + ".returns.value",
 				},
 			}},
 		}

@@ -94,7 +94,7 @@
 | cap.services | service-output-value | service-output-value | 1 | 0 | 0 |
 | cap.services | service-chain | service-chain, service-merge | 4 | 0 | 0 |
 | cap.services | service-merge | service-merge | 12 | 0 | 0 |
-| cap.services | service-transaction | service-transaction | 4 | 0 | 0 |
+| cap.services | service-transaction | service-transaction | 6 | 0 | 0 |
 | data.entities | entity-base-file | entity-base-file | 1 | 1 | 0 |
 | data.entities | entity-base-shape | entity-base-shape | 1 | 0 | 0 |
 | data.entities | entity-base-only | entity-base-only | 0 | 1 | 0 |
@@ -363,7 +363,7 @@
 | feature.flows | feature.flows.account.rules.deleted_cannot_modify | cap.services.account.services.delete.steps.check, cap.services.account.services.update.steps.validate, feature.flows.account.operations.delete.steps.delete, feature.flows.account.operations.update.steps.authorize | 0 | 0 | 6 |
 | feature.flows | feature.flows.account.rules.delete_revokes_auth | cap.services.account.services.delete.steps.check, feature.flows.account.operations.delete.steps.delete | 0 | 0 | 4 |
 | feature.flows | feature.flows.account.rules.deleted_status_consistent | cap.services.account.services.delete.steps.check, feature.flows.account.operations.delete.steps.delete | 0 | 0 | 4 |
-| feature.flows | feature.flows.account.rules.activate_requires_pending_or_suspended | cap.services.account.services.activate.steps.check, feature.flows.account.operations.activate.steps.activate, feature.flows.account.operations.activate.steps.guard | 0 | 0 | 3 |
+| feature.flows | feature.flows.account.rules.activate_requires_pending_or_suspended | cap.services.account.services.activate.steps.check, feature.flows.account.operations.activate.steps.activate, feature.flows.account.operations.activate.steps.guard | 0 | 0 | 5 |
 | feature.flows | feature.flows.account.rules.suspend_requires_active | cap.services.account.services.suspend.steps.check, feature.flows.account.operations.suspend.steps.guard, feature.flows.account.operations.suspend.steps.suspend | 0 | 0 | 3 |
 | feature.flows | feature.flows.account.rules.visible_only | cap.services.account.services.list.steps.paginate, feature.flows.account.operations.browse.steps.list | 0 | 0 | 0 |
 | feature.flows | feature.flows.account.rules.filter_format | feature.flows.account.operations.browse.steps.validateFilters | 0 | 0 | 0 |

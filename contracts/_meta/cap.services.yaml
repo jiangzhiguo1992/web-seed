@@ -61,7 +61,7 @@ fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "服务项名" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: visibility, type: _types.basics.string, required: true, enum: [ public, internal ], description: "可见性" }
-      - { name: tx_mode, type: _types.basics.string, required: true, enum: [ required, required_lock, read_only, none ], description: "事务模式：required=需要事务；required_lock=需要事务并锁定本次事务读写的行，事务结束前禁止其他 SQL/事务修改这些数据；read_only=只读；none=不开启事务" }
+      - { name: tx_mode, type: _types.basics.string, required: true, enum: [ required, required_lock_r, required_lock_w, read_only, none ], description: "事务模式：required=需要事务；required_lock_r=需要事务并对本次事务读取的数据加共享读锁，其他事务可并发读但不得在提交/回滚前修改；required_lock_w=需要事务并对本次事务读写的数据加排他写锁，其他 SQL 或事务在提交/回滚前不得读取或修改；read_only=只读不锁；none=不开启事务" }
 
       - name: params
         type: _types.structures.list<_types.structures.object>
@@ -190,4 +190,4 @@ rules:
   - { id: service-output-value, text: "returns 每个字段必须写 value：业务字段用 params.<path> 或前序 step 输出（全限定），err 固定写 *；业务字段不得写 *", implemented_by: [ service-output-value ] }
   - { id: service-chain, text: "每个显式 output（queue/cron_start/cron_stop 除外）必须被后续 step 的 input 引用或被 returns.value 引用；service 的每个非 ctx 参数必须被至少一个 step 的 input 值引用；kind=service 的目标 returns 不要求全部声明为 output，一旦声明 output 必须被消费；step input 中的 step.<id> 引用必须通过 goto 可达；returns.value 的引用必须能到达 $end", implemented_by: [ service-chain, service-merge ] }
   - { id: service-merge, text: "step input 引用的前序 step 必须在所有到达消费点的路径上都已执行；若无法保证，同一消费点引用的未保证生产者必须两两互斥（互不可达），且所有到达消费点的路径必须恰好经过其中之一；returns.value 只要求来源能到达 $end", implemented_by: [ service-merge ] }
-  - { id: service-transaction, text: "tx_mode=read_only 的 service 不得直接写表，也不得经 kind=service 间接调用会写表的 service；写操作必须声明 tx_mode=required、required_lock 或 none；tx_mode=required_lock 的事务在提交或回滚前对本次事务读取/写入的数据加锁，其他 SQL 或事务不得修改这些数据；tx_mode≠none 的 service 不得调用 tx_mode=required 或 tx_mode=required_lock 的 service（避免嵌套事务）", implemented_by: [ service-transaction ] }
+  - { id: service-transaction, text: "tx_mode=read_only 或 tx_mode=required_lock_r 的 service 不得直接写表，也不得经 kind=service 间接调用会写表的 service；写操作必须声明 tx_mode=required、required_lock_w 或 none；tx_mode=required_lock_r 的事务对读取的数据加共享读锁，其他事务可并发读但不得在提交或回滚前修改；tx_mode=required_lock_w 的事务对读取/写入的数据加排他写锁，其他 SQL 或事务在提交或回滚前不得读取或修改；tx_mode≠none 的 service 不得调用 tx_mode=required、required_lock_r 或 required_lock_w 的 service（避免嵌套事务）", implemented_by: [ service-transaction ] }

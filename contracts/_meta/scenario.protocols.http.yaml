@@ -43,7 +43,7 @@ fields:
     type: _types.structures.list<_types.structures.object>
     required: true
     min_items: 1
-    description: "场景列表；每个场景是一条有序的 HTTP 协议验收流程"
+    description: "场景列表；每个场景是一条 HTTP 协议验收流程（默认按 steps 顺序执行，声明 concurrency 的连续步骤在屏障后并发执行）"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "场景 ID；项 ID 为 scenario.protocols.http.<file>.<id>" }
       - { name: summary, type: _types.basics.string, required: true, description: "场景说明" }
@@ -124,9 +124,10 @@ fields:
                     description: "表 ID → 非确定 secret 列；runner 在 diff 前剔除这些列，expected 行不得再写它们"
                   - { name: unchanged, type: _types.basics.string, required: true, enum: [ strict ], description: "全库未声明变化必须为零" }
               - { name: events, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^cap\.queues\.queues\.[a-z][a-z0-9_]*$', description: "本步骤期望发出的消息队列消息" }
+      - { name: concurrency, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 2, pattern: '^[a-z][a-z0-9_]*$', description: "并发执行组：列出的 step id 必须连续且至少两个；同一屏障后并发发起，分别断言响应；并发步骤的 then.db 只写空差异，最终状态由组后的顺序步骤断言" }
 
 rules:
-  - { id: protocol-scenario-structure, text: "id 必须由 targets 派生；场景 name 在文件内唯一；steps 非空且 step id 唯一；每个 step 必须有 dimension/operation/when/then 且 then.db.unchanged: strict", implemented_by: [ protocol-scenario-structure ] }
+  - { id: protocol-scenario-structure, text: "id 必须由 targets 派生；场景 name 在文件内唯一；steps 非空且 step id 唯一；每个 step 必须有 dimension/operation/when/then 且 then.db.unchanged: strict；concurrency 必须是 steps 中连续的一组已存在 step id（至少两个）；组内 step 的 then.db.added/changed/removed 必须为空，组后顺序步骤断言最终状态", implemented_by: [ protocol-scenario-structure ] }
   - { id: protocol-scenario-refs, text: "operation 必须存在；when.path / when.query 必须与 operation 的 path/query 参数一致，必填 query 不得缺失；then.response.status 必须在该 operation 的有效 responses 中；then.error 必须是该 operation 的业务错误码；rules 必须存在、属于该 operation 的 backend step 且由服务闭包声明；permissions/events 必须存在", implemented_by: [ protocol-scenario-refs ] }
   - { id: protocol-scenario-db, text: "given.db 与 then.db 的表 ID 必须存在且属于全部 step 的 service 链并集；每个 step 的 then.db 只允许该 step operation 的写表；并集内每张表都必须被 given 或某个 then 覆盖；ignore_columns 只允许本步骤写入的 secret 列，且 expected added/changed 不得包含被忽略列", implemented_by: [ protocol-scenario-db ] }
   - { id: protocol-scenario-tables, text: "step.tables 引用的 scenario.tables.* 必须存在；其 query 必须在该 operation 的服务查询闭包内；本步骤的每个写表必须至少被一个引用的 tables 场景覆盖；没有写表的步骤可以不声明 tables", implemented_by: [ protocol-scenario-tables ] }

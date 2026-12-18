@@ -375,8 +375,8 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				for code := range c.queryErrorSet(q) {
 					addExpected(code, qid)
 				}
-				if txMode == "read_only" && (len(q.Writes) > 0 || queryReturnsAffectedRows(q)) {
-					c.rulef("service-transaction", "%s: step %s calls write query %s under tx_mode=read_only", rel, stepID, qid)
+				if (txMode == "read_only" || txMode == "required_lock_r") && (len(q.Writes) > 0 || queryReturnsAffectedRows(q)) {
+					c.rulef("service-transaction", "%s: step %s calls write query %s under tx_mode=%s", rel, stepID, qid, txMode)
 				}
 			}
 		case "service":
@@ -393,11 +393,11 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				if !servicePublic(target, module) {
 					c.rulef("service-visibility", "%s: step %s cannot call internal %s from another module", rel, stepID, ref)
 				}
-				if txMode != "none" && (target.txMode == "required" || target.txMode == "required_lock") {
+				if txMode != "none" && (target.txMode == "required" || target.txMode == "required_lock_r" || target.txMode == "required_lock_w") {
 					c.rulef("service-transaction", "%s: step %s tx_mode=%s must not call tx_mode=%s service %s (nested transaction)", rel, stepID, txMode, target.txMode, ref)
 				}
-				if txMode == "read_only" && c.serviceWrites[ref] {
-					c.rulef("service-transaction", "%s: step %s tx_mode=read_only cannot call service %s that writes tables", rel, stepID, ref)
+				if (txMode == "read_only" || txMode == "required_lock_r") && c.serviceWrites[ref] {
+					c.rulef("service-transaction", "%s: step %s tx_mode=%s cannot call service %s that writes tables", rel, stepID, txMode, ref)
 				}
 				c.checkServiceInput(input, target, ref, rel, stepID, tc)
 				c.checkStepOutputTarget(step, target.returns, "service "+ref, rel, stepID)

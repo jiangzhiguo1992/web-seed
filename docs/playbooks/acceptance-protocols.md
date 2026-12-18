@@ -76,6 +76,7 @@ f8f0b6adf240a735f5713f10449d15652af387b9d197b47cdf64e17b5bb12935
    - `dimension=negative` 的步骤必须同时满足 `then.error` 与错误状态；runner 以状态码与响应体为准。
    - 再次快照，计算 added/changed/removed；与 `then.db` 比较。
    - `then.events` 当前标记为 **unverified warning**：runner 没有事件总线/outbox 可观察，不能假装通过。
+   - 场景项声明 `concurrency` 时，列出的连续步骤在同一屏障后并发发起并分别断言响应；并发步骤不做逐步骤数据库 diff（`then.db` 只写空差异），组后快照作为下一个顺序步骤的基线。适合验证 `required_lock_r` / `required_lock_w` 的锁等待和串行化。
 5. 任一步失败，进程以非零退出，并打印步骤、状态码、DB diff。
 
 ## 3. 与 tables 层的关系

@@ -41,8 +41,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: result
-                body: { kind: json, type: cap.services.auth.schemas.AuthResult }
+                body: { kind: json, type: cap.services.auth.schemas.AuthResult, from: cap.services.auth.services.login.returns.result }
             401:
               - { code: 60008, msg: platform.i18n.account.strings.auth.invalid_credentials }
               - { code: 60020, msg: platform.i18n.account.strings.auth.token_invalid }
@@ -76,8 +75,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.accepted
-                return: verification
-                body: { kind: json, type: cap.services.verification.schemas.VerificationSent }
+                body: { kind: json, type: cap.services.verification.schemas.VerificationSent, from: cap.services.verification.services.send.returns.verification }
             409:
               - { code: 60011, msg: platform.i18n.account.strings.auth.phone_taken }
               - { code: 60012, msg: platform.i18n.account.strings.auth.email_taken }
@@ -106,8 +104,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: result
-                body: { kind: json, type: cap.services.verification.schemas.VerificationResult }
+                body: { kind: json, type: cap.services.verification.schemas.VerificationResult, from: cap.services.verification.services.verify.returns.result }
             409:
               - { code: 60006, msg: platform.i18n.account.strings.illegal_transition }
               - { code: 60011, msg: platform.i18n.account.strings.auth.phone_taken }
@@ -140,8 +137,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: result
-                body: { kind: json, type: cap.services.token.schemas.RefreshResult }
+                body: { kind: json, type: cap.services.token.schemas.RefreshResult, from: cap.services.token.services.refresh.returns.result }
             401:
               - { code: 60020, msg: platform.i18n.account.strings.auth.token_invalid }
               - { code: 60021, msg: platform.i18n.account.strings.auth.token_expired }
@@ -185,8 +181,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: binding
-                body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
+                body: { kind: json, type: cap.services.auth.schemas.AuthBinding, from: cap.services.auth.services.bind_password.returns.binding }
             401:
               - { code: 60008, msg: platform.i18n.account.strings.auth.invalid_credentials }
             403:
@@ -219,8 +214,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: binding
-                body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
+                body: { kind: json, type: cap.services.auth.schemas.AuthBinding, from: cap.services.auth.services.bind_phone.returns.binding }
             403:
               - { code: 60005, msg: platform.i18n.account.strings.suspended }
             409:
@@ -251,8 +245,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: binding
-                body: { kind: json, type: cap.services.auth.schemas.AuthBinding }
+                body: { kind: json, type: cap.services.auth.schemas.AuthBinding, from: cap.services.auth.services.bind_email.returns.binding }
             403:
               - { code: 60005, msg: platform.i18n.account.strings.suspended }
             409:
@@ -281,8 +274,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: account
-                body: { kind: json, type: data.entities.account }
+                body: { kind: json, type: data.entities.account, from: cap.services.token.services.verify.returns.account }
             401:
               - { code: 60020, msg: platform.i18n.account.strings.auth.token_invalid }
               - { code: 60021, msg: platform.i18n.account.strings.auth.token_expired }

@@ -85,6 +85,7 @@ scenarios:
 - `dimension=positive` 必须无 `then.error` 且 status < 400；`dimension=negative` 必须有 `then.error` 且 status >= 400，错误码必须是 operation 业务错误。
 - 只为覆盖矩阵而写、尚未具备真实请求体的场景标 `pending: true`；`acceptance_http` 默认跳过，`-include-pending` 才执行。
 - 事件、响应头、响应体、`ignore_fields`、`ignore_columns` 规则与旧 HTTP 场景一致。
+- 需要验证事务锁的场景可在场景项声明 `concurrency: [ step_id, ... ]`：列出的步骤必须连续、至少两个且是场景内的 step；runner 在同一屏障后并发发起这些请求并分别断言响应，并发步骤的 `then.db` 只能写空差异，组后的顺序步骤断言最终状态。
 
 ### 3.3 pages（页面层）
 

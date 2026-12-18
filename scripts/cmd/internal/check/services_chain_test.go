@@ -612,6 +612,13 @@ func TestServiceReadOnlyRejectsTransitiveWriter(t *testing.T) {
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "tx_mode=read_only cannot call service cap.services.x.services.writer that writes tables") || !strings.Contains(got, "[service-transaction]") {
 		t.Fatalf("transitive writer not reported: %v", c.errs)
 	}
+	doc["tx_mode"] = "required_lock_r"
+	c = &Checker{serviceWrites: map[string]bool{"cap.services.x.services.writer": true}}
+	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
+		map[string]serviceMeta{"cap.services.x.services.writer": target}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "tx_mode=required_lock_r cannot call service cap.services.x.services.writer that writes tables") || !strings.Contains(got, "[service-transaction]") {
+		t.Fatalf("required_lock_r transitive writer not reported: %v", c.errs)
+	}
 }
 
 func TestServiceQueryOutputMatchesReturns(t *testing.T) {
@@ -676,8 +683,14 @@ func TestServiceReadOnlyRejectsWriteQuery(t *testing.T) {
 	if got := run("read_only"); !strings.Contains(got, "calls write query") || !strings.Contains(got, "[service-transaction]") {
 		t.Fatalf("read_only write query not reported: %s", got)
 	}
+	if got := run("required_lock_r"); !strings.Contains(got, "calls write query") || !strings.Contains(got, "[service-transaction]") {
+		t.Fatalf("required_lock_r write query not reported: %s", got)
+	}
 	if got := run("required"); strings.Contains(got, "calls write query") {
 		t.Fatalf("required write query reported: %s", got)
+	}
+	if got := run("required_lock_w"); strings.Contains(got, "calls write query") {
+		t.Fatalf("required_lock_w write query reported: %s", got)
 	}
 }
 

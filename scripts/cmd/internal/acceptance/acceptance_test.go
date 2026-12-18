@@ -5,7 +5,9 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 type fakeStore struct {
@@ -33,6 +35,29 @@ type fakeDoer struct {
 	status int
 	body   string
 	req    *http.Request
+}
+
+type barrierDoer struct {
+	mu      sync.Mutex
+	active  int
+	max     int
+	arrived chan struct{}
+	release chan struct{}
+}
+
+func (d *barrierDoer) Do(*http.Request) (*http.Response, error) {
+	d.mu.Lock()
+	d.active++
+	if d.active > d.max {
+		d.max = d.active
+	}
+	d.arrived <- struct{}{}
+	d.mu.Unlock()
+	<-d.release
+	d.mu.Lock()
+	d.active--
+	d.mu.Unlock()
+	return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"ok":true}`))}, nil
 }
 
 func (f *fakeDoer) Do(req *http.Request) (*http.Response, error) {
@@ -130,6 +155,51 @@ func TestRunScenarioDetectsMismatch(t *testing.T) {
 	}
 }
 
+func TestRunScenarioConcurrencyGroup(t *testing.T) {
+	store := &fakeStore{rows: []map[string][]map[string]any{
+		{"data.tables.account": {}},
+		{"data.tables.account": {}},
+	}}
+	doer := &barrierDoer{arrived: make(chan struct{}, 2), release: make(chan struct{})}
+	runner := &Runner{BaseURL: "http://api.test", Client: doer, Store: store}
+	scenario := Scenario{
+		ID:          "scenario.protocols.http.x.scenarios.concurrent",
+		Concurrency: []string{"read_a", "read_b"},
+		Steps: []Step{
+			{
+				ID:   "read_a",
+				HTTP: HTTPInfo{Method: "get", Path: "/x"},
+				Then: Then{Response: Response{Status: 200}},
+			},
+			{
+				ID:   "read_b",
+				HTTP: HTTPInfo{Method: "get", Path: "/x"},
+				Then: Then{Response: Response{Status: 200}},
+			},
+		},
+	}
+	done := make(chan ScenarioReport, 1)
+	go func() { done <- runner.RunScenario(context.Background(), scenario) }()
+	for i := 0; i < 2; i++ {
+		select {
+		case <-doer.arrived:
+		case <-time.After(2 * time.Second):
+			t.Fatal("concurrent requests did not reach the barrier together")
+		}
+	}
+	close(doer.release)
+	report := <-done
+	if report.Err != nil {
+		t.Fatal(report.Err)
+	}
+	if doer.max != 2 {
+		t.Fatalf("max concurrent requests = %d, want 2", doer.max)
+	}
+	if len(report.Steps) != 2 || len(report.Steps[0].Errors) != 0 || len(report.Steps[1].Errors) != 0 {
+		t.Fatalf("concurrent steps failed: %+v", report.Steps)
+	}
+}
+
 func TestDiffSnapshots(t *testing.T) {
 	before := map[string][]map[string]any{
 		"t": {
@@ -205,6 +275,35 @@ func TestParseManifest(t *testing.T) {
 	}
 	if len(sc.Steps) != 1 || sc.Steps[0].Then.Response.Status != 201 || sc.Steps[0].Then.DB.Unchanged != "strict" {
 		t.Fatalf("step = %+v", sc.Steps)
+	}
+}
+
+func TestParseManifestConcurrency(t *testing.T) {
+	data := []byte(`scenarios:
+  - id: scenario.protocols.http.x.scenarios.concurrent
+    concurrency: [ read_a, read_b ]
+    actor: { anonymous: false }
+    given: { clock: "2026-01-01T00:00:00Z", id_seq: [ 1 ], db: {} }
+    steps:
+      - id: read_a
+        operation: cap.protocols.http.x.get
+        http: { method: get, path: /x }
+        scenario:
+          when: {}
+          then: { response: { status: 200 }, db: { added: {}, changed: {}, removed: {}, unchanged: strict } }
+      - id: read_b
+        operation: cap.protocols.http.x.get
+        http: { method: get, path: /x }
+        scenario:
+          when: {}
+          then: { response: { status: 200 }, db: { added: {}, changed: {}, removed: {}, unchanged: strict } }
+`)
+	manifest, err := ParseManifest(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(manifest.Scenarios) != 1 || len(manifest.Scenarios[0].Concurrency) != 2 {
+		t.Fatalf("concurrency not parsed: %+v", manifest.Scenarios)
 	}
 }
 

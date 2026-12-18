@@ -37,7 +37,7 @@ services:
   - id: get
     summary: "按 ID 获取账号"
     visibility: public
-    tx_mode: read_only
+    tx_mode: required_lock_r
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }
@@ -368,7 +368,7 @@ services:
   - id: activate
     summary: "激活或解封账号"
     visibility: public
-    tx_mode: required
+    tx_mode: required_lock_w
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }

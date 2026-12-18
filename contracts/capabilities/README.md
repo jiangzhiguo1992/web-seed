@@ -131,7 +131,7 @@ queues / crons ──service──> services
 - 数据链是硬约束：`input` 只能引用 `params.*` 或前序 `step.*`；显式 `output` 必须被后续消费；分支汇聚要求前序生产者在所有路径上都已执行，或构成完备互斥切面。`[强制: service-input-format]` `[强制: service-input-order]` `[强制: service-chain]` `[强制: service-merge]`
 - 无匹配分支的 `when` 走该步骤自身的 `goto` 作为默认分支；`kind=when` 必须有非空 `when`。`[强制: service-when-shape]`
 - `logic` 声明 `errors` 时必须绑定非空 `rules`；纯变换可写空。`[强制: service-step-shape]`
-- 事务与写归属：`read_only` 不得直接或间接写表；`tx_mode` 取值 `required | required_lock | read_only | none`，其中 `required_lock` 在提交或回滚前对本事务读取/写入的数据加锁，禁止其他 SQL 或事务修改；非 `none` 的事务不得调用 `required`/`required_lock` 的 service；`kind: query` 只能写本文件 `owner_module` 的表。`[强制: service-transaction]` `[强制: service-owner-write]`
+- 事务与写归属：`read_only`、`required_lock_r` 不得直接或间接写表；`tx_mode` 取值 `required | required_lock_r | required_lock_w | read_only | none`；`required_lock_r` 对读取的数据加共享读锁（其他事务可并发读，提交/回滚前不得修改），`required_lock_w` 对读取/写入的数据加排他写锁（提交/回滚前其他 SQL 或事务不得读取或修改）；非 `none` 的事务不得调用 `required`/`required_lock_r`/`required_lock_w` 的 service；`kind: query` 只能写本文件 `owner_module` 的表。`[强制: service-transaction]` `[强制: service-owner-write]`
 - 能力必须有消费者：`service.used_by` 不得为空。`[强制: service-used-by]`
 
 ### 4.2 lifecycles：一个状态机，不是一组零散状态
@@ -174,7 +174,7 @@ queues / crons ──service──> services
 - paths 中的 service 必须与 HTTP 文件同 `owner_module`；跨模块能力只能通过模块内 service 间接编排。`[强制: http-module]`
 - 只写协议差异：请求 / 响应形状与 header；权限、审计、限流、事务不在这里；信封、平台 header、基线状态由 `platform/protocol/http/*.yaml` 定义、生成器注入。
 - 错误只写 `platform.errors.*` 引用，按状态分组并由 checker 与 service 错误闭包双向对账：service 每个可达错误（backend 错误经 `wire_mappings` 映射）必须有对应非 2xx 变体；非 2xx code 可取 owner_module 或 base 共用码表。`[强制: http-errors]`
-- 2xx 带 body 的 response 必须在 `body.value` 写完整引用 `cap.services.<file>.services.<service>.returns.<id>` 绑定 service 返回项；每个业务 return 必须恰好被一个 `body.value` 或响应头 `value` 绑定。2xx 响应头写 `type` + `value`（同一完整 returns 引用）表示动态头，只写 `type` 仅声明 schema，`Content-Type` 等静态头仍用 `value` 固定值；请求头可用 `to` 映射 `params.*`。operation 可写 `deprecated` 做单接口弃用，2xx 需声明 `Deprecation`/`Sunset`。`[强制: http-service-return]` `[强制: http-service-params]` `[强制: http-operation]`
+- 2xx 带 body 的 response 必须在 `body.from` 写完整引用 `cap.services.<file>.services.<service>.returns.<id>` 绑定 service 返回项；每个业务 return 必须恰好被一个 `body.from` 或响应头 `from` 绑定。2xx 响应头的 `from` 写同一完整 returns 引用表示动态头，此时必须同时声明 `type`；`value` 是固定值且与 `type` 二选一（`Content-Type` 等静态头用 `value`），`from` 不得与 `value` 同时声明。请求头仍可用 `to` 映射 `params.*`。operation 可写 `deprecated` 做单接口弃用，2xx 需声明 `Deprecation`/`Sunset`。`[强制: http-service-return]` `[强制: http-service-params]` `[强制: http-operation]`
 - 文件必须被 `project.yaml` 某个 api app 的 `includes` 收录，否则不生成 OpenAPI。`[强制: http-app-included]`
 
 ---

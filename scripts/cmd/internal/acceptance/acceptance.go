@@ -15,6 +15,7 @@ import (
 	"reflect"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"go.yaml.in/yaml/v4"
@@ -25,12 +26,13 @@ type Manifest struct {
 }
 
 type Scenario struct {
-	ID      string `yaml:"id"`
-	Flow    string `yaml:"flow"`
-	Pending bool   `yaml:"pending"`
-	Actor   Actor  `yaml:"actor"`
-	Given   Given  `yaml:"given"`
-	Steps   []Step `yaml:"steps"`
+	ID          string   `yaml:"id"`
+	Flow        string   `yaml:"flow"`
+	Pending     bool     `yaml:"pending"`
+	Actor       Actor    `yaml:"actor"`
+	Given       Given    `yaml:"given"`
+	Steps       []Step   `yaml:"steps"`
+	Concurrency []string `yaml:"concurrency"`
 }
 
 type Actor struct {
@@ -201,7 +203,32 @@ func (r *Runner) RunScenario(ctx context.Context, scenario Scenario) ScenarioRep
 		report.Err = fmt.Errorf("snapshot: %w", err)
 		return report
 	}
+	inGroup := map[string]bool{}
+	for _, id := range scenario.Concurrency {
+		inGroup[id] = true
+	}
+	handledConcurrent := map[string]bool{}
 	for _, step := range scenario.Steps {
+		if inGroup[step.ID] {
+			if handledConcurrent[step.ID] {
+				continue
+			}
+			group := make([]Step, 0, len(scenario.Concurrency))
+			for _, candidate := range scenario.Steps {
+				if inGroup[candidate.ID] && !handledConcurrent[candidate.ID] {
+					handledConcurrent[candidate.ID] = true
+					group = append(group, candidate)
+				}
+			}
+			groupReports, after, err := r.runConcurrentSteps(ctx, scenario, group, tables)
+			report.Steps = append(report.Steps, groupReports...)
+			if err != nil {
+				report.Err = err
+				break
+			}
+			before = after
+			continue
+		}
 		stepReport := StepReport{
 			StepID:     step.ID,
 			Operation:  step.Operation,
@@ -266,6 +293,92 @@ func (r *Runner) RunScenario(ctx context.Context, scenario Scenario) ScenarioRep
 		report.Steps = append(report.Steps, stepReport)
 	}
 	return report
+}
+
+// runConcurrentSteps 在同一屏障后并发发起一组请求，只断言各自响应；
+// 并发步骤不计算逐步 DB 差异，组后的顺序步骤以下一次 Snapshot 为基线。
+func (r *Runner) runConcurrentSteps(ctx context.Context, scenario Scenario, steps []Step, tables []string) ([]StepReport, map[string][]map[string]any, error) {
+	reports := make([]StepReport, len(steps))
+	type outcome struct {
+		idx  int
+		resp *http.Response
+		body []byte
+		err  error
+	}
+	results := make(chan outcome, len(steps))
+	var wg sync.WaitGroup
+	for i, step := range steps {
+		reports[i] = StepReport{
+			StepID:     step.ID,
+			Operation:  step.Operation,
+			WantStatus: step.Then.Response.Status,
+		}
+		req, err := r.BuildRequest(ctx, scenario, step)
+		if err != nil {
+			reports[i].Errors = append(reports[i].Errors, err.Error())
+			continue
+		}
+		wg.Add(1)
+		go func(i int, req *http.Request) {
+			defer wg.Done()
+			resp, err := r.Client.Do(req)
+			if err != nil {
+				results <- outcome{idx: i, err: fmt.Errorf("request: %w", err)}
+				return
+			}
+			body, readErr := io.ReadAll(resp.Body)
+			resp.Body.Close()
+			results <- outcome{idx: i, resp: resp, body: body, err: readErr}
+		}(i, req)
+	}
+	wg.Wait()
+	close(results)
+	for result := range results {
+		step := steps[result.idx]
+		stepReport := &reports[result.idx]
+		if result.resp == nil {
+			if result.err != nil {
+				stepReport.Errors = append(stepReport.Errors, result.err.Error())
+			}
+			continue
+		}
+		if result.err != nil {
+			stepReport.Errors = append(stepReport.Errors, "read body: "+result.err.Error())
+		}
+		stepReport.Status = result.resp.StatusCode
+		if result.resp.StatusCode != step.Then.Response.Status {
+			stepReport.Errors = append(stepReport.Errors, fmt.Sprintf("status = %d, want %d", result.resp.StatusCode, step.Then.Response.Status))
+		}
+		for name, want := range step.Then.Response.Headers {
+			if got := result.resp.Header.Get(name); fmt.Sprint(want) != got {
+				stepReport.Errors = append(stepReport.Errors, fmt.Sprintf("header %s = %q, want %v", name, got, want))
+			}
+		}
+		if hasValue(step.Then.Response.Body) {
+			var actual any
+			if len(result.body) == 0 {
+				stepReport.Errors = append(stepReport.Errors, "response body is empty")
+			} else if err := json.Unmarshal(result.body, &actual); err != nil {
+				stepReport.Errors = append(stepReport.Errors, "response body is not JSON: "+err.Error())
+			} else {
+				for _, path := range step.Then.Response.IgnoreFields {
+					removeJSONPath(actual, path)
+					removeJSONPath(step.Then.Response.Body, path)
+				}
+				if !equalJSON(actual, step.Then.Response.Body) {
+					stepReport.Errors = append(stepReport.Errors, fmt.Sprintf("response body mismatch: got %s", string(result.body)))
+				}
+			}
+		}
+		if len(step.Then.Events) > 0 {
+			stepReport.Warnings = append(stepReport.Warnings, fmt.Sprintf("events %v are not observable by this runner", step.Then.Events))
+		}
+	}
+	after, err := r.Store.Snapshot(ctx, tables)
+	if err != nil {
+		return reports, nil, fmt.Errorf("snapshot after concurrent steps: %w", err)
+	}
+	return reports, after, nil
 }
 
 func (r *Runner) BuildRequest(ctx context.Context, scenario Scenario, step Step) (*http.Request, error) {
@@ -649,7 +762,7 @@ func ParseManifest(data []byte) (Manifest, error) {
 	}
 	out := Manifest{}
 	for _, item := range raw.Scenarios {
-		sc := Scenario{ID: item.ID, Flow: item.Flow, Pending: item.Pending, Actor: item.Actor, Given: item.Given}
+		sc := Scenario{ID: item.ID, Flow: item.Flow, Pending: item.Pending, Actor: item.Actor, Given: item.Given, Concurrency: item.Concurrency}
 		for _, rawStep := range item.Steps {
 			when := asMap(rawStep.Scenario["when"])
 			then := asMap(rawStep.Scenario["then"])
@@ -679,12 +792,13 @@ type rawManifest struct {
 }
 
 type rawScenario struct {
-	ID      string    `yaml:"id"`
-	Flow    string    `yaml:"flow"`
-	Pending bool      `yaml:"pending"`
-	Actor   Actor     `yaml:"actor"`
-	Given   Given     `yaml:"given"`
-	Steps   []rawStep `yaml:"steps"`
+	ID          string    `yaml:"id"`
+	Flow        string    `yaml:"flow"`
+	Pending     bool      `yaml:"pending"`
+	Actor       Actor     `yaml:"actor"`
+	Given       Given     `yaml:"given"`
+	Steps       []rawStep `yaml:"steps"`
+	Concurrency []string  `yaml:"concurrency"`
 }
 
 type rawStep struct {

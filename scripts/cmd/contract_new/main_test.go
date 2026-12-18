@@ -839,7 +839,7 @@ paths:
                 body:
                   kind: json
                   type: cap.services.scaffold.schemas.GetOutput
-                  value: cap.services.scaffold.services.get.returns.value
+                  from: cap.services.scaffold.services.get.returns.value
           used_by:
             - feature.flows.scaffold.operations.example.steps.example
 `

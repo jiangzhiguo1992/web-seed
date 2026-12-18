@@ -468,6 +468,7 @@ func (c *Checker) checkProtocolScenarioItem(where, caseID string, sc map[string]
 			}
 		}
 	}
+	c.checkProtocolScenarioConcurrency(where, steps, sc["concurrency"])
 	for table := range allTargets {
 		if !covered[table] {
 			c.rulef("protocol-scenario-db", "%s: table %s is in the service chain but not covered by given/then", where, table)
@@ -475,6 +476,51 @@ func (c *Checker) checkProtocolScenarioItem(where, caseID string, sc map[string]
 	}
 	_ = allWrites
 	c.protocolCases[caseID] = caseOps
+}
+
+func (c *Checker) checkProtocolScenarioConcurrency(where string, steps []any, raw any) {
+	ids := stringList(raw)
+	if len(ids) == 0 {
+		return
+	}
+	index := map[string]int{}
+	for i, rawStep := range steps {
+		step, _ := asMap(rawStep)
+		index[stringValue(step["id"])] = i
+	}
+	group := map[string]bool{}
+	first, last := -1, -1
+	for _, id := range ids {
+		i, ok := index[id]
+		if !ok {
+			c.rulef("protocol-scenario-structure", "%s: concurrency references unknown step %s", where, id)
+			continue
+		}
+		group[id] = true
+		if first < 0 || i < first {
+			first = i
+		}
+		if i > last {
+			last = i
+		}
+	}
+	if first >= 0 && last-first+1 != len(group) {
+		c.rulef("protocol-scenario-structure", "%s: concurrency steps must be contiguous in steps: %v", where, ids)
+	}
+	for _, rawStep := range steps {
+		step, _ := asMap(rawStep)
+		id := stringValue(step["id"])
+		if !group[id] {
+			continue
+		}
+		then, _ := asMap(step["then"])
+		db, _ := asMap(then["db"])
+		for _, key := range []string{"added", "changed", "removed"} {
+			if len(asMapValue(db[key])) > 0 {
+				c.rulef("protocol-scenario-structure", "%s: concurrency step %s must not declare then.db.%s; assert final state in a following sequential step", where, id, key)
+			}
+		}
+	}
 }
 
 func (c *Checker) checkPageScenarios() {

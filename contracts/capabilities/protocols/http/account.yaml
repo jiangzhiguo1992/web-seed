@@ -41,8 +41,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: page
-                body: { kind: json, type: cap.services.account.schemas.AccountPage }
+                body: { kind: json, type: cap.services.account.schemas.AccountPage, from: cap.services.account.services.list.returns.page }
           used_by:
             - feature.flows.account.operations.browse.steps.list
 
@@ -62,8 +61,7 @@ paths:
                   - { name: Location, required: true, type: _types.basics.string, description: "新账号资源地址" }
                 code: 0
                 msg: platform.i18n.base.strings.created
-                return: account
-                body: { kind: json, type: data.entities.account }
+                body: { kind: json, type: data.entities.account, from: cap.services.account.services.create.returns.account }
             409:
               - { code: 60002, msg: platform.i18n.account.strings.number_taken }
               - { code: 60006, msg: platform.i18n.account.strings.illegal_transition }
@@ -89,8 +87,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: account
-                body: { kind: json, type: data.entities.account }
+                body: { kind: json, type: data.entities.account, from: cap.services.account.services.get.returns.account }
             403:
               - { code: 10003, msg: platform.i18n.base.strings.forbidden }
             404:
@@ -115,8 +112,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: account
-                body: { kind: json, type: data.entities.account }
+                body: { kind: json, type: data.entities.account, from: cap.services.account.services.update.returns.account }
             403:
               - { code: 10003, msg: platform.i18n.base.strings.forbidden }
             404:
@@ -168,8 +164,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: account
-                body: { kind: json, type: data.entities.account }
+                body: { kind: json, type: data.entities.account, from: cap.services.account.services.activate.returns.account }
             404:
               - { code: 60001, msg: platform.i18n.account.strings.not_found }
             409:
@@ -196,8 +191,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: account
-                body: { kind: json, type: data.entities.account }
+                body: { kind: json, type: data.entities.account, from: cap.services.account.services.suspend.returns.account }
             404:
               - { code: 60001, msg: platform.i18n.account.strings.not_found }
             409:

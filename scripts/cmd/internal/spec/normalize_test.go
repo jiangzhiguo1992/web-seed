@@ -664,7 +664,7 @@ func TestNormalizeHTTPHeaderMappings(t *testing.T) {
 		"response": map[string]any{"201": map[string]any{
 			"msg": "ok",
 			"headers": []any{
-				map[string]any{"name": "Location", "type": "_types.basics.string", "value": "cap.services.x.services.post.returns.url", "description": "location"},
+				map[string]any{"name": "Location", "type": "_types.basics.string", "from": "cap.services.x.services.post.returns.url", "description": "location"},
 			},
 		}},
 	})
@@ -700,5 +700,31 @@ func TestNormalizeHTTPHeaderMappings(t *testing.T) {
 	err := normalizeTestDocument(bad, testResolve, false, testNormalizeOptions())
 	if err == nil || !strings.Contains(err.Error(), "to") && !strings.Contains(err.Error(), "type") {
 		t.Fatalf("normalize invalid header mapping must fail on type/to: %v", err)
+	}
+}
+
+func TestNormalizeHTTPResponseHeaderFromValueConflicts(t *testing.T) {
+	cases := []struct {
+		name   string
+		header map[string]any
+		want   string
+	}{
+		{name: "value-type", header: map[string]any{"name": "X-Test", "value": "fixed", "type": "_types.basics.string", "description": "x"}, want: "type or value, not both"},
+		{name: "from-no-type", header: map[string]any{"name": "X-Test", "from": "cap.services.x.services.post.returns.url", "description": "x"}, want: "from requires type"},
+		{name: "from-value", header: map[string]any{"name": "X-Test", "from": "cap.services.x.services.post.returns.url", "value": "fixed", "description": "x"}, want: "from or value, not both"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			doc := httpDoc(map[string]any{
+				"request": map[string]any{"headers": []any{}},
+				"response": map[string]any{"201": map[string]any{
+					"msg": "ok", "headers": []any{tc.header},
+				}},
+			})
+			err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions())
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("want error %q, got %v", tc.want, err)
+			}
+		})
 	}
 }

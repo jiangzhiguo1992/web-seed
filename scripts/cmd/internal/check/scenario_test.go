@@ -323,3 +323,37 @@ func TestPageScenarioProtocolsOptionalWithoutCalls(t *testing.T) {
 		t.Fatalf("no-call action should not require protocols: %v", c.errs)
 	}
 }
+
+func TestProtocolScenarioConcurrencyValidation(t *testing.T) {
+	step := func(id string, db map[string]any) map[string]any {
+		return map[string]any{"id": id, "then": map[string]any{"db": db}}
+	}
+	emptyDB := func() map[string]any {
+		return map[string]any{"added": map[string]any{}, "changed": map[string]any{}, "removed": map[string]any{}, "unchanged": "strict"}
+	}
+	steps := []any{step("a", emptyDB()), step("b", emptyDB()), step("c", emptyDB())}
+	c := &Checker{}
+	c.checkProtocolScenarioConcurrency("where", steps, []any{"a", "b"})
+	if len(c.errs) != 0 {
+		t.Fatalf("valid concurrency group reported: %v", c.errs)
+	}
+
+	c.errs = nil
+	c.checkProtocolScenarioConcurrency("where", steps, []any{"a", "c"})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "concurrency steps must be contiguous") {
+		t.Fatalf("non-contiguous group not reported: %v", c.errs)
+	}
+
+	c.errs = nil
+	withChange := []any{step("a", emptyDB()), step("b", map[string]any{"added": map[string]any{"data.tables.x": []any{map[string]any{"id": 1}}}, "changed": map[string]any{}, "removed": map[string]any{}, "unchanged": "strict"})}
+	c.checkProtocolScenarioConcurrency("where", withChange, []any{"a", "b"})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must not declare then.db.added") {
+		t.Fatalf("concurrency step db diff not reported: %v", c.errs)
+	}
+
+	c.errs = nil
+	c.checkProtocolScenarioConcurrency("where", steps, []any{"a", "missing"})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "references unknown step missing") {
+		t.Fatalf("unknown concurrency step not reported: %v", c.errs)
+	}
+}

@@ -1025,7 +1025,7 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 	retID, retRefOK := splitServiceReturnRef(retRef, serviceRef)
 	if code == 204 {
 		if retRef != "" {
-			c.rulef("http-service-return", "%s %s %s: 204 must not declare return value", rel, method, path)
+			c.rulef("http-service-return", "%s %s %s: 204 must not declare body.from", rel, method, path)
 		}
 		if len(target.returns) != 0 {
 			c.rulef("http-service-return", "%s %s %s: 204 requires service %s without business returns", rel, method, path, serviceRef)
@@ -1040,9 +1040,9 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 		return
 	}
 	if retRef == "" {
-		c.rulef("http-service-return", "%s %s %s: 2xx response %s must declare body.value as full service return reference", rel, method, path, status)
+		c.rulef("http-service-return", "%s %s %s: 2xx response %s must declare body.from as full service return reference", rel, method, path, status)
 	} else if !retRefOK {
-		c.rulef("http-service-return", "%s %s %s: 2xx response %s body.value %s must be a full service return reference of %s", rel, method, path, status, retRef, serviceRef)
+		c.rulef("http-service-return", "%s %s %s: 2xx response %s body.from %s must be a full service return reference of %s", rel, method, path, status, retRef, serviceRef)
 	}
 	kind := bodyKindByMediaType(bodyTypes, mediaType)
 	switch kind {
@@ -1159,12 +1159,12 @@ func (c *Checker) checkHTTPResponseHeaderReturns(rel, method, path, serviceRef s
 			}
 			retID, ok := splitServiceReturnRef(ref, serviceRef)
 			if !ok {
-				c.rulef("http-service-return", "%s %s %s: response %s header %s value %s must be a full service return reference of %s", rel, method, path, status, name, ref, serviceRef)
+				c.rulef("http-service-return", "%s %s %s: response %s header %s from %s must be a full service return reference of %s", rel, method, path, status, name, ref, serviceRef)
 				continue
 			}
 			ret, ok := target.returns[retID]
 			if !ok {
-				c.rulef("http-service-return", "%s %s %s: response %s header %s value %s refers to unknown service return", rel, method, path, status, name, ref)
+				c.rulef("http-service-return", "%s %s %s: response %s header %s from %s refers to unknown service return", rel, method, path, status, name, ref)
 				continue
 			}
 			schema, _ := asMap(header["schema"])
@@ -1586,16 +1586,27 @@ func (c *Checker) checkHTTPHeaderKind(where string, index int, raw any, request 
 		return
 	}
 	if strings.EqualFold(name, "Content-Type") {
+		if header["from"] != nil || header["type"] != nil {
+			c.rulef("http-source-headers", "%s[%d] (%s): Content-Type header allows value only", where, index, name)
+		}
 		if kinds != 1 {
 			c.rulef("http-source-headers", "%s[%d] (%s): Content-Type header must declare exactly one of value/type", where, index, name)
 		}
 		return
 	}
-	value, hasValue := header["value"].(string)
-	if hasValue && header["type"] != nil {
-		if !strings.HasPrefix(value, "cap.services.") {
-			c.rulef("http-source-headers", "%s[%d] (%s): response header value with type must be a full cap.services...returns... reference", where, index, name)
-		}
+	_, hasValue := header["value"]
+	_, hasType := header["type"]
+	_, hasFrom := header["from"]
+	if hasValue && hasType {
+		c.rulef("http-source-headers", "%s[%d] (%s): response header must declare value or type, not both", where, index, name)
+	}
+	if hasFrom && hasValue {
+		c.rulef("http-source-headers", "%s[%d] (%s): response header must declare from or value, not both", where, index, name)
+	}
+	if hasFrom && !hasType {
+		c.rulef("http-source-headers", "%s[%d] (%s): response header from requires type", where, index, name)
+	}
+	if hasFrom || hasValue || hasType {
 		return
 	}
 	if kinds != 1 {

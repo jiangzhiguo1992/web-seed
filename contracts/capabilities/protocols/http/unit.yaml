@@ -38,14 +38,14 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: page
-                body: { kind: json, type: cap.services.unit.schemas.UnitPage }
+                body: { kind: json, type: cap.services.unit.schemas.UnitPage, from: cap.services.unit.services.list.returns.page }
           used_by: [ ]
 
       unit/{code}:
         get:
           summary: "按编码获取计量单位"
           service: cap.services.unit.services.get
+          deprecated: true
           request:
             headers:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
@@ -56,10 +56,12 @@ paths:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                  - { name: X-Unit-Code, required: true, type: _types.basics.string, from: cap.services.unit.services.get.returns.code, description: "按返回的 code 动态填充" }
+                  - { name: Deprecation, required: true, value: "true", description: "该 operation 已弃用" }
+                  - { name: Sunset, required: true, value: "Wed, 31 Dec 2026 23:59:59 GMT", description: "该 operation 停止支持的时间" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: unit
-                body: { kind: json, type: data.entities.unit }
+                body: { kind: json, type: data.entities.unit, from: cap.services.unit.services.get.returns.unit }
             404:
               - { code: 30012, msg: platform.i18n.common.strings.unit.not_found }
             500:
@@ -85,6 +87,5 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: page
-                body: { kind: json, type: cap.services.unit.schemas.UnitPage }
+                body: { kind: json, type: cap.services.unit.schemas.UnitPage, from: cap.services.unit.services.list_children.returns.page }
           used_by: [ ]

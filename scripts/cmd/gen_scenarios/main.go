@@ -148,11 +148,12 @@ type httpStepEntry struct {
 }
 
 type protocolScenarioEntry struct {
-	ID      string          `yaml:"id"`
-	Pending bool            `yaml:"pending,omitempty"`
-	Actor   map[string]any  `yaml:"actor"`
-	Given   map[string]any  `yaml:"given"`
-	Steps   []httpStepEntry `yaml:"steps"`
+	ID          string          `yaml:"id"`
+	Pending     bool            `yaml:"pending,omitempty"`
+	Actor       map[string]any  `yaml:"actor"`
+	Given       map[string]any  `yaml:"given"`
+	Steps       []httpStepEntry `yaml:"steps"`
+	Concurrency []string        `yaml:"concurrency,omitempty"`
 }
 
 type pageStepEntry struct {
@@ -220,7 +221,7 @@ func buildProtocols(root string) ([]byte, []coverageEntry, error) {
 			scenario := asMap(raw)
 			name, _ := scenario["id"].(string)
 			pending, _ := scenario["pending"].(bool)
-			entry := protocolScenarioEntry{ID: fileID + ".scenarios." + name, Pending: pending, Actor: asMap(scenario["actor"]), Given: asMap(scenario["given"])}
+			entry := protocolScenarioEntry{ID: fileID + ".scenarios." + name, Pending: pending, Actor: asMap(scenario["actor"]), Given: asMap(scenario["given"]), Concurrency: stringValues(scenario["concurrency"])}
 			for _, rawStep := range asList(scenario["steps"]) {
 				step := asMap(rawStep)
 				opID, _ := step["operation"].(string)

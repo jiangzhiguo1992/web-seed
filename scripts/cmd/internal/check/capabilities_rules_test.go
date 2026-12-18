@@ -3256,7 +3256,7 @@ paths:
           body:
             kind: binary
             type: _types.basics.string
-            value: cap.services.x.services.get.returns.data
+            from: cap.services.x.services.get.returns.data
 `)
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root, valueTypes: ValueTypes{TypeFamilies: map[string]ValueTypeFamily{"string": {}}}}
@@ -3460,6 +3460,48 @@ func TestHTTPHeaderKindsResponseAuth(t *testing.T) {
 	for _, want := range []string{"response.200.headers[0] (X-Auth): header must declare exactly one of value/type", "Authorization must declare type, not a fixed value"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in %v", want, c.errs)
+		}
+	}
+}
+
+func TestHTTPResponseHeaderFromAndValue(t *testing.T) {
+	doc := map[string]any{
+		"paths": map[string]any{
+			"admin": map[string]any{
+				"v1": map[string]any{
+					"x": map[string]any{
+						"get": map[string]any{
+							"request": map[string]any{"headers": []any{}},
+							"response": map[string]any{
+								"200": []any{map[string]any{"headers": []any{
+									map[string]any{"name": "X-Ok-From", "required": true, "type": "_types.basics.string", "from": "cap.services.x.services.get.returns.url"},
+									map[string]any{"name": "X-Ok-Value", "required": true, "value": "fixed"},
+									map[string]any{"name": "X-From-No-Type", "required": true, "from": "cap.services.x.services.get.returns.url"},
+									map[string]any{"name": "X-Both-From-Value", "required": true, "type": "_types.basics.string", "from": "cap.services.x.services.get.returns.url", "value": "fixed"},
+									map[string]any{"name": "X-Both-Type-Value", "required": true, "type": "_types.basics.string", "value": "fixed"},
+								}}},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+	c := &Checker{}
+	c.checkHTTPHeaderKinds("x.yaml", doc)
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{
+		"X-From-No-Type): response header from requires type",
+		"X-Both-From-Value): response header must declare from or value, not both",
+		"X-Both-Type-Value): response header must declare value or type, not both",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in %v", want, c.errs)
+		}
+	}
+	for _, name := range []string{"X-Ok-From", "X-Ok-Value"} {
+		if strings.Contains(got, name) {
+			t.Fatalf("valid response header %s reported: %v", name, c.errs)
 		}
 	}
 }

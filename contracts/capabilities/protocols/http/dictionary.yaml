@@ -44,8 +44,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: page
-                body: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage }
+                body: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage, from: cap.services.dictionary.services.list_roots.returns.page }
           used_by:
             - feature.flows.dictionary.operations.list.steps.list
 
@@ -65,8 +64,7 @@ paths:
                   - { name: Location, required: true, type: _types.basics.string, description: "新字典资源地址" }
                 code: 0
                 msg: platform.i18n.base.strings.created
-                return: dictionary
-                body: { kind: json, type: data.entities.dictionary }
+                body: { kind: json, type: data.entities.dictionary, from: cap.services.dictionary.services.create.returns.dictionary }
             409:
               - { code: 30002, msg: platform.i18n.common.strings.dictionary.code_taken }
             422:
@@ -91,8 +89,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: result
-                body: { kind: json, type: cap.services.dictionary.schemas.ImportResult }
+                body: { kind: json, type: cap.services.dictionary.schemas.ImportResult, from: cap.services.dictionary.services.import.returns.result }
             409:
               - { code: 30002, msg: platform.i18n.common.strings.dictionary.code_taken }
             422:
@@ -117,8 +114,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: dictionary
-                body: { kind: json, type: data.entities.dictionary }
+                body: { kind: json, type: data.entities.dictionary, from: cap.services.dictionary.services.get.returns.dictionary }
             404:
               - { code: 30001, msg: platform.i18n.common.strings.dictionary.not_found }
             409:
@@ -142,8 +138,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: dictionary
-                body: { kind: json, type: data.entities.dictionary }
+                body: { kind: json, type: data.entities.dictionary, from: cap.services.dictionary.services.get_by_id.returns.dictionary }
             404:
               - { code: 30001, msg: platform.i18n.common.strings.dictionary.not_found }
           used_by:
@@ -166,8 +161,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: dictionary
-                body: { kind: json, type: data.entities.dictionary }
+                body: { kind: json, type: data.entities.dictionary, from: cap.services.dictionary.services.update.returns.dictionary }
             404:
               - { code: 30001, msg: platform.i18n.common.strings.dictionary.not_found }
             422:
@@ -213,8 +207,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: page
-                body: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage }
+                body: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage, from: cap.services.dictionary.services.list_children.returns.page }
           used_by:
             - feature.flows.dictionary.operations.children.steps.children
 
@@ -236,8 +229,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: dictionary
-                body: { kind: json, type: data.entities.dictionary }
+                body: { kind: json, type: data.entities.dictionary, from: cap.services.dictionary.services.set_status.returns.dictionary }
             404:
               - { code: 30001, msg: platform.i18n.common.strings.dictionary.not_found }
             409:
@@ -263,8 +255,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                return: dictionary
-                body: { kind: json, type: data.entities.dictionary }
+                body: { kind: json, type: data.entities.dictionary, from: cap.services.dictionary.services.move.returns.dictionary }
             404:
               - { code: 30001, msg: platform.i18n.common.strings.dictionary.not_found }
             422:
