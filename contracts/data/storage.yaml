@@ -47,8 +47,8 @@ objects:
         filename_column: data.tables.attachment.columns.original_name
         content_type_column: data.tables.attachment.columns.content_type
         size_column: data.tables.attachment.columns.size_bytes
-        checksum_column: data.tables.attachment.columns.sha256
         visibility_column: data.tables.attachment.columns.visibility
+        checksum_column: data.tables.attachment.columns.sha256
         checksum_algorithm: sha256
         max_bytes: 10485760
         storage_class: standard
@@ -66,8 +66,8 @@ objects:
         filename_column: data.tables.attachment.columns.original_name
         content_type_column: data.tables.attachment.columns.content_type
         size_column: data.tables.attachment.columns.size_bytes
-        checksum_column: data.tables.attachment.columns.sha256
         visibility_column: data.tables.attachment.columns.visibility
+        checksum_column: data.tables.attachment.columns.sha256
         checksum_algorithm: sha256
         max_bytes: 10485760
         storage_class: standard

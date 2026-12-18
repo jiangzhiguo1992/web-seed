@@ -120,8 +120,8 @@ fields:
       - { name: filename_column, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "原始文件名展示列；对应对象元数据 filename / Content-Disposition，不参与 key 生成" }
       - { name: content_type_column, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "MIME 类型列；对应对象的 Content-Type 元数据" }
       - { name: size_column, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "对象字节数列；用于上传预检、配额与完成校验" }
-      - { name: checksum_column, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "对象内容摘要列；与 checksum_algorithm 对应，用于完整性/去重校验，不参与对象存储寻址" }
       - { name: visibility_column, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "访问级别列；其值决定对象 ACL 与签名策略，适配器必须按值执行，不能只存数据库字段" }
+      - { name: checksum_column, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "对象内容摘要列；与 checksum_algorithm 对应，用于完整性/去重校验，不参与对象存储寻址" }
       - { name: checksum_algorithm, type: _types.basics.string, required: false, enum: [ sha256, sha1, md5 ], description: "内容摘要算法；声明 checksum_column 时必须同时声明，未声明 checksum_column 时禁止声明" }
       - { name: min_bytes, type: _types.basics.integer.64, required: false, min: 0, description: "单个对象允许的最小字节数；用于拒绝空对象/压缩炸弹边界" }
       - { name: max_bytes, type: _types.basics.integer.64, required: false, min: 1, description: "单个对象允许的最大字节数；应与上传配置 platform.configs.backend.protocols.http.limits.upload_bytes 的约束一致" }
