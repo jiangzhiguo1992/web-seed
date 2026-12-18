@@ -49,6 +49,8 @@ fields:
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: kind, type: _types.basics.string, required: true, enum: [ event, command ], description: "投递模型：event=广播，每个消费者收到同一条消息，至少一个消费者；command=点对点，恰好一个消费者" }
       - { name: ordering, type: _types.basics.string, required: true, enum: [ none, order ], description: "消息顺序语义：none=不保证顺序；order=按队列 id 有序消费" }
+      - { name: delay, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "投递延迟：入队后延迟该时长才可被消费" }
+      - { name: timeout, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "消息存活时长：入队后超过该时长未被消费则过期；不是消费者执行超时" }
       - name: payload
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -60,8 +62,6 @@ fields:
           - { name: required, type: _types.basics.boolean, required: true, description: "载荷字段是否必填" }
           - { name: description, type: _types.basics.string, required: true, description: "载荷字段说明" }
       - { name: emitted_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*|platform\.protocol\.http\.[a-z][a-z0-9_.-]*)$', description: "投递该队列的全部 kind=queue service step，以及 platform.protocol.http.* 平台协议组件引用（如 platform.protocol.http.middleware.audits，不限于 audits）；必须精确等于，由 gen-graph 写入并保留 platform.protocol.http.* 声明" }
-      - { name: delay, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "投递延迟：入队后延迟该时长才可被消费" }
-      - { name: timeout, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "消息存活时长：入队后超过该时长未被消费则过期；不是消费者执行超时" }
       - name: consumers
         type: _types.structures.list<_types.structures.object>
         required: true
