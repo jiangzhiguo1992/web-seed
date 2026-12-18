@@ -121,7 +121,7 @@ fields:
         item_fields:
           - { name: archive, type: _types.basics.string, required: true, pattern: '^data\.storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "归档引用" }
           - { name: promotable, type: _types.basics.boolean, required: true, description: "本查询是否回迁；必须与 storage 归档条目的 promotable 一致" }
-          - { name: age_by, type: _types.basics.string, required: false, enum: [ created_at, updated_at ], description: "回迁时更新的年龄列；promotable:true 时必填且必须与 storage 一致" }
+          - { name: age_by, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "回迁时更新的年龄列 id；promotable:true 时必填且必须与 storage 一致" }
       - { name: caches, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.storage\.caches\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_:-]*$', description: "缓存副本；读为读穿透，写为写后同步" }
       - name: params
         type: _types.structures.list<_types.structures.object>
@@ -129,24 +129,10 @@ fields:
         description: "方法入参"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "参数名" }
-          - { name: type, type: _types.basics.string, required: true, pattern: '^((\*?(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*))|context\.Context|_types\.structures\.list<(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|_types\.structures\.object|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)>)$', description: "_types.basics.*、data.enums.* 或裸 context.Context；_types.structures.list<T> 表示数组" }
-          - { name: column, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "绑定列；数组参数绑定元素列" }
-          - { name: expr, type: _types.basics.string, soft: true, required: false, description: "参数表达式；与 column 互斥" }
+          - { name: type, type: _types.basics.string, required: true, pattern: '^((\*?(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*))|context\.Context|_types\.structures\.list<(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|_types\.structures\.object|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)>)$', description: "_types.basics.*、data.enums.* 或裸 context.Context；复杂结构在外部 schema 或自定义类型定义" }
           - { name: nullable, type: _types.basics.boolean, required: false, default: false, description: "是否可空" }
           - { name: default, type: _types.basics.any, required: false, description: "null 时的默认值" }
           - { name: description, type: _types.basics.string, required: false, description: "参数说明" }
-          - name: fields
-            type: _types.structures.list<_types.structures.object>
-            required: false
-            min_items: 1
-            unique_key: name
-            description: "对象或对象列表参数的元素字段；其他类型禁止"
-            item_fields:
-              - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "字段名" }
-              - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)$', description: "字段类型" }
-              - { name: required, type: _types.basics.boolean, required: false, default: false, description: "是否必传" }
-              - { name: nullable, type: _types.basics.boolean, required: false, default: false, description: "是否可空" }
-              - { name: description, type: _types.basics.string, required: false, description: "字段说明" }
       - name: returns
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -155,14 +141,13 @@ fields:
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "返回字段名" }
           - { name: list, type: _types.basics.boolean, required: false, default: false, description: "是否为列表" }
-          - { name: kind, type: _types.basics.string, required: true, enum: [ affected_rows, scalar, entity, columns, error ], description: "返回项类型" }
+          - { name: kind, type: _types.basics.string, required: true, enum: [ scalar, entity, columns, error ], description: "返回项类型" }
           - { name: type, type: _types.basics.string, required: false, pattern: '^(\*?(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*))|_types\.structures.list<(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|_types\.structures\.object|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*))>)$', description: "返回项类型；kind 对应约束见 query-returns" }
           - { name: columns, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "kind=columns 的投影列；没有对应 entity 时使用" }
           - { name: nullable, type: _types.basics.boolean, required: false, default: false, description: "结果是否可空" }
           - { name: description, type: _types.basics.string, required: false, description: "返回字段说明" }
       - { name: errors, type: _types.structures.set<_types.basics.string>, required: true, unique: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "查询可能返回的错误；必须覆盖所引用 constraints[].on_violation 与 create/update 写表所用 index_ref 索引的 errors；无则写 []" }
-      - { name: order_by, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "支持排序的字段（列名）及其顺序；必须与 index_ref 索引列尾部有序对齐，且不得与 where 参数列冲突" }
-      - { name: constraints, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.constraints\.ck_[a-z][a-z0-9_]*$', description: "本查询写入时依赖的表 CHECK 约束 ID；反向 constraint.used_by 按此字段写回" }
+      - { name: constraints, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.constraints\.ck_[a-z][a-z0-9_]*$', description: "本查询写入时依赖的表约束 ID；反向 constraint.used_by 按此字段写回" }
       - name: index_ref
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -177,30 +162,28 @@ fields:
 rules:
   - { id: query-key-order, text: "查询契约字段顺序必须与 _meta/data.queries.yaml 的 fields 顺序一致；嵌套对象同序", implemented_by: [ query-key-order ] }
   - { id: query-name-unique, text: "query.id 派生的项 ID（<文件 id>.queries.<id>）必须全局唯一；改名即新 ID；同一 id 或 snake_case 冲突都不允许", implemented_by: [ query-name-unique ] }
-  - { id: query-shape, text: "affected_rows 不得为列表，必须是唯一非 error 返回项；columns 返回也必须是唯一非 error 返回项；两者不得带互斥字段；nullable 只允许 scalar/entity/columns", implemented_by: [ query-shape ] }
+  - { id: query-shape, text: "columns 返回必须是唯一非 error 返回项，不得带互斥字段；nullable 只允许 scalar/entity/columns", implemented_by: [ query-shape ] }
   - { id: query-table-shape, text: "tables 非空、每张表必须存在、不得指向 data.tables.base；第一项的表为主表；同一表可按 kind 重复", implemented_by: [ query-table-shape ] }
   - { id: query-table-kind, text: "tables[].kind 是 create/delete/update/read，同一 (table, kind) 只能出现一次；columns 非空、去重、必须属于该表；对每个查询，(table, kind, column) 三元组必须与 crud 四个映射中的归属双向完全一致，不得偏移或遗漏", implemented_by: [ query-table-kind ] }
-  - { id: query-table-derived, text: "tables[].columns 必须包含可机械派生的列：read 包含同表（存在 read 项且不存在 create 项时）的 index_ref[].columns（create 的索引可能是 ON CONFLICT 冲突目标）、kind=columns 的返回列、entity 返回的实体表全部列；只读查询的 read 还包含 params[].column；create 包含 params[].column。update/delete 的语义列（updated_at/deleted_at/谓词/非参数写入）必须手写，不在派生范围", implemented_by: [ query-table-derived ] }
+  - { id: query-table-derived, text: "tables[].columns 必须包含可机械派生的列：read 包含同表（存在 read 项且不存在 create 项时）的 index_ref[].columns（create 的索引可能是 ON CONFLICT 冲突目标）、kind=columns 的返回列、entity 返回的实体表全部列；update/delete 的语义列必须手写，不在派生范围", implemented_by: [ query-table-derived ] }
   - { id: query-crud-scope, text: "crud.tables 是手写范围：tables[].table 是全路径表 ID、去重、存在且不得指向 data.tables.base；每张物理表最多被一个查询文件的 crud.tables 声明；queries[].tables 的每张表必须落在其中（允许预留未使用的表）；crud 键的 <table> 必须唯一解析到 tables[].table，<column> 必须属于该表；值中的查询名必须存在且属于本文件", implemented_by: [ query-crud-scope ] }
   - { id: query-crud-storage, text: "crud.tables[].archives/caches 由 gen-graph 写入，禁止手改；archives 必须等于 storage.tables 中 archive_of 指向本表的归档集合，caches 必须等于 storage.caches 中 cache_of 指向本表的缓存集合；每项必须存在且反向指向本表", implemented_by: [ query-crud-storage ] }
   - { id: query-crud-coverage, text: "crud 的四个 kind 映射中，每个映射都必须覆盖 crud.tables 中每张表（含预留表）的全部列（空列表表示该 kind 没有查询操作该列）；本文件每个查询必须至少出现在一个映射中", implemented_by: [ query-crud-coverage ] }
-  - { id: query-params, text: "params 第一项必须是 ctx context.Context，ctx 不得绑定 column/expr/default/nullable 且不得声明 fields；params 的 id 不得重复；未绑定 column 时 type 必须是 _types.basics.*、_types.customs.* 或 data.enums.*；column/expr 互斥且 expr 非空；default 只在 nullable:true 时允许；type 为 _types.structures.object/_types.structures.list<_types.structures.object> 时必须声明非空 fields（name/type/required/nullable），且 fields[].type 必须是标量（_types.basics.* / _types.customs.* / data.enums.*），容器类型用新的对象参数表达；其他类型禁止 fields；checker 校验可判定的标量 default 类型/数组外层，枚举值与数组元素交给生成器", implemented_by: [ query-params ] }
-  - { id: query-param-column, text: "params[].column 必须属于查询的 tables；param.type 的类型族必须与列类型族兼容（数组参数校验元素类型；data.enums.* 按 integer 列校验；integer 参数的位宽（类型 variant）必须等于列的位宽，_types.customs.id=64）；ctx 不参与列绑定", implemented_by: [ query-param-column ] }
+  - { id: query-params, text: "params 第一项必须是 ctx context.Context，ctx 不得写 default/nullable；params 的 id 不得重复；type 必须是合法的类型引用；default 只在 nullable:true 时允许；复杂结构在外部 schema 或自定义类型定义，不在 query 内声明 fields；checker 校验可判定的标量 default 类型/数组外层，枚举值与数组元素交给生成器", implemented_by: [ query-params ] }
   - { id: query-pagination, text: "offset/limit 是保留分页参数名，出现时必须 type=integer.32（含 _types.customs.page_offset/page_limit）、nullable:true、default 必填；offset 默认 0，limit 默认必须为正数；list 返回必须同时声明两者", implemented_by: [ query-pagination ] }
-  - { id: query-returns, text: "最后一项必须是 {id: err, kind: error} 且只能出现一次；id 必须唯一；每项 kind 合法，kind 对应字段必须出现且互斥字段不得出现；kind=entity 的 type 必须是存在的实体且主表在 tables 中，且不得写 columns；kind=columns 必须有 columns 且不得写 type；kind=scalar 必须写 type 且不得写 columns；kind=affected_rows 不得写 type/columns；scalar.type 必须是 _types.basics.*、_types.customs.* 或 data.enums.*；同一 query 的 list 必须一致", implemented_by: [ query-returns ] }
+  - { id: query-returns, text: "最后一项必须是 {id: err, kind: error} 且只能出现一次；id 必须唯一；每项 kind 合法，kind 对应字段必须出现且互斥字段不得出现；kind=entity 的 type 必须是存在的实体且主表在 tables 中，且不得写 columns；kind=columns 必须有 columns 且不得写 type；kind=scalar 必须写 type 且不得写 columns；scalar.type 必须是 _types.basics.*、_types.customs.* 或 data.enums.*；同一 query 的 list 必须一致", implemented_by: [ query-returns ] }
   - { id: query-return-columns, text: "kind=columns 的 columns（data.tables.<t>.columns.<c>）必须是查询表上的列", implemented_by: [ query-return-columns ] }
-  - { id: query-sensitive-columns, text: "sensitivity: secret 的列/字段不得被跨模块查询返回或绑定为参数；kind=columns 的 secret 只有同模块可显式列出；entity 默认投影由生成器排除 secret，computed secret 跨模块一律拒绝", implemented_by: [ query-sensitive-columns ] }
+  - { id: query-sensitive-columns, text: "sensitivity: secret 的列/字段不得被跨模块查询返回；kind=columns 的 secret 只有同模块可显式列出；entity 默认投影由生成器排除 secret，expr secret 跨模块一律拒绝", implemented_by: [ query-sensitive-columns ] }
   - { id: query-errors, text: "errors 每项必须是存在的 platform.errors.*；[] 表示无错误", implemented_by: [ query-errors ] }
   - { id: query-error-sources, text: "每个 query 的 errors 必须包含其 constraints[] 的 on_violation，以及 index_ref 所引用索引的 indexes[].errors；允许额外领域错误", implemented_by: [ query-error-sources ] }
   - { id: query-error-owner, text: "queries[].errors 的每项错误必须属于本查询文件 owner_module，或 _base（platform.errors.base）与 system", implemented_by: [ query-error-owner ] }
-  - { id: query-order-by, text: "order_by 每项必须是查询 tables[].columns 中存在的列名且不得重复；非空时必须严格等于某条 index_ref 的 columns 尾部连续子序列（顺序一致，支持多列索引前缀 + where 前缀后的尾部完整组合），且不得与同一索引表上 params[].column 绑定的 where 过滤列冲突（where 列优先）", implemented_by: [ query-order-by ] }
   - { id: query-table-references, text: "tables[].references 只在 kind=delete 出现且必须存在（无则 []）；由 gen-graph 从 columns[].references 反向写回引用本表的物理表集合；其他 kind 禁止出现", implemented_by: [ query-table-references ] }
   - { id: query-table-redundancy, text: "tables[].redundancy 只在 kind=update 且 columns 触及任一冗余组（按 group 聚合全部表声明，含非本表声明列）时出现，必须等于由 gen-graph 写回的触及组内其他物理表集合的并集；具体 group/列关系由 columns[].redundancy 唯一表达，query 层不重复 group 粒度；其他 kind 或未触及时禁止出现", implemented_by: [ query-table-redundancy ] }
   - { id: query-index-ref, text: "index_ref 每项必须指向查询表的 PK 或 indexes[].id；columns 非空、去重且必须等于该索引列的最左前缀（顺序一致，PK 列为 id）；显式索引的 used_by 必须包含该查询（由 gen-graph 写入）", implemented_by: [ query-index-ref ] }
   - { id: query-index-used-by, text: "index.used_by 的每个查询必须在 index_ref 中引用该索引", implemented_by: [ query-index-used-by ] }
   - { id: query-cache-ref, text: "query.caches 每项必须是 storage.caches 已登记的逻辑缓存（data.storage.caches.<engine>.<key>），且 cache_of 在 query.tables 中", implemented_by: [ query-cache-ref ] }
-  - { id: query-cache-keys, text: "读查询的每个缓存键列必须出现在 params[].column 或同表 index_ref[].columns 中；由 params 绑定全部缓存键时必须声明该缓存", implemented_by: [ query-cache-keys ] }
-  - { id: query-cache-write, text: "写查询必须列出每个被写表的全部逻辑缓存（写同步项不要求键出现在 params/index_ref）", implemented_by: [ query-cache-write ] }
+  - { id: query-cache-keys, text: "读查询的每个缓存键列必须出现在同表 index_ref[].columns 中", implemented_by: [ query-cache-keys ] }
+  - { id: query-cache-write, text: "写查询必须列出每个被写表的全部逻辑缓存（写同步项不要求键出现在 index_ref）", implemented_by: [ query-cache-write ] }
   - { id: query-archive-ref, text: "query.archive 每项是 {archive, promotable, age_by}：archive 必须是 storage 已声明的归档（data.storage.tables.<engine>.<archive key>），源表在 query.tables 中；promotable 必须与 storage 条目一致；promotable:true 时 age_by 必填且与 storage 一致，false 时禁止 age_by", implemented_by: [ query-archive-ref ] }
   - { id: query-archive-used-by, text: "每个 storage promotable:true 的归档必须至少被一个 archive.promotable:true 的查询引用（回迁入口）；promotable:false 的归档不要求回迁入口", implemented_by: [ query-archive-used-by ] }
   - { id: query-used-by, text: "query.used_by 必须等于 kind=query 的 service step 中引用本 query 的 step 集合，由 gen-graph 写入，禁止手改", implemented_by: [ query-used-by ] }

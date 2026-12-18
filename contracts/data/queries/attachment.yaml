@@ -90,16 +90,15 @@ queries:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: owner_table_name, type: _types.basics.string, column: data.tables.attachment.columns.owner_table_name }
-      - { id: owner_id, type: _types.customs.id, column: data.tables.attachment.columns.owner_id }
-      - { id: purpose, type: _types.basics.string, column: data.tables.attachment.columns.purpose, nullable: true }
+      - { id: owner_table_name, type: _types.basics.string }
+      - { id: owner_id, type: _types.customs.id }
+      - { id: purpose, type: _types.basics.string, nullable: true }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
     returns:
       - { id: attachments, list: true, kind: entity, type: data.entities.attachment }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ sort, id ]
     index_ref:
       - { index: data.tables.attachment.indexes.idx_attachment_owner, columns: [ deleted_at, owner_table_name, owner_id, purpose, sort, id ] }
     used_by:
@@ -111,12 +110,11 @@ queries:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.attachment.columns.id }
+      - { id: id, type: _types.customs.id }
     returns:
       - { id: attachment, kind: entity, type: data.entities.attachment, nullable: true }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.attachment.indexes.pk, columns: [ id ] }
     used_by:
@@ -133,19 +131,19 @@ queries:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.attachment.columns.id }
-      - { id: owner_table_name, type: _types.basics.string, column: data.tables.attachment.columns.owner_table_name }
-      - { id: owner_id, type: _types.customs.id, column: data.tables.attachment.columns.owner_id }
-      - { id: purpose, type: _types.basics.string, column: data.tables.attachment.columns.purpose }
-      - { id: sort, type: _types.basics.integer.32, column: data.tables.attachment.columns.sort }
-      - { id: object_key, type: _types.basics.string, column: data.tables.attachment.columns.object_key }
-      - { id: original_name, type: _types.basics.string, column: data.tables.attachment.columns.original_name }
-      - { id: content_type, type: _types.basics.string, column: data.tables.attachment.columns.content_type }
-      - { id: size_bytes, type: _types.customs.byte_size, column: data.tables.attachment.columns.size_bytes }
-      - { id: sha256, type: _types.basics.string, column: data.tables.attachment.columns.sha256, nullable: true }
-      - { id: visibility, type: _types.basics.integer.32, column: data.tables.attachment.columns.visibility }
-      - { id: status, type: _types.basics.integer.32, column: data.tables.attachment.columns.status }
-      - { id: replaces_id, type: _types.customs.id, column: data.tables.attachment.columns.replaces_id, nullable: true }
+      - { id: id, type: _types.customs.id }
+      - { id: owner_table_name, type: _types.basics.string }
+      - { id: owner_id, type: _types.customs.id }
+      - { id: purpose, type: _types.basics.string }
+      - { id: sort, type: _types.basics.integer.32 }
+      - { id: object_key, type: _types.basics.string }
+      - { id: original_name, type: _types.basics.string }
+      - { id: content_type, type: _types.basics.string }
+      - { id: size_bytes, type: _types.customs.byte_size }
+      - { id: sha256, type: _types.basics.string, nullable: true }
+      - { id: visibility, type: _types.basics.integer.32 }
+      - { id: status, type: _types.basics.integer.32 }
+      - { id: replaces_id, type: _types.customs.id, nullable: true }
     returns:
       - { id: attachment, kind: entity, type: data.entities.attachment }
       - { id: err, kind: error }
@@ -153,7 +151,6 @@ queries:
       - platform.errors.common.errors.ATTACHMENT_OBJECT_KEY_TAKEN
       - platform.errors.common.errors.ATTACHMENT_OWNER_INVALID
       - platform.errors.common.errors.ATTACHMENT_INVALID
-    order_by: [ ]
     index_ref:
       - { index: data.tables.attachment.indexes.uq_attachment_object_key, columns: [ object_key ] }
     used_by:
@@ -166,14 +163,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.attachment.columns.id }
-      - { id: status, type: _types.basics.integer.32, column: data.tables.attachment.columns.status }
+      - { id: id, type: _types.customs.id }
+      - { id: status, type: _types.basics.integer.32 }
     returns:
       - { id: attachment, kind: entity, type: data.entities.attachment }
       - { id: err, kind: error }
     errors:
       - platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION
-    order_by: [ ]
     index_ref:
       - { index: data.tables.attachment.indexes.pk, columns: [ id ] }
     used_by:
@@ -187,14 +183,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.attachment.columns.id, nullable: true }
-      - { id: status, type: _types.basics.integer.32, column: data.tables.attachment.columns.status }
+      - { id: id, type: _types.customs.id, nullable: true }
+      - { id: status, type: _types.basics.integer.32 }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION
-    order_by: [ ]
     index_ref:
       - { index: data.tables.attachment.indexes.pk, columns: [ id ] }
     used_by:
@@ -209,12 +204,11 @@ queries:
     params:
       - { id: ctx, type: context.Context }
       - { id: cutoff, type: _types.basics.timestamp.long }
-      - { id: status, type: _types.basics.integer.32, column: data.tables.attachment.columns.status }
+      - { id: status, type: _types.basics.integer.32 }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.attachment.indexes.idx_attachment_stale_upload, columns: [ status, created_at ] }
     used_by:
@@ -228,12 +222,11 @@ queries:
     params:
       - { id: ctx, type: context.Context }
       - { id: cutoff, type: _types.basics.timestamp.long }
-      - { id: status, type: _types.basics.integer.32, column: data.tables.attachment.columns.status }
+      - { id: status, type: _types.basics.integer.32 }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.attachment.indexes.idx_attachment_stale_upload, columns: [ status, created_at ] }
     used_by:

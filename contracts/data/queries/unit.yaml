@@ -82,13 +82,12 @@ queries:
       - { table: data.storage.tables.postgres.webseed.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: code, type: _types.basics.string, column: data.tables.unit.columns.code }
+      - { id: code, type: _types.basics.string }
     returns:
       - { id: unit, kind: entity, type: data.entities.unit, nullable: true }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     index_ref:
       - { index: data.tables.unit.indexes.uq_unit_code, columns: [ code ] }
     used_by:
@@ -100,14 +99,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: dimension, type: _types.basics.string, column: data.tables.unit.columns.dimension, nullable: true }
+      - { id: dimension, type: _types.basics.string, nullable: true }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
     returns:
       - { id: units, list: true, kind: entity, type: data.entities.unit }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ sort, id ]
     index_ref:
       - { index: data.tables.unit.indexes.idx_unit_dimension_sort, columns: [ deleted_at, dimension, sort, id ] }
     used_by:
@@ -119,14 +117,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: parent_id, type: _types.customs.id, column: data.tables.unit.columns.parent_id }
+      - { id: parent_id, type: _types.customs.id }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
     returns:
       - { id: units, list: true, kind: entity, type: data.entities.unit }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.unit.indexes.idx_unit_parent, columns: [ parent_id ] }
     used_by:

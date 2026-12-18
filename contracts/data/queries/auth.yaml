@@ -143,13 +143,12 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, password_hash, failed_login_count, locked_until ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: username, type: _types.basics.string, column: data.tables.auth_pwd.columns.username }
+      - { id: username, type: _types.basics.string }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_pwd }
       - { id: err, kind: error }
     errors:
       - platform.errors.account.errors.AUTH_USERNAME_TAKEN
-    order_by: [ ]
     index_ref:
       - { index: data.tables.auth_pwd.indexes.uq_auth_pwd_username, columns: [ username ] }
     used_by:
@@ -162,11 +161,11 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, password_hash, failed_login_count, locked_until ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }
-      - { id: account_id, type: _types.customs.id, column: data.tables.auth_pwd.columns.account_id }
-      - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_pwd.columns.status }
-      - { id: username, type: _types.basics.string, column: data.tables.auth_pwd.columns.username }
-      - { id: password_hash, type: _types.basics.string, column: data.tables.auth_pwd.columns.password_hash }
+      - { id: id, type: _types.customs.id }
+      - { id: account_id, type: _types.customs.id }
+      - { id: status, type: data.enums.account.enums.auth_status }
+      - { id: username, type: _types.basics.string }
+      - { id: password_hash, type: _types.basics.string }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_pwd }
       - { id: err, kind: error }
@@ -174,7 +173,6 @@ queries:
       - platform.errors.account.errors.AUTH_USERNAME_TAKEN
       - platform.errors.account.errors.AUTH_INVALID_CREDENTIALS
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.auth_pwd.constraints.ck_auth_pwd_account_live
       - data.tables.auth_pwd.constraints.ck_auth_pwd_status
@@ -192,13 +190,12 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }
-      - { id: password_hash, type: _types.basics.string, column: data.tables.auth_pwd.columns.password_hash }
+      - { id: id, type: _types.customs.id }
+      - { id: password_hash, type: _types.basics.string }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.auth_pwd.indexes.pk, columns: [ id ] }
     used_by:
@@ -211,12 +208,11 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }
+      - { id: id, type: _types.customs.id }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.auth_pwd.indexes.pk, columns: [ id ] }
     used_by:
@@ -229,13 +225,12 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }
-      - { id: lock_until, type: _types.basics.timestamp.long, column: data.tables.auth_pwd.columns.locked_until, nullable: true }
+      - { id: id, type: _types.customs.id }
+      - { id: lock_until, type: _types.basics.timestamp.long, nullable: true }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.auth_pwd.indexes.pk, columns: [ id ] }
     used_by:
@@ -247,14 +242,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_phone, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, code, number, operator ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: code, type: _types.basics.string, column: data.tables.auth_phone.columns.code }
-      - { id: number, type: _types.basics.string, column: data.tables.auth_phone.columns.number }
+      - { id: code, type: _types.basics.string }
+      - { id: number, type: _types.basics.string }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_phone }
       - { id: err, kind: error }
     errors:
       - platform.errors.account.errors.AUTH_PHONE_TAKEN
-    order_by: [ ]
     index_ref:
       - { index: data.tables.auth_phone.indexes.uq_auth_phone_number, columns: [ code, number ] }
     used_by:
@@ -267,19 +261,18 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_phone, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, code, number, operator ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.auth_phone.columns.id }
-      - { id: account_id, type: _types.customs.id, column: data.tables.auth_phone.columns.account_id }
-      - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_phone.columns.status }
-      - { id: code, type: _types.basics.string, column: data.tables.auth_phone.columns.code }
-      - { id: number, type: _types.basics.string, column: data.tables.auth_phone.columns.number }
-      - { id: operator, type: _types.basics.string, column: data.tables.auth_phone.columns.operator, nullable: true }
+      - { id: id, type: _types.customs.id }
+      - { id: account_id, type: _types.customs.id }
+      - { id: status, type: data.enums.account.enums.auth_status }
+      - { id: code, type: _types.basics.string }
+      - { id: number, type: _types.basics.string }
+      - { id: operator, type: _types.basics.string, nullable: true }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_phone }
       - { id: err, kind: error }
     errors:
       - platform.errors.account.errors.AUTH_PHONE_TAKEN
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.auth_phone.constraints.ck_auth_phone_account_live
       - data.tables.auth_phone.constraints.ck_auth_phone_status
@@ -314,7 +307,6 @@ queries:
       - platform.errors.account.errors.AUTH_EMAIL_INVALID
       - platform.errors.account.errors.AUTH_EMAIL_TAKEN
       - platform.errors.account.errors.AUTH_PHONE_TAKEN
-    order_by: [ ]
     index_ref:
       - { index: data.tables.auth_phone.indexes.uq_auth_phone_number, columns: [ code, number ] }
       - { index: data.tables.auth_email.indexes.uq_auth_email_username_domain, columns: [ username, domain ] }
@@ -328,14 +320,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_email, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, domain, entity, tld ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: username, type: _types.basics.string, column: data.tables.auth_email.columns.username }
-      - { id: domain, type: _types.basics.string, column: data.tables.auth_email.columns.domain }
+      - { id: username, type: _types.basics.string }
+      - { id: domain, type: _types.basics.string }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_email }
       - { id: err, kind: error }
     errors:
       - platform.errors.account.errors.AUTH_EMAIL_TAKEN
-    order_by: [ ]
     index_ref:
       - { index: data.tables.auth_email.indexes.uq_auth_email_username_domain, columns: [ username, domain ] }
     used_by:
@@ -348,13 +339,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_email, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, domain, entity, tld ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.auth_email.columns.id }
-      - { id: account_id, type: _types.customs.id, column: data.tables.auth_email.columns.account_id }
-      - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_email.columns.status }
-      - { id: username, type: _types.basics.string, column: data.tables.auth_email.columns.username }
-      - { id: domain, type: _types.basics.string, column: data.tables.auth_email.columns.domain }
-      - { id: entity, type: _types.basics.string, column: data.tables.auth_email.columns.entity, nullable: true }
-      - { id: tld, type: _types.basics.string, column: data.tables.auth_email.columns.tld, nullable: true }
+      - { id: id, type: _types.customs.id }
+      - { id: account_id, type: _types.customs.id }
+      - { id: status, type: data.enums.account.enums.auth_status }
+      - { id: username, type: _types.basics.string }
+      - { id: domain, type: _types.basics.string }
+      - { id: entity, type: _types.basics.string, nullable: true }
+      - { id: tld, type: _types.basics.string, nullable: true }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_email }
       - { id: err, kind: error }
@@ -362,7 +353,6 @@ queries:
       - platform.errors.account.errors.AUTH_EMAIL_TAKEN
       - platform.errors.account.errors.AUTH_EMAIL_INVALID
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.auth_email.constraints.ck_auth_email_account_live
       - data.tables.auth_email.constraints.ck_auth_email_domain_lowercase
@@ -381,12 +371,11 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, password_hash, failed_login_count, locked_until ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }
+      - { id: id, type: _types.customs.id }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_pwd }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.auth_pwd.indexes.pk, columns: [ id ] }
     used_by:
@@ -398,12 +387,11 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_phone, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, code, number, operator ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.auth_phone.columns.id }
+      - { id: id, type: _types.customs.id }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_phone }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.auth_phone.indexes.pk, columns: [ id ] }
     used_by:
@@ -415,12 +403,11 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_email, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, domain, entity, tld ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.auth_email.columns.id }
+      - { id: id, type: _types.customs.id }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_email }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.auth_email.indexes.pk, columns: [ id ] }
     used_by:
@@ -433,13 +420,12 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ account_id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.customs.id, column: data.tables.auth_pwd.columns.account_id }
+      - { id: account_id, type: _types.customs.id }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.auth_pwd.constraints.ck_auth_pwd_account_live
     index_ref:
@@ -454,14 +440,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_phone, kind: read, columns: [ account_id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.customs.id, column: data.tables.auth_phone.columns.account_id }
+      - { id: account_id, type: _types.customs.id }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       - platform.errors.account.errors.AUTH_PHONE_TAKEN
-    order_by: [ ]
     constraints:
       - data.tables.auth_phone.constraints.ck_auth_phone_account_live
     index_ref:
@@ -477,14 +462,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_email, kind: read, columns: [ account_id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.customs.id, column: data.tables.auth_email.columns.account_id }
+      - { id: account_id, type: _types.customs.id }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
       - platform.errors.account.errors.AUTH_EMAIL_TAKEN
-    order_by: [ ]
     constraints:
       - data.tables.auth_email.constraints.ck_auth_email_account_live
     index_ref:
@@ -500,14 +484,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_phone, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.auth_phone.columns.id }
-      - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_phone.columns.status }
+      - { id: id, type: _types.customs.id }
+      - { id: status, type: data.enums.account.enums.auth_status }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.auth_phone.constraints.ck_auth_phone_status
     index_ref:
@@ -524,14 +507,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_email, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.auth_email.columns.id }
-      - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_email.columns.status }
+      - { id: id, type: _types.customs.id }
+      - { id: status, type: data.enums.account.enums.auth_status }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.auth_email.constraints.ck_auth_email_status
     index_ref:
@@ -548,14 +530,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }
-      - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_pwd.columns.status }
+      - { id: id, type: _types.customs.id }
+      - { id: status, type: data.enums.account.enums.auth_status }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.auth_pwd.constraints.ck_auth_pwd_status
     index_ref:

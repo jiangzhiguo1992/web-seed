@@ -58,12 +58,11 @@ queries:
       - data.storage.caches.redis.web-seed-account
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.account.columns.id }
+      - { id: id, type: _types.customs.id }
     returns:
       - { id: account, kind: entity, type: data.entities.account }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
@@ -88,13 +87,12 @@ queries:
       - { table: data.storage.tables.postgres.webseed.account, kind: read, columns: [ number ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: number, type: _types.basics.string, column: data.tables.account.columns.number }
+      - { id: number, type: _types.basics.string }
     returns:
       - { id: exists, kind: scalar, type: _types.basics.boolean }
       - { id: err, kind: error }
     errors:
       - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
-    order_by: [ ]
     index_ref:
       - { index: data.tables.account.indexes.uq_account_number, columns: [ number ] }
     used_by:
@@ -106,14 +104,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.account, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, number, nickname, user_id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: status, type: _types.basics.integer.32, column: data.tables.account.columns.status, nullable: true }
+      - { id: status, type: _types.basics.integer.32, nullable: true }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
     returns:
       - { id: accounts, list: true, kind: entity, type: data.entities.account }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ created_at, id ]
     index_ref:
       - { index: data.tables.account.indexes.idx_account_created_at_id, columns: [ deleted_at, created_at, id ] }
     used_by:
@@ -128,18 +125,17 @@ queries:
       - data.storage.caches.redis.web-seed-account
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.account.columns.id }
-      - { id: status, type: _types.basics.integer.32, column: data.tables.account.columns.status }
-      - { id: number, type: _types.basics.string, column: data.tables.account.columns.number }
-      - { id: nickname, type: _types.basics.string, column: data.tables.account.columns.nickname }
-      - { id: user_id, type: _types.customs.id, column: data.tables.account.columns.user_id, nullable: true }
+      - { id: id, type: _types.customs.id }
+      - { id: status, type: _types.basics.integer.32 }
+      - { id: number, type: _types.basics.string }
+      - { id: nickname, type: _types.basics.string }
+      - { id: user_id, type: _types.customs.id, nullable: true }
     returns:
       - { id: account, kind: entity, type: data.entities.account }
       - { id: err, kind: error }
     errors:
       - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
       - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
-    order_by: [ ]
     constraints:
       - data.tables.account.constraints.ck_account_deleted_consistent
     index_ref:
@@ -156,13 +152,12 @@ queries:
       - data.storage.caches.redis.web-seed-account
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.account.columns.id }
-      - { id: nickname, type: _types.basics.string, column: data.tables.account.columns.nickname }
+      - { id: id, type: _types.customs.id }
+      - { id: nickname, type: _types.basics.string }
     returns:
       - { id: account, kind: entity, type: data.entities.account }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
@@ -177,14 +172,13 @@ queries:
       - data.storage.caches.redis.web-seed-account
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.account.columns.id }
-      - { id: status, type: _types.basics.integer.32, column: data.tables.account.columns.status }
+      - { id: id, type: _types.customs.id }
+      - { id: status, type: _types.basics.integer.32 }
     returns:
       - { id: account, kind: entity, type: data.entities.account }
       - { id: err, kind: error }
     errors:
       - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
-    order_by: [ ]
     constraints:
       - data.tables.account.constraints.ck_account_deleted_consistent
     index_ref:
@@ -202,14 +196,13 @@ queries:
       - data.storage.caches.redis.web-seed-account
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.account.columns.id }
-      - { id: status, type: _types.basics.integer.32, column: data.tables.account.columns.status }
+      - { id: id, type: _types.customs.id }
+      - { id: status, type: _types.basics.integer.32 }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
-    order_by: [ ]
     constraints:
       - data.tables.account.constraints.ck_account_deleted_consistent
     index_ref:

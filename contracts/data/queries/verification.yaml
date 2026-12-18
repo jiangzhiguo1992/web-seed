@@ -134,21 +134,20 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, auth_type, auth_id, purpose, code_hash, content, sent_at, expire_at, consumed_at, attempt_count ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.verification_body.columns.id }
-      - { id: account_id, type: _types.customs.id, column: data.tables.verification_body.columns.account_id }
-      - { id: auth_type, type: data.enums.account.enums.auth_type, column: data.tables.verification_body.columns.auth_type }
-      - { id: purpose, type: data.enums.account.enums.verification_purpose, column: data.tables.verification_body.columns.purpose }
-      - { id: auth_id, type: _types.customs.id, column: data.tables.verification_body.columns.auth_id }
-      - { id: code_hash, type: _types.basics.string, column: data.tables.verification_body.columns.code_hash }
-      - { id: content, type: _types.basics.string, column: data.tables.verification_body.columns.content, nullable: true }
-      - { id: expire_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.columns.expire_at }
+      - { id: id, type: _types.customs.id }
+      - { id: account_id, type: _types.customs.id }
+      - { id: auth_type, type: data.enums.account.enums.auth_type }
+      - { id: purpose, type: data.enums.account.enums.verification_purpose }
+      - { id: auth_id, type: _types.customs.id }
+      - { id: code_hash, type: _types.basics.string }
+      - { id: content, type: _types.basics.string, nullable: true }
+      - { id: expire_at, type: _types.basics.timestamp.long }
     returns:
       - { id: row, kind: entity, type: data.entities.verification_body }
       - { id: err, kind: error }
     errors:
       - platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_auth_type
       - data.tables.verification_body.constraints.ck_verification_expire_order
@@ -166,15 +165,14 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.verification_body.columns.id }
-      - { id: sent_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.columns.sent_at }
-      - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
+      - { id: id, type: _types.customs.id }
+      - { id: sent_at, type: _types.basics.timestamp.long }
+      - { id: status, type: data.enums.account.enums.verification_status }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_sent_order
       - data.tables.verification_body.constraints.ck_verification_status
@@ -189,15 +187,14 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, auth_type, auth_id, purpose, code_hash, content, sent_at, expire_at, consumed_at, attempt_count ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.customs.id, column: data.tables.verification_body.columns.account_id }
-      - { id: auth_type, type: data.enums.account.enums.auth_type, column: data.tables.verification_body.columns.auth_type }
-      - { id: auth_id, type: _types.customs.id, column: data.tables.verification_body.columns.auth_id }
-      - { id: purpose, type: data.enums.account.enums.verification_purpose, column: data.tables.verification_body.columns.purpose }
+      - { id: account_id, type: _types.customs.id }
+      - { id: auth_type, type: data.enums.account.enums.auth_type }
+      - { id: auth_id, type: _types.customs.id }
+      - { id: purpose, type: data.enums.account.enums.verification_purpose }
     returns:
       - { id: row, kind: entity, type: data.entities.verification_body }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.verification_body.indexes.idx_verification_auth_purpose, columns: [ deleted_at, auth_type, auth_id, purpose, created_at ] }
     used_by:
@@ -210,17 +207,16 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.verification_body.columns.id }
-      - { id: consumed_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.columns.consumed_at }
-      - { id: updated_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.columns.updated_at }
-      - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
+      - { id: id, type: _types.customs.id }
+      - { id: consumed_at, type: _types.basics.timestamp.long }
+      - { id: updated_at, type: _types.basics.timestamp.long }
+      - { id: status, type: data.enums.account.enums.verification_status }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.account.errors.AUTH_VERIFICATION_INVALID
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_consumed_order
       - data.tables.verification_body.constraints.ck_verification_consumed_status
@@ -237,15 +233,14 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.verification_body.columns.id }
-      - { id: attempt_count, type: _types.basics.integer.32, column: data.tables.verification_body.columns.attempt_count }
-      - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
+      - { id: id, type: _types.customs.id }
+      - { id: attempt_count, type: _types.basics.integer.32 }
+      - { id: status, type: data.enums.account.enums.verification_status }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
     index_ref:
@@ -260,14 +255,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.verification_body.columns.id }
-      - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
+      - { id: id, type: _types.customs.id }
+      - { id: status, type: data.enums.account.enums.verification_status }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
     index_ref:
@@ -286,11 +280,10 @@ queries:
       - { id: status, type: data.enums.account.enums.verification_status }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100 }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
     index_ref:
@@ -309,11 +302,10 @@ queries:
       - { id: status, type: data.enums.account.enums.verification_status }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100 }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
     index_ref:
@@ -328,16 +320,15 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ status, deleted_at, auth_type, auth_id, purpose ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: auth_type, type: data.enums.account.enums.auth_type, column: data.tables.verification_body.columns.auth_type }
-      - { id: auth_id, type: _types.customs.id, column: data.tables.verification_body.columns.auth_id }
-      - { id: purpose, type: data.enums.account.enums.verification_purpose, column: data.tables.verification_body.columns.purpose, nullable: true }
-      - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
+      - { id: auth_type, type: data.enums.account.enums.auth_type }
+      - { id: auth_id, type: _types.customs.id }
+      - { id: purpose, type: data.enums.account.enums.verification_purpose, nullable: true }
+      - { id: status, type: data.enums.account.enums.verification_status }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
     index_ref:
@@ -353,14 +344,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ status, account_id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.customs.id, column: data.tables.verification_body.columns.account_id }
-      - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
+      - { id: account_id, type: _types.customs.id }
+      - { id: status, type: data.enums.account.enums.verification_status }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
     index_ref:
@@ -375,20 +365,19 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_action, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, verification_id, account_id, result, request_ip, device_id, location, input_hash ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.verification_action.columns.id }
-      - { id: verification_id, type: _types.customs.id, column: data.tables.verification_action.columns.verification_id }
-      - { id: account_id, type: _types.customs.id, column: data.tables.verification_action.columns.account_id }
-      - { id: result, type: data.enums.account.enums.verification_result, column: data.tables.verification_action.columns.result }
-      - { id: request_ip, type: _types.basics.string, column: data.tables.verification_action.columns.request_ip, nullable: true }
-      - { id: device_id, type: _types.basics.string, column: data.tables.verification_action.columns.device_id, nullable: true }
-      - { id: location, type: _types.basics.string, column: data.tables.verification_action.columns.location, nullable: true }
-      - { id: input_hash, type: _types.basics.string, column: data.tables.verification_action.columns.input_hash }
+      - { id: id, type: _types.customs.id }
+      - { id: verification_id, type: _types.customs.id }
+      - { id: account_id, type: _types.customs.id }
+      - { id: result, type: data.enums.account.enums.verification_result }
+      - { id: request_ip, type: _types.basics.string, nullable: true }
+      - { id: device_id, type: _types.basics.string, nullable: true }
+      - { id: location, type: _types.basics.string, nullable: true }
+      - { id: input_hash, type: _types.basics.string }
     returns:
       - { id: row, kind: entity, type: data.entities.verification_action }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.verification_action.constraints.ck_verification_action_input
       - data.tables.verification_action.constraints.ck_verification_action_no_soft_delete

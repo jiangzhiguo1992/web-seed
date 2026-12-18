@@ -322,45 +322,44 @@ queries:
       - { table: data.storage.tables.postgres.webseed.audit_backend_log, kind: create, columns: [ id, event_id, actor_id, action, module, sub_module, target_type, target_id, result, request_id, occurred_at, before, after, ip, device_id, count, trace_id, operation, method, path, http_status, duration_ms, client, auth_mode, actor_type, user_agent, referer, role, permissions, error_code, request_bytes, response_bytes, app, target_version ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.audit_backend_log.columns.id }
-      - { id: event_id, type: _types.basics.string, column: data.tables.audit_backend_log.columns.event_id }
-      - { id: actor_id, type: _types.basics.string, column: data.tables.audit_backend_log.columns.actor_id }
-      - { id: action, type: _types.basics.string, column: data.tables.audit_backend_log.columns.action }
-      - { id: module, type: _types.basics.string, column: data.tables.audit_backend_log.columns.module }
-      - { id: sub_module, type: _types.basics.string, column: data.tables.audit_backend_log.columns.sub_module }
-      - { id: target_type, type: _types.basics.string, column: data.tables.audit_backend_log.columns.target_type }
-      - { id: target_id, type: _types.basics.string, column: data.tables.audit_backend_log.columns.target_id }
-      - { id: result, type: _types.basics.string, column: data.tables.audit_backend_log.columns.result }
-      - { id: request_id, type: _types.basics.string, column: data.tables.audit_backend_log.columns.request_id }
-      - { id: occurred_at, type: _types.basics.timestamp.long, column: data.tables.audit_backend_log.columns.occurred_at }
-      - { id: before, type: _types.basics.json, column: data.tables.audit_backend_log.columns.before, nullable: true }
-      - { id: after, type: _types.basics.json, column: data.tables.audit_backend_log.columns.after, nullable: true }
-      - { id: ip, type: _types.basics.string, column: data.tables.audit_backend_log.columns.ip, nullable: true }
-      - { id: device_id, type: _types.basics.string, column: data.tables.audit_backend_log.columns.device_id, nullable: true }
-      - { id: count, type: _types.basics.integer.32, column: data.tables.audit_backend_log.columns.count, nullable: true, default: 1 }
-      - { id: trace_id, type: _types.basics.string, column: data.tables.audit_backend_log.columns.trace_id }
-      - { id: operation, type: _types.basics.string, column: data.tables.audit_backend_log.columns.operation }
-      - { id: method, type: _types.basics.string, column: data.tables.audit_backend_log.columns.method }
-      - { id: path, type: _types.basics.string, column: data.tables.audit_backend_log.columns.path }
-      - { id: http_status, type: _types.basics.integer.32, column: data.tables.audit_backend_log.columns.http_status }
-      - { id: duration_ms, type: _types.basics.integer.32, column: data.tables.audit_backend_log.columns.duration_ms }
-      - { id: client, type: _types.basics.string, column: data.tables.audit_backend_log.columns.client }
-      - { id: auth_mode, type: _types.basics.string, column: data.tables.audit_backend_log.columns.auth_mode }
-      - { id: actor_type, type: _types.basics.string, column: data.tables.audit_backend_log.columns.actor_type, nullable: true }
-      - { id: user_agent, type: _types.basics.string, column: data.tables.audit_backend_log.columns.user_agent, nullable: true }
-      - { id: referer, type: _types.basics.string, column: data.tables.audit_backend_log.columns.referer, nullable: true }
-      - { id: role, type: _types.basics.string, column: data.tables.audit_backend_log.columns.role, nullable: true }
-      - { id: permissions, type: _types.basics.json, column: data.tables.audit_backend_log.columns.permissions, nullable: true }
-      - { id: error_code, type: _types.basics.string, column: data.tables.audit_backend_log.columns.error_code, nullable: true }
-      - { id: request_bytes, type: _types.basics.integer.32, column: data.tables.audit_backend_log.columns.request_bytes, nullable: true }
-      - { id: response_bytes, type: _types.basics.integer.32, column: data.tables.audit_backend_log.columns.response_bytes, nullable: true }
-      - { id: app, type: _types.basics.string, column: data.tables.audit_backend_log.columns.app, nullable: true }
-      - { id: target_version, type: _types.basics.string, column: data.tables.audit_backend_log.columns.target_version, nullable: true }
+      - { id: id, type: _types.customs.id }
+      - { id: event_id, type: _types.basics.string }
+      - { id: actor_id, type: _types.basics.string }
+      - { id: action, type: _types.basics.string }
+      - { id: module, type: _types.basics.string }
+      - { id: sub_module, type: _types.basics.string }
+      - { id: target_type, type: _types.basics.string }
+      - { id: target_id, type: _types.basics.string }
+      - { id: result, type: _types.basics.string }
+      - { id: request_id, type: _types.basics.string }
+      - { id: occurred_at, type: _types.basics.timestamp.long }
+      - { id: before, type: _types.basics.json, nullable: true }
+      - { id: after, type: _types.basics.json, nullable: true }
+      - { id: ip, type: _types.basics.string, nullable: true }
+      - { id: device_id, type: _types.basics.string, nullable: true }
+      - { id: count, type: _types.basics.integer.32, nullable: true, default: 1 }
+      - { id: trace_id, type: _types.basics.string }
+      - { id: operation, type: _types.basics.string }
+      - { id: method, type: _types.basics.string }
+      - { id: path, type: _types.basics.string }
+      - { id: http_status, type: _types.basics.integer.32 }
+      - { id: duration_ms, type: _types.basics.integer.32 }
+      - { id: client, type: _types.basics.string }
+      - { id: auth_mode, type: _types.basics.string }
+      - { id: actor_type, type: _types.basics.string, nullable: true }
+      - { id: user_agent, type: _types.basics.string, nullable: true }
+      - { id: referer, type: _types.basics.string, nullable: true }
+      - { id: role, type: _types.basics.string, nullable: true }
+      - { id: permissions, type: _types.basics.json, nullable: true }
+      - { id: error_code, type: _types.basics.string, nullable: true }
+      - { id: request_bytes, type: _types.basics.integer.32, nullable: true }
+      - { id: response_bytes, type: _types.basics.integer.32, nullable: true }
+      - { id: app, type: _types.basics.string, nullable: true }
+      - { id: target_version, type: _types.basics.string, nullable: true }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.audit_backend_log.indexes.pk, columns: [ id ] }
       - { index: data.tables.audit_backend_log.indexes.uq_audit_backend_log_event_request, columns: [ event_id, request_id ] }
@@ -373,43 +372,42 @@ queries:
       - { table: data.storage.tables.postgres.webseed.audit_frontend_log, kind: create, columns: [ id, event_id, actor_id, action, module, sub_module, target_type, target_id, result, request_id, occurred_at, before, after, ip, device_id, count, trace_id, page, page_action, action_step, trigger, client, page_route, app_version, platform, locale, timezone, role, user_agent, referer, duration_ms, error_code ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.audit_frontend_log.columns.id }
-      - { id: event_id, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.event_id }
-      - { id: actor_id, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.actor_id }
-      - { id: action, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.action }
-      - { id: module, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.module }
-      - { id: sub_module, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.sub_module }
-      - { id: target_type, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.target_type }
-      - { id: target_id, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.target_id }
-      - { id: result, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.result }
-      - { id: request_id, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.request_id }
-      - { id: occurred_at, type: _types.basics.timestamp.long, column: data.tables.audit_frontend_log.columns.occurred_at }
-      - { id: before, type: _types.basics.json, column: data.tables.audit_frontend_log.columns.before, nullable: true }
-      - { id: after, type: _types.basics.json, column: data.tables.audit_frontend_log.columns.after, nullable: true }
-      - { id: ip, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.ip, nullable: true }
-      - { id: device_id, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.device_id, nullable: true }
-      - { id: count, type: _types.basics.integer.32, column: data.tables.audit_frontend_log.columns.count }
-      - { id: trace_id, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.trace_id, nullable: true }
-      - { id: page, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.page }
-      - { id: page_action, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.page_action }
-      - { id: action_step, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.action_step }
-      - { id: trigger, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.trigger, nullable: true }
-      - { id: client, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.client }
-      - { id: page_route, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.page_route, nullable: true }
-      - { id: app_version, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.app_version, nullable: true }
-      - { id: platform, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.platform, nullable: true }
-      - { id: locale, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.locale, nullable: true }
-      - { id: timezone, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.timezone, nullable: true }
-      - { id: role, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.role, nullable: true }
-      - { id: user_agent, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.user_agent, nullable: true }
-      - { id: referer, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.referer, nullable: true }
-      - { id: duration_ms, type: _types.basics.integer.32, column: data.tables.audit_frontend_log.columns.duration_ms, nullable: true }
-      - { id: error_code, type: _types.basics.string, column: data.tables.audit_frontend_log.columns.error_code, nullable: true }
+      - { id: id, type: _types.customs.id }
+      - { id: event_id, type: _types.basics.string }
+      - { id: actor_id, type: _types.basics.string }
+      - { id: action, type: _types.basics.string }
+      - { id: module, type: _types.basics.string }
+      - { id: sub_module, type: _types.basics.string }
+      - { id: target_type, type: _types.basics.string }
+      - { id: target_id, type: _types.basics.string }
+      - { id: result, type: _types.basics.string }
+      - { id: request_id, type: _types.basics.string }
+      - { id: occurred_at, type: _types.basics.timestamp.long }
+      - { id: before, type: _types.basics.json, nullable: true }
+      - { id: after, type: _types.basics.json, nullable: true }
+      - { id: ip, type: _types.basics.string, nullable: true }
+      - { id: device_id, type: _types.basics.string, nullable: true }
+      - { id: count, type: _types.basics.integer.32 }
+      - { id: trace_id, type: _types.basics.string, nullable: true }
+      - { id: page, type: _types.basics.string }
+      - { id: page_action, type: _types.basics.string }
+      - { id: action_step, type: _types.basics.string }
+      - { id: trigger, type: _types.basics.string, nullable: true }
+      - { id: client, type: _types.basics.string }
+      - { id: page_route, type: _types.basics.string, nullable: true }
+      - { id: app_version, type: _types.basics.string, nullable: true }
+      - { id: platform, type: _types.basics.string, nullable: true }
+      - { id: locale, type: _types.basics.string, nullable: true }
+      - { id: timezone, type: _types.basics.string, nullable: true }
+      - { id: role, type: _types.basics.string, nullable: true }
+      - { id: user_agent, type: _types.basics.string, nullable: true }
+      - { id: referer, type: _types.basics.string, nullable: true }
+      - { id: duration_ms, type: _types.basics.integer.32, nullable: true }
+      - { id: error_code, type: _types.basics.string, nullable: true }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.audit_frontend_log.indexes.pk, columns: [ id ] }
       - { index: data.tables.audit_frontend_log.indexes.uq_audit_frontend_log_event_request, columns: [ event_id, request_id ] }

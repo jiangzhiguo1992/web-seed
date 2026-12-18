@@ -10,7 +10,7 @@ do_not:
   - "get_dictionary 按全局唯一的 code 读取；不要用 name 做查询键"
   - "create_dictionary 等写查询必须复用 uq_dictionary_code / idx_dictionary_parent_sort；不要为写路径新增重复索引"
   - "code 创建后不可变；update_dictionary 不得包含 code"
-  - "bulk_create_dictionaries.items 的项结构由 params[].fields 强类型约束；SQL 不得依赖未声明字段"
+  - "bulk_create_dictionaries.items 的项结构由外部 schema 强类型约束；SQL 不得依赖未声明字段"
 
 crud:
   tables:
@@ -81,7 +81,6 @@ queries:
       - { id: dictionaries, list: true, kind: entity, type: data.entities.dictionary }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ sort, id ]
     index_ref:
       - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
     used_by:
@@ -93,14 +92,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: parent_id, type: _types.customs.id, column: data.tables.dictionary.columns.parent_id }
+      - { id: parent_id, type: _types.customs.id }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
     returns:
       - { id: children, list: true, kind: entity, type: data.entities.dictionary }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ sort, id ]
     index_ref:
       - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
     used_by:
@@ -112,13 +110,12 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: code, type: _types.basics.string, column: data.tables.dictionary.columns.code }
+      - { id: code, type: _types.basics.string }
     returns:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, nullable: true }
       - { id: err, kind: error }
     errors:
       - platform.errors.common.errors.DICTIONARY_CODE_TAKEN
-    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
@@ -130,12 +127,11 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id, nullable: true }
+      - { id: id, type: _types.customs.id, nullable: true }
     returns:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, nullable: true }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
@@ -153,13 +149,12 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ code ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: code, type: _types.basics.string, column: data.tables.dictionary.columns.code }
+      - { id: code, type: _types.basics.string }
     returns:
       - { id: exists, kind: scalar, type: _types.basics.boolean }
       - { id: err, kind: error }
     errors:
       - platform.errors.common.errors.DICTIONARY_CODE_TAKEN
-    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
@@ -171,12 +166,11 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ deleted_at, parent_id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: parent_id, type: _types.customs.id, column: data.tables.dictionary.columns.parent_id }
+      - { id: parent_id, type: _types.customs.id }
     returns:
       - { id: exists, kind: scalar, type: _types.basics.boolean }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id ] }
     used_by:
@@ -189,15 +183,15 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
-      - { id: parent_id, type: _types.customs.id, column: data.tables.dictionary.columns.parent_id, nullable: true }
-      - { id: code, type: _types.basics.string, column: data.tables.dictionary.columns.code }
-      - { id: name, type: _types.basics.string, column: data.tables.dictionary.columns.name }
-      - { id: color, type: _types.basics.string, column: data.tables.dictionary.columns.color, nullable: true }
-      - { id: sort, type: _types.basics.integer.32, column: data.tables.dictionary.columns.sort }
-      - { id: remark, type: _types.basics.string, column: data.tables.dictionary.columns.remark, nullable: true }
-      - { id: extra, type: _types.basics.json, column: data.tables.dictionary.columns.extra, nullable: true }
-      - { id: status, type: _types.basics.integer.32, column: data.tables.dictionary.columns.status }
+      - { id: id, type: _types.customs.id }
+      - { id: parent_id, type: _types.customs.id, nullable: true }
+      - { id: code, type: _types.basics.string }
+      - { id: name, type: _types.basics.string }
+      - { id: color, type: _types.basics.string, nullable: true }
+      - { id: sort, type: _types.basics.integer.32 }
+      - { id: remark, type: _types.basics.string, nullable: true }
+      - { id: extra, type: _types.basics.json, nullable: true }
+      - { id: status, type: _types.basics.integer.32 }
     returns:
       - { id: dictionary, kind: entity, type: data.entities.dictionary }
       - { id: err, kind: error }
@@ -205,7 +199,6 @@ queries:
       - platform.errors.common.errors.DICTIONARY_CODE_TAKEN
       - platform.errors.common.errors.DICTIONARY_PARENT_INVALID
       - platform.errors.common.errors.DICTIONARY_INVALID
-    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
@@ -218,18 +211,17 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
-      - { id: name, type: _types.basics.string, column: data.tables.dictionary.columns.name }
-      - { id: color, type: _types.basics.string, column: data.tables.dictionary.columns.color, nullable: true }
-      - { id: sort, type: _types.basics.integer.32, column: data.tables.dictionary.columns.sort }
-      - { id: remark, type: _types.basics.string, column: data.tables.dictionary.columns.remark, nullable: true }
-      - { id: extra, type: _types.basics.json, column: data.tables.dictionary.columns.extra, nullable: true }
+      - { id: id, type: _types.customs.id }
+      - { id: name, type: _types.basics.string }
+      - { id: color, type: _types.basics.string, nullable: true }
+      - { id: sort, type: _types.basics.integer.32 }
+      - { id: remark, type: _types.basics.string, nullable: true }
+      - { id: extra, type: _types.basics.json, nullable: true }
     returns:
       - { id: dictionary, kind: entity, type: data.entities.dictionary }
       - { id: err, kind: error }
     errors:
       - platform.errors.common.errors.DICTIONARY_INVALID
-    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
@@ -242,14 +234,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
-      - { id: status, type: _types.basics.integer.32, column: data.tables.dictionary.columns.status }
+      - { id: id, type: _types.customs.id }
+      - { id: status, type: _types.basics.integer.32 }
     returns:
       - { id: dictionary, kind: entity, type: data.entities.dictionary }
       - { id: err, kind: error }
     errors:
       - platform.errors.common.errors.DICTIONARY_ILLEGAL_TRANSITION
-    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
@@ -262,14 +253,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
-      - { id: status, type: _types.basics.integer.32, column: data.tables.dictionary.columns.status }
+      - { id: id, type: _types.customs.id }
+      - { id: status, type: _types.basics.integer.32 }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.common.errors.DICTIONARY_HAS_CHILDREN
-    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
@@ -282,14 +272,13 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
-      - { id: parent_id, type: _types.customs.id, column: data.tables.dictionary.columns.parent_id, nullable: true }
+      - { id: id, type: _types.customs.id }
+      - { id: parent_id, type: _types.customs.id, nullable: true }
     returns:
       - { id: dictionary, kind: entity, type: data.entities.dictionary }
       - { id: err, kind: error }
     errors:
       - platform.errors.common.errors.DICTIONARY_PARENT_INVALID
-    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
@@ -304,22 +293,13 @@ queries:
       - { id: ctx, type: context.Context }
       - id: items
         type: _types.structures.list<_types.structures.object>
-        fields:
-          - { name: parent_id, type: _types.customs.id, nullable: true, description: "父节点 ID；null 表示顶级" }
-          - { name: code, type: _types.basics.string, required: true, description: "全局唯一编码" }
-          - { name: name, type: _types.basics.string, required: true, description: "展示名" }
-          - { name: color, type: _types.basics.string, nullable: true, description: "展示颜色 #RRGGBB" }
-          - { name: sort, type: _types.basics.integer.32, required: true, description: "排序" }
-          - { name: remark, type: _types.basics.string, nullable: true, description: "备注" }
-          - { name: extra, type: _types.basics.json, nullable: true, description: "扩展元数据" }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.common.errors.DICTIONARY_CODE_TAKEN
       - platform.errors.common.errors.DICTIONARY_PARENT_INVALID
       - platform.errors.common.errors.DICTIONARY_INVALID
-    order_by: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:

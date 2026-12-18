@@ -86,20 +86,19 @@ queries:
       - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, column: data.tables.token.columns.id }
-      - { id: account_id, type: _types.customs.id, column: data.tables.token.columns.account_id }
-      - { id: user_id, type: _types.customs.id, column: data.tables.token.columns.user_id, nullable: true }
-      - { id: device_id, type: _types.basics.string, column: data.tables.token.columns.device_id, nullable: true }
-      - { id: access_token_hash, type: _types.basics.string, column: data.tables.token.columns.access_token_hash }
-      - { id: refresh_token_hash, type: _types.basics.string, column: data.tables.token.columns.refresh_token_hash }
-      - { id: access_expire_at, type: _types.basics.timestamp.long, column: data.tables.token.columns.access_expire_at }
-      - { id: refresh_expire_at, type: _types.basics.timestamp.long, column: data.tables.token.columns.refresh_expire_at }
+      - { id: id, type: _types.customs.id }
+      - { id: account_id, type: _types.customs.id }
+      - { id: user_id, type: _types.customs.id, nullable: true }
+      - { id: device_id, type: _types.basics.string, nullable: true }
+      - { id: access_token_hash, type: _types.basics.string }
+      - { id: refresh_token_hash, type: _types.basics.string }
+      - { id: access_expire_at, type: _types.basics.timestamp.long }
+      - { id: refresh_expire_at, type: _types.basics.timestamp.long }
     returns:
       - { id: row, kind: entity, type: data.entities.token }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.token.constraints.ck_token_expire_order
       - data.tables.token.constraints.ck_token_status
@@ -118,13 +117,12 @@ queries:
       - { archive: data.storage.tables.postgres.webseed.token_archive, promotable: true, age_by: updated_at }
     params:
       - { id: ctx, type: context.Context }
-      - { id: refresh_token_hash, type: _types.basics.string, column: data.tables.token.columns.refresh_token_hash }
+      - { id: refresh_token_hash, type: _types.basics.string }
     returns:
       - { id: row, kind: entity, type: data.entities.token }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     index_ref:
       - { index: data.tables.token.indexes.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
     used_by:
@@ -141,13 +139,12 @@ queries:
       - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context }
-      - { id: access_token_hash, type: _types.basics.string, column: data.tables.token.columns.access_token_hash }
+      - { id: access_token_hash, type: _types.basics.string }
     returns:
       - { id: row, kind: entity, type: data.entities.token }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     index_ref:
       - { index: data.tables.token.indexes.uq_token_access_hash, columns: [ access_token_hash ] }
     used_by:
@@ -162,17 +159,16 @@ queries:
       - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context }
-      - { id: refresh_token_hash, type: _types.basics.string, column: data.tables.token.columns.refresh_token_hash }
-      - { id: revoked_at, type: _types.basics.timestamp.long, column: data.tables.token.columns.revoked_at }
-      - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason, column: data.tables.token.columns.revoke_reason }
-      - { id: replaced_by_id, type: _types.customs.id, column: data.tables.token.columns.replaced_by_id, nullable: true }
+      - { id: refresh_token_hash, type: _types.basics.string }
+      - { id: revoked_at, type: _types.basics.timestamp.long }
+      - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason }
+      - { id: replaced_by_id, type: _types.customs.id, nullable: true }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.account.errors.AUTH_TOKEN_INVALID
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.token.constraints.ck_token_replaced_by_self
       - data.tables.token.constraints.ck_token_revoke_reason_consistent
@@ -193,16 +189,15 @@ queries:
       - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.customs.id, column: data.tables.token.columns.account_id }
-      - { id: revoked_at, type: _types.basics.timestamp.long, column: data.tables.token.columns.revoked_at }
-      - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason, column: data.tables.token.columns.revoke_reason }
-      - { id: status, type: data.enums.account.enums.token_status, column: data.tables.token.columns.status }
+      - { id: account_id, type: _types.customs.id }
+      - { id: revoked_at, type: _types.basics.timestamp.long }
+      - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason }
+      - { id: status, type: data.enums.account.enums.token_status }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.token.constraints.ck_token_revoke_reason_consistent
       - data.tables.token.constraints.ck_token_revoked_consistent
@@ -225,11 +220,10 @@ queries:
       - { id: status, type: data.enums.account.enums.token_status }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100 }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-    order_by: [ ]
     constraints:
       - data.tables.token.constraints.ck_token_status
     index_ref:
@@ -248,10 +242,9 @@ queries:
       - { id: ctx, type: context.Context }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100 }
     returns:
-      - { id: affected_rows, kind: affected_rows }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     errors: [ ]
-    order_by: [ ]
     index_ref:
       - { index: data.tables.token.indexes.idx_token_refresh_expire_at, columns: [ deleted_at, refresh_expire_at ] }
     used_by:
