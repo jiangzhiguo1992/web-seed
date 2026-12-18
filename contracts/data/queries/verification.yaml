@@ -132,6 +132,8 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: create, columns: [ id, created_at, updated_at, account_id, auth_type, auth_id, purpose, code_hash, content, expire_at ] }
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, auth_type, auth_id, purpose, code_hash, content, sent_at, expire_at, consumed_at, attempt_count ] }
+    archive:
+      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }
@@ -153,6 +155,8 @@ queries:
       - data.tables.verification_body.constraints.ck_verification_expire_order
       - data.tables.verification_body.constraints.ck_verification_purpose_auth_type
       - data.tables.verification_body.constraints.ck_verification_status
+      - data.tables.verification_body.constraints.ck_verification_consumed_order
+      - data.tables.verification_body.constraints.ck_verification_sent_order
     index_ref:
       - { index: data.tables.verification_body.indexes.pk, columns: [ id ] }
     used_by:
@@ -163,6 +167,8 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at, sent_at ] }
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id ] }
+    archive:
+      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }
@@ -176,6 +182,8 @@ queries:
     constraints:
       - data.tables.verification_body.constraints.ck_verification_sent_order
       - data.tables.verification_body.constraints.ck_verification_status
+      - data.tables.verification_body.constraints.ck_verification_consumed_order
+      - data.tables.verification_body.constraints.ck_verification_consumed_status
     index_ref:
       - { index: data.tables.verification_body.indexes.pk, columns: [ id ] }
     used_by:
@@ -185,6 +193,8 @@ queries:
     description: "读取指定认证目标的最新验证体"
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, auth_type, auth_id, purpose, code_hash, content, sent_at, expire_at, consumed_at, attempt_count ] }
+    archive:
+      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }
@@ -205,6 +215,8 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at, consumed_at ] }
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id ] }
+    archive:
+      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }
@@ -231,6 +243,8 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at, attempt_count ] }
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id ] }
+    archive:
+      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }
@@ -243,6 +257,7 @@ queries:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
+      - data.tables.verification_body.constraints.ck_verification_consumed_status
     index_ref:
       - { index: data.tables.verification_body.indexes.pk, columns: [ id ] }
     used_by:
@@ -253,6 +268,8 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at ] }
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id ] }
+    archive:
+      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }
@@ -264,6 +281,7 @@ queries:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
+      - data.tables.verification_body.constraints.ck_verification_consumed_status
     index_ref:
       - { index: data.tables.verification_body.indexes.pk, columns: [ id ] }
     used_by:
@@ -274,6 +292,8 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at ] }
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ status, deleted_at, expire_at ] }
+    archive:
+      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
     params:
       - { id: ctx, type: context.Context }
       - { id: now, type: _types.basics.timestamp.long }
@@ -286,6 +306,7 @@ queries:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
+      - data.tables.verification_body.constraints.ck_verification_consumed_status
     index_ref:
       - { index: data.tables.verification_body.indexes.idx_verification_expire_at, columns: [ deleted_at, expire_at ] }
     used_by:
@@ -296,6 +317,8 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at ] }
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ status, deleted_at, attempt_count ] }
+    archive:
+      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
     params:
       - { id: ctx, type: context.Context }
       - { id: max_attempts, type: _types.basics.integer.32 }
@@ -308,6 +331,7 @@ queries:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
+      - data.tables.verification_body.constraints.ck_verification_consumed_status
     index_ref:
       - { index: data.tables.verification_body.indexes.idx_verification_status_attempt, columns: [ deleted_at, status, attempt_count ] }
     used_by:
@@ -318,6 +342,8 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at ] }
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ status, deleted_at, auth_type, auth_id, purpose ] }
+    archive:
+      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
     params:
       - { id: ctx, type: context.Context }
       - { id: auth_type, type: data.enums.account.enums.auth_type }
@@ -331,6 +357,7 @@ queries:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
+      - data.tables.verification_body.constraints.ck_verification_consumed_status
     index_ref:
       - { index: data.tables.verification_body.indexes.idx_verification_auth_purpose, columns: [ deleted_at, auth_type, auth_id, purpose ] }
     used_by:
@@ -342,6 +369,8 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at ] }
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ status, account_id ] }
+    archive:
+      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }
@@ -353,6 +382,7 @@ queries:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
+      - data.tables.verification_body.constraints.ck_verification_consumed_status
     index_ref:
       - { index: data.tables.verification_body.indexes.idx_verification_account_id, columns: [ account_id ] }
     used_by:
@@ -363,6 +393,8 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_action, kind: create, columns: [ id, created_at, updated_at, verification_id, account_id, result, request_ip, device_id, location, input_hash ] }
       - { table: data.storage.tables.postgres.webseed.verification_action, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, verification_id, account_id, result, request_ip, device_id, location, input_hash ] }
+    archive:
+      - { archive: data.storage.tables.postgres.webseed.verification_action_archive, promotable: false }
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }

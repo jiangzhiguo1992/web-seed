@@ -123,7 +123,7 @@ fields:
           - { name: archive, type: _types.basics.string, required: true, pattern: '^data\.storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "归档引用" }
           - { name: promotable, type: _types.basics.boolean, required: true, description: "本查询是否回迁；必须与 storage 归档条目的 promotable 一致" }
           - { name: age_by, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "回迁时更新的年龄列 id；promotable:true 时必填且必须与 storage 一致" }
-      - { name: caches, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.storage\.caches\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_:-]*$', description: "缓存副本；读为读穿透，写为写后同步" }
+      - { name: caches, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.storage\.caches\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_:-]*$', description: "缓存副本；凡 tables 命中 cache_of 表的查询都必须列出该表全部缓存，读为读穿透，写为写后同步" }
       - name: params
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -150,7 +150,7 @@ fields:
           - { name: nullable, type: _types.basics.boolean, required: false, default: false, description: "结果是否可空" }
           - { name: description, type: _types.basics.string, required: false, description: "返回字段说明" }
       - { name: errors, type: _types.structures.set<_types.basics.string>, required: true, unique: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "查询可能返回的错误；必须覆盖所引用 constraints[].on_violation 与 create/update 写表所用 index_ref 索引的 errors；无则写 []" }
-      - { name: constraints, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.constraints\.ck_[a-z][a-z0-9_]*$', description: "本查询写入时依赖的表约束 ID；反向 constraint.used_by 按此字段写回" }
+      - { name: constraints, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.constraints\.ck_[a-z][a-z0-9_]*$', description: "本查询写入时依赖的表约束 ID；非 read 写列命中 constraints[].columns 时必须全部引入；反向 constraint.used_by 按此字段写回" }
       - name: index_ref
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -185,9 +185,11 @@ rules:
   - { id: query-index-ref, text: "index_ref 每项必须指向查询表的 PK 或 indexes[].id；columns 非空、去重且必须等于该索引列的最左前缀（顺序一致，PK 列为 id）；显式索引的 used_by 必须包含该查询（由 gen-graph 写入）", implemented_by: [ query-index-ref ] }
   - { id: query-index-used-by, text: "index.used_by 的每个查询必须在 index_ref 中引用该索引", implemented_by: [ query-index-used-by ] }
   - { id: query-cache-ref, text: "query.caches 每项必须是 storage.caches 已登记的逻辑缓存（data.storage.caches.<engine>.<key>），且 cache_of 在 query.tables 中", implemented_by: [ query-cache-ref ] }
-  - { id: query-cache-keys, text: "读查询的每个缓存键列必须出现在同表 index_ref[].columns 中", implemented_by: [ query-cache-keys ] }
-  - { id: query-cache-write, text: "写查询必须列出每个被写表的全部逻辑缓存（写同步项不要求键出现在 index_ref）", implemented_by: [ query-cache-write ] }
+  - { id: query-cache-keys, text: "当 query.params 存在与缓存键列同名的参数（即该查询实际按键查缓存）时，该缓存键列必须出现在同表 index_ref[].columns 中；仅声明表级缓存依赖而不按键查缓存的查询不适用", implemented_by: [ query-cache-keys ] }
+  - { id: query-cache-coverage, text: "凡 query.tables 引用了某 cache 的 cache_of 表（无论 kind），query.caches 必须非空并包含该表在 storage.caches 中声明的全部逻辑缓存；写同步项不要求键出现在 index_ref", implemented_by: [ query-cache-coverage ] }
   - { id: query-archive-ref, text: "query.archive 每项是 {archive, promotable, age_by}：archive 必须是 storage 已声明的归档（data.storage.tables.<engine>.<archive key>），源表在 query.tables 中；promotable 必须与 storage 条目一致；promotable:true 时 age_by 必填且与 storage 一致，false 时禁止 age_by", implemented_by: [ query-archive-ref ] }
   - { id: query-archive-used-by, text: "每个 storage promotable:true 的归档必须至少被一个 archive.promotable:true 的查询引用（回迁入口）；promotable:false 的归档不要求回迁入口", implemented_by: [ query-archive-used-by ] }
+  - { id: query-archive-read-coverage, text: "凡 query.tables 中存在某源表的 kind=read 项，且 storage.tables 中存在 archive_of 指向该源表的归档，则 query.archive 必须非空并包含该源表的全部归档", implemented_by: [ query-archive-read-coverage ] }
+  - { id: query-constraint-coverage, text: "query.tables[].kind!=read 的任一列命中该表 constraints[].columns 时，query.constraints 必须包含该约束；多条约束、同一查询多表写入均须逐一覆盖", implemented_by: [ query-constraint-coverage ] }
   - { id: query-used-by, text: "query.used_by 必须等于 kind=query 的 service step 中引用本 query 的 step 集合，由 gen-graph 写入，禁止手改", implemented_by: [ query-used-by ] }
   - { id: query-do-not-specific, text: "do_not 每条必须含本查询集标识、owner_module 或任一 query 名；通用规则放组 README，禁止复制", implemented_by: [ query-do-not-specific ] }

@@ -96,18 +96,21 @@ columns:
 constraints:
   - id: ck_verification_auth_type
     description: "auth_type 只能取值 1、2"
+    columns: [ auth_type ]
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.create_verification
 
   - id: ck_verification_purpose_auth_type
     description: "purpose 为 3、5、7 时 auth_type 必须为 1；purpose 为 4、6、8 时 auth_type 必须为 2；purpose 为 0、1、2、9 时不限 auth_type"
+    columns: [ purpose, auth_type ]
     on_violation: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
     used_by:
       - data.queries.verification.queries.create_verification
 
   - id: ck_verification_status
     description: "status 只能取值 0、1、2、3、4、5"
+    columns: [ status ]
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.consume_verification
@@ -122,27 +125,41 @@ constraints:
 
   - id: ck_verification_expire_order
     description: "expire_at 必须晚于 created_at"
+    columns: [ expire_at, created_at ]
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.create_verification
 
   - id: ck_verification_sent_order
     description: "sent_at 为空，或在 created_at 到 expire_at 之间（含 created_at、不含 expire_at）"
+    columns: [ sent_at, created_at, expire_at ]
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
+      - data.queries.verification.queries.create_verification
       - data.queries.verification.queries.mark_verification_sent
 
   - id: ck_verification_consumed_order
     description: "consumed_at 为空，或在 created_at 到 expire_at 之间（含两端）；若 sent_at 非空，consumed_at 不早于 sent_at"
+    columns: [ consumed_at, created_at, expire_at, sent_at ]
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.consume_verification
+      - data.queries.verification.queries.create_verification
+      - data.queries.verification.queries.mark_verification_sent
 
   - id: ck_verification_consumed_status
     description: "status 为 2 当且仅当 consumed_at 非空"
+    columns: [ status, consumed_at ]
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.consume_verification
+      - data.queries.verification.queries.expire_stale_verifications
+      - data.queries.verification.queries.increment_verification_attempt
+      - data.queries.verification.queries.mark_verification_sent
+      - data.queries.verification.queries.revoke_active_verifications_by_account
+      - data.queries.verification.queries.revoke_active_verifications_by_auth
+      - data.queries.verification.queries.revoke_exhausted_verifications
+      - data.queries.verification.queries.set_verification_status
 
 indexes:
   - id: idx_verification_auth_purpose

@@ -137,6 +137,7 @@ fields:
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^ck_[a-z][a-z0-9_]*$', description: "约束名" }
       - { name: description, type: _types.basics.string, required: true, description: "约束语义的软约束描述；不承载 SQL" }
+      - { name: columns, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "该约束关联的本表列名；可含继承列；用于非 read query 的约束覆盖校验" }
       - { name: on_violation, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "违反约束时映射的错误码" }
       - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', description: "依赖该约束的写查询 ID；至少一个，由 gen-graph 写入" }
 
@@ -170,6 +171,7 @@ rules:
   - { id: column-type-supported, text: "表列类型必须能被唯一引擎生成确定性 DDL：禁止 _types.basics.any；auto_increment 只允许 integer 列并选择 smallserial/serial/bigserial，且与 default/default_sql 互斥、要求 nullable:false", implemented_by: [ column-type-supported ] }
   - { id: index-live-only, text: "live_only 只有 unique 索引可设为 true；设为 true 时要求表存在 nullable 的 deleted_at 列", implemented_by: [ index-live-only ] }
   - { id: constraint-fields, text: "on_violation 必须是存在的 platform.errors.*", implemented_by: [ constraint-fields ] }
+  - { id: constraint-columns, text: "constraints[].columns 非空、去重且每项必须是本表已声明列（含继承列）", implemented_by: [ constraint-columns ] }
   - { id: index-errors, text: "indexes[].errors 每项必须是存在的 platform.errors.*；无冲突语义写 []", implemented_by: [ index-errors ] }
   - { id: table-error-owner, text: "constraints[].on_violation 与 indexes[].errors 的错误必须属于本表 owner_module，或 _base（platform.errors.base）与 system", implemented_by: [ table-error-owner ] }
   - { id: constraint-ref, text: "query.constraints[] 必须指向查询写表上的 ck_ 约束", implemented_by: [ constraint-ref ] }

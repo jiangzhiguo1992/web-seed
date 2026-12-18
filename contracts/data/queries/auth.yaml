@@ -428,6 +428,7 @@ queries:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
       - data.tables.auth_pwd.constraints.ck_auth_pwd_account_live
+      - data.tables.auth_pwd.constraints.ck_auth_pwd_status
     index_ref:
       - { index: data.tables.auth_pwd.indexes.uq_auth_pwd_account, columns: [ account_id ] }
     used_by:
@@ -449,6 +450,7 @@ queries:
       - platform.errors.account.errors.AUTH_PHONE_TAKEN
     constraints:
       - data.tables.auth_phone.constraints.ck_auth_phone_account_live
+      - data.tables.auth_phone.constraints.ck_auth_phone_status
     index_ref:
       - { index: data.tables.auth_phone.indexes.uq_auth_phone_account, columns: [ account_id ] }
     used_by:
@@ -471,6 +473,7 @@ queries:
       - platform.errors.account.errors.AUTH_EMAIL_TAKEN
     constraints:
       - data.tables.auth_email.constraints.ck_auth_email_account_live
+      - data.tables.auth_email.constraints.ck_auth_email_status
     index_ref:
       - { index: data.tables.auth_email.indexes.uq_auth_email_account, columns: [ account_id ] }
     used_by:

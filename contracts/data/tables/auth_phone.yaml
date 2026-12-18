@@ -52,13 +52,16 @@ columns:
 constraints:
   - id: ck_auth_phone_status
     description: "status 只能取值 0、1、2（未认证/已认证/已停用）"
+    columns: [ status ]
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.auth.queries.create_auth_phone
       - data.queries.auth.queries.set_auth_phone_status
+      - data.queries.auth.queries.soft_delete_auth_phone_by_account
 
   - id: ck_auth_phone_account_live
     description: "未软删（deleted_at 为空）当且仅当 account_id 非空"
+    columns: [ deleted_at, account_id ]
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.auth.queries.create_auth_phone

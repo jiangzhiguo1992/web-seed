@@ -92,6 +92,7 @@ columns:
 constraints:
   - id: ck_token_status
     description: "status 只能取值 0、1、2（有效/已吊销/已过期）"
+    columns: [ status ]
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.token.queries.create_token
@@ -101,28 +102,36 @@ constraints:
 
   - id: ck_token_expire_order
     description: "refresh_expire_at 必须晚于 access_expire_at"
+    columns: [ refresh_expire_at, access_expire_at ]
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.token.queries.create_token
+      - data.queries.token.queries.delete_expired_tokens
 
   - id: ck_token_revoked_consistent
     description: "status 为 revoked（1）当且仅当 revoked_at 非空"
+    columns: [ status, revoked_at ]
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
+      - data.queries.token.queries.expire_tokens
       - data.queries.token.queries.revoke_token
       - data.queries.token.queries.revoke_tokens_by_account
 
   - id: ck_token_revoke_reason_consistent
     description: "status 为 revoked（1）当且仅当 revoke_reason 非空"
+    columns: [ status, revoke_reason ]
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
+      - data.queries.token.queries.expire_tokens
       - data.queries.token.queries.revoke_token
       - data.queries.token.queries.revoke_tokens_by_account
 
   - id: ck_token_replaced_by_self
     description: "replaced_by_id 为空或不能等于 id 自身"
+    columns: [ replaced_by_id, id ]
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
+      - data.queries.token.queries.create_token
       - data.queries.token.queries.revoke_token
 
 indexes:

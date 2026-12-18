@@ -82,6 +82,8 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.token, kind: create, columns: [ id, created_at, updated_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at ] }
       - { table: data.storage.tables.postgres.webseed.token, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at, revoked_at, revoke_reason, replaced_by_id ] }
+    archive:
+      - { archive: data.storage.tables.postgres.webseed.token_archive, promotable: true, age_by: updated_at }
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
@@ -102,6 +104,7 @@ queries:
     constraints:
       - data.tables.token.constraints.ck_token_expire_order
       - data.tables.token.constraints.ck_token_status
+      - data.tables.token.constraints.ck_token_replaced_by_self
     index_ref:
       - { index: data.tables.token.indexes.uq_token_access_hash, columns: [ access_token_hash ] }
       - { index: data.tables.token.indexes.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
@@ -115,6 +118,8 @@ queries:
       - { table: data.storage.tables.postgres.webseed.token, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at, revoked_at, revoke_reason, replaced_by_id ] }
     archive:
       - { archive: data.storage.tables.postgres.webseed.token_archive, promotable: true, age_by: updated_at }
+    caches:
+      - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context }
       - { id: refresh_token_hash, type: _types.basics.string }
@@ -155,6 +160,8 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.token, kind: update, columns: [ status, updated_at, revoked_at, revoke_reason, replaced_by_id ] }
       - { table: data.storage.tables.postgres.webseed.token, kind: read, columns: [ refresh_token_hash ] }
+    archive:
+      - { archive: data.storage.tables.postgres.webseed.token_archive, promotable: true, age_by: updated_at }
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
@@ -185,6 +192,8 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.token, kind: update, columns: [ status, updated_at, revoked_at, revoke_reason ] }
       - { table: data.storage.tables.postgres.webseed.token, kind: read, columns: [ status, deleted_at, account_id ] }
+    archive:
+      - { archive: data.storage.tables.postgres.webseed.token_archive, promotable: true, age_by: updated_at }
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
@@ -212,6 +221,8 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.token, kind: update, columns: [ status, updated_at ] }
       - { table: data.storage.tables.postgres.webseed.token, kind: read, columns: [ status, deleted_at, refresh_expire_at ] }
+    archive:
+      - { archive: data.storage.tables.postgres.webseed.token_archive, promotable: true, age_by: updated_at }
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
@@ -226,6 +237,8 @@ queries:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
       - data.tables.token.constraints.ck_token_status
+      - data.tables.token.constraints.ck_token_revoke_reason_consistent
+      - data.tables.token.constraints.ck_token_revoked_consistent
     index_ref:
       - { index: data.tables.token.indexes.idx_token_refresh_expire_at, columns: [ deleted_at, refresh_expire_at ] }
     used_by:
@@ -236,6 +249,8 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.token, kind: delete, columns: [ deleted_at, refresh_expire_at ], references: [ ] }
       - { table: data.storage.tables.postgres.webseed.token, kind: read, columns: [ deleted_at, refresh_expire_at ] }
+    archive:
+      - { archive: data.storage.tables.postgres.webseed.token_archive, promotable: true, age_by: updated_at }
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
@@ -244,7 +259,10 @@ queries:
     returns:
       - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
-    errors: [ ]
+    errors:
+      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+    constraints:
+      - data.tables.token.constraints.ck_token_expire_order
     index_ref:
       - { index: data.tables.token.indexes.idx_token_refresh_expire_at, columns: [ deleted_at, refresh_expire_at ] }
     used_by:

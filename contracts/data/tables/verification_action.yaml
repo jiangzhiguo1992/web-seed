@@ -71,24 +71,28 @@ columns:
 constraints:
   - id: ck_verification_action_result
     description: "result 只能取值 1、2、3、4、5"
+    columns: [ result ]
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.create_verification_action
 
   - id: ck_verification_action_input
     description: "input_hash 不为空"
+    columns: [ input_hash ]
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.create_verification_action
 
   - id: ck_verification_action_status
     description: "status 只能为 0"
+    columns: [ status ]
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.create_verification_action
 
   - id: ck_verification_action_no_soft_delete
     description: "deleted_at 必须为空（该表不做软删）"
+    columns: [ deleted_at ]
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.create_verification_action

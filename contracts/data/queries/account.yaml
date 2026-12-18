@@ -85,6 +85,8 @@ queries:
     description: "判断账号编号是否已被占用（含软删账号）"
     tables:
       - { table: data.storage.tables.postgres.webseed.account, kind: read, columns: [ number ] }
+    caches:
+      - data.storage.caches.redis.web-seed-account
     params:
       - { id: ctx, type: context.Context }
       - { id: number, type: _types.basics.string }
@@ -102,6 +104,8 @@ queries:
     description: "按状态与归属筛选账号列表"
     tables:
       - { table: data.storage.tables.postgres.webseed.account, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, number, nickname, user_id ] }
+    caches:
+      - data.storage.caches.redis.web-seed-account
     params:
       - { id: ctx, type: context.Context }
       - { id: status, type: _types.basics.integer.32, nullable: true }
