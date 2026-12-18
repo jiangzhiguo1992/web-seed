@@ -47,14 +47,22 @@ fields:
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "任务名；全局唯一" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
+      - name: sync_errors
+        type: _types.structures.list<_types.basics.string>
+        required: true
+        unique: true
+        pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$'
+        description: "外部启停（kind=cron_start/cron_stop 步骤）可能同步返回的平台错误 ID；没有同步错误写 []；由派生步骤自动带入引用它的 service step.errors 并标明 source=cron ID"
       - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "同步 handler service" }
       - { name: start_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(platform\.inits\.backend\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*)$', description: "启动该 cron 的 platform.inits backend 方法或外部 kind=cron_start service step；至少一项；由 gen-graph 写入" }
       - { name: stop_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*$', description: "停止该 cron 的外部 kind=cron_stop service step；可为空，由 gen-graph 写入" }
       - { name: schedule, type: _types.basics.string, required: true, description: "5 字段 cron 表达式：分 时 日 月 周" }
       - { name: timezone, type: _types.basics.string, required: true, pattern: '^(UTC|[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)+)$', description: "IANA 时区标识符，如 UTC、Asia/Shanghai；schedule 按该时区解释" }
       - { name: misfire, type: _types.basics.string, required: true, enum: [ skip, run_once, catch_up ], description: "错过的触发如何处理：skip=丢弃；run_once=恢复后合并补执行一次；catch_up=按原计划逐次补执行" }
-      - { name: overlap, type: _types.basics.string, required: true, enum: [ allow, forbid ], description: "上一次未结束时是否允许启动下一次：allow=允许，forbid=跳过本次" }
-      - { name: concurrency, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "该 cron 固定锁键的 TTL" }
+      - { name: overlap, type: _types.basics.string, required: true, enum: [ allow, forbid ], description: "重叠策略：forbid=有运行未结束时跳过本次，且 max_concurrency 必须为 1；allow=允许并行运行，最多到 max_concurrency，达到上限时跳过本次" }
+      - { name: max_concurrency, type: _types.basics.integer.32, required: true, min: 1, description: "该 cron 跨全部调度实例的最大同时运行数；达到上限后不再启动新的运行" }
+      - { name: execution_timeout, type: _types.basics.string, required: true, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "单次运行的最长执行时长；超时即终止本次运行" }
+      - { name: lease_ttl, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "单次计划实例执行租约的自动过期时长：锁键含 cron 与计划触发时刻，用于阻止同一触发实例的重复执行并行；正常结束释放。声明时必须严格大于 execution_timeout，overlap=forbid 时必须声明" }
       - name: retry
         type: _types.structures.object
         required: false
@@ -69,3 +77,4 @@ rules:
   - { id: cron-service, text: "cron.service 必须存在；同一 service 不得绑定多个 cron；handler 是执行内容，不得声明 cron_start / cron_stop 步骤", implemented_by: [ cron-service, cron-structure, service-ref ] }
   - { id: cron-marker, text: "crons[].start_by 必须精确等于全部 platform.inits backend 方法与外部 kind=cron_start service step ID，至少一项；crons[].stop_by 必须精确等于全部 kind=cron_stop 外部 step ID；两者均双向校验；stop_by 可为空", implemented_by: [ cron-marker ] }
   - { id: cron-schedule, text: "cron 必须有合法的 5 字段表达式（分 时 日 月 周），支持 *、*/n、a-b、a-b/n、a,b,c 与数字，且各字段在取值范围内；timezone 必须是可加载的 IANA 时区标识符（UTC 合法，未知时区非法）；misfire 必须是 skip/run_once/catch_up 之一", implemented_by: [ cron-schedule ] }
+  - { id: cron-concurrency, text: "max_concurrency 必填且 >=1，是跨全部实例的最大同时运行数；overlap=forbid 时 max_concurrency 必须为 1 且必须声明 lease_ttl；overlap=allow 时 max_concurrency 必须大于 1。lease_ttl 声明时必须严格大于 execution_timeout，只阻止同一计划触发实例的重复执行，不充当并发数", implemented_by: [ cron-concurrency ] }
