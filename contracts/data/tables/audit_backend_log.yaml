@@ -197,6 +197,7 @@ constraints: [ ]
 indexes:
   - id: uq_audit_backend_log_event_request
     columns: [ event_id, request_id ]
+    description: "同一事件 + 同一请求幂等；队列重试去重"
     unique: true
     comment: "同一事件 + 同一请求幂等；队列重试去重"
     errors: [ ]

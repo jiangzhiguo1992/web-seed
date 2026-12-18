@@ -70,25 +70,25 @@ columns:
 
 constraints:
   - id: ck_verification_action_result
-    expr: "result IN (1, 2, 3, 4, 5)"
+    description: "result 只能取值 1、2、3、4、5"
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.create_verification_action
 
   - id: ck_verification_action_input
-    expr: "input_hash IS NOT NULL"
+    description: "input_hash 不为空"
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.create_verification_action
 
   - id: ck_verification_action_status
-    expr: "status = 0"
+    description: "status 只能为 0"
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.create_verification_action
 
   - id: ck_verification_action_no_soft_delete
-    expr: "deleted_at IS NULL"
+    description: "deleted_at 必须为空（该表不做软删）"
     on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.verification.queries.create_verification_action
