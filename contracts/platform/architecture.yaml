@@ -85,7 +85,7 @@ tree:
               - id: dist
                 props: { description: "管理端 Vite 构建产物（gitignore 忽略）", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
               - id: e2e
-                props: { description: "管理端 Playwright E2E 测试目录：普通用例按 *.spec.ts 命名规则隐式覆盖，HTML 承载页显式声明；不允许引入仅服务已删除场景契约的辅助模块", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9-]*[.]spec[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
+                props: { description: "管理端 Playwright E2E 测试目录：普通用例按 *.spec.ts 命名规则隐式覆盖，HTML 承载页显式声明，widgets.generated.spec.ts 为生成物", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9-]*[.]spec[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
                 children:
                   - id: pages.html
                     props: { description: "E2E 页面验收承载页（加载生成的页面实现并挂载测试路由）", kind: file, fixed: false, ignore: none, public: false }
