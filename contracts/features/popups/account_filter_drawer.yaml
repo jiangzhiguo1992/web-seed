@@ -1,0 +1,82 @@
+id: feature.popups.account_filter_drawer
+summary: "账号筛选抽屉"
+owner_client: platform.registry.clients.admin
+schema_version: 1
+stability: draft
+do_not:
+  - "筛选条件必须最终写入 source query，不要只保存在抽屉组件里"
+
+info:
+  name: account_filter_drawer
+  params:
+    default: [ ]
+  returns:
+    default: [ ]
+  routes:
+    entry:
+      - { action: feature.pages.account_list.actions.open_filters_drawer.steps.open, value: default }
+    exit:
+      - { action: feature.popups.account_filter_drawer.actions.apply.steps.close, value: default }
+      - { action: feature.popups.account_filter_drawer.actions.cancel.steps.close, value: default }
+    pages: [ ]
+    iframes: [ ]
+    popups: [ ]
+  exports: [ ]
+  topics: [ ]
+  inits: [ ]
+
+ui:
+  - id: cancel_btn
+    summary: "取消"
+    widget: _widgets.action.button.variants.secondary
+    bind: [ ]
+    triggers:
+      - event: click
+        action: feature.popups.account_filter_drawer.actions.cancel
+        summary: "取消"
+  - id: apply_btn
+    summary: "应用筛选"
+    widget: _widgets.action.button.variants.primary
+    bind: [ ]
+    triggers:
+      - event: click
+        action: feature.popups.account_filter_drawer.actions.apply
+        summary: "应用筛选"
+  - id: title_copy
+    summary: "筛选抽屉标题"
+    widget: _widgets.display.text.variants.body
+    bind:
+      - info
+sources: { }
+
+actions:
+  cancel:
+    summary: "取消筛选"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: close
+        kind: views
+        summary: "关闭筛选抽屉"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: popup_out, target: feature.popups.account_filter_drawer }
+        goto: $end
+    used_by:
+      - feature.popups.account_filter_drawer.ui.cancel_btn
+  apply:
+    summary: "应用筛选"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: close
+        kind: views
+        summary: "关闭筛选抽屉"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: popup_out, target: feature.popups.account_filter_drawer }
+        goto: $end
+    used_by:
+      - feature.popups.account_filter_drawer.ui.apply_btn

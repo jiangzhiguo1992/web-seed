@@ -17,9 +17,11 @@ info:
       - { action: feature.pages.account_list.actions.create.steps.navigate, value: default }
     exit:
       - { action: feature.pages.account_create.actions.back.steps.close }
-    nav:
-      - { action: feature.pages.account_create.actions.submit.steps.navigate, target: feature.routes.admin.account_detail }
-    overlay: [ ]
+    pages:
+      - { action: feature.pages.account_create.actions.submit.steps.navigate, target: feature.pages.account_detail }
+    iframes: [ ]
+    popups: [ ]
+  exports: [ ]
   topics: [ ]
   inits: [ ]
 
@@ -29,6 +31,7 @@ ui:
     - id: back_btn
       summary: "返回账号列表"
       widget: _widgets.action.button.variants.secondary
+      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.account_create.actions.back, summary: "返回账号列表" }
   nav: [ ]
@@ -37,20 +40,14 @@ ui:
     - id: create_form
       summary: "创建账号"
       widget: _widgets.input.form.variants.default
-      props:
-        - bind: form
-          type: _types.structures.object
-          fields:
-            - { description: "账号编号", name: number, type: _types.customs.account_number, nullable: false, edit: true }
-            - { description: "昵称", name: nickname, type: _types.customs.account_nickname, nullable: false, edit: true }
-            - { description: "关联用户", name: user_id, type: _types.customs.id, nullable: true, edit: true }
+      bind: [ form ]
       triggers:
         - { event: click, action: feature.pages.account_create.actions.submit, summary: "创建账号" }
 
 sources:
   form:
     actions:
-      - { action: feature.pages.account_create.actions.submit, from: params }
+      - { action: feature.pages.account_create.actions.submit, from: params, schema: { type: _types.structures.object, fields: [ { description: "账号编号", name: number, type: _types.customs.account_number, nullable: false, edit: true }, { description: "昵称", name: nickname, type: _types.customs.account_nickname, nullable: false, edit: true }, { description: "关联用户", name: user_id, type: _types.customs.id, nullable: true, edit: true } ] } }
     widgets:
       - ui.body.create_form
 
@@ -114,8 +111,11 @@ actions:
           - { id: id, value: feature.pages.account_create.actions.submit.steps.call.output.account.id, description: "输入 id" }
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.admin.account_detail }
+        views: { kind: page_in, target: feature.pages.account_detail }
         goto: $end
+    used_by:
+      - feature.pages.account_create.sources.form
+      - feature.pages.account_create.ui.body.create_form
 
   back:
     summary: "返回账号列表"
@@ -128,5 +128,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: close_self }
+        views: { kind: page_out, target: feature.pages.account_create }
         goto: $end
+    used_by:
+      - feature.pages.account_create.ui.footer.back_btn

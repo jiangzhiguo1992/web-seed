@@ -1,0 +1,363 @@
+# 页面契约：info/ui/sources/actions；widget 只引用 _widgets 变体，后端只经 feature.flows。
+
+id: meta.feature.iframes
+title: "内联页面契约"
+targets:
+  dir: "contracts/features/iframes"
+  glob: "*.yaml"
+  id: "feature.iframes.<file>"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    pattern: '^feature\.iframes\.[a-z][a-z0-9_]*$'
+    description: "契约 ID"
+
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+
+  - name: owner_client
+    type: _types.basics.string
+    required: true
+    pattern: '^platform\.registry\.clients\.[a-z][a-z0-9-]*$'
+    description: "所属终端"
+
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [draft, stable, deprecated]
+    default: draft
+    description: "稳定度"
+
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+
+  - name: info
+    type: _types.structures.object
+    required: true
+    description: "页面身份、入参/出参签名、跨页路由引用、topic 引用与初始化动作"
+    fields:
+      - {name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "页面名；必须等于文件 stem"}
+      - {name: deprecated, type: _types.basics.boolean, required: false, default: false, description: "是否废弃；省略按 false"}
+      - name: params
+        type: _types.structures.map<_types.structures.list<_types.structures.object>>
+        required: true
+        unique_key: id
+        key_patterns: ['^[a-z][a-z0-9_]*$']
+        description: "入参签名；route 页的签名必须等于路由 :param 集合；签名由 page_in/iframe_in/popup_in 的 step.input id 唯一匹配"
+        item_fields:
+          - {name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "参数名"}
+          - {name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用"}
+          - {name: required, type: _types.basics.boolean, required: true, description: "该参数是否必须提供"}
+          - {name: description, type: _types.basics.string, required: true, description: "参数说明"}
+      - name: returns
+        type: _types.structures.map<_types.structures.list<_types.structures.object>>
+        required: true
+        unique_key: id
+        key_patterns: ['^[a-z][a-z0-9_]*$']
+        description: "出参签名；由 page_out/iframe_out/popup_out 的 step.output id 唯一匹配签名"
+        item_fields:
+          - {name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "结果名"}
+          - {name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "结果值类型"}
+          - {name: required, type: _types.basics.boolean, required: true, description: "page_out/iframe_out/popup_out 是否必须提供"}
+          - {name: description, type: _types.basics.string, required: true, description: "结果说明"}
+      - name: routes
+        type: _types.structures.object
+        required: true
+        generated: true
+        write: forbidden
+        description: "跨页关系索引：entry 是进入本页的来源 step，exit 是关闭本页的 step，pages/iframes/popups 是本页对应 page_in/iframe_in/popup_in 的目标；由 gen-graph 写回"
+        fields:
+          - name: entry
+            type: _types.structures.list<_types.structures.object>
+            required: true
+            generated: true
+            write: forbidden
+            min_items: 1
+            description: "入边：进入本页的 step 引用，或固定值 *（任意入口，如 404）/ index（根页面）；由 gen-graph 写回"
+            item_fields:
+              - {name: action, type: _types.basics.string, required: true, pattern: '^(\*|index|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "来源 step ID，或固定值 * / index"}
+              - {name: value, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "本页 params 签名 key；目标页声明 params 时必填"}
+          - name: exit
+            type: _types.structures.list<_types.structures.object>
+            required: true
+            generated: true
+            write: forbidden
+            min_items: 1
+            description: "出边：关闭本容器的 page_out/iframe_out/popup_out step，或固定值 index（根容器无法退出）；由 gen-graph 写回"
+            item_fields:
+              - {name: action, type: _types.basics.string, required: true, pattern: '^(index|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "page_out/iframe_out/popup_out step ID，或固定值 index"}
+              - {name: value, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "关闭本容器时为本容器 returns 签名 key"}
+          - name: pages
+            type: _types.structures.list<_types.structures.object>
+            required: true
+            generated: true
+            write: forbidden
+            unique_key: action
+            description: "本页通过 views.kind=page_in 打开的页面清单；由 gen-graph 写回"
+            item_fields:
+              - {name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "views.kind=page_in 的 step ID"}
+              - {name: target, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "目标契约 ID"}
+          - name: iframes
+            type: _types.structures.list<_types.structures.object>
+            required: true
+            generated: true
+            write: forbidden
+            unique_key: action
+            description: "本页通过 views.kind=iframe_in 打开的内联页面清单；由 gen-graph 写回"
+            item_fields:
+              - {name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "views.kind=iframe_in 的 step ID"}
+              - {name: target, type: _types.basics.string, required: true, pattern: '^feature\.iframes\.[a-z][a-z0-9_]*$', description: "目标契约 ID"}
+          - name: popups
+            type: _types.structures.list<_types.structures.object>
+            required: true
+            generated: true
+            write: forbidden
+            unique_key: action
+            description: "本页通过 views.kind=popup_in 打开的弹框清单；由 gen-graph 写回"
+            item_fields:
+              - {name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "views.kind=popup_in 的 step ID"}
+              - {name: target, type: _types.basics.string, required: true, pattern: '^feature\.popups\.[a-z][a-z0-9_]*$', description: "目标契约 ID"}
+      - {name: exports, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "本页全部 export=true 的动作 ID；由 gen-graph 写回，外部调用只能使用这里导出的动作"}
+      - name: topics
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        unique_key: id
+        description: "本页消费的 topic 引用；topic 注册在 feature.topics"
+        item_fields:
+          - {name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "业务 topic 名"}
+          - {name: consumer, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "消费该 topic 的本页动作"}
+      - {name: inits, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "挂载时按顺序执行的本页动作 ID；每个动作只能被一种入口绑定；可为空"}
+
+  - name: ui
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    description: "页面内容 widget 根列表；容器布局与 children 规则同 page_widget"
+    unique_key: id
+    min_items: 1
+    node_ref: page_widget
+  - name: sources
+    type: _types.structures.map<_types.structures.object>
+    required: true
+    key_patterns: ['^[a-z][a-z0-9_]*$']
+    description: "读侧/写侧来源：每个 key 是一个具名数据源，通过 actions 绑定到本页动作的 params 或 returns；widget.bind 除 info 外只能引用这里声明的来源"
+    item_fields:
+      - name: actions
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        min_items: 1
+        description: "来源绑定的页面动作签名；from=returns 取动作返回值展示，from=params 作为动作入参"
+        item_fields:
+          - {name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "本页动作 ID"}
+          - {name: from, type: _types.basics.string, required: true, enum: [params, returns], description: "绑定动作签名方向：params=传给动作的参数，returns=取动作的返回值"}
+          - {name: field, type: _types.basics.string, required: false, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "签名项名；from=returns 时必填，from=params 时可省略表示整个参数集合"}
+          - name: schema
+            type: _types.structures.object
+            required: true
+            description: "该来源绑定的数据类型；type 与 fields 必须与 action 对应参数或返回值一致"
+            fields:
+              - {name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "bind 值的类型；必须与来源签名类型兼容"}
+              - name: fields
+                type: _types.structures.list<_types.structures.object>
+                required: true
+                unique_key: name
+                description: "从 bind 来源取用的字段、类型与计算"
+                item_fields:
+                  - {name: description, type: _types.basics.string, required: true, description: "字段的业务语义；写清该字段代表什么业务含义，禁止只写字段名或类型名"}
+                  - {name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "字段名；必须存在于来源类型的字段集合"}
+                  - {name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "字段值类型；必须与来源字段类型兼容"}
+                  - {name: nullable, type: _types.basics.boolean, required: true, description: "字段值是否可为 null；与来源字段的 nullable 对齐，不得把可空来源声明为非空"}
+                  - {name: default, type: _types.basics.any, required: false, description: "默认值；类型必须与 type 兼容；作为表单初值，写 null 必须同时 nullable:true"}
+                  - {name: expr, type: _types.basics.string, required: false, description: "计算表达式；只能引用 field.<name>、value、字面量、算术/比较/布尔运算符与括号；生成器在详情渲染时计算"}
+                  - {name: edit, type: _types.basics.boolean, required: false, default: false, description: "是否可编辑；true 的字段作为表单输入，必须由某个 step 以 params.<field> 消费"}
+                  - {name: autocomplete, type: _types.basics.string, required: false, enum: [username, current-password, new-password, email, tel, one-time-code, name, given-name, family-name, organization, street-address, postal-code, country, url, off], description: "浏览器自动填充提示"}
+                  - {name: secret, type: _types.basics.boolean, required: false, default: false, description: "是否敏感输入；来源为 secret 字段时必填"}
+      - name: widgets
+        type: _types.structures.list<_types.basics.string>
+        required: true
+        unique: true
+        min_items: 1
+        pattern: '^ui\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$'
+        description: "绑定该来源的 widget 完整路径，从 ui 槽位开始并包含全部父级 children；必须与本页 widget.bind 双向精确一致"
+
+  - name: actions
+    type: _types.structures.map<_types.structures.object>
+    required: true
+    key_patterns: ['^[a-z][a-z0-9_]*$']
+    description: "页面动作映射"
+    item_fields:
+      - {name: summary, type: _types.basics.string, required: true, description: "一句话说明"}
+      - name: export
+        type: _types.basics.boolean
+        required: false
+        default: false
+        description: "是否导出给其他页面或 iframe/popup 调用；省略按 false"
+      - name: params
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        unique_key: id
+        description: "动作入参签名；允许为空列表"
+        item_fields:
+          - {name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "参数名"}
+          - {name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用"}
+          - {name: nullable, type: _types.basics.boolean, required: true, description: "该参数是否可为空；nullable:true 且省略 default 表示必填但可传 null，需要可省略时显式写 default: null"}
+          - {name: default, type: _types.basics.any, required: false, description: "缺省值；省略表示必填；写 null 必须同时 nullable:true"}
+          - {name: description, type: _types.basics.string, required: true, description: "参数说明"}
+      - name: returns
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        unique_key: id
+        description: "动作出参签名；sources.actions[from=returns] 只能引用这里声明的项；允许为空列表"
+        item_fields:
+          - {name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "结果名"}
+          - {name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "结果值类型"}
+          - {name: value, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*$', description: "结果来源；必须指向本动作前序 step 输出（全限定）"}
+          - {name: nullable, type: _types.basics.boolean, required: true, description: "成功路径结果是否可为 null；step output 可空时 return 必须可空"}
+          - {name: description, type: _types.basics.string, required: true, description: "结果说明"}
+      - name: steps
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        unique_key: id
+        min_items: 1
+        description: "按顺序执行的页面编排步骤；kind 区分调用 flow operation、调用其他页面 action、发送广播、界面效果、流程控制与设备内容获取"
+        item_fields:
+          - {name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "步骤 ID；本动作内唯一"}
+          - {name: kind, type: _types.basics.string, required: true, enum: [actions, operations, broadcasts, providers, views, when], description: "步骤类型：operations=调用 feature.flows operation、actions=调用其他页面 action 作为子动作、broadcasts=发送广播、views=界面效果、when=流程控制、providers=设备/本地文件/摄像头等外部数据获取"}
+          - {name: summary, type: _types.basics.string, required: true, description: "一句话说明；providers 在此描述获取逻辑"}
+          - name: input
+            type: _types.structures.list<_types.structures.object>
+            required: true
+            unique_key: id
+            description: "步骤输入；operations 按 operation 参数名映射，actions 按被调用 action 参数名映射，broadcasts 传载荷，views 按目标页 params 或本页 returns 映射"
+            item_fields:
+              - {name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "输入名；operations/actions 必须等于目标参数，views 必须等于目标页签名项或本页 returns 项"}
+              - {name: value, type: _types.basics.string, required: true, pattern: '^(params\.[a-z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)*|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.info\.params\.[a-z][a-z0-9_]*\.[a-z][a-zA-Z0-9_]*)$', description: "取值来源：当前动作 params，或本页 info.params / 前序 step 输出的全限定路径"}
+              - {name: description, type: _types.basics.string, required: true, description: "输入的业务含义"}
+              - {name: default, type: _types.basics.any, required: false, description: "默认值"}
+          - name: output
+            type: _types.structures.list<_types.structures.object>
+            required: true
+            unique_key: id
+            description: "步骤产出的元素签名"
+            item_fields:
+              - {name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "输出名；必须是 operation return、页面 return 或动作 return"}
+              - {name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用"}
+              - {name: nullable, type: _types.basics.boolean, required: true, description: "成功路径产出是否可为 null；operation 返回 nullable 不自动传播到此字段"}
+              - {name: description, type: _types.basics.string, required: false, description: "这项产出的业务含义"}
+          - name: errors
+            type: _types.structures.list<_types.structures.object>
+            required: true
+            unique_key: error
+            description: "本步错误码到界面呈现的映射"
+            item_fields:
+              - {name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "错误码"}
+              - {name: show, type: _types.basics.string, required: true, enum: [inline, toast, field, alert, page], description: "错误呈现方式"}
+              - {name: description, type: _types.basics.string, required: true, description: "错误的业务说明"}
+              - {name: sources, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "错误来源：flow operation 的具体 step，或被调用页面 action 的具体 step"}
+          - {name: action, type: _types.basics.string, required: false, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "kind=actions 调用的其他页面 action；必须存在于页面上，并带入其 params/returns/errors"}
+          - {name: operation, type: _types.basics.string, required: false, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*$', description: "kind=operations 调用的 flow operation"}
+          - {name: broadcast, type: _types.basics.string, required: false, pattern: '^feature\.topics\.broadcasts\.[a-z][a-z0-9_]*$', description: "kind=broadcasts 发送的全局 topic 全限定 ID；必须存在于 feature.topics.broadcasts"}
+          - name: views
+            type: _types.structures.object
+            required: false
+            description: "kind=views 的界面效果；kind 决定 target 的含义；kind=other 时用 description 表达未注册效果"
+            fields:
+              - {name: kind, type: _types.basics.string, required: true, enum: [page_in, page_out, iframe_in, iframe_out, popup_in, popup_out, refresh, animation], description: "界面效果类型：page_in/page_out 打开或关闭页面；iframe_in/iframe_out 打开或关闭 iframe；popup_in/popup_out 打开或关闭弹框；refresh 刷新 widget；animation 播放动画"}
+              - {name: target, type: _types.basics.string, required: true, pattern: '^(feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.ui(\.[a-z][a-z0-9_]*)+)$', description: "效果目标：page_in/page_out=feature.pages.*；iframe_in/out=feature.iframes.*；popup_in/out=feature.popups.*；refresh/animation=完整 widget 路径"}
+              - {name: description, type: _types.basics.string, required: false, min_len: 1, description: "kind=other 时必填，说明未注册效果的界面行为"}
+          - name: when
+            type: _types.structures.list<_types.structures.object>
+            required: false
+            min_items: 1
+            description: "kind=when 的条件分支；按顺序匹配，expr 首次为真的分支生效"
+            item_fields:
+              - {name: input, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "条件主体；必须是本步 input 中声明的名字"}
+              - {name: expr, type: _types.basics.string, required: true, description: "布尔表达式；只能引用本步 input.<name>[.<field>]、字面量与 == != > >= < <= && || !"}
+              - {name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-zA-Z0-9_]*)$', description: "条件成立时的跳转目标；$end 直接结束"}
+          - name: async
+            type: _types.structures.object
+            required: false
+            description: "异步执行声明；不写或 open=false 表示同步执行。open=true 时同步侧仍按 goto 继续；异步完成后转到 async.goto（省略或 $end 表示结束）"
+            fields:
+              - name: open
+                type: _types.basics.boolean
+                required: true
+                default: false
+                description: "是否开始异步执行；默认 false"
+              - name: goto
+                type: _types.basics.string
+                required: false
+                pattern: ^(\$end|[a-z][a-zA-Z0-9_]*)$
+                description: "异步完成后的跳转目标；可省略；非 $end 时必须指向本动作内更靠后的 step，且只有 open=true 时可写"
+          - {name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-zA-Z0-9_]*)$', description: "同步执行后的跳转目标；$end 结束；只能指向本动作更靠后的 step，保证控制流无环"}
+
+      - name: used_by
+        type: _types.structures.list<_types.basics.string>
+        required: true
+        unique: true
+        generated: true
+        write: forbidden
+        pattern: ^(feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.sources\.[a-z][a-z0-9_]*|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.ui(\.[a-z][a-z0-9_]*)+)$
+        description: "引用该动作的来源 ID 或 widget 完整路径（sources 与 triggers）；由 gen-graph 写回"
+nodes:
+  page_widget:
+    - {name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "widget 实例 ID；本页唯一，供布局与 testid 定位"}
+    - {name: summary, type: _types.basics.string, required: true, description: "实例的业务用途；写清展示什么业务信息、解决什么问题，禁止写 widget 名或机械翻译"}
+    - {name: widget, type: _types.basics.string, required: true, pattern: '^_widgets\.(page|layout|navigation|input|display|feedback|action)\.[a-z][a-z0-9_]*\.variants\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$', description: "widget 完整引用：_widgets.<group>.<widget>.variants.<variant>[.<variant>...]；变体必须由 _widgets.yaml 声明"}
+    - name: bind
+      type: _types.structures.list<_types.basics.string>
+      required: false
+      unique: true
+      pattern: ^(info|[a-z][a-z0-9_]*)$
+      description: "绑定的数据来源名列表；必须指向本页 sources 的 key 或 info"
+    - {name: visible, type: _types.basics.string, required: false, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "可见性守卫动作 ID；动作必须声明名为 visible 的 boolean returns，省略表示静态可见"}
+    - {name: on_created, type: _types.basics.string, required: false, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "widget 创建后执行的本页动作 ID"}
+    - {name: on_destroyed, type: _types.basics.string, required: false, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "widget 销毁前执行的本页动作 ID"}
+    - {name: on_refreshed, type: _types.basics.string, required: false, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "widget 被 views.refresh 刷新时执行的本页动作 ID；作为刷新处理器引用，不参与生命周期唯一绑定计数"}
+    - name: triggers
+      type: _types.structures.list<_types.structures.object>
+      required: false
+      min_items: 1
+      description: "触发绑定；event 是物理交互类型；action 是本页动作 ID；enable 是启用守卫动作 ID"
+      item_fields:
+        - {name: event, type: _types.basics.string, required: true, enum: [click, double_click, long_press, drag, scroll, row_click], description: "物理交互类型；必须由该 widget 在 _widgets.yaml 声明"}
+        - {name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "本页动作 ID"}
+        - {name: enable, type: _types.basics.string, required: false, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "启用性守卫动作 ID；动作必须声明名为 enabled 的 boolean returns"}
+        - {name: summary, type: _types.basics.string, required: true, description: "触发点的界面文案或用途说明"}
+    - name: container
+      type: _types.structures.object
+      required: false
+      description: "容器布局：滚动、溢出、拉伸与子项布局；必须与 children 一一对应"
+      fields:
+        - {name: scroll, type: _types.basics.string, required: true, enum: [none, vertical, horizontal, both], description: "容器滚动方向；none=不滚动"}
+        - {name: overflow, type: _types.basics.string, required: true, enum: [clip, visible], description: "内容超出容器时是否可见；clip=裁切在容器内，visible=允许超出屏幕"}
+        - {name: stretch, type: _types.basics.boolean, required: true, description: "是否拉伸填满可用空间"}
+        - name: items
+          type: _types.structures.list<_types.structures.object>
+          required: true
+          min_items: 1
+          unique_key: id
+          description: "子项布局；必须与 children 一一对应"
+          item_fields:
+            - {name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "子组件实例 ID"}
+            - {name: layout, type: _types.basics.string, required: true, min_len: 1, description: "该子组件的布局/摆放规则"}
+    - {name: children, type: _types.structures.list<_types.structures.object>, required: false, unique_key: id, min_items: 1, node_ref: page_widget, description: "嵌套子 widget 列表；声明时必须同时声明 container"}
+
+rules:
+  - id: iframe-structure
+    text: "iframe契约与页面共享 page_widget/sources/actions 规则；id、owner_client、name、params、returns、exports、topics、inits、actions、used_by 必须自洽，ui 根列表非空且 widget id 在本容器内唯一"
+    implemented_by:
+      - iframe-structure

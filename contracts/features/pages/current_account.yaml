@@ -16,10 +16,12 @@ info:
       - { action: feature.pages.account_list.actions.open_current_account.steps.navigate, value: default }
     exit:
       - { action: feature.pages.current_account.actions.back.steps.close }
-    nav:
-      - { action: feature.pages.current_account.actions.logout.steps.navigate, target: feature.routes.admin.login }
-      - { action: feature.pages.current_account.actions.back_to_login.steps.navigate, target: feature.routes.admin.login }
-    overlay: [ ]
+    pages:
+      - { action: feature.pages.current_account.actions.back_to_login.steps.navigate, target: feature.pages.login }
+      - { action: feature.pages.current_account.actions.logout.steps.navigate, target: feature.pages.login }
+    iframes: [ ]
+    popups: [ ]
+  exports: [ ]
   topics: [ ]
   inits:
     - feature.pages.current_account.actions.load_current
@@ -30,21 +32,25 @@ ui:
     - id: refresh_btn
       summary: "刷新 JWT"
       widget: _widgets.action.button.variants.secondary
+      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.current_account.actions.refresh, summary: "刷新 JWT" }
     - id: back_btn
       summary: "返回上一页"
       widget: _widgets.action.button.variants.secondary
+      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.current_account.actions.back, summary: "返回上一页" }
     - id: logout_btn
       summary: "退出登录"
       widget: _widgets.action.button.variants.danger
+      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.current_account.actions.logout, summary: "退出登录" }
     - id: login_btn
       summary: "返回登录"
       widget: _widgets.action.button.variants.ghost
+      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.current_account.actions.back_to_login, summary: "返回登录" }
   nav: [ ]
@@ -53,19 +59,15 @@ ui:
     - id: account_info
       summary: "当前登录账号概览"
       widget: _widgets.display.detail.variants.default
-      props:
-        - bind: current
-          type: data.entities.account
-          fields:
-            - { description: "当前账号的永久编号", name: number, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "当前账号生命周期状态", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false }
-    - { id: account_since, summary: "账号创建日期", widget: _widgets.input.date_picker.variants.default }
-    - { id: profile_progress, summary: "账号资料完善度", widget: _widgets.feedback.progress.variants.default }
+      bind:
+        - current
+    - { id: account_since, summary: "账号创建日期", widget: _widgets.input.date_picker.variants.default, bind: [ ] }
+    - { id: profile_progress, summary: "账号资料完善度", widget: _widgets.feedback.progress.variants.default, bind: [ ] }
 
 sources:
   current:
     actions:
-      - { action: feature.pages.current_account.actions.load_current, from: returns, field: account }
+      - { action: feature.pages.current_account.actions.load_current, from: returns, field: account, schema: { type: data.entities.account, fields: [ { description: "当前账号的永久编号", name: number, type: _types.basics.string, nullable: true, edit: false }, { description: "当前账号生命周期状态", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false } ] } }
     widgets:
       - ui.body.account_info
 
@@ -100,7 +102,8 @@ actions:
               - feature.flows.auth.operations.profile.steps.verify
         operation: feature.flows.auth.operations.profile
         goto: $end
-
+    used_by:
+      - feature.pages.current_account.sources.current
   refresh:
     summary: "刷新 JWT"
     params: [ ]
@@ -141,7 +144,8 @@ actions:
               - feature.flows.auth.operations.refresh.steps.refresh
         operation: feature.flows.auth.operations.refresh
         goto: $end
-
+    used_by:
+      - feature.pages.current_account.ui.footer.refresh_btn
   logout:
     summary: "退出登录"
     params: [ ]
@@ -180,9 +184,10 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.admin.login }
+        views: { kind: page_in, target: feature.pages.login }
         goto: $end
-
+    used_by:
+      - feature.pages.current_account.ui.footer.logout_btn
   back_to_login:
     summary: "返回登录"
     params: [ ]
@@ -194,9 +199,10 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.admin.login }
+        views: { kind: page_in, target: feature.pages.login }
         goto: $end
-
+    used_by:
+      - feature.pages.current_account.ui.footer.login_btn
   back:
     summary: "返回上一页"
     params: [ ]
@@ -208,5 +214,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: close_self }
+        views: { kind: page_out, target: feature.pages.current_account }
         goto: $end
+    used_by:
+      - feature.pages.current_account.ui.footer.back_btn

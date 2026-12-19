@@ -1,4 +1,4 @@
-id: feature.pages.account_delete_confirm
+id: feature.popups.account_delete_confirm
 summary: "删除账号确认弹窗"
 owner_client: platform.registry.clients.admin
 schema_version: 1
@@ -18,52 +18,50 @@ info:
     entry:
       - { action: feature.pages.account_detail.actions.open_delete_confirm.steps.open, value: default }
     exit:
-      - { action: feature.pages.account_delete_confirm.actions.cancel.steps.close, value: default }
-      - { action: feature.pages.account_delete_confirm.actions.confirm.steps.close, value: default }
-    nav: [ ]
-    overlay: [ ]
+      - { action: feature.popups.account_delete_confirm.actions.cancel.steps.close, value: default }
+      - { action: feature.popups.account_delete_confirm.actions.confirm.steps.close, value: default }
+    pages: [ ]
+    iframes: [ ]
+    popups: [ ]
+  exports: [ ]
   topics: [ ]
   inits: [ ]
 
 ui:
-  header: [ ]
-  footer:
-    - id: cancel_btn
-      summary: "取消"
-      widget: _widgets.action.button.variants.secondary
-      triggers:
-        - { event: click, action: feature.pages.account_delete_confirm.actions.cancel, summary: "取消" }
-    - id: confirm_btn
-      summary: "确认删除"
-      widget: _widgets.action.button.variants.danger
-      triggers:
-        - { event: click, action: feature.pages.account_delete_confirm.actions.confirm, summary: "确认删除" }
-  nav: [ ]
-  aside: [ ]
-  body:
-    - id: title_copy
-      summary: "删除确认标题"
-      widget: _widgets.display.text.variants.body
-      props:
-        - bind: info
-          type: _types.structures.object
-          fields:
-            - { description: "删除确认标题文案", name: summary, type: _types.basics.string, nullable: true, edit: false }
-    - id: description_copy
-      summary: "删除确认说明"
-      widget: _widgets.display.text.variants.body
-      props:
-        - bind: info
-          type: _types.structures.object
-          fields:
-            - { description: "删除确认说明文案", name: summary, type: _types.basics.string, nullable: true, edit: false }
-    - id: dialog_error
-      summary: "删除失败提示"
-      widget: _widgets.feedback.alert.variants.error
-    - id: dialog_forbidden
-      summary: "无权限删除提示"
-      widget: _widgets.feedback.alert.variants.forbidden
-
+  - id: cancel_btn
+    summary: "取消"
+    widget: _widgets.action.button.variants.secondary
+    bind: [ ]
+    triggers:
+      - event: click
+        action: feature.popups.account_delete_confirm.actions.cancel
+        summary: "取消"
+  - id: confirm_btn
+    summary: "确认删除"
+    widget: _widgets.action.button.variants.danger
+    bind: [ ]
+    triggers:
+      - event: click
+        action: feature.popups.account_delete_confirm.actions.confirm
+        summary: "确认删除"
+  - id: title_copy
+    summary: "删除确认标题"
+    widget: _widgets.display.text.variants.body
+    bind:
+      - info
+  - id: description_copy
+    summary: "删除确认说明"
+    widget: _widgets.display.text.variants.body
+    bind:
+      - info
+  - id: dialog_error
+    summary: "删除失败提示"
+    widget: _widgets.feedback.alert.variants.error
+    bind: [ ]
+  - id: dialog_forbidden
+    summary: "无权限删除提示"
+    widget: _widgets.feedback.alert.variants.forbidden
+    bind: [ ]
 sources: { }
 
 actions:
@@ -78,9 +76,10 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: close_self }
+        views: { kind: popup_out, target: feature.popups.account_delete_confirm }
         goto: $end
-
+    used_by:
+      - feature.popups.account_delete_confirm.ui.cancel_btn
   confirm:
     summary: "确认删除账号"
     params: [ ]
@@ -90,7 +89,9 @@ actions:
         kind: operations
         summary: "调用删除接口"
         input:
-          - { id: id, value: feature.pages.account_delete_confirm.info.params.default.id, description: "输入 id" }
+          - id: id
+            value: feature.popups.account_delete_confirm.info.params.default.id
+            description: "输入 id"
         output: [ ]
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
@@ -129,7 +130,9 @@ actions:
         kind: broadcasts
         summary: "广播账号删除"
         input:
-          - { id: id, value: feature.pages.account_delete_confirm.info.params.default.id, description: "输入 id" }
+          - id: id
+            value: feature.popups.account_delete_confirm.info.params.default.id
+            description: "输入 id"
         output: [ ]
         errors: [ ]
         broadcast: feature.topics.broadcasts.account_deleted
@@ -140,5 +143,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: close_self }
+        views: { kind: popup_out, target: feature.popups.account_delete_confirm }
         goto: $end
+    used_by:
+      - feature.popups.account_delete_confirm.ui.confirm_btn

@@ -252,6 +252,7 @@ widgets:
         - feature.pages.dictionary_list.ui.header.create_btn
         - feature.popups.account_filter_drawer.ui.apply_btn
       secondary:
+        - feature.iframes.attachment_guide.ui.close_btn
         - feature.pages.account_create.ui.footer.back_btn
         - feature.pages.account_detail.ui.footer.activate_btn
         - feature.pages.account_detail.ui.header.attachments_btn

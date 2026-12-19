@@ -353,14 +353,12 @@ func syncDerivedRoot(root string, check bool) ([]string, error) {
 			return nil, err
 		}
 		rootNode := doc.Content[0]
+		mutated := false
 		for path, vals := range pathvals {
-			_ = setDerivedValue(rootNode, strings.Split(path, "."), vals)
+			if setDerivedValue(rootNode, strings.Split(path, "."), vals) {
+				mutated = true
+			}
 		}
-		b, err := marshalDerivedNode(&doc)
-		if err != nil {
-			return nil, err
-		}
-		// check semantic path values via reload instead of byte compare in check mode
 		if check {
 			var cur yaml.Node
 			_ = yaml.Unmarshal(src, &cur)
@@ -372,12 +370,13 @@ func syncDerivedRoot(root string, check bool) ([]string, error) {
 			}
 			continue
 		}
-		// compare canonical output to current: if same skip
-		var curCanon yaml.Node
-		_ = yaml.Unmarshal(src, &curCanon)
-		curB, _ := marshalDerivedNode(&curCanon)
-		if string(curB) == string(b) {
+		if !mutated {
+			// 语义已一致时不得重编码整个文件；生成器必须保留手写排版、空行与 flow style。
 			continue
+		}
+		b, err := marshalDerivedNode(&doc)
+		if err != nil {
+			return nil, err
 		}
 		if err := writeAtomic(p, b); err != nil {
 			return nil, err

@@ -18,8 +18,10 @@ info:
       - { action: feature.pages.account_detail.actions.open_security.steps.navigate, value: default }
     exit:
       - { action: feature.pages.account_security.actions.back.steps.close }
-    nav: [ ]
-    overlay: [ ]
+    pages: [ ]
+    iframes: [ ]
+    popups: [ ]
+  exports: [ ]
   topics: [ ]
   inits:
     - feature.pages.account_security.actions.load_account
@@ -29,16 +31,13 @@ ui:
     - id: account_info
       summary: "账号身份概览"
       widget: _widgets.display.detail.variants.default
-      props:
-        - bind: account
-          type: data.entities.account
-          fields:
-            - { description: "账号永久编号", name: number, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "账号当前生命周期状态", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false }
+      bind:
+        - account
   footer:
     - id: back_btn
       summary: "返回账号详情"
       widget: _widgets.action.button.variants.secondary
+      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.account_security.actions.back, summary: "返回账号详情" }
   nav: [ ]
@@ -47,59 +46,44 @@ ui:
     - id: password_form
       summary: "设置密码"
       widget: _widgets.input.form.variants.default
-      props:
-        - bind: form
-          type: _types.structures.object
-          fields:
-            - { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.auth_password_action, nullable: false, edit: true }
-            - { description: "登录用户名", name: username, type: _types.customs.auth_username, nullable: true, edit: true }
-            - { description: "新的登录密码", name: password, type: _types.basics.string, nullable: true, edit: true, autocomplete: new-password, secret: true }
+      bind:
+        - form
       triggers:
         - { event: click, action: feature.pages.account_security.actions.bind_password, summary: "设置密码" }
     - id: phone_form
       summary: "绑定手机号"
       widget: _widgets.input.form.variants.default
-      props:
-        - bind: bind_phone_form
-          type: _types.structures.object
-          fields:
-            - { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.auth_bind_action, nullable: false, edit: true }
-            - { description: "收到的短信验证码", name: code, type: _types.customs.phone_code, nullable: true, edit: true, autocomplete: one-time-code }
-            - { description: "待绑定的手机号", name: phone, type: _types.customs.phone_number, nullable: true, edit: true }
+      bind:
+        - bind_phone_form
       triggers:
         - { event: click, action: feature.pages.account_security.actions.bind_phone, summary: "绑定手机号" }
     - id: email_form
       summary: "绑定邮箱"
       widget: _widgets.input.form.variants.default
-      props:
-        - bind: bind_email_form
-          type: _types.structures.object
-          fields:
-            - { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.auth_bind_action, nullable: false, edit: true }
-            - { description: "登录用户名", name: username, type: _types.customs.email_username, nullable: true, edit: true }
-            - { description: "待绑定的邮箱地址", name: email, type: _types.customs.email_domain, nullable: true, edit: true }
+      bind:
+        - bind_email_form
       triggers:
         - { event: click, action: feature.pages.account_security.actions.bind_email, summary: "绑定邮箱" }
 
 sources:
   account:
     actions:
-      - { action: feature.pages.account_security.actions.load_account, from: returns, field: account }
+      - { action: feature.pages.account_security.actions.load_account, from: returns, field: account, schema: { type: data.entities.account, fields: [ { description: "账号永久编号", name: number, type: _types.basics.string, nullable: true, edit: false }, { description: "账号当前生命周期状态", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false } ] } }
     widgets:
       - ui.header.account_info
   form:
     actions:
-      - { action: feature.pages.account_security.actions.bind_password, from: params }
+      - { action: feature.pages.account_security.actions.bind_password, from: params, schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.auth_password_action, nullable: false, edit: true }, { description: "登录用户名", name: username, type: _types.customs.auth_username, nullable: true, edit: true }, { description: "新的登录密码", name: password, type: _types.basics.string, nullable: true, edit: true, autocomplete: new-password, secret: true } ] } }
     widgets:
       - ui.body.password_form
   bind_phone_form:
     actions:
-      - { action: feature.pages.account_security.actions.bind_phone, from: params }
+      - { action: feature.pages.account_security.actions.bind_phone, from: params, schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.auth_bind_action, nullable: false, edit: true }, { description: "收到的短信验证码", name: code, type: _types.customs.phone_code, nullable: true, edit: true, autocomplete: one-time-code }, { description: "待绑定的手机号", name: phone, type: _types.customs.phone_number, nullable: true, edit: true } ] } }
     widgets:
       - ui.body.phone_form
   bind_email_form:
     actions:
-      - { action: feature.pages.account_security.actions.bind_email, from: params }
+      - { action: feature.pages.account_security.actions.bind_email, from: params, schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.auth_bind_action, nullable: false, edit: true }, { description: "登录用户名", name: username, type: _types.customs.email_username, nullable: true, edit: true }, { description: "待绑定的邮箱地址", name: email, type: _types.customs.email_domain, nullable: true, edit: true } ] } }
     widgets:
       - ui.body.email_form
 
@@ -133,7 +117,8 @@ actions:
               - feature.flows.account.operations.view.steps.authorize
         operation: feature.flows.account.operations.view
         goto: $end
-
+    used_by:
+      - feature.pages.account_security.sources.account
   bind_password:
     summary: "设置密码"
     params:
@@ -201,7 +186,9 @@ actions:
               - feature.flows.auth.operations.bind_password.steps.bind
         operation: feature.flows.auth.operations.bind_password
         goto: $end
-
+    used_by:
+      - feature.pages.account_security.sources.form
+      - feature.pages.account_security.ui.body.password_form
   bind_phone:
     summary: "绑定手机号"
     params:
@@ -264,7 +251,9 @@ actions:
               - feature.flows.auth.operations.bind_phone.steps.bind
         operation: feature.flows.auth.operations.bind_phone
         goto: $end
-
+    used_by:
+      - feature.pages.account_security.sources.bind_phone_form
+      - feature.pages.account_security.ui.body.phone_form
   bind_email:
     summary: "绑定邮箱"
     params:
@@ -327,7 +316,9 @@ actions:
               - feature.flows.auth.operations.bind_email.steps.bind
         operation: feature.flows.auth.operations.bind_email
         goto: $end
-
+    used_by:
+      - feature.pages.account_security.sources.bind_email_form
+      - feature.pages.account_security.ui.body.email_form
   back:
     summary: "返回账号详情"
     params: [ ]
@@ -339,5 +330,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: close_self }
+        views: { kind: page_out, target: feature.pages.account_security }
         goto: $end
+    used_by:
+      - feature.pages.account_security.ui.footer.back_btn

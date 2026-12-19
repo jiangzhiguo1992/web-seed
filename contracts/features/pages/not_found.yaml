@@ -16,9 +16,11 @@ info:
       - { action: "*" }
     exit:
       - { action: feature.pages.not_found.actions.back.steps.close }
-    nav:
-      - { action: feature.pages.not_found.actions.back_home.steps.navigate, target: feature.routes.admin.account_list }
-    overlay: [ ]
+    pages:
+      - { action: feature.pages.not_found.actions.back_home.steps.navigate, target: feature.pages.account_list }
+    iframes: [ ]
+    popups: [ ]
+  exports: [ ]
   topics: [ ]
   inits: [ ]
 
@@ -28,11 +30,13 @@ ui:
     - id: back_home_btn
       summary: "返回首页"
       widget: _widgets.action.button.variants.secondary
+      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.not_found.actions.back_home, summary: "返回首页" }
     - id: back_btn
       summary: "返回上一页"
       widget: _widgets.action.button.variants.secondary
+      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.not_found.actions.back, summary: "返回上一页" }
   nav: [ ]
@@ -41,22 +45,19 @@ ui:
     - id: body_layout
       summary: "404 页面内容容器"
       widget: _widgets.layout.flex.variants.column
+      bind: [ ]
       container:
         scroll: none
         overflow: clip
         stretch: false
         items:
-          - { id: title_copy, layout: 按父级布局排列 }
+          - { id: title_copy, layout: "按父级布局排列" }
       children:
         - id: title_copy
           summary: "404 提示标题"
           widget: _widgets.display.text.variants.body
-          props:
-            - bind: info
-              type: _types.structures.object
-              fields:
-                - { description: "404 提示标题文案", name: summary, type: _types.basics.string, nullable: true, edit: false }
-
+          bind:
+            - info
 sources: { }
 
 actions:
@@ -71,9 +72,10 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.admin.account_list }
+        views: { kind: page_in, target: feature.pages.account_list }
         goto: $end
-
+    used_by:
+      - feature.pages.not_found.ui.footer.back_home_btn
   back:
     summary: "返回上一页"
     params: [ ]
@@ -85,5 +87,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: close_self }
+        views: { kind: page_out, target: feature.pages.not_found }
         goto: $end
+    used_by:
+      - feature.pages.not_found.ui.footer.back_btn

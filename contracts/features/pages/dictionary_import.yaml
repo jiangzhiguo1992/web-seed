@@ -17,8 +17,10 @@ info:
       - { action: feature.pages.dictionary_list.actions.open_import.steps.open, value: default }
     exit:
       - { action: feature.pages.dictionary_import.actions.submit.steps.close, value: default }
-    nav: [ ]
-    overlay: [ ]
+    pages: [ ]
+    iframes: [ ]
+    popups: [ ]
+  exports: [ ]
   topics: [ ]
   inits: [ ]
 
@@ -31,18 +33,15 @@ ui:
     - id: import_form
       summary: "批量导入字典"
       widget: _widgets.input.form.variants.default
-      props:
-        - bind: form
-          type: _types.structures.object
-          fields:
-            - { description: "导入内容", name: input, type: cap.services.dictionary.schemas.DictionaryImportInput, nullable: false, edit: true }
+      bind:
+        - form
       triggers:
         - { event: click, action: feature.pages.dictionary_import.actions.submit, summary: "批量导入字典" }
 
 sources:
   form:
     actions:
-      - { action: feature.pages.dictionary_import.actions.submit, from: params }
+      - { action: feature.pages.dictionary_import.actions.submit, from: params, schema: { type: _types.structures.object, fields: [ { description: "导入内容", name: input, type: cap.services.dictionary.schemas.DictionaryImportInput, nullable: false, edit: true } ] } }
     widgets:
       - ui.body.import_form
 
@@ -86,5 +85,8 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: close_self }
+        views: { kind: page_out, target: feature.pages.dictionary_import }
         goto: $end
+    used_by:
+      - feature.pages.dictionary_import.sources.form
+      - feature.pages.dictionary_import.ui.body.import_form

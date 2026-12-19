@@ -17,9 +17,12 @@ info:
       - { action: feature.pages.attachment_list.actions.open_detail.steps.navigate, value: default }
     exit:
       - { action: feature.pages.attachment_detail.actions.back.steps.close }
-    nav:
-      - { action: feature.pages.attachment_detail.actions.delete.steps.navigate, target: feature.routes.admin.attachment_list }
-    overlay: [ ]
+    pages:
+      - { action: feature.pages.attachment_detail.actions.delete.steps.navigate, target: feature.pages.attachment_list }
+    iframes:
+      - { action: feature.pages.attachment_detail.actions.open_guide.steps.open, target: feature.iframes.attachment_guide }
+    popups: [ ]
+  exports: [ ]
   topics: [ ]
   inits:
     - feature.pages.attachment_detail.actions.load_detail
@@ -31,21 +34,25 @@ ui:
     - id: complete_btn
       summary: "完成上传"
       widget: _widgets.action.button.variants.primary
+      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.attachment_detail.actions.complete, summary: "完成上传" }
     - id: fail_btn
       summary: "标记失败"
       widget: _widgets.action.button.variants.secondary
+      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.attachment_detail.actions.fail, summary: "标记失败" }
     - id: back_btn
       summary: "返回附件列表"
       widget: _widgets.action.button.variants.secondary
+      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.attachment_detail.actions.back, summary: "返回附件列表" }
     - id: delete_btn
       summary: "删除"
       widget: _widgets.action.button.variants.danger
+      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.attachment_detail.actions.delete, summary: "删除" }
   nav: [ ]
@@ -54,39 +61,33 @@ ui:
     - id: detail_widget
       summary: "附件元数据详情"
       widget: _widgets.display.detail.variants.default
+      bind:
+        - detail
       on_refreshed: feature.pages.attachment_detail.actions.load_detail
-      props:
-        - bind: detail
-          type: data.entities.attachment
-          fields:
-            - { description: "上传时的原始文件名", name: original_name, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "浏览器上报的 MIME 类型", name: content_type, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "文件字节大小", name: size_bytes, type: _types.basics.byte_size, nullable: true, edit: false }
-            - { description: "附件生命周期状态：上传中、可用、失败或已删除", name: status, type: data.enums.common.enums.attachment_status, nullable: true, edit: false }
-            - { description: "附件访问级别：私有或公开", name: visibility, type: data.enums.common.enums.attachment_visibility, nullable: true, edit: false }
-            - { description: "文件内容摘要，用于完整性校验", name: sha256, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "附件创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
-            - { description: "附件归属的业务对象标识", name: owner_id, type: _types.basics.id, nullable: true, edit: false }
     - id: download_widget
       summary: "附件下载信息"
       widget: _widgets.display.detail.variants.default
+      bind:
+        - download
       on_refreshed: feature.pages.attachment_detail.actions.load_download
-      props:
-        - bind: download
-          type: cap.services.attachment.schemas.SignedURL
-          fields:
-            - { description: "带签名的临时下载地址", name: url, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "下载地址失效时间", name: expires_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
+    - id: guide_btn
+      summary: "查看上传规范"
+      widget: _widgets.action.button.variants.secondary
+      bind: [ ]
+      triggers:
+        - event: click
+          action: feature.pages.attachment_detail.actions.open_guide
+          summary: "查看上传规范"
 
 sources:
   detail:
     actions:
-      - { action: feature.pages.attachment_detail.actions.load_detail, from: returns, field: attachment }
+      - { action: feature.pages.attachment_detail.actions.load_detail, from: returns, field: attachment, schema: { type: data.entities.attachment, fields: [ { description: "上传时的原始文件名", name: original_name, type: _types.basics.string, nullable: true, edit: false }, { description: "浏览器上报的 MIME 类型", name: content_type, type: _types.basics.string, nullable: true, edit: false }, { description: "文件字节大小", name: size_bytes, type: _types.customs.byte_size, nullable: true, edit: false }, { description: "附件生命周期状态：上传中、可用、失败或已删除", name: status, type: data.enums.common.enums.attachment_status, nullable: true, edit: false }, { description: "附件访问级别：私有或公开", name: visibility, type: data.enums.common.enums.attachment_visibility, nullable: true, edit: false }, { description: "文件内容摘要，用于完整性校验", name: sha256, type: _types.basics.string, nullable: true, edit: false }, { description: "附件创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }, { description: "附件归属的业务对象标识", name: owner_id, type: _types.customs.id, nullable: true, edit: false } ] } }
     widgets:
       - ui.body.detail_widget
   download:
     actions:
-      - { action: feature.pages.attachment_detail.actions.load_download, from: returns, field: signed }
+      - { action: feature.pages.attachment_detail.actions.load_download, from: returns, field: signed, schema: { type: cap.services.attachment.schemas.SignedURL, fields: [ { description: "带签名的临时下载地址", name: url, type: _types.basics.string, nullable: true, edit: false }, { description: "下载地址失效时间", name: expires_at, type: _types.basics.timestamp.long, nullable: true, edit: false } ] } }
     widgets:
       - ui.body.download_widget
 
@@ -113,7 +114,8 @@ actions:
               - feature.flows.attachment.operations.get.steps.get
         operation: feature.flows.attachment.operations.get
         goto: $end
-
+    used_by:
+      - feature.pages.attachment_detail.sources.detail
   load_download:
     summary: "加载下载地址"
     params:
@@ -141,7 +143,8 @@ actions:
               - feature.flows.attachment.operations.download.steps.download
         operation: feature.flows.attachment.operations.download
         goto: $end
-
+    used_by:
+      - feature.pages.attachment_detail.sources.download
   complete:
     summary: "完成上传"
     params: [ ]
@@ -190,7 +193,8 @@ actions:
         errors: [ ]
         views: { kind: refresh, target: feature.pages.attachment_detail.ui.body.download_widget }
         goto: $end
-
+    used_by:
+      - feature.pages.attachment_detail.ui.footer.complete_btn
   fail:
     summary: "标记失败"
     params: [ ]
@@ -233,7 +237,8 @@ actions:
         errors: [ ]
         views: { kind: refresh, target: feature.pages.attachment_detail.ui.body.download_widget }
         goto: $end
-
+    used_by:
+      - feature.pages.attachment_detail.ui.footer.fail_btn
   delete:
     summary: "删除附件"
     params: [ ]
@@ -265,9 +270,10 @@ actions:
           - { id: id, value: feature.pages.attachment_detail.actions.load_detail.steps.load.output.attachment.owner_id, description: "输入 id" }
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.admin.attachment_list }
+        views: { kind: page_in, target: feature.pages.attachment_list }
         goto: $end
-
+    used_by:
+      - feature.pages.attachment_detail.ui.footer.delete_btn
   back:
     summary: "返回附件列表"
     params: [ ]
@@ -279,5 +285,22 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: close_self }
+        views: { kind: page_out, target: feature.pages.attachment_detail }
         goto: $end
+    used_by:
+      - feature.pages.attachment_detail.ui.footer.back_btn
+  open_guide:
+    summary: "查看上传规范"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: open
+        kind: views
+        summary: "打开上传规范 iframe"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: iframe_in, target: feature.iframes.attachment_guide }
+        goto: $end
+    used_by:
+      - feature.pages.attachment_detail.ui.body.guide_btn

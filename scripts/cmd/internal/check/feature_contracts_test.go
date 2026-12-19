@@ -52,11 +52,11 @@ func TestFeatureContractHardGates(t *testing.T) {
 		{"contracts/features/flows/account.yaml", "platform.rbac.permissions.account_update", "platform.rbac.permissions.account_delete"},
 		{"contracts/features/flows/account.yaml", "code: 60007", "code: 99999"},
 		{"contracts/features/pages/account_create.yaml", "- feature.pages.account_create.sources.form", "- feature.pages.nope.sources.x"},
-		{"contracts/features/pages/login.yaml", "schema: {type: _types.structures.object", "schema: {type: _types.basics.string"},
+		{"contracts/features/pages/login.yaml", "schema: { type: _types.structures.object", "schema: {type: _types.basics.string"},
 		{"contracts/features/pages/login.yaml", "        goto: call\n      - id: call", "        async: {open: true, goto: read_device}\n        goto: call\n      - id: call"},
 		{"contracts/features/pages/login.yaml", "        kind: providers", "        kind: perm"},
-		{"contracts/features/pages/not_found.yaml", "- {id: title_copy, layout: \"按父级布局排列\"}", "- {id: nope, layout: \"按父级布局排列\"}"},
-		{"contracts/features/pages/attachment_detail.yaml", "          kind: iframe_in\n          target: feature.iframes.attachment_guide", "          kind: iframe_in\n          target: feature.pages.account_list"},
+		{"contracts/features/pages/not_found.yaml", "- { id: title_copy, layout: \"按父级布局排列\" }", "- { id: nope, layout: \"按父级布局排列\" }"},
+		{"contracts/features/pages/attachment_detail.yaml", "views: { kind: iframe_in, target: feature.iframes.attachment_guide }", "views: { kind: iframe_in, target: feature.pages.account_list }"},
 		{"contracts/features/popups/account_filter_drawer.yaml", "name: account_filter_drawer", "name: broken"},
 		{"contracts/features/topics.yaml", "- feature.popups.account_delete_confirm.actions.confirm.steps.notify", "- feature.pages.not_found.actions.back_home.steps.nope"},
 		{"contracts/features/widgets.yaml", "- feature.pages.account_detail.ui.body.detail_error", "- feature.pages.nope.ui.body.x"},
@@ -92,7 +92,7 @@ func TestFeatureReverseDestructiveGuards(t *testing.T) {
 
 	t.Run("source schema must cover every required action param", func(t *testing.T) {
 		errs := mutateFeatureRepo(t, []featureMutation{
-			{"contracts/features/pages/login.yaml", ", {description: \"密码\", name: password, type: _types.basics.string, nullable: false, edit: true, autocomplete: current-password, secret: true}", ""},
+			{"contracts/features/pages/login.yaml", ", { description: \"密码\", name: password, type: _types.basics.string, nullable: false, edit: true, autocomplete: current-password, secret: true }", ""},
 		})
 		joined := strings.Join(errs, "\n")
 		want := "source form schema is missing required action param password"

@@ -17,12 +17,14 @@ info:
       - { action: feature.pages.dictionary_detail.actions.delete.steps.navigate, value: default }
     exit:
       - { action: feature.pages.dictionary_list.actions.back_home.steps.close }
-    nav:
-      - { action: feature.pages.dictionary_list.actions.open_detail.steps.navigate, target: feature.routes.admin.dictionary_detail }
-      - { action: feature.pages.dictionary_list.actions.open_code.steps.navigate, target: feature.routes.admin.dictionary_code_detail }
-    overlay:
+    pages:
+      - { action: feature.pages.dictionary_list.actions.open_code.steps.navigate, target: feature.pages.dictionary_code_detail }
       - { action: feature.pages.dictionary_list.actions.open_create.steps.open, target: feature.pages.dictionary_create }
+      - { action: feature.pages.dictionary_list.actions.open_detail.steps.navigate, target: feature.pages.dictionary_detail }
       - { action: feature.pages.dictionary_list.actions.open_import.steps.open, target: feature.pages.dictionary_import }
+    iframes: [ ]
+    popups: [ ]
+  exports: [ ]
   topics: [ ]
   inits:
     - feature.pages.dictionary_list.actions.load_list
@@ -32,42 +34,35 @@ ui:
     - id: create_btn
       summary: "新建字典"
       widget: _widgets.action.button.variants.primary
+      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.dictionary_list.actions.open_create, summary: "新建字典" }
     - id: import_btn
       summary: "批量导入"
       widget: _widgets.action.button.variants.secondary
+      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.dictionary_list.actions.open_import, summary: "批量导入" }
     - id: back_btn
       summary: "返回账号列表"
       widget: _widgets.action.button.variants.secondary
+      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.dictionary_list.actions.back_home, summary: "返回账号列表" }
   footer:
     - id: pager
       summary: "字典列表分页导航"
       widget: _widgets.navigation.pagination.variants.default
-      props:
-        - bind: list
-          type: cap.services.dictionary.schemas.DictionaryPage
-          fields:
-            - { description: "当前页字典节点", name: items, type: data.entities.dictionary, nullable: true, edit: false }
+      bind:
+        - list
   nav: [ ]
   aside: [ ]
   body:
     - id: dictionary_table
       summary: "字典节点表格"
       widget: _widgets.display.table.variants.default
-      props:
-        - bind: list
-          type: cap.services.dictionary.schemas.DictionaryPage
-          fields:
-            - { description: "字典节点唯一编码", name: code, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "字典节点展示名称", name: name, type: _types.basics.string, nullable: true, edit: false }
-            - { description: "字典节点启停状态", name: status, type: data.enums.common.enums.dictionary_status, nullable: true, edit: false }
-            - { description: "同级字典节点排序值", name: sort, type: _types.basics.integer.32, nullable: true, edit: false }
-            - { description: "字典节点创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
+      bind:
+        - list
       triggers:
         - { event: row_click, action: feature.pages.dictionary_list.actions.open_detail, summary: "查看字典" }
         - { event: row_click, action: feature.pages.dictionary_list.actions.open_code, summary: "查看编码" }
@@ -75,7 +70,7 @@ ui:
 sources:
   list:
     actions:
-      - { action: feature.pages.dictionary_list.actions.load_list, from: returns, field: page }
+      - { action: feature.pages.dictionary_list.actions.load_list, from: returns, field: page, schema: { type: cap.services.dictionary.schemas.DictionaryPage, fields: [ { description: "当前页字典节点", name: items, type: data.entities.dictionary, nullable: true, edit: false }, { description: "字典节点唯一编码", name: code, type: _types.basics.string, nullable: true, edit: false }, { description: "字典节点展示名称", name: name, type: _types.basics.string, nullable: true, edit: false }, { description: "字典节点启停状态", name: status, type: data.enums.common.enums.dictionary_status, nullable: true, edit: false }, { description: "同级字典节点排序值", name: sort, type: _types.basics.integer.32, nullable: true, edit: false }, { description: "字典节点创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false } ] } }
     widgets:
       - ui.footer.pager
       - ui.body.dictionary_table
@@ -100,7 +95,8 @@ actions:
         errors: [ ]
         operation: feature.flows.dictionary.operations.list
         goto: $end
-
+    used_by:
+      - feature.pages.dictionary_list.sources.list
   open_create:
     summary: "新建字典"
     params: [ ]
@@ -112,9 +108,10 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: open_page, target: feature.pages.dictionary_create }
+        views: { kind: page_in, target: feature.pages.dictionary_create }
         goto: $end
-
+    used_by:
+      - feature.pages.dictionary_list.ui.header.create_btn
   open_import:
     summary: "批量导入字典"
     params: [ ]
@@ -126,9 +123,10 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: open_page, target: feature.pages.dictionary_import }
+        views: { kind: page_in, target: feature.pages.dictionary_import }
         goto: $end
-
+    used_by:
+      - feature.pages.dictionary_list.ui.header.import_btn
   open_detail:
     summary: "查看字典详情"
     params: [ ]
@@ -141,9 +139,10 @@ actions:
           - { id: id, value: feature.pages.dictionary_list.actions.load_list.steps.load.output.page.items.id, description: "输入 id" }
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.admin.dictionary_detail }
+        views: { kind: page_in, target: feature.pages.dictionary_detail }
         goto: $end
-
+    used_by:
+      - feature.pages.dictionary_list.ui.body.dictionary_table
   back_home:
     summary: "返回账号列表"
     params: [ ]
@@ -155,9 +154,10 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: close_self }
+        views: { kind: page_out, target: feature.pages.dictionary_list }
         goto: $end
-
+    used_by:
+      - feature.pages.dictionary_list.ui.header.back_btn
   open_code:
     summary: "查看编码详情"
     params: [ ]
@@ -170,5 +170,7 @@ actions:
           - { id: code, value: feature.pages.dictionary_list.actions.load_list.steps.load.output.page.items.code, description: "输入 code" }
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.admin.dictionary_code_detail }
+        views: { kind: page_in, target: feature.pages.dictionary_code_detail }
         goto: $end
+    used_by:
+      - feature.pages.dictionary_list.ui.body.dictionary_table

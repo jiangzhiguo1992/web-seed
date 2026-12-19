@@ -328,7 +328,8 @@ func syncPageRefsFile(path string, refs PageRefs) (bool, error) {
 	if ok && samePageRefs(cur.Entry, refs.Entry) && samePageRefs(cur.Exit, refs.Exit) && samePageRefs(cur.Pages, refs.Pages) && samePageRefs(cur.Iframes, refs.Iframes) && samePageRefs(cur.Popups, refs.Popups) {
 		return false, nil
 	}
-	out, err := applyPageRefs(src, refs)
+	order := featureInfoFieldOrder(path, doc)
+	out, err := applyPageRefsOrdered(src, refs, order)
 	if err != nil {
 		return false, fmt.Errorf("%s: %w", path, err)
 	}
@@ -336,6 +337,39 @@ func syncPageRefsFile(path string, refs PageRefs) (bool, error) {
 }
 
 func applyPageRefs(src []byte, refs PageRefs) ([]byte, error) {
+	return applyPageRefsOrdered(src, refs, nil)
+}
+
+// featureInfoFieldOrder 从 _meta/<feature type>.yaml 读取 info 子字段顺序；
+// 生成器不得内置字段顺序表，模板调整后插入位置必须自动跟随。
+func featureInfoFieldOrder(path string, doc map[string]any) []string {
+	slash := filepath.ToSlash(path)
+	at := strings.Index(slash, "/contracts/")
+	if at < 0 {
+		return nil
+	}
+	root := filepath.FromSlash(slash[:at])
+	id, _ := doc["id"].(string)
+	parts := strings.SplitN(id, ".", 3)
+	if len(parts) < 2 {
+		return nil
+	}
+	schema, _, err := contractspec.LoadSchemaByType(root, parts[0]+"."+parts[1])
+	if err != nil {
+		return nil
+	}
+	info, ok := contractspec.FindField(schema.Fields, "info")
+	if !ok {
+		return nil
+	}
+	out := make([]string, 0, len(info.Fields))
+	for _, field := range info.Fields {
+		out = append(out, field.Name)
+	}
+	return out
+}
+
+func applyPageRefsOrdered(src []byte, refs PageRefs, infoOrder []string) ([]byte, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(src, &doc); err != nil {
 		return nil, err
@@ -354,13 +388,31 @@ func applyPageRefs(src []byte, refs PageRefs) ([]byte, error) {
 	if found {
 		return yamlstyle.SpaceEmptyCollections(replaceLines(lines, start, end, block)), nil
 	}
-	after := "summary"
-	for _, k := range []string{"params", "returns", "exports", "topics", "inits"} {
-		if _, _, ok := mappingKeyRange(info, k, infoEnd); ok {
-			after = k
+	// 按模板找到 routes 前后第一个已存在字段：优先插到后置字段之前，否则插到前置字段之后。
+	after, before := "", ""
+	passedRoutes := false
+	for _, k := range infoOrder {
+		if k == "routes" {
+			passedRoutes = true
+			continue
 		}
+		rangeStart, rangeEnd, exists := mappingKeyRange(info, k, infoEnd)
+		if !exists {
+			continue
+		}
+		if !passedRoutes {
+			after = k
+		} else if before == "" {
+			before = k
+			_ = rangeStart
+			return yamlstyle.SpaceEmptyCollections(insertLines(lines, rangeStart-1, block)), nil
+		}
+		_ = rangeEnd
 	}
-	return yamlstyle.SpaceEmptyCollections(insertLines(lines, mappingInsertLine(info, after, infoEnd), block)), nil
+	if after != "" {
+		return yamlstyle.SpaceEmptyCollections(insertLines(lines, mappingInsertLine(info, after, infoEnd), block)), nil
+	}
+	return yamlstyle.SpaceEmptyCollections(insertLines(lines, mappingInsertLine(info, "", infoEnd), block)), nil
 }
 
 func renderPageRefsBlock(refs PageRefs) []string {

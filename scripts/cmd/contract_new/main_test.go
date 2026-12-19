@@ -451,16 +451,16 @@ info:
   name: scaffold
   params: {}
   returns: {}
-  exports: []
-  topics: []
-  inits:
-    - feature.pages.scaffold.actions.load
   routes:
     entry: []
     exit: []
     pages: []
     iframes: []
     popups: []
+  exports: []
+  topics: []
+  inits:
+    - feature.pages.scaffold.actions.load
 ui:
   header: []
   footer: []
@@ -758,16 +758,16 @@ info:
   name: scaffold
   params: {}
   returns: {}
-  exports: []
-  topics: []
-  inits:
-    - feature.pages.scaffold.actions.load
   routes:
     entry: []
     exit: []
     pages: []
     iframes: []
     popups: []
+  exports: []
+  topics: []
+  inits:
+    - feature.pages.scaffold.actions.load
 ui:
   header: []
   footer: []

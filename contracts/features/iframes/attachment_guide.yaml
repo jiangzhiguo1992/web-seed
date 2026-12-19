@@ -1,0 +1,55 @@
+id: feature.iframes.attachment_guide
+summary: "附件上传规范说明"
+owner_client: platform.registry.clients.admin
+schema_version: 1
+stability: draft
+do_not:
+  - "iframe 仅展示只读规范，不承载上传动作或敏感数据"
+
+info:
+  name: attachment_guide
+  params: { }
+  returns: { }
+  routes:
+    entry:
+      - { action: feature.pages.attachment_detail.actions.open_guide.steps.open }
+    exit:
+      - { action: feature.iframes.attachment_guide.actions.close.steps.close }
+    pages: [ ]
+    iframes: [ ]
+    popups: [ ]
+  exports: [ ]
+  topics: [ ]
+  inits: [ ]
+
+ui:
+  - id: guide_text
+    summary: "附件上传规范正文"
+    widget: _widgets.display.text.variants.body
+    bind:
+      - info
+  - id: close_btn
+    summary: "关闭上传规范"
+    widget: _widgets.action.button.variants.secondary
+    bind: [ ]
+    triggers:
+      - { event: click, action: feature.iframes.attachment_guide.actions.close, summary: "关闭" }
+
+sources: { }
+
+actions:
+  close:
+    summary: "关闭上传规范"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: close
+        kind: views
+        summary: "关闭上传规范 iframe"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: iframe_out, target: feature.iframes.attachment_guide }
+        goto: $end
+    used_by:
+      - feature.iframes.attachment_guide.ui.close_btn

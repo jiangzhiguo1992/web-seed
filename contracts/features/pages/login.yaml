@@ -17,9 +17,11 @@ info:
       - { action: feature.pages.current_account.actions.logout.steps.navigate, value: default }
     exit:
       - { action: feature.pages.login.actions.back.steps.close }
-    nav:
-      - { action: feature.pages.login.actions.submit.steps.navigate, target: feature.routes.admin.account_list }
-    overlay: [ ]
+    pages:
+      - { action: feature.pages.login.actions.submit.steps.navigate, target: feature.pages.account_list }
+    iframes: [ ]
+    popups: [ ]
+  exports: [ ]
   topics: [ ]
   inits: [ ]
 
@@ -29,6 +31,7 @@ ui:
     - id: back_btn
       summary: "返回上一页"
       widget: _widgets.action.button.variants.secondary
+      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.login.actions.back, summary: "返回上一页" }
   nav: [ ]
@@ -37,44 +40,33 @@ ui:
     - id: password_form
       summary: "登录"
       widget: _widgets.input.form.variants.default
-      props:
-        - bind: form
-          type: _types.structures.object
-          fields:
-            - { description: "认证方式", name: auth_type, type: data.enums.account.enums.auth_type, nullable: false, edit: true }
-            - { description: "账号标识", name: identifier, type: _types.customs.auth_identifier, nullable: false, edit: true, autocomplete: username }
-            - { description: "密码", name: password, type: _types.basics.string, nullable: false, edit: true, autocomplete: current-password, secret: true }
+      bind:
+        - form
       triggers:
         - { event: click, action: feature.pages.login.actions.submit, summary: "登录" }
     - id: code_form
       summary: "校验验证码"
       widget: _widgets.input.form.variants.default
-      props:
-        - bind: verify_code_form
-          type: _types.structures.object
-          fields:
-            - { description: "认证方式", name: auth_type, type: data.enums.account.enums.auth_type, nullable: false, edit: true }
-            - { description: "账号标识", name: identifier, type: _types.customs.verification_target, nullable: false, edit: true, autocomplete: username }
-            - { description: "验证用途", name: purpose, type: data.enums.account.enums.verification_purpose, nullable: false, edit: true }
-            - { description: "账号 ID", name: account_id, type: _types.customs.id, nullable: true, edit: true }
-            - { description: "验证码", name: code, type: _types.customs.verification_code, nullable: false, edit: true, autocomplete: one-time-code, secret: true }
+      bind:
+        - verify_code_form
       triggers:
         - { event: click, action: feature.pages.login.actions.verify_code, summary: "校验验证码" }
     - id: send_code_btn
       summary: "发送验证码按钮"
       widget: _widgets.action.button.variants.secondary
+      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.login.actions.send_code, summary: "发送验证码" }
 
 sources:
   form:
     actions:
-      - { action: feature.pages.login.actions.submit, from: params }
+      - { action: feature.pages.login.actions.submit, from: params, schema: { type: _types.structures.object, fields: [ { description: "认证方式", name: auth_type, type: data.enums.account.enums.auth_type, nullable: false, edit: true }, { description: "账号标识", name: identifier, type: _types.customs.auth_identifier, nullable: false, edit: true, autocomplete: username }, { description: "密码", name: password, type: _types.basics.string, nullable: false, edit: true, autocomplete: current-password, secret: true } ] } }
     widgets:
       - ui.body.password_form
   verify_code_form:
     actions:
-      - { action: feature.pages.login.actions.verify_code, from: params }
+      - { action: feature.pages.login.actions.verify_code, from: params, schema: { type: _types.structures.object, fields: [ { description: "认证方式", name: auth_type, type: data.enums.account.enums.auth_type, nullable: false, edit: true }, { description: "账号标识", name: identifier, type: _types.customs.verification_target, nullable: false, edit: true, autocomplete: username }, { description: "验证用途", name: purpose, type: data.enums.account.enums.verification_purpose, nullable: false, edit: true }, { description: "账号 ID", name: account_id, type: _types.customs.id, nullable: true, edit: true }, { description: "验证码", name: code, type: _types.customs.verification_code, nullable: false, edit: true, autocomplete: one-time-code, secret: true } ] } }
     widgets:
       - ui.body.code_form
 
@@ -164,9 +156,11 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: navigate, target: feature.routes.admin.account_list }
+        views: { kind: page_in, target: feature.pages.account_list }
         goto: $end
-
+    used_by:
+      - feature.pages.login.sources.form
+      - feature.pages.login.ui.body.password_form
   send_code:
     summary: "发送验证码"
     params:
@@ -234,7 +228,8 @@ actions:
               - feature.flows.auth.operations.send_code.steps.send
         operation: feature.flows.auth.operations.send_code
         goto: $end
-
+    used_by:
+      - feature.pages.login.ui.body.send_code_btn
   verify_code:
     summary: "校验验证码"
     params:
@@ -317,7 +312,9 @@ actions:
               - feature.flows.auth.operations.verify_code.steps.verify
         operation: feature.flows.auth.operations.verify_code
         goto: $end
-
+    used_by:
+      - feature.pages.login.sources.verify_code_form
+      - feature.pages.login.ui.body.code_form
   back:
     summary: "返回上一页"
     params: [ ]
@@ -329,5 +326,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: close_self }
+        views: { kind: page_out, target: feature.pages.login }
         goto: $end
+    used_by:
+      - feature.pages.login.ui.footer.back_btn

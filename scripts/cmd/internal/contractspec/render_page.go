@@ -1,8 +1,14 @@
 package contractspec
 
 import (
+	"bytes"
 	"fmt"
+	"sort"
 	"strings"
+
+	"go.yaml.in/yaml/v4"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/yamlstyle"
 )
 
 // pageFileScaffold 是 feature.pages 的最小合法骨架；页面结构只在 ui 五槽位表达。
@@ -286,11 +292,72 @@ func RenderPagePreset(s *Schema, preset, name, summary string, clients ...string
 	if err != nil {
 		return nil, err
 	}
+	b, err = reorderPageScaffoldBySchema(b, s)
+	if err != nil {
+		return nil, err
+	}
 	header := fmt.Sprintf("# %s\n\n", summary)
 	if preset != "empty" {
 		header += "# TODO: replace TODO operation/fields/triggers and page mount before make contract-check.\n\n"
 	}
 	return append([]byte(header), b...), nil
+}
+
+// reorderPageScaffoldBySchema 让脚手架字段顺序跟随 _meta 模板，而不是 Go struct 字段顺序。
+func reorderPageScaffoldBySchema(src []byte, s *Schema) ([]byte, error) {
+	var doc yaml.Node
+	if err := yaml.Unmarshal(src, &doc); err != nil {
+		return nil, err
+	}
+	if len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
+		return src, nil
+	}
+	root := doc.Content[0]
+	reorderMappingNode(root, s.Fields)
+	if infoDef, ok := FindField(s.Fields, "info"); ok {
+		for i := 0; i+1 < len(root.Content); i += 2 {
+			if root.Content[i].Value == "info" && root.Content[i+1].Kind == yaml.MappingNode {
+				reorderMappingNode(root.Content[i+1], infoDef.Fields)
+			}
+		}
+	}
+	var out bytes.Buffer
+	enc := yaml.NewEncoder(&out)
+	enc.SetIndent(2)
+	if err := enc.Encode(&doc); err != nil {
+		return nil, err
+	}
+	if err := enc.Close(); err != nil {
+		return nil, err
+	}
+	return yamlstyle.SpaceEmptyCollections(out.Bytes()), nil
+}
+
+func reorderMappingNode(m *yaml.Node, fields []Field) {
+	rank := map[string]int{}
+	for i, f := range fields {
+		rank[f.Name] = i
+	}
+	type pair struct{ k, v *yaml.Node }
+	pairs := make([]pair, 0, len(m.Content)/2)
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		pairs = append(pairs, pair{m.Content[i], m.Content[i+1]})
+	}
+	sort.SliceStable(pairs, func(i, j int) bool {
+		ri, iok := rank[pairs[i].k.Value]
+		rj, jok := rank[pairs[j].k.Value]
+		if iok && jok {
+			return ri < rj
+		}
+		if iok != jok {
+			return iok
+		}
+		return false
+	})
+	m.Content = m.Content[:0]
+	for _, p := range pairs {
+		m.Content = append(m.Content, p.k, p.v)
+	}
 }
 
 type pageScaffoldContent struct {
