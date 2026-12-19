@@ -48,6 +48,8 @@ fields:
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: modules, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "本 client 使用的模块名；必须与 modules.<module>.clients 双向一致" }
       - { name: pages, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "本 client 承载的页面 ID；必须与 feature.pages 文件双向一致" }
+      - { name: iframes, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^feature\.iframes\.[a-z][a-z0-9_]*$', description: "本 client 承载的 iframe ID；必须与 feature.iframes 文件双向一致" }
+      - { name: popups, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^feature\.popups\.[a-z][a-z0-9_]*$', description: "本 client 承载的弹框 ID；必须与 feature.popups 文件双向一致" }
       - { name: flows, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^feature\.flows\.[a-z][a-z0-9_]*$', description: "本 client 承载的流程 ID；必须与 feature.flows 文件双向一致" }
       - name: protocols
         type: _types.structures.map<_types.structures.list<_types.basics.string>>

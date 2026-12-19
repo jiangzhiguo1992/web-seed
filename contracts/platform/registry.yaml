@@ -21,9 +21,7 @@ clients:
       - account
     pages:
       - feature.pages.account_create
-      - feature.pages.account_delete_confirm
       - feature.pages.account_detail
-      - feature.pages.account_filter_drawer
       - feature.pages.account_list
       - feature.pages.account_security
       - feature.pages.attachment_detail
@@ -37,6 +35,11 @@ clients:
       - feature.pages.dictionary_list
       - feature.pages.login
       - feature.pages.not_found
+    iframes:
+      - feature.iframes.attachment_guide
+    popups:
+      - feature.popups.account_delete_confirm
+      - feature.popups.account_filter_drawer
     flows:
       - feature.flows.account
       - feature.flows.attachment
@@ -60,6 +63,8 @@ clients:
       - notice
       - account
     pages: [ ]
+    iframes: [ ]
+    popups: [ ]
     flows: [ ]
     protocols: { }
 
@@ -67,6 +72,8 @@ clients:
     summary: "移动端"
     modules: [ ]
     pages: [ ]
+    iframes: [ ]
+    popups: [ ]
     flows: [ ]
     protocols: { }
 

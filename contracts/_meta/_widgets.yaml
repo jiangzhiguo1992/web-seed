@@ -5,7 +5,7 @@ styles: contracts/_meta/_styles.yaml
 summary: "前端 widget 契约：按 page/layout/navigation/input/display/feedback/action 一级分组，每个条目声明 renders（component/tag/attrs/props/slots/variants）与结构（props/triggers/variant）/视觉配方（base/parts/sizes 等）。"
 
 page:
-  $description: "页面容器组；页面骨架见 ui 五槽位，open_page 决定弹窗形态"
+  $description: "页面容器组；页面骨架见 ui 五槽位，page/iframe/popup 容器由对应路由类别与 *_in/*_out views 决定"
   page:
     $description: "页面容器：默认背景、正文颜色与字体。"
     renders:

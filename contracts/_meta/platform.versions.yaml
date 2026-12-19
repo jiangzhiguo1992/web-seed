@@ -126,8 +126,8 @@ fields:
           - { name: reason, type: _types.basics.string, required: true, description: "不引入该库的原因" }
 
 rules:
-  - { id: versions-toolchain, text: "toolchains 的 id 不限定枚举，可登记其他工具链；go/node/pnpm 条目必须存在，其 manifest 必须存在并声明相同版本（go.mod 的 go 指令、.nvmrc、package.json engines.node / packageManager）；仓库中出现的其他 go 指令、.nvmrc 与 packageManager 声明必须被登记；其他 id 的每个 manifest 必须存在且为普通文件", implemented_by: [ versions-toolchain ] }
-  - { id: versions-tool, text: "tools 的 id 不限定枚举，可登记其他工具；docker 与 docker_compose 条目必须存在；version 为数字点分最低版本；每个 manifest 必须存在且为普通文件；scripts/check-deploys.sh 在 docker CLI 存在时必须通过 versions-report -check-tools 校验本机 CLI 版本不低于 version（无 docker 时沿用跳过逻辑），其他工具按 `<id> --version` 校验", implemented_by: [ versions-tool ] }
+  - { id: versions-toolchain, text: "toolchains 的 id 不限定枚举，可登记其他工具链；go/node/pnpm 条目必须存在，其 manifest 必须存在并声明相同版本（go.mod 的 go 指令、.nvmrc 文件、package.json 的 node 引擎声明与 packageManager）；仓库中出现的其他 go 指令、.nvmrc 与 packageManager 声明必须被登记；其他 id 的每个 manifest 必须存在且为普通文件", implemented_by: [ versions-toolchain ] }
+  - { id: versions-tool, text: "tools 的 id 不限定枚举，可登记其他工具；docker 与 docker_compose 条目必须存在；version 为数字点分最低版本；每个 manifest 必须存在且为普通文件；部署检查脚本在 docker CLI 存在时必须通过 versions-report -check-tools 校验本机 CLI 版本不低于 version（无 docker 时沿用跳过逻辑），其他工具按 `<id> --version` 校验", implemented_by: [ versions-tool ] }
   - { id: versions-image, text: "images 的 id:version 必须在 manifests 中出现；仓库 Dockerfile 的 FROM 与 deploys/.github 工作流中的 image: 引用必须被登记，不得出现未登记、缺 tag 或版本不一致的镜像（scratch 除外）", implemented_by: [ versions-image ] }
   - { id: versions-service, text: "services 必须覆盖 data.storage 的引擎集合：supported_engines 与 supported_cache_engines 的每个引擎都必须在 services 中有同 id 条目；服务 id 唯一且 version 为数字版本；每个 manifest 必须存在且提到该服务 id；images 中仓库名与服务 id 相同的每个镜像 tag 必须等于该服务版本或在该版本后紧跟分隔符（- . _ +）开头，且被 data.storage 引用的服务至少有一个同 id 镜像；允许登记 data.storage 之外的其他外部服务（仅做 manifest 与镜像一致性校验）", implemented_by: [ versions-service ] }
   - { id: versions-third-party, text: "third_parties 的 id 唯一、version 为数字点分版本；每个 manifest 必须存在且提到集成 id；data.storage.supported_object_engines 的每个引擎必须在 third_parties 中有同 id 条目；托管第三方 SaaS 集成不得同时登记在 services 或被当作容器镜像对账", implemented_by: [ versions-third-party ] }

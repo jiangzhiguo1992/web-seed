@@ -10,6 +10,6 @@ broadcasts:
     payload:
       - { id: id, type: _types.customs.id, required: true, description: "被软删账号的标识" }
     publishers:
-      - feature.pages.account_delete_confirm.actions.confirm.steps.notify
+      - feature.popups.account_delete_confirm.actions.confirm.steps.notify
     subscribers:
       - feature.pages.account_detail.actions.refresh_after_delete

@@ -114,5 +114,5 @@ fields:
       - { name: note, type: _types.basics.string, required: false, description: "说明" }
 
 rules:
-  - { id: quality-refs, text: "e2e.base_url_source 必须指向已存在的契约；coverage.api/web.packages 必须存在，且声明 coverage.api/web 时 platform.configs 必须存在 backend.operations.quality.coverage_{api,web}_line；gates.command 为 make 目标时必须存在于 Makefile，且至少一个 gate 为 blocking；must_test.id 唯一；status=required 的 must_test.where 必须匹配至少一个文件（planned 豁免）", implemented_by: [ quality-refs ] }
+  - { id: quality-refs, text: "e2e.base_url_source 必须指向已存在的契约；coverage.api/web.packages 必须存在，且声明 coverage.api/web 时 platform.configs 的 backend operations quality 分组必须存在对应的 api/web 行覆盖率门槛；gates.command 为 make 目标时必须存在于 Makefile，且至少一个 gate 为 blocking；must_test.id 唯一；status=required 的 must_test.where 必须匹配至少一个文件（planned 豁免）", implemented_by: [ quality-refs ] }
   - { id: quality-ci, text: "quality.ci.workflow 必须存在；quality.ci.jobs 的 name 集合必须与工作流 jobs 的 name 集合完全一致", implemented_by: [ quality-ci ] }

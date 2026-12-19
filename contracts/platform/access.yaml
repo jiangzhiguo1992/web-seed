@@ -79,7 +79,7 @@ audits:
     - { id: dictionary_set_status, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post' }
     - { id: dictionary_delete, table: audit_backend_log, record: backend, event: cap.queues.queues.audit_event, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete' }
   frontend:
-    - { id: account_delete_broadcast, table: audit_frontend_log, record: frontend, event: feature.topics.broadcasts.account_deleted, action: feature.pages.account_delete_confirm.actions.confirm.steps.notify }
+    - { id: account_delete_broadcast, table: audit_frontend_log, record: frontend, event: feature.topics.broadcasts.account_deleted, action: feature.popups.account_delete_confirm.actions.confirm.steps.notify }
 
 storage:
   records:

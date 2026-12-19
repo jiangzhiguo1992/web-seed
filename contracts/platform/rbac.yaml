@@ -6,11 +6,8 @@ summary: "RBAC 权限点目录与权限要求索引"
 schema_version: 1
 stability: draft
 do_not:
-  - "不得在本契约声明具体角色、角色继承、默认角色或角色分配；角色是项目动态数据"
-  - "权限点只增不改；删除必须走弃用流程"
-  - "资源级权限不要只靠权限点，必须在 features/flows 声明"
-  - "权限只在三类载体声明：cap.routes.http 的 route_policy.permissions、feature.pages 的 kind=perm step、cap.services 中声明 permissions 的任意 kind step；requirements 只做双向索引"
-  - "requirements 的 actions/protocols/services 与载体 permissions 必须完全一致；不得只改一侧"
+  - "权限只在三类载体声明：cap.routes.http 的 route_policy.permissions、feature.flows steps 的 permissions、cap.services 中声明 permissions 的任意 kind step；requirements 只做双向索引"
+  - "requirements 的 flows/protocols/services 与载体 permissions 必须完全一致；不得只改一侧"
   - "permissions[].used_count 由 gen-graph 按 requirements 统计写回，禁止手改；修改 requirements 后必须运行 make gen-graph"
   - "permissions 是全部满足（AND）的权限点集合；禁止通配"
 
@@ -40,8 +37,8 @@ permissions:
   - { id: account_delete, resource: account, action: delete, description: "删除账号", used_count: 1 }
 
 requirements:
-  actions:
-    - { action: feature.pages.account_list.actions.activate.steps.require_permission, permissions: [ platform.rbac.permissions.account_update ] }
+  flows:
+    - { flow: feature.flows.account.operations.activate.steps.activate, permissions: [ platform.rbac.permissions.account_update ] }
 
   protocols:
     # ---------- dictionary ----------
