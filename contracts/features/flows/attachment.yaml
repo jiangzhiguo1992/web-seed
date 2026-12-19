@@ -14,6 +14,8 @@ info:
     - feature.pages.attachment_detail
     - feature.pages.attachment_list
     - feature.pages.attachment_upload
+  iframes: [ ]
+  popups: [ ]
   protocols:
     - cap.protocols.http.attachment.paths.admin.v1.attachment.get
     - cap.protocols.http.attachment.paths.admin.v1.attachment.post
@@ -22,6 +24,14 @@ info:
     - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post
     - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get
     - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post
+  exports:
+    - feature.flows.attachment.operations.complete
+    - feature.flows.attachment.operations.create_upload
+    - feature.flows.attachment.operations.delete
+    - feature.flows.attachment.operations.download
+    - feature.flows.attachment.operations.fail
+    - feature.flows.attachment.operations.get
+    - feature.flows.attachment.operations.list
   pipelines:
     - id: upload
       summary: "创建上传票据并完成上传"
@@ -43,6 +53,7 @@ info:
 operations:
   - id: list
     summary: "列出附件"
+    export: true
     params:
       - { id: owner_table_name, type: _types.basics.string, description: "归属表名" }
       - { id: owner_id, type: _types.customs.id, description: "归属对象 ID" }
@@ -83,11 +94,12 @@ operations:
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.list.steps.paginate ] }
         goto: $end
-    implemented_by:
+    used_by:
       - feature.pages.attachment_list.actions.load_list.steps.load
 
   - id: get
     summary: "查看附件元数据"
+    export: true
     params:
       - { id: id, type: _types.customs.id, description: "附件 ID" }
     returns:
@@ -114,16 +126,19 @@ operations:
         errors:
           - error: platform.errors.common.errors.ATTACHMENT_NOT_FOUND
             sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get.response.404
+              - code: 30007
+                err: platform.i18n.common.strings.attachment.not_found
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.get.steps.check ] }
         goto: $end
-    implemented_by:
+    used_by:
+      - feature.flows.attachment.operations.complete.steps.load
       - feature.pages.attachment_detail.actions.load_detail.steps.load
 
   - id: create_upload
     summary: "创建上传票据"
+    export: true
     params:
       - { id: owner_table_name, type: _types.basics.string, description: "归属表名" }
       - { id: owner_id, type: _types.customs.id, description: "归属对象 ID" }
@@ -153,7 +168,7 @@ operations:
         errors:
           - error: platform.errors.common.errors.ATTACHMENT_INVALID
             sources:
-              - feature.flows.attachment.rules.upload_metadata_format
+              - err: feature.flows.attachment.rules.upload_metadata_format
         rules:
           - { rule: feature.flows.attachment.rules.upload_metadata_format, implemented_by: [ self ] }
         goto: validate
@@ -169,10 +184,12 @@ operations:
         errors:
           - error: platform.errors.common.errors.ATTACHMENT_INVALID
             sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.422
+              - code: 30010
+                err: platform.i18n.common.strings.attachment.invalid
           - error: platform.errors.common.errors.ATTACHMENT_OBJECT_KEY_TAKEN
             sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.409
+              - code: 30008
+                err: platform.i18n.common.strings.attachment.object_key_taken
         rules:
           - { rule: feature.flows.attachment.rules.owner_table_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate, cap.services.attachment.services.create_upload.steps.validate_owner ] }
           - { rule: feature.flows.attachment.rules.purpose_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
@@ -198,22 +215,26 @@ operations:
         errors:
           - error: platform.errors.common.errors.ATTACHMENT_INVALID
             sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.422
+              - code: 30010
+                err: platform.i18n.common.strings.attachment.invalid
           - error: platform.errors.common.errors.ATTACHMENT_OBJECT_KEY_TAKEN
             sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.409
+              - code: 30008
+                err: platform.i18n.common.strings.attachment.object_key_taken
           - error: platform.errors.common.errors.ATTACHMENT_OWNER_INVALID
             sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.422
+              - code: 30009
+                err: platform.i18n.common.strings.attachment.owner_invalid
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment.post
         rules:
           - { rule: feature.flows.attachment.rules.owner_table_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate, cap.services.attachment.services.create_upload.steps.validate_owner ] }
         goto: $end
-    implemented_by:
+    used_by:
       - feature.pages.attachment_upload.actions.submit.steps.call
 
   - id: complete
     summary: "完成上传"
+    export: true
     params:
       - { id: id, type: _types.customs.id, description: "附件 ID" }
     returns:
@@ -239,7 +260,7 @@ operations:
         errors:
           - error: platform.errors.common.errors.ATTACHMENT_NOT_FOUND
             sources:
-              - feature.flows.attachment.operations.get.steps.get
+              - err: feature.flows.attachment.operations.get.steps.get
         operation: feature.flows.attachment.operations.get
         rules:
           - { rule: feature.flows.attachment.rules.attachment_id_format, implemented_by: [ feature.flows.attachment.operations.get.steps.validateAttachmentId ] }
@@ -255,23 +276,27 @@ operations:
         errors:
           - error: platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION
             sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.409
+              - code: 30011
+                err: platform.i18n.common.strings.attachment.illegal_transition
           - error: platform.errors.common.errors.ATTACHMENT_INVALID
             sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.422
+              - code: 30010
+                err: platform.i18n.common.strings.attachment.invalid
           - error: platform.errors.common.errors.ATTACHMENT_NOT_FOUND
             sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.404
+              - code: 30007
+                err: platform.i18n.common.strings.attachment.not_found
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post
         rules:
           - { rule: feature.flows.attachment.rules.complete_requires_uploading, implemented_by: [ cap.services.attachment.services.complete_upload.steps.check_status ] }
           - { rule: feature.flows.attachment.rules.upload_metadata_format, implemented_by: [ cap.services.attachment.services.complete_upload.steps.verify_object ] }
         goto: $end
-    implemented_by:
+    used_by:
       - feature.pages.attachment_detail.actions.complete.steps.call
 
   - id: download
     summary: "获取下载签名"
+    export: true
     params:
       - { id: id, type: _types.customs.id, description: "附件 ID" }
     returns:
@@ -298,20 +323,23 @@ operations:
         errors:
           - error: platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION
             sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get.response.409
+              - code: 30011
+                err: platform.i18n.common.strings.attachment.illegal_transition
           - error: platform.errors.common.errors.ATTACHMENT_NOT_FOUND
             sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get.response.404
+              - code: 30007
+                err: platform.i18n.common.strings.attachment.not_found
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get
         rules:
           - { rule: feature.flows.attachment.rules.download_requires_available, implemented_by: [ cap.services.attachment.services.get_download_url.steps.check_available ] }
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.get_download_url.steps.check ] }
         goto: $end
-    implemented_by:
+    used_by:
       - feature.pages.attachment_detail.actions.load_download.steps.load
 
   - id: delete
     summary: "软删附件"
+    export: true
     params:
       - { id: id, type: _types.customs.id, description: "附件 ID" }
     returns:
@@ -336,20 +364,23 @@ operations:
         errors:
           - error: platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION
             sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete.response.409
+              - code: 30011
+                err: platform.i18n.common.strings.attachment.illegal_transition
           - error: platform.errors.common.errors.ATTACHMENT_NOT_FOUND
             sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete.response.404
+              - code: 30007
+                err: platform.i18n.common.strings.attachment.not_found
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.delete.steps.check ] }
         goto: $end
-    implemented_by:
+    used_by:
       - feature.pages.attachment_detail.actions.delete.steps.call
       - feature.pages.attachment_list.actions.delete.steps.call
 
   - id: fail
     summary: "标记上传失败"
+    export: true
     params:
       - { id: id, type: _types.customs.id, description: "附件 ID" }
     returns:
@@ -376,16 +407,18 @@ operations:
         errors:
           - error: platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION
             sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post.response.409
+              - code: 30011
+                err: platform.i18n.common.strings.attachment.illegal_transition
           - error: platform.errors.common.errors.ATTACHMENT_NOT_FOUND
             sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post.response.404
+              - code: 30007
+                err: platform.i18n.common.strings.attachment.not_found
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post
         rules:
           - { rule: feature.flows.attachment.rules.fail_requires_uploading, implemented_by: [ cap.services.attachment.services.fail_upload.steps.check_status ] }
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.fail_upload.steps.check ] }
         goto: $end
-    implemented_by:
+    used_by:
       - feature.pages.attachment_detail.actions.fail.steps.call
 
 rules:

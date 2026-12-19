@@ -50,8 +50,11 @@ fields:
     required: true
     description: "流程级索引：被哪些页面调用、调用哪些协议、包含哪些流水线；pages/protocols 由脚本双向校验，pipelines 可手写"
     fields:
-      - { name: pages, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "调用本流程 operation 的页面 ID；与页面 actions.steps.operation 双向校验" }
-      - { name: protocols, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+$', description: "本流程全部 step.protocol 的并集；与 steps.protocol 双向校验；每个 protocol 的 owner_client 必须等于本流程 owner_client" }
+      - { name: pages, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "调用本流程 operation 的页面 ID；与页面 actions.steps.operation 双向校验；由 gen-graph 写回" }
+      - { name: iframes, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.iframes\.[a-z][a-z0-9_]*$', description: "调用本流程 operation 的 iframe ID；由 gen-graph 写回并双向校验" }
+      - { name: popups, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.popups\.[a-z][a-z0-9_]*$', description: "调用本流程 operation 的弹框 ID；由 gen-graph 写回并双向校验" }
+      - { name: protocols, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+$', description: "本流程全部 step.protocol 的并集；与 steps.protocol 双向校验；每个 protocol 的 owner_client 必须等于本流程 owner_client；由 gen-graph 写回" }
+      - { name: exports, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*$', description: "本流程全部 export=true 的 operation ID；由 gen-graph 写回，外部调用只能使用这里导出的 operation" }
       - name: pipelines
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -79,6 +82,7 @@ fields:
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "operation ID；在本流程内唯一" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
+      - { name: export, type: _types.basics.boolean, required: false, default: false, description: "是否导出给页面、iframe、弹框或其他流程调用；省略按 false" }
       - name: params
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -138,7 +142,14 @@ fields:
             description: "本步可返回的错误及来源；backend 只能来自 protocol 响应，frontend 只能来自 self / 规则 / 被调用 operation 的 step"
             item_fields:
               - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "错误 ID" }
-              - { name: sources, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(self|cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+\.response\.[1-5][0-9]{2}|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*|feature\.flows\.[a-z][a-z0-9_]*\.rules\.[a-z][a-z0-9_]*)$', description: "错误来源：backend 写 protocol 的具体响应码；frontend 写 self、规则 ID 或被调用 operation 的具体 step ID" }
+              - name: sources
+                type: _types.structures.list<_types.structures.object>
+                required: true
+                min_items: 1
+                description: "错误来源：backend 写 protocol 的具体响应码；frontend 写 self、规则 ID 或被调用 operation 的具体 step ID"
+                item_fields:
+                  - { name: code, type: _types.basics.integer.32, required: false, description: "协议返回的业务 code；非协议来源省略" }
+                  - { name: err, type: _types.basics.string, required: true, description: "协议返回的 msg（platform.i18n.*），或非协议来源 ID" }
           - { name: operation, type: _types.basics.string, required: false, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*$', description: "kind=frontend 调用的其他 flow operation；调用其 params/returns/errors/rules 并完整带入" }
           - { name: protocol, type: _types.basics.string, required: false, pattern: '^cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+$', description: "本步骤触发的单个 protocol operation；backend step 至多声明一个，operation 可声明统一 protocol" }
           - name: when
@@ -150,6 +161,9 @@ fields:
               - { name: input, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "条件主体" }
               - { name: expr, type: _types.basics.string, required: true, description: "布尔表达式；只能引用本步 input.<name>[.<field>]、字面量与 == != > >= < <= && || !" }
               - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-zA-Z0-9_]*)$', description: "条件成立时的跳转目标；$end 直接结束" }
+          - { name: validations, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.entities\.[a-z][a-z0-9_]*\.validation\.[a-z][a-z0-9_]*$', description: "本步依赖的实体校验 ID；反向 entity.validation.used_by 按此字段写回" }
+          - { name: lifecycles, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*|gates\.[a-z][a-z0-9_]*)$', description: "本步实现或检查的生命周期动作/门禁 ID；反向 lifecycle 锚点写回" }
+          - { name: permissions, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^platform\.rbac\.permissions\.[a-z][a-z0-9_]*$', description: "本步权限点全限定 ID 集合（全部满足，AND）；与 platform.rbac.requirements.flows 双向对账" }
           - name: rules
             type: _types.structures.list<_types.structures.object>
             required: true
@@ -158,8 +172,15 @@ fields:
             item_fields:
               - { name: rule, type: _types.basics.string, required: true, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.rules\.[a-z][a-z0-9_]*$', description: "规则 ID；必须是某个 flow 声明的规则，允许跨流程引用" }
               - { name: implemented_by, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(self|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "该规则在 operation 闭包内的全部直接实现载体：service step 或被调用 flow operation 的 step；frontend 本地实现写 self；由 gen-graph 写入" }
+          - name: async
+            type: _types.structures.object
+            required: false
+            description: "异步执行声明；不写或 open=false 表示同步执行。open=true 时同步侧仍按 goto 继续；异步完成后转到 async.goto（省略或 $end 表示结束）"
+            fields:
+              - { name: open, type: _types.basics.boolean, required: true, default: false, description: "是否开始异步执行；默认 false" }
+              - { name: goto, type: _types.basics.string, required: false, pattern: '^(\$end|[a-z][a-z0-9_]*)$', description: "异步完成后的跳转目标；可省略；非 $end 时必须指向本 operation 内更靠后的 step，且只有 open=true 时可写" }
           - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-zA-Z0-9_]*)$', description: "执行后的跳转目标；$end 结束；只能指向本 operation 更靠后的 step，保证控制流无环" }
-      - { name: implemented_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "实现该 operation 的页面 action step；每个 operation 必须至少有一个页面入口；由 gen-graph 写入" }
+      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "使用该 operation 的页面、iframe、弹框 action step 或跨流程调用 ID；由 gen-graph 写回" }
 
   - name: rules
     type: _types.structures.list<_types.structures.object>
@@ -174,7 +195,7 @@ fields:
 
 rules:
   - { id: flow-structure, text: "info.pipelines 非空且 pipeline id 唯一；path 每项必须且只能写 operation 或 pipeline；短名限本流程，全限定 ID 可跨流程；pipeline 引用递归展开、不得成环；展开后的 operation 序列必须非空且不重复，展开签名唯一；operations 非空且 operation id 唯一；每个 flow 的每个 operation 必须至少出现在本 flow 的某条展开路径中，跨流程引用不能替代本流程覆盖", implemented_by: [ flow-structure, schema.unique, schema.range ] }
-  - { id: flow-info, text: "文件头 owner_client 必须是已登记 client，且等于本流程全部 step.protocol 所属 HTTP 文件的 owner_client；info.pages 必须等于直接引用本流程 operation 的页面 ID 集合；info.protocols 必须等于全部 step.protocol 的并集；两项均双向校验，防悬空与遗漏", implemented_by: [ flow-info ] }
+  - { id: flow-info, text: "文件头 owner_client 必须是已登记 client，且等于本流程全部 step.protocol 所属 HTTP 文件的 owner_client；info.pages/iframes/popups 必须分别等于直接引用本流程 operation 的对应容器 ID 集合；info.protocols 必须等于全部 step.protocol 的并集；info.exports 必须等于声明 export: true 的 operation ID 集合；全部字段双向精确对账并由 gen-graph 写回", implemented_by: [ flow-info ] }
   - { id: flow-operation-steps, text: "每个 operation 至少一个 step；step id 在 operation 内唯一；kind 只能是 frontend/backend/when；frontend step id 必须是 camelCase，backend/when step id 必须是 snake_case；backend step 至多声明一个 protocol，operation 可声明统一 protocol；frontend/when 不得声明 protocol；when 不得声明 operation；operation 是单个 flow operation ID 且只允许 frontend；step 的 operation 与 protocol 互斥；每个 step 必须有非空 rules；每个 operation 至少跨一个 step 声明 protocol", implemented_by: [ flow-operation-steps ] }
   - { id: flow-step-io, text: "每个 step 必须声明 input/output/errors/goto（input/output/errors 可为空列表，goto 必填）；step.input.value 只能是 params.<path>、本流程前序 step 输出或 service step 输出（均须全限定），支持 [index]，引用必须存在且类型兼容；每个 step output 必须被后续 step input 或 returns.value 消费；每个 operation.params 必须被至少一个 step input 消费；带 protocol 的 step input/output 必须与 protocol 暴露的参数和成功响应字段逐项一致，禁止数据转换漂移；operation returns 每项必须有 value 与 nullable；nullable 描述成功路径，错误路径由 err 表达，最后一项必须是 {id: err, type: error, value: \"*\"} 且只能出现一次", implemented_by: [ flow-step-io, flow-step-protocol ] }
   - { id: flow-step-protocol, text: "backend step 的 input id 必须精确覆盖目标 protocol 暴露的全部必填参数且不得多余，类型族与 integer 位宽一致；output id 必须对应 service 具名返回，type 一致且 nullable 不得放宽（非空返回不得声明为可空）；protocol operation 必须存在；同一 service 不得被多个 operation 绑定", implemented_by: [ flow-step-protocol ] }
@@ -186,7 +207,7 @@ rules:
   - { id: flow-operation-rule-anchor, text: "backend step.rules[].implemented_by 必须等于 operation 闭包内该规则的全部直接实现 service step ID；声明 operation 的 frontend step 必须列全部被调用 operation 中实现该规则的 step ID；本地 frontend/when step.rules[].implemented_by 固定为 [ self ]；由 gen-graph 写回并精确比对", implemented_by: [ flow-operation-rule-anchor ] }
   - { id: flow-rule-usage, text: "每条规则必须被至少一个流程的 step.rules 引用；允许跨流程引用，使用方不要求与声明方相同", implemented_by: [ flow-rule-usage ] }
   - { id: flow-rule-anchor, text: "rules[].used_by 必须等于引用或实现该规则的全部 step 集合（service step 与 flow step，均具体到 steps）；由 gen-graph 写回并精确比对", implemented_by: [ flow-rule-anchor ] }
-  - { id: flow-operation-used-by, text: "operations[].implemented_by 必须等于通过 kind=operations 步骤引用该 operation 的 feature.pages action step 集合（具体到 steps）且非空；由 gen-graph 写回并精确比对", implemented_by: [ flow-operation-used-by ] }
-  - { id: flow-step-errors, text: "steps[].errors 必须是 [{error, sources}]，sources 是非空列表；backend step 的每项只能写本步 protocol 的具体响应码（protocol 路径 + .response.<status>），该响应必须声明该错误，且必须覆盖本步 protocol 响应闭包内全部错误；frontend step 的每项只能是 self、本步规则 ID 或被调用 operation 中能产生该错误的具体 step ID；operation 闭包内的每条错误必须出现在 operation 的某个 step.errors；错误闭包是可能集", implemented_by: [ flow-step-errors ] }
+  - { id: flow-operation-used-by, text: "operations[].used_by 必须等于通过 kind=operations 步骤引用该 operation 的三类容器 action step 集合（具体到 steps）；由 gen-graph 写回并精确比对", implemented_by: [ flow-operation-used-by ] }
+  - { id: flow-step-errors, text: "steps[].errors 的每项必须是 {error, sources}，error 必须是已声明的错误码；sources 是非空列表，每项为 {code, err}，code 是该错误在协议层声明的业务码，err 是平台 i18n 字符串 ID；每个 error 必须至少有一个有效来源且覆盖该错误声明的业务码；backend step 只能返回非 frontend 错误；operation 闭包内的每条错误必须出现在 operation 的某个 step.errors；错误闭包是可能集", implemented_by: [ flow-step-errors ] }
   - { id: flow-refs, text: "契约 id 必须是 feature.flows.<文件 stem>；规则 id 是文件内唯一的短名，全限定 ID 由文件 stem 派生", implemented_by: [ flow-refs ] }
   - { id: flow-data-boundary, text: "features/** 不得引用 data.tables.* / data.queries.* / data.storage", implemented_by: [ flow-data-boundary ] }
