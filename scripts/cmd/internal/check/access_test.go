@@ -319,8 +319,8 @@ paths:
           request:
             body: { kind: json, type: cap.services.audit.schemas.AuditReportInput }
 `)
-	writeCapFile(t, root, "contracts/capabilities/http_route.yaml", `id: cap.http_route
-paths:
+	writeCapFile(t, root, "contracts/capabilities/routes.yaml", `id: cap.routes
+http:
   admin:
     v1:
       x/{id}:
@@ -397,12 +397,12 @@ func accessErrorsWithSupport(t *testing.T, doc, rel, body string) []string {
 
 func loadAccessHTTPRoutesForTest(t *testing.T, root string) map[string]httpRoutePolicy {
 	t.Helper()
-	doc, err := loadYAML(filepath.Join(root, "contracts/capabilities/http_route.yaml"))
+	doc, err := loadYAML(filepath.Join(root, "contracts/capabilities/routes.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	out := map[string]httpRoutePolicy{}
-	paths, _ := asMap(doc["paths"])
+	paths, _ := asMap(doc["http"])
 	for client, rawVersions := range paths {
 		versions, _ := asMap(rawVersions)
 		for version, rawPaths := range versions {
@@ -1149,13 +1149,13 @@ func TestAccessAuths(t *testing.T) {
 			name: "missing bearer operation",
 			old:  "  http:\n    - " + bearer,
 			new:  "  http: [ ]",
-			want: "cap.http_route auth=Bearer operation cap.protocols.http.x.paths.admin.v1.x/{id}.post is missing from auths.http",
+			want: "cap.routes.http auth=Bearer operation cap.protocols.http.x.paths.admin.v1.x/{id}.post is missing from auths.http",
 		},
 		{
 			name: "auth None operation must not be listed",
 			old:  "  http:\n    - " + bearer,
 			new:  "  http:\n    - " + bearer + "\n    - cap.protocols.http.x.paths.admin.v1.x.get",
-			want: `is listed in auths.http but cap.http_route auth="None"`,
+			want: `is listed in auths.http but cap.routes.http auth="None"`,
 		},
 		{
 			name: "unknown operation cannot be listed",
@@ -1190,8 +1190,8 @@ func TestAccessAuths(t *testing.T) {
 	}
 
 	t.Run("route Bearer drift must report missing", func(t *testing.T) {
-		route := `id: cap.http_route
-paths:
+		route := `id: cap.routes
+http:
   admin:
     v1:
       x/{id}:
@@ -1201,16 +1201,16 @@ paths:
       audit/report:
         post: { auth: None }
 `
-		errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/http_route.yaml", route)
-		if !strings.Contains(strings.Join(errs, "\n"), "cap.http_route auth=Bearer operation cap.protocols.http.x.paths.admin.v1.x.get is missing from auths.http") {
+		errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/routes.yaml", route)
+		if !strings.Contains(strings.Join(errs, "\n"), "cap.routes.http auth=Bearer operation cap.protocols.http.x.paths.admin.v1.x.get is missing from auths.http") {
 			t.Fatalf("route Bearer drift not reported: %v", errs)
 		}
 		mustContainRule(t, errs, "access-auth")
 	})
 
 	t.Run("route None drift must report listed operation", func(t *testing.T) {
-		route := `id: cap.http_route
-paths:
+		route := `id: cap.routes
+http:
   admin:
     v1:
       x/{id}:
@@ -1220,8 +1220,8 @@ paths:
       audit/report:
         post: { auth: None }
 `
-		errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/http_route.yaml", route)
-		if !strings.Contains(strings.Join(errs, "\n"), `is listed in auths.http but cap.http_route auth="None"`) {
+		errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/routes.yaml", route)
+		if !strings.Contains(strings.Join(errs, "\n"), `is listed in auths.http but cap.routes.http auth="None"`) {
 			t.Fatalf("route None drift not reported: %v", errs)
 		}
 		mustContainRule(t, errs, "access-auth")

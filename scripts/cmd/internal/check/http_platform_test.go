@@ -252,7 +252,7 @@ func TestHTTPMiddlewareRulesComplete(t *testing.T) {
 		"authentication":   {"Authorization", "account_id", "access_token", "securityScheme", "Bearer", "Cookie", "CSRF"},
 		"authorization":    {"角色", "有效权限", "permission"},
 		"audits":           {"platform.access.audits", "cap.queues.queues.audit_event", "成功", "失败", "anonymous", "access_log", "不影响"},
-		"permission":       {"cap.http_route", "默认拒绝", "COMMON_FORBIDDEN", "platform.rbac.requirements.protocols", "auth=None"},
+		"permission":       {"cap.routes", "默认拒绝", "COMMON_FORBIDDEN", "platform.rbac.requirements.protocols", "auth=None"},
 		"rate_limit":       {"滑动窗口", "platform.access.limits", "kind", "count", "window_seconds", "ip", "account", "失败关闭", "COMMON_RATE_LIMITED", "Retry-After"},
 		"validate":         {"strict-server", "400/422", "path/query/header/body/form/file", "未知字段", "路径穿越", "控制字符", "magic bytes", "不得进入 service"},
 	}

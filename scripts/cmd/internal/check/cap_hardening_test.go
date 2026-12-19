@@ -1,8 +1,6 @@
 package check
 
 import (
-	"fmt"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -224,77 +222,5 @@ func TestWhenRequiresNonEmptyBranches(t *testing.T) {
 	c.checkStepWhen(map[string]any{"when": []any{}}, map[string]any{}, "when", stepTypeContext{}, "x.yaml", "choose", map[string]int{}, 0)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "kind=when requires non-empty when branches") {
 		t.Fatalf("empty when not reported: %v", c.errs)
-	}
-}
-
-func TestServiceRequiredLockNestedTransactionRejected(t *testing.T) {
-	for _, lock := range []string{"required_lock_r", "required_lock_w"} {
-		t.Run(lock, func(t *testing.T) {
-			target := serviceMeta{
-				module:         "x",
-				visibility:     "public",
-				txMode:         lock,
-				params:         map[string]bool{"ctx": true},
-				requiredParams: map[string]bool{},
-			}
-			doc := map[string]any{
-				"summary": "x", "tx_mode": "required",
-				"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
-				"returns": []any{},
-				"steps": []any{
-					map[string]any{"id": "call", "kind": "service", "summary": "x", "goto": "$end", "service": "cap.services.x.services.target"},
-				},
-			}
-			c := &Checker{}
-			c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
-				map[string]serviceMeta{"cap.services.x.services.target": target}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
-			got := strings.Join(c.errs, "\n")
-			if !strings.Contains(got, "must not call tx_mode="+lock) || !strings.Contains(got, "[service-transaction]") {
-				t.Fatalf("nested %s transaction not reported: %v", lock, c.errs)
-			}
-		})
-	}
-}
-
-func TestServiceTxModeRequiredLockAccepted(t *testing.T) {
-	root := t.TempDir()
-	schema := copyMeta(t, root, "cap.services")
-	rel := "contracts/capabilities/services/x.yaml"
-	for _, mode := range []string{"required_lock_r", "required_lock_w"} {
-		writeCapFile(t, root, rel, fmt.Sprintf(`id: cap.services.x
-summary: "x"
-owner_module: platform.registry.modules.x
-schema_version: 1
-stability: draft
-do_not: []
-schemas: {}
-services:
-  - id: get
-    summary: "x"
-    visibility: public
-    tx_mode: %s
-    params:
-      - { name: ctx, type: context.Context }
-    returns:
-      - { name: err, type: error, value: "*" }
-    steps:
-      - id: load
-        kind: logic
-        summary: "x"
-        input: []
-        output: []
-        errors: []
-        rules: []
-        goto: "$end"
-`, mode))
-		doc, err := loadYAML(filepath.Join(root, rel))
-		if err != nil {
-			t.Fatal(err)
-		}
-		c := &Checker{root: root, errCodeSet: map[string]bool{}, permissionSet: map[string]bool{}}
-		c.checkServiceDoc(doc, rel, schema, map[string]bool{})
-		if strings.Contains(strings.Join(c.errs, "\n"), "tx_mode") {
-			t.Fatalf("tx_mode=%s rejected by schema: %v", mode, c.errs)
-		}
 	}
 }

@@ -138,7 +138,7 @@ services:
     steps:
       - id: load
         kind: query
-        query: data.queries.q.queries.get_a
+        query: { ref: data.queries.q.queries.get_a, tx: none }
         validations: [ data.entities.e1.validation.v ]
 `)
 	return root
@@ -484,7 +484,7 @@ services:
     steps:
       - id: load
         kind: query
-        query: data.queries.q.queries.get_a
+        query: { ref: data.queries.q.queries.get_a, tx: none }
         validations: [ data.entities.e1.validation.v ]
 `)
 	snap, err := Compute(root)

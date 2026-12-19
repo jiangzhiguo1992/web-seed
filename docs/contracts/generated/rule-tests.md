@@ -23,10 +23,6 @@
 | cap.crons | cron-marker | cron-marker | 2 | 1 |
 | cap.crons | cron-schedule | cron-schedule | 2 | 1 |
 | cap.crons | cron-concurrency | cron-concurrency | 4 | 0 |
-| cap.http_route | http-route | http-route | 2 | 0 |
-| cap.http_route | http-route-version | http-route-version | 1 | 0 |
-| cap.http_route | http-route-access | http-route-access | 1 | 1 |
-| cap.http_route | http-route-auth-header | http-route-auth-header | 1 | 0 |
 | cap.lifecycles | lifecycle-structure | lifecycle-structure | 1 | 1 |
 | cap.lifecycles | lifecycle-exhaustive | lifecycle-exhaustive | 2 | 1 |
 | cap.lifecycles | lifecycle-subject | lifecycle-subject | 2 | 1 |
@@ -53,7 +49,7 @@
 | cap.protocols.http | http-consumer | http-consumer | 1 | 1 |
 | cap.protocols.http | http-components | http-components | 1 | 1 |
 | cap.protocols.http | http-security | http-security | 1 | 0 |
-| cap.protocols.http | http-source-headers | http-source-headers, http-shape, http-route-auth-header | 1 | 1 |
+| cap.protocols.http | http-source-headers | http-source-headers, http-shape, routes-auth-header | 1 | 1 |
 | cap.protocols.http | http-routing | http-routing | 2 | 0 |
 | cap.protocols.http | http-service-type | http-service-type | 7 | 1 |
 | cap.protocols.http | http-service-params | http-service-params | 6 | 1 |
@@ -63,9 +59,14 @@
 | cap.queues | queue-ordering | queue-ordering | 3 | 1 |
 | cap.queues | queue-concurrency | queue-concurrency | 1 | 1 |
 | cap.queues | queue-structure | queue-structure | 6 | 1 |
-| cap.queues | queue-service | queue-service | 3 | 1 |
+| cap.queues | queue-service | queue-service | 3 | 2 |
 | cap.queues | queue-timing | queue-timing | 2 | 1 |
 | cap.queues | async-service | async-service | 1 | 1 |
+| cap.routes | routes-coverage | routes-coverage | 2 | 0 |
+| cap.routes | routes-version | routes-version | 1 | 0 |
+| cap.routes | routes-access | routes-access | 1 | 1 |
+| cap.routes | routes-auth-header | routes-auth-header | 1 | 0 |
+| cap.routes | routes-deprecated | routes-deprecated | 3 | 0 |
 | cap.services | service-used-by | service-used-by | 1 | 1 |
 | cap.services | service-id | service-id | 1 | 1 |
 | cap.services | service-signature | service-signature, service-output-value | 2 | 1 |
@@ -77,7 +78,7 @@
 | cap.services | service-errors | service-errors | 3 | 0 |
 | cap.services | service-query-lifecycle | service-query-lifecycle | 4 | 0 |
 | cap.services | service-rule-closure | service-rule-closure | 1 | 1 |
-| cap.services | service-visibility | service-visibility, async-service | 1 | 1 |
+| cap.services | service-kind | service-kind | 2 | 2 |
 | cap.services | service-page-schema | service-page-schema | 1 | 0 |
 | cap.services | service-step-fields | service-step-fields | 0 | 1 |
 | cap.services | service-step-target | service-step-target | 4 | 1 |
@@ -86,6 +87,7 @@
 | cap.services | service-when-refs | service-when-refs | 4 | 0 |
 | cap.services | service-when-types | service-when-types, service-when-shape | 4 | 1 |
 | cap.services | service-goto | service-goto | 3 | 0 |
+| cap.services | service-async | service-async | 3 | 1 |
 | cap.services | service-cycle | service-cycle | 3 | 1 |
 | cap.services | service-input-format | service-input-format | 2 | 0 |
 | cap.services | service-input-ref | service-input-ref | 4 | 1 |
@@ -100,7 +102,8 @@
 | cap.services | service-output-value | service-output-value | 1 | 0 |
 | cap.services | service-chain | service-chain, service-merge | 4 | 0 |
 | cap.services | service-merge | service-merge | 12 | 0 |
-| cap.services | service-transaction | service-transaction | 6 | 0 |
+| cap.services | service-transaction | service-transaction | 1 | 1 |
+| cap.services | service-mount | service-mount | 1 | 1 |
 | data.entities | entity-base-file | entity-base-file | 1 | 1 |
 | data.entities | entity-base-shape | entity-base-shape | 1 | 0 |
 | data.entities | entity-base-only | entity-base-only | 0 | 1 |
@@ -323,7 +326,7 @@
 | platform.inits | inits-client | inits-client | 2 | 0 |
 | platform.inits | inits-params | inits-params | 7 | 1 |
 | platform.logs | log-field-groups | log-field-groups | 2 | 1 |
-| platform.protocol.http.request | http-headers | http-headers, http-shape, http-route-auth-header | 5 | 2 |
+| platform.protocol.http.request | http-headers | http-headers, http-shape, routes-auth-header | 5 | 2 |
 | platform.protocol.http.response | http-response-statuses | http-response-statuses | 1 | 0 |
 | platform.protocol.http.response | http-error-codes | http-error-codes | 1 | 1 |
 | platform.protocol.http.response | http-pagination | http-pagination | 1 | 0 |

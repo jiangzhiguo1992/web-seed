@@ -113,12 +113,12 @@ func TestServiceSelfSourceCannotReplaceDerivedSource(t *testing.T) {
 		},
 	}
 	step := map[string]any{
-		"id": "s", "kind": "query", "summary": "x", "query": queryID,
+		"id": "s", "kind": "query", "summary": "x", "query": map[string]any{"ref": queryID, "tx": "none"},
 		"input": []any{}, "output": []any{}, "rules": []any{}, "goto": "$end",
 		"errors": []any{map[string]any{"error": "platform.errors.x.errors.E", "sources": []any{"self"}}},
 	}
 	doc := map[string]any{
-		"id": "get", "summary": "x", "visibility": "public", "tx_mode": "read_only",
+		"id": "get", "summary": "x", "kind": "public",
 		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 		"returns": []any{map[string]any{"id": "err", "type": "error", "value": "*"}},
 		"steps":   []any{step},

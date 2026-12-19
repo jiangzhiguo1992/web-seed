@@ -192,7 +192,8 @@ func accessAuditWriteStep(doc map[string]any, serviceID, queryID string) map[str
 		}
 		for _, rawStep := range asList(service["steps"]) {
 			step, _ := asMap(rawStep)
-			if stringValue(step["query"]) == queryID {
+			query, _ := asMap(step["query"])
+			if stringValue(query["ref"]) == queryID {
 				return step
 			}
 		}
@@ -973,7 +974,7 @@ func (c *Checker) checkAccessLimits(rel string, doc map[string]any, protocolOps 
 	}
 }
 
-// checkAccessAuths 校验 auths 与 cap.http_route.auth 的双向一致：
+// checkAccessAuths 校验 auths 与 cap.routes.http 的 auth 双向一致：
 // auths.http 必须精确等于所有 auth=Bearer 的 HTTP operation；当前仅实现 http。
 func (c *Checker) checkAccessAuths(rel string, doc map[string]any, protocolOps map[string]accessProtocolOp) {
 	raw, ok := asMap(doc["auths"])
@@ -987,7 +988,7 @@ func (c *Checker) checkAccessAuths(rel string, doc map[string]any, protocolOps m
 		}
 	}
 	if c.httpRoutes == nil {
-		c.rulef("access-auth", "%s: auths requires cap.http_route policies to be loaded", rel)
+		c.rulef("access-auth", "%s: auths requires cap.routes.http policies to be loaded", rel)
 		return
 	}
 	httpAuths, ok := asList2(raw["http"])
@@ -1023,11 +1024,11 @@ func (c *Checker) checkAccessAuths(rel string, doc map[string]any, protocolOps m
 		}
 		policy, hasPolicy := c.httpRoutePolicyForOperationID(id)
 		if !hasPolicy {
-			c.rulef("access-auth", "%s: %s %q has no cap.http_route policy", rel, where, id)
+			c.rulef("access-auth", "%s: %s %q has no cap.routes.http policy", rel, where, id)
 			continue
 		}
 		if policy.Auth != "Bearer" {
-			c.rulef("access-auth", "%s: %s %q is listed in auths.http but cap.http_route auth=%q", rel, where, id, policy.Auth)
+			c.rulef("access-auth", "%s: %s %q is listed in auths.http but cap.routes.http auth=%q", rel, where, id, policy.Auth)
 		}
 	}
 	missing := make([]string, 0)
@@ -1038,7 +1039,7 @@ func (c *Checker) checkAccessAuths(rel string, doc map[string]any, protocolOps m
 	}
 	sort.Strings(missing)
 	for _, id := range missing {
-		c.rulef("access-auth", "%s: cap.http_route auth=Bearer operation %s is missing from auths.http", rel, id)
+		c.rulef("access-auth", "%s: cap.routes.http auth=Bearer operation %s is missing from auths.http", rel, id)
 	}
 }
 

@@ -204,8 +204,7 @@ schemas:
 services:
   - id: get
     summary: "x"
-    visibility: public
-    tx_mode: readonly
+    kind: public
     params:
       - { id: ctx, type: context.Context }
       - { id: filter, type: cap.services.x.schemas.Filter }

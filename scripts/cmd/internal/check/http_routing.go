@@ -25,8 +25,8 @@ var httpMethodPolicies = map[string]struct {
 // checkHTTPPathStyle 校验业务路径的 segment/参数命名与尾斜杠/空段/扩展名。
 func (c *Checker) checkHTTPPathStyle(rule, rel, where, path string) {
 	fail := func(format string, args ...any) {
-		if rule == "http-route" {
-			c.rulef("http-route", format, args...)
+		if rule == "routes-coverage" {
+			c.rulef("routes-coverage", format, args...)
 			return
 		}
 		c.rulef("http-routing", format, args...)

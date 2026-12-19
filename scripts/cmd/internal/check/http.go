@@ -95,7 +95,7 @@ func containsInt(list []int, value int) bool {
 }
 
 // checkProjectApps 校验 project.yaml 的 api app 声明了合法的 client 与 timeout_ms。
-// API 版本由 cap.http_route 全部 client 共享的最高 vN 统一派生。
+// API 版本由 cap.routes.http 全部 client 共享的最高 vN 统一派生。
 func (c *Checker) checkProjectApps() {
 	doc, err := loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
 	if err != nil {
@@ -568,8 +568,8 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 					c.rulef("async-service", "%s %s %s: service %s is used by an async job and cannot be bound to http", rel, method, path, serviceRef)
 					continue
 				}
-				if !servicePublic(target, "") {
-					c.rulef("service-visibility", "%s %s %s: service %s is not public", rel, method, path, serviceRef)
+				if target.kind != "protocol" {
+					c.rulef("service-kind", "%s %s %s: service %s is kind=%s but protocol binding requires kind=protocol", rel, method, path, serviceRef, target.kind)
 				}
 				sourceClient, sourceVersion, sourceBusiness := shortRouteClient(fileOwnerClient), c.httpRouteVersion, strings.TrimPrefix(path, "/")
 				if hasRaw {
@@ -579,8 +579,9 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				route, hasRoute := c.routePolicyForHTTP(sourceClient, sourceVersion, sourceBusiness, method)
 				if hasRoute {
 					if c.serviceHasAuthInjectedParam(target) && route.Auth != "Bearer" {
-						c.rulef("http-route-access", "%s %s %s: service %s has auth-injected parameters and requires auth: Bearer", rel, method, path, serviceRef)
+						c.rulef("routes-access", "%s %s %s: service %s has auth-injected parameters and requires auth: Bearer", rel, method, path, serviceRef)
 					}
+					c.checkRouteDeprecated(rel, sourceClient, sourceVersion, sourceBusiness, method, fileStability, raw.Deprecated)
 				}
 				if c.strictHTTP {
 					c.checkHTTPConsumer(rel, method, path, contractID, meta.UsedBy, flowConsumers[contractID])
@@ -677,6 +678,7 @@ type rawHTTPOperation struct {
 	Service       string
 	Method        string
 	Path          string
+	Deprecated    bool
 	Statuses      map[int]bool
 	Query         map[string]bool
 	RequiredQuery map[string]bool
@@ -752,6 +754,7 @@ func rawHTTPOps(doc map[string]any, policy httpPolicy, stability string, authReq
 			Service:       service,
 			Method:        method,
 			Path:          fullPath,
+			Deprecated:    opDeprecated,
 			Statuses:      statuses,
 			Query:         query,
 			RequiredQuery: requiredQuery,
@@ -979,7 +982,7 @@ func httpComponentSource(comp map[string]any) (string, string) {
 	return "", ""
 }
 
-// checkHTTPOperationSecurity 校验 operation 的 security 与 cap.http_route 策略一致。
+// checkHTTPOperationSecurity 校验 operation 的 security 与 cap.routes.http 策略一致。
 func (c *Checker) checkHTTPOperationSecurity(rel, method, path string, op map[string]any, schemes map[string]bool, route httpRoutePolicy) {
 	securityDeclared := false
 	if raw, ok := op["security"]; ok {
@@ -1393,7 +1396,7 @@ func (c *Checker) checkHTTPPaths(rel string, doc map[string]any, clients map[str
 				continue
 			}
 			if c.httpRouteVersions != nil && !c.httpRouteVersions[client][version] {
-				c.rulef("http-version", "%s: version %s is not declared in cap.http_route for client %s", rel, version, client)
+				c.rulef("http-version", "%s: version %s is not declared in cap.routes.http for client %s", rel, version, client)
 			}
 			businesses, _ := asMap(rawBusinesses)
 			if len(businesses) == 0 {

@@ -96,7 +96,6 @@ func TestServiceOutputCoversReturns(t *testing.T) {
 	doc := func(output []any) map[string]any {
 		return map[string]any{
 			"summary": "x",
-			"tx_mode": "none",
 			"params":  []any{},
 			"returns": []any{
 				map[string]any{"id": "account", "type": "_types.basics.any", "value": "step.create.account"},
@@ -394,8 +393,7 @@ do_not: []
 services:
   - id: get
     summary: "a"
-    visibility: public
-    tx_mode: read_only
+    kind: public
     steps:
       - {id: call, kind: service, summary: "x", goto: "$end", service: cap.services.b.services.get}
 `)
@@ -408,8 +406,7 @@ do_not: []
 services:
   - id: get
     summary: "b"
-    visibility: public
-    tx_mode: read_only
+    kind: public
     steps:
       - {id: call, kind: service, summary: "x", goto: "$end", service: cap.services.a.services.get}
 `)
@@ -457,7 +454,7 @@ shared:
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.create": {
-			visibility:     "public",
+			kind:           "public",
 			params:         map[string]bool{"input": true},
 			requiredParams: map[string]bool{"input": true},
 			paramTypes:     map[string]bool{"cap.services.x.services.schemas.XInput": true},
@@ -505,7 +502,7 @@ shared:
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.create": {
-			visibility:     "public",
+			kind:           "public",
 			params:         map[string]bool{"input": true},
 			requiredParams: map[string]bool{"input": true},
 			paramTypes:     map[string]bool{"cap.services.x.services.schemas.XInput": true},
@@ -555,7 +552,7 @@ paths:
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.create": {
-			visibility:     "public",
+			kind:           "public",
 			params:         map[string]bool{"id": true},
 			requiredParams: map[string]bool{"id": true},
 			paramDecls:     map[string]string{"id": "_types.basics.integer"},
@@ -721,7 +718,7 @@ gates:
 
 func serviceGateDoc(lifecycles []any, rules []any) map[string]any {
 	return map[string]any{
-		"summary": "x", "tx_mode": "read_only",
+		"summary": "x",
 		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 		"returns": []any{},
 		"steps": []any{map[string]any{
@@ -822,7 +819,7 @@ shared:
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.get": {
-			visibility: "public",
+			kind:       "public",
 			paramTypes: map[string]bool{},
 			typeSchemas: map[string]map[string]any{
 				"cap.services.x.services.schemas.X": {"properties": map[string]any{"id": map[string]any{"type": "_types.basics.integer"}}},
@@ -864,10 +861,10 @@ shared:
   schemas: {}`)
 	c := &Checker{root: root, httpRouteVersion: "v1", httpRouteVersions: map[string]map[string]bool{"admin": {"v1": true}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.get": {visibility: "public"},
+		"cap.services.x.services.get": {kind: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[http-version]") || !strings.Contains(got, "is not declared in cap.http_route") {
+	if !strings.Contains(got, "[http-version]") || !strings.Contains(got, "is not declared in cap.routes.http") {
 		t.Fatalf("want http-version error, got %v", c.errs)
 	}
 }
@@ -900,7 +897,7 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.get": {visibility: "public"},
+		"cap.services.x.services.get": {kind: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[http-service-params]") {
 		t.Fatalf("unknown service field not reported: %v", c.errs)
@@ -931,7 +928,7 @@ shared:
   schemas: {}`)
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.get": {visibility: "public"},
+		"cap.services.x.services.get": {kind: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[http-shape]") {
 		t.Fatalf("legacy shape not reported: %v", c.errs)
@@ -1008,9 +1005,9 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.get": {visibility: "public"},
+		"cap.services.x.services.get": {kind: "public"},
 	}, map[string]bool{}, map[string]bool{})
-	if got := strings.Join(c.errs, "\n"); strings.Contains(got, "Authorization must be declared via cap.http_route.auth") {
+	if got := strings.Join(c.errs, "\n"); strings.Contains(got, "Authorization must be declared via cap.routes.http auth") {
 		t.Fatalf("Authorization header rejected: %v", c.errs)
 	}
 }
@@ -1039,7 +1036,7 @@ paths:
 	c := &Checker{root: root, httpRouteVersion: "v1", httpRouteVersions: map[string]map[string]bool{"admin": {"v1": true}}, httpRoutes: map[string]httpRoutePolicy{routeEntryKey("admin", "v1", "x", "post"): {Auth: "Bearer"}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.post": {
-			visibility:     "public",
+			kind:           "public",
 			requiredParams: map[string]bool{"account_id": true},
 			paramDecls:     map[string]string{"account_id": "_types.basics.integer"},
 		},
@@ -1073,7 +1070,7 @@ paths:
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.get": {
-			visibility:     "public",
+			kind:           "public",
 			requiredParams: map[string]bool{"account_id": true},
 			paramDecls:     map[string]string{"account_id": "_types.basics.integer"},
 		},
@@ -1137,7 +1134,7 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.get": {visibility: "public"},
+		"cap.services.x.services.get": {kind: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	if !strings.Contains(got, "[http-path-params]") || !strings.Contains(got, "{id}") {
@@ -2026,7 +2023,7 @@ shared:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.job": {visibility: "public", paramTypes: map[string]bool{}},
+		"cap.services.x.services.job": {kind: "public", paramTypes: map[string]bool{}},
 	}, map[string]bool{}, map[string]bool{"cap.services.x.services.job": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[async-service]") {
 		t.Fatalf("job service http binding not reported: %v", c.errs)
@@ -2077,7 +2074,7 @@ paths:
 `)
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.get.steps.emit": {visibility: "public", paramTypes: map[string]bool{}},
+		"cap.services.x.services.get.steps.emit": {kind: "public", paramTypes: map[string]bool{}},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
@@ -2106,8 +2103,7 @@ schemas: {}
 services:
   - id: get
     summary: "x"
-    visibility: public
-    tx_mode: read_only
+    kind: public
     params:
       - {name: id, type: _types.basics.integer}
     returns:
@@ -2195,7 +2191,7 @@ paths:
 		httpRouteVersion: "v1",
 	}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.get": {visibility: "public", errors: map[string]bool{}},
+		"cap.services.x.services.get": {kind: "public", errors: map[string]bool{}},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
@@ -2222,7 +2218,6 @@ func TestQueryErrorPropagation(t *testing.T) {
 		}
 		return map[string]any{
 			"summary": "x",
-			"tx_mode": "required",
 			"steps":   []any{step},
 		}
 	}
@@ -2245,7 +2240,7 @@ func TestQueryErrorPropagation(t *testing.T) {
 	t.Run("query step carries query errors", func(t *testing.T) {
 		doc := base(map[string]any{
 			"id": "run", "kind": "query", "summary": "x",
-			"query": "data.queries.x.queries.q",
+			"query": map[string]any{"ref": "data.queries.x.queries.q", "tx": "none"},
 			"errors": []any{map[string]any{
 				"error": "platform.errors.x.errors.A", "sources": []any{"data.queries.x.queries.q"},
 			}},
@@ -2258,7 +2253,7 @@ func TestQueryErrorPropagation(t *testing.T) {
 	t.Run("query step must declare query errors", func(t *testing.T) {
 		doc := base(map[string]any{
 			"id": "run", "kind": "query", "summary": "x",
-			"query": "data.queries.x.queries.q",
+			"query": map[string]any{"ref": "data.queries.x.queries.q", "tx": "none"},
 		})
 		want(t, check(t, doc), "missing error platform.errors.x.errors.A")
 	})
@@ -2266,7 +2261,7 @@ func TestQueryErrorPropagation(t *testing.T) {
 	t.Run("query step may add local errors", func(t *testing.T) {
 		doc := base(map[string]any{
 			"id": "run", "kind": "query", "summary": "x",
-			"query": "data.queries.x.queries.q",
+			"query": map[string]any{"ref": "data.queries.x.queries.q", "tx": "none"},
 			"errors": []any{
 				map[string]any{"error": "platform.errors.x.errors.A", "sources": []any{"data.queries.x.queries.q"}},
 				map[string]any{"error": "platform.errors.x.errors.B", "sources": []any{"self"}},
@@ -2306,14 +2301,13 @@ schemas:
 services:
   - id: get
     summary: "x"
-    visibility: public
+    kind: public
     params:
       - {name: ctx, type: context.Context}
       - {name: input, type: XInput}
     returns:
       - {name: err, type: error}
       - {name: value, type: _types.basics.string}
-    tx_mode: read_only
     steps:
       - {id: load, kind: logic, summary: "x", errors: [], output: []}
 `)
@@ -2352,14 +2346,13 @@ schemas:
 services:
   - id: get
     summary: "x"
-    visibility: public
+    kind: public
     params:
       - {name: ctx, type: context.Context}
       - {name: input, type: XInput}
     returns:
       - {name: err, type: error}
       - {name: value, type: _types.basics.string}
-    tx_mode: read_only
     steps:
       - {id: load, kind: logic, summary: "x", errors: [], output: []}
 `)
@@ -2869,7 +2862,7 @@ func TestServiceStepRuleIDs(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			c := &Checker{errCodeSet: map[string]bool{}, permissionSet: map[string]bool{}}
 			doc := map[string]any{
-				"id": "get", "summary": "x", "visibility": "public", "tx_mode": "read_only",
+				"id": "get", "summary": "x", "kind": "public",
 				"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 				"returns": []any{map[string]any{"id": "err", "type": "error"}},
 				"steps":   []any{tc.step},
@@ -2955,7 +2948,7 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.get": {visibility: "public", returns: map[string]returnType{}},
+		"cap.services.x.services.get": {kind: "public", returns: map[string]returnType{}},
 	}, map[string]bool{}, map[string]bool{})
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[http-service-return]") {
 		t.Fatalf("missing service return not reported: %v", c.errs)
@@ -3031,9 +3024,9 @@ paths:
 `)
 	c := &Checker{root: root, strictHTTP: true}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.get":    {visibility: "public"},
-		"cap.services.x.services.open":   {visibility: "public"},
-		"cap.services.x.services.orphan": {visibility: "public"},
+		"cap.services.x.services.get":    {kind: "public"},
+		"cap.services.x.services.open":   {kind: "public"},
+		"cap.services.x.services.orphan": {kind: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
@@ -3077,7 +3070,7 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root, strictHTTP: true}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.get": {visibility: "public"},
+		"cap.services.x.services.get": {kind: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "field summary must come before service") {
 		t.Fatalf("operation field order not reported: %v", c.errs)
@@ -3105,7 +3098,7 @@ func TestHTTPPathsValidation(t *testing.T) {
 	if !strings.Contains(got, "[http-version]") || !strings.Contains(got, "missing current version") {
 		t.Fatalf("missing current version not reported: %v", c.errs)
 	}
-	if !strings.Contains(got, "is not declared in cap.http_route for client web") {
+	if !strings.Contains(got, "is not declared in cap.routes.http for client web") {
 		t.Fatalf("unused version not reported: %v", c.errs)
 	}
 }
@@ -3161,7 +3154,7 @@ paths:
 	c := &Checker{root: root, valueTypes: ValueTypes{TypeFamilies: map[string]ValueTypeFamily{"string": {}}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.create": {
-			visibility:     "public",
+			kind:           "public",
 			requiredParams: map[string]bool{"input": true},
 			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.Input"},
 			typeSchemas: map[string]map[string]any{
@@ -3206,7 +3199,7 @@ paths:
 	c := &Checker{root: root, valueTypes: ValueTypes{TypeFamilies: map[string]ValueTypeFamily{"string": {}}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.create": {
-			visibility:     "public",
+			kind:           "public",
 			requiredParams: map[string]bool{"input": true},
 			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.Input"},
 			typeSchemas: map[string]map[string]any{
@@ -3250,7 +3243,7 @@ paths:
 	c := &Checker{root: root, valueTypes: ValueTypes{TypeFamilies: map[string]ValueTypeFamily{"string": {}}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.post": {
-			visibility:     "public",
+			kind:           "public",
 			requiredParams: map[string]bool{"input": true},
 			paramDecls:     map[string]string{"input": "_types.basics.string"},
 		},
@@ -3289,8 +3282,8 @@ paths:
 	c := &Checker{root: root, valueTypes: ValueTypes{TypeFamilies: map[string]ValueTypeFamily{"string": {}}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.get": {
-			visibility: "public",
-			returns:    map[string]returnType{"data": {typ: "_types.basics.string"}},
+			kind:    "public",
+			returns: map[string]returnType{"data": {typ: "_types.basics.string"}},
 		},
 	}, map[string]bool{}, map[string]bool{})
 	if got := strings.Join(c.errs, "\n"); strings.Contains(got, "[http-service-return]") || strings.Contains(got, "[http-service-type]") {
@@ -3328,7 +3321,7 @@ paths:
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.create": {
-			visibility:     "public",
+			kind:           "public",
 			requiredParams: map[string]bool{"input": true},
 			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.Input"},
 			paramTypes:     map[string]bool{"cap.services.x.services.schemas.Input": true},
@@ -3372,7 +3365,7 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root, strictHTTP: true}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.get": {visibility: "public"},
+		"cap.services.x.services.get": {kind: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "bound by 2 operations") {
 		t.Fatalf("duplicate service binding not reported: %v", c.errs)
@@ -3685,7 +3678,7 @@ paths:
 	}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.get": {
-			visibility:     "public",
+			kind:           "public",
 			requiredParams: map[string]bool{"id": true},
 			paramDecls:     map[string]string{"id": "_types.basics.integer.64"},
 		},
@@ -3730,7 +3723,7 @@ paths:
 	}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.create": {
-			visibility:     "public",
+			kind:           "public",
 			requiredParams: map[string]bool{"input": true},
 			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.Input"},
 			typeSchemas: map[string]map[string]any{
@@ -4340,11 +4333,11 @@ paths:
 	c := &Checker{root: root, httpRouteVersion: "v1", httpRouteVersions: map[string]map[string]bool{"admin": {"v1": true}}, httpRoutes: map[string]httpRoutePolicy{routeEntryKey("admin", "v1", "x", "post"): {Auth: "None"}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.post": {
-			visibility:     "public",
+			kind:           "public",
 			params:         map[string]bool{"account_id": true},
 			requiredParams: map[string]bool{"account_id": true},
 			paramDecls:     map[string]string{"account_id": "_types.basics.integer"},
 		},
 	}, map[string]bool{}, map[string]bool{})
-	mustContainRule(t, c.errs, "http-route-access")
+	mustContainRule(t, c.errs, "routes-access")
 }

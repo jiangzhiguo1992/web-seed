@@ -301,7 +301,7 @@ func TestQueryRuleIDs(t *testing.T) {
 services:
   - id: get
     steps:
-      - { id: load, kind: query, query: data.queries.x }
+      - { id: load, kind: query, query: { ref: data.queries.x, tx: none } }
 `
 		if err := os.WriteFile(filepath.Join(dir, "x.yaml"), []byte(body), 0o644); err != nil {
 			t.Fatal(err)
@@ -325,7 +325,7 @@ services:
 func TestServiceStructuralRules(t *testing.T) {
 	base := func() map[string]any {
 		return map[string]any{
-			"id": "run", "summary": "x", "visibility": "public", "tx_mode": "read_only",
+			"id": "run", "summary": "x", "kind": "public",
 			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{map[string]any{"id": "err", "type": "error", "value": "*"}},
 			"steps":   []any{},
@@ -394,7 +394,7 @@ func TestServiceStructuralRules(t *testing.T) {
 		}
 	})
 
-	t.Run("service-visibility", func(t *testing.T) {
+	t.Run("service-kind", func(t *testing.T) {
 		d := base()
 		d["steps"] = []any{map[string]any{
 			"id": "call", "kind": "service", "summary": "x", "goto": "$end",
@@ -405,10 +405,10 @@ func TestServiceStructuralRules(t *testing.T) {
 		}}
 		c := &Checker{errCodeSet: map[string]bool{"COMMON_INTERNAL": true}}
 		c.checkServiceItem(d, "f", "cap.services.x.services.run", "billing",
-			map[string]serviceMeta{"cap.services.other.services.run": {visibility: "internal", module: "platform.registry.modules.other"}},
+			map[string]serviceMeta{"cap.services.other.services.run": {kind: "internal", fileID: "cap.services.other", module: "platform.registry.modules.other"}},
 			map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
-		if !strings.Contains(strings.Join(c.errs, "\n"), "cannot call internal") || !strings.Contains(strings.Join(c.errs, "\n"), "[service-visibility]") {
-			t.Fatalf("missing service-visibility: %v", c.errs)
+		if !strings.Contains(strings.Join(c.errs, "\n"), "cannot call internal") || !strings.Contains(strings.Join(c.errs, "\n"), "[service-kind]") {
+			t.Fatalf("missing service-kind: %v", c.errs)
 		}
 	})
 }
@@ -424,7 +424,7 @@ services:
   - id: run
     owner_module: platform.registry.modules.billing
     steps:
-      - { id: write, kind: query, query: data.queries.x.queries.write }
+      - { id: write, kind: query, query: { ref: data.queries.x.queries.write, tx: none } }
 `
 	if err := os.WriteFile(filepath.Join(dir, "x.yaml"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)

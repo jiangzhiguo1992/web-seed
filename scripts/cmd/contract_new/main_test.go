@@ -357,24 +357,24 @@ func TestRenderHTTPRejectsPatch(t *testing.T) {
 	}
 }
 
-func TestRenderHTTPRoute(t *testing.T) {
+func TestRenderRoutes(t *testing.T) {
 	root, err := filepath.Abs("../../..")
 	if err != nil {
 		t.Fatal(err)
 	}
-	schema, _, err := contractspec.LoadSchemaByType(root, "cap.http_route")
+	schema, _, err := contractspec.LoadSchemaByType(root, "cap.routes")
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := contractspec.RenderHTTPRoute(schema, "路由")
+	b, err := contractspec.RenderRoutes(schema, "路由")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(b), "admin:") || !strings.Contains(string(b), "v1:") || !strings.Contains(string(b), "auth: None") {
-		t.Fatalf("unexpected http_route scaffold:\n%s", b)
+		t.Fatalf("unexpected routes scaffold:\n%s", b)
 	}
-	if errs := check.ValidateScaffold(root, "cap.http_route", b, "http_route.yaml"); len(errs) != 0 {
-		t.Fatalf("cap.http_route scaffold failed:\n%s", strings.Join(errs, "\n"))
+	if errs := check.ValidateScaffold(root, "cap.routes", b, "routes.yaml"); len(errs) != 0 {
+		t.Fatalf("cap.routes scaffold failed:\n%s", strings.Join(errs, "\n"))
 	}
 }
 
@@ -808,8 +808,7 @@ schemas:
 services:
   - id: get
     summary: "读取脚手架查询"
-    visibility: public
-    tx_mode: read_only
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.scaffold.schemas.GetInput }
@@ -825,7 +824,7 @@ services:
         output:
           - { id: exists, type: _types.basics.boolean, description: "是否存在" }
         errors: []
-        query: data.queries.scaffold.queries.exists_scaffold
+        query: { ref: data.queries.scaffold.queries.exists_scaffold, tx: none }
         goto: wrap
       - id: wrap
         summary: "包装结果"
@@ -909,7 +908,7 @@ paths:
 	}
 	replaceFile("contracts/project.yaml", "      - cap.protocols.http.account", "      - cap.protocols.http.account\n      - cap.protocols.http.scaffold")
 	replaceFile("contracts/platform/access.yaml", "limits:\n", "limits:\n  - { id: scaffold_limit, kind: global, count: 100, window_seconds: 60, protocols: [ cap.protocols.http.scaffold.paths.admin.v1.scaffold.get ] }\n")
-	replaceFile("contracts/capabilities/http_route.yaml", "  admin:\n    v1:\n", "  admin:\n    v1:\n      scaffold:\n        get: { auth: Bearer }\n")
+	replaceFile("contracts/capabilities/routes.yaml", "  admin:\n    v1:\n", "  admin:\n    v1:\n      scaffold:\n        get: { auth: Bearer }\n")
 	replaceFile("contracts/platform/access.yaml", "auths:\n  http:\n", "auths:\n  http:\n    - cap.protocols.http.scaffold.paths.admin.v1.scaffold.get\n")
 	replaceFile("contracts/features/routes.yaml", "admin:\n", "admin:\n  - {title: \"脚手架\", id: scaffold, path: /scaffold, page: feature.pages.scaffold}\n")
 	for field, id := range map[string]string{

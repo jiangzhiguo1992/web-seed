@@ -34,6 +34,9 @@ func (c *Checker) bindAsyncService(rel, slot, name, itemID, svc, serviceRule, st
 		c.emitAsyncRule(serviceRule, "%s.%s: unknown service %s", rel, name, svc)
 		return
 	}
+	if meta := serviceMeta[svc]; meta.kind != "" && meta.kind != "public" {
+		c.rulef("service-kind", "%s.%s: %s target service %s must be kind=public, got %s", rel, name, slot, svc, meta.kind)
+	}
 	key := slot + "\x00" + svc
 	if bound[key] {
 		c.emitAsyncRule(structureRule, "%s.%s: duplicate %s binding for service %s", rel, name, slot, svc)

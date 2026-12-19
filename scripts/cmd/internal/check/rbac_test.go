@@ -209,7 +209,7 @@ func TestRBACRequirementSyncProtocols(t *testing.T) {
 	delete(c.httpRoutes, routeEntryKey("admin", "v1", "x", "post"))
 	c.checkRbacRequirements()
 	mustContainRule(t, c.errs, "permission-requirement-sync")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "has no cap.http_route policy") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "has no cap.routes.http policy") {
 		t.Fatalf("dangling protocol requirement not reported: %v", c.errs)
 	}
 
@@ -253,7 +253,7 @@ func TestRBACPermissionStep(t *testing.T) {
 	c = &Checker{root: t.TempDir(), permissionSet: map[string]bool{}}
 	writeCapFile(t, c.root, "contracts/platform/rbac.yaml", rbacBaseDoc)
 	stepDoc := map[string]any{
-		"summary": "x", "tx_mode": "none",
+		"summary": "x",
 		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 		"returns": []any{},
 		"steps": []any{map[string]any{
@@ -351,7 +351,7 @@ func TestRBACPermStepWhenBranches(t *testing.T) {
 	}
 
 	doc := map[string]any{
-		"summary": "x", "tx_mode": "none",
+		"summary": "x",
 		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 		"returns": []any{},
 		"steps": []any{map[string]any{

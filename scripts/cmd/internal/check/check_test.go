@@ -4159,7 +4159,7 @@ func TestHTTPNormalizeFailureDoesNotCascade(t *testing.T) {
 	}
 	for _, forbidden := range []string{
 		"has no http operation",
-		"missing from cap.http_route",
+		"missing from cap.routes.http",
 		"[enum-used-by]",
 		"is not an effective response of cap.protocols.http.account",
 	} {

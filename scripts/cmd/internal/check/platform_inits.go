@@ -84,6 +84,9 @@ func (c *Checker) checkPlatformInits() {
 		if service != "" && !c.serviceIDs[service] {
 			c.rulef("inits-refs", "%s: backend method %s references unknown service %s", rel, id, service)
 		}
+		if service != "" && c.serviceIDs[service] && c.serviceKind[service] != "" && c.serviceKind[service] != "public" {
+			c.rulef("service-kind", "%s: backend method %s calls %s service %s; platform.inits may only call kind=public services", rel, id, c.serviceKind[service], service)
+		}
 		if service != "" && c.serviceIDs[service] && !c.initServiceHasOnlyCtx(service) {
 			c.rulef("inits-params", "%s: backend method %s references service %s which must declare only ctx", rel, id, service)
 		}

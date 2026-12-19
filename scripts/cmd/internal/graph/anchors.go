@@ -16,6 +16,7 @@ import (
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/serviceplan"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/stepclosure"
 )
 
@@ -42,6 +43,7 @@ type Anchors struct {
 	CronStarts     map[string][]string
 	CronStops      map[string][]string
 	ServiceUsedBy  map[string][]string
+	ServiceMounts  map[string]serviceplan.Mount
 
 	FlowRuleUsedBy      map[string][]string
 	FlowOperationUsedBy map[string][]string
@@ -69,6 +71,7 @@ func newAnchors() *Anchors {
 		CronStarts:          map[string][]string{},
 		CronStops:           map[string][]string{},
 		ServiceUsedBy:       map[string][]string{},
+		ServiceMounts:       map[string]serviceplan.Mount{},
 		FlowRuleUsedBy:      map[string][]string{},
 		FlowOperationUsedBy: map[string][]string{},
 		ErrorUsedBy:         map[string][]i18nusage.Ref{},
@@ -170,6 +173,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 	a.StepClosure = model
 	serviceCalls := map[string][]string{}
 	httpService := map[string]string{}
+	var serviceDocs []serviceplan.Document
 	for _, f := range glob(root, filepath.Join(serviceTarget.dir, serviceTarget.glob)) {
 		doc, err := loadYAML(f)
 		if err != nil {
@@ -179,6 +183,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 		if fileID == "" {
 			continue
 		}
+		serviceDocs = append(serviceDocs, serviceplan.Document{FileID: fileID, Rel: rel(root, f), Doc: doc})
 		for _, raw := range asList(doc["services"]) {
 			item, _ := asMap(raw)
 			name, _ := item["id"].(string)
@@ -384,6 +389,17 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 	}
 	for id := range a.ErrorUsedBy {
 		a.ErrorUsedBy[id] = mergeRefs(a.ErrorUsedBy[id])
+	}
+	plan := serviceplan.Analyze(serviceDocs, nil)
+	for _, f := range glob(root, filepath.Join(serviceTarget.dir, serviceTarget.glob)) {
+		doc, err := loadYAML(f)
+		if err != nil {
+			return nil, err
+		}
+		fileID, _ := doc["id"].(string)
+		if mount, ok := plan.Mounts[fileID]; ok {
+			a.ServiceMounts[rel(root, f)] = mount
+		}
 	}
 
 	pageOperationPages := pageOperationConsumers(root)
@@ -957,6 +973,15 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			changed = append(changed, file)
 		}
 	}
+	for _, file := range sortedMountKeys(a.ServiceMounts) {
+		ok, err := syncServiceMount(filepath.Join(root, file), a.ServiceMounts[file])
+		if err != nil {
+			return changed, err
+		}
+		if ok {
+			changed = append(changed, file)
+		}
+	}
 	if serviceTarget, err := resolveTarget(root, "cap.services"); err == nil {
 		for _, f := range glob(root, filepath.Join(serviceTarget.dir, serviceTarget.glob)) {
 			doc, err := loadYAML(f)
@@ -1213,6 +1238,43 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			if got := stringList(mount["resources"]); !sameSet(got, a.MountResources[file]) {
 				drift = append(drift, fmt.Sprintf("%s: mount.resources must be %v, got %v", file, a.MountResources[file], got))
 			}
+		}
+	}
+	for _, file := range sortedMountKeys(a.ServiceMounts) {
+		doc, err := loadYAML(filepath.Join(root, file))
+		if err != nil {
+			return nil, err
+		}
+		mount, _ := asMap(doc["mount"])
+		got := serviceplan.Mount{}
+		if mount != nil {
+			got.Handlers = stringList(mount["handlers"])
+			got.Publics = stringList(mount["publics"])
+			got.Internals = stringList(mount["internals"])
+			got.Crons = stringList(mount["crons"])
+			got.Queues = stringList(mount["queues"])
+			for _, rawChain := range asList(mount["transactions"]) {
+				got.Transactions = append(got.Transactions, stringList(rawChain))
+			}
+		}
+		want := a.ServiceMounts[file]
+		for _, item := range []struct {
+			field string
+			got   []string
+			want  []string
+		}{
+			{"handlers", got.Handlers, want.Handlers},
+			{"publics", got.Publics, want.Publics},
+			{"internals", got.Internals, want.Internals},
+			{"crons", got.Crons, want.Crons},
+			{"queues", got.Queues, want.Queues},
+		} {
+			if !sameSet(item.got, item.want) {
+				drift = append(drift, fmt.Sprintf("%s: mount.%s must be %v, got %v", file, item.field, item.want, item.got))
+			}
+		}
+		if !sameStringChains(got.Transactions, want.Transactions) {
+			drift = append(drift, fmt.Sprintf("%s: mount.transactions must be %v, got %v", file, want.Transactions, got.Transactions))
 		}
 	}
 	if serviceTarget, err := resolveTarget(root, "cap.services"); err == nil {

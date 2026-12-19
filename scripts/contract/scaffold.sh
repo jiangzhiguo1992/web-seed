@@ -17,7 +17,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 usage() {
   echo "usage: type=<type> name=<name> [module=<module>] [summary=<text>] [column_type=<family>] [table=<stem>] [service=<cap.services.*.*>] [path=<business>] [http_method=<verb>] [preset=<preset>] $0" >&2
   echo "       make contract-new type=<type> name=<name> [module=...] [summary=...] [service=...] [path=...] [preset=...]" >&2
-  echo "  type: data.tables | data.enums | data.entities | data.queries | cap.services | cap.lifecycles | cap.queues | cap.http_route | platform.inits | feature.flows | feature.pages | cap.protocols.http" >&2
+  echo "  type: data.tables | data.enums | data.entities | data.queries | cap.services | cap.lifecycles | cap.queues | cap.routes | platform.inits | feature.flows | feature.pages | cap.protocols.http" >&2
   exit 2
 }
 
@@ -79,8 +79,8 @@ case "$type" in
     go run ./contract_new -root "$ROOT" -type cap.lifecycles -name "$name" -module "$module" -summary "$summary" -out auto
     ;;
 
-  cap.http_route)
-    go run ./contract_new -root "$ROOT" -type cap.http_route -name "$name" -summary "$summary"
+  cap.routes)
+    go run ./contract_new -root "$ROOT" -type cap.routes -name "$name" -summary "$summary"
     ;;
 
   platform.inits)

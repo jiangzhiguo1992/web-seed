@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/serviceplan"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/stepclosure"
 )
 
@@ -40,9 +41,9 @@ type lifecycleSubject struct {
 }
 
 type serviceMeta struct {
+	fileID         string
 	module         string
-	visibility     string
-	txMode         string
+	kind           string
 	params         map[string]bool
 	requiredParams map[string]bool
 	paramTypes     map[string]bool
@@ -53,9 +54,16 @@ type serviceMeta struct {
 	returns        map[string]returnType
 }
 
-// servicePublic 报告目标 service 对调用方可见：public，或同一模块内的 internal。
-func servicePublic(target serviceMeta, callerModule string) bool {
-	return target.visibility == "public" || (callerModule != "" && target.module == callerModule)
+// serviceCallableFromService 报告非 protocol 的 kind=service 调用方是否可以调用目标。
+// protocol 仅能被 protocol 绑定；internal 只能由同一份 cap.services.<file>（同一包）调用。
+func serviceCallableFromService(target serviceMeta, callerFileID string) bool {
+	switch target.kind {
+	case "public":
+		return true
+	case "internal":
+		return callerFileID != "" && target.fileID == callerFileID
+	}
+	return false
 }
 
 // stepTypeContext 提供 input 值静态类型解析所需的步骤上下文。
@@ -72,10 +80,12 @@ type typeShape struct {
 	array bool
 }
 
-// stepQueryItems 返回 step 声明的 query 项；query 是单值字符串 ID。
+// stepQueryItems 返回 step 声明的 query 项；query 是 {ref, tx} 对象。
 func stepQueryItems(step map[string]any) []any {
-	if qid, _ := step["query"].(string); qid != "" {
-		return []any{map[string]any{"ref": qid}}
+	if query, _ := step["query"].(map[string]any); query != nil {
+		if qid, _ := query["ref"].(string); qid != "" {
+			return []any{map[string]any{"ref": qid, "tx": query["tx"]}}
+		}
 	}
 	return nil
 }
@@ -102,6 +112,7 @@ func (c *Checker) checkCapabilities() {
 	c.stepService = map[string]string{}
 	c.serviceUsedBy = map[string]map[string]bool{}
 	c.serviceUsedByDeclared = map[string]map[string]bool{}
+	c.serviceKind = map[string]string{}
 	c.serviceQueueSteps = map[string]map[string]bool{}
 	c.cronIDs = map[string]bool{}
 	c.cronServices = map[string]string{}
@@ -148,12 +159,12 @@ func (c *Checker) checkCapabilities() {
 		// 局部夹具未复制外部协议 meta 时跳过，完整仓库必须加载。
 		externalSchema = nil
 	}
-	routeRel := filepath.Join("contracts/capabilities", "http_route.yaml")
-	routeSchema, err := c.loadSchemaByType("cap.http_route")
+	routeRel := filepath.Join("contracts/capabilities", "routes.yaml")
+	routeSchema, err := c.loadSchemaByType("cap.routes")
 	if err != nil {
 		// 局部夹具可能只复制被检查类型的 meta；生产仓库同时存在路由实例时必须可加载。
 		if _, statErr := os.Stat(filepath.Join(c.root, routeRel)); statErr == nil {
-			c.rulef("schema.load", "load cap.http_route schema: %v", err)
+			c.rulef("schema.load", "load cap.routes schema: %v", err)
 			return
 		}
 		routeSchema = nil
@@ -176,7 +187,7 @@ func (c *Checker) checkCapabilities() {
 	}
 	routeInstance := filepath.Join(c.root, routeRel)
 	if _, statErr := os.Stat(routeInstance); os.IsNotExist(statErr) {
-		if c.contractIDs()["cap.http_route"] {
+		if c.contractIDs()["cap.routes"] {
 			c.rulef("schema.load", "%s: missing while registered in contracts/index.yaml", relPath(c.root, routeInstance))
 		}
 		routeSchema = nil
@@ -266,7 +277,6 @@ func (c *Checker) checkCapabilities() {
 	// pass 1：收集 service item 元数据与返回类型。
 	serviceIDs := map[string]bool{}
 	serviceEdges := map[string][]string{}
-	directWrites := map[string]bool{}
 	serviceMetaByID := map[string]serviceMeta{}
 	serviceItemIDs := map[string]bool{}
 	stepIDs := map[string]bool{}
@@ -293,7 +303,7 @@ func (c *Checker) checkCapabilities() {
 			}
 			serviceIDs[id] = true
 			serviceItemIDs[id] = true
-			visibility, _ := item["visibility"].(string)
+			kind, _ := item["kind"].(string)
 			params := map[string]bool{}
 			requiredParams := map[string]bool{}
 			paramTypes := map[string]bool{}
@@ -357,7 +367,6 @@ func (c *Checker) checkCapabilities() {
 					}
 				}
 			}
-			txMode, _ := item["tx_mode"].(string)
 			returns := map[string]returnType{}
 			for _, rawReturn := range asList(item["returns"]) {
 				rm, _ := asMap(rawReturn)
@@ -372,7 +381,8 @@ func (c *Checker) checkCapabilities() {
 			c.serviceRequiredParams[id] = requiredParams
 			c.serviceParamNullable[id] = paramNullable
 			c.serviceParamDecls[id] = paramDecls
-			serviceMetaByID[id] = serviceMeta{module: module, visibility: visibility, txMode: txMode, params: params, requiredParams: requiredParams, paramTypes: paramTypes, paramDecls: paramDecls, paramNullable: paramNullable, typeSchemas: typeSchemas, errors: errs, returns: returns}
+			c.serviceKind[id] = kind
+			serviceMetaByID[id] = serviceMeta{fileID: fileID, module: module, kind: kind, params: params, requiredParams: requiredParams, paramTypes: paramTypes, paramDecls: paramDecls, paramNullable: paramNullable, typeSchemas: typeSchemas, errors: errs, returns: returns}
 			stepQueries := map[string]bool{}
 			for _, rawStep := range asList(item["steps"]) {
 				step, _ := asMap(rawStep)
@@ -397,9 +407,6 @@ func (c *Checker) checkCapabilities() {
 						continue
 					}
 					stepQueries[qid] = true
-					if q, ok := c.queries[qid]; ok && len(q.Writes) > 0 {
-						directWrites[id] = true
-					}
 				}
 			}
 			c.serviceQueries[id] = stepQueries
@@ -465,8 +472,6 @@ func (c *Checker) checkCapabilities() {
 		}
 	}
 
-	c.serviceWrites = computeServiceWriteClosure(directWrites, serviceEdges)
-	c.serviceQueryClosure = computeServiceQueryClosure(c.serviceQueries, serviceEdges)
 	c.serviceCalls = map[string]map[string]bool{}
 	for caller, callees := range serviceEdges {
 		set := map[string]bool{}
@@ -506,6 +511,7 @@ func (c *Checker) checkCapabilities() {
 	c.serviceIDs = serviceIDs
 
 	// pass 2：校验 services 文档。
+	var serviceDocs []serviceplan.Document
 	for _, file := range serviceFiles {
 		doc, err := loadYAML(file)
 		if err != nil {
@@ -513,7 +519,10 @@ func (c *Checker) checkCapabilities() {
 			continue
 		}
 		c.checkServiceDoc(doc, relPath(c.root, file), serviceSchema, typeNames)
+		fileID, _ := doc["id"].(string)
+		serviceDocs = append(serviceDocs, serviceplan.Document{FileID: fileID, Rel: relPath(c.root, file), Doc: doc})
 	}
+	c.checkServicePlan(serviceDocs)
 	c.checkSchemaCycles()
 
 	// rules / states / queues 先收集 ID，再互相校验。

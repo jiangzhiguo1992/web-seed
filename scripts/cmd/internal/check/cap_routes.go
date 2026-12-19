@@ -1,4 +1,4 @@
-// http_route.go 校验 cap.http_route：按 client/version/业务路径登记全部 HTTP 入口策略。
+// cap_routes.go 校验 cap.routes.http：按 client/version/业务路径登记全部 HTTP 入口策略。
 package check
 
 import (
@@ -16,6 +16,7 @@ var platformAuthInjectedParams = []string{"account_id", "access_token"}
 type httpRoutePolicy struct {
 	Auth        string
 	Permissions []string
+	Deprecated  bool
 }
 
 // routeKey 是 normalizer 使用的完整 path + method 复合键。
@@ -23,7 +24,7 @@ func routeKey(path, method string) string {
 	return path + "\x00" + method
 }
 
-// routeEntryKey 是 cap.http_route 的 client/version/业务路径/method 复合键。
+// routeEntryKey 是 cap.routes.http 的 client/version/业务路径/method 复合键。
 func routeEntryKey(client, version, business, method string) string {
 	return client + "\x00" + version + "\x00" + business + "\x00" + method
 }
@@ -41,7 +42,7 @@ func shortRouteClient(id string) string {
 	return strings.TrimPrefix(id, "platform.registry.clients.")
 }
 
-// checkHTTPRoutes 读取并校验 cap.http_route，建立 client/version/业务路径 → policy 索引。
+// checkHTTPRoutes 读取并校验 cap.routes.http，建立 client/version/业务路径 → policy 索引。
 func (c *Checker) checkHTTPRoutes(schema *Schema) bool {
 	doc, rel, ok := c.loadAsyncDoc(schema)
 	if !ok {
@@ -51,14 +52,14 @@ func (c *Checker) checkHTTPRoutes(schema *Schema) bool {
 	c.httpRouteVersions = map[string]map[string]bool{}
 	c.httpRoutes = map[string]httpRoutePolicy{}
 	clients := c.validClients()
-	paths, _ := asMap(doc["paths"])
+	paths, _ := asMap(doc["http"])
 	for client, rawVersions := range paths {
 		if !clients[client] {
-			c.rulef("http-route", "%s: unknown client %s", rel, client)
+			c.rulef("routes-coverage", "%s: unknown client %s", rel, client)
 		}
 		versions, _ := asMap(rawVersions)
 		if len(versions) == 0 {
-			c.rulef("http-route", "%s: client %s must declare at least one version", rel, client)
+			c.rulef("routes-coverage", "%s: client %s must declare at least one version", rel, client)
 			continue
 		}
 		if c.httpRouteVersions[client] == nil {
@@ -66,39 +67,40 @@ func (c *Checker) checkHTTPRoutes(schema *Schema) bool {
 		}
 		for version, rawPaths := range versions {
 			if !match(`^v[0-9]+$`, version) {
-				c.rulef("http-route", "%s: client %s has invalid version key %q; expected v<number>", rel, client, version)
+				c.rulef("routes-coverage", "%s: client %s has invalid version key %q; expected v<number>", rel, client, version)
 				continue
 			}
 			c.httpRouteVersions[client][version] = true
 			businessPaths, _ := asMap(rawPaths)
 			for business, rawMethods := range businessPaths {
-				c.checkHTTPPathStyle("http-route", rel, client+"/"+version+"/"+business, business)
+				c.checkHTTPPathStyle("routes-coverage", rel, client+"/"+version+"/"+business, business)
 				if business == "" || strings.HasPrefix(business, "/") {
-					c.rulef("http-route", "%s: %s/%s has invalid business path key %q; must not start with /", rel, client, version, business)
+					c.rulef("routes-coverage", "%s: %s/%s has invalid business path key %q; must not start with /", rel, client, version, business)
 					continue
 				}
 				methods, _ := asMap(rawMethods)
 				for method, rawPolicy := range methods {
 					policyDoc, _ := asMap(rawPolicy)
 					if policyDoc == nil {
-						c.rulef("http-route", "%s: %s/%s/%s %s must be a policy object", rel, client, version, business, method)
+						c.rulef("routes-coverage", "%s: %s/%s/%s %s must be a policy object", rel, client, version, business, method)
 						continue
 					}
 					auth, _ := policyDoc["auth"].(string)
 					if auth != "Bearer" && auth != "None" {
-						c.rulef("http-route", "%s: %s/%s/%s %s auth=%q must be Bearer or None", rel, client, version, business, method, auth)
+						c.rulef("routes-coverage", "%s: %s/%s/%s %s auth=%q must be Bearer or None", rel, client, version, business, method, auth)
 					}
+					deprecated, _ := policyDoc["deprecated"].(bool)
 					permissions := stringList(policyDoc["permissions"])
 					key := routeEntryKey(client, version, business, method)
 					for _, permission := range permissions {
 						if !c.permissionExists(permission) {
-							c.rulef("http-route-access", "%s: %s/%s/%s %s references unknown permission %s", rel, client, version, business, method, permission)
+							c.rulef("routes-access", "%s: %s/%s/%s %s references unknown permission %s", rel, client, version, business, method, permission)
 						}
 					}
 					if len(permissions) > 0 && auth != "Bearer" {
-						c.rulef("http-route-access", "%s: %s/%s/%s %s has permissions but auth=%q; permissions require auth: Bearer", rel, client, version, business, method, auth)
+						c.rulef("routes-access", "%s: %s/%s/%s %s has permissions but auth=%q; permissions require auth: Bearer", rel, client, version, business, method, auth)
 					}
-					c.httpRoutes[key] = httpRoutePolicy{Auth: auth, Permissions: permissions}
+					c.httpRoutes[key] = httpRoutePolicy{Auth: auth, Permissions: permissions, Deprecated: deprecated}
 				}
 			}
 		}
@@ -153,7 +155,7 @@ func (c *Checker) checkHTTPRouteCoverage(seen map[string]bool) {
 	for key := range seen {
 		if _, ok := c.httpRoutes[key]; !ok {
 			client, version, business, method := splitRouteEntry(key)
-			c.rulef("http-route", "%s: %s/%s/%s %s is exposed by cap.protocols.http but missing from cap.http_route", rel, client, version, business, method)
+			c.rulef("routes-coverage", "%s: %s/%s/%s %s is exposed by cap.protocols.http but missing from cap.routes.http", rel, client, version, business, method)
 		}
 	}
 	for key := range c.httpRoutes {
@@ -161,11 +163,11 @@ func (c *Checker) checkHTTPRouteCoverage(seen map[string]bool) {
 			continue
 		}
 		client, version, business, method := splitRouteEntry(key)
-		c.rulef("http-route", "%s: %s/%s/%s %s is declared in cap.http_route but has no cap.protocols.http operation", rel, client, version, business, method)
+		c.rulef("routes-coverage", "%s: %s/%s/%s %s is declared in cap.routes.http but has no cap.protocols.http operation", rel, client, version, business, method)
 	}
 }
 
-// checkHTTPRouteAuthHeaders 双向校验 cap.http_route.auth 与 operation 的 Authorization 请求头。
+// checkHTTPRouteAuthHeaders 双向校验 cap.routes.http 的 auth 与 operation 的 Authorization 请求头。
 func (c *Checker) checkHTTPRouteAuthHeaders(rel string, doc map[string]any) {
 	if c.httpRoutes == nil {
 		return
@@ -174,7 +176,7 @@ func (c *Checker) checkHTTPRouteAuthHeaders(rel string, doc map[string]any) {
 	contractid.ForEachHTTPOperation(paths, func(client, version, business, method string, op map[string]any) {
 		route, ok := c.routePolicyForHTTP(client, version, business, method)
 		if !ok {
-			return // http-route 覆盖校验已报告
+			return // routes-coverage 覆盖校验已报告
 		}
 		request, _ := asMap(op["request"])
 		count := 0
@@ -188,23 +190,35 @@ func (c *Checker) checkHTTPRouteAuthHeaders(rel string, doc map[string]any) {
 		}
 		where := client + "/" + version + "/" + business + " " + method
 		if count > 1 {
-			c.rulef("http-route-auth-header", "%s %s: Authorization must be declared at most once", rel, where)
+			c.rulef("routes-auth-header", "%s %s: Authorization must be declared at most once", rel, where)
 		}
 		if count == 1 {
 			if required, ok := authHeader["required"].(bool); ok && !required {
-				c.rulef("http-route-auth-header", "%s %s: Authorization must be required", rel, where)
+				c.rulef("routes-auth-header", "%s %s: Authorization must be required", rel, where)
 			}
 			if multiple, _ := authHeader["multiple"].(bool); multiple {
-				c.rulef("http-route-auth-header", "%s %s: Authorization must not allow multiple values", rel, where)
+				c.rulef("routes-auth-header", "%s %s: Authorization must not allow multiple values", rel, where)
 			}
 		}
 		switch {
 		case route.Auth == "Bearer" && count == 0:
-			c.rulef("http-route-auth-header", "%s %s: auth=Bearer requires Authorization in request.headers", rel, where)
+			c.rulef("routes-auth-header", "%s %s: auth=Bearer requires Authorization in request.headers", rel, where)
 		case route.Auth == "None" && count > 0:
-			c.rulef("http-route-auth-header", "%s %s: auth=None must not declare Authorization in request.headers", rel, where)
+			c.rulef("routes-auth-header", "%s %s: auth=None must not declare Authorization in request.headers", rel, where)
 		}
 	})
+}
+
+// checkRouteDeprecated 双向对账 cap.routes.http 的 deprecated 与 protocol operation 的有效弃用状态。
+func (c *Checker) checkRouteDeprecated(rel, client, version, business, method, fileStability string, operationDeprecated bool) {
+	route, ok := c.routePolicyForHTTP(client, version, business, method)
+	if !ok {
+		return // routes-coverage 覆盖校验已报告
+	}
+	effective := fileStability == "deprecated" || operationDeprecated
+	if route.Deprecated != effective {
+		c.rulef("routes-deprecated", "%s %s/%s/%s %s: cap.routes.http entry deprecated=%t does not match operation deprecated=%t (file stability=%s, operation.deprecated=%t)", rel, client, version, business, method, route.Deprecated, effective, fileStability, operationDeprecated)
+	}
 }
 
 // httpAuthRequired 为单个 HTTP 文件构建 normalizer 需要的认证映射。
@@ -239,13 +253,13 @@ func (c *Checker) serviceHasAuthInjectedParam(target serviceMeta) bool {
 func (c *Checker) checkHTTPRouteVersion(rel string) {
 	if c.httpRouteVersion == "" {
 		if len(c.httpRouteVersions) > 0 {
-			c.rulef("http-route-version", "%s: no version is shared by all clients", rel)
+			c.rulef("routes-version", "%s: no version is shared by all clients", rel)
 		}
 		return
 	}
 	for client, versions := range c.httpRouteVersions {
 		if !versions[c.httpRouteVersion] {
-			c.rulef("http-route-version", "%s: client %s is missing current version %s", rel, client, c.httpRouteVersion)
+			c.rulef("routes-version", "%s: client %s is missing current version %s", rel, client, c.httpRouteVersion)
 		}
 	}
 	for name, app := range c.loadAPIApps() {
@@ -254,7 +268,7 @@ func (c *Checker) checkHTTPRouteVersion(rel string) {
 			continue
 		}
 		if !c.httpRouteVersions[client][c.httpRouteVersion] {
-			c.rulef("http-route-version", "contracts/project.yaml: api app %s client %s has no cap.http_route entry for current version %s", name, client, c.httpRouteVersion)
+			c.rulef("routes-version", "contracts/project.yaml: api app %s client %s has no cap.routes.http entry for current version %s", name, client, c.httpRouteVersion)
 		}
 	}
 }

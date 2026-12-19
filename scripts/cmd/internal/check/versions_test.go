@@ -63,8 +63,6 @@ libraries:
     - { id: lib, description: "示例 Go 库", source: "example.com/lib", version: v1.0.0, manifests: [ apps/api/go.mod ], forbidden: [ ] }
   apps.web:
     - { id: vue, description: "前端框架", source: "vue", version: ^3.5.0, manifests: [ apps/web/package.json ], forbidden: [ ] }
-  scripts.cmd:
-    - { id: lib, description: "示例 Go 库", source: "example.com/lib", version: v1.0.0, manifests: [ scripts/cmd/go.mod ], forbidden: [ ] }
 `
 
 const versionsComposeFixture = `services:
@@ -990,8 +988,20 @@ func TestVersionsLibraryGroups(t *testing.T) {
 	c := &Checker{root: root}
 	c.checkVersions()
 	if len(c.errs) != 0 {
-		t.Fatalf("shared library duplicated across groups should be valid: %v", c.errs)
+		t.Fatalf("scripts manifests must be outside the apps-only libraries matrix: %v", c.errs)
 	}
+
+	t.Run("non-apps group rejected", func(t *testing.T) {
+		contract := versionsTestContract + `  scripts.cmd:
+    - { id: lib, description: "示例 Go 库", source: "example.com/lib", version: v1.0.0, manifests: [ scripts/cmd/go.mod ], forbidden: [ ] }
+`
+		root := versionsSharedFixture(t, contract)
+		c := &Checker{root: root}
+		c.checkVersions()
+		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "libraries may only declare apps.<app> groups, got scripts.cmd") {
+			t.Fatalf("non-apps libraries group not rejected:\n%s", got)
+		}
+	})
 
 	t.Run("manifest outside group", func(t *testing.T) {
 		contract := strings.Replace(versionsTestContract,
@@ -1034,11 +1044,11 @@ func TestVersionsLibraryGroups(t *testing.T) {
 
 	t.Run("unknown group", func(t *testing.T) {
 		row := `    - { id: vue, description: "前端框架", source: "vue", version: ^3.5.0, manifests: [ apps/web/package.json ], forbidden: [ ] }`
-		contract := strings.Replace(versionsTestContract, row, row+"\n  tools.bin:\n"+row, 1)
+		contract := strings.Replace(versionsTestContract, row, row+"\n  apps.bin:\n"+row, 1)
 		root := versionsFixture(t, contract)
 		c := &Checker{root: root}
 		c.checkVersions()
-		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "libraries has group tools.bin but no go.mod/package.json lives under tools/bin") {
+		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "libraries has group apps.bin but no go.mod/package.json lives under apps/bin") {
 			t.Fatalf("unknown libraries group not reported:\n%s", got)
 		}
 	})
@@ -1053,13 +1063,12 @@ func TestVersionsLibraryGroups(t *testing.T) {
 		}
 	})
 
-	t.Run("manifest without group path", func(t *testing.T) {
-		root := versionsFixture(t, versionsTestContract)
-		writeCapFile(t, root, "go.mod", "module example.com/root\n\ngo 1.27.0\n\nrequire example.com/rootlib v1.0.0\n")
+	t.Run("root manifest is outside apps-only libraries scope", func(t *testing.T) {
+		root := versionsSharedFixture(t, versionsSharedContract)
 		c := &Checker{root: root}
 		c.checkVersions()
-		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "go.mod go.mod must live under <root>/<subdir>/ to map to a libraries group") {
-			t.Fatalf("root-level manifest without group path not reported:\n%s", got)
+		if len(c.errs) != 0 {
+			t.Fatalf("non-apps manifest must not be checked as a libraries group: %v", c.errs)
 		}
 	})
 }
@@ -1105,7 +1114,7 @@ func TestVersionsReportOnRepo(t *testing.T) {
 		"服务引擎: postgres 17 · redis 8",
 		"第三方服务: sentry 7 · huawei_sms 1 · huawei_obs 3.0",
 		"契约规范: openapi 3.1.0",
-		"依赖库: 34 行（apps.api 9 / apps.web 16 / scripts.cmd 9）",
+		"依赖库: 25 行（apps.api 9 / apps.web 16）",
 	} {
 		if !strings.Contains(report, want) {
 			t.Fatalf("versions report missing %q:\n%s", want, report)

@@ -1,7 +1,7 @@
-# HTTP 路由注册表：client → version → 业务路径 → method 的认证与权限策略；auth 是认证唯一来源，route_policy.permissions 是 HTTP 入口权限要求并只在 platform.rbac.requirements.protocols 双向索引；auth 由脚本与 cap.protocols.http 的 Authorization 请求头双向对账。
+# 协议路由注册表：当前只有 http，按 client → version → 业务路径 → method 汇聚认证、权限与弃用策略；auth 是认证唯一来源，route_policy.permissions 是 HTTP 入口权限要求并只在 platform.rbac.requirements.protocols 双向索引；auth 由脚本与 cap.protocols.http 的 Authorization 请求头与 deprecated 双向对账。
 
-id: cap.http_route
-summary: "HTTP 路由注册表"
+id: cap.routes
+summary: "协议路由注册表（当前 HTTP）"
 schema_version: 1
 stability: draft
 do_not:
@@ -9,8 +9,9 @@ do_not:
   - "route_policy.permissions 必须与 platform.rbac.requirements.protocols 对应条目双向完全一致；省略表示无权限要求"
   - "permissions 非空时 auth 必须是 Bearer；公开路径也必须显式写 auth: None"
   - "auth=Bearer 的 operation 必须在 request.headers 声明 Authorization；auth=None 的 operation 不得声明 Authorization"
+  - "deprecated 省略为 false；必须与 cap.protocols.http 对应 operation 的有效 deprecated 状态一致，不得只改一侧"
 
-paths:
+http:
   admin:
     v1:
       dictionary:
@@ -45,7 +46,7 @@ paths:
       unit:
         get: { auth: Bearer, permissions: [ platform.rbac.permissions.unit_read ] }
       unit/{code}:
-        get: { auth: Bearer, permissions: [ platform.rbac.permissions.unit_read ] }
+        get: { deprecated: true, auth: Bearer, permissions: [ platform.rbac.permissions.unit_read ] }
       unit/{id}/children:
         get: { auth: Bearer, permissions: [ platform.rbac.permissions.unit_read ] }
       audit/report:

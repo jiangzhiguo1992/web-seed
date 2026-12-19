@@ -290,10 +290,14 @@ func Load(s Sources) (*Model, error) {
 			service := &Service{ID: id}
 			for _, rawStep := range asList(svc["steps"]) {
 				st, _ := asMap(rawStep)
+				queryRef := ""
+				if query, ok := asMap(st["query"]); ok {
+					queryRef = stringValue(query["ref"])
+				}
 				step := Step{
 					ID:          stringValue(st["id"]),
 					Kind:        stringValue(st["kind"]),
-					Query:       stringValue(st["query"]),
+					Query:       queryRef,
 					Service:     stringValue(st["service"]),
 					Protocol:    stringValue(st["protocol"]),
 					Queue:       stringValue(st["queue"]),

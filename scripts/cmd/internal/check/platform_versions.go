@@ -579,6 +579,9 @@ func (c *Checker) checkVersionsLibraries(rel string, doc map[string]any, goMods 
 	knownGroups := map[string]bool{}
 	requiredGroups := map[string]bool{}
 	for _, modPath := range sortedGoModPaths(goMods) {
+		if !strings.HasPrefix(modPath, "apps/") {
+			continue
+		}
 		group := versionsManifestGroup(modPath)
 		if group == "" {
 			continue
@@ -589,6 +592,9 @@ func (c *Checker) checkVersionsLibraries(rel string, doc map[string]any, goMods 
 		}
 	}
 	for _, p := range sortedWebPaths(webPkgs) {
+		if !strings.HasPrefix(p, "apps/") {
+			continue
+		}
 		group := versionsManifestGroup(p)
 		if group == "" {
 			continue
@@ -607,6 +613,10 @@ func (c *Checker) checkVersionsLibraries(rel string, doc map[string]any, goMods 
 		}
 	}
 	for _, group := range sortedMapKeys(libGroups) {
+		if !strings.HasPrefix(group, "apps.") {
+			c.rulef("versions-library", "%s: libraries may only declare apps.<app> groups, got %s", rel, group)
+			continue
+		}
 		if !knownGroups[group] {
 			c.rulef("versions-library", "%s: libraries has group %s but no go.mod/package.json lives under %s", rel, group, strings.Replace(group, ".", "/", 1))
 		}
@@ -680,6 +690,9 @@ func (c *Checker) checkVersionsLibraries(rel string, doc map[string]any, goMods 
 	}
 	// 清单完整性：go.mod 的 require 与 package.json 的非 workspace 依赖都必须被矩阵覆盖。
 	for _, modPath := range sortedGoModPaths(goMods) {
+		if !strings.HasPrefix(modPath, "apps/") {
+			continue
+		}
 		mod := goMods[modPath]
 		names := make([]string, 0, len(mod.Requires))
 		for n := range mod.Requires {
@@ -698,6 +711,9 @@ func (c *Checker) checkVersionsLibraries(rel string, doc map[string]any, goMods 
 		}
 	}
 	for _, p := range sortedWebPaths(webPkgs) {
+		if !strings.HasPrefix(p, "apps/") {
+			continue
+		}
 		pkg := webPkgs[p]
 		names := make([]string, 0, len(pkg.Deps))
 		for n := range pkg.Deps {

@@ -33,7 +33,7 @@ func logicStep(id string) map[string]any {
 func TestServiceCronAndProtocolTarget(t *testing.T) {
 	base := func(step map[string]any) map[string]any {
 		return map[string]any{
-			"summary": "x", "tx_mode": "read_only",
+			"summary": "x",
 			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps":   []any{step},
@@ -157,9 +157,9 @@ func TestServiceQueryInputRequiredAndExact(t *testing.T) {
 	}
 	base := func(input map[string]any) map[string]any {
 		step := map[string]any{"id": "run", "kind": "query", "summary": "x", "input": inputList(input),
-			"query": q.ID, "goto": "$end"}
+			"query": map[string]any{"ref": q.ID, "tx": "none"}, "goto": "$end"}
 		return map[string]any{
-			"summary": "x", "tx_mode": "read_only",
+			"summary": "x",
 			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps":   []any{step},
@@ -186,7 +186,7 @@ func TestServiceQueryInputRequiredAndExact(t *testing.T) {
 func TestServiceCallInputRequiredAndExact(t *testing.T) {
 	target := serviceMeta{
 		module:         "x",
-		visibility:     "public",
+		kind:           "public",
 		params:         map[string]bool{"account_id": true, "ctx": true},
 		requiredParams: map[string]bool{"account_id": true},
 		returns:        map[string]returnType{"value": {typ: "string"}},
@@ -201,7 +201,7 @@ func TestServiceCallInputRequiredAndExact(t *testing.T) {
 			step["input"] = items
 		}
 		return map[string]any{
-			"summary": "x", "tx_mode": "read_only",
+			"summary": "x",
 			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}, map[string]any{"id": "account_id", "type": "integer"}},
 			"returns": []any{},
 			"steps":   []any{step},
@@ -228,8 +228,8 @@ func TestServiceCallInputRequiredAndExact(t *testing.T) {
 func TestServiceChainOutputAndParamUsage(t *testing.T) {
 	base := func(steps []any, params []any, returns []any) map[string]any {
 		return map[string]any{
-			"summary": "x", "tx_mode": "read_only",
-			"params": params, "returns": returns, "steps": steps,
+			"summary": "x",
+			"params":  params, "returns": returns, "steps": steps,
 		}
 	}
 	run := func(doc map[string]any) string { return runServiceItem(t, doc, &Checker{}) }
@@ -357,9 +357,9 @@ func TestServiceInputSourceIsHardConstrained(t *testing.T) {
 	q := &queryInfo{ID: "data.queries.x.queries.q", Params: []queryParam{{Name: "id"}}}
 	run := func(input any) string {
 		step := map[string]any{"id": "run", "kind": "query", "summary": "x", "input": input,
-			"query": q.ID, "goto": "$end"}
+			"query": map[string]any{"ref": q.ID, "tx": "none"}, "goto": "$end"}
 		doc := map[string]any{
-			"summary": "x", "tx_mode": "read_only",
+			"summary": "x",
 			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}, map[string]any{"id": "id", "type": "integer"}},
 			"returns": []any{},
 			"steps":   []any{step},
@@ -455,30 +455,6 @@ func TestServiceTypeGrammar(t *testing.T) {
 	})
 }
 
-func TestServiceNestedRequiredTransactionRejected(t *testing.T) {
-	target := serviceMeta{
-		module:         "x",
-		visibility:     "public",
-		txMode:         "required",
-		params:         map[string]bool{"ctx": true},
-		requiredParams: map[string]bool{},
-	}
-	doc := map[string]any{
-		"summary": "x", "tx_mode": "read_only",
-		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
-		"returns": []any{},
-		"steps": []any{
-			map[string]any{"id": "call", "kind": "service", "summary": "x", "goto": "$end", "service": "cap.services.x.services.target"},
-		},
-	}
-	c := &Checker{}
-	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
-		map[string]serviceMeta{"cap.services.x.services.target": target}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "must not call tx_mode=required") || !strings.Contains(got, "[service-transaction]") {
-		t.Fatalf("nested required transaction not reported: %v", c.errs)
-	}
-}
-
 func TestServiceInputTypeCompatibility(t *testing.T) {
 	q := &queryInfo{
 		ID:     "data.queries.x.queries.q",
@@ -564,52 +540,6 @@ func TestServiceCallTypeCompatibility(t *testing.T) {
 	}
 }
 
-func TestServiceWriteClosure(t *testing.T) {
-	writes := computeServiceWriteClosure(
-		map[string]bool{"cap.services.x.services.writer": true},
-		map[string][]string{
-			"cap.services.x.services.a": {"cap.services.x.services.b"},
-			"cap.services.x.services.b": {"cap.services.x.services.writer"},
-		},
-	)
-	if !writes["cap.services.x.services.a"] || !writes["cap.services.x.services.b"] || !writes["cap.services.x.services.writer"] {
-		t.Fatalf("write closure not propagated: %v", writes)
-	}
-	if writes["cap.services.x.services.reader"] {
-		t.Fatalf("unexpected write: %v", writes)
-	}
-}
-
-func TestServiceReadOnlyRejectsTransitiveWriter(t *testing.T) {
-	target := serviceMeta{
-		module:     "x",
-		visibility: "public",
-		txMode:     "none",
-		params:     map[string]bool{"ctx": true},
-	}
-	doc := map[string]any{
-		"summary": "x", "tx_mode": "read_only",
-		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
-		"returns": []any{},
-		"steps": []any{
-			map[string]any{"id": "call", "kind": "service", "summary": "x", "goto": "$end", "service": "cap.services.x.services.writer"},
-		},
-	}
-	c := &Checker{serviceWrites: map[string]bool{"cap.services.x.services.writer": true}}
-	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
-		map[string]serviceMeta{"cap.services.x.services.writer": target}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "tx_mode=read_only cannot call service cap.services.x.services.writer that writes tables") || !strings.Contains(got, "[service-transaction]") {
-		t.Fatalf("transitive writer not reported: %v", c.errs)
-	}
-	doc["tx_mode"] = "required_lock_r"
-	c = &Checker{serviceWrites: map[string]bool{"cap.services.x.services.writer": true}}
-	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
-		map[string]serviceMeta{"cap.services.x.services.writer": target}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "tx_mode=required_lock_r cannot call service cap.services.x.services.writer that writes tables") || !strings.Contains(got, "[service-transaction]") {
-		t.Fatalf("required_lock_r transitive writer not reported: %v", c.errs)
-	}
-}
-
 func TestServiceQueryOutputMatchesReturns(t *testing.T) {
 	q := &queryInfo{ID: "data.queries.x.queries.q"}
 	run := func(output []any) string {
@@ -618,13 +548,13 @@ func TestServiceQueryOutputMatchesReturns(t *testing.T) {
 			queryReturnTypes: map[string]map[string]returnType{q.ID: {"value": {typ: "string"}}},
 		}
 		doc := map[string]any{
-			"summary": "x", "tx_mode": "none",
+			"summary": "x",
 			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps": []any{map[string]any{
 				"id": "run", "kind": "query", "summary": "x", "goto": "$end",
 				"output": output,
-				"query":  q.ID,
+				"query":  map[string]any{"ref": q.ID, "tx": "none"},
 			}},
 		}
 		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
@@ -642,51 +572,10 @@ func TestServiceQueryOutputMatchesReturns(t *testing.T) {
 	}
 }
 
-func TestServiceReadOnlyRejectsWriteQuery(t *testing.T) {
-	q := &queryInfo{
-		ID:      "data.queries.x.queries.write",
-		Targets: []string{"data.tables.x"},
-		Writes:  []string{"data.tables.x"},
-	}
-	base := func(transaction string) map[string]any {
-		return map[string]any{
-			"summary": "x", "tx_mode": transaction,
-			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
-			"returns": []any{},
-			"steps": []any{map[string]any{
-				"id": "run", "kind": "query", "summary": "x", "goto": "$end",
-				"query": q.ID,
-			}},
-		}
-	}
-	run := func(transaction string) string {
-		c := &Checker{
-			queries:          map[string]*queryInfo{q.ID: q},
-			queryReturnTypes: map[string]map[string]returnType{q.ID: {}},
-		}
-		c.checkServiceItem(base(transaction), "f", "cap.services.x.services.run", "x",
-			map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
-		return strings.Join(c.errs, "\n")
-	}
-
-	if got := run("read_only"); !strings.Contains(got, "calls write query") || !strings.Contains(got, "[service-transaction]") {
-		t.Fatalf("read_only write query not reported: %s", got)
-	}
-	if got := run("required_lock_r"); !strings.Contains(got, "calls write query") || !strings.Contains(got, "[service-transaction]") {
-		t.Fatalf("required_lock_r write query not reported: %s", got)
-	}
-	if got := run("required"); strings.Contains(got, "calls write query") {
-		t.Fatalf("required write query reported: %s", got)
-	}
-	if got := run("required_lock_w"); strings.Contains(got, "calls write query") {
-		t.Fatalf("required_lock_w write query reported: %s", got)
-	}
-}
-
 func TestServiceReturnTypeMismatch(t *testing.T) {
 	base := func(retType, outType string) map[string]any {
 		return map[string]any{
-			"summary": "x", "tx_mode": "read_only",
+			"summary": "x",
 			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{map[string]any{"id": "account", "type": retType, "value": "step.run.account"}},
 			"steps": []any{map[string]any{
@@ -722,7 +611,7 @@ func TestServiceReturnNullability(t *testing.T) {
 			out["nullable"] = true
 		}
 		return map[string]any{
-			"summary": "x", "tx_mode": "read_only",
+			"summary": "x",
 			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{ret},
 			"steps": []any{map[string]any{
@@ -753,7 +642,7 @@ func TestServiceQueueStep(t *testing.T) {
 	run := func(step map[string]any, queueIDs map[string]bool, payloads map[string]map[string]payloadField) string {
 		c := &Checker{queuePayloads: payloads}
 		doc := map[string]any{
-			"summary": "x", "tx_mode": "none",
+			"summary": "x",
 			"params": []any{
 				map[string]any{"id": "ctx", "type": "context.Context"},
 				map[string]any{"id": "id", "type": "integer"},
@@ -812,7 +701,7 @@ func TestServiceWhenBranches(t *testing.T) {
 			"data.enums.account.enums.auth_type": {"phone": true, "email": true},
 		}}
 		doc := map[string]any{
-			"summary": "x", "tx_mode": "none",
+			"summary": "x",
 			"params": []any{
 				map[string]any{"id": "ctx", "type": "context.Context"},
 				map[string]any{"id": "auth_type", "type": "data.enums.account.enums.auth_type"},
@@ -907,7 +796,7 @@ func TestServiceQueryOutputRejected(t *testing.T) {
 			queries:          map[string]*queryInfo{q.ID: q},
 			queryReturnTypes: map[string]map[string]returnType{q.ID: {"value": {typ: "string"}}},
 		}
-		step := map[string]any{"id": "q", "kind": "query", "summary": "x", "rules": []any{}, "goto": "$end", "query": q.ID}
+		step := map[string]any{"id": "q", "kind": "query", "summary": "x", "rules": []any{}, "goto": "$end", "query": map[string]any{"ref": q.ID, "tx": "none"}}
 		if output != nil {
 			step["output"] = output
 		}
@@ -916,7 +805,7 @@ func TestServiceQueryOutputRejected(t *testing.T) {
 		}
 		steps := append([]any{step}, extra...)
 		doc := map[string]any{
-			"summary": "x", "tx_mode": "read_only",
+			"summary": "x",
 			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps":   steps,
@@ -944,7 +833,7 @@ func TestServiceQueryOutputRejected(t *testing.T) {
 }
 
 func TestServiceServiceReturnReference(t *testing.T) {
-	target := serviceMeta{module: "platform.registry.modules.x", visibility: "public", txMode: "none", returns: map[string]returnType{"value": {typ: "string"}}}
+	target := serviceMeta{module: "platform.registry.modules.x", kind: "public", returns: map[string]returnType{"value": {typ: "string"}}}
 	run := func(steps []any) string {
 		if len(steps) > 1 {
 			if first, ok := steps[0].(map[string]any); ok {
@@ -955,7 +844,7 @@ func TestServiceServiceReturnReference(t *testing.T) {
 			"cap.services.x.services.target": {"value": {typ: "string"}},
 		}}
 		doc := map[string]any{
-			"summary": "x", "tx_mode": "none",
+			"summary": "x",
 			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps":   steps,
@@ -989,7 +878,7 @@ func TestServiceStepReachability(t *testing.T) {
 	run := func(steps []any) string {
 		c := &Checker{}
 		doc := map[string]any{
-			"summary": "x", "tx_mode": "none",
+			"summary": "x",
 			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps":   steps,
@@ -1025,7 +914,7 @@ func TestServiceLogicRequiresRules(t *testing.T) {
 			step["rules"] = rules
 		}
 		doc := map[string]any{
-			"summary": "x", "tx_mode": "none",
+			"summary": "x",
 			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps":   []any{step},
@@ -1057,7 +946,7 @@ func TestServiceWhenConditionsOnlyUseInput(t *testing.T) {
 		done := logicStep("done")
 		done["goto"] = "$end"
 		doc := map[string]any{
-			"summary": "x", "tx_mode": "none",
+			"summary": "x",
 			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps":   []any{branch, done},
@@ -1080,7 +969,7 @@ func TestServiceGoto(t *testing.T) {
 	run := func(steps []any) string {
 		c := &Checker{}
 		doc := map[string]any{
-			"summary": "x", "tx_mode": "none",
+			"summary": "x",
 			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps":   steps,
@@ -1119,11 +1008,11 @@ func TestServiceGoto(t *testing.T) {
 
 func TestServiceAtomicKinds(t *testing.T) {
 	q := &queryInfo{ID: "data.queries.x.queries.q"}
-	target := serviceMeta{module: "platform.registry.modules.x", visibility: "public", txMode: "none"}
+	target := serviceMeta{module: "platform.registry.modules.x", kind: "public"}
 	run := func(step map[string]any) string {
 		c := &Checker{queries: map[string]*queryInfo{q.ID: q}}
 		doc := map[string]any{
-			"summary": "x", "tx_mode": "none",
+			"summary": "x",
 			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps":   []any{step},
@@ -1159,8 +1048,8 @@ func TestServiceMergeCut(t *testing.T) {
 	run := func(steps []any) string {
 		c := &Checker{}
 		doc := map[string]any{
-			"summary": "x", "tx_mode": "none",
-			"params": params, "returns": []any{}, "steps": steps,
+			"summary": "x",
+			"params":  params, "returns": []any{}, "steps": steps,
 		}
 		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 			map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
@@ -1264,7 +1153,7 @@ func TestServiceNullableInput(t *testing.T) {
 
 func TestServiceErrorSubset(t *testing.T) {
 	doc := map[string]any{
-		"summary": "x", "tx_mode": "read_only",
+		"summary": "x",
 		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 		"returns": []any{},
 		"steps": []any{map[string]any{
@@ -1275,8 +1164,8 @@ func TestServiceErrorSubset(t *testing.T) {
 		}},
 	}
 	meta := map[string]serviceMeta{
-		"cap.services.x.services.run":   {module: "platform.registry.modules.x", visibility: "public", errors: map[string]bool{}},
-		"cap.services.x.services.child": {module: "platform.registry.modules.x", visibility: "public", errors: map[string]bool{"platform.errors.x.errors.CHILD": true}},
+		"cap.services.x.services.run":   {module: "platform.registry.modules.x", kind: "public", errors: map[string]bool{}},
+		"cap.services.x.services.child": {module: "platform.registry.modules.x", kind: "public", errors: map[string]bool{"platform.errors.x.errors.CHILD": true}},
 	}
 	c := &Checker{errCodeSet: map[string]bool{"CHILD": true, "OTHER": true}}
 	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
@@ -1375,13 +1264,13 @@ func TestServiceQueryModule(t *testing.T) {
 	q := &queryInfo{ID: "data.queries.x.queries.q", OwnerModule: "platform.registry.modules.y"}
 	c := &Checker{queries: map[string]*queryInfo{q.ID: q}}
 	doc := map[string]any{
-		"summary": "x", "tx_mode": "none",
+		"summary": "x",
 		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 		"returns": []any{},
 		"steps": []any{map[string]any{
 			"id": "run", "kind": "query", "summary": "x", "goto": "$end",
 			"input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{},
-			"query": q.ID,
+			"query": map[string]any{"ref": q.ID, "tx": "none"},
 		}},
 	}
 	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "platform.registry.modules.x",

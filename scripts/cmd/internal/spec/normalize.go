@@ -114,7 +114,7 @@ type HTTPNormalizeOptions struct {
 	ResponseNames    map[int]string
 	// Version 非空时只展开该版本的 paths；OpenAPI 的版本由 servers 承载。
 	Version string
-	// AuthRequired 按「完整 path + \x00 + method」给出 cap.http_route 的认证策略；
+	// AuthRequired 按「完整 path + \x00 + method」给出 cap.routes.http 的认证策略；
 	// 非 nil 时 security 只由该映射派生，不再读取源契约 header。
 	AuthRequired map[string]bool
 }

@@ -144,7 +144,7 @@ func TestProtocolErrorsFlowIntoServiceSteps(t *testing.T) {
 		step("call", "protocol", "protocol", protocolID),
 	}
 	doc := map[string]any{
-		"summary": "x", "tx_mode": "read_only",
+		"summary": "x",
 		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 		"returns": []any{},
 		"steps":   steps,

@@ -8,12 +8,12 @@ import (
 
 func TestHTTPRouteVersionsUsesHighestCommonVersion(t *testing.T) {
 	root := t.TempDir()
-	writeRouteFixture(t, root, `id: cap.http_route
+	writeRouteFixture(t, root, `id: cap.routes
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: [ "x" ]
-paths:
+http:
   admin:
     v1:
       account: { get: { auth: Bearer, permissions: [ ] } }
@@ -34,12 +34,12 @@ paths:
 
 func TestHTTPRouteVersionsAdvancesWhenAllClientsShare(t *testing.T) {
 	root := t.TempDir()
-	writeRouteFixture(t, root, `id: cap.http_route
+	writeRouteFixture(t, root, `id: cap.routes
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: [ "x" ]
-paths:
+http:
   admin:
     v1: { x: { get: { auth: None, permissions: [ ] } } }
     v2: { x: { get: { auth: None, permissions: [ ] } } }
@@ -58,12 +58,12 @@ paths:
 
 func TestHTTPRouteVersionsRejectsDisjointClients(t *testing.T) {
 	root := t.TempDir()
-	writeRouteFixture(t, root, `id: cap.http_route
+	writeRouteFixture(t, root, `id: cap.routes
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: [ "x" ]
-paths:
+http:
   admin:
     v1: { x: { get: { auth: None, permissions: [ ] } } }
   web:
@@ -80,7 +80,7 @@ paths:
 
 func writeRouteFixture(t *testing.T, root, body string) {
 	t.Helper()
-	path := filepath.Join(root, "contracts/capabilities/http_route.yaml")
+	path := filepath.Join(root, "contracts/capabilities/routes.yaml")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}

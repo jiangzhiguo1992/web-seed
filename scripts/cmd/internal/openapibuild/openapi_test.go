@@ -277,14 +277,14 @@ func normalizeHTTPFixture(t *testing.T, root, body string) string {
 		t.Fatalf("fixture yaml: %v", err)
 	}
 	paths, _ := doc["paths"].(map[string]any)
-	routePath := filepath.Join(root, "contracts/capabilities/http_route.yaml")
+	routePath := filepath.Join(root, "contracts/capabilities/routes.yaml")
 	routeDoc := map[string]any{}
 	if b, err := os.ReadFile(routePath); err == nil {
 		if err := yaml.Unmarshal(b, &routeDoc); err != nil {
 			t.Fatalf("route fixture: %v", err)
 		}
 	}
-	routes, _ := routeDoc["paths"].(map[string]any)
+	routes, _ := routeDoc["http"].(map[string]any)
 	if routes == nil {
 		routes = map[string]any{}
 	}
@@ -317,11 +317,11 @@ func normalizeHTTPFixture(t *testing.T, root, body string) string {
 	}
 	if _, ok := routeDoc["id"]; !ok {
 		routeDoc = map[string]any{
-			"id": "cap.http_route", "summary": "x", "schema_version": 1,
+			"id": "cap.routes", "summary": "x", "schema_version": 1,
 			"stability": "draft", "do_not": []any{"x"},
 		}
 	}
-	routeDoc["paths"] = routes
+	routeDoc["http"] = routes
 
 	b, err := yaml.Marshal(routeDoc)
 	if err != nil {
@@ -751,12 +751,12 @@ fields:
 
 func TestLoadHTTPRouteIndex(t *testing.T) {
 	root := t.TempDir()
-	writeFixture(t, root, "contracts/capabilities/http_route.yaml", `id: cap.http_route
+	writeFixture(t, root, "contracts/capabilities/routes.yaml", `id: cap.routes
 summary: x
 schema_version: 1
 stability: draft
 do_not: [ "x" ]
-paths:
+http:
   admin:
     v2:
       x:
@@ -1030,12 +1030,12 @@ apps:
     generated:
       spec: openapi/x.yaml
 `)
-	writeFixture(t, root, "contracts/capabilities/http_route.yaml", `id: cap.http_route
+	writeFixture(t, root, "contracts/capabilities/routes.yaml", `id: cap.routes
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: [ "x" ]
-paths:
+http:
   admin:
     v1:
       a: { get: { auth: Bearer, permissions: [ ] } }

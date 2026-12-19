@@ -253,7 +253,7 @@ func (c *Checker) syncRbacRequirements(rel, requirementPath, carrierLabel string
 	}
 }
 
-// checkRbacProtocolRequirements 校验 requirements.protocols ↔ cap.http_route route_policy.permissions。
+// checkRbacProtocolRequirements 校验 requirements.protocols ↔ cap.routes.http 的 permissions。
 func (c *Checker) checkRbacProtocolRequirements(rel string, requirements map[string]map[string]bool) {
 	carriers := map[string]map[string]bool{}
 	for opID := range c.httpOps {
@@ -271,7 +271,7 @@ func (c *Checker) checkRbacProtocolRequirements(rel string, requirements map[str
 		}
 		policy, hasRoute := c.httpRoutePolicyForOperationID(opID)
 		if !hasRoute {
-			c.rulef("permission-requirement-sync", "%s: requirements.protocols %s has no cap.http_route policy", rel, opID)
+			c.rulef("permission-requirement-sync", "%s: requirements.protocols %s has no cap.routes.http policy", rel, opID)
 			continue
 		}
 		if policy.Auth != "Bearer" {
@@ -355,7 +355,7 @@ func (c *Checker) rbacServiceCarriers() map[string]map[string]bool {
 	return out
 }
 
-// httpRoutePolicyForOperationID 从 HTTP operation ID 拆出 client/version/business/method 并读取 cap.http_route 策略。
+// httpRoutePolicyForOperationID 从 HTTP operation ID 拆出 client/version/business/method 并读取 cap.routes.http 策略。
 func (c *Checker) httpRoutePolicyForOperationID(operation string) (httpRoutePolicy, bool) {
 	const marker = ".paths."
 	i := strings.Index(operation, marker)

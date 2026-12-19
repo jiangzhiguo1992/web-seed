@@ -1,4 +1,4 @@
-// routes.go 从 cap.http_route 派生 HTTP 版本；版本不再有独立的平台单例契约。
+// routes.go 从 cap.routes.http 派生 HTTP 版本；版本不再有独立的平台单例契约。
 package spec
 
 import (
@@ -11,25 +11,25 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
-// HTTPRouteVersions 返回 cap.http_route 的 current（所有 client 共享的最高 vN）与 supported（全部 vN）。
+// HTTPRouteVersions 返回 cap.routes.http 的 current（所有 client 共享的最高 vN）与 supported（全部 vN）。
 func HTTPRouteVersions(root string) (string, map[string]bool, error) {
-	path := filepath.Join(root, "contracts/capabilities/http_route.yaml")
+	path := filepath.Join(root, "contracts/capabilities/routes.yaml")
 	b, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return "", nil, nil
 		}
-		return "", nil, fmt.Errorf("cap.http_route: %w", err)
+		return "", nil, fmt.Errorf("cap.routes: %w", err)
 	}
 	var doc struct {
-		Paths map[string]map[string]any `yaml:"paths"`
+		HTTP map[string]map[string]any `yaml:"http"`
 	}
 	if err := yaml.Unmarshal(b, &doc); err != nil {
-		return "", nil, fmt.Errorf("cap.http_route: %w", err)
+		return "", nil, fmt.Errorf("cap.routes: %w", err)
 	}
 	supported := map[string]bool{}
 	var common map[string]bool
-	for _, versions := range doc.Paths {
+	for _, versions := range doc.HTTP {
 		clientVersions := map[string]bool{}
 		for version := range versions {
 			supported[version] = true
@@ -48,7 +48,7 @@ func HTTPRouteVersions(root string) (string, map[string]bool, error) {
 	return CurrentAPIVersion(common), supported, nil
 }
 
-// HTTPRouteCurrentVersion 返回 cap.http_route 的 current；加载失败时返回空串。
+// HTTPRouteCurrentVersion 返回 cap.routes.http 的 current；加载失败时返回空串。
 func HTTPRouteCurrentVersion(root string) string {
 	current, _, err := HTTPRouteVersions(root)
 	if err != nil {

@@ -455,7 +455,8 @@ func Compute(root string) (*Snapshot, error) {
 				step, _ := asMap(rawStep)
 				stepID, _ := step["id"].(string)
 				if kind, _ := step["kind"].(string); kind == "query" {
-					if qid, _ := step["query"].(string); qid != "" && stepID != "" {
+					query, _ := asMap(step["query"])
+					if qid, _ := query["ref"].(string); qid != "" && stepID != "" {
 						if queryServices[qid] == nil {
 							queryServices[qid] = map[string]bool{}
 						}

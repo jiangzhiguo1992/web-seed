@@ -19,6 +19,14 @@ func serviceIDFromStepID(stepID string) string {
 	return ""
 }
 
+// serviceContractID 从 service / service step ID 取回所在 cap.services.<file>。
+func serviceContractID(id string) string {
+	if idx := strings.LastIndex(id, ".services."); idx >= 0 {
+		return id[:idx]
+	}
+	return ""
+}
+
 // isServiceStepID 判断值是否是全限定 service step ID。
 func isServiceStepID(stepID string) bool {
 	return strings.HasPrefix(stepID, "cap.services.") && serviceIDFromStepID(stepID) != "" && !strings.HasSuffix(stepID, ".steps.")
@@ -125,7 +133,7 @@ func (c *Checker) checkServiceStepFields(schema *Schema) {
 	}
 	want := map[string]bool{
 		"id": true, "kind": true, "summary": true,
-		"errors": true, "lifecycles": true, "validations": true, "permissions": true, "rules": true, "goto": true,
+		"errors": true, "lifecycles": true, "validations": true, "permissions": true, "rules": true, "async": true, "goto": true,
 	}
 	for _, fields := range stepKindFields {
 		for _, name := range fields {
@@ -284,7 +292,6 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 	if len(steps) == 0 {
 		return // 空列表由 schema.min_items 报出
 	}
-	txMode, _ := doc["tx_mode"].(string)
 	stepOutputs := make([]map[string]returnType, len(steps))
 	stepIndex := map[string]int{}
 	allIndex := map[string]int{}
@@ -329,8 +336,18 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		if target, _ := step["goto"].(string); target != "" {
 			c.checkGoto(rel, stepID, target, allIndex, i)
 		}
+		if async, ok := asMap(step["async"]); ok {
+			open, _ := async["open"].(bool)
+			if target, _ := async["goto"].(string); target != "" {
+				if !open {
+					c.rulef("service-async", "%s: step %s async.goto requires async.open: true", rel, stepID)
+				} else {
+					c.checkAsyncGoto(rel, stepID, target, allIndex, i)
+				}
+			}
+		}
 		allowed := map[string]bool{
-			"id": true, "kind": true, "summary": true, "errors": true, "lifecycles": true, "validations": true, "permissions": true, "rules": true, "goto": true,
+			"id": true, "kind": true, "summary": true, "errors": true, "lifecycles": true, "validations": true, "permissions": true, "rules": true, "async": true, "goto": true,
 		}
 		for _, field := range stepKindFields[kind] {
 			allowed[field] = true
@@ -357,7 +374,8 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		}
 		switch kind {
 		case "query":
-			qid, _ := step["query"].(string)
+			query, _ := asMap(step["query"])
+			qid, _ := query["ref"].(string)
 			if qid == "" {
 				c.rulef("service-step-target", "%s: step %s kind=query requires query ref", rel, stepID)
 			} else if c.stepQueryPattern != "" && !match(c.stepQueryPattern, qid) {
@@ -373,9 +391,6 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				for code := range c.queryErrorSet(q) {
 					addExpected(code, qid)
 				}
-				if (txMode == "read_only" || txMode == "required_lock_r") && len(q.Writes) > 0 {
-					c.rulef("service-transaction", "%s: step %s calls write query %s under tx_mode=%s", rel, stepID, qid, txMode)
-				}
 			}
 		case "service":
 			ref, _ := step["service"].(string)
@@ -388,14 +403,8 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				c.rulef("service-ref", "%s: step %s unknown service %s", rel, stepID, ref)
 			} else {
 				c.addServiceUsedBy(ref, id)
-				if !servicePublic(target, module) {
-					c.rulef("service-visibility", "%s: step %s cannot call internal %s from another module", rel, stepID, ref)
-				}
-				if txMode != "none" && (target.txMode == "required" || target.txMode == "required_lock_r" || target.txMode == "required_lock_w") {
-					c.rulef("service-transaction", "%s: step %s tx_mode=%s must not call tx_mode=%s service %s (nested transaction)", rel, stepID, txMode, target.txMode, ref)
-				}
-				if (txMode == "read_only" || txMode == "required_lock_r") && c.serviceWrites[ref] {
-					c.rulef("service-transaction", "%s: step %s tx_mode=%s cannot call service %s that writes tables", rel, stepID, txMode, ref)
+				if !serviceCallableFromService(target, serviceContractID(id)) {
+					c.rulef("service-kind", "%s: step %s cannot call %s service %s from %s", rel, stepID, target.kind, ref, target.fileID)
 				}
 				c.checkServiceInput(input, target, ref, rel, stepID, tc)
 				c.checkStepOutputTarget(step, target.returns, "service "+ref, rel, stepID)
@@ -499,7 +508,8 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			}
 		}
 		if kind == "query" {
-			if q := c.queries[stringValue(step["query"])]; q != nil {
+			query, _ := asMap(step["query"])
+			if q := c.queries[stringValue(query["ref"])]; q != nil {
 				c.checkStepQueryLifecycleBindings(rel, stepID, q, refs)
 			}
 		}
@@ -827,6 +837,21 @@ func (c *Checker) checkGoto(rel, stepID, target string, allIndex map[string]int,
 	}
 	if t <= pos {
 		c.rulef("service-goto", "%s: step %s goto %s must target a later step", rel, stepID, target)
+	}
+}
+
+// checkAsyncGoto 校验异步完成后的跳转：只能是 $end 或本 service 内更靠后的 step。
+func (c *Checker) checkAsyncGoto(rel, stepID, target string, allIndex map[string]int, pos int) {
+	if target == "$end" {
+		return
+	}
+	t, ok := allIndex[target]
+	if !ok {
+		c.rulef("service-async", "%s: step %s async.goto unknown step %s", rel, stepID, target)
+		return
+	}
+	if t <= pos {
+		c.rulef("service-async", "%s: step %s async.goto %s must target a later step", rel, stepID, target)
 	}
 }
 

@@ -23,7 +23,7 @@ type protocolDoc struct {
 }
 
 type routeDoc struct {
-	Paths map[string]map[string]map[string]map[string]routePolicy `yaml:"paths"`
+	HTTP map[string]map[string]map[string]map[string]routePolicy `yaml:"http"`
 }
 
 type routePolicy struct {
@@ -130,10 +130,10 @@ func build(root string) ([]byte, error) {
 						}
 						route, ok := routes[client][version][business][method]
 						if !ok {
-							return nil, fmt.Errorf("%s: %s/%s/%s %s missing cap.http_route policy", file, client, version, business, method)
+							return nil, fmt.Errorf("%s: %s/%s/%s %s missing cap.routes.http policy", file, client, version, business, method)
 						}
 						if route.Auth != "Bearer" && route.Auth != "None" {
-							return nil, fmt.Errorf("%s: %s/%s/%s %s has invalid cap.http_route auth %q", file, client, version, business, method, route.Auth)
+							return nil, fmt.Errorf("%s: %s/%s/%s %s has invalid cap.routes.http auth %q", file, client, version, business, method, route.Auth)
 						}
 						fullID := contractid.HTTPOperationID(doc.ID, client, version, business, method)
 						specs[fullID] = operationSpec{
@@ -186,17 +186,17 @@ func build(root string) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
-// loadRoutePolicies 读取 cap.http_route 的 client/version/业务路径/method → 访问策略。
+// loadRoutePolicies 读取 cap.routes.http 的 client/version/业务路径/method → 访问策略。
 func loadRoutePolicies(root string) (map[string]map[string]map[string]map[string]routePolicy, error) {
-	raw, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/http_route.yaml"))
+	raw, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/routes.yaml"))
 	if err != nil {
 		return nil, err
 	}
 	var doc routeDoc
 	if err := yaml.Unmarshal(raw, &doc); err != nil {
-		return nil, fmt.Errorf("contracts/capabilities/http_route.yaml: %w", err)
+		return nil, fmt.Errorf("contracts/capabilities/routes.yaml: %w", err)
 	}
-	return doc.Paths, nil
+	return doc.HTTP, nil
 }
 
 // operationPath 拼接 API 版本与业务路径。

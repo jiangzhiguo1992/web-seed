@@ -28,7 +28,7 @@ services:
     steps:
       - id: load
         kind: query
-        query: data.queries.x.queries.get
+        query: { ref: data.queries.x.queries.get, tx: none }
         lifecycles: [ cap.lifecycles.x.create ]
         rules: [ ]
         errors: [ ]

@@ -107,7 +107,7 @@ contracts/
 │   ├── lifecycles/<dimension>.yaml # 状态机生命周期：subjects(entity+field)、states、create/destroy/transitions，锚到 service step
 │   ├── queues.yaml               #   消息队列：event 广播 / command 点对点，不按模块拆分
 │   ├── crons.yaml            #   周期任务：全部 cron，不按模块拆分
-│   ├── http_route.yaml       #   HTTP 路由注册表：client / version / 业务路径 / auth
+│   ├── routes.yaml       #   HTTP 路由注册表：client / version / 业务路径 / auth
 │   └── protocols/
 │       ├── http/<module>.yaml #   HTTP 绑定：只写协议差异，service 指回 service
 │       ├── socket/            #   占位：协议契约待设计
@@ -166,7 +166,7 @@ contracts/
 | 组 | 示例 |
 |---|---|
 | data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.account_status`、`data.queries.account.queries.get_account`、`data.storage`、`data.tables.base` |
-| capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.crons.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.queues.queues.token_issued`、`cap.http_route`、`cap.protocols.http.account.paths.admin.v1.account.post` |
+| capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.crons.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.queues.queues.token_issued`、`cap.routes`、`cap.protocols.http.account.paths.admin.v1.account.post` |
 | features | `feature.routes.admin.account_list`、`feature.pages.account_list` |
 | platform | `platform.errors.account.errors.ACCOUNT_NOT_FOUND`、`platform.rbac.permissions.account_read`、`platform.rbac.permissions.account_create` |
 

@@ -49,7 +49,7 @@ services:
   - id: parent
     steps:
       - { id: c, kind: service, service: cap.services.x.services.child }
-      - { id: d, kind: query, query: data.queries.x.queries.get }
+      - { id: d, kind: query, query: { ref: data.queries.x.queries.get, tx: none } }
 `)
 	queries := writeFile(t, root, "contracts/data/queries/x.yaml", `id: data.queries.x
 queries:
@@ -100,7 +100,7 @@ func TestQueryConstraintErrorsInClosure(t *testing.T) {
 services:
   - id: s
     steps:
-      - { id: write, kind: query, query: data.queries.x.queries.create, errors: [], rules: [] }
+      - { id: write, kind: query, query: { ref: data.queries.x.queries.create, tx: none }, errors: [], rules: [] }
 `)
 	queries := writeFile(t, root, "contracts/data/queries/x.yaml", `id: data.queries.x
 queries:

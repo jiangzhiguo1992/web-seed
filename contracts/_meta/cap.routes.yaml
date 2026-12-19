@@ -1,0 +1,80 @@
+# 协议路由注册表：按 protocol 汇聚全部入口策略；当前只有 http，版本、认证、权限与 deprecated 在这里声明并与各 protocol 契约双向对账。
+
+id: meta.cap.routes
+title: "协议路由注册表"
+targets:
+  dir: "contracts/capabilities"
+  glob: "routes.yaml"
+  id: "cap.routes"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: cap.routes
+    description: "契约 ID"
+
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+
+  - name: http
+    type: _types.structures.map<_types.structures.map<_types.structures.map<_types.structures.object>>>
+    required: true
+    min_items: 1
+    description: "HTTP 路由策略：client → version → 业务路径 → method → 访问策略；client/version/业务路径/method 与 cap.protocols.http 的 paths 第三层逐字一致，未来其它 protocol 在此按协议键平行汇聚"
+    item_fields:
+      - name: get
+        type: _types.structures.object
+        required: false
+        description: "GET 访问策略"
+        fields: &route_policy
+          - { name: deprecated, type: _types.basics.boolean, required: false, default: false, description: "该路由对应的 protocol operation 是否弃用；必须与 cap.protocols.http operation 的有效 deprecated（文件 stability=deprecated 或 operation.deprecated=true）双向精确一致" }
+          - { name: auth, type: _types.basics.string, required: true, enum: [ Bearer, None ], description: "认证方式：Bearer=必须携带 Bearer access token；None=公开" }
+          - { name: permissions, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^platform\.rbac\.permissions\.[a-z][a-z0-9_]*$', description: "该 route 的权限要求集合（全部满足，AND）；必填 false，省略表示无权限要求；非空时 auth 必须是 Bearer；必须与 platform.rbac.requirements.protocols 对应条目完全一致" }
+
+      - name: post
+        type: _types.structures.object
+        required: false
+        description: "POST 访问策略"
+        fields: *route_policy
+
+      - name: put
+        type: _types.structures.object
+        required: false
+        description: "PUT 访问策略"
+        fields: *route_policy
+
+      - name: delete
+        type: _types.structures.object
+        required: false
+        description: "DELETE 访问策略"
+        fields: *route_policy
+
+rules:
+  - { id: routes-coverage, text: "http 的 client/version/业务路径/method 集合必须与全部 cap.protocols.http 的 paths 双向精确一致；client key 必须是已登记 client；version key 必须匹配 v<数字>；业务路径不带前导 /，每个 segment 必须匹配 ^[a-z0-9]+(-[a-z0-9]+)*$，{param} 必须匹配 ^[a-z][a-z0-9_]*$，不得有尾斜杠/空段/扩展名；每个 method 只能是 get/post/put/delete；同一 client/version/业务路径内 method 唯一；路由条目不得悬空或缺少对应 operation", implemented_by: [ routes-coverage ] }
+  - { id: routes-version, text: "version key 必须匹配 v<数字>；current 是全部 client 共享版本中数值最大的 vN，没有共享版本时报错；每个 client 必须包含 current；project.yaml 的每个 api app client 必须包含 current", implemented_by: [ routes-version ] }
+  - { id: routes-access, text: "permissions 必须引用已登记 platform.rbac.permissions；permissions 非空时 auth 必须是 Bearer；service 的认证注入参数 account_id/access_token 只在 auth=Bearer 时允许", implemented_by: [ routes-access ] }
+  - { id: routes-auth-header, text: "auth=Bearer 的 operation 必须在 cap.protocols.http 的 request.headers 声明 Authorization（用 type，不得用固定 value；required 不得为 false；multiple 不得为 true；同一 operation 只能声明一次，大小写不敏感）；auth=None 的 operation 不得声明 Authorization；声明 Authorization 的 operation 必须 auth=Bearer；双向一一对应，不得错位", implemented_by: [ routes-auth-header ] }
+  - { id: routes-deprecated, text: "http.<client>.<version>.<业务路径>.<method>.deprecated 省略默认 false；必须与对应 cap.protocols.http operation 的有效弃用状态精确相等：有效状态为文件 stability=deprecated 或 operation.deprecated=true。路由标 true 而 operation 未弃用、operation 有效弃用而路由未标 true 都是漂移；覆盖集合已保证不存在指向缺失 operation 的路由项", implemented_by: [ routes-deprecated ] }

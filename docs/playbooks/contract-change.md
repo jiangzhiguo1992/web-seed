@@ -67,7 +67,7 @@ make contract-impact id=<被修改的 ID>
 | 要改什么 | 改哪里 |
 |---|---|
 | 接口形状 | `contracts/capabilities/protocols/http/<module>.yaml` |
-| 路径版本 / 认证 / 鉴权 | `contracts/capabilities/http_route.yaml`：client → version → 业务路径 → method；业务路径去掉 client 段且不带前导 /；auth=Bearer 时 protocol 的 request.headers 必须声明 Authorization，auth=None 不得声明 |
+| 路径版本 / 认证 / 鉴权 | `contracts/capabilities/routes.yaml`：client → version → 业务路径 → method；业务路径去掉 client 段且不带前导 /；auth=Bearer 时 protocol 的 request.headers 必须声明 Authorization，auth=None 不得声明 |
 | 应用包含哪些接口 | `contracts/project.yaml` 的 `apps` 段 |
 | 消息队列 | `contracts/capabilities/queues.yaml` 的 `queues[].consumers`；retry/max_concurrency/execution_timeout/lease_ttl 是消费者属性，队列级 `timeout` 是消息存活时长；capacity 可选且满时策略为 wait/drop |
 | 定时任务 | `contracts/capabilities/crons.yaml`；系统自启动写在 `contracts/platform/inits.yaml` 的 backend 方法 |
@@ -97,7 +97,7 @@ make contract-new type=data.tables name=account_balance module=account summary="
 make contract-new type=data.enums name=note_status module=notes
 make contract-new type=feature.pages name=note_list summary="备注列表页" preset=list
 make contract-new type=cap.queues name=token_issued module=token summary="令牌签发"
-make contract-new type=cap.http_route name=http_route summary="HTTP 路由注册表"
+make contract-new type=cap.routes name=routes summary="协议路由注册表"
 make contract-new type=platform.inits name=inits summary="系统启动编排"
 ```
 

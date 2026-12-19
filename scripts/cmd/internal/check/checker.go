@@ -112,14 +112,13 @@ type Checker struct {
 	closure                   *stepclosure.Model
 	constraintRefs            map[string]map[string]bool
 	constraintIDs             map[string]bool
-	serviceQueryClosure       map[string]map[string]bool
 	serviceErrorClosure       map[string]map[string]bool
 	pageParamTypes            map[string]map[string]string
 	pageTypeFamilies          map[string]string
 	pageFlowOps               map[string]pageFlowOp
 	serviceIDs                map[string]bool
 	serviceOwner              map[string]string
-	serviceWrites             map[string]bool
+	serviceKind               map[string]string
 	httpOps                   map[string]httpOpInfo
 	externalProtocolOps       map[string]externalProtocolOperation
 	httpFiles                 map[string]bool

@@ -515,7 +515,7 @@ func TestRenderService(t *testing.T) {
 		t.Fatalf("services = %#v", services)
 	}
 	m, _ := services[0].(map[string]any)
-	if m["id"] != "get" || m["visibility"] != "public" || m["tx_mode"] != "read_only" {
+	if m["id"] != "get" || m["kind"] != "protocol" {
 		t.Fatalf("service = %#v", m)
 	}
 	steps, _ := m["steps"].([]any)

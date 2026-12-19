@@ -24,7 +24,7 @@ features ──> capabilities ──> data
 
 - **对上游**：`features` 通过 service ID 使用能力（`capability`），通过 `available_when` 引用状态机动作；页面不描述实现。
 - **对下游**：service 的 `kind: query` step 落到 `data.queries`；写表由 query 反推，service 不单独声明。
-- **不属于本组**：业务规则 → `features/flows`；表 / 索引 / 查询形状 → `data`；入口限流 / 审计 → `platform/access.yaml`（入口权限 → `cap.http_route` 的 route_policy.permissions 与 `platform.rbac.requirements`）；HTTP 信封 / 状态码 / header → `platform/protocol/http/*.yaml`。
+- **不属于本组**：业务规则 → `features/flows`；表 / 索引 / 查询形状 → `data`；入口限流 / 审计 → `platform/access.yaml`（入口权限 → `cap.routes.http` 的 route_policy.permissions 与 `platform.rbac.requirements`）；HTTP 信封 / 状态码 / header → `platform/protocol/http/*.yaml`。
 
 ---
 
@@ -37,15 +37,15 @@ features ──> capabilities ──> data
 | `queues.yaml` | 有哪些消息队列：事件广播与命令投递、谁发布、谁消费 | 一文件 = 全部 queue | 不是页面内 topic |
 | `crons.yaml` | 有哪些周期任务 | 一文件 = 全部 cron | 不是同步 service |
 | `protocols/http/<module>.yaml` | 本模块通过入站 HTTP 暴露的能力 | 一文件 = 一个模块的一种 HTTP 暴露 | 不是业务契约 |
-| `protocols/external/<file>.yaml` | 外部微服务 RPC / 三方云服务 API 的调用协议与对接方式 | 一文件 = 一个外部协议提供商或服务集 | 不是本项目实现的入口，不进 `cap.http_route` 与 client/module 协议清单 |
-| `http_route.yaml` | 全部 HTTP 路径的 client/version/业务路径、认证与鉴权 | 一文件 = 全部 path | 不写请求/响应形状 |
+| `protocols/external/<file>.yaml` | 外部微服务 RPC / 三方云服务 API 的调用协议与对接方式 | 一文件 = 一个外部协议提供商或服务集 | 不是本项目实现的入口，不进 `cap.routes` 与 client/module 协议清单 |
+| `routes.yaml` | 按 protocol 汇聚全部入口路由策略；当前 `http` 含 client/version/业务路径、认证、权限与 deprecated | 一文件 = 全部 protocol 路由 | 不写请求/响应形状 |
 
-文件级 ID：`cap.services.<file>` / `cap.lifecycles.<file>` / `cap.queues` / `cap.crons` / `cap.http_route` / `cap.protocols.http.<file>` / `cap.protocols.external.<file>`。
+文件级 ID：`cap.services.<file>` / `cap.lifecycles.<file>` / `cap.queues` / `cap.crons` / `cap.routes` / `cap.protocols.http.<file>` / `cap.protocols.external.<file>`。
 
 异步项 ID：`cap.queues.queues.<queue>`、`cap.queues.queues.<queue>.consumers.<id>`、`cap.crons.crons.<id>`。
 当前只有 `http` 定义了契约类型；`socket` / `websocket` / `rpc` / `graphql` 目录为占位，尚无 `_meta` 模板与文件 ID。
 
-- `cap.services` / `cap.lifecycles` 文件头必须写 `owner_module`；两个异步单文件契约不写 `owner_module`；`cap.protocols.http.*` 同时写 `owner_module` 与 `owner_client`，`owner_client` 是文件唯一归属，必须等于 `project.yaml` 中 include 该文件的应用 client。`cap.protocols.external.*` 是出站协议，只写 `owner_module`，不写 `owner_client`、不进入 client/module 协议清单与 `cap.http_route`。
+- `cap.services` / `cap.lifecycles` 文件头必须写 `owner_module`；两个异步单文件契约不写 `owner_module`；`cap.protocols.http.*` 同时写 `owner_module` 与 `owner_client`，`owner_client` 是文件唯一归属，必须等于 `project.yaml` 中 include 该文件的应用 client。`cap.protocols.external.*` 是出站协议，只写 `owner_module`，不写 `owner_client`、不进入 client/module 协议清单与 `cap.routes`。
 - `services` / `lifecycles` / 入站 `protocols/http` 必须登记到 `platform.registry.modules.<module>` 的对应列表；`module-inventory` 双向校验，悬空或遗漏都会失败。入站 `cap.protocols.http.*` 还必须按 `owner_client` 登记到 `platform.registry.clients.<client>.protocols`，由 `client-inventory` 校验。`cap.protocols.external.*` 独立于 registry（`protocols/external` 扫描跳过），只作为 service step 的外部调用目标。
 - `owner_module` 与 `owner_client` 都必须指向 `platform.registry` 中已登记的模块 / client；`owner-client` 规则阻止悬空。
 项 ID：service 按 `name` 派生，lifecycle 动作按 `create` / `destroy` / `transitions.<name>` 派生，queue / cron 显式写 `id`。
@@ -61,10 +61,10 @@ features ──> capabilities ──> data
 ```
 features.pages ──capability──> services
 features.pages ──available_when──> lifecycles
-http_route ──双向对账 client/version/业务路径+method──> protocols（认证方式/鉴权）
+routes ──双向对账 client/version/业务路径+method──> protocols（认证方式/鉴权/弃用）
 protocols ──service──> services
 services ──kind: query──> data.queries
-services ──kind: service──> services（跨模块必须 public）
+services ──kind: service──> services（public 可跨包，internal 仅同包，protocol 禁止被 service 调用）
 services ──step.rules / step.errors──> features.rules / platform.errors
 services ──lifecycles（action / gate）──> lifecycles
 services ──kind: queue──> queues
@@ -74,7 +74,7 @@ queues / crons ──service──> services
 
 | 边 | 写在哪 | 字段 |
 |---|---|---|
-| http_route ↔ protocol | 两侧 `paths` 的 client/version/业务路径/method 精确一致 | `auth` / `request.headers.Authorization`（route_policy.permissions 由 platform.rbac.requirements.protocols 双向对账） |
+| routes.http ↔ protocol | `cap.routes.http` 与全部 `cap.protocols.http.paths` 的 client/version/业务路径/method 精确一致 | `auth` / `deprecated` / `request.headers.Authorization`（route_policy.permissions 由 platform.rbac.requirements.protocols 双向对账；deprecated 与 operation 的有效弃用状态双向一致） |
 | protocol → service | `protocols/http/**` 的 operation | `service` |
 | service step → external protocol | `cap.protocols.external.<file>.operations.<id>` | `kind: protocol` + `protocol` |
 | service → query | `services/**` 的 step | `kind: query` + `query` |
@@ -93,6 +93,7 @@ queues / crons ──service──> services
 - protocol 直接引用 `data.queries` / `feature.flows`：对外入口只能是 service。
 - `kind: query` 引用其他模块的 query；跨模块必须走 `kind: service`。`[强制: service-query-module]`
 - service 调用图成环。`[强制: service-cycle]`
+- `kind=protocol` 的 service 被 `kind=service`、queue/cron handler 或 `platform.inits` 调用；protocol operation 绑定非 `kind=protocol` 的 service；`kind=internal` 被跨文件 service 调用；queue/cron handler 或 `platform.inits` 调用非 `kind=public` 的 service。`[强制: service-kind]`
 - 异步 handler 再被 HTTP 绑定。`[强制: async-service]`
 - lifecycle 动作锚不到 service step，或 step 不回引该动作。`[强制: lifecycle-anchors]`
 - 在 capabilities 声明业务规则或持久化形状；两层已分别归 `features/flows` 与 `data`。
@@ -101,7 +102,7 @@ queues / crons ──service──> services
 
 | 能力层需要 | 来自 | 绑定方式 |
 |---|---|---|
-| 入口限流 / 审计（权限在 `cap.http_route` 的 route_policy.permissions + `platform.rbac.requirements`） | `platform/access.yaml` | `audits.backend` 以 `protocol` 绑定具体 HTTP operation、由 `audits` HTTP 中间件统一成功/失败审计并投递 `audit_event`，落 `audit_backend_log`；`audits.frontend` 以 topic 与具体到 step 的页面 action 绑定并落 `audit_frontend_log`；审计项显式声明 `table` 与所引用的 `storage.records` 规则项 `record`；`limits[]` 用具体 HTTP operation ID 的 `protocols` 数组共享限流规则/计数/`window_seconds`；`auths.http[]` 声明需用户认证的具体 HTTP operation 并与 `cap.http_route.auth=Bearer` 双向对账；service 不承担审计/限流 |
+| 入口限流 / 审计（权限在 `cap.routes.http` 的 route_policy.permissions + `platform.rbac.requirements`） | `platform/access.yaml` | `audits.backend` 以 `protocol` 绑定具体 HTTP operation、由 `audits` HTTP 中间件统一成功/失败审计并投递 `audit_event`，落 `audit_backend_log`；`audits.frontend` 以 topic 与具体到 step 的页面 action 绑定并落 `audit_frontend_log`；审计项显式声明 `table` 与所引用的 `storage.records` 规则项 `record`；`limits[]` 用具体 HTTP operation ID 的 `protocols` 数组共享限流规则/计数/`window_seconds`；`auths.http[]` 声明需用户认证的具体 HTTP operation 并与 `cap.routes.http` 的 `auth=Bearer` 双向对账；service 不承担审计/限流 |
 | HTTP 信封、状态码、平台 header 与组件 | `platform/protocol/http/*.yaml` | 生成器注入；protocol 文件不写私有约定 |
 | 错误码 | `platform/errors/*.yaml` | service step `errors`；protocol 只投影，不维护文案 |
 | 实体字段校验 | `data/entities/*.yaml` | step `validations[]`；`used_by` 由 `gen-graph` 反推 |
@@ -119,7 +120,7 @@ queues / crons ──service──> services
 | 想做的事 | `kind` | 边界 |
 |---|---|---|
 | 读写数据 | `query` | 只能调用同 `owner_module` 的 query；跨模块走 `service` |
-| 复用另一个可调用单元 | `service` | 不要内联调用；跨模块目标必须 `public` |
+| 复用另一个可调用单元 | `service` | 不要内联调用；目标只能是 `kind=public` 或同一文件（同一包）的 `kind=internal`，`kind=protocol` 不可调用 |
 | 外部三方协议交互 | `protocol` | `cap.protocols.external.*`（目录 `protocols/external/`）：定义外部微服务 RPC / 三方 API 的协议与对接方式，并在 service step 中通过 `kind: protocol` 引用 `operations.<id>`；如华为云短信 `cap.protocols.external.huawei_sms` |
 | 发布消息队列 | `queue` | 单值 `queue`；不夹带其他副作用；`output` 必须为空 |
 | 周期任务启动 | `cron_start` | 外部启动步骤；必须写 `cron` 引用，`input/output/errors` 必须为空；不得位于 handler service |
@@ -130,8 +131,11 @@ queues / crons ──service──> services
 - 数据链是硬约束：`input` 只能引用 `params.*` 或前序 `step.*`；显式 `output` 必须被后续消费；分支汇聚要求前序生产者在所有路径上都已执行，或构成完备互斥切面。`[强制: service-input-format]` `[强制: service-input-order]` `[强制: service-chain]` `[强制: service-merge]`
 - 无匹配分支的 `when` 走该步骤自身的 `goto` 作为默认分支；`kind=when` 必须有非空 `when`。`[强制: service-when-shape]`
 - 每个 step 都必须写 `rules`（可为空）；`validations`、`lifecycles`、`permissions`、`rules` 是任意 kind 都可携带的载体字段，只有 `rules` 必填。`permissions` 声明后必须与 `platform.rbac.requirements.services` 对应 step 完全一致。`[强制: service-step-fields]` `[强制: permission-requirement-sync]`
+- `async` 可选；不写或 `open: false` 表示同步，`open: true` 时同步流仍按 `steps.goto` 继续，异步完成后转到 `async.goto`（省略或 `$end` 表示结束）；`async.goto` 只能与 `open: true` 同用，且指向本 service 更靠后的 step。`[强制: service-async]`
 - `logic` 声明 `errors` 时必须绑定非空 `rules`；纯变换可写空。`[强制: service-step-shape]`
-- 事务与写归属：`read_only`、`required_lock_r` 不得直接或间接写表；`tx_mode` 取值 `required | required_lock_r | required_lock_w | read_only | none`；`required_lock_r` 对读取的数据加共享读锁（其他事务可并发读，提交/回滚前不得修改），`required_lock_w` 对读取/写入的数据加排他写锁（提交/回滚前其他 SQL 或事务不得读取或修改）；非 `none` 的事务不得调用 `required`/`required_lock_r`/`required_lock_w` 的 service；`kind: query` 只能写本文件 `owner_module` 的表。`[强制: service-transaction]` `[强制: service-owner-write]`
+- `services[].kind` 是三选一作用域：`protocol` 专供 protocol 绑定调用（当前即 HTTP operation 的目标，且与 HTTP 文件同 `owner_module`、未被异步任务引用）；`public` 可被除 protocol 外的调用方（service step、queue consumer、cron handler、`platform.inits`）调用；`internal` 只能被同一份 `cap.services.<file>` 内的 `kind=service` 调用。`[强制: service-kind]`
+- `kind: query` 的 `query` 是 `{ref, tx}`：`ref` 是 `data.queries.*` 引用，`tx` 必填且取 `read | write | read_shared | write_exclusive | close | none`。`read`/`read_shared` 开启只读事务（后者对读取数据加共享读锁），`write`/`write_exclusive` 开启读写事务（后者对读取/写入数据加排他写锁）；无活动事务时开启，活动事务遇到同类型 `tx` 继承而不重开，遇到不同类型即嵌套/切换错误；`close` 关闭活动事务，没有活动事务时关闭报错；`none` 不开启也不关闭事务（单条 query 原子执行，已有活动事务时继承并加入链）。只读事务内禁止直接或间接触发写 query。每层从空事务开始的完整调用链结束时必须已关闭事务；`mount.transactions` 由该分析生成并双向对账。`kind: query` 只能调用同 `owner_module` 的 query，写表只能写本文件 `owner_module` 的表。`[强制: service-transaction]` `[强制: service-mount]` `[强制: service-query-module]` `[强制: service-owner-write]`
+- 每个文件顶部 `mount` 由 `gen-graph` 写回：`handlers`/`publics`/`internals` 精确等于本文件三种 `kind` 的 services，`crons`/`queues` 精确等于本文件步骤引用的 ID，`transactions` 精确等于分析得到的全部事务链（每条链按执行顺序列出从开启到关闭的全部 query step）。`[强制: service-mount]`
 - 能力必须有消费者：`service.used_by` 不得为空。`[强制: service-used-by]`
 
 ### 4.2 lifecycles：一个状态机，不是一组零散状态
@@ -165,20 +169,21 @@ queues / crons ──service──> services
 - `queues[].ordering` 可省略，省略表示不保证顺序；声明时必须指向本队列 payload 中 `required=true` 的字段。同值消息串行有序，不同值可在 `max_concurrency` 内并发。`[强制: queue-ordering]`
 - cron 必须声明 `timezone`（可加载的 IANA 时区，如 `UTC`）、`misfire`（`skip` / `run_once` / `catch_up`）、`overlap`、`max_concurrency` 与 `execution_timeout`。`overlap=forbid` 要求 `max_concurrency: 1` 且必须声明 `lease_ttl`；`overlap=allow` 要求 `max_concurrency>1`，最多并行到该上限。`lease_ttl` 只保护同一计划触发实例的重复执行，声明时必须严格大于 `execution_timeout`。`[强制: cron-concurrency]` `[强制: cron-schedule]`
 - 周期任务由 `crons.yaml` 的 `service` 绑定 handler；handler 是执行内容，不得声明 `cron_start` / `cron_stop` 步骤。启停步骤位于其他 service，用 `cron` 引用该任务；`crons[].start_by` / `stop_by` 由 `gen-graph` 反推并与 step 双向对账。`[强制: cron-service]` `[强制: cron-marker]`
+- queue consumer 与 cron handler 都是从 service 包外部发起的非 protocol 调用，目标必须是 `kind=public`，不能是 `protocol` 或 `internal`。`[强制: service-kind]`
 - 异步 handler 必须存在，同一队列内不得重复绑定同一 service，同一 service 不得消费多个 command 队列，且不得再被 HTTP 绑定。`[强制: queue-service]` `[强制: cron-service]` `[强制: async-service]`
 - 本层是项目自持的异步机制，不直接对接 protocols。
 
 ### 4.4 protocols：只写协议差异
 
-`protocols/external/` 是**出站**外部协议：`cap.protocols.external.<file>` 声明 `transport`（protocol/method/endpoint/content_type）、可选 `auth`（scheme/签名/header 模板/凭据占位）、`operations`（wire 字段的 request/response、错误码）与 `constraints`（编码、长度、频控、时效、回调等对接规则）；它不是本项目要实现的入站接口，不写 `owner_client`、不登记 `cap.http_route`、不进 OpenAPI。每个 `operations[].errors[]` 必须写 `platform_error` 映射到存在的平台错误，service step 的 `errors` 自动继承所有这些平台错误并标注 source=operation ID。service step `kind: protocol` 必须引用 `cap.protocols.external.<file>.operations.<id>` 且该 operation 必须存在；step input 名必须是 operation request 字段 wire name 的 snake_case 归一（如 `templateId` → `template_id`）并覆盖全部 required 字段，step output 名与类型必须来自 response.fields 且类型一致。当前实例 `contracts/capabilities/protocols/external/huawei_sms.yaml` 定义华为云短信 `POST /sms/batchSendSms/v1`（X-WSSE / PasswordDigest、表单字段、结果码与回调规则）。
+`protocols/external/` 是**出站**外部协议：`cap.protocols.external.<file>` 声明 `transport`（protocol/method/endpoint/content_type）、可选 `auth`（scheme/签名/header 模板/凭据占位）、`operations`（wire 字段的 request/response、错误码）与 `constraints`（编码、长度、频控、时效、回调等对接规则）；它不是本项目要实现的入站接口，不写 `owner_client`、不登记 `cap.routes`、不进 OpenAPI。每个 `operations[].errors[]` 必须写 `platform_error` 映射到存在的平台错误，service step 的 `errors` 自动继承所有这些平台错误并标注 source=operation ID。service step `kind: protocol` 必须引用 `cap.protocols.external.<file>.operations.<id>` 且该 operation 必须存在；step input 名必须是 operation request 字段 wire name 的 snake_case 归一（如 `templateId` → `template_id`）并覆盖全部 required 字段，step output 名与类型必须来自 response.fields 且类型一致。当前实例 `contracts/capabilities/protocols/external/huawei_sms.yaml` 定义华为云短信 `POST /sms/batchSendSms/v1`（X-WSSE / PasswordDigest、表单字段、结果码与回调规则）。
 
-- 每个 operation 必须绑定 `service`，且目标只能是 `public`、未被异步任务引用的同步 service。`[强制: http-operation]` `[强制: service-visibility]`
-- 文件级 `mount` 只承载 `services` 与业务路径首段集合 `resources`；两者都由 `gen-graph` 写回，`mount.services` 精确等于 paths 中全部 service，`mount.resources` 精确等于业务路径首段且每项必须是同 `owner_module` 的 `cap.services.<name>`。`paths` 是 `client → version → 业务路径 → method`，业务路径不带前导 `/`；`auth` 与 route_policy.permissions 在 `cap.http_route` 声明并与 `platform.rbac.requirements.protocols` 双向对账，protocol 文件的 `request.headers` 必须在 `auth=Bearer` 时声明 `Authorization`、`auth=None` 时不得声明，由脚本双向对账。`[强制: http-mount]` `[强制: http-version]` `[强制: http-route-access]` `[强制: http-route-auth-header]`
+- 每个 operation 必须绑定 `service`，且目标只能是 `kind=protocol`、未被异步任务引用的同步 service。`[强制: http-operation]` `[强制: service-kind]`
+- 文件级 `mount` 只承载 `services` 与业务路径首段集合 `resources`；两者都由 `gen-graph` 写回，`mount.services` 精确等于 paths 中全部 service，`mount.resources` 精确等于业务路径首段且每项必须是同 `owner_module` 的 `cap.services.<name>`。`paths` 是 `client → version → 业务路径 → method`，业务路径不带前导 `/`；`auth`、`deprecated` 与 route_policy.permissions 在 `cap.routes.http` 声明并与 `platform.rbac.requirements.protocols` 及 operation 有效弃用状态双向对账，protocol 文件的 `request.headers` 必须在 `auth=Bearer` 时声明 `Authorization`、`auth=None` 时不得声明，由脚本双向对账。`[强制: http-mount]` `[强制: http-version]` `[强制: routes-access]` `[强制: routes-auth-header]` `[强制: routes-deprecated]`
 - 文件头 `owner_client` 是唯一 client 归属，`paths` 的 client key 必须且只能等于它；app 的 `client` 必须等于其 include 的每个文件的 `owner_client`。`[强制: http-client]` `[强制: owner-client]`
 - paths 中的 service 必须与 HTTP 文件同 `owner_module`；跨模块能力只能通过模块内 service 间接编排。`[强制: http-module]`
 - 只写协议差异：请求 / 响应形状与 header；权限、审计、限流、事务不在这里；信封、平台 header、基线状态由 `platform/protocol/http/*.yaml` 定义、生成器注入。
 - 错误只写 `platform.errors.*` 引用，按状态分组并由 checker 与 service 错误闭包双向对账：service 每个可达错误（backend 错误经 `wire_mappings` 映射）必须有对应非 2xx 变体；非 2xx code 可取 owner_module 或 base 共用码表。`[强制: http-errors]`
-- 2xx 带响应体的 response 必须在 `data.from` 写完整引用 `cap.services.<file>.services.<service>.returns.<id>` 绑定 service 返回项；每个业务 return 必须恰好被一个 `data.from` 或响应头 `from` 绑定。2xx 响应头的 `from` 写同一完整 returns 引用表示动态头，此时必须同时声明 `type`；`value` 是固定值且与 `type` 二选一（`Content-Type` 等静态头用 `value`），`from` 不得与 `value` 同时声明。请求头仍可用 `to` 映射 `params.*`。operation 可写 `deprecated` 做单接口弃用，2xx 需声明 `Deprecation`/`Sunset`。`[强制: http-service-return]` `[强制: http-service-params]` `[强制: http-operation]`
+- 2xx 带响应体的 response 必须在 `data.from` 写完整引用 `cap.services.<file>.services.<service>.returns.<id>` 绑定 service 返回项；每个业务 return 必须恰好被一个 `data.from` 或响应头 `from` 绑定。2xx 响应头的 `from` 写同一完整 returns 引用表示动态头，此时必须同时声明 `type`；`value` 是固定值且与 `type` 二选一（`Content-Type` 等静态头用 `value`），`from` 不得与 `value` 同时声明。请求头仍可用 `to` 映射 `params.*`。operation 可写 `deprecated` 做单接口弃用，2xx 需声明 `Deprecation`/`Sunset`；operation 的有效弃用状态（文件 `stability: deprecated` 或 operation.deprecated=true）必须与 `cap.routes.http` 对应路由的 `deprecated`（省略默认 false）精确一致。`[强制: http-service-return]` `[强制: http-service-params]` `[强制: http-operation]` `[强制: routes-deprecated]`
 - 文件必须被 `project.yaml` 某个 api app 的 `includes` 收录，否则不生成 OpenAPI。`[强制: http-app-included]`
 
 ---

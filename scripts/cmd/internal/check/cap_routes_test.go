@@ -11,7 +11,7 @@ import (
 
 func TestHTTPRouteCoverage(t *testing.T) {
 	c := &Checker{
-		httpRouteRel: "contracts/capabilities/http_route.yaml",
+		httpRouteRel: "contracts/capabilities/routes.yaml",
 		httpRoutes: map[string]httpRoutePolicy{
 			routeEntryKey("admin", "v1", "only-route", "get"): {Auth: "None"},
 		},
@@ -20,8 +20,8 @@ func TestHTTPRouteCoverage(t *testing.T) {
 		routeEntryKey("admin", "v1", "only-operation", "post"): true,
 	})
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[http-route]") {
-		t.Fatalf("expected http-route coverage errors, got %s", got)
+	if !strings.Contains(got, "[routes-coverage]") {
+		t.Fatalf("expected routes-coverage coverage errors, got %s", got)
 	}
 	if !strings.Contains(got, "admin/v1/only-operation post") || !strings.Contains(got, "admin/v1/only-route get") {
 		t.Fatalf("expected both directions reported, got %s", got)
@@ -31,7 +31,7 @@ func TestHTTPRouteCoverage(t *testing.T) {
 func TestHTTPRouteVersion(t *testing.T) {
 	c := &Checker{
 		httpRouteVersion:  "v2",
-		httpRouteRel:      "contracts/capabilities/http_route.yaml",
+		httpRouteRel:      "contracts/capabilities/routes.yaml",
 		httpRouteVersions: map[string]map[string]bool{"admin": {"v1": true, "v2": true}},
 	}
 	c.checkHTTPRouteVersion("route.yaml")
@@ -40,12 +40,12 @@ func TestHTTPRouteVersion(t *testing.T) {
 	}
 	c = &Checker{
 		httpRouteVersion:  "v2",
-		httpRouteRel:      "contracts/capabilities/http_route.yaml",
+		httpRouteRel:      "contracts/capabilities/routes.yaml",
 		httpRouteVersions: map[string]map[string]bool{"admin": {"v1": true}},
 	}
 	c.checkHTTPRouteVersion("route.yaml")
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[http-route-version]") || !strings.Contains(got, "missing current version v2") {
-		t.Fatalf("expected http-route-version error, got %s", got)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[routes-version]") || !strings.Contains(got, "missing current version v2") {
+		t.Fatalf("expected routes-version error, got %s", got)
 	}
 }
 
@@ -61,27 +61,27 @@ func TestHTTPRouteRequiresBearerSecurity(t *testing.T) {
 func TestHTTPRouteRejectsUnknownAuth(t *testing.T) {
 	root := t.TempDir()
 	copyFile(t, "contracts/_meta/_types.yaml", filepath.Join(root, "contracts/_meta/_types.yaml"))
-	copyFile(t, "contracts/_meta/cap.http_route.yaml", filepath.Join(root, "contracts/_meta/cap.http_route.yaml"))
-	writeFile(t, filepath.Join(root, "contracts/capabilities/http_route.yaml"), `id: cap.http_route
+	copyFile(t, "contracts/_meta/cap.routes.yaml", filepath.Join(root, "contracts/_meta/cap.routes.yaml"))
+	writeFile(t, filepath.Join(root, "contracts/capabilities/routes.yaml"), `id: cap.routes
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: [ "x" ]
-paths:
+http:
   admin:
     v1:
       account:
         get: { auth: none }
 `)
 	c := &Checker{root: root, strictHTTP: true}
-	schema, _, err := contractspec.LoadSchemaByType(root, "cap.http_route")
+	schema, _, err := contractspec.LoadSchemaByType(root, "cap.routes")
 	if err != nil {
 		t.Fatal(err)
 	}
 	c.checkHTTPRoutes(schema)
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[http-route]") || !strings.Contains(got, `auth="none" must be Bearer or None`) {
-		t.Fatalf("expected http-route auth error, got %s", got)
+	if !strings.Contains(got, "[routes-coverage]") || !strings.Contains(got, `auth="none" must be Bearer or None`) {
+		t.Fatalf("expected routes-coverage auth error, got %s", got)
 	}
 }
 
@@ -107,15 +107,15 @@ func writeFile(t *testing.T, path, body string) {
 func TestHTTPRoutesParseClientVersions(t *testing.T) {
 	root := t.TempDir()
 	copyFile(t, "contracts/_meta/_types.yaml", filepath.Join(root, "contracts/_meta/_types.yaml"))
-	copyFile(t, "contracts/_meta/cap.http_route.yaml", filepath.Join(root, "contracts/_meta/cap.http_route.yaml"))
+	copyFile(t, "contracts/_meta/cap.routes.yaml", filepath.Join(root, "contracts/_meta/cap.routes.yaml"))
 	copyFile(t, "contracts/platform/registry.yaml", filepath.Join(root, "contracts/platform/registry.yaml"))
 	copyFile(t, "contracts/platform/rbac.yaml", filepath.Join(root, "contracts/platform/rbac.yaml"))
-	writeFile(t, filepath.Join(root, "contracts/capabilities/http_route.yaml"), `id: cap.http_route
+	writeFile(t, filepath.Join(root, "contracts/capabilities/routes.yaml"), `id: cap.routes
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: [ "x" ]
-paths:
+http:
   admin:
     v1:
       account:
@@ -129,7 +129,7 @@ paths:
         get: { auth: None }
 `)
 	c := &Checker{root: root}
-	schema, _, err := contractspec.LoadSchemaByType(root, "cap.http_route")
+	schema, _, err := contractspec.LoadSchemaByType(root, "cap.routes")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +155,7 @@ paths:
 
 func TestHTTPRouteCoverageMultiClientVersions(t *testing.T) {
 	c := &Checker{
-		httpRouteRel: "contracts/capabilities/http_route.yaml",
+		httpRouteRel: "contracts/capabilities/routes.yaml",
 		httpRoutes: map[string]httpRoutePolicy{
 			routeEntryKey("admin", "v1", "account", "get"): {Auth: "Bearer"},
 			routeEntryKey("admin", "v2", "account", "get"): {Auth: "Bearer"},
@@ -171,7 +171,7 @@ func TestHTTPRouteCoverageMultiClientVersions(t *testing.T) {
 		t.Fatalf("matching multi-client routes rejected: %v", c.errs)
 	}
 	c = &Checker{
-		httpRouteRel: "contracts/capabilities/http_route.yaml",
+		httpRouteRel: "contracts/capabilities/routes.yaml",
 		httpRoutes: map[string]httpRoutePolicy{
 			routeEntryKey("admin", "v1", "account", "get"): {Auth: "Bearer"},
 			routeEntryKey("admin", "v2", "account", "get"): {Auth: "Bearer"},
@@ -189,7 +189,7 @@ func TestHTTPRouteCoverageMultiClientVersions(t *testing.T) {
 func TestHTTPRouteVersionRequiresCurrentPerClient(t *testing.T) {
 	c := &Checker{
 		httpRouteVersion: "v1",
-		httpRouteRel:     "contracts/capabilities/http_route.yaml",
+		httpRouteRel:     "contracts/capabilities/routes.yaml",
 		httpRouteVersions: map[string]map[string]bool{
 			"admin": {"v1": true},
 			"web":   {"v2": true},
@@ -203,7 +203,7 @@ func TestHTTPRouteVersionRequiresCurrentPerClient(t *testing.T) {
 
 func TestHTTPRouteVersionRequiresSharedVersion(t *testing.T) {
 	c := &Checker{
-		httpRouteRel: "contracts/capabilities/http_route.yaml",
+		httpRouteRel: "contracts/capabilities/routes.yaml",
 		httpRouteVersions: map[string]map[string]bool{
 			"admin": {"v1": true},
 			"web":   {"v2": true},
@@ -228,7 +228,7 @@ func TestHTTPRouteAuthHeaderBidirectional(t *testing.T) {
 	}}}}
 	c.checkHTTPRouteAuthHeaders("x.yaml", doc)
 	got := strings.Join(c.errs, "\n")
-	mustContainRule(t, c.errs, "http-route-auth-header")
+	mustContainRule(t, c.errs, "routes-auth-header")
 	if !strings.Contains(got, "auth=Bearer requires Authorization") {
 		t.Fatalf("missing Bearer Authorization not reported: %v", c.errs)
 	}
@@ -289,5 +289,65 @@ func TestHTTPRouteAuthHeaderBidirectional(t *testing.T) {
 	c.checkHTTPRouteAuthHeaders("x.yaml", multiple)
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "Authorization must not allow multiple values") {
 		t.Fatalf("multiple Authorization not reported: %v", c.errs)
+	}
+}
+
+func TestRouteDeprecatedBidirectional(t *testing.T) {
+	key := routeEntryKey("admin", "v1", "secure", "get")
+	check := func(routeDeprecated bool, fileStability string, opDeprecated bool) string {
+		c := &Checker{httpRoutes: map[string]httpRoutePolicy{
+			key: {Auth: "Bearer", Deprecated: routeDeprecated},
+		}}
+		c.checkRouteDeprecated("x.yaml", "admin", "v1", "secure", "get", fileStability, opDeprecated)
+		return strings.Join(c.errs, "\n")
+	}
+	if got := check(true, "draft", true); got != "" {
+		t.Fatalf("matching route/operation deprecated rejected: %s", got)
+	}
+	if got := check(false, "draft", true); !strings.Contains(got, "[routes-deprecated]") || !strings.Contains(got, "entry deprecated=false does not match operation deprecated=true") {
+		t.Fatalf("operation deprecation missing from route not reported: %s", got)
+	}
+	if got := check(true, "draft", false); !strings.Contains(got, "[routes-deprecated]") || !strings.Contains(got, "entry deprecated=true does not match operation deprecated=false") {
+		t.Fatalf("route deprecation missing from operation not reported: %s", got)
+	}
+	if got := check(false, "deprecated", false); !strings.Contains(got, "[routes-deprecated]") {
+		t.Fatalf("file stability=deprecated effective drift not reported: %s", got)
+	}
+	if got := check(true, "deprecated", false); got != "" {
+		t.Fatalf("deprecated file with explicit route deprecation rejected: %s", got)
+	}
+}
+
+func TestHTTPRoutesDeprecatedFieldParsed(t *testing.T) {
+	root := t.TempDir()
+	copyFile(t, "contracts/_meta/_types.yaml", filepath.Join(root, "contracts/_meta/_types.yaml"))
+	copyFile(t, "contracts/_meta/cap.routes.yaml", filepath.Join(root, "contracts/_meta/cap.routes.yaml"))
+	copyFile(t, "contracts/platform/registry.yaml", filepath.Join(root, "contracts/platform/registry.yaml"))
+	copyFile(t, "contracts/platform/rbac.yaml", filepath.Join(root, "contracts/platform/rbac.yaml"))
+	writeFile(t, filepath.Join(root, "contracts/capabilities/routes.yaml"), `id: cap.routes
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: [ "x" ]
+http:
+  admin:
+    v1:
+      account:
+        get: { deprecated: true, auth: Bearer }
+        post: { auth: None }
+`)
+	c := &Checker{root: root}
+	schema, _, err := contractspec.LoadSchemaByType(root, "cap.routes")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.checkHTTPRoutes(schema) {
+		t.Fatalf("checkHTTPRoutes failed: %v", c.errs)
+	}
+	if got, ok := c.routePolicyAt("admin", "v1", "account", "get"); !ok || !got.Deprecated {
+		t.Fatalf("explicit deprecated=true not parsed: %+v ok=%v", got, ok)
+	}
+	if got, ok := c.routePolicyAt("admin", "v1", "account", "post"); !ok || got.Deprecated {
+		t.Fatalf("omitted deprecated must default false: %+v ok=%v", got, ok)
 	}
 }

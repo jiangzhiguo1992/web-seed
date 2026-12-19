@@ -25,7 +25,7 @@ import (
 
 func main() {
 	root := flag.String("root", "../..", "repo root")
-	typ := flag.String("type", "", "contract type: data.tables | data.enums | data.entities | data.queries | cap.services | cap.lifecycles | cap.queues | cap.http_route | platform.inits | feature.flows | feature.pages | cap.protocols.http")
+	typ := flag.String("type", "", "contract type: data.tables | data.enums | data.entities | data.queries | cap.services | cap.lifecycles | cap.queues | cap.routes | platform.inits | feature.flows | feature.pages | cap.protocols.http")
 	name := flag.String("name", "", "snake_case name")
 	module := flag.String("module", "", "owner_module / query module (default: name)")
 	table := flag.String("table", "", "table stem (default: name)")
@@ -39,7 +39,7 @@ func main() {
 	flag.Parse()
 
 	if *typ == "" || *name == "" {
-		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|cap.queues|cap.http_route|platform.inits|feature.flows|feature.pages|cap.protocols.http -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <cap.services.*.*>] [-path <business>] [-http-method get] [-preset empty]")
+		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|cap.queues|cap.routes|platform.inits|feature.flows|feature.pages|cap.protocols.http -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <cap.services.*.*>] [-path <business>] [-http-method get] [-preset empty]")
 		os.Exit(2)
 	}
 	if *module == "" {
@@ -127,7 +127,7 @@ func main() {
 		if err != nil {
 			fail(err)
 		}
-		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; add services/steps/queries/rules; add auth to contracts/capabilities/http_route.yaml, a permission entry_point to contracts/platform/rbac.yaml, and audits/limits to platform/access.yaml if needed; register in contracts/index.yaml; make gen-graph; make contract-check")
+		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; add services/steps/queries/rules; add auth to contracts/capabilities/routes.yaml, a permission entry_point to contracts/platform/rbac.yaml, and audits/limits to platform/access.yaml if needed; register in contracts/index.yaml; make gen-graph; make contract-check")
 
 	case "feature.flows":
 		b, err := contractspec.RenderFlow(schema, *name, *module, *summary)
@@ -161,12 +161,12 @@ func main() {
 		}
 		os.Stdout.Write(b)
 
-	case "cap.http_route":
-		b, err := contractspec.RenderHTTPRoute(schema, *summary)
+	case "cap.routes":
+		b, err := contractspec.RenderRoutes(schema, *summary)
 		if err != nil {
 			fail(err)
 		}
-		writeScaffold(abs, *typ, *name, filepath.Join(abs, schema.Targets.Dir, schema.Targets.Glob), b, "next: replace TODO; keep paths in sync with cap.protocols.http; run make contract-check")
+		writeScaffold(abs, *typ, *name, filepath.Join(abs, schema.Targets.Dir, schema.Targets.Glob), b, "next: replace TODO; keep http in sync with cap.protocols.http; run make contract-check")
 
 	case "platform.inits":
 		b, err := contractspec.RenderInits(schema, *summary)

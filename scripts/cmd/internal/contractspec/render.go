@@ -933,8 +933,18 @@ type serviceFileScaffold struct {
 	SchemaVersion int                              `yaml:"schema_version"`
 	Stability     string                           `yaml:"stability"`
 	DoNot         []string                         `yaml:"do_not"`
+	Mount         serviceMountScaffold             `yaml:"mount"`
 	Schemas       map[string]serviceSchemaScaffold `yaml:"schemas,omitempty"`
 	Services      []serviceItemScaffold            `yaml:"services"`
+}
+
+type serviceMountScaffold struct {
+	Handlers     []string   `yaml:"handlers"`
+	Publics      []string   `yaml:"publics"`
+	Internals    []string   `yaml:"internals"`
+	Transactions [][]string `yaml:"transactions"`
+	Crons        []string   `yaml:"crons"`
+	Queues       []string   `yaml:"queues"`
 }
 
 type serviceSchemaScaffold struct {
@@ -960,14 +970,13 @@ type servicePropertyScaffold struct {
 }
 
 type serviceItemScaffold struct {
-	ID         string              `yaml:"id"`
-	Summary    string              `yaml:"summary"`
-	Visibility string              `yaml:"visibility"`
-	TxMode     string              `yaml:"tx_mode"`
-	Params     []methodArgScaffold `yaml:"params"`
-	Returns    []methodArgScaffold `yaml:"returns"`
-	Steps      []stepScaffold      `yaml:"steps"`
-	UsedBy     []string            `yaml:"used_by"`
+	ID      string              `yaml:"id"`
+	Summary string              `yaml:"summary"`
+	Kind    string              `yaml:"kind"`
+	Params  []methodArgScaffold `yaml:"params"`
+	Returns []methodArgScaffold `yaml:"returns"`
+	Steps   []stepScaffold      `yaml:"steps"`
+	UsedBy  []string            `yaml:"used_by"`
 }
 
 type stepScaffold struct {
@@ -1218,15 +1227,15 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 	}
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "owner_module": true, "schema_version": true,
-		"stability": true, "do_not": true,
+		"stability": true, "do_not": true, "mount": true,
 		"schemas": true, "services": true,
 	}, "cap.services"); err != nil {
 		return nil, err
 	}
 	if f, ok := FindField(s.Fields, "services"); ok {
 		if err := requireSupported(f.ItemFields, map[string]bool{
-			"id": true, "summary": true, "visibility": true, "params": true,
-			"returns": true, "tx_mode": true, "steps": true, "used_by": true,
+			"id": true, "summary": true, "kind": true, "params": true,
+			"returns": true, "steps": true, "used_by": true,
 		}, "cap.services.services"); err != nil {
 			return nil, err
 		}
@@ -1235,9 +1244,14 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 				"id": true, "kind": true, "summary": true,
 				"input": true, "output": true, "errors": true,
 				"queue": true, "rules": true, "lifecycles": true, "validations": true,
-				"goto": true, "when": true, "query": true, "service": true,
+				"goto": true, "when": true, "query": true, "service": true, "async": true,
 			}, "cap.services.steps"); err != nil {
 				return nil, err
+			}
+			if query, ok := FindField(steps.ItemFields, "query"); ok {
+				if err := requireSupported(query.Fields, map[string]bool{"ref": true, "tx": true}, "cap.services.steps.query"); err != nil {
+					return nil, err
+				}
 			}
 			if output, ok := FindField(steps.ItemFields, "output"); ok {
 				if err := requireSupported(output.ItemFields, map[string]bool{"id": true, "type": true, "description": true, "nullable": true}, "cap.services.steps.output"); err != nil {
@@ -1272,6 +1286,10 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 		Stability:     scaffoldStability,
 		DoNot:         []string{"TODO: 实例级负向约束"},
 		OwnerModule:   OwnerModuleRef(module),
+		Mount: serviceMountScaffold{
+			Handlers: []string{}, Publics: []string{}, Internals: []string{},
+			Transactions: [][]string{}, Crons: []string{}, Queues: []string{},
+		},
 		Schemas: map[string]serviceSchemaScaffold{
 			"GetInput": {
 				Kind: "_types.schemas.object",
@@ -1293,13 +1311,12 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 			},
 		},
 		Services: []serviceItemScaffold{{
-			ID:         "get",
-			Summary:    "TODO: 服务说明",
-			Visibility: "public",
-			Params:     []methodArgScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "input", Type: fileID + ".schemas.GetInput"}},
-			Returns:    []methodArgScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Value: fileID + ".services.get.steps.load.output.value"}, {Name: "err", Type: "error", Value: "*"}},
-			TxMode:     "read_only",
-			UsedBy:     []string{contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "admin", "v1", name, "get")},
+			ID:      "get",
+			Summary: "TODO: 服务说明",
+			Kind:    "protocol",
+			Params:  []methodArgScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "input", Type: fileID + ".schemas.GetInput"}},
+			Returns: []methodArgScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Value: fileID + ".services.get.steps.load.output.value"}, {Name: "err", Type: "error", Value: "*"}},
+			UsedBy:  []string{contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "admin", "v1", name, "get")},
 			Steps: []stepScaffold{
 				{
 					ID:      "load",
@@ -1514,36 +1531,36 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 	return append([]byte(fmt.Sprintf("# %s\n\n", summary)), b...), nil
 }
 
-type httpRouteScaffold struct {
+type routesScaffold struct {
 	ID            string         `yaml:"id"`
 	Summary       string         `yaml:"summary"`
 	SchemaVersion int            `yaml:"schema_version"`
 	Stability     string         `yaml:"stability"`
 	DoNot         []string       `yaml:"do_not"`
-	Paths         map[string]any `yaml:"paths"`
+	HTTP          map[string]any `yaml:"http"`
 }
 
-// RenderHTTPRoute 生成 cap.http_route 的最小骨架；路径随后与 protocol operation 对齐。
-func RenderHTTPRoute(s *Schema, summary string) ([]byte, error) {
-	if s == nil || s.Contract != "cap.http_route" {
-		return nil, fmt.Errorf("RenderHTTPRoute: want cap.http_route schema")
+// RenderRoutes 生成 cap.routes 的最小骨架；路由随后与各 protocol operation 对齐。
+func RenderRoutes(s *Schema, summary string) ([]byte, error) {
+	if s == nil || s.Contract != "cap.routes" {
+		return nil, fmt.Errorf("RenderRoutes: want cap.routes schema")
 	}
 	if strings.TrimSpace(summary) == "" {
-		summary = "HTTP 路由注册表"
+		summary = "协议路由注册表"
 	}
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "schema_version": true,
-		"stability": true, "do_not": true, "paths": true,
-	}, "cap.http_route"); err != nil {
+		"stability": true, "do_not": true, "http": true,
+	}, "cap.routes"); err != nil {
 		return nil, err
 	}
-	doc := httpRouteScaffold{
-		ID:            "cap.http_route",
+	doc := routesScaffold{
+		ID:            "cap.routes",
 		Summary:       summary,
 		SchemaVersion: 1,
 		Stability:     scaffoldStability,
 		DoNot:         []string{"TODO: 路由级负向约束"},
-		Paths: map[string]any{
+		HTTP: map[string]any{
 			"admin": map[string]any{
 				"v1": map[string]any{
 					"example": map[string]any{
@@ -1557,7 +1574,7 @@ func RenderHTTPRoute(s *Schema, summary string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return append([]byte("# HTTP 路由注册表：路径、版本与访问策略。\n\n"), b...), nil
+	return append([]byte("# 协议路由注册表：按 protocol 汇聚路径、版本与访问策略。\n\n"), b...), nil
 }
 
 type initsBackendMethodScaffold struct {

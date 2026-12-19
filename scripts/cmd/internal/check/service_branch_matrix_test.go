@@ -40,8 +40,8 @@ func TestServiceBranchMatrix(t *testing.T) {
 			rets = returns
 		}
 		doc := map[string]any{
-			"summary": "x", "tx_mode": "none",
-			"params": ps, "returns": rets, "steps": steps,
+			"summary": "x",
+			"params":  ps, "returns": rets, "steps": steps,
 		}
 		return runServiceItem(t, doc, &Checker{})
 	}
